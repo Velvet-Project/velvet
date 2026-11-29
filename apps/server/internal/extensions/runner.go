@@ -26,15 +26,18 @@ const (
 )
 
 type Request struct {
-	Version      string           `json:"version"`
-	RequestID    string           `json:"requestId"`
-	Kind         string           `json:"kind"`
-	Name         string           `json:"name"`
-	Method       string           `json:"method,omitempty"`
-	Actor        *Actor           `json:"actor,omitempty"`
-	Payload      json.RawMessage  `json:"payload"`
-	BrokerResult *BrokerResult    `json:"brokerResult,omitempty"`
-	Host         HostCapabilities `json:"host"`
+	Version      string          `json:"version"`
+	RequestID    string          `json:"requestId"`
+	Kind         string          `json:"kind"`
+	Name         string          `json:"name"`
+	Method       string          `json:"method,omitempty"`
+	Actor        *Actor          `json:"actor,omitempty"`
+	Payload      json.RawMessage `json:"payload"`
+	BrokerResult *BrokerResult   `json:"brokerResult,omitempty"`
+	// BrokerResults answers a protocol round's batched broker calls, in
+	// the order the round asked them.
+	BrokerResults []BrokerResult   `json:"brokerResults,omitempty"`
+	Host          HostCapabilities `json:"host"`
 
 	// options carries host-only invocation settings. It is never serialized
 	// to the extension or into a durable invocation journal.
@@ -75,6 +78,8 @@ type Response struct {
 	Payload       json.RawMessage `json:"payload,omitempty"`
 	Error         string          `json:"error,omitempty"`
 	BrokerRequest *BrokerRequest  `json:"brokerRequest,omitempty"`
+	// BrokerRequests is a protocol round's batch of broker calls.
+	BrokerRequests []BrokerRequest `json:"brokerRequests,omitempty"`
 }
 
 type BrokerRequest struct {

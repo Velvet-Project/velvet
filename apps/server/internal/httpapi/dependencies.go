@@ -295,6 +295,9 @@ func New(deps Dependencies) (*Handler, error) {
 	handler.deviceCredentialLimiter = newPrincipalRateLimiter(deviceCredentialCreateBurst,
 		deviceCredentialCreateRefill, maxDeviceCredentialRateUsers)
 	handler.devicePairing = newDevicePairingState(gatewayPeers)
+	if handler.protocolHost, err = newProtocolHostState(gatewayPeers); err != nil {
+		return nil, fmt.Errorf("%w: protocol host: %w", ErrInvalidDependencies, err)
+	}
 	if handler.mediaInspection.Provider == "" {
 		handler.mediaInspection.Provider = "ffprobe"
 	}

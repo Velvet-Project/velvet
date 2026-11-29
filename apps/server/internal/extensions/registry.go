@@ -81,10 +81,13 @@ type Registry struct {
 	workspaceMu        map[string]*sync.Mutex
 	httpBroker         *extensionbroker.Service
 	hostMu             sync.RWMutex
-	hostDatabase       DatabaseCapabilities
-	capabilities       *CapabilityMux
-	capabilityAudit    extensionbroker.AuditRecorder
-	onUserDataReady    func()
+	// protocolPool holds compiled protocol modules (runner_protocol.go).
+	protocolOnce    sync.Once
+	protocolPool    *protocolPool
+	hostDatabase    DatabaseCapabilities
+	capabilities    *CapabilityMux
+	capabilityAudit extensionbroker.AuditRecorder
+	onUserDataReady func()
 	// clearGenerationsMu admits one advance of the user-data plugin's clear
 	// generations after a restore at a time, and serializes it with restore
 	// publication (taken before the workspace lock).
@@ -132,6 +135,9 @@ func (registry *Registry) Close() error {
 	if cancel != nil {
 		cancel()
 		registry.backgroundWait.Wait()
+	}
+	if registry.protocolPool != nil {
+		registry.protocolPool.close()
 	}
 	return nil
 }
@@ -559,7 +565,7 @@ func (registry *Registry) completeActivation(ctx context.Context, id string) (In
 	if err := updateOwned(ctx, items[index]); err != nil {
 		return Installation{}, err
 	}
-	if items[index].State != StateMigrating || hasPendingMigrations(items[index]) {
+	if items[index].State != StateMigrating || hasPendingMigrations(items[index]) || protocolConflict(items, index) {
 		return Installation{}, ErrConflict
 	}
 	items[index].State, items[index].UpdatedAt = StateEnabled, time.Now().UTC()
@@ -636,7 +642,7 @@ func (registry *Registry) changeState(ctx context.Context, id string, state Stat
 	if state == StateDisabled && items[index].State == StateDisabled {
 		return items[index], syncDirectory(registry.root)
 	}
-	if state == StateEnabled && hasPendingMigrations(items[index]) {
+	if state == StateEnabled && (hasPendingMigrations(items[index]) || protocolConflict(items, index)) {
 		return Installation{}, ErrConflict
 	}
 	// Enabling a failed update is possible only once it was activated and

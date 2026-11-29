@@ -14,11 +14,23 @@ const (
 	BrokerVectorStoreOwn            BrokerCapability = "vector-store:own"
 	BrokerFaceInferenceRun          BrokerCapability = "face-inference:run"
 	BrokerMetadataEvidenceRead      BrokerCapability = "metadata-evidence:read"
+	// The protocol brokers run as the protocol request's principal, under
+	// that user's effective client policy (protocol.go).
+	BrokerCatalogQuery   BrokerCapability = "catalog:query"
+	BrokerUserDataAccess BrokerCapability = "user-data:access"
+	BrokerPlaybackPlan   BrokerCapability = "playback:plan"
 )
 
 var knownBrokerCapabilities = map[BrokerCapability]struct{}{
 	BrokerJobSubmit: {}, BrokerMediaSampleRead: {}, BrokerRelationshipProposalWrite: {}, BrokerVectorStoreOwn: {},
 	BrokerFaceInferenceRun: {}, BrokerMetadataEvidenceRead: {},
+	BrokerCatalogQuery: {}, BrokerUserDataAccess: {}, BrokerPlaybackPlan: {},
+}
+
+// protocolBrokers are the brokers only a protocol request may call: each
+// acts as the request's principal, which no other invocation carries.
+var protocolBrokers = map[BrokerCapability]struct{}{
+	BrokerCatalogQuery: {}, BrokerUserDataAccess: {}, BrokerPlaybackPlan: {},
 }
 
 type DatabaseCapabilities struct {

@@ -172,6 +172,11 @@ func (handler *Handler) routeTable() []route {
 		{head, "/api/v1/playback-grants/{grant}/video.json", handler.serveExternalDescriptor, selfAuthenticated, unversioned},
 		{get, "/api/v1/playback-grants/{grant}/media.mp4", handler.serveExternalMedia, selfAuthenticated, unversioned},
 		{head, "/api/v1/playback-grants/{grant}/media.mp4", handler.serveExternalMedia, selfAuthenticated, unversioned},
+		// Protocol plugins (Jellyfin plan piece 3): the enabled prefixes the
+		// Web gateway forwards, and redirect-resource capability links.
+		{get, "/api/v1/protocol-prefixes", handler.listProtocolPrefixes, public, unversioned},
+		{get, "/api/v1/protocol-resources/{grant}", handler.serveProtocolGrant, selfAuthenticated, unversioned},
+		{head, "/api/v1/protocol-resources/{grant}", handler.serveProtocolGrant, selfAuthenticated, unversioned},
 		{get, "/api/v1/client-policy/scopes", handler.listClientPolicyScopes, administer, versioned},
 		{put, "/api/v1/client-policy/scopes/{scopeKind}/{scopeId}", handler.updateClientPolicyScope, administer, versioned},
 		{post, "/api/v1/client-policy/preview", handler.previewClientPolicy, administer, versioned},
@@ -467,6 +472,8 @@ func (handler *Handler) newRouting() routing {
 		routes[entry.pattern()] = entry
 	}
 	mux.HandleFunc("/api/", handler.unknownOperation)
+	// Every other path is a protocol plugin's prefix, or Go's plain 404.
+	mux.HandleFunc("/", handler.serveProtocol)
 	mux.HandleFunc("/graphql", handler.unknownOperation)
 	mux.HandleFunc("/graphql/", handler.unknownOperation)
 	return routing{mux: mux, routes: routes}

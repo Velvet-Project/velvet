@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -122,6 +123,12 @@ type Handler struct {
 	performance               performanceState
 	// problemReports serves opt-in problem reports.
 	problemReports problemReportState
+	// protocolHost serves protocol plugins' prefixes (protocol_host.go).
+	protocolHost protocolHostState
+	// internal is Core's own routing for in-process calls made as a
+	// protocol request's principal (protocol_resources.go).
+	internalOnce sync.Once
+	internal     http.Handler
 
 	// personalizationPIN is the configured PIN digest and its attempt budgets.
 	personalizationPIN personalizationPINState

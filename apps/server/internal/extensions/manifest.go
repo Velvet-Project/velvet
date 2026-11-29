@@ -39,12 +39,15 @@ const (
 	PermissionUserData           Permission = "user-data:store"
 	PermissionHTTPFetch          Permission = "http-fetch:allowlist"
 	PermissionProviderCredential Permission = "secret:provider-credential"
+	// PermissionProtocolServe lets a plugin answer a client protocol under
+	// the path prefixes its manifest's protocol block declares (protocol.go).
+	PermissionProtocolServe Permission = "protocol:serve"
 )
 
 var allowedPermissions = map[Permission]struct{}{
 	PermissionCatalogRead: {}, PermissionCatalogWrite: {}, PermissionEventsRead: {}, PermissionTasksRun: {},
 	PermissionResourcesWrite: {}, PermissionUserData: {},
-	PermissionHTTPFetch: {}, PermissionProviderCredential: {},
+	PermissionHTTPFetch: {}, PermissionProviderCredential: {}, PermissionProtocolServe: {},
 }
 
 type Limits struct {
@@ -79,7 +82,9 @@ type Manifest struct {
 	RequiredBrokers      []BrokerCapability     `json:"requiredBrokers,omitempty"`
 	DatabaseRequirements []DatabaseRequirement  `json:"databaseRequirements,omitempty"`
 	SensitiveData        bool                   `json:"sensitiveData,omitempty"`
-	Limits               Limits                 `json:"limits"`
+	// Protocol declares the client protocol a protocol:serve plugin answers.
+	Protocol *ProtocolDeclaration `json:"protocol,omitempty"`
+	Limits   Limits               `json:"limits"`
 }
 
 // HTTPBrokerDeclaration is an extension's outbound HTTP policy. A metadata
@@ -161,7 +166,8 @@ func ValidateManifest(manifest Manifest) error {
 		!validNames(manifest.Tasks, 100) || !validNames(manifest.Resources, 100) ||
 		!validResourceContracts(manifest.ResourceContracts, manifest.Resources) ||
 		!validRoutes(manifest.Routes) || !validMigrations(manifest.Migrations, manifest.Tasks) ||
-		!validHTTPBroker(manifest) || !validIdentityURLs(manifest) || !validHostRequirements(manifest) {
+		!validHTTPBroker(manifest) || !validIdentityURLs(manifest) || !validHostRequirements(manifest) ||
+		validateProtocol(manifest) != nil {
 		return errors.New("extension manifest capabilities are invalid")
 	}
 	return nil
