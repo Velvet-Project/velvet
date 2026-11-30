@@ -34,9 +34,12 @@ type OfflineGrant struct {
 	SceneID        string
 	RenditionID    string
 	ContentSHA256  string
-	IssuedAt       time.Time
-	ExpiresAt      time.Time
-	RevokedAt      time.Time // zero while not revoked
+	// Converted marks a grant for a device download's converted copy, not
+	// the original.
+	Converted bool
+	IssuedAt  time.Time
+	ExpiresAt time.Time
+	RevokedAt time.Time // zero while not revoked
 }
 
 // OfflineGrantRevocation selects one account's grants to revoke: the listed
@@ -201,10 +204,10 @@ func (database *Database) RecordOfflineGrant(ctx context.Context, grant OfflineG
 		return "", fmt.Errorf("replace offline grant: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, database.bind(`INSERT INTO offline_grants
-		(id,environment,account_id,installation_id,library_id,scene_id,rendition_id,content_sha256,issued_at,expires_at,revoked_at)
-		VALUES (?,?,?,?,?,?,?,?,?,?,'')`),
+		(id,environment,account_id,installation_id,library_id,scene_id,rendition_id,content_sha256,converted,issued_at,expires_at,revoked_at)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,'')`),
 		id, grant.Environment, grant.AccountID, grant.InstallationID, grant.LibraryID, grant.SceneID, grant.RenditionID,
-		grant.ContentSHA256, grantTime(grant.IssuedAt), grantTime(grant.ExpiresAt)); err != nil {
+		grant.ContentSHA256, grant.Converted, grantTime(grant.IssuedAt), grantTime(grant.ExpiresAt)); err != nil {
 		return "", fmt.Errorf("record offline grant: %w", err)
 	}
 	if err := tx.Commit(); err != nil {
@@ -238,7 +241,7 @@ func (database *Database) OfflineGrants(ctx context.Context, environment, accoun
 		return nil, fmt.Errorf("begin offline grant read: %w", err)
 	}
 	defer tx.Rollback()
-	rows, err := tx.QueryContext(ctx, database.bind(`SELECT id,library_id,scene_id,rendition_id,content_sha256,issued_at,expires_at,revoked_at
+	rows, err := tx.QueryContext(ctx, database.bind(`SELECT id,library_id,scene_id,rendition_id,content_sha256,converted,issued_at,expires_at,revoked_at
 		FROM offline_grants WHERE environment=? AND account_id=? AND installation_id=? AND id IN (?`+strings.Repeat(",?", len(ids)-1)+`)`), arguments...)
 	if err != nil {
 		return nil, fmt.Errorf("read offline grants: %w", err)
@@ -248,7 +251,7 @@ func (database *Database) OfflineGrants(ctx context.Context, environment, accoun
 	for rows.Next() {
 		grant := OfflineGrant{Environment: environment, AccountID: accountID, InstallationID: installationID}
 		var issued, expires, revoked string
-		if err := rows.Scan(&grant.ID, &grant.LibraryID, &grant.SceneID, &grant.RenditionID, &grant.ContentSHA256, &issued, &expires, &revoked); err != nil {
+		if err := rows.Scan(&grant.ID, &grant.LibraryID, &grant.SceneID, &grant.RenditionID, &grant.ContentSHA256, &grant.Converted, &issued, &expires, &revoked); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("read offline grant: %w", err)
 		}

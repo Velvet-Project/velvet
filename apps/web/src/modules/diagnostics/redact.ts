@@ -48,7 +48,8 @@ const TOKEN_WORDS =
 const SECRET_WORDS =
   'password|passwd|pwd|pass|secret|client_secret|api_key|apikey|api-key|private_key|key|passcode|credential|signature|sig';
 
-const grantSegment = /(\/playback-grants\/|\/timed-action-links\/)([^/\t\n\f\r ?#"'[\]]+)()/g;
+const grantSegment =
+  /(\/playback-grants\/|\/timed-action-links\/|\/device-download-files\/)([^/\t\n\f\r ?#"'[\]]+)()/g;
 const resourceSegment =
   /(\/playback-sessions\/[^/\t\n\f\r ?#"']+\/resources\/)([^/\t\n\f\r ?#"'[\]]+)()/g;
 

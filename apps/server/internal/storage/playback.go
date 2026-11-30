@@ -30,7 +30,20 @@ type CreatePlaybackSessionParams struct {
 	// time; 0 starts at the beginning.
 	StartPositionMS int64
 	Lifetime        time.Duration
+	// Purpose is PlaybackPurposeStream (the default) or
+	// PlaybackPurposeDownload, a device download's package.
+	Purpose string
 }
+
+// Playback session purposes. A download session lives longer and is served
+// only through its device download link.
+const (
+	PlaybackPurposeStream   = "stream"
+	PlaybackPurposeDownload = "download"
+	// MaxDownloadSessionLifetime bounds a download session: long enough to
+	// finish and resume a large download.
+	MaxDownloadSessionLifetime = 72 * time.Hour
+)
 
 type PlaybackSession struct {
 	ID, LibraryID, SceneID, EditionID, PresentationID, RenditionID, BlobID string
@@ -53,6 +66,7 @@ type PlaybackSession struct {
 	// MediaDurationMS is the media's duration as Core measured it; only
 	// OwnedPlaybackSessions reads it (0 when unknown).
 	MediaDurationMS int64
+	Purpose         string
 }
 
 type PlaybackActivity struct {
@@ -125,6 +139,7 @@ func (params CreatePlaybackSessionParams) PendingSession() PlaybackSession {
 		RenditionWidth:     params.RenditionWidth,
 		RenditionHeight:    params.RenditionHeight,
 		StartPositionMS:    params.StartPositionMS,
+		Purpose:            params.Purpose,
 		Status:             "pending"}
 }
 
@@ -136,6 +151,13 @@ func (database *Database) CreatePlaybackSession(ctx context.Context,
 	if strings.TrimSpace(params.ClientXRMode) == "" {
 		params.ClientXRMode = "theater"
 	}
+	if params.Purpose == "" {
+		params.Purpose = PlaybackPurposeStream
+	}
+	maxLifetime := 24 * time.Hour
+	if params.Purpose == PlaybackPurposeDownload {
+		maxLifetime = MaxDownloadSessionLifetime
+	}
 	if strings.TrimSpace(params.LibraryID) == "" || strings.TrimSpace(params.SceneID) == "" ||
 		strings.TrimSpace(params.EditionID) == "" || strings.TrimSpace(params.PresentationID) == "" ||
 		strings.TrimSpace(params.RenditionID) == "" || strings.TrimSpace(params.BlobID) == "" ||
@@ -146,7 +168,8 @@ func (database *Database) CreatePlaybackSession(ctx context.Context,
 		(params.ClientXRMode != "theater" && params.ClientXRMode != "immersive" &&
 			params.ClientXRMode != "passthrough" && params.ClientXRMode != "mixed_reality") ||
 		params.Bitrate < 0 || params.StartPositionMS < 0 ||
-		params.Lifetime < time.Minute || params.Lifetime > 24*time.Hour {
+		params.Lifetime < time.Minute || params.Lifetime > maxLifetime ||
+		(params.Purpose != PlaybackPurposeStream && params.Purpose != PlaybackPurposeDownload) {
 		return PlaybackSession{}, ErrPlaybackSessionInvalid
 	}
 	var exists int
@@ -174,14 +197,14 @@ func (database *Database) CreatePlaybackSession(ctx context.Context,
 	session.ID, session.ExpiresAt, session.CreatedAt, session.UpdatedAt = id, now.Add(params.Lifetime), now, now
 	if _, err := database.sql.ExecContext(ctx, database.bind(`INSERT INTO playback_sessions
 		(id,library_id,scene_id,edition_id,presentation_id,rendition_id,blob_id,intent,status,expires_at,created_at,updated_at,
-		 view_mode,projection,stereo_layout,horizontal_fov,vertical_fov,bitrate,rendition_width,rendition_height,executor,capability_key,selected_location_id,executor_device,owner_subject_digest,stream_plan_json,client_xr_mode,start_position_ms)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`), session.ID, session.LibraryID, session.SceneID, session.EditionID,
+		 view_mode,projection,stereo_layout,horizontal_fov,vertical_fov,bitrate,rendition_width,rendition_height,executor,capability_key,selected_location_id,executor_device,owner_subject_digest,stream_plan_json,client_xr_mode,start_position_ms,purpose)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`), session.ID, session.LibraryID, session.SceneID, session.EditionID,
 		session.PresentationID, session.RenditionID, session.BlobID, session.Intent, session.Status,
 		formatTime(session.ExpiresAt), formatTime(now), formatTime(now), session.ViewMode, session.Projection,
 		session.StereoLayout, session.HorizontalFOV, session.VerticalFOV, session.Bitrate, session.RenditionWidth,
 		session.RenditionHeight, session.Executor,
 		session.CapabilityKey, params.SelectedLocationID, params.ExecutorDevice, params.OwnerSubjectDigest,
-		params.StreamPlanJSON, params.ClientXRMode, params.StartPositionMS); err != nil {
+		params.StreamPlanJSON, params.ClientXRMode, params.StartPositionMS, params.Purpose); err != nil {
 		return PlaybackSession{}, fmt.Errorf("create playback session: %w", err)
 	}
 	return session, nil
@@ -195,7 +218,7 @@ func (database *Database) GetPlaybackSession(ctx context.Context, id, ownerSubje
 	}
 	query := `SELECT id,library_id,scene_id,edition_id,
 		presentation_id,rendition_id,blob_id,intent,status,expires_at,created_at,updated_at,
-		view_mode,projection,stereo_layout,horizontal_fov,vertical_fov,bitrate,rendition_width,rendition_height,executor,capability_key,selected_location_id,executor_device,owner_subject_digest,stream_plan_json,client_xr_mode,failure_code,start_position_ms
+		view_mode,projection,stereo_layout,horizontal_fov,vertical_fov,bitrate,rendition_width,rendition_height,executor,capability_key,selected_location_id,executor_device,owner_subject_digest,stream_plan_json,client_xr_mode,failure_code,start_position_ms,purpose
 		FROM playback_sessions session WHERE session.id=? AND session.expires_at>? AND session.status <> 'revoked'` + ownerClause
 	args := []any{id, formatTime(time.Now().UTC())}
 	args = append(args, ownerArgs...)
@@ -355,7 +378,7 @@ func scanPlaybackSession(row rowScanner) (PlaybackSession, error) {
 		&session.VerticalFOV, &session.Bitrate, &session.RenditionWidth, &session.RenditionHeight,
 		&session.Executor, &session.CapabilityKey, &session.SelectedLocationID,
 		&session.ExecutorDevice, &session.OwnerSubjectDigest, &session.StreamPlanJSON, &session.ClientXRMode,
-		&session.FailureCode, &session.StartPositionMS)
+		&session.FailureCode, &session.StartPositionMS, &session.Purpose)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PlaybackSession{}, ErrPlaybackSessionNotFound
 	}
@@ -382,7 +405,7 @@ func (database *Database) ClaimPlaybackSession(ctx context.Context, id string) (
 	defer func() { _ = tx.Rollback() }()
 	session, err := scanPlaybackSession(tx.QueryRowContext(ctx, database.bind(`SELECT id,library_id,scene_id,edition_id,
 		presentation_id,rendition_id,blob_id,intent,status,expires_at,created_at,updated_at,
-		view_mode,projection,stereo_layout,horizontal_fov,vertical_fov,bitrate,rendition_width,rendition_height,executor,capability_key,selected_location_id,executor_device,owner_subject_digest,stream_plan_json,client_xr_mode,failure_code,start_position_ms
+		view_mode,projection,stereo_layout,horizontal_fov,vertical_fov,bitrate,rendition_width,rendition_height,executor,capability_key,selected_location_id,executor_device,owner_subject_digest,stream_plan_json,client_xr_mode,failure_code,start_position_ms,purpose
 		FROM playback_sessions WHERE id=? AND expires_at>? AND status IN ('pending','failed')
 		AND NOT EXISTS(SELECT 1 FROM playback_resources WHERE session_id=playback_sessions.id)`), id,
 		formatTime(time.Now().UTC())))

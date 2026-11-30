@@ -116,9 +116,9 @@ func toSet(values []string) map[string]bool {
 	return result
 }
 
-// Redact playback grants, device links, and playback resource credentials.
+// Redact playback grants, device links, download links, and playback resource credentials.
 var (
-	grantSegment    = regexp.MustCompile(`(/playback-grants/|/timed-action-links/)([^/\t\n\f\r ?#"'\[\]]+)()`)
+	grantSegment    = regexp.MustCompile(`(/playback-grants/|/timed-action-links/|/device-download-files/)([^/\t\n\f\r ?#"'\[\]]+)()`)
 	resourceSegment = regexp.MustCompile(`(/playback-sessions/[^/\t\n\f\r ?#"']+/resources/)([^/\t\n\f\r ?#"'\[\]]+)()`)
 )
 

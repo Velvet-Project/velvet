@@ -132,6 +132,8 @@ type Dependencies struct {
 	// OfflineGrants records offline playback grants; without it (or without
 	// OfflineAuthorization) the grant operations answer 503.
 	OfflineGrants OfflineGrantStore
+	// DeviceDownloads keeps device downloads; without it they answer 503.
+	DeviceDownloads DeviceDownloadStore
 
 	// PersonalizationPIN is the deployment-wide personalization PIN; the zero
 	// value means none is configured and clients skip the prompt.
@@ -218,6 +220,7 @@ func New(deps Dependencies) (*Handler, error) {
 		recommendations:      deps.Recommendations,
 		offlineAuthorization: deps.OfflineAuthorization,
 		offlineGrants:        deps.OfflineGrants,
+		deviceDownloads:      deps.DeviceDownloads,
 		offlineGrantIssueLimiter: newPrincipalRateLimiter(offlineGrantIssueBurst, offlineGrantRateRefill,
 			maxOfflineGrantRateUsers),
 		offlineGrantRevokeLimiter: newPrincipalRateLimiter(offlineGrantRevokeBurst, offlineGrantRateRefill,

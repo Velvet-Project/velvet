@@ -269,6 +269,23 @@ func (database *Database) AuthorizeClientDownload(ctx context.Context, environme
 		!containsPolicyClass(policy.Rules.AllowedRenditionClasses, "original") || sizeBytes < 0 {
 		return ErrClientPolicyDenied
 	}
+	return database.reserveClientDownload(ctx, environment, subjectDigest, libraryID, renditionID, sizeBytes, policy)
+}
+
+// AuthorizeConvertedClientDownload reserves download quota for a converted
+// copy: it needs downloads, offline storage and the offline class, not
+// original media.
+func (database *Database) AuthorizeConvertedClientDownload(ctx context.Context, environment, subjectDigest,
+	libraryID, reservationID string, sizeBytes int64, policy EffectiveClientPolicy) error {
+	if !policy.Rules.DownloadsAllowed || !policy.Rules.OfflineStorageAllowed ||
+		!containsPolicyClass(policy.Rules.AllowedRenditionClasses, "offline") || sizeBytes < 0 {
+		return ErrClientPolicyDenied
+	}
+	return database.reserveClientDownload(ctx, environment, subjectDigest, libraryID, reservationID, sizeBytes, policy)
+}
+
+func (database *Database) reserveClientDownload(ctx context.Context, environment, subjectDigest,
+	libraryID, renditionID string, sizeBytes int64, policy EffectiveClientPolicy) error {
 	now := time.Now().UTC()
 	expiresAt := now.Add(time.Duration(policy.Rules.DownloadRetentionHours) * time.Hour)
 	tx, err := database.sql.BeginTx(ctx, nil)

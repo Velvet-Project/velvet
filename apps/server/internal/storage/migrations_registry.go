@@ -192,7 +192,8 @@ const (
 	migrationMetadataConnectionSettings     int64 = 20261129210000
 	migrationMetadataSceneCredits           int64 = 20261129210100
 	migrationTimedActionVariants            int64 = 20261129220000
-	currentSchemaVersion                          = migrationTimedActionVariants
+	migrationDeviceDownloads                int64 = 20261130100000
+	currentSchemaVersion                          = migrationDeviceDownloads
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4140,6 +4141,44 @@ var migrations = []migration{
 			`ALTER TABLE media_timed_action_bindings ADD PRIMARY KEY (rendition_id, axis, variant)`,
 			`CREATE UNIQUE INDEX IF NOT EXISTS media_timed_action_bindings_default_idx
 				ON media_timed_action_bindings (rendition_id, axis) WHERE is_default`,
+		},
+	},
+	{
+		version: migrationDeviceDownloads,
+		name:    "device downloads",
+		// A device download is a converted copy packaged for one device. Its
+		// row outlives the package (expires_at) until retain_until, so its
+		// offline playback grant can be refreshed. Times are second-precision
+		// RFC 3339 in UTC, so they compare as text.
+		statements: []string{
+			`ALTER TABLE playback_sessions ADD COLUMN IF NOT EXISTS purpose VARCHAR(16) NOT NULL DEFAULT 'stream'`,
+			`ALTER TABLE offline_grants ADD COLUMN IF NOT EXISTS converted BOOLEAN NOT NULL DEFAULT FALSE`,
+			`CREATE TABLE IF NOT EXISTS device_downloads (
+				id VARCHAR(36) PRIMARY KEY,
+				environment VARCHAR(24) NOT NULL,
+				account_id VARCHAR(64) NOT NULL,
+				installation_id VARCHAR(36) NOT NULL,
+				library_id VARCHAR(36) NOT NULL,
+				scene_id VARCHAR(64) NOT NULL,
+				rendition_id VARCHAR(64) NOT NULL,
+				request_key VARCHAR(64) NOT NULL,
+				session_id VARCHAR(36) NOT NULL DEFAULT '',
+				token_digest VARCHAR(64) NOT NULL,
+				policy_subject VARCHAR(64) NOT NULL,
+				policy_roles TEXT NOT NULL,
+				device_class VARCHAR(16) NOT NULL,
+				content_sha256 VARCHAR(64) NOT NULL DEFAULT '',
+				size_bytes BIGINT NOT NULL DEFAULT 0,
+				created_at VARCHAR(35) NOT NULL,
+				expires_at VARCHAR(35) NOT NULL,
+				retain_until VARCHAR(35) NOT NULL,
+				revoked_at VARCHAR(35) NOT NULL DEFAULT '',
+				FOREIGN KEY (library_id) REFERENCES libraries(id) ON DELETE CASCADE
+			)`,
+			`CREATE UNIQUE INDEX IF NOT EXISTS device_downloads_token_idx ON device_downloads (token_digest)`,
+			`CREATE INDEX IF NOT EXISTS device_downloads_account_idx
+				ON device_downloads (environment, account_id, installation_id)`,
+			`CREATE INDEX IF NOT EXISTS device_downloads_library_id_fk_idx ON device_downloads (library_id)`,
 		},
 	},
 }

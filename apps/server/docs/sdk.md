@@ -644,6 +644,31 @@ noted.
 - `AuthorizationAuditEvent.target` (optional): what an audited action applied to, as opaque ids and
   a count (grant revocations record the account, installation and number revoked).
 
+**Device downloads**. Additive. A converted copy for a device that cannot play the original.
+
+- `POST /api/v1/scenes/{sceneId}/renditions/{renditionId}/device-downloads` (`createDeviceDownload`,
+  media:download) takes `{installationId, capabilities, xrMode?, flatEyeMode?}`. The server plans it like
+  a playback session (always remuxed or converted) and packages the whole title as fMP4 VOD HLS with an
+  I-frame playlist. Policy: downloads, offline storage and the `offline` class; original media is not
+  needed. It counts against the download quota. 202 new, 200 the same download with a new link (the
+  old link stops). `masterPlaylistUrl` comes only in this answer.
+- `GET /api/v1/device-downloads/{downloadId}` (`getDeviceDownload`): `state` (`preparing`, `ready`,
+  `failed`, `ended`), `progress`, `expiresAt`, and `contentSha256`/`sizeBytes` once ready.
+  `DELETE` (`deleteDeviceDownload`) ends the link and removes the server copy; call it when done.
+- `GET|HEAD /api/v1/device-download-files/{token}/{file}`: no account credential. The 43-character link
+  secret is in the path because a system download task cannot add headers or run a resource loader
+  for every request, and must resume after the app restarts. It is random, stored only as a digest,
+  scoped to one package, expires with it (at most 72 hours, never past retention), and every fetch
+  re-checks revocation and the current policy. Playlists use relative URIs; segments take byte ranges.
+  425 `download_preparing`, 409 `download_failed`, 403 `download_revoked_by_policy`, 404 otherwise.
+- Bounds: 2 preparing and 8 held per account, 8 preparing per server (429 `device_download_limit`).
+  Download conversions use at most half the encoder slots and may run two hours. The same rendition and
+  capabilities reuse the account's download, and finished packages share the package cache.
+- Revoking an installation's or the account's offline playback grants also ends their downloads.
+- `issueOfflinePlaybackGrant` takes optional `deviceDownloadId`: the grant binds the copy's
+  `contentSha256` and `sizeBytes` and needs no original media; status checks apply the same rule.
+  A converted and an original download of one rendition on one installation share a grant.
+
 **API 0.3.0: Account Scope for account sync, and the 0.2.x behavior changes**.
 Behavior changes existing clients can observe; no breaking schema change, still `/api/v1`.
 

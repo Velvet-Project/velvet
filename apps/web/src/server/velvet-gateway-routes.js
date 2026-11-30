@@ -207,6 +207,14 @@ export const GATEWAY_ROUTES = Object.freeze(
     route('POST', '/api/v1/offline-playback-grants', { tier: 'native' }),
     route('POST', '/api/v1/offline-playback-grants/status', { tier: 'native' }),
     route('POST', '/api/v1/offline-playback-grants/revoke', { tier: 'native' }),
+    // Device downloads: converted copies for native downloads; the link bypasses browser authentication.
+    route('POST', '/api/v1/scenes/{sceneId}/renditions/{renditionId}/device-downloads', {
+      tier: 'native',
+    }),
+    route('GET', '/api/v1/device-downloads/{downloadId}', { tier: 'native' }),
+    route('DELETE', '/api/v1/device-downloads/{downloadId}', { tier: 'native' }),
+    route('GET', '/api/v1/device-download-files/{token}/{file}', { tier: 'native' }),
+    route('HEAD', '/api/v1/device-download-files/{token}/{file}', { tier: 'native' }),
     route('POST', '/api/v1/admin/offline-playback-grants/revoke', {
       tier: 'admin',
       noStore: true,

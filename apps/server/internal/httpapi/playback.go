@@ -39,6 +39,9 @@ type playbackPlanRequest struct {
 	DirectPlayFailed *playbackDirectPlayFailedRequest `json:"directPlayFailed"`
 	// StartPositionMS asks a transcoded stream to start there.
 	StartPositionMS int64 `json:"startPositionMs"`
+	// downloadLifetime, never decoded, makes the session a device
+	// download's package.
+	downloadLifetime time.Duration
 }
 
 type playbackDirectPlayFailedRequest struct {
@@ -297,7 +300,7 @@ func (handler *Handler) resolvePlaybackInput(response http.ResponseWriter, reque
 			PreferredSourceIDs:      input.Capabilities.PreferredSourceIDs, AllowRemux: input.Capabilities.AllowRemux,
 			AllowTranscode: input.Capabilities.AllowTranscode}, ClientXRMode: input.XRMode,
 		FlatEyeMode:     playback.FlatEyeMode(input.FlatEyeMode),
-		StartPositionMS: input.StartPositionMS,
+		StartPositionMS: input.StartPositionMS, DownloadLifetime: input.downloadLifetime,
 	})
 	if errors.Is(err, playback.ErrInvalidRequest) {
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The playback capabilities are not valid.")
@@ -796,6 +799,10 @@ func playbackOwnerPolicy(principal Principal) (string, bool) {
 func (handler *Handler) visiblePlaybackSession(ctx context.Context, principal Principal, sessionID string) (storage.PlaybackSession, string, bool, error) {
 	digest, allowAnyOwner := playbackOwnerPolicy(principal)
 	session, err := handler.playbackSessions.GetPlaybackSession(ctx, sessionID, digest, allowAnyOwner)
+	if err == nil && session.Purpose == storage.PlaybackPurposeDownload {
+		// A download's package is served only through its download link.
+		return storage.PlaybackSession{}, digest, allowAnyOwner, storage.ErrPlaybackSessionNotFound
+	}
 	return session, digest, allowAnyOwner, err
 }
 

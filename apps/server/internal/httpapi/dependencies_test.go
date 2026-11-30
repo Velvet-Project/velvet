@@ -16,6 +16,7 @@ var optionalDependencies = map[string]bool{
 	"Recommendations":      true,
 	"OfflineAuthorization": true,
 	"OfflineGrants":        true,
+	"DeviceDownloads":      true,
 	"Releases":             true, "Subtitles": true, "LocalMetadata": true, "Extensions": true, "HomeRails": true, "MetadataInterest": true, "PlaybackCancellation": true, "PluginSetup": true, "Streaming": true, "PlaybackDemand": true, "HardwareStall": true, "GPUQuarantine": true,
 	"DeviceCredentials": true, "OIDCLogoutTokens": true, "MediaRuntime": true,
 	"ProblemReports": true, "ServerErrors": true, "ScrubberPriority": true,

@@ -36,6 +36,9 @@ const (
 	defaultPlaybackTimeout       = 45 * time.Minute
 	defaultPlaybackQueueCapacity = 1000
 	playbackCleanupInterval      = 15 * time.Minute
+	// downloadPackagingTimeout bounds a device download's conversion, which
+	// may take longer than a viewer's.
+	downloadPackagingTimeout = 2 * time.Hour
 )
 
 var hlsMapURI = regexp.MustCompile(`URI="([^"]+)"`)
@@ -101,19 +104,22 @@ type CapabilityResultRecorder interface {
 }
 
 type DeliveryService struct {
-	repository  DeliveryRepository
-	config      DeliveryConfig
-	ctx         context.Context
-	cancel      context.CancelFunc
-	queue       chan string
-	waiters     sync.WaitGroup
-	mu          sync.Mutex
-	closed      bool
-	active      map[string]context.CancelFunc
-	flights     map[string]*packageFlight
-	encoders    chan struct{}
-	subscribers chan struct{}
-	closeErr    error
+	repository DeliveryRepository
+	config     DeliveryConfig
+	ctx        context.Context
+	cancel     context.CancelFunc
+	queue      chan string
+	waiters    sync.WaitGroup
+	mu         sync.Mutex
+	closed     bool
+	active     map[string]context.CancelFunc
+	flights    map[string]*packageFlight
+	encoders   chan struct{}
+	// downloadEncoders bounds the encoder slots device downloads may hold,
+	// so viewers always keep one.
+	downloadEncoders chan struct{}
+	subscribers      chan struct{}
+	closeErr         error
 	// startCommand starts a playback FFmpeg; nil is hardwarestall.Start.
 	// Tests replace it to stand for a process that never exits.
 	startCommand func(*exec.Cmd) (*hardwarestall.Command, error)
@@ -146,7 +152,8 @@ func NewDeliveryService(repository DeliveryRepository, config DeliveryConfig) (*
 	service := &DeliveryService{repository: repository, config: config, ctx: ctx, cancel: cancel,
 		queue: make(chan string, defaultPlaybackQueueCapacity), active: map[string]context.CancelFunc{},
 		flights: map[string]*packageFlight{}, encoders: make(chan struct{}, config.Concurrency),
-		subscribers: make(chan struct{}, defaultPlaybackQueueCapacity)}
+		downloadEncoders: make(chan struct{}, max(1, config.Concurrency/2)),
+		subscribers:      make(chan struct{}, defaultPlaybackQueueCapacity)}
 	for range config.Concurrency {
 		service.waiters.Add(1)
 		go service.worker()
@@ -290,7 +297,8 @@ func (service *DeliveryService) run(sessionID string) {
 		delete(service.active, sessionID)
 		service.mu.Unlock()
 	}()
-	ctx, cancel := context.WithTimeout(service.ctx, service.config.Timeout)
+	// packageSession sets the deadline once it knows the session's purpose.
+	ctx, cancel := context.WithCancel(service.ctx)
 	defer cancel()
 	service.mu.Lock()
 	if _, active := service.active[sessionID]; active {
@@ -380,14 +388,27 @@ func (service *DeliveryService) packageSession(ctx context.Context, sessionID st
 	// A lease its plan took on a cached package ends with the session's
 	// delivery, however that ends (claim, staging, lock, a joined flight).
 	defer releaseSessionLeases(sessionID)
-	work, err := service.repository.ClaimPlaybackSession(ctx, sessionID)
+	started := time.Now()
+	claimCtx, cancelClaim := context.WithTimeout(ctx, service.config.Timeout)
+	work, err := service.repository.ClaimPlaybackSession(claimCtx, sessionID)
+	cancelClaim()
 	if err != nil {
 		return fmt.Errorf("claim playback session: %w", err)
 	}
+	ctx, cancel := context.WithDeadline(ctx, started.Add(service.packagingTimeout(work.Session)))
+	defer cancel()
 	if _, progressive := service.repository.(progressiveDeliveryRepository); progressive {
 		return service.followPackage(ctx, work)
 	}
 	return service.packageWork(ctx, work, nil)
+}
+
+// packagingTimeout bounds one session's packaging.
+func (service *DeliveryService) packagingTimeout(session storage.PlaybackSession) time.Duration {
+	if session.Purpose == storage.PlaybackPurposeDownload {
+		return max(service.config.Timeout, downloadPackagingTimeout)
+	}
+	return service.config.Timeout
 }
 
 func (service *DeliveryService) packageWork(ctx context.Context, work storage.PlaybackSessionWork, flight *packageFlight) error {
@@ -428,11 +449,23 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		// software key, whose lock a software session may hold while it waits
 		// for this very slot (lock order: package lock, then slot).
 		releaseSlot := func() {}
+		if work.Session.Purpose == storage.PlaybackPurposeDownload && service.downloadEncoders != nil {
+			select {
+			case service.downloadEncoders <- struct{}{}:
+				var once sync.Once
+				releaseDownload := func() { once.Do(func() { <-service.downloadEncoders }) }
+				defer releaseDownload()
+				releaseSlot = releaseDownload
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+		}
 		if service.encoders != nil {
 			select {
 			case service.encoders <- struct{}{}:
 				var once sync.Once
-				releaseSlot = func() { once.Do(func() { <-service.encoders }) }
+				releaseDownload := releaseSlot
+				releaseSlot = func() { once.Do(func() { <-service.encoders }); releaseDownload() }
 				defer releaseSlot()
 			case <-ctx.Done():
 				return ctx.Err()

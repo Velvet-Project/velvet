@@ -200,7 +200,7 @@ func (service *DeliveryService) followPackage(ctx context.Context, work storage.
 		}
 		flight = service.flights[key]
 		if flight == nil {
-			jobCtx, cancel := context.WithTimeout(service.ctx, service.config.Timeout)
+			jobCtx, cancel := context.WithTimeout(service.ctx, service.packagingTimeout(work.Session))
 			// Register the first subscriber before exposing the new flight.
 			flight = &packageFlight{clients: map[string]*packageClient{work.Session.ID: client}, cancel: cancel}
 			service.flights[key] = flight

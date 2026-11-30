@@ -50,6 +50,7 @@ type Handler struct {
 	recommendations      *recommendations.Service
 	offlineAuthorization *offlineauthorization.Signer
 	offlineGrants        OfflineGrantStore
+	deviceDownloads      DeviceDownloadStore
 	// offlineGrantIssueLimiter and offlineGrantRevokeLimiter bound grant churn per principal.
 	offlineGrantIssueLimiter  *principalRateLimiter
 	offlineGrantRevokeLimiter *principalRateLimiter

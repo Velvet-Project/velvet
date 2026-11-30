@@ -1718,6 +1718,157 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/APIError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/scenes/{sceneId}/renditions/{renditionId}/device-downloads:
+    parameters:
+      - $ref: '#/components/parameters/SceneID'
+      - $ref: '#/components/parameters/RenditionID'
+      - $ref: '#/components/parameters/APIVersionHeader'
+    post:
+      operationId: createDeviceDownload
+      summary: Prepare a converted copy of one rendition for download on this device
+      description: >
+        For a rendition this device cannot play as it is. The server plans it like a playback session for the given
+        capabilities (always remuxed or converted, never the original file) and packages the whole title as fMP4 VOD HLS
+        with an I-frame playlist. Requires administrator or media:download authority and a policy that allows downloads,
+        offline storage and the offline rendition class (original media is not needed); the copy counts against the
+        download quota like an original. masterPlaylistUrl, a path relative to the server, is returned only here: it
+        carries the link secret, so keep it private and never log it. Asking again with the same installation and
+        capabilities answers 200 with the same download and a new link; earlier links stop working. 202 starts a new
+        one. An account may prepare 2 at once and hold 8; 429 device_download_limit beyond that, or while the server
+        prepares 8.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/DeviceDownloadRequest' } } }
+      responses:
+        '200':
+          description: The same download, with a new link.
+          content: { application/json: { schema: { $ref: '#/components/schemas/DeviceDownload' } } }
+        '202':
+          description: A new download is being prepared.
+          content: { application/json: { schema: { $ref: '#/components/schemas/DeviceDownload' } } }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '404': { $ref: '#/components/responses/PlaybackNotFound' }
+        '409':
+          description: No conversion fits these capabilities (no_playable_rendition, bitrate_exceeds_client, bitrate_exceeds_policy).
+          content: { application/json: { schema: { $ref: '#/components/schemas/APIError' } } }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '429':
+          description: Too many device downloads (`device_download_limit`).
+          headers:
+            Retry-After:
+              schema: { type: integer, minimum: 1 }
+          content: { application/json: { schema: { $ref: '#/components/schemas/APIError' } } }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/device-downloads/{downloadId}:
+    parameters:
+      - $ref: '#/components/parameters/DeviceDownloadID'
+      - $ref: '#/components/parameters/APIVersionHeader'
+    get:
+      operationId: getDeviceDownload
+      summary: Report a device download's state and progress
+      description: >
+        Owner only; another account's download is 404. Poll until state is ready, then start the platform download with
+        masterPlaylistUrl. contentSha256 and sizeBytes appear once it is ready; issueOfflinePlaybackGrant with
+        deviceDownloadId binds them.
+      responses:
+        '200':
+          description: The download.
+          content: { application/json: { schema: { $ref: '#/components/schemas/DeviceDownload' } } }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '404':
+          description: No such download for this account (`device_download_not_found`).
+          content: { application/json: { schema: { $ref: '#/components/schemas/APIError' } } }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    delete:
+      operationId: deleteDeviceDownload
+      summary: End a device download's link and remove its server copy
+      description: >
+        Call when the device has finished downloading, or to cancel. The record stays for refreshing the copy's offline
+        playback grant. Revoking an installation's or the account's offline playback grants also ends their downloads.
+      responses:
+        '204': { description: Ended. }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '404':
+          description: No such download for this account (`device_download_not_found`).
+          content: { application/json: { schema: { $ref: '#/components/schemas/APIError' } } }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/device-download-files/{token}/{file}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        description: The link secret from createDeviceDownload. Not an account credential.
+        schema: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+      - name: file
+        in: path
+        required: true
+        description: master.m3u8, or a file named by a playlist (relative URIs resolve here).
+        schema: { type: string, pattern: '^(master\.m3u8|[0-9a-f]{32})$' }
+    get:
+      operationId: getDeviceDownloadFile
+      security: []
+      summary: Fetch one file of a ready device download through its link
+      description: >
+        No cookies, account tokens or API version header. Playlists are complete VOD playlists (EXT-X-ENDLIST) with
+        relative URIs; segments support byte ranges, so an interrupted download resumes. Every fetch checks the link has
+        not expired or been ended and re-resolves the policy; a policy that no longer allows the download ends it (403
+        download_revoked_by_policy). 425 download_preparing with Retry-After while it is being prepared; 409
+        download_failed when it could not be. Private, no-store; never log the URL.
+      parameters:
+        - name: Range
+          in: header
+          schema: { type: string }
+      responses:
+        '200':
+          description: The file.
+          content:
+            application/vnd.apple.mpegurl: { schema: { type: string, format: binary } }
+            video/mp4: { schema: { type: string, format: binary } }
+            video/iso.segment: { schema: { type: string, format: binary } }
+            text/vtt: { schema: { type: string, format: binary } }
+        '206':
+          description: Requested byte range.
+          content:
+            video/mp4: { schema: { type: string, format: binary } }
+            video/iso.segment: { schema: { type: string, format: binary } }
+        '304': { description: The file has not changed. }
+        '403':
+          description: The policy no longer allows this download (`download_revoked_by_policy`).
+          content: { application/json: { schema: { $ref: '#/components/schemas/APIError' } } }
+        '404':
+          description: The link is unknown, expired or ended (`device_download_not_found`).
+          content: { application/json: { schema: { $ref: '#/components/schemas/APIError' } } }
+        '409':
+          description: The download could not be prepared (`download_failed`).
+          content: { application/json: { schema: { $ref: '#/components/schemas/APIError' } } }
+        '416': { description: Unsatisfiable byte range. }
+        '425':
+          description: Still being prepared (`download_preparing`).
+          headers:
+            Retry-After:
+              schema: { type: integer, minimum: 1 }
+          content: { application/json: { schema: { $ref: '#/components/schemas/APIError' } } }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    head:
+      operationId: headDeviceDownloadFile
+      security: []
+      summary: Check one file of a device download without a response body
+      responses:
+        '200': { description: File available. }
+        '206': { description: Requested byte-range metadata. }
+        '304': { description: The file has not changed. }
+        '403': { description: The policy no longer allows this download. }
+        '404': { description: 'The link is unknown, expired or ended.' }
+        '409': { description: The download could not be prepared. }
+        '425': { description: Still being prepared. }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/v1/account/device-credentials:
     parameters:
       - $ref: '#/components/parameters/APIVersionHeader'
@@ -8648,6 +8799,11 @@ components:
         maxItems: 10
         uniqueItems: true
         items: { $ref: '#/components/schemas/ClearGenerationCategory' }
+    DeviceDownloadID:
+      name: downloadId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     ExternalPlaybackGrant:
       name: grant
       in: path
@@ -16512,6 +16668,40 @@ components:
         token: { type: string, minLength: 256, maxLength: 8192, description: Compact JWS with alg ES256 and typ velvet-offline+jwt. }
         expiresAt: { type: string, format: date-time }
         downloadPath: { type: string, minLength: 1, maxLength: 512, description: Same-server authenticated relative original-media path; not an offline bearer capability. }
+    DeviceDownloadRequest:
+      type: object
+      additionalProperties: false
+      required: [installationId, capabilities]
+      properties:
+        installationId: { type: string, format: uuid, description: Random id the SDK keeps for this account on this device. Opaque; not a hardware identifier. }
+        capabilities:
+          $ref: '#/components/schemas/PlaybackClientCapabilities'
+          description: What the device's player decodes, as for a playback plan. containers, allowRemux and allowTranscode are ignored.
+        xrMode: { type: string, enum: [theater, immersive, passthrough, mixed_reality], default: theater }
+        flatEyeMode: { type: string, enum: [auto, left, right, full_frame], default: auto }
+    DeviceDownload:
+      type: object
+      additionalProperties: false
+      required: [id, sceneId, renditionId, installationId, state, progress, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        sceneId: { type: string }
+        renditionId: { type: string }
+        installationId: { type: string, format: uuid }
+        state:
+          type: string
+          enum: [preparing, ready, failed, ended]
+          description: ended means the link expired or was ended; ask again for a new one.
+        progress: { type: number, minimum: 0, maximum: 1, description: Share of the package made so far; 1 when ready. }
+        expiresAt: { type: string, format: date-time, description: 'When the link and the server copy end (at most 72 hours, never past policy retention).' }
+        masterPlaylistUrl:
+          type: string
+          maxLength: 240
+          description: Only in createDeviceDownload's answer. Path of the master playlist under the link secret.
+        intent: { type: string, enum: [direct, remux, transcode] }
+        streamPlan: { $ref: '#/components/schemas/PlaybackStreamPlan' }
+        contentSha256: { type: string, pattern: '^[0-9a-f]{64}$', description: Identity of the ready package; its offline playback grant binds it. }
+        sizeBytes: { type: integer, format: int64, minimum: 1, description: Total bytes of the ready package. }
     OfflinePlaybackGrantRequest:
       type: object
       additionalProperties: false
@@ -16520,6 +16710,13 @@ components:
         installationId: { type: string, format: uuid, description: Random id the SDK keeps for this account on this device. Opaque; not a hardware identifier. }
         sceneId: { type: string, minLength: 1, maxLength: 64 }
         renditionId: { type: string, minLength: 1, maxLength: 64 }
+        deviceDownloadId:
+          type: string
+          format: uuid
+          description: >-
+            A ready device download of this rendition on this installation: the grant binds its converted copy
+            (contentSha256 and sizeBytes) instead of the original, and needs no original media. It shares the
+            rendition's grant with an original download on the same installation.
     IssuedOfflinePlaybackGrant:
       type: object
       required: [grantId, token, issuedAt, expiresAt, refreshAfter]

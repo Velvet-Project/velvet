@@ -46,6 +46,9 @@ type offlineGrantRequest struct {
 	InstallationID string `json:"installationId"`
 	SceneID        string `json:"sceneId"`
 	RenditionID    string `json:"renditionId"`
+	// DeviceDownloadID asks for the grant of a device download's converted
+	// copy instead of the original.
+	DeviceDownloadID string `json:"deviceDownloadId"`
 }
 
 type offlineGrantStatusRequest struct {
@@ -103,8 +106,10 @@ func (handler *Handler) issueOfflineGrant(response http.ResponseWriter, request 
 	err := decodeJSONBody(response, request, &input)
 	input.InstallationID = canonicalPlaybackSelectorUUID(input.InstallationID)
 	input.SceneID, input.RenditionID = canonicalPlaybackSelectorUUID(input.SceneID), canonicalPlaybackSelectorUUID(input.RenditionID)
+	input.DeviceDownloadID = canonicalPlaybackSelectorUUID(input.DeviceDownloadID)
 	if err != nil || !offlineauthorization.ValidUUID(input.InstallationID) ||
-		input.SceneID == "" || len(input.SceneID) > 64 || input.RenditionID == "" || len(input.RenditionID) > 64 {
+		input.SceneID == "" || len(input.SceneID) > 64 || input.RenditionID == "" || len(input.RenditionID) > 64 ||
+		input.DeviceDownloadID != "" && !offlineauthorization.ValidUUID(input.DeviceDownloadID) {
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_offline_grant_request", "The offline playback grant request is invalid.")
 		return
 	}
@@ -122,14 +127,37 @@ func (handler *Handler) issueOfflineGrant(response http.ResponseWriter, request 
 		writeAPIError(response, request, http.StatusServiceUnavailable, "client_policy_unavailable", "Download policy is unavailable.")
 		return
 	}
-	if !offlineMediaPermitted(policy, location) {
+	account := PrincipalIdentityDigest(principal)
+	now := time.Now().UTC().Truncate(time.Second)
+	// The grant binds the original, or a device download's converted copy.
+	content, size, reservation, converted := location.SHA256, location.SizeBytes, downloadReservationID(input.RenditionID, location.SHA256), false
+	if input.DeviceDownloadID != "" {
+		if handler.deviceDownloadsUnavailable(response, request) {
+			return
+		}
+		state, err := handler.deviceDownloads.DeviceDownload(request.Context(), handler.deployment.Mode, account, input.DeviceDownloadID, now)
+		if errors.Is(err, storage.ErrDeviceDownloadNotFound) || err == nil && (state.Download.InstallationID != input.InstallationID ||
+			state.Download.SceneID != input.SceneID || state.Download.RenditionID != input.RenditionID) {
+			writeAPIError(response, request, http.StatusNotFound, "device_download_not_found", "The device download was not found.")
+			return
+		}
+		if err != nil {
+			writeAPIError(response, request, http.StatusServiceUnavailable, "offline_authorization_unavailable", "Offline playback grants are unavailable.")
+			return
+		}
+		if state.Download.ContentSHA256 == "" {
+			writeAPIError(response, request, http.StatusForbidden, "offline_grant_denied", "The device download is not ready.")
+			return
+		}
+		content, size, converted = state.Download.ContentSHA256, state.Download.SizeBytes, true
+		reservation = downloadReservationID(input.RenditionID, state.Download.RequestKey)
+	}
+	if converted && !convertedDownloadPermitted(policy) || !converted && !offlineMediaPermitted(policy, location) {
 		writeAPIError(response, request, http.StatusForbidden, "offline_grant_denied", "Server policy or content identity does not permit offline playback.")
 		return
 	}
-	account := PrincipalIdentityDigest(principal)
-	now := time.Now().UTC().Truncate(time.Second)
 	reservedUntil, reserved, err := handler.offlineGrants.ClientDownloadReservationExpiry(request.Context(), handler.deployment.Mode, account,
-		location.LibraryID, downloadReservationID(input.RenditionID, location.SHA256), now)
+		location.LibraryID, reservation, now)
 	if err != nil {
 		writeAPIError(response, request, http.StatusServiceUnavailable, "offline_authorization_unavailable", "Offline playback grants are unavailable.")
 		return
@@ -148,7 +176,7 @@ func (handler *Handler) issueOfflineGrant(response http.ResponseWriter, request 
 	// Recorded before the token exists, so every token handed out can be revoked.
 	grantID, err := handler.offlineGrants.RecordOfflineGrant(request.Context(), storage.OfflineGrant{Environment: handler.deployment.Mode,
 		AccountID: account, InstallationID: input.InstallationID, LibraryID: location.LibraryID, SceneID: input.SceneID,
-		RenditionID: input.RenditionID, ContentSHA256: location.SHA256, IssuedAt: now, ExpiresAt: expiresAt}, now)
+		RenditionID: input.RenditionID, ContentSHA256: content, Converted: converted, IssuedAt: now, ExpiresAt: expiresAt}, now)
 	if errors.Is(err, storage.ErrOfflineGrantInstallationLimit) {
 		writeAPIError(response, request, http.StatusForbidden, "offline_grant_denied", "Too many devices hold offline downloads for this account.")
 		return
@@ -160,7 +188,7 @@ func (handler *Handler) issueOfflineGrant(response http.ResponseWriter, request 
 	token, err := handler.offlineAuthorization.IssueGrant(offlineauthorization.GrantClaims{
 		ID: grantID, Subject: account, Installation: input.InstallationID, Environment: handler.deployment.Mode,
 		LibraryID: location.LibraryID, SceneID: input.SceneID, EditionID: location.EditionID, PresentationID: location.PresentationID,
-		RenditionID: input.RenditionID, SHA256: location.SHA256, SizeBytes: location.SizeBytes, PolicyRevision: policy.Revision,
+		RenditionID: input.RenditionID, SHA256: content, SizeBytes: size, PolicyRevision: policy.Revision,
 		Permissions: offlineauthorization.Permissions{Immersive: clientXRModeAllowed("immersive", policy.Rules),
 			Passthrough: clientXRModeAllowed("passthrough", policy.Rules), MixedReality: clientXRModeAllowed("mixed_reality", policy.Rules)},
 	}, now, expiresAt)
@@ -197,10 +225,10 @@ func (handler *Handler) checkOfflineGrants(response http.ResponseWriter, request
 	}
 	_, authorityErr := handler.authorizePrincipal(request, CommandDownloadOriginal)
 	known := make(map[string]storage.OfflineGrant, len(records))
-	permitted := map[string]bool{}
+	policies := map[string]storage.EffectiveClientPolicy{}
 	for _, record := range records {
 		known[record.ID] = record
-		if _, resolved := permitted[record.LibraryID]; resolved || authorityErr != nil || !record.RevokedAt.IsZero() {
+		if _, resolved := policies[record.LibraryID]; resolved || authorityErr != nil || !record.RevokedAt.IsZero() {
 			continue
 		}
 		policy, err := handler.resolveClientPolicy(request, principal, record.LibraryID, "")
@@ -208,7 +236,14 @@ func (handler *Handler) checkOfflineGrants(response http.ResponseWriter, request
 			writeAPIError(response, request, http.StatusServiceUnavailable, "client_policy_unavailable", "Download policy is unavailable.")
 			return
 		}
-		permitted[record.LibraryID] = offlinePolicyPermitted(policy)
+		policies[record.LibraryID] = policy
+	}
+	// A converted copy's grant does not need original media.
+	permitted := func(record storage.OfflineGrant) bool {
+		if record.Converted {
+			return convertedDownloadPermitted(policies[record.LibraryID])
+		}
+		return offlinePolicyPermitted(policies[record.LibraryID])
 	}
 	statuses := make([]offlineGrantStatus, 0, len(input.GrantIDs))
 	for _, id := range input.GrantIDs {
@@ -223,7 +258,7 @@ func (handler *Handler) checkOfflineGrants(response http.ResponseWriter, request
 			status.Status = "expired"
 		case authorityErr != nil:
 			status.Status, status.Reason = "revoked", "authority"
-		case !permitted[record.LibraryID]:
+		case !permitted(record):
 			status.Status, status.Reason = "revoked", "policy"
 		}
 		statuses = append(statuses, status)
@@ -260,6 +295,11 @@ func (handler *Handler) revokeOfflineGrants(response http.ResponseWriter, reques
 	}
 	revoked, err := handler.offlineGrants.RevokeOfflineGrants(request.Context(), storage.OfflineGrantRevocation{Environment: handler.deployment.Mode,
 		AccountID: PrincipalIdentityDigest(principal), InstallationID: input.InstallationID, GrantIDs: input.GrantIDs}, time.Now().UTC())
+	if err == nil && input.Scope != "grants" {
+		// Signing out or losing a device also ends its downloads in progress.
+		err = handler.endDeviceDownloads(request.Context(), storage.DeviceDownloadRevocation{Environment: handler.deployment.Mode,
+			AccountID: PrincipalIdentityDigest(principal), InstallationID: input.InstallationID})
+	}
 	if err != nil {
 		writeAPIError(response, request, http.StatusServiceUnavailable, "offline_authorization_unavailable", "Offline playback grants are unavailable.")
 		return
@@ -287,6 +327,10 @@ func (handler *Handler) adminRevokeOfflineGrants(response http.ResponseWriter, r
 	}
 	revoked, err := handler.offlineGrants.RevokeOfflineGrants(request.Context(), storage.OfflineGrantRevocation{Environment: handler.deployment.Mode,
 		AccountID: input.AccountID, InstallationID: input.InstallationID}, time.Now().UTC())
+	if err == nil {
+		err = handler.endDeviceDownloads(request.Context(), storage.DeviceDownloadRevocation{Environment: handler.deployment.Mode,
+			AccountID: input.AccountID, InstallationID: input.InstallationID})
+	}
 	if err != nil {
 		writeAPIError(response, request, http.StatusServiceUnavailable, "offline_authorization_unavailable", "Offline playback grants are unavailable.")
 		return

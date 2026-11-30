@@ -248,6 +248,12 @@
       "redactions": 1
     },
     {
+      "expected": "download fetch /api/v1/device-download-files/[resource]/master.m3u8",
+      "input": "download fetch /api/v1/device-download-files/ZG93bmxvYWQtbGluay1zZWNyZXQtZm9yLWEtZGV2aWNl/master.m3u8",
+      "name": "device download link",
+      "redactions": 1
+    },
+    {
       "expected": "segment 404 /api/v1/playback-sessions/0195f3a2-1111-7000-8000-000000000001/resources/[resource]",
       "input": "segment 404 /api/v1/playback-sessions/0195f3a2-1111-7000-8000-000000000001/resources/r-7f3a9c2e",
       "name": "playback session resource",

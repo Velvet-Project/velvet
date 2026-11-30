@@ -148,6 +148,43 @@ describe('native API on the Velvet origin', () => {
     expect(observed).toHaveLength(2);
     expect(fellThrough).toBe(false);
   });
+  it('streams device download files without credentials and refuses other paths', async () => {
+    const observed = [];
+    const upstream = await listen((req, res) => {
+      observed.push({ url: req.url, method: req.method, headers: req.headers });
+      res.writeHead(206, { 'Content-Type': 'video/iso.segment', 'Content-Range': 'bytes 0-1/4' });
+      res.end(req.method === 'HEAD' ? undefined : 'ab');
+    });
+    const app = express();
+    app.use(createNativeApiProxy({ origin: upstream }));
+    app.use((_req, res) => res.status(401).end('web login'));
+    const origin = await listen(app);
+    const token = 'C'.repeat(43);
+    const segment = 'a'.repeat(32);
+    for (const [method, file] of [
+      ['GET', segment],
+      ['HEAD', 'master.m3u8'],
+    ]) {
+      const response = await fetch(`${origin}/api/v1/device-download-files/${token}/${file}`, {
+        method,
+        headers: { Range: 'bytes=0-1', Authorization: 'Bearer private-account' },
+      });
+      expect(response.status).toBe(206);
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+    }
+    expect(observed.map((request) => request.headers.range)).toEqual(['bytes=0-1', 'bytes=0-1']);
+    for (const request of observed) expect(request.headers.authorization).toBeUndefined();
+    for (const [method, path] of [
+      ['POST', `/api/v1/device-download-files/${token}/master.m3u8`],
+      ['GET', `/api/v1/device-download-files/${token}/${segment.toUpperCase()}`],
+      ['GET', `/api/v1/device-download-files/short/master.m3u8`],
+    ]) {
+      const response = await fetch(`${origin}${path}`, { method });
+      expect(response.status).toBe(404);
+      expect(await response.text()).not.toContain(token);
+    }
+    expect(observed).toHaveLength(2);
+  });
   it('strips Connection-nominated headers in both directions', async () => {
     const upstream = await listen((req, res) => {
       res.writeHead(200, {

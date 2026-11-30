@@ -141,6 +141,9 @@ type Request struct {
 	DirectPlayFailed *DirectPlayFailure
 	// StartPositionMS asks a transcoded session to start there.
 	StartPositionMS int64
+	// DownloadLifetime, when set, makes the session a device download's
+	// package: it lives this long and is left out of streaming metrics.
+	DownloadLifetime time.Duration
 }
 
 type Presentation struct {
@@ -363,6 +366,10 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 			StartPositionMS:    plan.StartPositionMS,
 			Lifetime:           6 * time.Hour,
 		}
+		download := request.DownloadLifetime > 0
+		if download {
+			params.Purpose, params.Lifetime = storage.PlaybackPurposeDownload, request.DownloadLifetime
+		}
 		var lease *PackageLease
 		if params.StartPositionMS > 0 {
 			// A complete package from the beginning covers any start: it is
@@ -399,7 +406,9 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 			// The lease keeps the package until this session's delivery takes it.
 			lease.Bind(session.ID)
 		}
-		service.startup.SessionCreated(session.ID)
+		if !download {
+			service.startup.SessionCreated(session.ID)
+		}
 		plan.SessionID = session.ID
 		plan.MasterManifestURL = "/api/v1/playback-sessions/" + session.ID + "/master.m3u8"
 		if err := service.delivery.Start(ctx, session.ID); err != nil {
@@ -412,7 +421,9 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 			_ = service.sessions.FailPlaybackSession(failureCtx, session.ID)
 			return Plan{}, fmt.Errorf("start opaque playback delivery: %w", err)
 		}
-		service.recordPlan(ctx, plan, fallback)
+		if !download {
+			service.recordPlan(ctx, plan, fallback)
+		}
 	}
 	service.rememberFailure(ctx, request, pending)
 	return plan, nil

@@ -11,6 +11,8 @@ const PLAYBACK_GRANT_PATH =
   /^\/api\/v1\/playback-grants\/[A-Za-z0-9_-]{43}\/(?:video\.json|media\.mp4)$/;
 const DEVICE_LINK_PATH =
   /^\/api\/v1\/timed-action-links\/[A-Za-z0-9_-]{43}\/script\.(?:funscript|csv)$/;
+const DEVICE_DOWNLOAD_PATH =
+  /^\/api\/v1\/device-download-files\/[A-Za-z0-9_-]{43}\/(?:master\.m3u8|[0-9a-f]{32})$/;
 const CAPABILITY_PATHS = [
   {
     prefix: '/api/v1/playback-grants/',
@@ -21,6 +23,11 @@ const CAPABILITY_PATHS = [
     prefix: '/api/v1/timed-action-links/',
     path: DEVICE_LINK_PATH,
     message: 'The device link is unavailable.',
+  },
+  {
+    prefix: '/api/v1/device-download-files/',
+    path: DEVICE_DOWNLOAD_PATH,
+    message: 'The download link is unavailable.',
   },
 ];
 const HOP_HEADERS = [
@@ -202,8 +209,8 @@ export const createNativeApiProxy = ({
           .catch(() => {});
       }
       const responseHeaders = forwardedHeaders(incoming.headers, true);
-      // Never cache bearer device links.
-      if (DEVICE_LINK_PATH.test(requestTarget))
+      // Never cache bearer device and download links.
+      if (DEVICE_LINK_PATH.test(requestTarget) || DEVICE_DOWNLOAD_PATH.test(requestTarget))
         responseHeaders['cache-control'] = 'private, no-store';
       response.writeHead(incoming.statusCode, responseHeaders);
       incoming.once('error', () => response.destroy());

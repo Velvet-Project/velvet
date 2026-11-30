@@ -123,6 +123,9 @@ import type {
   CreateDeviceCredentialData,
   CreateDeviceCredentialErrors,
   CreateDeviceCredentialResponses,
+  CreateDeviceDownloadData,
+  CreateDeviceDownloadErrors,
+  CreateDeviceDownloadResponses,
   CreateDevicePairingCodeData,
   CreateDevicePairingCodeErrors,
   CreateDevicePairingCodeResponses,
@@ -174,6 +177,9 @@ import type {
   DeleteClipData,
   DeleteClipErrors,
   DeleteClipResponses,
+  DeleteDeviceDownloadData,
+  DeleteDeviceDownloadErrors,
+  DeleteDeviceDownloadResponses,
   DeleteEntityFavoriteData,
   DeleteEntityFavoriteErrors,
   DeleteEntityFavoriteResponses,
@@ -321,6 +327,12 @@ import type {
   GetDedupeCandidateData,
   GetDedupeCandidateErrors,
   GetDedupeCandidateResponses,
+  GetDeviceDownloadData,
+  GetDeviceDownloadErrors,
+  GetDeviceDownloadFileData,
+  GetDeviceDownloadFileErrors,
+  GetDeviceDownloadFileResponses,
+  GetDeviceDownloadResponses,
   GetEffectiveClientPolicyData,
   GetEffectiveClientPolicyErrors,
   GetEffectiveClientPolicyResponses,
@@ -465,6 +477,9 @@ import type {
   GetUserSettingsData,
   GetUserSettingsErrors,
   GetUserSettingsResponses,
+  HeadDeviceDownloadFileData,
+  HeadDeviceDownloadFileErrors,
+  HeadDeviceDownloadFileResponses,
   HeadExternalPlaybackDescriptorData,
   HeadExternalPlaybackDescriptorErrors,
   HeadExternalPlaybackDescriptorResponses,
@@ -2377,6 +2392,92 @@ export const adminRevokeOfflinePlaybackGrants = <ThrowOnError extends boolean = 
       ...options.headers,
     },
   });
+
+/**
+ * Prepare a converted copy of one rendition for download on this device
+ *
+ * For a rendition this device cannot play as it is. The server plans it like a playback session for the given capabilities (always remuxed or converted, never the original file) and packages the whole title as fMP4 VOD HLS with an I-frame playlist. Requires administrator or media:download authority and a policy that allows downloads, offline storage and the offline rendition class (original media is not needed); the copy counts against the download quota like an original. masterPlaylistUrl, a path relative to the server, is returned only here: it carries the link secret, so keep it private and never log it. Asking again with the same installation and capabilities answers 200 with the same download and a new link; earlier links stop working. 202 starts a new one. An account may prepare 2 at once and hold 8; 429 device_download_limit beyond that, or while the server prepares 8.
+ *
+ */
+export const createDeviceDownload = <ThrowOnError extends boolean = false>(
+  options: Options<CreateDeviceDownloadData, ThrowOnError>
+): RequestResult<CreateDeviceDownloadResponses, CreateDeviceDownloadErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateDeviceDownloadResponses,
+    CreateDeviceDownloadErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/scenes/{sceneId}/renditions/{renditionId}/device-downloads',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * End a device download's link and remove its server copy
+ *
+ * Call when the device has finished downloading, or to cancel. The record stays for refreshing the copy's offline playback grant. Revoking an installation's or the account's offline playback grants also ends their downloads.
+ *
+ */
+export const deleteDeviceDownload = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteDeviceDownloadData, ThrowOnError>
+): RequestResult<DeleteDeviceDownloadResponses, DeleteDeviceDownloadErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteDeviceDownloadResponses,
+    DeleteDeviceDownloadErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/device-downloads/{downloadId}',
+    ...options,
+  });
+
+/**
+ * Report a device download's state and progress
+ *
+ * Owner only; another account's download is 404. Poll until state is ready, then start the platform download with masterPlaylistUrl. contentSha256 and sizeBytes appear once it is ready; issueOfflinePlaybackGrant with deviceDownloadId binds them.
+ *
+ */
+export const getDeviceDownload = <ThrowOnError extends boolean = false>(
+  options: Options<GetDeviceDownloadData, ThrowOnError>
+): RequestResult<GetDeviceDownloadResponses, GetDeviceDownloadErrors, ThrowOnError> =>
+  (options.client ?? client).get<GetDeviceDownloadResponses, GetDeviceDownloadErrors, ThrowOnError>(
+    {
+      security: [{ scheme: 'bearer', type: 'http' }],
+      url: '/api/v1/device-downloads/{downloadId}',
+      ...options,
+    }
+  );
+
+/**
+ * Fetch one file of a ready device download through its link
+ *
+ * No cookies, account tokens or API version header. Playlists are complete VOD playlists (EXT-X-ENDLIST) with relative URIs; segments support byte ranges, so an interrupted download resumes. Every fetch checks the link has not expired or been ended and re-resolves the policy; a policy that no longer allows the download ends it (403 download_revoked_by_policy). 425 download_preparing with Retry-After while it is being prepared; 409 download_failed when it could not be. Private, no-store; never log the URL.
+ *
+ */
+export const getDeviceDownloadFile = <ThrowOnError extends boolean = false>(
+  options: Options<GetDeviceDownloadFileData, ThrowOnError>
+): RequestResult<GetDeviceDownloadFileResponses, GetDeviceDownloadFileErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetDeviceDownloadFileResponses,
+    GetDeviceDownloadFileErrors,
+    ThrowOnError
+  >({ url: '/api/v1/device-download-files/{token}/{file}', ...options });
+
+/**
+ * Check one file of a device download without a response body
+ */
+export const headDeviceDownloadFile = <ThrowOnError extends boolean = false>(
+  options: Options<HeadDeviceDownloadFileData, ThrowOnError>
+): RequestResult<HeadDeviceDownloadFileResponses, HeadDeviceDownloadFileErrors, ThrowOnError> =>
+  (options.client ?? client).head<
+    HeadDeviceDownloadFileResponses,
+    HeadDeviceDownloadFileErrors,
+    ThrowOnError
+  >({ url: '/api/v1/device-download-files/{token}/{file}', ...options });
 
 /**
  * List the signed-in account's media player credentials

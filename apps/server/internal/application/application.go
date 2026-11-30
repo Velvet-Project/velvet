@@ -557,6 +557,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	deps := httpapi.Dependencies{
 		OfflineAuthorization: offlineSigner,
 		OfflineGrants:        database,
+		DeviceDownloads:      database,
 		BuildInfo:            info, Readiness: []httpapi.ReadinessCheck{database.Ready}, Deployment: deployment,
 		Identity: identityResolver,
 		Authentication: httpapi.AuthenticationCapabilities{

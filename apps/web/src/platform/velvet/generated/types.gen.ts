@@ -5533,6 +5533,52 @@ export type OfflineRenditionAuthorization = {
   downloadPath: string;
 };
 
+export type DeviceDownloadRequest = {
+  /**
+   * Random id the SDK keeps for this account on this device. Opaque; not a hardware identifier.
+   */
+  installationId: string;
+  /**
+   * What the device's player decodes, as for a playback plan. containers, allowRemux and allowTranscode are ignored.
+   */
+  capabilities: PlaybackClientCapabilities;
+  xrMode?: 'theater' | 'immersive' | 'passthrough' | 'mixed_reality';
+  flatEyeMode?: 'auto' | 'left' | 'right' | 'full_frame';
+};
+
+export type DeviceDownload = {
+  id: string;
+  sceneId: string;
+  renditionId: string;
+  installationId: string;
+  /**
+   * ended means the link expired or was ended; ask again for a new one.
+   */
+  state: 'preparing' | 'ready' | 'failed' | 'ended';
+  /**
+   * Share of the package made so far; 1 when ready.
+   */
+  progress: number;
+  /**
+   * When the link and the server copy end (at most 72 hours, never past policy retention).
+   */
+  expiresAt: string;
+  /**
+   * Only in createDeviceDownload's answer. Path of the master playlist under the link secret.
+   */
+  masterPlaylistUrl?: string;
+  intent?: 'direct' | 'remux' | 'transcode';
+  streamPlan?: PlaybackStreamPlan;
+  /**
+   * Identity of the ready package; its offline playback grant binds it.
+   */
+  contentSha256?: string;
+  /**
+   * Total bytes of the ready package.
+   */
+  sizeBytes?: number;
+};
+
 export type OfflinePlaybackGrantRequest = {
   /**
    * Random id the SDK keeps for this account on this device. Opaque; not a hardware identifier.
@@ -5540,6 +5586,10 @@ export type OfflinePlaybackGrantRequest = {
   installationId: string;
   sceneId: string;
   renditionId: string;
+  /**
+   * A ready device download of this rendition on this installation: the grant binds its converted copy (contentSha256 and sizeBytes) instead of the original, and needs no original media. It shares the rendition's grant with an original download on the same installation.
+   */
+  deviceDownloadId?: string;
 };
 
 export type IssuedOfflinePlaybackGrant = {
@@ -6470,6 +6520,8 @@ export type ClearGenerationChangeQuery = ClearGeneration;
  *
  */
 export type ClearCategoriesQuery = Array<ClearGenerationCategory>;
+
+export type DeviceDownloadId = string;
 
 /**
  * Secret random scene-scoped capability, not an account credential.
@@ -10590,6 +10642,301 @@ export type AdminRevokeOfflinePlaybackGrantsResponses = {
 
 export type AdminRevokeOfflinePlaybackGrantsResponse =
   AdminRevokeOfflinePlaybackGrantsResponses[keyof AdminRevokeOfflinePlaybackGrantsResponses];
+
+export type CreateDeviceDownloadData = {
+  body: DeviceDownloadRequest;
+  headers?: {
+    /**
+     * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+     */
+    'Velvet-API-Version'?: 'v1';
+  };
+  path: {
+    /**
+     * Opaque canonical scene identifier.
+     */
+    sceneId: string;
+    /**
+     * Opaque rendition identifier inside the canonical scene.
+     */
+    renditionId: string;
+  };
+  query?: never;
+  url: '/api/v1/scenes/{sceneId}/renditions/{renditionId}/device-downloads';
+};
+
+export type CreateDeviceDownloadErrors = {
+  /**
+   * The request is invalid.
+   */
+  400: ApiError;
+  /**
+   * A valid OIDC access token or Velvet device token is required.
+   */
+  401: ApiError;
+  /**
+   * The authenticated identity lacks the required user/admin role or device command scope.
+   */
+  403: ApiError;
+  /**
+   * The playback session or opaque resource is unavailable, expired, or revoked.
+   */
+  404: ApiError;
+  /**
+   * No conversion fits these capabilities (no_playable_rendition, bitrate_exceeds_client, bitrate_exceeds_policy).
+   */
+  409: ApiError;
+  /**
+   * The requested API version is not supported.
+   */
+  426: ApiError;
+  /**
+   * Too many device downloads (`device_download_limit`).
+   */
+  429: ApiError;
+  /**
+   * The operation failed without exposing internal details.
+   */
+  500: ApiError;
+  /**
+   * The backing service is unavailable.
+   */
+  503: ApiError;
+};
+
+export type CreateDeviceDownloadError =
+  CreateDeviceDownloadErrors[keyof CreateDeviceDownloadErrors];
+
+export type CreateDeviceDownloadResponses = {
+  /**
+   * The same download, with a new link.
+   */
+  200: DeviceDownload;
+  /**
+   * A new download is being prepared.
+   */
+  202: DeviceDownload;
+};
+
+export type CreateDeviceDownloadResponse =
+  CreateDeviceDownloadResponses[keyof CreateDeviceDownloadResponses];
+
+export type DeleteDeviceDownloadData = {
+  body?: never;
+  headers?: {
+    /**
+     * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+     */
+    'Velvet-API-Version'?: 'v1';
+  };
+  path: {
+    downloadId: string;
+  };
+  query?: never;
+  url: '/api/v1/device-downloads/{downloadId}';
+};
+
+export type DeleteDeviceDownloadErrors = {
+  /**
+   * A valid OIDC access token or Velvet device token is required.
+   */
+  401: ApiError;
+  /**
+   * The authenticated identity lacks the required user/admin role or device command scope.
+   */
+  403: ApiError;
+  /**
+   * No such download for this account (`device_download_not_found`).
+   */
+  404: ApiError;
+  /**
+   * The requested API version is not supported.
+   */
+  426: ApiError;
+  /**
+   * The backing service is unavailable.
+   */
+  503: ApiError;
+};
+
+export type DeleteDeviceDownloadError =
+  DeleteDeviceDownloadErrors[keyof DeleteDeviceDownloadErrors];
+
+export type DeleteDeviceDownloadResponses = {
+  /**
+   * Ended.
+   */
+  204: void;
+};
+
+export type DeleteDeviceDownloadResponse =
+  DeleteDeviceDownloadResponses[keyof DeleteDeviceDownloadResponses];
+
+export type GetDeviceDownloadData = {
+  body?: never;
+  headers?: {
+    /**
+     * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+     */
+    'Velvet-API-Version'?: 'v1';
+  };
+  path: {
+    downloadId: string;
+  };
+  query?: never;
+  url: '/api/v1/device-downloads/{downloadId}';
+};
+
+export type GetDeviceDownloadErrors = {
+  /**
+   * A valid OIDC access token or Velvet device token is required.
+   */
+  401: ApiError;
+  /**
+   * The authenticated identity lacks the required user/admin role or device command scope.
+   */
+  403: ApiError;
+  /**
+   * No such download for this account (`device_download_not_found`).
+   */
+  404: ApiError;
+  /**
+   * The requested API version is not supported.
+   */
+  426: ApiError;
+  /**
+   * The backing service is unavailable.
+   */
+  503: ApiError;
+};
+
+export type GetDeviceDownloadError = GetDeviceDownloadErrors[keyof GetDeviceDownloadErrors];
+
+export type GetDeviceDownloadResponses = {
+  /**
+   * The download.
+   */
+  200: DeviceDownload;
+};
+
+export type GetDeviceDownloadResponse =
+  GetDeviceDownloadResponses[keyof GetDeviceDownloadResponses];
+
+export type GetDeviceDownloadFileData = {
+  body?: never;
+  headers?: {
+    Range?: string;
+  };
+  path: {
+    /**
+     * The link secret from createDeviceDownload. Not an account credential.
+     */
+    token: string;
+    /**
+     * master.m3u8, or a file named by a playlist (relative URIs resolve here).
+     */
+    file: string;
+  };
+  query?: never;
+  url: '/api/v1/device-download-files/{token}/{file}';
+};
+
+export type GetDeviceDownloadFileErrors = {
+  /**
+   * The policy no longer allows this download (`download_revoked_by_policy`).
+   */
+  403: ApiError;
+  /**
+   * The link is unknown, expired or ended (`device_download_not_found`).
+   */
+  404: ApiError;
+  /**
+   * The download could not be prepared (`download_failed`).
+   */
+  409: ApiError;
+  /**
+   * Unsatisfiable byte range.
+   */
+  416: unknown;
+  /**
+   * Still being prepared (`download_preparing`).
+   */
+  425: ApiError;
+  /**
+   * The backing service is unavailable.
+   */
+  503: ApiError;
+};
+
+export type GetDeviceDownloadFileError =
+  GetDeviceDownloadFileErrors[keyof GetDeviceDownloadFileErrors];
+
+export type GetDeviceDownloadFileResponses = {
+  /**
+   * The file.
+   */
+  200: Blob | File;
+  /**
+   * Requested byte range.
+   */
+  206: Blob | File;
+};
+
+export type GetDeviceDownloadFileResponse =
+  GetDeviceDownloadFileResponses[keyof GetDeviceDownloadFileResponses];
+
+export type HeadDeviceDownloadFileData = {
+  body?: never;
+  path: {
+    /**
+     * The link secret from createDeviceDownload. Not an account credential.
+     */
+    token: string;
+    /**
+     * master.m3u8, or a file named by a playlist (relative URIs resolve here).
+     */
+    file: string;
+  };
+  query?: never;
+  url: '/api/v1/device-download-files/{token}/{file}';
+};
+
+export type HeadDeviceDownloadFileErrors = {
+  /**
+   * The policy no longer allows this download.
+   */
+  403: unknown;
+  /**
+   * The link is unknown, expired or ended.
+   */
+  404: unknown;
+  /**
+   * The download could not be prepared.
+   */
+  409: unknown;
+  /**
+   * Still being prepared.
+   */
+  425: unknown;
+  /**
+   * The backing service is unavailable.
+   */
+  503: ApiError;
+};
+
+export type HeadDeviceDownloadFileError =
+  HeadDeviceDownloadFileErrors[keyof HeadDeviceDownloadFileErrors];
+
+export type HeadDeviceDownloadFileResponses = {
+  /**
+   * File available.
+   */
+  200: unknown;
+  /**
+   * Requested byte-range metadata.
+   */
+  206: unknown;
+};
 
 export type ListDeviceCredentialsData = {
   body?: never;
