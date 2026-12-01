@@ -17,3 +17,13 @@ coverage
 .nyc_output
 .certs
 docs/reference
+# Not used by the image build, so edits here don't invalidate it.
+**/*.test.*
+**/*.spec.*
+**/__tests__
+cypress
+cypress.config.ts
+vitest*.config.ts
+perf
+docs
+*.md

@@ -14,7 +14,7 @@ RUN apt-get update && \
 
 ENV CYPRESS_INSTALL_BINARY=0
 
-FROM base as development
+FROM base AS development
 
 # Copy package files, and the dependency patches the postinstall script applies
 COPY package*.json ./
@@ -23,7 +23,8 @@ COPY patches ./patches
 # Cypress is only needed for test runners and has been crashing during linux/arm64 image installs.
 RUN perl -0pi -e 's/,\n\s*"prepare": "husky"//; s/\n\s*"cypress": "[^"]+",//' package.json
 
-RUN npm install --no-audit --no-fund
+# The npm cache mount keeps reinstalls fast after a dependency change; it isn't part of any layer.
+RUN --mount=type=cache,target=/root/.npm npm install --no-audit --no-fund
 
 # Create data directory for SQLite (will be mounted as volume)
 RUN mkdir -p /app/data && chmod 755 /app/data
@@ -66,10 +67,9 @@ COPY package*.json ./
 # Remove the prepare and postinstall scripts before installing. Their tools are dev
 # dependencies, and the patched browser packages reach the image only through dist.
 RUN perl -0pi -e 's/\n\s*"postinstall": "patch-package[^"]*",//; s/,\n\s*"prepare": "husky"//' package.json
-# Install production deps only
-RUN npm install --omit=dev --no-audit --no-fund && \
-    # Clean npm cache
-    npm cache clean --force && \
+# Install production deps only. The npm cache lives in the mount, so no cache clean is needed.
+RUN --mount=type=cache,target=/root/.npm \
+    npm install --omit=dev --no-audit --no-fund && \
     # Aggressively clean node_modules - remove ALL non-essential files
     find /app/node_modules -type f \( \
         \( -iname "*.md" ! -iname "license*" ! -iname "licence*" ! -iname "notice*" \) -o \

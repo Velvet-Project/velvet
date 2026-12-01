@@ -5,27 +5,30 @@
 FROM golang:1.27.3-trixie@sha256:af1bfc2614ebb1dbd31af514b78740fd678850e76498762b425ecee4c5c6ea80 AS build
 
 WORKDIR /src
+RUN mkdir /data
 COPY go.mod go.sum ./
 RUN go mod download
-COPY . .
+# Only the Go sources: docs, the API spec, SDKs and scripts don't invalidate the build.
+COPY cmd/ cmd/
+COPY internal/ internal/
+
+# The tools take no release args, so a new version or build time doesn't rebuild them. The build
+# cache mount keeps local rebuilds incremental; it isn't part of any layer.
+# velvet-performer-identity is the performer identity backfill's maintenance tool, run with Core
+# stopped (docs/operations/performer-identity-backfill.md).
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ \
+      ./cmd/velvet-demo-bootstrap ./cmd/velvet-performer-identity ./cmd/velvet-scene-match-transfer
 
 ARG VERSION=dev
 ARG COMMIT=unknown
 ARG BUILT_AT=unknown
 ARG PACKAGE_TYPE=container
 ARG SBOM_EVIDENCE=unavailable
-RUN CGO_ENABLED=0 go build -trimpath \
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -trimpath \
     -ldflags="-s -w -X github.com/Velvet-Project/velvet-server/internal/buildinfo.Version=${VERSION} -X github.com/Velvet-Project/velvet-server/internal/buildinfo.Commit=${COMMIT} -X github.com/Velvet-Project/velvet-server/internal/buildinfo.BuiltAt=${BUILT_AT} -X github.com/Velvet-Project/velvet-server/internal/buildinfo.PackageType=${PACKAGE_TYPE} -X github.com/Velvet-Project/velvet-server/internal/buildinfo.SBOMEvidence=${SBOM_EVIDENCE}" \
     -o /out/velvet-server ./cmd/velvet-server
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" \
-    -o /out/velvet-demo-bootstrap ./cmd/velvet-demo-bootstrap
-# The performer identity backfill's maintenance tool, run with Core stopped
-# (docs/operations/performer-identity-backfill.md).
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" \
-    -o /out/velvet-performer-identity ./cmd/velvet-performer-identity
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" \
-    -o /out/velvet-scene-match-transfer ./cmd/velvet-scene-match-transfer
-RUN mkdir /data
 
 # A velvet-plugins checkout, passed with
 #   --build-context velvet-plugins=<checkout>
@@ -43,8 +46,13 @@ FROM scratch AS velvet-plugins
 #   --build-arg BUNDLED_PLUGINS=optional
 # and its migrated providers then report their plugin as not installed.
 # The bundler builds the Go plugins and runs on Node: Debian's Go image, with
-# Debian's nodejs and npm when there are plugins to build.
-FROM golang:1.27.3-trixie@sha256:af1bfc2614ebb1dbd31af514b78740fd678850e76498762b425ecee4c5c6ea80 AS plugins-bundle
+# Debian's nodejs and npm. The toolchain is its own layer, so a plugin change or a new build time
+# doesn't reinstall it.
+FROM golang:1.27.3-trixie@sha256:af1bfc2614ebb1dbd31af514b78740fd678850e76498762b425ecee4c5c6ea80 AS plugins-toolchain
+RUN apt-get update && apt-get install -y --no-install-recommends nodejs npm && \
+    rm -rf /var/lib/apt/lists/*
+
+FROM plugins-toolchain AS plugins-bundle
 
 WORKDIR /src
 COPY scripts/bundle-plugins.mjs scripts/bundle-plugins.mjs
@@ -52,9 +60,10 @@ COPY bundled-plugins/ bundled-plugins/
 COPY --from=velvet-plugins / /velvet-plugins/
 ARG BUILT_AT=unknown
 ARG BUNDLED_PLUGINS=required
-RUN if [ -f /velvet-plugins/package.json ]; then \
-      apt-get update && apt-get install -y --no-install-recommends nodejs npm && \
-      rm -rf /var/lib/apt/lists/* && \
+RUN --mount=type=cache,target=/root/.npm \
+    --mount=type=cache,target=/root/.cache/go-build \
+    --mount=type=cache,target=/go/pkg/mod \
+    if [ -f /velvet-plugins/package.json ]; then \
       npm --prefix /velvet-plugins ci --ignore-scripts --no-audit --no-fund && \
       released_at=$(case "$BUILT_AT" in [0-9][0-9][0-9][0-9]-*) echo "$BUILT_AT";; *) date -u +%Y-%m-%dT%H:%M:%SZ;; esac) && \
       node scripts/bundle-plugins.mjs /velvet-plugins --released-at "$released_at" && \
@@ -89,10 +98,11 @@ FROM ghcr.io/velvet-project/velvet-base:2026.11.29@sha256:903635781377e128a170c3
 FROM velvet-base AS runtime-rootfs
 COPY LICENSE /usr/share/licenses/velvet-server/AGPL-3.0-only.txt
 COPY LICENSING.md /usr/share/licenses/velvet-server/LICENSING.md
-COPY --from=build /out/velvet-server /velvet-server
+COPY --chown=65532:65532 --from=build /data /data
 COPY --from=build /out/velvet-performer-identity /velvet-performer-identity
 COPY --from=build /out/velvet-scene-match-transfer /velvet-scene-match-transfer
-COPY --chown=65532:65532 --from=build /data /data
+# Last: it changes most often.
+COPY --from=build /out/velvet-server /velvet-server
 
 # Checks the root filesystem from outside, since it has no shell: Debian holds it at /rootfs.
 # The base's FFmpeg must be the one this server's code and tests expect: its lock must match
@@ -103,10 +113,11 @@ COPY --chown=65532:65532 --from=build /data /data
 # image then ships this lock, Stash parity records included, in place of the base's copy.
 FROM debian:trixie-slim@sha256:a29215f6a35e51e22adffa17f89e9d2ef06214e64a2bad10d765c46aea49f11f AS runtime-check
 RUN apt-get update && apt-get install -y --no-install-recommends binutils jq && rm -rf /var/lib/apt/lists/*
-COPY --from=runtime-rootfs / /rootfs
 COPY internal/buildinfo/ffmpeg.lock.json /tmp/ffmpeg.lock.json
 COPY scripts/check-rootfs.sh /usr/local/bin/check-rootfs
-RUN pins='del(.artifacts[].stashParity)' && \
+# The root filesystem is bind-mounted read-only, not copied: no rootfs-sized layer per build.
+RUN --mount=type=bind,from=runtime-rootfs,target=/rootfs \
+    pins='del(.artifacts[].stashParity)' && \
     jq -S "$pins" /tmp/ffmpeg.lock.json > /tmp/expected.json && \
     jq -S "$pins" /rootfs/usr/share/velvet/ffmpeg.lock.json > /tmp/base.json && \
     { cmp -s /tmp/expected.json /tmp/base.json || { \

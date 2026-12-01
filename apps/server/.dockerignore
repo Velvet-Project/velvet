@@ -11,3 +11,12 @@ sdk/typescript/dist
 *.db-shm
 *.db-wal
 coverage.out
+# Not used by the image build, so edits here don't invalidate it.
+**/*_test.go
+**/testdata
+docs
+perf
+examples
+deploy
+*.md
+!LICENSING.md
