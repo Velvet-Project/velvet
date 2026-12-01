@@ -40,6 +40,10 @@ func ParseDeviceSelector(value string) (DeviceSelector, error) {
 		return DeviceSelector{}, fmt.Errorf("%w %q: the backend must be one of nvidia, vaapi, qsv, videotoolbox, amf, v4l2m2m or software",
 			ErrInvalidDeviceSelector, value)
 	}
+	if strings.HasPrefix(strings.ToLower(selector), "pci:") {
+		// sysfs IDs are lowercase hex; a GPU- UUID keeps its case.
+		selector = strings.ToLower(selector)
+	}
 	if (backend == VideoToolbox || backend == V4L2M2M) && selector != "" {
 		return DeviceSelector{}, fmt.Errorf("%w %q: %s has one implicit device", ErrInvalidDeviceSelector, value, backend)
 	}

@@ -35,3 +35,19 @@ func TestStableSelectorsMatchWhateverNodeTheGPUHasNow(t *testing.T) {
 		}
 	}
 }
+
+func TestPCISelectorsIgnoreCase(t *testing.T) {
+	root := t.TempDir()
+	gpuidtest.DRM(t, root, "renderD128", "0000:00:02.0", "0x8086", "0xa780")
+	t.Cleanup(gpuid.Use(gpuid.NewResolver(root)))
+	selector, err := ParseDeviceSelector("vaapi:PCI:0000:00:02.0/8086:A780")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if selector.Selector != "pci:0000:00:02.0/8086:a780" || !selector.Matches(VAAPI, "/dev/dri/renderD128") {
+		t.Fatalf("selector = %+v; want it lowercased and matching", selector)
+	}
+	if uuid, _ := ParseDeviceSelector("nvidia:GPU-AbCd"); uuid.Selector != "GPU-AbCd" {
+		t.Fatalf("a UUID selector changed case: %+v", uuid)
+	}
+}
