@@ -987,17 +987,28 @@ func hardwareDevicesFromEnv() ([]hwgraph.DeviceSelector, hwgraph.DeviceSelector,
 		if err != nil {
 			return nil, hwgraph.DeviceSelector{}, fmt.Errorf("VELVET_BACKGROUND_HARDWARE_DEVICE: %w", err)
 		}
+		// Selectors compare as written: config loading reads no hardware, so
+		// a render node and a pci: key of one GPU do not match here.
 		overlaps := len(devices) == 0 || background.Backend == hwgraph.Software
 		for _, device := range devices {
-			overlaps = overlaps || (device.Backend == background.Backend &&
-				(device.Selector == "" || background.Selector == "" || device.Selector == background.Selector))
+			overlaps = overlaps || (device.Backend == background.Backend && sameDeviceSelector(device.Selector,
+				background.Selector))
 		}
 		if !overlaps {
-			return nil, hwgraph.DeviceSelector{}, fmt.Errorf("VELVET_BACKGROUND_HARDWARE_DEVICE %s is not in VELVET_HARDWARE_DEVICES",
-				background)
+			return nil, hwgraph.DeviceSelector{}, fmt.Errorf("VELVET_BACKGROUND_HARDWARE_DEVICE %s is not in VELVET_HARDWARE_DEVICES; "+
+				"name the device with the same selector form in both", background)
 		}
 	}
 	return devices, background, nil
+}
+
+// sameDeviceSelector reports whether two selectors of one backend overlap as
+// written: either is empty, they are equal, or one is a pci: address and the
+// other that address with its IDs.
+func sameDeviceSelector(left, right string) bool {
+	return left == "" || right == "" || left == right ||
+		(strings.HasPrefix(left, "pci:") && strings.HasPrefix(right, left+"/")) ||
+		(strings.HasPrefix(right, "pci:") && strings.HasPrefix(left, right+"/"))
 }
 
 const (

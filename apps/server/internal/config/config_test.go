@@ -1041,6 +1041,27 @@ func TestLoadHardwareDeviceStableSelectors(t *testing.T) {
 	}
 }
 
+// A pin and an allowlist entry compare as written, without hardware: a pin
+// naming the GPU in another selector form is refused with a message that
+// says to use the same form; a pci: address covers its own IDs form.
+func TestBackgroundPinMustUseTheAllowlistSelectorForm(t *testing.T) {
+	t.Setenv("VELVET_HARDWARE_DEVICES", "vaapi:pci:0000:00:02.0/8086:a780")
+	t.Setenv("VELVET_BACKGROUND_HARDWARE_DEVICE", "vaapi:/dev/dri/renderD128")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "same selector form") {
+		t.Fatalf("Load() = %v; want an error naming the selector form", err)
+	}
+	t.Setenv("VELVET_BACKGROUND_HARDWARE_DEVICE", "vaapi:pci:0000:00:02.0")
+	if configuration, err := Load(); err != nil ||
+		configuration.BackgroundHardwareDevice.Selector != "pci:0000:00:02.0" {
+		t.Fatalf("address pin = %+v, %v", configuration.BackgroundHardwareDevice, err)
+	}
+	t.Setenv("VELVET_HARDWARE_DEVICES", "vaapi:pci:0000:00:02.0")
+	t.Setenv("VELVET_BACKGROUND_HARDWARE_DEVICE", "vaapi:PCI:0000:00:02.0/8086:A780")
+	if _, err := Load(); err != nil {
+		t.Fatalf("an IDs pin under an address allowlist entry was refused: %v", err)
+	}
+}
+
 // Device selection is explicit. VELVET_HARDWARE_DEVICES lists the
 // GPUs the server may use, of any vendor, and VELVET_BACKGROUND_HARDWARE_DEVICE
 // pins background work to one of them, or to software.
