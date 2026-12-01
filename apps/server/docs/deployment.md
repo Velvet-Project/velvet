@@ -454,8 +454,9 @@ playback graph is disabled as for any failed probe. The device page then shows e
 the reason it failed (`encodeModeFailures`); after a pass it shows the chosen mode (`encodeMode`).
 The server logs one line per device and operation with the chosen mode, or with every mode's
 failure.
-The stall breaker is keyed per device (a render node,
-`cuda:N`, `d3d11va:N`, `videotoolbox`, `v4l2m2m`), so a wedged GPU never pauses another one.
+The stall breaker is keyed per device (a stable `pci:` or `nvidia:GPU-` key where one is readable,
+else a render node, `cuda:N`, `d3d11va:N`, `videotoolbox`, `v4l2m2m`), so a wedged GPU never pauses
+another one.
 Every hardware decode uses one FFmpeg decode thread, and an Intel GPU decodes one beyond-UHD HEVC
 source at a time (playback first); a GPU decode that prints a reset error such as `Failed to sync
 surface` counts as a stall, while a failed picture (VA status 23) is only redone in software and
@@ -464,6 +465,12 @@ never counts. See `docs/operations/background-admission.md`.
 `VELVET_BACKGROUND_HARDWARE_DEVICE` pins background decodes to one of them, or to `software`;
 playback prefers the strongest healthy encoder (NVIDIA, AMF, QSV, VAAPI, VideoToolbox, v4l2m2m).
 Stable forms survive renumbering: `vaapi:pci:0000:00:02.0`, `nvidia:GPU-<uuid>` (see `nvidia-smi -L`).
+`GPU-` and `pci:` selectors require every GPU visible to the container in default order; otherwise
+use the runtime selector. Name a background pin in the same selector form as its
+`VELVET_HARDWARE_DEVICES` entry: startup reads no hardware to match a render node to a `pci:` key.
+Upgrade and rollback: the first start writes GPU outage clocks and quarantine rows under stable
+keys. An older binary cannot match them, so after a rollback those outage clocks stay until they
+are cleared or expire. Remembered encoder overshoot restarts once (its key is now v2).
 Background work (previews, sprites, stereo previews, seek videos) uses a device's GPU only
 where it is faster there: the first job of each source class (codec, bit depth, size) on a device
 times the operation's own graph on its source, on the GPU and in software (three alternated rounds,
