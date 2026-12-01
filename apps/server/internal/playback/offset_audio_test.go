@@ -72,13 +72,16 @@ func (c audioCatalog) BlobAudioStreams(context.Context, string) ([]storage.Audio
 }
 
 func resolveOffsetAudio(t *testing.T, audioCodec string, clientAudio []string, audio []storage.AudioStream,
-	known bool, startMS int64) (Plan, transcode.Plan) {
+	known bool, startMS int64, configure ...func(*Service)) (Plan, transcode.Plan) {
 	t.Helper()
 	graph := startOffsetGraph("hevc", 3_600_000)
 	graph.Editions[0].Presentations[0].Renditions[0].Rendition.AudioCodec = audioCodec
 	catalog := audioCatalog{countingCatalog: &countingCatalog{graph: graph}, audio: audio, known: known}
 	planner := New(catalog, playbackCapabilitySourceStub{})
 	planner.SetDelivery(&deliveryStarterStub{})
+	for _, apply := range configure {
+		apply(planner)
+	}
 	plan, err := planner.Resolve(context.Background(), "scene-1", Request{StartPositionMS: startMS,
 		OwnerSubjectDigest: strings.Repeat("d", 64),
 		Capabilities: ClientCapabilities{Containers: []string{"mp4"}, VideoCodecs: []string{"h264"},

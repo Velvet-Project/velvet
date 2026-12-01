@@ -195,6 +195,12 @@ type PlaybackCanceller interface {
 	Cancel(sessionID string)
 }
 
+// PlaybackSegmentWaiter is a canceller that also encodes on-demand segments
+// (playback.DeliveryService.AwaitSegment).
+type PlaybackSegmentWaiter interface {
+	AwaitSegment(ctx context.Context, sessionID, resourceID string) error
+}
+
 // ErrInvalidDependencies reports a dependency bundle New cannot serve from.
 var ErrInvalidDependencies = errors.New("invalid HTTP handler dependencies")
 

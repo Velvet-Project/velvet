@@ -53,6 +53,14 @@ type packagePublisher struct {
 	// an attempt reset starts it again.
 	progressMu sync.Mutex
 	progress   producerProgress
+	// vod, when set, publishes the on-demand package (vod.go); vodLines is
+	// this viewer's static media playlist.
+	vod      *vodRunner
+	vodLines []string
+	// vodIFrame is the I-frame playlist last built, at vodIFrameAt.
+	vodIFrame    iframeVariant
+	vodIFrameErr error
+	vodIFrameAt  time.Time
 }
 
 // producerProgress is a coherent snapshot: a count is never seen without
@@ -82,7 +90,15 @@ func (p *packagePublisher) ProducerProgress() (int64, time.Time) {
 // noteProducerProgress counts the complete segments the stage's playlist
 // lists.
 func (p *packagePublisher) noteProducerProgress() {
-	body, err := os.ReadFile(filepath.Join(p.raw, "media.m3u8"))
+	playlist := filepath.Join(p.raw, "media.m3u8")
+	if p.vod != nil {
+		dir := p.vod.runDir()
+		if dir == "" {
+			return
+		}
+		playlist = filepath.Join(dir, "media.m3u8")
+	}
+	body, err := os.ReadFile(playlist)
 	if err != nil {
 		return
 	}
@@ -120,6 +136,10 @@ func (p *packagePublisher) resetUnpublished() {
 		p.last = ""
 		p.held = "" // a retry's identical first playlist is checked again
 		p.timed = nil
+		p.vodLines, p.vodIFrameAt = nil, time.Time{}
+		if p.vod != nil && p.broadcast != nil {
+			p.vod.reset()
+		}
 		// A new attempt has produced nothing yet; its first segment
 		// sets a fresh time.
 		p.progressMu.Lock()
@@ -130,6 +150,11 @@ func (p *packagePublisher) resetUnpublished() {
 
 func (p *packagePublisher) publish(ctx context.Context, final bool) error {
 	if p.broadcast != nil {
+		if p.vod != nil {
+			if err := p.vod.collect(); err != nil {
+				return err
+			}
+		}
 		p.noteProducerProgress()
 		err := p.broadcast.publish(ctx, p, final)
 		if err == nil && !final && p.started {
@@ -138,11 +163,11 @@ func (p *packagePublisher) publish(ctx context.Context, final bool) error {
 		}
 		return err
 	}
-	if p.input != "" {
-		current, err := os.Stat(p.input)
-		if err != nil || !os.SameFile(p.sourceInfo, current) || p.sourceInfo.Size() != current.Size() || !p.sourceInfo.ModTime().Equal(current.ModTime()) {
-			return errors.New("playback source changed while streaming")
-		}
+	if p.vod != nil {
+		return p.publishVOD(ctx, final)
+	}
+	if err := p.sourceUnchanged(); err != nil {
+		return err
 	}
 	body, err := os.ReadFile(filepath.Join(p.raw, "media.m3u8"))
 	if os.IsNotExist(err) && !final {
@@ -221,33 +246,8 @@ func (p *packagePublisher) publish(ctx context.Context, final bool) error {
 	}
 	// Probe a finite snapshot, never the live playlist that FFprobe could follow.
 	if !p.started && !final && !p.joining {
-		if err := os.WriteFile(filepath.Join(snapshot, "media.m3u8"), []byte(text+"#EXT-X-ENDLIST\n"), 0o640); err != nil {
+		if held, err := p.checkFirstSnapshot(ctx, snapshot, text, totalDuration); err != nil || held {
 			return err
-		}
-		// The encode's output is checked on the producer's context; a
-		// failure is the attempt's, unless this viewer or the encode ended.
-		encodeCtx := ctx
-		if p.encodeCtx != nil {
-			encodeCtx = p.encodeCtx
-		}
-		probeCtx, cancel := context.WithTimeout(encodeCtx, 15*time.Second)
-		err := p.service.validateHLSPackage(probeCtx, snapshot, p.session, time.Duration(totalDuration*float64(time.Second)))
-		cancel()
-		if err != nil {
-			if ctx.Err() != nil || encodeCtx.Err() != nil {
-				return errors.Join(err, context.Cause(ctx), encodeCtx.Err())
-			}
-			// One heavy first segment: publish nothing yet; the next segment
-			// decides.
-			if errors.Is(err, errEarlyBitrateUndecided) {
-				p.held = text
-				return nil
-			}
-			var early *earlyOvershootError
-			if errors.As(err, &early) {
-				p.service.rememberEarlyOvershoot(encodeCtx, p.raw, p.session, err)
-			}
-			return outputInvalid(err)
 		}
 	}
 	if err := os.WriteFile(filepath.Join(snapshot, "media.m3u8"), []byte(text), 0o640); err != nil {
@@ -269,6 +269,18 @@ func (p *packagePublisher) publish(ctx context.Context, final bool) error {
 	if err != nil {
 		return err
 	}
+	if err := p.install(ctx, snapshot, resources, final); err != nil {
+		return err
+	}
+	p.last = text
+	return nil
+}
+
+// install publishes a rewritten snapshot's resources: timed actions, files
+// in the viewer's destination, then the catalog.
+func (p *packagePublisher) install(ctx context.Context, snapshot string, resources []storage.CreatePlaybackResourceParams,
+	final bool) error {
+	var err error
 	if p.timed == nil {
 		p.timed, err = p.service.materializeTimedActionResources(ctx, snapshot, p.session)
 		if err != nil {
@@ -326,7 +338,6 @@ func (p *packagePublisher) publish(ctx context.Context, final bool) error {
 	for _, resource := range resources {
 		p.published[resource.ID] = resource.ChecksumSHA256
 	}
-	p.last = text
 	// Keep recent immutable manifest revisions for in-flight HTTP readers.
 	files, _ := os.ReadDir(p.destination)
 	for _, file := range files {

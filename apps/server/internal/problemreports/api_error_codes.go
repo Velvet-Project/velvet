@@ -198,6 +198,7 @@ var APIErrorCodes = []string{
 	"playback_not_found",
 	"playback_preparing",
 	"playback_revoked_by_policy",
+	"playback_segment_pending",
 	"playback_unavailable",
 	"playlist_not_found",
 	"plugin_bundled_source_read_only",

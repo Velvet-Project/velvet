@@ -712,6 +712,16 @@ func (handler *Handler) servePlaybackResource(response http.ResponseWriter, requ
 	resource, err := handler.playbackSessions.GetPlaybackResource(request.Context(), request.PathValue("sessionId"),
 		request.PathValue("resourceId"), ownerDigest, allowAnyOwner)
 	if errors.Is(err, storage.ErrPlaybackSessionNotFound) {
+		ready, answered := handler.awaitPlaybackSegment(response, request, session.ID)
+		if answered {
+			return
+		}
+		if ready {
+			resource, err = handler.playbackSessions.GetPlaybackResource(request.Context(), session.ID,
+				request.PathValue("resourceId"), ownerDigest, allowAnyOwner)
+		}
+	}
+	if errors.Is(err, storage.ErrPlaybackSessionNotFound) {
 		// The session may have ended since it was read: a stall that lands
 		// mid-request still tells the player to restart.
 		if current, _, _, rereadErr := handler.visiblePlaybackSession(request.Context(), principal,
@@ -747,6 +757,34 @@ func (handler *Handler) servePlaybackResource(response http.ResponseWriter, requ
 		// A player waiting at the live edge reloads its media playlist.
 		handler.performance.playbackDemand.PlaylistRequested(session.ID)
 	}
+}
+
+// awaitPlaybackSegment waits for an on-demand segment that is not encoded
+// yet. ready reports that it is published now; answered that the response
+// was written: 503 playback_segment_pending (ask again) or 409
+// playback_restart_required (another viewer holds the encode).
+func (handler *Handler) awaitPlaybackSegment(response http.ResponseWriter, request *http.Request,
+	sessionID string) (ready, answered bool) {
+	waiter, ok := handler.playbackCancellation.(PlaybackSegmentWaiter)
+	if !ok {
+		return false, false
+	}
+	err := waiter.AwaitSegment(request.Context(), sessionID, request.PathValue("resourceId"))
+	switch {
+	case err == nil:
+		return true, false
+	case errors.Is(err, playback.ErrSegmentPending):
+		response.Header().Set("Retry-After", "1")
+		response.Header().Set("Cache-Control", "no-store")
+		writeAPIError(response, request, http.StatusServiceUnavailable, "playback_segment_pending",
+			"The segment is still being prepared.")
+		return false, true
+	case errors.Is(err, playback.ErrSegmentBusy):
+		writeAPIError(response, request, http.StatusConflict, playback.RestartRequiredCode,
+			"Playback must restart in a new session at the current position.")
+		return false, true
+	}
+	return false, false
 }
 
 // cacheControl overrides the default policy when set.

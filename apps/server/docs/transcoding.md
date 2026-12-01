@@ -55,6 +55,26 @@ is undetermined. Older provider markers get their plugin's language in the backg
 Seeking beyond produced media still waits for encoding. Cold source hashing, encoder throughput,
 storage speed and existing keyframe spacing remain real startup limits.
 
+## On-demand VOD (`VELVET_PLAYBACK_VOD`)
+
+Off by default. When on, a stream session that transcodes video, from a seekable container (not
+MPEG-TS or MPEG-PS) and up to 5 hours long, publishes a complete VOD playlist up front: every 2 s
+segment of the whole duration, `EXT-X-PLAYLIST-TYPE:VOD` and `EXT-X-ENDLIST`. The planner converts
+its copied audio to AAC, as for a later start; without AAC the session keeps the EVENT playlist.
+Remux, direct and download sessions keep their current behavior.
+
+Segments are encoded on demand. A request for a segment that is not encoded yet waits up to 6 s
+while the encoder catches up, then answers `503 playback_segment_pending` with `Retry-After: 1`.
+A request more than 12 s ahead of the encoder, or behind where it started, restarts FFmpeg at that
+segment (`-ss` on the 2 s grid, `-copyts -start_at_zero`, `-start_number`), so segments keep scene
+time and their listed index; a join between runs differs by at most one frame. If another viewer of
+the same encode requested from it in the last 10 s, the seek answers `409
+playback_restart_required` instead, and the client starts its own session there. The encoder and
+GPU slots stay held across restarts. After a run reaches the end, the encoder fills the remaining
+gaps; once every segment exists the session is `ready` and a package from 0 is cached as usual.
+The I-frame playlist lists encoded segments and marks the others `EXT-X-GAP` until it is complete.
+A start position only sets `EXT-X-START` and where the first run begins.
+
 The resource index is owner-scoped throughout. Manifest revisions are immutable files behind stable
 opaque IDs; segments cannot be replaced after publication. Failures or revocation deny further reads.
 On restart, an interrupted session with published resources fails closed and requires a fresh session;

@@ -431,6 +431,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 				SoftwarePreset:      configuration.PlaybackSoftwarePreset,
 				SoftwareThreads:     configuration.PlaybackSoftwareThreads,
 				Streaming:           streaming,
+				VOD:                 configuration.PlaybackVOD,
 			})
 			if err != nil {
 				return nil, fmt.Errorf("initialize playback delivery: %w", err)
@@ -441,6 +442,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 			return nil, err
 		}
 		playbackPlanner.SetDelivery(playbackDelivery)
+		playbackPlanner.SetVOD(configuration.PlaybackVOD)
 	}
 	identityResolver := options.IdentityResolver
 	if identityResolver == nil {

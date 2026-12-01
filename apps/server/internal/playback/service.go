@@ -71,6 +71,14 @@ type Service struct {
 	// stall is the process's hardware stall breaker: while it is open a new
 	// transcode session chooses software.
 	stall *hardwarestall.Breaker
+	// vod plans transcodes for on-demand delivery (vod.go).
+	vod bool
+}
+
+// SetVOD plans video transcodes for on-demand delivery: their copied audio
+// is converted, as for a later start, so any segment can start a run.
+func (service *Service) SetVOD(enabled bool) {
+	service.vod = enabled
 }
 
 // SetHardwareStallBreaker shares the process's stall breaker with the
@@ -317,11 +325,18 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	// it the session starts at 0.
 	startMS := playbackStartPosition(request.StartPositionMS, selected.streams, selected.rendition.DurationMS)
 	fromStartStreams, streams := selected.streams, selected.streams
-	if startMS > 0 {
+	// An on-demand stream may restart at any segment, so it needs the audio
+	// of a later start from 0 too; without it the stream keeps EVENT.
+	vodAudio := service.vod && request.DownloadLifetime == 0 &&
+		selected.streams.Video.Action == transcode.ActionTranscode && selected.streams.Audio.Action == transcode.ActionCopy
+	if startMS > 0 || vodAudio {
 		effective, ok, reason := service.offsetStreamPlan(ctx, selected.streams, selected.rendition.BlobID,
 			request.Capabilities)
 		if ok {
 			streams = effective
+			if vodAudio {
+				fromStartStreams = effective
+			}
 		} else {
 			startMS = 0
 		}
@@ -387,8 +402,10 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 			}
 			if lease != nil {
 				params, plan.StartPositionMS, plan.Streams = fromStart, 0, fromStartStreams
-				plan.ReasonCodes = slices.DeleteFunc(slices.Clone(plan.ReasonCodes),
-					func(reason string) bool { return reason == ReasonOffsetAudioConversion })
+				if !vodAudio {
+					plan.ReasonCodes = slices.DeleteFunc(slices.Clone(plan.ReasonCodes),
+						func(reason string) bool { return reason == ReasonOffsetAudioConversion })
+				}
 				// It has every position from 0: clients reuse it for any start.
 				if len(plan.ReasonCodes) < 20 {
 					plan.ReasonCodes = append(slices.Clip(plan.ReasonCodes), ReasonCompletePackageCached)

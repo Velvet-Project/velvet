@@ -117,6 +117,11 @@ type ffmpegWatch struct {
 	outputRoot string
 	publisher  *packagePublisher
 	session    storage.PlaybackSession
+	// base is the index of an on-demand run's first segment, so counts are
+	// sequence numbers as viewers request them; vod stops the run for a
+	// restart.
+	base int
+	vod  *vodRunner
 }
 
 // stallWatch decides, once a tick, whether a hardware run has stalled.
@@ -158,7 +163,7 @@ func (watch *stallWatch) check(now time.Time) *hardwareStallError {
 	if !watch.hardware {
 		return nil
 	}
-	if count := countHLSSegments(filepath.Join(watch.outputRoot, "media.m3u8")); count > watch.segments {
+	if count := watch.base + countHLSSegments(filepath.Join(watch.outputRoot, "media.m3u8")); count > watch.segments {
 		watch.segments, watch.progressAt = count, now
 	}
 	if !watch.firstSegment() {
@@ -185,7 +190,7 @@ func (watch *stallWatch) check(now time.Time) *hardwareStallError {
 		since = watch.progressAt
 	}
 	window := watch.window
-	if watch.segments == 1 {
+	if watch.segments-watch.base == 1 {
 		// A player requesting the first segment may still be starting up.
 		// The init and first media segment are already public, so a stall
 		// here still ends the session through the published-stream path.
@@ -245,7 +250,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	}
 	watcher := &stallWatch{ffmpegWatch: watch, firstOutput: service.firstOutputDeadline(), window: service.stallWindow(),
 		demand: service.config.Demand, started: time.Now()}
-	watcher.progressAt = watcher.started
+	watcher.progressAt, watcher.segments = watcher.started, watch.base
 	// decodeFailed is the run's GPU decode error as a stall, or nil.
 	decodeFailed := func(now time.Time) *hardwareStallError {
 		if decodeErrors == nil {
@@ -288,6 +293,10 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 					_ = stop(err)
 					return err
 				}
+			}
+			if watch.vod != nil && watch.vod.shouldStop() {
+				_ = stop(errVODRestart)
+				return errVODRestart
 			}
 			if stall := decodeFailed(time.Now()); stall != nil {
 				if err := stop(stall); errors.Is(err, hardwarestall.ErrAbandoned) {

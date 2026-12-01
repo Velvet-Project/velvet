@@ -131,6 +131,11 @@ func (f *packageFlight) publish(ctx context.Context, producer *packagePublisher,
 		// This callback serializes subscribers; immutable checksums can be shared.
 		p.checksums = producer.checksums
 		p.iframes = producer.iframes
+		// A download follows the encode to its end as a plain package.
+		p.vod = nil
+		if p.session.Purpose != storage.PlaybackPurposeDownload {
+			p.vod = producer.vod
+		}
 		err := client.ctx.Err()
 		if err == nil {
 			err = p.publish(client.ctx, final)
@@ -237,6 +242,11 @@ func (service *DeliveryService) followPackage(ctx context.Context, work storage.
 		service.mu.Unlock()
 	}
 	defer flight.remove(work.Session.ID)
+	defer func() {
+		if value, ok := service.vodSessions.LoadAndDelete(work.Session.ID); ok {
+			value.(*vodRunner).drop(work.Session.ID)
+		}
+	}()
 	select {
 	case err := <-client.done:
 		return err

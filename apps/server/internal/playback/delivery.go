@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -97,6 +98,9 @@ type DeliveryConfig struct {
 	// probe proved for a hardware executor's device; nil, or "" from it, is
 	// the encoder's defaults.
 	EncodeMode func(executor, device string) string
+	// VOD lists an eligible transcode's whole duration up front and encodes
+	// segments on demand (vod.go).
+	VOD bool
 }
 
 type CapabilityResultRecorder interface {
@@ -123,6 +127,8 @@ type DeliveryService struct {
 	// startCommand starts a playback FFmpeg; nil is hardwarestall.Start.
 	// Tests replace it to stand for a process that never exits.
 	startCommand func(*exec.Cmd) (*hardwarestall.Command, error)
+	// vodSessions maps a viewer's session ID to its on-demand runner.
+	vodSessions sync.Map
 }
 
 func NewDeliveryService(repository DeliveryRepository, config DeliveryConfig) (*DeliveryService, error) {
@@ -477,6 +483,12 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 			pipelineMode = "transcode"
 		}
 		service.config.Startup.PipelineStarted(sessionID, pipelineMode)
+		// A runner wakes its waiters when this delivery ends, however it ends.
+		defer func() {
+			if publisher != nil && publisher.vod != nil {
+				publisher.vod.close()
+			}
+		}()
 		for _, location := range work.Locations {
 			publisher.resetUnpublished()
 			if err := clearPlaybackStage(stageRoot); err != nil {
@@ -494,6 +506,13 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 					packageErr = err
 					continue
 				}
+				if publisher.vod != nil {
+					publisher.vod.close()
+				}
+				publisher.vod = nil
+				if flight != nil && service.vodEligible(work.Session, input) {
+					publisher.vod = newVODRunner(stageRoot, work.Session)
+				}
 			}
 			fellBack, err := service.invokeFFmpeg(ctx, input, stageRoot, work.Session, publisher)
 			softwareFallback = fellBack
@@ -502,6 +521,10 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 			packaged := work.Session
 			if fellBack {
 				packaged = softwareFallbackSession(work.Session)
+			}
+			if publisher != nil && publisher.vod != nil {
+				// An on-demand package covers the title from 0.
+				packaged.StartPositionMS = 0
 			}
 			if err != nil {
 				if publisher != nil && publisher.started {
@@ -546,7 +569,13 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		if publisher != nil {
 			known = publisher.checksums
 		}
-		if err := service.cacheProducedPackage(ctx, work, key, softwareFallback, stageRoot, known); err != nil {
+		// An on-demand package from a later start covers the title from 0,
+		// which its start's key does not describe: it is not cached.
+		cacheKey := key
+		if publisher != nil && publisher.vod != nil && work.Session.StartPositionMS > 0 {
+			cacheKey = ""
+		}
+		if err := service.cacheProducedPackage(ctx, work, cacheKey, softwareFallback, stageRoot, known); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
@@ -828,7 +857,11 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 	// The software fallback below needs no GPU slot.
 	releaseSlot()
 	if hardwareErr == nil {
-		hardwareErr = service.validateHLSPackage(ctx, outputRoot, session, 0)
+		validated := session
+		if publisher != nil && publisher.vod != nil {
+			validated.StartPositionMS = 0
+		}
+		hardwareErr = service.validateHLSPackage(ctx, outputRoot, validated, 0)
 	}
 	if hardwareErr == nil {
 		if service.config.CapabilityResults != nil && session.CapabilityKey != "" {
@@ -1008,88 +1041,111 @@ func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input,
 	if softwareTranscode {
 		arguments = append(arguments, "-threads", strconv.Itoa(decodeThreads))
 	}
-	startAt := session.StartPositionMS > 0 && plan.Video.Action == transcode.ActionTranscode
-	if startAt {
-		// A frame-accurate input seek (the video is decoded anyway); -copyts
-		// below keeps the source timestamps, so segments carry scene time.
-		arguments = append(arguments, "-ss", startSeconds(session.StartPositionMS))
+	var vod *vodRunner
+	if len(publishers) > 0 && publishers[0] != nil {
+		vod = publishers[0].vod
 	}
-	arguments = append(arguments, "-i", input, "-map", "0:v:0")
-	if plan.Audio.Action != transcode.ActionOmit {
-		arguments = append(arguments, "-map", "0:a:0")
-	}
-	if plan.Video.Action == transcode.ActionCopy {
-		arguments = append(arguments, "-c:v", "copy")
-	} else {
-		filters := make([]string, 0, 2)
-		filters = append(filters, deliveryLimitFilters(plan, executor, gpuFrames)...)
-		if session.ViewMode == string(ViewModeDerived2D) {
-			filter, err := derived2DFilter(session, plan.EyeRegion)
-			if err != nil {
-				return err
-			}
-			filters = append(filters, filter)
+	// build completes the arguments for a run; an on-demand run starts at
+	// segment vodStart (see vod.go).
+	build := func(vodStart int) ([]string, error) {
+		arguments := slices.Clone(arguments)
+		startMS := session.StartPositionMS
+		if vod != nil {
+			startMS = int64(vodStart) * segmentMS
 		}
-		if plan.ToneMapHDR {
-			filters = append(filters, transcode.HDRToneMapFilter())
-		}
-		if gpuScale {
-			filters = append(filters, graph.TranscodeScale(plan.ExpectedWidth, plan.ExpectedHeight))
-		} else {
-			if session.ViewMode == string(ViewModeDerived2D) && plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0 {
-				// A derived 2D view is validated at exactly its planned size
-				// (validateHLSStreamGraph). The eye geometry already is that size
-				// unless a software fallback capped the plan, which scales both
-				// sides by one factor; scale to it exactly.
-				filters = append(filters, fmt.Sprintf("scale=%d:%d", plan.ExpectedWidth, plan.ExpectedHeight))
-			} else if plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0 {
-				filters = append(filters, fmt.Sprintf("scale=w='min(iw,%d)':h='min(ih,%d)':force_original_aspect_ratio=decrease:force_divisible_by=2",
-					plan.ExpectedWidth, plan.ExpectedHeight))
-			}
-			filters = append(filters, transcode.HardwareFilterSuffix(executor)...)
-		}
-		if len(filters) > 0 {
-			arguments = append(arguments, "-vf", strings.Join(filters, ","))
-		}
-		videoEncoder, extraEncoderArguments, err := transcode.VideoEncoder(executor, session.ExecutorDevice, true,
-			service.encodeMode(executor, session.ExecutorDevice))
-		if err != nil {
-			return err
-		}
-		if softwareTranscode {
-			extraEncoderArguments = service.softwareEncoderArguments(extraEncoderArguments, encodeThreads)
-		}
-		arguments = append(arguments, "-c:v", videoEncoder)
-		arguments = append(arguments, extraEncoderArguments...)
-		arguments = append(arguments, deliveryLevelArguments(plan, executor, gpuFrames)...)
+		startAt := startMS > 0 && plan.Video.Action == transcode.ActionTranscode
 		if startAt {
-			arguments = append(arguments, "-copyts")
+			// A frame-accurate input seek (the video is decoded anyway); -copyts
+			// below keeps the source timestamps, so segments carry scene time.
+			arguments = append(arguments, "-ss", startSeconds(startMS))
 		}
-		// Keyframes every 2 s. The expression's t counts from the first output
-		// frame even with -copyts, so a start on the 2 s grid keeps the grid
-		// of a package from the beginning.
-		arguments = append(arguments, "-force_key_frames", "expr:gte(t,n_forced*2)")
-		arguments = append(arguments, transcode.RateControlArgs(plan.ExpectedBitrate, true)...)
+		arguments = append(arguments, "-i", input, "-map", "0:v:0")
+		if plan.Audio.Action != transcode.ActionOmit {
+			arguments = append(arguments, "-map", "0:a:0")
+		}
+		if plan.Video.Action == transcode.ActionCopy {
+			arguments = append(arguments, "-c:v", "copy")
+		} else {
+			filters := make([]string, 0, 2)
+			filters = append(filters, deliveryLimitFilters(plan, executor, gpuFrames)...)
+			if session.ViewMode == string(ViewModeDerived2D) {
+				filter, err := derived2DFilter(session, plan.EyeRegion)
+				if err != nil {
+					return nil, err
+				}
+				filters = append(filters, filter)
+			}
+			if plan.ToneMapHDR {
+				filters = append(filters, transcode.HDRToneMapFilter())
+			}
+			if gpuScale {
+				filters = append(filters, graph.TranscodeScale(plan.ExpectedWidth, plan.ExpectedHeight))
+			} else {
+				if session.ViewMode == string(ViewModeDerived2D) && plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0 {
+					// A derived 2D view is validated at exactly its planned size
+					// (validateHLSStreamGraph). The eye geometry already is that size
+					// unless a software fallback capped the plan, which scales both
+					// sides by one factor; scale to it exactly.
+					filters = append(filters, fmt.Sprintf("scale=%d:%d", plan.ExpectedWidth, plan.ExpectedHeight))
+				} else if plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0 {
+					filters = append(filters, fmt.Sprintf("scale=w='min(iw,%d)':h='min(ih,%d)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+						plan.ExpectedWidth, plan.ExpectedHeight))
+				}
+				filters = append(filters, transcode.HardwareFilterSuffix(executor)...)
+			}
+			if len(filters) > 0 {
+				arguments = append(arguments, "-vf", strings.Join(filters, ","))
+			}
+			videoEncoder, extraEncoderArguments, err := transcode.VideoEncoder(executor, session.ExecutorDevice, true,
+				service.encodeMode(executor, session.ExecutorDevice))
+			if err != nil {
+				return nil, err
+			}
+			if softwareTranscode {
+				extraEncoderArguments = service.softwareEncoderArguments(extraEncoderArguments, encodeThreads)
+			}
+			arguments = append(arguments, "-c:v", videoEncoder)
+			arguments = append(arguments, extraEncoderArguments...)
+			arguments = append(arguments, deliveryLevelArguments(plan, executor, gpuFrames)...)
+			// Keyframes every 2 s. The expression's t counts from the first output
+			// frame even with -copyts, so a start on the 2 s grid keeps the grid
+			// of a package from the beginning.
+			keyframes := "expr:gte(t,n_forced*2)"
+			if vod != nil {
+				// Every run keeps scene time from the same origin, without the
+				// shift that would differ between a run from 0 and one later.
+				arguments = append(arguments, "-copyts", "-start_at_zero", "-avoid_negative_ts", "disabled")
+				// No cut after the last listed segment: it holds the tail.
+				keyframes = fmt.Sprintf("expr:gte(t,n_forced*2)*lt(n_forced,%d)", len(vod.layout)-vodStart)
+			} else if startAt {
+				arguments = append(arguments, "-copyts")
+			}
+			arguments = append(arguments, "-force_key_frames", keyframes)
+			arguments = append(arguments, transcode.RateControlArgs(plan.ExpectedBitrate, true)...)
+		}
+		switch plan.Audio.Action {
+		case transcode.ActionCopy:
+			arguments = append(arguments, "-c:a", "copy")
+		case transcode.ActionTranscode:
+			arguments = append(arguments, audioTranscodeArguments(plan)...)
+		case transcode.ActionOmit:
+			arguments = append(arguments, "-an")
+		}
+		arguments = append(arguments, "-f", "hls", "-hls_time", "2", "-hls_playlist_type", "event",
+			"-hls_segment_type", "fmp4", "-hls_flags", "independent_segments+temp_file")
+		if vod != nil {
+			arguments = append(arguments, "-start_number", strconv.Itoa(vodStart))
+		}
+		if startAt || vod != nil {
+			// Without frag_discont the fragments' decode times (tfdt) start at 0 and
+			// only an edit list carries the start. hls.js ignores the edit list: it
+			// would place video correctly from the playlist but offset every WebVTT
+			// cue by the start. With it, tfdt is scene time like the playlist.
+			arguments = append(arguments, "-hls_segment_options", "movflags=+frag_discont")
+		}
+		return append(arguments, "-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", "segment-%06d.m4s",
+			"media.m3u8"), nil
 	}
-	switch plan.Audio.Action {
-	case transcode.ActionCopy:
-		arguments = append(arguments, "-c:a", "copy")
-	case transcode.ActionTranscode:
-		arguments = append(arguments, audioTranscodeArguments(plan)...)
-	case transcode.ActionOmit:
-		arguments = append(arguments, "-an")
-	}
-	arguments = append(arguments, "-f", "hls", "-hls_time", "2", "-hls_playlist_type", "event",
-		"-hls_segment_type", "fmp4", "-hls_flags", "independent_segments+temp_file")
-	if startAt {
-		// Without frag_discont the fragments' decode times (tfdt) start at 0 and
-		// only an edit list carries the start. hls.js ignores the edit list: it
-		// would place video correctly from the playlist but offset every WebVTT
-		// cue by the start. With it, tfdt is scene time like the playlist.
-		arguments = append(arguments, "-hls_segment_options", "movflags=+frag_discont")
-	}
-	arguments = append(arguments, "-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", "segment-%06d.m4s",
-		"media.m3u8")
 	watch := ffmpegWatch{hardware: executor != "software" && plan.Video.Action == transcode.ActionTranscode,
 		outputRoot: outputRoot, session: session}
 	if len(publishers) > 0 && publishers[0] != nil {
@@ -1098,6 +1154,13 @@ func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input,
 		if err := service.extractCaption(ctx, input, outputRoot, session); err != nil {
 			return err
 		}
+	}
+	if vod != nil {
+		return service.runVOD(ctx, watch, build)
+	}
+	arguments, err := build(0)
+	if err != nil {
+		return err
 	}
 	return service.superviseFFmpeg(ctx, arguments, watch)
 }
@@ -1270,6 +1333,23 @@ func rewritePlaybackSnapshot(ctx context.Context, sessionID, root string, bitrat
 	// omits it: the master never lists a playlist that is not published.
 	iframeVariant, iframeErr := buildIFramePlaylist(root, lines, initLines, segmentLines, iframes)
 	codecs, width, height := streamAttributes(root, initLines, iframes)
+	if err := os.Remove(playlistPath); err != nil {
+		return nil, fmt.Errorf("remove internal media manifest: %w", err)
+	}
+	return finishPlaybackSnapshot(ctx, sessionID, root, bitrate, named, lines, resourcesByName, iframeVariant, iframeErr,
+		codecs, width, height, checksums, totalDuration, durationMS)
+}
+
+// finishPlaybackSnapshot renames a snapshot's init and segments to their
+// opaque names and writes its media playlist (lines), I-frame playlist,
+// captions, chapters and master. codecs, width and height are the stream
+// line's (from streamAttributes); the I-frame line is written only if it fits.
+func finishPlaybackSnapshot(ctx context.Context, sessionID, root string, bitrate int64,
+	named func(string, int, string) (namedPlaybackResource, error), lines []string,
+	resourcesByName map[string]namedPlaybackResource, iframeVariant iframeVariant, iframeErr error,
+	codecs string, width, height int,
+	checksums map[string]string, totalDuration float64, durationMS int64) ([]storage.CreatePlaybackResourceParams, error) {
+	type namedResource = namedPlaybackResource
 	if iframeErr == nil && !iframeFits(iframeVariant, codecs, width, height) {
 		iframeErr = errors.New("stream variant lacks the I-frame variant's codecs")
 	}
@@ -1288,9 +1368,6 @@ func rewritePlaybackSnapshot(ctx context.Context, sessionID, root string, bitrat
 	mediaBody := strings.Join(lines, "\n") + "\n"
 	if err := os.WriteFile(filepath.Join(root, media.newName), []byte(mediaBody), 0o640); err != nil {
 		return nil, fmt.Errorf("write opaque media manifest: %w", err)
-	}
-	if err := os.Remove(playlistPath); err != nil {
-		return nil, fmt.Errorf("remove internal media manifest: %w", err)
 	}
 	master, err := named("master", 0, "master.m3u8")
 	if err != nil {

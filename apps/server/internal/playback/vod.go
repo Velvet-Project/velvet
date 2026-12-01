@@ -1,0 +1,797 @@
+package playback
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"log/slog"
+	"math"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/Velvet-Project/velvet-server/internal/storage"
+	"github.com/Velvet-Project/velvet-server/internal/transcode"
+)
+
+// On-demand VOD delivery (DeliveryConfig.VOD).
+//
+// A transcoded stream session publishes a complete VOD playlist up front:
+// every segment of the whole duration on the 2 s grid, with ENDLIST. Segments
+// are encoded on demand. A request for one not made yet waits while the
+// encoder catches up, or, when it is far from the encoder, restarts FFmpeg at
+// that segment. Each run seeks its input to the segment (-ss, -copyts,
+// -start_at_zero, -avoid_negative_ts disabled), numbers its files from it
+// (-start_number) and forces keyframes every 2 s from its first frame, so its
+// segments carry scene time and land on the listed indexes. Runs write to
+// their own directory; complete segments are linked into the stage, and the
+// first one for an index wins. When every listed segment exists the stage
+// holds an ordinary complete package.
+//
+// Only video transcodes with converted or no audio are eligible (copied audio
+// keeps packets from before a seek), from seekable containers, for stream
+// sessions. Everything else keeps the growing EVENT playlist.
+
+const (
+	// vodFarSegments is how far ahead of the encoder a request may be and
+	// still wait for it: 12 s of media. Farther, or behind the run, restarts.
+	vodFarSegments = 6
+	// vodBusyWindow is how recently another viewer of the same encode must
+	// have requested from the current run for a far seek not to restart it.
+	vodBusyWindow = 10 * time.Second
+	// vodMaxSegments bounds a playlist (5 hours); longer titles keep EVENT.
+	vodMaxSegments = 9000
+	// vodTailMarginMS is the shortest last segment: a shorter tail joins the
+	// segment before it, so the listed last segment always has frames.
+	vodTailMarginMS = 500
+	// vodStartTolerance bounds how far a run's first segment may start from
+	// its listed time.
+	vodStartTolerance = time.Second
+	// vodStopAll asks the current run to stop with nothing left to encode.
+	vodStopAll = -2
+	// vodIFrameInterval spaces rewrites of a growing I-frame playlist, which
+	// lists the whole title.
+	vodIFrameInterval = 10 * time.Second
+)
+
+// vodSegmentWait bounds one request's wait, under common player timeouts
+// (8 s); then 503 with Retry-After.
+var vodSegmentWait = 6 * time.Second
+
+var (
+	// ErrSegmentUnknown: the resource is not a pending on-demand segment.
+	ErrSegmentUnknown = errors.New("not a pending on-demand segment")
+	// ErrSegmentPending: the segment is still being encoded; ask again.
+	ErrSegmentPending = errors.New("on-demand segment is still being encoded")
+	// ErrSegmentBusy: another viewer is watching from the same encode, so a
+	// far seek cannot restart it; the client starts a new session there.
+	ErrSegmentBusy = errors.New("another viewer is using the encode")
+	// ErrSegmentBeyondEnd: the media ends before the segment.
+	ErrSegmentBeyondEnd = errors.New("on-demand segment lies beyond the media")
+
+	errVODRestart = errors.New("on-demand encoder restart")
+)
+
+// vodLayout lists the duration in milliseconds of each segment of a title of
+// durationMS: 2 s each, the remainder in the last one.
+func vodLayout(durationMS int64) []int64 {
+	if durationMS <= 0 {
+		return nil
+	}
+	count := int64(1)
+	if durationMS > vodTailMarginMS {
+		count = (durationMS-vodTailMarginMS)/segmentMS + 1
+	}
+	if count > vodMaxSegments {
+		return nil
+	}
+	layout := make([]int64, count)
+	for index := range layout {
+		layout[index] = segmentMS
+	}
+	layout[count-1] = durationMS - segmentMS*(count-1)
+	return layout
+}
+
+// vodUnseekable are containers whose seeks may land after the target
+// (no index): a run there would not start where its playlist says.
+var vodUnseekable = map[string]bool{".ts": true, ".m2ts": true, ".mts": true, ".m2t": true, ".tp": true,
+	".trp": true, ".vob": true, ".mpg": true, ".mpeg": true, ".mpe": true, ".m2v": true, ".evo": true, ".dat": true}
+
+// vodEligible reports whether session is delivered on demand from input.
+func (service *DeliveryService) vodEligible(session storage.PlaybackSession, input string) bool {
+	if !service.config.VOD || session.Purpose == storage.PlaybackPurposeDownload {
+		return false
+	}
+	plan := playbackStreamPlan(session)
+	return plan.Video.Action == transcode.ActionTranscode && plan.Audio.Action != transcode.ActionCopy &&
+		len(vodLayout(plan.ExpectedDurationMS)) > 0 && !vodUnseekable[strings.ToLower(filepath.Ext(input))]
+}
+
+func vodSegmentName(index int) string { return fmt.Sprintf("segment-%06d.m4s", index) }
+
+// vodSegmentIndex is the index in a run's segment file name.
+func vodSegmentIndex(name string) (int, bool) {
+	value, ok := strings.CutPrefix(name, "segment-")
+	if !ok {
+		return 0, false
+	}
+	value, ok = strings.CutSuffix(value, ".m4s")
+	if !ok || len(value) != 6 {
+		return 0, false
+	}
+	index, err := strconv.Atoi(value)
+	return index, err == nil && index >= 0
+}
+
+// vodRunner drives one package's on-demand encode. The producer goroutine
+// collects and runs; HTTP requests read and ask under mu.
+type vodRunner struct {
+	stage  string
+	layout []int64
+	// first is where the first run starts (the session's start position).
+	first int
+
+	mu       sync.Mutex
+	produced []bool
+	actual   []float64
+	// tail are produced segments past the listed ones, kept for the cache.
+	tail []vodTailSegment
+	// end is how many listed segments exist: fewer when the media ended
+	// early.
+	end     int
+	initSig []byte
+	run     vodRun
+	// want is a restart target, vodStopAll, or -1.
+	want    int
+	changed chan struct{}
+	closed  bool
+	viewers map[string]*vodViewer
+	demand  map[string]vodDemand
+}
+
+type vodRun struct {
+	start, next int
+	dir         string
+	// checked is set once the run's first segment start was checked.
+	checked bool
+}
+
+type vodTailSegment struct {
+	name     string
+	duration float64
+}
+
+// vodViewer is one session's opaque segment IDs and what it has published.
+type vodViewer struct {
+	ids       map[string]int
+	published []bool
+}
+
+type vodDemand struct {
+	index int
+	at    time.Time
+}
+
+func newVODRunner(stage string, session storage.PlaybackSession) *vodRunner {
+	layout := vodLayout(playbackStreamPlan(session).ExpectedDurationMS)
+	first := int(session.StartPositionMS / segmentMS)
+	if first >= len(layout) {
+		first = 0
+	}
+	return &vodRunner{stage: stage, layout: layout, first: first, produced: make([]bool, len(layout)),
+		actual: make([]float64, len(layout)), end: len(layout), want: -1, changed: make(chan struct{}),
+		viewers: map[string]*vodViewer{}, demand: map[string]vodDemand{}}
+}
+
+// reset forgets an attempt that published nothing (a software retry).
+func (vod *vodRunner) reset() {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	vod.produced, vod.actual = make([]bool, len(vod.layout)), make([]float64, len(vod.layout))
+	vod.tail, vod.end, vod.initSig, vod.run, vod.want = nil, len(vod.layout), nil, vodRun{}, -1
+	vod.viewers = map[string]*vodViewer{}
+	vod.notifyLocked()
+}
+
+func (vod *vodRunner) notifyLocked() {
+	close(vod.changed)
+	vod.changed = make(chan struct{})
+}
+
+func (vod *vodRunner) notify() {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	vod.notifyLocked()
+}
+
+// close wakes every waiter for good: the encode ended.
+func (vod *vodRunner) close() {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	vod.closed = true
+	vod.notifyLocked()
+}
+
+func (vod *vodRunner) runDir() string {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	return vod.run.dir
+}
+
+func (vod *vodRunner) beginRun(start int, dir string) {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	vod.run = vodRun{start: start, next: start, dir: dir}
+}
+
+// endRun closes the current run; produced reports whether it wrote any
+// segment. A run that reached the end of its input without one means the
+// media ends before its start.
+func (vod *vodRunner) endRun(reachedEnd bool) {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	if reachedEnd && vod.run.next == vod.run.start && vod.run.start < vod.end {
+		vod.end = vod.run.start
+	}
+	vod.run.dir = ""
+	vod.notifyLocked()
+}
+
+// shouldStop reports whether the current run must stop for a restart.
+func (vod *vodRunner) shouldStop() bool {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	return vod.want != -1
+}
+
+// firstMissingLocked is the first listed segment not produced at or after
+// from, wrapping to the start; false when every one exists.
+func (vod *vodRunner) firstMissingLocked(from int) (int, bool) {
+	for index := max(from, 0); index < vod.end; index++ {
+		if !vod.produced[index] {
+			return index, true
+		}
+	}
+	for index := 0; index < min(from, vod.end); index++ {
+		if !vod.produced[index] {
+			return index, true
+		}
+	}
+	return 0, false
+}
+
+// nextStart is where the next run starts: a requested restart, else the
+// first missing segment after the last run; false when all exist.
+func (vod *vodRunner) nextStart() (int, bool) {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	want := vod.want
+	vod.want = -1
+	if want >= 0 && want < vod.end && !vod.produced[want] {
+		return want, true
+	}
+	return vod.firstMissingLocked(vod.run.next)
+}
+
+// complete reports whether every listed segment exists.
+func (vod *vodRunner) complete() bool {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	_, missing := vod.firstMissingLocked(0)
+	return !missing
+}
+
+// collect links the current run's complete segments into the stage (the
+// first segment for an index wins) and asks the run to skip ahead once it
+// reaches segments that already exist.
+func (vod *vodRunner) collect() error {
+	vod.mu.Lock()
+	run := vod.run
+	vod.mu.Unlock()
+	if run.dir == "" {
+		return nil
+	}
+	body, err := os.ReadFile(filepath.Join(run.dir, "media.m3u8"))
+	if err != nil {
+		return nil
+	}
+	type listed struct {
+		index    int
+		name     string
+		duration float64
+	}
+	var segments []listed
+	duration := 0.0
+	scanner := bufio.NewScanner(bytes.NewReader(body))
+	for scanner.Scan() {
+		line := scanner.Text()
+		switch {
+		case strings.HasPrefix(line, "#EXTINF:"):
+			duration, err = hlsSegmentDuration(line)
+			if err != nil {
+				return outputInvalid(err)
+			}
+		case line != "" && !strings.HasPrefix(line, "#"):
+			index, ok := vodSegmentIndex(line)
+			if !ok || index < run.start {
+				return outputInvalid(errors.New("on-demand run wrote an unexpected segment"))
+			}
+			segments = append(segments, listed{index, line, duration})
+		}
+	}
+	if len(segments) == 0 {
+		return nil
+	}
+	initPath := filepath.Join(run.dir, "init.mp4")
+	signature, err := initSignature(initPath)
+	if err != nil {
+		return outputInvalid(fmt.Errorf("on-demand run init: %w", err))
+	}
+	vod.mu.Lock()
+	known := vod.initSig
+	vod.mu.Unlock()
+	if known == nil {
+		if err := linkNew(initPath, filepath.Join(vod.stage, "init.mp4")); err != nil {
+			return err
+		}
+	} else if !bytes.Equal(known, signature) {
+		// Its segments would need another init the static playlist cannot
+		// name: the client starts a new session at its position.
+		return fmt.Errorf("%w: an on-demand run produced a different init", ErrRestartRequired)
+	}
+	if !run.checked && run.start > 0 {
+		// A seek that landed elsewhere (an unindexed file) would list
+		// segments at the wrong time.
+		first := filepath.Join(run.dir, segments[0].name)
+		if started, err := segmentVideoStart(initPath, first); err == nil &&
+			math.Abs(started-float64(run.start*segmentMS)/1000) > vodStartTolerance.Seconds() {
+			return fmt.Errorf("%w: an on-demand run started at %.3f s instead of %d s", ErrRestartRequired,
+				started, run.start*segmentMS/1000)
+		}
+	}
+	added := false
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	if vod.initSig == nil {
+		vod.initSig = signature
+	}
+	if vod.run.dir == run.dir {
+		vod.run.checked = true
+	}
+	for _, segment := range segments {
+		if vod.run.dir == run.dir && segment.index+1 > vod.run.next {
+			vod.run.next = segment.index + 1
+		}
+		if segment.index >= len(vod.layout) {
+			if segment.index == len(vod.layout)+len(vod.tail) {
+				if err := linkNew(filepath.Join(run.dir, segment.name), filepath.Join(vod.stage, segment.name)); err != nil {
+					return err
+				}
+				vod.tail = append(vod.tail, vodTailSegment{name: segment.name, duration: segment.duration})
+			}
+			continue
+		}
+		if vod.produced[segment.index] {
+			continue
+		}
+		if err := linkNew(filepath.Join(run.dir, segment.name), filepath.Join(vod.stage, segment.name)); err != nil {
+			return err
+		}
+		vod.produced[segment.index], vod.actual[segment.index] = true, segment.duration
+		added = true
+	}
+	if vod.run.dir == run.dir && vod.want == -1 && vod.run.next < vod.end && vod.produced[vod.run.next] {
+		// The run reached segments an earlier run made: skip to the next gap.
+		if next, ok := vod.firstMissingLocked(vod.run.next); ok {
+			vod.want = next
+		} else {
+			vod.want = vodStopAll
+		}
+	}
+	if added {
+		vod.notifyLocked()
+	}
+	return nil
+}
+
+// linkNew links from to a new to; an existing to is kept.
+func linkNew(from, to string) error {
+	if err := os.Link(from, to); err != nil && !os.IsExist(err) {
+		return fmt.Errorf("collect on-demand segment: %w", err)
+	}
+	return nil
+}
+
+// stagePlaylist writes the stage's media.m3u8 once every listed segment
+// exists: an ordinary complete package with FFmpeg's durations.
+func (vod *vodRunner) stagePlaylist() error {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	if _, missing := vod.firstMissingLocked(0); missing || vod.end == 0 {
+		return outputInvalid(errors.New("on-demand package is incomplete"))
+	}
+	target := 1.0
+	for index := range vod.end {
+		target = max(target, vod.actual[index])
+	}
+	for _, segment := range vod.tail {
+		target = max(target, segment.duration)
+	}
+	var playlist strings.Builder
+	fmt.Fprintf(&playlist, "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:%d\n#EXT-X-MEDIA-SEQUENCE:0\n"+
+		"#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-MAP:URI=\"init.mp4\"\n", int64(math.Round(target)))
+	for index := range vod.end {
+		fmt.Fprintf(&playlist, "#EXTINF:%.6f,\n%s\n", vod.actual[index], vodSegmentName(index))
+	}
+	if vod.end == len(vod.layout) {
+		for _, segment := range vod.tail {
+			fmt.Fprintf(&playlist, "#EXTINF:%.6f,\n%s\n", segment.duration, segment.name)
+		}
+	}
+	playlist.WriteString("#EXT-X-ENDLIST\n")
+	return os.WriteFile(filepath.Join(vod.stage, "media.m3u8"), []byte(playlist.String()), 0o640)
+}
+
+// viewer is session's segment index, created on its first publication with
+// IDs from names (stage name to opaque resource).
+func (vod *vodRunner) viewer(sessionID string, names map[string]namedPlaybackResource) *vodViewer {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	if viewer := vod.viewers[sessionID]; viewer != nil {
+		return viewer
+	}
+	viewer := &vodViewer{ids: make(map[string]int, len(vod.layout)), published: make([]bool, len(vod.layout))}
+	for index := range vod.layout {
+		viewer.ids[names[vodSegmentName(index)].id] = index
+	}
+	vod.viewers[sessionID] = viewer
+	return viewer
+}
+
+// pending lists the produced segments session has not published (all
+// produced ones when all is set), and whether every listed one exists.
+func (vod *vodRunner) pending(sessionID string, all bool) ([]int, bool) {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	viewer := vod.viewers[sessionID]
+	var indexes []int
+	for index := range vod.end {
+		if vod.produced[index] && (all || viewer == nil || !viewer.published[index]) {
+			indexes = append(indexes, index)
+		}
+	}
+	_, missing := vod.firstMissingLocked(0)
+	return indexes, !missing
+}
+
+func (vod *vodRunner) markPublished(sessionID string, indexes []int) {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	if viewer := vod.viewers[sessionID]; viewer != nil {
+		for _, index := range indexes {
+			viewer.published[index] = true
+		}
+	}
+	vod.notifyLocked()
+}
+
+// drop forgets a viewer that left.
+func (vod *vodRunner) drop(sessionID string) {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	delete(vod.viewers, sessionID)
+	delete(vod.demand, sessionID)
+}
+
+// indexOf is the segment index of session's resource, if it is one.
+func (vod *vodRunner) indexOf(sessionID, resourceID string) (int, bool) {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	viewer := vod.viewers[sessionID]
+	if viewer == nil {
+		return 0, false
+	}
+	index, ok := viewer.ids[resourceID]
+	return index, ok
+}
+
+// request decides what session's request for index needs: ready (it is
+// published), or a channel that changes when it may be; a far request
+// restarts the encoder there.
+func (vod *vodRunner) request(sessionID string, index int, now time.Time) (bool, <-chan struct{}, error) {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	viewer := vod.viewers[sessionID]
+	if viewer == nil || vod.closed && !viewer.published[index] {
+		return false, nil, ErrSegmentUnknown
+	}
+	if viewer.published[index] {
+		return true, nil, nil
+	}
+	if index >= vod.end {
+		return false, nil, ErrSegmentBeyondEnd
+	}
+	vod.demand[sessionID] = vodDemand{index: index, at: now}
+	if vod.produced[index] {
+		return false, vod.changed, nil
+	}
+	start, next := vod.run.start, vod.run.next
+	if vod.want >= 0 {
+		start, next = vod.want, vod.want
+	}
+	if index >= start && index <= next+vodFarSegments {
+		return false, vod.changed, nil
+	}
+	for id, demand := range vod.demand {
+		if id != sessionID && now.Sub(demand.at) <= vodBusyWindow && demand.index >= start &&
+			demand.index <= next+vodFarSegments {
+			return false, nil, ErrSegmentBusy
+		}
+	}
+	vod.want = index
+	return false, vod.changed, nil
+}
+
+// AwaitSegment waits until the on-demand segment resourceID of sessionID is
+// published, restarting the encoder at it when it is far. It returns nil
+// once the segment can be read, ErrSegmentPending after vodSegmentWait,
+// ErrSegmentBusy when another viewer holds the encoder, ErrSegmentBeyondEnd,
+// or ErrSegmentUnknown when the resource is no pending segment.
+func (service *DeliveryService) AwaitSegment(ctx context.Context, sessionID, resourceID string) error {
+	value, ok := service.vodSessions.Load(sessionID)
+	if !ok {
+		return ErrSegmentUnknown
+	}
+	vod := value.(*vodRunner)
+	index, ok := vod.indexOf(sessionID, resourceID)
+	if !ok {
+		return ErrSegmentUnknown
+	}
+	// A viewer waiting here waits at the encoder's edge (stall watch).
+	service.config.Demand.SegmentRequested(sessionID, index+1)
+	timer := time.NewTimer(vodSegmentWait)
+	defer timer.Stop()
+	for {
+		ready, changed, err := vod.request(sessionID, index, time.Now())
+		if err != nil || ready {
+			return err
+		}
+		select {
+		case <-changed:
+		case <-timer.C:
+			return ErrSegmentPending
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+// vodPlaylist is session's static media playlist: every listed segment,
+// ENDLIST, and the start position.
+func vodPlaylist(sessionID string, layout []int64, startMS int64, initID string, segmentIDs []string) []string {
+	prefix := "/api/v1/playback-sessions/" + sessionID + "/resources/"
+	target := int64(2)
+	for _, length := range layout {
+		target = max(target, int64(math.Round(float64(length)/1000)))
+	}
+	lines := make([]string, 0, 2*len(layout)+10)
+	lines = append(lines, "#EXTM3U", startTag(startMS), "#EXT-X-VERSION:7",
+		"#EXT-X-TARGETDURATION:"+strconv.FormatInt(target, 10), "#EXT-X-MEDIA-SEQUENCE:0",
+		"#EXT-X-PLAYLIST-TYPE:VOD", "#EXT-X-INDEPENDENT-SEGMENTS", `#EXT-X-MAP:URI="`+prefix+initID+`"`)
+	for index, length := range layout {
+		lines = append(lines, fmt.Sprintf("#EXTINF:%.3f,", float64(length)/1000), prefix+segmentIDs[index])
+	}
+	return append(lines, "#EXT-X-ENDLIST")
+}
+
+// vodIFrameLines is the media playlist the I-frame playlist is built from:
+// produced segments by their stage names, the others as gaps. It ends only
+// once every segment exists. It returns the lines and their init and segment
+// stage names by line.
+func vodIFrameLines(sessionID string, layout []int64, produced map[int]bool, complete bool, initURI string,
+	segmentURI func(int) string) ([]string, map[int]string, map[int]string) {
+	target := int64(2)
+	for _, length := range layout {
+		target = max(target, int64(math.Round(float64(length)/1000)))
+	}
+	lines := []string{"#EXTM3U", "#EXT-X-TARGETDURATION:" + strconv.FormatInt(target, 10), "#EXT-X-MEDIA-SEQUENCE:0"}
+	if complete {
+		lines = append(lines, "#EXT-X-PLAYLIST-TYPE:VOD")
+	}
+	inits, segments := map[int]string{len(lines): "init.mp4"}, map[int]string{}
+	lines = append(lines, `#EXT-X-MAP:URI="`+initURI+`"`)
+	for index, length := range layout {
+		lines = append(lines, fmt.Sprintf("#EXTINF:%.3f,", float64(length)/1000))
+		if produced[index] {
+			segments[len(lines)] = vodSegmentName(index)
+			lines = append(lines, segmentURI(index))
+		} else {
+			lines = append(lines, "#EXT-X-GAP", gapSegmentURI(sessionID))
+		}
+	}
+	if complete {
+		lines = append(lines, "#EXT-X-ENDLIST")
+	}
+	return lines, inits, segments
+}
+
+// initSignature is what must match between runs' inits: each track's
+// timescale and sample description.
+func initSignature(path string) ([]byte, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > iframeInitMaxBytes {
+		return nil, errors.New("init segment is too large")
+	}
+	moov, ok := mp4Child(data, "moov")
+	if !ok {
+		return nil, errors.New("init segment has no moov")
+	}
+	traks, err := mp4Children(moov)
+	if err != nil {
+		return nil, err
+	}
+	var signature []byte
+	for _, trak := range traks {
+		if trak.kind != "trak" {
+			continue
+		}
+		mdhd, ok := mp4Path(trak.payload, "mdia", "mdhd")
+		stsd, described := mp4Path(trak.payload, "mdia", "minf", "stbl", "stsd")
+		if !ok || !described {
+			return nil, errors.New("init track is incomplete")
+		}
+		scale, err := mdhdTimescale(mdhd)
+		if err != nil {
+			return nil, err
+		}
+		signature = binary.BigEndian.AppendUint32(signature, scale)
+		signature = append(signature, stsd...)
+	}
+	if signature == nil {
+		return nil, errors.New("init segment has no tracks")
+	}
+	return signature, nil
+}
+
+func mdhdTimescale(mdhd []byte) (uint32, error) {
+	offset := 12
+	if len(mdhd) > 0 && mdhd[0] == 1 {
+		offset = 20
+	}
+	if len(mdhd) < offset+4 {
+		return 0, errors.New("mdhd is truncated")
+	}
+	return binary.BigEndian.Uint32(mdhd[offset:]), nil
+}
+
+// segmentVideoStart is the decode time, in seconds, of a segment's first
+// video sample (its tfdt over the track's timescale).
+func segmentVideoStart(initPath, segmentPath string) (float64, error) {
+	track := parseInit(initPath).video
+	if track.err != nil {
+		return 0, track.err
+	}
+	data, err := os.ReadFile(initPath)
+	if err != nil {
+		return 0, err
+	}
+	moov, _ := mp4Child(data, "moov")
+	traks, err := mp4Children(moov)
+	if err != nil {
+		return 0, err
+	}
+	var scale uint32
+	for _, trak := range traks {
+		tkhd, ok := mp4Child(trak.payload, "tkhd")
+		if trak.kind != "trak" || !ok || len(tkhd) < 24 {
+			continue
+		}
+		idOffset := 12
+		if tkhd[0] == 1 {
+			idOffset = 20
+		}
+		if binary.BigEndian.Uint32(tkhd[idOffset:]) != track.trackID {
+			continue
+		}
+		mdhd, ok := mp4Path(trak.payload, "mdia", "mdhd")
+		if !ok {
+			break
+		}
+		if scale, err = mdhdTimescale(mdhd); err != nil {
+			return 0, err
+		}
+	}
+	if scale == 0 {
+		return 0, errors.New("video track has no timescale")
+	}
+	segment, err := os.ReadFile(segmentPath)
+	if err != nil {
+		return 0, err
+	}
+	boxes, err := mp4Children(segment)
+	if err != nil {
+		return 0, err
+	}
+	for _, box := range boxes {
+		if box.kind != "moof" {
+			continue
+		}
+		trafs, err := mp4Children(box.payload)
+		if err != nil {
+			return 0, err
+		}
+		for _, traf := range trafs {
+			tfhd, ok := mp4Child(traf.payload, "tfhd")
+			if traf.kind != "traf" || !ok || len(tfhd) < 8 || binary.BigEndian.Uint32(tfhd[4:]) != track.trackID {
+				continue
+			}
+			tfdt, ok := mp4Child(traf.payload, "tfdt")
+			if !ok || len(tfdt) < 8 {
+				return 0, errors.New("video fragment has no tfdt")
+			}
+			var decode int64
+			if tfdt[0] == 1 && len(tfdt) >= 12 {
+				decode = int64(binary.BigEndian.Uint64(tfdt[4:]))
+			} else {
+				decode = int64(binary.BigEndian.Uint32(tfdt[4:]))
+			}
+			return float64(decode) / float64(scale), nil
+		}
+		break
+	}
+	return 0, errors.New("segment has no video fragment")
+}
+
+// runVOD runs FFmpeg from the session's start, restarting where viewers
+// need it, until every listed segment exists; then it writes the stage's
+// complete playlist. The encoder and GPU slots its caller holds stay held
+// across runs.
+func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, build func(int) ([]string, error)) error {
+	vod := watch.publisher.vod
+	start := vod.first
+	for {
+		arguments, err := build(start)
+		if err != nil {
+			return err
+		}
+		dir, err := os.MkdirTemp(watch.outputRoot, ".run-")
+		if err != nil {
+			return fmt.Errorf("create on-demand run directory: %w", err)
+		}
+		vod.beginRun(start, dir)
+		run := watch
+		run.outputRoot, run.base, run.vod = dir, start, vod
+		runErr := service.superviseFFmpeg(ctx, arguments, run)
+		collectErr := vod.collect()
+		vod.endRun(runErr == nil)
+		_ = os.RemoveAll(dir)
+		if runErr != nil && !errors.Is(runErr, errVODRestart) {
+			return runErr
+		}
+		if collectErr != nil {
+			return collectErr
+		}
+		// The run's last segments reach viewers now, not after the final
+		// checks of the whole package.
+		if err := watch.publisher.publish(ctx, false); err != nil {
+			return err
+		}
+		next, ok := vod.nextStart()
+		if !ok {
+			break
+		}
+		start = next
+		slog.Info("on-demand playback run restarts", "session", watch.session.ID, "segment", start)
+	}
+	return vod.stagePlaylist()
+}

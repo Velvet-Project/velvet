@@ -166,6 +166,9 @@ type Config struct {
 	// PlaybackSoftwareThreads is FFmpeg's -threads for a software playback
 	// transcode; 0 is every CPU the server may use.
 	PlaybackSoftwareThreads int
+	// PlaybackVOD lists a transcode's whole duration up front and encodes
+	// segments on demand (VELVET_PLAYBACK_VOD); off by default.
+	PlaybackVOD bool
 	// FingerprintSlowSeekBudget bounds the software accurate-seek fallback
 	// of one pHash (VELVET_FINGERPRINT_SLOW_SEEK_BUDGET); zero is
 	// DefaultFingerprintSlowSeekBudget.
