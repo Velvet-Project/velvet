@@ -60,6 +60,23 @@ func TestHLSChaptersFollowAppleFormatAndEditionTiming(t *testing.T) {
 	}
 }
 
+func TestHLSChaptersListEachTitleInItsLanguageAndUndetermined(t *testing.T) {
+	body, err := hlsChapters([]storage.SceneMarker{
+		{ID: "a", Title: "Intro", TitleLanguage: "en", StartMS: 0},
+		{ID: "b", Title: "Mitte", TitleLanguage: "de", StartMS: 10_000},
+		{ID: "c", Title: "Unknown", StartMS: 20_000},
+	}, "", 30_000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `[{"chapter":1,"start-time":0,"duration":10,"titles":[{"language":"en","title":"Intro"},{"language":"und","title":"Intro"}]},` +
+		`{"chapter":2,"start-time":10,"duration":10,"titles":[{"language":"de","title":"Mitte"},{"language":"und","title":"Mitte"}]},` +
+		`{"chapter":3,"start-time":20,"duration":10,"titles":[{"language":"und","title":"Unknown"}]}]`
+	if string(body) != want {
+		t.Fatalf("chapters =\n%s\nwant\n%s", body, want)
+	}
+}
+
 // chapterStage is a minimal package stage; segments need not decode.
 func chapterStage(t *testing.T) string {
 	t.Helper()

@@ -43,15 +43,18 @@ type hlsChapter struct {
 // hlsChapters is the chapter document for an edition, on scene time, which
 // is also the session's (offset sessions keep scene time with gaps). Each
 // chapter ends at the next, its own end, or the media's end, as on Web.
-// It is nil when there is nothing to list.
+// A title is listed in its marker's language and always as "und", so a
+// player asking in any language finds every chapter. It is nil when there
+// is nothing to list.
 func hlsChapters(markers []storage.SceneMarker, editionID string, durationMS int64) ([]byte, error) {
 	type timed struct {
-		id, title  string
-		start, end int64 // end < 0: none
+		id, title, language string
+		start, end          int64 // end < 0: none
 	}
 	ordered := make([]timed, 0, len(markers))
 	for _, marker := range markers {
-		item := timed{id: marker.ID, title: strings.Join(strings.Fields(marker.Title), " "), start: marker.StartMS, end: -1}
+		item := timed{id: marker.ID, title: strings.Join(strings.Fields(marker.Title), " "),
+			language: marker.TitleLanguage, start: marker.StartMS, end: -1}
 		if marker.EndMS != nil {
 			item.end = *marker.EndMS
 		}
@@ -90,8 +93,11 @@ func hlsChapters(markers []storage.SceneMarker, editionID string, durationMS int
 		if item.title == "" || (end >= 0 && end <= item.start) {
 			continue
 		}
-		chapter := hlsChapter{Chapter: len(chapters) + 1, StartTime: float64(item.start) / 1000,
-			Titles: []hlsChapterTitle{{Language: "und", Title: item.title}}}
+		titles := []hlsChapterTitle{{Language: "und", Title: item.title}}
+		if item.language != "" {
+			titles = append([]hlsChapterTitle{{Language: item.language, Title: item.title}}, titles...)
+		}
+		chapter := hlsChapter{Chapter: len(chapters) + 1, StartTime: float64(item.start) / 1000, Titles: titles}
 		if end > 0 {
 			chapter.Duration = float64(end-item.start) / 1000
 		}

@@ -108,7 +108,7 @@ func (service *Service) fetchFromPlugin(ctx, runContext context.Context, provide
 		}
 		claims = append(claims, storage.ProviderMetadataClaim{Field: value.Field, ValueJSON: value.Value,
 			EvidenceJSON: pluginEvidence(result.Plugin, result.Contract, value.Evidence), Confidence: value.Confidence,
-			Authority: value.Authority, ObservedAt: now})
+			Authority: value.Authority, ObservedAt: now, TitleLanguage: result.Plugin.TitleLanguage})
 	}
 	return permittedClaims(provider.AllowedFields, claims), result.Requests, nil
 }

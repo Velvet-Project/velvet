@@ -83,6 +83,9 @@ The manifest's top-level `connectionOptions` lists up to 8 per-connection switch
 optional `description`), all off by default. Core sends the ones an administrator turned on as
 `provider.options`.
 
+A metadata provider may set `titleLanguage` to the BCP 47 tag (`en`, `pt-BR`) of the titles it
+returns. Core stores it on the markers it imports; omit it when unknown.
+
 A metadata provider's `httpBroker.maxResponseBytes` is its per-response HTTP budget, up to 16 MiB: the
 body is buffered and handed to a module capped at 256 MiB of memory. The connection's result limit bounds
 the plugin's answer separately.

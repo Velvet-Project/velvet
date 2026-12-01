@@ -193,7 +193,8 @@ const (
 	migrationMetadataSceneCredits           int64 = 20261129210100
 	migrationTimedActionVariants            int64 = 20261129220000
 	migrationDeviceDownloads                int64 = 20261130100000
-	currentSchemaVersion                          = migrationDeviceDownloads
+	migrationMarkerTitleLanguages           int64 = 20261201100000
+	currentSchemaVersion                          = migrationMarkerTitleLanguages
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4179,6 +4180,16 @@ var migrations = []migration{
 			`CREATE INDEX IF NOT EXISTS device_downloads_account_idx
 				ON device_downloads (environment, account_id, installation_id)`,
 			`CREATE INDEX IF NOT EXISTS device_downloads_library_id_fk_idx ON device_downloads (library_id)`,
+		},
+	},
+	{
+		version: migrationMarkerTitleLanguages,
+		name:    "marker title languages",
+		// BCP 47 title languages; NULL is undetermined. Existing rows are filled
+		// from their provider plugin's manifest by BackfillMarkerTitleLanguages.
+		statements: []string{
+			`ALTER TABLE scene_markers ADD COLUMN IF NOT EXISTS title_language VARCHAR(16)`,
+			`ALTER TABLE metadata_provider_marker_items ADD COLUMN IF NOT EXISTS title_language VARCHAR(16)`,
 		},
 	},
 }

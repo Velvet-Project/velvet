@@ -14,6 +14,7 @@ import (
 	"golang.org/x/text/unicode/norm"
 
 	"github.com/Velvet-Project/velvet-server/internal/contentcategory"
+	"github.com/Velvet-Project/velvet-server/internal/langtag"
 	"github.com/Velvet-Project/velvet-server/internal/namekey"
 )
 
@@ -255,9 +256,12 @@ type CatalogEntityUpdate struct {
 }
 
 type SceneMarker struct {
-	ID             string                     `json:"id"`
-	SceneID        string                     `json:"sceneId"`
-	Title          string                     `json:"title"`
+	ID      string `json:"id"`
+	SceneID string `json:"sceneId"`
+	Title   string `json:"title"`
+	// TitleLanguage is the title's BCP 47 language, or empty when
+	// undetermined.
+	TitleLanguage  string                     `json:"titleLanguage,omitempty"`
 	StartMS        int64                      `json:"startMs"`
 	EndMS          *int64                     `json:"endMs"`
 	Tags           []CatalogEntity            `json:"tags"`
@@ -275,6 +279,8 @@ type SceneMarkerEditionTiming struct {
 
 type CreateSceneMarkerParams struct {
 	SceneID, Title string
+	// TitleLanguage is a BCP 47 tag; empty is undetermined.
+	TitleLanguage  string
 	StartMS        int64
 	EndMS          *int64
 	TagIDs         []string
@@ -282,7 +288,10 @@ type CreateSceneMarkerParams struct {
 }
 
 type UpdateSceneMarkerParams struct {
-	Title          *string
+	Title *string
+	// TitleLanguage sets the title's language ("" undetermined). A new title
+	// without one leaves the language undetermined.
+	TitleLanguage  *string
 	StartMS        *int64
 	EndMS          **int64
 	TagIDs         *[]string
@@ -1991,8 +2000,9 @@ func (database *Database) BulkCreateSceneMarkers(ctx context.Context, params []C
 }
 
 func (database *Database) createSceneMarkerTx(ctx context.Context, tx *sql.Tx, params CreateSceneMarkerParams) (string, error) {
+	language, languageOK := langtag.Normalize(params.TitleLanguage)
 	if strings.TrimSpace(params.Title) == "" || len(params.Title) > 240 || params.StartMS < 0 || len(params.TagIDs) > markerTagLimit ||
-		(params.EndMS != nil && *params.EndMS <= params.StartMS) || hasDuplicateStrings(params.TagIDs) {
+		(params.EndMS != nil && *params.EndMS <= params.StartMS) || hasDuplicateStrings(params.TagIDs) || !languageOK {
 		return "", ErrSceneMarkerInvalid
 	}
 	var libraryID string
@@ -2008,8 +2018,8 @@ func (database *Database) createSceneMarkerTx(ctx context.Context, tx *sql.Tx, p
 	}
 	now := time.Now().UTC()
 	if _, err := tx.ExecContext(ctx, database.bind(`INSERT INTO scene_markers
-		(id, scene_id, title, start_ms, end_ms, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`),
-		id, params.SceneID, strings.TrimSpace(params.Title), params.StartMS, params.EndMS,
+		(id, scene_id, title, title_language, start_ms, end_ms, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
+		id, params.SceneID, strings.TrimSpace(params.Title), nullableString(language), params.StartMS, params.EndMS,
 		formatTime(now), formatTime(now)); err != nil {
 		return "", fmt.Errorf("create scene marker: %w", err)
 	}
@@ -2076,7 +2086,7 @@ func (database *Database) ListSceneMarkersPage(ctx context.Context, params ListS
 		(params.HasCursor && params.AfterID == "") || (!params.HasCursor && params.AfterID != "") {
 		return SceneMarkerPage{}, ErrSceneMarkerInvalid
 	}
-	query := `SELECT id, scene_id, title, start_ms, end_ms, created_at, updated_at
+	query := `SELECT id, scene_id, title, title_language, start_ms, end_ms, created_at, updated_at
 		FROM scene_markers WHERE scene_id = ?`
 	arguments := []any{params.SceneID}
 	if params.HasCursor {
@@ -2133,7 +2143,7 @@ func (database *Database) listTagMarkers(ctx context.Context, runner catalogQuer
 		return nil, 0, fmt.Errorf("count tagged scene markers: %w", err)
 	}
 	rows, err := runner.QueryContext(ctx, database.bind(`SELECT marker.id, marker.scene_id, marker.title,
-		marker.start_ms, marker.end_ms, marker.created_at, marker.updated_at FROM marker_tags marker_tag
+		marker.title_language, marker.start_ms, marker.end_ms, marker.created_at, marker.updated_at FROM marker_tags marker_tag
 		JOIN scene_markers marker ON marker.id = marker_tag.marker_id WHERE marker_tag.tag_id = ?
 		ORDER BY marker.scene_id, marker.start_ms, marker.id LIMIT ?`), tagID, limit)
 	if err != nil {
@@ -2224,16 +2234,26 @@ func (database *Database) BulkUpdateSceneMarkers(ctx context.Context, updates []
 }
 
 func (database *Database) updateSceneMarkerTx(ctx context.Context, tx *sql.Tx, id string, params UpdateSceneMarkerParams) error {
-	if params.Title == nil && params.StartMS == nil && params.EndMS == nil && params.TagIDs == nil && params.EditionTimings == nil {
+	if params.Title == nil && params.TitleLanguage == nil && params.StartMS == nil && params.EndMS == nil &&
+		params.TagIDs == nil && params.EditionTimings == nil {
 		return ErrSceneMarkerInvalid
 	}
-	current, err := scanSceneMarker(tx.QueryRowContext(ctx, database.bind(`SELECT id, scene_id, title, start_ms,
-		end_ms, created_at, updated_at FROM scene_markers WHERE id = ?`), id))
+	current, err := scanSceneMarker(tx.QueryRowContext(ctx, database.bind(`SELECT id, scene_id, title, title_language,
+		start_ms, end_ms, created_at, updated_at FROM scene_markers WHERE id = ?`), id))
 	if err != nil {
 		return err
 	}
 	if params.Title != nil {
-		current.Title = strings.TrimSpace(*params.Title)
+		if title := strings.TrimSpace(*params.Title); title != current.Title {
+			current.Title, current.TitleLanguage = title, ""
+		}
+	}
+	if params.TitleLanguage != nil {
+		language, ok := langtag.Normalize(*params.TitleLanguage)
+		if !ok {
+			return ErrSceneMarkerInvalid
+		}
+		current.TitleLanguage = language
 	}
 	if params.StartMS != nil {
 		current.StartMS = *params.StartMS
@@ -2246,9 +2266,9 @@ func (database *Database) updateSceneMarkerTx(ctx context.Context, tx *sql.Tx, i
 		(params.TagIDs != nil && (len(*params.TagIDs) > markerTagLimit || hasDuplicateStrings(*params.TagIDs))) {
 		return ErrSceneMarkerInvalid
 	}
-	if _, err := tx.ExecContext(ctx, database.bind(`UPDATE scene_markers SET title = ?, start_ms = ?,
-		end_ms = ?, updated_at = ? WHERE id = ?`), current.Title, current.StartMS, current.EndMS,
-		formatTime(time.Now().UTC()), id); err != nil {
+	if _, err := tx.ExecContext(ctx, database.bind(`UPDATE scene_markers SET title = ?, title_language = ?,
+		start_ms = ?, end_ms = ?, updated_at = ? WHERE id = ?`), current.Title, nullableString(current.TitleLanguage),
+		current.StartMS, current.EndMS, formatTime(time.Now().UTC()), id); err != nil {
 		return fmt.Errorf("update scene marker: %w", err)
 	}
 	if params.StartMS != nil || params.EditionTimings != nil {
@@ -3292,7 +3312,7 @@ func (database *Database) mergeMarkerTags(ctx context.Context, tx *sql.Tx, desti
 
 func (database *Database) GetSceneMarker(ctx context.Context, id string) (SceneMarker, error) {
 	marker, err := scanSceneMarker(database.sql.QueryRowContext(ctx, database.bind(`SELECT id, scene_id, title,
-		start_ms, end_ms, created_at, updated_at FROM scene_markers WHERE id = ?`), id))
+		title_language, start_ms, end_ms, created_at, updated_at FROM scene_markers WHERE id = ?`), id))
 	if err != nil {
 		return SceneMarker{}, err
 	}
@@ -3319,8 +3339,9 @@ func (database *Database) GetSceneMarker(ctx context.Context, id string) (SceneM
 func scanSceneMarker(row rowScanner) (SceneMarker, error) {
 	var marker SceneMarker
 	var end sql.NullInt64
+	var language sql.NullString
 	var created, updated string
-	if err := row.Scan(&marker.ID, &marker.SceneID, &marker.Title, &marker.StartMS, &end, &created, &updated); err != nil {
+	if err := row.Scan(&marker.ID, &marker.SceneID, &marker.Title, &language, &marker.StartMS, &end, &created, &updated); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return SceneMarker{}, ErrSceneMarkerNotFound
 		}
@@ -3329,6 +3350,7 @@ func scanSceneMarker(row rowScanner) (SceneMarker, error) {
 	if end.Valid {
 		marker.EndMS = &end.Int64
 	}
+	marker.TitleLanguage = language.String
 	var err error
 	if marker.CreatedAt, err = parseTime(created); err != nil {
 		return SceneMarker{}, fmt.Errorf("parse scene marker created time: %w", err)
@@ -3355,7 +3377,7 @@ func (database *Database) loadSceneMarkersTx(ctx context.Context, tx *sql.Tx, id
 		arguments[index] = id
 	}
 	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")
-	rows, err := tx.QueryContext(ctx, database.bind(`SELECT id, scene_id, title, start_ms, end_ms,
+	rows, err := tx.QueryContext(ctx, database.bind(`SELECT id, scene_id, title, title_language, start_ms, end_ms,
 		created_at, updated_at FROM scene_markers WHERE id IN (`+placeholders+`)`), arguments...)
 	if err != nil {
 		return nil, fmt.Errorf("load bulk scene markers: %w", err)

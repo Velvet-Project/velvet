@@ -113,6 +113,23 @@ func TestPluginProviderClaimsEnterThePipelineWithCoreProvenance(t *testing.T) {
 	}
 }
 
+func TestPluginProviderClaimsCarryThePluginTitleLanguage(t *testing.T) {
+	repository := pluginRepository()
+	plugins := readyPlugin()
+	plugins.status.TitleLanguage = "en"
+	plugins.result = extensions.MetadataProviderResult{Outcome: extensions.MetadataOutcomeMatched,
+		Claims: []extensions.MetadataFetchClaim{{Field: "marker_set",
+			Value:    json.RawMessage(`{"namespace":"fixture","sceneExternalId":"remote-1","markers":[]}`),
+			Evidence: json.RawMessage(`{}`), Confidence: 1, Authority: 50}}}
+	service := metadata.New(repository, metadata.Config{Secrets: secretResolverStub{}, Plugins: plugins})
+	if _, err := service.Run(context.Background(), "provider-1", "scene-1", "operator-1"); err != nil {
+		t.Fatal(err)
+	}
+	if len(repository.claims) != 1 || repository.claims[0].TitleLanguage != "en" {
+		t.Fatalf("claims = %#v", repository.claims)
+	}
+}
+
 func TestPluginProviderCannotWriteIntoAnotherNamespace(t *testing.T) {
 	repository := pluginRepository()
 	plugins := readyPlugin()

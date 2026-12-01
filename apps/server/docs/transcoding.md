@@ -47,7 +47,11 @@ encode, grows with the media playlist, and covers AVC and HEVC. If a segment can
 master omits it.
 When the scene has markers, the master also lists them as chapters in Apple's JSON format
 (`EXT-X-SESSION-DATA:DATA-ID="com.apple.hls.chapters"`). Times use the edition's marker timings on
-scene time, titles use language `und`, and it is listed only when published with that master.
+scene time, and it is listed only when published with that master. Each title is listed in its
+marker's language and again as `und`, so players that ask by language and players that fall back to
+`und` both find every chapter. A marker's language comes from its provider plugin's manifest, or
+from the editor (`titleLanguage` when creating or retitling a marker). A new title sent without one
+is undetermined. Older provider markers get their plugin's language in the background.
 Seeking beyond produced media still waits for encoding. Cold source hashing, encoder throughput,
 storage speed and existing keyframe spacing remain real startup limits.
 

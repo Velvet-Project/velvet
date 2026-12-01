@@ -9398,6 +9398,11 @@ components:
           maxItems: 8
           description: Metadata providers only. Per-connection switches, off by default; Core sends the enabled keys to the plugin as provider.options.
           items: { $ref: '#/components/schemas/ExtensionConnectionOption' }
+        titleLanguage:
+          type: string
+          maxLength: 16
+          pattern: '^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$'
+          description: Metadata providers only. The BCP 47 language of the titles the provider returns, such as marker titles. Omit when unknown.
         migrations:
           type: array
           maxItems: 1000
@@ -14090,6 +14095,7 @@ components:
         markerId: { type: [string, 'null'], format: uuid }
         claimId: { type: string, format: uuid }
         title: { type: string, minLength: 1, maxLength: 240 }
+        titleLanguage: { type: string, maxLength: 16, pattern: '^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$', description: "The provider plugin's declared title language; absent when undetermined." }
         status: { $ref: '#/components/schemas/ProviderMarkerStatus' }
         policy: { type: string, minLength: 1, maxLength: 24 }
         startMs: { type: integer, format: int64, minimum: 0 }
@@ -16443,11 +16449,16 @@ components:
     SceneMarker:
       type: object
       additionalProperties: false
-      required: [id, sceneId, title, startMs, endMs, tags, artwork, editionTimings, createdAt, updatedAt]
+      required: [id, sceneId, title, titleLanguage, startMs, endMs, tags, artwork, editionTimings, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         sceneId: { type: string, format: uuid }
         title: { type: string, minLength: 1, maxLength: 240 }
+        titleLanguage:
+          description: The title's BCP 47 language, from its provider or its editor; null when undetermined.
+          oneOf:
+            - { type: string, maxLength: 16, pattern: '^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$' }
+            - { type: 'null' }
         startMs: { type: integer, format: int64, minimum: 0 }
         endMs:
           oneOf:
@@ -16493,6 +16504,7 @@ components:
       required: [title, startMs, tagIds]
       properties:
         title: { type: string, minLength: 1, maxLength: 240 }
+        titleLanguage: { type: string, maxLength: 16, pattern: '^[A-Za-z]{2,3}(-[A-Za-z]{4})?(-([A-Za-z]{2}|[0-9]{3}))?$', description: "BCP 47 language of the title, normally the editor's UI locale; und is undetermined." }
         startMs: { type: integer, format: int64, minimum: 0 }
         endMs: { type: integer, format: int64, minimum: 1 }
         tagIds:
@@ -16508,8 +16520,10 @@ components:
       type: object
       additionalProperties: false
       minProperties: 1
+      description: A new title without titleLanguage leaves the language undetermined.
       properties:
         title: { type: string, minLength: 1, maxLength: 240 }
+        titleLanguage: { type: string, maxLength: 16, pattern: '^[A-Za-z]{2,3}(-[A-Za-z]{4})?(-([A-Za-z]{2}|[0-9]{3}))?$', description: "BCP 47 language of the title, normally the editor's UI locale; und is undetermined." }
         startMs: { type: integer, format: int64, minimum: 0 }
         endMs:
           oneOf:
@@ -16562,6 +16576,7 @@ components:
             properties:
               id: { type: string, format: uuid }
               title: { type: string, minLength: 1, maxLength: 240 }
+              titleLanguage: { type: string, maxLength: 16, pattern: '^[A-Za-z]{2,3}(-[A-Za-z]{4})?(-([A-Za-z]{2}|[0-9]{3}))?$', description: "BCP 47 language of the title, normally the editor's UI locale; und is undetermined." }
               startMs: { type: integer, format: int64, minimum: 0 }
               endMs:
                 oneOf:

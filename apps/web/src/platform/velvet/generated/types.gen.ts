@@ -316,6 +316,10 @@ export type ExtensionManifest = {
    * Metadata providers only. Per-connection switches, off by default; Core sends the enabled keys to the plugin as provider.options.
    */
   connectionOptions?: Array<ExtensionConnectionOption>;
+  /**
+   * Metadata providers only. The BCP 47 language of the titles the provider returns, such as marker titles. Omit when unknown.
+   */
+  titleLanguage?: string;
   migrations?: Array<ExtensionMigration>;
   httpBroker?: ExtensionHttpBrokerDeclaration;
   requiredBrokers?: Array<ExtensionBrokerCapability>;
@@ -3555,6 +3559,10 @@ export type ProviderMarkerItem = {
   markerId: string | null;
   claimId: string;
   title: string;
+  /**
+   * The provider plugin's declared title language; absent when undetermined.
+   */
+  titleLanguage?: string;
   status: ProviderMarkerStatus;
   policy: string;
   startMs: number;
@@ -5369,6 +5377,10 @@ export type SceneMarker = {
   id: string;
   sceneId: string;
   title: string;
+  /**
+   * The title's BCP 47 language, from its provider or its editor; null when undetermined.
+   */
+  titleLanguage: string | null;
   startMs: number;
   endMs: number | null;
   tags: Array<CatalogEntity>;
@@ -5390,14 +5402,25 @@ export type SceneMarkerPage = SceneMarkerList & {
 
 export type CreateSceneMarkerRequest = {
   title: string;
+  /**
+   * BCP 47 language of the title, normally the editor's UI locale; und is undetermined.
+   */
+  titleLanguage?: string;
   startMs: number;
   endMs?: number;
   tagIds: Array<string>;
   editionTimings?: Array<SceneMarkerEditionTiming>;
 };
 
+/**
+ * A new title without titleLanguage leaves the language undetermined.
+ */
 export type UpdateSceneMarkerRequest = {
   title?: string;
+  /**
+   * BCP 47 language of the title, normally the editor's UI locale; und is undetermined.
+   */
+  titleLanguage?: string;
   startMs?: number;
   endMs?: number | null;
   tagIds?: Array<string>;
@@ -5418,6 +5441,10 @@ export type BulkUpdateSceneMarkerRequest = {
   items: Array<{
     id: string;
     title?: string;
+    /**
+     * BCP 47 language of the title, normally the editor's UI locale; und is undetermined.
+     */
+    titleLanguage?: string;
     startMs?: number;
     endMs?: number | null;
     tagIds?: Array<string>;

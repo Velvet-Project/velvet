@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/extensionbroker"
+	"github.com/Velvet-Project/velvet-server/internal/langtag"
 )
 
 const ContractVersion = "v1"
@@ -81,7 +82,10 @@ type Manifest struct {
 	SensitiveData        bool                   `json:"sensitiveData,omitempty"`
 	// ConnectionOptions are a metadata provider's per-connection switches.
 	ConnectionOptions []ConnectionOption `json:"connectionOptions,omitempty"`
-	Limits            Limits             `json:"limits"`
+	// TitleLanguage is the BCP 47 language of the titles a metadata provider
+	// returns, such as its marker titles. Empty is undetermined.
+	TitleLanguage string `json:"titleLanguage,omitempty"`
+	Limits        Limits `json:"limits"`
 }
 
 // HTTPBrokerDeclaration is an extension's outbound HTTP policy. A metadata
@@ -221,10 +225,19 @@ func ValidateManifest(manifest Manifest) error {
 		!validResourceContracts(manifest.ResourceContracts, manifest.Resources) ||
 		!validRoutes(manifest.Routes) || !validMigrations(manifest.Migrations, manifest.Tasks) ||
 		!validHTTPBroker(manifest) || !validIdentityURLs(manifest) || !validHostRequirements(manifest) ||
-		!validConnectionOptions(manifest) {
+		!validConnectionOptions(manifest) || !validTitleLanguage(manifest) {
 		return errors.New("extension manifest capabilities are invalid")
 	}
 	return nil
+}
+
+// validTitleLanguage accepts a canonical BCP 47 tag on a metadata provider.
+func validTitleLanguage(manifest Manifest) bool {
+	if manifest.TitleLanguage == "" {
+		return true
+	}
+	tag, ok := langtag.Normalize(manifest.TitleLanguage)
+	return ok && tag == manifest.TitleLanguage && containsString(manifest.Resources, MetadataProviderResource)
 }
 
 // validIdentityURLs accepts at most four https patterns on the manifest's own

@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/langtag"
 	"github.com/Velvet-Project/velvet-server/internal/namekey"
 )
 
@@ -1121,10 +1122,12 @@ func (database *Database) importPortableCore(ctx context.Context, tx *sql.Tx, li
 	}
 	for _, portable := range snapshot.Markers {
 		marker := portable.Marker
+		// An unreadable language is undetermined rather than a failed import.
+		language, _ := langtag.Normalize(marker.TitleLanguage)
 		if _, err := tx.ExecContext(ctx, database.bind(`INSERT INTO scene_markers
-			(id, scene_id, title, start_ms, end_ms, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`), marker.ID,
-			marker.SceneID, marker.Title, marker.StartMS, nullableInt64Pointer(marker.EndMS), formatTime(marker.CreatedAt),
-			formatTime(marker.UpdatedAt)); err != nil {
+			(id, scene_id, title, title_language, start_ms, end_ms, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
+			marker.ID, marker.SceneID, marker.Title, nullableString(language), marker.StartMS,
+			nullableInt64Pointer(marker.EndMS), formatTime(marker.CreatedAt), formatTime(marker.UpdatedAt)); err != nil {
 			return fmt.Errorf("import portable marker: %w", err)
 		}
 		for _, tag := range marker.Tags {

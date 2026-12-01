@@ -241,9 +241,12 @@ type MetadataProviderEvent struct {
 type ProviderMetadataClaim struct {
 	Field                   string
 	ValueJSON, EvidenceJSON json.RawMessage
-	Confidence              float64
-	Authority               int64
-	ObservedAt              time.Time
+	// TitleLanguage is the provider's declared title language for the
+	// marker titles a marker_set carries.
+	TitleLanguage string
+	Confidence    float64
+	Authority     int64
+	ObservedAt    time.Time
 }
 
 type MetadataOverride struct {
@@ -1595,7 +1598,7 @@ func (database *Database) AccumulateSceneMetadataClaims(ctx context.Context, pro
 			return err
 		}
 		if err := database.accumulateProviderMarkerSetTx(ctx, tx, provider, sceneID, id, value.ValueJSON,
-			value.EvidenceJSON, value.ObservedAt, now); err != nil {
+			value.EvidenceJSON, value.TitleLanguage, value.ObservedAt, now); err != nil {
 			return err
 		}
 	}

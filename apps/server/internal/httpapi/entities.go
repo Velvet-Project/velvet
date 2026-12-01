@@ -97,6 +97,7 @@ type identityListRequest struct {
 
 type sceneMarkerRequest struct {
 	Title          string                            `json:"title"`
+	TitleLanguage  string                            `json:"titleLanguage"`
 	StartMS        int64                             `json:"startMs"`
 	EndMS          *int64                            `json:"endMs"`
 	TagIDs         []string                          `json:"tagIds"`
@@ -105,6 +106,7 @@ type sceneMarkerRequest struct {
 
 type updateSceneMarkerRequest struct {
 	Title          *string                            `json:"title"`
+	TitleLanguage  *string                            `json:"titleLanguage"`
 	StartMS        *int64                             `json:"startMs"`
 	EndMS          nullableInt64Patch                 `json:"endMs"`
 	TagIDs         *[]string                          `json:"tagIds"`
@@ -122,6 +124,7 @@ type bulkSceneMarkerUpdateRequest struct {
 type sceneMarkerUpdateItemRequest struct {
 	ID             string                             `json:"id"`
 	Title          *string                            `json:"title"`
+	TitleLanguage  *string                            `json:"titleLanguage"`
 	StartMS        *int64                             `json:"startMs"`
 	EndMS          nullableInt64Patch                 `json:"endMs"`
 	TagIDs         *[]string                          `json:"tagIds"`
@@ -279,6 +282,7 @@ type sceneMarkerResponse struct {
 	ID             string                             `json:"id"`
 	SceneID        string                             `json:"sceneId"`
 	Title          string                             `json:"title"`
+	TitleLanguage  *string                            `json:"titleLanguage"`
 	StartMS        int64                              `json:"startMs"`
 	EndMS          *int64                             `json:"endMs"`
 	Tags           []catalogEntityResponse            `json:"tags"`
@@ -719,8 +723,8 @@ func (handler *Handler) createSceneMarker(response http.ResponseWriter, request 
 		return
 	}
 	marker, err := handler.catalogEntities.CreateSceneMarker(request.Context(), storage.CreateSceneMarkerParams{
-		SceneID: request.PathValue("sceneId"), Title: body.Title, StartMS: body.StartMS, EndMS: body.EndMS,
-		TagIDs: body.TagIDs, EditionTimings: toStorageEditionTimings(body.EditionTimings),
+		SceneID: request.PathValue("sceneId"), Title: body.Title, TitleLanguage: body.TitleLanguage, StartMS: body.StartMS,
+		EndMS: body.EndMS, TagIDs: body.TagIDs, EditionTimings: toStorageEditionTimings(body.EditionTimings),
 	})
 	if err != nil {
 		handler.writeCatalogEntityError(response, request, err)
@@ -740,7 +744,7 @@ func (handler *Handler) bulkCreateSceneMarkers(response http.ResponseWriter, req
 	params := make([]storage.CreateSceneMarkerParams, len(body.Items))
 	for index, item := range body.Items {
 		params[index] = storage.CreateSceneMarkerParams{SceneID: request.PathValue("sceneId"), Title: item.Title,
-			StartMS: item.StartMS, EndMS: item.EndMS, TagIDs: item.TagIDs,
+			TitleLanguage: item.TitleLanguage, StartMS: item.StartMS, EndMS: item.EndMS, TagIDs: item.TagIDs,
 			EditionTimings: toStorageEditionTimings(item.EditionTimings)}
 	}
 	markers, err := handler.catalogEntities.BulkCreateSceneMarkers(request.Context(), params)
@@ -768,7 +772,7 @@ func (handler *Handler) bulkUpdateSceneMarkers(response http.ResponseWriter, req
 			endMS = &item.EndMS.Value
 		}
 		updates[index] = storage.SceneMarkerUpdate{ID: item.ID, Params: storage.UpdateSceneMarkerParams{
-			Title: item.Title, StartMS: item.StartMS, EndMS: endMS, TagIDs: item.TagIDs,
+			Title: item.Title, TitleLanguage: item.TitleLanguage, StartMS: item.StartMS, EndMS: endMS, TagIDs: item.TagIDs,
 			EditionTimings: toStorageEditionTimingsPatch(item.EditionTimings),
 		}}
 	}
@@ -814,8 +818,8 @@ func (handler *Handler) updateSceneMarker(response http.ResponseWriter, request 
 		endMS = &body.EndMS.Value
 	}
 	marker, err := handler.catalogEntities.UpdateSceneMarker(request.Context(), request.PathValue("markerId"),
-		storage.UpdateSceneMarkerParams{Title: body.Title, StartMS: body.StartMS, EndMS: endMS, TagIDs: body.TagIDs,
-			EditionTimings: toStorageEditionTimingsPatch(body.EditionTimings)})
+		storage.UpdateSceneMarkerParams{Title: body.Title, TitleLanguage: body.TitleLanguage, StartMS: body.StartMS,
+			EndMS: endMS, TagIDs: body.TagIDs, EditionTimings: toStorageEditionTimingsPatch(body.EditionTimings)})
 	if err != nil {
 		handler.writeCatalogEntityError(response, request, err)
 		return
@@ -1170,8 +1174,13 @@ func toSceneMarkerResponse(value storage.SceneMarker) sceneMarkerResponse {
 		editionTimings[index] = sceneMarkerEditionTimingResponse{EditionID: timing.EditionID,
 			StartMS: timing.StartMS, EndMS: timing.EndMS}
 	}
-	return sceneMarkerResponse{ID: value.ID, SceneID: value.SceneID, Title: value.Title, StartMS: value.StartMS,
-		EndMS: value.EndMS, Tags: mapCatalogEntities(value.Tags), Artwork: toImageAssetResponse("", value.Artwork),
+	var language *string
+	if value.TitleLanguage != "" {
+		language = &value.TitleLanguage
+	}
+	return sceneMarkerResponse{ID: value.ID, SceneID: value.SceneID, Title: value.Title, TitleLanguage: language,
+		StartMS: value.StartMS, EndMS: value.EndMS, Tags: mapCatalogEntities(value.Tags),
+		Artwork:        toImageAssetResponse("", value.Artwork),
 		EditionTimings: editionTimings, CreatedAt: value.CreatedAt, UpdatedAt: value.UpdatedAt}
 }
 

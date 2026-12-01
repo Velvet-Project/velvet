@@ -691,6 +691,13 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		if err := life.loop("catalog event dispatch", time.Second, application.dispatchCatalogEvents); err != nil {
 			return nil, err
 		}
+		// Markers from before title languages take their provider plugin's
+		// declared language, after any bundled upgrade and then daily.
+		if err := life.loop("marker title languages", 24*time.Hour, func(ctx context.Context) {
+			backfillMarkerTitleLanguages(ctx, database, extensionRegistry)
+		}); err != nil {
+			return nil, err
+		}
 	}
 	if err := life.loop("retention", 24*time.Hour, application.retentionPass(configuration)); err != nil {
 		return nil, err

@@ -166,6 +166,8 @@ type MetadataProviderPlugin struct {
 	LocalNetwork bool
 	// ConnectionOptions are the manifest's per-connection switches.
 	ConnectionOptions []ConnectionOption
+	// TitleLanguage is the manifest's title language, or empty.
+	TitleLanguage string
 	// PendingCredentialHandles are the credential handles of an update staged
 	// for review, which the plugin cannot use until it is approved.
 	PendingCredentialHandles []string
@@ -425,6 +427,7 @@ func metadataProviderPlugin(item Installation) MetadataProviderPlugin {
 			item.PendingUpdate.Manifest.HTTPBroker.CredentialHandles...)
 	}
 	plugin.IdentityURLs = append([]string(nil), item.Manifest.IdentityURLs...)
+	plugin.TitleLanguage = item.Manifest.TitleLanguage
 	for _, contract := range metadataProviderContracts {
 		if containsString(item.Manifest.ResourceContracts[MetadataProviderResource], contract) {
 			plugin.Contracts = append(plugin.Contracts, contract)

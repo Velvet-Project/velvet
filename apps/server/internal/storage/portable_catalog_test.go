@@ -77,7 +77,7 @@ func TestPortableCatalogRoundTripIsDeterministicAndIdempotent(t *testing.T) {
 		t.Fatalf("relate performer: %v", err)
 	}
 	marker, err := sourceDB.CreateSceneMarker(ctx, storage.CreateSceneMarkerParams{
-		SceneID: scene.Scene.ID, Title: "Portable marker", StartMS: 1000, TagIDs: nil,
+		SceneID: scene.Scene.ID, Title: "Portable marker", TitleLanguage: "en", StartMS: 1000, TagIDs: nil,
 		EditionTimings: []storage.SceneMarkerEditionTiming{{EditionID: scene.Editions[0].Edition.ID, StartMS: 1000}},
 	})
 	if err != nil {
@@ -153,7 +153,8 @@ func TestPortableCatalogRoundTripIsDeterministicAndIdempotent(t *testing.T) {
 		t.Fatalf("imported entity graph differs: %#v, %v", importedEntity, err)
 	}
 	importedMarker, err := targetDB.GetSceneMarker(ctx, marker.ID)
-	if err != nil || len(importedMarker.EditionTimings) != 1 || importedMarker.EditionTimings[0].StartMS != 1000 {
+	if err != nil || len(importedMarker.EditionTimings) != 1 || importedMarker.EditionTimings[0].StartMS != 1000 ||
+		importedMarker.TitleLanguage != "en" {
 		t.Fatalf("imported marker timeline differs: %#v, %v", importedMarker, err)
 	}
 }
