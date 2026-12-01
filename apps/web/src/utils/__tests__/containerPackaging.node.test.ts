@@ -68,7 +68,7 @@ describe('container packaging configuration', () => {
   it('defines a dedicated development target in the shared Dockerfile', () => {
     const dockerfile = readRepoFile('Dockerfile');
 
-    expect(dockerfile).toContain('FROM base as development');
+    expect(dockerfile).toContain('FROM base AS development');
   });
 
   it('uses the shared Dockerfile development target for the single compose file', () => {
