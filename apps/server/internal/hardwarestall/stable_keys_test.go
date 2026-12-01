@@ -103,3 +103,41 @@ func TestLoadedGPUFailingEntriesUseStableKeys(t *testing.T) {
 		t.Fatal("a GPU-failing entry stored under the render node no longer matches its GPU")
 	}
 }
+
+func TestStableIntelKeyKeepsTheBeyondUHDLimit(t *testing.T) {
+	useFakeIntel(t, "renderD128")
+	key := DeviceKey("vaapi", "/dev/dri/renderD128")
+	if key != stableIntel {
+		t.Fatalf("DeviceKey = %q; want %q", key, stableIntel)
+	}
+	if got := DeviceVendor(key); got != VendorIntel {
+		t.Fatalf("DeviceVendor(%q) = %q; want intel", key, got)
+	}
+	if got := New(0).DecodeSlots().Limit(key, DecodeClassHEVCBeyondUHD); got != 1 {
+		t.Fatalf("Limit(%q) = %d; want 1", key, got)
+	}
+}
+
+func TestStableKeysNameTheirVendor(t *testing.T) {
+	for key, vendor := range map[string]Vendor{
+		"pci:0000:03:00.0/1002:744c": VendorAMD,
+		"pci:0000:01:00.0/10de:2684": VendorNVIDIA,
+		"pci:0000:00:02.0/8086:A780": VendorIntel,
+		"pci:0000:05:00.0/1234:5678": VendorUnknown,
+		"pci:garbage":                VendorUnknown,
+		"nvidia:GPU-aaaa":            VendorNVIDIA,
+	} {
+		if got := DeviceVendor(key); got != vendor {
+			t.Errorf("DeviceVendor(%q) = %q; want %q", key, got, vendor)
+		}
+	}
+}
+
+func TestNVIDIAStableKeyIsAnNVIDIADevice(t *testing.T) {
+	root := t.TempDir()
+	gpuidtest.NVIDIA(t, root, "0000:01:00.0", "0", "GPU-aaaa")
+	t.Cleanup(gpuid.Use(gpuid.NewResolver(root)))
+	if got := DeviceVendor(DeviceKey("cuda", "0")); got != VendorNVIDIA {
+		t.Fatalf("DeviceVendor = %q; want nvidia", got)
+	}
+}

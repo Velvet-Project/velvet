@@ -91,12 +91,16 @@ var readPCIVendor = func(renderNode string) string {
 	return strings.ToLower(strings.TrimSpace(string(value)))
 }
 
-// DeviceVendor is the vendor of the device a DeviceKey names: a render node's
-// PCI vendor (VAAPI runs on Intel and AMD GPUs; QSV only on Intel), and the
-// one vendor of each other family (CUDA NVIDIA, AMF's D3D11 adapters AMD,
-// VideoToolbox Apple, v4l2m2m ARM).
+// DeviceVendor is the vendor of the device a DeviceKey names: a stable PCI
+// key's or a render node's PCI vendor (VAAPI runs on Intel and AMD GPUs; QSV
+// only on Intel), and the one vendor of each other family (CUDA and NVIDIA
+// UUIDs NVIDIA, AMF's D3D11 adapters AMD, VideoToolbox Apple, v4l2m2m ARM).
 func DeviceVendor(device string) Vendor {
 	switch {
+	case strings.HasPrefix(device, "pci:"):
+		return pciVendors[stableKeyVendor(device)]
+	case strings.HasPrefix(device, "nvidia:"):
+		return VendorNVIDIA
 	case strings.HasPrefix(device, "/"):
 		return pciVendors[readPCIVendor(device)]
 	case device == "cuda" || strings.HasPrefix(device, "cuda:"):
@@ -109,6 +113,17 @@ func DeviceVendor(device string) Vendor {
 		return VendorARM
 	}
 	return VendorUnknown
+}
+
+// stableKeyVendor is the vendor ID of "pci:<address>/<vendor>:<device>" in
+// readPCIVendor's form ("0x8086"), or "" when the key is malformed.
+func stableKeyVendor(key string) string {
+	_, ids, found := strings.Cut(strings.TrimPrefix(key, "pci:"), "/")
+	vendor, _, hasDevice := strings.Cut(ids, ":")
+	if !found || !hasDevice || vendor == "" {
+		return ""
+	}
+	return "0x" + strings.ToLower(vendor)
 }
 
 // ErrDecodeSlotBusy is a decode that could not have its device's slot for its

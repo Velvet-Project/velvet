@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/gpuid"
+	"github.com/Velvet-Project/velvet-server/internal/gpuid/gpuidtest"
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
@@ -87,6 +89,38 @@ func TestBusyDecodeSlotPlaysWithTheCPUDecodingAndTheGPUEncoding(t *testing.T) {
 		limits[0].InUse != 1 {
 		t.Fatalf("the slot is not held: %+v", limits)
 	}
+	plan := `{"video":{"action":"transcode","outputCodec":"h264","sourceCodec":"hevc"}}`
+	_, _ = service.invokeFFmpeg(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
+		ID: "s", Intent: "transcode", Executor: "vaapi", ExecutorDevice: intelNode,
+		RenditionWidth: 7680, RenditionHeight: 3840, StreamPlanJSON: plan})
+	first := capturedRuns(t, capturePath)[0]
+	if !strings.Contains(first, "h264_vaapi") || strings.Contains(first, "-hwaccel ") {
+		t.Fatalf("first run should be CPU decode + GPU encode: %q", first)
+	}
+}
+
+// TestBusySlotOnAStableIntelKeyPlaysWithTheCPUDecoding: the slot is keyed by
+// the GPU's stable PCI key and the vendor comes from that key alone, with
+// the default limits, so a second 8K HEVC playback still decodes on the CPU.
+func TestBusySlotOnAStableIntelKeyPlaysWithTheCPUDecoding(t *testing.T) {
+	root := t.TempDir()
+	gpuidtest.DRM(t, root, "renderD128", "0000:00:02.0", "0x8086", "0xa780")
+	t.Cleanup(gpuid.Use(gpuid.NewResolver(root)))
+	ffmpegPath, capturePath := captureFFmpeg(t)
+	breaker := hardwarestall.New(0)
+	service := &DeliveryService{repository: newStallRepository(storage.PlaybackSessionWork{}),
+		config: DeliveryConfig{FFmpegPath: ffmpegPath, FFprobePath: "false", HardwareStall: breaker,
+			CPUDecodeReady: func(executor, selector string) bool { return executor == "vaapi" && selector == intelNode }}}
+	device := hardwarestall.DeviceKey("vaapi", intelNode)
+	if !strings.HasPrefix(device, "pci:") {
+		t.Fatalf("DeviceKey = %q; want the stable key", device)
+	}
+	held, err := breaker.DecodeSlots().AcquireInteractive(context.Background(), device,
+		hardwarestall.DecodeClassHEVCBeyondUHD, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held()
 	plan := `{"video":{"action":"transcode","outputCodec":"h264","sourceCodec":"hevc"}}`
 	_, _ = service.invokeFFmpeg(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
 		ID: "s", Intent: "transcode", Executor: "vaapi", ExecutorDevice: intelNode,
