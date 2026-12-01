@@ -144,7 +144,8 @@ func (service *Service) MediaDevices(ctx context.Context) ([]DeviceReport, error
 		entry := graphReport(hwgraph.Plan(hwgraph.Software, "", operation, build, hwgraph.Source{}))
 		entry.Probe = "not_required"
 		entry.Background, entry.BackgroundReason = "cpu", "software"
-		if operation == hwgraph.PlaybackTranscode || operation == hwgraph.CoverFrame {
+		switch operation {
+		case hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode, hwgraph.CoverFrame:
 			entry.Background = "not_background"
 		}
 		software.Graphs = append(software.Graphs, entry)

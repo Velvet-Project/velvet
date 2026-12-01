@@ -101,6 +101,9 @@ type DeliveryConfig struct {
 	// VOD lists an eligible transcode's whole duration up front and encodes
 	// segments on demand (vod.go).
 	VOD bool
+	// CPUDecodeReady reports whether a device passed its CPU-decode GPU-encode
+	// probe; nil means never.
+	CPUDecodeReady func(executor, selector string) bool
 }
 
 type CapabilityResultRecorder interface {

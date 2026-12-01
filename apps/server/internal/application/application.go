@@ -378,6 +378,9 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	// encodeMode is each device's proven hardware encoder mode, for
 	// playback's encodes (hwgraph.EncodeModes).
 	var encodeMode func(executor, device string) string
+	// cpuDecodeReady reports each device's proven CPU-decode GPU-encode
+	// graph, for playback's fallback.
+	var cpuDecodeReady func(executor, selector string) bool
 	if configuration.FFmpegPath != "" && configuration.GeneratedAssetRoot != "" && configuration.GeneratedAssetTimeout > 0 {
 		generatedAssetService := generatedassets.New(database, generatedassets.Config{FFmpegPath: configuration.FFmpegPath,
 			BackgroundBudget: generatedassets.NewBackgroundBudget(control.BackgroundCPUPercent),
@@ -404,6 +407,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		}
 		graphBuild = generatedAssetService.GraphBuild
 		encodeMode = generatedAssetService.PlaybackEncodeMode
+		cpuDecodeReady = generatedAssetService.CPUDecodePlaybackReady
 	}
 	playbackPlanner := playback.New(database, jobService)
 	playbackStartup := playback.NewStartupTracker()
@@ -424,6 +428,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 				HardwareStall:       hardwareStall,
 				GraphBuild:          graphBuild,
 				EncodeMode:          encodeMode,
+				CPUDecodeReady:      cpuDecodeReady,
 				FirstOutputDeadline: configuration.PlaybackFirstOutputDeadline,
 				StallWindow:         configuration.PlaybackStallWindow,
 				Demand:              playbackDemand,

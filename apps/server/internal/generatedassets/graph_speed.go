@@ -441,7 +441,7 @@ type backgroundDecision struct {
 func (service *Service) backgroundDecisionFor(capability Capability, operation hwgraph.Operation,
 	probe string) backgroundDecision {
 	switch operation {
-	case hwgraph.PlaybackTranscode:
+	case hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode:
 		return backgroundDecision{Decision: "not_background", Reason: "playback_prefers_strongest_encoder"}
 	case hwgraph.PHashFrame:
 		return backgroundDecision{Decision: "cpu", Reason: ReasonFingerprintCPUOnly}

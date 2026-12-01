@@ -287,8 +287,8 @@ func TestMediaDevicesPlansV4L2M2MWithADecodableCodec(t *testing.T) {
 		return devices[0]
 	}
 	for _, graph := range report(t, []string{"hevc_v4l2m2m", "h264_v4l2m2m"}).Graphs {
-		if graph.Operation == string(hwgraph.PHashFrame) {
-			continue // a fingerprint always decodes on the CPU
+		if graph.Operation == string(hwgraph.PHashFrame) || graph.Operation == string(hwgraph.PlaybackEncode) {
+			continue // a fingerprint and the CPU-decode fallback always decode on the CPU
 		}
 		notes := strings.Join(graph.Notes, " ")
 		if graph.Decode != "gpu" || !strings.Contains(notes, "h264_v4l2m2m") || !strings.Contains(notes, "per source") {
@@ -419,7 +419,7 @@ func TestAMFEncodeOnANonDefaultAdapterRoutesToSoftware(t *testing.T) {
 // Warming probes only what a device may run. With background work
 // pinned to software (or to another device) a device runs no background
 // graph, the cover frame included (plannerDeviceRule), so warming probes
-// only its playback transcode; unpinned, it probes every graph.
+// only its playback graphs; unpinned, it probes every graph.
 func TestWarmGraphProbesSkipsWhatThePinExcludes(t *testing.T) {
 	captureWarnings(t)
 	warm := func(t *testing.T, pin hwgraph.DeviceSelector) *fakeProber {
@@ -430,7 +430,7 @@ func TestWarmGraphProbesSkipsWhatThePinExcludes(t *testing.T) {
 		fake.install(t, service)
 		service.WarmGraphProbes(context.Background())
 		deadline := time.Now().Add(5 * time.Second)
-		for fake.count("nvidia/playback_transcode") == 0 {
+		for fake.count("nvidia/playback_encode") == 0 { // probed last
 			if time.Now().After(deadline) {
 				t.Fatalf("warming never probed playback: %v", fake.runs)
 			}
@@ -443,8 +443,8 @@ func TestWarmGraphProbesSkipsWhatThePinExcludes(t *testing.T) {
 		fake := warm(t, pin)
 		for _, operation := range hwgraph.Operations {
 			want := 0
-			if operation == hwgraph.PlaybackTranscode {
-				want = 1
+			if operation == hwgraph.PlaybackTranscode || operation == hwgraph.PlaybackEncode {
+				want = 1 // playback probes run whatever the pin
 			}
 			if got := fake.count("nvidia/" + string(operation)); got != want {
 				t.Fatalf("pin %v: %s probed %d times; want %d", pin, operation, got, want)
@@ -627,12 +627,14 @@ func TestUnverifiedAMFAdaptersAreNeverProbedForPlayback(t *testing.T) {
 		t.Fatalf("background graphs were not probed on both adapters: %v", fake.runs)
 	}
 	work := graphWorkload{transcodeSeconds: 2}
-	if _, err := transcodeGraphArgs(ffmpegGenerator{path: "ffmpeg", hwaccel: "d3d11va", device: "1"}, "in.mp4", "out.mp4",
-		work); err == nil {
-		t.Fatal("a transcode graph was built for an unverified AMF adapter")
-	}
-	if _, err := transcodeGraphArgs(ffmpegGenerator{path: "ffmpeg", hwaccel: "d3d11va", device: "0"}, "in.mp4", "out.mp4",
-		work); err != nil {
-		t.Fatalf("the default AMF adapter's transcode graph: %v", err)
+	for _, operation := range []hwgraph.Operation{hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode} {
+		if _, err := transcodeGraphArgs(ffmpegGenerator{path: "ffmpeg", hwaccel: "d3d11va", device: "1"}, "in.mp4",
+			"out.mp4", work, operation); err == nil {
+			t.Fatalf("a %s graph was built for an unverified AMF adapter", operation)
+		}
+		if _, err := transcodeGraphArgs(ffmpegGenerator{path: "ffmpeg", hwaccel: "d3d11va", device: "0"}, "in.mp4",
+			"out.mp4", work, operation); err != nil {
+			t.Fatalf("the default AMF adapter's %s graph: %v", operation, err)
+		}
 	}
 }

@@ -123,6 +123,7 @@ func RunGraphSmokeWithChoices(ctx context.Context, config SmokeConfig) (SmokeSou
 	var results []SmokeResult
 	for _, generator := range generators {
 		generator = generator.withSourceLayout(work.layout)
+		playbackMode := "" // the mode playback's transcode passed in, for the CPU-decode graph
 		for _, operation := range hwgraph.Operations {
 			if operation == hwgraph.StereoEyeCrop && work.stereo == nil {
 				continue
@@ -139,17 +140,29 @@ func RunGraphSmokeWithChoices(ctx context.Context, config SmokeConfig) (SmokeSou
 				return source, results, nil, err
 			}
 			// A GPU encode is tried in each encoder mode, as the playback
-			// probe tries it, until one passes.
+			// probe tries it, until one passes; the CPU-decode graph runs in
+			// the mode that passed, as its probe does.
 			modes, encodes := probeEncodeModes(generator, operation)
+			base := generator
+			if operation == hwgraph.PlaybackEncode {
+				base = generator.withEncodeMode(playbackMode)
+			}
 			var runErr error
 			var refused []string
 			for _, mode := range modes {
+				run := base
+				if encodes {
+					run = base.withEncodeMode(mode.ID)
+				}
 				startedAt := time.Now()
-				runErr = runGraphOperation(ctx, generator.withEncodeMode(mode.ID), operation, work, output)
+				runErr = runGraphOperation(ctx, run, operation, work, output)
 				result.Duration = time.Since(startedAt)
 				if runErr == nil {
 					if encodes {
 						result.EncodeMode = mode.ID
+						if operation == hwgraph.PlaybackTranscode {
+							playbackMode = mode.ID
+						}
 					}
 					break
 				}

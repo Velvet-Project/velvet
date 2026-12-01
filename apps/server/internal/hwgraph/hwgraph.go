@@ -94,7 +94,7 @@ const (
 
 // Operations is every operation, in the order the table lists them.
 var Operations = []Operation{PreviewSegments, SpriteTile, CoverFrame, StereoEyeCrop, SeekVideo, PHashFrame,
-	PlaybackTranscode}
+	PlaybackTranscode, PlaybackEncode}
 
 // Step is where one step of a graph runs.
 type Step string

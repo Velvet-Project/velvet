@@ -208,7 +208,7 @@ func (prober *graphProber) clock() time.Time {
 // never read against another.
 func graphProbeKey(buildDigest string, capability Capability, operation hwgraph.Operation) string {
 	key := buildDigest + "\x00" + capability.Backend + "\x00" + capability.DeviceID + "\x00" + string(operation)
-	if operation == hwgraph.PlaybackTranscode {
+	if operation == hwgraph.PlaybackTranscode || operation == hwgraph.PlaybackEncode {
 		key += "\x00modes=" + hwgraph.EncodeModeSignature(hwgraph.Backend(capability.Backend))
 	}
 	return key
@@ -304,7 +304,11 @@ func (prober *graphProber) execute(key string, done chan struct{}, generator ffm
 	var failures []EncodeModeFailure
 	if err == nil {
 		for _, mode := range modes {
-			err = prober.runHardware(ctx, generator.withEncodeMode(mode.ID), operation, work)
+			run := generator
+			if encodes {
+				run = generator.withEncodeMode(mode.ID)
+			}
+			err = prober.runHardware(ctx, run, operation, work)
 			if err == nil {
 				if encodes {
 					chosen = mode.ID
@@ -483,7 +487,7 @@ func (prober *graphProber) runHardware(probeCtx context.Context, generator ffmpe
 	cancel()
 	release()
 	if overran {
-		if generator.decode != nil && generator.hwaccel != "" {
+		if generator.decode != nil && generator.hwaccel != "" && probeChecksDevice(operation) {
 			stallOperation := graphStallOperation(operation)
 			// A probe decodes its synthetic clip, never a library file: the
 			// device is to blame (prober.base carries no file).
@@ -504,6 +508,14 @@ func (prober *graphProber) runHardware(probeCtx context.Context, generator ffmpe
 		return fmt.Errorf("%w: %w", errProbeValidation, err)
 	}
 	return nil
+}
+
+// probeChecksDevice reports whether operation's probe speaks for its
+// device's health, so its failure may pause the device or hold back its
+// recovery: every graph's but the CPU-decode playback fallback's, whose
+// failure only makes that fallback not ready (CPUDecodePlaybackReady).
+func probeChecksDevice(operation hwgraph.Operation) bool {
+	return operation != hwgraph.PlaybackEncode
 }
 
 func graphProbeReason(err error) string {
@@ -703,8 +715,8 @@ func runGraphCommands(ctx context.Context, generator ffmpegGenerator, operation 
 			return grabPHashSamples(ctx, generator, work)
 		}
 		return runPHashGraph(ctx, generator, work, directory)
-	case hwgraph.PlaybackTranscode:
-		return runTranscodeGraph(ctx, generator, work, output(graphTranscodeOutput))
+	case hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode:
+		return runTranscodeGraph(ctx, generator, work, output(graphTranscodeOutput), operation)
 	}
 	return fmt.Errorf("unknown graph operation %q", operation)
 }
@@ -740,7 +752,7 @@ func validateGraphOutput(ctx context.Context, generator ffmpegGenerator, operati
 			exact: true, minFrames: len(work.segments)})
 	case hwgraph.SeekVideo:
 		return requireVideo(ctx, probe, output(graphSeekOutput), videoShape{maxWidth: 160, maxHeight: 160, minFrames: 1})
-	case hwgraph.PlaybackTranscode:
+	case hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode:
 		return requireVideo(ctx, probe, output(graphTranscodeOutput), videoShape{maxWidth: playbackProbeBoxW,
 			maxHeight: playbackProbeBoxH, minFrames: 1})
 	}
@@ -907,10 +919,12 @@ const playbackProbeBoxW, playbackProbeBoxH = 1280, 720
 const playbackProbeBitrate = 2_000_000
 
 // transcodeGraphArgs is a playback transcode's video graph on generator's
-// backend (hwgraph PlaybackTranscode), as the live packager builds it:
-// decode, scale on the GPU where the backend can, and the hardware encoder.
-func transcodeGraphArgs(generator ffmpegGenerator, input, output string, work graphWorkload) ([]string, error) {
-	graph := generator.graph(hwgraph.PlaybackTranscode)
+// backend (hwgraph PlaybackTranscode, or PlaybackEncode with the decode on
+// the CPU), as the live packager builds it: decode, scale on the GPU where
+// the backend can, and the hardware encoder.
+func transcodeGraphArgs(generator ffmpegGenerator, input, output string, work graphWorkload,
+	operation hwgraph.Operation) ([]string, error) {
+	graph := generator.graph(operation)
 	if graph.Encode == hwgraph.GPU && !hwgraph.EncodeVerified(graph.Backend, generator.device) {
 		// Playback and renditions never encode there.
 		return nil, fmt.Errorf("%w: %s encode on device %q is not verified", errHardwareUnsupported, graph.Backend,
@@ -923,7 +937,11 @@ func transcodeGraphArgs(generator ffmpegGenerator, input, output string, work gr
 	if filter == "" {
 		filter = fmt.Sprintf("scale=w='min(iw,%d)':h='min(ih,%d)':force_original_aspect_ratio=decrease:force_divisible_by=2",
 			playbackProbeBoxW, playbackProbeBoxH)
-		if suffix := transcode.HardwareFilterSuffix(string(graph.Backend)); len(suffix) > 0 {
+		suffix := graph.UploadFilters()
+		if graph.Decode == hwgraph.GPU {
+			suffix = transcode.HardwareFilterSuffix(string(graph.Backend))
+		}
+		if len(suffix) > 0 {
 			filter += "," + strings.Join(suffix, ",")
 		}
 	}
@@ -950,17 +968,18 @@ func transcodeGraphArgs(generator ffmpegGenerator, input, output string, work gr
 	return append(arguments, "-an", "-f", "mp4", "-y", output), nil
 }
 
-func runTranscodeGraph(ctx context.Context, generator ffmpegGenerator, work graphWorkload, output string) error {
-	arguments, err := transcodeGraphArgs(generator, work.input, output, work)
+func runTranscodeGraph(ctx context.Context, generator ffmpegGenerator, work graphWorkload, output string,
+	operation hwgraph.Operation) error {
+	arguments, err := transcodeGraphArgs(generator, work.input, output, work, operation)
 	if err != nil {
 		return err
 	}
 	result, err := combinedOutputKillable(ctx, mediaexec.FFmpeg(ctx, generator.path, arguments...))
 	if err != nil && ctx.Err() == nil && encoderRefused(result) {
-		return fmt.Errorf("%w: playback transcode graph: %w (%s)", errEncoderOpen, err, strings.TrimSpace(string(result)))
+		return fmt.Errorf("%w: %s graph: %w (%s)", errEncoderOpen, operation, err, strings.TrimSpace(string(result)))
 	}
 	if err != nil {
-		return fmt.Errorf("playback transcode graph: %w (%s)", err, strings.TrimSpace(string(result)))
+		return fmt.Errorf("%s graph: %w (%s)", operation, err, strings.TrimSpace(string(result)))
 	}
 	return nil
 }
@@ -974,12 +993,27 @@ func (service *Service) graphProbePassed(ctx context.Context, capability Capabil
 	}
 	_, digest := service.graphBuildDigest()
 	backend := hwgraph.Backend(capability.Backend)
-	candidate := backgroundCandidate{capability: capability, backend: backend}
 	// An encoder with several modes is not run before its probe has chosen
 	// one: its defaults may be the mode that does not open on this device.
-	unknownPasses := operation != hwgraph.PlaybackTranscode || len(hwgraph.EncodeModes(backend)) <= 1
-	return service.graphs.passed(ctx, graphProbeKey(digest, capability, operation), service.hardwareGenerator(candidate),
-		operation, sync, unknownPasses)
+	// The CPU-decode fallback is never assumed.
+	unknownPasses := operation != hwgraph.PlaybackEncode &&
+		(operation != hwgraph.PlaybackTranscode || len(hwgraph.EncodeModes(backend)) <= 1)
+	return service.graphs.passed(ctx, graphProbeKey(digest, capability, operation),
+		service.probeGenerator(capability, operation), operation, sync, unknownPasses)
+}
+
+// probeGenerator is the generator that probes operation on capability's
+// device. The CPU-decode playback graph encodes in the mode playback's
+// transcode probe chose, as playback does (PlaybackEncodeMode).
+func (service *Service) probeGenerator(capability Capability, operation hwgraph.Operation) ffmpegGenerator {
+	generator := service.hardwareGenerator(backgroundCandidate{capability: capability,
+		backend: hwgraph.Backend(capability.Backend)})
+	if operation == hwgraph.PlaybackEncode {
+		if result, known := service.graphProbeResult(capability, hwgraph.PlaybackTranscode); known && result.Passed {
+			generator = generator.withEncodeMode(result.EncodeMode)
+		}
+	}
+	return generator
 }
 
 // PlaybackEncodeMode is the encoder mode the playback transcode probe proved
@@ -1003,13 +1037,31 @@ func (service *Service) PlaybackEncodeMode(executor, selector string) string {
 	return ""
 }
 
+// CPUDecodePlaybackReady reports whether executor's device (selector) passed
+// its CPU-decode GPU-encode probe (hwgraph.PlaybackEncode) on this build.
+// Unprobed is not ready: this fallback is never assumed.
+func (service *Service) CPUDecodePlaybackReady(executor, selector string) bool {
+	backend := hwgraph.ForHWAccel(executor)
+	if service.graphs == nil || backend == hwgraph.Software {
+		return false
+	}
+	for _, capability := range service.sensedDevices(service.graphs.base) {
+		if hwgraph.Backend(capability.Backend) != backend || capability.RuntimeSelector != selector {
+			continue
+		}
+		result, known := service.graphProbeResult(capability, hwgraph.PlaybackEncode)
+		return known && result.Passed
+	}
+	return false
+}
+
 // backgroundMayUse reports whether capability's device may run operation's
-// graph: playback's transcode always may; every other graph is background
-// work (the cover frame included, see plannerDeviceRule), which a pin to
-// software or to another device keeps off it.
+// graph: playback's (either graph) always may; every other graph is
+// background work (the cover frame included, see plannerDeviceRule), which a
+// pin to software or to another device keeps off it.
 func (service *Service) backgroundMayUse(capability Capability, operation hwgraph.Operation) bool {
 	switch operation {
-	case hwgraph.PlaybackTranscode:
+	case hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode:
 		// An encode on an unverified adapter (amf:1 and up) never runs, so its
 		// graph is never probed either.
 		return hwgraph.EncodeVerified(hwgraph.Backend(capability.Backend), capability.RuntimeSelector)
@@ -1145,8 +1197,11 @@ func (service *Service) devicesByKey(ctx context.Context) (map[string][]Capabili
 	return devices, order
 }
 
-// probeDevice runs every graph each capability of one device may run and
-// counts the graphs probed and those that did not pass.
+// probeDevice runs every graph each capability of one device may run, in
+// hwgraph.Operations order (playback's transcode chooses its encoder mode
+// before the CPU-decode graph uses it), and counts the graphs probed and
+// those that did not pass. The CPU-decode graph is run but not counted: it
+// says nothing of the device's health (probeChecksDevice).
 func (service *Service) probeDevice(ctx context.Context, capabilities []Capability) (probed, failed int) {
 	for _, capability := range capabilities {
 		for _, operation := range hwgraph.Operations {
@@ -1156,8 +1211,12 @@ func (service *Service) probeDevice(ctx context.Context, capabilities []Capabili
 			if !service.backgroundMayUse(capability, operation) {
 				continue
 			}
+			passed := service.graphProbePassed(ctx, capability, operation, true)
+			if !probeChecksDevice(operation) {
+				continue
+			}
 			probed++
-			if !service.graphProbePassed(ctx, capability, operation, true) {
+			if !passed {
 				failed++
 			}
 		}
@@ -1247,7 +1306,7 @@ func (service *Service) recheckDevice(device, backend, stallOperation, why strin
 			continue
 		}
 		for _, operation := range operations {
-			if !service.backgroundMayUse(capability, operation) {
+			if !probeChecksDevice(operation) || !service.backgroundMayUse(capability, operation) {
 				continue
 			}
 			key := graphProbeKey(digest, capability, operation)
@@ -1258,9 +1317,8 @@ func (service *Service) recheckDevice(device, backend, stallOperation, why strin
 				continue
 			}
 			service.graphs.forget(key)
-			candidate := backgroundCandidate{capability: capability, backend: hwgraph.Backend(capability.Backend)}
-			result, recorded := service.graphs.probe(service.graphs.base, key, service.hardwareGenerator(candidate),
-				operation)
+			result, recorded := service.graphs.probe(service.graphs.base, key,
+				service.probeGenerator(capability, operation), operation)
 			if !recorded || result.Reason == "probe_source_unavailable" {
 				// A known graph must pass before a recovery can be confirmed.
 				failed = true

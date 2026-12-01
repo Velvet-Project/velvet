@@ -1,0 +1,290 @@
+package generatedassets
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
+	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
+)
+
+func TestPlaybackEncodeProbeDecodesOnTheCPUAndUploadsToTheEncoder(t *testing.T) {
+	generator := ffmpegGenerator{path: "ffmpeg", hwaccel: "vaapi", device: "/dev/dri/renderD128"}
+	arguments, err := transcodeGraphArgs(generator, "in.mp4", "out.mp4", graphWorkload{transcodeFrames: 2},
+		hwgraph.PlaybackEncode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := strings.Join(arguments, " ")
+	for _, want := range []string{"-init_hw_device vaapi=velvet:", "-filter_hw_device velvet", "hwupload", "-c:v h264_vaapi"} {
+		if !strings.Contains(line, want) {
+			t.Fatalf("missing %q in %q", want, line)
+		}
+	}
+	if strings.Contains(line, "-hwaccel ") {
+		t.Fatalf("CPU-decode probe asked for a hardware decode: %q", line)
+	}
+}
+
+func TestUnprobedCPUDecodeIsNotReady(t *testing.T) {
+	service := &Service{} // no probes have run
+	if service.CPUDecodePlaybackReady("vaapi", "/dev/dri/renderD128") {
+		t.Fatal("an unprobed CPU-decode graph counted as ready")
+	}
+	if service.CPUDecodePlaybackReady("software", "") {
+		t.Fatal("software counted as a CPU-decode GPU encoder")
+	}
+}
+
+// Readiness is the device's own PlaybackEncode result: unprobed (with a
+// prober in place) is not ready, a pass is, a failure is not, and another
+// device's pass says nothing.
+func TestCPUDecodeReadyFollowsItsOwnProbe(t *testing.T) {
+	captureWarnings(t)
+	service, _ := newTwoDeviceService(t, Config{})
+	fake := &fakeProber{fail: map[string]bool{"nvidia/playback_encode": true}}
+	fake.install(t, service)
+	ctx := context.Background()
+	if service.CPUDecodePlaybackReady("vaapi", fakeIntel.RuntimeSelector) {
+		t.Fatal("an unprobed device counted as ready")
+	}
+	if !service.graphProbePassed(ctx, fakeIntel, hwgraph.PlaybackEncode, true) {
+		t.Fatal("the Intel CPU-decode probe failed")
+	}
+	if !service.CPUDecodePlaybackReady("vaapi", fakeIntel.RuntimeSelector) {
+		t.Fatal("a passed CPU-decode probe is not ready")
+	}
+	if service.CPUDecodePlaybackReady("vaapi", "/dev/dri/renderD129") {
+		t.Fatal("another node counted as ready")
+	}
+	if service.CPUDecodePlaybackReady("cuda", fakeNVIDIA.RuntimeSelector) {
+		t.Fatal("the unprobed NVIDIA card counted as ready")
+	}
+	service.graphProbePassed(ctx, fakeNVIDIA, hwgraph.PlaybackEncode, true)
+	if service.CPUDecodePlaybackReady("cuda", fakeNVIDIA.RuntimeSelector) {
+		t.Fatal("a failed CPU-decode probe counted as ready")
+	}
+	// A probe started in the background is never assumed to pass.
+	service2, _ := newTwoDeviceService(t, Config{})
+	(&fakeProber{}).install(t, service2)
+	if service2.graphProbePassed(ctx, fakeIntel, hwgraph.PlaybackEncode, false) {
+		t.Fatal("an unprobed CPU-decode graph was offered before its probe")
+	}
+}
+
+// Startup probing runs the CPU-decode probe after playback's transcode, on
+// every device playback may use (whatever the background pin). Its failure
+// pauses nothing, leaves every other graph alone, and does not keep the
+// device from counting as healthy: it only makes the fallback not ready.
+func TestAFailedPlaybackEncodeProbeOnlyWithholdsTheFallback(t *testing.T) {
+	captureWarnings(t)
+	for _, pin := range []hwgraph.DeviceSelector{{}, {Backend: hwgraph.Software}} {
+		t.Run(fmt.Sprintf("pin %q", pin.Backend), func(t *testing.T) {
+			shared := hardwarestall.New(0)
+			service, planner := newTwoDeviceService(t, Config{HardwareStall: shared, BackgroundDevice: pin})
+			planner.devices = []Capability{fakeIntel}
+			var mu sync.Mutex
+			var order []hwgraph.Operation
+			fake := &fakeProber{fail: map[string]bool{"vaapi/playback_encode": true}}
+			prober := fake.install(t, service)
+			run := prober.run
+			prober.run = func(ctx context.Context, generator ffmpegGenerator, operation hwgraph.Operation,
+				work graphWorkload, directory string) error {
+				mu.Lock()
+				order = append(order, operation)
+				mu.Unlock()
+				return run(ctx, generator, operation, work, directory)
+			}
+			service.WarmGraphProbes(context.Background())
+			waitFor(t, func() bool { return fake.count("vaapi/playback_encode") > 0 })
+			_ = service.CloseGraphProbes() // waits for the warm-up's probes
+
+			key := hardwarestall.DeviceKey(fakeIntel.Backend, fakeIntel.RuntimeSelector)
+			if fake.count("vaapi/playback_encode") != 1 {
+				t.Fatalf("the CPU-decode probe ran %d times; want once", fake.count("vaapi/playback_encode"))
+			}
+			transcodeAt, encodeAt := -1, -1
+			for index, operation := range order {
+				switch operation {
+				case hwgraph.PlaybackTranscode:
+					transcodeAt = index
+				case hwgraph.PlaybackEncode:
+					encodeAt = index
+				}
+			}
+			if transcodeAt < 0 || encodeAt < transcodeAt {
+				t.Fatalf("probe order %v; want playback_transcode before playback_encode", order)
+			}
+			if shared.Open(key) || len(shared.State().Open) != 0 {
+				t.Fatalf("a failed CPU-decode probe paused the device: %+v", shared.State())
+			}
+			if !shared.DeviceRecovered(key) {
+				t.Fatal("a failed CPU-decode probe kept the device from counting as healthy")
+			}
+			if !service.graphProbePassed(context.Background(), fakeIntel, hwgraph.PlaybackTranscode, false) {
+				t.Fatal("a failed CPU-decode probe disabled playback's transcode")
+			}
+			if service.CPUDecodePlaybackReady("vaapi", fakeIntel.RuntimeSelector) {
+				t.Fatal("a failed CPU-decode probe counted as ready")
+			}
+		})
+	}
+}
+
+// A CPU-decode probe that produces nothing in time never pauses the device
+// (playback's own transcode probe answers for the encoder); the same hang
+// in playback's transcode probe still does.
+func TestATimedOutPlaybackEncodeProbeNeverPausesTheDevice(t *testing.T) {
+	captureWarnings(t)
+	for _, test := range []struct {
+		operation hwgraph.Operation
+		paused    bool
+	}{{hwgraph.PlaybackEncode, false}, {hwgraph.PlaybackTranscode, true}} {
+		t.Run(string(test.operation), func(t *testing.T) {
+			shared := hardwarestall.New(0)
+			service, _ := newTwoDeviceService(t, Config{HardwareStall: shared})
+			prober := (&fakeProber{}).install(t, service)
+			prober.timeout = 100 * time.Millisecond
+			prober.run = func(ctx context.Context, _ ffmpegGenerator, operation hwgraph.Operation, _ graphWorkload,
+				_ string) error {
+				if operation == test.operation {
+					<-ctx.Done() // a wedged run: no output from one frame
+					return ctx.Err()
+				}
+				return nil
+			}
+			ctx := context.Background()
+			if test.operation == hwgraph.PlaybackEncode &&
+				!service.graphProbePassed(ctx, fakeIntel, hwgraph.PlaybackTranscode, true) {
+				t.Fatal("the playback transcode probe failed")
+			}
+			if service.graphProbePassed(ctx, fakeIntel, test.operation, true) {
+				t.Fatal("a wedged probe passed")
+			}
+			result, _ := service.graphProbeResult(fakeIntel, test.operation)
+			key := hardwarestall.DeviceKey(fakeIntel.Backend, fakeIntel.RuntimeSelector)
+			if result.Reason != "probe_timeout" || shared.Open(key) != test.paused {
+				t.Fatalf("result %+v, paused %t; want a probe_timeout, paused %t", result, shared.Open(key), test.paused)
+			}
+			if test.operation == hwgraph.PlaybackEncode {
+				if !service.graphProbePassed(ctx, fakeIntel, hwgraph.PlaybackTranscode, false) {
+					t.Fatal("a wedged CPU-decode probe disabled playback's transcode")
+				}
+				if service.CPUDecodePlaybackReady("vaapi", fakeIntel.RuntimeSelector) {
+					t.Fatal("a wedged CPU-decode probe counted as ready")
+				}
+			}
+		})
+	}
+}
+
+// The checks that pause a device again never run the CPU-decode probe: a
+// playback stall rechecks playback's transcode, and a device back from its
+// cooldown recovers even when its CPU-decode graph now fails.
+func TestRechecksNeverPauseADeviceOverItsCPUDecodeGraph(t *testing.T) {
+	captureWarnings(t)
+	if graph, ok := stallGraphOperation(graphStallOperation(hwgraph.PlaybackEncode)); !ok ||
+		graph != hwgraph.PlaybackTranscode {
+		t.Fatalf("a playback stall rechecks %q; want playback_transcode", graph)
+	}
+
+	now := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	shared := hardwarestall.New(30 * time.Minute)
+	shared.SetClock(func() time.Time { return now })
+	service, planner := newTwoDeviceService(t, Config{HardwareStall: shared})
+	planner.devices = []Capability{fakeIntel}
+	fake := &fakeProber{fail: map[string]bool{}}
+	fake.install(t, service)
+	shared.SetRecoveryCheck(service.checkDeviceRecovered)
+	ctx := context.Background()
+	for _, operation := range []hwgraph.Operation{hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode} {
+		if !service.graphProbePassed(ctx, fakeIntel, operation, true) {
+			t.Fatalf("the %s probe failed", operation)
+		}
+	}
+	fake.mu.Lock()
+	fake.fail["vaapi/playback_encode"] = true
+	fake.mu.Unlock()
+	key := hardwarestall.DeviceKey(fakeIntel.Backend, fakeIntel.RuntimeSelector)
+
+	service.checkDeviceAfterFileStall(hardwarestall.Stall{Device: key, Backend: "vaapi",
+		Operation: hardwarestall.OperationPlaybackTranscode, Trigger: hardwarestall.TriggerStallTimeout,
+		File: hardwarestall.File{BlobID: "blob-8k"}})
+	if shared.Open(key) {
+		t.Fatalf("a playback stall's recheck paused the device: %+v", shared.State())
+	}
+	if fake.count("vaapi/playback_encode") != 1 || fake.count("vaapi/playback_transcode") != 2 {
+		t.Fatalf("a playback stall's recheck ran %v; want playback_transcode again and not playback_encode", fake.runs)
+	}
+
+	for _, blob := range []string{"blob-a", "blob-b", "blob-c"} {
+		shared.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: key, Backend: "vaapi",
+			Trigger: hardwarestall.TriggerStallTimeout, Operation: hardwarestall.OperationPlaybackTranscode,
+			File: hardwarestall.File{BlobID: blob}})
+	}
+	shared.Wait()
+	if !shared.Open(key) {
+		t.Fatal("three files did not pause the device")
+	}
+	now = now.Add(31 * time.Minute)
+	shared.Open(key)
+	shared.Wait()
+	if shared.Open(key) || !shared.DeviceRecovered(key) {
+		t.Fatalf("after the cooldown: open %t, recovered %t; a failing CPU-decode graph held the device back",
+			shared.Open(key), shared.DeviceRecovered(key))
+	}
+}
+
+// The CPU-decode probe encodes in the mode playback's transcode probe
+// chose, as playback would; it never tries modes of its own.
+func TestPlaybackEncodeProbeUsesTheTranscodeProbesMode(t *testing.T) {
+	captureWarnings(t)
+	service, planner := newTwoDeviceService(t, Config{})
+	planner.devices = []Capability{fakeQSV}
+	prober := (&fakeProber{}).install(t, service)
+	var mu sync.Mutex
+	modes := map[hwgraph.Operation][]string{}
+	prober.run = func(_ context.Context, generator ffmpegGenerator, operation hwgraph.Operation, _ graphWorkload,
+		_ string) error {
+		mu.Lock()
+		modes[operation] = append(modes[operation], generator.encodeMode)
+		mu.Unlock()
+		if operation == hwgraph.PlaybackTranscode && generator.encodeMode != "low_power_on" {
+			return fmt.Errorf("%w: refused", errEncoderOpen)
+		}
+		if operation == hwgraph.PlaybackEncode && generator.encodeMode != "low_power_on" {
+			return errors.New("the encoder's defaults do not open on this device")
+		}
+		return nil
+	}
+	service.WarmGraphProbes(context.Background())
+	waitFor(t, func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(modes[hwgraph.PlaybackEncode]) > 0
+	})
+	_ = service.CloseGraphProbes()
+	if got := strings.Join(modes[hwgraph.PlaybackEncode], ","); got != "low_power_on" {
+		t.Fatalf("the CPU-decode probe ran in %q; want low_power_on, the transcode probe's choice", got)
+	}
+	if !service.CPUDecodePlaybackReady("qsv", fakeQSV.RuntimeSelector) {
+		t.Fatal("the CPU-decode graph is not ready in the transcode probe's mode")
+	}
+}
+
+// waitFor polls done until it holds, failing after five seconds.
+func waitFor(t *testing.T, done func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for !done() {
+		if time.Now().After(deadline) {
+			t.Fatal("timed out waiting for the probes")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}

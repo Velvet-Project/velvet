@@ -17,13 +17,15 @@ func TestEveryVendorHasAGraphForEveryOperation(t *testing.T) {
 	for _, backend := range []Backend{NVIDIA, VAAPI, QSV, VideoToolbox, AMF, V4L2M2M} {
 		for _, operation := range Operations {
 			graph := Plan(backend, "0", operation, AnyBuild, Source{Codec: "h264", Width: 3840, Height: 1920})
-			// A fingerprint always decodes on the CPU; every other
-			// operation decodes on the GPU.
-			if want := map[bool]Step{true: CPU, false: GPU}[operation == PHashFrame]; graph.Backend != backend ||
+			// A fingerprint and the CPU-decode playback fallback always
+			// decode on the CPU; every other operation decodes on the GPU.
+			cpuDecode := operation == PHashFrame || operation == PlaybackEncode
+			if want := map[bool]Step{true: CPU, false: GPU}[cpuDecode]; graph.Backend != backend ||
 				graph.Decode != want {
 				t.Errorf("%s %s decodes on %s, want %s: %+v", backend, operation, graph.Decode, want, graph)
 			}
-			if operation == PlaybackTranscode && (graph.Encode != GPU || graph.Encoder != HardwareEncoder(backend)) {
+			if (operation == PlaybackTranscode || operation == PlaybackEncode) &&
+				(graph.Encode != GPU || graph.Encoder != HardwareEncoder(backend)) {
 				t.Errorf("%s playback does not encode on its GPU: %+v", backend, graph)
 			}
 			if graph.Scale == CPU && len(graph.Notes) == 0 {

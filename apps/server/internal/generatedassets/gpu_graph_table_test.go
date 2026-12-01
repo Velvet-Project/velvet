@@ -89,11 +89,14 @@ func graphTableCommands(t *testing.T, row graphTableRow) map[hwgraph.Operation]s
 	if _, set := commands[hwgraph.PHashFrame]; !set {
 		commands[hwgraph.PHashFrame] = strings.Join(stashPHashFrameArgs(phash, "in.mp4", 12.5, false, 0), " ")
 	}
-	transcode, err := transcodeGraphArgs(generator, "in.mp4", "transcode.mp4", graphWorkload{transcodeSeconds: 2})
-	if err != nil {
-		commands[hwgraph.PlaybackTranscode] = "error: " + err.Error()
-	} else {
-		commands[hwgraph.PlaybackTranscode] = strings.Join(transcode, " ")
+	for _, operation := range []hwgraph.Operation{hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode} {
+		transcode, err := transcodeGraphArgs(generator, "in.mp4", "transcode.mp4", graphWorkload{transcodeSeconds: 2},
+			operation)
+		if err != nil {
+			commands[operation] = "error: " + err.Error()
+		} else {
+			commands[operation] = strings.Join(transcode, " ")
+		}
 	}
 	return commands
 }
@@ -133,7 +136,7 @@ func TestGPUGraphTable(t *testing.T) {
 						break
 					}
 					arguments, err := transcodeGraphArgs(generator.withEncodeMode(mode.ID), "in.mp4", "transcode.mp4",
-						graphWorkload{transcodeSeconds: 2})
+						graphWorkload{transcodeSeconds: 2}, operation)
 					command := strings.Join(arguments, " ")
 					if err != nil {
 						command = "error: " + err.Error()

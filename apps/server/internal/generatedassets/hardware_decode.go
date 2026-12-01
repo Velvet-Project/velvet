@@ -230,7 +230,7 @@ func graphStallOperation(operation hwgraph.Operation) string {
 		return hardwarestall.OperationSeekVideo
 	case hwgraph.PHashFrame:
 		return hardwarestall.OperationFingerprint
-	case hwgraph.PlaybackTranscode:
+	case hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode:
 		return hardwarestall.OperationPlaybackTranscode
 	}
 	return string(operation)
