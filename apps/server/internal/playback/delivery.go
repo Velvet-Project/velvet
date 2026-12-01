@@ -1269,6 +1269,10 @@ func rewritePlaybackSnapshot(ctx context.Context, sessionID, root string, bitrat
 	// Built before the renames below, from the stage names. A failure only
 	// omits it: the master never lists a playlist that is not published.
 	iframeVariant, iframeErr := buildIFramePlaylist(root, lines, initLines, segmentLines, iframes)
+	codecs, width, height := streamAttributes(root, initLines, iframes)
+	if iframeErr == nil && !iframeFits(iframeVariant, codecs, width, height) {
+		iframeErr = errors.New("stream variant lacks the I-frame variant's codecs")
+	}
 	for oldName, resource := range resourcesByName {
 		if filepath.Base(oldName) != oldName {
 			return nil, errors.New("generated media manifest contains an unsafe resource path")
@@ -1359,12 +1363,8 @@ func rewritePlaybackSnapshot(ctx context.Context, sessionID, root string, bitrat
 		bitrate = 1_000_000
 	}
 	peakBitrate := bitrate + bitrate/5
-	masterBody := fmt.Sprintf("%s#EXT-X-STREAM-INF:BANDWIDTH=%d,AVERAGE-BANDWIDTH=%d",
-		masterPrefix, peakBitrate, bitrate)
-	if captioned {
-		masterBody += ",SUBTITLES=\"subs\""
-	}
-	masterBody += "\n/api/v1/playback-sessions/" + sessionID + "/resources/" + media.id + "\n" + iframeLine
+	masterBody := masterPrefix + streamInf(peakBitrate, bitrate, codecs, width, height, captioned) +
+		"/api/v1/playback-sessions/" + sessionID + "/resources/" + media.id + "\n" + iframeLine
 	if err := os.WriteFile(filepath.Join(root, master.newName), []byte(masterBody), 0o640); err != nil {
 		return nil, fmt.Errorf("write opaque master manifest: %w", err)
 	}

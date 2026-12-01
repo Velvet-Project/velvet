@@ -124,7 +124,8 @@ func (fixture deviceDownloadFixture) publish(sessionID string) map[string]string
 	base := "/api/v1/playback-sessions/" + sessionID + "/resources/"
 	bodies := map[string]string{
 		"master": "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-SESSION-DATA:DATA-ID=\"com.apple.hls.chapters\",URI=\"" + base + ids["chapters"] + "\"\n" +
-			"#EXT-X-STREAM-INF:BANDWIDTH=1200000,AVERAGE-BANDWIDTH=1000000\n" + base + ids["media"] + "\n",
+			"#EXT-X-STREAM-INF:BANDWIDTH=1200000,AVERAGE-BANDWIDTH=1000000,CODECS=\"avc1.640028,mp4a.40.2\",RESOLUTION=1920x1080\n" +
+			base + ids["media"] + "\n",
 		"media": "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:2\n#EXT-X-PLAYLIST-TYPE:EVENT\n#EXT-X-MAP:URI=\"" + base + ids["init"] + "\"\n" +
 			"#EXTINF:2.000,\n" + base + ids["segment1"] + "\n#EXTINF:2.000,\n" + base + ids["segment2"] + "\n#EXT-X-ENDLIST\n",
 		"init": "init-bytes", "segment1": "first-segment-bytes", "segment2": "second-segment-bytes",
@@ -206,7 +207,8 @@ func TestDeviceDownloadPackagesACompleteVODStreamBehindItsLink(t *testing.T) {
 	// The link alone fetches the package: no account credential.
 	fixture.identity.err, fixture.identity.principal = httpapi.ErrUnauthenticated, httpapi.Principal{}
 	master := fetch(t, fixture.handler, http.MethodGet, link, nil, http.StatusOK).Body.String()
-	if strings.Contains(master, "/api/v1/") || !strings.Contains(master, "\n"+ids["media"]+"\n") {
+	if strings.Contains(master, "/api/v1/") || !strings.Contains(master,
+		`,CODECS="avc1.640028,mp4a.40.2",RESOLUTION=1920x1080`+"\n"+ids["media"]+"\n") {
 		t.Fatalf("master is not relative to the link: %q", master)
 	}
 	directory := strings.TrimSuffix(link, "master.m3u8")

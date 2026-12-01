@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -40,29 +41,81 @@ type iframeSpan struct {
 	err            error
 }
 
+// initInfo is what the master needs from an init segment.
+type initInfo struct {
+	// codecs lists every track's codec, video first. Empty when any track
+	// is unknown: a partial list would make players drop the rest.
+	codecs        string
+	width, height int
+	video         iframeTrack
+}
+
 // iframeIndex caches parsed inits and segments by stage name, so a growing
 // playlist reads each file once. A nil index caches nothing.
 type iframeIndex struct {
-	inits    map[string]iframeTrack
+	inits    map[string]initInfo
 	segments map[string]iframeSpan
 }
 
 func newIFrameIndex() *iframeIndex {
-	return &iframeIndex{inits: map[string]iframeTrack{}, segments: map[string]iframeSpan{}}
+	return &iframeIndex{inits: map[string]initInfo{}, segments: map[string]iframeSpan{}}
 }
 
-func (index *iframeIndex) init(path, name string) iframeTrack {
+func (index *iframeIndex) init(path, name string) initInfo {
 	if index != nil {
-		if track, ok := index.inits[name]; ok {
-			return track
+		if info, ok := index.inits[name]; ok {
+			return info
 		}
 	}
-	track, err := parseIFrameInit(path)
-	track.err = err
+	info := parseInit(path)
 	if index != nil {
-		index.inits[name] = track
+		index.inits[name] = info
 	}
-	return track
+	return info
+}
+
+// streamAttributes are the variant's CODECS and RESOLUTION, from every init
+// it names. codecs is empty unless all inits are known and agree.
+func streamAttributes(root string, inits map[int]string, index *iframeIndex) (codecs string, width, height int) {
+	for _, name := range inits {
+		info := index.init(filepath.Join(root, name), name)
+		if info.codecs == "" || codecs != "" && info.codecs != codecs {
+			return "", 0, 0
+		}
+		codecs = info.codecs
+		width, height = max(width, info.width), max(height, info.height)
+	}
+	return codecs, width, height
+}
+
+// streamInf is the master's line for the media playlist. Without complete
+// codecs it names neither codecs nor resolution.
+func streamInf(peak, average int64, codecs string, width, height int, subtitles bool) string {
+	line := fmt.Sprintf("#EXT-X-STREAM-INF:BANDWIDTH=%d,AVERAGE-BANDWIDTH=%d", peak, average)
+	if codecs != "" {
+		line += ",CODECS=\"" + codecs + "\""
+		if width > 0 && height > 0 {
+			line += fmt.Sprintf(",RESOLUTION=%dx%d", width, height)
+		}
+	}
+	if subtitles {
+		line += ",SUBTITLES=\"subs\""
+	}
+	return line + "\n"
+}
+
+// iframeFits reports whether the I-frame line says nothing the stream line
+// does not: Media3 keeps only the most detailed video variants.
+func iframeFits(variant iframeVariant, codecs string, width, height int) bool {
+	if codecs == "" || variant.width != width || variant.height != height {
+		return false
+	}
+	for _, codec := range strings.Split(codecs, ",") {
+		if codec == variant.codecs {
+			return true
+		}
+	}
+	return false
 }
 
 func (index *iframeIndex) segment(path, name string, track iframeTrack) iframeSpan {
@@ -106,7 +159,7 @@ func buildIFramePlaylist(root string, lines []string, inits, segments map[int]st
 			line == "#EXT-X-GAP", line == "#EXT-X-ENDLIST":
 			out = append(out, line)
 		case strings.HasPrefix(line, "#EXT-X-MAP:"):
-			next := index.init(filepath.Join(root, inits[i]), inits[i])
+			next := index.init(filepath.Join(root, inits[i]), inits[i]).video
 			if next.err != nil {
 				return variant, next.err
 			}
@@ -221,78 +274,224 @@ func mp4Path(data []byte, kinds ...string) ([]byte, bool) {
 	return data, true
 }
 
-// parseIFrameInit finds the video track, its codec string and its defaults.
-func parseIFrameInit(path string) (iframeTrack, error) {
-	var track iframeTrack
+// parseInit reads every track of an init segment: its codecs for the master
+// and the video track for the I-frame playlist. Failures fill video.err and
+// leave codecs empty; they never fail packaging.
+func parseInit(path string) initInfo {
+	var info initInfo
+	fail := func(err error) initInfo {
+		info.codecs, info.width, info.height = "", 0, 0
+		info.video.err = err
+		return info
+	}
 	file, err := os.Open(path)
 	if err != nil {
-		return track, err
+		return fail(err)
 	}
 	defer file.Close()
 	data, err := io.ReadAll(io.LimitReader(file, iframeInitMaxBytes+1))
 	if err != nil {
-		return track, err
+		return fail(err)
 	}
 	if len(data) > iframeInitMaxBytes {
-		return track, errors.New("init segment is too large")
+		return fail(errors.New("init segment is too large"))
 	}
 	moov, ok := mp4Child(data, "moov")
 	if !ok {
-		return track, errors.New("init segment has no moov")
+		return fail(errors.New("init segment has no moov"))
 	}
 	traks, err := mp4Children(moov)
 	if err != nil {
-		return track, err
+		return fail(err)
 	}
+	var video, audio []string
+	complete := true
 	for _, trak := range traks {
 		if trak.kind != "trak" {
 			continue
 		}
 		hdlr, ok := mp4Path(trak.payload, "mdia", "hdlr")
-		if !ok || len(hdlr) < 12 || string(hdlr[8:12]) != "vide" {
-			continue
+		if !ok || len(hdlr) < 12 {
+			return fail(errors.New("track has no handler"))
 		}
-		tkhd, ok := mp4Child(trak.payload, "tkhd")
-		if !ok || len(tkhd) < 24 {
-			return track, errors.New("video track has no tkhd")
+		entry, err := firstSampleEntry(trak.payload)
+		if err != nil {
+			return fail(err)
 		}
-		idOffset := 12
-		if tkhd[0] == 1 {
-			idOffset = 20
+		switch string(hdlr[8:12]) {
+		case "vide":
+			if info.video.trackID != 0 || info.video.err != nil {
+				return fail(errors.New("init segment has more than one video track"))
+			}
+			if info.video, err = parseVideoTrack(trak.payload, entry); err != nil {
+				info.video.err = err
+				complete = false
+				continue
+			}
+			video = append(video, info.video.codecs)
+			info.width, info.height = info.video.width, info.video.height
+		case "soun":
+			codec, err := audioEntryCodecs(entry)
+			if err != nil {
+				complete = false
+				continue
+			}
+			if !slices.Contains(audio, codec) {
+				audio = append(audio, codec)
+			}
+		default:
+			// A track players would not expect from the codecs.
+			complete = false
 		}
-		track.trackID = binary.BigEndian.Uint32(tkhd[idOffset:])
-		stsd, ok := mp4Path(trak.payload, "mdia", "minf", "stbl", "stsd")
-		if !ok || len(stsd) < 8 {
-			return track, errors.New("video track has no sample description")
-		}
-		entries, err := mp4Children(stsd[8:])
-		if err != nil || len(entries) == 0 {
-			return track, errors.New("video sample description is invalid")
-		}
-		entry := entries[0]
-		if len(entry.payload) < 78 {
-			return track, errors.New("video sample entry is truncated")
-		}
-		track.width = int(binary.BigEndian.Uint16(entry.payload[24:]))
-		track.height = int(binary.BigEndian.Uint16(entry.payload[26:]))
-		if track.codecs, err = sampleEntryCodecs(entry.kind, entry.payload[78:]); err != nil {
-			return track, err
-		}
-		break
 	}
-	if track.trackID == 0 {
-		return track, errors.New("init segment has no video track")
+	if complete && len(video)+len(audio) > 0 {
+		info.codecs = strings.Join(append(video, audio...), ",")
+	} else {
+		info.width, info.height = 0, 0
 	}
-	if mvex, ok := mp4Child(moov, "mvex"); ok {
+	if info.video.trackID == 0 && info.video.err == nil {
+		info.video.err = errors.New("init segment has no video track")
+	}
+	if mvex, ok := mp4Child(moov, "mvex"); ok && info.video.err == nil {
 		boxes, _ := mp4Children(mvex)
 		for _, box := range boxes {
-			if box.kind == "trex" && len(box.payload) >= 24 && binary.BigEndian.Uint32(box.payload[4:]) == track.trackID {
-				track.defaultSize = binary.BigEndian.Uint32(box.payload[16:])
-				track.defaultFlags, track.hasDefaultFlags = binary.BigEndian.Uint32(box.payload[20:]), true
+			if box.kind == "trex" && len(box.payload) >= 24 && binary.BigEndian.Uint32(box.payload[4:]) == info.video.trackID {
+				info.video.defaultSize = binary.BigEndian.Uint32(box.payload[16:])
+				info.video.defaultFlags, info.video.hasDefaultFlags = binary.BigEndian.Uint32(box.payload[20:]), true
 			}
 		}
 	}
+	return info
+}
+
+// firstSampleEntry is a track's only sample description. Fragmented
+// packages carry one per track; more could hide another codec.
+func firstSampleEntry(trak []byte) (mp4Box, error) {
+	stsd, ok := mp4Path(trak, "mdia", "minf", "stbl", "stsd")
+	if !ok || len(stsd) < 8 {
+		return mp4Box{}, errors.New("track has no sample description")
+	}
+	entries, err := mp4Children(stsd[8:])
+	if err != nil || len(entries) != 1 {
+		return mp4Box{}, errors.New("sample description is invalid")
+	}
+	return entries[0], nil
+}
+
+// parseVideoTrack reads a video track's ID, size and codec string.
+func parseVideoTrack(trak []byte, entry mp4Box) (iframeTrack, error) {
+	var track iframeTrack
+	tkhd, ok := mp4Child(trak, "tkhd")
+	if !ok || len(tkhd) < 24 {
+		return track, errors.New("video track has no tkhd")
+	}
+	idOffset := 12
+	if tkhd[0] == 1 {
+		idOffset = 20
+	}
+	track.trackID = binary.BigEndian.Uint32(tkhd[idOffset:])
+	if len(entry.payload) < 78 {
+		return track, errors.New("video sample entry is truncated")
+	}
+	track.width = int(binary.BigEndian.Uint16(entry.payload[24:]))
+	track.height = int(binary.BigEndian.Uint16(entry.payload[26:]))
+	var err error
+	if track.codecs, err = sampleEntryCodecs(entry.kind, entry.payload[78:]); err != nil {
+		return track, err
+	}
+	if track.trackID == 0 {
+		return track, errors.New("video track has no ID")
+	}
 	return track, nil
+}
+
+// audioEntryCodecs is the RFC 6381 codec string of an audio sample entry.
+// Unknown or encrypted entries return an error.
+func audioEntryCodecs(entry mp4Box) (string, error) {
+	if len(entry.payload) < 28 {
+		return "", errors.New("audio sample entry is truncated")
+	}
+	// QuickTime sound description versions 1 and 2 are longer.
+	header := map[uint16]int{0: 28, 1: 44, 2: 64}[binary.BigEndian.Uint16(entry.payload[8:])]
+	if header == 0 || len(entry.payload) < header {
+		return "", errors.New("audio sample entry version is unknown")
+	}
+	switch entry.kind {
+	case "ac-3", "ec-3", "Opus", "fLaC", "alac":
+		return entry.kind, nil
+	case "mp4a":
+		esds, ok := mp4Child(entry.payload[header:], "esds")
+		if !ok || len(esds) < 4 {
+			return "", errors.New("AAC entry has no esds")
+		}
+		return aacCodecs(esds[4:])
+	}
+	return "", fmt.Errorf("no codec string for %q audio", entry.kind)
+}
+
+// aacCodecs reads mp4a.40.<object type> from an ES descriptor.
+func aacCodecs(data []byte) (string, error) {
+	invalid := errors.New("esds is invalid")
+	// descriptor returns the body of the descriptor with tag at data's start.
+	descriptor := func(data []byte, tag byte) ([]byte, bool) {
+		if len(data) < 2 || data[0] != tag {
+			return nil, false
+		}
+		// The size is up to four bytes of 7 bits, high bit set to continue.
+		size, cursor := 0, 1
+		for more := true; more; cursor++ {
+			if cursor > 4 || cursor >= len(data) {
+				return nil, false
+			}
+			size, more = size<<7|int(data[cursor]&0x7f), data[cursor]&0x80 != 0
+		}
+		if size > len(data)-cursor {
+			return nil, false
+		}
+		return data[cursor : cursor+size], true
+	}
+	es, ok := descriptor(data, 0x03)
+	if !ok || len(es) < 3 {
+		return "", invalid
+	}
+	flags, cursor := es[2], 3
+	if flags&0x80 != 0 {
+		cursor += 2
+	}
+	if flags&0x40 != 0 {
+		if cursor >= len(es) {
+			return "", invalid
+		}
+		cursor += 1 + int(es[cursor])
+	}
+	if flags&0x20 != 0 {
+		cursor += 2
+	}
+	if cursor > len(es) {
+		return "", invalid
+	}
+	config, ok := descriptor(es[cursor:], 0x04)
+	if !ok || len(config) < 13 {
+		return "", invalid
+	}
+	if config[0] != 0x40 {
+		return "", fmt.Errorf("no codec string for MPEG-4 object type %#x", config[0])
+	}
+	specific, ok := descriptor(config[13:], 0x05)
+	if !ok || len(specific) < 1 {
+		return "", invalid
+	}
+	objectType := int(specific[0] >> 3)
+	if objectType == 31 {
+		if len(specific) < 2 {
+			return "", invalid
+		}
+		objectType = 32 + (int(specific[0]&0x07)<<3 | int(specific[1]>>5))
+	}
+	if objectType == 0 {
+		return "", invalid
+	}
+	return "mp4a.40." + strconv.Itoa(objectType), nil
 }
 
 // sampleEntryCodecs is the RFC 6381 codec string of an AVC or HEVC entry.

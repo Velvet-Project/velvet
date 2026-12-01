@@ -1,6 +1,7 @@
 package playback
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
@@ -18,17 +19,31 @@ import (
 // ffmpegStage packages a short test pattern the way delivery does.
 func ffmpegStage(t *testing.T, video ...string) string {
 	t.Helper()
+	return ffmpegPackage(t, video, []string{"-c:a", "aac"})
+}
+
+// ffmpegPackage packages a test pattern with the given encoders. A nil
+// video or audio list leaves that track out.
+func ffmpegPackage(t *testing.T, video, audio []string) string {
+	t.Helper()
 	ffmpeg, err := exec.LookPath("ffmpeg")
 	if err != nil {
 		t.Skip("ffmpeg unavailable")
 	}
 	root := t.TempDir()
 	arguments := []string{"-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-		"-f", "lavfi", "-i", "testsrc2=size=320x180:rate=24", "-f", "lavfi", "-i", "sine=frequency=440",
-		"-t", "7", "-map", "0:v:0", "-map", "1:a:0"}
-	arguments = append(arguments, video...)
-	arguments = append(arguments, "-force_key_frames", "expr:gte(t,n_forced*2)", "-c:a", "aac",
-		"-f", "hls", "-hls_time", "2", "-hls_playlist_type", "event", "-hls_segment_type", "fmp4",
+		"-f", "lavfi", "-i", "testsrc2=size=320x180:rate=24", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+		"-t", "7"}
+	if video != nil {
+		arguments = append(arguments, "-map", "0:v:0")
+		arguments = append(arguments, video...)
+		arguments = append(arguments, "-force_key_frames", "expr:gte(t,n_forced*2)")
+	}
+	if audio != nil {
+		arguments = append(arguments, "-map", "1:a:0", "-ac", "2")
+		arguments = append(arguments, audio...)
+	}
+	arguments = append(arguments, "-f", "hls", "-hls_time", "2", "-hls_playlist_type", "event", "-hls_segment_type", "fmp4",
 		"-hls_flags", "independent_segments+temp_file", "-hls_fmp4_init_filename", "init.mp4",
 		"-hls_segment_filename", filepath.Join(root, "segment-%06d.m4s"), filepath.Join(root, "media.m3u8"))
 	if output, err := exec.Command(ffmpeg, arguments...).CombinedOutput(); err != nil {
@@ -188,6 +203,11 @@ func TestIFramePlaylistKeepsOffsetGaps(t *testing.T) {
 		strings.Index(body, "#EXT-X-BYTERANGE") < strings.LastIndex(body, "#EXT-X-GAP") {
 		t.Fatalf("offset I-frame playlist does not cover the scene timeline:\n%s", body)
 	}
+	master, _ := resourceOfKind(t, resources, "master")
+	if body := readResource(t, root, master); !strings.Contains(body,
+		`AVERAGE-BANDWIDTH=1000000,CODECS="avc1.64000c,mp4a.40.2",RESOLUTION=320x180`+"\n") {
+		t.Fatalf("offset master stream lacks its codecs:\n%s", body)
+	}
 }
 
 func TestIFrameIndexParsesEachSegmentOnce(t *testing.T) {
@@ -267,5 +287,121 @@ func TestLeadingKeyframeRejectsNonSyncSample(t *testing.T) {
 	}
 	if _, _, err := leadingKeyframe(moof(0), 64, iframeTrack{trackID: 2}); !errors.Is(err, errIFrameUnsupported) {
 		t.Fatalf("a moof without the video track was listed: %v", err)
+	}
+}
+
+var (
+	h264Video = []string{"-c:v", "libx264", "-pix_fmt", "yuv420p"}
+	hevcVideo = []string{"-c:v", "libx265", "-tag:v", "hvc1", "-pix_fmt", "yuv420p", "-x265-params", "log-level=error"}
+	aacAudio  = []string{"-c:a", "aac"}
+)
+
+// expectMaster checks a package's master text exactly. Each %d in want
+// stands for the I-frame bandwidths, which follow the encode.
+func expectMaster(t *testing.T, root string, resources []storage.CreatePlaybackResourceParams, want string) {
+	t.Helper()
+	master, _ := resourceOfKind(t, resources, "master")
+	media, _ := resourceOfKind(t, resources, "media")
+	iframe, _ := resourceOfKind(t, resources, "iframe_manifest")
+	want = strings.NewReplacer("{media}", media.ID, "{iframe}", iframe.ID).Replace(want)
+	pattern := "^" + strings.ReplaceAll(regexp.QuoteMeta(want), "%d", `[1-9][0-9]*`) + "$"
+	if body := readResource(t, root, master); !regexp.MustCompile(pattern).MatchString(body) {
+		t.Fatalf("master:\n%s\nwant:\n%s", body, want)
+	}
+}
+
+func TestMasterStreamListsEveryCodec(t *testing.T) {
+	const prefix = "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-STREAM-INF:BANDWIDTH=1200000,AVERAGE-BANDWIDTH=1000000,"
+	const media = "/api/v1/playback-sessions/session/resources/{media}\n"
+	const iframe = "#EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=%d,AVERAGE-BANDWIDTH=%d,"
+	const iframeURI = `URI="/api/v1/playback-sessions/session/resources/{iframe}"` + "\n"
+	for _, test := range []struct {
+		name         string
+		video, audio []string
+		want         string
+	}{
+		{"h264 aac", h264Video, aacAudio, prefix + `CODECS="avc1.64000c,mp4a.40.2",RESOLUTION=320x180` + "\n" + media +
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
+		{"hevc aac", hevcVideo, aacAudio, prefix + `CODECS="hvc1.1.6.L60.90,mp4a.40.2",RESOLUTION=320x180` + "\n" + media +
+			iframe + `CODECS="hvc1.1.6.L60.90",RESOLUTION=320x180,` + iframeURI},
+		{"h264 ac-3", h264Video, []string{"-c:a", "ac3"}, prefix + `CODECS="avc1.64000c,ac-3",RESOLUTION=320x180` + "\n" + media +
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
+		{"h264 e-ac-3", h264Video, []string{"-c:a", "eac3"}, prefix + `CODECS="avc1.64000c,ec-3",RESOLUTION=320x180` + "\n" + media +
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
+		{"h264 opus", h264Video, []string{"-c:a", "libopus"}, prefix + `CODECS="avc1.64000c,Opus",RESOLUTION=320x180` + "\n" + media +
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
+		{"h264 flac", h264Video, []string{"-c:a", "flac"}, prefix + `CODECS="avc1.64000c,fLaC",RESOLUTION=320x180` + "\n" + media +
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
+		{"h264 alac", h264Video, []string{"-c:a", "alac"}, prefix + `CODECS="avc1.64000c,alac",RESOLUTION=320x180` + "\n" + media +
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
+		{"h264 only", h264Video, nil, prefix + `CODECS="avc1.64000c",RESOLUTION=320x180` + "\n" + media +
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
+		{"aac only", nil, aacAudio, prefix + `CODECS="mp4a.40.2"` + "\n" + media},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := ffmpegPackage(t, test.video, test.audio)
+			resources, err := rewritePlaybackPackage(context.Background(), "session", root, 1_000_000)
+			if err != nil {
+				t.Fatal(err)
+			}
+			expectMaster(t, root, resources, test.want)
+		})
+	}
+}
+
+// An entry the parser does not know leaves the master as before I-frames:
+// no codecs, no resolution and no I-frame playlist.
+func TestMasterWithoutCompleteCodecsListsNoIFrames(t *testing.T) {
+	const want = "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-STREAM-INF:BANDWIDTH=1200000,AVERAGE-BANDWIDTH=1000000\n" +
+		"/api/v1/playback-sessions/session/resources/{media}\n"
+	for _, entry := range []string{"mp4a", "avc1"} {
+		t.Run(entry, func(t *testing.T) {
+			root := ffmpegPackage(t, h264Video, aacAudio)
+			path := filepath.Join(root, "init.mp4")
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			stsd := bytes.Index(data, []byte("stsd"))
+			at := bytes.Index(data[stsd:], []byte(entry))
+			if stsd < 0 || at < 0 {
+				t.Fatalf("init has no %s entry", entry)
+			}
+			copy(data[stsd+at:], "zzzz")
+			if err := os.WriteFile(path, data, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			resources, err := rewritePlaybackPackage(context.Background(), "session", root, 1_000_000)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, ok := resourceOfKind(t, resources, "iframe_manifest"); ok {
+				t.Fatal("a package with an unknown entry published an I-frame manifest")
+			}
+			expectMaster(t, root, resources, want)
+		})
+	}
+}
+
+func TestAACCodecString(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		config []byte
+		want   string
+	}{
+		{"LC", []byte{0x12, 0x10}, "mp4a.40.2"},
+		{"HE", []byte{0x2b, 0x92, 0x08, 0x00}, "mp4a.40.5"},
+		{"escape", []byte{0xf8, 0x40}, "mp4a.40.34"},
+	} {
+		specific := append([]byte{0x05, byte(len(test.config))}, test.config...)
+		config := append(append([]byte{0x04, byte(13 + len(specific)), 0x40, 0x15}, make([]byte, 11)...), specific...)
+		es := append([]byte{0x03, 0x80, 0x80, 0x80, byte(3 + len(config)), 0, 1, 0}, config...)
+		if codecs, err := aacCodecs(es); err != nil || codecs != test.want {
+			t.Errorf("%s: AAC codec string = %q, %v", test.name, codecs, err)
+		}
+	}
+	mp3 := []byte{0x03, 18, 0, 1, 0, 0x04, 13, 0x6b, 0x15}
+	if _, err := aacCodecs(append(mp3, make([]byte, 11)...)); err == nil {
+		t.Error("MP3 got an AAC codec string")
 	}
 }
