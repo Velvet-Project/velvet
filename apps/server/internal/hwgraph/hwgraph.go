@@ -87,6 +87,9 @@ const (
 	SeekVideo         Operation = "seek_video"
 	PHashFrame        Operation = "phash_frame"
 	PlaybackTranscode Operation = "playback_transcode"
+	// PlaybackEncode is playback with the decode on the CPU and the encode on
+	// the GPU: a fallback for a decode this device should not run.
+	PlaybackEncode Operation = "playback_encode"
 )
 
 // Operations is every operation, in the order the table lists them.
@@ -282,18 +285,21 @@ func Plan(backend Backend, device string, operation Operation, build Build, sour
 	}
 
 	// Decode.
-	if spec.hwaccel != "" {
+	switch {
+	case operation == PlaybackEncode:
+		note("decode: on the CPU by design; the GPU only encodes")
+	case spec.hwaccel != "":
 		graph.Decode = GPU
-	} else if source.Codec != "" && build.HasDecoder(source.Codec+"_v4l2m2m") {
+	case source.Codec != "" && build.HasDecoder(source.Codec+"_v4l2m2m"):
 		graph.Decode, graph.decoder = GPU, source.Codec+"_v4l2m2m"
-	} else if source.Codec == "" {
+	case source.Codec == "":
 		note("decode: the source codec is unknown, so no %s decoder can be named; decode on the CPU", backend)
-	} else {
+	default:
 		note("decode: %s_v4l2m2m is missing from this FFmpeg build; decode on the CPU", source.Codec)
 	}
 
 	// Encode.
-	if operation == PlaybackTranscode {
+	if operation == PlaybackTranscode || operation == PlaybackEncode {
 		if build.HasEncoder(spec.encoder) {
 			graph.Encode, graph.Encoder = GPU, spec.encoder
 		} else {
@@ -343,7 +349,7 @@ func Plan(backend Backend, device string, operation Operation, build Build, sour
 	if graph.Scale == GPU && operation == SeekVideo {
 		note("crop: the whole frame is shrunk on the GPU into a box twice the eye's size, and the eye is cropped on the CPU from the small frame")
 	}
-	if operation != PlaybackTranscode && operation != PHashFrame {
+	if operation != PlaybackTranscode && operation != PlaybackEncode && operation != PHashFrame {
 		note("encode: small output encodes on the CPU with %s, the same recipe on every backend", graph.Encoder)
 	}
 	return graph
@@ -443,10 +449,47 @@ func (graph Graph) DecodeArgs() []string {
 	return arguments
 }
 
-// InputArgs are the input options of the graph: DecodeArgs, and on a
-// resident graph the output format that keeps the frames on the device.
+// InputArgs are the input options of the graph: DecodeArgs, on a resident
+// graph the output format that keeps the frames on the device, and on a
+// CPU-decoded GPU encode the encoder's device.
 func (graph Graph) InputArgs() []string {
-	return append(graph.DecodeArgs(), graph.KeepOnDevice()...)
+	arguments := append(graph.DecodeArgs(), graph.KeepOnDevice()...)
+	return append(arguments, graph.EncodeDeviceArgs()...)
+}
+
+// cpuFramesToGPU reports a graph whose CPU frames go to a GPU encoder.
+func (graph Graph) cpuFramesToGPU() bool { return graph.Decode != GPU && graph.Encode == GPU }
+
+// EncodeDeviceArgs open the encoder's device when nothing decoded on it:
+// VAAPI and QSV upload frames to it. Other encoders take memory frames.
+func (graph Graph) EncodeDeviceArgs() []string {
+	if !graph.cpuFramesToGPU() {
+		return nil
+	}
+	switch graph.Backend {
+	case VAAPI:
+		return []string{"-init_hw_device", "vaapi=velvet:" + graph.Device, "-filter_hw_device", "velvet"}
+	case QSV:
+		return []string{"-init_hw_device", "vaapi=velvetva:" + graph.Device,
+			"-init_hw_device", "qsv=velvet@velvetva", "-filter_hw_device", "velvet"}
+	}
+	return nil
+}
+
+// UploadFilters hand CPU frames to the GPU encoder.
+func (graph Graph) UploadFilters() []string {
+	if !graph.cpuFramesToGPU() {
+		return nil
+	}
+	switch graph.Backend {
+	case VAAPI:
+		return []string{"format=nv12", "hwupload"}
+	case QSV:
+		return []string{"format=nv12", "hwupload=extra_hw_frames=64"}
+	case NVIDIA, AMF, VideoToolbox:
+		return []string{"format=nv12"}
+	}
+	return nil // v4l2m2m negotiates its own input format
 }
 
 // KeepOnDevice is the input option that keeps a resident graph's decoded

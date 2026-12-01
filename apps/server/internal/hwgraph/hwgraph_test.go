@@ -218,3 +218,50 @@ func TestEncodeModeOrderPerBackend(t *testing.T) {
 		t.Fatalf("a caller changed the mode table: %v", args)
 	}
 }
+
+func TestPlaybackEncodeDecodesOnTheCPUAndEncodesOnEveryGPU(t *testing.T) {
+	for _, backend := range []Backend{NVIDIA, VAAPI, QSV, VideoToolbox, AMF, V4L2M2M} {
+		graph := Plan(backend, "/dev/dri/renderD128", PlaybackEncode, AnyBuild, Source{Codec: "hevc"})
+		if graph.Decode != CPU || graph.Encode != GPU || graph.Resident() {
+			t.Fatalf("%s: decode %s encode %s resident %t", backend, graph.Decode, graph.Encode, graph.Resident())
+		}
+		if len(graph.DecodeArgs()) != 0 {
+			t.Fatalf("%s: CPU decode has hwaccel args %v", backend, graph.DecodeArgs())
+		}
+	}
+	if graph := Plan(Software, "", PlaybackEncode, AnyBuild, Source{}); graph.Encode != CPU {
+		t.Fatal("software PlaybackEncode encodes on a GPU")
+	}
+}
+
+func TestPlaybackEncodeOpensAndUploadsToTheEncoderDevice(t *testing.T) {
+	node := "/dev/dri/renderD128"
+	vaapi := Plan(VAAPI, node, PlaybackEncode, AnyBuild, Source{Codec: "hevc"})
+	if got := strings.Join(vaapi.InputArgs(), " "); got != "-init_hw_device vaapi=velvet:"+node+" -filter_hw_device velvet" {
+		t.Fatalf("vaapi input args %q", got)
+	}
+	if got := strings.Join(vaapi.UploadFilters(), ","); got != "format=nv12,hwupload" {
+		t.Fatalf("vaapi upload %q", got)
+	}
+	qsv := Plan(QSV, node, PlaybackEncode, AnyBuild, Source{Codec: "hevc"})
+	if got := strings.Join(qsv.InputArgs(), " "); !strings.Contains(got, "qsv=velvet@velvetva") {
+		t.Fatalf("qsv input args %q", got)
+	}
+	nvidia := Plan(NVIDIA, "0", PlaybackEncode, AnyBuild, Source{Codec: "hevc"})
+	if len(nvidia.InputArgs()) != 0 || strings.Join(nvidia.UploadFilters(), ",") != "format=nv12" {
+		t.Fatalf("nvidia: %v %v", nvidia.InputArgs(), nvidia.UploadFilters())
+	}
+	transcode := Plan(VAAPI, node, PlaybackTranscode, AnyBuild, Source{Codec: "hevc"})
+	if len(transcode.EncodeDeviceArgs()) != 0 || len(transcode.UploadFilters()) != 0 {
+		t.Fatal("GPU-decoded graph got CPU-decode upload args")
+	}
+}
+
+func TestPHashGraphIsUnchangedByPlaybackEncode(t *testing.T) {
+	for _, backend := range []Backend{NVIDIA, VAAPI, QSV, VideoToolbox, AMF, V4L2M2M} {
+		graph := Plan(backend, "/dev/dri/renderD128", PHashFrame, AnyBuild, Source{Codec: "hevc"})
+		if graph.Decode != CPU || graph.Encode != None || graph.Scale != CPU {
+			t.Fatalf("%s pHash graph changed: %+v", backend, graph)
+		}
+	}
+}
