@@ -449,7 +449,7 @@ func TestPlaybackHardwareExecutorBindsSelectedNVIDIADevice(t *testing.T) {
 	service := &DeliveryService{config: DeliveryConfig{FFmpegPath: ffmpegPath}}
 	err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
 		Intent: "transcode", Executor: "nvidia", ExecutorDevice: "2",
-	}, "nvidia")
+	}, "nvidia", decodeOnDevice)
 	if err != nil {
 		t.Fatalf("invoke selected NVIDIA executor: %v", err)
 	}
@@ -476,7 +476,7 @@ func TestPlaybackTranscodeChangesOnlyIncompatibleStreams(t *testing.T) {
 	}
 	service := &DeliveryService{config: DeliveryConfig{FFmpegPath: ffmpegPath}}
 	if err := service.invokeFFmpegExecutor(context.Background(), "input.mkv", t.TempDir(), storage.PlaybackSession{
-		Intent: "transcode", StreamPlanJSON: string(streamPlan)}, "software"); err != nil {
+		Intent: "transcode", StreamPlanJSON: string(streamPlan)}, "software", decodeOnDevice); err != nil {
 		t.Fatalf("execute selective transcode: %v", err)
 	}
 	arguments, err := os.ReadFile(capturePath)
@@ -515,7 +515,7 @@ func TestPlaybackVideoTranscodeAppliesNegotiatedGeometryAndBitrate(t *testing.T)
 			if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
 				Intent: "transcode", StreamPlanJSON: string(streamPlan), ExecutorDevice: "/dev/dri/renderD128",
 				ViewMode: test.viewMode, StereoLayout: "side_by_side", Projection: "equirectangular_180", HorizontalFOV: 180, VerticalFOV: 180,
-			}, test.executor); err != nil {
+			}, test.executor, decodeOnDevice); err != nil {
 				t.Fatalf("execute bounded transcode: %v", err)
 			}
 			body, err := os.ReadFile(capturePath)
@@ -574,7 +574,7 @@ func TestPlaybackHDRPlanAppliesToneMappingBeforeHLS(t *testing.T) {
 	}
 	service := &DeliveryService{config: DeliveryConfig{FFmpegPath: ffmpegPath}}
 	if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
-		Intent: "transcode", StreamPlanJSON: string(streamPlan)}, "software"); err != nil {
+		Intent: "transcode", StreamPlanJSON: string(streamPlan)}, "software", decodeOnDevice); err != nil {
 		t.Fatalf("execute HDR transcode: %v", err)
 	}
 	arguments, err := os.ReadFile(capturePath)
@@ -680,7 +680,7 @@ func TestHardwareLabLiveHLSConformance(t *testing.T) {
 	output := t.TempDir()
 	session := storage.PlaybackSession{Intent: "transcode", Executor: backend, ExecutorDevice: selector,
 		StreamPlanJSON: string(streamPlan), ViewMode: string(ViewModeNative)}
-	if err := service.invokeFFmpegExecutor(context.Background(), input, output, session, backend); err != nil {
+	if err := service.invokeFFmpegExecutor(context.Background(), input, output, session, backend, decodeOnDevice); err != nil {
 		t.Fatalf("execute live hardware HLS graph: %v", err)
 	}
 	if err := service.validateHLSPackage(context.Background(), output, session, 0); err != nil {

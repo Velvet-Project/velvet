@@ -181,7 +181,7 @@ func TestDeliveryEncodesTheAudioItsPlanSays(t *testing.T) {
 			Audio: audio, Subtitle: transcode.Stream{Action: transcode.ActionOmit},
 			ExpectedAudioBitrate: bitrate, ExpectedAudioChannels: channels, AudioChannelLayout: layout})
 		if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
-			Intent: "transcode", StreamPlanJSON: string(plan), StartPositionMS: 600_000}, "software"); err != nil {
+			Intent: "transcode", StreamPlanJSON: string(plan), StartPositionMS: 600_000}, "software", decodeOnDevice); err != nil {
 			t.Fatal(err)
 		}
 		body, _ := os.ReadFile(capturePath)

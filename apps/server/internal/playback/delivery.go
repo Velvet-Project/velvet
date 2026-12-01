@@ -815,7 +815,7 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 	hardware := hardwareTranscode(session)
 	inSoftware := func() (bool, error) {
 		fallback := service.beginSoftwareFallback(session, publisher)
-		if err := service.invokeFFmpegExecutor(ctx, input, outputRoot, fallback, "software", publishers...); err != nil {
+		if err := service.invokeFFmpegExecutor(ctx, input, outputRoot, fallback, "software", decodeOnDevice, publishers...); err != nil {
 			if ctx.Err() != nil {
 				return true, ctx.Err()
 			}
@@ -832,7 +832,7 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 		return inSoftware()
 	}
 	if !hardware {
-		return false, service.invokeFFmpegExecutor(ctx, input, outputRoot, session, "software", publishers...)
+		return false, service.invokeFFmpegExecutor(ctx, input, outputRoot, session, "software", decodeOnDevice, publishers...)
 	}
 	releaseSlot, slotErr := service.acquireDecodeSlot(ctx, session)
 	if slotErr != nil {
@@ -856,7 +856,7 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 			"executor", session.Executor)
 		return inSoftware()
 	}
-	hardwareErr := service.invokeFFmpegExecutor(ctx, input, outputRoot, session, session.Executor, publishers...)
+	hardwareErr := service.invokeFFmpegExecutor(ctx, input, outputRoot, session, session.Executor, decodeOnDevice, publishers...)
 	// The software fallback below needs no GPU slot.
 	releaseSlot()
 	if hardwareErr == nil {
@@ -896,7 +896,7 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 		return false, err
 	}
 	fallback := service.beginSoftwareFallback(session, publisher)
-	if err := service.invokeFFmpegExecutor(ctx, input, outputRoot, fallback, "software", publishers...); err != nil {
+	if err := service.invokeFFmpegExecutor(ctx, input, outputRoot, fallback, "software", decodeOnDevice, publishers...); err != nil {
 		if ctx.Err() != nil {
 			return true, ctx.Err()
 		}
@@ -1011,7 +1011,7 @@ func (service *DeliveryService) validateHLSPackage(ctx context.Context, root str
 
 // invokeFFmpegExecutor packages session with executor into outputRoot.
 func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input, outputRoot string,
-	session storage.PlaybackSession, executor string, publishers ...*packagePublisher) error {
+	session storage.PlaybackSession, executor string, decode decodeSite, publishers ...*packagePublisher) error {
 	plan := playbackStreamPlan(session)
 	noteStageExecutor(outputRoot, executor)
 	softwareTranscode := executor == "software" && plan.Video.Action == transcode.ActionTranscode
@@ -1025,20 +1025,27 @@ func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input,
 	// PlaybackTranscode: scale_cuda, scale_vaapi, vpp_qsv, scale_vt). CPU eye
 	// conversion and tone mapping still require the software filter path,
 	// with the decode still on the GPU.
-	graph := service.playbackGraph(executor, session.ExecutorDevice, plan.Video.SourceCodec)
+	// A CPU-decoded graph is not Resident, so gpuScale is false for it.
+	cpuDecode := decode == decodeOnCPU && executor != "software" && plan.Video.Action == transcode.ActionTranscode
+	graph := service.playbackGraph(executor, session.ExecutorDevice, plan.Video.SourceCodec, decode)
 	gpuScale := graph.Resident() && plan.Video.Action == transcode.ActionTranscode &&
 		session.ViewMode != string(ViewModeDerived2D) && !plan.ToneMapHDR &&
 		plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0
 	gpuFrames := gpuScale || executor == "vaapi"
 	arguments := []string{"-hide_banner", "-loglevel", "error", "-nostdin", "-y"}
 	if plan.Video.Action == transcode.ActionTranscode {
-		decode, err := transcode.HardwareDecodeArgsFor(executor, session.ExecutorDevice, plan.Video.SourceCodec)
-		if err != nil {
-			return err
-		}
-		arguments = append(arguments, decode...)
-		if gpuScale {
-			arguments = append(arguments, graph.KeepOnDevice()...)
+		if cpuDecode {
+			arguments = append(arguments, "-threads", strconv.Itoa(service.softwareThreads()))
+			arguments = append(arguments, graph.EncodeDeviceArgs()...)
+		} else {
+			decodeArgs, err := transcode.HardwareDecodeArgsFor(executor, session.ExecutorDevice, plan.Video.SourceCodec)
+			if err != nil {
+				return err
+			}
+			arguments = append(arguments, decodeArgs...)
+			if gpuScale {
+				arguments = append(arguments, graph.KeepOnDevice()...)
+			}
 		}
 	}
 	if softwareTranscode {
@@ -1094,7 +1101,11 @@ func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input,
 					filters = append(filters, fmt.Sprintf("scale=w='min(iw,%d)':h='min(ih,%d)':force_original_aspect_ratio=decrease:force_divisible_by=2",
 						plan.ExpectedWidth, plan.ExpectedHeight))
 				}
-				filters = append(filters, transcode.HardwareFilterSuffix(executor)...)
+				if cpuDecode {
+					filters = append(filters, graph.UploadFilters()...)
+				} else {
+					filters = append(filters, transcode.HardwareFilterSuffix(executor)...)
+				}
 			}
 			if len(filters) > 0 {
 				arguments = append(arguments, "-vf", strings.Join(filters, ","))
@@ -1179,12 +1190,16 @@ func (service *DeliveryService) encodeMode(executor, device string) string {
 
 // playbackGraph is a live transcode's graph on executor's device, from the
 // backend graph table (hwgraph PlaybackTranscode) and this host's build.
-func (service *DeliveryService) playbackGraph(executor, device, sourceCodec string) hwgraph.Graph {
+func (service *DeliveryService) playbackGraph(executor, device, sourceCodec string, decode decodeSite) hwgraph.Graph {
 	build := hwgraph.AnyBuild
 	if service.config.GraphBuild != nil {
 		build = service.config.GraphBuild()
 	}
-	return hwgraph.Plan(hwgraph.ForHWAccel(executor), device, hwgraph.PlaybackTranscode, build,
+	operation := hwgraph.PlaybackTranscode
+	if decode == decodeOnCPU {
+		operation = hwgraph.PlaybackEncode
+	}
+	return hwgraph.Plan(hwgraph.ForHWAccel(executor), device, operation, build,
 		hwgraph.Source{Codec: strings.ToLower(strings.TrimSpace(sourceCodec))})
 }
 

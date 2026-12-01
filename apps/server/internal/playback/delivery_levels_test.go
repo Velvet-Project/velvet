@@ -251,7 +251,7 @@ func TestAudioOnlyConversionStaysWithinTheBudget(t *testing.T) {
 	session := storage.PlaybackSession{ID: "audio-only", Intent: "transcode", StreamPlanJSON: string(encoded)}
 	service := &DeliveryService{config: DeliveryConfig{FFmpegPath: ffmpeg, FFprobePath: ffprobe}}
 	root := t.TempDir()
-	if err := service.invokeFFmpegExecutor(context.Background(), input, root, session, "software"); err != nil {
+	if err := service.invokeFFmpegExecutor(context.Background(), input, root, session, "software", decodeOnDevice); err != nil {
 		t.Fatalf("package: %v", err)
 	}
 	bytes, seconds, err := measureHLSMedia(root)

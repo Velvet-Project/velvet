@@ -75,7 +75,7 @@ func TestLiveTranscodeUsesEachVendorsGraph(t *testing.T) {
 			service := &DeliveryService{config: DeliveryConfig{FFmpegPath: ffmpegPath, GraphBuild: test.build}}
 			if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
 				Intent: "transcode", Executor: test.executor, ExecutorDevice: test.device, StreamPlanJSON: string(encoded),
-			}, test.executor); err != nil {
+			}, test.executor, decodeOnDevice); err != nil {
 				t.Fatal(err)
 			}
 			captured, err := os.ReadFile(capturePath)
@@ -133,7 +133,7 @@ func TestLiveTranscodeEncodesInTheProvenMode(t *testing.T) {
 			}}}
 		if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
 			Intent: "transcode", Executor: test.executor, ExecutorDevice: test.device, StreamPlanJSON: string(encoded),
-		}, test.executor); err != nil {
+		}, test.executor, decodeOnDevice); err != nil {
 			t.Fatal(err)
 		}
 		captured, err := os.ReadFile(capturePath)

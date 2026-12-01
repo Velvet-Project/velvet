@@ -127,7 +127,7 @@ func TestOffsetTranscodeSeeksTheInputAndKeepsSceneTime(t *testing.T) {
 	for _, executor := range []string{"software", "vaapi"} {
 		if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
 			Intent: "transcode", StreamPlanJSON: string(plan), ExecutorDevice: "/dev/dri/renderD128",
-			StartPositionMS: 1_800_000}, executor); err != nil {
+			StartPositionMS: 1_800_000}, executor, decodeOnDevice); err != nil {
 			t.Fatal(err)
 		}
 		body, _ := os.ReadFile(capturePath)
@@ -139,7 +139,7 @@ func TestOffsetTranscodeSeeksTheInputAndKeepsSceneTime(t *testing.T) {
 		}
 	}
 	if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
-		Intent: "transcode", StreamPlanJSON: string(plan)}, "software"); err != nil {
+		Intent: "transcode", StreamPlanJSON: string(plan)}, "software", decodeOnDevice); err != nil {
 		t.Fatal(err)
 	}
 	body, _ := os.ReadFile(capturePath)

@@ -88,7 +88,7 @@ func TestSoftwareVRTranscodeUsesTheSustainableFrameAndFastPreset(t *testing.T) {
 		}
 		config.FFmpegPath = ffmpegPath
 		service := &DeliveryService{config: config}
-		if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), session, executor); err != nil {
+		if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), session, executor, decodeOnDevice); err != nil {
 			t.Fatal(err)
 		}
 		body, err := os.ReadFile(capturePath)
