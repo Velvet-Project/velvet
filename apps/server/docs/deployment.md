@@ -465,9 +465,11 @@ never counts. See `docs/operations/background-admission.md`.
 `VELVET_BACKGROUND_HARDWARE_DEVICE` pins background decodes to one of them, or to `software`;
 playback prefers the strongest healthy encoder (NVIDIA, AMF, QSV, VAAPI, VideoToolbox, v4l2m2m).
 Stable forms survive renumbering: `vaapi:pci:0000:00:02.0`, `nvidia:GPU-<uuid>` (see `nvidia-smi -L`).
-`GPU-` and `pci:` selectors require every GPU visible to the container in default order; otherwise
-use the runtime selector. Name a background pin in the same selector form as its
-`VELVET_HARDWARE_DEVICES` entry: startup reads no hardware to match a render node to a `pci:` key.
+A `pci:` key comes from the host's sysfs entry for the render node, so map each node into the
+container under its host name (not `renderD129` as `renderD128`). A `GPU-` selector needs every
+NVIDIA GPU visible to the container in default order. Otherwise use the runtime selector.
+Name a background pin in the same selector form as its `VELVET_HARDWARE_DEVICES` entry: startup
+reads no hardware to match a render node to a `pci:` key.
 Upgrade and rollback: the first start writes GPU outage clocks and quarantine rows under stable
 keys. An older binary cannot match them, so after a rollback those outage clocks stay until they
 are cleared or expire. Remembered encoder overshoot restarts once (its key is now v2).

@@ -1213,8 +1213,8 @@ func (service *Service) WarmGraphProbes(ctx context.Context) {
 }
 
 // warnUnmatchedStableSelectors logs each configured pci: or GPU- selector
-// that names no sensed device: a container that hides or reorders GPUs can
-// leave it naming nothing, or the wrong GPU.
+// that names no sensed device: the GPU is missing, its backend failed to
+// sense, or the container hides it.
 func (service *Service) warnUnmatchedStableSelectors(sensed []Capability) {
 	selectors := slices.Clone(service.config.HardwareDevices)
 	if pin := service.config.BackgroundDevice; pin.Backend != "" {
@@ -1230,8 +1230,9 @@ func (service *Service) warnUnmatchedStableSelectors(sensed []Capability) {
 			return selector.Matches(hwgraph.Backend(capability.Backend), capability.RuntimeSelector)
 		}) {
 			warned[name] = true
-			slog.Warn("a configured stable GPU selector matches no sensed device; every GPU must be visible to "+
-				"the container in default order, or use the runtime selector", "selector", name)
+			slog.Warn("a configured stable GPU selector matches no sensed device: the GPU is missing, its backend "+
+				"failed to sense, or the container hides it (pci: needs the render node under its host name, "+
+				"GPU- every NVIDIA GPU in default order); use the runtime selector", "selector", name)
 		}
 	}
 }
