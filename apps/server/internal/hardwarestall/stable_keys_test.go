@@ -141,3 +141,22 @@ func TestNVIDIAStableKeyIsAnNVIDIADevice(t *testing.T) {
 		t.Fatalf("DeviceVendor = %q; want nvidia", got)
 	}
 }
+
+func TestAdoptedStoreRowsUseStableKeys(t *testing.T) {
+	useFakeIntel(t, "renderD128")
+	quarantine := NewQuarantine(&memoryQuarantineStore{})
+	if err := quarantine.Load(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	_, err := quarantine.Decide(context.Background(), DecisionKeepCPU, []string{"blob-1"},
+		func(context.Context, int64) (Decided, error) {
+			return Decided{Rows: map[string]QuarantineEntry{
+				"blob-1": {Decision: DecisionGPUFailing, Revision: 9, Device: "/dev/dri/renderD128"}}}, nil
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !quarantine.failingOn(stableIntel) {
+		t.Fatal("a row the store returned under the render node does not match its GPU")
+	}
+}

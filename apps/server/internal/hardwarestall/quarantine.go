@@ -610,6 +610,8 @@ func (quarantine *Quarantine) adoptLocked(blob string, row QuarantineEntry, pres
 	if quarantine.entries == nil {
 		quarantine.entries = make(map[string]QuarantineEntry)
 	}
+	// A row written before stable keys still names its render node.
+	row.Device = CanonicalDeviceKey(row.Device)
 	quarantine.entries[blob] = row
 	quarantine.last = max(quarantine.last, row.Revision)
 }
@@ -691,7 +693,7 @@ func (quarantine *Quarantine) takeDirty(blob string, stall *FileStall) (FileStal
 // lock, or the retrier after them, writes it. A failed write leaves the file
 // dirty for the retrier.
 func (quarantine *Quarantine) record(stall FileStall) {
-	stall.Revision = quarantine.nextRevision()
+	stall.Revision, stall.Device = quarantine.nextRevision(), CanonicalDeviceKey(stall.Device)
 	attributes := []any{"source_class", stall.SourceClass, "operation", stall.Operation, "trigger", stall.Trigger}
 	if stall.Source != SourcePlayback {
 		attributes = append(attributes, "blob_id", stall.BlobID, "device", stall.Device)
@@ -986,6 +988,7 @@ func (quarantine *Quarantine) Decide(ctx context.Context, decision string, blobs
 // transaction, then each file's mirror entry from the row it returned. The
 // files keep their evidence and wait for an administrator.
 func (quarantine *Quarantine) markFailing(device string, window []string) {
+	device = CanonicalDeviceKey(device)
 	ctx, cancel := context.WithTimeout(context.Background(), durationOr(quarantine.decisionTimeout, defaultDecisionTimeout))
 	defer cancel()
 	sorted, unlock, err := quarantine.files.lockAll(ctx, window)

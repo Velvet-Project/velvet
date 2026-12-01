@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/gpuid"
+	"github.com/Velvet-Project/velvet-server/internal/gpuid/gpuidtest"
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/httpapi"
 	jobservice "github.com/Velvet-Project/velvet-server/internal/jobs"
@@ -235,6 +237,81 @@ func TestGPUQuarantineListPagesAndFilters(t *testing.T) {
 	for _, query := range []string{"limit=0", "limit=501", "decision=allow_gpu", "cursor=not-a-cursor"} {
 		performJSONRequest(t, admin.Routes(), http.MethodGet, "/api/v1/admin/gpu-quarantine?"+query, nil,
 			http.StatusBadRequest)
+	}
+}
+
+// TestAStoredRenderNodeRowMatchesItsRecoveredGPU: a gpu_failing row written
+// before stable keys names its render node; once that GPU recovers under its
+// stable key, the list shows the stable key and says it recovered.
+func TestAStoredRenderNodeRowMatchesItsRecoveredGPU(t *testing.T) {
+	db, library, _ := createHTTPCatalogFixture(t)
+	ctx := context.Background()
+	sources, err := db.ListLibrarySourcesByLibrary(ctx, library.ID)
+	if err != nil || len(sources) == 0 {
+		t.Fatalf("sources = %v, %v", sources, err)
+	}
+	now := time.Now().UTC()
+	if err := db.CommitObservedFiles(ctx, []storage.ObservedFile{
+		{LibraryID: library.ID, SourceID: sources[0].ID, RelativePath: "two.mp4", SHA256: strings.Repeat("2", 64),
+			Size: 42, ModifiedAt: now, ObservedAt: now},
+		{LibraryID: library.ID, SourceID: sources[0].ID, RelativePath: "three.mp4", SHA256: strings.Repeat("3", 64),
+			Size: 42, ModifiedAt: now, ObservedAt: now}}); err != nil {
+		t.Fatal(err)
+	}
+	locations, err := db.ListFileLocations(ctx, library.ID)
+	if err != nil || len(locations) != 3 {
+		t.Fatalf("locations = %v, %v", locations, err)
+	}
+	// An older binary, with no stable keys, marks the files under the node.
+	const node = "/dev/dri/renderD128"
+	legacyQuarantine := hardwarestall.NewQuarantine(db)
+	if err := legacyQuarantine.Load(ctx); err != nil {
+		t.Fatal(err)
+	}
+	legacy := hardwarestall.New(30 * time.Minute)
+	legacy.SetQuarantine(legacyQuarantine)
+	for _, location := range locations {
+		legacy.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: node,
+			Trigger: hardwarestall.TriggerStallTimeout, Operation: hardwarestall.OperationPreview,
+			File: hardwarestall.File{BlobID: location.BlobID}})
+	}
+	legacyQuarantine.Wait()
+
+	// This binary reads the same GPU's stable key, and the GPU recovers.
+	root := t.TempDir()
+	gpuidtest.DRM(t, root, "renderD128", "0000:00:02.0", "0x8086", "0xa780")
+	t.Cleanup(gpuid.Use(gpuid.NewResolver(root)))
+	stable := hardwarestall.DeviceKey("vaapi", node)
+	if stable == node {
+		t.Fatal("the fake GPU has no stable key")
+	}
+	quarantine := hardwarestall.NewQuarantine(db)
+	if err := quarantine.Load(ctx); err != nil {
+		t.Fatal(err)
+	}
+	clock := time.Now()
+	breaker := hardwarestall.New(30 * time.Minute)
+	breaker.SetClock(func() time.Time { return clock })
+	breaker.SetQuarantine(quarantine)
+	breaker.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: stable,
+		Trigger: hardwarestall.TriggerProbeTimeout})
+	clock = clock.Add(31 * time.Minute)
+	if breaker.Open(stable) || !breaker.DeviceProbesPassed(stable, breaker.Generation(stable)) {
+		t.Fatal("the device did not recover after its cooldown")
+	}
+	admin := httpapi.NewTestHandler(t, httpapi.Dependencies{Identity: identityResolverStub{principal: httpapi.Principal{
+		Kind: httpapi.PrincipalOIDCUser, Subject: "quarantine-admin", Roles: []string{"admin"}}},
+		Audit: db, JobRecords: db, HardwareStall: breaker, GPUQuarantine: db})
+	list := performJSONRequest(t, admin.Routes(), http.MethodGet, "/api/v1/admin/gpu-quarantine", nil, http.StatusOK)
+	items := list["items"].([]any)
+	if len(items) != 3 {
+		t.Fatalf("list = %#v", list)
+	}
+	for _, item := range items {
+		if entry := item.(map[string]any); entry["decision"] != "gpu_failing" || entry["device"] != stable ||
+			entry["gpuRecovered"] != true {
+			t.Fatalf("list = %#v", list)
+		}
 	}
 }
 

@@ -52,6 +52,8 @@ type gpuQuarantineListResponse struct {
 }
 
 func toGPUQuarantineEntryResponse(entry storage.GPUQuarantineEntry, recovered func(device string) bool) gpuQuarantineEntryResponse {
+	// A row written before stable keys names its render node or CUDA index.
+	entry.Device = hardwarestall.CanonicalDeviceKey(entry.Device)
 	result := gpuQuarantineEntryResponse{BlobID: entry.BlobID, SceneID: entry.SceneID,
 		SceneTitle: truncateStallText(entry.SceneTitle, 500), LibraryID: entry.LibraryID,
 		FileName: truncateStallText(entry.FileName, 512), SourceClass: entry.SourceClass,
