@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/gpuid"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
@@ -85,6 +86,8 @@ func TestMain(m *testing.M) {
 	if report := os.Getenv(priorityReportEnv); report != "" && priorityReportChild != nil {
 		priorityReportChild(report)
 	}
+	// Device keys stay independent of the host's GPUs.
+	gpuid.Use(gpuid.Empty())
 	statfsFreeSpace = stagingFreeSpace
 	stagingFreeSpace = func(string) (uint64, uint64, error) { return 1 << 40, 1 << 41, nil }
 	// Tests stall reads on purpose; they need not wait long to call one stuck.

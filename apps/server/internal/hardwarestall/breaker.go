@@ -33,6 +33,7 @@ package hardwarestall
 
 import (
 	"fmt"
+	"github.com/Velvet-Project/velvet-server/internal/gpuid"
 	"log/slog"
 	"slices"
 	"strings"
@@ -66,15 +67,17 @@ const (
 	StageMidStream   = "mid_stream"
 )
 
-// DeviceKey names the device a backend runs on, whichever vendor it is: a
-// render node path (VAAPI and QSV on the same node are the same GPU, and so
-// the same key), a device family and index ("cuda:0" for an NVIDIA GPU,
-// "d3d11va:1" for a Windows adapter, so CUDA device 0 and D3D11 adapter 0,
-// which can be two different GPUs, never share a key), or the family alone
-// for a backend with one implicit device (VideoToolbox, v4l2m2m).
+// DeviceKey names the device a backend runs on, whichever vendor it is. A
+// GPU with a stable identity (gpuid) is keyed by it, so VAAPI and QSV on
+// one GPU share a key and a renumbered node keeps its history. Otherwise:
+// the render node path, a family and index ("cuda:0", "d3d11va:1"), or the
+// family alone for one implicit device (VideoToolbox, v4l2m2m).
 func DeviceKey(backend, selector string) string {
 	family := deviceFamily(backend)
 	selector = strings.TrimSpace(selector)
+	if key, ok := gpuid.Default().Key(backend, selector); ok {
+		return key
+	}
 	switch {
 	case strings.HasPrefix(selector, "/"):
 		return selector
@@ -84,6 +87,17 @@ func DeviceKey(backend, selector string) string {
 		return selector
 	}
 	return family + ":" + selector
+}
+
+// CanonicalDeviceKey re-keys a device key stored before stable keys.
+func CanonicalDeviceKey(stored string) string {
+	switch {
+	case strings.HasPrefix(stored, "/dev/dri/"):
+		return DeviceKey("vaapi", stored)
+	case strings.HasPrefix(stored, "cuda:"):
+		return DeviceKey("nvidia", strings.TrimPrefix(stored, "cuda:"))
+	}
+	return stored
 }
 
 // deviceFamily folds a backend and its FFmpeg hwaccel name to one name.

@@ -440,6 +440,7 @@ func (quarantine *Quarantine) Load(ctx context.Context) error {
 		quarantine.entries = make(map[string]QuarantineEntry)
 	}
 	for blob, entry := range stored {
+		entry.Device = CanonicalDeviceKey(entry.Device)
 		if current, known := quarantine.entries[blob]; !known || entry.Revision > current.Revision {
 			quarantine.entries[blob] = entry
 		}

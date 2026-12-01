@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
@@ -109,10 +110,11 @@ func inspectedForMemory(rendition storage.Rendition) bool {
 // whose output overshot its bitrate budget for a conversion envelope.
 const ReasonExecutorOvershoot = "bitrate_overshoot"
 
-// executorDeviceKey names one encoder device in that memory.
+// executorDeviceKey names one encoder device in that memory, by its stable
+// key (hardwarestall.DeviceKey), so a renumbered GPU keeps its record.
 func executorDeviceKey(backend, device string) string {
-	digest := sha256.Sum256([]byte("velvet-executor-v1\x00" + strings.ToLower(strings.TrimSpace(backend)) + "\x00" +
-		strings.TrimSpace(device)))
+	stable := hardwarestall.DeviceKey(backend, device)
+	digest := sha256.Sum256([]byte("velvet-executor-v2\x00" + strings.ToLower(strings.TrimSpace(backend)) + "\x00" + stable))
 	return hex.EncodeToString(digest[:])
 }
 

@@ -19,12 +19,12 @@ type DeviceOutageStore interface {
 // RestoreDeviceOutages loads the outage clocks before the breaker is shared
 // with playback, generated assets or the startup probes.
 func (breaker *Breaker) RestoreDeviceOutages(ctx context.Context, store DeviceOutageStore) error {
-	outages, err := store.LoadGPUDeviceOutages(ctx)
+	stored, err := store.LoadGPUDeviceOutages(ctx)
 	if err != nil {
 		return fmt.Errorf("load GPU outage clocks: %w", err)
 	}
+	outages, rekeyed := canonicalOutages(stored)
 	breaker.mu.Lock()
-	defer breaker.mu.Unlock()
 	breaker.unavailable = outages
 	breaker.outagePersistence = &deviceOutagePersistence{store: store}
 	retryAt := breaker.clock().Add(breaker.cooldownDuration())
@@ -33,7 +33,29 @@ func (breaker *Breaker) RestoreDeviceOutages(ctx context.Context, store DeviceOu
 		// the breaker will check again without changing the outage clock.
 		breaker.retryRecoveryLocked(device, retryAt)
 	}
+	breaker.mu.Unlock()
+	if rekeyed {
+		breaker.persistDeviceOutages()
+	}
 	return nil
+}
+
+// canonicalOutages moves outages stored before stable keys onto them; two
+// old keys of one GPU keep the earlier clock.
+func canonicalOutages(stored map[string]time.Time) (map[string]time.Time, bool) {
+	if stored == nil {
+		return nil, false
+	}
+	outages := make(map[string]time.Time, len(stored))
+	rekeyed := false
+	for device, at := range stored {
+		key := CanonicalDeviceKey(device)
+		rekeyed = rekeyed || key != device
+		if earlier, seen := outages[key]; !seen || at.Before(earlier) {
+			outages[key] = at
+		}
+	}
+	return outages, rekeyed
 }
 
 // HasDeviceOutages reports whether any device is still awaiting recovery.
