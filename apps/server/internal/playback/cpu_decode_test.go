@@ -61,10 +61,10 @@ func TestCPUDecodeIsTriedOnlyForDecodeCausesOnAProvenDevice(t *testing.T) {
 		causeOutputFailed:    false,
 	} {
 		if got := cpuDecodeFirst(cause, true); got != want {
-			t.Fatalf("cause %d ready: %t; want %t", cause, got, want)
+			t.Fatalf("cause %s ready: %t; want %t", cause, got, want)
 		}
 		if cpuDecodeFirst(cause, false) {
-			t.Fatalf("cause %d tried an unproven CPU-decode graph", cause)
+			t.Fatalf("cause %s tried an unproven CPU-decode graph", cause)
 		}
 	}
 }
@@ -274,5 +274,17 @@ func TestASlowCPUDecodeBlamesNeitherTheFileNorTheGPU(t *testing.T) {
 	}
 	if _, _, executors := repository.snapshot(); !slices.Equal(executors, []string{"software"}) {
 		t.Fatalf("session executors = %v; want software", executors)
+	}
+}
+
+func TestFallbackCausesLogByName(t *testing.T) {
+	for cause, want := range map[fallbackCause]string{
+		causeDevicePaused: "device_paused", causeFileQuarantined: "file_quarantined",
+		causeDecodeSlotBusy: "decode_slot_busy", causeDecodeError: "decode_error",
+		causeStalled: "stalled", causeOutputFailed: "output_failed",
+	} {
+		if got := cause.String(); got != want {
+			t.Fatalf("cause %d = %q; want %q", int(cause), got, want)
+		}
 	}
 }

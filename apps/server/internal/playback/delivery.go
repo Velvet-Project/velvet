@@ -814,6 +814,7 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 	}
 	hardware := hardwareTranscode(session)
 	inSoftware := func() (bool, error) {
+		slog.Info("playback transcodes in software", "executor", session.Executor)
 		fallback := service.beginSoftwareFallback(session, publisher)
 		if err := service.invokeFFmpegExecutor(ctx, input, outputRoot, fallback, "software", decodeOnDevice, publishers...); err != nil {
 			if ctx.Err() != nil {
@@ -827,7 +828,7 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 	// onCPUDecode runs the session's GPU encoder with the CPU decoding. If it
 	// fails before publishing, software follows.
 	onCPUDecode := func(cause fallbackCause) (bool, error) {
-		slog.Info("playback decodes on the CPU and encodes on the GPU", "executor", session.Executor, "cause", int(cause))
+		slog.Info("playback decodes on the CPU and encodes on the GPU", "executor", session.Executor, "cause", cause.String())
 		err := service.invokeFFmpegExecutor(ctx, input, outputRoot, session, session.Executor, decodeOnCPU, publishers...)
 		if err == nil {
 			err = service.validateHLSPackage(ctx, outputRoot, session, 0)
@@ -868,7 +869,7 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 	if hardware && service.hardwareRefused(session) {
 		// The session chose the GPU before a stall opened the breaker, or
 		// before its file went on the GPU quarantine list.
-		slog.Info("hardware stall breaker open or file quarantined; playback transcodes in software",
+		slog.Info("hardware stall breaker open or file quarantined; playback falls back from GPU decode",
 			"executor", session.Executor)
 		return fallBackFrom(refusedCause())
 	}
@@ -881,8 +882,8 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 			return false, ctx.Err()
 		}
 		// Other playback holds the device's every slot for this source's
-		// decode class: software, as on a paused device.
-		slog.Info("the GPU already plays as many sources of this kind as it safely can; playback transcodes in software",
+		// decode class: no GPU decode, as on a paused device.
+		slog.Info("the GPU already plays as many sources of this kind as it safely can; playback falls back from GPU decode",
 			"executor", session.Executor)
 		return fallBackFrom(causeDecodeSlotBusy)
 	}
@@ -893,7 +894,7 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 		// A generated decode stopped for this session may have left the
 		// device paused (an FFmpeg the driver held).
 		releaseSlot()
-		slog.Info("hardware stall breaker open or file quarantined; playback transcodes in software",
+		slog.Info("hardware stall breaker open or file quarantined; playback falls back from GPU decode",
 			"executor", session.Executor)
 		return fallBackFrom(refusedCause())
 	}

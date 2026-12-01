@@ -22,6 +22,25 @@ const (
 	causeOutputFailed                         // the GPU run finished but its package failed
 )
 
+// String is the cause's name in logs.
+func (cause fallbackCause) String() string {
+	switch cause {
+	case causeDevicePaused:
+		return "device_paused"
+	case causeFileQuarantined:
+		return "file_quarantined"
+	case causeDecodeSlotBusy:
+		return "decode_slot_busy"
+	case causeDecodeError:
+		return "decode_error"
+	case causeStalled:
+		return "stalled"
+	case causeOutputFailed:
+		return "output_failed"
+	}
+	return "unknown"
+}
+
 // cpuDecodeFirst reports whether cause tries the same GPU's encoder with the
 // CPU decoding before software. ready is that device's PlaybackEncode probe.
 func cpuDecodeFirst(cause fallbackCause, ready bool) bool {
