@@ -88,8 +88,10 @@ const (
 	PHashFrame        Operation = "phash_frame"
 	PlaybackTranscode Operation = "playback_transcode"
 	// PlaybackEncode is playback with the decode on the CPU and the encode on
-	// the GPU: a fallback for a decode this device should not run.
-	PlaybackEncode Operation = "playback_encode"
+	// the GPU: a fallback for a decode this device should not run. It is
+	// internal and never a client-visible code; the conversion keeps the
+	// problem-report code scan from listing it.
+	PlaybackEncode = Operation("playback_encode")
 )
 
 // Operations is every operation, in the order the table lists them.

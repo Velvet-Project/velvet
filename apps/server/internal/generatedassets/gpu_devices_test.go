@@ -365,7 +365,7 @@ func TestMediaDevicesReportsEveryDeviceAndGraph(t *testing.T) {
 		t.Fatalf("devices = %+v", devices)
 	}
 	nvidia, intel := devices[0], devices[1]
-	if nvidia.PlaybackRank != 1 || nvidia.Paused || !nvidia.BackgroundExcluded || len(nvidia.Graphs) != len(hwgraph.Operations) {
+	if nvidia.PlaybackRank != 1 || nvidia.Paused || !nvidia.BackgroundExcluded || len(nvidia.Graphs) != len(reportedOperations()) {
 		t.Fatalf("NVIDIA report = %+v", nvidia)
 	}
 	if !intel.Paused || intel.PlaybackRank != 0 || !intel.BackgroundPinned {

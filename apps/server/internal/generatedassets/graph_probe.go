@@ -340,9 +340,16 @@ func (prober *graphProber) execute(key string, done chan struct{}, generator ffm
 	result := GraphProbe{Passed: err == nil, Duration: prober.clock().Sub(startedAt), At: prober.clock(),
 		EncodeMode: chosen, ModeFailures: failures}
 	backend := hwgraph.ForHWAccel(generator.hwaccel)
-	// One line per device and operation; each mode's attempt logs at debug.
 	if err != nil {
 		result.Reason = graphProbeReason(err)
+	}
+	// One line per device and operation; each mode's attempt logs at debug.
+	if operation == hwgraph.PlaybackEncode {
+		// The mode the CPU-decode graph ran in, so readiness can require
+		// playback's current mode (CPUDecodePlaybackReady).
+		result.EncodeMode = encodeModeID(generator.encodeMode)
+		logCPUDecodeProbe(generator, result, err)
+	} else if err != nil {
 		attributes := []any{"backend", backend, "device", generator.device, "operation", operation,
 			"reason", result.Reason}
 		if encodes {
@@ -371,6 +378,28 @@ func (prober *graphProber) execute(key string, done chan struct{}, generator ffm
 	}
 	prober.mu.Unlock()
 	return result, true
+}
+
+// encodeModeID names mode, the encoder's defaults for "".
+func encodeModeID(mode string) string {
+	if mode == "" {
+		return hwgraph.DefaultEncodeMode
+	}
+	return mode
+}
+
+// logCPUDecodeProbe logs, once per device, how its CPU-decode playback
+// probe settled. The graph is internal: no client sees it.
+func logCPUDecodeProbe(generator ffmpegGenerator, result GraphProbe, err error) {
+	attributes := []any{"backend", hwgraph.ForHWAccel(generator.hwaccel),
+		"device", hardwarestall.DeviceKey(generator.hwaccel, generator.device), "passed", result.Passed,
+		"reason", result.Reason, "encode_mode", result.EncodeMode}
+	if err == nil {
+		slog.Info("CPU-decode playback probe passed", attributes...)
+		return
+	}
+	slog.Warn("CPU-decode playback probe failed; playback cannot fall back to a CPU decode on this device",
+		append(attributes, "detail", truncateDetail(err.Error(), 400))...)
 }
 
 // probeEncodeModes are the encoder modes operation's graph is probed in on
@@ -1038,8 +1067,9 @@ func (service *Service) PlaybackEncodeMode(executor, selector string) string {
 }
 
 // CPUDecodePlaybackReady reports whether executor's device (selector) passed
-// its CPU-decode GPU-encode probe (hwgraph.PlaybackEncode) on this build.
-// Unprobed is not ready: this fallback is never assumed.
+// its CPU-decode GPU-encode probe (hwgraph.PlaybackEncode) on this build, in
+// the encoder mode playback uses now (PlaybackEncodeMode). Unprobed is not
+// ready: this fallback is never assumed.
 func (service *Service) CPUDecodePlaybackReady(executor, selector string) bool {
 	backend := hwgraph.ForHWAccel(executor)
 	if service.graphs == nil || backend == hwgraph.Software {
@@ -1050,7 +1080,9 @@ func (service *Service) CPUDecodePlaybackReady(executor, selector string) bool {
 			continue
 		}
 		result, known := service.graphProbeResult(capability, hwgraph.PlaybackEncode)
-		return known && result.Passed
+		// A pass counts only in the mode playback encodes in now.
+		return known && result.Passed &&
+			result.EncodeMode == encodeModeID(service.PlaybackEncodeMode(executor, selector))
 	}
 	return false
 }

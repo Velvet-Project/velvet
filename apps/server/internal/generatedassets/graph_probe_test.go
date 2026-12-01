@@ -82,7 +82,7 @@ func TestCPUDecodeReadyFollowsItsOwnProbe(t *testing.T) {
 // pauses nothing, leaves every other graph alone, and does not keep the
 // device from counting as healthy: it only makes the fallback not ready.
 func TestAFailedPlaybackEncodeProbeOnlyWithholdsTheFallback(t *testing.T) {
-	captureWarnings(t)
+	logs := captureWarnings(t)
 	for _, pin := range []hwgraph.DeviceSelector{{}, {Backend: hwgraph.Software}} {
 		t.Run(fmt.Sprintf("pin %q", pin.Backend), func(t *testing.T) {
 			shared := hardwarestall.New(0)
@@ -131,6 +131,19 @@ func TestAFailedPlaybackEncodeProbeOnlyWithholdsTheFallback(t *testing.T) {
 			}
 			if service.CPUDecodePlaybackReady("vaapi", fakeIntel.RuntimeSelector) {
 				t.Fatal("a failed CPU-decode probe counted as ready")
+			}
+			// One line for the operator, keyed by the device's stable key.
+			line := ""
+			for _, candidate := range strings.Split(logs.String(), "\n") {
+				if strings.Contains(candidate, "CPU-decode playback probe failed") {
+					line = candidate
+				}
+			}
+			for _, want := range []string{"backend=vaapi", "device=" + key, "passed=false", "reason=probe_failed",
+				"encode_mode=default"} {
+				if !strings.Contains(line, want) {
+					t.Fatalf("CPU-decode probe log line %q lacks %q", line, want)
+				}
 			}
 		})
 	}
@@ -286,5 +299,86 @@ func waitFor(t *testing.T, done func() bool) {
 			t.Fatal("timed out waiting for the probes")
 		}
 		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// The device report, an API response whose graph operations are a closed
+// set (at most seven), never lists the internal CPU-decode graph, on a GPU
+// or on the software row, probed or not.
+func TestTheDeviceReportNeverListsTheCPUDecodeGraph(t *testing.T) {
+	captureWarnings(t)
+	service, _ := newTwoDeviceService(t, Config{})
+	(&fakeProber{}).install(t, service)
+	for _, capability := range []Capability{fakeIntel, fakeNVIDIA} {
+		for _, operation := range []hwgraph.Operation{hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode} {
+			if !service.graphProbePassed(context.Background(), capability, operation, true) {
+				t.Fatalf("%s %s probe failed", capability.Backend, operation)
+			}
+		}
+	}
+	devices, err := service.MediaDevices(context.Background())
+	if err != nil || len(devices) != 3 {
+		t.Fatalf("devices = %+v, %v", devices, err)
+	}
+	for _, device := range devices {
+		if len(device.Graphs) > 7 {
+			t.Fatalf("%s lists %d graphs; the API allows at most 7", device.Backend, len(device.Graphs))
+		}
+		for _, graph := range device.Graphs {
+			if graph.Operation == string(hwgraph.PlaybackEncode) {
+				t.Fatalf("%s lists the internal CPU-decode graph", device.Backend)
+			}
+		}
+	}
+}
+
+// A CPU-decode pass counts only in the encoder mode playback uses now. When
+// a recheck of playback's transcode settles on another mode, the old pass is
+// not ready until the CPU-decode graph passes in the new mode.
+func TestCPUDecodeReadinessFollowsPlaybacksEncoderMode(t *testing.T) {
+	captureWarnings(t)
+	service, planner := newTwoDeviceService(t, Config{})
+	planner.devices = []Capability{fakeQSV}
+	prober := (&fakeProber{}).install(t, service)
+	var mu sync.Mutex
+	opens := "low_power_on" // the one mode this device's encoder opens in
+	prober.run = func(_ context.Context, generator ffmpegGenerator, operation hwgraph.Operation, _ graphWorkload,
+		_ string) error {
+		mu.Lock()
+		defer mu.Unlock()
+		if generator.encodeMode != opens {
+			return fmt.Errorf("%w: refused", errEncoderOpen)
+		}
+		return nil
+	}
+	ctx := context.Background()
+	for _, operation := range []hwgraph.Operation{hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode} {
+		if !service.graphProbePassed(ctx, fakeQSV, operation, true) {
+			t.Fatalf("the %s probe failed", operation)
+		}
+	}
+	if !service.CPUDecodePlaybackReady("qsv", fakeQSV.RuntimeSelector) {
+		t.Fatal("the CPU-decode graph is not ready in playback's mode")
+	}
+
+	mu.Lock()
+	opens = "low_power_off"
+	mu.Unlock()
+	key := hardwarestall.DeviceKey(fakeQSV.Backend, fakeQSV.RuntimeSelector)
+	service.checkDeviceAfterFileStall(hardwarestall.Stall{Device: key, Backend: "qsv",
+		Operation: hardwarestall.OperationPlaybackTranscode, Trigger: hardwarestall.TriggerStallTimeout,
+		File: hardwarestall.File{BlobID: "blob-8k"}})
+	if mode := service.PlaybackEncodeMode("qsv", fakeQSV.RuntimeSelector); mode != "low_power_off" {
+		t.Fatalf("after the recheck playback encodes in %q; want low_power_off", mode)
+	}
+	if service.CPUDecodePlaybackReady("qsv", fakeQSV.RuntimeSelector) {
+		t.Fatal("a CPU-decode pass in low_power_on counted as ready for playback in low_power_off")
+	}
+
+	_, digest := service.graphBuildDigest()
+	prober.forget(graphProbeKey(digest, fakeQSV, hwgraph.PlaybackEncode))
+	if !service.graphProbePassed(ctx, fakeQSV, hwgraph.PlaybackEncode, true) ||
+		!service.CPUDecodePlaybackReady("qsv", fakeQSV.RuntimeSelector) {
+		t.Fatal("the CPU-decode graph is not ready after it passed in playback's new mode")
 	}
 }

@@ -112,7 +112,7 @@ func (service *Service) MediaDevices(ctx context.Context) ([]DeviceReport, error
 		if source.Codec == "" {
 			source, sourceNote = hwgraph.ReportSource(backend, build)
 		}
-		for _, operation := range hwgraph.Operations {
+		for _, operation := range reportedOperations() {
 			graph := hwgraph.Plan(backend, capability.RuntimeSelector, operation, build, source)
 			if sourceNote != "" {
 				graph.Notes = append([]string{sourceNote}, graph.Notes...)
@@ -140,17 +140,30 @@ func (service *Service) MediaDevices(ctx context.Context) ([]DeviceReport, error
 	}
 	software := DeviceReport{DeviceID: "software", Backend: string(hwgraph.Software), Allowed: true,
 		BackgroundPinned: pin.Backend == hwgraph.Software}
-	for _, operation := range hwgraph.Operations {
+	for _, operation := range reportedOperations() {
 		entry := graphReport(hwgraph.Plan(hwgraph.Software, "", operation, build, hwgraph.Source{}))
 		entry.Probe = "not_required"
 		entry.Background, entry.BackgroundReason = "cpu", "software"
 		switch operation {
-		case hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode, hwgraph.CoverFrame:
+		case hwgraph.PlaybackTranscode, hwgraph.CoverFrame:
 			entry.Background = "not_background"
 		}
 		software.Graphs = append(software.Graphs, entry)
 	}
 	return append(reports, software), nil
+}
+
+// reportedOperations are the graphs the device report lists: every one but
+// the CPU-decode playback fallback, which is internal (the API's graph
+// operations are a closed set) and logged instead (logCPUDecodeProbe).
+func reportedOperations() []hwgraph.Operation {
+	operations := make([]hwgraph.Operation, 0, len(hwgraph.Operations))
+	for _, operation := range hwgraph.Operations {
+		if operation != hwgraph.PlaybackEncode {
+			operations = append(operations, operation)
+		}
+	}
+	return operations
 }
 
 func graphReport(graph hwgraph.Graph) GraphReport {
