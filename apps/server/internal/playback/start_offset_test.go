@@ -52,8 +52,9 @@ func resolveWithStart(t *testing.T, videoCodec string, durationMS, startMS int64
 // TestTranscodedPlanStartsAtTheSegmentBeforeTheRequestedPosition:
 // a transcode starts at the 2 s segment boundary at or before the requested
 // position, so a resume or a restart at 30:00 does not re-encode 30 minutes.
-// Direct play ignores it (the client seeks itself), and a start too close
-// to the end keeps the last two segments.
+// Direct play starts on a keyframe instead (copy_start_test.go; without a
+// keyframe lookup at 0), and a start too close to the end keeps the last two
+// segments.
 func TestTranscodedPlanStartsAtTheSegmentBeforeTheRequestedPosition(t *testing.T) {
 	for _, test := range []struct {
 		name, codec         string
@@ -65,7 +66,7 @@ func TestTranscodedPlanStartsAtTheSegmentBeforeTheRequestedPosition(t *testing.T
 		{"within the first segment", "hevc", 3_600_000, 1_999, 0},
 		{"at the very end keeps the last two segments", "hevc", 3_600_000, 3_599_900, 3_596_000},
 		{"unknown duration", "hevc", 0, 61_000, 60_000},
-		{"direct play ignores it", "h264", 3_600_000, 1_801_500, 0},
+		{"direct play without a keyframe lookup", "h264", 3_600_000, 1_801_500, 0},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			plan, created := resolveWithStart(t, test.codec, test.durationMS, test.startMS)

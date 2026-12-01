@@ -1864,7 +1864,7 @@ export type PlaybackPlanRequest = {
     deliveryMode?: 'local' | 'cast' | 'external';
     renditionClass?: 'stream' | 'original' | 'offline';
     /**
-     * Where the viewer wants to start, in milliseconds of scene time. A transcoded stream starts at the 2-second segment boundary at or before it instead of re-encoding from the beginning; direct play and remux ignore it (the client seeks). Pass the resume position, or the position at which a session ended with playback_restart_required. At most 24 hours.
+     * Where the viewer wants to start, in milliseconds of scene time. A transcoded stream starts at the 2-second segment boundary at or before it instead of re-encoding from the beginning; a stream that copies its video (direct, remux, or a transcode of audio only) starts at the source keyframe at or before it instead of packaging from the beginning. Servers without startPositionSupported in the plan ignore it for copied video (the client seeks). Pass the resume position, or the position at which a session ended with playback_restart_required. At most 24 hours.
      */
     startPositionMs?: number;
     /**
@@ -1943,9 +1943,13 @@ export type PlaybackClientCapabilities = {
 
 export type PlaybackPlan = {
     /**
-     * Where this stream starts, in milliseconds of scene time; 0 for direct play, remux, or a transcode from the beginning. The media playlist stays on scene time (gap segments, never loaded, cover the time before the start, and EXT-X-START points at it), so currentTime is scene time. A seek before the start needs a new session at that position. When a complete cached package from the beginning serves a later requested start, this is 0 and reasonCodes includes complete_package_cached, and the session has every position and may be reused for any start. A stream that starts later converts audio a session from 0 would copy to AAC with an explicit layout and bitrate (reasonCodes includes offset_audio_conversion); when the client lists no AAC, the source audio layout is not inspected, or it has no verified conversion, the stream starts at 0 instead (offset_start_requires_aac, offset_start_audio_unknown or offset_start_audio_layout) and the client seeks.
+     * Where this stream starts, in milliseconds of scene time; 0 for a stream from the beginning. A transcoded stream starts on a 2-second segment boundary; a stream that copies its video starts on the source keyframe at or before the requested position, so this may be earlier than requested. The media playlist stays on scene time (gap segments, never loaded, cover the time before the start, and EXT-X-START points at it), so currentTime is scene time. A seek before the start needs a new session at that position. When a complete cached package from the beginning serves a later requested start, this is 0 and reasonCodes includes complete_package_cached, and the session has every position and may be reused for any start. A transcoded stream that starts later converts audio a session from 0 would copy to AAC with an explicit layout and bitrate (reasonCodes includes offset_audio_conversion); when the client lists no AAC, the source audio layout is not inspected, or it has no verified conversion, the stream starts at 0 instead (offset_start_requires_aac, offset_start_audio_unknown or offset_start_audio_layout) and the client seeks. Copied video from a container without a seek index (MPEG-TS, MPEG-PS) starts at 0 (offset_start_unseekable_container), as it does when its keyframe cannot be read (offset_start_keyframe_unknown).
      */
     startPositionMs?: number;
+    /**
+     * True when a session planned like this one starts at a requested later startPositionMS, so restarting at a far seek skips the packaging or encoding before it. False for device downloads, copied video from a container without a seek index, and transcodes whose audio has no offset conversion. Absent on older servers, which honor startPositionMs for video transcodes only.
+     */
+    startPositionSupported?: boolean;
     sceneId: string;
     editionId: string;
     presentation: PlaybackPresentation;

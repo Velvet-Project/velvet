@@ -262,6 +262,8 @@ Check adoption in each native repository before planning a release.
 - For a growing transcode, compare the viewer's requested scene time with the produced playlist
   edge before the player clamps the seek. Start a replacement at the requested position when
   it falls before `startPositionMs` or more than one two-second segment beyond the produced edge.
+  A direct or remux session can also start later (`startPositionMs` is then its keyframe). Restart
+  one at a far seek only when its plan has `startPositionSupported: true`; older servers lack it.
   Keep buffered seeks and seeks near the edge on the current session. Show the existing loading
   stages while preparing the replacement.
 - If the replacement returns `409 playback_restart_required` before positioning, use the

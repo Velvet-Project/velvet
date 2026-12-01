@@ -344,8 +344,9 @@ a driver's signals:
 
 A plan request's `startPositionMs` (the resume position, a restart position, or where the
 viewer seeked; at most 24 hours) makes a transcoded session start at the 2-second segment boundary
-at or before it, instead of re-encoding everything before it; direct play and remux ignore it (the
-client seeks). The encode seeks its input (`-ss` before `-i`, frame-accurate because it decodes),
+at or before it, instead of re-encoding everything before it. Copied video (direct play, remux)
+starts at the source keyframe at or before it instead (see `apps/server/docs/transcoding.md`). The
+encode seeks its input (`-ss` before `-i`, frame-accurate because it decodes),
 keeps the source timestamps (`-copyts`), and writes fragments whose decode times are scene time
 (`movflags=+frag_discont`; without it only an edit list carries the start, which hls.js ignores,
 and every WebVTT cue would show late by the start). Audio that a package from the beginning copies

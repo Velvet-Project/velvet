@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -63,6 +64,16 @@ playable:
 		work.Session.RenditionWidth != rendition.Rendition.Width ||
 		work.Session.RenditionHeight != rendition.Rendition.Height {
 		t.Fatalf("claim playback session: work=%#v err=%v", work, err)
+	}
+	// The planner reads the same locations to find a copied start's keyframe.
+	if located, err := database.PlaybackSourceLocations(ctx, library.ID, rendition.Rendition.BlobID,
+		locationID); err != nil || !reflect.DeepEqual(located, work.Locations) {
+		t.Fatalf("playback source locations = %#v, %v; want %#v", located, err, work.Locations)
+	}
+	if located, err := database.PlaybackSourceLocations(ctx, library.ID,
+		"00000000-0000-4000-8000-000000000000", ""); err != nil ||
+		len(located) != 0 {
+		t.Fatalf("locations of a missing blob = %#v, %v", located, err)
 	}
 	// After a stalled GPU the session row names the executor that
 	// actually serves it.

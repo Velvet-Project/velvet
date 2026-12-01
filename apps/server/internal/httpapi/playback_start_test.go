@@ -47,13 +47,15 @@ func TestPlaybackPlanStartsATranscodeAtTheRequestedPosition(t *testing.T) {
 		t.Fatalf("plan: %d %s", response.Code, response.Body.String())
 	}
 	var plan struct {
-		Intent          string `json:"intent"`
-		StartPositionMS int64  `json:"startPositionMs"`
+		Intent                 string `json:"intent"`
+		StartPositionMS        int64  `json:"startPositionMs"`
+		StartPositionSupported *bool  `json:"startPositionSupported"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &plan); err != nil {
 		t.Fatal(err)
 	}
-	if plan.Intent != "transcode" || plan.StartPositionMS != 1_800_000 {
+	if plan.Intent != "transcode" || plan.StartPositionMS != 1_800_000 || plan.StartPositionSupported == nil ||
+		!*plan.StartPositionSupported {
 		t.Fatalf("plan = %+v; want a transcode starting at 30:00", plan)
 	}
 	if response := post("-1"); response.Code != http.StatusBadRequest {

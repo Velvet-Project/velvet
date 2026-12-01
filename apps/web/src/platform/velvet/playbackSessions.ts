@@ -198,15 +198,14 @@ const SEGMENT_MS = 2_000;
 const COMPLETE_PACKAGE_CACHED = 'complete_package_cached';
 
 function matches(plan: PlaybackPlan, request: PlaybackPlanRequest) {
-  // Direct play and remux seek in the client, so any session serves any start. A transcoded
-  // stream only has media from its own start: a session started elsewhere is not reused,
-  // unless it is a complete package, which has every position from its start on.
+  // A stream only has media from its own start. Direct play and remux seek forward in the
+  // client; a transcode started elsewhere is not reused unless it is a complete package.
   const planStart = plan.startPositionMs ?? 0;
   const wantedStart = request.startPositionMs ?? 0;
   const complete = plan.reasonCodes?.includes(COMPLETE_PACKAGE_CACHED) ?? false;
   const startServed =
-    plan.intent !== 'transcode' ||
-    (wantedStart >= planStart && (complete || wantedStart - planStart < SEGMENT_MS));
+    wantedStart >= planStart &&
+    (plan.intent !== 'transcode' || complete || wantedStart - planStart < SEGMENT_MS);
   return (
     startServed &&
     (!request.editionId || request.editionId === plan.editionId) &&

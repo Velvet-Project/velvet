@@ -60,6 +60,23 @@ is undetermined. Older provider markers get their plugin's language in the backg
 Seeking beyond produced media still waits for encoding. Cold source hashing, encoder throughput,
 storage speed and existing keyframe spacing remain real startup limits.
 
+## Copied video from a position
+
+A plan's `startPositionMs` also applies to a session that copies its video (direct, remux, or a
+transcode of audio only). The planner reads the source keyframe at or before it (ffprobe with the
+same input seek FFmpeg uses), and the session starts there: the plan echoes that keyframe, gap
+segments cover 0 to it, and `EXT-X-START` points at it. FFmpeg seeks just past the keyframe and
+keeps scene time (`-copyts -start_at_zero`, `movflags=+frag_discont`), so fragments carry the same
+decode times as a package from 0, and chapters, captions, I-frames and resume need no mapping.
+Copied audio from before the keyframe is dropped (`-copypriorss:a 0`), so no track starts before
+the playlist position (hls.js takes its time base from the earliest track). MPEG-TS and MPEG-PS
+sources have no seek index and start at 0 (`offset_start_unseekable_container`), as does a
+keyframe that cannot be read (`offset_start_keyframe_unknown`). Downloads always start at 0. An
+offset package is cached under its start, never as a package from 0.
+
+`startPositionSupported` on the plan says whether a session planned like it would honor a later
+start. Older servers lack it and start copied video at 0.
+
 ## On-demand VOD (`VELVET_PLAYBACK_VOD`)
 
 On by default (`VELVET_PLAYBACK_VOD=false` turns it off). A stream session that transcodes video, from a seekable container (not

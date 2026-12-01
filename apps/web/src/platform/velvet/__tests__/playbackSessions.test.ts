@@ -191,6 +191,29 @@ describe('browser playback session leases', () => {
     resume.release();
   });
 
+  it('reuses a direct session only for starts at or after its keyframe start', async () => {
+    const direct = { ...plan, intent: 'direct', startPositionMs: 1_795_000 } as typeof plan;
+    const earlier = { ...direct, sessionId: 'session-earlier', startPositionMs: 0 };
+    vi.mocked(resolveCanonicalPlayback)
+      .mockResolvedValueOnce(direct)
+      .mockResolvedValueOnce(earlier as typeof plan);
+    const resume = acquirePlaybackSession(
+      scene,
+      browserPlaybackRequest('edition', undefined, undefined, { startPositionMs: 1_801_000 })
+    );
+    expect(await resume.ready).toEqual(direct);
+    resume.release();
+    const later = acquirePlaybackSession(
+      scene,
+      browserPlaybackRequest('edition', undefined, undefined, { startPositionMs: 2_400_000 })
+    );
+    expect((await later.ready).sessionId).toBe(direct.sessionId);
+    later.release();
+    const fromStart = acquirePlaybackSession(scene, browserPlaybackRequest('edition'));
+    expect((await fromStart.ready).sessionId).toBe('session-earlier');
+    fromStart.release();
+  });
+
   it('keeps a complete cached package the server chose for a later start, for page and mini', async () => {
     // Asked for 600 s, the server serves a complete cached package from the beginning.
     const complete = {

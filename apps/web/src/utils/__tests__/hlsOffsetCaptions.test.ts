@@ -12,6 +12,8 @@ import { hlsStartPosition } from '../hlsStartPosition';
 // TestOffsetPackageAudioAndVideoStartOnSceneTime produces (VELVET_OFFSET_FIXTURE_DIR): a 12 s
 // H.264 source with a 10 s GOP and AAC audio, started at 6 s. copied-audio is the same package
 // with its audio copied, as in older builds: the audio keeps the GOP's packets from 0.
+// copied-video is TestOffsetCopyPackageIsOnSceneTime's (VELVET_OFFSET_COPY_FIXTURE_DIR): a direct
+// session of a 3 s GOP source with B-frames, video and audio copied from the keyframe at 6 s.
 const fixture = (variant: string, name: string) => {
   const bytes = readFileSync(join(__dirname, 'fixtures', 'offset', variant, name));
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
@@ -129,6 +131,11 @@ describe('captions of a stream that starts later, through hls.js', () => {
 
   it('shows a cue at scene time 7 s at currentTime 7 s', async () => {
     const shown = await cueDisplayTime('scene-time');
+    expect(Math.abs(shown - 7)).toBeLessThanOrEqual(0.05);
+  });
+
+  it('shows it at 7 s in a direct session started at the keyframe at 6 s', async () => {
+    const shown = await cueDisplayTime('copied-video');
     expect(Math.abs(shown - 7)).toBeLessThanOrEqual(0.05);
   });
 

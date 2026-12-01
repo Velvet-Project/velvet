@@ -422,28 +422,10 @@ func (database *Database) ClaimPlaybackSession(ctx context.Context, id string) (
 	if err != nil || changed != 1 {
 		return PlaybackSessionWork{}, ErrPlaybackSessionInvalid
 	}
-	rows, err := tx.QueryContext(ctx, database.bind(`SELECT ls.locator,fl.relative_path
-		FROM file_locations fl JOIN library_sources ls ON ls.id=fl.source_id
-		WHERE fl.library_id=? AND fl.blob_id=? AND fl.available=? AND ls.enabled=? AND ls.kind=?
-		ORDER BY CASE WHEN fl.id=? THEN 0 ELSE 1 END,fl.source_id,fl.relative_path LIMIT 8`), session.LibraryID,
-		session.BlobID, true, true, LibrarySourceKindFilesystem, session.SelectedLocationID)
+	locations, err := database.playbackLocations(ctx, tx, session.LibraryID, session.BlobID, session.SelectedLocationID)
 	if err != nil {
-		return PlaybackSessionWork{}, fmt.Errorf("list playback locations: %w", err)
+		return PlaybackSessionWork{}, err
 	}
-	locations := make([]PlaybackLocation, 0, 8)
-	for rows.Next() {
-		var location PlaybackLocation
-		if err := rows.Scan(&location.SourceRoot, &location.RelativePath); err != nil {
-			_ = rows.Close()
-			return PlaybackSessionWork{}, fmt.Errorf("scan playback location: %w", err)
-		}
-		locations = append(locations, location)
-	}
-	if err := rows.Err(); err != nil {
-		_ = rows.Close()
-		return PlaybackSessionWork{}, fmt.Errorf("iterate playback locations: %w", err)
-	}
-	_ = rows.Close()
 	if len(locations) == 0 {
 		return PlaybackSessionWork{}, ErrPlaybackSessionNotFound
 	}
@@ -457,6 +439,38 @@ func (database *Database) ClaimPlaybackSession(ctx context.Context, id string) (
 	}
 	session.Status, session.FailureCode, session.UpdatedAt = "running", "", now
 	return PlaybackSessionWork{Session: session, SourceSHA256: sourceSHA256, Locations: locations}, nil
+}
+
+// PlaybackSourceLocations lists where a blob can be read for playback,
+// preferredLocationID first; empty when none is available.
+func (database *Database) PlaybackSourceLocations(ctx context.Context, libraryID, blobID,
+	preferredLocationID string) ([]PlaybackLocation, error) {
+	return database.playbackLocations(ctx, database.sql, libraryID, blobID, preferredLocationID)
+}
+
+func (database *Database) playbackLocations(ctx context.Context, query queryContextRunner, libraryID, blobID,
+	preferredLocationID string) ([]PlaybackLocation, error) {
+	rows, err := query.QueryContext(ctx, database.bind(`SELECT ls.locator,fl.relative_path
+		FROM file_locations fl JOIN library_sources ls ON ls.id=fl.source_id
+		WHERE fl.library_id=? AND fl.blob_id=? AND fl.available=? AND ls.enabled=? AND ls.kind=?
+		ORDER BY CASE WHEN fl.id=? THEN 0 ELSE 1 END,fl.source_id,fl.relative_path LIMIT 8`), libraryID,
+		blobID, true, true, LibrarySourceKindFilesystem, preferredLocationID)
+	if err != nil {
+		return nil, fmt.Errorf("list playback locations: %w", err)
+	}
+	defer rows.Close()
+	locations := make([]PlaybackLocation, 0, 8)
+	for rows.Next() {
+		var location PlaybackLocation
+		if err := rows.Scan(&location.SourceRoot, &location.RelativePath); err != nil {
+			return nil, fmt.Errorf("scan playback location: %w", err)
+		}
+		locations = append(locations, location)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate playback locations: %w", err)
+	}
+	return locations, nil
 }
 
 func (database *Database) CompletePlaybackSession(ctx context.Context, sessionID string,

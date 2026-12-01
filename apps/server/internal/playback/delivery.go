@@ -1135,8 +1135,11 @@ func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input,
 		if vod != nil {
 			startMS = int64(vodStart) * segmentMS
 		}
-		startAt := startMS > 0 && plan.Video.Action == transcode.ActionTranscode
-		if startAt {
+		startAt := startMS > 0 && (plan.Video.Action == transcode.ActionTranscode || copiesVideo(plan))
+		if startAt && copiesVideo(plan) {
+			// Copied video starts on the planned keyframe (copy_start.go).
+			arguments = append(arguments, "-ss", copySeekSeconds(startMS))
+		} else if startAt {
 			// A frame-accurate input seek (the video is decoded anyway); -copyts
 			// below keeps the source timestamps, so segments carry scene time.
 			arguments = append(arguments, "-ss", startSeconds(startMS))
@@ -1147,6 +1150,10 @@ func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input,
 		}
 		if plan.Video.Action == transcode.ActionCopy {
 			arguments = append(arguments, "-c:v", "copy")
+			if startAt {
+				// Scene time, as a package from 0 has it.
+				arguments = append(arguments, "-copyts", "-start_at_zero")
+			}
 		} else {
 			filters := make([]string, 0, 2)
 			filters = append(filters, deliveryLimitFilters(plan, executor, gpuFrames)...)
@@ -1217,6 +1224,11 @@ func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input,
 		switch plan.Audio.Action {
 		case transcode.ActionCopy:
 			arguments = append(arguments, "-c:a", "copy")
+			if startAt && copiesVideo(plan) {
+				// The seek lands audio before the keyframe, and hls.js takes its
+				// time base from the earliest track: drop audio before the start.
+				arguments = append(arguments, "-copypriorss:a", "0")
+			}
 		case transcode.ActionTranscode:
 			arguments = append(arguments, audioTranscodeArguments(plan)...)
 		case transcode.ActionOmit:

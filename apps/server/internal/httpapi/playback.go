@@ -37,7 +37,7 @@ type playbackPlanRequest struct {
 	// device; it scopes remembered direct-play failures to the device.
 	InstallationID   string                           `json:"installationId"`
 	DirectPlayFailed *playbackDirectPlayFailedRequest `json:"directPlayFailed"`
-	// StartPositionMS asks a transcoded stream to start there.
+	// StartPositionMS asks the stream to start there.
 	StartPositionMS int64 `json:"startPositionMs"`
 	// downloadLifetime, never decoded, makes the session a device
 	// download's package.
@@ -83,6 +83,9 @@ type playbackPlanResponse struct {
 	SessionID         string                       `json:"sessionId"`
 	MasterManifestURL string                       `json:"masterManifestUrl"`
 	StartPositionMS   int64                        `json:"startPositionMs"`
+	// StartPositionSupported is absent on servers that honor a start for
+	// video transcodes only.
+	StartPositionSupported bool `json:"startPositionSupported"`
 }
 
 type playbackPresentationResponse struct {
@@ -377,7 +380,8 @@ func toPlaybackPlanResponse(plan playback.Plan) playbackPlanResponse {
 			HardwareCapabilityKey: hardwareCapabilityKey, Fallback: plan.Executor.Fallback},
 		StreamPlan:  toPlaybackStreamPlanResponse(plan.Streams),
 		ReasonCodes: plan.ReasonCodes, Fallbacks: fallbacks, SessionID: plan.SessionID,
-		MasterManifestURL: plan.MasterManifestURL, StartPositionMS: plan.StartPositionMS}
+		MasterManifestURL: plan.MasterManifestURL, StartPositionMS: plan.StartPositionMS,
+		StartPositionSupported: plan.StartPositionSupported}
 }
 
 func toPlaybackStreamPlanResponse(plan transcode.Plan) playbackStreamPlanResponse {

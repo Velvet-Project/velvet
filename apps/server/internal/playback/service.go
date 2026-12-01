@@ -147,7 +147,7 @@ type Request struct {
 	// nothing.
 	DeviceKey        string
 	DirectPlayFailed *DirectPlayFailure
-	// StartPositionMS asks a transcoded session to start there.
+	// StartPositionMS asks a session to start there.
 	StartPositionMS int64
 	// DownloadLifetime, when set, makes the session a device download's
 	// package: it lives this long and is left out of streaming metrics.
@@ -195,9 +195,12 @@ type Plan struct {
 	ReasonCodes                  []string
 	Fallbacks                    []Fallback
 	SessionID, MasterManifestURL string
-	// StartPositionMS is where a transcoded stream starts in scene time;
-	// before it, the playlist has only gap segments.
+	// StartPositionMS is where the stream starts in scene time; before it,
+	// the playlist has only gap segments.
 	StartPositionMS int64
+	// StartPositionSupported says a session planned like this one starts at
+	// a requested later position.
+	StartPositionSupported bool
 }
 
 func New(catalog Catalog, capabilities CapabilitySource) *Service {
@@ -329,9 +332,11 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	// of a later start from 0 too; without it the stream keeps EVENT.
 	vodAudio := service.vod && request.DownloadLifetime == 0 &&
 		selected.streams.Video.Action == transcode.ActionTranscode && selected.streams.Audio.Action == transcode.ActionCopy
+	startSupported := false
 	if startMS > 0 || vodAudio {
 		effective, ok, reason := service.offsetStreamPlan(ctx, selected.streams, selected.rendition.BlobID,
 			request.Capabilities)
+		startSupported = ok
 		if ok {
 			streams = effective
 			if vodAudio {
@@ -342,6 +347,22 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 		}
 		if reason != "" && len(selected.reasons) < 20 {
 			selected.reasons = append(selected.reasons, reason)
+		}
+	} else if selected.streams.Video.Action == transcode.ActionTranscode && request.DownloadLifetime == 0 {
+		_, startSupported, _ = service.offsetStreamPlan(ctx, selected.streams, selected.rendition.BlobID,
+			request.Capabilities)
+	}
+	if copiesVideo(selected.streams) && request.DownloadLifetime == 0 {
+		startSupported = copyStartSeekable(selected.rendition.Container)
+		if request.StartPositionMS > 0 {
+			var reason string
+			startMS, reason = service.copyStartPosition(ctx, graph.Scene.LibraryID, selected, request.StartPositionMS)
+			if reason == ReasonOffsetCopyUnseekable {
+				startSupported = false
+			}
+			if reason != "" && len(selected.reasons) < 20 {
+				selected.reasons = append(selected.reasons, reason)
+			}
 		}
 	}
 	plan := Plan{
@@ -354,7 +375,7 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 			ViewMode:  selected.viewMode, FlatEyeMode: selected.flatEyeMode},
 		Rendition: toRendition(selected.rendition), Replica: toReplica(selected.location),
 		Intent: selected.intent, Executor: executor, Streams: streams, ReasonCodes: selected.reasons, Fallbacks: fallbacks,
-		StartPositionMS: startMS,
+		StartPositionMS: startMS, StartPositionSupported: startSupported,
 	}
 	if service.sessions != nil {
 		if service.delivery == nil {
