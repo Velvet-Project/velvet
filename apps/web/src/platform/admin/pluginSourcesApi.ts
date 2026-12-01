@@ -133,6 +133,12 @@ export const pluginErrorCodeMessage = (code: string | undefined): string => {
       return t`This version is no longer listed. Refresh the catalog.`;
     case 'plugin_checksum_mismatch':
       return t`The downloaded package does not match the source checksum.`;
+    case 'plugin_signature_missing':
+      return t`This official release is not signed. Velvet installs official plugins only from signed releases.`;
+    case 'plugin_signature_invalid':
+      return t`The official release signature does not verify.`;
+    case 'plugin_signature_untrusted':
+      return t`The official release is signed by an untrusted identity.`;
     case 'plugin_server_version_incompatible':
       return t`This version requires a newer Velvet Server.`;
     case 'extension_verification_failed':

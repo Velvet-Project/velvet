@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
+	"github.com/Velvet-Project/velvet-server/internal/pluginsign"
+	"github.com/Velvet-Project/velvet-server/internal/pluginsign/signtest"
 	"github.com/Velvet-Project/velvet-server/internal/pluginsources"
 )
 
@@ -116,13 +118,19 @@ type fixture struct {
 	fetcher   *pluginsources.MemoryFetcher
 	store     *memoryStore
 	installer *recordingInstaller
+	authority *signtest.Authority
 }
 
-func newFixture(serverVersion string) fixture {
-	f := fixture{fetcher: pluginsources.NewMemoryFetcher(), store: &memoryStore{}, installer: &recordingInstaller{}}
+var releaseSigner = signtest.Release
+
+func newFixture(t *testing.T, serverVersion string) fixture {
+	t.Helper()
+	f := fixture{fetcher: pluginsources.NewMemoryFetcher(), store: &memoryStore{}, installer: &recordingInstaller{},
+		authority: signtest.New(t)}
 	f.catalog = pluginsources.NewCatalog(pluginsources.CatalogConfig{
 		Policy: pluginsources.Config{OfficialURL: officialURL}, ServerVersion: serverVersion,
 		Sources: f.store, Fetcher: f.fetcher, Installer: f.installer,
+		Signatures: f.authority.Verifier(t, pluginsign.OfficialIdentities...),
 	})
 	return f
 }
@@ -157,22 +165,33 @@ func checksum(body []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// publish serves an index at indexURL offering each package as a version
-// requiring minServerVersion, with packages next to the index.
+// publish serves a release-signed index at indexURL offering each package as
+// a version requiring minServerVersion, with packages and bundles next to it.
 func (f fixture) publish(t *testing.T, indexURL, minServerVersion string, packages map[string][]byte) {
 	t.Helper()
 	base := indexURL[:strings.LastIndex(indexURL, "/")+1]
 	plugin := pluginsources.Plugin{ID: pluginID, Name: "User data", Description: "Test"}
 	for version, body := range packages {
-		f.fetcher.Serve(base+version+".vpkg", body)
+		f.authority.ServeSigned(t, f.fetcher, base+version+".vpkg", body)
 		plugin.Versions = append(plugin.Versions, pluginsources.Version{Version: version, MinServerVersion: minServerVersion,
-			URL: version + ".vpkg", SHA256: checksum(body), ReleasedAt: time.Date(2026, 10, 6, 0, 0, 0, 0, time.UTC)})
+			URL: version + ".vpkg", SHA256: checksum(body), ReleasedAt: time.Date(2026, 10, 6, 0, 0, 0, 0, time.UTC),
+			SigstoreBundle: version + ".vpkg.sigstore.json"})
 	}
-	f.fetcher.ServeIndex(indexURL, pluginsources.Index{SchemaVersion: "1", Name: "Test", Plugins: []pluginsources.Plugin{plugin}})
+	f.serveSignedIndex(t, indexURL, pluginsources.Index{SchemaVersion: "1", Name: "Test", Plugins: []pluginsources.Plugin{plugin}})
+}
+
+// serveSignedIndex serves index with a release bundle beside it.
+func (f fixture) serveSignedIndex(t *testing.T, indexURL string, index pluginsources.Index) {
+	t.Helper()
+	body, err := json.Marshal(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.authority.ServeSigned(t, f.fetcher, indexURL, body)
 }
 
 func TestInstallStagesNewPluginsAndUpgradesInstalledOnes(t *testing.T) {
-	f := newFixture("1.0.0")
+	f := newFixture(t, "1.0.0")
 	f.publish(t, officialURL, "0.9.0", map[string][]byte{
 		"0.1.0": extensionPackage(t, pluginID, "0.1.0"), "0.2.0": extensionPackage(t, pluginID, "0.2.0")})
 	for _, version := range []string{"0.1.0", "0.2.0"} {
@@ -188,7 +207,7 @@ func TestInstallStagesNewPluginsAndUpgradesInstalledOnes(t *testing.T) {
 }
 
 func TestInstallRejectsChecksumMismatchBeforeStaging(t *testing.T) {
-	f := newFixture("1.0.0")
+	f := newFixture(t, "1.0.0")
 	f.publish(t, officialURL, "0.9.0", map[string][]byte{"0.1.0": extensionPackage(t, pluginID, "0.1.0")})
 	f.fetcher.Serve("https://plugins.example.test/official/0.1.0.vpkg", extensionPackage(t, pluginID, "0.1.1"))
 	_, err := f.catalog.Install(context.Background(), pluginsources.InstallRequest{
@@ -199,14 +218,14 @@ func TestInstallRejectsChecksumMismatchBeforeStaging(t *testing.T) {
 }
 
 func TestInstallRejectsVersionsRequiringANewerServer(t *testing.T) {
-	f := newFixture("1.0.0")
+	f := newFixture(t, "1.0.0")
 	f.publish(t, officialURL, "2.0.0", map[string][]byte{"0.1.0": extensionPackage(t, pluginID, "0.1.0")})
 	request := pluginsources.InstallRequest{SourceID: pluginsources.OfficialID, ExtensionID: pluginID, Version: "0.1.0"}
 	if _, err := f.catalog.Install(context.Background(), request); !errors.Is(err, pluginsources.ErrIncompatible) ||
 		len(f.installer.actions) != 0 {
 		t.Fatalf("incompatible version: err=%v actions=%v", err, f.installer.actions)
 	}
-	dev := newFixture("dev")
+	dev := newFixture(t, "dev")
 	dev.publish(t, officialURL, "2.0.0", map[string][]byte{"0.1.0": extensionPackage(t, pluginID, "0.1.0")})
 	if _, err := dev.catalog.Install(context.Background(), request); err != nil {
 		t.Fatalf("development server rejected a version: %v", err)
@@ -214,7 +233,7 @@ func TestInstallRejectsVersionsRequiringANewerServer(t *testing.T) {
 }
 
 func TestInstallRequiresAnExplicitEnabledSource(t *testing.T) {
-	f := newFixture("1.0.0")
+	f := newFixture(t, "1.0.0")
 	f.publish(t, officialURL, "0.9.0", map[string][]byte{"0.1.0": extensionPackage(t, pluginID, "0.1.0")})
 	ctx := context.Background()
 	for name, test := range map[string]struct {
@@ -248,7 +267,7 @@ func TestInstallRequiresAnExplicitEnabledSource(t *testing.T) {
 }
 
 func TestInstallRejectsPackagesWhoseIdentityDiffersFromTheSelection(t *testing.T) {
-	f := newFixture("1.0.0")
+	f := newFixture(t, "1.0.0")
 	f.publish(t, officialURL, "0.9.0", map[string][]byte{"0.1.0": extensionPackage(t, "app.velvet.other", "0.1.0")})
 	_, err := f.catalog.Install(context.Background(), pluginsources.InstallRequest{
 		SourceID: pluginsources.OfficialID, ExtensionID: pluginID, Version: "0.1.0"})
@@ -258,7 +277,7 @@ func TestInstallRejectsPackagesWhoseIdentityDiffersFromTheSelection(t *testing.T
 }
 
 func TestAvailableKeepsSourcesApartAndProjectsUpdates(t *testing.T) {
-	f := newFixture("1.0.0")
+	f := newFixture(t, "1.0.0")
 	ctx := context.Background()
 	packages := map[string][]byte{"0.1.0": extensionPackage(t, pluginID, "0.1.0"), "0.2.0": extensionPackage(t, pluginID, "0.2.0")}
 	f.publish(t, officialURL, "0.9.0", packages)
@@ -286,7 +305,7 @@ func TestAvailableKeepsSourcesApartAndProjectsUpdates(t *testing.T) {
 }
 
 func TestAvailableIdentifiesTheFailingSource(t *testing.T) {
-	f := newFixture("1.0.0")
+	f := newFixture(t, "1.0.0")
 	f.fetcher.Serve(officialURL, []byte(`{"schemaVersion":"2","name":"Test","plugins":[]}`))
 	_, err := f.catalog.Available(context.Background())
 	var sourceErr *pluginsources.SourceError
@@ -300,7 +319,7 @@ func TestAvailableIdentifiesTheFailingSource(t *testing.T) {
 }
 
 func TestIndexPackageURLsMustSatisfyTheSourcePolicy(t *testing.T) {
-	f := newFixture("1.0.0")
+	f := newFixture(t, "1.0.0")
 	f.fetcher.ServeIndex(officialURL, pluginsources.Index{SchemaVersion: "1", Name: "Test", Plugins: []pluginsources.Plugin{{
 		ID: pluginID, Name: "User data", Versions: []pluginsources.Version{{Version: "0.1.0", MinServerVersion: "0.9.0",
 			URL: "http://plugins.example.test/0.1.0.vpkg", SHA256: strings.Repeat("0", 64),
@@ -314,7 +333,7 @@ func TestIndexPackageURLsMustSatisfyTheSourcePolicy(t *testing.T) {
 }
 
 func TestOfficialSourceUsesTheConfiguredURLAndInvalidSourcesAreRejected(t *testing.T) {
-	f := newFixture("1.0.0")
+	f := newFixture(t, "1.0.0")
 	ctx := context.Background()
 	sources, err := f.catalog.Sources(ctx)
 	if err != nil || len(sources) != 1 || sources[0].URL != officialURL || !sources[0].Official {
@@ -347,7 +366,7 @@ func TestCatalogWithoutInstallerReportsExtensionsUnavailable(t *testing.T) {
 }
 
 func TestInstallKeepsInstallerErrorsDistinctFromSourceErrors(t *testing.T) {
-	f := newFixture("1.0.0")
+	f := newFixture(t, "1.0.0")
 	f.installer.failWith = extensions.ErrConflict
 	f.publish(t, officialURL, "0.9.0", map[string][]byte{"0.1.0": extensionPackage(t, pluginID, "0.1.0")})
 	_, err := f.catalog.Install(context.Background(), pluginsources.InstallRequest{
@@ -358,7 +377,7 @@ func TestInstallKeepsInstallerErrorsDistinctFromSourceErrors(t *testing.T) {
 }
 
 func TestAvailableCarriesClassificationAndConsentFromTheIndex(t *testing.T) {
-	f := newFixture("1.0.0")
+	f := newFixture(t, "1.0.0")
 	body := extensionPackage(t, pluginID, "0.1.0")
 	f.fetcher.Serve("https://plugins.example.test/official/0.1.0.vpkg", body)
 	version := map[string]any{"version": "0.1.0", "minServerVersion": "0.9.0", "url": "0.1.0.vpkg",
@@ -396,7 +415,7 @@ func TestAvailableCarriesClassificationAndConsentFromTheIndex(t *testing.T) {
 }
 
 func TestIndexRejectsUnboundedConsentFields(t *testing.T) {
-	f := newFixture("1.0.0")
+	f := newFixture(t, "1.0.0")
 	version := map[string]any{"version": "0.1.0", "minServerVersion": "0.9.0", "url": "0.1.0.vpkg",
 		"sha256": strings.Repeat("0", 64), "releasedAt": "2026-10-06T00:00:00Z", "changelog": "Test"}
 	for name, plugin := range map[string]map[string]any{

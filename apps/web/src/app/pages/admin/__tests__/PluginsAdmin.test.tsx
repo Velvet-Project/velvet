@@ -639,6 +639,40 @@ describe('Plugins administration', () => {
     fireEvent.click(within(review).getByRole('button', { name: 'Approve and activate' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
+  it('shows official signatures and blocks unsigned versions', async () => {
+    const signer =
+      'https://github.com/Velvet-Project/velvet-plugins/.github/workflows/release.yml@refs/tags/v1.0.0';
+    const plugin = {
+      sourceId: 'official',
+      id: 'app.example.signed',
+      name: 'Signed',
+      description: 'Signed plugin',
+      installedVersion: '',
+      updateAvailable: false,
+      versions: [
+        { version: '1.0.0', signature: { status: 'unsigned' } },
+        { version: '2.0.0', signature: { status: 'verified', signer } },
+      ],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        const path = new URL(request.url).pathname;
+        return json({
+          items:
+            path === '/api/v1/plugin-sources' ? sources : path === '/api/v1/plugins' ? [plugin] : [],
+        });
+      })
+    );
+    mount();
+    expect(await screen.findByText(`Signed by ${signer}`)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Install Signed' })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText('Version for Signed'), { target: { value: '1.0.0' } });
+    expect(
+      screen.getByText('Not signed. Official plugins install only from signed releases.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Install Signed' })).toBeDisabled();
+  });
   it('confirms an unlisted file before uploading with acknowledgment', async () => {
     const envelope = {
       manifest: { id: 'app.example.file', name: 'File plugin', version: '1.0.0', permissions: [] },

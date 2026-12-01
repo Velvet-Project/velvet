@@ -1186,7 +1186,7 @@ export const getRecommendationDiagnostics = <ThrowOnError extends boolean = fals
 /**
  * List administrator-managed plugin sources
  *
- * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch and plugin_server_version_incompatible.
+ * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. The official source also needs a Sigstore signature on its index and each package from an allowed release identity, verified offline. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch, plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and plugin_server_version_incompatible.
  */
 export const listPluginSources = <ThrowOnError extends boolean = false>(
   options?: Options<ListPluginSourcesData, ThrowOnError>
@@ -1204,7 +1204,7 @@ export const listPluginSources = <ThrowOnError extends boolean = false>(
 /**
  * Add an HTTPS plugin source
  *
- * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch and plugin_server_version_incompatible.
+ * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. The official source also needs a Sigstore signature on its index and each package from an allowed release identity, verified offline. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch, plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and plugin_server_version_incompatible.
  */
 export const addPluginSource = <ThrowOnError extends boolean = false>(
   options: Options<AddPluginSourceData, ThrowOnError>
@@ -1222,7 +1222,7 @@ export const addPluginSource = <ThrowOnError extends boolean = false>(
 /**
  * Remove a non-official plugin source
  *
- * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch and plugin_server_version_incompatible.
+ * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. The official source also needs a Sigstore signature on its index and each package from an allowed release identity, verified offline. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch, plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and plugin_server_version_incompatible.
  */
 export const removePluginSource = <ThrowOnError extends boolean = false>(
   options: Options<RemovePluginSourceData, ThrowOnError>
@@ -1240,7 +1240,7 @@ export const removePluginSource = <ThrowOnError extends boolean = false>(
 /**
  * Enable or disable a plugin source
  *
- * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch and plugin_server_version_incompatible.
+ * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. The official source also needs a Sigstore signature on its index and each package from an allowed release identity, verified offline. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch, plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and plugin_server_version_incompatible.
  */
 export const updatePluginSource = <ThrowOnError extends boolean = false>(
   options: Options<UpdatePluginSourceData, ThrowOnError>
@@ -1262,7 +1262,7 @@ export const updatePluginSource = <ThrowOnError extends boolean = false>(
 /**
  * List available plugins from enabled sources
  *
- * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch and plugin_server_version_incompatible.
+ * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. The official source also needs a Sigstore signature on its index and each package from an allowed release identity, verified offline. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch, plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and plugin_server_version_incompatible.
  */
 export const listAvailablePlugins = <ThrowOnError extends boolean = false>(
   options?: Options<ListAvailablePluginsData, ThrowOnError>
@@ -1280,7 +1280,7 @@ export const listAvailablePlugins = <ThrowOnError extends boolean = false>(
 /**
  * Install or update an explicitly selected source version
  *
- * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch and plugin_server_version_incompatible.
+ * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. The official source also needs a Sigstore signature on its index and each package from an allowed release identity, verified offline. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch, plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and plugin_server_version_incompatible.
  */
 export const installPluginFromSource = <ThrowOnError extends boolean = false>(
   options: Options<InstallPluginFromSourceData, ThrowOnError>

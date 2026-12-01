@@ -188,9 +188,11 @@ paths:
         Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires
         VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install
         names a source and version, verifies the index SHA-256 and package envelope, and stages for
-        permission review. Codes include invalid_plugin_source, plugin_source_not_found,
-        plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed,
-        plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch and
+        permission review. The official source also needs a Sigstore signature on its index and each
+        package from an allowed release identity, verified offline. Codes include invalid_plugin_source,
+        plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only,
+        plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch,
+        plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and
         plugin_server_version_incompatible.
       responses:
         '200':
@@ -212,9 +214,11 @@ paths:
         Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires
         VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install
         names a source and version, verifies the index SHA-256 and package envelope, and stages for
-        permission review. Codes include invalid_plugin_source, plugin_source_not_found,
-        plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed,
-        plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch and
+        permission review. The official source also needs a Sigstore signature on its index and each
+        package from an allowed release identity, verified offline. Codes include invalid_plugin_source,
+        plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only,
+        plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch,
+        plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and
         plugin_server_version_incompatible.
       requestBody:
         required: true
@@ -243,9 +247,11 @@ paths:
         Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires
         VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install
         names a source and version, verifies the index SHA-256 and package envelope, and stages for
-        permission review. Codes include invalid_plugin_source, plugin_source_not_found,
-        plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed,
-        plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch and
+        permission review. The official source also needs a Sigstore signature on its index and each
+        package from an allowed release identity, verified offline. Codes include invalid_plugin_source,
+        plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only,
+        plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch,
+        plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and
         plugin_server_version_incompatible.
       requestBody:
         required: true
@@ -271,9 +277,11 @@ paths:
         Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires
         VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install
         names a source and version, verifies the index SHA-256 and package envelope, and stages for
-        permission review. Codes include invalid_plugin_source, plugin_source_not_found,
-        plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed,
-        plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch and
+        permission review. The official source also needs a Sigstore signature on its index and each
+        package from an allowed release identity, verified offline. Codes include invalid_plugin_source,
+        plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only,
+        plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch,
+        plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and
         plugin_server_version_incompatible.
       responses:
         '204':
@@ -294,9 +302,11 @@ paths:
         Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires
         VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install
         names a source and version, verifies the index SHA-256 and package envelope, and stages for
-        permission review. Codes include invalid_plugin_source, plugin_source_not_found,
-        plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed,
-        plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch and
+        permission review. The official source also needs a Sigstore signature on its index and each
+        package from an allowed release identity, verified offline. Codes include invalid_plugin_source,
+        plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only,
+        plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch,
+        plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and
         plugin_server_version_incompatible.
       responses:
         '200':
@@ -319,9 +329,11 @@ paths:
         Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires
         VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install
         names a source and version, verifies the index SHA-256 and package envelope, and stages for
-        permission review. Codes include invalid_plugin_source, plugin_source_not_found,
-        plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed,
-        plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch and
+        permission review. The official source also needs a Sigstore signature on its index and each
+        package from an allowed release identity, verified offline. Codes include invalid_plugin_source,
+        plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only,
+        plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch,
+        plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and
         plugin_server_version_incompatible.
       requestBody:
         required: true
@@ -9465,6 +9477,24 @@ components:
         sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
         releasedAt: { type: string, format: date-time }
         changelog: { type: string }
+        sigstoreBundle:
+          type: string
+          format: uri-reference
+          description: Optional Sigstore bundle for the package, resolved like url.
+        signature: { $ref: '#/components/schemas/PluginSignature' }
+    PluginSignature:
+      type: object
+      description: >-
+        Official source only; absent for other sources, which keep the SHA-256 check alone.
+        verified means the index is signed by an allowed identity and the version names a package
+        bundle, which is verified at install. unsigned, invalid and untrusted_signer versions cannot be
+        installed.
+      required: [status]
+      properties:
+        status: { type: string, enum: [verified, unsigned, invalid, untrusted_signer] }
+        signer:
+          type: string
+          description: Certificate identity (SAN) of the index signer, for verified and untrusted_signer.
     AvailablePlugin:
       type: object
       required: [sourceId, id, name, description, versions, installedVersion, updateAvailable]

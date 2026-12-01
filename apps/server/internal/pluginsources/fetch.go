@@ -24,6 +24,9 @@ const MaxRedirects = 5
 
 var ErrInvalidSource = errors.New("invalid plugin source URL")
 
+// ErrDocumentNotFound reports an HTTP 404 from a source.
+var ErrDocumentNotFound = fmt.Errorf("plugin source returned HTTP %d", http.StatusNotFound)
+
 // Fetcher is the catalog's port to plugin sources: it returns the document at
 // a URL the catalog has already validated, bounded by limit bytes.
 type Fetcher interface {
@@ -143,6 +146,9 @@ func (client *HTTPSFetcher) Fetch(ctx context.Context, raw string, limit int64) 
 		return nil, err
 	}
 	defer response.Body.Close()
+	if response.StatusCode == http.StatusNotFound {
+		return nil, ErrDocumentNotFound
+	}
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("plugin source returned HTTP %d", response.StatusCode)
 	}
@@ -184,6 +190,13 @@ func (fetcher *MemoryFetcher) Serve(url string, body []byte) {
 	fetcher.documents[url] = append([]byte(nil), body...)
 }
 
+// Unserve removes the document at url, which then answers 404.
+func (fetcher *MemoryFetcher) Unserve(url string) {
+	fetcher.mu.Lock()
+	defer fetcher.mu.Unlock()
+	delete(fetcher.documents, url)
+}
+
 // ServeIndex publishes index as JSON at url.
 func (fetcher *MemoryFetcher) ServeIndex(url string, index Index) {
 	body, err := json.Marshal(index)
@@ -201,7 +214,7 @@ func (fetcher *MemoryFetcher) Fetch(ctx context.Context, url string, limit int64
 	body, exists := fetcher.documents[url]
 	fetcher.mu.Unlock()
 	if !exists {
-		return nil, fmt.Errorf("plugin source returned HTTP %d", http.StatusNotFound)
+		return nil, ErrDocumentNotFound
 	}
 	if int64(len(body)) > limit {
 		return nil, errors.New("plugin download exceeds size limit")

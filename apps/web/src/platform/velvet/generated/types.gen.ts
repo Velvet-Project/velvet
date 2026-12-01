@@ -371,6 +371,22 @@ export type PluginVersion = {
   sha256: string;
   releasedAt: string;
   changelog: string;
+  /**
+   * Optional Sigstore bundle for the package, resolved like url.
+   */
+  sigstoreBundle?: string;
+  signature?: PluginSignature;
+};
+
+/**
+ * Official source only; absent for other sources, which keep the SHA-256 check alone. verified means the index is signed by an allowed identity and the version names a package bundle, which is verified at install. unsigned, invalid and untrusted_signer versions cannot be installed.
+ */
+export type PluginSignature = {
+  status: 'verified' | 'unsigned' | 'invalid' | 'untrusted_signer';
+  /**
+   * Certificate identity (SAN) of the index signer, for verified and untrusted_signer.
+   */
+  signer?: string;
 };
 
 export type AvailablePlugin = {

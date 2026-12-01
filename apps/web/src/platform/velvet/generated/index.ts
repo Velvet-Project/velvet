@@ -1944,6 +1944,7 @@ export type {
   PluginSetupResult,
   PluginSetupSelection,
   PluginSetupStatus,
+  PluginSignature,
   PluginSource,
   PluginSourceList,
   PluginVersion,

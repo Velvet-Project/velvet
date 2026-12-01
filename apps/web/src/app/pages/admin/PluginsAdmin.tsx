@@ -30,6 +30,7 @@ import type {
   AvailablePlugin,
   ExtensionInstallation,
   ExtensionPackageEnvelope,
+  PluginSignature,
 } from '../../../platform/velvet/generated';
 import { comparePluginVersions } from '../../../platform/admin/pluginVersions';
 import ModalDialogShell from '../../../components/ModalDialogShell';
@@ -45,6 +46,20 @@ import {
   USER_DATA_STORE_PERMISSION,
   pluginServerStorageSelected,
 } from '../../../platform/admin/pluginPermissions';
+
+// Official versions only; other sources carry no signature state.
+const signatureLabel = ({ status, signer = '' }: PluginSignature): string => {
+  switch (status) {
+    case 'verified':
+      return t`Signed by ${signer}`;
+    case 'unsigned':
+      return t`Not signed. Official plugins install only from signed releases.`;
+    case 'untrusted_signer':
+      return t`Signed by an untrusted identity: ${signer}`;
+    default:
+      return t`The signature does not verify.`;
+  }
+};
 
 const downgradeLabel = (installedVersion: string, version: string): string =>
   t`This is a downgrade from ${installedVersion} to ${version}. Older versions may not understand data written by newer versions.`;
@@ -163,6 +178,7 @@ const PluginsAdmin: React.FC = () => {
               comparePluginVersions(b.version, a.version)
             );
             const version = selectedVersions[key] ?? versions[0]?.version ?? '';
+            const signature = versions.find((item) => item.version === version)?.signature;
             const installedVersion =
               installation?.manifest.version ?? plugin?.installedVersion ?? '';
             const needsReview = installation?.state === 'awaiting_review';
@@ -241,7 +257,8 @@ const PluginsAdmin: React.FC = () => {
                       needsReview ||
                       migrating ||
                       !version ||
-                      version === installedVersion
+                      version === installedVersion ||
+                      (signature !== undefined && signature.status !== 'verified')
                     }
                     aria-label={
                       installedVersion ? t`Update ${pluginName}` : t`Install ${pluginName}`
@@ -254,6 +271,11 @@ const PluginsAdmin: React.FC = () => {
                   >
                     {installedVersion ? t`Update` : t`Install`}
                   </button>
+                  {signature && (
+                    <p className="w-full break-all text-xs text-pearl-400">
+                      {signatureLabel(signature)}
+                    </p>
+                  )}
                 </div>
               ) : null;
             return (

@@ -15,6 +15,8 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
 	"github.com/Velvet-Project/velvet-server/internal/httpapi"
 	"github.com/Velvet-Project/velvet-server/internal/pluginsetup"
+	"github.com/Velvet-Project/velvet-server/internal/pluginsign"
+	"github.com/Velvet-Project/velvet-server/internal/pluginsign/signtest"
 	"github.com/Velvet-Project/velvet-server/internal/pluginsources"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
@@ -36,14 +38,19 @@ func pluginSetupHandler(t *testing.T) (http.Handler, *extensions.Registry) {
 	legacy, _ := signedExtensionPackage(t)
 	body := sourcePackageVersion(t, legacy, "0.1.0")
 	sum := sha256.Sum256(body)
-	fetcher.Serve("http://127.0.0.1/official/0.1.0.vpkg", body)
-	index := pluginIndex(pluginIndexVersion("0.1.0", hex.EncodeToString(sum[:])))
+	authority := signtest.New(t)
+	authority.ServeSigned(t, fetcher, "http://127.0.0.1/official/0.1.0.vpkg", body)
+	version := pluginIndexVersion("0.1.0", hex.EncodeToString(sum[:]))
+	version["sigstoreBundle"] = "0.1.0.vpkg.sigstore.json"
+	index := pluginIndex(version)
 	plugin := index["plugins"].([]any)[0].(map[string]any)
 	plugin["classification"], plugin["permissions"] = "recommended", []string{"user-data:store"}
-	serveJSON(t, fetcher, "http://127.0.0.1/official/index.json", index)
+	indexBody, _ := json.Marshal(index)
+	authority.ServeSigned(t, fetcher, "http://127.0.0.1/official/index.json", indexBody)
 	catalog := pluginsources.NewCatalog(pluginsources.CatalogConfig{
 		Policy:        pluginsources.Config{OfficialURL: "http://127.0.0.1/official/index.json", AllowLoopbackHTTP: true},
 		ServerVersion: "1.0.0", Sources: database, Fetcher: fetcher, Installer: registry,
+		Signatures: authority.Verifier(t, pluginsign.OfficialIdentities...),
 	})
 	handler := httpapi.NewTestHandler(t, httpapi.Dependencies{
 		BuildInfo: buildinfo.Info{Version: "1.0.0"}, Extensions: registry, PluginCatalog: catalog,

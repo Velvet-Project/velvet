@@ -18,6 +18,8 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/buildinfo"
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
 	"github.com/Velvet-Project/velvet-server/internal/httpapi"
+	"github.com/Velvet-Project/velvet-server/internal/pluginsign"
+	"github.com/Velvet-Project/velvet-server/internal/pluginsign/signtest"
 	"github.com/Velvet-Project/velvet-server/internal/pluginsources"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
@@ -48,6 +50,7 @@ func pluginSourceHandlerWithPolicy(t *testing.T, policy pluginsources.Config) (h
 		Extensions: registry,
 		PluginCatalog: pluginsources.NewCatalog(pluginsources.CatalogConfig{
 			Policy: policy, ServerVersion: "1.0.0", Sources: database, Fetcher: fetcher, Installer: registry,
+			Signatures: signtest.New(t).Verifier(t, pluginsign.OfficialIdentities...),
 		}),
 		Audit:    acceptingAuditStore{},
 		Identity: identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser, Subject: "admin", Roles: []string{"admin"}}},
@@ -265,4 +268,17 @@ func sourcePackageVersion(t *testing.T, packageBytes []byte, version string) []b
 		t.Fatal(err)
 	}
 	return bytes
+}
+
+func TestUnsignedOfficialReleasesAreListedButRefused(t *testing.T) {
+	handler, fetcher := pluginSourceHandler(t, true)
+	legacy, _ := signedExtensionPackage(t)
+	body := sourcePackageVersion(t, legacy, "0.1.0")
+	sum := sha256.Sum256(body)
+	fetcher.Serve("https://github.com/Velvet-Project/velvet-plugin-releases/releases/latest/download/0.1.0.vpkg", body)
+	serveJSON(t, fetcher, pluginsources.DefaultOfficialURL, pluginIndex(pluginIndexVersion("0.1.0", hex.EncodeToString(sum[:]))))
+	pluginRequest(t, handler, "GET", "/api/v1/plugins", "", 200, `"signature":{"status":"unsigned"}`)
+	pluginRequest(t, handler, "POST", "/api/v1/plugins/install",
+		`{"sourceId":"official","extensionId":"app.velvet.user-data","version":"0.1.0"}`, 400, "plugin_signature_missing")
+	pluginRequest(t, handler, "GET", "/api/v1/extensions", "", 200, `"items":[]`)
 }

@@ -43,6 +43,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/offlineauthorization"
 	"github.com/Velvet-Project/velvet-server/internal/playback"
 	"github.com/Velvet-Project/velvet-server/internal/pluginsetup"
+	"github.com/Velvet-Project/velvet-server/internal/pluginsign"
 	"github.com/Velvet-Project/velvet-server/internal/pluginsources"
 	"github.com/Velvet-Project/velvet-server/internal/problemreports"
 	"github.com/Velvet-Project/velvet-server/internal/processing"
@@ -275,9 +276,13 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	if extensionRegistry != nil {
 		pluginInstaller = extensionRegistry
 	}
+	pluginSignatures, err := pluginsign.NewPublicGood(pluginsign.OfficialIdentities)
+	if err != nil {
+		return nil, fmt.Errorf("plugin signature verifier: %w", err)
+	}
 	pluginCatalog := pluginsources.NewCatalog(pluginsources.CatalogConfig{
 		Policy: configuration.PluginSources, ServerVersion: info.Version,
-		Sources: database, Fetcher: pluginFetcher, Installer: pluginInstaller,
+		Sources: database, Fetcher: pluginFetcher, Installer: pluginInstaller, Signatures: pluginSignatures,
 	})
 	metadataConfig := metadata.Config{Secrets: metadataVault,
 		AssetStore: managedAssets,

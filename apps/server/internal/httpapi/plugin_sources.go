@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"errors"
+	"github.com/Velvet-Project/velvet-server/internal/pluginsign"
 	"github.com/Velvet-Project/velvet-server/internal/pluginsources"
 	"net/http"
 )
@@ -90,6 +91,12 @@ func pluginSourceAPIError(err error) apiError {
 		return apiError{400, "plugin_server_version_incompatible", "The selected plugin requires a newer server version."}
 	case errors.Is(err, pluginsources.ErrChecksum):
 		return apiError{400, "plugin_checksum_mismatch", "The package checksum does not match the source index."}
+	case errors.Is(err, pluginsign.ErrMissingBundle):
+		return apiError{400, "plugin_signature_missing", "The official release is not signed. Velvet installs official plugins only from signed releases."}
+	case errors.Is(err, pluginsign.ErrWrongSigner):
+		return apiError{400, "plugin_signature_untrusted", "The official release is signed by an identity this server does not trust."}
+	case errors.Is(err, pluginsign.ErrInvalidSignature):
+		return apiError{400, "plugin_signature_invalid", "The official release signature does not verify."}
 	case errors.Is(err, pluginsources.ErrPackageInvalid):
 		return apiError{400, "extension_verification_failed", "The package is invalid or does not match the selected identity and version."}
 	case errors.Is(err, pluginsources.ErrOfficial):

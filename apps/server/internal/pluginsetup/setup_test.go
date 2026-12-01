@@ -16,6 +16,8 @@ import (
 
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
 	"github.com/Velvet-Project/velvet-server/internal/pluginsetup"
+	"github.com/Velvet-Project/velvet-server/internal/pluginsign"
+	"github.com/Velvet-Project/velvet-server/internal/pluginsign/signtest"
 	"github.com/Velvet-Project/velvet-server/internal/pluginsources"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/userdata"
@@ -51,6 +53,7 @@ func newFixture(t *testing.T) fixture {
 		t.Fatal(err)
 	}
 	fetcher := pluginsources.NewMemoryFetcher()
+	authority := signtest.New(t)
 	plugins := []pluginsources.Plugin{}
 	for _, manifest := range []extensions.Manifest{
 		testManifest(userDataID, true, extensions.PermissionUserData),
@@ -58,15 +61,21 @@ func newFixture(t *testing.T) fixture {
 	} {
 		body := packageFor(t, manifest)
 		url := "https://plugins.example.test/" + manifest.ID + ".vpkg"
-		fetcher.Serve(url, body)
+		authority.ServeSigned(t, fetcher, url, body)
 		sum := sha256.Sum256(body)
 		plugins = append(plugins, pluginsources.Plugin{ID: manifest.ID, Name: manifest.Name, Description: "Test",
 			Versions: []pluginsources.Version{{Version: manifest.Version, MinServerVersion: "0.1.0", URL: url,
-				SHA256: hex.EncodeToString(sum[:]), ReleasedAt: time.Date(2026, 10, 6, 0, 0, 0, 0, time.UTC), Changelog: "Test"}}})
+				SHA256: hex.EncodeToString(sum[:]), ReleasedAt: time.Date(2026, 10, 6, 0, 0, 0, 0, time.UTC), Changelog: "Test",
+				SigstoreBundle: url + pluginsign.BundleSuffix}}})
 	}
-	fetcher.ServeIndex(indexURL, pluginsources.Index{SchemaVersion: "1", Name: "Test", Plugins: plugins})
+	index, err := json.Marshal(pluginsources.Index{SchemaVersion: "1", Name: "Test", Plugins: plugins})
+	if err != nil {
+		t.Fatal(err)
+	}
+	authority.ServeSigned(t, fetcher, indexURL, index)
 	catalog := pluginsources.NewCatalog(pluginsources.CatalogConfig{Policy: pluginsources.Config{OfficialURL: indexURL},
-		ServerVersion: "1.0.0", Sources: database, Fetcher: fetcher, Installer: registry})
+		ServerVersion: "1.0.0", Sources: database, Fetcher: fetcher, Installer: registry,
+		Signatures: authority.Verifier(t, pluginsign.OfficialIdentities...)})
 	return fixture{setup: pluginsetup.New(pluginsetup.Config{Settings: database, Catalog: catalog, Plugins: registry}),
 		registry: registry, database: database, dsn: dsn, catalog: catalog}
 }

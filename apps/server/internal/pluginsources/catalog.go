@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
+	"github.com/Velvet-Project/velvet-server/internal/pluginsign"
 )
 
 var (
@@ -55,6 +56,12 @@ type Version struct {
 	SHA256           string    `json:"sha256"`
 	ReleasedAt       time.Time `json:"releasedAt"`
 	Changelog        string    `json:"changelog"`
+	// SigstoreBundle names the package's Sigstore bundle, relative to the
+	// index like URL. Only the official source requires it.
+	SigstoreBundle string `json:"sigstoreBundle,omitempty"`
+	// Signature is set by the catalog for official versions, never read
+	// from an index.
+	Signature *Signature `json:"signature,omitempty"`
 }
 
 type Plugin struct {
@@ -118,6 +125,8 @@ type Index struct {
 	SchemaVersion string   `json:"schemaVersion"`
 	Name          string   `json:"name"`
 	Plugins       []Plugin `json:"plugins"`
+	// signatureErr is the official index's signature failure.
+	signatureErr error
 }
 
 // AvailablePlugin is one plugin offered by one enabled source, with what is
@@ -159,6 +168,9 @@ type CatalogConfig struct {
 	Sources       Store
 	Fetcher       Fetcher
 	Installer     Installer
+	// Signatures verifies the official source. Without it, official installs
+	// fail closed.
+	Signatures SignatureVerifier
 }
 
 // Catalog owns plugin sources, their indexes, and installation from them.
@@ -168,6 +180,7 @@ type Catalog struct {
 	sources       Store
 	fetcher       Fetcher
 	installer     Installer
+	signatures    SignatureVerifier
 }
 
 // NewCatalog builds a catalog. An empty official URL means the default
@@ -177,7 +190,7 @@ func NewCatalog(config CatalogConfig) *Catalog {
 		config.Policy.OfficialURL = DefaultOfficialURL
 	}
 	return &Catalog{policy: config.Policy, serverVersion: config.ServerVersion, sources: config.Sources,
-		fetcher: config.Fetcher, installer: config.Installer}
+		fetcher: config.Fetcher, installer: config.Installer, signatures: config.Signatures}
 }
 
 // prepare ensures the configured official source exists before any source
@@ -291,7 +304,8 @@ func (catalog *Catalog) Available(ctx context.Context) (Availability, error) {
 			item := AvailablePlugin{Plugin: plugin, SourceID: source.ID, InstalledVersion: versions[plugin.ID]}
 			for _, version := range plugin.Versions {
 				newer, ok := CompareVersions(version.Version, item.InstalledVersion)
-				if ok && newer > 0 && catalog.compatible(version) {
+				signed := version.Signature == nil || version.Signature.Status == SignatureVerified
+				if ok && newer > 0 && catalog.compatible(version) && signed {
 					item.UpdateAvailable = true
 				}
 			}
@@ -305,8 +319,9 @@ func (catalog *Catalog) Available(ctx context.Context) (Availability, error) {
 }
 
 // Install fetches the requested version from the chosen enabled source,
-// checks compatibility and checksum, verifies the package, and stages it as
-// an install or, when the plugin is already present, an upgrade.
+// checks compatibility, checksum and, for the official source, signatures,
+// verifies the package, and stages it as an install or, when the plugin is
+// already present, an upgrade.
 func (catalog *Catalog) Install(ctx context.Context, request InstallRequest) (extensions.Installation, error) {
 	if err := catalog.prepare(ctx); err != nil {
 		return extensions.Installation{}, err
@@ -349,6 +364,14 @@ func (catalog *Catalog) Install(ctx context.Context, request InstallRequest) (ex
 	if !catalog.compatible(version) {
 		return extensions.Installation{}, ErrIncompatible
 	}
+	official := selected.Official && !selected.Bundled
+	if official && index.signatureErr != nil {
+		return extensions.Installation{}, index.signatureErr
+	}
+	if official && version.SigstoreBundle == "" {
+		return extensions.Installation{}, fmt.Errorf("package %s %s: %w", request.ExtensionID, version.Version,
+			pluginsign.ErrMissingBundle)
+	}
 	packageBytes, err := catalog.sourcePackage(ctx, *selected, version.URL)
 	if err != nil {
 		return extensions.Installation{}, err
@@ -356,6 +379,11 @@ func (catalog *Catalog) Install(ctx context.Context, request InstallRequest) (ex
 	checksum := sha256.Sum256(packageBytes)
 	if hex.EncodeToString(checksum[:]) != version.SHA256 {
 		return extensions.Installation{}, ErrChecksum
+	}
+	if official {
+		if _, err := catalog.verifySignature(ctx, version.SigstoreBundle, packageBytes); err != nil {
+			return extensions.Installation{}, fmt.Errorf("package %s %s: %w", request.ExtensionID, version.Version, err)
+		}
 	}
 	manifest, executable, digest, err := extensions.VerifyPackage(packageBytes)
 	if err != nil || manifest.ID != request.ExtensionID || manifest.Version != request.Version {
@@ -406,7 +434,7 @@ func (catalog *Catalog) sourceIndex(ctx context.Context, source Source) (Index, 
 	if source.Bundled {
 		return catalog.bundledIndex(ctx)
 	}
-	return catalog.index(ctx, source.URL)
+	return catalog.index(ctx, source.URL, source.Official)
 }
 
 // sourcePackage reads one package a source's index lists.
@@ -418,8 +446,9 @@ func (catalog *Catalog) sourcePackage(ctx context.Context, source Source, locati
 }
 
 // index fetches and validates a source index, resolving package URLs against
-// the index URL and checking each against the source policy.
-func (catalog *Catalog) index(ctx context.Context, raw string) (Index, error) {
+// the index URL and checking each against the source policy. The official
+// index is also checked against its Sigstore bundle.
+func (catalog *Catalog) index(ctx context.Context, raw string, official bool) (Index, error) {
 	if err := catalog.policy.ValidateURL(raw); err != nil {
 		return Index{}, err
 	}
@@ -428,7 +457,7 @@ func (catalog *Catalog) index(ctx context.Context, raw string) (Index, error) {
 		return Index{}, err
 	}
 	base, _ := url.Parse(raw)
-	return parseIndex(bytes, func(location string) (string, error) {
+	index, err := parseIndex(bytes, func(location string) (string, error) {
 		reference, err := url.Parse(location)
 		if err != nil {
 			return "", ErrInvalidSource
@@ -436,6 +465,10 @@ func (catalog *Catalog) index(ctx context.Context, raw string) (Index, error) {
 		resolved := base.ResolveReference(reference).String()
 		return resolved, catalog.policy.ValidateURL(resolved)
 	})
+	if err != nil || !official {
+		return index, err
+	}
+	return index, catalog.signIndex(ctx, raw, bytes, &index)
 }
 
 // parseIndex validates an index document. resolve maps each package URL to
@@ -478,6 +511,12 @@ func parseIndex(bytes []byte, resolve func(string) (string, error)) (Index, erro
 				return Index{}, err
 			}
 			version.URL = resolved
+			version.Signature = nil
+			if version.SigstoreBundle != "" {
+				if version.SigstoreBundle, err = resolve(version.SigstoreBundle); err != nil {
+					return Index{}, err
+				}
+			}
 		}
 	}
 	return index, nil

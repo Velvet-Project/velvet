@@ -19,10 +19,33 @@ and HTTPS on literal loopback addresses or `localhost`. It never permits other p
 
 The index has `schemaVersion: "1"`, a source `name`, and `plugins`. Each plugin has `id`, `name`,
 `description`, and `versions`; each version has `version`, `minServerVersion`, `url`, lowercase
-64-character `sha256`, RFC3339 `releasedAt`, and `changelog`. Package URLs may be absolute or
-relative to the index URL. Unknown schemas, invalid versions, duplicate plugin IDs or versions,
+64-character `sha256`, RFC3339 `releasedAt`, and `changelog`, plus an optional `sigstoreBundle`
+(below). Package and bundle URLs may be absolute or relative to the index URL. Unknown schemas, invalid versions, duplicate plugin IDs or versions,
 and unsafe package URLs are rejected. Versions use SemVer precedence. Development builds identified
 as `dev` or an empty version skip the minimum server version check; versioned builds enforce it.
+
+### Signed official releases
+
+Packages and the index from the official source must carry a Sigstore signature. Velvet reads the
+index bundle at `<index URL>.sigstore.json` and each version's `sigstoreBundle`, and verifies both
+before staging, along with the SHA-256. A signature needs a Fulcio certificate chain and a Rekor
+inclusion proof, both checked offline against the Sigstore public-good trusted root embedded in the
+server; installs make no calls to Sigstore. The certificate must name an allowed identity
+(`pluginsign.OfficialIdentities`): issuer `https://token.actions.githubusercontent.com` and subject
+`https://github.com/Velvet-Project/velvet-plugins/.github/workflows/release.yml@refs/tags/v*`.
+The list can hold more than one identity, so the release can move without breaking installs. A
+mirror set with `VELVET_PLUGIN_OFFICIAL_SOURCE_URL` must serve the same signed files.
+
+The catalog lists each official version's `signature` (`verified` with the signer, `unsigned`,
+`invalid` or `untrusted_signer`). Only `verified` versions install or upgrade; others fail with
+`plugin_signature_missing`, `plugin_signature_invalid` or `plugin_signature_untrusted`, with no
+fallback. An unsigned official index (releases before signing) stays listed but installs nothing
+from the official source. Installed plugins keep running; the rule covers new installs and
+upgrades. Third-party sources keep the SHA-256 check only, and bundled plugins are covered by the
+image's own attestations.
+
+Refresh the trusted root during release prep with `scripts/refresh-sigstore-root.sh`, which
+fetches it through Sigstore's TUF repository, and commit the result.
 
 ### Bundled plugins
 
