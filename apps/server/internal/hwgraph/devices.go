@@ -4,12 +4,16 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/Velvet-Project/velvet-server/internal/gpuid"
 )
 
 // DeviceSelector names one device (or every device of a backend) in the
 // configuration, as "backend" or "backend:runtime-selector":
 // "nvidia:0", "vaapi:/dev/dri/renderD129", "qsv:/dev/dri/renderD128",
-// "videotoolbox", "amf:1", "v4l2m2m". "software" names the CPU.
+// "videotoolbox", "amf:1", "v4l2m2m". "software" names the CPU. Two stable
+// forms survive renumbering: "vaapi:pci:0000:00:02.0[/8086:a780]" and
+// "nvidia:GPU-<uuid>".
 type DeviceSelector struct {
 	Backend Backend
 	// Selector is the runtime selector (a CUDA index, a render node, a
@@ -55,9 +59,25 @@ func ParseDeviceSelectors(values []string) ([]DeviceSelector, error) {
 	return selectors, nil
 }
 
-// Matches reports whether the selector names backend's device selector.
+// Matches reports whether the selector names backend's device selector: by
+// runtime selector, or by stable identity ("pci:<address>[/<vendor>:<device>]",
+// "GPU-<uuid>"; see gpuid).
 func (selector DeviceSelector) Matches(backend Backend, runtimeSelector string) bool {
-	return selector.Backend == backend && (selector.Selector == "" || selector.Selector == runtimeSelector)
+	if selector.Backend != backend {
+		return false
+	}
+	if selector.Selector == "" || selector.Selector == runtimeSelector {
+		return true
+	}
+	if !strings.HasPrefix(selector.Selector, "pci:") && !strings.HasPrefix(selector.Selector, "GPU-") {
+		return false
+	}
+	key, ok := gpuid.Default().Key(string(backend), runtimeSelector)
+	if !ok {
+		return false
+	}
+	return key == selector.Selector || key == "nvidia:"+selector.Selector ||
+		strings.HasPrefix(key, selector.Selector+"/")
 }
 
 // String is the selector as configured.

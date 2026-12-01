@@ -463,6 +463,7 @@ never counts. See `docs/operations/background-admission.md`.
 `VELVET_HARDWARE_DEVICES` lists the devices the server may use (empty: all sensed) and
 `VELVET_BACKGROUND_HARDWARE_DEVICE` pins background decodes to one of them, or to `software`;
 playback prefers the strongest healthy encoder (NVIDIA, AMF, QSV, VAAPI, VideoToolbox, v4l2m2m).
+Stable forms survive renumbering: `vaapi:pci:0000:00:02.0`, `nvidia:GPU-<uuid>` (see `nvidia-smi -L`).
 Background work (previews, sprites, stereo previews, seek videos) uses a device's GPU only
 where it is faster there: the first job of each source class (codec, bit depth, size) on a device
 times the operation's own graph on its source, on the GPU and in software (three alternated rounds,

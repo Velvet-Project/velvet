@@ -21,6 +21,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/testsupport/storagetest"
 
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
+	"github.com/Velvet-Project/velvet-server/internal/gpuid"
 	"github.com/Velvet-Project/velvet-server/internal/httpapi"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
@@ -32,7 +33,10 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(0)
 	}
-	os.Exit(m.Run())
+	restore := gpuid.Use(gpuid.Empty())
+	code := m.Run()
+	restore()
+	os.Exit(code)
 }
 
 func TestExternalPlayersAreAbsentUnlessEnabledAndRequireLogin(t *testing.T) {

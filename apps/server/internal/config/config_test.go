@@ -1022,6 +1022,25 @@ func TestPostgresDSNsThatMentionFilesAreAccepted(t *testing.T) {
 	}
 }
 
+// Stable PCI and UUID selectors load, and a background pin may use one.
+func TestLoadHardwareDeviceStableSelectors(t *testing.T) {
+	t.Setenv("VELVET_HARDWARE_DEVICES", "vaapi:pci:0000:00:02.0,nvidia:GPU-aaaa")
+	t.Setenv("VELVET_BACKGROUND_HARDWARE_DEVICE", "nvidia:GPU-aaaa")
+	configuration, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []hwgraph.DeviceSelector{{Backend: hwgraph.VAAPI, Selector: "pci:0000:00:02.0"},
+		{Backend: hwgraph.NVIDIA, Selector: "GPU-aaaa"}}
+	if len(configuration.HardwareDevices) != len(want) ||
+		configuration.HardwareDevices[0] != want[0] || configuration.HardwareDevices[1] != want[1] {
+		t.Fatalf("devices = %+v; want %+v", configuration.HardwareDevices, want)
+	}
+	if configuration.BackgroundHardwareDevice != want[1] {
+		t.Fatalf("background device = %+v", configuration.BackgroundHardwareDevice)
+	}
+}
+
 // Device selection is explicit. VELVET_HARDWARE_DEVICES lists the
 // GPUs the server may use, of any vendor, and VELVET_BACKGROUND_HARDWARE_DEVICE
 // pins background work to one of them, or to software.
