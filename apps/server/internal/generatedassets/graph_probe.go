@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -1193,6 +1194,7 @@ func (service *Service) WarmGraphProbes(ctx context.Context) {
 		stop := context.AfterFunc(prober.base, cancel)
 		defer stop()
 		breaker := service.hardwareDecode.process()
+		service.warnUnmatchedStableSelectors(service.sensedDevices(ctx))
 		devices, order := service.devicesByKey(ctx)
 		for _, key := range order {
 			if service.hardwareDecode.open(key) {
@@ -1208,6 +1210,30 @@ func (service *Service) WarmGraphProbes(ctx context.Context) {
 			}
 		}
 	}()
+}
+
+// warnUnmatchedStableSelectors logs each configured pci: or GPU- selector
+// that names no sensed device: a container that hides or reorders GPUs can
+// leave it naming nothing, or the wrong GPU.
+func (service *Service) warnUnmatchedStableSelectors(sensed []Capability) {
+	selectors := slices.Clone(service.config.HardwareDevices)
+	if pin := service.config.BackgroundDevice; pin.Backend != "" {
+		selectors = append(selectors, pin)
+	}
+	warned := map[string]bool{}
+	for _, selector := range selectors {
+		name := selector.String()
+		if warned[name] || (!strings.HasPrefix(selector.Selector, "pci:") && !strings.HasPrefix(selector.Selector, "GPU-")) {
+			continue
+		}
+		if !slices.ContainsFunc(sensed, func(capability Capability) bool {
+			return selector.Matches(hwgraph.Backend(capability.Backend), capability.RuntimeSelector)
+		}) {
+			warned[name] = true
+			slog.Warn("a configured stable GPU selector matches no sensed device; every GPU must be visible to "+
+				"the container in default order, or use the runtime selector", "selector", name)
+		}
+	}
 }
 
 // devicesByKey groups the allowed sensed capabilities by device key (VAAPI
