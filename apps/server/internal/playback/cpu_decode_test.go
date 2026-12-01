@@ -201,3 +201,44 @@ func TestFallbacksGoStraightToSoftwareWithoutAProvenCPUDecodeGraph(t *testing.T)
 		})
 	}
 }
+
+// TestASlowCPUDecodeBlamesNeitherTheFileNorTheGPU: a CPU-decode run that
+// writes nothing before the first-output deadline goes to software and
+// trips nothing; the CPU decoder, not the GPU, is the likely cause.
+func TestASlowCPUDecodeBlamesNeitherTheFileNorTheGPU(t *testing.T) {
+	fixture := newStallFixture(t, "exec sleep 60")
+	eightKSession(t, &fixture)
+	fixture.work.Session.BlobID = "blob-8k"
+	repository := newStallRepository(fixture.work)
+	breaker := intelBreaker()
+	device := hardwarestall.DeviceKey("vaapi", intelNode)
+	held, err := breaker.DecodeSlots().AcquireInteractive(context.Background(), device,
+		hardwarestall.DecodeClassHEVCBeyondUHD, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held()
+	service := fixture.service(t, repository, DeliveryConfig{HardwareStall: breaker, FirstOutputDeadline: time.Second,
+		CPUDecodeReady: func(executor, selector string) bool { return executor == "vaapi" && selector == intelNode }})
+	if err := service.Start(context.Background(), "slow-cpu-decode"); err != nil {
+		t.Fatal(err)
+	}
+	awaitPackage(t, repository, 30*time.Second)
+	if hardware, software := fixture.runs(t); hardware != 1 || software != 1 {
+		t.Fatalf("runs = %d hardware, %d software; want the CPU-decode run, then software", hardware, software)
+	}
+	invocations, _ := os.ReadFile(fixture.invocations)
+	if strings.Contains(string(invocations), "-hwaccel ") {
+		t.Fatalf("a run decoded on the GPU: %s", invocations)
+	}
+	breaker.Wait()
+	if breaker.Open(device) || breaker.FileExcluded("blob-8k") {
+		t.Fatalf("device open %t, file quarantined %t; want neither", breaker.Open(device), breaker.FileExcluded("blob-8k"))
+	}
+	if state := breaker.State(); len(state.Open) != 0 || state.LastPlaybackStall != nil {
+		t.Fatalf("a slow CPU decode was blamed: %+v", state)
+	}
+	if _, _, executors := repository.snapshot(); !slices.Equal(executors, []string{"software"}) {
+		t.Fatalf("session executors = %v; want software", executors)
+	}
+}

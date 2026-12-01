@@ -838,8 +838,10 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 		if ctx.Err() != nil {
 			return false, ctx.Err()
 		}
+		// Trip only on device evidence: the CPU decoder is the likely cause
+		// of a plain stall.
 		var stall *hardwareStallError
-		if errors.As(err, &stall) {
+		if errors.As(err, &stall) && (stall.abandoned || stall.decodeError != nil) {
 			service.tripHardwareStall(session, stall)
 		}
 		if publisher != nil && publisher.started {
