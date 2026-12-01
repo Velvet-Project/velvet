@@ -817,8 +817,8 @@ func (database *Database) DeleteExpiredPlaybackSession(ctx context.Context, id s
 
 func validPlaybackResourceKind(value string) bool {
 	switch value {
-	case "master", "media", "iframe_manifest", "init", "segment", "caption_manifest", "caption", "artwork",
-		"timed_action":
+	case "master", "media", "iframe_manifest", "init", "segment", "caption_manifest", "caption", "chapters",
+		"artwork", "timed_action":
 		return true
 	default:
 		return false

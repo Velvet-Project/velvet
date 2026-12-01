@@ -343,7 +343,7 @@ func deviceDownloadContent(resources []storage.PlaybackResource) (string, int64)
 // the downloaded HLS stream.
 func deviceDownloadResourceKind(kind string) bool {
 	switch kind {
-	case "master", "media", "iframe_manifest", "init", "segment", "caption_manifest", "caption":
+	case "master", "media", "iframe_manifest", "init", "segment", "caption_manifest", "caption", "chapters":
 		return true
 	}
 	return false

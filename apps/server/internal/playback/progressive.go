@@ -27,6 +27,8 @@ type packagePublisher struct {
 	names            map[string]namedPlaybackResource
 	checksums        map[string]string
 	iframes          *iframeIndex
+	chapters         []byte
+	chaptersRead     bool
 	published        map[string]string
 	timed            []storage.CreatePlaybackResourceParams
 	last             string
@@ -256,6 +258,11 @@ func (p *packagePublisher) publish(ctx context.Context, final bool) error {
 			return err
 		}
 	}
+	// Read once per viewer, so every snapshot lists the same document.
+	if !p.chaptersRead {
+		p.chapters, p.chaptersRead = p.service.sessionChapters(ctx, p.session), true
+	}
+	stageChapters(snapshot, p.chapters)
 	resources, err := rewritePlaybackSnapshot(ctx, p.session.ID, snapshot, p.session.Bitrate, p.names, p.checksums, p.iframes,
 		playbackStreamPlan(p.session).ExpectedDurationMS,
 		p.session.StartPositionMS)

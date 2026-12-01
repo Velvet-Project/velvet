@@ -45,6 +45,9 @@ For scrub thumbnails in system players, the master also lists an I-frame playlis
 (`EXT-X-I-FRAME-STREAM-INF`) of byte ranges over each segment's leading keyframe. It needs no extra
 encode, grows with the media playlist, and covers AVC and HEVC. If a segment cannot be parsed, the
 master omits it.
+When the scene has markers, the master also lists them as chapters in Apple's JSON format
+(`EXT-X-SESSION-DATA:DATA-ID="com.apple.hls.chapters"`). Times use the edition's marker timings on
+scene time, titles use language `und`, and it is listed only when published with that master.
 Seeking beyond produced media still waits for encoding. Cold source hashing, encoder throughput,
 storage speed and existing keyframe spacing remain real startup limits.
 

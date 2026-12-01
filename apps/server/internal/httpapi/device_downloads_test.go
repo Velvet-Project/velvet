@@ -120,17 +120,20 @@ func (fixture deviceDownloadFixture) publish(sessionID string) map[string]string
 		return hex.EncodeToString(digest[:16])
 	}
 	ids := map[string]string{"master": id("master"), "media": id("media"), "init": id("init"),
-		"segment1": id("segment1"), "segment2": id("segment2")}
+		"segment1": id("segment1"), "segment2": id("segment2"), "chapters": id("chapters")}
 	base := "/api/v1/playback-sessions/" + sessionID + "/resources/"
 	bodies := map[string]string{
-		"master": "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-STREAM-INF:BANDWIDTH=1200000,AVERAGE-BANDWIDTH=1000000\n" + base + ids["media"] + "\n",
+		"master": "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-SESSION-DATA:DATA-ID=\"com.apple.hls.chapters\",URI=\"" + base + ids["chapters"] + "\"\n" +
+			"#EXT-X-STREAM-INF:BANDWIDTH=1200000,AVERAGE-BANDWIDTH=1000000\n" + base + ids["media"] + "\n",
 		"media": "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:2\n#EXT-X-PLAYLIST-TYPE:EVENT\n#EXT-X-MAP:URI=\"" + base + ids["init"] + "\"\n" +
 			"#EXTINF:2.000,\n" + base + ids["segment1"] + "\n#EXTINF:2.000,\n" + base + ids["segment2"] + "\n#EXT-X-ENDLIST\n",
 		"init": "init-bytes", "segment1": "first-segment-bytes", "segment2": "second-segment-bytes",
+		"chapters": `[{"chapter":1,"start-time":0,"titles":[{"language":"und","title":"Intro"}]}]`,
 	}
-	kinds := map[string]string{"master": "master", "media": "media", "init": "init", "segment1": "segment", "segment2": "segment"}
+	kinds := map[string]string{"master": "master", "media": "media", "init": "init", "segment1": "segment", "segment2": "segment",
+		"chapters": "chapters"}
 	types := map[string]string{"master": "application/vnd.apple.mpegurl", "media": "application/vnd.apple.mpegurl",
-		"init": "video/mp4", "segment1": "video/iso.segment", "segment2": "video/iso.segment"}
+		"init": "video/mp4", "segment1": "video/iso.segment", "segment2": "video/iso.segment", "chapters": "application/json"}
 	if err := os.MkdirAll(filepath.Join(fixture.root, sessionID), 0o750); err != nil {
 		fixture.t.Fatal(err)
 	}
@@ -138,7 +141,7 @@ func (fixture deviceDownloadFixture) publish(sessionID string) map[string]string
 		fixture.t.Fatal(err)
 	}
 	resources := []storage.CreatePlaybackResourceParams{}
-	for _, name := range []string{"master", "media", "init", "segment1", "segment2"} {
+	for _, name := range []string{"master", "media", "init", "segment1", "segment2", "chapters"} {
 		key := sessionID + "/" + ids[name]
 		if err := os.WriteFile(filepath.Join(fixture.root, key), []byte(bodies[name]), 0o600); err != nil {
 			fixture.t.Fatal(err)
@@ -213,6 +216,14 @@ func TestDeviceDownloadPackagesACompleteVODStreamBehindItsLink(t *testing.T) {
 		strings.Contains(body, "/api/v1/") || !strings.Contains(body, `URI="`+ids["init"]+`"`) ||
 		media.Header().Get("Cache-Control") != "private, no-store" {
 		t.Fatalf("media playlist is not a complete relative VOD playlist: %q", body)
+	}
+	// Chapters ride along, relative to the link like every other file.
+	if !strings.Contains(master, `#EXT-X-SESSION-DATA:DATA-ID="com.apple.hls.chapters",URI="`+ids["chapters"]+`"`) {
+		t.Fatalf("master lost its chapters: %q", master)
+	}
+	chapters := fetch(t, fixture.handler, http.MethodGet, directory+ids["chapters"], nil, http.StatusOK)
+	if chapters.Header().Get("Content-Type") != "application/json" || !strings.HasPrefix(chapters.Body.String(), `[{"chapter":1`) {
+		t.Fatalf("chapters through the link: %v %q", chapters.Header(), chapters.Body.String())
 	}
 	partial := fetch(t, fixture.handler, http.MethodGet, directory+ids["segment1"], map[string]string{"Range": "bytes=0-4"}, http.StatusPartialContent)
 	if partial.Body.String() != "first" {

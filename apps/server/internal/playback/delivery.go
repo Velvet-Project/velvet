@@ -556,6 +556,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 	if publisher != nil {
 		return publisher.publish(ctx, true)
 	}
+	stageChapters(stageRoot, service.sessionChapters(ctx, work.Session))
 	resources, err := rewritePlaybackSnapshot(ctx, sessionID, stageRoot, work.Session.Bitrate,
 		make(map[string]namedPlaybackResource), cachedChecksums(cachedRoot), nil, playbackStreamPlan(work.Session).ExpectedDurationMS,
 		work.Session.StartPositionMS)
@@ -1306,6 +1307,17 @@ func rewritePlaybackSnapshot(ctx context.Context, sessionID, root string, bitrat
 	}
 	captioned := false
 	masterPrefix := "#EXTM3U\n#EXT-X-VERSION:7\n"
+	// Listed only when staged, valid and published with this master.
+	if stagedChapters(root) {
+		chapters, err := named("chapters", 0, chaptersStageName)
+		if err != nil {
+			return nil, err
+		}
+		if os.Rename(filepath.Join(root, chaptersStageName), filepath.Join(root, chapters.newName)) == nil {
+			masterPrefix += chaptersSessionData("/api/v1/playback-sessions/" + sessionID + "/resources/" + chapters.id)
+			all = append(all, chapters)
+		}
+	}
 	captionPath := filepath.Join(root, "captions.vtt")
 	// A full caption track must not inherit the first video snapshot's duration.
 	if duration := float64(durationMS) / 1000; duration > totalDuration {
@@ -1414,6 +1426,9 @@ func playbackNamedResource(kind string, sequence int, oldName string) (struct {
 	} else if kind == "caption" {
 		extension = ".vtt"
 		contentType = "text/vtt; charset=utf-8"
+	} else if kind == "chapters" {
+		extension = ".json"
+		contentType = "application/json"
 	}
 	return struct {
 		id, kind, oldName, newName, contentType string
