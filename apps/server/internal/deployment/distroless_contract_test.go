@@ -67,7 +67,8 @@ func TestServerImageIsDistrolessAndChecked(t *testing.T) {
 	for _, fragment := range []struct{ stage, body, text string }{
 		{"runtime-rootfs", rootfsStage, "COPY --from=build /out/velvet-server /velvet-server"},
 		{"runtime-rootfs", rootfsStage, "COPY --chown=65532:65532 --from=build /data /data"},
-		{"runtime-check", check, "COPY --from=runtime-rootfs / /rootfs"},
+		// Bind-mounted read-only, so the checked rootfs is the one the image ships.
+		{"runtime-check", check, "RUN --mount=type=bind,from=runtime-rootfs,target=/rootfs"},
 		{"runtime-check", check, "check-rootfs /rootfs /out"},
 		// The base's FFmpeg is the one this server expects, and runs as the image's user.
 		{"runtime-check", check, "COPY internal/buildinfo/ffmpeg.lock.json /tmp/ffmpeg.lock.json"},
