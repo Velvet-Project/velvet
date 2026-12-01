@@ -33,12 +33,13 @@ package hardwarestall
 
 import (
 	"fmt"
-	"github.com/Velvet-Project/velvet-server/internal/gpuid"
 	"log/slog"
 	"slices"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Velvet-Project/velvet-server/internal/gpuid"
 )
 
 // DefaultCooldown is how long a device stays paused after a stall. A GPU
