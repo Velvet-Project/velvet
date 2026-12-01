@@ -62,7 +62,7 @@ func (config *Config) loadPlaybackStall() error {
 	if config.PlaybackSoftwareThreads, err = intFromEnv("VELVET_PLAYBACK_SOFTWARE_THREADS", 0); err != nil {
 		return err
 	}
-	if config.PlaybackVOD, err = boolFromEnv("VELVET_PLAYBACK_VOD", false); err != nil {
+	if config.PlaybackVOD, err = boolFromEnv("VELVET_PLAYBACK_VOD", true); err != nil {
 		return err
 	}
 	return nil

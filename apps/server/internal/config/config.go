@@ -167,7 +167,7 @@ type Config struct {
 	// transcode; 0 is every CPU the server may use.
 	PlaybackSoftwareThreads int
 	// PlaybackVOD lists a transcode's whole duration up front and encodes
-	// segments on demand (VELVET_PLAYBACK_VOD); off by default.
+	// segments on demand (VELVET_PLAYBACK_VOD); on by default.
 	PlaybackVOD bool
 	// FingerprintSlowSeekBudget bounds the software accurate-seek fallback
 	// of one pHash (VELVET_FINGERPRINT_SLOW_SEEK_BUDGET); zero is

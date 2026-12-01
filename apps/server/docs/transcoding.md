@@ -57,7 +57,7 @@ storage speed and existing keyframe spacing remain real startup limits.
 
 ## On-demand VOD (`VELVET_PLAYBACK_VOD`)
 
-Off by default. When on, a stream session that transcodes video, from a seekable container (not
+On by default (`VELVET_PLAYBACK_VOD=false` turns it off). A stream session that transcodes video, from a seekable container (not
 MPEG-TS or MPEG-PS) and up to 5 hours long, publishes a complete VOD playlist up front: every 2 s
 segment of the whole duration, `EXT-X-PLAYLIST-TYPE:VOD` and `EXT-X-ENDLIST`. The planner converts
 its copied audio to AAC, as for a later start; without AAC the session keeps the EVENT playlist.
