@@ -1,6 +1,20 @@
 # Exceptions to the release vulnerability gate for the Alpine data-init helper image in
 # scripts/deps/third-party-images.txt, and for no other image (scripts/deps/trivy-scan.sh scans each
-# listed image with only its own scripts/deps/trivyignore/<repository>.yaml). None: a finding here
-# is fixed by moving to the newest patch release of the same major version. An entry follows the
-# rules in scripts/deps/trivyignore/postgres.yaml's header.
-vulnerabilities: []
+# listed image with only its own scripts/deps/trivyignore/<repository>.yaml). A finding here
+# is fixed by moving to the newest patch release of the same major version when one exists. An
+# entry follows the rules in scripts/deps/trivyignore/postgres.yaml's header.
+vulnerabilities:
+  - id: CVE-2026-107494
+    expired_at: 2027-01-01
+    statement: >-
+      OpenSSL QUIC denial of service in the Alpine 3.24 image (Alpine 3.24's openssl 3.5.9-r0).
+      Alpine has the fix (3.5.10-r0), but the newest Alpine 3.24 image has not been rebuilt with it
+      yet. The data-init helper only sets directory ownership once at start and does no networking.
+      Remove this entry once the image ships the fixed OpenSSL.
+  - id: CVE-2026-124709
+    expired_at: 2027-01-01
+    statement: >-
+      OpenSSL QUIC denial of service in the Alpine 3.24 image (Alpine 3.24's openssl 3.5.9-r0).
+      Alpine has the fix (3.5.10-r0), but the newest Alpine 3.24 image has not been rebuilt with it
+      yet. The data-init helper only sets directory ownership once at start and does no networking.
+      Remove this entry once the image ships the fixed OpenSSL.

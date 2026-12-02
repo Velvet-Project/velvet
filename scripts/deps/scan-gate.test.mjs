@@ -189,8 +189,14 @@ test('the real list passes no Postgres exception to the Valkey or Alpine scans',
     const repository = image.replace(/@.*/, '').replace(/:[^/]*$/, '');
     assert.equal(ignorefile, `scripts/deps/trivyignore/${repository}.yaml`, image);
     if (repository === 'postgres') continue;
-    const ids = readFileSync(join(root, ignorefile), 'utf8').match(/CVE-\d+-\d+|GHSA-[\w-]+/g) ?? [];
-    assert.deepEqual(ids.filter((id) => postgresIds.has(id)), [], `${image} gets none of Postgres's exceptions`);
+    // A CVE in both images is allowed only with this file's own statement, not a copied Postgres one.
+    const text = readFileSync(join(root, ignorefile), 'utf8');
+    const copied = (text.match(/CVE-\d+-\d+|GHSA-[\w-]+/g) ?? []).filter((id) => {
+      if (!postgresIds.has(id)) return false;
+      const entry = text.slice(text.indexOf(`id: ${id}`)).split(/\n  - id: /)[0];
+      return /Postgres/i.test(entry);
+    });
+    assert.deepEqual(copied, [], `${image} gets none of Postgres's exceptions`);
   }
 });
 

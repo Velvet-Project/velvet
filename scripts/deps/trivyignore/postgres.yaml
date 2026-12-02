@@ -381,3 +381,19 @@ vulnerabilities:
       does no networking, TLS or certificate work and parses no untrusted input, only the
       entrypoint's own arguments. Remove this entry once the Postgres 17 image ships a gosu built
       with a fixed Go.
+  - id: CVE-2026-107494
+    expired_at: 2027-01-01
+    statement: >-
+      OpenSSL QUIC denial of service in the Postgres 17 image (Alpine 3.24's openssl 3.5.9-r0).
+      Alpine has the fix (3.5.10-r0), but the newest Postgres 17 image has not been rebuilt with it
+      yet. PostgreSQL uses OpenSSL only for TLS over TCP, never QUIC, and only the Velvet server
+      reaches the database, on its private network. Remove this entry once the image ships the fixed
+      OpenSSL.
+  - id: CVE-2026-124709
+    expired_at: 2027-01-01
+    statement: >-
+      OpenSSL QUIC denial of service in the Postgres 17 image (Alpine 3.24's openssl 3.5.9-r0).
+      Alpine has the fix (3.5.10-r0), but the newest Postgres 17 image has not been rebuilt with it
+      yet. PostgreSQL uses OpenSSL only for TLS over TCP, never QUIC, and only the Velvet server
+      reaches the database, on its private network. Remove this entry once the image ships the fixed
+      OpenSSL.
