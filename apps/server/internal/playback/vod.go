@@ -470,6 +470,26 @@ func (vod *vodRunner) pending(sessionID string, all bool) ([]int, bool) {
 	return indexes, !missing
 }
 
+// producedSegments are the produced segments' sizes in stage and listed
+// durations, for the master's bandwidth.
+func (vod *vodRunner) producedSegments(stage string) []hlsSegment {
+	vod.mu.Lock()
+	indexes := make([]int, 0, len(vod.produced))
+	for index, done := range vod.produced {
+		if done && index < len(vod.layout) {
+			indexes = append(indexes, index)
+		}
+	}
+	vod.mu.Unlock()
+	segments := make([]hlsSegment, 0, len(indexes))
+	for _, index := range indexes {
+		if info, err := os.Stat(filepath.Join(stage, vodSegmentName(index))); err == nil {
+			segments = append(segments, hlsSegment{bytes: info.Size(), seconds: float64(vod.layout[index]) / 1000})
+		}
+	}
+	return segments
+}
+
 func (vod *vodRunner) markPublished(sessionID string, indexes []int) {
 	vod.mu.Lock()
 	defer vod.mu.Unlock()

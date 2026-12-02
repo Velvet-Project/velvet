@@ -330,7 +330,7 @@ func expectMaster(t *testing.T, root string, resources []storage.CreatePlaybackR
 }
 
 func TestMasterStreamListsEveryCodec(t *testing.T) {
-	const prefix = "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-STREAM-INF:BANDWIDTH=1200000,AVERAGE-BANDWIDTH=1000000,"
+	const prefix = "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-STREAM-INF:BANDWIDTH=%d,AVERAGE-BANDWIDTH=%d,"
 	const media = "/api/v1/playback-sessions/session/resources/{media}\n"
 	const iframe = "#EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=%d,AVERAGE-BANDWIDTH=%d,"
 	const iframeURI = `URI="/api/v1/playback-sessions/session/resources/{iframe}"` + "\n"
@@ -371,7 +371,7 @@ func TestMasterStreamListsEveryCodec(t *testing.T) {
 // An entry the parser does not know leaves the master as before I-frames:
 // no codecs, no resolution and no I-frame playlist.
 func TestMasterWithoutCompleteCodecsListsNoIFrames(t *testing.T) {
-	const want = "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-STREAM-INF:BANDWIDTH=1200000,AVERAGE-BANDWIDTH=1000000\n" +
+	const want = "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-STREAM-INF:BANDWIDTH=%d,AVERAGE-BANDWIDTH=%d\n" +
 		"/api/v1/playback-sessions/session/resources/{media}\n"
 	for _, entry := range []string{"mp4a", "avc1"} {
 		t.Run(entry, func(t *testing.T) {

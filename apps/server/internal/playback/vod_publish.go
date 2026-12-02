@@ -151,7 +151,8 @@ func (p *packagePublisher) publishVOD(ctx context.Context, final bool) error {
 	// init must match it), and it exists before the first publication.
 	codecs, width, height := streamAttributes(p.raw, map[int]string{0: "init.mp4"}, p.iframes)
 	durationMS := playbackStreamPlan(p.session).ExpectedDurationMS
-	resources, err := finishPlaybackSnapshot(ctx, p.session.ID, snapshot, p.session.Bitrate, p.named, p.vodLines,
+	rate := masterBandwidth(expectedBandwidth(p.session), vod.producedSegments(p.raw), complete)
+	resources, err := finishPlaybackSnapshot(ctx, p.session.ID, snapshot, rate, p.named, p.vodLines,
 		fresh, iframe, iframeErr, codecs, width, height, p.checksums, float64(durationMS)/1000, durationMS)
 	if err != nil {
 		return err

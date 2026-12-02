@@ -589,7 +589,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		return publisher.publish(ctx, true)
 	}
 	stageChapters(stageRoot, service.sessionChapters(ctx, work.Session))
-	resources, err := rewritePlaybackSnapshot(ctx, sessionID, stageRoot, work.Session.Bitrate,
+	resources, err := rewritePlaybackSnapshot(ctx, sessionID, stageRoot, expectedBandwidth(work.Session),
 		make(map[string]namedPlaybackResource), cachedChecksums(cachedRoot), nil, playbackStreamPlan(work.Session).ExpectedDurationMS,
 		work.Session.StartPositionMS)
 	if err != nil {
@@ -1351,7 +1351,9 @@ func hlsSegmentDuration(line string) (float64, error) {
 	return duration, nil
 }
 
-func rewritePlaybackSnapshot(ctx context.Context, sessionID, root string, bitrate int64,
+// rewritePlaybackSnapshot publishes the package in root; expected is the
+// output's expected average bitrate (expectedBandwidth), zero unknown.
+func rewritePlaybackSnapshot(ctx context.Context, sessionID, root string, expected int64,
 	names map[string]namedPlaybackResource, checksums map[string]string, iframes *iframeIndex,
 	durationMS, startMS int64) ([]storage.CreatePlaybackResourceParams, error) {
 	named := func(kind string, sequence int, name string) (namedPlaybackResource, error) {
@@ -1365,6 +1367,9 @@ func rewritePlaybackSnapshot(ctx context.Context, sessionID, root string, bitrat
 		return resource, err
 	}
 	playlistPath := filepath.Join(root, "media.m3u8")
+	// What the produced segments measure; unmeasurable media keeps the
+	// expected rate.
+	measured, _ := measureHLSSegments(root)
 	file, err := os.Open(playlistPath)
 	if err != nil {
 		return nil, fmt.Errorf("open generated media manifest: %w", err)
@@ -1438,7 +1443,8 @@ func rewritePlaybackSnapshot(ctx context.Context, sessionID, root string, bitrat
 	if err := os.Remove(playlistPath); err != nil {
 		return nil, fmt.Errorf("remove internal media manifest: %w", err)
 	}
-	return finishPlaybackSnapshot(ctx, sessionID, root, bitrate, named, lines, resourcesByName, iframeVariant, iframeErr,
+	rate := masterBandwidth(expected, measured, slices.Contains(lines, "#EXT-X-ENDLIST"))
+	return finishPlaybackSnapshot(ctx, sessionID, root, rate, named, lines, resourcesByName, iframeVariant, iframeErr,
 		codecs, width, height, checksums, totalDuration, durationMS)
 }
 
@@ -1446,7 +1452,7 @@ func rewritePlaybackSnapshot(ctx context.Context, sessionID, root string, bitrat
 // opaque names and writes its media playlist (lines), I-frame playlist,
 // captions, chapters and master. codecs, width and height are the stream
 // line's (from streamAttributes); the I-frame line is written only if it fits.
-func finishPlaybackSnapshot(ctx context.Context, sessionID, root string, bitrate int64,
+func finishPlaybackSnapshot(ctx context.Context, sessionID, root string, rate bandwidth,
 	named func(string, int, string) (namedPlaybackResource, error), lines []string,
 	resourcesByName map[string]namedPlaybackResource, iframeVariant iframeVariant, iframeErr error,
 	codecs string, width, height int,
@@ -1538,11 +1544,7 @@ func finishPlaybackSnapshot(ctx context.Context, sessionID, root string, bitrate
 		all = append(all, captionManifest, caption)
 		captioned = true
 	}
-	if bitrate < 1 {
-		bitrate = 1_000_000
-	}
-	peakBitrate := bitrate + bitrate/5
-	masterBody := masterPrefix + streamInf(peakBitrate, bitrate, codecs, width, height, captioned) +
+	masterBody := masterPrefix + streamInf(rate.peak, rate.average, codecs, width, height, captioned) +
 		"/api/v1/playback-sessions/" + sessionID + "/resources/" + media.id + "\n" + iframeLine
 	if err := os.WriteFile(filepath.Join(root, master.newName), []byte(masterBody), 0o640); err != nil {
 		return nil, fmt.Errorf("write opaque master manifest: %w", err)

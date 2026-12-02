@@ -259,7 +259,7 @@ func (p *packagePublisher) publish(ctx context.Context, final bool) error {
 		p.chapters, p.chaptersRead = p.service.sessionChapters(ctx, p.session), true
 	}
 	stageChapters(snapshot, p.chapters)
-	resources, err := rewritePlaybackSnapshot(ctx, p.session.ID, snapshot, p.session.Bitrate, p.names, p.checksums, p.iframes,
+	resources, err := rewritePlaybackSnapshot(ctx, p.session.ID, snapshot, expectedBandwidth(p.session), p.names, p.checksums, p.iframes,
 		playbackStreamPlan(p.session).ExpectedDurationMS,
 		p.session.StartPositionMS)
 	if err != nil {

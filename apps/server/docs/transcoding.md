@@ -45,6 +45,11 @@ For scrub thumbnails in system players, the master also lists an I-frame playlis
 (`EXT-X-I-FRAME-STREAM-INF`) of byte ranges over each segment's leading keyframe. It needs no extra
 encode, grows with the media playlist, and covers AVC and HEVC. If a segment cannot be parsed, the
 master omits it.
+The master's `BANDWIDTH` and `AVERAGE-BANDWIDTH` describe the delivered output, video and audio.
+A finished package declares what its segments measure (the peak over segments of at least 1 s).
+While a package grows, the average is the expected output (a conversion's target plus its audio, or
+the source's rate for copied video) until 30 s of media is measured, and the peak keeps 25% headroom
+over it: players read the master once, usually before most segments exist.
 When the scene has markers, the master also lists them as chapters in Apple's JSON format
 (`EXT-X-SESSION-DATA:DATA-ID="com.apple.hls.chapters"`). Times use the edition's marker timings on
 scene time, and it is listed only when published with that master. Each title is listed in its

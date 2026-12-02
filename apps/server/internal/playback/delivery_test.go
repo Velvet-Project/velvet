@@ -369,7 +369,8 @@ func TestPlaybackDeliveryUsesCodecCopyFailsOverAndPublishesOnlyOpaqueURLs(t *tes
 	masterBytes, err := os.ReadFile(filepath.Join(persistentRoot, filepath.FromSlash(master.StorageKey)))
 	if err != nil || strings.Contains(string(masterBytes), "media.m3u8") ||
 		!strings.Contains(string(masterBytes), "/resources/") ||
-		!strings.Contains(string(masterBytes), "BANDWIDTH=1200000,AVERAGE-BANDWIDTH=1000000") {
+		// The complete package's measured rate: 13 bytes over 6 s.
+		!strings.Contains(string(masterBytes), "BANDWIDTH=18,AVERAGE-BANDWIDTH=18") {
 		t.Fatalf("master manifest was not rewritten: %q err=%v", masterBytes, err)
 	}
 	mediaBytes, err := os.ReadFile(filepath.Join(persistentRoot, filepath.FromSlash(media.StorageKey)))
