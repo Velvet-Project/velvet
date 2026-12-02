@@ -55,9 +55,6 @@ const (
 	vodStartTolerance = time.Second
 	// vodStopAll asks the current run to stop with nothing left to encode.
 	vodStopAll = -2
-	// vodIFrameInterval spaces rewrites of a growing I-frame playlist, which
-	// lists the whole title.
-	vodIFrameInterval = 10 * time.Second
 )
 
 // vodSegmentWait bounds one request's wait, under common player timeouts
@@ -76,6 +73,8 @@ var (
 	ErrSegmentBeyondEnd = errors.New("on-demand segment lies beyond the media")
 
 	errVODRestart = errors.New("on-demand encoder restart")
+
+	errVODIFramesIncomplete = errors.New("on-demand package is not complete")
 )
 
 // vodLayout lists the duration in milliseconds of each segment of a title of
@@ -591,35 +590,28 @@ func vodPlaylist(sessionID string, layout []int64, startMS int64, initID string,
 	return append(lines, "#EXT-X-ENDLIST")
 }
 
-// vodIFrameLines is the media playlist the I-frame playlist is built from:
-// produced segments by their stage names, the others as gaps. It ends only
-// once every segment exists. It returns the lines and their init and segment
-// stage names by line.
-func vodIFrameLines(sessionID string, layout []int64, produced map[int]bool, complete bool, initURI string,
+// vodIFrameLines is the media playlist the I-frame playlist of a complete
+// on-demand package is built from, by stage names. Before every segment
+// exists there is none: AVFoundation loads an I-frame playlist's EXT-X-GAP
+// entries anyway (a 404 fails the item), and trick play past the end of a
+// shorter one fails it too. Without one, it fast-forwards on full segments.
+// It returns the lines and their init and segment stage names by line.
+func vodIFrameLines(layout []int64, initURI string,
 	segmentURI func(int) string) ([]string, map[int]string, map[int]string) {
 	target := int64(2)
 	for _, length := range layout {
 		target = max(target, int64(math.Round(float64(length)/1000)))
 	}
-	lines := []string{"#EXTM3U", "#EXT-X-TARGETDURATION:" + strconv.FormatInt(target, 10), "#EXT-X-MEDIA-SEQUENCE:0"}
-	if complete {
-		lines = append(lines, "#EXT-X-PLAYLIST-TYPE:VOD")
-	}
+	lines := []string{"#EXTM3U", "#EXT-X-TARGETDURATION:" + strconv.FormatInt(target, 10), "#EXT-X-MEDIA-SEQUENCE:0",
+		"#EXT-X-PLAYLIST-TYPE:VOD"}
 	inits, segments := map[int]string{len(lines): "init.mp4"}, map[int]string{}
 	lines = append(lines, `#EXT-X-MAP:URI="`+initURI+`"`)
 	for index, length := range layout {
 		lines = append(lines, fmt.Sprintf("#EXTINF:%.3f,", float64(length)/1000))
-		if produced[index] {
-			segments[len(lines)] = vodSegmentName(index)
-			lines = append(lines, segmentURI(index))
-		} else {
-			lines = append(lines, "#EXT-X-GAP", gapSegmentURI(sessionID))
-		}
+		segments[len(lines)] = vodSegmentName(index)
+		lines = append(lines, segmentURI(index))
 	}
-	if complete {
-		lines = append(lines, "#EXT-X-ENDLIST")
-	}
-	return lines, inits, segments
+	return append(lines, "#EXT-X-ENDLIST"), inits, segments
 }
 
 // initSignature is what must match between runs' inits: each track's

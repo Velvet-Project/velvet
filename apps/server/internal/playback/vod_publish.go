@@ -138,26 +138,21 @@ func (p *packagePublisher) publishVOD(ctx context.Context, final bool) error {
 		p.chapters, p.chaptersRead = p.service.sessionChapters(ctx, p.session), true
 	}
 	stageChapters(snapshot, p.chapters)
-	if complete || p.vodIFrameAt.IsZero() || time.Since(p.vodIFrameAt) >= vodIFrameInterval {
-		all, _ := vod.pending(p.session.ID, true)
-		produced := make(map[int]bool, len(all))
-		for _, index := range all {
-			produced[index] = true
-		}
+	// The I-frame playlist is listed only once every segment exists (see
+	// vodIFrameLines). Built from the stage; a failure only omits it.
+	iframe, iframeErr := iframeVariant{}, errVODIFramesIncomplete
+	if complete {
 		prefix := "/api/v1/playback-sessions/" + p.session.ID + "/resources/"
-		lines, inits, segments := vodIFrameLines(p.session.ID, vod.layout, produced, complete, prefix+initResource.id,
+		lines, inits, segments := vodIFrameLines(vod.layout, prefix+initResource.id,
 			func(index int) string { return prefix + p.names[vodSegmentName(index)].id })
-		// Built from the stage, where every produced segment is; a failure
-		// only omits it.
-		p.vodIFrame, p.vodIFrameErr = buildIFramePlaylist(p.raw, lines, inits, segments, p.iframes)
-		p.vodIFrameAt = time.Now()
+		iframe, iframeErr = buildIFramePlaylist(p.raw, lines, inits, segments, p.iframes)
 	}
 	// The stage's init is the one every listed segment uses (each run's
 	// init must match it), and it exists before the first publication.
 	codecs, width, height := streamAttributes(p.raw, map[int]string{0: "init.mp4"}, p.iframes)
 	durationMS := playbackStreamPlan(p.session).ExpectedDurationMS
 	resources, err := finishPlaybackSnapshot(ctx, p.session.ID, snapshot, p.session.Bitrate, p.named, p.vodLines,
-		fresh, p.vodIFrame, p.vodIFrameErr, codecs, width, height, p.checksums, float64(durationMS)/1000, durationMS)
+		fresh, iframe, iframeErr, codecs, width, height, p.checksums, float64(durationMS)/1000, durationMS)
 	if err != nil {
 		return err
 	}

@@ -389,7 +389,13 @@ func TestVODPublishesTheWholeTitleAndEncodesOnDemand(t *testing.T) {
 	}
 	// The master written with the first segments already names the
 	// stream's codecs and resolution, from the stage's init.
-	assertVODStreamLine(t, readVODResource(t, root, repository.byKind("vod-b", "master")[0]))
+	firstMaster := readVODResource(t, root, repository.byKind("vod-b", "master")[0])
+	assertVODStreamLine(t, firstMaster)
+	// No I-frame playlist before every segment exists: AVFoundation would
+	// load its gaps, or fail trick play past its end.
+	if strings.Contains(firstMaster, "I-FRAME") || len(repository.byKind("vod-b", "iframe_manifest")) != 0 {
+		t.Fatalf("an incomplete on-demand package lists I-frames:\n%s", firstMaster)
+	}
 
 	await := func(session, id string) {
 		t.Helper()

@@ -186,27 +186,46 @@ func TestIFramePlaylistOmittedWhenSegmentsCannotBeParsed(t *testing.T) {
 	}
 }
 
-func TestIFramePlaylistKeepsOffsetGaps(t *testing.T) {
+// AVFoundation loads an I-frame playlist's EXT-X-GAP entries anyway and fails
+// on their 404, so an offset session, whose timeline starts with gaps, lists
+// no I-frame playlist. Its media playlist keeps the gaps, which players skip.
+func TestIFramePlaylistNeverListsOffsetGaps(t *testing.T) {
 	root := ffmpegStage(t, "-c:v", "libx264", "-pix_fmt", "yuv420p")
 	resources, err := rewritePlaybackSnapshot(context.Background(), "session", root, 1_000_000,
 		map[string]namedPlaybackResource{}, map[string]string{}, newIFrameIndex(), 0, 4000)
 	if err != nil {
 		t.Fatal(err)
 	}
-	iframe, ok := resourceOfKind(t, resources, "iframe_manifest")
-	if !ok {
-		t.Fatal("offset session has no I-frame manifest")
+	if iframe, ok := resourceOfKind(t, resources, "iframe_manifest"); ok {
+		t.Fatalf("offset session lists an I-frame playlist:\n%s", readResource(t, root, iframe))
 	}
-	body := readResource(t, root, iframe)
-	gap := "#EXTINF:2.000,\n#EXT-X-GAP\n" + gapSegmentURI("session") + "\n"
-	if strings.Count(body, gap) != 2 || strings.Contains(body, "#EXT-X-START") ||
-		strings.Index(body, "#EXT-X-BYTERANGE") < strings.LastIndex(body, "#EXT-X-GAP") {
-		t.Fatalf("offset I-frame playlist does not cover the scene timeline:\n%s", body)
+	media, _ := resourceOfKind(t, resources, "media")
+	if body := readResource(t, root, media); strings.Count(body, "#EXT-X-GAP") != 2 {
+		t.Fatalf("offset media playlist lost its gaps:\n%s", body)
 	}
 	master, _ := resourceOfKind(t, resources, "master")
 	if body := readResource(t, root, master); !strings.Contains(body,
-		`AVERAGE-BANDWIDTH=1000000,CODECS="avc1.64000c,mp4a.40.2",RESOLUTION=320x180`+"\n") {
-		t.Fatalf("offset master stream lacks its codecs:\n%s", body)
+		`CODECS="avc1.64000c,mp4a.40.2",RESOLUTION=320x180`+"\n") || strings.Contains(body, "I-FRAME") {
+		t.Fatalf("offset master stream lacks its codecs or lists I-frames:\n%s", body)
+	}
+}
+
+// A gap ends the I-frame list: what comes before it stays, without ENDLIST,
+// and nothing after it is listed.
+func TestIFramePlaylistStopsAtTheFirstGap(t *testing.T) {
+	root := ffmpegStage(t, "-c:v", "libx264", "-pix_fmt", "yuv420p")
+	lines := []string{"#EXTM3U", "#EXT-X-TARGETDURATION:2", "#EXT-X-PLAYLIST-TYPE:VOD", `#EXT-X-MAP:URI="i"`,
+		"#EXTINF:2.000,", "s0", "#EXTINF:2.000,", "#EXT-X-GAP", gapSegmentURI("session"), "#EXTINF:2.000,", "s1",
+		"#EXT-X-ENDLIST"}
+	variant, err := buildIFramePlaylist(root, lines, map[int]string{3: "init.mp4"},
+		map[int]string{5: "segment-000000.m4s", 10: "segment-000001.m4s"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(variant.body, "#EXT-X-BYTERANGE") != 1 || strings.Count(variant.body, "#EXTINF") != 1 ||
+		strings.Contains(variant.body, "GAP") || strings.Contains(variant.body, "/gap") ||
+		strings.Contains(variant.body, "ENDLIST") || strings.Contains(variant.body, "PLAYLIST-TYPE:VOD") {
+		t.Fatalf("I-frame playlist past a gap:\n%s", variant.body)
 	}
 }
 

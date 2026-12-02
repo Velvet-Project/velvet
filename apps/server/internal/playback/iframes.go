@@ -142,6 +142,11 @@ type iframeVariant struct {
 
 // buildIFramePlaylist derives the I-frame playlist from a rewritten media
 // playlist. inits and segments map line indexes to stage file names.
+//
+// It lists real segments only, from the first: AVFoundation loads the
+// EXT-X-GAP entries of an I-frame playlist anyway, and a 404 there fails the
+// item. A gap (an offset session's placeholders) ends the list, without
+// ENDLIST; an offset session therefore has none until its gaps are gone.
 func buildIFramePlaylist(root string, lines []string, inits, segments map[int]string,
 	index *iframeIndex) (iframeVariant, error) {
 	var variant iframeVariant
@@ -149,14 +154,25 @@ func buildIFramePlaylist(root string, lines []string, inits, segments map[int]st
 	haveTrack := false
 	out := make([]string, 0, len(lines)+len(segments))
 	duration, totalDuration, totalBytes := 0.0, 0.0, int64(0)
+	pending := -1 // the index in out of the EXTINF awaiting its segment
+	truncated := false
 	for i, line := range lines {
+		if !truncated && (line == "#EXT-X-GAP" || line != "" && !strings.HasPrefix(line, "#") && segments[i] == "") {
+			truncated = true
+			if pending >= 0 {
+				out = out[:pending]
+			}
+		}
+		if truncated {
+			continue
+		}
 		switch {
 		case line == "#EXTM3U":
 			// Version 7 covers fMP4, byte ranges and I-frames only.
 			out = append(out, line, "#EXT-X-VERSION:7", "#EXT-X-I-FRAMES-ONLY")
 		case strings.HasPrefix(line, "#EXT-X-TARGETDURATION:"), strings.HasPrefix(line, "#EXT-X-MEDIA-SEQUENCE:"),
 			strings.HasPrefix(line, "#EXT-X-PLAYLIST-TYPE:"), line == "#EXT-X-DISCONTINUITY",
-			line == "#EXT-X-GAP", line == "#EXT-X-ENDLIST":
+			line == "#EXT-X-ENDLIST":
 			out = append(out, line)
 		case strings.HasPrefix(line, "#EXT-X-MAP:"):
 			next := index.init(filepath.Join(root, inits[i]), inits[i]).video
@@ -175,14 +191,11 @@ func buildIFramePlaylist(root string, lines []string, inits, segments map[int]st
 				return variant, err
 			}
 			duration = value
+			pending = len(out)
 			out = append(out, line)
 		case line != "" && !strings.HasPrefix(line, "#"):
-			name, real := segments[i]
-			if !real {
-				// An offset session's gap placeholder.
-				out = append(out, line)
-				continue
-			}
+			name := segments[i]
+			pending = -1
 			if !haveTrack || duration <= 0 {
 				return variant, errors.New("segment precedes its init or duration")
 			}
@@ -196,6 +209,10 @@ func buildIFramePlaylist(root string, lines []string, inits, segments map[int]st
 			variant.peak = max(variant.peak, int64(math.Ceil(float64(span.length*8)/duration)))
 			duration = 0
 		}
+	}
+	if truncated {
+		// The list grows: it is not a complete VOD playlist.
+		out = slices.DeleteFunc(out, func(line string) bool { return line == "#EXT-X-PLAYLIST-TYPE:VOD" })
 	}
 	if !haveTrack || totalDuration <= 0 || len(out) == 0 || out[0] != "#EXTM3U" {
 		return variant, errors.New("media playlist has no I-frames")

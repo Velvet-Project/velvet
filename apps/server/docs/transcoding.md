@@ -72,7 +72,11 @@ the same encode requested from it in the last 10 s, the seek answers `409
 playback_restart_required` instead, and the client starts its own session there. The encoder and
 GPU slots stay held across restarts. After a run reaches the end, the encoder fills the remaining
 gaps; once every segment exists the session is `ready` and a package from 0 is cached as usual.
-The I-frame playlist lists encoded segments and marks the others `EXT-X-GAP` until it is complete.
+The master lists an I-frame playlist only once every segment exists. AVFoundation loads the
+`EXT-X-GAP` entries of an I-frame playlist anyway (a 404 there fails the item), and trick play past
+the end of a shorter one fails too; without one it fast-forwards on full segments. For the same
+reason a session that starts later (gap placeholders before `EXT-X-START`) lists none. Players skip
+the gaps of its media playlist.
 A start position only sets `EXT-X-START` and where the first run begins.
 
 The resource index is owner-scoped throughout. Manifest revisions are immutable files behind stable

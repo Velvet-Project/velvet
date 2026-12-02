@@ -57,10 +57,6 @@ type packagePublisher struct {
 	// this viewer's static media playlist.
 	vod      *vodRunner
 	vodLines []string
-	// vodIFrame is the I-frame playlist last built, at vodIFrameAt.
-	vodIFrame    iframeVariant
-	vodIFrameErr error
-	vodIFrameAt  time.Time
 }
 
 // producerProgress is a coherent snapshot: a count is never seen without
@@ -136,7 +132,7 @@ func (p *packagePublisher) resetUnpublished() {
 		p.last = ""
 		p.held = "" // a retry's identical first playlist is checked again
 		p.timed = nil
-		p.vodLines, p.vodIFrameAt = nil, time.Time{}
+		p.vodLines = nil
 		if p.vod != nil && p.broadcast != nil {
 			p.vod.reset()
 		}
