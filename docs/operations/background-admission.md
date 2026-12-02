@@ -151,8 +151,8 @@ Two bounds stop this:
   hours keep the pass). The 60 seconds are sized for the default `90s` stall timeout: between two
   tiles the pass reads a whole interval of the file, so on the GPU a healthy pass needs to read an
   interval faster than the timeout. With a shorter `VELVET_HARDWARE_DECODE_STALL_TIMEOUT`, a slow
-  network filesystem or a very high bitrate can make a healthy pass look stalled; the file is then
-  quarantined and its sprite made in software, so keep the timeout at least one and a half times
+  network filesystem or a very high bitrate can make a healthy pass look stalled; that sprite is then
+  made in software and the stall counts toward pausing the GPU, so keep the timeout at least one and a half times
   the longest interval you expect to read slowly. It also applies when the source's video codec is not a known inter-frame one (H.264,
   HEVC, AV1, VP9, VP8, MPEG-2, MPEG-4 Part 2, VC-1, WMV3; an intra-only codec such as MJPEG or
   ProRes, or a codec that cannot be read, gains nothing from key frames only), and logs one INFO
@@ -191,7 +191,10 @@ Two bounds stop this:
   (`VELVET_FINGERPRINT_LOW_PRIORITY`), so it yields the CPU to playback when the container has a CPU
   weight rather than a hard CPU cap; see `apps/server/docs/media-fingerprints.md`. A hardware thumbnail capability probe has its own 20-second
   deadline and trips the breaker if that kills it.
-- **Breaker.** The first stall on a GPU device pauses that device for 30 minutes. The breaker
+- **Breaker.** A stalled run goes to software. A timeout alone never quarantines its file: only
+  a strong GPU error does (below). The device pauses for 30 minutes on evidence against the GPU:
+  three different files stalling on it within ten minutes, a stall no file explains, a failing
+  recheck, or an FFmpeg that never exits. The breaker
   is one per process, shared with playback (see *Playback on a wedged GPU* below), and keyed by
   device: a render node, a CUDA device index, or VideoToolbox. A stall on one GPU never pauses
   another. While the sensed device is paused, sprites, previews
@@ -268,8 +271,8 @@ it fails, or limps on, printing errors. Three rules follow:
   is redone in software, as on a paused device, and nothing is blamed) and waits only for its
   FFmpeg to exit, and a decode stopped this way is never blamed for what its FFmpeg prints as it is
   killed, nor for a stall timer that fires during the kill. A stall watchdog publishes its stall
-  in the same step that reads the yield, so a yield that lands as the watchdog fires wins and the
-  file is not quarantined; only an FFmpeg that never exits after the kill still pauses the device.
+  in the same step that reads the yield, so a yield that lands as the watchdog fires wins and is
+  not counted as a stall; only an FFmpeg that never exits after the kill still pauses the device.
   A second such playback on the same GPU plays in software at once. A generated decode (a frame grab, sprite, preview, thumbnail, seek
   video or rendition) waits up to a minute for the slot, then is refused before FFmpeg starts and
   software redoes it, as for a paused device; the attempt is recorded as `hardware_decode_stalled`
@@ -388,8 +391,10 @@ follows from its own budget. That record is kept while any mounted player holds 
 revoked session answers `playback_failed` afterwards, so a paused player could not tell again).
 - **Bounded kill.** A killed FFmpeg that does not exit is abandoned after a few seconds, as above,
   and the fallback goes ahead.
-- **Breaker.** A playback stall trips the shared breaker for its device (one WARN per trip naming
-  the device, session, scene and stage) and records the hardware capability as failed. While a
+- **Breaker.** A playback stall is reported to the shared breaker for its device, under the
+  rules above: it counts toward pausing the device and never quarantines the file. A pause logs
+  one WARN naming the device, session, scene and stage. The stall records the hardware
+  capability as failed. While a
   device is paused, new sessions pick the next healthy GPU (every device of every backend is
   sensed, so a second card of the same vendor counts), or software when none is left; a session
   that chose the device before the trip transcodes in software, and its row, and the row of any
