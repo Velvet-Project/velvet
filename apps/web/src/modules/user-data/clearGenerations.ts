@@ -230,9 +230,10 @@ const sessionCaches: Record<AccountSyncCategory, (digest: string | null) => stri
   ],
   recommendation_feedback: () => [],
   release_following: () => [],
-  // Saved searches have no browser copy, and neither have clips.
+  // Saved searches have no browser copy, and neither have clips or ratings.
   saved_searches: () => [],
   clips: () => [],
+  ratings: () => [],
 };
 const queryPrefixes: Record<AccountSyncCategory, ReadonlyArray<readonly unknown[]>> = {
   resume: [
@@ -259,6 +260,8 @@ const queryPrefixes: Record<AccountSyncCategory, ReadonlyArray<readonly unknown[
   release_following: [queryKeys.releaseFollowingRoot()],
   saved_searches: [queryKeys.savedSearchesRoot()],
   clips: [queryKeys.clipsRoot()],
+  // Nothing in the browser lists ratings yet.
+  ratings: [],
 };
 
 /** Drops this page's cached server copies of the categories and refreshes the views showing them. */

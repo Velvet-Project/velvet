@@ -70,7 +70,7 @@ func echoContract(call Call) json.RawMessage {
 	}
 	_ = json.Unmarshal(call.Payload, &sent)
 	if sent.Contract == ContractV6 || sent.Contract == ContractV7 || sent.Contract == ContractV8 ||
-		sent.Contract == ContractV9 {
+		sent.Contract == ContractV9 || sent.Contract == ContractV10 {
 		sent.ClearGenerations = zeroGenerationsFor(sent.Contract)
 	}
 	encoded, _ := json.Marshal(sent)
@@ -131,8 +131,11 @@ var declarations = map[string]Provider{
 	"v8": homeRailsProvider(ContractV8),
 	"v1-v8": homeRailsProvider(ContractV1, ContractV2, ContractV3, ContractV4, ContractV5, ContractV6,
 		ContractV7, ContractV8),
-	"v9":    homeRailsProvider(ContractV9),
-	"v1-v9": homeRailsProvider(contracts...),
+	"v9": homeRailsProvider(ContractV9),
+	"v1-v9": homeRailsProvider(ContractV1, ContractV2, ContractV3, ContractV4, ContractV5, ContractV6,
+		ContractV7, ContractV8, ContractV9),
+	"v10":    homeRailsProvider(ContractV10),
+	"v1-v10": homeRailsProvider(contracts...),
 }
 
 // homeRailsProvider declares contracts for home-rails only.
@@ -453,7 +456,7 @@ func TestCheckedCategoriesFollowTheOperation(t *testing.T) {
 		"delete_saved_search": CategorySavedSearches,
 		"put_clip":            CategoryClips, "put_clip_from_zero": CategoryClips, "delete_clip": CategoryClips,
 		"put_timed_action_choice": CategorySettings, "put_timed_action_choice_unnamed": CategorySettings,
-		"delete_timed_action_choice": CategorySettings,
+		"delete_timed_action_choice": CategorySettings, "put_rating": CategoryRatings, "delete_rating": CategoryRatings,
 	}
 	for name, request := range requests {
 		if got := CheckedCategory(request); got != want[name] {

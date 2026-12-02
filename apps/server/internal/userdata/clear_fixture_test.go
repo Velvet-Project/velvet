@@ -164,6 +164,14 @@ func fixtureRequest(operationID, kind, document, action string) (Request, bool) 
 		return Request{Operation: OpDeleteClip}, true
 	case "listClips":
 		return Request{Operation: OpListClips}, true
+	case "putSceneRating":
+		return Request{Operation: OpPutRating, At: at}, true
+	case "deleteSceneRating":
+		return Request{Operation: OpDeleteRating}, true
+	case "getSceneRating":
+		return Request{Operation: OpGetRating}, true
+	case "listLibraryRatings":
+		return Request{Operation: OpListRatings}, true
 	case "putRecommendationFeedback":
 		return Request{Operation: OpPutRecommendationFeedback, Feedback: &FeedbackCommand{Action: action}}, true
 	case "eraseUserData":

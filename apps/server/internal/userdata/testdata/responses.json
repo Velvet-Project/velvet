@@ -29,7 +29,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -78,7 +78,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -111,7 +111,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": null
     }
   },
@@ -205,7 +205,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -252,7 +252,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -298,7 +298,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -436,7 +436,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -495,7 +495,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -568,7 +568,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -626,7 +626,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -672,7 +672,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -816,7 +816,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -862,7 +862,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -978,7 +978,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -1046,7 +1046,7 @@
       },
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -1092,7 +1092,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -1248,7 +1248,7 @@
         }
       ],
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -1311,7 +1311,7 @@
         }
       ],
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -1405,7 +1405,7 @@
           }
         ]
       },
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -1465,7 +1465,7 @@
         "updatedAt": "2026-11-06T12:00:00Z",
         "items": null
       },
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -1511,7 +1511,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -1667,7 +1667,7 @@
           }
         ]
       },
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -1791,7 +1791,7 @@
           "playCount": 3
         }
       ],
-      "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "ClearGenerations": {
+      "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null, "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
         "entity_favorites.performers": 0,
@@ -1854,7 +1854,7 @@
           "playCount": 1
         }
       ],
-      "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "ClearGenerations": {
+      "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null, "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
         "entity_favorites.performers": 0,
@@ -1949,7 +1949,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -1994,7 +1994,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -2039,7 +2039,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -2115,7 +2115,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -2161,7 +2161,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -2315,7 +2315,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -2367,7 +2367,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -2463,7 +2463,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -2553,7 +2553,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -2809,7 +2809,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -3113,7 +3113,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -3158,7 +3158,7 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": {
         "resume": 0,
         "scene_favorites": 2,
@@ -3312,16 +3312,29 @@
       "Setting": null,
       "Playlists": null,
       "Playlist": null,
-      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null,
+      "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null,
       "ClearGenerations": null
     }
   },
-  {"name": "timed-action choices from the plugin", "request": "get_timed_action_choices", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "items": [{"sceneId": "scene-1", "axis": "stroke", "variant": "soft", "updatedAt": "2026-11-29T12:00:00Z"}, {"sceneId": "scene-1", "axis": "vibrate", "variant": "", "updatedAt": "2026-11-29T12:00:00Z"}], "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}, "expect": {"Feedback": null, "Sync": null, "Resume": null, "Favorites": null, "ResumeItem": null, "EntityFavorites": null, "Setting": null, "Playlists": null, "Playlist": null, "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": [{"sceneId": "scene-1", "axis": "stroke", "variant": "soft", "updatedAt": "2026-11-29T12:00:00Z"}, {"sceneId": "scene-1", "axis": "vibrate", "variant": "", "updatedAt": "2026-11-29T12:00:00Z"}], "TimedActionChoice": null, "HasMore": false, "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}},
-  {"name": "timed-action choices empty", "request": "get_timed_action_choices", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "items": [], "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}, "expect": {"Feedback": null, "Sync": null, "Resume": null, "Favorites": null, "ResumeItem": null, "EntityFavorites": null, "Setting": null, "Playlists": null, "Playlist": null, "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": [], "TimedActionChoice": null, "HasMore": false, "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}},
+  {"name": "timed-action choices from the plugin", "request": "get_timed_action_choices", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "items": [{"sceneId": "scene-1", "axis": "stroke", "variant": "soft", "updatedAt": "2026-11-29T12:00:00Z"}, {"sceneId": "scene-1", "axis": "vibrate", "variant": "", "updatedAt": "2026-11-29T12:00:00Z"}], "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}, "expect": {"Feedback": null, "Sync": null, "Resume": null, "Favorites": null, "ResumeItem": null, "EntityFavorites": null, "Setting": null, "Playlists": null, "Playlist": null, "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": [{"sceneId": "scene-1", "axis": "stroke", "variant": "soft", "updatedAt": "2026-11-29T12:00:00Z"}, {"sceneId": "scene-1", "axis": "vibrate", "variant": "", "updatedAt": "2026-11-29T12:00:00Z"}], "TimedActionChoice": null, "Ratings": null, "RatingItem": null, "HasMore": false, "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}},
+  {"name": "timed-action choices empty", "request": "get_timed_action_choices", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "items": [], "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}, "expect": {"Feedback": null, "Sync": null, "Resume": null, "Favorites": null, "ResumeItem": null, "EntityFavorites": null, "Setting": null, "Playlists": null, "Playlist": null, "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": [], "TimedActionChoice": null, "Ratings": null, "RatingItem": null, "HasMore": false, "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}},
   {"name": "timed-action choices for another scene are outside the contract", "request": "get_timed_action_choices", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "items": [{"sceneId": "scene-2", "axis": "stroke", "variant": "soft", "updatedAt": "2026-11-29T12:00:00Z"}], "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}, "expect": "unavailable"},
   {"name": "timed-action choices with a repeated axis are outside the contract", "request": "get_timed_action_choices", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "items": [{"sceneId": "scene-1", "axis": "stroke", "variant": "soft", "updatedAt": "2026-11-29T12:00:00Z"}, {"sceneId": "scene-1", "axis": "stroke", "variant": "soft", "updatedAt": "2026-11-29T12:00:00Z"}], "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}, "expect": "unavailable"},
-  {"name": "timed-action choice put", "request": "put_timed_action_choice", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "item": {"sceneId": "scene-1", "axis": "stroke", "variant": "soft", "updatedAt": "2026-11-29T12:00:00Z"}, "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}, "expect": {"Feedback": null, "Sync": null, "Resume": null, "Favorites": null, "ResumeItem": null, "EntityFavorites": null, "Setting": null, "Playlists": null, "Playlist": null, "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": {"sceneId": "scene-1", "axis": "stroke", "variant": "soft", "updatedAt": "2026-11-29T12:00:00Z"}, "HasMore": false, "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}},
-  {"name": "timed-action choice put of the unnamed script", "request": "put_timed_action_choice_unnamed", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "item": {"sceneId": "scene-1", "axis": "vibrate", "variant": "", "updatedAt": "2026-11-29T12:00:00Z"}, "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}, "expect": {"Feedback": null, "Sync": null, "Resume": null, "Favorites": null, "ResumeItem": null, "EntityFavorites": null, "Setting": null, "Playlists": null, "Playlist": null, "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": {"sceneId": "scene-1", "axis": "vibrate", "variant": "", "updatedAt": "2026-11-29T12:00:00Z"}, "HasMore": false, "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}},
+  {"name": "timed-action choice put", "request": "put_timed_action_choice", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "item": {"sceneId": "scene-1", "axis": "stroke", "variant": "soft", "updatedAt": "2026-11-29T12:00:00Z"}, "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}, "expect": {"Feedback": null, "Sync": null, "Resume": null, "Favorites": null, "ResumeItem": null, "EntityFavorites": null, "Setting": null, "Playlists": null, "Playlist": null, "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": {"sceneId": "scene-1", "axis": "stroke", "variant": "soft", "updatedAt": "2026-11-29T12:00:00Z"}, "Ratings": null, "RatingItem": null, "HasMore": false, "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}},
+  {"name": "timed-action choice put of the unnamed script", "request": "put_timed_action_choice_unnamed", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "item": {"sceneId": "scene-1", "axis": "vibrate", "variant": "", "updatedAt": "2026-11-29T12:00:00Z"}, "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}, "expect": {"Feedback": null, "Sync": null, "Resume": null, "Favorites": null, "ResumeItem": null, "EntityFavorites": null, "Setting": null, "Playlists": null, "Playlist": null, "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": {"sceneId": "scene-1", "axis": "vibrate", "variant": "", "updatedAt": "2026-11-29T12:00:00Z"}, "Ratings": null, "RatingItem": null, "HasMore": false, "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}},
   {"name": "timed-action choice put answering another variant is outside the contract", "request": "put_timed_action_choice", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "item": {"sceneId": "scene-1", "axis": "stroke", "variant": "intense", "updatedAt": "2026-11-29T12:00:00Z"}, "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 4, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}, "expect": "unavailable"},
-  {"name": "timed-action choice refused after a settings clear", "request": "put_timed_action_choice", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "status": "erased", "category": "settings", "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 5, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}, "expect": {"cleared": "settings", "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 5, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}}
+  {"name": "timed-action choice refused after a settings clear", "request": "put_timed_action_choice", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "status": "erased", "category": "settings", "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 5, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}, "expect": {"cleared": "settings", "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 5, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0}}},
+  {"name": "a home-rails.v10 answer carries the ratings generation", "request": "get_clear_generations", "contract": "home-rails.v10", "payload": {"contract": "home-rails.v10", "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 3, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 2, "ratings": 5}}, "expect": {"Feedback": null, "Sync": null, "Resume": null, "Favorites": null, "HasMore": false, "ResumeItem": null, "EntityFavorites": null, "Setting": null, "Playlists": null, "Playlist": null, "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null, "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 3, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 2, "ratings": 5}}},
+  {"name": "a home-rails.v10 answer without the ratings generation is outside the contract", "request": "get_clear_generations", "contract": "home-rails.v10", "payload": {"contract": "home-rails.v10", "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 3, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 2}}, "expect": "unavailable"},
+  {"name": "a home-rails.v9 answer naming ratings is outside the contract", "request": "get_clear_generations", "contract": "home-rails.v9", "payload": {"contract": "home-rails.v9", "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 3, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 2, "ratings": 5}}, "expect": "unavailable"},
+  {"name": "rating read from the plugin", "request": "get_rating", "contract": "home-rails.v10", "payload": {"contract": "home-rails.v10", "item": {"libraryId": "library-a", "sceneId": "scene-a", "rating": 4.5, "updatedAt": "2026-12-02T12:00:00Z"}, "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}, "expect": {"Feedback": null, "Sync": null, "Resume": null, "Favorites": null, "HasMore": false, "ResumeItem": null, "EntityFavorites": null, "Setting": null, "Playlists": null, "Playlist": null, "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": {"libraryId": "library-a", "sceneId": "scene-a", "rating": 4.5, "updatedAt": "2026-12-02T12:00:00Z"}, "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}},
+  {"name": "unrated scene reads as null", "request": "get_rating", "contract": "home-rails.v10", "payload": {"contract": "home-rails.v10", "item": null, "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}, "expect": {"Feedback": null, "Sync": null, "Resume": null, "Favorites": null, "HasMore": false, "ResumeItem": null, "EntityFavorites": null, "Setting": null, "Playlists": null, "Playlist": null, "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": null, "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}},
+  {"name": "rating read without an item is unavailable", "request": "get_rating", "contract": "home-rails.v10", "payload": {"contract": "home-rails.v10", "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}, "expect": "unavailable"},
+  {"name": "rating read for another scene is outside the contract", "request": "get_rating", "contract": "home-rails.v10", "payload": {"contract": "home-rails.v10", "item": {"libraryId": "library-a", "sceneId": "scene-b", "rating": 4.5, "updatedAt": "2026-12-02T12:00:00Z"}, "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}, "expect": "unavailable"},
+  {"name": "rating off the half-step scale is outside the contract", "request": "get_rating", "contract": "home-rails.v10", "payload": {"contract": "home-rails.v10", "item": {"libraryId": "library-a", "sceneId": "scene-a", "rating": 4.3, "updatedAt": "2026-12-02T12:00:00Z"}, "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}, "expect": "unavailable"},
+  {"name": "rating put answers the stored rating", "request": "put_rating", "contract": "home-rails.v10", "payload": {"contract": "home-rails.v10", "item": {"libraryId": "library-a", "sceneId": "scene-a", "rating": 4.5, "updatedAt": "2026-12-02T12:00:00Z"}, "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}, "expect": {"Feedback": null, "Sync": null, "Resume": null, "Favorites": null, "HasMore": false, "ResumeItem": null, "EntityFavorites": null, "Setting": null, "Playlists": null, "Playlist": null, "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": null, "RatingItem": {"libraryId": "library-a", "sceneId": "scene-a", "rating": 4.5, "updatedAt": "2026-12-02T12:00:00Z"}, "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}},
+  {"name": "rating put answering another rating is outside the contract", "request": "put_rating", "contract": "home-rails.v10", "payload": {"contract": "home-rails.v10", "item": {"libraryId": "library-a", "sceneId": "scene-a", "rating": 4, "updatedAt": "2026-12-02T12:00:00Z"}, "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}, "expect": "unavailable"},
+  {"name": "rating put refused after a ratings clear", "request": "put_rating", "contract": "home-rails.v10", "payload": {"contract": "home-rails.v10", "status": "erased", "category": "ratings", "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}, "expect": {"cleared": "ratings", "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}},
+  {"name": "rating page", "request": "list_ratings", "contract": "home-rails.v10", "payload": {"contract": "home-rails.v10", "items": [{"libraryId": "library-a", "sceneId": "scene-a", "rating": 4.5, "updatedAt": "2026-12-02T12:00:00Z"}], "hasMore": true, "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}, "expect": {"Feedback": null, "Sync": null, "Resume": null, "Favorites": null, "HasMore": true, "ResumeItem": null, "EntityFavorites": null, "Setting": null, "Playlists": null, "Playlist": null, "History": null, "SavedSearches": null, "SavedSearch": null, "Clips": null, "Clip": null, "TimedActionChoices": null, "TimedActionChoice": null, "Ratings": [{"libraryId": "library-a", "sceneId": "scene-a", "rating": 4.5, "updatedAt": "2026-12-02T12:00:00Z"}], "RatingItem": null, "ClearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}},
+  {"name": "rating page naming another library is outside the contract", "request": "list_ratings", "contract": "home-rails.v10", "payload": {"contract": "home-rails.v10", "items": [{"libraryId": "library-b", "sceneId": "scene-a", "rating": 4.5, "updatedAt": "2026-12-02T12:00:00Z"}], "hasMore": false, "clearGenerations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 0, "clips": 0, "ratings": 2}}, "expect": "unavailable"}
 ]

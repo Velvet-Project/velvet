@@ -21,6 +21,8 @@ docs/reference
 **/*.test.*
 **/*.spec.*
 **/__tests__
+**/__golden__
+**/*.fixture.*
 cypress
 cypress.config.ts
 vitest*.config.ts

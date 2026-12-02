@@ -238,4 +238,54 @@ describe('immersive playback gateway', () => {
     await gateway.streamScene({ ...req, deovrUser: { userId: 'session-user' } }, res, 'scene-1');
     expect(seen[0].headers).not.toHaveProperty('Velvet-Device-Credential');
   });
+
+  it('calls Core as the credential owner and returns its answer, never as the service', async () => {
+    const fetchImpl = vi.fn(async (url, init) => {
+      const path = new URL(String(url)).pathname;
+      if (init.method === 'PUT') return new Response(null, { status: 204 });
+      if (path === '/api/v1/user-data') return response({ clearGenerations: { resume: 2 } });
+      return new Response('down', { status: 503 });
+    });
+    const gateway = createImmersivePlaybackGateway({
+      baseUrl: 'http://velvet:8080',
+      token: 'protocol-secret-abcdef0123456789',
+      protocolBase: '/deovr',
+      fetchImpl,
+    });
+    const owner = {
+      'Velvet-Device-Credential': 'dmlld2VyOmNvZGU=',
+      'Velvet-Device-Protocol': 'heresphere',
+    };
+
+    expect(await gateway.ownerRequest(owner, '/api/v1/user-data')).toMatchObject({
+      status: 200,
+      json: { clearGenerations: { resume: 2 } },
+    });
+    const put = await gateway.ownerRequest(owner, '/api/v1/history/s1?clearGeneration=2', {
+      method: 'PUT',
+      body: { plays: 1, watchedSeconds: 3 },
+    });
+    expect(put).toMatchObject({ status: 204, json: null });
+    const [, init] = fetchImpl.mock.calls[1];
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(init.body)).toEqual({ plays: 1, watchedSeconds: 3 });
+    expect(init.headers).toMatchObject({
+      ...owner,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    });
+    expect(await gateway.ownerRequest(owner, '/api/v1/history')).toMatchObject({
+      status: 503,
+      json: null,
+    });
+    await expect(gateway.ownerJson(owner, '/api/v1/history')).rejects.toMatchObject({
+      status: 503,
+    });
+    expect(await gateway.ownerJson(owner, '/api/v1/user-data')).toEqual({
+      clearGenerations: { resume: 2 },
+    });
+    expect(await gateway.ownerRequest(null, '/api/v1/user-data')).toBeNull();
+    expect(await gateway.ownerJson(undefined, '/api/v1/user-data')).toBeNull();
+    expect(fetchImpl).toHaveBeenCalledTimes(5);
+  });
 });

@@ -651,6 +651,10 @@ export type UserDataCapabilities = {
      */
     timedActionChoicesAvailable?: boolean;
     /**
+     * Whether the personal provider stores the account's own scene ratings (home-rails.v10). Missing or false means hide them.
+     */
+    ratingsAvailable?: boolean;
+    /**
      * Whether the explicitly server-storing user-data provider supports atomic revision/idempotency synchronization (home-rails.v6). Missing means unsupported; never queue device-only data for upload.
      */
     syncAvailable?: boolean;
@@ -1317,6 +1321,34 @@ export type SceneResume = {
     positionMs: number;
     durationMs: number;
     updatedAt: string;
+};
+
+/**
+ * A person's own rating of a scene, 0.5 to 5 in steps of 0.5.
+ */
+export type SceneRatingValue = number;
+
+export type SceneRating = {
+    /**
+     * The caller's rating, 0.5 to 5 in steps of 0.5, or null when the caller has not rated the scene.
+     */
+    rating: number | null;
+    updatedAt: string | null;
+};
+
+export type SceneRatingInput = {
+    rating: SceneRatingValue;
+};
+
+export type SceneRatingItem = {
+    sceneId: string;
+    rating: SceneRatingValue;
+    updatedAt: string;
+};
+
+export type SceneRatingList = {
+    items: Array<SceneRatingItem>;
+    nextCursor: string | null;
 };
 
 export type ContinueItem = {
@@ -5528,7 +5560,7 @@ export type DeviceCredential = {
      */
     deviceName: string;
     /**
-     * general serves any player protocol; deovr only the DeoVR adapter.
+     * general serves any player protocol; deovr only the DeoVR and HereSphere adapters.
      */
     purpose: 'general' | 'deovr';
     createdAt: string;
@@ -5757,13 +5789,13 @@ export type CategoryPresentationPolicy = {
 export type ClearGeneration = number;
 
 /**
- * A user-data category with its own clear generation, in canonical order. resume (resume points), scene_favorites, entity_favorites.performers, entity_favorites.studios, entity_favorites.tags, playlists, history, settings (both documents), recommendation_feedback, release_following, saved_searches (home-rails.v7; a provider that serves only home-rails.v6 reports the other 10), clips (home-rails.v8; a home-rails.v7 provider reports the other 11).
+ * A user-data category with its own clear generation, in canonical order. resume (resume points), scene_favorites, entity_favorites.performers, entity_favorites.studios, entity_favorites.tags, playlists, history, settings (both documents), recommendation_feedback, release_following, saved_searches (home-rails.v7; a provider that serves only home-rails.v6 reports the other 10), clips (home-rails.v8; a home-rails.v7 provider reports the other 11), ratings (home-rails.v10; a home-rails.v8 or v9 provider reports the other 12).
  *
  */
-export type ClearGenerationCategory = 'resume' | 'scene_favorites' | 'entity_favorites.performers' | 'entity_favorites.studios' | 'entity_favorites.tags' | 'playlists' | 'history' | 'settings' | 'recommendation_feedback' | 'release_following' | 'saved_searches' | 'clips';
+export type ClearGenerationCategory = 'resume' | 'scene_favorites' | 'entity_favorites.performers' | 'entity_favorites.studios' | 'entity_favorites.tags' | 'playlists' | 'history' | 'settings' | 'recommendation_feedback' | 'release_following' | 'saved_searches' | 'clips' | 'ratings';
 
 /**
- * The account's clear generation of every ClearGenerationCategory the provider serves: all of them under home-rails.v8, all but clips under home-rails.v7, and all but saved_searches and clips under home-rails.v6. Clients ignore keys they do not know.
+ * The account's clear generation of every ClearGenerationCategory the provider serves: all of them under home-rails.v10, all but ratings under home-rails.v8 and v9, all but clips and ratings under home-rails.v7, and all but saved_searches, clips and ratings under home-rails.v6. Clients ignore keys they do not know.
  *
  */
 export type ClearGenerations = {
@@ -6230,7 +6262,7 @@ export type BulkCreateCatalogEntityRequestWritable = {
 };
 
 /**
- * The account's clear generation of every ClearGenerationCategory the provider serves: all of them under home-rails.v8, all but clips under home-rails.v7, and all but saved_searches and clips under home-rails.v6. Clients ignore keys they do not know.
+ * The account's clear generation of every ClearGenerationCategory the provider serves: all of them under home-rails.v10, all but ratings under home-rails.v8 and v9, all but clips and ratings under home-rails.v7, and all but saved_searches, clips and ratings under home-rails.v6. Clients ignore keys they do not know.
  *
  */
 export type ClearGenerationsWritable = {
@@ -12084,6 +12116,76 @@ export type ListLibraryFavoritesResponses = {
 
 export type ListLibraryFavoritesResponse = ListLibraryFavoritesResponses[keyof ListLibraryFavoritesResponses];
 
+export type ListLibraryRatingsData = {
+    body?: never;
+    headers?: {
+        /**
+         * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+         */
+        'Velvet-API-Version'?: 'v1';
+    };
+    path: {
+        /**
+         * Opaque logical library identifier.
+         */
+        libraryId: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor returned by the preceding page.
+         */
+        cursor?: string;
+        /**
+         * Maximum number of items returned in one page.
+         */
+        limit?: number;
+    };
+    url: '/api/v1/libraries/{libraryId}/ratings';
+};
+
+export type ListLibraryRatingsErrors = {
+    /**
+     * The request is invalid.
+     */
+    400: ApiError;
+    /**
+     * A valid OIDC access token or Velvet device token is required.
+     */
+    401: ApiError;
+    /**
+     * The authenticated identity lacks the required user/admin role or device command scope.
+     */
+    403: ApiError;
+    /**
+     * The logical library does not exist.
+     */
+    404: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+    /**
+     * The operation failed without exposing internal details.
+     */
+    500: ApiError;
+    /**
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
+     *
+     */
+    503: ApiError;
+};
+
+export type ListLibraryRatingsError = ListLibraryRatingsErrors[keyof ListLibraryRatingsErrors];
+
+export type ListLibraryRatingsResponses = {
+    /**
+     * One page of the caller's ratings in this library.
+     */
+    200: SceneRatingList;
+};
+
+export type ListLibraryRatingsResponse = ListLibraryRatingsResponses[keyof ListLibraryRatingsResponses];
+
 export type DeleteSceneResumeData = {
     body?: never;
     headers?: {
@@ -12470,6 +12572,230 @@ export type PutSceneFavoriteResponses = {
 };
 
 export type PutSceneFavoriteResponse = PutSceneFavoriteResponses[keyof PutSceneFavoriteResponses];
+
+export type DeleteSceneRatingData = {
+    body?: never;
+    headers?: {
+        /**
+         * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+         */
+        'Velvet-API-Version'?: 'v1';
+    };
+    path: {
+        /**
+         * Opaque logical library identifier.
+         */
+        libraryId: string;
+        sceneId: string;
+    };
+    query: {
+        /**
+         * The clear generation of the category this write changes (ClearGenerationCategory), as the client last learned it from GET /api/v1/user-data, a Velvet-Clear-Generations header, or a 409 user_data_erased. The user-data plugin applies the write only while that is the category's current generation, so a write made before a clear can never bring cleared data back: an earlier (or later) generation answers 409 user_data_erased and nothing is written. Missing, it answers 428 clear_generation_required; malformed (not 1 to 15 decimal digits, or given twice), 400 invalid_request. Both are checked before expectedAccount (409 account_mismatch), Account Scope (404) and the plugin.
+         *
+         */
+        clearGeneration: ClearGeneration;
+        /**
+         * The account the client removes these records for (see ExpectedAccount). A shared session can switch account after the client last checked it; when present, Core answers 409 account_mismatch for another account before the user-data plugin is invoked, so nothing of the account now signed in is removed. Omit it to keep the previous behavior.
+         *
+         */
+        expectedAccount?: ExpectedAccount;
+    };
+    url: '/api/v1/libraries/{libraryId}/scenes/{sceneId}/rating';
+};
+
+export type DeleteSceneRatingErrors = {
+    /**
+     * The request is invalid.
+     */
+    400: ApiError;
+    /**
+     * A valid OIDC access token or Velvet device token is required.
+     */
+    401: ApiError;
+    /**
+     * The authenticated identity lacks the required user/admin role or device command scope.
+     */
+    403: ApiError;
+    /**
+     * The logical library does not exist.
+     */
+    404: ApiError;
+    /**
+     * account_mismatch: expectedAccount names another account than the authenticated principal; nothing was read or written (see AccountMismatch). user_data_erased: the category was cleared after the write was made; nothing was written, and error.details and the Velvet-Clear-Generations header carry the category and the account's clear generations (see UserDataErased).
+     *
+     */
+    409: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+    /**
+     * clear_generation_required: the write did not name the clear generation of the category it changes. Nothing was written; read the generations (GET /api/v1/user-data) and send the write with clearGeneration.
+     *
+     */
+    428: ApiError;
+    /**
+     * The operation failed without exposing internal details.
+     */
+    500: ApiError;
+    /**
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
+     *
+     */
+    503: ApiError;
+};
+
+export type DeleteSceneRatingError = DeleteSceneRatingErrors[keyof DeleteSceneRatingErrors];
+
+export type DeleteSceneRatingResponses = {
+    /**
+     * Rating removed or was already absent
+     */
+    204: void;
+};
+
+export type DeleteSceneRatingResponse = DeleteSceneRatingResponses[keyof DeleteSceneRatingResponses];
+
+export type GetSceneRatingData = {
+    body?: never;
+    headers?: {
+        /**
+         * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+         */
+        'Velvet-API-Version'?: 'v1';
+    };
+    path: {
+        /**
+         * Opaque logical library identifier.
+         */
+        libraryId: string;
+        sceneId: string;
+    };
+    query?: never;
+    url: '/api/v1/libraries/{libraryId}/scenes/{sceneId}/rating';
+};
+
+export type GetSceneRatingErrors = {
+    /**
+     * A valid OIDC access token or Velvet device token is required.
+     */
+    401: ApiError;
+    /**
+     * The authenticated identity lacks the required user/admin role or device command scope.
+     */
+    403: ApiError;
+    /**
+     * The canonical scene does not exist.
+     */
+    404: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+    /**
+     * The operation failed without exposing internal details.
+     */
+    500: ApiError;
+    /**
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
+     *
+     */
+    503: ApiError;
+};
+
+export type GetSceneRatingError = GetSceneRatingErrors[keyof GetSceneRatingErrors];
+
+export type GetSceneRatingResponses = {
+    /**
+     * The caller's rating of this scene, or nulls.
+     */
+    200: SceneRating;
+};
+
+export type GetSceneRatingResponse = GetSceneRatingResponses[keyof GetSceneRatingResponses];
+
+export type PutSceneRatingData = {
+    body: SceneRatingInput;
+    headers?: {
+        /**
+         * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+         */
+        'Velvet-API-Version'?: 'v1';
+    };
+    path: {
+        /**
+         * Opaque logical library identifier.
+         */
+        libraryId: string;
+        sceneId: string;
+    };
+    query: {
+        /**
+         * The account the client makes this change for (see ExpectedAccount). A shared session can switch account after the client last checked it; when present, Core answers 409 account_mismatch for another account, after the clearGeneration checks and before Account Scope and the user-data plugin, so nothing is written for the account now signed in. A malformed value answers 400. Omit it to keep the previous behavior.
+         *
+         */
+        expectedAccount?: ExpectedAccount;
+        /**
+         * The clear generation of the category this write changes (ClearGenerationCategory), as the client last learned it from GET /api/v1/user-data, a Velvet-Clear-Generations header, or a 409 user_data_erased. The user-data plugin applies the write only while that is the category's current generation, so a write made before a clear can never bring cleared data back: an earlier (or later) generation answers 409 user_data_erased and nothing is written. Missing, it answers 428 clear_generation_required; malformed (not 1 to 15 decimal digits, or given twice), 400 invalid_request. Both are checked before expectedAccount (409 account_mismatch), Account Scope (404) and the plugin.
+         *
+         */
+        clearGeneration: ClearGeneration;
+    };
+    url: '/api/v1/libraries/{libraryId}/scenes/{sceneId}/rating';
+};
+
+export type PutSceneRatingErrors = {
+    /**
+     * The request is invalid.
+     */
+    400: ApiError;
+    /**
+     * A valid OIDC access token or Velvet device token is required.
+     */
+    401: ApiError;
+    /**
+     * The authenticated identity lacks the required user/admin role or device command scope.
+     */
+    403: ApiError;
+    /**
+     * The canonical scene does not exist.
+     */
+    404: ApiError;
+    /**
+     * Every UserDataConflict, or the account's capacity: clip_limit_reached (500 clips), saved_search_limit_reached (100 saved searches) or rating_limit_reached (5,000 ratings) when the write would add one past it. Nothing was written, the account's user data stays available (only this write was refused, never 503 user_data_unavailable), and error.details carries the category and the limit; the Velvet-Clear-Generations header carries the account's clear generations. Updating an existing one still applies. Needs the user-data plugin's home-rails.v8; an older plugin answers 503 user_data_unavailable instead.
+     *
+     */
+    409: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+    /**
+     * clear_generation_required: the write did not name the clear generation of the category it changes. Nothing was written; read the generations (GET /api/v1/user-data) and send the write with clearGeneration.
+     *
+     */
+    428: ApiError;
+    /**
+     * The operation failed without exposing internal details.
+     */
+    500: ApiError;
+    /**
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
+     *
+     */
+    503: ApiError;
+};
+
+export type PutSceneRatingError = PutSceneRatingErrors[keyof PutSceneRatingErrors];
+
+export type PutSceneRatingResponses = {
+    /**
+     * The stored rating.
+     */
+    200: SceneRating;
+};
+
+export type PutSceneRatingResponse = PutSceneRatingResponses[keyof PutSceneRatingResponses];
 
 export type ListCanonicalScenesData = {
     body?: never;
@@ -13886,7 +14212,7 @@ export type ClearEntityFavoritesErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -13940,7 +14266,7 @@ export type ListEntityFavoritesErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14016,7 +14342,7 @@ export type DeleteEntityFavoriteErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14097,7 +14423,7 @@ export type PutEntityFavoriteErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14171,7 +14497,7 @@ export type DeleteUserSettingsErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14239,7 +14565,7 @@ export type GetUserSettingsErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14309,7 +14635,7 @@ export type PutUserSettingsErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14357,7 +14683,7 @@ export type ListPlaylistsErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14432,7 +14758,7 @@ export type DeletePlaylistErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14490,7 +14816,7 @@ export type GetPlaylistErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14571,7 +14897,7 @@ export type PutPlaylistErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14620,7 +14946,7 @@ export type ListSavedSearchesErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14698,7 +15024,7 @@ export type DeleteSavedSearchErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14758,7 +15084,7 @@ export type PutSavedSearchErrors = {
      */
     403: ApiError;
     /**
-     * Every UserDataConflict, or the account's capacity: clip_limit_reached (500 clips) or saved_search_limit_reached (100 saved searches) when the write would add one past it. Nothing was written, the account's user data stays available (only this write was refused, never 503 user_data_unavailable), and error.details carries the category and the limit; the Velvet-Clear-Generations header carries the account's clear generations. Updating an existing one still applies. Needs the user-data plugin's home-rails.v8; an older plugin answers 503 user_data_unavailable instead.
+     * Every UserDataConflict, or the account's capacity: clip_limit_reached (500 clips), saved_search_limit_reached (100 saved searches) or rating_limit_reached (5,000 ratings) when the write would add one past it. Nothing was written, the account's user data stays available (only this write was refused, never 503 user_data_unavailable), and error.details carries the category and the limit; the Velvet-Clear-Generations header carries the account's clear generations. Updating an existing one still applies. Needs the user-data plugin's home-rails.v8; an older plugin answers 503 user_data_unavailable instead.
      *
      */
     409: ApiError;
@@ -14776,7 +15102,7 @@ export type PutSavedSearchErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14824,7 +15150,7 @@ export type ListClipsErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14902,7 +15228,7 @@ export type DeleteClipErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -14966,7 +15292,7 @@ export type PutClipErrors = {
      */
     404: ApiError;
     /**
-     * Every UserDataConflict, or the account's capacity: clip_limit_reached (500 clips) or saved_search_limit_reached (100 saved searches) when the write would add one past it. Nothing was written, the account's user data stays available (only this write was refused, never 503 user_data_unavailable), and error.details carries the category and the limit; the Velvet-Clear-Generations header carries the account's clear generations. Updating an existing one still applies. Needs the user-data plugin's home-rails.v8; an older plugin answers 503 user_data_unavailable instead.
+     * Every UserDataConflict, or the account's capacity: clip_limit_reached (500 clips), saved_search_limit_reached (100 saved searches) or rating_limit_reached (5,000 ratings) when the write would add one past it. Nothing was written, the account's user data stays available (only this write was refused, never 503 user_data_unavailable), and error.details carries the category and the limit; the Velvet-Clear-Generations header carries the account's clear generations. Updating an existing one still applies. Needs the user-data plugin's home-rails.v8; an older plugin answers 503 user_data_unavailable instead.
      *
      */
     409: ApiError;
@@ -14984,7 +15310,7 @@ export type PutClipErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -15042,7 +15368,7 @@ export type GetTimedActionChoicesErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -15118,7 +15444,7 @@ export type DeleteTimedActionChoiceErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -15198,7 +15524,7 @@ export type PutTimedActionChoiceErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -15261,7 +15587,7 @@ export type ClearViewingHistoryErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -15314,7 +15640,7 @@ export type ListViewingHistoryErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -15393,7 +15719,7 @@ export type RecordViewingHistoryErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -15461,7 +15787,7 @@ export type EraseUserDataErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;
@@ -15509,7 +15835,7 @@ export type GetUserDataStatusErrors = {
      */
     500: ApiError;
     /**
-     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
      *
      */
     503: ApiError;

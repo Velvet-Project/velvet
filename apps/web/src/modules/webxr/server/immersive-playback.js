@@ -123,6 +123,36 @@ export function createImmersivePlaybackGateway({
   const routeBase = (req) =>
     typeof protocolBase === 'function' ? protocolBase(req) : String(protocolBase || '/deovr');
 
+  // One Core call as a player credential's owner: { status, headers, json }. Null without the
+  // owner's headers, so it never runs as the protocol service.
+  const ownerRequest = async (coreHeaders, path, { method = 'GET', body } = {}) => {
+    if (!coreHeaders) return null;
+    const upstream = await playback.fetchPath(path, {
+      method,
+      ...(body === undefined ? {} : { body }),
+      headers: { Accept: 'application/json', ...coreHeaders },
+    });
+    const text = await upstream.text();
+    let json;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      json = null;
+    }
+    return { status: upstream.status, headers: upstream.headers, json };
+  };
+  // An owner read: the JSON, or an error carrying Core's status. Null without owner headers.
+  const ownerJson = async (coreHeaders, path) => {
+    const answer = await ownerRequest(coreHeaders, path);
+    if (!answer) return null;
+    if (answer.status < 200 || answer.status >= 300) {
+      const error = new Error(`Velvet owner request failed (${answer.status})`);
+      error.status = answer.status;
+      throw error;
+    }
+    return answer.json;
+  };
+
   const proxy = async (upstream, req, res, handle) => {
     res.status(upstream.status);
     for (const name of MEDIA_HEADERS) {
@@ -183,6 +213,8 @@ export function createImmersivePlaybackGateway({
       }
       return upstream.json();
     },
+    ownerRequest,
+    ownerJson,
     // Asks Core for a rendition's seek video as the player's owner, so Core's per-credential
     // bounds apply. Resolves to the HTTP status (202 asked, 429 over a bound).
     async requestSeekVideo(req, sceneId, renditionId) {

@@ -18,6 +18,7 @@ const RESERVED_SEGMENTS = new Set([
   'healthz',
   'hub',
   'deovr',
+  'heresphere',
   'jellyfin',
   'emby',
   'jellyfin-login',

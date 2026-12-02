@@ -3,6 +3,7 @@ const BROWSER_ENTRY_PATH_PREFIXES = [
   '/auth/',
   '/media/',
   '/deovr',
+  '/heresphere',
   '/jellyfin',
   '/emby',
 ];

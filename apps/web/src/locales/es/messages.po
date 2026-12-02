@@ -3440,14 +3440,6 @@ msgstr "Eliminar este catálogo deja Main Library y los archivos del disco donde
 msgid "Deleting…"
 msgstr "Eliminando…"
 
-#: src/components/DeviceTokenManager.tsx:321
-msgid "DeoVR"
-msgstr "DeoVR"
-
-#: src/components/DeviceTokenManager.tsx:265
-msgid "DeoVR only (30 days)"
-msgstr "Solo DeoVR (30 días)"
-
 #: src/app/pages/Search.tsx:308
 msgid "Descending"
 msgstr "Descendente"
@@ -12958,6 +12950,7 @@ msgstr "Viendo: {0}"
 #: src/app/pages/Settings.tsx:133
 #: src/components/CanonicalSceneCard.tsx:312
 #: src/components/CanonicalSceneCard.tsx:315
+#: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:120
 msgid "VR"
@@ -12970,6 +12963,10 @@ msgstr "VR de {viewAngle}°"
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:181
 msgid "VR hover previews"
 msgstr "Vistas previas VR al pasar el mouse"
+
+#: src/components/DeviceTokenManager.tsx:265
+msgid "VR players only (30 days)"
+msgstr "Solo reproductores de RV (30 días)"
 
 #: src/platform/admin/hardwareStallCopy.ts:145
 msgid "VR preview"

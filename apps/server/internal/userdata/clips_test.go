@@ -71,7 +71,7 @@ func TestClipWritesCarryTheirFieldsAndGeneration(t *testing.T) {
 		t.Fatal(err)
 	}
 	if result.Clip == nil || result.Clip.ID != "clip-1" || result.Clip.SceneID != "scene-1" || result.Clip.StartMS != 754_000 ||
-		result.Clip.EndMS != 790_500 || len(result.ClearGenerations) != len(Categories) {
+		result.Clip.EndMS != 790_500 || len(result.ClearGenerations) != len(CategoriesFor(ContractV8)) {
 		t.Fatalf("put result: %#v", result)
 	}
 	sent := sentContract(t, host.sent()[0])
@@ -265,7 +265,7 @@ func TestALimitRefusalIsItsOwnError(t *testing.T) {
 			continue
 		}
 		if !errors.As(err, &limit) || limit.Category != example.want.Category || limit.Limit != example.want.Limit ||
-			len(limit.ClearGenerations) != len(Categories) || errors.Is(err, ErrUnavailable) {
+			len(limit.ClearGenerations) != len(CategoriesFor(ContractV8)) || errors.Is(err, ErrUnavailable) {
 			t.Errorf("%s: %#v (%v)", example.name, limit, err)
 		}
 	}

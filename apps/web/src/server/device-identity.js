@@ -13,6 +13,7 @@ export const DEVELOPMENT_USER_ID = 'dev-user';
 
 const HEADER_NAMES = {
   deovr: ['x-deovr-token', 'x-emby-token'],
+  heresphere: ['auth-token'],
   jellyfin: ['x-emby-token', 'x-mediabrowser-token'],
   browser: ['x-deovr-token', 'x-emby-token', 'x-mediabrowser-token'],
 };
@@ -163,6 +164,33 @@ export function readDeoVRIdentityInput(req) {
   };
 }
 
+// HereSphere sends `username` and `password` in each POST body, or, after /heresphere/auth, an
+// `auth-token` header holding the same `username:code`. Never a query credential.
+export function readHereSphereIdentityInput(req) {
+  const bodyCredential = parseUsernamePassword(
+    readBody(req, 'username'),
+    readBody(req, 'password')
+  );
+  if (bodyCredential) {
+    return {
+      protocol: 'heresphere',
+      credential: bodyCredential,
+      rawToken: `${bodyCredential.username}:${bodyCredential.code}`,
+      source: 'body',
+      client: null,
+    };
+  }
+  const headerToken = readHeader(req, HEADER_NAMES.heresphere);
+  const headerCredential = parseDeviceCredential(headerToken);
+  return {
+    protocol: 'heresphere',
+    credential: headerCredential,
+    rawToken: headerToken,
+    source: headerCredential ? 'header' : null,
+    client: null,
+  };
+}
+
 export function readJellyfinIdentityInput(req) {
   const headerToken = readHeader(req, HEADER_NAMES.jellyfin);
   if (headerToken) {
@@ -276,7 +304,7 @@ const socketAddressKey = (req) => (req ? clientAddressKey(req, null) : null);
  * - `{ status: 'unavailable' }` Core cannot verify credentials; adapters must fail closed with 503
  *
  * `tokenStore` verifies credentials through Velvet Server (createCoreDeviceCredentials). Which
- * credentials a protocol accepts (a deovr credential only on DeoVR) is Core's rule; the protocol
+ * credentials a protocol accepts (a deovr credential only on DeoVR and HereSphere) is Core's rule; the protocol
  * is passed along with the player's address, `clientAddress(req)` (client-address.js), which also
  * keys the local throttle. Core's budgets are the authoritative ones; the local throttle only
  * spares Core requests from a client that is already failing, and counts nothing but wrong
@@ -383,6 +411,18 @@ export function createDeviceIdentity({
     return resolveCredential(input.credential, null, { protocol: 'deovr', req });
   }
 
+  async function resolveHereSphere(req) {
+    if (authDisabled) {
+      return {
+        status: 'authenticated',
+        actor: { kind: 'development', userId: DEVELOPMENT_USER_ID },
+      };
+    }
+
+    const input = readHereSphereIdentityInput(req);
+    return resolveCredential(input.credential, null, { protocol: 'heresphere', req });
+  }
+
   async function resolveJellyfin(req) {
     if (authDisabled) {
       return {
@@ -411,6 +451,7 @@ export function createDeviceIdentity({
     resolveCredential,
     resolveBrowser,
     resolveDeoVR,
+    resolveHereSphere,
     resolveJellyfin,
   };
 }

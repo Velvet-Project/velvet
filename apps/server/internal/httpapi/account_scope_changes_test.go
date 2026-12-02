@@ -76,6 +76,8 @@ func TestAccountScopeRefusesOutOfScopeChanges(t *testing.T) {
 	}
 	recorder.results[userdata.OpPutPlaylist] = userdata.Result{Playlist: &userdata.Playlist{ID: "p1", Name: "Mixed", CreatedAt: at, UpdatedAt: at,
 		Items: []userdata.PlaylistItem{{ID: "new-item", SceneID: fixture.sceneIn.ID, AddedAt: at}}}}
+	recorder.results[userdata.OpPutRating] = userdata.Result{RatingItem: &userdata.SceneRating{
+		LibraryID: fixture.listed.ID, SceneID: fixture.sceneIn.ID, Value: 4, UpdatedAt: at}}
 
 	for _, testCase := range []struct {
 		name, method           string
@@ -117,6 +119,16 @@ func TestAccountScopeRefusesOutOfScopeChanges(t *testing.T) {
 			inPath:   "/api/v1/libraries/" + fixture.listed.ID + "/scenes/" + fixture.sceneIn.ID + "/resume",
 			outPath:  "/api/v1/libraries/" + fixture.hidden.ID + "/scenes/" + fixture.sceneOut.ID + "/resume",
 			gone:     "/api/v1/libraries/" + missingID + "/scenes/" + fixture.sceneOut.ID + "/resume",
+			inStatus: http.StatusNoContent, code: "library_not_found"},
+		{name: "rate in an unlisted library", method: http.MethodPut,
+			inPath:  "/api/v1/libraries/" + fixture.listed.ID + "/scenes/" + fixture.sceneIn.ID + "/rating",
+			outPath: "/api/v1/libraries/" + fixture.hidden.ID + "/scenes/" + fixture.sceneOut.ID + "/rating",
+			gone:    "/api/v1/libraries/" + missingID + "/scenes/" + fixture.sceneOut.ID + "/rating",
+			inBody:  map[string]any{"rating": 4}, inStatus: http.StatusOK, code: "library_not_found"},
+		{name: "remove rating in an unlisted library", method: http.MethodDelete,
+			inPath:   "/api/v1/libraries/" + fixture.listed.ID + "/scenes/" + fixture.sceneIn.ID + "/rating",
+			outPath:  "/api/v1/libraries/" + fixture.hidden.ID + "/scenes/" + fixture.sceneOut.ID + "/rating",
+			gone:     "/api/v1/libraries/" + missingID + "/scenes/" + fixture.sceneOut.ID + "/rating",
 			inStatus: http.StatusNoContent, code: "library_not_found"},
 		{name: "remove favorite in an unlisted library", method: http.MethodDelete,
 			inPath:   "/api/v1/libraries/" + fixture.listed.ID + "/scenes/" + fixture.sceneIn.ID + "/favorite",
@@ -179,6 +191,18 @@ func TestAccountScopeForwardsInScopeChangesUnchanged(t *testing.T) {
 	expectProviderRequest(t, "playlist", recorder.requests, []userdata.Request{{Operation: userdata.OpPutPlaylist, At: got.At, ClearGeneration: zeroGeneration(),
 		PlaylistID: "p1", Playlist: &userdata.PlaylistInput{Name: "Mine", Items: []userdata.PlaylistItemInput{
 			{ID: "a", SceneID: fixture.sceneIn.ID}, {ID: "b", SceneID: fixture.sceneOther.ID}}}}})
+}
+
+// A rating naming a scene that lives in another library reads as a missing
+// scene and never reaches the plugin.
+func TestAccountScopeRefusesRatingASceneFromAnotherLibrary(t *testing.T) {
+	fixture := newAccountScopeFixture(t)
+	routes, recorder := fixture.recordedRoutes(t)
+	path := "/api/v1/libraries/" + fixture.listed.ID + "/scenes/" + fixture.sceneOut.ID + "/rating"
+	body := performJSONRequest(t, routes, http.MethodPut, withGeneration(path), map[string]any{"rating": 4}, http.StatusNotFound)
+	if apiErrorCode(body) != "scene_not_found" || len(recorder.requests) != 0 {
+		t.Fatalf("a scene from another library: %#v, plugin saw %v", body, recorder.operations())
+	}
 }
 
 // An Unavailable Entry the client echoes back (an entry already stored in the

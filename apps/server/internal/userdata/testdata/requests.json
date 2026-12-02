@@ -50,5 +50,10 @@
   "get_timed_action_choices": {"operation": "get_timed_action_choices", "sceneId": "scene-1"},
   "put_timed_action_choice": {"operation": "put_timed_action_choice", "at": "2026-11-29T12:00:00Z", "sceneId": "scene-1", "axis": "stroke", "variant": "soft", "clearGeneration": 4},
   "put_timed_action_choice_unnamed": {"operation": "put_timed_action_choice", "at": "2026-11-29T12:00:00Z", "sceneId": "scene-1", "axis": "vibrate", "variant": "", "clearGeneration": 4},
-  "delete_timed_action_choice": {"operation": "delete_timed_action_choice", "sceneId": "scene-1", "axis": "stroke", "clearGeneration": 4}
+  "delete_timed_action_choice": {"operation": "delete_timed_action_choice", "sceneId": "scene-1", "axis": "stroke", "clearGeneration": 4},
+  "clear_categories_ratings": {"operation": "clear_categories", "categories": ["ratings"]},
+  "get_rating": {"operation": "get_rating", "libraryId": "library-a", "sceneId": "scene-a"},
+  "put_rating": {"operation": "put_rating", "at": "2026-12-02T12:00:00Z", "libraryId": "library-a", "sceneId": "scene-a", "rating": 4.5, "clearGeneration": 2},
+  "delete_rating": {"operation": "delete_rating", "libraryId": "library-a", "sceneId": "scene-a", "clearGeneration": 2},
+  "list_ratings": {"operation": "list_ratings", "libraryIds": ["library-a"], "limit": 200}
 }

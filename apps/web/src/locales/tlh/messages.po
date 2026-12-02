@@ -3471,14 +3471,6 @@ msgstr "De' malja'meH navvam teqDI' pat, ratlhtaH Main Library De'ghommey je."
 msgid "Deleting…"
 msgstr "teqtaH…"
 
-#: src/components/DeviceTokenManager.tsx:321
-msgid "DeoVR"
-msgstr "DeoVR"
-
-#: src/components/DeviceTokenManager.tsx:265
-msgid "DeoVR only (30 days)"
-msgstr "DeoVR neH (30 jaj)"
-
 #: src/app/pages/Search.tsx:308
 msgid "Descending"
 msgstr "ghIr"
@@ -12989,6 +12981,7 @@ msgstr "bejtaH: {0}"
 #: src/app/pages/Settings.tsx:133
 #: src/components/CanonicalSceneCard.tsx:312
 #: src/components/CanonicalSceneCard.tsx:315
+#: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:120
 msgid "VR"
@@ -13001,6 +12994,10 @@ msgstr "VR {viewAngle}°"
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:181
 msgid "VR hover previews"
 msgstr "VR ghantoH mach muchmeH Degh"
+
+#: src/components/DeviceTokenManager.tsx:265
+msgid "VR players only (30 days)"
+msgstr "VR jengva'mey neH (30 jaj)"
 
 #: src/platform/admin/hardwareStallCopy.ts:145
 msgid "VR preview"

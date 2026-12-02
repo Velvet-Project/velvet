@@ -15,7 +15,8 @@
     "recommendation_feedback",
     "release_following",
     "saved_searches",
-    "clips"
+    "clips",
+    "ratings"
   ],
   "operations": [
     { "operationId": "putSceneResume", "category": "resume" },
@@ -55,6 +56,8 @@
     { "operationId": "deleteSavedSearch", "category": "saved_searches" },
     { "operationId": "putClip", "category": "clips" },
     { "operationId": "deleteClip", "category": "clips" },
+    { "operationId": "putSceneRating", "category": "ratings" },
+    { "operationId": "deleteSceneRating", "category": "ratings" },
     {
       "operationId": "putRecommendationFeedback",
       "action": "dismiss",
@@ -108,7 +111,9 @@
     { "operationId": "getReleaseFollowing", "category": null },
     { "operationId": "readAccountSyncResource", "category": null },
     { "operationId": "listSavedSearches", "category": null },
-    { "operationId": "listClips", "category": null }
+    { "operationId": "listClips", "category": null },
+    { "operationId": "getSceneRating", "category": null },
+    { "operationId": "listLibraryRatings", "category": null }
   ],
   "syncTargets": [
     { "kind": "resume", "category": "resume" },
@@ -139,7 +144,8 @@
         "recommendation_feedback",
         "release_following",
         "saved_searches",
-        "clips"
+        "clips",
+        "ratings"
       ]
     },
     {
@@ -383,6 +389,24 @@
         "clips": 2
       },
       "header": "resume=0, scene_favorites=0, entity_favorites.performers=0, entity_favorites.studios=0, entity_favorites.tags=0, playlists=0, history=3, settings=0, recommendation_feedback=0, release_following=0, saved_searches=7, clips=2"
+    },
+    {
+      "generations": {
+        "resume": 0,
+        "scene_favorites": 0,
+        "entity_favorites.performers": 0,
+        "entity_favorites.studios": 0,
+        "entity_favorites.tags": 0,
+        "playlists": 0,
+        "history": 3,
+        "settings": 0,
+        "recommendation_feedback": 0,
+        "release_following": 0,
+        "saved_searches": 7,
+        "clips": 2,
+        "ratings": 5
+      },
+      "header": "resume=0, scene_favorites=0, entity_favorites.performers=0, entity_favorites.studios=0, entity_favorites.tags=0, playlists=0, history=3, settings=0, recommendation_feedback=0, release_following=0, saved_searches=7, clips=2, ratings=5"
     }
   ],
   "adopt": [

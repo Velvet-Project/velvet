@@ -15,6 +15,7 @@ public enum AccountSyncCategory: String, Sendable, Codable, CaseIterable {
     case releaseFollowing = "release_following"
     case savedSearches = "saved_searches"
     case clips = "clips"
+    case ratings = "ratings"
 
     /// The category of a sync target. An entity favorite needs its `entityKind`; without one it has none.
     public init?(target: AccountSyncTarget) {
@@ -54,6 +55,7 @@ public enum AccountSyncCategory: String, Sendable, Codable, CaseIterable {
         case "recordViewingHistory": self = .history
         case "putSavedSearch", "deleteSavedSearch": self = .savedSearches
         case "putClip", "deleteClip": self = .clips
+        case "putSceneRating", "deleteSceneRating": self = .ratings
         case "putRecommendationFeedback":
             guard let action, action != "reset" else { return nil }
             self = .recommendationFeedback

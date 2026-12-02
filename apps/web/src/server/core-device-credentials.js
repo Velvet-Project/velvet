@@ -9,8 +9,8 @@ import crypto from 'node:crypto';
  * with the protocol service token (VELVET_PROTOCOL_SERVICE_TOKEN) plus three headers:
  *
  * - `Velvet-Device-Credential`: base64 of `username:code`, as Basic authentication does;
- * - `Velvet-Device-Protocol`: `jellyfin`, `deovr` or `browser` (a deovr credential is accepted
- *   only for `deovr`);
+ * - `Velvet-Device-Protocol`: `jellyfin`, `deovr`, `heresphere` or `browser` (a deovr credential
+ *   is accepted only for `deovr` and `heresphere`);
  * - `Velvet-Device-Source`: the player's address, which keys Core's per-source guess budget.
  *
  * Core accepts those headers from no other identity. `coreHeaders` on a verified credential are
@@ -20,9 +20,9 @@ import crypto from 'node:crypto';
  */
 
 export const DEVICE_TOKEN_SCOPES = Object.freeze({
-  // General credential: Jellyfin/Emby clients and DeoVR.
+  // General credential: Jellyfin/Emby clients, DeoVR and HereSphere.
   device: 'device',
-  // Accepted only by the DeoVR protocol adapter.
+  // Accepted only by the headset adapters, DeoVR and HereSphere.
   deovr: 'deovr',
 });
 
@@ -41,7 +41,7 @@ const DEFAULT_TIMEOUT_MS = 5_000;
 // adapter's own catalog token can outlive it, by at most this long.
 const DEFAULT_CACHE_TTL_MS = 10_000;
 const MAX_CACHE_ENTRIES = 1_000;
-const PROTOCOLS = new Set(['jellyfin', 'deovr', 'browser']);
+const PROTOCOLS = new Set(['jellyfin', 'deovr', 'heresphere', 'browser']);
 
 export class DeviceCredentialsUnavailableError extends Error {
   constructor(message = 'Media player credentials are unavailable') {

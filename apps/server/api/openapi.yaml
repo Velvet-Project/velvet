@@ -1948,7 +1948,7 @@ paths:
       description: >
         For the Web gateway's protocol adapters. An adapter authenticates with the protocol service token
         (VELVET_PROTOCOL_SERVICE_TOKEN) and adds Velvet-Device-Credential (base64 of username:code, as Basic does),
-        Velvet-Device-Protocol (jellyfin, deovr or browser) and Velvet-Device-Source (the player's address). Core then acts
+        Velvet-Device-Protocol (jellyfin, deovr, heresphere or browser) and Velvet-Device-Source (the player's address). Core then acts
         as the credential's owner on that request, for this and every other catalog read, playback and user-data
         operation, revalidating the credential and its owner each time. A credential is accepted from no other identity.
         A wrong guess answers 401 authentication_required; a credential that exists but cannot be used now (revoked,
@@ -2592,6 +2592,34 @@ paths:
         '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/libraries/{libraryId}/ratings:
+    parameters:
+      - $ref: '#/components/parameters/LibraryID'
+      - $ref: '#/components/parameters/APIVersionHeader'
+    get:
+      operationId: listLibraryRatings
+      summary: The caller's own scene ratings in one library
+      description: >
+        Ratings are user data the user-data plugin stores (home-rails.v10); Core stores none of it. Newest updatedAt
+        first. A rating whose scene is no longer in this library is left out. Offer ratings only when
+        capabilities.userData.ratingsAvailable is true; an older plugin answers 503 user_data_upgrade_required.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of the caller's ratings in this library.
+          headers: { Velvet-Clear-Generations: { $ref: '#/components/headers/VelvetClearGenerations' }, Velvet-Account: { $ref: '#/components/headers/VelvetAccount' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SceneRatingList' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '404': { $ref: '#/components/responses/LibraryNotFound' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/UserDataCollectionsUnavailable' }
   /api/v1/libraries/{libraryId}/scenes/{sceneId}/resume:
     parameters:
       - $ref: '#/components/parameters/LibraryID'
@@ -2719,6 +2747,84 @@ paths:
         '400': { $ref: '#/components/responses/InvalidRequest' }
         '409': { $ref: '#/components/responses/UserDataConflict' }
         '428': { $ref: '#/components/responses/ClearGenerationRequired' }
+  /api/v1/libraries/{libraryId}/scenes/{sceneId}/rating:
+    parameters:
+      - $ref: '#/components/parameters/LibraryID'
+      - $ref: '#/components/parameters/APIVersionHeader'
+      - name: sceneId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getSceneRating
+      summary: Read the caller's own rating of a scene in this library
+      description: >
+        A person's own rating, 0.5 to 5 in steps of 0.5, which the user-data plugin stores (home-rails.v10); Core
+        stores none of it. rating and updatedAt are null when the caller has not rated the scene. Offer ratings only
+        when capabilities.userData.ratingsAvailable is true; an older plugin answers 503 user_data_upgrade_required.
+      responses:
+        '200':
+          description: The caller's rating of this scene, or nulls.
+          headers: { Velvet-Clear-Generations: { $ref: '#/components/headers/VelvetClearGenerations' }, Velvet-Account: { $ref: '#/components/headers/VelvetAccount' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SceneRating' }
+        '404': { $ref: '#/components/responses/SceneNotFound' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/UserDataCollectionsUnavailable' }
+    put:
+      operationId: putSceneRating
+      summary: Set the caller's own rating of a scene in this library
+      description: >
+        0.5 to 5 in steps of 0.5; to clear a rating, delete it. Writes carry the ratings clear generation. At most
+        5,000 ratings an account: a new one past that answers 409 rating_limit_reached; changing a held rating still
+        applies.
+      parameters:
+        - $ref: '#/components/parameters/ExpectedAccountWriteQuery'
+        - $ref: '#/components/parameters/ClearGenerationQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SceneRatingInput' }
+      responses:
+        '200':
+          description: The stored rating.
+          headers: { Velvet-Clear-Generations: { $ref: '#/components/headers/VelvetClearGenerations' }, Velvet-Account: { $ref: '#/components/headers/VelvetAccount' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SceneRating' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '404': { $ref: '#/components/responses/SceneNotFound' }
+        '409': { $ref: '#/components/responses/UserDataCollectionConflict' }
+        '428': { $ref: '#/components/responses/ClearGenerationRequired' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/UserDataCollectionsUnavailable' }
+    delete:
+      operationId: deleteSceneRating
+      summary: Idempotently clear the caller's own rating of a scene
+      parameters:
+        - $ref: '#/components/parameters/ClearGenerationQuery'
+        - $ref: '#/components/parameters/ExpectedAccountRemovalQuery'
+      responses:
+        '204':
+          description: Rating removed or was already absent
+          headers: { Velvet-Clear-Generations: { $ref: '#/components/headers/VelvetClearGenerations' }, Velvet-Account: { $ref: '#/components/headers/VelvetAccount' } }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '404': { $ref: '#/components/responses/LibraryNotFound' }
+        '409': { $ref: '#/components/responses/UserDataConflict' }
+        '428': { $ref: '#/components/responses/ClearGenerationRequired' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/UserDataCollectionsUnavailable' }
   /api/v1/libraries/{libraryId}/scenes:
     parameters:
       - $ref: '#/components/parameters/LibraryID'
@@ -8598,7 +8704,7 @@ components:
       description: >
         The account's clear generations after this answer, on every answer the user-data plugin gave (successes, the 404s of
         reads that found nothing, and 409 user_data_erased), including 204s. An RFC 8941 Dictionary of Integers holding every
-        ClearGenerationCategory the provider serves in canonical order (saved_searches from home-rails.v7, then clips from home-rails.v8), for example `resume=0, scene_favorites=2, entity_favorites.performers=0,
+        ClearGenerationCategory the provider serves in canonical order (saved_searches from home-rails.v7, clips from home-rails.v8, then ratings from home-rails.v10), for example `resume=0, scene_favorites=2, entity_favorites.performers=0,
         entity_favorites.studios=0, entity_favorites.tags=1, playlists=0, history=3, settings=0, recommendation_feedback=0,
         release_following=0`. Clients ignore keys they do not know; a missing known key teaches nothing about that category;
         a negative value, more than 15 digits or a non-integer makes the whole header invalid; a repeated key's last value
@@ -9926,6 +10032,9 @@ components:
         timedActionChoicesAvailable:
           type: boolean
           description: Whether the personal provider stores timed-action variant choices (home-rails.v9). Missing or false means keep them on the device.
+        ratingsAvailable:
+          type: boolean
+          description: Whether the personal provider stores the account's own scene ratings (home-rails.v10). Missing or false means hide them.
         syncAvailable:
           type: boolean
           description: Whether the explicitly server-storing user-data provider supports atomic revision/idempotency synchronization (home-rails.v6). Missing means unsupported; never queue device-only data for upload.
@@ -11152,6 +11261,46 @@ components:
         positionMs: { type: integer, format: int64, minimum: 0 }
         durationMs: { type: integer, format: int64, minimum: 0 }
         updatedAt: { type: string, format: date-time }
+    SceneRatingValue:
+      type: number
+      minimum: 0.5
+      maximum: 5
+      description: A person's own rating of a scene, 0.5 to 5 in steps of 0.5.
+    SceneRating:
+      type: object
+      additionalProperties: false
+      required: [rating, updatedAt]
+      properties:
+        rating:
+          type: [number, 'null']
+          minimum: 0.5
+          maximum: 5
+          description: The caller's rating, 0.5 to 5 in steps of 0.5, or null when the caller has not rated the scene.
+        updatedAt: { type: [string, 'null'], format: date-time }
+    SceneRatingInput:
+      type: object
+      additionalProperties: false
+      required: [rating]
+      properties:
+        rating: { $ref: '#/components/schemas/SceneRatingValue' }
+    SceneRatingItem:
+      type: object
+      additionalProperties: false
+      required: [sceneId, rating, updatedAt]
+      properties:
+        sceneId: { type: string, format: uuid }
+        rating: { $ref: '#/components/schemas/SceneRatingValue' }
+        updatedAt: { type: string, format: date-time }
+    SceneRatingList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/SceneRatingItem' }
+        nextCursor: { type: [string, 'null'] }
     ContinueItem:
       type: object
       additionalProperties: false
@@ -16894,7 +17043,7 @@ components:
         purpose:
           type: string
           enum: [general, deovr]
-          description: general serves any player protocol; deovr only the DeoVR adapter.
+          description: general serves any player protocol; deovr only the DeoVR and HereSphere adapters.
         createdAt: { type: string, format: date-time }
         lastUsedAt:
           type: [string, 'null']
@@ -17184,14 +17333,15 @@ components:
         scene_favorites, entity_favorites.performers, entity_favorites.studios, entity_favorites.tags, playlists, history,
         settings (both documents), recommendation_feedback, release_following, saved_searches (home-rails.v7; a provider
         that serves only home-rails.v6 reports the other 10), clips (home-rails.v8; a home-rails.v7 provider reports the
-        other 11).
+        other 11), ratings (home-rails.v10; a home-rails.v8 or v9 provider reports the other 12).
       enum: [resume, scene_favorites, entity_favorites.performers, entity_favorites.studios, entity_favorites.tags, playlists,
-        history, settings, recommendation_feedback, release_following, saved_searches, clips]
+        history, settings, recommendation_feedback, release_following, saved_searches, clips, ratings]
     ClearGenerations:
       type: object
       description: >
         The account's clear generation of every ClearGenerationCategory the provider serves: all of them under
-        home-rails.v8, all but clips under home-rails.v7, and all but saved_searches and clips under home-rails.v6.
+        home-rails.v10, all but ratings under home-rails.v8 and v9, all but clips and ratings under home-rails.v7,
+        and all but saved_searches, clips and ratings under home-rails.v6.
         Clients ignore keys they do not know.
       additionalProperties: { $ref: '#/components/schemas/ClearGeneration' }
     UserDataStatus:
@@ -17744,8 +17894,8 @@ components:
             $ref: '#/components/schemas/APIError'
     UserDataCollectionConflict:
       description: >
-        Every UserDataConflict, or the account's capacity: clip_limit_reached (500 clips) or saved_search_limit_reached (100
-        saved searches) when the write would add one past it. Nothing was written, the account's user data stays available
+        Every UserDataConflict, or the account's capacity: clip_limit_reached (500 clips), saved_search_limit_reached (100
+        saved searches) or rating_limit_reached (5,000 ratings) when the write would add one past it. Nothing was written, the account's user data stays available
         (only this write was refused, never 503 user_data_unavailable), and error.details carries the category and the
         limit; the Velvet-Clear-Generations header carries the account's clear generations. Updating an existing one still
         applies. Needs the user-data plugin's home-rails.v8; an older plugin answers 503 user_data_unavailable instead.
@@ -17865,7 +18015,7 @@ components:
       description: >
         User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be
         upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches
-        need, or home-rails.v8, which clips need (`user_data_upgrade_required`).
+        need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
       content:
         application/json:
           schema:

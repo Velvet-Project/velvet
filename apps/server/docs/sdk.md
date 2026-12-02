@@ -108,10 +108,18 @@ Scope is left out, and a put naming one answers 404 `scene_not_found`. A put of 
 script. Sync only if `capabilities.userData.timedActionChoicesAvailable` is true. Writes use the
 `settings` generation. Reads and puts outside Account Scope return `scene_not_found` (404).
 
+**Scene ratings** use `GET`, `PUT` and `DELETE /api/v1/libraries/{libraryId}/scenes/{sceneId}/rating` and
+`GET /api/v1/libraries/{libraryId}/ratings` (newest first, `cursor` and `limit` as for favorites), and the
+`ratings` clear-generation category, additively. A rating is the caller's own, 0.5 to 5 in steps of 0.5;
+a read answers `{rating, updatedAt}`, both null when unrated. A put sends `{rating}` with the `ratings`
+generation; a delete clears it. At most 5,000 per account: a new one past that answers 409
+`rating_limit_reached`. Ratings need the user-data plugin's `home-rails.v10` (0.8.0); offer them only when
+`capabilities.userData.ratingsAvailable` is true. A v8 or v9 plugin's maps carry the other twelve categories.
+
 - Categories (`ClearGenerationCategory`, canonical order): `resume`, `scene_favorites`,
   `entity_favorites.performers`, `entity_favorites.studios`, `entity_favorites.tags`, `playlists`,
   `history`, `settings`, `recommendation_feedback`, `release_following`, `saved_searches` (home-rails.v7),
-  `clips` (home-rails.v8). `ClearGenerations` maps each the provider serves to a
+  `clips` (home-rails.v8), `ratings` (home-rails.v10). `ClearGenerations` maps each the provider serves to a
   `ClearGeneration` (integer 0 to 999,999,999,999,999); clients ignore keys they do not know.
 - Required query parameter `clearGeneration` (`ClearGenerationQuery`), the generation of the write's own
   category, on `putSceneResume`, `deleteSceneResume`, `putSceneFavorite`, `deleteSceneFavorite`,
@@ -1001,7 +1009,7 @@ A missing or expired policy fails closed for caches, sync and transfers.
 `api/fixtures/clear-generation-cases.json`, which both fixture suites run).
 
 - `AccountSyncCategory` (Swift `resume`, `sceneFavorites`, …; Kotlin `RESUME`, `SCENE_FAVORITES`, …
-  with `key`) lists the twelve categories in canonical order, including `saved_searches` and `clips`;
+  with `key`) lists the thirteen categories in canonical order, including `saved_searches`, `clips` and `ratings`;
   provider capabilities decide which are available. `AccountSyncCategory(target:)` / `.of(target)`
   maps a sync target (an entity favorite by its `entityKind`); `(operationId:kind:action:operation:)` /
   `.ofOperation(...)` maps a direct REST write, nil/null for reads and clears.

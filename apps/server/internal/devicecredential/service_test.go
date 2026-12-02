@@ -211,20 +211,22 @@ func TestADisabledOwnerLosesEveryCredential(t *testing.T) {
 	}
 }
 
-func TestADeoVRCredentialServesOnlyTheDeoVRProtocol(t *testing.T) {
+func TestADeoVRCredentialServesOnlyTheHeadsetProtocols(t *testing.T) {
 	f := newFixture(t)
 	issued := f.create("deovr")
-	for _, protocol := range []string{"jellyfin", "browser", ""} {
+	for _, protocol := range []string{"jellyfin", "browser", "", "otherplayer"} {
 		if _, err := f.authenticate(issued.Username, issued.Code, protocol, "192.0.2.1"); !errors.Is(err, devicecredential.ErrRejected) {
 			t.Fatalf("deovr credential accepted for %q", protocol)
 		}
 	}
-	if _, err := f.authenticate(issued.Username, issued.Code, "deovr", "192.0.2.1"); err != nil {
-		t.Fatal(err)
-	}
 	general := f.create("")
-	if _, err := f.authenticate(general.Username, general.Code, "deovr", "192.0.2.1"); err != nil {
-		t.Fatalf("general credential refused by deovr: %v", err)
+	for _, protocol := range []string{"deovr", "heresphere"} {
+		if _, err := f.authenticate(issued.Username, issued.Code, protocol, "192.0.2.1"); err != nil {
+			t.Fatalf("deovr credential refused by %s: %v", protocol, err)
+		}
+		if _, err := f.authenticate(general.Username, general.Code, protocol, "192.0.2.1"); err != nil {
+			t.Fatalf("general credential refused by %s: %v", protocol, err)
+		}
 	}
 }
 

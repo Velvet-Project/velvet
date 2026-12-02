@@ -44,7 +44,8 @@ export function createFakeCoreDeviceCredentials({ cacheTtlMs = 0 } = {}) {
     if (!record) return { outcome: 'guess' };
     if (
       record.revoked ||
-      (record.purpose === 'deovr' && headers['Velvet-Device-Protocol'] !== 'deovr')
+      (record.purpose === 'deovr' &&
+        !['deovr', 'heresphere'].includes(headers['Velvet-Device-Protocol']))
     ) {
       return { outcome: 'unusable', record };
     }

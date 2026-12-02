@@ -1,0 +1,234 @@
+{
+  "play": {
+    "access": 1,
+    "title": "Golden scene",
+    "description": "Scene description",
+    "thumbnailImage": "https://velvet.example/deovr/m/resource/resource/cover.jpg",
+    "thumbnailVideo": "https://velvet.example/deovr/m/resource/resource/preview.mp4",
+    "dateReleased": "2024-02-03",
+    "dateAdded": "2025-01-02",
+    "duration": 1800000,
+    "isFavorite": false,
+    "projection": "equirectangular",
+    "stereo": "sbs",
+    "isEyeSwapped": true,
+    "fov": 180,
+    "lens": "Linear",
+    "tags": [
+      {
+        "name": "Marker:Intro",
+        "start": 0,
+        "end": 45500,
+        "track": 0
+      },
+      {
+        "name": "Marker:Second",
+        "start": 90000,
+        "end": 0,
+        "track": 0
+      },
+      {
+        "name": "Talent:Actor One",
+        "start": 0,
+        "end": 0,
+        "track": 1
+      },
+      {
+        "name": "Studio:Studio One",
+        "start": 0,
+        "end": 0,
+        "track": 2
+      },
+      {
+        "name": "Outdoor",
+        "start": 0,
+        "end": 0,
+        "track": 3
+      }
+    ],
+    "media": [
+      {
+        "name": "h265",
+        "sources": [
+          {
+            "resolution": 2880,
+            "height": 2880,
+            "width": 5760,
+            "size": 9876543210,
+            "url": "https://velvet.example/deovr/m/original/original/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/video.mp4"
+          }
+        ]
+      },
+      {
+        "name": "hls",
+        "sources": [
+          {
+            "resolution": 2880,
+            "height": 2880,
+            "width": 5760,
+            "url": "https://velvet.example/deovr/m/hls/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2880/equirectangular_180/immersive/unknown/master.m3u8"
+          },
+          {
+            "resolution": 2048,
+            "height": 2048,
+            "width": 4096,
+            "url": "https://velvet.example/deovr/m/hls/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2048/equirectangular_180/immersive/unknown/master.m3u8"
+          },
+          {
+            "resolution": 1440,
+            "height": 1440,
+            "width": 2880,
+            "url": "https://velvet.example/deovr/m/hls/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1440/equirectangular_180/immersive/unknown/master.m3u8"
+          }
+        ]
+      }
+    ],
+    "eventServer": "https://velvet.example/heresphere/e/events",
+    "writeFavorite": true,
+    "writeRating": false,
+    "writeTags": false,
+    "writeHSP": false
+  },
+  "ui": {
+    "access": 1,
+    "title": "Golden scene",
+    "description": "Scene description",
+    "thumbnailImage": "https://velvet.example/deovr/m/resource/resource/cover.jpg",
+    "thumbnailVideo": "https://velvet.example/deovr/m/resource/resource/preview.mp4",
+    "dateReleased": "2024-02-03",
+    "dateAdded": "2025-01-02",
+    "duration": 1800000,
+    "isFavorite": false,
+    "projection": "equirectangular",
+    "stereo": "sbs",
+    "isEyeSwapped": true,
+    "fov": 180,
+    "lens": "Linear",
+    "tags": [
+      {
+        "name": "Marker:Intro",
+        "start": 0,
+        "end": 45500,
+        "track": 0
+      },
+      {
+        "name": "Marker:Second",
+        "start": 90000,
+        "end": 0,
+        "track": 0
+      },
+      {
+        "name": "Talent:Actor One",
+        "start": 0,
+        "end": 0,
+        "track": 1
+      },
+      {
+        "name": "Studio:Studio One",
+        "start": 0,
+        "end": 0,
+        "track": 2
+      },
+      {
+        "name": "Outdoor",
+        "start": 0,
+        "end": 0,
+        "track": 3
+      }
+    ],
+    "writeFavorite": true,
+    "writeRating": false,
+    "writeTags": false,
+    "writeHSP": false
+  },
+  "quest3+favorite": {
+    "access": 1,
+    "title": "Golden scene",
+    "description": "Scene description",
+    "thumbnailImage": "https://velvet.example/deovr/m/resource/resource/cover.jpg",
+    "thumbnailVideo": "https://velvet.example/deovr/m/resource/resource/preview.mp4",
+    "dateReleased": "2024-02-03",
+    "dateAdded": "2025-01-02",
+    "duration": 1800000,
+    "isFavorite": true,
+    "projection": "equirectangular",
+    "stereo": "sbs",
+    "isEyeSwapped": true,
+    "fov": 180,
+    "lens": "Linear",
+    "tags": [
+      {
+        "name": "Marker:Intro",
+        "start": 0,
+        "end": 45500,
+        "track": 0
+      },
+      {
+        "name": "Marker:Second",
+        "start": 90000,
+        "end": 0,
+        "track": 0
+      },
+      {
+        "name": "Talent:Actor One",
+        "start": 0,
+        "end": 0,
+        "track": 1
+      },
+      {
+        "name": "Studio:Studio One",
+        "start": 0,
+        "end": 0,
+        "track": 2
+      },
+      {
+        "name": "Outdoor",
+        "start": 0,
+        "end": 0,
+        "track": 3
+      }
+    ],
+    "media": [
+      {
+        "name": "h265",
+        "sources": [
+          {
+            "resolution": 2880,
+            "height": 2880,
+            "width": 5760,
+            "size": 9876543210,
+            "url": "https://velvet.example/deovr/m/original/original/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/video.mp4"
+          }
+        ]
+      },
+      {
+        "name": "hls",
+        "sources": [
+          {
+            "resolution": 2880,
+            "height": 2880,
+            "width": 5760,
+            "url": "https://velvet.example/deovr/m/hls/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2880/equirectangular_180/immersive/quest3/master.m3u8"
+          },
+          {
+            "resolution": 2048,
+            "height": 2048,
+            "width": 4096,
+            "url": "https://velvet.example/deovr/m/hls/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2048/equirectangular_180/immersive/quest3/master.m3u8"
+          },
+          {
+            "resolution": 1440,
+            "height": 1440,
+            "width": 2880,
+            "url": "https://velvet.example/deovr/m/hls/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1440/equirectangular_180/immersive/quest3/master.m3u8"
+          }
+        ]
+      }
+    ],
+    "eventServer": "https://velvet.example/heresphere/e/events",
+    "writeFavorite": true,
+    "writeRating": false,
+    "writeTags": false,
+    "writeHSP": false
+  }
+}

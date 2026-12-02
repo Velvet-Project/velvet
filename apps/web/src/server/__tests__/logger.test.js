@@ -85,6 +85,16 @@ describe('logError sanitization', () => {
     spy.mockRestore();
   });
 
+  it('redacts a HereSphere auth-token wherever a logged object carries it', async () => {
+    const { logError } = await import('../logger.js');
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    logError('HereSphere failed', { headers: { 'auth-token': 'viewer:abcd-efgh-jkmn' } });
+
+    expect(spy.mock.calls.flat().join('\n')).not.toContain('abcd-efgh-jkmn');
+    spy.mockRestore();
+  });
+
   // A TMDB v3 API Key travels as `api_key` in the query. Should a TMDB URL with it
   // ever reach the gateway's access or error log, in a message, a URL field or a request path,
   // the key is redacted. Catches a TMDB-shaped URL (first or later parameter) slipping past the
@@ -131,6 +141,19 @@ describe('bearer grants in paths', () => {
     expect(output).not.toContain('c2lnbmF0dXJlLXNlY3JldA');
     expect(output).toContain('/deovr/m/***REDACTED***/hls/');
     expect(output).toContain('/playback-grants/***REDACTED***/media.mp4');
+    spy.mockRestore();
+  });
+
+  it('redacts the HereSphere event grant in its path', async () => {
+    const { logError } = await import('../logger.js');
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const grant = 'eyJ2IjoyLCJ1IjoidXNlciJ9.ZXZlbnRzLXNlY3JldA';
+    logError(`HereSphere event failed for /heresphere/e/${grant}`, {
+      route: `/heresphere/e/${grant}`,
+    });
+    const output = spy.mock.calls.flat().join('\n');
+    expect(output).not.toContain('ZXZlbnRzLXNlY3JldA');
+    expect(output).toContain('/heresphere/e/***REDACTED***');
     spy.mockRestore();
   });
 });

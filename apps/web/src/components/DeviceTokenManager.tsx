@@ -262,7 +262,7 @@ const DeviceTokenManager: React.FC<DeviceTokenManagerProps> = ({ onClose }) => {
               className="bg-noir-900 border border-noir-700 rounded-md px-2 py-2 text-sm text-pearl-200 focus:outline-none focus:border-pearl-600 transition-colors duration-150"
             >
               <option value="general">{t`Media player`}</option>
-              <option value="deovr">{t`DeoVR only (30 days)`}</option>
+              <option value="deovr">{t`VR players only (30 days)`}</option>
             </select>
 
             <button
@@ -318,7 +318,7 @@ const DeviceTokenManager: React.FC<DeviceTokenManagerProps> = ({ onClose }) => {
                           </span>
                           {token.purpose === 'deovr' && (
                             <span className="text-[11px] text-pearl-400 border border-noir-600 rounded px-1">
-                              {t`DeoVR`}
+                              {t`VR`}
                             </span>
                           )}
                           {token.paired && (

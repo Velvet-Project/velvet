@@ -12,7 +12,7 @@ enum class AccountSyncCategory(@get:JsonValue val key: String) {
     RESUME("resume"), SCENE_FAVORITES("scene_favorites"), ENTITY_FAVORITES_PERFORMERS("entity_favorites.performers"),
     ENTITY_FAVORITES_STUDIOS("entity_favorites.studios"), ENTITY_FAVORITES_TAGS("entity_favorites.tags"), PLAYLISTS("playlists"),
     HISTORY("history"), SETTINGS("settings"), RECOMMENDATION_FEEDBACK("recommendation_feedback"), RELEASE_FOLLOWING("release_following"),
-    SAVED_SEARCHES("saved_searches"), CLIPS("clips");
+    SAVED_SEARCHES("saved_searches"), CLIPS("clips"), RATINGS("ratings");
 
     companion object {
         fun fromKey(key: String): AccountSyncCategory? = entries.firstOrNull { it.key == key }
@@ -45,6 +45,7 @@ enum class AccountSyncCategory(@get:JsonValue val key: String) {
             "recordViewingHistory" -> HISTORY
             "putSavedSearch","deleteSavedSearch" -> SAVED_SEARCHES
             "putClip","deleteClip" -> CLIPS
+            "putSceneRating","deleteSceneRating" -> RATINGS
             "putRecommendationFeedback" -> if(action!=null && action!="reset") RECOMMENDATION_FEEDBACK else null
             "updateReleaseFollowing","putReleaseFollowing" -> if(operation in listOf("follow","unfollow","state")) RELEASE_FOLLOWING else null
             else -> null

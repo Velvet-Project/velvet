@@ -58,12 +58,18 @@ const (
 )
 
 // Protocols the gateway names when it presents a credential. A deovr
-// credential is accepted only for the DeoVR protocol.
+// credential is accepted only by the headset protocols, DeoVR and HereSphere.
 const (
-	ProtocolJellyfin = "jellyfin"
-	ProtocolDeoVR    = "deovr"
-	ProtocolBrowser  = "browser"
+	ProtocolJellyfin   = "jellyfin"
+	ProtocolDeoVR      = "deovr"
+	ProtocolHereSphere = "heresphere"
+	ProtocolBrowser    = "browser"
 )
+
+// headsetProtocol reports whether a deovr credential may be used with protocol.
+func headsetProtocol(protocol string) bool {
+	return protocol == ProtocolDeoVR || protocol == ProtocolHereSphere
+}
 
 // Revocation reasons stored with a revoked credential.
 const (
@@ -361,7 +367,7 @@ func (service *Service) Authenticate(ctx context.Context, attempt Attempt) (Auth
 	if reason := service.unusable(credential, now); reason != "" {
 		return Authenticated{}, &Rejection{Unusable: true, Reason: reason, CredentialID: credential.ID}
 	}
-	if credential.Purpose == storage.DeviceCredentialPurposeDeoVR && attempt.Protocol != ProtocolDeoVR {
+	if credential.Purpose == storage.DeviceCredentialPurposeDeoVR && !headsetProtocol(attempt.Protocol) {
 		return Authenticated{}, &Rejection{Unusable: true, Reason: UnusableProtocol, CredentialID: credential.ID}
 	}
 	issuer, ownerSubject, err := openOwner(service.key, credential.ID, user, code, credential.OwnerSeal)

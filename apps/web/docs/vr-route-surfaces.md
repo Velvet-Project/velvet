@@ -1,15 +1,16 @@
 # VR route surfaces
 
-Velvet Web serves headsets through one route.
+Velvet Web serves headsets through two routes.
 
 ## Current routes
 
-| Route    | Status           | Purpose                                                            |
-| -------- | ---------------- | ------------------------------------------------------------------ |
-| `/deovr` | Protocol surface | DeoVR-compatible API and the browser handoff to the DeoVR app.     |
+| Route         | Status           | Purpose                                                                                                                             |
+| ------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/deovr`      | Protocol surface | DeoVR-compatible API, the browser handoff to the DeoVR app, and the grant-sealed media both apps play.                              |
+| `/heresphere` | Protocol surface | HereSphere JSON API version 1: lists, video data, favorite write-back and playback events; its media links are `/deovr/m/...` URLs. |
 
-VR playback goes through the DeoVR app; Web serves `/deovr` only with `VR_ENABLED=true` and
-`VELVET_SERVER_CATALOG_TOKEN`. Velvet Web has no in-browser VR player.
+VR playback goes through the DeoVR or HereSphere app; Web serves both routes only with
+`VR_ENABLED=true` and `VELVET_SERVER_CATALOG_TOKEN`. Velvet Web has no in-browser VR player.
 
 ## Removed addresses
 
@@ -27,3 +28,6 @@ Do not add new routes under these addresses.
 
 - Downloads for headset users belong on the standard scene page (`/scene/:id`), as for every browser.
 - DeoVR protocol behavior belongs under `/deovr` and its handoff helpers.
+- HereSphere protocol behavior belongs under `/heresphere`.
+- What both apps show (lists, frames, availability, media) belongs in the neutral headset modules
+  (`headset-library.js`, `headset-presentation.js`, `headset-media.js`).

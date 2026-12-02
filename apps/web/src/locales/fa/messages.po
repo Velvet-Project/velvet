@@ -3440,14 +3440,6 @@ msgstr "حذف این کاتالوگ، Main Library و فایل‌های روی 
 msgid "Deleting…"
 msgstr "در حال حذف…"
 
-#: src/components/DeviceTokenManager.tsx:321
-msgid "DeoVR"
-msgstr "DeoVR"
-
-#: src/components/DeviceTokenManager.tsx:265
-msgid "DeoVR only (30 days)"
-msgstr "فقط DeoVR (30 روز)"
-
 #: src/app/pages/Search.tsx:308
 msgid "Descending"
 msgstr "نزولی"
@@ -12958,6 +12950,7 @@ msgstr "مشاهده: {0}"
 #: src/app/pages/Settings.tsx:133
 #: src/components/CanonicalSceneCard.tsx:312
 #: src/components/CanonicalSceneCard.tsx:315
+#: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:120
 msgid "VR"
@@ -12970,6 +12963,10 @@ msgstr "واقعیت مجازی با زاویهٔ {viewAngle}°"
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:181
 msgid "VR hover previews"
 msgstr "پیش‌نمایش VR هنگام نگه‌داشتن نشانگر"
+
+#: src/components/DeviceTokenManager.tsx:265
+msgid "VR players only (30 days)"
+msgstr "فقط پخش‌کننده‌های VR (30 روز)"
 
 #: src/platform/admin/hardwareStallCopy.ts:145
 msgid "VR preview"

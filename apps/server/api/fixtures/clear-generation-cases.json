@@ -3,7 +3,7 @@
   "version": 1,
   "header": "Velvet-Clear-Generations",
   "maximum": 999999999999999,
-  "categories": ["resume", "scene_favorites", "entity_favorites.performers", "entity_favorites.studios", "entity_favorites.tags", "playlists", "history", "settings", "recommendation_feedback", "release_following", "saved_searches", "clips"],
+  "categories": ["resume", "scene_favorites", "entity_favorites.performers", "entity_favorites.studios", "entity_favorites.tags", "playlists", "history", "settings", "recommendation_feedback", "release_following", "saved_searches", "clips", "ratings"],
   "operations": [
     {"operationId": "putSceneResume", "category": "resume"},
     {"operationId": "deleteSceneResume", "category": "resume"},
@@ -26,6 +26,8 @@
     {"operationId": "deleteSavedSearch", "category": "saved_searches"},
     {"operationId": "putClip", "category": "clips"},
     {"operationId": "deleteClip", "category": "clips"},
+    {"operationId": "putSceneRating", "category": "ratings"},
+    {"operationId": "deleteSceneRating", "category": "ratings"},
     {"operationId": "putRecommendationFeedback", "action": "dismiss", "category": "recommendation_feedback"},
     {"operationId": "putRecommendationFeedback", "action": "more", "category": "recommendation_feedback"},
     {"operationId": "putRecommendationFeedback", "action": "less", "category": "recommendation_feedback"},
@@ -51,7 +53,9 @@
     {"operationId": "getReleaseFollowing", "category": null},
     {"operationId": "readAccountSyncResource", "category": null},
     {"operationId": "listSavedSearches", "category": null},
-    {"operationId": "listClips", "category": null}
+    {"operationId": "listClips", "category": null},
+    {"operationId": "getSceneRating", "category": null},
+    {"operationId": "listLibraryRatings", "category": null}
   ],
   "syncTargets": [
     {"kind": "resume", "category": "resume"},
@@ -64,7 +68,7 @@
     {"kind": "setting", "category": "settings"}
   ],
   "clears": [
-    {"operationId": "eraseUserData", "bumps": ["resume", "scene_favorites", "entity_favorites.performers", "entity_favorites.studios", "entity_favorites.tags", "playlists", "history", "settings", "recommendation_feedback", "release_following", "saved_searches", "clips"]},
+    {"operationId": "eraseUserData", "bumps": ["resume", "scene_favorites", "entity_favorites.performers", "entity_favorites.studios", "entity_favorites.tags", "playlists", "history", "settings", "recommendation_feedback", "release_following", "saved_searches", "clips", "ratings"]},
     {"operationId": "eraseUserData", "categories": ["history", "entity_favorites.tags"], "bumps": ["entity_favorites.tags", "history"]},
     {"operationId": "clearViewingHistory", "bumps": ["history"]},
     {"operationId": "clearEntityFavorites", "kind": "performers", "bumps": ["entity_favorites.performers"]},
@@ -112,7 +116,8 @@
     {"generations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 0}, "header": "resume=0, scene_favorites=0, entity_favorites.performers=0, entity_favorites.studios=0, entity_favorites.tags=0, playlists=0, history=0, settings=0, recommendation_feedback=0, release_following=0"},
     {"generations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 0, "settings": 0, "recommendation_feedback": 0, "release_following": 999999999999999}, "header": "resume=0, scene_favorites=0, entity_favorites.performers=0, entity_favorites.studios=0, entity_favorites.tags=0, playlists=0, history=0, settings=0, recommendation_feedback=0, release_following=999999999999999"},
     {"generations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 3, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 7}, "header": "resume=0, scene_favorites=0, entity_favorites.performers=0, entity_favorites.studios=0, entity_favorites.tags=0, playlists=0, history=3, settings=0, recommendation_feedback=0, release_following=0, saved_searches=7"},
-    {"generations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 3, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 7, "clips": 2}, "header": "resume=0, scene_favorites=0, entity_favorites.performers=0, entity_favorites.studios=0, entity_favorites.tags=0, playlists=0, history=3, settings=0, recommendation_feedback=0, release_following=0, saved_searches=7, clips=2"}
+    {"generations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 3, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 7, "clips": 2}, "header": "resume=0, scene_favorites=0, entity_favorites.performers=0, entity_favorites.studios=0, entity_favorites.tags=0, playlists=0, history=3, settings=0, recommendation_feedback=0, release_following=0, saved_searches=7, clips=2"},
+    {"generations": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 0, "history": 3, "settings": 0, "recommendation_feedback": 0, "release_following": 0, "saved_searches": 7, "clips": 2, "ratings": 5}, "header": "resume=0, scene_favorites=0, entity_favorites.performers=0, entity_favorites.studios=0, entity_favorites.tags=0, playlists=0, history=3, settings=0, recommendation_feedback=0, release_following=0, saved_searches=7, clips=2, ratings=5"}
   ],
   "adopt": [
     {"name": "an answer raises each greater category", "held": {"history": 2, "playlists": 1, "settings": 4}, "source": "answer", "learned": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 1, "history": 3, "settings": 4, "recommendation_feedback": 0, "release_following": 0}, "result": {"resume": 0, "scene_favorites": 0, "entity_favorites.performers": 0, "entity_favorites.studios": 0, "entity_favorites.tags": 0, "playlists": 1, "history": 3, "settings": 4, "recommendation_feedback": 0, "release_following": 0}, "changed": ["history"]},

@@ -14,7 +14,7 @@ describe('architectureRegressionPlan', () => {
   it('keeps a focused test target for every deepened Module Interface', () => {
     expect(architectureRegressionPlan.moduleInterfaceTests.map((entry) => entry.module)).toEqual([
       'Stash Migration Bridge',
-      'Protocol Browse Catalog',
+      'Headset Library',
       'User Data Plugin Host',
       'Playback Trust',
       'Mini-Player Continuity',
@@ -33,8 +33,9 @@ describe('architectureRegressionPlan', () => {
         'src/server/server.js',
         'src/server/stash-migration-api-bridge.js',
         'src/server/velvet-server-gateway.js',
-        'src/modules/webxr/server/protocol-browse-catalog.js',
+        'src/modules/webxr/server/headset-library.js',
         'src/modules/webxr/server/deovr-protocol-routes.js',
+        'src/modules/webxr/server/heresphere-protocol-routes.js',
         'src/modules/jellyfin/server/jellyfin-routes.js',
         'src/server/hls-manifest.js',
       ])

@@ -35,6 +35,7 @@ describe('shouldDispatchToJellyfin', () => {
         '/auth/login',
         '/auth/callback',
         '/deovr/video/1',
+        '/heresphere/v/1',
         '/assets/index.js',
         '/velvet-entry.js',
         '/jellyfin-login',

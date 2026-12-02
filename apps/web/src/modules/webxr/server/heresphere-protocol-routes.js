@@ -1,0 +1,375 @@
+/**
+ * HereSphere protocol adapter (`/heresphere/*`): library, scan data and video data in HereSphere's
+ * JSON API version 1 (docs/heresphere-api-reference.md).
+ *
+ * Sign-in: a device credential, `username` and `password` (the code) in the JSON body, or the
+ * `auth-token` header holding `username:code`, which `/heresphere/auth` hands back. Nothing new
+ * is stored. A failed sign-in still answers HTTP 200, with `access` -1 (refused) or 0 (none).
+ *
+ * Media links are the DeoVR adapter's grant-sealed `/deovr/m/<grant>/...` routes
+ * (headset-media-access.js); this router serves no media. Writes act for a player credential's
+ * owner through Core: favorite and rating edits on a video POST, and playback events on the
+ * grant-bound `/heresphere/e/<grant>` URL the video data names. All are refused with
+ * authentication off. Tags and HSP are never accepted.
+ */
+import express from 'express';
+
+import { consumeMountSlash } from '../../../server/mount-paths.js';
+import { deovrDeviceKey } from './deovr-devices.js';
+import { createFailedLoginLimiter } from './failed-login-limiter.js';
+import { createHeadsetLibrary, createHeadsetPageCursors } from './headset-library.js';
+import { createHeadsetMediaAccess, verifyHeadsetGrant } from './headset-media-access.js';
+import { createPlaybackEventPlanner, readPlaybackEvent } from './headset-playback-events.js';
+import { createOwnerUserData } from './headset-user-data.js';
+import {
+  HERESPHERE_JSON_VERSION,
+  heresphereListable,
+  heresphereRatingEdit,
+  heresphereSections,
+  heresphereSignedOut,
+  toHereSphereLibrary,
+  toHereSphereScan,
+  toHereSphereVideo,
+} from './heresphere-transform.js';
+
+// HereSphere's event server: /heresphere/e/<grant>, a grant for one scene's events only.
+export const HERESPHERE_EVENTS_PATH = '/heresphere/e';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Read-only requests carry a credential and a flag or two.
+const BODY_LIMIT = '16kb';
+const THROTTLED = 'Too many authentication attempts, please try again later';
+const WRITES_OFF = 'HereSphere writes need a media player code';
+
+export function createHereSphereRouter({
+  catalog,
+  playback,
+  identity,
+  grants,
+  publicUrl = '',
+  logger = console,
+  now = () => Date.now(),
+  // The gateway's VELVET_WEB_TRUSTED_PROXIES list: the failed-login budget is per client address.
+  trustedProxies = null,
+  // `{ gate, recordFailure }`; a bare middleware gates without counting (tests).
+  loginRateLimiter = createFailedLoginLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    trustedProxies,
+    message: { access: -1, error: THROTTLED },
+  }),
+}) {
+  const router = express.Router();
+  const limiter =
+    typeof loginRateLimiter === 'function'
+      ? { gate: loginRateLimiter, recordFailure() {} }
+      : loginRateLimiter;
+  // Every response names the API version, errors included; none is cached or sends a Referer.
+  router.use((_req, res, next) => {
+    res.setHeader('HereSphere-JSON-Version', HERESPHERE_JSON_VERSION);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    next();
+  });
+  router.use(consumeMountSlash);
+  // HereSphere's content type is unconfirmed, so every body is read as JSON.
+  const parseBody = express.json({ limit: BODY_LIMIT, type: () => true });
+
+  const baseUrlOf = (req) =>
+    publicUrl ? publicUrl.replace(/\/$/, '') : `${req.protocol}://${req.get('host')}`;
+  const videoOf = (req) =>
+    req.query.video === 'vr' || req.query.video === 'flat' ? req.query.video : '';
+
+  async function resolveUser(req, res, next) {
+    try {
+      const result = await identity.resolveHereSphere(req);
+      req.heresphereAuthState = result.status;
+      // Only a refused credential counts against the address.
+      if (result.status === 'invalid') limiter.recordFailure(req);
+      if (result.status === 'throttled') {
+        res.setHeader('Retry-After', String(result.retryAfterSeconds));
+        return res.status(429).json({ access: -1, error: THROTTLED });
+      }
+      if (result.status === 'unavailable') {
+        res.setHeader('Retry-After', '30');
+        return res
+          .status(503)
+          .json({ access: -1, error: 'Device authentication is temporarily unavailable' });
+      }
+      if (result.status === 'authenticated') {
+        req.heresphereUser = {
+          userId: result.actor.userId,
+          accountId: result.actor.accountId || '',
+          tokenId: result.actor.tokenId || '',
+          coreHeaders: result.actor.coreHeaders,
+          credential: result.credential
+            ? `${result.credential.username}:${result.credential.code}`
+            : '',
+        };
+      }
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  }
+
+  // HereSphere's signed-out access: -1 for a refused credential, 0 for none.
+  const signedOutAccess = (req) => (req.heresphereAuthState === 'invalid' ? -1 : 0);
+  // Writes act for a player credential's owner, and never with authentication off: then any
+  // site could post as the development user, since /heresphere skips the cross-site check.
+  const canWrite = (user) =>
+    !identity?.authDisabled &&
+    Boolean(user?.tokenId && user?.coreHeaders && playback?.ownerRequest);
+  // A favorite edit: a POST naming isFavorite. Ratings are read by heresphereRatingEdit; tags,
+  // hsp and deleteFile are ignored.
+  const favoriteEdit = (req) =>
+    req.method === 'POST' && typeof req.body?.isFavorite === 'boolean' ? req.body.isFavorite : null;
+
+  const accessFor = (req) =>
+    createHeadsetMediaAccess({
+      grants,
+      baseUrl: baseUrlOf(req),
+      user: req.heresphereUser,
+      // Playback events are writes: only a viewer who may write gets an event server.
+      eventsPath: canWrite(req.heresphereUser) ? HERESPHERE_EVENTS_PATH : '',
+    });
+
+  // The owner's favorites, history and playlists through Core, as the player credential's owner.
+  const ownerFor = (req) => {
+    const headers = req.heresphereUser.coreHeaders;
+    return headers && playback?.ownerJson
+      ? { json: (path) => playback.ownerJson(headers, path) }
+      : null;
+  };
+
+  // One cursor store for this router; it holds no person's data.
+  const pageCursors = createHeadsetPageCursors();
+  const libraryFor = (req) =>
+    createHeadsetLibrary({
+      catalog,
+      owner: ownerFor(req),
+      video: videoOf(req),
+      cursors: pageCursors,
+      listable: heresphereListable,
+      logger,
+    });
+
+  async function libraryHandler(req, res) {
+    if (!req.heresphereUser) return res.json(heresphereSignedOut(signedOutAccess(req)));
+    try {
+      const sections = await heresphereSections(libraryFor(req));
+      return res.json(toHereSphereLibrary(sections, { baseUrl: baseUrlOf(req) }));
+    } catch (error) {
+      logger.error?.('HereSphere library error:', error.message);
+      return res.status(500).json({ access: 0, library: [], error: 'Failed to load library' });
+    }
+  }
+
+  // The token is the credential itself; HereSphere sends it back as `auth-token`.
+  function authHandler(req, res) {
+    if (!req.heresphereUser) return res.json({ 'auth-token': '', access: -1 });
+    return res.json({ 'auth-token': req.heresphereUser.credential, access: 1 });
+  }
+
+  async function scanHandler(req, res) {
+    if (!req.heresphereUser) return res.json({ access: signedOutAccess(req), scanData: [] });
+    try {
+      const library = libraryFor(req);
+      const [sections, favorites, ratings] = await Promise.all([
+        heresphereSections(library),
+        library.favoriteIds(),
+        library.ratings(),
+      ]);
+      return res.json(toHereSphereScan(sections, { baseUrl: baseUrlOf(req), favorites, ratings }));
+    } catch (error) {
+      logger.error?.('HereSphere scan error:', error.message);
+      return res.status(500).json({ scanData: [], error: 'Failed to load scan data' });
+    }
+  }
+
+  // Adds or removes the owner's favorite; answers what the favorite now is.
+  async function saveFavorite(req, sceneId, wanted, current) {
+    try {
+      const userData = createOwnerUserData({
+        request: playback.ownerRequest,
+        coreHeaders: req.heresphereUser.coreHeaders,
+        libraryId: await catalog.getLibraryId(),
+        logger,
+      });
+      const outcome = await userData.setFavorite(sceneId, wanted);
+      if (outcome === 'saved') return wanted;
+      logger.warn?.('HereSphere favorite not saved:', outcome);
+    } catch (error) {
+      logger.warn?.('HereSphere favorite not saved:', error.message);
+    }
+    return current;
+  }
+
+  // Sets or clears the owner's rating; answers what the rating now is.
+  async function saveRating(req, sceneId, wanted, current) {
+    try {
+      const userData = createOwnerUserData({
+        request: playback.ownerRequest,
+        coreHeaders: req.heresphereUser.coreHeaders,
+        libraryId: await catalog.getLibraryId(),
+        logger,
+      });
+      const outcome = await userData.setRating(sceneId, wanted);
+      if (outcome === 'saved') return wanted;
+      logger.warn?.('HereSphere rating not saved:', outcome);
+    } catch (error) {
+      logger.warn?.('HereSphere rating not saved:', error.message);
+    }
+    return current;
+  }
+
+  async function videoHandler(req, res) {
+    if (!req.heresphereUser) return res.json({ access: signedOutAccess(req) });
+    const wanted = favoriteEdit(req);
+    const wantedRating = req.method === 'POST' ? heresphereRatingEdit(req.body) : undefined;
+    if ((wanted !== null || wantedRating !== undefined) && !canWrite(req.heresphereUser)) {
+      return res.status(403).json({ error: WRITES_OFF });
+    }
+    try {
+      // Each viewer reads for their owner, so one viewer cannot use up another's probe share.
+      const details = await catalog.getSceneDetails(req.params.sceneId, {
+        actingAccount: req.heresphereUser.accountId,
+      });
+      if (!details?.scene) return res.status(404).json({ error: 'Scene not found' });
+      const library = libraryFor(req);
+      // One favorites read that stops at this scene, and the rating; each null when Core cannot say.
+      const [favoriteRead, rated] = await Promise.all([
+        library.isFavorite(details.scene.id),
+        library.rating(details.scene.id),
+      ]);
+      let isFavorite = favoriteRead;
+      // HereSphere may repeat the current value; only a change is written.
+      if (wanted !== null && isFavorite !== wanted) {
+        isFavorite = await saveFavorite(req, details.scene.id, wanted, isFavorite);
+      }
+      // Ratings are offered only when Core read this owner's rating (user data serves ratings).
+      const writeRating = canWrite(req.heresphereUser) && rated !== null;
+      let rating = rated?.rating ?? null;
+      // HereSphere may repeat the current value; only a change is written.
+      if (writeRating && wantedRating !== undefined && wantedRating !== rating) {
+        rating = await saveRating(req, details.scene.id, wantedRating, rating);
+      }
+      const video = toHereSphereVideo(details, {
+        access: accessFor(req),
+        isFavorite: Boolean(isFavorite),
+        deviceKey: deovrDeviceKey(req.get('user-agent')),
+        // A GET, or a POST saying so, only fills the library view: no media links.
+        needsMedia: req.method === 'POST' && req.body?.needsMediaSource !== false,
+        writeFavorite: canWrite(req.heresphereUser),
+        rating,
+        writeRating,
+      });
+      if (!video)
+        return res.status(404).json({ error: 'This scene cannot be played in HereSphere' });
+      return res.json(video);
+    } catch (error) {
+      if (error?.status === 404) return res.status(404).json({ error: 'Scene not found' });
+      logger.error?.('HereSphere video error:', error.message);
+      return res.status(500).json({ error: 'Failed to load video data' });
+    }
+  }
+
+  const planner = createPlaybackEventPlanner({ now });
+
+  // Saves what an event calls for, only while the owner has personalization on.
+  async function savePlayback(coreHeaders, sceneId, writes) {
+    const owner = { json: (path) => playback.ownerJson(coreHeaders, path) };
+    if (!(await createHeadsetLibrary({ catalog, owner }).personalizationOn())) return;
+    const userData = createOwnerUserData({
+      request: playback.ownerRequest,
+      coreHeaders,
+      libraryId: await catalog.getLibraryId(),
+      logger,
+    });
+    const outcomes = [];
+    if (writes.history) outcomes.push(await userData.recordHistory(sceneId, writes.history));
+    if (writes.resume) {
+      outcomes.push(
+        await userData.putResume(sceneId, writes.resume.positionMs, writes.resume.durationMs)
+      );
+    }
+    if (outcomes.some((outcome) => outcome !== 'saved')) {
+      logger.warn?.('HereSphere playback not saved:', outcomes.join(', '));
+    }
+  }
+
+  // HereSphere's playback events, posted to the event server its video data names.
+  async function eventHandler(req, res) {
+    if (identity?.authDisabled) return res.status(403).json({ error: WRITES_OFF });
+    const event = readPlaybackEvent(req.body);
+    if (!event) return res.status(400).json({ error: 'Invalid request' });
+    let verified;
+    try {
+      verified = await verifyHeadsetGrant({
+        grants,
+        identity,
+        req,
+        grant: req.params.grant,
+        protocol: 'heresphere',
+        use: 'events',
+      });
+    } catch (error) {
+      logger.error?.('HereSphere event error:', error.message);
+      return res.status(500).json({ error: 'Request failed' });
+    }
+    if (verified.status === 'unavailable') {
+      res.setHeader('Retry-After', '30');
+      return res.status(503).json({ error: 'Device authentication is temporarily unavailable' });
+    }
+    if (verified.status === 'throttled') {
+      res.setHeader('Retry-After', String(verified.retryAfterSeconds));
+      return res.status(429).json({ error: THROTTLED });
+    }
+    if (verified.status !== 'ok' || !verified.coreHeaders || !playback?.ownerRequest) {
+      return res.status(404).json({ error: 'Not found' });
+    }
+    const { claims, coreHeaders } = verified;
+    // The length Core gave when the grant was made; never the app's.
+    const durationMs = Math.max(0, Number(claims.delivery.durationMs) || 0);
+    const writes = planner.plan(req.params.grant, event, durationMs);
+    if (writes.history || writes.resume) {
+      try {
+        await savePlayback(coreHeaders, claims.sceneId, writes);
+      } catch (error) {
+        logger.warn?.('HereSphere playback not saved:', error.message);
+      }
+    }
+    // HereSphere reads nothing back.
+    return res.status(200).end();
+  }
+
+  router.param('sceneId', (req, res, next, value) =>
+    UUID.test(value) ? next() : res.status(400).json({ error: 'Invalid scene ID' })
+  );
+
+  // HEAD answers the headers only: no sign-in, no library reads.
+  router.head('/', (_req, res) => res.type('json').end());
+
+  // Every other route shares the failed-login limiter; their HEAD goes to the GET handlers.
+  const json = [limiter.gate, parseBody, resolveUser];
+  for (const method of ['get', 'post']) {
+    router[method]('/', ...json, libraryHandler);
+    router[method]('/scan', ...json, scanHandler);
+    router[method]('/v/:sceneId', ...json, videoHandler);
+  }
+  router.post('/auth', ...json, authHandler);
+  // Events carry no credential: the grant in the path is the authority.
+  router.post('/e/:grant', parseBody, eventHandler);
+
+  // Nothing under /heresphere falls through to the web app.
+  router.use((_req, res) => res.status(404).json({ error: 'Not found' }));
+  // A body that is not JSON, or too large, still answers in JSON with the version header.
+  router.use((error, _req, res, next) => {
+    if (res.headersSent) return next(error);
+    const status = Number(error?.status);
+    if (status >= 400 && status < 500) return res.status(status).json({ error: 'Invalid request' });
+    logger.error?.('HereSphere error:', error?.message);
+    return res.status(500).json({ error: 'Request failed' });
+  });
+
+  return router;
+}

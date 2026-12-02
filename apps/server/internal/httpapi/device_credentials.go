@@ -24,7 +24,7 @@ import (
 const (
 	// DeviceCredentialHeader carries base64("username:code"), as Basic does.
 	DeviceCredentialHeader = "Velvet-Device-Credential"
-	// DeviceProtocolHeader names the adapter: jellyfin, deovr or browser.
+	// DeviceProtocolHeader names the adapter: jellyfin, deovr, heresphere or browser.
 	DeviceProtocolHeader = "Velvet-Device-Protocol"
 	// DeviceSourceHeader is the player's address as the gateway saw it,
 	// which keys the per-source failure budget.
@@ -151,7 +151,8 @@ func decodeDeviceCredentialHeader(value string) (username, code string) {
 
 func deviceProtocol(value string) string {
 	switch value = strings.ToLower(strings.TrimSpace(value)); value {
-	case devicecredential.ProtocolJellyfin, devicecredential.ProtocolDeoVR, devicecredential.ProtocolBrowser:
+	case devicecredential.ProtocolJellyfin, devicecredential.ProtocolDeoVR, devicecredential.ProtocolHereSphere,
+		devicecredential.ProtocolBrowser:
 		return value
 	}
 	return ""

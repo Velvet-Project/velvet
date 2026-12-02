@@ -237,6 +237,8 @@ describe('cross-site request guard wiring in server.js', () => {
     expect(exempt('/emby/Items')).toBe(true);
     expect(exempt('/deovr')).toBe(true);
     expect(exempt('/deovr/video/scene-1')).toBe(true);
+    expect(exempt('/heresphere')).toBe(true);
+    expect(exempt('/heresphere/v/scene-1')).toBe(true);
     expect(exempt('/Sessions/Playing')).toBe(true);
     for (const path of [
       '/auth/logout',
@@ -245,6 +247,7 @@ describe('cross-site request guard wiring in server.js', () => {
       '/api/v1/scenes/scene-1',
       '/api/device-tokens',
       '/jellyfinx',
+      '/herespherex',
     ]) {
       expect(exempt(path), path).toBe(false);
     }

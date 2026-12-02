@@ -69,7 +69,8 @@ type Host interface {
 
 // contracts lists the home-rails contracts oldest first; each is a superset
 // of the one before.
-var contracts = []string{ContractV1, ContractV2, ContractV3, ContractV4, ContractV5, ContractV6, ContractV7, ContractV8, ContractV9}
+var contracts = []string{ContractV1, ContractV2, ContractV3, ContractV4, ContractV5, ContractV6, ContractV7, ContractV8, ContractV9,
+	ContractV10}
 
 // resource is one provider resource the catalog forwards to. Gating is per
 // resource: undeclared is the contract a provider that omits the resource
@@ -107,6 +108,7 @@ const (
 	sinceV7
 	sinceV8
 	sinceV9
+	sinceV10
 )
 
 // operation is everything the catalog knows about one operation: the method
@@ -167,6 +169,11 @@ var operations = map[string]operation{
 	OpGetTimedActionChoices:   {http.MethodGet, sinceV9, validTimedActionScene, decodeCollectionsAnswer},
 	OpPutTimedActionChoice:    {http.MethodPut, sinceV9, validTimedActionChoicePut, decodeCollectionsAnswer},
 	OpDeleteTimedActionChoice: {http.MethodDelete, sinceV9, validTimedActionChoiceTarget, decodeCollectionsAnswer},
+
+	OpGetRating:    {http.MethodGet, sinceV10, validRailTarget, decodeRating},
+	OpPutRating:    {http.MethodPut, sinceV10, validRatingPut, decodeRating},
+	OpDeleteRating: {http.MethodDelete, sinceV10, validRailTarget, nil},
+	OpListRatings:  {http.MethodGet, sinceV10, validRailPage, decodeRatings},
 }
 
 // Valid reports whether request is a known operation within its bounds,
@@ -181,13 +188,16 @@ func Valid(request Request) bool {
 // under. Every user operation needs home-rails.v6: the clear-generation
 // guarantee holds only when the plugin checks every write, and its answers
 // carry the generations every user-data answer reports, reads included. Saved
-// searches, and a clear that names their category, need home-rails.v7, and
-// clips, and a clear that names theirs, home-rails.v8. Only
+// searches, and a clear that names their category, need home-rails.v7,
+// clips, and a clear that names theirs, home-rails.v8, and ratings home-rails.v10. Only
 // Core's own handoff import keeps the oldest contract that carries it; it runs
 // while HTTP is gated, so no clear can come before it.
 func minimumContract(spec operation, request Request) int {
 	if request.Operation == OpImport {
 		return spec.since
+	}
+	if request.Operation == OpClearCategories && containsString(request.Categories, CategoryRatings) {
+		return sinceV10
 	}
 	if request.Operation == OpClearCategories && containsString(request.Categories, CategoryClips) {
 		return sinceV8
@@ -233,6 +243,7 @@ type Capabilities struct {
 	SavedSearches          bool
 	Clips                  bool
 	TimedActionChoices     bool
+	Ratings                bool
 }
 
 // Catalog forwards user-data operations to the provider through its Host.
@@ -287,6 +298,7 @@ func (catalog *Catalog) Capabilities(ctx context.Context) Capabilities {
 	capabilities.SavedSearches = provider.serves(OpListSavedSearches, Request{})
 	capabilities.Clips = provider.serves(OpListClips, Request{})
 	capabilities.TimedActionChoices = provider.serves(OpGetTimedActionChoices, Request{})
+	capabilities.Ratings = provider.serves(OpGetRating, Request{})
 	return capabilities
 }
 

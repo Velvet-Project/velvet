@@ -137,6 +137,7 @@ func reportClearGenerations(response http.ResponseWriter, generations userdata.C
 var limitCodes = map[string]string{
 	userdata.CategoryClips:         "clip_limit_reached",
 	userdata.CategorySavedSearches: "saved_search_limit_reached",
+	userdata.CategoryRatings:       "rating_limit_reached",
 }
 
 // writeUserDataLimit answers a write the plugin refused because the account

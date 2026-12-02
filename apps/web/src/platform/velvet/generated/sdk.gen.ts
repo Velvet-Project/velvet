@@ -216,6 +216,9 @@ import type {
   DeleteSceneMarkerData,
   DeleteSceneMarkerErrors,
   DeleteSceneMarkerResponses,
+  DeleteSceneRatingData,
+  DeleteSceneRatingErrors,
+  DeleteSceneRatingResponses,
   DeleteSceneResumeData,
   DeleteSceneResumeErrors,
   DeleteSceneResumeResponses,
@@ -456,6 +459,9 @@ import type {
   GetSceneMetadataMatchEvidenceData,
   GetSceneMetadataMatchEvidenceErrors,
   GetSceneMetadataMatchEvidenceResponses,
+  GetSceneRatingData,
+  GetSceneRatingErrors,
+  GetSceneRatingResponses,
   GetSceneResumeData,
   GetSceneResumeErrors,
   GetSceneResumeResponses,
@@ -624,6 +630,9 @@ import type {
   ListLibraryFilesData,
   ListLibraryFilesErrors,
   ListLibraryFilesResponses,
+  ListLibraryRatingsData,
+  ListLibraryRatingsErrors,
+  ListLibraryRatingsResponses,
   ListLibraryScansData,
   ListLibraryScansErrors,
   ListLibraryScansResponses,
@@ -762,6 +771,9 @@ import type {
   PutSceneFavoriteData,
   PutSceneFavoriteErrors,
   PutSceneFavoriteResponses,
+  PutSceneRatingData,
+  PutSceneRatingErrors,
+  PutSceneRatingResponses,
   PutSceneResumeData,
   PutSceneResumeErrors,
   PutSceneResumeResponses,
@@ -2527,7 +2539,7 @@ export const createDeviceCredential = <ThrowOnError extends boolean = false>(
 /**
  * Describe the media player credential that authenticated this request
  *
- * For the Web gateway's protocol adapters. An adapter authenticates with the protocol service token (VELVET_PROTOCOL_SERVICE_TOKEN) and adds Velvet-Device-Credential (base64 of username:code, as Basic does), Velvet-Device-Protocol (jellyfin, deovr or browser) and Velvet-Device-Source (the player's address). Core then acts as the credential's owner on that request, for this and every other catalog read, playback and user-data operation, revalidating the credential and its owner each time. A credential is accepted from no other identity. A wrong guess answers 401 authentication_required; a credential that exists but cannot be used now (revoked, expired, owner not seen within the window, another protocol's) answers 401 device_credential_unusable, which the gateway does not count as a guess; repeated wrong guesses from one source or for one username answer 429 device_credential_throttled with Retry-After; a credential store outage or a server without VELVET_DEVICE_CREDENTIAL_KEY answers 503 device_credentials_unavailable. The gateway maps all of these to one generic answer for players. Velvet-Device-Source may be an address or an IPv6 /64 prefix. Other identities get 403 device_credential_forbidden.
+ * For the Web gateway's protocol adapters. An adapter authenticates with the protocol service token (VELVET_PROTOCOL_SERVICE_TOKEN) and adds Velvet-Device-Credential (base64 of username:code, as Basic does), Velvet-Device-Protocol (jellyfin, deovr, heresphere or browser) and Velvet-Device-Source (the player's address). Core then acts as the credential's owner on that request, for this and every other catalog read, playback and user-data operation, revalidating the credential and its owner each time. A credential is accepted from no other identity. A wrong guess answers 401 authentication_required; a credential that exists but cannot be used now (revoked, expired, owner not seen within the window, another protocol's) answers 401 device_credential_unusable, which the gateway does not count as a guess; repeated wrong guesses from one source or for one username answer 429 device_credential_throttled with Retry-After; a credential store outage or a server without VELVET_DEVICE_CREDENTIAL_KEY answers 503 device_credentials_unavailable. The gateway maps all of these to one generic answer for players. Velvet-Device-Source may be an address or an IPv6 /64 prefix. Other identities get 403 device_credential_forbidden.
  *
  */
 export const getCurrentDeviceCredential = <ThrowOnError extends boolean = false>(
@@ -2997,6 +3009,25 @@ export const listLibraryFavorites = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The caller's own scene ratings in one library
+ *
+ * Ratings are user data the user-data plugin stores (home-rails.v10); Core stores none of it. Newest updatedAt first. A rating whose scene is no longer in this library is left out. Offer ratings only when capabilities.userData.ratingsAvailable is true; an older plugin answers 503 user_data_upgrade_required.
+ *
+ */
+export const listLibraryRatings = <ThrowOnError extends boolean = false>(
+  options: Options<ListLibraryRatingsData, ThrowOnError>
+): RequestResult<ListLibraryRatingsResponses, ListLibraryRatingsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListLibraryRatingsResponses,
+    ListLibraryRatingsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/libraries/{libraryId}/ratings',
+    ...options,
+  });
+
+/**
  * Drop the caller's resume point for this scene; does not remove a favorite
  */
 export const deleteSceneResume = <ThrowOnError extends boolean = false>(
@@ -3072,6 +3103,56 @@ export const putSceneFavorite = <ThrowOnError extends boolean = false>(
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/libraries/{libraryId}/scenes/{sceneId}/favorite',
     ...options,
+  });
+
+/**
+ * Idempotently clear the caller's own rating of a scene
+ */
+export const deleteSceneRating = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteSceneRatingData, ThrowOnError>
+): RequestResult<DeleteSceneRatingResponses, DeleteSceneRatingErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteSceneRatingResponses,
+    DeleteSceneRatingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/libraries/{libraryId}/scenes/{sceneId}/rating',
+    ...options,
+  });
+
+/**
+ * Read the caller's own rating of a scene in this library
+ *
+ * A person's own rating, 0.5 to 5 in steps of 0.5, which the user-data plugin stores (home-rails.v10); Core stores none of it. rating and updatedAt are null when the caller has not rated the scene. Offer ratings only when capabilities.userData.ratingsAvailable is true; an older plugin answers 503 user_data_upgrade_required.
+ *
+ */
+export const getSceneRating = <ThrowOnError extends boolean = false>(
+  options: Options<GetSceneRatingData, ThrowOnError>
+): RequestResult<GetSceneRatingResponses, GetSceneRatingErrors, ThrowOnError> =>
+  (options.client ?? client).get<GetSceneRatingResponses, GetSceneRatingErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/libraries/{libraryId}/scenes/{sceneId}/rating',
+    ...options,
+  });
+
+/**
+ * Set the caller's own rating of a scene in this library
+ *
+ * 0.5 to 5 in steps of 0.5; to clear a rating, delete it. Writes carry the ratings clear generation. At most 5,000 ratings an account: a new one past that answers 409 rating_limit_reached; changing a held rating still applies.
+ *
+ */
+export const putSceneRating = <ThrowOnError extends boolean = false>(
+  options: Options<PutSceneRatingData, ThrowOnError>
+): RequestResult<PutSceneRatingResponses, PutSceneRatingErrors, ThrowOnError> =>
+  (options.client ?? client).put<PutSceneRatingResponses, PutSceneRatingErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/libraries/{libraryId}/scenes/{sceneId}/rating',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 
 /**

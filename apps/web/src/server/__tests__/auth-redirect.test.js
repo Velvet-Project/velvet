@@ -70,6 +70,8 @@ describe('auth redirect helpers', () => {
       expect(isBrowserEntryRequest({ method: 'GET', path })).toBe(false);
     }
     expect(isBrowserEntryRequest({ method: 'GET', path: '/api/config' })).toBe(false);
+    expect(isBrowserEntryRequest({ method: 'GET', path: '/heresphere' })).toBe(false);
+    expect(isBrowserEntryRequest({ method: 'GET', path: '/heresphere/v/1' })).toBe(false);
     expect(isBrowserEntryRequest({ method: 'GET', path: '/assets/app.js' })).toBe(false);
     expect(isBrowserEntryRequest({ method: 'POST', path: '/' })).toBe(false);
   });

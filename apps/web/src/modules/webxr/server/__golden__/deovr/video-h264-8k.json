@@ -1,0 +1,641 @@
+{
+  "quest3": {
+    "title": "Golden scene",
+    "videoLength": 1800,
+    "thumbnailUrl": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fcover%2Fcontent&file=cover.jpg",
+    "screenType": "dome",
+    "stereoMode": "sbs",
+    "is3d": true,
+    "isFavorite": false,
+    "fullVideoReady": true,
+    "fullAccess": true,
+    "encodings": [
+      {
+        "name": "hls",
+        "videoSources": [
+          {
+            "resolution": 2048,
+            "height": 2048,
+            "width": 4096,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2048/equirectangular_180/immersive/quest3/master.m3u8"
+          },
+          {
+            "resolution": 1440,
+            "height": 1440,
+            "width": 2880,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1440/equirectangular_180/immersive/quest3/master.m3u8"
+          },
+          {
+            "resolution": 1080,
+            "height": 1080,
+            "width": 2160,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1080/equirectangular_180/immersive/quest3/master.m3u8"
+          }
+        ]
+      }
+    ],
+    "id": 4021,
+    "description": "Scene description",
+    "date": 1706918400,
+    "videoPreview": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fpreview%2Fcontent&file=preview.mp4",
+    "timeStamps": [
+      {
+        "ts": 0,
+        "name": "Intro"
+      },
+      {
+        "ts": 90,
+        "name": "Second"
+      }
+    ],
+    "skipIntro": 45,
+    "paysite": {
+      "id": 1926897557,
+      "name": "Studio One",
+      "is3rdParty": true
+    },
+    "actors": [
+      {
+        "id": 695221621,
+        "name": "Actor One"
+      }
+    ],
+    "categories": [
+      {
+        "tag": {
+          "id": 2080260188,
+          "name": "Outdoor"
+        }
+      }
+    ],
+    "isScripted": false
+  },
+  "quest2": {
+    "title": "Golden scene",
+    "videoLength": 1800,
+    "thumbnailUrl": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fcover%2Fcontent&file=cover.jpg",
+    "screenType": "dome",
+    "stereoMode": "sbs",
+    "is3d": true,
+    "isFavorite": false,
+    "fullVideoReady": true,
+    "fullAccess": true,
+    "encodings": [
+      {
+        "name": "hls",
+        "videoSources": [
+          {
+            "resolution": 2048,
+            "height": 2048,
+            "width": 4096,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2048/equirectangular_180/immersive/quest2/master.m3u8"
+          },
+          {
+            "resolution": 1440,
+            "height": 1440,
+            "width": 2880,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1440/equirectangular_180/immersive/quest2/master.m3u8"
+          },
+          {
+            "resolution": 1080,
+            "height": 1080,
+            "width": 2160,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1080/equirectangular_180/immersive/quest2/master.m3u8"
+          }
+        ]
+      }
+    ],
+    "id": 4021,
+    "description": "Scene description",
+    "date": 1706918400,
+    "videoPreview": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fpreview%2Fcontent&file=preview.mp4",
+    "timeStamps": [
+      {
+        "ts": 0,
+        "name": "Intro"
+      },
+      {
+        "ts": 90,
+        "name": "Second"
+      }
+    ],
+    "skipIntro": 45,
+    "paysite": {
+      "id": 1926897557,
+      "name": "Studio One",
+      "is3rdParty": true
+    },
+    "actors": [
+      {
+        "id": 695221621,
+        "name": "Actor One"
+      }
+    ],
+    "categories": [
+      {
+        "tag": {
+          "id": 2080260188,
+          "name": "Outdoor"
+        }
+      }
+    ],
+    "isScripted": false
+  },
+  "questpro": {
+    "title": "Golden scene",
+    "videoLength": 1800,
+    "thumbnailUrl": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fcover%2Fcontent&file=cover.jpg",
+    "screenType": "dome",
+    "stereoMode": "sbs",
+    "is3d": true,
+    "isFavorite": false,
+    "fullVideoReady": true,
+    "fullAccess": true,
+    "encodings": [
+      {
+        "name": "hls",
+        "videoSources": [
+          {
+            "resolution": 2048,
+            "height": 2048,
+            "width": 4096,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2048/equirectangular_180/immersive/questpro/master.m3u8"
+          },
+          {
+            "resolution": 1440,
+            "height": 1440,
+            "width": 2880,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1440/equirectangular_180/immersive/questpro/master.m3u8"
+          },
+          {
+            "resolution": 1080,
+            "height": 1080,
+            "width": 2160,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1080/equirectangular_180/immersive/questpro/master.m3u8"
+          }
+        ]
+      }
+    ],
+    "id": 4021,
+    "description": "Scene description",
+    "date": 1706918400,
+    "videoPreview": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fpreview%2Fcontent&file=preview.mp4",
+    "timeStamps": [
+      {
+        "ts": 0,
+        "name": "Intro"
+      },
+      {
+        "ts": 90,
+        "name": "Second"
+      }
+    ],
+    "skipIntro": 45,
+    "paysite": {
+      "id": 1926897557,
+      "name": "Studio One",
+      "is3rdParty": true
+    },
+    "actors": [
+      {
+        "id": 695221621,
+        "name": "Actor One"
+      }
+    ],
+    "categories": [
+      {
+        "tag": {
+          "id": 2080260188,
+          "name": "Outdoor"
+        }
+      }
+    ],
+    "isScripted": false
+  },
+  "pico4": {
+    "title": "Golden scene",
+    "videoLength": 1800,
+    "thumbnailUrl": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fcover%2Fcontent&file=cover.jpg",
+    "screenType": "dome",
+    "stereoMode": "sbs",
+    "is3d": true,
+    "isFavorite": false,
+    "fullVideoReady": true,
+    "fullAccess": true,
+    "encodings": [
+      {
+        "name": "hls",
+        "videoSources": [
+          {
+            "resolution": 2048,
+            "height": 2048,
+            "width": 4096,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2048/equirectangular_180/immersive/pico4/master.m3u8"
+          },
+          {
+            "resolution": 1440,
+            "height": 1440,
+            "width": 2880,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1440/equirectangular_180/immersive/pico4/master.m3u8"
+          },
+          {
+            "resolution": 1080,
+            "height": 1080,
+            "width": 2160,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1080/equirectangular_180/immersive/pico4/master.m3u8"
+          }
+        ]
+      }
+    ],
+    "id": 4021,
+    "description": "Scene description",
+    "date": 1706918400,
+    "videoPreview": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fpreview%2Fcontent&file=preview.mp4",
+    "timeStamps": [
+      {
+        "ts": 0,
+        "name": "Intro"
+      },
+      {
+        "ts": 90,
+        "name": "Second"
+      }
+    ],
+    "skipIntro": 45,
+    "paysite": {
+      "id": 1926897557,
+      "name": "Studio One",
+      "is3rdParty": true
+    },
+    "actors": [
+      {
+        "id": 695221621,
+        "name": "Actor One"
+      }
+    ],
+    "categories": [
+      {
+        "tag": {
+          "id": 2080260188,
+          "name": "Outdoor"
+        }
+      }
+    ],
+    "isScripted": false
+  },
+  "visionos": {
+    "title": "Golden scene",
+    "videoLength": 1800,
+    "thumbnailUrl": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fcover%2Fcontent&file=cover.jpg",
+    "screenType": "dome",
+    "stereoMode": "sbs",
+    "is3d": true,
+    "isFavorite": false,
+    "fullVideoReady": true,
+    "fullAccess": true,
+    "encodings": [
+      {
+        "name": "hls",
+        "videoSources": [
+          {
+            "resolution": 2048,
+            "height": 2048,
+            "width": 4096,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2048/equirectangular_180/immersive/visionos/master.m3u8"
+          },
+          {
+            "resolution": 1440,
+            "height": 1440,
+            "width": 2880,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1440/equirectangular_180/immersive/visionos/master.m3u8"
+          },
+          {
+            "resolution": 1080,
+            "height": 1080,
+            "width": 2160,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1080/equirectangular_180/immersive/visionos/master.m3u8"
+          }
+        ]
+      }
+    ],
+    "id": 4021,
+    "description": "Scene description",
+    "date": 1706918400,
+    "videoPreview": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fpreview%2Fcontent&file=preview.mp4",
+    "timeStamps": [
+      {
+        "ts": 0,
+        "name": "Intro"
+      },
+      {
+        "ts": 90,
+        "name": "Second"
+      }
+    ],
+    "skipIntro": 45,
+    "paysite": {
+      "id": 1926897557,
+      "name": "Studio One",
+      "is3rdParty": true
+    },
+    "actors": [
+      {
+        "id": 695221621,
+        "name": "Actor One"
+      }
+    ],
+    "categories": [
+      {
+        "tag": {
+          "id": 2080260188,
+          "name": "Outdoor"
+        }
+      }
+    ],
+    "isScripted": false
+  },
+  "windows": {
+    "title": "Golden scene",
+    "videoLength": 1800,
+    "thumbnailUrl": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fcover%2Fcontent&file=cover.jpg",
+    "screenType": "dome",
+    "stereoMode": "sbs",
+    "is3d": true,
+    "isFavorite": false,
+    "fullVideoReady": true,
+    "fullAccess": true,
+    "encodings": [
+      {
+        "name": "hls",
+        "videoSources": [
+          {
+            "resolution": 2048,
+            "height": 2048,
+            "width": 4096,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2048/equirectangular_180/immersive/windows/master.m3u8"
+          },
+          {
+            "resolution": 1440,
+            "height": 1440,
+            "width": 2880,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1440/equirectangular_180/immersive/windows/master.m3u8"
+          },
+          {
+            "resolution": 1080,
+            "height": 1080,
+            "width": 2160,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1080/equirectangular_180/immersive/windows/master.m3u8"
+          }
+        ]
+      }
+    ],
+    "id": 4021,
+    "description": "Scene description",
+    "date": 1706918400,
+    "videoPreview": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fpreview%2Fcontent&file=preview.mp4",
+    "timeStamps": [
+      {
+        "ts": 0,
+        "name": "Intro"
+      },
+      {
+        "ts": 90,
+        "name": "Second"
+      }
+    ],
+    "skipIntro": 45,
+    "paysite": {
+      "id": 1926897557,
+      "name": "Studio One",
+      "is3rdParty": true
+    },
+    "actors": [
+      {
+        "id": 695221621,
+        "name": "Actor One"
+      }
+    ],
+    "categories": [
+      {
+        "tag": {
+          "id": 2080260188,
+          "name": "Outdoor"
+        }
+      }
+    ],
+    "isScripted": false
+  },
+  "unknown": {
+    "title": "Golden scene",
+    "videoLength": 1800,
+    "thumbnailUrl": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fcover%2Fcontent&file=cover.jpg",
+    "screenType": "dome",
+    "stereoMode": "sbs",
+    "is3d": true,
+    "isFavorite": false,
+    "fullVideoReady": true,
+    "fullAccess": true,
+    "encodings": [
+      {
+        "name": "hls",
+        "videoSources": [
+          {
+            "resolution": 2048,
+            "height": 2048,
+            "width": 4096,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2048/equirectangular_180/immersive/unknown/master.m3u8"
+          },
+          {
+            "resolution": 1440,
+            "height": 1440,
+            "width": 2880,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1440/equirectangular_180/immersive/unknown/master.m3u8"
+          },
+          {
+            "resolution": 1080,
+            "height": 1080,
+            "width": 2160,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1080/equirectangular_180/immersive/unknown/master.m3u8"
+          }
+        ]
+      }
+    ],
+    "id": 4021,
+    "description": "Scene description",
+    "date": 1706918400,
+    "videoPreview": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fpreview%2Fcontent&file=preview.mp4",
+    "timeStamps": [
+      {
+        "ts": 0,
+        "name": "Intro"
+      },
+      {
+        "ts": 90,
+        "name": "Second"
+      }
+    ],
+    "skipIntro": 45,
+    "paysite": {
+      "id": 1926897557,
+      "name": "Studio One",
+      "is3rdParty": true
+    },
+    "actors": [
+      {
+        "id": 695221621,
+        "name": "Actor One"
+      }
+    ],
+    "categories": [
+      {
+        "tag": {
+          "id": 2080260188,
+          "name": "Outdoor"
+        }
+      }
+    ],
+    "isScripted": false
+  },
+  "not-a-device": {
+    "title": "Golden scene",
+    "videoLength": 1800,
+    "thumbnailUrl": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fcover%2Fcontent&file=cover.jpg",
+    "screenType": "dome",
+    "stereoMode": "sbs",
+    "is3d": true,
+    "isFavorite": false,
+    "fullVideoReady": true,
+    "fullAccess": true,
+    "encodings": [
+      {
+        "name": "hls",
+        "videoSources": [
+          {
+            "resolution": 2048,
+            "height": 2048,
+            "width": 4096,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2048/equirectangular_180/immersive/unknown/master.m3u8"
+          },
+          {
+            "resolution": 1440,
+            "height": 1440,
+            "width": 2880,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1440/equirectangular_180/immersive/unknown/master.m3u8"
+          },
+          {
+            "resolution": 1080,
+            "height": 1080,
+            "width": 2160,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1080/equirectangular_180/immersive/unknown/master.m3u8"
+          }
+        ]
+      }
+    ],
+    "id": 4021,
+    "description": "Scene description",
+    "date": 1706918400,
+    "videoPreview": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fpreview%2Fcontent&file=preview.mp4",
+    "timeStamps": [
+      {
+        "ts": 0,
+        "name": "Intro"
+      },
+      {
+        "ts": 90,
+        "name": "Second"
+      }
+    ],
+    "skipIntro": 45,
+    "paysite": {
+      "id": 1926897557,
+      "name": "Studio One",
+      "is3rdParty": true
+    },
+    "actors": [
+      {
+        "id": 695221621,
+        "name": "Actor One"
+      }
+    ],
+    "categories": [
+      {
+        "tag": {
+          "id": 2080260188,
+          "name": "Outdoor"
+        }
+      }
+    ],
+    "isScripted": false
+  },
+  "quest3+favorite+20mbps": {
+    "title": "Golden scene",
+    "videoLength": 1800,
+    "thumbnailUrl": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fcover%2Fcontent&file=cover.jpg",
+    "screenType": "dome",
+    "stereoMode": "sbs",
+    "is3d": true,
+    "isFavorite": true,
+    "fullVideoReady": true,
+    "fullAccess": true,
+    "encodings": [
+      {
+        "name": "hls",
+        "videoSources": [
+          {
+            "resolution": 2048,
+            "height": 2048,
+            "width": 4096,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2048/equirectangular_180/immersive/quest3/master.m3u8"
+          },
+          {
+            "resolution": 1440,
+            "height": 1440,
+            "width": 2880,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1440/equirectangular_180/immersive/quest3/master.m3u8"
+          },
+          {
+            "resolution": 1080,
+            "height": 1080,
+            "width": 2160,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/1080/equirectangular_180/immersive/quest3/master.m3u8"
+          }
+        ]
+      }
+    ],
+    "id": 4021,
+    "description": "Scene description",
+    "date": 1706918400,
+    "videoPreview": "https://velvet.example/deovr/resource?path=%2Fapi%2Fv1%2Flibraries%2F11111111-1111-4111-8111-111111111111%2Fgenerated-assets%2Fpreview%2Fcontent&file=preview.mp4",
+    "timeStamps": [
+      {
+        "ts": 0,
+        "name": "Intro"
+      },
+      {
+        "ts": 90,
+        "name": "Second"
+      }
+    ],
+    "skipIntro": 45,
+    "paysite": {
+      "id": 1926897557,
+      "name": "Studio One",
+      "is3rdParty": true
+    },
+    "actors": [
+      {
+        "id": 695221621,
+        "name": "Actor One"
+      }
+    ],
+    "categories": [
+      {
+        "tag": {
+          "id": 2080260188,
+          "name": "Outdoor"
+        }
+      }
+    ],
+    "isScripted": false
+  }
+}

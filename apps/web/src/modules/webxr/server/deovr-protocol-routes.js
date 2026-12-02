@@ -5,7 +5,7 @@
  * - a signed-in browser session (in-app haptics/funscript fetches), or
  * - a device credential (`username:code`) from DeoVR's login form (POST body), an
  *   `X-DeoVR-Token` header, or the `?token=` deep-link query. Query tokens are accepted only
- *   by this adapter; DeoVR-scoped tokens are accepted only here.
+ *   by this adapter. `deovr`-purpose credentials are accepted by the DeoVR and HereSphere adapters.
  *
  * Credential exposure: only DeoVR JSON *navigation* links (video detail, lists, studio, tag,
  * performer and playlist pages) repeat a query credential, because DeoVR fetches them as fresh
@@ -23,7 +23,7 @@ import { Readable } from 'node:stream';
 
 import express from 'express';
 
-import { parseDeviceCredential, readDeoVRIdentityInput } from '../../../server/device-identity.js';
+import { readDeoVRIdentityInput } from '../../../server/device-identity.js';
 import { consumeMountSlash } from '../../../server/mount-paths.js';
 import {
   DEOVR_DEVICE_PROFILES,
@@ -34,6 +34,11 @@ import {
   fitsH264,
 } from './deovr-devices.js';
 import { createDeoVRLibrary, createDeoVRPageCursors } from './deovr-library-tabs.js';
+import {
+  HEADSET_SCENE_GRANT_SLACK_MS,
+  createHeadsetMediaAccess,
+  verifyHeadsetGrant,
+} from './headset-media-access.js';
 import { addressRateLimit } from '../../../server/address-rate-limit.js';
 import {
   buildDeoVRLibrary,
@@ -46,7 +51,7 @@ import {
 
 export const DEOVR_MEDIA_GRANT_TTL_MS = 6 * 60 * 60 * 1000;
 // A scene media grant lasts the scene's duration plus this, at most DEOVR_MEDIA_GRANT_TTL_MS.
-export const DEOVR_SCENE_GRANT_SLACK_MS = 30 * 60 * 1000;
+export const DEOVR_SCENE_GRANT_SLACK_MS = HEADSET_SCENE_GRANT_SLACK_MS;
 // How many favorites pages a favorite check reads at most (200 favorites each).
 const FAVORITE_PAGES = 50;
 const STABLE_ID = /^(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
@@ -123,22 +128,6 @@ export const DEOVR_SCRIPT_SESSION = Object.freeze({
   maxHeight: 1280,
   maxBitrate: 8_000_000,
 });
-
-// Whether a browser session still exists and is the grant's user's: one read of the session
-// store (express-session sets req.sessionStore on every request it handles). Without a store
-// nothing can be checked, so the grant is refused.
-const browserSessionAlive = (req, sessionId, userId) =>
-  new Promise((resolve) => {
-    const store = req.sessionStore;
-    if (!store || typeof store.get !== 'function') return resolve(false);
-    try {
-      store.get(sessionId, (error, data) =>
-        resolve(!error && String(data?.user?.id || '') === String(userId))
-      );
-    } catch {
-      resolve(false);
-    }
-  });
 
 export function createDeoVRMediaGrants({
   secret,
@@ -331,66 +320,20 @@ export function createDeoVRRouter({
     req.query.video === 'vr' || req.query.video === 'flat' ? req.query.video : '';
 
   const accessFor = (req) => {
-    const baseUrl = baseUrlOf(req);
-    const { userId, tokenId, credential, accountId } = req.deovrUser;
-    // A browser session's grants carry its session id, so signing out revokes them. With
-    // authentication off there is no sign-out, and no session to bind.
-    const session = authEnabled && !tokenId && req.sessionID ? String(req.sessionID) : '';
-    const grantFor = (claims) =>
-      grants.issue({
-        userId,
-        tokenId,
-        credential,
-        session,
-        accountId: tokenId ? '' : accountId,
-        ...claims,
-      });
-    // Scene media lasts the scene's duration plus 30 minutes, at most 6 hours.
-    // Each media URL has a grant of its own, sealing what it delivers.
-    const sceneMedia = (sceneId, { durationMs = 0 } = {}, delivery = null) =>
-      `${baseUrl}/deovr/m/${grantFor({
-        sceneId,
-        delivery,
-        lifetimeMs: Number(durationMs || 0) + DEOVR_SCENE_GRANT_SLACK_MS,
-      })}`;
     const video = videoOf(req);
-    return {
+    return createHeadsetMediaAccess({
+      grants,
+      baseUrl: baseUrlOf(req),
+      user: req.deovrUser,
+      // A browser session's grants carry its session id, so signing out revokes them. With
+      // authentication off there is no sign-out, and no session to bind.
+      session: authEnabled && !req.deovrUser.tokenId && req.sessionID ? String(req.sessionID) : '',
       navigate: (url) => {
         const target = new URL(url);
         if (video) target.searchParams.set('video', video);
         return withNavigationCredential(target.toString(), req.deovrNavigationCredential);
       },
-      icon: () => `${baseUrl}/deovr/Icon`,
-      resource: (path, file) =>
-        path ? `${baseUrl}/deovr/m/${grantFor({ path })}/resource/${file}` : null,
-      original: (sceneId, renditionId, extension, options) =>
-        `${sceneMedia(sceneId, options, { kind: 'original', renditionId })}/original/${sceneId}/${renditionId}/video.${extension}`,
-      hls: (sceneId, renditionId, height, stream, options) =>
-        `${sceneMedia(sceneId, options, {
-          kind: 'hls',
-          renditionId,
-          height,
-          maxWidth: stream.maxWidth,
-          maxBitrate: stream.maxBitrate,
-          fps: stream.fps,
-          projection: stream.projection,
-          mode: stream.mode,
-          device: stream.device,
-        })}/hls/${sceneId}/${renditionId}/${height}/${stream.projection}/${stream.mode}/${stream.device}/master.m3u8`,
-      funscript: (sceneId, renditionId, axis, stream, options) =>
-        `${sceneMedia(sceneId, options, {
-          kind: 'funscript',
-          renditionId,
-          axis,
-          projection: stream.projection,
-          mode: stream.mode,
-        })}/funscript/${sceneId}?${new URLSearchParams({
-          renditionId,
-          axis,
-          projection: stream.projection,
-          mode: stream.mode,
-        })}`,
-    };
+    });
   };
 
   // The player owner's user data, through Core, with the player credential. A browser session
@@ -556,42 +499,25 @@ export function createDeoVRRouter({
   // Velvet Server, whose owner the media request then acts as.
   async function requireMediaGrant(req, res, next) {
     res.setHeader('Cache-Control', 'private, no-store');
-    const claims = grants.verify(req.params.grant);
-    // A format 1 grant (an older video JSON, at most 6 hours old) opens nothing: DeoVR fetches
-    // the scene's video JSON again when it is opened, which issues format 2.
-    if (!claims || claims.version < 2) return res.status(404).json({ error: 'Media not found' });
-    // With authentication on, a grant is bound to a player credential (checked below) or a
-    // browser session, which lasts only while the session does: signing out revokes it. A grant
-    // bound to neither (issued while authentication was off, or a browser grant from before
-    // sessions were sealed) opens nothing.
-    if (authEnabled) {
-      if (!claims.tokenId && !claims.session) {
-        return res.status(404).json({ error: 'Media not found' });
-      }
-      if (claims.session && !(await browserSessionAlive(req, claims.session, claims.userId))) {
-        return res.status(404).json({ error: 'Media not found' });
-      }
+    let verified;
+    try {
+      verified = await verifyHeadsetGrant({
+        grants,
+        identity,
+        req,
+        grant: req.params.grant,
+        protocol: 'deovr',
+      });
+    } catch (error) {
+      return next(error);
     }
-    let coreHeaders;
-    if (claims.tokenId) {
-      const credential = parseDeviceCredential(claims.credential);
-      if (!credential) return res.status(404).json({ error: 'Media not found' });
-      let result;
-      try {
-        result = await identity.resolveCredential(credential, null, { protocol: 'deovr', req });
-      } catch (error) {
-        return next(error);
-      }
-      if (result.status === 'unavailable') return sendUnavailable(res);
-      if (result.status === 'throttled') {
-        res.setHeader('Retry-After', String(result.retryAfterSeconds));
-        return res.status(429).json({ error: 'Too many authentication attempts' });
-      }
-      if (result.status !== 'authenticated' || result.actor.tokenId !== claims.tokenId) {
-        return res.status(404).json({ error: 'Media not found' });
-      }
-      coreHeaders = result.actor.coreHeaders;
+    if (verified.status === 'unavailable') return sendUnavailable(res);
+    if (verified.status === 'throttled') {
+      res.setHeader('Retry-After', String(verified.retryAfterSeconds));
+      return res.status(429).json({ error: 'Too many authentication attempts' });
     }
+    if (verified.status !== 'ok') return res.status(404).json({ error: 'Media not found' });
+    const { claims, coreHeaders } = verified;
     // A scene route needs a grant for that scene. A path-only artwork grant must not
     // select a different scene on the stream, original, HLS or funscript route.
     if (req.params.sceneId && claims.sceneId !== req.params.sceneId) {

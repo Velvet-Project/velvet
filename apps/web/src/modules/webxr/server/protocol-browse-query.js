@@ -1,16 +1,5 @@
 export const PROTOCOL_ENTITY_PAGE_SIZE = 50;
 
-export const PROTOCOL_SCENE_FIELDS = `
-  id title details date created_at updated_at rating100 o_counter
-  paths { screenshot preview stream sprite vtt }
-  files { path duration size width height video_codec audio_codec bit_rate frame_rate }
-  studio { id name image_path }
-  performers { id name image_path gender }
-  tags { id name }
-  captions { language_code caption_type }
-  scene_markers { id title seconds }
-`;
-
 const getQueryValue = (query, pascalName, camelName, fallback = undefined) =>
   query?.[pascalName] ?? query?.[camelName] ?? fallback;
 

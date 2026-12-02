@@ -9,6 +9,7 @@ import {
   createUnavailableDeviceCredentials,
   deviceCredentialHeaders,
 } from '../core-device-credentials.js';
+import { createFakeCoreDeviceCredentials } from '../../test/fakeCoreDeviceCredentials.js';
 
 const SERVICE_TOKEN = 'protocol-service-token-0123456789abcdef';
 const current = {
@@ -152,6 +153,24 @@ describe('createCoreDeviceCredentials', () => {
     const headers = deviceCredentialHeaders({ username: 'u', code: 'c' }, { source: 'evil\r\nX' });
     expect(headers).not.toHaveProperty('Velvet-Device-Source');
     expect(headers['Velvet-Device-Protocol']).toBe('jellyfin');
+  });
+
+  it('names the HereSphere protocol, where Core also accepts DeoVR credentials', async () => {
+    expect(
+      deviceCredentialHeaders({ username: 'u', code: 'c' }, { protocol: 'heresphere' })[
+        'Velvet-Device-Protocol'
+      ]
+    ).toBe('heresphere');
+    const core = createFakeCoreDeviceCredentials();
+    const quest = core.create({ username: 'viewer', purpose: 'deovr' });
+    const info = await core.verifier.validateUsernameCode('viewer', quest.code, {
+      protocol: 'heresphere',
+    });
+    expect(info).toMatchObject({ tokenId: quest.id, scope: 'deovr' });
+    expect(info.coreHeaders['Velvet-Device-Protocol']).toBe('heresphere');
+    await expect(
+      core.verifier.validateUsernameCode('viewer', quest.code, { protocol: 'jellyfin' })
+    ).rejects.toBeInstanceOf(DeviceCredentialUnusableError);
   });
 
   it('tells an unusable credential from a wrong guess, and an outage from both', async () => {

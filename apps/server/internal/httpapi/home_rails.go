@@ -33,7 +33,8 @@ func (handler *Handler) userDataCapabilities(ctx context.Context) map[string]any
 		"recommendationFeedbackAvailable": capabilities.RecommendationFeedback,
 		"savedSearchesAvailable":          capabilities.SavedSearches,
 		"clipsAvailable":                  capabilities.Clips,
-		"timedActionChoicesAvailable":     capabilities.TimedActionChoices}
+		"timedActionChoicesAvailable":     capabilities.TimedActionChoices,
+		"ratingsAvailable":                capabilities.Ratings}
 }
 
 type sceneResumeResponse struct {

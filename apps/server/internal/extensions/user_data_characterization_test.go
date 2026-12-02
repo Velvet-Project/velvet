@@ -51,11 +51,14 @@ var userDataDeclarations = map[string][]string{
 	"v9": {"home-rails.v9"},
 	"v1-v9": {"home-rails.v1", "home-rails.v2", "home-rails.v3", "home-rails.v4", "home-rails.v5", "home-rails.v6",
 		"home-rails.v7", "home-rails.v8", "home-rails.v9"},
+	"v10": {"home-rails.v10"},
+	"v1-v10": {"home-rails.v1", "home-rails.v2", "home-rails.v3", "home-rails.v4", "home-rails.v5", "home-rails.v6",
+		"home-rails.v7", "home-rails.v8", "home-rails.v9", "home-rails.v10"},
 }
 
 // wireDeclarations record the full request bytes; the rest record only the
 // contract each operation is sent under.
-var wireDeclarations = []string{"undeclared", "v1-v6", "v1-v7", "v1-v8", "v1-v9"}
+var wireDeclarations = []string{"undeclared", "v1-v6", "v1-v7", "v1-v8", "v1-v9", "v1-v10"}
 
 func readUserDataFixture(t *testing.T, name string, target any) {
 	t.Helper()

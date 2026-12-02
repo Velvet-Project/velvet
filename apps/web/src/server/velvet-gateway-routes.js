@@ -382,6 +382,19 @@ export const GATEWAY_ROUTES = Object.freeze(
         invalidates: false,
       }),
     ]),
+    // A person's own scene ratings, owned by the user-data plugin.
+    route('GET', '/api/v1/libraries/{libraryId}/ratings', { tier: 'native' }),
+    route('GET', '/api/v1/libraries/{libraryId}/scenes/{sceneId}/rating', {
+      tier: 'read',
+      params: opaque('libraryId', 'sceneId'),
+    }),
+    ...['PUT', 'DELETE'].map((method) =>
+      route(method, '/api/v1/libraries/{libraryId}/scenes/{sceneId}/rating', {
+        tier: 'read',
+        params: opaque('libraryId', 'sceneId'),
+        invalidates: false,
+      })
+    ),
 
     // Per-person account collections and erasure, owned by the user-data plugin.
     ...['read', 'apply'].map((operation) =>

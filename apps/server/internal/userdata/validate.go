@@ -3,6 +3,7 @@ package userdata
 import (
 	"bytes"
 	"encoding/json"
+	"math"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -93,6 +94,21 @@ func validTimedActionChoicePut(request Request) bool {
 func ValidTimedActionChoice(choice TimedActionChoice, sceneID string) bool {
 	return choice.SceneID == sceneID && containsString(TimedActionAxes, choice.Axis) &&
 		timedActionVariantPattern.MatchString(choice.Variant) && !choice.UpdatedAt.IsZero()
+}
+
+// ValidRating is a person's scene rating: 0.5 to 5 in steps of 0.5.
+func ValidRating(value float64) bool {
+	return value >= 0.5 && value <= MaximumRating && math.Mod(value*2, 1) == 0
+}
+
+func validRatingPut(request Request) bool {
+	return !request.At.IsZero() && validRailTarget(request) && request.Rating != nil && ValidRating(*request.Rating)
+}
+
+// validRatingOf checks one rating the plugin answered for request's scene.
+func validRatingOf(item SceneRating, request Request) bool {
+	return item.LibraryID == request.LibraryID && item.SceneID == request.SceneID && ValidRating(item.Value) &&
+		!item.UpdatedAt.IsZero()
 }
 
 func validClipID(request Request) bool { return idPattern.MatchString(request.ClipID) }

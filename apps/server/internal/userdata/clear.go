@@ -30,6 +30,8 @@ const (
 	CategorySavedSearches = "saved_searches"
 	// CategoryClips arrived with home-rails.v8.
 	CategoryClips = "clips"
+	// CategoryRatings arrived with home-rails.v10.
+	CategoryRatings = "ratings"
 
 	// MaximumClearGeneration is the largest generation the contract carries:
 	// at most 15 decimal digits, so every client reads it exactly.
@@ -42,7 +44,10 @@ const (
 
 // Categories are the clear-generation categories in their canonical order: the
 // order of the header, the fixture and the SDK enums.
-var Categories = append(append([]string(nil), categoriesV7...), CategoryClips)
+var Categories = append(append([]string(nil), categoriesV8...), CategoryRatings)
+
+// categoriesV8 are the 12 categories of home-rails.v8 and v9, a prefix of Categories.
+var categoriesV8 = append(append([]string(nil), categoriesV7...), CategoryClips)
 
 // categoriesV7 are the 11 categories of home-rails.v7, a prefix of Categories.
 var categoriesV7 = append(append([]string(nil), categoriesV6...), CategorySavedSearches)
@@ -57,12 +62,14 @@ var categoriesV6 = []string{
 }
 
 // CategoriesFor are the categories an answer under contract carries: all of
-// them under v8 or v9, the 11 under v7, and otherwise the 10
+// them under v10, the 12 under v8 or v9, the 11 under v7, and otherwise the 10
 // of home-rails.v6.
 func CategoriesFor(contract string) []string {
 	switch contract {
-	case ContractV8, ContractV9:
+	case ContractV10:
 		return Categories
+	case ContractV8, ContractV9:
+		return categoriesV8
 	case ContractV7:
 		return categoriesV7
 	}
@@ -81,10 +88,11 @@ func ValidClearGeneration(generation int64) bool {
 type ClearGenerations map[string]int64
 
 // Valid reports whether generations is a full map under some contract:
-// exactly the 10 home-rails.v6 categories, the 11 of home-rails.v7, or all of
-// Categories, each within range.
+// exactly the 10 home-rails.v6 categories, the 11 of home-rails.v7, the 12 of
+// v8 and v9, or all of Categories, each within range.
 func (generations ClearGenerations) Valid() bool {
-	return generations.fullFor(categoriesV6) || generations.fullFor(categoriesV7) || generations.fullFor(Categories)
+	return generations.fullFor(categoriesV6) || generations.fullFor(categoriesV7) ||
+		generations.fullFor(categoriesV8) || generations.fullFor(Categories)
 }
 
 func (generations ClearGenerations) fullFor(categories []string) bool {
@@ -167,6 +175,8 @@ func CheckedCategory(request Request) string {
 		return CategorySavedSearches
 	case OpPutClip, OpDeleteClip:
 		return CategoryClips
+	case OpPutRating, OpDeleteRating:
+		return CategoryRatings
 	case OpSyncApply:
 		if request.Sync != nil {
 			return SyncCategory(request.Sync.Target)

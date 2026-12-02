@@ -46,6 +46,7 @@ import {
   createDeoVRRouter,
   resolveDeoVRGrantKey,
 } from '../modules/webxr/server/deovr-protocol-routes.js';
+import { createHereSphereRouter } from '../modules/webxr/server/heresphere-protocol-routes.js';
 import {
   getPluginClientEntryPath,
   loadPluginRuntime,
@@ -411,6 +412,8 @@ app.use((req, res, next) => {
 // - /auth/backchannel-logout: called server-to-server by the OIDC provider with a signed token.
 // - /jellyfin, /emby and root-level Jellyfin dispatch: their own device credentials only.
 // - /deovr: DeoVR's own login form and device credentials; its POSTs are reads.
+// - /heresphere: HereSphere's own sign-in (body or auth-token) or an event grant; its writes need a
+//   player credential and are refused with authentication off (heresphere-protocol-routes.js).
 // - Requests with an Authorization header (device tokens).
 // The native API proxy above never sees a Web session and runs before this guard.
 app.use(
@@ -421,7 +424,7 @@ app.use(
     requireSessionCookie: !AUTH_DISABLED,
     isExempt: (req) =>
       req.path === '/auth/backchannel-logout' ||
-      /^\/(?:jellyfin|emby|deovr)(?:\/|$)/.test(req.path) ||
+      /^\/(?:jellyfin|emby|deovr|heresphere)(?:\/|$)/.test(req.path) ||
       (JELLYFIN_ENABLED && shouldDispatchToJellyfin(req)),
   })
 );
@@ -923,9 +926,7 @@ app.use((req, res, next) => {
 
 // Runtime configuration endpoint for frontend
 app.get('/api/config', apiRateLimiter, (req, res) => {
-  res.json(
-    buildRuntimeConfig(process.env, { customLogo })
-  );
+  res.json(buildRuntimeConfig(process.env, { customLogo }));
 });
 
 app.get('/api/plugins', apiRateLimiter, (req, res) => {
@@ -1020,6 +1021,11 @@ const staticFileMiddleware = (req, res, next) => {
 
   // Skip deovr routes if enabled
   if (VR_ENABLED && req.path.startsWith('/deovr/')) {
+    return next();
+  }
+
+  // Skip heresphere routes if enabled
+  if (VR_ENABLED && req.path.startsWith('/heresphere/')) {
     return next();
   }
 
@@ -1191,10 +1197,10 @@ app.use(createDeviceTokenRouter());
 // Server-persisted playback and playlist endpoints are registered by the active user-data plugin.
 
 // ===========================================
-// DeoVR API for VR Headsets
+// DeoVR and HereSphere APIs for VR Headsets
 // ===========================================
-// Velvet-backed DeoVR JSON + media. Query-token auth is accepted only here; media URLs carry
-// short-lived grants instead of the device credential.
+// Velvet-backed DeoVR and HereSphere JSON. Media for both are DeoVR's grant-sealed /deovr/m/...
+// routes, so the two share one grant key. Query-token auth is accepted only by DeoVR.
 if (VR_ENABLED && webxrCatalog) {
   const deovrPlayback = VELVET_PROTOCOL_SERVICE_TOKEN
     ? createImmersivePlaybackGateway({
@@ -1203,29 +1209,44 @@ if (VR_ENABLED && webxrCatalog) {
         protocolBase: (req) => `/deovr/m/${req.deovrMediaGrant}`,
       })
     : null;
-  // In production the adapter needs a stable grant key; without one it is not mounted.
+  // In production the adapters need a stable grant key; without one they are not mounted.
   const deovrGrantSecret = resolveDeoVRGrantKey({
     secret: DEVICE_TOKEN_SECRET,
     production: process.env.NODE_ENV === 'production',
     logger,
   });
   if (deovrGrantSecret) {
+    const headsetGrants = createDeoVRMediaGrants({ secret: deovrGrantSecret });
     app.use(
       '/deovr',
       createDeoVRRouter({
         catalog: webxrCatalog,
         playback: deovrPlayback,
         identity: deviceIdentity,
-        grants: createDeoVRMediaGrants({ secret: deovrGrantSecret }),
+        grants: headsetGrants,
         publicUrl: process.env.PUBLIC_URL || '',
         logger,
         sessionAccounts,
         trustedProxies: WEB_TRUST,
       })
     );
+    app.use(
+      '/heresphere',
+      createHereSphereRouter({
+        catalog: webxrCatalog,
+        playback: deovrPlayback,
+        identity: deviceIdentity,
+        grants: headsetGrants,
+        publicUrl: process.env.PUBLIC_URL || '',
+        logger,
+        trustedProxies: WEB_TRUST,
+      })
+    );
   }
 } else if (VR_ENABLED) {
-  logger.error('VR_ENABLED is set but DeoVR routes need VELVET_SERVER_CATALOG_TOKEN');
+  logger.error(
+    'VR_ENABLED is set but DeoVR and HereSphere routes need VELVET_SERVER_CATALOG_TOKEN'
+  );
 }
 
 // ===========================================

@@ -10,7 +10,7 @@ import (
 
 // countersFileFor is a counter file exactly as the plugin version serving
 // contract writes it: the 10 home-rails.v6 categories (user-data 0.4.0), the
-// 11 of home-rails.v7 (0.5.0), or all 12 of home-rails.v8 (0.6.0).
+// 11 of home-rails.v7 (0.5.0), the 12 of home-rails.v8 (0.6.0), or all 13 of home-rails.v10 (0.8.0).
 func countersFileFor(contract string, values map[string]int64) string {
 	counters := clearCounters{}
 	for _, category := range userdata.CategoriesFor(contract) {

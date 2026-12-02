@@ -86,6 +86,8 @@ func TestHomeRailsNegotiateAPIVersion(t *testing.T) {
 	for _, target := range []string{"/api/v1/continue", "/api/v1/favorites",
 		"/api/v1/libraries/" + library.ID + "/continue", "/api/v1/libraries/" + library.ID + "/favorites",
 		"/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/favorite",
+		"/api/v1/libraries/" + library.ID + "/ratings",
+		"/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/rating",
 		"/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/resume"} {
 		request := httptest.NewRequest(http.MethodGet, target, nil)
 		if strings.HasSuffix(target, "/favorite") {
@@ -229,6 +231,10 @@ func TestHomeRailsUnavailable(t *testing.T) {
 		{http.MethodDelete, withGeneration("/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/resume"), nil},
 		{http.MethodPut, withGeneration("/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/favorite"), nil},
 		{http.MethodDelete, withGeneration("/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/favorite"), nil},
+		{http.MethodGet, "/api/v1/libraries/" + library.ID + "/ratings", nil},
+		{http.MethodGet, "/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/rating", nil},
+		{http.MethodPut, withGeneration("/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/rating"), map[string]any{"rating": 4}},
+		{http.MethodDelete, withGeneration("/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/rating"), nil},
 	} {
 		body := performJSONRequest(t, handler.Routes(), operation.method, operation.path, operation.body, http.StatusServiceUnavailable)
 		if apiErrorCode(body) != "user_data_unavailable" {

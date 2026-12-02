@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/httpapi"
 	"github.com/Velvet-Project/velvet-server/internal/releases"
@@ -36,6 +37,8 @@ func accountWrites(fixture accountScopeFixture) []struct {
 		{"putSceneResume", http.MethodPut, hidden + "/resume", listed + "/resume",
 			map[string]any{"positionMs": 1, "durationMs": 2}, map[string]any{"positionMs": 1, "durationMs": 2}},
 		{"putSceneFavorite", http.MethodPut, hidden + "/favorite", listed + "/favorite", nil, nil},
+		{"putSceneRating", http.MethodPut, hidden + "/rating", listed + "/rating",
+			map[string]any{"rating": 4}, map[string]any{"rating": 4}},
 		{"putEntityFavorite", http.MethodPut, "/api/v1/favorites/performers/" + fixture.performerOut.ID,
 			"/api/v1/favorites/performers/" + fixture.performerIn.ID, map[string]any{"name": "P"}, map[string]any{"name": "P"}},
 		{"putPlaylist", http.MethodPut, "/api/v1/playlists/p1", "/api/v1/playlists/p1", playlist(fixture.sceneOut.ID), playlist(fixture.sceneIn.ID)},
@@ -61,6 +64,9 @@ func TestUserDataWritesForAnotherAccountNeverReachThePlugin(t *testing.T) {
 	fixture, routes, recorder, backend := clearGenerationRoutes(t)
 	alice := accountOf("oidc\x00https://issuer.example\x00alice")
 	bob := accountOf("oidc\x00https://issuer.example\x00bob")
+	// A rating write answers the stored rating.
+	recorder.results[userdata.OpPutRating] = userdata.Result{RatingItem: &userdata.SceneRating{
+		LibraryID: fixture.listed.ID, SceneID: fixture.sceneIn.ID, Value: 4, UpdatedAt: time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)}}
 	for _, write := range accountWrites(fixture) {
 		clear := strings.HasSuffix(write.name, "reset") || strings.HasSuffix(write.name, "erase")
 		generation := "clearGeneration=0&"

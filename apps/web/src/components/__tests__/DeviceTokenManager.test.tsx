@@ -67,7 +67,7 @@ describe('DeviceTokenManager', () => {
     renderManager(undefined);
 
     expect(await screen.findByText('Living room TV')).toBeInTheDocument();
-    expect(screen.getByText('DeoVR')).toBeInTheDocument();
+    expect(screen.getByText('VR')).toBeInTheDocument();
     expect(screen.getByText(/Last used/)).toBeInTheDocument();
   });
 

@@ -3,7 +3,7 @@ import type { AccountSyncTarget } from '../generated/types.gen.js';
 /** The user-data categories with their own clear generation, in canonical order: the
  * order of the Velvet-Clear-Generations header and of every SDK enum. */
 export const ACCOUNT_SYNC_CATEGORIES = ['resume', 'scene_favorites', 'entity_favorites.performers', 'entity_favorites.studios',
-  'entity_favorites.tags', 'playlists', 'history', 'settings', 'recommendation_feedback', 'release_following', 'saved_searches', 'clips'] as const;
+  'entity_favorites.tags', 'playlists', 'history', 'settings', 'recommendation_feedback', 'release_following', 'saved_searches', 'clips', 'ratings'] as const;
 export type AccountSyncCategory = typeof ACCOUNT_SYNC_CATEGORIES[number];
 /** What a client holds of an account's clear generations: a category not held is unknown. */
 export type ClearGenerationMap = Partial<Record<AccountSyncCategory, number>>;
@@ -45,6 +45,7 @@ const operationCategories: Record<string, AccountSyncCategory | ((operation: Cle
   recordViewingHistory: 'history',
   putSavedSearch: 'saved_searches', deleteSavedSearch: 'saved_searches',
   putClip: 'clips', deleteClip: 'clips',
+  putSceneRating: 'ratings', deleteSceneRating: 'ratings',
   // A reset is the feedback clear, and an erase the release-following clear: they carry none.
   putRecommendationFeedback: operation => operation.action === 'reset' ? null : 'recommendation_feedback',
   updateReleaseFollowing: operation => operation.operation === 'erase' ? null : 'release_following',

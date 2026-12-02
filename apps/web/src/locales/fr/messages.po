@@ -3440,14 +3440,6 @@ msgstr "La suppression de ce catalogue laisse Main Library et les fichiers sur l
 msgid "Deleting…"
 msgstr "Suppression…"
 
-#: src/components/DeviceTokenManager.tsx:321
-msgid "DeoVR"
-msgstr "DeoVR"
-
-#: src/components/DeviceTokenManager.tsx:265
-msgid "DeoVR only (30 days)"
-msgstr "DeoVR uniquement (30 jours)"
-
 #: src/app/pages/Search.tsx:308
 msgid "Descending"
 msgstr "Décroissant"
@@ -12958,6 +12950,7 @@ msgstr "Visualisation : {0}"
 #: src/app/pages/Settings.tsx:133
 #: src/components/CanonicalSceneCard.tsx:312
 #: src/components/CanonicalSceneCard.tsx:315
+#: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:120
 msgid "VR"
@@ -12970,6 +12963,10 @@ msgstr "VR à {viewAngle}°"
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:181
 msgid "VR hover previews"
 msgstr "Aperçus VR au survol"
+
+#: src/components/DeviceTokenManager.tsx:265
+msgid "VR players only (30 days)"
+msgstr "Lecteurs VR uniquement (30 jours)"
 
 #: src/platform/admin/hardwareStallCopy.ts:145
 msgid "VR preview"

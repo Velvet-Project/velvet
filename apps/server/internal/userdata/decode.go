@@ -28,11 +28,11 @@ func decodeResult(spec operation, request Request, contract string, payload json
 		return Result{}, errors.New("user-data response is outside the contract")
 	}
 	result := Result{HasMore: answer.HasMore}
-	// Every v6 to v8 answer carries the account's generations. Core's
+	// Every v6 to v10 answer carries the account's generations. Core's
 	// handoff import, under whatever contract, may answer a refusal naming one
 	// of the categories it was prepared under.
 	if contract == ContractV6 || contract == ContractV7 || contract == ContractV8 || contract == ContractV9 ||
-		request.Operation == OpImport {
+		contract == ContractV10 || request.Operation == OpImport {
 		generations, err := decodeClearAnswer(payload, contract, request.Operation != OpImport, refusable(request))
 		if err != nil {
 			return Result{}, err
@@ -73,6 +73,34 @@ func decodeContinue(_ Request, _ json.RawMessage, answer envelope, result *Resul
 	for _, item := range result.Resume {
 		if !idPattern.MatchString(item.LibraryID) || !idPattern.MatchString(item.SceneID) || item.UpdatedAt.IsZero() {
 			return errors.New("user-data continue item is invalid")
+		}
+	}
+	return nil
+}
+
+// decodeRating reads get_rating (item or null) and put_rating (the stored item).
+func decodeRating(request Request, _ json.RawMessage, answer envelope, result *Result) error {
+	if len(answer.Item) == 0 || json.Unmarshal(answer.Item, &result.RatingItem) != nil {
+		return errors.New("user-data rating item is invalid")
+	}
+	item := result.RatingItem
+	if item != nil && !validRatingOf(*item, request) {
+		return errors.New("user-data rating item is invalid")
+	}
+	if request.Operation == OpPutRating && (item == nil || item.Value != *request.Rating) {
+		return errors.New("user-data rating put answered another rating")
+	}
+	return nil
+}
+
+func decodeRatings(request Request, _ json.RawMessage, answer envelope, result *Result) error {
+	if json.Unmarshal(answer.Items, &result.Ratings) != nil || result.Ratings == nil || len(result.Ratings) > maximumItems {
+		return errors.New("user-data rating page is invalid")
+	}
+	for _, item := range result.Ratings {
+		if !containsString(request.LibraryIDs, item.LibraryID) || !idPattern.MatchString(item.SceneID) ||
+			!ValidRating(item.Value) || item.UpdatedAt.IsZero() {
+			return errors.New("user-data rating item is invalid")
 		}
 	}
 	return nil

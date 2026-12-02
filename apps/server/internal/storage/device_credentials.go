@@ -12,7 +12,7 @@ import (
 
 // Device credential purposes. A general credential serves any media player
 // protocol the gateway hosts; a deovr credential is accepted only by the
-// DeoVR adapter.
+// headset adapters, DeoVR and HereSphere.
 const (
 	DeviceCredentialPurposeGeneral = "general"
 	DeviceCredentialPurposeDeoVR   = "deovr"

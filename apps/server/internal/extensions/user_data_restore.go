@@ -98,8 +98,8 @@ func parseStoredClearGeneration(raw json.RawMessage) (int64, bool) {
 }
 
 // parseClearCounters reads a counter file exactly as the plugin does: every
-// home-rails.v6 category (user-data 0.4.0) or every category including
-// saved_searches (0.5.0), each a stored integer; any other key set fails.
+// home-rails.v6 category (user-data 0.4.0), plus saved_searches (0.5.0), clips
+// (0.6.0 and 0.7.0) and ratings (0.8.0), each a stored integer; any other key set fails.
 func parseClearCounters(payload []byte) (clearCounters, error) {
 	var stored map[string]json.RawMessage
 	if json.Unmarshal(payload, &stored) != nil || len(stored) != 1 {

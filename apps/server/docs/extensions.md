@@ -350,7 +350,7 @@ stores none of that personalization data.
 
 Core reaches the `app.velvet.user-data` plugin only through its typed operation catalog
 (`internal/userdata`). Every user operation, reads included, goes out under the newest of `home-rails.v6`,
-`home-rails.v7` and `home-rails.v8` the plugin declares, and every account release-following command under
+`home-rails.v7`, `home-rails.v8`, `home-rails.v9` and `home-rails.v10` the plugin declares, and every account release-following command under
 `release-following.v2`; a plugin without them answers 503 `user_data_upgrade_required`
 (`release_following_unavailable` for release following). Saved searches (`list_saved_searches`,
 `put_saved_search`, `delete_saved_search`), and a `clear_categories` naming `saved_searches`, need
@@ -385,17 +385,29 @@ stays unavailability (503 `user_data_unavailable`), so a full collection never r
 `delete_timed_action_choice`. Choices share the `settings` clear generation, leaving the twelve-key
 map unchanged. Clearing settings deletes choices. Reads and puts require the scene in Account Scope.
 
+`home-rails.v10` (user-data 0.8.0) adds a person's own scene ratings: `get_rating`, `put_rating`,
+`delete_rating` and `list_ratings`, and the `ratings` category. A rating is 0.5 to 5 in steps of 0.5, one
+per library and scene (5,000 per account; a new one past that is a capacity refusal, 409
+`rating_limit_reached`). Reads and writes require the library in Account Scope, and reads, puts and the
+scene check also require the scene in it; a delete checks only that the library is listed, as a favorite
+delete does. A list leaves out ratings whose scene is no longer in the library. A v9 plugin answers
+`user_data_upgrade_required` for ratings, and a clear naming `ratings`, and
+`capabilities.userData.ratingsAvailable` is false.
+
+Rolling back: once user-data 0.8.0 has run, its counter files carry the `ratings` key, and a Core without
+`home-rails.v10` refuses a user-data restore until the server rolls forward. Normal traffic still works.
+
 Each user-data category has a clear generation, a counter the plugin bumps when the category is cleared
 : `resume`, `scene_favorites`, `entity_favorites.performers`, `entity_favorites.studios`,
 `entity_favorites.tags`, `playlists`, `history`, `settings`, `recommendation_feedback` and
-`release_following`, from `home-rails.v7` `saved_searches`, and from `home-rails.v8` `clips`. Every write carries `clearGeneration`, the generation of its category, and the plugin
+`release_following`, from `home-rails.v7` `saved_searches`, from `home-rails.v8` `clips`, and from `home-rails.v10` `ratings`. Every write carries `clearGeneration`, the generation of its category, and the plugin
 applies it only while that is the current one; otherwise it answers `ok: true` with `status: "erased"`,
 the category, and the account's `clearGenerations`, and writes nothing. Clears (`erase_user_data`,
 `clear_categories`, `clear_history`, `clear_entity_favorites`, a feedback reset, a release-following
 erase) carry no generation and bump their categories in the same invocation. Every home-rails.v6 answer and
 every release-following.v2 account answer carries the full map; one without it is outside the contract (503).
-Core checks that map strictly (exactly the ten v6 keys, the eleven of home-rails.v7, or all twelve under
-home-rails.v8, integers from 0 to
+Core checks that map strictly (exactly the ten v6 keys, the eleven of home-rails.v7, all twelve under
+home-rails.v8 and v9, or all thirteen under home-rails.v10, integers from 0 to
 999,999,999,999,999) and
 that a refusal names the write's category; anything else is the plugin answering outside the contract.
 An `ok: false` answer (including one over a missing or corrupt counter file) is unavailability, never a

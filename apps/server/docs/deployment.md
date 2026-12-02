@@ -124,7 +124,7 @@ account creates under Settings → Devices (`createDeviceCredential`). Core owns
   guess against offline without the key. Installation backups include the table; a restore keeps
   devices paired only if the same key is configured. Changing the key invalidates every credential.
 - **Limits.** `general` credentials work with every player adapter, last 180 days by default (at
-  most 365) and an account holds at most 20; `deovr` credentials work only with the DeoVR adapter,
+  most 365) and an account holds at most 20; `deovr` credentials work only with the DeoVR and HereSphere adapters,
   last at most 30 days and an account holds at most 3. Creation is limited to 30 an hour per
   principal. Only an OIDC user may list, create or revoke credentials; a device gets 403.
 - **Use.** The gateway adapters present a player's credential to Core on the player's behalf:
@@ -237,10 +237,10 @@ sampled per direct client address; Velvet does not trust forwarded-address heade
 
 ### VR playback
 
-VR playback goes through the DeoVR app. The DeoVR adapter is off in the standard stack: set
-`VR_ENABLED=true` and `VELVET_SERVER_CATALOG_TOKEN` on Web (for example in a Compose override), then
-sign in from DeoVR with a `deovr` media player credential (above). Velvet Web has no in-browser VR
-player.
+VR playback goes through the DeoVR or HereSphere app. Both adapters are off in the standard stack:
+set `VR_ENABLED=true` and `VELVET_SERVER_CATALOG_TOKEN` on Web (for example in a Compose override),
+then sign in with a `deovr` or `general` media player credential (above): DeoVR at `/deovr`,
+HereSphere at `/heresphere`. Velvet Web has no in-browser VR player.
 
 ### Personalization PIN
 

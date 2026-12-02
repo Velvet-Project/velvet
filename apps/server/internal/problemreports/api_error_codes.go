@@ -241,6 +241,7 @@ var APIErrorCodes = []string{
 	"projection_evidence_changed",
 	"quick_connect_code_not_found",
 	"quick_connect_rate_limited",
+	"rating_limit_reached",
 	"recommendations_changed",
 	"recommendations_unavailable",
 	"reinstall_plugin_or_turn_off_provider",

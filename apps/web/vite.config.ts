@@ -60,6 +60,7 @@ export default defineConfig({
       },
       '/auth': 'http://localhost:3000',
       '/deovr': 'http://localhost:3000',
+      '/heresphere': 'http://localhost:3000',
       '/slr-api': 'http://localhost:3000',
       '/drive-api': 'http://localhost:3000',
     },

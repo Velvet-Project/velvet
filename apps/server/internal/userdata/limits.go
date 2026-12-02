@@ -7,7 +7,7 @@ import (
 )
 
 // Capacity refusals (home-rails.v8). An account holds at most MaximumClips
-// clips and MaximumSavedSearches saved searches. A put of a new one past that
+// clips, MaximumSavedSearches saved searches and MaximumRatings ratings. A put of a new one past that
 // is answered ok:true with status limit_reached, the category, the limit and
 // the account's generations, so it is told apart from an unavailable plugin
 // (an ok:false answer, which Core reports as user data being unavailable).
@@ -34,6 +34,8 @@ func limitOf(request Request) (string, int) {
 		return CategoryClips, MaximumClips
 	case OpPutSavedSearch:
 		return CategorySavedSearches, MaximumSavedSearches
+	case OpPutRating:
+		return CategoryRatings, MaximumRatings
 	}
 	return "", 0
 }
@@ -53,7 +55,7 @@ func decodeLimitRefusal(payload json.RawMessage, contract string, request Reques
 	}
 	invalid := errors.New("user-data limit refusal is outside the contract")
 	category, maximum := limitOf(request)
-	if (contract != ContractV8 && contract != ContractV9) || category == "" || answer.Category == nil || *answer.Category != category ||
+	if (contract != ContractV8 && contract != ContractV9 && contract != ContractV10) || category == "" || answer.Category == nil || *answer.Category != category ||
 		generations == nil {
 		return invalid
 	}

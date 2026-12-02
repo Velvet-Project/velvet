@@ -9,6 +9,7 @@ import {
   parseUsernamePassword,
   readBrowserIdentityInput,
   readDeoVRIdentityInput,
+  readHereSphereIdentityInput,
   readJellyfinIdentityInput,
 } from '../device-identity.js';
 import {
@@ -115,6 +116,59 @@ describe('identity input readers', () => {
   });
 });
 
+describe('HereSphere identity input', () => {
+  it('reads the JSON body credential first, then the auth-token header', () => {
+    expect(
+      readHereSphereIdentityInput({
+        body: { username: 'viewer', password: 'abcd-efgh-jkmn' },
+        headers: { 'auth-token': 'other:code' },
+      })
+    ).toEqual({
+      protocol: 'heresphere',
+      credential: { kind: 'username-code', username: 'viewer', code: 'abcd-efgh-jkmn' },
+      rawToken: 'viewer:abcd-efgh-jkmn',
+      source: 'body',
+      client: null,
+    });
+    expect(
+      readHereSphereIdentityInput({ body: {}, headers: { 'auth-token': 'viewer:abcd-efgh-jkmn' } })
+    ).toEqual({
+      protocol: 'heresphere',
+      credential: { kind: 'username-code', username: 'viewer', code: 'abcd-efgh-jkmn' },
+      rawToken: 'viewer:abcd-efgh-jkmn',
+      source: 'header',
+      client: null,
+    });
+  });
+
+  it('accepts a full username:code pasted into the password field', () => {
+    expect(
+      readHereSphereIdentityInput({ body: { password: 'viewer:abcd' }, headers: {} }).credential
+    ).toEqual({ kind: 'username-code', username: 'viewer', code: 'abcd' });
+  });
+
+  it('never reads a credential from the query or another adapter’s header', () => {
+    expect(
+      readHereSphereIdentityInput({
+        query: { token: 'viewer:abcd' },
+        headers: { 'x-deovr-token': 'viewer:abcd', 'x-emby-token': 'viewer:abcd' },
+      })
+    ).toMatchObject({ credential: null, source: null });
+  });
+
+  it('reads no credential from a malformed auth-token', () => {
+    for (const token of ['viewer', ':code', 'viewer:']) {
+      expect(readHereSphereIdentityInput({ headers: { 'auth-token': token } })).toEqual({
+        protocol: 'heresphere',
+        credential: null,
+        rawToken: token,
+        source: null,
+        client: null,
+      });
+    }
+  });
+});
+
 describe('createDeviceIdentity', () => {
   it('verifies username/code credentials through Core and keeps the owner headers', async () => {
     const coreHeaders = { 'Velvet-Device-Credential': 'opaque' };
@@ -164,6 +218,48 @@ describe('createDeviceIdentity', () => {
       'jellyfin',
       'browser',
     ]);
+  });
+
+  it('names the HereSphere protocol and shares the development user', async () => {
+    const tokenStore = { validateUsernameCode: vi.fn(async () => null) };
+    const identity = createDeviceIdentity({ authDisabled: false, tokenStore });
+
+    await identity.resolveHereSphere({
+      body: { username: 'viewer', password: 'abcd' },
+      headers: {},
+    });
+    await identity.resolveHereSphere({ headers: { 'auth-token': 'viewer:abcd' } });
+    expect(await identity.resolveHereSphere({ headers: {} })).toEqual({ status: 'missing' });
+
+    expect(
+      tokenStore.validateUsernameCode.mock.calls.map((call) => [call[0], call[1], call[2].protocol])
+    ).toEqual([
+      ['viewer', 'abcd', 'heresphere'],
+      ['viewer', 'abcd', 'heresphere'],
+    ]);
+    const open = createDeviceIdentity({ authDisabled: true, tokenStore: null });
+    expect((await open.resolveHereSphere({})).actor.userId).toBe(DEVELOPMENT_USER_ID);
+  });
+
+  it('answers a malformed auth-token as no credential and never asks Core', async () => {
+    const tokenStore = { validateUsernameCode: vi.fn() };
+    const identity = createDeviceIdentity({ authDisabled: false, tokenStore });
+    for (const token of ['viewer', ':code', 'viewer:']) {
+      expect(await identity.resolveHereSphere({ headers: { 'auth-token': token } })).toEqual({
+        status: 'missing',
+      });
+    }
+    expect(tokenStore.validateUsernameCode).not.toHaveBeenCalled();
+  });
+
+  it('gives HereSphere the bare development actor while authentication is off', async () => {
+    const identity = createDeviceIdentity({ authDisabled: true, tokenStore: null });
+    // No tokenId and no Core headers: the HereSphere router offers and accepts no writes.
+    expect(await identity.resolveHereSphere({ headers: { 'auth-token': 'viewer:abcd' } })).toEqual({
+      status: 'authenticated',
+      actor: { kind: 'development', userId: DEVELOPMENT_USER_ID },
+    });
+    expect(identity.authDisabled).toBe(true);
   });
 
   it('answers throttled when Core refuses the attempt by its own guess budget', async () => {

@@ -361,6 +361,9 @@ func TestADeviceCredentialIsAcceptedOnlyFromTheProtocolService(t *testing.T) {
 	expectStatus(t, fixture.player(http.MethodGet, currentPath, deovr, "jellyfin", "192.0.2.1", nil), http.StatusUnauthorized, "deovr credential via jellyfin")
 	expectStatus(t, fixture.player(http.MethodGet, currentPath, deovr, "deovr", "192.0.2.1", nil), http.StatusOK, "deovr credential via deovr")
 	expectStatus(t, fixture.player(http.MethodGet, currentPath, credential, "deovr", "192.0.2.1", nil), http.StatusOK, "general credential via deovr")
+	expectStatus(t, fixture.player(http.MethodGet, currentPath, deovr, "heresphere", "192.0.2.1", nil), http.StatusOK, "deovr credential via heresphere")
+	expectStatus(t, fixture.player(http.MethodGet, currentPath, credential, "heresphere", "192.0.2.1", nil), http.StatusOK, "general credential via heresphere")
+	expectStatus(t, fixture.player(http.MethodGet, currentPath, deovr, "otherplayer", "192.0.2.1", nil), http.StatusUnauthorized, "deovr credential via an unknown protocol")
 	// The service token alone is not a user.
 	expectStatus(t, fixture.do(http.MethodGet, currentPath, "service", nil, nil), http.StatusForbidden, "service without a credential")
 }

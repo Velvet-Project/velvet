@@ -31,24 +31,27 @@ import (
 // category, CategorySavedSearches, so its answers carry 11 generations where a
 // v6 answer carries 10. ContractV8 adds saved clips and their category,
 // CategoryClips, for 12 total. V9 adds timed-action choices under CategorySettings.
+// V10 adds the account's own scene ratings and their category, CategoryRatings,
+// for 13 total.
 // Each contract is a superset of the
 // one before, but Core sends every operation except OpImport under ContractV6
 // or newer (the guarantee needs the plugin to check every write), choosing the
 // newest the provider declares; a provider without ContractV6 answers
 // ErrUpgradeRequired, reads included, one without ContractV7 answers it for
-// saved searches, one without v8 for clips, and one without v9 for timed-action choices.
+// saved searches, one without v8 for clips, one without v9 for timed-action choices, and one without v10 for ratings.
 const (
-	PluginID   = "app.velvet.user-data"
-	Resource   = "home-rails"
-	ContractV1 = "home-rails.v1"
-	ContractV2 = "home-rails.v2"
-	ContractV3 = "home-rails.v3"
-	ContractV4 = "home-rails.v4"
-	ContractV5 = "home-rails.v5"
-	ContractV6 = "home-rails.v6"
-	ContractV7 = "home-rails.v7"
-	ContractV8 = "home-rails.v8"
-	ContractV9 = "home-rails.v9"
+	PluginID    = "app.velvet.user-data"
+	Resource    = "home-rails"
+	ContractV1  = "home-rails.v1"
+	ContractV2  = "home-rails.v2"
+	ContractV3  = "home-rails.v3"
+	ContractV4  = "home-rails.v4"
+	ContractV5  = "home-rails.v5"
+	ContractV6  = "home-rails.v6"
+	ContractV7  = "home-rails.v7"
+	ContractV8  = "home-rails.v8"
+	ContractV9  = "home-rails.v9"
+	ContractV10 = "home-rails.v10"
 
 	// DefaultTimeout bounds one interactive user-data call, including waiting
 	// for the provider's concurrency slot.
@@ -127,6 +130,11 @@ const (
 	OpGetTimedActionChoices   = "get_timed_action_choices"
 	OpPutTimedActionChoice    = "put_timed_action_choice"
 	OpDeleteTimedActionChoice = "delete_timed_action_choice"
+	// home-rails.v10
+	OpGetRating    = "get_rating"
+	OpPutRating    = "put_rating"
+	OpDeleteRating = "delete_rating"
+	OpListRatings  = "list_ratings"
 )
 
 // Cursor is the keyset position after which a list continues: time
@@ -198,6 +206,8 @@ type Request struct {
 	// V9 choices use SceneID. An empty Variant selects the unnamed script.
 	Axis    string  `json:"axis,omitempty"`
 	Variant *string `json:"variant,omitempty"`
+	// V10 ratings use LibraryID and SceneID.
+	Rating *float64 `json:"rating,omitempty"`
 	// home-rails.v6: the generation of the category a checked write touches
 	// (CheckedCategory), and the categories OpClearCategories clears.
 	ClearGeneration *int64   `json:"clearGeneration,omitempty"`
@@ -230,6 +240,9 @@ type Result struct {
 	// V9 returns a list for GET and one choice for PUT.
 	TimedActionChoices []TimedActionChoice
 	TimedActionChoice  *TimedActionChoice
+	// V10 returns a page for a list and one rating (nil when unrated) for a read or put.
+	Ratings    []SceneRating
+	RatingItem *SceneRating
 	// ClearGenerations is the account's full map after the operation, carried
 	// by every home-rails.v6 answer; nil for an import sent under an older
 	// contract.
@@ -272,6 +285,11 @@ const (
 	// bound history places on watched time.
 	MaximumClips          = 500
 	MaximumClipPositionMS = 1_000_000_000
+
+	// Ratings (home-rails.v10): 0.5 to MaximumRating in halves, at most
+	// MaximumRatings an account.
+	MaximumRating  = 5
+	MaximumRatings = 5000
 )
 
 var TimedActionAxes = []string{"stroke", "surge", "sway", "twist", "roll", "pitch", "vibrate", "valve", "suction",
@@ -282,6 +300,14 @@ type TimedActionChoice struct {
 	SceneID   string    `json:"sceneId"`
 	Axis      string    `json:"axis"`
 	Variant   string    `json:"variant"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// SceneRating is a person's own rating of one scene in one library.
+type SceneRating struct {
+	LibraryID string    `json:"libraryId"`
+	SceneID   string    `json:"sceneId"`
+	Value     float64   `json:"rating"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 

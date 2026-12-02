@@ -21,6 +21,7 @@ import {
   deovrScreen,
   directOriginal,
   hlsRungs,
+  selectDeoVRRendition,
   toDeoVRLazyEntry,
   toDeoVRVideo,
 } from './deovr-transform.js';
@@ -924,6 +925,18 @@ describe('toDeoVRVideo', () => {
     expect(ready.videoThumbnail).toBe(
       `https://velvet.example/deovr/resource?path=${encodeURIComponent(seekVideoUrl)}&file=seek.mp4`
     );
+  });
+
+  it('sends no media links when no rendition is available, but keeps the length', () => {
+    const video = toDeoVRVideo(details({}, { availability: [{ available: false }] }), {
+      access,
+      deviceKey: 'quest3',
+    });
+    expect(video.encodings).toEqual([]);
+    expect(video).not.toHaveProperty('videoPreview');
+    expect(video).not.toHaveProperty('videoThumbnail');
+    expect(video.videoLength).toBe(3605);
+    expect(selectDeoVRRendition(presentation({}, { availability: [] }))).toBeNull();
   });
 
   it('sends sorted chapters and skips a marked intro', () => {

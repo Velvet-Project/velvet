@@ -15,6 +15,7 @@ export const ACCOUNT_SYNC_CATEGORIES = [
   'release_following',
   'saved_searches',
   'clips',
+  'ratings',
 ] as const;
 export type AccountSyncCategory = (typeof ACCOUNT_SYNC_CATEGORIES)[number];
 /** What a client holds of an account's clear generations: a category not held is unknown. */
@@ -85,6 +86,8 @@ const operationCategories: Record<
   deleteSavedSearch: 'saved_searches',
   putClip: 'clips',
   deleteClip: 'clips',
+  putSceneRating: 'ratings',
+  deleteSceneRating: 'ratings',
   // A reset is the feedback clear, and an erase the release-following clear: they carry none.
   putRecommendationFeedback: (operation) =>
     operation.action === 'reset' ? null : 'recommendation_feedback',

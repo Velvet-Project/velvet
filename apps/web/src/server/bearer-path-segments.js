@@ -1,7 +1,8 @@
 /**
  * Path segments that are bearer credentials: the segment right after each prefix grants access on
  * its own, so it is never written to a log (logger.js redacts it). The routes that carry one:
- * - the DeoVR adapter's media, `/deovr/m/:grant/...` (`/m/:grant/...` relative to its mount);
+ * - the DeoVR adapter's media, `/deovr/m/:grant/...` (`/m/:grant/...` relative to its mount), which
+ *   HereSphere's media links use too, and HereSphere's event server, `/heresphere/e/:grant`;
  * - Core's playback grants, `/api/v1/playback-grants/{grant}/...`;
  * - Core's external playback grants, `/api/v1/external-playback/{grantId}`;
  * - Core's device links, `/api/v1/timed-action-links/{token}/...`;
@@ -12,6 +13,7 @@
 export const BEARER_PATH_PREFIXES = Object.freeze([
   '/deovr/m/',
   '/m/',
+  '/heresphere/e/',
   '/api/v1/playback-grants/',
   '/api/v1/external-playback/',
   '/api/v1/timed-action-links/',
