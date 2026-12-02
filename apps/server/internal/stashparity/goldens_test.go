@@ -49,7 +49,19 @@ func mediaRuntime(t *testing.T) (string, string) {
 	if err != nil {
 		t.Fatalf("run %s: %v", ffmpeg, err)
 	}
-	t.Logf("goldens run with %s (%s)", ffmpeg, strings.SplitN(string(version), "\n", 2)[0])
+	line := strings.SplitN(string(version), "\n", 2)[0]
+	t.Logf("goldens run with %s (%s)", ffmpeg, line)
+	// Stash's FFmpeg is the golden one: another release line decodes and scales
+	// differently, and its pHashes would only look like a Velvet bug.
+	stash, err := loadManifest(t).StashFFmpegRelease()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if release, _ := stashparity.FFmpegRelease(line); release != stash {
+		t.Fatalf("Stash parity goldens need FFmpeg %s, the release Stash's goldens were made with; %s is %q. "+
+			"Set VELVET_FFMPEG_PATH and VELVET_FFPROBE_PATH (on macOS: brew install ffmpeg@%s)", stash, ffmpeg, line,
+			strings.Split(stash, ".")[0])
+	}
 	return ffmpeg, ffprobe
 }
 

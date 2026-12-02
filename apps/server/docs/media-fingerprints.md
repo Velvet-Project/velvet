@@ -93,6 +93,8 @@ Stash is the standard: every stored OSHash, MD5 and pHash must equal the value t
 - The production scanner, inspector, fingerprint request, pHash generator and storage, comparing each stored algorithm, version and `%016x` value with Stash.
 - That the scanner refuses the 8-byte file.
 
+**Stash's FFmpeg is the reference.** The goldens hold only on the FFmpeg release line Stash used to record them (`ffmpegVersion` in `testdata/manifest.json`, 8.1 for v0.32.0); FFmpeg 9.1 already changes two pHashes. The goldens refuse any other release line with a setup error, and `TestTheBundledFFmpegIsOnStashsReleaseLine` keeps `internal/buildinfo/ffmpeg.lock.json` on it, so Velvet's FFmpeg moves only with Stash and new goldens. To run them on macOS: `brew install ffmpeg@8`, then set `VELVET_FFMPEG_PATH` and `VELVET_FFPROBE_PATH` to its `bin/ffmpeg` and `bin/ffprobe`.
+
 On hardware lab runners, `transcode-hardware-conformance.yml` sets `VELVET_STASH_PARITY_REQUIRE_HARDWARE`. A pHash always decodes on the CPU (a matching hash would not prove the sampled pixels identical), so the hardware check is a guard: a run pinned to the sensed GPU in hardware verification must still decode every pHash in software and match the goldens, and a GPU-configured generator must run no hardware grab. On hosts without a GPU the check skips and reports why; with the variable set it fails instead.
 
 **Following the latest Stash release.** The parity target is the latest Stash release. From `apps/server`:

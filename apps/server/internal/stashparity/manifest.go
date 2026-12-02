@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"runtime"
 	"sort"
 	"strings"
@@ -206,4 +207,38 @@ func sha256File(path string) (string, int64, error) {
 		return "", 0, err
 	}
 	return hex.EncodeToString(digest.Sum(nil)), size, nil
+}
+
+// ffmpegReleasePattern reads the release line (major.minor) from an FFmpeg
+// version line or tag, such as "ffmpeg version 8.1.3 ..." or "n8.1.3-27-g...".
+var ffmpegReleasePattern = regexp.MustCompile(`(?:^|version |\s)n?(\d+)\.(\d+)(?:\.\d+)?(?:\s|-|$)`)
+
+// FFmpegRelease is the release line of an FFmpeg version, such as "8.1"; a
+// build without one (a git snapshot) has none.
+func FFmpegRelease(version string) (string, bool) {
+	match := ffmpegReleasePattern.FindStringSubmatch(strings.TrimSpace(version))
+	if match == nil {
+		return "", false
+	}
+	return match[1] + "." + match[2], true
+}
+
+// StashFFmpegRelease is the FFmpeg release line Stash used for every golden
+// run: Stash's FFmpeg is the reference the goldens hold Velvet to.
+func (manifest Manifest) StashFFmpegRelease() (string, error) {
+	release := ""
+	for _, run := range manifest.StashRuns {
+		line, ok := FFmpegRelease(run.FFmpegVersion)
+		if !ok {
+			return "", fmt.Errorf("stash run %s has no FFmpeg release in %q", run.Platform, run.FFmpegVersion)
+		}
+		if release != "" && line != release {
+			return "", fmt.Errorf("stash runs used FFmpeg %s and %s", release, line)
+		}
+		release = line
+	}
+	if release == "" {
+		return "", errors.New("the manifest records no Stash FFmpeg")
+	}
+	return release, nil
 }
