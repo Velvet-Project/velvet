@@ -51,6 +51,20 @@ func (tracker *DemandTracker) SegmentRequested(sessionID string, sequence int) {
 	demand.latest, demand.latestAt, demand.active = sequence, now, now
 }
 
+// latestSegment is the 1-based sequence of sessionID's latest segment request.
+func (tracker *DemandTracker) latestSegment(sessionID string) (int, bool) {
+	if tracker == nil {
+		return 0, false
+	}
+	tracker.mu.Lock()
+	defer tracker.mu.Unlock()
+	demand := tracker.sessions[sessionID]
+	if demand == nil || demand.latest < 1 {
+		return 0, false
+	}
+	return demand.latest, true
+}
+
 // PlaylistRequested records that the viewer of sessionID reloaded its media
 // playlist: it is still there, without moving.
 func (tracker *DemandTracker) PlaylistRequested(sessionID string) {

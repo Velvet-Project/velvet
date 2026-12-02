@@ -99,7 +99,7 @@ func vodTestRunner(t *testing.T, start, next int, sessions ...string) (*vodRunne
 	t.Helper()
 	plan, _ := json.Marshal(transcode.Plan{Video: transcode.Stream{Action: transcode.ActionTranscode},
 		ExpectedDurationMS: 40_000})
-	vod := newVODRunner(t.TempDir(), storage.PlaybackSession{StreamPlanJSON: string(plan)})
+	vod := newVODRunner(t.TempDir(), storage.PlaybackSession{StreamPlanJSON: string(plan)}, nil)
 	ids := map[string][]string{}
 	for _, session := range sessions {
 		names := map[string]namedPlaybackResource{}

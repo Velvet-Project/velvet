@@ -517,7 +517,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 				}
 				publisher.vod = nil
 				if flight != nil && service.vodEligible(work.Session, input) {
-					publisher.vod = newVODRunner(stageRoot, work.Session)
+					publisher.vod = newVODRunner(stageRoot, work.Session, service.config.Demand)
 				}
 			}
 			fellBack, err := service.invokeFFmpeg(ctx, input, stageRoot, work.Session, publisher)

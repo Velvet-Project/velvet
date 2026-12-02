@@ -94,13 +94,17 @@ Remux, direct and download sessions keep their current behavior.
 
 Segments are encoded on demand. A request for a segment that is not encoded yet waits up to 6 s
 while the encoder catches up, then answers `503 playback_segment_pending` with `Retry-After: 1`.
-A request more than 12 s ahead of the encoder, or behind where it started, restarts FFmpeg at that
-segment (`-ss` on the 2 s grid, `-copyts -start_at_zero`, `-start_number`), so segments keep scene
+A request further ahead of the encoder than it reaches in about 3 s at the run's speed so far (2
+segments until two segments show the speed, never more than 12 s), or behind where it started,
+restarts FFmpeg at that segment (`-ss` on the 2 s grid, `-copyts -start_at_zero`, `-start_number`), so segments keep scene
 time and their listed index; a join between runs differs by at most one frame. If another viewer of
 the same encode requested from it in the last 10 s, the seek answers `409
 playback_restart_required` instead, and the client starts its own session there. The encoder and
-GPU slots stay held across restarts. After a run reaches the end, the encoder fills the remaining
-gaps; once every segment exists the session is `ready` and a package from 0 is cached as usual.
+GPU slots stay held across restarts. A run that gets 5 minutes ahead of every viewer's latest
+segment request stops, and the next starts at the first missing segment once a viewer is within a
+minute of it (or seeks); the slots stay held meanwhile. After a run reaches the end, the encoder
+fills the remaining gaps; once every segment exists the session is `ready` and a package from 0 is
+cached as usual.
 The master lists an I-frame playlist only once every segment exists. AVFoundation loads the
 `EXT-X-GAP` entries of an I-frame playlist anyway (a 404 there fails the item), and trick play past
 the end of a shorter one fails too; without one it fast-forwards on full segments. For the same

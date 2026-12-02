@@ -39,9 +39,19 @@ import (
 // sessions. Everything else keeps the growing EVENT playlist.
 
 const (
-	// vodFarSegments is how far ahead of the encoder a request may be and
+	// vodFarSegments is the most a request may be ahead of the encoder and
 	// still wait for it: 12 s of media. Farther, or behind the run, restarts.
+	// The window is smaller when the encode is slow (seekWindowLocked).
 	vodFarSegments = 6
+	// vodSeekSegments is the window before the run's speed is known.
+	vodSeekSegments = 2
+	// vodRestartCost is about what a restart costs a viewer: a request the
+	// encoder reaches sooner waits for it.
+	vodRestartCost = 3 * time.Second
+	// vodThrottleAhead stops a run this far ahead of every viewer (5 min);
+	// vodResumeWithin starts the next once a viewer is this close (1 min).
+	vodThrottleAhead = 150
+	vodResumeWithin  = 30
 	// vodBusyWindow is how recently another viewer of the same encode must
 	// have requested from the current run for a far seek not to restart it.
 	vodBusyWindow = 10 * time.Second
@@ -153,11 +163,17 @@ type vodRunner struct {
 	closed  bool
 	viewers map[string]*vodViewer
 	demand  map[string]vodDemand
+	// positions are the viewers' segment requests (nil: none known).
+	positions *DemandTracker
+	// throttled is set when a run stopped ahead of its viewers.
+	throttled bool
+	now       func() time.Time
 }
 
 type vodRun struct {
 	start, next int
 	dir         string
+	began       time.Time
 	// checked is set once the run's first segment start was checked.
 	checked bool
 }
@@ -178,7 +194,7 @@ type vodDemand struct {
 	at    time.Time
 }
 
-func newVODRunner(stage string, session storage.PlaybackSession) *vodRunner {
+func newVODRunner(stage string, session storage.PlaybackSession, positions *DemandTracker) *vodRunner {
 	layout := vodLayout(playbackStreamPlan(session).ExpectedDurationMS)
 	first := int(session.StartPositionMS / segmentMS)
 	if first >= len(layout) {
@@ -186,7 +202,7 @@ func newVODRunner(stage string, session storage.PlaybackSession) *vodRunner {
 	}
 	return &vodRunner{stage: stage, layout: layout, first: first, produced: make([]bool, len(layout)),
 		actual: make([]float64, len(layout)), end: len(layout), want: -1, changed: make(chan struct{}),
-		viewers: map[string]*vodViewer{}, demand: map[string]vodDemand{}}
+		viewers: map[string]*vodViewer{}, demand: map[string]vodDemand{}, positions: positions, now: time.Now}
 }
 
 // reset forgets an attempt that published nothing (a software retry).
@@ -227,7 +243,7 @@ func (vod *vodRunner) runDir() string {
 func (vod *vodRunner) beginRun(start int, dir string) {
 	vod.mu.Lock()
 	defer vod.mu.Unlock()
-	vod.run = vodRun{start: start, next: start, dir: dir}
+	vod.run = vodRun{start: start, next: start, dir: dir, began: vod.now()}
 }
 
 // endRun closes the current run; produced reports whether it wrote any
@@ -243,11 +259,81 @@ func (vod *vodRunner) endRun(reachedEnd bool) {
 	vod.notifyLocked()
 }
 
-// shouldStop reports whether the current run must stop for a restart.
+// shouldStop reports whether the current run must stop: for a restart, or
+// because it is vodThrottleAhead past every viewer (throttled).
 func (vod *vodRunner) shouldStop() bool {
 	vod.mu.Lock()
 	defer vod.mu.Unlock()
-	return vod.want != -1
+	if vod.want != -1 {
+		return true
+	}
+	// Without viewer positions nothing is known to be ahead.
+	if vod.positions != nil && vod.run.dir != "" && vod.run.next > vod.headLocked()+vodThrottleAhead {
+		vod.throttled = true
+		return true
+	}
+	return false
+}
+
+// takeThrottled reports and clears whether the last run stopped throttled.
+func (vod *vodRunner) takeThrottled() bool {
+	vod.mu.Lock()
+	defer vod.mu.Unlock()
+	throttled := vod.throttled
+	vod.throttled = false
+	return throttled
+}
+
+// headLocked is the furthest segment a viewer asked for; the first segment
+// before any asked.
+func (vod *vodRunner) headLocked() int {
+	head := vod.first
+	for id := range vod.viewers {
+		if sequence, ok := vod.positions.latestSegment(id); ok {
+			head = max(head, sequence-1)
+		}
+	}
+	for _, demand := range vod.demand {
+		head = max(head, demand.index)
+	}
+	return head
+}
+
+// awaitDemand waits, after a throttled run, until a viewer is within
+// vodResumeWithin of next or a seek asks for a restart.
+func (vod *vodRunner) awaitDemand(ctx context.Context, next int) error {
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		vod.mu.Lock()
+		ready := vod.want >= 0 || vod.closed || vod.headLocked() >= next-vodResumeWithin
+		changed := vod.changed
+		vod.mu.Unlock()
+		if ready {
+			return nil
+		}
+		select {
+		case <-changed:
+		case <-ticker.C:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+// seekWindowLocked is how far past the encoder a request waits for it: as far
+// as the run reaches within vodRestartCost at its speed so far, at most
+// vodFarSegments; vodSeekSegments before two segments show the speed.
+func (vod *vodRunner) seekWindowLocked(now time.Time) int {
+	produced := vod.run.next - vod.run.start
+	if vod.want >= 0 || vod.run.began.IsZero() || produced < 2 {
+		return vodSeekSegments
+	}
+	perSegment := now.Sub(vod.run.began) / time.Duration(produced)
+	if perSegment <= 0 {
+		return vodFarSegments
+	}
+	return min(int(vodRestartCost/perSegment), vodFarSegments)
 }
 
 // firstMissingLocked is the first listed segment not produced at or after
@@ -545,7 +631,7 @@ func (vod *vodRunner) request(sessionID string, index int, now time.Time) (bool,
 	if vod.want >= 0 {
 		start, next = vod.want, vod.want
 	}
-	if index >= start && index <= next+vodFarSegments {
+	if index >= start && index <= next+vod.seekWindowLocked(now) {
 		return false, vod.changed, nil
 	}
 	for id, demand := range vod.demand {
@@ -801,6 +887,15 @@ func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, b
 		next, ok := vod.nextStart()
 		if !ok {
 			break
+		}
+		if vod.takeThrottled() {
+			slog.Info("on-demand playback run pauses ahead of its viewers", "session", watch.session.ID, "segment", next)
+			if err := vod.awaitDemand(ctx, next); err != nil {
+				return err
+			}
+			if next, ok = vod.nextStart(); !ok {
+				break
+			}
 		}
 		start = next
 		slog.Info("on-demand playback run restarts", "session", watch.session.ID, "segment", start)
