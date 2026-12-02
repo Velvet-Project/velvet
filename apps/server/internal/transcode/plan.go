@@ -144,6 +144,9 @@ type Plan struct {
 	// stream must not exceed.
 	OutputLevel  string `json:"outputLevel,omitempty"`
 	LevelCeiling string `json:"levelCeiling,omitempty"`
+	// GPUDecodeUnsupported marks a source the planned GPU's decoder is not
+	// trusted with (hwgraph.DecodesSource), so delivery decodes it on the CPU.
+	GPUDecodeUnsupported bool `json:"gpuDecodeUnsupported,omitempty"`
 	// BitrateBudget is the delivered total the conversion must stay within.
 	BitrateBudget int64 `json:"bitrateBudget,omitempty"`
 	// EncodeEnvelope names what an encoder's rate control is held to (output

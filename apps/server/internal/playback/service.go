@@ -15,6 +15,7 @@ import (
 
 	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
+	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
@@ -71,6 +72,9 @@ type Service struct {
 	// stall is the process's hardware stall breaker: while it is open a new
 	// transcode session chooses software.
 	stall *hardwarestall.Breaker
+	// cpuDecodeReady reports a device's proven CPU-decode GPU-encode graph;
+	// nil means none.
+	cpuDecodeReady func(executor, selector string) bool
 	// vod plans transcodes for on-demand delivery (vod.go).
 	vod bool
 }
@@ -85,6 +89,12 @@ func (service *Service) SetVOD(enabled bool) {
 // planner. Without one, hardware is chosen from the capability list alone.
 func (service *Service) SetHardwareStallBreaker(breaker *hardwarestall.Breaker) {
 	service.stall = breaker
+}
+
+// SetCPUDecodeReady lets a quarantined file keep a GPU encoder whose CPU-decode
+// graph is proven.
+func (service *Service) SetCPUDecodeReady(ready func(executor, selector string) bool) {
+	service.cpuDecodeReady = ready
 }
 
 type ClientCapabilities struct {
@@ -259,15 +269,20 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	executor := ExecutorPlan{Preferred: "none", Fallback: "software"}
 	if selected.intent == IntentTranscode && selected.streams.Video.Action == transcode.ActionTranscode {
 		capabilities, capabilityErr := service.capabilities.GeneratedAssetCapabilities(ctx)
-		if service.stall.FileExcluded(selected.rendition.BlobID) {
-			// A GPU stalled on this file: no GPU decodes it. It
-			// still plays: direct play already came first, and the conversion
-			// runs in software at a rung software can keep up with.
+		// A GPU stalled on this file: no GPU decodes it. It still plays: direct
+		// play already came first, and the conversion keeps a GPU encoder whose
+		// CPU-decode graph is proven, else runs in software at a rung software
+		// can keep up with.
+		quarantined := service.stall.FileExcluded(selected.rendition.BlobID)
+		inQuarantinedSoftware := func() {
 			executor = ExecutorPlan{Preferred: "software", Fallback: "software"}
 			selected.reasons = append(selected.reasons, ReasonFileGPUQuarantined)
 			if fitQuarantinedSoftwareRung(&selected) {
 				selected.reasons = append(selected.reasons, ReasonQuarantinedSoftwareRung)
 			}
+		}
+		if quarantined && (capabilityErr != nil || service.cpuDecodeReady == nil) {
+			inQuarantinedSoftware()
 		} else if capabilityErr != nil {
 			selected.reasons = append(selected.reasons, "accelerator_capabilities_unavailable")
 			executor = ExecutorPlan{Preferred: "software", Fallback: "software"}
@@ -289,21 +304,30 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 					executor = sensed
 				}
 			}
-			if paused {
-				selected.reasons = append(selected.reasons, "hardware_stall_breaker_open")
-			}
-			executor = fitHardwareLevel(executor, &selected, request.Capabilities.MaxH264Level)
-			executor = service.avoidOvershootingExecutor(ctx, executor, &selected)
-			if overshootMemorable(selected) {
-				selected.streams.EncodeEnvelope = encodeEnvelope(selected.streams, selected.rendition)
-			}
-			if executor.HardwareCapabilityKey != "" {
-				executor.HardwareCapabilityKey = liveCapabilityKey(executor.HardwareCapabilityKey, selected)
-			}
-			if executor.Preferred == "software" {
-				selected.reasons = append(selected.reasons, "eligible_hardware_unavailable")
+			if quarantined && (executor.Preferred == "software" ||
+				!service.cpuDecodeReady(executor.Preferred, executor.runtimeSelector)) {
+				inQuarantinedSoftware()
 			} else {
-				selected.reasons = append(selected.reasons, "eligible_hardware_selected")
+				if quarantined {
+					selected.reasons = append(selected.reasons, ReasonFileGPUQuarantined, ReasonQuarantinedCPUDecoding)
+				}
+				if paused {
+					selected.reasons = append(selected.reasons, "hardware_stall_breaker_open")
+				}
+				executor = fitHardwareLevel(executor, &selected, request.Capabilities.MaxH264Level)
+				executor = service.avoidOvershootingExecutor(ctx, executor, &selected)
+				if overshootMemorable(selected) {
+					selected.streams.EncodeEnvelope = encodeEnvelope(selected.streams, selected.rendition)
+				}
+				if executor.HardwareCapabilityKey != "" {
+					executor.HardwareCapabilityKey = liveCapabilityKey(executor.HardwareCapabilityKey, selected)
+				}
+				if executor.Preferred == "software" {
+					selected.reasons = append(selected.reasons, "eligible_hardware_unavailable")
+				} else {
+					selected.reasons = append(selected.reasons, "eligible_hardware_selected")
+					selected.streams.GPUDecodeUnsupported = gpuDecodeUnsupported(executor.Preferred, selected.rendition)
+				}
 			}
 		}
 	}
@@ -840,7 +864,22 @@ const (
 	// ReasonQuarantinedSoftwareRung is that conversion scaled down to
 	// quarantinedSoftwareLevel, so software can keep up with it.
 	ReasonQuarantinedSoftwareRung = "quarantined_software_rung"
+	// ReasonQuarantinedCPUDecoding is that conversion kept on a GPU encoder
+	// whose CPU-decode graph is proven: the CPU decodes, at full size.
+	ReasonQuarantinedCPUDecoding = "quarantined_cpu_decoding"
 )
+
+// gpuDecodeUnsupported reports a source backend's GPU decoder is not trusted
+// with. An unknown codec or profile keeps the GPU decode.
+func gpuDecodeUnsupported(backend string, rendition storage.Rendition) bool {
+	codec := strings.ToLower(strings.TrimSpace(rendition.VideoCodec))
+	profile := strings.TrimSpace(rendition.VideoProfile)
+	if codec == "" || profile == "" {
+		return false
+	}
+	return !hwgraph.DecodesSource(hwgraph.ForHWAccel(backend), codec, profile, int(rendition.Width),
+		int(rendition.Height))
+}
 
 // quarantinedSoftwareLevel is the H.264 level a quarantined file's software
 // conversion fits: 5.1, at most 4096x2304 at 30 fps and fewer pixels at 60

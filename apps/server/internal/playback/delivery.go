@@ -122,6 +122,9 @@ type DeliveryService struct {
 	active     map[string]context.CancelFunc
 	flights    map[string]*packageFlight
 	encoders   chan struct{}
+	// paths is each file's working fallback per device (workingPaths).
+	paths     *workingPaths
+	pathsOnce sync.Once
 	// downloadEncoders bounds the encoder slots device downloads may hold,
 	// so viewers always keep one.
 	downloadEncoders chan struct{}
@@ -813,8 +816,8 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 		publisher = publishers[0]
 	}
 	hardware := hardwareTranscode(session)
-	inSoftware := func() (bool, error) {
-		slog.Info("playback transcodes in software", "executor", session.Executor)
+	inSoftware := func(cause fallbackCause) (bool, error) {
+		slog.Info("playback transcodes in software", "executor", session.Executor, "cause", cause.String())
 		fallback := service.beginSoftwareFallback(session, publisher)
 		if err := service.invokeFFmpegExecutor(ctx, input, outputRoot, fallback, "software", decodeOnDevice, publishers...); err != nil {
 			if ctx.Err() != nil {
@@ -822,6 +825,9 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 			}
 			// A new session can still be planned: on another GPU, or in software.
 			return true, fmt.Errorf("%w: software in place of a paused GPU failed: %w", ErrRestartRequired, err)
+		}
+		if cause.remembered() {
+			service.workingPaths().remember(session, decodeInSoftware)
 		}
 		return true, nil
 	}
@@ -834,6 +840,9 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 			err = service.validateHLSPackage(ctx, outputRoot, session, 0)
 		}
 		if err == nil {
+			if cause.remembered() {
+				service.workingPaths().remember(session, decodeOnCPU)
+			}
 			return false, nil
 		}
 		if ctx.Err() != nil {
@@ -851,14 +860,14 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 		if err := clearPlaybackStage(outputRoot); err != nil {
 			return false, err
 		}
-		return inSoftware()
+		return inSoftware(cause)
 	}
 	// Not "fallback": that name is the software session further down.
 	fallBackFrom := func(cause fallbackCause) (bool, error) {
 		if cpuDecodeFirst(cause, service.cpuDecodeReady(session)) {
 			return onCPUDecode(cause)
 		}
-		return inSoftware()
+		return inSoftware(cause)
 	}
 	refusedCause := func() fallbackCause {
 		if service.config.HardwareStall.Open(hardwarestall.DeviceKey(session.Executor, session.ExecutorDevice)) {
@@ -875,6 +884,19 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 	}
 	if !hardware {
 		return false, service.invokeFFmpegExecutor(ctx, input, outputRoot, session, "software", decodeOnDevice, publishers...)
+	}
+	// Known before any GPU decode: a recent session of the file on this device
+	// found its working path, or the GPU's decoder is not trusted with it.
+	if site, ok := service.workingPaths().lookup(session); ok {
+		if site == decodeInSoftware {
+			return inSoftware(causeRemembered)
+		}
+		if site == decodeOnCPU && service.cpuDecodeReady(session) {
+			return onCPUDecode(causeRemembered)
+		}
+	}
+	if playbackStreamPlan(session).GPUDecodeUnsupported && service.cpuDecodeReady(session) {
+		return onCPUDecode(causeSourceUnsupported)
 	}
 	releaseSlot, slotErr := service.acquireDecodeSlot(ctx, session)
 	if slotErr != nil {
@@ -956,6 +978,9 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 		}
 		// The client can still start again: in software, or on another GPU.
 		return true, fmt.Errorf("%w: software fallback failed: %w", ErrRestartRequired, err)
+	}
+	if cause.remembered() {
+		service.workingPaths().remember(session, decodeInSoftware)
 	}
 	return true, nil
 }

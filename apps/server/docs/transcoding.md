@@ -22,7 +22,14 @@ explicit multi-track selection is a separate client capability extension.
 The versioned playback response contains the selected stream actions and the ordered same-presentation
 fallbacks. Live packaging writes into an isolated runtime directory and publishes completed segments
 through an append-only EVENT playlist. If a hardware attempt fails before publication, Velvet may restart the complete operation
-once with software. It never joins segments produced by different executors.
+with the CPU decoding for the same GPU's encoder (when that device's CPU-decode probe passed), then with
+software. It never joins segments produced by different executors.
+
+A session starts on the CPU-decode step without trying the GPU decoder when that decoder is not trusted
+with the source (profile or size, such as H.264 High 10 or H.264 wider than 4096), when the file is on
+the GPU quarantine list (at the GPU's full size, not the software rung), or when a session of the same
+file on the same device fell back within the last hour; a remembered software fallback starts in
+software. The last is kept in memory only.
 
 ## Startup and progressive delivery
 

@@ -416,6 +416,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		playbackPlanner.SetDolbyVisionProbe(database, playback.FFprobeDolbyVision(configuration.FFprobePath))
 	}
 	playbackPlanner.SetHardwareStallBreaker(hardwareStall)
+	playbackPlanner.SetCPUDecodeReady(cpuDecodeReady)
 	// Segment requests tell the delivery watchdog which viewers wait at the
 	// live edge, so a paused viewer never counts as a stall.
 	playbackDemand := playback.NewDemandTracker()
