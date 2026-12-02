@@ -335,6 +335,7 @@ func (handler *Handler) routeTable() []route {
 		{post, "/api/v1/libraries/{libraryId}/generated-assets/{assetId}/regenerate", handler.regenerateGeneratedAsset, administer, unversioned},
 		{get, "/api/v1/system/media-capabilities", handler.listMediaCapabilities, administer, versioned},
 		{get, "/api/v1/system/media-devices", handler.listMediaDevices, administer, versioned},
+		{post, "/api/v1/system/media-devices/probes", handler.reprobeMediaDevices, administer, versioned},
 		{get, "/api/v1/system/source-directories", handler.browseSourceDirectories, administer, versioned},
 		{get, "/api/v1/libraries/{libraryId}/generated-assets/{assetId}/content", handler.serveGeneratedAssetContent, readImages, unversioned},
 		{get, "/api/v1/libraries/{libraryId}/generated-assets/{assetId}/backup-still", handler.serveBackupStill, readImages, unversioned},

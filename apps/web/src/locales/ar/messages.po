@@ -52,7 +52,7 @@ msgstr "\"؟ لا يمكن التراجع عن هذا الإجراء."
 msgid "(optional)"
 msgstr "(اختياري)"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:270
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:313
 msgid "(quarantined)"
 msgstr "(في الحجر)"
 
@@ -267,7 +267,7 @@ msgid "{0} merged {entityName} into {survivor}. Velvet keeps both, and their lin
 msgstr "دمج {0} العنصر {entityName} في {survivor}. يحتفظ Velvet بكليهما، وروابطهما من {1} تشير الآن إلى {survivor}."
 
 #. placeholder {0}: graph.probeDurationMs
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:299
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:342
 msgid "{0} ms"
 msgstr "{0} مللي ثانية"
 
@@ -368,14 +368,14 @@ msgstr "{0} بت"
 #. placeholder {2}: measurement.softwareMs
 #. placeholder {3}: backgroundPathLabel(measurement.path)
 #. placeholder {4}: backgroundReasonLabel(measurement.reason)
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:313
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:356
 msgid "{0}: GPU {1} ms, CPU {2} ms → {3} ({4})"
 msgstr "{0}: GPU {1} مللي ثانية، CPU {2} مللي ثانية → {3} ({4})"
 
 #. placeholder {0}: measurement.sourceClass
 #. placeholder {1}: measurement.softwareMs
 #. placeholder {2}: backgroundPathLabel(measurement.path)
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:312
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:355
 msgid "{0}: GPU failed, CPU {1} ms → {2}"
 msgstr "{0}: فشل GPU، CPU {1} مللي ثانية → {2}"
 
@@ -482,7 +482,7 @@ msgstr "{id}، لا توجد تفاصيل من {providerName} بعد"
 msgid "{imageCount, plural, one {# photo} other {# photos}}"
 msgstr "{imageCount, plural, zero {لا توجد صور} one {صورة واحدة} two {صورتان} few {# صور} many {# صورة} other {# صورة}}"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:180
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:185
 msgid "{kind}: at most {limit} at a time, {inUse} decoding now"
 msgstr "{kind}: بحد أقصى {limit} في وقت واحد، {inUse} قيد فك الترميز الآن"
 
@@ -534,7 +534,7 @@ msgstr "{minutes, plural, zero {أرسلت تقارير كثيرة مؤخرا. �
 msgid "{minutes}m left"
 msgstr "متبق {minutes} د"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:104
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:109
 msgid "{mode} ({reason})"
 msgstr "{mode} ({reason})"
 
@@ -1439,7 +1439,7 @@ msgstr "في هذا السجل أيضًا:"
 msgid "Amber"
 msgstr "كهرماني"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:21
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:26
 msgid "AMD AMF (D3D11)"
 msgstr "AMD AMF (D3D11)"
 
@@ -1497,7 +1497,7 @@ msgstr "لغة التطبيق"
 msgid "App ready"
 msgstr "التطبيق جاهز"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:19
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:24
 msgid "Apple VideoToolbox"
 msgstr "Apple VideoToolbox"
 
@@ -1568,7 +1568,7 @@ msgstr "هل أنت متأكد أنك تريد مسح كافة العناصر ا
 msgid "Are you sure you want to delete “"
 msgstr "هل أنت متأكد أنك تريد حذف \""
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:23
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:28
 msgid "ARM V4L2 M2M"
 msgstr "ARM V4L2 M2M"
 
@@ -1893,7 +1893,7 @@ msgstr "الواجهة الخلفية والنشاط"
 msgid "Background activity"
 msgstr "النشاط في الخلفية"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:260
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:303
 msgid "Background path"
 msgstr "مسار الخلفية"
 
@@ -1921,11 +1921,11 @@ msgstr "يمكن لمهام الخلفية استخدام ما يصل إلى {cu
 msgid "Background work paused"
 msgstr "العمل في الخلفية متوقف مؤقتا"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:191
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:196
 msgid "Background work pinned elsewhere"
 msgstr "العمل في الخلفية مثبت في مكان آخر"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:190
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:195
 msgid "Background work pinned here"
 msgstr "العمل في الخلفية مثبت هنا"
 
@@ -2179,7 +2179,7 @@ msgstr "بواسطة العميل"
 msgid "By Device"
 msgstr "حسب الجهاز"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:151
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:156
 msgid "By source"
 msgstr "حسب المصدر"
 
@@ -3075,7 +3075,7 @@ msgstr "غلاف"
 msgid "Cover artwork"
 msgstr "العمل الفني للغلاف"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:36
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:41
 msgid "Cover frames"
 msgstr "إطارات الغلاف"
 
@@ -3103,16 +3103,16 @@ msgstr "يغطي Velvet بشاشة محايدة ويوقف الفيديو مؤق
 msgid "Cowgirl"
 msgstr "وضعية الفارسة"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:49
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:149
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:54
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:154
 msgid "CPU"
 msgstr "CPU"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:25
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:30
 msgid "CPU (software)"
 msgstr "CPU (برمجي)"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:114
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:119
 msgid "CPU faster"
 msgstr "CPU أسرع"
 
@@ -3203,7 +3203,7 @@ msgstr "تم قبول بيانات الاعتماد"
 msgid "Credits two StashDB people"
 msgstr "ينسب المشاركة إلى شخصين في StashDB"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:257
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:300
 msgid "Crop"
 msgstr "قص"
 
@@ -3291,7 +3291,7 @@ msgstr "تقرر أنهما ليسا الشخص نفسه"
 msgid "Decision saved."
 msgstr "حُفظ القرار."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:255
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:298
 msgid "Decode"
 msgstr "فك الترميز"
 
@@ -3301,7 +3301,7 @@ msgstr "فك الترميز"
 msgid "Default"
 msgstr "افتراضي"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:69
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:74
 msgid "default mode"
 msgstr "الوضع الافتراضي"
 
@@ -3949,7 +3949,7 @@ msgstr "مفعل"
 msgid "Enabled · catalog not checked"
 msgstr "مفعلة · لم يتحقق من الكتالوج"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:258
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:301
 msgid "Encode"
 msgstr "الترميز"
 
@@ -4087,7 +4087,7 @@ msgstr "الاشتراكات في الأحداث"
 msgid "Every account’s paired players and sign-in codes. Removing one signs that player out at its next request."
 msgstr "المشغلات المقترنة ورموز تسجيل الدخول لكل الحسابات. إزالة أحدها تُخرج ذلك المشغل عند طلبه التالي."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:213
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:224
 msgid "Every GPU the server senses, of any vendor, and the CPU. A graph runs on a GPU only after its probe passed on this FFmpeg build; a stall pauses only the device it happened on. Fingerprints always match the software result."
 msgstr "كل GPU يكتشفه الخادم، من أي مصنع، إضافة إلى CPU. لا يعمل المخطط على GPU إلا بعد نجاح اختباره مع إصدار FFmpeg هذا؛ والتوقف عن الاستجابة يوقف مؤقتا الجهاز الذي حدث عليه فقط. تتطابق البصمات دائما مع النتيجة البرمجية."
 
@@ -4226,7 +4226,7 @@ msgstr "فشل"
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:41
 #: src/app/pages/admin/JobOperationsAdmin.tsx:35
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:108
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:56
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:61
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:82
 #: src/app/pages/CanonicalSceneDetail.tsx:403
 #: src/components/EntityMetadataRefresh.tsx:331
@@ -4235,7 +4235,7 @@ msgid "Failed"
 msgstr "فشل"
 
 #. placeholder {0}: graph.probeReason
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:56
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:61
 msgid "Failed ({0})"
 msgstr "فشل ({0})"
 
@@ -4459,7 +4459,7 @@ msgstr "جار إنشاء البصمة…"
 msgid "Fingerprints"
 msgstr "البصمات"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:126
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:131
 msgid "fingerprints always decode on the CPU"
 msgstr "تفك ترميز البصمات دائما على CPU"
 
@@ -4625,7 +4625,7 @@ msgstr "من المؤدين الذين تتابعهم"
 msgid "Full image"
 msgstr "الصورة كاملة"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:73
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:78
 msgid "full-power mode"
 msgstr "وضع الطاقة الكاملة"
 
@@ -4808,16 +4808,16 @@ msgstr "الانتقال إلى المشغل الصغير"
 msgid "Go to Settings → Device Tokens"
 msgstr "انتقل إلى الإعدادات → رموز الجهاز"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:49
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:147
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:54
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:152
 msgid "GPU"
 msgstr "GPU"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:118
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:123
 msgid "GPU failed on this source"
 msgstr "فشل GPU مع هذا المصدر"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:112
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:117
 msgid "GPU faster"
 msgstr "GPU أسرع"
 
@@ -4829,7 +4829,7 @@ msgstr "GPU متوقف مؤقتا"
 msgid "GPU quarantine list not loaded yet: every file decodes in software until it loads."
 msgstr "لم تحمل قائمة حجر GPU بعد: يفك ترميز كل ملف عبر البرمجيات حتى تحمل."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:124
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:129
 msgid "GPU stalled on this source"
 msgstr "توقف GPU عن الاستجابة مع هذا المصدر"
 
@@ -4854,6 +4854,10 @@ msgstr "عمل GPU/CPU"
 #: src/components/BackgroundTaskMonitor.tsx:346
 msgid "GPU/CPU work paused"
 msgstr "عمل GPU/CPU متوقف مؤقتا"
+
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:247
+msgid "GPUs the server no longer finds"
+msgstr ""
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:158
 msgid "Grant the plugin http.fetch, or update or replace it. Turning {name} off also releases them."
@@ -4929,7 +4933,7 @@ msgstr "عسلي"
 msgid "HDR not supported"
 msgstr "HDR غير مدعوم"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:192
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:197
 msgid "Healthy"
 msgstr "سليم"
 
@@ -4958,7 +4962,7 @@ msgstr "الطول (سم)"
 msgid "Help"
 msgstr "المساعدة"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:167
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:172
 msgid "HEVC above 4096×2304 pixels"
 msgstr "HEVC أكبر من 4096×2304 بكسل"
 
@@ -5296,7 +5300,7 @@ msgstr "معلومات"
 msgid "Inspect artwork"
 msgstr "فحص العمل الفني"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:224
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:267
 msgid "Inspecting media devices…"
 msgstr "جار فحص أجهزة الوسائط…"
 
@@ -5358,7 +5362,7 @@ msgstr "تم التثبيت. تطلب أكثر مما عرض هنا، لذا ر�
 msgid "Installing…"
 msgstr "جار التثبيت…"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:17
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:22
 msgid "Intel Quick Sync"
 msgstr "Intel Quick Sync"
 
@@ -5681,6 +5685,11 @@ msgstr "آخر توقف للتشغيل: قبل المقطع الأول على {0
 #: src/components/BackgroundTaskMonitor.tsx:283
 msgid "Last playback stall: mid-stream on {0} at {1}; the session was ended for restart."
 msgstr "آخر توقف للتشغيل: في منتصف البث على {0} عند {1}؛ وأنهيت الجلسة لإعادة التشغيل."
+
+#. placeholder {0}: formatTime(device.lastSeenAt)
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:253
+msgid "last seen {0}"
+msgstr ""
 
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:259
 msgid "Last stall"
@@ -6281,7 +6290,7 @@ msgstr "عنوان Lovense Connect"
 msgid "Low"
 msgstr "منخفضة"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:71
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:76
 msgid "low-power mode"
 msgstr "وضع الطاقة المنخفضة"
 
@@ -6462,11 +6471,11 @@ msgstr "الحد الأقصى للعناصر"
 msgid "Maximum resolution"
 msgstr "الحد الأقصى للدقة"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:110
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:115
 msgid "measured"
 msgstr "مقاس"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:122
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:127
 msgid "measurement failed (CPU)"
 msgstr "فشل القياس (CPU)"
 
@@ -6475,12 +6484,12 @@ msgstr "فشل القياس (CPU)"
 msgid "Measurements"
 msgstr "القياسات"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:207
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:211
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:218
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:222
 msgid "Media devices"
 msgstr "أجهزة الوسائط"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:218
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:261
 msgid "Media devices could not be inspected."
 msgstr "تعذر فحص أجهزة الوسائط."
 
@@ -7219,7 +7228,7 @@ msgstr "لم يتم العثور على تطابقات."
 msgid "No matches."
 msgstr "لا توجد تطابقات."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:120
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:125
 msgid "no measurement yet (CPU)"
 msgstr "لا يوجد قياس بعد (CPU)"
 
@@ -7244,7 +7253,7 @@ msgstr "لا توجد رسائل حتى الآن"
 msgid "No metadata provider information"
 msgstr "لا توجد معلومات من مزود البيانات الوصفية"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:291
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:334
 msgid "No mode passed:"
 msgstr "لم ينجح أي وضع:"
 
@@ -7480,7 +7489,7 @@ msgstr "لم يرسل شيء."
 msgid "noreply@"
 msgstr "noreply@"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:153
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:158
 msgid "Not background"
 msgstr "ليس في الخلفية"
 
@@ -7496,7 +7505,7 @@ msgstr "غير مهيأ"
 msgid "Not fingerprinted"
 msgstr "بدون بصمة"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:185
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:190
 msgid "Not in the configured device list"
 msgstr "ليس في قائمة الأجهزة المعدة"
 
@@ -7514,7 +7523,7 @@ msgstr "لم يتم التثبيت. {reason}"
 msgid "Not playing well? Play converted"
 msgstr "لا يعمل التشغيل جيدا؟ شغل النسخة المحولة"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:58
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:63
 msgid "Not probed yet"
 msgstr "لم يختبر بعد"
 
@@ -7523,7 +7532,7 @@ msgstr "لم يختبر بعد"
 msgid "Not recorded"
 msgstr "غير مسجل"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:60
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:65
 msgid "Not required"
 msgstr "غير مطلوب"
 
@@ -7567,7 +7576,7 @@ msgstr "لم يتغيّر شيء: معرّف المزوّد الذي يطابق 
 msgid "Notifications"
 msgstr "إشعارات"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:13
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:18
 msgid "NVIDIA (CUDA / NVENC)"
 msgstr "NVIDIA (CUDA / NVENC)"
 
@@ -7732,7 +7741,7 @@ msgid "Open the web app on your computer"
 msgstr "افتح تطبيق الويب على جهاز الكمبيوتر الخاص بك"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:251
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:254
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:297
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:104
 msgid "Operation"
 msgstr "العملية"
@@ -7887,7 +7896,7 @@ msgstr "جزئي"
 msgid "Parts"
 msgstr "الأجزاء"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:54
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:59
 msgid "Passed"
 msgstr "ناجح"
 
@@ -7936,7 +7945,7 @@ msgid "Paused"
 msgstr "متوقف مؤقتا"
 
 #. placeholder {0}: formatTime(device.pausedUntil)
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:187
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:192
 msgid "Paused after a stall until {0}"
 msgstr "متوقف مؤقتا بعد توقف عن الاستجابة حتى {0}"
 
@@ -8132,7 +8141,7 @@ msgstr "التخصيص"
 msgid "Personalization PIN"
 msgstr "رمز PIN للتخصيص"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:42
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:47
 msgid "pHash frame grabs"
 msgstr "التقاط إطارات pHash"
 
@@ -8177,11 +8186,11 @@ msgstr "العلامات المثبتة"
 msgid "Pinned tags: {pins}. Tiles shown: {limit}. Unpin a tag or show more tiles."
 msgstr "العلامات المثبتة: {pins}. المربعات المعروضة: {limit}. ألغ تثبيت علامة أو اعرض مزيدا من المربعات."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:128
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:133
 msgid "pinned to another device"
 msgstr "مثبت على جهاز آخر"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:130
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:135
 msgid "pinned to software"
 msgstr "مثبت على المعالجة البرمجية"
 
@@ -8254,7 +8263,7 @@ msgid "Playback and forced lookups keep their own priority."
 msgstr "يحتفظ التشغيل والاستعلامات المفروضة بأولويتهما الخاصة."
 
 #. placeholder {0}: device.playbackRank
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:189
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:194
 msgid "Playback choice {0}"
 msgstr "خيار التشغيل {0}"
 
@@ -8288,7 +8297,7 @@ msgstr "جلسات التشغيل"
 msgid "Playback startup stages are not available from this server."
 msgstr "مراحل بدء التشغيل غير متوفرة من هذا الخادم."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:44
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:49
 #: src/platform/admin/hardwareStallCopy.ts:157
 msgid "Playback transcode"
 msgstr "تحويل ترميز التشغيل"
@@ -8297,7 +8306,7 @@ msgstr "تحويل ترميز التشغيل"
 msgid "Playback unavailable"
 msgstr "التشغيل غير متاح"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:136
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:141
 msgid "playback uses the strongest healthy encoder"
 msgstr "يستخدم التشغيل أقوى مرمز سليم"
 
@@ -8420,7 +8429,7 @@ msgstr "مدعوم من {VELVET_PRODUCT_NAME}"
 msgid "Preferences"
 msgstr "التفضيلات"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:188
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:193
 msgid "Preferred for playback"
 msgstr "مفضل للتشغيل"
 
@@ -8479,7 +8488,7 @@ msgstr "موضع المعاينة"
 msgid "Preview sampling"
 msgstr "اختيار مقاطع المعاينة"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:32
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:37
 msgid "Preview segments"
 msgstr "أجزاء المعاينة"
 
@@ -8520,11 +8529,11 @@ msgstr "الخصوصية"
 msgid "Privacy Policy"
 msgstr "سياسة الخصوصية"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:259
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:302
 msgid "Probe"
 msgstr "اختبار"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:132
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:137
 msgid "probe failed"
 msgstr "فشل الاختبار"
 
@@ -8758,6 +8767,14 @@ msgstr "عشوائي"
 msgid "Rate and ETA are unavailable until measurable progress is reported."
 msgstr "المعدل والوقت المتبقي غير متاحين حتى يبلغ عن تقدم قابل للقياس."
 
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:234
+msgid "Re-probe GPUs"
+msgstr ""
+
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:238
+msgid "Re-probing. A GPU busy with playback is re-probed once it is idle."
+msgstr ""
+
 #: src/app/pages/sceneDetailSections.tsx:279
 msgid "Read full description"
 msgstr "قراءة الوصف كاملا"
@@ -8974,7 +8991,7 @@ msgstr "جار تحديث الأحداث"
 msgid "Refreshing…"
 msgstr "جار التحديث…"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:291
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:334
 msgid "Refused first:"
 msgstr "رُفض أولًا:"
 
@@ -9659,7 +9676,7 @@ msgstr "قيد التشغيل"
 msgid "Running now"
 msgstr "قيد التشغيل الآن"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:98
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:103
 msgid "Runs in {mode}"
 msgstr "يعمل في {mode}"
 
@@ -9864,7 +9881,7 @@ msgstr "يؤدي الحفظ إلى تحديث هذا المزود في كل مك
 msgid "Saving…"
 msgstr "جار الحفظ…"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:256
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:299
 msgid "Scale"
 msgstr "تغيير الحجم"
 
@@ -10227,7 +10244,7 @@ msgid "Seek sprite"
 msgstr "صورة مجمعة للتنقل"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:55
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:40
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:45
 #: src/platform/admin/hardwareStallCopy.ts:155
 msgid "Seek video"
 msgstr "فيديو التنقل"
@@ -10718,7 +10735,7 @@ msgstr "تقطير بطيء"
 msgid "Small"
 msgstr "صغير"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:134
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:139
 msgid "software"
 msgstr "برمجي"
 
@@ -10856,7 +10873,7 @@ msgstr "فصل عن سجل آخر."
 msgid "Split records"
 msgstr "السجلات المفصولة"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:34
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:39
 msgid "Sprite tiles"
 msgstr "مربعات الصورة المجمعة"
 
@@ -11035,7 +11052,7 @@ msgstr "الحالة"
 msgid "Status unavailable"
 msgstr "الحالة غير متاحة"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:38
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:43
 msgid "Stereo eye crops"
 msgstr "قص العين في الصورة المجسمة"
 
@@ -11422,11 +11439,11 @@ msgstr "الحزمة التي تم تنزيلها لا تطابق المجموع
 msgid "The duplicate performer check split records that held two StashDB people."
 msgstr "فصل فحص فناني الأداء المكررين السجلات التي كانت تضم شخصين من StashDB."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:90
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:95
 msgid "the encoder stalled"
 msgstr "توقف المرمّز"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:82
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:87
 msgid "the encoder would not open"
 msgstr "تعذّر فتح المرمّز"
 
@@ -11587,7 +11604,7 @@ msgstr "المصدر الرسمي مفعل دائما ولا يمكن تعطيل
 msgid "The other provider IDs were moved. An ID whose own profile matches its current record stays where it is."
 msgstr "نُقلت معرّفات المزوّد الأخرى. أما المعرّف الذي يطابق ملفه الشخصي سجله الحالي فيبقى في مكانه."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:88
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:93
 msgid "the output failed validation"
 msgstr "لم يجتز الناتج التحقق"
 
@@ -11635,11 +11652,11 @@ msgstr "الإضافات المرفقة مع Velvet متاحة دائما ولا
 msgid "The policy could not be saved. Reload and try again."
 msgstr "تعذر حفظ السياسة. أعد التحميل وحاول مرة أخرى."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:86
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:91
 msgid "the probe failed"
 msgstr "فشل الفحص"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:84
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:89
 msgid "the probe timed out"
 msgstr "انتهت مهلة الفحص"
 
@@ -11663,6 +11680,10 @@ msgstr "تغيّر معرّف المزوّد أو الأدلة المرتبطة 
 #: src/platform/admin/metadataJobOutcome.ts:119
 msgid "The provider image did not pass integrity checks."
 msgstr "لم تجتز صورة المزود فحوصات السلامة."
+
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:242
+msgid "The re-probe could not start."
+msgstr ""
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:105
 msgid "The referenced performer, studio, or tag was absent from the Stash export."
@@ -11820,7 +11841,7 @@ msgstr "تعذرت قراءة ملف الترجمة."
 msgid "The task did not complete. Retry it, or check the server logs if it fails again."
 msgstr "لم تكتمل المهمة. أعد المحاولة، أو راجع سجلات الخادم إذا فشلت مرة أخرى."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:138
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:143
 msgid "the thumbnail planner times each source"
 msgstr "يقيس مخطط الصور المصغرة وقت كل مصدر"
 
@@ -12126,7 +12147,7 @@ msgstr "الصورة المصغرة غير متاحة"
 msgid "Thumbnails unavailable"
 msgstr "الصور المصغرة غير متاحة"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:116
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:121
 msgid "tie (GPU not 10% faster)"
 msgstr "تعادل (GPU ليس أسرع بنسبة 10%)"
 
@@ -12706,7 +12727,7 @@ msgstr "UUID من جرد الملفات"
 msgid "UUID from this asset list"
 msgstr "UUID من قائمة الأصول هذه"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:15
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:20
 msgid "VAAPI (Intel or AMD on Linux)"
 msgstr "VAAPI (Intel أو AMD على Linux)"
 
@@ -13119,7 +13140,7 @@ msgstr "عندما كانت وحدة GPU نفسها معطلة، تعلم الم
 msgid "White"
 msgstr "أبيض"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:261
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:304
 msgid "Why a step uses the CPU"
 msgstr "لماذا تستخدم خطوة ما CPU"
 

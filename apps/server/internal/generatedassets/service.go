@@ -101,6 +101,9 @@ type Service struct {
 	// graph_probe.go); nil trusts every graph, as a service built for tests
 	// does.
 	graphs *graphProber
+
+	// inventory remembers every GPU sensed, to report lost ones (hardware_watch.go).
+	inventory *deviceInventory
 }
 
 type GenerateThumbnailParams struct {
@@ -363,6 +366,8 @@ func New(repository Repository, config Config) *Service {
 		}
 	}
 	service := NewWithPlanner(repository, config, planner)
+	store, _ := repository.(DeviceInventoryStore)
+	service.inventory = &deviceInventory{store: store}
 	planner.decode = &service.hardwareDecode
 	// A packaged rendition encodes in the mode its device's playback
 	// transcode probe proved, as live playback does.

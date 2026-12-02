@@ -316,6 +316,7 @@ var APIRoutes = []string{
 	"POST /api/v1/scenes/{sceneId}/renditions/{renditionId}/device-downloads",
 	"POST /api/v1/scenes/{sceneId}/renditions/{renditionId}/offline-authorization",
 	"POST /api/v1/scenes/{sceneId}/renditions/{renditionId}/seek-video",
+	"POST /api/v1/system/media-devices/probes",
 	"PUT /api/v1/account/recommendation-feedback",
 	"PUT /api/v1/account/release-following",
 	"PUT /api/v1/admin/problem-reports/settings",

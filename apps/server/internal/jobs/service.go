@@ -1743,6 +1743,26 @@ func (service *Service) MediaDevices(ctx context.Context) ([]generatedassets.Dev
 	return reporter.MediaDevices(ctx)
 }
 
+// ReprobeMediaDevices re-runs every GPU's probes in the background.
+func (service *Service) ReprobeMediaDevices(ctx context.Context) error {
+	reprober, ok := service.generatedAssets.(interface{ ReprobeDevices(context.Context) error })
+	if !ok {
+		return nil
+	}
+	return reprober.ReprobeDevices(ctx)
+}
+
+// LostMediaDevices reports previously sensed GPUs for the administrator's page.
+func (service *Service) LostMediaDevices(ctx context.Context) ([]generatedassets.LostDevice, error) {
+	reporter, ok := service.generatedAssets.(interface {
+		LostDevices(context.Context) ([]generatedassets.LostDevice, error)
+	})
+	if !ok {
+		return nil, nil
+	}
+	return reporter.LostDevices(ctx)
+}
+
 // fingerprintSoftwareGate returns the pool a fingerprint job also waits on
 // when its pHash frames would decode in software, or nil when the GPU decodes
 // them or the lane is not the fingerprint lane. Without a runner, frames are

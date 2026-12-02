@@ -4410,6 +4410,16 @@ export type MediaDeviceDecodeLimit = {
 export type MediaDeviceList = {
     items: Array<MediaDevice>;
     ffmpeg?: MediaRuntimeInUse;
+    /**
+     * GPUs the server sensed before and does not sense now, until they return or a re-probe.
+     */
+    lostDevices: Array<MediaDeviceLost>;
+};
+
+export type MediaDeviceLost = {
+    key: string;
+    backend: 'nvidia' | 'qsv' | 'vaapi' | 'amf' | 'v4l2m2m' | 'videotoolbox';
+    lastSeenAt: string;
 };
 
 /**
@@ -13010,6 +13020,47 @@ export type ListMediaDevicesResponses = {
 };
 
 export type ListMediaDevicesResponse = ListMediaDevicesResponses[keyof ListMediaDevicesResponses];
+
+export type ReprobeMediaDevicesData = {
+    body?: never;
+    headers?: {
+        /**
+         * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+         */
+        'Velvet-API-Version'?: 'v1';
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/system/media-devices/probes';
+};
+
+export type ReprobeMediaDevicesErrors = {
+    /**
+     * A valid OIDC access token or Velvet device token is required.
+     */
+    401: ApiError;
+    /**
+     * The authenticated identity lacks the required user/admin role or device command scope.
+     */
+    403: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+    /**
+     * The operation failed without exposing internal details.
+     */
+    500: ApiError;
+};
+
+export type ReprobeMediaDevicesError = ReprobeMediaDevicesErrors[keyof ReprobeMediaDevicesErrors];
+
+export type ReprobeMediaDevicesResponses = {
+    /**
+     * The re-probe started, or one is already running.
+     */
+    202: unknown;
+};
 
 export type BrowseSourceDirectoriesData = {
     body?: never;

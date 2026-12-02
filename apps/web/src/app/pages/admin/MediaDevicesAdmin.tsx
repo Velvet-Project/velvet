@@ -1,10 +1,15 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getFormattingLocale } from '../../../i18n/formattingLocale';
-import type { MediaDevice, MediaDeviceGraph } from '../../../platform/velvet/generatedAssetsSdk';
 import { mediaDevicesQuery } from '../../../platform/admin/generatedAssetsQueries';
+import { queryKeys } from '../../../platform/query/keys';
+import {
+  reprobeMediaDevices,
+  type MediaDevice,
+  type MediaDeviceGraph,
+} from '../../../platform/velvet/generatedAssetsSdk';
 import AdminErrorNotice from './AdminErrorNotice';
 
 const backendLabel = (backend: MediaDevice['backend']): string => {
@@ -200,6 +205,12 @@ const deviceStatus = (device: MediaDevice): string[] => {
  */
 const MediaDevicesAdmin: React.FC = () => {
   const devices = useQuery(mediaDevicesQuery());
+  const queryClient = useQueryClient();
+  const reprobe = useMutation({
+    mutationFn: reprobeMediaDevices,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.mediaDevices() }),
+  });
+  const lostDevices = devices.data?.lostDevices ?? [];
 
   return (
     <section
@@ -213,6 +224,38 @@ const MediaDevicesAdmin: React.FC = () => {
           {t`Every GPU the server senses, of any vendor, and the CPU. A graph runs on a GPU only after its probe passed on this FFmpeg build; a stall pauses only the device it happened on. Fingerprints always match the software result.`}
         </p>
       </div>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => reprobe.mutate()}
+          disabled={reprobe.isPending}
+          className="rounded-md border border-noir-600 px-3 py-1.5 text-sm text-pearl-100 hover:bg-noir-800 disabled:opacity-50"
+        >
+          {t`Re-probe GPUs`}
+        </button>
+        {reprobe.isSuccess ? (
+          <p role="status" className="text-sm text-pearl-500">
+            {t`Re-probing. A GPU busy with playback is re-probed once it is idle.`}
+          </p>
+        ) : null}
+        {reprobe.isError ? (
+          <p role="status" className="text-sm text-pearl-400">{t`The re-probe could not start.`}</p>
+        ) : null}
+      </div>
+      {lostDevices.length ? (
+        <div role="alert" className="rounded-lg border border-amber-700 bg-noir-900 px-4 py-3 text-sm text-pearl-200">
+          <p className="font-medium">{t`GPUs the server no longer finds`}</p>
+          <ul className="mt-1 space-y-0.5 text-pearl-400">
+            {lostDevices.map((device) => (
+              <li key={device.key}>
+                {backendLabel(device.backend)}{' '}
+                <span className="font-mono text-xs">{device.key}</span>{' '}
+                {t`last seen ${formatTime(device.lastSeenAt)}`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {devices.isError ? (
         <AdminErrorNotice
           summary={t`Media devices could not be inspected.`}

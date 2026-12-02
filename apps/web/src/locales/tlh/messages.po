@@ -83,7 +83,7 @@ msgstr "”? mIwvam Dachenqa'moHlaHbe'."
 msgid "(optional)"
 msgstr "(bIneHchugh)"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:270
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:313
 msgid "(quarantined)"
 msgstr "(mobmoHlu'ta')"
 
@@ -298,7 +298,7 @@ msgid "{0} merged {entityName} into {survivor}. Velvet keeps both, and their lin
 msgstr "{entityName} {survivor} je tay'moH {0}. cha' ta poltaH Velvet. DaH {1}vo' {survivor}Daq ghoS cha' ta rarwI'mey."
 
 #. placeholder {0}: graph.probeDurationMs
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:299
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:342
 msgid "{0} ms"
 msgstr "{0} ms"
 
@@ -399,14 +399,14 @@ msgstr "{0}-bit"
 #. placeholder {2}: measurement.softwareMs
 #. placeholder {3}: backgroundPathLabel(measurement.path)
 #. placeholder {4}: backgroundReasonLabel(measurement.reason)
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:313
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:356
 msgid "{0}: GPU {1} ms, CPU {2} ms → {3} ({4})"
 msgstr "{0}: GPU {1} ms, CPU {2} ms → {3} ({4})"
 
 #. placeholder {0}: measurement.sourceClass
 #. placeholder {1}: measurement.softwareMs
 #. placeholder {2}: backgroundPathLabel(measurement.path)
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:312
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:355
 msgid "{0}: GPU failed, CPU {1} ms → {2}"
 msgstr "{0}: luj GPU, CPU {1} ms → {2}"
 
@@ -513,7 +513,7 @@ msgstr "{id}, wej De' nob {providerName}"
 msgid "{imageCount, plural, one {# photo} other {# photos}}"
 msgstr "{imageCount, plural, one {# mIllogh} other {# mIlloghmey}}"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:180
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:185
 msgid "{kind}: at most {limit} at a time, {inUse} decoding now"
 msgstr "{kind}: {limit} neH rap poH, DaH {inUse} lI'laHghach"
 
@@ -565,7 +565,7 @@ msgstr "{minutes, plural, one {qen Qagh tamey law'qu' lI'lu'ta'. qaSpu'DI' # tup
 msgid "{minutes}m left"
 msgstr "{minutes} tup ratlh"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:104
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:109
 msgid "{mode} ({reason})"
 msgstr "{mode} ({reason})"
 
@@ -1470,7 +1470,7 @@ msgstr "De' qonta'ghachvamDaq je:"
 msgid "Amber"
 msgstr "Doq 'ej wovqu'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:21
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:26
 msgid "AMD AMF (D3D11)"
 msgstr "AMD AMF (D3D11)"
 
@@ -1528,7 +1528,7 @@ msgstr "ghunmeH mIw Hol"
 msgid "App ready"
 msgstr "ghuH Velvet"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:19
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:24
 msgid "Apple VideoToolbox"
 msgstr "Apple VideoToolbox"
 
@@ -1599,7 +1599,7 @@ msgstr "Dochmey'e' Dapolta'bogh Hoch Damulchu' DaneH'a'? mIwvam Dachenqa'moHlaHb
 msgid "Are you sure you want to delete “"
 msgstr "Dateq DaneHbej'a' “"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:23
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:28
 msgid "ARM V4L2 M2M"
 msgstr "ARM V4L2 M2M"
 
@@ -1924,7 +1924,7 @@ msgstr "De' polmeH pat Qu'mey je"
 msgid "Background activity"
 msgstr "lo'wI'vaD So'lu'bogh Qu'mey"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:260
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:303
 msgid "Background path"
 msgstr "leHmeH Qu' mIw"
 
@@ -1952,11 +1952,11 @@ msgstr "CPU HoS {currentPercent}% lo'laH lo'wI'vaD So'lu'bogh Qu'mey"
 msgid "Background work paused"
 msgstr "leHmeH Qu'mey mevmoHlu'pu'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:191
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:196
 msgid "Background work pinned elsewhere"
 msgstr "latlh janvaD leHmeH Qu' noblu'ta'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:190
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:195
 msgid "Background work pinned here"
 msgstr "janvamvaD leHmeH Qu' noblu'ta'"
 
@@ -2210,7 +2210,7 @@ msgstr "HevwI' Segh pab"
 msgid "By Device"
 msgstr "jan Segh pab"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:151
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:156
 msgid "By source"
 msgstr "Hal pablu'taHvIS"
 
@@ -3106,7 +3106,7 @@ msgstr "'oSmeH mIllogh"
 msgid "Cover artwork"
 msgstr "'oSmeH cha'meH mIllogh"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:36
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:41
 msgid "Cover frames"
 msgstr "'oSmeH HaSta mIlloghmey"
 
@@ -3134,16 +3134,16 @@ msgstr "QorwaghHom ghunmeH mIw ghap DachoHDI', Velvet So' jIH chIm, mev HaSta 'e
 msgid "Cowgirl"
 msgstr "DungDaq be'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:49
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:149
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:54
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:154
 msgid "CPU"
 msgstr "CPU"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:25
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:30
 msgid "CPU (software)"
 msgstr "CPU (ghunlu'bogh mIw)"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:114
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:119
 msgid "CPU faster"
 msgstr "CPU Do tIn law' GPU Do tIn puS"
 
@@ -3234,7 +3234,7 @@ msgstr "pegh chaw'mey lajlu'ta'"
 msgid "Credits two StashDB people"
 msgstr "cha' StashDB ghot pong ghItlh"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:257
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:300
 msgid "Crop"
 msgstr "mIllogh 'ay'"
 
@@ -3322,7 +3322,7 @@ msgstr "pIm ghotpu' 'e' wuqlu'ta'"
 msgid "Decision saved."
 msgstr "wuqta'. pollu'ta'."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:255
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:298
 msgid "Decode"
 msgstr "ngoq laDmeH"
 
@@ -3332,7 +3332,7 @@ msgstr "ngoq laDmeH"
 msgid "Default"
 msgstr "wIv wa'DIch"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:69
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:74
 msgid "default mode"
 msgstr "motlh lo'meH mIw"
 
@@ -3980,7 +3980,7 @@ msgstr "chu'ta'"
 msgid "Enabled · catalog not checked"
 msgstr "chu'ta' · wej De' chelmeH mIw tetlh nuDlu'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:258
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:301
 msgid "Encode"
 msgstr "ngoq chenmoHmeH"
 
@@ -4118,7 +4118,7 @@ msgstr "mIwvaD ngeHlu'bogh wanI'mey"
 msgid "Every account’s paired players and sign-in codes. Removing one signs that player out at its next request."
 msgstr "Hoch mab rarlu'bogh HaSta muchwI'mey 'elmeH ngoqmey je. wa' Dateqchugh, tlhobDI' HaSta muchwI'vetlh mejmoHlu'."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:213
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:224
 msgid "Every GPU the server senses, of any vendor, and the CPU. A graph runs on a GPU only after its probe passed on this FFmpeg build; a stall pauses only the device it happened on. Fingerprints always match the software result."
 msgstr "Hoch GPU SamlaHbogh turwI' CPU je cha'lu', GPU chenmoHwI' wIvbe'lu'. FFmpeg SeghvamDaq GPU Qap 'e' 'olta'pa' pat, GPUvaD Qu' ngeHbe'. jang 'e' mevchugh jan, janvetlh neH mevmoHlu'. reH nIqHom HaSta ngu'meH ngoqmey rur GPU HaSta ngu'meH ngoqmey."
 
@@ -4257,7 +4257,7 @@ msgstr "luj"
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:41
 #: src/app/pages/admin/JobOperationsAdmin.tsx:35
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:108
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:56
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:61
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:82
 #: src/app/pages/CanonicalSceneDetail.tsx:403
 #: src/components/EntityMetadataRefresh.tsx:331
@@ -4266,7 +4266,7 @@ msgid "Failed"
 msgstr "luj"
 
 #. placeholder {0}: graph.probeReason
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:56
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:61
 msgid "Failed ({0})"
 msgstr "luj ({0})"
 
@@ -4490,7 +4490,7 @@ msgstr "HaSta ngu'meH ngoq chenmoHtaH…"
 msgid "Fingerprints"
 msgstr "HaSta ngu'meH ngoqmey"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:126
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:131
 msgid "fingerprints always decode on the CPU"
 msgstr "reH CPU lo' HaSta ngu'meH ngoq laDwI'"
 
@@ -4656,7 +4656,7 @@ msgstr "DawI'pu''''e' Datlha'boghvo'"
 msgid "Full image"
 msgstr "mIllogh naQ"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:73
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:78
 msgid "full-power mode"
 msgstr "HoS naQ mIw"
 
@@ -4839,16 +4839,16 @@ msgstr "HaSta muchwI' machDaq yIjaH"
 msgid "Go to Settings → Device Tokens"
 msgstr "DuHmey → jan chaw'meyDaq yIjaH"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:49
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:147
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:54
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:152
 msgid "GPU"
 msgstr "GPU"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:118
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:123
 msgid "GPU failed on this source"
 msgstr "Halvam lo'taHvIS luj GPU"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:112
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:117
 msgid "GPU faster"
 msgstr "GPU Do tIn law' CPU Do tIn puS"
 
@@ -4860,7 +4860,7 @@ msgstr "GPU mevmoHlu'ta'"
 msgid "GPU quarantine list not loaded yet: every file decodes in software until it loads."
 msgstr "GPUvo' mobmoHlu'bogh De'ghom tetlh wej Suq pat. tetlh Suqpa', Hoch De'ghommey ngoq laD nIqHom."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:124
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:129
 msgid "GPU stalled on this source"
 msgstr "Halvam lo'taHvIS jang 'e' mev GPU"
 
@@ -4885,6 +4885,10 @@ msgstr "GPU/CPU Qu'mey"
 #: src/components/BackgroundTaskMonitor.tsx:346
 msgid "GPU/CPU work paused"
 msgstr "GPU/CPU Qu'mey mevmoHlu'ta'"
+
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:247
+msgid "GPUs the server no longer finds"
+msgstr ""
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:158
 msgid "Grant the plugin http.fetch, or update or replace it. Turning {name} off also releases them."
@@ -4960,7 +4964,7 @@ msgstr "Doq 'ej SuDbogh 'ay' ngaS"
 msgid "HDR not supported"
 msgstr "HDR lo'laHbe'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:192
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:197
 msgid "Healthy"
 msgstr "Qapchu'taH"
 
@@ -4989,7 +4993,7 @@ msgstr "porgh 'abmeH mI' (cm)"
 msgid "Help"
 msgstr "QaH"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:167
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:172
 msgid "HEVC above 4096×2304 pixels"
 msgstr "4096×2304 tIn law' HEVC"
 
@@ -5327,7 +5331,7 @@ msgstr "De'"
 msgid "Inspect artwork"
 msgstr "cha'meH mIllogh yInuD"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:224
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:267
 msgid "Inspecting media devices…"
 msgstr "HaSta janmey nuDtaH…"
 
@@ -5389,7 +5393,7 @@ msgstr "jomlu'ta'. naDev cha'lu'bogh chaw'mey law' tlhob mIw. vumchoHpa' mIw, lo
 msgid "Installing…"
 msgstr "jomtaH…"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:17
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:22
 msgid "Intel Quick Sync"
 msgstr "Intel Quick Sync"
 
@@ -5712,6 +5716,11 @@ msgstr "HaSta muchmeH Qagh Qav: {1} qaSDI', {0}Daq 'ay' wa'DIch lI'lu'pa' jang '
 #: src/components/BackgroundTaskMonitor.tsx:283
 msgid "Last playback stall: mid-stream on {0} at {1}; the session was ended for restart."
 msgstr "HaSta muchmeH Qagh Qav: {1} qaSDI', {0}Daq HaSta lI'taHvIS jang 'e' mev jan. muchqa'meH, HaSta muchmeH poH van pat."
+
+#. placeholder {0}: formatTime(device.lastSeenAt)
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:253
+msgid "last seen {0}"
+msgstr ""
 
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:259
 msgid "Last stall"
@@ -6312,7 +6321,7 @@ msgstr "Lovense Connect address"
 msgid "Low"
 msgstr "puS"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:71
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:76
 msgid "low-power mode"
 msgstr "HoS mach mIw"
 
@@ -6493,11 +6502,11 @@ msgstr "Dochmey mI' 'aqroS"
 msgid "Maximum resolution"
 msgstr "mIllogh naQ 'aqroS"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:110
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:115
 msgid "measured"
 msgstr "juvlu'ta'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:122
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:127
 msgid "measurement failed (CPU)"
 msgstr "juvmeH Qu' luj (CPU)"
 
@@ -6506,12 +6515,12 @@ msgstr "juvmeH Qu' luj (CPU)"
 msgid "Measurements"
 msgstr "juvmeH mI'mey"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:207
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:211
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:218
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:222
 msgid "Media devices"
 msgstr "HaSta janmey"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:218
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:261
 msgid "Media devices could not be inspected."
 msgstr "HaSta janmey nuDlaHbe' pat."
 
@@ -7250,7 +7259,7 @@ msgstr "rapbogh De' Sambe' pat."
 msgid "No matches."
 msgstr "rapbogh De' tu'lu'be'."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:120
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:125
 msgid "no measurement yet (CPU)"
 msgstr "wej juvlu' (CPU)"
 
@@ -7275,7 +7284,7 @@ msgstr "wej QIn tu'lu'"
 msgid "No metadata provider information"
 msgstr "De' Hal De' tu'lu'be'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:291
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:334
 msgid "No mode passed:"
 msgstr "mIw lo'laH pagh:"
 
@@ -7511,7 +7520,7 @@ msgstr "pagh lI'lu'."
 msgid "noreply@"
 msgstr "noreply@"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:153
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:158
 msgid "Not background"
 msgstr "leHmeH Qu' bIHbe'"
 
@@ -7527,7 +7536,7 @@ msgstr "cherlu'be'"
 msgid "Not fingerprinted"
 msgstr "wej HaSta ngu'meH ngoq tu'lu'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:185
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:190
 msgid "Not in the configured device list"
 msgstr "DuHmey jan tetlhDaq tu'lu'be'"
 
@@ -7545,7 +7554,7 @@ msgstr "jomlu'be'. {reason}"
 msgid "Not playing well? Play converted"
 msgstr "QapHa''''a' HaSta? De' pat choHta'bogh HaSta yImuch"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:58
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:63
 msgid "Not probed yet"
 msgstr "wej waHlu'"
 
@@ -7554,7 +7563,7 @@ msgstr "wej waHlu'"
 msgid "Not recorded"
 msgstr "ghItlhlu'be'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:60
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:65
 msgid "Not required"
 msgstr "poQbe'lu'"
 
@@ -7598,7 +7607,7 @@ msgstr "pagh choHlu'. DaH qonta'ghach rapbogh De' Hal ID De' Daq ratlh."
 msgid "Notifications"
 msgstr "ghuHmoHmeH De'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:13
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:18
 msgid "NVIDIA (CUDA / NVENC)"
 msgstr "NVIDIA (CUDA / NVENC)"
 
@@ -7763,7 +7772,7 @@ msgid "Open the web app on your computer"
 msgstr "De'wI'lIjDaq Web ghunmeH mIw yIpoSmoH"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:251
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:254
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:297
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:104
 msgid "Operation"
 msgstr "Qu'"
@@ -7918,7 +7927,7 @@ msgstr "'op neH"
 msgid "Parts"
 msgstr "'ay'mey"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:54
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:59
 msgid "Passed"
 msgstr "Qapta'"
 
@@ -7967,7 +7976,7 @@ msgid "Paused"
 msgstr "mev"
 
 #. placeholder {0}: formatTime(device.pausedUntil)
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:187
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:192
 msgid "Paused after a stall until {0}"
 msgstr "jang 'e' mevpu'mo', mevmoHlu'ta'. qaSDI' {0}, taghqa'laH."
 
@@ -8163,7 +8172,7 @@ msgstr "SoHvaD wIvlu'"
 msgid "Personalization PIN"
 msgstr "SoHvaD wIvlu'meH PIN"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:42
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:47
 msgid "pHash frame grabs"
 msgstr "pHash HaSta mIlloghmey qonlu'bogh"
 
@@ -8208,11 +8217,11 @@ msgstr "permey wa'DIchDaq lanlu'ta'bogh"
 msgid "Pinned tags: {pins}. Tiles shown: {limit}. Unpin a tag or show more tiles."
 msgstr "permey wa'DIchDaq lanlu'ta'bogh: {pins}. ngoghmey cha'lu'bogh: {limit}. per wa'DIchvo' yIteq pagh latlh ngoghmey tIcha'."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:128
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:133
 msgid "pinned to another device"
 msgstr "latlh janvaD Qu' noblu'ta'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:130
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:135
 msgid "pinned to software"
 msgstr "ghunlu'bogh mIwvaD Qu' noblu'ta'"
 
@@ -8285,7 +8294,7 @@ msgid "Playback and forced lookups keep their own priority."
 msgstr "ratlh HaSta muchmeH Qu'mey, lo'wI' ra'bogh nejmeH Qu'mey je patlhmey."
 
 #. placeholder {0}: device.playbackRank
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:189
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:194
 msgid "Playback choice {0}"
 msgstr "HaSta muchmeH DuH {0}"
 
@@ -8319,7 +8328,7 @@ msgstr "HaSta muchmeH poHmey"
 msgid "Playback startup stages are not available from this server."
 msgstr "turwI'vamvo' HaSta muchchoHmeH mIwmey SuqlaHbe' pat."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:44
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:49
 #: src/platform/admin/hardwareStallCopy.ts:157
 msgid "Playback transcode"
 msgstr "HaSta muchmeH ngoq Segh choH"
@@ -8328,7 +8337,7 @@ msgstr "HaSta muchmeH ngoq Segh choH"
 msgid "Playback unavailable"
 msgstr "HaSta muchlaHbe'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:136
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:141
 msgid "playback uses the strongest healthy encoder"
 msgstr "HaSta muchmeH, Qapbogh ngoq chenmoHwI' HoS law' lo' pat"
 
@@ -8451,7 +8460,7 @@ msgstr "QapmoH {VELVET_PRODUCT_NAME}"
 msgid "Preferences"
 msgstr "DuHmey'e' DamaSbogh"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:188
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:193
 msgid "Preferred for playback"
 msgstr "HaSta muchmeH jan maSlu'bogh"
 
@@ -8510,7 +8519,7 @@ msgstr "ghantoH mach poH"
 msgid "Preview sampling"
 msgstr "ghantoH mach 'ay'mey wIvmeH mIw"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:32
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:37
 msgid "Preview segments"
 msgstr "ghantoH mach 'ay'mey"
 
@@ -8551,11 +8560,11 @@ msgstr "peghmey"
 msgid "Privacy Policy"
 msgstr "peghmey QanmeH chut"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:259
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:302
 msgid "Probe"
 msgstr "waHmeH Qu'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:132
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:137
 msgid "probe failed"
 msgstr "waHmeH Qu' luj"
 
@@ -8789,6 +8798,14 @@ msgstr "mI' 'al lo'lu'"
 msgid "Rate and ETA are unavailable until measurable progress is reported."
 msgstr "Qu' chav juvlu'bogh ghItlhlu'pa', Do poH ratlh je cha'laHbe' pat."
 
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:234
+msgid "Re-probe GPUs"
+msgstr ""
+
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:238
+msgid "Re-probing. A GPU busy with playback is re-probed once it is idle."
+msgstr ""
+
 #: src/app/pages/sceneDetailSections.tsx:279
 msgid "Read full description"
 msgstr "DelmeH De' naQ yIlaD"
@@ -9005,7 +9022,7 @@ msgstr "wanI'mey chu' SuqtaH"
 msgid "Refreshing…"
 msgstr "De' chu' SuqtaH…"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:291
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:334
 msgid "Refused first:"
 msgstr "wa'DIch lajQo'lu'ta':"
 
@@ -9690,7 +9707,7 @@ msgstr "QaptaH"
 msgid "Running now"
 msgstr "DaH Qu'mey ta'lu'taH"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:98
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:103
 msgid "Runs in {mode}"
 msgstr "{mode} lo'taH"
 
@@ -9895,7 +9912,7 @@ msgstr "De' Hal DapolDI', Hoch De' polmeH pa'Daq Halvam choH Velvet."
 msgid "Saving…"
 msgstr "poltaH…"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:256
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:299
 msgid "Scale"
 msgstr "mIllogh 'ab choH"
 
@@ -10258,7 +10275,7 @@ msgid "Seek sprite"
 msgstr "HaSta Daq wIvmeH mIllogh vey"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:55
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:40
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:45
 #: src/platform/admin/hardwareStallCopy.ts:155
 msgid "Seek video"
 msgstr "HaSta Daq wIvmeH HaSta"
@@ -10749,7 +10766,7 @@ msgstr "QIt ruch"
 msgid "Small"
 msgstr "mach"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:134
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:139
 msgid "software"
 msgstr "ghunlu'bogh mIw"
 
@@ -10887,7 +10904,7 @@ msgstr "latlh tavo' wavlu'ta'."
 msgid "Split records"
 msgstr "tamey wavlu'ta'bogh"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:34
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:39
 msgid "Sprite tiles"
 msgstr "mIllogh 'ay'Hommey"
 
@@ -11066,7 +11083,7 @@ msgstr "ghu'"
 msgid "Status unavailable"
 msgstr "Dotlh cha'laHbe' pat"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:38
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:43
 msgid "Stereo eye crops"
 msgstr "cha' mInvaD mIllogh 'ay'mey"
 
@@ -11453,11 +11470,11 @@ msgstr "nIqHom vey Suqlu'ta'bogh ngoq rapbe' Hal 'olmeH ngoq."
 msgid "The duplicate performer check split records that held two StashDB people."
 msgstr "cha' StashDB ghot ngaSbogh tamey wavta' DawI'pu' rap nejmeH Qu'."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:90
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:95
 msgid "the encoder stalled"
 msgstr "mev ngoqmoHwI'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:82
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:87
 msgid "the encoder would not open"
 msgstr "poSmoHlaHbe'lu' ngoqmoHwI'"
 
@@ -11618,7 +11635,7 @@ msgstr "reH chu' Hal motlh. Halvam chu'Ha'moHlaHbe' 'ej teqlaHbe' lo'wI'."
 msgid "The other provider IDs were moved. An ID whose own profile matches its current record stays where it is."
 msgstr "latlh De' Hal ID-mey Qay'lu'pu'. DaH qonta'ghach rapbogh ID De' Daq ratlh."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:88
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:93
 msgid "the output failed validation"
 msgstr "ngoq nuDlu'ta'; Qapbe'"
 
@@ -11666,11 +11683,11 @@ msgstr "reH VelvetDaq De' chelmeH mIwmey ngaSbogh Velvet lulo'lu'laH. mIwmeyvetl
 msgid "The policy could not be saved. Reload and try again."
 msgstr "chut pollaHbe' pat. De' chu' yISuq vaj yInIDqa'."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:86
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:91
 msgid "the probe failed"
 msgstr "Qapbe' nuDghach"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:84
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:89
 msgid "the probe timed out"
 msgstr "nuDghach poH Doghjey"
 
@@ -11694,6 +11711,10 @@ msgstr "choH De' Hal ID pagh ID tobmeH De'. chu' nuDmeH Qu' lu'ghoS; chupbogh Qu
 #: src/platform/admin/metadataJobOutcome.ts:119
 msgid "The provider image did not pass integrity checks."
 msgstr "Hal mIllogh 'ollaHbe' pat."
+
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:242
+msgid "The re-probe could not start."
+msgstr ""
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:105
 msgid "The referenced performer, studio, or tag was absent from the Stash export."
@@ -11851,7 +11872,7 @@ msgstr "HaSta bIng mu' De'ghom laDlaHbe' pat."
 msgid "The task did not complete. Retry it, or check the server logs if it fails again."
 msgstr "rInbe' Qu'. yInIDqa', pagh QapHa'qa'chugh, turwI' Qu'mey ta yInuD."
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:138
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:143
 msgid "the thumbnail planner times each source"
 msgstr "Hoch Hal poH juv mIlloghHom nabwI'"
 
@@ -12157,7 +12178,7 @@ msgstr "mIlloghHom SuqlaHbe'"
 msgid "Thumbnails unavailable"
 msgstr "mIlloghHommey SuqlaHbe'"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:116
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:121
 msgid "tie (GPU not 10% faster)"
 msgstr "rur Do (10% nom law'be' GPU)"
 
@@ -12737,7 +12758,7 @@ msgstr "De'ghom tetlh UUID"
 msgid "UUID from this asset list"
 msgstr "Doch tetlhvam UUID"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:15
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:20
 msgid "VAAPI (Intel or AMD on Linux)"
 msgstr "VAAPI (LinuxDaq Intel AMD ghap)"
 
@@ -13150,7 +13171,7 @@ msgstr "GPU QapHa'DI', De'ghommeyvaD jang 'e' mev GPU. De'ghommeyvetlh per pat. 
 msgid "White"
 msgstr "chIS"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:261
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:304
 msgid "Why a step uses the CPU"
 msgstr "mIw 'ay'vaD CPU lo'meH meq"
 

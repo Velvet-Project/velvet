@@ -813,6 +813,9 @@ import type {
   ReplaceGroupScenesData,
   ReplaceGroupScenesErrors,
   ReplaceGroupScenesResponses,
+  ReprobeMediaDevicesData,
+  ReprobeMediaDevicesErrors,
+  ReprobeMediaDevicesResponses,
   RequestSeekVideoData,
   RequestSeekVideoErrors,
   RequestSeekVideoResponses,
@@ -3210,6 +3213,24 @@ export const listMediaDevices = <ThrowOnError extends boolean = false>(
   (options?.client ?? client).get<ListMediaDevicesResponses, ListMediaDevicesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/system/media-devices',
+    ...options,
+  });
+
+/**
+ * Re-probe every GPU in the background
+ *
+ * Answers immediately. In the background, the server detects GPUs again, resets the list of missing GPUs, and re-runs graph probes in place. The device list keeps each GPU's previous results until a new set replaces them. A GPU busy with hardware playback is probed once idle or skipped after 30 minutes. The server skips GPUs paused by the stall breaker. Their recovery check re-probes them after the cooldown.
+ */
+export const reprobeMediaDevices = <ThrowOnError extends boolean = false>(
+  options?: Options<ReprobeMediaDevicesData, ThrowOnError>
+): RequestResult<ReprobeMediaDevicesResponses, ReprobeMediaDevicesErrors, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ReprobeMediaDevicesResponses,
+    ReprobeMediaDevicesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/system/media-devices/probes',
     ...options,
   });
 

@@ -78,6 +78,7 @@ export const GATEWAY_ROUTES = Object.freeze(
     route('GET', '/api/v1/system/info', { tier: 'read' }),
     route('GET', '/api/v1/system/media-capabilities', { tier: 'admin' }),
     route('GET', '/api/v1/system/media-devices', { tier: 'admin' }),
+    route('POST', '/api/v1/system/media-devices/probes', { tier: 'admin', invalidates: false }),
     route('GET', '/api/v1/system/source-directories', { tier: 'admin' }),
     route('GET', '/api/v1/health', { tier: 'admin' }),
     route('GET', '/api/v1/audit/events', { tier: 'admin' }),

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -188,6 +189,12 @@ type mediaDeviceDecodeLimit struct {
 	Playback    int    `json:"playback"`
 }
 
+type mediaDeviceLostResponse struct {
+	Key        string `json:"key"`
+	Backend    string `json:"backend"`
+	LastSeenAt string `json:"lastSeenAt"`
+}
+
 // listMediaDevices is every media device (each GPU of every vendor, then
 // the CPU) with its health and, per operation, its graph and probe.
 func (handler *Handler) listMediaDevices(response http.ResponseWriter, request *http.Request) {
@@ -255,11 +262,39 @@ func (handler *Handler) listMediaDevices(response http.ResponseWriter, request *
 		}
 		items = append(items, item)
 	}
-	body := map[string]any{"items": items}
+	lostDevices := []mediaDeviceLostResponse{}
+	if lister, ok := handler.jobs.(interface {
+		LostMediaDevices(context.Context) ([]generatedassets.LostDevice, error)
+	}); ok {
+		lost, err := lister.LostMediaDevices(request.Context())
+		if err != nil {
+			slog.Warn("lost GPUs could not be inspected", "error", err)
+		} else {
+			for _, device := range lost[:min(len(lost), 64)] {
+				lostDevices = append(lostDevices, mediaDeviceLostResponse{Key: device.Key, Backend: device.Backend,
+					LastSeenAt: device.LastSeen.UTC().Format(time.RFC3339)})
+			}
+		}
+	}
+	body := map[string]any{"items": items, "lostDevices": lostDevices}
 	if handler.mediaRuntime != nil {
 		body["ffmpeg"] = handler.mediaRuntime()
 	}
 	writeJSON(response, http.StatusOK, body)
+}
+
+func (handler *Handler) reprobeMediaDevices(response http.ResponseWriter, request *http.Request) {
+	if !handler.requireJobs(response, request, CommandManageCatalog) {
+		return
+	}
+	if reprober, ok := handler.jobs.(interface{ ReprobeMediaDevices(context.Context) error }); ok {
+		if err := reprober.ReprobeMediaDevices(request.Context()); err != nil {
+			writeAPIError(response, request, http.StatusInternalServerError, "media_devices_unavailable",
+				"Media devices could not be re-probed.")
+			return
+		}
+	}
+	response.WriteHeader(http.StatusAccepted)
 }
 
 func (handler *Handler) startThumbnailGeneration(response http.ResponseWriter, request *http.Request) {

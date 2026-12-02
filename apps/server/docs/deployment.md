@@ -470,6 +470,12 @@ container under its host name (not `renderD129` as `renderD128`). A `GPU-` selec
 NVIDIA GPU visible to the container in default order. Otherwise use the runtime selector.
 Name a background pin in the same selector form as its `VELVET_HARDWARE_DEVICES` entry: startup
 reads no hardware to match a render node to a `pci:` key.
+
+The server senses GPUs again every 5 minutes and probes a new one without a restart. A GPU it
+sensed before and no longer finds is listed as lost on the admin Media devices page; **Re-probe
+GPUs** there re-runs every probe (a GPU busy with playback is re-probed once idle) and clears the
+lost list.
+
 Upgrade and rollback: the first start writes GPU outage clocks and quarantine rows under stable
 keys. An older binary cannot match them, so after a rollback those outage clocks stay until they
 are cleared or expire. Remembered encoder overshoot restarts once (its key is now v2).

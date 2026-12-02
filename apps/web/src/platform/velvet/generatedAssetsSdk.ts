@@ -10,6 +10,7 @@ import {
   retryFailedLibraryFingerprints as sdkRetryFailedLibraryFingerprints,
   regenerateGeneratedAsset as sdkRegenerateGeneratedAsset,
   rejectStudioMarkCrop as sdkRejectStudioMarkCrop,
+  reprobeMediaDevices as sdkReprobeMediaDevices,
   resetCatalogArtwork as sdkResetCatalogArtwork,
   selectCatalogArtwork as sdkSelectCatalogArtwork,
   startClipGeneration as sdkStartClipGeneration,
@@ -31,6 +32,7 @@ import {
   type MediaCapability,
   type MediaDevice,
   type MediaDeviceGraph,
+  type MediaDeviceLost,
   type SeekAssetGenerationRequest,
   type SeekAssetType,
   type ThumbnailGenerationRequest,
@@ -40,7 +42,7 @@ import {
 import { callVelvetSdk as call, compatibleVelvetSignal as compatibleSignal } from './sdkTransport';
 
 export type { GeneratedAsset, GeneratedAssetJob, GeneratedAssetStatus, MediaCapability };
-export type { MediaDevice, MediaDeviceGraph };
+export type { MediaDevice, MediaDeviceGraph, MediaDeviceLost };
 export type { LibraryFingerprintOperation, LibraryFingerprintStatus };
 export type { ClipGenerationRequest };
 export type { TranscodedRenditionRequest };
@@ -254,7 +256,9 @@ export const startLibraryFingerprintOperation = (
   );
 
 /** Every media device (each GPU of every vendor, then the CPU) and its graph per operation. */
-export const listMediaDevices = (signal?: AbortSignal): Promise<{ items: MediaDevice[] }> =>
+export const listMediaDevices = (
+  signal?: AbortSignal
+): Promise<{ items: MediaDevice[]; lostDevices: MediaDeviceLost[] }> =>
   call(() =>
     sdkListMediaDevices({
       signal: compatibleSignal(signal),
@@ -275,4 +279,9 @@ export const listMediaDevices = (signal?: AbortSignal): Promise<{ items: MediaDe
         },
       })),
     })),
+    lostDevices: Array.isArray(page.lostDevices) ? page.lostDevices : [],
   }));
+
+/** Re-runs every GPU's probes in the background (a busy GPU once it is idle). */
+export const reprobeMediaDevices = (): Promise<void> =>
+  call(() => sdkReprobeMediaDevices({ throwOnError: true })).then(() => undefined);

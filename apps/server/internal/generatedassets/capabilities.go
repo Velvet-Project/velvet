@@ -938,6 +938,13 @@ func (planner *ffmpegPlanner) baseCapabilities(ctx context.Context) ([]Capabilit
 	return result, nil
 }
 
+// expireDetection makes the next capability read sense devices again.
+func (planner *ffmpegPlanner) expireDetection() {
+	planner.mu.Lock()
+	defer planner.mu.Unlock()
+	planner.detectedAt = time.Time{}
+}
+
 func (planner *ffmpegPlanner) detect(ctx context.Context) ([]Capability, error) {
 	probeCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()

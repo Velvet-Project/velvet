@@ -253,6 +253,10 @@ type Breaker struct {
 	// slots are the per-device decode class limits (DecodeSlots), created on
 	// first use.
 	slots *DecodeSlots
+	// runs counts running hardware playback encodes per device (BeginHardwareRun).
+	runs map[string]int
+	// runStarts counts every hardware playback encode ever begun per device.
+	runStarts map[string]uint64
 	// fileStalls are, per device, the latest stall of each file within
 	// DeviceFileWindow.
 	fileStalls map[string]map[string]time.Time

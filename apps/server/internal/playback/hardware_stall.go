@@ -122,6 +122,9 @@ type ffmpegWatch struct {
 	// restart.
 	base int
 	vod  *vodRunner
+	// device is the GPU a hardware run counts on while FFmpeg runs, so a
+	// re-probe waits for it but not for a throttled pause between runs.
+	device string
 }
 
 // stallWatch decides, once a tick, whether a hardware run has stalled.
@@ -217,6 +220,9 @@ func countHLSSegments(path string) int {
 // checks a hardware run for a stall. A stalled or canceled run is killed
 // and waited for at most twice hardwarestall.KillGrace.
 func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments []string, watch ffmpegWatch) error {
+	if watch.device != "" {
+		defer service.config.HardwareStall.BeginHardwareRun(watch.device)()
+	}
 	commandCtx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	command := mediaexec.FFmpeg(commandCtx, service.config.FFmpegPath, arguments...)

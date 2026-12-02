@@ -53,34 +53,35 @@ func assetGraphOperation(assetType string) (hwgraph.Operation, bool) {
 // capability per device. A planner that senses only playback encoders (as
 // tests' do) gives those.
 func (service *Service) sensedDevices(ctx context.Context) []Capability {
+	devices, err := service.sensedDevicesChecked(ctx)
+	if err != nil {
+		return nil
+	}
+	return devices
+}
+
+// sensedDevicesChecked lets callers distinguish a sensing failure from an empty device list.
+func (service *Service) sensedDevicesChecked(ctx context.Context) ([]Capability, error) {
 	if sensor, ok := service.planner.(interface {
 		SensedDevices(context.Context) ([]Capability, error)
 	}); ok {
-		devices, err := sensor.SensedDevices(ctx)
-		if err != nil {
-			return nil
-		}
-		return devices
+		return sensor.SensedDevices(ctx)
 	}
 	if sensor, ok := service.planner.(interface {
 		SensedPlaybackEncoders(context.Context) ([]Capability, error)
 	}); ok {
-		encoders, err := sensor.SensedPlaybackEncoders(ctx)
-		if err != nil {
-			return nil
-		}
-		return encoders
+		return sensor.SensedPlaybackEncoders(ctx)
 	}
 	if sensor, ok := service.planner.(interface {
 		SensedPlaybackEncoder(context.Context) (Capability, bool, error)
 	}); ok {
 		capability, found, err := sensor.SensedPlaybackEncoder(ctx)
 		if err != nil || !found {
-			return nil
+			return nil, err
 		}
-		return []Capability{capability}
+		return []Capability{capability}, nil
 	}
-	return nil
+	return nil, nil
 }
 
 // deviceNeedsSelector reports whether backend's devices are named on the

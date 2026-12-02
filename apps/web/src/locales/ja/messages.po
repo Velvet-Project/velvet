@@ -52,7 +52,7 @@ msgstr "」を削除してもよろしいですか？この操作は元に戻す
 msgid "(optional)"
 msgstr "(任意)"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:270
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:313
 msgid "(quarantined)"
 msgstr "(隔離中)"
 
@@ -267,7 +267,7 @@ msgid "{0} merged {entityName} into {survivor}. Velvet keeps both, and their lin
 msgstr "{0} は {entityName} を {survivor} にマージしました。Velvet は両方を保持し、{1} からのリンクは現在 {survivor} を指しています。"
 
 #. placeholder {0}: graph.probeDurationMs
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:299
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:342
 msgid "{0} ms"
 msgstr "{0} ms"
 
@@ -368,14 +368,14 @@ msgstr "{0} ビット"
 #. placeholder {2}: measurement.softwareMs
 #. placeholder {3}: backgroundPathLabel(measurement.path)
 #. placeholder {4}: backgroundReasonLabel(measurement.reason)
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:313
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:356
 msgid "{0}: GPU {1} ms, CPU {2} ms → {3} ({4})"
 msgstr "{0}: GPU {1} ms、CPU {2} ms → {3} ({4})"
 
 #. placeholder {0}: measurement.sourceClass
 #. placeholder {1}: measurement.softwareMs
 #. placeholder {2}: backgroundPathLabel(measurement.path)
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:312
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:355
 msgid "{0}: GPU failed, CPU {1} ms → {2}"
 msgstr "{0}: GPU 失敗、CPU {1} ms → {2}"
 
@@ -482,7 +482,7 @@ msgstr "{id}、{providerName} からの詳細はまだありません"
 msgid "{imageCount, plural, one {# photo} other {# photos}}"
 msgstr "{imageCount, plural, other {写真 # 枚}}"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:180
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:185
 msgid "{kind}: at most {limit} at a time, {inUse} decoding now"
 msgstr "{kind}: 同時に最大 {limit} 件、現在 {inUse} 件をデコード中"
 
@@ -534,7 +534,7 @@ msgstr "{minutes, plural, other {最近送信されたレポートが多すぎ�
 msgid "{minutes}m left"
 msgstr "残り {minutes}分"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:104
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:109
 msgid "{mode} ({reason})"
 msgstr "{mode}（{reason}）"
 
@@ -1439,7 +1439,7 @@ msgstr "このレコードにはほかに："
 msgid "Amber"
 msgstr "アンバー"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:21
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:26
 msgid "AMD AMF (D3D11)"
 msgstr "AMD AMF (D3D11)"
 
@@ -1497,7 +1497,7 @@ msgstr "アプリの言語"
 msgid "App ready"
 msgstr "アプリの準備完了"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:19
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:24
 msgid "Apple VideoToolbox"
 msgstr "Apple VideoToolbox"
 
@@ -1568,7 +1568,7 @@ msgstr "保存されているアイテムをすべてクリアしてもよろし
 msgid "Are you sure you want to delete “"
 msgstr "「"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:23
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:28
 msgid "ARM V4L2 M2M"
 msgstr "ARM V4L2 M2M"
 
@@ -1893,7 +1893,7 @@ msgstr "バックエンドとアクティビティ"
 msgid "Background activity"
 msgstr "バックグラウンドアクティビティ"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:260
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:303
 msgid "Background path"
 msgstr "バックグラウンドの経路"
 
@@ -1921,11 +1921,11 @@ msgstr "バックグラウンド処理はプロセッサを最大 {currentPercen
 msgid "Background work paused"
 msgstr "バックグラウンド処理は一時停止中"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:191
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:196
 msgid "Background work pinned elsewhere"
 msgstr "バックグラウンド処理は別の場所に固定"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:190
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:195
 msgid "Background work pinned here"
 msgstr "バックグラウンド処理はここに固定"
 
@@ -2179,7 +2179,7 @@ msgstr "クライアント別"
 msgid "By Device"
 msgstr "デバイス別"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:151
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:156
 msgid "By source"
 msgstr "ソース別"
 
@@ -3075,7 +3075,7 @@ msgstr "カバー"
 msgid "Cover artwork"
 msgstr "カバーアートワーク"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:36
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:41
 msgid "Cover frames"
 msgstr "カバー用フレーム"
 
@@ -3103,16 +3103,16 @@ msgstr "タブやアプリを切り替えると Velvet を無地の画面で覆�
 msgid "Cowgirl"
 msgstr "騎乗位"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:49
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:149
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:54
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:154
 msgid "CPU"
 msgstr "CPU"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:25
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:30
 msgid "CPU (software)"
 msgstr "CPU (ソフトウェア)"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:114
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:119
 msgid "CPU faster"
 msgstr "CPU の方が高速"
 
@@ -3203,7 +3203,7 @@ msgstr "認証情報が承認されました"
 msgid "Credits two StashDB people"
 msgstr "StashDB の 2 人をクレジット"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:257
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:300
 msgid "Crop"
 msgstr "切り抜き"
 
@@ -3291,7 +3291,7 @@ msgstr "別人と判断済み"
 msgid "Decision saved."
 msgstr "決定を保存しました。"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:255
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:298
 msgid "Decode"
 msgstr "デコード"
 
@@ -3301,7 +3301,7 @@ msgstr "デコード"
 msgid "Default"
 msgstr "デフォルト"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:69
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:74
 msgid "default mode"
 msgstr "既定モード"
 
@@ -3949,7 +3949,7 @@ msgstr "有効"
 msgid "Enabled · catalog not checked"
 msgstr "有効 · カタログ未確認"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:258
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:301
 msgid "Encode"
 msgstr "エンコード"
 
@@ -4087,7 +4087,7 @@ msgstr "イベントの購読"
 msgid "Every account’s paired players and sign-in codes. Removing one signs that player out at its next request."
 msgstr "すべてのアカウントのペアリング済みプレーヤーとサインインコードです。削除すると、そのプレーヤーは次のリクエストでサインアウトされます。"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:213
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:224
 msgid "Every GPU the server senses, of any vendor, and the CPU. A graph runs on a GPU only after its probe passed on this FFmpeg build; a stall pauses only the device it happened on. Fingerprints always match the software result."
 msgstr "サーバーが検出したすべての GPU (ベンダーを問わず) と CPU。グラフは、この FFmpeg ビルドでプローブに合格した GPU でのみ実行されます。ストールが起きた場合は、そのデバイスだけが一時停止します。フィンガープリントは常にソフトウェアの結果と一致します。"
 
@@ -4226,7 +4226,7 @@ msgstr "失敗"
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:41
 #: src/app/pages/admin/JobOperationsAdmin.tsx:35
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:108
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:56
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:61
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:82
 #: src/app/pages/CanonicalSceneDetail.tsx:403
 #: src/components/EntityMetadataRefresh.tsx:331
@@ -4235,7 +4235,7 @@ msgid "Failed"
 msgstr "失敗"
 
 #. placeholder {0}: graph.probeReason
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:56
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:61
 msgid "Failed ({0})"
 msgstr "失敗 ({0})"
 
@@ -4459,7 +4459,7 @@ msgstr "フィンガープリントを生成中…"
 msgid "Fingerprints"
 msgstr "フィンガープリント"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:126
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:131
 msgid "fingerprints always decode on the CPU"
 msgstr "フィンガープリントは常に CPU でデコード"
 
@@ -4625,7 +4625,7 @@ msgstr "フォロー中の出演者から"
 msgid "Full image"
 msgstr "画像全体"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:73
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:78
 msgid "full-power mode"
 msgstr "フルパワーモード"
 
@@ -4808,16 +4808,16 @@ msgstr "ミニプレーヤーへ移動"
 msgid "Go to Settings → Device Tokens"
 msgstr "「設定」→「デバイストークン」に移動します"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:49
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:147
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:54
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:152
 msgid "GPU"
 msgstr "GPU"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:118
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:123
 msgid "GPU failed on this source"
 msgstr "このソースで GPU が失敗"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:112
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:117
 msgid "GPU faster"
 msgstr "GPU の方が高速"
 
@@ -4829,7 +4829,7 @@ msgstr "GPU 一時停止中"
 msgid "GPU quarantine list not loaded yet: every file decodes in software until it loads."
 msgstr "GPU 隔離リストはまだ読み込まれていません。読み込まれるまで、すべてのファイルはソフトウェアでデコードされます。"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:124
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:129
 msgid "GPU stalled on this source"
 msgstr "このソースで GPU がストール"
 
@@ -4854,6 +4854,10 @@ msgstr "GPU/CPU 処理"
 #: src/components/BackgroundTaskMonitor.tsx:346
 msgid "GPU/CPU work paused"
 msgstr "GPU/CPU 処理を一時停止中"
+
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:247
+msgid "GPUs the server no longer finds"
+msgstr ""
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:158
 msgid "Grant the plugin http.fetch, or update or replace it. Turning {name} off also releases them."
@@ -4929,7 +4933,7 @@ msgstr "ヘーゼル"
 msgid "HDR not supported"
 msgstr "HDR に対応していません"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:192
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:197
 msgid "Healthy"
 msgstr "正常"
 
@@ -4958,7 +4962,7 @@ msgstr "身長 (cm)"
 msgid "Help"
 msgstr "ヘルプ"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:167
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:172
 msgid "HEVC above 4096×2304 pixels"
 msgstr "4096×2304 ピクセルを超える HEVC"
 
@@ -5296,7 +5300,7 @@ msgstr "情報"
 msgid "Inspect artwork"
 msgstr "アートワークを確認"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:224
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:267
 msgid "Inspecting media devices…"
 msgstr "メディアデバイスを調べています…"
 
@@ -5358,7 +5362,7 @@ msgstr "インストールしました。ここに表示された以上の権限
 msgid "Installing…"
 msgstr "インストール中…"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:17
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:22
 msgid "Intel Quick Sync"
 msgstr "Intel Quick Sync"
 
@@ -5681,6 +5685,11 @@ msgstr "最後の再生ストール: {0} で {1} に最初のセグメントの�
 #: src/components/BackgroundTaskMonitor.tsx:283
 msgid "Last playback stall: mid-stream on {0} at {1}; the session was ended for restart."
 msgstr "最後の再生ストール: {0} で {1} にストリーム途中で発生し、再起動のためセッションを終了しました。"
+
+#. placeholder {0}: formatTime(device.lastSeenAt)
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:253
+msgid "last seen {0}"
+msgstr ""
 
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:259
 msgid "Last stall"
@@ -6281,7 +6290,7 @@ msgstr "Lovense Connect のアドレス"
 msgid "Low"
 msgstr "低"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:71
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:76
 msgid "low-power mode"
 msgstr "低電力モード"
 
@@ -6462,11 +6471,11 @@ msgstr "最大アイテム数"
 msgid "Maximum resolution"
 msgstr "最大解像度"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:110
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:115
 msgid "measured"
 msgstr "計測済み"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:122
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:127
 msgid "measurement failed (CPU)"
 msgstr "計測に失敗 (CPU)"
 
@@ -6475,12 +6484,12 @@ msgstr "計測に失敗 (CPU)"
 msgid "Measurements"
 msgstr "スリーサイズ"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:207
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:211
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:218
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:222
 msgid "Media devices"
 msgstr "メディアデバイス"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:218
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:261
 msgid "Media devices could not be inspected."
 msgstr "メディアデバイスを調べられませんでした。"
 
@@ -7219,7 +7228,7 @@ msgstr "一致が見つかりません。"
 msgid "No matches."
 msgstr "一致はありません。"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:120
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:125
 msgid "no measurement yet (CPU)"
 msgstr "未計測 (CPU)"
 
@@ -7244,7 +7253,7 @@ msgstr "まだメッセージはありません"
 msgid "No metadata provider information"
 msgstr "メタデータプロバイダーの情報がありません"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:291
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:334
 msgid "No mode passed:"
 msgstr "通過したモードなし："
 
@@ -7480,7 +7489,7 @@ msgstr "送信されていません。"
 msgid "noreply@"
 msgstr "ノーリプライ@"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:153
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:158
 msgid "Not background"
 msgstr "バックグラウンド以外"
 
@@ -7496,7 +7505,7 @@ msgstr "未設定"
 msgid "Not fingerprinted"
 msgstr "フィンガープリント未作成"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:185
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:190
 msgid "Not in the configured device list"
 msgstr "設定されたデバイス一覧にありません"
 
@@ -7514,7 +7523,7 @@ msgstr "インストールされていません。{reason}"
 msgid "Not playing well? Play converted"
 msgstr "うまく再生できませんか?変換して再生"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:58
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:63
 msgid "Not probed yet"
 msgstr "未プローブ"
 
@@ -7523,7 +7532,7 @@ msgstr "未プローブ"
 msgid "Not recorded"
 msgstr "記録なし"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:60
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:65
 msgid "Not required"
 msgstr "不要"
 
@@ -7567,7 +7576,7 @@ msgstr "何も変更されていません。自身のプロフィールが現在
 msgid "Notifications"
 msgstr "通知"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:13
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:18
 msgid "NVIDIA (CUDA / NVENC)"
 msgstr "NVIDIA (CUDA / NVENC)"
 
@@ -7732,7 +7741,7 @@ msgid "Open the web app on your computer"
 msgstr "コンピューター上で Web アプリを開きます"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:251
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:254
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:297
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:104
 msgid "Operation"
 msgstr "操作"
@@ -7887,7 +7896,7 @@ msgstr "一部"
 msgid "Parts"
 msgstr "パート"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:54
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:59
 msgid "Passed"
 msgstr "合格"
 
@@ -7936,7 +7945,7 @@ msgid "Paused"
 msgstr "一時停止中"
 
 #. placeholder {0}: formatTime(device.pausedUntil)
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:187
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:192
 msgid "Paused after a stall until {0}"
 msgstr "ストール後 {0} まで一時停止中"
 
@@ -8132,7 +8141,7 @@ msgstr "パーソナライゼーション"
 msgid "Personalization PIN"
 msgstr "パーソナライズ用 PIN"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:42
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:47
 msgid "pHash frame grabs"
 msgstr "pHash 用フレーム取得"
 
@@ -8177,11 +8186,11 @@ msgstr "固定したタグ"
 msgid "Pinned tags: {pins}. Tiles shown: {limit}. Unpin a tag or show more tiles."
 msgstr "固定したタグ: {pins}。表示するタイル: {limit}。タグの固定を解除するか、表示するタイルを増やしてください。"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:128
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:133
 msgid "pinned to another device"
 msgstr "別のデバイスに固定"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:130
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:135
 msgid "pinned to software"
 msgstr "ソフトウェアに固定"
 
@@ -8254,7 +8263,7 @@ msgid "Playback and forced lookups keep their own priority."
 msgstr "再生と強制照会は独自の優先度を保ちます。"
 
 #. placeholder {0}: device.playbackRank
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:189
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:194
 msgid "Playback choice {0}"
 msgstr "再生の選択順位 {0}"
 
@@ -8288,7 +8297,7 @@ msgstr "再生セッション"
 msgid "Playback startup stages are not available from this server."
 msgstr "このサーバーからは再生開始ステージを利用できません。"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:44
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:49
 #: src/platform/admin/hardwareStallCopy.ts:157
 msgid "Playback transcode"
 msgstr "再生用トランスコード"
@@ -8297,7 +8306,7 @@ msgstr "再生用トランスコード"
 msgid "Playback unavailable"
 msgstr "再生できません"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:136
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:141
 msgid "playback uses the strongest healthy encoder"
 msgstr "再生には正常な中で最も強力なエンコーダーを使用"
 
@@ -8420,7 +8429,7 @@ msgstr "{VELVET_PRODUCT_NAME} による提供"
 msgid "Preferences"
 msgstr "環境設定"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:188
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:193
 msgid "Preferred for playback"
 msgstr "再生に優先"
 
@@ -8479,7 +8488,7 @@ msgstr "プレビューの位置"
 msgid "Preview sampling"
 msgstr "プレビュー区間の設定"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:32
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:37
 msgid "Preview segments"
 msgstr "プレビューのセグメント"
 
@@ -8520,11 +8529,11 @@ msgstr "プライバシー"
 msgid "Privacy Policy"
 msgstr "プライバシーポリシー"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:259
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:302
 msgid "Probe"
 msgstr "プローブ"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:132
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:137
 msgid "probe failed"
 msgstr "プローブ失敗"
 
@@ -8758,6 +8767,14 @@ msgstr "ランダム"
 msgid "Rate and ETA are unavailable until measurable progress is reported."
 msgstr "測定可能な進行状況が報告されるまで、速度と残り時間は表示できません。"
 
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:234
+msgid "Re-probe GPUs"
+msgstr ""
+
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:238
+msgid "Re-probing. A GPU busy with playback is re-probed once it is idle."
+msgstr ""
+
 #: src/app/pages/sceneDetailSections.tsx:279
 msgid "Read full description"
 msgstr "説明をすべて読む"
@@ -8974,7 +8991,7 @@ msgstr "イベントを更新中"
 msgid "Refreshing…"
 msgstr "更新中…"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:291
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:334
 msgid "Refused first:"
 msgstr "先に拒否："
 
@@ -9659,7 +9676,7 @@ msgstr "実行中"
 msgid "Running now"
 msgstr "実行中"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:98
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:103
 msgid "Runs in {mode}"
 msgstr "{mode}で動作"
 
@@ -9864,7 +9881,7 @@ msgstr "保存すると、すべてのライブラリでこのプロバイダー
 msgid "Saving…"
 msgstr "保存中…"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:256
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:299
 msgid "Scale"
 msgstr "スケール"
 
@@ -10227,7 +10244,7 @@ msgid "Seek sprite"
 msgstr "シークスプライト"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:55
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:40
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:45
 #: src/platform/admin/hardwareStallCopy.ts:155
 msgid "Seek video"
 msgstr "シーク用動画"
@@ -10718,7 +10735,7 @@ msgstr "少しずつ処理"
 msgid "Small"
 msgstr "小さい"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:134
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:139
 msgid "software"
 msgstr "ソフトウェア"
 
@@ -10856,7 +10873,7 @@ msgstr "別のレコードから分割されました。"
 msgid "Split records"
 msgstr "分割したレコード"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:34
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:39
 msgid "Sprite tiles"
 msgstr "スプライトのタイル"
 
@@ -11035,7 +11052,7 @@ msgstr "ステータス"
 msgid "Status unavailable"
 msgstr "ステータスを利用できません"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:38
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:43
 msgid "Stereo eye crops"
 msgstr "ステレオの片目切り抜き"
 
@@ -11422,11 +11439,11 @@ msgstr "ダウンロードしたパッケージがソースのチェックサム
 msgid "The duplicate performer check split records that held two StashDB people."
 msgstr "重複出演者のチェックで、2 人の StashDB の人物を含むレコードを分割しました。"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:90
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:95
 msgid "the encoder stalled"
 msgstr "エンコーダーが停止しました"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:82
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:87
 msgid "the encoder would not open"
 msgstr "エンコーダーを開けませんでした"
 
@@ -11587,7 +11604,7 @@ msgstr "公式ソースは常に有効で、無効化や削除はできません
 msgid "The other provider IDs were moved. An ID whose own profile matches its current record stays where it is."
 msgstr "ほかのプロバイダー ID は移動しました。自身のプロフィールが現在のレコードと一致する ID は、移動せずそのままにします。"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:88
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:93
 msgid "the output failed validation"
 msgstr "出力が検証に通りませんでした"
 
@@ -11635,11 +11652,11 @@ msgstr "Velvet に同梱のプラグインは常に利用可能で、無効化�
 msgid "The policy could not be saved. Reload and try again."
 msgstr "ポリシーを保存できませんでした。再読み込みして、もう一度お試しください。"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:86
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:91
 msgid "the probe failed"
 msgstr "プローブに失敗しました"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:84
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:89
 msgid "the probe timed out"
 msgstr "プローブがタイムアウトしました"
 
@@ -11663,6 +11680,10 @@ msgstr "プロバイダー ID またはその根拠となる情報が変わり�
 #: src/platform/admin/metadataJobOutcome.ts:119
 msgid "The provider image did not pass integrity checks."
 msgstr "プロバイダー画像が整合性チェックに合格しませんでした。"
+
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:242
+msgid "The re-probe could not start."
+msgstr ""
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:105
 msgid "The referenced performer, studio, or tag was absent from the Stash export."
@@ -11820,7 +11841,7 @@ msgstr "字幕ファイルを読み取れませんでした。"
 msgid "The task did not complete. Retry it, or check the server logs if it fails again."
 msgstr "タスクが完了しませんでした。再試行し、再度失敗する場合はサーバーログを確認してください。"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:138
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:143
 msgid "the thumbnail planner times each source"
 msgstr "サムネイルプランナーがソースごとに時間を計測"
 
@@ -12126,7 +12147,7 @@ msgstr "サムネイルを利用できません"
 msgid "Thumbnails unavailable"
 msgstr "サムネイルを利用できません"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:116
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:121
 msgid "tie (GPU not 10% faster)"
 msgstr "同等 (GPU が 10% 以上高速ではない)"
 
@@ -12706,7 +12727,7 @@ msgstr "ファイルインベントリの UUID"
 msgid "UUID from this asset list"
 msgstr "このアセット一覧の UUID"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:15
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:20
 msgid "VAAPI (Intel or AMD on Linux)"
 msgstr "VAAPI (Linux の Intel または AMD)"
 
@@ -13119,7 +13140,7 @@ msgstr "GPU 自体が故障していた場合、そこで停止したファイ�
 msgid "White"
 msgstr "白"
 
-#: src/app/pages/admin/MediaDevicesAdmin.tsx:261
+#: src/app/pages/admin/MediaDevicesAdmin.tsx:304
 msgid "Why a step uses the CPU"
 msgstr "ステップで CPU を使用する理由"
 

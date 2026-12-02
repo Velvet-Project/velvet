@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import MediaDevicesAdmin from '../MediaDevicesAdmin';
@@ -135,6 +135,9 @@ const devices = {
       ],
     },
   ],
+  lostDevices: [
+    { key: 'pci:0000:01:00.0/10de:2684', backend: 'nvidia', lastSeenAt: '2026-12-01T08:00:00Z' },
+  ],
 };
 
 describe('MediaDevicesAdmin', () => {
@@ -201,5 +204,40 @@ describe('MediaDevicesAdmin', () => {
     const cpu = screen.getByRole('article', { name: 'CPU (software)' });
     expect(within(cpu).getByText('Not required')).toBeInTheDocument();
     expect(within(cpu).getByText('Sprite tiles')).toBeInTheDocument();
+  });
+
+  it('warns about lost GPUs and re-probes on request', async () => {
+    const requests: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = input instanceof Request ? input : new Request(String(input), init);
+        const url = new URL(request.url, window.location.origin);
+        requests.push(`${request.method} ${url.pathname}`);
+        if (url.pathname === '/api/v1/system/media-devices/probes' && request.method === 'POST') {
+          return new Response(null, { status: 202 });
+        }
+        if (url.pathname === '/api/v1/system/media-devices') {
+          return new Response(JSON.stringify(devices), {
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        throw new Error(`Unexpected request ${url.pathname}`);
+      })
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MediaDevicesAdmin />
+      </QueryClientProvider>
+    );
+    const warning = await screen.findByRole('alert');
+    expect(warning).toHaveTextContent('pci:0000:01:00.0/10de:2684');
+    fireEvent.click(screen.getByRole('button', { name: 'Re-probe GPUs' }));
+    await waitFor(() =>
+      expect(requests).toContain('POST /api/v1/system/media-devices/probes')
+    );
+    await waitFor(() =>
+      expect(requests.filter((entry) => entry === 'GET /api/v1/system/media-devices').length).toBeGreaterThan(1)
+    );
   });
 });

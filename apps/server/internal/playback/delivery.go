@@ -1276,6 +1276,9 @@ func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input,
 	}
 	watch := ffmpegWatch{hardware: executor != "software" && plan.Video.Action == transcode.ActionTranscode,
 		outputRoot: outputRoot, session: session}
+	if watch.hardware {
+		watch.device = hardwarestall.DeviceKey(executor, session.ExecutorDevice)
+	}
 	if len(publishers) > 0 && publishers[0] != nil {
 		watch.publisher = publishers[0]
 		watch.publisher.resetUnpublished()

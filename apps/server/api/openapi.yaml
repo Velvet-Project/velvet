@@ -3098,6 +3098,24 @@ paths:
           $ref: '#/components/responses/UnsupportedAPIVersion'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/system/media-devices/probes:
+    post:
+      operationId: reprobeMediaDevices
+      summary: Re-probe every GPU in the background
+      description: >-
+        Answers immediately. In the background, the server detects GPUs again, resets the list of
+        missing GPUs, and re-runs graph probes in place. The device list keeps each GPU's previous
+        results until a new set replaces them. A GPU busy with hardware playback is probed once idle
+        or skipped after 30 minutes. The server skips GPUs paused by the stall breaker. Their
+        recovery check re-probes them after the cooldown.
+      parameters:
+        - $ref: '#/components/parameters/APIVersionHeader'
+      responses:
+        '202': { description: 'The re-probe started, or one is already running.' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/system/source-directories:
     get:
       operationId: browseSourceDirectories
@@ -15495,7 +15513,7 @@ components:
     MediaDeviceList:
       type: object
       additionalProperties: false
-      required: [items]
+      required: [items, lostDevices]
       properties:
         items:
           type: array
@@ -15503,6 +15521,19 @@ components:
           items: { $ref: '#/components/schemas/MediaDevice' }
         ffmpeg:
           $ref: '#/components/schemas/MediaRuntimeInUse'
+        lostDevices:
+          type: array
+          maxItems: 64
+          description: GPUs the server sensed before and does not sense now, until they return or a re-probe.
+          items: { $ref: '#/components/schemas/MediaDeviceLost' }
+    MediaDeviceLost:
+      type: object
+      additionalProperties: false
+      required: [key, backend, lastSeenAt]
+      properties:
+        key: { type: string, minLength: 1, maxLength: 256 }
+        backend: { type: string, enum: [nvidia, qsv, vaapi, amf, v4l2m2m, videotoolbox] }
+        lastSeenAt: { type: string, format: date-time }
     MediaRuntimeInUse:
       type: object
       additionalProperties: false

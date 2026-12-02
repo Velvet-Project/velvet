@@ -152,6 +152,8 @@ type graphProber struct {
 	closed   bool
 	results  map[string]GraphProbe
 	inflight map[string]chan struct{}
+	// reprobing lets concurrent administrator requests share one run.
+	reprobing bool
 	// passedOnce are the graphs that passed on their device at least once on
 	// this build, kept apart from results: a recheck that fails replaces the
 	// result, but the graph stays one the device is expected to pass, so the
@@ -1167,8 +1169,7 @@ func (prober *graphProber) close() error {
 	return err
 }
 
-// WarmGraphProbes probes, in the background, every graph on every allowed
-// sensed device, so the first job and the first playback find their results.
+// WarmGraphProbes probes, in the background, every graph on every allowed sensed device, then keeps watching for hardware changes (hardware_watch.go).
 // A graph the background pin keeps off the device (every one but playback's
 // transcode, which playback uses whatever the pin) is not probed.
 // When every graph probed on a device passed, the breaker hears it
@@ -1193,23 +1194,37 @@ func (service *Service) WarmGraphProbes(ctx context.Context) {
 		defer cancel()
 		stop := context.AfterFunc(prober.base, cancel)
 		defer stop()
-		breaker := service.hardwareDecode.process()
 		service.warnUnmatchedStableSelectors(service.sensedDevices(ctx))
 		devices, order := service.devicesByKey(ctx)
-		for _, key := range order {
-			if service.hardwareDecode.open(key) {
-				continue
-			}
-			generation := breaker.Generation(key)
-			probed, failed := service.probeDevice(ctx, devices[key])
-			if ctx.Err() != nil {
-				return
-			}
-			if probed > 0 && failed == 0 {
-				breaker.DeviceProbesPassed(key, generation)
-			}
+		service.probeDevices(ctx, devices, order)
+		if ctx.Err() != nil {
+			return
 		}
+		snapshot := service.hardwareSnapshotOf(devices)
+		if service.inventory != nil {
+			service.inventory.observe(ctx, snapshot.devices, time.Now())
+		}
+		service.watchHardware(ctx, snapshot)
 	}()
+}
+
+// probeDevices probes keys' devices in order, skipping paused ones; a device
+// whose every probe passed tells the breaker it recovered.
+func (service *Service) probeDevices(ctx context.Context, devices map[string][]Capability, keys []string) {
+	breaker := service.hardwareDecode.process()
+	for _, key := range keys {
+		if service.hardwareDecode.open(key) {
+			continue
+		}
+		generation := breaker.Generation(key)
+		probed, failed := service.probeDevice(ctx, devices[key])
+		if ctx.Err() != nil {
+			return
+		}
+		if probed > 0 && failed == 0 {
+			breaker.DeviceProbesPassed(key, generation)
+		}
+	}
 }
 
 // warnUnmatchedStableSelectors logs each configured pci: or GPU- selector
@@ -1240,9 +1255,19 @@ func (service *Service) warnUnmatchedStableSelectors(sensed []Capability) {
 // devicesByKey groups the allowed sensed capabilities by device key (VAAPI
 // and QSV on one node are one device), in sensed order.
 func (service *Service) devicesByKey(ctx context.Context) (map[string][]Capability, []string) {
+	devices, order, _ := service.devicesByKeyChecked(ctx)
+	return devices, order
+}
+
+// devicesByKeyChecked preserves sensing errors for callers that maintain device state.
+func (service *Service) devicesByKeyChecked(ctx context.Context) (map[string][]Capability, []string, error) {
 	devices := map[string][]Capability{}
+	capabilities, err := service.sensedDevicesChecked(ctx)
+	if err != nil {
+		return devices, nil, err
+	}
 	var order []string
-	for _, capability := range service.sensedDevices(ctx) {
+	for _, capability := range capabilities {
 		backend := hwgraph.Backend(capability.Backend)
 		if !hwgraph.Allowed(service.config.HardwareDevices, backend, capability.RuntimeSelector) {
 			continue
@@ -1253,7 +1278,7 @@ func (service *Service) devicesByKey(ctx context.Context) (map[string][]Capabili
 		}
 		devices[key] = append(devices[key], capability)
 	}
-	return devices, order
+	return devices, order, nil
 }
 
 // probeDevice runs every graph each capability of one device may run, in
@@ -1288,6 +1313,20 @@ func (prober *graphProber) forget(key string) {
 	prober.mu.Lock()
 	defer prober.mu.Unlock()
 	delete(prober.results, key)
+}
+
+// replaceDevice sets keys to previous as one set: a key without a previous
+// result is forgotten, so it is probed again later.
+func (prober *graphProber) replaceDevice(keys []string, previous map[string]GraphProbe) {
+	prober.mu.Lock()
+	defer prober.mu.Unlock()
+	for _, key := range keys {
+		if result, had := previous[key]; had {
+			prober.results[key] = result
+		} else {
+			delete(prober.results, key)
+		}
+	}
 }
 
 // stallGraphOperation is the graph a stalled operation ran
