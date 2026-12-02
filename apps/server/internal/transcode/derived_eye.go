@@ -73,10 +73,10 @@ func derived2DCropSize(width, height int64, presentation Presentation) (int64, i
 	return cropW, cropH, cropW > 0 && cropH > 0
 }
 
-// Derived2DFrameSize is the size of the frame Derived2DFilter outputs, before
-// the delivery's scale: the eye crop, then v360's default flat output, which
-// is as large as its input for a full equirectangular frame and twice as wide
-// for a half equirectangular (180 degree) one.
+// Derived2DFrameSize is the derived picture's full size, which the delivery
+// fits into the client's box: the eye crop, as large as the eye for a full
+// equirectangular frame and twice as wide for a half equirectangular (180
+// degree) one. A sphere's view is rendered straight at the fitted size.
 func Derived2DFrameSize(width, height int64, presentation Presentation) (int64, int64, bool) {
 	cropW, cropH, ok := derived2DCropSize(width, height, presentation)
 	if !ok {

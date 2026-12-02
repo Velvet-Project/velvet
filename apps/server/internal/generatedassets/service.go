@@ -1713,7 +1713,9 @@ func (generator ffmpegGenerator) generateTranscodedRendition(ctx context.Context
 	} else {
 		filters := make([]string, 0, 2)
 		if params.Derived2D {
-			filter, err := transcode.Derived2DFilter(params.Presentation)
+			filter, err := transcode.Derived2DFilter(params.Presentation, transcode.Derived2DSize{
+				SourceWidth: plan.SourceWidth, SourceHeight: plan.SourceHeight,
+				Width: plan.ExpectedWidth, Height: plan.ExpectedHeight})
 			if err != nil {
 				return err
 			}

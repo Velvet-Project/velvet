@@ -831,7 +831,7 @@ func (database *Database) RequestTranscodedRendition(ctx context.Context, librar
 	derived2D, presentationOK := transcode.RequiresDerived2D(presentation, params.Client, params.Projections,
 		params.StereoLayouts, params.VRViewModes)
 	if derived2D {
-		if _, filterErr := transcode.Derived2DFilter(presentation); filterErr != nil {
+		if _, filterErr := transcode.Derived2DFilter(presentation, transcode.Derived2DSize{}); filterErr != nil {
 			return GeneratedAsset{}, Job{}, false, ErrGeneratedAssetInvalid
 		}
 		params.Client.ForceVideoTranscode = true

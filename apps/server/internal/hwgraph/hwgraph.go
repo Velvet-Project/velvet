@@ -478,6 +478,16 @@ func (graph Graph) EncodeDeviceArgs() []string {
 	return nil
 }
 
+// ReuploadDeviceArgs name the device a GPU-decoded VAAPI graph uploads its
+// memory frames to for the encoder: hwupload cannot use the decoder's
+// device that -hwaccel_device opens. Nothing on other graphs.
+func (graph Graph) ReuploadDeviceArgs() []string {
+	if graph.Backend != VAAPI || graph.Decode != GPU || graph.Encode != GPU || strings.TrimSpace(graph.Device) == "" {
+		return nil
+	}
+	return []string{"-init_hw_device", "vaapi=velvetup:" + graph.Device, "-filter_hw_device", "velvetup"}
+}
+
 // UploadFilters hand CPU frames to the GPU encoder.
 func (graph Graph) UploadFilters() []string {
 	if !graph.cpuFramesToGPU() {

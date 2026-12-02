@@ -46,6 +46,13 @@ func TestDerived2DKeepsTheRequestedEyeAndAgreesWithTheSeekVideo(t *testing.T) {
 }
 
 func TestDerived2DFilterCropsTheChosenEye(t *testing.T) {
+	derived2DFilter := func(session storage.PlaybackSession, eye *transcode.EyeRegion) (string, error) {
+		view, err := derived2DView(session, transcode.Plan{EyeRegion: eye})
+		if err != nil {
+			return "", err
+		}
+		return view.CPUFilter()
+	}
 	filter, err := derived2DFilter(storage.PlaybackSession{Projection: "rectilinear", StereoLayout: "side_by_side"},
 		&transcode.EyeRegion{U: .5, Width: .5, Height: 1})
 	if err != nil || !strings.HasPrefix(filter, "crop=trunc(iw*0.500000/2)*2:trunc(ih*1.000000/2)*2:trunc(iw*0.500000/2)*2:") {
@@ -58,5 +65,14 @@ func TestDerived2DFilterCropsTheChosenEye(t *testing.T) {
 	if _, err := derived2DFilter(storage.PlaybackSession{Projection: "rectilinear", StereoLayout: "side_by_side"},
 		&transcode.EyeRegion{U: .8, Width: .5, Height: 1}); err == nil {
 		t.Fatal("an eye region outside the frame was accepted")
+	}
+	// With the source size known, a sphere's right eye keeps only the view's
+	// region of it, centered on the eye.
+	view, err := derived2DView(storage.PlaybackSession{Projection: "equirectangular_180", StereoLayout: "side_by_side"},
+		transcode.Plan{EyeRegion: &transcode.EyeRegion{U: .5, Width: .5, Height: 1}, SourceWidth: 7200,
+			SourceHeight: 3600, ExpectedWidth: 1920, ExpectedHeight: 960})
+	if err != nil || view.Region.X != 3600+790 || view.Region.Width != 2020 || view.Region.Y != 1174 ||
+		view.Region.Height != 1252 {
+		t.Fatalf("right eye view region = %+v, %v", view.Region, err)
 	}
 }

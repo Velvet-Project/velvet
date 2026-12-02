@@ -93,6 +93,19 @@ The cache retains up to 32 packages / 20 GiB, with a 24-hour idle TTL; active pa
 during eviction, so limits can temporarily be exceeded during concurrent builds. Oversized packages
 are served but not cached. Existing encoder concurrency and timeout limits still apply.
 
+## Derived 2D (VR on flat screens)
+
+Clients without a VR view get a `derived_2d` transcode: one eye of a packed frame, and for a sphere
+projection a flat view of its center. The picture keeps the derived size the planner reports
+(`Derived2DFrameSize` fitted into the client's box, 2:1 for a 180° or 360° eye). The view spans
+100° across the longer side and the other side follows the picture's aspect, so nothing is
+stretched; it never reaches past the presentation's stored field of view. v360 renders straight at
+the output size, from only the part of the eye the view sees (plus a small margin). On a GPU decode
+that region is cropped, and shrunk where the view allows, on the GPU before it is copied off
+(VAAPI and VideoToolbox crop for free, QSV with `vpp_qsv`); NVIDIA shrinks the whole frame there
+and crops the region on the CPU. Backends without a GPU scaler, and HDR sources that are tone
+mapped, crop on the CPU.
+
 ## Hardware policy
 
 Hardware is eligible only after an exact operation probe for the selected device and stream tuple.

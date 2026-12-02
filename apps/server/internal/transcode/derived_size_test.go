@@ -154,7 +154,8 @@ func TestDerived2DFiltersProduceTheExpectedSizeWithRealFFmpeg(t *testing.T) {
 		if !ApplyDerived2DEnvelope(&plan, presentation) {
 			t.Fatalf("%+v: no envelope", row)
 		}
-		filter, err := Derived2DFilter(presentation)
+		filter, err := Derived2DFilter(presentation, Derived2DSize{SourceWidth: row.width, SourceHeight: row.height,
+			Width: plan.ExpectedWidth, Height: plan.ExpectedHeight})
 		if err != nil {
 			t.Fatal(err)
 		}

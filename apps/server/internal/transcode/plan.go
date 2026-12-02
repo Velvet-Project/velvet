@@ -1,8 +1,6 @@
 package transcode
 
 import (
-	"errors"
-	"fmt"
 	"math"
 	"sort"
 	"strconv"
@@ -190,55 +188,24 @@ func RequiresDerived2D(presentation Presentation, client Client, projections, st
 	return client.AllowTranscode, client.AllowTranscode
 }
 
-func Derived2DFilter(presentation Presentation) (string, error) {
-	filters := make([]string, 0, 2)
-	switch normalize(presentation.StereoLayout) {
-	case "mono", "":
-	case "side_by_side", "sbs", "top_bottom", "over_under":
-		crop, err := derived2DEyeCrop(presentation)
-		if err != nil {
-			return "", err
-		}
-		filters = append(filters, crop)
-	default:
-		return "", errors.New("unsupported stereo layout for 2D playback")
+// Derived2DFilter is presentation's derived 2D conversion on memory frames
+// (PlanDerived2DView); a zero size is unknown.
+func Derived2DFilter(presentation Presentation, size Derived2DSize) (string, error) {
+	view, err := PlanDerived2DView(presentation, size)
+	if err != nil {
+		return "", err
 	}
-	inputProjection := ""
-	switch normalize(presentation.Projection) {
-	case "rectilinear", "":
-	case "equirectangular", "equirectangular_360":
-		inputProjection = "equirect"
-	case "equirectangular_180":
-		inputProjection = "hequirect"
-	default:
-		return "", errors.New("unsupported projection for 2D playback")
-	}
-	if inputProjection != "" {
-		horizontalFOV, verticalFOV := presentation.HorizontalFOV, presentation.VerticalFOV
-		if horizontalFOV <= 0 || horizontalFOV > 180 {
-			horizontalFOV = 90
-		}
-		if verticalFOV <= 0 || verticalFOV > 180 {
-			verticalFOV = 90
-		}
-		filters = append(filters, fmt.Sprintf("v360=input=%s:output=flat:h_fov=%.3f:v_fov=%.3f",
-			inputProjection, horizontalFOV, verticalFOV))
-	}
-	if len(filters) == 0 {
-		return "null", nil
-	}
-	return strings.Join(filters, ","), nil
+	return view.CPUFilter()
 }
 
 func ApplyDerived2DEnvelope(plan *Plan, presentation Presentation) bool {
 	if plan == nil || plan.SourceWidth < 1 || plan.SourceHeight < 1 || plan.ExpectedWidth < 1 || plan.ExpectedHeight < 1 {
 		return false
 	}
-	// The expected picture is exactly what the delivery's filters produce:
-	// the eye crop and v360 (Derived2DFrameSize),
-	// then FFmpeg's aspect-keeping scale into the plan's box, as a size the
+	// The expected picture is the derived frame (Derived2DFrameSize) fitted
+	// into the plan's box by FFmpeg's aspect-keeping scale, as a size the
 	// scale reproduces when it is given that size (Derived2DOutputSize). The
-	// delivery checks its output against it exactly.
+	// delivery renders exactly that size and checks its output against it.
 	width, height, ok := Derived2DFrameSize(plan.SourceWidth, plan.SourceHeight, presentation)
 	if !ok || width < 1 || height < 1 {
 		return false

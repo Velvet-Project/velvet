@@ -494,6 +494,7 @@ func TestPlaybackVideoTranscodeAppliesNegotiatedGeometryAndBitrate(t *testing.T)
 		{"software", "software", string(ViewModeNative), false, false},
 		{"vaapi panorama", "vaapi", string(ViewModeViewport2D), false, true},
 		{"vaapi eye conversion", "vaapi", string(ViewModeDerived2D), false, false},
+		{"software eye conversion", "software", string(ViewModeDerived2D), false, false},
 		{"vaapi tone mapping", "vaapi", string(ViewModeNative), true, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -528,14 +529,26 @@ func TestPlaybackVideoTranscodeAppliesNegotiatedGeometryAndBitrate(t *testing.T)
 			// within its box.
 			scale := "force_original_aspect_ratio=decrease:force_divisible_by=2"
 			if test.viewMode == string(ViewModeDerived2D) {
-				scale = "scale=1920:960,"
+				scale = ",scale=1920:960"
 			}
 			if !strings.Contains(arguments, scale) ||
 				!strings.Contains(arguments, "-b:v 10000000 -maxrate 10000000 -bufsize 20000000") ||
 				!strings.Contains(arguments, "-c:a copy") {
 				t.Fatalf("negotiated output envelope was not executed: %q", arguments)
 			}
-			if test.gpuScale {
+			derivedOnGPU := test.viewMode == string(ViewModeDerived2D) && test.executor == "vaapi"
+			if derivedOnGPU {
+				// Only the view's region of the eye leaves the GPU, and v360
+				// renders straight at the planned size.
+				for _, want := range []string{"-hwaccel_output_format vaapi",
+					"-init_hw_device vaapi=velvetup:/dev/dri/renderD128 -filter_hw_device velvetup",
+					",scale_vaapi=w=", "format=nv12,hwdownload,format=nv12,v360=input=equirect:",
+					":w=1920:h=960,scale=1920:960,format=nv12,hwupload -c:v h264_vaapi"} {
+					if !strings.Contains(arguments, want) {
+						t.Fatalf("eye conversion lacks %q: %q", want, arguments)
+					}
+				}
+			} else if test.gpuScale {
 				if !strings.Contains(arguments, "-hwaccel_output_format vaapi") ||
 					!strings.Contains(arguments, "scale_vaapi=w='min(iw,1920)':h='min(ih,960)'") ||
 					!strings.Contains(arguments, "format=nv12 -c:v h264_vaapi") ||
@@ -547,6 +560,10 @@ func TestPlaybackVideoTranscodeAppliesNegotiatedGeometryAndBitrate(t *testing.T)
 			}
 			if test.viewMode == string(ViewModeDerived2D) && !strings.Contains(arguments, "crop=") {
 				t.Fatalf("eye conversion was bypassed: %q", arguments)
+			}
+			if test.viewMode == string(ViewModeDerived2D) && !derivedOnGPU &&
+				!strings.Contains(arguments, "-vf crop=2292:1420:902:1338,v360=input=equirect:") {
+				t.Fatalf("software eye conversion must crop the view's region before v360: %q", arguments)
 			}
 			if test.toneMap && !strings.Contains(arguments, "tonemap=hable") {
 				t.Fatalf("tone mapping was bypassed: %q", arguments)

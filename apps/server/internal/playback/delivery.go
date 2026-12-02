@@ -1081,10 +1081,25 @@ func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input,
 	// with the decode still on the GPU.
 	// A CPU-decoded graph is not Resident, so gpuScale is false for it.
 	cpuDecode := decode == decodeOnCPU && executor != "software" && plan.Video.Action == transcode.ActionTranscode
-	graph := service.playbackGraph(executor, session.ExecutorDevice, plan.Video.SourceCodec, decode)
+	derived := session.ViewMode == string(ViewModeDerived2D) && plan.Video.Action == transcode.ActionTranscode
+	var view transcode.Derived2DView
+	if derived {
+		var err error
+		if view, err = derived2DView(session, plan); err != nil {
+			return err
+		}
+	}
+	graph := service.playbackGraph(executor, session.ExecutorDevice, plan.Video.SourceCodec, decode,
+		view.SourceWidth(), view.SourceHeight())
 	gpuScale := graph.Resident() && plan.Video.Action == transcode.ActionTranscode &&
-		session.ViewMode != string(ViewModeDerived2D) && !plan.ToneMapHDR &&
+		!derived && !plan.ToneMapHDR &&
 		plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0
+	// A derived 2D view crops (and shrinks) its region on the GPU, so only
+	// that region is copied off for the CPU projection.
+	viewCrop := ""
+	if derived && !plan.ToneMapHDR && plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0 {
+		viewCrop = graph.EyeCrop(view.Region, view.ScaledWidth, view.ScaledHeight)
+	}
 	gpuFrames := gpuScale || executor == "vaapi"
 	arguments := []string{"-hide_banner", "-loglevel", "error", "-nostdin", "-y"}
 	if plan.Video.Action == transcode.ActionTranscode {
@@ -1097,8 +1112,11 @@ func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input,
 				return err
 			}
 			arguments = append(arguments, decodeArgs...)
-			if gpuScale {
+			if gpuScale || viewCrop != "" {
 				arguments = append(arguments, graph.KeepOnDevice()...)
+			}
+			if !gpuScale {
+				arguments = append(arguments, graph.ReuploadDeviceArgs()...)
 			}
 		}
 	}
@@ -1132,8 +1150,13 @@ func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input,
 		} else {
 			filters := make([]string, 0, 2)
 			filters = append(filters, deliveryLimitFilters(plan, executor, gpuFrames)...)
-			if session.ViewMode == string(ViewModeDerived2D) {
-				filter, err := derived2DFilter(session, plan.EyeRegion)
+			if viewCrop != "" {
+				filters = append(filters, viewCrop)
+				if project := view.Project(view.ScaledWidth, view.ScaledHeight); project != "" {
+					filters = append(filters, project)
+				}
+			} else if derived {
+				filter, err := view.CPUFilter()
 				if err != nil {
 					return nil, err
 				}
@@ -1244,7 +1267,8 @@ func (service *DeliveryService) encodeMode(executor, device string) string {
 
 // playbackGraph is a live transcode's graph on executor's device, from the
 // backend graph table (hwgraph PlaybackTranscode) and this host's build.
-func (service *DeliveryService) playbackGraph(executor, device, sourceCodec string, decode decodeSite) hwgraph.Graph {
+func (service *DeliveryService) playbackGraph(executor, device, sourceCodec string, decode decodeSite,
+	sourceWidth, sourceHeight int64) hwgraph.Graph {
 	build := hwgraph.AnyBuild
 	if service.config.GraphBuild != nil {
 		build = service.config.GraphBuild()
@@ -1254,7 +1278,7 @@ func (service *DeliveryService) playbackGraph(executor, device, sourceCodec stri
 		operation = hwgraph.PlaybackEncode
 	}
 	return hwgraph.Plan(hwgraph.ForHWAccel(executor), device, operation, build,
-		hwgraph.Source{Codec: strings.ToLower(strings.TrimSpace(sourceCodec))})
+		hwgraph.Source{Codec: strings.ToLower(strings.TrimSpace(sourceCodec)), Width: sourceWidth, Height: sourceHeight})
 }
 
 func playbackStreamPlan(session storage.PlaybackSession) transcode.Plan {
@@ -1272,11 +1296,17 @@ func playbackStreamPlan(session storage.PlaybackSession) transcode.Plan {
 		Subtitle: transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "webvtt"}}
 }
 
-func derived2DFilter(session storage.PlaybackSession, eye *transcode.EyeRegion) (string, error) {
-	return transcode.Derived2DFilter(transcode.Presentation{
+// derived2DView is session's derived 2D conversion at plan's size.
+func derived2DView(session storage.PlaybackSession, plan transcode.Plan) (transcode.Derived2DView, error) {
+	size := transcode.Derived2DSize{SourceWidth: plan.SourceWidth, SourceHeight: plan.SourceHeight,
+		Width: plan.ExpectedWidth, Height: plan.ExpectedHeight}
+	if size.SourceWidth < 1 || size.SourceHeight < 1 {
+		size.SourceWidth, size.SourceHeight = session.RenditionWidth, session.RenditionHeight
+	}
+	return transcode.PlanDerived2DView(transcode.Presentation{
 		Projection: session.Projection, StereoLayout: session.StereoLayout,
-		HorizontalFOV: session.HorizontalFOV, VerticalFOV: session.VerticalFOV, EyeRegion: eye,
-	})
+		HorizontalFOV: session.HorizontalFOV, VerticalFOV: session.VerticalFOV, EyeRegion: plan.EyeRegion,
+	}, size)
 }
 
 func securePlaybackInput(location storage.PlaybackLocation) (string, error) {

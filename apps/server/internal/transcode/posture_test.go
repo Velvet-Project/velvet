@@ -24,7 +24,7 @@ func TestImmersivePresentationAgreesForPackedStereoAndEquirectangular(t *testing
 func TestDerived2DFilterDoesNotCropMonoEquirectangular(t *testing.T) {
 	t.Parallel()
 	filter, err := Derived2DFilter(Presentation{Projection: "equirectangular_360", StereoLayout: "mono",
-		HorizontalFOV: 360, VerticalFOV: 180})
+		HorizontalFOV: 360, VerticalFOV: 180}, Derived2DSize{})
 	if err != nil {
 		t.Fatal(err)
 	}

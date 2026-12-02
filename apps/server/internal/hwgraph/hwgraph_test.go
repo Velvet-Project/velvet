@@ -257,6 +257,17 @@ func TestPlaybackEncodeOpensAndUploadsToTheEncoderDevice(t *testing.T) {
 	if len(transcode.EncodeDeviceArgs()) != 0 || len(transcode.UploadFilters()) != 0 {
 		t.Fatal("GPU-decoded graph got CPU-decode upload args")
 	}
+	// Memory frames of a GPU decode go back to a named VAAPI device: hwupload
+	// cannot find the one -hwaccel_device opens.
+	if got := strings.Join(transcode.ReuploadDeviceArgs(), " "); got !=
+		"-init_hw_device vaapi=velvetup:"+node+" -filter_hw_device velvetup" {
+		t.Fatalf("vaapi reupload args %q", got)
+	}
+	for _, graph := range []Graph{vaapi, qsv, nvidia, Plan(QSV, node, PlaybackTranscode, AnyBuild, Source{Codec: "hevc"})} {
+		if len(graph.ReuploadDeviceArgs()) != 0 {
+			t.Fatalf("%s %s got reupload args", graph.Backend, graph.Operation)
+		}
+	}
 }
 
 func TestPHashGraphIsUnchangedByPlaybackEncode(t *testing.T) {
