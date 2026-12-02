@@ -134,8 +134,8 @@ type gpuQuarantineDecisionResponse struct {
 }
 
 // decideGPUQuarantine records an administrator's decision on one or more
-// quarantined files: allow_gpu releases them (a new stall brings them
-// straight back), keep_cpu keeps them off every GPU for good. The decision
+// quarantined files: allow_gpu releases them (a new strong decode error
+// brings them straight back), keep_cpu keeps them off every GPU for good. The decision
 // takes its revision from the running process's list and is saved behind
 // every stall before it; the change and an audit event per file commit
 // together, and the list then follows it for each file no newer stall has

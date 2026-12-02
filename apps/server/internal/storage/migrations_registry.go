@@ -194,7 +194,8 @@ const (
 	migrationTimedActionVariants            int64 = 20261129220000
 	migrationDeviceDownloads                int64 = 20261130100000
 	migrationMarkerTitleLanguages           int64 = 20261201100000
-	currentSchemaVersion                          = migrationMarkerTitleLanguages
+	migrationGPUQuarantineTimeoutRelease    int64 = 20261202100000
+	currentSchemaVersion                          = migrationGPUQuarantineTimeoutRelease
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4191,6 +4192,18 @@ var migrations = []migration{
 			`ALTER TABLE scene_markers ADD COLUMN IF NOT EXISTS title_language VARCHAR(16)`,
 			`ALTER TABLE metadata_provider_marker_items ADD COLUMN IF NOT EXISTS title_language VARCHAR(16)`,
 		},
+	},
+	{
+		version: migrationGPUQuarantineTimeoutRelease,
+		name:    "GPU quarantine timeout release",
+		// Only a strong decode error keeps a file off the GPU now; a run that
+		// only timed out goes to software once. Files the system listed for a
+		// single timeout, and no administrator decided, are released. Files
+		// with more than one stall keep their row for review, as do every
+		// administrator decision. Replays.
+		statements: []string{`DELETE FROM gpu_file_quarantine
+			WHERE decision IN ('pending', 'gpu_failing') AND stall_count = 1
+			AND stall_trigger IN ('stall_timeout', 'job_deadline', 'playback_first_output', 'playback_mid_stream')`},
 	},
 }
 

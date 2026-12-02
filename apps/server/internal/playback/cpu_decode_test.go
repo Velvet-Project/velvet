@@ -131,10 +131,11 @@ func TestBusySlotOnAStableIntelKeyPlaysWithTheCPUDecoding(t *testing.T) {
 	}
 }
 
-// TestFirstOutputStallRetriesWithTheCPUDecodingOnTheSameGPU: a GPU run that
-// writes nothing quarantines its file, leaves the device running, and the
-// next run keeps that GPU's encoder with the CPU decoding.
-func TestFirstOutputStallRetriesWithTheCPUDecodingOnTheSameGPU(t *testing.T) {
+// TestFirstOutputStallRetriesWithTheCPUDecodingWithoutQuarantiningTheFile: a
+// GPU run that writes nothing is retried on that GPU's encoder with the CPU
+// decoding. The device keeps running, the file is not quarantined, and its
+// next session is planned on the GPU again.
+func TestFirstOutputStallRetriesWithTheCPUDecodingWithoutQuarantiningTheFile(t *testing.T) {
 	gpuRuns := filepath.Join(t.TempDir(), "gpu-runs")
 	// The GPU-decode run stalls; the CPU-decode run fails at once (no VAAPI
 	// here), so software finishes the package.
@@ -149,8 +150,8 @@ func TestFirstOutputStallRetriesWithTheCPUDecodingOnTheSameGPU(t *testing.T) {
 		t.Fatal(err)
 	}
 	awaitPackage(t, repository, 30*time.Second)
-	if breaker.Open(intelNode) || !breaker.FileExcluded("blob-8k") {
-		t.Fatalf("device open %t, file quarantined %t; want the file, not the GPU", breaker.Open(intelNode),
+	if breaker.Open(intelNode) || breaker.FileExcluded("blob-8k") {
+		t.Fatalf("device open %t, file quarantined %t; want neither", breaker.Open(intelNode),
 			breaker.FileExcluded("blob-8k"))
 	}
 	runs := capturedRuns(t, gpuRuns)
@@ -168,6 +169,7 @@ func TestFirstOutputStallRetriesWithTheCPUDecodingOnTheSameGPU(t *testing.T) {
 	if hardware, software := fixture.runs(t); hardware != 2 || software != 1 {
 		t.Fatalf("runs = %d hardware, %d software; want two GPU runs, then software", hardware, software)
 	}
+	assertPlannedOnTheGPU(t, breaker, "blob-8k")
 }
 
 // TestFallbacksGoStraightToSoftwareWithoutAProvenCPUDecodeGraph: a device
@@ -204,8 +206,9 @@ func TestFallbacksGoStraightToSoftwareWithoutAProvenCPUDecodeGraph(t *testing.T)
 				defer held()
 			}
 			if test.quarantined && breaker.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets,
-				Device: device, Trigger: hardwarestall.TriggerStallTimeout, File: hardwarestall.File{BlobID: "blob-8k"}}) {
-				t.Fatal("one file's stall paused the device")
+				Device: device, Trigger: hardwarestall.TriggerHardwareDecodeError,
+				File: hardwarestall.File{BlobID: "blob-8k"}}) {
+				t.Fatal("one file's decode error paused the device")
 			}
 			if test.paused {
 				breaker.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: device})

@@ -1675,10 +1675,9 @@ func (generator ffmpegGenerator) runDecodeUnder(ctx context.Context, watch decod
 		command.Stdout, command.Stderr = &output, &output
 		return command
 	})
-	// A watcher of this decode (a sprite pass's tile poll) can see the file
-	// quarantined, or the device paused, by this run's own stall and cancel
-	// ctx with that refusal before the run returns; the run's stall is still
-	// the outcome. Any other end of ctx (the job's) is not a stall.
+	// A watcher of this decode (a sprite pass's tile poll) can see the device
+	// paused by this run's own stall and cancel ctx with that refusal before
+	// the run returns; the run's stall is still the outcome. Any other end of ctx (the job's) is not a stall.
 	if stalled && (ctx.Err() == nil || errors.Is(context.Cause(ctx), errDecodePaused)) {
 		return nil, stalledDecodeError(what, watch.breaker.timeout())
 	}

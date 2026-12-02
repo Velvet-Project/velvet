@@ -51,7 +51,7 @@ func TestGPUQuarantineListAndDecisionsAreAdministrative(t *testing.T) {
 		Audit: db, Jobs: service, JobRecords: db, HardwareStall: breaker, GPUQuarantine: db})
 
 	if breaker.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: "cuda:0",
-		Trigger: hardwarestall.TriggerStallTimeout, Operation: hardwarestall.OperationStereoPreview,
+		Trigger: hardwarestall.TriggerHardwareDecodeError, Operation: hardwarestall.OperationStereoPreview,
 		Media: hardwarestall.Media{Codec: "hevc", Width: 8192, Height: 4096, BitDepth: 8, VR: true},
 		File:  hardwarestall.File{BlobID: blob}}) {
 		t.Fatal("one file's stall paused the device")
@@ -141,7 +141,7 @@ func TestGPUQuarantineListAndDecisionsAreAdministrative(t *testing.T) {
 	}
 	for _, file := range files {
 		breaker.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: "cuda:0",
-			Trigger: hardwarestall.TriggerStallTimeout, Operation: hardwarestall.OperationPreview,
+			Trigger: hardwarestall.TriggerHardwareDecodeError, Operation: hardwarestall.OperationPreview,
 			File: hardwarestall.File{BlobID: file}})
 	}
 	quarantine.Wait()
@@ -206,7 +206,7 @@ func TestGPUQuarantineListPagesAndFilters(t *testing.T) {
 	breaker.SetQuarantine(quarantine)
 	for _, location := range locations {
 		breaker.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: "cuda:0",
-			Trigger: hardwarestall.TriggerStallTimeout, Operation: hardwarestall.OperationPreview,
+			Trigger: hardwarestall.TriggerHardwareDecodeError, Operation: hardwarestall.OperationPreview,
 			File: hardwarestall.File{BlobID: location.BlobID}})
 	}
 	quarantine.Wait()
@@ -272,7 +272,7 @@ func TestAStoredRenderNodeRowMatchesItsRecoveredGPU(t *testing.T) {
 	legacy.SetQuarantine(legacyQuarantine)
 	for _, location := range locations {
 		legacy.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: node,
-			Trigger: hardwarestall.TriggerStallTimeout, Operation: hardwarestall.OperationPreview,
+			Trigger: hardwarestall.TriggerHardwareDecodeError, Operation: hardwarestall.OperationPreview,
 			File: hardwarestall.File{BlobID: location.BlobID}})
 	}
 	legacyQuarantine.Wait()

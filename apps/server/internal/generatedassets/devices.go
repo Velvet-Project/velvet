@@ -18,7 +18,7 @@ import (
 //   - not paused by the stall breaker, which is keyed per device, so a
 //     wedged Intel iGPU never stops an NVIDIA card on the same host;
 //   - not quarantined for this operation after repeated failures;
-//   - for a source file on the GPU quarantine list (a GPU stalled on it),
+//   - for a source file on the GPU quarantine list (a GPU reset's error on it),
 //     none at all: every one of its decodes is software;
 //   - one whose graph for this operation passed its capability probe on this
 //     FFmpeg build (graphProber), so a graph that fails disables only itself,

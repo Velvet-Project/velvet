@@ -12,8 +12,10 @@
 // (fingerprints, sprites, previews, thumbnails) and playback transcodes both
 // report a hardware run of theirs that stalls, and both obey the result.
 //
-// A stall one source file explains quarantines that file (see
-// Quarantine), not the device: the GPU keeps serving everything else. The
+// A stall one source file explains is that file's, not the device's: the
+// GPU keeps serving everything else. Only a strong decode error
+// (TriggerHardwareDecodeError) quarantines the file (see Quarantine); a run
+// that only timed out goes to software once and the file keeps the GPU. The
 // device pauses only on evidence that the GPU itself is unhealthy:
 //
 //   - DeviceFileThreshold different files stalling on it within
@@ -157,6 +159,15 @@ func fileAttributable(trigger string) bool {
 	return true
 }
 
+// fileQuarantinable reports whether a stall of this trigger keeps its file off
+// the GPU. Only a strong decode error (a GPU reset's trace) is evidence the file
+// breaks the GPU. A run that only timed out may have met a busy or slow GPU: it
+// moves to software, and its file still counts toward pausing the device, but
+// the file keeps the GPU for later runs.
+func fileQuarantinable(trigger string) bool {
+	return trigger == TriggerHardwareDecodeError
+}
+
 // Operations that run on a GPU (Stall.Operation).
 const (
 	OperationFingerprint       = "fingerprint"
@@ -202,7 +213,8 @@ type Stall struct {
 	// SessionID, SceneID and Stage are set for playback stalls.
 	SessionID, SceneID, Stage string
 	// File is the source file the run decoded, when the caller knows it: a
-	// stall it explains quarantines the file instead of pausing the device.
+	// stall it explains is the file's, not the device's (a strong decode
+	// error quarantines the file).
 	File File
 	// DistinctFiles, set on the cause of a device paused because
 	// DeviceFileThreshold files stalled on it within DeviceFileWindow, is how
@@ -259,7 +271,7 @@ type Breaker struct {
 	runStarts map[string]uint64
 	// fileStalls are, per device, the latest stall of each file within
 	// DeviceFileWindow.
-	fileStalls map[string]map[string]time.Time
+	fileStalls map[string]map[string]fileStallMark
 	// fileStallCheck, when set, is told of each file's stall that left its
 	// device running, so the device can be checked (SetFileStallCheck).
 	fileStallCheck func(Stall)
@@ -484,9 +496,10 @@ func (breaker *Breaker) DeviceRecovered(device string) bool {
 }
 
 // Trip reports a stalled hardware run and reports whether this call paused
-// its device. A stall stall.File explains quarantines that file and leaves
-// the device running, unless it is the DeviceFileThreshold-th different file
-// within DeviceFileWindow; any other stall pauses the device. Runs already
+// its device. A stall stall.File explains leaves the device running, unless
+// it is the DeviceFileThreshold-th different file within DeviceFileWindow;
+// any other stall pauses the device. Only a strong decode error quarantines
+// the file (fileQuarantinable). Runs already
 // on the device when it pauses stall on the same wedged GPU, so they neither
 // log again, nor extend the cooldown, nor quarantine their files; a
 // playback stall is still remembered as the last one.
@@ -514,18 +527,22 @@ func (breaker *Breaker) Trip(stall Stall) bool {
 	// at once.
 	var fileStall *FileStall
 	if stall.File.BlobID != "" && fileAttributable(stall.Trigger) {
-		fileStall = &FileStall{BlobID: stall.File.BlobID, SourceClass: SourceClass(stall.Media),
-			Media: stall.Media, Operation: stall.Operation, Device: stall.Device, Trigger: stall.Trigger,
-			Source: stall.Source, At: stall.At}
-		quarantine.observe(stall.File.BlobID)
-		files := breaker.countFileStallLocked(stall, now)
+		if fileQuarantinable(stall.Trigger) {
+			fileStall = &FileStall{BlobID: stall.File.BlobID, SourceClass: SourceClass(stall.Media),
+				Media: stall.Media, Operation: stall.Operation, Device: stall.Device, Trigger: stall.Trigger,
+				Source: stall.Source, At: stall.At}
+			quarantine.observe(stall.File.BlobID)
+		}
+		files := breaker.countFileStallLocked(stall, now, fileStall != nil)
 		if files < DeviceFileThreshold {
 			check := breaker.fileStallCheck
 			if check != nil {
 				breaker.checks.Add(1)
 			}
 			breaker.mu.Unlock()
-			quarantine.record(*fileStall)
+			if fileStall != nil {
+				quarantine.record(*fileStall)
+			}
 			if check != nil {
 				go func() {
 					defer breaker.checks.Done()
@@ -551,23 +568,34 @@ func (breaker *Breaker) Trip(stall Stall) bool {
 	return true
 }
 
+// fileStallMark is a file's latest stall on a device, and its latest stall
+// there that quarantined it (zero when none did).
+type fileStallMark struct {
+	at, quarantinedAt time.Time
+}
+
 // countFileStallLocked remembers stall's file on its device and returns how
 // many different files stalled on that device within DeviceFileWindow.
-func (breaker *Breaker) countFileStallLocked(stall Stall, now time.Time) int {
+// quarantined says whether this stall quarantined the file.
+func (breaker *Breaker) countFileStallLocked(stall Stall, now time.Time, quarantined bool) int {
 	if breaker.fileStalls == nil {
-		breaker.fileStalls = make(map[string]map[string]time.Time)
+		breaker.fileStalls = make(map[string]map[string]fileStallMark)
 	}
 	files := breaker.fileStalls[stall.Device]
 	if files == nil {
-		files = make(map[string]time.Time)
+		files = make(map[string]fileStallMark)
 		breaker.fileStalls[stall.Device] = files
 	}
-	files[stall.File.BlobID] = now
-	for blob, at := range files {
-		if now.Sub(at) >= DeviceFileWindow {
+	for blob, mark := range files {
+		if now.Sub(mark.at) >= DeviceFileWindow {
 			delete(files, blob)
 		}
 	}
+	mark := fileStallMark{at: now, quarantinedAt: files[stall.File.BlobID].quarantinedAt}
+	if quarantined {
+		mark.quarantinedAt = now
+	}
+	files[stall.File.BlobID] = mark
 	return len(files)
 }
 
@@ -596,10 +624,11 @@ func (breaker *Breaker) pauseLocked(stall Stall, now time.Time) []string {
 	// pause were probably the failing GPU's victims: they are marked so, for
 	// an administrator. A stall older than the window is
 	// not one of them, even when no later file stall pruned it (review round
-	// 2). The window starts again when the device is tried again.
+	// 2). The window starts again when the device is tried again. A file
+	// that only timed out was never quarantined, so it is not marked.
 	blobs := make([]string, 0, len(breaker.fileStalls[stall.Device]))
-	for blob, at := range breaker.fileStalls[stall.Device] {
-		if now.Sub(at) < DeviceFileWindow {
+	for blob, mark := range breaker.fileStalls[stall.Device] {
+		if !mark.quarantinedAt.IsZero() && now.Sub(mark.quarantinedAt) < DeviceFileWindow {
 			blobs = append(blobs, blob)
 		}
 	}

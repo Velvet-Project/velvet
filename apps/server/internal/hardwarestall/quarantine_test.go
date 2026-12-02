@@ -14,20 +14,71 @@ import (
 
 var heavyVR = Media{Codec: "hevc", Width: 8192, Height: 4096, BitDepth: 8, VR: true}
 
-// TestOneFileStallQuarantinesTheFileAndKeepsTheDevice is the owner's case: a
-// stereo preview of one 8K HEVC VR file outlives the stall timeout on a
-// healthy GPU. The file goes on the quarantine list; the GPU keeps serving
-// every other file, on every backend alike.
-func TestOneFileStallQuarantinesTheFileAndKeepsTheDevice(t *testing.T) {
+// timeoutTriggers are the stalls that only show a run went without output.
+var timeoutTriggers = []string{TriggerStallTimeout, TriggerJobDeadline, TriggerPlaybackFirstOutput,
+	TriggerPlaybackMidStream}
+
+// TestOneFileTimeoutKeepsTheFileAndTheDeviceOnTheGPU: a stereo preview of one
+// 8K HEVC VR file outlives the stall timeout on a healthy GPU, which may only
+// have been busy. The run goes to software; the device keeps running and is
+// checked, and the file stays on the GPU for later runs, on every backend.
+func TestOneFileTimeoutKeepsTheFileAndTheDeviceOnTheGPU(t *testing.T) {
+	for _, trigger := range timeoutTriggers {
+		for _, device := range []string{DeviceKey("vaapi", renderNode), DeviceKey("nvidia", cudaDevice),
+			DeviceKey("amf", "0"), DeviceKey("videotoolbox", ""), DeviceKey("v4l2m2m", "")} {
+			store := &memoryQuarantineStore{}
+			quarantine := NewQuarantine(store)
+			if err := quarantine.Load(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			breaker := New(0)
+			breaker.SetQuarantine(quarantine)
+			checked := make(chan Stall, 1)
+			breaker.SetFileStallCheck(func(stall Stall) { checked <- stall })
+			if breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: device, Trigger: trigger,
+				Operation: OperationStereoPreview, Media: heavyVR, File: File{BlobID: "blob-8k"},
+				Reason: "stereo preview decode still running after the stall timeout"}) {
+				t.Fatalf("%s on %s: one file's stall paused the device", trigger, device)
+			}
+			if breaker.Open(device) || len(breaker.State().Open) != 0 {
+				t.Fatalf("%s on %s: the device is paused: %+v", trigger, device, breaker.State())
+			}
+			select {
+			case stall := <-checked:
+				if stall.Device != device || stall.Operation != OperationStereoPreview {
+					t.Fatalf("%s on %s: checked %+v", trigger, device, stall)
+				}
+			case <-time.After(time.Second):
+				t.Fatalf("%s on %s: the device was not checked after the file's stall", trigger, device)
+			}
+			breaker.Wait()
+			if breaker.FileExcluded("blob-8k") || quarantine.Decision("blob-8k") != "" {
+				t.Fatalf("%s on %s: a timeout quarantined the file", trigger, device)
+			}
+			if counts := quarantine.Counts(); counts.Files != 0 || len(store.writes()) != 0 {
+				t.Fatalf("%s on %s: counts %+v, writes %v", trigger, device, counts, store.writes())
+			}
+			if status := breaker.Status(); strings.Contains(status, "kept off every GPU") {
+				t.Fatalf("%s on %s: status = %q", trigger, device, status)
+			}
+		}
+	}
+}
+
+// TestAStrongDecodeErrorQuarantinesTheFileAndKeepsTheDevice: a decode that
+// printed a GPU reset's trace is evidence the file breaks the GPU. The file
+// goes on the quarantine list; the GPU keeps serving every other file, on
+// every backend alike.
+func TestAStrongDecodeErrorQuarantinesTheFileAndKeepsTheDevice(t *testing.T) {
 	for _, device := range []string{DeviceKey("vaapi", renderNode), DeviceKey("nvidia", cudaDevice),
 		DeviceKey("amf", "0"), DeviceKey("videotoolbox", ""), DeviceKey("v4l2m2m", "")} {
 		breaker := New(0)
 		checked := make(chan Stall, 1)
 		breaker.SetFileStallCheck(func(stall Stall) { checked <- stall })
-		if breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: device, Trigger: TriggerStallTimeout,
+		if breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: device, Trigger: TriggerHardwareDecodeError,
 			Operation: OperationStereoPreview, Media: heavyVR, File: File{BlobID: "blob-8k"},
-			Reason: "stereo preview decode still running after the stall timeout"}) {
-			t.Fatalf("%s: one file's stall paused the device", device)
+			Reason: "Failed to sync surface"}) {
+			t.Fatalf("%s: one file's decode error paused the device", device)
 		}
 		if breaker.Open(device) || len(breaker.State().Open) != 0 {
 			t.Fatalf("%s: the device is paused: %+v", device, breaker.State())
@@ -41,13 +92,82 @@ func TestOneFileStallQuarantinesTheFileAndKeepsTheDevice(t *testing.T) {
 				t.Fatalf("%s: checked %+v", device, stall)
 			}
 		case <-time.After(time.Second):
-			t.Fatalf("%s: the device was not checked after the file's stall", device)
+			t.Fatalf("%s: the device was not checked after the file's decode error", device)
 		}
 		if counts := breaker.Quarantine().Counts(); counts.Files != 1 || counts.AwaitingReview != 1 {
 			t.Fatalf("%s: counts = %+v", device, counts)
 		}
 		if status := breaker.Status(); !strings.Contains(status, "1 files are kept off every GPU") {
 			t.Fatalf("%s: status = %q", device, status)
+		}
+	}
+}
+
+// TestTimeoutsPauseTheDeviceWithoutQuarantiningTheirFiles: three different
+// files timing out on one device within the window still pause it, but none
+// of them is quarantined or marked "GPU was failing", and a file an
+// administrator allowed stays allowed. In a mixed window only the file with a
+// strong decode error is marked.
+func TestTimeoutsPauseTheDeviceWithoutQuarantiningTheirFiles(t *testing.T) {
+	for _, trigger := range timeoutTriggers {
+		store := &memoryQuarantineStore{stored: map[string]QuarantineEntry{
+			"blob-allowed": {Decision: DecisionAllowGPU, Revision: 1, Device: renderNode}}}
+		quarantine, breaker := fastQuarantine(store)
+		for index, blob := range []string{"blob-allowed", "blob-b", "blob-c"} {
+			paused := breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: trigger,
+				Operation: OperationPreview, File: File{BlobID: blob}})
+			if paused != (index == 2) {
+				t.Fatalf("%s: stall %d of %s paused %t", trigger, index+1, blob, paused)
+			}
+		}
+		breaker.Wait()
+		if state := breaker.State(); len(state.Open) != 1 || state.Open[0].Cause.DistinctFiles != 3 {
+			t.Fatalf("%s: state = %+v", trigger, state)
+		}
+		for _, blob := range []string{"blob-allowed", "blob-b", "blob-c"} {
+			if quarantine.Excluded(blob) {
+				t.Fatalf("%s: %s is off the GPU (%s)", trigger, blob, quarantine.Decision(blob))
+			}
+		}
+		if store.row("blob-allowed").Decision != DecisionAllowGPU || len(store.writes()) != 0 || len(store.order) != 0 {
+			t.Fatalf("%s: stored %+v, writes %v, order %v", trigger, store.row("blob-allowed"), store.writes(), store.order)
+		}
+		if counts := quarantine.Counts(); counts.Files != 0 || counts.GPUFailing != 0 {
+			t.Fatalf("%s: counts = %+v", trigger, counts)
+		}
+	}
+
+	// A memory-only list marks nothing either.
+	breaker := New(0)
+	for _, blob := range []string{"blob-a", "blob-b", "blob-c"} {
+		breaker.Trip(Stall{Source: SourcePlayback, Device: renderNode, Trigger: TriggerPlaybackFirstOutput,
+			Operation: OperationPlaybackTranscode, File: File{BlobID: blob}})
+	}
+	breaker.Wait()
+	if !breaker.Open(renderNode) || breaker.FileExcluded("blob-a") || breaker.Quarantine().Counts().Files != 0 {
+		t.Fatalf("memory only: open %t, blob-a excluded %t, counts %+v", breaker.Open(renderNode),
+			breaker.FileExcluded("blob-a"), breaker.Quarantine().Counts())
+	}
+
+	// One strong decode error and two timeouts: the device pauses and only
+	// the decode error's file is marked.
+	store := &memoryQuarantineStore{}
+	quarantine, breaker := fastQuarantine(store)
+	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerHardwareDecodeError,
+		Operation: OperationPreview, File: File{BlobID: "blob-reset"}})
+	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerStallTimeout,
+		Operation: OperationPreview, File: File{BlobID: "blob-b"}})
+	if !breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerJobDeadline,
+		Operation: OperationFingerprint, File: File{BlobID: "blob-c"}}) {
+		t.Fatal("mixed: the third file did not pause the device")
+	}
+	breaker.Wait()
+	if got := quarantine.Decision("blob-reset"); got != DecisionGPUFailing || store.row("blob-reset").Decision != got {
+		t.Fatalf("mixed: blob-reset = %s, stored %+v", got, store.row("blob-reset"))
+	}
+	for _, blob := range []string{"blob-b", "blob-c"} {
+		if quarantine.Excluded(blob) || store.row(blob) != (QuarantineEntry{}) {
+			t.Fatalf("mixed: %s excluded %t, stored %+v", blob, quarantine.Excluded(blob), store.row(blob))
 		}
 	}
 }
@@ -298,7 +418,7 @@ func TestQuarantineWritesThroughLoadsAndFollowsDecisions(t *testing.T) {
 	quarantine := NewQuarantine(store)
 	breaker := New(0)
 	breaker.SetQuarantine(quarantine)
-	breaker.Trip(Stall{Source: SourcePlayback, Device: renderNode, Trigger: TriggerPlaybackFirstOutput,
+	breaker.Trip(Stall{Source: SourcePlayback, Device: renderNode, Trigger: TriggerHardwareDecodeError,
 		Operation: OperationPlaybackTranscode, Media: heavyVR, File: File{BlobID: "blob-8k"}})
 	quarantine.Wait()
 	if len(store.stalls) != 1 || store.stalls[0].SourceClass != "hevc-8bit-beyond_uhd-vr" ||
@@ -323,9 +443,9 @@ func TestQuarantineWritesThroughLoadsAndFollowsDecisions(t *testing.T) {
 	if quarantine.Excluded("blob-8k") {
 		t.Fatal("allow GPU did not release the file")
 	}
-	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerStallTimeout,
+	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerHardwareDecodeError,
 		File: File{BlobID: "blob-8k"}})
-	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerStallTimeout,
+	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerHardwareDecodeError,
 		File: File{BlobID: "blob-kept"}})
 	quarantine.Wait()
 	if !quarantine.Excluded("blob-8k") || len(store.stalls) != 3 || store.stored["blob-8k"].Decision != DecisionPending {
@@ -344,7 +464,7 @@ func TestAStallDuringADecisionIsNotUndone(t *testing.T) {
 	quarantine := NewQuarantine(store)
 	breaker := New(0)
 	breaker.SetQuarantine(quarantine)
-	stall := Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerStallTimeout,
+	stall := Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerHardwareDecodeError,
 		File: File{BlobID: "blob-8k"}}
 	breaker.Trip(stall)
 	quarantine.Wait()
@@ -385,7 +505,7 @@ func TestAStallBeforeADecisionIsWrittenBeforeIt(t *testing.T) {
 	}
 	breaker := New(0)
 	breaker.SetQuarantine(quarantine)
-	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerStallTimeout,
+	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerHardwareDecodeError,
 		File: File{BlobID: "blob-8k"}})
 	if _, err := quarantine.Decide(context.Background(), DecisionAllowGPU,
 		[]string{"blob-8k"}, decideIn(store, DecisionAllowGPU, "blob-8k")); err != nil {
@@ -467,7 +587,7 @@ func newFailingFixture(t *testing.T) failingFixture {
 }
 
 func (fixture failingFixture) stall(blob string) bool {
-	return fixture.breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerStallTimeout,
+	return fixture.breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerHardwareDecodeError,
 		Operation: OperationPreview, File: File{BlobID: blob}})
 }
 
@@ -587,7 +707,7 @@ func TestWithoutARecoveryCheckFilesWaitForAnAdministrator(t *testing.T) {
 	breaker := New(30 * time.Minute)
 	breaker.SetClock(func() time.Time { return now })
 	for _, blob := range []string{"blob-a", "blob-b", "blob-c"} {
-		breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerStallTimeout,
+		breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerHardwareDecodeError,
 			File: File{BlobID: blob}})
 	}
 	now = now.Add(31 * time.Minute)
@@ -677,7 +797,7 @@ func TestKeepOnCPUStaysThroughAStallDuringItsSave(t *testing.T) {
 			breaker := New(0)
 			breaker.SetQuarantine(quarantine)
 			stall := func(blob string) {
-				breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerStallTimeout,
+				breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerHardwareDecodeError,
 					File: File{BlobID: blob}})
 			}
 			stall("blob-8k")
@@ -759,12 +879,12 @@ func fastQuarantine(store *memoryQuarantineStore) (*Quarantine, *Breaker) {
 // stallAlone stalls blob on a device of its own, so no device sees three
 // files.
 func stallAlone(breaker *Breaker, blob string) {
-	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: "cuda:" + blob, Trigger: TriggerStallTimeout,
+	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: "cuda:" + blob, Trigger: TriggerHardwareDecodeError,
 		Operation: OperationPreview, File: File{BlobID: blob}})
 }
 
 func stallOn(breaker *Breaker, blob string) {
-	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerStallTimeout,
+	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerHardwareDecodeError,
 		Operation: OperationPreview, File: File{BlobID: blob}})
 }
 
@@ -885,7 +1005,7 @@ func TestAFailedReStallThenAllowGPUAgain(t *testing.T) {
 	for index := range 5000 {
 		stallAlone(breaker, fmt.Sprintf("blob-%d", index))
 	}
-	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: "cuda:re-stall", Trigger: TriggerStallTimeout,
+	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: "cuda:re-stall", Trigger: TriggerHardwareDecodeError,
 		File: File{BlobID: "blob-8k"}})
 	// The mirror's decision is what the store holds; the unwritten stall
 	// keeps the file excluded meanwhile.
@@ -914,7 +1034,7 @@ func TestAFailedReStallThenAllowGPUAgain(t *testing.T) {
 	store.mu.Lock()
 	store.failStalls = map[string]int{"blob-8k": 1}
 	store.mu.Unlock()
-	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: "cuda:re-stall-2", Trigger: TriggerStallTimeout,
+	breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: "cuda:re-stall-2", Trigger: TriggerHardwareDecodeError,
 		File: File{BlobID: "blob-8k"}})
 	breaker.Shutdown()
 	restarted := NewQuarantine(store)
@@ -1458,7 +1578,7 @@ func TestAStallDuringTheFailingGPUMarkKeepsTheLabel(t *testing.T) {
 	}
 	stallOn(breaker, "blob-a")
 	stallOn(breaker, "blob-b") // its write fails: dirty
-	if !breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerStallTimeout,
+	if !breaker.Trip(Stall{Source: SourceGeneratedAssets, Device: renderNode, Trigger: TriggerHardwareDecodeError,
 		Operation: OperationPreview, File: File{BlobID: "blob-c"}}) {
 		t.Fatal("the third file did not pause the device")
 	}

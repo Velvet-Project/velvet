@@ -161,7 +161,8 @@ func (breaker *hardwareDecodeBreaker) open(device string) bool {
 
 // trip reports a stall to the breaker and reports whether it paused the
 // device. The decode's file, when ctx works on one (hardwarestall.WithFile,
-// set by Service.Run), is quarantined instead when the stall is its fault.
+// set by Service.Run), takes the blame instead of the device; only a strong
+// decode error quarantines it.
 // Decodes already running when the device pauses stall on the
 // same wedged GPU, so they neither log again nor extend the cooldown. A
 // stall at the stall timeout records that timeout.
@@ -540,8 +541,8 @@ func (watch decodeWatch) run(ctx context.Context, build func(context.Context) *e
 				if watch.progress != nil {
 					reason = "made no progress for the stall timeout"
 				}
-				// A stall one file explains quarantines it and leaves the
-				// device (and its speed measurements) alone.
+				// A stall one file explains leaves the device (and its
+				// speed measurements) alone, and the file on the GPU.
 				if watch.breaker.trip(ctx, watch.stall(reason, hardwarestall.TriggerStallTimeout)) && watch.stalled != nil {
 					watch.stalled() // takes only the prober's lock
 				}

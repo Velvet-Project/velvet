@@ -21,16 +21,70 @@ import (
 var backgroundDecodeTypes = []string{string(storage.SeekAssetVideo), string(storage.SeekAssetSprite),
 	string(storage.SeekAssetPreview), string(storage.SeekAssetStereoPreview)}
 
-// TestOneFilesStallQuarantinesTheFileNotTheDevice holds on every
-// vendor alike: a seek video of one heavy file stalls on a healthy GPU. The
-// file goes on the quarantine list and every one of its background decodes,
-// and any cover or rendition plan, is software on every GPU; every other
-// file keeps the same GPU, which is not paused and whose speed measurements
-// are left alone.
-func TestOneFilesStallQuarantinesTheFileNotTheDevice(t *testing.T) {
+// TestOneFilesStallFallsBackAndKeepsTheFileAndTheDeviceOnTheGPU holds on
+// every vendor alike: a seek video of one heavy file stalls on a healthy GPU,
+// which may only have been busy. That run goes to software; the GPU is not
+// paused and its speed measurements are left alone, and the file is not
+// quarantined: its next decodes plan the GPU as before.
+func TestOneFilesStallFallsBackAndKeepsTheFileAndTheDeviceOnTheGPU(t *testing.T) {
 	captureWarnings(t)
 	shortKillGrace(t, 100*time.Millisecond)
 	stalled := writeStalledFFmpeg(t)
+	for _, device := range []Capability{fakeNVIDIA, fakeIntel} {
+		t.Run(device.Backend, func(t *testing.T) {
+			shared := hardwarestall.New(0)
+			service, _ := newTwoDeviceService(t, Config{HardwareStall: shared,
+				HardwareDecodeStallTimeout: 200 * time.Millisecond})
+			heavy := hardwarestall.WithFile(context.Background(), hardwarestall.File{BlobID: "blob-8k"})
+			before := planDevice(service.hardwareDecodePlan(heavy, string(storage.SeekAssetPreview)))
+			if before == "software" {
+				t.Fatal("the heavy file planned software before any stall")
+			}
+
+			generator := service.hardwareGenerator(backgroundCandidate{capability: device,
+				backend: hwgraph.Backend(device.Backend)})
+			generator.path = stalled
+			demoted := false
+			generator.onStall = func() { demoted = true }
+			if err := generator.runSeekVideo(heavy, []string{"-i", "in.mp4"}); !errors.Is(err, errHardwareDecodeStalled) {
+				t.Fatalf("stalled seek video: %v; want a stall software redoes", err)
+			}
+			key := hardwarestall.DeviceKey(device.Backend, device.RuntimeSelector)
+			if shared.Open(key) || demoted {
+				t.Fatalf("one file's stall paused %s (open %t) or demoted its measurements (%t)", key,
+					shared.Open(key), demoted)
+			}
+			shared.Wait()
+			if shared.FileExcluded("blob-8k") || shared.Quarantine().Counts().Files != 0 {
+				t.Fatal("a stall quarantined the file")
+			}
+			if got := planDevice(service.hardwareDecodePlan(heavy, string(storage.SeekAssetPreview))); got != before {
+				t.Fatalf("the file's next preview plan = %s; want %s as before the stall", got, before)
+			}
+			for _, assetType := range []string{"thumbnail", "transcoded_rendition"} {
+				if allowed, reason := service.plannerDeviceRule(heavy, assetType)(device); !allowed {
+					t.Fatalf("%s rule refused the file after its stall: %q", assetType, reason)
+				}
+			}
+		})
+	}
+}
+
+// TestOneFilesDecodeErrorQuarantinesTheFileNotTheDevice holds on every
+// vendor alike: a seek video of one heavy file fails with a GPU reset's
+// error on a healthy GPU. The file goes on the quarantine list and every one
+// of its background decodes, and any cover or rendition plan, is software on
+// every GPU; every other file keeps the same GPU, which is not paused and
+// whose speed measurements are left alone.
+func TestOneFilesDecodeErrorQuarantinesTheFileNotTheDevice(t *testing.T) {
+	captureWarnings(t)
+	shortKillGrace(t, 100*time.Millisecond)
+	failing := filepath.Join(t.TempDir(), "ffmpeg")
+	if err := os.WriteFile(failing, []byte("#!/bin/sh\n"+
+		"echo '[AVHWFramesContext @ 0x1] Failed to sync surface 0x12: 1 (operation failed).' >&2\nexit 1\n"),
+		0o700); err != nil {
+		t.Fatal(err)
+	}
 	for _, device := range []Capability{fakeNVIDIA, fakeIntel} {
 		t.Run(device.Backend, func(t *testing.T) {
 			shared := hardwarestall.New(0)
@@ -42,15 +96,16 @@ func TestOneFilesStallQuarantinesTheFileNotTheDevice(t *testing.T) {
 
 			generator := service.hardwareGenerator(backgroundCandidate{capability: device,
 				backend: hwgraph.Backend(device.Backend)})
-			generator.path = stalled
+			generator.path = failing
 			demoted := false
 			generator.onStall = func() { demoted = true }
-			if err := generator.runSeekVideo(heavy, []string{"-i", "in.mp4"}); !errors.Is(err, errHardwareDecodeStalled) {
-				t.Fatalf("stalled seek video: %v", err)
+			if err := generator.runSeekVideo(heavy, []string{"-i", "in.mp4"}); !errors.Is(err, errHardwareDecodeError) ||
+				!errors.Is(err, errHardwareDecodeStalled) {
+				t.Fatalf("seek video with a GPU reset error: %v", err)
 			}
 			key := hardwarestall.DeviceKey(device.Backend, device.RuntimeSelector)
 			if shared.Open(key) || demoted {
-				t.Fatalf("one file's stall paused %s (open %t) or demoted its measurements (%t)", key,
+				t.Fatalf("one file's decode error paused %s (open %t) or demoted its measurements (%t)", key,
 					shared.Open(key), demoted)
 			}
 			if !shared.FileExcluded("blob-8k") || shared.FileExcluded("blob-1080p") {
@@ -62,7 +117,7 @@ func TestOneFilesStallQuarantinesTheFileNotTheDevice(t *testing.T) {
 				}
 			}
 			if got := planDevice(service.hardwareDecodePlan(other, string(storage.SeekAssetPreview))); got != before {
-				t.Fatalf("another file's preview plan = %s; want %s as before the stall", got, before)
+				t.Fatalf("another file's preview plan = %s; want %s as before the error", got, before)
 			}
 			for _, assetType := range []string{"thumbnail", "transcoded_rendition"} {
 				if allowed, reason := service.plannerDeviceRule(heavy, assetType)(device); allowed ||
@@ -78,21 +133,25 @@ func TestOneFilesStallQuarantinesTheFileNotTheDevice(t *testing.T) {
 }
 
 // TestADriverThatHoldsAKilledDecodePausesTheDevice: a stalled decode whose
-// FFmpeg never exits is the driver's, whichever file it was decoding.
+// FFmpeg never exits is the driver's, whichever file it was decoding. The
+// stall alone neither pauses the device nor quarantines the file.
 func TestADriverThatHoldsAKilledDecodePausesTheDevice(t *testing.T) {
 	captureWarnings(t)
 	shared := hardwarestall.New(0)
 	breaker := &hardwareDecodeBreaker{shared: shared}
 	stall := hardwarestall.Stall{Device: "cuda:0", Trigger: hardwarestall.TriggerStallTimeout,
 		Operation: hardwarestall.OperationPreview, File: hardwarestall.File{BlobID: "blob-8k"}}
-	if breaker.trip(context.Background(), stall) || !shared.FileExcluded("blob-8k") {
-		t.Fatal("the stall itself did not quarantine the file")
+	if breaker.trip(context.Background(), stall) || shared.Open("cuda:0") || shared.FileExcluded("blob-8k") {
+		t.Fatal("the stall alone paused the device or quarantined the file")
 	}
 	breaker.tripAbandoned(stall)
 	state := shared.State()
 	if len(state.Open) != 1 || state.Open[0].Device != "cuda:0" ||
 		state.Open[0].Cause.Trigger != hardwarestall.TriggerProcessAbandoned {
 		t.Fatalf("state = %+v", state)
+	}
+	if shared.FileExcluded("blob-8k") {
+		t.Fatal("the driver's fault quarantined the file")
 	}
 }
 
@@ -208,7 +267,7 @@ func TestARecoveredGPUIsSaidToHaveRecovered(t *testing.T) {
 			key := hardwarestall.DeviceKey(fakeIntel.Backend, fakeIntel.RuntimeSelector)
 			for _, blob := range []string{"blob-a", "blob-b", "blob-c"} {
 				shared.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: key,
-					Backend: "vaapi", Trigger: hardwarestall.TriggerStallTimeout,
+					Backend: "vaapi", Trigger: hardwarestall.TriggerHardwareDecodeError,
 					Operation: hardwarestall.OperationSprite, File: hardwarestall.File{BlobID: blob}})
 			}
 			shared.Wait()
@@ -293,7 +352,7 @@ func TestEveryHardwareLaunchObeysALaterQuarantine(t *testing.T) {
 	captureWarnings(t)
 	breaker := &hardwareDecodeBreaker{}
 	heavy := hardwarestall.WithFile(context.Background(), hardwarestall.File{BlobID: "blob-8k"})
-	breaker.trip(heavy, hardwarestall.Stall{Device: "cuda:0", Trigger: hardwarestall.TriggerStallTimeout,
+	breaker.trip(heavy, hardwarestall.Stall{Device: "cuda:0", Trigger: hardwarestall.TriggerHardwareDecodeError,
 		Operation: hardwarestall.OperationPreview})
 	if !breaker.fileExcluded(heavy) || breaker.open("/dev/dri/renderD128") {
 		t.Fatal("the file is not quarantined, or the device is paused")
@@ -358,7 +417,7 @@ func TestAJobPlannedBeforeItsFileWasQuarantinedFinishesInSoftware(t *testing.T) 
 		{Name: "software", Generator: generatedAssetGeneratorStub{payload: []byte("jpeg fallback")}},
 	}}, results: &results, quarantine: func() {
 		shared.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: "cuda:0",
-			Trigger: hardwarestall.TriggerStallTimeout, File: hardwarestall.File{BlobID: "blob-8k"}})
+			Trigger: hardwarestall.TriggerHardwareDecodeError, File: hardwarestall.File{BlobID: "blob-8k"}})
 	}}
 	service := NewWithPlanner(repository, Config{PersistentRoot: t.TempDir(), HardwareStall: shared}, planner)
 	asset, err := service.Run(context.Background(), "asset-1", "job-1")
@@ -398,7 +457,7 @@ func TestRecoveryProbesAGraphThatFailedItsRecheck(t *testing.T) {
 	fake.fail["vaapi/sprite_tile"] = true
 	fake.mu.Unlock()
 	shared.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: key, Backend: "vaapi",
-		Trigger: hardwarestall.TriggerStallTimeout, Operation: hardwarestall.OperationSprite,
+		Trigger: hardwarestall.TriggerHardwareDecodeError, Operation: hardwarestall.OperationSprite,
 		File: hardwarestall.File{BlobID: "blob-a"}})
 	shared.Wait()
 	if !shared.Open(key) || shared.Quarantine().Decision("blob-a") != hardwarestall.DecisionGPUFailing {
@@ -433,7 +492,7 @@ func TestStartupProbesSayWhichFailingGPUHasRecovered(t *testing.T) {
 	shared.SetQuarantine(quarantine)
 	for blob, device := range map[string]string{"blob-intel": intel, "blob-nvidia": nvidia} {
 		shared.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: device,
-			Trigger: hardwarestall.TriggerStallTimeout, File: hardwarestall.File{BlobID: blob}})
+			Trigger: hardwarestall.TriggerHardwareDecodeError, File: hardwarestall.File{BlobID: blob}})
 		shared.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: device,
 			Trigger: hardwarestall.TriggerProbeTimeout})
 	}
@@ -488,7 +547,7 @@ func TestAGPUThisProcessNeverSawPassIsCheckedInFullAfterItsCooldown(t *testing.T
 			}
 			for _, blob := range []string{"blob-a", "blob-b", "blob-c"} {
 				shared.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: key,
-					Backend: "vaapi", Trigger: hardwarestall.TriggerStallTimeout,
+					Backend: "vaapi", Trigger: hardwarestall.TriggerHardwareDecodeError,
 					Operation: hardwarestall.OperationSprite, File: hardwarestall.File{BlobID: blob}})
 			}
 			shared.Wait()

@@ -984,8 +984,9 @@ func TestASpriteSinglePassStopsWhenItsFileIsQuarantined(t *testing.T) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	shared.Trip(hardwarestall.Stall{Device: "/dev/dri/renderD128", Trigger: hardwarestall.TriggerStallTimeout,
-		Operation: hardwarestall.OperationPreview, Reason: "a sibling decode stalled", File: hardwarestall.File{BlobID: "blob-8k"}})
+	shared.Trip(hardwarestall.Stall{Device: "/dev/dri/renderD128", Trigger: hardwarestall.TriggerHardwareDecodeError,
+		Operation: hardwarestall.OperationPreview, Reason: "a sibling decode failed: Failed to sync surface",
+		File: hardwarestall.File{BlobID: "blob-8k"}})
 	if !shared.FileExcluded("blob-8k") || shared.Open("/dev/dri/renderD128") {
 		t.Fatal("the trip did not quarantine only the file")
 	}

@@ -16,12 +16,12 @@ type hardwareStallStatusResponse struct {
 	PausedDevices     []pausedHardwareDeviceResponse `json:"pausedDevices"`
 	LastStall         *hardwareStallEventResponse    `json:"lastStall"`
 	LastPlaybackStall *hardwareStallEventResponse    `json:"lastPlaybackStall"`
-	// QuarantinedFiles are the files kept off every GPU after a stall on
-	// them; QuarantineAwaitingReview those no administrator has
-	// decided on yet.
+	// QuarantinedFiles are the files kept off every GPU after a strong
+	// decode error on them; QuarantineAwaitingReview those no administrator
+	// has decided on yet.
 	QuarantinedFiles         int `json:"quarantinedFiles"`
 	QuarantineAwaitingReview int `json:"quarantineAwaitingReview"`
-	// QuarantineGPUFailing are the quarantined files that stalled on a GPU
+	// QuarantineGPUFailing are the quarantined files that failed on a GPU
 	// found failing, waiting for an administrator.
 	QuarantineGPUFailing int `json:"quarantineGpuFailing"`
 	// QuarantineListNotLoaded is set while the stored list has not loaded

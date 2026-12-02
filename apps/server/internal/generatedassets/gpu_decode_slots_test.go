@@ -246,8 +246,9 @@ func TestADecodeThatWaitedForItsSlotIsCheckedAgain(t *testing.T) {
 				Operation: hardwarestall.OperationSprite, Reason: "a sprite tile stalled"})
 		}, errDecodePaused},
 		{"file quarantined", func(shared *hardwarestall.Breaker) {
-			shared.Trip(hardwarestall.Stall{Device: "/dev/dri/renderD128", Trigger: hardwarestall.TriggerStallTimeout,
-				Operation: hardwarestall.OperationSprite, File: hardwarestall.File{BlobID: "blob-8k"}})
+			shared.Trip(hardwarestall.Stall{Device: "/dev/dri/renderD128",
+				Trigger: hardwarestall.TriggerHardwareDecodeError, Operation: hardwarestall.OperationSprite,
+				File: hardwarestall.File{BlobID: "blob-8k"}})
 		}, errFileGPUQuarantined},
 	}
 	for _, launch := range launches {

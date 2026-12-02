@@ -13,15 +13,17 @@ import (
 )
 
 // The GPU quarantine list: "one heavy file
-// stalling ... should get marked into a list for manual approval". A stall
-// that one source file explains (one 8K HEVC VR file too heavy for a healthy
-// GPU) quarantines that file, not the device. Every GPU then refuses it:
+// stalling ... should get marked into a list for manual approval". A strong
+// decode error that one source file explains (a GPU reset's trace,
+// TriggerHardwareDecodeError) quarantines that file, not the device; a run
+// that only timed out goes to software once and the file keeps the GPU.
+// Every GPU then refuses a quarantined file:
 // its previews, sprites, covers and seek videos run in software on their
 // usual budgets, and playback of it transcodes in software, at a rung
 // software can keep up with, when it cannot play directly. The rest of the
 // GPU's work goes on. An administrator reviews the list: "allow GPU again"
-// releases the file (a new stall brings it straight back, its count one
-// higher), "keep on CPU" is the final answer. Entries are added without any
+// releases the file (a new decode error brings it straight back, its count
+// one higher), "keep on CPU" is the final answer. Entries are added without any
 // approval; every decision is audited.
 //
 // The list lives in the database and is mirrored here, so the hot paths

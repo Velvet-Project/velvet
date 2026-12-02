@@ -16,8 +16,8 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 )
 
-// The GPU quarantine list: files a GPU stalled on, kept off
-// every GPU until an administrator allows them again. The system adds them
+// The GPU quarantine list: files a GPU failed on with a strong decode error,
+// kept off every GPU until an administrator allows them again. The system adds them
 // (hardwarestall.Quarantine writes through here); only decisions are made
 // by people, and each is audited in the same transaction.
 

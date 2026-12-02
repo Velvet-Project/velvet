@@ -3,7 +3,10 @@ package storage
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
+
+	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 )
 
 // gpuQuarantineRound0SQL is gpu_file_quarantine as migrationGPUFileQuarantine
@@ -127,5 +130,100 @@ func TestGPUFileQuarantineRepairUpgradesTheFirstVersion(t *testing.T) {
 	entries, _, err := database.ListGPUQuarantine(ctx, GPUQuarantinePage{Decision: "gpu_failing"})
 	if err != nil || len(entries) != 1 || entries[0].Stalls != 4 {
 		t.Fatalf("the upgraded list = %+v, %v", entries, err)
+	}
+}
+
+// TestGPUQuarantineTimeoutReleaseFreesFilesASingleTimeoutListed: only a
+// strong decode error keeps a file off the GPU now. The release deletes the
+// rows the system listed for one timeout that no administrator decided, and
+// keeps every decision, every decode error and every file that stalled more
+// than once.
+func TestGPUQuarantineTimeoutReleaseFreesFilesASingleTimeoutListed(t *testing.T) {
+	ctx := context.Background()
+	config := Config{DSN: testDSN(t)}
+	database, err := Open(ctx, config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if database != nil {
+			_ = database.Close()
+		}
+	})
+	rows := []struct {
+		name, decision, trigger string
+		count                   int
+		released                bool
+	}{
+		{"pending-stall-timeout", "pending", hardwarestall.TriggerStallTimeout, 1, true},
+		{"pending-job-deadline", "pending", hardwarestall.TriggerJobDeadline, 1, true},
+		{"failing-first-output", "gpu_failing", hardwarestall.TriggerPlaybackFirstOutput, 1, true},
+		{"failing-mid-stream", "gpu_failing", hardwarestall.TriggerPlaybackMidStream, 1, true},
+		{"kept-on-cpu", "keep_cpu", hardwarestall.TriggerStallTimeout, 1, false},
+		{"allowed", "allow_gpu", hardwarestall.TriggerPlaybackFirstOutput, 1, false},
+		{"decode-error", "pending", hardwarestall.TriggerHardwareDecodeError, 1, false},
+		{"failing-decode-error", "gpu_failing", hardwarestall.TriggerHardwareDecodeError, 1, false},
+		{"stalled-twice", "pending", hardwarestall.TriggerStallTimeout, 2, false},
+	}
+	library, err := database.CreateLibrary(ctx, CreateLibraryParams{Name: "Quarantine release"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := database.CreateLibrarySource(ctx, CreateLibrarySourceParams{LibraryID: library.ID,
+		Name: "Release", Kind: LibrarySourceKindFilesystem, Locator: t.TempDir(), Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := make([]ObservedFile, 0, len(rows))
+	for index, row := range rows {
+		files = append(files, ObservedFile{LibraryID: library.ID, SourceID: source.ID,
+			RelativePath: row.name + ".mp4", SHA256: fmt.Sprintf("%064x", index+1), Size: 42})
+	}
+	if err := database.CommitObservedFiles(ctx, files); err != nil {
+		t.Fatal(err)
+	}
+	locations, err := database.ListFileLocations(ctx, library.ID)
+	if err != nil || len(locations) != len(rows) {
+		t.Fatalf("locations = %v, %v", locations, err)
+	}
+	blobs := map[string]string{}
+	for _, location := range locations {
+		blobs[strings.TrimSuffix(location.RelativePath, ".mp4")] = location.BlobID
+	}
+	for index, row := range rows {
+		blob := blobs[row.name]
+		if _, err := database.RecordGPUFileStall(ctx, hardwarestall.FileStall{BlobID: blob, Operation: "preview",
+			Device: "cuda:0", Trigger: row.trigger, Source: hardwarestall.SourceGeneratedAssets,
+			Revision: int64(index + 1), Count: row.count}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := database.sql.ExecContext(ctx, database.bind(`UPDATE gpu_file_quarantine SET decision = ?
+			WHERE blob_id = ?`), row.decision, blob); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := database.sql.ExecContext(ctx, fmt.Sprintf(`DELETE FROM schema_migrations WHERE version >= %d`,
+		migrationGPUQuarantineTimeoutRelease)); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Close(); err != nil {
+		t.Fatal(err)
+	}
+	database, err = Open(ctx, config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, _, err := database.GPUQuarantineState(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows {
+		entry, listed := state[blobs[row.name]]
+		if listed == row.released {
+			t.Errorf("%s: listed %t after the release; want %t", row.name, listed, !row.released)
+		}
+		if listed && entry.Decision != row.decision {
+			t.Errorf("%s: decision %s after the release; want %s", row.name, entry.Decision, row.decision)
+		}
 	}
 }

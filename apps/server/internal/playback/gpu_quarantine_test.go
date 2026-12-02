@@ -30,16 +30,40 @@ func quarantineGraph(blob string) storage.CanonicalSceneGraph {
 						Available: true, SourceEnabled: true}}}}}}}}}}
 }
 
-// quarantinedBreaker is a breaker whose quarantine holds blob.
+// quarantinedBreaker is a breaker whose quarantine holds blob, after a strong
+// decode error (only that quarantines a file).
 func quarantinedBreaker(t *testing.T, blob string) *hardwarestall.Breaker {
 	t.Helper()
 	breaker := hardwarestall.New(0)
 	if breaker.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: intelNode,
-		Trigger: hardwarestall.TriggerStallTimeout, Operation: hardwarestall.OperationStereoPreview,
+		Trigger: hardwarestall.TriggerHardwareDecodeError, Operation: hardwarestall.OperationStereoPreview,
 		File: hardwarestall.File{BlobID: blob}}) {
-		t.Fatal("one file's stall paused the device")
+		t.Fatal("one file's decode error paused the device")
+	}
+	if !breaker.FileExcluded(blob) {
+		t.Fatal("the decode error did not quarantine the file")
 	}
 	return breaker
+}
+
+// assertPlannedOnTheGPU fails unless a new session of blob, planned with
+// breaker, converts on a GPU with no quarantine reason.
+func assertPlannedOnTheGPU(t *testing.T, breaker *hardwarestall.Breaker, blob string) {
+	t.Helper()
+	graph := quarantineGraph(blob)
+	catalog := &sessionCatalogStub{graph: graph}
+	service := New(catalog, hardwareCapabilitySource{})
+	service.SetDelivery(&deliveryStarterStub{})
+	service.SetHardwareStallBreaker(breaker)
+	plan, err := service.Resolve(context.Background(), graph.Scene.ID, headsetConversion)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Executor.Preferred == "software" || catalog.created.Executor == "software" ||
+		slices.Contains(plan.ReasonCodes, ReasonFileGPUQuarantined) {
+		t.Fatalf("the next session of %s: executor %#v reasons %v; want the GPU", blob, plan.Executor,
+			plan.ReasonCodes)
+	}
 }
 
 // TestQuarantinedFilePlaysWithoutAGPU covers the playback rule: a file
@@ -121,10 +145,12 @@ func TestDeliveryOfAFileQuarantinedAfterPlanningRunsInSoftware(t *testing.T) {
 	}
 }
 
-// TestPlaybackFirstOutputStallQuarantinesTheFile: a hardware transcode of
-// one file that writes nothing finishes in software and quarantines that
-// file; the GPU stays in service for everything else.
-func TestPlaybackFirstOutputStallQuarantinesTheFile(t *testing.T) {
+// TestPlaybackFirstOutputStallFallsBackWithoutQuarantiningTheFile: a
+// hardware transcode of one file that writes nothing finishes in software.
+// A timeout is no proof the file breaks the GPU (the GPU may have been busy):
+// the device stays in service, the file is not quarantined, and its next
+// session is planned on the GPU again.
+func TestPlaybackFirstOutputStallFallsBackWithoutQuarantiningTheFile(t *testing.T) {
 	fixture := newStallFixture(t, "exec sleep 60")
 	fixture.work.Session.Executor, fixture.work.Session.ExecutorDevice = "nvidia", nvidiaCUDA
 	fixture.work.Session.CapabilityKey = "nvidia-tuple"
@@ -140,14 +166,15 @@ func TestPlaybackFirstOutputStallQuarantinesTheFile(t *testing.T) {
 	if hardware, software := fixture.runs(t); hardware != 1 || software != 1 {
 		t.Fatalf("runs = %d hardware, %d software; want one each", hardware, software)
 	}
-	if breaker.Open(nvidiaKey) || !breaker.FileExcluded("blob-8k") {
-		t.Fatalf("NVIDIA open %t, file quarantined %t; want the file, not the GPU", breaker.Open(nvidiaKey),
+	if breaker.Open(nvidiaKey) || breaker.FileExcluded("blob-8k") || breaker.Quarantine().Counts().Files != 0 {
+		t.Fatalf("NVIDIA open %t, file quarantined %t; want neither", breaker.Open(nvidiaKey),
 			breaker.FileExcluded("blob-8k"))
 	}
 	if stall := breaker.State().LastPlaybackStall; stall == nil || stall.File.BlobID != "blob-8k" ||
-		stall.Backend != "nvidia" {
+		stall.Backend != "nvidia" || stall.Trigger != hardwarestall.TriggerPlaybackFirstOutput {
 		t.Fatalf("last playback stall = %+v", stall)
 	}
+	assertPlannedOnTheGPU(t, breaker, "blob-8k")
 }
 
 // flat4K60Session is a flat 4K60 HEVC session planned on the Intel GPU at
@@ -410,9 +437,10 @@ func TestARunningHardwareEncodeKeepsItsViewersAndNewOnesGoToSoftware(t *testing.
 	}
 	service.flights[hardwareKey] = running
 
-	// The file stalls elsewhere and goes on the list while the encode runs.
+	// A decode of the file elsewhere fails with a GPU reset's error, and the
+	// file goes on the list while the encode runs.
 	breaker.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: "cuda:0",
-		Trigger: hardwarestall.TriggerStallTimeout, File: hardwarestall.File{BlobID: first.BlobID}})
+		Trigger: hardwarestall.TriggerHardwareDecodeError, File: hardwarestall.File{BlobID: first.BlobID}})
 	if !breaker.FileExcluded(first.BlobID) {
 		t.Fatal("the file was not quarantined")
 	}

@@ -50,11 +50,11 @@ import (
 //     playback_restart_required and starts a new session at its position.
 //
 // Either way the stall is reported to the process's breaker with the
-// session's blob: a stall the file explains puts the file on the
-// GPU quarantine list, so its next sessions and background decodes use
-// software while the GPU keeps serving everything else; device evidence (a
-// killed FFmpeg that never exits, the third file within the window) pauses
-// the run's device, so new sessions and background decodes use another GPU
+// session's blob: a stall the file explains leaves the file and the GPU in
+// service (only a strong decode error puts the file on the GPU quarantine
+// list, so its next sessions and background decodes use software); device
+// evidence (a killed FFmpeg that never exits, the third file within the
+// window) pauses the run's device, so new sessions and background decodes use another GPU
 // or software for its cooldown. The hardware capability is recorded as
 // failed. A software fallback that fails itself ends the session the same
 // way.
