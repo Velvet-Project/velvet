@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pluginUpdateChanges } from '../pluginUpdateChanges';
+import { pluginInstallChanges, pluginUpdateChanges } from '../pluginUpdateChanges';
 import type { ExtensionInstallation, ExtensionManifest } from '../../velvet/generated';
 
 const manifest = (overrides: Partial<ExtensionManifest> = {}): ExtensionManifest =>
@@ -181,5 +181,34 @@ describe('pluginUpdateChanges', () => {
         added: ['https://api.example.test/p/{id}'],
       },
     ]);
+  });
+
+  // A first install compares with nothing, so it lists every broker, host, credential handle
+  // and limit; permissions are left to the grant list.
+  it('lists everything a first install asks for', () => {
+    const changes = pluginInstallChanges(
+      manifest({
+        permissions: ['http-fetch:allowlist', 'secret:provider-credential'],
+        requiredBrokers: ['face-inference:run'],
+        limits: { timeoutSeconds: 30, maxConcurrentTasks: 2, maxStorageBytes: 1048576 },
+        httpBroker: {
+          allowedHosts: ['api.example.test'],
+          allowedMethods: ['GET'],
+          credentialHandles: ['provider-bearer'],
+          maxRequests: 4,
+        },
+      } as Partial<ExtensionManifest>)
+    );
+    const byLabel = Object.fromEntries(changes.map((change) => [change.label, change.after]));
+    expect(byLabel).toMatchObject({
+      'Host brokers': ['face-inference:run'],
+      'Outbound hosts': ['api.example.test'],
+      'Credential handles': ['provider-bearer'],
+      'Task timeout': ['30 s'],
+      'Concurrent tasks': ['2'],
+      Storage: ['1 MiB'],
+      'Outbound requests': ['4'],
+    });
+    expect(byLabel.Permissions).toBeUndefined();
   });
 });

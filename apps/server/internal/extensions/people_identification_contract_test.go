@@ -299,3 +299,61 @@ func peopleIdentificationManifest() Manifest {
 		Limits: Limits{TimeoutSeconds: 120, MaxConcurrentTasks: 2, MaxEventRetries: 5,
 			MaxStorageBytes: 500 << 30, MaxResponseBytes: 8 << 20}}
 }
+
+// face-inference:run and media-sample:read answer only the first-party
+// people-identification plugin, whatever another manifest declares.
+func TestFaceBrokersAnswerOnlyTheFirstPartyPeopleIdentificationPlugin(t *testing.T) {
+	t.Parallel()
+	registry, err := NewRegistry(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	broker := &capturingCapabilityBroker{}
+	mux := advertisingMux(t, BrokerJobSubmit, BrokerVectorStoreOwn, BrokerRelationshipProposalWrite,
+		BrokerMetadataEvidenceRead)
+	for _, capability := range []BrokerCapability{BrokerFaceInferenceRun, BrokerMediaSampleRead} {
+		if err := mux.Register(capability, Operation("analyze-image", broker.searchBatch)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	registry.SetCapabilityMux(mux)
+	registry.SetCapabilityAuditRecorder(&capabilityAuditRecorder{})
+	registry.SetHostDatabase(DatabaseCapabilities{Driver: "sqlite", Features: []string{"sqlite-vec"}})
+	enable := func(origin Origin, manifest Manifest) Installation {
+		t.Helper()
+		manifest.Migrations = nil
+		sum := sha256.Sum256([]byte(manifest.ID))
+		digest := hex.EncodeToString(sum[:])
+		if _, err := registry.Install(context.Background(), origin, manifest, []byte("wasm"), digest); err != nil {
+			t.Fatalf("install %s: %v", manifest.ID, err)
+		}
+		if _, _, err := registry.Activate(context.Background(), manifest.ID, digest, manifest.Permissions); err != nil {
+			t.Fatalf("activate %s: %v", manifest.ID, err)
+		}
+		item, err := registry.CompleteActivation(context.Background(), manifest.ID)
+		if err != nil {
+			t.Fatalf("complete %s: %v", manifest.ID, err)
+		}
+		return item
+	}
+	call := func(item Installation, capability BrokerCapability) error {
+		_, err := registry.runCapabilityBroker(context.Background(), item, &BrokerRequest{RequestID: "face-1",
+			Capability: capability, Operation: "analyze-image", Payload: json.RawMessage(`{"queries":[]}`)})
+		return err
+	}
+	firstParty := enable(testOrigin, peopleIdentificationManifest())
+	imposter := peopleIdentificationManifest()
+	imposter.ID = "org.example.face-scanner"
+	thirdParty := enable(ThirdPartyOrigin("community"), imposter)
+	for _, capability := range []BrokerCapability{BrokerFaceInferenceRun, BrokerMediaSampleRead} {
+		if !containsBroker(thirdParty.Manifest.RequiredBrokers, capability) {
+			t.Fatalf("fixture does not declare %s", capability)
+		}
+		if err := call(thirdParty, capability); !errors.Is(err, ErrBrokerDenied) {
+			t.Fatalf("third-party %s: %v", capability, err)
+		}
+		if err := call(firstParty, capability); err != nil {
+			t.Fatalf("first-party %s: %v", capability, err)
+		}
+	}
+}

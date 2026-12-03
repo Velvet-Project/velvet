@@ -13,7 +13,10 @@ lazy after successful extension activation; merely installing or reviewing a pac
 vector data. Every model key includes model name, version, preprocessing recipe and dimension.
 
 Capability requests are accepted only when the active package manifest declares the exact broker and
-the installation has not changed since invocation began. Requests and results retain the existing
+the installation has not changed since invocation began. The administrator's review lists every
+declared broker, so approving it grants them. `face-inference:run` and `media-sample:read` also answer
+only `app.velvet.people-identification` installed from the official source or the bundled directory,
+and are refused for any other caller. Requests and results retain the existing
 1 MiB/8 MiB envelope caps and the 16-continuation limit. Broker mutations are independently
 idempotent; final extension success still controls publication of the extension's copy-on-write data.
 

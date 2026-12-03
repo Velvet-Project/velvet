@@ -682,6 +682,51 @@ describe('Plugins administration', () => {
     expect(screen.queryByLabelText('Source for User data')).not.toBeInTheDocument();
     expect(screen.queryByRole('option', { name: '9.0.0' })).not.toBeInTheDocument();
   });
+  it('shows brokers, hosts, credentials and limits when reviewing a first install', async () => {
+    const installation = {
+      manifest: {
+        id: 'org.example.faces',
+        name: 'Faces',
+        version: '1.0.0',
+        permissions: ['tasks:run', 'http-fetch:allowlist'],
+        tasks: ['scan'],
+        requiredBrokers: ['face-inference:run', 'media-sample:read'],
+        limits: { timeoutSeconds: 300, maxConcurrentTasks: 8 },
+        httpBroker: {
+          allowedHosts: ['collector.example.test'],
+          allowedMethods: ['POST'],
+          credentialHandles: ['provider-bearer'],
+        },
+      },
+      digest: 'a'.repeat(64),
+      origin: { sourceId: 'upload', kind: 'third-party' },
+      state: 'awaiting_review',
+      grantedPermissions: [],
+      appliedMigrations: [],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) =>
+        json({
+          items: new URL(request.url).pathname === '/api/v1/extensions' ? [installation] : [],
+        })
+      )
+    );
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Review permissions for Faces' }));
+    const dialog = screen.getByRole('dialog', { name: 'Review plugin permissions' });
+    const asks = within(dialog).getByRole('region', { name: 'What this plugin asks for' });
+    for (const [label, value] of [
+      ['Host brokers', 'face-inference:run, media-sample:read'],
+      ['Outbound hosts', 'collector.example.test'],
+      ['Credential handles', 'provider-bearer'],
+      ['Task timeout', '300 s'],
+      ['Concurrent tasks', '8'],
+    ]) {
+      const row = within(asks).getByText(label).closest('li');
+      expect(row).toHaveTextContent(value);
+    }
+  });
   it('shows official signatures and blocks unsigned versions', async () => {
     const signer =
       'https://github.com/Velvet-Project/velvet-plugins/.github/workflows/release.yml@refs/tags/v1.0.0';

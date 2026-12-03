@@ -76,7 +76,8 @@ func (registry *Registry) runCapabilityBroker(ctx context.Context, item Installa
 	index := findInstallation(items, item.Manifest.ID)
 	if index < 0 || items[index].State != StateEnabled || items[index].Digest != item.Digest ||
 		!items[index].UpdatedAt.Equal(item.UpdatedAt) ||
-		!containsBroker(items[index].Manifest.RequiredBrokers, request.Capability) {
+		!containsBroker(items[index].Manifest.RequiredBrokers, request.Capability) ||
+		!brokerCallerAllowed(items[index], request.Capability) {
 		return nil, ErrBrokerDenied
 	}
 	auditEvent := extensionbroker.AuditEvent{ContractVersion: extensionbroker.ContractVersion,
@@ -114,6 +115,20 @@ func (registry *Registry) runCapabilityBroker(ctx context.Context, item Installa
 		return nil, fmt.Errorf("%w: record capability completion", extensionbroker.ErrAuditUnavailable)
 	}
 	return payload, nil
+}
+
+// firstPartyBrokers are capabilities only one first-party plugin may call,
+// whatever another manifest declares.
+var firstPartyBrokers = map[BrokerCapability]string{
+	BrokerFaceInferenceRun: peopleIdentificationExtensionID,
+	BrokerMediaSampleRead:  peopleIdentificationExtensionID,
+}
+
+// brokerCallerAllowed reports whether item may call capability: a first-party
+// broker only from its plugin ID with an official or bundled origin.
+func brokerCallerAllowed(item Installation, capability BrokerCapability) bool {
+	owner, restricted := firstPartyBrokers[capability]
+	return !restricted || (item.Manifest.ID == owner && item.Origin.FirstParty())
 }
 
 func containsBroker(values []BrokerCapability, target BrokerCapability) bool {

@@ -151,6 +151,26 @@ export const pluginUpdateChanges = (
 };
 
 /**
+ * What a first install asks for: the same comparison as an update, against an installation that
+ * declares nothing. Permissions count as granted, because the review lists them as the grant itself.
+ */
+export const pluginInstallChanges = (next: ExtensionManifest): PluginUpdateChange[] => {
+  const empty = {
+    id: next.id,
+    name: next.name,
+    version: '',
+    contractRange: next.contractRange,
+    executable: next.executable,
+    permissions: [],
+    limits: {},
+  } as unknown as ExtensionManifest;
+  return pluginUpdateChanges(
+    { manifest: empty, grantedPermissions: next.permissions } as unknown as ExtensionInstallation,
+    next
+  );
+};
+
+/**
  * What a reserved credential handle lets a plugin do, in the words an administrator approves.
  * A handle not listed has no plain-language reason; the review still lists it.
  */

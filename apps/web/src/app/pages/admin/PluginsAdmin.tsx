@@ -23,6 +23,7 @@ import {
   retryPluginUpdate,
 } from '../../../platform/admin/pluginSourcesApi';
 import {
+  pluginInstallChanges,
   pluginUpdateChanges,
   pluginUpdateReasons,
 } from '../../../platform/admin/pluginUpdateChanges';
@@ -134,6 +135,13 @@ const PluginsAdmin: React.FC = () => {
           item.manifest.id === review.manifest.id && item.pendingUpdate?.digest === review.digest
       )
     : undefined;
+  // Updates list what they add to the running version; anything else lists everything it asks
+  // for, compared with nothing installed. Approving the review grants all of it.
+  const reviewChanges = review
+    ? reviewRunning
+      ? pluginUpdateChanges(reviewRunning, review.manifest)
+      : pluginInstallChanges(review.manifest)
+    : [];
   const pluginIds = [
     ...new Set([
       ...(catalog.data?.items.map((plugin) => plugin.id) ?? []),
@@ -759,25 +767,38 @@ const PluginsAdmin: React.FC = () => {
         {review && (
           <div className={dialogBodyClass}>
             <p>{stagedLabel(review.manifest.name, review.manifest.version)}</p>
-            {reviewRunning && (
-              <section aria-label={t`What this update adds`} className="space-y-2">
+            {(reviewRunning || reviewChanges.length > 0) && (
+              <section
+                aria-label={reviewRunning ? t`What this update adds` : t`What this plugin asks for`}
+                className="space-y-2"
+              >
                 <h3 className="text-sm font-medium text-pearl-100">
-                  {t`What this update adds to ${reviewRunning.manifest.version}`}
+                  {reviewRunning
+                    ? t`What this update adds to ${reviewRunning.manifest.version}`
+                    : t`What this plugin asks for`}
                 </h3>
                 <ul className="space-y-2">
-                  {pluginUpdateChanges(reviewRunning, review.manifest).map((change) => (
+                  {reviewChanges.map((change) => (
                     <li key={change.label} className="rounded-md border border-noir-700 px-3 py-2">
                       <span className="block font-medium text-pearl-200">{change.label}</span>
-                      <span className="block break-words text-xs text-pearl-400">
-                        {change.before.length > 0 ? change.before.join(', ') : t`none`}
-                        {' → '}
-                        {change.after.join(', ')}
-                      </span>
-                      <span className="block break-words text-xs text-crimson-300">
-                        {change.raised
-                          ? t`Raises it to ${change.after.join(', ')}`
-                          : t`Adds ${change.added.join(', ')}`}
-                      </span>
+                      {reviewRunning ? (
+                        <>
+                          <span className="block break-words text-xs text-pearl-400">
+                            {change.before.length > 0 ? change.before.join(', ') : t`none`}
+                            {' → '}
+                            {change.after.join(', ')}
+                          </span>
+                          <span className="block break-words text-xs text-crimson-300">
+                            {change.raised
+                              ? t`Raises it to ${change.after.join(', ')}`
+                              : t`Adds ${change.added.join(', ')}`}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="block break-words text-xs text-pearl-400">
+                          {change.after.join(', ')}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

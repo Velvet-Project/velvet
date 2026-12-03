@@ -239,7 +239,9 @@ Stable source errors are `invalid_plugin_source` (400), `plugin_source_required`
 ## Permission review and activation
 
 The review response displays the declared API contract (`v1`), permissions, events, tasks, routes,
-resources, storage and concurrency limits, and timestamp migrations. Activation approves an explicit
+resources, storage and concurrency limits, and timestamp migrations. The Web admin shows a first
+install the same detail as an update, compared with nothing installed: host brokers, outbound hosts
+and methods, credential handles, and every limit and budget. Approving the review grants all of it. Activation approves an explicit
 permission subset bound to the package digest. Every update or downgrade revokes the old runtime
 credential and requires renewed review, except a bundled plugin's automatic upgrade that asks for
 nothing beyond its current grants (see Automatic upgrades of bundled plugins). Owned data remains

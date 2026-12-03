@@ -167,16 +167,16 @@ func (service *Service) FaceInferenceOperations() []extensions.BrokerOperation {
 	}
 }
 
-func (service *Service) inspectImage(ctx context.Context, _ extensions.BrokerCall, request imageRequest) (any, error) {
-	_, sample, err := service.readRequestedSample(ctx, request)
+func (service *Service) inspectImage(ctx context.Context, call extensions.BrokerCall, request imageRequest) (any, error) {
+	_, sample, err := service.readRequestedSample(ctx, call, request)
 	if err != nil {
 		return nil, err
 	}
 	return map[string]any{"available": true, "bytes": len(sample)}, nil
 }
 
-func (service *Service) analyzeImage(ctx context.Context, _ extensions.BrokerCall, request imageRequest) (any, error) {
-	location, sample, err := service.readRequestedSample(ctx, request)
+func (service *Service) analyzeImage(ctx context.Context, call extensions.BrokerCall, request imageRequest) (any, error) {
+	location, sample, err := service.readRequestedSample(ctx, call, request)
 	if err != nil {
 		return nil, err
 	}
@@ -201,9 +201,11 @@ func (service *Service) analyzeImage(ctx context.Context, _ extensions.BrokerCal
 	return Result{Model: response.Model, Detections: response.Detections, BlobSHA256: location.BlobSHA256}, nil
 }
 
-func (service *Service) readRequestedSample(ctx context.Context,
+func (service *Service) readRequestedSample(ctx context.Context, call extensions.BrokerCall,
 	request imageRequest) (storage.OriginalImageLocation, []byte, error) {
-	if service == nil || service.images == nil {
+	// The registry also requires a first-party origin; this keeps the sample
+	// from any other plugin even if a broker is wired elsewhere.
+	if service == nil || service.images == nil || call.ExtensionID != peopleIdentificationExtensionID {
 		return storage.OriginalImageLocation{}, nil, extensions.ErrBrokerDenied
 	}
 	if !publicID.MatchString(request.LibraryID) || !publicID.MatchString(request.ImageID) ||

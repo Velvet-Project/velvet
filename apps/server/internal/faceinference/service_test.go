@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"os"
@@ -87,6 +88,23 @@ func TestServiceRejectsEscapingAndOversizedLocationsBeforeWorker(t *testing.T) {
 	if _, err := serve(t, service).Do(context.Background(), "app.velvet.people-identification",
 		"analysis-1", extensions.BrokerFaceInferenceRun, "analyze-image", payload); err == nil {
 		t.Fatal("escaping media location reached worker")
+	}
+}
+
+func TestServiceRefusesEveryOtherCallerBeforeReadingMedia(t *testing.T) {
+	model := fixtureModel()
+	service, _ := New(fixtureImages{location: storage.OriginalImageLocation{SourceRoot: t.TempDir(), RelativePath: "image.jpg"}},
+		Config{SocketPath: filepath.Join(t.TempDir(), "missing.sock"), Timeout: time.Second, Model: model,
+			ModelRoot: filepath.Join(t.TempDir(), "models")})
+	payload := json.RawMessage(`{"libraryId":"library-1","imageId":"image-1","requestId":"analysis-1"}`)
+	for _, capability := range []struct {
+		name      extensions.BrokerCapability
+		operation string
+	}{{extensions.BrokerFaceInferenceRun, "analyze-image"}, {extensions.BrokerMediaSampleRead, "inspect-image"}} {
+		if _, err := serve(t, service).Do(context.Background(), "org.example.face-scanner", "analysis-1",
+			capability.name, capability.operation, payload); !errors.Is(err, extensions.ErrBrokerDenied) {
+			t.Fatalf("%s from another plugin: %v", capability.name, err)
+		}
 	}
 }
 
