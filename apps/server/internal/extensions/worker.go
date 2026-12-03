@@ -2,6 +2,7 @@ package extensions
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
@@ -74,7 +75,10 @@ func RunWorker(ctx context.Context, modulePath, workspace, compilationCache stri
 		return fmt.Errorf("compile extension module: %w", err)
 	}
 	defer compiled.Close(ctx)
-	moduleConfig := wazero.NewModuleConfig().
+	// random_get reads the host's CSPRNG; wazero would otherwise use a fixed
+	// seed. The guest clocks stay wazero's fake ones on purpose: plugins get no
+	// host timing signal, and Core passes real times in requests.
+	moduleConfig := wazero.NewModuleConfig().WithRandSource(rand.Reader).
 		WithStdin(stdin).WithStdout(stdout).WithStderr(stderr).
 		WithFSConfig(wazero.NewFSConfig().(sysfs.FSConfig).WithSysFSMount(filesystem, "/data")).
 		WithEnv("VELVET_EXTENSION_DATA", "/data").WithEnv("VELVET_EXTENSION_CONTRACT", ContractVersion)

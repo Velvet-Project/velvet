@@ -180,3 +180,35 @@ func TestWorkerArgumentsRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+// Each worker process draws guest randomness from the host, so two workers
+// never repeat the same bytes.
+func TestWorkerProcessesGetDifferentRandomBytes(t *testing.T) {
+	if !rootedPlatformSupported {
+		return
+	}
+	module := filepath.Join(t.TempDir(), "guest.wasm")
+	if err := os.WriteFile(module, buildTestGuest(t, "random-guest"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	draws := map[string]bool{}
+	for range 2 {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		command := exec.CommandContext(ctx, executable, "extension-worker", module, t.TempDir(), sharedTestCompilationCache)
+		command.Stdin = bytes.NewBufferString(`{"version":"v1","requestId":"random"}` + "\n")
+		output, err := command.Output()
+		cancel()
+		var response struct{ Payload struct{ Random string } }
+		if err != nil || json.Unmarshal(output, &response) != nil || len(response.Payload.Random) != 64 {
+			t.Fatalf("random guest: %s %v", output, err)
+		}
+		draws[response.Payload.Random] = true
+	}
+	if len(draws) != 2 {
+		t.Fatalf("two workers drew the same random bytes: %v", draws)
+	}
+}

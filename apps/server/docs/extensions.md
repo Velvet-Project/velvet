@@ -280,6 +280,9 @@ The reviewed request budget limits continuations, and data commits only after th
 Velvet invokes the reviewed module through a separate Velvet worker process and bounded JSON on
 standard input/output. The pure-Go WASI runtime exposes no network and mounts only a copy-on-write
 workspace at `/data`; the package is compiled before invocation and is not mounted into the guest.
+WASI `random_get` reads the host's cryptographic random source, so every worker draws fresh bytes.
+The guest wall and monotonic clocks are deliberately wazero's fake clocks; a plugin that needs the
+time takes it from its request.
 Invocation has a context deadline, shared per-extension concurrency limit, memory limit, response
 limit, cancellation, and a complete owned-storage quota check before the workspace is atomically
 published. Writes count against the manifest's `maxStorageBytes` as they happen: a write, truncate or
