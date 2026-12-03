@@ -5,9 +5,10 @@
 # scripts/deps/trivyignore/postgres.yaml's header.
 vulnerabilities:
   - id: CVE-2026-6653
-    expired_at: 2026-12-18
+    expired_at: 2027-01-17
     statement: >-
-      libxml2 denial of service. Debian trixie has no fixed libxml2 yet (status: affected). The
+      libxml2 denial of service. Debian marks trixie no-dsa (minor issue): its libxml2 is 2.9.14-based
+      and the fix is in 2.11.0, so no trixie update is planned. The
       package is in the image only as a dependency of libllvm19, which mesa-va-drivers needs for
       AMD VAAPI; Mesa uses LLVM to compile GPU shaders and never parses XML with it, and Velvet
       passes no XML to it. Remove this entry once Debian ships a fixed libxml2.
