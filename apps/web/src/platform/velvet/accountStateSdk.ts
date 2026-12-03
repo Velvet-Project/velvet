@@ -1,6 +1,7 @@
 import {
   deleteSceneFavorite as sdkDeleteSceneFavorite,
   getSceneResume as sdkGetSceneResume,
+  hideContinueItem as sdkHideContinueItem,
   listAccountContinue as sdkListAccountContinue,
   listAccountFavorites as sdkListAccountFavorites,
   putSceneFavorite as sdkPutSceneFavorite,
@@ -179,6 +180,30 @@ export const putSceneResume = (
         return 'dropped' as const;
       throw error;
     });
+
+// Returns the resume generation Undo must use for the restored position.
+export const hideContinueItem = (
+  libraryId: string,
+  sceneId: string,
+  bound?: AccountBoundRequest
+): Promise<number> =>
+  withUserData(() =>
+    withClearGeneration(
+      'resume',
+      async (query) => {
+        await callSdk(() =>
+          sdkHideContinueItem({
+            path: { libraryId, sceneId },
+            query,
+            ...accountBoundOptions(bound),
+            throwOnError: true,
+          })
+        );
+        return query.clearGeneration;
+      },
+      bound
+    )
+  );
 
 export const putSceneFavorite = (
   libraryId: string,

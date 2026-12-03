@@ -17,6 +17,7 @@ import { toCanonicalScene } from './sceneCardScene';
 
 interface HeroContinueWatchingProps {
   scene: SceneWithPlaybackProgress | null;
+  actions?: React.ReactNode;
 }
 
 const formatDuration = (seconds: number): string => {
@@ -160,7 +161,7 @@ const HeroBackdrop: React.FC<{ scene: SceneWithPlaybackProgress; imagesAllowed: 
   );
 };
 
-const HeroContinueWatching: React.FC<HeroContinueWatchingProps> = ({ scene }) => {
+const HeroContinueWatching: React.FC<HeroContinueWatchingProps> = ({ scene, actions }) => {
   useAppLocale();
   const surface = useAppScrollSurface();
   const { imagesAllowed } = useClientPolicy();
@@ -262,6 +263,7 @@ const HeroContinueWatching: React.FC<HeroContinueWatchingProps> = ({ scene }) =>
             <InformationCircleIcon className="h-5 w-5" />
             {t`Details`}
           </Link>
+          {actions}
         </div>
 
         <div

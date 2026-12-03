@@ -45,6 +45,7 @@ interface CanonicalSceneCardProps {
   imagesAllowed: boolean;
   showUnorganizedStatus?: boolean;
   onOpen?: (sceneId: string) => void;
+  actions?: React.ReactNode;
   imagePriority?: 'high' | 'low' | 'auto';
   feedReason?: FeedReason;
   onRecommendationFeedback?: (command: RecommendationFeedbackCommand) => void;
@@ -86,6 +87,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   imagesAllowed,
   showUnorganizedStatus = false,
   onOpen,
+  actions,
   imagePriority = 'low',
   feedReason,
   onRecommendationFeedback,
@@ -384,6 +386,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         )}
       </div>
       <div className="relative p-3">
+        {actions && <div className="absolute end-2 top-2 z-30">{actions}</div>}
         {reason && (
           <FeedReasonChip
             reason={reason}
@@ -407,7 +410,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           />
         )}
         <div
-          className={`flex h-4 items-baseline gap-1 text-xs text-pearl-500 ${reason ? 'pe-8' : ''}`}
+          className={`flex h-4 items-baseline gap-1 text-xs text-pearl-500 ${actions ? 'pe-12' : reason ? 'pe-8' : ''}`}
         >
           {studio && (
             <Link
@@ -432,7 +435,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           params={{ id: scene.id }}
           onClick={handleOpen}
           {...warmIntent}
-          className={`mt-1 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500 ${reason ? 'pe-8' : ''}`}
+          className={`mt-1 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500 ${actions ? 'pe-12' : reason ? 'pe-8' : ''}`}
         >
           <h2
             dir="auto"

@@ -258,7 +258,7 @@ msgstr "{0} 'ay'mey"
 #: src/app/pages/CanonicalEntityDetail.tsx:609
 #: src/app/pages/CanonicalEntityDetail.tsx:621
 #: src/app/pages/CanonicalSceneDetail.tsx:1614
-#: src/components/CanonicalSceneCard.tsx:277
+#: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} cover"
 msgstr "{0} yuvtlhe'"
 
@@ -380,7 +380,7 @@ msgstr "{0} wIvta'lu'"
 
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalSceneDetail.tsx:1615
-#: src/components/CanonicalSceneCard.tsx:277
+#: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} still"
 msgstr "{0} mIllogh"
 
@@ -686,11 +686,11 @@ msgstr "tlhobmeH QInmey mI' vuSmo' De' Hal, nIDqa'meH loS {rateLimitedCount} nej
 msgid "{ready} already ready."
 msgstr "{ready} ghuHta'."
 
-#: src/components/HeroContinueWatching.tsx:198
+#: src/components/HeroContinueWatching.tsx:199
 msgid "{remainingDuration} remaining of {totalDuration}"
 msgstr "{totalDuration} Hoch; {remainingDuration} ratlh"
 
-#: src/components/HeroContinueWatching.tsx:199
+#: src/components/HeroContinueWatching.tsx:200
 msgid "{remainingMinutes} min remaining of {totalDuration}"
 msgstr "{totalDuration} Hoch; {remainingMinutes} tup ratlh"
 
@@ -797,7 +797,7 @@ msgstr "{unavailable} HaSta ngu'meH ngoq chenmoHmeH De'ghommey lulo'lu'laHbogh g
 msgid "{value} s"
 msgstr "{value} lup"
 
-#: src/components/CanonicalSceneCard.tsx:346
+#: src/components/CanonicalSceneCard.tsx:348
 msgid "{watchedPercent}% watched"
 msgstr "{watchedPercent}% Daleghpu'"
 
@@ -905,7 +905,7 @@ msgstr "3D ghantoH mach chenmoHmeH Qu'"
 msgid "40–60 minutes"
 msgstr "40–60 tup"
 
-#: src/components/CanonicalSceneCard.tsx:153
+#: src/components/CanonicalSceneCard.tsx:155
 msgid "4K"
 msgstr "4K"
 
@@ -1060,6 +1060,10 @@ msgstr "mIw"
 #: src/app/pages/CanonicalEntityDetail.tsx:752
 msgid "Actions"
 msgstr "mIwmey"
+
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:97
+msgid "Actions for {title}"
+msgstr "{title} DuHmey"
 
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:173
 msgid "Activate completed build"
@@ -2926,11 +2930,11 @@ msgstr "HaSta Segh: {currentLabel}"
 msgid "Continue"
 msgstr "yItaH"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:171
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:243
 msgid "Continue watching"
 msgstr "yIbejtaH"
 
-#: src/components/HeroContinueWatching.tsx:224
+#: src/components/HeroContinueWatching.tsx:225
 msgid "Continue Watching"
 msgstr "yIbejtaH"
 
@@ -3037,6 +3041,14 @@ msgstr "much yaHmey SuqlaHbe'."
 #: src/components/ExternalPlaybackActions.tsx:89
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "latlh muchwI'vaD HaSta ghuHmoHlaHbe' pat. WebDaq HaSta yImuch pagh yInIDqa'."
+
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:229
+msgid "Could not remove this scene from Continue Watching."
+msgstr "yIbejtaH tetlhvo' lut 'ay'vam teqlaHbe'lu'."
+
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:230
+msgid "Could not restore this scene to Continue Watching."
+msgstr "yIbejtaH tetlhDaq lut 'ay'vam cheghmoHlaHbe'lu'."
 
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:98
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:170
@@ -3509,13 +3521,13 @@ msgstr "raS jan qenglu'bogh je Web naw'wI'"
 #: src/app/pages/CanonicalEntityDetail.tsx:937
 #: src/app/pages/CanonicalPerformerEdit.tsx:73
 #: src/app/pages/CanonicalStudioEdit.tsx:125
-#: src/components/HeroContinueWatching.tsx:260
-#: src/components/HeroContinueWatching.tsx:263
+#: src/components/HeroContinueWatching.tsx:261
+#: src/components/HeroContinueWatching.tsx:264
 #: src/components/SceneEditDialog.tsx:208
 msgid "Details"
 msgstr "De' naQ"
 
-#: src/components/CanonicalSceneCard.tsx:331
+#: src/components/CanonicalSceneCard.tsx:333
 msgid "Details pending"
 msgstr "De' naQ SuqtaH"
 
@@ -7272,7 +7284,7 @@ msgstr "QInmey tu'lu'be'"
 msgid "No messages yet"
 msgstr "wej QIn tu'lu'"
 
-#: src/components/CanonicalSceneCard.tsx:322
+#: src/components/CanonicalSceneCard.tsx:324
 msgid "No metadata provider information"
 msgstr "De' Hal De' tu'lu'be'"
 
@@ -7698,7 +7710,7 @@ msgstr "HaSta 'ay'mey Suqta'bogh pat 'ej DAwIvbogh neH lI'lu'. HaSta ngu'meH ngo
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #: src/app/pages/Galleries.tsx:453
-#: src/components/CanonicalSceneCard.tsx:267
+#: src/components/CanonicalSceneCard.tsx:269
 #: src/components/CatalogImageGrid.tsx:168
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:95
@@ -9209,9 +9221,13 @@ msgid "Remove filter: {typeLabel} {label}"
 msgstr "wIvmeH pab yIteq: {typeLabel} {label}"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:732
-#: src/components/CanonicalSceneCard.tsx:355
+#: src/components/CanonicalSceneCard.tsx:357
 msgid "Remove from collection"
 msgstr "Dochmey polta'bogh lo'wI'vo' yIteq"
+
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:113
+msgid "Remove from Continue Watching"
+msgstr "yIbejtaH tetlhvo' yIteq"
 
 #: src/app/pages/PlaylistDetail.tsx:522
 msgid "Remove scene from list"
@@ -9220,6 +9236,10 @@ msgstr "tetlhvo' HaSta 'ay' yIteq"
 #: src/app/pages/Images.tsx:325
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "mIllogh veymeyvo' mIllogh Dateq 'ej De' malja'meH nav ta neH Dateq DaneH'a'? De'ghom poltaH pat."
+
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:215
+msgid "Removed from Continue Watching"
+msgstr "yIbejtaH tetlhvo' teqlu'pu'"
 
 #: src/components/CatalogRelationshipField.tsx:122
 msgid "Removing {removedList}: metadata providers will not add it back to this scene. Adding it back here undoes this."
@@ -9420,8 +9440,8 @@ msgid "Results for “{query}”"
 msgstr "“{query}” nejmeH De'"
 
 #: src/components/BackgroundTaskMonitor.tsx:246
-#: src/components/HeroContinueWatching.tsx:251
-#: src/components/HeroContinueWatching.tsx:254
+#: src/components/HeroContinueWatching.tsx:252
+#: src/components/HeroContinueWatching.tsx:255
 msgid "Resume"
 msgstr "yItaH"
 
@@ -9819,7 +9839,7 @@ msgid "Save this range as a clip"
 msgstr "HaSta 'ay'vamvo' HaSta 'ay'Hom yIchenmoH 'ej yIpol"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:732
-#: src/components/CanonicalSceneCard.tsx:355
+#: src/components/CanonicalSceneCard.tsx:357
 msgid "Save to collection"
 msgstr "Dochmey polta'bogh lo'wI'vaD yIpol"
 
@@ -10783,7 +10803,7 @@ msgstr "'op ID ngo' DellaHbe' pat."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "'op De' chelmeH mIw Hal SIchlaHbe' pat, vaj Halvetlh mIwmey cha'be': {missingSources}"
 
-#: src/app/pages/Homepage.tsx:235
+#: src/app/pages/Homepage.tsx:236
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "chupbogh Dochmey puS SuqlaHbe'. HaSta 'ay'mey chu' Dalegh."
 
@@ -10812,7 +10832,7 @@ msgstr "mISmoHHa'meH pab"
 msgid "Sort by Requests"
 msgstr "tlhobmeH QInmey mI' patlh tIpab"
 
-#: src/app/pages/Homepage.tsx:230
+#: src/app/pages/Homepage.tsx:231
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "De' polmeH pa'lIjvo' HaSta 'ay'mey Segh wIvtaH. chaq wej naDev Hoch Dalegh."
 
@@ -12346,7 +12366,7 @@ msgstr "nejmeH mIw pIm yInID."
 #: src/app/pages/CanonicalEntityDetail.tsx:1149
 #: src/app/pages/Galleries.tsx:412
 #: src/app/pages/Galleries.tsx:681
-#: src/app/pages/Homepage.tsx:240
+#: src/app/pages/Homepage.tsx:241
 #: src/app/pages/Images.tsx:372
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -12413,6 +12433,7 @@ msgstr "rarwI' yIteq"
 msgid "Under 10 minutes"
 msgstr "10 tup puS"
 
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:223
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "De' vorgh yItatlh"
@@ -12456,11 +12477,11 @@ msgstr "qab ghommey ngu'lu'be'bogh"
 msgid "Unknown error"
 msgstr "Qagh Sovbe'lu'bogh"
 
-#: src/components/HeroContinueWatching.tsx:187
+#: src/components/HeroContinueWatching.tsx:188
 msgid "Unknown Performer"
 msgstr "DawI' Sovlu'be'bogh"
 
-#: src/components/CanonicalSceneCard.tsx:460
+#: src/components/CanonicalSceneCard.tsx:463
 msgid "Unknown performers"
 msgstr "DawI'pu''''e' Sovlu'be'bogh"
 
@@ -12472,7 +12493,7 @@ msgstr "Hal Sovbe'lu'bogh"
 msgid "Unknown status"
 msgstr "Dotlh Sovbe'lu'bogh"
 
-#: src/components/HeroContinueWatching.tsx:183
+#: src/components/HeroContinueWatching.tsx:184
 msgid "Unknown Studio"
 msgstr "much yaH Sovlu'be'bogh"
 
@@ -12482,7 +12503,7 @@ msgstr "per Sovbe'lu'bogh"
 
 #: src/app/pages/CanonicalEntities.tsx:613
 #: src/app/pages/CanonicalScenes.tsx:665
-#: src/components/CanonicalSceneCard.tsx:321
+#: src/components/CanonicalSceneCard.tsx:323
 msgid "Unmatched"
 msgstr "De' rap tu'be'lu'"
 
@@ -12778,7 +12799,7 @@ msgstr "De'wI' toy'wI' lo'wI' De' 'ollaHbe' Velvet."
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Stash De' chelmeH mIwmey jomlu'bogh ta'be' Velvet. mIw Samlu'boghvaD Velvet mIw, De' chelmeH mIw chaw'lu'bogh pagh mIw lo'be'lu'choHbogh tu'lu'."
 
-#: src/components/CanonicalSceneCard.tsx:332
+#: src/components/CanonicalSceneCard.tsx:334
 msgid "Velvet is still matching this scene's details"
 msgstr "HaSta 'ay'vamvaD De' rap nejtaH Velvet"
 
@@ -12908,7 +12929,7 @@ msgstr "{0} yIbej, ID {id}"
 msgid "View Activity"
 msgstr "Qu'mey tIbej"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:66
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:69
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:58
 msgid "View All"
 msgstr "Hoch yIbej"
@@ -12979,15 +13000,15 @@ msgid "Viewing: {0}"
 msgstr "bejtaH: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:312
-#: src/components/CanonicalSceneCard.tsx:315
+#: src/components/CanonicalSceneCard.tsx:314
+#: src/components/CanonicalSceneCard.tsx:317
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:120
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:312
+#: src/components/CanonicalSceneCard.tsx:314
 msgid "VR {viewAngle}°"
 msgstr "VR {viewAngle}°"
 
@@ -13079,7 +13100,7 @@ msgstr "rapmoHmeH mIw loStaH."
 msgid "Wanted"
 msgstr "DaneHbogh"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:112
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:151
 msgid "Watch again"
 msgstr "yIbejqa'"
 
@@ -13087,7 +13108,7 @@ msgstr "yIbejqa'"
 msgid "Watch history and resume positions"
 msgstr "bejmeH qun 'ej bejqa'meH poHmey"
 
-#: src/components/HeroContinueWatching.tsx:270
+#: src/components/HeroContinueWatching.tsx:272
 msgid "Watched"
 msgstr "bejta'"
 

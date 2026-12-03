@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from '@tanstack/react-router';
-import { ChevronRightIcon } from '@heroicons/react/24/outline';
+import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
+import { ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
 
 import { HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
@@ -22,6 +23,7 @@ import { SESSION_MODES } from '../../user-data/sessionMode';
 import type { ViewingHistory } from '../../user-data/viewingHistory';
 import { useHistorySceneSummaries } from '../../user-data/useHistorySceneSummaries';
 import type { SceneWithPlaybackProgress } from '../homeFeed';
+import { useContinueWatchingRemoval } from '../hooks/useContinueWatchingRemoval';
 import { homeSection } from './HomeSection';
 import HomepageScrollRail from './HomepageScrollRail';
 
@@ -45,11 +47,12 @@ function hasFinished(entry: ViewingHistory, historyStoredOnCore: boolean): boole
     : isPlaybackCompleted(position, duration);
 }
 
-function sceneRail(
+function sceneRail<Scene extends SceneCardScene | CanonicalSceneListItem>(
   title: string,
-  scenes: readonly (SceneCardScene | CanonicalSceneListItem)[],
+  scenes: readonly Scene[],
   thumbnailSize: string,
-  showProgress: boolean
+  showProgress: boolean,
+  actions?: (scene: Scene) => React.ReactNode
 ) {
   if (scenes.length === 0) return null;
   const width =
@@ -71,12 +74,48 @@ function sceneRail(
       <HomepageScrollRail className="gap-3 sm:gap-4">
         {scenes.map((scene) => (
           <div key={scene.id} className={`min-w-0 shrink-0 snap-start ${width}`}>
-            <SceneCard scene={scene} showProgress={showProgress} />
+            <SceneCard scene={scene} showProgress={showProgress} actions={actions?.(scene)} />
           </div>
         ))}
       </HomepageScrollRail>
     ),
   });
+}
+
+function ContinueWatchingMenu({
+  title,
+  pending,
+  onRemove,
+}: {
+  title: string;
+  pending: boolean;
+  onRemove: () => void;
+}) {
+  return (
+    <Menu as="div" className="relative">
+      <MenuButton
+        aria-label={t`Actions for ${title}`}
+        disabled={pending}
+        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-noir-600 bg-noir-900/90 text-pearl-200 hover:bg-noir-800 hover:text-pearl-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50"
+      >
+        <EllipsisHorizontalIcon className="h-5 w-5" aria-hidden="true" />
+      </MenuButton>
+      <MenuItems
+        anchor="bottom end"
+        className="z-50 w-max max-w-[calc(100vw-1rem)] rounded-md border border-noir-600 bg-noir-900 p-1 shadow-lg [--anchor-gap:4px] focus:outline-none"
+      >
+        <MenuItem>
+          <button
+            type="button"
+            onClick={onRemove}
+            className="block min-h-[44px] w-full rounded px-3 text-start text-sm text-pearl-100 data-[focus]:bg-noir-800"
+          >
+            {t`Remove from Continue Watching`}
+          </button>
+        </MenuItem>
+      </MenuItems>
+    </Menu>
+  );
 }
 
 function WatchAgainRail({
@@ -116,6 +155,7 @@ const HomepageContinueWatchingSection: React.FC<{
   recommendationMode: string;
   sessionMode: string;
   continueWatchingScenes: readonly SceneWithPlaybackProgress[];
+  continueHide?: boolean;
   /** Every unfinished resume, including scenes below Continue's display threshold or past its cap. */
   resumingSceneIds?: ReadonlySet<string>;
   /** The account's available history, newest first. */
@@ -132,6 +172,7 @@ const HomepageContinueWatchingSection: React.FC<{
   recommendationMode,
   sessionMode,
   continueWatchingScenes,
+  continueHide = false,
   resumingSceneIds = EMPTY_IDS,
   personalHistory = EMPTY_HISTORY,
   historyStoredOnCore = false,
@@ -143,6 +184,7 @@ const HomepageContinueWatchingSection: React.FC<{
   isAdmin = false,
 }) => {
   useAppLocale();
+  const removal = useContinueWatchingRemoval();
   const eligible = recommendationMode !== 'off' && sessionMode !== SESSION_MODES.GHOST;
   const continuing = React.useMemo(
     () => new Set([...resumingSceneIds, ...continueWatchingScenes.map((scene) => scene.id)]),
@@ -158,10 +200,40 @@ const HomepageContinueWatchingSection: React.FC<{
   if (!eligible) return null;
 
   const [banner] = continueWatchingScenes;
+  const actions = ({ title, libraryId, _playbackProgress }: SceneWithPlaybackProgress) =>
+    continueHide && libraryId ? (
+      <ContinueWatchingMenu
+        title={title}
+        pending={removal.pending}
+        onRemove={() => void removal.remove(_playbackProgress.sceneId, libraryId)}
+      />
+    ) : null;
   return (
     <>
+      {continueHide && (
+        <div className="flex flex-wrap items-center gap-x-2 text-sm text-pearl-400">
+          <span role="status">{removal.canUndo && t`Removed from Continue Watching`}</span>
+          {removal.canUndo && (
+            <button
+              type="button"
+              onClick={() => void removal.undo()}
+              disabled={removal.pending}
+              className="min-h-[44px] px-2 text-pearl-100 underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50"
+            >
+              {t`Undo`}
+            </button>
+          )}
+          {removal.error && (
+            <p role="alert" className="mb-3">
+              {removal.error === 'remove'
+                ? t`Could not remove this scene from Continue Watching.`
+                : t`Could not restore this scene to Continue Watching.`}
+            </p>
+          )}
+        </div>
+      )}
       {banner ? (
-        <HeroContinueWatching scene={banner} />
+        <HeroContinueWatching scene={banner} actions={actions(banner)} />
       ) : userDataUnavailable ? (
         <React.Suspense fallback={null}>
           <UserDataUnavailableNotice isAdmin={isAdmin} />
@@ -171,7 +243,8 @@ const HomepageContinueWatchingSection: React.FC<{
         t`Continue watching`,
         continueWatchingScenes.slice(1, HOME_CONTINUE_LIMIT),
         thumbnailSize,
-        true
+        true,
+        actions
       )}
       {watchAgainScenes.length > 0 && (
         <WatchAgainRail

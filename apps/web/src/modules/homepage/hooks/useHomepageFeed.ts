@@ -1,4 +1,7 @@
-import { userDataCapabilityQueryOptions } from '../../../platform/velvet/userDataCapability';
+import {
+  userDataCapabilityQueryOptions,
+  userDataStatusQueryOptions,
+} from '../../../platform/velvet/userDataCapability';
 import { useSessionAuth } from '../../../app/context/SessionAuthProvider';
 import {
   accountListKey,
@@ -202,8 +205,14 @@ export function useHomepageFeed({
   const video = canonicalVideoFilter(vrFilter);
   // Core drops what the content category hides from every list below, so pages stay full.
   const category = contentCategoryParameter(contentCategory);
-  const { user, isLoading: authLoading } = useSessionAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useSessionAuth();
   const account = useAccountKey();
+  const signedIn = isAuthenticated && !authLoading && account.subject !== null;
+  const userDataStatus = useQuery({
+    ...userDataStatusQueryOptions(),
+    enabled: signedIn && continueWatchingProgress.length > 0,
+  });
+  const continueHide = signedIn && userDataStatus.data?.continueHide === true;
   const capability = useQuery({
     ...userDataCapabilityQueryOptions(),
     enabled: recommendationMode === 'account',
@@ -548,6 +557,7 @@ export function useHomepageFeed({
     newContentPool,
     contentCategoriesPending,
     continueWatchingScenes,
+    continueHide,
     resumingSceneIds,
     userDataUnavailable,
     isAdmin,

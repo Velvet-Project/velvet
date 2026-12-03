@@ -227,7 +227,7 @@ msgstr "{0} فصل"
 #: src/app/pages/CanonicalEntityDetail.tsx:609
 #: src/app/pages/CanonicalEntityDetail.tsx:621
 #: src/app/pages/CanonicalSceneDetail.tsx:1614
-#: src/components/CanonicalSceneCard.tsx:277
+#: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} cover"
 msgstr "جلد {0}"
 
@@ -349,7 +349,7 @@ msgstr "{0} انتخاب‌شده"
 
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalSceneDetail.tsx:1615
-#: src/components/CanonicalSceneCard.tsx:277
+#: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} still"
 msgstr "نمای ثابت {0}"
 
@@ -655,11 +655,11 @@ msgstr "{rateLimitedCount} استعلام پس از محدودیت نرخ ارا
 msgid "{ready} already ready."
 msgstr "{ready} مورد از قبل آماده است."
 
-#: src/components/HeroContinueWatching.tsx:198
+#: src/components/HeroContinueWatching.tsx:199
 msgid "{remainingDuration} remaining of {totalDuration}"
 msgstr "{remainingDuration} باقی‌مانده از {totalDuration}"
 
-#: src/components/HeroContinueWatching.tsx:199
+#: src/components/HeroContinueWatching.tsx:200
 msgid "{remainingMinutes} min remaining of {totalDuration}"
 msgstr "{remainingMinutes} دقیقه از {totalDuration} باقی مانده است"
 
@@ -766,7 +766,7 @@ msgstr "{unavailable} مورد فایلی برای گرفتن اثر انگشت 
 msgid "{value} s"
 msgstr "{value} ثانیه"
 
-#: src/components/CanonicalSceneCard.tsx:346
+#: src/components/CanonicalSceneCard.tsx:348
 msgid "{watchedPercent}% watched"
 msgstr "{watchedPercent}٪ تماشاشده"
 
@@ -874,7 +874,7 @@ msgstr "تولید پیش‌نمایش سه‌بعدی هنگام نگه‌دا�
 msgid "40–60 minutes"
 msgstr "40 تا 60 دقیقه"
 
-#: src/components/CanonicalSceneCard.tsx:153
+#: src/components/CanonicalSceneCard.tsx:155
 msgid "4K"
 msgstr "4K"
 
@@ -1029,6 +1029,10 @@ msgstr "اقدام"
 #: src/app/pages/CanonicalEntityDetail.tsx:752
 msgid "Actions"
 msgstr "اقدامات"
+
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:97
+msgid "Actions for {title}"
+msgstr "اقدام‌ها برای {title}"
 
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:173
 msgid "Activate completed build"
@@ -2895,11 +2899,11 @@ msgstr "نوع محتوا: {currentLabel}"
 msgid "Continue"
 msgstr "ادامه"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:171
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:243
 msgid "Continue watching"
 msgstr "ادامهٔ تماشا"
 
-#: src/components/HeroContinueWatching.tsx:224
+#: src/components/HeroContinueWatching.tsx:225
 msgid "Continue Watching"
 msgstr "ادامهٔ تماشا"
 
@@ -3006,6 +3010,14 @@ msgstr "استودیوها بارگیری نشدند."
 #: src/components/ExternalPlaybackActions.tsx:89
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "آماده‌سازی پخش خارجی ممکن نشد. از پخش وب استفاده کنید یا دوباره تلاش کنید."
+
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:229
+msgid "Could not remove this scene from Continue Watching."
+msgstr "این صحنه از «ادامهٔ تماشا» حذف نشد."
+
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:230
+msgid "Could not restore this scene to Continue Watching."
+msgstr "این صحنه به «ادامهٔ تماشا» بازنگشت."
 
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:98
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:170
@@ -3478,13 +3490,13 @@ msgstr "مرورگر دسکتاپ و موبایل"
 #: src/app/pages/CanonicalEntityDetail.tsx:937
 #: src/app/pages/CanonicalPerformerEdit.tsx:73
 #: src/app/pages/CanonicalStudioEdit.tsx:125
-#: src/components/HeroContinueWatching.tsx:260
-#: src/components/HeroContinueWatching.tsx:263
+#: src/components/HeroContinueWatching.tsx:261
+#: src/components/HeroContinueWatching.tsx:264
 #: src/components/SceneEditDialog.tsx:208
 msgid "Details"
 msgstr "جزئیات"
 
-#: src/components/CanonicalSceneCard.tsx:331
+#: src/components/CanonicalSceneCard.tsx:333
 msgid "Details pending"
 msgstr "جزئیات در انتظار"
 
@@ -7241,7 +7253,7 @@ msgstr "پیامی وجود ندارد"
 msgid "No messages yet"
 msgstr "هنوز پیامی وجود ندارد"
 
-#: src/components/CanonicalSceneCard.tsx:322
+#: src/components/CanonicalSceneCard.tsx:324
 msgid "No metadata provider information"
 msgstr "اطلاعاتی از ارائه‌دهندهٔ فراداده وجود ندارد"
 
@@ -7667,7 +7679,7 @@ msgstr "فقط صحنه‌های انتخاب‌شده و بارگیری‌شد�
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #: src/app/pages/Galleries.tsx:453
-#: src/components/CanonicalSceneCard.tsx:267
+#: src/components/CanonicalSceneCard.tsx:269
 #: src/components/CatalogImageGrid.tsx:168
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:95
@@ -9178,9 +9190,13 @@ msgid "Remove filter: {typeLabel} {label}"
 msgstr "حذف فیلتر: {typeLabel} {label}"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:732
-#: src/components/CanonicalSceneCard.tsx:355
+#: src/components/CanonicalSceneCard.tsx:357
 msgid "Remove from collection"
 msgstr "حذف از مجموعه"
+
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:113
+msgid "Remove from Continue Watching"
+msgstr "حذف از «ادامهٔ تماشا»"
 
 #: src/app/pages/PlaylistDetail.tsx:522
 msgid "Remove scene from list"
@@ -9189,6 +9205,10 @@ msgstr "حذف صحنه از لیست"
 #: src/app/pages/Images.tsx:325
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "این تصویر از گالری‌هایش حذف شود و فقط رکورد کاتالوگ آن پاک شود؟ فایل فیزیکی حفظ می‌شود."
+
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:215
+msgid "Removed from Continue Watching"
+msgstr "از «ادامهٔ تماشا» حذف شد"
 
 #: src/components/CatalogRelationshipField.tsx:122
 msgid "Removing {removedList}: metadata providers will not add it back to this scene. Adding it back here undoes this."
@@ -9389,8 +9409,8 @@ msgid "Results for “{query}”"
 msgstr "نتایج برای «{query}»"
 
 #: src/components/BackgroundTaskMonitor.tsx:246
-#: src/components/HeroContinueWatching.tsx:251
-#: src/components/HeroContinueWatching.tsx:254
+#: src/components/HeroContinueWatching.tsx:252
+#: src/components/HeroContinueWatching.tsx:255
 msgid "Resume"
 msgstr "ادامه"
 
@@ -9788,7 +9808,7 @@ msgid "Save this range as a clip"
 msgstr "ذخیرهٔ این بازه به‌عنوان کلیپ"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:732
-#: src/components/CanonicalSceneCard.tsx:355
+#: src/components/CanonicalSceneCard.tsx:357
 msgid "Save to collection"
 msgstr "ذخیره در مجموعه"
 
@@ -10752,7 +10772,7 @@ msgstr "برخی شناسه‌های قدیمی‌تر توصیف نشدند."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "دسترسی به برخی منابع افزونه ممکن نشد، بنابراین افزونه‌های آن‌ها فهرست نشده‌اند: {missingSources}"
 
-#: src/app/pages/Homepage.tsx:235
+#: src/app/pages/Homepage.tsx:236
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "برخی پیشنهادها در دسترس نیستند. صحنه‌های تازه اضافه‌شده نمایش داده می‌شوند."
 
@@ -10781,7 +10801,7 @@ msgstr "مرتب‌سازی بر اساس"
 msgid "Sort by Requests"
 msgstr "مرتب سازی بر اساس درخواست"
 
-#: src/app/pages/Homepage.tsx:230
+#: src/app/pages/Homepage.tsx:231
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "در حال دسته‌بندی کتابخانهٔ شما بر اساس دسته‌های محتوا. ممکن است برخی صحنه‌ها هنوز اینجا نمایش داده نشوند."
 
@@ -12315,7 +12335,7 @@ msgstr "جستجوی دیگری را امتحان کنید."
 #: src/app/pages/CanonicalEntityDetail.tsx:1149
 #: src/app/pages/Galleries.tsx:412
 #: src/app/pages/Galleries.tsx:681
-#: src/app/pages/Homepage.tsx:240
+#: src/app/pages/Homepage.tsx:241
 #: src/app/pages/Images.tsx:372
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -12382,6 +12402,7 @@ msgstr "لغو اتصال"
 msgid "Under 10 minutes"
 msgstr "کمتر از 10 دقیقه"
 
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:223
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "واگرد"
@@ -12425,11 +12446,11 @@ msgstr "خوشه‌های ناشناخته"
 msgid "Unknown error"
 msgstr "خطای ناشناخته"
 
-#: src/components/HeroContinueWatching.tsx:187
+#: src/components/HeroContinueWatching.tsx:188
 msgid "Unknown Performer"
 msgstr "اجراکنندهٔ ناشناخته"
 
-#: src/components/CanonicalSceneCard.tsx:460
+#: src/components/CanonicalSceneCard.tsx:463
 msgid "Unknown performers"
 msgstr "اجراکنندگان ناشناخته"
 
@@ -12441,7 +12462,7 @@ msgstr "منبع ناشناخته"
 msgid "Unknown status"
 msgstr "وضعیت ناشناخته"
 
-#: src/components/HeroContinueWatching.tsx:183
+#: src/components/HeroContinueWatching.tsx:184
 msgid "Unknown Studio"
 msgstr "استودیوی ناشناخته"
 
@@ -12451,7 +12472,7 @@ msgstr "برچسب ناشناخته"
 
 #: src/app/pages/CanonicalEntities.tsx:613
 #: src/app/pages/CanonicalScenes.tsx:665
-#: src/components/CanonicalSceneCard.tsx:321
+#: src/components/CanonicalSceneCard.tsx:323
 msgid "Unmatched"
 msgstr "تطبیق داده نشده"
 
@@ -12747,7 +12768,7 @@ msgstr "Velvet نتوانست داده های کاربر را با سرور بر
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Velvet افزونه‌های نصب‌شدهٔ Stash را اجرا نمی‌کند. هر رفتار مشاهده‌شده جایگزینی بومی، مبتنی بر افزونهٔ دارای مجوز یا صراحتاً بازنشسته دارد."
 
-#: src/components/CanonicalSceneCard.tsx:332
+#: src/components/CanonicalSceneCard.tsx:334
 msgid "Velvet is still matching this scene's details"
 msgstr "Velvet هنوز در حال تطبیق جزئیات این صحنه است"
 
@@ -12877,7 +12898,7 @@ msgstr "مشاهدهٔ {0}، شناسهٔ {id}"
 msgid "View Activity"
 msgstr "مشاهدهٔ فعالیت"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:66
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:69
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:58
 msgid "View All"
 msgstr "مشاهده همه"
@@ -12948,15 +12969,15 @@ msgid "Viewing: {0}"
 msgstr "مشاهده: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:312
-#: src/components/CanonicalSceneCard.tsx:315
+#: src/components/CanonicalSceneCard.tsx:314
+#: src/components/CanonicalSceneCard.tsx:317
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:120
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:312
+#: src/components/CanonicalSceneCard.tsx:314
 msgid "VR {viewAngle}°"
 msgstr "واقعیت مجازی با زاویهٔ {viewAngle}°"
 
@@ -13048,7 +13069,7 @@ msgstr "در انتظار همگام‌سازی."
 msgid "Wanted"
 msgstr "خواسته‌شده"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:112
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:151
 msgid "Watch again"
 msgstr "تماشای دوباره"
 
@@ -13056,7 +13077,7 @@ msgstr "تماشای دوباره"
 msgid "Watch history and resume positions"
 msgstr "سابقه تماشا و موقعیت‌های ادامه پخش"
 
-#: src/components/HeroContinueWatching.tsx:270
+#: src/components/HeroContinueWatching.tsx:272
 msgid "Watched"
 msgstr "تماشاشده"
 

@@ -203,6 +203,7 @@ const Homepage: React.FC = () => {
               recommendationMode={recommendationMode}
               sessionMode={feedState.sessionMode}
               continueWatchingScenes={feedState.continueWatchingScenes}
+              continueHide={feedState.continueHide}
               resumingSceneIds={feedState.resumingSceneIds}
               personalHistory={recommendationState.latestHistory}
               excludedEntities={excludedEntities}
