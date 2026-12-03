@@ -9,7 +9,7 @@ import (
 
 // LibraryRefreshStore reads a library's live providers and queues the
 // backfills of a library refresh. Storage stays the only writer of refresh
-// enrolment and checks each requested provider again when it queues.
+// enrollment and checks each requested provider again when it queues.
 type LibraryRefreshStore interface {
 	ListLiveMetadataProviders(context.Context, string) ([]storage.MetadataProvider, error)
 	QueueLibraryMetadataRefresh(context.Context, storage.LibraryMetadataRefresh) (storage.MetadataRefreshQueueResult, error)

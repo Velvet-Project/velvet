@@ -306,7 +306,7 @@ func TestSceneMatchTransferUndoAfterRefreshProgress(t *testing.T) {
 				}
 				stillDue, err := database.ListDueMetadataProviderRefreshTargets(ctx, at, 20)
 				if err != nil || len(stillDue) != 1 || !stillDue[0].DueAt.Equal(due[0].DueAt) {
-					t.Fatalf("refusal changed refresh enrolment: %+v, %v", stillDue, err)
+					t.Fatalf("refusal changed refresh enrollment: %+v, %v", stillDue, err)
 				}
 				return
 			}
@@ -377,7 +377,7 @@ func TestSceneMatchTransferUndoAfterRefreshProgress(t *testing.T) {
 			}
 			due, err = database.ListDueMetadataProviderRefreshTargets(ctx, beforeDue.Add(time.Second), 20)
 			if err != nil || len(due) != 1 || due[0].Purpose != "discovery" || !due[0].DueAt.Equal(beforeDue) {
-				t.Fatalf("undo did not restore prior enrolment: %+v, %v", due, err)
+				t.Fatalf("undo did not restore prior enrollment: %+v, %v", due, err)
 			}
 		})
 	}

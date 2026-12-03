@@ -746,7 +746,7 @@ func SetPromoteAfterAssetReadForTest(hook func()) (reset func()) {
 	return func() { promoteAfterAssetRead = nil }
 }
 
-// EnrollSceneDiscoveryForTest enrols sceneID for providerID's one-shot
+// EnrollSceneDiscoveryForTest enrolls sceneID for providerID's one-shot
 // discovery search, as a scan does.
 func EnrollSceneDiscoveryForTest(database *Database, providerID, libraryID, sceneID string) error {
 	now := formatTime(time.Now().UTC())
@@ -789,7 +789,7 @@ func StorePHashForTest(database *Database, blobID string) error {
 	return err
 }
 
-// EnrollRefreshTargetForTest enrols entityID for providerID's refresh with
+// EnrollRefreshTargetForTest enrolls entityID for providerID's refresh with
 // purpose, due at dueAt.
 func EnrollRefreshTargetForTest(database *Database, providerID, libraryID, entityID, purpose string,
 	dueAt time.Time) error {

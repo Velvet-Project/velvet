@@ -486,7 +486,7 @@ func (database *Database) inheritMetadataProviderConnections(ctx context.Context
 			return err
 		}
 		// An inherited connection searches no existing scenes; the scanner
-		// enrols the library's new scenes.
+		// enrolls the library's new scenes.
 	}
 	return nil
 }
@@ -837,7 +837,7 @@ func (database *Database) UpdateMetadataProviderPolicy(ctx context.Context, id s
 		}
 	}
 	// Enabling searches existing scenes only when the operator asked;
-	// otherwise the scanner enrols new scenes and the Search
+	// otherwise the scanner enrolls new scenes and the Search
 	// existing scenes action covers the rest.
 	if params.SearchExisting {
 		if _, err := database.queueMetadataDiscoveryBackfillTx(ctx, tx, id, provider.LibraryID, now); err != nil {
@@ -1030,7 +1030,7 @@ func metadataClaimAdapter(adapter, pluginID string) string {
 
 // MetadataProviderCapabilities declares a provider's quirks: the
 // provider-specific steps a metadata run takes and the provider-specific
-// enrolment, interest, identity and gallery rules storage applies. It is
+// enrollment, interest, identity and gallery rules storage applies. It is
 // declared only in metadataPluginCapabilities and metadataAdapterCapabilities,
 // keyed by plugin ID and adapter, so a provider quirk is found by its
 // capability name rather than by adapter, plugin-ID or key literals. Plugins
@@ -1056,22 +1056,22 @@ type MetadataProviderCapabilities struct {
 	// show; empty means Core names the provider (see Attribution).
 	RequiredAttribution string
 	// RefreshBackfill: enabling outbound access, and a library metadata
-	// refresh, enrol the library's performers and studios for refresh
+	// refresh, enroll the library's performers and studios for refresh
 	// (stash-box, performer_gallery feeds).
 	RefreshBackfill bool
 	// SceneDiscovery: the provider searches for scenes it has not identified
-	// (stash-box, TMDB), whatever its key. The scanner enrols each new scene
+	// (stash-box, TMDB), whatever its key. The scanner enrolls each new scene
 	// for a one-shot discovery search. The library's existing scenes without
 	// the provider's alias are enrolled only on an operator's request:
 	// enabling or connecting with searchExisting, the Search existing scenes
 	// action, or a library metadata refresh.
 	SceneDiscovery bool
-	// GalleryBackfill: a library performer gallery refresh enrols the
+	// GalleryBackfill: a library performer gallery refresh enrolls the
 	// library's performers for a gallery pull (performer_gallery feeds,
 	// stash-box, website plugins).
 	GalleryBackfill bool
 	// LinkedSceneEnrolment: the provider pulls for scenes that have a
-	// stash-box ID, so enabling it enrols every such scene and a scene that
+	// stash-box ID, so enabling it enrolls every such scene and a scene that
 	// gains one is enrolled then (timestamp.trade).
 	LinkedSceneEnrolment bool
 	// SceneInterest: playback queues an interest refresh of the scene; a

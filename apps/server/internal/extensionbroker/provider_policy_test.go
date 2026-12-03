@@ -218,7 +218,7 @@ func TestRequestPacingWaitHonorsCancellation(t *testing.T) {
 	started := time.Now()
 	if _, err := second.Do(ctx, extensionbroker.Request{RequestID: "second", Method: http.MethodGet,
 		URL: "https://api.example.com/x"}); !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("cancelled wait err = %v", err)
+		t.Fatalf("canceled wait err = %v", err)
 	}
 	if time.Since(started) > 2*time.Second {
 		t.Fatal("the pacing wait ignored cancellation")

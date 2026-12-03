@@ -14,7 +14,7 @@ import (
 // Storage-side provider quirk characterization. These tests pin
 // what each storage site that branches on a provider does for every kind of
 // provider: backfill when a provider is created or enabled, timestamp.trade
-// enrolment, JavDB interest and identity. They drive public storage calls.
+// enrollment, JavDB interest and identity. They drive public storage calls.
 // They were committed against the literal checks
 // and pass unchanged now that the sites read the capability declaration;
 // the one approved selection change is in the library
@@ -151,7 +151,7 @@ func stashBoxSceneAlias(t *testing.T, database *storage.Database, provider stora
 	}
 }
 
-// runTimestampTradeEnrolmentCharacterization pins which providers enrol a
+// runTimestampTradeEnrolmentCharacterization pins which providers enroll a
 // scene for a marker pull once it has a stash-box ID: on enable, every scene
 // already linked; afterwards, each scene a claim links.
 func runTimestampTradeEnrolmentCharacterization(t *testing.T, database *storage.Database) {
@@ -170,7 +170,7 @@ func runTimestampTradeEnrolmentCharacterization(t *testing.T, database *storage.
 	stashBoxSceneAlias(t, database, fixture.providers["stashdb"], earlier, "earlier")
 	for _, spec := range []libraryRefreshProvider{
 		{key: "timestamp-trade", params: params.timestampTrade, outbound: true, live: true},
-		// Only an enabled, outbound timestamp.trade provider enrols scenes.
+		// Only an enabled, outbound timestamp.trade provider enrolls scenes.
 		{key: "timestamp-offline", params: params.timestampTrade, live: true},
 		{key: "javdb", params: params.javdb, outbound: true, live: true},
 		{key: "custom", params: params.customJSON, outbound: true, live: true},

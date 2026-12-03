@@ -72,7 +72,7 @@ func (service *Service) skipServerLookup(ctx context.Context, request metadataPr
 	}
 	if !provider.Enabled || !provider.OutboundEnabled {
 		// Disabling removed the provider's targets on purpose; enabling
-		// again enrols them, so none is put back.
+		// again enrolls them, so none is put back.
 		return metadataRunSkip{outcome: "provider_disabled"}, true
 	}
 	if provider.HoldUntil != nil && provider.HoldUntil.After(now) {

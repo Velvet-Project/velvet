@@ -50,7 +50,7 @@ func newLibraryRefreshFixture(t *testing.T, database *storage.Database) libraryR
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Discovery enrolment is queued only for a library that has scenes.
+	// Discovery enrollment is queued only for a library that has scenes.
 	if err := storage.SeedSceneForTest(database, library.ID); err != nil {
 		t.Fatalf("seed scene: %v", err)
 	}
@@ -98,7 +98,7 @@ func (fixture libraryRefreshFixture) ids(keys ...string) []string {
 	return ids
 }
 
-// queue clears earlier enrolment, runs one library refresh, and returns its
+// queue clears earlier enrollment, runs one library refresh, and returns its
 // result with the backfills it queued.
 func (fixture libraryRefreshFixture) queue(libraryID string, scope storage.MetadataRefreshScope) (
 	storage.MetadataRefreshQueueResult, map[string][]string) {

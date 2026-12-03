@@ -787,7 +787,7 @@ func (database *Database) createScannerGraph(ctx context.Context, transaction *s
 	return database.enrollScannerSceneMetadataDiscoveryTx(ctx, transaction, location.LibraryID, sceneID, now)
 }
 
-// enrollScannerSceneMetadataDiscoveryTx enrols a newly scanned scene for a
+// enrollScannerSceneMetadataDiscoveryTx enrolls a newly scanned scene for a
 // one-shot discovery search with every enabled, outbound provider in the
 // library that declares SceneDiscovery, whatever its key.
 func (database *Database) enrollScannerSceneMetadataDiscoveryTx(ctx context.Context, tx *sql.Tx,

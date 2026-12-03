@@ -453,7 +453,7 @@ func TestARestoreWaitsForAMultiBatchImport(t *testing.T) {
 	}
 }
 
-// Defence in depth: if the account's counters cannot be read when the map is
+// Defense in depth: if the account's counters cannot be read when the map is
 // (lost, or a tombstone without counters), that is no evidence; the rows are
 // dropped and the handoff completes instead of failing for good.
 func TestUnreadableCountersAtTheMapReadDropTheRows(t *testing.T) {

@@ -10,7 +10,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
-// A Stash import has no discovery state to keep, so both entry points enrol
+// A Stash import has no discovery state to keep, so both entry points enroll
 // the imported scenes for every enabled, outbound provider that declares
 // SceneDiscovery, whatever its key, unless the scene already carries that
 // provider's alias.

@@ -288,7 +288,7 @@ func (service *Service) Import(ctx context.Context, request Request) (storage.Po
 	if pendingVerificationCount(plan) != 0 {
 		return storage.PortableCatalogImportResult{}, ErrVerificationPending
 	}
-	// Stash has no discovery state to keep, so the import enrols imported
+	// Stash has no discovery state to keep, so the import enrolls imported
 	// scenes with the library's discovery providers.
 	return service.catalog.ImportPortableCatalog(ctx, request.LibraryID, plan.Snapshot, storage.PortableCatalogImportOptions{
 		EnrollSceneDiscovery: true,

@@ -128,13 +128,13 @@ func TestPlaceFileCancellationLeavesNoTempOrFinal(t *testing.T) {
 
 	err := placeFile(ctx, dir, "segment-000002.m4s", nil, 1024, pipeReader, nil)
 	if err == nil {
-		t.Fatal("cancelled transfer unexpectedly succeeded")
+		t.Fatal("canceled transfer unexpectedly succeeded")
 	}
 	entries, readErr := os.ReadDir(dir)
 	if readErr != nil {
 		t.Fatal(readErr)
 	}
 	if len(entries) != 0 {
-		t.Fatalf("cancelled transfer left files behind: %v", entries)
+		t.Fatalf("canceled transfer left files behind: %v", entries)
 	}
 }

@@ -32,7 +32,7 @@ import (
 //     while any discovery run it dispatched is queued or running
 //     (scene_metadata_discovery_runs, one row per job), or, when it matches
 //     fingerprints, while a first pHash is still coming for any of the
-//     scene's renditions (scenePHashComingSQL; it enrols one more discovery).
+//     scene's renditions (scenePHashComingSQL; it enrolls one more discovery).
 //
 // Nothing here waits forever: a provider disabled, made inbound-only or
 // removed stops counting at once (its targets, backfill and runs go too); a
@@ -120,7 +120,7 @@ func (database *Database) DeferMetadataDiscoveryTarget(ctx context.Context, targ
 // pHash (usablePHashFilter, the one discovery and refresh match with, an
 // older recipe's too), and its fingerprint has not failed for
 // good. A scene the provider already matched waits for none: its first pHash
-// enrols no search (enrollFingerprintMetadataRefreshTargetsTx).
+// enrolls no search (enrollFingerprintMetadataRefreshTargetsTx).
 // No fingerprint asset yet counts as coming, as on the backlog, since the
 // walk will request it; pending, running and repairable failures count too.
 // The policy is fingerprint recovery's own (FingerprintFailureRepairable):

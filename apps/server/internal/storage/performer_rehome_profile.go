@@ -54,7 +54,7 @@ const (
 	performerRehomeProfileStays     = "profile_agrees_with_current_home"
 )
 
-// rehomeProfileHeightTolerance is how many centimetres two providers' heights may differ and agree.
+// rehomeProfileHeightTolerance is how many centimeters two providers' heights may differ and agree.
 const rehomeProfileHeightTolerance = 2
 
 // PerformerRehomeProfileEvidence is one compared field: the moving ID's own value, and the

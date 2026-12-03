@@ -43,7 +43,7 @@ type MetadataProviderRefreshTarget struct {
 	// dispatched now whatever the refresh policy, its run recorded for the
 	// frame-cover gate, and cleared when its run is scheduled.
 	CoverRepull bool
-	// SceneMatchTransferID ties scheduled work to the enrolment it came from.
+	// SceneMatchTransferID ties scheduled work to the enrollment it came from.
 	SceneMatchTransferID string
 }
 

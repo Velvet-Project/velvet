@@ -42,7 +42,7 @@ type SmokeResult struct {
 	EncodeMode string
 	Duration   time.Duration
 	// Error is the failure, "" when the operation produced its output (and,
-	// for a pHash, the hardware value equalled software's). A GPU encode
+	// for a pHash, the hardware value equaled software's). A GPU encode
 	// that passed in no mode names each mode's failure.
 	Error string
 }

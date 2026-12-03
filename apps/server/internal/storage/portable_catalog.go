@@ -652,7 +652,7 @@ func (database *Database) ImportPortableCatalog(ctx context.Context, libraryID s
 	// A Velvet portable import keeps the source's discovery state: imported
 	// scenes carry the provider aliases they were exported with and are
 	// enrolled for no discovery search. Only a Stash import, which has no
-	// discovery state, enrols its unidentified scenes.
+	// discovery state, enrolls its unidentified scenes.
 	if err := database.importPortableCore(ctx, tx, libraryID, snapshot, &result); err != nil {
 		return result, err
 	}
@@ -767,14 +767,14 @@ func (database *Database) validatePortableHierarchyTx(ctx context.Context, tx *s
 	return nil
 }
 
-// enrollImportedSceneDiscoveryTx enrols each imported scene for a one-shot
+// enrollImportedSceneDiscoveryTx enrolls each imported scene for a one-shot
 // discovery search with every enabled, outbound provider in the library that
 // declares SceneDiscovery, whatever its key, unless the scene already carries
 // that provider's alias: its key's namespaces, or the stash-box namespace of
 // its endpoint host that a Stash export's stash_ids import as. The aliases
 // are read from storage in the transaction, not from the snapshot, so a
 // resumed import skips a scene a finished search has since identified. It
-// returns the number of new enrolments; scenes already enrolled are not
+// returns the number of new enrollments; scenes already enrolled are not
 // counted.
 func (database *Database) enrollImportedSceneDiscoveryTx(ctx context.Context, tx *sql.Tx, libraryID string,
 	scenes []PortableCatalogScene) (int, error) {

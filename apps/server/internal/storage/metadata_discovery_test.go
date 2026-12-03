@@ -187,7 +187,7 @@ func TestSearchExistingScenesActionQueuesDiscoveryForAnEnabledDiscoveryProvider(
 		}
 		targets, err := database.ListDueMetadataProviderRefreshTargets(fixture.ctx, time.Now().UTC().Add(time.Second), 100)
 		if err != nil || len(targets) != 1 || targets[0].ProviderID != provider.ID || targets[0].Purpose != "discovery" {
-			t.Fatalf("the queued search did not enrol the library's scene: %#v, %v", targets, err)
+			t.Fatalf("the queued search did not enroll the library's scene: %#v, %v", targets, err)
 		}
 
 		for key, want := range map[string]error{
@@ -407,7 +407,7 @@ func TestStashImportEnrolsUnidentifiedScenesForDiscoveryProviders(t *testing.T) 
 }
 
 // A provider that refreshes only on interest still runs its discovery
-// searches: the action, searchExisting and the scanner all enrol them.
+// searches: the action, searchExisting and the scanner all enroll them.
 func TestOnInterestDiscoveryProviderRunsQueuedSearches(t *testing.T) {
 	forEachCharacterizationDatabase(t, "discovery-on-interest", func(t *testing.T, database *storage.Database) {
 		params := newCapabilityProviderParams()
@@ -483,7 +483,7 @@ func TestRepeatedSearchRestartsTheDiscoveryCursor(t *testing.T) {
 	})
 }
 
-// A new pHash re-enrols an unmatched scene for discovery only with providers
+// A new pHash re-enrolls an unmatched scene for discovery only with providers
 // that declare SceneDiscovery, not every provider sent fingerprints.
 func TestNewPHashReenrolsOnlyDiscoveryProviders(t *testing.T) {
 	forEachCharacterizationDatabase(t, "discovery-phash", func(t *testing.T, database *storage.Database) {

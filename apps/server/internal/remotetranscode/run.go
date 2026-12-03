@@ -44,7 +44,7 @@ func randomOpaqueID() (string, error) {
 
 // Start registers the job's source, submits the job to job.Worker, and returns
 // a *hardwarestall.Command that finishes when the streamed job completes, fails
-// or is cancelled.
+// or is canceled.
 func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, error) {
 	if job.Dir == "" || job.Source == "" {
 		return nil, errors.New("remote transcode job requires source and output directory")

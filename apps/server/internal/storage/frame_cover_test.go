@@ -701,7 +701,7 @@ func TestAnOlderUsablePHashEndsThePHashHold(t *testing.T) {
 	}
 }
 
-// A first pHash enrols one more
+// A first pHash enrolls one more
 // discovery only for a scene the provider has not matched; a matched scene
 // (the provider's alias) waits for no pHash.
 func TestAMatchedSceneDoesNotWaitForAPHash(t *testing.T) {
@@ -711,7 +711,7 @@ func TestAMatchedSceneDoesNotWaitForAPHash(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !scene.needsCover(t) {
-		t.Fatal("a scene the provider already matched waits for a pHash that enrols no search")
+		t.Fatal("a scene the provider already matched waits for a pHash that enrolls no search")
 	}
 }
 

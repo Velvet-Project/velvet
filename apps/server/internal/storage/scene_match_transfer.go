@@ -54,7 +54,7 @@ func (database *Database) PreviewSceneMatchTransfer(ctx context.Context, source,
 }
 
 // ApplySceneMatchTransfer rechecks the reviewed plan in the write transaction.
-// Aliases, refresh enrolment, and the undo event commit together.
+// Aliases, refresh enrollment, and the undo event commit together.
 func (database *Database) ApplySceneMatchTransfer(ctx context.Context, reviewed SceneMatchTransferPreview) (SceneMatchTransferResult, error) {
 	source, target := reviewed.SourceLibraryID, reviewed.TargetLibraryID
 	if !validSceneMatchTransferLibraries(source, target) {
@@ -153,7 +153,7 @@ func (database *Database) ApplySceneMatchTransfer(ctx context.Context, reviewed 
 }
 
 // UndoSceneMatchTransfer retracts the transferred identities and their
-// provider claims, and restores the prior refresh enrolment. Scheduler
+// provider claims, and restores the prior refresh enrollment. Scheduler
 // progression keeps the transfer's ownership until an operator edits the match.
 func (database *Database) UndoSceneMatchTransfer(ctx context.Context, eventID string) (SceneMatchTransferResult, error) {
 	eventID = strings.TrimSpace(eventID)
@@ -284,7 +284,7 @@ func validSceneMatchTransferLibraries(source, target string) bool {
 type sceneMatchTransferRefreshContextKey struct{}
 
 // WithSceneMatchTransferRefresh binds a provider result to the scheduled
-// enrolment that requested it, including when undo races an in-flight fetch.
+// enrollment that requested it, including when undo races an in-flight fetch.
 func WithSceneMatchTransferRefresh(ctx context.Context, eventID string) context.Context {
 	return context.WithValue(ctx, sceneMatchTransferRefreshContextKey{}, eventID)
 }
@@ -303,11 +303,11 @@ func (database *Database) sceneMatchTransferRefreshActive(ctx context.Context, r
 	return active, nil
 }
 
-// releaseRemovedSceneMatchTransfersTx drops the refresh enrolment a scene
+// releaseRemovedSceneMatchTransfersTx drops the refresh enrollment a scene
 // match transfer still owns on sceneID once an operator edit has removed the
 // alias that transfer attached, as Match Review's unmatch does. Otherwise the
 // queued refresh keeps its transfer ownership, searches without the alias and
-// can attach the removed identity again. An enrolment whose transferred alias
+// can attach the removed identity again. An enrollment whose transferred alias
 // the edit kept is left alone.
 func (database *Database) releaseRemovedSceneMatchTransfersTx(ctx context.Context, tx *sql.Tx, sceneID string) error {
 	type owned struct{ providerID, eventID string }

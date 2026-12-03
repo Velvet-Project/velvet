@@ -237,7 +237,7 @@ type metadataProviderResponse struct {
 	RefreshPolicy        string   `json:"refreshPolicy"`
 	RetentionPolicy      string   `json:"retentionPolicy"`
 	// SceneDiscovery reports the provider's declared scene discovery: it
-	// can search existing scenes, and the scanner enrols new ones for it.
+	// can search existing scenes, and the scanner enrolls new ones for it.
 	SceneDiscovery  bool       `json:"sceneDiscovery"`
 	TermsAcceptedAt *time.Time `json:"termsAcceptedAt"`
 	// HoldUntil is the end of the provider's active Provider Hold, or null
