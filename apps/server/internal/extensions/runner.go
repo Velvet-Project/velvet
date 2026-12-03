@@ -214,7 +214,7 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 		durableActive = true
 	}
 	for continuation := 0; ; continuation++ {
-		response, err = runExtensionModule(timeoutContext, module, workspace, runner.registry.compilationCacheDir(), item.Manifest.Limits.MaxResponseBytes, request)
+		response, err = runExtensionModule(timeoutContext, module, workspace, runner.registry.compilationCacheDir(), item.Manifest.Limits, request)
 		if err != nil {
 			return Response{}, err
 		}
@@ -370,7 +370,7 @@ func (runner *Runner) recoverDurableInvocation(ctx context.Context, item Install
 			brokerCommitted = brokerErr == nil
 			pending = nil
 		}
-		response, err := runExtensionModule(ctx, module, dataWorkspace, runner.registry.compilationCacheDir(), item.Manifest.Limits.MaxResponseBytes, request)
+		response, err := runExtensionModule(ctx, module, dataWorkspace, runner.registry.compilationCacheDir(), item.Manifest.Limits, request)
 		if err != nil {
 			return err
 		}
@@ -408,13 +408,21 @@ func (runner *Runner) invocationCurrent(ctx context.Context, expected Installati
 	return index >= 0 && items[index].State == state && sameInvocationAuthority(items[index], expected)
 }
 
-func runExtensionModule(ctx context.Context, module, workspace, compilationCache string, maximumResponseBytes int64,
+func runExtensionModule(ctx context.Context, module, workspace, compilationCache string, limits Limits,
 	request Request) (Response, error) {
 	worker, err := os.Executable()
 	if err != nil {
 		return Response{}, fmt.Errorf("resolve extension worker: %w", err)
 	}
-	arguments := []string{"extension-worker", module, workspace}
+	// Every plugin's workers share one bound, waited for within the timeout.
+	release, err := acquireWorker(ctx)
+	if err != nil {
+		return Response{}, err
+	}
+	defer release()
+	maximumResponseBytes := limits.MaxResponseBytes
+	arguments := append([]string{"extension-worker"}, workerLimitsFor(limits).arguments()...)
+	arguments = append(arguments, module, workspace)
 	if compilationCache != "" {
 		arguments = append(arguments, compilationCache)
 	}

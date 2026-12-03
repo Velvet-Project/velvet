@@ -211,18 +211,21 @@ type Config struct {
 	ExtensionRoot               string
 	ExtensionCredentialBindings []extensionbroker.EnvironmentCredentialBinding
 	PluginSources               pluginsources.Config
-	MetadataImageRoot           string
-	MetadataImageImports        bool
-	MediaMD5Enabled             bool
-	WritableMediaRoots          []string
-	SourceBrowseRoots           []string
-	BackupRoot                  string
-	ManagedMediaRoot            string
-	BackupEncryptionKey         []byte
-	MetadataCredentialKey       []byte
-	BootstrapDeviceToken        string
-	BootstrapDeviceScopes       []string
-	AutomationDeviceToken       string
+	// PluginMaxWorkers bounds the plugin worker processes running at once;
+	// zero keeps extensions.DefaultMaxWorkers.
+	PluginMaxWorkers      int
+	MetadataImageRoot     string
+	MetadataImageImports  bool
+	MediaMD5Enabled       bool
+	WritableMediaRoots    []string
+	SourceBrowseRoots     []string
+	BackupRoot            string
+	ManagedMediaRoot      string
+	BackupEncryptionKey   []byte
+	MetadataCredentialKey []byte
+	BootstrapDeviceToken  string
+	BootstrapDeviceScopes []string
+	AutomationDeviceToken string
 	// WebhookPathMappings translate library-change webhook paths
 	// (VELVET_WEBHOOK_PATH_MAPPINGS) as source=destination prefixes.
 	WebhookPathMappings []string
@@ -283,6 +286,13 @@ func Load() (Config, error) {
 	pluginSources, err := pluginSourcesFromEnv()
 	if err != nil {
 		return Config{}, err
+	}
+	pluginMaxWorkers := 0
+	if _, set := os.LookupEnv("VELVET_PLUGIN_MAX_WORKERS"); set {
+		pluginMaxWorkers, err = intFromEnv("VELVET_PLUGIN_MAX_WORKERS", 0)
+		if err != nil || pluginMaxWorkers < 1 || pluginMaxWorkers > 64 {
+			return Config{}, fmt.Errorf("VELVET_PLUGIN_MAX_WORKERS must be between 1 and 64")
+		}
 	}
 	for _, name := range []string{"VELVET_EXTENSION_TRUSTED_KEYS", "VELVET_EXTENSION_TRUSTED_KEYS_FILE", "VELVET_EXTENSION_TRUST_ROOTS", "VELVET_EXTENSION_TRUST_ROOTS_FILE", "VELVET_EXTENSION_REVOCATIONS_FILE"} {
 		if _, set := os.LookupEnv(name); set {
@@ -560,6 +570,7 @@ func Load() (Config, error) {
 		ExtensionRoot:                  extensionRoot,
 		ExtensionCredentialBindings:    extensionCredentialBindings,
 		PluginSources:                  pluginSources,
+		PluginMaxWorkers:               pluginMaxWorkers,
 		MetadataImageRoot:              stringFromEnv("VELVET_METADATA_IMAGE_DIR", defaultMetadataImageRoot),
 		MetadataImageImports:           metadataImageImports,
 		MediaMD5Enabled:                mediaMD5Enabled,

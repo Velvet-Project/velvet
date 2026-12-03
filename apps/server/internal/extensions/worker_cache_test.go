@@ -13,7 +13,7 @@ func runCachedWorker(t *testing.T, module, cache string) string {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	request := strings.NewReader(`{"version":"v1","requestId":"cache-1","kind":"resource","name":"unknown"}` + "\n")
-	if err := RunWorker(context.Background(), module, t.TempDir(), cache, request, &stdout, &stderr); err != nil {
+	if err := RunWorker(context.Background(), module, t.TempDir(), cache, 0, request, &stdout, &stderr); err != nil {
 		t.Fatalf("run worker: %v: %s", err, stderr.String())
 	}
 	return stdout.String()

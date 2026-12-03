@@ -150,6 +150,16 @@ export const pluginUpdateChanges = (
   ];
 };
 
+// A storage limit at or above this stands out in the review: the plugin chooses it itself, and
+// its data shares the server's volume.
+const largeStorageBytes = 1024 ** 3;
+
+/** The storage limit a review should call out, formatted, or null when it is modest. */
+export const largePluginStorage = (manifest: ExtensionManifest): string | null => {
+  const limit = manifest.limits?.maxStorageBytes;
+  return typeof limit === 'number' && limit >= largeStorageBytes ? formatBytes(limit) : null;
+};
+
 /**
  * What a first install asks for: the same comparison as an update, against an installation that
  * declares nothing. Permissions count as granted, because the review lists them as the grant itself.

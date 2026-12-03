@@ -16,6 +16,8 @@ source is saved and again for every connection; Velvet dials the checked numeric
 proxy, and checks redirects. Private, link-local, multicast, unspecified and reserved addresses
 are refused. For local development only, `VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true` permits HTTP
 and HTTPS on literal loopback addresses or `localhost`. It never permits other private addresses.
+`VELVET_PLUGIN_MAX_WORKERS` bounds how many plugin worker processes run at once across every
+plugin (see Permission and process boundary).
 
 The index has `schemaVersion: "1"`, a source `name`, and `plugins`. Each plugin has `id`, `name`,
 `description`, and `versions`; each version has `version`, `minServerVersion`, `url`, lowercase
@@ -241,7 +243,8 @@ Stable source errors are `invalid_plugin_source` (400), `plugin_source_required`
 The review response displays the declared API contract (`v1`), permissions, events, tasks, routes,
 resources, storage and concurrency limits, and timestamp migrations. The Web admin shows a first
 install the same detail as an update, compared with nothing installed: host brokers, outbound hosts
-and methods, credential handles, and every limit and budget. Approving the review grants all of it. Activation approves an explicit
+and methods, credential handles, and every limit and budget. Approving the review grants all of it. A storage limit of 1 GiB or more
+is called out, since the plugin chooses it and its data shares the server's volume. Activation approves an explicit
 permission subset bound to the package digest. Every update or downgrade revokes the old runtime
 credential and requires renewed review, except a bundled plugin's automatic upgrade that asks for
 nothing beyond its current grants (see Automatic upgrades of bundled plugins). Owned data remains
@@ -279,7 +282,11 @@ standard input/output. The pure-Go WASI runtime exposes no network and mounts on
 workspace at `/data`; the package is compiled before invocation and is not mounted into the guest.
 Invocation has a context deadline, shared per-extension concurrency limit, memory limit, response
 limit, cancellation, and a complete owned-storage quota check before the workspace is atomically
-published. Failed, canceled, or oversized workspaces are discarded. The extension contract exposes
+published. Writes count against the manifest's `maxStorageBytes` as they happen: a write, truncate or
+link that would take the workspace past it fails with `EIO`. Each worker process also lowers its own
+file size and CPU time limits, and on Linux its address space (4 GiB); a worker past its CPU limit
+exits. Worker processes of all plugins together are bounded by `VELVET_PLUGIN_MAX_WORKERS` (1 to 64,
+default the CPU count between 2 and 8); a call waits for a slot within its timeout. Failed, canceled, or oversized workspaces are discarded. The extension contract exposes
 no SQL connection, arbitrary SQL command, database filename, host token, component monkey-patching,
 native-client JavaScript injection, or unrestricted API-key query parameter. Production operators
 should additionally keep the server container's normal read-only media and least-privilege runtime

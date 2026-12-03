@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { pluginInstallChanges, pluginUpdateChanges } from '../pluginUpdateChanges';
+import {
+  largePluginStorage,
+  pluginInstallChanges,
+  pluginUpdateChanges,
+} from '../pluginUpdateChanges';
 import type { ExtensionInstallation, ExtensionManifest } from '../../velvet/generated';
 
 const manifest = (overrides: Partial<ExtensionManifest> = {}): ExtensionManifest =>
@@ -210,5 +214,14 @@ describe('pluginUpdateChanges', () => {
       'Outbound requests': ['4'],
     });
     expect(byLabel.Permissions).toBeUndefined();
+  });
+
+  it('calls out storage limits of 1 GiB and more', () => {
+    const limited = (maxStorageBytes?: number) =>
+      manifest({ limits: { maxStorageBytes } } as Partial<ExtensionManifest>);
+    expect(largePluginStorage(limited(512 * 1024 ** 2))).toBeNull();
+    expect(largePluginStorage(limited())).toBeNull();
+    expect(largePluginStorage(limited(1024 ** 3))).toBe('1 GiB');
+    expect(largePluginStorage(limited(500 * 1024 ** 3))).toBe('500 GiB');
   });
 });

@@ -23,6 +23,7 @@ import {
   retryPluginUpdate,
 } from '../../../platform/admin/pluginSourcesApi';
 import {
+  largePluginStorage,
   pluginInstallChanges,
   pluginUpdateChanges,
   pluginUpdateReasons,
@@ -142,6 +143,8 @@ const PluginsAdmin: React.FC = () => {
       ? pluginUpdateChanges(reviewRunning, review.manifest)
       : pluginInstallChanges(review.manifest)
     : [];
+  // A large self-declared storage limit stands out.
+  const reviewStorage = review ? largePluginStorage(review.manifest) : null;
   const pluginIds = [
     ...new Set([
       ...(catalog.data?.items.map((plugin) => plugin.id) ?? []),
@@ -803,6 +806,11 @@ const PluginsAdmin: React.FC = () => {
                   ))}
                 </ul>
               </section>
+            )}
+            {reviewStorage && (
+              <p role="alert" className="font-medium text-crimson-300">
+                {t`This plugin may store up to ${reviewStorage} on this server. Make sure the data volume has room for it before you approve.`}
+              </p>
             )}
             {review.manifest.sensitiveData && (
               <p>

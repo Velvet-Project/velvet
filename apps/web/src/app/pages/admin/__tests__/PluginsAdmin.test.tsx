@@ -691,7 +691,7 @@ describe('Plugins administration', () => {
         permissions: ['tasks:run', 'http-fetch:allowlist'],
         tasks: ['scan'],
         requiredBrokers: ['face-inference:run', 'media-sample:read'],
-        limits: { timeoutSeconds: 300, maxConcurrentTasks: 8 },
+        limits: { timeoutSeconds: 300, maxConcurrentTasks: 8, maxStorageBytes: 1024 ** 4 },
         httpBroker: {
           allowedHosts: ['collector.example.test'],
           allowedMethods: ['POST'],
@@ -716,6 +716,9 @@ describe('Plugins administration', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Review permissions for Faces' }));
     const dialog = screen.getByRole('dialog', { name: 'Review plugin permissions' });
     const asks = within(dialog).getByRole('region', { name: 'What this plugin asks for' });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'This plugin may store up to 1 TiB on this server.'
+    );
     for (const [label, value] of [
       ['Host brokers', 'face-inference:run, media-sample:read'],
       ['Outbound hosts', 'collector.example.test'],

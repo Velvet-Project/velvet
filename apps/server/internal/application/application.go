@@ -118,6 +118,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		if err != nil {
 			return nil, fmt.Errorf("initialize extension registry: %w", err)
 		}
+		extensions.SetMaxWorkers(configuration.PluginMaxWorkers)
 	}
 	// The user-data catalog forwards Home Rails and account collections to the
 	// plugin through the registry. It exists before storage opens because the

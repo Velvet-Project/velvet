@@ -597,7 +597,7 @@ msgstr "{pathExample} {shareExample} ghap"
 msgid "{performers, plural, one {# performer} other {# performers}}"
 msgstr "{performers, plural, one {# DawI''} other {# DawI'pu'}}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:70
+#: src/app/pages/admin/PluginsAdmin.tsx:71
 msgid "{pluginName} {version} is staged and cannot run until you approve its permissions."
 msgstr "{pluginName} Segh {version} vumchoHmeH polta'lu'. chaw'meyDaj Dalajpa', vumlaHbe'."
 
@@ -736,15 +736,15 @@ msgstr "{selectedCount, plural, one {# De'ghom wIvlu'ta'.} other {# De'ghommey w
 msgid "{source} → {destination}"
 msgstr "{source} → {destination}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:550
+#: src/app/pages/admin/PluginsAdmin.tsx:553
 msgid "{sourceName} could not be reached, so its plugins are not listed."
 msgstr "{sourceName} SIchlaHbe' pat, vaj Halvetlh mIwmey cha'be'."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:548
+#: src/app/pages/admin/PluginsAdmin.tsx:551
 msgid "{sourceName} could not be reached. Disable this source to load the remaining catalog."
 msgstr "{sourceName} SIchlaHbe' pat. De' chelmeH mIw tetlh ratlhbogh DaqengmeH, Halvam yIchu'Ha'."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:547
+#: src/app/pages/admin/PluginsAdmin.tsx:550
 msgid "{sourceName} could not be reached. Try again later; installed plugins remain available."
 msgstr "{sourceName} SIchlaHbe' pat. latlh poH yInIDqa'. DaH De' chelmeH mIwmey jomlu'ta'bogh Dalo'laH."
 
@@ -958,7 +958,7 @@ msgstr "De' chelmeH mIw Hal SIchlaHbe' pat. bIngDaq Hal Dotlh yInuD, vaj yInIDqa
 msgid "a preview decode"
 msgstr "ghantoH mach ngoq laDmeH Qu'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:457
+#: src/app/pages/admin/PluginsAdmin.tsx:460
 msgid "A previous event delivery gap was acknowledged. Events skipped during that gap cannot be replayed."
 msgstr "wanI'mey ngeHbe'lu'bogh poH vorgh chIDlu'ta'. qaStaHvIS poHvetlh wanI'mey ngeHbe'lu'bogh ngeHqa'laHbe' pat."
 
@@ -1004,12 +1004,12 @@ msgstr "A–Z"
 msgid "A:"
 msgstr "A:"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:686
+#: src/app/pages/admin/PluginsAdmin.tsx:689
 msgid "Abort and keep effects"
 msgstr "yIqIl 'ej Qu' ta'mey tIpol"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:377
-#: src/app/pages/admin/PluginsAdmin.tsx:654
+#: src/app/pages/admin/PluginsAdmin.tsx:380
+#: src/app/pages/admin/PluginsAdmin.tsx:657
 msgid "Abort unfinished invocation"
 msgstr "Qu' rInbe'taHbogh yIqIl"
 
@@ -1133,7 +1133,7 @@ msgstr "wa'DIch loH Daq De' pa' yIchel."
 msgid "Add a location"
 msgstr "Daq yIchel"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:592
+#: src/app/pages/admin/PluginsAdmin.tsx:595
 msgid "Add a plugin source"
 msgstr "De' chelmeH mIw Hal yIchel"
 
@@ -1187,7 +1187,7 @@ msgid "Add server:"
 msgstr "De'wI' toy'wI' yIchel:"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:819
-#: src/app/pages/admin/PluginsAdmin.tsx:646
+#: src/app/pages/admin/PluginsAdmin.tsx:649
 msgid "Add source"
 msgstr "Hal yIchel"
 
@@ -1228,11 +1228,11 @@ msgid "Adding…"
 msgstr "cheltaH…"
 
 #. placeholder {0}: change.added.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:794
+#: src/app/pages/admin/PluginsAdmin.tsx:797
 msgid "Adds {0}"
 msgstr "{0} chel"
 
-#: src/platform/admin/pluginUpdateChanges.ts:178
+#: src/platform/admin/pluginUpdateChanges.ts:188
 msgid "adds API Key support"
 msgstr "API Key lo'laHchoH"
 
@@ -1490,7 +1490,7 @@ msgstr "HaSta De'ghom'e' lo'laHbogh pat poQlu'. bInIDqa'pa', Daqvam yInuD."
 msgid "An existing review decision prevents this import."
 msgstr "De' Qay'meH Qu' bot nuDmeH wuqta'ghach vorgh."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:366
+#: src/app/pages/admin/PluginsAdmin.tsx:369
 msgid "An unfinished invocation needs review before this plugin can run again."
 msgstr "De' chelmeH mIwvam vumqa'pa', Qu' rInbe'taHbogh nuDnISlu'."
 
@@ -1579,7 +1579,7 @@ msgstr "{libraryName}vaD {host} naw' chaw' yInob"
 msgid "Approve a TV code"
 msgstr "Hotlh ngoq yIlaj"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:857
+#: src/app/pages/admin/PluginsAdmin.tsx:865
 msgid "Approve and activate"
 msgstr "yIlaj 'ej yIchu'"
 
@@ -1790,7 +1790,7 @@ msgstr "permey chelbogh pat tlhoblu'ta'"
 msgid "available"
 msgstr "SuqlaH"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:557
+#: src/app/pages/admin/PluginsAdmin.tsx:560
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:160
 #: src/app/pages/CanonicalSceneDetail.tsx:760
 msgid "Available"
@@ -2166,7 +2166,7 @@ msgstr "De' polmeH pa'lIjDaq much yaHmey tInej."
 msgid "Browse tags in your library."
 msgstr "De' polmeH pa'lIjDaq permey tInej."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:482
+#: src/app/pages/admin/PluginsAdmin.tsx:485
 msgid "Browser storage only"
 msgstr "Web naw'wI'Daq neH pol"
 
@@ -2232,8 +2232,8 @@ msgstr "SImtaH…"
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:684
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:129
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:466
-#: src/app/pages/admin/PluginsAdmin.tsx:655
-#: src/app/pages/admin/PluginsAdmin.tsx:693
+#: src/app/pages/admin/PluginsAdmin.tsx:658
+#: src/app/pages/admin/PluginsAdmin.tsx:696
 #: src/app/pages/PlaylistDetail.tsx:99
 #: src/app/pages/PlaylistDetail.tsx:421
 #: src/app/pages/Playlists.tsx:192
@@ -2251,7 +2251,7 @@ msgstr "SImtaH…"
 msgid "Cancel"
 msgstr "qIl"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:736
+#: src/app/pages/admin/PluginsAdmin.tsx:739
 msgid "Cancel downgrade"
 msgstr "Segh ngo' jommeH Qu' yIqIl"
 
@@ -2275,7 +2275,7 @@ msgstr "wIv yIqIl"
 msgid "Cancel task"
 msgstr "Qu' yIqIl"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:866
+#: src/app/pages/admin/PluginsAdmin.tsx:874
 msgid "Cancel upload"
 msgstr "ngeHmeH Qu' yIqIl"
 
@@ -2771,7 +2771,7 @@ msgstr "QIt ruch mI': rep Hoch {configuredPerHour}, Hoch Segh"
 msgid "Confirm"
 msgstr "yIlaj"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:919
+#: src/app/pages/admin/PluginsAdmin.tsx:927
 msgid "Confirm and upload"
 msgstr "yIlaj 'ej yIngeH"
 
@@ -2783,7 +2783,7 @@ msgstr "Qu' DaqIl DaneH 'e' yI'ol"
 msgid "Confirm delete"
 msgstr "teqmeH Qu' yIlaj"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:735
+#: src/app/pages/admin/PluginsAdmin.tsx:738
 msgid "Confirm downgrade"
 msgstr "Segh ngo' jommeH Qu' yIlaj"
 
@@ -3305,7 +3305,7 @@ msgstr "HaSta QIHlu'ta'bogh"
 msgid "Dark"
 msgstr "Hurgh"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:493
+#: src/app/pages/admin/PluginsAdmin.tsx:496
 msgid "Data storage"
 msgstr "De' polmeH Daq"
 
@@ -3648,8 +3648,8 @@ msgstr "{sourceName} yIchu'Ha'"
 msgid "Disable analysis"
 msgstr "De' nuDmeH Qu' yIchu'Ha'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:322
-#: src/app/pages/admin/PluginsAdmin.tsx:361
+#: src/app/pages/admin/PluginsAdmin.tsx:325
+#: src/app/pages/admin/PluginsAdmin.tsx:364
 msgid "Disable plugin"
 msgstr "De' chelmeH mIw yIchu'Ha'"
 
@@ -3659,8 +3659,8 @@ msgstr "De' chelmeH mIw yIchu'Ha'. De' chelmeH mIwmey 'ay'Daq Qu' rInbe'taHbogh 
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:648
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:45
-#: src/app/pages/admin/PluginsAdmin.tsx:217
-#: src/app/pages/admin/PluginsAdmin.tsx:559
+#: src/app/pages/admin/PluginsAdmin.tsx:220
+#: src/app/pages/admin/PluginsAdmin.tsx:562
 #: src/app/pages/CanonicalSceneDetail.tsx:511
 #: src/components/settings/ModuleAvailabilitySettings.tsx:16
 #: src/modules/interactive/TimedActionPluginSettings.tsx:172
@@ -3682,7 +3682,7 @@ msgstr "choHmey tIwoD"
 msgid "Discard device change"
 msgstr "janvam choH yIteq"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:729
+#: src/app/pages/admin/PluginsAdmin.tsx:732
 msgid "Discard queued events and resume delivery"
 msgstr "wanI'mey loStaHbogh tIwoD 'ej tIngeHqa'"
 
@@ -3944,12 +3944,12 @@ msgstr "StashDaq polta'lu'bogh cha'meH mIlloghmey Qay'be' Velvet. De' Qay'pu'DI'
 msgid "Enable"
 msgstr "yIchu'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:315
+#: src/app/pages/admin/PluginsAdmin.tsx:318
 msgid "Enable {pluginName}"
 msgstr "{pluginName} yIchu'"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:638
-#: src/app/pages/admin/PluginsAdmin.tsx:566
+#: src/app/pages/admin/PluginsAdmin.tsx:569
 msgid "Enable {sourceName}"
 msgstr "{sourceName} yIchu'"
 
@@ -3961,7 +3961,7 @@ msgstr "De' nuDmeH Qu' yIchu'"
 msgid "Enable playful hidden UI surprises."
 msgstr "Dochmey Quj So'lu'bogh tIchu'."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:323
+#: src/app/pages/admin/PluginsAdmin.tsx:326
 msgid "Enable plugin"
 msgstr "De' chelmeH mIw yIchu'"
 
@@ -3974,13 +3974,13 @@ msgid "Enable this location to scan it."
 msgstr "DaqvamDaq De'ghom DanejmeH Daq yIchu'."
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:648
-#: src/app/pages/admin/PluginsAdmin.tsx:216
-#: src/app/pages/admin/PluginsAdmin.tsx:574
+#: src/app/pages/admin/PluginsAdmin.tsx:219
+#: src/app/pages/admin/PluginsAdmin.tsx:577
 #: src/app/pages/CanonicalSceneDetail.tsx:511
 msgid "Enabled"
 msgstr "chu'ta'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:558
+#: src/app/pages/admin/PluginsAdmin.tsx:561
 msgid "Enabled · catalog not checked"
 msgstr "chu'ta' · wej De' chelmeH mIw tetlh nuDlu'"
 
@@ -4106,7 +4106,7 @@ msgstr "ghot Segh"
 msgid "Event"
 msgstr "wanI'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:387
+#: src/app/pages/admin/PluginsAdmin.tsx:390
 msgid "Event delivery is paused for this plugin because its queue reached a retention limit. Some committed events were not delivered. Other plugins continue receiving events."
 msgstr "De' chelmeH mIw wanI' tetlh veH SIchlu'ta', vaj mIwvamvaD wanI'mey ngeH 'e' mev pat. 'op wanI'mey polta'bogh pat ngeHbe'. latlh De' chelmeH mIwmeyvaD wanI'mey ngeHtaH pat."
 
@@ -5141,15 +5141,15 @@ msgstr "HaSta lI'meH mIwmey: De'ghom wa'DIch lI', HaSta vey choH, wab ngoq neH c
 msgid "How to connect"
 msgstr "rarmeH mIw"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:670
+#: src/app/pages/admin/PluginsAdmin.tsx:673
 msgid "I acknowledge that effects are preserved and work may be incomplete."
 msgstr "ratlh Qu' ta'mey 'ej chaq rInbe' Qu' 'e' vIchID."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:713
+#: src/app/pages/admin/PluginsAdmin.tsx:716
 msgid "I acknowledge that these events will be discarded and missing events cannot be recovered."
 msgstr "wanI'meyvam woDlu' 'ej wanI'mey ngeHbe'lu'bogh Suqqa'laHbe' 'e' vIchID."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:843
+#: src/app/pages/admin/PluginsAdmin.tsx:851
 msgid "I approve the selected permissions and data handling."
 msgstr "chaw'mey vIwIvbogh De' lo'meH mIw je vIlaj."
 
@@ -5339,7 +5339,7 @@ msgstr "cha'meH mIllogh yInuD"
 msgid "Inspecting media devices…"
 msgstr "HaSta janmey nuDtaH…"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:291
+#: src/app/pages/admin/PluginsAdmin.tsx:294
 msgid "Install"
 msgstr "yIjom"
 
@@ -5348,7 +5348,7 @@ msgstr "yIjom"
 msgid "Install {0}"
 msgstr "{0} yIjom"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:283
+#: src/app/pages/admin/PluginsAdmin.tsx:286
 msgid "Install {pluginName}"
 msgstr "{pluginName} yIjom"
 
@@ -5360,12 +5360,12 @@ msgstr "De' chelmeH mIwmey DaqDaq Local NFO Metadata yIjom 'ej yIchu', vaj yInID
 msgid "Install and enable the user-data plugin in"
 msgstr "user-data De' chelmeH mIw yIjom 'ej yIchu'. Daq:"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:163
-#: src/app/pages/admin/PluginsAdmin.tsx:865
+#: src/app/pages/admin/PluginsAdmin.tsx:166
+#: src/app/pages/admin/PluginsAdmin.tsx:873
 msgid "Install from file"
 msgstr "De'ghomvo' yIjom"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:751
+#: src/app/pages/admin/PluginsAdmin.tsx:754
 msgid "Install older version"
 msgstr "Segh ngo' yIjom"
 
@@ -5381,7 +5381,7 @@ msgstr "jommeH DuHmey wa'DIch"
 msgid "Installation does not grant permissions or start analysis. Activation is an explicit administrator decision."
 msgstr "mIw jomlu'DI', chaw'mey noblu'be' 'ej De' nuDmeH Qu' taghbe' pat. mIw chu'moH 'e' wuqnIS loHwI'."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:219
+#: src/app/pages/admin/PluginsAdmin.tsx:222
 msgid "Installed"
 msgstr "jomlu'ta'"
 
@@ -6094,7 +6094,7 @@ msgid "Loading player…"
 msgstr "HaSta muchwI' SuqtaH…"
 
 #: src/app/pages/Admin.tsx:411
-#: src/app/pages/admin/PluginsAdmin.tsx:173
+#: src/app/pages/admin/PluginsAdmin.tsx:176
 msgid "Loading plugins…"
 msgstr "De' chelmeH mIwmey SuqtaH…"
 
@@ -6690,7 +6690,7 @@ msgstr "De' Delbogh De' Qay'ta' pat, 'ach 'oSmeH mIllogh pollaHbe'. bInIDqa'meH,
 msgid "Migrate from Stash"
 msgstr "Stashvo' De' yIQay'chu'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:213
+#: src/app/pages/admin/PluginsAdmin.tsx:216
 msgid "Migrating…"
 msgstr "De' Qay'taH…"
 
@@ -7332,7 +7332,7 @@ msgstr "wej HaSta muchchoHmeH wanI' ghItlhlu'."
 msgid "No plugins are available yet. You can install plugins later from Administration → Plugins."
 msgstr "wej De' chelmeH mIw lulo'lu'laHbogh tu'lu'. latlh poH loH → De' chelmeH mIwmey DaqDaq mIwmey DajomlaH."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:175
+#: src/app/pages/admin/PluginsAdmin.tsx:178
 msgid "No plugins are listed in the enabled sources."
 msgstr "Hal chu'mey De' chelmeH mIw tetlhmeyDaq pagh tu'lu'."
 
@@ -7501,7 +7501,7 @@ msgstr "VR yIbot"
 msgid "Non-Binary"
 msgstr "latlh ghot Segh"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:787
+#: src/app/pages/admin/PluginsAdmin.tsx:790
 msgid "none"
 msgstr "pagh"
 
@@ -7545,7 +7545,7 @@ msgid "Not in the configured device list"
 msgstr "DuHmey jan tetlhDaq tu'lu'be'"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:262
-#: src/app/pages/admin/PluginsAdmin.tsx:220
+#: src/app/pages/admin/PluginsAdmin.tsx:223
 msgid "Not installed"
 msgstr "jomlu'be'"
 
@@ -7575,7 +7575,7 @@ msgstr "poQbe'lu'"
 msgid "Not searched"
 msgstr "nejlu'be'pu'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:58
+#: src/app/pages/admin/PluginsAdmin.tsx:59
 msgid "Not signed. Official plugins install only from signed releases."
 msgstr "tlhI' tu'lu'be'. tlhI' ghajbogh nIqHom vey neH jomlu'."
 
@@ -8382,7 +8382,7 @@ msgstr "De' chelmeH mIw Qaghmey"
 msgid "Plugin management is unavailable on this server."
 msgstr "turwI'vamDaq De' chelmeH mIwmey SeHlaHbe' lo'wI'."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:877
+#: src/app/pages/admin/PluginsAdmin.tsx:885
 msgid "Plugin package"
 msgstr "De' chelmeH mIw nIqHom vey"
 
@@ -8410,7 +8410,7 @@ msgid "Plugin update awaiting approval"
 msgstr "lajmeH Qu' loS De' chelmeH mIw Segh chu'"
 
 #: src/app/pages/Admin.tsx:69
-#: src/app/pages/admin/PluginsAdmin.tsx:154
+#: src/app/pages/admin/PluginsAdmin.tsx:157
 msgid "Plugins"
 msgstr "De' chelmeH mIwmey"
 
@@ -8790,7 +8790,7 @@ msgid "Quick Settings"
 msgstr "DuHmey nom wIvlu'bogh"
 
 #. placeholder {0}: change.after.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:793
+#: src/app/pages/admin/PluginsAdmin.tsx:796
 msgid "Raises it to {0}"
 msgstr "{0} mojmoHmeH ghurmoH"
 
@@ -8953,7 +8953,7 @@ msgstr "HaSta SuqmeH rar'eghmoHqa'taH…"
 msgid "Recover from trash"
 msgstr "teqmeH Daqvo' yItatlh"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:380
+#: src/app/pages/admin/PluginsAdmin.tsx:383
 msgid "Recovery evidence cannot be safely archived. Check server storage and logs before retrying."
 msgstr "qa'meH mIw tobmeH De' polmeH Qob tu'lu'. bInIDqa'pa', turwI' De' polmeH pat Qu'mey ta je tInuD."
 
@@ -9147,7 +9147,7 @@ msgstr "ratlhbogh"
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:90
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:122
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:139
-#: src/app/pages/admin/PluginsAdmin.tsx:584
+#: src/app/pages/admin/PluginsAdmin.tsx:587
 #: src/app/pages/PlaylistDetail.tsx:509
 #: src/components/DeviceTokenManager.tsx:358
 #: src/components/SceneEditDialog.tsx:478
@@ -9174,7 +9174,7 @@ msgid "Remove {label}: {value}"
 msgstr "{label} yIteq: {value}"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:509
-#: src/app/pages/admin/PluginsAdmin.tsx:582
+#: src/app/pages/admin/PluginsAdmin.tsx:585
 msgid "Remove {sourceName}"
 msgstr "{sourceName} yIteq"
 
@@ -9344,7 +9344,7 @@ msgstr "tetlhDaq tlhobmeH Qu'mey chellaHbe' pat. yInIDqa'."
 msgid "required"
 msgstr "poQlu'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:554
+#: src/app/pages/admin/PluginsAdmin.tsx:557
 msgid "Required · always enabled"
 msgstr "poQlu' · reH chu'"
 
@@ -9401,7 +9401,7 @@ msgstr "mIllogh mI' chaw'bogh HevwI' juS"
 msgid "Resolution above the server policy"
 msgstr "mIllogh mI' chaw'bogh turwI' juS"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:692
+#: src/app/pages/admin/PluginsAdmin.tsx:695
 msgid "Resolve event delivery gap"
 msgstr "wanI'mey ngeHqa'meH mIw yItI'"
 
@@ -9467,7 +9467,7 @@ msgstr "chu'qa'taH…"
 
 #. placeholder {0}: eventGapResolution.eventQueueGap.pendingCount
 #. placeholder {1}: eventGapResolution.eventQueueGap.deadCount
-#: src/app/pages/admin/PluginsAdmin.tsx:703
+#: src/app/pages/admin/PluginsAdmin.tsx:706
 msgid "Retained at quarantine: {0} pending, {1} failed."
 msgstr "mobmoHlu'DI' polta': {0} loStaH, {1} QapHa'ta'."
 
@@ -9533,7 +9533,7 @@ msgstr "Dotlh yI'olqa'"
 msgid "Retry task"
 msgstr "Qu' yInIDqa'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:450
+#: src/app/pages/admin/PluginsAdmin.tsx:453
 msgid "Retry update"
 msgstr "Segh chu' jommeH yInIDqa'"
 
@@ -9554,7 +9554,7 @@ msgstr "{0} Qu'mey tu'lu'bogh lo'qa'lu'ta'."
 msgid "Review current recovery evidence and acknowledge preserved effects."
 msgstr "qa'meH mIw tobmeH De' chu' yInuD, 'ej ratlh Qu' ta'mey 'e' yIchID."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:398
+#: src/app/pages/admin/PluginsAdmin.tsx:401
 msgid "Review event delivery gap"
 msgstr "wanI'mey ngeHbe'lu'bogh poH yInuD"
 
@@ -9566,7 +9566,7 @@ msgstr "nuDmeH Qu'mey tetlh"
 msgid "Review inventoried files and run one explicit, audited operation at a time. Recoverable trash is preferred over permanent deletion."
 msgstr "tetlhDaq De'ghommey tInuD, 'ej wa'logh wa' Qu' yIwIv. Qu' Data'DI', 'oH ghItlh pat. De'ghom Dateqchu'pa', teqmeH DaqDaq DatatlhlaHbogh yIQay'."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:761
+#: src/app/pages/admin/PluginsAdmin.tsx:764
 msgid "Review later"
 msgstr "latlh poH yInuD"
 
@@ -9592,16 +9592,16 @@ msgstr "ghot porgh juvmeH De' rap SammeH Qu', qab ghommey, De' wIvmeH ghantoHmey
 msgid "Review performer from {0}"
 msgstr "{0}vo' DawI' yInuD"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:318
+#: src/app/pages/admin/PluginsAdmin.tsx:321
 msgid "Review permissions before enabling this plugin."
 msgstr "De' chelmeH mIwvam Dachu'pa', chaw'mey tInuD."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:474
-#: src/app/pages/admin/PluginsAdmin.tsx:506
+#: src/app/pages/admin/PluginsAdmin.tsx:477
+#: src/app/pages/admin/PluginsAdmin.tsx:509
 msgid "Review permissions for {pluginName}"
 msgstr "{pluginName} chaw'mey tInuD"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:760
+#: src/app/pages/admin/PluginsAdmin.tsx:763
 msgid "Review plugin permissions"
 msgstr "De' chelmeH mIw chaw'mey tInuD"
 
@@ -9614,7 +9614,7 @@ msgid "Review queue"
 msgstr "nuDmeH tlhegh"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:92
-#: src/app/pages/admin/PluginsAdmin.tsx:211
+#: src/app/pages/admin/PluginsAdmin.tsx:214
 #: src/components/EntityMetadataRefresh.tsx:531
 #: src/components/EntityMetadataRefresh.tsx:758
 #: src/components/EntityMetadataRefresh.tsx:761
@@ -9648,7 +9648,7 @@ msgid "Review the technical details below."
 msgstr "bIngDaq mIw Delbogh De' yInuD."
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:425
+#: src/app/pages/admin/PluginsAdmin.tsx:428
 msgid "Review update to {0}"
 msgstr "Segh {0} jommeH Qu' yInuD"
 
@@ -10508,7 +10508,7 @@ msgstr "teqta' turwI'"
 msgid "Server Stats"
 msgstr "turwI' mI'mey"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:481
+#: src/app/pages/admin/PluginsAdmin.tsx:484
 msgid "Server storage selected"
 msgstr "turwI'Daq De' polmeH Daq wIvlu'ta'"
 
@@ -10606,7 +10606,7 @@ msgstr "Dochmey rap ghaj HaSta 'ay'vam"
 msgid "Shift + arrows"
 msgstr "Shift + He Deghmey"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:552
+#: src/app/pages/admin/PluginsAdmin.tsx:555
 msgid "Ships with Velvet · always enabled"
 msgstr "VelvetDaq ngaSlu' · reH chu'"
 
@@ -10734,11 +10734,11 @@ msgstr "qaSbe' 'elmeH mIw"
 msgid "Signature"
 msgstr "tlhI'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:56
+#: src/app/pages/admin/PluginsAdmin.tsx:57
 msgid "Signed by {signer}"
 msgstr "{signer} tlhI'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:60
+#: src/app/pages/admin/PluginsAdmin.tsx:61
 msgid "Signed by an untrusted identity: {signer}"
 msgstr "voqbe'lu'bogh ngu'meH De' tlhI': {signer}"
 
@@ -10849,7 +10849,7 @@ msgstr "Hal"
 msgid "Source blob ID"
 msgstr "Hal Blob ID"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:221
+#: src/app/pages/admin/PluginsAdmin.tsx:224
 msgid "Source for {pluginName}"
 msgstr "{pluginName} Hal"
 
@@ -10858,7 +10858,7 @@ msgid "Source ID remaps"
 msgstr "Hal ID choHmey"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:747
-#: src/app/pages/admin/PluginsAdmin.tsx:625
+#: src/app/pages/admin/PluginsAdmin.tsx:628
 msgid "Source name"
 msgstr "Hal pong"
 
@@ -10870,11 +10870,11 @@ msgstr "Hal SIchlaHbe'bogh pat: {unreachableSource}"
 msgid "Source type"
 msgstr "Hal Segh"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:634
+#: src/app/pages/admin/PluginsAdmin.tsx:637
 msgid "Source URL"
 msgstr "Hal URL"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:527
+#: src/app/pages/admin/PluginsAdmin.tsx:530
 msgid "Sources"
 msgstr "Halmey"
 
@@ -11149,7 +11149,7 @@ msgid "Storage lifecycle"
 msgstr "De'ghom polmeH mIwmey"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:266
-#: src/app/pages/admin/PluginsAdmin.tsx:832
+#: src/app/pages/admin/PluginsAdmin.tsx:840
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
 msgstr "turwI'vamDaq lo'wI' De' yIpol. Dapolbe'chugh, Hoch Web naw'wI'Daq ratlh De'. turwI' lo'lu'DI', latlh janmeyDaq rap Dochmey'e' DaparHa'bogh, bejmeH qun, bejqa'meH Daqmey, DuHmey, muchmeH tetlhmey je. Web naw'wI'Daq tu'lu'bogh De' SuqlaH je turwI'."
 
@@ -11856,7 +11856,7 @@ msgstr "The service's HTTPS address as Velvet Server reaches it, including any p
 msgid "The settings couldn't be saved."
 msgstr "DuHmey pollaHbe' pat."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:62
+#: src/app/pages/admin/PluginsAdmin.tsx:63
 msgid "The signature does not verify."
 msgstr "tlhI' 'ollaHbe'lu'."
 
@@ -11979,7 +11979,7 @@ msgstr "De'ghomvam De' pat choHlaHbe'."
 msgid "This file couldn't be played."
 msgstr "De'ghomvam muchlaHbe'."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:67
+#: src/app/pages/admin/PluginsAdmin.tsx:68
 msgid "This is a downgrade from {installedVersion} to {version}. Older versions may not understand data written by newer versions."
 msgstr "Segh {installedVersion} Daqa'moHmeH Segh {version} ngo' Dajom. chaq De''e' ghItlhta'bogh Segh chu' yajlaHbe' Segh ngo'."
 
@@ -12012,7 +12012,7 @@ msgstr "nIqHom vey ra'wI' tlhI' tu'lu'be'. tlhI' ghajbogh nIqHom vey neH jom Vel
 msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:874
+#: src/app/pages/admin/PluginsAdmin.tsx:882
 msgid "This package isn't from a listed source. Only upload a package you trust. Installation still requires permission review before it can run."
 msgstr "tetlhDaq veyvam Hal tu'lu'be'. nIqHom vey Davoqbogh neH yIngeH. vey Dajomchugh, vumchoHpa' chaw'mey DanuDnIS."
 
@@ -12037,7 +12037,7 @@ msgstr "tetlhDaq DawI'vam De' Delbogh De' chu' SuqmeH Qu' chellu'ta'."
 msgid "This performer's splits could not be loaded."
 msgstr "DawI'vam tamey wavlu'ta'bogh SuqlaHbe' pat."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:809
+#: src/app/pages/admin/PluginsAdmin.tsx:817
 msgid "This plugin handles sensitive data. Review its privacy, retention, export and erasure behavior before activation."
 msgstr "De' pegh lo' De' chelmeH mIwvam. Dachu'pa', pegh polmeH mIw, De' polmeH mIw, De' Qay'meH mIw, De' teqmeH mIw je tInuD."
 
@@ -12053,7 +12053,11 @@ msgstr "De' chelmeH mIw Segh chu' jomlu'taH. jommeH Qu' rInDI' yInIDqa'."
 msgid "This plugin is no longer installed. Refresh the list."
 msgstr "DaH De' chelmeH mIwvam jomlu'be'. tetlh yIchu'moH."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:700
+#: src/app/pages/admin/PluginsAdmin.tsx:812
+msgid "This plugin may store up to {reviewStorage} on this server. Make sure the data volume has room for it before you approve."
+msgstr ""
+
+#: src/app/pages/admin/PluginsAdmin.tsx:703
 msgid "This plugin stopped receiving events when its queue reached a retention limit. Resolving the gap permanently discards its pending and failed event files. Events skipped during the gap cannot be replayed. Other plugins are unaffected."
 msgstr "tetlh veH SIchlu'DI', De' chelmeH mIwvamvaD wanI'mey ngeH 'e' mev pat. ngeHqa'meH mIw Data'DI', De'ghommey loStaHbogh QapHa'ta'bogh je woDlu' 'ej Suqqa'laHbe' pat. qaStaHvIS poHvetlh wanI'mey ngeHbe'lu'bogh ngeHqa'laHbe' pat. latlh De' chelmeH mIwmey choHmoHbe' mIwvam."
 
@@ -12119,7 +12123,7 @@ msgstr "tetlhDaq Halvam tu'lu'."
 msgid "This source no longer exists. Refresh the list."
 msgstr "DaH Halvam tu'lu'be'. tetlh yIchu'moH."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:662
+#: src/app/pages/admin/PluginsAdmin.tsx:665
 msgid "This stops recovery of the unfinished invocation. Existing plugin data and broker changes are kept, and some work may be incomplete. The plugin stays disabled. Enabling it later can retry queued work."
 msgstr "Qu' rInbe'taHbogh qa'meH mIw mevmoH mIwvam. De' chelmeH mIw De' jo 'oSwI' choHmey je poltaHlu', 'ej chaq rInbe' 'op Qu'mey. chu'Ha'taH mIw. latlh poH mIw Dachu'chugh, tetlhDaq Qu'mey nIDqa'laH mIw."
 
@@ -12577,20 +12581,20 @@ msgstr "DungDaq yIvIHmoH"
 msgid "Up to date"
 msgstr "De' chu' ghaj"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:291
+#: src/app/pages/admin/PluginsAdmin.tsx:294
 msgid "Update"
 msgstr "Segh chu' yIjom"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:283
+#: src/app/pages/admin/PluginsAdmin.tsx:286
 msgid "Update {pluginName}"
 msgstr "{pluginName} Segh chu' yIjom"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:512
+#: src/app/pages/admin/PluginsAdmin.tsx:515
 msgid "Update available"
 msgstr "Segh chu' tu'lu'"
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:407
+#: src/app/pages/admin/PluginsAdmin.tsx:410
 msgid "Update needs review: {pluginName} {0} asks for more than this version was granted. {installedVersion} keeps running until you approve it."
 msgstr "Segh chu' jommeH chaw'mey tInuD: {pluginName} {0} chaw'mey tlhobbogh law' DaH chaw'mey noblu'ta'bogh puS. Segh chu' Dalajpa', vumtaH Segh {installedVersion}."
 
@@ -12600,7 +12604,7 @@ msgstr "De' Hal yIchu'moH"
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
 #. placeholder {1}: updateReasons.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:406
+#: src/app/pages/admin/PluginsAdmin.tsx:409
 msgid "Update waiting for approval: {pluginName} {0} {1}. {installedVersion} keeps running until you approve it."
 msgstr "lajmeH Qu' loS Segh chu': {pluginName} {0} {1}. Dalajpa', vumtaH Segh {installedVersion}."
 
@@ -12613,11 +12617,11 @@ msgstr "chu'moHta'"
 msgid "Updates"
 msgstr "De' chu'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:88
+#: src/app/pages/admin/PluginsAdmin.tsx:89
 msgid "Updating to {version} failed, so {runningVersion} is still running. Check the server log for the cause."
 msgstr "QapHa' Segh {version} jommeH Qu', vaj vumtaH Segh {runningVersion}. meq Datu'meH turwI' Qu'mey ta yInuD."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:93
+#: src/app/pages/admin/PluginsAdmin.tsx:94
 msgid "Updating to {version} failed. The previous version cannot safely run on data the update may have migrated, so this plugin is disabled until the update is retried. Check the server log for the cause."
 msgstr "QapHa' Segh {version} jommeH Qu'. chaq De' Qay'ta' Segh chu'. De'vetlh lo'chugh Segh ngo', Qob. vaj Segh chu' jomqa'lu'pa', De' chelmeH mIwvam chu'Ha'lu'ta'. meq Datu'meH turwI' Qu'mey ta yInuD."
 
@@ -12648,7 +12652,7 @@ msgstr "“{0}” yIlo'"
 msgid "Use {0}"
 msgstr "{0} yIlo'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:619
+#: src/app/pages/admin/PluginsAdmin.tsx:622
 #: src/platform/admin/pluginSourcesApi.ts:119
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "De' chelmeH mIw tetlh lugh ngu'meH HTTPS URL HochvaD lI'bogh yIlo'."
@@ -12827,7 +12831,7 @@ msgstr "Velvet Daq"
 msgid "Velvet record"
 msgstr "Velvet De' qonta'ghach"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:92
+#: src/app/pages/admin/PluginsAdmin.tsx:93
 msgid "Velvet stopped while updating to {version}. The previous version cannot safely run on data the update may have migrated, so this plugin is disabled until the update is retried."
 msgstr "Segh {version} jomtaHvIS, mev Velvet. chaq De' Qay'ta' Segh chu'. De'vetlh lo'chugh Segh ngo', Qob. vaj Segh chu' jomqa'lu'pa', De' chelmeH mIwvam chu'Ha'lu'ta'."
 
@@ -12852,19 +12856,19 @@ msgstr "Segh"
 msgid "Version {0}"
 msgstr "Segh {0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:86
+#: src/app/pages/admin/PluginsAdmin.tsx:87
 msgid "Version {version} could not be staged, so {runningVersion} is still running. Check the server log for the cause."
 msgstr "Segh {version} vumchoHmeH pollaHbe' pat, vaj vumtaH Segh {runningVersion}. meq Datu'meH turwI' Qu'mey ta yInuD."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:84
+#: src/app/pages/admin/PluginsAdmin.tsx:85
 msgid "Version {version} could not be verified, so {runningVersion} is still running."
 msgstr "Segh {version} 'ollaHbe' pat, vaj vumtaH Segh {runningVersion}."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:253
+#: src/app/pages/admin/PluginsAdmin.tsx:256
 msgid "Version for {pluginName}"
 msgstr "{pluginName} Segh"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:512
+#: src/app/pages/admin/PluginsAdmin.tsx:515
 msgid "Version options"
 msgstr "Segh DuHmey"
 
@@ -13061,7 +13065,7 @@ msgstr "VR180 HaSta"
 msgid "Waist"
 msgstr "ro botlh juvmeH mI'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:320
+#: src/app/pages/admin/PluginsAdmin.tsx:323
 msgid "Wait for migration to finish."
 msgstr "De' Qay'meH Qu' rIn 'e' yIloS."
 
@@ -13163,17 +13167,17 @@ msgstr "qaSpu'bogh wanI'"
 msgid "What happened?"
 msgstr "qaSpu' nuq?"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:772
-#: src/app/pages/admin/PluginsAdmin.tsx:778
+#: src/app/pages/admin/PluginsAdmin.tsx:775
+#: src/app/pages/admin/PluginsAdmin.tsx:781
 msgid "What this plugin asks for"
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:772
+#: src/app/pages/admin/PluginsAdmin.tsx:775
 msgid "What this update adds"
 msgstr "Dochmey chelbogh Segh chu'"
 
 #. placeholder {0}: reviewRunning.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:777
+#: src/app/pages/admin/PluginsAdmin.tsx:780
 msgid "What this update adds to {0}"
 msgstr "{0}vaD Dochmey chelbogh Segh chu'"
 

@@ -13,16 +13,25 @@ import (
 )
 
 // RunWorkerCommand runs the worker for the arguments
-// `<module> <workspace> [<compilation-cache>]` that Runner passes.
+// `[--storage-bytes=N] [--cpu-seconds=N] [--address-space-bytes=N] <module>
+// <workspace> [<compilation-cache>]` that Runner passes. The limits apply to
+// this whole process, before the module is read.
 func RunWorkerCommand(ctx context.Context, arguments []string, stdin io.Reader, stdout, stderr io.Writer) error {
+	arguments, limits, err := parseWorkerArguments(arguments)
+	if err != nil {
+		return err
+	}
 	if len(arguments) != 2 && len(arguments) != 3 {
-		return errors.New("usage: velvet-server extension-worker <module> <workspace> [<compilation-cache>]")
+		return errors.New("usage: velvet-server extension-worker [--storage-bytes=N] [--cpu-seconds=N] [--address-space-bytes=N] <module> <workspace> [<compilation-cache>]")
 	}
 	compilationCache := ""
 	if len(arguments) == 3 {
 		compilationCache = arguments[2]
 	}
-	return RunWorker(ctx, arguments[0], arguments[1], compilationCache, stdin, stdout, stderr)
+	if err := applyWorkerRlimits(limits); err != nil {
+		return err
+	}
+	return RunWorker(ctx, arguments[0], arguments[1], compilationCache, limits.StorageBytes, stdin, stdout, stderr)
 }
 
 // RunWorker executes one WASI module with no host network and only the supplied
@@ -34,8 +43,12 @@ func RunWorkerCommand(ctx context.Context, arguments []string, stdin io.Reader, 
 // so each broker round no longer recompiles the module. The directory lies
 // outside every workspace, so no module can reach it. A cache that cannot be
 // opened only costs the compile.
-func RunWorker(ctx context.Context, modulePath, workspace, compilationCache string, stdin io.Reader, stdout, stderr io.Writer) error {
-	filesystem, err := openRootedFS(workspace)
+//
+// storageBytes, when positive, caps what the workspace may hold: a write
+// that would take it past the limit fails.
+func RunWorker(ctx context.Context, modulePath, workspace, compilationCache string, storageBytes int64, stdin io.Reader,
+	stdout, stderr io.Writer) error {
+	filesystem, err := openQuotaFS(workspace, storageBytes)
 	if err != nil {
 		return fmt.Errorf("open confined extension workspace: %w", err)
 	}

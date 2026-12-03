@@ -20,7 +20,7 @@ func buildTestGuest(t *testing.T, name string) []byte {
 
 func TestWorkerConfinesGuestSymlinkReadsAndWritesDuringExecution(t *testing.T) {
 	if !rootedPlatformSupported {
-		err := RunWorker(context.Background(), "unused-module", t.TempDir(), "", nil, nil, nil)
+		err := RunWorker(context.Background(), "unused-module", t.TempDir(), "", 0, nil, nil, nil)
 		if err == nil || !strings.Contains(err.Error(), "unsupported on this platform") {
 			t.Fatalf("unsupported host did not fail closed: %v", err)
 		}
@@ -47,7 +47,7 @@ func TestWorkerConfinesGuestSymlinkReadsAndWritesDuringExecution(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	var stdout, stderr bytes.Buffer
-	if err := RunWorker(ctx, module, workspace, "", nil, &stdout, &stderr); err != nil {
+	if err := RunWorker(ctx, module, workspace, "", 0, nil, &stdout, &stderr); err != nil {
 		t.Fatalf("worker: %v: %s", err, &stderr)
 	}
 	var result struct {

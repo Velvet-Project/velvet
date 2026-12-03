@@ -15,10 +15,11 @@ import (
 // response, then pause delivery to Runner. The marker is next to the immutable
 // module, outside the copied/deleted workspace; no production hook is needed.
 func runTestWorkerCommand(arguments []string) error {
-	if len(arguments) < 2 {
+	positional, _, err := parseWorkerArguments(arguments)
+	if err != nil || len(positional) < 2 {
 		return RunWorkerCommand(context.Background(), arguments, os.Stdin, os.Stdout, os.Stderr)
 	}
-	gate := arguments[0] + ".test-continuation-gate"
+	gate := positional[0] + ".test-continuation-gate"
 	if _, err := os.Stat(gate); os.IsNotExist(err) {
 		return RunWorkerCommand(context.Background(), arguments, os.Stdin, os.Stdout, os.Stderr)
 	}
@@ -41,7 +42,7 @@ func runTestWorkerCommand(arguments []string) error {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	_, err := os.Stdout.Write(stdout.Bytes())
+	_, err = os.Stdout.Write(stdout.Bytes())
 	return err
 }
 

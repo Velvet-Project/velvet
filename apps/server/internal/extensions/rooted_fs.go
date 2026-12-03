@@ -1,11 +1,13 @@
 package extensions
 
 import (
+	"context"
 	"errors"
 	"io"
 	"io/fs"
 	"os"
 	"strings"
+	"sync"
 
 	wazerosys "github.com/tetratelabs/wazero/experimental/sys"
 	"github.com/tetratelabs/wazero/sys"
@@ -19,17 +21,78 @@ var (
 	_ wazerosys.File = (*rootedFile)(nil)
 )
 
-type rootedFS struct{ root *os.Root }
+type rootedFS struct {
+	root  *os.Root
+	quota *storageQuota
+}
+
+// storageQuota charges a workspace's growth against the bytes the invocation
+// may store, counted per name as publication counts them, so a runaway write
+// fails when it happens rather than at publication. A nil quota is unlimited.
+type storageQuota struct {
+	mu          sync.Mutex
+	used, limit int64
+}
+
+// reserve claims growth bytes, or refuses with EIO (wazero has no ENOSPC).
+func (quota *storageQuota) reserve(growth int64) wazerosys.Errno {
+	if quota == nil || growth <= 0 {
+		return 0
+	}
+	quota.mu.Lock()
+	defer quota.mu.Unlock()
+	if growth > quota.limit-quota.used {
+		return wazerosys.EIO
+	}
+	quota.used += growth
+	return 0
+}
+
+// settle replaces a reservation with the change that actually happened.
+func (quota *storageQuota) settle(reserved, actual int64) {
+	if quota == nil {
+		return
+	}
+	quota.mu.Lock()
+	defer quota.mu.Unlock()
+	quota.used = max(quota.used-max(reserved, 0)+actual, 0)
+}
 
 func openRootedFS(path string) (*rootedFS, error) {
+	return openQuotaFS(path, 0)
+}
+
+// openQuotaFS mounts path with storage capped at limit bytes, counting what the
+// workspace already holds; a limit of zero or less is unlimited.
+func openQuotaFS(path string, limit int64) (*rootedFS, error) {
 	if !rootedPlatformSupported {
 		return nil, errors.New("confined extension filesystem is unsupported on this platform")
+	}
+	var quota *storageQuota
+	if limit > 0 {
+		used, err := ownedTreeSize(context.Background(), path, 1<<62)
+		if err != nil {
+			return nil, err
+		}
+		quota = &storageQuota{used: used, limit: limit}
 	}
 	root, err := os.OpenRoot(path)
 	if err != nil {
 		return nil, err
 	}
-	return &rootedFS{root: root}, nil
+	return &rootedFS{root: root, quota: quota}, nil
+}
+
+// regularSize is the size of name when it is a regular file, else zero.
+func (f *rootedFS) regularSize(name string) int64 {
+	if f.quota == nil {
+		return 0
+	}
+	info, err := f.root.Lstat(name)
+	if err != nil || !info.Mode().IsRegular() {
+		return 0
+	}
+	return info.Size()
 }
 
 func (f *rootedFS) Close() error { return f.root.Close() }
@@ -51,10 +114,15 @@ func (f *rootedFS) OpenFile(name string, flag wazerosys.Oflag, perm fs.FileMode)
 	if errno != 0 {
 		return nil, errno
 	}
+	truncated := int64(0)
+	if flag&wazerosys.O_TRUNC != 0 {
+		truncated = f.regularSize(name)
+	}
 	file, err := rootedOpenFile(f.root, name, hostFlags, perm.Perm(), flag&wazerosys.O_NOFOLLOW != 0)
 	if err != nil {
 		return nil, wazerosys.UnwrapOSError(err)
 	}
+	f.quota.settle(0, -truncated)
 	info, err := file.Stat()
 	if err != nil {
 		_ = file.Close()
@@ -68,7 +136,7 @@ func (f *rootedFS) OpenFile(name string, flag wazerosys.Oflag, perm fs.FileMode)
 		_ = file.Close()
 		return nil, wazerosys.ENOTDIR
 	}
-	return &rootedFile{file: file, appendMode: flag&wazerosys.O_APPEND != 0}, 0
+	return &rootedFile{file: file, appendMode: flag&wazerosys.O_APPEND != 0, quota: f.quota}, 0
 }
 
 func (f *rootedFS) Lstat(name string) (sys.Stat_t, wazerosys.Errno) {
@@ -109,7 +177,15 @@ func (f *rootedFS) Rename(from, to string) wazerosys.Errno {
 	if !rootedName(from) || !rootedName(to) {
 		return wazerosys.EINVAL
 	}
-	return wazerosys.UnwrapOSError(f.root.Rename(from, to))
+	replaced := f.regularSize(to)
+	if from == to {
+		replaced = 0
+	}
+	errno := wazerosys.UnwrapOSError(f.root.Rename(from, to))
+	if errno == 0 {
+		f.quota.settle(0, -replaced)
+	}
+	return errno
 }
 func (f *rootedFS) Rmdir(name string) wazerosys.Errno  { return f.remove(name, true) }
 func (f *rootedFS) Unlink(name string) wazerosys.Errno { return f.remove(name, false) }
@@ -117,13 +193,27 @@ func (f *rootedFS) remove(name string, directory bool) wazerosys.Errno {
 	if !rootedName(name) {
 		return wazerosys.EINVAL
 	}
-	return wazerosys.UnwrapOSError(rootedRemove(f.root, name, directory))
+	removed := f.regularSize(name)
+	errno := wazerosys.UnwrapOSError(rootedRemove(f.root, name, directory))
+	if errno == 0 {
+		f.quota.settle(0, -removed)
+	}
+	return errno
 }
 func (f *rootedFS) Link(from, to string) wazerosys.Errno {
 	if !rootedName(from) || !rootedName(to) {
 		return wazerosys.EINVAL
 	}
-	return wazerosys.UnwrapOSError(f.root.Link(from, to))
+	// Publication copies each name, so a new link costs its size.
+	size := f.regularSize(from)
+	if errno := f.quota.reserve(size); errno != 0 {
+		return errno
+	}
+	errno := wazerosys.UnwrapOSError(f.root.Link(from, to))
+	if errno != 0 {
+		f.quota.settle(size, 0)
+	}
+	return errno
 }
 func (f *rootedFS) Symlink(target, name string) wazerosys.Errno {
 	// Relative targets may contain ..; Root denies an escaping dereference.
@@ -147,6 +237,33 @@ func (f *rootedFS) Utimens(string, int64, int64) wazerosys.Errno { return wazero
 type rootedFile struct {
 	file       *os.File
 	appendMode bool
+	quota      *storageQuota
+}
+
+// growTo runs write, which may extend the file to end, within the quota.
+func (f *rootedFile) growTo(end func(size int64) (int64, error), write func() (int, wazerosys.Errno)) (int, wazerosys.Errno) {
+	if f.quota == nil {
+		return write()
+	}
+	before, err := f.file.Stat()
+	if err != nil {
+		return 0, wazerosys.UnwrapOSError(err)
+	}
+	target, err := end(before.Size())
+	if err != nil {
+		return 0, wazerosys.UnwrapOSError(err)
+	}
+	growth := target - before.Size()
+	if errno := f.quota.reserve(growth); errno != 0 {
+		return 0, errno
+	}
+	n, errno := write()
+	actual := growth
+	if after, err := f.file.Stat(); err == nil {
+		actual = after.Size() - before.Size()
+	}
+	f.quota.settle(growth, actual)
+	return n, errno
 }
 
 // wasiFileOffset is an alias: wazero's Seek has an Errno result, intentionally
@@ -210,17 +327,29 @@ func (f *rootedFile) Readdir(n int) ([]wazerosys.Dirent, wazerosys.Errno) {
 	return dirents, wazerosys.UnwrapOSError(err)
 }
 func (f *rootedFile) Write(buf []byte) (int, wazerosys.Errno) {
-	n, err := f.file.Write(buf)
-	return n, wazerosys.UnwrapOSError(err)
+	return f.growTo(func(size int64) (int64, error) {
+		if f.appendMode {
+			return size + int64(len(buf)), nil
+		}
+		offset, err := f.file.Seek(0, io.SeekCurrent)
+		return max(size, offset+int64(len(buf))), err
+	}, func() (int, wazerosys.Errno) {
+		n, err := f.file.Write(buf)
+		return n, wazerosys.UnwrapOSError(err)
+	})
 }
 func (f *rootedFile) Pwrite(buf []byte, off int64) (int, wazerosys.Errno) {
 	if f.appendMode {
 		return 0, wazerosys.EINVAL
 	}
-	return rootedPwrite(f.file, buf, off)
+	return f.growTo(func(size int64) (int64, error) { return max(size, off+int64(len(buf))), nil },
+		func() (int, wazerosys.Errno) { return rootedPwrite(f.file, buf, off) })
 }
 func (f *rootedFile) Truncate(size int64) wazerosys.Errno {
-	return wazerosys.UnwrapOSError(f.file.Truncate(size))
+	_, errno := f.growTo(func(int64) (int64, error) { return size, nil }, func() (int, wazerosys.Errno) {
+		return 0, wazerosys.UnwrapOSError(f.file.Truncate(size))
+	})
+	return errno
 }
 func (f *rootedFile) Sync() wazerosys.Errno                { return wazerosys.UnwrapOSError(f.file.Sync()) }
 func (f *rootedFile) Datasync() wazerosys.Errno            { return f.Sync() }

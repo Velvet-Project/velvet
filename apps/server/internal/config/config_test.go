@@ -834,6 +834,7 @@ func TestLoadReadsBoundedCounts(t *testing.T) {
 		{"VELVET_METADATA_WORKERS", func(c Config) int { return c.MetadataWorkers }, 2, "6", 6, []string{"0", "9", "many"}},
 		{"VELVET_PEOPLE_METADATA_WORKERS", func(c Config) int { return c.PeopleMetadataWorkers }, 2, "3", 3, []string{"0", "9", "many"}},
 		{"VELVET_JOB_RETENTION_DAYS", func(c Config) int { return c.JobRetentionDays }, 30, "0", 0, []string{"-1", "soon"}},
+		{"VELVET_PLUGIN_MAX_WORKERS", func(c Config) int { return c.PluginMaxWorkers }, 0, "3", 3, []string{"0", "65", "many"}},
 	} {
 		t.Run(setting.env, func(t *testing.T) {
 			configuration, err := Load()
