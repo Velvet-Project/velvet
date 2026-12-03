@@ -504,7 +504,8 @@ func (breaker *Breaker) DeviceRecovered(device string) bool {
 // Trip reports a stalled hardware run and reports whether this call paused
 // its device. A stall stall.File explains leaves the device running, unless
 // it is the DeviceFileThreshold-th different file within DeviceFileWindow;
-// any other stall pauses the device. Only a strong decode error quarantines
+// any other stall pauses the device. Remote stalls pause their device without attributing the failure to a file.
+// Only a strong decode error quarantines
 // the file (fileQuarantinable). Runs already
 // on the device when it pauses stall on the same wedged GPU, so they neither
 // log again, nor extend the cooldown, nor quarantine their files; a
@@ -512,6 +513,9 @@ func (breaker *Breaker) DeviceRecovered(device string) bool {
 func (breaker *Breaker) Trip(stall Stall) bool {
 	if breaker == nil {
 		return false
+	}
+	if _, _, remote := remotedevice.Split(stall.Device); remote {
+		stall.File = File{}
 	}
 	breaker.mu.Lock()
 	now := breaker.clock()

@@ -1592,3 +1592,22 @@ func TestAStallDuringTheFailingGPUMarkKeepsTheLabel(t *testing.T) {
 		}
 	}
 }
+
+func TestRemotePlaybackStallPausesOnlyTheRemoteDevice(t *testing.T) {
+	for _, trigger := range []string{TriggerPlaybackFirstOutput, TriggerPlaybackMidStream, TriggerHardwareDecodeError} {
+		t.Run(trigger, func(t *testing.T) {
+			breaker := New(time.Minute)
+			local := DeviceKey("vaapi", renderNode)
+			remote := DeviceKey("vaapi", "remote:gpu1:"+renderNode)
+			otherWorker := DeviceKey("vaapi", "remote:gpu2:"+renderNode)
+			paused := breaker.Trip(Stall{Source: SourcePlayback, Device: remote, Trigger: trigger,
+				Operation: OperationPlaybackTranscode, Media: heavyVR, File: File{BlobID: "blob-8k"}})
+			if !paused || !breaker.Open(remote) {
+				t.Errorf("remote stall did not pause %s", remote)
+			}
+			if breaker.Open(local) || breaker.Open(otherWorker) || breaker.FileExcluded("blob-8k") {
+				t.Errorf("remote stall excluded the file or another device: %+v", breaker.State())
+			}
+		})
+	}
+}
