@@ -2,7 +2,7 @@
  * The app's own view, rendered in the page: no screen-share prompt and no system
  * screenshot, so it works while discreet mode is on. The DOM is cloned with its same-origin styles
  * into an SVG foreignObject and drawn on a canvas. Video, canvas and frames come out black; images
- * from other origins come out gray. Dialogs portalled outside the app root (the report sheet
+ * from other origins come out gray. Dialogs portaled outside the app root (the report sheet
  * itself) are never in it, and anything marked data-diagnostics-exclude is left out.
  *
  * Some browsers refuse to read back a canvas that drew such an SVG; then there is no screenshot and
