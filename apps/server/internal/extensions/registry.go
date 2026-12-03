@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/extensionbroker"
+	"github.com/Velvet-Project/velvet-server/internal/pluginid"
 	"github.com/Velvet-Project/velvet-server/internal/userdata"
 )
 
@@ -100,6 +101,10 @@ type Registry struct {
 	// (HoldUserDataRestores), so a restore can tell the handoff progressed
 	// while its upload was read.
 	handoffHolds atomic.Uint64
+	// identities caches the identity ledger (rename.go), under identityMu.
+	identities map[string]string
+	// renameMu admits one plugin ID migration at a time.
+	renameMu sync.Mutex
 }
 
 func (registry *Registry) StartDelivery() {
@@ -215,7 +220,7 @@ func (registry *Registry) ensureIdentityKey() error {
 }
 
 func (registry *Registry) extensionActor(id, subject, role string) (*Actor, error) {
-	validSystemActor := role == "system" && subject == "system:extension:"+id
+	validSystemActor := role == "system" && subject == pluginid.SystemSubject(id)
 	if subject == "" || (role != "user" && role != "admin" && !validSystemActor) {
 		return nil, ErrInvalid
 	}
@@ -231,8 +236,16 @@ func (registry *Registry) extensionActor(id, subject, role string) (*Actor, erro
 		}
 		registry.identityKey = identityKey
 	}
+	// A renamed plugin keeps the pseudonyms of the ID it had before.
+	identity, err := registry.identityIDLocked(id)
+	if err != nil {
+		return nil, err
+	}
+	if validSystemActor {
+		subject = pluginid.SystemSubject(identity)
+	}
 	mac := hmac.New(sha256.New, registry.identityKey)
-	_, _ = mac.Write([]byte(id))
+	_, _ = mac.Write([]byte(identity))
 	_, _ = mac.Write([]byte{0})
 	_, _ = mac.Write([]byte(subject))
 	return &Actor{ID: hex.EncodeToString(mac.Sum(nil)), Role: role}, nil
@@ -893,6 +906,9 @@ type BackupPackage struct {
 	ExecutableSHA256  string    `json:"executableSha256"`
 	AppliedMigrations []string  `json:"appliedMigrations"`
 	InstalledAt       time.Time `json:"installedAt"`
+	// IdentityID is the ID the plugin's actor pseudonyms derive from, when
+	// it is not the manifest ID (see IdentityID).
+	IdentityID string `json:"identityId,omitempty"`
 }
 
 // ExportIdentity preserves the host key used to derive extension-scoped actor
@@ -996,7 +1012,14 @@ func (registry *Registry) ExportBackupPackage(ctx context.Context, id string, de
 	executable := executableBuffer.Bytes()
 	sum := sha256.Sum256(executable)
 	origin := item.Origin
+	identity, err := registry.IdentityID(id)
+	if err != nil {
+		return err
+	}
 	metadata := BackupPackage{Manifest: item.Manifest, Digest: item.Digest, Origin: &origin, ExecutableSHA256: hex.EncodeToString(sum[:]), AppliedMigrations: append([]string(nil), item.AppliedMigrations...), InstalledAt: item.InstalledAt}
+	if identity != id {
+		metadata.IdentityID = identity
+	}
 	payload, err := json.Marshal(metadata)
 	if err != nil {
 		return err
@@ -1096,13 +1119,17 @@ func (registry *Registry) RestoreBackupPackage(ctx context.Context, source io.Re
 			return ErrInvalid
 		}
 	}
-	if metadata.InstalledAt.IsZero() {
+	if metadata.InstalledAt.IsZero() || metadata.IdentityID != "" && !identifierPattern.MatchString(metadata.IdentityID) {
 		return ErrInvalid
 	}
 	metadata.Manifest = normalizeManifest(metadata.Manifest)
 	origin := inferredOrigin(metadata.Manifest.ID)
 	if metadata.Origin != nil {
 		origin = *metadata.Origin
+	}
+	identity := metadata.Manifest.ID
+	if metadata.IdentityID != "" {
+		identity = metadata.IdentityID
 	}
 	registry.mu.Lock()
 	defer registry.mu.Unlock()
@@ -1116,7 +1143,11 @@ func (registry *Registry) RestoreBackupPackage(ctx context.Context, source io.Re
 	index := findInstallation(items, metadata.Manifest.ID)
 	if index >= 0 {
 		current := items[index]
-		if current.Digest == metadata.Digest && current.Origin.SameClass(origin) && current.State == StateAwaitingReview && current.CredentialDigest == "" && len(current.GrantedPermissions) == 0 && equalStringLists(current.AppliedMigrations, metadata.AppliedMigrations) && current.InstalledAt.Equal(metadata.InstalledAt) {
+		currentIdentity, err := registry.IdentityID(current.Manifest.ID)
+		if err != nil {
+			return err
+		}
+		if current.Digest == metadata.Digest && current.Origin.SameClass(origin) && current.State == StateAwaitingReview && current.CredentialDigest == "" && len(current.GrantedPermissions) == 0 && equalStringLists(current.AppliedMigrations, metadata.AppliedMigrations) && current.InstalledAt.Equal(metadata.InstalledAt) && currentIdentity == identity {
 			return nil
 		}
 		return ErrConflict
@@ -1138,6 +1169,9 @@ func (registry *Registry) RestoreBackupPackage(ctx context.Context, source io.Re
 		}
 	}
 	if err = registry.writeOrigin(metadata.Manifest.ID, origin); err != nil {
+		return err
+	}
+	if err = registry.setIdentityID(metadata.Manifest.ID, identity); err != nil {
 		return err
 	}
 	now := time.Now().UTC()
@@ -1182,6 +1216,10 @@ func (registry *Registry) RestoreBackupBundle(ctx context.Context, packageSource
 		return ErrInvalid
 	}
 	item := items[0]
+	identity, err := staged.IdentityID(item.Manifest.ID)
+	if err != nil {
+		return err
+	}
 	owned, err := os.CreateTemp(stagingRoot, ".owned-data-*.zip")
 	if err != nil {
 		return err
@@ -1218,7 +1256,11 @@ func (registry *Registry) RestoreBackupBundle(ctx context.Context, packageSource
 		if err := updateOwned(ctx, current[currentIndex]); err != nil {
 			return err
 		}
-		if !sameRestoredInstallation(current[currentIndex], item) {
+		currentIdentity, err := registry.IdentityID(item.Manifest.ID)
+		if err != nil {
+			return err
+		}
+		if !sameRestoredInstallation(current[currentIndex], item) || currentIdentity != identity {
 			return ErrConflict
 		}
 		if _, statErr = os.Stat(registry.extensionRoot(item.Manifest.ID)); statErr == nil {
@@ -1279,6 +1321,10 @@ func (registry *Registry) RestoreBackupBundle(ctx context.Context, packageSource
 			return ErrConflict
 		} else if !errors.Is(statErr, os.ErrNotExist) {
 			return statErr
+		}
+		// The restored data keeps the pseudonyms it was written under.
+		if err = registry.setIdentityID(item.Manifest.ID, identity); err != nil {
+			return err
 		}
 		current = append(current, item)
 		if err = registry.save(current); err != nil {

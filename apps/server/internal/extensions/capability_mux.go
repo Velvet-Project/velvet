@@ -258,3 +258,24 @@ func (mux *CapabilityMux) DeleteExtensionData(ctx context.Context, extensionID s
 	}
 	return nil
 }
+
+// RenameExtensionData moves the data every broker that can keeps for from to
+// to. Brokers that keep nothing per plugin ID are skipped.
+func (mux *CapabilityMux) RenameExtensionData(ctx context.Context, from, to string) error {
+	if mux == nil || !identifierPattern.MatchString(from) || !identifierPattern.MatchString(to) {
+		return ErrBrokerDenied
+	}
+	mux.mu.RLock()
+	owners := append([]CapabilityDataEraser(nil), mux.dataOwners...)
+	mux.mu.RUnlock()
+	for _, owner := range owners {
+		renamer, ok := owner.(CapabilityDataRenamer)
+		if !ok {
+			continue
+		}
+		if err := renamer.RenameExtensionData(ctx, from, to); err != nil {
+			return err
+		}
+	}
+	return nil
+}

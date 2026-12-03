@@ -9680,6 +9680,13 @@ components:
         versions: { type: array, items: { $ref: '#/components/schemas/PluginVersion' } }
         installedVersion: { type: string }
         updateAvailable: { type: boolean }
+        formerIds:
+          type: array
+          maxItems: 8
+          description: >-
+            IDs the plugin was published under before, read only from the official and bundled
+            indexes. An installation under a former ID is this plugin; installedVersion reports it.
+          items: { type: string, maxLength: 160 }
         classification:
           type: string
           enum: [recommended, optional, experimental, migration-only]

@@ -10,11 +10,13 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/Velvet-Project/velvet-server/internal/pluginid"
 )
 
 // ReservedIDPrefixes are the first-party plugin namespaces. Only official or
 // bundled packages may install or upgrade an ID under one of them.
-var ReservedIDPrefixes = []string{"app.velvet.", "app.velvetproject."}
+var ReservedIDPrefixes = []string{pluginid.LegacyPrefix, pluginid.Prefix}
 
 // ReservedID reports whether id is in a first-party namespace.
 func ReservedID(id string) bool {

@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/Velvet-Project/velvet-server/internal/extensions"
 	sqlitevec "github.com/asg017/sqlite-vec-go-bindings/ncruces"
 	"github.com/ncruces/go-sqlite3"
 	_ "github.com/ncruces/go-sqlite3/driver"
@@ -434,7 +435,7 @@ func decodeVector(encoded []byte, dimension int) ([]float32, error) {
 }
 
 func validNamespace(value string) bool {
-	return strings.HasPrefix(value, "app.velvet.") && safeIdentifier.MatchString(value)
+	return extensions.ReservedID(value) && safeIdentifier.MatchString(value)
 }
 
 func validModel(model Model) bool {

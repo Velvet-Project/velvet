@@ -74,6 +74,10 @@ type Plugin struct {
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
 	Versions    []Version `json:"versions"`
+	// FormerIDs are IDs the plugin was published under before. Core reads
+	// them only from the verified official index and the bundled one, where
+	// an installation under a former ID is the same plugin.
+	FormerIDs []string `json:"formerIds,omitempty"`
 	// Classification, Permissions and Review are optional index fields copied
 	// from the plugin descriptor. They inform the administrator before
 	// download; the staged package manifest stays authoritative.
@@ -100,6 +104,7 @@ type Review struct {
 
 const (
 	maxRevokedVersions      = 10000
+	maxFormerIDs            = 8
 	maxIndexPermissions     = 8
 	maxIndexPermissionBytes = 80
 	maxIndexPrivacyRisk     = 120
@@ -329,9 +334,10 @@ func (catalog *Catalog) Available(ctx context.Context) (Availability, error) {
 		}
 		read++
 		for _, plugin := range index.Plugins {
-			item := AvailablePlugin{Plugin: plugin, SourceID: source.ID, InstalledVersion: versions[plugin.ID]}
+			installedID := installedAs(plugin, origins)
+			item := AvailablePlugin{Plugin: plugin, SourceID: source.ID, InstalledVersion: versions[installedID]}
 			// Only a source of the installation's origin class can update it.
-			origin, installed := origins[plugin.ID]
+			origin, installed := origins[installedID]
 			if installed && !origin.SameClass(sourceOrigin(source, "")) {
 				available.Items = append(available.Items, item)
 				continue
@@ -434,6 +440,20 @@ func (catalog *Catalog) Install(ctx context.Context, request InstallRequest) (ex
 	if err != nil {
 		return extensions.Installation{}, installerError(err)
 	}
+	origins := map[string]extensions.Origin{}
+	for _, item := range installed {
+		origins[item.Manifest.ID] = item.Origin
+	}
+	// The plugin still installed under a former ID moves to this one on
+	// the next start; a second copy is never installed beside it.
+	for _, plugin := range index.Plugins {
+		if plugin.ID == manifest.ID {
+			if former := installedAs(plugin, origins); former != manifest.ID && former != "" {
+				return extensions.Installation{}, installerError(fmt.Errorf("plugin %s is installed as %s: %w",
+					manifest.ID, former, extensions.ErrConflict))
+			}
+		}
+	}
 	stage := catalog.installer.Install
 	for _, item := range installed {
 		if item.Manifest.ID == manifest.ID {
@@ -443,6 +463,27 @@ func (catalog *Catalog) Install(ctx context.Context, request InstallRequest) (ex
 	}
 	result, err := stage(ctx, sourceOrigin(*selected, signer), manifest, executable, digest)
 	return result, installerError(err)
+}
+
+// installedAs is the ID plugin is installed under: its own, else a former
+// ID with a first-party installation, else "".
+func installedAs(plugin Plugin, origins map[string]extensions.Origin) string {
+	if _, ok := origins[plugin.ID]; ok {
+		return plugin.ID
+	}
+	for _, former := range plugin.FormerIDs {
+		if origin, ok := origins[former]; ok && origin.FirstParty() {
+			return former
+		}
+	}
+	return ""
+}
+
+// withoutFormerIDs drops the former IDs an index declares.
+func withoutFormerIDs(index *Index) {
+	for i := range index.Plugins {
+		index.Plugins[i].FormerIDs = nil
+	}
 }
 
 // sourceOrigin is the origin of a package from source: official only with a
@@ -522,6 +563,10 @@ func (catalog *Catalog) index(ctx context.Context, raw string, official bool) (I
 	if err != nil {
 		return index, err
 	}
+	if !official {
+		// Only a first-party index may say an installation is the same plugin.
+		withoutFormerIDs(&index)
+	}
 	if official {
 		if err := catalog.signIndex(ctx, raw, bytes, &index); err != nil {
 			return index, err
@@ -533,6 +578,8 @@ func (catalog *Catalog) index(ctx context.Context, raw string, official bool) (I
 				return Index{}, err
 			}
 			catalog.recordOfficialIDs(ctx, index)
+		} else {
+			withoutFormerIDs(&index)
 		}
 	}
 	return index, catalog.markRevoked(&index)
@@ -576,6 +623,19 @@ func parseIndex(bytes []byte, resolve func(string) (string, error)) (Index, erro
 			return Index{}, errors.New("invalid or duplicate plugin")
 		}
 		ids[plugin.ID] = true
+	}
+	formerIDs := map[string]bool{}
+	for i := range index.Plugins {
+		plugin := &index.Plugins[i]
+		if len(plugin.FormerIDs) > maxFormerIDs {
+			return Index{}, errors.New("invalid former plugin IDs")
+		}
+		for _, former := range plugin.FormerIDs {
+			if former == "" || len(former) > 160 || ids[former] || formerIDs[former] {
+				return Index{}, errors.New("invalid former plugin IDs")
+			}
+			formerIDs[former] = true
+		}
 		if err := normalizeConsent(plugin); err != nil {
 			return Index{}, err
 		}

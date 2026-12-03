@@ -368,6 +368,10 @@ export type AvailablePlugin = {
     installedVersion: string;
     updateAvailable: boolean;
     /**
+     * IDs the plugin was published under before, read only from the official and bundled indexes. An installation under a former ID is this plugin; installedVersion reports it.
+     */
+    formerIds?: Array<string>;
+    /**
      * Optional descriptor classification from the source index. Absent when the index does not declare one or declares a classification this server does not know. First-run setup pre-selects recommended plugins; nothing installs without administrator confirmation.
      */
     classification?: 'recommended' | 'optional' | 'experimental' | 'migration-only';

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
@@ -107,6 +108,12 @@ func (catalog *Catalog) newestBundled(index Index, item extensions.Installation)
 	found := false
 	for _, plugin := range index.Plugins {
 		if plugin.ID != item.Manifest.ID {
+			// The ID migration at startup moves an installation under a
+			// former ID first; one it could not move keeps its version.
+			if slices.Contains(plugin.FormerIDs, item.Manifest.ID) {
+				slog.Warn("bundled plugin upgrade waits for the plugin to move to its new ID",
+					"extension_id", item.Manifest.ID, "new_id", plugin.ID)
+			}
 			continue
 		}
 		for _, candidate := range plugin.Versions {
