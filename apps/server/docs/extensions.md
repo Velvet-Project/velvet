@@ -46,6 +46,17 @@ from the official source. Installed plugins keep running; the rule covers new in
 upgrades. Third-party sources keep the SHA-256 check only, and bundled plugins are covered by the
 image's own attestations.
 
+The signed official index may also carry `serial` (a monotonic integer), `expires` (RFC 3339) and
+`revoked` (a list of `{id, version}`). Velvet keeps the highest serial it accepted per official URL,
+with the newest revocation list, in `<VELVET_EXTENSION_DIR>/plugin-sources/`. Once a serial has been
+seen, an index with a lower serial or none is refused, and so is an expired one: the official
+source then reports as failed and installs from it answer 503 `plugin_index_stale`. An index without
+a serial is accepted, with an info log, until the first one with a serial. Revoked versions are
+never offered as updates, are not applied by bundled upgrades, and answer 409
+`plugin_version_revoked`. Only a verified index changes the stored serial or revocations. The Web
+admin hides revoked versions, says when the installed one is revoked, and asks for confirmation
+before any downgrade.
+
 Refresh the trusted root during release prep with `scripts/refresh-sigstore-root.sh`, which
 fetches it through Sigstore's TUF repository, and commit the result.
 

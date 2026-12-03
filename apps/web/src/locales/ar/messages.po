@@ -705,15 +705,15 @@ msgstr "{selectedCount, plural, zero {لم يحدد أي ملف} one {ملف و�
 msgid "{source} → {destination}"
 msgstr "{source} → {destination}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:553
+#: src/app/pages/admin/PluginsAdmin.tsx:563
 msgid "{sourceName} could not be reached, so its plugins are not listed."
 msgstr "تعذر الوصول إلى {sourceName}، لذا لا تظهر إضافاته."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:551
+#: src/app/pages/admin/PluginsAdmin.tsx:561
 msgid "{sourceName} could not be reached. Disable this source to load the remaining catalog."
 msgstr "تعذر الوصول إلى {sourceName}. عطل هذا المصدر لتحميل بقية الكتالوج."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:550
+#: src/app/pages/admin/PluginsAdmin.tsx:560
 msgid "{sourceName} could not be reached. Try again later; installed plugins remain available."
 msgstr "تعذر الوصول إلى {sourceName}. حاول مرة أخرى لاحقا؛ تبقى الإضافات المثبتة متاحة."
 
@@ -927,7 +927,7 @@ msgstr "تعذر الوصول إلى مصدر إضافات. راجع حالته 
 msgid "a preview decode"
 msgstr "فك ترميز للمعاينة"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:460
+#: src/app/pages/admin/PluginsAdmin.tsx:470
 msgid "A previous event delivery gap was acknowledged. Events skipped during that gap cannot be replayed."
 msgstr "تم الإقرار بفجوة سابقة في تسليم الأحداث. لا يمكن إعادة تشغيل الأحداث التي تم تخطيها خلال تلك الفجوة."
 
@@ -973,12 +973,12 @@ msgstr "A–Z"
 msgid "A:"
 msgstr "أ:"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:689
+#: src/app/pages/admin/PluginsAdmin.tsx:699
 msgid "Abort and keep effects"
 msgstr "إيقاف مع الاحتفاظ بالآثار"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:380
-#: src/app/pages/admin/PluginsAdmin.tsx:657
+#: src/app/pages/admin/PluginsAdmin.tsx:390
+#: src/app/pages/admin/PluginsAdmin.tsx:667
 msgid "Abort unfinished invocation"
 msgstr "إيقاف الاستدعاء غير المكتمل"
 
@@ -1102,7 +1102,7 @@ msgstr "أضف مكتبة في الإدارة أولًا."
 msgid "Add a location"
 msgstr "إضافة موقع"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:595
+#: src/app/pages/admin/PluginsAdmin.tsx:605
 msgid "Add a plugin source"
 msgstr "إضافة مصدر إضافات"
 
@@ -1156,7 +1156,7 @@ msgid "Add server:"
 msgstr "إضافة خادم:"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:819
-#: src/app/pages/admin/PluginsAdmin.tsx:649
+#: src/app/pages/admin/PluginsAdmin.tsx:659
 msgid "Add source"
 msgstr "إضافة مصدر"
 
@@ -1197,7 +1197,7 @@ msgid "Adding…"
 msgstr "جار الإضافة…"
 
 #. placeholder {0}: change.added.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:797
+#: src/app/pages/admin/PluginsAdmin.tsx:807
 msgid "Adds {0}"
 msgstr "يضيف {0}"
 
@@ -1459,7 +1459,7 @@ msgstr "يلزم وجود ملف فيديو متاح. تحقق من هذا ال�
 msgid "An existing review decision prevents this import."
 msgstr "يمنع قرار مراجعة سابق هذا الاستيراد."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:369
+#: src/app/pages/admin/PluginsAdmin.tsx:379
 msgid "An unfinished invocation needs review before this plugin can run again."
 msgstr "يجب مراجعة استدعاء غير مكتمل قبل أن تعمل هذه الإضافة مرة أخرى."
 
@@ -1548,7 +1548,7 @@ msgstr "اعتماد {host} لـ {libraryName}"
 msgid "Approve a TV code"
 msgstr "اعتماد رمز التلفاز"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:865
+#: src/app/pages/admin/PluginsAdmin.tsx:875
 msgid "Approve and activate"
 msgstr "اعتماد وتفعيل"
 
@@ -1759,7 +1759,7 @@ msgstr "تم طلب الوسم التلقائي"
 msgid "available"
 msgstr "متاح"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:560
+#: src/app/pages/admin/PluginsAdmin.tsx:570
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:160
 #: src/app/pages/CanonicalSceneDetail.tsx:760
 msgid "Available"
@@ -2135,7 +2135,7 @@ msgstr "تصفح الاستوديوهات في مكتبتك."
 msgid "Browse tags in your library."
 msgstr "تصفح العلامات في مكتبتك."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:485
+#: src/app/pages/admin/PluginsAdmin.tsx:495
 msgid "Browser storage only"
 msgstr "تخزين المتصفح فقط"
 
@@ -2201,8 +2201,8 @@ msgstr "جار الحساب…"
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:684
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:129
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:466
-#: src/app/pages/admin/PluginsAdmin.tsx:658
-#: src/app/pages/admin/PluginsAdmin.tsx:696
+#: src/app/pages/admin/PluginsAdmin.tsx:668
+#: src/app/pages/admin/PluginsAdmin.tsx:706
 #: src/app/pages/PlaylistDetail.tsx:99
 #: src/app/pages/PlaylistDetail.tsx:421
 #: src/app/pages/Playlists.tsx:192
@@ -2220,7 +2220,7 @@ msgstr "جار الحساب…"
 msgid "Cancel"
 msgstr "إلغاء"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:739
+#: src/app/pages/admin/PluginsAdmin.tsx:749
 msgid "Cancel downgrade"
 msgstr "إلغاء الرجوع إلى إصدار أقدم"
 
@@ -2244,7 +2244,7 @@ msgstr "إلغاء التحديد"
 msgid "Cancel task"
 msgstr "إلغاء المهمة"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:874
+#: src/app/pages/admin/PluginsAdmin.tsx:884
 msgid "Cancel upload"
 msgstr "إلغاء الرفع"
 
@@ -2740,7 +2740,7 @@ msgstr "التقطير المضبوط: {configuredPerHour} في الساعة ل�
 msgid "Confirm"
 msgstr "تأكيد"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:927
+#: src/app/pages/admin/PluginsAdmin.tsx:937
 msgid "Confirm and upload"
 msgstr "تأكيد ورفع"
 
@@ -2752,7 +2752,7 @@ msgstr "تأكيد الإلغاء"
 msgid "Confirm delete"
 msgstr "تأكيد الحذف"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:738
+#: src/app/pages/admin/PluginsAdmin.tsx:748
 msgid "Confirm downgrade"
 msgstr "تأكيد الرجوع إلى إصدار أقدم"
 
@@ -2768,7 +2768,7 @@ msgstr "تأكيد إعادة توليد كل المخرجات"
 msgid "Confirm remove {sourceName}"
 msgstr "تأكيد إزالة {sourceName}"
 
-#: src/platform/admin/pluginSourcesApi.ts:147
+#: src/platform/admin/pluginSourcesApi.ts:151
 msgid "Confirm that this package is from an unlisted source."
 msgstr "أكد أن هذه الحزمة من مصدر غير مدرج."
 
@@ -3274,7 +3274,7 @@ msgstr "وسائط تالفة"
 msgid "Dark"
 msgstr "مظلم"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:496
+#: src/app/pages/admin/PluginsAdmin.tsx:506
 msgid "Data storage"
 msgstr "تخزين البيانات"
 
@@ -3617,19 +3617,19 @@ msgstr "تعطيل {sourceName}"
 msgid "Disable analysis"
 msgstr "تعطيل التحليل"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:325
-#: src/app/pages/admin/PluginsAdmin.tsx:364
+#: src/app/pages/admin/PluginsAdmin.tsx:330
+#: src/app/pages/admin/PluginsAdmin.tsx:374
 msgid "Disable plugin"
 msgstr "تعطيل الإضافة"
 
-#: src/platform/admin/pluginSourcesApi.ts:153
+#: src/platform/admin/pluginSourcesApi.ts:157
 msgid "Disable the plugin, abort its unfinished invocation in Plugins, then approve it again if migrations remain. Enable is a separate action."
 msgstr "عطل الإضافة، وأوقف استدعاءها غير المكتمل من الإضافات، ثم اعتمدها مرة أخرى إن بقيت عمليات ترحيل. التفعيل إجراء منفصل."
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:648
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:45
-#: src/app/pages/admin/PluginsAdmin.tsx:220
-#: src/app/pages/admin/PluginsAdmin.tsx:562
+#: src/app/pages/admin/PluginsAdmin.tsx:225
+#: src/app/pages/admin/PluginsAdmin.tsx:572
 #: src/app/pages/CanonicalSceneDetail.tsx:511
 #: src/components/settings/ModuleAvailabilitySettings.tsx:16
 #: src/modules/interactive/TimedActionPluginSettings.tsx:172
@@ -3651,7 +3651,7 @@ msgstr "تجاهل التغييرات"
 msgid "Discard device change"
 msgstr "تجاهل تغيير الجهاز"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:732
+#: src/app/pages/admin/PluginsAdmin.tsx:742
 msgid "Discard queued events and resume delivery"
 msgstr "تجاهل الأحداث في قائمة الانتظار واستئناف التسليم"
 
@@ -3913,12 +3913,12 @@ msgstr "يتم تخطي الأعمال الفنية المضمنة في Stash؛ 
 msgid "Enable"
 msgstr "تفعيل"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:318
+#: src/app/pages/admin/PluginsAdmin.tsx:323
 msgid "Enable {pluginName}"
 msgstr "تفعيل {pluginName}"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:638
-#: src/app/pages/admin/PluginsAdmin.tsx:569
+#: src/app/pages/admin/PluginsAdmin.tsx:579
 msgid "Enable {sourceName}"
 msgstr "تفعيل {sourceName}"
 
@@ -3930,7 +3930,7 @@ msgstr "تفعيل التحليل"
 msgid "Enable playful hidden UI surprises."
 msgstr "تمكين مفاجآت واجهة المستخدم المخفية المرحة."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:326
+#: src/app/pages/admin/PluginsAdmin.tsx:331
 msgid "Enable plugin"
 msgstr "تفعيل الإضافة"
 
@@ -3943,13 +3943,13 @@ msgid "Enable this location to scan it."
 msgstr "فعل هذا الموقع لفحصه."
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:648
-#: src/app/pages/admin/PluginsAdmin.tsx:219
-#: src/app/pages/admin/PluginsAdmin.tsx:577
+#: src/app/pages/admin/PluginsAdmin.tsx:224
+#: src/app/pages/admin/PluginsAdmin.tsx:587
 #: src/app/pages/CanonicalSceneDetail.tsx:511
 msgid "Enabled"
 msgstr "مفعل"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:561
+#: src/app/pages/admin/PluginsAdmin.tsx:571
 msgid "Enabled · catalog not checked"
 msgstr "مفعلة · لم يتحقق من الكتالوج"
 
@@ -4075,7 +4075,7 @@ msgstr "عرق"
 msgid "Event"
 msgstr "الحدث"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:390
+#: src/app/pages/admin/PluginsAdmin.tsx:400
 msgid "Event delivery is paused for this plugin because its queue reached a retention limit. Some committed events were not delivered. Other plugins continue receiving events."
 msgstr "تسليم الأحداث متوقف مؤقتا لهذه الإضافة لأن قائمة انتظارها بلغت حد الاحتفاظ. لم تسلم بعض الأحداث المؤكدة. تواصل الإضافات الأخرى تلقي الأحداث."
 
@@ -5110,15 +5110,15 @@ msgstr "كيف قدم التشغيل: الملف الأصلي كما هو، أو
 msgid "How to connect"
 msgstr "كيفية الاتصال"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:673
+#: src/app/pages/admin/PluginsAdmin.tsx:683
 msgid "I acknowledge that effects are preserved and work may be incomplete."
 msgstr "أقر بأن الآثار محفوظة وأن العمل قد يكون غير مكتمل."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:716
+#: src/app/pages/admin/PluginsAdmin.tsx:726
 msgid "I acknowledge that these events will be discarded and missing events cannot be recovered."
 msgstr "أقر بأن هذه الأحداث ستتجاهل وأن الأحداث المفقودة لا يمكن استعادتها."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:851
+#: src/app/pages/admin/PluginsAdmin.tsx:861
 msgid "I approve the selected permissions and data handling."
 msgstr "أوافق على الأذونات المحددة وعلى طريقة التعامل مع البيانات."
 
@@ -5308,7 +5308,7 @@ msgstr "فحص العمل الفني"
 msgid "Inspecting media devices…"
 msgstr "جار فحص أجهزة الوسائط…"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:294
+#: src/app/pages/admin/PluginsAdmin.tsx:299
 msgid "Install"
 msgstr "تثبيت"
 
@@ -5317,7 +5317,7 @@ msgstr "تثبيت"
 msgid "Install {0}"
 msgstr "تثبيت {0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:286
+#: src/app/pages/admin/PluginsAdmin.tsx:291
 msgid "Install {pluginName}"
 msgstr "تثبيت {pluginName}"
 
@@ -5330,11 +5330,11 @@ msgid "Install and enable the user-data plugin in"
 msgstr "ثبت إضافة بيانات المستخدم وفعلها في"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:166
-#: src/app/pages/admin/PluginsAdmin.tsx:873
+#: src/app/pages/admin/PluginsAdmin.tsx:883
 msgid "Install from file"
 msgstr "تثبيت من ملف"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:754
+#: src/app/pages/admin/PluginsAdmin.tsx:764
 msgid "Install older version"
 msgstr "تثبيت إصدار أقدم"
 
@@ -5350,7 +5350,7 @@ msgstr "إعدادات التثبيت الافتراضية"
 msgid "Installation does not grant permissions or start analysis. Activation is an explicit administrator decision."
 msgstr "لا يمنح التثبيت أذونات ولا يبدأ التحليل. التفعيل قرار صريح من المسؤول."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:222
+#: src/app/pages/admin/PluginsAdmin.tsx:227
 msgid "Installed"
 msgstr "مثبتة"
 
@@ -6659,7 +6659,7 @@ msgstr "تم استيراد البيانات الوصفية، لكن تعذر ت
 msgid "Migrate from Stash"
 msgstr "الترحيل من Stash"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:216
+#: src/app/pages/admin/PluginsAdmin.tsx:221
 msgid "Migrating…"
 msgstr "جار الترحيل…"
 
@@ -7470,7 +7470,7 @@ msgstr "لا الواقع الافتراضي"
 msgid "Non-Binary"
 msgstr "غير ثنائي"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:790
+#: src/app/pages/admin/PluginsAdmin.tsx:800
 msgid "none"
 msgstr "لا شيء"
 
@@ -7514,7 +7514,7 @@ msgid "Not in the configured device list"
 msgstr "ليس في قائمة الأجهزة المعدة"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:262
-#: src/app/pages/admin/PluginsAdmin.tsx:223
+#: src/app/pages/admin/PluginsAdmin.tsx:228
 msgid "Not installed"
 msgstr "غير مثبت"
 
@@ -8347,11 +8347,11 @@ msgstr "الرجاء تسجيل الدخول لعرض القوائم"
 msgid "Plugin errors"
 msgstr "أخطاء الإضافات"
 
-#: src/platform/admin/pluginSourcesApi.ts:149
+#: src/platform/admin/pluginSourcesApi.ts:153
 msgid "Plugin management is unavailable on this server."
 msgstr "إدارة الإضافات غير متاحة على هذا الخادم."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:885
+#: src/app/pages/admin/PluginsAdmin.tsx:895
 msgid "Plugin package"
 msgstr "حزمة الإضافة"
 
@@ -8366,7 +8366,7 @@ msgstr "الإضافة جاهزة"
 msgid "Plugin setup results"
 msgstr "نتائج إعداد الإضافات"
 
-#: src/platform/admin/pluginSourcesApi.ts:181
+#: src/platform/admin/pluginSourcesApi.ts:185
 msgid "Plugin setup was already finished. Manage plugins from Administration → Plugins."
 msgstr "اكتمل إعداد الإضافات بالفعل. أدر الإضافات من الإدارة ← الإضافات."
 
@@ -8759,7 +8759,7 @@ msgid "Quick Settings"
 msgstr "الإعدادات السريعة"
 
 #. placeholder {0}: change.after.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:796
+#: src/app/pages/admin/PluginsAdmin.tsx:806
 msgid "Raises it to {0}"
 msgstr "يرفعه إلى {0}"
 
@@ -8922,11 +8922,11 @@ msgstr "جار إعادة توصيل البث…"
 msgid "Recover from trash"
 msgstr "الاسترداد من سلة المهملات"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:383
+#: src/app/pages/admin/PluginsAdmin.tsx:393
 msgid "Recovery evidence cannot be safely archived. Check server storage and logs before retrying."
 msgstr "لا يمكن أرشفة أدلة الاسترداد بأمان. راجع تخزين الخادم وسجلاته قبل إعادة المحاولة."
 
-#: src/platform/admin/pluginSourcesApi.ts:155
+#: src/platform/admin/pluginSourcesApi.ts:159
 msgid "Recovery evidence changed. Review the refreshed plugin before trying again."
 msgstr "تغيرت أدلة الاسترداد. راجع الإضافة المحدثة قبل إعادة المحاولة."
 
@@ -9116,7 +9116,7 @@ msgstr "المتبقي"
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:90
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:122
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:139
-#: src/app/pages/admin/PluginsAdmin.tsx:587
+#: src/app/pages/admin/PluginsAdmin.tsx:597
 #: src/app/pages/PlaylistDetail.tsx:509
 #: src/components/DeviceTokenManager.tsx:358
 #: src/components/SceneEditDialog.tsx:478
@@ -9143,7 +9143,7 @@ msgid "Remove {label}: {value}"
 msgstr "إزالة {label}: {value}"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:509
-#: src/app/pages/admin/PluginsAdmin.tsx:585
+#: src/app/pages/admin/PluginsAdmin.tsx:595
 msgid "Remove {sourceName}"
 msgstr "إزالة {sourceName}"
 
@@ -9313,7 +9313,7 @@ msgstr "تعذر وضع الطلبات في قائمة الانتظار. حاو�
 msgid "required"
 msgstr "مطلوب"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:557
+#: src/app/pages/admin/PluginsAdmin.tsx:567
 msgid "Required · always enabled"
 msgstr "مطلوبة · مفعلة دائما"
 
@@ -9370,7 +9370,7 @@ msgstr "الدقة أعلى من حد العميل"
 msgid "Resolution above the server policy"
 msgstr "الدقة أعلى من سياسة الخادم"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:695
+#: src/app/pages/admin/PluginsAdmin.tsx:705
 msgid "Resolve event delivery gap"
 msgstr "حل فجوة تسليم الأحداث"
 
@@ -9436,7 +9436,7 @@ msgstr "جار الاستئناف…"
 
 #. placeholder {0}: eventGapResolution.eventQueueGap.pendingCount
 #. placeholder {1}: eventGapResolution.eventQueueGap.deadCount
-#: src/app/pages/admin/PluginsAdmin.tsx:706
+#: src/app/pages/admin/PluginsAdmin.tsx:716
 msgid "Retained at quarantine: {0} pending, {1} failed."
 msgstr "محتفظ بها عند الحجر: {0} معلقة، {1} فاشلة."
 
@@ -9502,7 +9502,7 @@ msgstr "إعادة محاولة التحقق من الحالة"
 msgid "Retry task"
 msgstr "إعادة محاولة المهمة"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:453
+#: src/app/pages/admin/PluginsAdmin.tsx:463
 msgid "Retry update"
 msgstr "إعادة محاولة التحديث"
 
@@ -9519,11 +9519,11 @@ msgstr "العودة إلى مشغل الصفحة"
 msgid "Reused {0} existing jobs."
 msgstr "تمت إعادة استخدام {0} من المهام الموجودة."
 
-#: src/platform/admin/pluginSourcesApi.ts:159
+#: src/platform/admin/pluginSourcesApi.ts:163
 msgid "Review current recovery evidence and acknowledge preserved effects."
 msgstr "راجع أدلة الاسترداد الحالية وأقر بالآثار المحفوظة."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:401
+#: src/app/pages/admin/PluginsAdmin.tsx:411
 msgid "Review event delivery gap"
 msgstr "مراجعة فجوة تسليم الأحداث"
 
@@ -9535,7 +9535,7 @@ msgstr "صندوق المراجعة"
 msgid "Review inventoried files and run one explicit, audited operation at a time. Recoverable trash is preferred over permanent deletion."
 msgstr "راجع الملفات المجرودة ونفذ عملية صريحة واحدة خاضعة للتدقيق في كل مرة. يفضل استخدام سلة المهملات القابلة للاسترداد على الحذف النهائي."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:764
+#: src/app/pages/admin/PluginsAdmin.tsx:774
 msgid "Review later"
 msgstr "المراجعة لاحقا"
 
@@ -9561,16 +9561,16 @@ msgstr "راجع المطابقة البيومترية الاختيارية وا
 msgid "Review performer from {0}"
 msgstr "مراجعة المؤدي من {0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:321
+#: src/app/pages/admin/PluginsAdmin.tsx:326
 msgid "Review permissions before enabling this plugin."
 msgstr "راجع الأذونات قبل تفعيل هذه الإضافة."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:477
-#: src/app/pages/admin/PluginsAdmin.tsx:509
+#: src/app/pages/admin/PluginsAdmin.tsx:487
+#: src/app/pages/admin/PluginsAdmin.tsx:519
 msgid "Review permissions for {pluginName}"
 msgstr "مراجعة أذونات {pluginName}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:763
+#: src/app/pages/admin/PluginsAdmin.tsx:773
 msgid "Review plugin permissions"
 msgstr "مراجعة أذونات الإضافة"
 
@@ -9583,7 +9583,7 @@ msgid "Review queue"
 msgstr "قائمة المراجعة"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:92
-#: src/app/pages/admin/PluginsAdmin.tsx:214
+#: src/app/pages/admin/PluginsAdmin.tsx:219
 #: src/components/EntityMetadataRefresh.tsx:531
 #: src/components/EntityMetadataRefresh.tsx:758
 #: src/components/EntityMetadataRefresh.tsx:761
@@ -9604,7 +9604,7 @@ msgstr "مراجعة الاستوديو من {0}"
 msgid "Review the credits on each scene and re-home or split them."
 msgstr "راجع اعتمادات المؤدين في كل مشهد وانقلها إلى السجل المناسب أو افصلها."
 
-#: src/platform/admin/pluginSourcesApi.ts:161
+#: src/platform/admin/pluginSourcesApi.ts:165
 msgid "Review the current event delivery gap and acknowledge discarded events."
 msgstr "راجع فجوة تسليم الأحداث الحالية وأقر بالأحداث المتجاهلة."
 
@@ -9617,7 +9617,7 @@ msgid "Review the technical details below."
 msgstr "راجع التفاصيل التقنية أدناه."
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:428
+#: src/app/pages/admin/PluginsAdmin.tsx:438
 msgid "Review update to {0}"
 msgstr "مراجعة التحديث إلى {0}"
 
@@ -10330,7 +10330,7 @@ msgstr "حدد نشاطا لرؤية تقدمه وتحديثاته."
 msgid "Select cluster {0}"
 msgstr "تحديد المجموعة {0}"
 
-#: src/platform/admin/pluginSourcesApi.ts:179
+#: src/platform/admin/pluginSourcesApi.ts:183
 msgid "Select each plugin once, then confirm again."
 msgstr "حدد كل إضافة مرة واحدة فقط، ثم أكد مرة أخرى."
 
@@ -10477,7 +10477,7 @@ msgstr "أزالها الخادم"
 msgid "Server Stats"
 msgstr "إحصائيات الخادم"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:484
+#: src/app/pages/admin/PluginsAdmin.tsx:494
 msgid "Server storage selected"
 msgstr "تم تحديد التخزين على الخادم"
 
@@ -10575,7 +10575,7 @@ msgstr "مشترك مع هذا المشهد"
 msgid "Shift + arrows"
 msgstr "Shift + الأسهم"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:555
+#: src/app/pages/admin/PluginsAdmin.tsx:565
 msgid "Ships with Velvet · always enabled"
 msgstr "مرفقة مع Velvet · مفعلة دائما"
 
@@ -10818,7 +10818,7 @@ msgstr "المصدر"
 msgid "Source blob ID"
 msgstr "معرف كتلة بيانات المصدر"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:224
+#: src/app/pages/admin/PluginsAdmin.tsx:229
 msgid "Source for {pluginName}"
 msgstr "مصدر {pluginName}"
 
@@ -10827,7 +10827,7 @@ msgid "Source ID remaps"
 msgstr "إعادة تعيين معرفات المصدر"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:747
-#: src/app/pages/admin/PluginsAdmin.tsx:628
+#: src/app/pages/admin/PluginsAdmin.tsx:638
 msgid "Source name"
 msgstr "اسم المصدر"
 
@@ -10839,11 +10839,11 @@ msgstr "المصدر الذي تعذر الوصول إليه: {unreachableSource
 msgid "Source type"
 msgstr "نوع المصدر"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:637
+#: src/app/pages/admin/PluginsAdmin.tsx:647
 msgid "Source URL"
 msgstr "عنوان URL للمصدر"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:530
+#: src/app/pages/admin/PluginsAdmin.tsx:540
 msgid "Sources"
 msgstr "المصادر"
 
@@ -11118,7 +11118,7 @@ msgid "Storage lifecycle"
 msgstr "دورة حياة التخزين"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:266
-#: src/app/pages/admin/PluginsAdmin.tsx:840
+#: src/app/pages/admin/PluginsAdmin.tsx:850
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
 msgstr "خزن بيانات المستخدم على هذا الخادم. وإلا تبقى البيانات في كل متصفح. يزامن التخزين على الخادم المفضلة والسجل ومواضع الاستئناف والإعدادات وقوائم التشغيل، وقد يستورد بيانات المتصفح الحالية."
 
@@ -11443,7 +11443,7 @@ msgstr "تعذر حفظ القرار. حاول مرة أخرى."
 msgid "The download couldn't be made."
 msgstr "تعذر إنشاء التنزيل."
 
-#: src/platform/admin/pluginSourcesApi.ts:135
+#: src/platform/admin/pluginSourcesApi.ts:139
 msgid "The downloaded package does not match the source checksum."
 msgstr "الحزمة التي تم تنزيلها لا تطابق المجموع الاختباري للمصدر."
 
@@ -11459,7 +11459,7 @@ msgstr "توقف المرمّز"
 msgid "the encoder would not open"
 msgstr "تعذّر فتح المرمّز"
 
-#: src/platform/admin/pluginSourcesApi.ts:163
+#: src/platform/admin/pluginSourcesApi.ts:167
 msgid "The event delivery gap changed. Refresh the plugin and review it again."
 msgstr "تغيرت فجوة تسليم الأحداث. حدث الإضافة وراجعها مرة أخرى."
 
@@ -11600,11 +11600,15 @@ msgstr "تعذر تحميل هوية الملف المطابق."
 msgid "The metadata import could not be committed."
 msgstr "تعذر اعتماد استيراد البيانات الوصفية."
 
-#: src/platform/admin/pluginSourcesApi.ts:141
+#: src/platform/admin/pluginSourcesApi.ts:137
+msgid "The official plugin index is expired or older than one this server already saw. Try again later."
+msgstr ""
+
+#: src/platform/admin/pluginSourcesApi.ts:145
 msgid "The official release is signed by an untrusted identity."
 msgstr "الإصدار الرسمي موقّع بهوية غير موثوقة."
 
-#: src/platform/admin/pluginSourcesApi.ts:139
+#: src/platform/admin/pluginSourcesApi.ts:143
 msgid "The official release signature does not verify."
 msgstr "تعذّر التحقق من توقيع الإصدار الرسمي."
 
@@ -11620,11 +11624,11 @@ msgstr "نُقلت معرّفات المزوّد الأخرى. أما المعر
 msgid "the output failed validation"
 msgstr "لم يجتز الناتج التحقق"
 
-#: src/platform/admin/pluginSourcesApi.ts:145
+#: src/platform/admin/pluginSourcesApi.ts:149
 msgid "The package is invalid or does not match the selected plugin and version."
 msgstr "الحزمة غير صالحة أو لا تطابق الإضافة والإصدار المحددين."
 
-#: src/platform/admin/pluginSourcesApi.ts:151
+#: src/platform/admin/pluginSourcesApi.ts:155
 msgid "The package or permission selection is invalid."
 msgstr "الحزمة أو تحديد الأذونات غير صالح."
 
@@ -11636,7 +11640,7 @@ msgstr "انتهت صلاحية رابط التشغيل. اختر تشغيل م�
 msgid "The plugin catalog could not be loaded."
 msgstr "تعذر تحميل كتالوج الإضافات."
 
-#: src/platform/admin/pluginSourcesApi.ts:173
+#: src/platform/admin/pluginSourcesApi.ts:177
 msgid "The plugin changed during this operation. Refresh and review it again."
 msgstr "تغيرت الإضافة أثناء هذه العملية. حدث الصفحة وراجعها مرة أخرى."
 
@@ -11644,7 +11648,7 @@ msgstr "تغيرت الإضافة أثناء هذه العملية. حدث ال�
 msgid "The plugin connection could not be saved. Check the settings and try again."
 msgstr "The plugin connection could not be saved. Check the settings and try again."
 
-#: src/platform/admin/pluginSourcesApi.ts:183
+#: src/platform/admin/pluginSourcesApi.ts:187
 msgid "The plugin operation could not be completed. Please retry."
 msgstr "تعذر إكمال عملية الإضافة. يرجى إعادة المحاولة."
 
@@ -11652,7 +11656,7 @@ msgstr "تعذر إكمال عملية الإضافة. يرجى إعادة ال�
 msgid "The plugin remains unavailable until an administrator deliberately installs and activates it."
 msgstr "تظل الإضافة غير متاحة حتى يثبتها المسؤول ويفعلها عن قصد."
 
-#: src/platform/admin/pluginSourcesApi.ts:157
+#: src/platform/admin/pluginSourcesApi.ts:161
 msgid "The plugin still has active work. Wait for it to finish, then review recovery again."
 msgstr "ما زال لدى الإضافة عمل نشط. انتظر حتى ينتهي، ثم راجع الاسترداد مرة أخرى."
 
@@ -11692,6 +11696,14 @@ msgstr "تغيّر معرّف المزوّد أو الأدلة المرتبطة 
 #: src/platform/admin/metadataJobOutcome.ts:119
 msgid "The provider image did not pass integrity checks."
 msgstr "لم تجتز صورة المزود فحوصات السلامة."
+
+#: src/app/pages/admin/PluginsAdmin.tsx:365
+msgid "The publisher revoked {pluginName} {installedVersion}. Update to another version."
+msgstr ""
+
+#: src/platform/admin/pluginSourcesApi.ts:135
+msgid "The publisher revoked this version. Choose another version."
+msgstr ""
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:242
 msgid "The re-probe could not start."
@@ -11781,7 +11793,7 @@ msgstr "يقبل الخادم 100 معرض كحد أقصى في عملية تح�
 msgid "The server accepts at most 100 images in one bulk edit."
 msgstr "يقبل الخادم 100 صورة كحد أقصى في عملية تحرير جماعية واحدة."
 
-#: src/platform/admin/pluginSourcesApi.ts:177
+#: src/platform/admin/pluginSourcesApi.ts:181
 msgid "The server could not complete the plugin operation. Check its logs and retry."
 msgstr "تعذر على الخادم إكمال عملية الإضافة. تحقق من سجلاته وأعد المحاولة."
 
@@ -11861,7 +11873,7 @@ msgstr "يقيس مخطط الصور المصغرة وقت كل مصدر"
 msgid "The tiles at the top of Categories. Velvet calculates them in the background from genre-type tags, merging duplicates and skipping tags that mostly repeat an earlier tile. Pinned tags come first, in this order. Hidden tags are never featured but stay under All tags."
 msgstr "المربعات في أعلى الفئات. يحسبها Velvet في الخلفية من علامات نوع النوع الفني، ويدمج المكررات ويتخطى العلامات التي تكرر في الغالب مربعا سابقا. تأتي العلامات المثبتة أولا، بهذا الترتيب. العلامات المخفية لا تميز أبدا لكنها تبقى ضمن كل العلامات."
 
-#: src/platform/admin/pluginSourcesApi.ts:165
+#: src/platform/admin/pluginSourcesApi.ts:169
 msgid "The update failed after the new version replaced the old one, so the plugin is disabled at the new version. Check the server log for the cause, then choose Retry update."
 msgstr "فشل التحديث بعد أن استبدل الإصدار الجديد الإصدار القديم، لذا الإضافة معطلة على الإصدار الجديد. راجع سجل الخادم لمعرفة السبب، ثم اختر إعادة محاولة التحديث."
 
@@ -11973,15 +11985,15 @@ msgstr "سبق التراجع عن هذا النقل. لا يُنقل مرة أ�
 msgid "This name is too long."
 msgstr "هذا الاسم طويل جدا."
 
-#: src/platform/admin/pluginSourcesApi.ts:137
+#: src/platform/admin/pluginSourcesApi.ts:141
 msgid "This official release is not signed. Velvet installs official plugins only from signed releases."
 msgstr "هذا الإصدار الرسمي غير موقّع. لا يثبّت Velvet الإضافات الرسمية إلا من إصدارات موقّعة."
 
-#: src/platform/admin/pluginSourcesApi.ts:171
+#: src/platform/admin/pluginSourcesApi.ts:175
 msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:882
+#: src/app/pages/admin/PluginsAdmin.tsx:892
 msgid "This package isn't from a listed source. Only upload a package you trust. Installation still requires permission review before it can run."
 msgstr "هذه الحزمة ليست من مصدر مدرج. ارفع فقط حزمة تثق بها. ما زال التثبيت يتطلب مراجعة الأذونات قبل أن تعمل."
 
@@ -12006,27 +12018,27 @@ msgstr "تحديث البيانات الوصفية لهذا المؤدي في ق
 msgid "This performer's splits could not be loaded."
 msgstr "تعذر تحميل حالات فصل هذا المؤدي."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:817
+#: src/app/pages/admin/PluginsAdmin.tsx:827
 msgid "This plugin handles sensitive data. Review its privacy, retention, export and erasure behavior before activation."
 msgstr "تتعامل هذه الإضافة مع بيانات حساسة. راجع سلوكها في الخصوصية والاحتفاظ والتصدير والمحو قبل التفعيل."
 
-#: src/platform/admin/pluginSourcesApi.ts:169
+#: src/platform/admin/pluginSourcesApi.ts:173
 msgid "This plugin ID is reserved for official plugins. Install it from the official source."
 msgstr ""
 
-#: src/platform/admin/pluginSourcesApi.ts:167
+#: src/platform/admin/pluginSourcesApi.ts:171
 msgid "This plugin is being updated. Try again once the update has finished."
 msgstr "يجري تحديث هذه الإضافة. حاول مرة أخرى بعد انتهاء التحديث."
 
-#: src/platform/admin/pluginSourcesApi.ts:175
+#: src/platform/admin/pluginSourcesApi.ts:179
 msgid "This plugin is no longer installed. Refresh the list."
 msgstr "لم تعد هذه الإضافة مثبتة. حدث القائمة."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:812
+#: src/app/pages/admin/PluginsAdmin.tsx:822
 msgid "This plugin may store up to {reviewStorage} on this server. Make sure the data volume has room for it before you approve."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:703
+#: src/app/pages/admin/PluginsAdmin.tsx:713
 msgid "This plugin stopped receiving events when its queue reached a retention limit. Resolving the gap permanently discards its pending and failed event files. Events skipped during the gap cannot be replayed. Other plugins are unaffected."
 msgstr "توقفت هذه الإضافة عن تلقي الأحداث عندما بلغت قائمة انتظارها حد الاحتفاظ. حل الفجوة يتجاهل نهائيا ملفات أحداثها المعلقة والفاشلة. لا يمكن إعادة تشغيل الأحداث التي تم تخطيها خلال الفجوة. لا تتأثر الإضافات الأخرى."
 
@@ -12092,7 +12104,7 @@ msgstr "هذا المصدر مدرج بالفعل."
 msgid "This source no longer exists. Refresh the list."
 msgstr "لم يعد هذا المصدر موجودا. حدث القائمة."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:665
+#: src/app/pages/admin/PluginsAdmin.tsx:675
 msgid "This stops recovery of the unfinished invocation. Existing plugin data and broker changes are kept, and some work may be incomplete. The plugin stays disabled. Enabling it later can retry queued work."
 msgstr "يوقف هذا استرداد الاستدعاء غير المكتمل. تحفظ بيانات الإضافة الحالية وتغييرات الوسطاء، وقد يبقى بعض العمل غير مكتمل. تبقى الإضافة معطلة. تفعيلها لاحقا قد يعيد محاولة العمل الموجود في قائمة الانتظار."
 
@@ -12108,7 +12120,7 @@ msgstr "انتهت صلاحية هذا التغيير غير المرسل. تج�
 msgid "This version is no longer listed. Refresh the catalog."
 msgstr "لم يعد هذا الإصدار مدرجا. حدث الكتالوج."
 
-#: src/platform/admin/pluginSourcesApi.ts:143
+#: src/platform/admin/pluginSourcesApi.ts:147
 msgid "This version requires a newer Velvet Server."
 msgstr "يتطلب هذا الإصدار إصدارا أحدث من Velvet Server."
 
@@ -12550,20 +12562,20 @@ msgstr "للأعلى"
 msgid "Up to date"
 msgstr "محدث"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:294
+#: src/app/pages/admin/PluginsAdmin.tsx:299
 msgid "Update"
 msgstr "تحديث"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:286
+#: src/app/pages/admin/PluginsAdmin.tsx:291
 msgid "Update {pluginName}"
 msgstr "تحديث {pluginName}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:515
+#: src/app/pages/admin/PluginsAdmin.tsx:525
 msgid "Update available"
 msgstr "يتوفر تحديث"
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:410
+#: src/app/pages/admin/PluginsAdmin.tsx:420
 msgid "Update needs review: {pluginName} {0} asks for more than this version was granted. {installedVersion} keeps running until you approve it."
 msgstr "يحتاج التحديث إلى مراجعة: يطلب الإصدار {0} من {pluginName} أكثر مما منح لهذا الإصدار. يستمر {installedVersion} في العمل حتى توافق عليه."
 
@@ -12573,7 +12585,7 @@ msgstr "تحديث المزود"
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
 #. placeholder {1}: updateReasons.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:409
+#: src/app/pages/admin/PluginsAdmin.tsx:419
 msgid "Update waiting for approval: {pluginName} {0} {1}. {installedVersion} keeps running until you approve it."
 msgstr "تحديث بانتظار الاعتماد: {pluginName} {0} {1}. يستمر {installedVersion} في العمل حتى توافق عليه."
 
@@ -12621,7 +12633,7 @@ msgstr "استخدام «{0}»"
 msgid "Use {0}"
 msgstr "استخدام {0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:622
+#: src/app/pages/admin/PluginsAdmin.tsx:632
 #: src/platform/admin/pluginSourcesApi.ts:119
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "استخدم عنوان URL عاما بـ HTTPS لفهرس إضافات صالح."
@@ -12833,11 +12845,11 @@ msgstr "تعذر تجهيز الإصدار {version}، لذا ما زال {runni
 msgid "Version {version} could not be verified, so {runningVersion} is still running."
 msgstr "تعذر التحقق من الإصدار {version}، لذا ما زال {runningVersion} يعمل."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:256
+#: src/app/pages/admin/PluginsAdmin.tsx:261
 msgid "Version for {pluginName}"
 msgstr "إصدار {pluginName}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:515
+#: src/app/pages/admin/PluginsAdmin.tsx:525
 msgid "Version options"
 msgstr "خيارات الإصدار"
 
@@ -13034,7 +13046,7 @@ msgstr "عرض VR180"
 msgid "Waist"
 msgstr "الخصر"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:323
+#: src/app/pages/admin/PluginsAdmin.tsx:328
 msgid "Wait for migration to finish."
 msgstr "انتظر حتى ينتهي الترحيل."
 
@@ -13136,17 +13148,17 @@ msgstr "ما الذي حدث"
 msgid "What happened?"
 msgstr "ما الذي حدث؟"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:775
-#: src/app/pages/admin/PluginsAdmin.tsx:781
+#: src/app/pages/admin/PluginsAdmin.tsx:785
+#: src/app/pages/admin/PluginsAdmin.tsx:791
 msgid "What this plugin asks for"
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:775
+#: src/app/pages/admin/PluginsAdmin.tsx:785
 msgid "What this update adds"
 msgstr "ما يضيفه هذا التحديث"
 
 #. placeholder {0}: reviewRunning.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:780
+#: src/app/pages/admin/PluginsAdmin.tsx:790
 msgid "What this update adds to {0}"
 msgstr "ما يضيفه هذا التحديث إلى {0}"
 

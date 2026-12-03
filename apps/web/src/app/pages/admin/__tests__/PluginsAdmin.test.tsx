@@ -730,6 +730,60 @@ describe('Plugins administration', () => {
       expect(row).toHaveTextContent(value);
     }
   });
+  it('hides revoked versions and says when the installed version was revoked', async () => {
+    const installation = {
+      manifest: {
+        id: 'app.velvet.user-data',
+        name: 'User data',
+        version: '1.0.0',
+        permissions: [],
+      },
+      digest: 'a'.repeat(64),
+      origin: { sourceId: 'official', kind: 'official' },
+      state: 'enabled',
+      grantedPermissions: [],
+      appliedMigrations: [],
+    };
+    const plugin = {
+      sourceId: 'official',
+      id: installation.manifest.id,
+      name: 'User data',
+      description: 'User data',
+      installedVersion: '1.0.0',
+      updateAvailable: true,
+      versions: [
+        { version: '1.0.0', revoked: true },
+        { version: '1.1.0' },
+        { version: '1.2.0', revoked: true },
+      ],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        const path = new URL(request.url).pathname;
+        return json({
+          items:
+            path === '/api/v1/plugin-sources'
+              ? sources
+              : path === '/api/v1/plugins'
+                ? [plugin]
+                : [installation],
+        });
+      })
+    );
+    mount();
+    expect(
+      await screen.findByText('The publisher revoked User data 1.0.0. Update to another version.')
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Update available'));
+    const picker = screen.getByLabelText('Version for User data');
+    expect(picker).toHaveValue('1.1.0');
+    expect(
+      within(picker)
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual(['1.1.0']);
+  });
   it('shows official signatures and blocks unsigned versions', async () => {
     const signer =
       'https://github.com/Velvet-Project/velvet-plugins/.github/workflows/release.yml@refs/tags/v1.0.0';

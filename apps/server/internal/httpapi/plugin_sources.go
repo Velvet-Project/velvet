@@ -97,6 +97,10 @@ func pluginSourceAPIError(err error) apiError {
 		return apiError{400, "plugin_signature_untrusted", "The official release is signed by an identity this server does not trust."}
 	case errors.Is(err, pluginsign.ErrInvalidSignature):
 		return apiError{400, "plugin_signature_invalid", "The official release signature does not verify."}
+	case errors.Is(err, pluginsources.ErrIndexRollback), errors.Is(err, pluginsources.ErrIndexExpired):
+		return apiError{503, "plugin_index_stale", "The official plugin index is expired or older than one this server already saw. Try again later."}
+	case errors.Is(err, pluginsources.ErrVersionRevoked):
+		return apiError{409, "plugin_version_revoked", "The publisher revoked this plugin version. Choose another version."}
 	case errors.Is(err, pluginsources.ErrPackageInvalid):
 		return apiError{400, "extension_verification_failed", "The package is invalid or does not match the selected identity and version."}
 	case errors.Is(err, pluginsources.ErrOfficial):

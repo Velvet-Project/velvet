@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
@@ -63,6 +64,9 @@ type Version struct {
 	// Signature is set by the catalog for official versions, never read
 	// from an index.
 	Signature *Signature `json:"signature,omitempty"`
+	// Revoked is set by the catalog for a version the official index
+	// revokes, never read from an index.
+	Revoked bool `json:"revoked,omitempty"`
 }
 
 type Plugin struct {
@@ -95,6 +99,7 @@ type Review struct {
 }
 
 const (
+	maxRevokedVersions      = 10000
 	maxIndexPermissions     = 8
 	maxIndexPermissionBytes = 80
 	maxIndexPrivacyRisk     = 120
@@ -123,9 +128,15 @@ func normalizeConsent(plugin *Plugin) error {
 }
 
 type Index struct {
-	SchemaVersion string   `json:"schemaVersion"`
-	Name          string   `json:"name"`
-	Plugins       []Plugin `json:"plugins"`
+	SchemaVersion string `json:"schemaVersion"`
+	Name          string `json:"name"`
+	// Serial, Expires and Revoked are optional and enforced on the signed
+	// official index only: a monotonic serial, an RFC 3339 expiry and the
+	// releases that must no longer install.
+	Serial  *uint64          `json:"serial,omitempty"`
+	Expires *time.Time       `json:"expires,omitempty"`
+	Revoked []RevokedVersion `json:"revoked,omitempty"`
+	Plugins []Plugin         `json:"plugins"`
 	// signatureErr is the official index's signature failure.
 	signatureErr error
 }
@@ -178,6 +189,9 @@ type CatalogConfig struct {
 	// Signatures verifies the official source. Without it, official installs
 	// fail closed.
 	Signatures SignatureVerifier
+	// StateDir keeps the official index's highest serial and revocations;
+	// empty keeps them in memory.
+	StateDir string
 }
 
 // Catalog owns plugin sources, their indexes, and installation from them.
@@ -188,6 +202,10 @@ type Catalog struct {
 	fetcher       Fetcher
 	installer     Installer
 	signatures    SignatureVerifier
+	stateDir      string
+	stateMu       sync.Mutex
+	memoryState   *officialIndexState
+	now           func() time.Time
 }
 
 // NewCatalog builds a catalog. An empty official URL means the default
@@ -197,7 +215,8 @@ func NewCatalog(config CatalogConfig) *Catalog {
 		config.Policy.OfficialURL = DefaultOfficialURL
 	}
 	return &Catalog{policy: config.Policy, serverVersion: config.ServerVersion, sources: config.Sources,
-		fetcher: config.Fetcher, installer: config.Installer, signatures: config.Signatures}
+		fetcher: config.Fetcher, installer: config.Installer, signatures: config.Signatures,
+		stateDir: config.StateDir, now: time.Now}
 }
 
 // prepare ensures the configured official source exists before any source
@@ -320,7 +339,7 @@ func (catalog *Catalog) Available(ctx context.Context) (Availability, error) {
 			for _, version := range plugin.Versions {
 				newer, ok := CompareVersions(version.Version, item.InstalledVersion)
 				signed := version.Signature == nil || version.Signature.Status == SignatureVerified
-				if ok && newer > 0 && catalog.compatible(version) && signed {
+				if ok && newer > 0 && catalog.compatible(version) && signed && !version.Revoked {
 					item.UpdateAvailable = true
 				}
 			}
@@ -375,6 +394,10 @@ func (catalog *Catalog) Install(ctx context.Context, request InstallRequest) (ex
 	version, found := findVersion(index, request.ExtensionID, request.Version)
 	if !found {
 		return extensions.Installation{}, ErrVersionNotFound
+	}
+	if version.Revoked {
+		return extensions.Installation{}, fmt.Errorf("package %s %s: %w", request.ExtensionID, version.Version,
+			ErrVersionRevoked)
 	}
 	if !catalog.compatible(version) {
 		return extensions.Installation{}, ErrIncompatible
@@ -496,16 +519,23 @@ func (catalog *Catalog) index(ctx context.Context, raw string, official bool) (I
 		resolved := base.ResolveReference(reference).String()
 		return resolved, catalog.policy.ValidateURL(resolved)
 	})
-	if err != nil || !official {
+	if err != nil {
 		return index, err
 	}
-	if err := catalog.signIndex(ctx, raw, bytes, &index); err != nil {
-		return index, err
+	if official {
+		if err := catalog.signIndex(ctx, raw, bytes, &index); err != nil {
+			return index, err
+		}
+		// Freshness is enforced only once the index is verified, so an
+		// unsigned copy can neither raise the serial nor clear revocations.
+		if index.signatureErr == nil {
+			if err := catalog.acceptOfficialIndex(raw, index); err != nil {
+				return Index{}, err
+			}
+			catalog.recordOfficialIDs(ctx, index)
+		}
 	}
-	if index.signatureErr == nil {
-		catalog.recordOfficialIDs(ctx, index)
-	}
-	return index, nil
+	return index, catalog.markRevoked(&index)
 }
 
 // recordOfficialIDs reserves every ID a verified official index lists.
@@ -530,8 +560,14 @@ func parseIndex(bytes []byte, resolve func(string) (string, error)) (Index, erro
 	if err := json.Unmarshal(bytes, &index); err != nil {
 		return Index{}, err
 	}
-	if index.SchemaVersion != "1" || strings.TrimSpace(index.Name) == "" || index.Plugins == nil {
+	if index.SchemaVersion != "1" || strings.TrimSpace(index.Name) == "" || index.Plugins == nil ||
+		len(index.Revoked) > maxRevokedVersions {
 		return Index{}, errors.New("unsupported or invalid plugin index")
+	}
+	for _, revoked := range index.Revoked {
+		if revoked.ID == "" || len(revoked.ID) > 160 || revoked.Version == "" || len(revoked.Version) > 80 {
+			return Index{}, errors.New("invalid revoked plugin version")
+		}
 	}
 	ids := map[string]bool{}
 	for i := range index.Plugins {
@@ -563,7 +599,7 @@ func parseIndex(bytes []byte, resolve func(string) (string, error)) (Index, erro
 				return Index{}, err
 			}
 			version.URL = resolved
-			version.Signature = nil
+			version.Signature, version.Revoked = nil, false
 			if version.SigstoreBundle != "" {
 				if version.SigstoreBundle, err = resolve(version.SigstoreBundle); err != nil {
 					return Index{}, err

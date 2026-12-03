@@ -196,13 +196,18 @@ const PluginsAdmin: React.FC = () => {
               choices.find((item) => item.sourceId === selectedSources[id]) ?? choices[0];
             const pluginName = installation?.manifest.name ?? plugin.name;
             const key = plugin ? `${plugin.sourceId}:${id}` : id;
-            const versions = [...(plugin?.versions ?? [])].sort((a, b) =>
-              comparePluginVersions(b.version, a.version)
-            );
+            // Revoked releases are never offered.
+            const versions = (plugin?.versions ?? [])
+              .filter((item) => !item.revoked)
+              .sort((a, b) => comparePluginVersions(b.version, a.version));
             const version = selectedVersions[key] ?? versions[0]?.version ?? '';
             const signature = versions.find((item) => item.version === version)?.signature;
             const installedVersion =
               installation?.manifest.version ?? plugin?.installedVersion ?? '';
+            const installedRevoked = Boolean(
+              installedVersion &&
+              plugin?.versions.some((item) => item.version === installedVersion && item.revoked)
+            );
             const needsReview = installation?.state === 'awaiting_review';
             // What a staged update adds that Velvet can name, such as API Key support.
             const updateReasons = installation?.pendingUpdate
@@ -355,6 +360,11 @@ const PluginsAdmin: React.FC = () => {
                   )}
                   {!installedVersion && versionControls}
                 </div>
+                {installedRevoked && (
+                  <p role="alert" className="text-sm text-crimson-300">
+                    {t`The publisher revoked ${pluginName} ${installedVersion}. Update to another version.`}
+                  </p>
+                )}
                 {migrating && (
                   <button
                     className={actionClass}

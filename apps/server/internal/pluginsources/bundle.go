@@ -80,10 +80,15 @@ func (catalog *Catalog) bundledIndex(ctx context.Context) (Index, error) {
 	if err != nil {
 		return Index{}, err
 	}
-	return parseIndex(bytes, func(reference string) (string, error) {
+	index, err := parseIndex(bytes, func(reference string) (string, error) {
 		if !bundleFileName.MatchString(reference) || reference == bundleIndexName {
 			return "", ErrInvalidSource
 		}
 		return reference, nil
 	})
+	if err != nil {
+		return Index{}, err
+	}
+	// Bundled packages are official releases, so official revocations apply.
+	return index, catalog.markRevoked(&index)
 }

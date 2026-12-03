@@ -131,6 +131,10 @@ export const pluginErrorCodeMessage = (code: string | undefined): string => {
       return t`A plugin source could not be reached. Check its status below and try again.`;
     case 'plugin_version_not_found':
       return t`This version is no longer listed. Refresh the catalog.`;
+    case 'plugin_version_revoked':
+      return t`The publisher revoked this version. Choose another version.`;
+    case 'plugin_index_stale':
+      return t`The official plugin index is expired or older than one this server already saw. Try again later.`;
     case 'plugin_checksum_mismatch':
       return t`The downloaded package does not match the source checksum.`;
     case 'plugin_signature_missing':

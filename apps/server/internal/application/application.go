@@ -285,6 +285,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	pluginCatalog := pluginsources.NewCatalog(pluginsources.CatalogConfig{
 		Policy: configuration.PluginSources, ServerVersion: info.Version,
 		Sources: database, Fetcher: pluginFetcher, Installer: pluginInstaller, Signatures: pluginSignatures,
+		StateDir: pluginIndexStateDir(configuration.ExtensionRoot),
 	})
 	metadataConfig := metadata.Config{Secrets: metadataVault,
 		AssetStore: managedAssets,
@@ -1327,4 +1328,13 @@ func (capabilities remotePlaybackCapabilities) SensedPlaybackEncoders(ctx contex
 	result = append(result, local...)
 	result = append(result, remote...)
 	return result, nil
+}
+
+// pluginIndexStateDir keeps the official index's serial and revocations beside
+// the installed plugins, or in memory when extensions are off.
+func pluginIndexStateDir(extensionRoot string) string {
+	if extensionRoot == "" {
+		return ""
+	}
+	return filepath.Join(extensionRoot, "plugin-sources")
 }

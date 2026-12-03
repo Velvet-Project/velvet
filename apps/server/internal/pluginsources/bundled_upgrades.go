@@ -111,7 +111,7 @@ func (catalog *Catalog) newestBundled(index Index, item extensions.Installation)
 		}
 		for _, candidate := range plugin.Versions {
 			newer, ok := CompareVersions(candidate.Version, item.Manifest.Version)
-			if !ok || newer <= 0 || !catalog.compatible(candidate) {
+			if !ok || newer <= 0 || !catalog.compatible(candidate) || candidate.Revoked {
 				continue
 			}
 			if found {

@@ -342,6 +342,10 @@ export type PluginVersion = {
      */
     sigstoreBundle?: string;
     signature?: PluginSignature;
+    /**
+     * True when the signed official index revokes this release. A revoked version is never offered as an update and installing it answers 409 plugin_version_revoked.
+     */
+    revoked?: boolean;
 };
 
 /**

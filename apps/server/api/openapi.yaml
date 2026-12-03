@@ -338,7 +338,9 @@ paths:
         official index lists, install only from the official source or the bundled directory; any other
         source answers 403 extension_reserved_id. An installed plugin is updated only from a source of
         the same origin class (official or bundled, or third-party); another answers 409
-        extension_origin_mismatch.
+        extension_origin_mismatch. A revoked version answers 409 plugin_version_revoked. An official
+        index that has expired, or whose serial is lower than one already seen, answers 503
+        plugin_index_stale.
       requestBody:
         required: true
         content:
@@ -9649,6 +9651,11 @@ components:
           format: uri-reference
           description: Optional Sigstore bundle for the package, resolved like url.
         signature: { $ref: '#/components/schemas/PluginSignature' }
+        revoked:
+          type: boolean
+          description: >-
+            True when the signed official index revokes this release. A revoked version is never
+            offered as an update and installing it answers 409 plugin_version_revoked.
     PluginSignature:
       type: object
       description: >-
