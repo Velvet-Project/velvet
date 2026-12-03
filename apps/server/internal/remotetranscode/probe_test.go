@@ -4,13 +4,53 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"runtime"
+	"slices"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 )
 
 func TestWorkerProberWithoutGPUDevicesBecomesReady(t *testing.T) {
-	scratch := t.TempDir()
+	// A software-only allowlist hides every sensed GPU, so no host runs a hardware probe.
+	prober := newTestWorkerProber(t, []hwgraph.DeviceSelector{{Backend: hwgraph.Software}})
+
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	prober.Warm(ctx)
+
+	if !prober.Ready() {
+		t.Fatal("worker prober did not become ready")
+	}
+	if devices := prober.Devices(ctx); len(devices) != 0 {
+		t.Fatalf("expected no devices, got %+v", devices)
+	}
+}
+
+func TestWorkerProberHardwareLabReportsItsBackend(t *testing.T) {
+	backend := strings.TrimSpace(os.Getenv("VELVET_HARDWARE_BACKEND"))
+	if backend == "" {
+		t.Skip("VELVET_HARDWARE_BACKEND is not set")
+	}
+	prober := newTestWorkerProber(t, nil)
+
+	// Real probes encode HEVC clips in software and check real time; only the test deadline bounds them.
+	ctx := t.Context()
+	prober.Warm(ctx)
+
+	if !prober.Ready() {
+		t.Fatal("worker prober did not become ready")
+	}
+	devices := prober.Devices(ctx)
+	if !slices.ContainsFunc(devices, func(device DeviceCapability) bool { return device.Backend == backend }) {
+		t.Fatalf("expected a %s device, got %+v", backend, devices)
+	}
+}
+
+// newTestWorkerProber builds a WorkerProber on the host's FFmpeg and closes it with the test.
+func newTestWorkerProber(t *testing.T, hardwareDevices []hwgraph.DeviceSelector) *WorkerProber {
+	t.Helper()
 	ffmpeg := os.Getenv("VELVET_FFMPEG_PATH")
 	if ffmpeg == "" {
 		ffmpeg = "ffmpeg"
@@ -19,32 +59,16 @@ func TestWorkerProberWithoutGPUDevicesBecomesReady(t *testing.T) {
 	if ffprobe == "" {
 		ffprobe = "ffprobe"
 	}
-
-	prober, err := NewWorkerProber(ffmpeg, ffprobe, scratch, nil)
+	prober, err := NewWorkerProber(ffmpeg, ffprobe, t.TempDir(), hardwareDevices)
 	if err != nil {
 		t.Fatalf("NewWorkerProber: %v", err)
 	}
-	defer func() {
+	t.Cleanup(func() {
 		if err := prober.Close(); err != nil {
 			t.Errorf("prober.Close: %v", err)
 		}
-	}()
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	prober.Warm(ctx)
-
-	if !prober.Ready() {
-		t.Fatal("worker prober did not become ready")
-	}
-	// On Linux without /dev/dri or /dev/nvidia*, no devices are reported; other systems have built-in encoders.
-	if _, err := os.Stat("/dev/dri"); runtime.GOOS == "linux" && os.IsNotExist(err) {
-		if _, nvErr := os.Stat("/dev/nvidia0"); os.IsNotExist(nvErr) {
-			if devices := prober.Devices(ctx); len(devices) != 0 {
-				t.Fatalf("expected no devices without /dev/dri, got %+v", devices)
-			}
-		}
-	}
+	})
+	return prober
 }
 
 func TestPrepareScratchDirSweepsStaleJobsAndRefusesRoot(t *testing.T) {
