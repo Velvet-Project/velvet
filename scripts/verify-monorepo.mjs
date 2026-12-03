@@ -73,8 +73,13 @@ const authors = new Set(
     .split(/\r?\n/)
     .filter(Boolean)
 );
-if (authors.size !== 1 || !authors.has('velvet-project@users.noreply.github.com')) {
-  throw new Error(`unexpected commit identity: ${[...authors].join(', ')}`);
+// Outside contributors whose pull requests a maintainer landed; each needs a signed CLA.
+const contributorAuthors = new Set(['679864+zenjabba@users.noreply.github.com']);
+const unexpectedAuthors = [...authors].filter(
+  (email) => email !== 'velvet-project@users.noreply.github.com' && !contributorAuthors.has(email)
+);
+if (!authors.has('velvet-project@users.noreply.github.com') || unexpectedAuthors.length > 0) {
+  throw new Error(`unexpected commit identity: ${unexpectedAuthors.join(', ') || [...authors].join(', ')}`);
 }
 
 const committers = new Set(
