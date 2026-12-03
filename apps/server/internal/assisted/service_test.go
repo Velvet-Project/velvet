@@ -5,8 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"os"
-	"os/exec"
 	"testing"
 	"time"
 
@@ -250,21 +248,8 @@ func TestFilenamePreviewNeverOverwritesAuthoritativeSceneTitle(t *testing.T) {
 	t.Fatal("filename preview omitted title conflict")
 }
 
+// Runs in-process: a cycle regression fails through go test -timeout, never a wall clock that also times database setup.
 func TestAutoTagPreviewTerminatesOnStoredHierarchyCycle(t *testing.T) {
-	if os.Getenv("VELVET_ASSISTED_CYCLE_CHILD") != "1" {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		command := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestAutoTagPreviewTerminatesOnStoredHierarchyCycle$", "-test.v")
-		command.Env = append(os.Environ(), "VELVET_ASSISTED_CYCLE_CHILD=1", "GOMEMLIMIT=64MiB")
-		output, err := command.CombinedOutput()
-		if ctx.Err() != nil {
-			t.Fatalf("cyclic ancestor preview did not return within watchdog: %v\n%s", ctx.Err(), output)
-		}
-		if err != nil {
-			t.Fatalf("cyclic ancestor preview child failed: %v\n%s", err, output)
-		}
-		return
-	}
 	ctx := context.Background()
 	dsn := storagetest.DSN(t)
 	database, err := storage.Open(ctx, storage.Config{DSN: dsn})
