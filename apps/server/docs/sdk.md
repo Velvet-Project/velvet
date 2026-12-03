@@ -116,13 +116,21 @@ generation; a delete clears it. At most 5,000 per account: a new one past that a
 `rating_limit_reached`. Ratings need the user-data plugin's `home-rails.v10` (0.8.0); offer them only when
 `capabilities.userData.ratingsAvailable` is true. A v8 or v9 plugin's maps carry the other twelve categories.
 
+**Remove from Continue Watching.** Offer this action when `SystemInfo.userData.continueHide` is
+true. It requires the user-data plugin's `home-rails.v11`. `hideContinueItem` sends
+`DELETE /api/v1/libraries/{libraryId}/continue/{sceneId}` with the `resume` clear generation
+and the account pin as `expectedAccount`. A 204 hides the scene from both Continue lists and
+preserves its resume point for the scene page. The operation also succeeds when the row is
+already hidden or absent. Any later resume write, including account sync or Undo through
+`putSceneResume`, makes the scene eligible for Continue again.
+
 - Categories (`ClearGenerationCategory`, canonical order): `resume`, `scene_favorites`,
   `entity_favorites.performers`, `entity_favorites.studios`, `entity_favorites.tags`, `playlists`,
   `history`, `settings`, `recommendation_feedback`, `release_following`, `saved_searches` (home-rails.v7),
   `clips` (home-rails.v8), `ratings` (home-rails.v10). `ClearGenerations` maps each the provider serves to a
   `ClearGeneration` (integer 0 to 999,999,999,999,999); clients ignore keys they do not know.
 - Required query parameter `clearGeneration` (`ClearGenerationQuery`), the generation of the write's own
-  category, on `putSceneResume`, `deleteSceneResume`, `putSceneFavorite`, `deleteSceneFavorite`,
+  category, on `putSceneResume`, `deleteSceneResume`, `hideContinueItem`, `putSceneFavorite`, `deleteSceneFavorite`,
   `putEntityFavorite`, `deleteEntityFavorite` (category `entity_favorites.<kind>`), `putUserSettings`,
   `deleteUserSettings`, `putPlaylist`, `deletePlaylist` and `recordViewingHistory`. On
   `putRecommendationFeedback` and `updateReleaseFollowing` (`ClearGenerationChangeQuery`) it is required

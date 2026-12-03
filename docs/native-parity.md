@@ -91,6 +91,12 @@ is the source for operation names, request parameters, scopes and response field
   60 seconds. Keep the general resume API usable for positions below the Home threshold.
   Allow the banner's background motion only when artwork policy, the motion setting and Discreet
   Mode allow it.
+- **Remove from Continue Watching.** When `SystemInfo.userData.continueHide` is true, offer
+  the action on every Continue card, including the Home banner. Remove the card immediately
+  and refresh Continue after acknowledgement. Use `DELETE /libraries/{libraryId}/continue/{sceneId}`
+  with the `resume` clear generation and `expectedAccount`. Keep the scene's Resume action
+  available. New progress on any device makes the scene eligible for Continue again. Offer
+  Undo after removal and use the resume PUT with the saved position and duration for that account.
 - **Watch again.** Show finished history newest first, hydrated from the current catalog and
   filtered by category, VR and blocked entities, with up to 20 items. Exclude every unfinished resume, including
   those below the Home minimum or beyond its cap. Synced history finishes with under five
@@ -104,7 +110,7 @@ is the source for operation names, request parameters, scopes and response field
   from the scene for fallback presentation.
 - **Tests.** Exercise both sides of the exact 60-second and 2% boundaries, unknown duration,
   banner/rail deduplication, cap, a previously finished scene just restarted below threshold,
-  unavailable and blocked scenes, and reduced motion and account switches.
+  unavailable and blocked scenes, reduced motion, account switches, and the removal and Undo flow.
   [Home](../apps/web/src/app/pages/Homepage.tsx),
   [threshold selection](../apps/web/src/modules/homepage/homeFeed.ts),
   [banner](../apps/web/src/components/HeroContinueWatching.tsx),
