@@ -155,11 +155,13 @@ type graphProber struct {
 	cancel context.CancelFunc
 	budget *BackgroundBudget // capability probes take only a device slot
 
-	mu       sync.Mutex
-	warming  sync.WaitGroup
-	closed   bool
-	results  map[string]GraphProbe
-	inflight map[string]chan struct{}
+	mu      sync.Mutex
+	warming sync.WaitGroup
+	// firstPass counts WarmGraphProbes runs still on their first probe pass.
+	firstPass sync.WaitGroup
+	closed    bool
+	results   map[string]GraphProbe
+	inflight  map[string]chan struct{}
 	// reprobing lets concurrent administrator requests share one run.
 	reprobing bool
 	// passedOnce are the graphs that passed on their device at least once on
@@ -1406,9 +1408,12 @@ func (service *Service) WarmGraphProbes(ctx context.Context) {
 		return
 	}
 	prober.warming.Add(1)
+	prober.firstPass.Add(1)
 	prober.mu.Unlock()
 	go func() {
 		defer prober.warming.Done()
+		firstPassDone := sync.OnceFunc(prober.firstPass.Done)
+		defer firstPassDone()
 		ctx, cancel := context.WithCancel(ctx)
 		defer cancel()
 		stop := context.AfterFunc(prober.base, cancel)
@@ -1416,6 +1421,7 @@ func (service *Service) WarmGraphProbes(ctx context.Context) {
 		service.warnUnmatchedStableSelectors(service.sensedDevices(ctx))
 		devices, order := service.devicesByKey(ctx)
 		service.probeDevices(ctx, devices, order)
+		firstPassDone()
 		if ctx.Err() != nil {
 			return
 		}
@@ -1446,12 +1452,13 @@ func (service *Service) probeDevices(ctx context.Context, devices map[string][]C
 	}
 }
 
-// WaitGraphProbes waits for any running WarmGraphProbes pass to complete.
+// WaitGraphProbes waits for running WarmGraphProbes calls to finish their
+// first probe pass; the hardware watch that follows keeps running.
 func (service *Service) WaitGraphProbes() {
 	if service.graphs == nil {
 		return
 	}
-	service.graphs.warming.Wait()
+	service.graphs.firstPass.Wait()
 }
 
 // warnUnmatchedStableSelectors logs each configured pci: or GPU- selector
