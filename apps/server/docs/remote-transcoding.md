@@ -185,7 +185,7 @@ The worker also honors `VELVET_FFMPEG_PATH`, `VELVET_FFPROBE_PATH`, `VELVET_HARD
    build. If the worker runs with TLS enabled, override the container healthcheck URL in your local
    compose file accordingly.
 
-## Failure and fallback behaviour
+## Failure and fallback behavior
 
 - **Runtime mismatch or unready worker:** the pool rejects workers whose protocol version differs,
   whose probes are still running (`ready: false`), or whose FFmpeg version or build configuration

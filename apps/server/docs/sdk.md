@@ -708,10 +708,10 @@ Additive.
   for a disabled or outbound-off provider and 422 `metadata_discovery_unsupported` without scene discovery.
 - Portable catalog import from another Velvet keeps the source's discovery state. `enrichMissingProviderAliases`
   is deprecated and ignored, and `metadataLookupCount` is always 0 there.
-- Stash imports (`applyStashImport`, `applyStashConnection`) have no discovery state to keep. They enrol each
+- Stash imports (`applyStashImport`, `applyStashConnection`) have no discovery state to keep. They enroll each
   imported scene with every enabled, outbound provider that declares scene discovery, whatever its key,
   unless the scene already carries that provider's alias (its key, or the `stash-box:<endpoint host>:scene`
-  namespace of its endpoint). `metadataLookupCount` reports the new enrolments.
+  namespace of its endpoint). `metadataLookupCount` reports the new enrollments.
 - A provider whose refresh policy is `on_interest` still runs its discovery searches.
 
 **API 0.3.0 addition: scene-data linking in Match Review**. Additive.
