@@ -53,11 +53,15 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 	worker, exists := pool.byName[job.Worker]
 	if !exists {
 		pool.mu.Unlock()
-		return nil, fmt.Errorf("unknown remote transcode worker %q", job.Worker)
+		return nil, fmt.Errorf("%w: unknown remote transcode worker %q", ErrUnavailable, job.Worker)
 	}
-	if worker.state == workerDown {
+	if worker.state != workerAccepted {
 		pool.mu.Unlock()
-		return nil, fmt.Errorf("remote transcode worker %s is down", job.Worker)
+		return nil, fmt.Errorf("%w: remote worker %s has no accepted capabilities", ErrUnavailable, job.Worker)
+	}
+	if worker.activeJobs >= worker.caps.MaxJobs {
+		pool.mu.Unlock()
+		return nil, fmt.Errorf("%w: remote worker %s is at capacity", ErrUnavailable, job.Worker)
 	}
 	workerURL := worker.url
 	workerKey := append([]byte(nil), worker.key...)

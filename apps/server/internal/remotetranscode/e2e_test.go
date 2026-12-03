@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -62,6 +61,15 @@ func generateTestClip(t *testing.T, ffmpeg string, seconds int) string {
 	return clip
 }
 
+func waitForTestWorker(t *testing.T, worker *Worker) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	if err := worker.WaitReady(ctx); err != nil {
+		t.Fatalf("worker WaitReady: %v", err)
+	}
+}
+
 func TestWorkerAndServerEndToEnd(t *testing.T) {
 	ffmpeg := testMediaTool(t, "VELVET_FFMPEG_PATH", "ffmpeg")
 	ffprobe := testMediaTool(t, "VELVET_FFPROBE_PATH", "ffprobe")
@@ -106,11 +114,7 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 	}
 	defer worker.Close()
 
-	readyCtx, cancelReady := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancelReady()
-	if err := worker.WaitReady(readyCtx); err != nil {
-		t.Fatalf("worker WaitReady: %v", err)
-	}
+	waitForTestWorker(t, worker)
 
 	workerSrv := httptest.NewServer(worker.Handler())
 	defer workerSrv.Close()
@@ -326,7 +330,7 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer cancelWorker.Close()
-		_ = cancelWorker.WaitReady(readyCtx)
+		waitForTestWorker(t, cancelWorker)
 		cancelWorkerSrv := httptest.NewServer(cancelWorker.Handler())
 		defer cancelWorkerSrv.Close()
 
@@ -433,7 +437,7 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 		}
 		defer dropWorker.Close()
 		dropWorker.heartbeatInterval = 100 * time.Millisecond
-		_ = dropWorker.WaitReady(readyCtx)
+		waitForTestWorker(t, dropWorker)
 		dropSrv := httptest.NewServer(dropWorker.Handler())
 
 		dropPool, err := NewPool(remotetranscodeconfig.ServerConfig{
@@ -468,10 +472,19 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 		}
 	})
 
+	fakeCapabilities := (&fakeCapsWorker{key: key, caps: CapabilitiesResponse{
+		Protocol: ProtocolVersion, Ready: true, MaxJobs: 1,
+		Runtime: RuntimeInfo{Version: serverIdentity.Version, BuildConfiguration: serverIdentity.BuildConfiguration},
+	}}).handler("gpu1")
+
 	t.Run("silent worker triggers idle deadline", func(t *testing.T) {
 		silentAuth := NewAuthenticator(map[string][]byte{"gpu1": key})
 		unblock := make(chan struct{})
 		silentSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/v1/capabilities" {
+				fakeCapabilities.ServeHTTP(w, r)
+				return
+			}
 			var buf bytes.Buffer
 			_, _ = buf.ReadFrom(r.Body)
 			_, nonce, ok := silentAuth.VerifyRequest(r, DirServerToWorker, buf.Bytes())
@@ -502,6 +515,7 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 		}
 		defer silentPool.Close()
 		silentPool.SetIdleTimeout(200 * time.Millisecond)
+		silentPool.PollOnce(context.Background())
 
 		cmd, err := silentPool.Start(context.Background(), Job{
 			Worker: "gpu1", Arguments: hlsArgs, Source: clip, Dir: t.TempDir(), Outputs: playbackOutputs,
@@ -524,26 +538,23 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 	})
 
 	t.Run("unreachable worker fails fast and is marked down", func(t *testing.T) {
-		ln, err := net.Listen("tcp", "127.0.0.1:0")
-		if err != nil {
-			t.Fatal(err)
-		}
-		closedAddr := ln.Addr().String()
-		_ = ln.Close()
-
+		disconnected := httptest.NewServer(fakeCapabilities)
+		defer disconnected.Close()
 		downPool, err := NewPool(remotetranscodeconfig.ServerConfig{
-			Workers: []remotetranscodeconfig.WorkerEndpoint{{Name: "gpu1", URL: "http://" + closedAddr, Key: key}},
+			Workers: []remotetranscodeconfig.WorkerEndpoint{{Name: "gpu1", URL: disconnected.URL, Key: key}},
 		}, NewSourceRegistry(), func() mediaruntime.Identity { return serverIdentity }, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer downPool.Close()
+		downPool.PollOnce(context.Background())
+		disconnected.Close()
 
 		started := time.Now()
 		if _, err := downPool.Start(context.Background(), Job{
 			Worker: "gpu1", Arguments: hlsArgs, Source: clip, Dir: t.TempDir(), Outputs: playbackOutputs,
-		}); err == nil {
-			t.Fatal("unreachable worker unexpectedly succeeded")
+		}); !errors.Is(err, ErrUnavailable) {
+			t.Fatalf("unreachable worker returned %v, want ErrUnavailable", err)
 		}
 		if elapsed := time.Since(started); elapsed > 3*time.Second {
 			t.Fatalf("unreachable worker took %s to fail", elapsed)
@@ -554,7 +565,11 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 	})
 
 	t.Run("worker without right key is refused on proof failure", func(t *testing.T) {
-		impostor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		impostor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/v1/capabilities" {
+				fakeCapabilities.ServeHTTP(w, r)
+				return
+			}
 			w.Header().Set(ProofHeader, ComputeProof([]byte(testWorkerKeyB), ProofWorkerResponse, "wrong"))
 			w.WriteHeader(http.StatusOK)
 		}))
@@ -567,6 +582,7 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer impostorPool.Close()
+		impostorPool.PollOnce(context.Background())
 
 		if _, err := impostorPool.Start(context.Background(), Job{
 			Worker: "gpu1", Arguments: hlsArgs, Source: clip, Dir: t.TempDir(), Outputs: playbackOutputs,

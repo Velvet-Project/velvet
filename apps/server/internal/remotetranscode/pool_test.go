@@ -3,8 +3,12 @@ package remotetranscode
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -304,4 +308,100 @@ func TestAcceptedCapabilitiesClearOnlyCurrentRemoteOutages(t *testing.T) {
 			t.Errorf("a poll cleared an unrelated outage for %s", key)
 		}
 	}
+}
+
+func TestPoolStartsJobsOnlyOnAcceptedWorkersWithFreeSlots(t *testing.T) {
+	key := []byte(testWorkerKeyA)
+	runtime := RuntimeInfo{Version: "n8.1.3", BuildConfiguration: "--enable-gpl"}
+	worker := &fakeCapsWorker{key: key, caps: CapabilitiesResponse{
+		Protocol: ProtocolVersion, MaxJobs: 1, Runtime: runtime,
+	}}
+	capabilities := worker.handler("gpu1")
+	auth := NewAuthenticator(map[string][]byte{"gpu1": key})
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	var jobs atomic.Int32
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/capabilities" {
+			capabilities.ServeHTTP(w, r)
+			return
+		}
+		jobs.Add(1)
+		body, err := io.ReadAll(r.Body)
+		_, nonce, ok := auth.VerifyRequest(r, DirServerToWorker, body)
+		if err != nil || !ok {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set(ProofHeader, ComputeProof(key, ProofWorkerResponse, nonce))
+		w.WriteHeader(http.StatusOK)
+		w.(http.Flusher).Flush()
+		select {
+		case <-release:
+			_ = WriteFrame(w, FrameExit, []byte(`{"exitCode":0}`))
+		case <-r.Context().Done():
+		}
+	}))
+	defer func() {
+		cancel()
+		server.Close()
+	}()
+	pool, err := NewPool(remotetranscodeconfig.ServerConfig{
+		Workers: []remotetranscodeconfig.WorkerEndpoint{{Name: "gpu1", URL: server.URL, Key: key}},
+	}, nil, func() mediaruntime.Identity {
+		return mediaruntime.Identity{State: mediaruntime.StateIdentified, Version: runtime.Version,
+			BuildConfiguration: runtime.BuildConfiguration}
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	source := filepath.Join(t.TempDir(), "source.mp4")
+	if err := os.WriteFile(source, []byte("media"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	job := Job{Worker: "gpu1", Source: source, Dir: t.TempDir()}
+	refuse := func(phase string) {
+		t.Helper()
+		before := jobs.Load()
+		attempt, err := pool.Start(ctx, job)
+		if attempt != nil || !errors.Is(err, ErrUnavailable) || jobs.Load() != before {
+			t.Errorf("%s: Start returned %v and contacted worker %t, want ErrUnavailable without submission",
+				phase, err, jobs.Load() != before)
+		}
+	}
+
+	job.Worker = "unconfigured"
+	refuse("unconfigured worker")
+	job.Worker = "gpu1"
+	refuse("before first poll")
+	pool.PollOnce(ctx)
+	refuse("after rejected poll")
+
+	worker.mu.Lock()
+	worker.caps.Ready = true
+	worker.mu.Unlock()
+	pool.PollOnce(ctx)
+	command, err := pool.Start(ctx, job)
+	if err != nil {
+		t.Fatalf("accepted worker with capacity: %v", err)
+	}
+	refuse("while first job is streaming")
+	close(release)
+	if err, _ := command.Wait(ctx); err != nil {
+		t.Fatalf("first job: %v", err)
+	}
+	command, err = pool.Start(ctx, job)
+	if err != nil {
+		t.Fatalf("capacity was not released after first job: %v", err)
+	}
+	if err, _ := command.Wait(ctx); err != nil {
+		t.Fatalf("second job: %v", err)
+	}
+	worker.mu.Lock()
+	worker.status = http.StatusInternalServerError
+	worker.mu.Unlock()
+	pool.PollOnce(ctx)
+	refuse("after a failed poll")
 }
