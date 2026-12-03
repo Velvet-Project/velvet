@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"maps"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
+	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
 
 func TestCompareHardwareNamesAddedRemovedAndRebuilt(t *testing.T) {
@@ -146,6 +148,8 @@ func watchProbeRuns(backends ...string) map[string]int {
 				runs[backend+"/"+string(operation)] = 1
 			}
 		}
+		runs[backend+"/playback_transcode/hevc"] = 1
+		runs[backend+"/playback_encode/hevc"] = 1
 	}
 	return runs
 }
@@ -289,6 +293,77 @@ func TestAReprobeRetainsThePreviousPlaybackProbe(t *testing.T) {
 	}
 }
 
+func TestAReprobeRestoresHEVCResultsWhenPlaybackStartsDuringRefresh(t *testing.T) {
+	ctx := context.Background()
+	breaker := hardwarestall.New(0)
+	service, planner := newTwoDeviceService(t, Config{HardwareStall: breaker})
+	planner.devices = []Capability{fakeNVIDIA}
+	device := hardwarestall.DeviceKey(fakeNVIDIA.Backend, fakeNVIDIA.RuntimeSelector)
+	fake := &fakeProber{}
+	prober := fake.install(t, service)
+	now := time.Unix(1, 0)
+	prober.now = func() time.Time { return now }
+	service.probeDevice(ctx, planner.devices)
+
+	run := prober.run
+	startPlayback := false
+	prober.run = func(ctx context.Context, generator ffmpegGenerator, operation hwgraph.Operation,
+		work graphWorkload, directory string) error {
+		if err := run(ctx, generator, operation, work, directory); err != nil || generator.outputCodec != transcode.CodecHEVC {
+			return err
+		}
+		want := hwgraph.HEVC8K
+		if startPlayback {
+			want = hwgraph.HEVC4K
+		}
+		if class := service.PlaybackHEVCClass(fakeNVIDIA.Backend, fakeNVIDIA.RuntimeSelector, operation); class != want {
+			t.Errorf("%s while re-probing = %s; want previous %s", operation, class, want)
+		}
+		if startPlayback {
+			if operation == hwgraph.PlaybackEncode {
+				breaker.BeginHardwareRun(device)()
+			}
+			return nil
+		}
+		if work.transcodeBoxW == 8192 {
+			return errBelowRealTime
+		}
+		return nil
+	}
+
+	refresh := func() {
+		t.Helper()
+		if err := service.ReprobeDevices(ctx); err != nil {
+			t.Fatal(err)
+		}
+		prober.warming.Wait()
+	}
+	now = now.Add(time.Second)
+	refresh()
+	for _, operation := range []hwgraph.Operation{hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode} {
+		if class := service.PlaybackHEVCClass(fakeNVIDIA.Backend, fakeNVIDIA.RuntimeSelector, operation); class != hwgraph.HEVC4K {
+			t.Fatalf("%s after an idle refresh = %s; want 4K", operation, class)
+		}
+	}
+
+	keptAt := now
+	now = now.Add(time.Second)
+	startPlayback = true
+	refresh()
+	for _, operation := range []hwgraph.Operation{hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode} {
+		if runs := fake.count("nvidia/" + string(operation) + "/hevc"); runs != 4 {
+			t.Errorf("%s ran %d HEVC probes; want one at startup, two while idle, and one during playback", operation, runs)
+		}
+		if class := service.PlaybackHEVCClass(fakeNVIDIA.Backend, fakeNVIDIA.RuntimeSelector, operation); class != hwgraph.HEVC4K {
+			t.Errorf("%s after a refresh during playback = %s; want the previous 4K result", operation, class)
+		}
+		if result, known := service.graphProbeResult(fakeNVIDIA, operation); !known || !result.At.Equal(keptAt) {
+			t.Errorf("%s H.264 result after a refresh during playback = %+v (known %t); want the result from %s",
+				operation, result, known, keptAt)
+		}
+	}
+}
+
 func TestAReprobeReportsRecoveryOnlyAfterKeepingNewProbes(t *testing.T) {
 	ctx := context.Background()
 	breaker := hardwarestall.New(0)
@@ -324,6 +399,98 @@ func TestAReprobeReportsRecoveryOnlyAfterKeepingNewProbes(t *testing.T) {
 	prober.warming.Wait()
 	if !breaker.DeviceRecovered(device) {
 		t.Error("a complete refresh with passing probes did not report recovery")
+	}
+}
+
+func TestRecoveryWithNoPriorPassKeepsOnlyAnUninterruptedRefresh(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		overlap bool
+	}{
+		{name: "idle refresh"},
+		{name: "playback overlaps", overlap: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx := context.Background()
+			breaker := hardwarestall.New(0)
+			service, planner := newTwoDeviceService(t, Config{HardwareStall: breaker})
+			planner.devices = []Capability{fakeNVIDIA}
+			device := hardwarestall.DeviceKey(fakeNVIDIA.Backend, fakeNVIDIA.RuntimeSelector)
+			fake := &fakeProber{fail: map[string]bool{"nvidia/playback_transcode": true}}
+			prober := fake.install(t, service)
+			now := time.Unix(1, 0)
+			prober.now = func() time.Time { return now }
+			if service.graphProbePassed(ctx, fakeNVIDIA, hwgraph.PlaybackTranscode, true) {
+				t.Fatal("setup: the previous H.264 probe should have failed")
+			}
+			previousH264, _ := service.graphProbeResult(fakeNVIDIA, hwgraph.PlaybackTranscode)
+			previousHEVC := GraphProbe{Passed: true, HEVCClass: hwgraph.HEVC4K, At: now, EncodeMode: hwgraph.DefaultEncodeMode}
+			for _, operation := range hevcPlaybackOperations {
+				key := graphProbeKeyFor(planner.digest, fakeNVIDIA, operation, transcode.CodecHEVC)
+				prober.replaceDevice([]string{key}, map[string]GraphProbe{key: previousHEVC})
+			}
+
+			now = now.Add(time.Second)
+			delete(fake.fail, "nvidia/playback_transcode")
+			run := prober.run
+			prober.run = func(ctx context.Context, generator ffmpegGenerator, operation hwgraph.Operation,
+				work graphWorkload, directory string) error {
+				if test.overlap && operation == hwgraph.PlaybackTranscode && generator.outputCodec != transcode.CodecHEVC {
+					breaker.BeginHardwareRun(device)()
+				}
+				return run(ctx, generator, operation, work, directory)
+			}
+
+			if recovered := service.checkDeviceRecovered(device); recovered == test.overlap {
+				t.Errorf("recovered = %t; playback overlapped = %t", recovered, test.overlap)
+			}
+			h264, known := service.graphProbeResult(fakeNVIDIA, hwgraph.PlaybackTranscode)
+			if test.overlap {
+				if !known || !reflect.DeepEqual(h264, previousH264) {
+					t.Errorf("H.264 result after playback overlap = %+v (known %t), want the old failure", h264, known)
+				}
+			} else if !known || !h264.Passed || !h264.At.Equal(now) {
+				t.Errorf("H.264 result after idle recovery = %+v (known %t), want a fresh pass", h264, known)
+			}
+			for _, operation := range hevcPlaybackOperations {
+				if runs := fake.count("nvidia/" + string(operation) + "/hevc"); runs != 0 {
+					t.Errorf("%s ran %d HEVC probes during cooldown recovery", operation, runs)
+				}
+				hevc, known := service.graphProbeResultFor(fakeNVIDIA, operation, transcode.CodecHEVC)
+				if !known || !reflect.DeepEqual(hevc, previousHEVC) {
+					t.Errorf("%s HEVC result changed during recovery: %+v (known %t)", operation, hevc, known)
+				}
+			}
+		})
+	}
+}
+
+// An HEVC probe that records nothing must not block recovery: HEVC never counts toward health.
+func TestARefusedHEVCProbeDoesNotWithholdRecovery(t *testing.T) {
+	ctx := context.Background()
+	breaker := hardwarestall.New(0)
+	service, planner := newTwoDeviceService(t, Config{HardwareStall: breaker})
+	planner.devices = []Capability{fakeIntel}
+	device := hardwarestall.DeviceKey(fakeIntel.Backend, fakeIntel.RuntimeSelector)
+	fake := &fakeProber{}
+	prober := fake.install(t, service)
+	if probed, failed := service.probeDevice(ctx, planner.devices); probed == 0 || failed != 0 {
+		t.Fatalf("previous probes = %d probed, %d failed; want passing results", probed, failed)
+	}
+	run := prober.run
+	prober.run = func(ctx context.Context, generator ffmpegGenerator, operation hwgraph.Operation,
+		work graphWorkload, directory string) error {
+		if generator.outputCodec == transcode.CodecHEVC {
+			return errProbeAdmission
+		}
+		return run(ctx, generator, operation, work, directory)
+	}
+	if err := service.ReprobeDevices(ctx); err != nil {
+		t.Fatal(err)
+	}
+	prober.warming.Wait()
+	if !breaker.DeviceRecovered(device) {
+		t.Error("a refused HEVC probe withheld recovery from passing H.264 probes")
 	}
 }
 

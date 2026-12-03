@@ -84,6 +84,8 @@ type GraphProbe struct {
 	// ModeFailures are the modes tried before the one that passed, or every
 	// mode tried when none did, each with its failure's reason code.
 	ModeFailures []EncodeModeFailure
+	// HEVCClass is the largest frame the HEVC probe encoded at real time.
+	HEVCClass hwgraph.HEVCClass
 }
 
 // EncodeModeFailure is one encoder mode a probe tried that did not pass.
@@ -107,6 +109,12 @@ type graphWorkload struct {
 	// transcodeFrames bounds a playback transcode run (0: transcodeSeconds).
 	transcodeFrames  int
 	transcodeSeconds float64
+	// transcodeBoxW/H are the box a playback run scales into (0: playbackProbeBox).
+	transcodeBoxW, transcodeBoxH int64
+	// realTime fails a playback run that FFmpeg reports slower than real time.
+	realTime bool
+	// hevcLevel is the HEVC level (times 10) an HEVC run is encoded at.
+	hevcLevel int64
 	// fullPHash computes the whole Stash pHash on hardware and software and
 	// compares the values; otherwise one frame's bytes are compared.
 	// phashReference, when set, is the software value, computed once.
@@ -172,6 +180,10 @@ type graphProber struct {
 	sourceSlot chan struct{}
 	source     graphWorkload
 	sourceDir  string
+	// hevcSources reuses the synthetic clips across devices, with hevcSource injectable in tests.
+	hevcSourceSlot chan struct{}
+	hevcSources    map[hwgraph.HEVCClass]graphWorkload
+	hevcSource     func(context.Context, hwgraph.HEVCClass) (graphWorkload, error)
 }
 
 func newGraphProber(ffmpegPath, ffprobePath, scratchRoot string) *graphProber {
@@ -181,7 +193,7 @@ func newGraphProber(ffmpegPath, ffprobePath, scratchRoot string) *graphProber {
 		results:  make(map[string]GraphProbe),
 		inflight: make(map[string]chan struct{}), speeds: make(map[string]GraphSpeed),
 		speedFailures: make(map[string]time.Time), measuring: make(map[string]chan struct{}),
-		sourceSlot: make(chan struct{}, 1)}
+		sourceSlot: make(chan struct{}, 1), hevcSourceSlot: make(chan struct{}, 1)}
 }
 
 func (prober *graphProber) probeTimeout() time.Duration {
@@ -205,16 +217,18 @@ func (prober *graphProber) clock() time.Time {
 	return time.Now()
 }
 
-// graphProbeKey is a probe's cache key: the FFmpeg build (with its runtime
-// identity), the device and the operation, and for playback's transcode the
-// encoder modes it chooses among, so a result chosen from one mode list is
-// never read against another.
-func graphProbeKey(buildDigest string, capability Capability, operation hwgraph.Operation) string {
+// graphProbeKeyFor keeps playback results separate by encoder mode list and output codec.
+func graphProbeKeyFor(buildDigest string, capability Capability, operation hwgraph.Operation, codec string) string {
 	key := buildDigest + "\x00" + capability.Backend + "\x00" + capability.DeviceID + "\x00" + string(operation)
 	if operation == hwgraph.PlaybackTranscode || operation == hwgraph.PlaybackEncode {
-		key += "\x00modes=" + hwgraph.EncodeModeSignature(hwgraph.Backend(capability.Backend))
+		key += "\x00modes=" + hwgraph.EncodeModeSignature(hwgraph.Backend(capability.Backend)) + "\x00codec=" + codec
 	}
 	return key
+}
+
+// graphProbeKey is the key of operation's H.264 (or non-playback) probe.
+func graphProbeKey(buildDigest string, capability Capability, operation hwgraph.Operation) string {
+	return graphProbeKeyFor(buildDigest, capability, operation, transcode.CodecH264)
 }
 
 // cached is the remembered result of a key.
@@ -296,37 +310,48 @@ func (prober *graphProber) execute(key string, done chan struct{}, generator ffm
 	}()
 	startedAt := prober.clock()
 	modes, encodes := probeEncodeModes(generator, operation)
-	// Preparation, then per mode the device slot wait, the hardware run and
-	// its validation: a mode's run never meets the whole probe's deadline
-	// first, which would read as the device stalling.
-	ctx, cancel := context.WithTimeout(prober.base, prober.probeTimeout()+
-		time.Duration(len(modes))*(2*prober.probeTimeout()+prober.probeValidationTimeout()))
+	hevc := generator.outputCodec == transcode.CodecHEVC
+	// Give each mode its full run deadline so the whole probe cannot be mistaken for a device stall.
+	budget := prober.probeTimeout() + time.Duration(len(modes))*(2*prober.probeTimeout()+prober.probeValidationTimeout())
+	if hevc {
+		// Each size class makes its clip (CPU work) before its run.
+		budget = time.Duration(len(hwgraph.HEVCClasses)) *
+			(hevcSourceTimeout + 2*prober.probeTimeout() + prober.probeValidationTimeout())
+	}
+	ctx, cancel := context.WithTimeout(prober.base, budget)
 	defer cancel()
-	work, err := prober.prepare(ctx, generator, operation)
 	chosen := ""
 	var failures []EncodeModeFailure
-	if err == nil {
-		for _, mode := range modes {
-			run := generator
-			if encodes {
-				run = generator.withEncodeMode(mode.ID)
-			}
-			err = prober.runHardware(ctx, run, operation, work)
-			if err == nil {
+	var class hwgraph.HEVCClass
+	var err error
+	if hevc {
+		class, err = prober.runHEVCClasses(ctx, generator, operation)
+	} else {
+		var work graphWorkload
+		work, err = prober.prepare(ctx, generator, operation)
+		if err == nil {
+			for _, mode := range modes {
+				run := generator
 				if encodes {
-					chosen = mode.ID
+					run = generator.withEncodeMode(mode.ID)
 				}
-				break
-			}
-			if !encodes {
-				break
-			}
-			reason := graphProbeReason(err)
-			failures = append(failures, EncodeModeFailure{Mode: mode.ID, Reason: reason})
-			slog.Debug("hardware graph probe: encoder mode did not pass", "backend", hwgraph.ForHWAccel(generator.hwaccel),
-				"device", generator.device, "operation", operation, "encode_mode", mode.ID, "reason", reason)
-			if !modeCanCause(reason) {
-				break
+				err = prober.runHardware(ctx, run, operation, work)
+				if err == nil {
+					if encodes {
+						chosen = mode.ID
+					}
+					break
+				}
+				if !encodes {
+					break
+				}
+				reason := graphProbeReason(err)
+				failures = append(failures, EncodeModeFailure{Mode: mode.ID, Reason: reason})
+				slog.Debug("hardware graph probe: encoder mode did not pass", "backend", hwgraph.ForHWAccel(generator.hwaccel),
+					"device", generator.device, "operation", operation, "encode_mode", mode.ID, "reason", reason)
+				if !modeCanCause(reason) {
+					break
+				}
 			}
 		}
 	}
@@ -341,13 +366,17 @@ func (prober *graphProber) execute(key string, done chan struct{}, generator ffm
 		return GraphProbe{}, false
 	}
 	result := GraphProbe{Passed: err == nil, Duration: prober.clock().Sub(startedAt), At: prober.clock(),
-		EncodeMode: chosen, ModeFailures: failures}
+		EncodeMode: chosen, ModeFailures: failures, HEVCClass: class}
 	backend := hwgraph.ForHWAccel(generator.hwaccel)
 	if err != nil {
 		result.Reason = graphProbeReason(err)
 	}
 	// One line per device and operation; each mode's attempt logs at debug.
-	if operation == hwgraph.PlaybackEncode {
+	if hevc {
+		// The mode it ran in, so PlaybackHEVCClass can require playback's current one.
+		result.EncodeMode = encodeModeID(generator.encodeMode)
+		logHEVCProbe(generator, operation, result)
+	} else if operation == hwgraph.PlaybackEncode {
 		// The mode the CPU-decode graph ran in, so readiness can require
 		// playback's current mode (CPUDecodePlaybackReady).
 		result.EncodeMode = encodeModeID(generator.encodeMode)
@@ -405,10 +434,21 @@ func logCPUDecodeProbe(generator ffmpegGenerator, result GraphProbe, err error) 
 		append(attributes, "detail", truncateDetail(err.Error(), 400))...)
 }
 
+// logHEVCProbe reports a playback graph's HEVC class independently of device health.
+func logHEVCProbe(generator ffmpegGenerator, operation hwgraph.Operation, result GraphProbe) {
+	slog.Info("HEVC playback probe settled", "backend", hwgraph.ForHWAccel(generator.hwaccel),
+		"device", hardwarestall.DeviceKey(generator.hwaccel, generator.device), "operation", operation,
+		"size_class", result.HEVCClass.String(), "reason", result.Reason, "encode_mode", result.EncodeMode)
+}
+
 // probeEncodeModes are the encoder modes operation's graph is probed in on
 // generator's device: every mode of its backend's hardware encoder when the
 // graph encodes on the GPU (encodes), else the one run as it is.
 func probeEncodeModes(generator ffmpegGenerator, operation hwgraph.Operation) (modes []hwgraph.EncodeMode, encodes bool) {
+	if generator.outputCodec == transcode.CodecHEVC {
+		// HEVC runs in the mode the device's H.264 transcode probe chose.
+		return []hwgraph.EncodeMode{{ID: hwgraph.DefaultEncodeMode}}, false
+	}
 	if generator.hwaccel == "" || operation != hwgraph.PlaybackTranscode {
 		return []hwgraph.EncodeMode{{ID: hwgraph.DefaultEncodeMode}}, false
 	}
@@ -471,6 +511,67 @@ func (prober *graphProber) prepare(ctx context.Context, generator ffmpegGenerato
 	return work, nil
 }
 
+// runHEVCClasses tries smaller frames after a failure that leaves the device available.
+func (prober *graphProber) runHEVCClasses(ctx context.Context, generator ffmpegGenerator,
+	operation hwgraph.Operation) (hwgraph.HEVCClass, error) {
+	var err error
+	for _, class := range hwgraph.HEVCClasses {
+		sourceCtx, cancel := context.WithTimeout(ctx, hevcSourceTimeout)
+		work, sourceErr := prober.hevcWorkload(sourceCtx, class)
+		cancel()
+		if sourceErr != nil {
+			return hwgraph.HEVCNone, sourceErr
+		}
+		if err = prober.runHardware(ctx, generator, operation, work); err == nil {
+			return class, nil
+		}
+		if errors.Is(err, errProbeAdmission) || errors.Is(err, context.DeadlineExceeded) ||
+			errors.Is(err, errHardwareDecodeStalled) {
+			return hwgraph.HEVCNone, err
+		}
+	}
+	return hwgraph.HEVCNone, err
+}
+
+// hevcWorkload shares one synthetic HEVC Main clip per class across probes.
+func (prober *graphProber) hevcWorkload(ctx context.Context, class hwgraph.HEVCClass) (graphWorkload, error) {
+	if prober.hevcSource != nil {
+		return prober.hevcSource(ctx, class)
+	}
+	select {
+	case prober.hevcSourceSlot <- struct{}{}:
+	case <-ctx.Done():
+		return graphWorkload{}, fmt.Errorf("%w: %w", errProbeSource, ctx.Err())
+	}
+	defer func() { <-prober.hevcSourceSlot }()
+	if work, made := prober.hevcSources[class]; made {
+		return work, nil
+	}
+	directory, err := os.MkdirTemp(prober.scratch(), "velvet-hevc-probe-")
+	if err != nil {
+		return graphWorkload{}, fmt.Errorf("%w: %w", errProbeSource, err)
+	}
+	width, height := class.Frame()
+	input := filepath.Join(directory, "probe.mp4")
+	command := mediaexec.FFmpeg(ctx, prober.ffmpegPath, "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+		fmt.Sprintf("testsrc2=size=%dx%d:rate=%d", width, height, hwgraph.HEVCProbeFrameRate), "-frames:v",
+		strconv.Itoa(hevcProbeFrames), "-c:v", "libx265", "-preset", "ultrafast", "-x265-params", "log-level=error",
+		"-pix_fmt", "yuv420p", "-tag:v", "hvc1", "-y", input)
+	if output, err := combinedOutputKillable(ctx, command); err != nil {
+		_ = os.RemoveAll(directory)
+		return graphWorkload{}, fmt.Errorf("%w: %w (%s)", errProbeSource, err, strings.TrimSpace(string(output)))
+	}
+	work := graphWorkload{input: input, layout: videoLayout{codec: transcode.CodecHEVC, pixelFormat: "yuv420p",
+		profile: "Main", width: int(width), height: int(height)}, durationMS: hevcProbeFrames * 1000 / hwgraph.HEVCProbeFrameRate,
+		transcodeFrames: hevcProbeFrames, transcodeBoxW: width, transcodeBoxH: height, realTime: true,
+		hevcLevel: hevcProbeLevels[class], probe: true}
+	if prober.hevcSources == nil {
+		prober.hevcSources = make(map[hwgraph.HEVCClass]graphWorkload)
+	}
+	prober.hevcSources[class] = work
+	return work, nil
+}
+
 // softwarePHashReference decodes the pHash probe's frame in software.
 func softwarePHashReference(ctx context.Context, generator ffmpegGenerator, work graphWorkload) ([]byte, error) {
 	software := ffmpegGenerator{path: generator.path, probePath: generator.probePath, normalPriority: true}
@@ -519,7 +620,9 @@ func (prober *graphProber) runHardware(probeCtx context.Context, generator ffmpe
 	cancel()
 	release()
 	if overran {
-		if generator.decode != nil && generator.hwaccel != "" && probeChecksDevice(operation) {
+		// An HEVC probe speaks only for HEVC: its overrun leaves the device to playback's own watchdog.
+		if generator.decode != nil && generator.hwaccel != "" && probeChecksDevice(operation) &&
+			generator.outputCodec != transcode.CodecHEVC {
 			stallOperation := graphStallOperation(operation)
 			// A probe decodes its synthetic clip, never a library file: the
 			// device is to blame (prober.base carries no file).
@@ -528,6 +631,9 @@ func (prober *graphProber) runHardware(probeCtx context.Context, generator ffmpe
 				Reason:  "capability probe of " + string(operation) + " produced no output within " + timeout.String(),
 				Trigger: hardwarestall.TriggerProbeTimeout, Operation: stallOperation,
 				Media: hardware.stallMedia(stallOperation), Timeout: timeout})
+		}
+		if generator.outputCodec == transcode.CodecHEVC {
+			return fmt.Errorf("%w: HEVC probe exceeded %s", context.DeadlineExceeded, timeout)
 		}
 		return fmt.Errorf("%w: no output from one frame within %s", context.DeadlineExceeded, timeout)
 	}
@@ -552,6 +658,8 @@ func probeChecksDevice(operation hwgraph.Operation) bool {
 
 func graphProbeReason(err error) string {
 	switch {
+	case errors.Is(err, errBelowRealTime):
+		return "below_real_time"
 	case errors.Is(err, errProbeSource):
 		return "probe_source_unavailable"
 	case errors.Is(err, errProbeValidation):
@@ -612,6 +720,21 @@ var errProbeSource = errors.New("probe source unavailable")
 // one-frame clip made an empty seek video every graph "passed" (review
 // round 1, #10).
 const probeFrames = 25
+
+// Each HEVC probe clip uses two seconds of synthetic video from libx265.
+const (
+	hevcProbeFrames   = 60
+	hevcSourceTimeout = 2 * time.Minute
+)
+
+// hevcProbeLevels are the levels each class's clip is encoded at: 8192x4096 at 30 fps is 6.0.
+var hevcProbeLevels = map[hwgraph.HEVCClass]int64{hwgraph.HEVC8K: 60, hwgraph.HEVC4K: 51}
+
+// hevcPlaybackOperations are the playback graphs that prove HEVC on a device.
+var hevcPlaybackOperations = []hwgraph.Operation{hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode}
+
+// errBelowRealTime marks a run FFmpeg reports slower than real time.
+var errBelowRealTime = errors.New("encoded slower than real time")
 
 // probeSource makes, once, the short synthetic clip every probe decodes:
 // 640x320 H.264 High 4:2:0, side-by-side frames for the stereo crop.
@@ -785,8 +908,14 @@ func validateGraphOutput(ctx context.Context, generator ffmpegGenerator, operati
 	case hwgraph.SeekVideo:
 		return requireVideo(ctx, probe, output(graphSeekOutput), videoShape{maxWidth: 160, maxHeight: 160, minFrames: 1})
 	case hwgraph.PlaybackTranscode, hwgraph.PlaybackEncode:
-		return requireVideo(ctx, probe, output(graphTranscodeOutput), videoShape{maxWidth: playbackProbeBoxW,
-			maxHeight: playbackProbeBoxH, minFrames: 1})
+		shape := videoShape{maxWidth: playbackProbeBoxW, maxHeight: playbackProbeBoxH, minFrames: max(1, work.transcodeFrames)}
+		if work.transcodeBoxW > 0 && work.transcodeBoxH > 0 {
+			shape.maxWidth, shape.maxHeight = work.transcodeBoxW, work.transcodeBoxH
+		}
+		if generator.outputCodec == transcode.CodecHEVC {
+			shape.codec = transcode.CodecHEVC
+		}
+		return requireVideo(ctx, probe, output(graphTranscodeOutput), shape)
 	}
 	return nil // a pHash run compares its frames itself
 }
@@ -801,7 +930,7 @@ type videoShape struct {
 	minFrames           int
 }
 
-// requireVideo checks that path is one H.264 video of shape, decoding it
+// requireVideo checks that path is one video of shape, decoding it
 // to count its frames: a preview, stereo preview or seek video graph passes
 // only on output that a job's would match (one decoded frame per sampled
 // segment, its recipe's size), never on any non-empty file.
@@ -956,19 +1085,27 @@ const playbackProbeBitrate = 2_000_000
 // the backend can, and the hardware encoder.
 func transcodeGraphArgs(generator ffmpegGenerator, input, output string, work graphWorkload,
 	operation hwgraph.Operation) ([]string, error) {
-	graph := generator.graph(operation)
+	graph := generator.playbackGraph(operation)
 	if graph.Encode == hwgraph.GPU && !hwgraph.EncodeVerified(graph.Backend, generator.device) {
 		// Playback and renditions never encode there.
 		return nil, fmt.Errorf("%w: %s encode on device %q is not verified", errHardwareUnsupported, graph.Backend,
 			generator.device)
 	}
+	hevc := generator.outputCodec == transcode.CodecHEVC
+	if hevc && graph.Encode != hwgraph.GPU {
+		return nil, fmt.Errorf("%w: %s has no HEVC encoder in this FFmpeg build", errHardwareUnsupported, graph.Backend)
+	}
+	boxW, boxH := int64(playbackProbeBoxW), int64(playbackProbeBoxH)
+	if work.transcodeBoxW > 0 && work.transcodeBoxH > 0 {
+		boxW, boxH = work.transcodeBoxW, work.transcodeBoxH
+	}
 	arguments := []string{"-nostdin", "-v", "error"}
 	arguments = append(arguments, graph.InputArgs()...)
 	arguments = append(arguments, "-i", input, "-map", "0:v:0")
-	filter := graph.TranscodeScale(playbackProbeBoxW, playbackProbeBoxH)
+	filter := graph.TranscodeScale(boxW, boxH)
 	if filter == "" {
 		filter = fmt.Sprintf("scale=w='min(iw,%d)':h='min(ih,%d)':force_original_aspect_ratio=decrease:force_divisible_by=2",
-			playbackProbeBoxW, playbackProbeBoxH)
+			boxW, boxH)
 		suffix := graph.UploadFilters()
 		if graph.Decode == hwgraph.GPU {
 			suffix = transcode.HardwareFilterSuffix(string(graph.Backend))
@@ -985,13 +1122,19 @@ func transcodeGraphArgs(generator ffmpegGenerator, input, output string, work gr
 	if graph.Encode != hwgraph.GPU {
 		mode = ""
 	}
-	encoder, extra, err := transcode.VideoEncoder(backend, generator.device, true, mode)
+	encoder, extra, err := transcode.VideoEncoderFor(generator.outputCodec, backend, generator.device, true, mode)
 	if err != nil {
 		return nil, err
 	}
 	arguments = append(arguments, "-vf", filter, "-c:v", encoder)
 	arguments = append(arguments, extra...)
 	arguments = append(arguments, transcode.RateControlArgs(playbackProbeBitrate, true)...)
+	if hevc {
+		arguments = append(arguments, transcode.HEVCOutputArgs(backend, work.hevcLevel)...)
+	}
+	if work.realTime {
+		arguments = append(arguments, "-progress", "pipe:1", "-nostats")
+	}
 	if work.transcodeFrames > 0 {
 		arguments = append(arguments, "-frames:v", strconv.Itoa(work.transcodeFrames))
 	} else {
@@ -1013,7 +1156,27 @@ func runTranscodeGraph(ctx context.Context, generator ffmpegGenerator, work grap
 	if err != nil {
 		return fmt.Errorf("%s graph: %w (%s)", operation, err, strings.TrimSpace(string(result)))
 	}
+	if work.realTime {
+		if speed, ok := progressSpeed(result); !ok || speed < 1 {
+			return fmt.Errorf("%w: %s graph ran at %.2fx", errBelowRealTime, operation, speed)
+		}
+	}
 	return nil
+}
+
+// progressSpeed is the last speed FFmpeg's -progress output reports.
+func progressSpeed(output []byte) (float64, bool) {
+	speed, found := 0.0, false
+	for line := range strings.Lines(string(output)) {
+		value, ok := strings.CutPrefix(strings.TrimSpace(line), "speed=")
+		if !ok {
+			continue
+		}
+		if parsed, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(value), "x"), 64); err == nil {
+			speed, found = parsed, true
+		}
+	}
+	return speed, found
 }
 
 // graphProbePassed reports whether operation's graph may run on capability's
@@ -1090,6 +1253,60 @@ func (service *Service) CPUDecodePlaybackReady(executor, selector string) bool {
 	return false
 }
 
+// graphProbeResultFor is the remembered probe of operation's graph encoding codec on capability's device.
+func (service *Service) graphProbeResultFor(capability Capability, operation hwgraph.Operation, codec string) (GraphProbe, bool) {
+	if service.graphs == nil {
+		return GraphProbe{}, false
+	}
+	_, digest := service.graphBuildDigest()
+	return service.graphs.cached(graphProbeKeyFor(digest, capability, operation, codec))
+}
+
+// hevcProbeGenerator uses the mode proved by the required H.264 transcode probe.
+func (service *Service) hevcProbeGenerator(capability Capability, operation hwgraph.Operation) (ffmpegGenerator, bool) {
+	transcodeResult, known := service.graphProbeResult(capability, hwgraph.PlaybackTranscode)
+	if !known || !transcodeResult.Passed {
+		return ffmpegGenerator{}, false
+	}
+	return service.probeGenerator(capability, operation).withEncodeMode(transcodeResult.EncodeMode).
+		withOutputCodec(transcode.CodecHEVC), true
+}
+
+// playbackHEVCProbe runs (sync) and reads operation's HEVC probe on capability's device.
+func (service *Service) playbackHEVCProbe(ctx context.Context, capability Capability, operation hwgraph.Operation,
+	sync bool) (GraphProbe, bool) {
+	if service.graphs == nil {
+		return GraphProbe{}, false
+	}
+	_, digest := service.graphBuildDigest()
+	key := graphProbeKeyFor(digest, capability, operation, transcode.CodecHEVC)
+	if generator, ready := service.hevcProbeGenerator(capability, operation); ready && sync {
+		service.graphs.passed(ctx, key, generator, operation, true, false)
+	}
+	return service.graphs.cached(key)
+}
+
+// PlaybackHEVCClass reports the HEVC size class proved in the device's current playback mode.
+func (service *Service) PlaybackHEVCClass(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass {
+	backend := hwgraph.ForHWAccel(executor)
+	if service.graphs == nil || backend == hwgraph.Software ||
+		(operation != hwgraph.PlaybackTranscode && operation != hwgraph.PlaybackEncode) {
+		return hwgraph.HEVCNone
+	}
+	for _, capability := range service.sensedDevices(service.graphs.base) {
+		if hwgraph.Backend(capability.Backend) != backend || capability.RuntimeSelector != selector {
+			continue
+		}
+		result, known := service.graphProbeResultFor(capability, operation, transcode.CodecHEVC)
+		h264, h264Known := service.graphProbeResult(capability, hwgraph.PlaybackTranscode)
+		if !known || !result.Passed || !h264Known || !h264.Passed || result.EncodeMode != encodeModeID(h264.EncodeMode) {
+			return hwgraph.HEVCNone
+		}
+		return result.HEVCClass
+	}
+	return hwgraph.HEVCNone
+}
+
 // backgroundMayUse reports whether capability's device may run operation's
 // graph: playback's (either graph) always may; every other graph is
 // background work (the cover frame included, see plannerDeviceRule), which a
@@ -1118,11 +1335,7 @@ func (service *Service) graphProbeFailed(capability Capability, operation hwgrap
 // graphProbeResult is the remembered probe of operation on capability's
 // device, for the administrator's page.
 func (service *Service) graphProbeResult(capability Capability, operation hwgraph.Operation) (GraphProbe, bool) {
-	if service.graphs == nil {
-		return GraphProbe{}, false
-	}
-	_, digest := service.graphBuildDigest()
-	return service.graphs.cached(graphProbeKey(digest, capability, operation))
+	return service.graphProbeResultFor(capability, operation, transcode.CodecH264)
 }
 
 // graphBuildDigest is the planner's FFmpeg build and its digest.
@@ -1159,6 +1372,12 @@ func (prober *graphProber) close() error {
 		}
 	}
 	prober.warming.Wait()
+	prober.hevcSourceSlot <- struct{}{}
+	for _, work := range prober.hevcSources {
+		_ = os.RemoveAll(filepath.Dir(work.input))
+	}
+	prober.hevcSources = nil
+	<-prober.hevcSourceSlot
 	prober.sourceSlot <- struct{}{}
 	defer func() { <-prober.sourceSlot }()
 	if prober.sourceDir == "" {
@@ -1304,6 +1523,15 @@ func (service *Service) probeDevice(ctx context.Context, capabilities []Capabili
 				failed++
 			}
 		}
+		// HEVC after the H.264 graphs, whose transcode probe chose the mode; it says nothing of health.
+		for _, operation := range hevcPlaybackOperations {
+			if ctx.Err() != nil {
+				return probed, failed
+			}
+			if service.backgroundMayUse(capability, operation) {
+				service.playbackHEVCProbe(ctx, capability, operation, true)
+			}
+		}
 	}
 	return probed, failed
 }
@@ -1357,30 +1585,17 @@ func (service *Service) checkDeviceAfterFileStall(stall hardwarestall.Stall) {
 		[]hwgraph.Operation{operation})
 }
 
-// checkDeviceRecovered runs, when a device with files kept off it as "GPU
-// was failing" comes back from its cooldown, every graph that passed on it
-// before again. It reports whether at least one ran and all passed: the
-// device is then recovered, and the quarantine list says so; the files stay
-// for an administrator. A graph that fails pauses the device again. When no
-// graph has passed on the device in this process (its startup probes failed,
-// or found it paused), there is nothing to run again: the device's full
-// startup probe set runs instead, and it is recovered when every graph of it
-// passes. The breaker took the device's pause count before
-// this check, so a pause while it runs discards the result.
+// checkDeviceRecovered rechecks proven graphs after cooldown or refreshes the H.264 probe set if none passed before.
 func (service *Service) checkDeviceRecovered(device string) bool {
 	probed, failed := service.recheckDevice(device, "", "", "after its cooldown", hwgraph.Operations)
 	if probed > 0 || failed || service.graphs == nil {
 		return probed > 0 && !failed
 	}
-	devices, _ := service.devicesByKey(service.graphs.base)
-	_, digest := service.graphBuildDigest()
-	for _, capability := range devices[device] {
-		for _, operation := range hwgraph.Operations {
-			service.graphs.forget(graphProbeKey(digest, capability, operation)) // run again, not the cached failure
-		}
-	}
-	probed, failures := service.probeDevice(service.graphs.base, devices[device])
-	return probed > 0 && failures == 0
+	ctx := service.graphs.base
+	devices, _ := service.devicesByKey(ctx)
+	starts := service.stallBreaker().HardwareRunStarts(device)
+	probed, failures, kept := service.refreshDevice(ctx, device, devices[device], starts, false)
+	return kept && probed > 0 && failures == 0
 }
 
 // recheckDevice probes operations again on device, run by backend when it

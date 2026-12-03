@@ -13,10 +13,12 @@ import (
 // Encoding belongs to the package, not its first viewer. Every subscriber keeps
 // its own authorization, opaque resource IDs and cancellation boundary.
 type packageFlight struct {
-	mu      sync.Mutex
-	clients map[string]*packageClient
-	closed  bool
-	cancel  context.CancelFunc
+	packageKey string
+	start      hardwareStart
+	mu         sync.Mutex
+	clients    map[string]*packageClient
+	closed     bool
+	cancel     context.CancelFunc
 	// software is set once the encode left its GPU for software, so
 	// viewers that join later are switched to its software plan too.
 	software bool
@@ -175,20 +177,18 @@ func (f *packageFlight) publish(ctx context.Context, producer *packagePublisher,
 	return nil
 }
 
-// followPackage packages work, or follows an encode of the same package
-// already running. A session that chose a GPU the file or device may no
-// longer use (hardwareRefused) is switched to its software fallback first,
-// so it starts or joins a software encode: it never joins a hardware encode
-// still running for that file. That encode is not interrupted by
-// design: its viewers keep it unless it stalls, which the stall
-// handling moves to software as before.
+// followPackage starts or joins a compatible encode without rerouting its existing viewers.
 func (service *DeliveryService) followPackage(ctx context.Context, work storage.PlaybackSessionWork) error {
-	if hardwareTranscode(work.Session) && service.hardwareRefused(work.Session) {
-		slog.Info("playback session chose a GPU its file or device may no longer use; it packages in software",
-			"executor", work.Session.Executor)
-		work.Session = service.beginSoftwareFallback(work.Session, nil)
+	var start hardwareStart
+	if hardwareTranscode(work.Session) {
+		start = service.hardwareStart(work.Session)
+		if start.site == decodeInSoftware {
+			slog.Info("playback transcodes in software", "executor", work.Session.Executor, "cause", start.cause.String())
+			work.Session = service.beginSoftwareFallback(work.Session, nil)
+		}
 	}
-	key := playbackPackageKey(work)
+	packageKey := progressivePackageKey(work, start)
+	key := packageKey
 	if key == "" {
 		key = work.Session.ID
 	}
@@ -207,7 +207,8 @@ func (service *DeliveryService) followPackage(ctx context.Context, work storage.
 		if flight == nil {
 			jobCtx, cancel := context.WithTimeout(service.ctx, service.packagingTimeout(work.Session))
 			// Register the first subscriber before exposing the new flight.
-			flight = &packageFlight{clients: map[string]*packageClient{work.Session.ID: client}, cancel: cancel}
+			flight = &packageFlight{packageKey: packageKey, start: start,
+				clients: map[string]*packageClient{work.Session.ID: client}, cancel: cancel}
 			service.flights[key] = flight
 			service.waiters.Add(1)
 			go func(flight *packageFlight) {

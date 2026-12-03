@@ -243,10 +243,10 @@ func TestOnlyModeCausedFailuresTryTheNextMode(t *testing.T) {
 // it encodes in, so health earned in one mode never carries to another.
 func TestEncoderModeIsPartOfTheCacheKeys(t *testing.T) {
 	qsvKey := graphProbeKey("build-a", fakeQSV, hwgraph.PlaybackTranscode)
-	if !strings.HasSuffix(qsvKey, "\x00modes=default,low_power_on,low_power_off") {
+	if !strings.HasSuffix(qsvKey, "\x00modes=default,low_power_on,low_power_off\x00codec=h264") {
 		t.Fatalf("QSV playback key = %q", qsvKey)
 	}
-	if key := graphProbeKey("build-a", fakeNVIDIA, hwgraph.PlaybackTranscode); !strings.HasSuffix(key, "\x00modes=default") {
+	if key := graphProbeKey("build-a", fakeNVIDIA, hwgraph.PlaybackTranscode); !strings.HasSuffix(key, "\x00modes=default\x00codec=h264") {
 		t.Fatalf("NVIDIA playback key = %q", key)
 	}
 	if key := graphProbeKey("build-a", fakeQSV, hwgraph.SpriteTile); strings.Contains(key, "modes=") {

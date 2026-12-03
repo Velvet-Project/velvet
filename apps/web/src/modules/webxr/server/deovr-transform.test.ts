@@ -232,7 +232,7 @@ describe('DeoVR headset profiles', () => {
   });
 });
 
-describe('DeoVR H.264 width on every HLS rung', () => {
+describe('DeoVR H.264 fallback width', () => {
   const rungs = (renditionOverrides: object, deviceKey: string, presentationOverrides = {}) => {
     const streams: Array<{ height: number; maxWidth: number }> = [];
     const recording = {
@@ -241,9 +241,15 @@ describe('DeoVR H.264 width on every HLS rung', () => {
         sceneId: string,
         renditionId: string,
         height: number,
-        stream: { projection: string; mode: string; device: string; maxWidth: number }
+        stream: {
+          projection: string;
+          mode: string;
+          device: string;
+          maxWidth: number;
+          hevcOnly?: boolean;
+        }
       ) => {
-        streams.push({ height, maxWidth: stream.maxWidth });
+        if (!stream.hevcOnly) streams.push({ height, maxWidth: stream.maxWidth });
         return access.hls(sceneId, renditionId, height, stream);
       },
     };
@@ -254,7 +260,7 @@ describe('DeoVR H.264 width on every HLS rung', () => {
     return { video, streams };
   };
 
-  it('holds a 5760-wide H.264 source on Quest 3 to 4096 wide', () => {
+  it('keeps the 4096-wide fallback for a 5760-wide H.264 source on Quest 3', () => {
     const { video, streams } = rungs({ videoCodec: 'h264', width: 5760, height: 2880 }, 'quest3');
     expect(video.encodings.map((encoding: { name: string }) => encoding.name)).toEqual(['hls']);
     expect(streams).toEqual([
@@ -262,23 +268,22 @@ describe('DeoVR H.264 width on every HLS rung', () => {
       { height: 1440, maxWidth: 4096 },
       { height: 1080, maxWidth: 4096 },
     ]);
-    expect(video.encodings[0].videoSources[0]).toMatchObject({ height: 2048, width: 4096 });
+    expect(video.encodings[0].videoSources[1]).toMatchObject({ height: 2048, width: 4096 });
   });
 
-  it('holds an 8192-wide AV1 source on Quest 2, converted to H.264, to 4096 wide', () => {
+  it('keeps the 4096-wide fallback for an 8192-wide AV1 source on Quest 2', () => {
     const { video, streams } = rungs({ videoCodec: 'av1', width: 8192, height: 4096 }, 'quest2');
     expect(video.encodings.map((encoding: { name: string }) => encoding.name)).toEqual(['hls']);
     expect(streams.every((stream) => stream.maxWidth === 4096)).toBe(true);
     expect(streams.map((stream) => stream.height)).toEqual([2048, 1440, 1080]);
   });
 
-  it('converts, at most 4096 wide, an 8192 HEVC source above the rung bitrate', () => {
-    // Core converts a source above the rung's bitrate; it was predicted a full-width copy.
+  it('keeps the 4096-wide fallback for an 8192-wide HEVC source above the rung bitrate', () => {
     const { video, streams } = rungs(
       { videoCodec: 'hevc', width: 8192, height: 4096, bitrate: 120_000_000 },
       'quest2'
     );
-    // The original plays direct as it is; the HLS rungs are H.264 at most 4096 wide.
+    // The direct original stays available alongside the conversion ladder.
     expect(video.encodings.map((encoding: { name: string }) => encoding.name)).toEqual([
       'h265',
       'hls',
@@ -287,7 +292,7 @@ describe('DeoVR H.264 width on every HLS rung', () => {
     expect(streams.map((stream) => stream.height)).toEqual([2048, 1440, 1080]);
   });
 
-  it('keeps the headset width only for a copied source, and never for one eye or HDR', () => {
+  it('keeps the full-width copy rung and the smaller one-eye and HDR fallbacks', () => {
     expect(rungs({}, 'quest3').streams[0]).toEqual({ height: 4096, maxWidth: 8192 });
     expect(rungs({ hdrFormat: 'hdr10' }, 'quest3').streams[0]).toEqual({
       height: 2048,
@@ -304,6 +309,9 @@ describe('DeoVR H.264 width on every HLS rung', () => {
 
 const macroblocks = (width: number, height: number) =>
   Math.ceil(width / 16) * Math.ceil(height / 16);
+
+const h264Rungs = (rungs: ReturnType<typeof hlsRungs>) =>
+  rungs.filter((item) => fitsH264(item.maxWidth, item.maxHeight, item.fps));
 
 describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
   const quest3 = deovrDeviceProfile('quest3');
@@ -407,7 +415,7 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
       for (const [rates, real] of cases) {
         const source = { videoCodec: 'h264', width, height, bitrate: 60_000_000, ...rates };
         const label = `${width}x${height} ${JSON.stringify(rates)} at ${real} fps`;
-        for (const item of hlsRungs(source, { device: quest3 })) {
+        for (const item of h264Rungs(hlsRungs(source, { device: quest3 }))) {
           // Core encodes at the file's real rate: every H.264 rung box is within level 5.2 at it.
           expect(macroblocks(item.maxWidth, item.maxHeight) * real, label).toBeLessThanOrEqual(
             2_073_600
@@ -450,7 +458,7 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
     expect(
       directOriginal(flat(wide), { ...wide, frameRate: '60', nominalFrameRate: '60/1' }, quest3)
     ).toBeNull();
-    expect(rungsOf(h264, { flat: true, mode: 'flat', device: quest3 })[0]).toEqual(
+    expect(h264Rungs(rungsOf(h264, { flat: true, mode: 'flat', device: quest3 }))[0]).toEqual(
       rung(4096, 1152, 1152, { fps: 30 })
     );
     const landscape = { ...h264, width: 3840, height: 2160, nominalFrameRate: '30/1' };
@@ -474,7 +482,9 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
     expect(directOriginal(vr, older, quest3)).toBeNull();
     // Its H.264 rung is fitted at the same unknown rate: the box no longer holds the source, so
     // Core scales, and so re-encodes, rather than copying a level 6 stream.
-    expect(hlsRungs(older, { device: quest3 })[0]).toEqual(rung(2096, 2096, 2096, { fps: 120 }));
+    expect(h264Rungs(hlsRungs(older, { device: quest3 }))[0]).toEqual(
+      rung(2096, 2096, 2096, { fps: 120 })
+    );
     // Flat: the unknown flat rate, 60, is held for the original too.
     expect(directFrameRateFor(older, 'flat')).toBe(60);
 
@@ -484,7 +494,9 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
     expect(directOriginal(vr, recorded, quest3)).toMatchObject({ codec: 'h264' });
     const variable = { ...older, nominalFrameRate: '90/1' };
     expect(directOriginal(vr, variable, quest3)).toBeNull();
-    expect(hlsRungs(variable, { device: quest3 })[0]).toEqual(rung(2416, 2416, 2416, { fps: 90 }));
+    expect(h264Rungs(hlsRungs(variable, { device: quest3 }))[0]).toEqual(
+      rung(2416, 2416, 2416, { fps: 90 })
+    );
   });
 
   it('never lets Core copy an older H.264 source past level 5.2 into a rung', () => {
@@ -497,7 +509,7 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
       bitrate: 40_000_000,
       frameRate: '30/1',
     };
-    const [top] = hlsRungs(older, { device: quest3 });
+    const [top] = h264Rungs(hlsRungs(older, { device: quest3 }));
     // The box is smaller than the source, so Core scales and re-encodes it: no copy.
     expect(top.maxWidth).toBeLessThan(older.width);
     expect(top.maxHeight).toBeLessThan(older.height);
@@ -507,7 +519,7 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
     expect(hlsRungs({ ...older, nominalFrameRate: '30/1' }, { device: quest3 })[0]).toEqual(
       rung(3072, 3072, 3072, { fps: 30 })
     );
-    // An HEVC source (always encoded to H.264) keeps round 8's rule: its standard average.
+    // An HEVC source keeps using the recorded standard average.
     expect(
       hlsRungs({ ...older, videoCodec: 'hevc' }, { device: deovrDeviceProfile('quest2') })[0]
     ).toEqual(rung(3072, 3072, 3072, { fps: 30 }));
@@ -526,7 +538,7 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
       rung(7680, 2160, 8192, { fps: 30 }),
       rung(4096, 1152, 1152, { fps: 30 }),
     ]);
-    expect(rungsOf(hevc, { flat: true, mode: 'flat', device: quest2 })[0]).toEqual(
+    expect(h264Rungs(rungsOf(hevc, { flat: true, mode: 'flat', device: quest2 }))[0]).toEqual(
       rung(4096, 1152, 1152, { fps: 30 })
     );
   });
@@ -551,13 +563,13 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
           bitrate: 60_000_000,
           frameRate,
         };
-        // Quest 2: the square is the only picture, converted.
-        expect(rungsOf(square, { device: quest2 })[0]).toEqual(
+        // Quest 2: the square needs a conversion to fit its device box.
+        expect(h264Rungs(rungsOf(square, { device: quest2 }))[0]).toEqual(
           squareRung(side, fitted, Number(frameRate))
         );
         // Quest 3, copy refused (HDR, over the bitrate): the H.264 rung is the same.
         for (const refused of [{ hdrFormat: 'hdr10' }, { bitrate: 120_000_000 }]) {
-          expect(rungsOf({ ...square, ...refused }, { device: quest3 })[0]).toEqual(
+          expect(h264Rungs(rungsOf({ ...square, ...refused }, { device: quest3 }))[0]).toEqual(
             squareRung(side, fitted, Number(frameRate))
           );
         }
@@ -574,7 +586,7 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
       layout: 'top_bottom',
       device: quest3,
     });
-    expect(eye[0]).toEqual(rung(2960, 2960, 2960));
+    expect(h264Rungs(eye)[0]).toEqual(rung(2960, 2960, 2960));
     const video = toDeoVRVideo(
       details(
         { projection: 'rectilinear', stereoLayout: 'top_bottom', eyeOrder: 'right_first' },
@@ -585,7 +597,7 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
     const sources = video.encodings.find(
       (encoding: { name: string }) => encoding.name === 'hls'
     ).videoSources;
-    expect(sources[0]).toMatchObject({ width: 2960, height: 2960, resolution: 2960 });
+    expect(sources[1]).toMatchObject({ width: 2960, height: 2960, resolution: 2960 });
     // A stored eye region that is not a half is the eye Core crops.
     const custom = toDeoVRVideo(
       details(
@@ -600,7 +612,7 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
       { access, deviceKey: 'quest3' }
     );
     expect(
-      custom.encodings.find((encoding: { name: string }) => encoding.name === 'hls').videoSources[0]
+      custom.encodings.find((encoding: { name: string }) => encoding.name === 'hls').videoSources[1]
     ).toMatchObject({ width: 2856, height: 3280 });
     // 7680 x 4320 side by side: the box is 2886 x 3248 and Core produces 2886 x 3246, so that is
     // what DeoVR is told (Core's rounding, not the box).
@@ -608,7 +620,7 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
       { videoCodec: 'hevc', width: 7680, height: 4320, bitrate: 60_000_000, frameRate: '30' },
       { flat: true, mode: 'mono', layout: 'side_by_side', device: quest3 }
     );
-    expect(sideBySide[0]).toEqual(rung(3246, 2886, 2886, { maxHeight: 3248, fps: 30 }));
+    expect(h264Rungs(sideBySide)[0]).toEqual(rung(3246, 2886, 2886, { maxHeight: 3248, fps: 30 }));
   });
 
   it('gives low-resolution, 8K and H.264-only ladders a rung Core may convert', () => {
@@ -643,7 +655,7 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
   it('seals a lower headset or request bitrate on every rung', () => {
     const source = { videoCodec: 'hevc', width: 8192, height: 4096, bitrate: 60_000_000 };
     const limited = { ...quest3, maxBitrate: 10_000_000 };
-    expect(rungsOf(source, { device: limited })).toEqual([
+    expect(h264Rungs(rungsOf(source, { device: limited }))).toEqual([
       rung(2048, 4096, 4096, { maxBitrate: 10_000_000 }),
       rung(1440, 2880, 4096, { maxBitrate: 10_000_000 }),
       rung(1080, 2160, 4096, { maxBitrate: 10_000_000 }),
@@ -719,11 +731,9 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
               const label = `${videoCodec} ${width}x${height} ${frameRate} ${key} ${mode} ${layout}`;
               // The route offers H.264 only on a rung whose box is within level 5.2 at its frame
               // rate: there is always one, and its box and picture are within every limit.
-              const h264Rungs = rungs.filter((item) =>
-                fitsH264(item.maxWidth, item.maxHeight, item.fps)
-              );
-              expect(h264Rungs.length, label).toBeGreaterThan(0);
-              for (const item of h264Rungs) {
+              const fallbacks = h264Rungs(rungs);
+              expect(fallbacks.length, label).toBeGreaterThan(0);
+              for (const item of fallbacks) {
                 const box = macroblocks(item.maxWidth, item.maxHeight);
                 expect(box, label).toBeLessThanOrEqual(36_864);
                 expect(box * item.fps, label).toBeLessThanOrEqual(2_073_600);
@@ -733,9 +743,9 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
                 );
                 expect((item.width % 2) + (item.height % 2), label).toBe(0);
               }
-              // A rung past level 5.2 is a copy of a non-H.264 source the headset decodes.
+              // A rung past level 5.2 without the HEVC-only restriction preserves the source codec.
               for (const item of rungs.filter(
-                (entry) => !fitsH264(entry.maxWidth, entry.maxHeight, entry.fps)
+                (entry) => !entry.hevcOnly && !fitsH264(entry.maxWidth, entry.maxHeight, entry.fps)
               )) {
                 expect(videoCodec, label).not.toBe('h264');
                 expect(mode, label).not.toBe('mono');

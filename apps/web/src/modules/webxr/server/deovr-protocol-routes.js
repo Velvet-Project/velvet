@@ -159,7 +159,7 @@ export function createDeoVRMediaGrants({
     /**
      * A signed media grant. Format 2 adds `delivery`, the one media
      * the grant opens, sealed so a URL edit cannot change it: `{kind: 'original', renditionId}`,
-     * `{kind: 'hls', renditionId, height, maxWidth, maxBitrate, projection, mode, device}` or
+     * `{kind: 'hls', renditionId, height, maxWidth, maxBitrate, fps, projection, mode, device, hevcOnly?}` or
      * `{kind: 'funscript', renditionId, axis, projection, mode}`. A format 1 grant (none) opens
      * nothing. A browser session's grant seals its session id
      * (`session`), so signing out revokes it.
@@ -715,7 +715,8 @@ export function createDeoVRRouter({
         // The rung is what the grant seals; the URL's segments only name it. A grant for
         // another rung, rendition, mode or headset, or an older grant, opens nothing.
         const sealed = sealedDelivery(req, 'hls');
-        const { height, maxWidth, maxBitrate, fps, projection, mode, device } = sealed || {};
+        const { height, maxWidth, maxBitrate, fps, projection, mode, device, hevcOnly } =
+          sealed || {};
         if (
           !sealed ||
           sealed.renditionId !== req.params.renditionId ||
@@ -743,14 +744,12 @@ export function createDeoVRRouter({
         const profile = deovrDeviceProfile(device);
         const width = Math.min(maxWidth, profile.maxWidth);
         const rungHeight = Math.min(height, profile.maxHeight);
-        // A rung whose box allows a frame past H.264 level 5.2 at the frame rate it was fitted
-        // for (a side past 4096, more than 36,864 macroblocks, or more than 2,073,600 a second)
-        // is a copy rung: Core is not offered H.264, so it copies the source or refuses, and never
-        // converts it to H.264 too large to decode. Core keeps the source frame rate. Every
-        // ladder also has an H.264 rung within level 5.2 (hlsRungs).
-        const videoCodecs = fitsH264(width, rungHeight, fps)
-          ? profile.videoCodecs
-          : profile.videoCodecs.filter((codec) => codec !== 'h264');
+        // Exclude H.264 above level 5.2, where Core can copy or convert to HEVC on a proven GPU.
+        const videoCodecs = hevcOnly
+          ? ['hevc']
+          : fitsH264(width, rungHeight, fps)
+            ? profile.videoCodecs
+            : profile.videoCodecs.filter((codec) => codec !== 'h264');
         return playback
           .streamScene(req, res, req.params.sceneId, {
             renditionId: req.params.renditionId,
@@ -759,6 +758,7 @@ export function createDeoVRRouter({
             maxBitrate,
             maxFrameRate: fps,
             maxH264Level: videoCodecs.includes('h264') ? 52 : 0,
+            maxHevcLevel: videoCodecs.includes('hevc') ? profile.maxHevcLevel : 0,
             videoCodecs,
             binding: sessionBinding(req),
             ...streamOptions(projection, mode),

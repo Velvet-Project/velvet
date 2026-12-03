@@ -237,7 +237,7 @@ func TestResolveBoundsH264ConversionByLevelIncludingFrameRate(t *testing.T) {
 			client.Containers, client.VideoCodecs, client.AudioCodecs, client.AllowTranscode = []string{"mp4"}, []string{"h264"}, []string{"aac"}, true
 			plan, ok := Resolve(Source{Container: "mp4", VideoCodec: "vp9", AudioCodec: "aac", Width: test.width,
 				Height: test.height, FrameRate: test.frameRate, Bitrate: 12_000_000}, client)
-			key := levelKey(plan.OutputLevel)
+			key := h264Table.key(plan.OutputLevel)
 			if !ok || key == 0 || key > test.ceiling {
 				t.Fatalf("level %q above the ceiling %d (ok=%t)", plan.OutputLevel, test.ceiling, ok)
 			}
@@ -245,8 +245,8 @@ func TestResolveBoundsH264ConversionByLevelIncludingFrameRate(t *testing.T) {
 			if fps == 0 {
 				fps = 60
 			}
-			if !h264Levels[key].fits(plan.ExpectedWidth, plan.ExpectedHeight, fps) ||
-				plan.ExpectedBitrate > h264Levels[key].maxBitrate {
+			if !h264Table.fits(h264Table.levels[key], plan.ExpectedWidth, plan.ExpectedHeight, fps) ||
+				plan.ExpectedBitrate > h264Table.levels[key].maxBitrate {
 				t.Fatalf("%dx%d@%g %d bps does not fit its tagged level %s", plan.ExpectedWidth, plan.ExpectedHeight,
 					fps, plan.ExpectedBitrate, plan.OutputLevel)
 			}
@@ -270,12 +270,12 @@ func TestFitH264LevelScalesAHardwareConversionIntoLevel52(t *testing.T) {
 	plan, ok := Resolve(Source{Container: "mp4", VideoCodec: "vp9", AudioCodec: "aac", Width: 8192, Height: 4096,
 		FrameRate: 30, Bitrate: 60_000_000}, Client{Containers: []string{"mp4"}, VideoCodecs: []string{"h264"},
 		AudioCodecs: []string{"aac"}, MaxH264Level: 62, AllowTranscode: true})
-	if !ok || levelKey(plan.OutputLevel) <= 52 {
+	if !ok || h264Table.key(plan.OutputLevel) <= 52 {
 		t.Fatalf("fixture did not need 6.x: %q", plan.OutputLevel)
 	}
 	FitH264Level(&plan, 52, 30)
-	if levelKey(plan.OutputLevel) > 52 || plan.ExpectedWidth > 4096 ||
-		!h264Levels[levelKey(plan.OutputLevel)].fits(plan.ExpectedWidth, plan.ExpectedHeight, 30) {
+	if h264Table.key(plan.OutputLevel) > 52 || plan.ExpectedWidth > 4096 ||
+		!h264Table.fits(h264Table.levels[h264Table.key(plan.OutputLevel)], plan.ExpectedWidth, plan.ExpectedHeight, 30) {
 		t.Fatalf("hardware plan %dx%d at %q", plan.ExpectedWidth, plan.ExpectedHeight, plan.OutputLevel)
 	}
 }
@@ -525,5 +525,49 @@ func TestResolveToneMapsDolbyVisionWhoseProfileIsUnknown(t *testing.T) {
 	client.HDRFormats = append(client.HDRFormats, DolbyVisionProfile7)
 	if plan, ok := Resolve(source, client); !ok || plan.Intent != IntentDirect {
 		t.Fatalf("a client that plays every profile was refused: %#v ok=%t", plan, ok)
+	}
+}
+
+func TestHEVCOutputArgumentsPerBackend(t *testing.T) {
+	plan := func(level string) Plan {
+		return Plan{Video: Stream{Action: ActionTranscode, OutputCodec: "hevc"}, OutputLevel: level}
+	}
+	for _, test := range []struct {
+		backend, level string
+		want           []string
+	}{
+		{"nvidia", "6.1", []string{"-profile:v", "main", "-level:v", "6.1", "-tag:v", "hvc1"}},
+		{"amf", "5.1", []string{"-profile:v", "main", "-level:v", "5.1", "-tag:v", "hvc1"}},
+		{"qsv", "6.1", []string{"-profile:v", "main", "-level:v", "61", "-tier:v", "main", "-tag:v", "hvc1"}},
+		{"qsv", "4.0", []string{"-profile:v", "main", "-level:v", "40", "-tier:v", "main", "-tag:v", "hvc1"}},
+		{"vaapi", "6.0", []string{"-profile:v", "main", "-level:v", "6", "-tag:v", "hvc1"}},
+		{"vaapi", "5.1", []string{"-profile:v", "main", "-level:v", "5.1", "-tag:v", "hvc1"}},
+		{"videotoolbox", "6.1", []string{"-profile:v", "main", "-tag:v", "hvc1"}},
+		{"v4l2m2m", "5.1", []string{"-tag:v", "hvc1"}},
+	} {
+		_, args := LiveOutputLimitsFor(plan(test.level), test.backend, false)
+		if strings.Join(args, " ") != strings.Join(test.want, " ") {
+			t.Errorf("%s %s: %v, want %v", test.backend, test.level, args, test.want)
+		}
+	}
+	rated := plan("5.1")
+	rated.ExpectedFrameRate = 30
+	if _, args := LiveOutputLimitsFor(rated, "nvidia", true); strings.Join(args, " ") !=
+		"-r 30 -profile:v main -level:v 5.1 -tag:v hvc1" {
+		t.Fatalf("GPU frames: %v", args)
+	}
+}
+
+func TestFitHardwareLevelKeepsHEVCLevelsEveryEncoderNames(t *testing.T) {
+	for _, backend := range []string{"nvidia", "qsv", "vaapi", "amf", "videotoolbox", "v4l2m2m"} {
+		hevc := Plan{Video: Stream{Action: ActionTranscode, OutputCodec: "hevc"}, OutputLevel: "6.1",
+			ExpectedWidth: 8192, ExpectedHeight: 4096}
+		if !FitHardwareLevel(&hevc, backend, 0, 60) || hevc.OutputLevel != "6.1" || hevc.ExpectedWidth != 8192 {
+			t.Errorf("%s: %v %s %dx%d", backend, true, hevc.OutputLevel, hevc.ExpectedWidth, hevc.ExpectedHeight)
+		}
+	}
+	software := Plan{Video: Stream{Action: ActionTranscode, OutputCodec: "hevc"}, OutputLevel: "5.1"}
+	if FitHardwareLevel(&software, "software", 0, 30) {
+		t.Fatal("software accepted an HEVC plan")
 	}
 }

@@ -6,6 +6,7 @@ import {
   rewritePlaybackManifest,
 } from '../../../server/protocol/velvet-playback-client.js';
 import { actingAccountHeaders } from '../../../server/protocol/velvet-protocol-catalog.js';
+import { HEADSET_HLS_HDR_FORMATS } from './deovr-devices.js';
 
 const MEDIA_HEADERS = [
   'accept-ranges',
@@ -56,7 +57,7 @@ export function immersiveCapabilities(req = {}, overrides = {}) {
     videoCodecs: overrides.videoCodecs || ['h264', 'hevc', 'vp9', 'av1'],
     audioCodecs: ['aac', 'opus', 'ac3', 'eac3'],
     subtitleFormats: ['webvtt', 'vtt'],
-    hdrFormats: ['sdr', 'hdr10', 'hlg'],
+    hdrFormats: HEADSET_HLS_HDR_FORMATS,
     // A headset that names no frame limit sends 0 (unknown), so Core
     // direct-plays 8K HEVC instead of converting it to fit 4096.
     maxWidth: optionalDimension(query.screenWidth || query.width, 8192),
@@ -64,6 +65,7 @@ export function immersiveCapabilities(req = {}, overrides = {}) {
     maxBitrate: requestBitrate(overrides.maxBitrate, query.maxBitrate),
     maxFrameRate: positiveNumber(overrides.maxFrameRate),
     maxH264Level: positiveNumber(overrides.maxH264Level),
+    maxHevcLevel: positiveNumber(overrides.maxHevcLevel),
     projections,
     stereoLayouts: ['mono', 'side_by_side', 'top_bottom'],
     // A protocol route can ask for one view mode only (DeoVR's one-eye picture: derived_2d).

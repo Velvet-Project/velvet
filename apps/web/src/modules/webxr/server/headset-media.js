@@ -2,6 +2,7 @@
 // scripts, chapters and the cover. Encoders put the results in their own fields.
 import {
   DEOVR_HLS_MAX_BITRATE,
+  HEADSET_HLS_HDR_FORMATS,
   bitrateLimit,
   deovrDeviceProfile,
   directFrameRateFor,
@@ -66,16 +67,8 @@ export function headsetDirectOriginal(delivery, rendition, device = deovrDeviceP
 const VR_LADDER = [2880, 2160, 1440, 1080];
 const FLAT_LADDER = [720, 480];
 
-const isSDR = (rendition) => ['', 'sdr'].includes(lower(rendition?.hdrFormat));
-
-/**
- * Whether Core hands this headset the source video as it is (a copy) at full size. Core copies a
- * codec the headset decodes within its size limits, and converts everything else (a smaller
- * rung, a one-eye picture, HDR, a codec the headset lacks) to H.264 only (transcode/plan.go,
- * preferredVideoCodec). An H.264 source counts as converted here: it is held to H.264 level 5.2
- * either way.
- */
-const copiesSource = (rendition, mode, device, maxBitrate = DEOVR_HLS_MAX_BITRATE) => {
+// A full-size copy rung needs a compatible source within the sealed size and bitrate.
+const copiesSource = (rendition, mode, device, maxBitrate, hdrFormats = ['sdr']) => {
   const codec = DIRECT_CODECS.get(lower(rendition?.videoCodec));
   const width = Number(rendition?.width || 0);
   const height = Number(rendition?.height || 0);
@@ -84,7 +77,7 @@ const copiesSource = (rendition, mode, device, maxBitrate = DEOVR_HLS_MAX_BITRAT
     Boolean(codec) &&
     codec !== 'h264' &&
     mode !== 'mono' &&
-    isSDR(rendition) &&
+    hdrFormats.includes(lower(rendition?.hdrFormat) || 'sdr') &&
     bitrate <= maxBitrate &&
     device.videoCodecs.includes(PROFILE_CODECS[codec]) &&
     width > 0 &&
@@ -92,6 +85,35 @@ const copiesSource = (rendition, mode, device, maxBitrate = DEOVR_HLS_MAX_BITRAT
     height <= device.maxHeight
   );
 };
+
+// Core counts 8x8 blocks for HEVC levels and bounds conversions by the GPU's proven size class.
+function fitHevcRung(frame, device, fps) {
+  const { width, height } = frame;
+  const maxBlocks = Math.min(557_056, (device.maxHevcLevel === 60 ? 16_711_680 : 33_423_360) / fps);
+  const maxPixels = 8192 * 4096;
+  const longSide = Math.max(width, height);
+  let scale = Math.min(
+    1,
+    device.maxWidth / width,
+    device.maxHeight / height,
+    8192 / longSide,
+    Math.sqrt(Math.min(maxPixels, maxBlocks * 64) / (width * height))
+  );
+  while (scale > 0) {
+    const fitted = conversionSize(
+      width,
+      height,
+      Math.floor(width * scale),
+      Math.floor(height * scale)
+    );
+    if (fitted.width < 144 || fitted.height < 144 || fitsH264(fitted.width, fitted.height, fps)) {
+      return null;
+    }
+    if (Math.ceil(fitted.width / 8) * Math.ceil(fitted.height / 8) <= maxBlocks) return fitted;
+    scale = (Math.floor(longSide * scale) - 2) / longSide;
+  }
+  return null;
+}
 
 /**
  * The HLS ladder. Each rung has the picture DeoVR is told about (`width`, `height`), the box Core
@@ -102,7 +124,7 @@ const copiesSource = (rendition, mode, device, maxBitrate = DEOVR_HLS_MAX_BITRAT
  * frame rate (fitH264: a long side of at most 4096, at most 36,864 macroblocks, and at most
  * 2,073,600 macroblocks a second; the frame rate is kept and the picture shrinks), the headset's
  * frame, and the rung bitrate. Core copies the source on it when the headset decodes it as it is,
- * and converts it (to H.264, the only codec Core converts to) when it must: a smaller picture or
+ * and converts it (to HEVC on a proven GPU or H.264 within level 5.2) when it must: a smaller picture or
  * bitrate, a one-eye picture, HDR, or the account's policy. So the ladder always has a rung that
  * plays. Core keeps the source frame rate. The rate is frameRateFor's: the higher of the average
  * and the nominal rate, an older standard average, or, when unknown, 120 (VR, one eye) or 60
@@ -114,8 +136,10 @@ const copiesSource = (rendition, mode, device, maxBitrate = DEOVR_HLS_MAX_BITRAT
  *
  * A source the headset decodes that is past level 5.2 also gets a copy rung first, at its own
  * size. That rung is never offered H.264 (the HLS route leaves it out of the codecs for any rung
- * whose box allows a frame past level 5.2 at its frame rate), so Core copies it or refuses it, and
- * never converts it to H.264 the headset cannot decode. Then up to two smaller standard steps.
+ * whose box allows a frame past level 5.2 at its frame rate). Core can copy it, convert to HEVC
+ * on a proven GPU, or refuse. Then the H.264 ladder and its smaller standard steps.
+ *
+ * An 8K HEVC headset gets an HEVC-only conversion rung ahead of the fallback ladder when the source needs conversion.
  *
  * The rung bitrate is 80 Mbps, or less when the headset or the request asks for less.
  */
@@ -136,11 +160,7 @@ export function hlsRungs(
     bitrateLimit(device.maxBitrate),
     bitrateLimit(requested)
   );
-  // An H.264 source's rung box can let Core copy it unchanged, which, for level purposes, is
-  // offering the original: fit it at the rate a direct original is checked at (no recorded nominal
-  // rate: the unknown rate), so Core must scale, and so re-encode, whenever the source may be past
-  // level 5.2. Other sources, and a one-eye picture, are always
-  // encoded.
+  // A copied H.264 source needs the same conservative rate check as a direct original.
   const h264Copy = mode !== 'mono' && DIRECT_CODECS.get(lower(rendition?.videoCodec)) === 'h264';
   const fps = h264Copy ? directFrameRateFor(rendition, mode) : frameRateFor(rendition, mode);
   const sourceWidth = Number(rendition?.width || 0);
@@ -165,17 +185,17 @@ export function hlsRungs(
   // The picture Core delivers in a box, exactly as Core computes it: for one eye what its filters
   // produce (Core boxes the whole source frame first); otherwise its conversion size, which is
   // not always the box (5760 x 2880 in 2960 x 1480 is 2958 x 1478).
-  const picture = (boxHeight) =>
+  const picture = (boxWidth, boxHeight) =>
     mode === 'mono'
       ? derived2DOutputSize(
           frame.width,
           frame.height,
-          Math.min(sourceWidth, fitted.width),
+          Math.min(sourceWidth, boxWidth),
           Math.min(sourceHeight, boxHeight)
         )
-      : conversionSize(frame.width, frame.height, fitted.width, boxHeight);
+      : conversionSize(frame.width, frame.height, boxWidth, boxHeight);
   const rung = (boxHeight) => ({
-    ...picture(boxHeight),
+    ...picture(fitted.width, boxHeight),
     maxHeight: boxHeight,
     maxWidth: fitted.width,
     maxBitrate,
@@ -195,7 +215,29 @@ export function hlsRungs(
           },
         ]
       : [];
-  return [...copy, rung(fitted.height), ...steps].slice(0, 3);
+  const ladder = [...copy, rung(fitted.height), ...steps].slice(0, 3);
+  if (
+    copy.length ||
+    !(device.maxHevcLevel >= 60) ||
+    !device.videoCodecs.includes('hevc') ||
+    fitsH264(frame.width, frame.height, fps) ||
+    copiesSource(rendition, mode, device, maxBitrate, HEADSET_HLS_HDR_FORMATS)
+  ) {
+    return ladder;
+  }
+  const hevc = fitHevcRung(frame, device, fps);
+  if (!hevc) return ladder;
+  return [
+    {
+      ...picture(hevc.width, hevc.height),
+      maxWidth: hevc.width,
+      maxHeight: hevc.height,
+      maxBitrate,
+      fps,
+      hevcOnly: true,
+    },
+    ...ladder,
+  ];
 }
 
 const seekAsset = (rendition, type) =>

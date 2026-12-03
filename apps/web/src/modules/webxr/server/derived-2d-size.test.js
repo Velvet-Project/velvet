@@ -80,7 +80,7 @@ describe('derived 2D picture with a stored eye region, ported from Core', () => 
     }
   );
 
-  it('advertises the stored eye, not a half: a 0.49-wide eye is 2856 x 3280, not 2886 x 3246', () => {
+  it('advertises the stored eye in fallback rungs: a 0.49-wide eye is 2856 x 3280', () => {
     const quest3 = deovrDeviceProfile('quest3');
     for (const [width, height, layout, region] of [
       [7680, 4320, 'side_by_side', SBS_49],
@@ -91,7 +91,7 @@ describe('derived 2D picture with a stored eye region, ported from Core', () => 
         { videoCodec: 'hevc', width, height, bitrate: 60_000_000, frameRate: '30' },
         { flat: true, mode: 'mono', layout, eyeRegion: region, device: quest3 }
       );
-      for (const rung of rungs) {
+      for (const rung of rungs.filter((item) => !item.hevcOnly)) {
         const row = CORE_CUSTOM_EYE_CONTRACT.find(
           (entry) =>
             entry[0] === width &&
@@ -138,7 +138,7 @@ describe('derived 2D picture, ported from Core', () => {
     expect(scaleDecreaseSize(2500, 4800, 1600, 3000)).toEqual({ width: 1562, height: 3000 });
   });
 
-  it('advertises for every one-eye rung the picture Core produces in its sealed box', () => {
+  it('advertises for each one-eye fallback the picture Core produces in its sealed box', () => {
     const quest3 = deovrDeviceProfile('quest3');
     for (const [width, height, layout] of [
       [7680, 4320, 'side_by_side'],
@@ -151,7 +151,7 @@ describe('derived 2D picture, ported from Core', () => {
           { videoCodec: 'hevc', width, height, bitrate: 60_000_000, frameRate },
           { flat: true, mode: 'mono', layout, device: quest3 }
         );
-        for (const rung of rungs) {
+        for (const rung of rungs.filter((item) => !item.hevcOnly)) {
           const row = CORE_CONTRACT.find(
             (entry) =>
               entry[0] === width &&
@@ -202,7 +202,7 @@ describe("an ordinary conversion's picture, ported from Core", () => {
     const quest3 = deovrDeviceProfile('quest3');
     // 5760 x 2880 H.264 without a recorded nominal rate: the box is 2960 x 1480 (120 fps), and
     // Core produces 2958 x 1478.
-    const [top] = hlsRungs(
+    const [, top] = hlsRungs(
       { videoCodec: 'h264', width: 5760, height: 2880, bitrate: 40_000_000, frameRate: '60/1' },
       { device: quest3 }
     );

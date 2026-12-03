@@ -11,6 +11,7 @@ import (
 
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
+	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
 
 func TestPlaybackEncodeProbeDecodesOnTheCPUAndUploadsToTheEncoder(t *testing.T) {
@@ -95,16 +96,18 @@ func TestAFailedPlaybackEncodeProbeOnlyWithholdsTheFallback(t *testing.T) {
 			run := prober.run
 			prober.run = func(ctx context.Context, generator ffmpegGenerator, operation hwgraph.Operation,
 				work graphWorkload, directory string) error {
-				mu.Lock()
-				order = append(order, operation)
-				mu.Unlock()
+				if generator.outputCodec != transcode.CodecHEVC {
+					mu.Lock()
+					order = append(order, operation)
+					mu.Unlock()
+				}
 				return run(ctx, generator, operation, work, directory)
 			}
+			key := hardwarestall.DeviceKey(fakeIntel.Backend, fakeIntel.RuntimeSelector)
 			service.WarmGraphProbes(context.Background())
-			waitFor(t, func() bool { return fake.count("vaapi/playback_encode") > 0 })
+			waitFor(t, func() bool { return shared.DeviceRecovered(key) })
 			_ = service.CloseGraphProbes() // waits for the warm-up's probes
 
-			key := hardwarestall.DeviceKey(fakeIntel.Backend, fakeIntel.RuntimeSelector)
 			if fake.count("vaapi/playback_encode") != 1 {
 				t.Fatalf("the CPU-decode probe ran %d times; want once", fake.count("vaapi/playback_encode"))
 			}
@@ -264,9 +267,11 @@ func TestPlaybackEncodeProbeUsesTheTranscodeProbesMode(t *testing.T) {
 	modes := map[hwgraph.Operation][]string{}
 	prober.run = func(_ context.Context, generator ffmpegGenerator, operation hwgraph.Operation, _ graphWorkload,
 		_ string) error {
-		mu.Lock()
-		modes[operation] = append(modes[operation], generator.encodeMode)
-		mu.Unlock()
+		if generator.outputCodec != transcode.CodecHEVC {
+			mu.Lock()
+			modes[operation] = append(modes[operation], generator.encodeMode)
+			mu.Unlock()
+		}
 		if operation == hwgraph.PlaybackTranscode && generator.encodeMode != "low_power_on" {
 			return fmt.Errorf("%w: refused", errEncoderOpen)
 		}

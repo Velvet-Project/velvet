@@ -516,3 +516,17 @@ func TestHLSByteRangeContinuesOnlyThePreviousSegmentOfTheSameFile(t *testing.T) 
 		t.Fatal("an implicit offset after a whole-file segment was accepted")
 	}
 }
+
+func TestDeliveredHEVCLevelIsReadOnItsOwnScale(t *testing.T) {
+	plan := transcode.Plan{Video: transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "hevc"},
+		OutputLevel: "5.1", LevelCeiling: "5.1"}
+	if err := deliveredLevelWithin(plan, 153); err != nil {
+		t.Fatalf("level 5.1 (153) failed a 5.1 ceiling: %v", err)
+	}
+	if err := deliveredLevelWithin(plan, 156); err == nil || !strings.Contains(err.Error(), "HEVC") {
+		t.Fatalf("level 5.2 passed, or the error does not name HEVC: %v", err)
+	}
+	if !playbackCodecMatches("hevc", "hevc") || !playbackCodecMatches("hvc1", "HEVC") || playbackCodecMatches("h264", "hevc") {
+		t.Fatal("HEVC codec matching")
+	}
+}

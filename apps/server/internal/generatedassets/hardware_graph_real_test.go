@@ -2,6 +2,7 @@ package generatedassets
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
+	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
 
 // requireHardwareEnv makes a host without a sensed GPU fail the real-GPU
@@ -253,4 +255,17 @@ func loggingFFmpeg(t *testing.T, ffmpeg string) (string, func() []string) {
 		}
 		return strings.Split(strings.TrimSpace(string(payload)), "\n")
 	}
+}
+
+// TestHEVCProbeRunsOnTheRealGPU proves the probe opens the hardware encoder and can measure its speed.
+func TestHEVCProbeRunsOnTheRealGPU(t *testing.T) {
+	generator, ffmpeg := realHardwareGenerator(t)
+	prober := newGraphProber(ffmpeg, generator.probePath, t.TempDir())
+	t.Cleanup(func() { _ = prober.close() })
+	class, err := prober.runHEVCClasses(context.Background(), generator.withOutputCodec(transcode.CodecHEVC),
+		hwgraph.PlaybackTranscode)
+	if err != nil && !errors.Is(err, errBelowRealTime) {
+		t.Fatalf("HEVC probe failed for a reason other than speed: %v", err)
+	}
+	t.Logf("HEVC size class on %s: %s", generator.hwaccel, class)
 }

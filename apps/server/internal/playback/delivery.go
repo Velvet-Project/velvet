@@ -104,6 +104,8 @@ type DeliveryConfig struct {
 	// CPUDecodeReady reports whether a device passed its CPU-decode GPU-encode
 	// probe; nil means never.
 	CPUDecodeReady func(executor, selector string) bool
+	// HEVCClass reports the HEVC size class each device proved for each playback graph.
+	HEVCClass func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass
 }
 
 type CapabilityResultRecorder interface {
@@ -431,7 +433,12 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 	}
 	defer os.RemoveAll(stageRoot)
 	defer forgetStage(stageRoot)
-	key := playbackPackageKey(work)
+	var key string
+	if flight == nil {
+		key = playbackPackageKey(work)
+	} else {
+		key = flight.packageKey
+	}
 	if key != "" {
 		unlock, err := lockPackage(ctx, filepath.Join(service.config.PersistentRoot, "playback-packages", key))
 		if err != nil {
@@ -816,6 +823,14 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 		publisher = publishers[0]
 	}
 	hardware := hardwareTranscode(session)
+	validateHardwareOutput := func() error {
+		validated := session
+		if publisher != nil && publisher.vod != nil {
+			// The completed on-demand playlist covers the whole title.
+			validated.StartPositionMS = 0
+		}
+		return service.validateHLSPackage(ctx, outputRoot, validated, 0)
+	}
 	inSoftware := func(cause fallbackCause) (bool, error) {
 		slog.Info("playback transcodes in software", "executor", session.Executor, "cause", cause.String())
 		fallback := service.beginSoftwareFallback(session, publisher)
@@ -837,7 +852,7 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 		slog.Info("playback decodes on the CPU and encodes on the GPU", "executor", session.Executor, "cause", cause.String())
 		err := service.invokeFFmpegExecutor(ctx, input, outputRoot, session, session.Executor, decodeOnCPU, publishers...)
 		if err == nil {
-			err = service.validateHLSPackage(ctx, outputRoot, session, 0)
+			err = validateHardwareOutput()
 		}
 		if err == nil {
 			if cause.remembered() {
@@ -875,28 +890,19 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 		}
 		return causeFileQuarantined
 	}
-	if hardware && service.hardwareRefused(session) {
-		// The session chose the GPU before a stall opened the breaker, or
-		// before its file went on the GPU quarantine list.
-		slog.Info("hardware stall breaker open or file quarantined; playback falls back from GPU decode",
-			"executor", session.Executor)
-		return fallBackFrom(refusedCause())
-	}
 	if !hardware {
 		return false, service.invokeFFmpegExecutor(ctx, input, outputRoot, session, "software", decodeOnDevice, publishers...)
 	}
-	// Known before any GPU decode: a recent session of the file on this device
-	// found its working path, or the GPU's decoder is not trusted with it.
-	if site, ok := service.workingPaths().lookup(session); ok {
-		if site == decodeInSoftware {
-			return inSoftware(causeRemembered)
-		}
-		if site == decodeOnCPU && service.cpuDecodeReady(session) {
-			return onCPUDecode(causeRemembered)
-		}
+	start := service.hardwareStart(session)
+	switch start.site {
+	case decodeInSoftware:
+		return inSoftware(start.cause)
+	case decodeOnCPU:
+		return onCPUDecode(start.cause)
 	}
-	if playbackStreamPlan(session).GPUDecodeUnsupported && service.cpuDecodeReady(session) {
-		return onCPUDecode(causeSourceUnsupported)
+	// A CPU-decode flight keeps that route even if quarantine or a remembered path expires while waiting.
+	if publisher != nil && publisher.broadcast != nil && publisher.broadcast.start.site == decodeOnCPU {
+		return fallBackFrom(publisher.broadcast.start.cause)
 	}
 	releaseSlot, slotErr := service.acquireDecodeSlot(ctx, session)
 	if slotErr != nil {
@@ -924,11 +930,7 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 	// The software fallback below needs no GPU slot.
 	releaseSlot()
 	if hardwareErr == nil {
-		validated := session
-		if publisher != nil && publisher.vod != nil {
-			validated.StartPositionMS = 0
-		}
-		hardwareErr = service.validateHLSPackage(ctx, outputRoot, validated, 0)
+		hardwareErr = validateHardwareOutput()
 	}
 	if hardwareErr == nil {
 		if service.config.CapabilityResults != nil && session.CapabilityKey != "" {
@@ -1056,8 +1058,7 @@ func hlsDurationWithin(observed, expected float64) bool {
 }
 
 func playbackCodecMatches(observed, planned string) bool {
-	observed, planned = strings.ToLower(strings.TrimSpace(observed)), strings.ToLower(strings.TrimSpace(planned))
-	return observed == planned || planned == "h264" && observed == "avc1" || planned == "aac" && observed == "aac"
+	return transcode.VideoCodecMatches(observed, planned)
 }
 
 func (service *DeliveryService) validateHLSPackage(ctx context.Context, root string, session storage.PlaybackSession,
@@ -1210,6 +1211,9 @@ func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input,
 					filters = append(filters, fmt.Sprintf("scale=w='min(iw,%d)':h='min(ih,%d)':force_original_aspect_ratio=decrease:force_divisible_by=2",
 						plan.ExpectedWidth, plan.ExpectedHeight))
 				}
+				if transcode.HEVCOutput(plan) {
+					filters = append(filters, transcode.HEVCMemoryFormat(executor)...)
+				}
 				if cpuDecode {
 					filters = append(filters, graph.UploadFilters()...)
 				} else {
@@ -1219,8 +1223,8 @@ func (service *DeliveryService) invokeFFmpegExecutor(ctx context.Context, input,
 			if len(filters) > 0 {
 				arguments = append(arguments, "-vf", strings.Join(filters, ","))
 			}
-			videoEncoder, extraEncoderArguments, err := transcode.VideoEncoder(executor, session.ExecutorDevice, true,
-				service.encodeMode(executor, session.ExecutorDevice))
+			videoEncoder, extraEncoderArguments, err := transcode.VideoEncoderFor(plan.Video.OutputCodec, executor,
+				session.ExecutorDevice, true, service.encodeMode(executor, session.ExecutorDevice))
 			if err != nil {
 				return nil, err
 			}

@@ -13,7 +13,7 @@
 //     runs on the CPU, and the graph's Notes say why.
 //   - Crop (stereo eyes, seek video eyes) on the GPU where the scaler honors
 //     a crop, else on the CPU after the GPU downscale, on the small frame.
-//   - Encode playback on the backend's hardware H.264 encoder; small
+//   - Encode playback on the backend's hardware H.264 or HEVC encoder; small
 //     generated assets (previews, sprites, covers, seek video) encode on the
 //     CPU, the same recipe on every backend.
 //
@@ -133,6 +133,8 @@ type backendSpec struct {
 	cropScaler string
 	// encoder is the backend's H.264 encoder for playback.
 	encoder string
+	// hevcEncoder is the backend's HEVC encoder for playback.
+	hevcEncoder string
 	// decodeLimits are the source layouts its decoder is trusted with.
 	decodeLimits map[string]decodeLimit
 }
@@ -157,20 +159,20 @@ var (
 var table = map[Backend]backendSpec{
 	NVIDIA: {hwaccel: "cuda", outputFormat: "cuda", deviceFlag: "-hwaccel_device",
 		scalers: []string{"scale_cuda", "scale_npp"}, fitOptions: true, formatOption: true,
-		encoder: "h264_nvenc", decodeLimits: commonLimits},
+		encoder: "h264_nvenc", hevcEncoder: "hevc_nvenc", decodeLimits: commonLimits},
 	VAAPI: {hwaccel: "vaapi", outputFormat: "vaapi", deviceFlag: "-hwaccel_device",
 		scalers: []string{"scale_vaapi"}, fitOptions: true, formatOption: true, cropFrames: true,
-		encoder: "h264_vaapi", decodeLimits: commonLimits},
+		encoder: "h264_vaapi", hevcEncoder: "hevc_vaapi", decodeLimits: commonLimits},
 	QSV: {hwaccel: "qsv", outputFormat: "qsv", deviceFlag: "-qsv_device",
 		scalers: []string{"vpp_qsv", "scale_qsv"}, formatOption: true, cropScaler: "vpp_qsv",
-		encoder: "h264_qsv", decodeLimits: commonLimits},
+		encoder: "h264_qsv", hevcEncoder: "hevc_qsv", decodeLimits: commonLimits},
 	VideoToolbox: {hwaccel: "videotoolbox", outputFormat: "videotoolbox_vld",
-		scalers: []string{"scale_vt"}, cropFrames: true, encoder: "h264_videotoolbox", decodeLimits: commonLimits},
+		scalers: []string{"scale_vt"}, cropFrames: true, encoder: "h264_videotoolbox", hevcEncoder: "hevc_videotoolbox", decodeLimits: commonLimits},
 	AMF: {hwaccel: "d3d11va", deviceFlag: "-hwaccel_device",
 		noScaler: "no D3D11 scaler in the table: d3d11va frames are copied off after decode and scaled on the CPU",
-		encoder:  "h264_amf", decodeLimits: commonLimits},
+		encoder:  "h264_amf", hevcEncoder: "hevc_amf", decodeLimits: commonLimits},
 	V4L2M2M: {noScaler: "v4l2m2m decoders return frames in memory: scale on the CPU",
-		encoder: "h264_v4l2m2m", decodeLimits: armLimits},
+		encoder: "h264_v4l2m2m", hevcEncoder: "hevc_v4l2m2m", decodeLimits: armLimits},
 }
 
 // Build is what one FFmpeg build offers. The zero value (AnyBuild) is an
@@ -259,9 +261,13 @@ type Graph struct {
 	decoder string
 }
 
-// Plan is operation's graph on backend's device (its runtime selector),
-// given what build offers and what is known of the source.
+// Plan selects the operation graph with H.264 playback output for the given device, build, and source.
 func Plan(backend Backend, device string, operation Operation, build Build, source Source) Graph {
+	return PlanOutput(backend, device, operation, build, source, "h264")
+}
+
+// PlanOutput is Plan with playback encoding to codec ("h264" or "hevc").
+func PlanOutput(backend Backend, device string, operation Operation, build Build, source Source, codec string) Graph {
 	graph := Graph{Backend: backend, Device: device, Operation: operation, Decode: CPU, Scale: CPU,
 		Crop: None, Encode: CPU, source: source}
 	if operation == StereoEyeCrop || operation == SeekVideo {
@@ -302,10 +308,14 @@ func Plan(backend Backend, device string, operation Operation, build Build, sour
 
 	// Encode.
 	if operation == PlaybackTranscode || operation == PlaybackEncode {
-		if build.HasEncoder(spec.encoder) {
-			graph.Encode, graph.Encoder = GPU, spec.encoder
-		} else {
-			note("encode: %s is missing from this FFmpeg build; encode with libx264", spec.encoder)
+		encoder := PlaybackEncoder(backend, codec)
+		switch {
+		case encoder != "" && build.HasEncoder(encoder):
+			graph.Encode, graph.Encoder = GPU, encoder
+		case codec == "hevc":
+			note("encode: %s is missing from this FFmpeg build; this device converts to H.264 only", encoder)
+		default:
+			note("encode: %s is missing from this FFmpeg build; encode with libx264", encoder)
 		}
 	} else if operation == PHashFrame {
 		graph.Encode = None
@@ -635,7 +645,18 @@ func clamp(value, low, high int64) int64 {
 }
 
 // HardwareEncoder is backend's H.264 playback encoder, "" for software.
-func HardwareEncoder(backend Backend) string { return table[backend].encoder }
+func HardwareEncoder(backend Backend) string { return PlaybackEncoder(backend, "h264") }
+
+// PlaybackEncoder is backend's hardware playback encoder for codec, "" when it has none.
+func PlaybackEncoder(backend Backend, codec string) string {
+	switch codec {
+	case "", "h264":
+		return table[backend].encoder
+	case "hevc":
+		return table[backend].hevcEncoder
+	}
+	return ""
+}
 
 // EncodeMode is one way of opening a backend's hardware H.264 encoder. Some
 // drivers refuse an encoder's defaults and accept it in another mode: on an

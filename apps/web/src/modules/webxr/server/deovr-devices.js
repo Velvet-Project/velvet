@@ -1,3 +1,5 @@
+export const HEADSET_HLS_HDR_FORMATS = Object.freeze(['sdr', 'hdr10', 'hlg']);
+
 /**
  * What the headset running DeoVR decodes, from its User-Agent.
  *
@@ -6,6 +8,7 @@
  * (no AV1 yet) for Windows; and gives no per-headset resolution limits and no User-Agent format.
  * The size limits below are the decoders' published ceilings (XR2 Gen 1 and Gen 2, Apple M2,
  * desktop GPUs). H.264 stays at 4096 wide everywhere (level 5.2).
+ * HEVC levels times 10 bound Core's conversions to 8K60 (61), 8K30 (60), or the unknown profile (51).
  *
  * An unrecognized User-Agent gets the conservative profile: H.264 and HEVC, no AV1, 5.7K.
  * The profile decides which originals the video JSON offers and what each HLS rung asks Core
@@ -17,23 +20,50 @@ export const DEOVR_DEVICE_PROFILES = Object.freeze({
     videoCodecs: ['h264', 'hevc', 'vp9', 'av1'],
     maxWidth: 8192,
     maxHeight: 8192,
+    maxHevcLevel: 61,
   },
   quest2: {
     name: 'Quest 2',
     videoCodecs: ['h264', 'hevc', 'vp9'],
     maxWidth: 8192,
     maxHeight: 4096,
+    maxHevcLevel: 60,
   },
   questpro: {
     name: 'Quest Pro',
     videoCodecs: ['h264', 'hevc', 'vp9'],
     maxWidth: 8192,
     maxHeight: 4096,
+    maxHevcLevel: 60,
   },
-  pico4: { name: 'Pico 4', videoCodecs: ['h264', 'hevc', 'vp9'], maxWidth: 8192, maxHeight: 4096 },
-  visionos: { name: 'Vision Pro', videoCodecs: ['h264', 'hevc'], maxWidth: 8192, maxHeight: 8192 },
-  windows: { name: 'Windows PC', videoCodecs: ['h264', 'hevc'], maxWidth: 8192, maxHeight: 8192 },
-  unknown: { name: 'Unknown', videoCodecs: ['h264', 'hevc'], maxWidth: 5760, maxHeight: 5760 },
+  pico4: {
+    name: 'Pico 4',
+    videoCodecs: ['h264', 'hevc', 'vp9'],
+    maxWidth: 8192,
+    maxHeight: 4096,
+    maxHevcLevel: 60,
+  },
+  visionos: {
+    name: 'Vision Pro',
+    videoCodecs: ['h264', 'hevc'],
+    maxWidth: 8192,
+    maxHeight: 8192,
+    maxHevcLevel: 61,
+  },
+  windows: {
+    name: 'Windows PC',
+    videoCodecs: ['h264', 'hevc'],
+    maxWidth: 8192,
+    maxHeight: 8192,
+    maxHevcLevel: 61,
+  },
+  unknown: {
+    name: 'Unknown',
+    videoCodecs: ['h264', 'hevc'],
+    maxWidth: 5760,
+    maxHeight: 5760,
+    maxHevcLevel: 51,
+  },
 });
 
 // What every headset decodes of H.264: level 5.2. Its limits are a long side of at most 4096

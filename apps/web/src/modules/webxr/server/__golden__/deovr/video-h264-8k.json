@@ -14,6 +14,12 @@
         "name": "hls",
         "videoSources": [
           {
+            "resolution": 4096,
+            "height": 4096,
+            "width": 8192,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/4096/equirectangular_180/immersive/quest3/master.m3u8"
+          },
+          {
             "resolution": 2048,
             "height": 2048,
             "width": 4096,
@@ -84,6 +90,12 @@
       {
         "name": "hls",
         "videoSources": [
+          {
+            "resolution": 2984,
+            "height": 2984,
+            "width": 5968,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2984/equirectangular_180/immersive/quest2/master.m3u8"
+          },
           {
             "resolution": 2048,
             "height": 2048,
@@ -156,6 +168,12 @@
         "name": "hls",
         "videoSources": [
           {
+            "resolution": 2984,
+            "height": 2984,
+            "width": 5968,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2984/equirectangular_180/immersive/questpro/master.m3u8"
+          },
+          {
             "resolution": 2048,
             "height": 2048,
             "width": 4096,
@@ -226,6 +244,12 @@
       {
         "name": "hls",
         "videoSources": [
+          {
+            "resolution": 2984,
+            "height": 2984,
+            "width": 5968,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2984/equirectangular_180/immersive/pico4/master.m3u8"
+          },
           {
             "resolution": 2048,
             "height": 2048,
@@ -298,6 +322,12 @@
         "name": "hls",
         "videoSources": [
           {
+            "resolution": 4096,
+            "height": 4096,
+            "width": 8192,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/4096/equirectangular_180/immersive/visionos/master.m3u8"
+          },
+          {
             "resolution": 2048,
             "height": 2048,
             "width": 4096,
@@ -368,6 +398,12 @@
       {
         "name": "hls",
         "videoSources": [
+          {
+            "resolution": 4096,
+            "height": 4096,
+            "width": 8192,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/4096/equirectangular_180/immersive/windows/master.m3u8"
+          },
           {
             "resolution": 2048,
             "height": 2048,
@@ -581,6 +617,12 @@
       {
         "name": "hls",
         "videoSources": [
+          {
+            "resolution": 4096,
+            "height": 4096,
+            "width": 8192,
+            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/4096/equirectangular_180/immersive/quest3/master.m3u8"
+          },
           {
             "resolution": 2048,
             "height": 2048,

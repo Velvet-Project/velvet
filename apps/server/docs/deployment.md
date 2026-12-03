@@ -428,6 +428,10 @@ and operation is pinned in `internal/generatedassets/testdata/gpu_graph_table.go
 Before a graph is used on a device it runs once on a one-frame synthetic clip; the result is kept
 per FFmpeg build, device and operation in memory, and a failed probe disables only that graph on
 that device (retried after an hour).
+
+Each GPU's playback graphs are also probed for HEVC: two seconds of 8192x4096, then 4096x2160,
+must encode at real time or faster. A client that plays HEVC gets HEVC conversions up to the
+largest size that passed; with none, conversions stay H.264. Software conversions are always H.264.
 Some drivers refuse a hardware encoder with FFmpeg's default settings but accept it in another
 mode. For example, on an Intel Raptor Lake iGPU `h264_qsv` refuses to open with the defaults and
 opens with `-low_power 1`. Velvet does not hard-code a mode. The playback probe tries the

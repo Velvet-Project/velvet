@@ -345,9 +345,15 @@ func softwareFallbackSession(session storage.PlaybackSession) storage.PlaybackSe
 		return fallback
 	}
 	capped := plan
-	transcode.FitH264Level(&capped, quarantinedSoftwareLevel, capped.ExpectedFrameRate)
-	if capped.ExpectedWidth == plan.ExpectedWidth && capped.ExpectedHeight == plan.ExpectedHeight &&
-		capped.OutputLevel == plan.OutputLevel && capped.ExpectedBitrate == plan.ExpectedBitrate {
+	if transcode.HEVCOutput(plan) {
+		// Software encodes H.264 only.
+		transcode.PlanAsH264(&capped, quarantinedSoftwareLevel, capped.ExpectedFrameRate)
+	} else {
+		transcode.FitH264Level(&capped, quarantinedSoftwareLevel, capped.ExpectedFrameRate)
+	}
+	if capped.Video.OutputCodec == plan.Video.OutputCodec && capped.ExpectedWidth == plan.ExpectedWidth &&
+		capped.ExpectedHeight == plan.ExpectedHeight && capped.OutputLevel == plan.OutputLevel &&
+		capped.ExpectedBitrate == plan.ExpectedBitrate {
 		return fallback
 	}
 	if encoded, err := json.Marshal(capped); err == nil {

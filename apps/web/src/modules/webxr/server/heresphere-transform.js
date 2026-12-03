@@ -207,7 +207,13 @@ function heresphereMedia(
         scene.id,
         rendition.id,
         rung.maxHeight,
-        { ...stream, maxWidth: rung.maxWidth, maxBitrate: rung.maxBitrate, fps: rung.fps },
+        {
+          ...stream,
+          maxWidth: rung.maxWidth,
+          maxBitrate: rung.maxBitrate,
+          fps: rung.fps,
+          ...(rung.hevcOnly ? { hevcOnly: true } : {}),
+        },
         grant
       ),
     })),

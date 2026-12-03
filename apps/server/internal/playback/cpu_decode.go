@@ -5,7 +5,9 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
+	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
+	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
 
 // decodeSite is where a hardware session's decode runs.
@@ -79,9 +81,75 @@ func cpuDecodeFirst(cause fallbackCause, ready bool) bool {
 	return false
 }
 
+// startsOnCPU keeps planner and delivery on the same graph for sources that need CPU decoding.
+func startsOnCPU(unsupported, quarantined, ready bool) bool {
+	return (unsupported || quarantined) && ready
+}
+
+func deviceCPUDecodeReady(ready func(string, string) bool, executor, selector string) bool {
+	return ready != nil && ready(executor, selector)
+}
+
 func (service *DeliveryService) cpuDecodeReady(session storage.PlaybackSession) bool {
-	ready := service.config.CPUDecodeReady
-	return ready != nil && ready(session.Executor, session.ExecutorDevice)
+	return deviceCPUDecodeReady(service.config.CPUDecodeReady, session.Executor, session.ExecutorDevice) &&
+		service.cpuDecodeFits(session, playbackStreamPlan(session))
+}
+
+// cpuDecodeFits checks that switching graphs preserves the session's HEVC output.
+func (service *DeliveryService) cpuDecodeFits(session storage.PlaybackSession, plan transcode.Plan) bool {
+	if !transcode.HEVCOutput(plan) {
+		return true
+	}
+	class := service.config.HEVCClass
+	return class != nil &&
+		class(session.Executor, session.ExecutorDevice, hwgraph.PlaybackEncode).Holds(plan.ExpectedWidth, plan.ExpectedHeight, plan.HEVCFrameRate())
+}
+
+type hardwareStart struct {
+	site  decodeSite
+	cause fallbackCause
+}
+
+func (start hardwareStart) refused() bool {
+	return start.site == decodeInSoftware && (start.cause == causeDevicePaused || start.cause == causeFileQuarantined)
+}
+
+// hardwareStart selects the initial graph before admission or FFmpeg startup.
+func (service *DeliveryService) hardwareStart(session storage.PlaybackSession) hardwareStart {
+	if service.config.HardwareStall.Open(hardwarestall.DeviceKey(session.Executor, session.ExecutorDevice)) {
+		return hardwareStart{decodeInSoftware, causeDevicePaused}
+	}
+	plan := playbackStreamPlan(session)
+	quarantined := service.config.HardwareStall.FileExcluded(session.BlobID)
+	cause := causeSourceUnsupported
+	if quarantined {
+		cause = causeFileQuarantined
+	} else if site, ok := service.workingPaths().lookup(session); ok {
+		if site == decodeInSoftware {
+			return hardwareStart{decodeInSoftware, causeRemembered}
+		}
+		if site == decodeOnCPU {
+			if service.cpuDecodeReady(session) {
+				return hardwareStart{decodeOnCPU, causeRemembered}
+			}
+			if transcode.HEVCOutput(plan) {
+				return hardwareStart{decodeInSoftware, causeRemembered}
+			}
+		}
+	}
+	if plan.GPUDecodeUnsupported || quarantined {
+		ready := deviceCPUDecodeReady(service.config.CPUDecodeReady, session.Executor, session.ExecutorDevice)
+		if startsOnCPU(plan.GPUDecodeUnsupported, quarantined, ready) {
+			if service.cpuDecodeFits(session, plan) {
+				return hardwareStart{decodeOnCPU, cause}
+			}
+			return hardwareStart{decodeInSoftware, cause}
+		}
+		if quarantined {
+			return hardwareStart{decodeInSoftware, cause}
+		}
+	}
+	return hardwareStart{site: decodeOnDevice}
 }
 
 // workingPathLifetime is how long a file's working fallback is reused before

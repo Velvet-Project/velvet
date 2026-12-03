@@ -350,7 +350,7 @@ func renditionBlock(blocks map[storage.DirectPlayFailureKey]blockedCopy, renditi
 	return blockedCopy{planReason: block.planReason, extraReasons: []string{transcode.ReasonClientRequested}}, true, adjusted
 }
 
-// fitHardwareLevel keeps a hardware conversion within H.264 level 5.2 and at
+// fitHardwareLevel keeps a hardware H.264 conversion within level 5.2 and at
 // a level the encoder can be told (transcode.FitHardwareLevel). When the
 // encoder cannot produce the plan within the client's ceiling, the session is
 // encoded in software instead.

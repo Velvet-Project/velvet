@@ -105,7 +105,7 @@ describe('DeoVR immersive playback', () => {
     });
     const req = {
       method: 'GET',
-      query: { maxFrameRate: '120', maxH264Level: '62' },
+      query: { maxFrameRate: '120', maxH264Level: '62', maxHevcLevel: '62' },
       headers: {},
       deovrUser: { userId: 'u', coreHeaders: owner },
     };
@@ -115,10 +115,17 @@ describe('DeoVR immersive playback', () => {
       maxHeight: 4096,
       maxFrameRate: 60,
       maxH264Level: 52,
+      maxHevcLevel: 61,
     });
     expect(plans[0]).toMatchObject({
       renditionId: 'rendition-8k',
-      capabilities: { maxWidth: 8192, maxHeight: 4096, maxFrameRate: 60, maxH264Level: 52 },
+      capabilities: {
+        maxWidth: 8192,
+        maxHeight: 4096,
+        maxFrameRate: 60,
+        maxH264Level: 52,
+        maxHevcLevel: 61,
+      },
     });
 
     // A fisheye rung names its projection and asks for immersive playback as a spatial VR player.

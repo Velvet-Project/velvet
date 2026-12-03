@@ -2045,6 +2045,10 @@ export type PlaybackClientCapabilities = {
    * Highest H.264 level the client decodes, as level_idc (52 is level 5.2). An H.264 conversion fits this level, frame rate and bitrate included, and is encoded at the lowest level that holds it. 0 or absent means 5.2, whatever the frame limits; only a declared level above 5.2 allows a larger conversion. A hardware-encoded conversion stays within 5.2.
    */
   maxH264Level?: number;
+  /**
+   * Highest HEVC Main-tier level the client decodes, as the level times 10 (51 is level 5.1, 61 is 6.1). It applies when videoCodecs lists hevc: a conversion is HEVC when the server's GPU proved HEVC encoding, fitted to this level and to the largest frame that GPU encodes at real time; otherwise it is H.264. 0 or absent means 5.1 (about 4096x2160).
+   */
+  maxHevcLevel?: number;
   projections: Array<string>;
   stereoLayouts: Array<string>;
   vrViewModes: Array<'immersive' | 'viewport_2d'>;

@@ -273,6 +273,7 @@ describe('DeoVR protocol routes', () => {
       maxBitrate: 80_000_000,
       maxFrameRate: 60,
       maxH264Level: 52,
+      maxHevcLevel: 51,
       videoCodecs: ['h264', 'hevc'],
       binding: expect.stringContaining(`deovr-v2\n${sceneId}\n`),
       projection: 'equirectangular_180',
@@ -636,6 +637,7 @@ describe('DeoVR protocol routes', () => {
         maxBitrate: 80_000_000,
         maxFrameRate: 60,
         maxH264Level: 52,
+        maxHevcLevel: 61,
         videoCodecs: ['h264', 'hevc', 'vp9', 'av1'],
         binding: expect.any(String),
         projection: overrides.projection || 'equirectangular_180',
@@ -737,57 +739,112 @@ describe('DeoVR protocol routes', () => {
     expect(playback.streamScene).not.toHaveBeenCalled();
   });
 
-  it('never offers Core H.264 on a full-width rung, and seals its bitrate', async () => {
-    const quest2 = { headers: { 'User-Agent': 'DeoVR/13.9 (Linux; Android 12; Quest 2)' } };
-    // An 8192 HEVC source at 80 Mbps is a copy rung; at 120 Mbps it is converted at 4096.
-    for (const [bitrate, topWidth] of [
-      [80_000_000, 8192],
-      [120_000_000, 4096],
-    ]) {
-      const variant = structuredClone(scene);
-      Object.assign(variant.editions[0].presentations[0].renditions[0], {
-        width: 8192,
-        height: 4096,
-        bitrate,
+  it('keeps the copy codecs on a full-width Quest 2 source and seals its bitrate', async () => {
+    const variant = structuredClone(scene);
+    Object.assign(variant.editions[0].presentations[0].renditions[0], {
+      width: 8192,
+      height: 4096,
+      bitrate: 80_000_000,
+    });
+    catalog.getSceneDetails.mockResolvedValue({ scene: variant, summary, markers: [] });
+    const headers = { 'User-Agent': 'DeoVR/13.9 (Linux; Android 12; Quest 2)' };
+    const video = await get(`/deovr/video/${sceneId}?token=${credential()}`, { headers });
+    const rungs = video.body.encodings.find((encoding) => encoding.name === 'hls').videoSources;
+    for (const [index, source] of rungs.entries()) {
+      const edited = new URL(source.url);
+      edited.searchParams.set('maxBitrate', '200000000');
+      expect((await get(edited.toString())).status).toBe(200);
+      expect(playback.streamScene.mock.lastCall[3]).toMatchObject({
+        maxBitrate: 80_000_000,
+        maxWidth: index === 0 ? 8192 : 4096,
+        maxHevcLevel: 60,
+        videoCodecs: index === 0 ? ['hevc', 'vp9'] : ['h264', 'hevc', 'vp9'],
       });
-      catalog.getSceneDetails.mockResolvedValue({ scene: variant, summary, markers: [] });
-      const video = await get(`/deovr/video/${sceneId}?token=${credential()}`, quest2);
-      const rungs = video.body.encodings.find((encoding) => encoding.name === 'hls').videoSources;
-      for (const [index, source] of rungs.entries()) {
-        // An edited bitrate in the query changes nothing: the grant seals it.
-        const edited = new URL(source.url);
-        edited.searchParams.set('maxBitrate', '200000000');
-        playback.streamScene.mockClear();
-        expect((await get(edited.toString())).status).toBe(200);
-        const options = playback.streamScene.mock.calls[0][3];
-        expect(options.maxBitrate).toBe(80_000_000);
-        expect(options.maxWidth).toBe(index === 0 ? topWidth : 4096);
-        // Wider than 4096, Core may only copy (or refuse), whatever the policy forces.
-        expect(options.videoCodecs.includes('h264')).toBe(options.maxWidth <= 4096);
-      }
     }
   });
 
-  it('asks Core for H.264 no wider than 4096 on every converted rung', async () => {
-    const quest2 = { headers: { 'User-Agent': 'DeoVR/13.9 (Linux; Android 12; Quest 2)' } };
-    for (const [rendition, headers, maxHeight] of [
-      [{ videoCodec: 'h264', width: 5760, height: 2880 }, quest3, 2048],
-      [{ videoCodec: 'av1', width: 8192, height: 4096 }, quest2, 2048],
-    ]) {
+  it.each([
+    ['Quest 3', 61, '60/1', { hdrFormat: 'dolby_vision' }, {}, [8192, 4096]],
+    ['Quest 2', 60, '30/1', { bitrate: 120_000_000 }, {}, [8192, 4096]],
+    ['Quest 2', 60, '60/1', { videoCodec: 'av1' }, {}, null],
+    [
+      'Quest 3',
+      61,
+      '60/1',
+      {},
+      { projection: 'rectilinear', eyeOrder: 'right_first' },
+      [4096, 4096],
+    ],
+    ['Unrecognized', 51, '60/1', { hdrFormat: 'dolby_vision' }, {}, null],
+  ])(
+    'fits the %s conversion ladder at HEVC level %i and %s fps',
+    async (headset, level, frameRate, sourceOverrides, presentationOverrides, fullSize) => {
       const variant = structuredClone(scene);
-      Object.assign(variant.editions[0].presentations[0].renditions[0], rendition);
+      const presentation = variant.editions[0].presentations[0];
+      Object.assign(presentation, presentationOverrides);
+      Object.assign(presentation.renditions[0], {
+        width: 8192,
+        height: 4096,
+        frameRate,
+        nominalFrameRate: frameRate,
+        ...sourceOverrides,
+      });
       catalog.getSceneDetails.mockResolvedValue({ scene: variant, summary, markers: [] });
-      const video = await get(`/deovr/video/${sceneId}?token=${credential()}`, headers);
-      expect(video.body.encodings.map((encoding) => encoding.name)).toEqual(['hls']);
-      for (const source of video.body.encodings[0].videoSources) {
-        playback.streamScene.mockClear();
-        expect((await get(source.url)).status).toBe(200);
-        expect(playback.streamScene.mock.calls[0][3].maxWidth).toBe(4096);
-        expect(source.width).toBeLessThanOrEqual(4096);
+      const headers = { 'User-Agent': `DeoVR/14.2 (${headset})` };
+      const video = await get(`/deovr/video/${sceneId}?token=${credential()}`, { headers });
+      const rungs = video.body.encodings.find((encoding) => encoding.name === 'hls').videoSources;
+      const fallbacks = [];
+      const hevc = [];
+      for (const source of rungs) {
+        const edited = new URL(source.url);
+        edited.searchParams.set('maxBitrate', '200000000');
+        edited.searchParams.set('hevcOnly', 'false');
+        expect((await get(edited.toString())).status).toBe(200);
+        const options = playback.streamScene.mock.lastCall[3];
+        expect(options).toMatchObject({ maxBitrate: 80_000_000, maxHevcLevel: level });
+        const size = [source.width, source.height];
+        if (options.videoCodecs.includes('h264')) {
+          fallbacks.push(size);
+        } else {
+          expect(options).toMatchObject({
+            maxWidth: source.width,
+            maxHeight: source.height,
+            maxH264Level: 0,
+            videoCodecs: ['hevc'],
+          });
+          hevc.push(size);
+        }
       }
-      expect(video.body.encodings[0].videoSources[0].height).toBe(maxHeight);
+      expect(fallbacks).toEqual(
+        presentationOverrides.projection
+          ? [
+              [2960, 2960],
+              [720, 720],
+              [480, 480],
+            ]
+          : [
+              [4096, 2048],
+              [2880, 1440],
+              [2160, 1080],
+            ]
+      );
+      if (level === 51) {
+        expect(hevc).toEqual([]);
+        return;
+      }
+      expect(hevc).toHaveLength(1);
+      expect([rungs[0].width, rungs[0].height]).toEqual(hevc[0]);
+      if (fullSize) {
+        expect(hevc[0]).toEqual(fullSize);
+      } else {
+        const [[width, height]] = hevc;
+        expect(width).toBeGreaterThan(4096);
+        expect(width).toBeLessThan(8192);
+        expect(width / height).toBeCloseTo(2, 2);
+        expect(Math.ceil(width / 8) * Math.ceil(height / 8) * 60).toBeLessThanOrEqual(16_711_680);
+      }
     }
-  });
+  );
 
   it("revokes a browser session's media grants when the session ends", async () => {
     sessionUser = { id: 'session-user' };
@@ -830,10 +887,10 @@ describe('DeoVR protocol routes', () => {
     });
   });
 
-  it('asks Core for portrait H.264 within 4096 tall, and a tall copy rung without H.264', async () => {
-    for (const [videoCodec, firstHasH264, firstHeight] of [
-      ['h264', true, 4096],
-      ['hevc', false, 7680],
+  it('offers portrait conversion and copy rungs above the 4096-tall H.264 limit', async () => {
+    for (const [videoCodec, topCodecs] of [
+      ['h264', ['hevc']],
+      ['hevc', ['hevc', 'vp9', 'av1']],
     ]) {
       const variant = structuredClone(scene);
       Object.assign(variant.editions[0].presentations[0], {
@@ -860,14 +917,13 @@ describe('DeoVR protocol routes', () => {
         const options = playback.streamScene.mock.calls[0][3];
         const hasH264 = options.videoCodecs.includes('h264');
         if (index === 0) {
-          expect(options.maxHeight).toBe(firstHeight);
-          expect(hasH264).toBe(firstHasH264);
+          expect(options.maxHeight).toBe(7680);
+          expect(options.videoCodecs).toEqual(topCodecs);
         }
         // H.264 is offered only when both sides are within 4096.
         expect(hasH264).toBe(Math.max(options.maxWidth, options.maxHeight) <= 4096);
       }
-      // Every ladder has a rung Core may convert.
-      expect(rungs.some((source) => source.height <= 4096)).toBe(true);
+      expect(rungs[1].height).toBe(4096);
     }
   });
 

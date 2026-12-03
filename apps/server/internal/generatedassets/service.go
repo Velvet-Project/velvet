@@ -268,12 +268,34 @@ type ffmpegGenerator struct {
 	// (hwgraph.EncodeModes): the one its device's playback transcode probe
 	// proved, or the one a probe is trying; "" is the encoder's defaults.
 	encodeMode string
+	// outputCodec is the codec a playback graph encodes ("" is H.264).
+	outputCodec string
 }
 
 // withEncodeMode is the generator encoding in mode (hwgraph.EncodeModes).
 func (generator ffmpegGenerator) withEncodeMode(mode string) ffmpegGenerator {
 	generator.encodeMode = mode
 	return generator
+}
+
+// withOutputCodec is the generator encoding playback graphs to codec.
+func (generator ffmpegGenerator) withOutputCodec(codec string) ffmpegGenerator {
+	generator.outputCodec = codec
+	return generator
+}
+
+// playbackGraph is operation's playback graph encoding to the generator's output codec.
+func (generator ffmpegGenerator) playbackGraph(operation hwgraph.Operation) hwgraph.Graph {
+	build := hwgraph.AnyBuild
+	if generator.build != nil {
+		build = *generator.build
+	}
+	codec := generator.outputCodec
+	if codec == "" {
+		codec = transcode.CodecH264
+	}
+	return hwgraph.PlanOutput(hwgraph.ForHWAccel(generator.hwaccel), generator.device, operation, build,
+		generator.source, codec)
 }
 
 // graph is operation's graph on this generator's backend and device, from
@@ -1394,12 +1416,9 @@ func validateTranscodedRendition(ctx context.Context, path string, params Genera
 }
 
 func codecMatches(observed, planned string) bool {
-	observed, planned = strings.ToLower(strings.TrimSpace(observed)), strings.ToLower(strings.TrimSpace(planned))
-	if observed == planned {
-		return true
-	}
-	return planned == "h264" && observed == "avc1" || planned == "webvtt" && (observed == "webvtt" || observed == "mov_text") ||
-		planned == "aac" && observed == "aac"
+	return transcode.VideoCodecMatches(observed, planned) ||
+		strings.EqualFold(strings.TrimSpace(planned), "webvtt") &&
+			(strings.EqualFold(strings.TrimSpace(observed), "webvtt") || strings.EqualFold(strings.TrimSpace(observed), "mov_text"))
 }
 
 func validateVTT(path string, params GenerateThumbnailParams) error {

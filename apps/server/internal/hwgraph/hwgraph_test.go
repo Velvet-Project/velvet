@@ -278,3 +278,34 @@ func TestPHashGraphIsUnchangedByPlaybackEncode(t *testing.T) {
 		}
 	}
 }
+
+// Both playback graphs require the backend's HEVC encoder in the build.
+func TestEveryBackendHasAnHEVCPlaybackEncoder(t *testing.T) {
+	want := map[Backend]string{NVIDIA: "hevc_nvenc", VAAPI: "hevc_vaapi", QSV: "hevc_qsv",
+		VideoToolbox: "hevc_videotoolbox", AMF: "hevc_amf", V4L2M2M: "hevc_v4l2m2m"}
+	for _, backend := range PlaybackOrder {
+		if got := PlaybackEncoder(backend, "hevc"); got != want[backend] {
+			t.Errorf("%s HEVC encoder = %q, want %q", backend, got, want[backend])
+		}
+		if got := PlaybackEncoder(backend, "h264"); got != HardwareEncoder(backend) {
+			t.Errorf("%s H.264 encoder = %q, want %q", backend, got, HardwareEncoder(backend))
+		}
+		for _, operation := range []Operation{PlaybackTranscode, PlaybackEncode} {
+			graph := PlanOutput(backend, "0", operation, AnyBuild, Source{Codec: "hevc"}, "hevc")
+			if graph.Encode != GPU || graph.Encoder != want[backend] {
+				t.Errorf("%s %s: encode=%s encoder=%s", backend, operation, graph.Encode, graph.Encoder)
+			}
+			missing := PlanOutput(backend, "0", operation, NewBuild(nil, []string{HardwareEncoder(backend)}, nil),
+				Source{Codec: "hevc"}, "hevc")
+			if missing.Encode == GPU {
+				t.Errorf("%s %s planned %s on a build without it", backend, operation, want[backend])
+			}
+		}
+	}
+	if PlaybackEncoder(Software, "hevc") != "" || PlaybackEncoder(NVIDIA, "av1") != "" {
+		t.Fatal("software or an unknown codec has a hardware encoder")
+	}
+	if Plan(NVIDIA, "0", PlaybackTranscode, AnyBuild, Source{}).Encoder != "h264_nvenc" {
+		t.Fatal("Plan is no longer H.264")
+	}
+}

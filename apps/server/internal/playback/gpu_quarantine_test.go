@@ -8,10 +8,12 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
+	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
@@ -489,4 +491,131 @@ func TestARunningHardwareEncodeKeepsItsViewersAndNewOnesGoToSoftware(t *testing.
 	}
 	cancel()
 	<-followed
+}
+
+func TestProgressiveDeliveryRoutesLateViewersAwayFromGPUDecoding(t *testing.T) {
+	for _, test := range []struct {
+		name        string
+		ready       func(string, string) bool
+		paused      bool
+		unsupported bool
+		want        string
+		fallback    []string
+	}{
+		{name: "ready GPU encoder", ready: readyOnIntel, want: "-c:v hevc_vaapi"},
+		{name: "no CPU-decode proof", want: "-c:v libx264", fallback: []string{"software"}},
+		{name: "paused device", ready: readyOnIntel, paused: true, want: "-c:v libx264", fallback: []string{"software"}},
+		{name: "unsupported source exceeds CPU-decode class", ready: readyOnIntel, unsupported: true,
+			want: "-c:v libx264", fallback: []string{"software"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := t.TempDir()
+			input := "input.mp4"
+			if err := os.WriteFile(filepath.Join(root, input), []byte("input"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			capturePath, ffmpegPath := filepath.Join(root, "arguments.txt"), filepath.Join(root, "ffmpeg")
+			script := "#!/bin/sh\ncase \"$*\" in *' -c:v '*) ;; *) exit 1;; esac\n" +
+				"printf '%s\\n' \"$*\" >> " + shellQuote(capturePath) + "\nexec sleep 60\n"
+			if err := os.WriteFile(ffmpegPath, []byte(script), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			graph := quarantineGraph("blob-hevc")
+			class := classes(hwgraph.HEVC8K, hwgraph.HEVC8K)
+			var cpuReady atomic.Bool
+			cpuReady.Store(!test.unsupported)
+			if test.unsupported {
+				graph.Editions[0].Presentations[0].Renditions[0].Rendition.VideoProfile = "Rext"
+				class = classes(hwgraph.HEVC8K, hwgraph.HEVC4K)
+			}
+			_, created, err := resolveHEVCGraph(t, graph, hevcHeadset, class, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			session := created.PendingSession()
+			repository := newStallRepository(storage.PlaybackSessionWork{
+				Session: session, SourceSHA256: strings.Repeat("a", 64),
+				Locations: []storage.PlaybackLocation{{SourceRoot: root, RelativePath: input}},
+			})
+			breaker := hardwarestall.New(0)
+			service, err := NewDeliveryService(repository, DeliveryConfig{
+				FFmpegPath: ffmpegPath, FFprobePath: "false",
+				RuntimeRoot: root, PersistentRoot: root, Concurrency: 2, FirstOutputDeadline: 30 * time.Second,
+				HardwareStall: breaker, HEVCClass: class,
+				CPUDecodeReady: func(executor, device string) bool {
+					return cpuReady.Load() && test.ready != nil && test.ready(executor, device)
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer service.Close()
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			packageSession := func(id string) <-chan error {
+				done := make(chan error, 1)
+				go func() { done <- service.packageSession(ctx, id) }()
+				return done
+			}
+			awaitRun := func(index int, done <-chan error) string {
+				t.Helper()
+				deadline := time.NewTimer(5 * time.Second)
+				defer deadline.Stop()
+				ticker := time.NewTicker(10 * time.Millisecond)
+				defer ticker.Stop()
+				for {
+					select {
+					case err := <-done:
+						t.Fatalf("delivery ended before FFmpeg run %d: %v", index+1, err)
+					case <-deadline.C:
+						t.Fatalf("FFmpeg run %d did not start", index+1)
+					case <-ticker.C:
+						body, err := os.ReadFile(capturePath)
+						if err != nil && !os.IsNotExist(err) {
+							t.Fatal(err)
+						}
+						runs := strings.Split(string(body), "\n")
+						if len(runs) > index+1 {
+							return runs[index]
+						}
+					}
+				}
+			}
+			first := packageSession("session-first")
+			if run := awaitRun(0, first); !strings.Contains(run, "-hwaccel vaapi") || !strings.Contains(run, "-c:v hevc_vaapi") {
+				t.Fatalf("initial viewer did not start GPU decoding and encoding: %s", run)
+			}
+			if test.unsupported {
+				cpuReady.Store(true)
+			} else {
+				breaker.Trip(hardwarestall.Stall{Source: hardwarestall.SourceGeneratedAssets, Device: nvidiaKey,
+					Trigger: hardwarestall.TriggerHardwareDecodeError, File: hardwarestall.File{BlobID: session.BlobID}})
+				if !breaker.FileExcluded(session.BlobID) {
+					t.Fatal("the file was not quarantined")
+				}
+			}
+			if test.paused {
+				breaker.Trip(hardwarestall.Stall{Source: hardwarestall.SourcePlayback, Device: intelNode})
+			}
+			late := packageSession("session-late")
+			run := awaitRun(1, late)
+			if strings.Contains(run, "-hwaccel ") || !strings.Contains(run, test.want) {
+				t.Fatalf("late viewer FFmpeg run = %q; want %q with CPU decoding", run, test.want)
+			}
+			if test.want == "-c:v hevc_vaapi" && !strings.Contains(run, "-init_hw_device vaapi=velvet:"+intelNode) {
+				t.Fatalf("late viewer lost its planned device: %s", run)
+			}
+			if _, _, executors := repository.snapshot(); !slices.Equal(executors, test.fallback) {
+				t.Fatalf("session executor changes = %v; want %v", executors, test.fallback)
+			}
+			select {
+			case err := <-first:
+				t.Fatalf("the initial viewer's delivery ended: %v", err)
+			default:
+			}
+			cancel()
+			<-first
+			<-late
+		})
+	}
 }

@@ -157,3 +157,60 @@ func TestLiveTranscodeEncodesInTheProvenMode(t *testing.T) {
 		}
 	}
 }
+
+// A live HEVC conversion signals Main and hvc1 and sends its encoder 8-bit frames.
+func TestLiveHEVCTranscodeUsesEachVendorsEncoder(t *testing.T) {
+	plan := transcode.Plan{Intent: transcode.IntentTranscode,
+		Video:         transcode.Stream{Action: transcode.ActionTranscode, SourceCodec: "hevc", OutputCodec: "hevc"},
+		Audio:         transcode.Stream{Action: transcode.ActionOmit},
+		Subtitle:      transcode.Stream{Action: transcode.ActionOmit},
+		ExpectedWidth: 3840, ExpectedHeight: 2160, ExpectedFrameRate: 30, OutputLevel: "5.1", LevelCeiling: "5.1"}
+	for _, test := range []struct {
+		name, executor, device string
+		want, absent           []string
+	}{
+		{"NVIDIA", "nvidia", "0", []string{"-c:v hevc_nvenc -gpu 0", "-profile:v main -level:v 5.1 -tag:v hvc1"}, nil},
+		{"Intel QSV", "qsv", "/dev/dri/renderD128", []string{"-c:v hevc_qsv", "-level:v 51 -tier:v main -tag:v hvc1"}, nil},
+		{"VAAPI", "vaapi", "/dev/dri/renderD128", []string{"-c:v hevc_vaapi", "-level:v 5.1 -tag:v hvc1"}, nil},
+		{"Apple VideoToolbox", "videotoolbox", "", []string{"-c:v hevc_videotoolbox", "-profile:v main -tag:v hvc1"},
+			[]string{"-level:v"}},
+		{"AMD AMF", "amf", "0", []string{"format=nv12 -c:v hevc_amf -usage transcoding", "-level:v 5.1 -tag:v hvc1"}, nil},
+		{"ARM v4l2m2m", "v4l2m2m", "", []string{"format=yuv420p -c:v hevc_v4l2m2m", "-tag:v hvc1"},
+			[]string{"-profile:v", "-level:v"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ffmpegPath, capturePath := captureFFmpeg(t)
+			encoded, err := json.Marshal(plan)
+			if err != nil {
+				t.Fatal(err)
+			}
+			service := &DeliveryService{config: DeliveryConfig{FFmpegPath: ffmpegPath}}
+			if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
+				Intent: "transcode", Executor: test.executor, ExecutorDevice: test.device, StreamPlanJSON: string(encoded),
+			}, test.executor, decodeOnDevice); err != nil {
+				t.Fatal(err)
+			}
+			command := capturedRuns(t, capturePath)[0]
+			for _, want := range test.want {
+				if !strings.Contains(command, want) {
+					t.Errorf("command lacks %q:\n%s", want, command)
+				}
+			}
+			for _, absent := range test.absent {
+				if strings.Contains(command, absent) {
+					t.Errorf("command has %q:\n%s", absent, command)
+				}
+			}
+		})
+	}
+	encoded, err := json.Marshal(plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ffmpegPath, _ := captureFFmpeg(t)
+	service := &DeliveryService{config: DeliveryConfig{FFmpegPath: ffmpegPath}}
+	if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
+		Intent: "transcode", Executor: "software", StreamPlanJSON: string(encoded)}, "software", decodeOnDevice); err == nil {
+		t.Fatal("software encoded an HEVC plan")
+	}
+}

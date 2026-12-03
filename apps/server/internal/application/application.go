@@ -381,6 +381,8 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	// cpuDecodeReady reports each device's proven CPU-decode GPU-encode
 	// graph, for playback's fallback.
 	var cpuDecodeReady func(executor, selector string) bool
+	// hevcClass reports each device's proven HEVC size class per playback graph.
+	var hevcClass func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass
 	if configuration.FFmpegPath != "" && configuration.GeneratedAssetRoot != "" && configuration.GeneratedAssetTimeout > 0 {
 		generatedAssetService := generatedassets.New(database, generatedassets.Config{FFmpegPath: configuration.FFmpegPath,
 			BackgroundBudget: generatedassets.NewBackgroundBudget(control.BackgroundCPUPercent),
@@ -408,6 +410,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		graphBuild = generatedAssetService.GraphBuild
 		encodeMode = generatedAssetService.PlaybackEncodeMode
 		cpuDecodeReady = generatedAssetService.CPUDecodePlaybackReady
+		hevcClass = generatedAssetService.PlaybackHEVCClass
 	}
 	playbackPlanner := playback.New(database, jobService)
 	playbackStartup := playback.NewStartupTracker()
@@ -417,6 +420,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	}
 	playbackPlanner.SetHardwareStallBreaker(hardwareStall)
 	playbackPlanner.SetCPUDecodeReady(cpuDecodeReady)
+	playbackPlanner.SetHEVCClass(hevcClass)
 	// Segment requests tell the delivery watchdog which viewers wait at the
 	// live edge, so a paused viewer never counts as a stall.
 	playbackDemand := playback.NewDemandTracker()
@@ -430,6 +434,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 				GraphBuild:          graphBuild,
 				EncodeMode:          encodeMode,
 				CPUDecodeReady:      cpuDecodeReady,
+				HEVCClass:           hevcClass,
 				FirstOutputDeadline: configuration.PlaybackFirstOutputDeadline,
 				StallWindow:         configuration.PlaybackStallWindow,
 				Demand:              playbackDemand,

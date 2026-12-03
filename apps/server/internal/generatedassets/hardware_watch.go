@@ -6,7 +6,9 @@ import (
 	"sort"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
+	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
 
 // hardwareWatchEvery is how often the watch senses devices again.
@@ -96,7 +98,7 @@ func (service *Service) hardwarePass(ctx context.Context, previous hardwareSnaps
 		if service.hardwareDecode.open(key) {
 			continue
 		}
-		starts := service.config.HardwareStall.HardwareRunStarts(key)
+		starts := service.stallBreaker().HardwareRunStarts(key)
 		service.refreshDeviceAndReportRecovery(ctx, key, devices[key], starts)
 	}
 	return current
@@ -111,7 +113,7 @@ var (
 // awaitIdleDevice returns a playback start count taken before it found the GPU idle.
 func (service *Service) awaitIdleDevice(ctx context.Context, key string) (starts uint64, idle bool) {
 	deadline := time.Now().Add(reprobeIdleLimit)
-	stall := service.config.HardwareStall
+	stall := service.stallBreaker()
 	for {
 		starts := stall.HardwareRunStarts(key)
 		if stall.HardwareRuns(key) == 0 {
@@ -200,14 +202,14 @@ func (service *Service) LostDevices(ctx context.Context) ([]LostDevice, error) {
 func (service *Service) refreshDeviceAndReportRecovery(ctx context.Context, key string, capabilities []Capability, starts uint64) {
 	breaker := service.hardwareDecode.process()
 	generation := breaker.Generation(key)
-	probed, failed, kept := service.refreshDevice(ctx, key, capabilities, starts)
+	probed, failed, kept := service.refreshDevice(ctx, key, capabilities, starts, true)
 	if ctx.Err() == nil && kept && probed > 0 && failed == 0 {
 		breaker.DeviceProbesPassed(key, generation)
 	}
 }
 
 // refreshDevice re-runs one GPU's graphs in place and restores the previous set if playback overlaps or any probe is inconclusive.
-func (service *Service) refreshDevice(ctx context.Context, key string, capabilities []Capability, starts uint64) (probed, failed int, kept bool) {
+func (service *Service) refreshDevice(ctx context.Context, key string, capabilities []Capability, starts uint64, includeHEVC bool) (probed, failed int, kept bool) {
 	prober := service.graphs
 	if prober == nil {
 		return 0, 0, false
@@ -217,6 +219,7 @@ func (service *Service) refreshDevice(ctx context.Context, key string, capabilit
 		capability Capability
 		operation  hwgraph.Operation
 		key        string
+		codec      string
 	}
 	var graphs []graph
 	var keys []string
@@ -228,30 +231,57 @@ func (service *Service) refreshDevice(ctx context.Context, key string, capabilit
 			}
 			probeKey := graphProbeKey(digest, capability, operation)
 			graphs = append(graphs, graph{capability: capability, operation: operation, key: probeKey})
-			keys = append(keys, probeKey)
-			if result, had := prober.cached(probeKey); had {
-				previous[probeKey] = result
+		}
+		if !includeHEVC {
+			continue
+		}
+		for _, operation := range hevcPlaybackOperations {
+			if !service.backgroundMayUse(capability, operation) {
+				continue
 			}
+			probeKey := graphProbeKeyFor(digest, capability, operation, transcode.CodecHEVC)
+			graphs = append(graphs, graph{capability: capability, operation: operation, key: probeKey,
+				codec: transcode.CodecHEVC})
+		}
+	}
+	for _, graph := range graphs {
+		keys = append(keys, graph.key)
+		if result, had := prober.cached(graph.key); had {
+			previous[graph.key] = result
 		}
 	}
 	keepPrevious := false
+	var skippedHEVC []string
 	for _, graph := range graphs {
 		if ctx.Err() != nil {
 			keepPrevious = true
 			break
 		}
 		generator := service.probeGenerator(graph.capability, graph.operation)
-		if _, recorded := prober.probe(ctx, graph.key, generator, graph.operation); !recorded {
+		if graph.codec == transcode.CodecHEVC {
+			hevcGenerator, ready := service.hevcProbeGenerator(graph.capability, graph.operation)
+			if !ready {
+				skippedHEVC = append(skippedHEVC, graph.key)
+				continue
+			}
+			generator = hevcGenerator
+		}
+		// An HEVC probe that records nothing keeps its old result; HEVC never decides health.
+		if _, recorded := prober.probe(ctx, graph.key, generator, graph.operation); !recorded &&
+			graph.codec != transcode.CodecHEVC {
 			keepPrevious = true
 		}
 	}
-	stall := service.config.HardwareStall
+	stall := service.stallBreaker()
 	kept = !keepPrevious && stall.HardwareRuns(key) == 0 && stall.HardwareRunStarts(key) == starts
 	if !kept {
 		prober.replaceDevice(keys, previous)
+	} else if len(skippedHEVC) > 0 {
+		// Drop HEVC results without a passed H.264 prerequisite only once the refresh is kept.
+		prober.replaceDevice(skippedHEVC, nil)
 	}
 	for _, graph := range graphs {
-		if !probeChecksDevice(graph.operation) {
+		if !probeChecksDevice(graph.operation) || graph.codec == transcode.CodecHEVC {
 			continue
 		}
 		probed++
@@ -260,4 +290,13 @@ func (service *Service) refreshDevice(ctx context.Context, key string, capabilit
 		}
 	}
 	return probed, failed, kept
+}
+
+// stallBreaker is the breaker playback counts hardware runs on: the shared one
+// when configured, else the service's own.
+func (service *Service) stallBreaker() *hardwarestall.Breaker {
+	if service.config.HardwareStall != nil {
+		return service.config.HardwareStall
+	}
+	return service.hardwareDecode.process()
 }

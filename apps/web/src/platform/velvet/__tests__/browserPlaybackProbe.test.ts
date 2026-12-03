@@ -516,3 +516,80 @@ describe('VR viewer texture limit', () => {
     expect(request.capabilities.maxWidth).toBe(4096);
   });
 });
+
+describe('HEVC conversions', () => {
+  const answer = (supported: string[]) =>
+    vi
+      .spyOn(HTMLMediaElement.prototype, 'canPlayType')
+      .mockImplementation((type: string) =>
+        supported.some((codec) => type.includes(codec)) ? 'probably' : ''
+      );
+  const hevc61 = ['hvc1.1.6.L93.B0', 'hvc1.1.6.L153.B0', 'hvc1.1.6.L183.B0'];
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('sends level 6.1 and lifts the conversion box when the browser plays HEVC 6.1', async () => {
+    answer(hevc61);
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition');
+    expect(request.capabilities.videoCodecs).toContain('hevc');
+    expect(request.capabilities.maxHevcLevel).toBe(61);
+    expect(request.capabilities.maxWidth).toBe(8192);
+    expect(request.capabilities.maxHeight).toBe(8192);
+    expect(request.capabilities.maxH264Level).toBe(52);
+  });
+
+  it('sends level 5.1 and lifts the conversion box when the browser plays HEVC 5.1', async () => {
+    answer(['hvc1.1.6.L93.B0', 'hvc1.1.6.L153.B0']);
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition');
+    expect(request.capabilities.maxHevcLevel).toBe(51);
+    expect(request.capabilities.maxWidth).toBe(8192);
+    expect(request.capabilities.maxHeight).toBe(8192);
+  });
+
+  it.each([
+    { level: 41, supported: ['hvc1.1.6.L93.B0', 'hvc1.1.6.L123.B0'] },
+    { level: 31, supported: ['hvc1.1.6.L93.B0'] },
+  ])('sends HEVC level $level and keeps 4096 x 2160', async ({ level, supported }) => {
+    answer(supported);
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition');
+    expect(request.capabilities.videoCodecs).toContain('hevc');
+    expect(request.capabilities.maxHevcLevel).toBe(level);
+    expect(request.capabilities.maxWidth).toBe(4096);
+    expect(request.capabilities.maxHeight).toBe(2160);
+  });
+
+  it('keeps H.264 bounds and sends no HEVC level without HEVC', async () => {
+    answer([]);
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition');
+    expect(request.capabilities.videoCodecs).not.toContain('hevc');
+    expect(request.capabilities).not.toHaveProperty('maxHevcLevel');
+    expect(request.capabilities.maxWidth).toBe(4096);
+    expect(request.capabilities.maxHeight).toBe(2160);
+  });
+
+  it('keeps 4096 x 2160 after the browser found the source not smooth', async () => {
+    answer(hevc61);
+    decodingInfo.mockResolvedValue({ supported: true, smooth: false });
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition-8k', {
+      source: vr8k,
+    });
+    expect(request.directPlayFailed?.reason).toBe('not_smooth');
+    expect(request.capabilities.maxHevcLevel).toBe(61);
+    expect(request.capabilities.maxWidth).toBe(4096);
+    expect(request.capabilities.maxHeight).toBe(2160);
+  });
+
+  it('keeps 4096 x 2160 and level 6.1 on a not_smooth retry', async () => {
+    answer(hevc61);
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition-8k', {
+      source: vr8k,
+      directPlayFailed: 'not_smooth',
+    });
+    expect(request.directPlayFailed).toEqual({ reason: 'not_smooth', renditionId: 'rendition-8k' });
+    expect(request.capabilities.maxHevcLevel).toBe(61);
+    expect(request.capabilities.maxWidth).toBe(4096);
+    expect(request.capabilities.maxHeight).toBe(2160);
+  });
+});

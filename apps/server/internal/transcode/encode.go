@@ -32,6 +32,45 @@ func VideoEncoder(backend, device string, live bool, mode string) (string, []str
 	return encoder, append(extra, modeArgs...), nil
 }
 
+// VideoEncoderFor selects the output codec's encoder and uses the backend's device options and proven mode.
+func VideoEncoderFor(codec, backend, device string, live bool, mode string) (string, []string, error) {
+	if normalize(codec) != CodecHEVC {
+		return VideoEncoder(backend, device, live, mode)
+	}
+	name := hwgraph.ForHWAccel(normalize(backend))
+	encoder := hwgraph.PlaybackEncoder(name, CodecHEVC)
+	if encoder == "" {
+		return "", nil, fmt.Errorf("%s has no HEVC encoder; software converts to H.264", name)
+	}
+	_, extra, err := videoEncoder(backend, device, live)
+	if err != nil {
+		return "", nil, err
+	}
+	modeArgs, ok := hwgraph.EncodeModeArgs(name, mode)
+	if !ok {
+		return "", nil, fmt.Errorf("%s has no encoder mode %q", encoder, mode)
+	}
+	return encoder, append(extra, modeArgs...), nil
+}
+
+// HEVCMemoryFormat converts memory frames to 8-bit 4:2:0 for Main when the upload does not already convert.
+func HEVCMemoryFormat(backend string) []string {
+	switch normalize(backend) {
+	case "vaapi":
+		return nil
+	case "v4l2m2m":
+		return []string{"format=yuv420p"}
+	}
+	return []string{"format=nv12"}
+}
+
+// VideoCodecMatches reports whether a probed codec name is the planned output codec.
+func VideoCodecMatches(observed, planned string) bool {
+	observed, planned = normalize(observed), normalize(planned)
+	return observed == planned || planned == CodecH264 && observed == "avc1" ||
+		planned == CodecHEVC && (observed == "h265" || observed == "hvc1" || observed == "hev1")
+}
+
 // RateControlArgs are the video rate control options of an encode with a
 // bitrate target: a live package caps its rate at the target with a two
 // second buffer (it is streamed as it is written); a packaged rendition only

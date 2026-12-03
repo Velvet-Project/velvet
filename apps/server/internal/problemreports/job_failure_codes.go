@@ -26,7 +26,6 @@ var JobFailureCodes = []string{
 	"ffprobe_unavailable",
 	"filesystem_failed",
 	"generated_asset_failed",
-	"h264",
 	"h264_amf",
 	"h264_nvenc",
 	"h264_qsv",

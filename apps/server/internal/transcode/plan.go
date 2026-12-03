@@ -2,9 +2,11 @@ package transcode
 
 import (
 	"math"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 )
 
 type Intent string
@@ -42,6 +44,12 @@ const (
 	ReasonAudioConversionRequired        = "audio_conversion_required"
 	ReasonSubtitleConversionRequired     = "subtitle_conversion_required"
 	ReasonSubtitleOmitted                = "subtitle_omitted"
+)
+
+// The output codecs a video conversion encodes; software encodes H.264 only.
+const (
+	CodecH264 = "h264"
+	CodecHEVC = "hevc"
 )
 
 // DecisionReason reports whether code explains why a plan is not direct, as
@@ -103,7 +111,11 @@ type Client struct {
 	// MaxH264Level is the highest H.264 level the client decodes, as
 	// level_idc (52 is 5.2). Zero is unknown and means 5.2; only a declared
 	// level above it allows a larger conversion.
-	MaxH264Level               int64
+	MaxH264Level int64
+	// MaxHEVCLevel bounds output to the client's HEVC Main-tier level times 10 (zero defaults to 5.1).
+	MaxHEVCLevel int64
+	// HEVCClass limits HEVC output to the GPU's proven size class.
+	HEVCClass                  hwgraph.HEVCClass
 	AllowRemux, AllowTranscode bool
 	// ForceVideoTranscode is a presentation conversion (derived 2D). Its
 	// output envelope is applied after the crop, so Resolve does not scale it.
@@ -135,13 +147,14 @@ type Plan struct {
 	ExpectedBitrate    int64    `json:"expectedBitrate,omitempty"`
 	ExpectedDurationMS int64    `json:"expectedDurationMs,omitempty"`
 	ExpectedFrameRate  float64  `json:"expectedFrameRate,omitempty"`
+	// SourceFrameRate keeps the HEVC probe check possible after the plan is stored for delivery.
+	SourceFrameRate float64 `json:"sourceFrameRate,omitempty"`
 	// ExpectedAudioBitrate is the audio allowance inside the bitrate budget;
 	// ExpectedBitrate is the video target, so the two sum to the delivered
 	// total.
 	ExpectedAudioBitrate int64 `json:"expectedAudioBitrate,omitempty"`
-	// OutputLevel is the H.264 level a conversion fits and is encoded at;
-	// LevelCeiling is the highest the client decodes, which the packaged
-	// stream must not exceed.
+	// OutputLevel is the output codec's level a conversion fits and is encoded at;
+	// LevelCeiling is the highest the client decodes.
 	OutputLevel  string `json:"outputLevel,omitempty"`
 	LevelCeiling string `json:"levelCeiling,omitempty"`
 	// GPUDecodeUnsupported marks a source the planned GPU's decoder is not
@@ -294,6 +307,9 @@ func Resolve(source Source, client Client) (Plan, bool) {
 	plan.Intent = IntentTranscode
 	if !videoCompatible {
 		outputCodec := preferredVideoCodec(client.VideoCodecs)
+		if client.HEVCClass != hwgraph.HEVCNone && contains(client.VideoCodecs, CodecHEVC) {
+			outputCodec = CodecHEVC
+		}
 		if outputCodec == "" {
 			return Plan{}, false
 		}
@@ -366,10 +382,19 @@ func Resolve(source Source, client Client) (Plan, bool) {
 				plan.ExpectedBitrate = videoBudget
 			}
 		}
-		if plan.Video.OutputCodec == "h264" {
-			ceiling := h264CeilingFor(client.MaxH264Level)
-			fitH264(&plan, ceiling, outputFrameRate(plan, source.FrameRate))
-			plan.LevelCeiling = h264Levels[ceiling].name
+		switch plan.Video.OutputCodec {
+		case CodecH264:
+			ceiling := h264Table.ceilingFor(client.MaxH264Level)
+			h264Table.fit(&plan, ceiling, outputFrameRate(plan, source.FrameRate))
+			plan.LevelCeiling = h264Table.levels[ceiling].name
+		case CodecHEVC:
+			if source.FrameRate > 0 {
+				plan.SourceFrameRate = source.FrameRate
+			}
+			fitHEVCClass(&plan, client.HEVCClass)
+			ceiling := hevcTable.ceilingFor(client.MaxHEVCLevel)
+			hevcTable.fit(&plan, ceiling, outputFrameRate(plan, source.FrameRate))
+			plan.LevelCeiling = hevcTable.levels[ceiling].name
 		}
 		if source.Width > 0 && source.Height > 0 && (plan.ExpectedWidth < 2 || plan.ExpectedHeight < 2) {
 			return Plan{}, false
@@ -530,9 +555,8 @@ func outputFrameRate(plan Plan, sourceFrameRate float64) float64 {
 	return 60
 }
 
-// h264Level is one H.264 level's limits (ITU-T H.264 Table A-1, High
-// profile bitrate) plus the largest side decoders of that class accept.
-type h264Level struct {
+// codecLevel bounds frame size, blocks per second, bitrate, and the longest side.
+type codecLevel struct {
 	name               string
 	maxFrameBlocks     int64
 	maxBlocksPerSecond int64
@@ -540,7 +564,25 @@ type h264Level struct {
 	maxSide            int64
 }
 
-var h264Levels = map[int64]h264Level{
+// levelTable is one output codec's levels, counted in block x block squares.
+type levelTable struct {
+	block    int64
+	levels   map[int64]codecLevel
+	keys     []int64 // lowest first
+	fallback int64   // the ceiling of a client that declares no level
+}
+
+func newLevelTable(block, fallback int64, levels map[int64]codecLevel) levelTable {
+	keys := make([]int64, 0, len(levels))
+	for key := range levels {
+		keys = append(keys, key)
+	}
+	slices.Sort(keys)
+	return levelTable{block: block, levels: levels, keys: keys, fallback: fallback}
+}
+
+// h264Table uses ITU-T H.264 Table A-1 High profile limits with 5.2 as the decoder default.
+var h264Table = newLevelTable(16, 52, map[int64]codecLevel{
 	10: {"1.0", 99, 1_485, 80_000, 448},
 	11: {"1.1", 396, 3_000, 240_000, 896},
 	12: {"1.2", 396, 6_000, 480_000, 896},
@@ -560,10 +602,37 @@ var h264Levels = map[int64]h264Level{
 	60: {"6.0", 139_264, 4_177_920, 300_000_000, 8192},
 	61: {"6.1", 139_264, 8_355_840, 600_000_000, 8192},
 	62: {"6.2", 139_264, 16_711_680, 1_000_000_000, 8192},
+})
+
+// hevcTable uses ITU-T H.265 Tables A.8/A.9 Main tier limits in 8x8 blocks and bits per second.
+var hevcTable = newLevelTable(8, 51, map[int64]codecLevel{
+	10: {"1.0", 576, 8_640, 128_000, 543},
+	20: {"2.0", 1_920, 57_600, 1_500_000, 991},
+	21: {"2.1", 3_840, 115_200, 3_000_000, 1402},
+	30: {"3.0", 8_640, 259_200, 6_000_000, 2103},
+	31: {"3.1", 15_360, 518_400, 10_000_000, 2804},
+	40: {"4.0", 34_816, 1_044_480, 12_000_000, 4096},
+	41: {"4.1", 34_816, 2_088_960, 20_000_000, 4096},
+	50: {"5.0", 139_264, 4_177_920, 25_000_000, 4096},
+	51: {"5.1", 139_264, 8_355_840, 40_000_000, 4096},
+	52: {"5.2", 139_264, 16_711_680, 60_000_000, 4096},
+	60: {"6.0", 557_056, 16_711_680, 60_000_000, 8192},
+	61: {"6.1", 557_056, 33_423_360, 120_000_000, 8192},
+	62: {"6.2", 557_056, 66_846_720, 240_000_000, 8192},
+})
+
+func levelTableFor(codec string) (levelTable, bool) {
+	switch normalize(codec) {
+	case CodecH264:
+		return h264Table, true
+	case CodecHEVC:
+		return hevcTable, true
+	}
+	return levelTable{}, false
 }
 
-func levelKey(name string) int64 {
-	for key, level := range h264Levels {
+func (table levelTable) key(name string) int64 {
+	for key, level := range table.levels {
 		if level.name == name {
 			return key
 		}
@@ -571,27 +640,13 @@ func levelKey(name string) int64 {
 	return 0
 }
 
-// h264LevelKeys are the table's levels, lowest first.
-var h264LevelKeys = func() []int64 {
-	keys := make([]int64, 0, len(h264Levels))
-	for key := range h264Levels {
-		keys = append(keys, key)
-	}
-	sort.Slice(keys, func(left, right int) bool { return keys[left] < keys[right] })
-	return keys
-}()
-
-// h264CeilingFor is the highest level a conversion may use: the declared
-// level (the table level at or below it, never rounded up), else 5.2, which
-// every H.264 hardware decoder Velvet targets plays. Nothing infers more. A
-// value below 10 is no level_idc (those start at 1.0 = 10) and counts as
-// undeclared.
-func h264CeilingFor(declared int64) int64 {
+// ceilingFor floors the declared level to a table entry and uses the fallback for values below 10.
+func (table levelTable) ceilingFor(declared int64) int64 {
 	if declared < 10 {
-		return 52
+		return table.fallback
 	}
-	ceiling := h264LevelKeys[0]
-	for _, key := range h264LevelKeys {
+	ceiling := table.keys[0]
+	for _, key := range table.keys {
 		if key <= declared {
 			ceiling = key
 		}
@@ -599,28 +654,30 @@ func h264CeilingFor(declared int64) int64 {
 	return ceiling
 }
 
-func (level h264Level) fits(width, height int64, frameRate float64) bool {
-	blocks := ((width + 15) / 16) * ((height + 15) / 16)
+func (table levelTable) blocks(width, height int64) int64 {
+	return ((width + table.block - 1) / table.block) * ((height + table.block - 1) / table.block)
+}
+
+func (table levelTable) fits(level codecLevel, width, height int64, frameRate float64) bool {
+	blocks := table.blocks(width, height)
 	return max(width, height) <= level.maxSide && blocks <= level.maxFrameBlocks &&
 		float64(blocks)*frameRate <= float64(level.maxBlocksPerSecond)
 }
 
-// fitH264 scales a conversion into the ceiling level and encodes it at the
-// lowest level that holds its frame, frame rate and bitrate, so a small
-// conversion is never tagged with a level a strict decoder refuses.
-func fitH264(plan *Plan, ceiling int64, frameRate float64) {
-	level := h264Levels[ceiling]
-	plan.ExpectedWidth, plan.ExpectedHeight = level.envelope(plan.ExpectedWidth, plan.ExpectedHeight, frameRate)
+// fit scales to the ceiling and picks the lowest level that holds the output for strict decoders.
+func (table levelTable) fit(plan *Plan, ceiling int64, frameRate float64) {
+	level := table.levels[ceiling]
+	plan.ExpectedWidth, plan.ExpectedHeight = table.envelope(level, plan.ExpectedWidth, plan.ExpectedHeight, frameRate)
 	if plan.ExpectedBitrate > level.maxBitrate {
 		plan.ExpectedBitrate = level.maxBitrate
 	}
 	plan.OutputLevel = level.name
-	for _, key := range h264LevelKeys {
-		candidate := h264Levels[key]
+	for _, key := range table.keys {
 		if key > ceiling {
 			break
 		}
-		if candidate.fits(plan.ExpectedWidth, plan.ExpectedHeight, frameRate) &&
+		candidate := table.levels[key]
+		if table.fits(candidate, plan.ExpectedWidth, plan.ExpectedHeight, frameRate) &&
 			plan.ExpectedBitrate <= candidate.maxBitrate {
 			plan.OutputLevel = candidate.name
 			return
@@ -628,28 +685,16 @@ func fitH264(plan *Plan, ceiling int64, frameRate float64) {
 	}
 }
 
-// FitH264Level keeps an H.264 conversion at or below maxLevel (level_idc),
-// scaling it into that level's envelope. A hardware encoder takes levels
-// only up to 5.2, so its conversions are fitted there rather than tagged
-// with a level it cannot name.
-func FitH264Level(plan *Plan, maxLevel int64, sourceFrameRate float64) {
-	if plan == nil || plan.Video.Action != ActionTranscode || normalize(plan.Video.OutputCodec) != "h264" ||
-		levelKey(plan.OutputLevel) <= maxLevel {
-		return
-	}
-	fitH264(plan, h264CeilingFor(maxLevel), outputFrameRate(*plan, sourceFrameRate))
-}
-
 // envelope fits a frame inside the level at frameRate without stretching it.
-func (level h264Level) envelope(width, height int64, frameRate float64) (int64, int64) {
+func (table levelTable) envelope(level codecLevel, width, height int64, frameRate float64) (int64, int64) {
 	if width < 1 || height < 1 {
 		return width, height
 	}
-	fits := func(w, h int64) bool { return level.fits(w, h, frameRate) }
+	fits := func(w, h int64) bool { return table.fits(level, w, h, frameRate) }
 	if fits(width, height) {
 		return width, height
 	}
-	blocks := float64((width+15)/16) * float64((height+15)/16)
+	blocks := float64(table.blocks(width, height))
 	scale := math.Min(float64(level.maxSide)/float64(max(width, height)),
 		math.Min(math.Sqrt(float64(level.maxFrameBlocks)/blocks),
 			math.Sqrt(float64(level.maxBlocksPerSecond)/(blocks*frameRate))))
@@ -664,12 +709,63 @@ func (level h264Level) envelope(width, height int64, frameRate float64) (int64, 
 	return 0, 0
 }
 
-// LiveOutputLimits is what a live conversion adds to its FFmpeg command for
-// the plan's frame-rate limit, H.264 profile and level. Frames in system
-// memory take an fps filter; a VAAPI graph keeps its frames on the device,
-// so it takes the output rate (-r) instead. Each encoder takes the level in
-// its own form (H264LevelArgument); a level it cannot take is never sent
-// (FitHardwareLevel moves such a plan first).
+// FitH264Level scales an H.264 conversion to maxLevel (level_idc) so the encoder can name it.
+func FitH264Level(plan *Plan, maxLevel int64, sourceFrameRate float64) {
+	if plan == nil || plan.Video.Action != ActionTranscode || normalize(plan.Video.OutputCodec) != CodecH264 ||
+		h264Table.key(plan.OutputLevel) <= maxLevel {
+		return
+	}
+	h264Table.fit(plan, h264Table.ceilingFor(maxLevel), outputFrameRate(*plan, sourceFrameRate))
+}
+
+// HEVCOutput reports whether plan converts its video to HEVC.
+func HEVCOutput(plan Plan) bool {
+	return plan.Video.Action == ActionTranscode && normalize(plan.Video.OutputCodec) == CodecHEVC
+}
+
+// PlanAsH264 fits the fallback conversion within the H.264 maxLevel (level_idc).
+func PlanAsH264(plan *Plan, maxLevel int64, sourceFrameRate float64) {
+	if plan == nil || !HEVCOutput(*plan) {
+		return
+	}
+	ceiling := h264Table.ceilingFor(maxLevel)
+	plan.Video.OutputCodec = CodecH264
+	plan.SourceFrameRate = 0
+	h264Table.fit(plan, ceiling, outputFrameRate(*plan, sourceFrameRate))
+	plan.LevelCeiling = h264Table.levels[ceiling].name
+}
+
+// HEVCFrameRate returns the rate used to check the GPU's probe class, or zero if unknown.
+func (plan Plan) HEVCFrameRate() float64 {
+	if plan.ExpectedFrameRate > 0 {
+		return plan.ExpectedFrameRate
+	}
+	return plan.SourceFrameRate
+}
+
+// fitHEVCClass scales a conversion into the GPU's proven HEVC size class.
+func fitHEVCClass(plan *Plan, class hwgraph.HEVCClass) {
+	width, height := plan.ExpectedWidth, plan.ExpectedHeight
+	frameRate := plan.HEVCFrameRate()
+	if width < 1 || height < 1 || class.Holds(width, height, frameRate) {
+		return
+	}
+	classWidth, _ := class.Frame()
+	scale := math.Min(float64(classWidth)/float64(max(width, height)),
+		math.Sqrt(class.PixelBudget(frameRate)/(float64(width)*float64(height))))
+	for range 200 {
+		w := evenDimension(int64(math.Floor(float64(width) * scale)))
+		h := evenDimension(int64(math.Floor(float64(height) * scale)))
+		if class.Holds(w, h, frameRate) {
+			plan.ExpectedWidth, plan.ExpectedHeight = w, h
+			return
+		}
+		scale *= 0.995
+	}
+	plan.ExpectedWidth, plan.ExpectedHeight = 0, 0
+}
+
+// LiveOutputLimits builds FFmpeg options for the plan's frame-rate limit, profile and level (H.264 or HEVC).
 func LiveOutputLimits(plan Plan, backend string) (string, []string) {
 	return LiveOutputLimitsFor(plan, backend, normalize(backend) == "vaapi")
 }
@@ -691,8 +787,11 @@ func LiveOutputLimitsFor(plan Plan, backend string, gpuFrames bool) (string, []s
 			filter = "fps=" + rate
 		}
 	}
-	key := levelKey(plan.OutputLevel)
-	if normalize(plan.Video.OutputCodec) != "h264" || key == 0 {
+	if HEVCOutput(plan) {
+		return filter, append(arguments, HEVCOutputArgs(backend, hevcTable.key(plan.OutputLevel))...)
+	}
+	key := h264Table.key(plan.OutputLevel)
+	if normalize(plan.Video.OutputCodec) != CodecH264 || key == 0 {
 		return filter, arguments
 	}
 	// High profile: the bitrate is bounded by High-profile limits, and
@@ -728,7 +827,7 @@ var videoToolboxLevels = map[int64]string{30: "3.0", 31: "3.1", 32: "3.2", 40: "
 // VideoToolbox its names for 3.0 to 5.2. False means the encoder has no
 // value for that level.
 func H264LevelArgument(backend string, key int64) (string, bool) {
-	level, ok := h264Levels[key]
+	level, ok := h264Table.levels[key]
 	if !ok {
 		return "", false
 	}
@@ -751,45 +850,89 @@ func H264LevelArgument(backend string, key int64) (string, bool) {
 	}
 }
 
-// FitHardwareLevel prepares a plan for a hardware encoder: within level
-// 5.2 (scaled into it), and at a level the encoder can be told, using the
-// next level it names that is still within the client's ceiling. False
-// means this encoder cannot produce the plan; encode it in software.
+// HEVCLevelArgument maps a level key to the encoder's FFmpeg 8 argument, or an empty argument for automatic selection.
+func HEVCLevelArgument(backend string, key int64) (string, bool) {
+	level, ok := hevcTable.levels[key]
+	if !ok {
+		return "", false
+	}
+	switch normalize(backend) {
+	case "nvidia", "cuda", "nvenc", "amf", "d3d11va":
+		return level.name, true
+	case "qsv":
+		return strconv.FormatInt(key, 10), true
+	case "vaapi":
+		return strings.TrimSuffix(level.name, ".0"), true
+	case "videotoolbox", "v4l2m2m":
+		return "", true
+	}
+	return "", false
+}
+
+// HEVCOutputArgs sets Main profile, level and tier where supported and the hvc1 sample entry Apple players need.
+func HEVCOutputArgs(backend string, key int64) []string {
+	backend = normalize(backend)
+	var arguments []string
+	if backend != "v4l2m2m" {
+		arguments = append(arguments, "-profile:v", "main")
+	}
+	if level, ok := HEVCLevelArgument(backend, key); ok && level != "" {
+		arguments = append(arguments, "-level:v", level)
+	}
+	if backend == "qsv" {
+		arguments = append(arguments, "-tier:v", "main")
+	}
+	return append(arguments, "-tag:v", "hvc1")
+}
+
+// FitHardwareLevel fits H.264 to the hardware encoder and checks level support for HEVC.
 func FitHardwareLevel(plan *Plan, backend string, declaredCeiling int64, sourceFrameRate float64) bool {
-	if plan == nil || plan.Video.Action != ActionTranscode || normalize(plan.Video.OutputCodec) != "h264" {
+	if plan != nil && HEVCOutput(*plan) {
+		// Every hardware HEVC encoder names every level; the size class already bounds the frame.
+		_, ok := HEVCLevelArgument(backend, hevcTable.key(plan.OutputLevel))
+		return ok
+	}
+	if plan == nil || plan.Video.Action != ActionTranscode || normalize(plan.Video.OutputCodec) != CodecH264 {
 		return true
 	}
 	FitH264Level(plan, 52, sourceFrameRate)
-	key := levelKey(plan.OutputLevel)
+	key := h264Table.key(plan.OutputLevel)
 	if _, ok := H264LevelArgument(backend, key); ok {
 		return true
 	}
-	ceiling := h264CeilingFor(declaredCeiling)
-	for _, candidate := range h264LevelKeys {
+	ceiling := h264Table.ceilingFor(declaredCeiling)
+	for _, candidate := range h264Table.keys {
 		if candidate < key || candidate > ceiling || candidate > 52 {
 			continue
 		}
 		if _, ok := H264LevelArgument(backend, candidate); ok {
 			// A stream that fits a level fits every higher one.
-			plan.OutputLevel = h264Levels[candidate].name
+			plan.OutputLevel = h264Table.levels[candidate].name
 			return true
 		}
 	}
 	return false
 }
 
-// OutputLevelWithin reports whether a packaged H.264 conversion's measured
-// level_idc stays within the client's ceiling. A copy passes.
-//
-// When a ceiling applies, a stream whose level could not be measured fails
-// too: an unproven level is not a pass.
+// OutputLevelWithin requires a measured conversion level at or below the client ceiling when one applies.
 func OutputLevelWithin(plan Plan, measured int64) bool {
-	if plan.Video.Action != ActionTranscode || normalize(plan.Video.OutputCodec) != "h264" {
+	if plan.Video.Action != ActionTranscode {
 		return true
 	}
-	ceiling := levelKey(plan.LevelCeiling)
+	table, ok := levelTableFor(plan.Video.OutputCodec)
+	if !ok {
+		return true
+	}
+	if normalize(plan.Video.OutputCodec) == CodecHEVC {
+		// FFprobe reports HEVC general_level_idc, 30 times the level.
+		if measured%3 != 0 {
+			measured = 0
+		}
+		measured /= 3
+	}
+	ceiling := table.key(plan.LevelCeiling)
 	if ceiling == 0 {
-		ceiling = levelKey(plan.OutputLevel)
+		ceiling = table.key(plan.OutputLevel)
 	}
 	return ceiling == 0 || measured > 0 && measured <= ceiling
 }
@@ -842,7 +985,8 @@ func validClient(client Client) bool {
 		client.MaxBitrate < 0 || client.MaxBitrate > 1_000_000_000_000 || client.MaxFrameRate < 0 ||
 		client.MaxFrameRate > 1000 || math.IsNaN(client.MaxFrameRate) || client.PolicyMaxWidth < 0 ||
 		client.PolicyMaxHeight < 0 || client.PolicyMaxBitrate < 0 || client.MaxH264Level < 0 ||
-		client.MaxH264Level > 62 || len(client.Containers) > 64 ||
+		client.MaxH264Level > 62 || client.MaxHEVCLevel < 0 || client.MaxHEVCLevel > 62 ||
+		len(client.Containers) > 64 ||
 		len(client.VideoCodecs) > 64 || len(client.AudioCodecs) > 64 || len(client.SubtitleFormats) > 64 ||
 		len(client.HDRFormats) > 32 {
 		return false
@@ -866,7 +1010,7 @@ func validClient(client Client) bool {
 
 func preferredVideoCodec(codecs []string) string {
 	if contains(codecs, "h264") {
-		return "h264"
+		return CodecH264
 	}
 	return ""
 }

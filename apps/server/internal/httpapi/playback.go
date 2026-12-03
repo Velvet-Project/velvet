@@ -60,6 +60,7 @@ type playbackCapabilitiesRequest struct {
 	MaxBitrate              int64    `json:"maxBitrate"`
 	MaxFrameRate            float64  `json:"maxFrameRate"`
 	MaxH264Level            int64    `json:"maxH264Level"`
+	MaxHEVCLevel            int64    `json:"maxHevcLevel"`
 	Projections             []string `json:"projections"`
 	StereoLayouts           []string `json:"stereoLayouts"`
 	VRViewModes             []string `json:"vrViewModes"`
@@ -296,6 +297,7 @@ func (handler *Handler) resolvePlaybackInput(response http.ResponseWriter, reque
 			MaxWidth: input.Capabilities.MaxWidth, MaxHeight: input.Capabilities.MaxHeight,
 			MaxBitrate: input.Capabilities.MaxBitrate, MaxFrameRate: input.Capabilities.MaxFrameRate,
 			MaxH264Level:   input.Capabilities.MaxH264Level,
+			MaxHEVCLevel:   input.Capabilities.MaxHEVCLevel,
 			PolicyMaxWidth: policy.Rules.MaxPlaybackWidth, PolicyMaxHeight: policy.Rules.MaxPlaybackHeight,
 			PolicyMaxBitrate: policy.Rules.MaxPlaybackBitrate, Projections: input.Capabilities.Projections,
 			StereoLayouts: input.Capabilities.StereoLayouts, VRViewModes: input.Capabilities.VRViewModes,

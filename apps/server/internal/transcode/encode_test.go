@@ -64,3 +64,50 @@ func TestVideoEncoderAddsTheProvenMode(t *testing.T) {
 		t.Errorf("no target = %v", none)
 	}
 }
+
+func TestVideoEncoderForPicksEachBackendsHEVCEncoder(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		backend, device, mode, encoder, extra string
+	}{
+		{"nvidia", "0", "", "hevc_nvenc", "-gpu 0"},
+		{"qsv", "/dev/dri/renderD128", "low_power_on", "hevc_qsv", "-low_power 1"},
+		{"vaapi", "/dev/dri/renderD128", "", "hevc_vaapi", ""},
+		{"videotoolbox", "", "", "hevc_videotoolbox", ""},
+		{"amf", "0", "", "hevc_amf", "-usage transcoding"},
+		{"v4l2m2m", "", "", "hevc_v4l2m2m", ""},
+	} {
+		encoder, extra, err := VideoEncoderFor("hevc", test.backend, test.device, true, test.mode)
+		if err != nil || encoder != test.encoder || strings.Join(extra, " ") != test.extra {
+			t.Errorf("%s: %s %q %v, want %s %q", test.backend, encoder, extra, err, test.encoder, test.extra)
+		}
+	}
+	if _, _, err := VideoEncoderFor("hevc", "software", "", true, ""); err == nil {
+		t.Fatal("software was given an HEVC encoder")
+	}
+	if _, _, err := VideoEncoderFor("hevc", "nvidia", "", true, ""); err == nil {
+		t.Fatal("NVENC without a device was accepted")
+	}
+	if encoder, _, err := VideoEncoderFor("h264", "nvidia", "0", true, ""); err != nil || encoder != "h264_nvenc" {
+		t.Fatalf("H.264 = %s %v", encoder, err)
+	}
+	if encoder, _, err := VideoEncoderFor("", "", "", true, ""); err != nil || encoder != "libx264" {
+		t.Fatalf("no codec = %s %v; want H.264", encoder, err)
+	}
+}
+
+func TestVideoCodecMatchesNamesEachCodecsAliases(t *testing.T) {
+	t.Parallel()
+	for _, observed := range []string{"hevc", "h265", "hvc1", "HEV1"} {
+		if !VideoCodecMatches(observed, "hevc") {
+			t.Errorf("%s did not match hevc", observed)
+		}
+	}
+	if !VideoCodecMatches("avc1", "h264") || VideoCodecMatches("hevc", "h264") || VideoCodecMatches("h264", "hevc") {
+		t.Fatal("H.264 aliases")
+	}
+	if strings.Join(HEVCMemoryFormat("nvidia"), ",") != "format=nv12" ||
+		strings.Join(HEVCMemoryFormat("v4l2m2m"), ",") != "format=yuv420p" || len(HEVCMemoryFormat("vaapi")) != 0 {
+		t.Fatal("HEVC memory formats")
+	}
+}

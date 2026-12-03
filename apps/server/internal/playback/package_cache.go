@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
@@ -65,7 +66,19 @@ func (service *DeliveryService) packagePath(key string) string {
 // to the session it creates (Bind) or drops it if it creates none (Release).
 func (service *DeliveryService) ReserveCompletePackage(params storage.CreatePlaybackSessionParams,
 	sourceSHA256 string) (*PackageLease, bool) {
-	key := playbackPackageKey(storage.PlaybackSessionWork{Session: params.PendingSession(), SourceSHA256: sourceSHA256})
+	work := storage.PlaybackSessionWork{Session: params.PendingSession(), SourceSHA256: sourceSHA256}
+	var start hardwareStart
+	if _, progressive := service.repository.(progressiveDeliveryRepository); progressive && hardwareTranscode(work.Session) {
+		start = service.hardwareStart(work.Session)
+		if start.refused() {
+			return nil, false
+		}
+		if start.site == decodeInSoftware {
+			// Reservation happens before the session exists, so derive the plan without recording it.
+			work.Session = softwareFallbackSession(work.Session)
+		}
+	}
+	key := progressivePackageKey(work, start)
 	if key == "" {
 		return nil, false
 	}
@@ -200,6 +213,17 @@ func playbackPackageKey(work storage.PlaybackSessionWork) string {
 		session.Executor, session.RenditionWidth, session.RenditionHeight, session.Bitrate,
 		session.HorizontalFOV, session.VerticalFOV, playbackStreamPlan(session), session.StartPositionMS})
 	digest := sha256.Sum256(value)
+	return hex.EncodeToString(digest[:])
+}
+
+// progressivePackageKey separates CPU-decode flights and their package locks by device.
+func progressivePackageKey(work storage.PlaybackSessionWork, start hardwareStart) string {
+	key := playbackPackageKey(work)
+	if key == "" || start.site != decodeOnCPU {
+		return key
+	}
+	device := hardwarestall.DeviceKey(work.Session.Executor, work.Session.ExecutorDevice)
+	digest := sha256.Sum256([]byte(key + "\x00cpu-decode\x00" + device))
 	return hex.EncodeToString(digest[:])
 }
 

@@ -20,9 +20,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
 
-// Direct play first keeps its delivery rules here so delivery.go only
-// calls them: the frame-rate filter and H.264 level arguments a conversion
-// is encoded with, and the check of what a package actually delivered.
+// Delivery rules here cover the frame-rate filter and the profile and level arguments, plus validation of the resulting package.
 
 // deliveryLimitFilters is the filter a conversion's frame-rate limit adds
 // (fps); empty for a copy, no limit, or VAAPI, which takes -r instead.
@@ -34,8 +32,7 @@ func deliveryLimitFilters(plan transcode.Plan, executor string, gpuFrames bool) 
 	return []string{filter}
 }
 
-// deliveryLevelArguments are the encoder arguments a conversion adds: the
-// output rate of frames on the GPU, High profile, and the H.264 level in the encoder's form.
+// deliveryLevelArguments are the encoder arguments a conversion adds: the output rate of frames on the GPU, and the codec's profile, level and sample entry.
 func deliveryLevelArguments(plan transcode.Plan, executor string, gpuFrames bool) []string {
 	_, arguments := transcode.LiveOutputLimitsFor(plan, executor, gpuFrames)
 	return arguments
@@ -398,10 +395,14 @@ func deliveredLevelWithin(plan transcode.Plan, measured int64) error {
 	if transcode.OutputLevelWithin(plan, measured) {
 		return nil
 	}
-	if measured <= 0 {
-		return errors.New("HLS output H.264 level could not be measured")
+	codec := "H.264"
+	if transcode.HEVCOutput(plan) {
+		codec = "HEVC"
 	}
-	return fmt.Errorf("HLS output H.264 level %d exceeds the client's level %s", measured, plan.LevelCeiling)
+	if measured <= 0 {
+		return fmt.Errorf("HLS output %s level could not be measured", codec)
+	}
+	return fmt.Errorf("HLS output %s level %d exceeds the client's level %s", codec, measured, plan.LevelCeiling)
 }
 
 // deliveredBitrateWithin compares a package's measured media bitrate (all

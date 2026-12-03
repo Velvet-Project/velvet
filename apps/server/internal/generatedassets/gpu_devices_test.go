@@ -13,6 +13,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
+	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
 
 // twoDevicePlanner senses two fake GPUs of different vendors on one host:
@@ -65,7 +66,7 @@ func planDevice(plan ExecutionPlan) string {
 	return plan.Executors[0].Name + " " + generator.device
 }
 
-// fakeProber records probe runs and fails the listed (backend, operation)s.
+// fakeProber records graph runs separately for HEVC, so H.264 tests can keep their existing counts.
 type fakeProber struct {
 	mu   sync.Mutex
 	runs map[string]int
@@ -76,6 +77,10 @@ func (fake *fakeProber) install(t *testing.T, service *Service) *graphProber {
 	t.Helper()
 	prober := newGraphProber("ffmpeg", "ffprobe", t.TempDir())
 	prober.sourceDir = t.TempDir() // the one-frame clip is "made"
+	prober.hevcSource = func(_ context.Context, class hwgraph.HEVCClass) (graphWorkload, error) {
+		width, height := class.Frame()
+		return graphWorkload{transcodeBoxW: width, transcodeBoxH: height, probe: true}, nil
+	}
 	prober.validate = func(context.Context, ffmpegGenerator, hwgraph.Operation, graphWorkload, string) error {
 		return nil // and the fake run's output is taken as written
 	}
@@ -85,6 +90,9 @@ func (fake *fakeProber) install(t *testing.T, service *Service) *graphProber {
 	prober.run = func(_ context.Context, generator ffmpegGenerator, operation hwgraph.Operation, _ graphWorkload,
 		_ string) error {
 		key := string(hwgraph.ForHWAccel(generator.hwaccel)) + "/" + string(operation)
+		if generator.outputCodec == transcode.CodecHEVC {
+			key += "/" + transcode.CodecHEVC
+		}
 		fake.mu.Lock()
 		defer fake.mu.Unlock()
 		if fake.runs == nil {

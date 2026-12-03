@@ -75,6 +75,8 @@ type Service struct {
 	// cpuDecodeReady reports a device's proven CPU-decode GPU-encode graph;
 	// nil means none.
 	cpuDecodeReady func(executor, selector string) bool
+	// hevcClass reports the HEVC size class each device proved for each playback graph.
+	hevcClass func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass
 	// vod plans transcodes for on-demand delivery (vod.go).
 	vod bool
 }
@@ -108,10 +110,13 @@ type ClientCapabilities struct {
 	// MaxH264Level is the highest H.264 level_idc the client decodes; zero
 	// is unknown.
 	MaxH264Level int64
+	// MaxHEVCLevel is the highest HEVC level the client decodes, times 10; zero means 5.1.
+	MaxHEVCLevel int64
 	// Policy limits come from the effective server policy, kept apart from
 	// the client's own so a plan can say which side limited it.
 	PolicyMaxWidth, PolicyMaxHeight, PolicyMaxBitrate int64
 	AllowRemux, AllowTranscode                        bool
+	hevcClass                                         hwgraph.HEVCClass
 }
 
 const (
@@ -162,6 +167,7 @@ type Request struct {
 	// DownloadLifetime, when set, makes the session a device download's
 	// package: it lives this long and is left out of streaming metrics.
 	DownloadLifetime time.Duration
+	hevc             hevcOutput
 }
 
 type Presentation struct {
@@ -240,6 +246,7 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	if err := validateRequest(sceneID, request); err != nil {
 		return Plan{}, err
 	}
+	request.hevc = service.hevcOutputFor(ctx, request.Capabilities)
 	graph, err := service.catalog.GetCanonicalSceneGraph(ctx, sceneID)
 	if err != nil {
 		return Plan{}, fmt.Errorf("load canonical scene for playback: %w", err)
@@ -259,94 +266,75 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	if len(candidates) == 0 {
 		return Plan{}, ErrNoPlayableRendition
 	}
-	sort.SliceStable(candidates, func(left, right int) bool {
-		if candidates[left].score != candidates[right].score {
-			return candidates[left].score > candidates[right].score
-		}
-		return candidates[left].rendition.ID < candidates[right].rendition.ID
-	})
+	sortCandidates(candidates)
 	selected := candidates[0]
 	executor := ExecutorPlan{Preferred: "none", Fallback: "software"}
+	var proof hevcOutput
 	if selected.intent == IntentTranscode && selected.streams.Video.Action == transcode.ActionTranscode {
 		capabilities, capabilityErr := service.capabilities.GeneratedAssetCapabilities(ctx)
-		// A GPU stalled on this file: no GPU decodes it. It still plays: direct
-		// play already came first, and the conversion keeps a GPU encoder whose
-		// CPU-decode graph is proven, else runs in software at a rung software
-		// can keep up with.
 		quarantined := service.stall.FileExcluded(selected.rendition.BlobID)
-		inQuarantinedSoftware := func() {
+		if capabilityErr != nil || (quarantined && service.cpuDecodeReady == nil) {
 			executor = ExecutorPlan{Preferred: "software", Fallback: "software"}
+		}
+
+		var paused, cpuReady bool
+		if executor.Preferred == "none" {
+			executor, paused = service.playbackExecutor(ctx, capabilities)
+			if executor.Preferred != "software" && (quarantined || transcode.HEVCOutput(selected.streams)) {
+				cpuReady = deviceCPUDecodeReady(service.cpuDecodeReady, executor.Preferred, executor.runtimeSelector)
+			}
+		}
+		if quarantined && !cpuReady {
+			executor = ExecutorPlan{Preferred: "software", Fallback: "software"}
+		}
+		if transcode.HEVCOutput(selected.streams) {
+			proof = service.hevcOutputOn(executor, cpuReady)
+			class := proof.classFor(selected.rendition, quarantined)
+			if streams := selected.streams; !class.Holds(streams.ExpectedWidth, streams.ExpectedHeight, streams.HEVCFrameRate()) &&
+				!asH264(graph, request, blocks, &selected) {
+				return Plan{}, ErrNoPlayableRendition
+			}
+		}
+
+		switch {
+		case quarantined && !cpuReady:
 			selected.reasons = append(selected.reasons, ReasonFileGPUQuarantined)
 			if fitQuarantinedSoftwareRung(&selected) {
 				selected.reasons = append(selected.reasons, ReasonQuarantinedSoftwareRung)
 			}
-		}
-		if quarantined && (capabilityErr != nil || service.cpuDecodeReady == nil) {
-			inQuarantinedSoftware()
-		} else if capabilityErr != nil {
+		case capabilityErr != nil:
 			selected.reasons = append(selected.reasons, "accelerator_capabilities_unavailable")
-			executor = ExecutorPlan{Preferred: "software", Fallback: "software"}
-		} else {
-			// A device whose GPU run stalled recently is skipped: a new run on
-			// it would most likely wedge too, and the viewer would wait out the
-			// first-output deadline. Another healthy device comes before
-			// software.
-			var paused bool
-			executor, paused = executorPlan(selected.streams.Video.Action == transcode.ActionTranscode, capabilities,
-				service.devicePaused)
-			if executor.Preferred == "software" && selected.streams.Video.Action == transcode.ActionTranscode {
-				// Every sensed device, not one per backend: a second GPU of the
-				// same vendor is used while the first is paused.
-				sensed, sensedPaused := executorPlan(true, sensedPlaybackEncoders(ctx, service.capabilities),
-					service.devicePaused)
-				paused = paused || sensedPaused
-				if sensed.Preferred != "software" {
-					executor = sensed
-				}
+		default:
+			if quarantined {
+				selected.reasons = append(selected.reasons, ReasonFileGPUQuarantined, ReasonQuarantinedCPUDecoding)
 			}
-			if quarantined && (executor.Preferred == "software" ||
-				!service.cpuDecodeReady(executor.Preferred, executor.runtimeSelector)) {
-				inQuarantinedSoftware()
+			if paused {
+				selected.reasons = append(selected.reasons, "hardware_stall_breaker_open")
+			}
+			executor = fitHardwareLevel(executor, &selected, request.Capabilities.MaxH264Level)
+			executor = service.avoidOvershootingExecutor(ctx, executor, &selected)
+			if executor.Preferred == "software" && transcode.HEVCOutput(selected.streams) &&
+				!asH264(graph, request, blocks, &selected) {
+				return Plan{}, ErrNoPlayableRendition
+			}
+			if overshootMemorable(selected) {
+				selected.streams.EncodeEnvelope = encodeEnvelope(selected.streams, selected.rendition)
+			}
+			if executor.HardwareCapabilityKey != "" {
+				executor.HardwareCapabilityKey = liveCapabilityKey(executor.HardwareCapabilityKey, selected)
+			}
+			if executor.Preferred == "software" {
+				selected.reasons = append(selected.reasons, "eligible_hardware_unavailable")
 			} else {
-				if quarantined {
-					selected.reasons = append(selected.reasons, ReasonFileGPUQuarantined, ReasonQuarantinedCPUDecoding)
+				selected.reasons = append(selected.reasons, "eligible_hardware_selected")
+				if transcode.HEVCOutput(selected.streams) {
+					selected.reasons = append(selected.reasons, ReasonHEVCOutput)
 				}
-				if paused {
-					selected.reasons = append(selected.reasons, "hardware_stall_breaker_open")
-				}
-				executor = fitHardwareLevel(executor, &selected, request.Capabilities.MaxH264Level)
-				executor = service.avoidOvershootingExecutor(ctx, executor, &selected)
-				if overshootMemorable(selected) {
-					selected.streams.EncodeEnvelope = encodeEnvelope(selected.streams, selected.rendition)
-				}
-				if executor.HardwareCapabilityKey != "" {
-					executor.HardwareCapabilityKey = liveCapabilityKey(executor.HardwareCapabilityKey, selected)
-				}
-				if executor.Preferred == "software" {
-					selected.reasons = append(selected.reasons, "eligible_hardware_unavailable")
-				} else {
-					selected.reasons = append(selected.reasons, "eligible_hardware_selected")
-					selected.streams.GPUDecodeUnsupported = gpuDecodeUnsupported(executor.Preferred, selected.rendition)
-				}
+				selected.streams.GPUDecodeUnsupported = gpuDecodeUnsupported(executor.Preferred, selected.rendition)
 			}
 		}
 	}
-	fallbacks := make([]Fallback, 0, min(len(candidates)-1, 20))
-	for _, alternative := range candidates[1:] {
-		if len(fallbacks) == 20 {
-			break
-		}
-		if alternative.edition.ID != selected.edition.ID || alternative.presentation.ID != selected.presentation.ID {
-			continue
-		}
-		alternativeExecutor := ExecutorPlan{Preferred: "none", Fallback: "software"}
-		if alternative.intent == IntentTranscode {
-			alternativeExecutor.Preferred = "software"
-		}
-		fallbacks = append(fallbacks, Fallback{Rendition: toRendition(alternative.rendition),
-			Replica: toReplica(alternative.location), Intent: alternative.intent, Executor: alternativeExecutor,
-			Streams: alternative.streams})
-	}
+	fallbacks := playbackFallbacks(graph, request, blocks, candidates, selected, proof)
 	// A transcode that starts later has one effective stream plan (its audio is
 	// AAC); the plan, the stored session and the package all use it. Without
 	// it the session starts at 0.
@@ -517,6 +505,15 @@ type candidate struct {
 	blobSHA256   string
 }
 
+func sortCandidates(candidates []candidate) {
+	sort.SliceStable(candidates, func(left, right int) bool {
+		if candidates[left].score != candidates[right].score {
+			return candidates[left].score > candidates[right].score
+		}
+		return candidates[left].rendition.ID < candidates[right].rendition.ID
+	})
+}
+
 func collectCandidates(graph storage.CanonicalSceneGraph, request Request,
 	blocks map[storage.DirectPlayFailureKey]blockedCopy) ([]candidate, budgetTally) {
 	var budget budgetTally
@@ -540,6 +537,11 @@ func collectCandidates(graph storage.CanonicalSceneGraph, request Request,
 					continue
 				}
 				block, blocked, renditionCapabilities := renditionBlock(blocks, renditionGraph.Rendition, request.Capabilities)
+				// A frame must have known dimensions to fit a proven HEVC class.
+				rendition := renditionGraph.Rendition
+				if request.hevc.quarantined != nil && rendition.Width > 0 && rendition.Height > 0 {
+					renditionCapabilities.hevcClass = request.hevc.classFor(rendition, request.hevc.quarantined(rendition.BlobID))
+				}
 				intent, reasons, streams, ok := resolveIntent(renditionGraph.Rendition, renditionCapabilities, viewTranscode,
 					derivedConversionReason(presentation), block.conversionReason)
 				if !ok {
@@ -605,7 +607,8 @@ func validateRequest(sceneID string, request Request) error {
 		capabilities.MaxWidth > 32768 || capabilities.MaxHeight > 32768 || capabilities.MaxBitrate < 0 ||
 		capabilities.MaxBitrate > 1_000_000_000_000 || capabilities.MaxFrameRate < 0 ||
 		capabilities.MaxFrameRate > 1000 || math.IsNaN(capabilities.MaxFrameRate) ||
-		capabilities.MaxH264Level < 0 || capabilities.MaxH264Level > 62 || capabilities.PolicyMaxWidth < 0 || capabilities.PolicyMaxHeight < 0 || capabilities.PolicyMaxBitrate < 0 ||
+		capabilities.MaxH264Level < 0 || capabilities.MaxH264Level > 62 ||
+		capabilities.MaxHEVCLevel < 0 || capabilities.MaxHEVCLevel > 62 || capabilities.PolicyMaxWidth < 0 || capabilities.PolicyMaxHeight < 0 || capabilities.PolicyMaxBitrate < 0 ||
 		!validDistinctValues(capabilities.Containers, 64, 160, nil) ||
 		!validDistinctValues(capabilities.VideoCodecs, 64, 80, nil) ||
 		!validDistinctValues(capabilities.AudioCodecs, 64, 80, nil) ||
@@ -706,7 +709,8 @@ func resolveIntent(rendition storage.Rendition, capabilities ClientCapabilities,
 			AudioCodecs: capabilities.AudioCodecs, SubtitleFormats: capabilities.SubtitleFormats,
 			HDRFormats: capabilities.HDRFormats, MaxWidth: capabilities.MaxWidth, MaxHeight: capabilities.MaxHeight,
 			MaxBitrate: capabilities.MaxBitrate, MaxFrameRate: capabilities.MaxFrameRate,
-			MaxH264Level:   capabilities.MaxH264Level,
+			MaxH264Level: capabilities.MaxH264Level,
+			MaxHEVCLevel: capabilities.MaxHEVCLevel, HEVCClass: capabilities.hevcClass,
 			PolicyMaxWidth: capabilities.PolicyMaxWidth, PolicyMaxHeight: capabilities.PolicyMaxHeight,
 			PolicyMaxBitrate: capabilities.PolicyMaxBitrate, AllowRemux: capabilities.AllowRemux,
 			AllowTranscode: capabilities.AllowTranscode, ForceVideoTranscode: forceTranscode,

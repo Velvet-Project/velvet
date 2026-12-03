@@ -180,11 +180,19 @@ interface CodecDescriptor {
   exact: boolean;
 }
 
-// Conversions stay inside what every browser decodes as H.264 (level 5.2);
-// the server bounds them the same way.
+// Conversions stay inside the H.264 box unless the browser supports HEVC level 5.1 or higher.
 const CONVERSION_MAX_WIDTH = 4096;
 const CONVERSION_MAX_HEIGHT = 2160;
 const BROWSER_H264_LEVEL = 52;
+// Probe the HEVC Main tier from highest to lowest (general_level_idc is 30 times the level).
+const BROWSER_HEVC_LEVELS: ReadonlyArray<readonly [number, string]> = [
+  [61, 'video/mp4; codecs="hvc1.1.6.L183.B0"'],
+  [51, 'video/mp4; codecs="hvc1.1.6.L153.B0"'],
+  [41, 'video/mp4; codecs="hvc1.1.6.L123.B0"'],
+  [31, 'video/mp4; codecs="hvc1.1.6.L93.B0"'],
+];
+// With HEVC the server's level fit bounds a conversion (H.264 still stops at 5.2).
+const HEVC_CONVERSION_MAX = 8192;
 const MAX_FRAME = 32768;
 const INSTALLATION_KEY = 'velvet.playback.installationId';
 
@@ -193,12 +201,17 @@ const supportsCodec = (mime: string): boolean => {
   return document.createElement('video').canPlayType(mime) !== '';
 };
 
-const baseVideoCodecs = (): string[] => {
+const baseVideoCodecs = (maxHevcLevel: number): string[] => {
   const videoCodecs = ['h264'];
-  if (supportsCodec('video/mp4; codecs="hvc1.1.6.L93.B0"')) videoCodecs.push('hevc');
+  if (maxHevcLevel > 0) videoCodecs.push('hevc');
   if (supportsCodec('video/mp4; codecs="av01.0.05M.08"')) videoCodecs.push('av1');
   if (supportsCodec('video/webm; codecs="vp9"')) videoCodecs.push('vp9');
   return videoCodecs;
+};
+
+const browserHevcLevel = (): number => {
+  for (const [level, mime] of BROWSER_HEVC_LEVELS) if (supportsCodec(mime)) return level;
+  return 0;
 };
 
 export function parseFrameRate(value?: string): number {
@@ -632,22 +645,28 @@ export const browserPlaybackRequest = (
   renditionId?: string,
   options: BrowserPlaybackOptions = {}
 ): PlaybackPlanRequest => {
-  const videoCodecs = baseVideoCodecs();
+  const maxHevcLevel = browserHevcLevel();
+  const videoCodecs = baseVideoCodecs(maxHevcLevel);
   const audioCodecs = ['aac'];
   if (supportsCodec('video/webm; codecs="opus"')) audioCodecs.push('opus');
   const { source, probe, startPositionMs } = options;
   const vrViewer = source ? usesVRViewer(source.presentation) : false;
   // Only a VR-viewer source needs the WebGL limit; null is unknown.
   const texture = vrViewer ? webglMaxTextureSize() : null;
-  // A conversion (and a source with nothing to probe) keeps the old bounds;
-  // the VR viewer also cannot show more than its texture limit.
-  let maxWidth = CONVERSION_MAX_WIDTH;
-  let maxHeight = CONVERSION_MAX_HEIGHT;
+  const largeHEVCBox = maxHevcLevel >= 51;
+  let maxWidth = largeHEVCBox ? HEVC_CONVERSION_MAX : CONVERSION_MAX_WIDTH;
+  let maxHeight = largeHEVCBox ? HEVC_CONVERSION_MAX : CONVERSION_MAX_HEIGHT;
+  // A picture the browser cannot keep up with converts no larger than H.264's box.
+  const smallerBox = () => {
+    maxWidth = CONVERSION_MAX_WIDTH;
+    maxHeight = CONVERSION_MAX_HEIGHT;
+  };
   const hdrFormats: string[] = [];
   let directPlayFailed: PlaybackPlanRequest['directPlayFailed'];
   let directFirst = false;
   const failedRenditionId = options.failedRenditionId ?? source?.rendition.id ?? renditionId;
   if (options.directPlayFailed && failedRenditionId) {
+    if (options.directPlayFailed === 'not_smooth') smallerBox();
     directPlayFailed = { reason: options.directPlayFailed, renditionId: failedRenditionId };
   } else if (source && probe) {
     const codec = normalized(source.rendition.videoCodec);
@@ -676,6 +695,7 @@ export const browserPlaybackRequest = (
         maxHeight = Math.min(Math.max(source.rendition.height, maxHeight), MAX_FRAME);
       }
     } else if (probe.verdict === 'not_smooth') {
+      smallerBox();
       directPlayFailed = { reason: 'not_smooth', renditionId: source.rendition.id };
     } else if (videoCodecs.includes(codec)) {
       // The codec plays here, but not this profile, level, or size.
@@ -706,6 +726,7 @@ export const browserPlaybackRequest = (
       maxHeight,
       maxBitrate: 200_000_000,
       maxH264Level: BROWSER_H264_LEVEL,
+      ...(maxHevcLevel ? { maxHevcLevel } : {}),
       projections: ['rectilinear', 'equirectangular_180', 'equirectangular_360', 'equirectangular'],
       stereoLayouts: ['mono', 'side_by_side', 'top_bottom'],
       vrViewModes: ['viewport_2d'],
