@@ -33,8 +33,10 @@ index bundle at `<index URL>.sigstore.json` and each version's `sigstoreBundle`,
 before staging, along with the SHA-256. A signature needs a Fulcio certificate chain and a Rekor
 inclusion proof, both checked offline against the Sigstore public-good trusted root embedded in the
 server; installs make no calls to Sigstore. The certificate must name an allowed identity
-(`pluginsign.OfficialIdentities`): issuer `https://token.actions.githubusercontent.com` and subject
-`https://github.com/Velvet-Project/velvet-plugins/.github/workflows/release.yml@refs/tags/v*`.
+(`pluginsign.OfficialIdentities`): issuer `https://token.actions.githubusercontent.com`, subject
+`https://github.com/Velvet-Project/velvet-plugins/.github/workflows/release.yml@refs/tags/v*`, build
+trigger `push` and source repository `https://github.com/Velvet-Project/velvet-plugins`. The runner
+environment is not checked yet, because releases still sign on self-hosted runners.
 The list can hold more than one identity, so the release can move without breaking installs. A
 mirror set with `VELVET_PLUGIN_OFFICIAL_SOURCE_URL` must serve the same signed files.
 

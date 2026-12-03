@@ -27,18 +27,25 @@ const MaxBundleBytes int64 = 1 << 20
 const BundleSuffix = ".sigstore.json"
 
 // Identity is one allowed signer: the certificate's OIDC issuer and subject
-// (SAN). A subject ending in "*" matches any suffix.
+// (SAN). A subject ending in "*" matches any suffix. Trigger and
+// SourceRepositoryURI, when set, must equal the certificate's build trigger
+// and source repository claims.
 type Identity struct {
-	Issuer  string
-	Subject string
+	Issuer              string
+	Subject             string
+	Trigger             string
+	SourceRepositoryURI string
 }
 
 // OfficialIdentities sign the official plugin source: the plugins release
-// workflow on any v* tag. Add an entry to move the release without breaking
-// installs.
+// workflow on any v* tag, started by a push to the plugins repository. Add an
+// entry to move the release without breaking installs.
 var OfficialIdentities = []Identity{{
-	Issuer:  "https://token.actions.githubusercontent.com",
-	Subject: "https://github.com/Velvet-Project/velvet-plugins/.github/workflows/release.yml@refs/tags/v*",
+	Issuer:              "https://token.actions.githubusercontent.com",
+	Subject:             "https://github.com/Velvet-Project/velvet-plugins/.github/workflows/release.yml@refs/tags/v*",
+	Trigger:             "push",
+	SourceRepositoryURI: "https://github.com/Velvet-Project/velvet-plugins",
+	// Require RunnerEnvironment "github-hosted" once publishing moves off self-hosted runners.
 }}
 
 var (
@@ -47,10 +54,13 @@ var (
 	ErrWrongSigner      = errors.New("signature is not from an allowed signer")
 )
 
-// Signer is the verified certificate identity.
+// Signer is the verified certificate identity and the build claims the
+// allowed identities check.
 type Signer struct {
-	Issuer  string `json:"issuer"`
-	Subject string `json:"subject"`
+	Issuer              string `json:"issuer"`
+	Subject             string `json:"subject"`
+	Trigger             string `json:"trigger,omitempty"`
+	SourceRepositoryURI string `json:"sourceRepositoryUri,omitempty"`
 }
 
 // Verifier checks bundles against one trusted root and identity list. It
@@ -117,7 +127,13 @@ func (v *Verifier) Verify(bundleJSON, artifact []byte) (Signer, error) {
 	if result.Signature == nil || result.Signature.Certificate == nil {
 		return Signer{}, fmt.Errorf("%w: no certificate", ErrInvalidSignature)
 	}
-	signer := Signer{Issuer: result.Signature.Certificate.Issuer, Subject: result.Signature.Certificate.SubjectAlternativeName}
+	certificate := result.Signature.Certificate
+	trigger := certificate.BuildTrigger
+	if trigger == "" {
+		trigger = certificate.GithubWorkflowTrigger
+	}
+	signer := Signer{Issuer: certificate.Issuer, Subject: certificate.SubjectAlternativeName, Trigger: trigger,
+		SourceRepositoryURI: certificate.SourceRepositoryURI}
 	for _, identity := range v.identities {
 		if identity.matches(signer) {
 			return signer, nil
@@ -127,7 +143,9 @@ func (v *Verifier) Verify(bundleJSON, artifact []byte) (Signer, error) {
 }
 
 func (identity Identity) matches(signer Signer) bool {
-	if signer.Issuer != identity.Issuer {
+	if signer.Issuer != identity.Issuer ||
+		(identity.Trigger != "" && signer.Trigger != identity.Trigger) ||
+		(identity.SourceRepositoryURI != "" && signer.SourceRepositoryURI != identity.SourceRepositoryURI) {
 		return false
 	}
 	if prefix, ok := strings.CutSuffix(identity.Subject, "*"); ok {

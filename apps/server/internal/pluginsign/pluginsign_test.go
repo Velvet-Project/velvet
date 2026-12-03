@@ -9,18 +9,26 @@ import (
 )
 
 const (
-	issuer   = "https://token.actions.githubusercontent.com"
-	workflow = "https://github.com/Velvet-Project/velvet-plugins/.github/workflows/release.yml@refs/tags/"
+	issuer     = "https://token.actions.githubusercontent.com"
+	workflow   = "https://github.com/Velvet-Project/velvet-plugins/.github/workflows/release.yml@refs/tags/"
+	repository = "https://github.com/Velvet-Project/velvet-plugins"
 )
 
-var release = pluginsign.Signer{Issuer: issuer, Subject: workflow + "v1.2.0"}
+var release = pluginsign.Signer{Issuer: issuer, Subject: workflow + "v1.2.0", Trigger: "push", SourceRepositoryURI: repository}
+
+// releaseWith is release with changes applied.
+func releaseWith(change func(*pluginsign.Signer)) pluginsign.Signer {
+	signer := release
+	change(&signer)
+	return signer
+}
 
 func TestVerifyAcceptsTheReleaseWorkflowOnAnyVersionTag(t *testing.T) {
 	authority := signtest.New(t)
 	verifier := authority.Verifier(t, pluginsign.OfficialIdentities...)
 	artifact := []byte("package bytes")
 	for _, tag := range []string{"v1.2.0", "v2.0.0-rc.1"} {
-		signer := pluginsign.Signer{Issuer: issuer, Subject: workflow + tag}
+		signer := releaseWith(func(signer *pluginsign.Signer) { signer.Subject = workflow + tag })
 		got, err := verifier.Verify(authority.Sign(t, signer, artifact), artifact)
 		if err != nil || got != signer {
 			t.Fatalf("%s: %#v %v", tag, got, err)
@@ -47,6 +55,17 @@ func TestVerifyRejects(t *testing.T) {
 		"bare tag prefix":  {authority.Sign(t, pluginsign.Signer{Issuer: issuer, Subject: workflow + "x1"}, artifact), pluginsign.ErrWrongSigner},
 		"other repository": {authority.Sign(t, pluginsign.Signer{Issuer: issuer, Subject: "https://github.com/someone/velvet-plugins/.github/workflows/release.yml@refs/tags/v1.0.0"}, artifact), pluginsign.ErrWrongSigner},
 		"wrong issuer":     {authority.Sign(t, pluginsign.Signer{Issuer: "https://issuer.example.test", Subject: release.Subject}, artifact), pluginsign.ErrWrongSigner},
+		"manual trigger": {authority.Sign(t, releaseWith(func(signer *pluginsign.Signer) { signer.Trigger = "workflow_dispatch" }), artifact),
+			pluginsign.ErrWrongSigner},
+		"pull request trigger": {authority.Sign(t, releaseWith(func(signer *pluginsign.Signer) { signer.Trigger = "pull_request_target" }), artifact),
+			pluginsign.ErrWrongSigner},
+		"no trigger claim": {authority.Sign(t, releaseWith(func(signer *pluginsign.Signer) { signer.Trigger = "" }), artifact),
+			pluginsign.ErrWrongSigner},
+		"fork source repository": {authority.Sign(t, releaseWith(func(signer *pluginsign.Signer) {
+			signer.SourceRepositoryURI = "https://github.com/someone/velvet-plugins"
+		}), artifact), pluginsign.ErrWrongSigner},
+		"no source repository claim": {authority.Sign(t, releaseWith(func(signer *pluginsign.Signer) { signer.SourceRepositoryURI = "" }), artifact),
+			pluginsign.ErrWrongSigner},
 	} {
 		if _, err := verifier.Verify(test.bundle, artifact); !errors.Is(err, test.want) {
 			t.Errorf("%s: got %v, want %v", name, err, test.want)
