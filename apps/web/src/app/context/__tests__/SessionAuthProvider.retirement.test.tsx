@@ -162,7 +162,9 @@ describe('SessionAuthProvider retirement', () => {
       act(() => {
         window.dispatchEvent(new Event(event));
       });
-      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Loading…'));
+      // The event's own verification takes the hold at once, never a later request.
+      expect(heldLookup, 'the verification lookup was not the one held').toBeUndefined();
+      expect(screen.getByRole('status')).toHaveTextContent('Loading…');
       expect(screen.queryByText('Private')).not.toBeInTheDocument();
       await release();
       await waitFor(() => expect(screen.getByText('Private')).toBeInTheDocument());
