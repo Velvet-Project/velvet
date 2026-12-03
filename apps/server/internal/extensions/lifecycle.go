@@ -286,7 +286,7 @@ func (registry *Registry) Approve(ctx context.Context, id, digest string, grants
 		if err != nil {
 			return Installation{}, err
 		}
-		return registry.ApplyUpdate(ctx, pending.Manifest, executable, pending.Digest, grants)
+		return registry.ApplyUpdate(ctx, pending.Origin, pending.Manifest, executable, pending.Digest, grants)
 	}
 	if registry.failedUpdate(ctx, id, digest) {
 		return registry.RetryUpdate(ctx, id, digest, grants)

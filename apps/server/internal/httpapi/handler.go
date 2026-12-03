@@ -132,8 +132,8 @@ type Handler struct {
 type ReadinessCheck func(context.Context) error
 
 type ExtensionStore interface {
-	Install(context.Context, extensions.Manifest, []byte, string) (extensions.Installation, error)
-	Upgrade(context.Context, extensions.Manifest, []byte, string) (extensions.Installation, error)
+	Install(context.Context, extensions.Origin, extensions.Manifest, []byte, string) (extensions.Installation, error)
+	Upgrade(context.Context, extensions.Origin, extensions.Manifest, []byte, string) (extensions.Installation, error)
 	// Approve grants reviewed permissions, migrates, and enables a staged plugin.
 	Approve(context.Context, string, string, []extensions.Permission) (extensions.Installation, error)
 	Export(context.Context, string, io.Writer) error

@@ -150,3 +150,38 @@ func TestUpsertMetadataProviderConnectionAppliesToEveryLibrary(t *testing.T) {
 		t.Fatalf("new library did not inherit global connection: %#v, %v", providers, err)
 	}
 }
+
+// A plugin ID reinstalled from another origin must not inherit the provider
+// keys stored for the previous plugin with that ID.
+func TestDeleteExtensionDataRemovesOnlyThatPluginsProviderCredentials(t *testing.T) {
+	database := openReconciliationDatabase(t)
+	ctx := context.Background()
+	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Plugin credential library"})
+	if err != nil {
+		t.Fatalf("create library: %v", err)
+	}
+	create := func(key, pluginID, endpoint string) storage.MetadataProvider {
+		t.Helper()
+		provider, err := database.CreateMetadataProviderWithCredential(ctx, storage.CreateMetadataProviderParams{
+			LibraryID: library.ID, Key: key, Name: key, Version: "1", Adapter: storage.MetadataProviderAdapterPlugin,
+			PluginID: pluginID, ContentProfile: storage.MetadataContentProfileAdult, Endpoint: endpoint,
+			AllowedFields: []string{"name"}, RequestBudget: 25,
+		}, "nonce-"+key, "ciphertext-"+key, "metadata-admin", true)
+		if err != nil {
+			t.Fatalf("create provider %s: %v", key, err)
+		}
+		return provider
+	}
+	removed := create("removed", "org.example.metadata", "https://metadata.example.org/api")
+	kept := create("kept", "org.example.other", "https://other.example.org/api")
+	if err := database.DeleteExtensionData(ctx, "org.example.metadata"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := database.GetMetadataProviderCredential(ctx, removed.SecretReference); err == nil {
+		t.Fatal("the plugin's provider credential survived")
+	}
+	if _, ciphertext, _, err := database.GetMetadataProviderCredential(ctx, kept.SecretReference); err != nil ||
+		ciphertext != "ciphertext-kept" {
+		t.Fatalf("another plugin's credential = %q, %v", ciphertext, err)
+	}
+}

@@ -615,6 +615,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 			return nil, muxErr
 		}
 		extensionRegistry.SetCapabilityMux(capabilityMux)
+		extensionRegistry.SetProviderCredentialEraser(database)
 		extensionRegistry.SetCapabilityAuditRecorder(database)
 		userDataCatalog.SetAuditRecorder(database)
 		userDataHandoffCatalog.SetAuditRecorder(database)

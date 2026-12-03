@@ -140,7 +140,7 @@ func TestRegistryDerivesBrokerPolicyFromReviewedManifestAndGrants(t *testing.T) 
 		AllowedMethods: []string{http.MethodGet}, CredentialHandles: []string{"provider-api"}, MaxRequests: 1,
 		MaxRequestBytes: 0, MaxResponseBytes: 64, TimeoutSeconds: 2, MaxRedirects: 0}
 	digest := hex.EncodeToString(make([]byte, 32))
-	if _, err := registry.Install(context.Background(), manifest, testWASM(t), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, testWASM(t), digest); err != nil {
 		t.Fatalf("install broker extension: %v", err)
 	}
 	if _, _, err := registry.Activate(context.Background(), manifest.ID, digest,
@@ -206,7 +206,7 @@ func TestWASIExtensionUsesBrokerContinuationWithoutReceivingCredential(t *testin
 		AllowedMethods: []string{http.MethodGet}, CredentialHandles: []string{"provider-api"}, MaxRequests: 1,
 		MaxRequestBytes: 0, MaxResponseBytes: 64, TimeoutSeconds: 2, MaxRedirects: 0}
 	digest := hex.EncodeToString(make([]byte, 32))
-	if _, err := registry.Install(context.Background(), manifest, testWASM(t), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, testWASM(t), digest); err != nil {
 		t.Fatalf("install broker extension: %v", err)
 	}
 	if _, _, err := registry.Activate(context.Background(), manifest.ID, digest,
@@ -325,7 +325,7 @@ func TestCapabilityReceivesOnlyTrustedPseudonymousActorContext(t *testing.T) {
 	registry, _ := NewRegistry(t.TempDir())
 	manifest := testManifest()
 	digest := hex.EncodeToString(make([]byte, 32))
-	if _, err := registry.Install(context.Background(), manifest, testWASM(t), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, testWASM(t), digest); err != nil {
 		t.Fatalf("install actor fixture: %v", err)
 	}
 	if _, _, err := registry.Activate(context.Background(), manifest.ID, digest, []Permission{PermissionUserData}); err != nil {
@@ -351,7 +351,7 @@ func TestMissingPersistedIdentityKeyFailsClosedAfterUserDataActivation(t *testin
 	registry, _ := NewRegistry(t.TempDir())
 	manifest := testManifest()
 	digest := hex.EncodeToString(make([]byte, 32))
-	_, _ = registry.Install(context.Background(), manifest, testWASM(t), digest)
+	_, _ = registry.Install(context.Background(), testOrigin, manifest, testWASM(t), digest)
 	if _, _, err := registry.Activate(context.Background(), manifest.ID, digest, []Permission{PermissionUserData}); err != nil {
 		t.Fatalf("activate user-data extension: %v", err)
 	}
@@ -436,7 +436,7 @@ func TestOptionalUserDataExtensionKeepsStatePrivateAndDurable(t *testing.T) {
 		Limits: Limits{TimeoutSeconds: testTimeoutSeconds(10), MaxConcurrentTasks: 2, MaxEventRetries: 3,
 			MaxStorageBytes: 64 << 20, MaxResponseBytes: 1 << 20}}
 	digest := hex.EncodeToString(make([]byte, 32))
-	if _, err := registry.Install(context.Background(), manifest, buildExampleWASM(t, "user-data"), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, buildExampleWASM(t, "user-data"), digest); err != nil {
 		t.Fatalf("install user-data extension: %v", err)
 	}
 	if _, _, err := registry.Activate(context.Background(), manifest.ID, digest,
@@ -675,7 +675,7 @@ func activatedUserDataExtension(t *testing.T) (*Registry, Manifest) {
 		Limits: Limits{TimeoutSeconds: testTimeoutSeconds(10), MaxConcurrentTasks: 2, MaxEventRetries: 3,
 			MaxStorageBytes: 64 << 20, MaxResponseBytes: 1 << 20}}
 	digest := hex.EncodeToString(make([]byte, 32))
-	if _, err := registry.Install(context.Background(), manifest, buildExampleWASM(t, "user-data"), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, buildExampleWASM(t, "user-data"), digest); err != nil {
 		t.Fatalf("install user-data extension: %v", err)
 	}
 	if _, _, err := registry.Activate(context.Background(), manifest.ID, digest,
@@ -922,7 +922,7 @@ func TestPackageRequiresIntegrityAndExplicitGrantBeforeStorage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create registry: %v", err)
 	}
-	installed, err := registry.Install(context.Background(), manifest, executablePayload, digestText)
+	installed, err := registry.Install(context.Background(), testOrigin, manifest, executablePayload, digestText)
 	if err != nil || installed.State != StateAwaitingReview {
 		t.Fatalf("install for review: %#v %v", installed, err)
 	}
@@ -952,7 +952,7 @@ func TestLifecycleRetainsOrDeletesOnlyNamespacedData(t *testing.T) {
 	registry.SetCapabilityMux(dataOwnerMux(t, broker))
 	manifest := testManifest()
 	digest := hex.EncodeToString(make([]byte, 32))
-	_, _ = registry.Install(context.Background(), manifest, testWASM(t), digest)
+	_, _ = registry.Install(context.Background(), testOrigin, manifest, testWASM(t), digest)
 	_, _, _ = registry.Activate(context.Background(), manifest.ID, digest, []Permission{PermissionUserData})
 	_, _ = registry.CompleteActivation(context.Background(), manifest.ID)
 	ownedFile := filepath.Join(registry.extensionRoot(manifest.ID), "data", "profile.json")
@@ -968,7 +968,7 @@ func TestLifecycleRetainsOrDeletesOnlyNamespacedData(t *testing.T) {
 	if _, err := os.Stat(ownedFile); err != nil {
 		t.Fatalf("retained data disappeared: %v", err)
 	}
-	_, _ = registry.Install(context.Background(), manifest, testWASM(t), digest)
+	_, _ = registry.Install(context.Background(), testOrigin, manifest, testWASM(t), digest)
 	if err := registry.Uninstall(context.Background(), manifest.ID, true); err != nil {
 		t.Fatalf("uninstall and delete: %v", err)
 	}
@@ -1016,7 +1016,7 @@ func TestOutOfProcessExampleHonorsAuthorizationDisableAndTimeout(t *testing.T) {
 	manifest := testManifest()
 	digest := hex.EncodeToString(make([]byte, 32))
 	executable := testWASM(t)
-	if _, err := registry.Install(context.Background(), manifest, executable, digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, executable, digest); err != nil {
 		t.Fatalf("install example: %v", err)
 	}
 	_, credential, err := registry.Activate(context.Background(), manifest.ID, digest, []Permission{PermissionUserData})
@@ -1054,7 +1054,7 @@ func TestRejectedAndMalformedInvocationsDoNotCommitOwnedData(t *testing.T) {
 	manifest := testManifest()
 	manifest.Tasks = append(manifest.Tasks, "reject", "malformed")
 	digest := hex.EncodeToString(make([]byte, 32))
-	if _, err := registry.Install(context.Background(), manifest, testWASM(t), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, testWASM(t), digest); err != nil {
 		t.Fatalf("install rejection fixture: %v", err)
 	}
 	_, credential, err := registry.Activate(context.Background(), manifest.ID, digest, []Permission{PermissionUserData})
@@ -1099,7 +1099,7 @@ func TestMigrationAndResourceGrantsPersistOwnedDataWithoutUserDataGrant(t *testi
 				manifest.Migrations = []Migration{{ID: "20260812040000_owned_data", Task: "migrate"}}
 			}
 			digest := hex.EncodeToString(make([]byte, 32))
-			if _, err := registry.Install(context.Background(), manifest, testWASM(t), digest); err != nil {
+			if _, err := registry.Install(context.Background(), testOrigin, manifest, testWASM(t), digest); err != nil {
 				t.Fatalf("install fixture: %v", err)
 			}
 			_, credential, err := registry.Activate(context.Background(), manifest.ID, digest,
@@ -1138,7 +1138,7 @@ func TestUpgradeRunsOnlyPendingOwnedMigrationsAndExportsWithoutSecrets(t *testin
 	manifest.Migrations = []Migration{{ID: "20260812010000_create_profiles", Task: "migrate"}}
 	digestV1 := hex.EncodeToString(make([]byte, 32))
 	executable := testWASM(t)
-	if _, err := registry.Install(context.Background(), manifest, executable, digestV1); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, executable, digestV1); err != nil {
 		t.Fatalf("install v1: %v", err)
 	}
 	_, credentialV1, err := registry.Activate(context.Background(), manifest.ID, digestV1,
@@ -1167,7 +1167,7 @@ func TestUpgradeRunsOnlyPendingOwnedMigrationsAndExportsWithoutSecrets(t *testin
 	manifest.Version = "2.0.0"
 	manifest.Migrations = append(manifest.Migrations, Migration{ID: "20260812020000_add_preferences", Task: "migrate"})
 	digestV2 := hex.EncodeToString(bytes.Repeat([]byte{1}, 32))
-	upgraded, err := registry.Upgrade(context.Background(), manifest, executable, digestV2)
+	upgraded, err := registry.Upgrade(context.Background(), testOrigin, manifest, executable, digestV2)
 	if err != nil || upgraded.State != StateAwaitingReview {
 		t.Fatalf("stage reviewed upgrade: %#v %v", upgraded, err)
 	}
@@ -1224,7 +1224,7 @@ func TestCommittedEventsAreDurableOrderedAndCycleSafeAcrossRestart(t *testing.T)
 	manifest := testManifest()
 	digest := hex.EncodeToString(make([]byte, 32))
 	executable := testWASM(t)
-	if _, err := registry.Install(context.Background(), manifest, executable, digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, executable, digest); err != nil {
 		t.Fatalf("install event extension: %v", err)
 	}
 	if _, _, err := registry.Activate(context.Background(), manifest.ID, digest,
@@ -1286,7 +1286,7 @@ func TestSharedRunnerEnforcesConcurrencyAcrossCapabilityCalls(t *testing.T) {
 	registry, _ := NewRegistry(t.TempDir())
 	manifest := testManifest()
 	digest := hex.EncodeToString(make([]byte, 32))
-	if _, err := registry.Install(context.Background(), manifest, testWASM(t), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, testWASM(t), digest); err != nil {
 		t.Fatalf("install concurrent fixture: %v", err)
 	}
 	_, credential, err := registry.Activate(context.Background(), manifest.ID, digest, []Permission{PermissionUserData})
@@ -1336,7 +1336,7 @@ func TestFailedMigrationCannotBeBypassedByEnable(t *testing.T) {
 	manifest.Tasks = append(manifest.Tasks, "timeout")
 	manifest.Migrations = []Migration{{ID: "20260812030000_timeout", Task: "timeout"}}
 	digest := hex.EncodeToString(make([]byte, 32))
-	if _, err := registry.Install(context.Background(), manifest, testWASM(t), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, testWASM(t), digest); err != nil {
 		t.Fatalf("install migration failure fixture: %v", err)
 	}
 	_, _, err := registry.Activate(context.Background(), manifest.ID, digest, []Permission{PermissionTasksRun})

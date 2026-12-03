@@ -25,7 +25,7 @@ func TestDisablePersistsAfterRealMalformedDirectInvocation(t *testing.T) {
 	manifest.ID = peopleIdentificationExtensionID
 	manifest.Tasks = []string{"fail", "healthy"}
 	digest := strings.Repeat("d", 64)
-	if _, err = registry.Install(ctx, manifest, buildTestGuest(t, "abort-guest"), digest); err != nil {
+	if _, err = registry.Install(ctx, testOrigin, manifest, buildTestGuest(t, "abort-guest"), digest); err != nil {
 		t.Fatal(err)
 	}
 	_, credential, err := registry.Activate(ctx, manifest.ID, digest, manifest.Permissions)
@@ -99,7 +99,7 @@ func recoveryFixture(t *testing.T, payload []byte) (*Registry, Installation, Abo
 	manifest := testManifest()
 	manifest.ID = peopleIdentificationExtensionID
 	digest := strings.Repeat("e", 64)
-	if _, err := registry.Install(ctx, manifest, []byte("never-executed"), digest); err != nil {
+	if _, err := registry.Install(ctx, testOrigin, manifest, []byte("never-executed"), digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := registry.Activate(ctx, manifest.ID, digest, manifest.Permissions); err != nil {
@@ -159,7 +159,7 @@ func TestAbortEvidenceAndExactRetry(t *testing.T) {
 			}
 			replacement := item.Manifest
 			replacement.Version = "2.0.0"
-			if _, err := registry.Upgrade(ctx, replacement, []byte("replacement"), strings.Repeat("f", 64)); !errors.Is(err, ErrRecoveryRequired) {
+			if _, err := registry.Upgrade(ctx, testOrigin, replacement, []byte("replacement"), strings.Repeat("f", 64)); !errors.Is(err, ErrRecoveryRequired) {
 				t.Fatalf("upgrade not fenced: %v", err)
 			}
 			if err := registry.Export(ctx, id, &bytes.Buffer{}); !errors.Is(err, ErrRecoveryRequired) {
@@ -494,7 +494,7 @@ func TestAbortBusyLetsRealNonpersistingWorkerDrain(t *testing.T) {
 	manifest := testManifest()
 	manifest.ID = peopleIdentificationExtensionID
 	digest := strings.Repeat("a", 64)
-	if _, err := registry.Install(ctx, manifest, buildTestGuest(t, "abort-guest"), digest); err != nil {
+	if _, err := registry.Install(ctx, testOrigin, manifest, buildTestGuest(t, "abort-guest"), digest); err != nil {
 		t.Fatal(err)
 	}
 	_, credential, err := registry.Activate(ctx, manifest.ID, digest, []Permission{PermissionCatalogRead, PermissionTasksRun})
@@ -556,7 +556,7 @@ func TestEnabledAndMigratingInvocationRetainAutomaticRecovery(t *testing.T) {
 			manifest.ID = peopleIdentificationExtensionID
 			manifest.Tasks = []string{"healthy"}
 			digest := strings.Repeat("c", 64)
-			item, err := registry.Install(ctx, manifest, guest, digest)
+			item, err := registry.Install(ctx, testOrigin, manifest, guest, digest)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -611,7 +611,7 @@ func TestFailedApprovalStaysPendingAfterAbortAndTwoMigrationsStillApprove(t *tes
 			}
 			manifest.Migrations = []Migration{{ID: "20261106000000_first", Task: task}, {ID: "20261106000001_second", Task: "healthy"}}
 			digest := strings.Repeat("c", 64)
-			if _, err := registry.Install(ctx, manifest, guest, digest); err != nil {
+			if _, err := registry.Install(ctx, testOrigin, manifest, guest, digest); err != nil {
 				t.Fatal(err)
 			}
 			_, err = registry.Approve(ctx, manifest.ID, digest, manifest.Permissions)
@@ -689,7 +689,7 @@ func TestAbortPreparedReceiptResumesAndSurvivesRuntimeRemoval(t *testing.T) {
 	}
 	replacement := item.Manifest
 	replacement.Version = "2.0.0"
-	if _, err := reopened.Upgrade(ctx, replacement, []byte("upgraded package"), strings.Repeat("b", 64)); err != nil {
+	if _, err := reopened.Upgrade(ctx, testOrigin, replacement, []byte("upgraded package"), strings.Repeat("b", 64)); err != nil {
 		t.Fatal(err)
 	}
 	if result, err := reopened.AbortInvocation(ctx, id, input); err != nil || result != receipt {
@@ -770,7 +770,7 @@ func TestDisableDoesNotApproveAnAwaitingReviewInstallation(t *testing.T) {
 		t.Fatal(err)
 	}
 	manifest := testManifest()
-	item, err := registry.Install(ctx, manifest, []byte("not-executed"), strings.Repeat("b", 64))
+	item, err := registry.Install(ctx, testOrigin, manifest, []byte("not-executed"), strings.Repeat("b", 64))
 	if err != nil {
 		t.Fatal(err)
 	}

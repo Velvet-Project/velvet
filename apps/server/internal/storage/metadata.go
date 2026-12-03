@@ -698,6 +698,20 @@ func (database *Database) GetMetadataProviderCredential(ctx context.Context, ref
 	return nonce, ciphertext, host, nil
 }
 
+// DeleteExtensionData removes the stored credentials of every metadata
+// provider backed by pluginID, so a plugin installed under that ID from
+// another origin never receives them. The providers stay and need a new key.
+func (database *Database) DeleteExtensionData(ctx context.Context, pluginID string) error {
+	if !metadataPluginIDPattern.MatchString(pluginID) {
+		return ErrMetadataProviderInvalid
+	}
+	if _, err := database.sql.ExecContext(ctx, database.bind(`DELETE FROM metadata_provider_credentials
+		WHERE provider_id IN (SELECT id FROM metadata_providers WHERE plugin_id = ?)`), pluginID); err != nil {
+		return fmt.Errorf("delete plugin provider credentials: %w", err)
+	}
+	return nil
+}
+
 // UpgradeMetadataProviderCredentials backfills endpoint hosts and re-seals legacy ciphertexts.
 func (database *Database) UpgradeMetadataProviderCredentials(ctx context.Context,
 	reencrypt func(reference, host, nonce, ciphertext string) (string, string, error)) (int, error) {

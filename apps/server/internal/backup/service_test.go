@@ -39,7 +39,7 @@ func TestInstallationBackupOmitsSensitiveExtensionPackageAndOwnedData(t *testing
 			Limits: extensions.Limits{TimeoutSeconds: 5, MaxConcurrentTasks: 1, MaxEventRetries: 3,
 				MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20}}
 		digest := sha256.Sum256([]byte(id))
-		if _, err := registry.Install(ctx, manifest, []byte("wasm"), hex.EncodeToString(digest[:])); err != nil {
+		if _, err := registry.Install(ctx, extensions.BundledOrigin(), manifest, []byte("wasm"), hex.EncodeToString(digest[:])); err != nil {
 			t.Fatalf("install %s: %v", id, err)
 		}
 	}

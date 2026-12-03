@@ -39,7 +39,7 @@ func TestExtensionInvocationAbortPublicContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := registry.Install(ctx, manifest, executable, digest); err != nil {
+	if _, err := registry.Install(ctx, extensions.BundledOrigin(), manifest, executable, digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := registry.Activate(ctx, manifest.ID, digest, manifest.Permissions); err != nil {
@@ -97,7 +97,7 @@ func TestExtensionInvocationAbortPublicContract(t *testing.T) {
 	}
 	for key := range closed.Items[0] {
 		switch key {
-		case "manifest", "digest", "state", "grantedPermissions", "appliedMigrations", "installedAt", "updatedAt", "userDataStorage", "invocationRecovery":
+		case "manifest", "digest", "origin", "state", "grantedPermissions", "appliedMigrations", "installedAt", "updatedAt", "userDataStorage", "invocationRecovery":
 		default:
 			t.Fatalf("unexpected public field: %s", key)
 		}

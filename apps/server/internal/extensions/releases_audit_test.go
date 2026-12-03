@@ -64,7 +64,7 @@ func emptyReleaseRegistry(t *testing.T) (*userDataTestHost, *recordingUserDataAu
 func installReleaseFixture(t *testing.T, registry *Registry, manifest Manifest, grants []Permission) {
 	t.Helper()
 	digest := hex.EncodeToString(make([]byte, 32))
-	if _, err := registry.Install(context.Background(), manifest, buildExampleWASM(t, "home-rails-fake"), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, buildExampleWASM(t, "home-rails-fake"), digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := registry.Activate(context.Background(), manifest.ID, digest, grants); err != nil {

@@ -165,6 +165,10 @@ export const pluginErrorCodeMessage = (code: string | undefined): string => {
       return t`The update failed after the new version replaced the old one, so the plugin is disabled at the new version. Check the server log for the cause, then choose Retry update.`;
     case 'extension_update_in_progress':
       return t`This plugin is being updated. Try again once the update has finished.`;
+    case 'extension_reserved_id':
+      return t`This plugin ID is reserved for official plugins. Install it from the official source.`;
+    case 'extension_origin_mismatch':
+      return t`This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data.`;
     case 'extension_conflict':
       return t`The plugin changed during this operation. Refresh and review it again.`;
     case 'extension_not_found':

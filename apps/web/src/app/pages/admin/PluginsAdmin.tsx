@@ -33,6 +33,7 @@ import type {
   PluginSignature,
 } from '../../../platform/velvet/generated';
 import { comparePluginVersions } from '../../../platform/admin/pluginVersions';
+import { sourceCanUpdate } from '../../../platform/admin/pluginOrigins';
 import ModalDialogShell from '../../../components/ModalDialogShell';
 import { VelvetSdkError } from '../../../platform/velvet/sdkTransport';
 import AdminErrorNotice from './AdminErrorNotice';
@@ -168,10 +169,20 @@ const PluginsAdmin: React.FC = () => {
       {pluginIds.length > 0 && (
         <div className="divide-y divide-noir-700 overflow-hidden rounded-lg border border-noir-700">
           {pluginIds.map((id) => {
-            const choices = catalog.data?.items.filter((plugin) => plugin.id === id) ?? [];
+            const installation = installed.data?.items.find((item) => item.manifest.id === id);
+            // An installed plugin is updated only from a source of its own origin class.
+            const choices =
+              catalog.data?.items.filter(
+                (plugin) =>
+                  plugin.id === id &&
+                  (!installation ||
+                    sourceCanUpdate(
+                      sources.data?.items.find((source) => source.id === plugin.sourceId),
+                      installation.origin
+                    ))
+              ) ?? [];
             const plugin =
               choices.find((item) => item.sourceId === selectedSources[id]) ?? choices[0];
-            const installation = installed.data?.items.find((item) => item.manifest.id === id);
             const pluginName = installation?.manifest.name ?? plugin.name;
             const key = plugin ? `${plugin.sourceId}:${id}` : id;
             const versions = [...(plugin?.versions ?? [])].sort((a, b) =>

@@ -102,7 +102,7 @@ func TestLazyHTTPBrokerRejectsCapturedAAfterBApproval(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := fixture.registry.Upgrade(ctx, manifestB, module, digestB); err != nil {
+	if _, err := fixture.registry.Upgrade(ctx, testOrigin, manifestB, module, digestB); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := fixture.registry.Activate(ctx, manifestB.ID, digestB, []Permission{PermissionHTTPFetch, PermissionProviderCredential}); err != nil {

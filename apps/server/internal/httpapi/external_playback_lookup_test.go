@@ -28,7 +28,7 @@ func TestExternalPlaybackQueuesLookupOnOpen(t *testing.T) {
 	})
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest("POST", "/api/v1/scenes/"+host.sceneID+"/external-playback",
-		strings.NewReader(`{"targetId":"app.velvet.fixture-player"}`))
+		strings.NewReader(`{"targetId":"org.example.fixture-player"}`))
 	request.Header.Set("Authorization", "Bearer viewer-credential")
 	host.handler.Routes().ServeHTTP(response, request)
 	if response.Code != 201 {

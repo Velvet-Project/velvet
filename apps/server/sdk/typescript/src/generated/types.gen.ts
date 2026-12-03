@@ -449,6 +449,7 @@ export type ExtensionInstallation = {
     eventQueueGap?: ExtensionEventQueueGap;
     manifest: ExtensionManifest;
     digest: string;
+    origin: ExtensionOrigin;
     state: 'awaiting_review' | 'migrating' | 'enabled' | 'disabled';
     /**
      * Saved administrator storage choice for app.velvet.user-data, including during package review. Defaults to browser for a fresh installation. It grants no authority; server storage also requires the enabled plugin and user-data:store permission. Omitted for other plugins.
@@ -463,11 +464,25 @@ export type ExtensionInstallation = {
 };
 
 /**
+ * Where the package came from. official and bundled are first party; an update must come from the same class, and a reinstall from the other class starts with empty plugin data. inferred marks an installation from before origins were recorded: IDs under a reserved prefix are taken as official, others as third-party.
+ */
+export type ExtensionOrigin = {
+    sourceId: string;
+    kind: 'official' | 'bundled' | 'third-party';
+    /**
+     * Verified Sigstore identity of an official package.
+     */
+    signer?: string;
+    inferred?: boolean;
+};
+
+/**
  * A newer version staged for review beside the running one, because it asks for more than the running version was granted. The running version keeps its state and grants. Activating the extension with this digest applies the update; when that fails, the extension is left disabled at the new version and updateFailure says so.
  */
 export type ExtensionPendingUpdate = {
     manifest: ExtensionManifest;
     digest: string;
+    origin?: ExtensionOrigin;
     stagedAt: string;
 };
 

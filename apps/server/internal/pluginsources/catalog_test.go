@@ -87,6 +87,7 @@ func (store *memoryStore) RemovePluginSource(_ context.Context, id string) error
 type recordingInstaller struct {
 	installed []extensions.Installation
 	actions   []string
+	origins   []extensions.Origin
 	failWith  error
 }
 
@@ -94,21 +95,23 @@ func (installer *recordingInstaller) List(context.Context) ([]extensions.Install
 	return append([]extensions.Installation(nil), installer.installed...), nil
 }
 
-func (installer *recordingInstaller) Install(_ context.Context, manifest extensions.Manifest, _ []byte,
-	digest string) (extensions.Installation, error) {
+func (installer *recordingInstaller) Install(_ context.Context, origin extensions.Origin, manifest extensions.Manifest,
+	_ []byte, digest string) (extensions.Installation, error) {
 	if installer.failWith != nil {
 		return extensions.Installation{}, installer.failWith
 	}
 	installer.actions = append(installer.actions, "install "+manifest.Version)
-	item := extensions.Installation{Manifest: manifest, Digest: digest, State: extensions.StateAwaitingReview}
+	installer.origins = append(installer.origins, origin)
+	item := extensions.Installation{Manifest: manifest, Digest: digest, Origin: origin, State: extensions.StateAwaitingReview}
 	installer.installed = append(installer.installed, item)
 	return item, nil
 }
 
-func (installer *recordingInstaller) Upgrade(_ context.Context, manifest extensions.Manifest, _ []byte,
-	digest string) (extensions.Installation, error) {
+func (installer *recordingInstaller) Upgrade(_ context.Context, origin extensions.Origin, manifest extensions.Manifest,
+	_ []byte, digest string) (extensions.Installation, error) {
 	installer.actions = append(installer.actions, "upgrade "+manifest.Version)
-	item := extensions.Installation{Manifest: manifest, Digest: digest, State: extensions.StateAwaitingReview}
+	installer.origins = append(installer.origins, origin)
+	item := extensions.Installation{Manifest: manifest, Digest: digest, Origin: origin, State: extensions.StateAwaitingReview}
 	installer.installed = []extensions.Installation{item}
 	return item, nil
 }
@@ -276,7 +279,7 @@ func TestInstallRejectsPackagesWhoseIdentityDiffersFromTheSelection(t *testing.T
 	}
 }
 
-func TestAvailableKeepsSourcesApartAndProjectsUpdates(t *testing.T) {
+func TestAvailableKeepsSourcesApartAndOffersUpdatesOnlyFromTheSameOriginClass(t *testing.T) {
 	f := newFixture(t, "1.0.0")
 	ctx := context.Background()
 	packages := map[string][]byte{"0.1.0": extensionPackage(t, pluginID, "0.1.0"), "0.2.0": extensionPackage(t, pluginID, "0.2.0")}
@@ -288,8 +291,8 @@ func TestAvailableKeepsSourcesApartAndProjectsUpdates(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.publish(t, communityURL, "0.9.0", packages)
-	if _, err := f.catalog.Install(ctx, pluginsources.InstallRequest{SourceID: "community", ExtensionID: pluginID,
-		Version: "0.1.0"}); err != nil {
+	if _, err := f.catalog.Install(ctx, pluginsources.InstallRequest{SourceID: pluginsources.OfficialID,
+		ExtensionID: pluginID, Version: "0.1.0"}); err != nil {
 		t.Fatal(err)
 	}
 	available, err := f.catalog.Available(ctx)
@@ -298,7 +301,9 @@ func TestAvailableKeepsSourcesApartAndProjectsUpdates(t *testing.T) {
 		t.Fatalf("available plugins: %#v %v", items, err)
 	}
 	for _, item := range items {
-		if item.InstalledVersion != "0.1.0" || !item.UpdateAvailable {
+		// A third-party version is never offered as an update to an official installation.
+		official := item.SourceID == pluginsources.OfficialID
+		if item.InstalledVersion != "0.1.0" || item.UpdateAvailable != official {
 			t.Fatalf("installed/update projection: %#v", item)
 		}
 	}

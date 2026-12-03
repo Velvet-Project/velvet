@@ -777,7 +777,7 @@ func registryWithDisabledUserData(t *testing.T) *extensions.Registry {
 	}
 	digest := hex.EncodeToString(make([]byte, 32))
 	wasm := buildHomeRailsWASM(t)
-	if _, err := registry.Install(context.Background(), manifest, wasm, digest); err != nil {
+	if _, err := registry.Install(context.Background(), extensions.BundledOrigin(), manifest, wasm, digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := registry.Activate(context.Background(), manifest.ID, digest, []extensions.Permission{extensions.PermissionUserData}); err != nil {

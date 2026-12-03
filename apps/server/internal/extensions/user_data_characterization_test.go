@@ -127,7 +127,7 @@ func declaredUserDataProvider(t *testing.T, contracts []string) *userDataTestHos
 		manifest.ResourceContracts = map[string][]string{UserDataResource: contracts}
 	}
 	digest := hex.EncodeToString(make([]byte, 32))
-	if _, err := registry.Install(context.Background(), manifest, homeRailsFake(t), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, homeRailsFake(t), digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := registry.Activate(context.Background(), manifest.ID, digest, []Permission{PermissionUserData}); err != nil {

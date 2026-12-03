@@ -34,7 +34,8 @@ func signatureStates(t *testing.T, f fixture) map[string]*pluginsources.Signatur
 }
 
 func installedFixture(version string) extensions.Installation {
-	return extensions.Installation{Manifest: extensions.Manifest{ID: pluginID, Version: version}, State: extensions.StateEnabled}
+	return extensions.Installation{Manifest: extensions.Manifest{ID: pluginID, Version: version},
+		Origin: extensions.OfficialOrigin(pluginsources.OfficialID, releaseSigner.Subject), State: extensions.StateEnabled}
 }
 
 func TestOfficialInstallVerifiesSignaturesAndListsTheSigner(t *testing.T) {

@@ -35,7 +35,7 @@ func TestARestoreCannotLandBetweenAMigrationAndItsLedgerEntry(t *testing.T) {
 	migration := "20261112100000_reshape_user_data"
 	manifest.Migrations = []Migration{{ID: migration, Task: "migrate"}}
 	digest := strings.Repeat("b", 64)
-	if _, err := registry.Upgrade(ctx, manifest, buildExampleWASM(t, "home-rails-fake"), digest); err != nil {
+	if _, err := registry.Upgrade(ctx, testOrigin, manifest, buildExampleWASM(t, "home-rails-fake"), digest); err != nil {
 		t.Fatal(err)
 	}
 

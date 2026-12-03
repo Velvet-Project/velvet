@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"strings"
 	"time"
@@ -157,8 +158,14 @@ type InstallRequest struct {
 // Installer stages verified packages for administrator review.
 type Installer interface {
 	List(context.Context) ([]extensions.Installation, error)
-	Install(context.Context, extensions.Manifest, []byte, string) (extensions.Installation, error)
-	Upgrade(context.Context, extensions.Manifest, []byte, string) (extensions.Installation, error)
+	Install(context.Context, extensions.Origin, extensions.Manifest, []byte, string) (extensions.Installation, error)
+	Upgrade(context.Context, extensions.Origin, extensions.Manifest, []byte, string) (extensions.Installation, error)
+}
+
+// officialIDRecorder keeps the IDs a verified official index lists, which only
+// first-party packages may use.
+type officialIDRecorder interface {
+	RecordOfficialIDs(context.Context, []string) error
 }
 
 // CatalogConfig wires a Catalog. Fetcher is the only path to plugin sources.
@@ -279,8 +286,10 @@ func (catalog *Catalog) Available(ctx context.Context) (Availability, error) {
 		return Availability{}, installerError(err)
 	}
 	versions := map[string]string{}
+	origins := map[string]extensions.Origin{}
 	for _, item := range installed {
 		versions[item.Manifest.ID] = item.Manifest.Version
+		origins[item.Manifest.ID] = item.Origin
 	}
 	ctx, cancel := context.WithTimeout(ctx, DownloadTimeout)
 	defer cancel()
@@ -302,6 +311,12 @@ func (catalog *Catalog) Available(ctx context.Context) (Availability, error) {
 		read++
 		for _, plugin := range index.Plugins {
 			item := AvailablePlugin{Plugin: plugin, SourceID: source.ID, InstalledVersion: versions[plugin.ID]}
+			// Only a source of the installation's origin class can update it.
+			origin, installed := origins[plugin.ID]
+			if installed && !origin.SameClass(sourceOrigin(source, "")) {
+				available.Items = append(available.Items, item)
+				continue
+			}
 			for _, version := range plugin.Versions {
 				newer, ok := CompareVersions(version.Version, item.InstalledVersion)
 				signed := version.Signature == nil || version.Signature.Status == SignatureVerified
@@ -380,10 +395,13 @@ func (catalog *Catalog) Install(ctx context.Context, request InstallRequest) (ex
 	if hex.EncodeToString(checksum[:]) != version.SHA256 {
 		return extensions.Installation{}, ErrChecksum
 	}
+	signer := ""
 	if official {
-		if _, err := catalog.verifySignature(ctx, version.SigstoreBundle, packageBytes); err != nil {
+		verified, err := catalog.verifySignature(ctx, version.SigstoreBundle, packageBytes)
+		if err != nil {
 			return extensions.Installation{}, fmt.Errorf("package %s %s: %w", request.ExtensionID, version.Version, err)
 		}
+		signer = verified.Subject
 	}
 	manifest, executable, digest, err := extensions.VerifyPackage(packageBytes)
 	if err != nil || manifest.ID != request.ExtensionID || manifest.Version != request.Version {
@@ -400,8 +418,21 @@ func (catalog *Catalog) Install(ctx context.Context, request InstallRequest) (ex
 			break
 		}
 	}
-	result, err := stage(ctx, manifest, executable, digest)
+	result, err := stage(ctx, sourceOrigin(*selected, signer), manifest, executable, digest)
 	return result, installerError(err)
+}
+
+// sourceOrigin is the origin of a package from source: official only with a
+// verified signer, bundled for the bundled directory, third party otherwise.
+func sourceOrigin(source Source, signer string) extensions.Origin {
+	switch {
+	case source.Bundled:
+		return extensions.BundledOrigin()
+	case source.Official:
+		return extensions.OfficialOrigin(source.ID, signer)
+	default:
+		return extensions.ThirdPartyOrigin(source.ID)
+	}
 }
 
 func findVersion(index Index, extensionID, version string) (Version, bool) {
@@ -468,7 +499,28 @@ func (catalog *Catalog) index(ctx context.Context, raw string, official bool) (I
 	if err != nil || !official {
 		return index, err
 	}
-	return index, catalog.signIndex(ctx, raw, bytes, &index)
+	if err := catalog.signIndex(ctx, raw, bytes, &index); err != nil {
+		return index, err
+	}
+	if index.signatureErr == nil {
+		catalog.recordOfficialIDs(ctx, index)
+	}
+	return index, nil
+}
+
+// recordOfficialIDs reserves every ID a verified official index lists.
+func (catalog *Catalog) recordOfficialIDs(ctx context.Context, index Index) {
+	recorder, ok := catalog.installer.(officialIDRecorder)
+	if !ok {
+		return
+	}
+	ids := make([]string, 0, len(index.Plugins))
+	for _, plugin := range index.Plugins {
+		ids = append(ids, plugin.ID)
+	}
+	if err := recorder.RecordOfficialIDs(ctx, ids); err != nil {
+		slog.Warn("record official plugin IDs", "error", err)
+	}
 }
 
 // parseIndex validates an index document. resolve maps each package URL to

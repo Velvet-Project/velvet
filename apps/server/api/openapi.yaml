@@ -334,7 +334,11 @@ paths:
         plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only,
         plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch,
         plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and
-        plugin_server_version_incompatible.
+        plugin_server_version_incompatible. IDs under app.velvet. or app.velvetproject., and IDs the
+        official index lists, install only from the official source or the bundled directory; any other
+        source answers 403 extension_reserved_id. An installed plugin is updated only from a source of
+        the same origin class (official or bundled, or third-party); another answers 409
+        extension_origin_mismatch.
       requestBody:
         required: true
         content:
@@ -526,6 +530,8 @@ paths:
         returns 400 extension_unlisted_source_acknowledgement_required. Envelope digest and manifest
         are verified; legacy signing fields are ignored. Staging always requires administrator
         permission review before execution. Explicitly selected older versions may be staged.
+        Uploads are third-party: a reserved or official plugin ID answers 403 extension_reserved_id,
+        and a plugin installed from another origin class answers 409 extension_origin_mismatch.
       requestBody:
         required: true
         content:
@@ -554,6 +560,8 @@ paths:
         returns 400 extension_unlisted_source_acknowledgement_required. Envelope digest and manifest
         are verified; legacy signing fields are ignored. Staging always requires administrator
         permission review before execution. Explicitly selected older versions may be staged.
+        Uploads are third-party: a reserved or official plugin ID answers 403 extension_reserved_id,
+        and a plugin installed from another origin class answers 409 extension_origin_mismatch.
       requestBody:
         required: true
         content:
@@ -9783,12 +9791,13 @@ components:
     ExtensionInstallation:
       type: object
       additionalProperties: false
-      required: [manifest, digest, state, grantedPermissions, appliedMigrations, installedAt, updatedAt]
+      required: [manifest, digest, origin, state, grantedPermissions, appliedMigrations, installedAt, updatedAt]
       properties:
         invocationRecovery: { $ref: '#/components/schemas/ExtensionInvocationRecovery' }
         eventQueueGap: { $ref: '#/components/schemas/ExtensionEventQueueGap' }
         manifest: { $ref: '#/components/schemas/ExtensionManifest' }
         digest: { type: string, pattern: '^[0-9a-f]{64}$' }
+        origin: { $ref: '#/components/schemas/ExtensionOrigin' }
         state: { type: string, enum: [awaiting_review, migrating, enabled, disabled] }
         userDataStorage:
           type: string
@@ -9808,6 +9817,22 @@ components:
         updatedAt: { type: string, format: date-time }
         pendingUpdate: { $ref: '#/components/schemas/ExtensionPendingUpdate' }
         updateFailure: { $ref: '#/components/schemas/ExtensionUpdateFailure' }
+    ExtensionOrigin:
+      type: object
+      additionalProperties: false
+      required: [sourceId, kind]
+      description: >-
+        Where the package came from. official and bundled are first party; an update must come from
+        the same class, and a reinstall from the other class starts with empty plugin data. inferred
+        marks an installation from before origins were recorded: IDs under a reserved prefix are taken
+        as official, others as third-party.
+      properties:
+        sourceId: { type: string, maxLength: 64 }
+        kind: { type: string, enum: [official, bundled, third-party] }
+        signer:
+          type: string
+          description: Verified Sigstore identity of an official package.
+        inferred: { type: boolean }
     ExtensionPendingUpdate:
       type: object
       additionalProperties: false
@@ -9820,6 +9845,7 @@ components:
       properties:
         manifest: { $ref: '#/components/schemas/ExtensionManifest' }
         digest: { type: string, pattern: '^[0-9a-f]{64}$' }
+        origin: { $ref: '#/components/schemas/ExtensionOrigin' }
         stagedAt: { type: string, format: date-time }
     ExtensionUpdateFailure:
       type: object

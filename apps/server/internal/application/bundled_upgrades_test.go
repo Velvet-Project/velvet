@@ -61,7 +61,7 @@ func installedRoot(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := registry.Install(ctx, manifest, executable, digest); err != nil {
+	if _, err := registry.Install(ctx, extensions.BundledOrigin(), manifest, executable, digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := registry.Approve(ctx, manifest.ID, digest, manifest.Permissions); err != nil {

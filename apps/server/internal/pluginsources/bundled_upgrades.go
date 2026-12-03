@@ -18,9 +18,9 @@ const BundledUpgradeTimeout = 2 * time.Minute
 // BundledUpgrader is the extension registry as the bundled upgrade uses it.
 type BundledUpgrader interface {
 	List(context.Context) ([]extensions.Installation, error)
-	Upgrade(context.Context, extensions.Manifest, []byte, string) (extensions.Installation, error)
-	StageUpdate(context.Context, extensions.Manifest, []byte, string) (extensions.Installation, error)
-	ApplyUpdate(context.Context, extensions.Manifest, []byte, string, []extensions.Permission) (extensions.Installation, error)
+	Upgrade(context.Context, extensions.Origin, extensions.Manifest, []byte, string) (extensions.Installation, error)
+	StageUpdate(context.Context, extensions.Origin, extensions.Manifest, []byte, string) (extensions.Installation, error)
+	ApplyUpdate(context.Context, extensions.Origin, extensions.Manifest, []byte, string, []extensions.Permission) (extensions.Installation, error)
 	RecordUpdateFailure(context.Context, string, extensions.UpdateFailure) (extensions.Installation, error)
 }
 
@@ -81,6 +81,10 @@ func (catalog *Catalog) UpgradeBundled(ctx context.Context, upgrader BundledUpgr
 	}
 	results := []BundledUpgradeResult{}
 	for _, item := range installed {
+		// The bundle updates only first-party installations.
+		if !item.Origin.FirstParty() {
+			continue
+		}
 		version, ok := catalog.newestBundled(index, item)
 		if !ok {
 			continue
@@ -162,7 +166,7 @@ func (catalog *Catalog) upgradeOne(ctx context.Context, upgrader BundledUpgrader
 	switch {
 	case item.State == extensions.StateAwaitingReview:
 		// Nothing runs yet: the newer package awaits the same review.
-		if _, err := upgrader.Upgrade(ctx, manifest, executable, digest); err != nil {
+		if _, err := upgrader.Upgrade(ctx, extensions.BundledOrigin(), manifest, executable, digest); err != nil {
 			return fail(extensions.UpdateStagingFailed, err)
 		}
 		result.Outcome = BundledRestaged
@@ -170,7 +174,8 @@ func (catalog *Catalog) upgradeOne(ctx context.Context, upgrader BundledUpgrader
 		// A plugin in the middle of activation is left to its own recovery.
 		return fail(extensions.UpdateStagingFailed, extensions.ErrConflict)
 	case extensions.UpdateWithinGrantsFrom(manifest, item, extensions.UpdateFromBundle):
-		if _, err := upgrader.ApplyUpdate(ctx, manifest, executable, digest, manifest.Permissions); err != nil {
+		if _, err := upgrader.ApplyUpdate(ctx, extensions.BundledOrigin(), manifest, executable, digest,
+			manifest.Permissions); err != nil {
 			if !errors.Is(err, extensions.ErrUpdateFailed) {
 				// It stopped before replacing anything.
 				return fail(extensions.UpdateStagingFailed, err)
@@ -184,7 +189,7 @@ func (catalog *Catalog) upgradeOne(ctx context.Context, upgrader BundledUpgrader
 		}
 		result.Outcome = BundledUpgraded
 	default:
-		if _, err := upgrader.StageUpdate(ctx, manifest, executable, digest); err != nil {
+		if _, err := upgrader.StageUpdate(ctx, extensions.BundledOrigin(), manifest, executable, digest); err != nil {
 			return fail(extensions.UpdateStagingFailed, err)
 		}
 		result.Outcome = BundledStagedForReview

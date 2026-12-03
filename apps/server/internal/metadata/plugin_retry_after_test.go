@@ -95,7 +95,7 @@ func TestBrokerObservedRetryAfterHoldsAPluginProvider(t *testing.T) {
 			Limits: extensions.Limits{TimeoutSeconds: 60, MaxConcurrentTasks: 2, MaxResponseBytes: 1 << 20}}
 		digest := hex.EncodeToString(make([]byte, 32))
 		ctx := context.Background()
-		if _, err := registry.Install(ctx, manifest, wasm, digest); err != nil {
+		if _, err := registry.Install(ctx, extensions.BundledOrigin(), manifest, wasm, digest); err != nil {
 			t.Fatalf("install fake metadata plugin: %v", err)
 		}
 		if _, _, err := registry.Activate(ctx, manifest.ID, digest, manifest.Permissions); err != nil {

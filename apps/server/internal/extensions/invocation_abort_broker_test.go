@@ -95,7 +95,7 @@ func TestAbortPreservesRealCommittedRelationshipWithoutReplay(t *testing.T) {
 				Permissions: []extensions.Permission{extensions.PermissionTasksRun}, Tasks: []string{"mutate"}, RequiredBrokers: []extensions.BrokerCapability{extensions.BrokerRelationshipProposalWrite},
 				Limits: extensions.Limits{TimeoutSeconds: 30, MaxConcurrentTasks: 1, MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20}}
 			digest := strings.Repeat("a", 64)
-			if _, err := registry.Install(ctx, manifest, executable, digest); err != nil {
+			if _, err := registry.Install(ctx, extensions.BundledOrigin(), manifest, executable, digest); err != nil {
 				t.Fatal(err)
 			}
 			if _, _, err := registry.Activate(ctx, manifest.ID, digest, manifest.Permissions); err != nil {

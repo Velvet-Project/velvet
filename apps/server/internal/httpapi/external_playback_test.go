@@ -76,7 +76,7 @@ func TestExternalPlayerLaunchDeliversOnlyGrantedSceneAndCanBeRevoked(t *testing.
 	if listed.Code != 200 || !strings.Contains(listed.Body.String(), "Fixture player") {
 		t.Fatalf("target absent: %d %s", listed.Code, listed.Body.String())
 	}
-	launch := call("POST", "/api/v1/scenes/"+sceneID+"/external-playback", `{"targetId":"app.velvet.fixture-player"}`)
+	launch := call("POST", "/api/v1/scenes/"+sceneID+"/external-playback", `{"targetId":"org.example.fixture-player"}`)
 	if launch.Code != 201 {
 		t.Fatalf("launch: %d %s", launch.Code, launch.Body.String())
 	}
@@ -148,7 +148,7 @@ func TestExternalPlayerLaunchDeliversOnlyGrantedSceneAndCanBeRevoked(t *testing.
 	if descriptor := call("GET", descriptorURL.RequestURI(), ""); descriptor.Code != 404 {
 		t.Fatal("revoked grant remains live")
 	}
-	if _, err := registry.Disable(context.Background(), "app.velvet.fixture-player"); err != nil {
+	if _, err := registry.Disable(context.Background(), "org.example.fixture-player"); err != nil {
 		t.Fatal(err)
 	}
 	if disabled := call("GET", "/api/v1/playback-targets", ""); disabled.Code != 200 || disabled.Body.String() != "{\"items\":[]}\n" {
@@ -169,7 +169,7 @@ func TestExternalGrantsExpireAndDisableReenableDoesNotResurrectThem(t *testing.T
 	launch := func() string {
 		t.Helper()
 		response := httptest.NewRecorder()
-		handler.Routes().ServeHTTP(response, httptest.NewRequest("POST", "/api/v1/scenes/"+sceneID+"/external-playback", strings.NewReader(`{"targetId":"app.velvet.fixture-player"}`)))
+		handler.Routes().ServeHTTP(response, httptest.NewRequest("POST", "/api/v1/scenes/"+sceneID+"/external-playback", strings.NewReader(`{"targetId":"org.example.fixture-player"}`)))
 		if response.Code != 201 {
 			t.Fatalf("launch: %d %s", response.Code, response.Body.String())
 		}
@@ -189,10 +189,10 @@ func TestExternalGrantsExpireAndDisableReenableDoesNotResurrectThem(t *testing.T
 		t.Fatal("expired capability was accepted")
 	}
 	disabled := launch()
-	if _, err := registry.Disable(context.Background(), "app.velvet.fixture-player"); err != nil {
+	if _, err := registry.Disable(context.Background(), "org.example.fixture-player"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := registry.Enable(context.Background(), "app.velvet.fixture-player"); err != nil {
+	if _, err := registry.Enable(context.Background(), "org.example.fixture-player"); err != nil {
 		t.Fatal(err)
 	}
 	if read(disabled) != 404 {
@@ -225,7 +225,7 @@ func TestExternalGrantDeniesChangedFilesAndRechecksProtocolPolicy(t *testing.T) 
 		handler.Routes().ServeHTTP(response, httptest.NewRequest(method, path, strings.NewReader(body)))
 		return response
 	}
-	launch := call("POST", "/api/v1/scenes/"+sceneID+"/external-playback", `{"targetId":"app.velvet.fixture-player"}`)
+	launch := call("POST", "/api/v1/scenes/"+sceneID+"/external-playback", `{"targetId":"org.example.fixture-player"}`)
 	if launch.Code != 201 {
 		t.Fatalf("launch: %d %s", launch.Code, launch.Body.String())
 	}
@@ -254,7 +254,7 @@ func TestExternalGrantDeniesChangedFilesAndRechecksProtocolPolicy(t *testing.T) 
 	if result := call("GET", parsed.Path, ""); result.Code != 404 {
 		t.Fatalf("disabled policy descriptor: %d", result.Code)
 	}
-	if result := call("POST", "/api/v1/scenes/"+sceneID+"/external-playback", `{"targetId":"app.velvet.fixture-player"}`); result.Code != 403 {
+	if result := call("POST", "/api/v1/scenes/"+sceneID+"/external-playback", `{"targetId":"org.example.fixture-player"}`); result.Code != 403 {
 		t.Fatalf("disabled policy launch: %d %s", result.Code, result.Body.String())
 	}
 }
@@ -263,7 +263,7 @@ func TestExternalPlayerSupportsFlatStereoTheaterWithoutConversion(t *testing.T) 
 	host := externalPlayerFixture(t, "side_by_side", nil)
 	handler, sceneID := host.handler, host.sceneID
 	response := httptest.NewRecorder()
-	handler.Routes().ServeHTTP(response, httptest.NewRequest("POST", "/api/v1/scenes/"+sceneID+"/external-playback", strings.NewReader(`{"targetId":"app.velvet.fixture-player","xrMode":"immersive"}`)))
+	handler.Routes().ServeHTTP(response, httptest.NewRequest("POST", "/api/v1/scenes/"+sceneID+"/external-playback", strings.NewReader(`{"targetId":"org.example.fixture-player","xrMode":"immersive"}`)))
 	if response.Code != 201 {
 		t.Fatalf("native stereo theater failed: %d %s", response.Code, response.Body.String())
 	}
@@ -348,7 +348,7 @@ func externalPlayerFixture(t *testing.T, layout string, configure func(*httpapi.
 	if err != nil {
 		t.Fatal(err)
 	}
-	manifest, _ := json.Marshal(extensions.Manifest{ID: "app.velvet.fixture-player", Name: "Fixture player", Version: "1.0.0", ContractRange: "v1", Executable: "player.wasm", Permissions: []extensions.Permission{extensions.PermissionTasksRun}, Tasks: []string{"external-player"}, Limits: extensions.Limits{TimeoutSeconds: 30, MaxConcurrentTasks: 2, MaxResponseBytes: 65536}})
+	manifest, _ := json.Marshal(extensions.Manifest{ID: "org.example.fixture-player", Name: "Fixture player", Version: "1.0.0", ContractRange: "v1", Executable: "player.wasm", Permissions: []extensions.Permission{extensions.PermissionTasksRun}, Tasks: []string{"external-player"}, Limits: extensions.Limits{TimeoutSeconds: 30, MaxConcurrentTasks: 2, MaxResponseBytes: 65536}})
 	hash := sha256.New()
 	_, _ = hash.Write(manifest)
 	_, _ = hash.Write([]byte{0})
@@ -365,7 +365,7 @@ func externalPlayerFixture(t *testing.T, layout string, configure func(*httpapi.
 	_ = json.Unmarshal(response.Body.Bytes(), &item)
 	body, _ = json.Marshal(map[string]any{"digest": item.Digest, "permissions": []string{"tasks:run"}})
 	response = httptest.NewRecorder()
-	handler.Routes().ServeHTTP(response, httptest.NewRequest("POST", "/api/v1/extensions/app.velvet.fixture-player/activate", strings.NewReader(string(body))))
+	handler.Routes().ServeHTTP(response, httptest.NewRequest("POST", "/api/v1/extensions/org.example.fixture-player/activate", strings.NewReader(string(body))))
 	if response.Code != 200 {
 		t.Fatalf("activate: %d %s", response.Code, response.Body.String())
 	}

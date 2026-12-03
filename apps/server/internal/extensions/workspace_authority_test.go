@@ -25,7 +25,7 @@ func TestReadOnlyRouteCannotPersistOrReadPeopleStore(t *testing.T) {
 				Executable: "fixture.wasm", Permissions: []Permission{PermissionCatalogRead},
 				Routes: []string{"/extensions/fixture/probe"}, Limits: Limits{TimeoutSeconds: testTimeoutSeconds(15), MaxConcurrentTasks: 1, MaxStorageBytes: 1 << 20, MaxResponseBytes: 4096}}
 			digest := strings.Repeat("a", 64)
-			if _, err := registry.Install(ctx, manifest, guest, digest); err != nil {
+			if _, err := registry.Install(ctx, testOrigin, manifest, guest, digest); err != nil {
 				t.Fatal(err)
 			}
 			if _, _, err := registry.Activate(ctx, id, digest, manifest.Permissions); err != nil {
@@ -93,7 +93,7 @@ func TestGrantedPeopleStoreWritesSurviveRestartWithoutWorkspaceCopy(t *testing.T
 		Executable: "fixture.wasm", Permissions: []Permission{PermissionTasksRun}, Tasks: []string{"write"},
 		Limits: Limits{TimeoutSeconds: testTimeoutSeconds(15), MaxConcurrentTasks: 1, MaxStorageBytes: 500 << 30, MaxResponseBytes: 4096}}
 	digest := strings.Repeat("b", 64)
-	if _, err := registry.Install(ctx, manifest, buildTestGuest(t, "storage-guest"), digest); err != nil {
+	if _, err := registry.Install(ctx, testOrigin, manifest, buildTestGuest(t, "storage-guest"), digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := registry.Activate(ctx, manifest.ID, digest, manifest.Permissions); err != nil {

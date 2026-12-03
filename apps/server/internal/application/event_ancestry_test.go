@@ -134,7 +134,7 @@ func TestBrokerDescendantDoesNotReturnToOriginatingSubscriber(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				if _, err := registry.Install(ctx, manifest, guest, digest); err != nil {
+				if _, err := registry.Install(ctx, extensions.BundledOrigin(), manifest, guest, digest); err != nil {
 					t.Fatal(err)
 				}
 				if _, _, err := registry.Activate(ctx, id, digest, manifest.Permissions); err != nil {

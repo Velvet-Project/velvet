@@ -60,7 +60,7 @@ func TestLocalNFOImportPreviewsBeforeApplyingAndPreservesAcceptedDataWhenDisable
 		}
 		manifest := extensions.Manifest{ID: localmetadata.PluginID, Name: "Local NFO Metadata", Version: "0.1.0", ContractRange: "v1", Executable: "metadata-local-nfo.wasm", Permissions: []extensions.Permission{extensions.PermissionResourcesWrite}, Resources: []string{"local-metadata"}, ResourceContracts: map[string][]string{"local-metadata": {"local-metadata.v1"}}, Limits: extensions.Limits{TimeoutSeconds: 30, MaxConcurrentTasks: 1, MaxResponseBytes: 65536}}
 		digest := hex.EncodeToString(make([]byte, 32))
-		if _, err = registry.Install(ctx, manifest, wasm, digest); err != nil {
+		if _, err = registry.Install(ctx, extensions.BundledOrigin(), manifest, wasm, digest); err != nil {
 			t.Fatal(err)
 		}
 		if _, _, err = registry.Activate(ctx, manifest.ID, digest, manifest.Permissions); err != nil {

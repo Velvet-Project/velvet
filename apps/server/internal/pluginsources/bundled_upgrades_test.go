@@ -114,7 +114,7 @@ func (f *upgradeFixture) install(t *testing.T, body []byte, grants []extensions.
 	if err != nil {
 		t.Fatal(err)
 	}
-	item, err := f.registry.Install(ctx, manifest, executable, digest)
+	item, err := f.registry.Install(ctx, extensions.BundledOrigin(), manifest, executable, digest)
 	if err != nil {
 		t.Fatal(err)
 	}

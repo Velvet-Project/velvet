@@ -44,9 +44,11 @@ const (
 type Installation struct {
 	// UserDataStorage remembers the reviewed storage choice across staged upgrades.
 	// It grants no authority; only GrantedPermissions can enable server storage.
-	UserDataStorage    string         `json:"userDataStorage,omitempty"`
-	Manifest           Manifest       `json:"manifest"`
-	Digest             string         `json:"digest"`
+	UserDataStorage string   `json:"userDataStorage,omitempty"`
+	Manifest        Manifest `json:"manifest"`
+	Digest          string   `json:"digest"`
+	// Origin is where the package came from. Upgrades keep its class.
+	Origin             Origin         `json:"origin"`
 	State              State          `json:"state"`
 	GrantedPermissions []Permission   `json:"grantedPermissions"`
 	CredentialDigest   string         `json:"credentialDigest"`
@@ -83,6 +85,7 @@ type Registry struct {
 	hostMu             sync.RWMutex
 	hostDatabase       DatabaseCapabilities
 	capabilities       *CapabilityMux
+	credentialEraser   CapabilityDataEraser
 	capabilityAudit    extensionbroker.AuditRecorder
 	onUserDataReady    func()
 	// clearGenerationsMu admits one advance of the user-data plugin's clear
@@ -255,7 +258,10 @@ func (registry *Registry) sharedRunner() *Runner {
 	return registry.runner
 }
 
-func (registry *Registry) Install(ctx context.Context, manifest Manifest, executable []byte, digest string) (Installation, error) {
+// Install stages a verified package from origin for review. Data an earlier
+// installation of the same ID kept is reused only when it came from the same
+// origin class; otherwise it is erased first (resetForeignData).
+func (registry *Registry) Install(ctx context.Context, origin Origin, manifest Manifest, executable []byte, digest string) (Installation, error) {
 	if err := ctx.Err(); err != nil {
 		return Installation{}, err
 	}
@@ -263,8 +269,16 @@ func (registry *Registry) Install(ctx context.Context, manifest Manifest, execut
 		return Installation{}, ErrInvalid
 	}
 	manifest = normalizeManifest(manifest)
+	workspaceLock := registry.workspaceLock(manifest.ID)
+	if err := lockContext(ctx, workspaceLock); err != nil {
+		return Installation{}, err
+	}
+	defer workspaceLock.Unlock()
 	registry.mu.Lock()
 	defer registry.mu.Unlock()
+	if err := registry.checkOrigin(manifest.ID, origin); err != nil {
+		return Installation{}, err
+	}
 	items, err := registry.load()
 	if err != nil {
 		return Installation{}, err
@@ -274,8 +288,14 @@ func (registry *Registry) Install(ctx context.Context, manifest Manifest, execut
 			return Installation{}, ErrConflict
 		}
 	}
+	if err := registry.resetForeignData(ctx, manifest.ID, origin); err != nil {
+		return Installation{}, err
+	}
+	if err := registry.writeOrigin(manifest.ID, origin); err != nil {
+		return Installation{}, err
+	}
 	now := time.Now().UTC()
-	item := Installation{Manifest: manifest, Digest: digest, State: StateAwaitingReview,
+	item := Installation{Manifest: manifest, Digest: digest, Origin: origin, State: StateAwaitingReview,
 		GrantedPermissions: []Permission{}, AppliedMigrations: []string{}, InstalledAt: now, UpdatedAt: now}
 	item.UserDataStorage = item.UserDataStorageMode()
 	packageRoot := filepath.Join(registry.extensionRoot(manifest.ID), "package", digest)
@@ -299,8 +319,8 @@ func (registry *Registry) Install(ctx context.Context, manifest Manifest, execut
 
 // Upgrade stages a verified package while preserving only extension-owned data.
 // Every upgrade returns to explicit administrator review, even when permissions
-// are unchanged.
-func (registry *Registry) Upgrade(ctx context.Context, manifest Manifest, executable []byte, digest string) (Installation, error) {
+// are unchanged. The package must come from the installation's origin class.
+func (registry *Registry) Upgrade(ctx context.Context, origin Origin, manifest Manifest, executable []byte, digest string) (Installation, error) {
 	if err := ctx.Err(); err != nil {
 		return Installation{}, err
 	}
@@ -323,6 +343,12 @@ func (registry *Registry) Upgrade(ctx context.Context, manifest Manifest, execut
 	if index < 0 {
 		return Installation{}, ErrNotFound
 	}
+	if err := registry.checkOrigin(manifest.ID, origin); err != nil {
+		return Installation{}, err
+	}
+	if !items[index].Origin.SameClass(origin) {
+		return Installation{}, ErrOriginMismatch
+	}
 	if err := registry.ensureNoDurableInvocation(manifest.ID); err != nil {
 		return Installation{}, err
 	}
@@ -340,7 +366,11 @@ func (registry *Registry) Upgrade(ctx context.Context, manifest Manifest, execut
 	if err := registry.writePackage(manifest, executable, digest); err != nil {
 		return Installation{}, err
 	}
+	if err := registry.writeOrigin(manifest.ID, origin); err != nil {
+		return Installation{}, err
+	}
 	item := items[index]
+	item.Origin = origin
 	item.UserDataStorage = item.UserDataStorageMode()
 	// This version replaces any update staged beside the old one and any
 	// failed one recorded on it.
@@ -859,6 +889,7 @@ func (writer *extensionExportWriter) Write(payload []byte) (int, error) {
 type BackupPackage struct {
 	Manifest          Manifest  `json:"manifest"`
 	Digest            string    `json:"digest"`
+	Origin            *Origin   `json:"origin,omitempty"`
 	ExecutableSHA256  string    `json:"executableSha256"`
 	AppliedMigrations []string  `json:"appliedMigrations"`
 	InstalledAt       time.Time `json:"installedAt"`
@@ -964,7 +995,8 @@ func (registry *Registry) ExportBackupPackage(ctx context.Context, id string, de
 	}
 	executable := executableBuffer.Bytes()
 	sum := sha256.Sum256(executable)
-	metadata := BackupPackage{Manifest: item.Manifest, Digest: item.Digest, ExecutableSHA256: hex.EncodeToString(sum[:]), AppliedMigrations: append([]string(nil), item.AppliedMigrations...), InstalledAt: item.InstalledAt}
+	origin := item.Origin
+	metadata := BackupPackage{Manifest: item.Manifest, Digest: item.Digest, Origin: &origin, ExecutableSHA256: hex.EncodeToString(sum[:]), AppliedMigrations: append([]string(nil), item.AppliedMigrations...), InstalledAt: item.InstalledAt}
 	payload, err := json.Marshal(metadata)
 	if err != nil {
 		return err
@@ -1068,8 +1100,15 @@ func (registry *Registry) RestoreBackupPackage(ctx context.Context, source io.Re
 		return ErrInvalid
 	}
 	metadata.Manifest = normalizeManifest(metadata.Manifest)
+	origin := inferredOrigin(metadata.Manifest.ID)
+	if metadata.Origin != nil {
+		origin = *metadata.Origin
+	}
 	registry.mu.Lock()
 	defer registry.mu.Unlock()
+	if err := registry.checkOrigin(metadata.Manifest.ID, origin); err != nil {
+		return err
+	}
 	items, err := registry.load()
 	if err != nil {
 		return err
@@ -1077,7 +1116,7 @@ func (registry *Registry) RestoreBackupPackage(ctx context.Context, source io.Re
 	index := findInstallation(items, metadata.Manifest.ID)
 	if index >= 0 {
 		current := items[index]
-		if current.Digest == metadata.Digest && current.State == StateAwaitingReview && current.CredentialDigest == "" && len(current.GrantedPermissions) == 0 && equalStringLists(current.AppliedMigrations, metadata.AppliedMigrations) && current.InstalledAt.Equal(metadata.InstalledAt) {
+		if current.Digest == metadata.Digest && current.Origin.SameClass(origin) && current.State == StateAwaitingReview && current.CredentialDigest == "" && len(current.GrantedPermissions) == 0 && equalStringLists(current.AppliedMigrations, metadata.AppliedMigrations) && current.InstalledAt.Equal(metadata.InstalledAt) {
 			return nil
 		}
 		return ErrConflict
@@ -1098,8 +1137,11 @@ func (registry *Registry) RestoreBackupPackage(ctx context.Context, source io.Re
 			return err
 		}
 	}
+	if err = registry.writeOrigin(metadata.Manifest.ID, origin); err != nil {
+		return err
+	}
 	now := time.Now().UTC()
-	items = append(items, Installation{Manifest: metadata.Manifest, Digest: metadata.Digest, State: StateAwaitingReview, GrantedPermissions: []Permission{}, CredentialDigest: "", AppliedMigrations: append([]string(nil), metadata.AppliedMigrations...), InstalledAt: metadata.InstalledAt, UpdatedAt: now})
+	items = append(items, Installation{Manifest: metadata.Manifest, Digest: metadata.Digest, Origin: origin, State: StateAwaitingReview, GrantedPermissions: []Permission{}, CredentialDigest: "", AppliedMigrations: append([]string(nil), metadata.AppliedMigrations...), InstalledAt: metadata.InstalledAt, UpdatedAt: now})
 	return registry.save(items)
 }
 
@@ -1253,7 +1295,7 @@ func (registry *Registry) RestoreBackupBundle(ctx context.Context, packageSource
 }
 
 func sameRestoredInstallation(current, wanted Installation) bool {
-	return current.Digest == wanted.Digest && current.State == StateAwaitingReview && current.CredentialDigest == "" && len(current.GrantedPermissions) == 0 && equalStringLists(current.AppliedMigrations, wanted.AppliedMigrations) && current.InstalledAt.Equal(wanted.InstalledAt)
+	return current.Digest == wanted.Digest && current.Origin.SameClass(wanted.Origin) && current.State == StateAwaitingReview && current.CredentialDigest == "" && len(current.GrantedPermissions) == 0 && equalStringLists(current.AppliedMigrations, wanted.AppliedMigrations) && current.InstalledAt.Equal(wanted.InstalledAt)
 }
 
 func (registry *Registry) CanResumeBackupBundle(ctx context.Context, id, digest string) (bool, error) {
@@ -1621,6 +1663,16 @@ func (registry *Registry) load() ([]Installation, error) {
 	var items []Installation
 	if err := json.Unmarshal(payload, &items); err != nil {
 		return nil, fmt.Errorf("decode extension registry: %w", err)
+	}
+	for index := range items {
+		// Installations from before origins were recorded get the inferred
+		// origin, which the next registry write persists.
+		if items[index].Origin.Kind == "" {
+			items[index].Origin = inferredOrigin(items[index].Manifest.ID)
+		}
+		if pending := items[index].PendingUpdate; pending != nil && pending.Origin.Kind == "" {
+			pending.Origin = items[index].Origin
+		}
 	}
 	sort.Slice(items, func(i, j int) bool { return items[i].Manifest.ID < items[j].Manifest.ID })
 	return items, nil

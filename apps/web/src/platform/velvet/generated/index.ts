@@ -966,6 +966,7 @@ export type {
   ExtensionList,
   ExtensionManifest,
   ExtensionMigration,
+  ExtensionOrigin,
   ExtensionPackageEnvelope,
   ExtensionPackageRequest,
   ExtensionPendingUpdate,

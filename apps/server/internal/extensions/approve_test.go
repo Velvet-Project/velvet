@@ -17,7 +17,7 @@ func TestApproveGrantsReviewedPermissionsAndEnables(t *testing.T) {
 	manifest.Events, manifest.Tasks, manifest.Routes, manifest.Resources = nil, nil, nil, nil
 	manifest.Permissions = []Permission{PermissionCatalogRead}
 	digest := hex.EncodeToString(make([]byte, 32))
-	if _, err := registry.Install(context.Background(), manifest, []byte("\x00asm"), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, []byte("\x00asm"), digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := registry.Approve(context.Background(), manifest.ID, digest,

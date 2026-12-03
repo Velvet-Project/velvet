@@ -68,7 +68,7 @@ func TestExtensionLifecycleRequiresAdminReviewAtVersionedPublicSeam(t *testing.T
 	if err != nil {
 		t.Fatalf("create extension registry: %v", err)
 	}
-	packagePayload, _ := signedExtensionPackage(t)
+	packagePayload, _ := signedExtensionPackageWithID(t, uploadedExtensionID)
 	requestPayload, _ := json.Marshal(map[string]any{"package": json.RawMessage(packagePayload), "acknowledgeUnlistedSource": true})
 
 	userHandler := httpapi.NewTestHandler(t, httpapi.Dependencies{
@@ -166,7 +166,7 @@ func TestSensitiveExtensionExportRequiresExplicitProtectedConfirmation(t *testin
 		Limits: extensions.Limits{TimeoutSeconds: 5, MaxConcurrentTasks: 1, MaxEventRetries: 3,
 			MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20}}
 	digestBytes := sha256.Sum256([]byte("sensitive-extension"))
-	if _, err := registry.Install(context.Background(), manifest, []byte("wasm"), hex.EncodeToString(digestBytes[:])); err != nil {
+	if _, err := registry.Install(context.Background(), extensions.BundledOrigin(), manifest, []byte("wasm"), hex.EncodeToString(digestBytes[:])); err != nil {
 		t.Fatalf("install sensitive extension: %v", err)
 	}
 	exportRoot := filepath.Join(t.TempDir(), "durable-backups", "extension-exports")
@@ -207,7 +207,7 @@ func TestSensitiveExtensionRestoreRequiresExplicitProtectedConfirmation(t *testi
 		Limits: extensions.Limits{TimeoutSeconds: 5, MaxConcurrentTasks: 1, MaxEventRetries: 3,
 			MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20}}
 	digestBytes := sha256.Sum256([]byte("sensitive-extension-restore"))
-	if _, err := registry.Install(context.Background(), manifest, []byte("wasm"), hex.EncodeToString(digestBytes[:])); err != nil {
+	if _, err := registry.Install(context.Background(), extensions.BundledOrigin(), manifest, []byte("wasm"), hex.EncodeToString(digestBytes[:])); err != nil {
 		t.Fatalf("install sensitive extension: %v", err)
 	}
 	var archive bytes.Buffer
@@ -246,14 +246,23 @@ func TestSensitiveExtensionRestoreRequiresExplicitProtectedConfirmation(t *testi
 	}
 }
 
+// uploadedExtensionID is outside the reserved first-party namespaces, so
+// uploads and third-party sources may install it.
+const uploadedExtensionID = "org.example.user-profiles"
+
 func signedExtensionPackage(t *testing.T) ([]byte, ed25519.PublicKey) {
+	t.Helper()
+	return signedExtensionPackageWithID(t, "app.velvet.user-data")
+}
+
+func signedExtensionPackageWithID(t *testing.T, id string) ([]byte, ed25519.PublicKey) {
 	t.Helper()
 	publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatalf("create extension signing key: %v", err)
 	}
 	manifest := extensions.Manifest{
-		ID: "app.velvet.user-data", Name: "Optional user data", Version: "1.0.0",
+		ID: id, Name: "Optional user data", Version: "1.0.0",
 		ContractRange: extensions.ContractVersion, Executable: "user-data.wasm", Permissions: []extensions.Permission{extensions.PermissionUserData},
 		Resources: []string{"profiles"}, Limits: extensions.Limits{TimeoutSeconds: 5, MaxConcurrentTasks: 1,
 			MaxEventRetries: 3, MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20},

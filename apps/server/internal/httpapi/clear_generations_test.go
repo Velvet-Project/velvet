@@ -399,7 +399,7 @@ func TestTheGenericResourceEndpointRefusesTheUserDataResources(t *testing.T) {
 			MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20}}
 	digest := sha256.Sum256([]byte("user-data"))
 	ctx := context.Background()
-	if _, err := registry.Install(ctx, manifest, []byte("wasm"), hex.EncodeToString(digest[:])); err != nil {
+	if _, err := registry.Install(ctx, extensions.BundledOrigin(), manifest, []byte("wasm"), hex.EncodeToString(digest[:])); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := registry.Activate(ctx, manifest.ID, hex.EncodeToString(digest[:]), manifest.Permissions); err != nil {

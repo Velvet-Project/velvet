@@ -45,7 +45,7 @@ func installedForUpdate(t *testing.T, root string) *Registry {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := registry.Install(ctx, updateManifest("0.1.0"), buildExampleWASM(t, "home-rails-fake"),
+	if _, err := registry.Install(ctx, testOrigin, updateManifest("0.1.0"), buildExampleWASM(t, "home-rails-fake"),
 		updateDigest("0.1.0")); err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func installedForUpdate(t *testing.T, root string) *Registry {
 // applyUpdate applies version 0.2.0, with migrations A and B.
 func applyUpdate(ctx context.Context, t *testing.T, registry *Registry) (Installation, error) {
 	t.Helper()
-	return registry.ApplyUpdate(ctx, updateManifest("0.2.0", migrationA, migrationB),
+	return registry.ApplyUpdate(ctx, testOrigin, updateManifest("0.2.0", migrationA, migrationB),
 		buildExampleWASM(t, "home-rails-fake"), updateDigest("0.2.0"), updateGrants)
 }
 
@@ -477,11 +477,11 @@ func TestAnUpdateOwnsThePluginUntilItEnds(t *testing.T) {
 			},
 			"uninstall": func() error { return registry.Uninstall(ctx, UserDataPluginID, true) },
 			"upgrade": func() error {
-				_, err := registry.Upgrade(ctx, other, buildExampleWASM(t, "home-rails-fake"), updateDigest("0.3.0"))
+				_, err := registry.Upgrade(ctx, testOrigin, other, buildExampleWASM(t, "home-rails-fake"), updateDigest("0.3.0"))
 				return err
 			},
 			"apply another update": func() error {
-				_, err := registry.ApplyUpdate(ctx, other, buildExampleWASM(t, "home-rails-fake"),
+				_, err := registry.ApplyUpdate(ctx, testOrigin, other, buildExampleWASM(t, "home-rails-fake"),
 					updateDigest("0.3.0"), updateGrants)
 				return err
 			},
@@ -490,7 +490,7 @@ func TestAnUpdateOwnsThePluginUntilItEnds(t *testing.T) {
 				return err
 			},
 			"stage an update": func() error {
-				_, err := registry.StageUpdate(ctx, other, buildExampleWASM(t, "home-rails-fake"), updateDigest("0.3.0"))
+				_, err := registry.StageUpdate(ctx, testOrigin, other, buildExampleWASM(t, "home-rails-fake"), updateDigest("0.3.0"))
 				return err
 			},
 			"restore owned data": func() error {

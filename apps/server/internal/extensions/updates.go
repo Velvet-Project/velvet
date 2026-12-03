@@ -17,6 +17,7 @@ import (
 type PendingUpdate struct {
 	Manifest Manifest  `json:"manifest"`
 	Digest   string    `json:"digest"`
+	Origin   Origin    `json:"origin"`
 	StagedAt time.Time `json:"stagedAt"`
 }
 
@@ -280,8 +281,9 @@ func subsetOf[T comparable](values, allowed []T) bool {
 
 // StageUpdate stages a verified newer version beside the running one for
 // review. The running version keeps its state, grants and runtime. Staging
-// the same package again changes nothing.
-func (registry *Registry) StageUpdate(ctx context.Context, manifest Manifest, executable []byte, digest string) (Installation, error) {
+// the same package again changes nothing. The package must come from the
+// installation's origin class.
+func (registry *Registry) StageUpdate(ctx context.Context, origin Origin, manifest Manifest, executable []byte, digest string) (Installation, error) {
 	if err := ctx.Err(); err != nil {
 		return Installation{}, err
 	}
@@ -305,6 +307,12 @@ func (registry *Registry) StageUpdate(ctx context.Context, manifest Manifest, ex
 		return Installation{}, ErrNotFound
 	}
 	item := items[index]
+	if err := registry.checkOrigin(manifest.ID, origin); err != nil {
+		return Installation{}, err
+	}
+	if !item.Origin.SameClass(origin) {
+		return Installation{}, ErrOriginMismatch
+	}
 	if err := updateOwned(ctx, item); err != nil {
 		return Installation{}, err
 	}
@@ -317,7 +325,7 @@ func (registry *Registry) StageUpdate(ctx context.Context, manifest Manifest, ex
 	if err := registry.writePackage(manifest, executable, digest); err != nil {
 		return Installation{}, err
 	}
-	item.PendingUpdate = &PendingUpdate{Manifest: manifest, Digest: digest, StagedAt: time.Now().UTC()}
+	item.PendingUpdate = &PendingUpdate{Manifest: manifest, Digest: digest, Origin: origin, StagedAt: time.Now().UTC()}
 	item.UpdatedAt = item.PendingUpdate.StagedAt
 	items[index] = item
 	if err := registry.save(items); err != nil {
@@ -370,10 +378,14 @@ func (registry *Registry) RecordUpdateFailure(ctx context.Context, id string, fa
 // The failure is recorded under its own bounded context, so the deadline that
 // failed the update does not also stop recording it. An update of a disabled
 // plugin leaves it disabled.
-func (registry *Registry) ApplyUpdate(ctx context.Context, manifest Manifest, executable []byte, digest string,
+func (registry *Registry) ApplyUpdate(ctx context.Context, origin Origin, manifest Manifest, executable []byte, digest string,
 	grants []Permission) (Installation, error) {
 	if err := ValidateManifest(manifest); err != nil || !validDigest(digest) {
 		return Installation{}, ErrInvalid
+	}
+	// Refused before the marker, so a cross-origin update replaces nothing.
+	if err := registry.checkUpdateOrigin(ctx, manifest.ID, origin); err != nil {
+		return Installation{}, err
 	}
 	ctx, marker, err := registry.beginUpdate(ctx, manifest.ID, func(item Installation) (*UpdateInProgress, error) {
 		if item.State != StateEnabled && item.State != StateDisabled {
@@ -390,7 +402,7 @@ func (registry *Registry) ApplyUpdate(ctx context.Context, manifest Manifest, ex
 	if stepErr == nil {
 		// Upgrade checks everything before it writes the registry, so a
 		// failure here has replaced nothing.
-		_, stepErr = registry.Upgrade(ctx, manifest, executable, digest)
+		_, stepErr = registry.Upgrade(ctx, origin, manifest, executable, digest)
 		if stepErr == nil {
 			stepErr = reachedUpdateStep(manifest.ID, updateStepReplaced)
 		}
@@ -409,6 +421,29 @@ func (registry *Registry) ApplyUpdate(ctx context.Context, manifest Manifest, ex
 		return Installation{}, stepErr
 	}
 	return Installation{}, fmt.Errorf("%w: %w", ErrUpdateFailed, stepErr)
+}
+
+// checkUpdateOrigin refuses an update of id from origin when origin may not
+// replace the installed package.
+func (registry *Registry) checkUpdateOrigin(ctx context.Context, id string, origin Origin) error {
+	items, err := registry.List(ctx)
+	if err != nil {
+		return err
+	}
+	index := findInstallation(items, id)
+	if index < 0 {
+		return ErrNotFound
+	}
+	registry.mu.Lock()
+	err = registry.checkOrigin(id, origin)
+	registry.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	if !items[index].Origin.SameClass(origin) {
+		return ErrOriginMismatch
+	}
+	return nil
 }
 
 // RetryUpdate finishes an update that failed after its new version replaced

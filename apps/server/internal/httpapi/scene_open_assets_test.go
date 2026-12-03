@@ -120,7 +120,7 @@ func TestOnlyAnAcceptedExternalLaunchRequestsSceneOpenAssets(t *testing.T) {
 	launch := func() int {
 		response := httptest.NewRecorder()
 		host.handler.Routes().ServeHTTP(response, httptest.NewRequest("POST", "/api/v1/scenes/"+host.sceneID+
-			"/external-playback", strings.NewReader(`{"targetId":"app.velvet.fixture-player","xrMode":"immersive"}`)))
+			"/external-playback", strings.NewReader(`{"targetId":"org.example.fixture-player","xrMode":"immersive"}`)))
 		return response.Code
 	}
 	for index := range 4 {

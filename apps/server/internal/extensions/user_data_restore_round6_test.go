@@ -81,7 +81,7 @@ func TestAnUpgradeDuringTheUploadRefusesTheRestore(t *testing.T) {
 	manifest.Permissions = append(slices.Clone(manifest.Permissions), PermissionTasksRun)
 	manifest.Migrations = []Migration{{ID: "20261112090000_reshape_user_data", Task: "migrate"}}
 	digest := strings.Repeat("a", 64)
-	if _, err := registry.Upgrade(ctx, manifest, buildExampleWASM(t, "home-rails-fake"), digest); err != nil {
+	if _, err := registry.Upgrade(ctx, testOrigin, manifest, buildExampleWASM(t, "home-rails-fake"), digest); err != nil {
 		t.Fatal(err)
 	}
 	upgraded, err := registry.Approve(ctx, UserDataPluginID, digest, []Permission{PermissionUserData, PermissionTasksRun})

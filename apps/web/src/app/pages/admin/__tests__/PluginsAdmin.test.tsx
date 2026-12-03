@@ -639,6 +639,49 @@ describe('Plugins administration', () => {
     fireEvent.click(within(review).getByRole('button', { name: 'Approve and activate' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
+  it('never offers a third-party version as an update to an official installation', async () => {
+    const installation = {
+      manifest: {
+        id: 'app.velvet.user-data',
+        name: 'User data',
+        version: '1.0.0',
+        permissions: [],
+      },
+      digest: 'a'.repeat(64),
+      origin: { sourceId: 'official', kind: 'official' },
+      state: 'enabled',
+      grantedPermissions: [],
+      appliedMigrations: [],
+    };
+    const offered = (sourceId: string, version: string, updateAvailable: boolean) => ({
+      sourceId,
+      id: installation.manifest.id,
+      name: 'User data',
+      description: 'User data',
+      installedVersion: '1.0.0',
+      updateAvailable,
+      versions: [{ version }],
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        const path = new URL(request.url).pathname;
+        return json({
+          items:
+            path === '/api/v1/plugin-sources'
+              ? sources
+              : path === '/api/v1/plugins'
+                ? [offered('community', '9.0.0', false), offered('official', '1.1.0', true)]
+                : [installation],
+        });
+      })
+    );
+    mount();
+    fireEvent.click(await screen.findByText('Update available'));
+    expect(await screen.findByLabelText('Version for User data')).toHaveValue('1.1.0');
+    expect(screen.queryByLabelText('Source for User data')).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: '9.0.0' })).not.toBeInTheDocument();
+  });
   it('shows official signatures and blocks unsigned versions', async () => {
     const signer =
       'https://github.com/Velvet-Project/velvet-plugins/.github/workflows/release.yml@refs/tags/v1.0.0';
@@ -660,7 +703,11 @@ describe('Plugins administration', () => {
         const path = new URL(request.url).pathname;
         return json({
           items:
-            path === '/api/v1/plugin-sources' ? sources : path === '/api/v1/plugins' ? [plugin] : [],
+            path === '/api/v1/plugin-sources'
+              ? sources
+              : path === '/api/v1/plugins'
+                ? [plugin]
+                : [],
         });
       })
     );

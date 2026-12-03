@@ -83,14 +83,14 @@ func TestStagedExtensionUpdateIsReviewedBesideTheRunningVersion(t *testing.T) {
 	runTasks := []extensions.Permission{extensions.PermissionTasksRun}
 	more := []extensions.Permission{extensions.PermissionTasksRun, extensions.PermissionCatalogRead}
 	manifest, executable, digest := updatePackage(t, "0.1.0", runTasks, nil)
-	if _, err := registry.Install(ctx, manifest, executable, digest); err != nil {
+	if _, err := registry.Install(ctx, extensions.BundledOrigin(), manifest, executable, digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := registry.Approve(ctx, manifest.ID, digest, runTasks); err != nil {
 		t.Fatal(err)
 	}
 	next, nextExecutable, nextDigest := updatePackage(t, "0.2.0", more, nil)
-	if _, err := registry.StageUpdate(ctx, next, nextExecutable, nextDigest); err != nil {
+	if _, err := registry.StageUpdate(ctx, extensions.BundledOrigin(), next, nextExecutable, nextDigest); err != nil {
 		t.Fatal(err)
 	}
 	routes := httpapi.NewTestHandler(t, httpapi.Dependencies{
@@ -116,7 +116,7 @@ func TestStagedExtensionUpdateIsReviewedBesideTheRunningVersion(t *testing.T) {
 	// disabled at 0.3.0, failed at that digest, for Retry update.
 	failing, failingExecutable, failingDigest := updatePackage(t, "0.3.0", append(more, extensions.PermissionEventsRead),
 		[]extensions.Migration{{ID: "20261119000000_reshape", Task: "migrate"}})
-	if _, err := registry.StageUpdate(ctx, failing, failingExecutable, failingDigest); err != nil {
+	if _, err := registry.StageUpdate(ctx, extensions.BundledOrigin(), failing, failingExecutable, failingDigest); err != nil {
 		t.Fatal(err)
 	}
 	refused := activateDigest(t, routes, manifest.ID, failingDigest,

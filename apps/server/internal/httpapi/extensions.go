@@ -45,7 +45,9 @@ func (handler *Handler) installExtension(response http.ResponseWriter, request *
 	if !ok {
 		return
 	}
-	installed, err := handler.extensions.Install(request.Context(), manifest, executable, digest)
+	// An upload is always third party, so it can never claim a reserved ID.
+	installed, err := handler.extensions.Install(request.Context(),
+		extensions.ThirdPartyOrigin(extensions.UploadSourceID), manifest, executable, digest)
 	if err != nil {
 		writeExtensionError(response, request, err)
 		return
@@ -65,7 +67,8 @@ func (handler *Handler) upgradeExtension(response http.ResponseWriter, request *
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_extension", "The extension package identity does not match the route.")
 		return
 	}
-	installed, err := handler.extensions.Upgrade(request.Context(), manifest, executable, digest)
+	installed, err := handler.extensions.Upgrade(request.Context(),
+		extensions.ThirdPartyOrigin(extensions.UploadSourceID), manifest, executable, digest)
 	if err != nil {
 		writeExtensionError(response, request, err)
 		return
@@ -155,6 +158,7 @@ type extensionResponse struct {
 	UserDataStorage    string                         `json:"userDataStorage,omitempty"`
 	Manifest           extensions.Manifest            `json:"manifest"`
 	Digest             string                         `json:"digest"`
+	Origin             extensions.Origin              `json:"origin"`
 	State              extensions.State               `json:"state"`
 	GrantedPermissions []extensions.Permission        `json:"grantedPermissions"`
 	AppliedMigrations  []string                       `json:"appliedMigrations"`
@@ -317,7 +321,7 @@ func toExtensionResponse(item extensions.Installation) extensionResponse {
 	if migrations == nil {
 		migrations = []string{}
 	}
-	return extensionResponse{UserDataStorage: item.UserDataStorageMode(), EventQueueGap: item.EventQueueGap, Manifest: item.Manifest, Digest: item.Digest, State: item.State,
+	return extensionResponse{UserDataStorage: item.UserDataStorageMode(), EventQueueGap: item.EventQueueGap, Manifest: item.Manifest, Digest: item.Digest, Origin: item.Origin, State: item.State,
 		GrantedPermissions: grants, AppliedMigrations: migrations,
 		InstalledAt: item.InstalledAt, UpdatedAt: item.UpdatedAt,
 		PendingUpdate: item.PendingUpdate, UpdateFailure: item.UpdateFailure}
@@ -540,6 +544,12 @@ func extensionAPIError(err error) apiError {
 	case errors.Is(err, extensions.ErrUpdateFailed):
 		return apiError{http.StatusConflict, "extension_update_failed",
 			"The update failed after the new version replaced the old one, so the extension is disabled at the new version. Check the server log for the cause, then retry the update."}
+	case errors.Is(err, extensions.ErrReservedID):
+		return apiError{http.StatusForbidden, "extension_reserved_id",
+			"This plugin ID is reserved for official plugins. Install it from the official source."}
+	case errors.Is(err, extensions.ErrOriginMismatch):
+		return apiError{http.StatusConflict, "extension_origin_mismatch",
+			"This package comes from a different kind of source than the installed plugin, so it cannot replace it. Uninstall the plugin first; a reinstall from another kind of source starts with empty data."}
 	case errors.Is(err, extensions.ErrConflict):
 		return apiError{http.StatusConflict, "extension_conflict", "The extension state conflicts with this operation."}
 	case errors.Is(err, extensions.ErrInvalid):

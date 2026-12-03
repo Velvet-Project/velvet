@@ -47,6 +47,25 @@ image's own attestations.
 Refresh the trusted root during release prep with `scripts/refresh-sigstore-root.sh`, which
 fetches it through Sigstore's TUF repository, and commit the result.
 
+### Official namespace and install origin
+
+IDs starting with `app.velvet.` or `app.velvetproject.` (`extensions.ReservedIDPrefixes`), and every
+ID a verified official index has listed, are first-party. Velvet installs or upgrades them only from
+the official source with a verified package bundle, or from the bundled directory. A third-party
+source or an upload answers 403 `extension_reserved_id`.
+
+Each installation records its `origin`: source ID, `official`, `bundled` or `third-party`, and the
+signer of an official package. Official and bundled form one class, third-party the other. Updates,
+staged updates and bundled upgrades must keep the class (409 `extension_origin_mismatch`), and the
+catalog offers updates only from sources of the installation's class. When an ID is installed again
+after an uninstall that kept its data, the kept data, broker-owned data, invocation evidence and the
+metadata provider credentials stored for that plugin ID are erased first if the new package comes
+from the other class.
+
+Installations from before origins were recorded are inferred: reserved IDs as official, so they keep
+receiving official and bundled updates, and every other ID as third-party. Data kept by an earlier
+uninstall is classified the same way.
+
 ### Bundled plugins
 
 The production image ships first-party plugins in `/usr/share/velvet/plugins`, read through
@@ -200,6 +219,8 @@ A disabled source cannot supply an installation. Every install, update or downgr
 `PUT /api/v1/extensions/{extensionId}`, requires the same acknowledgment.
 Without acknowledgment Velvet returns HTTP 400 with
 `extension_unlisted_source_acknowledgement_required`.
+Uploads are third-party, so they cannot install or replace a first-party plugin (see Official
+namespace and install origin).
 
 The envelope retains `manifest`, base64 `executable`, and `digest`. The digest is SHA-256 over the
 exact manifest bytes, one zero byte, and executable bytes. The executable remains capped at 64 MiB.

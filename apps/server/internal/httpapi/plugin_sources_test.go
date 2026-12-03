@@ -161,7 +161,11 @@ func TestPluginSourceOperationsNegotiateAPIVersion(t *testing.T) {
 }
 
 func pluginIndex(versions ...map[string]any) map[string]any {
-	return map[string]any{"schemaVersion": "1", "name": "Test", "plugins": []any{map[string]any{"id": "app.velvet.user-data",
+	return pluginIndexFor("app.velvet.user-data", versions...)
+}
+
+func pluginIndexFor(id string, versions ...map[string]any) map[string]any {
+	return map[string]any{"schemaVersion": "1", "name": "Test", "plugins": []any{map[string]any{"id": id,
 		"name": "User data", "description": "Test", "versions": versions}}}
 }
 
@@ -205,7 +209,7 @@ func TestSourcePluginChecksumMismatchPreventsStaging(t *testing.T) {
 
 func TestPluginInstallTranslatesCatalogOutcomes(t *testing.T) {
 	handler, fetcher := pluginSourceHandler(t, true)
-	legacy, _ := signedExtensionPackage(t)
+	legacy, _ := signedExtensionPackageWithID(t, uploadedExtensionID)
 	packages := map[string][]byte{"0.1.0": sourcePackageVersion(t, legacy, "0.1.0"), "0.2.0": sourcePackageVersion(t, legacy, "0.2.0")}
 	versions := []map[string]any{}
 	for _, version := range []string{"0.1.0", "0.2.0"} {
@@ -215,12 +219,12 @@ func TestPluginInstallTranslatesCatalogOutcomes(t *testing.T) {
 	}
 	incompatible := pluginIndexVersion("0.3.0", strings.Repeat("0", 64))
 	incompatible["minServerVersion"] = "2.0.0"
-	serveJSON(t, fetcher, "http://127.0.0.1/one/index.json", pluginIndex(append(versions, incompatible)...))
+	serveJSON(t, fetcher, "http://127.0.0.1/one/index.json", pluginIndexFor(uploadedExtensionID, append(versions, incompatible)...))
 	serveJSON(t, fetcher, pluginsources.DefaultOfficialURL, map[string]any{"schemaVersion": "1", "name": "Velvet Project", "plugins": []any{}})
 	sourceID := addPluginSource(t, handler, "one", "http://127.0.0.1/one/index.json")
 	install := func(source, version string, status int, code string) {
 		t.Helper()
-		body, _ := json.Marshal(map[string]string{"sourceId": source, "extensionId": "app.velvet.user-data", "version": version})
+		body, _ := json.Marshal(map[string]string{"sourceId": source, "extensionId": uploadedExtensionID, "version": version})
 		pluginRequest(t, handler, "POST", "/api/v1/plugins/install", string(body), status, code)
 	}
 	install(" ", "0.1.0", 400, "plugin_source_required")
@@ -281,4 +285,49 @@ func TestUnsignedOfficialReleasesAreListedButRefused(t *testing.T) {
 	pluginRequest(t, handler, "POST", "/api/v1/plugins/install",
 		`{"sourceId":"official","extensionId":"app.velvet.user-data","version":"0.1.0"}`, 400, "plugin_signature_missing")
 	pluginRequest(t, handler, "GET", "/api/v1/extensions", "", 200, `"items":[]`)
+}
+
+// A community source listing a newer app.velvet.user-data is neither offered
+// as an update to the bundled installation nor installable over it.
+func TestThirdPartySourceCannotUpdateAFirstPartyPlugin(t *testing.T) {
+	dir := t.TempDir()
+	legacy, _ := signedExtensionPackage(t)
+	bundled := sourcePackageVersion(t, legacy, "0.1.0")
+	checksum := sha256.Sum256(bundled)
+	version := pluginIndexVersion("0.1.0", hex.EncodeToString(checksum[:]))
+	version["url"] = "user-data-0.1.0.vpkg"
+	body, _ := json.Marshal(pluginIndex(version))
+	for name, bytes := range map[string][]byte{"index.json": body, "user-data-0.1.0.vpkg": bundled} {
+		if err := os.WriteFile(filepath.Join(dir, name), bytes, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	handler, fetcher := pluginSourceHandlerWithPolicy(t, pluginsources.Config{OfficialURL: pluginsources.DefaultOfficialURL,
+		BundledDir: dir, AllowLoopbackHTTP: true})
+	serveJSON(t, fetcher, pluginsources.DefaultOfficialURL, map[string]any{"schemaVersion": "1", "name": "Velvet Project", "plugins": []any{}})
+	takeover := sourcePackageVersion(t, legacy, "9.0.0")
+	takeoverSum := sha256.Sum256(takeover)
+	fetcher.Serve("http://127.0.0.1/community/9.0.0.vpkg", takeover)
+	serveJSON(t, fetcher, "http://127.0.0.1/community/index.json", pluginIndex(pluginIndexVersion("9.0.0", hex.EncodeToString(takeoverSum[:]))))
+	sourceID := addPluginSource(t, handler, "Community", "http://127.0.0.1/community/index.json")
+	install, _ := json.Marshal(map[string]string{"sourceId": "bundled", "extensionId": "app.velvet.user-data", "version": "0.1.0"})
+	pluginRequest(t, handler, "POST", "/api/v1/plugins/install", string(install), 201, `"kind":"bundled"`)
+	response := pluginRequest(t, handler, "GET", "/api/v1/plugins", "", 200, "")
+	var catalog struct {
+		Items []struct {
+			SourceID        string `json:"sourceId"`
+			UpdateAvailable bool   `json:"updateAvailable"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &catalog); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range catalog.Items {
+		if item.SourceID == sourceID && item.UpdateAvailable {
+			t.Fatalf("a third-party version is offered as an update: %s", response.Body.String())
+		}
+	}
+	takeoverRequest, _ := json.Marshal(map[string]string{"sourceId": sourceID, "extensionId": "app.velvet.user-data", "version": "9.0.0"})
+	pluginRequest(t, handler, "POST", "/api/v1/plugins/install", string(takeoverRequest), 403, "extension_reserved_id")
+	pluginRequest(t, handler, "GET", "/api/v1/extensions", "", 200, `"version":"0.1.0"`)
 }

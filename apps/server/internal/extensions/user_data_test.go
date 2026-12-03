@@ -83,7 +83,7 @@ func enabledUserDataProviderWith(t *testing.T, manifest Manifest, grants []Permi
 	audit := &recordingUserDataAudit{}
 	registry.catalog.SetAuditRecorder(audit)
 	digest := hex.EncodeToString(make([]byte, 32))
-	if _, err := registry.Install(context.Background(), manifest, buildExampleWASM(t, "home-rails-fake"), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, buildExampleWASM(t, "home-rails-fake"), digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := registry.Activate(context.Background(), manifest.ID, digest, grants); err != nil {
@@ -568,7 +568,7 @@ func TestUserDataStorageChoiceSurvivesRestartAndPackageUpgrade(t *testing.T) {
 			manifest := items[0].Manifest
 			manifest.Version = "2.0.0"
 			digest := strings.Repeat("a", 64)
-			upgraded, err := restarted.Upgrade(context.Background(), manifest, buildExampleWASM(t, "home-rails-fake"), digest)
+			upgraded, err := restarted.Upgrade(context.Background(), testOrigin, manifest, buildExampleWASM(t, "home-rails-fake"), digest)
 			if err != nil {
 				t.Fatal(err)
 			}

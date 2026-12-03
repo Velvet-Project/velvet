@@ -36,7 +36,7 @@ func TestFullEventSubscriberKeepsHealthyFanoutMoving(t *testing.T) {
 		} else {
 			manifest.Limits.MaxStorageBytes = 64 << 20
 		}
-		if _, err := registry.Install(context.Background(), manifest, module, digest); err != nil {
+		if _, err := registry.Install(context.Background(), testOrigin, manifest, module, digest); err != nil {
 			t.Fatal(err)
 		}
 		if _, _, err := registry.Activate(context.Background(), id, digest, []Permission{PermissionEventsRead, PermissionUserData}); err != nil {

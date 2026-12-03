@@ -38,7 +38,7 @@ func TestUserDataStoreInvocationsAreSerialAndAllOrNothing(t *testing.T) {
 	manifest.Limits.MaxConcurrentTasks = 8
 	digest := hex.EncodeToString(make([]byte, 32))
 	ctx := context.Background()
-	if _, err := base.Install(ctx, manifest, buildTestGuest(t, "counter-guest"), digest); err != nil {
+	if _, err := base.Install(ctx, testOrigin, manifest, buildTestGuest(t, "counter-guest"), digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := base.Activate(ctx, manifest.ID, digest, []Permission{PermissionUserData}); err != nil {

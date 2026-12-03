@@ -30,7 +30,7 @@ func TestExtensionEventGapRequiresAdminAcknowledgement(t *testing.T) {
 		Limits: extensions.Limits{TimeoutSeconds: 5, MaxConcurrentTasks: 1, MaxEventRetries: 0,
 			MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20}}
 	digest := hex.EncodeToString(make([]byte, sha256.Size))
-	if _, err := registry.Install(ctx, manifest, []byte("fixture"), digest); err != nil {
+	if _, err := registry.Install(ctx, extensions.BundledOrigin(), manifest, []byte("fixture"), digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := registry.Activate(ctx, manifest.ID, digest, manifest.Permissions); err != nil {

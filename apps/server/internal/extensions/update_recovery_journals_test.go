@@ -51,7 +51,7 @@ func TestAFailedReplacementWriteKeepsTheOldCredential(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(registry.root, 0700) })
-	_, err = registry.Upgrade(ctx, updateManifest("0.2.0"), buildExampleWASM(t, "home-rails-fake"), updateDigest("0.2.0"))
+	_, err = registry.Upgrade(ctx, testOrigin, updateManifest("0.2.0"), buildExampleWASM(t, "home-rails-fake"), updateDigest("0.2.0"))
 	if err == nil {
 		t.Fatal("save was not prevented")
 	}
@@ -106,7 +106,7 @@ func TestAProtectedRestoreKeepsItsBackupAcrossAnUpgrade(t *testing.T) {
 			}
 			registry.RecoverInterruptedUpdates(ctx)
 			manifest.Version = "2.0.0"
-			if _, err := registry.Upgrade(ctx, manifest, []byte("package"), updateDigest("protected-new")); err != nil {
+			if _, err := registry.Upgrade(ctx, testOrigin, manifest, []byte("package"), updateDigest("protected-new")); err != nil {
 				t.Fatal(err)
 			}
 			// The protected journal is still responsible for deciding which store survives.
@@ -140,7 +140,7 @@ func TestStartupLeavesAFreshEmptyStoreEmpty(t *testing.T) {
 	manifest.Events, manifest.Tasks, manifest.Routes, manifest.Resources = nil, nil, nil, nil
 	manifest.Permissions = []Permission{PermissionCatalogRead}
 	digest := updateDigest("fresh")
-	if _, err := registry.Install(ctx, manifest, []byte("package"), digest); err != nil {
+	if _, err := registry.Install(ctx, testOrigin, manifest, []byte("package"), digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := registry.Approve(ctx, manifest.ID, digest, manifest.Permissions); err != nil {
@@ -177,7 +177,7 @@ func TestStartupKeepsAStoreADurableContinuationEmptied(t *testing.T) {
 			manifest.Tasks = []string{"healthy"}
 			manifest.Permissions = []Permission{PermissionTasksRun}
 			digest := updateDigest("durable")
-			if _, err := registry.Install(ctx, manifest, buildTestGuest(t, "abort-guest"), digest); err != nil {
+			if _, err := registry.Install(ctx, testOrigin, manifest, buildTestGuest(t, "abort-guest"), digest); err != nil {
 				t.Fatal(err)
 			}
 			item, credential, err := registry.Activate(ctx, manifest.ID, digest, manifest.Permissions)

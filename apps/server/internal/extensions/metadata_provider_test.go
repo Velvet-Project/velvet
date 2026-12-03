@@ -75,7 +75,7 @@ func newMetadataFixture(t *testing.T, manifest Manifest, grants []Permission) *m
 	}
 	registry.SetHTTPBroker(broker)
 	digest := hex.EncodeToString(make([]byte, 32))
-	if _, err := registry.Install(context.Background(), manifest, buildExampleWASM(t, "metadata-provider-fake"), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, buildExampleWASM(t, "metadata-provider-fake"), digest); err != nil {
 		t.Fatalf("install metadata fixture: %v", err)
 	}
 	if _, _, err := registry.Activate(context.Background(), manifest.ID, digest, grants); err != nil {

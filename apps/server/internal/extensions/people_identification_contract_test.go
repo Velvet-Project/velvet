@@ -66,7 +66,7 @@ func TestPeopleIdentificationActivationFailsBeforeOwnedDataOnUnsupportedDatabase
 	manifest := peopleIdentificationManifest()
 	digestBytes := sha256.Sum256([]byte("people-package"))
 	digest := hex.EncodeToString(digestBytes[:])
-	if _, err := registry.Install(context.Background(), manifest, []byte("wasm"), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, []byte("wasm"), digest); err != nil {
 		t.Fatalf("install package for review: %v", err)
 	}
 	_, _, err = registry.Activate(context.Background(), manifest.ID, digest, manifest.Permissions)
@@ -89,7 +89,7 @@ func TestPeopleIdentificationRequiresEveryDeclaredBroker(t *testing.T) {
 	manifest := peopleIdentificationManifest()
 	digestBytes := sha256.Sum256([]byte("people-package"))
 	digest := hex.EncodeToString(digestBytes[:])
-	if _, err := registry.Install(context.Background(), manifest, []byte("wasm"), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, []byte("wasm"), digest); err != nil {
 		t.Fatalf("install package for review: %v", err)
 	}
 	_, _, err = registry.Activate(context.Background(), manifest.ID, digest, manifest.Permissions)
@@ -140,7 +140,7 @@ func TestCapabilityBrokerIsPackageScopedAndManifestDeclared(t *testing.T) {
 	manifest.Migrations = nil
 	digestBytes := sha256.Sum256([]byte("broker-package"))
 	digest := hex.EncodeToString(digestBytes[:])
-	if _, err := registry.Install(context.Background(), manifest, []byte("wasm"), digest); err != nil {
+	if _, err := registry.Install(context.Background(), testOrigin, manifest, []byte("wasm"), digest); err != nil {
 		t.Fatalf("install: %v", err)
 	}
 	_, _, err = registry.Activate(context.Background(), manifest.ID, digest, manifest.Permissions)

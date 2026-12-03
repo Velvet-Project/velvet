@@ -14,7 +14,7 @@ func TestUserDataReadyHookFiresWhenThePluginIsUsable(t *testing.T) {
 
 	ungranted, calls := registryWithUserDataHook(t)
 	other := userDataProviderManifest("app.example.other")
-	if _, err := ungranted.Install(context.Background(), other, wasm, digest); err != nil {
+	if _, err := ungranted.Install(context.Background(), testOrigin, other, wasm, digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := ungranted.Activate(context.Background(), other.ID, digest, []Permission{PermissionUserData}); err != nil {
@@ -24,7 +24,7 @@ func TestUserDataReadyHookFiresWhenThePluginIsUsable(t *testing.T) {
 		t.Fatal(err)
 	}
 	manifest := userDataProviderManifest(UserDataPluginID)
-	if _, err := ungranted.Install(context.Background(), manifest, wasm, digest); err != nil {
+	if _, err := ungranted.Install(context.Background(), testOrigin, manifest, wasm, digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := ungranted.Activate(context.Background(), manifest.ID, digest, nil); err != nil {
@@ -44,7 +44,7 @@ func TestUserDataReadyHookFiresWhenThePluginIsUsable(t *testing.T) {
 	}
 
 	granted, calls := registryWithUserDataHook(t)
-	if _, err := granted.Install(context.Background(), manifest, wasm, digest); err != nil {
+	if _, err := granted.Install(context.Background(), testOrigin, manifest, wasm, digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := granted.Activate(context.Background(), manifest.ID, digest, []Permission{PermissionUserData}); err != nil {

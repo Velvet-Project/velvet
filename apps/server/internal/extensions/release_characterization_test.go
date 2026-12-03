@@ -82,7 +82,7 @@ func releaseHost(t *testing.T, manifest Manifest, source bool) (*userDataTestHos
 	host.catalog.SetAuditRecorder(audit)
 	install := func(manifest Manifest, grants []Permission) {
 		digest := hex.EncodeToString(make([]byte, 32))
-		if _, err := base.Install(context.Background(), manifest, homeRailsFake(t), digest); err != nil {
+		if _, err := base.Install(context.Background(), testOrigin, manifest, homeRailsFake(t), digest); err != nil {
 			t.Fatal(err)
 		}
 		if _, _, err := base.Activate(context.Background(), manifest.ID, digest, grants); err != nil {

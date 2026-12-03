@@ -25,7 +25,7 @@ func TestMediaResponsesMarkStreaming(t *testing.T) {
 		host.handler.Routes().ServeHTTP(response, httptest.NewRequest(method, path, strings.NewReader(body)))
 		return response
 	}
-	launch := call("POST", "/api/v1/scenes/"+host.sceneID+"/external-playback", `{"targetId":"app.velvet.fixture-player"}`)
+	launch := call("POST", "/api/v1/scenes/"+host.sceneID+"/external-playback", `{"targetId":"org.example.fixture-player"}`)
 	if launch.Code != 201 {
 		t.Fatalf("launch: %d %s", launch.Code, launch.Body.String())
 	}

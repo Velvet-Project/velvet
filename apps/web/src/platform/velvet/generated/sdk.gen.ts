@@ -1298,7 +1298,7 @@ export const listAvailablePlugins = <ThrowOnError extends boolean = false>(
 /**
  * Install or update an explicitly selected source version
  *
- * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. The official source also needs a Sigstore signature on its index and each package from an allowed release identity, verified offline. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch, plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and plugin_server_version_incompatible.
+ * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. The official source also needs a Sigstore signature on its index and each package from an allowed release identity, verified offline. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch, plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and plugin_server_version_incompatible. IDs under app.velvet. or app.velvetproject., and IDs the official index lists, install only from the official source or the bundled directory; any other source answers 403 extension_reserved_id. An installed plugin is updated only from a source of the same origin class (official or bundled, or third-party); another answers 409 extension_origin_mismatch.
  */
 export const installPluginFromSource = <ThrowOnError extends boolean = false>(
   options: Options<InstallPluginFromSourceData, ThrowOnError>
@@ -1458,7 +1458,7 @@ export const listExtensions = <ThrowOnError extends boolean = false>(
 /**
  * Verify and stage an extension package for administrator review
  *
- * Manual fallback for unlisted packages. Requires acknowledgeUnlistedSource=true; otherwise returns 400 extension_unlisted_source_acknowledgement_required. Envelope digest and manifest are verified; legacy signing fields are ignored. Staging always requires administrator permission review before execution. Explicitly selected older versions may be staged.
+ * Manual fallback for unlisted packages. Requires acknowledgeUnlistedSource=true; otherwise returns 400 extension_unlisted_source_acknowledgement_required. Envelope digest and manifest are verified; legacy signing fields are ignored. Staging always requires administrator permission review before execution. Explicitly selected older versions may be staged. Uploads are third-party: a reserved or official plugin ID answers 403 extension_reserved_id, and a plugin installed from another origin class answers 409 extension_origin_mismatch.
  */
 export const installExtension = <ThrowOnError extends boolean = false>(
   options: Options<InstallExtensionData, ThrowOnError>
@@ -1492,7 +1492,7 @@ export const uninstallExtension = <ThrowOnError extends boolean = false>(
 /**
  * Verify and stage an extension upgrade for a new explicit review
  *
- * Manual fallback for unlisted packages. Requires acknowledgeUnlistedSource=true; otherwise returns 400 extension_unlisted_source_acknowledgement_required. Envelope digest and manifest are verified; legacy signing fields are ignored. Staging always requires administrator permission review before execution. Explicitly selected older versions may be staged.
+ * Manual fallback for unlisted packages. Requires acknowledgeUnlistedSource=true; otherwise returns 400 extension_unlisted_source_acknowledgement_required. Envelope digest and manifest are verified; legacy signing fields are ignored. Staging always requires administrator permission review before execution. Explicitly selected older versions may be staged. Uploads are third-party: a reserved or official plugin ID answers 403 extension_reserved_id, and a plugin installed from another origin class answers 409 extension_origin_mismatch.
  */
 export const upgradeExtension = <ThrowOnError extends boolean = false>(
   options: Options<UpgradeExtensionData, ThrowOnError>
