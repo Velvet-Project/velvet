@@ -1446,6 +1446,14 @@ func (service *Service) probeDevices(ctx context.Context, devices map[string][]C
 	}
 }
 
+// WaitGraphProbes waits for any running WarmGraphProbes pass to complete.
+func (service *Service) WaitGraphProbes() {
+	if service.graphs == nil {
+		return
+	}
+	service.graphs.warming.Wait()
+}
+
 // warnUnmatchedStableSelectors logs each configured pci: or GPU- selector
 // that names no sensed device: the GPU is missing, its backend failed to
 // sense, or the container hides it.
