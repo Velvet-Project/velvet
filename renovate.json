@@ -1,0 +1,74 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Weekly update pull requests, never merged automatically. make deps-report runs the same lookups locally (scripts/deps/).",
+  "extends": ["config:recommended", "docker:pinDigests", "helpers:pinGitHubActionDigests"],
+  "gitAuthor": "Velvet Project <velvet-project@users.noreply.github.com>",
+  "platformCommit": "disabled",
+  "semanticCommits": "enabled",
+  "automerge": false,
+  "timezone": "Etc/UTC",
+  "schedule": ["* 0-6 * * 1"],
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 8,
+  "minimumReleaseAge": "3 days",
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null,
+    "labels": ["security"]
+  },
+  "labels": ["dependencies"],
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/testdata/**",
+    "**/fixtures/**",
+    ".tmp/**",
+    ".scratch/**",
+    "demo-corpus/**",
+    "refs/**",
+    "docs/**"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Digest-pinned images that scripts, workflow steps, the check's bake file and the release gate's third-party image list name outside an image: or FROM line",
+      "managerFilePatterns": ["/(^|/)[^/]+\\.sh$/", "/^\\.github/workflows/[^/]+\\.ya?ml$/", "/(^|/)docker-bake\\.hcl$/", "/^scripts/deps/third-party-images\\.txt$/"],
+      "matchStrings": [
+        "(?<depName>[a-z0-9][a-z0-9._/-]*[a-z0-9]):(?<currentValue>[A-Za-z0-9][A-Za-z0-9._-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "One pull request for all image digest refreshes",
+      "matchUpdateTypes": ["digest", "pinDigest"],
+      "matchDatasources": ["docker"],
+      "groupName": "image digests"
+    },
+    {
+      "description": "One pull request for workflow action updates below a major",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "groupName": "workflow actions"
+    },
+    {
+      "description": "Go modules below a major, together",
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "go modules"
+    },
+    {
+      "description": "npm packages below a major, together; majors stay one per pull request",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm packages"
+    },
+    {
+      "description": "The local report's pinned Renovate has its own lock and image; update it on its own",
+      "matchFileNames": ["scripts/deps/renovate/package.json"],
+      "groupName": "deps-report Renovate"
+    }
+  ],
+  "postUpdateOptions": ["gomodTidy"]
+}
