@@ -97,6 +97,8 @@ export function useContinueWatchingRemoval() {
     if (!lastRemoval || !begin(lastRemoval.account)) return;
     const { account, sceneId, libraryId, resume, generation } = lastRemoval;
     const bound = accountBoundRequest(account);
+    // Undo stays offered after a failure that a retry could fix.
+    let settled = false;
     try {
       const result = await putSceneResume(libraryId, sceneId, resume, {
         ...bound,
@@ -107,12 +109,14 @@ export function useContinueWatchingRemoval() {
             throw new UserDataClearedError('resume');
         },
       });
+      settled = result !== 'unavailable';
       if (result !== 'saved' && accountCurrent(account))
         setFailure({ epoch: account.epoch, action: 'undo' });
-    } catch {
+    } catch (error) {
+      settled = error instanceof UserDataClearedError;
       if (accountCurrent(account)) setFailure({ epoch: account.epoch, action: 'undo' });
     } finally {
-      if (accountCurrent(account)) setLastRemoval(null);
+      if (settled && accountCurrent(account)) setLastRemoval(null);
       await finish(account);
     }
   };

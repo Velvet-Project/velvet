@@ -185,6 +185,15 @@ const HomepageContinueWatchingSection: React.FC<{
 }) => {
   useAppLocale();
   const removal = useContinueWatchingRemoval();
+  // A removed card takes its focused menu with it, so focus waits in the status area for Undo.
+  const statusRef = React.useRef<HTMLDivElement>(null);
+  const undoRef = React.useRef<HTMLButtonElement>(null);
+  const [focusUndo, setFocusUndo] = React.useState(false);
+  React.useEffect(() => {
+    if (!focusUndo) return;
+    if (removal.canUndo) undoRef.current?.focus();
+    if (removal.canUndo || removal.error) setFocusUndo(false);
+  }, [focusUndo, removal.canUndo, removal.error]);
   const eligible = recommendationMode !== 'off' && sessionMode !== SESSION_MODES.GHOST;
   const continuing = React.useMemo(
     () => new Set([...resumingSceneIds, ...continueWatchingScenes.map((scene) => scene.id)]),
@@ -205,16 +214,25 @@ const HomepageContinueWatchingSection: React.FC<{
       <ContinueWatchingMenu
         title={title}
         pending={removal.pending}
-        onRemove={() => void removal.remove(_playbackProgress.sceneId, libraryId)}
+        onRemove={() => {
+          statusRef.current?.focus();
+          setFocusUndo(true);
+          void removal.remove(_playbackProgress.sceneId, libraryId);
+        }}
       />
     ) : null;
   return (
     <>
       {continueHide && (
-        <div className="flex flex-wrap items-center gap-x-2 text-sm text-pearl-400">
+        <div
+          ref={statusRef}
+          tabIndex={-1}
+          className="flex flex-wrap items-center gap-x-2 text-sm text-pearl-400 focus:outline-none"
+        >
           <span role="status">{removal.canUndo && t`Removed from Continue Watching`}</span>
           {removal.canUndo && (
             <button
+              ref={undoRef}
               type="button"
               onClick={() => void removal.undo()}
               disabled={removal.pending}

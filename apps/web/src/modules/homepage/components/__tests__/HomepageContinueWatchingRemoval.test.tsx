@@ -169,6 +169,7 @@ describe('Remove from Continue Watching', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Actions for Rail scene' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove from Continue Watching' }));
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Rail scene' })).toBeNull());
+    await waitFor(() => expect(screen.getByRole('status').parentElement).toHaveFocus());
     expect(screen.queryByRole('heading', { name: 'Refreshed scene' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     await waitFor(() => expect(hideQuery?.get('clearGeneration')).toBe('7'));
@@ -179,6 +180,7 @@ describe('Remove from Continue Watching', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Removed from Continue Watching');
     const undo = screen.getByRole('button', { name: 'Undo' });
     await waitFor(() => expect(undo).toBeEnabled());
+    await waitFor(() => expect(undo).toHaveFocus());
     fireEvent.click(undo);
 
     expect(await screen.findByRole('heading', { name: 'Rail scene' })).toBeVisible();
@@ -186,6 +188,53 @@ describe('Remove from Continue Watching', () => {
     expect(undoQuery?.get('clearGeneration')).toBe('7');
     expect(undoQuery?.get('expectedAccount')).toBe(accountPin);
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  });
+
+  it('keeps Undo after a failure that a retry can fix', async () => {
+    const rail = item('rail', 'Rail scene');
+    let items = [rail];
+    let attempts = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        const url = new URL(request.url);
+        if (url.pathname === '/api/v1/system/info')
+          return Response.json({ userData: { available: true, continueHide: true } });
+        if (url.pathname === '/api/v1/continue') return Response.json({ items }, { headers });
+        if (
+          url.pathname === '/api/v1/libraries/library-1/continue/rail' &&
+          request.method === 'DELETE'
+        ) {
+          items = [];
+          return new Response(null, { status: 204, headers });
+        }
+        if (
+          url.pathname === '/api/v1/libraries/library-1/scenes/rail/resume' &&
+          request.method === 'PUT'
+        ) {
+          attempts += 1;
+          if (attempts === 1) throw new TypeError('network down');
+          items = [rail];
+          return new Response(null, { status: 204, headers });
+        }
+        return new Response(null, { status: 404 });
+      })
+    );
+
+    renderRails();
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Rail scene' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove from Continue Watching' }));
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+    await waitFor(() => expect(undo).toBeEnabled());
+    fireEvent.click(undo);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not restore this scene');
+    const retry = screen.getByRole('button', { name: 'Undo' });
+    await waitFor(() => expect(retry).toBeEnabled());
+    fireEvent.click(retry);
+
+    expect(await screen.findByRole('heading', { name: 'Rail scene' })).toBeVisible();
+    expect(attempts).toBe(2);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull());
   });
 
   it('does not restore the position if resume was cleared after removal', async () => {
@@ -217,5 +266,6 @@ describe('Remove from Continue Watching', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not restore this scene');
     expect(fetchMock.mock.calls.some(([request]) => request.method === 'PUT')).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 });
