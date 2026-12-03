@@ -377,6 +377,9 @@ func TestRemoteWorkerAcceptsPlaybackArguments(t *testing.T) {
 		name, executor, selector, mode string
 		decode                         decodeSite
 		vod, hdr, derived, hevc        bool
+		projection, stereo             string
+		eye                            *transcode.EyeRegion
+		unknownSize                    bool
 	}{
 		{name: "NVENC", executor: "nvidia", selector: "0"},
 		{name: "VA-API", executor: "vaapi", selector: "/dev/dri/renderD128", mode: "low_power_on"},
@@ -390,6 +393,14 @@ func TestRemoteWorkerAcceptsPlaybackArguments(t *testing.T) {
 		{name: "on-demand seek", executor: "nvidia", selector: "0", vod: true},
 		{name: "HDR tone map", executor: "vaapi", selector: "/dev/dri/renderD128", hdr: true},
 		{name: "derived 2D", executor: "nvidia", selector: "0", derived: true},
+		{name: "flat side-by-side on AMF", executor: "amf", selector: "0", derived: true, projection: "rectilinear", stereo: "side_by_side"},
+		{name: "flat top-bottom in software", executor: "software", derived: true, projection: "rectilinear", stereo: "top_bottom"},
+		{name: "HDR flat side-by-side", executor: "nvidia", selector: "0", hdr: true, derived: true, projection: "rectilinear", stereo: "side_by_side"},
+		{name: "right eye first", executor: "amf", selector: "0", derived: true, projection: "rectilinear", stereo: "side_by_side",
+			eye: &transcode.EyeRegion{U: 0.5, V: 0, Width: 0.5, Height: 1}},
+		{name: "unknown source size", executor: "nvidia", selector: "0", derived: true, unknownSize: true},
+		{name: "flat mono in software", executor: "software", derived: true, projection: "rectilinear", stereo: "mono"},
+		{name: "flat mono on AMF", executor: "amf", selector: "0", derived: true, projection: "rectilinear", stereo: "mono"},
 		{name: "HEVC output", executor: "qsv", selector: "/dev/dri/renderD129", hevc: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -404,9 +415,16 @@ func TestRemoteWorkerAcceptsPlaybackArguments(t *testing.T) {
 			if tc.hevc {
 				plan.Video.OutputCodec, plan.OutputLevel = "hevc", "5.1"
 			}
+			plan.EyeRegion = tc.eye
+			if tc.unknownSize {
+				plan.SourceWidth, plan.SourceHeight = 0, 0
+			}
 			session := storage.PlaybackSession{Executor: tc.executor, ExecutorDevice: "remote:w1:" + tc.selector}
 			if tc.derived {
 				session.ViewMode, session.Projection, session.StereoLayout = string(ViewModeDerived2D), "equirectangular", "side_by_side"
+				if tc.projection != "" {
+					session.Projection, session.StereoLayout = tc.projection, tc.stereo
+				}
 			}
 			planJSON, err := json.Marshal(plan)
 			if err != nil {

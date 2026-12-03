@@ -21,6 +21,7 @@ var remoteHLSValues = map[string]string{
 var (
 	remoteDevice      = regexp.MustCompile(`^([0-9]+|/dev/dri/renderD[0-9]+)$`)
 	remoteScaleRatios = strings.NewReplacer("iw/ih", "", "ih/iw", "", ")/2", "")
+	remoteEyeCrop     = regexp.MustCompile(`^crop=(iw/2:ih:0:0|iw:ih/2:0:0|trunc\(iw\*[0-9.]+/2\)\*2:trunc\(ih\*[0-9.]+/2\)\*2:trunc\(iw\*[0-9.]+/2\)\*2:trunc\(ih\*[0-9.]+/2\)\*2)$`)
 	remoteInitDevice  = regexp.MustCompile(`^(vaapi=velvet(up|va)?:/dev/dri/renderD[0-9]+|qsv=velvet@velvetva)$`)
 )
 
@@ -112,10 +113,6 @@ func validRemoteOption(option, value string) bool {
 
 // validRemoteFilters accepts only playback filters in a simple comma-separated chain with FFmpeg's single-quoted arguments.
 func validRemoteFilters(graph string) bool {
-	// FFmpeg can read an option's value from a file when its name starts with a slash.
-	if strings.ContainsAny(remoteScaleRatios.Replace(graph), "/\\") {
-		return false
-	}
 	start, quoted := 0, false
 	for index, ch := range graph {
 		if ch == '\'' {
@@ -138,9 +135,13 @@ func validRemoteFilters(graph string) bool {
 }
 
 func validRemoteFilter(filter string) bool {
+	// FFmpeg can read an option's value from a file when its name starts with a slash; only the eye crops divide.
+	if !remoteEyeCrop.MatchString(strings.TrimSpace(filter)) && strings.ContainsAny(remoteScaleRatios.Replace(filter), "/\\") {
+		return false
+	}
 	name, _, _ := strings.Cut(filter, "=")
 	switch strings.TrimSpace(name) {
-	case "fps", "scale", "scale_cuda", "scale_npp", "scale_vaapi", "vpp_qsv", "scale_qsv", "scale_vt",
+	case "null", "fps", "scale", "scale_cuda", "scale_npp", "scale_vaapi", "vpp_qsv", "scale_qsv", "scale_vt",
 		"crop", "v360", "zscale", "tonemap", "format", "hwupload", "hwdownload", "aformat", "pan", "alimiter":
 		return true
 	}
