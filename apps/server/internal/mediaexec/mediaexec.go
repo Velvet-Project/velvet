@@ -20,7 +20,6 @@ package mediaexec
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/url"
 	"os/exec"
 	"slices"
@@ -164,17 +163,6 @@ func FFprobe(ctx context.Context, path string, arguments ...string) *exec.Cmd {
 	return exec.CommandContext(ctx, path, FFprobeArgs(arguments, ThreadLimit(ctx))...)
 }
 
-var forbiddenRemoteOptions = []string{"-protocol_whitelist", "-protocol_blacklist", "-format_whitelist"}
-
-func isForbiddenRemoteOption(argument string) bool {
-	for _, option := range forbiddenRemoteOptions {
-		if argument == option || strings.HasPrefix(argument, option+"=") {
-			return true
-		}
-	}
-	return false
-}
-
 func validateLoopbackSourceURL(sourceURL string) error {
 	if sourceURL == "" || strings.TrimSpace(sourceURL) != sourceURL || strings.ContainsAny(sourceURL, "\x00\r\n") {
 		return errors.New("remote source URL is invalid")
@@ -197,25 +185,8 @@ func RemoteFFmpegArgs(arguments []string, sourceURL string, limits ...int) ([]st
 	if err := validateLoopbackSourceURL(sourceURL); err != nil {
 		return nil, err
 	}
-	inputs := 0
-	for index := 0; index < len(arguments); index++ {
-		argument := arguments[index]
-		if isForbiddenRemoteOption(argument) {
-			return nil, fmt.Errorf("remote FFmpeg arguments must not include %s", argument)
-		}
-		if argument == "-i" {
-			if index+1 >= len(arguments) {
-				return nil, errors.New("remote FFmpeg -i flag is missing its input value")
-			}
-			inputs++
-			if arguments[index+1] != RemoteSourceInput {
-				return nil, errors.New("remote FFmpeg input must be the remote source placeholder")
-			}
-			index++
-		}
-	}
-	if inputs != 1 {
-		return nil, fmt.Errorf("remote FFmpeg arguments must contain exactly one -i input (got %d)", inputs)
+	if err := validateRemotePlaybackArgs(arguments); err != nil {
+		return nil, err
 	}
 	if len(limits) != 0 && limits[0] > 0 {
 		arguments = cappedFFmpegArgs(arguments, limits[0])

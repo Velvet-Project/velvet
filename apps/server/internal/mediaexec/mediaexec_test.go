@@ -140,20 +140,25 @@ func TestNetworkInputFailsClosedWithoutConnecting(t *testing.T) {
 	}
 }
 
+func remoteHLSOptions() []string {
+	return []string{"-f", "hls", "-hls_segment_type", "fmp4",
+		"-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", "segment-%06d.m4s", "media.m3u8"}
+}
+
 func TestRemoteFFmpegArgsPlacementAndRejections(t *testing.T) {
 	sourceURL := "http://127.0.0.1:41234/jobs/job1/source"
-	args := []string{"-nostdin", "-v", "error", "-i", mediaexec.RemoteSourceInput, "-c:v", "libx264", "media.m3u8"}
+	args := append([]string{"-nostdin", "-loglevel", "error", "-i", mediaexec.RemoteSourceInput, "-c:v", "libx264"}, remoteHLSOptions()...)
 	got, err := mediaexec.RemoteFFmpegArgs(args, sourceURL)
 	if err != nil {
 		t.Fatalf("RemoteFFmpegArgs failed: %v", err)
 	}
-	want := []string{
-		"-nostdin", "-v", "error",
+	want := append([]string{
+		"-nostdin", "-loglevel", "error",
 		"-protocol_whitelist", mediaexec.RemoteSourceProtocols,
 		"-format_whitelist", mediaexec.RemoteSourceFormats,
 		"-i", sourceURL,
-		"-c:v", "libx264", "media.m3u8",
-	}
+		"-c:v", "libx264",
+	}, remoteHLSOptions()...)
 	if !slices.Equal(got, want) {
 		t.Fatalf("RemoteFFmpegArgs = %q, want %q", got, want)
 	}
@@ -210,6 +215,43 @@ func TestRemoteFFmpegArgsPlacementAndRejections(t *testing.T) {
 	}
 }
 
+func TestRemoteFFmpegRejectsOptionsThatCanOpenOtherFiles(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		args []string
+	}{
+		{"proxy", []string{"-http_proxy", "http://proxy.invalid:8080"}},
+		{"headers", []string{"-headers", "X-Test: sample"}},
+		{"attachment", []string{"-attach", "other.bin"}},
+		{"dump attachment", []string{"-dump_attachment:t:0", "other.bin"}},
+		{"progress", []string{"-progress", "progress.log"}},
+		{"movie in video filter", []string{"-vf", "scale=w='min(iw,320)':h=180, movie=other.mp4"}},
+		{"amovie in audio filter", []string{"-af", "amovie=other.mp4"}},
+		{"complex filter", []string{"-filter_complex", "movie=other.mp4"}},
+		{"lavfi graph", []string{"-lavfi", "amovie=other.mp4"}},
+		{"file-backed filter option", []string{"-vf", "scale=/w=other.txt:h=180"}},
+		{"file-backed FFmpeg option", []string{"-/vf", "other.txt"}},
+		{"alternate muxer", []string{"-f", "tee"}},
+		{"alternate segment options", []string{"-hls_segment_options", "movflags=faststart"}},
+		{"alternate init path", []string{"-hls_fmp4_init_filename", "../init.mp4"}},
+		{"alternate segment path", []string{"-hls_segment_filename", "../segment-%06d.m4s"}},
+		{"extra output", []string{"other.m3u8"}},
+		{"playlist path", []string{"./media.m3u8"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			output := remoteHLSOptions()
+			args := append([]string{"-i", mediaexec.RemoteSourceInput}, output[:len(output)-1]...)
+			args = append(args, tc.args...)
+			if tc.name != "playlist path" {
+				args = append(args, "media.m3u8")
+			}
+			if _, err := mediaexec.RemoteFFmpegArgs(args, "http://127.0.0.1:41234/source"); err == nil {
+				t.Fatal("worker accepted arguments outside the playback contract")
+			}
+		})
+	}
+}
+
 func TestRemoteFFmpegDecodesLoopbackSourceAndBlocksNestedHLS(t *testing.T) {
 	ffmpeg := tool(t, "VELVET_FFMPEG_PATH", "ffmpeg")
 	dir := t.TempDir()
@@ -239,11 +281,12 @@ func TestRemoteFFmpegDecodesLoopbackSourceAndBlocksNestedHLS(t *testing.T) {
 	}))
 	defer sourceServer.Close()
 
-	decodeCmd, err := mediaexec.RemoteFFmpeg(ctx, ffmpeg, sourceServer.URL+"/clip.mp4",
-		"-nostdin", "-v", "error", "-i", mediaexec.RemoteSourceInput, "-frames:v", "1", "-f", "null", "-")
+	args := append([]string{"-nostdin", "-loglevel", "error", "-i", mediaexec.RemoteSourceInput, "-c:v", "libx264", "-an"}, remoteHLSOptions()...)
+	decodeCmd, err := mediaexec.RemoteFFmpeg(ctx, ffmpeg, sourceServer.URL+"/clip.mp4", args...)
 	if err != nil {
 		t.Fatalf("build RemoteFFmpeg: %v", err)
 	}
+	decodeCmd.Dir = dir
 	if output, err := decodeCmd.CombinedOutput(); err != nil {
 		t.Fatalf("RemoteFFmpeg failed to decode loopback MP4: %v (%s)", err, strings.TrimSpace(string(output)))
 	}
@@ -259,11 +302,11 @@ func TestRemoteFFmpegDecodesLoopbackSourceAndBlocksNestedHLS(t *testing.T) {
 	}))
 	defer manifestServer.Close()
 
-	hlsCmd, err := mediaexec.RemoteFFmpeg(ctx, ffmpeg, manifestServer.URL+"/list.m3u8",
-		"-nostdin", "-v", "error", "-i", mediaexec.RemoteSourceInput, "-frames:v", "1", "-f", "null", "-")
+	hlsCmd, err := mediaexec.RemoteFFmpeg(ctx, ffmpeg, manifestServer.URL+"/list.m3u8", args...)
 	if err != nil {
 		t.Fatalf("build RemoteFFmpeg for HLS test: %v", err)
 	}
+	hlsCmd.Dir = t.TempDir()
 	if err := hlsCmd.Run(); err == nil {
 		t.Fatal("RemoteFFmpeg accepted an HLS playlist over loopback HTTP")
 	}

@@ -76,7 +76,8 @@ manifest and segment to clients.
   loopback relay input under `-protocol_whitelist http,tcp` while keeping `https`, `hls`,
   `crypto`, `concat`, `data`, and `subfile` disallowed, setting `-format_whitelist` to single-file
   media demuxers so playlist demuxers such as `hls` cannot open nested URLs, and rejecting any
-  caller-supplied `-protocol_whitelist`, `-protocol_blacklist`, or `-format_whitelist`.
+  caller-supplied whitelist settings. The worker accepts only playback options and filters and
+  requires the bare output names `media.m3u8`, `init.mp4`, and `segment-%06d.m4s`.
 - **Output confinement:** the server accepts only flat relative filenames (no path separators, no
   `.`, `..`, NUL bytes, leading dot, or `.tmp` suffix; at most 255 bytes) that also match the job's
   allowlist regex (`^(media\.m3u8|init\.mp4|segment-[0-9]{6,}\.m4s)$`) and stays within a 512 MiB
@@ -87,12 +88,10 @@ manifest and segment to clients.
   most 8 MiB of LF-terminated text, may carry only the muxer's own tags, and may name only this
   job's output files in its segment lines and `EXT-X-MAP` (no other playlist, path or URL). So no
   URI a worker chose reaches a viewer's player or the server's own FFprobe.
-- **What the worker trusts:** the worker runs the FFmpeg arguments the server sends, as the server
-  runs its own; it holds them only to the single loopback input above. Whoever holds a worker's key
-  can therefore run FFmpeg as the worker user. Confine the worker as `compose.worker.yaml` does: a
-  non-root user, a read-only root filesystem, no capabilities, `no-new-privileges`, one render
-  node, the scratch directory as its only writable storage, and outbound traffic limited to the
-  server. Treat the keys file like any other server secret.
+- **Worker isolation:** `compose.worker.yaml` runs the worker as a non-root user with a read-only
+  root filesystem, no capabilities, and `no-new-privileges`. On the worker host, firewall outbound
+  worker traffic so it can reach only Velvet Server. For example, allow new connections from the
+  worker container to `192.0.2.20:8091` and deny other outbound destinations. Keep the keys file secret.
 - **Bounded I/O:** the worker reads a job request for at most 30 seconds and gives each frame it
   writes 2 minutes, so a peer that stops reading frees the job's slot, scratch files and FFmpeg.
 - **No worker-supplied URLs or redirects:** the server only connects to URLs from

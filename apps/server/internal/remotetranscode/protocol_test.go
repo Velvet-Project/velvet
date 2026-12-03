@@ -117,9 +117,10 @@ func TestReadFrameRejectsMalformedStreams(t *testing.T) {
 func TestValidateJobRequest(t *testing.T) {
 	validID := strings.Repeat("a", 32)
 	valid := JobRequest{
-		JobID:          validID,
-		SourceID:       strings.Repeat("b", 43),
-		Arguments:      []string{"-nostdin", "-i", mediaexec.RemoteSourceInput, "media.m3u8"},
+		JobID:    validID,
+		SourceID: strings.Repeat("b", 43),
+		Arguments: []string{"-nostdin", "-i", mediaexec.RemoteSourceInput, "-f", "hls", "-hls_segment_type", "fmp4",
+			"-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", "segment-%06d.m4s", "media.m3u8"},
 		TimeoutSeconds: 600,
 	}
 	if err := ValidateJobRequest(valid); err != nil {

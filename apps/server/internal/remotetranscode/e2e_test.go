@@ -263,12 +263,16 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 
 	t.Run("failing FFmpeg names exit code", func(t *testing.T) {
 		outDir := t.TempDir()
+		badSource := filepath.Join(t.TempDir(), "invalid.mp4")
+		if err := os.WriteFile(badSource, []byte("invalid media"), 0o600); err != nil {
+			t.Fatal(err)
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 		cmd, err := pool.Start(ctx, Job{
 			Worker:    "gpu1",
-			Arguments: []string{"-nostdin", "-i", mediaexec.RemoteSourceInput, "-not_a_real_option", "1", "media.m3u8"},
-			Source:    clip,
+			Arguments: hlsArgs,
+			Source:    badSource,
 			Dir:       outDir,
 			Outputs:   playbackOutputs,
 		})
@@ -287,17 +291,29 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 		capRegistry := NewSourceRegistry()
 		capAuth := NewAuthenticator(map[string][]byte{"gpu1": key})
 		baseHandler := SourceHandler(capRegistry, capAuth)
+		releaseFetch := make(chan struct{})
 		capServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if id, ok := strings.CutPrefix(r.URL.Path, "/v1/source/"); ok && id != "" {
 				capturedMu.Lock()
-				if capturedSourceID == "" {
+				firstFetch := capturedSourceID == ""
+				if firstFetch {
 					capturedSourceID = id
 				}
 				capturedMu.Unlock()
+				if firstFetch {
+					select {
+					case <-r.Context().Done():
+					case <-releaseFetch:
+					}
+					return
+				}
 			}
 			baseHandler.ServeHTTP(w, r)
 		}))
-		defer capServer.Close()
+		defer func() {
+			close(releaseFetch)
+			capServer.Close()
+		}()
 
 		cancelScratch := t.TempDir()
 		cancelWorker, err := NewWorker(context.Background(), remotetranscodeconfig.WorkerConfig{
@@ -322,11 +338,9 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 		defer cancelPool.Close()
 		cancelPool.PollOnce(context.Background())
 
-		// Use -re so the 12 s clip encodes in real time and we cancel mid-encode.
-		slowArgs := append([]string{"-re"}, hlsArgs...)
 		jobCtx, cancelJob := context.WithCancel(context.Background())
 		cmd, err := cancelPool.Start(jobCtx, Job{
-			Worker: "gpu1", Arguments: slowArgs, Source: clip, Dir: t.TempDir(), Outputs: playbackOutputs,
+			Worker: "gpu1", Arguments: hlsArgs, Source: clip, Dir: t.TempDir(), Outputs: playbackOutputs,
 		})
 		if err != nil {
 			t.Fatalf("pool.Start: %v", err)
@@ -397,8 +411,19 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 
 	t.Run("dropped worker connection ends run and marks worker down", func(t *testing.T) {
 		dropScratch := t.TempDir()
+		releaseSource := make(chan struct{})
+		pendingSource := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			select {
+			case <-r.Context().Done():
+			case <-releaseSource:
+			}
+		}))
+		defer func() {
+			close(releaseSource)
+			pendingSource.Close()
+		}()
 		dropWorker, err := NewWorker(context.Background(), remotetranscodeconfig.WorkerConfig{
-			Name: "gpu1", Key: key, Addr: "127.0.0.1:0", ServerURL: "http://" + sourceServer.Addr(),
+			Name: "gpu1", Key: key, Addr: "127.0.0.1:0", ServerURL: pendingSource.URL,
 			ScratchDir: dropScratch, MaxJobs: 2, FFmpegPath: ffmpeg, FFprobePath: ffprobe,
 			SoftwareThreads: 2, LogLevel: "info",
 		})
@@ -419,9 +444,8 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 		defer dropPool.Close()
 		dropPool.PollOnce(context.Background())
 
-		slowArgs := append([]string{"-re"}, hlsArgs...)
 		cmd, err := dropPool.Start(context.Background(), Job{
-			Worker: "gpu1", Arguments: slowArgs, Source: clip, Dir: t.TempDir(), Outputs: playbackOutputs,
+			Worker: "gpu1", Arguments: hlsArgs, Source: clip, Dir: t.TempDir(), Outputs: playbackOutputs,
 		})
 		if err != nil {
 			t.Fatalf("pool.Start: %v", err)

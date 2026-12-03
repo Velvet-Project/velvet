@@ -14,6 +14,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/mediaexec"
 	"github.com/Velvet-Project/velvet-server/internal/remotetranscode"
+	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
 
@@ -348,4 +349,80 @@ func TestRemoteSoftwareRunsOnWorkerAndRetriesLocallyOnPrePublicationFailure(t *t
 			t.Fatalf("copy-only session invoked remote runner %d times", len(runner.recorded()))
 		}
 	})
+}
+
+func TestRemoteWorkerAcceptsPlaybackArguments(t *testing.T) {
+	for _, tc := range []struct {
+		name, executor, selector, mode string
+		decode                         decodeSite
+		vod, hdr, derived, hevc        bool
+	}{
+		{name: "NVENC", executor: "nvidia", selector: "0"},
+		{name: "VA-API", executor: "vaapi", selector: "/dev/dri/renderD128", mode: "low_power_on"},
+		{name: "QSV", executor: "qsv", selector: "/dev/dri/renderD129", mode: "low_power_on"},
+		{name: "VideoToolbox", executor: "videotoolbox"},
+		{name: "AMF", executor: "amf", selector: "0"},
+		{name: "V4L2 M2M", executor: "v4l2m2m"},
+		{name: "software", executor: "software"},
+		{name: "VA-API CPU decode", executor: "vaapi", selector: "/dev/dri/renderD128", decode: decodeOnCPU},
+		{name: "QSV CPU decode", executor: "qsv", selector: "/dev/dri/renderD129", decode: decodeOnCPU},
+		{name: "on-demand seek", executor: "nvidia", selector: "0", vod: true},
+		{name: "HDR tone map", executor: "vaapi", selector: "/dev/dri/renderD128", hdr: true},
+		{name: "derived 2D", executor: "nvidia", selector: "0", derived: true},
+		{name: "HEVC output", executor: "qsv", selector: "/dev/dri/renderD129", hevc: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			plan := transcode.Plan{
+				Video:       transcode.Stream{Action: transcode.ActionTranscode, SourceCodec: "h264", OutputCodec: "h264"},
+				Audio:       transcode.Stream{Action: transcode.ActionTranscode},
+				Subtitle:    transcode.Stream{Action: transcode.ActionOmit},
+				SourceWidth: 3840, SourceHeight: 1920, ExpectedWidth: 1280, ExpectedHeight: 720,
+				ExpectedFrameRate: 30, ExpectedBitrate: 5_000_000, ExpectedAudioBitrate: 192_000,
+				AudioSourceLayout: "7.1.4", OutputLevel: "4.1", ToneMapHDR: tc.hdr, ExpectedDurationMS: 6000,
+			}
+			if tc.hevc {
+				plan.Video.OutputCodec, plan.OutputLevel = "hevc", "5.1"
+			}
+			session := storage.PlaybackSession{Executor: tc.executor, ExecutorDevice: "remote:w1:" + tc.selector}
+			if tc.derived {
+				session.ViewMode, session.Projection, session.StereoLayout = string(ViewModeDerived2D), "equirectangular", "side_by_side"
+			}
+			planJSON, err := json.Marshal(plan)
+			if err != nil {
+				t.Fatal(err)
+			}
+			session.StreamPlanJSON = string(planJSON)
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			runner := &fakeRemoteRunner{
+				softwareWorker: func() (string, int, bool) { return "w1", 4, true },
+				start: func(context.Context, remotetranscode.Job) (*hardwarestall.Command, error) {
+					cancel()
+					return nil, context.Canceled
+				},
+			}
+			service := DeliveryService{config: DeliveryConfig{
+				Remote: runner, EncodeMode: func(string, string) string { return tc.mode },
+			}}
+			root := t.TempDir()
+			defer forgetStage(root)
+			var publisher *packagePublisher
+			if tc.vod {
+				session.StartPositionMS = 2000
+				publisher = &packagePublisher{vod: newVODRunner(root, session, nil)}
+			}
+			err = service.invokeFFmpegExecutor(ctx, "source.mp4", root, session, tc.executor, tc.decode, publisher)
+			jobs := runner.recorded()
+			if !errors.Is(err, context.Canceled) || len(jobs) != 1 {
+				t.Fatalf("expected one remote attempt stopped by the runner, got %d attempts and %v", len(jobs), err)
+			}
+			args := jobs[0].Arguments
+			if tc.vod && !slices.Contains(args, "-ss") {
+				t.Fatalf("on-demand run missing seek: %q", args)
+			}
+			if _, err := mediaexec.RemoteFFmpegArgs(args, "http://127.0.0.1:41234/source"); err != nil {
+				t.Fatalf("worker rejected playback arguments: %v\n%q", err, args)
+			}
+		})
+	}
 }
