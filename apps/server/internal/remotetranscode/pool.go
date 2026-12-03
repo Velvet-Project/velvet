@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
+	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/mediaruntime"
 	"github.com/Velvet-Project/velvet-server/internal/remotedevice"
@@ -61,6 +62,7 @@ type Pool struct {
 	byName      map[string]*workerEntry
 	idleTimeout time.Duration
 	now         func() time.Time
+	breaker     *hardwarestall.Breaker
 
 	pollCancel context.CancelFunc
 	pollDone   chan struct{}
@@ -201,7 +203,19 @@ func (pool *Pool) SetIdleTimeout(timeout time.Duration) {
 	pool.mu.Unlock()
 }
 
+// SetHardwareStallBreaker shares the device breaker used by server playback.
+func (pool *Pool) SetHardwareStallBreaker(breaker *hardwarestall.Breaker) {
+	pool.mu.Lock()
+	defer pool.mu.Unlock()
+	pool.breaker = breaker
+}
+
 func (pool *Pool) pollWorker(ctx context.Context, worker *workerEntry) {
+	pool.mu.Lock()
+	breaker := pool.breaker
+	pool.mu.Unlock()
+	generations := breaker.RemoteOutageGenerations(worker.name)
+
 	reqCtx, cancel := context.WithTimeout(ctx, pollTimeout)
 	defer cancel()
 	request, err := http.NewRequestWithContext(reqCtx, http.MethodGet, worker.url+"/v1/capabilities", nil)
@@ -244,10 +258,19 @@ func (pool *Pool) pollWorker(ctx context.Context, worker *workerEntry) {
 		pool.markDown(worker.name, "malformed capabilities JSON")
 		return
 	}
-	pool.applyCapabilities(worker, caps)
+	if !pool.applyCapabilities(worker, caps) {
+		return
+	}
+	for _, device := range caps.Devices {
+		key := remotedevice.Selector(worker.name, device.Selector)
+		if generation, pending := generations[key]; pending {
+			breaker.DeviceProbesPassed(key, generation)
+			delete(generations, key)
+		}
+	}
 }
 
-func (pool *Pool) applyCapabilities(worker *workerEntry, caps CapabilitiesResponse) {
+func (pool *Pool) applyCapabilities(worker *workerEntry, caps CapabilitiesResponse) bool {
 	reason := pool.rejectionReason(caps)
 	pool.mu.Lock()
 	defer pool.mu.Unlock()
@@ -261,7 +284,7 @@ func (pool *Pool) applyCapabilities(worker *workerEntry, caps CapabilitiesRespon
 		if changed {
 			slog.Warn("remote transcode worker rejected", "worker", worker.name, "reason", reason)
 		}
-		return
+		return false
 	}
 	worker.state = workerAccepted
 	worker.rejectReason = ""
@@ -274,6 +297,7 @@ func (pool *Pool) applyCapabilities(worker *workerEntry, caps CapabilitiesRespon
 		slog.Info("remote transcode worker accepted", "worker", worker.name,
 			"devices", len(caps.Devices), "max_jobs", caps.MaxJobs)
 	}
+	return true
 }
 
 func (pool *Pool) rejectionReason(caps CapabilitiesResponse) string {

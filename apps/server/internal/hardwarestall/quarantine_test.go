@@ -1611,3 +1611,29 @@ func TestRemotePlaybackStallPausesOnlyTheRemoteDevice(t *testing.T) {
 		})
 	}
 }
+
+func TestRemoteDeviceWaitsForWorkerRecovery(t *testing.T) {
+	breaker := New(time.Minute)
+	now := time.Now()
+	breaker.SetClock(func() time.Time { return now })
+	device := "remote:gpu1:/dev/dri/renderD128"
+	localChecks := make(chan string, 1)
+	breaker.SetRecoveryCheck(func(key string) bool {
+		localChecks <- key
+		return false
+	})
+	breaker.Trip(Stall{Source: SourcePlayback, Device: device, Trigger: TriggerPlaybackFirstOutput})
+	now = now.Add(2 * time.Minute)
+	if breaker.Open(device) {
+		t.Fatal("remote cooldown did not expire")
+	}
+	breaker.Wait()
+	select {
+	case key := <-localChecks:
+		t.Fatalf("local recovery check ran for %q", key)
+	default:
+	}
+	if _, inOutage := breaker.DeviceOutage(device); !inOutage {
+		t.Fatal("cooldown alone cleared the remote outage")
+	}
+}

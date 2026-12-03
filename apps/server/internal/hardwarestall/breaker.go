@@ -413,6 +413,10 @@ func (breaker *Breaker) openLocked(device string) bool {
 	} else if retryAt, retry := breaker.recoveryRetry[device]; !retry || breaker.clock().Before(retryAt) {
 		return false
 	}
+	if _, _, remote := remotedevice.Split(device); remote {
+		delete(breaker.recoveryRetry, device)
+		return false
+	}
 	if breaker.recoveryCheck != nil {
 		delete(breaker.recoveryRetry, device)
 		check, generation := breaker.recoveryCheck, breaker.generations[device]
@@ -460,16 +464,17 @@ func (breaker *Breaker) Generation(device string) uint64 {
 
 // DeviceProbesPassed reports that every graph probed on device passed, in
 // probes that started at generation (the startup probes, or the check after a
-// cooldown). The device is recovered from then until it pauses again, unless
-// it paused since generation or is paused now. It reports whether the device
-// is recovered by this report. Nothing leaves the quarantine list.
+// cooldown). Probes are ignored if a newer pause happened. Local devices must
+// finish their cooldown first. A remote worker's poll can end its device's
+// pause early. Nothing leaves the quarantine list.
 func (breaker *Breaker) DeviceProbesPassed(device string, generation uint64) bool {
 	if breaker == nil {
 		return false
 	}
 	breaker.mu.Lock()
 	state := breaker.devices[device]
-	if breaker.generations[device] != generation || (state != nil && breaker.clock().Before(state.OpenUntil)) {
+	_, _, remote := remotedevice.Split(device)
+	if breaker.generations[device] != generation || (!remote && state != nil && breaker.clock().Before(state.OpenUntil)) {
 		breaker.mu.Unlock()
 		return false
 	}

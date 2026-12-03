@@ -6,8 +6,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/mediaruntime"
 	"github.com/Velvet-Project/velvet-server/internal/remotetranscodeconfig"
@@ -225,5 +228,80 @@ func TestPoolAcceptanceRejectionEncodersCapacityAndRecovery(t *testing.T) {
 	pool.PollOnce(context.Background())
 	if pool.WorkerDown("gpu1") || len(pool.Encoders()) != 2 {
 		t.Fatalf("worker did not recover after poll: down=%v encoders=%d", pool.WorkerDown("gpu1"), len(pool.Encoders()))
+	}
+}
+
+func TestAcceptedCapabilitiesClearOnlyCurrentRemoteOutages(t *testing.T) {
+	const device = "remote:gpu1:/dev/dri/renderD128"
+	const unreported = "remote:gpu1:/dev/dri/renderD129"
+	const local = "/dev/dri/renderD128"
+	key := []byte(testWorkerKeyA)
+	runtime := RuntimeInfo{Version: "n8.1.3", BuildConfiguration: "--enable-gpl"}
+	worker := &fakeCapsWorker{key: key, caps: CapabilitiesResponse{
+		Protocol: ProtocolVersion, Ready: true, MaxJobs: 1, Runtime: runtime,
+		Devices: []DeviceCapability{{Backend: "vaapi", Selector: "/dev/dri/renderD128"}},
+	}}
+	breaker := hardwarestall.New(time.Minute)
+	now := time.Now()
+	var clockOffset atomic.Int64
+	breaker.SetClock(func() time.Time { return now.Add(time.Duration(clockOffset.Load())) })
+	trip := func(key string) bool {
+		return breaker.Trip(hardwarestall.Stall{Source: hardwarestall.SourcePlayback, Device: key,
+			Trigger: hardwarestall.TriggerPlaybackFirstOutput})
+	}
+	var tripDuringPoll atomic.Bool
+	capabilities := worker.handler("gpu1")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if tripDuringPoll.Swap(false) {
+			clockOffset.Store(int64(2 * time.Minute))
+			if !trip(device) {
+				t.Error("new stall during poll did not pause the device")
+			}
+		}
+		capabilities.ServeHTTP(w, r)
+	}))
+	defer server.Close()
+	pool, err := NewPool(remotetranscodeconfig.ServerConfig{
+		Workers: []remotetranscodeconfig.WorkerEndpoint{{Name: "gpu1", URL: server.URL, Key: key}},
+	}, nil, func() mediaruntime.Identity {
+		return mediaruntime.Identity{State: mediaruntime.StateIdentified, Version: runtime.Version,
+			BuildConfiguration: runtime.BuildConfiguration}
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	pool.SetHardwareStallBreaker(breaker)
+	for _, key := range []string{device, unreported, local} {
+		if !trip(key) {
+			t.Fatalf("test did not pause %s", key)
+		}
+	}
+
+	worker.mu.Lock()
+	worker.caps.Ready = false
+	worker.mu.Unlock()
+	pool.PollOnce(context.Background())
+	if !breaker.Open(device) {
+		t.Error("rejected worker cleared a device pause")
+	}
+
+	worker.mu.Lock()
+	worker.caps.Ready = true
+	worker.mu.Unlock()
+	tripDuringPoll.Store(true)
+	pool.PollOnce(context.Background())
+	if !breaker.Open(device) {
+		t.Error("a poll cleared a pause that began during that poll")
+	}
+
+	pool.PollOnce(context.Background())
+	if _, inOutage := breaker.DeviceOutage(device); inOutage || breaker.Open(device) || !breaker.DeviceRecovered(device) {
+		t.Error("accepted capabilities did not clear the reported device outage")
+	}
+	for _, key := range []string{unreported, local} {
+		if _, inOutage := breaker.DeviceOutage(key); !inOutage {
+			t.Errorf("a poll cleared an unrelated outage for %s", key)
+		}
 	}
 }

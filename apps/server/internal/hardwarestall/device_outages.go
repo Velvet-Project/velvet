@@ -7,6 +7,8 @@ import (
 	"maps"
 	"sync"
 	"time"
+
+	"github.com/Velvet-Project/velvet-server/internal/remotedevice"
 )
 
 // DeviceOutageStore persists the first trip of every device still awaiting
@@ -29,9 +31,9 @@ func (breaker *Breaker) RestoreDeviceOutages(ctx context.Context, store DeviceOu
 	breaker.outagePersistence = &deviceOutagePersistence{store: store}
 	retryAt := breaker.clock().Add(breaker.cooldownDuration())
 	for device := range outages {
-		// Startup probes can confirm recovery immediately. If they cannot,
-		// the breaker will check again without changing the outage clock.
-		breaker.retryRecoveryLocked(device, retryAt)
+		if _, _, remote := remotedevice.Split(device); !remote {
+			breaker.retryRecoveryLocked(device, retryAt)
+		}
 	}
 	breaker.mu.Unlock()
 	if rekeyed {
@@ -56,6 +58,22 @@ func canonicalOutages(stored map[string]time.Time) (map[string]time.Time, bool) 
 		}
 	}
 	return outages, rekeyed
+}
+
+// RemoteOutageGenerations snapshots the outages a worker's next capabilities poll may clear.
+func (breaker *Breaker) RemoteOutageGenerations(worker string) map[string]uint64 {
+	if breaker == nil {
+		return nil
+	}
+	breaker.mu.Lock()
+	defer breaker.mu.Unlock()
+	generations := make(map[string]uint64)
+	for device := range breaker.unavailable {
+		if owner, _, remote := remotedevice.Split(device); remote && owner == worker {
+			generations[device] = breaker.generations[device]
+		}
+	}
+	return generations
 }
 
 // HasDeviceOutages reports whether any device is still awaiting recovery.

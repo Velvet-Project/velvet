@@ -207,7 +207,8 @@ The worker also honors `VELVET_FFMPEG_PATH`, `VELVET_FFPROBE_PATH`, `VELVET_HARD
   locally once.
 - **Hardware stall breaker isolation:** remote devices keep their full `remote:<worker>:<device>`
   key in the stall breaker (with VA-API and QSV on the same remote render node sharing one key), so
-  tripping a remote GPU never pauses a local GPU or a GPU on another worker.
+  a stall pauses only that remote device and leaves the file eligible on other GPUs. The next
+  accepted capabilities poll that reports the device can clear its outage.
 
 ## Performance expectations
 
@@ -233,8 +234,6 @@ The worker also honors `VELVET_FFMPEG_PATH`, `VELVET_FFPROBE_PATH`, `VELVET_HARD
   source grant the restarted server no longer has, so it fails at its first read.
 - Output is bounded per file (512 MiB, playlists 8 MiB), not per job: a faulty worker can still
   write many valid segments, as a faulty local FFmpeg can. Watch the stage volume's free space.
-- After a stall pauses a remote device, the server's recovery probe cannot reach it, so the device
-  page can keep showing the outage. The device itself is used again once its cooldown ends.
 
 ## Wire protocol v1 summary
 

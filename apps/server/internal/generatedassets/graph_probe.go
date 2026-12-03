@@ -18,6 +18,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/mediaexec"
+	"github.com/Velvet-Project/velvet-server/internal/remotedevice"
 	"github.com/Velvet-Project/velvet-server/internal/stereopreview"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
@@ -1602,6 +1603,9 @@ func (service *Service) checkDeviceAfterFileStall(stall hardwarestall.Stall) {
 
 // checkDeviceRecovered rechecks proven graphs after cooldown or refreshes the H.264 probe set if none passed before.
 func (service *Service) checkDeviceRecovered(device string) bool {
+	if _, _, remote := remotedevice.Split(device); remote {
+		return false
+	}
 	probed, failed := service.recheckDevice(device, "", "", "after its cooldown", hwgraph.Operations)
 	if probed > 0 || failed || service.graphs == nil {
 		return probed > 0 && !failed
@@ -1621,7 +1625,7 @@ func (service *Service) checkDeviceRecovered(device string) bool {
 // one failed, which pauses the device as TriggerProbeFailed.
 func (service *Service) recheckDevice(device, backend, stallOperation, why string,
 	operations []hwgraph.Operation) (probed int, failed bool) {
-	if service.graphs == nil {
+	if _, _, remote := remotedevice.Split(device); remote || service.graphs == nil {
 		return 0, false
 	}
 	want := hwgraph.ForHWAccel(backend)

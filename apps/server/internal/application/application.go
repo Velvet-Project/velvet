@@ -452,6 +452,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 			if err != nil {
 				return nil, fmt.Errorf("initialize remote transcode pool: %w", err)
 			}
+			pool.SetHardwareStallBreaker(hardwareStall)
 			pool.StartPolling(context.Background())
 			return pool, nil
 		}, (*remotetranscode.Pool).Close)
