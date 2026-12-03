@@ -73,6 +73,8 @@ type JobRequest struct {
 	TimeoutSeconds int      `json:"timeoutSeconds"`
 }
 
+const jobCanceledMessage = "job canceled"
+
 // ExitPayload is the JSON payload of an X frame.
 type ExitPayload struct {
 	ExitCode int    `json:"exitCode"`

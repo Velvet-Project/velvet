@@ -215,9 +215,12 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 			OnExit: func(exit ExitPayload) error {
 				resetIdle()
 				exited = true
-				if exit.Error != "" {
+				switch {
+				case exit.Error == jobCanceledMessage:
+					finalErr = fmt.Errorf("%w: remote worker %s: %s", ErrUnavailable, job.Worker, exit.Error)
+				case exit.Error != "":
 					finalErr = fmt.Errorf("remote worker %s failed: %s", job.Worker, exit.Error)
-				} else if exit.ExitCode != 0 {
+				case exit.ExitCode != 0:
 					finalErr = fmt.Errorf("remote worker %s exited with code %d", job.Worker, exit.ExitCode)
 				}
 				return nil

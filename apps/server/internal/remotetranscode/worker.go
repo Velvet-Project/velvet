@@ -579,7 +579,7 @@ func (worker *Worker) handleJobs(writer http.ResponseWriter, request *http.Reque
 	}
 
 	if !streamWriter.hasFailed() {
-		exitPayload := buildExitPayload(waitErr, watchErr)
+		exitPayload := buildExitPayload(jobCtx, waitErr, watchErr)
 		_ = streamWriter.sendExit(exitPayload)
 	}
 	streamWriter.close()
@@ -588,9 +588,12 @@ func (worker *Worker) handleJobs(writer http.ResponseWriter, request *http.Reque
 	_ = controller.SetWriteDeadline(time.Time{})
 }
 
-func buildExitPayload(waitErr, watchErr error) ExitPayload {
+func buildExitPayload(jobCtx context.Context, waitErr, watchErr error) ExitPayload {
 	if watchErr != nil {
 		return ExitPayload{ExitCode: -1, Error: watchErr.Error()}
+	}
+	if jobCtx.Err() != nil {
+		return ExitPayload{ExitCode: -1, Error: jobCanceledMessage}
 	}
 	if waitErr == nil {
 		return ExitPayload{ExitCode: 0}

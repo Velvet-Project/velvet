@@ -1,6 +1,7 @@
 package remotetranscode
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -123,5 +124,26 @@ func TestWorkerBoundsRequestsReadingBodiesBeforeAuthentication(t *testing.T) {
 	handler.ServeHTTP(response, newRequest(strings.NewReader("{}"), []byte("{}")))
 	if response.Result().StatusCode != http.StatusBadRequest || response.Header().Get(ProofHeader) == "" {
 		t.Fatalf("after release: status = %d, want authenticated 400 for incomplete job JSON", response.Result().StatusCode)
+	}
+}
+
+func TestCanceledRemoteJobCannotReportSuccessfulExit(t *testing.T) {
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	timedOut, stop := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer stop()
+	for _, tc := range []struct {
+		name string
+		ctx  context.Context
+	}{
+		{name: "shutdown", ctx: canceled},
+		{name: "timeout", ctx: timedOut},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			exit := buildExitPayload(tc.ctx, nil, nil)
+			if exit.ExitCode == 0 || exit.Error != "job canceled" {
+				t.Fatalf("FFmpeg succeeded but the job context ended: got %+v, want a job canceled error", exit)
+			}
+		})
 	}
 }
