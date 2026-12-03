@@ -33,9 +33,9 @@ import (
 const (
 	workerWatchInterval = 50 * time.Millisecond
 
-	// jobRequestReadTimeout bounds reading a job request body, which happens
-	// before the request is authenticated.
+	// Limit body reads and signature verification before job admission.
 	jobRequestReadTimeout = 30 * time.Second
+	maxPendingJobAuth     = 8
 	// frameWriteTimeout bounds writing one frame to the server (a file frame is
 	// at most MaxFileFrameBytes). A server that stops reading then frees the
 	// job slot, its scratch files and FFmpeg instead of holding them forever.
@@ -62,6 +62,7 @@ type Worker struct {
 
 	mu           sync.Mutex
 	shuttingDown bool
+	pendingAuth  int
 	active       map[string]context.CancelFunc
 	jobsWG       sync.WaitGroup
 }
@@ -357,30 +358,65 @@ func writeJSONError(writer http.ResponseWriter, status int, message string) {
 	_ = json.NewEncoder(writer).Encode(map[string]string{"error": message})
 }
 
+// stopJobBodyRead keeps net/http from waiting on an unread request body when rejecting a job.
+func stopJobBodyRead(writer http.ResponseWriter, controller *http.ResponseController) {
+	writer.Header().Set("Connection", "close")
+	_ = controller.SetReadDeadline(time.Now())
+}
+
+func (worker *Worker) readAuthenticatedJob(writer http.ResponseWriter, request *http.Request,
+	controller *http.ResponseController) ([]byte, string, bool) {
+	worker.mu.Lock()
+	if worker.pendingAuth >= maxPendingJobAuth {
+		worker.mu.Unlock()
+		stopJobBodyRead(writer, controller)
+		writer.Header().Set("Retry-After", "1")
+		writeJSONError(writer, http.StatusServiceUnavailable, "too many pending job requests")
+		return nil, "", false
+	}
+	worker.pendingAuth++
+	worker.mu.Unlock()
+	defer func() {
+		worker.mu.Lock()
+		worker.pendingAuth--
+		worker.mu.Unlock()
+	}()
+
+	signed, ok := worker.auth.parseAuthorization(request)
+	if !ok {
+		stopJobBodyRead(writer, controller)
+		writer.WriteHeader(http.StatusUnauthorized)
+		return nil, "", false
+	}
+
+	_ = controller.SetReadDeadline(time.Now().Add(jobRequestReadTimeout))
+	body, err := io.ReadAll(io.LimitReader(request.Body, MaxJobRequestBytes+1))
+	if err != nil {
+		stopJobBodyRead(writer, controller)
+		writeJSONError(writer, http.StatusBadRequest, "could not read request body")
+		return nil, "", false
+	}
+	if len(body) > MaxJobRequestBytes {
+		stopJobBodyRead(writer, controller)
+		writeJSONError(writer, http.StatusBadRequest, "request body exceeds 1 MiB limit")
+		return nil, "", false
+	}
+	_ = controller.SetReadDeadline(time.Time{})
+	if !worker.auth.verifyAuthorization(request, DirServerToWorker, body, signed) {
+		writer.WriteHeader(http.StatusUnauthorized)
+		return nil, "", false
+	}
+	return body, signed.nonce, true
+}
+
 func (worker *Worker) handleJobs(writer http.ResponseWriter, request *http.Request) {
 	if request.Method != http.MethodPost {
 		writer.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
-	if strings.TrimSpace(request.Header.Get("Authorization")) == "" {
-		writer.WriteHeader(http.StatusUnauthorized)
-		return
-	}
 	controller := http.NewResponseController(writer)
-	_ = controller.SetReadDeadline(time.Now().Add(jobRequestReadTimeout))
-	body, err := io.ReadAll(io.LimitReader(request.Body, MaxJobRequestBytes+1))
-	_ = controller.SetReadDeadline(time.Time{})
-	if err != nil {
-		writeJSONError(writer, http.StatusBadRequest, "could not read request body")
-		return
-	}
-	if len(body) > MaxJobRequestBytes {
-		writeJSONError(writer, http.StatusBadRequest, "request body exceeds 1 MiB limit")
-		return
-	}
-	_, nonce, ok := worker.auth.VerifyRequest(request, DirServerToWorker, body)
+	body, nonce, ok := worker.readAuthenticatedJob(writer, request, controller)
 	if !ok {
-		writer.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 	// Every response after authentication carries Velvet-Proof.

@@ -188,66 +188,84 @@ func (auth *Authenticator) clock() time.Time {
 	return time.Now()
 }
 
-// VerifyRequest checks the Authorization header, timestamp window, HMAC and
-// replay cache. On failure it returns ok=false without disclosing details.
-func (auth *Authenticator) VerifyRequest(request *http.Request, direction string, body []byte) (worker, nonce string, ok bool) {
+type requestAuthorization struct {
+	worker, tsText, nonce string
+	timestamp             time.Time
+	signature, key        []byte
+}
+
+func validAuthTimestamp(timestamp, now time.Time) bool {
+	return !timestamp.Before(now.Add(-maxClockSkew)) && !timestamp.After(now.Add(maxClockSkew))
+}
+
+// parseAuthorization validates the header without reading the request body or recording the nonce.
+func (auth *Authenticator) parseAuthorization(request *http.Request) (requestAuthorization, bool) {
 	header := strings.TrimSpace(request.Header.Get("Authorization"))
 	params, found := strings.CutPrefix(header, authScheme+" ")
 	if !found {
-		return "", "", false
+		return requestAuthorization{}, false
 	}
 	fields := map[string]string{}
 	for _, part := range strings.Split(params, ",") {
 		name, value, hasEq := strings.Cut(strings.TrimSpace(part), "=")
 		if !hasEq || name == "" || value == "" {
-			return "", "", false
+			return requestAuthorization{}, false
 		}
 		if _, dup := fields[name]; dup {
-			return "", "", false
+			return requestAuthorization{}, false
 		}
 		fields[name] = value
 	}
 	if len(fields) != 4 {
-		return "", "", false
+		return requestAuthorization{}, false
 	}
-	worker = fields["key"]
+	worker := fields["key"]
 	tsText := fields["ts"]
-	nonce = fields["nonce"]
+	nonce := fields["nonce"]
 	sigText := fields["sig"]
 	if !remotedevice.ValidWorkerName(worker) || tsText == "" || nonce == "" || sigText == "" {
-		return "", "", false
+		return requestAuthorization{}, false
 	}
 	ts, err := strconv.ParseInt(tsText, 10, 64)
 	if err != nil {
-		return "", "", false
+		return requestAuthorization{}, false
 	}
-	now := auth.clock()
-	skew := now.Sub(time.Unix(ts, 0))
-	if skew < 0 {
-		skew = -skew
-	}
-	if skew > maxClockSkew {
-		return "", "", false
+	timestamp := time.Unix(ts, 0)
+	if !validAuthTimestamp(timestamp, auth.clock()) {
+		return requestAuthorization{}, false
 	}
 	decodedNonce, err := base64.RawURLEncoding.DecodeString(nonce)
 	if err != nil || len(decodedNonce) != nonceBytes || base64.RawURLEncoding.EncodeToString(decodedNonce) != nonce {
-		return "", "", false
+		return requestAuthorization{}, false
 	}
 	sig, err := base64.RawURLEncoding.DecodeString(sigText)
 	if err != nil || len(sig) != sha256.Size {
-		return "", "", false
+		return requestAuthorization{}, false
 	}
 	key, exists := auth.keys[worker]
 	if !exists || len(key) < MinKeyLength {
+		return requestAuthorization{}, false
+	}
+	return requestAuthorization{worker: worker, tsText: tsText, nonce: nonce, timestamp: timestamp, signature: sig, key: key}, true
+}
+
+func (auth *Authenticator) verifyAuthorization(request *http.Request, direction string, body []byte, signed requestAuthorization) bool {
+	now := auth.clock()
+	if !validAuthTimestamp(signed.timestamp, now) {
+		return false
+	}
+	text := canonicalRequestText(signed.worker, direction, request.Method, request.URL.RequestURI(), signed.tsText, signed.nonce, body)
+	if !hmac.Equal(signed.signature, computeHMAC(signed.key, text)) {
+		return false
+	}
+	return auth.replay.add(signed.worker+"\x00"+signed.nonce, now)
+}
+
+// VerifyRequest checks the Authorization header, timestamp window, HMAC and replay cache.
+func (auth *Authenticator) VerifyRequest(request *http.Request, direction string, body []byte) (worker, nonce string, ok bool) {
+	signed, ok := auth.parseAuthorization(request)
+	if !ok || !auth.verifyAuthorization(request, direction, body, signed) {
 		return "", "", false
 	}
-	text := canonicalRequestText(worker, direction, request.Method, request.URL.RequestURI(), tsText, nonce, body)
-	expected := computeHMAC(key, text)
-	if !hmac.Equal(sig, expected) {
-		return "", "", false
-	}
-	if !auth.replay.add(worker+"\x00"+nonce, now) {
-		return "", "", false
-	}
-	return worker, nonce, true
+	return signed.worker, signed.nonce, true
 }
