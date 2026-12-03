@@ -165,8 +165,11 @@ to update to yet.
   direct-install archive, whose `velvet-server` is built in the job, is scanned as an unpacked tree
   before it is packed. It runs once per architecture (amd64 on `ubuntu-latest`, arm64 on
   `ubuntu-24.04-arm`, both native), each leg also running the Stash parity goldens inside its server
-  image. On a `v*` tag only, the publish job, which needs both legs and the rootless proof, checks
-  each archive against the sums the gate wrote once it passed, pushes those archives unchanged to
+  image. After both legs, the rootless proof loads the amd64 leg's offline bundle (checked against
+  its `SHA256SUMS`, so the server image is the released one, not a rebuild) into a rootless Docker
+  daemon and boots, restarts and stops it with Compose. On a `v*` tag only, the publish job, which
+  needs both legs and the rootless proof, checks each archive against the sums the gate wrote once
+  it passed, pushes those archives unchanged to
   `ghcr.io/velvet-project/velvet-server` and `velvet-web` (one index per image; `latest` moves to the newest
   stable release and `beta` to the newest beta, rc or stable one, never backwards:
   `scripts/release/channel-tags.sh`) with the workflow's own token, and creates the GitHub Release

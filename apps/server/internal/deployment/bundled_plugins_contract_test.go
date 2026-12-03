@@ -29,7 +29,6 @@ func TestReleaseAndProductionImagesBundleTheFirstPartyPlugins(t *testing.T) {
 			"ref: ${{ vars.VELVET_PLUGINS_REF || 'main' }}",
 			"labels: org.velvet-project.bundled-plugins.revision=${{ env.VELVET_PLUGINS_REVISION }}",
 			"build-contexts: velvet-plugins=./velvet-plugins",
-			"--build-context velvet-plugins=",
 			`"$container:/usr/share/velvet/plugins/."`,
 			"/usr/local/share/velvet/plugins/index.json",
 		},

@@ -94,3 +94,46 @@ func TestReleasePublishesOnlyTheScannedImagesOfBothArchitectures(t *testing.T) {
 		}
 	}
 }
+
+// The rootless proof boots the amd64 leg's offline bundle, a release asset, checked against its
+// sums: it builds no server image of its own and so holds no plugins token.
+func TestRootlessProofLoadsTheReleasedAmd64Bundle(t *testing.T) {
+	var workflow struct {
+		Jobs map[string]struct {
+			Needs []string      `yaml:"needs"`
+			Steps []releaseStep `yaml:"steps"`
+		} `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal(mustRead(t, "../../../../.github/workflows/release-container.yml"), &workflow); err != nil {
+		t.Fatal(err)
+	}
+	rootless, found := workflow.Jobs["rootless"]
+	if !found {
+		t.Fatal("no rootless job")
+	}
+	if strings.Join(rootless.Needs, ",") != "container" {
+		t.Errorf("rootless needs %v, want the container legs whose bundle it loads", rootless.Needs)
+	}
+	all := ""
+	for _, step := range rootless.Steps {
+		all += step.Uses + "\n" + step.Run + "\n"
+		for _, value := range step.With {
+			all += value + "\n"
+		}
+	}
+	for _, required := range []string{
+		"velvet-offline-${{ env.RELEASE_VERSION }}-X64",
+		`(cd "$bundle" && sha256sum --check --strict SHA256SUMS)`,
+		`docker load --input "$bundle/images.tar"`,
+		`grep -qx "VELVET_SERVER_IMAGE=velvet-server:${RELEASE_VERSION}" "$bundle/images.env"`,
+	} {
+		if !strings.Contains(all, required) {
+			t.Errorf("the rootless job is missing %q", required)
+		}
+	}
+	for _, forbidden := range []string{"build-push-action", "docker build", "docker buildx build", "velvet-plugins", "secrets."} {
+		if strings.Contains(all, forbidden) {
+			t.Errorf("the rootless job rebuilds the server or holds the plugins token: %q", forbidden)
+		}
+	}
+}
