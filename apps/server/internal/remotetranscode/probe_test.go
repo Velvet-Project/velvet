@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 )
@@ -36,8 +37,8 @@ func TestWorkerProberWithoutGPUDevicesBecomesReady(t *testing.T) {
 	if !prober.Ready() {
 		t.Fatal("worker prober did not become ready")
 	}
-	// On a container without /dev/dri or /dev/nvidia*, no devices are reported.
-	if _, err := os.Stat("/dev/dri"); os.IsNotExist(err) {
+	// On Linux without /dev/dri or /dev/nvidia*, no devices are reported; other systems have built-in encoders.
+	if _, err := os.Stat("/dev/dri"); runtime.GOOS == "linux" && os.IsNotExist(err) {
 		if _, nvErr := os.Stat("/dev/nvidia0"); os.IsNotExist(nvErr) {
 			if devices := prober.Devices(ctx); len(devices) != 0 {
 				t.Fatalf("expected no devices without /dev/dri, got %+v", devices)
