@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -146,36 +147,56 @@ func TestRemoteHardwareSessionPassesWorkerLocalSelectorAndPublishes(t *testing.T
 	}
 }
 
-func TestRemoteStartFailureBeforePublicationFallsBackToLocalSoftware(t *testing.T) {
-	fixture := newStallFixture(t, "exit 99")
-	fixture.work.Session.Executor = "vaapi"
-	fixture.work.Session.ExecutorDevice = "remote:w1:/dev/dri/renderD128"
+func TestRemoteFailureFallbackOnlyRemembersBadPackages(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		firstError   error
+		startFails   bool
+		wantAttempts int
+	}{
+		{name: "start failure", firstError: errors.New("connection refused"), startFails: true, wantAttempts: 2},
+		{name: "lost connection", firstError: remotetranscode.ErrUnavailable, wantAttempts: 2},
+		{name: "completed invalid package", wantAttempts: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fixture := newStallFixture(t, "exit 99")
+			session := fixture.work.Session
+			session.BlobID = "remote-playback-blob"
+			session.ExecutorDevice = "remote:w1:/dev/dri/renderD128"
+			repository := newStallRepository(fixture.work)
+			runner := &fakeRemoteRunner{}
+			runner.start = func(ctx context.Context, job remotetranscode.Job) (*hardwarestall.Command, error) {
+				if len(runner.recorded()) > 1 {
+					return runFakeRemoteEncode(ctx, fixture.ffmpeg, job, false)
+				}
+				if tc.startFails {
+					return nil, tc.firstError
+				}
+				command := hardwarestall.NewCommand(0, "remote:"+job.Worker)
+				command.Finish(tc.firstError)
+				return command, nil
+			}
+			service := fixture.service(t, repository, DeliveryConfig{
+				HardwareStall: hardwarestall.New(0),
+				GraphBuild:    cpuScaleBuild,
+				Remote:        runner,
+			})
+			input := filepath.Join(fixture.source, "fixture.mp4")
+			firstOutput, secondOutput := t.TempDir(), t.TempDir()
+			defer forgetStage(firstOutput)
+			defer forgetStage(secondOutput)
+			if fallback, err := service.invokeFFmpeg(context.Background(), input, firstOutput, session); !fallback || err != nil {
+				t.Fatalf("first session fallback = %t, err = %v", fallback, err)
+			}
 
-	repository := newStallRepository(fixture.work)
-	runner := &fakeRemoteRunner{
-		start: func(context.Context, remotetranscode.Job) (*hardwarestall.Command, error) {
-			return nil, errors.New("connection refused")
-		},
-	}
-	service := fixture.service(t, repository, DeliveryConfig{
-		HardwareStall: hardwarestall.New(0),
-		GraphBuild:    cpuScaleBuild,
-		Remote:        runner,
-	})
-
-	if err := service.Start(context.Background(), "remote-fallback-session"); err != nil {
-		t.Fatal(err)
-	}
-	awaitPackage(t, repository, 30*time.Second)
-
-	if len(runner.recorded()) != 1 {
-		t.Fatalf("remote attempts = %d, want 1", len(runner.recorded()))
-	}
-	if hardware, software := fixture.runs(t); hardware != 0 || software != 1 {
-		t.Fatalf("local runs = %d hardware, %d software; want 0 hardware, 1 software", hardware, software)
-	}
-	if _, _, executors := repository.snapshot(); !slices.Equal(executors, []string{"software"}) {
-		t.Fatalf("session executors = %v, want [software]", executors)
+			session.ID = "next-session"
+			if _, err := service.invokeFFmpeg(context.Background(), input, secondOutput, session); err != nil {
+				t.Fatalf("next session: %v", err)
+			}
+			if attempts := len(runner.recorded()); attempts != tc.wantAttempts {
+				t.Fatalf("remote attempts in two sessions = %d, want %d", attempts, tc.wantAttempts)
+			}
+		})
 	}
 }
 

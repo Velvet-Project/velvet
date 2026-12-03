@@ -29,6 +29,7 @@ const (
 	causeDecodeError                            // the GPU run printed a decode error
 	causeStalled                                // the GPU run stopped producing output
 	causeOutputFailed                           // the GPU run finished but its package failed
+	causeRemoteUnavailable                      // the worker or its transport could not serve the run
 	causeSourceUnsupported                      // the GPU's decoder is not trusted with the source
 	causeRemembered                             // a recent session of the file found this path
 )
@@ -48,6 +49,8 @@ func (cause fallbackCause) String() string {
 		return "stalled"
 	case causeOutputFailed:
 		return "output_failed"
+	case causeRemoteUnavailable:
+		return "remote_unavailable"
 	case causeSourceUnsupported:
 		return "source_unsupported"
 	case causeRemembered:

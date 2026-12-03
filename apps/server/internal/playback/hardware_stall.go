@@ -245,7 +245,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	var err error
 	if watch.remote != nil {
 		if service.config.Remote == nil {
-			return errors.New("start remote FFmpeg HLS packaging: remote transcode pool is not configured")
+			return fmt.Errorf("%w: remote transcode pool is not configured", remotetranscode.ErrUnavailable)
 		}
 		slog.Info("running remote playback transcode", "worker", watch.remote.worker,
 			"executor", watch.remote.executor, "session_id", watch.session.ID)
@@ -276,6 +276,9 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
+		}
+		if watch.remote != nil && !errors.Is(err, remotetranscode.ErrUnavailable) {
+			err = fmt.Errorf("%w: %w", remotetranscode.ErrUnavailable, err)
 		}
 		return fmt.Errorf("start FFmpeg HLS packaging: %w", err)
 	}

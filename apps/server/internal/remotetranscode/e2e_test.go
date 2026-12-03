@@ -3,6 +3,7 @@ package remotetranscode
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -459,8 +460,8 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 		case <-time.After(5 * time.Second):
 			t.Fatal("job did not end after worker connections closed")
 		}
-		if err, _ := cmd.Wait(context.Background()); err == nil {
-			t.Fatal("expected error when worker closed connection mid-job")
+		if err, _ := cmd.Wait(context.Background()); !errors.Is(err, ErrUnavailable) {
+			t.Fatalf("dropped connection returned %v, want ErrUnavailable", err)
 		}
 		if !dropPool.WorkerDown("gpu1") {
 			t.Fatal("worker was not marked down after dropped connection")
@@ -514,7 +515,7 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 			t.Fatal("silent worker did not trigger idle deadline")
 		}
 		waitErr, _ := cmd.Wait(context.Background())
-		if waitErr == nil || !strings.Contains(waitErr.Error(), "silent") {
+		if !errors.Is(waitErr, ErrUnavailable) || !strings.Contains(waitErr.Error(), "silent") {
 			t.Fatalf("expected silent worker error, got %v", waitErr)
 		}
 		if !silentPool.WorkerDown("gpu1") {

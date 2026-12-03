@@ -28,6 +28,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/mediaexec"
 	"github.com/Velvet-Project/velvet-server/internal/remotedevice"
+	"github.com/Velvet-Project/velvet-server/internal/remotetranscode"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/timedactions"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
@@ -879,6 +880,9 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 		if err := clearPlaybackStage(outputRoot); err != nil {
 			return false, err
 		}
+		if errors.Is(err, remotetranscode.ErrUnavailable) {
+			cause = causeRemoteUnavailable
+		}
 		return inSoftware(cause)
 	}
 	// Not "fallback": that name is the software session further down.
@@ -970,6 +974,8 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 		cause = causeDecodeError
 	case stall != nil:
 		cause = causeStalled
+	case errors.Is(hardwareErr, remotetranscode.ErrUnavailable):
+		cause = causeRemoteUnavailable
 	}
 	if err := clearPlaybackStage(outputRoot); err != nil {
 		return false, err
@@ -1116,7 +1122,7 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 	if videoTranscode && executor != "software" {
 		if workerName, localSelector, isRemote := remotedevice.Split(session.ExecutorDevice); isRemote {
 			if service.config.Remote == nil {
-				return errors.New("remote transcode pool is not configured")
+				return fmt.Errorf("%w: remote transcode pool is not configured", remotetranscode.ErrUnavailable)
 			}
 			deviceSelector = localSelector
 			ffmpegInput = mediaexec.RemoteSourceInput

@@ -21,6 +21,9 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 )
 
+// ErrUnavailable indicates a remote worker or its job transport could not serve the run.
+var ErrUnavailable = errors.New("remote transcode unavailable")
+
 // Job describes one remote FFmpeg run started on a transcode worker.
 type Job struct {
 	Worker         string
@@ -132,7 +135,7 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 			return nil, ctx.Err()
 		}
 		pool.markDown(job.Worker, "job start failed")
-		return nil, fmt.Errorf("start remote job on %s: %w", job.Worker, err)
+		return nil, fmt.Errorf("%w: start remote job on %s: %w", ErrUnavailable, job.Worker, err)
 	}
 
 	if response.StatusCode == http.StatusUnauthorized {
@@ -140,20 +143,28 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 		pool.sources.Revoke(sourceID)
 		releaseActive()
 		pool.markDown(job.Worker, "authentication failed")
-		return nil, fmt.Errorf("remote worker %s rejected authentication", job.Worker)
+		return nil, fmt.Errorf("%w: remote worker %s rejected authentication", ErrUnavailable, job.Worker)
 	}
-	if !VerifyProof(response.Header.Get(ProofHeader), workerKey, ProofWorkerResponse, nonce) {
+	proof := response.Header.Get(ProofHeader)
+	// An overloaded worker can return 503 before verifying the request and signing its response.
+	if response.StatusCode == http.StatusServiceUnavailable && proof == "" {
+		_ = response.Body.Close()
+		pool.sources.Revoke(sourceID)
+		releaseActive()
+		return nil, fmt.Errorf("%w: remote worker %s is busy", ErrUnavailable, job.Worker)
+	}
+	if !VerifyProof(proof, workerKey, ProofWorkerResponse, nonce) {
 		_ = response.Body.Close()
 		pool.sources.Revoke(sourceID)
 		releaseActive()
 		pool.markDown(job.Worker, "invalid response proof")
-		return nil, fmt.Errorf("remote worker %s returned an invalid response proof", job.Worker)
+		return nil, fmt.Errorf("%w: remote worker %s returned an invalid response proof", ErrUnavailable, job.Worker)
 	}
 	if response.StatusCode != http.StatusOK {
 		_ = response.Body.Close()
 		pool.sources.Revoke(sourceID)
 		releaseActive()
-		return nil, fmt.Errorf("remote worker %s rejected job with status %d", job.Worker, response.StatusCode)
+		return nil, fmt.Errorf("%w: remote worker %s rejected job with status %d", ErrUnavailable, job.Worker, response.StatusCode)
 	}
 
 	command := hardwarestall.NewCommand(0, "remote:"+job.Worker)
@@ -220,12 +231,12 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 			}
 			if timedOut.Load() {
 				pool.markDown(job.Worker, "worker went silent")
-				finalErr = fmt.Errorf("remote worker %s went silent", job.Worker)
+				finalErr = fmt.Errorf("%w: remote worker %s went silent", ErrUnavailable, job.Worker)
 				break
 			}
 			if errors.Is(err, io.EOF) {
 				pool.markDown(job.Worker, "connection lost")
-				finalErr = fmt.Errorf("connection to the worker %s lost", job.Worker)
+				finalErr = fmt.Errorf("%w: connection to the worker %s lost", ErrUnavailable, job.Worker)
 				break
 			}
 			if errors.Is(err, errPlacementRejected) {
@@ -233,7 +244,7 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 				break
 			}
 			pool.markDown(job.Worker, "stream error")
-			finalErr = fmt.Errorf("connection to the worker %s lost: %w", job.Worker, err)
+			finalErr = fmt.Errorf("%w: connection to the worker %s lost: %w", ErrUnavailable, job.Worker, err)
 			break
 		}
 
