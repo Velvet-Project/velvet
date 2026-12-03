@@ -363,6 +363,12 @@ export const GATEWAY_ROUTES = Object.freeze(
     route('GET', '/api/v1/continue', { tier: 'read' }),
     route('GET', '/api/v1/favorites', { tier: 'read' }),
     route('GET', '/api/v1/libraries/{libraryId}/continue', { tier: 'native' }),
+    route('DELETE', '/api/v1/libraries/{libraryId}/continue/{sceneId}', {
+      tier: 'read',
+      params: opaque('libraryId', 'sceneId'),
+      admission: 'playback',
+      invalidates: false,
+    }),
     route('GET', '/api/v1/libraries/{libraryId}/favorites', { tier: 'native' }),
     route('GET', '/api/v1/libraries/{libraryId}/scenes/{sceneId}/resume', {
       tier: 'read',

@@ -272,6 +272,7 @@ func TestDestructiveUserDataRequestsForAnotherAccountNeverReachThePlugin(t *test
 		{"/api/v1/history?", userdata.OpClearHistory},
 		{scenePath + "/favorite?clearGeneration=0&", userdata.OpDeleteFavorite},
 		{scenePath + "/resume?clearGeneration=0&", userdata.OpDeleteResume},
+		{"/api/v1/libraries/" + library.ID + "/continue/" + scene.ID + "?clearGeneration=0&", userdata.OpHideContinue},
 		{scenePath + "/rating?clearGeneration=0&", userdata.OpDeleteRating},
 		{"/api/v1/favorites/performers?", userdata.OpClearEntityFavorites},
 		{"/api/v1/favorites/tags/tag-1?clearGeneration=0&", userdata.OpDeleteEntityFavorite},

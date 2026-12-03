@@ -19,6 +19,7 @@ var APIRoutes = []string{
 	"DELETE /api/v1/libraries/{libraryId}",
 	"DELETE /api/v1/libraries/{libraryId}/artwork/studio/{studioId}/mark/crop-rejection",
 	"DELETE /api/v1/libraries/{libraryId}/artwork/{targetKind}/{targetId}/{role}",
+	"DELETE /api/v1/libraries/{libraryId}/continue/{sceneId}",
 	"DELETE /api/v1/libraries/{libraryId}/entities/bulk",
 	"DELETE /api/v1/libraries/{libraryId}/entities/{entityId}",
 	"DELETE /api/v1/libraries/{libraryId}/entities/{entityId}/metadata/override/{field}",

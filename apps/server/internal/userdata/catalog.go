@@ -70,7 +70,7 @@ type Host interface {
 // contracts lists the home-rails contracts oldest first; each is a superset
 // of the one before.
 var contracts = []string{ContractV1, ContractV2, ContractV3, ContractV4, ContractV5, ContractV6, ContractV7, ContractV8, ContractV9,
-	ContractV10}
+	ContractV10, ContractV11}
 
 // resource is one provider resource the catalog forwards to. Gating is per
 // resource: undeclared is the contract a provider that omits the resource
@@ -109,6 +109,7 @@ const (
 	sinceV8
 	sinceV9
 	sinceV10
+	sinceV11
 )
 
 // operation is everything the catalog knows about one operation: the method
@@ -174,6 +175,8 @@ var operations = map[string]operation{
 	OpPutRating:    {http.MethodPut, sinceV10, validRatingPut, decodeRating},
 	OpDeleteRating: {http.MethodDelete, sinceV10, validRailTarget, nil},
 	OpListRatings:  {http.MethodGet, sinceV10, validRailPage, decodeRatings},
+
+	OpHideContinue: {http.MethodDelete, sinceV11, validRailTarget, nil},
 }
 
 // Valid reports whether request is a known operation within its bounds,
@@ -244,6 +247,7 @@ type Capabilities struct {
 	Clips                  bool
 	TimedActionChoices     bool
 	Ratings                bool
+	ContinueHide           bool
 }
 
 // Catalog forwards user-data operations to the provider through its Host.
@@ -299,6 +303,7 @@ func (catalog *Catalog) Capabilities(ctx context.Context) Capabilities {
 	capabilities.Clips = provider.serves(OpListClips, Request{})
 	capabilities.TimedActionChoices = provider.serves(OpGetTimedActionChoices, Request{})
 	capabilities.Ratings = provider.serves(OpGetRating, Request{})
+	capabilities.ContinueHide = provider.serves(OpHideContinue, Request{})
 	return capabilities
 }
 

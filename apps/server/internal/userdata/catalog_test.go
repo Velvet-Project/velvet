@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -70,7 +71,7 @@ func echoContract(call Call) json.RawMessage {
 	}
 	_ = json.Unmarshal(call.Payload, &sent)
 	if sent.Contract == ContractV6 || sent.Contract == ContractV7 || sent.Contract == ContractV8 ||
-		sent.Contract == ContractV9 || sent.Contract == ContractV10 {
+		sent.Contract == ContractV9 || sent.Contract == ContractV10 || sent.Contract == ContractV11 {
 		sent.ClearGenerations = zeroGenerationsFor(sent.Contract)
 	}
 	encoded, _ := json.Marshal(sent)
@@ -135,7 +136,7 @@ var declarations = map[string]Provider{
 	"v1-v9": homeRailsProvider(ContractV1, ContractV2, ContractV3, ContractV4, ContractV5, ContractV6,
 		ContractV7, ContractV8, ContractV9),
 	"v10":    homeRailsProvider(ContractV10),
-	"v1-v10": homeRailsProvider(contracts...),
+	"v1-v10": homeRailsProvider(contracts[:sinceV11]...),
 }
 
 // homeRailsProvider declares contracts for home-rails only.
@@ -683,4 +684,48 @@ func TestCapabilitiesFollowTheDeclaredContracts(t *testing.T) {
 	if got := catalog.Capabilities(context.Background()); got != (Capabilities{}) {
 		t.Fatalf("inactive plugin: %#v", got)
 	}
+}
+
+func TestHideContinueV11WireAndClearRefusal(t *testing.T) {
+	catalog, host, _ := newMemoryCatalog(homeRailsProvider(ContractV10, ContractV11))
+	generation := int64(2)
+	input := Request{Operation: OpHideContinue, LibraryID: "library-a", SceneID: "scene-a", ClearGeneration: &generation}
+	generations := zeroGenerationsFor(ContractV10)
+	generations[CategoryResume] = generation
+	host.reply = func(_ context.Context, _ Call) (Reply, error) {
+		return Reply{OK: true, Payload: echoContractV11(t, generations, false)}, nil
+	}
+	result, err := catalog.Invoke(context.Background(), subject, "user", input)
+	if err != nil || len(result.ClearGenerations) != 13 || result.ClearGenerations[CategoryResume] != 2 {
+		t.Fatalf("hide answer: %#v, %v", result, err)
+	}
+	got := host.sent()
+	const wire = `{"contract":"home-rails.v11","operation":"hide_continue","libraryId":"library-a","sceneId":"scene-a","clearGeneration":2}`
+	if len(got) != 1 || got[0].Name != Resource || got[0].Method != http.MethodDelete || string(got[0].Payload) != wire {
+		t.Fatalf("hide calls: %#v", got)
+	}
+
+	generations[CategoryResume]++
+	host.reply = func(_ context.Context, _ Call) (Reply, error) {
+		return Reply{OK: true, Payload: echoContractV11(t, generations, true)}, nil
+	}
+	_, err = catalog.Invoke(context.Background(), subject, "user", input)
+	var cleared *ErrCleared
+	if !errors.As(err, &cleared) || cleared.Category != CategoryResume || cleared.ClearGenerations[CategoryResume] != 3 {
+		t.Fatalf("hide refusal: %v", err)
+	}
+}
+
+func echoContractV11(t *testing.T, generations ClearGenerations, refused bool) json.RawMessage {
+	t.Helper()
+	answer := map[string]any{"contract": "home-rails.v11", "clearGenerations": generations}
+	if refused {
+		answer["status"] = "erased"
+		answer["category"] = "resume"
+	}
+	payload, err := json.Marshal(answer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return payload
 }

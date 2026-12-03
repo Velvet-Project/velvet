@@ -35,6 +35,7 @@ func TestHomeRailsDeviceTokenForbidden(t *testing.T) {
 		withGeneration("/api/v1/libraries/"+library.ID+"/scenes/"+scene.ID+"/resume"),
 		map[string]any{"positionMs": 1_000, "durationMs": 60_000}, http.StatusForbidden)
 	performJSONRequest(t, routes, http.MethodGet, "/api/v1/continue", nil, http.StatusForbidden)
+	performJSONRequest(t, routes, http.MethodDelete, "/api/v1/libraries/"+library.ID+"/continue/"+scene.ID, nil, http.StatusForbidden)
 	performJSONRequest(t, routes, http.MethodGet,
 		"/api/v1/libraries/"+library.ID+"/scenes/"+scene.ID+"/resume", nil, http.StatusForbidden)
 	withoutOIDC := httpapi.NewTestHandler(t, httpapi.Dependencies{
@@ -229,6 +230,7 @@ func TestHomeRailsUnavailable(t *testing.T) {
 		{http.MethodGet, "/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/resume", nil},
 		{http.MethodPut, withGeneration("/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/resume"), map[string]any{"positionMs": 1000, "durationMs": 60000}},
 		{http.MethodDelete, withGeneration("/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/resume"), nil},
+		{http.MethodDelete, "/api/v1/libraries/" + library.ID + "/continue/" + scene.ID, nil},
 		{http.MethodPut, withGeneration("/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/favorite"), nil},
 		{http.MethodDelete, withGeneration("/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/favorite"), nil},
 		{http.MethodGet, "/api/v1/libraries/" + library.ID + "/ratings", nil},
@@ -361,5 +363,35 @@ func TestGetSceneResumeValidatesLibraryAndScene(t *testing.T) {
 		if apiErrorCode(body) != testCase.code {
 			t.Fatalf("%s: expected %s, got %#v", testCase.path, testCase.code, body)
 		}
+	}
+}
+
+func TestHideContinueChecksScopeBeforeForwarding(t *testing.T) {
+	fixture, routes, recorder, _ := clearGenerationRoutes(t)
+	alice := accountOf("oidc\x00https://issuer.example\x00alice")
+	query := "?clearGeneration=42&expectedAccount=" + alice
+	path := "/api/v1/libraries/"
+	hidden := serveClearJSON(routes, http.MethodDelete, path+fixture.hidden.ID+"/continue/"+fixture.sceneOut.ID+query, nil)
+	if hidden.Code != http.StatusNotFound || apiErrorCode(decodeAnswer(t, hidden)) != "library_not_found" || len(recorder.requests) != 0 {
+		t.Fatalf("out of scope: %d %s, plugin saw %v", hidden.Code, hidden.Body, recorder.operations())
+	}
+
+	target := path + fixture.listed.ID + "/continue/" + fixture.sceneIn.ID + query
+	result := serveClearJSON(routes, http.MethodDelete, target, nil)
+	if result.Code != http.StatusNoContent || result.Body.Len() != 0 || len(recorder.requests) != 1 {
+		t.Fatalf("hide: %d %s, plugin saw %v", result.Code, result.Body, recorder.operations())
+	}
+	sent := recorder.requests[0]
+	if sent.Operation != userdata.OpHideContinue || sent.LibraryID != fixture.listed.ID || sent.SceneID != fixture.sceneIn.ID ||
+		sent.ClearGeneration == nil || *sent.ClearGeneration != 42 || result.Header().Get(userdata.ClearGenerationsHeader) != forwarderHeader {
+		t.Fatalf("hide forwarded %#v, headers %v", sent, result.Header())
+	}
+
+	deps := fixture.dependencies()
+	deps.HomeRails = (declaredHomeRails{contracts: []string{userdata.ContractV10}}).catalog(nil)
+	oldRoutes := httpapi.NewTestHandler(t, deps).Routes()
+	old := serveClearJSON(oldRoutes, http.MethodDelete, target, nil)
+	if old.Code != http.StatusServiceUnavailable || apiErrorCode(decodeAnswer(t, old)) != "user_data_upgrade_required" {
+		t.Fatalf("v10 hide: %d %s", old.Code, old.Body)
 	}
 }

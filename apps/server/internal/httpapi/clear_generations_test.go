@@ -76,6 +76,7 @@ func checkedWrites(fixture accountScopeFixture, bob string) []checkedWrite {
 	return []checkedWrite{
 		{"putSceneResume", http.MethodPut, hiddenScene + "/resume", map[string]any{"positionMs": 1, "durationMs": 2}},
 		{"deleteSceneResume", http.MethodDelete, hiddenScene + "/resume" + removal, nil},
+		{"hideContinueItem", http.MethodDelete, "/api/v1/libraries/" + fixture.hidden.ID + "/continue/" + fixture.sceneOut.ID + removal, nil},
 		{"putSceneFavorite", http.MethodPut, hiddenScene + "/favorite", nil},
 		{"deleteSceneFavorite", http.MethodDelete, hiddenScene + "/favorite" + removal, nil},
 		{"putEntityFavorite", http.MethodPut, "/api/v1/favorites/performers/" + fixture.performerOut.ID, map[string]any{"name": "P"}},
@@ -109,8 +110,8 @@ func TestCheckedWritesRequireAWellFormedClearGenerationFirst(t *testing.T) {
 	fixture, routes, recorder, backend := clearGenerationRoutes(t)
 	bob := accountOf("oidc\x00https://issuer.example\x00bob")
 	writes := checkedWrites(fixture, bob)
-	if len(writes) != 15 {
-		t.Fatalf("the plan lists 15 checked writes, got %d", len(writes))
+	if len(writes) != 16 {
+		t.Fatalf("the plan lists 16 checked writes, got %d", len(writes))
 	}
 	for _, write := range writes {
 		recorder.requests, backend.command = nil, releases.Command{}

@@ -37,7 +37,7 @@ export function accountSyncCategory(target: Pick<AccountSyncTarget, 'kind' | 'en
  * document, a feedback action or a release-following operation. */
 export type ClearGenerationOperation = { operationId: string; kind?: string; document?: string; action?: string; operation?: string };
 const operationCategories: Record<string, AccountSyncCategory | ((operation: ClearGenerationOperation) => AccountSyncCategory | null)> = {
-  putSceneResume: 'resume', deleteSceneResume: 'resume',
+  putSceneResume: 'resume', deleteSceneResume: 'resume', hideContinueItem: 'resume',
   putSceneFavorite: 'scene_favorites', deleteSceneFavorite: 'scene_favorites',
   putEntityFavorite: operation => entityCategory(operation.kind), deleteEntityFavorite: operation => entityCategory(operation.kind),
   putUserSettings: 'settings', deleteUserSettings: 'settings',

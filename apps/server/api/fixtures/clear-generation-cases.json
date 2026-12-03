@@ -7,6 +7,7 @@
   "operations": [
     {"operationId": "putSceneResume", "category": "resume"},
     {"operationId": "deleteSceneResume", "category": "resume"},
+    {"operationId": "hideContinueItem", "category": "resume"},
     {"operationId": "putSceneFavorite", "category": "scene_favorites"},
     {"operationId": "deleteSceneFavorite", "category": "scene_favorites"},
     {"operationId": "putEntityFavorite", "kind": "performers", "category": "entity_favorites.performers"},

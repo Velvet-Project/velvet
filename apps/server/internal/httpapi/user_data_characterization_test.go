@@ -96,30 +96,32 @@ func TestUserDataCapabilitiesAreCharacterized(t *testing.T) {
 	disabledPlugin := []extensions.Installation{{Manifest: extensions.Manifest{ID: extensions.UserDataPluginID}, State: extensions.StateDisabled}}
 	otherPlugin := []extensions.Installation{{Manifest: extensions.Manifest{ID: "app.velvet.other"}, State: extensions.StateEnabled}}
 	all := []string{"home-rails.v1", "home-rails.v2", "home-rails.v3", "home-rails.v4", "home-rails.v5", "home-rails.v6",
-		"home-rails.v7", "home-rails.v8", "home-rails.v9", "home-rails.v10"}
+		"home-rails.v7", "home-rails.v8", "home-rails.v9", "home-rails.v10", "home-rails.v11"}
 	for _, item := range []struct {
 		name      string
 		installed []extensions.Installation
 		store     *declaredHomeRails
 		want      string
 	}{
-		{"no host", nil, nil, "available=false enabled=false sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false"},
-		{"browser storage only", enabledPlugin, &declaredHomeRails{err: userdata.ErrUnavailable}, "available=false enabled=true sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false"},
-		{"disabled plugin", disabledPlugin, &declaredHomeRails{err: userdata.ErrUnavailable}, "available=false enabled=false sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false"},
-		{"another plugin", otherPlugin, &declaredHomeRails{err: userdata.ErrUnavailable}, "available=false enabled=false sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false"},
-		{"undeclared contracts", enabledPlugin, &declaredHomeRails{}, "available=true enabled=true sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false"},
-		{"v1 to v3", enabledPlugin, &declaredHomeRails{contracts: all[:3]}, "available=true enabled=true sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false"},
+		{"no host", nil, nil, "available=false enabled=false sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false continueHide=false"},
+		{"browser storage only", enabledPlugin, &declaredHomeRails{err: userdata.ErrUnavailable}, "available=false enabled=true sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false continueHide=false"},
+		{"disabled plugin", disabledPlugin, &declaredHomeRails{err: userdata.ErrUnavailable}, "available=false enabled=false sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false continueHide=false"},
+		{"another plugin", otherPlugin, &declaredHomeRails{err: userdata.ErrUnavailable}, "available=false enabled=false sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false continueHide=false"},
+		{"undeclared contracts", enabledPlugin, &declaredHomeRails{}, "available=true enabled=true sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false continueHide=false"},
+		{"v1 to v3", enabledPlugin, &declaredHomeRails{contracts: all[:3]}, "available=true enabled=true sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false continueHide=false"},
 		// Every user operation needs home-rails.v6, so no feature is offered without it.
-		{"v4 only", enabledPlugin, &declaredHomeRails{contracts: all[3:4]}, "available=true enabled=true sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false"},
-		{"v1 to v5", enabledPlugin, &declaredHomeRails{contracts: all[:5]}, "available=true enabled=true sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false"},
-		{"v6 only", enabledPlugin, &declaredHomeRails{contracts: all[5:6]}, "available=true enabled=true sync=true measured=true feedback=true saved=false clips=false choices=false ratings=false"},
-		{"v1 to v6", enabledPlugin, &declaredHomeRails{contracts: all[:6]}, "available=true enabled=true sync=true measured=true feedback=true saved=false clips=false choices=false ratings=false"},
+		{"v4 only", enabledPlugin, &declaredHomeRails{contracts: all[3:4]}, "available=true enabled=true sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false continueHide=false"},
+		{"v1 to v5", enabledPlugin, &declaredHomeRails{contracts: all[:5]}, "available=true enabled=true sync=false measured=false feedback=false saved=false clips=false choices=false ratings=false continueHide=false"},
+		{"v6 only", enabledPlugin, &declaredHomeRails{contracts: all[5:6]}, "available=true enabled=true sync=true measured=true feedback=true saved=false clips=false choices=false ratings=false continueHide=false"},
+		{"v1 to v6", enabledPlugin, &declaredHomeRails{contracts: all[:6]}, "available=true enabled=true sync=true measured=true feedback=true saved=false clips=false choices=false ratings=false continueHide=false"},
 		// Saved searches need home-rails.v7, and clips home-rails.v8.
-		{"v1 to v7", enabledPlugin, &declaredHomeRails{contracts: all[:7]}, "available=true enabled=true sync=true measured=true feedback=true saved=true clips=false choices=false ratings=false"},
-		{"v1 to v8", enabledPlugin, &declaredHomeRails{contracts: all[:8]}, "available=true enabled=true sync=true measured=true feedback=true saved=true clips=true choices=false ratings=false"},
+		{"v1 to v7", enabledPlugin, &declaredHomeRails{contracts: all[:7]}, "available=true enabled=true sync=true measured=true feedback=true saved=true clips=false choices=false ratings=false continueHide=false"},
+		{"v1 to v8", enabledPlugin, &declaredHomeRails{contracts: all[:8]}, "available=true enabled=true sync=true measured=true feedback=true saved=true clips=true choices=false ratings=false continueHide=false"},
 		// Ratings need home-rails.v10.
-		{"v1 to v9", enabledPlugin, &declaredHomeRails{contracts: all[:9]}, "available=true enabled=true sync=true measured=true feedback=true saved=true clips=true choices=true ratings=false"},
-		{"every contract", enabledPlugin, &declaredHomeRails{contracts: all}, "available=true enabled=true sync=true measured=true feedback=true saved=true clips=true choices=true ratings=true"},
+		{"v1 to v9", enabledPlugin, &declaredHomeRails{contracts: all[:9]}, "available=true enabled=true sync=true measured=true feedback=true saved=true clips=true choices=true ratings=false continueHide=false"},
+		{"v1 to v10", enabledPlugin, &declaredHomeRails{contracts: all[:10]}, "available=true enabled=true sync=true measured=true feedback=true saved=true clips=true choices=true ratings=true continueHide=false"},
+		{"v11 only", enabledPlugin, &declaredHomeRails{contracts: all[10:]}, "available=true enabled=true sync=true measured=true feedback=true saved=true clips=true choices=true ratings=true continueHide=true"},
+		{"every contract", enabledPlugin, &declaredHomeRails{contracts: all}, "available=true enabled=true sync=true measured=true feedback=true saved=true clips=true choices=true ratings=true continueHide=true"},
 	} {
 		t.Run(item.name, func(t *testing.T) {
 			deps := httpapi.Dependencies{}
@@ -136,9 +138,9 @@ func TestUserDataCapabilitiesAreCharacterized(t *testing.T) {
 				"feedback=" + jsonBool(flags["recommendationFeedbackAvailable"]),
 				"saved=" + jsonBool(flags["savedSearchesAvailable"]), "clips=" + jsonBool(flags["clipsAvailable"]),
 				"choices=" + jsonBool(flags["timedActionChoicesAvailable"]),
-				"ratings=" + jsonBool(flags["ratingsAvailable"]),
+				"ratings=" + jsonBool(flags["ratingsAvailable"]), "continueHide=" + jsonBool(flags["continueHide"]),
 			}, " ")
-			if got != item.want || len(flags) != 9 {
+			if got != item.want || len(flags) != 10 {
 				t.Fatalf("got %s (%#v), want %s", got, flags, item.want)
 			}
 		})

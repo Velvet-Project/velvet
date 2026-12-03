@@ -73,6 +73,7 @@ const operationCategories: Record<
 > = {
   putSceneResume: 'resume',
   deleteSceneResume: 'resume',
+  hideContinueItem: 'resume',
   putSceneFavorite: 'scene_favorites',
   deleteSceneFavorite: 'scene_favorites',
   putEntityFavorite: (operation) => entityCategory(operation.kind),

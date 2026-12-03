@@ -510,6 +510,9 @@ import type {
   HeadTimedActionDeviceLinkData,
   HeadTimedActionDeviceLinkErrors,
   HeadTimedActionDeviceLinkResponses,
+  HideContinueItemData,
+  HideContinueItemErrors,
+  HideContinueItemResponses,
   ImportImageGalleryCatalogData,
   ImportImageGalleryCatalogErrors,
   ImportImageGalleryCatalogResponses,
@@ -2989,6 +2992,25 @@ export const listLibraryContinue = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/libraries/{libraryId}/continue',
+    ...options,
+  });
+
+/**
+ * Hide the scene from the caller's Continue Watching lists
+ *
+ * Requires home-rails.v11. Keeps the caller's resume point. A later resume write makes the scene eligible for Continue Watching again.
+ *
+ */
+export const hideContinueItem = <ThrowOnError extends boolean = false>(
+  options: Options<HideContinueItemData, ThrowOnError>
+): RequestResult<HideContinueItemResponses, HideContinueItemErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    HideContinueItemResponses,
+    HideContinueItemErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/libraries/{libraryId}/continue/{sceneId}',
     ...options,
   });
 

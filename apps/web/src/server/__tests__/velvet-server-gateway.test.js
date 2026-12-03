@@ -325,6 +325,19 @@ describe('Velvet Server gateway', () => {
     expect(unfavorite.method).toBe('DELETE');
   });
 
+  it('forwards Continue removal and its account guards as a private playback write', () => {
+    const method = 'DELETE';
+    const path = '/api/v1/libraries/library-1/continue/scene-1';
+    const originalUrl = path + '?clearGeneration=42&expectedAccount=' + 'a'.repeat(64);
+    const request = createVelvetServerGatewayRequest(
+      { method, originalUrl, headers: {} },
+      'http://127.0.0.1:8080'
+    );
+    expect(request.method).toBe(method);
+    expect(request.url).toBe('http://127.0.0.1:8080' + originalUrl);
+    expect(invalidatesCatalogReads({ method, originalUrl }, 204)).toBe(false);
+  });
+
   it('never caches per-person rails or lets rail writes invalidate catalog reads', () => {
     for (const originalUrl of ['/api/v1/continue', '/api/v1/favorites?limit=20']) {
       expect(isCacheableCatalogRead({ method: 'GET', originalUrl }), originalUrl).toBe(false);

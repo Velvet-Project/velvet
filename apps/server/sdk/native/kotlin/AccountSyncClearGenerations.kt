@@ -35,7 +35,7 @@ enum class AccountSyncCategory(@get:JsonValue val key: String) {
          * feedback) or [operation] (release following). Null for reads and clears, which send none
          * (feedback `reset` and release-following `erase` are clears). */
         fun ofOperation(operationId: String, kind: String? = null, action: String? = null, operation: String? = null): AccountSyncCategory? = when(operationId) {
-            "putSceneResume","deleteSceneResume" -> RESUME
+            "putSceneResume","deleteSceneResume","hideContinueItem" -> RESUME
             "putSceneFavorite","deleteSceneFavorite" -> SCENE_FAVORITES
             "putEntityFavorite","deleteEntityFavorite" -> when(kind) {
                 "performers" -> ENTITY_FAVORITES_PERFORMERS; "studios" -> ENTITY_FAVORITES_STUDIOS; "tags" -> ENTITY_FAVORITES_TAGS; else -> null

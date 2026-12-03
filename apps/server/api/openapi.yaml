@@ -2568,6 +2568,36 @@ paths:
         '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/libraries/{libraryId}/continue/{sceneId}:
+    parameters:
+      - $ref: '#/components/parameters/LibraryID'
+      - $ref: '#/components/parameters/APIVersionHeader'
+      - name: sceneId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      operationId: hideContinueItem
+      summary: Hide the scene from the caller's Continue Watching lists
+      description: >
+        Requires home-rails.v11. Keeps the caller's resume point. A later resume write
+        makes the scene eligible for Continue Watching again.
+      parameters:
+        - $ref: '#/components/parameters/ClearGenerationQuery'
+        - $ref: '#/components/parameters/ExpectedAccountRemovalQuery'
+      responses:
+        '204':
+          description: Scene hidden from Continue Watching or the resume point was already absent
+          headers: { Velvet-Clear-Generations: { $ref: '#/components/headers/VelvetClearGenerations' }, Velvet-Account: { $ref: '#/components/headers/VelvetAccount' } }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '404': { $ref: '#/components/responses/LibraryNotFound' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '409': { $ref: '#/components/responses/UserDataConflict' }
+        '428': { $ref: '#/components/responses/ClearGenerationRequired' }
   /api/v1/libraries/{libraryId}/favorites:
     parameters:
       - $ref: '#/components/parameters/LibraryID'
@@ -10035,6 +10065,9 @@ components:
         ratingsAvailable:
           type: boolean
           description: Whether the personal provider stores the account's own scene ratings (home-rails.v10). Missing or false means hide them.
+        continueHide:
+          type: boolean
+          description: Whether the personal provider can hide scenes from Continue Watching (home-rails.v11).
         syncAvailable:
           type: boolean
           description: Whether the explicitly server-storing user-data provider supports atomic revision/idempotency synchronization (home-rails.v6). Missing means unsupported; never queue device-only data for upload.

@@ -134,6 +134,8 @@ func fixtureRequest(operationID, kind, document, action string) (Request, bool) 
 		return Request{Operation: OpPutResume, At: at}, true
 	case "deleteSceneResume":
 		return Request{Operation: OpDeleteResume}, true
+	case "hideContinueItem":
+		return Request{Operation: OpHideContinue}, true
 	case "putSceneFavorite":
 		return Request{Operation: OpPutFavorite, At: at}, true
 	case "deleteSceneFavorite":

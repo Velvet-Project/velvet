@@ -693,6 +693,10 @@ export type UserDataCapabilities = {
    */
   ratingsAvailable?: boolean;
   /**
+   * Whether the personal provider can hide scenes from Continue Watching (home-rails.v11).
+   */
+  continueHide?: boolean;
+  /**
    * Whether the explicitly server-storing user-data provider supports atomic revision/idempotency synchronization (home-rails.v6). Missing means unsupported; never queue device-only data for upload.
    */
   syncAvailable?: boolean;
@@ -12440,6 +12444,88 @@ export type ListLibraryContinueResponses = {
 
 export type ListLibraryContinueResponse =
   ListLibraryContinueResponses[keyof ListLibraryContinueResponses];
+
+export type HideContinueItemData = {
+  body?: never;
+  headers?: {
+    /**
+     * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+     */
+    'Velvet-API-Version'?: 'v1';
+  };
+  path: {
+    /**
+     * Opaque logical library identifier.
+     */
+    libraryId: string;
+    sceneId: string;
+  };
+  query: {
+    /**
+     * The clear generation of the category this write changes (ClearGenerationCategory), as the client last learned it from GET /api/v1/user-data, a Velvet-Clear-Generations header, or a 409 user_data_erased. The user-data plugin applies the write only while that is the category's current generation, so a write made before a clear can never bring cleared data back: an earlier (or later) generation answers 409 user_data_erased and nothing is written. Missing, it answers 428 clear_generation_required; malformed (not 1 to 15 decimal digits, or given twice), 400 invalid_request. Both are checked before expectedAccount (409 account_mismatch), Account Scope (404) and the plugin.
+     *
+     */
+    clearGeneration: ClearGeneration;
+    /**
+     * The account the client removes these records for (see ExpectedAccount). A shared session can switch account after the client last checked it; when present, Core answers 409 account_mismatch for another account before the user-data plugin is invoked, so nothing of the account now signed in is removed. Omit it to keep the previous behavior.
+     *
+     */
+    expectedAccount?: ExpectedAccount;
+  };
+  url: '/api/v1/libraries/{libraryId}/continue/{sceneId}';
+};
+
+export type HideContinueItemErrors = {
+  /**
+   * The request is invalid.
+   */
+  400: ApiError;
+  /**
+   * A valid OIDC access token or Velvet device token is required.
+   */
+  401: ApiError;
+  /**
+   * The authenticated identity lacks the required user/admin role or device command scope.
+   */
+  403: ApiError;
+  /**
+   * The logical library does not exist.
+   */
+  404: ApiError;
+  /**
+   * account_mismatch: expectedAccount names another account than the authenticated principal; nothing was read or written (see AccountMismatch). user_data_erased: the category was cleared after the write was made; nothing was written, and error.details and the Velvet-Clear-Generations header carry the category and the account's clear generations (see UserDataErased).
+   *
+   */
+  409: ApiError;
+  /**
+   * The requested API version is not supported.
+   */
+  426: ApiError;
+  /**
+   * clear_generation_required: the write did not name the clear generation of the category it changes. Nothing was written; read the generations (GET /api/v1/user-data) and send the write with clearGeneration.
+   *
+   */
+  428: ApiError;
+  /**
+   * The operation failed without exposing internal details.
+   */
+  500: ApiError;
+  /**
+   * The backing service is unavailable.
+   */
+  503: ApiError;
+};
+
+export type HideContinueItemError = HideContinueItemErrors[keyof HideContinueItemErrors];
+
+export type HideContinueItemResponses = {
+  /**
+   * Scene hidden from Continue Watching or the resume point was already absent
+   */
+  204: void;
+};
+
+export type HideContinueItemResponse = HideContinueItemResponses[keyof HideContinueItemResponses];
 
 export type ListLibraryFavoritesData = {
   body?: never;

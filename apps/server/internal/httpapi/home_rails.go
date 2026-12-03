@@ -34,7 +34,8 @@ func (handler *Handler) userDataCapabilities(ctx context.Context) map[string]any
 		"savedSearchesAvailable":          capabilities.SavedSearches,
 		"clipsAvailable":                  capabilities.Clips,
 		"timedActionChoicesAvailable":     capabilities.TimedActionChoices,
-		"ratingsAvailable":                capabilities.Ratings}
+		"ratingsAvailable":                capabilities.Ratings,
+		"continueHide":                    capabilities.ContinueHide}
 }
 
 type sceneResumeResponse struct {
@@ -141,7 +142,7 @@ func (handler *Handler) listLibraryFavorites(response http.ResponseWriter, reque
 }
 
 // getSceneResume reads the caller's unfinished resume point for one scene from
-// the user-data provider over home-rails.v2. A finished point reads as absent.
+// the user-data provider over home-rails.v6 or later. A finished point reads as absent.
 func (handler *Handler) getSceneResume(response http.ResponseWriter, request *http.Request) {
 	principal, ok := handler.requireOIDCHomeRails(response, request)
 	if !ok {
@@ -218,6 +219,26 @@ func (handler *Handler) deleteSceneResume(response http.ResponseWriter, request 
 		return
 	}
 	if _, err := handler.invokeHomeRails(response, request, principal, userdata.Request{Operation: userdata.OpDeleteResume,
+		LibraryID: request.PathValue("libraryId"), SceneID: request.PathValue("sceneId"), ClearGeneration: generation}); err != nil {
+		writeHomeRailError(response, request, err)
+		return
+	}
+	response.WriteHeader(http.StatusNoContent)
+}
+
+func (handler *Handler) hideContinueItem(response http.ResponseWriter, request *http.Request) {
+	principal, ok := handler.requireOIDCHomeRails(response, request)
+	if !ok {
+		return
+	}
+	generation, ok := clearGenerationQuery(response, request)
+	if !ok || !requireExpectedAccount(response, request, principal, queryExpectedAccount(request)) {
+		return
+	}
+	if !handler.requireListedLibrary(response, request, request.PathValue("libraryId")) {
+		return
+	}
+	if _, err := handler.invokeHomeRails(response, request, principal, userdata.Request{Operation: userdata.OpHideContinue,
 		LibraryID: request.PathValue("libraryId"), SceneID: request.PathValue("sceneId"), ClearGeneration: generation}); err != nil {
 		writeHomeRailError(response, request, err)
 		return

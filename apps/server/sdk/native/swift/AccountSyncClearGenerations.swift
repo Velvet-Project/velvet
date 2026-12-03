@@ -41,7 +41,7 @@ public enum AccountSyncCategory: String, Sendable, Codable, CaseIterable {
     /// (feedback `reset` and release-following `erase` are clears).
     public init?(operationId: String, kind: String? = nil, action: String? = nil, operation: String? = nil) {
         switch operationId {
-        case "putSceneResume", "deleteSceneResume": self = .resume
+        case "putSceneResume", "deleteSceneResume", "hideContinueItem": self = .resume
         case "putSceneFavorite", "deleteSceneFavorite": self = .sceneFavorites
         case "putEntityFavorite", "deleteEntityFavorite":
             switch kind {

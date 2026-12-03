@@ -41,7 +41,7 @@ func limitOf(request Request) (string, int) {
 }
 
 // decodeLimitRefusal reads a capacity refusal, if the answer is one: only
-// under home-rails.v8, only for a write limitOf names, naming that write's
+// under home-rails.v8 or later, only for a write limitOf names, naming that write's
 // category and a whole limit from 1 to its bound. It returns nil for any other
 // answer, and an error outside the contract for a malformed refusal.
 func decodeLimitRefusal(payload json.RawMessage, contract string, request Request, generations ClearGenerations) error {
@@ -55,7 +55,7 @@ func decodeLimitRefusal(payload json.RawMessage, contract string, request Reques
 	}
 	invalid := errors.New("user-data limit refusal is outside the contract")
 	category, maximum := limitOf(request)
-	if (contract != ContractV8 && contract != ContractV9 && contract != ContractV10) || category == "" || answer.Category == nil || *answer.Category != category ||
+	if (contract != ContractV8 && contract != ContractV9 && contract != ContractV10 && contract != ContractV11) || category == "" || answer.Category == nil || *answer.Category != category ||
 		generations == nil {
 		return invalid
 	}

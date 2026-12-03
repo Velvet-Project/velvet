@@ -108,6 +108,18 @@ describe('Velvet Server gateway route table', () => {
     expect(route.tier).not.toBe('native');
   });
 
+  it('admits Continue removal for readers within the playback budget', () => {
+    expect(
+      matchGatewayRoute('DELETE', '/api/v1/libraries/library-1/continue/scene-1')
+    ).toMatchObject({
+      tier: 'read',
+      admission: 'playback',
+    });
+    expect(
+      matchGatewayRoute('DELETE', '/api/v1/libraries/library-1/continue/scene%2F1')
+    ).toBeNull();
+  });
+
   it.each([
     // Published, but answered only for native clients the Server authorizes directly.
     ['POST', '/api/v1/libraries/library-1/webhooks/library-change'],

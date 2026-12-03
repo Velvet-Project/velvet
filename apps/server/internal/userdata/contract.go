@@ -32,13 +32,13 @@ import (
 // v6 answer carries 10. ContractV8 adds saved clips and their category,
 // CategoryClips, for 12 total. V9 adds timed-action choices under CategorySettings.
 // V10 adds the account's own scene ratings and their category, CategoryRatings,
-// for 13 total.
+// for 13 total. V11 adds Continue removal under CategoryResume.
 // Each contract is a superset of the
 // one before, but Core sends every operation except OpImport under ContractV6
 // or newer (the guarantee needs the plugin to check every write), choosing the
 // newest the provider declares; a provider without ContractV6 answers
 // ErrUpgradeRequired, reads included, one without ContractV7 answers it for
-// saved searches, one without v8 for clips, one without v9 for timed-action choices, and one without v10 for ratings.
+// saved searches, one without v8 for clips, one without v9 for timed-action choices, one without v10 for ratings, and one without v11 for Continue removal.
 const (
 	PluginID    = "app.velvet.user-data"
 	Resource    = "home-rails"
@@ -52,6 +52,7 @@ const (
 	ContractV8  = "home-rails.v8"
 	ContractV9  = "home-rails.v9"
 	ContractV10 = "home-rails.v10"
+	ContractV11 = "home-rails.v11"
 
 	// DefaultTimeout bounds one interactive user-data call, including waiting
 	// for the provider's concurrency slot.
@@ -135,6 +136,8 @@ const (
 	OpPutRating    = "put_rating"
 	OpDeleteRating = "delete_rating"
 	OpListRatings  = "list_ratings"
+	// home-rails.v11
+	OpHideContinue = "hide_continue"
 )
 
 // Cursor is the keyset position after which a list continues: time

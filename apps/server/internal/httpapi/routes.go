@@ -238,6 +238,7 @@ func (handler *Handler) routeTable() []route {
 		{post, "/api/v1/libraries/{libraryId}/scenes/{sceneId}/rescan", handler.rescanCanonicalScene, administer, versioned},
 		{get, "/api/v1/scenes/resolve", handler.resolveCanonicalSceneAlias, readCatalog, versioned},
 		{get, "/api/v1/libraries/{libraryId}/continue", handler.listLibraryContinue, readCatalog, versioned},
+		{del, "/api/v1/libraries/{libraryId}/continue/{sceneId}", handler.hideContinueItem, readCatalog, versioned},
 		{get, "/api/v1/libraries/{libraryId}/favorites", handler.listLibraryFavorites, readCatalog, versioned},
 		{get, "/api/v1/libraries/{libraryId}/scenes/{sceneId}/resume", handler.getSceneResume, readCatalog, versioned},
 		{put, "/api/v1/libraries/{libraryId}/scenes/{sceneId}/resume", handler.putSceneResume, readCatalog, versioned},
