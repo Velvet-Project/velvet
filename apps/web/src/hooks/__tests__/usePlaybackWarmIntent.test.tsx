@@ -21,6 +21,30 @@ vi.mock('../../platform/velvet/playbackSessions', () => ({
 
 import { usePlaybackWarmIntent } from '../usePlaybackWarmIntent';
 
+const warmableScene = {
+  editions: [
+    {
+      id: 'edition',
+      presentations: [
+        {
+          id: 'presentation',
+          kind: 'flat',
+          projection: 'rectilinear',
+          renditions: [
+            {
+              id: 'default-rendition',
+              width: 1920,
+              height: 1080,
+              videoCodec: 'h264',
+              availability: [{ available: true }],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 const renderWarmIntent = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -69,29 +93,7 @@ describe('usePlaybackWarmIntent player prefetch', () => {
   });
 
   it('warms the chosen presentation with Auto version selection', async () => {
-    mocks.getCanonicalScene.mockResolvedValue({
-      editions: [
-        {
-          id: 'edition',
-          presentations: [
-            {
-              id: 'presentation',
-              kind: 'flat',
-              projection: 'rectilinear',
-              renditions: [
-                {
-                  id: 'default-rendition',
-                  width: 1920,
-                  height: 1080,
-                  videoCodec: 'h264',
-                  availability: [{ available: true }],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    });
+    mocks.getCanonicalScene.mockResolvedValue(warmableScene);
     const { result } = renderWarmIntent();
 
     act(() => result.current.onMouseEnter());
@@ -99,9 +101,31 @@ describe('usePlaybackWarmIntent player prefetch', () => {
       await vi.advanceTimersByTimeAsync(250);
     });
 
+    // The session code loads on the dwell, alongside the scene.
+    await vi.waitFor(() => expect(mocks.warmPlaybackSession).toHaveBeenCalledTimes(1));
     const [sceneId, request] = mocks.warmPlaybackSession.mock.calls[0] ?? [];
     expect(sceneId).toBe('scene-1');
     expect(request).toMatchObject({ editionId: 'edition', presentationId: 'presentation' });
     expect(request.renditionId).toBeUndefined();
+  });
+
+  it('does not warm when the pointer leaves while the scene and session code load', async () => {
+    const scene = Promise.withResolvers<unknown>();
+    mocks.getCanonicalScene.mockReturnValue(scene.promise);
+    const { result } = renderWarmIntent();
+
+    act(() => result.current.onMouseEnter());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+    expect(mocks.getCanonicalScene).toHaveBeenCalledTimes(1);
+    act(() => result.current.onMouseLeave());
+    await act(async () => {
+      scene.resolve(warmableScene);
+      await import('../useCanonicalPlaybackSource');
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    expect(mocks.warmPlaybackSession).not.toHaveBeenCalled();
   });
 });

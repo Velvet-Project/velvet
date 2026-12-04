@@ -10,6 +10,7 @@ import type { PlaybackSurfacePreference } from '../platform/velvet/canonicalPlay
 import {
   acquirePlaybackSession,
   markPlaybackSessionDead,
+  warmPlaybackSession,
 } from '../platform/velvet/playbackSessions';
 import { resolvePlaybackProbeSource } from '../platform/velvet/playbackProbeSource';
 import {
@@ -107,6 +108,24 @@ const toMs = (seconds: number | undefined): number | undefined =>
   seconds !== undefined && Number.isFinite(seconds) && seconds > 0
     ? Math.floor(seconds * 1000)
     : undefined;
+
+/**
+ * Warms the session the hook asks for with the same probe, so a player that opens this source
+ * reuses it. Kept here so pre-intent warming loads the session code as one chunk.
+ */
+export async function warmPlaybackSource(
+  sceneId: string,
+  source: PlaybackProbeSource & { edition: { id: string }; presentation: { id: string } },
+  stillWanted: () => boolean
+): Promise<void> {
+  const request = await prepareBrowserPlaybackRequest(
+    source.edition.id,
+    source.presentation.id,
+    undefined,
+    { source }
+  );
+  if (stillWanted()) warmPlaybackSession(sceneId, request);
+}
 
 export function useCanonicalPlaybackSource({
   sceneId,

@@ -4,7 +4,8 @@ import { useClientPolicy } from '../app/context/ClientPolicyProvider';
 import { useReducedMotion } from '../platform/velvet/webMotionPolicy';
 import { useSharedMediaQuery } from '../hooks/useSharedMediaQuery';
 import ScenePreviewVideo from './ScenePreviewVideo';
-import SceneStreamPreview from './SceneStreamPreview';
+import LazySceneStreamPreview from './LazySceneStreamPreview';
+import { loadSceneStreamPreview } from './playerChunks';
 
 import { GENERATED_CONTENT_URL } from '../platform/velvet/generatedAssetContent';
 import type { PreviewEye } from './scenePreviewSelection';
@@ -60,6 +61,8 @@ export const useSceneCardPreview = (
     setReadyUrl(null);
     setFailed(false);
     if (!active || document.hidden) return;
+    // The hover delay below covers fetching the stream preview's code.
+    if (continuation?.timelineUrl) loadSceneStreamPreview().catch(() => undefined);
     const timeout = window.setTimeout(
       () => setReadyUrl(url || continuation?.timelineUrl || null),
       500
@@ -113,7 +116,7 @@ export const useSceneCardPreview = (
     preview:
       active && readyUrl && !failed ? (
         continuation ? (
-          <SceneStreamPreview {...continuation} onFailure={onFailure} />
+          <LazySceneStreamPreview {...continuation} onFailure={onFailure} />
         ) : url && readyUrl === url ? (
           <ScenePreviewVideo key={url} url={url} onFailure={onFailure} eye={eye} />
         ) : null

@@ -93,7 +93,8 @@ it.each(['mouse', 'focus', 'touch'])('warms only after a short %s dwell', async 
   await act(async () => {
     await vi.advanceTimersByTimeAsync(1);
   });
-  expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(1);
+  // The session code loads on the dwell, alongside the scene.
+  await vi.waitFor(() => expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(1));
   expect(resolveCanonicalPlayback).toHaveBeenCalledWith(
     scene.id,
     expect.objectContaining({

@@ -4,6 +4,7 @@
 type VidstackModule = typeof import('./VidstackVideoPlayer');
 type ConditionalModule = typeof import('./ConditionalVideoPlayer');
 type NativeModule = typeof import('./NativeVideoPlayer');
+type StreamPreviewModule = typeof import('./SceneStreamPreview');
 
 let vidstackPlayer: Promise<VidstackModule> | undefined;
 let conditionalPlayer: Promise<ConditionalModule> | undefined;
@@ -50,6 +51,10 @@ export const loadNativeVideoPlayer = (): Promise<NativeModule> => {
   );
   return nativePlayer;
 };
+
+/** The scrubbed-position stream preview, which cards load on hover. */
+export const loadSceneStreamPreview = (): Promise<StreamPreviewModule> =>
+  import('./SceneStreamPreview');
 
 /** The conditional player module when it has already loaded, so callers can skip Suspense. */
 export const peekConditionalVideoPlayer = (): ConditionalModule | undefined =>
