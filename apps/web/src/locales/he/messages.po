@@ -201,12 +201,12 @@ msgid "{0, plural, one {The server removed # item the app should have removed: a
 msgstr "{0, plural, one {השרת הסיר פריט אחד שהאפליקציה הייתה צריכה להסיר: באג בלקוח שיש לתקן.} two {השרת הסיר שני פריטים שהאפליקציה הייתה צריכה להסיר: באג בלקוח שיש לתקן.} other {השרת הסיר # פריטים שהאפליקציה הייתה צריכה להסיר: באג בלקוח שיש לתקן.}}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1151
+#: src/app/pages/CanonicalSceneDetail.tsx:1184
 msgid "{0} artwork hidden"
 msgstr "הגרפיקה של {0} מוסתרת"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1152
+#: src/app/pages/CanonicalSceneDetail.tsx:1185
 msgid "{0} artwork unavailable"
 msgstr "הגרפיקה של {0} אינה זמינה"
 
@@ -227,7 +227,7 @@ msgstr "{0} פרקים"
 #: src/app/pages/CanonicalEntityDetail.tsx:602
 #: src/app/pages/CanonicalEntityDetail.tsx:609
 #: src/app/pages/CanonicalEntityDetail.tsx:621
-#: src/app/pages/CanonicalSceneDetail.tsx:1163
+#: src/app/pages/CanonicalSceneDetail.tsx:1196
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} cover"
 msgstr "עטיפה של {0}"
@@ -349,7 +349,7 @@ msgid "{0} selected"
 msgstr "{0} נבחרו"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1164
+#: src/app/pages/CanonicalSceneDetail.tsx:1197
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} still"
 msgstr "תמונת סטילס של {0}"
@@ -997,7 +997,7 @@ msgstr "כ-{minutes} דק׳ בקצב הנוכחי"
 msgid "About this performer"
 msgstr "על המבצע הזה"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1352
+#: src/app/pages/CanonicalSceneDetail.tsx:1385
 msgid "About this scene"
 msgstr "אודות הסצנה"
 
@@ -1604,7 +1604,7 @@ msgstr "מסגור גרפיקה"
 msgid "Artwork framing preview"
 msgstr "תצוגה מקדימה של מסגור הגרפיקה"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1156
+#: src/app/pages/CanonicalSceneDetail.tsx:1189
 msgid "Artwork hidden"
 msgstr "הגרפיקה מוסתרת"
 
@@ -1736,7 +1736,7 @@ msgid "Authorization events could not be loaded."
 msgstr "לא ניתן היה לטעון את אירועי ההרשאות."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
-#: src/app/pages/CanonicalSceneDetail.tsx:587
+#: src/app/pages/CanonicalSceneDetail.tsx:631
 #: src/components/SceneVersionMenu.tsx:43
 msgid "Auto"
 msgstr ""
@@ -1870,8 +1870,8 @@ msgstr "חזרה למהדורות"
 msgid "Back to scene"
 msgstr "חזרה לסצנה"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:818
-#: src/app/pages/CanonicalSceneDetail.tsx:856
+#: src/app/pages/CanonicalSceneDetail.tsx:851
+#: src/app/pages/CanonicalSceneDetail.tsx:889
 #: src/platform/router/backOriginLabel.ts:14
 msgid "Back to scenes"
 msgstr "חזרה לסצנות"
@@ -3000,7 +3000,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "לא ניתן היה להעתיק. המזהה המלא הוא {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1365
+#: src/app/pages/CanonicalSceneDetail.tsx:1398
 msgid "Could not load {0}."
 msgstr "לא ניתן היה לטעון {0}."
 
@@ -3014,7 +3014,7 @@ msgstr "לא ניתן היה לטעון את הפעילות ברקע."
 msgid "Could not load galleries."
 msgstr "לא ניתן היה לטעון גלריות."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1326
+#: src/app/pages/CanonicalSceneDetail.tsx:1359
 msgid "Could not load studios."
 msgstr "לא ניתן היה לטעון את האולפנים."
 
@@ -3619,7 +3619,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "כיוון"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1405
+#: src/app/pages/CanonicalSceneDetail.tsx:1438
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "במאי"
@@ -3749,7 +3749,7 @@ msgid "Down"
 msgstr "למטה"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:545
-#: src/app/pages/CanonicalSceneDetail.tsx:1268
+#: src/app/pages/CanonicalSceneDetail.tsx:1301
 msgid "Download"
 msgstr "הורד"
 
@@ -3769,8 +3769,8 @@ msgstr "הורד גיבוי קטלוג"
 msgid "Download items"
 msgstr "הורד פריטים"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1263
-#: src/app/pages/CanonicalSceneDetail.tsx:1264
+#: src/app/pages/CanonicalSceneDetail.tsx:1296
+#: src/app/pages/CanonicalSceneDetail.tsx:1297
 msgid "Download original"
 msgstr "הורד את המקור"
 
@@ -3857,8 +3857,8 @@ msgstr "ביצי פסחא"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:540
 #: src/app/pages/CanonicalEntityDetail.tsx:456
 #: src/app/pages/CanonicalEntityDetail.tsx:842
-#: src/app/pages/CanonicalSceneDetail.tsx:1286
-#: src/app/pages/CanonicalSceneDetail.tsx:1290
+#: src/app/pages/CanonicalSceneDetail.tsx:1319
+#: src/app/pages/CanonicalSceneDetail.tsx:1323
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4904,7 +4904,7 @@ msgstr "קבוצה א"
 msgid "Group B"
 msgstr "קבוצה ב"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:915
+#: src/app/pages/CanonicalSceneDetail.tsx:948
 msgid "groups"
 msgstr "קבוצות"
 
@@ -5451,7 +5451,7 @@ msgstr "IP"
 msgid "It could not be marked seen."
 msgstr "לא ניתן היה לסמן את הכרטיס כנצפה."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:870
+#: src/app/pages/CanonicalSceneDetail.tsx:903
 msgid "It may have been removed, or you may not have access to it."
 msgstr "ייתכן שהיא הוסרה, או שאין לך גישה אליה."
 
@@ -5985,11 +5985,11 @@ msgstr "טוען אנשי קשר..."
 msgid "Loading cover status…"
 msgstr "טוען את מצב העטיפה…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1003
+#: src/app/pages/CanonicalSceneDetail.tsx:1036
 msgid "Loading editor…"
 msgstr "טוען עורך…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1043
+#: src/app/pages/CanonicalSceneDetail.tsx:1076
 #: src/app/pages/SceneMediaDetails.tsx:396
 msgid "Loading file details…"
 msgstr "טוען את פרטי הקובץ…"
@@ -6135,8 +6135,8 @@ msgstr "טוען חיפושים שמורים…"
 msgid "Loading scan history…"
 msgstr "טוען היסטוריית סריקות…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:841
-#: src/app/pages/CanonicalSceneDetail.tsx:846
+#: src/app/pages/CanonicalSceneDetail.tsx:874
+#: src/app/pages/CanonicalSceneDetail.tsx:879
 msgid "Loading scene…"
 msgstr "טוען סצנה…"
 
@@ -7081,7 +7081,7 @@ msgid "Newly verified"
 msgstr "אומתו לאחרונה"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:331
-#: src/app/pages/CanonicalSceneDetail.tsx:1237
+#: src/app/pages/CanonicalSceneDetail.tsx:1270
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7122,7 +7122,7 @@ msgstr "לא נבחרה גרפיקה."
 msgid "No authorization events have been recorded yet."
 msgstr "עדיין לא נרשמו אירועי הרשאה."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1208
+#: src/app/pages/CanonicalSceneDetail.tsx:1241
 msgid "No available rendition is currently connected to this scene."
 msgstr "אין כרגע עיבוד זמין שמחובר לסצנה זו."
 
@@ -7339,7 +7339,7 @@ msgstr "אין עדיין מבצעים."
 msgid "No pinned tags."
 msgstr "אין תגים מוצמדים."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1442
+#: src/app/pages/CanonicalSceneDetail.tsx:1475
 msgid "No playable presentations have been cataloged."
 msgstr "עדיין לא קוטלגו מצגות הניתנות להשמעה."
 
@@ -8137,14 +8137,14 @@ msgstr "דיוקן מבצע"
 msgid "Performer sections"
 msgstr "מקטעי המבצע"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:912
+#: src/app/pages/CanonicalSceneDetail.tsx:945
 msgid "performers"
 msgstr "מבצעים"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:22
 #: src/app/pages/AdminPerformerReview.tsx:39
 #: src/app/pages/CanonicalEntities.tsx:75
-#: src/app/pages/CanonicalSceneDetail.tsx:906
+#: src/app/pages/CanonicalSceneDetail.tsx:939
 #: src/app/pages/Favorites.tsx:75
 #: src/app/pages/Favorites.tsx:526
 #: src/app/pages/Search.tsx:47
@@ -8307,7 +8307,7 @@ msgstr "הפעל עד המסגרת הראשונה"
 msgid "Play VR in {0}"
 msgstr "הפעל VR ב-{0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1089
+#: src/app/pages/CanonicalSceneDetail.tsx:1122
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "השמעה"
@@ -8356,7 +8356,7 @@ msgstr "שלבי ההפעלה של ההפעלה אינם זמינים משרת �
 msgid "Playback transcode"
 msgstr "המרה לניגון"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1206
+#: src/app/pages/CanonicalSceneDetail.tsx:1239
 msgid "Playback unavailable"
 msgstr "ההשמעה אינה זמינה"
 
@@ -8556,7 +8556,7 @@ msgid "Preview video"
 msgstr "תצוגה מקדימה של הסרטון"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:322
-#: src/app/pages/CanonicalSceneDetail.tsx:1237
+#: src/app/pages/CanonicalSceneDetail.tsx:1270
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -9104,7 +9104,7 @@ msgstr "דחה הצעה"
 msgid "Rejected"
 msgstr "נדחה"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:908
+#: src/app/pages/CanonicalSceneDetail.tsx:941
 msgid "Related collections"
 msgstr "אוספים קשורים"
 
@@ -9511,7 +9511,7 @@ msgstr "תהליכי Stash שהוצאו משימוש"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
-#: src/app/pages/CanonicalSceneDetail.tsx:1372
+#: src/app/pages/CanonicalSceneDetail.tsx:1405
 #: src/app/pages/CanonicalScenes.tsx:736
 #: src/components/CanonicalPlaybackPlayer.tsx:317
 #: src/components/CanonicalPlaybackPlayer.tsx:337
@@ -9993,7 +9993,7 @@ msgstr "סורק את {libraryName}"
 msgid "Scanning inventories media; metadata matches and assisted suggestions appear for review."
 msgstr "הסריקה יוצרת מלאי של המדיה; התאמות מטא-נתונים והצעות בסיוע מופיעות לסקירה."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:900
+#: src/app/pages/CanonicalSceneDetail.tsx:933
 msgid "Scene"
 msgstr "סצנה"
 
@@ -11220,7 +11220,7 @@ msgstr "סטודיו"
 msgid "Studio attached: {0}"
 msgstr "אולפן מצורף: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1399
+#: src/app/pages/CanonicalSceneDetail.tsx:1432
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "קוד אולפן"
@@ -11242,14 +11242,14 @@ msgstr "סמל האולפן"
 msgid "Studio sections"
 msgstr "מקטעי האולפן"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:913
+#: src/app/pages/CanonicalSceneDetail.tsx:946
 msgid "studios"
 msgstr "אולפנים"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:23
 #: src/app/pages/admin/performerReview/reviewLabels.ts:95
 #: src/app/pages/CanonicalEntities.tsx:76
-#: src/app/pages/CanonicalSceneDetail.tsx:909
+#: src/app/pages/CanonicalSceneDetail.tsx:942
 #: src/app/pages/Favorites.tsx:77
 #: src/app/pages/Favorites.tsx:567
 #: src/app/pages/Search.tsx:48
@@ -11346,13 +11346,13 @@ msgstr "ברירת המחדל של המערכת"
 msgid "Tag"
 msgstr "תג"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:914
+#: src/app/pages/CanonicalSceneDetail.tsx:947
 msgid "tags"
 msgstr "תגים"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:24
 #: src/app/pages/CanonicalEntities.tsx:77
-#: src/app/pages/CanonicalSceneDetail.tsx:907
+#: src/app/pages/CanonicalSceneDetail.tsx:940
 #: src/app/pages/Favorites.tsx:79
 #: src/app/pages/Favorites.tsx:608
 #: src/app/pages/Search.tsx:49
@@ -12146,11 +12146,11 @@ msgstr "הדיווח הזה נכשל כשהגיע ({failureCode}); אין מה �
 msgid "This scan only retained aggregate file counts. Run a targeted retry after checking that every enabled location is online."
 msgstr "הסריקה הזו שמרה רק ספירות קבצים מצטברות. הפעל ניסיון חוזר ממוקד אחרי שתוודא שכל מיקום מופעל מחובר."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:878
+#: src/app/pages/CanonicalSceneDetail.tsx:911
 msgid "This scene could not be loaded."
 msgstr "לא ניתן היה לטעון את הסצנה הזו."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:868
+#: src/app/pages/CanonicalSceneDetail.tsx:901
 msgid "This scene is unavailable."
 msgstr "הסצנה הזו אינה זמינה."
 
@@ -12690,7 +12690,7 @@ msgstr "העלה קובץ ZIP של ייצוא"
 msgid "Uptime"
 msgstr "זמן פעולה"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1411
+#: src/app/pages/CanonicalSceneDetail.tsx:1444
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "כתובות URL"
