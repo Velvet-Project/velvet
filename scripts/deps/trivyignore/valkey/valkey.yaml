@@ -18,3 +18,10 @@ vulnerabilities:
       has the fix (3.5.10-r0), but the newest Valkey image has not been rebuilt with it yet. Valkey
       uses OpenSSL only for TLS over TCP, never QUIC, and only Velvet Web reaches it, on its private
       network. Remove this entry once the image ships the fixed OpenSSL.
+  - id: CVE-2026-140044
+    expired_at: 2027-01-02
+    statement: >-
+      BusyBox httpd information disclosure in the Valkey image (Alpine 3.24's busybox 1.37.0-r31).
+      Alpine has the fix (1.37.0-r32), but the newest Valkey image has not been rebuilt with it yet.
+      The flaw is only in BusyBox's HTTP daemon, which the Valkey container never runs. Remove this entry once
+      the image ships the fixed busybox.

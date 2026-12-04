@@ -397,3 +397,10 @@ vulnerabilities:
       yet. PostgreSQL uses OpenSSL only for TLS over TCP, never QUIC, and only the Velvet server
       reaches the database, on its private network. Remove this entry once the image ships the fixed
       OpenSSL.
+  - id: CVE-2026-140044
+    expired_at: 2027-01-02
+    statement: >-
+      BusyBox httpd information disclosure in the Postgres 17 image (Alpine 3.24's busybox 1.37.0-r31).
+      Alpine has the fix (1.37.0-r32), but the newest Postgres 17 image has not been rebuilt with it yet.
+      The flaw is only in BusyBox's HTTP daemon, which the database container never runs. Remove this entry once
+      the image ships the fixed busybox.
