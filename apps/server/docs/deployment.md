@@ -3,7 +3,7 @@
 Velvet Server does not require a Velvet-operated cloud service. This page covers the Server-only
 Compose file in `apps/server` (`compose.yaml`): the server with PostgreSQL, ephemeral Valkey, one
 persistent Velvet directory, and one read-only parent media mount. To run Velvet with the Web app,
-use the [root install guide](../../../README.md#install) and [`deploy/compose`](../../../deploy/compose/README.md).
+use the [install guide](../../../docs/install.md) and [`deploy/compose`](../../../deploy/compose/README.md).
 
 ## Start and verify
 

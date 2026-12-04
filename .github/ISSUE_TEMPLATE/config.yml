@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/Velvet-Project/velvet/security/advisories/new
     about: Report vulnerabilities privately, never in a public issue. See SECURITY.md.
   - name: Installation guide
-    url: https://github.com/Velvet-Project/velvet#install
+    url: https://github.com/Velvet-Project/velvet/blob/main/docs/install.md
     about: Install, upgrade or back up Velvet.

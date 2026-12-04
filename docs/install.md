@@ -1,0 +1,190 @@
+# Install Velvet
+
+A step-by-step first install with Docker Compose, plus upgrades, GPUs and backups. The
+[README](../README.md) has the short version.
+
+## Requirements
+
+- **A Linux server** (amd64 or arm64) with Docker Engine and the Docker Compose plugin
+  (`docker compose version` should work).
+- **Your media** in a folder on that server. Velvet only reads it; it never changes or deletes
+  your files.
+- **An OIDC provider.** OIDC (OpenID Connect) is the standard sign-in protocol behind "Sign in
+  with ..." buttons. Velvet has no accounts or passwords of its own: people sign in through a
+  provider you run. There are setup guides for
+  [authentik, Keycloak, Authelia, Pocket ID, Kanidm and Tinyauth](../apps/web/docs/oidc-providers.md).
+- **A reverse proxy with HTTPS**, such as Traefik, Caddy or nginx. A reverse proxy is the program
+  that receives web traffic for your domain, adds HTTPS and passes requests on to Velvet. You need
+  a domain name pointing at it, for example `velvet.example.com`.
+- Optional: a GPU for faster video conversion.
+
+## Install
+
+All commands run on your server.
+
+### 1. Get the files
+
+```sh
+git clone https://github.com/Velvet-Project/velvet.git
+cd velvet
+```
+
+Everything for the install lives in [`deploy/compose`](../deploy/compose/README.md).
+
+### 2. Generate the secrets
+
+```sh
+scripts/generate-secrets.sh
+```
+
+This creates `deploy/compose/.env`, the settings file, from `deploy/compose/.env.example`, and
+fills every secret (passwords and encryption keys) with its own random value. You should see
+`Created .../deploy/compose/.env from .env.example`, a `Generated VELVET_...` line for each secret,
+and a reminder to back the file up.
+
+**Keep `.env` safe.** Only its owner can read it (mode 600). Store a copy somewhere other than the
+server: without `VELVET_BACKUP_ENCRYPTION_KEY` an encrypted backup cannot be restored, and without
+`VELVET_METADATA_CREDENTIAL_KEY` the provider API keys you save cannot be read. The script never
+overwrites a value that is already set, so it is safe to run again.
+
+### 3. Set the basics in `.env`
+
+Open `deploy/compose/.env` in a text editor and set:
+
+| Setting | What to put there |
+| --- | --- |
+| `VELVET_VERSION` | The release to run. Leave it at `v0.2.0-beta.1`. |
+| `VELVET_MEDIA_PATH` | The folder with your videos, for example `/srv/media`. It must already exist. Velvet sees it as `/media`, read-only. |
+| `VELVET_DATA_PATH` | Where Velvet keeps its own data (database, thumbnails, backups), for example `/srv/velvet/data`. |
+| `PUID` and `PGID` | The user and group ID Velvet runs as. That user must be able to read your media. `id -u` and `id -g` print yours. |
+| `VELVET_PUBLIC_URL` | The `https://` address people will open, for example `https://velvet.example.com`. No path, no trailing slash. |
+
+Use absolute paths (starting with `/`), and keep the media and data folders apart: neither may be
+inside the other. Every other setting is explained in the file's comments.
+
+### 4. Set up sign-in
+
+In your OIDC provider, create a new application (often called a "client") for Velvet:
+
+1. Make it a **confidential** client (with a client secret).
+2. Set the **redirect URI** to your public address plus `/auth/callback`, for example
+   `https://velvet.example.com/auth/callback`.
+3. Give each person a `roles` claim: `["admin"]` for administrators, `["user"]` for viewers. It
+   must appear in **both the access token and UserInfo**, and the access token's audience must
+   include the client ID. Keycloak's realm roles (`realm_access.roles`) work too.
+
+Then copy three values into `.env`:
+
+```sh
+VELVET_OIDC_ISSUER=https://auth.example.com/...   # the provider's issuer URL
+VELVET_OIDC_CLIENT_ID=velvet
+VELVET_OIDC_CLIENT_SECRET=...
+```
+
+The [provider guides](../apps/web/docs/oidc-providers.md) give the exact settings for each provider,
+including one setting Kanidm needs (`VELVET_OIDC_OFFLINE_ACCESS=false`).
+
+### 5. Connect your reverse proxy
+
+The web app opens no port on its own. Choose how your reverse proxy reaches it, and set that in
+`.env`:
+
+| Your proxy runs... | Add to `.env` | Point the proxy at |
+| --- | --- | --- |
+| in Docker (for example a Traefik or Caddy container) | `COMPOSE_FILE=compose.yaml:compose.proxy.yaml` and `VELVET_PROXY_NETWORK=<the proxy's Docker network>` | `velvet-web:3000` |
+| directly on the server (for example nginx) | `COMPOSE_FILE=compose.yaml:compose.loopback.yaml` | `http://127.0.0.1:13000` |
+
+In both cases also set `VELVET_WEB_BEHIND_PROXY=true`, so Velvet trusts the client addresses and
+HTTPS information your proxy passes on. The proxy handles HTTPS; between the proxy and Velvet the
+traffic is plain HTTP. `docker network ls` lists the network names.
+
+With the Docker option, keep only the proxy on that network: anything on it can reach the web app
+directly.
+[Reverse proxies and client addresses](../deploy/compose/README.md#client-addresses-behind-a-proxy-or-cdn)
+has ready-made Traefik and nginx settings, and covers CDNs and shared networks.
+
+### 6. Check, download and start
+
+```sh
+cd deploy/compose
+./preflight.sh
+docker compose pull
+docker compose up -d --wait
+```
+
+`./preflight.sh` ends with `Preflight passed: published images v0.2.0-beta.1, ...`; otherwise it
+names the setting to fix. `docker compose up -d --wait` returns once every container is healthy;
+the first start also sets up the database.
+
+`docker compose ps` shows the containers; `docker compose logs velvet-server velvet-web` shows
+their logs. Run every `docker compose` command from `deploy/compose`.
+
+### 7. Open Velvet and add your media
+
+1. Open your public address (for example `https://velvet.example.com`) and sign in as an
+   administrator.
+2. Velvet offers its **first-run plugin setup**: the recommended plugins (including the metadata
+   providers) are preselected, and nothing is installed until you confirm. You can also choose
+   **Later** and install them from **Administration → Plugins**.
+3. Open **Administration** from the **Quick Settings** menu. Velvet starts with one library,
+   **Main Library**; **Create library** adds more.
+4. Under **Library**, open **Add a location**, give it a name, and choose a folder under `/media`
+   (your media folder as Velvet sees it; **Browse server** lists them). Press **Add source**.
+5. Press **Scan** next to the new location. Velvet adds your videos and fingerprints them in the
+   background; **Administration → Scanning** shows the progress.
+
+## After installing
+
+**Metadata providers.** Under **Administration → Metadata providers**, add StashDB, ThePornDB,
+FansDB or TMDB with your own API key from that service. Velvet then matches scenes by fingerprint
+and fills in their details. The provider plugins must be installed (step 7).
+
+**Hardware acceleration (optional).** The standard install uses the CPU only. For an Intel or AMD
+GPU, add `compose.gpu.yaml` to `COMPOSE_FILE` and set `VELVET_RENDER_DEVICE` and
+`VELVET_RENDER_GID`; the comments in [`compose.gpu.yaml`](../deploy/compose/compose.gpu.yaml) show
+how to find both. NVIDIA GPUs use the NVIDIA Container Toolkit instead; see
+[accelerator device access](../apps/server/deploy/compose/accelerators.md). Velvet uses a GPU only
+after testing it, and **Administration → Processing** shows what it found.
+
+**VR headsets and other players (advanced).** Velvet can also serve the DeoVR app on a headset,
+and Jellyfin or Emby players. Both are off in the standard install; read
+[media player sign-in](../apps/web/docs/device-tokens.md) before turning them on.
+
+**Upgrading.**
+
+1. Back up (next section) and read the new release's notes.
+2. Run `git pull` in the `velvet` folder, then set `VELVET_VERSION` in `deploy/compose/.env` to the
+   new release.
+3. Run `scripts/generate-secrets.sh` again; it only adds secrets a new release needs.
+4. From `deploy/compose`: `./preflight.sh`, then `docker compose pull`, then
+   `docker compose up -d --wait`. Velvet updates its database on start.
+
+## Backups and restore
+
+A backup holds the database, the catalog, and the installed plugins with their data. It does not
+hold your media, Velvet-managed originals (add `--include-managed-media`), the thumbnails and
+previews (Velvet makes them again), problem reports, or sensitive plugin data such as People
+Identification's, which has its own protected export. From `deploy/compose`:
+
+```sh
+docker compose run --rm velvet-server backup create 00000000-0000-4000-8000-000000000001 --encrypt
+```
+
+The long ID is the Main Library's, which every installation has. The backup lands in
+`backups/` inside your data folder, encrypted with `VELVET_BACKUP_ENCRYPTION_KEY`. Copy it, and a
+copy of `.env`, off the server.
+
+Restoring takes two steps, `backup plan` and then `backup apply`, and goes into a **new or emptied
+installation**, not over a running one. The plan checks the backup and changes nothing; apply
+needs the exact confirmation the plan prints. See
+[installation backup and restore](../apps/server/docs/deployment.md#installation-backup-and-restore)
+for the full steps.
+
+## Other ways to install
+
+Both cover Velvet Server only (not the web app):
+
+- [Offline bundle](../apps/server/docs/deployment.md#offline-installation-and-upgrade): every image
+  in one archive, for a server without internet access.
+- [Direct Linux install](../apps/server/deploy/systemd/README.md): the server binary under systemd,
+  without containers.

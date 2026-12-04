@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" fill="none" role="img" aria-labelledby="wm-title wm-desc">
+  <title id="wm-title">Velvet wordmark</title>
+  <desc id="wm-desc">The approved curved violet-and-gold velvet V beside ivory uppercase VELVET. Transparent background. Lettering is converted to editable vector outlines, with optical spacing. No font installation, bitmap, or external resource required.</desc>
+  <metadata>Letter outlines: Bodoni 72 Book. Cap height 160; emblem height approximately 224. Ivory #eee4d8. Velvet texture is a procedural SVG filter.</metadata>
+  <defs>
+    <path id="wm-silhouette" d="M145 314C131 311 125 315 130 329C192 486 264 670 367 846C382 872 389 882 397 876C411 865 447 795 475 737C542 599 602 449 654 329C660 315 656 310 642 314C622 318 599 325 568 333C534 342 518 351 504 384C475 452 436 551 397 639C357 550 315 440 287 383C273 352 257 341 224 332C195 324 166 317 145 314Z"/>
+    <clipPath id="wm-clip"><use href="#wm-silhouette"/></clipPath>
+    <!-- Procedural velvet: fine pile modulates the existing purple/gold light,
+         while sparse short fibers catch a subdued violet sheen in the shadows.
+         Frequencies are in artwork coordinates, so the pile scales with the V. -->
+    <filter id="wm-velvet-pile" x="120" y="306" width="544" height="580" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".92 1.08" numOctaves="3" seed="17" result="fine-pile"/>
+      <feColorMatrix in="fine-pile" type="matrix" values="0 1 0 0 0  0 1 0 0 0  0 1 0 0 0  0 0 0 0 1" result="pile-luminance"/>
+      <feComponentTransfer in="pile-luminance" result="pile-contrast">
+        <feFuncR type="gamma" amplitude="1" exponent="1.2" offset="0"/>
+        <feFuncG type="gamma" amplitude="1" exponent="1.2" offset="0"/>
+        <feFuncB type="gamma" amplitude="1" exponent="1.2" offset="0"/>
+      </feComponentTransfer>
+      <feComposite in="SourceGraphic" in2="pile-contrast" operator="arithmetic" k1="1.6" k2=".31" k3="0" k4="0" result="lit-pile"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".19 .48" numOctaves="3" seed="43" result="nap-noise"/>
+      <feColorMatrix in="nap-noise" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1" result="nap-luminance"/>
+      <feComposite in="lit-pile" in2="nap-luminance" operator="arithmetic" k1=".9" k2=".55" k3="0" k4="0" result="soft-nap"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".67 .34" numOctaves="2" seed="31" result="fiber-noise"/>
+      <feColorMatrix in="fiber-noise" type="matrix" values="0 0 0 0 .58  0 0 0 0 .48  0 0 0 0 .7  0 4.5 0 0 -2.5" result="fiber-tips"/>
+      <feComponentTransfer in="fiber-tips" result="soft-fibers">
+        <feFuncA type="linear" slope=".085"/>
+      </feComponentTransfer>
+      <feComposite in="soft-fibers" in2="SourceAlpha" operator="in" result="clipped-fibers"/>
+      <feBlend in="clipped-fibers" in2="soft-nap" mode="screen" result="velvet"/>
+      <feComposite in="velvet" in2="SourceAlpha" operator="in"/>
+    </filter>
+    <linearGradient id="wm-left-surface" x1="225" y1="593" x2="363" y2="540" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#76648c"/>
+      <stop offset=".035" stop-color="#423352"/>
+      <stop offset=".13" stop-color="#21172e"/>
+      <stop offset=".33" stop-color="#0c0815"/>
+      <stop offset=".56" stop-color="#090610"/>
+      <stop offset=".76" stop-color="#1c132a"/>
+      <stop offset=".93" stop-color="#514063"/>
+      <stop offset="1" stop-color="#32253d"/>
+    </linearGradient>
+    <linearGradient id="wm-right-surface" x1="420" y1="546" x2="558" y2="599" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6c577b"/>
+      <stop offset=".09" stop-color="#40304f"/>
+      <stop offset=".27" stop-color="#20162e"/>
+      <stop offset=".53" stop-color="#0a0713"/>
+      <stop offset=".77" stop-color="#0a0712"/>
+      <stop offset=".94" stop-color="#21182e"/>
+      <stop offset="1" stop-color="#4f405e"/>
+    </linearGradient>
+    <radialGradient id="wm-left-crown" cx="0" cy="0" r="1" gradientTransform="translate(237 346) rotate(30) scale(91 40)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#79638f" stop-opacity=".62"/>
+      <stop offset=".45" stop-color="#67517e" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#5a4377" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wm-right-crown" cx="0" cy="0" r="1" gradientTransform="translate(550 347) rotate(-29) scale(108 40)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7a668e" stop-opacity=".51"/>
+      <stop offset=".5" stop-color="#635278" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#5a4377" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wm-left-light" cx="0" cy="0" r="1" gradientTransform="translate(367 611) rotate(72) scale(151 15)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff3d7"/>
+      <stop offset=".14" stop-color="#f4ddbb" stop-opacity=".94"/>
+      <stop offset=".32" stop-color="#d9bb92" stop-opacity=".78"/>
+      <stop offset=".54" stop-color="#b69a7d" stop-opacity=".46"/>
+      <stop offset=".77" stop-color="#9b7d7e" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#8b687c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wm-right-light" cx="0" cy="0" r="1" gradientTransform="translate(422 633) rotate(109) scale(139 15)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff3d6"/>
+      <stop offset=".13" stop-color="#f6deba" stop-opacity=".97"/>
+      <stop offset=".33" stop-color="#d7b88e" stop-opacity=".81"/>
+      <stop offset=".56" stop-color="#b69a7e" stop-opacity=".45"/>
+      <stop offset=".8" stop-color="#967a81" stop-opacity=".13"/>
+      <stop offset="1" stop-color="#8b687c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wm-fold-glow" cx="0" cy="0" r="1" gradientTransform="translate(398 731) rotate(92) scale(117 12)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff8df"/>
+      <stop offset=".15" stop-color="#fce6bf" stop-opacity=".93"/>
+      <stop offset=".34" stop-color="#e6c399" stop-opacity=".63"/>
+      <stop offset=".63" stop-color="#a98679" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#795775" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wm-left-rim" x1="325" y1="481" x2="396" y2="753" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d2b58e" stop-opacity="0"/>
+      <stop offset=".24" stop-color="#f7e3c0" stop-opacity=".55"/>
+      <stop offset=".61" stop-color="#fff1d0" stop-opacity=".94"/>
+      <stop offset=".9" stop-color="#fff9e5"/>
+      <stop offset="1" stop-color="#e4c49a" stop-opacity=".14"/>
+    </linearGradient>
+    <linearGradient id="wm-right-rim" x1="454" y1="524" x2="394" y2="831" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c8ad89" stop-opacity="0"/>
+      <stop offset=".19" stop-color="#f6dfb9" stop-opacity=".57"/>
+      <stop offset=".49" stop-color="#fff4d8"/>
+      <stop offset=".68" stop-color="#fff9df"/>
+      <stop offset=".87" stop-color="#d9bb91" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#8b7384" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wm-edge" x1="393" y1="313" x2="393" y2="878" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a38aba" stop-opacity=".48"/>
+      <stop offset=".22" stop-color="#665079" stop-opacity=".08"/>
+      <stop offset=".78" stop-color="#67527c" stop-opacity=".17"/>
+      <stop offset="1" stop-color="#756087" stop-opacity=".34"/>
+    </linearGradient>
+    <linearGradient id="wm-tip-shade" x1="395" y1="741" x2="395" y2="878" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#080610" stop-opacity="0"/>
+      <stop offset=".71" stop-color="#0a0714" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#110b1c" stop-opacity=".5"/>
+    </linearGradient>
+
+    <path id="wm-letter-V" d="M654 687Q654 679 635 678Q591 677 576.0 665.0Q561 653 545 609L511 516Q388 179 338 -1Q335 -13 328 -13Q320 -13 295 62Q250 199 225 268Q198 344 145 495L97 630Q87 658 75.0 667.5Q63 677 35 678Q2 679 -4.5 680.0Q-11 681 -11 688Q-11 697 9 697H18Q36 697 80.5 695.5Q125 694 144 694Q149 694 182.5 695.5Q216 697 278 697H292Q310 697 310 687Q310 676 274 675L213 673Q192 672 192 660Q192 658 194 652L202 626Q204 618 299 344Q315 297 360 165Q525 632 525 656Q525 680 476 678L445 677Q433 677 433 685Q433 695 463 695Q469 695 497 695Q525 694 538 694H570L636 695Q654 695 654 687Z"/>
+    <path id="wm-letter-E" d="M562 162Q562 158 560.0 113.0Q558 68 558 27V-6Q460 -1 170 -1Q135 -1 101 -2Q67 -2 55 -2H45Q26 -2 26 7Q26 13 32 14Q35 14 70 17Q96 19 101.5 28.0Q107 37 107 75V637Q107 666 98.5 671.5Q90 677 44 677Q28 677 28 686Q28 695 50 695L221 694Q230 694 334 695Q438 695 474 695Q504 695 529 699Q531 656 538 580L542 537Q543 532 543 524Q543 514 534 514Q523 514 518 539Q499 629 456 653Q424 671 288 671H206V378H230Q342 378 366.5 395.0Q391 412 400 494Q402 515 411 515Q422 515 422 497Q422 479 420.0 444.0Q418 409 418 391Q418 284 422 244Q423 234 423 227Q423 214 412 214Q405 214 402.5 222.5Q400 231 394 278Q386 337 345 351Q327 357 251 357H206V21Q426 21 464 30Q530 45 539 158Q541 183 552 183Q562 183 562 162Z"/>
+    <path id="wm-letter-L" d="M555 79Q555 53 552 -7H541Q535 -7 512.0 -5.0Q489 -3 460 -3L44 0Q27 0 27 9Q27 16 54 18Q92 20 99.5 26.5Q107 33 107 64V626Q107 663 99.5 669.0Q92 675 46 675Q27 675 27 686Q27 695 39 695H48Q81 692 179 692Q188 692 214.0 693.5Q240 695 257 695H268Q286 695 286 685Q286 679 280.5 677.5Q275 676 246.0 675.0Q217 674 211.5 665.5Q206 657 206 613V23Q233 22 281 22Q398 22 446.0 34.0Q494 46 511.0 79.0Q528 112 531 168Q532 181 543 181Q556 181 555 166L554 141Q554 139 554 132Q555 125 555 118Z"/>
+    <path id="wm-letter-T" d="M571 517Q571 504 559 504Q547 504 542 530Q540 548 538 566Q531 602 515 627Q494 660 446 669Q415 675 396 674Q349 672 339 671V68Q339 32 358 23Q368 18 414 17Q426 16 426 8Q426 -1 410 -1Q402 -1 396 0Q336 2 311 2Q278 2 249.0 1.0Q220 0 175 0Q152 0 152 8Q152 17 195 18Q226 18 235 31Q240 39 240 72V671Q141 670 117 661Q54 638 43 538Q40 508 29 508Q17 508 17 529Q17 540 18 551L20 574Q23 620 29 695H74L278 692Q314 691 390 693L556 696Q558 640 569 530Q569 527 570.0 522.5Q571 518 571 517Z"/>
+  </defs>
+  <g id="wm-emblem" transform="matrix(.39576 0 0 .39576 -14.26152 -85.47712)">
+  <g clip-path="url(#wm-clip)">
+    <g filter="url(#wm-velvet-pile)">
+    <use href="#wm-silhouette" fill="url(#wm-right-surface)"/>
+    <path d="M120 300H287L397 639C402 674 405 707 398 746L395 888H116Z" fill="url(#wm-left-surface)"/>
+    <use href="#wm-silhouette" fill="url(#wm-left-crown)"/>
+    <use href="#wm-silhouette" fill="url(#wm-right-crown)"/>
+    <use href="#wm-silhouette" fill="url(#wm-left-light)"/>
+    <use href="#wm-silhouette" fill="url(#wm-right-light)"/>
+    <use href="#wm-silhouette" fill="url(#wm-fold-glow)"/>
+    <path d="M324 478C341 532 363 594 379 650C390 687 395 719 396 748C398 721 393 684 384 650C369 594 346 530 324 478Z" fill="url(#wm-left-rim)"/>
+    <path d="M459 518C442 565 420 628 407 680C397 721 394 774 393 834C397 795 398 742 410 683C423 629 445 565 459 518Z" fill="url(#wm-right-rim)"/>
+    <use href="#wm-silhouette" fill="url(#wm-tip-shade)"/>
+    <use href="#wm-silhouette" stroke="url(#wm-edge)" stroke-width="1.5"/>
+    </g>
+  </g>
+  </g>
+  <g id="wm-lettering" transform="translate(309 229) scale(.2279202279 -.2279202279)" fill="#eee4d8" stroke="#eee4d8" stroke-width="2" stroke-linejoin="round">
+    <use href="#wm-letter-V" transform="translate(0 0)"/>
+    <use href="#wm-letter-E" transform="translate(688 0)"/>
+    <use href="#wm-letter-L" transform="translate(1305 0)"/>
+    <use href="#wm-letter-V" transform="translate(1850 0)"/>
+    <use href="#wm-letter-E" transform="translate(2538 0)"/>
+    <use href="#wm-letter-T" transform="translate(3158 0)"/>
+  </g>
+</svg>

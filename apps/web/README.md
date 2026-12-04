@@ -4,7 +4,7 @@ The Web client and its Node gateway. Velvet Server is the authoritative catalog,
 playback service; Web talks to its REST API through the generated SDK. Stash access remains only
 behind the optional [migration bridge](docs/stash-migration-bridge.md).
 
-Install the full stack from the [repository README](../../README.md#install). For a proxy on a
+Install the full stack from the [install guide](../../docs/install.md). For a proxy on a
 shared network, see "Authenticate the proxy hop" in
 [`deploy/compose/README.md`](../../deploy/compose/README.md).
 

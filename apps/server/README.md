@@ -3,7 +3,7 @@
 Velvet Server is the self-hosted library and playback backend for Velvet, a Go service on PostgreSQL. It scans libraries into a canonical scene graph,
 fingerprints and inspects media, resolves metadata from opt-in providers, plans and serves
 playback, and authorizes OIDC users and scoped device tokens. The API is `api/openapi.yaml`. To
-run it with the Web app, see the [repository README](../../README.md#install).
+run it with the Web app, see the [install guide](../../docs/install.md).
 
 ## Run locally
 
