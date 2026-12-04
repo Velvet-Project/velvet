@@ -255,6 +255,9 @@ func (database *Database) drainContentCategoryQueue(ctx context.Context, queue c
 		// A retry may take another row (SKIP LOCKED passes one a writer holds): the row an error is
 		// about is the one its own attempt took (the first attempt's was parked).
 		for attempt := 0; attempt < contentCategoryRetries && contentCategoryRetryable(rowErr) && ctx.Err() == nil; attempt++ {
+			if contentCategoryRowRetrying != nil {
+				contentCategoryRowRetrying(ctx)
+			}
 			var retried []string
 			if retried, rowErr = database.runContentCategoryBatch(ctx, queue, 1, refresh); len(retried) > 0 {
 				ids = retried
@@ -274,6 +277,10 @@ func (database *Database) drainContentCategoryQueue(ctx context.Context, queue c
 	}
 	return processed, parked, nil
 }
+
+// contentCategoryRowRetrying, when set by a test, runs before a row's attempt runs again, so the
+// test can let a competing writer take the row first. Tests that set it must not run in parallel.
+var contentCategoryRowRetrying func(ctx context.Context)
 
 // contentCategoryRetries is how many times a batch that lost a deadlock runs again.
 const contentCategoryRetries = 3
