@@ -31,6 +31,22 @@ is the source for operation names, request parameters, scopes and response field
   [preview selection](../apps/web/src/components/scenePreviewSelection.ts),
   [card tests](../apps/web/src/components/__tests__/CanonicalSceneCard.render.test.tsx).
 
+## Search results
+
+- **Behavior.** Performer rows show the portrait, gender and scene count. Scene rows show the
+  artwork, a hover or focus preview where previews play, the studio and the release month.
+  Draw every row from the search answer; never read each hit's detail to fill it.
+- **Contract.** `GET /libraries/{libraryId}/search` results carry optional `artworkUrl` (scenes,
+  performers, studios, tags, groups), `gender` and `sceneCount` (performers), and `previewUrl`,
+  `studioName` and `releaseDate` (scenes). Each is absent when unknown. `artworkUrl` and
+  `previewUrl` are also absent when the client policy forbids images. `previewUrl` is always a
+  flat clip. Apply blur, motion and Discreet Mode as on scene cards.
+- **Tests.** Cover absent fields from older servers, image policy denial, blur, reduced motion
+  and long names.
+  [Search rows](../apps/web/src/modules/search/components/SceneResultsList.tsx),
+  [search client](../apps/web/src/modules/search/searchClient.ts),
+  [row tests](../apps/web/src/modules/search/components/SearchResultArtwork.test.tsx).
+
 ## Collection
 
 ### Saved searches
@@ -168,6 +184,19 @@ is the source for operation names, request parameters, scopes and response field
   [Web setting](../apps/web/src/components/settings/DiscreetModeSettings.tsx),
   [cover and pause](../apps/web/src/modules/discreet/DiscreetModeGuard.tsx),
   [Web tests](../apps/web/src/modules/discreet/__tests__/DiscreetModeGuard.test.tsx).
+
+### Server name
+
+- **Behavior and decisions.** Where the app shows its name in the top bar, show the server's
+  name when an administrator set one, else the brand. Discreet Mode shows the brand: a server
+  name can identify its owner. Never put the server name in the app switcher title.
+- **Contract.** `GET /system/info` returns optional `serverName` only to a signed-in caller with
+  catalog read access; `name` stays the product name. Administrators read and set it with
+  `GET` and `PUT /admin/server-identity` (at most 64 characters, one line; empty removes it).
+- **Tests.** Check an unset name, a long or right-to-left name, sign-out, and Discreet Mode.
+  [Web top bar](../apps/web/src/components/Layout.tsx),
+  [name hook](../apps/web/src/platform/velvet/serverName.ts),
+  [Web tests](../apps/web/src/platform/velvet/__tests__/serverName.test.tsx).
 
 ## Account safety
 
