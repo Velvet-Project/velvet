@@ -1042,6 +1042,13 @@ export const GATEWAY_ROUTES = Object.freeze(
       noStore: true,
       invalidates: false,
     }),
+    route('GET', '/api/v1/admin/server-identity', { tier: 'admin', query: false, noStore: true }),
+    route('PUT', '/api/v1/admin/server-identity', {
+      tier: 'admin',
+      query: false,
+      noStore: true,
+      invalidates: false,
+    }),
     route('GET', '/api/v1/admin/problem-reports/{reportId}', {
       tier: 'admin',
       params: PROBLEM_REPORT_PARAMS,

@@ -445,6 +445,8 @@ func (handler *Handler) routeTable() []route {
 		{del, "/api/v1/admin/problem-reports", handler.deleteAllProblemReports, administer, versioned},
 		{get, "/api/v1/admin/problem-reports/settings", handler.getProblemReportSettings, administer, versioned},
 		{put, "/api/v1/admin/problem-reports/settings", handler.putProblemReportSettings, administer, versioned},
+		{get, "/api/v1/admin/server-identity", handler.getServerIdentity, administer, versioned},
+		{put, "/api/v1/admin/server-identity", handler.putServerIdentity, administer, versioned},
 		{get, "/api/v1/admin/problem-reports/{reportId}", handler.getProblemReport, administer, versioned},
 		{del, "/api/v1/admin/problem-reports/{reportId}", handler.deleteProblemReport, administer, versioned},
 		{get, "/api/v1/admin/problem-reports/{reportId}/parts/{part}", handler.getProblemReportPart, administer, versioned},

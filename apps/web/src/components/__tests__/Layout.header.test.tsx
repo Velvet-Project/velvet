@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import Layout from '../Layout';
 
 const runtimeConfig = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+const serverName = vi.hoisted(() => ({ current: '' }));
 
 vi.mock('../../app/context/SessionAuthProvider', () => ({
   useSessionAuth: () => ({
@@ -44,6 +45,10 @@ vi.mock('../UnifiedSearch', () => ({
   ),
 }));
 vi.mock('../PersistentMiniPlayerOverlay', () => ({ default: () => null }));
+vi.mock('../../platform/velvet/serverName', () => ({
+  useServerDisplayName: (brandName: string, signedIn: boolean) =>
+    signedIn && serverName.current ? serverName.current : brandName,
+}));
 vi.mock('../../config/runtime', () => ({
   configService: {
     getConfigSync: () => runtimeConfig.current,
@@ -70,6 +75,18 @@ const renderHeader = (overrides: Record<string, unknown>) => {
 };
 
 describe('Layout header branding', () => {
+  it('names the server in place of the app name when an administrator named it', async () => {
+    serverName.current = 'Living room';
+    try {
+      const banner = await renderHeader({ VITE_CUSTOM_APP_NAME: 'Custom' });
+      expect(within(banner).getByText('Living room')).toBeTruthy();
+      expect(within(banner).getByRole('link', { name: 'Living room' })).toBeTruthy();
+      expect(within(banner).queryByText('Custom')).toBeNull();
+    } finally {
+      serverName.current = '';
+    }
+  });
+
   it('falls back to Velvet instead of the legacy STASH name', async () => {
     const banner = await renderHeader({ VITE_APP_NAME: '' });
 

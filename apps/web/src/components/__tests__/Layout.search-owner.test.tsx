@@ -24,6 +24,9 @@ vi.mock('../../modules/search/searchClient', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../modules/search/searchClient')>()),
   fetchSearchSuggestions,
 }));
+vi.mock('../../platform/velvet/serverName', () => ({
+  useServerDisplayName: (brandName: string) => brandName,
+}));
 vi.mock('../../config/runtime', () => ({
   configService: {
     getConfigSync: () => ({ VITE_APP_NAME: 'Velvet', VITE_DISABLE_AUTH: 'false' }),

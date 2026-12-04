@@ -19,7 +19,7 @@ var optionalDependencies = map[string]bool{
 	"DeviceDownloads":      true,
 	"Releases":             true, "Subtitles": true, "LocalMetadata": true, "Extensions": true, "HomeRails": true, "MetadataInterest": true, "PlaybackCancellation": true, "PluginSetup": true, "Streaming": true, "PlaybackDemand": true, "HardwareStall": true, "GPUQuarantine": true,
 	"DeviceCredentials": true, "OIDCLogoutTokens": true, "MediaRuntime": true,
-	"ProblemReports": true, "ServerErrors": true, "ScrubberPriority": true,
+	"ProblemReports": true, "ServerErrors": true, "ScrubberPriority": true, "ServerIdentity": true,
 }
 
 func TestNewRejectsABundleMissingAnyRequiredDependency(t *testing.T) {

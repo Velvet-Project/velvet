@@ -723,6 +723,8 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		// their server snapshot reads, in memory only.
 		ProblemReports: database,
 		ServerErrors:   problemreports.NewErrorRing(),
+		// The administrator-set server name.
+		ServerIdentity: database,
 	}
 	if extensionRegistry != nil {
 		deps.Extensions = extensionRegistry

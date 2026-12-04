@@ -355,7 +355,7 @@ msgid "{0} still"
 msgstr "{0} の静止画"
 
 #. placeholder {0}: count.data
-#: src/app/pages/Admin.tsx:105
+#: src/app/pages/Admin.tsx:108
 msgid "{0} waiting"
 msgstr "{0} 件が保留中"
 
@@ -1065,7 +1065,7 @@ msgstr "現在アクティブです"
 msgid "Active only (exclude deceased)"
 msgstr "現役のみ (故人を除く)"
 
-#: src/app/pages/Admin.tsx:66
+#: src/app/pages/Admin.tsx:68
 #: src/app/pages/admin/JobOperationsAdmin.tsx:208
 msgid "Activity"
 msgstr "アクティビティ"
@@ -1218,8 +1218,8 @@ msgstr "フレーミングを調整します。元の画像は保持されます
 msgid "Admin → Plugins"
 msgstr "管理 → プラグイン"
 
-#: src/app/pages/Admin.tsx:220
-#: src/app/pages/Admin.tsx:231
+#: src/app/pages/Admin.tsx:223
+#: src/app/pages/Admin.tsx:234
 #: src/app/pages/AdminPerformerReview.tsx:35
 #: src/components/MobileMoreSheet.tsx:110
 #: src/components/QuickSettingsDropdown.tsx:147
@@ -1230,12 +1230,12 @@ msgstr "管理"
 msgid "Administration → Libraries"
 msgstr "管理 → ライブラリ"
 
-#: src/app/pages/Admin.tsx:300
+#: src/app/pages/Admin.tsx:303
 msgid "Administration content"
 msgstr "管理コンテンツ"
 
-#: src/app/pages/Admin.tsx:77
-#: src/app/pages/Admin.tsx:438
+#: src/app/pages/Admin.tsx:80
+#: src/app/pages/Admin.tsx:448
 msgid "Advanced"
 msgstr "詳細設定"
 
@@ -2550,7 +2550,7 @@ msgstr "保存したいコンテンツのブックマークアイコンをクリ
 msgid "Client"
 msgstr "クライアント"
 
-#: src/app/pages/Admin.tsx:70
+#: src/app/pages/Admin.tsx:72
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:121
 msgid "Client policy"
 msgstr "クライアントポリシー"
@@ -3018,6 +3018,10 @@ msgstr "ギャラリーを読み込めませんでした。"
 msgid "Could not load studios."
 msgstr "スタジオを読み込めませんでした。"
 
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:42
+msgid "Could not load the server name."
+msgstr ""
+
 #: src/components/ExternalPlaybackActions.tsx:89
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "外部再生を準備できませんでした。Web 再生を使用するか、もう一度お試しください。"
@@ -3036,6 +3040,10 @@ msgstr "このシーンを「視聴を続ける」に戻せませんでした。
 #: src/components/BackgroundTaskMonitor.tsx:445
 msgid "Could not save processing settings. Try again."
 msgstr "処理の設定を保存できませんでした。もう一度お試しください。"
+
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:92
+msgid "Could not save the server name. Use one line without control characters."
+msgstr ""
 
 #: src/components/ExternalPlaybackActions.tsx:116
 msgid "Could not stop external playback. Try again; the link will expire automatically."
@@ -3560,7 +3568,7 @@ msgstr "デバイスの種類"
 msgid "Devices & sync"
 msgstr "デバイスと同期"
 
-#: src/app/pages/Admin.tsx:440
+#: src/app/pages/Admin.tsx:450
 msgid "Diagnostics and bulk review tools for unusual maintenance work."
 msgstr "通常とは異なるメンテナンス作業のための診断ツールと一括レビューツール。"
 
@@ -4292,7 +4300,7 @@ msgstr "新しいデフォルトのコントロールと再生 UX を備えた�
 msgid "Featured"
 msgstr "注目"
 
-#: src/app/pages/Admin.tsx:64
+#: src/app/pages/Admin.tsx:66
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:113
 msgid "Featured categories"
 msgstr "注目のカテゴリー"
@@ -5215,7 +5223,7 @@ msgstr "画像"
 msgid "Images · never receives the API key"
 msgstr "画像 · API キーを受け取ることはありません"
 
-#: src/app/pages/Admin.tsx:65
+#: src/app/pages/Admin.tsx:67
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:967
 msgid "Import / export"
 msgstr "インポート / エクスポート"
@@ -5787,7 +5795,7 @@ msgstr "少しずつ処理で GPU を使用する"
 msgid "Libraries could not be loaded."
 msgstr "ライブラリを読み込めませんでした。"
 
-#: src/app/pages/Admin.tsx:54
+#: src/app/pages/Admin.tsx:56
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:116
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:984
 #: src/app/pages/admin/JobOperationsAdmin.tsx:216
@@ -5929,7 +5937,7 @@ msgstr "読み込み中"
 msgid "Loading activity…"
 msgstr "アクティビティを読み込み中…"
 
-#: src/app/pages/Admin.tsx:193
+#: src/app/pages/Admin.tsx:196
 msgid "Loading administration…"
 msgstr "管理を読み込み中…"
 
@@ -6077,7 +6085,7 @@ msgstr "再生開始ステージをロード中…"
 msgid "Loading player…"
 msgstr "プレーヤーを読み込んでいます…"
 
-#: src/app/pages/Admin.tsx:411
+#: src/app/pages/Admin.tsx:414
 #: src/app/pages/admin/PluginsAdmin.tsx:176
 msgid "Loading plugins…"
 msgstr "プラグインを読み込み中…"
@@ -6086,7 +6094,7 @@ msgstr "プラグインを読み込み中…"
 msgid "Loading possible same performers…"
 msgstr "同一の可能性がある出演者を読み込み中…"
 
-#: src/app/pages/Admin.tsx:402
+#: src/app/pages/Admin.tsx:405
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:642
 msgid "Loading problem reports…"
 msgstr "問題レポートを読み込み中…"
@@ -6169,9 +6177,10 @@ msgstr "リストをロードしています..."
 msgid "Loading..."
 msgstr "読み込み中..."
 
-#: src/app/pages/Admin.tsx:417
-#: src/app/pages/Admin.tsx:424
-#: src/app/pages/Admin.tsx:431
+#: src/app/pages/Admin.tsx:420
+#: src/app/pages/Admin.tsx:427
+#: src/app/pages/Admin.tsx:434
+#: src/app/pages/Admin.tsx:441
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:46
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:197
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:137
@@ -6183,6 +6192,7 @@ msgstr "読み込み中..."
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:313
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:346
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:722
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:54
 #: src/app/pages/AdminPerformerReview.tsx:79
 #: src/app/pages/CanonicalEntities.tsx:95
 #: src/app/pages/CanonicalEntities.tsx:445
@@ -6264,7 +6274,7 @@ msgstr "{libraryName} の場所"
 msgid "Locations in this library could not be loaded."
 msgstr "このライブラリの場所を読み込めませんでした。"
 
-#: src/components/Layout.tsx:268
+#: src/components/Layout.tsx:273
 msgid "Log out"
 msgstr "ログアウト"
 
@@ -6387,7 +6397,7 @@ msgstr "プラグインの有効化と未完了の呼び出しを管理"
 msgid "Manage plugins in Administration"
 msgstr "管理画面でプラグインを管理"
 
-#: src/app/pages/Admin.tsx:223
+#: src/app/pages/Admin.tsx:226
 msgid "Manage the server and the media locations it owns."
 msgstr "サーバーと、サーバーが管理するメディアの場所を管理します。"
 
@@ -6550,7 +6560,7 @@ msgstr "メディアプレーヤー"
 msgid "Media player tokens"
 msgstr "メディアプレーヤートークン"
 
-#: src/app/pages/Admin.tsx:76
+#: src/app/pages/Admin.tsx:78
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:52
 msgid "Media players"
 msgstr "メディアプレーヤー"
@@ -6658,7 +6668,7 @@ msgstr "メタデータプロバイダーのエラー"
 msgid "Metadata provider unavailable"
 msgstr "メタデータプロバイダーを利用できません"
 
-#: src/app/pages/Admin.tsx:59
+#: src/app/pages/Admin.tsx:61
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1088
 #: src/components/EntityMetadataRefresh.tsx:1290
 msgid "Metadata providers"
@@ -6885,6 +6895,7 @@ msgstr "私のコレクション"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:226
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:229
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:61
 #: src/app/pages/CanonicalEntities.tsx:524
 #: src/app/pages/CanonicalPerformerEdit.tsx:142
 #: src/app/pages/Galleries.tsx:295
@@ -7771,7 +7782,7 @@ msgstr "その出演者を開く"
 msgid "Open the player to continue. If it does not launch, you can still play here in Velvet."
 msgstr "続行するにはプレーヤーを開いてください。起動しない場合でも、ここ Velvet で再生できます。"
 
-#: src/app/pages/Admin.tsx:367
+#: src/app/pages/Admin.tsx:370
 msgid "Open the review queue"
 msgstr "確認キューを開く"
 
@@ -8067,7 +8078,7 @@ msgstr "人物とタグ"
 msgid "People can send a report from Settings → Help in their app. Turned off, no app offers it."
 msgstr "利用者はアプリの「設定 → ヘルプ」からレポートを送信できます。オフにすると、どのアプリにも表示されません。"
 
-#: src/app/pages/Admin.tsx:73
+#: src/app/pages/Admin.tsx:75
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:222
 msgid "People Identification"
 msgstr "人物識別"
@@ -8089,7 +8100,7 @@ msgstr "パーセンタイルは、ジャーニーに少なくとも 5 つのサ
 msgid "Perceptual fingerprint"
 msgstr "知覚フィンガープリント"
 
-#: src/app/pages/Admin.tsx:67
+#: src/app/pages/Admin.tsx:69
 #: src/app/pages/admin/PerformanceAdmin.tsx:118
 msgid "Performance"
 msgstr "パフォーマンス"
@@ -8413,7 +8424,7 @@ msgstr "プラグインストレージ"
 msgid "Plugin update awaiting approval"
 msgstr "プラグインの更新が承認待ちです"
 
-#: src/app/pages/Admin.tsx:69
+#: src/app/pages/Admin.tsx:71
 #: src/app/pages/admin/PluginsAdmin.tsx:157
 msgid "Plugins"
 msgstr "プラグイン"
@@ -8442,8 +8453,8 @@ msgstr "ポートレートの品質の確認が必要です"
 msgid "Positive values send motion earlier. Saved on this device only."
 msgstr "正の値にすると動きを早めに送ります。このデバイスにのみ保存されます。"
 
-#: src/app/pages/Admin.tsx:63
-#: src/app/pages/Admin.tsx:357
+#: src/app/pages/Admin.tsx:65
+#: src/app/pages/Admin.tsx:360
 #: src/app/pages/AdminPerformerReview.tsx:41
 msgid "Possible same performers"
 msgstr "同一の可能性がある出演者"
@@ -8576,7 +8587,7 @@ msgstr "プローブ"
 msgid "probe failed"
 msgstr "プローブ失敗"
 
-#: src/app/pages/Admin.tsx:68
+#: src/app/pages/Admin.tsx:70
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:633
 msgid "Problem reports"
 msgstr "問題レポート"
@@ -8585,7 +8596,7 @@ msgstr "問題レポート"
 msgid "Problem reports couldn't be loaded."
 msgstr "問題レポートを読み込めませんでした。"
 
-#: src/app/pages/Admin.tsx:56
+#: src/app/pages/Admin.tsx:58
 msgid "Processing"
 msgstr "処理"
 
@@ -9562,7 +9573,7 @@ msgstr "現在の復旧の証跡を確認し、保持された効果を了承し
 msgid "Review event delivery gap"
 msgstr "イベント配信の欠落を確認"
 
-#: src/app/pages/Admin.tsx:62
+#: src/app/pages/Admin.tsx:64
 msgid "Review inbox"
 msgstr "レビューの受信箱"
 
@@ -9757,6 +9768,7 @@ msgstr "サンプル"
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:323
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:164
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:175
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:87
 #: src/components/SaveClipDialog.tsx:110
 #: src/components/SaveSearchButton.tsx:128
 msgid "Save"
@@ -9851,6 +9863,7 @@ msgstr "コレクションに保存"
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:166
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:177
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:205
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:89
 #: src/components/PerformerBodyFields.tsx:161
 msgid "Saved"
 msgstr "保存されました"
@@ -9961,7 +9974,7 @@ msgstr "この場所だけをスキャン"
 msgid "Scanner"
 msgstr "スキャナー"
 
-#: src/app/pages/Admin.tsx:55
+#: src/app/pages/Admin.tsx:57
 msgid "Scanning"
 msgstr "スキャン"
 
@@ -10338,8 +10351,8 @@ msgstr "{name} を選択"
 msgid "Select {source} artwork {number}"
 msgstr "{source} のアートワーク {number} を選択"
 
-#: src/app/pages/Admin.tsx:325
-#: src/app/pages/Admin.tsx:375
+#: src/app/pages/Admin.tsx:328
+#: src/app/pages/Admin.tsx:378
 msgid "Select a library in Library first."
 msgstr "先にライブラリでライブラリを選択してください。"
 
@@ -10478,6 +10491,10 @@ msgstr "分離中…"
 msgid "Separation threshold"
 msgstr "分離のしきい値"
 
+#: src/app/pages/Admin.tsx:79
+msgid "Server"
+msgstr ""
+
 #: src/components/DevicePairingPanel.tsx:115
 msgid "Server address"
 msgstr "サーバーアドレス"
@@ -10489,6 +10506,10 @@ msgstr "このクライアントのサーバーエラー"
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:636
 msgid "Server folder"
 msgstr "サーバーフォルダー"
+
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:35
+msgid "Server name"
+msgstr ""
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:188
 msgid "Server p75"
@@ -10745,6 +10766,10 @@ msgstr "署名者: {signer}"
 msgid "Signed by an untrusted identity: {signer}"
 msgstr "信頼されていない ID による署名: {signer}"
 
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:38
+msgid "Signed-in apps show this name in place of the app name. Leave it empty to show the app name. It is never shown before sign-in or in discreet mode."
+msgstr ""
+
 #: src/app/pages/Login.tsx:103
 msgid "Signing you in"
 msgstr "サインインする"
@@ -10769,7 +10794,7 @@ msgstr "冒頭のスキップ"
 msgid "Skip tiles that overlap (%)"
 msgstr "重なるタイルをスキップ (%)"
 
-#: src/components/Layout.tsx:194
+#: src/components/Layout.tsx:197
 msgid "Skip to main content"
 msgstr "メインコンテンツにスキップ"
 
@@ -11771,7 +11796,7 @@ msgstr "レポートを送信できませんでした。内容は失われてい
 msgid "The reports couldn't be deleted."
 msgstr "レポートを消去できませんでした。"
 
-#: src/app/pages/Admin.tsx:360
+#: src/app/pages/Admin.tsx:363
 msgid "The review queue has its own page under Performers → Review."
 msgstr "確認キューには「出演者 → 確認」に専用ページがあります。"
 
@@ -12389,6 +12414,7 @@ msgstr "別の検索をお試しください。"
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:156
 #: src/app/pages/admin/PerformanceAdmin.tsx:147
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:141
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:48
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:74
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:132
 #: src/app/pages/CanonicalEntities.tsx:453
@@ -12675,6 +12701,10 @@ msgstr "{0} を使用"
 #: src/platform/admin/pluginSourcesApi.ts:119
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "有効なプラグインインデックスの公開 HTTPS URL を使用してください。"
+
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:77
+msgid "Use at most {SERVER_NAME_MAX_LENGTH} characters."
+msgstr ""
 
 #: src/components/SceneArtworkPicker.tsx:126
 msgid "Use automatic cover"

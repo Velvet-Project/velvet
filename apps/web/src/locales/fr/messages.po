@@ -355,7 +355,7 @@ msgid "{0} still"
 msgstr "Image fixe de {0}"
 
 #. placeholder {0}: count.data
-#: src/app/pages/Admin.tsx:105
+#: src/app/pages/Admin.tsx:108
 msgid "{0} waiting"
 msgstr "{0} en attente"
 
@@ -1065,7 +1065,7 @@ msgstr "Actif maintenant"
 msgid "Active only (exclude deceased)"
 msgstr "Actifs uniquement (sans les personnes décédées)"
 
-#: src/app/pages/Admin.tsx:66
+#: src/app/pages/Admin.tsx:68
 #: src/app/pages/admin/JobOperationsAdmin.tsx:208
 msgid "Activity"
 msgstr "Activité"
@@ -1218,8 +1218,8 @@ msgstr "Ajustez le cadrage. L’image d’origine est conservée."
 msgid "Admin → Plugins"
 msgstr "Administration → Plugins"
 
-#: src/app/pages/Admin.tsx:220
-#: src/app/pages/Admin.tsx:231
+#: src/app/pages/Admin.tsx:223
+#: src/app/pages/Admin.tsx:234
 #: src/app/pages/AdminPerformerReview.tsx:35
 #: src/components/MobileMoreSheet.tsx:110
 #: src/components/QuickSettingsDropdown.tsx:147
@@ -1230,12 +1230,12 @@ msgstr "Administration"
 msgid "Administration → Libraries"
 msgstr "Administration → Bibliothèques"
 
-#: src/app/pages/Admin.tsx:300
+#: src/app/pages/Admin.tsx:303
 msgid "Administration content"
 msgstr "Contenu d’administration"
 
-#: src/app/pages/Admin.tsx:77
-#: src/app/pages/Admin.tsx:438
+#: src/app/pages/Admin.tsx:80
+#: src/app/pages/Admin.tsx:448
 msgid "Advanced"
 msgstr "Avancé"
 
@@ -2550,7 +2550,7 @@ msgstr "Cliquez sur l'icône de signet sur le contenu que vous souhaitez enregis
 msgid "Client"
 msgstr "Client"
 
-#: src/app/pages/Admin.tsx:70
+#: src/app/pages/Admin.tsx:72
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:121
 msgid "Client policy"
 msgstr "Politique client"
@@ -3018,6 +3018,10 @@ msgstr "Impossible de charger les galeries."
 msgid "Could not load studios."
 msgstr "Impossible de charger les studios."
 
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:42
+msgid "Could not load the server name."
+msgstr ""
+
 #: src/components/ExternalPlaybackActions.tsx:89
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "Impossible de préparer la lecture externe. Utilisez la lecture Web ou réessayez."
@@ -3036,6 +3040,10 @@ msgstr "Impossible de rétablir cette scène dans « Continuer à regarder »."
 #: src/components/BackgroundTaskMonitor.tsx:445
 msgid "Could not save processing settings. Try again."
 msgstr "Impossible d’enregistrer les paramètres de traitement. Réessayez."
+
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:92
+msgid "Could not save the server name. Use one line without control characters."
+msgstr ""
 
 #: src/components/ExternalPlaybackActions.tsx:116
 msgid "Could not stop external playback. Try again; the link will expire automatically."
@@ -3560,7 +3568,7 @@ msgstr "Type d’appareil"
 msgid "Devices & sync"
 msgstr "Appareils et synchronisation"
 
-#: src/app/pages/Admin.tsx:440
+#: src/app/pages/Admin.tsx:450
 msgid "Diagnostics and bulk review tools for unusual maintenance work."
 msgstr "Outils de diagnostic et d’examen groupé pour les opérations de maintenance inhabituelles."
 
@@ -4292,7 +4300,7 @@ msgstr "Lecteur riche en fonctionnalités avec les nouvelles commandes par défa
 msgid "Featured"
 msgstr "À la une"
 
-#: src/app/pages/Admin.tsx:64
+#: src/app/pages/Admin.tsx:66
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:113
 msgid "Featured categories"
 msgstr "Catégories à la une"
@@ -5215,7 +5223,7 @@ msgstr "Images"
 msgid "Images · never receives the API key"
 msgstr "Images · ne reçoit jamais la clé API"
 
-#: src/app/pages/Admin.tsx:65
+#: src/app/pages/Admin.tsx:67
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:967
 msgid "Import / export"
 msgstr "Importer/exporter"
@@ -5787,7 +5795,7 @@ msgstr "Autoriser le goutte-à-goutte à utiliser le GPU"
 msgid "Libraries could not be loaded."
 msgstr "Les bibliothèques n'ont pas pu être chargées."
 
-#: src/app/pages/Admin.tsx:54
+#: src/app/pages/Admin.tsx:56
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:116
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:984
 #: src/app/pages/admin/JobOperationsAdmin.tsx:216
@@ -5929,7 +5937,7 @@ msgstr "Chargement"
 msgid "Loading activity…"
 msgstr "Chargement de l’activité…"
 
-#: src/app/pages/Admin.tsx:193
+#: src/app/pages/Admin.tsx:196
 msgid "Loading administration…"
 msgstr "Chargement de l’administration…"
 
@@ -6077,7 +6085,7 @@ msgstr "Chargement des étapes de démarrage de la lecture…"
 msgid "Loading player…"
 msgstr "Chargement du lecteur…"
 
-#: src/app/pages/Admin.tsx:411
+#: src/app/pages/Admin.tsx:414
 #: src/app/pages/admin/PluginsAdmin.tsx:176
 msgid "Loading plugins…"
 msgstr "Chargement des plugins…"
@@ -6086,7 +6094,7 @@ msgstr "Chargement des plugins…"
 msgid "Loading possible same performers…"
 msgstr "Chargement des interprètes peut-être identiques…"
 
-#: src/app/pages/Admin.tsx:402
+#: src/app/pages/Admin.tsx:405
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:642
 msgid "Loading problem reports…"
 msgstr "Chargement des rapports de problème…"
@@ -6169,9 +6177,10 @@ msgstr "Chargement de vos listes..."
 msgid "Loading..."
 msgstr "Chargement..."
 
-#: src/app/pages/Admin.tsx:417
-#: src/app/pages/Admin.tsx:424
-#: src/app/pages/Admin.tsx:431
+#: src/app/pages/Admin.tsx:420
+#: src/app/pages/Admin.tsx:427
+#: src/app/pages/Admin.tsx:434
+#: src/app/pages/Admin.tsx:441
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:46
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:197
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:137
@@ -6183,6 +6192,7 @@ msgstr "Chargement..."
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:313
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:346
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:722
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:54
 #: src/app/pages/AdminPerformerReview.tsx:79
 #: src/app/pages/CanonicalEntities.tsx:95
 #: src/app/pages/CanonicalEntities.tsx:445
@@ -6264,7 +6274,7 @@ msgstr "Emplacements dans {libraryName}"
 msgid "Locations in this library could not be loaded."
 msgstr "Les emplacements de cette bibliothèque n’ont pas pu être chargés."
 
-#: src/components/Layout.tsx:268
+#: src/components/Layout.tsx:273
 msgid "Log out"
 msgstr "Se déconnecter"
 
@@ -6387,7 +6397,7 @@ msgstr "Gérer l’activation des plugins et les appels inachevés"
 msgid "Manage plugins in Administration"
 msgstr "Gérer les plugins dans Administration"
 
-#: src/app/pages/Admin.tsx:223
+#: src/app/pages/Admin.tsx:226
 msgid "Manage the server and the media locations it owns."
 msgstr "Gérez le serveur et les emplacements de médias qu’il possède."
 
@@ -6550,7 +6560,7 @@ msgstr "Lecteur multimédia"
 msgid "Media player tokens"
 msgstr "Jetons de lecteur multimédia"
 
-#: src/app/pages/Admin.tsx:76
+#: src/app/pages/Admin.tsx:78
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:52
 msgid "Media players"
 msgstr "Lecteurs multimédias"
@@ -6658,7 +6668,7 @@ msgstr "Erreurs des fournisseurs de métadonnées"
 msgid "Metadata provider unavailable"
 msgstr "Fournisseur de métadonnées indisponible"
 
-#: src/app/pages/Admin.tsx:59
+#: src/app/pages/Admin.tsx:61
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1088
 #: src/components/EntityMetadataRefresh.tsx:1290
 msgid "Metadata providers"
@@ -6885,6 +6895,7 @@ msgstr "Ma collection"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:226
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:229
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:61
 #: src/app/pages/CanonicalEntities.tsx:524
 #: src/app/pages/CanonicalPerformerEdit.tsx:142
 #: src/app/pages/Galleries.tsx:295
@@ -7771,7 +7782,7 @@ msgstr "Ouvrir cet interprète"
 msgid "Open the player to continue. If it does not launch, you can still play here in Velvet."
 msgstr "Ouvrez le lecteur pour continuer. S'il ne se lance pas, vous pouvez toujours jouer ici dans Velvet."
 
-#: src/app/pages/Admin.tsx:367
+#: src/app/pages/Admin.tsx:370
 msgid "Open the review queue"
 msgstr "Ouvrir la file de vérification"
 
@@ -8067,7 +8078,7 @@ msgstr "Personnes et balises"
 msgid "People can send a report from Settings → Help in their app. Turned off, no app offers it."
 msgstr "Les utilisateurs peuvent envoyer un rapport depuis Paramètres → Aide dans leur application. Désactivé, aucune application ne le propose."
 
-#: src/app/pages/Admin.tsx:73
+#: src/app/pages/Admin.tsx:75
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:222
 msgid "People Identification"
 msgstr "Identification des personnes"
@@ -8089,7 +8100,7 @@ msgstr "Les percentiles apparaissent dès qu'un parcours comporte au moins cinq 
 msgid "Perceptual fingerprint"
 msgstr "Empreinte digitale perceptuelle"
 
-#: src/app/pages/Admin.tsx:67
+#: src/app/pages/Admin.tsx:69
 #: src/app/pages/admin/PerformanceAdmin.tsx:118
 msgid "Performance"
 msgstr "Performances"
@@ -8413,7 +8424,7 @@ msgstr "Stockage des plugins"
 msgid "Plugin update awaiting approval"
 msgstr "Mise à jour du plugin en attente d’approbation"
 
-#: src/app/pages/Admin.tsx:69
+#: src/app/pages/Admin.tsx:71
 #: src/app/pages/admin/PluginsAdmin.tsx:157
 msgid "Plugins"
 msgstr "Plugins"
@@ -8442,8 +8453,8 @@ msgstr "La qualité du portrait doit être revue"
 msgid "Positive values send motion earlier. Saved on this device only."
 msgstr "Les valeurs positives envoient le mouvement plus tôt. Enregistré sur cet appareil uniquement."
 
-#: src/app/pages/Admin.tsx:63
-#: src/app/pages/Admin.tsx:357
+#: src/app/pages/Admin.tsx:65
+#: src/app/pages/Admin.tsx:360
 #: src/app/pages/AdminPerformerReview.tsx:41
 msgid "Possible same performers"
 msgstr "Interprètes peut-être identiques"
@@ -8576,7 +8587,7 @@ msgstr "Test"
 msgid "probe failed"
 msgstr "échec du test"
 
-#: src/app/pages/Admin.tsx:68
+#: src/app/pages/Admin.tsx:70
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:633
 msgid "Problem reports"
 msgstr "Rapports de problème"
@@ -8585,7 +8596,7 @@ msgstr "Rapports de problème"
 msgid "Problem reports couldn't be loaded."
 msgstr "Impossible de charger les rapports de problème."
 
-#: src/app/pages/Admin.tsx:56
+#: src/app/pages/Admin.tsx:58
 msgid "Processing"
 msgstr "Traitement"
 
@@ -9562,7 +9573,7 @@ msgstr "Examinez les preuves de récupération actuelles et confirmez les effets
 msgid "Review event delivery gap"
 msgstr "Examiner l’interruption de la distribution des événements"
 
-#: src/app/pages/Admin.tsx:62
+#: src/app/pages/Admin.tsx:64
 msgid "Review inbox"
 msgstr "Boîte d’examen"
 
@@ -9757,6 +9768,7 @@ msgstr "Échantillons"
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:323
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:164
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:175
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:87
 #: src/components/SaveClipDialog.tsx:110
 #: src/components/SaveSearchButton.tsx:128
 msgid "Save"
@@ -9851,6 +9863,7 @@ msgstr "Enregistrer dans la collection"
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:166
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:177
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:205
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:89
 #: src/components/PerformerBodyFields.tsx:161
 msgid "Saved"
 msgstr "Enregistré"
@@ -9961,7 +9974,7 @@ msgstr "Analyser uniquement cet emplacement"
 msgid "Scanner"
 msgstr "Analyseur"
 
-#: src/app/pages/Admin.tsx:55
+#: src/app/pages/Admin.tsx:57
 msgid "Scanning"
 msgstr "Analyse"
 
@@ -10338,8 +10351,8 @@ msgstr "Sélectionner {name}"
 msgid "Select {source} artwork {number}"
 msgstr "Sélectionnez {source} œuvre d'art {number}"
 
-#: src/app/pages/Admin.tsx:325
-#: src/app/pages/Admin.tsx:375
+#: src/app/pages/Admin.tsx:328
+#: src/app/pages/Admin.tsx:378
 msgid "Select a library in Library first."
 msgstr "Sélectionnez d’abord une bibliothèque dans Bibliothèque."
 
@@ -10478,6 +10491,10 @@ msgstr "Séparation…"
 msgid "Separation threshold"
 msgstr "Seuil de séparation"
 
+#: src/app/pages/Admin.tsx:79
+msgid "Server"
+msgstr ""
+
 #: src/components/DevicePairingPanel.tsx:115
 msgid "Server address"
 msgstr "Adresse du serveur"
@@ -10489,6 +10506,10 @@ msgstr "Erreurs du serveur pour ce client"
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:636
 msgid "Server folder"
 msgstr "Dossier du serveur"
+
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:35
+msgid "Server name"
+msgstr ""
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:188
 msgid "Server p75"
@@ -10745,6 +10766,10 @@ msgstr "Signé par {signer}"
 msgid "Signed by an untrusted identity: {signer}"
 msgstr "Signé par une identité non approuvée : {signer}"
 
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:38
+msgid "Signed-in apps show this name in place of the app name. Leave it empty to show the app name. It is never shown before sign-in or in discreet mode."
+msgstr ""
+
 #: src/app/pages/Login.tsx:103
 msgid "Signing you in"
 msgstr "Connexion en cours"
@@ -10769,7 +10794,7 @@ msgstr "Ignorer au début"
 msgid "Skip tiles that overlap (%)"
 msgstr "Ignorer les tuiles qui se chevauchent (%)"
 
-#: src/components/Layout.tsx:194
+#: src/components/Layout.tsx:197
 msgid "Skip to main content"
 msgstr "Passer au contenu principal"
 
@@ -11771,7 +11796,7 @@ msgstr "Impossible d’envoyer le rapport. Rien n’est perdu : vous pouvez le r
 msgid "The reports couldn't be deleted."
 msgstr "Impossible de supprimer les rapports."
 
-#: src/app/pages/Admin.tsx:360
+#: src/app/pages/Admin.tsx:363
 msgid "The review queue has its own page under Performers → Review."
 msgstr "La file de vérification a sa propre page sous Interprètes → Vérifier."
 
@@ -12389,6 +12414,7 @@ msgstr "Essayez une autre recherche."
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:156
 #: src/app/pages/admin/PerformanceAdmin.tsx:147
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:141
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:48
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:74
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:132
 #: src/app/pages/CanonicalEntities.tsx:453
@@ -12675,6 +12701,10 @@ msgstr "Utiliser {0}"
 #: src/platform/admin/pluginSourcesApi.ts:119
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "Utilisez une URL HTTPS publique pointant vers un index de plugins valide."
+
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:77
+msgid "Use at most {SERVER_NAME_MAX_LENGTH} characters."
+msgstr ""
 
 #: src/components/SceneArtworkPicker.tsx:126
 msgid "Use automatic cover"

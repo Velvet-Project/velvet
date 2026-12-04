@@ -8,6 +8,7 @@ import {
   CpuChipIcon,
   QueueListIcon,
   ArrowUpTrayIcon,
+  ServerIcon,
   ChatBubbleLeftEllipsisIcon,
   DeviceTabletIcon,
   IdentificationIcon,
@@ -49,6 +50,7 @@ const ProblemReportsAdmin = React.lazy(() => import('./admin/ProblemReportsAdmin
 const ClientPolicyAdmin = React.lazy(() => import('./admin/ClientPolicyAdmin'));
 const MediaPlayersAdmin = React.lazy(() => import('./admin/MediaPlayersAdmin'));
 const PeopleIdentificationAdmin = React.lazy(() => import('./admin/PeopleIdentificationAdmin'));
+const ServerIdentityAdmin = React.lazy(() => import('./admin/ServerIdentityAdmin'));
 
 const administrationSections = [
   { id: 'libraries', label: () => t`Library`, icon: CircleStackIcon },
@@ -74,6 +76,7 @@ const administrationSections = [
     icon: IdentificationIcon,
   },
   { id: 'media-players', label: () => t`Media players`, icon: DeviceTabletIcon },
+  { id: 'server', label: () => t`Server`, icon: ServerIcon },
   { id: 'advanced', label: () => t`Advanced`, icon: Cog6ToothIcon },
 ] as const;
 
@@ -430,6 +433,13 @@ const Admin: React.FC = () => {
               {activeSection === 'people-identification' ? (
                 <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
                   <PeopleIdentificationAdmin />
+                </React.Suspense>
+              ) : null}
+            </div>
+            <div hidden={activeSection !== 'server'}>
+              {activeSection === 'server' ? (
+                <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
+                  <ServerIdentityAdmin />
                 </React.Suspense>
               ) : null}
             </div>

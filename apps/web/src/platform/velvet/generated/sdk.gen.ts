@@ -468,6 +468,9 @@ import type {
   GetSceneSubtitleContentData,
   GetSceneSubtitleContentErrors,
   GetSceneSubtitleContentResponses,
+  GetServerIdentityData,
+  GetServerIdentityErrors,
+  GetServerIdentityResponses,
   GetSystemInfoData,
   GetSystemInfoErrors,
   GetSystemInfoResponses,
@@ -780,6 +783,9 @@ import type {
   PutSceneResumeData,
   PutSceneResumeErrors,
   PutSceneResumeResponses,
+  PutServerIdentityData,
+  PutServerIdentityErrors,
+  PutServerIdentityResponses,
   PutTimedActionChoiceData,
   PutTimedActionChoiceErrors,
   PutTimedActionChoiceResponses,
@@ -7517,6 +7523,42 @@ export const putProblemReportSettings = <ThrowOnError extends boolean = false>(
       ...options.headers,
     },
   });
+
+/**
+ * Read the server name
+ */
+export const getServerIdentity = <ThrowOnError extends boolean = false>(
+  options?: Options<GetServerIdentityData, ThrowOnError>
+): RequestResult<GetServerIdentityResponses, GetServerIdentityErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetServerIdentityResponses,
+    GetServerIdentityErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/server-identity',
+    ...options,
+  });
+
+/**
+ * Name the server
+ *
+ * Sets the name signed-in clients show for this server (system info serverName). The name is trimmed and is at most 64 characters, on one line, without control or bidirectional control characters (invalid_server_name). An empty name removes it. Audited.
+ */
+export const putServerIdentity = <ThrowOnError extends boolean = false>(
+  options: Options<PutServerIdentityData, ThrowOnError>
+): RequestResult<PutServerIdentityResponses, PutServerIdentityErrors, ThrowOnError> =>
+  (options.client ?? client).put<PutServerIdentityResponses, PutServerIdentityErrors, ThrowOnError>(
+    {
+      security: [{ scheme: 'bearer', type: 'http' }],
+      url: '/api/v1/admin/server-identity',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    }
+  );
 
 /**
  * Delete one problem report

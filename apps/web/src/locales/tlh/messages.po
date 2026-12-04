@@ -386,7 +386,7 @@ msgid "{0} still"
 msgstr "{0} mIllogh"
 
 #. placeholder {0}: count.data
-#: src/app/pages/Admin.tsx:105
+#: src/app/pages/Admin.tsx:108
 msgid "{0} waiting"
 msgstr "{0} Qu'mey loStaH"
 
@@ -1096,7 +1096,7 @@ msgstr "DaH QaptaH"
 msgid "Active only (exclude deceased)"
 msgstr "yIntaHbogh DawI'pu' neH"
 
-#: src/app/pages/Admin.tsx:66
+#: src/app/pages/Admin.tsx:68
 #: src/app/pages/admin/JobOperationsAdmin.tsx:208
 msgid "Activity"
 msgstr "Qu'mey"
@@ -1249,8 +1249,8 @@ msgstr "cha'meH mIllogh 'ay' yIlIS. mIllogh wa'DIch poltaH pat."
 msgid "Admin → Plugins"
 msgstr "loH → De' chelmeH mIwmey"
 
-#: src/app/pages/Admin.tsx:220
-#: src/app/pages/Admin.tsx:231
+#: src/app/pages/Admin.tsx:223
+#: src/app/pages/Admin.tsx:234
 #: src/app/pages/AdminPerformerReview.tsx:35
 #: src/components/MobileMoreSheet.tsx:110
 #: src/components/QuickSettingsDropdown.tsx:147
@@ -1261,12 +1261,12 @@ msgstr "loH"
 msgid "Administration → Libraries"
 msgstr "loH → De' polmeH pa'mey"
 
-#: src/app/pages/Admin.tsx:300
+#: src/app/pages/Admin.tsx:303
 msgid "Administration content"
 msgstr "loH De'"
 
-#: src/app/pages/Admin.tsx:77
-#: src/app/pages/Admin.tsx:438
+#: src/app/pages/Admin.tsx:80
+#: src/app/pages/Admin.tsx:448
 msgid "Advanced"
 msgstr "DuHmey le'"
 
@@ -2581,7 +2581,7 @@ msgstr "Doch Dapol DaneHchugh, polmeH Degh yIwIv. naDev Dochmeyvetlh Dalegh."
 msgid "Client"
 msgstr "HevwI'"
 
-#: src/app/pages/Admin.tsx:70
+#: src/app/pages/Admin.tsx:72
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:121
 msgid "Client policy"
 msgstr "HevwI' chutmey"
@@ -3049,6 +3049,10 @@ msgstr "mIllogh veymey SuqlaHbe' pat."
 msgid "Could not load studios."
 msgstr "much yaHmey SuqlaHbe'."
 
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:42
+msgid "Could not load the server name."
+msgstr ""
+
 #: src/components/ExternalPlaybackActions.tsx:89
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "latlh muchwI'vaD HaSta ghuHmoHlaHbe' pat. WebDaq HaSta yImuch pagh yInIDqa'."
@@ -3067,6 +3071,10 @@ msgstr "yIbejtaH tetlhDaq lut 'ay'vam cheghmoHlaHbe'lu'."
 #: src/components/BackgroundTaskMonitor.tsx:445
 msgid "Could not save processing settings. Try again."
 msgstr "Qu'mey DuHmey pollaHbe' pat. yInIDqa'."
+
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:92
+msgid "Could not save the server name. Use one line without control characters."
+msgstr ""
 
 #: src/components/ExternalPlaybackActions.tsx:116
 msgid "Could not stop external playback. Try again; the link will expire automatically."
@@ -3591,7 +3599,7 @@ msgstr "jan Segh"
 msgid "Devices & sync"
 msgstr "janmey De' rapmoHmeH mIw je"
 
-#: src/app/pages/Admin.tsx:440
+#: src/app/pages/Admin.tsx:450
 msgid "Diagnostics and bulk review tools for unusual maintenance work."
 msgstr "Qu'mey motlhbe' DatI'meH Qaghmey yInuD 'ej Dochmey law' tInuD."
 
@@ -4323,7 +4331,7 @@ msgstr "HaSta muchwI' SeHmeH Deghmey chu' ghaj 'ej law' DuHmey."
 msgid "Featured"
 msgstr "cha'meH wIvlu'ta'"
 
-#: src/app/pages/Admin.tsx:64
+#: src/app/pages/Admin.tsx:66
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:113
 msgid "Featured categories"
 msgstr "Seghmey cha'meH wIvlu'bogh"
@@ -5246,7 +5254,7 @@ msgstr "mIlloghmey"
 msgid "Images · never receives the API key"
 msgstr "mIlloghmey · naDev API Key ngeHlu'be'"
 
-#: src/app/pages/Admin.tsx:65
+#: src/app/pages/Admin.tsx:67
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:967
 msgid "Import / export"
 msgstr "qoDDaq Qay' / HurDaq Qay'"
@@ -5818,7 +5826,7 @@ msgstr "QIt ruchDI' GPU lo'lu'meH yIchaw'"
 msgid "Libraries could not be loaded."
 msgstr "De' polmeH pa'mey SuqlaHbe' pat."
 
-#: src/app/pages/Admin.tsx:54
+#: src/app/pages/Admin.tsx:56
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:116
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:984
 #: src/app/pages/admin/JobOperationsAdmin.tsx:216
@@ -5960,7 +5968,7 @@ msgstr "De' SuqtaH"
 msgid "Loading activity…"
 msgstr "Qu'mey SuqtaH…"
 
-#: src/app/pages/Admin.tsx:193
+#: src/app/pages/Admin.tsx:196
 msgid "Loading administration…"
 msgstr "loH De' SuqtaH…"
 
@@ -6108,7 +6116,7 @@ msgstr "HaSta muchchoHmeH mIwmey SuqtaH…"
 msgid "Loading player…"
 msgstr "HaSta muchwI' SuqtaH…"
 
-#: src/app/pages/Admin.tsx:411
+#: src/app/pages/Admin.tsx:414
 #: src/app/pages/admin/PluginsAdmin.tsx:176
 msgid "Loading plugins…"
 msgstr "De' chelmeH mIwmey SuqtaH…"
@@ -6117,7 +6125,7 @@ msgstr "De' chelmeH mIwmey SuqtaH…"
 msgid "Loading possible same performers…"
 msgstr "chaq wa' ghot 'oSbogh DawI'pu' SuqtaH…"
 
-#: src/app/pages/Admin.tsx:402
+#: src/app/pages/Admin.tsx:405
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:642
 msgid "Loading problem reports…"
 msgstr "Qagh tamey SuqtaH…"
@@ -6200,9 +6208,10 @@ msgstr "tetlhmeylIj SuqtaH…"
 msgid "Loading..."
 msgstr "De' SuqtaH…"
 
-#: src/app/pages/Admin.tsx:417
-#: src/app/pages/Admin.tsx:424
-#: src/app/pages/Admin.tsx:431
+#: src/app/pages/Admin.tsx:420
+#: src/app/pages/Admin.tsx:427
+#: src/app/pages/Admin.tsx:434
+#: src/app/pages/Admin.tsx:441
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:46
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:197
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:137
@@ -6214,6 +6223,7 @@ msgstr "De' SuqtaH…"
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:313
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:346
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:722
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:54
 #: src/app/pages/AdminPerformerReview.tsx:79
 #: src/app/pages/CanonicalEntities.tsx:95
 #: src/app/pages/CanonicalEntities.tsx:445
@@ -6295,7 +6305,7 @@ msgstr "{libraryName} Daqmey"
 msgid "Locations in this library could not be loaded."
 msgstr "De' polmeH pa'vam Daqmey SuqlaHbe' pat."
 
-#: src/components/Layout.tsx:268
+#: src/components/Layout.tsx:273
 msgid "Log out"
 msgstr "yImej"
 
@@ -6418,7 +6428,7 @@ msgstr "De' chelmeH mIw chu'moHmeH DuHmey Qu'mey rInbe'bogh je tISeH"
 msgid "Manage plugins in Administration"
 msgstr "loHDaq De' chelmeH mIwmey tISeH"
 
-#: src/app/pages/Admin.tsx:223
+#: src/app/pages/Admin.tsx:226
 msgid "Manage the server and the media locations it owns."
 msgstr "turwI' Daqmey SeHbogh je tISeH."
 
@@ -6581,7 +6591,7 @@ msgstr "HaSta muchwI'"
 msgid "Media player tokens"
 msgstr "HaSta muchwI' chaw'mey"
 
-#: src/app/pages/Admin.tsx:76
+#: src/app/pages/Admin.tsx:78
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:52
 msgid "Media players"
 msgstr "HaSta muchwI'mey"
@@ -6689,7 +6699,7 @@ msgstr "De' Delbogh De' Hal Qaghmey"
 msgid "Metadata provider unavailable"
 msgstr "De' Delbogh De' Hal lo'laHbe' pat"
 
-#: src/app/pages/Admin.tsx:59
+#: src/app/pages/Admin.tsx:61
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1088
 #: src/components/EntityMetadataRefresh.tsx:1290
 msgid "Metadata providers"
@@ -6916,6 +6926,7 @@ msgstr "Dochmey'e' vIpolta'bogh"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:226
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:229
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:61
 #: src/app/pages/CanonicalEntities.tsx:524
 #: src/app/pages/CanonicalPerformerEdit.tsx:142
 #: src/app/pages/Galleries.tsx:295
@@ -7802,7 +7813,7 @@ msgstr "DawI'vetlh yIbej"
 msgid "Open the player to continue. If it does not launch, you can still play here in Velvet."
 msgstr "bItaHmeH HaSta muchwI' yIpoSmoH. taghbe'chugh, naDev VelvetDaq HaSta DamuchlaH."
 
-#: src/app/pages/Admin.tsx:367
+#: src/app/pages/Admin.tsx:370
 msgid "Open the review queue"
 msgstr "nuDmeH tlhegh yIpoSmoH"
 
@@ -8098,7 +8109,7 @@ msgstr "ghotpu' permey je"
 msgid "People can send a report from Settings → Help in their app. Turned off, no app offers it."
 msgstr "De'wI' mIw DuHmey → QaHvo' Qagh ta lI'laH lo'wI'. Dachu'Ha'chugh, Qagh ta lI'laHbe' lo'wI'."
 
-#: src/app/pages/Admin.tsx:73
+#: src/app/pages/Admin.tsx:75
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:222
 msgid "People Identification"
 msgstr "ghot ngu'meH Qu'"
@@ -8120,7 +8131,7 @@ msgstr "lo'meH mIw poH nI' vaghlogh juvta'DI' pat, vatlhvI' patlhmey cha'lu'."
 msgid "Perceptual fingerprint"
 msgstr "mIllogh rurwI' ngu'meH ngoq"
 
-#: src/app/pages/Admin.tsx:67
+#: src/app/pages/Admin.tsx:69
 #: src/app/pages/admin/PerformanceAdmin.tsx:118
 msgid "Performance"
 msgstr "pat QapmeH Do"
@@ -8444,7 +8455,7 @@ msgstr "De' chelmeH mIw De' polmeH pat"
 msgid "Plugin update awaiting approval"
 msgstr "lajmeH Qu' loS De' chelmeH mIw Segh chu'"
 
-#: src/app/pages/Admin.tsx:69
+#: src/app/pages/Admin.tsx:71
 #: src/app/pages/admin/PluginsAdmin.tsx:157
 msgid "Plugins"
 msgstr "De' chelmeH mIwmey"
@@ -8473,8 +8484,8 @@ msgstr "qab mIllogh QaQ 'e' 'olnISlu'"
 msgid "Positive values send motion earlier. Saved on this device only."
 msgstr "Positive values send motion earlier. Saved on this device only."
 
-#: src/app/pages/Admin.tsx:63
-#: src/app/pages/Admin.tsx:357
+#: src/app/pages/Admin.tsx:65
+#: src/app/pages/Admin.tsx:360
 #: src/app/pages/AdminPerformerReview.tsx:41
 msgid "Possible same performers"
 msgstr "chaq wa' ghot 'oSbogh DawI'pu'"
@@ -8607,7 +8618,7 @@ msgstr "waHmeH Qu'"
 msgid "probe failed"
 msgstr "waHmeH Qu' luj"
 
-#: src/app/pages/Admin.tsx:68
+#: src/app/pages/Admin.tsx:70
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:633
 msgid "Problem reports"
 msgstr "Qagh tamey"
@@ -8616,7 +8627,7 @@ msgstr "Qagh tamey"
 msgid "Problem reports couldn't be loaded."
 msgstr "Qagh tamey SuqlaHbe' pat."
 
-#: src/app/pages/Admin.tsx:56
+#: src/app/pages/Admin.tsx:58
 msgid "Processing"
 msgstr "Qu' ta'taH"
 
@@ -9593,7 +9604,7 @@ msgstr "qa'meH mIw tobmeH De' chu' yInuD, 'ej ratlh Qu' ta'mey 'e' yIchID."
 msgid "Review event delivery gap"
 msgstr "wanI'mey ngeHbe'lu'bogh poH yInuD"
 
-#: src/app/pages/Admin.tsx:62
+#: src/app/pages/Admin.tsx:64
 msgid "Review inbox"
 msgstr "nuDmeH Qu'mey tetlh"
 
@@ -9788,6 +9799,7 @@ msgstr "juvlu'pu'bogh Dochmey"
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:323
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:164
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:175
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:87
 #: src/components/SaveClipDialog.tsx:110
 #: src/components/SaveSearchButton.tsx:128
 msgid "Save"
@@ -9882,6 +9894,7 @@ msgstr "Dochmey polta'bogh lo'wI'vaD yIpol"
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:166
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:177
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:205
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:89
 #: src/components/PerformerBodyFields.tsx:161
 msgid "Saved"
 msgstr "polta'lu'"
@@ -9992,7 +10005,7 @@ msgstr "DaqvamDaq neH De'ghom yInej"
 msgid "Scanner"
 msgstr "De'ghom nejmeH pat"
 
-#: src/app/pages/Admin.tsx:55
+#: src/app/pages/Admin.tsx:57
 msgid "Scanning"
 msgstr "De'ghommey nejtaH"
 
@@ -10369,8 +10382,8 @@ msgstr "{name} yIwIv"
 msgid "Select {source} artwork {number}"
 msgstr "{source} cha'meH mIllogh {number} yIwIv"
 
-#: src/app/pages/Admin.tsx:325
-#: src/app/pages/Admin.tsx:375
+#: src/app/pages/Admin.tsx:328
+#: src/app/pages/Admin.tsx:378
 msgid "Select a library in Library first."
 msgstr "wa'DIch De' polmeH pa' DaqDaq De' polmeH pa' yIwIv."
 
@@ -10509,6 +10522,10 @@ msgstr "wavtaH…"
 msgid "Separation threshold"
 msgstr "pImmeH chuq veH"
 
+#: src/app/pages/Admin.tsx:79
+msgid "Server"
+msgstr ""
+
 #: src/components/DevicePairingPanel.tsx:115
 msgid "Server address"
 msgstr "toy'wI' Daq"
@@ -10520,6 +10537,10 @@ msgstr "De'wI' mIwvam turwI' Qaghmey"
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:636
 msgid "Server folder"
 msgstr "turwI' De'ghom pa'"
+
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:35
+msgid "Server name"
+msgstr ""
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:188
 msgid "Server p75"
@@ -10776,6 +10797,10 @@ msgstr "{signer} tlhI'"
 msgid "Signed by an untrusted identity: {signer}"
 msgstr "voqbe'lu'bogh ngu'meH De' tlhI': {signer}"
 
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:38
+msgid "Signed-in apps show this name in place of the app name. Leave it empty to show the app name. It is never shown before sign-in or in discreet mode."
+msgstr ""
+
 #: src/app/pages/Login.tsx:103
 msgid "Signing you in"
 msgstr "Du'ellaHmoHtaH"
@@ -10800,7 +10825,7 @@ msgstr "HaSta 'ay' taghlu'DI' 'ay'Hom juSlu'bogh"
 msgid "Skip tiles that overlap (%)"
 msgstr "HaSta 'ay'mey rap ngaSbogh ngoghmey tIjuS (%)"
 
-#: src/components/Layout.tsx:194
+#: src/components/Layout.tsx:197
 msgid "Skip to main content"
 msgstr "De' potlhDaq yIjaH"
 
@@ -11802,7 +11827,7 @@ msgstr "Qagh ta lI'laHbe' pat. pagh chIl. DalI'qa'laH."
 msgid "The reports couldn't be deleted."
 msgstr "Qagh tamey teqlaHbe' pat."
 
-#: src/app/pages/Admin.tsx:360
+#: src/app/pages/Admin.tsx:363
 msgid "The review queue has its own page under Performers → Review."
 msgstr "nuDmeH tlhegh nav'e' ghaj: DawI'pu' → nuD."
 
@@ -12420,6 +12445,7 @@ msgstr "nejmeH mIw pIm yInID."
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:156
 #: src/app/pages/admin/PerformanceAdmin.tsx:147
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:141
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:48
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:74
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:132
 #: src/app/pages/CanonicalEntities.tsx:453
@@ -12706,6 +12732,10 @@ msgstr "{0} yIlo'"
 #: src/platform/admin/pluginSourcesApi.ts:119
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "De' chelmeH mIw tetlh lugh ngu'meH HTTPS URL HochvaD lI'bogh yIlo'."
+
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:77
+msgid "Use at most {SERVER_NAME_MAX_LENGTH} characters."
+msgstr ""
 
 #: src/components/SceneArtworkPicker.tsx:126
 msgid "Use automatic cover"

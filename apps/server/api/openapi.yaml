@@ -8628,6 +8628,48 @@ paths:
         '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/admin/server-identity:
+    get:
+      operationId: getServerIdentity
+      summary: Read the server name
+      responses:
+        '200':
+          description: The server name; empty when none is set.
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/ServerIdentity' } }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503':
+          description: server_identity_unavailable.
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/APIError' } }
+    put:
+      operationId: putServerIdentity
+      summary: Name the server
+      description: >-
+        Sets the name signed-in clients show for this server (system info serverName). The name is
+        trimmed and is at most 64 characters, on one line, without control or bidirectional control
+        characters (invalid_server_name). An empty name removes it. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/ServerIdentity' } }
+      responses:
+        '200':
+          description: The saved, trimmed server name.
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/ServerIdentity' } }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503':
+          description: server_identity_unavailable.
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/APIError' } }
   /api/v1/admin/problem-reports/{reportId}:
     get:
       operationId: getProblemReport
@@ -10044,6 +10086,15 @@ components:
       properties:
         name:
           type: string
+          description: The product name. It never changes; see serverName for this server's own name.
+        serverName:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: >-
+            Additive. The name an administrator gave this server, for clients to show in place of the
+            product name. Present only when a name is set and the request is signed in with catalog read
+            access: system info is public and a name can identify its owner. Absent on older servers.
         apiVersion:
           type: string
           deprecated: true
@@ -17775,6 +17826,17 @@ components:
         parts:
           type: array
           items: { $ref: '#/components/schemas/ProblemReportPart' }
+    ServerIdentity:
+      type: object
+      additionalProperties: false
+      required: [serverName]
+      properties:
+        serverName:
+          type: string
+          maxLength: 256
+          description: >-
+            The administrator-set server name, at most 64 characters once trimmed; empty when none is
+            set. A request may send surrounding spaces, which are trimmed.
     ProblemReportSettings:
       type: object
       additionalProperties: false

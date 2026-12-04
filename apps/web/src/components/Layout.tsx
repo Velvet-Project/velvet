@@ -10,6 +10,7 @@ import UnifiedSearch from './UnifiedSearch';
 import VideoTypeDropdown from './VideoTypeDropdown';
 import { configService } from '../config/runtime';
 import { resolveBranding } from '../config/branding';
+import { useServerDisplayName } from '../platform/velvet/serverName';
 import HelpLauncher from '../modules/help/HelpLauncher';
 import {
   clearBrowseBackLitePosition,
@@ -67,6 +68,8 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   useEffect(() => {
     setAppName(resolveBranding(configService.getConfigSync()).appName);
   }, []);
+  // The top bar names this server when an administrator named it.
+  const displayName = useServerDisplayName(appName, isAuthenticated);
 
   useEffect(() => {
     const mainContentElement = mainContentRef.current;
@@ -204,7 +207,7 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
               {/* Logo */}
               <Link
                 to="/"
-                aria-label={appName}
+                aria-label={displayName}
                 data-help-tour="home"
                 className="flex min-w-0 flex-shrink-0 items-center gap-2 rounded-lg px-1 py-1 text-lg font-bold tracking-tight text-pearl-50 font-display"
               >
@@ -218,7 +221,9 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
                 ) : (
                   <img src="/velvet-logo.svg" alt="" className="h-7 w-auto" />
                 )}
-                <span className="hidden truncate xs:inline">{appName}</span>
+                <span dir="auto" className="hidden truncate xs:inline">
+                  {displayName}
+                </span>
               </Link>
 
               {/* Desktop pill nav */}

@@ -622,7 +622,14 @@ export type ReviewExtensionRelationshipProposalRequest = {
 };
 
 export type SystemInfo = {
+    /**
+     * The product name. It never changes; see serverName for this server's own name.
+     */
     name: string;
+    /**
+     * Additive. The name an administrator gave this server, for clients to show in place of the product name. Present only when a name is set and the request is signed in with catalog read access: system info is public and a name can identify its owner. Absent on older servers.
+     */
+    serverName?: string;
     /**
      * Compatibility alias for api.currentVersion.
      *
@@ -6108,6 +6115,13 @@ export type ProblemReportSummary = {
     failureCode?: string;
     hasDescription: boolean;
     parts: Array<ProblemReportPart>;
+};
+
+export type ServerIdentity = {
+    /**
+     * The administrator-set server name, at most 64 characters once trimmed; empty when none is set. A request may send surrounding spaces, which are trimmed.
+     */
+    serverName: string;
 };
 
 export type ProblemReportSettings = {
@@ -25307,6 +25321,92 @@ export type PutProblemReportSettingsResponses = {
 };
 
 export type PutProblemReportSettingsResponse = PutProblemReportSettingsResponses[keyof PutProblemReportSettingsResponses];
+
+export type GetServerIdentityData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/server-identity';
+};
+
+export type GetServerIdentityErrors = {
+    /**
+     * A valid OIDC access token or Velvet device token is required.
+     */
+    401: ApiError;
+    /**
+     * The authenticated identity lacks the required user/admin role or device command scope.
+     */
+    403: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+    /**
+     * The operation failed without exposing internal details.
+     */
+    500: ApiError;
+    /**
+     * server_identity_unavailable.
+     */
+    503: ApiError;
+};
+
+export type GetServerIdentityError = GetServerIdentityErrors[keyof GetServerIdentityErrors];
+
+export type GetServerIdentityResponses = {
+    /**
+     * The server name; empty when none is set.
+     */
+    200: ServerIdentity;
+};
+
+export type GetServerIdentityResponse = GetServerIdentityResponses[keyof GetServerIdentityResponses];
+
+export type PutServerIdentityData = {
+    body: ServerIdentity;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/server-identity';
+};
+
+export type PutServerIdentityErrors = {
+    /**
+     * The request is invalid.
+     */
+    400: ApiError;
+    /**
+     * A valid OIDC access token or Velvet device token is required.
+     */
+    401: ApiError;
+    /**
+     * The authenticated identity lacks the required user/admin role or device command scope.
+     */
+    403: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+    /**
+     * The operation failed without exposing internal details.
+     */
+    500: ApiError;
+    /**
+     * server_identity_unavailable.
+     */
+    503: ApiError;
+};
+
+export type PutServerIdentityError = PutServerIdentityErrors[keyof PutServerIdentityErrors];
+
+export type PutServerIdentityResponses = {
+    /**
+     * The saved, trimmed server name.
+     */
+    200: ServerIdentity;
+};
+
+export type PutServerIdentityResponse = PutServerIdentityResponses[keyof PutServerIdentityResponses];
 
 export type DeleteProblemReportData = {
     body?: never;

@@ -32,12 +32,14 @@ export const queryKeys = {
   relatedScenes: (libraryId: string, sceneId: string) =>
     ['velvet', 'related-scenes', libraryId, sceneId] as const,
   processingMonitor: () => ['admin', 'processing-monitor'] as const,
+  serverIdentity: () => ['admin', 'server-identity'] as const,
   gpuQuarantine: (decision?: string) =>
     decision
       ? (['admin', 'gpu-quarantine', decision] as const)
       : (['admin', 'gpu-quarantine'] as const),
   sceneCardTimeline: (url: string) => ['velvet', 'scene-card-timeline', url] as const,
   userDataStatus: () => ['velvet', 'user-data-status'] as const,
+  serverName: () => ['velvet', 'server-name'] as const,
   userDataActivation: () => ['velvet', 'user-data-activation'] as const,
   releaseFollowing: (account: AccountKey) =>
     accountListKey(['velvet', 'release-following'], account),

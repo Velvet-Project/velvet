@@ -355,7 +355,7 @@ msgid "{0} still"
 msgstr "نمای ثابت {0}"
 
 #. placeholder {0}: count.data
-#: src/app/pages/Admin.tsx:105
+#: src/app/pages/Admin.tsx:108
 msgid "{0} waiting"
 msgstr "{0} در انتظار"
 
@@ -1065,7 +1065,7 @@ msgstr "اکنون فعال است"
 msgid "Active only (exclude deceased)"
 msgstr "فقط فعال‌ها (بدون درگذشتگان)"
 
-#: src/app/pages/Admin.tsx:66
+#: src/app/pages/Admin.tsx:68
 #: src/app/pages/admin/JobOperationsAdmin.tsx:208
 msgid "Activity"
 msgstr "فعالیت"
@@ -1218,8 +1218,8 @@ msgstr "کادربندی را تنظیم کنید. تصویر اصلی حفظ م
 msgid "Admin → Plugins"
 msgstr "مدیریت ← افزونه‌ها"
 
-#: src/app/pages/Admin.tsx:220
-#: src/app/pages/Admin.tsx:231
+#: src/app/pages/Admin.tsx:223
+#: src/app/pages/Admin.tsx:234
 #: src/app/pages/AdminPerformerReview.tsx:35
 #: src/components/MobileMoreSheet.tsx:110
 #: src/components/QuickSettingsDropdown.tsx:147
@@ -1230,12 +1230,12 @@ msgstr "مدیریت"
 msgid "Administration → Libraries"
 msgstr "مدیریت ← کتابخانه‌ها"
 
-#: src/app/pages/Admin.tsx:300
+#: src/app/pages/Admin.tsx:303
 msgid "Administration content"
 msgstr "محتوای مدیریت"
 
-#: src/app/pages/Admin.tsx:77
-#: src/app/pages/Admin.tsx:438
+#: src/app/pages/Admin.tsx:80
+#: src/app/pages/Admin.tsx:448
 msgid "Advanced"
 msgstr "پیشرفته"
 
@@ -2550,7 +2550,7 @@ msgstr "روی نماد نشانک در محتوایی که می‌خواهید 
 msgid "Client"
 msgstr "کلاینت"
 
-#: src/app/pages/Admin.tsx:70
+#: src/app/pages/Admin.tsx:72
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:121
 msgid "Client policy"
 msgstr "سیاست کلاینت"
@@ -3018,6 +3018,10 @@ msgstr "گالری‌ها بارگیری نشد."
 msgid "Could not load studios."
 msgstr "استودیوها بارگیری نشدند."
 
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:42
+msgid "Could not load the server name."
+msgstr ""
+
 #: src/components/ExternalPlaybackActions.tsx:89
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "آماده‌سازی پخش خارجی ممکن نشد. از پخش وب استفاده کنید یا دوباره تلاش کنید."
@@ -3036,6 +3040,10 @@ msgstr "این صحنه به «ادامهٔ تماشا» بازنگشت."
 #: src/components/BackgroundTaskMonitor.tsx:445
 msgid "Could not save processing settings. Try again."
 msgstr "تنظیمات پردازش ذخیره نشد. دوباره تلاش کنید."
+
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:92
+msgid "Could not save the server name. Use one line without control characters."
+msgstr ""
 
 #: src/components/ExternalPlaybackActions.tsx:116
 msgid "Could not stop external playback. Try again; the link will expire automatically."
@@ -3560,7 +3568,7 @@ msgstr "نوع دستگاه"
 msgid "Devices & sync"
 msgstr "دستگاه‌ها و همگام‌سازی"
 
-#: src/app/pages/Admin.tsx:440
+#: src/app/pages/Admin.tsx:450
 msgid "Diagnostics and bulk review tools for unusual maintenance work."
 msgstr "ابزارهای عیب‌یابی و بازبینی گروهی برای کارهای نگهداری غیرمعمول."
 
@@ -4292,7 +4300,7 @@ msgstr "پخش کننده با ویژگی های غنی با کنترل های �
 msgid "Featured"
 msgstr "برگزیده"
 
-#: src/app/pages/Admin.tsx:64
+#: src/app/pages/Admin.tsx:66
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:113
 msgid "Featured categories"
 msgstr "دسته‌بندی‌های برگزیده"
@@ -5215,7 +5223,7 @@ msgstr "تصاویر"
 msgid "Images · never receives the API key"
 msgstr "تصاویر · هرگز کلید API را دریافت نمی‌کند"
 
-#: src/app/pages/Admin.tsx:65
+#: src/app/pages/Admin.tsx:67
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:967
 msgid "Import / export"
 msgstr "درون‌ریزی / خروجی"
@@ -5787,7 +5795,7 @@ msgstr "اجازهٔ استفادهٔ حالت قطره‌قطره از GPU"
 msgid "Libraries could not be loaded."
 msgstr "کتابخانه‌ها بارگیری نشدند."
 
-#: src/app/pages/Admin.tsx:54
+#: src/app/pages/Admin.tsx:56
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:116
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:984
 #: src/app/pages/admin/JobOperationsAdmin.tsx:216
@@ -5929,7 +5937,7 @@ msgstr "در حال بارگذاری"
 msgid "Loading activity…"
 msgstr "در حال بارگیری فعالیت…"
 
-#: src/app/pages/Admin.tsx:193
+#: src/app/pages/Admin.tsx:196
 msgid "Loading administration…"
 msgstr "در حال بارگیری مدیریت…"
 
@@ -6077,7 +6085,7 @@ msgstr "در حال بارگیری مراحل راه اندازی پخش…"
 msgid "Loading player…"
 msgstr "در حال بارگیری پخش‌کننده…"
 
-#: src/app/pages/Admin.tsx:411
+#: src/app/pages/Admin.tsx:414
 #: src/app/pages/admin/PluginsAdmin.tsx:176
 msgid "Loading plugins…"
 msgstr "در حال بارگیری افزونه‌ها…"
@@ -6086,7 +6094,7 @@ msgstr "در حال بارگیری افزونه‌ها…"
 msgid "Loading possible same performers…"
 msgstr "در حال بارگیری اجراکنندگانی که شاید یک نفر باشند…"
 
-#: src/app/pages/Admin.tsx:402
+#: src/app/pages/Admin.tsx:405
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:642
 msgid "Loading problem reports…"
 msgstr "در حال بارگیری گزارش‌های مشکل…"
@@ -6169,9 +6177,10 @@ msgstr "در حال بارگیری لیست های شما..."
 msgid "Loading..."
 msgstr "در حال بارگیری..."
 
-#: src/app/pages/Admin.tsx:417
-#: src/app/pages/Admin.tsx:424
-#: src/app/pages/Admin.tsx:431
+#: src/app/pages/Admin.tsx:420
+#: src/app/pages/Admin.tsx:427
+#: src/app/pages/Admin.tsx:434
+#: src/app/pages/Admin.tsx:441
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:46
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:197
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:137
@@ -6183,6 +6192,7 @@ msgstr "در حال بارگیری..."
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:313
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:346
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:722
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:54
 #: src/app/pages/AdminPerformerReview.tsx:79
 #: src/app/pages/CanonicalEntities.tsx:95
 #: src/app/pages/CanonicalEntities.tsx:445
@@ -6264,7 +6274,7 @@ msgstr "مکان‌های {libraryName}"
 msgid "Locations in this library could not be loaded."
 msgstr "مکان‌های این کتابخانه بارگیری نشد."
 
-#: src/components/Layout.tsx:268
+#: src/components/Layout.tsx:273
 msgid "Log out"
 msgstr "از سیستم خارج شوید"
 
@@ -6387,7 +6397,7 @@ msgstr "مدیریت فعال‌سازی افزونه‌ها و فراخوانی
 msgid "Manage plugins in Administration"
 msgstr "مدیریت افزونه‌ها در بخش مدیریت"
 
-#: src/app/pages/Admin.tsx:223
+#: src/app/pages/Admin.tsx:226
 msgid "Manage the server and the media locations it owns."
 msgstr "سرور و مکان‌های رسانه‌ای را که در اختیار دارد مدیریت کنید."
 
@@ -6550,7 +6560,7 @@ msgstr "پخش‌کنندهٔ رسانه"
 msgid "Media player tokens"
 msgstr "توکن های Media Player"
 
-#: src/app/pages/Admin.tsx:76
+#: src/app/pages/Admin.tsx:78
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:52
 msgid "Media players"
 msgstr "پخش‌کننده‌های رسانه"
@@ -6658,7 +6668,7 @@ msgstr "خطاهای ارائه‌دهندهٔ فراداده"
 msgid "Metadata provider unavailable"
 msgstr "ارائه‌دهندهٔ فراداده در دسترس نیست"
 
-#: src/app/pages/Admin.tsx:59
+#: src/app/pages/Admin.tsx:61
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1088
 #: src/components/EntityMetadataRefresh.tsx:1290
 msgid "Metadata providers"
@@ -6885,6 +6895,7 @@ msgstr "مجموعه من"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:226
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:229
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:61
 #: src/app/pages/CanonicalEntities.tsx:524
 #: src/app/pages/CanonicalPerformerEdit.tsx:142
 #: src/app/pages/Galleries.tsx:295
@@ -7771,7 +7782,7 @@ msgstr "آن اجراکننده را باز کنید"
 msgid "Open the player to continue. If it does not launch, you can still play here in Velvet."
 msgstr "برای ادامه، پخش‌کننده را باز کنید. اگر اجرا نشد، همچنان می‌توانید همین‌جا در Velvet پخش کنید."
 
-#: src/app/pages/Admin.tsx:367
+#: src/app/pages/Admin.tsx:370
 msgid "Open the review queue"
 msgstr "باز کردن صف بررسی"
 
@@ -8067,7 +8078,7 @@ msgstr "افراد و برچسب‌ها"
 msgid "People can send a report from Settings → Help in their app. Turned off, no app offers it."
 msgstr "افراد می‌توانند از تنظیمات ← راهنما در برنامهٔ خود گزارش بفرستند. اگر خاموش باشد، هیچ برنامه‌ای آن را ارائه نمی‌دهد."
 
-#: src/app/pages/Admin.tsx:73
+#: src/app/pages/Admin.tsx:75
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:222
 msgid "People Identification"
 msgstr "شناسایی افراد"
@@ -8089,7 +8100,7 @@ msgstr "صدک ها زمانی ظاهر می شوند که یک سفر حداق�
 msgid "Perceptual fingerprint"
 msgstr "اثر انگشت ادراکی"
 
-#: src/app/pages/Admin.tsx:67
+#: src/app/pages/Admin.tsx:69
 #: src/app/pages/admin/PerformanceAdmin.tsx:118
 msgid "Performance"
 msgstr "عملکرد"
@@ -8413,7 +8424,7 @@ msgstr "فضای ذخیره‌سازی افزونه"
 msgid "Plugin update awaiting approval"
 msgstr "به‌روزرسانی افزونه در انتظار تأیید"
 
-#: src/app/pages/Admin.tsx:69
+#: src/app/pages/Admin.tsx:71
 #: src/app/pages/admin/PluginsAdmin.tsx:157
 msgid "Plugins"
 msgstr "افزونه‌ها"
@@ -8442,8 +8453,8 @@ msgstr "کیفیت پرتره نیاز به بازبینی دارد"
 msgid "Positive values send motion earlier. Saved on this device only."
 msgstr "مقادیر مثبت حرکت را زودتر می‌فرستند. فقط روی همین دستگاه ذخیره می‌شود."
 
-#: src/app/pages/Admin.tsx:63
-#: src/app/pages/Admin.tsx:357
+#: src/app/pages/Admin.tsx:65
+#: src/app/pages/Admin.tsx:360
 #: src/app/pages/AdminPerformerReview.tsx:41
 msgid "Possible same performers"
 msgstr "اجراکنندگانی که شاید یک نفر باشند"
@@ -8576,7 +8587,7 @@ msgstr "آزمون"
 msgid "probe failed"
 msgstr "آزمون ناموفق بود"
 
-#: src/app/pages/Admin.tsx:68
+#: src/app/pages/Admin.tsx:70
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:633
 msgid "Problem reports"
 msgstr "گزارش‌های مشکل"
@@ -8585,7 +8596,7 @@ msgstr "گزارش‌های مشکل"
 msgid "Problem reports couldn't be loaded."
 msgstr "گزارش‌های مشکل بارگیری نشدند."
 
-#: src/app/pages/Admin.tsx:56
+#: src/app/pages/Admin.tsx:58
 msgid "Processing"
 msgstr "پردازش"
 
@@ -9562,7 +9573,7 @@ msgstr "شواهد بازیابی فعلی را بازبینی کنید و اث�
 msgid "Review event delivery gap"
 msgstr "بازبینی شکاف تحویل رویدادها"
 
-#: src/app/pages/Admin.tsx:62
+#: src/app/pages/Admin.tsx:64
 msgid "Review inbox"
 msgstr "صندوق بازبینی"
 
@@ -9757,6 +9768,7 @@ msgstr "نمونه ها"
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:323
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:164
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:175
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:87
 #: src/components/SaveClipDialog.tsx:110
 #: src/components/SaveSearchButton.tsx:128
 msgid "Save"
@@ -9851,6 +9863,7 @@ msgstr "ذخیره در مجموعه"
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:166
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:177
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:205
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:89
 #: src/components/PerformerBodyFields.tsx:161
 msgid "Saved"
 msgstr "ذخیره شد"
@@ -9961,7 +9974,7 @@ msgstr "فقط اسکن این مکان"
 msgid "Scanner"
 msgstr "اسکنر"
 
-#: src/app/pages/Admin.tsx:55
+#: src/app/pages/Admin.tsx:57
 msgid "Scanning"
 msgstr "اسکن"
 
@@ -10338,8 +10351,8 @@ msgstr "انتخاب {name}"
 msgid "Select {source} artwork {number}"
 msgstr "انتخاب تصویر هنری {source} شمارهٔ {number}"
 
-#: src/app/pages/Admin.tsx:325
-#: src/app/pages/Admin.tsx:375
+#: src/app/pages/Admin.tsx:328
+#: src/app/pages/Admin.tsx:378
 msgid "Select a library in Library first."
 msgstr "ابتدا یک کتابخانه را در کتابخانه انتخاب کنید."
 
@@ -10478,6 +10491,10 @@ msgstr "در حال جداسازی…"
 msgid "Separation threshold"
 msgstr "آستانهٔ تفکیک"
 
+#: src/app/pages/Admin.tsx:79
+msgid "Server"
+msgstr ""
+
 #: src/components/DevicePairingPanel.tsx:115
 msgid "Server address"
 msgstr "نشانی سرور"
@@ -10489,6 +10506,10 @@ msgstr "خطاهای سرور برای این کلاینت"
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:636
 msgid "Server folder"
 msgstr "پوشهٔ سرور"
+
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:35
+msgid "Server name"
+msgstr ""
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:188
 msgid "Server p75"
@@ -10745,6 +10766,10 @@ msgstr "امضاشده توسط {signer}"
 msgid "Signed by an untrusted identity: {signer}"
 msgstr "امضاشده با هویتی غیرقابل‌اعتماد: {signer}"
 
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:38
+msgid "Signed-in apps show this name in place of the app name. Leave it empty to show the app name. It is never shown before sign-in or in discreet mode."
+msgstr ""
+
 #: src/app/pages/Login.tsx:103
 msgid "Signing you in"
 msgstr "ورود شما به سیستم"
@@ -10769,7 +10794,7 @@ msgstr "رد کردن از ابتدا"
 msgid "Skip tiles that overlap (%)"
 msgstr "رد کردن کاشی‌های همپوشان (%)"
 
-#: src/components/Layout.tsx:194
+#: src/components/Layout.tsx:197
 msgid "Skip to main content"
 msgstr "به محتوای اصلی بروید"
 
@@ -11771,7 +11796,7 @@ msgstr "گزارش ارسال نشد. چیزی از دست نرفت: می‌تو
 msgid "The reports couldn't be deleted."
 msgstr "گزارش‌ها حذف نشدند."
 
-#: src/app/pages/Admin.tsx:360
+#: src/app/pages/Admin.tsx:363
 msgid "The review queue has its own page under Performers → Review."
 msgstr "صف بررسی صفحهٔ خودش را در اجراکنندگان ← بررسی دارد."
 
@@ -12389,6 +12414,7 @@ msgstr "جستجوی دیگری را امتحان کنید."
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:156
 #: src/app/pages/admin/PerformanceAdmin.tsx:147
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:141
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:48
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:74
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:132
 #: src/app/pages/CanonicalEntities.tsx:453
@@ -12675,6 +12701,10 @@ msgstr "استفاده از {0}"
 #: src/platform/admin/pluginSourcesApi.ts:119
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "از یک نشانی HTTPS عمومی برای یک فهرست افزونهٔ معتبر استفاده کنید."
+
+#: src/app/pages/admin/ServerIdentityAdmin.tsx:77
+msgid "Use at most {SERVER_NAME_MAX_LENGTH} characters."
+msgstr ""
 
 #: src/components/SceneArtworkPicker.tsx:126
 msgid "Use automatic cover"

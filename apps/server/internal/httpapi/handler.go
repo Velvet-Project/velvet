@@ -76,6 +76,7 @@ type Handler struct {
 	accountScope              AccountScopeStore
 	timedActions              TimedActionStore
 	catalogDiscovery          CatalogDiscoveryStore
+	serverIdentity            ServerIdentityStore
 	playbackPlanner           PlaybackPlanner
 	playbackSessions          PlaybackSessionStore
 	metadataInterest          MetadataInterestStore
@@ -585,7 +586,7 @@ func (handler *Handler) authenticationCapabilities() map[string]any {
 
 func (handler *Handler) systemInfo(response http.ResponseWriter, request *http.Request) {
 	uptime := time.Since(handler.startedAt).Truncate(time.Second)
-	writeJSON(response, http.StatusOK, map[string]any{
+	info := map[string]any{
 		"name":       "Velvet Server",
 		"apiVersion": apiVersion,
 		"api": map[string]any{
@@ -613,7 +614,12 @@ func (handler *Handler) systemInfo(response http.ResponseWriter, request *http.R
 		"uptimeSeconds":          int64(uptime / time.Second),
 		"mediaInspection":        handler.mediaInspection,
 		"mediaRuntime":           buildinfo.MediaRuntime(),
-	})
+	}
+	// Additive: the product name stays in "name" for older clients.
+	if serverName := handler.signedInServerName(response, request); serverName != "" {
+		info["serverName"] = serverName
+	}
+	writeJSON(response, http.StatusOK, info)
 }
 
 // withRequestContext applies request correlation, version negotiation, central

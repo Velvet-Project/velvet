@@ -180,6 +180,9 @@ type Dependencies struct {
 	// ServerErrors, when set, keeps recent error responses in memory so a
 	// problem report can carry the server's side of the client's errors.
 	ServerErrors *problemreports.ErrorRing
+	// ServerIdentity keeps the administrator-set server name; nil answers
+	// server_identity_unavailable and system info names no server.
+	ServerIdentity ServerIdentityStore
 }
 
 // MetadataInterestStore queues website metadata for what someone looks at.
@@ -300,6 +303,7 @@ func New(deps Dependencies) (*Handler, error) {
 	handler.scrubberPriorityLimiter = newPrincipalRateLimiter(scrubberPriorityBurst, scrubberPriorityRefill,
 		maxScrubberPriorityPrincipal)
 	handler.problemReports = newProblemReportState(deps.ProblemReports, deps.ServerErrors)
+	handler.serverIdentity = deps.ServerIdentity
 	handler.logoutTokens = deps.OIDCLogoutTokens
 	handler.deviceCredentialLimiter = newPrincipalRateLimiter(deviceCredentialCreateBurst,
 		deviceCredentialCreateRefill, maxDeviceCredentialRateUsers)
