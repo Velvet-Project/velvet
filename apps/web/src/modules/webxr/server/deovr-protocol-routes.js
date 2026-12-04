@@ -30,8 +30,6 @@ import {
   DEOVR_BITRATE_RANGE,
   bitrateLimit,
   deovrDeviceKey,
-  deovrDeviceProfile,
-  fitsH264,
 } from './deovr-devices.js';
 import { createDeoVRLibrary, createDeoVRPageCursors } from './deovr-library-tabs.js';
 import {
@@ -39,6 +37,7 @@ import {
   createHeadsetMediaAccess,
   verifyHeadsetGrant,
 } from './headset-media-access.js';
+import { headsetRungOptions, headsetStreamOptions, previewHeadsetRungs } from './headset-media.js';
 import { addressRateLimit } from '../../../server/address-rate-limit.js';
 import {
   buildDeoVRLibrary,
@@ -475,14 +474,19 @@ export function createDeoVRRouter({
         actingAccount: req.deovrUser.accountId,
       });
       if (!details?.scene) return res.status(404).json({ error: 'Scene not found' });
-      const isFavorite = await isOwnerFavorite(req, details.scene.id);
-      // The headset's decoders, from DeoVR's User-Agent, decide the sources offered.
+      const deviceKey = deovrDeviceKey(req.get('user-agent'));
+      const maxBitrate = bitrateLimit(req.query.maxBitrate);
+      const [isFavorite, rungs] = await Promise.all([
+        isOwnerFavorite(req, details.scene.id),
+        previewHeadsetRungs(details.scene, { deviceKey, maxBitrate }, (id, options) =>
+          playback?.previewScene?.(req, id, options)
+        ),
+      ]);
       const video = toDeoVRVideo(details, {
         access: accessFor(req),
         isFavorite,
-        deviceKey: deovrDeviceKey(req.get('user-agent')),
-        // A request may lower the rung bitrate (never raise it); it is sealed in each grant.
-        maxBitrate: bitrateLimit(req.query.maxBitrate),
+        deviceKey,
+        rungs,
       });
       // A scene with only presentations DeoVR cannot show (a cubemap) is not offered at all.
       if (!video) return res.status(404).json({ error: 'This scene cannot be played in DeoVR' });
@@ -564,19 +568,6 @@ export function createDeoVRRouter({
     return res.status(502).json({ error: `Failed to load ${label}` });
   };
 
-  // What Core is asked to deliver, so the stream matches the video JSON (deovrPlayback):
-  // immersive (VR and packed-stereo films: the whole frame, as a spatial VR player), flat (a flat
-  // mono film, natively), or mono (right-eye-first: a derived 2D picture of one eye only).
-  const streamOptions = (projection, mode) => {
-    if (mode === 'immersive') {
-      return { projection, xrMode: 'immersive', devicePresentationClass: 'spatial_vr' };
-    }
-    if (mode === 'mono') {
-      return { projection, vrViewModes: ['derived_2d'], flatEyeMode: 'left' };
-    }
-    return { projection };
-  };
-
   const axisOf = (req) => {
     const axis = typeof req.query.axis === 'string' ? req.query.axis : 'stroke';
     return TIMED_ACTION_AXES.has(axis) ? axis : null;
@@ -620,7 +611,7 @@ export function createDeoVRRouter({
     const options = {
       renditionId,
       ...DEOVR_SCRIPT_SESSION,
-      ...(projection && mode ? streamOptions(projection, mode) : {}),
+      ...(projection && mode ? headsetStreamOptions(projection, mode) : {}),
     };
     return playback.streamTimedAction(req, res, req.params.sceneId, axis, options).catch(next);
   };
@@ -715,8 +706,7 @@ export function createDeoVRRouter({
         // The rung is what the grant seals; the URL's segments only name it. A grant for
         // another rung, rendition, mode or headset, or an older grant, opens nothing.
         const sealed = sealedDelivery(req, 'hls');
-        const { height, maxWidth, maxBitrate, fps, projection, mode, device, hevcOnly } =
-          sealed || {};
+        const { height, maxWidth, maxBitrate, fps, projection, mode, device } = sealed || {};
         if (
           !sealed ||
           sealed.renditionId !== req.params.renditionId ||
@@ -739,29 +729,10 @@ export function createDeoVRRouter({
         ) {
           return res.status(404).json({ error: 'Media not found' });
         }
-        // The headset's codecs and size limits, the rung's box (within H.264 level 5.2 for
-        // an H.264 rung, hlsRungs), and the delivery the JSON describes.
-        const profile = deovrDeviceProfile(device);
-        const width = Math.min(maxWidth, profile.maxWidth);
-        const rungHeight = Math.min(height, profile.maxHeight);
-        // Exclude H.264 above level 5.2, where Core can copy or convert to HEVC on a proven GPU.
-        const videoCodecs = hevcOnly
-          ? ['hevc']
-          : fitsH264(width, rungHeight, fps)
-            ? profile.videoCodecs
-            : profile.videoCodecs.filter((codec) => codec !== 'h264');
         return playback
           .streamScene(req, res, req.params.sceneId, {
-            renditionId: req.params.renditionId,
-            maxHeight: rungHeight,
-            maxWidth: width,
-            maxBitrate,
-            maxFrameRate: fps,
-            maxH264Level: videoCodecs.includes('h264') ? 52 : 0,
-            maxHevcLevel: videoCodecs.includes('hevc') ? profile.maxHevcLevel : 0,
-            videoCodecs,
+            ...headsetRungOptions(sealed),
             binding: sessionBinding(req),
-            ...streamOptions(projection, mode),
           })
           .catch(next);
       },

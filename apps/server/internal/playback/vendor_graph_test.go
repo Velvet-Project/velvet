@@ -168,15 +168,24 @@ func TestLiveHEVCTranscodeUsesEachVendorsEncoder(t *testing.T) {
 	for _, test := range []struct {
 		name, executor, device string
 		want, absent           []string
+		build                  func() hwgraph.Build
 	}{
-		{"NVIDIA", "nvidia", "0", []string{"-c:v hevc_nvenc -gpu 0", "-profile:v main -level:v 5.1 -tag:v hvc1"}, nil},
-		{"Intel QSV", "qsv", "/dev/dri/renderD128", []string{"-c:v hevc_qsv", "-level:v 51 -tier:v main -tag:v hvc1"}, nil},
-		{"VAAPI", "vaapi", "/dev/dri/renderD128", []string{"-c:v hevc_vaapi", "-level:v 5.1 -tag:v hvc1"}, nil},
+		{"NVIDIA", "nvidia", "0", []string{"-c:v hevc_nvenc -gpu 0", "-profile:v main -level:v 5.1 -tag:v hvc1",
+			"-hwaccel_output_format cuda"}, nil, func() hwgraph.Build {
+			return hwgraph.NewBuild([]string{"scale_cuda"}, []string{"hevc_nvenc"}, nil)
+		}},
+		{"NVIDIA without a CUDA scaler", "nvidia", "0", []string{
+			"force_divisible_by=2,format=nv12 -c:v hevc_nvenc -gpu 0",
+		}, []string{"-hwaccel_output_format"}, func() hwgraph.Build {
+			return hwgraph.NewBuild([]string{"scale"}, []string{"hevc_nvenc"}, nil)
+		}},
+		{"Intel QSV", "qsv", "/dev/dri/renderD128", []string{"-c:v hevc_qsv", "-level:v 51 -tier:v main -tag:v hvc1"}, nil, nil},
+		{"VAAPI", "vaapi", "/dev/dri/renderD128", []string{"-c:v hevc_vaapi", "-level:v 5.1 -tag:v hvc1"}, nil, nil},
 		{"Apple VideoToolbox", "videotoolbox", "", []string{"-c:v hevc_videotoolbox", "-profile:v main -tag:v hvc1"},
-			[]string{"-level:v"}},
-		{"AMD AMF", "amf", "0", []string{"format=nv12 -c:v hevc_amf -usage transcoding", "-level:v 5.1 -tag:v hvc1"}, nil},
+			[]string{"-level:v"}, nil},
+		{"AMD AMF", "amf", "0", []string{"format=nv12 -c:v hevc_amf -usage transcoding", "-level:v 5.1 -tag:v hvc1"}, nil, nil},
 		{"ARM v4l2m2m", "v4l2m2m", "", []string{"format=yuv420p -c:v hevc_v4l2m2m", "-tag:v hvc1"},
-			[]string{"-profile:v", "-level:v"}},
+			[]string{"-profile:v", "-level:v"}, nil},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			ffmpegPath, capturePath := captureFFmpeg(t)
@@ -184,7 +193,7 @@ func TestLiveHEVCTranscodeUsesEachVendorsEncoder(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			service := &DeliveryService{config: DeliveryConfig{FFmpegPath: ffmpegPath}}
+			service := &DeliveryService{config: DeliveryConfig{FFmpegPath: ffmpegPath, GraphBuild: test.build}}
 			if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
 				Intent: "transcode", Executor: test.executor, ExecutorDevice: test.device, StreamPlanJSON: string(encoded),
 			}, test.executor, decodeOnDevice); err != nil {
@@ -212,5 +221,21 @@ func TestLiveHEVCTranscodeUsesEachVendorsEncoder(t *testing.T) {
 	if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
 		Intent: "transcode", Executor: "software", StreamPlanJSON: string(encoded)}, "software", decodeOnDevice); err == nil {
 		t.Fatal("software encoded an HEVC plan")
+	}
+
+	ffmpegPath, capturePath := captureFFmpeg(t)
+	service.config.FFmpegPath = ffmpegPath
+	service.config.GraphBuild = func() hwgraph.Build {
+		return hwgraph.NewBuild([]string{"vpp_qsv"}, []string{"hevc_qsv"}, nil)
+	}
+	if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
+		Intent: "transcode", Executor: "qsv", ExecutorDevice: "/dev/dri/renderD128", StreamPlanJSON: string(encoded),
+	}, "qsv", decodeOnCPU); err != nil {
+		t.Fatal(err)
+	}
+	command := capturedRuns(t, capturePath)[0]
+	if !strings.Contains(command, ",format=nv12,hwupload=extra_hw_frames=64 -c:v hevc_qsv") ||
+		!strings.Contains(command, "-filter_hw_device velvet") {
+		t.Fatalf("CPU-decoded HEVC did not upload frames to QSV:\n%s", command)
 	}
 }

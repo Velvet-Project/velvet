@@ -11,6 +11,11 @@ import {
   frameRateFor,
 } from './deovr-devices.js';
 import { conversionSize, derived2DFrameSize, derived2DOutputSize } from './derived-2d-size.js';
+import {
+  headsetDelivery,
+  selectHeadsetPresentation,
+  selectHeadsetRendition,
+} from './headset-presentation.js';
 
 const lower = (value) =>
   String(value || '')
@@ -238,6 +243,106 @@ export function hlsRungs(
     },
     ...ladder,
   ];
+}
+
+export function headsetStreamOptions(projection, mode) {
+  if (mode === 'immersive') {
+    return { projection, xrMode: 'immersive', devicePresentationClass: 'spatial_vr' };
+  }
+  if (mode === 'mono') {
+    return { projection, vrViewModes: ['derived_2d'], flatEyeMode: 'left' };
+  }
+  return { projection };
+}
+
+export function headsetRungOptions({
+  renditionId,
+  height,
+  maxWidth,
+  maxBitrate,
+  fps,
+  projection,
+  mode,
+  device,
+  hevcOnly,
+}) {
+  const profile = deovrDeviceProfile(device);
+  const width = Math.min(maxWidth, profile.maxWidth);
+  const rungHeight = Math.min(height, profile.maxHeight);
+  const videoCodecs = hevcOnly
+    ? ['hevc']
+    : fitsH264(width, rungHeight, fps)
+      ? profile.videoCodecs
+      : profile.videoCodecs.filter((codec) => codec !== 'h264');
+  return {
+    renditionId,
+    maxHeight: rungHeight,
+    maxWidth: width,
+    maxBitrate,
+    maxFrameRate: fps,
+    maxH264Level: videoCodecs.includes('h264') ? 52 : 0,
+    maxHevcLevel: videoCodecs.includes('hevc') ? profile.maxHevcLevel : 0,
+    videoCodecs,
+    ...headsetStreamOptions(projection, mode),
+  };
+}
+
+export const headsetRungs = (rendition, presentation, delivery, device, maxBitrate) =>
+  hlsRungs(rendition, {
+    flat: delivery.surface === 'flat',
+    mode: delivery.mode,
+    layout: presentation.stereoLayout,
+    projection: presentation.projection,
+    eyeRegion: presentation.rendering?.leftEyeRegion,
+    device,
+    maxBitrate,
+  });
+
+// Offer the extra rung only when Core can deliver a larger HEVC conversion for this rendition.
+export async function previewHeadsetRungs(scene, { deviceKey, maxBitrate, capabilities }, preview) {
+  const presentation = selectHeadsetPresentation(scene, capabilities);
+  const rendition = selectHeadsetRendition(presentation);
+  if (!rendition) return [];
+  const delivery = headsetDelivery(presentation, capabilities);
+  const rungs = headsetRungs(
+    rendition,
+    presentation,
+    delivery,
+    deovrDeviceProfile(deviceKey),
+    maxBitrate
+  );
+  if (!rungs[0]?.hevcOnly) return rungs;
+  const [candidate, ...fallbacks] = rungs;
+  const options = headsetRungOptions({
+    ...candidate,
+    renditionId: rendition.id,
+    height: candidate.maxHeight,
+    projection: lower(presentation.projection) || 'rectilinear',
+    mode: delivery.mode,
+    device: deviceKey,
+  });
+  let plan;
+  try {
+    plan = await preview(scene.id, options);
+  } catch {
+    return fallbacks;
+  }
+  const { sessionId, streamPlan, expectedWidth: width, expectedHeight: height } = plan || {};
+  if (
+    sessionId !== '' ||
+    streamPlan?.video?.action !== 'transcode' ||
+    streamPlan.video.outputCodec !== 'hevc' ||
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width > candidate.maxWidth ||
+    height > candidate.maxHeight ||
+    width < fallbacks[0].width ||
+    height < fallbacks[0].height ||
+    (width === fallbacks[0].width && height === fallbacks[0].height)
+  ) {
+    return fallbacks;
+  }
+  return [{ ...candidate, width, height }, ...fallbacks];
 }
 
 const seekAsset = (rendition, type) =>

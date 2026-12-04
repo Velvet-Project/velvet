@@ -266,7 +266,7 @@ func Plan(backend Backend, device string, operation Operation, build Build, sour
 	return PlanOutput(backend, device, operation, build, source, "h264")
 }
 
-// PlanOutput is Plan with playback encoding to codec ("h264" or "hevc").
+// PlanOutput selects the operation graph for the requested playback output codec.
 func PlanOutput(backend Backend, device string, operation Operation, build Build, source Source, codec string) Graph {
 	graph := Graph{Backend: backend, Device: device, Operation: operation, Decode: CPU, Scale: CPU,
 		Crop: None, Encode: CPU, source: source}
@@ -277,6 +277,9 @@ func PlanOutput(backend Backend, device string, operation Operation, build Build
 	spec, hardware := table[backend]
 	if !hardware {
 		graph.Backend = Software
+		if codec == "hevc" && (operation == PlaybackTranscode || operation == PlaybackEncode) {
+			graph.Notes = []string{"encode: software playback converts to H.264 only"}
+		}
 		return graph
 	}
 	graph.spec = spec

@@ -27,14 +27,15 @@ import {
   chaptersOf,
   headsetCover,
   headsetDirectOriginal,
-  hlsRungs,
+  headsetRungs,
   readySeekAssetUrl,
   sceneScripts,
   scriptTitle,
   seekVideoState,
 } from './headset-media.js';
 
-export { hlsRungs, seekVideoState };
+export { hlsRungs } from './headset-media.js';
+export { seekVideoState };
 
 export function withNavigationCredential(url, credential) {
   if (!credential) return url;
@@ -160,7 +161,7 @@ export function deovrThumbnail(scene, access) {
  */
 export function toDeoVRVideo(
   details,
-  { access, isFavorite = false, deviceKey = 'unknown', maxBitrate = Infinity } = {}
+  { access, isFavorite = false, deviceKey = 'unknown', maxBitrate = Infinity, rungs } = {}
 ) {
   const { scene, summary = {}, markers = [] } = details;
   const presentation = selectDeoVRPresentation(scene);
@@ -215,20 +216,19 @@ export function toDeoVRVideo(
         ],
       });
     }
-    const rungs = hlsRungs(rendition, {
-      flat: screen.screenType === 'flat',
-      mode: screen.mode,
-      layout: presentation.stereoLayout,
-      projection: presentation.projection,
-      // The eye Core crops for DeoVR's one-eye picture (flatEyeMode left): its stored region.
-      eyeRegion: presentation.rendering?.leftEyeRegion,
-      device,
-      maxBitrate,
-    });
+    const sources =
+      rungs ??
+      headsetRungs(
+        rendition,
+        presentation,
+        headsetDelivery(presentation),
+        device,
+        maxBitrate
+      ).filter((rung) => !rung.hevcOnly);
     video.encodings.push({
       name: 'hls',
       // Each rung advertises the picture it delivers (one eye for a mono rung).
-      videoSources: rungs.map((rung) => ({
+      videoSources: sources.map((rung) => ({
         resolution: rung.height,
         height: rung.height,
         width: rung.width,

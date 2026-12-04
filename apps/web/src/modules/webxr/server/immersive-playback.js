@@ -118,8 +118,11 @@ export function createImmersivePlaybackGateway({
   // (actingAccount; the Hub passes it explicitly), else a DeoVR session's.
   const ownerHeaders = (req, actingAccount = '') =>
     req.deovrUser?.coreHeaders ||
+    req.heresphereUser?.coreHeaders ||
     req.user?.coreHeaders ||
-    actingAccountHeaders(actingAccount || req.deovrUser?.accountId);
+    actingAccountHeaders(
+      actingAccount || req.deovrUser?.accountId || req.heresphereUser?.accountId
+    );
   const ownerId = (req) =>
     req.deovrUser?.userId || req.session?.user?.id || req.user?.id || 'immersive-local';
   const routeBase = (req) =>
@@ -180,24 +183,30 @@ export function createImmersivePlaybackGateway({
     });
   };
 
-  const createSession = async (req, sceneId, options = {}) => {
+  const requestPlan = (req, sceneId, options, previewOnly = false) => {
     // A protocol route names the rendition itself (sealed in its grant); only a caller that
     // does not (the Hub) takes it from the query.
     const renditionId = Object.hasOwn(options, 'renditionId')
       ? options.renditionId
       : req.query?.renditionId;
-    const plan = await playback.createPlan(sceneId, {
+    return playback.createPlan(sceneId, {
       renditionId: String(renditionId || ''),
       capabilities: immersiveCapabilities(req, options),
       headers: ownerHeaders(req, options.actingAccount),
       xrMode: options.xrMode || '',
       flatEyeMode: options.flatEyeMode || '',
+      previewOnly,
     });
+  };
+
+  const createSession = async (req, sceneId, options = {}) => {
+    const plan = await requestPlan(req, sceneId, options);
     return { plan, handle: sign(plan.sessionId, ownerId(req)) };
   };
 
   return {
     createSession,
+    previewScene: (req, sceneId, options) => requestPlan(req, sceneId, options, true),
     // Artwork and seek assets for a player, as its owner (the owner's image policy applies).
     fetchArtwork: (req, path, { method = 'GET', headers = {} } = {}) =>
       playback.fetchPath(path, { method, headers: { ...headers, ...ownerHeaders(req) } }),

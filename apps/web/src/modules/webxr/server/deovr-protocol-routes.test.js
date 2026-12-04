@@ -175,6 +175,7 @@ describe('DeoVR protocol routes', () => {
       ),
     };
     playback = {
+      previewScene: vi.fn(),
       streamScene: vi.fn(async (req, res) =>
         res.json({
           user: req.deovrUser.userId,
@@ -763,6 +764,40 @@ describe('DeoVR protocol routes', () => {
     }
   });
 
+  it.each(['no proof', 'output smaller than the first fallback'])(
+    'keeps the fallback ladder in order with %s',
+    async (condition) => {
+      const variant = structuredClone(scene);
+      Object.assign(variant.editions[0].presentations[0].renditions[0], {
+        videoCodec: 'h264',
+        width: 8192,
+        height: 4096,
+        frameRate: '60/1',
+        nominalFrameRate: '60/1',
+      });
+      catalog.getSceneDetails.mockResolvedValue({ scene: variant, summary, markers: [] });
+      if (condition === 'no proof') {
+        playback.previewScene.mockRejectedValue(
+          Object.assign(new Error('No plan'), { status: 409 })
+        );
+      } else {
+        playback.previewScene.mockResolvedValue({
+          sessionId: '',
+          expectedWidth: 2974,
+          expectedHeight: 1486,
+          streamPlan: { video: { action: 'transcode', outputCodec: 'hevc' } },
+        });
+      }
+      const video = await get(`/deovr/video/${sceneId}?token=${credential()}`, {
+        headers: { 'User-Agent': 'DeoVR/14.2 (Quest 3)' },
+      });
+      const rungs = video.body.encodings.find((encoding) => encoding.name === 'hls').videoSources;
+      expect(rungs.map(({ height }) => height)).toEqual([2048, 1440, 1080]);
+      expect((await get(rungs[0].url)).status).toBe(200);
+      expect(playback.streamScene.mock.lastCall[3].videoCodecs).toContain('h264');
+    }
+  );
+
   it.each([
     ['Quest 3', 61, '60/1', { hdrFormat: 'dolby_vision' }, {}, [8192, 4096]],
     ['Quest 2', 60, '30/1', { bitrate: 120_000_000 }, {}, [8192, 4096]],
@@ -791,6 +826,12 @@ describe('DeoVR protocol routes', () => {
       });
       catalog.getSceneDetails.mockResolvedValue({ scene: variant, summary, markers: [] });
       const headers = { 'User-Agent': `DeoVR/14.2 (${headset})` };
+      playback.previewScene.mockImplementation(async (_req, _scene, options) => ({
+        sessionId: '',
+        streamPlan: { video: { action: 'transcode', outputCodec: 'hevc' } },
+        expectedWidth: options.maxWidth,
+        expectedHeight: options.maxHeight,
+      }));
       const video = await get(`/deovr/video/${sceneId}?token=${credential()}`, { headers });
       const rungs = video.body.encodings.find((encoding) => encoding.name === 'hls').videoSources;
       const fallbacks = [];
@@ -888,6 +929,12 @@ describe('DeoVR protocol routes', () => {
   });
 
   it('offers portrait conversion and copy rungs above the 4096-tall H.264 limit', async () => {
+    playback.previewScene.mockResolvedValue({
+      sessionId: '',
+      streamPlan: { video: { action: 'transcode', outputCodec: 'hevc' } },
+      expectedWidth: 2160,
+      expectedHeight: 7680,
+    });
     for (const [videoCodec, topCodecs] of [
       ['h264', ['hevc']],
       ['hevc', ['hevc', 'vp9', 'av1']],

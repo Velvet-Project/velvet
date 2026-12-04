@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Frozen DeoVR video JSON per projection case and device. Fix the code, never the golden.
+// DeoVR video JSON per projection and device without a Core HEVC proof.
 import { describe, expect, it } from 'vitest';
 
 import { createDeoVRUrlAccess, toDeoVRVideo } from './deovr-transform.js';

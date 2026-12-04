@@ -248,6 +248,21 @@ func TestTheSoftwareFallbackOfAnHEVCSessionIsH264(t *testing.T) {
 	}
 }
 
+func TestHEVCSoftwareFallbackHonorsTheStoredH264Ceiling(t *testing.T) {
+	request := hevcHeadset
+	request.Capabilities.MaxH264Level = 41
+	plan, created, err := resolveHEVC(t, "blob-hevc", request, classes(hwgraph.HEVC8K, hwgraph.HEVCNone), nil)
+	if err != nil || plan.Streams.Video.OutputCodec != "hevc" {
+		t.Fatalf("initial plan = %+v, err %v", plan.Streams, err)
+	}
+	fallback := playbackStreamPlan(softwareFallbackSession(created.PendingSession()))
+	blocks := ((fallback.ExpectedWidth + 15) / 16) * ((fallback.ExpectedHeight + 15) / 16)
+	if fallback.Video.OutputCodec != "h264" || fallback.LevelCeiling != "4.1" || fallback.OutputLevel != "4.1" ||
+		blocks == 0 || blocks > 8192 || blocks*60 > 245760 {
+		t.Fatalf("software fallback exceeds H.264 level 4.1 at 60 fps: %+v", fallback)
+	}
+}
+
 func TestTheCPUDecodeStepKeepsHEVCOnlyWhereItsProbeHoldsThePlan(t *testing.T) {
 	session := hevcSession(t, 30)
 	ready := func(string, string) bool { return true }

@@ -229,28 +229,61 @@ describe('HereSphere protocol routes', () => {
     expect(scanGet.body).not.toHaveProperty('media');
   });
 
-  it('seals the HereSphere HEVC-only rung for the shared media route', async () => {
-    const scene = sceneOf(sceneId);
-    Object.assign(scene.editions[0].presentations[0].renditions[0], {
-      videoCodec: 'h264',
-      width: 8192,
-      height: 4096,
-    });
-    catalog.getSceneDetails.mockResolvedValue({ scene, summary: summaryOf(sceneId), markers: [] });
-    const play = await call(`/heresphere/v/${sceneId}`, {
-      body: login(),
-      headers: { 'User-Agent': 'HereSphere (Quest 3)' },
-    });
-    const [top, fallback] = play.body.media.find((entry) => entry.name === 'hls').sources;
-    expect(top).toMatchObject({ width: 8192, height: 4096 });
-    expect((await call(top.url, { method: 'GET' })).status).toBe(200);
-    expect(playback.streamScene.mock.lastCall[3]).toMatchObject({
-      maxHevcLevel: 61,
-      videoCodecs: ['hevc'],
-    });
-    expect((await call(fallback.url, { method: 'GET' })).status).toBe(200);
-    expect(playback.streamScene.mock.lastCall[3].videoCodecs).toContain('h264');
-  });
+  it.each([false, true])(
+    'seals a HereSphere HEVC-only rung only with proof (%s)',
+    async (proven) => {
+      const scene = sceneOf(sceneId);
+      Object.assign(scene.editions[0].presentations[0].renditions[0], {
+        videoCodec: 'h264',
+        width: 8192,
+        height: 4096,
+      });
+      catalog.getSceneDetails.mockResolvedValue({
+        scene,
+        summary: summaryOf(sceneId),
+        markers: [],
+      });
+      if (proven) {
+        playback.previewScene.mockResolvedValue({
+          sessionId: '',
+          expectedWidth: 5792,
+          expectedHeight: 2896,
+          streamPlan: {
+            video: { action: 'transcode', outputCodec: 'hevc' },
+          },
+        });
+      }
+      const play = await call(`/heresphere/v/${sceneId}`, {
+        body: login(),
+        headers: { 'User-Agent': 'HereSphere (Quest 3)' },
+      });
+      const [top, fallback] = play.body.media.find((entry) => entry.name === 'hls').sources;
+      if (!proven) {
+        expect(top).toMatchObject({ width: 4096, height: 2048 });
+        expect((await call(top.url, { method: 'GET' })).status).toBe(200);
+        expect(playback.streamScene.mock.lastCall[3].videoCodecs).toContain('h264');
+        return;
+      }
+      expect(playback.previewScene).toHaveBeenCalledWith(
+        expect.anything(),
+        sceneId,
+        expect.objectContaining({
+          maxWidth: 8192,
+          maxHeight: 4096,
+          maxHevcLevel: 61,
+          videoCodecs: ['hevc'],
+        })
+      );
+      expect(top).toMatchObject({ width: 5792, height: 2896 });
+      expect((await call(top.url, { method: 'GET' })).status).toBe(200);
+      expect(playback.streamScene.mock.lastCall[3]).toMatchObject({
+        maxHevcLevel: 61,
+        videoCodecs: ['hevc'],
+      });
+      expect((await call(fallback.url, { method: 'GET' })).status).toBe(200);
+      expect(playback.streamScene.mock.lastCall[3].videoCodecs).toContain('h264');
+    }
+  );
 
   it('plays a cubemap natively while DeoVR still leaves it out', async () => {
     const cube = await call(`/heresphere/v/${cubeId}`, { body: login() });

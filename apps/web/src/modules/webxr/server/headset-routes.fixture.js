@@ -151,6 +151,7 @@ export function createHeadsetFixture({
     ),
   };
   const playback = {
+    previewScene: vi.fn(),
     streamScene: vi.fn(async (req, res) => res.json({ user: req.deovrUser.userId })),
     streamOriginal: vi.fn(async (req, res) =>
       mediaBytes ? serveBytes(req, res) : res.json({ user: req.deovrUser.userId })

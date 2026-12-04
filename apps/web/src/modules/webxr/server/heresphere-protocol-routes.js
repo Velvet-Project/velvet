@@ -23,10 +23,12 @@ import {
   createHeadsetPageCursors,
 } from './headset-library.js';
 import { createHeadsetMediaAccess, verifyHeadsetGrant } from './headset-media-access.js';
+import { previewHeadsetRungs } from './headset-media.js';
 import { createPlaybackEventPlanner, readPlaybackEvent } from './headset-playback-events.js';
 import { createOwnerUserData, historySceneDetails } from './headset-user-data.js';
 import {
   HERESPHERE_JSON_VERSION,
+  HERESPHERE_CAPABILITIES,
   heresphereListable,
   heresphereRatingEdit,
   heresphereSections,
@@ -242,10 +244,18 @@ export function createHereSphereRouter({
       });
       if (!details?.scene) return res.status(404).json({ error: 'Scene not found' });
       const library = libraryFor(req);
+      const needsMedia = req.method === 'POST' && req.body?.needsMediaSource !== false;
+      const deviceKey = deovrDeviceKey(req.get('user-agent'));
       // One favorites read that stops at this scene, and the rating; each null when Core cannot say.
-      const [favoriteRead, rated] = await Promise.all([
+      const [favoriteRead, rated, rungs] = await Promise.all([
         library.isFavorite(details.scene.id),
         library.rating(details.scene.id),
+        needsMedia &&
+          previewHeadsetRungs(
+            details.scene,
+            { deviceKey, capabilities: HERESPHERE_CAPABILITIES },
+            (id, options) => playback?.previewScene?.(req, id, options)
+          ),
       ]);
       let isFavorite = favoriteRead;
       // HereSphere may repeat the current value; only a change is written.
@@ -262,9 +272,9 @@ export function createHereSphereRouter({
       const video = toHereSphereVideo(details, {
         access: accessFor(req),
         isFavorite: Boolean(isFavorite),
-        deviceKey: deovrDeviceKey(req.get('user-agent')),
-        // A GET, or a POST saying so, only fills the library view: no media links.
-        needsMedia: req.method === 'POST' && req.body?.needsMediaSource !== false,
+        deviceKey,
+        needsMedia,
+        rungs,
         writeFavorite: canWrite(req.heresphereUser),
         rating,
         writeRating,

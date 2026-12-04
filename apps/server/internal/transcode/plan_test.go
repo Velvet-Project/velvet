@@ -562,8 +562,8 @@ func TestFitHardwareLevelKeepsHEVCLevelsEveryEncoderNames(t *testing.T) {
 	for _, backend := range []string{"nvidia", "qsv", "vaapi", "amf", "videotoolbox", "v4l2m2m"} {
 		hevc := Plan{Video: Stream{Action: ActionTranscode, OutputCodec: "hevc"}, OutputLevel: "6.1",
 			ExpectedWidth: 8192, ExpectedHeight: 4096}
-		if !FitHardwareLevel(&hevc, backend, 0, 60) || hevc.OutputLevel != "6.1" || hevc.ExpectedWidth != 8192 {
-			t.Errorf("%s: %v %s %dx%d", backend, true, hevc.OutputLevel, hevc.ExpectedWidth, hevc.ExpectedHeight)
+		if fits := FitHardwareLevel(&hevc, backend, 0, 60); !fits || hevc.OutputLevel != "6.1" || hevc.ExpectedWidth != 8192 {
+			t.Errorf("%s: fits=%t level=%s frame=%dx%d", backend, fits, hevc.OutputLevel, hevc.ExpectedWidth, hevc.ExpectedHeight)
 		}
 	}
 	software := Plan{Video: Stream{Action: ActionTranscode, OutputCodec: "hevc"}, OutputLevel: "5.1"}

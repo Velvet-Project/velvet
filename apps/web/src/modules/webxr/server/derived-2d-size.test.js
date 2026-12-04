@@ -66,6 +66,16 @@ const CORE_CUSTOM_EYE_CONTRACT = [
   [5000, 4800, 'side_by_side', THIRD, 1420, 480, 1666, 4800, 166, 478],
 ];
 
+function expectHEVCRungWithinBox(rung, device) {
+  const box = Math.ceil(rung.maxWidth / 8) * Math.ceil(rung.maxHeight / 8);
+  const blockRate = device.maxHevcLevel === 60 ? 16_711_680 : 33_423_360;
+  expect(box).toBeLessThanOrEqual(Math.min(557_056, blockRate / rung.fps));
+  expect(rung.maxWidth).toBeLessThanOrEqual(device.maxWidth);
+  expect(rung.maxHeight).toBeLessThanOrEqual(device.maxHeight);
+  expect(rung.width).toBeLessThanOrEqual(rung.maxWidth);
+  expect(rung.height).toBeLessThanOrEqual(rung.maxHeight);
+}
+
 describe('derived 2D picture with a stored eye region, ported from Core', () => {
   it.each(CORE_CUSTOM_EYE_CONTRACT)(
     '%i x %i %s %o in %i x %i',
@@ -91,7 +101,11 @@ describe('derived 2D picture with a stored eye region, ported from Core', () => 
         { videoCodec: 'hevc', width, height, bitrate: 60_000_000, frameRate: '30' },
         { flat: true, mode: 'mono', layout, eyeRegion: region, device: quest3 }
       );
-      for (const rung of rungs.filter((item) => !item.hevcOnly)) {
+      for (const rung of rungs) {
+        if (rung.hevcOnly) {
+          expectHEVCRungWithinBox(rung, quest3);
+          continue;
+        }
         const row = CORE_CUSTOM_EYE_CONTRACT.find(
           (entry) =>
             entry[0] === width &&
@@ -151,7 +165,11 @@ describe('derived 2D picture, ported from Core', () => {
           { videoCodec: 'hevc', width, height, bitrate: 60_000_000, frameRate },
           { flat: true, mode: 'mono', layout, device: quest3 }
         );
-        for (const rung of rungs.filter((item) => !item.hevcOnly)) {
+        for (const rung of rungs) {
+          if (rung.hevcOnly) {
+            expectHEVCRungWithinBox(rung, quest3);
+            continue;
+          }
           const row = CORE_CONTRACT.find(
             (entry) =>
               entry[0] === width &&

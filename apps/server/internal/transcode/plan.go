@@ -162,6 +162,8 @@ type Plan struct {
 	// LevelCeiling is the highest the client decodes.
 	OutputLevel  string `json:"outputLevel,omitempty"`
 	LevelCeiling string `json:"levelCeiling,omitempty"`
+	// H264FallbackLevel preserves the client's H.264 limit in a stored HEVC conversion.
+	H264FallbackLevel int64 `json:"h264FallbackLevel,omitempty"`
 	// GPUDecodeUnsupported marks a source the planned GPU's decoder is not
 	// trusted with (hwgraph.DecodesSource), so delivery decodes it on the CPU.
 	GPUDecodeUnsupported bool `json:"gpuDecodeUnsupported,omitempty"`
@@ -456,6 +458,9 @@ func fitConversionCodec(plan *Plan, client Client, frameRate float64) {
 		h264Table.fit(plan, ceiling, outputFrameRate(*plan, frameRate))
 		plan.LevelCeiling = h264Table.levels[ceiling].name
 	case CodecHEVC:
+		if client.MaxH264Level >= 10 {
+			plan.H264FallbackLevel = h264Table.ceilingFor(client.MaxH264Level)
+		}
 		if frameRate > 0 {
 			plan.SourceFrameRate = frameRate
 		}
@@ -799,6 +804,7 @@ func PlanAsH264(plan *Plan, maxLevel int64, sourceFrameRate float64) {
 	ceiling := h264Table.ceilingFor(maxLevel)
 	plan.Video.OutputCodec = CodecH264
 	plan.SourceFrameRate = 0
+	plan.H264FallbackLevel = 0
 	h264Table.fit(plan, ceiling, outputFrameRate(*plan, sourceFrameRate))
 	plan.LevelCeiling = h264Table.levels[ceiling].name
 }
@@ -982,7 +988,7 @@ func FitHardwareLevel(plan *Plan, backend string, declaredCeiling int64, sourceF
 	return false
 }
 
-// OutputLevelWithin requires a measured conversion level at or below the client ceiling when one applies.
+// OutputLevelWithin checks the client ceiling using FFprobe's level (HEVC general_level_idc is 30 times the level).
 func OutputLevelWithin(plan Plan, measured int64) bool {
 	if plan.Video.Action != ActionTranscode {
 		return true
@@ -992,7 +998,6 @@ func OutputLevelWithin(plan Plan, measured int64) bool {
 		return true
 	}
 	if normalize(plan.Video.OutputCodec) == CodecHEVC {
-		// FFprobe reports HEVC general_level_idc, 30 times the level.
 		if measured%3 != 0 {
 			measured = 0
 		}

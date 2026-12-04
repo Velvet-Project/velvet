@@ -64,6 +64,15 @@ func HEVCMemoryFormat(backend string) []string {
 	return []string{"format=nv12"}
 }
 
+// HEVCPlaybackMemoryFilters prepares Main-profile frames for a playback encoder fed from system memory.
+func HEVCPlaybackMemoryFilters(graph hwgraph.Graph) []string {
+	if upload := graph.UploadFilters(); len(upload) != 0 {
+		return upload
+	}
+	backend := string(graph.Backend)
+	return append(HEVCMemoryFormat(backend), HardwareFilterSuffix(backend)...)
+}
+
 // VideoCodecMatches reports whether a probed codec name is the planned output codec.
 func VideoCodecMatches(observed, planned string) bool {
 	observed, planned = normalize(observed), normalize(planned)

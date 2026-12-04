@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Frozen HereSphere video data per projection case. Fix the code, never the golden.
+// HereSphere video data per projection without a Core HEVC proof.
 import { describe, expect, it } from 'vitest';
 
 import { createFixtureMediaAccess, fixtureSceneDetails } from './headset-catalog.fixture.js';

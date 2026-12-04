@@ -167,6 +167,7 @@ type Request struct {
 	ClientXRMode                           string
 	FlatEyeMode                            FlatEyeMode
 	Capabilities                           ClientCapabilities
+	PreviewOnly                            bool
 	// DeviceKey names the account device (a digest, never a raw identifier)
 	// whose direct-play failures are read and remembered. Empty remembers
 	// nothing.
@@ -429,6 +430,9 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	}
 	if network.bitrate > 0 {
 		plan.NetworkCap = &NetworkCap{Bitrate: network.bitrate, CanStepUp: network.uncapped > network.bitrate}
+	}
+	if request.PreviewOnly {
+		return plan, nil
 	}
 	if service.sessions != nil {
 		if service.delivery == nil {

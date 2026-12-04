@@ -268,7 +268,7 @@ describe('DeoVR H.264 fallback width', () => {
       { height: 1440, maxWidth: 4096 },
       { height: 1080, maxWidth: 4096 },
     ]);
-    expect(video.encodings[0].videoSources[1]).toMatchObject({ height: 2048, width: 4096 });
+    expect(video.encodings[0].videoSources[0]).toMatchObject({ height: 2048, width: 4096 });
   });
 
   it('keeps the 4096-wide fallback for an 8192-wide AV1 source on Quest 2', () => {
@@ -597,7 +597,7 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
     const sources = video.encodings.find(
       (encoding: { name: string }) => encoding.name === 'hls'
     ).videoSources;
-    expect(sources[1]).toMatchObject({ width: 2960, height: 2960, resolution: 2960 });
+    expect(sources[0]).toMatchObject({ width: 2960, height: 2960, resolution: 2960 });
     // A stored eye region that is not a half is the eye Core crops.
     const custom = toDeoVRVideo(
       details(
@@ -612,7 +612,7 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
       { access, deviceKey: 'quest3' }
     );
     expect(
-      custom.encodings.find((encoding: { name: string }) => encoding.name === 'hls').videoSources[1]
+      custom.encodings.find((encoding: { name: string }) => encoding.name === 'hls').videoSources[0]
     ).toMatchObject({ width: 2856, height: 3280 });
     // 7680 x 4320 side by side: the box is 2886 x 3248 and Core produces 2886 x 3246, so that is
     // what DeoVR is told (Core's rounding, not the box).
@@ -742,6 +742,17 @@ describe('DeoVR H.264 level 5.2 and a fallback rung on every ladder', () => {
                   2_073_600
                 );
                 expect((item.width % 2) + (item.height % 2), label).toBe(0);
+              }
+              const profile = deovrDeviceProfile(key);
+              for (const item of rungs.filter((entry) => entry.hevcOnly)) {
+                const blockRate = profile.maxHevcLevel === 60 ? 16_711_680 : 33_423_360;
+                const blockCap = Math.min(557_056, blockRate / item.fps);
+                const box = Math.ceil(item.maxWidth / 8) * Math.ceil(item.maxHeight / 8);
+                expect(box, label).toBeLessThanOrEqual(blockCap);
+                expect(item.maxWidth, label).toBeLessThanOrEqual(profile.maxWidth);
+                expect(item.maxHeight, label).toBeLessThanOrEqual(profile.maxHeight);
+                expect(item.width, label).toBeLessThanOrEqual(item.maxWidth);
+                expect(item.height, label).toBeLessThanOrEqual(item.maxHeight);
               }
               // A rung past level 5.2 without the HEVC-only restriction preserves the source codec.
               for (const item of rungs.filter(

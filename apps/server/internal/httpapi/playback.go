@@ -33,6 +33,8 @@ type playbackPlanRequest struct {
 	XRMode         string                       `json:"xrMode"`
 	FlatEyeMode    string                       `json:"flatEyeMode"`
 	Capabilities   *playbackCapabilitiesRequest `json:"capabilities"`
+	// PreviewOnly lets the headset gateway check a rung without opening a playback session.
+	PreviewOnly bool `json:"previewOnly"`
 	// InstallationID is the client's random id for this account on this
 	// device; it scopes remembered direct-play failures to the device.
 	InstallationID   string                           `json:"installationId"`
@@ -240,8 +242,17 @@ func (handler *Handler) resolvePlaybackPlan(response http.ResponseWriter, reques
 	}
 	plan, ok := handler.resolvePlaybackInput(response, request, principal, input, handler.playbackPlanner)
 	if ok {
+		result := toPlaybackPlanResponse(plan)
+		if input.PreviewOnly {
+			writeJSON(response, http.StatusOK, struct {
+				playbackPlanResponse
+				ExpectedWidth  int64 `json:"expectedWidth"`
+				ExpectedHeight int64 `json:"expectedHeight"`
+			}{result, plan.Streams.ExpectedWidth, plan.Streams.ExpectedHeight})
+			return
+		}
 		handler.queueSceneOpenLookups(request, request.PathValue("sceneId"))
-		writeJSON(response, http.StatusOK, toPlaybackPlanResponse(plan))
+		writeJSON(response, http.StatusOK, result)
 	}
 }
 
@@ -339,6 +350,7 @@ func (handler *Handler) resolvePlaybackInput(response http.ResponseWriter, reque
 			AllowTranscode: input.Capabilities.AllowTranscode}, ClientXRMode: input.XRMode,
 		FlatEyeMode:     playback.FlatEyeMode(input.FlatEyeMode),
 		StartPositionMS: input.StartPositionMS, DownloadLifetime: input.downloadLifetime,
+		PreviewOnly: input.PreviewOnly,
 	})
 	if errors.Is(err, playback.ErrInvalidRequest) {
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The playback capabilities are not valid.")

@@ -386,7 +386,8 @@ func softwareFallbackSession(session storage.PlaybackSession) storage.PlaybackSe
 	capped := plan
 	if transcode.HEVCOutput(plan) {
 		// Software encodes H.264 only.
-		transcode.PlanAsH264(&capped, quarantinedSoftwareLevel, capped.ExpectedFrameRate)
+		ceiling := transcode.MinLimit(quarantinedSoftwareLevel, capped.H264FallbackLevel)
+		transcode.PlanAsH264(&capped, ceiling, capped.HEVCFrameRate())
 	} else {
 		transcode.FitH264Level(&capped, quarantinedSoftwareLevel, capped.ExpectedFrameRate)
 	}

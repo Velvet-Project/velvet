@@ -8,7 +8,7 @@ import {
   chaptersOf,
   headsetCover,
   headsetDirectOriginal,
-  hlsRungs,
+  headsetRungs,
   readySeekAssetUrl,
   sceneScripts,
   scriptTitle,
@@ -167,7 +167,7 @@ function heresphereMedia(
   presentation,
   rendition,
   delivery,
-  { access, device, stream, grant }
+  { access, device, stream, grant, rungs }
 ) {
   // HereSphere classes a top-bottom frame by its height per eye.
   const resolutionOf = (height) => (delivery.stereo === 'tb' ? Math.round(height / 2) : height);
@@ -189,17 +189,12 @@ function heresphereMedia(
       ],
     });
   }
-  const rungs = hlsRungs(rendition, {
-    flat: delivery.surface === 'flat',
-    mode: delivery.mode,
-    layout: presentation.stereoLayout,
-    projection: presentation.projection,
-    eyeRegion: presentation.rendering?.leftEyeRegion,
-    device,
-  });
+  const sources =
+    rungs ??
+    headsetRungs(rendition, presentation, delivery, device).filter((rung) => !rung.hevcOnly);
   media.push({
     name: 'hls',
-    sources: rungs.map((rung) => ({
+    sources: sources.map((rung) => ({
       resolution: resolutionOf(rung.height),
       height: rung.height,
       width: rung.width,
@@ -237,6 +232,7 @@ export function toHereSphereVideo(
     writeFavorite = false,
     rating = null,
     writeRating = false,
+    rungs,
   } = {}
 ) {
   const { scene, summary = {}, markers = [] } = details;
@@ -285,6 +281,7 @@ export function toHereSphereVideo(
         device,
         stream,
         grant,
+        rungs,
       });
       // Where the app posts playback events; only for a viewer whose events are saved.
       const events = access.playbackEvents?.(scene.id, grant);

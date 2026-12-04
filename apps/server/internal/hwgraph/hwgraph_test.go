@@ -305,6 +305,12 @@ func TestEveryBackendHasAnHEVCPlaybackEncoder(t *testing.T) {
 	if PlaybackEncoder(Software, "hevc") != "" || PlaybackEncoder(NVIDIA, "av1") != "" {
 		t.Fatal("software or an unknown codec has a hardware encoder")
 	}
+	for _, operation := range []Operation{PlaybackTranscode, PlaybackEncode} {
+		software := PlanOutput(Software, "", operation, AnyBuild, Source{Codec: "hevc"}, "hevc")
+		if software.Encoder != "libx264" || !strings.Contains(strings.Join(software.Notes, " "), "H.264 only") {
+			t.Errorf("software %s: encoder %s, notes %v", operation, software.Encoder, software.Notes)
+		}
+	}
 	if Plan(NVIDIA, "0", PlaybackTranscode, AnyBuild, Source{}).Encoder != "h264_nvenc" {
 		t.Fatal("Plan is no longer H.264")
 	}

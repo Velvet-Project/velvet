@@ -1168,7 +1168,7 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 		}
 
 		// Keep decoded frames on the GPU when the graph and output filters allow it.
-		graph := service.playbackGraph(executor, deviceSelector, plan.Video.SourceCodec, decode,
+		graph := service.playbackGraph(executor, deviceSelector, plan.Video.SourceCodec, plan.Video.OutputCodec, decode,
 			view.SourceWidth(), view.SourceHeight())
 		gpuScale := graph.Resident() && videoTranscode &&
 			!derived && !plan.ToneMapHDR &&
@@ -1257,9 +1257,8 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 						plan.ExpectedWidth, plan.ExpectedHeight))
 				}
 				if transcode.HEVCOutput(plan) {
-					filters = append(filters, transcode.HEVCMemoryFormat(executor)...)
-				}
-				if cpuDecode {
+					filters = append(filters, transcode.HEVCPlaybackMemoryFilters(graph)...)
+				} else if cpuDecode {
 					filters = append(filters, graph.UploadFilters()...)
 				} else {
 					filters = append(filters, transcode.HardwareFilterSuffix(executor)...)
@@ -1388,7 +1387,7 @@ func (service *DeliveryService) encodeMode(executor, device string) string {
 
 // playbackGraph is a live transcode's graph on executor's device, from the
 // backend graph table (hwgraph PlaybackTranscode) and this host's build.
-func (service *DeliveryService) playbackGraph(executor, device, sourceCodec string, decode decodeSite,
+func (service *DeliveryService) playbackGraph(executor, device, sourceCodec, outputCodec string, decode decodeSite,
 	sourceWidth, sourceHeight int64) hwgraph.Graph {
 	build := hwgraph.AnyBuild
 	if service.config.GraphBuild != nil {
@@ -1398,8 +1397,8 @@ func (service *DeliveryService) playbackGraph(executor, device, sourceCodec stri
 	if decode == decodeOnCPU {
 		operation = hwgraph.PlaybackEncode
 	}
-	return hwgraph.Plan(hwgraph.ForHWAccel(executor), device, operation, build,
-		hwgraph.Source{Codec: strings.ToLower(strings.TrimSpace(sourceCodec)), Width: sourceWidth, Height: sourceHeight})
+	return hwgraph.PlanOutput(hwgraph.ForHWAccel(executor), device, operation, build,
+		hwgraph.Source{Codec: strings.ToLower(strings.TrimSpace(sourceCodec)), Width: sourceWidth, Height: sourceHeight}, outputCodec)
 }
 
 func playbackStreamPlan(session storage.PlaybackSession) transcode.Plan {

@@ -381,10 +381,69 @@ func TestCPUDecodeReadinessFollowsPlaybacksEncoderMode(t *testing.T) {
 	}
 
 	_, digest := service.graphBuildDigest()
-	prober.forget(graphProbeKey(digest, fakeQSV, hwgraph.PlaybackEncode))
+	prober.replaceDevice([]string{graphProbeKey(digest, fakeQSV, hwgraph.PlaybackEncode)}, nil)
 	if !service.graphProbePassed(ctx, fakeQSV, hwgraph.PlaybackEncode, true) ||
 		!service.CPUDecodePlaybackReady("qsv", fakeQSV.RuntimeSelector) {
 		t.Fatal("the CPU-decode graph is not ready after it passed in playback's new mode")
+	}
+}
+
+func TestRecheckingPlaybackKeepsTheProvenGraphUntilItHasAResult(t *testing.T) {
+	captureWarnings(t)
+	service, planner := newTwoDeviceService(t, Config{})
+	planner.devices = []Capability{fakeIntel}
+	prober := (&fakeProber{}).install(t, service)
+	ctx := context.Background()
+	if !service.graphProbePassed(ctx, fakeIntel, hwgraph.PlaybackTranscode, true) {
+		t.Fatal("initial playback probe failed")
+	}
+	started, complete, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	prober.run = func(context.Context, ffmpegGenerator, hwgraph.Operation, graphWorkload, string) error {
+		close(started)
+		<-complete
+		return errors.New("the playback graph failed")
+	}
+	go func() {
+		defer close(done)
+		service.checkDeviceAfterFileStall(hardwarestall.Stall{
+			Device: hardwarestall.DeviceKey(fakeIntel.Backend, fakeIntel.RuntimeSelector), Backend: fakeIntel.Backend,
+			Operation: hardwarestall.OperationPlaybackTranscode,
+		})
+	}()
+	<-started
+	provenDuringRecheck := service.PlaybackTranscodeProven(fakeIntel.Backend, fakeIntel.RuntimeSelector)
+	close(complete)
+	<-done
+	if !provenDuringRecheck {
+		t.Error("playback lost its proven graph while the recheck was running")
+	}
+	if service.PlaybackTranscodeProven(fakeIntel.Backend, fakeIntel.RuntimeSelector) {
+		t.Error("playback kept its proven graph after the recheck failed")
+	}
+}
+
+func TestRecoveryRequiresAFreshResultForEveryProvenGraph(t *testing.T) {
+	captureWarnings(t)
+	service, planner := newTwoDeviceService(t, Config{})
+	planner.devices = []Capability{fakeIntel}
+	prober := (&fakeProber{}).install(t, service)
+	for _, operation := range []hwgraph.Operation{hwgraph.CoverFrame, hwgraph.PlaybackTranscode} {
+		if !service.graphProbePassed(context.Background(), fakeIntel, operation, true) {
+			t.Fatalf("initial %s probe failed", operation)
+		}
+	}
+	prober.run = func(_ context.Context, _ ffmpegGenerator, operation hwgraph.Operation, _ graphWorkload, _ string) error {
+		if operation == hwgraph.PlaybackTranscode {
+			return errProbeAdmission
+		}
+		return nil
+	}
+	device := hardwarestall.DeviceKey(fakeIntel.Backend, fakeIntel.RuntimeSelector)
+	if service.checkDeviceRecovered(device) {
+		t.Fatal("a refused playback probe counted toward recovery")
+	}
+	if !service.PlaybackTranscodeProven(fakeIntel.Backend, fakeIntel.RuntimeSelector) {
+		t.Fatal("a refused recheck discarded the last recorded result")
 	}
 }
 

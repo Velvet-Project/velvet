@@ -66,6 +66,7 @@ export function createVelvetPlaybackClient({ baseUrl, token, fetchImpl = globalT
         headers = {},
         xrMode = '',
         flatEyeMode = '',
+        previewOnly = false,
       }
     ) =>
       readJSON(`/api/v1/scenes/${encodeURIComponent(sceneId)}/playback-plans`, {
@@ -78,6 +79,7 @@ export function createVelvetPlaybackClient({ baseUrl, token, fetchImpl = globalT
           capabilities,
           ...(xrMode ? { xrMode } : {}),
           ...(flatEyeMode ? { flatEyeMode } : {}),
+          ...(previewOnly ? { previewOnly: true } : {}),
         },
       }),
     getSession: (sessionId, { headers = {} } = {}) =>

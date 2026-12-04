@@ -135,6 +135,12 @@ type graphWorkload struct {
 type graphRunner func(ctx context.Context, generator ffmpegGenerator, operation hwgraph.Operation,
 	work graphWorkload, directory string) error
 
+type graphProbeRun struct {
+	done     chan struct{}
+	result   GraphProbe
+	recorded bool
+}
+
 // graphProber runs and remembers the probes.
 type graphProber struct {
 	ffmpegPath, ffprobePath, scratchRoot string
@@ -162,7 +168,7 @@ type graphProber struct {
 	firstPass sync.WaitGroup
 	closed    bool
 	results   map[string]GraphProbe
-	inflight  map[string]chan struct{}
+	inflight  map[string]*graphProbeRun
 	// The hardware watch publishes the encoders it sees and their first sighting on this build.
 	playbackDevices map[playbackDeviceIdentity]watchedPlaybackDevice
 	playbackDigest  string
@@ -197,7 +203,7 @@ func newGraphProber(ffmpegPath, ffprobePath, scratchRoot string) *graphProber {
 	return &graphProber{ffmpegPath: ffmpegPath, ffprobePath: ffprobePath, scratchRoot: scratchRoot,
 		run: runGraphCommands, validate: validateGraphOutput, base: base, cancel: cancel,
 		results:  make(map[string]GraphProbe),
-		inflight: make(map[string]chan struct{}), speeds: make(map[string]GraphSpeed),
+		inflight: make(map[string]*graphProbeRun), speeds: make(map[string]GraphSpeed),
 		speedFailures: make(map[string]time.Time), measuring: make(map[string]chan struct{}),
 		sourceSlot: make(chan struct{}, 1), hevcSourceSlot: make(chan struct{}, 1)}
 }
@@ -257,8 +263,8 @@ func (prober *graphProber) passed(ctx context.Context, key string, generator ffm
 		return result.Passed
 	}
 	if !sync {
-		if done, started := prober.begin(key); started {
-			go prober.execute(key, done, generator, operation)
+		if run, started := prober.begin(key); started {
+			go prober.execute(key, run, generator, operation)
 		}
 		return !known && unknownPasses
 	}
@@ -266,10 +272,8 @@ func (prober *graphProber) passed(ctx context.Context, key string, generator ffm
 	return recorded && result.Passed
 }
 
-// begin registers key's probe as running before it starts, so close always
-// waits for it. started is false when one already runs (done is then that
-// run's channel) or the prober is closed (done is nil).
-func (prober *graphProber) begin(key string) (done chan struct{}, started bool) {
+// begin registers the probe before it starts so close can wait and concurrent callers can join it.
+func (prober *graphProber) begin(key string) (run *graphProbeRun, started bool) {
 	prober.mu.Lock()
 	defer prober.mu.Unlock()
 	if prober.closed {
@@ -278,9 +282,9 @@ func (prober *graphProber) begin(key string) (done chan struct{}, started bool) 
 	if running, ok := prober.inflight[key]; ok {
 		return running, false
 	}
-	done = make(chan struct{})
-	prober.inflight[key] = done
-	return done, true
+	run = &graphProbeRun{done: make(chan struct{})}
+	prober.inflight[key] = run
+	return run, true
 }
 
 // probe runs key's probe, or waits for the run already going, and returns
@@ -288,31 +292,32 @@ func (prober *graphProber) begin(key string) (done chan struct{}, started bool) 
 // paused, the prober closed, or ctx ended while waiting for another run).
 func (prober *graphProber) probe(ctx context.Context, key string, generator ffmpegGenerator,
 	operation hwgraph.Operation) (GraphProbe, bool) {
-	done, started := prober.begin(key)
+	run, started := prober.begin(key)
 	if !started {
-		if done == nil {
+		if run == nil {
 			return GraphProbe{}, false
 		}
 		select {
-		case <-done:
+		case <-run.done:
+			return run.result, run.recorded
 		case <-ctx.Done():
 			return GraphProbe{}, false
 		}
-		return prober.cached(key)
 	}
-	return prober.execute(key, done, generator, operation)
+	return prober.execute(key, run, generator, operation)
 }
 
 // execute bounds the whole probe. Preparation, the device slot wait and
 // the hardware run each get a probe timeout, and validation gets its own.
 // Only the hardware run overrunning its deadline trips the breaker.
-func (prober *graphProber) execute(key string, done chan struct{}, generator ffmpegGenerator,
-	operation hwgraph.Operation) (GraphProbe, bool) {
+func (prober *graphProber) execute(key string, run *graphProbeRun, generator ffmpegGenerator,
+	operation hwgraph.Operation) (result GraphProbe, recorded bool) {
 	defer func() {
 		prober.mu.Lock()
+		run.result, run.recorded = result, recorded
+		close(run.done)
 		delete(prober.inflight, key)
 		prober.mu.Unlock()
-		close(done)
 	}()
 	startedAt := prober.clock()
 	modes, encodes := probeEncodeModes(generator, operation)
@@ -371,7 +376,7 @@ func (prober *graphProber) execute(key string, done chan struct{}, generator ffm
 		// graph, so nothing is recorded.
 		return GraphProbe{}, false
 	}
-	result := GraphProbe{Passed: err == nil, Duration: prober.clock().Sub(startedAt), At: prober.clock(),
+	result = GraphProbe{Passed: err == nil, Duration: prober.clock().Sub(startedAt), At: prober.clock(),
 		EncodeMode: chosen, ModeFailures: failures, HEVCClass: class}
 	backend := hwgraph.ForHWAccel(generator.hwaccel)
 	if err != nil {
@@ -1107,13 +1112,18 @@ func transcodeGraphArgs(generator ffmpegGenerator, input, output string, work gr
 	}
 	arguments := []string{"-nostdin", "-v", "error"}
 	arguments = append(arguments, graph.InputArgs()...)
+	if hevc && !graph.Resident() {
+		arguments = append(arguments, graph.ReuploadDeviceArgs()...)
+	}
 	arguments = append(arguments, "-i", input, "-map", "0:v:0")
 	filter := graph.TranscodeScale(boxW, boxH)
 	if filter == "" {
 		filter = fmt.Sprintf("scale=w='min(iw,%d)':h='min(ih,%d)':force_original_aspect_ratio=decrease:force_divisible_by=2",
 			boxW, boxH)
 		suffix := graph.UploadFilters()
-		if graph.Decode == hwgraph.GPU {
+		if hevc {
+			suffix = transcode.HEVCPlaybackMemoryFilters(graph)
+		} else if graph.Decode == hwgraph.GPU {
 			suffix = transcode.HardwareFilterSuffix(string(graph.Backend))
 		}
 		if len(suffix) > 0 {
@@ -1365,8 +1375,8 @@ func (prober *graphProber) close() error {
 	prober.mu.Lock()
 	prober.closed = true
 	running := make([]chan struct{}, 0, len(prober.inflight))
-	for _, done := range prober.inflight {
-		running = append(running, done)
+	for _, run := range prober.inflight {
+		running = append(running, run.done)
 	}
 	prober.mu.Unlock()
 	for _, done := range running {
@@ -1554,13 +1564,6 @@ func (service *Service) probeDevice(ctx context.Context, capabilities []Capabili
 	return probed, failed
 }
 
-// forget drops key's remembered probe, so the next one runs again.
-func (prober *graphProber) forget(key string) {
-	prober.mu.Lock()
-	defer prober.mu.Unlock()
-	delete(prober.results, key)
-}
-
 // replaceDevice sets keys to previous as one set: a key without a previous
 // result is forgotten, so it is probed again later.
 func (prober *graphProber) replaceDevice(keys []string, previous map[string]GraphProbe) {
@@ -1650,7 +1653,7 @@ func (service *Service) recheckDevice(device, backend, stallOperation, why strin
 				// recheck failed, so a device that failed it can recover.
 				continue
 			}
-			service.graphs.forget(key)
+			// Keep the remembered result visible until a fresh probe records its replacement.
 			result, recorded := service.graphs.probe(service.graphs.base, key,
 				service.probeGenerator(capability, operation), operation)
 			if !recorded || result.Reason == "probe_source_unavailable" {
@@ -1672,5 +1675,5 @@ func (service *Service) recheckDevice(device, backend, stallOperation, why strin
 			return probed, true
 		}
 	}
-	return probed, false
+	return probed, failed
 }

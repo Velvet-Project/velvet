@@ -28,6 +28,7 @@ func TestResolveConvertsToHEVCOnlyWithAProvenClass(t *testing.T) {
 	}{
 		{"8K class, level 6.1", hevcClient(hwgraph.HEVC8K, 61, "h264", "hevc"), true, "hevc", 5792, 2896, "6.0"},
 		{"no level declared is 5.1", hevcClient(hwgraph.HEVC8K, 0, "h264", "hevc"), true, "hevc", 4096, 2048, "5.1"},
+		{"HEVC only with no level declared is 5.1", hevcClient(hwgraph.HEVC8K, 0, "hevc"), true, "hevc", 4096, 2048, "5.1"},
 		{"the 4K class caps the frame", hevcClient(hwgraph.HEVC4K, 61, "h264", "hevc"), true, "hevc", 2974, 1486, "5.1"},
 		{"no class stays H.264", hevcClient(hwgraph.HEVCNone, 61, "h264", "hevc"), true, "h264", 4096, 2048, "5.2"},
 		{"a client without hevc stays H.264", hevcClient(hwgraph.HEVC8K, 61, "h264"), true, "h264", 4096, 2048, "5.2"},

@@ -28,6 +28,36 @@ describe('immersive playback gateway', () => {
     });
   });
 
+  it('previews the sealed rung as the HereSphere owner without requesting a session', async () => {
+    const fetchImpl = vi.fn(async () => response({ sessionId: '', expectedWidth: 5792 }));
+    const gateway = createImmersivePlaybackGateway({
+      baseUrl: 'http://velvet:8080',
+      token: 'protocol-secret-abcdef0123456789',
+      fetchImpl,
+    });
+    const coreHeaders = {
+      'Velvet-Device-Protocol': 'heresphere',
+      'Velvet-Device-Class': 'protocol',
+    };
+    const preview = await gateway.previewScene({ heresphereUser: { coreHeaders } }, 'scene-1', {
+      renditionId: 'rendition-1',
+      maxWidth: 8192,
+      maxHeight: 4096,
+      videoCodecs: ['hevc'],
+      maxHevcLevel: 61,
+    });
+    expect(preview.expectedWidth).toBe(5792);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [url, request] = fetchImpl.mock.lastCall;
+    expect(url.pathname).toBe('/api/v1/scenes/scene-1/playback-plans');
+    expect(request.headers).toMatchObject(coreHeaders);
+    expect(JSON.parse(request.body)).toMatchObject({
+      renditionId: 'rendition-1',
+      previewOnly: true,
+      capabilities: { maxWidth: 8192, maxHeight: 4096, videoCodecs: ['hevc'], maxHevcLevel: 61 },
+    });
+  });
+
   it('creates an exact rendition plan and rewrites opaque resources with owner proof', async () => {
     const fetchImpl = vi.fn(async (url, init) => {
       const path = new URL(String(url)).pathname;

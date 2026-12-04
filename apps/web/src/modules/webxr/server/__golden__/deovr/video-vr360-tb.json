@@ -681,12 +681,6 @@
         "name": "hls",
         "videoSources": [
           {
-            "resolution": 2880,
-            "height": 2880,
-            "width": 5760,
-            "url": "https://velvet.example/deovr/hls/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444/2880/equirectangular_360/immersive/quest3/master.m3u8"
-          },
-          {
             "resolution": 2048,
             "height": 2048,
             "width": 4096,
