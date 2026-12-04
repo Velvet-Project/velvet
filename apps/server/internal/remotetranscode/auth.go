@@ -22,6 +22,7 @@ import (
 )
 
 const (
+	// Keep the signing format stable so peers can authenticate before checking compatibility.
 	authVersion = "velvet-remote-transcode-v1"
 	authScheme  = "Velvet-HMAC-SHA256"
 

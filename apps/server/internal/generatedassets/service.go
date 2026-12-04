@@ -75,6 +75,8 @@ type Config struct {
 	// HardwareDevices, when set, is the explicit list of GPU devices the
 	// server may use (VELVET_HARDWARE_DEVICES); empty allows every sensed one.
 	HardwareDevices []hwgraph.DeviceSelector
+	// PlaybackProbeWatchInterval publishes playback proof from the watch at this cadence when set.
+	PlaybackProbeWatchInterval time.Duration
 	// BackgroundDevice pins background decodes (generated assets and
 	// fingerprints) to one device, or to software, while playback still
 	// prefers the strongest healthy encoder (VELVET_BACKGROUND_HARDWARE_DEVICE).

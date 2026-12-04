@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -14,8 +16,11 @@ import (
 
 	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
+	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/mediaexec"
+	"github.com/Velvet-Project/velvet-server/internal/mediaruntime"
 	"github.com/Velvet-Project/velvet-server/internal/remotetranscode"
+	"github.com/Velvet-Project/velvet-server/internal/remotetranscodeconfig"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
@@ -455,6 +460,7 @@ func TestRemoteWorkerAcceptsPlaybackArguments(t *testing.T) {
 			}
 			service := DeliveryService{config: DeliveryConfig{
 				Remote: runner, EncodeMode: func(string, string) string { return tc.mode },
+				HEVCClass: func(string, string, hwgraph.Operation) hwgraph.HEVCClass { return hwgraph.HEVC4K },
 			}}
 			root := t.TempDir()
 			defer forgetStage(root)
@@ -529,6 +535,164 @@ func TestRemoteBusyRetriesNextWorkerWithItsOwnArguments(t *testing.T) {
 				if !strings.Contains(args, value) {
 					t.Errorf("retry args missing %q: %s", value, args)
 				}
+			}
+		})
+	}
+}
+
+func TestRemoteHEVCDeliveryRequiresProofForEveryWorker(t *testing.T) {
+	const original = "remote:w1:/dev/dri/renderD128"
+	const alternate = "remote:w2:/dev/dri/renderD130"
+	const provenWorker = "remote:w3:/dev/dri/renderD131"
+	for _, tc := range []struct {
+		name  string
+		class func(string, hwgraph.Operation) hwgraph.HEVCClass
+		want  []string
+	}{
+		{name: "proof lost before delivery", class: func(string, hwgraph.Operation) hwgraph.HEVCClass {
+			return hwgraph.HEVCNone
+		}},
+		{name: "a CPU-decode proof cannot authorize GPU decode", class: func(_ string, op hwgraph.Operation) hwgraph.HEVCClass {
+			if op == hwgraph.PlaybackEncode {
+				return hwgraph.HEVC8K
+			}
+			return hwgraph.HEVCNone
+		}},
+		{name: "busy worker retries only where rate and size fit", class: func(device string, _ hwgraph.Operation) hwgraph.HEVCClass {
+			if device == alternate {
+				return hwgraph.HEVC4K
+			}
+			return hwgraph.HEVC8K
+		}, want: []string{"w1", "w3"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			plan, err := json.Marshal(transcode.Plan{
+				Video: transcode.Stream{Action: transcode.ActionTranscode, SourceCodec: "h264", OutputCodec: "hevc"},
+				Audio: transcode.Stream{Action: transcode.ActionOmit}, Subtitle: transcode.Stream{Action: transcode.ActionOmit},
+				SourceWidth: 4096, SourceHeight: 2160, ExpectedWidth: 4096, ExpectedHeight: 2160,
+				ExpectedFrameRate: 60, OutputLevel: "5.1",
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			session := storage.PlaybackSession{Executor: "vaapi", ExecutorDevice: original, StreamPlanJSON: string(plan)}
+			runner := &fakeRemoteRunner{
+				encoders: []generatedassets.Capability{
+					{Backend: "vaapi", RuntimeSelector: alternate}, {Backend: "vaapi", RuntimeSelector: provenWorker},
+				},
+				start: func(_ context.Context, job remotetranscode.Job) (*hardwarestall.Command, error) {
+					if job.Worker == "w1" {
+						return nil, remotetranscode.ErrBusy
+					}
+					return nil, remotetranscode.ErrUnavailable
+				},
+			}
+			service := &DeliveryService{config: DeliveryConfig{
+				Remote: runner, HardwareStall: hardwarestall.New(0),
+				HEVCClass: func(_, selector string, op hwgraph.Operation) hwgraph.HEVCClass { return tc.class(selector, op) },
+			}}
+			err = service.invokeFFmpegExecutor(t.Context(), "input.mp4", t.TempDir(), session, session.Executor, decodeOnDevice)
+			if !errors.Is(err, remotetranscode.ErrUnavailable) {
+				t.Errorf("delivery error = %v, want remote unavailable", err)
+			}
+			var workers []string
+			for _, job := range runner.recorded() {
+				workers = append(workers, job.Worker)
+			}
+			if !slices.Equal(workers, tc.want) {
+				t.Errorf("started jobs on %v, want %v", workers, tc.want)
+			}
+		})
+	}
+}
+
+type remoteOnlyCapabilities struct {
+	pool *remotetranscode.Pool
+}
+
+func (source remoteOnlyCapabilities) GeneratedAssetCapabilities(context.Context) ([]generatedassets.Capability, error) {
+	return nil, nil
+}
+
+func (source remoteOnlyCapabilities) SensedPlaybackEncoders(context.Context) ([]generatedassets.Capability, error) {
+	return source.pool.Encoders(), nil
+}
+
+func TestRemotePlaybackPlanAndDeliveryAgreeOnHEVCProof(t *testing.T) {
+	const worker = "w1"
+	const runtimeVersion = "n8.1.4"
+	key := []byte("test-worker-key-0123456789abcdefghijklmn")
+	for _, tc := range []struct {
+		name, codec string
+		proof       hwgraph.PlaybackProbe
+		h264Only    bool
+	}{
+		{name: "proven 4K is rate limited at 60 fps", codec: "hevc", proof: hwgraph.PlaybackProbe{State: hwgraph.ProbeProven, HEVCClass: hwgraph.HEVC4K}},
+		{name: "HEVC is probing", codec: "h264", proof: hwgraph.PlaybackProbe{State: hwgraph.ProbeProbing}},
+		{name: "HEVC failed with a proven CPU-decode graph", codec: "h264", proof: hwgraph.PlaybackProbe{State: hwgraph.ProbeFailed}},
+		{name: "client excludes HEVC", codec: "h264", proof: hwgraph.PlaybackProbe{State: hwgraph.ProbeProven, HEVCClass: hwgraph.HEVC4K}, h264Only: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			auth := remotetranscode.NewAuthenticator(map[string][]byte{worker: key})
+			endpoint := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+				_, nonce, ok := auth.VerifyRequest(request, remotetranscode.DirServerToWorker, nil)
+				if !ok {
+					w.WriteHeader(http.StatusUnauthorized)
+					return
+				}
+				w.Header().Set(remotetranscode.ProofHeader, remotetranscode.ComputeProof(key, remotetranscode.ProofWorkerResponse, nonce))
+				_ = json.NewEncoder(w).Encode(remotetranscode.CapabilitiesResponse{
+					Protocol: remotetranscode.ProtocolVersion, Worker: worker, Ready: true, MaxJobs: 1,
+					Runtime: remotetranscode.RuntimeInfo{Version: runtimeVersion, BuildConfiguration: "--enable-gpl"},
+					Devices: []remotetranscode.DeviceCapability{{
+						Backend: "vaapi", Selector: intelNode, DeviceID: "vaapi-1", EncodeMode: "default",
+						H264: hwgraph.PlaybackProbe{State: hwgraph.ProbeProven}, H264CPUDecode: hwgraph.PlaybackProbe{State: hwgraph.ProbeProven},
+						HEVC: tc.proof, HEVCCPUDecode: hwgraph.PlaybackProbe{State: hwgraph.ProbeProven, HEVCClass: hwgraph.HEVC8K},
+					}},
+				})
+			}))
+			defer endpoint.Close()
+			pool, err := remotetranscode.NewPool(remotetranscodeconfig.ServerConfig{
+				Workers: []remotetranscodeconfig.WorkerEndpoint{{Name: worker, URL: endpoint.URL, Key: key}},
+			}, nil, func() mediaruntime.Identity {
+				return mediaruntime.Identity{State: mediaruntime.StateIdentified, Version: runtimeVersion, BuildConfiguration: "--enable-gpl"}
+			}, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = pool.Close() })
+			pool.PollOnce(t.Context())
+			class := func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass {
+				class, _ := pool.HEVCClass(executor, selector, operation)
+				return class
+			}
+
+			request := hevcHeadset
+			if tc.h264Only {
+				request.Capabilities.VideoCodecs = []string{"h264"}
+			}
+			plan, created, err := resolveHEVC(t, "remote-hevc", request, class, func(service *Service) {
+				service.capabilities = remoteOnlyCapabilities{pool: pool}
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if created.ExecutorDevice != "remote:"+worker+":"+intelNode || plan.Streams.Video.OutputCodec != tc.codec {
+				t.Fatalf("planned codec %q on %q, want %q on the worker", plan.Streams.Video.OutputCodec, created.ExecutorDevice, tc.codec)
+			}
+			if tc.codec == "hevc" && (plan.Streams.ExpectedWidth != 2974 || plan.Streams.ExpectedHeight != 1486) {
+				t.Errorf("60 fps HEVC plan = %dx%d, want 2974x1486", plan.Streams.ExpectedWidth, plan.Streams.ExpectedHeight)
+			}
+
+			runner := &fakeRemoteRunner{start: func(context.Context, remotetranscode.Job) (*hardwarestall.Command, error) {
+				return nil, remotetranscode.ErrUnavailable
+			}}
+			delivery := &DeliveryService{config: DeliveryConfig{Remote: runner, HEVCClass: class}}
+			session := created.PendingSession()
+			_ = delivery.invokeFFmpegExecutor(t.Context(), "input.mp4", t.TempDir(), session, session.Executor, decodeOnDevice)
+			jobs := runner.recorded()
+			if len(jobs) != 1 || jobs[0].Worker != worker || !strings.Contains(strings.Join(jobs[0].Arguments, " "), "-c:v "+tc.codec+"_vaapi") {
+				t.Fatalf("delivery did not submit the planned %s encode to %s: %+v", tc.codec, worker, jobs)
 			}
 		})
 	}

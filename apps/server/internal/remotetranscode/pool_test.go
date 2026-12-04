@@ -1,10 +1,12 @@
 package remotetranscode
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -62,6 +64,17 @@ func (f *fakeCapsWorker) handler(name string) http.Handler {
 	})
 }
 
+func provenTestDevice(backend, selector, id, mode string, cpuDecode bool) DeviceCapability {
+	proven := hwgraph.PlaybackProbe{State: hwgraph.ProbeProven}
+	failed := hwgraph.PlaybackProbe{State: hwgraph.ProbeFailed}
+	device := DeviceCapability{Backend: backend, Selector: selector, DeviceID: id, EncodeMode: mode,
+		H264: proven, H264CPUDecode: failed, HEVC: failed, HEVCCPUDecode: failed}
+	if cpuDecode {
+		device.H264CPUDecode = proven
+	}
+	return device
+}
+
 func TestPoolAcceptanceRejectionEncodersCapacityAndRecovery(t *testing.T) {
 	serverIdentity := mediaruntime.Identity{
 		State:              mediaruntime.StateIdentified,
@@ -82,7 +95,7 @@ func TestPoolAcceptanceRejectionEncodersCapacityAndRecovery(t *testing.T) {
 	w1 := &fakeCapsWorker{
 		key: []byte(testWorkerKeyA),
 		caps: CapabilitiesResponse{
-			Protocol:        1,
+			Protocol:        ProtocolVersion,
 			Worker:          "gpu1",
 			Version:         "dev",
 			Runtime:         RuntimeInfo{Version: "n8.1.3", BuildConfiguration: "--enable-gpl --enable-libx264", Packaged: true},
@@ -90,17 +103,17 @@ func TestPoolAcceptanceRejectionEncodersCapacityAndRecovery(t *testing.T) {
 			MaxJobs:         2,
 			SoftwareThreads: 16,
 			Devices: []DeviceCapability{
-				{Backend: "qsv", Selector: "/dev/dri/renderD128", DeviceID: "qsv-111", EncodeMode: "low_power_on", CPUDecodeReady: true},
-				{Backend: "vaapi", Selector: "/dev/dri/renderD128", DeviceID: "vaapi-111", EncodeMode: "default", CPUDecodeReady: false},
+				provenTestDevice("qsv", "/dev/dri/renderD128", "qsv-111", "low_power_on", true),
+				provenTestDevice("vaapi", "/dev/dri/renderD128", "vaapi-111", "default", false),
 				// Not in serverBuild encoders -> must be filtered out.
-				{Backend: "nvidia", Selector: "0", DeviceID: "nvidia-000", EncodeMode: "default", CPUDecodeReady: true},
+				provenTestDevice("nvidia", "0", "nvidia-000", "default", true),
 			},
 		},
 	}
 	w2 := &fakeCapsWorker{
 		key: []byte(testWorkerKeyB),
 		caps: CapabilitiesResponse{
-			Protocol:        1,
+			Protocol:        ProtocolVersion,
 			Worker:          "gpu2",
 			Version:         "dev",
 			Runtime:         RuntimeInfo{Version: "n8.1.3", BuildConfiguration: "--enable-gpl --enable-libx264", Packaged: true},
@@ -203,7 +216,7 @@ func TestPoolAcceptanceRejectionEncodersCapacityAndRecovery(t *testing.T) {
 
 	// 5. Rejections: protocol, not ready, runtime mismatch.
 	for desc, mutate := range map[string]func(*CapabilitiesResponse){
-		"bad protocol":               func(c *CapabilitiesResponse) { c.Protocol = 2 },
+		"bad protocol":               func(c *CapabilitiesResponse) { c.Protocol = ProtocolVersion + 1 },
 		"not ready":                  func(c *CapabilitiesResponse) { c.Ready = false },
 		"runtime mismatch":           func(c *CapabilitiesResponse) { c.Runtime.Version = "n7.0.0" },
 		"max jobs above cap":         func(c *CapabilitiesResponse) { c.MaxJobs = 65 },
@@ -261,7 +274,7 @@ func TestAcceptedCapabilitiesClearOnlyCurrentRemoteOutages(t *testing.T) {
 	runtime := RuntimeInfo{Version: "n8.1.3", BuildConfiguration: "--enable-gpl"}
 	worker := &fakeCapsWorker{key: key, caps: CapabilitiesResponse{
 		Protocol: ProtocolVersion, Ready: true, MaxJobs: 1, Runtime: runtime,
-		Devices: []DeviceCapability{{Backend: "vaapi", Selector: "/dev/dri/renderD128", DeviceID: "vaapi-111"}},
+		Devices: []DeviceCapability{provenTestDevice("vaapi", "/dev/dri/renderD128", "vaapi-111", "default", false)},
 	}}
 	breaker := hardwarestall.New(time.Minute)
 	now := time.Now()
@@ -514,7 +527,7 @@ func TestCanceledJobHoldsCapacityUntilWorkerReportsCompletion(t *testing.T) {
 		<-r.Context().Done()
 	})
 	worker.mu.Lock()
-	worker.caps.Devices = []DeviceCapability{{Backend: "vaapi", Selector: "/dev/dri/renderD128", DeviceID: "vaapi-111"}}
+	worker.caps.Devices = []DeviceCapability{provenTestDevice("vaapi", "/dev/dri/renderD128", "vaapi-111", "default", false)}
 	worker.mu.Unlock()
 	pool := newTestJobPool(t, endpoint)
 	job := newTestPoolJob(t, name)
@@ -625,6 +638,62 @@ func TestPoolBusyResponsesReleaseReservation(t *testing.T) {
 			}
 			if _, _, ok := pool.SoftwareWorker(); !ok {
 				t.Fatal("a rejected submission left its slot reserved")
+			}
+		})
+	}
+}
+
+func TestPoolRejectsOldWorkerWithUpgradeInstructions(t *testing.T) {
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	worker, endpoint := newPoolTestWorker(t, "gpu1", testWorkerKeyA, nil)
+	pool := newTestJobPool(t, endpoint)
+	worker.caps.Protocol = 1
+	pool.PollOnce(t.Context())
+
+	if _, _, ok := pool.SoftwareWorker(); ok {
+		t.Fatal("protocol 1 worker was offered for software transcodes")
+	}
+	for _, want := range []string{"upgrade the worker or the server", "worker_protocol=1", "server_protocol=2"} {
+		if !strings.Contains(logs.String(), want) {
+			t.Errorf("worker rejection log lacks %q: %s", want, &logs)
+		}
+	}
+}
+
+func TestPoolWaitsForExplicitDeviceProof(t *testing.T) {
+	worker, endpoint := newPoolTestWorker(t, "gpu1", testWorkerKeyA, nil)
+	pool := newTestJobPool(t, endpoint)
+	const selector = "remote:gpu1:/dev/dri/renderD128"
+	for _, tc := range []struct {
+		state  string
+		proven bool
+	}{
+		{state: "probing"},
+		{state: "failed"},
+		{state: "proven", proven: true},
+	} {
+		t.Run(tc.state, func(t *testing.T) {
+			worker.mu.Lock()
+			worker.raw = `{"protocol":2,"ready":true,"maxJobs":1,
+				"runtime":{"version":"n8.1.3","buildConfiguration":"--enable-gpl"},
+				"devices":[{"backend":"vaapi",
+				"selector":"/dev/dri/renderD128","deviceId":"vaapi-111","encodeMode":"default",
+				"h264":{"state":"` + tc.state + `"},"h264CPUDecode":{"state":"failed"},
+				"hevc":{"state":"failed"},"hevcCPUDecode":{"state":"failed"}}]}`
+			worker.mu.Unlock()
+			pool.PollOnce(t.Context())
+			if got := len(pool.Encoders()); (got == 1) != tc.proven {
+				t.Errorf("%s GPU yielded %d encoders, want eligible = %t", tc.state, got, tc.proven)
+			}
+			if proven, remote := pool.TranscodeProven("vaapi", selector); !remote || proven != tc.proven {
+				t.Errorf("remote transcode proven = %t, remote = %t, want (%t, true)", proven, remote, tc.proven)
+			}
+			if _, _, ok := pool.SoftwareWorker(); !ok {
+				t.Error("device proof state affected the worker's software capacity")
 			}
 		})
 	}

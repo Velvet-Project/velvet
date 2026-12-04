@@ -279,6 +279,9 @@ func (pool *Pool) pollWorker(ctx context.Context, worker *workerEntry) {
 		return
 	}
 	for _, device := range caps.Devices {
+		if device.H264.State != hwgraph.ProbeProven {
+			continue
+		}
 		key := remotedevice.Selector(worker.name, device.Selector)
 		if generation, pending := generations[key]; pending {
 			breaker.DeviceProbesPassed(key, generation)
@@ -298,7 +301,10 @@ func (pool *Pool) applyCapabilities(worker *workerEntry, caps CapabilitiesRespon
 		worker.rejectReason = reason
 		worker.downReason = ""
 		worker.caps = CapabilitiesResponse{}
-		if changed {
+		if changed && reason == "unsupported_protocol" {
+			slog.Warn("remote transcode protocol mismatch; upgrade the worker or the server",
+				"worker", worker.name, "worker_protocol", caps.Protocol, "server_protocol", ProtocolVersion)
+		} else if changed {
 			slog.Warn("remote transcode worker rejected", "worker", worker.name, "reason", reason)
 		}
 		return false
@@ -323,6 +329,9 @@ func (pool *Pool) applyCapabilities(worker *workerEntry, caps CapabilitiesRespon
 }
 
 func (pool *Pool) rejectionReason(caps CapabilitiesResponse) string {
+	if caps.Protocol != ProtocolVersion {
+		return "unsupported_protocol"
+	}
 	if pool.identity == nil {
 		return "server_runtime_unknown"
 	}
@@ -330,9 +339,6 @@ func (pool *Pool) rejectionReason(caps CapabilitiesResponse) string {
 	if serverIdentity.State != mediaruntime.StateIdentified || serverIdentity.Error != "" ||
 		serverIdentity.Version == "" || serverIdentity.BuildConfiguration == "" {
 		return "server_runtime_unknown"
-	}
-	if caps.Protocol != ProtocolVersion {
-		return "unsupported_protocol"
 	}
 	if !caps.Ready {
 		return "worker_not_ready"
@@ -350,6 +356,7 @@ func (pool *Pool) rejectionReason(caps CapabilitiesResponse) string {
 	if caps.SoftwareThreads < 0 || caps.SoftwareThreads > remotetranscodeconfig.MaxSoftwareThreads {
 		return "invalid_software_threads"
 	}
+	seen := make(map[[2]string]struct{}, len(caps.Devices))
 	for _, device := range caps.Devices {
 		backend := hwgraph.Backend(device.Backend)
 		if !slices.Contains(hwgraph.PlaybackOrder, backend) {
@@ -364,8 +371,31 @@ func (pool *Pool) rejectionReason(caps CapabilitiesResponse) string {
 		if _, ok := hwgraph.EncodeModeArgs(backend, device.EncodeMode); !ok {
 			return "invalid_encode_mode"
 		}
+		if !validPlaybackProbe(device.H264, false) || !validPlaybackProbe(device.H264CPUDecode, false) ||
+			!validPlaybackProbe(device.HEVC, true) || !validPlaybackProbe(device.HEVCCPUDecode, true) {
+			return "invalid_device_probe"
+		}
+		key := [2]string{device.Backend, device.Selector}
+		if _, duplicate := seen[key]; duplicate {
+			return "duplicate_device"
+		}
+		seen[key] = struct{}{}
 	}
 	return ""
+}
+
+func validPlaybackProbe(probe hwgraph.PlaybackProbe, hevc bool) bool {
+	switch probe.State {
+	case hwgraph.ProbeProven:
+		if hevc {
+			return slices.Contains(hwgraph.HEVCClasses, probe.HEVCClass)
+		}
+		return probe.HEVCClass == hwgraph.HEVCNone
+	case hwgraph.ProbeProbing, hwgraph.ProbeFailed:
+		return probe.HEVCClass == hwgraph.HEVCNone
+	default:
+		return false
+	}
 }
 
 var (
@@ -419,7 +449,7 @@ func (pool *Pool) Encoders() []generatedassets.Capability {
 		}
 		for _, device := range worker.caps.Devices {
 			backend := hwgraph.Backend(device.Backend)
-			if !slices.Contains(hwgraph.PlaybackOrder, backend) || !build.HasEncoder(hwgraph.HardwareEncoder(backend)) {
+			if device.H264.State != hwgraph.ProbeProven || !build.HasEncoder(hwgraph.HardwareEncoder(backend)) {
 				continue
 			}
 			encoders = append(encoders, generatedassets.Capability{
@@ -448,10 +478,29 @@ func (pool *Pool) EncodeMode(executor, selector string) (mode string, remote boo
 // CPUDecodeReady reports whether the worker's device passed its CPU-decode GPU-encode probe and whether selector is remote.
 func (pool *Pool) CPUDecodeReady(executor, selector string) (ready, remote bool) {
 	device, _, remote := pool.lookupDevice(executor, selector)
-	return device.CPUDecodeReady, remote
+	return device.H264CPUDecode.State == hwgraph.ProbeProven, remote
 }
 
-// TranscodeProven reports whether an accepted worker lists the device and whether selector is remote.
+// HEVCClass returns the class proved for the playback graph and whether selector is remote.
+func (pool *Pool) HEVCClass(executor, selector string, operation hwgraph.Operation) (class hwgraph.HEVCClass, remote bool) {
+	device, found, remote := pool.lookupDevice(executor, selector)
+	if !found {
+		return hwgraph.HEVCNone, remote
+	}
+	var proof hwgraph.PlaybackProbe
+	switch operation {
+	case hwgraph.PlaybackTranscode:
+		proof = device.HEVC
+	case hwgraph.PlaybackEncode:
+		proof = device.HEVCCPUDecode
+	}
+	if proof.State == hwgraph.ProbeProven {
+		return proof.HEVCClass, remote
+	}
+	return hwgraph.HEVCNone, remote
+}
+
+// TranscodeProven reports whether an accepted worker proved the device and whether selector is remote.
 func (pool *Pool) TranscodeProven(executor, selector string) (proven, remote bool) {
 	_, proven, remote = pool.lookupDevice(executor, selector)
 	return proven, remote
@@ -470,7 +519,7 @@ func (pool *Pool) lookupDevice(executor, selector string) (device DeviceCapabili
 		return DeviceCapability{}, false, true
 	}
 	for _, device := range worker.caps.Devices {
-		if hwgraph.ForHWAccel(device.Backend) == wantBackend && device.Selector == local {
+		if hwgraph.ForHWAccel(device.Backend) == wantBackend && device.Selector == local && device.H264.State == hwgraph.ProbeProven {
 			return device, true, true
 		}
 	}

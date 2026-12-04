@@ -492,6 +492,16 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 			}
 			return false
 		}
+		localHEVCClass := hevcClass
+		hevcClass = func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass {
+			if class, remote := remotePool.HEVCClass(executor, selector, operation); remote {
+				return class
+			}
+			if localHEVCClass != nil {
+				return localHEVCClass(executor, selector, operation)
+			}
+			return hwgraph.HEVCNone
+		}
 		localTranscodeProven := transcodeProven
 		transcodeProven = func(executor, selector string) bool {
 			if proven, remote := remotePool.TranscodeProven(executor, selector); remote {

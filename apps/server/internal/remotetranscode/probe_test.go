@@ -23,7 +23,7 @@ func TestWorkerProberWithoutGPUDevicesBecomesReady(t *testing.T) {
 	if !prober.Ready() {
 		t.Fatal("worker prober did not become ready")
 	}
-	if devices := prober.Devices(ctx); len(devices) != 0 {
+	if devices := prober.Devices(); len(devices) != 0 {
 		t.Fatalf("expected no devices, got %+v", devices)
 	}
 }
@@ -42,9 +42,11 @@ func TestWorkerProberHardwareLabReportsItsBackend(t *testing.T) {
 	if !prober.Ready() {
 		t.Fatal("worker prober did not become ready")
 	}
-	devices := prober.Devices(ctx)
-	if !slices.ContainsFunc(devices, func(device DeviceCapability) bool { return device.Backend == backend }) {
-		t.Fatalf("expected a %s device, got %+v", backend, devices)
+	devices := prober.Devices()
+	if !slices.ContainsFunc(devices, func(device DeviceCapability) bool {
+		return device.Backend == backend && device.H264.State == hwgraph.ProbeProven
+	}) {
+		t.Fatalf("expected a proven %s device, got %+v", backend, devices)
 	}
 }
 

@@ -100,12 +100,16 @@ func (service *DeliveryService) cpuDecodeReady(session storage.PlaybackSession) 
 
 // cpuDecodeFits checks that switching graphs preserves the session's HEVC output.
 func (service *DeliveryService) cpuDecodeFits(session storage.PlaybackSession, plan transcode.Plan) bool {
+	return service.hevcFits(plan, session.Executor, session.ExecutorDevice, hwgraph.PlaybackEncode)
+}
+
+func (service *DeliveryService) hevcFits(plan transcode.Plan, executor, selector string, operation hwgraph.Operation) bool {
 	if !transcode.HEVCOutput(plan) {
 		return true
 	}
 	class := service.config.HEVCClass
 	return class != nil &&
-		class(session.Executor, session.ExecutorDevice, hwgraph.PlaybackEncode).Holds(plan.ExpectedWidth, plan.ExpectedHeight, plan.HEVCFrameRate())
+		class(executor, selector, operation).Holds(plan.ExpectedWidth, plan.ExpectedHeight, plan.HEVCFrameRate())
 }
 
 type hardwareStart struct {

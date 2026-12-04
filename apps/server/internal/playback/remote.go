@@ -11,6 +11,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/remotedevice"
 	"github.com/Velvet-Project/velvet-server/internal/remotetranscode"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
+	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
 
 // RemoteRunner offloads playback FFmpeg runs to a remote transcode worker.
@@ -41,6 +42,7 @@ func (service *DeliveryService) retryRemoteRun(ctx context.Context, watch ffmpeg
 	var worker, selector string
 	threads := service.softwareThreads()
 	if watch.hardware {
+		plan := playbackStreamPlan(watch.session)
 		for _, capability := range service.config.Remote.Encoders() {
 			name, _, ok := remotedevice.Split(capability.RuntimeSelector)
 			if !ok || name == remote.worker || hwgraph.ForHWAccel(capability.Backend) != hwgraph.ForHWAccel(remote.executor) {
@@ -48,7 +50,8 @@ func (service *DeliveryService) retryRemoteRun(ctx context.Context, watch ffmpeg
 			}
 			target := watch.session
 			target.ExecutorDevice = capability.RuntimeSelector
-			if !service.remoteRetryDecodeAllowed(target, remote.decode) {
+			if !service.remoteRetryDecodeAllowed(target, remote.decode) ||
+				!service.remoteHEVCFits(plan, remote.executor, target.ExecutorDevice, remote.decode) {
 				continue
 			}
 			if remote.decode == decodeOnDevice {
@@ -86,6 +89,15 @@ func (service *DeliveryService) retryRemoteRun(ctx context.Context, watch ffmpeg
 		return fmt.Errorf("%w: retry on remote worker %s: %w", remotetranscode.ErrUnavailable, worker, err)
 	}
 	return nil
+}
+
+// remoteHEVCFits requires current proof for the planned output and decode path.
+func (service *DeliveryService) remoteHEVCFits(plan transcode.Plan, executor, selector string, decode decodeSite) bool {
+	operation := hwgraph.PlaybackTranscode
+	if decode == decodeOnCPU {
+		operation = hwgraph.PlaybackEncode
+	}
+	return service.hevcFits(plan, executor, selector, operation)
 }
 
 func (service *DeliveryService) remoteRetryDecodeAllowed(session storage.PlaybackSession, decode decodeSite) bool {

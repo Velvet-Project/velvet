@@ -6,6 +6,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -560,14 +561,14 @@ func TestAHardwarePassKeepsTheLastGPUsWhenSensingFails(t *testing.T) {
 	ctx := context.Background()
 	planner := &failingHardwareSensor{
 		twoDevicePlanner: twoDevicePlanner{devices: []Capability{fakeIntel}, digest: "d1"},
-		err:              errors.New("sensing unavailable"),
 	}
 	store := &hardwareWatchInventoryStore{}
 	service := &Service{planner: planner, inventory: &deviceInventory{store: store}}
 	fake := &fakeProber{}
 	fake.install(t, service)
-	previous := hardwareSnapshot{devices: map[string]string{fakeIntel.RuntimeSelector: "vaapi"}, digest: "d1"}
-	service.inventory.observe(ctx, previous.devices, time.Unix(1, 0))
+	previous := service.hardwarePass(ctx, hardwareSnapshot{})
+	clear(fake.runs)
+	planner.err = errors.New("sensing unavailable")
 
 	snapshot := service.hardwarePass(ctx, previous)
 	if !maps.Equal(snapshot.devices, previous.devices) || snapshot.digest != previous.digest {
@@ -600,4 +601,106 @@ func TestLostDevicesReturnsTheSensingError(t *testing.T) {
 	if !errors.Is(err, sensingError) || len(lost) != 0 {
 		t.Fatalf("LostDevices = %v, %v; want no devices and %v", lost, err, sensingError)
 	}
+}
+
+func TestPlaybackProbeInventoryRefreshesAcrossHotplug(t *testing.T) {
+	ctx := t.Context()
+	service, planner := newTwoDeviceService(t, Config{
+		HardwareStall: hardwarestall.New(0), BackgroundDevice: hwgraph.DeviceSelector{Backend: hwgraph.Software},
+		PlaybackProbeWatchInterval: time.Second,
+	})
+	prober := (&fakeProber{}).install(t, service)
+	planner.build = hwgraph.AnyBuild
+	planner.devices = []Capability{fakeIntel, fakeNVIDIA}
+
+	assertNVIDIA := func(present bool, h264, hevc hwgraph.ProbeState, class hwgraph.HEVCClass) {
+		t.Helper()
+		devices := service.PlaybackProbeDevices()
+		wantDevices := 1
+		if present {
+			wantDevices++
+		}
+		if len(devices) != wantDevices {
+			t.Fatalf("inventory has %d encoders, want %d: %+v", len(devices), wantDevices, devices)
+		}
+		for _, device := range devices {
+			if device.Capability.DeviceID != fakeNVIDIA.DeviceID {
+				continue
+			}
+			if device.H264.State != h264 || device.HEVC.State != hevc || device.HEVC.HEVCClass != class {
+				t.Errorf("NVIDIA proof: H.264 = %+v, HEVC = %+v, want %q and %q %v", device.H264, device.HEVC, h264, hevc, class)
+			}
+			return
+		}
+		if present {
+			t.Fatal("inventory is missing the NVIDIA GPU")
+		}
+	}
+
+	previous := service.hardwarePass(ctx, hardwareSnapshot{})
+	assertNVIDIA(true, hwgraph.ProbeProven, hwgraph.ProbeProven, hwgraph.HEVC8K)
+	planner.devices = []Capability{fakeIntel}
+	previous = service.hardwarePass(ctx, previous)
+	assertNVIDIA(false, "", "", hwgraph.HEVCNone)
+
+	started, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	unblock := sync.OnceFunc(func() { close(release) })
+	run := prober.run
+	prober.run = func(ctx context.Context, generator ffmpegGenerator, operation hwgraph.Operation, work graphWorkload, directory string) error {
+		if generator.device == fakeNVIDIA.RuntimeSelector && generator.outputCodec != transcode.CodecHEVC && operation == hwgraph.PlaybackTranscode {
+			close(started)
+			<-release
+		}
+		if generator.device == fakeNVIDIA.RuntimeSelector && generator.outputCodec == transcode.CodecHEVC && work.transcodeBoxW > 4096 {
+			return errors.New("below real time at 8K")
+		}
+		return run(ctx, generator, operation, work, directory)
+	}
+	planner.devices = []Capability{fakeIntel, fakeNVIDIA}
+	go func() {
+		defer close(done)
+		service.hardwarePass(ctx, previous)
+	}()
+	defer func() {
+		unblock()
+		<-done
+	}()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("returning GPU did not start a new probe")
+	}
+	assertNVIDIA(true, hwgraph.ProbeProbing, hwgraph.ProbeProbing, hwgraph.HEVCNone)
+	unblock()
+	<-done
+	assertNVIDIA(true, hwgraph.ProbeProven, hwgraph.ProbeProven, hwgraph.HEVC4K)
+}
+
+func TestPlaybackProbeWatchRetriesFailedEncoderAfterCooldown(t *testing.T) {
+	service, planner := newTwoDeviceService(t, Config{
+		HardwareStall: hardwarestall.New(0), BackgroundDevice: hwgraph.DeviceSelector{Backend: hwgraph.Software},
+		PlaybackProbeWatchInterval: time.Second,
+	})
+	planner.devices = []Capability{fakeNVIDIA}
+	failures := map[string]bool{"nvidia/playback_transcode": true}
+	prober := (&fakeProber{fail: failures}).install(t, service)
+	now := time.Unix(1_000, 0)
+	prober.now = func() time.Time { return now }
+	checkState := func(want hwgraph.ProbeState) {
+		t.Helper()
+		devices := service.PlaybackProbeDevices()
+		if len(devices) != 1 || devices[0].H264.State != want {
+			t.Fatalf("encoder proof = %+v, want %s", devices, want)
+		}
+	}
+
+	previous := service.hardwarePass(t.Context(), hardwareSnapshot{})
+	checkState(hwgraph.ProbeFailed)
+	clear(failures)
+	now = now.Add(graphProbeRetryAfter - time.Second)
+	previous = service.hardwarePass(t.Context(), previous)
+	checkState(hwgraph.ProbeFailed)
+	now = now.Add(time.Second)
+	service.hardwarePass(t.Context(), previous)
+	checkState(hwgraph.ProbeProven)
 }

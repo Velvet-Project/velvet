@@ -33,13 +33,14 @@ func NewWorkerProber(ffmpegPath, ffprobePath, scratchDir string, hardwareDevices
 	// video) and probe only PlaybackTranscode and PlaybackEncode.
 	// The sensing and graph-probing paths never touch the repository.
 	service := generatedassets.New(nil, generatedassets.Config{
-		FFmpegPath:       ffmpegPath,
-		FFprobePath:      ffprobePath,
-		PersistentRoot:   probeDir,
-		RuntimeRoot:      probeDir,
-		HardwareStall:    breaker,
-		HardwareDevices:  hardwareDevices,
-		BackgroundDevice: hwgraph.DeviceSelector{Backend: hwgraph.Software},
+		FFmpegPath:                 ffmpegPath,
+		FFprobePath:                ffprobePath,
+		PersistentRoot:             probeDir,
+		RuntimeRoot:                probeDir,
+		HardwareStall:              breaker,
+		HardwareDevices:            hardwareDevices,
+		PlaybackProbeWatchInterval: pollInterval,
+		BackgroundDevice:           hwgraph.DeviceSelector{Backend: hwgraph.Software},
 	})
 	return &WorkerProber{service: service, breaker: breaker}, nil
 }
@@ -59,24 +60,20 @@ func (prober *WorkerProber) Ready() bool {
 	return prober.ready.Load()
 }
 
-// Devices returns the playback hardware encoders that passed probing, with
-// their proven encodeMode and cpuDecodeReady status.
-func (prober *WorkerProber) Devices(ctx context.Context) []DeviceCapability {
-	if !prober.ready.Load() {
-		return []DeviceCapability{}
-	}
-	encoders, err := prober.service.SensedPlaybackEncoders(ctx)
-	if err != nil || len(encoders) == 0 {
-		return []DeviceCapability{}
-	}
+// Devices returns the hardware watch's current playback encoders and their probe states.
+func (prober *WorkerProber) Devices() []DeviceCapability {
+	encoders := prober.service.PlaybackProbeDevices()
 	devices := make([]DeviceCapability, 0, len(encoders))
 	for _, encoder := range encoders {
 		devices = append(devices, DeviceCapability{
-			Backend:        encoder.Backend,
-			Selector:       encoder.RuntimeSelector,
-			DeviceID:       encoder.DeviceID,
-			EncodeMode:     prober.service.PlaybackEncodeMode(encoder.Backend, encoder.RuntimeSelector),
-			CPUDecodeReady: prober.service.CPUDecodePlaybackReady(encoder.Backend, encoder.RuntimeSelector),
+			Backend:       encoder.Capability.Backend,
+			Selector:      encoder.Capability.RuntimeSelector,
+			DeviceID:      encoder.Capability.DeviceID,
+			EncodeMode:    encoder.EncodeMode,
+			H264:          encoder.H264,
+			H264CPUDecode: encoder.H264CPUDecode,
+			HEVC:          encoder.HEVC,
+			HEVCCPUDecode: encoder.HEVCCPUDecode,
 		})
 	}
 	return devices

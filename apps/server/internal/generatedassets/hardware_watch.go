@@ -11,9 +11,6 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
 
-// hardwareWatchEvery is how often the watch senses devices again.
-var hardwareWatchEvery = capabilityCacheTTL
-
 // hardwareSnapshot is one pass's allowed devices (key to backend) and FFmpeg
 // build digest (which covers the kernel and GPU driver versions).
 type hardwareSnapshot struct {
@@ -54,9 +51,13 @@ func (service *Service) hardwareSnapshotOf(devices map[string][]Capability) hard
 	return snapshot
 }
 
-// watchHardware senses devices every hardwareWatchEvery until ctx ends.
+// watchHardware senses devices again until ctx ends.
 func (service *Service) watchHardware(ctx context.Context, previous hardwareSnapshot) {
-	ticker := time.NewTicker(hardwareWatchEvery)
+	interval := service.config.PlaybackProbeWatchInterval
+	if interval <= 0 {
+		interval = capabilityCacheTTL
+	}
+	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
 		select {
@@ -79,6 +80,7 @@ func (service *Service) hardwarePass(ctx context.Context, previous hardwareSnaps
 		return previous
 	}
 	current := service.hardwareSnapshotOf(devices)
+	playbackRefresh := service.updatePlaybackProbeDevices(devices, current.digest)
 	change := compareHardware(previous, current)
 	for _, key := range change.removed {
 		slog.Warn("a GPU is no longer sensed", "device", key, "backend", previous.devices[key])
@@ -91,10 +93,17 @@ func (service *Service) hardwarePass(ctx context.Context, previous hardwareSnaps
 	}
 	if change.rebuilt {
 		slog.Info("FFmpeg or a GPU driver changed; probing every GPU again")
-		service.probeDevices(ctx, devices, order)
-		return current
+		if playbackRefresh == nil {
+			service.probeDevices(ctx, devices, order)
+			return current
+		}
 	}
-	for _, key := range change.added {
+	for _, key := range order {
+		if !change.rebuilt && !playbackRefresh[key] {
+			if _, known := previous.devices[key]; known {
+				continue
+			}
+		}
 		if service.hardwareDecode.open(key) {
 			continue
 		}

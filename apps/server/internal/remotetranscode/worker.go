@@ -340,10 +340,7 @@ func (worker *Worker) handleCapabilities(writer http.ResponseWriter, request *ht
 		MaxJobs:         worker.cfg.MaxJobs,
 		ActiveJobs:      activeCount,
 		SoftwareThreads: worker.cfg.SoftwareThreads,
-		Devices:         worker.prober.Devices(request.Context()),
-	}
-	if response.Devices == nil {
-		response.Devices = []DeviceCapability{}
+		Devices:         worker.prober.Devices(),
 	}
 	writer.Header().Set(ProofHeader, ComputeProof(worker.cfg.Key, ProofWorkerResponse, nonce))
 	writer.Header().Set("Content-Type", "application/json")

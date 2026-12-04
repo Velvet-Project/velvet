@@ -1157,6 +1157,9 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 	buildFor := func(vodStart int, modeSelector string, threads int) ([]string, error) {
 		deviceSelector := modeSelector
 		if _, local, isRemote := remotedevice.Split(modeSelector); isRemote {
+			if executor != "software" && !service.remoteHEVCFits(plan, executor, modeSelector, decode) {
+				return nil, fmt.Errorf("%w: worker device has no current proof for the planned HEVC output", remotetranscode.ErrUnavailable)
+			}
 			deviceSelector = local
 		}
 		var decodeThreads, encodeThreads int

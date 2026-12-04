@@ -4,6 +4,10 @@ Velvet Server can offload playback video transcodes to one or more stateless GPU
 running on separate hosts on the same LAN. When no workers are configured, Velvet runs unchanged on
 the server host.
 
+When upgrading to worker protocol 2, update and restart Velvet Server and every transcode worker
+with the same release. The server refuses workers that report a different protocol version and
+logs both versions.
+
 ## What runs remotely and what stays on the server
 
 A transcode worker is the same `velvet-server` binary started as `velvet-server transcode-worker`.
@@ -24,11 +28,15 @@ manifest and segment to clients.
 1. **Discovery:** every 30 seconds the server polls each configured worker's `GET /v1/capabilities`.
    Each worker probes only its own playback hardware encoders (VA-API, QSV, NVENC, AMF,
    VideoToolbox, V4L2M2M) using the same `hwgraph` and `generatedassets` prober as the server, and
-   reports its FFmpeg runtime identity, probed devices, encode modes, CPU-decode readiness,
-   concurrency limit, and software thread count.
+   reports its FFmpeg runtime identity, current devices, encode modes, concurrency limit, and
+   software thread count. The worker re-detects hardware every 30 seconds and reports each H.264
+   and HEVC playback graph (GPU or CPU decode) as probing, failed, or proven. A newly detected
+   GPU becomes eligible after its H.264 transcode probe passes.
 2. **Planning:** eligible remote encoders are appended after local sensed encoders under selectors
    of the form `remote:<worker>:<device-selector>` (for example `remote:gpu1:/dev/dri/renderD128`).
-   Local GPUs remain preferred over remote GPUs of the same tier.
+   Local GPUs remain preferred over remote GPUs of the same tier. A worker can output HEVC when
+   the client allows it and the device proved the planned graph's size and frame rate. HEVC uses
+   the same 4K and 8K real-time classes as local GPUs. Otherwise, remote transcodes use H.264.
 3. **Job start:** when playback selects a remote encoder, the server registers the source file in
    its per-job source registry under a fresh opaque `sourceId`, rewrites the FFmpeg input argument
    to the fixed placeholder `velvet-remote-source:`, strips the `remote:<worker>:` prefix from
@@ -58,7 +66,7 @@ manifest and segment to clients.
 - **Per-worker symmetric keys and HMAC-SHA256:** every worker has its own random pre-shared key (at least
   32 bytes with 16 distinct bytes and no commas). Every request in both directions (`server-to-worker` and `worker-to-server`) is
   signed in `Authorization: Velvet-HMAC-SHA256 key=<worker>,ts=<unix>,nonce=<nonce>,sig=<sig>` over
-  the protocol version, worker name, direction, HTTP method, request URI, Unix timestamp, 128-bit
+  the signing format version, worker name, direction, HTTP method, request URI, Unix timestamp, 128-bit
   random nonce, and SHA-256 of the request body. The server refuses a configuration in which two
   workers share a key, since the key is what proves a worker's name. Requests outside a ±120 second clock window or carrying a
   previously seen nonce (tracked in a 100,000-entry, 5-minute replay cache per worker that rejects

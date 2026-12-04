@@ -9,12 +9,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/mediaexec"
 )
 
 const (
-	// ProtocolVersion is wire protocol version 1.
-	ProtocolVersion = 1
+	// ProtocolVersion is the capabilities and job wire protocol version.
+	ProtocolVersion = 2
 
 	// Request and frame bounds.
 	MaxJobRequestBytes  = 1 << 20 // 1 MiB
@@ -43,13 +44,16 @@ type RuntimeInfo struct {
 	Packaged           bool   `json:"packaged"`
 }
 
-// DeviceCapability describes one probed hardware playback encoder on a worker.
+// DeviceCapability describes a worker's playback encoder and its proof for each graph.
 type DeviceCapability struct {
-	Backend        string `json:"backend"`
-	Selector       string `json:"selector"`
-	DeviceID       string `json:"deviceId"`
-	EncodeMode     string `json:"encodeMode"`
-	CPUDecodeReady bool   `json:"cpuDecodeReady"`
+	Backend       string                `json:"backend"`
+	Selector      string                `json:"selector"`
+	DeviceID      string                `json:"deviceId"`
+	EncodeMode    string                `json:"encodeMode"`
+	H264          hwgraph.PlaybackProbe `json:"h264"`
+	H264CPUDecode hwgraph.PlaybackProbe `json:"h264CPUDecode"`
+	HEVC          hwgraph.PlaybackProbe `json:"hevc"`
+	HEVCCPUDecode hwgraph.PlaybackProbe `json:"hevcCPUDecode"`
 }
 
 // CapabilitiesResponse is the JSON response of GET /v1/capabilities.

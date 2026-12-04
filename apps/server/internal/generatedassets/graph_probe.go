@@ -163,6 +163,9 @@ type graphProber struct {
 	closed    bool
 	results   map[string]GraphProbe
 	inflight  map[string]chan struct{}
+	// The hardware watch publishes the encoders it sees and their first sighting on this build.
+	playbackDevices map[playbackDeviceIdentity]watchedPlaybackDevice
+	playbackDigest  string
 	// reprobing lets concurrent administrator requests share one run.
 	reprobing bool
 	// passedOnce are the graphs that passed on their device at least once on
@@ -1419,12 +1422,13 @@ func (service *Service) WarmGraphProbes(ctx context.Context) {
 		defer stop()
 		service.warnUnmatchedStableSelectors(service.sensedDevices(ctx))
 		devices, order := service.devicesByKey(ctx)
+		snapshot := service.hardwareSnapshotOf(devices)
+		service.updatePlaybackProbeDevices(devices, snapshot.digest)
 		service.probeDevices(ctx, devices, order)
 		firstPassDone()
 		if ctx.Err() != nil {
 			return
 		}
-		snapshot := service.hardwareSnapshotOf(devices)
 		if service.inventory != nil {
 			service.inventory.observe(ctx, snapshot.devices, time.Now())
 		}
