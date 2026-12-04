@@ -79,7 +79,7 @@ msgid "”? This action cannot be undone."
 msgstr "”? mIwvam Dachenqa'moHlaHbe'."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:709
-#: src/components/problemReports/ProblemReportDialog.tsx:307
+#: src/components/problemReports/ProblemReportDialog.tsx:312
 msgid "(optional)"
 msgstr "(bIneHchugh)"
 
@@ -469,7 +469,7 @@ msgstr "{count, plural, one {# {providerName} ID ngo' tu'lu' je. {providerName}D
 msgid "{damaged} can't be fingerprinted (damaged files)."
 msgstr "{damaged} HaSta ngu'meH ngoq chenmoHlaHbe' pat. De'ghommey QIHlu'ta'."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:267
+#: src/components/problemReports/ProblemReportDialog.tsx:272
 msgid "{days, plural, one {It is deleted automatically after # day. You can delete it sooner from Sent reports in Settings.} other {It is deleted automatically after # days. You can delete it sooner from Sent reports in Settings.}}"
 msgstr "{days, plural, one {qaSpu'DI' # jaj, Qagh ta teq pat. DuHmeyDaq Qagh tamey lI'lu'ta'boghDaq poH rInpa' DateqlaH.} other {qaSpu'DI' # jajmey, Qagh ta teq pat. DuHmeyDaq Qagh tamey lI'lu'ta'boghDaq poH rInpa' DateqlaH.}}"
 
@@ -558,7 +558,7 @@ msgstr "{libraryName} nejmeH Qu' tetlhDaq chellu'ta'"
 msgid "{minutes, plural, one {{providerName} is limiting requests. Try again in # minute.} other {{providerName} is limiting requests. Try again in # minutes.}}"
 msgstr "{minutes, plural, one {tlhobmeH QInmey mI' vuS {providerName}. # tup pIq yInIDqa'.} other {tlhobmeH QInmey mI' vuS {providerName}. # tup pIq yInIDqa'.}}"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:85
+#: src/components/problemReports/ProblemReportDialog.tsx:86
 msgid "{minutes, plural, one {Too many reports were sent recently. Try again in # minute.} other {Too many reports were sent recently. Try again in # minutes.}}"
 msgstr "{minutes, plural, one {qen Qagh tamey law'qu' lI'lu'ta'. qaSpu'DI' # tup, yInIDqa'.} other {qen Qagh tamey law'qu' lI'lu'ta'. qaSpu'DI' # tupmey, yInIDqa'.}}"
 
@@ -2185,7 +2185,7 @@ msgstr "Web naw'wI'Daq neH pol"
 msgid "Browser-only collections stay local. Signing in does not upload them."
 msgstr "Web naw'wI'Daq poltaH Dochmey. bI'elDI' bIH lI'be'lu'."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:66
+#: src/components/problemReports/ProblemReportDialog.tsx:67
 msgid "Browser, system, app version and what this browser can play."
 msgstr "nav bejwI', pat, De'wI' mIw Segh je. HaSta muchlaHbogh nav bejwI' 'agh je."
 
@@ -2253,7 +2253,7 @@ msgstr "SImtaH…"
 #: src/components/DevicePairingPanel.tsx:221
 #: src/components/DeviceTokenManager.tsx:364
 #: src/components/EditorPageActions.tsx:45
-#: src/components/problemReports/ProblemReportDialog.tsx:444
+#: src/components/problemReports/ProblemReportDialog.tsx:451
 #: src/components/SavedSearchesSection.tsx:83
 #: src/components/SceneEditDialog.tsx:503
 #: src/components/SceneGenerationPanel.tsx:821
@@ -2614,8 +2614,8 @@ msgstr "yISoQmoH"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:526
 #: src/components/CatalogEntityEditDialog.tsx:79
-#: src/components/problemReports/ProblemReportDialog.tsx:238
-#: src/components/problemReports/ProblemReportDialog.tsx:291
+#: src/components/problemReports/ProblemReportDialog.tsx:243
+#: src/components/problemReports/ProblemReportDialog.tsx:296
 msgid "Close"
 msgstr "yISoQmoH"
 
@@ -2972,7 +2972,7 @@ msgstr "cha'meH mIllogh beQ chenmoHlu'ta'"
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:80
 #: src/components/DeviceTokenManager.tsx:226
 #: src/components/EntityMetadataRefresh.tsx:1185
-#: src/components/problemReports/ProblemReportDialog.tsx:263
+#: src/components/problemReports/ProblemReportDialog.tsx:268
 #: src/components/ProviderIdDetails.tsx:145
 #: src/components/ProviderIdDetails.tsx:247
 #: src/components/ProviderIdDetails.tsx:322
@@ -2981,7 +2981,7 @@ msgstr "chenmoHta' De' rap"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:80
 #: src/components/DeviceTokenManager.tsx:231
-#: src/components/problemReports/ProblemReportDialog.tsx:263
+#: src/components/problemReports/ProblemReportDialog.tsx:268
 msgid "Copy"
 msgstr "De' rap yIchenmoH"
 
@@ -3561,7 +3561,7 @@ msgid "Device"
 msgstr "jan"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:36
-#: src/components/problemReports/ProblemReportDialog.tsx:51
+#: src/components/problemReports/ProblemReportDialog.tsx:52
 msgid "Device and app"
 msgstr "jan De'wI' mIw je"
 
@@ -3753,7 +3753,7 @@ msgstr "jIH DuHmey"
 msgid "Doggystyle"
 msgstr "'emvo'"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:323
+#: src/components/problemReports/ProblemReportDialog.tsx:328
 msgid "Don't include passwords or private details. Admins of your server can read this."
 msgstr "chaw'meH mu'mey De' pegh je tIchelQo'. De'vam laDlaH turwI'lIj loHwI'pu'."
 
@@ -3767,7 +3767,7 @@ msgstr "yIrarQo'"
 #: src/components/DevicePairingPanel.tsx:136
 #: src/components/DeviceTokenManager.tsx:239
 #: src/components/EditorPageActions.tsx:45
-#: src/components/problemReports/ProblemReportDialog.tsx:279
+#: src/components/problemReports/ProblemReportDialog.tsx:284
 #: src/components/SaveClipDialog.tsx:102
 #: src/components/SaveSearchButton.tsx:120
 #: src/components/SceneEditDialog.tsx:503
@@ -4587,7 +4587,7 @@ msgstr "HaSta ta chu' tlha'taH"
 msgid "For each Stash folder, choose the Velvet location that contains those same files. Velvet will not move or copy files."
 msgstr "Hoch Stash De'ghom pa'vaD, De'ghommey rap ngaSbogh Velvet Daq yIwIv. De'ghommey Qay'be' Velvet 'ej chenmoHqa'be'."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:318
+#: src/components/problemReports/ProblemReportDialog.tsx:323
 msgid "For example: the video stopped after a minute and didn't come back."
 msgstr "ghantoH: wa' tup muchlu'pu'DI', HaSta much mevlu' 'ej taghqa'be'."
 
@@ -5036,7 +5036,7 @@ msgstr "permey So'lu'ta'bogh"
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:293
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:386
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:519
-#: src/components/problemReports/ProblemReportDialog.tsx:368
+#: src/components/problemReports/ProblemReportDialog.tsx:373
 msgid "Hide"
 msgstr "yISo'"
 
@@ -6405,7 +6405,7 @@ msgstr "{0} yIwIv. wIv wa'DIch yImojmoH."
 msgid "Making a code…"
 msgstr "ngoq chenmoHlI'…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:405
+#: src/components/problemReports/ProblemReportDialog.tsx:412
 msgid "Making the screenshot…"
 msgstr "jIH mIllogh qontaH…"
 
@@ -7676,7 +7676,7 @@ msgstr "vo'"
 msgid "Off"
 msgstr "chu'Ha'ta'"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:349
+#: src/components/problemReports/ProblemReportDialog.tsx:354
 msgid "Off to start with in discreet mode."
 msgstr "peghmeH mIw lo'DI', taghDaj chu'Ha'lu'ta'."
 
@@ -8367,7 +8367,7 @@ msgstr "turwI'vamvo' HaSta muchmeH De' lI'meH mI'mey SuqlaHbe' pat."
 msgid "Playback interrupted"
 msgstr "mev HaSta"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:72
+#: src/components/problemReports/ProblemReportDialog.tsx:73
 msgid "Playback session and scene IDs (never titles), the player's state and its last error."
 msgstr "HaSta muchmeH poH ID HaSta 'ay' ID je (pagh pong), HaSta muchwI' ghu' QaghDaj Qav je."
 
@@ -8919,7 +8919,7 @@ msgid "Recent authorization outcomes"
 msgstr "chaw' wanI'mey chu' Qapla' Qaghmey je"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:40
-#: src/components/problemReports/ProblemReportDialog.tsx:55
+#: src/components/problemReports/ProblemReportDialog.tsx:56
 msgid "Recent errors"
 msgstr "Qaghmey chu'"
 
@@ -8928,7 +8928,7 @@ msgid "Recent evidence and decisions"
 msgstr "DaH tobmeH De' wuqta'ghachmey je"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:38
-#: src/components/problemReports/ProblemReportDialog.tsx:53
+#: src/components/problemReports/ProblemReportDialog.tsx:54
 msgid "Recent logs"
 msgstr "Qu'mey tamey chu'"
 
@@ -9337,7 +9337,7 @@ msgstr "Hoch Dochmey Daqa'moH DaneH'a'? ghuHbogh Dochmey Daqa'moH je."
 msgid "Reply"
 msgstr "yIjang"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:290
+#: src/components/problemReports/ProblemReportDialog.tsx:295
 #: src/components/settings/HelpSettings.tsx:69
 msgid "Report a problem"
 msgstr "Qagh yIja'"
@@ -9346,11 +9346,11 @@ msgstr "Qagh yIja'"
 msgid "Report a problem…"
 msgstr "Qagh yIja'…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:237
+#: src/components/problemReports/ProblemReportDialog.tsx:242
 msgid "Report sent"
 msgstr "Qagh ta lI'lu'ta'"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:290
+#: src/components/problemReports/ProblemReportDialog.tsx:295
 #: src/components/problemReports/ReportProblemButton.tsx:24
 msgid "Report this problem"
 msgstr "Qaghvam yIja'"
@@ -10093,7 +10093,7 @@ msgid "Scenes you watch will appear here."
 msgstr "naDev HaSta 'ay'mey'e' Dabejpu'bogh Dalegh."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:44
-#: src/components/problemReports/ProblemReportDialog.tsx:59
+#: src/components/problemReports/ProblemReportDialog.tsx:60
 msgid "Screenshot"
 msgstr "jIH mIllogh"
 
@@ -10296,7 +10296,7 @@ msgstr "nejmeH De' Hoch yIbej: \""
 msgid "See all results for “"
 msgstr "nejmeH De' Hoch yIbej: “"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:299
+#: src/components/problemReports/ProblemReportDialog.tsx:304
 msgid "See exactly what will be sent, and switch off anything you'd rather keep. Nothing is sent until you press Send."
 msgstr "De' lI'lu'bogh yInuD. De' Dapol DaneHbogh yIchu'Ha'. «yIlI'» Da'uy'pa', pagh lI'lu'."
 
@@ -10453,7 +10453,7 @@ msgstr "mIllogh DAwIvbogh"
 msgid "Selected location"
 msgstr "Daq DAwIvbogh"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:452
+#: src/components/problemReports/ProblemReportDialog.tsx:459
 #: src/components/sfw/SFWCompose.tsx:72
 msgid "Send"
 msgstr "yIlI'"
@@ -10467,11 +10467,11 @@ msgstr "De'wI' toy'wI'lIj loHwI'vaD Qagh De' yIlI'. lI'lu'pa', Hoch Dalegh. loHw
 msgid "Senders"
 msgstr "QIn lI'wI'pu'"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:452
+#: src/components/problemReports/ProblemReportDialog.tsx:459
 msgid "Sending…"
 msgstr "lI'taH…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:434
+#: src/components/problemReports/ProblemReportDialog.tsx:441
 msgid "Sending… {sendPercent}%"
 msgstr "lI'taH… {sendPercent}%"
 
@@ -10480,7 +10480,7 @@ msgstr "lI'taH… {sendPercent}%"
 msgid "Sends only compatible hashes and duration to this provider. File paths and media are never sent."
 msgstr "De' HalvamvaD HaSta ngu'meH ngoqmey lulo'laHbogh Hal poH nI' je neH ngeH Velvet. not De'ghom Quv HaSta je ngeH."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:425
+#: src/components/problemReports/ProblemReportDialog.tsx:432
 msgid "Sends only to your Velvet server. Nothing goes to the Velvet project or anyone else."
 msgstr "Velvet turwI'lIjvaD neH Qagh ta lI' mIw. Velvet Qu' ghotpu'vaD latlhpu'vaD je lI'be'."
 
@@ -11594,11 +11594,11 @@ msgstr "mIllogh Halvam chaw'be' De' Hal chut."
 msgid "The interactive-action binding could not be updated."
 msgstr "jan jangmeH rarwI' choHlaHbe' pat."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:68
+#: src/components/problemReports/ProblemReportDialog.tsx:69
 msgid "The last 15 minutes of what this app did, as event codes and counts. Never a message."
 msgstr "15 tup vorgh mIw Qu'mey. wanI' ngoqmey mI'mey je neH ngaS. not QIn ngaS."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:70
+#: src/components/problemReports/ProblemReportDialog.tsx:71
 msgid "The last 50 errors, with the server's request IDs."
 msgstr "50 Qaghmey Qav, turwI' tlhobmeH IDmey je."
 
@@ -11820,7 +11820,7 @@ msgstr "Qagh ta teqlaHbe' pat."
 msgid "The report couldn't be deleted. Try again."
 msgstr "ja'chuqmeH De' teqlaHbe'. yInIDqa'."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:94
+#: src/components/problemReports/ProblemReportDialog.tsx:95
 msgid "The report couldn't be sent. Nothing was lost: you can send it again."
 msgstr "Qagh ta lI'laHbe' pat. pagh chIl. DalI'qa'laH."
 
@@ -11856,7 +11856,7 @@ msgstr "HaSta 'ay' De'ghommey nejqa'meH Qu' tetlhDaq chellaHbe' pat. De' Danejme
 msgid "The screenshot couldn't be read."
 msgstr "jIH mIllogh laDlaHbe' pat."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:400
+#: src/components/problemReports/ProblemReportDialog.tsx:407
 msgid "The screenshot that will be sent"
 msgstr "jIH mIllogh lI'lu'bogh"
 
@@ -12011,11 +12011,11 @@ msgstr "QuvvamvaD Velvet nav tu'lu'be'."
 msgid "This address uses HTTP, so requests and any key travel unencrypted on that network."
 msgstr "This address uses HTTP, so requests and any key travel unencrypted on that network."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:74
+#: src/components/problemReports/ProblemReportDialog.tsx:75
 msgid "This app's own view as it is now. Video shows as black."
 msgstr "DaH De'wI' mIwvam jIH. HaSta qIj cha'lu'."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:353
+#: src/components/problemReports/ProblemReportDialog.tsx:358
 msgid "This browser can't make a screenshot of the app."
 msgstr "De'wI' mIw jIH mIllogh qonlaHbe' nav bejwI'vam."
 
@@ -12179,7 +12179,7 @@ msgstr "HaSta 'ay'vam De' Suq 'e' nID pat, 'ach luj."
 msgid "This scene is unavailable."
 msgstr "HaSta 'ay'vam SuqlaHbe'."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:91
+#: src/components/problemReports/ProblemReportDialog.tsx:92
 msgid "This server isn't accepting problem reports."
 msgstr "Qagh tamey lajbe' turwI'vam."
 
@@ -13006,7 +13006,7 @@ msgid "Vidstack includes the full playback experience. Native is the lightweight
 msgstr "HaSta muchmeH DuHmey naQ ghaj Vidstack. Qapbe'DI', muchwI' mach Native yIlo'."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:519
-#: src/components/problemReports/ProblemReportDialog.tsx:368
+#: src/components/problemReports/ProblemReportDialog.tsx:373
 #: src/components/SceneLinkReviews.tsx:196
 #: src/components/sfw/SFWMailSettings.tsx:170
 #: src/components/sfw/SFWMailSettings.tsx:174
@@ -13249,7 +13249,7 @@ msgstr "Hogh bertlham wIvta'bogh HaSta"
 msgid "What happened"
 msgstr "qaSpu'bogh wanI'"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:306
+#: src/components/problemReports/ProblemReportDialog.tsx:311
 msgid "What happened?"
 msgstr "qaSpu' nuq?"
 
@@ -13272,11 +13272,11 @@ msgid "What viewers see with every content type shown, as last saved."
 msgstr "DuHmey polta'bogh pat pabmeH, Hoch HaSta Seghmey cha'lu'taHvIS, Dochmey leghbogh bejwI'pu'."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:42
-#: src/components/problemReports/ProblemReportDialog.tsx:57
+#: src/components/problemReports/ProblemReportDialog.tsx:58
 msgid "What was playing"
 msgstr "HaSta muchlu'taHbogh"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:333
+#: src/components/problemReports/ProblemReportDialog.tsx:338
 msgid "What will be sent"
 msgstr "De' lI'lu'bogh"
 
@@ -13368,7 +13368,7 @@ msgstr "chaq DaparHa'"
 msgid "You won’t be able to view this code again."
 msgstr "ngoqvam Daleghqa'laHbe'."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:80
+#: src/components/problemReports/ProblemReportDialog.tsx:81
 msgid "You're signed in as someone else now, so this report wasn't sent."
 msgstr "DaH latlh lo'wI' De' Dalo', vaj Qagh tavam lI'be' pat."
 
@@ -13409,7 +13409,7 @@ msgstr "choHmeylIj polbe' pat. cha'meH mIllogh Qu'mey Data'ta'bogh rapbogh De' D
 msgid "Your manual edits have not been saved. Artwork and processing actions already submitted will not be undone."
 msgstr "choHmeylIj polbe' pat. cha'meH mIllogh Qu'mey pat Qu'mey je Datlhobta'bogh qIlqa'be' pat."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:244
+#: src/components/problemReports/ProblemReportDialog.tsx:249
 msgid "Your report went only to this server. Quote this code to your server's administrator:"
 msgstr "turwI'vam neH SIch Qagh talIj. turwI'lIj loHwI'vaD ngoqvam yIja':"
 

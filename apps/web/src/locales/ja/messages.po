@@ -48,7 +48,7 @@ msgid "”? This action cannot be undone."
 msgstr "」を削除してもよろしいですか？この操作は元に戻すことができません。"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:709
-#: src/components/problemReports/ProblemReportDialog.tsx:307
+#: src/components/problemReports/ProblemReportDialog.tsx:312
 msgid "(optional)"
 msgstr "(任意)"
 
@@ -438,7 +438,7 @@ msgstr "{count, plural, other {ほかに # 件の廃止された {providerName} 
 msgid "{damaged} can't be fingerprinted (damaged files)."
 msgstr "{damaged} 件はフィンガープリントを生成できません (破損ファイル)。"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:267
+#: src/components/problemReports/ProblemReportDialog.tsx:272
 msgid "{days, plural, one {It is deleted automatically after # day. You can delete it sooner from Sent reports in Settings.} other {It is deleted automatically after # days. You can delete it sooner from Sent reports in Settings.}}"
 msgstr "{days, plural, other {# 日後に自動的に削除されます。それより前に、設定の「送信したレポート」から削除できます。}}"
 
@@ -527,7 +527,7 @@ msgstr "{libraryName} のスキャンをキューに追加しました"
 msgid "{minutes, plural, one {{providerName} is limiting requests. Try again in # minute.} other {{providerName} is limiting requests. Try again in # minutes.}}"
 msgstr "{minutes, plural, other {{providerName} がリクエストを制限しています。# 分後にもう一度お試しください。}}"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:85
+#: src/components/problemReports/ProblemReportDialog.tsx:86
 msgid "{minutes, plural, one {Too many reports were sent recently. Try again in # minute.} other {Too many reports were sent recently. Try again in # minutes.}}"
 msgstr "{minutes, plural, other {最近送信されたレポートが多すぎます。# 分後にもう一度お試しください。}}"
 
@@ -2154,7 +2154,7 @@ msgstr "ブラウザーのストレージのみ"
 msgid "Browser-only collections stay local. Signing in does not upload them."
 msgstr "ブラウザーのみのコレクションはローカルに残ります。サインインしてもアップロードされません。"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:66
+#: src/components/problemReports/ProblemReportDialog.tsx:67
 msgid "Browser, system, app version and what this browser can play."
 msgstr "ブラウザー、システム、アプリのバージョンと、このブラウザーで再生できる形式。"
 
@@ -2222,7 +2222,7 @@ msgstr "計算中…"
 #: src/components/DevicePairingPanel.tsx:221
 #: src/components/DeviceTokenManager.tsx:364
 #: src/components/EditorPageActions.tsx:45
-#: src/components/problemReports/ProblemReportDialog.tsx:444
+#: src/components/problemReports/ProblemReportDialog.tsx:451
 #: src/components/SavedSearchesSection.tsx:83
 #: src/components/SceneEditDialog.tsx:503
 #: src/components/SceneGenerationPanel.tsx:821
@@ -2583,8 +2583,8 @@ msgstr "閉じる"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:526
 #: src/components/CatalogEntityEditDialog.tsx:79
-#: src/components/problemReports/ProblemReportDialog.tsx:238
-#: src/components/problemReports/ProblemReportDialog.tsx:291
+#: src/components/problemReports/ProblemReportDialog.tsx:243
+#: src/components/problemReports/ProblemReportDialog.tsx:296
 msgid "Close"
 msgstr "閉じる"
 
@@ -2941,7 +2941,7 @@ msgstr "フラット表示に変換"
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:80
 #: src/components/DeviceTokenManager.tsx:226
 #: src/components/EntityMetadataRefresh.tsx:1185
-#: src/components/problemReports/ProblemReportDialog.tsx:263
+#: src/components/problemReports/ProblemReportDialog.tsx:268
 #: src/components/ProviderIdDetails.tsx:145
 #: src/components/ProviderIdDetails.tsx:247
 #: src/components/ProviderIdDetails.tsx:322
@@ -2950,7 +2950,7 @@ msgstr "コピーされました"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:80
 #: src/components/DeviceTokenManager.tsx:231
-#: src/components/problemReports/ProblemReportDialog.tsx:263
+#: src/components/problemReports/ProblemReportDialog.tsx:268
 msgid "Copy"
 msgstr "コピー"
 
@@ -3530,7 +3530,7 @@ msgid "Device"
 msgstr "デバイス"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:36
-#: src/components/problemReports/ProblemReportDialog.tsx:51
+#: src/components/problemReports/ProblemReportDialog.tsx:52
 msgid "Device and app"
 msgstr "デバイスとアプリ"
 
@@ -3722,7 +3722,7 @@ msgstr "表示設定"
 msgid "Doggystyle"
 msgstr "バック"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:323
+#: src/components/problemReports/ProblemReportDialog.tsx:328
 msgid "Don't include passwords or private details. Admins of your server can read this."
 msgstr "パスワードや個人的な情報は入力しないでください。サーバーの管理者がこの内容を読むことができます。"
 
@@ -3736,7 +3736,7 @@ msgstr "リンクしない"
 #: src/components/DevicePairingPanel.tsx:136
 #: src/components/DeviceTokenManager.tsx:239
 #: src/components/EditorPageActions.tsx:45
-#: src/components/problemReports/ProblemReportDialog.tsx:279
+#: src/components/problemReports/ProblemReportDialog.tsx:284
 #: src/components/SaveClipDialog.tsx:102
 #: src/components/SaveSearchButton.tsx:120
 #: src/components/SceneEditDialog.tsx:503
@@ -4556,7 +4556,7 @@ msgstr "リリースをフォロー中"
 msgid "For each Stash folder, choose the Velvet location that contains those same files. Velvet will not move or copy files."
 msgstr "Stash の各フォルダーについて、同じファイルを含む Velvet の場所を選択してください。Velvet がファイルを移動またはコピーすることはありません。"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:318
+#: src/components/problemReports/ProblemReportDialog.tsx:323
 msgid "For example: the video stopped after a minute and didn't come back."
 msgstr "例: 1 分後に動画が止まり、再開しませんでした。"
 
@@ -5005,7 +5005,7 @@ msgstr "非表示のタグ"
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:293
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:386
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:519
-#: src/components/problemReports/ProblemReportDialog.tsx:368
+#: src/components/problemReports/ProblemReportDialog.tsx:373
 msgid "Hide"
 msgstr "非表示"
 
@@ -6374,7 +6374,7 @@ msgstr "{0} をデフォルトのビューにする"
 msgid "Making a code…"
 msgstr "コードを作成中…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:405
+#: src/components/problemReports/ProblemReportDialog.tsx:412
 msgid "Making the screenshot…"
 msgstr "スクリーンショットを作成中…"
 
@@ -7645,7 +7645,7 @@ msgstr "の"
 msgid "Off"
 msgstr "オフ"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:349
+#: src/components/problemReports/ProblemReportDialog.tsx:354
 msgid "Off to start with in discreet mode."
 msgstr "ディスクリートモードでは最初はオフです。"
 
@@ -8336,7 +8336,7 @@ msgstr "このサーバーでは再生配信の統計を利用できません。
 msgid "Playback interrupted"
 msgstr "再生が中断されました"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:72
+#: src/components/problemReports/ProblemReportDialog.tsx:73
 msgid "Playback session and scene IDs (never titles), the player's state and its last error."
 msgstr "再生セッションとシーンの ID（タイトルは含みません）、プレーヤーの状態と最後のエラー。"
 
@@ -8888,7 +8888,7 @@ msgid "Recent authorization outcomes"
 msgstr "最近の認可結果"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:40
-#: src/components/problemReports/ProblemReportDialog.tsx:55
+#: src/components/problemReports/ProblemReportDialog.tsx:56
 msgid "Recent errors"
 msgstr "最近のエラー"
 
@@ -8897,7 +8897,7 @@ msgid "Recent evidence and decisions"
 msgstr "最近の根拠と判定"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:38
-#: src/components/problemReports/ProblemReportDialog.tsx:53
+#: src/components/problemReports/ProblemReportDialog.tsx:54
 msgid "Recent logs"
 msgstr "最近のログ"
 
@@ -9306,7 +9306,7 @@ msgstr "準備済みのものも含め、すべての出力を置き換えます
 msgid "Reply"
 msgstr "返事"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:290
+#: src/components/problemReports/ProblemReportDialog.tsx:295
 #: src/components/settings/HelpSettings.tsx:69
 msgid "Report a problem"
 msgstr "問題を報告"
@@ -9315,11 +9315,11 @@ msgstr "問題を報告"
 msgid "Report a problem…"
 msgstr "問題を報告…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:237
+#: src/components/problemReports/ProblemReportDialog.tsx:242
 msgid "Report sent"
 msgstr "レポートを送信しました"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:290
+#: src/components/problemReports/ProblemReportDialog.tsx:295
 #: src/components/problemReports/ReportProblemButton.tsx:24
 msgid "Report this problem"
 msgstr "この問題を報告"
@@ -10062,7 +10062,7 @@ msgid "Scenes you watch will appear here."
 msgstr "視聴したシーンがここに表示されます。"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:44
-#: src/components/problemReports/ProblemReportDialog.tsx:59
+#: src/components/problemReports/ProblemReportDialog.tsx:60
 msgid "Screenshot"
 msgstr "スクリーンショット"
 
@@ -10265,7 +10265,7 @@ msgstr "すべての結果を表示: \""
 msgid "See all results for “"
 msgstr "すべての結果を表示: “"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:299
+#: src/components/problemReports/ProblemReportDialog.tsx:304
 msgid "See exactly what will be sent, and switch off anything you'd rather keep. Nothing is sent until you press Send."
 msgstr "送信される内容を正確に確認し、送りたくないものはオフにしてください。「送信」を押すまで何も送信されません。"
 
@@ -10422,7 +10422,7 @@ msgstr "選択した画像"
 msgid "Selected location"
 msgstr "選択した場所"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:452
+#: src/components/problemReports/ProblemReportDialog.tsx:459
 #: src/components/sfw/SFWCompose.tsx:72
 msgid "Send"
 msgstr "送信"
@@ -10436,11 +10436,11 @@ msgstr "起きた問題をサーバーの管理者に送信します。送信前
 msgid "Senders"
 msgstr "送信者"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:452
+#: src/components/problemReports/ProblemReportDialog.tsx:459
 msgid "Sending…"
 msgstr "送信中…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:434
+#: src/components/problemReports/ProblemReportDialog.tsx:441
 msgid "Sending… {sendPercent}%"
 msgstr "送信中… {sendPercent}%"
 
@@ -10449,7 +10449,7 @@ msgstr "送信中… {sendPercent}%"
 msgid "Sends only compatible hashes and duration to this provider. File paths and media are never sent."
 msgstr "互換性のあるハッシュと長さのみをこのプロバイダーに送信します。ファイルパスやメディアが送信されることはありません。"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:425
+#: src/components/problemReports/ProblemReportDialog.tsx:432
 msgid "Sends only to your Velvet server. Nothing goes to the Velvet project or anyone else."
 msgstr "あなたの Velvet サーバーにのみ送信されます。Velvet プロジェクトやほかの誰にも送られません。"
 
@@ -11563,11 +11563,11 @@ msgstr "この画像ホストはプロバイダーのポリシーで許可され
 msgid "The interactive-action binding could not be updated."
 msgstr "インタラクティブアクションの関連付けを更新できませんでした。"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:68
+#: src/components/problemReports/ProblemReportDialog.tsx:69
 msgid "The last 15 minutes of what this app did, as event codes and counts. Never a message."
 msgstr "このアプリが直近 15 分間に行ったことを、イベントコードと回数で示します。メッセージは含みません。"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:70
+#: src/components/problemReports/ProblemReportDialog.tsx:71
 msgid "The last 50 errors, with the server's request IDs."
 msgstr "直近 50 件のエラーと、サーバーのリクエスト ID。"
 
@@ -11789,7 +11789,7 @@ msgstr "レポートを消去できませんでした。"
 msgid "The report couldn't be deleted. Try again."
 msgstr "レポートを消去できませんでした。もう一度お試しください。"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:94
+#: src/components/problemReports/ProblemReportDialog.tsx:95
 msgid "The report couldn't be sent. Nothing was lost: you can send it again."
 msgstr "レポートを送信できませんでした。内容は失われていないので、もう一度送信できます。"
 
@@ -11825,7 +11825,7 @@ msgstr "シーンの再スキャンをキューに追加できませんでした
 msgid "The screenshot couldn't be read."
 msgstr "スクリーンショットを読み込めませんでした。"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:400
+#: src/components/problemReports/ProblemReportDialog.tsx:407
 msgid "The screenshot that will be sent"
 msgstr "送信されるスクリーンショット"
 
@@ -11980,11 +11980,11 @@ msgstr "このアドレスに一致する Velvet のページはありません�
 msgid "This address uses HTTP, so requests and any key travel unencrypted on that network."
 msgstr "This address uses HTTP, so requests and any key travel unencrypted on that network."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:74
+#: src/components/problemReports/ProblemReportDialog.tsx:75
 msgid "This app's own view as it is now. Video shows as black."
 msgstr "現在のこのアプリの画面です。動画は黒く表示されます。"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:353
+#: src/components/problemReports/ProblemReportDialog.tsx:358
 msgid "This browser can't make a screenshot of the app."
 msgstr "このブラウザーではアプリのスクリーンショットを作成できません。"
 
@@ -12148,7 +12148,7 @@ msgstr "このシーンを読み込めませんでした。"
 msgid "This scene is unavailable."
 msgstr "このシーンは利用できません。"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:91
+#: src/components/problemReports/ProblemReportDialog.tsx:92
 msgid "This server isn't accepting problem reports."
 msgstr "このサーバーは問題レポートを受け付けていません。"
 
@@ -12975,7 +12975,7 @@ msgid "Vidstack includes the full playback experience. Native is the lightweight
 msgstr "Vidstack には、完全な再生エクスペリエンスが含まれています。ネイティブは軽量フォールバックです。"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:519
-#: src/components/problemReports/ProblemReportDialog.tsx:368
+#: src/components/problemReports/ProblemReportDialog.tsx:373
 #: src/components/SceneLinkReviews.tsx:196
 #: src/components/sfw/SFWMailSettings.tsx:170
 #: src/components/sfw/SFWMailSettings.tsx:174
@@ -13218,7 +13218,7 @@ msgstr "週末のおすすめ"
 msgid "What happened"
 msgstr "起きたこと"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:306
+#: src/components/problemReports/ProblemReportDialog.tsx:311
 msgid "What happened?"
 msgstr "何が起きましたか？"
 
@@ -13241,11 +13241,11 @@ msgid "What viewers see with every content type shown, as last saved."
 msgstr "すべてのコンテンツタイプを表示した場合に視聴者に見える内容 (最後の保存時点)。"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:42
-#: src/components/problemReports/ProblemReportDialog.tsx:57
+#: src/components/problemReports/ProblemReportDialog.tsx:58
 msgid "What was playing"
 msgstr "再生していた内容"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:333
+#: src/components/problemReports/ProblemReportDialog.tsx:338
 msgid "What will be sent"
 msgstr "送信される内容"
 
@@ -13337,7 +13337,7 @@ msgstr "あなたも好きかもしれません"
 msgid "You won’t be able to view this code again."
 msgstr "このコードを再度表示することはできなくなります。"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:80
+#: src/components/problemReports/ProblemReportDialog.tsx:81
 msgid "You're signed in as someone else now, so this report wasn't sent."
 msgstr "現在は別のアカウントでサインインしているため、このレポートは送信されませんでした。"
 
@@ -13378,7 +13378,7 @@ msgstr "手動編集は保存されていません。すでに送信されたア
 msgid "Your manual edits have not been saved. Artwork and processing actions already submitted will not be undone."
 msgstr "手動編集は保存されていません。すでに送信されたアートワークと処理の操作は元に戻りません。"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:244
+#: src/components/problemReports/ProblemReportDialog.tsx:249
 msgid "Your report went only to this server. Quote this code to your server's administrator:"
 msgstr "レポートはこのサーバーにのみ送信されました。このコードをサーバーの管理者に伝えてください:"
 

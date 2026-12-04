@@ -48,7 +48,7 @@ msgid "”? This action cannot be undone."
 msgstr "\"? לא ניתן לבטל פעולה זו."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:709
-#: src/components/problemReports/ProblemReportDialog.tsx:307
+#: src/components/problemReports/ProblemReportDialog.tsx:312
 msgid "(optional)"
 msgstr "(אופציונלי)"
 
@@ -438,7 +438,7 @@ msgstr "{count, plural, one {גם: מזהה {providerName} אחד שהוצא מ�
 msgid "{damaged} can't be fingerprinted (damaged files)."
 msgstr "לא ניתן ליצור טביעת אצבע (קבצים פגומים): {damaged}."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:267
+#: src/components/problemReports/ProblemReportDialog.tsx:272
 msgid "{days, plural, one {It is deleted automatically after # day. You can delete it sooner from Sent reports in Settings.} other {It is deleted automatically after # days. You can delete it sooner from Sent reports in Settings.}}"
 msgstr "{days, plural, one {הוא נמחק אוטומטית אחרי יום אחד. אפשר למחוק אותו מוקדם יותר מ״דיווחים שנשלחו״ בהגדרות.} two {הוא נמחק אוטומטית אחרי יומיים. אפשר למחוק אותו מוקדם יותר מ״דיווחים שנשלחו״ בהגדרות.} other {הוא נמחק אוטומטית אחרי # ימים. אפשר למחוק אותו מוקדם יותר מ״דיווחים שנשלחו״ בהגדרות.}}"
 
@@ -527,7 +527,7 @@ msgstr "הסריקה של {libraryName} בתור"
 msgid "{minutes, plural, one {{providerName} is limiting requests. Try again in # minute.} other {{providerName} is limiting requests. Try again in # minutes.}}"
 msgstr "{minutes, plural, one {{providerName} מגביל בקשות. נסה שוב בעוד דקה אחת.} two {{providerName} מגביל בקשות. נסה שוב בעוד שתי דקות.} other {{providerName} מגביל בקשות. נסה שוב בעוד # דקות.}}"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:85
+#: src/components/problemReports/ProblemReportDialog.tsx:86
 msgid "{minutes, plural, one {Too many reports were sent recently. Try again in # minute.} other {Too many reports were sent recently. Try again in # minutes.}}"
 msgstr "{minutes, plural, one {נשלחו יותר מדי דיווחים לאחרונה. נסה שוב בעוד דקה.} two {נשלחו יותר מדי דיווחים לאחרונה. נסה שוב בעוד שתי דקות.} other {נשלחו יותר מדי דיווחים לאחרונה. נסה שוב בעוד # דקות.}}"
 
@@ -2154,7 +2154,7 @@ msgstr "אחסון בדפדפן בלבד"
 msgid "Browser-only collections stay local. Signing in does not upload them."
 msgstr "אוספים ששמורים בדפדפן בלבד נשארים מקומיים. הכניסה לא מעלה אותם."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:66
+#: src/components/problemReports/ProblemReportDialog.tsx:67
 msgid "Browser, system, app version and what this browser can play."
 msgstr "דפדפן, מערכת, גרסת האפליקציה ומה שהדפדפן הזה יכול לנגן."
 
@@ -2222,7 +2222,7 @@ msgstr "מחשב…"
 #: src/components/DevicePairingPanel.tsx:221
 #: src/components/DeviceTokenManager.tsx:364
 #: src/components/EditorPageActions.tsx:45
-#: src/components/problemReports/ProblemReportDialog.tsx:444
+#: src/components/problemReports/ProblemReportDialog.tsx:451
 #: src/components/SavedSearchesSection.tsx:83
 #: src/components/SceneEditDialog.tsx:503
 #: src/components/SceneGenerationPanel.tsx:821
@@ -2583,8 +2583,8 @@ msgstr "לסגור"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:526
 #: src/components/CatalogEntityEditDialog.tsx:79
-#: src/components/problemReports/ProblemReportDialog.tsx:238
-#: src/components/problemReports/ProblemReportDialog.tsx:291
+#: src/components/problemReports/ProblemReportDialog.tsx:243
+#: src/components/problemReports/ProblemReportDialog.tsx:296
 msgid "Close"
 msgstr "לסגור"
 
@@ -2941,7 +2941,7 @@ msgstr "הומר לתצוגה שטוחה"
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:80
 #: src/components/DeviceTokenManager.tsx:226
 #: src/components/EntityMetadataRefresh.tsx:1185
-#: src/components/problemReports/ProblemReportDialog.tsx:263
+#: src/components/problemReports/ProblemReportDialog.tsx:268
 #: src/components/ProviderIdDetails.tsx:145
 #: src/components/ProviderIdDetails.tsx:247
 #: src/components/ProviderIdDetails.tsx:322
@@ -2950,7 +2950,7 @@ msgstr "מועתק"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:80
 #: src/components/DeviceTokenManager.tsx:231
-#: src/components/problemReports/ProblemReportDialog.tsx:263
+#: src/components/problemReports/ProblemReportDialog.tsx:268
 msgid "Copy"
 msgstr "להעתיק"
 
@@ -3530,7 +3530,7 @@ msgid "Device"
 msgstr "התקן"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:36
-#: src/components/problemReports/ProblemReportDialog.tsx:51
+#: src/components/problemReports/ProblemReportDialog.tsx:52
 msgid "Device and app"
 msgstr "מכשיר ואפליקציה"
 
@@ -3722,7 +3722,7 @@ msgstr "הגדרות תצוגה"
 msgid "Doggystyle"
 msgstr "דוגי"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:323
+#: src/components/problemReports/ProblemReportDialog.tsx:328
 msgid "Don't include passwords or private details. Admins of your server can read this."
 msgstr "אל תכלול סיסמאות או פרטים אישיים. מנהלי השרת שלך יכולים לקרוא את זה."
 
@@ -3736,7 +3736,7 @@ msgstr "אל תקשר"
 #: src/components/DevicePairingPanel.tsx:136
 #: src/components/DeviceTokenManager.tsx:239
 #: src/components/EditorPageActions.tsx:45
-#: src/components/problemReports/ProblemReportDialog.tsx:279
+#: src/components/problemReports/ProblemReportDialog.tsx:284
 #: src/components/SaveClipDialog.tsx:102
 #: src/components/SaveSearchButton.tsx:120
 #: src/components/SceneEditDialog.tsx:503
@@ -4556,7 +4556,7 @@ msgstr "מעקב אחר מהדורות"
 msgid "For each Stash folder, choose the Velvet location that contains those same files. Velvet will not move or copy files."
 msgstr "עבור כל תיקיית Stash, בחר את מיקום ה-Velvet שמכיל את אותם קבצים. Velvet לא יעביר או יעתיק קבצים."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:318
+#: src/components/problemReports/ProblemReportDialog.tsx:323
 msgid "For example: the video stopped after a minute and didn't come back."
 msgstr "לדוגמה: הסרטון נעצר אחרי דקה ולא חזר."
 
@@ -5005,7 +5005,7 @@ msgstr "תגים מוסתרים"
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:293
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:386
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:519
-#: src/components/problemReports/ProblemReportDialog.tsx:368
+#: src/components/problemReports/ProblemReportDialog.tsx:373
 msgid "Hide"
 msgstr "הסתר"
 
@@ -6374,7 +6374,7 @@ msgstr "הגדר את {0} כתצוגת ברירת המחדל"
 msgid "Making a code…"
 msgstr "יוצר קוד…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:405
+#: src/components/problemReports/ProblemReportDialog.tsx:412
 msgid "Making the screenshot…"
 msgstr "יוצר צילום מסך…"
 
@@ -7645,7 +7645,7 @@ msgstr "מתוך"
 msgid "Off"
 msgstr "כבוי"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:349
+#: src/components/problemReports/ProblemReportDialog.tsx:354
 msgid "Off to start with in discreet mode."
 msgstr "כבוי בהתחלה במצב דיסקרטי."
 
@@ -8336,7 +8336,7 @@ msgstr "סטטיסטיקות מסירת הניגון אינן זמינות בש�
 msgid "Playback interrupted"
 msgstr "ההשמעה הופסקה"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:72
+#: src/components/problemReports/ProblemReportDialog.tsx:73
 msgid "Playback session and scene IDs (never titles), the player's state and its last error."
 msgstr "מזהי הפעלת הניגון והסצנה (אף פעם לא כותרות), מצב הנגן והשגיאה האחרונה שלו."
 
@@ -8888,7 +8888,7 @@ msgid "Recent authorization outcomes"
 msgstr "תוצאות הרשאה אחרונות"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:40
-#: src/components/problemReports/ProblemReportDialog.tsx:55
+#: src/components/problemReports/ProblemReportDialog.tsx:56
 msgid "Recent errors"
 msgstr "שגיאות אחרונות"
 
@@ -8897,7 +8897,7 @@ msgid "Recent evidence and decisions"
 msgstr "ראיות והחלטות אחרונות"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:38
-#: src/components/problemReports/ProblemReportDialog.tsx:53
+#: src/components/problemReports/ProblemReportDialog.tsx:54
 msgid "Recent logs"
 msgstr "יומנים אחרונים"
 
@@ -9306,7 +9306,7 @@ msgstr "להחליף כל פלט, כולל אלה שמוכנים?"
 msgid "Reply"
 msgstr "תגובה"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:290
+#: src/components/problemReports/ProblemReportDialog.tsx:295
 #: src/components/settings/HelpSettings.tsx:69
 msgid "Report a problem"
 msgstr "דיווח על בעיה"
@@ -9315,11 +9315,11 @@ msgstr "דיווח על בעיה"
 msgid "Report a problem…"
 msgstr "דיווח על בעיה…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:237
+#: src/components/problemReports/ProblemReportDialog.tsx:242
 msgid "Report sent"
 msgstr "הדיווח נשלח"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:290
+#: src/components/problemReports/ProblemReportDialog.tsx:295
 #: src/components/problemReports/ReportProblemButton.tsx:24
 msgid "Report this problem"
 msgstr "דווח על הבעיה הזו"
@@ -10062,7 +10062,7 @@ msgid "Scenes you watch will appear here."
 msgstr "סצנות שתצפו בהן יופיעו כאן."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:44
-#: src/components/problemReports/ProblemReportDialog.tsx:59
+#: src/components/problemReports/ProblemReportDialog.tsx:60
 msgid "Screenshot"
 msgstr "צילום מסך"
 
@@ -10265,7 +10265,7 @@ msgstr "ראה את כל התוצאות עבור \""
 msgid "See all results for “"
 msgstr "ראה את כל התוצאות עבור \""
 
-#: src/components/problemReports/ProblemReportDialog.tsx:299
+#: src/components/problemReports/ProblemReportDialog.tsx:304
 msgid "See exactly what will be sent, and switch off anything you'd rather keep. Nothing is sent until you press Send."
 msgstr "ראה בדיוק מה יישלח, וכבה כל דבר שתעדיף לשמור לעצמך. דבר לא נשלח עד שתלחץ על שליחה."
 
@@ -10422,7 +10422,7 @@ msgstr "תמונה שנבחרה"
 msgid "Selected location"
 msgstr "המיקום שנבחר"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:452
+#: src/components/problemReports/ProblemReportDialog.tsx:459
 #: src/components/sfw/SFWCompose.tsx:72
 msgid "Send"
 msgstr "לשלוח"
@@ -10436,11 +10436,11 @@ msgstr "שלח את מה שהשתבש למנהל השרת שלך. אתה רוא�
 msgid "Senders"
 msgstr "שולחים"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:452
+#: src/components/problemReports/ProblemReportDialog.tsx:459
 msgid "Sending…"
 msgstr "שולח…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:434
+#: src/components/problemReports/ProblemReportDialog.tsx:441
 msgid "Sending… {sendPercent}%"
 msgstr "שולח… {sendPercent}%"
 
@@ -10449,7 +10449,7 @@ msgstr "שולח… {sendPercent}%"
 msgid "Sends only compatible hashes and duration to this provider. File paths and media are never sent."
 msgstr "שולח לספק זה רק גיבובים תואמים ומשך. נתיבי קבצים ומדיה לעולם אינם נשלחים."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:425
+#: src/components/problemReports/ProblemReportDialog.tsx:432
 msgid "Sends only to your Velvet server. Nothing goes to the Velvet project or anyone else."
 msgstr "נשלח רק לשרת Velvet שלך. שום דבר לא מגיע לפרויקט Velvet או לאף אחד אחר."
 
@@ -11563,11 +11563,11 @@ msgstr "מארח התמונות אינו מותר לפי מדיניות הספק
 msgid "The interactive-action binding could not be updated."
 msgstr "לא ניתן היה לעדכן את קישור הפעולה האינטראקטיבית."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:68
+#: src/components/problemReports/ProblemReportDialog.tsx:69
 msgid "The last 15 minutes of what this app did, as event codes and counts. Never a message."
 msgstr "15 הדקות האחרונות של מה שהאפליקציה הזו עשתה, כקודי אירועים וספירות. אף פעם לא הודעה."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:70
+#: src/components/problemReports/ProblemReportDialog.tsx:71
 msgid "The last 50 errors, with the server's request IDs."
 msgstr "50 השגיאות האחרונות, עם מזהי הבקשה של השרת."
 
@@ -11789,7 +11789,7 @@ msgstr "לא ניתן היה למחוק את הדיווח."
 msgid "The report couldn't be deleted. Try again."
 msgstr "לא ניתן היה למחוק את הדיווח. נסה שוב."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:94
+#: src/components/problemReports/ProblemReportDialog.tsx:95
 msgid "The report couldn't be sent. Nothing was lost: you can send it again."
 msgstr "לא ניתן היה לשלוח את הדיווח. שום דבר לא אבד: אפשר לשלוח אותו שוב."
 
@@ -11825,7 +11825,7 @@ msgstr "לא ניתן היה להוסיף לתור את הסריקה מחדש ש
 msgid "The screenshot couldn't be read."
 msgstr "לא ניתן היה לקרוא את צילום המסך."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:400
+#: src/components/problemReports/ProblemReportDialog.tsx:407
 msgid "The screenshot that will be sent"
 msgstr "צילום המסך שיישלח"
 
@@ -11980,11 +11980,11 @@ msgstr "הכתובת הזו אינה תואמת לאף דף ב-Velvet."
 msgid "This address uses HTTP, so requests and any key travel unencrypted on that network."
 msgstr "This address uses HTTP, so requests and any key travel unencrypted on that network."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:74
+#: src/components/problemReports/ProblemReportDialog.tsx:75
 msgid "This app's own view as it is now. Video shows as black."
 msgstr "התצוגה של האפליקציה הזו כפי שהיא עכשיו. וידאו מוצג בשחור."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:353
+#: src/components/problemReports/ProblemReportDialog.tsx:358
 msgid "This browser can't make a screenshot of the app."
 msgstr "הדפדפן הזה לא יכול ליצור צילום מסך של האפליקציה."
 
@@ -12148,7 +12148,7 @@ msgstr "לא ניתן היה לטעון את הסצנה הזו."
 msgid "This scene is unavailable."
 msgstr "הסצנה הזו אינה זמינה."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:91
+#: src/components/problemReports/ProblemReportDialog.tsx:92
 msgid "This server isn't accepting problem reports."
 msgstr "השרת הזה לא מקבל דיווחים על בעיות."
 
@@ -12975,7 +12975,7 @@ msgid "Vidstack includes the full playback experience. Native is the lightweight
 msgstr "Vidstack כולל את חווית ההשמעה המלאה. Native הוא החזרה קלת משקל."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:519
-#: src/components/problemReports/ProblemReportDialog.tsx:368
+#: src/components/problemReports/ProblemReportDialog.tsx:373
 #: src/components/SceneLinkReviews.tsx:196
 #: src/components/sfw/SFWMailSettings.tsx:170
 #: src/components/sfw/SFWMailSettings.tsx:174
@@ -13218,7 +13218,7 @@ msgstr "בחירות סוף שבוע"
 msgid "What happened"
 msgstr "מה קרה"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:306
+#: src/components/problemReports/ProblemReportDialog.tsx:311
 msgid "What happened?"
 msgstr "מה קרה?"
 
@@ -13241,11 +13241,11 @@ msgid "What viewers see with every content type shown, as last saved."
 msgstr "מה שהצופים רואים כשכל סוגי התוכן מוצגים, לפי השמירה האחרונה."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:42
-#: src/components/problemReports/ProblemReportDialog.tsx:57
+#: src/components/problemReports/ProblemReportDialog.tsx:58
 msgid "What was playing"
 msgstr "מה התנגן"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:333
+#: src/components/problemReports/ProblemReportDialog.tsx:338
 msgid "What will be sent"
 msgstr "מה יישלח"
 
@@ -13337,7 +13337,7 @@ msgstr "אולי תאהב"
 msgid "You won’t be able to view this code again."
 msgstr "לא תוכל לראות את הקוד הזה שוב."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:80
+#: src/components/problemReports/ProblemReportDialog.tsx:81
 msgid "You're signed in as someone else now, so this report wasn't sent."
 msgstr "אתה מחובר עכשיו בחשבון אחר, ולכן הדיווח הזה לא נשלח."
 
@@ -13378,7 +13378,7 @@ msgstr "העריכות הידניות שלך לא נשמרו. פעולות גר�
 msgid "Your manual edits have not been saved. Artwork and processing actions already submitted will not be undone."
 msgstr "העריכות הידניות שלך לא נשמרו. פעולות גרפיקה ועיבוד שכבר נשלחו לא יבוטלו."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:244
+#: src/components/problemReports/ProblemReportDialog.tsx:249
 msgid "Your report went only to this server. Quote this code to your server's administrator:"
 msgstr "הדיווח שלך נשלח רק לשרת הזה. מסור את הקוד הזה למנהל השרת שלך:"
 

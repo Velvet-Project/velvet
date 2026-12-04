@@ -48,7 +48,7 @@ msgid "”? This action cannot be undone."
 msgstr "» را حذف کنید؟ این عمل قابل بازگشت نیست."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:709
-#: src/components/problemReports/ProblemReportDialog.tsx:307
+#: src/components/problemReports/ProblemReportDialog.tsx:312
 msgid "(optional)"
 msgstr "(اختیاری)"
 
@@ -438,7 +438,7 @@ msgstr "{count, plural, one {همچنین: # شناسهٔ بازنشستهٔ {pr
 msgid "{damaged} can't be fingerprinted (damaged files)."
 msgstr "{damaged} مورد را نمی‌توان اثر انگشت گرفت (فایل‌های آسیب‌دیده)."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:267
+#: src/components/problemReports/ProblemReportDialog.tsx:272
 msgid "{days, plural, one {It is deleted automatically after # day. You can delete it sooner from Sent reports in Settings.} other {It is deleted automatically after # days. You can delete it sooner from Sent reports in Settings.}}"
 msgstr "{days, plural, one {پس از # روز به‌طور خودکار حذف می‌شود. می‌توانید زودتر آن را از «گزارش‌های ارسال‌شده» در تنظیمات حذف کنید.} other {پس از # روز به‌طور خودکار حذف می‌شود. می‌توانید زودتر آن را از «گزارش‌های ارسال‌شده» در تنظیمات حذف کنید.}}"
 
@@ -527,7 +527,7 @@ msgstr "اسکن {libraryName} در صف است"
 msgid "{minutes, plural, one {{providerName} is limiting requests. Try again in # minute.} other {{providerName} is limiting requests. Try again in # minutes.}}"
 msgstr "{minutes, plural, one {{providerName} درخواست‌ها را محدود کرده است. # دقیقهٔ دیگر دوباره تلاش کنید.} other {{providerName} درخواست‌ها را محدود کرده است. # دقیقهٔ دیگر دوباره تلاش کنید.}}"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:85
+#: src/components/problemReports/ProblemReportDialog.tsx:86
 msgid "{minutes, plural, one {Too many reports were sent recently. Try again in # minute.} other {Too many reports were sent recently. Try again in # minutes.}}"
 msgstr "{minutes, plural, one {اخیراً گزارش‌های زیادی ارسال شده است. # دقیقه دیگر دوباره تلاش کنید.} other {اخیراً گزارش‌های زیادی ارسال شده است. # دقیقه دیگر دوباره تلاش کنید.}}"
 
@@ -2154,7 +2154,7 @@ msgstr "فقط فضای ذخیره‌سازی مرورگر"
 msgid "Browser-only collections stay local. Signing in does not upload them."
 msgstr "مجموعه‌هایی که فقط در مرورگر هستند محلی می‌مانند. ورود به حساب آن‌ها را بارگذاری نمی‌کند."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:66
+#: src/components/problemReports/ProblemReportDialog.tsx:67
 msgid "Browser, system, app version and what this browser can play."
 msgstr "مرورگر، سیستم، نسخهٔ برنامه و آنچه این مرورگر می‌تواند پخش کند."
 
@@ -2222,7 +2222,7 @@ msgstr "در حال محاسبه…"
 #: src/components/DevicePairingPanel.tsx:221
 #: src/components/DeviceTokenManager.tsx:364
 #: src/components/EditorPageActions.tsx:45
-#: src/components/problemReports/ProblemReportDialog.tsx:444
+#: src/components/problemReports/ProblemReportDialog.tsx:451
 #: src/components/SavedSearchesSection.tsx:83
 #: src/components/SceneEditDialog.tsx:503
 #: src/components/SceneGenerationPanel.tsx:821
@@ -2583,8 +2583,8 @@ msgstr "بستن"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:526
 #: src/components/CatalogEntityEditDialog.tsx:79
-#: src/components/problemReports/ProblemReportDialog.tsx:238
-#: src/components/problemReports/ProblemReportDialog.tsx:291
+#: src/components/problemReports/ProblemReportDialog.tsx:243
+#: src/components/problemReports/ProblemReportDialog.tsx:296
 msgid "Close"
 msgstr "بستن"
 
@@ -2941,7 +2941,7 @@ msgstr "به نمای تخت تبدیل شد"
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:80
 #: src/components/DeviceTokenManager.tsx:226
 #: src/components/EntityMetadataRefresh.tsx:1185
-#: src/components/problemReports/ProblemReportDialog.tsx:263
+#: src/components/problemReports/ProblemReportDialog.tsx:268
 #: src/components/ProviderIdDetails.tsx:145
 #: src/components/ProviderIdDetails.tsx:247
 #: src/components/ProviderIdDetails.tsx:322
@@ -2950,7 +2950,7 @@ msgstr "کپی شده است"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:80
 #: src/components/DeviceTokenManager.tsx:231
-#: src/components/problemReports/ProblemReportDialog.tsx:263
+#: src/components/problemReports/ProblemReportDialog.tsx:268
 msgid "Copy"
 msgstr "کپی کنید"
 
@@ -3530,7 +3530,7 @@ msgid "Device"
 msgstr "دستگاه"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:36
-#: src/components/problemReports/ProblemReportDialog.tsx:51
+#: src/components/problemReports/ProblemReportDialog.tsx:52
 msgid "Device and app"
 msgstr "دستگاه و برنامه"
 
@@ -3722,7 +3722,7 @@ msgstr "تنظیمات نمایش"
 msgid "Doggystyle"
 msgstr "داگی"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:323
+#: src/components/problemReports/ProblemReportDialog.tsx:328
 msgid "Don't include passwords or private details. Admins of your server can read this."
 msgstr "رمز عبور یا جزئیات خصوصی وارد نکنید. مدیران سرور شما می‌توانند این را بخوانند."
 
@@ -3736,7 +3736,7 @@ msgstr "پیوند نده"
 #: src/components/DevicePairingPanel.tsx:136
 #: src/components/DeviceTokenManager.tsx:239
 #: src/components/EditorPageActions.tsx:45
-#: src/components/problemReports/ProblemReportDialog.tsx:279
+#: src/components/problemReports/ProblemReportDialog.tsx:284
 #: src/components/SaveClipDialog.tsx:102
 #: src/components/SaveSearchButton.tsx:120
 #: src/components/SceneEditDialog.tsx:503
@@ -4556,7 +4556,7 @@ msgstr "دنبال کردن انتشارها فعال است"
 msgid "For each Stash folder, choose the Velvet location that contains those same files. Velvet will not move or copy files."
 msgstr "برای هر پوشهٔ Stash، مکان Velvet را که همان فایل‌ها را در بر دارد انتخاب کنید. Velvet فایل‌ها را جابه‌جا یا کپی نمی‌کند."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:318
+#: src/components/problemReports/ProblemReportDialog.tsx:323
 msgid "For example: the video stopped after a minute and didn't come back."
 msgstr "برای مثال: ویدیو پس از یک دقیقه متوقف شد و دیگر ادامه پیدا نکرد."
 
@@ -5005,7 +5005,7 @@ msgstr "برچسب‌های مخفی"
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:293
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:386
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:519
-#: src/components/problemReports/ProblemReportDialog.tsx:368
+#: src/components/problemReports/ProblemReportDialog.tsx:373
 msgid "Hide"
 msgstr "مخفی کردن"
 
@@ -6374,7 +6374,7 @@ msgstr "{0} را نمای پیش‌فرض کنید"
 msgid "Making a code…"
 msgstr "در حال ساخت کد…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:405
+#: src/components/problemReports/ProblemReportDialog.tsx:412
 msgid "Making the screenshot…"
 msgstr "در حال گرفتن اسکرین‌شات…"
 
@@ -7645,7 +7645,7 @@ msgstr "از"
 msgid "Off"
 msgstr "خاموش"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:349
+#: src/components/problemReports/ProblemReportDialog.tsx:354
 msgid "Off to start with in discreet mode."
 msgstr "در حالت محتاطانه در آغاز خاموش است."
 
@@ -8336,7 +8336,7 @@ msgstr "آمار ارائهٔ پخش از این سرور در دسترس نیس
 msgid "Playback interrupted"
 msgstr "پخش قطع شد"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:72
+#: src/components/problemReports/ProblemReportDialog.tsx:73
 msgid "Playback session and scene IDs (never titles), the player's state and its last error."
 msgstr "شناسه‌های نشست پخش و صحنه (هرگز عنوان‌ها)، وضعیت پخش‌کننده و آخرین خطای آن."
 
@@ -8888,7 +8888,7 @@ msgid "Recent authorization outcomes"
 msgstr "نتایج اخیر مجوزدهی"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:40
-#: src/components/problemReports/ProblemReportDialog.tsx:55
+#: src/components/problemReports/ProblemReportDialog.tsx:56
 msgid "Recent errors"
 msgstr "خطاهای اخیر"
 
@@ -8897,7 +8897,7 @@ msgid "Recent evidence and decisions"
 msgstr "شواهد و تصمیم‌های اخیر"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:38
-#: src/components/problemReports/ProblemReportDialog.tsx:53
+#: src/components/problemReports/ProblemReportDialog.tsx:54
 msgid "Recent logs"
 msgstr "گزارش‌های رویداد اخیر"
 
@@ -9306,7 +9306,7 @@ msgstr "همهٔ خروجی‌ها، حتی آماده‌ها، جایگزین �
 msgid "Reply"
 msgstr "پاسخ دهید"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:290
+#: src/components/problemReports/ProblemReportDialog.tsx:295
 #: src/components/settings/HelpSettings.tsx:69
 msgid "Report a problem"
 msgstr "گزارش مشکل"
@@ -9315,11 +9315,11 @@ msgstr "گزارش مشکل"
 msgid "Report a problem…"
 msgstr "گزارش مشکل…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:237
+#: src/components/problemReports/ProblemReportDialog.tsx:242
 msgid "Report sent"
 msgstr "گزارش ارسال شد"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:290
+#: src/components/problemReports/ProblemReportDialog.tsx:295
 #: src/components/problemReports/ReportProblemButton.tsx:24
 msgid "Report this problem"
 msgstr "گزارش این مشکل"
@@ -10062,7 +10062,7 @@ msgid "Scenes you watch will appear here."
 msgstr "صحنه‌هایی که تماشا می‌کنید اینجا نمایش داده می‌شوند."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:44
-#: src/components/problemReports/ProblemReportDialog.tsx:59
+#: src/components/problemReports/ProblemReportDialog.tsx:60
 msgid "Screenshot"
 msgstr "اسکرین‌شات"
 
@@ -10265,7 +10265,7 @@ msgstr "مشاهده همه نتایج برای \""
 msgid "See all results for “"
 msgstr "مشاهده همه نتایج برای \""
 
-#: src/components/problemReports/ProblemReportDialog.tsx:299
+#: src/components/problemReports/ProblemReportDialog.tsx:304
 msgid "See exactly what will be sent, and switch off anything you'd rather keep. Nothing is sent until you press Send."
 msgstr "دقیقاً ببینید چه چیزی ارسال می‌شود و هر چیزی را که ترجیح می‌دهید نگه دارید خاموش کنید. تا وقتی «ارسال» را نزنید چیزی ارسال نمی‌شود."
 
@@ -10422,7 +10422,7 @@ msgstr "تصویر انتخاب‌شده"
 msgid "Selected location"
 msgstr "مکان انتخاب‌شده"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:452
+#: src/components/problemReports/ProblemReportDialog.tsx:459
 #: src/components/sfw/SFWCompose.tsx:72
 msgid "Send"
 msgstr "ارسال کنید"
@@ -10436,11 +10436,11 @@ msgstr "آنچه را خراب شد برای مدیر سرور خود بفرست
 msgid "Senders"
 msgstr "فرستنده ها"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:452
+#: src/components/problemReports/ProblemReportDialog.tsx:459
 msgid "Sending…"
 msgstr "در حال ارسال…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:434
+#: src/components/problemReports/ProblemReportDialog.tsx:441
 msgid "Sending… {sendPercent}%"
 msgstr "در حال ارسال… {sendPercent}%"
 
@@ -10449,7 +10449,7 @@ msgstr "در حال ارسال… {sendPercent}%"
 msgid "Sends only compatible hashes and duration to this provider. File paths and media are never sent."
 msgstr "فقط هش‌های سازگار و مدت زمان به این ارائه‌دهنده ارسال می‌شود. مسیرهای فایل و رسانه هرگز ارسال نمی‌شوند."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:425
+#: src/components/problemReports/ProblemReportDialog.tsx:432
 msgid "Sends only to your Velvet server. Nothing goes to the Velvet project or anyone else."
 msgstr "فقط به سرور Velvet شما ارسال می‌شود. هیچ چیزی به پروژهٔ Velvet یا هیچ‌کس دیگری نمی‌رود."
 
@@ -11563,11 +11563,11 @@ msgstr "میزبان تصویر طبق سیاست ارائه‌دهنده مجا
 msgid "The interactive-action binding could not be updated."
 msgstr "اتصال اقدام تعاملی به‌روزرسانی نشد."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:68
+#: src/components/problemReports/ProblemReportDialog.tsx:69
 msgid "The last 15 minutes of what this app did, as event codes and counts. Never a message."
 msgstr "15 دقیقهٔ آخر کارهای این برنامه، به‌صورت کد رویداد و شمارش. هرگز پیامی ثبت نمی‌شود."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:70
+#: src/components/problemReports/ProblemReportDialog.tsx:71
 msgid "The last 50 errors, with the server's request IDs."
 msgstr "50 خطای آخر، همراه با شناسه‌های درخواست سرور."
 
@@ -11789,7 +11789,7 @@ msgstr "گزارش حذف نشد."
 msgid "The report couldn't be deleted. Try again."
 msgstr "گزارش حذف نشد. دوباره تلاش کنید."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:94
+#: src/components/problemReports/ProblemReportDialog.tsx:95
 msgid "The report couldn't be sent. Nothing was lost: you can send it again."
 msgstr "گزارش ارسال نشد. چیزی از دست نرفت: می‌توانید دوباره آن را بفرستید."
 
@@ -11825,7 +11825,7 @@ msgstr "اسکن دوبارهٔ صحنه در صف قرار نگرفت. برای
 msgid "The screenshot couldn't be read."
 msgstr "اسکرین‌شات خوانده نشد."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:400
+#: src/components/problemReports/ProblemReportDialog.tsx:407
 msgid "The screenshot that will be sent"
 msgstr "اسکرین‌شاتی که ارسال می‌شود"
 
@@ -11980,11 +11980,11 @@ msgstr "این نشانی با هیچ صفحه‌ای در Velvet مطابقت �
 msgid "This address uses HTTP, so requests and any key travel unencrypted on that network."
 msgstr "This address uses HTTP, so requests and any key travel unencrypted on that network."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:74
+#: src/components/problemReports/ProblemReportDialog.tsx:75
 msgid "This app's own view as it is now. Video shows as black."
 msgstr "نمای خود این برنامه همان‌طور که اکنون هست. ویدیو سیاه نمایش داده می‌شود."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:353
+#: src/components/problemReports/ProblemReportDialog.tsx:358
 msgid "This browser can't make a screenshot of the app."
 msgstr "این مرورگر نمی‌تواند از برنامه اسکرین‌شات بگیرد."
 
@@ -12148,7 +12148,7 @@ msgstr "این صحنه بارگیری نشد."
 msgid "This scene is unavailable."
 msgstr "این صحنه در دسترس نیست."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:91
+#: src/components/problemReports/ProblemReportDialog.tsx:92
 msgid "This server isn't accepting problem reports."
 msgstr "این سرور گزارش مشکل نمی‌پذیرد."
 
@@ -12975,7 +12975,7 @@ msgid "Vidstack includes the full playback experience. Native is the lightweight
 msgstr "Vidstack شامل تجربه پخش کامل است. بومی بازگشتی سبک وزن است."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:519
-#: src/components/problemReports/ProblemReportDialog.tsx:368
+#: src/components/problemReports/ProblemReportDialog.tsx:373
 #: src/components/SceneLinkReviews.tsx:196
 #: src/components/sfw/SFWMailSettings.tsx:170
 #: src/components/sfw/SFWMailSettings.tsx:174
@@ -13218,7 +13218,7 @@ msgstr "انتخاب های آخر هفته"
 msgid "What happened"
 msgstr "چه اتفاقی افتاد"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:306
+#: src/components/problemReports/ProblemReportDialog.tsx:311
 msgid "What happened?"
 msgstr "چه اتفاقی افتاد؟"
 
@@ -13241,11 +13241,11 @@ msgid "What viewers see with every content type shown, as last saved."
 msgstr "آنچه بینندگان با نمایش همهٔ انواع محتوا می‌بینند، بر اساس آخرین ذخیره."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:42
-#: src/components/problemReports/ProblemReportDialog.tsx:57
+#: src/components/problemReports/ProblemReportDialog.tsx:58
 msgid "What was playing"
 msgstr "چه چیزی در حال پخش بود"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:333
+#: src/components/problemReports/ProblemReportDialog.tsx:338
 msgid "What will be sent"
 msgstr "چه چیزی ارسال می‌شود"
 
@@ -13337,7 +13337,7 @@ msgstr "شما ممکن است دوست داشته باشید"
 msgid "You won’t be able to view this code again."
 msgstr "دیگر نمی‌توانید این کد را مشاهده کنید."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:80
+#: src/components/problemReports/ProblemReportDialog.tsx:81
 msgid "You're signed in as someone else now, so this report wasn't sent."
 msgstr "اکنون با حساب دیگری وارد شده‌اید، بنابراین این گزارش ارسال نشد."
 
@@ -13378,7 +13378,7 @@ msgstr "ویرایش‌های دستی شما ذخیره نشده‌اند. اق
 msgid "Your manual edits have not been saved. Artwork and processing actions already submitted will not be undone."
 msgstr "ویرایش‌های دستی شما ذخیره نشده‌اند. اقدامات مربوط به تصویر هنری و پردازش که قبلاً ارسال شده‌اند لغو نخواهند شد."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:244
+#: src/components/problemReports/ProblemReportDialog.tsx:249
 msgid "Your report went only to this server. Quote this code to your server's administrator:"
 msgstr "گزارش شما فقط به این سرور رفت. این کد را به مدیر سرورتان بگویید:"
 

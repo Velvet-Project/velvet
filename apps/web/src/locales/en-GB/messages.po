@@ -48,7 +48,7 @@ msgid "”? This action cannot be undone."
 msgstr "”? This action cannot be undone."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:709
-#: src/components/problemReports/ProblemReportDialog.tsx:307
+#: src/components/problemReports/ProblemReportDialog.tsx:312
 msgid "(optional)"
 msgstr "(optional)"
 
@@ -438,7 +438,7 @@ msgstr "{count, plural, one {Also: # retired {providerName} ID, merged on {provi
 msgid "{damaged} can't be fingerprinted (damaged files)."
 msgstr "{damaged} can't be fingerprinted (damaged files)."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:267
+#: src/components/problemReports/ProblemReportDialog.tsx:272
 msgid "{days, plural, one {It is deleted automatically after # day. You can delete it sooner from Sent reports in Settings.} other {It is deleted automatically after # days. You can delete it sooner from Sent reports in Settings.}}"
 msgstr "{days, plural, one {It is deleted automatically after # day. You can delete it sooner from Sent reports in Settings.} other {It is deleted automatically after # days. You can delete it sooner from Sent reports in Settings.}}"
 
@@ -527,7 +527,7 @@ msgstr "{libraryName} scan queued"
 msgid "{minutes, plural, one {{providerName} is limiting requests. Try again in # minute.} other {{providerName} is limiting requests. Try again in # minutes.}}"
 msgstr "{minutes, plural, one {{providerName} is limiting requests. Try again in # minute.} other {{providerName} is limiting requests. Try again in # minutes.}}"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:85
+#: src/components/problemReports/ProblemReportDialog.tsx:86
 msgid "{minutes, plural, one {Too many reports were sent recently. Try again in # minute.} other {Too many reports were sent recently. Try again in # minutes.}}"
 msgstr "{minutes, plural, one {Too many reports were sent recently. Try again in # minute.} other {Too many reports were sent recently. Try again in # minutes.}}"
 
@@ -2154,7 +2154,7 @@ msgstr "Browser storage only"
 msgid "Browser-only collections stay local. Signing in does not upload them."
 msgstr "Browser-only collections stay local. Signing in does not upload them."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:66
+#: src/components/problemReports/ProblemReportDialog.tsx:67
 msgid "Browser, system, app version and what this browser can play."
 msgstr "Browser, system, app version and what this browser can play."
 
@@ -2222,7 +2222,7 @@ msgstr "Calculating…"
 #: src/components/DevicePairingPanel.tsx:221
 #: src/components/DeviceTokenManager.tsx:364
 #: src/components/EditorPageActions.tsx:45
-#: src/components/problemReports/ProblemReportDialog.tsx:444
+#: src/components/problemReports/ProblemReportDialog.tsx:451
 #: src/components/SavedSearchesSection.tsx:83
 #: src/components/SceneEditDialog.tsx:503
 #: src/components/SceneGenerationPanel.tsx:821
@@ -2583,8 +2583,8 @@ msgstr "close"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:526
 #: src/components/CatalogEntityEditDialog.tsx:79
-#: src/components/problemReports/ProblemReportDialog.tsx:238
-#: src/components/problemReports/ProblemReportDialog.tsx:291
+#: src/components/problemReports/ProblemReportDialog.tsx:243
+#: src/components/problemReports/ProblemReportDialog.tsx:296
 msgid "Close"
 msgstr "Close"
 
@@ -2941,7 +2941,7 @@ msgstr "Converted to a flat view"
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:80
 #: src/components/DeviceTokenManager.tsx:226
 #: src/components/EntityMetadataRefresh.tsx:1185
-#: src/components/problemReports/ProblemReportDialog.tsx:263
+#: src/components/problemReports/ProblemReportDialog.tsx:268
 #: src/components/ProviderIdDetails.tsx:145
 #: src/components/ProviderIdDetails.tsx:247
 #: src/components/ProviderIdDetails.tsx:322
@@ -2950,7 +2950,7 @@ msgstr "Copied"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:80
 #: src/components/DeviceTokenManager.tsx:231
-#: src/components/problemReports/ProblemReportDialog.tsx:263
+#: src/components/problemReports/ProblemReportDialog.tsx:268
 msgid "Copy"
 msgstr "Copy"
 
@@ -3530,7 +3530,7 @@ msgid "Device"
 msgstr "Device"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:36
-#: src/components/problemReports/ProblemReportDialog.tsx:51
+#: src/components/problemReports/ProblemReportDialog.tsx:52
 msgid "Device and app"
 msgstr "Device and app"
 
@@ -3722,7 +3722,7 @@ msgstr "Display settings"
 msgid "Doggystyle"
 msgstr "Doggystyle"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:323
+#: src/components/problemReports/ProblemReportDialog.tsx:328
 msgid "Don't include passwords or private details. Admins of your server can read this."
 msgstr "Don't include passwords or private details. Admins of your server can read this."
 
@@ -3736,7 +3736,7 @@ msgstr "Don't link"
 #: src/components/DevicePairingPanel.tsx:136
 #: src/components/DeviceTokenManager.tsx:239
 #: src/components/EditorPageActions.tsx:45
-#: src/components/problemReports/ProblemReportDialog.tsx:279
+#: src/components/problemReports/ProblemReportDialog.tsx:284
 #: src/components/SaveClipDialog.tsx:102
 #: src/components/SaveSearchButton.tsx:120
 #: src/components/SceneEditDialog.tsx:503
@@ -4556,7 +4556,7 @@ msgstr "Following releases"
 msgid "For each Stash folder, choose the Velvet location that contains those same files. Velvet will not move or copy files."
 msgstr "For each Stash folder, choose the Velvet location that contains those same files. Velvet will not move or copy files."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:318
+#: src/components/problemReports/ProblemReportDialog.tsx:323
 msgid "For example: the video stopped after a minute and didn't come back."
 msgstr "For example: the video stopped after a minute and didn't come back."
 
@@ -5005,7 +5005,7 @@ msgstr "Hidden tags"
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:293
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:386
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:519
-#: src/components/problemReports/ProblemReportDialog.tsx:368
+#: src/components/problemReports/ProblemReportDialog.tsx:373
 msgid "Hide"
 msgstr "Hide"
 
@@ -6374,7 +6374,7 @@ msgstr "Make {0} the default view"
 msgid "Making a code…"
 msgstr "Making a code…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:405
+#: src/components/problemReports/ProblemReportDialog.tsx:412
 msgid "Making the screenshot…"
 msgstr "Making the screenshot…"
 
@@ -7645,7 +7645,7 @@ msgstr "of"
 msgid "Off"
 msgstr "Off"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:349
+#: src/components/problemReports/ProblemReportDialog.tsx:354
 msgid "Off to start with in discreet mode."
 msgstr "Off to start with in discreet mode."
 
@@ -8336,7 +8336,7 @@ msgstr "Playback delivery statistics are not available from this server."
 msgid "Playback interrupted"
 msgstr "Playback interrupted"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:72
+#: src/components/problemReports/ProblemReportDialog.tsx:73
 msgid "Playback session and scene IDs (never titles), the player's state and its last error."
 msgstr "Playback session and scene IDs (never titles), the player's state and its last error."
 
@@ -8888,7 +8888,7 @@ msgid "Recent authorization outcomes"
 msgstr "Recent authorisation outcomes"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:40
-#: src/components/problemReports/ProblemReportDialog.tsx:55
+#: src/components/problemReports/ProblemReportDialog.tsx:56
 msgid "Recent errors"
 msgstr "Recent errors"
 
@@ -8897,7 +8897,7 @@ msgid "Recent evidence and decisions"
 msgstr "Recent evidence and decisions"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:38
-#: src/components/problemReports/ProblemReportDialog.tsx:53
+#: src/components/problemReports/ProblemReportDialog.tsx:54
 msgid "Recent logs"
 msgstr "Recent logs"
 
@@ -9306,7 +9306,7 @@ msgstr "Replace every output, ready ones too?"
 msgid "Reply"
 msgstr "Reply"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:290
+#: src/components/problemReports/ProblemReportDialog.tsx:295
 #: src/components/settings/HelpSettings.tsx:69
 msgid "Report a problem"
 msgstr "Report a problem"
@@ -9315,11 +9315,11 @@ msgstr "Report a problem"
 msgid "Report a problem…"
 msgstr "Report a problem…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:237
+#: src/components/problemReports/ProblemReportDialog.tsx:242
 msgid "Report sent"
 msgstr "Report sent"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:290
+#: src/components/problemReports/ProblemReportDialog.tsx:295
 #: src/components/problemReports/ReportProblemButton.tsx:24
 msgid "Report this problem"
 msgstr "Report this problem"
@@ -10062,7 +10062,7 @@ msgid "Scenes you watch will appear here."
 msgstr "Scenes you watch will appear here."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:44
-#: src/components/problemReports/ProblemReportDialog.tsx:59
+#: src/components/problemReports/ProblemReportDialog.tsx:60
 msgid "Screenshot"
 msgstr "Screenshot"
 
@@ -10265,7 +10265,7 @@ msgstr "See all results for \""
 msgid "See all results for “"
 msgstr "See all results for “"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:299
+#: src/components/problemReports/ProblemReportDialog.tsx:304
 msgid "See exactly what will be sent, and switch off anything you'd rather keep. Nothing is sent until you press Send."
 msgstr "See exactly what will be sent, and switch off anything you'd rather keep. Nothing is sent until you press Send."
 
@@ -10422,7 +10422,7 @@ msgstr "Selected image"
 msgid "Selected location"
 msgstr "Selected location"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:452
+#: src/components/problemReports/ProblemReportDialog.tsx:459
 #: src/components/sfw/SFWCompose.tsx:72
 msgid "Send"
 msgstr "Send"
@@ -10436,11 +10436,11 @@ msgstr "Send what went wrong to your server's administrator. You see everything 
 msgid "Senders"
 msgstr "Senders"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:452
+#: src/components/problemReports/ProblemReportDialog.tsx:459
 msgid "Sending…"
 msgstr "Sending…"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:434
+#: src/components/problemReports/ProblemReportDialog.tsx:441
 msgid "Sending… {sendPercent}%"
 msgstr "Sending… {sendPercent}%"
 
@@ -10449,7 +10449,7 @@ msgstr "Sending… {sendPercent}%"
 msgid "Sends only compatible hashes and duration to this provider. File paths and media are never sent."
 msgstr "Sends only compatible hashes and duration to this provider. File paths and media are never sent."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:425
+#: src/components/problemReports/ProblemReportDialog.tsx:432
 msgid "Sends only to your Velvet server. Nothing goes to the Velvet project or anyone else."
 msgstr "Sends only to your Velvet server. Nothing goes to the Velvet project or anyone else."
 
@@ -11563,11 +11563,11 @@ msgstr "The image host is not permitted by the provider policy."
 msgid "The interactive-action binding could not be updated."
 msgstr "The interactive-action binding could not be updated."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:68
+#: src/components/problemReports/ProblemReportDialog.tsx:69
 msgid "The last 15 minutes of what this app did, as event codes and counts. Never a message."
 msgstr "The last 15 minutes of what this app did, as event codes and counts. Never a message."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:70
+#: src/components/problemReports/ProblemReportDialog.tsx:71
 msgid "The last 50 errors, with the server's request IDs."
 msgstr "The last 50 errors, with the server's request IDs."
 
@@ -11789,7 +11789,7 @@ msgstr "The report couldn't be deleted."
 msgid "The report couldn't be deleted. Try again."
 msgstr "The report couldn't be deleted. Try again."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:94
+#: src/components/problemReports/ProblemReportDialog.tsx:95
 msgid "The report couldn't be sent. Nothing was lost: you can send it again."
 msgstr "The report couldn't be sent. Nothing was lost: you can send it again."
 
@@ -11825,7 +11825,7 @@ msgstr "The scene rescan could not be queued. Check Activity for details."
 msgid "The screenshot couldn't be read."
 msgstr "The screenshot couldn't be read."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:400
+#: src/components/problemReports/ProblemReportDialog.tsx:407
 msgid "The screenshot that will be sent"
 msgstr "The screenshot that will be sent"
 
@@ -11980,11 +11980,11 @@ msgstr "This address doesn't match a page in Velvet."
 msgid "This address uses HTTP, so requests and any key travel unencrypted on that network."
 msgstr "This address uses HTTP, so requests and any key travel unencrypted on that network."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:74
+#: src/components/problemReports/ProblemReportDialog.tsx:75
 msgid "This app's own view as it is now. Video shows as black."
 msgstr "This app's own view as it is now. Video shows as black."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:353
+#: src/components/problemReports/ProblemReportDialog.tsx:358
 msgid "This browser can't make a screenshot of the app."
 msgstr "This browser can't make a screenshot of the app."
 
@@ -12148,7 +12148,7 @@ msgstr "This scene could not be loaded."
 msgid "This scene is unavailable."
 msgstr "This scene is unavailable."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:91
+#: src/components/problemReports/ProblemReportDialog.tsx:92
 msgid "This server isn't accepting problem reports."
 msgstr "This server isn't accepting problem reports."
 
@@ -12975,7 +12975,7 @@ msgid "Vidstack includes the full playback experience. Native is the lightweight
 msgstr "Vidstack includes the full playback experience. Native is the lightweight fallback."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:519
-#: src/components/problemReports/ProblemReportDialog.tsx:368
+#: src/components/problemReports/ProblemReportDialog.tsx:373
 #: src/components/SceneLinkReviews.tsx:196
 #: src/components/sfw/SFWMailSettings.tsx:170
 #: src/components/sfw/SFWMailSettings.tsx:174
@@ -13218,7 +13218,7 @@ msgstr "Weekend picks"
 msgid "What happened"
 msgstr "What happened"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:306
+#: src/components/problemReports/ProblemReportDialog.tsx:311
 msgid "What happened?"
 msgstr "What happened?"
 
@@ -13241,11 +13241,11 @@ msgid "What viewers see with every content type shown, as last saved."
 msgstr "What viewers see with every content type shown, as last saved."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:42
-#: src/components/problemReports/ProblemReportDialog.tsx:57
+#: src/components/problemReports/ProblemReportDialog.tsx:58
 msgid "What was playing"
 msgstr "What was playing"
 
-#: src/components/problemReports/ProblemReportDialog.tsx:333
+#: src/components/problemReports/ProblemReportDialog.tsx:338
 msgid "What will be sent"
 msgstr "What will be sent"
 
@@ -13337,7 +13337,7 @@ msgstr "You Might Like"
 msgid "You won’t be able to view this code again."
 msgstr "You won’t be able to view this code again."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:80
+#: src/components/problemReports/ProblemReportDialog.tsx:81
 msgid "You're signed in as someone else now, so this report wasn't sent."
 msgstr "You're signed in as someone else now, so this report wasn't sent."
 
@@ -13378,7 +13378,7 @@ msgstr "Your manual edits have not been saved. Artwork and matching actions alre
 msgid "Your manual edits have not been saved. Artwork and processing actions already submitted will not be undone."
 msgstr "Your manual edits have not been saved. Artwork and processing actions already submitted will not be undone."
 
-#: src/components/problemReports/ProblemReportDialog.tsx:244
+#: src/components/problemReports/ProblemReportDialog.tsx:249
 msgid "Your report went only to this server. Quote this code to your server's administrator:"
 msgstr "Your report went only to this server. Quote this code to your server's administrator:"
 
