@@ -1,5 +1,5 @@
 import { getFormattingLocale } from '../../i18n/formattingLocale';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { Link, useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -139,6 +139,35 @@ function SceneMediaDetailsUnavailable() {
     <p role="alert" className="text-sm text-crimson-300">{t`File details could not be loaded.`}</p>
   );
 }
+type PlaybackOption = ReturnType<typeof canonicalPlaybackOptions>[number];
+
+/** The version the page shows: an Auto plan's while one plays the scene on Auto. */
+const playedVersion = (
+  plan: PlaybackPlan | null,
+  sceneId: string,
+  selectedRenditionId: string | undefined,
+  selected: PlaybackOption | undefined
+) => {
+  const autoPlan = !selectedRenditionId && plan?.sceneId === sceneId ? plan : undefined;
+  return {
+    autoPlan,
+    rendition: autoPlan?.rendition ?? selected?.rendition,
+    presentation: autoPlan?.presentation ?? selected?.presentation,
+  };
+};
+
+/** Everything the page reads from the played version, to tell plans that change it apart. */
+const playedVersionKey = ({ rendition, presentation }: ReturnType<typeof playedVersion>) =>
+  JSON.stringify([
+    rendition?.id,
+    rendition?.label,
+    rendition?.durationMs,
+    presentation?.kind,
+    presentation?.projection,
+    presentation?.stereoLayout,
+    presentation?.horizontalFov,
+  ]);
+
 // One empty list, so the memoized credits section keeps its props.
 const NO_CREDITS: NonNullable<CanonicalScene['credits']> = [];
 
@@ -375,12 +404,25 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const queryClient = useQueryClient();
   // Auto until the viewer picks a version by hand; a new scene starts on Auto again.
   const [versionPin, setVersionPin] = useState<{ sceneId: string; renditionId: string }>();
-  const [autoSelection, setAutoSelection] = useState<{
-    key: string;
-    option: ReturnType<typeof canonicalPlaybackOptions>[number];
-  }>();
+  const [autoSelection, setAutoSelection] = useState<{ key: string; option: PlaybackOption }>();
   const { epoch: accountEpoch } = useAccountKey();
-  const [playbackPlan, setPlaybackPlan] = useState<PlaybackPlan | null>(null);
+  // The player's latest plan, read while rendering. Most plans play the Auto choice already shown,
+  // so a plan re-renders the page only when it changes the version the page shows.
+  const playbackPlanRef = useRef<PlaybackPlan | null>(null);
+  const [, showPlaybackPlan] = useReducer((count: number) => count + 1, 0);
+  const playedVersionInputs = useRef<{
+    sceneId: string;
+    selectedRenditionId?: string;
+    selected?: PlaybackOption;
+  }>({ sceneId: '' });
+  const handlePlanChange = useCallback((plan: PlaybackPlan | null) => {
+    const { sceneId, selectedRenditionId, selected } = playedVersionInputs.current;
+    const shown = (next: PlaybackPlan | null) =>
+      playedVersionKey(playedVersion(next, sceneId, selectedRenditionId, selected));
+    const changed = shown(plan) !== shown(playbackPlanRef.current);
+    playbackPlanRef.current = plan;
+    if (changed) showPlaybackPlan();
+  }, []);
   // Read only when Edit opens; timeupdate fires several times a second and must not re-render.
   const playbackPositionRef = useRef<{ renditionId: string; timestampMs: number }>(undefined);
   // The Resolution row opens the version picker inside this frame. It is also the player's slot,
@@ -550,10 +592,12 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const selectedCatalogRendition = playbackOptions.find(
     (option) => option.rendition.id === selectedPlayback?.rendition.id
   )?.rendition;
-  const autoPlan =
-    !selectedRenditionId && playbackPlan?.sceneId === sceneId ? playbackPlan : undefined;
-  const playedRendition = autoPlan?.rendition ?? selectedPlayback?.rendition;
-  const playedPresentation = autoPlan?.presentation ?? selectedPlayback?.presentation;
+  playedVersionInputs.current = { sceneId, selectedRenditionId, selected: selectedPlayback };
+  const {
+    autoPlan,
+    rendition: playedRendition,
+    presentation: playedPresentation,
+  } = playedVersion(playbackPlanRef.current, sceneId, selectedRenditionId, selectedPlayback);
   const catalogRendition = autoPlan
     ? playbackOptions.find((option) => option.rendition.id === autoPlan.rendition.id)?.rendition
     : selectedCatalogRendition;
@@ -1162,7 +1206,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                 castingAllowed={clientPolicy.castingAllowed}
                 interactiveDevicesAllowed={clientPolicy.interactiveDevicesAllowed}
                 vttPath={seekThumbnailUrl}
-                onPlanChange={setPlaybackPlan}
+                onPlanChange={handlePlanChange}
                 prominent
                 versionOptions={versionChoices.length > 1 ? versionOptions : undefined}
                 activeVersionIndex={activeVersionIndex}

@@ -132,6 +132,72 @@ it('shows the Auto plan rendition in the scene specs, player title and seek time
   expect(resumeDurations.filter((value) => value !== undefined).at(-1)).toBe(600);
 });
 
+// A plan can play the version the page chose and still change what the page shows, as a
+// transcode of it does.
+it.each([
+  { change: 'label', rendition: { label: '720p' }, title: 'Fixture scene 1 — 720p' },
+  { change: 'duration', rendition: { durationMs: 90_000 }, text: '1:30' },
+  { change: 'projection', presentation: { projection: 'equirectangular_180' }, text: '180°' },
+  { change: 'stereo layout', presentation: { stereoLayout: 'side_by_side' }, text: '3D (SBS)' },
+])('shows an Auto plan of the chosen version that changes its $change', async (variant) => {
+  const network = createFixtureNetwork();
+  const plan: PlaybackPlan = await (await network.fetch(planPath, { method: 'POST' })).json();
+  const planResponse = Promise.withResolvers<Response>();
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    const path = new URL(input instanceof Request ? input.url : String(input), 'http://localhost')
+      .pathname;
+    return path === planPath ? planResponse.promise : network.fetch(input, init);
+  });
+
+  renderDetail();
+  expect(await screen.findByText('10:00')).toBeVisible();
+  planResponse.resolve(
+    Response.json({
+      ...plan,
+      rendition: { ...plan.rendition, ...variant.rendition },
+      presentation: { ...plan.presentation, ...variant.presentation },
+    })
+  );
+
+  if (variant.title) expect(await screen.findByLabelText(variant.title)).toBeInTheDocument();
+  else expect(await screen.findByText(variant.text!)).toBeVisible();
+});
+
+it('shows the catalog details of an Auto plan that plays a twin of the chosen version', async () => {
+  const network = createFixtureNetwork();
+  const scene: CanonicalScene = await (await network.fetch(scenePath)).json();
+  const plan: PlaybackPlan = await (await network.fetch(planPath, { method: 'POST' })).json();
+  const { renditions } = scene.editions[0].presentations[0];
+  const vttPath = '/api/v1/generated-assets/seek-twin/seek.vtt';
+  // Same label and length as the chosen version; only its id, frame rate and timeline differ.
+  renditions.push({
+    ...renditions[0],
+    id: 'rendition-twin',
+    frameRate: '24/1',
+    seekAssets: [
+      { assetId: 'seek-twin', type: 'vtt', status: 'ready', generatorVersion: '1', url: vttPath },
+    ],
+  });
+  const planResponse = Promise.withResolvers<Response>();
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    const path = new URL(input instanceof Request ? input.url : String(input), 'http://localhost')
+      .pathname;
+    if (path === scenePath) return Promise.resolve(Response.json(scene));
+    if (path === planPath) return planResponse.promise;
+    return network.fetch(input, init);
+  });
+
+  renderDetail();
+  expect(await screen.findByText('10:00')).toBeVisible();
+  planResponse.resolve(
+    Response.json({ ...plan, rendition: { ...plan.rendition, id: 'rendition-twin' } })
+  );
+
+  const video = await screen.findByLabelText('Fixture scene 1 — 1080p');
+  await vi.waitFor(() => expect(video).toHaveAttribute('data-thumbnails', vttPath));
+  expect(screen.getByText('24')).toBeVisible();
+});
+
 it('keeps the same video and playhead when its Auto selection becomes unavailable on refetch', async () => {
   const network = createFixtureNetwork();
   const scene: CanonicalScene = await (await network.fetch(scenePath)).json();
