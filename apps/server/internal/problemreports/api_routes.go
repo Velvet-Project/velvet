@@ -62,6 +62,8 @@ var APIRoutes = []string{
 	"GET /api/v1/admin/recommendations/diagnostics",
 	"GET /api/v1/admin/server-identity",
 	"GET /api/v1/audit/events",
+	"GET /api/v1/client-plugins",
+	"GET /api/v1/client-plugins/{extensionId}/files/{sha256}",
 	"GET /api/v1/client-policy",
 	"GET /api/v1/client-policy/scopes",
 	"GET /api/v1/clips",

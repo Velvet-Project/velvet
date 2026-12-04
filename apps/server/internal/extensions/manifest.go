@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/clientbundle"
 	"github.com/Velvet-Project/velvet-server/internal/extensionbroker"
 	"github.com/Velvet-Project/velvet-server/internal/langtag"
 )
@@ -60,10 +61,12 @@ type Limits struct {
 // declared resource, the versioned host contracts the extension serves; a
 // resource without an entry serves only its first contract version.
 type Manifest struct {
-	ID                string              `json:"id"`
-	Name              string              `json:"name"`
-	Version           string              `json:"version"`
-	ContractRange     string              `json:"contractRange"`
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Version       string `json:"version"`
+	ContractRange string `json:"contractRange"`
+	// Distribution is empty for a server (WASM) extension or "client-plugin".
+	Distribution      string              `json:"distribution,omitempty"`
 	Executable        string              `json:"executable"`
 	Permissions       []Permission        `json:"permissions"`
 	Events            []string            `json:"events"`
@@ -203,10 +206,32 @@ func VerifyPackage(payload []byte) (Manifest, []byte, string, error) {
 	if err := ValidateManifest(manifest); err != nil {
 		return Manifest{}, nil, "", err
 	}
+	if manifest.Distribution == DistributionClientPlugin {
+		if _, err := clientbundle.Parse(executable); err != nil {
+			return Manifest{}, nil, "", fmt.Errorf("verify client plugin bundle: %w", err)
+		}
+	}
 	return manifest, executable, digestText, nil
 }
 
+const (
+	// DistributionClientPlugin marks a package of browser files served by Web; nothing runs it in Core.
+	DistributionClientPlugin = "client-plugin"
+	ClientBundleExecutable   = "client.bundle"
+)
+
+// clientPluginLimits is what the registry stores for a client plugin: the
+// smallest valid limits, never used because nothing runs it.
+var clientPluginLimits = Limits{TimeoutSeconds: 1, MaxConcurrentTasks: 1, MaxResponseBytes: 1024}
+
 func ValidateManifest(manifest Manifest) error {
+	switch manifest.Distribution {
+	case "":
+	case DistributionClientPlugin:
+		return validateClientManifest(manifest)
+	default:
+		return errors.New("extension distribution is invalid")
+	}
 	if !identifierPattern.MatchString(manifest.ID) || len(manifest.ID) > 160 || strings.TrimSpace(manifest.Name) == "" ||
 		len(manifest.Name) > 160 || strings.TrimSpace(manifest.Version) == "" || len(manifest.Version) > 80 ||
 		manifest.ContractRange != ContractVersion || !executablePattern.MatchString(manifest.Executable) ||
@@ -227,6 +252,23 @@ func ValidateManifest(manifest Manifest) error {
 		!validHTTPBroker(manifest) || !validIdentityURLs(manifest) || !validHostRequirements(manifest) ||
 		!validConnectionOptions(manifest) || !validTitleLanguage(manifest) {
 		return errors.New("extension manifest capabilities are invalid")
+	}
+	return nil
+}
+
+// validateClientManifest accepts only identity, the client contract and its bundle slot.
+func validateClientManifest(manifest Manifest) error {
+	if !identifierPattern.MatchString(manifest.ID) || len(manifest.ID) > 160 || strings.TrimSpace(manifest.Name) == "" ||
+		len(manifest.Name) > 160 || strings.TrimSpace(manifest.Version) == "" || len(manifest.Version) > 80 ||
+		manifest.ContractRange != clientbundle.Contract || manifest.Executable != ClientBundleExecutable {
+		return errors.New("client plugin manifest identity or contract is invalid")
+	}
+	if len(manifest.Permissions)+len(manifest.Events)+len(manifest.Tasks)+len(manifest.Routes)+
+		len(manifest.Resources)+len(manifest.ResourceContracts)+len(manifest.IdentityURLs)+len(manifest.Migrations)+
+		len(manifest.RequiredBrokers)+len(manifest.DatabaseRequirements)+len(manifest.ConnectionOptions) != 0 ||
+		manifest.HTTPBroker != nil || manifest.SensitiveData || manifest.TitleLanguage != "" ||
+		(manifest.Limits != Limits{} && manifest.Limits != clientPluginLimits) {
+		return errors.New("client plugin manifest declares capabilities")
 	}
 	return nil
 }

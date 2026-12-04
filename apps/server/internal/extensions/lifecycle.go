@@ -110,6 +110,10 @@ func (registry *Registry) InvokeCapability(ctx context.Context, id, kind, name s
 	if item.State != StateEnabled {
 		return Response{}, ErrNotFound
 	}
+	// A client plugin's files are served to browsers; nothing in Core runs them.
+	if item.Manifest.Distribution == DistributionClientPlugin {
+		return Response{}, ErrNotFound
+	}
 	var permission Permission
 	var declared []string
 	switch kind {

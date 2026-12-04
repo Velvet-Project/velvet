@@ -71,7 +71,7 @@
           "properties": {
             "coreApiRange": {"type": "string", "pattern": "^>=api-v[0-9]+\\.[0-9]+\\.[0-9]+ <api-v[0-9]+\\.[0-9]+\\.[0-9]+$", "maxLength": 80},
             "extensionContractRange": {"enum": ["v1", "not-applicable"]},
-            "clientPluginContractRange": {"enum": ["timed-action-driver-v1", "not-applicable"]}
+            "clientPluginContractRange": {"enum": ["timed-action-driver-v1", "webxr-player-v1", "not-applicable"]}
           }
         },
         "blockedBy": {"$ref": "#/$defs/stringList"},

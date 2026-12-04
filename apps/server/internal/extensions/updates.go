@@ -290,6 +290,9 @@ func (registry *Registry) StageUpdate(ctx context.Context, origin Origin, manife
 	if err := ValidateManifest(manifest); err != nil || !validDigest(digest) || len(executable) == 0 || len(executable) > 64<<20 {
 		return Installation{}, ErrInvalid
 	}
+	if err := clientOriginAllowed(manifest, origin); err != nil {
+		return Installation{}, err
+	}
 	manifest = normalizeManifest(manifest)
 	workspaceLock := registry.workspaceLock(manifest.ID)
 	if err := lockContext(ctx, workspaceLock); err != nil {
@@ -382,6 +385,10 @@ func (registry *Registry) ApplyUpdate(ctx context.Context, origin Origin, manife
 	grants []Permission) (Installation, error) {
 	if err := ValidateManifest(manifest); err != nil || !validDigest(digest) {
 		return Installation{}, ErrInvalid
+	}
+	// A client plugin update writes no marker unless it is an official signed release.
+	if err := clientOriginAllowed(manifest, origin); err != nil {
+		return Installation{}, err
 	}
 	// Refused before the marker, so a cross-origin update replaces nothing.
 	if err := registry.checkUpdateOrigin(ctx, manifest.ID, origin); err != nil {

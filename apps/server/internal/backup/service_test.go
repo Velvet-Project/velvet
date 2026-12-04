@@ -14,6 +14,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/testsupport/storagetest"
 
 	"github.com/Velvet-Project/velvet-server/internal/backup"
+	"github.com/Velvet-Project/velvet-server/internal/clientbundle/clientbundletest"
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
@@ -70,6 +71,66 @@ func TestInstallationBackupOmitsSensitiveExtensionPackageAndOwnedData(t *testing
 	}
 	if !safeFound {
 		t.Fatal("general backup unexpectedly omitted non-sensitive extension")
+	}
+}
+
+func TestInstallationBackupSkipsClientPlugins(t *testing.T) {
+	ctx := context.Background()
+	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	registry, err := extensions.NewRegistry(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	const hubID = "app.velvetproject.webxr-hub"
+	manifest, bundle, digest, err := extensions.VerifyPackage(clientbundletest.Package(t, hubID, "0.1.0",
+		clientbundletest.Bundle(t, clientbundletest.Options{})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	origin := extensions.OfficialOrigin("official",
+		"https://github.com/Velvet-Project/velvet-plugins/.github/workflows/release.yml@refs/tags/v0.1.0")
+	if _, err := registry.Install(ctx, origin, manifest, bundle, digest); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := registry.Approve(ctx, hubID, digest, nil); err != nil {
+		t.Fatal(err)
+	}
+	server := extensions.Manifest{ID: "app.velvetproject.safe", Name: "Safe", Version: "1.0.0",
+		ContractRange: extensions.ContractVersion, Executable: "extension.wasm",
+		Limits: extensions.Limits{TimeoutSeconds: 5, MaxConcurrentTasks: 1, MaxResponseBytes: 1 << 20}}
+	serverDigest := sha256.Sum256([]byte(server.ID))
+	if _, err := registry.Install(ctx, extensions.BundledOrigin(), server, []byte("wasm"), hex.EncodeToString(serverDigest[:])); err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	service, err := backup.New(database, backup.Config{Root: root, Extensions: registry})
+	if err != nil {
+		t.Fatal(err)
+	}
+	created, err := service.Create(ctx, libraryID, backup.CreateRequest{})
+	if err != nil {
+		t.Fatalf("create backup: %v", err)
+	}
+	archive, err := zip.OpenReader(filepath.Join(root, created.ArtifactName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer archive.Close()
+	names := map[string]bool{}
+	for _, entry := range archive.File {
+		names[entry.Name] = true
+	}
+	for _, name := range []string{"extension-packages/" + hubID + ".zip", "extensions/" + hubID + ".zip"} {
+		if names[name] {
+			t.Errorf("backup includes the client plugin entry %q", name)
+		}
+	}
+	if !names["extension-packages/app.velvetproject.safe.zip"] {
+		t.Error("backup omitted the server plugin package")
 	}
 }
 

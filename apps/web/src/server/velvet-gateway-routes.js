@@ -128,6 +128,9 @@ export const GATEWAY_ROUTES = Object.freeze(
       params: { ...EXTENSION_PARAMS, extensionId: USER_DATA_EXTENSION },
       invalidates: false,
     }),
+    // Client plugins are served to native clients only for now; Web does not forward them.
+    route('GET', '/api/v1/client-plugins', { tier: 'native' }),
+    route('GET', '/api/v1/client-plugins/{extensionId}/files/{sha256}', { tier: 'native' }),
     route('GET', '/api/v1/extensions', { tier: 'admin' }),
     route('POST', '/api/v1/extensions', { tier: 'admin' }),
     route('PUT', '/api/v1/extensions/{extensionId}', { tier: 'admin', params: EXTENSION_PARAMS }),

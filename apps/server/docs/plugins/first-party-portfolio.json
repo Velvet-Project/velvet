@@ -300,6 +300,30 @@
       "resourceProfile": {"cpu": "low", "memory": "bounded device and request registry", "storage": "small quota-enforced cache", "backgroundWork": "bounded LAN discovery only while enabled"},
       "review": {"privacyRisk": "network-high", "sensitiveData": false, "adminConsent": true, "manualAuthority": "Administrator device allowlist and immediate disable/revoke controls are authoritative.", "maintenanceStatus": "not committed; implementation requires a demand re-entry decision"},
       "replacesStashWorkflows": []
+    },
+    {
+      "id": "app.velvetproject.webxr-hub",
+      "name": "Velvet VR Hub",
+      "problem": "Lets a signed-in user browse and play the library in a headset browser, served by Web from an official signed client package.",
+      "classification": "optional",
+      "distribution": "client-plugin",
+      "status": "planned",
+      "catalogVisibility": "public-after-release",
+      "installable": false,
+      "defaultInstalled": false,
+      "defaultEnabled": false,
+      "repository": "https://github.com/Velvet-Project/velvet-plugins",
+      "packagePath": "plugins/webxr-hub",
+      "license": "AGPL-3.0-only",
+      "compatibility": {"coreApiRange": ">=api-v0.1.0 <api-v1.0.0", "extensionContractRange": "not-applicable", "clientPluginContractRange": "webxr-player-v1"},
+      "blockedBy": ["Hub client build", "headset hardware release gates"],
+      "permissions": {"v1": [], "requiredBrokers": []},
+      "network": {"mode": "none", "allowedHosts": [], "externalUpload": false},
+      "ownedData": ["per-device comfort settings kept in the headset browser"],
+      "dataLifecycle": {"retention": "Comfort settings stay in the headset browser until cleared; the server keeps only the signed package.", "export": "No server export; favorites, progress and ratings live in the user-data plugin.", "erasure": "Clearing site data in the headset browser removes the comfort settings.", "disable": "Web stops serving the Hub at once and an open session exits XR with a turned-off message.", "uninstall": "Removes the signed package; user data in the user-data plugin is untouched."},
+      "resourceProfile": {"cpu": "none on the server", "memory": "the verified bundle, up to 32 MiB, cached per installed version", "storage": "one signed bundle per installed version", "backgroundWork": "none"},
+      "review": {"privacyRisk": "low", "sensitiveData": false, "adminConsent": true, "manualAuthority": "Favorites, progress and ratings go through Core to the user-data plugin under the same rules as Web.", "maintenanceStatus": "first-party; hardware release gates per release"},
+      "replacesStashWorkflows": []
     }
   ],
   "workflowDecisions": [

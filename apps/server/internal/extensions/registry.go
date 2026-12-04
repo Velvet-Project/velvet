@@ -105,6 +105,9 @@ type Registry struct {
 	identities map[string]string
 	// renameMu admits one plugin ID migration at a time.
 	renameMu sync.Mutex
+	// clientBundles caches parsed bundles or parse failures of client plugins, by digest, under clientMu.
+	clientMu      sync.Mutex
+	clientBundles map[string]clientBundleEntry
 }
 
 func (registry *Registry) StartDelivery() {
@@ -281,6 +284,9 @@ func (registry *Registry) Install(ctx context.Context, origin Origin, manifest M
 	if err := ValidateManifest(manifest); err != nil || !validDigest(digest) || len(executable) == 0 || len(executable) > 64<<20 {
 		return Installation{}, ErrInvalid
 	}
+	if err := clientOriginAllowed(manifest, origin); err != nil {
+		return Installation{}, err
+	}
 	manifest = normalizeManifest(manifest)
 	workspaceLock := registry.workspaceLock(manifest.ID)
 	if err := lockContext(ctx, workspaceLock); err != nil {
@@ -339,6 +345,9 @@ func (registry *Registry) Upgrade(ctx context.Context, origin Origin, manifest M
 	}
 	if err := ValidateManifest(manifest); err != nil || !validDigest(digest) || len(executable) == 0 || len(executable) > 64<<20 {
 		return Installation{}, ErrInvalid
+	}
+	if err := clientOriginAllowed(manifest, origin); err != nil {
+		return Installation{}, err
 	}
 	manifest = normalizeManifest(manifest)
 	workspaceLock := registry.workspaceLock(manifest.ID)
@@ -497,6 +506,9 @@ func normalizeManifest(manifest Manifest) Manifest {
 	if manifest.DatabaseRequirements == nil {
 		manifest.DatabaseRequirements = []DatabaseRequirement{}
 	}
+	if manifest.Distribution == DistributionClientPlugin {
+		manifest.Limits = clientPluginLimits
+	}
 	return manifest
 }
 
@@ -605,6 +617,9 @@ func (registry *Registry) completeActivation(ctx context.Context, id string) (In
 	if items[index].State != StateMigrating || hasPendingMigrations(items[index]) {
 		return Installation{}, ErrConflict
 	}
+	if err := registry.checkClientEnable(items, items[index]); err != nil {
+		return Installation{}, err
+	}
 	items[index].State, items[index].UpdatedAt = StateEnabled, time.Now().UTC()
 	if err := registry.save(items); err != nil {
 		return Installation{}, err
@@ -681,6 +696,11 @@ func (registry *Registry) changeState(ctx context.Context, id string, state Stat
 	}
 	if state == StateEnabled && hasPendingMigrations(items[index]) {
 		return Installation{}, ErrConflict
+	}
+	if state == StateEnabled {
+		if err := registry.checkClientEnable(items, items[index]); err != nil {
+			return Installation{}, err
+		}
 	}
 	// Enabling a failed update is possible only once it was activated and
 	// every migration ran: the new version is complete, so the failure ends.
@@ -1105,6 +1125,10 @@ func (registry *Registry) RestoreBackupPackage(ctx context.Context, source io.Re
 	}
 	if metadataEntries != 1 || executableEntries != 1 || executableEntry != "package/"+metadata.Manifest.Executable || ValidateManifest(metadata.Manifest) != nil || !validDigest(metadata.Digest) || len(executable) == 0 || len(executable) > 64<<20 {
 		return ErrInvalid
+	}
+	// A backup's origin is not a verified signature.
+	if metadata.Manifest.Distribution == DistributionClientPlugin {
+		return ErrClientPluginOrigin
 	}
 	sum := sha256.Sum256(executable)
 	if !hmac.Equal([]byte(strings.ToLower(metadata.ExecutableSHA256)), []byte(hex.EncodeToString(sum[:]))) {

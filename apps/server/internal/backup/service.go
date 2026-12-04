@@ -295,7 +295,8 @@ func (s *Service) writeArchive(ctx context.Context, target, libraryID string, re
 		if err == nil {
 			sort.Slice(installations, func(i, j int) bool { return installations[i].Manifest.ID < installations[j].Manifest.ID })
 			for _, item := range installations {
-				if item.Manifest.SensitiveData {
+				// Client plugins hold no data and reinstall from the official source.
+				if item.Manifest.SensitiveData || item.Manifest.Distribution == extensions.DistributionClientPlugin {
 					continue
 				}
 				if ctx.Err() != nil {

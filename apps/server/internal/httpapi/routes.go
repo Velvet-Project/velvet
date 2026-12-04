@@ -205,6 +205,8 @@ func (handler *Handler) routeTable() []route {
 		{post, "/api/v1/extensions/{extensionId}/invocation/abort", handler.abortExtensionInvocation, administer, versioned},
 		{post, "/api/v1/extensions/{extensionId}/events/gap/resolve", handler.resolveExtensionEventGap, administer, versioned},
 		{del, "/api/v1/extensions/{extensionId}", handler.uninstallExtension, administer, versioned},
+		{get, "/api/v1/client-plugins", handler.listClientPlugins, readCatalog, versioned},
+		{get, "/api/v1/client-plugins/{extensionId}/files/{sha256}", handler.serveClientPluginFile, readCatalog, versioned},
 		{post, "/api/v1/extensions/{extensionId}/tasks/{task}", handler.invokeExtensionTask, administer, versioned},
 		{get, "/api/v1/extensions/{extensionId}/routes/{route}", handler.invokeExtensionRoute, useExtension, versioned},
 		{post, "/api/v1/extensions/{extensionId}/routes/{route}", handler.invokeExtensionRoute, useExtension, versioned},

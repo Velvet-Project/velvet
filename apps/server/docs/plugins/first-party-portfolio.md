@@ -64,10 +64,17 @@ localization and accessibility coverage; compatibility conformance; and a named 
 is repeated when permissions, brokers, destinations, owned data, or privacy classification changes.
 
 The planning entries currently target Core API `>=api-v0.1.0 <api-v1.0.0`. Server extensions target
-extension contract `v1`; the interactive client package targets `timed-action-driver-v1`. A live
-release must narrow these planning ranges to the versions proven by its conformance run, and Core
-must reject installation outside that range. Supporting the latest two stable Core releases
-is the maintenance promise; the compatibility range is the install-time authority.
+extension contract `v1`; the interactive client package targets `timed-action-driver-v1` and the VR
+Hub targets `webxr-player-v1`. A live release must narrow these planning ranges to the versions
+proven by its conformance run, and Core must reject installation outside that range. Supporting the
+latest two stable Core releases is the maintenance promise; the compatibility range is the
+install-time authority.
+
+Client plugins (`distribution: client-plugin`) are official only. Core installs and enables one only
+from the official source with a verified Sigstore signature, refuses uploads, bundled copies and
+backup restores of them, and serves their files to Web from the verified bundle, which it never
+unpacks. An enabled client plugin needs a supported API version and a slug no other enabled client
+plugin uses.
 
 Core's v1 extension permissions remain the only permissions a package may request directly:
 `catalog:read`, `catalog:write`, `events:read`, `tasks:run`, `resources:write`, and

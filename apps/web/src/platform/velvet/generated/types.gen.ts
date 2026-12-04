@@ -293,7 +293,11 @@ export type ExtensionManifest = {
   id: string;
   name: string;
   version: string;
-  contractRange: 'v1';
+  /**
+   * Absent for server extensions.
+   */
+  distribution?: 'client-plugin';
+  contractRange: 'v1' | 'webxr-player-v1';
   executable: string;
   permissions: Array<ExtensionPermission>;
   events: Array<string>;
@@ -590,6 +594,29 @@ export type ExtensionInvocationAbortReceipt = {
   effects: 'unknown_or_partial';
   recordedAt: string;
   stateAtResolution: 'disabled';
+};
+
+export type ClientPluginList = {
+  items: Array<ClientPlugin>;
+};
+
+export type ClientPlugin = {
+  id: string;
+  name: string;
+  version: string;
+  digest: string;
+  contract: 'webxr-player-v1';
+  slug: string;
+  apiVersion: string;
+  entry: string;
+  files: Array<ClientPluginFile>;
+};
+
+export type ClientPluginFile = {
+  path: string;
+  sha256: string;
+  contentType: string;
+  size: number;
 };
 
 export type ExtensionList = {
@@ -7929,6 +7956,108 @@ export type PreviewEffectiveClientPolicyResponses = {
 
 export type PreviewEffectiveClientPolicyResponse =
   PreviewEffectiveClientPolicyResponses[keyof PreviewEffectiveClientPolicyResponses];
+
+export type ListClientPluginsData = {
+  body?: never;
+  headers?: {
+    /**
+     * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+     */
+    'Velvet-API-Version'?: 'v1';
+  };
+  path?: never;
+  query?: never;
+  url: '/api/v1/client-plugins';
+};
+
+export type ListClientPluginsErrors = {
+  /**
+   * A valid OIDC access token or Velvet device token is required.
+   */
+  401: ApiError;
+  /**
+   * The authenticated identity lacks the required user/admin role or device command scope.
+   */
+  403: ApiError;
+  /**
+   * The requested API version is not supported.
+   */
+  426: ApiError;
+  /**
+   * The operation failed without exposing internal details.
+   */
+  500: ApiError;
+  /**
+   * The backing service is unavailable.
+   */
+  503: ApiError;
+};
+
+export type ListClientPluginsError = ListClientPluginsErrors[keyof ListClientPluginsErrors];
+
+export type ListClientPluginsResponses = {
+  /**
+   * Enabled client plugins. Empty when none is enabled.
+   */
+  200: ClientPluginList;
+};
+
+export type ListClientPluginsResponse =
+  ListClientPluginsResponses[keyof ListClientPluginsResponses];
+
+export type GetClientPluginFileData = {
+  body?: never;
+  headers?: {
+    /**
+     * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+     */
+    'Velvet-API-Version'?: 'v1';
+  };
+  path: {
+    /**
+     * Reverse-domain extension identifier.
+     */
+    extensionId: string;
+    sha256: string;
+  };
+  query?: never;
+  url: '/api/v1/client-plugins/{extensionId}/files/{sha256}';
+};
+
+export type GetClientPluginFileErrors = {
+  /**
+   * A valid OIDC access token or Velvet device token is required.
+   */
+  401: ApiError;
+  /**
+   * The authenticated identity lacks the required user/admin role or device command scope.
+   */
+  403: ApiError;
+  /**
+   * The plugin is not enabled or the file is not in its manifest (client_plugin_file_not_found).
+   */
+  404: ApiError;
+  /**
+   * The requested API version is not supported.
+   */
+  426: ApiError;
+  /**
+   * The operation failed without exposing internal details.
+   */
+  500: ApiError;
+};
+
+export type GetClientPluginFileError = GetClientPluginFileErrors[keyof GetClientPluginFileErrors];
+
+export type GetClientPluginFileResponses = {
+  /**
+   * The file, with the content type its manifest declares. Immutable for its hash.
+   */
+  200: Blob | File;
+};
+
+export type GetClientPluginFileResponse =
+  GetClientPluginFileResponses[keyof GetClientPluginFileResponses];
 
 export type ListExtensionsData = {
   body?: never;

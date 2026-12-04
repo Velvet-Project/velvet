@@ -131,6 +131,7 @@ func TestFirstPartyPluginPortfolioPinsProductsAndBoundaries(t *testing.T) {
 		"app.velvetproject.people-identification",
 		"app.velvetproject.protocol.dlna",
 		"app.velvetproject.user-data",
+		"app.velvetproject.webxr-hub",
 	}
 	gotIDs := make([]string, 0, len(portfolio.Plugins))
 	seenPaths := map[string]struct{}{}

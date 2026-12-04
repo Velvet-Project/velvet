@@ -542,6 +542,12 @@ func extensionAPIError(err error) apiError {
 	case errors.Is(err, extensions.ErrUpdateInProgress):
 		return apiError{http.StatusConflict, "extension_update_in_progress",
 			"An update of this extension is being applied. Retry once it has finished."}
+	case errors.Is(err, extensions.ErrClientPluginOrigin):
+		return apiError{http.StatusForbidden, "client_plugin_official_only", "Client plugins install only from the official source, as signed releases."}
+	case errors.Is(err, extensions.ErrClientPluginSlugTaken):
+		return apiError{http.StatusConflict, "client_plugin_slug_taken", "Another enabled client plugin already uses this address. Disable it first."}
+	case errors.Is(err, extensions.ErrClientPluginAPIUnsupported):
+		return apiError{http.StatusConflict, "client_plugin_api_unsupported", "This client plugin needs a newer Velvet server. Update the server, then enable it."}
 	case errors.Is(err, extensions.ErrUpdateFailed):
 		return apiError{http.StatusConflict, "extension_update_failed",
 			"The update failed after the new version replaced the old one, so the extension is disabled at the new version. Check the server log for the cause, then retry the update."}

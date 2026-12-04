@@ -315,6 +315,9 @@ import type {
   GetCatalogStatisticsData,
   GetCatalogStatisticsErrors,
   GetCatalogStatisticsResponses,
+  GetClientPluginFileData,
+  GetClientPluginFileErrors,
+  GetClientPluginFileResponses,
   GetClipThumbnailData,
   GetClipThumbnailErrors,
   GetClipThumbnailResponses,
@@ -585,6 +588,9 @@ import type {
   ListCatalogImagesData,
   ListCatalogImagesErrors,
   ListCatalogImagesResponses,
+  ListClientPluginsData,
+  ListClientPluginsErrors,
+  ListClientPluginsResponses,
   ListClientPolicyScopesData,
   ListClientPolicyScopesErrors,
   ListClientPolicyScopesResponses,
@@ -1304,7 +1310,7 @@ export const listAvailablePlugins = <ThrowOnError extends boolean = false>(
 /**
  * Install or update an explicitly selected source version
  *
- * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. The official source also needs a Sigstore signature on its index and each package from an allowed release identity, verified offline. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch, plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and plugin_server_version_incompatible. IDs under app.velvet. or app.velvetproject., and IDs the official index lists, install only from the official source or the bundled directory; any other source answers 403 extension_reserved_id. An installed plugin is updated only from a source of the same origin class (official or bundled, or third-party); another answers 409 extension_origin_mismatch. A revoked version answers 409 plugin_version_revoked. An official index that has expired, or whose serial is lower than one already seen, answers 503 plugin_index_stale.
+ * Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install names a source and version, verifies the index SHA-256 and package envelope, and stages for permission review. The official source also needs a Sigstore signature on its index and each package from an allowed release identity, verified offline. Codes include invalid_plugin_source, plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only, plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch, plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and plugin_server_version_incompatible. IDs under app.velvet. or app.velvetproject., and IDs the official index lists, install only from the official source or the bundled directory; any other source answers 403 extension_reserved_id. An installed plugin is updated only from a source of the same origin class (official or bundled, or third-party); another answers 409 extension_origin_mismatch. A revoked version answers 409 plugin_version_revoked. An official index that has expired, or whose serial is lower than one already seen, answers 503 plugin_index_stale. A client plugin from a third-party source answers 403 client_plugin_official_only.
  */
 export const installPluginFromSource = <ThrowOnError extends boolean = false>(
   options: Options<InstallPluginFromSourceData, ThrowOnError>
@@ -1450,6 +1456,40 @@ export const previewEffectiveClientPolicy = <ThrowOnError extends boolean = fals
   });
 
 /**
+ * List enabled official client plugins and their files
+ *
+ * Signed-in clients read this to serve a client plugin's files. Only enabled plugins from the official source with a verified signature and a supported API version are listed.
+ */
+export const listClientPlugins = <ThrowOnError extends boolean = false>(
+  options?: Options<ListClientPluginsData, ThrowOnError>
+): RequestResult<ListClientPluginsResponses, ListClientPluginsErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListClientPluginsResponses,
+    ListClientPluginsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/client-plugins',
+    ...options,
+  });
+
+/**
+ * Read one file of an enabled client plugin by its SHA-256
+ */
+export const getClientPluginFile = <ThrowOnError extends boolean = false>(
+  options: Options<GetClientPluginFileData, ThrowOnError>
+): RequestResult<GetClientPluginFileResponses, GetClientPluginFileErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetClientPluginFileResponses,
+    GetClientPluginFileErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/client-plugins/{extensionId}/files/{sha256}',
+    ...options,
+  });
+
+/**
  * List explicitly installed extension packages and granted permissions
  */
 export const listExtensions = <ThrowOnError extends boolean = false>(
@@ -1464,7 +1504,7 @@ export const listExtensions = <ThrowOnError extends boolean = false>(
 /**
  * Verify and stage an extension package for administrator review
  *
- * Manual fallback for unlisted packages. Requires acknowledgeUnlistedSource=true; otherwise returns 400 extension_unlisted_source_acknowledgement_required. Envelope digest and manifest are verified; legacy signing fields are ignored. Staging always requires administrator permission review before execution. Explicitly selected older versions may be staged. Uploads are third-party: a reserved or official plugin ID answers 403 extension_reserved_id, and a plugin installed from another origin class answers 409 extension_origin_mismatch.
+ * Manual fallback for unlisted packages. Requires acknowledgeUnlistedSource=true; otherwise returns 400 extension_unlisted_source_acknowledgement_required. Envelope digest and manifest are verified; legacy signing fields are ignored. Staging always requires administrator permission review before execution. Explicitly selected older versions may be staged. Uploads are third-party: a reserved or official plugin ID answers 403 extension_reserved_id, and a plugin installed from another origin class answers 409 extension_origin_mismatch. Client plugins are never accepted as uploads: 403 client_plugin_official_only.
  */
 export const installExtension = <ThrowOnError extends boolean = false>(
   options: Options<InstallExtensionData, ThrowOnError>
@@ -1498,7 +1538,7 @@ export const uninstallExtension = <ThrowOnError extends boolean = false>(
 /**
  * Verify and stage an extension upgrade for a new explicit review
  *
- * Manual fallback for unlisted packages. Requires acknowledgeUnlistedSource=true; otherwise returns 400 extension_unlisted_source_acknowledgement_required. Envelope digest and manifest are verified; legacy signing fields are ignored. Staging always requires administrator permission review before execution. Explicitly selected older versions may be staged. Uploads are third-party: a reserved or official plugin ID answers 403 extension_reserved_id, and a plugin installed from another origin class answers 409 extension_origin_mismatch.
+ * Manual fallback for unlisted packages. Requires acknowledgeUnlistedSource=true; otherwise returns 400 extension_unlisted_source_acknowledgement_required. Envelope digest and manifest are verified; legacy signing fields are ignored. Staging always requires administrator permission review before execution. Explicitly selected older versions may be staged. Uploads are third-party: a reserved or official plugin ID answers 403 extension_reserved_id, and a plugin installed from another origin class answers 409 extension_origin_mismatch. Client plugins are never accepted as uploads: 403 client_plugin_official_only.
  */
 export const upgradeExtension = <ThrowOnError extends boolean = false>(
   options: Options<UpgradeExtensionData, ThrowOnError>
@@ -1516,7 +1556,7 @@ export const upgradeExtension = <ThrowOnError extends boolean = false>(
 /**
  * Grant a reviewed permission subset and run pending extension-owned migrations
  *
- * Activates the staged package with this digest. When the digest names the extension's pendingUpdate, the update replaces the running version. When the digest is the installed one and updateFailure records a failure at that digest, this retries the update: it keeps the migrations already recorded and runs only the ones that remain. There is no automatic rollback: an update or retry that fails after the new version replaced the old one leaves the extension disabled at the new version, updateFailure records it, and the request fails with 409 extension_update_failed. While an update is applied, it owns the extension: activating, enabling, disabling, uninstalling, upgrading or restoring it fails with 409 extension_update_in_progress, also at the update's own digest.
+ * Activates the staged package with this digest. When the digest names the extension's pendingUpdate, the update replaces the running version. When the digest is the installed one and updateFailure records a failure at that digest, this retries the update: it keeps the migrations already recorded and runs only the ones that remain. There is no automatic rollback: an update or retry that fails after the new version replaced the old one leaves the extension disabled at the new version, updateFailure records it, and the request fails with 409 extension_update_failed. While an update is applied, it owns the extension: activating, enabling, disabling, uninstalling, upgrading or restoring it fails with 409 extension_update_in_progress, also at the update's own digest. Activating a client plugin fails with 409 client_plugin_slug_taken when another enabled client plugin uses its slug, and with 409 client_plugin_api_unsupported when it needs a client API this server does not support.
  */
 export const activateExtension = <ThrowOnError extends boolean = false>(
   options: Options<ActivateExtensionData, ThrowOnError>
@@ -1537,6 +1577,8 @@ export const activateExtension = <ThrowOnError extends boolean = false>(
 
 /**
  * Re-enable a previously reviewed extension
+ *
+ * Enabling a client plugin fails with 409 client_plugin_slug_taken when another enabled client plugin uses its slug, and with 409 client_plugin_api_unsupported when it needs a client API this server does not support.
  */
 export const enableExtension = <ThrowOnError extends boolean = false>(
   options: Options<EnableExtensionData, ThrowOnError>

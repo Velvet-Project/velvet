@@ -173,3 +173,11 @@ POST /api/v1/extensions/{extensionId}/disable the `manifest/httpBroker/maxRespon
 POST /api/v1/extensions/{extensionId}/enable the `manifest/httpBroker/maxResponseBytes` response property's max was increased from `8388608.00` to `16777216.00` for the response status `200`
 POST /api/v1/extensions/{extensionId}/events/gap/resolve the `manifest/httpBroker/maxResponseBytes` response property's max was increased from `8388608.00` to `16777216.00` for the response status `200`
 POST /api/v1/plugins/install the `manifest/httpBroker/maxResponseBytes` response property's max was increased from `8388608.00` to `16777216.00` for the response status `201`
+GET /api/v1/extensions added the new `webxr-player-v1` enum value to the `items/items/manifest/contractRange` response property for the response status `200`
+POST /api/v1/extensions added the new `webxr-player-v1` enum value to the `manifest/contractRange` response property for the response status `201`
+PUT /api/v1/extensions/{extensionId} added the new `webxr-player-v1` enum value to the `manifest/contractRange` response property for the response status `200`
+POST /api/v1/extensions/{extensionId}/activate added the new `webxr-player-v1` enum value to the `manifest/contractRange` response property for the response status `200`
+POST /api/v1/extensions/{extensionId}/disable added the new `webxr-player-v1` enum value to the `manifest/contractRange` response property for the response status `200`
+POST /api/v1/extensions/{extensionId}/enable added the new `webxr-player-v1` enum value to the `manifest/contractRange` response property for the response status `200`
+POST /api/v1/extensions/{extensionId}/events/gap/resolve added the new `webxr-player-v1` enum value to the `manifest/contractRange` response property for the response status `200`
+POST /api/v1/plugins/install added the new `webxr-player-v1` enum value to the `manifest/contractRange` response property for the response status `201`

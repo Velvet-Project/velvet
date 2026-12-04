@@ -139,7 +139,7 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 	if request.Kind == "migration" {
 		expectedState = StateMigrating
 	}
-	if index < 0 || items[index].State != expectedState {
+	if index < 0 || items[index].State != expectedState || items[index].Manifest.Distribution == DistributionClientPlugin {
 		return Response{}, ErrNotFound
 	}
 	item := items[index]

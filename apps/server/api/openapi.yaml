@@ -340,7 +340,8 @@ paths:
         the same origin class (official or bundled, or third-party); another answers 409
         extension_origin_mismatch. A revoked version answers 409 plugin_version_revoked. An official
         index that has expired, or whose serial is lower than one already seen, answers 503
-        plugin_index_stale.
+        plugin_index_stale. A client plugin from a third-party source answers 403
+        client_plugin_official_only.
       requestBody:
         required: true
         content:
@@ -508,6 +509,50 @@ paths:
         '403': { $ref: '#/components/responses/CommandForbidden' }
         '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/client-plugins:
+    parameters:
+      - $ref: '#/components/parameters/APIVersionHeader'
+    get:
+      operationId: listClientPlugins
+      summary: List enabled official client plugins and their files
+      description: >-
+        Signed-in clients read this to serve a client plugin's files. Only enabled plugins from the
+        official source with a verified signature and a supported API version are listed.
+      responses:
+        '200':
+          description: Enabled client plugins. Empty when none is enabled.
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/ClientPluginList' } }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/client-plugins/{extensionId}/files/{sha256}:
+    parameters:
+      - $ref: '#/components/parameters/APIVersionHeader'
+      - $ref: '#/components/parameters/ExtensionID'
+      - name: sha256
+        in: path
+        required: true
+        schema: { type: string, pattern: '^[0-9a-f]{64}$' }
+    get:
+      operationId: getClientPluginFile
+      summary: Read one file of an enabled client plugin by its SHA-256
+      responses:
+        '200':
+          description: The file, with the content type its manifest declares. Immutable for its hash.
+          content:
+            '*/*': { schema: { type: string, format: binary } }
+        '304': { description: Not modified. }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '404':
+          description: The plugin is not enabled or the file is not in its manifest (client_plugin_file_not_found).
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/APIError' } }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/extensions:
     parameters:
       - $ref: '#/components/parameters/APIVersionHeader'
@@ -534,6 +579,7 @@ paths:
         permission review before execution. Explicitly selected older versions may be staged.
         Uploads are third-party: a reserved or official plugin ID answers 403 extension_reserved_id,
         and a plugin installed from another origin class answers 409 extension_origin_mismatch.
+        Client plugins are never accepted as uploads: 403 client_plugin_official_only.
       requestBody:
         required: true
         content:
@@ -564,6 +610,7 @@ paths:
         permission review before execution. Explicitly selected older versions may be staged.
         Uploads are third-party: a reserved or official plugin ID answers 403 extension_reserved_id,
         and a plugin installed from another origin class answers 409 extension_origin_mismatch.
+        Client plugins are never accepted as uploads: 403 client_plugin_official_only.
       requestBody:
         required: true
         content:
@@ -613,7 +660,9 @@ paths:
         the extension disabled at the new version, updateFailure records it, and the request fails
         with 409 extension_update_failed. While an update is applied, it owns the extension:
         activating, enabling, disabling, uninstalling, upgrading or restoring it fails with 409
-        extension_update_in_progress, also at the update's own digest.
+        extension_update_in_progress, also at the update's own digest. Activating a client plugin
+        fails with 409 client_plugin_slug_taken when another enabled client plugin uses its slug, and
+        with 409 client_plugin_api_unsupported when it needs a client API this server does not support.
       requestBody:
         required: true
         content:
@@ -638,6 +687,10 @@ paths:
     post:
       operationId: enableExtension
       summary: Re-enable a previously reviewed extension
+      description: >-
+        Enabling a client plugin fails with 409 client_plugin_slug_taken when another enabled client
+        plugin uses its slug, and with 409 client_plugin_api_unsupported when it needs a client API
+        this server does not support.
       responses:
         '200':
           description: Enabled extension.
@@ -9546,10 +9599,11 @@ components:
           pattern: '^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$'
         name: { type: string, minLength: 1, maxLength: 160 }
         version: { type: string, minLength: 1, maxLength: 80 }
-        contractRange: { type: string, enum: [v1] }
+        distribution: { type: string, enum: [client-plugin], description: Absent for server extensions. }
+        contractRange: { type: string, enum: [v1, webxr-player-v1] }
         executable:
           type: string
-          pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,154}\\.wasm$'
+          pattern: '^(?:[A-Za-z0-9][A-Za-z0-9._-]{0,154}\\.wasm|client\\.bundle)$'
         permissions:
           type: array
           uniqueItems: true
@@ -9981,6 +10035,40 @@ components:
         effects: { type: string, enum: [unknown_or_partial] }
         recordedAt: { type: string, format: date-time }
         stateAtResolution: { type: string, enum: [disabled] }
+    ClientPluginList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 1000
+          items: { $ref: '#/components/schemas/ClientPlugin' }
+    ClientPlugin:
+      type: object
+      additionalProperties: false
+      required: [id, name, version, digest, contract, slug, apiVersion, entry, files]
+      properties:
+        id: { type: string, pattern: '^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$', maxLength: 160 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        version: { type: string, minLength: 1, maxLength: 80 }
+        digest: { type: string }
+        contract: { type: string, enum: [webxr-player-v1] }
+        slug: { type: string, pattern: '^[a-z][a-z0-9-]{1,31}$' }
+        apiVersion: { type: string, pattern: '^v[1-9][0-9]{0,2}$' }
+        entry: { type: string }
+        files:
+          type: array
+          items: { $ref: '#/components/schemas/ClientPluginFile' }
+    ClientPluginFile:
+      type: object
+      additionalProperties: false
+      required: [path, sha256, contentType, size]
+      properties:
+        path: { type: string }
+        sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+        contentType: { type: string }
+        size: { type: integer, format: int64, minimum: 0, maximum: 16777216 }
     ExtensionList:
       type: object
       additionalProperties: false
