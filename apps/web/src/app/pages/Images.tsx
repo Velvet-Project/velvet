@@ -13,10 +13,6 @@ import {
   updateCatalogImage,
 } from '../../platform/velvet/imageGallerySdk';
 import {
-  startClipGeneration,
-  startThumbnailGeneration,
-} from '../../platform/velvet/generatedAssetsSdk';
-import {
   parseImagesRouteSearch,
   useCatalogBrowseRoute,
 } from '../../modules/browse/catalogBrowseRouteState';
@@ -91,7 +87,7 @@ const Images: React.FC = () => {
     },
   });
   const derivativeMutation = useMutation({
-    mutationFn: (kind: 'thumbnail' | 'clip') => {
+    mutationFn: async (kind: 'thumbnail' | 'clip') => {
       if (!selectedImage) throw new Error(t`Select one image first.`);
       const common = {
         blobId: selectedImage.blobId,
@@ -99,6 +95,10 @@ const Images: React.FC = () => {
         width: 1280,
         height: 720,
       };
+      // Only administrators generate, so the generation calls load on the first one.
+      // Destructured, so the bundler keeps only these two of the module's exports.
+      const { startClipGeneration, startThumbnailGeneration } =
+        await import('../../platform/velvet/generatedAssetsSdk');
       return kind === 'thumbnail'
         ? startThumbnailGeneration(libraryId, { ...common, timestampMs: 0 })
         : startClipGeneration(libraryId, { ...common, startMs: 0, durationMs: 3000 });
