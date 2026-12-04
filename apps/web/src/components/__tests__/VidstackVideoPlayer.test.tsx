@@ -633,6 +633,34 @@ describe('VidstackVideoPlayer', () => {
     readyState.mockRestore();
   });
 
+  it("reports buffering to the caller's session at the viewer's position", () => {
+    const shiftNetwork = vi.fn();
+    render(
+      <VidstackVideoPlayer
+        src="/video.mp4"
+        network={{ plan: { rendition: { bitrate: 8_000_000 } }, canStepUp: false, shiftNetwork }}
+      />
+    );
+    const video = screen.getByTestId('mock-media-provider') as HTMLVideoElement;
+    const state = { readyState: 4 };
+    Object.defineProperty(video, 'paused', { configurable: true, get: () => false });
+    Object.defineProperty(video, 'readyState', { configurable: true, get: () => state.readyState });
+    Object.defineProperty(video, 'currentTime', { configurable: true, writable: true, value: 120 });
+
+    act(() => {
+      fireEvent(video, new Event('playing'));
+      for (let wait = 0; wait < 3; wait += 1) {
+        state.readyState = 2;
+        fireEvent(video, new Event('waiting'));
+        state.readyState = 4;
+        fireEvent(video, new Event('playing'));
+      }
+    });
+
+    expect(shiftNetwork).toHaveBeenCalledTimes(1);
+    expect(shiftNetwork).toHaveBeenCalledWith('down', 120, undefined);
+  });
+
   it('injects a custom theater control into the default layout and toggles it', () => {
     const onToggleTheater = vi.fn();
     render(

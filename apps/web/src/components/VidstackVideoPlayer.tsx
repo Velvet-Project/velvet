@@ -70,7 +70,8 @@ import { useSeekThumbnailVtt } from '../hooks/useSeekThumbnailVtt';
 import { playerThumbnailEye } from '../platform/velvet/stereoEye';
 import { useIsVRHeadset } from '../modules/webxr/hooks/useVRHeadsetDetection';
 import { useDirectPlayWatchdog } from '../hooks/useDirectPlayWatchdog';
-import { useNetworkQuality } from '../hooks/useNetworkQuality';
+import { useNetworkQuality, type NetworkShiftSource } from '../hooks/useNetworkQuality';
+import type { NetworkShiftAction } from '../modules/playback/networkShift';
 import { planStreamBitrate } from '../platform/velvet/networkThroughput';
 import PlayConvertedMenuItem from './PlayConvertedMenuItem';
 import type { DirectPlayFailureReason } from '../platform/velvet/browserPlayback';
@@ -220,11 +221,8 @@ interface VidstackVideoPlayerProps {
   /** Also offer "Colors look wrong? Play converted" (HDR sent as is). */
   offerColorFix?: boolean;
   onPlayConverted?: (reason: DirectPlayFailureReason) => void;
-  /** Gives the plan owner the current element and, for HLS, access to the bandwidth estimate. */
-  onNetworkMediaChange?: (
-    video: HTMLVideoElement | null,
-    hlsBandwidth?: () => number | undefined
-  ) => void;
+  /** The caller's session for network shifts when it resolved the plan (the scene page). */
+  network?: NetworkShiftSource;
   /**
    * A range to loop from outside, a saved clip: the A-B loop starts as it, and takes
    * it again whenever its key changes. The caller seeks to it.
@@ -337,7 +335,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   offerPlayConverted = false,
   offerColorFix = false,
   onPlayConverted,
-  onNetworkMediaChange,
+  network,
   loopRequest,
   onSaveLoop,
 }) => {
@@ -483,23 +481,19 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     if (hls && hls.media === projectionVideo) return hls.bandwidthEstimate;
   }, [effectiveSource, projectionVideo]);
   const hlsBandwidth = isHlsSource ? readHlsBandwidth : undefined;
-  useEffect(() => {
-    if (!onNetworkMediaChange || !projectionVideo) return;
-    onNetworkMediaChange(projectionVideo, hlsBandwidth);
-    return () => onNetworkMediaChange(null);
-  }, [hlsBandwidth, onNetworkMediaChange, projectionVideo]);
+  // The caller's session when it resolved the plan, else this player's own (the mini player).
+  const networkSource: NetworkShiftSource | undefined =
+    network ?? (ownsPlan ? canonicalPlayback : undefined);
+  const shiftNetwork = (action: NetworkShiftAction, measuredKbps?: number) =>
+    networkSource?.shiftNetwork(action, videoElementRef.current?.currentTime ?? 0, measuredKbps);
   useNetworkQuality(projectionVideo, {
-    enabled: ownsPlan && Boolean(canonicalPlayback.plan),
-    canStepUp: canonicalPlayback.canStepUp,
-    bitrate: planStreamBitrate(canonicalPlayback.plan),
+    enabled: Boolean(networkSource?.plan),
+    canStepUp: Boolean(networkSource?.canStepUp),
+    bitrate: planStreamBitrate(networkSource?.plan),
     hlsBandwidth,
-    onDown: (measuredKbps) =>
-      canonicalPlayback.shiftNetwork(
-        'down',
-        videoElementRef.current?.currentTime ?? 0,
-        measuredKbps
-      ),
-    onUp: () => canonicalPlayback.shiftNetwork('up', videoElementRef.current?.currentTime ?? 0),
+    stepUp: networkSource?.stepUp,
+    onDown: (measuredKbps) => shiftNetwork('down', measuredKbps),
+    onUp: () => shiftNetwork('up'),
   });
   // The manual escape hatches: the caller's when it resolved the plan,
   // otherwise this player's own plan (the mini player).

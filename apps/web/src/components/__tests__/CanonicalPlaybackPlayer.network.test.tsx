@@ -12,6 +12,7 @@ import {
   type PlaybackPlan,
 } from '../../platform/velvet/canonicalScenesSdk';
 import { fakeMediaElement } from '../../test/fakeMediaElement';
+import type { NetworkShiftSource } from '../../hooks/useNetworkQuality';
 
 const scene = '00000000-0000-4000-8000-000000000042';
 const plan = (session: string, networkCap?: PlaybackPlan['networkCap']) =>
@@ -36,24 +37,33 @@ vi.mock('../../platform/velvet/canonicalScenesSdk', () => ({
 interface PlayerProps {
   src: string;
   initialPosition?: number;
-  onNetworkMediaChange?: (
-    video: HTMLVideoElement | null,
-    hlsBandwidth?: () => number | undefined
-  ) => void;
+  network?: NetworkShiftSource;
 }
 
+// Wires the caller's session to the network watcher as VidstackVideoPlayer does.
 const players = new Map<string, ReturnType<typeof fakeMediaElement>>();
-vi.mock('../VidstackVideoPlayer', () => ({
-  default: function MockPlayer({ src, initialPosition, onNetworkMediaChange }: PlayerProps) {
-    const [media] = useState(fakeMediaElement);
-    useLayoutEffect(() => {
-      players.set(src, media);
-      onNetworkMediaChange?.(media.video, src.endsWith('.m3u8') ? () => 3_200_000 : undefined);
-      return () => onNetworkMediaChange?.(null);
-    }, [media, onNetworkMediaChange, src]);
-    return <div data-testid="player" data-src={src} data-initial={initialPosition} />;
-  },
-}));
+vi.mock('../VidstackVideoPlayer', async () => {
+  const { useNetworkQuality } = await import('../../hooks/useNetworkQuality');
+  const { planStreamBitrate } = await import('../../platform/velvet/networkThroughput');
+  return {
+    default: function MockPlayer({ src, initialPosition, network }: PlayerProps) {
+      const [media] = useState(fakeMediaElement);
+      useLayoutEffect(() => {
+        players.set(src, media);
+      }, [media, src]);
+      useNetworkQuality(media.video, {
+        enabled: Boolean(network?.plan),
+        canStepUp: Boolean(network?.canStepUp),
+        bitrate: planStreamBitrate(network?.plan),
+        hlsBandwidth: src.endsWith('.m3u8') ? () => 3_200_000 : undefined,
+        stepUp: network?.stepUp,
+        onDown: (kbps) => network?.shiftNetwork('down', media.video.currentTime, kbps),
+        onUp: () => network?.shiftNetwork('up', media.video.currentTime),
+      });
+      return <div data-testid="player" data-src={src} data-initial={initialPosition} />;
+    },
+  };
+});
 
 const renderPlayer = (versionPinned = false) =>
   render(

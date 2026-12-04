@@ -1,6 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
-import { STEP_UP_AFTER_MS, STEP_UP_LOCKOUT_MS } from '../modules/playback/networkShift';
+import {
+  STEP_UP_AFTER_MS,
+  STEP_UP_LOCKOUT_MS,
+  type NetworkShiftAction,
+} from '../modules/playback/networkShift';
 import {
   bufferedEndAt,
   bufferedGrowthKbps,
@@ -8,6 +12,22 @@ import {
   type BufferedSample,
 } from '../platform/velvet/networkThroughput';
 import { useBufferingDetector } from './useBufferingDetector';
+
+/** When the last step up was asked for, and whether buffering soon after it ended step-ups. */
+export interface NetworkStepUp {
+  at?: number;
+  locked: boolean;
+}
+
+/** The session a player's network shifts go to, as useCanonicalPlaybackSource returns it. */
+export interface NetworkShiftSource {
+  plan: { rendition?: { bitrate?: number }; networkCap?: { bitrate: number } } | null;
+  canStepUp: boolean;
+  /** Asks for a new session at the position in seconds. */
+  shiftNetwork: (action: NetworkShiftAction, position: number, measuredKbps?: number) => unknown;
+  /** Step-up state that outlives the player, which remounts for each session. */
+  stepUp?: RefObject<NetworkStepUp>;
+}
 
 const SAMPLE_MS = 1_000;
 const SAMPLE_WINDOW_MS = 10_000;
@@ -21,6 +41,8 @@ interface NetworkQualityOptions {
   bitrate: number;
   /** hls.js's current bandwidth estimate in bits/s, supplied only for hls.js playback. */
   hlsBandwidth?: () => number | undefined;
+  /** Step-up state that outlives this hook, as through a player remount; else its own. */
+  stepUp?: RefObject<NetworkStepUp>;
   onDown: (measuredKbps?: number) => void;
   onUp: () => void;
 }
@@ -37,7 +59,8 @@ export function useNetworkQuality(
   }, [options]);
 
   // Keep the lockout through source and media element changes within this playback.
-  const stepUp = useRef<{ at?: number; locked: boolean }>({ locked: false });
+  const ownStepUp = useRef<NetworkStepUp>({ locked: false });
+  const stepUp = options.stepUp ?? ownStepUp;
   const detectorCallbacks = useRef<{ onWait: () => void; onBuffering: () => void } | null>(null);
 
   useEffect(() => {
@@ -125,7 +148,7 @@ export function useNetworkQuality(
       for (const [name, listener] of listeners) video.removeEventListener(name, listener);
       detectorCallbacks.current = null;
     };
-  }, [bitrate, canStepUp, enabled, video]);
+  }, [bitrate, canStepUp, enabled, stepUp, video]);
 
   useBufferingDetector(video, {
     enabled,
