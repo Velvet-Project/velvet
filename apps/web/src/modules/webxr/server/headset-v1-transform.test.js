@@ -100,6 +100,19 @@ describe('toV1Card', () => {
 });
 
 describe('toV1Panel', () => {
+  it('lists the whole cast on the panel, while a card keeps five', () => {
+    const details = fixtureSceneDetails();
+    details.summary.performers = Array.from({ length: 7 }, (_, i) => ({
+      id: `p${i}`,
+      name: `P${i}`,
+      extra: 1,
+    }));
+    expect(toV1Panel(details, {}).scene.performers).toEqual(
+      Array.from({ length: 7 }, (_, i) => ({ id: `p${i}`, name: `P${i}` }))
+    );
+    expect(toV1Card(details.summary).performers).toHaveLength(5);
+  });
+
   it('swaps eyes for a right-first fisheye scene', () => {
     const panel = toV1Panel(
       fixtureSceneDetails({ projection: 'fisheye_200', eyeOrder: 'right_first' }),
@@ -174,6 +187,7 @@ describe('toV1Play', () => {
     expect(hls.length).toBeGreaterThan(0);
     for (const source of hls) expect(source.url).toContain('/quest3/master.m3u8');
     expect(play.events).toContain('/heresphere/e/');
+    expect(play.quality).toEqual(toV1Panel(fixtureSceneDetails(), {}).qualities[0]);
   });
 
   it('names the chosen rendition in every source url', () => {
@@ -184,5 +198,15 @@ describe('toV1Play', () => {
     const play = toV1Play(details, { access, limits: QUEST3_LIMITS, qualityId: 'r-small' });
     expect(play.sources.length).toBeGreaterThan(0);
     for (const source of play.sources) expect(source.url).toContain('/r-small/');
+    expect(play.quality).toEqual({ id: 'r-small', label: '4K', width: 3840, height: 1920 });
+  });
+
+  it('keeps the events URL it is given instead of making one', () => {
+    const play = toV1Play(fixtureSceneDetails(), {
+      access,
+      limits: QUEST3_LIMITS,
+      events: '/kept',
+    });
+    expect(play.events).toBe('/kept');
   });
 });

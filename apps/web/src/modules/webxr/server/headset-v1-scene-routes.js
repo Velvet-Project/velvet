@@ -2,6 +2,7 @@
 // writes (favorite, studio follow, Continue Watching, history) and handoff to an external player.
 // All act as the session. Mounted by headset-api-routes.js, whose error handler answers the
 // errors thrown here.
+import { DEOVR_MEDIA_GRANT_TTL_MS } from './deovr-protocol-routes.js';
 import { createHeadsetLibrary, quietly } from './headset-library.js';
 import { createHeadsetMediaAccess, verifyHeadsetGrant } from './headset-media-access.js';
 import { HEADSET_EVENT, createPlaybackEventPlanner } from './headset-playback-events.js';
@@ -16,6 +17,10 @@ import { toV1Panel, toV1Play } from './headset-v1-transform.js';
 
 // Where the Hub posts playback events; each URL ends in a grant for one scene's events.
 export const HEADSET_EVENTS_PATH = '/api/headset/v1/events';
+// A viewing's events grant lasts the grants' 6-hour cap: they open no media, and a long pause or
+// a quality switch keeps one viewing (one counted play).
+export const HEADSET_VIEWING_LIFETIME_MS = DEOVR_MEDIA_GRANT_TTL_MS;
+const VIEWING_MAX = 4096;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // Core's external playback handle.
 const HANDOFF_ID = /^[a-f0-9]{32}$/;
@@ -50,11 +55,14 @@ const uuidParam = (req, name) => {
   return value;
 };
 
-/** The play body's measured limits and chosen quality; null when any part is invalid. */
+/** The play body's measured limits, chosen quality and viewing; null when any part is invalid. */
 function readPlayBody(body) {
   if (!isObject(body) || !isObject(body.limits)) return null;
-  const { quality } = body;
+  const { quality, viewing } = body;
   if (quality !== undefined && !(typeof quality === 'string' && UUID.test(quality))) return null;
+  if (viewing !== undefined && !(typeof viewing === 'string' && viewing.length <= VIEWING_MAX)) {
+    return null;
+  }
   const { maxWidth, maxHeight, videoCodecs, maxHevcLevel } = body.limits;
   if (!isInteger(maxWidth, 1, MAX_DIMENSION) || !isInteger(maxHeight, 1, MAX_DIMENSION)) {
     return null;
@@ -69,6 +77,7 @@ function readPlayBody(body) {
   if (maxHevcLevel !== undefined && !isInteger(maxHevcLevel, 0, MAX_HEVC_LEVEL)) return null;
   return {
     qualityId: quality || '',
+    viewing: viewing || '',
     limits: {
       maxWidth,
       maxHeight,
@@ -136,6 +145,31 @@ export function mountHeadsetSceneRoutes(
     );
     const position = Number(point?.positionMs);
     return point && Number.isFinite(position) && position >= 0 ? position : null;
+  };
+
+  // This viewing's events URL from its first play, kept while it is still this session's own
+  // grant for this scene and account; '' otherwise, so a fresh one is issued.
+  const ownViewing = async (req, viewing, sceneId) => {
+    const prefix = `${HEADSET_EVENTS_PATH}/`;
+    if (!viewing.startsWith(prefix)) return '';
+    const verified = await verifyHeadsetGrant({
+      grants,
+      identity,
+      req,
+      grant: viewing.slice(prefix.length),
+      protocol: 'hub',
+      use: 'events',
+    });
+    const claims = verified.status === 'ok' ? verified.claims : null;
+    const viewer = viewerOf(req);
+    const own =
+      claims &&
+      !claims.tokenId &&
+      claims.sceneId === sceneId &&
+      String(claims.userId) === viewer.userId &&
+      claims.session === viewer.session &&
+      claims.accountId === req.headset.accountId;
+    return own ? viewing : '';
   };
 
   // Whether the owner follows a studio (a studio favorite); null when it cannot be read.
@@ -215,13 +249,19 @@ export function mountHeadsetSceneRoutes(
         user: { userId: viewer.userId, tokenId: '', accountId },
         session: viewer.session,
         eventsPath: canWrite(req) ? HEADSET_EVENTS_PATH : '',
+        eventsLifetimeMs: HEADSET_VIEWING_LIFETIME_MS,
       });
+      const events =
+        playable && canWrite(req) && body.viewing
+          ? await ownViewing(req, body.viewing, details.scene.id)
+          : '';
       const play = playable
         ? toV1Play(details, {
             access,
             limits: body.limits,
             qualityId: body.qualityId,
             resumeMs: await resumeOf(req, details.scene.id),
+            events,
           })
         : null;
       if (!play)
@@ -281,7 +321,8 @@ export function mountHeadsetSceneRoutes(
         !claims ||
         claims.tokenId ||
         String(claims.userId) !== viewer.userId ||
-        claims.session !== viewer.session
+        claims.session !== viewer.session ||
+        claims.accountId !== req.headset.accountId
       ) {
         throw httpError(404);
       }

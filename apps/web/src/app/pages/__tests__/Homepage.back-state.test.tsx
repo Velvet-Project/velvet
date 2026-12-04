@@ -55,7 +55,8 @@ vi.mock('../../../hooks/useFavorites', () => ({
   useFavorites: () => ({ favoritePerformers: [] }),
 }));
 
-vi.mock('../../../utils/recommendations', () => ({
+vi.mock('../../../utils/recommendationScoring', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../utils/recommendationScoring')>()),
   buildHomepageFeed: () => buildFeedItems(),
 }));
 

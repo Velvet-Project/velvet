@@ -7,6 +7,12 @@ import {
   headsetSceneBlocked,
   headsetSceneInCategory,
 } from './headset-account-filters.js';
+import {
+  headsetHomeInput,
+  headsetHomeRails,
+  headsetHomeVrFilter,
+  readHomeFeedBody,
+} from './headset-home-feed.js';
 import { createHeadsetLibrary, headsetPersonalizationOn, quietly } from './headset-library.js';
 import { HeadsetRenewalUnavailableError, HeadsetSignedOutError } from './headset-session-core.js';
 import {
@@ -200,7 +206,10 @@ const withCard = (scene, enrichment) =>
   scene ? { ...scene, card: cardOf(scene, enrichment) } : scene;
 
 // Lists, Home, directories, search and suggestions (SH-04, SH-12, SH-13, SH-16/17, SH-21).
-export function mountHeadsetBrowseRoutes(router, { logger = console } = {}) {
+export function mountHeadsetBrowseRoutes(
+  router,
+  { logger = console, now = () => Date.now() } = {}
+) {
   const handle = (answer) => async (req, res, next) => {
     try {
       return res.json(await answer(req, browseReads(req, logger)));
@@ -365,6 +374,8 @@ export function mountHeadsetBrowseRoutes(router, { logger = console } = {}) {
       );
       return {
         items: (page.items || []).map(entityRow),
+        // Every entity the filters keep (Core's CatalogEntityDirectory.total); null when not a number.
+        total: Number.isFinite(page.total) ? page.total : null,
         nextCursor: page.nextCursor ? encodeV1Cursor({ c: page.nextCursor, s: 0 }) : null,
       };
     })
@@ -429,69 +440,86 @@ export function mountHeadsetBrowseRoutes(router, { logger = console } = {}) {
   );
 
   /**
-   * The Core reads Web's Home makes, keyed by the home-feed fixture's input names. The Hub maps
-   * them to those inputs as homeFeed.ts does. Every read but the catalog is soft: null on failure.
+   * The Core reads Web's Home makes (homeFeed.ts, useHomepageFeed.ts), raw. Every read but the
+   * catalog is soft: null on failure. `video` is Core's VR choice, '' for all.
    */
+  const homeReads = async (reads, video) => {
+    const { catalog, owner } = reads;
+    const soft = (read) => (owner ? quietly(read) : Promise.resolve(null));
+    const [libraryId, category, preferences, visual, libraryPath] = await Promise.all([
+      catalog.getLibraryId(),
+      reads.category(),
+      reads.preferences(),
+      reads.visual(),
+      reads.libraryPath(),
+    ]);
+    const chosen = { ...(video ? { video } : {}), ...(category ? { category } : {}) };
+    const favoritesOf = async () => {
+      const [performers, studios, tags, scenes] = await Promise.all([
+        ...['performers', 'studios', 'tags'].map((kind) =>
+          soft(() => owner.json(`/api/v1/favorites/${kind}`))
+        ),
+        soft(() => owner.json(`${libraryPath}/favorites?limit=${HOME.favoriteScenes}`)),
+      ]);
+      if (![performers, studios, tags, scenes].every(Boolean)) return null;
+      return { performers, studios, tags, scenes };
+    };
+    // Web's Home reads the account's own candidates only in account mode, and the library's
+    // when those cannot be read.
+    const recommendations = async () => {
+      const read = (personal) =>
+        quietly(() =>
+          catalog.listRecommendationPage({
+            personal,
+            seed: HOME.seed,
+            limit: HOME.candidates,
+            ...chosen,
+          })
+        );
+      const personal = preferences?.value?.recommendationMode === 'account';
+      return (personal && (await read(true))) || read(false);
+    };
+    const [latest, candidates, history, directory, favorites, feedback, continuing] =
+      await Promise.all([
+        catalog.listScenePage({ sort: 'created_at', limit: HOME.catalog, ...chosen }),
+        recommendations(),
+        soft(() => owner.json('/api/v1/history')),
+        quietly(() =>
+          catalog.listEntityDirectoryPage('performer', {
+            sort: 'created_at',
+            limit: HOME.directory,
+            ...chosen,
+          })
+        ),
+        favoritesOf(),
+        soft(() => owner.json('/api/v1/account/recommendation-feedback')),
+        reads.continuePage(),
+      ]);
+    return {
+      libraryId,
+      preferences,
+      visual,
+      latest,
+      candidates,
+      history,
+      directory,
+      favorites,
+      feedback,
+      continuing,
+    };
+  };
+
+  // Home's raw reads, keyed by the home-feed fixture's input names; /home/feed composes them.
   router.get(
     '/home',
     handle(async (req, reads) => {
       const { video } = listFilters({ video: req.query.video });
-      const { catalog, owner } = reads;
-      const soft = (read) => (owner ? quietly(read) : Promise.resolve(null));
-      const [libraryId, category, preferences, visual, libraryPath] = await Promise.all([
-        catalog.getLibraryId(),
-        reads.category(),
-        reads.preferences(),
-        reads.visual(),
-        reads.libraryPath(),
-      ]);
-      const chosen = { ...(video ? { video } : {}), ...(category ? { category } : {}) };
-      const favoritesOf = async () => {
-        const [performers, studios, tags, scenes] = await Promise.all([
-          ...['performers', 'studios', 'tags'].map((kind) =>
-            soft(() => owner.json(`/api/v1/favorites/${kind}`))
-          ),
-          soft(() => owner.json(`${libraryPath}/favorites?limit=${HOME.favoriteScenes}`)),
-        ]);
-        if (![performers, studios, tags, scenes].every(Boolean)) return null;
-        return { performers, studios, tags, scenes };
-      };
-      // Web's Home reads the account's own candidates only in account mode, and the library's
-      // when those cannot be read.
-      const recommendations = async () => {
-        const read = (personal) =>
-          quietly(() =>
-            catalog.listRecommendationPage({
-              personal,
-              seed: HOME.seed,
-              limit: HOME.candidates,
-              ...chosen,
-            })
-          );
-        const personal = preferences?.value?.recommendationMode === 'account';
-        return (personal && (await read(true))) || read(false);
-      };
-      const [latest, candidates, history, directory, favorites, feedback, continuing, enrichment] =
-        await Promise.all([
-          catalog.listScenePage({ sort: 'created_at', limit: HOME.catalog, ...chosen }),
-          recommendations(),
-          soft(() => owner.json('/api/v1/history')),
-          quietly(() =>
-            catalog.listEntityDirectoryPage('performer', {
-              sort: 'created_at',
-              limit: HOME.directory,
-              ...chosen,
-            })
-          ),
-          favoritesOf(),
-          soft(() => owner.json('/api/v1/account/recommendation-feedback')),
-          reads.continuePage(),
-          reads.enrichment(),
-        ]);
+      const [home, enrichment] = await Promise.all([homeReads(reads, video), reads.enrichment()]);
+      const { preferences, visual, latest, candidates, history, directory, favorites } = home;
       const sceneRows = (rows) =>
         (rows || []).map((row) => ({ ...row, scene: withCard(row.scene, enrichment) }));
       return {
-        libraryId,
+        libraryId: home.libraryId,
         catalog: (latest.items || []).map((scene) => withCard(scene, enrichment)),
         candidates: candidates ? sceneRows(candidates.items) : null,
         extra: [],
@@ -505,11 +533,67 @@ export function mountHeadsetBrowseRoutes(router, { logger = console } = {}) {
               scenes: sceneRows(favorites.scenes.items),
             }
           : null,
-        feedback: feedback ? feedback.items || [] : null,
-        continueWatching: continuing ? sceneRows(continuing.items) : null,
+        feedback: home.feedback ? home.feedback.items || [] : null,
+        continueWatching: home.continuing ? sceneRows(home.continuing.items) : null,
         settings:
           preferences && visual ? { preferences: preferences.value, visual: visual.value } : null,
       };
+    })
+  );
+
+  // Home composed as Web composes it (headset-home-feed.js), for this headset's exposure and
+  // delivered cards. Nothing from the body is kept.
+  router.post(
+    '/home/feed',
+    handle(async (req, reads) => {
+      const hub = readHomeFeedBody(req.body, now());
+      if (!hub) throw httpError(400);
+      const { video: chosen } = listFilters({ video: req.query.video });
+      const { vrFilter, video } = headsetHomeVrFilter(chosen, (await reads.visual())?.value);
+      const [home, enrichment] = await Promise.all([homeReads(reads, video), reads.enrichment()]);
+      // Continue rows joined with their scenes' list items, as the continue list is.
+      const rows = (home.continuing?.items || []).filter((row) => row?.scene?.id);
+      const joined = rows.length
+        ? (await quietly(() => reads.catalog.listScenesByIds(rows.map((row) => row.scene.id)))) ||
+          []
+        : [];
+      const joinedById = new Map(joined.map((scene) => [scene.id, scene]));
+      const continuing = rows.flatMap((row) =>
+        joinedById.has(row.scene.id) ? [{ ...row, scene: joinedById.get(row.scene.id) }] : []
+      );
+      const coreScenes = new Map(
+        [
+          ...(home.latest.items || []),
+          ...(home.candidates?.items || []).map((row) => row?.scene),
+          ...joined,
+        ]
+          .filter((scene) => scene?.id)
+          .map((scene) => [scene.id, scene])
+      );
+      const composed = headsetHomeInput(
+        {
+          libraryId: home.libraryId,
+          preferences: home.preferences?.value ?? null,
+          visual: home.visual?.value ?? null,
+          catalog: home.latest.items || [],
+          candidates: home.candidates?.items || [],
+          history: home.history?.items || [],
+          directory: home.directory?.items || [],
+          favorites: home.favorites && {
+            performers: home.favorites.performers.items || [],
+            studios: home.favorites.studios.items || [],
+            tags: home.favorites.tags.items || [],
+          },
+          favoriteScenes: enrichment.favorites,
+          feedback: home.feedback?.items || [],
+          continuing,
+        },
+        { ...hub, vrFilter }
+      );
+      return headsetHomeRails(composed, (scene) => {
+        const item = coreScenes.get(scene.id);
+        return item ? cardOf(item, enrichment) : null;
+      });
     })
   );
 }

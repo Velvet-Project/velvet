@@ -18,6 +18,8 @@ export function createHeadsetMediaAccess({
   navigate = (url) => url,
   // Where this protocol takes playback events (HereSphere: /heresphere/e); none without it.
   eventsPath = '',
+  // An events grant's lifetime; 0 keeps the scene's.
+  eventsLifetimeMs = 0,
 }) {
   const { userId, tokenId = '', credential = '', accountId = '' } = user;
   const root = String(baseUrl || '').replace(/\/$/, '');
@@ -32,11 +34,11 @@ export function createHeadsetMediaAccess({
       accountId: tokenId ? '' : accountId,
       ...claims,
     });
-  const sceneGrant = (sceneId, { durationMs = 0 } = {}, delivery = null) =>
+  const sceneGrant = (sceneId, { durationMs = 0 } = {}, delivery = null, lifetimeMs = 0) =>
     grantFor({
       sceneId,
       delivery,
-      lifetimeMs: Number(durationMs || 0) + HEADSET_SCENE_GRANT_SLACK_MS,
+      lifetimeMs: lifetimeMs || Number(durationMs || 0) + HEADSET_SCENE_GRANT_SLACK_MS,
     });
   const sceneMedia = (sceneId, options, delivery) =>
     `${media}/m/${sceneGrant(sceneId, options, delivery)}`;
@@ -76,10 +78,15 @@ export function createHeadsetMediaAccess({
     // The event server: a grant for this scene's events only, sealing Core's length for it.
     playbackEvents: (sceneId, options = {}) =>
       eventsPath
-        ? `${root}${eventsPath}/${sceneGrant(sceneId, options, {
-            kind: HEADSET_EVENTS_DELIVERY,
-            durationMs: Math.max(0, Math.round(Number(options.durationMs) || 0)),
-          })}`
+        ? `${root}${eventsPath}/${sceneGrant(
+            sceneId,
+            options,
+            {
+              kind: HEADSET_EVENTS_DELIVERY,
+              durationMs: Math.max(0, Math.round(Number(options.durationMs) || 0)),
+            },
+            eventsLifetimeMs
+          )}`
         : null,
   };
 }

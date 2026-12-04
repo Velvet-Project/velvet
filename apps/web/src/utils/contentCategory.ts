@@ -1,8 +1,8 @@
 import type { ContentFilter, VRFilter } from '../types/filters';
-import { nameMatchKeyWords } from '../platform/velvet/nameMatchKey';
+import { nameMatchKeyWords } from '../platform/velvet/nameMatchKey.ts';
 
 const debugLog = (...args: unknown[]) => {
-  if (import.meta.env.DEV) {
+  if (import.meta.env?.DEV) {
     console.log(...args);
   }
 };

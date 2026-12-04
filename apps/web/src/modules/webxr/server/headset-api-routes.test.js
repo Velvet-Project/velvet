@@ -584,6 +584,7 @@ describe('/api/headset/v1 browse', () => {
     const first = await getJson('/directories/performer?video=vr&sort=recent');
     expect(first.status).toBe(200);
     expect(first.body.items).toHaveLength(24);
+    expect(first.body.total).toBe(30);
     expect(first.body.items[1]).toEqual({
       id: fixtureUuid(901),
       name: 'performer 1',
@@ -606,6 +607,19 @@ describe('/api/headset/v1 browse', () => {
     });
     expect(tags.body.items).toHaveLength(6);
     expect(tags.body.nextCursor).toBeNull();
+    expect(tags.body.total).toBe(30);
+  });
+
+  it('answers total null when Core gives no finite total', async () => {
+    await start();
+    const real = api.catalog.listEntityDirectoryPage;
+    api.catalog.listEntityDirectoryPage = async (...args) => ({
+      ...(await real(...args)),
+      total: undefined,
+    });
+    const response = await getJson('/directories/performer');
+    expect(response.status).toBe(200);
+    expect(response.body.total).toBeNull();
   });
 
   it('answers 409 cursor_expired and maps a Core 403 to 404', async () => {
@@ -1075,6 +1089,121 @@ describe('/api/headset/v1 scenes, playback and personal writes', () => {
     expect(fixture.owner.writes()).toEqual([]);
   });
 
+  // The session id inside express-session's signed cookie (`s:<id>.<signature>`).
+  const sessionIdOf = (who) =>
+    decodeURIComponent(who.slice(who.indexOf('=') + 1))
+      .slice(2)
+      .split('.')[0];
+  const expiresIn = (grant) =>
+    JSON.parse(Buffer.from(grant.split('.')[0], 'base64url').toString('utf8')).e * 1000 -
+    Date.now();
+
+  it('refuses an events grant issued for another account, writing nothing', async () => {
+    await start();
+    const grant = api.grants.issue({
+      userId: 'user-1',
+      session: sessionIdOf(cookie),
+      accountId: 'acct-other',
+      sceneId,
+      delivery: { kind: 'events', durationMs: 60_000 },
+    });
+    expect(await call('POST', `/events/${grant}`, { type: 'start', positionMs: 0 })).toMatchObject({
+      status: 404,
+      body: { error: 'not_found' },
+    });
+    expect(fixture.owner.writes()).toEqual([]);
+  });
+
+  it('names the quality it plays, and keeps one events grant for the whole viewing', async () => {
+    let clock = Date.parse('2026-12-04T12:00:00Z');
+    await start({ now: () => clock });
+    const panel = (await call('GET', `/scenes/${sceneId}`)).body;
+    const first = (await call('POST', `/scenes/${sceneId}/play`, { limits: QUEST3_LIMITS })).body;
+    expect(first.quality).toEqual(panel.qualities[0]);
+    expect((await call('POST', eventsOf(first), { type: 'start', positionMs: 0 })).status).toBe(
+      204
+    );
+    clock += 60_000;
+    const again = (
+      await call('POST', `/scenes/${sceneId}/play`, {
+        limits: QUEST3_LIMITS,
+        quality: panel.qualities.at(-1).id,
+        viewing: first.events,
+      })
+    ).body;
+    expect(again.quality).toEqual(panel.qualities.at(-1));
+    expect(again.events).toBe(first.events);
+    expect(
+      (await call('POST', eventsOf(again), { type: 'start', positionMs: 30_000 })).status
+    ).toBe(204);
+    expect(fixture.owner.state.history.reduce((sum, entry) => sum + entry.plays, 0)).toBe(1);
+  });
+
+  it('issues a fresh events grant unless the viewing is this session’s own for this scene', async () => {
+    await start({}, { mediaBytes: true });
+    const first = (await call('POST', `/scenes/${sceneId}/play`, { limits: QUEST3_LIMITS })).body;
+    const eventsWith = async (viewing, who = cookie) =>
+      (await call('POST', `/scenes/${sceneId}/play`, { limits: QUEST3_LIMITS, viewing }, who)).body
+        .events;
+    const otherScene = `/api/headset/v1/events/${api.grants.issue({
+      userId: 'user-1',
+      session: sessionIdOf(cookie),
+      accountId: 'acct-1',
+      sceneId: missingId,
+      delivery: { kind: 'events', durationMs: 60_000 },
+    })}`;
+    const grantFor = (overrides) =>
+      `/api/headset/v1/events/${api.grants.issue({
+        userId: 'user-1',
+        session: sessionIdOf(cookie),
+        accountId: 'acct-1',
+        sceneId,
+        delivery: { kind: 'events', durationMs: 60_000 },
+        ...overrides,
+      })}`;
+    // Built the same way as the refused ones, so only the scene or account differs.
+    const sameScene = grantFor({});
+    const otherAccount = grantFor({ accountId: 'acct-other' });
+    expect(await eventsWith(sameScene)).toBe(sameScene);
+    const media = `/api/headset/v1/events/${first.sources[0].url.split('/')[3]}`;
+    for (const viewing of [
+      otherAccount,
+      otherScene,
+      media,
+      'not-an-events-url',
+      '/api/headset/v1/events/nope',
+    ]) {
+      const events = await eventsWith(viewing);
+      expect(events).not.toBe(viewing);
+      expect(events.startsWith('/api/headset/v1/events/')).toBe(true);
+    }
+    // The same user signed in again is another session.
+    expect(await eventsWith(first.events, await api.login())).not.toBe(first.events);
+    expect(
+      await call('POST', `/scenes/${sceneId}/play`, { limits: QUEST3_LIMITS, viewing: 42 })
+    ).toMatchObject({ status: 400, body: { error: 'invalid_request' } });
+  });
+
+  it('falls back to the largest rendition for an unknown quality id, and names it', async () => {
+    await start();
+    const panel = (await call('GET', `/scenes/${sceneId}`)).body;
+    const play = (
+      await call('POST', `/scenes/${sceneId}/play`, {
+        limits: QUEST3_LIMITS,
+        quality: fixtureUuid(999),
+      })
+    ).body;
+    expect(panel.qualities.some((quality) => quality.id === fixtureUuid(999))).toBe(false);
+    expect(play.quality).toEqual(panel.qualities[0]);
+  });
+
+  it('keeps a viewing’s events grant for 6 hours, past its media grants', async () => {
+    await start();
+    const play = (await call('POST', `/scenes/${sceneId}/play`, { limits: QUEST3_LIMITS })).body;
+    expect(expiresIn(play.events.split('/').at(-1))).toBeGreaterThan(6 * 60 * 60 * 1000 - 60_000);
+    expect(expiresIn(play.sources[0].url.split('/')[3])).toBeLessThan(2 * 60 * 60 * 1000);
+  });
+
   it('adds and removes a favorite, and names why one was not saved', async () => {
     await start();
     expect(await call('PUT', `/scenes/${sceneId}/favorite`)).toMatchObject({
@@ -1246,5 +1375,213 @@ describe('/api/headset/v1 scenes, playback and personal writes', () => {
     }));
     const response = await call('PUT', `/scenes/${sceneId}/favorite`);
     expect(response).toMatchObject({ status: 401, body: { error: 'signed_out' } });
+  });
+});
+
+describe('/api/headset/v1 home feed', () => {
+  const T = Date.parse('2026-12-04T12:00:00Z');
+  const CARD_KEYS = [
+    'durationMs',
+    'favorite',
+    'id',
+    'image',
+    'performers',
+    'problem',
+    'progress',
+    'quality',
+    'releaseDate',
+    'studio',
+    'title',
+    'vr',
+  ];
+  let api;
+  let fixture;
+  let cookie;
+  // Core list items name their library; the shared fixture items do not.
+  const inLibrary = (scene) => (scene ? { ...scene, libraryId: 'lib' } : scene);
+  const libraryCatalog = (catalog) => ({
+    ...catalog,
+    listScenePage: async (params) => {
+      const page = await catalog.listScenePage(params);
+      return { ...page, items: page.items.map(inLibrary) };
+    },
+    listRecommendationPage: async (params) => {
+      const page = await catalog.listRecommendationPage(params);
+      return { ...page, items: page.items.map((row) => ({ ...row, scene: inLibrary(row.scene) })) };
+    },
+    listScenesByIds: async (ids) => (await catalog.listScenesByIds(ids)).map(inLibrary),
+  });
+  const start = async ({ authDisabled = false } = {}) => {
+    fixture = createHeadsetFixture();
+    api = await startHeadsetApiServer(fixture, {
+      authDisabled,
+      now: () => T,
+      sessionCore: {
+        forRequest: vi.fn(async () => ({
+          catalog: libraryCatalog(headsetApiCatalog(fixture)),
+          owner: authDisabled ? null : { json: (path) => fixture.owner.json(SESSION_OWNER, path) },
+          ownerRequest: authDisabled ? null : sessionOwnerRequest(fixture.owner),
+          accountId: authDisabled ? '' : 'acct-1',
+        })),
+      },
+    });
+    cookie = await api.login();
+  };
+  const feed = async (body = {}, query = '') => {
+    const response = await fetch(`${api.origin}/api/headset/v1/home/feed${query}`, {
+      method: 'POST',
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const text = await response.text();
+    return { status: response.status, body: text ? JSON.parse(text) : null, text };
+  };
+  const resumeAt = (id) =>
+    fixture.owner.request(
+      SESSION_OWNER,
+      `/api/v1/libraries/lib/scenes/${id}/resume?clearGeneration=0`,
+      { method: 'PUT', body: { positionMs: 15_000, durationMs: 60_000 } }
+    );
+  const feedIds = (body) =>
+    body.rails
+      .filter((rail) => rail.key.startsWith('feed:'))
+      .flatMap((rail) => rail.items.map((card) => card.id));
+  afterEach(async () => {
+    await api?.close();
+    api = null;
+  });
+
+  it('composes Home as Web does: Continue, the featured performer, then the feed', async () => {
+    await start();
+    await resumeAt(fixtureUuid(9));
+    fixture.owner.state.entityFavorites.performers.set(fixtureUuid(800), { name: 'Performer 0' });
+    const { status, body, text } = await feed();
+    expect(status).toBe(200);
+    expect(text).not.toContain('session-token');
+    const [continuing, performer, ...sections] = body.rails;
+    expect(continuing).toMatchObject({
+      key: 'continue',
+      kind: 'continue',
+      title: 'Continue Watching',
+      name: null,
+    });
+    expect(continuing.items).toEqual([
+      expect.objectContaining({ id: fixtureUuid(9), progress: 0.25 }),
+    ]);
+    expect(performer).toMatchObject({
+      key: 'performer',
+      kind: 'favorite_performer',
+      title: 'Because you liked Performer 0',
+      name: 'Performer 0',
+    });
+    expect(performer.items).toHaveLength(8);
+    expect(performer.items.every((card) => card.performers[0].id === fixtureUuid(800))).toBe(true);
+    expect(sections.length).toBeGreaterThan(0);
+    expect(sections.every((rail) => rail.key.startsWith('feed:') && rail.title)).toBe(true);
+    expect(new Set(body.rails.map((rail) => rail.key)).size).toBe(body.rails.length);
+    for (const rail of body.rails) {
+      for (const card of rail.items) expect(Object.keys(card).sort()).toEqual(CARD_KEYS);
+    }
+    const shown = new Set(feedIds(body));
+    expect(performer.items.some((card) => shown.has(card.id))).toBe(false);
+    expect(body.performers).toHaveLength(30);
+    expect(body.performers[1]).toEqual({
+      id: fixtureUuid(901),
+      name: 'performer 1',
+      image: '/api/v1/entities/1/art',
+    });
+  });
+
+  it.each([
+    ['a list', []],
+    ['an exposure key that is not a scene id', { exposure: { nope: 1 } }],
+    [
+      'too many delivered cards',
+      { delivered: Array.from({ length: 151 }, (_, i) => fixtureUuid(i)) },
+    ],
+    ['an unknown session mode', { sessionMode: 'incognito' }],
+    ['a clock that is not a time', { now: 'soon' }],
+  ])('answers 400 for a body with %s', async (_name, body) => {
+    await start();
+    expect(await feed(body)).toMatchObject({ status: 400, body: { error: 'invalid_request' } });
+  });
+
+  it('answers 400 for an unknown video choice', async () => {
+    await start();
+    expect(await feed({}, '?video=3d')).toMatchObject({ status: 400 });
+    expect(await feed({}, '?video=toString')).toMatchObject({
+      status: 400,
+      body: { error: 'invalid_request' },
+    });
+  });
+
+  it('shows no Continue, no featured performer and no repeat control with personalization off', async () => {
+    await start();
+    fixture.owner.state.mode = 'off';
+    await resumeAt(fixtureUuid(9));
+    fixture.owner.state.entityFavorites.performers.set(fixtureUuid(800), { name: 'Performer 0' });
+    const plain = (await feed()).body;
+    expect(plain.rails.every((rail) => rail.key.startsWith('feed:'))).toBe(true);
+    const first = feedIds(plain)[0];
+    expect(feedIds((await feed({ now: T, exposure: { [first]: T - 1000 } })).body)).toEqual(
+      feedIds(plain)
+    );
+  });
+
+  it('applies the account’s content category and blocked content to every rail', async () => {
+    await start();
+    fixture.owner.state.visual = {
+      contentCategory: 'straight',
+      excludedEntities: { studios: [{ id: fixtureUuid(850), name: 'Studio 0' }] },
+    };
+    await resumeAt(fixtureUuid(9));
+    await resumeAt(fixtureUuid(10));
+    const { status, body } = await feed();
+    expect(status).toBe(200);
+    expect(api.catalog.listScenePage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ category: 'straight' })
+    );
+    expect(body.rails[0].items.map((card) => card.id)).toEqual([fixtureUuid(9)]);
+    expect(
+      body.rails.flatMap((rail) => rail.items).some((card) => card.studio?.id === fixtureUuid(850))
+    ).toBe(false);
+  });
+
+  it('moves cards this headset has seen after unseen ones, on the server’s clock', async () => {
+    await start();
+    const first = feedIds((await feed({ now: T })).body)[0];
+    const behind = T - 3 * 60 * 60 * 1000;
+    const seen = feedIds((await feed({ now: behind, exposure: { [first]: behind - 1000 } })).body);
+    expect(seen[0]).not.toBe(first);
+    expect(seen).toContain(first);
+    // Read on the server's clock, the same time is over two hours old and no longer counts.
+    expect(feedIds((await feed({ exposure: { [first]: behind - 1000 } })).body)[0]).toBe(first);
+  });
+
+  it('keeps the cards a headset already showed in their places', async () => {
+    await start();
+    const kept = feedIds((await feed()).body).at(-1);
+    expect(feedIds((await feed({ delivered: [kept] })).body)[0]).toBe(kept);
+  });
+
+  it('reads Core under the request’s video choice, else the account’s VR filter', async () => {
+    await start();
+    fixture.owner.state.visual = { vrFilter: 'vr-only' };
+    await feed();
+    expect(api.catalog.listScenePage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ video: 'vr' })
+    );
+    await feed({}, '?video=flat');
+    expect(api.catalog.listScenePage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ video: 'flat' })
+    );
+  });
+
+  it('answers Home from the catalog alone with authentication off', async () => {
+    await start({ authDisabled: true });
+    const { status, body } = await feed();
+    expect(status).toBe(200);
+    expect(body.rails.length).toBeGreaterThan(0);
+    expect(body.rails.every((rail) => rail.key.startsWith('feed:'))).toBe(true);
   });
 });

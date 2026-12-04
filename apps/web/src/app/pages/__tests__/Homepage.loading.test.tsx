@@ -64,8 +64,8 @@ vi.mock('../../context/SettingsProvider', () => ({
 vi.mock('../../../hooks/useFavorites', () => ({
   useFavorites: () => ({ favoritePerformers: [] }),
 }));
-vi.mock('../../../utils/recommendations', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../utils/recommendations')>()),
+vi.mock('../../../utils/recommendationScoring', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../utils/recommendationScoring')>()),
   buildHomepageFeed: () =>
     Array.from({ length: 8 }, (_, index) => ({ id: `scene-${index}`, title: `Old ${index}` })),
 }));

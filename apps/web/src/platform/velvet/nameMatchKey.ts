@@ -1,5 +1,5 @@
-import { NAME_MATCH_KEY_FOLD_RUNS, NAME_MATCH_KEY_FOLD_STRINGS } from './nameMatchKeyFold.js';
-import { NAME_MATCH_KEY_CLASSES, NAME_MATCH_KEY_NON_STARTERS } from './nameMatchKeyUnicode.js';
+import { NAME_MATCH_KEY_FOLD_RUNS, NAME_MATCH_KEY_FOLD_STRINGS } from './nameMatchKeyFold.ts';
+import { NAME_MATCH_KEY_CLASSES, NAME_MATCH_KEY_NON_STARTERS } from './nameMatchKeyUnicode.ts';
 
 // Velvet Core's name match key (internal/namekey), step for step, so a client decides that two
 // names are the same name exactly as Core does. api/fixtures/content-category-cases.json lists

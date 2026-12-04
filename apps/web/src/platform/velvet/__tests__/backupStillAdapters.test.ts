@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { toCanonicalScene } from '../../../components/sceneCardScene';
-import { toRecommendationScene } from '../../../modules/homepage/hooks/useHomepageFeed';
+import { toRecommendationScene } from '../../../modules/homepage/homeFeed';
 import { toCanonicalSceneView, toSceneView } from '../catalogViewModels';
 import type { CanonicalScene, CanonicalSceneListItem } from '../canonicalScenesSdk';
 

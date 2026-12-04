@@ -49,6 +49,10 @@ const copies = [
   ],
 ];
 
+// Web's server loads this copy with Node's type stripping, which needs its siblings' real
+// extension; the SDK names them .js.
+const NODE_LOADED = new Set(['src/platform/velvet/nameMatchKey.ts']);
+
 const prettierConfig = await prettier.resolveConfig(resolve(webRoot, '.prettierrc.json'));
 const generatedSource = resolve(sourceRoot, 'sdk/typescript/src/generated');
 const generatedDestination = resolve(webRoot, 'src/platform/velvet/generated');
@@ -77,7 +81,10 @@ for (const [source, destination] of copies) {
   await mkdir(resolve(destinationPath, '..'), { recursive: true });
   await copyFile(sourcePath, destinationPath);
   const contents = await readFile(destinationPath, 'utf8');
-  const formatted = await prettier.format(contents, {
+  const text = NODE_LOADED.has(destination)
+    ? contents.replaceAll(/(from '\.\/[\w-]+)\.js';/g, "$1.ts';")
+    : contents;
+  const formatted = await prettier.format(text, {
     ...prettierConfig,
     filepath: destinationPath,
   });

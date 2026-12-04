@@ -1,5 +1,4 @@
-import { SESSION_MODES } from '../../utils/recommendations';
-import type { SessionMode } from '../../utils/recommendations';
+import { SESSION_MODES, type SessionMode } from '../../modules/user-data/sessionMode.ts';
 import type { RecommendationMode } from '../../utils/userPreferences';
 
 export interface PersonalizationTransitionInput {

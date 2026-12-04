@@ -15,28 +15,49 @@
 
 ## Endpoints
 
-| Method and path                              | Answer                                                        |
-| -------------------------------------------- | ------------------------------------------------------------- |
-| `GET /session`                               | API version, user, locale, locales, `personalization`         |
-| `GET /home`                                  | Core's raw Home reads plus `extra`; the Hub composes the feed |
-| `GET /lists/:key`                            | `new`, `released`, `all`, `collection`, `continue`, `history` |
-| `GET /directories/:kind`                     | `studio`, `performer`, `tag`; sort `name`, `recent`, `scenes` |
-| `GET /directories/:kind/:id/scenes`          | Scenes of one entity                                          |
-| `GET /search?q=`                             | Scene search                                                  |
-| `GET /suggest?q=`                            | Up to 8 per group, each with `image` and `open`               |
-| `GET /scenes/:id`                            | Panel: card fields, `format`, `qualities`, `resumeMs`         |
-| `POST /scenes/:id/play`                      | Sources, `format`, `resumeMs`, `events` for the given limits  |
-| `POST /events/:grant`                        | One playback event; 204                                       |
-| `PUT`, `DELETE /scenes/:id/favorite`         | Save or remove a favorite                                     |
-| `PUT`, `DELETE /studios/:id/follow`          | Follow or unfollow a studio                                   |
-| `DELETE /lists/continue/:sceneId`            | Hide from Continue Watching; the resume point stays           |
-| `DELETE /history`                            | Clear history                                                 |
-| `GET /handoff/targets`                       | External player targets                                       |
-| `POST /scenes/:id/handoff`                   | Launch URL, returned once                                     |
-| `GET /handoffs`, `DELETE /handoffs/:grantId` | List or revoke handoffs                                       |
+| Method and path                              | Answer                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| `GET /session`                               | API version, user, locale, locales, `personalization`                     |
+| `GET /home`                                  | Core's raw Home reads plus `extra`; `/home/feed` composes them            |
+| `POST /home/feed`                            | Home as Web composes it: `rails` and `performers` (see Home)              |
+| `GET /lists/:key`                            | `new`, `released`, `all`, `collection`, `continue`, `history`             |
+| `GET /directories/:kind`                     | `studio`, `performer`, `tag`; sort `name`, `recent`, `scenes`; `total`    |
+| `GET /directories/:kind/:id/scenes`          | Scenes of one entity                                                      |
+| `GET /search?q=`                             | Scene search                                                              |
+| `GET /suggest?q=`                            | Up to 8 per group, each with `image` and `open`                           |
+| `GET /scenes/:id`                            | Panel: card fields with the whole cast, `format`, `qualities`, `resumeMs` |
+| `POST /scenes/:id/play`                      | Sources, `format`, `quality`, `resumeMs`, `events` for the given limits   |
+| `POST /events/:grant`                        | One playback event; 204                                                   |
+| `PUT`, `DELETE /scenes/:id/favorite`         | Save or remove a favorite                                                 |
+| `PUT`, `DELETE /studios/:id/follow`          | Follow or unfollow a studio                                               |
+| `DELETE /lists/continue/:sceneId`            | Hide from Continue Watching; the resume point stays                       |
+| `DELETE /history`                            | Clear history                                                             |
+| `GET /handoff/targets`                       | External player targets                                                   |
+| `POST /scenes/:id/handoff`                   | Launch URL, returned once                                                 |
+| `GET /handoffs`, `DELETE /handoffs/:grantId` | List or revoke handoffs                                                   |
 
 Media and event URLs are root-relative, so they share the Hub's origin. `expiresAt` in
 `/session` is `null`: the session's end is not known to this API.
+
+## Home
+
+`POST /home/feed` composes Home with Web's own rules, for the account's content category,
+blocked content and personalization. Every body field is optional (16 KiB at most):
+
+- `exposure`: `{ "<scene id>": <seenAt ms> }`, up to 150 cards this headset showed in the last
+  two hours. Seen cards move after unseen ones.
+- `delivered`: up to 150 scene ids of feed cards already shown, in order; they keep their places.
+  Send `[]` after a filter change.
+- `sessionMode` (`ghost`, `local`, `forever`), `thumbnailSize` (`small`, `medium`, `large`), and
+  `now`, the headset's clock in ms (exposure times are read on it).
+
+`?video=vr|flat` overrides the account's VR filter. The answer is
+`{ rails: [{ key, kind, title, name, items }], performers: [{ id, name, image }] }`. Rails come in
+Web's order: `continue`, then `performer` (`favorite_performer`, `watched_performer`), then feed
+sections (`feed:<id>`, whose `kind` is `new_release`, `recommendation`, `followed_studio`,
+`studio_new`, `discovery`, `trending` or `performer_pick`). `title` is Web's English heading;
+localize from `kind` and `name`. Rail `key`s are per response; do not keep them. Nothing from the body is stored. Continue reads the first 100
+rows, where Web reads up to 200; they differ only when heavy filtering empties that window.
 
 ## Errors
 
@@ -63,7 +84,7 @@ Errors are `{"error": "<code>"}`.
 
 Lists show up to 24 per page; a short page may still carry `nextCursor`. `nextCursor` is
 opaque; send it back as `cursor`. Filters are `video=flat|vr`, `projection=180|360` (VR only)
-and `tagId=`.
+and `tagId=`. Directories also answer `total`, or `null` when Core gives none; treat `null` as unknown and hide the count.
 
 ## Formats
 
@@ -74,8 +95,18 @@ supported has `playable: false` and a `reason` (`no_file`, `format_unknown`,
 ## Events
 
 The Hub posts `application/json` bodies `{ "type": "start|progress|pause|seek|end",
-"positionMs": <number> }`, about once a second for progress. A seek or pause saves at once unless a write happened in
-the last 2 seconds.
+"positionMs": <number> }`, about once a second for
+progress. A seek or pause saves at once unless a write happened in the last 2 seconds.
+
+`/play` answers `quality`, the rendition it chose, in the same shape as a `qualities[]` entry. Send
+`viewing`, this viewing's first `events` URL exactly as received (root-relative), with later
+`/play` calls (a quality switch, a resume after an error). It comes back as `events` while it is
+a live grant for this user, session, account and scene, so the viewing counts once. An events
+grant lasts 6 hours. Media grants last the scene's length plus 30 minutes, so after a long pause
+call `/play` again with `viewing`.
+
+An `/events` 404 means the grant is no longer valid for this session or account (for example
+after a sign-in renewal). Call `/play` again with `viewing`; do not end the viewing.
 
 ## Privacy
 

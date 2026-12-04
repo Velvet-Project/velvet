@@ -152,7 +152,7 @@ export function createHeadsetApiRouter({
     }
   });
 
-  mountHeadsetBrowseRoutes(router, { logger });
+  mountHeadsetBrowseRoutes(router, { logger, now });
   mountHeadsetSceneRoutes(router, {
     grants,
     identity,

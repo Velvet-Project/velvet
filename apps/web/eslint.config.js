@@ -9,11 +9,7 @@ export default tseslint.config([
   globalIgnores(['dist', '.worktrees/**', 'src/locales/**/*.js']),
   {
     files: ['**/*.{ts,tsx}'],
-    extends: [
-      js.configs.recommended,
-      tseslint.configs.recommended,
-      reactRefresh.configs.vite,
-    ],
+    extends: [js.configs.recommended, tseslint.configs.recommended, reactRefresh.configs.vite],
     // The classic Rules of Hooks. eslint-plugin-react-hooks 7's recommended set also adds the
     // React Compiler rules (refs, set-state-in-effect, purity, ...), which this code base does
     // not satisfy yet.
@@ -41,6 +37,42 @@ export default tseslint.config([
           selector:
             "Property[key.name='queryKey'] > ArrayExpression, Property[key.name='queryKey'] > TSAsExpression > ArrayExpression",
           message: 'Build query keys with a queryKeys factory from src/platform/query/keys.ts.',
+        },
+      ],
+    },
+  },
+  {
+    // Web's server loads these with Node's type stripping (the Hub's Home composes with homeFeed.ts),
+    // which resolves no extensionless import: a runtime import names its .ts file. A later
+    // 'no-restricted-syntax' replaces the block above, so the query-key selector repeats here.
+    files: [
+      'src/modules/homepage/homeFeed.ts',
+      'src/modules/recommendations/feed.ts',
+      'src/modules/recommendations/feedbackOrder.ts',
+      'src/modules/recommendations/exposureWindow.ts',
+      'src/modules/user-data/sessionMode.ts',
+      'src/platform/discovery/personalization.ts',
+      'src/platform/settings/entityExclusions.ts',
+      'src/platform/velvet/nameMatchKey.ts',
+      'src/platform/velvet/nameMatchKeyFold.ts',
+      'src/platform/velvet/nameMatchKeyUnicode.ts',
+      'src/utils/contentCategory.ts',
+      'src/utils/recommendationScoring.ts',
+      'src/app/pages/homepageRail.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "Property[key.name='queryKey'] > ArrayExpression, Property[key.name='queryKey'] > TSAsExpression > ArrayExpression",
+          message: 'Build query keys with a queryKeys factory from src/platform/query/keys.ts.',
+        },
+        {
+          selector:
+            "ImportDeclaration[importKind!='type'][source.value=/^\\.\\.?\\/.*(?<!\\.ts)$/], ExportNamedDeclaration[exportKind!='type'][source.value=/^\\.\\.?\\/.*(?<!\\.ts)$/], ExportAllDeclaration[exportKind!='type'][source.value=/^\\.\\.?\\/.*(?<!\\.ts)$/]",
+          message:
+            "Web's server loads this module in plain Node: a runtime import names its .ts file.",
         },
       ],
     },

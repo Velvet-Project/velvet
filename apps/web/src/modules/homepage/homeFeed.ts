@@ -1,17 +1,19 @@
 // The home feed's composition rules, as pure functions over explicit inputs.
 //
-// The home feed is composed on the client (no server home-feed operation). Native clients
-// reproduce these rules, and api/fixtures/home-feed-cases.json (synced to
-// src/platform/velvet/fixtures/home-feed-cases.json) holds the cases Web and the native apps check
-// them against. Each stage below is the one Web's homepage hooks call; composeHomepageFeed chains
-// them in the order Homepage uses them. A change to a rule here changes the fixture's expectations.
+// Web composes its Home on the client, and Web's server composes the VR Hub's with these same
+// functions (modules/webxr/server/headset-home-feed.js). The server loads this module with Node's
+// type stripping, so every runtime import here, and in what it imports, names its .ts file and
+// reaches no browser module (homeFeed.node.test.ts). Native clients reproduce the rules, and
+// api/fixtures/home-feed-cases.json (synced to src/platform/velvet/fixtures/home-feed-cases.json)
+// holds the cases they all check. A change to a rule here changes the fixture's expectations.
 // These functions never read the clock, storage or settings: time, favorites signals and the
 // discovery seed are arguments. The browser adapters (the homepage hooks and Homepage) supply them.
 import type { ContentFilter, VRFilter, WatchedSceneVisibility } from '../../types/filters';
 import type { RecommendationMode } from '../../utils/userPreferences';
 import type { ExcludedEntities } from '../../platform/settings/entityExclusions';
-import { filterScenesByExcludedEntities } from '../../platform/settings/entityExclusions';
-import { filterContent, filterVRContent } from '../../utils/contentCategory';
+import type { CanonicalScenePage } from '../../platform/velvet/canonicalScenesSdk';
+import { filterScenesByExcludedEntities } from '../../platform/settings/entityExclusions.ts';
+import { filterContent, filterVRContent } from '../../utils/contentCategory.ts';
 import {
   buildHomepageFeed,
   generateRecommendations,
@@ -21,20 +23,18 @@ import {
   type RecommendationSignals,
   type Scene,
   type ViewingHistory,
-} from '../../utils/recommendations';
+} from '../../utils/recommendationScoring.ts';
 import type { PlaybackProgress } from '../../hooks/playbackProgressStore';
-import {
-  applyRecommendationFeedback,
-  type RecommendationFeedback,
-} from '../user-data/recommendationFeedback';
-import { appendStableFeed, markFeedSections } from '../recommendations/feed';
-import { liveRecommendationExposure } from '../user-data/recommendationExposure';
+import type { RecommendationFeedback } from '../user-data/recommendationFeedback';
+import { applyRecommendationFeedback } from '../recommendations/feedbackOrder.ts';
+import { appendStableFeed, markFeedSections } from '../recommendations/feed.ts';
+import { liveRecommendationExposure } from '../recommendations/exposureWindow.ts';
 import {
   getHomepageFeaturedPerformerHeading,
   selectHomepageFeaturedPerformer,
   type HomepageRailPerformer,
-} from '../../app/pages/homepageRail';
-import { shouldShowContinueWatching } from '../../platform/discovery/personalization';
+} from '../../app/pages/homepageRail.ts';
+import { shouldShowContinueWatching } from '../../platform/discovery/personalization.ts';
 
 /** Cards revealed per feed page. */
 export const HOMEPAGE_FEED_PAGE_SIZE = 40;
@@ -431,6 +431,41 @@ export function homepageVisibleFeed<T extends FeedItem>(
     homepageSectionSize(thumbnailSize)
   );
 }
+
+/** A Core scene list item as a feed scene: Web's catalog, candidates and Continue use it. */
+export const toRecommendationScene = (scene: CanonicalScenePage['items'][number]): Scene => ({
+  id: scene.id,
+  title: scene.title,
+  libraryId: scene.libraryId,
+  isVr: scene.isVr,
+  releaseDate: scene.releaseDate,
+  projections: scene.projections,
+  cardRendition: scene.cardRendition,
+  width: scene.width,
+  height: scene.height,
+  created_at: scene.createdAt,
+  studio: scene.studios[0],
+  studios: scene.studios,
+  performers: scene.performers,
+  tags: scene.isVr
+    ? [...scene.tags, { id: `velvet-vr-${scene.id}`, name: 'Virtual Reality' }]
+    : scene.tags,
+  files: [{ duration: scene.durationMs / 1000, width: scene.width, height: scene.height }],
+  // The backup still rides beside the screenshot, which stays the cover only.
+  artworkWaiting: scene.artworkWaiting,
+  paths: {
+    screenshot: scene.artworkState === 'ready' ? scene.artworkUrl : '',
+    preview: scene.previewState === 'ready' ? scene.previewUrl : undefined,
+    scrubber: scene.scrubberState === 'ready' ? scene.scrubberUrl : undefined,
+  },
+  vrPreview: {
+    previewSource: scene.previewSource,
+    scrubberSource: scene.scrubberSource,
+    stereoPreviewState: scene.stereoPreviewState,
+    stereoPreviewUrl: scene.stereoPreviewUrl,
+    stereoPreview: scene.stereoPreview,
+  },
+});
 
 export interface HomepageFeedInput {
   now: number;

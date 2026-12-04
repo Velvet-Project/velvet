@@ -117,6 +117,27 @@ describe('createHeadsetMediaAccess', () => {
   });
 });
 
+describe('createHeadsetMediaAccess grant lifetimes', () => {
+  it('gives events grants their own lifetime when asked, and media grants the scene’s', () => {
+    const issue = vi.fn(() => 'grant');
+    const make = (options) =>
+      createHeadsetMediaAccess({
+        grants: { issue },
+        baseUrl: '',
+        user: { userId: 'u' },
+        eventsPath: '/e',
+        ...options,
+      });
+    make({}).playbackEvents('s', { durationMs: 1000 });
+    expect(issue.mock.lastCall[0].lifetimeMs).toBe(1000 + HEADSET_SCENE_GRANT_SLACK_MS);
+    const access = make({ eventsLifetimeMs: 21_600_000 });
+    access.playbackEvents('s', { durationMs: 1000 });
+    expect(issue.mock.lastCall[0].lifetimeMs).toBe(21_600_000);
+    access.original('s', 'r', 'mp4', { durationMs: 1000 });
+    expect(issue.mock.lastCall[0].lifetimeMs).toBe(1000 + HEADSET_SCENE_GRANT_SLACK_MS);
+  });
+});
+
 describe('verifyHeadsetGrant', () => {
   const identity = (overrides = {}) => ({
     authDisabled: false,

@@ -20,10 +20,7 @@ import {
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import {
-  listCanonicalScenes,
-  type CanonicalScenePage,
-} from '../../../platform/velvet/canonicalScenesSdk';
+import { listCanonicalScenes } from '../../../platform/velvet/canonicalScenesSdk';
 import type { ContentFilter, VRFilter, WatchedSceneVisibility } from '../../../types/filters';
 import type { ExcludedEntities } from '../../../platform/settings/entityExclusions';
 import type {
@@ -41,6 +38,7 @@ import {
   homepageRecentPool,
   latestViewingHistory,
   mergeHomepageContentPool,
+  toRecommendationScene,
   type SceneWithPlaybackProgress,
 } from '../homeFeed';
 import { listEntityViews } from '../../../platform/velvet/catalogViewModels';
@@ -127,42 +125,6 @@ interface UseHomepageFeedOptions {
   watchedSceneVisibility: WatchedSceneVisibility;
   excludedEntities?: ExcludedEntities;
 }
-
-export const toRecommendationScene = (
-  scene: CanonicalScenePage['items'][number]
-): RecommendationScene => ({
-  id: scene.id,
-  title: scene.title,
-  libraryId: scene.libraryId,
-  isVr: scene.isVr,
-  releaseDate: scene.releaseDate,
-  projections: scene.projections,
-  cardRendition: scene.cardRendition,
-  width: scene.width,
-  height: scene.height,
-  created_at: scene.createdAt,
-  studio: scene.studios[0],
-  studios: scene.studios,
-  performers: scene.performers,
-  tags: scene.isVr
-    ? [...scene.tags, { id: `velvet-vr-${scene.id}`, name: 'Virtual Reality' }]
-    : scene.tags,
-  files: [{ duration: scene.durationMs / 1000, width: scene.width, height: scene.height }],
-  // The backup still rides beside the screenshot, which stays the cover only.
-  artworkWaiting: scene.artworkWaiting,
-  paths: {
-    screenshot: scene.artworkState === 'ready' ? scene.artworkUrl : '',
-    preview: scene.previewState === 'ready' ? scene.previewUrl : undefined,
-    scrubber: scene.scrubberState === 'ready' ? scene.scrubberUrl : undefined,
-  },
-  vrPreview: {
-    previewSource: scene.previewSource,
-    scrubberSource: scene.scrubberSource,
-    stereoPreviewState: scene.stereoPreviewState,
-    stereoPreviewUrl: scene.stereoPreviewUrl,
-    stereoPreview: scene.stereoPreview,
-  },
-});
 
 export function useHomepageFeed({
   recommendationMode = 'off',

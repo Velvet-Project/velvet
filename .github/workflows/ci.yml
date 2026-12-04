@@ -596,6 +596,12 @@ jobs:
           load: true
           cache-from: type=gha,scope=velvet-web
           cache-to: type=gha,scope=velvet-web,mode=max
+      - name: Load the headset API routes in the Web image
+        # server.js imports this closure (Node type stripping) on every start, so an image-only
+        # break (a .dockerignore match, a base-image Node change) would stop every Web server.
+        run: >
+          docker run --rm --entrypoint /nodejs/bin/node velvet-web:ci --input-type=module
+          -e "await import('/app/src/modules/webxr/server/headset-api-routes.js')"
       - name: Write Trivy JSON report
         # The pinned Trivy release binary, checksum-verified, in this Debian job container; the
         # report goes to stdout.

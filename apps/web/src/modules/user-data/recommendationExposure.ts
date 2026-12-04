@@ -1,28 +1,16 @@
 import { accountStorageKey, ensureBucketCurrent, type AccountBucket } from './accountBuckets';
+import {
+  RECOMMENDATION_EXPOSURE_MAX_ENTRIES as MAX,
+  liveRecommendationExposure,
+} from '../recommendations/exposureWindow';
+export {
+  RECOMMENDATION_EXPOSURE_MAX_ENTRIES,
+  RECOMMENDATION_EXPOSURE_TTL_MS,
+  liveRecommendationExposure,
+} from '../recommendations/exposureWindow';
 // Ephemeral browser-only visibility, distinct from served cards and measured watching.
 const KEY = 'velvet.recommendationExposure.v1';
-const MAX = 1000;
-const TTL = 2 * 60 * 60 * 1000;
-export const RECOMMENDATION_EXPOSURE_TTL_MS = TTL;
-export const RECOMMENDATION_EXPOSURE_MAX_ENTRIES = MAX;
 export const exposureStorageKey = () => accountStorageKey(KEY);
-/** The entries still in force at `now`: seen in the last two hours, newest 1,000 kept. */
-export function liveRecommendationExposure(
-  value: Readonly<Record<string, unknown>>,
-  now: number
-): Record<string, number> {
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(
-        (entry): entry is [string, number] =>
-          entry[0].length <= 150 &&
-          typeof entry[1] === 'number' &&
-          entry[1] <= now &&
-          now - entry[1] < TTL
-      )
-      .slice(-MAX)
-  );
-}
 export function readRecommendationExposure(key = exposureStorageKey()): Record<string, number> {
   try {
     const raw = sessionStorage.getItem(key);

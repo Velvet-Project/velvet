@@ -80,20 +80,23 @@ function chooseV1Presentation(scene) {
   return { presentation: null, problem };
 }
 
+/** A rendition as the Hub names it: its id, resolution class and size. */
+const qualityOf = (presentation, rendition) => ({
+  id: rendition.id,
+  label: headsetResolutionClass(
+    Number(rendition.width || 0),
+    Number(rendition.height || 0),
+    isVrFrame(presentation)
+  ),
+  width: Number(rendition.width || 0),
+  height: Number(rendition.height || 0),
+});
+
 const qualitiesOf = (presentation) =>
   availableRenditions(presentation)
     .slice()
     .sort((left, right) => Number(right.height || 0) - Number(left.height || 0))
-    .map((rendition) => ({
-      id: rendition.id,
-      label: headsetResolutionClass(
-        Number(rendition.width || 0),
-        Number(rendition.height || 0),
-        isVrFrame(presentation)
-      ),
-      width: Number(rendition.width || 0),
-      height: Number(rendition.height || 0),
-    }));
+    .map((rendition) => qualityOf(presentation, rendition));
 
 /** One scene's panel; says why it cannot be played and never carries a media URL. */
 export function toV1Panel(
@@ -121,6 +124,8 @@ export function toV1Panel(
   return {
     scene: {
       ...card,
+      // The panel lists the whole cast; cards keep five.
+      performers: (summary.performers ?? scene.performers ?? []).map(named),
       problem: playable ? '' : problem || 'no_file',
       description: summary.description || scene.description || '',
       tags: (summary.tags || []).map(named),
@@ -137,8 +142,14 @@ export function toV1Panel(
   };
 }
 
-/** What the Hub plays: the original when its device decodes it, then HLS; null when unplayable. */
-export function toV1Play(details, { access, limits = {}, qualityId = '', resumeMs = null } = {}) {
+/**
+ * What the Hub plays and which rendition: the original when its device decodes it, then HLS; null
+ * when unplayable. An events URL passed in is kept.
+ */
+export function toV1Play(
+  details,
+  { access, limits = {}, qualityId = '', resumeMs = null, events = '' } = {}
+) {
   const { scene } = details;
   const { presentation } = chooseV1Presentation(scene);
   if (!presentation) return null;
@@ -171,6 +182,7 @@ export function toV1Play(details, { access, limits = {}, qualityId = '', resumeM
     format: v1Format(delivery),
     durationMs,
     resumeMs,
+    quality: qualityOf(presentation, rendition),
     sources: [
       ...(direct
         ? [
@@ -190,6 +202,6 @@ export function toV1Play(details, { access, limits = {}, qualityId = '', resumeM
         url: rung.url,
       })),
     ],
-    events: access.playbackEvents?.(scene.id, grant) || null,
+    events: events || access.playbackEvents?.(scene.id, grant) || null,
   };
 }
