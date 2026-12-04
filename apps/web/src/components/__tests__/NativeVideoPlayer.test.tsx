@@ -8,7 +8,9 @@ import {
   resolveCanonicalSceneAlias,
   isCanonicalPlaybackReady,
   revokeCanonicalPlayback,
+  type PlaybackPlan,
 } from '../../platform/velvet/canonicalScenesSdk';
+import { SCENE_ID, createFixtureNetwork } from '../../perf/fixtureNetwork';
 
 const trustDispatch = vi.fn();
 vi.mock('../../utils/playbackTrust', async (importOriginal) => {
@@ -75,6 +77,57 @@ describe('NativeVideoPlayer', () => {
     unmount();
     canPlayType.mockRestore();
     load.mockRestore();
+  });
+
+  it('announces the VR quality downshift while the replacement stream is preparing', async () => {
+    const network = createFixtureNetwork();
+    const first: PlaybackPlan = await (
+      await network.fetch(`/api/v1/scenes/${SCENE_ID}/playback-plans`, { method: 'POST' })
+    ).json();
+    first.masterManifestUrl = `/api/v1/playback-sessions/${first.sessionId}/file.mp4`;
+    const next: PlaybackPlan = {
+      ...first,
+      sessionId: '00000000-0000-4000-8000-000000000100',
+      masterManifestUrl: '/api/v1/playback-sessions/00000000-0000-4000-8000-000000000100/file.mp4',
+    };
+    const replacement = Promise.withResolvers<PlaybackPlan>();
+    vi.mocked(resolveCanonicalPlayback)
+      .mockResolvedValueOnce(first)
+      .mockReturnValueOnce(replacement.promise);
+    vi.mocked(isCanonicalPlaybackReady).mockResolvedValue(true);
+    vi.mocked(revokeCanonicalPlayback).mockResolvedValue();
+
+    const { container } = render(
+      <NativeVideoPlayer src="" sceneId={SCENE_ID} playbackPreference="immersive" />
+    );
+    const video = container.querySelector('video')!;
+    await waitFor(() =>
+      expect(video.querySelector('source')).toHaveAttribute('src', first.masterManifestUrl)
+    );
+    Object.defineProperties(video, {
+      paused: { value: false },
+      readyState: { value: HTMLMediaElement.HAVE_FUTURE_DATA },
+    });
+    for (let wait = 0; wait < 3; wait += 1) {
+      fireEvent.playing(video);
+      fireEvent.waiting(video);
+    }
+    await waitFor(() => expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(2));
+    const note = 'Lowered quality for a smoother stream';
+    const status = within(container).getByRole('status');
+    expect(status).toHaveTextContent(note);
+    const shown = within(container)
+      .getAllByText(note)
+      .find((element) => element !== status);
+    expect(shown).toBeVisible();
+    expect(shown).toHaveAttribute('aria-hidden', 'true');
+
+    await act(async () => replacement.resolve(next));
+    await waitFor(() =>
+      expect(video.querySelector('source')).toHaveAttribute('src', next.masterManifestUrl)
+    );
+    expect(within(container).queryAllByText(note)).toHaveLength(0);
+    expect(within(container).getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('creates a fresh opaque session after a canonical playback failure', async () => {

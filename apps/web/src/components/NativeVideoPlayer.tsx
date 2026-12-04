@@ -14,6 +14,7 @@ import { requestImmediatePlayback } from '../utils/immediatePlayback';
 import { useTimedActionPlugin } from '../modules/interactive/useTimedActionPlugin';
 import TimedActionStopControl from '../modules/interactive/TimedActionStopControl';
 import { playbackSessionIdFromSource } from '../modules/playback/playbackLifecycle';
+import { playbackStageLabel } from '../modules/playback/loadingStage';
 import { useCanonicalPlaybackSource } from '../hooks/useCanonicalPlaybackSource';
 import { useDirectPlayWatchdog } from '../hooks/useDirectPlayWatchdog';
 import { useNetworkQuality } from '../hooks/useNetworkQuality';
@@ -216,6 +217,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
     startPosition: initialPosition,
     consumer: 'vr',
   });
+  const { stage } = canonicalPlayback;
   // With no frame signal the watchdog cannot judge a stall: offer the
   // manual "Play converted" (this session only) instead.
   const [unjudged, setUnjudged] = useState(false);
@@ -640,6 +642,16 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
           />
         ))}
       </video>
+      <div role="status" className="sr-only">
+        {stage === 'lowering_quality' ? playbackStageLabel(stage) : ''}
+      </div>
+      {stage === 'lowering_quality' && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-4 text-center text-sm text-pearl-50">
+          <p aria-hidden="true" className="rounded-md bg-noir-950/80 px-3 py-2">
+            {playbackStageLabel(stage)}
+          </p>
+        </div>
+      )}
       <TimedActionStopControl interactive={interactive} />
       {sceneId &&
       (canonicalPlayback.offerColorFix || (unjudged && canonicalPlayback.watchDirectPlay)) ? (

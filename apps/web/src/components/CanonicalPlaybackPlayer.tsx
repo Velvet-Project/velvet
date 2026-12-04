@@ -51,6 +51,7 @@ interface CanonicalPlaybackPlayerProps {
   /** Whether the immersive or look-around (3D) view is showing; see VidstackVideoPlayer. */
   onVRViewChange?: (active: boolean) => void;
   vttPath?: string;
+  onPlanChange?: (plan: PlaybackPlan | null) => void;
   onCurrentTimeChange?: (position: number) => void;
   /** Seconds to start from on mount, e.g. a mini-player handoff. */
   initialPosition?: number;
@@ -112,6 +113,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
   useVRViewer = false,
   onVRViewChange,
   vttPath,
+  onPlanChange,
   onCurrentTimeChange,
   initialPosition = 0,
   autoPlay = true,
@@ -162,6 +164,11 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
     consumer: 'page',
   });
   const { plan, retry, restartAt, handleSourceFailure, streamStart } = canonicalPlayback;
+  // A replacement session keeps reporting the last plan until a new one arrives.
+  useEffect(() => {
+    if (plan) onPlanChange?.(plan);
+  }, [onPlanChange, plan]);
+  useEffect(() => () => onPlanChange?.(null), [onPlanChange]);
   // The session stage before the player mounts. Retry is offered once it has lasted
   // PLAYBACK_STAGE_RETRY_AFTER_MS; it keeps the position the session was asked to start at.
   const sessionStage = isActivated ? canonicalPlayback.stage : null;

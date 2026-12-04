@@ -102,6 +102,15 @@ ensureStorage('localStorage');
 ensureStorage('sessionStorage');
 ensureWindowScrollTo();
 ensureElementScrollTo();
+// jsdom exposes these methods without implementing media playback or a canvas context.
+if (typeof HTMLMediaElement !== 'undefined') {
+  HTMLMediaElement.prototype.load = () => undefined;
+  HTMLMediaElement.prototype.play = () => Promise.resolve();
+  HTMLMediaElement.prototype.pause = () => undefined;
+}
+if (typeof HTMLCanvasElement !== 'undefined') {
+  HTMLCanvasElement.prototype.getContext = () => null;
+}
 // Headless UI observes dropdown movement; jsdom has no layout or ResizeObserver.
 globalThis.ResizeObserver = class {
   observe() {}

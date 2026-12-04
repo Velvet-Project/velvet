@@ -32,6 +32,7 @@ import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
 import { hasAdminAccess, hasMediaDownloadAccess } from '../../platform/admin/access';
 import { useReducedMotion } from '../../platform/velvet/webMotionPolicy';
 import { resolveWebPresentationPolicy } from '../../platform/velvet/webPresentationPolicy';
+import { useAccountKey } from '../../platform/query/accountQueries';
 import {
   canonicalPlaybackOptions,
   externalPlaybackXRMode,
@@ -47,6 +48,7 @@ import {
   updateCanonicalScene,
   type CanonicalScene,
   type CatalogEntity,
+  type PlaybackPlan,
 } from '../../platform/velvet/canonicalScenesSdk';
 import { VelvetSdkError } from '../../platform/velvet/sdkTransport';
 import {
@@ -881,6 +883,12 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const queryClient = useQueryClient();
   // Auto until the viewer picks a version by hand; a new scene starts on Auto again.
   const [versionPin, setVersionPin] = useState<{ sceneId: string; renditionId: string }>();
+  const [autoSelection, setAutoSelection] = useState<{
+    key: string;
+    option: ReturnType<typeof canonicalPlaybackOptions>[number];
+  }>();
+  const { epoch: accountEpoch } = useAccountKey();
+  const [playbackPlan, setPlaybackPlan] = useState<PlaybackPlan | null>(null);
   // Read only when Edit opens; timeupdate fires several times a second and must not re-render.
   const playbackPositionRef = useRef<{ renditionId: string; timestampMs: number }>(undefined);
   // The Resolution row opens the version picker inside this frame. It is also the player's slot,
@@ -1036,16 +1044,34 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
     [sceneQuery.data]
   );
   const playbackPreference = surfaceMode === 'vr' ? 'immersive' : 'flat';
-  const selectedPlayback = selectCanonicalPlayback(
-    playbackOptions,
-    selectedRenditionId,
-    playbackPreference
+  const autoSelectionKey = `${sceneId}:${playbackPreference}:${accountEpoch}`;
+  const frozenAutoSelection =
+    !selectedRenditionId && autoSelection?.key === autoSelectionKey
+      ? autoSelection.option
+      : undefined;
+  const selectedPlayback =
+    frozenAutoSelection ??
+    selectCanonicalPlayback(playbackOptions, selectedRenditionId, playbackPreference);
+  const playerAvailable = Boolean(
+    selectedPlayback?.rendition.availability.some((location) => location.available)
   );
+  const selectedCatalogRendition = playbackOptions.find(
+    (option) => option.rendition.id === selectedPlayback?.rendition.id
+  )?.rendition;
+  const autoPlan =
+    !selectedRenditionId && playbackPlan?.sceneId === sceneId ? playbackPlan : undefined;
+  const playedRendition = autoPlan?.rendition ?? selectedPlayback?.rendition;
+  const playedPresentation = autoPlan?.presentation ?? selectedPlayback?.presentation;
+  const catalogRendition = autoPlan
+    ? playbackOptions.find((option) => option.rendition.id === autoPlan.rendition.id)?.rendition
+    : selectedCatalogRendition;
+  const seekThumbnailUrl = readySeekThumbnailUrl(catalogRendition?.seekAssets);
+  const playbackDuration = playedRendition ? playedRendition.durationMs / 1000 : undefined;
   // An opened scene whose timeline or hover preview (flat or VR) is still being generated asks for
   // them to go first.
-  const selectedSeekAssets = selectedPlayback?.rendition.seekAssets;
+  const selectedSeekAssets = catalogRendition?.seekAssets;
   const timelineWaiting =
-    !readySeekThumbnailUrl(selectedSeekAssets) &&
+    !seekThumbnailUrl &&
     !selectedSeekAssets?.some((asset) => asset.type === 'vtt' && asset.status === 'failed');
   const knownWaiting = timelineWaiting || hoverPreviewAssetWaiting(selectedSeekAssets);
   // The VR preview's state is not reported here: that ask is only a guess, so it leaves the
@@ -1054,9 +1080,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   useScrubberPriorityOnOpen(
     sceneQuery.data?.library.id,
     sceneQuery.data?.id,
-    clientPolicy.imagesAllowed &&
-      (selectedPlayback?.rendition.durationMs ?? 0) > 0 &&
-      (knownWaiting || stereoMayWait),
+    clientPolicy.imagesAllowed && (playbackDuration ?? 0) > 0 && (knownWaiting || stereoMayWait),
     !knownWaiting
   );
   const vrPlayback = playbackOptions.find(
@@ -1156,8 +1180,8 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
           renditionId: versionPinned ? selectedPlayback.rendition.id : undefined,
           title: sceneQuery.data.title,
           poster: scenePoster,
-          duration: selectedPlayback.rendition.durationMs / 1000,
-          vttPath: readySeekThumbnailUrl(selectedPlayback.rendition.seekAssets),
+          duration: playbackDuration ?? 0,
+          vttPath: seekThumbnailUrl,
           ...sceneVRView(playbackOptions, selectedPlayback),
         }
       : null
@@ -1183,12 +1207,31 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
     editionId: selectedPlayback?.edition.id,
     libraryId:
       sceneQuery.data?.library.id ?? (readResumeEarly ? cachedScene?.libraryId : undefined),
+    // Resume follows the catalog version the player mounted with, not a later plan.
     durationSeconds: selectedPlayback ? selectedPlayback.rendition.durationMs / 1000 : undefined,
     handoffSeconds: miniPlayerHandoff.initialPosition,
     handoffKeepsSavedResume: miniPlayerHandoff.keepSavedResume,
     handoffAccountEpoch: miniPlayerHandoff.resumeAccountEpoch,
     surface: 'flat',
   });
+  useEffect(() => {
+    if (editing || selectedRenditionId || !scenePlayback.ready) {
+      setAutoSelection(undefined);
+      return;
+    }
+    // Keep the player's request stable while refetches update the catalog.
+    if (!frozenAutoSelection && playerAvailable && selectedPlayback) {
+      setAutoSelection({ key: autoSelectionKey, option: selectedPlayback });
+    }
+  }, [
+    autoSelectionKey,
+    editing,
+    frozenAutoSelection,
+    playerAvailable,
+    scenePlayback.ready,
+    selectedPlayback,
+    selectedRenditionId,
+  ]);
   // Position chips jump to the sections in the chapters the player already shows: the same
   // markers query and the selected edition's timings, so late sections update both.
   const { chapters: sceneChapters, startSeconds } = scenePlayback;
@@ -1385,7 +1428,16 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
     visibleRelationshipKinds.includes(kind)
   );
   const sceneSpecs = deriveSceneSpecs({
-    selected: selectedPlayback,
+    selected:
+      playedPresentation && playedRendition
+        ? {
+            presentation: playedPresentation,
+            rendition: {
+              durationMs: playedRendition.durationMs,
+              frameRate: catalogRendition?.frameRate ?? '',
+            },
+          }
+        : undefined,
     versions: playbackOptions,
     releaseDate: sceneDisplayDate,
   });
@@ -1394,9 +1446,6 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
     ? scenePositions(relationships.tag)
     : [];
   const hasSceneSummary = sceneSpecs.length > 0 || showInteractiveBadge || positions.length > 0;
-  const playerAvailable = Boolean(
-    selectedPlayback?.rendition.availability.some((location) => location.available)
-  );
   const jumpPosition =
     jumpFrom && jumpFrom.renditionId === selectedPlayback?.rendition.id
       ? jumpFrom.seconds
@@ -1448,11 +1497,10 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
     (kind) => relationshipState[kind].isError || relationships[kind].length > 0
   );
   const selectedRenditionCanDownload = Boolean(
-    selectedPlayback &&
-    selectedPlayback.rendition.availability.some((location) => location.available) &&
+    selectedCatalogRendition?.availability.some((location) => location.available) &&
     canDownloadMedia &&
     clientPolicy.downloadsAllowed &&
-    selectedPlayback.rendition.blob.sizeBytes <= (clientPolicy.policy?.rules.maxDownloadBytes ?? 0)
+    selectedCatalogRendition.blob.sizeBytes <= (clientPolicy.policy?.rules.maxDownloadBytes ?? 0)
   );
 
   if (editing)
@@ -1546,8 +1594,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
         data-testid="scene-detail-player-frame"
         className="relative mx-auto w-full focus:outline-none max-w-[calc((100dvh-10.25rem)*16/9)] overflow-hidden rounded-xl bg-black shadow-2xl shadow-black/40"
       >
-        {selectedPlayback &&
-        selectedPlayback.rendition.availability.some((location) => location.available) ? (
+        {selectedPlayback && playerAvailable ? (
           !scenePlayback.ready ? (
             <div className="aspect-video rounded-lg bg-noir-900" aria-busy="true">
               {scenePoster && (
@@ -1594,7 +1641,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                 versionPinned={versionPinned}
                 probeSource={selectedPlayback}
                 useVRViewer={sceneUsesEquirectangularViewer(playbackOptions, selectedPlayback)}
-                title={`${scene.title} — ${selectedPlayback.rendition.label}`}
+                title={`${scene.title} — ${playedRendition?.label ?? selectedPlayback.rendition.label}`}
                 poster={scenePoster}
                 posterContent={
                   presentationPolicy.content.imageTreatment === 'placeholder' ||
@@ -1629,7 +1676,8 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                 }
                 castingAllowed={clientPolicy.castingAllowed}
                 interactiveDevicesAllowed={clientPolicy.interactiveDevicesAllowed}
-                vttPath={readySeekThumbnailUrl(selectedPlayback.rendition.seekAssets)}
+                vttPath={seekThumbnailUrl}
+                onPlanChange={setPlaybackPlan}
                 prominent
                 versionOptions={versionChoices.length > 1 ? versionOptions : undefined}
                 activeVersionIndex={activeVersionIndex}

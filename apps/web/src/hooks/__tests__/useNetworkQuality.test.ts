@@ -128,7 +128,8 @@ describe('useNetworkQuality', () => {
     replacement.state.readyState = 2;
     replacement.fire('waiting');
     expect(onDown).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(8_000);
+    // The wait starts between detector ticks, so let the next tick cross eight seconds.
+    vi.advanceTimersByTime(8_250);
     expect(onDown).toHaveBeenCalledTimes(1);
 
     replacement.start();

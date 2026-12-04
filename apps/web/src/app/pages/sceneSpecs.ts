@@ -116,7 +116,10 @@ export const formatSpecDuration = (durationMs: number): string => {
 
 interface SceneSpecInput {
   /** The version playing (or about to play) on the page. */
-  selected?: SpecVersion;
+  selected?: {
+    presentation: SpecPresentation;
+    rendition: Pick<SpecRendition, 'durationMs' | 'frameRate'>;
+  };
   /** Every version of the scene, in the picker's order. */
   versions: ReadonlyArray<SpecVersion>;
   /** The release date as the page shows it, or '' when the scene has none. */
