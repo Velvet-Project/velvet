@@ -72,7 +72,7 @@ RUN --mount=type=cache,target=/root/.npm \
     case "$BUNDLED_PLUGINS" in \
       optional) ;; \
       required) \
-        for plugin in '"app.velvet.metadata.tmdb"' '"app.velvet.metadata.stashbox"' '"app.velvet.metadata.timestamp-trade"' '"app.velvet.metadata.babepedia"' '"app.velvet.metadata.boobpedia"'; do \
+        for plugin in '"app.velvetproject.metadata.tmdb"' '"app.velvetproject.metadata.stashbox"' '"app.velvetproject.metadata.timestamp-trade"' '"app.velvetproject.metadata.babepedia"' '"app.velvetproject.metadata.boobpedia"'; do \
           grep -qF "$plugin" bundled-plugins/index.json 2>/dev/null || { \
             echo "The production image must bundle the first-party plugins but $plugin is missing." >&2; \
             echo "Pass --build-context velvet-plugins=<velvet-plugins checkout>, or --build-arg BUNDLED_PLUGINS=optional for a build that is never released." >&2; \

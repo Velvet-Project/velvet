@@ -44,12 +44,12 @@ const installation = (
     ...overrides,
   }) as unknown as ExtensionInstallation;
 
-const selfHosted = installation('app.velvet.metadata.self-hosted', 'Self Hosted', {
+const selfHosted = installation('app.velvetproject.metadata.self-hosted', 'Self Hosted', {
   providerEndpointHosts: true,
   administratorBaseUrl: true,
   credentialHandles: ['provider-key'],
 });
-const fixed = installation('app.velvet.metadata.fixed', 'Fixed Host', {
+const fixed = installation('app.velvetproject.metadata.fixed', 'Fixed Host', {
   allowedHosts: ['api.example.com'],
 });
 
@@ -58,22 +58,22 @@ describe('connectablePlugins', () => {
     const items = [
       selfHosted,
       fixed,
-      installation('app.velvet.metadata.approved', 'Approved Hosts', {
+      installation('app.velvetproject.metadata.approved', 'Approved Hosts', {
         providerEndpointHosts: true,
       }),
       installation(
-        'app.velvet.metadata.off',
+        'app.velvetproject.metadata.off',
         'Disabled',
         { allowedHosts: ['a.example.com'] },
         { state: 'disabled' }
       ),
-      installation('app.velvet.other', 'Other', { allowedHosts: ['a.example.com'] }, {}),
-      installation('app.velvet.metadata.offline', 'No Broker', undefined),
+      installation('app.velvetproject.other', 'Other', { allowedHosts: ['a.example.com'] }, {}),
+      installation('app.velvetproject.metadata.offline', 'No Broker', undefined),
     ];
     (items[4].manifest as { resources: string[] }).resources = ['other'];
     expect(connectablePlugins(items)).toEqual([
       {
-        id: 'app.velvet.metadata.fixed',
+        id: 'app.velvetproject.metadata.fixed',
         name: 'Fixed Host',
         needsAPIKey: false,
         needsBaseURL: false,
@@ -82,7 +82,7 @@ describe('connectablePlugins', () => {
         options: [],
       },
       {
-        id: 'app.velvet.metadata.self-hosted',
+        id: 'app.velvetproject.metadata.self-hosted',
         name: 'Self Hosted',
         needsAPIKey: true,
         needsBaseURL: true,
@@ -131,7 +131,7 @@ describe('PluginConnectionSetup', () => {
       'placeholder',
       'https://api.example.com'
     );
-    fireEvent.change(plugin, { target: { value: 'app.velvet.metadata.self-hosted' } });
+    fireEvent.change(plugin, { target: { value: 'app.velvetproject.metadata.self-hosted' } });
     expect(screen.queryByLabelText('Endpoint')).toBeNull();
     const connect = screen.getByRole('button', { name: 'Connect plugin' });
     expect(connect).toBeDisabled();
@@ -145,7 +145,7 @@ describe('PluginConnectionSetup', () => {
     await waitFor(() => expect(posts).toHaveLength(2));
     const body = {
       provider: 'plugin',
-      pluginId: 'app.velvet.metadata.self-hosted',
+      pluginId: 'app.velvetproject.metadata.self-hosted',
       apiKey: 'instance-key',
       endpoint: 'https://media.example.com/app',
       acceptTerms: false,
@@ -164,7 +164,7 @@ describe('PluginConnectionSetup', () => {
 
   it('records the local-network confirmation and connection options', async () => {
     const local = installation(
-      'app.velvet.metadata.instance',
+      'app.velvetproject.metadata.instance',
       'Instance',
       {
         providerEndpointHosts: true,

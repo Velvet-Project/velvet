@@ -234,10 +234,11 @@ func containsMetadataHost(hosts []string, host string) bool {
 }
 
 // builtInMetadataAdapterPlugins are the first-party plugins that replaced the
-// built-in tmdb and stash_box adapters.
+// built-in tmdb and stash_box adapters, under the IDs they had when this
+// migration was written; MigrateLegacyPluginIDs moves them after migrations.
 var builtInMetadataAdapterPlugins = map[string]string{
-	MetadataProviderAdapterTMDB:     MetadataTMDBPluginID,
-	MetadataProviderAdapterStashBox: MetadataStashBoxPluginID,
+	MetadataProviderAdapterTMDB:     "app.velvet.metadata.tmdb",
+	MetadataProviderAdapterStashBox: "app.velvet.metadata.stashbox",
 }
 
 // moveBuiltInMetadataProvidersToPlugins points every tmdb and stash_box

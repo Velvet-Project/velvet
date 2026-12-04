@@ -20,7 +20,7 @@ func TestApplicationComposesFailClosedExtensionBroker(t *testing.T) {
 		DatabaseDSN: storagetest.DSN(t), LogLevel: "info",
 	}, buildinfo.Info{Version: "test"}, application.Options{
 		ExtensionCredentialBindings: []extensionbroker.EnvironmentCredentialBinding{{
-			ExtensionID: "app.velvet.metadata.tmdb", Handle: "provider-api", EnvReference: "VELVET_PLUGIN_CREDENTIAL_FIXTURE",
+			ExtensionID: "app.velvetproject.metadata.tmdb", Handle: "provider-api", EnvReference: "VELVET_PLUGIN_CREDENTIAL_FIXTURE",
 			HeaderName: "Authorization", Prefix: "Bearer ",
 		}},
 	})
@@ -28,7 +28,7 @@ func TestApplicationComposesFailClosedExtensionBroker(t *testing.T) {
 		t.Fatalf("create application: %v", err)
 	}
 	t.Cleanup(func() { _ = app.Close() })
-	invocation, err := app.ExtensionBroker().Begin(extensionbroker.Policy{ExtensionID: "app.velvet.metadata.tmdb",
+	invocation, err := app.ExtensionBroker().Begin(extensionbroker.Policy{ExtensionID: "app.velvetproject.metadata.tmdb",
 		AllowedHosts: []string{"api.themoviedb.org"}, AllowedMethods: []string{http.MethodGet}, MaxRequests: 1,
 		MaxRequestBytes: 0, MaxResponseBytes: 64, Timeout: time.Second, MaxRedirects: 0})
 	if err != nil {

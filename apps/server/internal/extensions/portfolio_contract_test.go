@@ -120,17 +120,17 @@ func TestFirstPartyPluginPortfolioPinsProductsAndBoundaries(t *testing.T) {
 	t.Parallel()
 	portfolio := loadFirstPartyPortfolio(t)
 	wantIDs := []string{
-		"app.velvet.interactive.local-drivers",
-		"app.velvet.metadata.babepedia",
-		"app.velvet.metadata.boobpedia",
-		"app.velvet.metadata.stashdb",
-		"app.velvet.metadata.theporndb",
-		"app.velvet.metadata.timestamp-trade",
-		"app.velvet.metadata.tmdb",
-		"app.velvet.migration.stash-compat",
-		"app.velvet.people-identification",
-		"app.velvet.protocol.dlna",
-		"app.velvet.user-data",
+		"app.velvetproject.interactive.local-drivers",
+		"app.velvetproject.metadata.babepedia",
+		"app.velvetproject.metadata.boobpedia",
+		"app.velvetproject.metadata.stashdb",
+		"app.velvetproject.metadata.theporndb",
+		"app.velvetproject.metadata.timestamp-trade",
+		"app.velvetproject.metadata.tmdb",
+		"app.velvetproject.migration.stash-compat",
+		"app.velvetproject.people-identification",
+		"app.velvetproject.protocol.dlna",
+		"app.velvetproject.user-data",
 	}
 	gotIDs := make([]string, 0, len(portfolio.Plugins))
 	seenPaths := map[string]struct{}{}
@@ -197,14 +197,14 @@ func TestPeopleIdentificationAndWorkflowOwnershipRemainExplicit(t *testing.T) {
 	for _, plugin := range portfolio.Plugins {
 		plugins[plugin.ID] = plugin
 	}
-	people := plugins["app.velvet.people-identification"]
+	people := plugins["app.velvetproject.people-identification"]
 	if people.Classification != "experimental" || people.Network.Mode != "none" ||
 		people.Review.PrivacyRisk != "biometric-high" || !people.Review.SensitiveData ||
 		people.DatabaseSupport["postgresql"] != "recommended-pgvector" ||
 		people.DatabaseSupport["sqlite"] != "supported-sqlite-vec" {
 		t.Fatalf("People Identification boundary changed: %#v", people)
 	}
-	userData := plugins["app.velvet.user-data"]
+	userData := plugins["app.velvetproject.user-data"]
 	if userData.Classification != "recommended" || userData.Network.Mode != "none" ||
 		strings.Join(userData.Permissions.V1, ",") != "tasks:run,user-data:store" {
 		t.Fatalf("User Data boundary changed: %#v", userData)

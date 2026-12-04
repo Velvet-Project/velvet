@@ -61,7 +61,7 @@ func (stub *pluginProvidersStub) InvokeMetadataProvider(ctx context.Context, id 
 func pluginRepository() *providerRepositoryStub {
 	return &providerRepositoryStub{provider: storage.MetadataProvider{ID: "provider-1", LibraryID: "library-1",
 		Key: "fixture", Name: "Fixture", Version: "fixture-v1", Adapter: storage.MetadataProviderAdapterPlugin,
-		PluginID: "app.velvet.metadata.fixture", Enabled: true, OutboundEnabled: true, Endpoint: "https://provider.example",
+		PluginID: "app.velvetproject.metadata.fixture", Enabled: true, OutboundEnabled: true, Endpoint: "https://provider.example",
 		SecretReference: "VELVET_METADATA_FIXTURE", AllowedFields: []string{"external_alias", "marker_set"},
 		Timeout: time.Second, MaxResultBytes: 8192, RequestBudget: 3},
 		entity: storage.CatalogEntityGraph{Entity: storage.CatalogEntity{ID: "scene-1", LibraryID: "library-1",
@@ -70,7 +70,7 @@ func pluginRepository() *providerRepositoryStub {
 }
 
 func readyPlugin() *pluginProvidersStub {
-	return &pluginProvidersStub{status: extensions.MetadataProviderPlugin{ID: "app.velvet.metadata.fixture",
+	return &pluginProvidersStub{status: extensions.MetadataProviderPlugin{ID: "app.velvetproject.metadata.fixture",
 		Version: "1.2.3", State: extensions.MetadataPluginReady}}
 }
 
@@ -108,7 +108,7 @@ func TestPluginProviderClaimsEnterThePipelineWithCoreProvenance(t *testing.T) {
 	}
 	if len(repository.claims) != 1 || repository.claims[0].Field != "marker_set" ||
 		repository.claims[0].ObservedAt.Before(before) ||
-		string(repository.claims[0].EvidenceJSON) != `{"plugin":{"contract":"metadata-provider.v1","id":"app.velvet.metadata.fixture","version":"1.2.3"},"sourceEvidence":{"pullOnly":true}}` {
+		string(repository.claims[0].EvidenceJSON) != `{"plugin":{"contract":"metadata-provider.v1","id":"app.velvetproject.metadata.fixture","version":"1.2.3"},"sourceEvidence":{"pullOnly":true}}` {
 		t.Fatalf("plugin claims were not filtered, stamped, and attributed: %#v", repository.claims)
 	}
 }
@@ -196,7 +196,7 @@ func TestPluginProviderFailureDelayCoolsDownWithoutInvokingAgain(t *testing.T) {
 func TestPluginProviderWithoutItsPluginFailsClearlyAndNeverFallsBack(t *testing.T) {
 	for name, plugins := range map[string]metadata.PluginProviders{
 		"no plugin host": nil,
-		"not installed":  &pluginProvidersStub{status: extensions.MetadataProviderPlugin{ID: "app.velvet.other"}},
+		"not installed":  &pluginProvidersStub{status: extensions.MetadataProviderPlugin{ID: "app.velvetproject.other"}},
 	} {
 		repository := pluginRepository()
 		service := metadata.New(repository, metadata.Config{Secrets: secretResolverStub{}, Plugins: plugins})

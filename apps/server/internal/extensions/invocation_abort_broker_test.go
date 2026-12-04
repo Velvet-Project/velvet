@@ -91,7 +91,7 @@ func TestAbortPreservesRealCommittedRelationshipWithoutReplay(t *testing.T) {
 			registry.SetCapabilityMux(mux)
 			audit := &abortBrokerAudit{}
 			registry.SetCapabilityAuditRecorder(audit)
-			manifest := extensions.Manifest{ID: "app.velvet.people-identification", Name: "Abort fixture", Version: "1.0.0", ContractRange: extensions.ContractVersion, Executable: "fixture.wasm",
+			manifest := extensions.Manifest{ID: "app.velvetproject.people-identification", Name: "Abort fixture", Version: "1.0.0", ContractRange: extensions.ContractVersion, Executable: "fixture.wasm",
 				Permissions: []extensions.Permission{extensions.PermissionTasksRun}, Tasks: []string{"mutate"}, RequiredBrokers: []extensions.BrokerCapability{extensions.BrokerRelationshipProposalWrite},
 				Limits: extensions.Limits{TimeoutSeconds: 30, MaxConcurrentTasks: 1, MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20}}
 			digest := strings.Repeat("a", 64)

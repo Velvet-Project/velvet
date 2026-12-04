@@ -132,7 +132,7 @@ func (handler *Handler) listJobs(response http.ResponseWriter, request *http.Req
 		writeAuthorizationError(response, request, ErrForbidden)
 		return
 	}
-	extensionID := strings.TrimSpace(request.URL.Query().Get("extensionId"))
+	extensionID := legacyAwareID(request.URL.Query().Get("extensionId"))
 	if extensionID != "" && (requestedType != storage.JobTypeExtensionTask || !isAdmin) {
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_job_filter", "The extension job filter is not valid.")
 		return

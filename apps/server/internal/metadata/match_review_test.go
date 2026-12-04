@@ -45,7 +45,7 @@ func (store *matchReviewStoreStub) DecideMetadataMatchCandidate(_ context.Contex
 
 const (
 	coreCandidateEvidence   = `{"nameOnly":true,"images":[{"id":"a","url":"https://images.example/private.jpg","width":1,"height":2}]}`
-	pluginCandidateEvidence = `{"plugin":{"id":"app.velvet.metadata.stashbox"},"sourceEvidence":{"name":"Performer",` +
+	pluginCandidateEvidence = `{"plugin":{"id":"app.velvetproject.metadata.stashbox"},"sourceEvidence":{"name":"Performer",` +
 		`"images":[{"url":"https://images.example/private.jpg","width":1,"height":2}]}}`
 )
 
@@ -68,7 +68,7 @@ func TestMatchReviewCandidatesHideProviderImageURLsInBothEvidenceShapes(t *testi
 		{ID: "core", ExternalID: "core-1", Status: storage.MetadataMatchPending, EvidenceJSON: json.RawMessage(coreCandidateEvidence)},
 		{ID: "plugin", ExternalID: "plugin-1", Status: storage.MetadataMatchPending, EvidenceJSON: json.RawMessage(pluginCandidateEvidence)},
 		{ID: "empty", ExternalID: "empty-1", EvidenceJSON: json.RawMessage(
-			`{"plugin":{"id":"app.velvet.metadata.stashbox"},"sourceEvidence":{"name":"Performer","images":[]}}`)},
+			`{"plugin":{"id":"app.velvetproject.metadata.stashbox"},"sourceEvidence":{"name":"Performer","images":[]}}`)},
 	}}
 	review := metadata.NewMatchReview(store, nil)
 	candidates, err := review.Candidates(context.Background(), metadata.CandidateQuery{
@@ -82,9 +82,9 @@ func TestMatchReviewCandidatesHideProviderImageURLsInBothEvidenceShapes(t *testi
 	}
 	requireEvidence(t, "core", candidates[0].EvidenceJSON, `{"nameOnly":true,"images":[{"id":"a","width":1,"height":2}]}`)
 	requireEvidence(t, "plugin", candidates[1].EvidenceJSON,
-		`{"plugin":{"id":"app.velvet.metadata.stashbox"},"sourceEvidence":{"name":"Performer","images":[{"width":1,"height":2}]}}`)
+		`{"plugin":{"id":"app.velvetproject.metadata.stashbox"},"sourceEvidence":{"name":"Performer","images":[{"width":1,"height":2}]}}`)
 	requireEvidence(t, "empty", candidates[2].EvidenceJSON,
-		`{"plugin":{"id":"app.velvet.metadata.stashbox"},"sourceEvidence":{"name":"Performer","images":[]}}`)
+		`{"plugin":{"id":"app.velvetproject.metadata.stashbox"},"sourceEvidence":{"name":"Performer","images":[]}}`)
 	if candidates[0].ID != "core" || candidates[0].ExternalID != "core-1" || candidates[0].Status != storage.MetadataMatchPending {
 		t.Fatalf("public candidate lost its fields: %#v", candidates[0])
 	}
@@ -107,7 +107,7 @@ func TestMatchReviewDecisionReturnsThePublicCandidate(t *testing.T) {
 		t.Fatalf("decision reached storage as %#v", store.decided)
 	}
 	requireEvidence(t, "decided", decided.EvidenceJSON,
-		`{"plugin":{"id":"app.velvet.metadata.stashbox"},"sourceEvidence":{"name":"Performer","images":[{"width":1,"height":2}]}}`)
+		`{"plugin":{"id":"app.velvetproject.metadata.stashbox"},"sourceEvidence":{"name":"Performer","images":[{"width":1,"height":2}]}}`)
 
 	store.err = storage.ErrMetadataMatchOwned
 	if _, err := review.Decide(context.Background(), metadata.ReviewDecision{ProviderID: "provider-1",

@@ -1131,6 +1131,11 @@ func (registry *Registry) RestoreBackupPackage(ctx context.Context, source io.Re
 	if metadata.IdentityID != "" {
 		identity = metadata.IdentityID
 	}
+	// A package backed up under a legacy official ID restores under its
+	// current ID and keeps the pseudonyms of the legacy one.
+	if moved, legacy := pluginid.Canonical(metadata.Manifest.ID); legacy && origin.FirstParty() {
+		metadata.Manifest.ID = moved
+	}
 	registry.mu.Lock()
 	defer registry.mu.Unlock()
 	if err := registry.checkOrigin(metadata.Manifest.ID, origin); err != nil {

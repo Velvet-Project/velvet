@@ -41,7 +41,7 @@ func TestCapabilityMuxDeniesMalformedPayloadsBeforeEveryCapabilityRuns(t *testin
 				t.Fatalf("register %s: %v", capability, err)
 			}
 			for name, payload := range malformedBrokerPayloads(limit) {
-				if _, err := mux.Do(context.Background(), "app.velvet.example", "request-1", capability, "probe",
+				if _, err := mux.Do(context.Background(), "app.velvetproject.example", "request-1", capability, "probe",
 					payload); !errors.Is(err, ErrBrokerDenied) {
 					t.Errorf("%s %s (limit %d) was not denied: %v", capability, name, limit, err)
 				}
@@ -49,7 +49,7 @@ func TestCapabilityMuxDeniesMalformedPayloadsBeforeEveryCapabilityRuns(t *testin
 			if calls != 0 {
 				t.Fatalf("%s handler ran %d times for malformed payloads", capability, calls)
 			}
-			result, err := mux.Do(context.Background(), "app.velvet.example", "request-1", capability, "probe",
+			result, err := mux.Do(context.Background(), "app.velvetproject.example", "request-1", capability, "probe",
 				json.RawMessage(`{"libraryId":"library-1"}`))
 			if err != nil || string(result) != `{"libraryId":"library-1"}` || calls != 1 {
 				t.Fatalf("%s well-formed payload: result=%s calls=%d err=%v", capability, result, calls, err)
@@ -69,17 +69,17 @@ func TestCapabilityMuxRoutesOnlyRegisteredCapabilitiesAndOperations(t *testing.T
 	if err := mux.Register(BrokerJobSubmit, Operation("submit-task", handler), Operation("submit-batch", handler)); err != nil {
 		t.Fatal(err)
 	}
-	result, err := mux.Do(context.Background(), "app.velvet.example", "request-1", BrokerJobSubmit, "submit-batch",
+	result, err := mux.Do(context.Background(), "app.velvetproject.example", "request-1", BrokerJobSubmit, "submit-batch",
 		json.RawMessage(`{}`))
 	if err != nil || string(result) != `{"ok":true}` ||
-		!reflect.DeepEqual(seen, BrokerCall{ExtensionID: "app.velvet.example", RequestID: "request-1", Trace: []string{"app.velvet.example"}}) {
+		!reflect.DeepEqual(seen, BrokerCall{ExtensionID: "app.velvetproject.example", RequestID: "request-1", Trace: []string{"app.velvetproject.example"}}) {
 		t.Fatalf("routed call: result=%s call=%#v err=%v", result, seen, err)
 	}
 	for _, route := range []struct {
 		capability BrokerCapability
 		operation  string
 	}{{BrokerJobSubmit, "cancel"}, {BrokerVectorStoreOwn, "submit-task"}} {
-		if _, err := mux.Do(context.Background(), "app.velvet.example", "request-2", route.capability, route.operation,
+		if _, err := mux.Do(context.Background(), "app.velvetproject.example", "request-2", route.capability, route.operation,
 			json.RawMessage(`{}`)); !errors.Is(err, ErrBrokerDenied) {
 			t.Fatalf("unregistered route %s/%s was not denied: %v", route.capability, route.operation, err)
 		}
@@ -141,7 +141,7 @@ func TestCapabilityMuxRejectsAncestryOverflowBeforeMutation(t *testing.T) {
 	t.Parallel()
 	trace := make([]string, MaximumEventTrace)
 	for index := range trace {
-		trace[index] = fmt.Sprintf("app.velvet.origin-%d", index)
+		trace[index] = fmt.Sprintf("app.velvetproject.origin-%d", index)
 	}
 	ctx, err := WithEventTrace(context.Background(), trace)
 	if err != nil {
@@ -159,7 +159,7 @@ func TestCapabilityMuxRejectsAncestryOverflowBeforeMutation(t *testing.T) {
 		})); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := mux.Do(ctx, "app.velvet.newcomer", "request", capability, "mutate", json.RawMessage(`{}`)); !errors.Is(err, ErrBrokerDenied) {
+		if _, err := mux.Do(ctx, "app.velvetproject.newcomer", "request", capability, "mutate", json.RawMessage(`{}`)); !errors.Is(err, ErrBrokerDenied) {
 			t.Fatalf("overflow mutation admitted: %v", err)
 		}
 	}
@@ -169,7 +169,7 @@ func TestCapabilityMuxRejectsAncestryOverflowBeforeMutation(t *testing.T) {
 	if err := mux.Register(BrokerMetadataEvidenceRead, Operation("read", func(context.Context, BrokerCall, struct{}) (any, error) { reads++; return struct{}{}, nil })); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := mux.Do(ctx, "app.velvet.newcomer", "read", BrokerMetadataEvidenceRead, "read", json.RawMessage(`{}`)); err != nil || reads != 1 {
+	if _, err := mux.Do(ctx, "app.velvetproject.newcomer", "read", BrokerMetadataEvidenceRead, "read", json.RawMessage(`{}`)); err != nil || reads != 1 {
 		t.Fatalf("bounded read was denied: %v", err)
 	}
 	if _, err := mux.Do(ctx, trace[0], "continue", BrokerRelationshipProposalWrite, "mutate", json.RawMessage(`{}`)); err != nil || mutations != 1 {

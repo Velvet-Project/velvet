@@ -26,7 +26,7 @@ func TestReviewRequiredExtensionRelationshipProposalsAreIdempotentAndNeverApplyR
 	if err != nil {
 		t.Fatalf("create image: %v", err)
 	}
-	params := storage.UpsertExtensionRelationshipProposalParams{ExtensionID: "app.velvet.people-identification",
+	params := storage.UpsertExtensionRelationshipProposalParams{ExtensionID: "app.velvetproject.people-identification",
 		LibraryID: library.ID, TargetKind: "image", TargetID: image.ID, EntityID: performer.ID,
 		DetectionID: "face-1", EvidenceDigest: strings.Repeat("a", 64), Confidence: .94, Separation: .2,
 		Status: "review_required"}
@@ -40,7 +40,7 @@ func TestReviewRequiredExtensionRelationshipProposalsAreIdempotentAndNeverApplyR
 		t.Fatalf("idempotent proposal update failed: first=%#v second=%#v err=%v", first, second, err)
 	}
 	items, err := database.ListExtensionRelationshipProposals(ctx, library.ID,
-		"app.velvet.people-identification", "review_required", 10)
+		"app.velvetproject.people-identification", "review_required", 10)
 	if err != nil || len(items) != 1 || items[0].EntityID != performer.ID {
 		t.Fatalf("list proposals: %#v err=%v", items, err)
 	}
@@ -113,7 +113,7 @@ func TestStagedProposalGenerationIsInvisibleUntilActivatedAndCanBeInvalidated(t 
 	if err != nil {
 		t.Fatal(err)
 	}
-	extensionID := "app.velvet.people-identification"
+	extensionID := "app.velvetproject.people-identification"
 	generation := strings.Repeat("a", 64)
 	params := storage.UpsertExtensionRelationshipProposalParams{ExtensionID: extensionID, LibraryID: library.ID,
 		TargetKind: "image", TargetID: image.ID, EntityID: performer.ID, DetectionID: "staged-face",
@@ -179,7 +179,7 @@ func TestExtensionProposalKeysetCursorDoesNotSkipAfterReviewMutation(t *testing.
 			t.Fatal(err)
 		}
 		if _, err := database.UpsertExtensionRelationshipProposal(ctx,
-			storage.UpsertExtensionRelationshipProposalParams{ExtensionID: "app.velvet.people-identification",
+			storage.UpsertExtensionRelationshipProposalParams{ExtensionID: "app.velvetproject.people-identification",
 				LibraryID: library.ID, TargetKind: "image", TargetID: image.ID, EntityID: performer.ID,
 				DetectionID: fmt.Sprintf("cursor-face-%d", index), EvidenceDigest: strings.Repeat(fmt.Sprint(index+1), 64),
 				Confidence: .9, Separation: .2, Status: "review_required"}); err != nil {
@@ -188,7 +188,7 @@ func TestExtensionProposalKeysetCursorDoesNotSkipAfterReviewMutation(t *testing.
 		time.Sleep(time.Millisecond)
 	}
 	first, cursor, err := database.ListExtensionRelationshipProposalPage(ctx, library.ID,
-		"app.velvet.people-identification", "review_required", "", 1)
+		"app.velvetproject.people-identification", "review_required", "", 1)
 	if err != nil || len(first) != 1 || cursor == "" {
 		t.Fatalf("first keyset page: %#v cursor=%q err=%v", first, cursor, err)
 	}
@@ -197,7 +197,7 @@ func TestExtensionProposalKeysetCursorDoesNotSkipAfterReviewMutation(t *testing.
 		t.Fatal(err)
 	}
 	second, _, err := database.ListExtensionRelationshipProposalPage(ctx, library.ID,
-		"app.velvet.people-identification", "review_required", cursor, 1)
+		"app.velvetproject.people-identification", "review_required", cursor, 1)
 	if err != nil || len(second) != 1 || second[0].ID == first[0].ID {
 		t.Fatalf("mutated page skipped or repeated a proposal: first=%#v second=%#v err=%v", first, second, err)
 	}
@@ -219,7 +219,7 @@ func TestAutoApplyRequestedExtensionRelationshipProposalAppliesAcceptedCoreRelat
 		t.Fatal(err)
 	}
 	proposal, err := database.UpsertExtensionRelationshipProposal(ctx,
-		storage.UpsertExtensionRelationshipProposalParams{ExtensionID: "app.velvet.people-identification",
+		storage.UpsertExtensionRelationshipProposalParams{ExtensionID: "app.velvetproject.people-identification",
 			LibraryID: library.ID, TargetKind: "image", TargetID: image.ID, EntityID: performer.ID,
 			DetectionID: "face-auto", EvidenceDigest: strings.Repeat("b", 64), Confidence: .99,
 			Separation: .4, Status: "auto_apply_requested"})
@@ -231,7 +231,7 @@ func TestAutoApplyRequestedExtensionRelationshipProposalAppliesAcceptedCoreRelat
 		t.Fatalf("automatic relationship was not published: %#v err=%v", loaded.Relationships, err)
 	}
 	items, err := database.ListExtensionRelationshipProposals(ctx, library.ID,
-		"app.velvet.people-identification", "confirmed", 10)
+		"app.velvetproject.people-identification", "confirmed", 10)
 	if err != nil || len(items) != 1 || items[0].ID != proposal.ID {
 		t.Fatalf("automatic proposal evidence was not retained: %#v err=%v", items, err)
 	}
@@ -241,7 +241,7 @@ func TestAutoApplyRequestedExtensionRelationshipProposalAppliesAcceptedCoreRelat
 		t.Fatalf("remove incorrect automatic relationship: %v", err)
 	}
 	corrected, err := database.UpsertExtensionRelationshipProposal(ctx,
-		storage.UpsertExtensionRelationshipProposalParams{ExtensionID: "app.velvet.people-identification",
+		storage.UpsertExtensionRelationshipProposalParams{ExtensionID: "app.velvetproject.people-identification",
 			LibraryID: library.ID, TargetKind: "image", TargetID: image.ID, EntityID: performer.ID,
 			DetectionID: "face-auto-new-model", EvidenceDigest: strings.Repeat("9", 64), Confidence: .999,
 			Separation: .5, Status: "auto_apply_requested"})
@@ -269,7 +269,7 @@ func TestManualRejectionPreventsAutomaticReapplicationFromNewEvidence(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	base := storage.UpsertExtensionRelationshipProposalParams{ExtensionID: "app.velvet.people-identification",
+	base := storage.UpsertExtensionRelationshipProposalParams{ExtensionID: "app.velvetproject.people-identification",
 		LibraryID: library.ID, TargetKind: "image", TargetID: image.ID, EntityID: performer.ID,
 		DetectionID: "face-rejected", EvidenceDigest: strings.Repeat("c", 64), Confidence: .92,
 		Separation: .2, Status: "review_required"}

@@ -24,7 +24,7 @@ func TestExtensionEventGapRequiresAdminAcknowledgement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	manifest := extensions.Manifest{ID: "app.velvet.event-gap", Name: "Event gap", Version: "1.0.0",
+	manifest := extensions.Manifest{ID: "app.velvetproject.event-gap", Name: "Event gap", Version: "1.0.0",
 		ContractRange: extensions.ContractVersion, Executable: "event-gap.wasm",
 		Permissions: []extensions.Permission{extensions.PermissionEventsRead}, Events: []string{"catalog.changed"},
 		Limits: extensions.Limits{TimeoutSeconds: 5, MaxConcurrentTasks: 1, MaxEventRetries: 0,

@@ -61,12 +61,12 @@ func TestBrokerSubmitsBoundedIdempotentDurableExtensionTask(t *testing.T) {
 	}
 	payload, _ := json.Marshal(map[string]any{"libraryId": library.ID, "taskName": "analyze-image",
 		"idempotencyKey": "scan-image-1", "payload": map[string]any{"imageId": "image-1"}})
-	first, err := mux.Do(ctx, "app.velvet.people-identification", "submit-1", extensions.BrokerJobSubmit,
+	first, err := mux.Do(ctx, "app.velvetproject.people-identification", "submit-1", extensions.BrokerJobSubmit,
 		"submit-task", payload)
 	if err != nil {
 		t.Fatalf("submit extension task: %v", err)
 	}
-	second, err := mux.Do(ctx, "app.velvet.people-identification", "submit-2", extensions.BrokerJobSubmit,
+	second, err := mux.Do(ctx, "app.velvetproject.people-identification", "submit-2", extensions.BrokerJobSubmit,
 		"submit-task", payload)
 	if err != nil {
 		t.Fatalf("reuse extension task: %v", err)
@@ -88,8 +88,8 @@ func TestBrokerSubmitsBoundedIdempotentDurableExtensionTask(t *testing.T) {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	if err != nil || job.Status != storage.JobSucceeded || runner.extensionID != "app.velvet.people-identification" ||
-		runner.taskName != "analyze-image" || runner.subject != "system:extension:app.velvet.people-identification" ||
+	if err != nil || job.Status != storage.JobSucceeded || runner.extensionID != "app.velvetproject.people-identification" ||
+		runner.taskName != "analyze-image" || runner.subject != "system:extension:app.velvetproject.people-identification" ||
 		runner.role != "system" || runner.calls != 2 || job.Attempt != 2 || string(runner.payload) != `{"imageId":"image-1"}` {
 		t.Fatalf("extension task did not execute through durable worker: job=%#v runner=%#v err=%v", job, runner, err)
 	}

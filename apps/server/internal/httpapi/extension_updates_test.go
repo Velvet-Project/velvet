@@ -19,7 +19,7 @@ func updatePackage(t *testing.T, version string, permissions []extensions.Permis
 	migrations []extensions.Migration) (extensions.Manifest, []byte, string) {
 	t.Helper()
 	manifest := extensions.Manifest{
-		ID: "app.velvet.user-data", Name: "User data", Version: version, ContractRange: extensions.ContractVersion,
+		ID: "app.velvetproject.user-data", Name: "User data", Version: version, ContractRange: extensions.ContractVersion,
 		Executable: "user-data.wasm", Permissions: permissions, Tasks: []string{"migrate"}, Migrations: migrations,
 		Limits: extensions.Limits{TimeoutSeconds: 5, MaxConcurrentTasks: 1, MaxEventRetries: 3,
 			MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20},

@@ -1924,7 +1924,7 @@ describe('canonical scene workflow', () => {
           {
             id: 'boob',
             key: 'custom',
-            pluginId: 'app.velvet.metadata.boobpedia',
+            pluginId: 'app.velvetproject.metadata.boobpedia',
             enabled: true,
             outboundEnabled: true,
           },

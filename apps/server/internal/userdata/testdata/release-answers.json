@@ -1,23 +1,23 @@
 {
   "complete answer is not read": {
     "answer": "completed",
-    "audit": "app.velvet.user-data release-schedule.complete completed"
+    "audit": "app.velvetproject.user-data release-schedule.complete completed"
   },
   "complete null answer": {
     "answer": "completed",
-    "audit": "app.velvet.user-data release-schedule.complete completed"
+    "audit": "app.velvetproject.user-data release-schedule.complete completed"
   },
   "complete rejected": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-schedule.complete rejected"
+    "audit": "app.velvetproject.user-data release-schedule.complete rejected"
   },
   "due bad source actor": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-schedule.due failed"
+    "audit": "app.velvetproject.user-data release-schedule.due failed"
   },
   "due empty lease": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-schedule.due failed"
+    "audit": "app.velvetproject.user-data release-schedule.due failed"
   },
   "due job": {
     "answer": {
@@ -26,57 +26,57 @@
       "sourceActorId": "ActorA",
       "lease": "lease-1"
     },
-    "audit": "app.velvet.user-data release-schedule.due completed"
+    "audit": "app.velvetproject.user-data release-schedule.due completed"
   },
   "due long lease": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-schedule.due failed"
+    "audit": "app.velvetproject.user-data release-schedule.due failed"
   },
   "due not an object": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-schedule.due failed"
+    "audit": "app.velvetproject.user-data release-schedule.due failed"
   },
   "due nothing": {
     "answer": null,
-    "audit": "app.velvet.user-data release-schedule.due completed"
+    "audit": "app.velvetproject.user-data release-schedule.due completed"
   },
   "due omitted job": {
     "answer": null,
-    "audit": "app.velvet.user-data release-schedule.due completed"
+    "audit": "app.velvetproject.user-data release-schedule.due completed"
   },
   "due rejected": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-schedule.due rejected"
+    "audit": "app.velvetproject.user-data release-schedule.due rejected"
   },
   "due uppercase actor": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-schedule.due failed"
+    "audit": "app.velvetproject.user-data release-schedule.due failed"
   },
   "due wrong contract": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-schedule.due failed"
+    "audit": "app.velvetproject.user-data release-schedule.due failed"
   },
   "erase empty": {
     "answer": {
       "follows": [],
       "items": []
     },
-    "audit": "app.velvet.user-data release-following.erase completed"
+    "audit": "app.velvetproject.user-data release-following.erase completed"
   },
   "erase refused is unavailable": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.erase failed"
+    "audit": "app.velvetproject.user-data release-following.erase failed"
   },
   "erase with clear generations": {
     "answer": {
       "follows": [],
       "items": []
     },
-    "audit": "app.velvet.user-data release-following.erase completed"
+    "audit": "app.velvetproject.user-data release-following.erase completed"
   },
   "erase without clear generations is unavailable": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.erase failed"
+    "audit": "app.velvetproject.user-data release-following.erase failed"
   },
   "fetch failed outcome": {
     "answer": {
@@ -87,11 +87,11 @@
         "retryAfterSeconds": 600
       }
     },
-    "audit": "app.velvet.metadata.javdb performer-releases.fetch completed"
+    "audit": "app.velvetproject.metadata.javdb performer-releases.fetch completed"
   },
   "fetch invalid item": {
     "answer": "source_unavailable",
-    "audit": "app.velvet.metadata.javdb performer-releases.fetch failed"
+    "audit": "app.velvetproject.metadata.javdb performer-releases.fetch failed"
   },
   "fetch ok": {
     "answer": {
@@ -105,61 +105,61 @@
         }
       ]
     },
-    "audit": "app.velvet.metadata.javdb performer-releases.fetch completed"
+    "audit": "app.velvetproject.metadata.javdb performer-releases.fetch completed"
   },
   "fetch rejected": {
     "answer": "source_unavailable",
-    "audit": "app.velvet.metadata.javdb performer-releases.fetch rejected"
+    "audit": "app.velvetproject.metadata.javdb performer-releases.fetch rejected"
   },
   "fetch wrong contract": {
     "answer": "source_unavailable",
-    "audit": "app.velvet.metadata.javdb performer-releases.fetch failed"
+    "audit": "app.velvetproject.metadata.javdb performer-releases.fetch failed"
   },
   "follow refused after a clear": {
     "answer": "cleared release_following resume=0, scene_favorites=2, entity_favorites.performers=0, entity_favorites.studios=0, entity_favorites.tags=1, playlists=0, history=3, settings=0, recommendation_feedback=0, release_following=1",
-    "audit": "app.velvet.user-data release-following.follow completed"
+    "audit": "app.velvetproject.user-data release-following.follow completed"
   },
   "follow with clear generations": {
     "answer": {
       "follows": [],
       "items": []
     },
-    "audit": "app.velvet.user-data release-following.follow completed"
+    "audit": "app.velvetproject.user-data release-following.follow completed"
   },
   "follow with invalid clear generations": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.follow failed"
+    "audit": "app.velvetproject.user-data release-following.follow failed"
   },
   "follow without clear generations is unavailable": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.follow failed"
+    "audit": "app.velvetproject.user-data release-following.follow failed"
   },
   "follow wrong contract": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.follow failed"
+    "audit": "app.velvetproject.user-data release-following.follow failed"
   },
   "get bad choice key": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get failed"
+    "audit": "app.velvetproject.user-data release-following.get failed"
   },
   "get bad choice state": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get failed"
+    "audit": "app.velvetproject.user-data release-following.get failed"
   },
   "get empty choices": {
     "answer": {
       "follows": [],
       "items": []
     },
-    "audit": "app.velvet.user-data release-following.get completed"
+    "audit": "app.velvetproject.user-data release-following.get completed"
   },
   "get follow for another performer": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get failed"
+    "audit": "app.velvetproject.user-data release-following.get failed"
   },
   "get follow without next check": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get failed"
+    "audit": "app.velvetproject.user-data release-following.get failed"
   },
   "get full snapshot": {
     "answer": {
@@ -195,61 +195,61 @@
         }
       ]
     },
-    "audit": "app.velvet.user-data release-following.get completed"
+    "audit": "app.velvetproject.user-data release-following.get completed"
   },
   "get item bad date": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get failed"
+    "audit": "app.velvetproject.user-data release-following.get failed"
   },
   "get item bad state": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get failed"
+    "audit": "app.velvetproject.user-data release-following.get failed"
   },
   "get missing contract": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get failed"
+    "audit": "app.velvetproject.user-data release-following.get failed"
   },
   "get not an object": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get failed"
+    "audit": "app.velvetproject.user-data release-following.get failed"
   },
   "get null answer": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get failed"
+    "audit": "app.velvetproject.user-data release-following.get failed"
   },
   "get null lists": {
     "answer": {
       "follows": [],
       "items": []
     },
-    "audit": "app.velvet.user-data release-following.get completed"
+    "audit": "app.velvetproject.user-data release-following.get completed"
   },
   "get omitted lists": {
     "answer": {
       "follows": [],
       "items": []
     },
-    "audit": "app.velvet.user-data release-following.get completed"
+    "audit": "app.velvetproject.user-data release-following.get completed"
   },
   "get refused is unavailable": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get failed"
+    "audit": "app.velvetproject.user-data release-following.get failed"
   },
   "get rejected": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get rejected"
+    "audit": "app.velvetproject.user-data release-following.get rejected"
   },
   "get with invalid clear generations": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get failed"
+    "audit": "app.velvetproject.user-data release-following.get failed"
   },
   "get without clear generations": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get failed"
+    "audit": "app.velvetproject.user-data release-following.get failed"
   },
   "get wrong contract": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.get failed"
+    "audit": "app.velvetproject.user-data release-following.get failed"
   },
   "state answer is not validated": {
     "answer": {
@@ -280,26 +280,26 @@
         }
       ]
     },
-    "audit": "app.velvet.user-data release-following.state completed"
+    "audit": "app.velvetproject.user-data release-following.state completed"
   },
   "state refused naming another category": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.state failed"
+    "audit": "app.velvetproject.user-data release-following.state failed"
   },
   "state without clear generations is unavailable": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.state failed"
+    "audit": "app.velvetproject.user-data release-following.state failed"
   },
   "unfollow refused without clear generations": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.unfollow failed"
+    "audit": "app.velvetproject.user-data release-following.unfollow failed"
   },
   "unfollow rejected with answer": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.unfollow rejected"
+    "audit": "app.velvetproject.user-data release-following.unfollow rejected"
   },
   "unfollow without clear generations is unavailable": {
     "answer": "unavailable",
-    "audit": "app.velvet.user-data release-following.unfollow failed"
+    "audit": "app.velvetproject.user-data release-following.unfollow failed"
   }
 }

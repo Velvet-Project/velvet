@@ -154,7 +154,7 @@ func TestARedirectChainAcrossRecordsMergesThemAll(t *testing.T) {
 // keeps e81efc71 as its current ID and gains nothing.
 func TestTheTaraMarieRecordFollowsOneHopAndNoSceneID(t *testing.T) {
 	fixture := newIdentityFixture(t)
-	sceneEvidence := map[string]any{"plugin": map[string]string{"id": "app.velvet.metadata.stashbox"},
+	sceneEvidence := map[string]any{"plugin": map[string]string{"id": "app.velvetproject.metadata.stashbox"},
 		"sourceEvidence": map[string]any{"adapter": "stash_box", "externalId": "3c000000-0000-4000-8000-000000000163",
 			"matchedByFingerprint": true}}
 	record := fixture.performer(fixture.stashdb, "e81efc71-72b7-4c91-be2b-10cbd30c2b15", "Tina Mabel",

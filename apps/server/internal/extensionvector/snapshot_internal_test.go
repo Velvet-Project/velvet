@@ -14,7 +14,7 @@ func TestSQLiteSnapshotImportRollsBackWithoutReplacingLiveNamespace(t *testing.T
 	}
 	defer store.Close()
 	ctx := context.Background()
-	namespace := "app.velvet.people-identification"
+	namespace := "app.velvetproject.people-identification"
 	model := Model{Name: "fixture", Version: "v1", Recipe: "aligned-v1", Dimension: 2}
 	if err := store.Prepare(ctx, namespace); err != nil {
 		t.Fatal(err)

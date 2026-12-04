@@ -41,7 +41,7 @@ describe('Plugins administration', () => {
   it('activates user data browser-only, then retains a separately approved server storage choice', async () => {
     let installation = {
       manifest: {
-        id: 'app.velvet.user-data',
+        id: 'app.velvetproject.user-data',
         name: 'User data',
         version: '0.1.0',
         permissions: ['tasks:run', 'user-data:store'],
@@ -110,7 +110,7 @@ describe('Plugins administration', () => {
   it('reviews an update awaiting review beside the running version', async () => {
     const running = {
       manifest: {
-        id: 'app.velvet.metadata.tmdb',
+        id: 'app.velvetproject.metadata.tmdb',
         name: 'TMDB Metadata',
         version: '0.1.0',
         permissions: ['tasks:run'],
@@ -121,7 +121,7 @@ describe('Plugins administration', () => {
       appliedMigrations: [],
       pendingUpdate: {
         manifest: {
-          id: 'app.velvet.metadata.tmdb',
+          id: 'app.velvetproject.metadata.tmdb',
           name: 'TMDB Metadata',
           version: '0.2.0',
           permissions: ['tasks:run', 'catalog:read'],
@@ -179,7 +179,7 @@ describe('Plugins administration', () => {
     });
     const running = {
       manifest: {
-        id: 'app.velvet.metadata.tmdb',
+        id: 'app.velvetproject.metadata.tmdb',
         name: 'TMDB Metadata',
         version: '0.0.0',
         permissions: ['http-fetch:allowlist', 'secret:provider-credential'],
@@ -191,7 +191,7 @@ describe('Plugins administration', () => {
       appliedMigrations: [],
       pendingUpdate: {
         manifest: {
-          id: 'app.velvet.metadata.tmdb',
+          id: 'app.velvetproject.metadata.tmdb',
           name: 'TMDB Metadata',
           version: '0.1.0',
           permissions: ['http-fetch:allowlist', 'secret:provider-credential'],
@@ -229,7 +229,7 @@ describe('Plugins administration', () => {
             items: [
               {
                 manifest: {
-                  id: 'app.velvet.user-data',
+                  id: 'app.velvetproject.user-data',
                   name: 'User data',
                   version: '0.4.0',
                   permissions: ['tasks:run'],
@@ -270,7 +270,7 @@ describe('Plugins administration', () => {
     };
     const running = {
       manifest: {
-        id: 'app.velvet.metadata.tmdb',
+        id: 'app.velvetproject.metadata.tmdb',
         name: 'TMDB Metadata',
         version: '0.1.0',
         permissions: ['http-fetch:allowlist'],
@@ -286,7 +286,7 @@ describe('Plugins administration', () => {
       appliedMigrations: [],
       pendingUpdate: {
         manifest: {
-          id: 'app.velvet.metadata.tmdb',
+          id: 'app.velvetproject.metadata.tmdb',
           name: 'TMDB Metadata',
           version: '0.2.0',
           permissions: ['http-fetch:allowlist'],
@@ -333,7 +333,7 @@ describe('Plugins administration', () => {
       maxRedirects: 0,
     };
     const declaration = (version: string, storage: number, requests: number, urls: string[]) => ({
-      id: 'app.velvet.metadata.tmdb',
+      id: 'app.velvetproject.metadata.tmdb',
       name: 'TMDB Metadata',
       version,
       permissions: ['http-fetch:allowlist'],
@@ -400,7 +400,7 @@ describe('Plugins administration', () => {
     const activations: Array<{ digest: string; permissions: string[] }> = [];
     const stopped = {
       manifest: {
-        id: 'app.velvet.user-data',
+        id: 'app.velvetproject.user-data',
         name: 'User data',
         version: '0.5.0',
         permissions: ['tasks:run'],
@@ -451,7 +451,7 @@ describe('Plugins administration', () => {
   ])('explains a retry refused with %s', async (code, message) => {
     const stopped = {
       manifest: {
-        id: 'app.velvet.user-data',
+        id: 'app.velvetproject.user-data',
         name: 'User data',
         version: '0.5.0',
         permissions: ['tasks:run'],
@@ -486,7 +486,7 @@ describe('Plugins administration', () => {
   it('offers no retry for a version that never replaced the running one', async () => {
     const running = {
       manifest: {
-        id: 'app.velvet.user-data',
+        id: 'app.velvetproject.user-data',
         name: 'User data',
         version: '0.4.0',
         permissions: ['tasks:run'],
@@ -642,7 +642,7 @@ describe('Plugins administration', () => {
   it('never offers a third-party version as an update to an official installation', async () => {
     const installation = {
       manifest: {
-        id: 'app.velvet.user-data',
+        id: 'app.velvetproject.user-data',
         name: 'User data',
         version: '1.0.0',
         permissions: [],
@@ -733,7 +733,7 @@ describe('Plugins administration', () => {
   it('hides revoked versions and says when the installed version was revoked', async () => {
     const installation = {
       manifest: {
-        id: 'app.velvet.user-data',
+        id: 'app.velvetproject.user-data',
         name: 'User data',
         version: '1.0.0',
         permissions: [],

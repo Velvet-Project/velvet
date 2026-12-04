@@ -29,7 +29,7 @@ func TestApproveGrantsReviewedPermissionsAndEnables(t *testing.T) {
 		item.GrantedPermissions[0] != PermissionCatalogRead {
 		t.Fatalf("approve: %#v %v", item, err)
 	}
-	if _, err := registry.Approve(context.Background(), "app.velvet.missing", digest, nil); !errors.Is(err, ErrNotFound) {
+	if _, err := registry.Approve(context.Background(), "app.velvetproject.missing", digest, nil); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("approve of a missing plugin: %v", err)
 	}
 }

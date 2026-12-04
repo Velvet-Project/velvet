@@ -119,6 +119,12 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 			return nil, fmt.Errorf("initialize extension registry: %w", err)
 		}
 		extensions.SetMaxWorkers(configuration.PluginMaxWorkers)
+		// Plugins under a legacy official ID move to their current ID before
+		// anything, the user-data handoff during storage migrations included,
+		// looks them up. Their broker data follows once the brokers exist.
+		if _, err := extensionRegistry.MigrateLegacyIDs(ctx); err != nil {
+			return nil, fmt.Errorf("move plugins to their current IDs: %w", err)
+		}
 	}
 	// The user-data catalog forwards Home Rails and account collections to the
 	// plugin through the registry. It exists before storage opens because the
@@ -622,6 +628,9 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		userDataCatalog.SetAuditRecorder(database)
 		userDataHandoffCatalog.SetAuditRecorder(database)
 		extensionRegistry.SetHostDatabase(hostDatabase)
+		if _, err := extensionRegistry.MigrateLegacyIDs(ctx); err != nil {
+			return nil, fmt.Errorf("move plugin data to the plugins' current IDs: %w", err)
+		}
 	}
 	inspectionCapabilities := inspectionService.Capabilities()
 	var offlineSigner *offlineauthorization.Signer
@@ -753,6 +762,10 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		// whether automatic or approved by an administrator.
 		if recovered := extensionRegistry.RecoverInterruptedUpdates(ctx); len(recovered) > 0 {
 			slog.Warn("resolved interrupted plugin updates", "extension_ids", recovered)
+			// A plugin whose update was resolved can now move to its new ID.
+			if _, err := extensionRegistry.MigrateLegacyIDs(ctx); err != nil {
+				slog.Error("move plugins to their current IDs", "error", err)
+			}
 		}
 		// Installed plugins follow newer versions the server ships, before any
 		// plugin runs. A failure keeps that plugin's installed

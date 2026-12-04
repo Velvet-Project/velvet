@@ -49,7 +49,7 @@ func TestEntityGraphProviderAliasDetailsAreAdministratorOnly(t *testing.T) {
 	}
 	apply(`{"externalId":"0c8b-merged","deleted":true,"mergedIntoId":"30eb-live"}`, earlier,
 		[2]string{"name", `"Clara Corvine"`}, [2]string{"disambiguation", `"X-Arc"`})
-	apply(`{"plugin":{"id":"app.velvet.metadata.stashbox"},"sourceEvidence":{"externalId":"30eb-live"}}`, later,
+	apply(`{"plugin":{"id":"app.velvetproject.metadata.stashbox"},"sourceEvidence":{"externalId":"30eb-live"}}`, later,
 		[2]string{"name", `"Clara Chapel"`},
 		[2]string{"external_alias", `{"namespace":"stashdb","externalId":"30eb-live"}`},
 		[2]string{"external_alias", `{"namespace":"stashdb","externalId":"249b-older"}`})

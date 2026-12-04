@@ -410,7 +410,7 @@ describe('authenticated API admission', () => {
     for (const path of [
       '/api/v1/playback-sessions/session-1',
       '/api/v1/playback-sessions/session-1/resources/segment-1',
-      '/api/v1/extensions/app.velvet.user-data/resources/state',
+      '/api/v1/extensions/app.velvetproject.user-data/resources/state',
       '/api/v1/continue',
       '/api/v1/favorites',
     ]) {
@@ -582,8 +582,8 @@ describe('authenticated API admission', () => {
       ['HEAD', '/api/v1/scenes/scene-1/renditions/rendition-1/original'],
       ['GET', '/api/v1/libraries/library-1/renditions/rendition-1/timed-actions'],
       ['POST', '/api/v1/playback-sessions/session-1/activity'],
-      ['GET', '/api/v1/extensions/app.velvet.user-data/resources/state'],
-      ['PUT', '/api/v1/extensions/app.velvet.user-data/resources/state'],
+      ['GET', '/api/v1/extensions/app.velvetproject.user-data/resources/state'],
+      ['PUT', '/api/v1/extensions/app.velvetproject.user-data/resources/state'],
       ['GET', '/api/v1/libraries/library-1/scenes/scene-1/resume'],
       ['PUT', '/api/v1/libraries/library-1/scenes/scene-1/resume'],
       ['DELETE', '/api/v1/libraries/library-1/scenes/scene-1/resume'],

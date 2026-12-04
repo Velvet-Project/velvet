@@ -12,25 +12,25 @@ func TestPluginBackedMetadataProviderNamesItsPluginAndBuiltInsCannot(t *testing.
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	params := storage.CreateMetadataProviderParams{LibraryID: library.ID, Key: "fixture", Name: "Fixture", Version: "1",
-		Adapter: storage.MetadataProviderAdapterPlugin, PluginID: "app.velvet.metadata.fixture",
+		Adapter: storage.MetadataProviderAdapterPlugin, PluginID: "app.velvetproject.metadata.fixture",
 		Endpoint: "https://provider.example", AllowedFields: []string{"marker_set"}}
 	created, err := database.CreateMetadataProvider(ctx, params)
-	if err != nil || created.Adapter != storage.MetadataProviderAdapterPlugin || created.PluginID != "app.velvet.metadata.fixture" {
+	if err != nil || created.Adapter != storage.MetadataProviderAdapterPlugin || created.PluginID != "app.velvetproject.metadata.fixture" {
 		t.Fatalf("create plugin-backed provider: %#v %v", created, err)
 	}
 	stored, err := database.GetMetadataProvider(ctx, created.ID)
-	if err != nil || stored.PluginID != "app.velvet.metadata.fixture" {
+	if err != nil || stored.PluginID != "app.velvetproject.metadata.fixture" {
 		t.Fatalf("plugin did not round-trip: %#v %v", stored, err)
 	}
 	listed, err := database.ListMetadataProviders(ctx, library.ID)
-	if err != nil || len(listed) != 1 || listed[0].PluginID != "app.velvet.metadata.fixture" {
+	if err != nil || len(listed) != 1 || listed[0].PluginID != "app.velvetproject.metadata.fixture" {
 		t.Fatalf("plugin was not listed: %#v %v", listed, err)
 	}
 	for name, invalid := range map[string]storage.CreateMetadataProviderParams{
 		"plugin without id":  {Adapter: storage.MetadataProviderAdapterPlugin},
-		"built-in with id":   {Adapter: storage.MetadataProviderAdapterMarkerFeed, PluginID: "app.velvet.metadata.fixture"},
+		"built-in with id":   {Adapter: storage.MetadataProviderAdapterMarkerFeed, PluginID: "app.velvetproject.metadata.fixture"},
 		"malformed id":       {Adapter: storage.MetadataProviderAdapterPlugin, PluginID: "App.Velvet/fixture"},
-		"default with an id": {PluginID: "app.velvet.metadata.fixture"},
+		"default with an id": {PluginID: "app.velvetproject.metadata.fixture"},
 	} {
 		invalid.LibraryID, invalid.Key, invalid.Name, invalid.Version = library.ID, "other", "Other", "1"
 		invalid.AllowedFields = []string{"marker_set"}
@@ -86,7 +86,7 @@ func TestRetiredAdapterNamesCreateTheirPluginBackedProviders(t *testing.T) {
 			t.Fatalf("retired adapter %s was not mapped to its plugin: %#v %v", adapter, provider, err)
 		}
 		if _, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{LibraryID: library.ID,
-			Key: adapter + "-other", Name: "Other", Version: "1", Adapter: adapter, PluginID: "app.velvet.metadata.other",
+			Key: adapter + "-other", Name: "Other", Version: "1", Adapter: adapter, PluginID: "app.velvetproject.metadata.other",
 			AllowedFields: []string{"marker_set"}}); !errors.Is(err, storage.ErrMetadataProviderInvalid) {
 			t.Fatalf("retired adapter %s accepted a different plugin: %v", adapter, err)
 		}

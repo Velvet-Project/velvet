@@ -16,9 +16,9 @@ import (
 func TestExtensionJobResultsAreAdminOnlyAndOwnerScoped(t *testing.T) {
 	database, library, _ := createHTTPCatalogFixture(t)
 	ctx := context.Background()
-	request := json.RawMessage(`{"extensionId":"app.velvet.people-identification","taskName":"analyze-image","payload":{},"actorSubject":"system","actorRole":"system"}`)
+	request := json.RawMessage(`{"extensionId":"app.velvetproject.people-identification","taskName":"analyze-image","payload":{},"actorSubject":"system","actorRole":"system"}`)
 	job, _, err := database.CreateJob(ctx, storage.CreateJobParams{LibraryID: library.ID,
-		Type: storage.JobTypeExtensionTask, OwnerExtensionID: "app.velvet.people-identification",
+		Type: storage.JobTypeExtensionTask, OwnerExtensionID: "app.velvetproject.people-identification",
 		IdempotencyKey: "private-biometric-job", MaxAttempts: 1, ProgressTotal: 1, RequestJSON: request})
 	if err != nil {
 		t.Fatalf("create extension task: %v", err)
@@ -31,7 +31,7 @@ func TestExtensionJobResultsAreAdminOnlyAndOwnerScoped(t *testing.T) {
 		t.Fatalf("finish extension task: %v", err)
 	}
 	failedJob, _, err := database.CreateJob(ctx, storage.CreateJobParams{LibraryID: library.ID,
-		Type: storage.JobTypeExtensionTask, OwnerExtensionID: "app.velvet.people-identification",
+		Type: storage.JobTypeExtensionTask, OwnerExtensionID: "app.velvetproject.people-identification",
 		IdempotencyKey: "failed-private-biometric-job", MaxAttempts: 1, ProgressTotal: 1, RequestJSON: request})
 	if err != nil {
 		t.Fatalf("create failed extension task: %v", err)
@@ -70,16 +70,16 @@ func TestExtensionJobResultsAreAdminOnlyAndOwnerScoped(t *testing.T) {
 		JobRecords: database,
 	})
 	adminList := performJSONRequest(t, adminHandler.Routes(), http.MethodGet,
-		"/api/v1/libraries/"+library.ID+"/jobs?type=extension_task&extensionId=app.velvet.people-identification&limit=20",
+		"/api/v1/libraries/"+library.ID+"/jobs?type=extension_task&extensionId=app.velvetproject.people-identification&limit=20",
 		nil, http.StatusOK)
 	items := adminList["items"].([]any)
-	if len(items) != 2 || items[0].(map[string]any)["extensionId"] != "app.velvet.people-identification" {
+	if len(items) != 2 || items[0].(map[string]any)["extensionId"] != "app.velvetproject.people-identification" {
 		t.Fatalf("owner-scoped extension jobs were not returned: %#v", adminList)
 	}
 	retried := performJSONRequest(t, adminHandler.Routes(), http.MethodPost,
 		"/api/v1/libraries/"+library.ID+"/jobs/"+failedJob.ID+"/retry",
 		map[string]any{"idempotencyKey": "manual-retry-1"}, http.StatusAccepted)
-	if retried["extensionId"] != "app.velvet.people-identification" || retried["parentJobId"] != failedJob.ID {
+	if retried["extensionId"] != "app.velvetproject.people-identification" || retried["parentJobId"] != failedJob.ID {
 		t.Fatalf("manual retry lost extension ownership or lineage: %#v", retried)
 	}
 }

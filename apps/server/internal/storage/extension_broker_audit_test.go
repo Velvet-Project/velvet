@@ -21,7 +21,7 @@ func TestExtensionBrokerAuditUsesDurableRedactedAuthorizationLog(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = database.Close() })
 	event := extensionbroker.AuditEvent{ContractVersion: extensionbroker.ContractVersion,
-		ExtensionID: "app.velvet.metadata.tmdb", RequestID: "request-1", Method: "GET",
+		ExtensionID: "app.velvetproject.metadata.tmdb", RequestID: "request-1", Method: "GET",
 		Host: "api.themoviedb.org", Outcome: "completed", StatusCode: 200, OccurredAt: time.Now().UTC()}
 	if err := database.RecordExtensionBrokerAudit(ctx, event); err != nil {
 		t.Fatalf("record broker audit: %v", err)
@@ -39,7 +39,7 @@ func TestExtensionBrokerAuditUsesDurableRedactedAuthorizationLog(t *testing.T) {
 		t.Fatalf("unexpected redacted broker audit: %#v", got)
 	}
 	serialized := got.ActorSubjectDigest + got.Action + got.Outcome + got.RequestID
-	if strings.Contains(serialized, "app.velvet.metadata.tmdb") || strings.Contains(serialized, "provider-secret") ||
+	if strings.Contains(serialized, "app.velvetproject.metadata.tmdb") || strings.Contains(serialized, "provider-secret") ||
 		strings.Contains(serialized, "/3/movie") {
 		t.Fatalf("broker audit exposed extension identity, credential, or URL path: %#v", got)
 	}
@@ -53,7 +53,7 @@ func TestExtensionBrokerAuditRejectsUntrustedFields(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = database.Close() })
 	err = database.RecordExtensionBrokerAudit(ctx, extensionbroker.AuditEvent{ContractVersion: extensionbroker.ContractVersion,
-		ExtensionID: "app.velvet.metadata.tmdb", RequestID: "request-1", Method: "GET",
+		ExtensionID: "app.velvetproject.metadata.tmdb", RequestID: "request-1", Method: "GET",
 		Host: "api.themoviedb.org\nprovider-secret", Outcome: "completed", StatusCode: 200})
 	if err == nil {
 		t.Fatal("malformed broker audit was accepted")
@@ -69,7 +69,7 @@ func TestExtensionBrokerAuditAcceptsPathFreeCapabilityOperations(t *testing.T) {
 	t.Cleanup(func() { _ = database.Close() })
 	for _, outcome := range []string{"attempted", "completed", "deadline_exceeded", "response_too_large"} {
 		event := extensionbroker.AuditEvent{ContractVersion: extensionbroker.ContractVersion,
-			ExtensionID: "app.velvet.people-identification", RequestID: "request-" + outcome,
+			ExtensionID: "app.velvetproject.people-identification", RequestID: "request-" + outcome,
 			Method: "search-batch", Host: "vector-store:own", Outcome: outcome, OccurredAt: time.Now().UTC()}
 		if err := database.RecordExtensionBrokerAudit(ctx, event); err != nil {
 			t.Fatalf("record %s capability audit: %v", outcome, err)
@@ -98,16 +98,16 @@ func TestExtensionBrokerAuditAcceptsReleaseInvocations(t *testing.T) {
 	t.Cleanup(func() { _ = database.Close() })
 	type invocation struct{ extension, surface, operation string }
 	invocations := []invocation{
-		{"app.velvet.user-data", "release-following", "get"},
-		{"app.velvet.user-data", "release-following", "follow"},
-		{"app.velvet.user-data", "release-following", "unfollow"},
-		{"app.velvet.user-data", "release-following", "state"},
-		{"app.velvet.user-data", "release-following", "erase"},
-		{"app.velvet.user-data", "release-following", "invalid"},
-		{"app.velvet.user-data", "release-schedule", "due"},
-		{"app.velvet.user-data", "release-schedule", "complete"},
-		{"app.velvet.user-data", "release-schedule", "invalid"},
-		{"app.velvet.metadata.javdb", "performer-releases", "fetch"},
+		{"app.velvetproject.user-data", "release-following", "get"},
+		{"app.velvetproject.user-data", "release-following", "follow"},
+		{"app.velvetproject.user-data", "release-following", "unfollow"},
+		{"app.velvetproject.user-data", "release-following", "state"},
+		{"app.velvetproject.user-data", "release-following", "erase"},
+		{"app.velvetproject.user-data", "release-following", "invalid"},
+		{"app.velvetproject.user-data", "release-schedule", "due"},
+		{"app.velvetproject.user-data", "release-schedule", "complete"},
+		{"app.velvetproject.user-data", "release-schedule", "invalid"},
+		{"app.velvetproject.metadata.javdb", "performer-releases", "fetch"},
 	}
 	outcomes := []string{"completed", "denied", "rejected", "failed", "deadline_exceeded"}
 	want := map[string]bool{}

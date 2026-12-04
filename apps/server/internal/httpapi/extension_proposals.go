@@ -121,11 +121,11 @@ func (handler *Handler) listExtensionRelationshipProposals(response http.Respons
 	var err error
 	if paginator, ok := handler.extensionProposals.(extensionProposalPaginator); ok {
 		items, nextCursor, err = paginator.ListExtensionRelationshipProposalPage(request.Context(),
-			request.PathValue("libraryId"), strings.TrimSpace(request.URL.Query().Get("extensionId")),
+			request.PathValue("libraryId"), legacyAwareID(request.URL.Query().Get("extensionId")),
 			strings.TrimSpace(request.URL.Query().Get("status")), cursor, limit)
 	} else if cursor == "" {
 		items, err = handler.extensionProposals.ListExtensionRelationshipProposals(request.Context(),
-			request.PathValue("libraryId"), strings.TrimSpace(request.URL.Query().Get("extensionId")),
+			request.PathValue("libraryId"), legacyAwareID(request.URL.Query().Get("extensionId")),
 			strings.TrimSpace(request.URL.Query().Get("status")), limit)
 	} else {
 		err = storage.ErrInvalidJob

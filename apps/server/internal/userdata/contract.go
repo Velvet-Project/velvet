@@ -1,5 +1,5 @@
 // Package userdata owns the versioned operations Core forwards to the
-// app.velvet.user-data plugin: Home Rails (Continue, Favorites, resume), the
+// app.velvetproject.user-data plugin: Home Rails (Continue, Favorites, resume), the
 // account collections, and release following (follow state and the
 // release-schedule task). Core stores none of those rows. The Catalog bounds and
 // validates each request, chooses the contract it travels under, decodes and
@@ -40,7 +40,7 @@ import (
 // ErrUpgradeRequired, reads included, one without ContractV7 answers it for
 // saved searches, one without v8 for clips, one without v9 for timed-action choices, one without v10 for ratings, and one without v11 for Continue removal.
 const (
-	PluginID    = "app.velvet.user-data"
+	PluginID    = "app.velvetproject.user-data"
 	Resource    = "home-rails"
 	ContractV1  = "home-rails.v1"
 	ContractV2  = "home-rails.v2"

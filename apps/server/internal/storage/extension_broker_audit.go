@@ -13,7 +13,7 @@ import (
 )
 
 var (
-	extensionAuditIDPattern    = regexp.MustCompile(`^app\.velvet\.[a-z0-9.-]{1,108}$`)
+	extensionAuditIDPattern    = regexp.MustCompile(`^app\.velvet(?:project)?\.[a-z0-9.-]{1,108}$`)
 	extensionAuditHostPattern  = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9.-]{0,118}[a-z0-9])$`)
 	extensionCapabilityPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9:.-]{0,118}[a-z0-9])$`)
 	extensionOperationPattern  = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9._-]{0,78}[a-z0-9])$`)

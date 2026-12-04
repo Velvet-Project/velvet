@@ -13,7 +13,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/pluginsources"
 )
 
-const bundledPluginID = "app.velvet.metadata.tmdb"
+const bundledPluginID = "app.velvetproject.metadata.tmdb"
 
 // countingFetcher records every fetch so bundled operations can prove they
 // stay off the network.

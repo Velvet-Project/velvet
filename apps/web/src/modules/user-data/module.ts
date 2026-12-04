@@ -1,6 +1,6 @@
 import { resolveUserDataHome, type UserDataHome } from './userDataHome';
 
-export const USER_DATA_EXTENSION_ID = 'app.velvet.user-data';
+export const USER_DATA_EXTENSION_ID = 'app.velvetproject.user-data';
 
 export interface UserDataModuleState {
   /** Where the session's account collections live. */

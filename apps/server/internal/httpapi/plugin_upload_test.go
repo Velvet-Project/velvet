@@ -53,7 +53,7 @@ func TestManualPluginUploadRequiresAcknowledgementAndAcceptsLegacyPackage(t *tes
 
 func TestUploadCannotInstallOrReplaceAReservedPlugin(t *testing.T) {
 	routes, registry := uploadHandler(t)
-	for _, id := range []string{"app.velvet.user-data", "app.velvetproject.user-data"} {
+	for _, id := range []string{"app.velvetproject.user-data", "app.velvetproject.user-data"} {
 		payload, _ := signedExtensionPackageWithID(t, id)
 		response := uploadPackage(t, routes, http.MethodPost, "/api/v1/extensions", payload, true)
 		if response.Code != http.StatusForbidden || !strings.Contains(response.Body.String(), "extension_reserved_id") {

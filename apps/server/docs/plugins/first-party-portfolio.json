@@ -31,7 +31,7 @@
   ],
   "plugins": [
     {
-      "id": "app.velvet.user-data",
+      "id": "app.velvetproject.user-data",
       "name": "Velvet User Data",
       "problem": "Optional per-user profiles, favorites, history, playlists, ratings, and recommendations without placing personalization data in Core.",
       "classification": "recommended",
@@ -61,7 +61,7 @@
       "replacesStashWorkflows": ["Stash User Data"]
     },
     {
-      "id": "app.velvet.metadata.babepedia",
+      "id": "app.velvetproject.metadata.babepedia",
       "name": "Babepedia Metadata",
       "problem": "Imports performer metadata and galleries from www.babepedia.com over metadata-provider.v1; the plugin only fetches.",
       "classification": "experimental",
@@ -85,7 +85,7 @@
       "replacesStashWorkflows": ["Babepedia Gallery", "Performer Gallery Scraper"]
     },
     {
-      "id": "app.velvet.metadata.boobpedia",
+      "id": "app.velvetproject.metadata.boobpedia",
       "name": "Boobpedia Metadata",
       "problem": "Imports performer metadata and portraits from www.boobpedia.com over metadata-provider.v1; the plugin only fetches.",
       "classification": "experimental",
@@ -109,7 +109,7 @@
       "replacesStashWorkflows": []
     },
     {
-      "id": "app.velvet.metadata.stashdb",
+      "id": "app.velvetproject.metadata.stashdb",
       "name": "StashDB Metadata",
       "problem": "Resolves approved StashDB identities and imports performer metadata and galleries through governed Core proposals.",
       "classification": "optional",
@@ -133,9 +133,9 @@
       "replacesStashWorkflows": ["StashDB Performer Gallery", "Stash Matched Performer Scrape"]
     },
     {
-      "id": "app.velvet.metadata.theporndb",
+      "id": "app.velvetproject.metadata.theporndb",
       "name": "ThePornDB Metadata",
-      "problem": "Imports ThePornDB scene marker proposals over metadata-provider.v1 with a Core-held credential, replacing Core's retired tpdb_markers adapter; ThePornDB's stash-box GraphQL metadata comes from app.velvet.metadata.stashbox.",
+      "problem": "Imports ThePornDB scene marker proposals over metadata-provider.v1 with a Core-held credential, replacing Core's retired tpdb_markers adapter; ThePornDB's stash-box GraphQL metadata comes from app.velvetproject.metadata.stashbox.",
       "classification": "optional",
       "distribution": "server-extension",
       "status": "implemented",
@@ -157,7 +157,7 @@
       "replacesStashWorkflows": ["The Porn DB Markers"]
     },
     {
-      "id": "app.velvet.metadata.timestamp-trade",
+      "id": "app.velvetproject.metadata.timestamp-trade",
       "name": "timestamp.trade Metadata",
       "problem": "Imports timestamp and marker evidence from timestamp.trade over metadata-provider.v1; the plugin only fetches and replaces Core's retired timestamp_trade adapter.",
       "classification": "experimental",
@@ -181,7 +181,7 @@
       "replacesStashWorkflows": ["timestamp.trade"]
     },
     {
-      "id": "app.velvet.metadata.tmdb",
+      "id": "app.velvetproject.metadata.tmdb",
       "name": "TMDB Metadata",
       "problem": "Provides normal-film metadata from TMDB over metadata-provider.v1 under explicit provider consent, replacing Core's retired tmdb adapter; bundled with the server and pre-ticked in first-run setup.",
       "classification": "optional",
@@ -205,7 +205,7 @@
       "replacesStashWorkflows": []
     },
     {
-      "id": "app.velvet.migration.stash-compat",
+      "id": "app.velvetproject.migration.stash-compat",
       "name": "Stash Migration Bridge",
       "problem": "Provides a bounded, auditable bridge for explicitly supported Stash migration operations during cutover.",
       "classification": "migration-only",
@@ -229,7 +229,7 @@
       "replacesStashWorkflows": []
     },
     {
-      "id": "app.velvet.people-identification",
+      "id": "app.velvetproject.people-identification",
       "name": "People Identification",
       "problem": "Optionally seeds identities, clusters faces, and proposes multi-person image tags without storing biometric-derived data in Core.",
       "classification": "experimental",
@@ -254,7 +254,7 @@
       "replacesStashWorkflows": []
     },
     {
-      "id": "app.velvet.interactive.local-drivers",
+      "id": "app.velvetproject.interactive.local-drivers",
       "name": "Local Interactive Device Drivers",
       "problem": "Adds explicitly selected client-local funscript device drivers behind the safe timed-action boundary without sending scripts to a device cloud.",
       "classification": "optional",
@@ -278,7 +278,7 @@
       "replacesStashWorkflows": []
     },
     {
-      "id": "app.velvet.protocol.dlna",
+      "id": "app.velvetproject.protocol.dlna",
       "name": "DLNA/UPnP Adapter",
       "problem": "Optionally exposes bounded Velvet catalog and playback resources to a local DLNA/UPnP network when demand and threat controls are proven.",
       "classification": "experimental",
@@ -303,13 +303,13 @@
     }
   ],
   "workflowDecisions": [
-    {"workflow": "Babepedia Gallery", "decision": "consolidate", "ownerId": "app.velvet.metadata.babepedia"},
-    {"workflow": "Performer Gallery Scraper", "decision": "reject generic arbitrary-host scraping; use source-specific reviewed connectors", "ownerId": "app.velvet.metadata.babepedia"},
-    {"workflow": "StashDB Performer Gallery", "decision": "consolidate", "ownerId": "app.velvet.metadata.stashdb"},
-    {"workflow": "Stash Matched Performer Scrape", "decision": "consolidate identity and gallery behavior", "ownerId": "app.velvet.metadata.stashdb"},
-    {"workflow": "The Porn DB Markers", "decision": "consolidate as reviewed marker proposals", "ownerId": "app.velvet.metadata.theporndb"},
-    {"workflow": "timestamp.trade", "decision": "retain as a narrow experimental connector", "ownerId": "app.velvet.metadata.timestamp-trade"},
-    {"workflow": "Stash User Data", "decision": "replace with optional first-party personalization storage", "ownerId": "app.velvet.user-data"},
+    {"workflow": "Babepedia Gallery", "decision": "consolidate", "ownerId": "app.velvetproject.metadata.babepedia"},
+    {"workflow": "Performer Gallery Scraper", "decision": "reject generic arbitrary-host scraping; use source-specific reviewed connectors", "ownerId": "app.velvetproject.metadata.babepedia"},
+    {"workflow": "StashDB Performer Gallery", "decision": "consolidate", "ownerId": "app.velvetproject.metadata.stashdb"},
+    {"workflow": "Stash Matched Performer Scrape", "decision": "consolidate identity and gallery behavior", "ownerId": "app.velvetproject.metadata.stashdb"},
+    {"workflow": "The Porn DB Markers", "decision": "consolidate as reviewed marker proposals", "ownerId": "app.velvetproject.metadata.theporndb"},
+    {"workflow": "timestamp.trade", "decision": "retain as a narrow experimental connector", "ownerId": "app.velvetproject.metadata.timestamp-trade"},
+    {"workflow": "Stash User Data", "decision": "replace with optional first-party personalization storage", "ownerId": "app.velvetproject.user-data"},
     {"workflow": "Extended Stats", "decision": "reject as a plugin; Core search and statistics own this behavior"},
     {"workflow": "Tag Graph", "decision": "reject as a plugin; Core catalog relationships and discovery own this behavior"},
     {"workflow": "Duplicate Tag Finder", "decision": "reject as a plugin; Core assisted dedupe and curation own this behavior"}

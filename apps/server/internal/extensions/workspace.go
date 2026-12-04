@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 )
 
-const peopleIdentificationExtensionID = "app.velvet.people-identification"
+const peopleIdentificationExtensionID = "app.velvetproject.people-identification"
 
 func (registry *Registry) prepareWorkspace(ctx context.Context, item Installation, persistsOwnedData bool) (string, error) {
 	if err := registry.recoverProtectedRestore(ctx, item); err != nil {

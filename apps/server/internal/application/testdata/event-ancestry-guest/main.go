@@ -47,7 +47,7 @@ func main() {
 		} else {
 			var change struct{ Operation, Decision, ExtensionID, LibraryID, ImageID string }
 			_ = json.Unmarshal(payload, &change)
-			if nextEntity != "" && change.ExtensionID == "app.velvet.ancestry-a" {
+			if nextEntity != "" && change.ExtensionID == "app.velvetproject.ancestry-a" {
 				response["ok"] = false
 				delete(response, "payload")
 				response["brokerRequest"] = map[string]any{"requestId": "schedule-descendant", "capability": "job:submit", "operation": "submit-task", "payload": map[string]any{

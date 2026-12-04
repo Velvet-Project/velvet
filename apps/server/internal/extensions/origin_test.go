@@ -61,7 +61,7 @@ func TestThirdPartyPackagesCannotClaimReservedIDs(t *testing.T) {
 		}
 	}
 	for _, origin := range []Origin{officialTestOrigin, BundledOrigin()} {
-		if _, err := installFrom(t, registry, origin, "app.velvet."+string(origin.Kind), "1.0.0"); err != nil {
+		if _, err := installFrom(t, registry, origin, "app.velvetproject."+string(origin.Kind), "1.0.0"); err != nil {
 			t.Fatalf("first-party install from %s: %v", origin.Kind, err)
 		}
 	}
@@ -69,7 +69,7 @@ func TestThirdPartyPackagesCannotClaimReservedIDs(t *testing.T) {
 		t.Fatalf("third-party install outside the reserved namespaces: %v", err)
 	}
 	// An official origin without a verified signer is not official.
-	if _, err := installFrom(t, registry, Origin{SourceID: "official", Kind: OriginOfficial}, "app.velvet.other",
+	if _, err := installFrom(t, registry, Origin{SourceID: "official", Kind: OriginOfficial}, "app.velvetproject.other",
 		"1.0.0"); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("unsigned official origin: %v", err)
 	}
@@ -91,7 +91,7 @@ func TestIDsTheOfficialIndexListsAreReserved(t *testing.T) {
 func TestThirdPartyUpdatesCannotReplaceAnOfficialInstallation(t *testing.T) {
 	ctx := context.Background()
 	registry := newOriginRegistry(t)
-	id := "app.velvet.user-data"
+	id := "app.velvetproject.user-data"
 	if _, err := installFrom(t, registry, officialTestOrigin, id, "1.0.0"); err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +192,7 @@ func TestAReinstallFromAnotherOriginClassStartsWithEmptyData(t *testing.T) {
 func TestReinstallingAReservedIDFromAnUploadAfterUninstallIsRefused(t *testing.T) {
 	ctx := context.Background()
 	registry := newOriginRegistry(t)
-	id := "app.velvet.people-identification"
+	id := "app.velvetproject.people-identification"
 	if _, err := installFrom(t, registry, officialTestOrigin, id, "1.0.0"); err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ func TestInstallationsWithoutARecordedOriginAreInferredByNamespace(t *testing.T)
 	ctx := context.Background()
 	registry := newOriginRegistry(t)
 	legacy := []Installation{}
-	for _, id := range []string{"app.velvet.user-data", "org.example.player"} {
+	for _, id := range []string{"app.velvetproject.user-data", "org.example.player"} {
 		legacy = append(legacy, Installation{Manifest: originManifest(id, "1.0.0"), Digest: originDigest(id, "1.0.0"),
 			State: StateAwaitingReview, GrantedPermissions: []Permission{}, AppliedMigrations: []string{}})
 	}
@@ -238,7 +238,7 @@ func TestInstallationsWithoutARecordedOriginAreInferredByNamespace(t *testing.T)
 		t.Fatalf("inferred origins: %+v %v", items, err)
 	}
 	// The existing official install keeps receiving official updates.
-	next := originManifest("app.velvet.user-data", "2.0.0")
+	next := originManifest("app.velvetproject.user-data", "2.0.0")
 	if _, err := registry.Upgrade(ctx, uploadOrigin, next, []byte("package"), originDigest(next.ID, "2.0.0")); !errors.Is(err, ErrReservedID) {
 		t.Fatalf("third-party takeover of a legacy install: %v", err)
 	}

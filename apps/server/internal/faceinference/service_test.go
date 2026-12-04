@@ -63,7 +63,7 @@ func TestServiceProbesAndReturnsBoundedPathFreeDetections(t *testing.T) {
 		t.Fatalf("probe: %v", err)
 	}
 	payload, _ := json.Marshal(map[string]string{"libraryId": "library-1", "imageId": "image-1", "requestId": "analysis-1"})
-	result, err := serve(t, service).Do(context.Background(), "app.velvet.people-identification",
+	result, err := serve(t, service).Do(context.Background(), "app.velvetproject.people-identification",
 		"analysis-1", extensions.BrokerFaceInferenceRun, "analyze-image", payload)
 	if err != nil {
 		t.Fatalf("analyze: %v", err)
@@ -85,7 +85,7 @@ func TestServiceRejectsEscapingAndOversizedLocationsBeforeWorker(t *testing.T) {
 		Config{SocketPath: filepath.Join(t.TempDir(), "missing.sock"), Timeout: time.Second, Model: model,
 			ModelRoot: filepath.Join(t.TempDir(), "models")})
 	payload := json.RawMessage(`{"libraryId":"library-1","imageId":"image-1","requestId":"analysis-1"}`)
-	if _, err := serve(t, service).Do(context.Background(), "app.velvet.people-identification",
+	if _, err := serve(t, service).Do(context.Background(), "app.velvetproject.people-identification",
 		"analysis-1", extensions.BrokerFaceInferenceRun, "analyze-image", payload); err == nil {
 		t.Fatal("escaping media location reached worker")
 	}

@@ -101,14 +101,14 @@ func TestBrokerDescendantDoesNotReturnToOriginatingSubscriber(t *testing.T) {
 			}
 			t.Cleanup(func() { _ = service.Close() })
 			configureAncestryBrokers(t, database, registry, service)
-			for _, id := range []string{"app.velvet.ancestry-a", "app.velvet.ancestry-b", "app.velvet.ancestry-c"} {
+			for _, id := range []string{"app.velvetproject.ancestry-a", "app.velvetproject.ancestry-b", "app.velvetproject.ancestry-c"} {
 				manifest := extensions.Manifest{ID: id, Name: "Ancestry", Version: "1.0.0", ContractRange: extensions.ContractVersion, Executable: "guest.wasm", Permissions: []extensions.Permission{extensions.PermissionEventsRead, extensions.PermissionTasksRun}, Events: []string{"catalog.changed"}, Tasks: []string{"mutate"}, RequiredBrokers: []extensions.BrokerCapability{extensions.BrokerRelationshipProposalWrite, extensions.BrokerJobSubmit}, Limits: extensions.Limits{TimeoutSeconds: 60, MaxConcurrentTasks: 1, MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20}}
 				if strings.HasSuffix(id, "-a") {
 					manifest.Events = append(manifest.Events, "seed.changed")
 				}
 				digest := strings.Repeat("a", 64)
 				guest := executable
-				if mode == "job" && id == "app.velvet.ancestry-b" {
+				if mode == "job" && id == "app.velvetproject.ancestry-b" {
 					next, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{LibraryID: library.ID, Kind: storage.CatalogEntityPerformer, Name: "Second person"})
 					if err != nil {
 						t.Fatal(err)
@@ -148,12 +148,12 @@ func TestBrokerDescendantDoesNotReturnToOriginatingSubscriber(t *testing.T) {
 			if err := registry.PublishCommitted(ctx, extensions.Event{ID: "seed", Type: "seed.changed", Origin: "core", Transaction: "seed", OrderingKey: "seed", Sequence: 1, OccurredAt: now, Payload: payload}); err != nil {
 				t.Fatal(err)
 			}
-			if n, err := registry.DeliverEvents(ctx, "app.velvet.ancestry-a"); err != nil || n != 1 {
+			if n, err := registry.DeliverEvents(ctx, "app.velvetproject.ancestry-a"); err != nil || n != 1 {
 				t.Fatalf("seed delivery: %d %v", n, err)
 			}
 			if mode == "job" {
 				app.dispatchCatalogEvents(ctx)
-				if n, err := registry.DeliverEvents(ctx, "app.velvet.ancestry-b"); err != nil || n != 1 {
+				if n, err := registry.DeliverEvents(ctx, "app.velvetproject.ancestry-b"); err != nil || n != 1 {
 					t.Fatalf("B scheduling descendant: %d %v", n, err)
 				}
 			}
@@ -233,19 +233,19 @@ func TestBrokerDescendantDoesNotReturnToOriginatingSubscriber(t *testing.T) {
 			app.database, app.extensions = database, registry
 			app.dispatchCatalogEvents(ctx)
 			// First prove independent delivery so discarding the event cannot pass.
-			observer, wantDeliveries := "app.velvet.ancestry-b", 1
+			observer, wantDeliveries := "app.velvetproject.ancestry-b", 1
 			if mode == "job" {
-				observer, wantDeliveries = "app.velvet.ancestry-c", 2
+				observer, wantDeliveries = "app.velvetproject.ancestry-c", 2
 			}
 			if n, err := registry.DeliverEvents(ctx, observer); err != nil || n != wantDeliveries {
 				t.Fatalf("independent observer lost descendant: %d %v", n, err)
 			}
 			if mode == "job" {
-				if n, err := registry.DeliverEvents(ctx, "app.velvet.ancestry-b"); err != nil || n != 0 {
+				if n, err := registry.DeliverEvents(ctx, "app.velvetproject.ancestry-b"); err != nil || n != 0 {
 					t.Fatalf("descendant returned to B: %d %v", n, err)
 				}
 			}
-			if n, err := registry.DeliverEvents(ctx, "app.velvet.ancestry-a"); err != nil || n != 0 {
+			if n, err := registry.DeliverEvents(ctx, "app.velvetproject.ancestry-a"); err != nil || n != 0 {
 				t.Fatalf("descendant returned to A: delivered=%d err=%v", n, err)
 			}
 			events, err = database.ListPendingCatalogEvents(ctx, 10)

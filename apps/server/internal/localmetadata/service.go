@@ -26,7 +26,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
-const PluginID = "app.velvet.metadata.local-nfo"
+const PluginID = "app.velvetproject.metadata.local-nfo"
 const Contract = "local-metadata.v1"
 
 var (

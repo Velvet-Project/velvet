@@ -239,13 +239,13 @@ export const metadataProvidersForEntity = (
     const performerWebsite =
       provider.key === 'babepedia' ||
       provider.key === 'boobpedia' ||
-      provider.pluginId === 'app.velvet.metadata.babepedia' ||
-      provider.pluginId === 'app.velvet.metadata.boobpedia';
+      provider.pluginId === 'app.velvetproject.metadata.babepedia' ||
+      provider.pluginId === 'app.velvetproject.metadata.boobpedia';
     const sceneOnly =
       provider.key === 'timestamp_trade' ||
       provider.key === 'javdb' ||
-      provider.pluginId === 'app.velvet.metadata.timestamp-trade' ||
-      provider.pluginId === 'app.velvet.metadata.javdb';
+      provider.pluginId === 'app.velvetproject.metadata.timestamp-trade' ||
+      provider.pluginId === 'app.velvetproject.metadata.javdb';
     return (
       (!performerWebsite || entityKind === 'performer') && (!sceneOnly || entityKind === 'scene')
     );

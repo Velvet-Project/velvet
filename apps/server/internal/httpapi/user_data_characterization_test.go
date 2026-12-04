@@ -94,7 +94,7 @@ func userDataSystemInfo(t *testing.T, deps httpapi.Dependencies) map[string]any 
 func TestUserDataCapabilitiesAreCharacterized(t *testing.T) {
 	enabledPlugin := []extensions.Installation{{Manifest: extensions.Manifest{ID: extensions.UserDataPluginID}, State: extensions.StateEnabled}}
 	disabledPlugin := []extensions.Installation{{Manifest: extensions.Manifest{ID: extensions.UserDataPluginID}, State: extensions.StateDisabled}}
-	otherPlugin := []extensions.Installation{{Manifest: extensions.Manifest{ID: "app.velvet.other"}, State: extensions.StateEnabled}}
+	otherPlugin := []extensions.Installation{{Manifest: extensions.Manifest{ID: "app.velvetproject.other"}, State: extensions.StateEnabled}}
 	all := []string{"home-rails.v1", "home-rails.v2", "home-rails.v3", "home-rails.v4", "home-rails.v5", "home-rails.v6",
 		"home-rails.v7", "home-rails.v8", "home-rails.v9", "home-rails.v10", "home-rails.v11"}
 	for _, item := range []struct {

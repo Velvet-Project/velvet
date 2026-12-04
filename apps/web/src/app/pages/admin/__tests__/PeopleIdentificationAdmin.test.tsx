@@ -26,7 +26,7 @@ const api = vi.hoisted(() => ({
   restoreProtectedPeopleExport: vi.fn(),
   uninstallPeopleIdentification: vi.fn(),
   protectedPeopleExportURL:
-    '/api/v1/extensions/app.velvet.people-identification/export?includeSensitiveData=true',
+    '/api/v1/extensions/app.velvetproject.people-identification/export?includeSensitiveData=true',
 }));
 
 vi.mock('../../../../platform/velvet/canonicalScenesSdk', async (importOriginal) => ({
@@ -64,7 +64,7 @@ const renderPage = () => {
 beforeEach(() => {
   vi.clearAllMocks();
   api.getPeopleInstallation.mockResolvedValue({
-    id: 'app.velvet.people-identification',
+    id: 'app.velvetproject.people-identification',
     name: 'People Identification',
     version: '0.1.0-experimental.1',
     state: 'enabled',
@@ -130,7 +130,7 @@ beforeEach(() => {
     items: [
       {
         id: 'proposal-1',
-        extensionId: 'app.velvet.people-identification',
+        extensionId: 'app.velvetproject.people-identification',
         libraryId: 'library-1',
         targetKind: 'image',
         targetId: 'image-1',

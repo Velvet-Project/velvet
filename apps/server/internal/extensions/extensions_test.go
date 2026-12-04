@@ -81,9 +81,9 @@ func (function extensionBrokerRoundTrip) RoundTrip(request *http.Request) (*http
 }
 
 func testManifest() Manifest {
-	return Manifest{ID: "app.velvet.example", Name: "Example", Version: "1.0.0", ContractRange: ContractVersion,
+	return Manifest{ID: "app.velvetproject.example", Name: "Example", Version: "1.0.0", ContractRange: ContractVersion,
 		Executable: "example.wasm", Permissions: []Permission{PermissionCatalogRead, PermissionEventsRead, PermissionTasksRun, PermissionUserData},
-		Events: []string{"catalog.changed"}, Tasks: []string{"migrate", "rebuild"}, Routes: []string{"/extensions/app.velvet.example/status"},
+		Events: []string{"catalog.changed"}, Tasks: []string{"migrate", "rebuild"}, Routes: []string{"/extensions/app.velvetproject.example/status"},
 		Resources: []string{"profile"}, Limits: Limits{TimeoutSeconds: testTimeoutSeconds(10), MaxConcurrentTasks: 1,
 			MaxEventRetries: 3, MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20}}
 }
@@ -112,7 +112,7 @@ func TestManifestRequiresReviewedHTTPBrokerDeclarations(t *testing.T) {
 func TestRegistryDerivesBrokerPolicyFromReviewedManifestAndGrants(t *testing.T) {
 	t.Setenv("VELVET_PLUGIN_CREDENTIAL_FIXTURE", "provider-secret")
 	credentials, err := extensionbroker.NewEnvironmentCredentialStore([]extensionbroker.EnvironmentCredentialBinding{{
-		ExtensionID: "app.velvet.example", Handle: "provider-api", EnvReference: "VELVET_PLUGIN_CREDENTIAL_FIXTURE",
+		ExtensionID: "app.velvetproject.example", Handle: "provider-api", EnvReference: "VELVET_PLUGIN_CREDENTIAL_FIXTURE",
 		HeaderName: "Authorization", Prefix: "Bearer ",
 	}})
 	if err != nil {
@@ -177,7 +177,7 @@ func TestRegistryDerivesBrokerPolicyFromReviewedManifestAndGrants(t *testing.T) 
 func TestWASIExtensionUsesBrokerContinuationWithoutReceivingCredential(t *testing.T) {
 	t.Setenv("VELVET_PLUGIN_CREDENTIAL_FIXTURE", "provider-secret")
 	credentials, err := extensionbroker.NewEnvironmentCredentialStore([]extensionbroker.EnvironmentCredentialBinding{{
-		ExtensionID: "app.velvet.example", Handle: "provider-api", EnvReference: "VELVET_PLUGIN_CREDENTIAL_FIXTURE",
+		ExtensionID: "app.velvetproject.example", Handle: "provider-api", EnvReference: "VELVET_PLUGIN_CREDENTIAL_FIXTURE",
 		HeaderName: "Authorization", Prefix: "Bearer ",
 	}})
 	if err != nil {
@@ -280,17 +280,17 @@ func TestExtensionActorIsStableAndScopedWithoutExposingSubject(t *testing.T) {
 	if err := registry.ensureIdentityKey(); err != nil {
 		t.Fatalf("create identity key: %v", err)
 	}
-	first, err := registry.extensionActor("app.velvet.user-data", "oidc-private-subject", "user")
+	first, err := registry.extensionActor("app.velvetproject.user-data", "oidc-private-subject", "user")
 	if err != nil {
 		t.Fatalf("derive actor: %v", err)
 	}
-	repeated, _ := registry.extensionActor("app.velvet.user-data", "oidc-private-subject", "user")
-	otherExtension, _ := registry.extensionActor("app.velvet.other", "oidc-private-subject", "user")
+	repeated, _ := registry.extensionActor("app.velvetproject.user-data", "oidc-private-subject", "user")
+	otherExtension, _ := registry.extensionActor("app.velvetproject.other", "oidc-private-subject", "user")
 	restarted, err := NewRegistry(root)
 	if err != nil {
 		t.Fatalf("restart registry: %v", err)
 	}
-	afterRestart, _ := restarted.extensionActor("app.velvet.user-data", "oidc-private-subject", "user")
+	afterRestart, _ := restarted.extensionActor("app.velvetproject.user-data", "oidc-private-subject", "user")
 	if first.ID != repeated.ID || first.ID != afterRestart.ID {
 		t.Fatalf("actor identity was not stable: %#v %#v %#v", first, repeated, afterRestart)
 	}
@@ -309,13 +309,13 @@ func TestExtensionActorAllowsOnlyItsHostScheduledSystemIdentity(t *testing.T) {
 	if err := registry.ensureIdentityKey(); err != nil {
 		t.Fatalf("create identity key: %v", err)
 	}
-	actor, err := registry.extensionActor("app.velvet.people-identification",
-		"system:extension:app.velvet.people-identification", "system")
+	actor, err := registry.extensionActor("app.velvetproject.people-identification",
+		"system:extension:app.velvetproject.people-identification", "system")
 	if err != nil || actor.Role != "system" || len(actor.ID) != 64 {
 		t.Fatalf("derive scheduled extension actor: actor=%#v err=%v", actor, err)
 	}
-	for _, subject := range []string{"system", "system:extension:app.velvet.other", "admin-subject"} {
-		if _, err := registry.extensionActor("app.velvet.people-identification", subject, "system"); err == nil {
+	for _, subject := range []string{"system", "system:extension:app.velvetproject.other", "admin-subject"} {
+		if _, err := registry.extensionActor("app.velvetproject.people-identification", subject, "system"); err == nil {
 			t.Fatalf("accepted untrusted system subject %q", subject)
 		}
 	}
@@ -660,7 +660,7 @@ func TestUserCanInspectExportAndEraseOnlyTheirOwnPluginState(t *testing.T) {
 // exampleStateExtensionID installs the reference state package
 // (examples/extensions/user-data) under an ID the generic resource path
 // serves: the user-data plugin's own resources are reserved for Core.
-const exampleStateExtensionID = "app.velvet.state-example"
+const exampleStateExtensionID = "app.velvetproject.state-example"
 
 func activatedUserDataExtension(t *testing.T) (*Registry, Manifest) {
 	t.Helper()
@@ -987,10 +987,10 @@ func TestCapabilityMuxIncludesLifecycleOnlyDataErasers(t *testing.T) {
 	if err := mux.RegisterDataOwner(eraser); err != nil {
 		t.Fatal(err)
 	}
-	if err := mux.DeleteExtensionData(context.Background(), "app.velvet.people-identification"); err != nil {
+	if err := mux.DeleteExtensionData(context.Background(), "app.velvetproject.people-identification"); err != nil {
 		t.Fatal(err)
 	}
-	if len(eraser.deleted) != 1 || eraser.deleted[0] != "app.velvet.people-identification" {
+	if len(eraser.deleted) != 1 || eraser.deleted[0] != "app.velvetproject.people-identification" {
 		t.Fatalf("lifecycle-only eraser was not invoked: %#v", eraser.deleted)
 	}
 }
@@ -999,8 +999,8 @@ func TestEventCycleAndCancellationAreBounded(t *testing.T) {
 	t.Parallel()
 	event := Event{ID: "event-1", Type: "catalog.changed", Origin: "core", Transaction: "tx-1",
 		OrderingKey: "scene-1", Sequence: 1, OccurredAt: time.Now(), Payload: json.RawMessage(`{}`),
-		Trace: []string{"app.velvet.example"}}
-	if err := event.ValidateFor("app.velvet.example"); err == nil {
+		Trace: []string{"app.velvetproject.example"}}
+	if err := event.ValidateFor("app.velvetproject.example"); err == nil {
 		t.Fatal("event cycle was accepted")
 	}
 	ctx, cancel := context.WithCancel(context.Background())

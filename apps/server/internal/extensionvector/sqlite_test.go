@@ -22,7 +22,7 @@ func TestSQLiteStoreCreatesNoNamespaceBeforeExplicitPrepare(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "namespaces")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("store probe created namespace before activation: %v", err)
 	}
-	if err := store.Prepare(context.Background(), "app.velvet.people-identification"); err != nil {
+	if err := store.Prepare(context.Background(), "app.velvetproject.people-identification"); err != nil {
 		t.Fatalf("prepare namespace: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(root, "namespaces")); err != nil {
@@ -36,7 +36,7 @@ func TestSQLiteStoreSearchesCentroidsThenReranksReferences(t *testing.T) {
 		t.Fatalf("create store: %v", err)
 	}
 	ctx := context.Background()
-	namespace := "app.velvet.people-identification"
+	namespace := "app.velvetproject.people-identification"
 	model := extensionvector.Model{Name: "fixture", Version: "v1", Recipe: "aligned-v1", Dimension: 3}
 	if err := store.Prepare(ctx, namespace); err != nil {
 		t.Fatalf("prepare: %v", err)
@@ -64,7 +64,7 @@ func TestSQLiteStoreSearchesCentroidsThenReranksReferences(t *testing.T) {
 func TestSQLiteStoreIsolatesModelsAndTombstonesImmediately(t *testing.T) {
 	store, _ := extensionvector.NewSQLiteStore(t.TempDir())
 	ctx := context.Background()
-	namespace := "app.velvet.people-identification"
+	namespace := "app.velvetproject.people-identification"
 	_ = store.Prepare(ctx, namespace)
 	v1 := extensionvector.Model{Name: "fixture", Version: "v1", Recipe: "r1", Dimension: 2}
 	v2 := extensionvector.Model{Name: "fixture", Version: "v2", Recipe: "r2", Dimension: 2}
@@ -95,7 +95,7 @@ func TestSQLiteStoreReassignsReferenceWithoutLeavingOldCentroidAndDeletesNamespa
 	root := t.TempDir()
 	store, _ := extensionvector.NewSQLiteStore(root)
 	ctx := context.Background()
-	namespace := "app.velvet.people-identification"
+	namespace := "app.velvetproject.people-identification"
 	model := extensionvector.Model{Name: "fixture", Version: "v1", Recipe: "r1", Dimension: 2}
 	if err := store.Prepare(ctx, namespace); err != nil {
 		t.Fatal(err)

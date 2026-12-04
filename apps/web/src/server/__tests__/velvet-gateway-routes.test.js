@@ -27,7 +27,7 @@ const SAMPLE_PARAMS = {
   targetKind: 'scene',
   role: 'cover',
   axis: 'stroke',
-  extensionId: 'app.velvet.fixture',
+  extensionId: 'app.velvetproject.fixture',
   task: 'scan',
   route: 'status',
   resource: 'profiles',
@@ -96,11 +96,11 @@ describe('Velvet Server gateway route table', () => {
     ['GET', '/api/v1/libraries/library-1'],
     ['GET', '/api/v1/libraries/library-1/scenes/scene-1/subtitles'],
     ['GET', '/api/v1/libraries/library-1/scenes/scene-1/subtitles/subtitle-1/content'],
-    ['GET', '/api/v1/extensions/app.velvet.user-data/resources/state'],
-    ['PUT', '/api/v1/extensions/app.velvet.user-data/resources/state'],
+    ['GET', '/api/v1/extensions/app.velvetproject.user-data/resources/state'],
+    ['PUT', '/api/v1/extensions/app.velvetproject.user-data/resources/state'],
     ['GET', '/api/v1/libraries/library-1/metadata/providers/provider-1/matches/candidate-1/image'],
     ['GET', '/api/v1/scenes/scene-1/renditions/rendition-1/original'],
-    ['GET', '/api/v1/extensions/app.velvet.people-identification/export?includeSensitiveData=true'],
+    ['GET', '/api/v1/extensions/app.velvetproject.people-identification/export?includeSensitiveData=true'],
     ['GET', '/api/v1/playback-sessions/session-1/master.m3u8'],
   ])('forwards the hand-built browser request %s %s', (method, originalUrl) => {
     const route = matchGatewayRoute(method, originalUrl);
@@ -279,17 +279,17 @@ describe('Velvet Server gateway route table', () => {
   });
 
   it('separates the per-person user-data state from extension administration', () => {
-    const state = '/api/v1/extensions/app.velvet.user-data/resources/state';
+    const state = '/api/v1/extensions/app.velvetproject.user-data/resources/state';
     expect(matchGatewayRoute('PUT', state)).toMatchObject({
       tier: 'read',
       admission: 'playback',
       invalidates: false,
     });
     expect(
-      matchGatewayRoute('PUT', '/api/v1/extensions/app.velvet.user-data/resources/profiles')
+      matchGatewayRoute('PUT', '/api/v1/extensions/app.velvetproject.user-data/resources/profiles')
     ).toMatchObject({ tier: 'admin', invalidates: false });
     expect(
-      matchGatewayRoute('PUT', '/api/v1/extensions/app.velvet.fixture/resources/state')
+      matchGatewayRoute('PUT', '/api/v1/extensions/app.velvetproject.fixture/resources/state')
     ).toMatchObject({ tier: 'admin', invalidates: true });
   });
 

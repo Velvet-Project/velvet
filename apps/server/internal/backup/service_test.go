@@ -43,8 +43,8 @@ func TestInstallationBackupOmitsSensitiveExtensionPackageAndOwnedData(t *testing
 			t.Fatalf("install %s: %v", id, err)
 		}
 	}
-	install("app.velvet.safe", false)
-	install("app.velvet.people-identification", true)
+	install("app.velvetproject.safe", false)
+	install("app.velvetproject.people-identification", true)
 	root := t.TempDir()
 	service, err := backup.New(database, backup.Config{Root: root, Extensions: registry})
 	if err != nil {
@@ -64,7 +64,7 @@ func TestInstallationBackupOmitsSensitiveExtensionPackageAndOwnedData(t *testing
 		if strings.Contains(entry.Name, "people-identification") {
 			t.Fatalf("general backup included sensitive extension entry %q", entry.Name)
 		}
-		if strings.Contains(entry.Name, "app.velvet.safe") {
+		if strings.Contains(entry.Name, "app.velvetproject.safe") {
 			safeFound = true
 		}
 	}

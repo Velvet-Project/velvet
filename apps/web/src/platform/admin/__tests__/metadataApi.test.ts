@@ -270,19 +270,19 @@ describe('metadataProviderPluginNeed', () => {
     const backed = {
       ...provider,
       adapter: 'plugin' as const,
-      pluginId: 'app.velvet.metadata.fixture',
+      pluginId: 'app.velvetproject.metadata.fixture',
     };
     expect(metadataProviderPluginNeed(provider)).toBeNull();
     expect(
       metadataProviderPluginNeed({
         ...backed,
-        plugin: { id: 'app.velvet.metadata.fixture', state: 'disabled', version: '1.0.0' },
+        plugin: { id: 'app.velvetproject.metadata.fixture', state: 'disabled', version: '1.0.0' },
       })
-    ).toEqual({ pluginId: 'app.velvet.metadata.fixture', state: 'disabled' });
+    ).toEqual({ pluginId: 'app.velvetproject.metadata.fixture', state: 'disabled' });
     expect(
       metadataProviderPluginNeed({
         ...backed,
-        plugin: { id: 'app.velvet.metadata.fixture', state: 'ready', version: '1.0.0' },
+        plugin: { id: 'app.velvetproject.metadata.fixture', state: 'ready', version: '1.0.0' },
       })
     ).toBeNull();
   });

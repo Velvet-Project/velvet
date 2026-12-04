@@ -75,7 +75,7 @@ func imagePullDatabase(t *testing.T) (*storage.Database, storage.MetadataProvide
 	database, library, _ := createEntityTestCatalog(t, 0)
 	provider, err := database.CreateMetadataProvider(context.Background(), storage.CreateMetadataProviderParams{
 		LibraryID: library.ID, Key: "image-pulls", Name: "Image pulls", Version: "1",
-		Adapter: storage.MetadataProviderAdapterPlugin, PluginID: "app.velvet.metadata.images",
+		Adapter: storage.MetadataProviderAdapterPlugin, PluginID: "app.velvetproject.metadata.images",
 		AllowedFields: []string{"performer_image_set"}})
 	if err != nil {
 		t.Fatal(err)

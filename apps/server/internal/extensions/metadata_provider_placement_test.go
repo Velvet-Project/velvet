@@ -56,7 +56,7 @@ func TestMetadataCredentialPlacementIsOnlyForItsOwnHandle(t *testing.T) {
 	if _, err := store.ResolveExtensionCredential(context.Background(), metadataFixtureID, "provider-other"); err == nil {
 		t.Fatal("an undeclared handle resolved")
 	}
-	if _, err := store.ResolveExtensionCredential(context.Background(), "app.velvet.other", "provider-key"); err == nil {
+	if _, err := store.ResolveExtensionCredential(context.Background(), "app.velvetproject.other", "provider-key"); err == nil {
 		t.Fatal("another extension resolved the placement")
 	}
 	credential, err := store.ResolveExtensionCredential(context.Background(), metadataFixtureID, MetadataCredentialBearer)

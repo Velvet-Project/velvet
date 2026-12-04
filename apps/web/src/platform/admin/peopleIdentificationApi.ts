@@ -25,7 +25,7 @@ import { callVelvetSdk, compatibleVelvetSignal } from '../velvet/sdkTransport';
 
 export type { ProviderPortraitCandidate };
 
-export const PEOPLE_IDENTIFICATION_EXTENSION_ID = 'app.velvet.people-identification';
+export const PEOPLE_IDENTIFICATION_EXTENSION_ID = 'app.velvetproject.people-identification';
 
 const extensionId = PEOPLE_IDENTIFICATION_EXTENSION_ID;
 

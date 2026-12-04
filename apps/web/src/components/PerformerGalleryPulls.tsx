@@ -27,9 +27,9 @@ export default function PerformerGalleryPulls({ libraryId, performerId, external
         provider.adapter === 'stash_box' ||
         (provider.adapter === 'plugin' &&
           [
-            'app.velvet.metadata.stashbox',
-            'app.velvet.metadata.babepedia',
-            'app.velvet.metadata.boobpedia',
+            'app.velvetproject.metadata.stashbox',
+            'app.velvetproject.metadata.babepedia',
+            'app.velvetproject.metadata.boobpedia',
           ].includes(provider.pluginId ?? '')))
   );
   const matched = (provider: MetadataProvider) =>

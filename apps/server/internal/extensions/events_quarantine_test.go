@@ -23,8 +23,8 @@ func TestFullEventSubscriberKeepsHealthyFanoutMoving(t *testing.T) {
 	}
 	module := testWASM(t)
 	digest := hex.EncodeToString(make([]byte, sha256.Size))
-	const stalled = "app.velvet.stalled-events"
-	const healthy = "app.velvet.healthy-events"
+	const stalled = "app.velvetproject.stalled-events"
+	const healthy = "app.velvetproject.healthy-events"
 	install := func(id string) {
 		t.Helper()
 		manifest := testManifest()

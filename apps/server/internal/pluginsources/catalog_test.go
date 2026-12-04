@@ -21,7 +21,7 @@ import (
 const (
 	officialURL  = "https://plugins.example.test/official/index.json"
 	communityURL = "https://community.example.test/index.json"
-	pluginID     = "app.velvet.user-data"
+	pluginID     = "app.velvetproject.user-data"
 )
 
 type memoryStore struct {
@@ -271,7 +271,7 @@ func TestInstallRequiresAnExplicitEnabledSource(t *testing.T) {
 
 func TestInstallRejectsPackagesWhoseIdentityDiffersFromTheSelection(t *testing.T) {
 	f := newFixture(t, "1.0.0")
-	f.publish(t, officialURL, "0.9.0", map[string][]byte{"0.1.0": extensionPackage(t, "app.velvet.other", "0.1.0")})
+	f.publish(t, officialURL, "0.9.0", map[string][]byte{"0.1.0": extensionPackage(t, "app.velvetproject.other", "0.1.0")})
 	_, err := f.catalog.Install(context.Background(), pluginsources.InstallRequest{
 		SourceID: pluginsources.OfficialID, ExtensionID: pluginID, Version: "0.1.0"})
 	if !errors.Is(err, pluginsources.ErrPackageInvalid) || len(f.installer.actions) != 0 {
@@ -391,9 +391,9 @@ func TestAvailableCarriesClassificationAndConsentFromTheIndex(t *testing.T) {
 		map[string]any{"id": pluginID, "name": "User data", "description": "Test", "versions": []any{version},
 			"classification": "recommended", "permissions": []string{"user-data:store"},
 			"review": map[string]any{"privacyRisk": "high", "sensitiveData": true, "adminConsent": true}},
-		map[string]any{"id": "app.velvet.future", "name": "Future", "description": "Test", "versions": []any{version},
+		map[string]any{"id": "app.velvetproject.future", "name": "Future", "description": "Test", "versions": []any{version},
 			"classification": "a-future-class"},
-		map[string]any{"id": "app.velvet.plain", "name": "Plain", "description": "Test", "versions": []any{version}},
+		map[string]any{"id": "app.velvetproject.plain", "name": "Plain", "description": "Test", "versions": []any{version}},
 	}})
 	if err != nil {
 		t.Fatal(err)

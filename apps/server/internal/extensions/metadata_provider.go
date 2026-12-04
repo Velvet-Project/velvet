@@ -353,7 +353,7 @@ func (throttle *MetadataProviderThrottle) observe(response extensionbroker.Respo
 // that follows a successful profile response. Its outcome applies to that
 // portrait and does not set a provider hold.
 func isOptionalMetadataPortraitRequest(id string, request *BrokerRequest, prior *BrokerResult) bool {
-	if id != "app.velvet.metadata.boobpedia" || request.RequestID != "portrait-file" || request.Method != http.MethodGet ||
+	if id != "app.velvetproject.metadata.boobpedia" || request.RequestID != "portrait-file" || request.Method != http.MethodGet ||
 		prior == nil || prior.RequestID != "profile" || prior.Error != "" || prior.StatusCode < 200 || prior.StatusCode >= 300 {
 		return false
 	}

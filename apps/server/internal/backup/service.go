@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -23,6 +24,7 @@ import (
 	"syscall"
 
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
+	"github.com/Velvet-Project/velvet-server/internal/pluginid"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
@@ -54,6 +56,7 @@ type CatalogStore interface {
 	BeginRestoreApply(context.Context, string, string, string) error
 	CompleteRestoreApply(context.Context, string) error
 	FailRestoreApply(context.Context, string, string) error
+	MigrateLegacyPluginIDs(context.Context) error
 }
 
 type ExtensionStore interface {
@@ -543,6 +546,11 @@ func (s *Service) ApplyRestore(ctx context.Context, libraryID, restoreID, confir
 		return plan, err
 	}
 	completed = true
+	// Rows from a backup made before the plugin ID move name legacy IDs; a
+	// failure here is retried on the next start.
+	if err := s.store.MigrateLegacyPluginIDs(ctx); err != nil {
+		slog.Error("move restored plugin records to the plugins' current IDs", "error", err)
+	}
 	return plan, nil
 }
 
@@ -1091,7 +1099,10 @@ func inspectExtensionTargets(ctx context.Context, root string, store ExtensionSt
 			continue
 		}
 		id := strings.TrimSuffix(strings.TrimPrefix(entry.Name, "extension-packages/"), ".zip")
-		current, exists := installed[id]
+		// A package backed up under a legacy official ID restores under the
+		// current one (RestoreBackupPackage).
+		target, _ := pluginid.Canonical(id)
+		current, exists := installed[target]
 		if !exists {
 			continue
 		}
@@ -1103,7 +1114,7 @@ func inspectExtensionTargets(ctx context.Context, root string, store ExtensionSt
 			conflicts = append(conflicts, "extension-package:"+id)
 			continue
 		}
-		resumable, resumeErr := store.CanResumeBackupBundle(ctx, id, metadata.Digest)
+		resumable, resumeErr := store.CanResumeBackupBundle(ctx, target, metadata.Digest)
 		if resumeErr != nil {
 			return nil, resumeErr
 		}
@@ -1122,7 +1133,7 @@ func inspectExtensionTargets(ctx context.Context, root string, store ExtensionSt
 			return nil, err
 		}
 		name := temporary.Name()
-		exportErr := store.Export(ctx, id, temporary)
+		exportErr := store.Export(ctx, target, temporary)
 		closeErr := temporary.Close()
 		if exportErr != nil {
 			err = exportErr

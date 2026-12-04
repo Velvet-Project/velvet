@@ -76,8 +76,8 @@ func TestServerWithoutAnExtensionHostAnswersExtensionsUnavailable(t *testing.T) 
 	routes := handler.Routes()
 	for _, operation := range []struct{ method, path string }{
 		{http.MethodGet, "/api/v1/extensions"},
-		{http.MethodPost, "/api/v1/extensions/app.velvet.fixture/enable"},
-		{http.MethodGet, "/api/v1/extensions/app.velvet.fixture/routes/status"},
+		{http.MethodPost, "/api/v1/extensions/app.velvetproject.fixture/enable"},
+		{http.MethodGet, "/api/v1/extensions/app.velvetproject.fixture/routes/status"},
 	} {
 		body := performJSONRequest(t, routes, operation.method, operation.path, nil, http.StatusServiceUnavailable)
 		if apiErrorCode(body) != "extensions_unavailable" {

@@ -45,7 +45,7 @@ it('disables a stuck migration, reviews fresh abort evidence after busy/conflict
           items: [
             {
               manifest: {
-                id: 'app.velvet.people-identification',
+                id: 'app.velvetproject.people-identification',
                 name: 'People fixture',
                 version: '1.0',
                 permissions: ['tasks:run'],
@@ -134,7 +134,7 @@ it('shows a quarantined event subscriber and requires explicit discard acknowled
           items: [
             {
               manifest: {
-                id: 'app.velvet.events',
+                id: 'app.velvetproject.events',
                 name: 'Events fixture',
                 version: '1.0',
                 permissions: ['events:read'],

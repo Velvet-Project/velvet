@@ -47,7 +47,7 @@ func TestExtensionResourceReceivesAuthenticatedCallerContextAtPublicSeam(t *test
 		}},
 	})
 	request := httptest.NewRequest(http.MethodPut,
-		"/api/v1/extensions/app.velvet.user-data/resources/profile", strings.NewReader(`{"payload":{"favorite":true}}`))
+		"/api/v1/extensions/app.velvetproject.user-data/resources/profile", strings.NewReader(`{"payload":{"favorite":true}}`))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	handler.Routes().ServeHTTP(response, request)
@@ -159,7 +159,7 @@ func TestSensitiveExtensionExportRequiresExplicitProtectedConfirmation(t *testin
 	if err != nil {
 		t.Fatalf("create extension registry: %v", err)
 	}
-	manifest := extensions.Manifest{ID: "app.velvet.people-identification", Name: "People Identification",
+	manifest := extensions.Manifest{ID: "app.velvetproject.people-identification", Name: "People Identification",
 		Version: "0.1.0-experimental.1", ContractRange: extensions.ContractVersion,
 		Executable: "people-identification.wasm", SensitiveData: true,
 		Permissions: []extensions.Permission{extensions.PermissionUserData},
@@ -200,7 +200,7 @@ func TestSensitiveExtensionRestoreRequiresExplicitProtectedConfirmation(t *testi
 	if err != nil {
 		t.Fatalf("create extension registry: %v", err)
 	}
-	manifest := extensions.Manifest{ID: "app.velvet.people-identification", Name: "People Identification",
+	manifest := extensions.Manifest{ID: "app.velvetproject.people-identification", Name: "People Identification",
 		Version: "0.1.0-experimental.1", ContractRange: extensions.ContractVersion,
 		Executable: "people-identification.wasm", SensitiveData: true,
 		Permissions: []extensions.Permission{extensions.PermissionUserData},
@@ -252,7 +252,7 @@ const uploadedExtensionID = "org.example.user-profiles"
 
 func signedExtensionPackage(t *testing.T) ([]byte, ed25519.PublicKey) {
 	t.Helper()
-	return signedExtensionPackageWithID(t, "app.velvet.user-data")
+	return signedExtensionPackageWithID(t, "app.velvetproject.user-data")
 }
 
 func signedExtensionPackageWithID(t *testing.T, id string) ([]byte, ed25519.PublicKey) {

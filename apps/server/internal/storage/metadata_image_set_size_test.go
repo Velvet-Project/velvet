@@ -23,7 +23,7 @@ func TestLargeProviderImageSetsAreAccepted(t *testing.T) {
 	}
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{LibraryID: library.ID,
 		Key: "image-heavy", Name: "Image heavy", Version: "1", Adapter: storage.MetadataProviderAdapterPlugin,
-		PluginID: "app.velvet.metadata.images", AllowedFields: []string{"name", "images", "performer_image_set"}})
+		PluginID: "app.velvetproject.metadata.images", AllowedFields: []string{"name", "images", "performer_image_set"}})
 	if err != nil {
 		t.Fatal(err)
 	}

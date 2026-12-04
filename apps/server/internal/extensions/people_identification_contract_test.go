@@ -284,7 +284,7 @@ func TestPeopleIdentificationLifecycleRefusesAnUnresolvedInvocation(t *testing.T
 }
 
 func peopleIdentificationManifest() Manifest {
-	return Manifest{ID: "app.velvet.people-identification", Name: "People Identification", Version: "0.1.0-experimental.1",
+	return Manifest{ID: "app.velvetproject.people-identification", Name: "People Identification", Version: "0.1.0-experimental.1",
 		ContractRange: ContractVersion, Executable: "people-identification.wasm",
 		SensitiveData: true,
 		Permissions:   []Permission{PermissionCatalogRead, PermissionEventsRead, PermissionTasksRun, PermissionResourcesWrite, PermissionUserData},

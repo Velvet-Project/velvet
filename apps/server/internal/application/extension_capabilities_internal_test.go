@@ -50,7 +50,7 @@ func TestEveryExtensionCapabilityDeniesMalformedPayloads(t *testing.T) {
 		}
 		for _, operation := range operations {
 			for name, payload := range payloads {
-				result, err := mux.Do(context.Background(), "app.velvet.example", "request-1", capability, operation, payload)
+				result, err := mux.Do(context.Background(), "app.velvetproject.example", "request-1", capability, operation, payload)
 				if !errors.Is(err, extensions.ErrBrokerDenied) || result != nil {
 					t.Errorf("%s/%s accepted %s payload: result=%s err=%v", capability, operation, name, result, err)
 				}

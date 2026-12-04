@@ -308,7 +308,7 @@ func (handler *Handler) createMetadataProvider(response http.ResponseWriter, req
 		LibraryID: request.PathValue("libraryId"), Key: body.Key, Name: body.Name, Version: body.Version,
 		Endpoint: body.Endpoint, SecretReference: body.SecretReference, AllowedFields: body.AllowedFields,
 		ImageHosts: body.ImageHosts,
-		Adapter:    body.Adapter, PluginID: body.PluginID, ContentProfile: body.ContentProfile, RequestBudget: body.RequestBudget,
+		Adapter:    body.Adapter, PluginID: legacyAwareID(body.PluginID), ContentProfile: body.ContentProfile, RequestBudget: body.RequestBudget,
 		AutoGalleryPull: body.AutoGalleryPull, TermsAcceptedAt: body.TermsAcceptedAt,
 		RefreshIntervalHours: body.RefreshIntervalHours,
 		Timeout:              time.Duration(body.TimeoutMS) * time.Millisecond, MaxRetries: body.MaxRetries,
@@ -379,7 +379,7 @@ func (handler *Handler) setupMetadataProvider(response http.ResponseWriter, requ
 }
 
 func toProviderSetupRequest(body metadataProviderSetupRequest) metadataservice.ProviderSetupRequest {
-	return metadataservice.ProviderSetupRequest{Preset: metadataservice.ProviderPreset(body.Provider), PluginID: body.PluginID,
+	return metadataservice.ProviderSetupRequest{Preset: metadataservice.ProviderPreset(body.Provider), PluginID: legacyAwareID(body.PluginID),
 		APIKey:   body.APIKey,
 		Endpoint: body.Endpoint, AcceptTerms: body.AcceptTerms, IncludeImages: body.IncludeImages,
 		IncludeFingerprints: body.IncludeFingerprints, SearchExisting: body.SearchExisting,

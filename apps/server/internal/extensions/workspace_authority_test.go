@@ -13,7 +13,7 @@ import (
 
 func TestReadOnlyRouteCannotPersistOrReadPeopleStore(t *testing.T) {
 	guest := buildTestGuest(t, "storage-guest")
-	for _, id := range []string{peopleIdentificationExtensionID, "app.velvet.disposable-control"} {
+	for _, id := range []string{peopleIdentificationExtensionID, "app.velvetproject.disposable-control"} {
 		t.Run(id, func(t *testing.T) {
 			ctx := context.Background()
 			root := t.TempDir()

@@ -442,7 +442,7 @@ describe('Velvet Server gateway', () => {
     const read = createVelvetServerGatewayRequest(
       {
         method: 'GET',
-        originalUrl: '/api/v1/extensions/app.velvet.user-data/resources/state',
+        originalUrl: '/api/v1/extensions/app.velvetproject.user-data/resources/state',
         headers: { cookie: 'private=session' },
       },
       'http://127.0.0.1:8080'
@@ -450,7 +450,7 @@ describe('Velvet Server gateway', () => {
     const write = createVelvetServerGatewayRequest(
       {
         method: 'PUT',
-        originalUrl: '/api/v1/extensions/app.velvet.user-data/resources/state',
+        originalUrl: '/api/v1/extensions/app.velvetproject.user-data/resources/state',
         headers: {},
         body: { payload: { operation: 'usage' } },
       },
@@ -465,7 +465,7 @@ describe('Velvet Server gateway', () => {
       createVelvetServerGatewayRequest(
         {
           method: 'PUT',
-          originalUrl: '/api/v1/extensions/app.velvet.other/resources/state/raw',
+          originalUrl: '/api/v1/extensions/app.velvetproject.other/resources/state/raw',
           headers: {},
           body: {},
         },
@@ -1664,9 +1664,9 @@ describe('Velvet Server people-identification gateway', () => {
     ['GET', '/api/v1/plugins'],
     ['POST', '/api/v1/plugins/install'],
     ['GET', '/api/v1/extensions'],
-    ['GET', '/api/v1/extensions/app.velvet.people-identification/resources/admin'],
-    ['PUT', '/api/v1/extensions/app.velvet.people-identification/resources/clusters'],
-    ['POST', '/api/v1/extensions/app.velvet.people-identification/tasks/seed-identity'],
+    ['GET', '/api/v1/extensions/app.velvetproject.people-identification/resources/admin'],
+    ['PUT', '/api/v1/extensions/app.velvetproject.people-identification/resources/clusters'],
+    ['POST', '/api/v1/extensions/app.velvetproject.people-identification/tasks/seed-identity'],
     ['GET', '/api/v1/libraries/library-1/extension-relationship-proposals?status=review_required'],
     ['POST', '/api/v1/libraries/library-1/extension-relationship-proposals/proposal-1/review'],
     ['GET', '/api/v1/libraries/library-1/provider-portrait-candidates'],
@@ -1694,7 +1694,7 @@ describe('Velvet Server people-identification gateway', () => {
     Object.assign(incoming, {
       method: 'POST',
       originalUrl:
-        '/api/v1/extensions/app.velvet.people-identification/restore?includeSensitiveData=true',
+        '/api/v1/extensions/app.velvetproject.people-identification/restore?includeSensitiveData=true',
       headers: { 'content-type': 'application/zip' },
     });
 
@@ -1755,7 +1755,7 @@ describe('Velvet Server people-identification gateway', () => {
       {
         method: 'GET',
         originalUrl:
-          '/api/v1/extensions/app.velvet.people-identification/export?includeSensitiveData=true',
+          '/api/v1/extensions/app.velvetproject.people-identification/export?includeSensitiveData=true',
         headers: {},
         session: { tokens: { access_token: 'session-token' } },
         once() {},

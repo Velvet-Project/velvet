@@ -25,8 +25,8 @@ import (
 
 const (
 	indexURL   = "https://plugins.example.test/index.json"
-	userDataID = "app.velvet.user-data"
-	optionalID = "app.velvet.optional"
+	userDataID = "app.velvetproject.user-data"
+	optionalID = "app.velvetproject.optional"
 )
 
 type fixture struct {

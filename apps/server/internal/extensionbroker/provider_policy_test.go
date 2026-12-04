@@ -20,7 +20,7 @@ func okResponse(request *http.Request) *http.Response {
 }
 
 func baseURLPolicy(baseURL string) extensionbroker.Policy {
-	return extensionbroker.Policy{ExtensionID: "app.velvet.metadata.selfhosted", ProviderEndpointHosts: true,
+	return extensionbroker.Policy{ExtensionID: "app.velvetproject.metadata.selfhosted", ProviderEndpointHosts: true,
 		ProviderHosts:   []extensionbroker.ProviderHost{{Host: "media.example.com", Credentials: true}, {Host: "images.example.com"}},
 		ProviderBaseURL: baseURL, AllowedMethods: []string{http.MethodGet}, MaxRequests: 16,
 		MaxResponseBytes: 4096, Timeout: 2 * time.Second}
@@ -164,9 +164,9 @@ func TestRequestPacingSpacesRequestsPerExtensionAndHostAcrossInvocations(t *test
 		}
 	}
 	var wait sync.WaitGroup
-	for index, job := range [][2]string{{"app.velvet.one", "api.example.com"}, {"app.velvet.one", "api.example.com"},
-		{"app.velvet.one", "api.example.com"}, {"app.velvet.one", "cdn.example.com"}, {"app.velvet.one", "cdn.example.com"},
-		{"app.velvet.two", "api.example.com"}} {
+	for index, job := range [][2]string{{"app.velvetproject.one", "api.example.com"}, {"app.velvetproject.one", "api.example.com"},
+		{"app.velvetproject.one", "api.example.com"}, {"app.velvetproject.one", "cdn.example.com"}, {"app.velvetproject.one", "cdn.example.com"},
+		{"app.velvetproject.two", "api.example.com"}} {
 		wait.Add(1)
 		go func() {
 			defer wait.Done()
@@ -174,7 +174,7 @@ func TestRequestPacingSpacesRequestsPerExtensionAndHostAcrossInvocations(t *test
 		}()
 	}
 	wait.Wait()
-	paced := times["app.velvet.one api.example.com"]
+	paced := times["app.velvetproject.one api.example.com"]
 	if len(paced) != 3 {
 		t.Fatalf("paced requests = %d", len(paced))
 	}
@@ -190,7 +190,7 @@ func TestRequestPacingSpacesRequestsPerExtensionAndHostAcrossInvocations(t *test
 	if spread := latest.Sub(earliest); spread < 2*interval-20*time.Millisecond {
 		t.Fatalf("three paced requests spread over only %v", spread)
 	}
-	for _, key := range []string{"app.velvet.one cdn.example.com", "app.velvet.two api.example.com"} {
+	for _, key := range []string{"app.velvetproject.one cdn.example.com", "app.velvetproject.two api.example.com"} {
 		if len(times[key]) == 0 {
 			t.Fatalf("%s was not sent", key)
 		}
@@ -207,14 +207,14 @@ func TestRequestPacingWaitHonorsCancellation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	first, _ := service.Begin(pacedPolicy("app.velvet.one", time.Minute))
+	first, _ := service.Begin(pacedPolicy("app.velvetproject.one", time.Minute))
 	if _, err := first.Do(context.Background(), extensionbroker.Request{RequestID: "first", Method: http.MethodGet,
 		URL: "https://api.example.com/x"}); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
-	second, _ := service.Begin(pacedPolicy("app.velvet.one", time.Minute))
+	second, _ := service.Begin(pacedPolicy("app.velvetproject.one", time.Minute))
 	started := time.Now()
 	if _, err := second.Do(ctx, extensionbroker.Request{RequestID: "second", Method: http.MethodGet,
 		URL: "https://api.example.com/x"}); !errors.Is(err, context.DeadlineExceeded) {
@@ -230,7 +230,7 @@ func TestRequestPacingPolicyIsBounded(t *testing.T) {
 		{"api.example.com": 0}, {"api.example.com": -time.Second}, {"api.example.com": time.Minute + time.Millisecond},
 		{"10.0.0.1": time.Second}, {"*.example.com": time.Second},
 	} {
-		policy := pacedPolicy("app.velvet.one", time.Second)
+		policy := pacedPolicy("app.velvetproject.one", time.Second)
 		policy.MinRequestIntervals = intervals
 		if err := extensionbroker.ValidatePolicy(policy); !errors.Is(err, extensionbroker.ErrDenied) {
 			t.Fatalf("%v accepted", intervals)

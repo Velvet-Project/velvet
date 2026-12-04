@@ -14,7 +14,7 @@ import (
 )
 
 // The provider-specific stash-box and TMDB adapters moved into the
-// first-party plugins app.velvet.metadata.stashbox and app.velvet.metadata.tmdb
+// first-party plugins app.velvetproject.metadata.stashbox and app.velvetproject.metadata.tmdb
 // (see plugin.go). What remains are Core's generic adapters, which each fetch
 // from an administrator-configured URL and accept only a Core-defined format.
 

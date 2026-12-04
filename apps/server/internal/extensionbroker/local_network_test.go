@@ -19,7 +19,7 @@ import (
 var errDialed = errors.New("dialed")
 
 func localPolicy(baseURL, host string) extensionbroker.Policy {
-	return extensionbroker.Policy{ExtensionID: "app.velvet.metadata.selfhosted", ProviderEndpointHosts: true,
+	return extensionbroker.Policy{ExtensionID: "app.velvetproject.metadata.selfhosted", ProviderEndpointHosts: true,
 		ProviderHosts:   []extensionbroker.ProviderHost{{Host: host, Credentials: true}, {Host: "images.example.com"}},
 		ProviderBaseURL: baseURL, ProviderBaseURLLocalNetwork: true, AllowedMethods: []string{http.MethodGet},
 		MaxRequests: 16, MaxResponseBytes: 4096, Timeout: 2 * time.Second}

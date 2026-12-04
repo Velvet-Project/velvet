@@ -57,11 +57,11 @@ func TestMetadataProviderResponsesCarryAttributionAndPluginReadiness(t *testing.
 	plugin := storage.MetadataProviderAdapterPlugin
 	create("tmdb", "The Movie Database", plugin, storage.MetadataTMDBPluginID)
 	create("stashdb", "StashDB", plugin, storage.MetadataStashBoxPluginID)
-	create("broken", "Broken Host", plugin, "app.velvet.metadata.broken")
-	create("silent", "Silent Host", plugin, "app.velvet.metadata.silent")
+	create("broken", "Broken Host", plugin, "app.velvetproject.metadata.broken")
+	create("silent", "Silent Host", plugin, "app.velvetproject.metadata.silent")
 	create("custom", "Custom Feed", storage.MetadataProviderAdapterCustomJSON, "")
 
-	setup := &pluginStatusFailingSetupStub{failingID: "app.velvet.metadata.broken",
+	setup := &pluginStatusFailingSetupStub{failingID: "app.velvetproject.metadata.broken",
 		ready: map[string]extensions.MetadataProviderPlugin{
 			storage.MetadataTMDBPluginID: {ID: storage.MetadataTMDBPluginID, Version: "2.1.0",
 				State: extensions.MetadataPluginReady, Contracts: []string{extensions.MetadataProviderContract}},
@@ -102,10 +102,10 @@ func TestMetadataProviderResponsesCarryAttributionAndPluginReadiness(t *testing.
 			plugin: map[string]any{"id": storage.MetadataStashBoxPluginID, "state": "ready", "version": "0.4.0",
 				"contracts":             []any{extensions.MetadataProviderContract, extensions.MetadataProviderContractV2},
 				"providerEndpointHosts": true}},
-		"broken": {attribution: "Metadata supplied by Broken Host.", pluginID: "app.velvet.metadata.broken",
-			plugin: notInstalled("app.velvet.metadata.broken")},
-		"silent": {attribution: "Metadata supplied by Silent Host.", pluginID: "app.velvet.metadata.silent",
-			plugin: notInstalled("app.velvet.metadata.silent")},
+		"broken": {attribution: "Metadata supplied by Broken Host.", pluginID: "app.velvetproject.metadata.broken",
+			plugin: notInstalled("app.velvetproject.metadata.broken")},
+		"silent": {attribution: "Metadata supplied by Silent Host.", pluginID: "app.velvetproject.metadata.silent",
+			plugin: notInstalled("app.velvetproject.metadata.silent")},
 		"custom": {attribution: "Metadata supplied by Custom Feed.", pluginID: nil, plugin: nil},
 	}
 	if !reflect.DeepEqual(got, want) {

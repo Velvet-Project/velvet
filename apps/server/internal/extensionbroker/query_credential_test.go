@@ -23,7 +23,7 @@ func queryKeyStore() credentialStoreFunc {
 }
 
 func queryKeyPolicy(store extensionbroker.CredentialStore) extensionbroker.Policy {
-	return extensionbroker.Policy{ExtensionID: "app.velvet.metadata.tmdb", AllowedHosts: []string{"api.themoviedb.org"},
+	return extensionbroker.Policy{ExtensionID: "app.velvetproject.metadata.tmdb", AllowedHosts: []string{"api.themoviedb.org"},
 		ProviderEndpointHosts: true, ProviderHosts: []extensionbroker.ProviderHost{{Host: "image.tmdb.org"}},
 		AllowedMethods: []string{http.MethodGet}, MaxRequests: 8, MaxResponseBytes: 4096, Timeout: 2 * time.Second,
 		MaxRedirects: 1, Credentials: store}

@@ -20,7 +20,7 @@ beforeEach(() => {
     {
       id: 'babe',
       adapter: 'plugin',
-      pluginId: 'app.velvet.metadata.babepedia',
+      pluginId: 'app.velvetproject.metadata.babepedia',
       key: 'babepedia',
       name: 'Babepedia',
       enabled: true,
@@ -30,7 +30,7 @@ beforeEach(() => {
     {
       id: 'boob',
       adapter: 'plugin',
-      pluginId: 'app.velvet.metadata.boobpedia',
+      pluginId: 'app.velvetproject.metadata.boobpedia',
       key: 'boobpedia',
       name: 'Boobpedia',
       enabled: true,

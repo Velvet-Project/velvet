@@ -578,7 +578,7 @@ const ProviderMatchRow: React.FC<ProviderMatchRowProps> = ({
   );
   const timestamps =
     provider.key === 'timestamp_trade' ||
-    provider.pluginId === 'app.velvet.metadata.timestamp-trade';
+    provider.pluginId === 'app.velvetproject.metadata.timestamp-trade';
   const refreshStatus = providerRefreshStatus(
     refreshEvent,
     timestamps,

@@ -20,14 +20,14 @@ const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 
 // The bundled plugins: velvet-plugins directory and the stable ID it must carry.
 const bundled = [
-  ['user-data', 'app.velvet.user-data'],
-  ['metadata-javdb', 'app.velvet.metadata.javdb'],
-  ['metadata-local-nfo', 'app.velvet.metadata.local-nfo'],
-  ['metadata-tmdb', 'app.velvet.metadata.tmdb'],
-  ['metadata-stashbox', 'app.velvet.metadata.stashbox'],
-  ['metadata-timestamp-trade', 'app.velvet.metadata.timestamp-trade'],
-  ['metadata-babepedia', 'app.velvet.metadata.babepedia'],
-  ['metadata-boobpedia', 'app.velvet.metadata.boobpedia'],
+  ['user-data', 'app.velvetproject.user-data'],
+  ['metadata-javdb', 'app.velvetproject.metadata.javdb'],
+  ['metadata-local-nfo', 'app.velvetproject.metadata.local-nfo'],
+  ['metadata-tmdb', 'app.velvetproject.metadata.tmdb'],
+  ['metadata-stashbox', 'app.velvetproject.metadata.stashbox'],
+  ['metadata-timestamp-trade', 'app.velvetproject.metadata.timestamp-trade'],
+  ['metadata-babepedia', 'app.velvetproject.metadata.babepedia'],
+  ['metadata-boobpedia', 'app.velvetproject.metadata.boobpedia'],
 ];
 
 function fail(message) {

@@ -16,7 +16,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/extensionbroker"
 )
 
-const metadataFixtureID = "app.velvet.metadata.fixture"
+const metadataFixtureID = "app.velvetproject.metadata.fixture"
 
 type metadataFixture struct {
 	registry *Registry
@@ -239,10 +239,10 @@ func TestMetadataProviderKeepsOptionalBoobpediaPortraitThrottleLocal(t *testing.
 		status                        int
 		want                          MetadataProviderThrottle
 	}{
-		{"optional rate limit", "app.velvet.metadata.boobpedia", "/boobs/File:Portrait.jpg", http.StatusTooManyRequests, MetadataProviderThrottle{}},
-		{"optional unavailable", "app.velvet.metadata.boobpedia", "/boobs/File:Portrait.jpg", http.StatusServiceUnavailable, MetadataProviderThrottle{}},
-		{"optional timeout", "app.velvet.metadata.boobpedia", "/boobs/File:Portrait.jpg", 0, MetadataProviderThrottle{}},
-		{"profile rate limit", "app.velvet.metadata.boobpedia", "/boobs/Example", http.StatusTooManyRequests, MetadataProviderThrottle{RateLimited: true, RetryAfter: time.Hour}},
+		{"optional rate limit", "app.velvetproject.metadata.boobpedia", "/boobs/File:Portrait.jpg", http.StatusTooManyRequests, MetadataProviderThrottle{}},
+		{"optional unavailable", "app.velvetproject.metadata.boobpedia", "/boobs/File:Portrait.jpg", http.StatusServiceUnavailable, MetadataProviderThrottle{}},
+		{"optional timeout", "app.velvetproject.metadata.boobpedia", "/boobs/File:Portrait.jpg", 0, MetadataProviderThrottle{}},
+		{"profile rate limit", "app.velvetproject.metadata.boobpedia", "/boobs/Example", http.StatusTooManyRequests, MetadataProviderThrottle{RateLimited: true, RetryAfter: time.Hour}},
 		{"other plugin", metadataFixtureID, "/boobs/File:Portrait.jpg", http.StatusTooManyRequests, MetadataProviderThrottle{RateLimited: true, RetryAfter: time.Hour}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

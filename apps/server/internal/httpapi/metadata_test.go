@@ -1055,7 +1055,7 @@ func TestPluginBackedMetadataProviderReportsWhetherItNeedsItsPlugin(t *testing.T
 		Audit:    database,
 		Metadata: database,
 		MetadataSetup: &pluginStatusSetupStub{states: map[string]extensions.MetadataProviderPlugin{
-			"app.velvet.metadata.ready": {ID: "app.velvet.metadata.ready", Version: "1.0.0", State: extensions.MetadataPluginReady},
+			"app.velvetproject.metadata.ready": {ID: "app.velvetproject.metadata.ready", Version: "1.0.0", State: extensions.MetadataPluginReady},
 		}},
 		Entities: database,
 	})
@@ -1067,13 +1067,13 @@ func TestPluginBackedMetadataProviderReportsWhetherItNeedsItsPlugin(t *testing.T
 				"allowedFields": []string{"marker_set"}, "imageHosts": []string{}, "timeoutMs": 5000, "maxRetries": 0,
 				"maxResultBytes": 65536, "requestBudget": 4, "autoGalleryPull": false, "refreshIntervalHours": 24}, status)
 	}
-	missing := create("missing", "app.velvet.metadata.missing", http.StatusCreated)
+	missing := create("missing", "app.velvetproject.metadata.missing", http.StatusCreated)
 	plugin, _ := missing["plugin"].(map[string]any)
-	if missing["adapter"] != "plugin" || missing["pluginId"] != "app.velvet.metadata.missing" ||
+	if missing["adapter"] != "plugin" || missing["pluginId"] != "app.velvetproject.metadata.missing" ||
 		plugin["state"] != "not_installed" || plugin["version"] != nil {
 		t.Fatalf("provider without its plugin did not report that it needs it: %#v", missing)
 	}
-	create("ready", "app.velvet.metadata.ready", http.StatusCreated)
+	create("ready", "app.velvetproject.metadata.ready", http.StatusCreated)
 	create("unnamed", "", http.StatusBadRequest)
 	listed := performJSONRequest(t, routes, http.MethodGet, "/api/v1/libraries/"+library.ID+"/metadata/providers", nil, http.StatusOK)
 	states := map[string]any{}

@@ -24,10 +24,10 @@ func (stub installedPluginsStub) List(context.Context) ([]extensions.Installatio
 func TestMarkerTitleLanguagesComeFromInstalledManifests(t *testing.T) {
 	database := &languageBackfillStub{}
 	backfillMarkerTitleLanguages(context.Background(), database, installedPluginsStub{
-		{Manifest: extensions.Manifest{ID: "app.velvet.metadata.timestamp-trade", TitleLanguage: "en"}},
-		{Manifest: extensions.Manifest{ID: "app.velvet.metadata.other"}},
+		{Manifest: extensions.Manifest{ID: "app.velvetproject.metadata.timestamp-trade", TitleLanguage: "en"}},
+		{Manifest: extensions.Manifest{ID: "app.velvetproject.metadata.other"}},
 	})
-	if want := map[string]string{"app.velvet.metadata.timestamp-trade": "en"}; !reflect.DeepEqual(database.got, want) {
+	if want := map[string]string{"app.velvetproject.metadata.timestamp-trade": "en"}; !reflect.DeepEqual(database.got, want) {
 		t.Fatalf("languages = %#v", database.got)
 	}
 	database.got = nil

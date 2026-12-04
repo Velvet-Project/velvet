@@ -1,5 +1,5 @@
 {
-  "id": "app.velvet.example.catalog-counter",
+  "id": "app.velvetproject.example.catalog-counter",
   "name": "Catalog Counter Example",
   "version": "1.0.0",
   "contractRange": "v1",

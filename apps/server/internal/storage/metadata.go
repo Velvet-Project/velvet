@@ -40,22 +40,22 @@ const (
 	// MetadataTimestampTradePluginID replaced the built-in timestamp_trade
 	// adapter. Providers it backs keep timestamp.trade's Core semantics:
 	// marker fill, scene links, and stash-box enrollment.
-	MetadataTimestampTradePluginID = "app.velvet.metadata.timestamp-trade"
+	MetadataTimestampTradePluginID = "app.velvetproject.metadata.timestamp-trade"
 	// MetadataThePornDBPluginID replaced the built-in tpdb_markers adapter.
-	MetadataThePornDBPluginID = "app.velvet.metadata.theporndb"
+	MetadataThePornDBPluginID = "app.velvetproject.metadata.theporndb"
 	// MetadataTMDBPluginID and MetadataStashBoxPluginID replaced the
 	// built-in tmdb and stash_box adapters. Providers they back keep those
 	// adapters' Core semantics: TMDB eligibility and claim expiry, and
 	// stash-box matching hints, Match Review, studio candidates, and gallery
 	// import.
-	MetadataTMDBPluginID     = "app.velvet.metadata.tmdb"
-	MetadataStashBoxPluginID = "app.velvet.metadata.stashbox"
+	MetadataTMDBPluginID     = "app.velvetproject.metadata.tmdb"
+	MetadataStashBoxPluginID = "app.velvetproject.metadata.stashbox"
 	// MetadataBabepediaPluginID and MetadataBoobpediaPluginID are website
 	// plugins: they read performer pages, fill only gaps, refresh on interest,
 	// and import their image sets as galleries.
-	MetadataBabepediaPluginID = "app.velvet.metadata.babepedia"
-	MetadataBoobpediaPluginID = "app.velvet.metadata.boobpedia"
-	MetadataJavDBPluginID     = "app.velvet.metadata.javdb"
+	MetadataBabepediaPluginID = "app.velvetproject.metadata.babepedia"
+	MetadataBoobpediaPluginID = "app.velvetproject.metadata.boobpedia"
+	MetadataJavDBPluginID     = "app.velvetproject.metadata.javdb"
 
 	// The claim semantics of retired built-in adapters. Each name is still
 	// accepted on create as an alias of its plugin-backed provider.

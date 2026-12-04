@@ -50,7 +50,7 @@ func pluginConnectionService(t *testing.T, status extensions.MetadataProviderPlu
 }
 
 func TestPluginConnectionFollowsTheManifest(t *testing.T) {
-	selfHosted := extensions.MetadataProviderPlugin{ID: "app.velvet.metadata.self-hosted", Name: "Self Hosted", Version: "0.1.0",
+	selfHosted := extensions.MetadataProviderPlugin{ID: "app.velvetproject.metadata.self-hosted", Name: "Self Hosted", Version: "0.1.0",
 		State: extensions.MetadataPluginReady, ProviderEndpointHosts: true, AdministratorBaseURL: true,
 		CredentialHandles: []string{"provider-key"}}
 	service, repository, transport := pluginConnectionService(t, selfHosted)
@@ -88,7 +88,7 @@ func TestPluginConnectionFollowsTheManifest(t *testing.T) {
 }
 
 func TestPluginConnectionOnAFixedHostPlugin(t *testing.T) {
-	fixed := extensions.MetadataProviderPlugin{ID: "app.velvet.metadata.fixed", Name: "Fixed", Version: "0.1.0",
+	fixed := extensions.MetadataProviderPlugin{ID: "app.velvetproject.metadata.fixed", Name: "Fixed", Version: "0.1.0",
 		State: extensions.MetadataPluginReady, AllowedHosts: []string{"api.example.com"}}
 	service, repository, _ := pluginConnectionService(t, fixed)
 	if _, err := service.Create(context.Background(), "library-1", metadata.ProviderSetupRequest{Preset: metadata.ProviderPresetPlugin,
@@ -128,7 +128,7 @@ func TestPluginConnectionStoresAKeyTheVaultResolvesForItsHost(t *testing.T) {
 	}
 	service := metadata.NewProviderSetupService(database, vault, nil)
 	plugins := readyPlugin()
-	plugins.status = extensions.MetadataProviderPlugin{ID: "app.velvet.metadata.self-hosted", Name: "Self Hosted", Version: "0.1.0",
+	plugins.status = extensions.MetadataProviderPlugin{ID: "app.velvetproject.metadata.self-hosted", Name: "Self Hosted", Version: "0.1.0",
 		State: extensions.MetadataPluginReady, ProviderEndpointHosts: true, AdministratorBaseURL: true,
 		CredentialHandles: []string{"provider-key"}}
 	service.SetPlugins(plugins)
@@ -159,7 +159,7 @@ func TestPluginConnectionStoresAKeyTheVaultResolvesForItsHost(t *testing.T) {
 }
 
 func localNetworkPlugin() extensions.MetadataProviderPlugin {
-	return extensions.MetadataProviderPlugin{ID: "app.velvet.metadata.self-hosted", Name: "Self Hosted", Version: "0.1.0",
+	return extensions.MetadataProviderPlugin{ID: "app.velvetproject.metadata.self-hosted", Name: "Self Hosted", Version: "0.1.0",
 		State: extensions.MetadataPluginReady, ProviderEndpointHosts: true, AdministratorBaseURL: true, LocalNetwork: true,
 		CredentialHandles: []string{"provider-key"},
 		ConnectionOptions: []extensions.ConnectionOption{{Key: "searchUpstream", Label: "Also search online"}}}

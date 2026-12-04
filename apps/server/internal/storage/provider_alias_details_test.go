@@ -91,7 +91,7 @@ func (fixture aliasDetailsFixture) details(t *testing.T, entityID string) storag
 }
 
 func pluginEvidenceJSON(source string) string {
-	return `{"plugin":{"id":"app.velvet.metadata.stashbox","version":"1","contract":"metadata-provider.v2"},"sourceEvidence":` +
+	return `{"plugin":{"id":"app.velvetproject.metadata.stashbox","version":"1","contract":"metadata-provider.v2"},"sourceEvidence":` +
 		source + `}`
 }
 

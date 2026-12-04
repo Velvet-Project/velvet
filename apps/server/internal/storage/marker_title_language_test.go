@@ -157,7 +157,7 @@ func TestMarkerTitleLanguageBackfillUsesProvenance(t *testing.T) {
 		t.Fatal(err)
 	}
 	filled, err := database.BackfillMarkerTitleLanguages(ctx, map[string]string{
-		storage.MetadataTimestampTradePluginID: "en", "app.velvet.metadata.other": "de", "bad": "english",
+		storage.MetadataTimestampTradePluginID: "en", "app.velvetproject.metadata.other": "de", "bad": "english",
 	})
 	if err != nil || filled != 1 {
 		t.Fatalf("filled = %d, %v", filled, err)

@@ -29,7 +29,8 @@ import express from 'express';
 
 const OPAQUE_ID = '[A-Za-z0-9][A-Za-z0-9._-]{0,159}';
 const EXTENSION_NAME = '[a-z][a-z0-9.-]*';
-const USER_DATA_EXTENSION = 'app\\.velvet\\.user-data';
+// Its legacy ID stays reachable for clients from before the move; Core maps it.
+const USER_DATA_EXTENSION = 'app\\.velvet(?:project)?\\.user-data';
 const RELATIONSHIP_KIND = 'performer|studio|tag|group';
 const ARTWORK_TARGET = 'scene|image|gallery|marker|performer|studio';
 const ARTWORK_ROLE = 'cover|thumbnail|marker|portrait|logo|mark';

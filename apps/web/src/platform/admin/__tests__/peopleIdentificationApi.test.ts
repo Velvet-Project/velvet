@@ -46,7 +46,7 @@ it('reads Core portrait candidates and maps extension jobs to people jobs', asyn
           {
             id: 'job-1',
             libraryId: 'library-1',
-            extensionId: 'app.velvet.people-identification',
+            extensionId: 'app.velvetproject.people-identification',
             status: 'running',
             progress: { current: 2, total: 10, unit: 'images' },
             attempt: 1,
@@ -176,7 +176,7 @@ describe('people identification API boundary', () => {
     const sent = requestAt(fetchMock, 0);
     expect(sent.method).toBe('PUT');
     expect(new URL(sent.url).pathname).toBe(
-      '/api/v1/extensions/app.velvet.people-identification/resources/admin'
+      '/api/v1/extensions/app.velvetproject.people-identification/resources/admin'
     );
     expect(sent.headers.get('Velvet-Device-Class')).toBe('web');
     expect(await sent.json()).toEqual({
@@ -234,7 +234,7 @@ describe('people identification API boundary', () => {
           items: [
             {
               id: 'proposal-1',
-              extensionId: 'app.velvet.people-identification',
+              extensionId: 'app.velvetproject.people-identification',
               libraryId: 'library-1',
               targetKind: 'image',
               targetId: 'image-1',
@@ -285,7 +285,7 @@ describe('people identification API boundary', () => {
     const sent = requestAt(fetchMock, 0);
     expect(sent.method).toBe('POST');
     expect(sent.url).toContain(
-      '/api/v1/extensions/app.velvet.people-identification/restore?includeSensitiveData=true'
+      '/api/v1/extensions/app.velvetproject.people-identification/restore?includeSensitiveData=true'
     );
     expect(sent.headers.get('Content-Type')).toBe('application/zip');
   });

@@ -81,7 +81,7 @@ func newMatchReviewFixture(t *testing.T) matchReviewFixture {
 	}
 	coreEvidence := `{"nameExact":true,"images":[{"id":"portrait","url":"` + imageServer.URL +
 		`/core.jpg","width":800,"height":1200}]}`
-	pluginEvidence := `{"plugin":{"id":"app.velvet.metadata.stashbox"},"sourceEvidence":{"name":"Plugin performer",` +
+	pluginEvidence := `{"plugin":{"id":"app.velvetproject.metadata.stashbox"},"sourceEvidence":{"name":"Plugin performer",` +
 		`"images":[{"url":"` + imageServer.URL + `/plugin.jpg","width":1,"height":2}]}}`
 	unavailableEvidence := `{"aliasExact":true}`
 	items, err := database.UpsertMetadataMatchCandidates(ctx, provider.ID, performer.ID, "performer",
@@ -221,7 +221,7 @@ func TestMatchReviewCandidateListCharacterization(t *testing.T) {
 		// Core-built candidates keep images at the top level; plugin
 		// candidates under sourceEvidence. Both lose the provider URL.
 		"core-1": {true, `{"nameExact":true,"images":[{"id":"portrait","width":800,"height":1200}]}`},
-		"plugin-1": {true, `{"plugin":{"id":"app.velvet.metadata.stashbox"},` +
+		"plugin-1": {true, `{"plugin":{"id":"app.velvetproject.metadata.stashbox"},` +
 			`"sourceEvidence":{"name":"Plugin performer","images":[{"width":1,"height":2}]}}`},
 		"gone-1": {false, fixture.unavailableJSON},
 	} {
@@ -335,7 +335,7 @@ func TestMatchReviewDecisionCharacterization(t *testing.T) {
 	if kept["status"] != "keep_separate" || kept["reviewedBy"] != "metadata-admin" {
 		t.Fatalf("kept = %#v", kept)
 	}
-	requireCanonicalJSON(t, "kept evidence", kept["evidence"], `{"plugin":{"id":"app.velvet.metadata.stashbox"},`+
+	requireCanonicalJSON(t, "kept evidence", kept["evidence"], `{"plugin":{"id":"app.velvetproject.metadata.stashbox"},`+
 		`"sourceEvidence":{"name":"Plugin performer","images":[{"width":1,"height":2}]}}`)
 
 	response = review(fixture.candidates["gone-1"].ID, "unmatched")

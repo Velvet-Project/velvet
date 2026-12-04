@@ -16,8 +16,8 @@ func TestReleaseAndProductionImagesBundleTheFirstPartyPlugins(t *testing.T) {
 	for name, fragments := range map[string][]string{
 		"../../Dockerfile": {
 			"ARG BUNDLED_PLUGINS=required",
-			`"app.velvet.metadata.tmdb"`,
-			`"app.velvet.metadata.stashbox"`,
+			`"app.velvetproject.metadata.tmdb"`,
+			`"app.velvetproject.metadata.stashbox"`,
 			"--build-arg BUNDLED_PLUGINS=optional",
 		},
 		"../../../../.github/workflows/release-container.yml": {

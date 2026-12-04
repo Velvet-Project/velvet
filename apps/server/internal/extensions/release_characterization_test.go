@@ -18,7 +18,7 @@ import (
 )
 
 // These tests characterize release following as Core speaks it to the
-// app.velvet.user-data plugin (the release-following resource and the
+// app.velvetproject.user-data plugin (the release-following resource and the
 // release-schedule task) and to the performer-releases source, through the
 // real WASI runner. Their expectations live in ../userdata/testdata and were
 // recorded before release following moved into the userdata catalog; the

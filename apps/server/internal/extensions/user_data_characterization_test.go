@@ -18,7 +18,7 @@ import (
 )
 
 // These tests characterize the user-data forwarding contract that Core speaks
-// to the app.velvet.user-data plugin through the real WASI runner. Their
+// to the app.velvetproject.user-data plugin through the real WASI runner. Their
 // expectations live in ../userdata/testdata and were recorded from the
 // implementation before the operation catalog moved out of this package
 // (commit e8b412c); the same files drive the catalog's in-memory tests,

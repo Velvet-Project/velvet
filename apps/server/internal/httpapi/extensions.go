@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
+	"github.com/Velvet-Project/velvet-server/internal/pluginid"
 )
 
 type installExtensionRequest struct {
@@ -63,7 +64,7 @@ func (handler *Handler) upgradeExtension(response http.ResponseWriter, request *
 	if !ok {
 		return
 	}
-	if manifest.ID != request.PathValue("extensionId") {
+	if manifest.ID != handler.extensionPathID(request) {
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_extension", "The extension package identity does not match the route.")
 		return
 	}
@@ -119,7 +120,7 @@ func (handler *Handler) activateExtension(response http.ResponseWriter, request 
 	if decodeJSONBody(response, request, &input) != nil {
 		return
 	}
-	installed, err := handler.extensions.Approve(request.Context(), request.PathValue("extensionId"),
+	installed, err := handler.extensions.Approve(request.Context(), handler.extensionPathID(request),
 		input.Digest, input.Permissions)
 	if err != nil {
 		writeExtensionError(response, request, err)
@@ -141,9 +142,9 @@ func (handler *Handler) changeExtensionState(response http.ResponseWriter, reque
 	var item extensions.Installation
 	var err error
 	if enabled {
-		item, err = handler.extensions.Enable(request.Context(), request.PathValue("extensionId"))
+		item, err = handler.extensions.Enable(request.Context(), handler.extensionPathID(request))
 	} else {
-		item, err = handler.extensions.Disable(request.Context(), request.PathValue("extensionId"))
+		item, err = handler.extensions.Disable(request.Context(), handler.extensionPathID(request))
 	}
 	if err != nil {
 		writeExtensionError(response, request, err)
@@ -186,7 +187,7 @@ func (handler *Handler) abortExtensionInvocation(response http.ResponseWriter, r
 		writeExtensionError(response, request, extensions.ErrInvalidRecovery)
 		return
 	}
-	receipt, err := handler.extensions.AbortInvocation(request.Context(), request.PathValue("extensionId"), input)
+	receipt, err := handler.extensions.AbortInvocation(request.Context(), handler.extensionPathID(request), input)
 	if err != nil {
 		writeExtensionError(response, request, err)
 		return
@@ -204,7 +205,7 @@ func (handler *Handler) resolveExtensionEventGap(response http.ResponseWriter, r
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_extension_event_gap", "Review the current delivery gap and acknowledge discarded events.")
 		return
 	}
-	item, err := handler.extensions.ResolveEventQueueGap(request.Context(), request.PathValue("extensionId"),
+	item, err := handler.extensions.ResolveEventQueueGap(request.Context(), handler.extensionPathID(request),
 		input.ExpectedFirstEventDigest, input.AcknowledgeDiscardedEvents)
 	if errors.Is(err, extensions.ErrInvalid) {
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_extension_event_gap", "Review the current delivery gap and acknowledge discarded events.")
@@ -332,7 +333,7 @@ func (handler *Handler) uninstallExtension(response http.ResponseWriter, request
 		return
 	}
 	deleteData := request.URL.Query().Get("deleteData") == "true"
-	if err := handler.extensions.Uninstall(request.Context(), request.PathValue("extensionId"), deleteData); err != nil {
+	if err := handler.extensions.Uninstall(request.Context(), handler.extensionPathID(request), deleteData); err != nil {
 		writeExtensionError(response, request, err)
 		return
 	}
@@ -350,7 +351,7 @@ func (handler *Handler) exportExtension(response http.ResponseWriter, request *h
 	}
 	found := false
 	for _, item := range items {
-		if item.Manifest.ID != request.PathValue("extensionId") {
+		if item.Manifest.ID != handler.extensionPathID(request) {
 			continue
 		}
 		found = true
@@ -378,7 +379,7 @@ func (handler *Handler) exportExtension(response http.ResponseWriter, request *h
 	}
 	temporaryPath := temporary.Name()
 	defer os.Remove(temporaryPath)
-	if err := handler.extensions.Export(request.Context(), request.PathValue("extensionId"), temporary); err != nil {
+	if err := handler.extensions.Export(request.Context(), handler.extensionPathID(request), temporary); err != nil {
 		_ = temporary.Close()
 		writeExtensionError(response, request, err)
 		return
@@ -415,7 +416,7 @@ func (handler *Handler) restoreExtension(response http.ResponseWriter, request *
 	}
 	found := false
 	for _, item := range items {
-		if item.Manifest.ID != request.PathValue("extensionId") {
+		if item.Manifest.ID != handler.extensionPathID(request) {
 			continue
 		}
 		found = true
@@ -431,7 +432,7 @@ func (handler *Handler) restoreExtension(response http.ResponseWriter, request *
 		return
 	}
 	extendLargeUploadDeadlines(response, request)
-	if err := importer.ImportOwnedData(request.Context(), request.PathValue("extensionId"), request.Body); err != nil {
+	if err := importer.ImportOwnedData(request.Context(), handler.extensionPathID(request), request.Body); err != nil {
 		writeExtensionError(response, request, err)
 		return
 	}
@@ -443,7 +444,7 @@ func (handler *Handler) invokeExtensionTask(response http.ResponseWriter, reques
 }
 
 func (handler *Handler) invokeExtensionRoute(response http.ResponseWriter, request *http.Request) {
-	name := "/extensions/" + request.PathValue("extensionId") + "/" + request.PathValue("route")
+	name := "/extensions/" + handler.extensionPathID(request) + "/" + request.PathValue("route")
 	handler.invokeExtensionCapability(response, request, "route", name)
 }
 
@@ -496,7 +497,7 @@ func (handler *Handler) invokeExtensionCapability(response http.ResponseWriter, 
 	if issuer == "" {
 		issuer = handler.authentication.OIDCIssuer
 	}
-	result, err := handler.extensions.InvokeCapability(request.Context(), request.PathValue("extensionId"), kind, name,
+	result, err := handler.extensions.InvokeCapability(request.Context(), handler.extensionPathID(request), kind, name,
 		extensions.Invocation{Method: request.Method, Subject: principal.Subject, AccountSubject: extensions.ActorSubject(true, issuer, principal.Subject), Role: role, Payload: payload})
 	if err != nil {
 		writeExtensionError(response, request, err)
@@ -557,4 +558,32 @@ func extensionAPIError(err error) apiError {
 	default:
 		return apiError{http.StatusInternalServerError, "extension_operation_failed", "The extension operation failed."}
 	}
+}
+
+// extensionPathID is the plugin a request path names. A legacy official ID
+// names the plugin's current ID unless an installation still has the
+// legacy one, so clients from before the move keep working.
+func (handler *Handler) extensionPathID(request *http.Request) string {
+	id := request.PathValue("extensionId")
+	moved, legacy := pluginid.Canonical(id)
+	if !legacy || handler.extensions == nil {
+		return id
+	}
+	items, err := handler.extensions.List(request.Context())
+	if err != nil {
+		return moved
+	}
+	for _, item := range items {
+		if item.Manifest.ID == id {
+			return id
+		}
+	}
+	return moved
+}
+
+// legacyAwareID trims a plugin ID a client sent and moves a legacy official
+// ID to its current one.
+func legacyAwareID(value string) string {
+	id, _ := pluginid.Canonical(strings.TrimSpace(value))
+	return id
 }

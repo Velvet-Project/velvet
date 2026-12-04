@@ -14,7 +14,7 @@ func creditsProvider(t *testing.T, database *storage.Database, libraryID, key st
 	ctx := context.Background()
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
 		LibraryID: libraryID, Key: key, Name: key, Version: "1", Adapter: storage.MetadataProviderAdapterPlugin,
-		PluginID: "app.velvet.metadata.credits-fixture", Endpoint: "https://metadata.invalid",
+		PluginID: "app.velvetproject.metadata.credits-fixture", Endpoint: "https://metadata.invalid",
 		AllowedFields: []string{"cast_names", "credits", "performers"}, RequestBudget: 5,
 	})
 	if err != nil {

@@ -16,7 +16,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/pluginsources"
 )
 
-const upgradePluginID = "app.velvet.user-data"
+const upgradePluginID = "app.velvetproject.user-data"
 
 // upgradePackage is a first-party package. Its executable is not runnable
 // WebAssembly: activation never runs it unless the package has a migration.

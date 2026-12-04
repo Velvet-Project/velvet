@@ -78,6 +78,12 @@ func Open(ctx context.Context, config Config) (*Database, error) {
 		_ = database.Close()
 		return nil, fmt.Errorf("migrate postgres database: %w", err)
 	}
+	// Migrations write the plugin IDs of their time; rows move to the
+	// current official IDs after them.
+	if err := database.MigrateLegacyPluginIDs(ctx); err != nil {
+		_ = database.Close()
+		return nil, fmt.Errorf("move legacy plugin IDs: %w", err)
+	}
 	if _, err := database.backfillMetadataQueueClasses(ctx, metadataQueueBackfillBatch); err != nil {
 		_ = database.Close()
 		return nil, fmt.Errorf("classify postgres metadata jobs: %w", err)

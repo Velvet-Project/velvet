@@ -66,15 +66,15 @@ func TestFirstRunPluginSetupInstallsAndEnablesTheConfirmedPlugins(t *testing.T) 
 	pluginRequest(t, handler, "GET", "/api/v1/plugins/setup", "", 200, `{"state":"pending","offer":true}`)
 	pluginRequest(t, handler, "GET", "/api/v1/plugins", "", 200, `"classification":"recommended"`)
 	pluginRequest(t, handler, "POST", "/api/v1/plugins/setup/confirm", `{"selections":[
-		{"sourceId":"official","extensionId":"app.velvet.user-data","version":"0.1.0","permissions":["user-data:store"],"sensitiveData":false},
-		{"sourceId":"official","extensionId":"app.velvet.user-data","version":"0.1.0","permissions":[],"sensitiveData":false}]}`,
+		{"sourceId":"official","extensionId":"app.velvetproject.user-data","version":"0.1.0","permissions":["user-data:store"],"sensitiveData":false},
+		{"sourceId":"official","extensionId":"app.velvetproject.user-data","version":"0.1.0","permissions":[],"sensitiveData":false}]}`,
 		400, "invalid_plugin_setup")
 	pluginRequest(t, handler, "POST", "/api/v1/plugins/setup/confirm", `{}`, 400, "invalid_plugin_setup")
 	pluginRequest(t, handler, "GET", "/api/v1/plugins/setup", "", 200, `"state":"pending"`)
 
 	response := pluginRequest(t, handler, "POST", "/api/v1/plugins/setup/confirm", `{"selections":[
-		{"sourceId":"official","extensionId":"app.velvet.user-data","version":"0.1.0","permissions":["user-data:store"],"sensitiveData":false},
-		{"sourceId":"official","extensionId":"app.velvet.missing","version":"0.1.0","permissions":[],"sensitiveData":false}]}`, 200, "")
+		{"sourceId":"official","extensionId":"app.velvetproject.user-data","version":"0.1.0","permissions":["user-data:store"],"sensitiveData":false},
+		{"sourceId":"official","extensionId":"app.velvetproject.missing","version":"0.1.0","permissions":[],"sensitiveData":false}]}`, 200, "")
 	var body struct {
 		Status  pluginsetup.Status `json:"status"`
 		Results []struct {
@@ -108,7 +108,7 @@ func TestFirstRunPluginSetupSkipIsRecorded(t *testing.T) {
 	pluginRequest(t, handler, "POST", "/api/v1/plugins/setup/skip", "", 200, `{"state":"skipped","offer":false}`)
 	pluginRequest(t, handler, "GET", "/api/v1/plugins/setup", "", 200, `{"state":"skipped","offer":false}`)
 	pluginRequest(t, handler, "POST", "/api/v1/plugins/setup/confirm", `{"selections":[
-		{"sourceId":"official","extensionId":"app.velvet.user-data","version":"0.1.0","permissions":["user-data:store"],"sensitiveData":false}]}`,
+		{"sourceId":"official","extensionId":"app.velvetproject.user-data","version":"0.1.0","permissions":["user-data:store"],"sensitiveData":false}]}`,
 		409, "plugin_setup_finished")
 	if items, err := registry.List(context.Background()); err != nil || len(items) != 0 {
 		t.Fatalf("skip installed plugins: %#v %v", items, err)

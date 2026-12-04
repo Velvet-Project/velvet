@@ -9,7 +9,7 @@ import type { ExtensionInstallation, ExtensionManifest } from '../../velvet/gene
 
 const manifest = (overrides: Partial<ExtensionManifest> = {}): ExtensionManifest =>
   ({
-    id: 'app.velvet.user-data',
+    id: 'app.velvetproject.user-data',
     name: 'User data',
     version: '0.1.0',
     contractRange: 'v1',

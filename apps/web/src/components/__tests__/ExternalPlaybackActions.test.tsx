@@ -53,7 +53,7 @@ it('authorizes the selected rendition, exposes a real native link, and revokes o
       );
     if (request.method === 'DELETE') return new Response(null, { status: 204 });
     if (path === '/api/v1/external-playback') return Response.json({ items: [] });
-    return Response.json({ items: [{ id: 'app.velvet.protocol.deovr', name: 'DeoVR' }] });
+    return Response.json({ items: [{ id: 'app.velvetproject.protocol.deovr', name: 'DeoVR' }] });
   });
   const mounted = mount();
   fireEvent.click(await screen.findByRole('button', { name: 'Play in DeoVR' }));
@@ -67,7 +67,7 @@ it('authorizes the selected rendition, exposes a real native link, and revokes o
     method: 'POST',
     path: '/api/v1/scenes/scene/external-playback',
     body: {
-      targetId: 'app.velvet.protocol.deovr',
+      targetId: 'app.velvetproject.protocol.deovr',
       editionId: 'edition',
       presentationId: 'presentation',
       renditionId: 'rendition',

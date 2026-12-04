@@ -26,7 +26,7 @@ func TestMetadataProviderCapabilitiesDeclareEachProviderQuirk(t *testing.T) {
 		"performer gallery": {adapter: storage.MetadataProviderAdapterPerformerGallery,
 			want: storage.MetadataProviderCapabilities{GalleryImport: true, RefreshBackfill: true,
 				GalleryBackfill: true, PhotoSetGalleries: true}},
-		"other plugin":           {adapter: plugin, pluginID: "app.velvet.metadata.fixture"},
+		"other plugin":           {adapter: plugin, pluginID: "app.velvetproject.metadata.fixture"},
 		"stash-box plugin":       {adapter: plugin, pluginID: storage.MetadataStashBoxPluginID, want: stashBox},
 		"tmdb plugin":            {adapter: plugin, pluginID: storage.MetadataTMDBPluginID, want: tmdb},
 		"theporndb plugin":       {adapter: plugin, pluginID: storage.MetadataThePornDBPluginID},

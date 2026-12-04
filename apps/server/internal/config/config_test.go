@@ -208,7 +208,7 @@ func TestLoadFromEnvironment(t *testing.T) {
 	t.Setenv("VELVET_GENERATED_FINGERPRINT_TIMEOUT", "12m")
 	t.Setenv("VELVET_GENERATED_TRANSCODE_TIMEOUT", "8h")
 	t.Setenv("VELVET_EXTENSION_DIR", "/var/lib/velvet/extensions")
-	t.Setenv("VELVET_EXTENSION_CREDENTIAL_BINDINGS_JSON", `[{"extensionId":"app.velvet.metadata.tmdb","handle":"provider-api","envReference":"VELVET_PLUGIN_CREDENTIAL_TMDB","headerName":"Authorization","prefix":"Bearer "}]`)
+	t.Setenv("VELVET_EXTENSION_CREDENTIAL_BINDINGS_JSON", `[{"extensionId":"app.velvetproject.metadata.tmdb","handle":"provider-api","envReference":"VELVET_PLUGIN_CREDENTIAL_TMDB","headerName":"Authorization","prefix":"Bearer "}]`)
 	t.Setenv("VELVET_BACKUP_DIR", "/var/lib/velvet/backups")
 	t.Setenv("VELVET_MANAGED_MEDIA_ROOT", "/data/velvet")
 	t.Setenv("VELVET_BACKUP_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString([]byte("0123456789abcdef0123456789abcdef")))
@@ -336,7 +336,7 @@ func TestFaceInferenceModelRootCannotOverlapManagedData(t *testing.T) {
 }
 
 func TestLoadRejectsPlaintextOrUnknownExtensionCredentialBindingFields(t *testing.T) {
-	t.Setenv("VELVET_EXTENSION_CREDENTIAL_BINDINGS_JSON", `[{"extensionId":"app.velvet.metadata.tmdb","handle":"provider-api","envReference":"VELVET_PLUGIN_CREDENTIAL_TMDB","headerName":"Authorization","secret":"must-not-live-here"}]`)
+	t.Setenv("VELVET_EXTENSION_CREDENTIAL_BINDINGS_JSON", `[{"extensionId":"app.velvetproject.metadata.tmdb","handle":"provider-api","envReference":"VELVET_PLUGIN_CREDENTIAL_TMDB","headerName":"Authorization","secret":"must-not-live-here"}]`)
 	if _, err := Load(); err == nil {
 		t.Fatal("Load() accepted a plaintext or unknown extension credential field")
 	}

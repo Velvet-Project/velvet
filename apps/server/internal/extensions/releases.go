@@ -16,7 +16,7 @@ import (
 // JavDB package, behind releases.Backend. Release follow state and the
 // release-schedule task are user-data operations in the userdata catalog.
 const (
-	releaseSourcePlugin   = "app.velvet.metadata.javdb"
+	releaseSourcePlugin   = "app.velvetproject.metadata.javdb"
 	releaseSourceResource = "performer-releases"
 
 	// releaseSourceTimeout bounds one source fetch, including waiting for the

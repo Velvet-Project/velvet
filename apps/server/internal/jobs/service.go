@@ -18,6 +18,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
 	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
 	metadataservice "github.com/Velvet-Project/velvet-server/internal/metadata"
+	"github.com/Velvet-Project/velvet-server/internal/pluginid"
 	"github.com/Velvet-Project/velvet-server/internal/processing"
 	"github.com/Velvet-Project/velvet-server/internal/scanner"
 	"github.com/Velvet-Project/velvet-server/internal/stereopreview"
@@ -2070,6 +2071,7 @@ func (service *Service) RetryExtensionTask(ctx context.Context, libraryID, jobID
 		len(request.Payload) == 0 || !json.Valid(request.Payload) {
 		return storage.Job{}, false, storage.ErrInvalidJob
 	}
+	request.ExtensionID, _ = pluginid.Canonical(request.ExtensionID)
 	return service.StartExtensionTask(ctx, libraryID, StartExtensionTaskParams{ExtensionID: request.ExtensionID,
 		TaskName: request.TaskName, IdempotencyKey: idempotencyKey, ParentJobID: previous.ID,
 		Payload: request.Payload, ActorSubject: actorSubject, ActorRole: actorRole, EventTrace: request.EventTrace})
@@ -2527,6 +2529,10 @@ func (service *Service) runExtensionTask(ctx context.Context, job storage.Job) *
 		service.fail(job.ID, "extension_task_unavailable", "The extension task worker is unavailable.")
 		return nil
 	}
+	// A job queued before its plugin moved to its current ID runs as the
+	// moved plugin.
+	request.ExtensionID, _ = pluginid.Canonical(request.ExtensionID)
+	request.ActorSubject = pluginid.CanonicalSubject(request.ActorSubject)
 	invocationContext, traceErr := extensions.WithEventTrace(ctx, request.EventTrace)
 	if traceErr != nil {
 		service.fail(job.ID, "extension_task_invalid_ancestry", "The extension task ancestry is invalid.")

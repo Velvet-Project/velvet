@@ -10,9 +10,9 @@ func TestExtensionUserRoutesUseDedicatedUserAuthorization(t *testing.T) {
 	for _, testCase := range []struct {
 		method, path, pattern string
 	}{
-		{http.MethodGet, "/api/v1/extensions/app.velvet.user-data/resources/profiles", "GET /api/v1/extensions/{extensionId}/resources/{resource}"},
-		{http.MethodPut, "/api/v1/extensions/app.velvet.user-data/resources/profiles", "PUT /api/v1/extensions/{extensionId}/resources/{resource}"},
-		{http.MethodPost, "/api/v1/extensions/app.velvet.user-data/routes/profile", "POST /api/v1/extensions/{extensionId}/routes/{route}"},
+		{http.MethodGet, "/api/v1/extensions/app.velvetproject.user-data/resources/profiles", "GET /api/v1/extensions/{extensionId}/resources/{resource}"},
+		{http.MethodPut, "/api/v1/extensions/app.velvetproject.user-data/resources/profiles", "PUT /api/v1/extensions/{extensionId}/resources/{resource}"},
+		{http.MethodPost, "/api/v1/extensions/app.velvetproject.user-data/routes/profile", "POST /api/v1/extensions/{extensionId}/routes/{route}"},
 	} {
 		entry, pattern := NewTestHandler(t, Dependencies{}).newRouting().match(
 			httptest.NewRequest(testCase.method, testCase.path, nil))

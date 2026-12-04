@@ -64,7 +64,7 @@ func TestCatalogEventAncestryUpgradePreservesPendingRows(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(before, after) || len(after[0].Trace) != 0 {
 		t.Fatalf("legacy event changed: %+v %v", after, err)
 	}
-	traced, err := extensions.WithEventTrace(context.Background(), []string{"app.velvet.author"})
+	traced, err := extensions.WithEventTrace(context.Background(), []string{"app.velvetproject.author"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestCatalogEventAncestryUpgradePreservesPendingRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	after, err = database.ListPendingCatalogEvents(ctx, 10)
-	if err != nil || len(after) != 2 || !reflect.DeepEqual(after[1].Trace, []string{"app.velvet.author"}) {
+	if err != nil || len(after) != 2 || !reflect.DeepEqual(after[1].Trace, []string{"app.velvetproject.author"}) {
 		t.Fatalf("new ancestry not persisted: %+v %v", after, err)
 	}
 	// Corrupt/overlong durable metadata must return an error and retain the

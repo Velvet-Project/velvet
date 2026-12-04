@@ -326,14 +326,14 @@ func TestJavDBSetupUsesOptionalScenePluginAndBoundedInterestRefresh(t *testing.T
 	}
 	service := metadata.NewProviderSetupService(repository, vault, &http.Client{Transport: &setupTransport{}})
 	plugins := readyPlugin()
-	plugins.status.ID = "app.velvet.metadata.javdb"
+	plugins.status.ID = "app.velvetproject.metadata.javdb"
 	service.SetPlugins(plugins)
 	_, err = service.Create(context.Background(), "library-1", metadata.ProviderSetupRequest{Preset: "javdb", IncludeImages: true}, "operator")
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := repository.created
-	if got.PluginID != "app.velvet.metadata.javdb" || got.Endpoint != "https://javdb.com" || got.RequestBudget != 1 || got.RefreshPolicy != storage.MetadataRefreshPolicyOnInterest || got.RefreshIntervalHours != 168 || got.IncludeFingerprints || got.Timeout != 15*time.Second || strings.Join(got.ImageHosts, ",") != "c0.jdbstatic.com" {
+	if got.PluginID != "app.velvetproject.metadata.javdb" || got.Endpoint != "https://javdb.com" || got.RequestBudget != 1 || got.RefreshPolicy != storage.MetadataRefreshPolicyOnInterest || got.RefreshIntervalHours != 168 || got.IncludeFingerprints || got.Timeout != 15*time.Second || strings.Join(got.ImageHosts, ",") != "c0.jdbstatic.com" {
 		t.Fatalf("unsafe JavDB setup %#v", got)
 	}
 	if _, err = service.Create(context.Background(), "library-1", metadata.ProviderSetupRequest{Preset: "javdb", Endpoint: "https://evil.example"}, "operator"); !errors.Is(err, metadata.ErrProviderSetupInvalid) {

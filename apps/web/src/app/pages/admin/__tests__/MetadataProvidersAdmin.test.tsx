@@ -35,9 +35,9 @@ const provider = {
   name: 'StashDB',
   version: 'stash-box-v1',
   adapter: 'plugin',
-  pluginId: 'app.velvet.metadata.stashbox',
+  pluginId: 'app.velvetproject.metadata.stashbox',
   plugin: {
-    id: 'app.velvet.metadata.stashbox',
+    id: 'app.velvetproject.metadata.stashbox',
     state: 'ready',
     version: '0.0.0',
     contracts: ['metadata-provider.v1', 'metadata-provider.v2'],
@@ -179,8 +179,8 @@ describe('MetadataProvidersAdmin', () => {
       key: 'timestamp_trade',
       name: 'timestamp.trade',
       adapter: 'plugin',
-      pluginId: 'app.velvet.metadata.timestamp-trade',
-      plugin: { id: 'app.velvet.metadata.timestamp-trade', state: 'not_installed', version: null },
+      pluginId: 'app.velvetproject.metadata.timestamp-trade',
+      plugin: { id: 'app.velvetproject.metadata.timestamp-trade', state: 'not_installed', version: null },
       endpoint: 'https://timestamp.trade',
     };
     vi.stubGlobal(
@@ -204,7 +204,7 @@ describe('MetadataProvidersAdmin', () => {
     expect(item).toBeTruthy();
     expect(
       within(item as HTMLElement).getByText(
-        'Needs plugin app.velvet.metadata.timestamp-trade: install it from Plugins.'
+        'Needs plugin app.velvetproject.metadata.timestamp-trade: install it from Plugins.'
       )
     ).toBeTruthy();
     const ready = screen.getByText('StashDB').closest('li') as HTMLElement;
@@ -236,9 +236,9 @@ describe('MetadataProvidersAdmin', () => {
       key: 'timestamp_trade',
       name: 'timestamp.trade',
       adapter: 'plugin',
-      pluginId: 'app.velvet.metadata.timestamp-trade',
+      pluginId: 'app.velvetproject.metadata.timestamp-trade',
       plugin: {
-        id: 'app.velvet.metadata.timestamp-trade',
+        id: 'app.velvetproject.metadata.timestamp-trade',
         state,
         version: null,
         heldSceneCovers: 3,
@@ -284,10 +284,10 @@ describe('MetadataProvidersAdmin', () => {
         key: 'timestamp_trade',
         name: 'timestamp.trade',
         adapter: 'plugin',
-        pluginId: 'app.velvet.metadata.timestamp-trade',
+        pluginId: 'app.velvetproject.metadata.timestamp-trade',
         endpoint: 'https://timestamp.trade',
         plugin: {
-          id: 'app.velvet.metadata.timestamp-trade',
+          id: 'app.velvetproject.metadata.timestamp-trade',
           state: 'not_installed',
           version: null,
           ...(held
@@ -333,7 +333,7 @@ describe('MetadataProvidersAdmin', () => {
     const migrated = {
       ...provider,
       plugin: {
-        id: 'app.velvet.metadata.stashbox',
+        id: 'app.velvetproject.metadata.stashbox',
         state: 'not_installed',
         version: null,
         contracts: [],
@@ -358,7 +358,7 @@ describe('MetadataProvidersAdmin', () => {
               items: [
                 {
                   sourceId: 'bundled',
-                  id: 'app.velvet.metadata.stashbox',
+                  id: 'app.velvetproject.metadata.stashbox',
                   name: 'stash-box Metadata',
                   description: 'stash-box metadata',
                   versions: [],
@@ -378,7 +378,7 @@ describe('MetadataProvidersAdmin', () => {
     const item = (await screen.findByText('StashDB')).closest('li') as HTMLElement;
     expect(
       await within(item).findByText(
-        'Needs plugin app.velvet.metadata.stashbox, which ships with Velvet: install it from Plugins.'
+        'Needs plugin app.velvetproject.metadata.stashbox, which ships with Velvet: install it from Plugins.'
       )
     ).toBeTruthy();
     expect(within(item).getByRole('link', { name: 'Open Plugins' }).getAttribute('href')).toBe(
@@ -400,9 +400,9 @@ describe('MetadataProvidersAdmin', () => {
       key: 'custom-box',
       name: 'Custom stash-box',
       adapter: 'plugin',
-      pluginId: 'app.velvet.metadata.stashbox',
+      pluginId: 'app.velvetproject.metadata.stashbox',
       plugin: {
-        id: 'app.velvet.metadata.stashbox',
+        id: 'app.velvetproject.metadata.stashbox',
         state: 'ready',
         version: '0.0.0',
         contracts: ['metadata-provider.v1', 'metadata-provider.v2'],
@@ -726,8 +726,8 @@ describe('MetadataProvidersAdmin', () => {
       ...provider,
       key: 'tmdb',
       name: 'TMDB',
-      pluginId: 'app.velvet.metadata.tmdb',
-      plugin: { ...provider.plugin, id: 'app.velvet.metadata.tmdb' },
+      pluginId: 'app.velvetproject.metadata.tmdb',
+      plugin: { ...provider.plugin, id: 'app.velvetproject.metadata.tmdb' },
       contentProfile: 'general',
       endpoint: 'https://api.themoviedb.org/3',
       termsAcceptedAt: '2026-11-18T00:00:00Z',
@@ -1038,9 +1038,9 @@ describe('MetadataProvidersAdmin', () => {
       libraryId,
       key: 'custom-box',
       name: 'Custom stash-box',
-      pluginId: 'app.velvet.metadata.stashbox',
+      pluginId: 'app.velvetproject.metadata.stashbox',
       plugin: {
-        id: 'app.velvet.metadata.stashbox',
+        id: 'app.velvetproject.metadata.stashbox',
         state: 'ready',
         version: '0.0.0',
         contracts: ['metadata-provider.v1', 'metadata-provider.v2'],

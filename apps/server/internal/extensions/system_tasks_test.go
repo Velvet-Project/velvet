@@ -63,7 +63,7 @@ func TestNonSystemActorsCannotInvokeReleaseScheduleThroughTheGenericTaskPath(t *
 			map[string]any{"operation": "drop table alice"}},
 		{"no actor", "", "", "", "due",
 			map[string]any{"operation": "due", "at": at}},
-		{"another extension's system actor", "system:extension:app.velvet.other", "", "system", "due",
+		{"another extension's system actor", "system:extension:app.velvetproject.other", "", "system", "due",
 			map[string]any{"operation": "due", "at": at}},
 	} {
 		t.Run(test.name, func(t *testing.T) {

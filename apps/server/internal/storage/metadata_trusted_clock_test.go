@@ -31,7 +31,7 @@ func TestPluginSuppliedTimesNeverDriveClaimRecency(t *testing.T) {
 		}
 		return created
 	}
-	older, newer := provider("plugin-older", "app.velvet.metadata.one"), provider("plugin-newer", "app.velvet.metadata.two")
+	older, newer := provider("plugin-older", "app.velvetproject.metadata.one"), provider("plugin-newer", "app.velvetproject.metadata.two")
 	observed := time.Now().UTC().Add(-time.Hour)
 	claim := func(value, evidence string, at time.Time) []storage.ProviderMetadataClaim {
 		return []storage.ProviderMetadataClaim{{Field: "name", ValueJSON: json.RawMessage(value),
@@ -40,12 +40,12 @@ func TestPluginSuppliedTimesNeverDriveClaimRecency(t *testing.T) {
 	// The claim Core observed first says it is from the far future; the one
 	// Core observed later says it is from 1970.
 	if _, err := database.AccumulateMetadataClaims(ctx, older.ID, entity.ID, claim(`"Future-dated"`,
-		`{"plugin":{"id":"app.velvet.metadata.one"},"sourceEvidence":{"observedAt":"2999-01-01T00:00:00Z","updatedAt":"2999-01-01T00:00:00Z"}}`,
+		`{"plugin":{"id":"app.velvetproject.metadata.one"},"sourceEvidence":{"observedAt":"2999-01-01T00:00:00Z","updatedAt":"2999-01-01T00:00:00Z"}}`,
 		observed)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := database.AccumulateMetadataClaims(ctx, newer.ID, entity.ID, claim(`"Past-dated"`,
-		`{"plugin":{"id":"app.velvet.metadata.two"},"sourceEvidence":{"observedAt":"1970-01-01T00:00:00Z","updatedAt":"1970-01-01T00:00:00Z"}}`,
+		`{"plugin":{"id":"app.velvetproject.metadata.two"},"sourceEvidence":{"observedAt":"1970-01-01T00:00:00Z","updatedAt":"1970-01-01T00:00:00Z"}}`,
 		observed.Add(time.Minute))); err != nil {
 		t.Fatal(err)
 	}

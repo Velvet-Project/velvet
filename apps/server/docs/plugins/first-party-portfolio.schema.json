@@ -51,7 +51,7 @@
       "additionalProperties": false,
       "required": ["id", "name", "problem", "classification", "distribution", "status", "catalogVisibility", "installable", "defaultInstalled", "defaultEnabled", "repository", "packagePath", "license", "compatibility", "blockedBy", "permissions", "network", "ownedData", "dataLifecycle", "resourceProfile", "review", "replacesStashWorkflows"],
       "properties": {
-        "id": {"type": "string", "pattern": "^app\\.velvet\\.[a-z0-9.-]{1,100}$"},
+        "id": {"type": "string", "pattern": "^app\\.velvetproject\\.[a-z0-9.-]{1,100}$"},
         "name": {"type": "string", "minLength": 1, "maxLength": 120},
         "problem": {"$ref": "#/$defs/text"},
         "classification": {"enum": ["recommended", "optional", "experimental", "migration-only"]},
@@ -124,7 +124,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["workflow", "decision"],
-      "properties": {"workflow": {"type": "string", "minLength": 1, "maxLength": 160}, "decision": {"$ref": "#/$defs/text"}, "ownerId": {"type": "string", "pattern": "^app\\.velvet\\.[a-z0-9.-]{1,100}$"}}
+      "properties": {"workflow": {"type": "string", "minLength": 1, "maxLength": 160}, "decision": {"$ref": "#/$defs/text"}, "ownerId": {"type": "string", "pattern": "^app\\.velvetproject\\.[a-z0-9.-]{1,100}$"}}
     }
   }
 }

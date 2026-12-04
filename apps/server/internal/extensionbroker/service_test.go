@@ -43,7 +43,7 @@ func (recorder *auditRecorder) RecordExtensionBrokerAudit(_ context.Context, eve
 func TestInvocationUsesAllowedHostAndOpaqueCredential(t *testing.T) {
 	t.Setenv("VELVET_PLUGIN_CREDENTIAL_TMDB", "provider-secret")
 	credentials, err := extensionbroker.NewEnvironmentCredentialStore([]extensionbroker.EnvironmentCredentialBinding{{
-		ExtensionID: "app.velvet.metadata.tmdb", Handle: "provider-api", EnvReference: "VELVET_PLUGIN_CREDENTIAL_TMDB",
+		ExtensionID: "app.velvetproject.metadata.tmdb", Handle: "provider-api", EnvReference: "VELVET_PLUGIN_CREDENTIAL_TMDB",
 		HeaderName: "Authorization", Prefix: "Bearer ",
 	}})
 	if err != nil {
@@ -70,7 +70,7 @@ func TestInvocationUsesAllowedHostAndOpaqueCredential(t *testing.T) {
 		t.Fatalf("create broker: %v", err)
 	}
 	invocation, err := service.Begin(extensionbroker.Policy{
-		ExtensionID: "app.velvet.metadata.tmdb", AllowedHosts: []string{"api.themoviedb.org"},
+		ExtensionID: "app.velvetproject.metadata.tmdb", AllowedHosts: []string{"api.themoviedb.org"},
 		AllowedMethods: []string{http.MethodGet}, MaxRequests: 2, MaxRequestBytes: 1024,
 		MaxResponseBytes: 4096, Timeout: 2 * time.Second, MaxRedirects: 1,
 	})
@@ -114,7 +114,7 @@ func TestInvocationDeniesUnapprovedHostsAndExhaustedBudgets(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create broker: %v", err)
 	}
-	invocation, err := service.Begin(extensionbroker.Policy{ExtensionID: "app.velvet.metadata.tmdb",
+	invocation, err := service.Begin(extensionbroker.Policy{ExtensionID: "app.velvetproject.metadata.tmdb",
 		AllowedHosts: []string{"api.themoviedb.org"}, AllowedMethods: []string{http.MethodGet}, MaxRequests: 2,
 		MaxRequestBytes: 0, MaxResponseBytes: 64, Timeout: time.Second, MaxRedirects: 0})
 	if err != nil {
@@ -156,7 +156,7 @@ func TestPolicyRejectsNormalizedDuplicateHostsAndMethods(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create broker: %v", err)
 	}
-	base := extensionbroker.Policy{ExtensionID: "app.velvet.metadata.tmdb",
+	base := extensionbroker.Policy{ExtensionID: "app.velvetproject.metadata.tmdb",
 		AllowedHosts:   []string{"api.themoviedb.org", "API.THEMOVIEDB.ORG"},
 		AllowedMethods: []string{http.MethodGet}, MaxRequests: 1, MaxResponseBytes: 64,
 		Timeout: time.Second}
@@ -182,7 +182,7 @@ func TestPolicyRejectsNormalizedDuplicateHostsAndMethods(t *testing.T) {
 func TestInvocationRejectsOversizedResponsesAndCredentialedCrossHostRedirects(t *testing.T) {
 	t.Setenv("VELVET_PLUGIN_CREDENTIAL_FIXTURE", "secret")
 	credentials, err := extensionbroker.NewEnvironmentCredentialStore([]extensionbroker.EnvironmentCredentialBinding{{
-		ExtensionID: "app.velvet.metadata.tmdb", Handle: "provider-api", EnvReference: "VELVET_PLUGIN_CREDENTIAL_FIXTURE",
+		ExtensionID: "app.velvetproject.metadata.tmdb", Handle: "provider-api", EnvReference: "VELVET_PLUGIN_CREDENTIAL_FIXTURE",
 		HeaderName: "Authorization", Prefix: "Bearer ",
 	}})
 	if err != nil {
@@ -202,7 +202,7 @@ func TestInvocationRejectsOversizedResponsesAndCredentialedCrossHostRedirects(t 
 	if err != nil {
 		t.Fatalf("create broker: %v", err)
 	}
-	invocation, err := service.Begin(extensionbroker.Policy{ExtensionID: "app.velvet.metadata.tmdb",
+	invocation, err := service.Begin(extensionbroker.Policy{ExtensionID: "app.velvetproject.metadata.tmdb",
 		AllowedHosts: []string{"api.themoviedb.org", "images.themoviedb.org"}, AllowedMethods: []string{http.MethodGet},
 		MaxRequests: 2, MaxRequestBytes: 0, MaxResponseBytes: 64, Timeout: time.Second, MaxRedirects: 1})
 	if err != nil {
@@ -239,7 +239,7 @@ func TestInvocationRejectsPrivateResolvedAddressesBeforeDial(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create broker: %v", err)
 	}
-	invocation, err := service.Begin(extensionbroker.Policy{ExtensionID: "app.velvet.metadata.tmdb",
+	invocation, err := service.Begin(extensionbroker.Policy{ExtensionID: "app.velvetproject.metadata.tmdb",
 		AllowedHosts: []string{"api.themoviedb.org"}, AllowedMethods: []string{http.MethodGet}, MaxRequests: 1,
 		MaxRequestBytes: 0, MaxResponseBytes: 64, Timeout: time.Second, MaxRedirects: 0})
 	if err != nil {
@@ -258,7 +258,7 @@ func TestInvocationRejectsPrivateResolvedAddressesBeforeDial(t *testing.T) {
 func TestInvocationFailureDoesNotExposeRequestPathOrCredential(t *testing.T) {
 	t.Setenv("VELVET_PLUGIN_CREDENTIAL_FIXTURE", "provider-secret")
 	credentials, err := extensionbroker.NewEnvironmentCredentialStore([]extensionbroker.EnvironmentCredentialBinding{{
-		ExtensionID: "app.velvet.metadata.tmdb", Handle: "provider-api", EnvReference: "VELVET_PLUGIN_CREDENTIAL_FIXTURE",
+		ExtensionID: "app.velvetproject.metadata.tmdb", Handle: "provider-api", EnvReference: "VELVET_PLUGIN_CREDENTIAL_FIXTURE",
 		HeaderName: "Authorization", Prefix: "Bearer ",
 	}})
 	if err != nil {
@@ -271,7 +271,7 @@ func TestInvocationFailureDoesNotExposeRequestPathOrCredential(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create broker: %v", err)
 	}
-	invocation, err := service.Begin(extensionbroker.Policy{ExtensionID: "app.velvet.metadata.tmdb",
+	invocation, err := service.Begin(extensionbroker.Policy{ExtensionID: "app.velvetproject.metadata.tmdb",
 		AllowedHosts: []string{"api.themoviedb.org"}, AllowedMethods: []string{http.MethodGet}, MaxRequests: 1,
 		MaxRequestBytes: 0, MaxResponseBytes: 64, Timeout: time.Second, MaxRedirects: 0})
 	if err != nil {
@@ -310,7 +310,7 @@ func TestServiceBoundsConcurrencyAndHonorsCancellationWhileWaiting(t *testing.T)
 	if err != nil {
 		t.Fatalf("create broker: %v", err)
 	}
-	policy := extensionbroker.Policy{ExtensionID: "app.velvet.metadata.tmdb", AllowedHosts: []string{"api.themoviedb.org"},
+	policy := extensionbroker.Policy{ExtensionID: "app.velvetproject.metadata.tmdb", AllowedHosts: []string{"api.themoviedb.org"},
 		AllowedMethods: []string{http.MethodGet}, MaxRequests: 1, MaxRequestBytes: 0, MaxResponseBytes: 64,
 		Timeout: time.Second, MaxRedirects: 0}
 	first, err := service.Begin(policy)
@@ -346,7 +346,7 @@ func TestServiceBoundsConcurrencyAndHonorsCancellationWhileWaiting(t *testing.T)
 
 func TestCredentialBindingsCannotReferenceArbitraryEnvironmentSecrets(t *testing.T) {
 	_, err := extensionbroker.NewEnvironmentCredentialStore([]extensionbroker.EnvironmentCredentialBinding{{
-		ExtensionID: "app.velvet.metadata.tmdb", Handle: "provider-api", EnvReference: "DATABASE_PASSWORD",
+		ExtensionID: "app.velvetproject.metadata.tmdb", Handle: "provider-api", EnvReference: "DATABASE_PASSWORD",
 		HeaderName: "Authorization", Prefix: "Bearer ",
 	}})
 	if !errors.Is(err, extensionbroker.ErrDenied) {
@@ -375,13 +375,13 @@ func TestInvocationCredentialsReplaceTheServiceStoreForThatInvocationOnly(t *tes
 	if err != nil {
 		t.Fatalf("create broker: %v", err)
 	}
-	policy := extensionbroker.Policy{ExtensionID: "app.velvet.metadata.theporndb", AllowedHosts: []string{"api.theporndb.net"},
+	policy := extensionbroker.Policy{ExtensionID: "app.velvetproject.metadata.theporndb", AllowedHosts: []string{"api.theporndb.net"},
 		AllowedMethods: []string{http.MethodGet}, MaxRequests: 2, MaxResponseBytes: 1024, Timeout: time.Second}
 	request := extensionbroker.Request{RequestID: "r-1", Method: http.MethodGet, URL: "https://api.theporndb.net/scenes/1",
 		CredentialHandle: "provider-bearer"}
 	scoped := policy
 	scoped.Credentials = credentialStoreFunc(func(_ context.Context, extensionID, handle string) (extensionbroker.Credential, error) {
-		if extensionID != "app.velvet.metadata.theporndb" || handle != "provider-bearer" {
+		if extensionID != "app.velvetproject.metadata.theporndb" || handle != "provider-bearer" {
 			return extensionbroker.Credential{}, extensionbroker.ErrCredentialUnavailable
 		}
 		return extensionbroker.Credential{HeaderName: "Authorization", HeaderValue: "Bearer provider-row-secret"}, nil
@@ -423,7 +423,7 @@ func TestProviderHostsWidenOneInvocationAndCredentialsReachOnlyCredentialedHosts
 	if err != nil {
 		t.Fatalf("create broker: %v", err)
 	}
-	policy := extensionbroker.Policy{ExtensionID: "app.velvet.metadata.stashbox", ProviderEndpointHosts: true,
+	policy := extensionbroker.Policy{ExtensionID: "app.velvetproject.metadata.stashbox", ProviderEndpointHosts: true,
 		AllowedMethods: []string{http.MethodGet, http.MethodPost}, MaxRequests: 8, MaxRequestBytes: 1024,
 		MaxResponseBytes: 1024, Timeout: time.Second,
 		ProviderHosts: []extensionbroker.ProviderHost{{Host: "StashDB.org", Credentials: true}, {Host: "images.stashdb.org"}}}
@@ -532,7 +532,7 @@ func TestRetryAfterReachesTheExtensionAsCoreMeasuredSeconds(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			status.Store(int64(tc.status))
 			retryAfter.Store(tc.value)
-			invocation, err := service.Begin(extensionbroker.Policy{ExtensionID: "app.velvet.metadata.tmdb",
+			invocation, err := service.Begin(extensionbroker.Policy{ExtensionID: "app.velvetproject.metadata.tmdb",
 				AllowedHosts: []string{"api.themoviedb.org"}, AllowedMethods: []string{http.MethodGet}, MaxRequests: 1,
 				MaxResponseBytes: 4096, Timeout: 2 * time.Second})
 			if err != nil {

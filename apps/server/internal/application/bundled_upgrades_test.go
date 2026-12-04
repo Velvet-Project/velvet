@@ -20,7 +20,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/testsupport/storagetest"
 )
 
-const startupUpgradePluginID = "app.velvet.user-data"
+const startupUpgradePluginID = "app.velvetproject.user-data"
 
 func startupUpgradePackage(t *testing.T, version string) []byte {
 	t.Helper()

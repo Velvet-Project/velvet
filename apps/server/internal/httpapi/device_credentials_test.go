@@ -333,7 +333,7 @@ func TestAMediaPlayerActsAsItsOwnerThroughTheProtocolService(t *testing.T) {
 		{http.MethodPost, "/api/v1/libraries"},
 		{http.MethodGet, "/api/v1/audit/events"},
 		{http.MethodGet, "/api/v1/offline-authorization"},
-		{http.MethodGet, "/api/v1/extensions/app.velvet.user-data/resources/favorites"},
+		{http.MethodGet, "/api/v1/extensions/app.velvetproject.user-data/resources/favorites"},
 	} {
 		if response := fixture.player(attempt.method, attempt.path, credential, "jellyfin", "192.0.2.1", map[string]any{}); response.Code != http.StatusForbidden {
 			t.Fatalf("%s %s as a player = %d", attempt.method, attempt.path, response.Code)

@@ -14,7 +14,7 @@ const version = (value: string) => ({
 });
 const userData = {
   sourceId: 'official',
-  id: 'app.velvet.user-data',
+  id: 'app.velvetproject.user-data',
   name: 'User data',
   description: 'Continue watching, favorites and resume positions.',
   versions: [version('0.1.0'), version('0.2.0')],
@@ -26,7 +26,7 @@ const userData = {
 };
 const deovr = {
   sourceId: 'official',
-  id: 'app.velvet.protocol-deovr',
+  id: 'app.velvetproject.protocol-deovr',
   name: 'DeoVR',
   description: 'DeoVR headset support.',
   versions: [version('0.1.0')],
@@ -147,14 +147,14 @@ describe('First-run plugin setup', () => {
             selections: [
               {
                 sourceId: 'official',
-                extensionId: 'app.velvet.user-data',
+                extensionId: 'app.velvetproject.user-data',
                 version: '0.2.0',
                 permissions: serverStorage ? ['user-data:store'] : [],
                 sensitiveData: true,
               },
               {
                 sourceId: 'official',
-                extensionId: 'app.velvet.protocol-deovr',
+                extensionId: 'app.velvetproject.protocol-deovr',
                 version: '0.1.0',
                 permissions: ['catalog:read'],
                 sensitiveData: false,
@@ -179,7 +179,7 @@ describe('First-run plugin setup', () => {
     await screen.findByRole('list', { name: 'Plugin setup results' });
     const [confirm] = commands as { body: { selections: { extensionId: string }[] } }[];
     expect(confirm.body.selections.map((selection) => selection.extensionId)).toEqual([
-      'app.velvet.protocol-deovr',
+      'app.velvetproject.protocol-deovr',
     ]);
   });
 

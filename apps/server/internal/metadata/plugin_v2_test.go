@@ -154,7 +154,7 @@ func candidateImageFixture(t *testing.T) (*httptest.Server, *providerRepositoryS
 	approvedHosts(&repository.provider, "box.example.org", parsed.Hostname())
 	repository.matchCandidate = storage.MetadataMatchCandidate{ID: "candidate-1", ProviderID: "provider-1", Available: true,
 		EntityKind: "performer", ExternalID: "performer-9", DisplayName: "Performer",
-		EvidenceJSON: json.RawMessage(`{"plugin":{"id":"app.velvet.metadata.fixture"},"sourceEvidence":{"nameOnly":true,"imageCount":2}}`)}
+		EvidenceJSON: json.RawMessage(`{"plugin":{"id":"app.velvetproject.metadata.fixture"},"sourceEvidence":{"nameOnly":true,"imageCount":2}}`)}
 	return server, repository, server.URL
 }
 
@@ -176,7 +176,7 @@ func TestPluginReviewImagesUseCandidateEvidenceOrCandidateImagesOverApprovedHost
 		t.Fatalf("candidate_images call did not carry the candidate and binding: %#v", call)
 	}
 
-	repository.matchCandidate.EvidenceJSON = json.RawMessage(`{"plugin":{"id":"app.velvet.metadata.fixture"},` +
+	repository.matchCandidate.EvidenceJSON = json.RawMessage(`{"plugin":{"id":"app.velvetproject.metadata.fixture"},` +
 		`"sourceEvidence":{"images":[{"url":"` + base + `/evidence.jpg","width":1,"height":1}]}}`)
 	image, err = metadata.NewMatchReview(repository, service).CandidateImage(context.Background(), "provider-1", "candidate-1")
 	if err != nil || string(image.Data) != "portrait:/evidence.jpg" || len(plugins.imageCalls) != 1 {
@@ -210,7 +210,7 @@ func hostImageRepository() *providerRepositoryStub {
 	approvedHosts(&repository.provider, "box.example.org", "img.example.org")
 	repository.matchCandidate = storage.MetadataMatchCandidate{ID: "candidate-1", ProviderID: "provider-1", Available: true,
 		EntityKind: "performer", ExternalID: "performer-9", DisplayName: "Performer",
-		EvidenceJSON: json.RawMessage(`{"plugin":{"id":"app.velvet.metadata.fixture"},"sourceEvidence":{"nameOnly":true,"imageCount":2}}`)}
+		EvidenceJSON: json.RawMessage(`{"plugin":{"id":"app.velvetproject.metadata.fixture"},"sourceEvidence":{"nameOnly":true,"imageCount":2}}`)}
 	return repository
 }
 
@@ -229,7 +229,7 @@ func TestPluginReviewImagesUseTheFirstImageOnAnApprovedHost(t *testing.T) {
 	}
 
 	contacted = nil
-	repository.matchCandidate.EvidenceJSON = json.RawMessage(`{"plugin":{"id":"app.velvet.metadata.fixture"},"sourceEvidence":{"images":[` +
+	repository.matchCandidate.EvidenceJSON = json.RawMessage(`{"plugin":{"id":"app.velvetproject.metadata.fixture"},"sourceEvidence":{"images":[` +
 		`{"url":"https://cdn.example.org/evidence-1.jpg"},{"url":"https://img.example.org/evidence-2.jpg"}]}}`)
 	image, err = metadata.NewMatchReview(repository, service).CandidateImage(context.Background(), "provider-1", "candidate-1")
 	if err != nil || string(image.Data) != "portrait:img.example.org/evidence-2.jpg" || len(plugins.imageCalls) != 1 ||
@@ -238,7 +238,7 @@ func TestPluginReviewImagesUseTheFirstImageOnAnApprovedHost(t *testing.T) {
 	}
 
 	contacted = nil
-	repository.matchCandidate.EvidenceJSON = json.RawMessage(`{"plugin":{"id":"app.velvet.metadata.fixture"},"sourceEvidence":{"images":[` +
+	repository.matchCandidate.EvidenceJSON = json.RawMessage(`{"plugin":{"id":"app.velvetproject.metadata.fixture"},"sourceEvidence":{"images":[` +
 		`{"url":"https://cdn.example.org/evidence-1.jpg"}]}}`)
 	plugins.images.Images = []extensions.MetadataCandidateImage{{URL: "https://cdn.example.org/only.jpg"}}
 	if _, err := metadata.NewMatchReview(repository, service).CandidateImage(context.Background(), "provider-1", "candidate-1"); !errors.Is(err, metadata.ErrOutboundDisabled) ||
@@ -250,7 +250,7 @@ func TestPluginReviewImagesUseTheFirstImageOnAnApprovedHost(t *testing.T) {
 func TestPluginReviewImagesDoNotFollowARedirectOffTheApprovedHosts(t *testing.T) {
 	var contacted []string
 	repository := hostImageRepository()
-	repository.matchCandidate.EvidenceJSON = json.RawMessage(`{"plugin":{"id":"app.velvet.metadata.fixture"},"sourceEvidence":{"images":[` +
+	repository.matchCandidate.EvidenceJSON = json.RawMessage(`{"plugin":{"id":"app.velvetproject.metadata.fixture"},"sourceEvidence":{"images":[` +
 		`{"url":"https://img.example.org/portrait.jpg"}]}}`)
 	service := metadata.New(repository, metadata.Config{MaxImageBytes: 1024, Secrets: secretResolverStub{}, Plugins: readyPlugin(),
 		HTTPClient: hostImageClient(&contacted, map[string]string{"img.example.org/portrait.jpg": "https://cdn.example.org/portrait.jpg"})})

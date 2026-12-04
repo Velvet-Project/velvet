@@ -2391,7 +2391,7 @@ var migrations = []migration{
     AND LENGTH(identity_key)>18 AND EXISTS (
      SELECT 1 FROM metadata_providers p WHERE p.library_id=catalog_galleries.library_id
      AND catalog_galleries.identity_namespace=CONCAT(p.provider_key,':gallery')
-     AND p.plugin_id='` + MetadataBabepediaPluginID + `')`,
+     AND p.plugin_id IN ('app.velvet.metadata.babepedia','` + MetadataBabepediaPluginID + `'))`,
 			`UPDATE catalog_galleries SET provider_content_role='artwork'
              WHERE identity_namespace='scanner-folder' AND provider_content_role=''
              AND EXISTS (SELECT 1 FROM gallery_items gi WHERE gi.gallery_id=catalog_galleries.id)

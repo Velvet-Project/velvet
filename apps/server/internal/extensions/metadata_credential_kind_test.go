@@ -70,7 +70,7 @@ func TestMetadataQueryHandleResolvesOnlyAnAPIKeyAsTheFixedParameter(t *testing.T
 		extensionbroker.ErrCredentialUnavailable) {
 		t.Fatalf("a token resolved into a URL parameter: %v", err)
 	}
-	if _, err := key.ResolveExtensionCredential(ctx, "app.velvet.metadata.other", MetadataCredentialQueryAPIKey); !errors.Is(err,
+	if _, err := key.ResolveExtensionCredential(ctx, "app.velvetproject.metadata.other", MetadataCredentialQueryAPIKey); !errors.Is(err,
 		extensionbroker.ErrCredentialUnavailable) {
 		t.Fatalf("another extension resolved the query handle: %v", err)
 	}

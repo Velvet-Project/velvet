@@ -84,7 +84,7 @@ func TestBrokerObservedRetryAfterHoldsAPluginProvider(t *testing.T) {
 			t.Fatalf("create registry: %v", err)
 		}
 		registry.SetHTTPBroker(broker)
-		manifest := extensions.Manifest{ID: "app.velvet.metadata.fixture", Name: "Metadata Fixture", Version: "1.2.3",
+		manifest := extensions.Manifest{ID: "app.velvetproject.metadata.fixture", Name: "Metadata Fixture", Version: "1.2.3",
 			ContractRange: extensions.ContractVersion, Executable: "metadata-provider-fake.wasm",
 			Permissions: []extensions.Permission{extensions.PermissionHTTPFetch},
 			Resources:   []string{extensions.MetadataProviderResource},

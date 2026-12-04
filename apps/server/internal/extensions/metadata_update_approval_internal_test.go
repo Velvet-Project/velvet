@@ -13,7 +13,7 @@ import "testing"
 func TestAnAPIKeyWaitsForTheUpdateThatCanSendIt(t *testing.T) {
 	const apiKey, token = "0123456789abcdef0123456789abcdef", "eyJfake.token.value"
 	tmdb := func(handles ...string) Manifest {
-		return Manifest{ID: "app.velvet.metadata.tmdb", Name: "TMDB Metadata", Version: "0.0.0",
+		return Manifest{ID: "app.velvetproject.metadata.tmdb", Name: "TMDB Metadata", Version: "0.0.0",
 			HTTPBroker: &HTTPBrokerDeclaration{CredentialHandles: handles}}
 	}
 	staged := Installation{Manifest: tmdb(MetadataCredentialBearer),

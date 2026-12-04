@@ -739,16 +739,16 @@ func TestExtensionTaskIdempotencyIsScopedToTheOwningExtension(t *testing.T) {
 			ExtensionID: extensionID, TaskName: "analyze", IdempotencyKey: "same-natural-key",
 			Payload: json.RawMessage(`{"imageId":"image-1"}`), ActorSubject: "system", ActorRole: "system"})
 	}
-	first, firstCreated, err := start("app.velvet.people-identification")
+	first, firstCreated, err := start("app.velvetproject.people-identification")
 	if err != nil || !firstCreated {
 		t.Fatalf("start first extension: %#v created=%t err=%v", first, firstCreated, err)
 	}
-	second, secondCreated, err := start("app.velvet.another-extension")
+	second, secondCreated, err := start("app.velvetproject.another-extension")
 	if err != nil || !secondCreated || second.ID == first.ID || second.IdempotencyKey == first.IdempotencyKey {
 		t.Fatalf("cross-extension key collided: first=%#v second=%#v created=%t err=%v",
 			first, second, secondCreated, err)
 	}
-	replayed, replayCreated, err := start("app.velvet.people-identification")
+	replayed, replayCreated, err := start("app.velvetproject.people-identification")
 	if err != nil || replayCreated || replayed.ID != first.ID {
 		t.Fatalf("same-extension replay was not idempotent: %#v created=%t err=%v", replayed, replayCreated, err)
 	}

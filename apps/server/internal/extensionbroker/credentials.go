@@ -7,10 +7,12 @@ import (
 	"os"
 	"regexp"
 	"strings"
+
+	"github.com/Velvet-Project/velvet-server/internal/pluginid"
 )
 
 var (
-	extensionIDPattern         = regexp.MustCompile(`^app\.velvet\.[a-z0-9.-]{1,108}$`)
+	extensionIDPattern         = regexp.MustCompile(`^app\.velvet(?:project)?\.[a-z0-9.-]{1,108}$`)
 	credentialHandlePattern    = regexp.MustCompile(`^[a-z][a-z0-9._-]{0,63}$`)
 	credentialReferencePattern = regexp.MustCompile(`^VELVET_PLUGIN_CREDENTIAL_[A-Z0-9_]{1,160}$`)
 )
@@ -36,6 +38,8 @@ func NewEnvironmentCredentialStore(bindings []EnvironmentCredentialBinding) (*En
 		return nil, fmt.Errorf("%w: too many credential bindings", ErrDenied)
 	}
 	store := &EnvironmentCredentialStore{bindings: make(map[string]EnvironmentCredentialBinding, len(bindings))}
+	seen := make(map[string]struct{}, len(bindings))
+	legacy := map[string]EnvironmentCredentialBinding{}
 	for _, binding := range bindings {
 		binding.ExtensionID = strings.TrimSpace(binding.ExtensionID)
 		binding.Handle = strings.TrimSpace(binding.Handle)
@@ -47,10 +51,23 @@ func NewEnvironmentCredentialStore(bindings []EnvironmentCredentialBinding) (*En
 			return nil, fmt.Errorf("%w: invalid credential binding", ErrDenied)
 		}
 		key := credentialBindingKey(binding.ExtensionID, binding.Handle)
-		if _, exists := store.bindings[key]; exists {
+		if _, exists := seen[key]; exists {
 			return nil, fmt.Errorf("%w: duplicate credential binding", ErrDenied)
 		}
+		seen[key] = struct{}{}
+		// A binding for a legacy official ID serves the plugin's current ID
+		// unless that ID has its own binding.
+		if moved, ok := pluginid.Canonical(binding.ExtensionID); ok {
+			binding.ExtensionID = moved
+			legacy[credentialBindingKey(moved, binding.Handle)] = binding
+			continue
+		}
 		store.bindings[key] = binding
+	}
+	for key, binding := range legacy {
+		if _, exists := store.bindings[key]; !exists {
+			store.bindings[key] = binding
+		}
 	}
 	return store, nil
 }

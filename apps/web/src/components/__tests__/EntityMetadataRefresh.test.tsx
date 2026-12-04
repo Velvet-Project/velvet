@@ -663,17 +663,17 @@ describe('EntityMetadataRefresh', () => {
         provider('javdb', 'JavDB'),
         {
           ...provider('custom-javdb', 'Custom JavDB'),
-          pluginId: 'app.velvet.metadata.javdb',
+          pluginId: 'app.velvetproject.metadata.javdb',
         } as never,
         {
           ...provider('custom-timestamps', 'Custom timestamps'),
-          pluginId: 'app.velvet.metadata.timestamp-trade',
+          pluginId: 'app.velvetproject.metadata.timestamp-trade',
         } as never,
         {
           id: 'website-2',
           key: 'custom-website-key',
           name: 'Boobpedia',
-          pluginId: 'app.velvet.metadata.boobpedia',
+          pluginId: 'app.velvetproject.metadata.boobpedia',
           enabled: true,
           outboundEnabled: true,
         } as never,
@@ -1459,7 +1459,7 @@ describe('EntityMetadataRefresh', () => {
   it.each([
     { images: [{ id: 'image-1' }], studio: { name: 'Studio A' } },
     {
-      plugin: { id: 'app.velvet.metadata.javdb' },
+      plugin: { id: 'app.velvetproject.metadata.javdb' },
       sourceEvidence: { imageCount: 1, studio: { name: 'Studio A' } },
     },
   ])('shows scene candidate covers and shared identities with evidence %j', async (evidence) => {

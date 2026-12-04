@@ -109,7 +109,7 @@ func TestRunnerRetriesThroughTheDeclaredRepository(t *testing.T) {
 		t.Cleanup(func() { _ = service.Close() })
 		service.SetExtensionTaskRunner(&failOnceExtensionTaskRunner{})
 		job, created, err := service.StartExtensionTask(context.Background(), fixture.libraryID,
-			jobs.StartExtensionTaskParams{ExtensionID: "app.velvet.retry", TaskName: "analyze",
+			jobs.StartExtensionTaskParams{ExtensionID: "app.velvetproject.retry", TaskName: "analyze",
 				IdempotencyKey: "declared-extension-retry", Payload: json.RawMessage(`{}`),
 				ActorSubject: "system", ActorRole: "system"})
 		if err != nil || !created {

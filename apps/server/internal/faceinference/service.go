@@ -26,7 +26,7 @@ const (
 	maximumResponseBytes            = 8 << 20
 	maximumSampleBytes              = 64 << 20
 	maximumDetections               = 100
-	peopleIdentificationExtensionID = "app.velvet.people-identification"
+	peopleIdentificationExtensionID = "app.velvetproject.people-identification"
 )
 
 var (

@@ -53,7 +53,7 @@ func TestExtensionRelationshipProposalsRequireAdminHumanReview(t *testing.T) {
 	const libraryID = "018f4b37-3f0c-7d7f-a3a6-11503f7ce227"
 	const proposalID = "018f4b37-3f0c-7d7f-a3a6-11503f7ce228"
 	store := &extensionProposalStoreStub{proposal: storage.ExtensionRelationshipProposal{
-		ID: proposalID, ExtensionID: "app.velvet.people-identification", LibraryID: libraryID,
+		ID: proposalID, ExtensionID: "app.velvetproject.people-identification", LibraryID: libraryID,
 		TargetKind: "image", TargetID: "018f4b37-3f0c-7d7f-a3a6-11503f7ce229",
 		EntityID: "018f4b37-3f0c-7d7f-a3a6-11503f7ce230", DetectionID: "face-1",
 		EvidenceDigest: strings.Repeat("a", 64), Confidence: .94, Separation: .2,
