@@ -53,7 +53,7 @@ export const refreshPlugins = (client: QueryClient): void => {
   void client.invalidateQueries({ queryKey: queryKeys.pluginSetup() });
 };
 
-/** Runs one plugin action (an API call from pluginSourcesApi) and refreshes plugin state. */
+/** Runs one plugin action (an API call from pluginActionsApi) and refreshes plugin state. */
 export const pluginActionMutation = defineAdminMutation({
   mutationFn: (action: () => Promise<unknown>) => action(),
   onSuccess: (client) => refreshPlugins(client),

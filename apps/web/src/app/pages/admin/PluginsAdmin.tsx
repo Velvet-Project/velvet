@@ -9,11 +9,11 @@ import {
   pluginActionMutation,
   pluginSourcesQuery,
 } from '../../../platform/admin/pluginSourcesQueries';
+import { pluginErrorMessage } from '../../../platform/admin/pluginSourcesApi';
 import {
   setPluginSourceEnabled,
   deletePluginSource,
   createPluginSource,
-  pluginErrorMessage,
   stagePlugin,
   reviewPlugin,
   stagePluginFile,
@@ -21,7 +21,7 @@ import {
   abortPluginInvocation,
   resolvePluginEventGap,
   retryPluginUpdate,
-} from '../../../platform/admin/pluginSourcesApi';
+} from '../../../platform/admin/pluginActionsApi';
 import {
   largePluginStorage,
   pluginInstallChanges,
