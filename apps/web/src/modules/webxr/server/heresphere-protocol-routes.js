@@ -17,10 +17,14 @@ import express from 'express';
 import { consumeMountSlash } from '../../../server/mount-paths.js';
 import { deovrDeviceKey } from './deovr-devices.js';
 import { createFailedLoginLimiter } from './failed-login-limiter.js';
-import { createHeadsetLibrary, createHeadsetPageCursors } from './headset-library.js';
+import {
+  createAllScenesCache,
+  createHeadsetLibrary,
+  createHeadsetPageCursors,
+} from './headset-library.js';
 import { createHeadsetMediaAccess, verifyHeadsetGrant } from './headset-media-access.js';
 import { createPlaybackEventPlanner, readPlaybackEvent } from './headset-playback-events.js';
-import { createOwnerUserData } from './headset-user-data.js';
+import { createOwnerUserData, historySceneDetails } from './headset-user-data.js';
 import {
   HERESPHERE_JSON_VERSION,
   heresphereListable,
@@ -48,6 +52,7 @@ export function createHereSphereRouter({
   publicUrl = '',
   logger = console,
   now = () => Date.now(),
+  allScenesCache = createAllScenesCache({ now }),
   // The gateway's VELVET_WEB_TRUSTED_PROXIES list: the failed-login budget is per client address.
   trustedProxies = null,
   // `{ gate, recordFailure }`; a bare middleware gates without counting (tests).
@@ -149,6 +154,7 @@ export function createHereSphereRouter({
       owner: ownerFor(req),
       video: videoOf(req),
       cursors: pageCursors,
+      allScenesCache,
       listable: heresphereListable,
       logger,
     });
@@ -286,7 +292,16 @@ export function createHereSphereRouter({
       logger,
     });
     const outcomes = [];
-    if (writes.history) outcomes.push(await userData.recordHistory(sceneId, writes.history));
+    if (writes.history) {
+      // A play's first entry names the scene; later writes keep what the plugin has.
+      const details =
+        writes.history.plays > 0
+          ? historySceneDetails(
+              (await catalog.listScenesByIds([sceneId]).catch(() => []))[0] || null
+            )
+          : {};
+      outcomes.push(await userData.recordHistory(sceneId, { ...writes.history, ...details }));
+    }
     if (writes.resume) {
       outcomes.push(
         await userData.putResume(sceneId, writes.resume.positionMs, writes.resume.durationMs)

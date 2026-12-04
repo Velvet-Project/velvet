@@ -251,13 +251,15 @@ Pro build, which is out of scope.
   with no body; an event code Velvet does not use is accepted and writes nothing. With personalization
   on, the first play of each video fetch adds one play to history; pause, close, and a play (a
   seek or speed change, at most every 30 seconds) save the resume point; close also updates
-  history's watched time after a counted play. A point under 10 seconds is never saved, and the
+  history's watched time after a counted play. A play's first history entry carries the scene's
+  title, artwork, studio, cast and tags. A point under 10 seconds is never saved, and the
   scene's length comes from Core, never from the app. A resume or history write that races an
   account data clear is dropped; later events from the same viewing still save.
 - **Authentication off:** writes and events are refused (403) and never offered, since any site
   could otherwise post them as the development user.
-- **Lists:** DeoVR's home lists, then "All Scenes" (the newest 5000 scenes). `/heresphere/scan`
-  serves scan data for every listed video.
+- **Lists:** DeoVR's home lists, then "All Scenes" lists the whole library (up to 50,000
+  scenes). HereSphere has no paging. One walk is reused for a minute, so a new scene can take a
+  minute to appear. `/heresphere/scan` serves scan data for every listed video.
 - **Cubemap value:** `cubemap` (`HERESPHERE_CUBEMAP_PROJECTION` in `heresphere-transform.js`)
   until a Quest test says otherwise.
 - **Formats:** cubemap and right-eye-first scenes play natively (`cubemap`, `isEyeSwapped`), unlike
@@ -283,8 +285,9 @@ Not sent (no Velvet data): `favorites` and `comments` counts, `cameraIPD`, `hspA
 
 ## Open questions
 
-Answered: lists (DeoVR's home lists plus "All Scenes", up to 5000 scenes, and `/heresphere/scan`),
-favorite and rating write-back and playback events (see Velvet decisions).
+Answered: lists (DeoVR's home lists plus "All Scenes", up to 50,000 scenes, and `/heresphere/scan`),
+favorite and rating write-back and playback events (see Velvet decisions). HereSphere has no
+paging, so All Scenes is one walk, reused for a minute (a new scene can take a minute to appear).
 
 Check on a Quest against a deployed build before announcing the adapter; record the date and the
 app version with each answer:
@@ -313,3 +316,5 @@ app version with each answer:
     writes only a change, so a repeated value is harmless; a stale one would overwrite a rating made
     in another client, and a re-sent cached rating can also bring a rating back after an account data
     clear.)
+14. Large library: how long does HereSphere wait for `/heresphere` and `/heresphere/scan` on a
+    large library before giving up?

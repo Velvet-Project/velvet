@@ -7,100 +7,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createDeviceIdentity } from '../../../server/device-identity.js';
 import { createUnavailableDeviceCredentials } from '../../../server/core-device-credentials.js';
-import { createFakeCoreDeviceCredentials } from '../../../test/fakeCoreDeviceCredentials.js';
-import { createDeoVRMediaGrants, createDeoVRRouter } from './deovr-protocol-routes.js';
+import { createDeoVRMediaGrants } from './deovr-protocol-routes.js';
 import { HEADSET_WRITE_GAP_MS } from './headset-playback-events.js';
 import { createHereSphereRouter } from './heresphere-protocol-routes.js';
 import { createFakeOwnerCore } from './headset-owner-core.fixture.js';
+import {
+  HEADSET_FIXTURE_BASE,
+  HEADSET_FIXTURE_IDS,
+  createHeadsetFixture,
+  sceneOf,
+  startHeadsetServer,
+  summaryOf,
+} from './headset-routes.fixture.js';
 import { HERESPHERE_CUBEMAP_PROJECTION } from './heresphere-transform.js';
 
 const GRANT_SECRET = 'heresphere-grant-secret-0123456789abcdef';
-const BASE = 'https://velvet.example';
-const sceneId = '22222222-2222-4222-8222-222222222222';
-const cubeId = '33333333-3333-4333-8333-333333333333';
-const offlineId = '66666666-6666-4666-8666-666666666666';
-const missingId = '77777777-7777-4777-8777-777777777777';
-const renditionId = '44444444-4444-4444-8444-444444444444';
-const artwork = '/api/v1/libraries/lib/generated-assets/art/content';
+const BASE = HEADSET_FIXTURE_BASE;
+const { sceneId, cubeId, offlineId, missingId, renditionId } = HEADSET_FIXTURE_IDS;
 const url = (id) => `${BASE}/heresphere/v/${id}`;
-
-const FRAMES = {
-  [sceneId]: {
-    projection: 'equirectangular_180',
-    horizontalFov: 180,
-    stereoLayout: 'side_by_side',
-    eyeOrder: 'left_first',
-  },
-  [cubeId]: {
-    kind: 'vr360',
-    projection: 'cubemap_360',
-    horizontalFov: 360,
-    stereoLayout: 'mono',
-    eyeOrder: '',
-  },
-  [offlineId]: {
-    projection: 'equirectangular_180',
-    horizontalFov: 180,
-    stereoLayout: 'side_by_side',
-    eyeOrder: 'left_first',
-  },
-};
-const TITLES = { [sceneId]: 'Dome scene', [cubeId]: 'Cube scene', [offlineId]: 'Offline scene' };
-const sceneOf = (id) => ({
-  id,
-  title: TITLES[id],
-  artworkState: 'ready',
-  artworkUrl: artwork,
-  editions: [
-    {
-      id: 'edition-1',
-      presentations: [
-        {
-          id: 'presentation-1',
-          ...FRAMES[id],
-          renditions: [
-            {
-              id: renditionId,
-              container: 'mp4',
-              videoCodec: 'hevc',
-              width: 3840,
-              height: 2160,
-              durationMs: 60_000,
-              frameRate: '60/1',
-              nominalFrameRate: '60/1',
-              availability: [{ available: id !== offlineId }],
-              seekAssets: [],
-              timedActions: [{ assetId: 'a', axis: 'stroke', status: 'playable', enabled: true }],
-            },
-          ],
-        },
-      ],
-    },
-  ],
-});
-const summaryOf = (id) => ({
-  id,
-  title: TITLES[id],
-  durationMs: 60_000,
-  releaseDate: '2024-02-03',
-  createdAt: '2025-01-02T03:04:05Z',
-  artworkState: 'ready',
-  artworkUrl: artwork,
-  performers: [{ id: 'p1', name: 'Actor One' }],
-  studios: [],
-  tags: [],
-  presentationFormats: [
-    {
-      projection: FRAMES[id].projection,
-      stereoLayout: FRAMES[id].stereoLayout,
-      eyeOrder: FRAMES[id].eyeOrder,
-    },
-  ],
-});
 const IDS = [sceneId, cubeId, offlineId];
 
 const servers = [];
+const closers = [];
 afterEach(async () => {
+  await Promise.all(closers.splice(0).map((close) => close()));
   await Promise.all(
     servers.splice(0).map(
       (server) =>
@@ -138,8 +68,6 @@ const caller =
     return { status: response.status, headers: response.headers, body: json, text };
   };
 
-const passThrough = (_req, _res, next) => next();
-
 describe('HereSphere protocol routes', () => {
   let core;
   let device;
@@ -152,64 +80,19 @@ describe('HereSphere protocol routes', () => {
 
   const start = async ({ tokenStore = core.verifier } = {}) => {
     logger = { error: vi.fn(), warn: vi.fn() };
-    const identity = createDeviceIdentity({ authDisabled: false, tokenStore });
-    // One grant key for both routers, as server.js mounts them.
-    const grants = createDeoVRMediaGrants({ secret: GRANT_SECRET });
-    const app = express();
-    const shared = {
-      catalog,
-      playback,
-      identity,
-      grants,
-      publicUrl: BASE,
-      logger,
-    };
-    app.use('/deovr', createDeoVRRouter({ ...shared, loginRateLimiter: passThrough }));
-    app.use(
-      '/heresphere',
-      createHereSphereRouter({ ...shared, loginRateLimiter: passThrough, now: () => clock })
+    const server = await startHeadsetServer(
+      { core, catalog, playback, logger },
+      { publicUrl: BASE, tokenStore, now: () => clock }
     );
-    call = caller(await listen(app));
+    closers.push(server.close);
+    call = caller(server.origin);
   };
 
   const login = () => ({ username: 'viewer', password: device.code });
 
   beforeEach(async () => {
-    core = createFakeCoreDeviceCredentials();
-    device = core.create({ username: 'viewer', deviceName: 'Quest', purpose: 'deovr' });
-    owner = createFakeOwnerCore({ favorites: [sceneId] });
+    ({ core, device, owner, catalog, playback } = createHeadsetFixture({ favorites: [sceneId] }));
     clock = 1_000_000;
-    catalog = {
-      getLibraryId: vi.fn(async () => 'lib'),
-      getSceneDetails: vi.fn(async (id) =>
-        FRAMES[id]
-          ? {
-              scene: sceneOf(id),
-              summary: summaryOf(id),
-              markers: [{ id: 'm1', title: 'Intro', startMs: 0, endMs: 5000 }],
-            }
-          : { scene: null }
-      ),
-      listScenePage: vi.fn(async () => ({ items: IDS.map(summaryOf), total: 3, nextCursor: null })),
-      listScenesByIds: vi.fn(async (ids) => ids.filter((id) => FRAMES[id]).map(summaryOf)),
-      listEntityDirectory: vi.fn(async () => []),
-      listFeaturedCategories: vi.fn(async () => []),
-      fetchResource: vi.fn(
-        async () =>
-          new Response(new Uint8Array([0xff, 0xd8]), {
-            status: 200,
-            headers: { 'content-type': 'image/jpeg' },
-          })
-      ),
-    };
-    playback = {
-      streamScene: vi.fn(async (req, res) => res.json({ user: req.deovrUser.userId })),
-      streamOriginal: vi.fn(async (req, res) => res.json({ user: req.deovrUser.userId })),
-      streamResource: vi.fn(async (req, res) => res.json({ user: req.deovrUser.userId })),
-      streamTimedAction: vi.fn(async (req, res) => res.json({ user: req.deovrUser.userId })),
-      ownerRequest: owner.request,
-      ownerJson: owner.json,
-    };
     await start();
   });
 
@@ -590,6 +473,34 @@ describe('HereSphere protocol routes', () => {
     expect(await eventServerOf(offlineId)).toBeUndefined();
   });
 
+  it('sends title, artwork, cast and tags with the first history write only', async () => {
+    const server = await eventServerOf();
+    await send(server, 1, 0);
+    clock += HEADSET_WRITE_GAP_MS;
+    await send(server, 3, 20_000);
+    const history = owner.state.history;
+    expect(history[0]).toMatchObject({
+      plays: 1,
+      title: 'Dome scene',
+      thumbnailUrl: '/api/v1/libraries/lib/generated-assets/art/content',
+      performers: [{ id: 'p1', name: 'Actor One' }],
+    });
+    expect(history[1].plays).toBe(0);
+    expect(history[1]).not.toHaveProperty('title');
+  });
+
+  it('still records the play when the scene summary cannot be read', async () => {
+    catalog.listScenesByIds.mockRejectedValueOnce(new Error('core down'));
+    const server = await eventServerOf();
+    await send(server, 1, 0);
+    expect(owner.state.history[0]).toEqual({
+      sceneId,
+      plays: 1,
+      watchedSeconds: 0,
+      durationSeconds: 60,
+    });
+  });
+
   it('records a play on the first play, and the resume point on pause and close', async () => {
     const server = await eventServerOf();
     const open = await send(server, 0, 0);
@@ -603,7 +514,7 @@ describe('HereSphere protocol routes', () => {
     await send(server, 3, 45_500);
 
     expect(owner.state.history).toEqual([
-      { sceneId, plays: 1, watchedSeconds: 0, durationSeconds: 60 },
+      expect.objectContaining({ sceneId, plays: 1, watchedSeconds: 0, durationSeconds: 60 }),
       { sceneId, plays: 0, watchedSeconds: 45.5, durationSeconds: 60 },
     ]);
     expect(owner.state.resume.get(sceneId)).toEqual({ positionMs: 45_500, durationMs: 60_000 });

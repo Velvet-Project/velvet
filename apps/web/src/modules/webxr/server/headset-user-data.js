@@ -6,6 +6,35 @@
  */
 const USER_DATA = '/api/v1/user-data';
 
+// Core's ViewingHistoryInput limits; anything larger is a 400, so details are clamped.
+const HISTORY_ID = /^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/;
+const HISTORY_LIMITS = { title: 300, thumbnailUrl: 1024, name: 120, performers: 20, tags: 30 };
+
+const historyRef = (entity) => {
+  const id = String(entity?.id || '');
+  const name = String(entity?.name || '').slice(0, HISTORY_LIMITS.name);
+  return HISTORY_ID.test(id) && name ? { id, name } : null;
+};
+const historyRefs = (entities, max) =>
+  (entities || []).map(historyRef).filter(Boolean).slice(0, max);
+
+/** A scene's title, artwork, studio, cast and tags for its history entry; only valid fields. */
+export function historySceneDetails(summary) {
+  if (!summary) return {};
+  const details = {};
+  const title = String(summary.title || '').slice(0, HISTORY_LIMITS.title);
+  if (title) details.title = title;
+  const artwork = summary.artworkState === 'ready' ? String(summary.artworkUrl || '') : '';
+  if (artwork && artwork.length <= HISTORY_LIMITS.thumbnailUrl) details.thumbnailUrl = artwork;
+  const studio = historyRefs(summary.studios, 1)[0];
+  if (studio) details.studio = studio;
+  const performers = historyRefs(summary.performers, HISTORY_LIMITS.performers);
+  if (performers.length) details.performers = performers;
+  const tags = historyRefs(summary.tags, HISTORY_LIMITS.tags);
+  if (tags.length) details.tags = tags;
+  return details;
+}
+
 const generationIn = (generations, category) => {
   const value = generations?.[category];
   return Number.isSafeInteger(value) && value >= 0 ? value : null;

@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createFakeOwnerCore } from './headset-owner-core.fixture.js';
-import { createOwnerUserData } from './headset-user-data.js';
+import { createOwnerUserData, historySceneDetails } from './headset-user-data.js';
 
 const sceneId = '22222222-2222-4222-8222-222222222222';
 const owner = { 'Velvet-Device-Protocol': 'heresphere' };
@@ -185,5 +185,50 @@ describe('createOwnerUserData', () => {
     const core = createFakeOwnerCore({ ratingsServed: false });
     expect(await client(core.request).setRating(sceneId, 4)).toBe('unavailable');
     expect(core.writes()).toEqual([]);
+  });
+});
+
+describe('historySceneDetails', () => {
+  const ref = (n) => ({ id: `p${n}`, name: `Name ${n}` });
+  it('maps a summary to history details within Core limits', () => {
+    const details = historySceneDetails({
+      title: 'T'.repeat(400),
+      artworkState: 'ready',
+      artworkUrl: '/api/v1/libraries/lib/generated-assets/art/content',
+      performers: Array.from({ length: 25 }, (_, n) => ref(n)),
+      studios: [
+        { id: 's1', name: 'Studio' },
+        { id: 's2', name: 'Other' },
+      ],
+      tags: [{ id: '-bad', name: 'x' }, ...Array.from({ length: 35 }, (_, n) => ref(n))],
+    });
+    expect(details.title).toHaveLength(300);
+    expect(details.thumbnailUrl).toBe('/api/v1/libraries/lib/generated-assets/art/content');
+    expect(details.studio).toEqual({ id: 's1', name: 'Studio' });
+    expect(details.performers).toHaveLength(20);
+    expect(details.tags).toHaveLength(30);
+    expect(details.tags.every((tag) => tag.id !== '-bad')).toBe(true);
+  });
+  it('keeps a 64-character id and drops a 65-character one', () => {
+    const details = historySceneDetails({
+      performers: [
+        { id: 'a'.repeat(64), name: 'Keep' },
+        { id: 'a'.repeat(65), name: 'Drop' },
+      ],
+    });
+    expect(details.performers).toEqual([{ id: 'a'.repeat(64), name: 'Keep' }]);
+  });
+  it('leaves out artwork that is not ready, empty lists and bad names', () => {
+    expect(
+      historySceneDetails({
+        title: '',
+        artworkState: 'pending',
+        artworkUrl: '/x',
+        performers: [],
+        studios: [{ id: 's1', name: '' }],
+        tags: [{ id: 't1', name: 'N'.repeat(200) }],
+      })
+    ).toEqual({ tags: [{ id: 't1', name: 'N'.repeat(120) }] });
+    expect(historySceneDetails(null)).toEqual({});
   });
 });

@@ -12,6 +12,8 @@ Velvet Web serves headsets through two routes.
 VR playback goes through the DeoVR or HereSphere app; Web serves both routes only with
 `VR_ENABLED=true` and `VELVET_SERVER_CATALOG_TOKEN`. Velvet Web has no in-browser VR player.
 
+To check either route from the command line, see [the headset client](agents/headset-client.md).
+
 ## Removed addresses
 
 These addresses, and anything below them, open Home:

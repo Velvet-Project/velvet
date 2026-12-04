@@ -8,7 +8,8 @@ export const HEADSET_PLAYLIST_GROUPS = 10;
 export const HEADSET_MAX_PAGE = 500;
 export const HEADSET_HISTORY_LIMIT = 100;
 // "All Scenes" reads at most this many scenes, newest first.
-export const HEADSET_ALL_SCENES_LIMIT = 5000;
+// HereSphere has no paging; a safety stop, not a page size.
+export const HEADSET_ALL_SCENES_LIMIT = 50_000;
 // The largest scene page Core's catalog client serves (MAX_PAGE_SIZE there); fewer reads for All Scenes.
 export const HEADSET_ALL_SCENES_PAGE_SIZE = 200;
 // A favorites check reads the owner's favorites this many at a time, at most this many pages.
@@ -85,6 +86,23 @@ export function createHeadsetPageCursors({ maxLists = 500 } = {}) {
 // The page number a section's title shows: only past the first page.
 const shownPage = (page) => (page > 1 ? { page } : {});
 
+// One All Scenes walk per video filter, reused by the library and scan HereSphere sends together.
+export function createAllScenesCache({ ttlMs = 60_000, now = () => Date.now() } = {}) {
+  const entries = new Map();
+  return {
+    get(key) {
+      const entry = entries.get(key);
+      if (entry && now() - entry.at <= ttlMs) return entry.items;
+      // An expired walk would otherwise stay in memory.
+      entries.delete(key);
+      return undefined;
+    },
+    set(key, items) {
+      entries.set(key, { at: now(), items });
+    },
+  };
+}
+
 export function createHeadsetLibrary({
   catalog,
   owner = null,
@@ -97,6 +115,8 @@ export function createHeadsetLibrary({
   listable = headsetListable,
   // Where a failed All Scenes page is reported; the walk keeps what it read.
   logger = null,
+  // Shared catalog summaries only; never favorites, ratings or history.
+  allScenesCache = null,
 }) {
   const chosenVideo = video === 'vr' || video === 'flat' ? video : '';
   // Which items this client lists; Array.filter's index never reaches the rule.
@@ -370,6 +390,13 @@ export function createHeadsetLibrary({
       limit = HEADSET_ALL_SCENES_LIMIT,
       pageSize: size = HEADSET_ALL_SCENES_PAGE_SIZE,
     } = {}) {
+      const cacheable =
+        allScenesCache &&
+        limit === HEADSET_ALL_SCENES_LIMIT &&
+        size === HEADSET_ALL_SCENES_PAGE_SIZE;
+      const cached = cacheable ? allScenesCache.get(chosenVideo) : undefined;
+      if (cached) return { key: 'all', items: showable(cached) };
+      let complete = true;
       const items = [];
       const seen = new Set(['']);
       const ids = new Set();
@@ -385,13 +412,17 @@ export function createHeadsetLibrary({
           });
         } catch (error) {
           // A failed page ends the walk with the scenes already read.
+          complete = false;
           logger?.warn?.('Headset All Scenes stopped at a failed page', {
             read: items.length,
             error: error?.message,
           });
           break;
         }
-        if (!result) break;
+        if (!result) {
+          complete = false;
+          break;
+        }
         const page = (result.items || [])
           .filter((item) => !ids.has(item.id))
           .slice(0, limit - items.length);
@@ -402,6 +433,7 @@ export function createHeadsetLibrary({
         if (!cursor || seen.has(cursor) || page.length === 0) break;
         seen.add(cursor);
       }
+      if (cacheable && complete) allScenesCache.set(chosenVideo, items);
       return { key: 'all', items: showable(items) };
     },
 

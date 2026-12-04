@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   HEADSET_ALL_SCENES_LIMIT,
   HEADSET_ALL_SCENES_PAGE_SIZE,
+  createAllScenesCache,
   createHeadsetLibrary,
   headsetRating,
 } from './headset-library.js';
@@ -97,7 +98,7 @@ describe('headset library', () => {
   });
 
   it('reads at most the cap, keeps the video choice and the listable rule', async () => {
-    expect(HEADSET_ALL_SCENES_LIMIT).toBe(5000);
+    expect(HEADSET_ALL_SCENES_LIMIT).toBe(50_000);
     const capped = await createHeadsetLibrary({
       catalog: createFixtureCatalog(),
       listable: () => true,
@@ -299,5 +300,56 @@ describe('headset library', () => {
     expect(
       [0, 0.25, 4.3, 5.5, -1, '4', null, undefined, Number.NaN].map((value) => headsetRating(value))
     ).toEqual(Array(9).fill(null));
+  });
+});
+
+describe('All Scenes beyond 5000', () => {
+  it('reads the whole library up to the limit', async () => {
+    const total = 6_000;
+    const catalog = {
+      listScenePage: vi.fn(async ({ limit, cursor }) => {
+        const start = Number(cursor || 0);
+        const items = Array.from({ length: Math.min(limit, total - start) }, (_, n) => ({
+          id: `s${start + n}`,
+        }));
+        const next = start + items.length;
+        return { items, nextCursor: next < total ? String(next) : null };
+      }),
+    };
+    const all = await createHeadsetLibrary({ catalog, listable: () => true }).allScenes();
+    expect(HEADSET_ALL_SCENES_LIMIT).toBe(50_000);
+    expect(all.items).toHaveLength(6_000);
+  });
+
+  it('shares one walk per video filter within a minute', async () => {
+    let clock = 0;
+    const cache = createAllScenesCache({ now: () => clock });
+    const catalog = {
+      listScenePage: vi.fn(async () => ({ items: [{ id: 'a' }], nextCursor: null })),
+    };
+    const make = (video) =>
+      createHeadsetLibrary({ catalog, video, listable: () => true, allScenesCache: cache });
+    await make('').allScenes();
+    await make('').allScenes();
+    expect(catalog.listScenePage).toHaveBeenCalledTimes(1);
+    await make('vr').allScenes();
+    expect(catalog.listScenePage).toHaveBeenCalledTimes(2);
+    clock = 60_001;
+    await make('').allScenes();
+    expect(catalog.listScenePage).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not keep a walk that stopped at a failed page', async () => {
+    const cache = createAllScenesCache();
+    const catalog = {
+      listScenePage: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('down'))
+        .mockResolvedValue({ items: [{ id: 'a' }], nextCursor: null }),
+    };
+    const make = () =>
+      createHeadsetLibrary({ catalog, listable: () => true, allScenesCache: cache });
+    expect((await make().allScenes()).items).toEqual([]);
+    expect((await make().allScenes()).items).toEqual([{ id: 'a' }]);
   });
 });
