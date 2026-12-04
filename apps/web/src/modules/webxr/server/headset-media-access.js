@@ -55,6 +55,7 @@ export function createHeadsetMediaAccess({
         maxBitrate: stream.maxBitrate,
         fps: stream.fps,
         ...(stream.hevcOnly ? { hevcOnly: true } : {}),
+        ...(stream.maxHevcLevel === undefined ? {} : { maxHevcLevel: stream.maxHevcLevel }),
         projection: stream.projection,
         mode: stream.mode,
         device: stream.device,

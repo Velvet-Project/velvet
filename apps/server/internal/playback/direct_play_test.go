@@ -165,6 +165,38 @@ func TestPlannerDirectPlaysUnknownClientSizeAndNeverTranscodesForIt(t *testing.T
 	}
 }
 
+func TestPlannerAutoPicksTheLargestVersionWithinTheDeclaredHEVCLevel(t *testing.T) {
+	large, small := hevc8K("8k"), hevc8K("4k")
+	small.Width, small.Height = 4096, 2048
+	catalog := &directPlayCatalog{presentation: vrPresentation(), renditions: []storage.Rendition{large, small}}
+	service := newDirectPlayService(catalog)
+	capabilities := webCapabilities(8192, 8192, "h264", "hevc")
+	for _, test := range []struct {
+		level int64
+		want  string
+	}{{60, small.ID}, {61, large.ID}} {
+		capabilities.MaxHEVCLevel = test.level
+		plan, err := service.Resolve(context.Background(), "scene", Request{ClientXRMode: "theater", Capabilities: capabilities})
+		if err != nil || plan.Rendition.ID != test.want || plan.Intent != IntentDirect {
+			t.Fatalf("level %d selected %s/%s, want %s/direct (err=%v)", test.level, plan.Rendition.ID, plan.Intent, test.want, err)
+		}
+	}
+}
+
+func TestPlannerChecksTheHEVCLevelAtTheNominalFrameRate(t *testing.T) {
+	large, small := hevc8K("8k"), hevc8K("4k")
+	large.FrameRate, large.NominalFrameRate = "30/1", "60/1"
+	small.Width, small.Height = 4096, 2048
+	catalog := &directPlayCatalog{presentation: vrPresentation(), renditions: []storage.Rendition{large, small}}
+	capabilities := webCapabilities(8192, 8192, "h264", "hevc")
+	capabilities.MaxHEVCLevel = 60
+	plan, err := newDirectPlayService(catalog).Resolve(context.Background(), "scene",
+		Request{ClientXRMode: "theater", Capabilities: capabilities})
+	if err != nil || plan.Rendition.ID != small.ID || plan.Intent != IntentDirect {
+		t.Fatalf("selected %s/%s, want %s/direct (err=%v)", plan.Rendition.ID, plan.Intent, small.ID, err)
+	}
+}
+
 func TestPlannerRecordsSpecificReasonsForVRTranscodes(t *testing.T) {
 	catalog := &directPlayCatalog{presentation: vrPresentation(), renditions: []storage.Rendition{hevc8K("r8k")}}
 	plan, err := newDirectPlayService(catalog).Resolve(context.Background(), "scene",

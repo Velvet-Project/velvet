@@ -280,7 +280,14 @@ describe('DeoVR H.264 fallback width', () => {
 
   it('keeps the 4096-wide fallback for an 8192-wide HEVC source above the rung bitrate', () => {
     const { video, streams } = rungs(
-      { videoCodec: 'hevc', width: 8192, height: 4096, bitrate: 120_000_000 },
+      {
+        videoCodec: 'hevc',
+        width: 8192,
+        height: 4096,
+        bitrate: 120_000_000,
+        frameRate: '30/1',
+        nominalFrameRate: '30/1',
+      },
       'quest2'
     );
     // The direct original stays available alongside the conversion ladder.

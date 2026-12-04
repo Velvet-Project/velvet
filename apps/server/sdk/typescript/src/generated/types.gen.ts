@@ -2081,7 +2081,7 @@ export type PlaybackClientCapabilities = {
      */
     maxH264Level?: number;
     /**
-     * Highest HEVC Main-tier level the client decodes, as the level times 10 (51 is level 5.1, 61 is 6.1). It applies when videoCodecs lists hevc: a conversion is HEVC when the server's GPU proved HEVC encoding, fitted to this level and to the largest frame that GPU encodes at real time; otherwise it is H.264. 0 or absent means 5.1 (about 4096x2160).
+     * Highest HEVC Main-tier level the client decodes, as the level times 10 (51 is level 5.1, 61 is 6.1). A declared level limits copied HEVC video by frame size, longest side, and pixel rate when the frame rate is known. Bitrate is checked separately against maxBitrate. An HEVC conversion fits this level and the largest frame a proven GPU encodes in real time; without a proven HEVC encoder, conversions use H.264 when the client supports it. Values below 10, including 0 or absent, leave HEVC copies unrestricted by level and default HEVC conversions to 5.1.
      */
     maxHevcLevel?: number;
     projections: Array<string>;
@@ -2111,7 +2111,7 @@ export type PlaybackPlan = {
     executorPlan: PlaybackExecutorPlan;
     streamPlan: PlaybackStreamPlan;
     /**
-     * Why the plan was chosen. A plan that is not direct names why: video_codec_unsupported, video_profile_or_level_unsupported, resolution_exceeds_client, resolution_exceeds_policy, frame_rate_exceeds_client, bitrate_exceeds_client, bitrate_exceeds_policy, container_unsupported, hdr_unsupported, dolby_vision_unsupported, projection_conversion, eye_conversion, client_requested, audio_conversion_required, subtitle_conversion_required, or subtitle_omitted. direct_play_failed_reported and direct_play_failure_remembered say a direct-play failure changed the plan. transcode_resolution_limited says the client policy's maximum transcode size picked a smaller version or lowered the output; network_downshift says the plan was made under a network bitrate cap (networkCap). Other codes describe the chosen path; clients must ignore codes they do not know.
+     * Why the plan was chosen. A plan that is not direct names why: video_codec_unsupported, video_profile_or_level_unsupported, hevc_level_exceeds_client, resolution_exceeds_client, resolution_exceeds_policy, frame_rate_exceeds_client, bitrate_exceeds_client, bitrate_exceeds_policy, container_unsupported, hdr_unsupported, dolby_vision_unsupported, projection_conversion, eye_conversion, client_requested, audio_conversion_required, subtitle_conversion_required, or subtitle_omitted. direct_play_failed_reported and direct_play_failure_remembered say a direct-play failure changed the plan. transcode_resolution_limited says the client policy's maximum transcode size picked a smaller version or lowered the output; network_downshift says the plan was made under a network bitrate cap (networkCap). Other codes describe the chosen path; clients must ignore codes they do not know.
      */
     reasonCodes: Array<string>;
     fallbacks: Array<PlaybackFallback>;

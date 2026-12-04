@@ -150,14 +150,20 @@ export function toV1Play(details, { access, limits = {}, qualityId = '', resumeM
   const durationMs = headsetDurationMs(presentation, rendition);
   const grant = { durationMs };
   const deviceKey = headsetDeviceForLimits(limits);
+  const profile = deovrDeviceProfile(deviceKey);
+  const maxHevcLevel =
+    deviceKey === 'unknown' && limits.maxHevcLevel >= 10
+      ? Math.min(limits.maxHevcLevel, 62)
+      : undefined;
   const stream = {
     projection: lower(presentation.projection) || 'rectilinear',
     mode: delivery.mode,
     device: deviceKey,
+    maxHevcLevel,
   };
   const { direct, rungs } = headsetMediaSources(scene, presentation, rendition, delivery, {
     access,
-    device: deovrDeviceProfile(deviceKey),
+    device: maxHevcLevel === undefined ? profile : { ...profile, maxHevcLevel },
     stream,
     grant,
   });

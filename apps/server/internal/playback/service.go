@@ -116,7 +116,7 @@ type ClientCapabilities struct {
 	// MaxH264Level is the highest H.264 level_idc the client decodes; zero
 	// is unknown.
 	MaxH264Level int64
-	// MaxHEVCLevel is the highest HEVC level the client decodes, times 10; zero means 5.1.
+	// MaxHEVCLevel is the highest HEVC level the client decodes, times 10; below 10 leaves copies unrestricted and defaults HEVC conversions to 5.1.
 	MaxHEVCLevel int64
 	// Policy limits come from the effective server policy, kept apart from
 	// the client's own so a plan can say which side limited it.
@@ -782,7 +782,8 @@ func transcodeSource(rendition storage.Rendition) transcode.Source {
 	return transcode.Source{Container: rendition.Container, VideoCodec: rendition.VideoCodec,
 		AudioCodec: rendition.AudioCodec, SubtitleCodec: rendition.SubtitleCodec, HDRFormat: rendition.HDRFormat,
 		Width: rendition.Width, Height: rendition.Height, Bitrate: rendition.Bitrate,
-		FrameRate: parseFrameRate(rendition.FrameRate), AudioBitrate: rendition.AudioBitrate,
+		FrameRate: parseFrameRate(rendition.FrameRate), NominalFrameRate: parseFrameRate(rendition.NominalFrameRate),
+		AudioBitrate:       rendition.AudioBitrate,
 		DolbyVisionProfile: rendition.DolbyVisionProfile, DolbyVisionCompatibility: rendition.DolbyVisionCompatibility,
 		Transfer: rendition.Colour.Transfer}
 }

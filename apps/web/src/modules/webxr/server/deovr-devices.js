@@ -8,9 +8,9 @@ export const HEADSET_HLS_HDR_FORMATS = Object.freeze(['sdr', 'hdr10', 'hlg']);
  * (no AV1 yet) for Windows; and gives no per-headset resolution limits and no User-Agent format.
  * The size limits below are the decoders' published ceilings (XR2 Gen 1 and Gen 2, Apple M2,
  * desktop GPUs). H.264 stays at 4096 wide everywhere (level 5.2).
- * HEVC levels times 10 bound Core's conversions to 8K60 (61), 8K30 (60), or the unknown profile (51).
+ * Known HEVC levels times 10 bound originals and conversions to 8K60 (61) or 8K30 (60).
  *
- * An unrecognized User-Agent gets the conservative profile: H.264 and HEVC, no AV1, 5.7K.
+ * An unrecognized User-Agent gets H.264 and HEVC with a 5.7K size limit and an undeclared HEVC level.
  * The profile decides which originals the video JSON offers and what each HLS rung asks Core
  * for.
  */
@@ -62,7 +62,7 @@ export const DEOVR_DEVICE_PROFILES = Object.freeze({
     videoCodecs: ['h264', 'hevc'],
     maxWidth: 5760,
     maxHeight: 5760,
-    maxHevcLevel: 51,
+    maxHevcLevel: 0,
   },
 });
 
@@ -130,9 +130,8 @@ export function fitH264(
 }
 
 /**
- * A frame rate from Core's rendition ("30000/1001", "59.94" or a number); 0 when it is unknown or
- * not a video frame rate. A rate past 240 fps is a stream timebase (FFprobe reports 90000/1 for
- * some variable frame rate files), not a frame rate.
+ * A frame rate from Core's rendition ("30000/1001", "59.94" or a number); 0 when unknown or above
+ * the ceiling. The default 240 fps filters out nominal rates that FFprobe reports as a timebase.
  */
 export function frameRateOf(value) {
   const text = String(value ?? '').trim();
@@ -255,7 +254,7 @@ export function headsetDeviceForLimits({ maxWidth, maxHeight, videoCodecs, maxHe
         profile.videoCodecs.every((codec) => codecs.includes(codec)) &&
         profile.maxWidth <= maxWidth &&
         profile.maxHeight <= maxHeight &&
-        (!maxHevcLevel || profile.maxHevcLevel <= maxHevcLevel)
+        (!(maxHevcLevel >= 10) || profile.maxHevcLevel <= maxHevcLevel)
       );
     }) || 'unknown'
   );

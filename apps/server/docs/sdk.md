@@ -50,6 +50,13 @@ under `api/baselines/`, the script's default moves to it, and the file's lines a
   `ClientPolicyRules` and `ClientPolicyPatch` must accept `maxTranscodeHeight` and
   `maxVRTranscodeWidth` (`-1` for Auto, `0` for no limit).
 
+**HEVC decoder limits**. `PlaybackClientCapabilities.maxHevcLevel` is the client's highest HEVC Main-tier
+level times 10 (for example, `51` for 5.1). A declared level limits copies by frame size, longest
+side, and pixel rate when the source frame rate is known. If a source exceeds the level, the
+planner reports `hevc_level_exceeds_client` when it converts the video. Bitrate is governed separately
+by `maxBitrate`. Omitted values and values below `10` keep direct play eligible at any HEVC level and
+use 5.1 for HEVC conversions.
+
 **Library-change webhook**. Additive; no break is acknowledged.
 
 - `receiveLibraryChangeWebhook` (`POST /api/v1/libraries/{libraryId}/webhooks/library-change`) takes

@@ -51,6 +51,30 @@ describe('headset media', () => {
     });
   });
 
+  it('advertises 8K60 HEVC originals and full-size copy rungs only on headsets that decode them', () => {
+    const delivery = headsetDelivery({ projection: 'equirectangular_180', stereoLayout: 'mono' });
+    const source = { ...hevc, width: 8192, height: 4096, bitrate: 60_000_000 };
+    for (const key of ['quest2', 'questpro']) {
+      const device = deovrDeviceProfile(key);
+      expect(headsetDirectOriginal(delivery, source, device)).toBeNull();
+      const [top] = hlsRungs(source, { device });
+      expect(top).toMatchObject({ hevcOnly: true });
+      expect(top.width).toBeLessThan(source.width);
+      // A blank average still has a nominal 60 fps, which level 6.0 cannot decode at 8K.
+      expect(headsetDirectOriginal(delivery, { ...source, frameRate: '' }, device)).toBeNull();
+      expect(headsetDirectOriginal(delivery, { ...source, frameRate: '30/1' }, device)).toBeNull();
+      const constant30 = { ...source, frameRate: '30/1', nominalFrameRate: '30/1' };
+      expect(headsetDirectOriginal(delivery, constant30, device)).toEqual({ container: 'mp4', codec: 'h265' });
+      const timebase = { ...source, width: 1920, height: 1080, frameRate: '90000/1', nominalFrameRate: '' };
+      expect(headsetDirectOriginal(delivery, timebase, device)).toEqual({ container: 'mp4', codec: 'h265' });
+    }
+    expect(headsetDirectOriginal(delivery, source, quest3)).toEqual({
+      container: 'mp4',
+      codec: 'h265',
+    });
+    expect(hlsRungs(source, { device: quest3 })[0]).toMatchObject({ width: 8192, height: 4096 });
+  });
+
   it('lists no scripts without a playable rendition', () => {
     const rendition = {
       id: 'r1',

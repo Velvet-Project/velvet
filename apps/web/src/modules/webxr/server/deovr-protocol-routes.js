@@ -158,7 +158,7 @@ export function createDeoVRMediaGrants({
     /**
      * A signed media grant. Format 2 adds `delivery`, the one media
      * the grant opens, sealed so a URL edit cannot change it: `{kind: 'original', renditionId}`,
-     * `{kind: 'hls', renditionId, height, maxWidth, maxBitrate, fps, projection, mode, device, hevcOnly?}` or
+     * `{kind: 'hls', renditionId, height, maxWidth, maxBitrate, fps, projection, mode, device, hevcOnly?, maxHevcLevel?}` or
      * `{kind: 'funscript', renditionId, axis, projection, mode}`. A format 1 grant (none) opens
      * nothing. A browser session's grant seals its session id
      * (`session`), so signing out revokes it.

@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -133,10 +134,17 @@ func (handler *Handler) createDeviceDownload(response http.ResponseWriter, reque
 	if input.FlatEyeMode == "" {
 		input.FlatEyeMode = "auto"
 	}
+	keyVersion := "device-download-v1"
+	if capabilities.MaxHEVCLevel >= 10 && slices.ContainsFunc(capabilities.VideoCodecs, func(codec string) bool {
+		return strings.EqualFold(strings.TrimSpace(codec), transcode.CodecHEVC)
+	}) {
+		// Start a new plan when an earlier download might have copied HEVC above the declared level.
+		keyVersion = "device-download-v2"
+	}
 	key, _ := json.Marshal(struct {
 		Version, Scene, Rendition, XR, Eye string
 		Capabilities                       playbackCapabilitiesRequest
-	}{"device-download-v1", sceneID, renditionID, input.XRMode, input.FlatEyeMode, capabilities})
+	}{keyVersion, sceneID, renditionID, input.XRMode, input.FlatEyeMode, capabilities})
 	keyDigest := sha256.Sum256(key)
 	requestKey := hex.EncodeToString(keyDigest[:])
 	token, tokenDigest, err := newDeviceDownloadToken()

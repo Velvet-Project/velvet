@@ -954,6 +954,18 @@ describe('/api/headset/v1 scenes, playback and personal writes', () => {
     expect(media.headers.get('content-range')).toBe('bytes 0-1/4096');
   });
 
+  it('honors a declared HEVC level below the built-in profiles', async () => {
+    await start();
+    const { status, body } = await call('POST', `/scenes/${sceneId}/play`, {
+      limits: { ...QUEST3_LIMITS, maxHevcLevel: 40 },
+    });
+    expect(status).toBe(200);
+    expect(body.sources.map((source) => source.kind)).not.toContain('original');
+    const stream = await fetch(`${api.origin}${body.sources[0].url}?maxHevcLevel=61`);
+    expect(stream.status).toBe(200);
+    expect(fixture.playback.streamScene.mock.lastCall[3].maxHevcLevel).toBe(40);
+  });
+
   it.each([
     ['an unknown codec', { limits: { ...QUEST3_LIMITS, videoCodecs: ['divx'] } }],
     ['no limits', {}],

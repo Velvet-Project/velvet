@@ -9,6 +9,7 @@ import {
   fitH264,
   fitsH264,
   frameRateFor,
+  frameRateOf,
 } from './deovr-devices.js';
 import { conversionSize, derived2DFrameSize, derived2DOutputSize } from './derived-2d-size.js';
 import {
@@ -46,6 +47,35 @@ const DIRECT_CODECS = new Map([
 
 const PROFILE_CODECS = { h264: 'h264', h265: 'hevc', vp9: 'vp9', av1: 'av1' };
 
+// The same HEVC Main-tier limits as Core, in 8x8 blocks, ordered from highest level to lowest.
+const HEVC_LIMITS = [
+  [62, 8192, 557_056, 66_846_720],
+  [61, 8192, 557_056, 33_423_360],
+  [60, 8192, 557_056, 16_711_680],
+  [52, 4096, 139_264, 16_711_680],
+  [51, 4096, 139_264, 8_355_840],
+  [50, 4096, 139_264, 4_177_920],
+  [41, 4096, 34_816, 2_088_960],
+  [40, 4096, 34_816, 1_044_480],
+  [31, 2804, 15_360, 518_400],
+  [30, 2103, 8640, 259_200],
+  [21, 1402, 3840, 115_200],
+  [20, 991, 1920, 57_600],
+  [10, 543, 576, 8640],
+];
+const hevcLimits = (level) => HEVC_LIMITS.find(([key]) => key <= level);
+const hevcBlocks = (width, height) => Math.ceil(width / 8) * Math.ceil(height / 8);
+
+function hevcCopyFits(rendition, width, height, device) {
+  const limits = hevcLimits(device.maxHevcLevel);
+  if (!limits) return true;
+  const [, side, frameBlocks, blocksPerSecond] = limits;
+  const blocks = hevcBlocks(width, height);
+  // Like Core, the higher of the average and nominal frame rates; zero checks size only.
+  const rate = Math.max(frameRateOf(rendition.frameRate), frameRateOf(rendition.nominalFrameRate));
+  return Math.max(width, height) <= side && blocks <= frameBlocks && blocks * rate <= blocksPerSecond;
+}
+
 /**
  * Whether the headset plays the original file as it is: a container and codec it decodes (its
  * profile, deovr-devices.js), within its size limits, and a delivery shown as it is. A `mono`
@@ -66,6 +96,7 @@ export function headsetDirectOriginal(delivery, rendition, device = deovrDeviceP
   if (codec === 'h264' && !fitsH264(width, height, directFrameRateFor(rendition, delivery.mode))) {
     return null;
   }
+  if (codec === 'h265' && !hevcCopyFits(rendition, width, height, device)) return null;
   return { container, codec };
 }
 
@@ -87,21 +118,23 @@ const copiesSource = (rendition, mode, device, maxBitrate, hdrFormats = ['sdr'])
     device.videoCodecs.includes(PROFILE_CODECS[codec]) &&
     width > 0 &&
     width <= device.maxWidth &&
-    height <= device.maxHeight
+    height <= device.maxHeight &&
+    (codec !== 'h265' || hevcCopyFits(rendition, width, height, device))
   );
 };
 
 // Core counts 8x8 blocks for HEVC levels and bounds conversions by the GPU's proven size class.
 function fitHevcRung(frame, device, fps) {
   const { width, height } = frame;
-  const maxBlocks = Math.min(557_056, (device.maxHevcLevel === 60 ? 16_711_680 : 33_423_360) / fps);
+  const [, side, frameBlocks, blocksPerSecond] = hevcLimits(device.maxHevcLevel);
+  const maxBlocks = Math.min(frameBlocks, blocksPerSecond / fps);
   const maxPixels = 8192 * 4096;
   const longSide = Math.max(width, height);
   let scale = Math.min(
     1,
     device.maxWidth / width,
     device.maxHeight / height,
-    8192 / longSide,
+    side / longSide,
     Math.sqrt(Math.min(maxPixels, maxBlocks * 64) / (width * height))
   );
   while (scale > 0) {
@@ -114,7 +147,7 @@ function fitHevcRung(frame, device, fps) {
     if (fitted.width < 144 || fitted.height < 144 || fitsH264(fitted.width, fitted.height, fps)) {
       return null;
     }
-    if (Math.ceil(fitted.width / 8) * Math.ceil(fitted.height / 8) <= maxBlocks) return fitted;
+    if (hevcBlocks(fitted.width, fitted.height) <= maxBlocks) return fitted;
     scale = (Math.floor(longSide * scale) - 2) / longSide;
   }
   return null;
@@ -265,6 +298,7 @@ export function headsetRungOptions({
   mode,
   device,
   hevcOnly,
+  maxHevcLevel,
 }) {
   const profile = deovrDeviceProfile(device);
   const width = Math.min(maxWidth, profile.maxWidth);
@@ -281,7 +315,7 @@ export function headsetRungOptions({
     maxBitrate,
     maxFrameRate: fps,
     maxH264Level: videoCodecs.includes('h264') ? 52 : 0,
-    maxHevcLevel: videoCodecs.includes('hevc') ? profile.maxHevcLevel : 0,
+    maxHevcLevel: videoCodecs.includes('hevc') ? (maxHevcLevel ?? profile.maxHevcLevel) : 0,
     videoCodecs,
     ...headsetStreamOptions(projection, mode),
   };

@@ -274,7 +274,7 @@ describe('DeoVR protocol routes', () => {
       maxBitrate: 80_000_000,
       maxFrameRate: 60,
       maxH264Level: 52,
-      maxHevcLevel: 51,
+      maxHevcLevel: 0,
       videoCodecs: ['h264', 'hevc'],
       binding: expect.stringContaining(`deovr-v2\n${sceneId}\n`),
       projection: 'equirectangular_180',
@@ -746,6 +746,8 @@ describe('DeoVR protocol routes', () => {
       width: 8192,
       height: 4096,
       bitrate: 80_000_000,
+      frameRate: '30/1',
+      nominalFrameRate: '30/1',
     });
     catalog.getSceneDetails.mockResolvedValue({ scene: variant, summary, markers: [] });
     const headers = { 'User-Agent': 'DeoVR/13.9 (Linux; Android 12; Quest 2)' };
@@ -810,7 +812,7 @@ describe('DeoVR protocol routes', () => {
       { projection: 'rectilinear', eyeOrder: 'right_first' },
       [4096, 4096],
     ],
-    ['Unrecognized', 51, '60/1', { hdrFormat: 'dolby_vision' }, {}, null],
+    ['Unrecognized', 0, '60/1', { hdrFormat: 'dolby_vision' }, {}, null],
   ])(
     'fits the %s conversion ladder at HEVC level %i and %s fps',
     async (headset, level, frameRate, sourceOverrides, presentationOverrides, fullSize) => {
@@ -869,7 +871,7 @@ describe('DeoVR protocol routes', () => {
               [2160, 1080],
             ]
       );
-      if (level === 51) {
+      if (level === 0) {
         expect(hevc).toEqual([]);
         return;
       }

@@ -31,6 +31,7 @@ const (
 const (
 	ReasonVideoCodecUnsupported          = "video_codec_unsupported"
 	ReasonVideoProfileOrLevelUnsupported = "video_profile_or_level_unsupported"
+	ReasonHEVCLevelExceedsClient         = "hevc_level_exceeds_client"
 	ReasonResolutionExceedsClient        = "resolution_exceeds_client"
 	ReasonResolutionExceedsPolicy        = "resolution_exceeds_policy"
 	ReasonTranscodeResolutionLimited     = "transcode_resolution_limited"
@@ -60,7 +61,7 @@ const (
 // opposed to a code that only describes the chosen path.
 func DecisionReason(code string) bool {
 	switch code {
-	case ReasonVideoCodecUnsupported, ReasonVideoProfileOrLevelUnsupported, ReasonResolutionExceedsClient,
+	case ReasonVideoCodecUnsupported, ReasonVideoProfileOrLevelUnsupported, ReasonHEVCLevelExceedsClient, ReasonResolutionExceedsClient,
 		ReasonResolutionExceedsPolicy, ReasonTranscodeResolutionLimited, ReasonFrameRateExceedsClient, ReasonBitrateExceedsClient,
 		ReasonBitrateExceedsPolicy, ReasonContainerUnsupported, ReasonHDRUnsupported, ReasonDolbyVisionUnsupported, ReasonProjectionConversion,
 		ReasonEyeConversion, ReasonClientRequested, ReasonAudioConversionRequired,
@@ -75,6 +76,8 @@ type Source struct {
 	Width, Height, Bitrate                                      int64
 	// FrameRate is frames per second; zero is unknown.
 	FrameRate float64
+	// NominalFrameRate is the rate a variable frame rate file reaches; zero is unknown.
+	NominalFrameRate float64
 	// AudioBitrate is the first audio stream's bitrate; zero is unknown.
 	AudioBitrate int64
 	// DolbyVisionProfile is the inspected Dolby Vision profile; -1 or 0 when
@@ -111,7 +114,7 @@ type Client struct {
 	// level_idc (52 is 5.2). Zero is unknown and means 5.2; only a declared
 	// level above it allows a larger conversion.
 	MaxH264Level int64
-	// MaxHEVCLevel bounds output to the client's HEVC Main-tier level times 10 (zero defaults to 5.1).
+	// MaxHEVCLevel bounds HEVC copies and conversions to the client's Main-tier level times 10; below 10 leaves copies unrestricted and defaults conversions to 5.1.
 	MaxHEVCLevel int64
 	// HEVCClass limits HEVC output to the GPU's proven size class.
 	HEVCClass                  hwgraph.HEVCClass
@@ -126,6 +129,7 @@ type Client struct {
 	// video (a reported or remembered direct-play failure). The video is
 	// converted inside the normal output envelope.
 	RejectVideoCopy string
+	// IgnoreFrameSize bypasses the client's display and policy dimensions for copying video.
 	IgnoreFrameSize bool
 }
 
@@ -524,6 +528,12 @@ func videoConversionReasons(source Source, client Client) []string {
 			reasons = append(reasons, ReasonResolutionExceedsPolicy)
 		}
 	}
+	if normalize(source.VideoCodec) == CodecHEVC && client.MaxHEVCLevel >= 10 {
+		level := hevcTable.levels[hevcTable.ceilingFor(client.MaxHEVCLevel)]
+		if !hevcTable.fits(level, source.Width, source.Height, levelFrameRate(source)) {
+			reasons = append(reasons, ReasonHEVCLevelExceedsClient)
+		}
+	}
 	// A 59.94 source plays on a 60 Hz limit; only a clear excess counts.
 	if client.MaxFrameRate > 0 && source.FrameRate > client.MaxFrameRate+0.5 {
 		reasons = append(reasons, ReasonFrameRateExceedsClient)
@@ -534,6 +544,18 @@ func videoConversionReasons(source Source, client Client) []string {
 		reasons = append(reasons, ReasonBitrateExceedsPolicy)
 	}
 	return reasons
+}
+
+// levelFrameRate is the higher of the average and nominal rates that is a frame rate; zero checks size only.
+func levelFrameRate(source Source) float64 {
+	rate := 0.0
+	for _, candidate := range []float64{source.FrameRate, source.NominalFrameRate} {
+		// Above 240 is a stream timebase, not a frame rate.
+		if candidate > 0 && candidate <= 240 {
+			rate = max(rate, candidate)
+		}
+	}
+	return rate
 }
 
 // audioBitrateAllowance is the budget for audio converted to AAC, and

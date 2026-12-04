@@ -17,6 +17,80 @@ func hevcClient(class hwgraph.HEVCClass, level int64, codecs ...string) Client {
 		HEVCClass: class, AllowRemux: true, AllowTranscode: true}
 }
 
+func TestResolveChecksDeclaredHEVCLevelBeforeCopyingVideo(t *testing.T) {
+	for _, test := range []struct {
+		name                 string
+		codec                string
+		width, height, level int64
+		fps                  float64
+		ignoreFrameSize      bool
+		wantAction           Action
+	}{
+		{"8K60 exceeds 6.0", "hevc", 8192, 4096, 60, 60, false, ActionTranscode},
+		{"8K60 fits 6.1", "hevc", 8192, 4096, 61, 60, false, ActionCopy},
+		{"8K60 exceeds 5.1", "hevc", 8192, 4096, 51, 60, false, ActionTranscode},
+		{"4K60 fits 5.1", "hevc", 4096, 2160, 51, 60, false, ActionCopy},
+		{"8K60 with no declared level", "hevc", 8192, 4096, 0, 60, false, ActionCopy},
+		{"H.264 ignores the HEVC level", "h264", 4096, 2160, 10, 60, false, ActionCopy},
+		{"8K fits 6.0 at an unknown rate", "hevc", 8192, 4096, 60, 0, false, ActionCopy},
+		{"square frame exceeds 6.0 at an unknown rate", "hevc", 8192, 8192, 60, 0, false, ActionTranscode},
+		{"tall frame exceeds 5.1 at an unknown rate", "hevc", 1024, 8192, 51, 0, false, ActionTranscode},
+		{"portrait 8K60 exceeds 6.0", "hevc", 4096, 8192, 60, 60, false, ActionTranscode},
+		{"ignoring the display box still checks the decoder level", "hevc", 8192, 4096, 60, 60, true, ActionTranscode},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			source := hevc8KSource
+			source.VideoCodec, source.Width, source.Height, source.FrameRate = test.codec, test.width, test.height, test.fps
+			client := hevcClient(hwgraph.HEVCNone, test.level, "h264", "hevc")
+			client.MaxBitrate, client.Containers = 200_000_000, []string{"matroska", "mp4"}
+			client.IgnoreFrameSize = test.ignoreFrameSize
+			if client.IgnoreFrameSize {
+				client.MaxWidth, client.MaxHeight = 4096, 2160
+			}
+			plan, ok := Resolve(source, client)
+			wantIntent := IntentDirect
+			if test.wantAction == ActionTranscode {
+				wantIntent = IntentTranscode
+			}
+			if !ok || plan.Intent != wantIntent || plan.Video.Action != test.wantAction {
+				t.Fatalf("wanted %s with video %s, got %#v (ok=%t)", wantIntent, test.wantAction, plan, ok)
+			}
+			if contains(plan.ReasonCodes, "hevc_level_exceeds_client") != (test.wantAction == ActionTranscode) {
+				t.Fatalf("unexpected reason codes: %v", plan.ReasonCodes)
+			}
+		})
+	}
+}
+
+func TestResolveChecksDeclaredHEVCLevelAtTheHigherKnownFrameRate(t *testing.T) {
+	for _, test := range []struct {
+		name             string
+		width, height    int64
+		average, nominal float64
+		level            int64
+		wantLevelReason  bool
+	}{
+		{"8K averaging 30 but running at 60 exceeds 6.0", 8192, 4096, 30, 60, 60, true},
+		{"8K with only a nominal 60 exceeds 6.0", 8192, 4096, 0, 60, 60, true},
+		{"8K at 30 average and nominal fits 6.0", 8192, 4096, 30, 30, 60, false},
+		{"a timebase average checks size only", 1920, 1080, 90000, 0, 61, false},
+		{"a timebase nominal rate checks size only", 1920, 1080, 0, 90000, 61, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			source := hevc8KSource
+			source.Width, source.Height = test.width, test.height
+			source.FrameRate, source.NominalFrameRate = test.average, test.nominal
+			client := hevcClient(hwgraph.HEVCNone, test.level, "h264", "hevc")
+			client.MaxBitrate, client.Containers = 200_000_000, []string{"matroska", "mp4"}
+			plan, ok := Resolve(source, client)
+			if !ok || contains(plan.ReasonCodes, ReasonHEVCLevelExceedsClient) != test.wantLevelReason {
+				t.Fatalf("level reason = %t, want %t (reasons %v, ok=%t)",
+					contains(plan.ReasonCodes, ReasonHEVCLevelExceedsClient), test.wantLevelReason, plan.ReasonCodes, ok)
+			}
+		})
+	}
+}
+
 func TestResolveConvertsToHEVCOnlyWithAProvenClass(t *testing.T) {
 	for _, test := range []struct {
 		name          string
