@@ -189,6 +189,7 @@ type Plan struct {
 	// uncappedDerivedWidth and uncappedDerivedHeight describe the codec-fitted canvas before transcode policy limits.
 	uncappedDerivedWidth, uncappedDerivedHeight int64
 	derivedHeightLimit                          int64
+	derivedNetworkHeightLimit                   int64
 }
 
 type Presentation struct {
@@ -240,10 +241,12 @@ func ApplyDerived2DEnvelope(plan *Plan, presentation Presentation) bool {
 		return false
 	}
 	if plan.uncappedDerivedWidth > 0 && plan.uncappedDerivedHeight > 0 {
-		fullWidth, fullHeight := Derived2DOutputSize(width, height, plan.uncappedDerivedWidth, plan.uncappedDerivedHeight)
+		fullWidth, fullHeight := Derived2DOutputSize(width, height, plan.uncappedDerivedWidth,
+			MinLimit(plan.uncappedDerivedHeight, plan.derivedNetworkHeightLimit))
 		plan.recordTranscodeResolutionLimit(fullWidth, fullHeight)
 		plan.uncappedDerivedWidth, plan.uncappedDerivedHeight = 0, 0
 		plan.derivedHeightLimit = 0
+		plan.derivedNetworkHeightLimit = 0
 	}
 	return true
 }
@@ -413,7 +416,9 @@ func Resolve(source Source, client Client) (Plan, bool) {
 
 func fitVideoConversion(plan *Plan, source Source, client Client, maxWidth, maxHeight int64) {
 	maxWidth = MinLimit(maxWidth, client.NetworkTranscodeWidth)
-	maxHeight = MinLimit(maxHeight, client.NetworkTranscodeHeight)
+	if !client.ForceVideoTranscode {
+		maxHeight = MinLimit(maxHeight, client.NetworkTranscodeHeight)
+	}
 	boxWidth := MinLimit(maxWidth, client.MaxTranscodeWidth)
 	boxHeight := maxHeight
 	if !client.ForceVideoTranscode {
@@ -437,7 +442,8 @@ func fitVideoConversion(plan *Plan, source Source, client Client, maxWidth, maxH
 	}
 	if client.ForceVideoTranscode {
 		plan.uncappedDerivedWidth, plan.uncappedDerivedHeight = uncapped.ExpectedWidth, uncapped.ExpectedHeight
-		plan.derivedHeightLimit = client.MaxTranscodeHeight
+		plan.derivedHeightLimit = MinLimit(client.MaxTranscodeHeight, client.NetworkTranscodeHeight)
+		plan.derivedNetworkHeightLimit = client.NetworkTranscodeHeight
 		return
 	}
 	plan.recordTranscodeResolutionLimit(uncapped.ExpectedWidth, uncapped.ExpectedHeight)

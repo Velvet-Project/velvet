@@ -11,6 +11,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
@@ -264,8 +265,9 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	if err := validateRequest(sceneID, request); err != nil {
 		return Plan{}, err
 	}
-	request.hevc = service.hevcOutputFor(ctx, request.Capabilities)
-	request.limits = service.transcodeLimitsFor(ctx, request.Capabilities)
+	conversion := sync.OnceValue(func() executorSelection { return service.conversionExecutor(ctx) })
+	request.hevc = service.hevcOutputFor(request.Capabilities, conversion)
+	request.limits = service.transcodeLimitsFor(request.Capabilities, conversion)
 	graph, err := service.catalog.GetCanonicalSceneGraph(ctx, sceneID)
 	if err != nil {
 		return Plan{}, fmt.Errorf("load canonical scene for playback: %w", err)
@@ -275,11 +277,15 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 		return Plan{}, err
 	}
 	fallback := pending != nil
+	uncappedRequest := request
 	network := service.networkPlanFor(ctx, graph, request, blocks)
 	request = network.apply(request)
 	candidates, budget := collectCandidates(graph, request, blocks)
 	if service.readDolbyVisionProfiles(ctx, sceneID, &graph, request, blocks, candidates) {
 		candidates, budget = collectCandidates(graph, request, blocks)
+		if network.bitrate > 0 {
+			network.compareUncapped(graph, uncappedRequest, blocks)
+		}
 	}
 	if len(candidates) == 0 && budget.onlyReason() != "" {
 		return Plan{}, &BitrateBudgetError{Reason: budget.onlyReason()}
@@ -297,23 +303,23 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	executor := ExecutorPlan{Preferred: "none", Fallback: "software"}
 	var proof hevcOutput
 	if selected.intent == IntentTranscode && selected.streams.Video.Action == transcode.ActionTranscode {
-		capabilities, capabilityErr := service.capabilities.GeneratedAssetCapabilities(ctx)
-		quarantined := service.stall.FileExcluded(selected.rendition.BlobID)
-		if capabilityErr != nil || (quarantined && service.cpuDecodeReady == nil) {
-			executor = ExecutorPlan{Preferred: "software", Fallback: "software"}
+		selection := conversion()
+		if selection.err == nil && selection.executor.Preferred != "software" &&
+			service.devicePaused(selection.executor.Preferred, selection.executor.runtimeSelector) {
+			// A device paused since the limits were read is chosen again before the plan names it.
+			selection = service.conversionExecutor(ctx)
 		}
+		executor = selection.executor
+		quarantined := service.stall.FileExcluded(selected.rendition.BlobID)
 
-		var paused, cpuReady bool
-		if executor.Preferred == "none" {
-			executor, paused = service.playbackExecutor(ctx, capabilities)
-			if executor.Preferred != "software" && (quarantined || transcode.HEVCOutput(selected.streams)) {
-				cpuReady = deviceCPUDecodeReady(service.cpuDecodeReady, executor.Preferred, executor.runtimeSelector)
-			}
+		var cpuReady bool
+		if executor.Preferred != "software" && (quarantined || transcode.HEVCOutput(selected.streams)) {
+			cpuReady = deviceCPUDecodeReady(service.cpuDecodeReady, executor.Preferred, executor.runtimeSelector)
 		}
 		if quarantined && !cpuReady {
 			executor = ExecutorPlan{Preferred: "software", Fallback: "software"}
 		}
-		if transcode.HEVCOutput(selected.streams) {
+		if executor.Preferred != "software" && transcode.HEVCOutput(selected.streams) {
 			proof = service.hevcOutputOn(executor, cpuReady)
 			class := proof.classFor(selected.rendition, quarantined)
 			if streams := selected.streams; !class.Holds(streams.ExpectedWidth, streams.ExpectedHeight, streams.HEVCFrameRate()) &&
@@ -324,23 +330,25 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 
 		switch {
 		case quarantined && !cpuReady:
+			if !service.fitSoftwareTranscode(graph, request, blocks, &selected) {
+				return Plan{}, ErrNoPlayableRendition
+			}
 			selected.reasons = append(selected.reasons, ReasonFileGPUQuarantined)
 			if fitQuarantinedSoftwareRung(&selected) {
 				selected.reasons = append(selected.reasons, ReasonQuarantinedSoftwareRung)
 			}
-		case capabilityErr != nil:
+		case selection.err != nil:
 			selected.reasons = append(selected.reasons, "accelerator_capabilities_unavailable")
 		default:
 			if quarantined {
 				selected.reasons = append(selected.reasons, ReasonFileGPUQuarantined, ReasonQuarantinedCPUDecoding)
 			}
-			if paused {
+			if selection.paused {
 				selected.reasons = append(selected.reasons, "hardware_stall_breaker_open")
 			}
 			executor = fitHardwareLevel(executor, &selected, request.Capabilities.MaxH264Level)
 			executor = service.avoidOvershootingExecutor(ctx, executor, &selected)
-			if executor.Preferred == "software" && transcode.HEVCOutput(selected.streams) &&
-				!asH264(graph, request, blocks, &selected) {
+			if executor.Preferred == "software" && !service.fitSoftwareTranscode(graph, request, blocks, &selected) {
 				return Plan{}, ErrNoPlayableRendition
 			}
 			if overshootMemorable(selected) {

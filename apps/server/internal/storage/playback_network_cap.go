@@ -57,6 +57,10 @@ func (database *Database) RecordPlaybackNetworkDownshift(ctx context.Context, ow
 		return fmt.Errorf("record playback network downshift: %w", err)
 	}
 	if _, err := transaction.ExecContext(ctx, database.bind(`DELETE FROM playback_network_caps
+		WHERE owner_digest=? AND downshifted_at_ms<=?`), ownerDigest, networkCapCutoff(now)); err != nil {
+		return fmt.Errorf("expire account playback network caps: %w", err)
+	}
+	if _, err := transaction.ExecContext(ctx, database.bind(`DELETE FROM playback_network_caps
 		WHERE owner_digest=? AND device_key NOT IN (
 			SELECT device_key FROM playback_network_caps WHERE owner_digest=?
 			ORDER BY updated_at_ms DESC, device_key LIMIT ?)`), ownerDigest, ownerDigest, playbackNetworkCapsPerAccount); err != nil {

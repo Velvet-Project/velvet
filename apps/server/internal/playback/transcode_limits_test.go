@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
@@ -103,6 +104,44 @@ func TestAutoVRLimitOnAProvenGPUDependsOnOutputCodec(t *testing.T) {
 	}
 }
 
+func TestQuarantinedTranscodesUseAutoLimitsForTheirEncoder(t *testing.T) {
+	vr := hevc8K("r8k")
+	vr.FrameRate = "30/1"
+	for _, test := range []struct {
+		name                          string
+		presentation                  storage.Presentation
+		rendition                     storage.Rendition
+		gpuWidth, gpuHeight           int64
+		softwareWidth, softwareHeight int64
+	}{
+		{"flat", flatPresentation(), uhdHEVC("r4k"), 3840, 2160, 1920, 1080},
+		{"VR", vrPresentation(), vr, 4096, 2048, 2880, 1440},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			catalog := &directPlayCatalog{presentation: test.presentation, renditions: []storage.Rendition{test.rendition}}
+			service := New(catalog, hardwareCapabilitySource{})
+			service.SetDelivery(startedDelivery{})
+			service.SetTranscodeProven(vaapiTranscodeProven)
+			service.SetHardwareStallBreaker(quarantinedBreaker(t, test.rendition.BlobID))
+			capabilities := autoPolicy(webCapabilities(8192, 4096, "h264"))
+			software := resolveScene(t, service, capabilities)
+			if software.Executor.Preferred != "software" || software.Streams.ExpectedWidth != test.softwareWidth ||
+				software.Streams.ExpectedHeight != test.softwareHeight ||
+				!slices.Contains(software.ReasonCodes, transcode.ReasonTranscodeResolutionLimited) {
+				t.Errorf("software: %s %dx%d %v", software.Executor.Preferred,
+					software.Streams.ExpectedWidth, software.Streams.ExpectedHeight, software.ReasonCodes)
+			}
+			service.SetCPUDecodeReady(vaapiTranscodeProven)
+			gpu := resolveScene(t, service, capabilities)
+			if gpu.Executor.Preferred != "vaapi" || gpu.Streams.ExpectedWidth != test.gpuWidth ||
+				gpu.Streams.ExpectedHeight != test.gpuHeight {
+				t.Errorf("GPU encode: %s %dx%d %v", gpu.Executor.Preferred,
+					gpu.Streams.ExpectedWidth, gpu.Streams.ExpectedHeight, gpu.ReasonCodes)
+			}
+		})
+	}
+}
+
 func TestAFlatLimitNeverShrinksVRButBoundsADerived2DView(t *testing.T) {
 	catalog := &directPlayCatalog{presentation: vrPresentation(), renditions: []storage.Rendition{hevc8K("r8k")}}
 	capabilities := webCapabilities(8192, 4096, "h264")
@@ -146,5 +185,36 @@ func TestResolvedTranscodeLimitTakesTheLowerOfAutoAndAnExplicitLimit(t *testing.
 		if got := resolvedTranscodeLimit(test.rule, test.alsoAuto, test.auto); got != test.want {
 			t.Errorf("resolvedTranscodeLimit(%d, %t, %d) = %d, want %d", test.rule, test.alsoAuto, test.auto, got, test.want)
 		}
+	}
+}
+
+// pausingCatalog trips the breaker for both test GPUs while the scene loads,
+// after Resolve has read the executor for its Auto limits.
+type pausingCatalog struct {
+	*directPlayCatalog
+	breaker *hardwarestall.Breaker
+}
+
+func (catalog pausingCatalog) GetCanonicalSceneGraph(ctx context.Context, sceneID string) (storage.CanonicalSceneGraph, error) {
+	for _, device := range []string{intelNode, nvidiaKey} {
+		catalog.breaker.Trip(hardwarestall.Stall{Source: hardwarestall.SourcePlayback, Device: device,
+			SessionID: "other", SceneID: "other", Stage: hardwarestall.StageFirstOutput})
+	}
+	return catalog.directPlayCatalog.GetCanonicalSceneGraph(ctx, sceneID)
+}
+
+func TestGPUPausedDuringResolveUsesSoftwareAutoLimits(t *testing.T) {
+	breaker := hardwarestall.New(0)
+	catalog := pausingCatalog{&directPlayCatalog{presentation: flatPresentation(),
+		renditions: []storage.Rendition{uhdHEVC("r4k")}}, breaker}
+	service := New(catalog, hardwareCapabilitySource{})
+	service.SetDelivery(startedDelivery{})
+	service.SetTranscodeProven(vaapiTranscodeProven)
+	service.SetHardwareStallBreaker(breaker)
+	plan := resolveScene(t, service, autoPolicy(webCapabilities(3840, 2160, "h264")))
+	if plan.Executor.Preferred != "software" || plan.Streams.ExpectedHeight != 1080 ||
+		!slices.Contains(plan.ReasonCodes, "hardware_stall_breaker_open") {
+		t.Fatalf("paused mid-plan: %s %dx%d %v", plan.Executor.Preferred,
+			plan.Streams.ExpectedWidth, plan.Streams.ExpectedHeight, plan.ReasonCodes)
 	}
 }

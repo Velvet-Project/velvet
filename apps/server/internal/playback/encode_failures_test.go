@@ -288,8 +288,9 @@ func vp94K() storage.Rendition {
 // conversion of the same source.
 func TestTightBudgetOvershootDoesNotBenchANormalConversion(t *testing.T) {
 	service, catalog := envelopeCatalog(vp94K())
+	service.SetTranscodeProven(func(executor, selector string) bool { return executor == "nvidia" && selector == "0" })
 	request := func(maxBitrate int64) Request {
-		capabilities := webCapabilities(3840, 2160, "h264")
+		capabilities := autoPolicy(webCapabilities(3840, 2160, "h264"))
 		capabilities.MaxBitrate = maxBitrate
 		return Request{ClientXRMode: "theater", Capabilities: capabilities}
 	}
@@ -305,8 +306,8 @@ func TestTightBudgetOvershootDoesNotBenchANormalConversion(t *testing.T) {
 	delivery.rememberOvershoot(context.Background(), storage.PlaybackSession{Executor: "nvidia",
 		ExecutorDevice: "0"}, tight.Streams, "nvidia")
 	if again, err := service.Resolve(context.Background(), "scene", request(3_000_000)); err != nil ||
-		again.Executor.Preferred != "software" {
-		t.Fatalf("the tight envelope kept the encoder: %s err=%v", again.Executor.Preferred, err)
+		again.Executor.Preferred != "software" || again.Streams.ExpectedHeight != 1080 {
+		t.Fatalf("the tight envelope: %s %dp err=%v, want software 1080p", again.Executor.Preferred, again.Streams.ExpectedHeight, err)
 	}
 	if again, err := service.Resolve(context.Background(), "scene", request(200_000_000)); err != nil ||
 		again.Executor.Preferred != "nvidia" {

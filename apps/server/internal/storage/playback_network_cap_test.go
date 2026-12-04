@@ -114,3 +114,34 @@ func TestPostgresPlaybackNetworkCapsEvictTheLeastRecentlyUpdatedDevice(t *testin
 		t.Fatalf("other account's device: found=%t err=%v", found, err)
 	}
 }
+
+func TestPostgresPlaybackNetworkCapsExpireBeforeEvictingLiveDevices(t *testing.T) {
+	ctx := context.Background()
+	database := openPostgresTestDatabase(t)
+	owner := strings.Repeat("a", 64)
+	now := time.Now().UTC().Truncate(time.Millisecond)
+	var devices [17]string
+	for index := range devices {
+		devices[index] = fmt.Sprintf("%064x", index+1)
+	}
+	for index, device := range devices[:16] {
+		if err := database.RecordPlaybackNetworkDownshift(ctx, owner, device, 8_000_000, now.Add(time.Duration(index)*time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := database.UpdatePlaybackNetworkCap(ctx, devices[0], 16_000_000, now.Add(30*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	atExpiry := now.Add(storage.PlaybackNetworkCapLifetime)
+	if err := database.RecordPlaybackNetworkDownshift(ctx, owner, devices[16], 8_000_000, atExpiry); err != nil {
+		t.Fatal(err)
+	}
+	for index, device := range devices[1:] {
+		if _, found, err := database.ActivePlaybackNetworkCap(ctx, device, atExpiry); err != nil || !found {
+			t.Fatalf("live device %d evicted: found=%t err=%v", index+2, found, err)
+		}
+	}
+	if pruned, err := database.PrunePlaybackNetworkCaps(ctx, atExpiry, 16); err != nil || pruned != 0 {
+		t.Fatalf("expired rows left for pruning: %d, err=%v", pruned, err)
+	}
+}

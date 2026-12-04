@@ -2,6 +2,7 @@ package playback
 
 import (
 	"context"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -143,6 +144,27 @@ func TestStoredNetworkCapAboveThePlanBitrateDoesNotAddADownshiftReason(t *testin
 	}
 }
 
+func TestDolbyVisionProbeDoesNotMarkAnUnchangedPlanAsDownshifted(t *testing.T) {
+	files := newDolbyVisionFiles(t.TempDir())
+	dolby := unprobedDolbyVision(t, files.root, "dv")
+	dolby.Bitrate = 8_000_000
+	service, catalog := networkService(flatPresentation(), h264Flat("sdr", 1920, 1080, 6_000_000), dolby)
+	catalog.caps = map[string]storage.PlaybackNetworkCap{
+		deviceA: {DeviceKey: deviceA, OwnerDigest: testOwner, Bitrate: 10_000_000},
+	}
+	service.SetDolbyVisionProbe(files, func(context.Context, *os.File) (storage.DolbyVisionConfiguration, error) {
+		return storage.DolbyVisionConfiguration{Profile: 8, Level: 6, Compatibility: 1}, nil
+	})
+	request := dolbyVisionRequest()
+	request.DeviceKey, request.OwnerSubjectDigest = deviceA, testOwner
+	plan := resolveNetwork(t, service, request)
+	if plan.Rendition.ID != dolby.ID || plan.Intent != IntentDirect ||
+		plan.NetworkCap == nil || *plan.NetworkCap != (NetworkCap{Bitrate: 10_000_000}) ||
+		slices.Contains(plan.ReasonCodes, ReasonNetworkDownshift) {
+		t.Fatalf("plan = %s %s, cap = %+v, reasons = %v", plan.Rendition.ID, plan.Intent, plan.NetworkCap, plan.ReasonCodes)
+	}
+}
+
 func TestNetworkCapThatChangesTheVersionAddsADownshiftReason(t *testing.T) {
 	large := h264Flat("r4k", 3840, 2160, 8_000_000)
 	small := h264Flat("r1440", 2560, 1440, 6_000_000)
@@ -270,5 +292,23 @@ func TestNetworkSizingPreservesThePolicyResolutionReason(t *testing.T) {
 			slices.Contains(plan.ReasonCodes, transcode.ReasonTranscodeResolutionLimited) != rule.limited {
 			t.Fatalf("policy %dp: got %dp with reasons %v", rule.policy, plan.Streams.ExpectedHeight, plan.ReasonCodes)
 		}
+	}
+}
+
+func TestNetworkDownshiftFitsTheDerived2DOutputAfterTheCrop(t *testing.T) {
+	stereo := h264Flat("stereo", 8192, 4096, 40_000_000)
+	stereo.FrameRate = "60/1"
+	service, _ := networkService(vrPresentation(), stereo)
+	request := networkRequest("", &NetworkShift{Action: NetworkDown, SessionBitrate: 16_000_000})
+	request.Capabilities = webCapabilities(8192, 4096, "h264")
+	request.Capabilities.VRViewModes = nil
+	request.Capabilities.MaxH264Level = 51
+	plan := resolveNetwork(t, service, request)
+	if plan.Presentation.ViewMode != ViewModeDerived2D || plan.Streams.ExpectedWidth != 2160 ||
+		plan.Streams.ExpectedHeight != 1080 || plan.Streams.BitrateBudget != 8_000_000 ||
+		!slices.Contains(plan.ReasonCodes, ReasonNetworkDownshift) ||
+		slices.Contains(plan.ReasonCodes, transcode.ReasonTranscodeResolutionLimited) {
+		t.Fatalf("downshifted derived 2D: %s %dx%d at %d bit/s, reasons %v", plan.Presentation.ViewMode,
+			plan.Streams.ExpectedWidth, plan.Streams.ExpectedHeight, plan.Streams.BitrateBudget, plan.ReasonCodes)
 	}
 }

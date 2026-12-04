@@ -78,10 +78,7 @@ func (service *Service) networkPlanFor(ctx context.Context, graph storage.Canoni
 		return networkPlan{}
 	}
 	network := networkPlan{bitrate: stored}
-	if selected, ok := bestVersionForRequest(graph, request, blocks); ok {
-		network.uncapped = deliveredBitrate(selected.streams, selected.rendition.Bitrate)
-		network.uncappedRenditionID = selected.rendition.ID
-	}
+	network.compareUncapped(graph, request, blocks)
 	switch {
 	case shift == nil:
 	case shift.Action == NetworkDown:
@@ -96,6 +93,15 @@ func (service *Service) networkPlanFor(ctx context.Context, graph storage.Canoni
 		network.stepUp = stored > 0
 	}
 	return network
+}
+
+func (network *networkPlan) compareUncapped(graph storage.CanonicalSceneGraph, request Request,
+	blocks map[storage.DirectPlayFailureKey]blockedCopy) {
+	network.uncapped, network.uncappedRenditionID = 0, ""
+	if selected, ok := bestVersionForRequest(graph, request, blocks); ok {
+		network.uncapped = deliveredBitrate(selected.streams, selected.rendition.Bitrate)
+		network.uncappedRenditionID = selected.rendition.ID
+	}
 }
 
 // apply bounds the bitrate and sets the network size limit for automatic version selection.

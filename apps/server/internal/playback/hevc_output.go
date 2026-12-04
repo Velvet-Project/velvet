@@ -49,11 +49,11 @@ func (service *Service) hevcOutputOn(executor ExecutorPlan, cpuReady bool) hevcO
 }
 
 // hevcOutputFor reads the proof candidates can use before the planner selects one.
-func (service *Service) hevcOutputFor(ctx context.Context, capabilities ClientCapabilities) hevcOutput {
+func (service *Service) hevcOutputFor(capabilities ClientCapabilities, conversion func() executorSelection) hevcOutput {
 	if service.hevcClass == nil || !capabilities.AllowTranscode || !contains(capabilities.VideoCodecs, transcode.CodecHEVC) {
 		return hevcOutput{}
 	}
-	executor := service.conversionExecutor(ctx)
+	executor := conversion().executor
 	if executor.Preferred == "software" {
 		return hevcOutput{}
 	}
@@ -61,14 +61,20 @@ func (service *Service) hevcOutputFor(ctx context.Context, capabilities ClientCa
 		executor.runtimeSelector))
 }
 
-// conversionExecutor finds the preferred executor before candidate planning.
-func (service *Service) conversionExecutor(ctx context.Context) ExecutorPlan {
+type executorSelection struct {
+	executor ExecutorPlan
+	paused   bool
+	err      error
+}
+
+// conversionExecutor finds the preferred executor for the request.
+func (service *Service) conversionExecutor(ctx context.Context) executorSelection {
 	available, err := service.capabilities.GeneratedAssetCapabilities(ctx)
 	if err != nil {
-		return ExecutorPlan{Preferred: "software", Fallback: "software"}
+		return executorSelection{executor: ExecutorPlan{Preferred: "software", Fallback: "software"}, err: err}
 	}
-	executor, _ := service.playbackExecutor(ctx, available)
-	return executor
+	executor, paused := service.playbackExecutor(ctx, available)
+	return executorSelection{executor: executor, paused: paused}
 }
 
 // playbackExecutor prefers a healthy listed device, then a sensed encoder, then software.
