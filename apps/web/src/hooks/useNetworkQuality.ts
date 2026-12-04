@@ -35,6 +35,7 @@ const SAMPLE_WINDOW_MS = 10_000;
 interface NetworkQualityOptions {
   /** Watch only while a planned stream plays. */
   enabled: boolean;
+  immersive?: boolean;
   /** Whether the current plan's network cap can step up. */
   canStepUp: boolean;
   /** What the stream sends, in bits/s. */
@@ -152,6 +153,7 @@ export function useNetworkQuality(
 
   useBufferingDetector(video, {
     enabled,
+    immersive: options.immersive,
     onBuffering: () => detectorCallbacks.current?.onBuffering(),
     onWait: () => detectorCallbacks.current?.onWait(),
   });

@@ -18,7 +18,9 @@ import { playbackStageLabel } from '../modules/playback/loadingStage';
 import { useCanonicalPlaybackSource } from '../hooks/useCanonicalPlaybackSource';
 import { useDirectPlayWatchdog } from '../hooks/useDirectPlayWatchdog';
 import { useNetworkQuality } from '../hooks/useNetworkQuality';
+import { VR_HLS_BUFFER } from '../modules/playback/networkShift';
 import { planStreamBitrate } from '../platform/velvet/networkThroughput';
+import { playsFullVRFrame } from '../platform/velvet/presentationSpecs';
 import type { PlaybackSurfacePreference } from '../platform/velvet/canonicalPlaybackSelection';
 import { useClientPolicy } from '../app/context/ClientPolicyProvider';
 import { observeFirstFrame, startJourneyIfIdle } from '../platform/performance/journeys';
@@ -230,8 +232,10 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
   });
   const effectiveSource = sceneId ? canonicalPlayback.source : src;
   const isHlsSource = Boolean(effectiveSource?.includes('.m3u8'));
+  const immersive = playsFullVRFrame(canonicalPlayback.plan?.presentation);
   useNetworkQuality(videoElement, {
     enabled: Boolean(sceneId) && Boolean(canonicalPlayback.plan),
+    immersive,
     canStepUp: canonicalPlayback.canStepUp,
     bitrate: planStreamBitrate(canonicalPlayback.plan),
     hlsBandwidth: isHlsSource ? () => hlsRef.current?.bandwidthEstimate : undefined,
@@ -319,6 +323,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
         hls = new HlsPlayer({
           enableWorker: true,
           startPosition: hlsStartPosition(streamBoundsRef.current.start),
+          ...(immersive ? VR_HLS_BUFFER : {}),
         });
         // hls.js gives up on a 409 at once and never sets video.error (Quest Browser), so a
         // fatal network error asks whether the session must be replaced.
@@ -340,7 +345,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
       video.removeAttribute('src');
       video.load();
     };
-  }, [effectiveSource, handleProviderFailure, isHlsSource]);
+  }, [effectiveSource, handleProviderFailure, immersive, isHlsSource]);
 
   useEffect(() => {
     if (canonicalPlayback.failed) setRecoveryFailed(true);

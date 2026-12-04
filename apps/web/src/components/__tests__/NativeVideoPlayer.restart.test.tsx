@@ -2,6 +2,7 @@ import React from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import NativeVideoPlayer from '../NativeVideoPlayer';
+import type { PlaybackPlan } from '../../platform/velvet/canonicalScenesSdk';
 
 // hls.js as Quest Browser runs it: the player registers an ERROR handler, and a 409 on the
 // playlist is a fatal network error that never reaches video.error.
@@ -40,6 +41,8 @@ const source = vi.hoisted(() => ({
   current: 'session-1',
   streamStart: 0,
   startPosition: undefined as number | undefined,
+  presentation: undefined as
+    Pick<PlaybackPlan['presentation'], 'projection' | 'stereoLayout' | 'viewMode'> | undefined,
 }));
 vi.mock('../../hooks/useCanonicalPlaybackSource', () => ({
   useCanonicalPlaybackSource: () => ({
@@ -47,6 +50,7 @@ vi.mock('../../hooks/useCanonicalPlaybackSource', () => ({
       sessionId: source.current,
       masterManifestUrl: `/api/v1/playback-sessions/${source.current}/master.m3u8`,
       rendition: { durationMs: 600_000 },
+      presentation: source.presentation,
     },
     source: `/api/v1/playback-sessions/${source.current}/master.m3u8`,
     failed: false,
@@ -62,6 +66,7 @@ beforeEach(() => {
   source.current = 'session-1';
   source.streamStart = 0;
   source.startPosition = undefined;
+  source.presentation = undefined;
   source.handleSourceFailure.mockReset();
   vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('');
   vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
@@ -88,6 +93,21 @@ it('replaces the session when hls.js reports a fatal 409', async () => {
 
   await waitFor(() => expect(source.handleSourceFailure).toHaveBeenCalledTimes(1));
   expect(screen.queryByText('Playback interrupted')).toBeNull();
+});
+
+it('opens full-frame VR HLS with a larger forward buffer', async () => {
+  source.presentation = {
+    projection: 'equirectangular_180',
+    stereoLayout: 'side_by_side',
+    viewMode: 'immersive',
+  };
+  render(<NativeVideoPlayer src="" sceneId="scene-vr" autoPlay />);
+  await waitFor(() =>
+    expect(hls.instances[0]?.config).toMatchObject({
+      maxBufferLength: 45,
+      maxBufferSize: 90_000_000,
+    })
+  );
 });
 
 it('ignores non-fatal hls.js errors and shows a fatal one that is not a restart', async () => {

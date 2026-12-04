@@ -5,6 +5,9 @@ import {
   BUFFERING_TOTAL_WINDOW_MS,
   BUFFERING_WAIT_COUNT,
   BUFFERING_WAIT_WINDOW_MS,
+  VR_BUFFERING_TOTAL_MS,
+  VR_BUFFERING_WAIT_COUNT,
+  VR_BUFFERING_WINDOW_MS,
 } from '../modules/playback/networkShift';
 
 const TICK_MS = 250;
@@ -15,6 +18,7 @@ const INTERRUPTIONS = ['play', 'pause', 'seeking', 'emptied'] as const;
 interface BufferingDetectorOptions {
   /** Watch only while a planned stream plays. */
   enabled: boolean;
+  immersive?: boolean;
   /** Buffering reached a threshold and counting starts again. */
   onBuffering: () => void;
   /** A counted mid-play wait began. */
@@ -29,7 +33,7 @@ interface Wait {
 /** Reports mid-play waits for data after playback starts or resumes. */
 export function useBufferingDetector(
   video: HTMLVideoElement | null,
-  { enabled, onBuffering, onWait }: BufferingDetectorOptions
+  { enabled, immersive = false, onBuffering, onWait }: BufferingDetectorOptions
 ): void {
   const callbacks = useRef({ onBuffering, onWait });
   useEffect(() => {
@@ -38,6 +42,10 @@ export function useBufferingDetector(
 
   useEffect(() => {
     if (!enabled || !video) return;
+    const waitCount = immersive ? VR_BUFFERING_WAIT_COUNT : BUFFERING_WAIT_COUNT;
+    const waitWindowMs = immersive ? VR_BUFFERING_WINDOW_MS : BUFFERING_WAIT_WINDOW_MS;
+    const totalMs = immersive ? VR_BUFFERING_TOTAL_MS : BUFFERING_TOTAL_MS;
+    const totalWindowMs = immersive ? VR_BUFFERING_WINDOW_MS : BUFFERING_TOTAL_WINDOW_MS;
     const isPlaybackReady = () =>
       !video.paused && !video.seeking && video.readyState >= HAVE_FUTURE_DATA;
     let flowing = isPlaybackReady();
@@ -45,14 +53,14 @@ export function useBufferingDetector(
     let current: Wait | undefined;
     const check = () => {
       const now = Date.now();
-      waits = waits.filter((wait) => (wait.end ?? now) > now - BUFFERING_WAIT_WINDOW_MS);
-      const recent = waits.filter((wait) => wait.start > now - BUFFERING_WAIT_WINDOW_MS).length;
-      const windowStart = now - BUFFERING_TOTAL_WINDOW_MS;
+      waits = waits.filter((wait) => (wait.end ?? now) > now - waitWindowMs);
+      const recent = waits.filter((wait) => wait.start > now - waitWindowMs).length;
+      const windowStart = now - totalWindowMs;
       const waited = waits.reduce(
         (total, wait) => total + Math.max(0, (wait.end ?? now) - Math.max(wait.start, windowStart)),
         0
       );
-      if (recent < BUFFERING_WAIT_COUNT && waited < BUFFERING_TOTAL_MS) return;
+      if (recent < waitCount && waited < totalMs) return;
       waits = [];
       current = undefined;
       callbacks.current.onBuffering();
@@ -88,5 +96,5 @@ export function useBufferingDetector(
       video.removeEventListener('seeked', resume);
       for (const name of INTERRUPTIONS) video.removeEventListener(name, interrupt);
     };
-  }, [enabled, video]);
+  }, [enabled, immersive, video]);
 }

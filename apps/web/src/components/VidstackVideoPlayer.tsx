@@ -23,6 +23,7 @@ import {
   type PlayerSrc,
 } from '@vidstack/react';
 import { DefaultVideoLayout, defaultLayoutIcons } from '@vidstack/react/player/layouts/default';
+import type { HlsConfig } from 'hls.js';
 import {
   SeekBackward10Icon,
   SeekForward10Icon,
@@ -71,8 +72,9 @@ import { playerThumbnailEye } from '../platform/velvet/stereoEye';
 import { useIsVRHeadset } from '../modules/webxr/hooks/useVRHeadsetDetection';
 import { useDirectPlayWatchdog } from '../hooks/useDirectPlayWatchdog';
 import { useNetworkQuality, type NetworkShiftSource } from '../hooks/useNetworkQuality';
-import type { NetworkShiftAction } from '../modules/playback/networkShift';
+import { VR_HLS_BUFFER, type NetworkShiftAction } from '../modules/playback/networkShift';
 import { planStreamBitrate } from '../platform/velvet/networkThroughput';
+import { playsFullVRFrame } from '../platform/velvet/presentationSpecs';
 import PlayConvertedMenuItem from './PlayConvertedMenuItem';
 import type { DirectPlayFailureReason } from '../platform/velvet/browserPlayback';
 import { hlsStartPosition } from '../utils/hlsStartPosition';
@@ -190,7 +192,12 @@ interface VidstackVideoPlayerProps {
    * thumbnails of the half the player draws. The mini player, which resolves its own
    * plan, uses that plan's presentation instead.
    */
-  presentation?: { viewMode?: string; stereoLayout: string; eyeOrder?: string };
+  presentation?: {
+    viewMode?: string;
+    projection?: string;
+    stereoLayout: string;
+    eyeOrder?: string;
+  };
   isTheaterMode?: boolean;
   onToggleTheater?: () => void;
   initialPosition?: number;
@@ -452,9 +459,13 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   // The seek thumbnail track is the played rendition's own, so the played presentation is its
   // layout. A VR device shows both eyes.
   const vrDevice = useIsVRHeadset();
+  const playedPresentation = presentation ?? canonicalPlayback.plan?.presentation;
+  const immersive = playedPresentation
+    ? playsFullVRFrame(playedPresentation)
+    : Boolean(vrProjection);
   const seekThumbnails = useSeekThumbnailVtt(
     vttPath,
-    playerThumbnailEye(presentation ?? canonicalPlayback.plan?.presentation, { vrDevice })
+    playerThumbnailEye(playedPresentation, { vrDevice })
   );
   // A caller that resolved the plan (the scene page) watches through its own
   // callback; a player resolving by scene (the mini player) uses its own plan.
@@ -488,6 +499,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     networkSource?.shiftNetwork(action, videoElementRef.current?.currentTime ?? 0, measuredKbps);
   useNetworkQuality(projectionVideo, {
     enabled: Boolean(networkSource?.plan),
+    immersive,
     canStepUp: Boolean(networkSource?.canStepUp),
     bitrate: planStreamBitrate(networkSource?.plan),
     hlsBandwidth,
@@ -533,7 +545,10 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   // before it, which hls.js would otherwise walk from 0. Progressive movie playlists are EVENT
   // while encoding but are not live broadcasts, so a stream from the beginning starts at 0.
   // The provider keeps one hls.js instance across sources, so each new manifest sets it again.
-  const hlsInstanceRef = useRef<{ config: { startPosition: number } } | null>(null);
+  const hlsInstanceRef = useRef<{
+    config: HlsConfig;
+    defaultBuffer: Pick<HlsConfig, keyof typeof VR_HLS_BUFFER>;
+  } | null>(null);
   const applyBundledHls = useCallback((provider: MediaProviderAdapter | null) => {
     if (isHLSProvider(provider)) {
       provider.library = loadBundledHls;
@@ -543,13 +558,19 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       };
     }
   }, []);
-  const rememberHlsInstance = useCallback((instance: { config: { startPosition: number } }) => {
-    hlsInstanceRef.current = instance;
+  const rememberHlsInstance = useCallback(({ config }: { config: HlsConfig }) => {
+    const { maxBufferLength, maxBufferSize, backBufferLength } = config;
+    hlsInstanceRef.current = {
+      config,
+      defaultBuffer: { maxBufferLength, maxBufferSize, backBufferLength },
+    };
   }, []);
   const startHlsAtStream = useCallback(() => {
     const instance = hlsInstanceRef.current;
-    if (instance) instance.config.startPosition = hlsStartPosition(streamBoundsRef.current.start);
-  }, []);
+    if (!instance) return;
+    instance.config.startPosition = hlsStartPosition(streamBoundsRef.current.start);
+    Object.assign(instance.config, immersive ? VR_HLS_BUFFER : instance.defaultBuffer);
+  }, [immersive]);
   // A session whose GPU stalled mid-stream answers 409 playback_restart_required. The source
   // hook that owns the session decides whether to replace it (once per failed session, within
   // its budget); until it answers, the dead session is not reloaded.

@@ -9,6 +9,21 @@ export const isVRPresentation = (presentation: {
   !FLAT_PROJECTIONS.has(presentation.projection.toLowerCase()) ||
   !MONO_LAYOUTS.has(presentation.stereoLayout.toLowerCase());
 
+/** Whether the stream carries a VR frame, including when the client displays one eye. */
+export const playsFullVRFrame = (presentation?: {
+  projection?: string;
+  stereoLayout?: string;
+  viewMode?: string;
+}): boolean => {
+  if (presentation?.viewMode === 'immersive' || presentation?.viewMode === 'viewport_2d')
+    return true;
+  if (presentation?.viewMode === 'derived_2d') return false;
+  return isVRPresentation({
+    projection: presentation?.projection ?? '',
+    stereoLayout: presentation?.stereoLayout ?? '',
+  });
+};
+
 // Resolution classes, highest first. VR studios name versions by the frame's long edge in
 // thousands of pixels (8K, 6K…); flat video by its short edge (2160p is 4K, then 1440p…). The
 // floor of each class is about 95% of its nominal size, so 3840 and 4096 wide are both 4K.

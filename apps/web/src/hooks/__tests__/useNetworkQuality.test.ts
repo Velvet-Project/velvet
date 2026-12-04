@@ -97,6 +97,33 @@ describe('useNetworkQuality', () => {
   });
 
   it.each([
+    { mode: 'full-frame VR', immersive: true, reports: 1 },
+    { mode: 'flat video', immersive: false, reports: 0 },
+  ])('handles a 2.5-second mid-play stall in $mode', ({ immersive, reports }) => {
+    const media = fakeMediaElement();
+    media.start();
+    const { onDown } = run(media.video, { immersive });
+    media.state.readyState = 2;
+    media.fire('waiting');
+    vi.advanceTimersByTime(2_499);
+    expect(onDown).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(onDown).toHaveBeenCalledTimes(reports);
+  });
+
+  it('reacts to two nearby VR stalls while letting isolated short waits pass', () => {
+    const media = fakeMediaElement();
+    media.start();
+    const { onDown } = run(media.video, { immersive: true });
+    media.wait(100);
+    vi.advanceTimersByTime(31_000);
+    media.wait(100);
+    expect(onDown).not.toHaveBeenCalled();
+    media.wait(100);
+    expect(onDown).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
     { stream: 'HLS', hlsBandwidth: () => 6_000_000, expectedKbps: 6000 },
     { stream: 'progressive direct play', hlsBandwidth: undefined, expectedKbps: 4000 },
   ])('reports buffering with measured throughput for $stream', ({ hlsBandwidth, expectedKbps }) => {

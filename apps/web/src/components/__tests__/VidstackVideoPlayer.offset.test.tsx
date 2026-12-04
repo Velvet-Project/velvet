@@ -11,7 +11,7 @@ interface FakeHlsProvider {
   config: { startPosition?: number };
 }
 interface FakeHls {
-  config: { startPosition: number };
+  config: { startPosition: number; maxBufferLength?: number; maxBufferSize?: number };
 }
 const player = vi.hoisted(() => ({
   onError: undefined as PlayerError | undefined,
@@ -215,6 +215,23 @@ describe('VidstackVideoPlayer with a stream that can start later', () => {
     rerender(<VidstackVideoPlayer src="" sceneId="scene-1" autoPlay />);
     act(() => player.onHlsManifestLoading?.());
     expect(hls.config.startPosition).toBe(0);
+  });
+
+  it('applies the deeper buffer only while its reused HLS instance plays a full VR frame', () => {
+    const vr = { stereoLayout: 'side_by_side', viewMode: 'viewport_2d' };
+    const flat = { stereoLayout: 'mono', viewMode: 'native' };
+    const manifest = '/api/v1/playback-sessions/session-1/master.m3u8';
+    const { rerender } = render(<VidstackVideoPlayer src={manifest} presentation={vr} />);
+    const hls: FakeHls = {
+      config: { startPosition: 0, maxBufferLength: 30, maxBufferSize: 60_000_000 },
+    };
+    act(() => player.onHlsInstance?.(hls));
+    act(() => player.onHlsManifestLoading?.());
+    expect(hls.config).toMatchObject({ maxBufferLength: 45, maxBufferSize: 90_000_000 });
+
+    rerender(<VidstackVideoPlayer src={manifest} presentation={flat} />);
+    act(() => player.onHlsManifestLoading?.());
+    expect(hls.config).toMatchObject({ maxBufferLength: 30, maxBufferSize: 60_000_000 });
   });
 
   it.each(['mini flat', 'mini VR', 'scene flat', 'scene VR'] as const)(
