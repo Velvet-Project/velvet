@@ -33,6 +33,15 @@ describe('vite manual chunking', () => {
     expect(getManualChunkName(modulePath('@floating-ui/utils'))).toBe('vendor-floating-ui');
   });
 
+  it('leaves the floating-ui React bindings, which the player never uses, to Rolldown', () => {
+    expect(
+      getManualChunkName(modulePath('@floating-ui/react', 'dist/floating-ui.react.mjs'))
+    ).toBeUndefined();
+    expect(
+      getManualChunkName(modulePath('@floating-ui/react-dom', 'dist/floating-ui.react-dom.mjs'))
+    ).toBeUndefined();
+  });
+
   it('keeps three, which resolves to its single build file, in one vendor chunk', () => {
     expect(getManualChunkName(modulePath('three', 'build/three.module.js'))).toBe('vendor-three');
     expect(getManualChunkName(modulePath('three', 'build/three.core.js'))).toBe('vendor-three');

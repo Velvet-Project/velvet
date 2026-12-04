@@ -11,6 +11,8 @@ const VITE_RUNTIME_HELPERS = [
 const FEATURED_CATEGORY_ICONS =
   /\/24\/outline\/(?:esm\/)?(?:Gift|GlobeEuropeAfrica|ShoppingBag|Swatch)Icon\.js$/;
 
+const FLOATING_UI_REACT = /\/@floating-ui\/react(?:-dom)?\//;
+
 export function getManualChunkName(id: string): string | undefined {
   if (VITE_RUNTIME_HELPERS.some((helper) => id.startsWith(helper))) {
     // vendor-react is always eager, so the helpers cost no extra request.
@@ -26,7 +28,8 @@ export function getManualChunkName(id: string): string | undefined {
   }
 
   if (id.includes('/@floating-ui/')) {
-    return 'vendor-floating-ui';
+    // The React bindings serve Headless UI only; the player needs just the DOM layer.
+    return FLOATING_UI_REACT.test(id) ? undefined : 'vendor-floating-ui';
   }
 
   if (id.includes('/hls.js/')) {
