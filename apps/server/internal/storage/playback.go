@@ -639,6 +639,23 @@ func (database *Database) SetPlaybackSessionSoftwarePlan(ctx context.Context, se
 	return nil
 }
 
+// SetPlaybackSessionStreamPlan records a running session's new plan on the same executor (a tone map for Main10).
+func (database *Database) SetPlaybackSessionStreamPlan(ctx context.Context, sessionID, streamPlanJSON string) error {
+	if streamPlanJSON == "" || !json.Valid([]byte(streamPlanJSON)) {
+		return ErrPlaybackSessionInvalid
+	}
+	result, err := database.sql.ExecContext(ctx, database.bind(`UPDATE playback_sessions SET stream_plan_json=?,updated_at=?
+		WHERE id=? AND status IN ('pending','running')`), streamPlanJSON, formatTime(time.Now().UTC()), sessionID)
+	if err != nil {
+		return fmt.Errorf("record playback session stream plan: %w", err)
+	}
+	changed, err := result.RowsAffected()
+	if err != nil || changed != 1 {
+		return ErrPlaybackSessionInvalid
+	}
+	return nil
+}
+
 func (database *Database) ResetPlaybackSession(ctx context.Context, sessionID string) error {
 	result, err := database.sql.ExecContext(ctx, database.bind(`UPDATE playback_sessions SET status=
 		CASE WHEN EXISTS(SELECT 1 FROM playback_resources WHERE session_id=playback_sessions.id) THEN 'failed' ELSE 'pending' END,updated_at=?

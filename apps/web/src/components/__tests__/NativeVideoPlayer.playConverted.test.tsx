@@ -7,6 +7,7 @@ import NativeVideoPlayer from '../NativeVideoPlayer';
 const mocks = vi.hoisted(() => ({
   report: vi.fn(),
   noFrameSignal: undefined as undefined | (() => void),
+  colorWarning: false,
 }));
 
 vi.mock('../../hooks/useCanonicalPlaybackSource', () => ({
@@ -17,6 +18,7 @@ vi.mock('../../hooks/useCanonicalPlaybackSource', () => ({
     retry: vi.fn(),
     watchDirectPlay: true,
     offerColorFix: false,
+    colorWarning: mocks.colorWarning,
     reportDirectPlayFailure: mocks.report,
   }),
 }));
@@ -31,6 +33,18 @@ describe('NativeVideoPlayer manual Play converted', () => {
   beforeEach(() => {
     mocks.report.mockReset();
     mocks.noFrameSignal = undefined;
+    mocks.colorWarning = false;
+  });
+
+  it('shows the color notice only while the plan has a color warning', () => {
+    const { unmount } = render(<NativeVideoPlayer sceneId="scene" />);
+    expect(screen.queryByTestId('video-color-warning')).toBeNull();
+    unmount();
+    mocks.colorWarning = true;
+    render(<NativeVideoPlayer sceneId="scene" />);
+    expect(screen.getByTestId('video-color-warning')).toHaveTextContent(
+      "This video's colors can't be shown correctly on this device."
+    );
   });
 
   it('offers "Play converted" once the watchdog cannot judge the picture', () => {

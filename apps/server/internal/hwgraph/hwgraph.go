@@ -121,10 +121,9 @@ type backendSpec struct {
 	// scale always runs on the CPU, for noScaler's reason.
 	scalers  []string
 	noScaler string
-	// fitOptions: the scalers take force_original_aspect_ratio,
-	// force_divisible_by and format=nv12. Others get the fit as an expression.
+	// fitOptions: the scalers take force_original_aspect_ratio, force_divisible_by and a pixel format, else an expression.
 	fitOptions bool
-	// formatOption: the scalers convert to nv12 on the device (format=nv12).
+	// formatOption: the scalers convert to a pixel format on the device.
 	formatOption bool
 	// cropFrames: the scaler reads only the region a preceding crop filter
 	// marks on a GPU frame, so a crop costs nothing (VAAPI, VideoToolbox).
@@ -517,6 +516,22 @@ func (graph Graph) UploadFilters() []string {
 	return nil // v4l2m2m negotiates its own input format
 }
 
+// HDRUploadFilters hand 10-bit CPU frames to a Main10 GPU encoder.
+func (graph Graph) HDRUploadFilters() []string {
+	if !graph.cpuFramesToGPU() {
+		return nil
+	}
+	switch graph.Backend {
+	case VAAPI:
+		return []string{"format=p010le", "hwupload"}
+	case QSV:
+		return []string{"format=p010le", "hwupload=extra_hw_frames=64"}
+	case NVIDIA, AMF, VideoToolbox:
+		return []string{"format=p010le"}
+	}
+	return nil
+}
+
 // KeepOnDevice is the input option that keeps a resident graph's decoded
 // frames on the device; nothing on any other graph.
 func (graph Graph) KeepOnDevice() []string {
@@ -571,12 +586,25 @@ func (graph Graph) TranscodeScale(width, height int64) string {
 	return graph.fit(fmt.Sprintf("min(iw,%d)", width), fmt.Sprintf("min(ih,%d)", height), true)
 }
 
-// fit is the scaler shrinking into the box boxW x boxH (FFmpeg expressions).
+// HDRScale is TranscodeScale keeping 10-bit frames for a Main10 encode; "" where the scaler cannot (scale_npp).
+func (graph Graph) HDRScale(width, height int64) string {
+	if !graph.Resident() || eightBitScalers[graph.Scaler] {
+		return ""
+	}
+	return graph.fitFormat(fmt.Sprintf("min(iw,%d)", width), fmt.Sprintf("min(ih,%d)", height), true, "p010")
+}
+
+// fit is the scaler shrinking into the box boxW x boxH (FFmpeg expressions), writing nv12 where it takes a format.
 func (graph Graph) fit(boxW, boxH string, quote bool) string {
+	return graph.fitFormat(boxW, boxH, quote, "nv12")
+}
+
+// fitFormat is fit writing pixelFormat where the scaler takes one.
+func (graph Graph) fitFormat(boxW, boxH string, quote bool, pixelFormat string) string {
 	scaler := graph.Scaler
 	format := ""
 	if graph.spec.formatOption {
-		format = ":format=nv12"
+		format = ":format=" + pixelFormat
 	}
 	q := func(value string) string {
 		if quote && strings.ContainsAny(value, "(),") {

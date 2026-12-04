@@ -70,6 +70,7 @@ type playbackCapabilitiesRequest struct {
 	AudioCodecs             []string `json:"audioCodecs"`
 	SubtitleFormats         []string `json:"subtitleFormats"`
 	HDRFormats              []string `json:"hdrFormats"`
+	HEVCHDR                 bool     `json:"hevcHdr"`
 	MaxWidth                int64    `json:"maxWidth"`
 	MaxHeight               int64    `json:"maxHeight"`
 	MaxBitrate              int64    `json:"maxBitrate"`
@@ -157,6 +158,7 @@ type playbackStreamPlanResponse struct {
 	HDRFormat          string                 `json:"hdrFormat"`
 	ToneMapHDR         bool                   `json:"toneMapHdr"`
 	DeliveredHDRFormat string                 `json:"deliveredHdrFormat"`
+	ColorWarning       bool                   `json:"colorWarning,omitempty"`
 }
 
 type playbackStreamResponse struct {
@@ -337,6 +339,7 @@ func (handler *Handler) resolvePlaybackInput(response http.ResponseWriter, reque
 		Capabilities: playback.ClientCapabilities{Containers: input.Capabilities.Containers,
 			VideoCodecs: input.Capabilities.VideoCodecs, AudioCodecs: input.Capabilities.AudioCodecs,
 			SubtitleFormats: input.Capabilities.SubtitleFormats, HDRFormats: input.Capabilities.HDRFormats,
+			HEVCHDR:  input.Capabilities.HEVCHDR,
 			MaxWidth: input.Capabilities.MaxWidth, MaxHeight: input.Capabilities.MaxHeight,
 			MaxBitrate: input.Capabilities.MaxBitrate, MaxFrameRate: input.Capabilities.MaxFrameRate,
 			MaxH264Level:   input.Capabilities.MaxH264Level,
@@ -465,7 +468,7 @@ func toPlaybackStreamPlanResponse(plan transcode.Plan) playbackStreamPlanRespons
 	}
 	return playbackStreamPlanResponse{Video: convert(plan.Video), Audio: convert(plan.Audio),
 		Subtitle: convert(plan.Subtitle), HDRFormat: plan.HDRFormat, ToneMapHDR: plan.ToneMapHDR,
-		DeliveredHDRFormat: transcode.DeliveredHDR(plan)}
+		DeliveredHDRFormat: transcode.DeliveredHDR(plan), ColorWarning: plan.ColorWarning}
 }
 
 func (handler *Handler) getPlaybackSessionManifest(response http.ResponseWriter, request *http.Request) {

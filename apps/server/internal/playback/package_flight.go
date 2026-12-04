@@ -22,6 +22,8 @@ type packageFlight struct {
 	// software is set once the encode left its GPU for software, so
 	// viewers that join later are switched to its software plan too.
 	software bool
+	// toneMapped is set once a failed Main10 HDR encode tone-maps instead; later viewers are switched too.
+	toneMapped bool
 }
 
 type packageClient struct {
@@ -39,6 +41,9 @@ func (f *packageFlight) add(client *packageClient) (joined, software bool) {
 	defer f.mu.Unlock()
 	if f.closed {
 		return false, false
+	}
+	if f.toneMapped {
+		client.publisher.session = toneMapSession(client.publisher.session)
 	}
 	if f.software {
 		client.publisher.session = softwareFallbackSession(client.publisher.session)
@@ -64,6 +69,26 @@ func (f *packageFlight) markSoftware() []storage.PlaybackSession {
 		client.publisher.session = softwareFallbackSession(client.publisher.session)
 	}
 	return sessions
+}
+
+// markToneMapped is markSoftware for a tone map in place of Main10; it returns the viewers' new sessions.
+func (f *packageFlight) markToneMapped() []storage.PlaybackSession {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.toneMapped = true
+	sessions := make([]storage.PlaybackSession, 0, len(f.clients))
+	for _, client := range f.clients {
+		client.publisher.session = toneMapSession(client.publisher.session)
+		sessions = append(sessions, client.publisher.session)
+	}
+	return sessions
+}
+
+// tonesMapped reports whether the encode tone-maps in place of a failed Main10 HDR encode.
+func (f *packageFlight) tonesMapped() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.toneMapped
 }
 
 func (f *packageFlight) remove(id string) {
@@ -233,6 +258,8 @@ func (service *DeliveryService) followPackage(ctx context.Context, work storage.
 			service.config.Startup.PipelineStarted(work.Session.ID, "shared")
 			if software {
 				service.recordSoftwareSessions(work.Session)
+			} else if flight.tonesMapped() {
+				service.recordStreamPlans(toneMapSession(work.Session))
 			}
 			break
 		}

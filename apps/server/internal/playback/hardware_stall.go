@@ -502,6 +502,8 @@ func (service *DeliveryService) tripHardwareStall(session storage.PlaybackSessio
 		Backend: string(hwgraph.ForHWAccel(session.Executor)), Reason: stall.Error(), Trigger: trigger, Operation: hardwarestall.OperationPlaybackTranscode,
 		Media: media, Timeout: stall.after, File: hardwarestall.File{BlobID: session.BlobID},
 		SessionID: session.ID, SceneID: session.SceneID, Stage: stall.stage})
+	// After the trip, so the planner sees whether it paused the device.
+	service.noteMain10Failure(session, device)
 	if stall.decodeError != nil {
 		slog.Warn("a playback hardware transcode reported a GPU error", "stage", stall.stage,
 			"executor", session.Executor, "signature", stall.decodeError.Signature,

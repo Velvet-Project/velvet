@@ -49,6 +49,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/processing"
 	"github.com/Velvet-Project/velvet-server/internal/recommendations"
 	"github.com/Velvet-Project/velvet-server/internal/releases"
+	"github.com/Velvet-Project/velvet-server/internal/remotedevice"
 	"github.com/Velvet-Project/velvet-server/internal/remotetranscode"
 	"github.com/Velvet-Project/velvet-server/internal/scanner"
 	"github.com/Velvet-Project/velvet-server/internal/stashimport"
@@ -392,6 +393,8 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	var cpuDecodeReady func(executor, selector string) bool
 	// hevcClass reports each device's proven HEVC size class per playback graph.
 	var hevcClass func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass
+	// hevcHDRClass reports each local device's proven Main10 HDR size class per playback graph.
+	var hevcHDRClass func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass
 	// transcodeProven reports each device's passed playback transcode probe, for Auto transcode limits.
 	var transcodeProven func(executor, selector string) bool
 	if configuration.FFmpegPath != "" && configuration.GeneratedAssetRoot != "" && configuration.GeneratedAssetTimeout > 0 {
@@ -422,6 +425,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		encodeMode = generatedAssetService.PlaybackEncodeMode
 		cpuDecodeReady = generatedAssetService.CPUDecodePlaybackReady
 		hevcClass = generatedAssetService.PlaybackHEVCClass
+		hevcHDRClass = generatedAssetService.PlaybackHEVCHDRClass
 		transcodeProven = generatedAssetService.PlaybackTranscodeProven
 	}
 	// Which FFmpeg is in use: the packaged one or one the operator supplied. Identified
@@ -519,6 +523,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	playbackPlanner.SetHardwareStallBreaker(hardwareStall)
 	playbackPlanner.SetCPUDecodeReady(cpuDecodeReady)
 	playbackPlanner.SetHEVCClass(hevcClass)
+	playbackPlanner.SetHEVCHDRClass(localMain10Class(hevcHDRClass))
 	playbackPlanner.SetTranscodeProven(transcodeProven)
 	playbackPlanner.SetSoftwareVRMaxWidth(configuration.PlaybackSoftwareVRMaxWidth)
 	// Segment requests tell the delivery watchdog which viewers wait at the
@@ -535,6 +540,8 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 				EncodeMode:          encodeMode,
 				CPUDecodeReady:      cpuDecodeReady,
 				HEVCClass:           hevcClass,
+				HEVCHDRClass:        playbackPlanner.Main10Class,
+				Main10Failed:        playbackPlanner.Main10Failed,
 				Remote:              remoteRunner,
 				FirstOutputDeadline: configuration.PlaybackFirstOutputDeadline,
 				StallWindow:         configuration.PlaybackStallWindow,
@@ -1350,6 +1357,17 @@ func listenPorts(address string) ([]int, error) {
 		return nil, fmt.Errorf("VELVET_HTTP_ADDR must name a numeric port from 1 to 65535")
 	}
 	return []int{port}, nil
+}
+
+// localMain10Class is class on local devices; remote workers prove no Main10, so theirs is always none.
+func localMain10Class(class func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass,
+) func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass {
+	return func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass {
+		if _, _, remote := remotedevice.Split(selector); remote || class == nil {
+			return hwgraph.HEVCNone
+		}
+		return class(executor, selector, operation)
+	}
 }
 
 // remotePlaybackCapabilities keeps GeneratedAssetCapabilities local while

@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
+	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
@@ -723,5 +725,185 @@ func TestColorsLookWrongStoredProfileBlocksAnUnknownProfileDolbyVision(t *testin
 		!slices.Contains(plan.ReasonCodes, ReasonDirectPlayFailureRemembered) {
 		t.Fatalf("delivered %q tone map %t reasons %v err=%v", plan.Streams.DeliveredHDRFormat, plan.Streams.ToneMapHDR,
 			plan.ReasonCodes, err)
+	}
+}
+
+func TestEncodeEnvelopeSeparatesMain10(t *testing.T) {
+	source := storage.Rendition{VideoCodec: "hevc", HDRFormat: "hdr10", BitDepth: 10, FrameRate: "30/1"}
+	sdr := transcode.Plan{Video: transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "hevc"}, ToneMapHDR: true,
+		ExpectedWidth: 3840, ExpectedHeight: 2160}
+	main10 := sdr
+	main10.ToneMapHDR, main10.OutputHDR = false, "hdr10"
+	if encodeEnvelope(sdr, source) == encodeEnvelope(main10, source) {
+		t.Fatal("a Main10 encode shares the tone-mapped encode's overshoot memory")
+	}
+	untoned := sdr
+	untoned.ToneMapHDR = false
+	if encodeEnvelope(untoned, source) == encodeEnvelope(main10, source) {
+		t.Fatal("a Main10 encode shares an 8-bit encode's overshoot memory")
+	}
+	// An 8-bit envelope keeps its stored key.
+	if got := encodeEnvelope(untoned, source); strings.Contains(got, "|o") {
+		t.Fatalf("8-bit envelope %q names an output HDR format", got)
+	}
+}
+
+// main10DirectPlayService is a VAAPI service whose HEVC and Main10 proof is hdrClass on both graphs.
+func main10DirectPlayService(catalog *directPlayCatalog, hdrClass hwgraph.HEVCClass) *Service {
+	service := New(catalog, hardwareCapabilitySource{})
+	service.SetDelivery(startedDelivery{})
+	service.SetHEVCClass(classes(hwgraph.HEVC8K, hwgraph.HEVC8K))
+	service.SetHEVCHDRClass(classes(hdrClass, hdrClass))
+	return service
+}
+
+// main10Request asks for rendition id on an HDR10 HEVC Main10 client below its bitrate, so it is re-encoded.
+func main10Request(id string) Request {
+	capabilities := webCapabilities(3840, 2160, "h264", "hevc")
+	capabilities.MaxBitrate, capabilities.MaxH264Level, capabilities.MaxHEVCLevel = 40_000_000, 52, 61
+	capabilities.HDRFormats, capabilities.HEVCHDR = []string{"hdr10"}, true
+	return Request{ClientXRMode: "theater", RenditionID: id, DeviceKey: "device-a",
+		OwnerSubjectDigest: testOwner, Capabilities: capabilities}
+}
+
+func storedHDRDisplayKeys(t *testing.T, catalog *directPlayCatalog) []string {
+	t.Helper()
+	keys, _ := catalog.ActiveDirectPlayFailures(context.Background(), "device-a", time.Now())
+	stored := []string{}
+	for _, key := range keys {
+		if key.VideoCodec == DirectPlayFailedHDRDisplay {
+			stored = append(stored, key.ProfileLevel)
+		}
+	}
+	return stored
+}
+
+func TestColorsLookWrongOnAMain10ReencodeIsRememberedAndToneMaps(t *testing.T) {
+	flat := storage.Presentation{ID: "presentation", Kind: "flat", Projection: "rectilinear", StereoLayout: "mono"}
+	rendition := hdr10Rendition("hdr")
+	rendition.Colour.Transfer = "smpte2084"
+	catalog := &directPlayCatalog{presentation: flat, renditions: []storage.Rendition{rendition}}
+	service := main10DirectPlayService(catalog, hwgraph.HEVC8K)
+	ctx := context.Background()
+	request := main10Request("hdr")
+
+	first, err := service.Resolve(ctx, "scene", request)
+	if err != nil || first.Streams.OutputHDR != "hdr10" {
+		t.Fatalf("first play output %q reasons %v err=%v", first.Streams.OutputHDR, first.ReasonCodes, err)
+	}
+	wrong := request
+	wrong.DirectPlayFailed = &DirectPlayFailure{Reason: DirectPlayFailedHDRDisplay}
+	reported, err := service.Resolve(ctx, "scene", wrong)
+	if err != nil || !reported.Streams.ToneMapHDR || reported.Streams.OutputHDR != "" {
+		t.Fatalf("report tone map %t output %q err=%v", reported.Streams.ToneMapHDR, reported.Streams.OutputHDR, err)
+	}
+	if stored := storedHDRDisplayKeys(t, catalog); !slices.Equal(stored, []string{"hdr10"}) {
+		t.Fatalf("stored keys %v; want hdr10", stored)
+	}
+	later, err := service.Resolve(ctx, "scene", request)
+	if err != nil || !later.Streams.ToneMapHDR || !slices.Contains(later.ReasonCodes, ReasonDirectPlayFailureRemembered) {
+		t.Fatalf("later tone map %t reasons %v err=%v", later.Streams.ToneMapHDR, later.ReasonCodes, err)
+	}
+}
+
+// Without Main10 proof the re-encode is already SDR, so a report is this session's only and nothing is stored.
+func TestColorsLookWrongOnAToneMappedReencodeIsNotRemembered(t *testing.T) {
+	flat := storage.Presentation{ID: "presentation", Kind: "flat", Projection: "rectilinear", StereoLayout: "mono"}
+	rendition := hdr10Rendition("hdr")
+	rendition.Colour.Transfer = "smpte2084"
+	catalog := &directPlayCatalog{presentation: flat, renditions: []storage.Rendition{rendition}}
+	service := main10DirectPlayService(catalog, hwgraph.HEVCNone)
+	request := main10Request("hdr")
+	request.DirectPlayFailed = &DirectPlayFailure{Reason: DirectPlayFailedHDRDisplay}
+	plan, err := service.Resolve(context.Background(), "scene", request)
+	if err != nil || !plan.Streams.ToneMapHDR {
+		t.Fatalf("tone map %t err=%v", plan.Streams.ToneMapHDR, err)
+	}
+	if stored := storedHDRDisplayKeys(t, catalog); len(stored) != 0 {
+		t.Fatalf("stored keys %v for a re-encode already delivered as SDR", stored)
+	}
+}
+
+func TestRenditionBlockKeepsHDRReportsBesideACopyBlock(t *testing.T) {
+	rendition := hdr10Rendition("hdr")
+	capabilities := webCapabilities(3840, 2160, "h264", "hevc")
+	capabilities.HDRFormats, capabilities.HEVCHDR = []string{"hdr10"}, true
+	capabilities.hevcClass, capabilities.hevcHDRClass = hwgraph.HEVC8K, hwgraph.HEVC8K
+	copyBlock := blockedCopy{conversionReason: transcode.ReasonClientRequested, planReason: ReasonDirectPlayFailureRemembered}
+	blocks := map[storage.DirectPlayFailureKey]blockedCopy{
+		DirectPlayKey(rendition): copyBlock,
+		hdrDisplayKey("hdr10"):   {planReason: ReasonDirectPlayFailureRemembered},
+	}
+	block, blocked, adjusted := renditionBlock(blocks, rendition, capabilities)
+	if !blocked || block.conversionReason != copyBlock.conversionReason || len(block.extraReasons) != 0 {
+		t.Fatalf("copy block = %+v blocked %t", block, blocked)
+	}
+	if !slices.Equal(adjusted.hdrBlocked, []string{"hdr10"}) {
+		t.Fatalf("hdrBlocked = %v; want [hdr10]", adjusted.hdrBlocked)
+	}
+}
+
+func TestCandidateScoreRanksKnownWrongColorsBelowEveryOtherVersion(t *testing.T) {
+	location := storage.AvailableLocation{SourceKind: storage.LibrarySourceKindFilesystem}
+	rendition := hdr10Rendition("dv")
+	capabilities := webCapabilities(3840, 2160, "h264", "hevc")
+	wrong := candidateScore(IntentDirect, transcode.Plan{ColorWarning: true}, ViewModeNative, true, location,
+		rendition, capabilities, false)
+	sdr := candidateScore(IntentTranscode, transcode.Plan{Video: transcode.Stream{Action: transcode.ActionTranscode}},
+		ViewModeDerived2D, false, storage.AvailableLocation{}, storage.Rendition{Width: 640, Height: 360}, capabilities, false)
+	if wrong >= sdr {
+		t.Fatalf("known-wrong colors scored %d, SDR re-encode %d", wrong, sdr)
+	}
+}
+
+// copyBlockedCatalog is one rendition whose copy device-a already reported as a decoder failure.
+func copyBlockedCatalog(rendition storage.Rendition) *directPlayCatalog {
+	flat := storage.Presentation{ID: "presentation", Kind: "flat", Projection: "rectilinear", StereoLayout: "mono"}
+	return &directPlayCatalog{presentation: flat, renditions: []storage.Rendition{rendition},
+		failures: map[string]map[storage.DirectPlayFailureKey]string{"device-a": {
+			DirectPlayKey(rendition): DirectPlayFailedDecodeError}}}
+}
+
+// A blocked copy without Main10 proof is re-encoded as SDR, so a report is this session's only.
+func TestColorsLookWrongOnABlockedCopyToneMappedIsNotRemembered(t *testing.T) {
+	rendition := hdr10Rendition("hdr")
+	rendition.Colour.Transfer = "smpte2084"
+	catalog := copyBlockedCatalog(rendition)
+	request := main10Request("hdr")
+	request.Capabilities.MaxBitrate = 200_000_000
+	request.DirectPlayFailed = &DirectPlayFailure{Reason: DirectPlayFailedHDRDisplay}
+	plan, err := main10DirectPlayService(catalog, hwgraph.HEVCNone).Resolve(context.Background(), "scene", request)
+	if err != nil || plan.Streams.Video.Action != transcode.ActionTranscode || !plan.Streams.ToneMapHDR {
+		t.Fatalf("action %s tone map %t err=%v", plan.Streams.Video.Action, plan.Streams.ToneMapHDR, err)
+	}
+	if stored := storedHDRDisplayKeys(t, catalog); len(stored) != 0 || len(catalog.recordedAt) != 0 {
+		t.Fatalf("stored keys %v (%d records) for a re-encode already delivered as SDR", stored, len(catalog.recordedAt))
+	}
+}
+
+// A blocked Dolby Vision copy is a Main10 HDR10 re-encode, so a report is keyed hdr10 and the next play tone-maps.
+func TestColorsLookWrongOnABlockedDolbyVisionCopyKeysTheMain10Reencode(t *testing.T) {
+	catalog := copyBlockedCatalog(dolbyVision81("dv"))
+	service := main10DirectPlayService(catalog, hwgraph.HEVC8K)
+	ctx := context.Background()
+	request := main10Request("dv")
+	request.Capabilities.MaxBitrate = 200_000_000
+	request.Capabilities.HDRFormats = []string{"dolby_vision_8", "hdr10"}
+	first, err := service.Resolve(ctx, "scene", request)
+	if err != nil || first.Streams.Video.Action != transcode.ActionTranscode || first.Streams.OutputHDR != "hdr10" {
+		t.Fatalf("first play %s output %q err=%v", first.Streams.Video.Action, first.Streams.OutputHDR, err)
+	}
+	wrong := request
+	wrong.DirectPlayFailed = &DirectPlayFailure{Reason: DirectPlayFailedHDRDisplay}
+	reported, err := service.Resolve(ctx, "scene", wrong)
+	if err != nil || !reported.Streams.ToneMapHDR {
+		t.Fatalf("report tone map %t output %q err=%v", reported.Streams.ToneMapHDR, reported.Streams.OutputHDR, err)
+	}
+	if stored := storedHDRDisplayKeys(t, catalog); !slices.Equal(stored, []string{"hdr10"}) {
+		t.Fatalf("stored keys %v; want hdr10", stored)
+	}
+	later, err := service.Resolve(ctx, "scene", request)
+	if err != nil || !later.Streams.ToneMapHDR {
+		t.Fatalf("later tone map %t output %q err=%v", later.Streams.ToneMapHDR, later.Streams.OutputHDR, err)
 	}
 }

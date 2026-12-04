@@ -223,3 +223,38 @@ func VideoCopyArgs(plan Plan) []string {
 	}
 	return arguments
 }
+
+// hdrTransfer is the FFmpeg transfer name of an HDR output format.
+func hdrTransfer(format string) string {
+	if format == "hlg" {
+		return "arib-std-b67"
+	}
+	return "smpte2084"
+}
+
+// HDRFrameFilters drop HDR10+ and Dolby Vision frame data and state the output's color, ahead of scaling.
+func HDRFrameFilters(format string) []string {
+	return []string{"sidedata=mode=delete:type=DYNAMIC_HDR_PLUS", "sidedata=mode=delete:type=DOVI_RPU_BUFFER",
+		"sidedata=mode=delete:type=DOVI_METADATA",
+		"setparams=color_primaries=bt2020:color_trc=" + hdrTransfer(format) + ":colorspace=bt2020nc"}
+}
+
+// HDRInputArgs strip a Dolby Vision source's layer before decoding for a Main10 HDR encode.
+func HDRInputArgs(plan Plan, sourceHDR string) []string {
+	if plan.OutputHDR == "" || normalize(sourceHDR) != DolbyVision {
+		return nil
+	}
+	return []string{"-bsf:v", "dovi_rpu=strip=1"}
+}
+
+// HEVCHDRMemoryFilters prepare 10-bit frames in memory for a Main10 GPU encoder.
+func HEVCHDRMemoryFilters(graph hwgraph.Graph) []string {
+	if upload := graph.HDRUploadFilters(); len(upload) != 0 {
+		return upload
+	}
+	if graph.Backend == hwgraph.VAAPI {
+		// A GPU-decoded VAAPI graph scaled on the CPU uploads to its encoder (ReuploadDeviceArgs).
+		return []string{"format=p010le", "hwupload"}
+	}
+	return []string{"format=p010le"}
+}

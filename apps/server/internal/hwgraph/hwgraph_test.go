@@ -3,6 +3,7 @@ package hwgraph
 import (
 	"errors"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -313,5 +314,60 @@ func TestEveryBackendHasAnHEVCPlaybackEncoder(t *testing.T) {
 	}
 	if Plan(NVIDIA, "0", PlaybackTranscode, AnyBuild, Source{}).Encoder != "h264_nvenc" {
 		t.Fatal("Plan is no longer H.264")
+	}
+}
+
+func residentGraphFor(t *testing.T, backend Backend) Graph {
+	t.Helper()
+	graph := Plan(backend, "/dev/dri/renderD128", PlaybackTranscode, AnyBuild, Source{Codec: "hevc", PixelFormat: "yuv420p10le", Width: 3840, Height: 2160})
+	if !graph.Resident() {
+		t.Fatalf("%s: graph is not resident (decode %s scale %s)", backend, graph.Decode, graph.Scale)
+	}
+	return graph
+}
+
+func cpuToGPUGraphFor(t *testing.T, backend Backend) Graph {
+	t.Helper()
+	graph := Plan(backend, "/dev/dri/renderD128", PlaybackEncode, AnyBuild, Source{Codec: "hevc", PixelFormat: "yuv420p10le"})
+	if !graph.cpuFramesToGPU() {
+		t.Fatalf("%s: graph does not upload CPU frames", backend)
+	}
+	return graph
+}
+
+func TestHDRScaleKeepsTenBit(t *testing.T) {
+	for backend, want := range map[Backend]string{
+		NVIDIA: ":format=p010",
+		VAAPI:  ":format=p010",
+		QSV:    ":format=p010",
+	} {
+		graph := residentGraphFor(t, backend)
+		if got := graph.HDRScale(1920, 1080); !strings.HasSuffix(got, want) {
+			t.Errorf("%s: %q, want suffix %q", backend, got, want)
+		}
+		if got := graph.TranscodeScale(1920, 1080); !strings.HasSuffix(got, ":format=nv12") {
+			t.Errorf("%s: 8-bit scale changed to %q", backend, got)
+		}
+	}
+	if got := residentGraphFor(t, VideoToolbox).HDRScale(1920, 1080); strings.Contains(got, "format=") {
+		t.Errorf("videotoolbox names a format: %q", got)
+	}
+	// scale_npp cannot output p010, so the caller scales on the CPU.
+	npp := residentGraphFor(t, NVIDIA)
+	npp.Scaler = "scale_npp"
+	if got := npp.HDRScale(1920, 1080); got != "" {
+		t.Errorf("scale_npp HDRScale = %q, want empty", got)
+	}
+}
+
+func TestHDRUploadFiltersAreTenBit(t *testing.T) {
+	for backend, want := range map[Backend][]string{
+		VAAPI:  {"format=p010le", "hwupload"},
+		QSV:    {"format=p010le", "hwupload=extra_hw_frames=64"},
+		NVIDIA: {"format=p010le"},
+	} {
+		if got := cpuToGPUGraphFor(t, backend).HDRUploadFilters(); !slices.Equal(got, want) {
+			t.Errorf("%s: %v, want %v", backend, got, want)
+		}
 	}
 }

@@ -544,6 +544,10 @@ const HDR_FORMAT_PROBES: Record<string, { codecs: string[]; hdr: HdrConfiguratio
   dolby_vision_10: { codecs: ['dav1.10.06'], hdr: HDR_CONFIGURATIONS.hdr10 },
 };
 
+// The HEVC Main10 HDR10 decode a Main10 re-encode needs; not an hdrFormats value.
+const HEVC_HDR_PROBE = { codecs: ['hvc1.2.4.L153.B0'], hdr: HDR_CONFIGURATIONS.hdr10 };
+const HEVC_HDR_KEY = 'hevc_hdr';
+
 let hdrFormatsProbe: Promise<Record<string, HdrSupport>> | null = null;
 
 /** What the browser answers for each HDR format; asked once per page. */
@@ -553,33 +557,35 @@ export function probeHdrFormats(): Promise<Record<string, HdrSupport>> {
     const answers: Record<string, HdrSupport> = {};
     const type: MediaDecodingType = mediaSourceType() ? 'media-source' : 'file';
     await Promise.all(
-      Object.entries(HDR_FORMAT_PROBES).map(async ([format, probe]) => {
-        if (!capabilities) {
-          answers[format] = 'unknown';
-          return;
-        }
-        const results = await Promise.all(
-          probe.codecs.map((codec) =>
-            hdrAnswer(
-              capabilities,
-              type,
-              {
-                contentType: `video/mp4; codecs="${codec}"`,
-                width: 3840,
-                height: 2160,
-                bitrate: 40_000_000,
-                framerate: 30,
-              },
-              probe.hdr
+      Object.entries({ ...HDR_FORMAT_PROBES, [HEVC_HDR_KEY]: HEVC_HDR_PROBE }).map(
+        async ([format, probe]) => {
+          if (!capabilities) {
+            answers[format] = 'unknown';
+            return;
+          }
+          const results = await Promise.all(
+            probe.codecs.map((codec) =>
+              hdrAnswer(
+                capabilities,
+                type,
+                {
+                  contentType: `video/mp4; codecs="${codec}"`,
+                  width: 3840,
+                  height: 2160,
+                  bitrate: 40_000_000,
+                  framerate: 30,
+                },
+                probe.hdr
+              )
             )
-          )
-        );
-        answers[format] = results.includes('supported')
-          ? 'supported'
-          : results.includes('unknown')
-            ? 'unknown'
-            : 'unsupported';
-      })
+          );
+          answers[format] = results.includes('supported')
+            ? 'supported'
+            : results.includes('unknown')
+              ? 'unknown'
+              : 'unsupported';
+        }
+      )
     );
     return answers;
   })();
@@ -670,6 +676,10 @@ interface BrowserPlaybackOptions {
   hdrAnswers?: Record<string, HdrSupport>;
 }
 
+// A re-ask after these failures never asks for a Main10 re-encode of what just failed to decode.
+// `unsupported` is not one: it is the exact-source probe, and the browser may still decode Main10 smaller.
+const DECODE_FAILURES: ReadonlySet<string> = new Set(['decode_error', 'no_first_frame']);
+
 // Every non-flat posture is shown through the WebGL viewer's one texture.
 const usesVRViewer = (presentation: PlaybackProbeSource['presentation']) =>
   presentationPosture(presentation) !== 'flat';
@@ -709,8 +719,9 @@ export const browserPlaybackRequest = (
   let hdrFormats = Object.entries(options.hdrAnswers ?? {})
     .filter(
       ([format, answer]) =>
-        (answer === 'supported' && showsHdr) ||
-        (answer === 'unknown' && toneMaps && !format.startsWith('dolby_vision'))
+        format !== HEVC_HDR_KEY &&
+        ((answer === 'supported' && showsHdr) ||
+          (answer === 'unknown' && toneMaps && !format.startsWith('dolby_vision')))
     )
     .map(([format]) => format);
   let directPlayFailed: PlaybackPlanRequest['directPlayFailed'];
@@ -740,6 +751,11 @@ export const browserPlaybackRequest = (
       directPlayFailed = { reason: 'unsupported', renditionId: source.rendition.id };
     }
   }
+  // An unknown decoder answer never claims Main10 decode; nor does a re-ask after a failed decode.
+  const hevcHdr =
+    options.hdrAnswers?.[HEVC_HDR_KEY] === 'supported' &&
+    showsHdr &&
+    !DECODE_FAILURES.has(directPlayFailed?.reason ?? '');
   if (source && probe) {
     // The current file's exact level can fail where the generic probe passed.
     const ownKey = sourceHdrKey(source.rendition);
@@ -747,12 +763,6 @@ export const browserPlaybackRequest = (
       hdrFormats = hdrFormats.filter((format) => format !== ownKey);
     }
   }
-  // The server only tone-maps a format that is not listed, so a re-encode lists none.
-  const reencodes =
-    (options.directPlayFailed !== undefined && options.directPlayFailed !== 'hdr_display') ||
-    probe?.verdict === 'unsupported' ||
-    probe?.verdict === 'not_smooth';
-  if (reencodes) hdrFormats = [];
   if (!directFirst && texture) {
     maxWidth = Math.min(maxWidth, texture);
     maxHeight = Math.min(maxHeight, texture);
@@ -774,6 +784,7 @@ export const browserPlaybackRequest = (
       audioCodecs,
       subtitleFormats: ['webvtt'],
       hdrFormats,
+      hevcHdr,
       maxWidth,
       maxHeight,
       maxBitrate: 200_000_000,

@@ -151,6 +151,8 @@ func watchProbeRuns(backends ...string) map[string]int {
 		}
 		runs[backend+"/playback_transcode/hevc"] = 1
 		runs[backend+"/playback_encode/hevc"] = 1
+		runs[backend+"/playback_transcode/hevc/hdr"] = 1
+		runs[backend+"/playback_encode/hevc/hdr"] = 1
 	}
 	return runs
 }
@@ -310,7 +312,8 @@ func TestAReprobeRestoresHEVCResultsWhenPlaybackStartsDuringRefresh(t *testing.T
 	startPlayback := false
 	prober.run = func(ctx context.Context, generator ffmpegGenerator, operation hwgraph.Operation,
 		work graphWorkload, directory string) error {
-		if err := run(ctx, generator, operation, work, directory); err != nil || generator.outputCodec != transcode.CodecHEVC {
+		if err := run(ctx, generator, operation, work, directory); err != nil || generator.outputCodec != transcode.CodecHEVC ||
+			generator.hdr {
 			return err
 		}
 		want := hwgraph.HEVC8K

@@ -227,6 +227,8 @@ interface VidstackVideoPlayerProps {
   offerPlayConverted?: boolean;
   /** Also offer "Colors look wrong? Play converted" (HDR sent as is). */
   offerColorFix?: boolean;
+  /** The plan's colors cannot be shown correctly here. */
+  colorWarning?: boolean;
   onPlayConverted?: (reason: DirectPlayFailureReason) => void;
   /** The caller's session for network shifts when it resolved the plan (the scene page). */
   network?: NetworkShiftSource;
@@ -341,6 +343,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   onDirectPlayFailure,
   offerPlayConverted = false,
   offerColorFix = false,
+  colorWarning = false,
   onPlayConverted,
   network,
   loopRequest,
@@ -509,14 +512,16 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   });
   // The manual escape hatches: the caller's when it resolved the plan,
   // otherwise this player's own plan (the mini player).
-  const playConverted = onPlayConverted
+  const offerStalled = onPlayConverted
     ? offerPlayConverted
-      ? onPlayConverted
-      : undefined
-    : ownsPlan && canonicalPlayback.watchDirectPlay
-      ? internalReport
-      : undefined;
+    : ownsPlan && canonicalPlayback.watchDirectPlay;
   const colorFix = onPlayConverted ? offerColorFix : canonicalPlayback.offerColorFix;
+  // The color fix also applies to a re-encoded HDR plan, so it can offer the menu alone.
+  const playConverted =
+    offerStalled || colorFix
+      ? (onPlayConverted ?? (ownsPlan ? internalReport : undefined))
+      : undefined;
+  const showColorWarning = onPlayConverted ? colorWarning : canonicalPlayback.colorWarning;
   // A replacement or seek session starts where the viewer was, not at the docked position.
   const effectiveInitialPosition =
     sceneId && canonicalPlayback.startPosition !== undefined
@@ -1582,12 +1587,24 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
                   onSaveClip={handleSaveLoop}
                 />
                 {playConverted ? (
-                  <PlayConvertedMenuItem onPlayConverted={playConverted} colorFix={colorFix} />
+                  <PlayConvertedMenuItem
+                    onPlayConverted={playConverted}
+                    colorFix={colorFix}
+                    notPlayingWell={offerStalled}
+                  />
                 ) : null}
               </>
             ),
           }}
         />
+        {showColorWarning ? (
+          <div
+            data-testid="video-color-warning"
+            className="pointer-events-none absolute start-4 top-4 z-10 max-w-[80%] rounded-md bg-noir-950/80 px-3 py-2 text-sm font-medium text-pearl-50"
+          >
+            {t`This video's colors can't be shown correctly on this device.`}
+          </div>
+        ) : null}
       </MediaPlayer>
       <style>{`
         .vr180-projection-active [data-media-provider] video,

@@ -826,3 +826,46 @@ func playbackSceneGraphFixture() storage.CanonicalSceneGraph {
 		}},
 	}
 }
+
+func TestPlaybackPlanAcceptsHEVCHDRCapabilityAndOmitsColorWarning(t *testing.T) {
+	body := strings.Replace(flatPlanRequest, `"capabilities":{`, `"capabilities":{"hevcHdr":true,`, 1)
+	response := planPlayback(t, playbackSceneGraphFixture(), playbackCapabilityStub{}, body)
+	expectPlan(t, response, "hevcHdr request", []string{`"deliveredHdrFormat"`}, []string{`colorWarning`})
+}
+
+// colorWarningPlanner is a real planner whose plans warn that colors may look wrong.
+type colorWarningPlanner struct{ httpapi.PlaybackPlanner }
+
+func (planner colorWarningPlanner) Resolve(ctx context.Context, sceneID string, request playback.Request) (playback.Plan, error) {
+	plan, err := planner.PlaybackPlanner.Resolve(ctx, sceneID, request)
+	plan.Streams.ColorWarning = true
+	return plan, err
+}
+
+func TestPlaybackPlanForwardsHEVCHDRAndSendsColorWarning(t *testing.T) {
+	graph := playbackSceneGraphFixture()
+	capture := &capturingPlanner{}
+	handler := httpapi.NewTestHandler(t, httpapi.Dependencies{
+		Identity: identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser,
+			Subject: "fixture-user", Roles: []string{"user"}}},
+		Scenes: canonicalSceneStoreStub{graph: graph}, PlaybackPlanner: capture,
+	})
+	body := strings.Replace(flatPlanRequest, `"capabilities":{`, `"capabilities":{"hevcHdr":true,`, 1)
+	handler.Routes().ServeHTTP(httptest.NewRecorder(),
+		httptest.NewRequest(http.MethodPost, "/api/v1/scenes/scene-1/playback-plans", strings.NewReader(body)))
+	if len(capture.requests) != 1 || !capture.requests[0].Capabilities.HEVCHDR {
+		t.Fatalf("requests = %+v", capture.requests)
+	}
+
+	handler = httpapi.NewTestHandler(t, httpapi.Dependencies{
+		Identity: identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser,
+			Subject: "fixture-user", Roles: []string{"user"}}},
+		Scenes: canonicalSceneStoreStub{graph: graph},
+		PlaybackPlanner: colorWarningPlanner{playback.New(canonicalSceneStoreStub{graph: graph},
+			playbackCapabilityStub{})},
+	})
+	response := httptest.NewRecorder()
+	handler.Routes().ServeHTTP(response,
+		httptest.NewRequest(http.MethodPost, "/api/v1/scenes/scene-1/playback-plans", strings.NewReader(body)))
+	expectPlan(t, response, "colorWarning plan", []string{`"colorWarning":true`}, nil)
+}

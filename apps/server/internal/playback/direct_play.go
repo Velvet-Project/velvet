@@ -123,9 +123,10 @@ func executorDeviceKey(backend, device string) string {
 // the conversion it was asked for and the input traits its rate control
 // depends on. Its key is the output codec with the source codec; the source
 // bit depth, HDR format and chroma, the output frame-rate class, tone
-// mapping and the budget's quarter-octave band (from 250 kbit/s); and the
-// output size class. One unusually tight budget, or one kind of input, so
-// never benches a different conversion on that encoder.
+// mapping and the budget's quarter-octave band (from 250 kbit/s), and a
+// Main10 encode's output HDR format; and the output size class. One
+// unusually tight budget, or one kind of input, so never benches a
+// different conversion on that encoder.
 func encodeEnvelope(streams transcode.Plan, source storage.Rendition) string {
 	fps := streams.ExpectedFrameRate
 	if fps <= 0 {
@@ -152,10 +153,15 @@ func encodeEnvelope(streams transcode.Plan, source storage.Rendition) string {
 	if budget := transcode.DeliveredBitrateLimit(streams); budget > 0 {
 		band = strconv.Itoa(int(math.Floor(4 * math.Log2(float64(budget)/250_000))))
 	}
+	traits := fmt.Sprintf("d%s|%s|c%s|fps%s|tm%d|q%s", bitDepthClass(source.BitDepth), hdrClass(source.HDRFormat),
+		chromaClass(source.ChromaSubsampling), fpsClass, toneMap, band)
+	if streams.OutputHDR != "" {
+		// A Main10 encode has its own memory; 8-bit keys stay as stored.
+		traits += "|o" + strings.ToLower(streams.OutputHDR)
+	}
 	return strings.Join([]string{
 		strings.ToLower(streams.Video.OutputCodec) + "<" + strings.ToLower(strings.TrimSpace(source.VideoCodec)),
-		fmt.Sprintf("d%s|%s|c%s|fps%s|tm%d|q%s", bitDepthClass(source.BitDepth), hdrClass(source.HDRFormat),
-			chromaClass(source.ChromaSubsampling), fpsClass, toneMap, band),
+		traits,
 		sizeBucket(streams.ExpectedWidth, streams.ExpectedHeight)}, ";")
 }
 
@@ -329,9 +335,17 @@ type blockedCopy struct {
 // renditionBlock is what the device's blocks mean for one rendition: a rejected copy, or formats not to deliver.
 func renditionBlock(blocks map[storage.DirectPlayFailureKey]blockedCopy, rendition storage.Rendition,
 	capabilities ClientCapabilities) (blockedCopy, bool, ClientCapabilities) {
-	if block, ok := blocks[DirectPlayKey(rendition)]; ok {
-		return block, true, capabilities
+	copyBlock, copyBlocked := blocks[DirectPlayKey(rendition)]
+	hdrBlock, hdrBlocked, adjusted := hdrDisplayBlock(blocks, rendition, capabilities, copyBlock.conversionReason)
+	if copyBlocked {
+		return copyBlock, true, adjusted
 	}
+	return hdrBlock, hdrBlocked, adjusted
+}
+
+// hdrDisplayBlock applies reports that change what rendition is delivered as, re-encoding it when rejectCopy is set.
+func hdrDisplayBlock(blocks map[storage.DirectPlayFailureKey]blockedCopy, rendition storage.Rendition,
+	capabilities ClientCapabilities, rejectCopy string) (blockedCopy, bool, ClientCapabilities) {
 	if hdrFormatOf(rendition) == "" {
 		return blockedCopy{}, false, capabilities
 	}
@@ -341,11 +355,17 @@ func renditionBlock(blocks map[storage.DirectPlayFailureKey]blockedCopy, renditi
 			stored = append(stored, key.ProfileLevel)
 		}
 	}
+	if len(stored) == 0 {
+		return blockedCopy{}, false, capabilities
+	}
 	slices.Sort(stored)
 	source := transcodeSource(rendition)
-	unblocked := transcode.HDRDisplayKey(source, transcode.Client{HDRFormats: capabilities.HDRFormats})
-	if unblocked == "" || transcode.HDRDisplayKey(source,
-		transcode.Client{HDRFormats: capabilities.HDRFormats, HDRBlocked: stored}) == unblocked {
+	// Keys follow the real plan, so a Main10 re-encode is keyed by the HDR it keeps.
+	client := transcodeClient(capabilities)
+	client.HDRBlocked, client.RejectVideoCopy = nil, rejectCopy
+	unblocked := transcode.HDRDisplayKey(source, client)
+	client.HDRBlocked = stored
+	if unblocked == "" || transcode.HDRDisplayKey(source, client) == unblocked {
 		return blockedCopy{}, false, capabilities
 	}
 	reason := ReasonDirectPlayFailureRemembered
@@ -404,10 +424,12 @@ func (service *Service) directPlayBlocks(ctx context.Context, graph storage.Cano
 		return nil, nil, ErrInvalidRequest
 	}
 	if failed.Reason == DirectPlayFailedHDRDisplay {
-		// What this device was sent, with the reports it already made applied.
-		_, _, current := renditionBlock(blocks, rendition, request.Capabilities)
-		format := transcode.HDRDisplayKey(transcodeSource(rendition),
-			transcode.Client{HDRFormats: current.HDRFormats, HDRBlocked: current.hdrBlocked})
+		// What this device was sent, with its HEVC proof and the reports it already made applied.
+		block, _, current := renditionBlock(blocks, rendition, request.hevc.withClasses(request.Capabilities, rendition))
+		client := transcodeClient(current)
+		// A blocked copy is re-encoded; an HDR-only block has no conversion reason.
+		client.RejectVideoCopy = block.conversionReason
+		format := transcode.HDRDisplayKey(transcodeSource(rendition), client)
 		if format == "" {
 			// Delivered as SDR: convert this session only; never stored as a failure of the source's video.
 			blocks[DirectPlayKey(rendition)] = blockedCopy{conversionReason: transcode.ReasonClientRequested,

@@ -2061,6 +2061,10 @@ export type PlaybackClientCapabilities = {
      */
     hdrFormats?: Array<string>;
     /**
+     * The client decodes HEVC Main10 and presents HDR10 and HLG from it (showing HDR or tone-mapping itself). A re-encode of an HDR file keeps HDR only for such a client; others get a tone map.
+     */
+    hevcHdr?: boolean;
+    /**
      * Largest decoded frame width the client can show smoothly for this request. 0 is unknown: the server tries direct play and bounds any conversion by the output codec's own decodable envelope.
      */
     maxWidth: number;
@@ -2282,9 +2286,13 @@ export type PlaybackStreamPlan = {
     hdrFormat: string;
     toneMapHdr: boolean;
     /**
-     * What reaches the client; hdr10 or hlg from a Dolby Vision file is its base layer.
+     * What reaches the client: hdr10 or hlg as is, as a Dolby Vision file's base layer, or kept as HEVC Main10 on a re-encode; sdr when tone-mapped or SDR.
      */
     deliveredHdrFormat: 'sdr' | 'hdr10' | 'hlg' | 'dolby_vision';
+    /**
+     * The delivered picture's colors are known to be wrong on this client; show a notice.
+     */
+    colorWarning?: boolean;
 };
 
 export type PlaybackStreamDecision = {

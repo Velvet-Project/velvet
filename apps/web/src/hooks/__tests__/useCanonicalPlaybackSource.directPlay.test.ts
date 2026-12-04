@@ -148,6 +148,48 @@ describe('useCanonicalPlaybackSource direct-play fallback', () => {
     expect(result.current.offerColorFix).toBe(false);
   });
 
+  it('offers the color fix on a re-encoded HDR plan and exposes colorWarning', async () => {
+    mocks.acquirePlaybackSession.mockImplementation(() => ({
+      ready: Promise.resolve({
+        ...plan('transcode', 'reencoded'),
+        streamPlan: {
+          video: { action: 'transcode' },
+          deliveredHdrFormat: 'hdr10',
+          colorWarning: true,
+        },
+      } as unknown as PlaybackPlan),
+      release: vi.fn(),
+    }));
+    const { result } = renderHook(() =>
+      useCanonicalPlaybackSource({
+        sceneId: 'scene',
+        renditionId: 'rendition-8k',
+        probeSource: source,
+      })
+    );
+    await waitFor(() => expect(result.current.plan?.sessionId).toBe('reencoded'));
+    expect(result.current.offerColorFix).toBe(true);
+    expect(result.current.colorWarning).toBe(true);
+    let reasked = false;
+    act(() => {
+      reasked = result.current.reportDirectPlayFailure('stalled_unverified');
+    });
+    expect(reasked).toBe(false);
+    act(() => {
+      reasked = result.current.reportDirectPlayFailure('hdr_display');
+    });
+    expect(reasked).toBe(true);
+    await waitFor(() =>
+      expect(mocks.acquirePlaybackSession).toHaveBeenLastCalledWith(
+        'scene',
+        expect.objectContaining({
+          directPlayFailed: { reason: 'hdr_display', renditionId: 'rendition-8k' },
+        }),
+        expect.anything()
+      )
+    );
+  });
+
   it('looks the source up for players that pass only the scene (VR route, mini player)', async () => {
     mocks.resolvePlaybackProbeSource.mockResolvedValue(source);
     const { result } = renderHook(() =>

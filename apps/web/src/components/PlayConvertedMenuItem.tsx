@@ -8,6 +8,8 @@ interface PlayConvertedMenuItemProps {
   onPlayConverted: (reason: DirectPlayFailureReason) => void;
   /** Also offer the HDR color fix (HDR sent to the browser as is). */
   colorFix?: boolean;
+  /** Offer "Not playing well?" (only for a copied plan; the server refuses it otherwise). */
+  notPlayingWell?: boolean;
 }
 
 /**
@@ -22,16 +24,19 @@ interface PlayConvertedMenuItemProps {
 const PlayConvertedMenuItem: React.FC<PlayConvertedMenuItemProps> = ({
   onPlayConverted,
   colorFix = false,
+  notPlayingWell = true,
 }) => (
   <DefaultMenuItem label={t`Play converted`}>
     <div className="flex flex-col gap-1 p-2 text-sm text-pearl-100">
-      <button
-        type="button"
-        onClick={() => onPlayConverted('stalled_unverified')}
-        className="vds-button w-full justify-start"
-      >
-        {t`Not playing well? Play converted`}
-      </button>
+      {notPlayingWell ? (
+        <button
+          type="button"
+          onClick={() => onPlayConverted('stalled_unverified')}
+          className="vds-button w-full justify-start"
+        >
+          {t`Not playing well? Play converted`}
+        </button>
+      ) : null}
       {colorFix ? (
         <button
           type="button"

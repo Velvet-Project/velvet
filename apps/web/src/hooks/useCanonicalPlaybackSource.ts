@@ -215,9 +215,13 @@ export function useCanonicalPlaybackSource({
    */
   const reportDirectPlayFailure = useCallback((reason: DirectPlayFailureReason): boolean => {
     const current = planRef.current;
-    if (!current || current.streamPlan?.video?.action !== 'copy' || failureRef.current) {
-      return false;
-    }
+    if (!current || failureRef.current) return false;
+    // The color fix also works on a re-encoded HDR plan; every other reason needs a copy.
+    const delivered = (current.streamPlan?.deliveredHdrFormat ?? 'sdr').toLowerCase();
+    const allowed =
+      current.streamPlan?.video?.action === 'copy' ||
+      (reason === 'hdr_display' && delivered !== 'sdr');
+    if (!allowed) return false;
     const failure = { reason, renditionId: current.rendition.id };
     failureRef.current = failure;
     setDirectPlayFailure(failure);
@@ -449,8 +453,10 @@ export function useCanonicalPlaybackSource({
     streamStart: plan?.startPositionMs ? plan.startPositionMs / 1000 : 0,
     /** Watch the player only on a copied plan not yet re-asked this session. */
     watchDirectPlay,
-    /** Offer "Colors look wrong? Play converted" while HDR is delivered; reportDirectPlayFailure('hdr_display') re-asks. */
-    offerColorFix: watchDirectPlay && delivered !== 'sdr',
+    /** Offer "Colors look wrong? Play converted" while HDR is delivered (copied or re-encoded); reportDirectPlayFailure('hdr_display') re-asks. */
+    offerColorFix: !directPlayFailure && delivered !== 'sdr',
+    /** The server knows this plan's colors cannot be shown correctly here. */
+    colorWarning: Boolean(plan?.streamPlan?.colorWarning),
     reportDirectPlayFailure,
   };
 }

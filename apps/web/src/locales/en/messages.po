@@ -1803,8 +1803,8 @@ msgstr "Axis"
 msgid "Back"
 msgstr "Back"
 
-#: src/components/VidstackVideoPlayer.tsx:1555
-#: src/components/VidstackVideoPlayer.tsx:1556
+#: src/components/VidstackVideoPlayer.tsx:1560
+#: src/components/VidstackVideoPlayer.tsx:1561
 msgid "Back 10 seconds"
 msgstr "Back 10 seconds"
 
@@ -2679,7 +2679,7 @@ msgid "Collections are unavailable on this server."
 msgstr "Collections are unavailable on this server."
 
 #: src/components/NativeVideoPlayer.tsx:679
-#: src/components/PlayConvertedMenuItem.tsx:41
+#: src/components/PlayConvertedMenuItem.tsx:46
 msgid "Colors look wrong? Play converted"
 msgstr "Colors look wrong? Play converted"
 
@@ -4059,8 +4059,8 @@ msgstr "Enter the Stash address. Velvet adds /graphql automatically."
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "Enter the username, and the 12-character code as the password"
 
-#: src/components/VidstackVideoPlayer.tsx:1447
-#: src/components/VidstackVideoPlayer.tsx:1448
+#: src/components/VidstackVideoPlayer.tsx:1452
+#: src/components/VidstackVideoPlayer.tsx:1453
 msgid "Enter VR view"
 msgstr "Enter VR view"
 
@@ -4185,8 +4185,8 @@ msgstr "Existing asset ID"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 
-#: src/components/VidstackVideoPlayer.tsx:1447
-#: src/components/VidstackVideoPlayer.tsx:1448
+#: src/components/VidstackVideoPlayer.tsx:1452
+#: src/components/VidstackVideoPlayer.tsx:1453
 msgid "Exit VR view"
 msgstr "Exit VR view"
 
@@ -4612,8 +4612,8 @@ msgstr "Forget direct-play failures"
 msgid "Format"
 msgstr "Format"
 
-#: src/components/VidstackVideoPlayer.tsx:1565
-#: src/components/VidstackVideoPlayer.tsx:1566
+#: src/components/VidstackVideoPlayer.tsx:1570
+#: src/components/VidstackVideoPlayer.tsx:1571
 msgid "Forward 10 seconds"
 msgstr "Forward 10 seconds"
 
@@ -7593,7 +7593,7 @@ msgid "Not installed. {reason}"
 msgstr "Not installed. {reason}"
 
 #: src/components/NativeVideoPlayer.tsx:670
-#: src/components/PlayConvertedMenuItem.tsx:33
+#: src/components/PlayConvertedMenuItem.tsx:37
 msgid "Not playing well? Play converted"
 msgstr "Not playing well? Play converted"
 
@@ -8309,7 +8309,7 @@ msgstr "Play a short preview when you hover over a scene."
 msgid "Play All"
 msgstr "Play All"
 
-#: src/components/PlayConvertedMenuItem.tsx:26
+#: src/components/PlayConvertedMenuItem.tsx:29
 msgid "Play converted"
 msgstr "Play converted"
 
@@ -8366,8 +8366,8 @@ msgstr "Playback delivery"
 msgid "Playback delivery statistics are not available from this server."
 msgstr "Playback delivery statistics are not available from this server."
 
-#: src/components/NativeVideoPlayer.tsx:695
-#: src/components/VidstackVideoPlayer.tsx:1645
+#: src/components/NativeVideoPlayer.tsx:703
+#: src/components/VidstackVideoPlayer.tsx:1662
 msgid "Playback interrupted"
 msgstr "Playback interrupted"
 
@@ -8997,7 +8997,7 @@ msgstr "Recommended Performers"
 
 #: src/components/NativeVideoPlayer.tsx:689
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1629
+#: src/components/VidstackVideoPlayer.tsx:1646
 msgid "Reconnecting stream…"
 msgstr "Reconnecting stream…"
 
@@ -9551,7 +9551,7 @@ msgstr "Retired Stash workflows"
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1639
+#: src/components/VidstackVideoPlayer.tsx:1656
 msgid "Retry"
 msgstr "Retry"
 
@@ -11509,7 +11509,7 @@ msgstr "The clip could not be renamed. Try again."
 msgid "The clip could not be saved. Try again."
 msgstr "The clip could not be saved. Try again."
 
-#: src/components/VidstackVideoPlayer.tsx:1646
+#: src/components/VidstackVideoPlayer.tsx:1663
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "The connection dropped while streaming. Try reconnecting the stream."
 
@@ -12229,6 +12229,11 @@ msgstr "This version is no longer listed. Refresh the catalog."
 #: src/platform/admin/pluginSourcesApi.ts:62
 msgid "This version requires a newer Velvet Server."
 msgstr "This version requires a newer Velvet Server."
+
+#: src/components/NativeVideoPlayer.tsx:697
+#: src/components/VidstackVideoPlayer.tsx:1605
+msgid "This video's colors can't be shown correctly on this device."
+msgstr "This video's colors can't be shown correctly on this device."
 
 #: src/app/pages/Search.tsx:389
 msgid "This view could not be saved in this browser."
@@ -13152,11 +13157,11 @@ msgstr "VR transcode width"
 msgid "VR view"
 msgstr "VR view"
 
-#: src/components/VidstackVideoPlayer.tsx:734
+#: src/components/VidstackVideoPlayer.tsx:739
 msgid "VR view is unavailable on this device."
 msgstr "VR view is unavailable on this device."
 
-#: src/components/VidstackVideoPlayer.tsx:735
+#: src/components/VidstackVideoPlayer.tsx:740
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "VR view is unavailable on this device. Playing the flat left-eye view."
 

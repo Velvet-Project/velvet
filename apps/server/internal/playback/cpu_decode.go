@@ -108,6 +108,10 @@ func (service *DeliveryService) hevcFits(plan transcode.Plan, executor, selector
 		return true
 	}
 	class := service.config.HEVCClass
+	if plan.OutputHDR != "" {
+		// A Main10 session needs that graph's Main10 proof; without it software tone-maps.
+		class = service.config.HEVCHDRClass
+	}
 	return class != nil &&
 		class(executor, selector, operation).Holds(plan.ExpectedWidth, plan.ExpectedHeight, plan.HEVCFrameRate())
 }

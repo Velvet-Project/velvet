@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
+	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
+	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
@@ -773,5 +775,147 @@ func TestCheckDeliveredHDR(t *testing.T) {
 		if err := checkDeliveredHDR(test.plan, test.transfer, test.dovi); (err == nil) != test.ok {
 			t.Errorf("%s: err=%v", test.name, err)
 		}
+	}
+}
+
+func TestCheckMain10Output(t *testing.T) {
+	main10 := transcode.Plan{Video: transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "hevc"}, OutputHDR: "hdr10"}
+	hlg := main10
+	hlg.OutputHDR = "hlg"
+	for _, test := range []struct {
+		name, pixelFormat, transfer string
+		plan                        transcode.Plan
+		ok                          bool
+	}{
+		{"10-bit PQ", "yuv420p10le", "smpte2084", main10, true},
+		{"p010 PQ", "p010le", "smpte2084", main10, true},
+		{"8-bit", "yuv420p", "smpte2084", main10, false},
+		{"wrong transfer", "yuv420p10le", "bt709", main10, false},
+		{"missing transfer", "yuv420p10le", "", main10, true},
+		{"HLG", "yuv420p10le", "arib-std-b67", hlg, true},
+		{"PQ for HLG", "yuv420p10le", "smpte2084", hlg, false},
+		{"sdr plan", "yuv420p", "bt709", transcode.Plan{Video: main10.Video}, true},
+	} {
+		if err := checkMain10Output(test.plan, test.pixelFormat, test.transfer); (err == nil) != test.ok {
+			t.Errorf("%s: err=%v", test.name, err)
+		}
+	}
+}
+
+// main10Plan is a 4K HDR10 conversion kept as HEVC Main10.
+func main10Plan(sourceHDR string) transcode.Plan {
+	return transcode.Plan{Intent: transcode.IntentTranscode,
+		Video:     transcode.Stream{Action: transcode.ActionTranscode, SourceCodec: "hevc", OutputCodec: "hevc"},
+		Audio:     transcode.Stream{Action: transcode.ActionOmit},
+		Subtitle:  transcode.Stream{Action: transcode.ActionOmit},
+		HDRFormat: sourceHDR, DeliveredHDRFormat: "hdr10", OutputHDR: "hdr10",
+		ExpectedWidth: 3840, ExpectedHeight: 2160, ExpectedFrameRate: 30, OutputLevel: "5.1", LevelCeiling: "5.1"}
+}
+
+// A Main10 conversion drops HDR10+ and Dolby Vision data, states its color ahead of the scale, keeps 10-bit
+// frames on every graph, and strips a Dolby Vision source's layer before decoding.
+func TestLiveMain10TranscodeKeepsTenBitHDR(t *testing.T) {
+	frameFilters := "-vf sidedata=mode=delete:type=DYNAMIC_HDR_PLUS,sidedata=mode=delete:type=DOVI_RPU_BUFFER," +
+		"sidedata=mode=delete:type=DOVI_METADATA,setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc,"
+	for _, test := range []struct {
+		name, executor, device, sourceHDR string
+		decode                            decodeSite
+		build                             hwgraph.Build
+		want, absent                      []string
+	}{
+		{"NVIDIA resident", "nvidia", "0", "hdr10", decodeOnDevice,
+			hwgraph.NewBuild([]string{"scale_cuda", "scale_npp"}, []string{"hevc_nvenc"}, nil),
+			[]string{"-hwaccel_output_format cuda", frameFilters + "scale_cuda=w='min(iw,3840)':h='min(ih,2160)':" +
+				"force_original_aspect_ratio=decrease:force_divisible_by=2:format=p010 -c:v hevc_nvenc",
+				"-profile:v main10", "-color_trc smpte2084"},
+			[]string{"format=nv12"}},
+		{"NVIDIA Dolby Vision source", "nvidia", "0", "dolby_vision", decodeOnDevice,
+			hwgraph.NewBuild([]string{"scale_cuda"}, []string{"hevc_nvenc"}, nil),
+			[]string{"format=p010 -c:v hevc_nvenc", "-tag:v hvc1 -bsf:v dovi_rpu=strip=1"}, nil},
+		{"NVIDIA memory graph", "nvidia", "0", "hdr10", decodeOnDevice,
+			hwgraph.NewBuild([]string{"scale"}, []string{"hevc_nvenc"}, nil),
+			[]string{frameFilters + "fps=30,scale=w='min(iw,3840)'", "force_divisible_by=2,format=p010le -c:v hevc_nvenc"},
+			[]string{"-hwaccel_output_format", "nv12"}},
+		{"NVIDIA with an 8-bit-only scaler", "nvidia", "0", "hdr10", decodeOnDevice,
+			hwgraph.NewBuild([]string{"scale_npp"}, []string{"hevc_nvenc"}, nil),
+			[]string{"force_divisible_by=2,format=p010le -c:v hevc_nvenc"},
+			[]string{"scale_npp", "-hwaccel_output_format", "nv12"}},
+		{"VAAPI CPU decode", "vaapi", "/dev/dri/renderD128", "hdr10", decodeOnCPU,
+			hwgraph.NewBuild([]string{"scale_vaapi"}, []string{"hevc_vaapi"}, nil),
+			[]string{"format=p010le,hwupload -c:v hevc_vaapi", "-profile:v main10"}, []string{"nv12"}},
+		{"VAAPI memory graph", "vaapi", "/dev/dri/renderD128", "hdr10", decodeOnDevice,
+			hwgraph.NewBuild([]string{"scale"}, []string{"hevc_vaapi"}, nil),
+			[]string{"format=p010le,hwupload -c:v hevc_vaapi", "-filter_hw_device velvetup"}, []string{"nv12"}},
+		{"VideoToolbox resident", "videotoolbox", "", "hdr10", decodeOnDevice,
+			hwgraph.NewBuild([]string{"scale_vt"}, []string{"hevc_videotoolbox"}, nil),
+			[]string{frameFilters + "scale_vt=", "-c:v hevc_videotoolbox", "-profile:v main10"}, []string{"nv12"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			encoded, err := json.Marshal(main10Plan(test.sourceHDR))
+			if err != nil {
+				t.Fatal(err)
+			}
+			ffmpegPath, capturePath := captureFFmpeg(t)
+			service := &DeliveryService{config: DeliveryConfig{FFmpegPath: ffmpegPath,
+				GraphBuild: func() hwgraph.Build { return test.build }}}
+			if err := service.invokeFFmpegExecutor(context.Background(), "input.mp4", t.TempDir(), storage.PlaybackSession{
+				Intent: "transcode", Executor: test.executor, ExecutorDevice: test.device, StreamPlanJSON: string(encoded),
+			}, test.executor, test.decode); err != nil {
+				t.Fatal(err)
+			}
+			command := capturedRuns(t, capturePath)[0]
+			for _, want := range test.want {
+				if !strings.Contains(command, want) {
+					t.Errorf("command lacks %q:\n%s", want, command)
+				}
+			}
+			for _, absent := range test.absent {
+				if strings.Contains(command, absent) {
+					t.Errorf("command has %q:\n%s", absent, command)
+				}
+			}
+			// The input strip is the first -bsf:v, ahead of -i, for a Dolby Vision source alone.
+			stripped := strings.Index(command, "-bsf:v dovi_rpu=strip=1") < strings.Index(command, " -i ")
+			if stripped != (test.sourceHDR == "dolby_vision") {
+				t.Errorf("%s source stripped before -i: %v\n%s", test.sourceHDR, stripped, command)
+			}
+		})
+	}
+}
+
+// A Main10 package with 8-bit frames fails validation and marks its device for Main10 alone.
+func TestMain10ValidationFailureMarksTheDevice(t *testing.T) {
+	root := t.TempDir()
+	for name, body := range map[string]string{"media.m3u8": "#EXTM3U\n#EXT-X-MAP:URI=\"init.mp4\"\n",
+		"init.mp4": "init", "segment-000000.m4s": "media"} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	probe := `{"streams":[{"codec_type":"video","codec_name":"hevc","pix_fmt":"yuv420p","color_transfer":"bt709",` +
+		`"width":3840,"height":2160}],"format":{"duration":"2.000","bit_rate":"1000"}}`
+	plan := main10Plan("hdr10")
+	plan.OutputLevel, plan.LevelCeiling, plan.ExpectedDurationMS = "", "", 2_000
+	encoded, err := json.Marshal(plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var marked []string
+	service := &DeliveryService{config: DeliveryConfig{FFprobePath: fakeFFprobe(t, "printf '%s' '"+probe+"'"),
+		Main10Failed: func(device string) { marked = append(marked, device) }}}
+	session := storage.PlaybackSession{Intent: "transcode", Executor: "nvidia", ExecutorDevice: "0",
+		StreamPlanJSON: string(encoded)}
+	if err := service.validateHLSPackage(context.Background(), root, session, 0); err == nil {
+		t.Fatal("an 8-bit Main10 package passed validation")
+	}
+	if len(marked) != 1 || marked[0] != hardwarestall.DeviceKey("nvidia", "0") {
+		t.Fatalf("marked %v", marked)
+	}
+	// A software session marks nothing.
+	marked = nil
+	session.Executor, session.ExecutorDevice = "software", ""
+	_ = service.validateHLSPackage(context.Background(), root, session, 0)
+	if len(marked) != 0 {
+		t.Fatalf("software marked %v", marked)
 	}
 }

@@ -143,3 +143,16 @@ func TestPausedDeviceKeepsTheStallThatPausedIt(t *testing.T) {
 		}
 	}
 }
+
+func TestCooldownIsTheConfiguredOne(t *testing.T) {
+	if got := New(time.Minute).Cooldown(); got != time.Minute {
+		t.Fatalf("configured cooldown %s", got)
+	}
+	if got := New(0).Cooldown(); got != DefaultCooldown {
+		t.Fatalf("default cooldown %s", got)
+	}
+	var breaker *Breaker
+	if got := breaker.Cooldown(); got != DefaultCooldown {
+		t.Fatalf("nil breaker cooldown %s", got)
+	}
+}

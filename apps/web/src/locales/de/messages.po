@@ -1803,8 +1803,8 @@ msgstr "Achse"
 msgid "Back"
 msgstr "Zurück"
 
-#: src/components/VidstackVideoPlayer.tsx:1555
-#: src/components/VidstackVideoPlayer.tsx:1556
+#: src/components/VidstackVideoPlayer.tsx:1560
+#: src/components/VidstackVideoPlayer.tsx:1561
 msgid "Back 10 seconds"
 msgstr "10 Sekunden zurück"
 
@@ -2679,7 +2679,7 @@ msgid "Collections are unavailable on this server."
 msgstr "Sammlungen sind auf diesem Server nicht verfügbar."
 
 #: src/components/NativeVideoPlayer.tsx:679
-#: src/components/PlayConvertedMenuItem.tsx:41
+#: src/components/PlayConvertedMenuItem.tsx:46
 msgid "Colors look wrong? Play converted"
 msgstr "Farben sehen falsch aus? Konvertiert abspielen"
 
@@ -4059,8 +4059,8 @@ msgstr "Geben Sie die Stash-Adresse ein. Velvet fügt /graphql automatisch hinzu
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "Geben Sie den Benutzernamen und den 12-stelligen Code als Passwort ein"
 
-#: src/components/VidstackVideoPlayer.tsx:1447
-#: src/components/VidstackVideoPlayer.tsx:1448
+#: src/components/VidstackVideoPlayer.tsx:1452
+#: src/components/VidstackVideoPlayer.tsx:1453
 msgid "Enter VR view"
 msgstr "VR-Ansicht öffnen"
 
@@ -4185,8 +4185,8 @@ msgstr "Vorhandene Asset-ID"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Vorhandene Anbieter-IDs bleiben erhalten. Wenn ThePornDB oder TMDB verbunden ist, prüft Velvet auch importierte Szenen, denen die ID dieses Dienstes fehlt."
 
-#: src/components/VidstackVideoPlayer.tsx:1447
-#: src/components/VidstackVideoPlayer.tsx:1448
+#: src/components/VidstackVideoPlayer.tsx:1452
+#: src/components/VidstackVideoPlayer.tsx:1453
 msgid "Exit VR view"
 msgstr "VR-Ansicht verlassen"
 
@@ -4612,8 +4612,8 @@ msgstr "Direktwiedergabe-Fehler vergessen"
 msgid "Format"
 msgstr "Format"
 
-#: src/components/VidstackVideoPlayer.tsx:1565
-#: src/components/VidstackVideoPlayer.tsx:1566
+#: src/components/VidstackVideoPlayer.tsx:1570
+#: src/components/VidstackVideoPlayer.tsx:1571
 msgid "Forward 10 seconds"
 msgstr "10 Sekunden vor"
 
@@ -7593,7 +7593,7 @@ msgid "Not installed. {reason}"
 msgstr "Nicht installiert. {reason}"
 
 #: src/components/NativeVideoPlayer.tsx:670
-#: src/components/PlayConvertedMenuItem.tsx:33
+#: src/components/PlayConvertedMenuItem.tsx:37
 msgid "Not playing well? Play converted"
 msgstr "Läuft nicht gut? Konvertiert abspielen"
 
@@ -8309,7 +8309,7 @@ msgstr "Spielen Sie eine kurze Vorschau ab, wenn Sie mit der Maus über eine Sze
 msgid "Play All"
 msgstr "Alle abspielen"
 
-#: src/components/PlayConvertedMenuItem.tsx:26
+#: src/components/PlayConvertedMenuItem.tsx:29
 msgid "Play converted"
 msgstr "Konvertiert abspielen"
 
@@ -8366,8 +8366,8 @@ msgstr "Wiedergabebereitstellung"
 msgid "Playback delivery statistics are not available from this server."
 msgstr "Statistiken zur Wiedergabebereitstellung sind auf diesem Server nicht verfügbar."
 
-#: src/components/NativeVideoPlayer.tsx:695
-#: src/components/VidstackVideoPlayer.tsx:1645
+#: src/components/NativeVideoPlayer.tsx:703
+#: src/components/VidstackVideoPlayer.tsx:1662
 msgid "Playback interrupted"
 msgstr "Wiedergabe unterbrochen"
 
@@ -8997,7 +8997,7 @@ msgstr "Empfohlene Darsteller"
 
 #: src/components/NativeVideoPlayer.tsx:689
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1629
+#: src/components/VidstackVideoPlayer.tsx:1646
 msgid "Reconnecting stream…"
 msgstr "Stream wird wieder verbunden…"
 
@@ -9551,7 +9551,7 @@ msgstr "Eingestellte Stash-Workflows"
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1639
+#: src/components/VidstackVideoPlayer.tsx:1656
 msgid "Retry"
 msgstr "Erneut versuchen"
 
@@ -11509,7 +11509,7 @@ msgstr "Der Clip konnte nicht umbenannt werden. Versuchen Sie es erneut."
 msgid "The clip could not be saved. Try again."
 msgstr "Der Clip konnte nicht gespeichert werden. Versuchen Sie es erneut."
 
-#: src/components/VidstackVideoPlayer.tsx:1646
+#: src/components/VidstackVideoPlayer.tsx:1663
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "Die Verbindung ist beim Streamen abgebrochen. Versuchen Sie, den Stream neu zu verbinden."
 
@@ -12229,6 +12229,11 @@ msgstr "Diese Version ist nicht mehr gelistet. Aktualisieren Sie den Katalog."
 #: src/platform/admin/pluginSourcesApi.ts:62
 msgid "This version requires a newer Velvet Server."
 msgstr "Diese Version erfordert einen neueren Velvet Server."
+
+#: src/components/NativeVideoPlayer.tsx:697
+#: src/components/VidstackVideoPlayer.tsx:1605
+msgid "This video's colors can't be shown correctly on this device."
+msgstr ""
 
 #: src/app/pages/Search.tsx:389
 msgid "This view could not be saved in this browser."
@@ -13152,11 +13157,11 @@ msgstr ""
 msgid "VR view"
 msgstr "VR-Ansicht"
 
-#: src/components/VidstackVideoPlayer.tsx:734
+#: src/components/VidstackVideoPlayer.tsx:739
 msgid "VR view is unavailable on this device."
 msgstr "Die VR-Ansicht ist auf diesem Gerät nicht verfügbar."
 
-#: src/components/VidstackVideoPlayer.tsx:735
+#: src/components/VidstackVideoPlayer.tsx:740
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "Die VR-Ansicht ist auf diesem Gerät nicht verfügbar. Die flache Ansicht des linken Auges wird abgespielt."
 

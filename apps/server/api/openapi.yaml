@@ -12421,6 +12421,11 @@ components:
           maxItems: 32
           uniqueItems: true
           items: { type: string, minLength: 1, maxLength: 80 }
+        hevcHdr:
+          type: boolean
+          description: >-
+            The client decodes HEVC Main10 and presents HDR10 and HLG from it (showing HDR or tone-mapping
+            itself). A re-encode of an HDR file keeps HDR only for such a client; others get a tone map.
         maxWidth:
           type: integer
           format: int64
@@ -12752,7 +12757,12 @@ components:
         deliveredHdrFormat:
           type: string
           enum: [sdr, hdr10, hlg, dolby_vision]
-          description: What reaches the client; hdr10 or hlg from a Dolby Vision file is its base layer.
+          description: >-
+            What reaches the client: hdr10 or hlg as is, as a Dolby Vision file's base layer, or kept as HEVC
+            Main10 on a re-encode; sdr when tone-mapped or SDR.
+        colorWarning:
+          type: boolean
+          description: The delivered picture's colors are known to be wrong on this client; show a notice.
     PlaybackStreamDecision:
       type: object
       additionalProperties: false

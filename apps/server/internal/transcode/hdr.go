@@ -102,10 +102,35 @@ func baseLayerFormat(source Source) string {
 	return ""
 }
 
+// noBaseLayer reports a Dolby Vision source whose pixels have no standard base layer (profile 5, or a known profile with compatibility 0).
+func noBaseLayer(source Source) bool {
+	return normalize(source.HDRFormat) == DolbyVision &&
+		(source.DolbyVisionProfile == 5 || source.DolbyVisionProfile > 0 && source.DolbyVisionCompatibility == 0)
+}
+
+// reencodeHDR is the format a re-encode keeps as Main10, or "" when it must tone-map.
+func reencodeHDR(source Source, client Client, rung hdrRung) string {
+	if rung.toneMap || rung.delivered == "sdr" || !client.HEVCHDR {
+		return ""
+	}
+	format := rung.delivered
+	if format == DolbyVision {
+		format = baseLayerFormat(source)
+	}
+	if (format == "hdr10" || format == "hlg") && hdrListed(client, format) {
+		return format
+	}
+	return ""
+}
+
 // HDRDisplayKey names what source is delivered to client as (hdr10, hlg, a profile key; empty for SDR).
 func HDRDisplayKey(source Source, client Client) string {
-	switch rung := resolveHDR(source, client); rung.delivered {
-	case "sdr":
+	delivered := resolveHDR(source, client).delivered
+	if plan, ok := Resolve(source, client); ok {
+		delivered = DeliveredHDR(plan)
+	}
+	switch delivered {
+	case "sdr", "":
 		return ""
 	case DolbyVision:
 		if key := DolbyVisionKey(source.DolbyVisionProfile); key != "" {
@@ -113,12 +138,13 @@ func HDRDisplayKey(source Source, client Client) string {
 		}
 		return DolbyVision
 	default:
-		return rung.delivered
+		return delivered
 	}
 }
 
 // IdentityPlan is plan as a generated asset's identity hashes it: fields an unchanged output never needed are left out.
 func IdentityPlan(plan Plan) Plan {
+	plan.ColorWarning = false // it changes no output
 	if plan.StripDolbyVision || plan.DeliveredHDRFormat == DolbyVision {
 		return plan
 	}

@@ -41,6 +41,8 @@ func NewWorkerProber(ffmpegPath, ffprobePath, scratchDir string, hardwareDevices
 		HardwareDevices:            hardwareDevices,
 		PlaybackProbeWatchInterval: pollInterval,
 		BackgroundDevice:           hwgraph.DeviceSelector{Backend: hwgraph.Software},
+		// The worker protocol carries no Main10 proof yet, so its probes would only delay readiness.
+		SkipMain10Probe: true,
 	})
 	return &WorkerProber{service: service, breaker: breaker}, nil
 }

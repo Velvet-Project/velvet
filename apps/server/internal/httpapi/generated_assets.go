@@ -388,7 +388,7 @@ func (handler *Handler) startTranscodedRendition(response http.ResponseWriter, r
 		jobservice.StartTranscodedRenditionParams{RenditionID: request.PathValue("renditionId"),
 			IdempotencyKey: body.IdempotencyKey, Client: transcode.Client{Containers: capabilities.Containers,
 				VideoCodecs: capabilities.VideoCodecs, AudioCodecs: capabilities.AudioCodecs,
-				SubtitleFormats: capabilities.SubtitleFormats, HDRFormats: capabilities.HDRFormats,
+				SubtitleFormats: capabilities.SubtitleFormats, HDRFormats: capabilities.HDRFormats, HEVCHDR: capabilities.HEVCHDR,
 				MaxWidth: capabilities.MaxWidth, MaxHeight: capabilities.MaxHeight, MaxBitrate: capabilities.MaxBitrate,
 				AllowRemux: capabilities.AllowRemux, AllowTranscode: capabilities.AllowTranscode},
 			Projections: capabilities.Projections, StereoLayouts: capabilities.StereoLayouts,

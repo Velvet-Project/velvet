@@ -1128,6 +1128,32 @@ describe('VidstackVideoPlayer', () => {
     expect(sliderValue.textContent).toBe('');
   });
 
+  it('offers the color fix alone on a re-encoded HDR plan, without "Not playing well?"', () => {
+    const onPlayConverted = vi.fn();
+    render(
+      <VidstackVideoPlayer src="/video.mp4" offerColorFix onPlayConverted={onPlayConverted} />
+    );
+    const layoutProps = mockDefaultVideoLayout.mock.calls.at(-1)?.[0] as Record<string, any>;
+    render(<>{layoutProps.slots.settingsMenuItemsEnd}</>);
+    expect(screen.queryByRole('button', { name: 'Not playing well? Play converted' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Colors look wrong? Play converted' }));
+    expect(onPlayConverted).toHaveBeenCalledWith('hdr_display');
+  });
+
+  it('shows the color notice when the plan has a color warning', () => {
+    const onPlayConverted = vi.fn();
+    const { rerender } = render(
+      <VidstackVideoPlayer src="/video.mp4" onPlayConverted={onPlayConverted} />
+    );
+    expect(screen.queryByTestId('video-color-warning')).toBeNull();
+    rerender(
+      <VidstackVideoPlayer src="/video.mp4" onPlayConverted={onPlayConverted} colorWarning />
+    );
+    expect(screen.getByTestId('video-color-warning').textContent).toBe(
+      "This video's colors can't be shown correctly on this device."
+    );
+  });
+
   it('offers "Play converted" on a direct plan, and the color fix only for HDR sent as is', () => {
     const onPlayConverted = vi.fn();
     const { rerender } = render(

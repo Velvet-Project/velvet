@@ -79,6 +79,10 @@ type Service struct {
 	cpuDecodeReady func(executor, selector string) bool
 	// hevcClass reports the HEVC size class each device proved for each playback graph.
 	hevcClass func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass
+	// hevcHDRClass reports the Main10 HDR size class each local device proved for each playback graph.
+	hevcHDRClass func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass
+	// main10 holds devices whose Main10 HDR encode failed (Main10Failed).
+	main10 main10Failures
 	// transcodeProven reports which GPUs passed their playback transcode probe.
 	transcodeProven func(executor, selector string) bool
 	// softwareVRMaxWidth sets the software VR width for Auto.
@@ -126,7 +130,10 @@ type ClientCapabilities struct {
 	PolicyTranscodeHeightAuto, PolicyVRTranscodeWidthAuto bool
 	transcodeWidth, transcodeHeight                       int64
 	AllowRemux, AllowTranscode                            bool
-	hevcClass                                             hwgraph.HEVCClass
+	// HEVCHDR is the client's hevcHdr: it decodes HEVC Main10 and presents HDR10/HLG from it.
+	HEVCHDR bool
+	// hevcClass and hevcHDRClass are the selected GPU's HEVC and Main10 proof for a rendition.
+	hevcClass, hevcHDRClass hwgraph.HEVCClass
 	// hdrBlocked is the device's "colors look wrong" formats (renditionBlock).
 	hdrBlocked []string
 }
@@ -333,10 +340,8 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 		}
 		if executor.Preferred != "software" && transcode.HEVCOutput(selected.streams) {
 			proof = service.hevcOutputOn(executor, cpuReady)
-			class := proof.classFor(selected.rendition, quarantined)
-			if streams := selected.streams; !class.Holds(streams.ExpectedWidth, streams.ExpectedHeight, streams.HEVCFrameRate()) &&
-				!asH264(graph, request, blocks, &selected) {
-				return Plan{}, ErrNoPlayableRendition
+			if err := holdHEVCProof(graph, request, blocks, &selected, proof, quarantined); err != nil {
+				return Plan{}, err
 			}
 		}
 
@@ -601,13 +606,11 @@ func collectCandidates(graph storage.CanonicalSceneGraph, request Request,
 				if request.RenditionID != "" && renditionGraph.Rendition.ID != request.RenditionID {
 					continue
 				}
-				block, blocked, renditionCapabilities := renditionBlock(blocks, renditionGraph.Rendition, request.Capabilities)
-				renditionCapabilities.transcodeWidth, renditionCapabilities.transcodeHeight = width, height
-				// A frame must have known dimensions to fit a proven HEVC class.
 				rendition := renditionGraph.Rendition
-				if request.hevc.quarantined != nil && rendition.Width > 0 && rendition.Height > 0 {
-					renditionCapabilities.hevcClass = request.hevc.classFor(rendition, request.hevc.quarantined(rendition.BlobID))
-				}
+				// Classes and size limits come first, so "colors look wrong" keys follow the real plan.
+				renditionCapabilities := request.hevc.withClasses(request.Capabilities, rendition)
+				renditionCapabilities.transcodeWidth, renditionCapabilities.transcodeHeight = width, height
+				block, blocked, renditionCapabilities := renditionBlock(blocks, rendition, renditionCapabilities)
 				intent, streams, ok := resolveIntent(rendition, renditionCapabilities, viewTranscode,
 					derivedConversionReason(presentation), block.conversionReason, networkWidth, networkHeight)
 				if !ok {
@@ -788,21 +791,27 @@ func transcodeSource(rendition storage.Rendition) transcode.Source {
 		Transfer: rendition.Colour.Transfer}
 }
 
+// transcodeClient is the planner's client from capabilities alone.
+func transcodeClient(capabilities ClientCapabilities) transcode.Client {
+	return transcode.Client{Containers: capabilities.Containers, VideoCodecs: capabilities.VideoCodecs,
+		AudioCodecs: capabilities.AudioCodecs, SubtitleFormats: capabilities.SubtitleFormats,
+		HDRFormats: capabilities.HDRFormats, MaxWidth: capabilities.MaxWidth, MaxHeight: capabilities.MaxHeight,
+		MaxBitrate: capabilities.MaxBitrate, MaxFrameRate: capabilities.MaxFrameRate,
+		MaxH264Level: capabilities.MaxH264Level, HDRBlocked: capabilities.hdrBlocked,
+		MaxHEVCLevel: capabilities.MaxHEVCLevel, HEVCClass: capabilities.hevcClass,
+		HEVCHDR: capabilities.HEVCHDR, HEVCHDRClass: capabilities.hevcHDRClass,
+		PolicyMaxWidth: capabilities.PolicyMaxWidth, PolicyMaxHeight: capabilities.PolicyMaxHeight,
+		PolicyMaxBitrate: capabilities.PolicyMaxBitrate, AllowRemux: capabilities.AllowRemux,
+		MaxTranscodeWidth: capabilities.transcodeWidth, MaxTranscodeHeight: capabilities.transcodeHeight,
+		AllowTranscode: capabilities.AllowTranscode}
+}
+
 func resolveIntent(rendition storage.Rendition, capabilities ClientCapabilities, forceTranscode bool,
 	forceReason, rejectCopy string, networkWidth, networkHeight int64) (Intent, transcode.Plan, bool) {
-	streams, ok := transcode.Resolve(transcodeSource(rendition),
-		transcode.Client{Containers: capabilities.Containers, VideoCodecs: capabilities.VideoCodecs,
-			AudioCodecs: capabilities.AudioCodecs, SubtitleFormats: capabilities.SubtitleFormats,
-			HDRFormats: capabilities.HDRFormats, MaxWidth: capabilities.MaxWidth, MaxHeight: capabilities.MaxHeight,
-			MaxBitrate: capabilities.MaxBitrate, MaxFrameRate: capabilities.MaxFrameRate,
-			MaxH264Level: capabilities.MaxH264Level, HDRBlocked: capabilities.hdrBlocked,
-			MaxHEVCLevel: capabilities.MaxHEVCLevel, HEVCClass: capabilities.hevcClass,
-			PolicyMaxWidth: capabilities.PolicyMaxWidth, PolicyMaxHeight: capabilities.PolicyMaxHeight,
-			PolicyMaxBitrate: capabilities.PolicyMaxBitrate, AllowRemux: capabilities.AllowRemux,
-			MaxTranscodeWidth: capabilities.transcodeWidth, MaxTranscodeHeight: capabilities.transcodeHeight,
-			NetworkTranscodeWidth: networkWidth, NetworkTranscodeHeight: networkHeight,
-			AllowTranscode: capabilities.AllowTranscode, ForceVideoTranscode: forceTranscode,
-			ForceVideoReason: forceReason, RejectVideoCopy: rejectCopy})
+	client := transcodeClient(capabilities)
+	client.NetworkTranscodeWidth, client.NetworkTranscodeHeight = networkWidth, networkHeight
+	client.ForceVideoTranscode, client.ForceVideoReason, client.RejectVideoCopy = forceTranscode, forceReason, rejectCopy
+	streams, ok := transcode.Resolve(transcodeSource(rendition), client)
 	if !ok {
 		// A rejection keeps its reasons, so a budget failure can be named.
 		return "", streams, false
@@ -834,6 +843,9 @@ func candidateScore(intent Intent, streams transcode.Plan, viewMode ViewMode, pr
 		score = 2_000_000
 	default:
 		score = 3_000_000
+	}
+	if streams.ColorWarning {
+		score -= 5_000_000 // a version whose colors are known to be wrong ranks below every other
 	}
 	if viewMode == ViewModeNative || viewMode == ViewModeImmersive {
 		score += 200_000

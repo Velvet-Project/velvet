@@ -2,8 +2,11 @@ package playback
 
 import (
 	"context"
+	"sync"
+	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
+	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
@@ -14,10 +17,12 @@ const ReasonHEVCOutput = "hevc_output"
 
 // hevcOutput records the chosen GPU's proof for both playback graphs.
 type hevcOutput struct {
-	executor       ExecutorPlan
-	onGPU, onCPU   hwgraph.HEVCClass
-	cpuDecodeReady bool
-	quarantined    func(blobID string) bool
+	executor     ExecutorPlan
+	onGPU, onCPU hwgraph.HEVCClass
+	// hdrOnGPU and hdrOnCPU are the same graphs' Main10 HDR proof.
+	hdrOnGPU, hdrOnCPU hwgraph.HEVCClass
+	cpuDecodeReady     bool
+	quarantined        func(blobID string) bool
 }
 
 // classFor uses the HEVC proof for the graph that would start the conversion.
@@ -31,21 +36,118 @@ func (output hevcOutput) classFor(rendition storage.Rendition, quarantined bool)
 	return output.onGPU
 }
 
+// hdrClassFor is classFor for a Main10 HDR encode.
+func (output hevcOutput) hdrClassFor(rendition storage.Rendition, quarantined bool) hwgraph.HEVCClass {
+	if quarantined && !output.cpuDecodeReady {
+		return hwgraph.HEVCNone
+	}
+	if startsOnCPU(gpuDecodeUnsupported(output.executor.Preferred, rendition), quarantined, output.cpuDecodeReady) {
+		return output.hdrOnCPU
+	}
+	return output.hdrOnGPU
+}
+
+// withClasses fills capabilities' HEVC and Main10 classes for rendition from this proof.
+func (output hevcOutput) withClasses(capabilities ClientCapabilities, rendition storage.Rendition) ClientCapabilities {
+	// A frame must have known dimensions to fit a proven HEVC class.
+	if output.quarantined != nil && rendition.Width > 0 && rendition.Height > 0 {
+		quarantined := output.quarantined(rendition.BlobID)
+		capabilities.hevcClass = output.classFor(rendition, quarantined)
+		capabilities.hevcHDRClass = output.hdrClassFor(rendition, quarantined)
+	}
+	return capabilities
+}
+
 // SetHEVCClass lets conversions be HEVC on a GPU whose HEVC probe passed.
 func (service *Service) SetHEVCClass(class func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass) {
 	service.hevcClass = class
 }
 
-// hevcOutputOn is what executor proved for HEVC.
+// SetHEVCHDRClass lets HDR conversions stay HDR as Main10 on a GPU whose Main10 probe passed.
+func (service *Service) SetHEVCHDRClass(class func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass) {
+	service.hevcHDRClass = class
+}
+
+// main10Failures are the devices whose Main10 HDR encode stalled or failed its check, by hardwarestall.DeviceKey.
+type main10Failures struct {
+	mu sync.Mutex
+	// now is the clock; nil is time.Now.
+	now   func() time.Time
+	marks map[string]main10Failure
+}
+
+// main10Failure is when a device failed, and whether the breaker counted it recovered then.
+type main10Failure struct {
+	at        time.Time
+	recovered bool
+}
+
+func (failures *main10Failures) clock() time.Time {
+	if failures.now != nil {
+		return failures.now()
+	}
+	return time.Now()
+}
+
+// mark records device's failure.
+func (failures *main10Failures) mark(device string, breaker *hardwarestall.Breaker) {
+	recovered := breaker.DeviceRecovered(device)
+	failures.mu.Lock()
+	defer failures.mu.Unlock()
+	if failures.marks == nil {
+		failures.marks = make(map[string]main10Failure)
+	}
+	failures.marks[device] = main10Failure{at: failures.clock(), recovered: recovered}
+}
+
+// held reports a marked device until its probes pass after the failure or the breaker's cooldown ends.
+func (failures *main10Failures) held(device string, breaker *hardwarestall.Breaker) bool {
+	failures.mu.Lock()
+	failure, marked := failures.marks[device]
+	failures.mu.Unlock()
+	if !marked {
+		return false
+	}
+	if failures.clock().Sub(failure.at) < breaker.Cooldown() &&
+		(failure.recovered || !breaker.DeviceRecovered(device)) {
+		return true
+	}
+	failures.mu.Lock()
+	if failures.marks[device] == failure {
+		delete(failures.marks, device)
+	}
+	failures.mu.Unlock()
+	return false
+}
+
+// Main10Class is the Main10 HDR class device proved for operation, none while its Main10 encode failed.
+func (service *Service) Main10Class(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass {
+	if service.hevcHDRClass == nil ||
+		service.main10.held(hardwarestall.DeviceKey(executor, selector), service.stall) {
+		return hwgraph.HEVCNone
+	}
+	return service.hevcHDRClass(executor, selector, operation)
+}
+
+// Main10Failed marks device (hardwarestall.DeviceKey) after its Main10 HDR encode stalled or failed its check.
+func (service *Service) Main10Failed(device string) {
+	service.main10.mark(device, service.stall)
+}
+
+// hevcOutputOn is what executor proved for HEVC and Main10 HDR.
 func (service *Service) hevcOutputOn(executor ExecutorPlan, cpuReady bool) hevcOutput {
 	if service.hevcClass == nil || executor.Preferred == "none" || executor.Preferred == "software" {
 		return hevcOutput{}
 	}
-	return hevcOutput{executor: executor,
+	output := hevcOutput{executor: executor,
 		onGPU:          service.hevcClass(executor.Preferred, executor.runtimeSelector, hwgraph.PlaybackTranscode),
 		onCPU:          service.hevcClass(executor.Preferred, executor.runtimeSelector, hwgraph.PlaybackEncode),
 		cpuDecodeReady: cpuReady,
 		quarantined:    func(blobID string) bool { return service.stall.FileExcluded(blobID) }}
+	// A device whose Main10 encode failed tone-maps until it is proven again.
+	output.hdrOnGPU = service.Main10Class(executor.Preferred, executor.runtimeSelector, hwgraph.PlaybackTranscode)
+	output.hdrOnCPU = service.Main10Class(executor.Preferred, executor.runtimeSelector, hwgraph.PlaybackEncode)
+	return output
 }
 
 // hevcOutputFor reads the proof candidates can use before the planner selects one.
@@ -90,6 +192,29 @@ func (service *Service) playbackExecutor(ctx context.Context,
 		}
 	}
 	return executor, paused
+}
+
+// holdHEVCProof keeps a selected HEVC conversion within its graph's proof, else replans it as H.264 (tone-mapping Main10).
+func holdHEVCProof(graph storage.CanonicalSceneGraph, request Request, blocks map[storage.DirectPlayFailureKey]blockedCopy,
+	selected *candidate, proof hevcOutput, quarantined bool) error {
+	streams := selected.streams
+	if streams.OutputHDR == "" {
+		if proof.classFor(selected.rendition, quarantined).Holds(streams.ExpectedWidth, streams.ExpectedHeight,
+			streams.HEVCFrameRate()) || asH264(graph, request, blocks, selected) {
+			return nil
+		}
+		return ErrNoPlayableRendition
+	}
+	// Main10 needs the selected graph's Main10 proof; without it the conversion tone-maps as H.264.
+	if proof.hdrClassFor(selected.rendition, quarantined).Holds(streams.ExpectedWidth, streams.ExpectedHeight,
+		streams.HEVCFrameRate()) || asH264(graph, request, blocks, selected) {
+		return nil
+	}
+	if !contains(request.Capabilities.VideoCodecs, transcode.CodecH264) {
+		return ErrNoPlayableRendition
+	}
+	transcode.PlanAsH264(&selected.streams, request.Capabilities.MaxH264Level, streams.HEVCFrameRate())
+	return nil
 }
 
 // asH264 replans the same rendition and replica within the client's H.264 limits.

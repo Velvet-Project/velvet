@@ -1,8 +1,11 @@
 package transcode
 
 import (
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 )
 
 func TestVideoEncoderSelectsTheSensedBackend(t *testing.T) {
@@ -142,6 +145,73 @@ func TestVideoCopyArgsStripOrTagDolbyVision(t *testing.T) {
 	} {
 		if got := strings.Join(VideoCopyArgs(test.plan), " "); got != test.want {
 			t.Errorf("%s: %q, want %q", test.name, got, test.want)
+		}
+	}
+}
+
+func TestHEVCHDROutputArgs(t *testing.T) {
+	const tail = "-color_primaries bt2020 -color_trc smpte2084 -colorspace bt2020nc -tag:v hvc1 -bsf:v dovi_rpu=strip=1"
+	for backend, want := range map[string]string{
+		"nvidia":       "-profile:v main10 -level:v 5.1 " + tail,
+		"qsv":          "-profile:v main10 -level:v 51 -tier:v main " + tail,
+		"vaapi":        "-profile:v main10 -level:v 5.1 " + tail,
+		"videotoolbox": "-profile:v main10 " + tail,
+	} {
+		if got := strings.Join(HEVCHDROutputArgs(backend, hevcTable.key("5.1"), "hdr10"), " "); got != want {
+			t.Errorf("%s: %q\nwant %q", backend, got, want)
+		}
+	}
+	if got := strings.Join(HEVCHDROutputArgs("vaapi", hevcTable.key("5.1"), "hlg"), " "); !strings.Contains(got, "-color_trc arib-std-b67") {
+		t.Errorf("hlg transfer: %q", got)
+	}
+}
+
+func TestHDRFrameFilters(t *testing.T) {
+	want := "sidedata=mode=delete:type=DYNAMIC_HDR_PLUS,sidedata=mode=delete:type=DOVI_RPU_BUFFER," +
+		"sidedata=mode=delete:type=DOVI_METADATA,setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc"
+	if got := strings.Join(HDRFrameFilters("hdr10"), ","); got != want {
+		t.Fatalf("%q\nwant %q", got, want)
+	}
+	if got := strings.Join(HDRFrameFilters("hlg"), ","); !strings.HasSuffix(got, "color_trc=arib-std-b67:colorspace=bt2020nc") {
+		t.Fatalf("hlg: %q", got)
+	}
+}
+
+func TestHDRInputArgsStripDolbyVisionBeforeDecode(t *testing.T) {
+	plan := Plan{Video: Stream{Action: ActionTranscode, SourceCodec: "hevc", OutputCodec: "hevc"}, OutputHDR: "hdr10"}
+	if got := strings.Join(HDRInputArgs(plan, "dolby_vision"), " "); got != "-bsf:v dovi_rpu=strip=1" {
+		t.Fatalf("dolby vision input %q", got)
+	}
+	if got := HDRInputArgs(plan, "hdr10"); len(got) != 0 {
+		t.Fatalf("hdr10 input %v", got)
+	}
+	if got := HDRInputArgs(Plan{Video: plan.Video}, "dolby_vision"); len(got) != 0 {
+		t.Fatalf("no Main10 output %v", got)
+	}
+}
+
+func TestLiveOutputLimitsUseMain10ForHDROutput(t *testing.T) {
+	plan := Plan{Video: Stream{Action: ActionTranscode, OutputCodec: "hevc"}, OutputHDR: "hdr10", OutputLevel: "5.1"}
+	_, arguments := LiveOutputLimitsFor(plan, "nvidia", true)
+	if !slices.Contains(arguments, "main10") || !slices.Contains(arguments, "smpte2084") {
+		t.Fatalf("Main10 HDR plan arguments %v", arguments)
+	}
+}
+
+// A GPU-decoded graph that scales on the CPU hands its Main10 encoder 10-bit frames, uploaded where the encoder needs it.
+func TestHEVCHDRMemoryFiltersUploadTenBitFrames(t *testing.T) {
+	cpuScale := hwgraph.NewBuild([]string{"scale"}, []string{"hevc_vaapi", "hevc_nvenc", "hevc_qsv"}, nil)
+	source := hwgraph.Source{Codec: "hevc", PixelFormat: "yuv420p10le"}
+	for backend, want := range map[hwgraph.Backend][]string{
+		hwgraph.VAAPI:  {"format=p010le", "hwupload"},
+		hwgraph.NVIDIA: {"format=p010le"},
+	} {
+		graph := hwgraph.PlanOutput(backend, "/dev/dri/renderD128", hwgraph.PlaybackTranscode, cpuScale, source, "hevc")
+		if graph.Decode != hwgraph.GPU || graph.Scale != hwgraph.CPU {
+			t.Fatalf("%s: graph decode %s scale %s", backend, graph.Decode, graph.Scale)
+		}
+		if got := HEVCHDRMemoryFilters(graph); !slices.Equal(got, want) {
+			t.Errorf("%s: %v, want %v", backend, got, want)
 		}
 	}
 }

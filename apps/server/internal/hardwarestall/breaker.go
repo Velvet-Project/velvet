@@ -383,6 +383,14 @@ func (breaker *Breaker) clock() time.Time {
 	return time.Now()
 }
 
+// Cooldown is how long a stall pauses a device; a nil breaker reports DefaultCooldown.
+func (breaker *Breaker) Cooldown() time.Duration {
+	if breaker == nil {
+		return DefaultCooldown
+	}
+	return breaker.cooldownDuration()
+}
+
 func (breaker *Breaker) cooldownDuration() time.Duration {
 	if breaker.cooldown > 0 {
 		return breaker.cooldown

@@ -457,6 +457,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
         onDirectPlayFailure={handleDirectPlayFailure}
         offerPlayConverted={canonicalPlayback.watchDirectPlay}
         offerColorFix={canonicalPlayback.offerColorFix}
+        colorWarning={canonicalPlayback.colorWarning}
         onPlayConverted={handleDirectPlayFailure}
         network={network}
         loopRequest={loopRequest}

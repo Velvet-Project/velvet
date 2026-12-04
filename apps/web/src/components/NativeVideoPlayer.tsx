@@ -689,6 +689,14 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
           {t`Reconnecting stream…`}
         </div>
       ) : null}
+      {canonicalPlayback.colorWarning ? (
+        <div
+          data-testid="video-color-warning"
+          className="pointer-events-none absolute start-4 top-4 z-10 max-w-[80%] rounded-md bg-noir-950/80 px-3 py-2 text-sm font-medium text-pearl-50"
+        >
+          {t`This video's colors can't be shown correctly on this device.`}
+        </div>
+      ) : null}
       {recoveryFailed ? (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/80 px-4">
           <LoadErrorState

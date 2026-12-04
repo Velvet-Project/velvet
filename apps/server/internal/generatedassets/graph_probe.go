@@ -194,8 +194,14 @@ type graphProber struct {
 	sourceDir  string
 	// hevcSources reuses the synthetic clips across devices, with hevcSource injectable in tests.
 	hevcSourceSlot chan struct{}
-	hevcSources    map[hwgraph.HEVCClass]graphWorkload
-	hevcSource     func(context.Context, hwgraph.HEVCClass) (graphWorkload, error)
+	hevcSources    map[hevcClipKey]graphWorkload
+	hevcSource     func(context.Context, hwgraph.HEVCClass, bool) (graphWorkload, error)
+}
+
+// hevcClipKey names one synthetic HEVC clip: its size class and whether it is Main10 HDR10.
+type hevcClipKey struct {
+	class hwgraph.HEVCClass
+	hdr   bool
 }
 
 func newGraphProber(ffmpegPath, ffprobePath, scratchRoot string) *graphProber {
@@ -449,7 +455,8 @@ func logCPUDecodeProbe(generator ffmpegGenerator, result GraphProbe, err error) 
 func logHEVCProbe(generator ffmpegGenerator, operation hwgraph.Operation, result GraphProbe) {
 	slog.Info("HEVC playback probe settled", "backend", hwgraph.ForHWAccel(generator.hwaccel),
 		"device", hardwarestall.DeviceKey(generator.hwaccel, generator.device), "operation", operation,
-		"size_class", result.HEVCClass.String(), "reason", result.Reason, "encode_mode", result.EncodeMode)
+		"main10", generator.hdr, "size_class", result.HEVCClass.String(), "reason", result.Reason,
+		"encode_mode", result.EncodeMode)
 }
 
 // probeEncodeModes are the encoder modes operation's graph is probed in on
@@ -527,8 +534,11 @@ func (prober *graphProber) runHEVCClasses(ctx context.Context, generator ffmpegG
 	operation hwgraph.Operation) (hwgraph.HEVCClass, error) {
 	var err error
 	for _, class := range hwgraph.HEVCClasses {
+		if generator.maxHEVCClass != hwgraph.HEVCNone && class > generator.maxHEVCClass {
+			continue
+		}
 		sourceCtx, cancel := context.WithTimeout(ctx, hevcSourceTimeout)
-		work, sourceErr := prober.hevcWorkload(sourceCtx, class)
+		work, sourceErr := prober.hevcWorkload(sourceCtx, class, generator.hdr)
 		cancel()
 		if sourceErr != nil {
 			return hwgraph.HEVCNone, sourceErr
@@ -544,10 +554,10 @@ func (prober *graphProber) runHEVCClasses(ctx context.Context, generator ffmpegG
 	return hwgraph.HEVCNone, err
 }
 
-// hevcWorkload shares one synthetic HEVC Main clip per class across probes.
-func (prober *graphProber) hevcWorkload(ctx context.Context, class hwgraph.HEVCClass) (graphWorkload, error) {
+// hevcWorkload shares one synthetic HEVC clip per class, Main or Main10 HDR10, across probes.
+func (prober *graphProber) hevcWorkload(ctx context.Context, class hwgraph.HEVCClass, hdr bool) (graphWorkload, error) {
 	if prober.hevcSource != nil {
-		return prober.hevcSource(ctx, class)
+		return prober.hevcSource(ctx, class, hdr)
 	}
 	select {
 	case prober.hevcSourceSlot <- struct{}{}:
@@ -555,7 +565,8 @@ func (prober *graphProber) hevcWorkload(ctx context.Context, class hwgraph.HEVCC
 		return graphWorkload{}, fmt.Errorf("%w: %w", errProbeSource, ctx.Err())
 	}
 	defer func() { <-prober.hevcSourceSlot }()
-	if work, made := prober.hevcSources[class]; made {
+	clip := hevcClipKey{class: class, hdr: hdr}
+	if work, made := prober.hevcSources[clip]; made {
 		return work, nil
 	}
 	directory, err := os.MkdirTemp(prober.scratch(), "velvet-hevc-probe-")
@@ -564,23 +575,39 @@ func (prober *graphProber) hevcWorkload(ctx context.Context, class hwgraph.HEVCC
 	}
 	width, height := class.Frame()
 	input := filepath.Join(directory, "probe.mp4")
-	command := mediaexec.FFmpeg(ctx, prober.ffmpegPath, "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+	encode := []string{"-pix_fmt", "yuv420p", "-x265-params", "log-level=error"}
+	if hdr {
+		encode = []string{"-pix_fmt", "yuv420p10le",
+			"-x265-params", "log-level=error:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc",
+			"-vf", "setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc"}
+	}
+	arguments := append([]string{"-nostdin", "-v", "error", "-f", "lavfi", "-i",
 		fmt.Sprintf("testsrc2=size=%dx%d:rate=%d", width, height, hwgraph.HEVCProbeFrameRate), "-frames:v",
-		strconv.Itoa(hevcProbeFrames), "-c:v", "libx265", "-preset", "ultrafast", "-x265-params", "log-level=error",
-		"-pix_fmt", "yuv420p", "-tag:v", "hvc1", "-y", input)
+		strconv.Itoa(hevcProbeFrames), "-c:v", "libx265", "-preset", "ultrafast"}, encode...)
+	command := mediaexec.FFmpeg(ctx, prober.ffmpegPath, append(arguments, "-tag:v", "hvc1", "-y", input)...)
 	if output, err := combinedOutputKillable(ctx, command); err != nil {
 		_ = os.RemoveAll(directory)
 		return graphWorkload{}, fmt.Errorf("%w: %w (%s)", errProbeSource, err, strings.TrimSpace(string(output)))
 	}
-	work := graphWorkload{input: input, layout: videoLayout{codec: transcode.CodecHEVC, pixelFormat: "yuv420p",
-		profile: "Main", width: int(width), height: int(height)}, durationMS: hevcProbeFrames * 1000 / hwgraph.HEVCProbeFrameRate,
+	work := hevcProbeWork(input, class, hdr)
+	if prober.hevcSources == nil {
+		prober.hevcSources = make(map[hevcClipKey]graphWorkload)
+	}
+	prober.hevcSources[clip] = work
+	return work, nil
+}
+
+// hevcProbeWork is the probe workload of class's synthetic clip at input, Main or Main10 HDR10.
+func hevcProbeWork(input string, class hwgraph.HEVCClass, hdr bool) graphWorkload {
+	width, height := class.Frame()
+	layout := videoLayout{codec: transcode.CodecHEVC, pixelFormat: "yuv420p", profile: "Main", width: int(width),
+		height: int(height)}
+	if hdr {
+		layout.pixelFormat, layout.profile = "yuv420p10le", "Main 10"
+	}
+	return graphWorkload{input: input, layout: layout, durationMS: hevcProbeFrames * 1000 / hwgraph.HEVCProbeFrameRate,
 		transcodeFrames: hevcProbeFrames, transcodeBoxW: width, transcodeBoxH: height, realTime: true,
 		hevcLevel: hevcProbeLevels[class], probe: true}
-	if prober.hevcSources == nil {
-		prober.hevcSources = make(map[hwgraph.HEVCClass]graphWorkload)
-	}
-	prober.hevcSources[class] = work
-	return work, nil
 }
 
 // softwarePHashReference decodes the pHash probe's frame in software.
@@ -925,6 +952,9 @@ func validateGraphOutput(ctx context.Context, generator ffmpegGenerator, operati
 		}
 		if generator.outputCodec == transcode.CodecHEVC {
 			shape.codec = transcode.CodecHEVC
+			if generator.hdr {
+				shape.profile = "Main 10"
+			}
 		}
 		return requireVideo(ctx, probe, output(graphTranscodeOutput), shape)
 	}
@@ -935,7 +965,9 @@ func validateGraphOutput(ctx context.Context, generator ffmpegGenerator, operati
 // maxHeight (exactly that with exact), with at least minFrames frames.
 type videoShape struct {
 	// codec is the stream's codec, h264 when empty.
-	codec               string
+	codec string
+	// profile, when set, is the stream's required codec profile.
+	profile             string
 	maxWidth, maxHeight int64
 	exact               bool
 	minFrames           int
@@ -950,7 +982,7 @@ func requireVideo(ctx context.Context, probePath, path string, shape videoShape)
 		return err
 	}
 	output, err := mediaexec.FFprobe(ctx, probePath, "-v", "error", "-count_frames", "-select_streams", "v",
-		"-show_entries", "stream=codec_type,codec_name,width,height,nb_read_frames", "-of", "json", path).Output()
+		"-show_entries", "stream=codec_type,codec_name,profile,width,height,nb_read_frames", "-of", "json", path).Output()
 	if err != nil {
 		return fmt.Errorf("probe %s: %w", filepath.Base(path), err)
 	}
@@ -958,6 +990,7 @@ func requireVideo(ctx context.Context, probePath, path string, shape videoShape)
 		Streams []struct {
 			CodecType string `json:"codec_type"`
 			CodecName string `json:"codec_name"`
+			Profile   string `json:"profile"`
 			Width     int64  `json:"width"`
 			Height    int64  `json:"height"`
 			Frames    string `json:"nb_read_frames"`
@@ -975,6 +1008,9 @@ func requireVideo(ctx context.Context, probePath, path string, shape videoShape)
 	codec := shape.codec
 	if codec == "" {
 		codec = "h264"
+	}
+	if shape.profile != "" && stream.Profile != shape.profile {
+		return fmt.Errorf("%s is %s profile %q; want %q", filepath.Base(path), stream.CodecName, stream.Profile, shape.profile)
 	}
 	if stream.CodecType != "video" || stream.CodecName != codec || !sized || frames < shape.minFrames {
 		return fmt.Errorf("%s is %s %dx%d with %d frames; want %s within %dx%d with at least %d", filepath.Base(path),
@@ -1116,12 +1152,18 @@ func transcodeGraphArgs(generator ffmpegGenerator, input, output string, work gr
 		arguments = append(arguments, graph.ReuploadDeviceArgs()...)
 	}
 	arguments = append(arguments, "-i", input, "-map", "0:v:0")
+	hdr := hevc && generator.hdr
 	filter := graph.TranscodeScale(boxW, boxH)
+	if hdr {
+		filter = graph.HDRScale(boxW, boxH)
+	}
 	if filter == "" {
 		filter = fmt.Sprintf("scale=w='min(iw,%d)':h='min(ih,%d)':force_original_aspect_ratio=decrease:force_divisible_by=2",
 			boxW, boxH)
 		suffix := graph.UploadFilters()
-		if hevc {
+		if hdr {
+			suffix = transcode.HEVCHDRMemoryFilters(graph)
+		} else if hevc {
 			suffix = transcode.HEVCPlaybackMemoryFilters(graph)
 		} else if graph.Decode == hwgraph.GPU {
 			suffix = transcode.HardwareFilterSuffix(string(graph.Backend))
@@ -1129,6 +1171,10 @@ func transcodeGraphArgs(generator ffmpegGenerator, input, output string, work gr
 		if len(suffix) > 0 {
 			filter += "," + strings.Join(suffix, ",")
 		}
+	}
+	if hdr {
+		// The HDR10 color goes on the frames ahead of the scale, as playback's Main10 encodes do.
+		filter = strings.Join(append(transcode.HDRFrameFilters("hdr10"), filter), ",")
 	}
 	backend := string(graph.Backend)
 	if graph.Encode != hwgraph.GPU {
@@ -1145,7 +1191,9 @@ func transcodeGraphArgs(generator ffmpegGenerator, input, output string, work gr
 	arguments = append(arguments, "-vf", filter, "-c:v", encoder)
 	arguments = append(arguments, extra...)
 	arguments = append(arguments, transcode.RateControlArgs(playbackProbeBitrate, true)...)
-	if hevc {
+	if hdr {
+		arguments = append(arguments, transcode.HEVCHDROutputArgs(backend, work.hevcLevel, "hdr10")...)
+	} else if hevc {
 		arguments = append(arguments, transcode.HEVCOutputArgs(backend, work.hevcLevel)...)
 	}
 	if work.realTime {
@@ -1290,6 +1338,21 @@ func (service *Service) hevcProbeGenerator(capability Capability, operation hwgr
 		withOutputCodec(transcode.CodecHEVC), true
 }
 
+// hevcHDRProbeGenerator is hevcProbeGenerator encoding Main10 HDR10 from the proven HEVC class down, ready once operation's HEVC probe passed; never v4l2m2m.
+func (service *Service) hevcHDRProbeGenerator(capability Capability, operation hwgraph.Operation) (ffmpegGenerator, bool) {
+	if hwgraph.Backend(capability.Backend) == hwgraph.V4L2M2M {
+		return ffmpegGenerator{}, false
+	}
+	hevc, known := service.graphProbeResultFor(capability, operation, transcode.CodecHEVC)
+	if !known || !hevc.Passed {
+		return ffmpegGenerator{}, false
+	}
+	generator, ready := service.hevcProbeGenerator(capability, operation)
+	generator = generator.withHDR()
+	generator.maxHEVCClass = hevc.HEVCClass
+	return generator, ready
+}
+
 // playbackHEVCProbe runs (sync) and reads operation's HEVC probe on capability's device.
 func (service *Service) playbackHEVCProbe(ctx context.Context, capability Capability, operation hwgraph.Operation,
 	sync bool) (GraphProbe, bool) {
@@ -1302,6 +1365,38 @@ func (service *Service) playbackHEVCProbe(ctx context.Context, capability Capabi
 		service.graphs.passed(ctx, key, generator, operation, true, false)
 	}
 	return service.graphs.cached(key)
+}
+
+// playbackHEVCHDRProbe runs (sync) and reads operation's Main10 HDR probe on capability's device.
+func (service *Service) playbackHEVCHDRProbe(ctx context.Context, capability Capability, operation hwgraph.Operation,
+	sync bool) (GraphProbe, bool) {
+	if service.graphs == nil {
+		return GraphProbe{}, false
+	}
+	_, digest := service.graphBuildDigest()
+	key := graphProbeKeyFor(digest, capability, operation, transcode.ProbeHEVCHDR)
+	if generator, ready := service.hevcHDRProbeGenerator(capability, operation); ready && sync {
+		service.graphs.passed(ctx, key, generator, operation, true, false)
+	}
+	return service.graphs.cached(key)
+}
+
+// PlaybackHEVCHDRClass reports the Main10 HDR size class proved in the device's current playback mode, never above its HEVC class.
+func (service *Service) PlaybackHEVCHDRClass(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass {
+	hevcClass := service.PlaybackHEVCClass(executor, selector, operation)
+	if hwgraph.ForHWAccel(executor) == hwgraph.V4L2M2M || hevcClass == hwgraph.HEVCNone {
+		return hwgraph.HEVCNone
+	}
+	capability, found := service.playbackDevice(executor, selector)
+	if !found {
+		return hwgraph.HEVCNone
+	}
+	result, known := service.graphProbeResultFor(capability, operation, transcode.ProbeHEVCHDR)
+	h264, h264Known := service.graphProbeResult(capability, hwgraph.PlaybackTranscode)
+	if !known || !result.Passed || !h264Known || !h264.Passed || result.EncodeMode != encodeModeID(h264.EncodeMode) {
+		return hwgraph.HEVCNone
+	}
+	return min(result.HEVCClass, hevcClass)
 }
 
 // PlaybackHEVCClass reports the HEVC size class proved in the device's current playback mode.
@@ -1558,6 +1653,9 @@ func (service *Service) probeDevice(ctx context.Context, capabilities []Capabili
 			}
 			if service.backgroundMayUse(capability, operation) {
 				service.playbackHEVCProbe(ctx, capability, operation, true)
+				if !service.config.SkipMain10Probe {
+					service.playbackHEVCHDRProbe(ctx, capability, operation, true)
+				}
 			}
 		}
 	}

@@ -100,6 +100,18 @@ playable:
 	if err := database.SetPlaybackSessionSoftwarePlan(ctx, session.ID, "not json"); !errors.Is(err, storage.ErrPlaybackSessionInvalid) {
 		t.Fatalf("recorded an invalid plan: %v", err)
 	}
+	// A tone map in place of Main10 records its plan and keeps the executor.
+	toneMapped := `{"intent":"transcode","video":{"action":"transcode","sourceCodec":"hevc","outputCodec":"hevc"},"toneMapHdr":true}`
+	if err := database.SetPlaybackSessionStreamPlan(ctx, session.ID, toneMapped); err != nil {
+		t.Fatalf("record stream plan: %v", err)
+	}
+	if recorded, err := database.GetPlaybackSession(ctx, session.ID, strings.Repeat("a", 64), false); err != nil ||
+		recorded.Executor != "software" || recorded.StreamPlanJSON != toneMapped {
+		t.Fatalf("session after the tone map = %#v, %v", recorded, err)
+	}
+	if err := database.SetPlaybackSessionStreamPlan(ctx, session.ID, "not json"); !errors.Is(err, storage.ErrPlaybackSessionInvalid) {
+		t.Fatalf("recorded an invalid stream plan: %v", err)
+	}
 	// A session that must be replaced keeps its client-visible code.
 	restart, err := database.CreatePlaybackSession(ctx, storage.CreatePlaybackSessionParams{
 		OwnerSubjectDigest: strings.Repeat("a", 64), LibraryID: library.ID, SceneID: sceneID,

@@ -88,6 +88,8 @@ type Config struct {
 	// No environment variable sets it. Every hardware pHash is still
 	// confirmed in software on its own source.
 	HardwareVerification bool
+	// SkipMain10Probe runs no Main10 HDR probes (remote workers, whose Main10 proof no server reads yet).
+	SkipMain10Probe bool
 }
 type Service struct {
 	repository Repository
@@ -272,6 +274,16 @@ type ffmpegGenerator struct {
 	encodeMode string
 	// outputCodec is the codec a playback graph encodes ("" is H.264).
 	outputCodec string
+	// hdr makes an HEVC playback graph a Main10 HDR10 encode.
+	hdr bool
+	// maxHEVCClass, when set, is the largest class an HEVC probe tries.
+	maxHEVCClass hwgraph.HEVCClass
+}
+
+// withHDR is the generator encoding its HEVC playback graphs as Main10 HDR10.
+func (generator ffmpegGenerator) withHDR() ffmpegGenerator {
+	generator.hdr = true
+	return generator
 }
 
 // withEncodeMode is the generator encoding in mode (hwgraph.EncodeModes).

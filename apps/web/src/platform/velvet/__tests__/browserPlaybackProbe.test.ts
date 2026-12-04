@@ -8,6 +8,7 @@ import {
   videoCodecDescriptor,
   videoCodecString,
   webglMaxTextureSize,
+  type DirectPlayFailureReason,
   type PlaybackProbeSource,
 } from '../browserPlayback';
 
@@ -459,30 +460,70 @@ describe('HDR probing', () => {
     expect(request.capabilities.hdrFormats).not.toContain('dolby_vision_8');
   });
 
-  it.each(['decode_error', 'no_first_frame', 'not_smooth'] as const)(
-    'lists no HDR when a %s re-ask makes the server re-encode',
-    async (reason) => {
-      answer(() => true);
-      display(true);
-      const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-        source: withHdr('hdr10'),
-        directPlayFailed: reason,
-      });
-      expect(request.capabilities.hdrFormats).toEqual([]);
-    }
-  );
+  it('sends hevcHdr only when the HEVC Main10 HDR probe passes on an HDR display', async () => {
+    answer((config) => config.video.contentType.includes('hvc1.2.4'));
+    display(true);
+    expect(
+      (await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') })).capabilities
+        .hevcHdr
+    ).toBe(true);
+    resetBrowserPlaybackProbesForTest();
+    answer((config) => config.video.contentType.includes('av01'));
+    display(true);
+    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
+    expect(request.capabilities.hevcHdr).toBe(false);
+    expect(request.capabilities.hdrFormats).toContain('hdr10');
+    expect(request.capabilities.hdrFormats).not.toContain('hevc_hdr');
+  });
 
-  it('lists no HDR when the source video itself does not decode', async () => {
+  it('never sends hevcHdr on an unknown answer or an SDR display that does not tone-map', async () => {
+    decodingInfo.mockRejectedValue(new Error('unknown'));
+    display(true);
+    const unknown = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
+    expect(unknown.capabilities.hevcHdr).toBe(false);
+    resetBrowserPlaybackProbesForTest();
+    answer(() => true);
+    asBrowser(firefox);
+    display(false);
+    const sdr = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
+    expect(sdr.capabilities.hevcHdr).toBe(false);
+  });
+
+  it('drops hevcHdr after a failed decode and keeps it on hdr_display, not_smooth, unsupported and first requests', async () => {
+    answer(() => true);
+    display(true);
+    const reask = (directPlayFailed?: DirectPlayFailureReason) =>
+      prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('hdr10'), directPlayFailed });
+    for (const reason of ['decode_error', 'no_first_frame'] as const) {
+      const request = await reask(reason);
+      expect(request.capabilities.hevcHdr, reason).toBe(false);
+      expect(request.capabilities.hdrFormats, reason).toContain('hdr10');
+    }
+    for (const reason of ['hdr_display', 'not_smooth', 'unsupported'] as const) {
+      expect((await reask(reason)).capabilities.hevcHdr, reason).toBe(true);
+    }
+    expect((await reask()).capabilities.hevcHdr).toBe(true);
+    // The browser decodes HEVC Main10 HDR, but not this file's own profile or level.
     decodingInfo.mockImplementation(async (config: DecodingConfig) =>
-      config.video.width === 8192
+      config.video.contentType.includes('avc1')
         ? { supported: false, smooth: false }
         : { supported: true, smooth: true }
     );
+    const unsupported = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
+      source: { ...flat4k, rendition: { ...flat4k.rendition, id: 'rendition-avc-hdr', hdrFormat: 'hdr10' } },
+    });
+    expect(unsupported.directPlayFailed?.reason).toBe('unsupported');
+    expect(unsupported.capabilities.hevcHdr).toBe(true);
+  });
+
+  it('keeps hdrFormats on a re-encode re-ask', async () => {
+    answer(() => true);
     display(true);
     const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-      source: withHdr('hdr10'),
+      source: withHdr(''),
+      directPlayFailed: 'decode_error',
     });
-    expect(request.capabilities.hdrFormats).toEqual([]);
+    expect(request.capabilities.hdrFormats).toContain('hdr10');
   });
 
   it('still lists formats on a direct-first request for a decodable HDR source', async () => {

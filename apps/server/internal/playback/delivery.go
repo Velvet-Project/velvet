@@ -108,6 +108,10 @@ type DeliveryConfig struct {
 	CPUDecodeReady func(executor, selector string) bool
 	// HEVCClass reports the HEVC size class each device proved for each playback graph.
 	HEVCClass func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass
+	// HEVCHDRClass reports each local device's Main10 HDR class per playback graph, none while its Main10 failed.
+	HEVCHDRClass func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass
+	// Main10Failed is told the device key of a hardware Main10 encode that stalled or failed its check.
+	Main10Failed func(device string)
 	// Remote, when set, runs playback transcodes targeted at a remote worker
 	// (or software video transcodes when remote software encoding is enabled).
 	Remote RemoteRunner
@@ -464,7 +468,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		cached = service.loadCachedPackage(ctx, key, stageRoot)
 	}
 	var packageErr error
-	softwareFallback := false
+	softwareFallback, toneMapped := false, false
 	if cached {
 		service.config.Startup.PipelineStarted(sessionID, "cached")
 	} else {
@@ -532,14 +536,14 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 					publisher.vod = newVODRunner(stageRoot, work.Session, service.config.Demand)
 				}
 			}
-			fellBack, err := service.invokeFFmpeg(ctx, input, stageRoot, work.Session, publisher)
+			packaged, fellBack, err := service.packageFFmpeg(ctx, input, stageRoot, work.Session, publisher)
 			softwareFallback = fellBack
-			// A late software fallback packaged the capped software plan; the
-			// package is validated against that plan.
-			packaged := work.Session
-			if fellBack {
-				packaged = softwareFallbackSession(work.Session)
+			if packaged.StreamPlanJSON != work.Session.StreamPlanJSON &&
+				packaged.StreamPlanJSON != softwareFallbackSession(work.Session).StreamPlanJSON {
+				// A tone map in place of Main10 on the GPU is a one-off package that no key describes; it stays.
+				toneMapped, work.Session = true, toneMapSession(work.Session)
 			}
+			// A late software fallback or a tone map packaged another plan, which the package is validated against.
 			if publisher != nil && publisher.vod != nil {
 				// An on-demand package covers the title from 0.
 				packaged.StartPositionMS = 0
@@ -590,7 +594,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		// An on-demand package from a later start covers the title from 0,
 		// which its start's key does not describe: it is not cached.
 		cacheKey := key
-		if publisher != nil && publisher.vod != nil && work.Session.StartPositionMS > 0 {
+		if toneMapped || publisher != nil && publisher.vod != nil && work.Session.StartPositionMS > 0 {
 			cacheKey = ""
 		}
 		if err := service.cacheProducedPackage(ctx, work, cacheKey, softwareFallback, stageRoot, known); err != nil {
@@ -823,6 +827,35 @@ func (service *DeliveryService) acquireDecodeSlot(ctx context.Context, session s
 // belongs to the software executor.
 func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputRoot string,
 	session storage.PlaybackSession, publishers ...*packagePublisher) (softwareFallback bool, err error) {
+	_, softwareFallback, err = service.packageFFmpeg(ctx, input, outputRoot, session, publishers...)
+	return softwareFallback, err
+}
+
+// packageFFmpeg is invokeFFmpeg returning the session packaged; a Main10 run failing unpublished tone-maps on its GPU.
+func (service *DeliveryService) packageFFmpeg(ctx context.Context, input, outputRoot string,
+	session storage.PlaybackSession, publishers ...*packagePublisher) (storage.PlaybackSession, bool, error) {
+	fellBack, err := service.runFFmpeg(ctx, input, outputRoot, session, publishers...)
+	if errors.Is(err, errToneMapInstead) {
+		if err := clearPlaybackStage(outputRoot); err != nil {
+			return session, false, err
+		}
+		var publisher *packagePublisher
+		if len(publishers) > 0 {
+			publisher = publishers[0]
+		}
+		slog.Info("a Main10 HDR encode failed; playback tone-maps on the same GPU", "executor", session.Executor)
+		session = service.beginToneMap(session, publisher)
+		fellBack, err = service.runFFmpeg(ctx, input, outputRoot, session, publishers...)
+	}
+	if fellBack {
+		return softwareFallbackSession(session), true, err
+	}
+	return session, false, err
+}
+
+// runFFmpeg is invokeFFmpeg's hardware and fallback ladder; a Main10 run failing unpublished ends errToneMapInstead.
+func (service *DeliveryService) runFFmpeg(ctx context.Context, input, outputRoot string,
+	session storage.PlaybackSession, publishers ...*packagePublisher) (softwareFallback bool, err error) {
 	var publisher *packagePublisher
 	if len(publishers) > 0 {
 		publisher = publishers[0]
@@ -873,6 +906,9 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 		var stall *hardwareStallError
 		if errors.As(err, &stall) && (stall.abandoned || stall.decodeError != nil) {
 			service.tripHardwareStall(session, stall)
+		}
+		if plannedMain10(session) {
+			return false, service.main10Failed(session, publisher, err)
 		}
 		if publisher != nil && publisher.started {
 			return false, fmt.Errorf("%w: %w", ErrRestartRequired, err)
@@ -956,6 +992,9 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 	if service.config.CapabilityResults != nil && session.CapabilityKey != "" {
 		service.config.CapabilityResults.RecordGeneratedAssetCapabilityResult(session.CapabilityKey, false)
 	}
+	if plannedMain10(session) {
+		return false, service.main10Failed(session, publisher, hardwareErr)
+	}
 	if publisher != nil && publisher.started {
 		// Viewers already have hardware segments, and a software encode
 		// cannot join them seamlessly (a new init, restarted fragment
@@ -1033,6 +1072,9 @@ func validateHLSStreamGraph(payload []byte, plan transcode.Plan, viewMode, stere
 				strings.EqualFold(stream.ColorTransfer, "arib-std-b67") || strings.Contains(stream.PixelFormat, "10")) {
 				return errors.New("HLS output retained HDR transfer after tone mapping")
 			}
+			if err := checkMain10Output(plan, stream.PixelFormat, stream.ColorTransfer); err != nil {
+				return err
+			}
 			if plan.Video.Action == transcode.ActionCopy {
 				if err := checkDeliveredHDR(plan, stream.ColorTransfer, dolbyVision); err != nil {
 					return err
@@ -1066,6 +1108,113 @@ func validateHLSStreamGraph(payload []byte, plan transcode.Plan, viewMode, stere
 		return errors.New("HLS output exceeds the requested bitrate envelope")
 	}
 	return nil
+}
+
+// errMain10Output is a Main10 HDR encode that delivered 8-bit frames or another transfer.
+var errMain10Output = errors.New("Main10 HDR output does not match its plan")
+
+// checkMain10Output holds a Main10 HDR encode to 10-bit frames and its planned transfer.
+func checkMain10Output(plan transcode.Plan, pixelFormat, transfer string) error {
+	if plan.OutputHDR == "" || plan.Video.Action != transcode.ActionTranscode {
+		return nil
+	}
+	if !strings.Contains(pixelFormat, "10") {
+		return fmt.Errorf("%w: %q frames", errMain10Output, pixelFormat)
+	}
+	transfer = strings.ToLower(transfer)
+	want := "smpte2084"
+	if plan.OutputHDR == "hlg" {
+		want = "arib-std-b67"
+	}
+	if transfer != "" && transfer != "unknown" && transfer != want {
+		return fmt.Errorf("%w: transfer %q", errMain10Output, transfer)
+	}
+	return nil
+}
+
+// plannedMain10 reports a hardware session planned as a Main10 HDR encode.
+func plannedMain10(session storage.PlaybackSession) bool {
+	plan := playbackStreamPlan(session)
+	return session.Executor != "software" && plan.OutputHDR != "" && plan.Video.Action == transcode.ActionTranscode
+}
+
+// errToneMapInstead ends a Main10 HDR run that failed before publishing, for a tone map on the same GPU.
+var errToneMapInstead = errors.New("Main10 HDR encode failed before publishing")
+
+// main10Failed holds the device's Main10 with no software or remembered path: tone map if unpublished, else restart.
+func (service *DeliveryService) main10Failed(session storage.PlaybackSession, publisher *packagePublisher,
+	err error) error {
+	service.noteMain10Failure(session, "")
+	if publisher != nil && publisher.started {
+		slog.Info("playback must restart after a Main10 HDR encode failed in a published stream", "executor", session.Executor)
+		return fmt.Errorf("%w: Main10 HDR encode failed: %w", ErrRestartRequired, err)
+	}
+	return fmt.Errorf("%w: %w", errToneMapInstead, err)
+}
+
+// toneMapSession is session with its Main10 HDR conversion turned into a tone map (transcode.ToneMapInstead).
+func toneMapSession(session storage.PlaybackSession) storage.PlaybackSession {
+	plan := playbackStreamPlan(session)
+	if plan.OutputHDR == "" {
+		return session
+	}
+	transcode.ToneMapInstead(&plan)
+	if encoded, err := json.Marshal(plan); err == nil {
+		session.StreamPlanJSON = string(encoded)
+	}
+	return session
+}
+
+// beginToneMap switches session, its publisher and its encode's viewers to the tone map and records it on their rows.
+func (service *DeliveryService) beginToneMap(session storage.PlaybackSession,
+	publisher *packagePublisher) storage.PlaybackSession {
+	toneMapped := toneMapSession(session)
+	sessions := []storage.PlaybackSession{toneMapped}
+	if publisher != nil {
+		publisher.session = toneMapped
+		if publisher.broadcast != nil {
+			for _, follower := range publisher.broadcast.markToneMapped() {
+				if follower.ID != session.ID {
+					sessions = append(sessions, follower)
+				}
+			}
+		}
+	}
+	service.recordStreamPlans(sessions...)
+	return toneMapped
+}
+
+// streamPlanRecorder is the store that can record a running session's changed stream plan.
+type streamPlanRecorder interface {
+	SetPlaybackSessionStreamPlan(ctx context.Context, sessionID, streamPlanJSON string) error
+}
+
+// recordStreamPlans records each session's stream plan on its row, where the store can.
+func (service *DeliveryService) recordStreamPlans(sessions ...storage.PlaybackSession) {
+	recorder, ok := service.repository.(streamPlanRecorder)
+	if !ok {
+		return
+	}
+	for _, session := range sessions {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		err := recorder.SetPlaybackSessionStreamPlan(ctx, session.ID, session.StreamPlanJSON)
+		cancel()
+		if err != nil && !errors.Is(err, storage.ErrPlaybackSessionInvalid) {
+			slog.Warn("playback session stream plan could not be recorded")
+		}
+	}
+}
+
+// noteMain10Failure tells the planner that session's device failed a Main10 HDR encode.
+func (service *DeliveryService) noteMain10Failure(session storage.PlaybackSession, device string) {
+	if service.config.Main10Failed == nil || session.Executor == "software" ||
+		playbackStreamPlan(session).OutputHDR == "" {
+		return
+	}
+	if device == "" {
+		device = hardwarestall.DeviceKey(session.Executor, session.ExecutorDevice)
+	}
+	service.config.Main10Failed(device)
 }
 
 // checkDeliveredHDR holds a copied stream to its planned HDR rung.
@@ -1127,7 +1276,11 @@ func (service *DeliveryService) validateHLSPackage(ctx context.Context, root str
 		}
 		dolbyVision = strings.Contains(strings.ToLower(string(sideData)), "dovi")
 	}
-	return validateHLSStreamGraph(output, plan, session.ViewMode, session.StereoLayout, probeDuration, dolbyVision)
+	err = validateHLSStreamGraph(output, plan, session.ViewMode, session.StereoLayout, probeDuration, dolbyVision)
+	if errors.Is(err, errMain10Output) {
+		service.noteMain10Failure(session, "")
+	}
+	return err
 }
 
 // invokeFFmpegExecutor packages session with executor into outputRoot.
@@ -1199,15 +1352,18 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 		}
 
 		// Keep decoded frames on the GPU when the graph and output filters allow it.
+		main10 := plan.OutputHDR != "" && videoTranscode
 		graph := service.playbackGraph(executor, deviceSelector, plan.Video.SourceCodec, plan.Video.OutputCodec, decode,
-			view.SourceWidth(), view.SourceHeight())
+			view.SourceWidth(), view.SourceHeight(), main10)
 		gpuScale := graph.Resident() && videoTranscode &&
 			!derived && !plan.ToneMapHDR &&
-			plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0
+			plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0 &&
+			(!main10 || graph.HDRScale(plan.ExpectedWidth, plan.ExpectedHeight) != "")
 		// A derived 2D view crops (and shrinks) its region on the GPU, so only
 		// that region is copied off for the CPU projection.
+		// A Main10 view crops on the CPU: the GPU copy-off is 8-bit.
 		viewCrop := ""
-		if derived && !plan.ToneMapHDR && plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0 {
+		if derived && !plan.ToneMapHDR && !main10 && plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0 {
 			viewCrop = graph.EyeCrop(view.Region, view.ScaledWidth, view.ScaledHeight)
 		}
 		gpuFrames := gpuScale || executor == "vaapi"
@@ -1246,6 +1402,10 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 			// below keeps the source timestamps, so segments carry scene time.
 			arguments = append(arguments, "-ss", startSeconds(startMS))
 		}
+		if main10 {
+			// Before -i: a Dolby Vision source's layer is stripped before it is decoded.
+			arguments = append(arguments, transcode.HDRInputArgs(plan, plan.HDRFormat)...)
+		}
 		arguments = append(arguments, "-i", ffmpegInput, "-map", "0:v:0")
 		if plan.Audio.Action != transcode.ActionOmit {
 			arguments = append(arguments, "-map", "0:a:0")
@@ -1258,6 +1418,10 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 			}
 		} else {
 			filters := make([]string, 0, 2)
+			if main10 {
+				// Ahead of the scale, on hardware frames too: no HDR10+ or Dolby Vision data, and the output's color.
+				filters = append(filters, transcode.HDRFrameFilters(plan.OutputHDR)...)
+			}
 			filters = append(filters, deliveryLimitFilters(plan, executor, gpuFrames)...)
 			if viewCrop != "" {
 				filters = append(filters, viewCrop)
@@ -1274,7 +1438,9 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 			if plan.ToneMapHDR {
 				filters = append(filters, transcode.HDRToneMapFilter())
 			}
-			if gpuScale {
+			if gpuScale && main10 {
+				filters = append(filters, graph.HDRScale(plan.ExpectedWidth, plan.ExpectedHeight))
+			} else if gpuScale {
 				filters = append(filters, graph.TranscodeScale(plan.ExpectedWidth, plan.ExpectedHeight))
 			} else {
 				if session.ViewMode == string(ViewModeDerived2D) && plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0 {
@@ -1287,7 +1453,9 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 					filters = append(filters, fmt.Sprintf("scale=w='min(iw,%d)':h='min(ih,%d)':force_original_aspect_ratio=decrease:force_divisible_by=2",
 						plan.ExpectedWidth, plan.ExpectedHeight))
 				}
-				if transcode.HEVCOutput(plan) {
+				if main10 {
+					filters = append(filters, transcode.HEVCHDRMemoryFilters(graph)...)
+				} else if transcode.HEVCOutput(plan) {
 					filters = append(filters, transcode.HEVCPlaybackMemoryFilters(graph)...)
 				} else if cpuDecode {
 					filters = append(filters, graph.UploadFilters()...)
@@ -1419,7 +1587,7 @@ func (service *DeliveryService) encodeMode(executor, device string) string {
 // playbackGraph is a live transcode's graph on executor's device, from the
 // backend graph table (hwgraph PlaybackTranscode) and this host's build.
 func (service *DeliveryService) playbackGraph(executor, device, sourceCodec, outputCodec string, decode decodeSite,
-	sourceWidth, sourceHeight int64) hwgraph.Graph {
+	sourceWidth, sourceHeight int64, tenBit bool) hwgraph.Graph {
 	build := hwgraph.AnyBuild
 	if service.config.GraphBuild != nil {
 		build = service.config.GraphBuild()
@@ -1428,8 +1596,12 @@ func (service *DeliveryService) playbackGraph(executor, device, sourceCodec, out
 	if decode == decodeOnCPU {
 		operation = hwgraph.PlaybackEncode
 	}
-	return hwgraph.PlanOutput(hwgraph.ForHWAccel(executor), device, operation, build,
-		hwgraph.Source{Codec: strings.ToLower(strings.TrimSpace(sourceCodec)), Width: sourceWidth, Height: sourceHeight}, outputCodec)
+	source := hwgraph.Source{Codec: strings.ToLower(strings.TrimSpace(sourceCodec)), Width: sourceWidth, Height: sourceHeight}
+	if tenBit {
+		// A Main10 encode's source is 10-bit: no 8-bit-only GPU scaler, and 10-bit copies off the device.
+		source.PixelFormat = "yuv420p10le"
+	}
+	return hwgraph.PlanOutput(hwgraph.ForHWAccel(executor), device, operation, build, source, outputCodec)
 }
 
 func playbackStreamPlan(session storage.PlaybackSession) transcode.Plan {

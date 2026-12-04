@@ -228,7 +228,8 @@ func (service *Service) refreshDevice(ctx context.Context, key string, capabilit
 		capability Capability
 		operation  hwgraph.Operation
 		key        string
-		codec      string
+		// codec is "" for the H.264 graphs, else the HEVC or Main10 probe key.
+		codec string
 	}
 	var graphs []graph
 	var keys []string
@@ -251,6 +252,13 @@ func (service *Service) refreshDevice(ctx context.Context, key string, capabilit
 			probeKey := graphProbeKeyFor(digest, capability, operation, transcode.CodecHEVC)
 			graphs = append(graphs, graph{capability: capability, operation: operation, key: probeKey,
 				codec: transcode.CodecHEVC})
+			if service.config.SkipMain10Probe {
+				continue
+			}
+			// Main10 right after its HEVC probe, which it requires.
+			hdrKey := graphProbeKeyFor(digest, capability, operation, transcode.ProbeHEVCHDR)
+			graphs = append(graphs, graph{capability: capability, operation: operation, key: hdrKey,
+				codec: transcode.ProbeHEVCHDR})
 		}
 	}
 	for _, graph := range graphs {
@@ -267,17 +275,19 @@ func (service *Service) refreshDevice(ctx context.Context, key string, capabilit
 			break
 		}
 		generator := service.probeGenerator(graph.capability, graph.operation)
-		if graph.codec == transcode.CodecHEVC {
+		if graph.codec != "" {
 			hevcGenerator, ready := service.hevcProbeGenerator(graph.capability, graph.operation)
+			if graph.codec == transcode.ProbeHEVCHDR {
+				hevcGenerator, ready = service.hevcHDRProbeGenerator(graph.capability, graph.operation)
+			}
 			if !ready {
 				skippedHEVC = append(skippedHEVC, graph.key)
 				continue
 			}
 			generator = hevcGenerator
 		}
-		// An HEVC probe that records nothing keeps its old result; HEVC never decides health.
-		if _, recorded := prober.probe(ctx, graph.key, generator, graph.operation); !recorded &&
-			graph.codec != transcode.CodecHEVC {
+		// An HEVC or Main10 probe that records nothing keeps its old result; neither decides health.
+		if _, recorded := prober.probe(ctx, graph.key, generator, graph.operation); !recorded && graph.codec == "" {
 			keepPrevious = true
 		}
 	}
@@ -290,7 +300,7 @@ func (service *Service) refreshDevice(ctx context.Context, key string, capabilit
 		prober.replaceDevice(skippedHEVC, nil)
 	}
 	for _, graph := range graphs {
-		if !probeChecksDevice(graph.operation) || graph.codec == transcode.CodecHEVC {
+		if !probeChecksDevice(graph.operation) || graph.codec != "" {
 			continue
 		}
 		probed++

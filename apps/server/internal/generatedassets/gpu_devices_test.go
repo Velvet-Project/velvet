@@ -77,7 +77,7 @@ func (fake *fakeProber) install(t *testing.T, service *Service) *graphProber {
 	t.Helper()
 	prober := newGraphProber("ffmpeg", "ffprobe", t.TempDir())
 	prober.sourceDir = t.TempDir() // the one-frame clip is "made"
-	prober.hevcSource = func(_ context.Context, class hwgraph.HEVCClass) (graphWorkload, error) {
+	prober.hevcSource = func(_ context.Context, class hwgraph.HEVCClass, _ bool) (graphWorkload, error) {
 		width, height := class.Frame()
 		return graphWorkload{transcodeBoxW: width, transcodeBoxH: height, probe: true}, nil
 	}
@@ -92,6 +92,9 @@ func (fake *fakeProber) install(t *testing.T, service *Service) *graphProber {
 		key := string(hwgraph.ForHWAccel(generator.hwaccel)) + "/" + string(operation)
 		if generator.outputCodec == transcode.CodecHEVC {
 			key += "/" + transcode.CodecHEVC
+		}
+		if generator.hdr {
+			key += "/hdr"
 		}
 		fake.mu.Lock()
 		defer fake.mu.Unlock()

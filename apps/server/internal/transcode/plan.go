@@ -57,6 +57,9 @@ const (
 	CodecHEVC = "hevc"
 )
 
+// ProbeHEVCHDR keys a device's Main10 HDR capability probe; it is never an output codec.
+const ProbeHEVCHDR = "hevc_hdr"
+
 // DecisionReason reports whether code explains why a plan is not direct, as
 // opposed to a code that only describes the chosen path.
 func DecisionReason(code string) bool {
@@ -117,7 +120,11 @@ type Client struct {
 	// MaxHEVCLevel bounds HEVC copies and conversions to the client's Main-tier level times 10; below 10 leaves copies unrestricted and defaults conversions to 5.1.
 	MaxHEVCLevel int64
 	// HEVCClass limits HEVC output to the GPU's proven size class.
-	HEVCClass                  hwgraph.HEVCClass
+	HEVCClass hwgraph.HEVCClass
+	// HEVCHDR is the client's hevcHdr: it decodes HEVC Main10 and presents HDR10/HLG from it.
+	HEVCHDR bool
+	// HEVCHDRClass is the largest frame the selected local GPU proved it encodes as HEVC Main10 in real time.
+	HEVCHDRClass               hwgraph.HEVCClass
 	AllowRemux, AllowTranscode bool
 	// HDRBlocked lists formats this device reported as "colors look wrong"; they are never delivered.
 	HDRBlocked []string
@@ -148,6 +155,10 @@ type Plan struct {
 	ToneMapHDR bool   `json:"toneMapHdr"`
 	// DeliveredHDRFormat is what reaches the client: hdr10, hlg, dolby_vision or sdr.
 	DeliveredHDRFormat string `json:"deliveredHdrFormat,omitempty"`
+	// OutputHDR is the Main10 HDR format a re-encode keeps (hdr10 or hlg); empty for SDR output.
+	OutputHDR string `json:"outputHdr,omitempty"`
+	// ColorWarning means the delivered picture's colors are known to be wrong (Dolby Vision without a base layer).
+	ColorWarning bool `json:"colorWarning,omitempty"`
 	// StripDolbyVision copies the video without its Dolby Vision layer, so the base layer plays.
 	StripDolbyVision bool `json:"stripDolbyVision,omitempty"`
 	// DolbyVisionProfile and DolbyVisionCompatibility pick the copy's filters and sample entry.
@@ -330,11 +341,26 @@ func Resolve(source Source, client Client) (Plan, bool) {
 		videoReasons = append(videoReasons, budgetReason(client))
 		videoCompatible = false
 	}
-	if hdr.strip && !videoCompatible {
-		// A re-encode cannot strip: tone-map as before.
-		hdr = hdrRung{delivered: "sdr", toneMap: true}
-		plan.DeliveredHDRFormat, plan.ToneMapHDR = hdr.delivered, true
-		videoReasons = append(videoReasons, ReasonHDRUnsupported, "hdr_tone_map_required")
+	keepHDR := ""
+	if !videoCompatible && !hdr.toneMap && hdr.delivered != "sdr" {
+		// A re-encode keeps HDR only as Main10 on a proven GPU, else it tone-maps; never 8-bit with HDR tags.
+		keepHDR = reencodeHDR(source, client, hdr)
+		switch {
+		case normalize(source.HDRFormat) == DolbyVision && baseLayerFormat(source) == "sdr":
+			// An SDR base layer is re-encoded as SDR whatever the client lists; tone-mapping it would distort it.
+			hdr = hdrRung{delivered: "sdr"}
+		case keepHDR == "" || client.HEVCHDRClass == hwgraph.HEVCNone || !contains(client.VideoCodecs, CodecHEVC):
+			keepHDR = ""
+			hdr = hdrRung{delivered: "sdr", toneMap: true}
+			plan.ToneMapHDR = true
+			videoReasons = append(videoReasons, ReasonHDRUnsupported, "hdr_tone_map_required")
+		default:
+			hdr = hdrRung{delivered: keepHDR}
+		}
+		plan.DeliveredHDRFormat = hdr.delivered
+	}
+	if hdr.toneMap && noBaseLayer(source) {
+		plan.ColorWarning = true
 	}
 	if hdr.strip && videoCompatible {
 		// Copied video drops its Dolby Vision layer on every path, even when only audio converts.
@@ -378,6 +404,10 @@ func Resolve(source Source, client Client) (Plan, bool) {
 		outputCodec := preferredVideoCodec(client.VideoCodecs)
 		if client.HEVCClass != hwgraph.HEVCNone && contains(client.VideoCodecs, CodecHEVC) {
 			outputCodec = CodecHEVC
+		}
+		if keepHDR != "" {
+			outputCodec = CodecHEVC
+			plan.OutputHDR = keepHDR
 		}
 		if outputCodec == "" {
 			return Plan{}, false
@@ -491,7 +521,11 @@ func fitConversionCodec(plan *Plan, client Client, frameRate float64) {
 		if frameRate > 0 {
 			plan.SourceFrameRate = frameRate
 		}
-		fitHEVCClass(plan, client.HEVCClass)
+		class := client.HEVCClass
+		if plan.OutputHDR != "" {
+			class = client.HEVCHDRClass
+		}
+		fitHEVCClass(plan, class)
 		ceiling := hevcTable.ceilingFor(client.MaxHEVCLevel)
 		hevcTable.fit(plan, ceiling, outputFrameRate(*plan, frameRate))
 		plan.LevelCeiling = hevcTable.levels[ceiling].name
@@ -841,11 +875,26 @@ func HEVCOutput(plan Plan) bool {
 	return plan.Video.Action == ActionTranscode && normalize(plan.Video.OutputCodec) == CodecHEVC
 }
 
+// ToneMapInstead turns a Main10 HDR conversion into an 8-bit tone map of the same size and codec.
+func ToneMapInstead(plan *Plan) {
+	if plan == nil || plan.OutputHDR == "" {
+		return
+	}
+	plan.OutputHDR, plan.ToneMapHDR, plan.DeliveredHDRFormat = "", true, "sdr"
+	for _, reason := range []string{ReasonHDRUnsupported, "hdr_tone_map_required"} {
+		if !contains(plan.ReasonCodes, reason) {
+			plan.ReasonCodes = append(plan.ReasonCodes, reason)
+		}
+	}
+}
+
 // PlanAsH264 fits the fallback conversion within the H.264 maxLevel (level_idc).
 func PlanAsH264(plan *Plan, maxLevel int64, sourceFrameRate float64) {
 	if plan == nil || !HEVCOutput(*plan) {
 		return
 	}
+	// H.264 cannot carry this HDR: the fallback tone-maps.
+	ToneMapInstead(plan)
 	ceiling := h264Table.ceilingFor(maxLevel)
 	plan.Video.OutputCodec = CodecH264
 	plan.SourceFrameRate = 0
@@ -907,7 +956,11 @@ func LiveOutputLimitsFor(plan Plan, backend string, gpuFrames bool) (string, []s
 		}
 	}
 	if HEVCOutput(plan) {
-		return filter, append(arguments, HEVCOutputArgs(backend, hevcTable.key(plan.OutputLevel))...)
+		key := hevcTable.key(plan.OutputLevel)
+		if plan.OutputHDR != "" {
+			return filter, append(arguments, HEVCHDROutputArgs(backend, key, plan.OutputHDR)...)
+		}
+		return filter, append(arguments, HEVCOutputArgs(backend, key)...)
 	}
 	key := h264Table.key(plan.OutputLevel)
 	if normalize(plan.Video.OutputCodec) != CodecH264 || key == 0 {
@@ -1002,6 +1055,21 @@ func HEVCOutputArgs(backend string, key int64) []string {
 		arguments = append(arguments, "-tier:v", "main")
 	}
 	return append(arguments, "-tag:v", "hvc1")
+}
+
+// HEVCHDROutputArgs are HEVCOutputArgs for a Main10 HDR10 or HLG encode.
+func HEVCHDROutputArgs(backend string, key int64, format string) []string {
+	backend = normalize(backend)
+	arguments := []string{"-profile:v", "main10"}
+	if level, ok := HEVCLevelArgument(backend, key); ok && level != "" {
+		arguments = append(arguments, "-level:v", level)
+	}
+	if backend == "qsv" {
+		arguments = append(arguments, "-tier:v", "main")
+	}
+	arguments = append(arguments, "-color_primaries", "bt2020", "-color_trc", hdrTransfer(format), "-colorspace", "bt2020nc", "-tag:v", "hvc1")
+	// No encoder may add a Dolby Vision layer (hevc_videotoolbox does for HLG).
+	return append(arguments, "-bsf:v", "dovi_rpu=strip=1")
 }
 
 // FitHardwareLevel fits H.264 to the hardware encoder and checks level support for HEVC.
