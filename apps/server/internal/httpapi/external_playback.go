@@ -169,6 +169,8 @@ func (handler *Handler) createExternalPlayback(response http.ResponseWriter, req
 		writeAPIError(response, request, 400, "invalid_request", "The external playback request is invalid.")
 		return
 	}
+	// Clients from before the plugin ID move name the target by its legacy ID.
+	input.TargetID = handler.resolvePluginID(request.Context(), input.TargetID)
 	items, err := handler.externalTargets(request)
 	if err != nil {
 		writeAPIError(response, request, 503, "external_player_unavailable", "External playback is unavailable.")

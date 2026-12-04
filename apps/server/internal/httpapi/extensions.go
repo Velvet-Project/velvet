@@ -564,12 +564,17 @@ func extensionAPIError(err error) apiError {
 // names the plugin's current ID unless an installation still has the
 // legacy one, so clients from before the move keep working.
 func (handler *Handler) extensionPathID(request *http.Request) string {
-	id := request.PathValue("extensionId")
+	return handler.resolvePluginID(request.Context(), request.PathValue("extensionId"))
+}
+
+// resolvePluginID is the installed plugin a client's plugin ID names, as
+// extensionPathID resolves it.
+func (handler *Handler) resolvePluginID(ctx context.Context, id string) string {
 	moved, legacy := pluginid.Canonical(id)
 	if !legacy || handler.extensions == nil {
 		return id
 	}
-	items, err := handler.extensions.List(request.Context())
+	items, err := handler.extensions.List(ctx)
 	if err != nil {
 		return moved
 	}
