@@ -12,7 +12,7 @@ import { listCanonicalScenes, type CanonicalSceneListOptions } from '../velvet/c
 import { defineAdminMutation } from './adminMutation';
 import { refreshOperationalJobs } from './jobsQueries';
 import { refreshCatalogEntity } from './catalogEntitiesQueries';
-import { refreshSceneArtwork } from './generatedAssetsQueries';
+import { refreshSceneArtwork } from '../velvet/catalogArtworkQueries';
 import {
   MetadataImportError,
   metadataImportProblem,

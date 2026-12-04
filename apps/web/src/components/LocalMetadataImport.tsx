@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { importLocalMetadata, type LocalMetadataResult } from '../platform/admin/localMetadataApi';
-import { refreshSceneArtwork } from '../platform/admin/generatedAssetsQueries';
+import { refreshSceneArtwork } from '../platform/velvet/catalogArtworkQueries';
 import { VelvetSdkError } from '../platform/velvet/sdkTransport';
 
 export default function LocalMetadataImport({

@@ -19,7 +19,7 @@ import {
   type SeekAssetGenerationRequest,
 } from '../platform/velvet/generatedAssetsSdk';
 import { queryKeys } from '../platform/query/keys';
-import { refreshSceneArtwork, sceneCoverTarget } from '../platform/admin/generatedAssetsQueries';
+import { refreshSceneArtwork, sceneCoverTarget } from '../platform/velvet/catalogArtworkQueries';
 import { processingMonitorQuery } from '../platform/admin/processingControl';
 
 const isProcessing = (status?: string): boolean => status === 'pending' || status === 'running';

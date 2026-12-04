@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import SceneGenerationPanel from '../SceneGenerationPanel';
 import type { CanonicalScene } from '../../platform/velvet/canonicalScenesSdk';
 import { queryKeys } from '../../platform/query/keys';
-import { sceneCoverTarget } from '../../platform/admin/generatedAssetsQueries';
+import { sceneCoverTarget } from '../../platform/velvet/catalogArtworkQueries';
 
 afterEach(() => {
   vi.restoreAllMocks();

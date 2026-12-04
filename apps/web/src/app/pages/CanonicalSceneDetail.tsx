@@ -100,7 +100,7 @@ import {
   catalogArtworkQuery,
   refreshSceneArtwork,
   sceneCoverTarget,
-} from '../../platform/admin/generatedAssetsQueries';
+} from '../../platform/velvet/catalogArtworkQueries';
 import {
   canonicalSceneQueryOptions,
   findCachedSceneListItem,

@@ -11,7 +11,7 @@ import {
 import PolicyImage from './PolicyImage';
 import ArtworkFramingEditor from './ArtworkFramingEditor';
 import { queryKeys } from '../platform/query/keys';
-import { refreshSceneArtwork, sceneCoverTarget } from '../platform/admin/generatedAssetsQueries';
+import { refreshSceneArtwork, sceneCoverTarget } from '../platform/velvet/catalogArtworkQueries';
 
 export default function SceneArtworkPicker({
   libraryId,

@@ -11,11 +11,11 @@ import type {
 } from '../../../platform/velvet/generatedAssetsSdk';
 import { useAdminMutation } from '../../../platform/admin/adminMutation';
 import {
-  catalogArtworkQuery,
   generateCatalogArtworkMutation,
   resetCatalogArtworkMutation,
   selectCatalogArtworkMutation,
 } from '../../../platform/admin/generatedAssetsQueries';
+import { catalogArtworkQuery } from '../../../platform/velvet/catalogArtworkQueries';
 
 interface ArtworkLifecycleAdminProps {
   libraryId: string;
