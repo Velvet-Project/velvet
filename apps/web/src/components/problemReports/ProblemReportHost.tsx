@@ -3,12 +3,17 @@ import type { QueryClient } from '@tanstack/react-query';
 import { queryClient as appQueryClient } from '../../platform/query/client';
 import {
   OPEN_PROBLEM_REPORT_EVENT,
+  loadScreenshot,
   type OpenProblemReportDetail,
 } from '../../modules/diagnostics/openProblemReport';
 import { onProblemReportAccountRetired } from '../../modules/diagnostics/problemReportAccount';
 import { PROBLEM_REPORT_QUERY_ROOTS } from '../../platform/query/keys';
 
-const ProblemReportDialog = React.lazy(() => import('./ProblemReportDialog'));
+const ProblemReportDialog = React.lazy(() => {
+  // Fetched in parallel, so the screenshot the sheet takes on open does not wait for it.
+  loadScreenshot().catch(() => undefined);
+  return import('./ProblemReportDialog');
+});
 
 /**
  * Mounts the problem report sheet when something asks for it. It renders nothing

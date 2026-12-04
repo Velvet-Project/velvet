@@ -116,3 +116,6 @@ export function resetProblemReportStatus(): void {
 }
 
 onProblemReportAccountRetired(resetProblemReportStatus);
+
+/** The screenshot code: its own chunk, which the host fetches beside the sheet's. */
+export const loadScreenshot = () => import('./screenshot');

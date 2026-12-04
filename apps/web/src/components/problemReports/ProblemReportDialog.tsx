@@ -20,6 +20,7 @@ import {
 } from '../../modules/user-data/accountState';
 import { readDiscreetMode } from '../../modules/discreet/discreetMode';
 import {
+  loadScreenshot,
   useProblemReportStatus,
   type ProblemReportOrigin,
 } from '../../modules/diagnostics/openProblemReport';
@@ -31,7 +32,7 @@ import {
   type ReportPartName,
   type TextPartName,
 } from '../../modules/diagnostics/reportParts';
-import { capturePageScreenshot } from '../../modules/diagnostics/screenshot';
+import type { ScreenshotResult } from '../../modules/diagnostics/screenshot';
 
 const MAX_DESCRIPTION = 2000;
 
@@ -137,24 +138,28 @@ const ProblemReportDialog: React.FC<ProblemReportDialogProps> = ({ origin, accou
   useEffect(() => {
     if (!selected.screenshot || screenshot.status !== 'idle') return;
     setScreenshot({ status: 'capturing' });
-    void capturePageScreenshot().then((result) => {
-      // A sheet closed meanwhile (an account change) keeps no screenshot.
-      if (!mounted.current) return;
-      if (result.status !== 'captured') {
-        setScreenshot({ status: 'unsupported' });
-        setSelected((current) => ({ ...current, screenshot: false }));
-        return;
-      }
-      const url = URL.createObjectURL(result.blob);
-      screenshotUrl.current = url;
-      setScreenshot({
-        status: 'captured',
-        blob: result.blob,
-        url,
-        width: result.width,
-        height: result.height,
+    void loadScreenshot()
+      .then(({ capturePageScreenshot }) => capturePageScreenshot())
+      // Code that cannot load makes no screenshot, as a browser that cannot render one.
+      .catch((): ScreenshotResult => ({ status: 'unsupported' }))
+      .then((result) => {
+        // A sheet closed meanwhile (an account change) keeps no screenshot.
+        if (!mounted.current) return;
+        if (result.status !== 'captured') {
+          setScreenshot({ status: 'unsupported' });
+          setSelected((current) => ({ ...current, screenshot: false }));
+          return;
+        }
+        const url = URL.createObjectURL(result.blob);
+        screenshotUrl.current = url;
+        setScreenshot({
+          status: 'captured',
+          blob: result.blob,
+          url,
+          width: result.width,
+          height: result.height,
+        });
       });
-    });
   }, [selected.screenshot, screenshot.status]);
 
   useEffect(
@@ -382,7 +387,9 @@ const ProblemReportDialog: React.FC<ProblemReportDialogProps> = ({ origin, accou
                       >
                         <span
                           className={`inline-block h-4 w-4 transform rounded-full bg-pearl-50 transition-transform duration-200 ${
-                            on ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-1 rtl:-translate-x-1'
+                            on
+                              ? 'translate-x-6 rtl:-translate-x-6'
+                              : 'translate-x-1 rtl:-translate-x-1'
                           }`}
                         />
                       </button>

@@ -186,6 +186,16 @@ describe('ProblemReportDialog', () => {
     expect(switchFor('screenshot')).toHaveAttribute('aria-checked', 'false');
   });
 
+  it('makes no screenshot, and says so, when the screenshot code fails', async () => {
+    // A chunk that fails to load rejects the same way.
+    capture.mockRejectedValueOnce(new Error('chunk failed'));
+    renderDialog();
+    expect(
+      await screen.findByText("This browser can't make a screenshot of the app.")
+    ).toBeInTheDocument();
+    expect(switchFor('screenshot')).toHaveAttribute('aria-checked', 'false');
+  });
+
   it('sends nothing once the account it was opened for has gone', async () => {
     const user = userEvent.setup();
     const { account } = renderDialog();
