@@ -105,4 +105,38 @@ if (taggers.some((email) => email !== 'velvet-project@users.noreply.github.com')
   throw new Error(`unexpected tagger identity: ${[...new Set(taggers)].join(', ')}`);
 }
 
-console.log('Monorepo layout, deployment seam, and service identity are valid.');
+const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
+
+// Service commits carry no AI attribution; contributors disclose tools as CONTRIBUTING.md asks.
+const attribution = /^(co-authored-by|assisted-by|generated-by):|\bgenerated (with|by)\b/im;
+for (const record of git(['log', '--format=%H%x00%ae%x00%B%x01', 'HEAD']).split('\x01')) {
+  const [commit, email, message] = record.trim().split('\0');
+  if (email === 'velvet-project@users.noreply.github.com' && attribution.test(message)) {
+    throw new Error(`${commit.slice(0, 12)}: service commit message carries AI attribution or a tool name`);
+  }
+}
+
+// Design notes, plans and agent transcripts stay out of the repository.
+const tracked = git(['ls-files', '-z']).split('\0').filter(Boolean);
+const designPath = /(^|\/)(design|\.superpowers|docs\/superpowers)\//;
+const designFiles = tracked.filter((path) => designPath.test(path));
+if (designFiles.length > 0) throw new Error(`design documents are tracked: ${designFiles.join(', ')}`);
+
+// git grep -E: macOS regex has no \b, so boundaries are spelled out.
+const grep = (pattern) => {
+  try {
+    return git(['grep', '-IlE', pattern, '--', '.', ':!**/package-lock.json', ':!scripts/verify-monorepo.mjs']).trim();
+  } catch (error) {
+    if (error.status === 1) return '';
+    throw error;
+  }
+};
+// Private tailnet host names never appear in tracked files.
+const hostFiles = grep(String.raw`[a-z0-9-]\.ts\.net([^a-z0-9.-]|$)`);
+if (hostFiles) throw new Error(`a tracked file names a tailnet host:\n${hostFiles}`);
+
+// Container volumes hold customer data; nothing in the repository prunes them.
+const pruneFiles = grep(String.raw`(system|volume) prune|prune .*--volumes`);
+if (pruneFiles) throw new Error(`a tracked file prunes containers or volumes:\n${pruneFiles}`);
+
+console.log('Monorepo layout, deployment seam, service identity and guardrails are valid.');
