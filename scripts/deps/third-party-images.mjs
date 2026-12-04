@@ -92,6 +92,7 @@ export const uncheckedScripts = {
     '(TestStepsRunOnlyDebianImages) and ships nothing',
   'scripts/deps/assert-same-image.sh': 'compares two image configs; runs no image',
   'scripts/release/channel-tags.sh': 'picks the moving tags from git tags; runs no image',
+  'scripts/release/upgrade-notes.sh': 'reads the tag message into the release notes; runs no image',
   'scripts/deps/require-listed-images.sh':
     'holds the references the release and bundle paths resolved to the list; runs no image',
   'apps/server/scripts/test-in-runtime-image.sh':
