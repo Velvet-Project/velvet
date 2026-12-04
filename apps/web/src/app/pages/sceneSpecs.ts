@@ -161,3 +161,17 @@ export const hasInteractiveScript = (versions: ReadonlyArray<SpecVersion>): bool
       (track) => track.enabled && track.status === 'playable'
     )
   );
+
+/** The short label for a presentation: 2D, VR180 or VR360. */
+export const presentationLabel = (kind: string, projection: string): string => {
+  if (kind === 'vr180' || projection === 'equirectangular_180') return 'VR180';
+  if (
+    kind === 'vr360' ||
+    kind === 'vr' ||
+    projection === 'equirectangular_360' ||
+    projection === 'cubemap' ||
+    projection === 'cubemap_360'
+  )
+    return 'VR360';
+  return '2D';
+};
