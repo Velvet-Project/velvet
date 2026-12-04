@@ -1853,6 +1853,30 @@ export type CatalogDiscoveryResult = {
    * Present only on a performer, studio, tag or group the query matched by one of its aliases and not its name or description: the alias that matched, so a client can show "AKA <alias>".
    */
   matchedAlias?: string;
+  /**
+   * Additive card field on scenes, performers, studios, tags and groups: the same authorized same-origin URL the scene and entity lists answer (a scene's ready cover; a performer's portrait, a studio's logo, or the entity's first gallery image). Absent when there is none, on other kinds, when the effective client policy forbids images, and on older servers.
+   */
+  artworkUrl?: string;
+  /**
+   * Additive, performers only: the resolved gender (the override, else the best-ranked unexpired provider claim), as the performer profile shows it. Absent when unknown.
+   */
+  gender?: string;
+  /**
+   * Additive, performers only. The performer's scene count, as the entity list answers it.
+   */
+  sceneCount?: number;
+  /**
+   * Additive, scenes only: the scene list's authorized generated-preview URL, present only while a ready preview exists and the effective client policy allows images. It is always a flat clip: absent when the preview was cut from a side-by-side or top-bottom stereo source, which a card cannot show whole (the scene list's previewSource lets a client crop one eye).
+   */
+  previewUrl?: string;
+  /**
+   * Additive, scenes only. The name of the scene's first studio; absent without one.
+   */
+  studioName?: string;
+  /**
+   * Additive, scenes only. The resolved release date the scene list answers; absent when unknown.
+   */
+  releaseDate?: string;
 };
 
 export type CatalogDiscoveryCounts = {

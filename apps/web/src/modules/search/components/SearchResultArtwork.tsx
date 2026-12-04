@@ -6,21 +6,25 @@ import { canonicalSceneQueryOptions } from '../../../platform/velvet/canonicalSc
 import { getCatalogEntityById } from '../../../platform/admin/catalogEntitiesApi';
 import { queryKeys } from '../../../platform/query/keys';
 
-/** Discovery hits carry identity only. Resolve artwork through the same detail cache as navigation,
- * without delaying search results or creating an original-media fallback. */
+/** Discovery hits carry their artwork on current servers. A hit from an older server carries
+ * identity only, so its artwork resolves through the same detail cache as navigation, without
+ * delaying search results or creating an original-media fallback. */
 export default function SearchResultArtwork({
   id,
   kind,
   src,
+  resolved = false,
   className,
 }: {
   id: string;
   kind: 'scene' | 'performer' | 'studio';
   src?: string | null;
+  /** The server answered this hit's card: no src means no artwork, never a detail read. */
+  resolved?: boolean;
   className: string;
 }) {
   const { imagesAllowed } = useClientPolicy();
-  const enabled = imagesAllowed && !src && Boolean(id);
+  const enabled = imagesAllowed && !src && !resolved && Boolean(id);
   const scene = useQuery({
     ...canonicalSceneQueryOptions(id),
     enabled: enabled && kind === 'scene',

@@ -2,6 +2,7 @@ package storage_test
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/testsupport/pgtest"
 	"github.com/Velvet-Project/velvet-server/internal/testsupport/storagetest"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 // Benchmarks in this file feed scripts/perf/go-bench-check.sh. They report
@@ -159,6 +161,15 @@ func seedBenchmarkCatalog() benchmarkCatalog {
 			return fail(fmt.Errorf("seed %s policy scope: %w", scope.kind, err))
 		}
 	}
+	// Fresh statistics, so timings do not wait on autovacuum's.
+	analyze, err := sql.Open("pgx", dsn)
+	if err != nil {
+		return fail(err)
+	}
+	defer analyze.Close()
+	if _, err := analyze.ExecContext(ctx, "ANALYZE"); err != nil {
+		return fail(err)
+	}
 	return fixture
 }
 
@@ -213,6 +224,44 @@ func BenchmarkCatalogEntityDirectory(b *testing.B) {
 	b.ResetTimer()
 	for range b.N {
 		if _, err := fixture.database.ListCatalogEntityDirectory(ctx, fixture.library.ID, storage.CatalogEntityPerformer); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+// benchmarkSearchParams is a typical Web search page: 50 results of every
+// non-physical kind, newest first (13 performers, then 37 scenes).
+func benchmarkSearchParams(libraryID string) storage.SearchCatalogParams {
+	return storage.SearchCatalogParams{LibraryID: libraryID, Query: "21", Limit: 50, Sort: "created_at", Direction: "desc",
+		Kinds: []storage.DiscoveryKind{storage.DiscoveryScene, storage.DiscoveryImage, storage.DiscoveryGallery,
+			storage.DiscoveryPerformer, storage.DiscoveryStudio, storage.DiscoveryTag, storage.DiscoveryGroup,
+			storage.DiscoveryMarker}}
+}
+
+// BenchmarkCatalogSearchPage reads one 50-result search page with its
+// result cards, as the search endpoint does.
+func BenchmarkCatalogSearchPage(b *testing.B) {
+	fixture := sharedBenchmarkCatalog(b)
+	ctx := context.Background()
+	params := benchmarkSearchParams(fixture.library.ID)
+	search := func() error {
+		page, err := fixture.database.SearchCatalog(ctx, params)
+		if err != nil {
+			return err
+		}
+		if len(page.Items) != 50 {
+			return fmt.Errorf("search page = %d results", len(page.Items))
+		}
+		_, err = fixture.database.DiscoveryCards(ctx, fixture.library.ID, page.Items)
+		return err
+	}
+	if err := search(); err != nil {
+		b.Fatalf("warm search page: %v", err)
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		if err := search(); err != nil {
 			b.Fatal(err)
 		}
 	}

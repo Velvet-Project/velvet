@@ -1227,11 +1227,23 @@ func sceneReleaseDateKeySQL(now time.Time) (string, []any) {
 			ORDER BY ` + sceneProviderClaimRankOrder + ` LIMIT 1),'` + unknownReleaseDateKey + `')`, expiryArguments
 }
 
+// hydrateSceneBrowseAssets fills a browse page's generated previews and
+// its held covers.
+func (database *Database) hydrateSceneBrowseAssets(ctx context.Context, libraryID string, scenes []Scene) error {
+	if len(scenes) == 0 {
+		return nil
+	}
+	if err := database.hydrateScenePreviewAssets(ctx, libraryID, scenes); err != nil {
+		return err
+	}
+	return database.hydrateSceneCoverWaits(ctx, libraryID, scenes)
+}
+
 // Browse reads current generated previews, stereo previews and seek manifests
 // in one bounded query, with the layout of each preview's presentation.
 // Keep a ready hover preview visible while its replacement is queued,
 // running or failed. Scrubber manifests retain their newest-per-rendition rule.
-func (database *Database) hydrateSceneBrowseAssets(ctx context.Context, libraryID string, scenes []Scene) error {
+func (database *Database) hydrateScenePreviewAssets(ctx context.Context, libraryID string, scenes []Scene) error {
 	if len(scenes) == 0 {
 		return nil
 	}
@@ -1301,7 +1313,7 @@ func (database *Database) hydrateSceneBrowseAssets(ctx context.Context, libraryI
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("iterate browse assets: %w", err)
 	}
-	return database.hydrateSceneCoverWaits(ctx, libraryID, scenes)
+	return nil
 }
 
 func (database *Database) hydrateSceneEntitySummaries(ctx context.Context, scenes []Scene) error {

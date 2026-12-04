@@ -162,3 +162,36 @@ it('requests nothing for a hit without an id or artwork source', () => {
   expect(container.querySelector('img')).toBeNull();
   expect(container.firstElementChild).toHaveClass('w-16', 'h-9');
 });
+
+it('takes artwork, studio and release date from a card without reading each hit', () => {
+  const request = vi.fn();
+  vi.stubGlobal('fetch', request);
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <SceneResultsList
+        scenes={[
+          {
+            id: 'scene-1',
+            title: 'Scene',
+            screenshot: '/scene-cover',
+            studio_name: 'Studio',
+            date: '2024-05-06',
+            artworkResolved: true,
+          },
+          { id: 'scene-2', title: 'No artwork', artworkResolved: true },
+        ]}
+        selectedIndex={null}
+        baseIndex={0}
+        onMouseEnter={() => {}}
+        onSelect={() => {}}
+      />
+    </QueryClientProvider>
+  );
+  const row = screen.getByRole('option', { name: /^Scene/ });
+  expect(row.querySelector('img')).toHaveAttribute('src', '/scene-cover');
+  expect(row).toHaveTextContent('Studio · May 2024');
+  expect(screen.getByRole('option', { name: 'No artwork' }).querySelector('img')).toBeNull();
+  expect(request).not.toHaveBeenCalled();
+  client.clear();
+});

@@ -145,7 +145,7 @@ msgstr "{0, plural, one {Non è stato possibile mettere in coda # richiesta. Rip
 
 #. placeholder {0}: entity.sceneCount
 #. placeholder {0}: item.sceneCount
-#. placeholder {0}: playlist.itemCount
+#. placeholder {0}: performer.sceneCount
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:274
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:366
 #: src/app/pages/CanonicalEntities.tsx:727
@@ -156,6 +156,7 @@ msgstr "{0, plural, one {Non è stato possibile mettere in coda # richiesta. Rip
 #: src/components/SceneLinkReviews.tsx:44
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:148
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:169
+#: src/modules/search/components/PerformerResultsList.tsx:86
 msgid "{0, plural, one {# scene} other {# scenes}}"
 msgstr "{0, plural, one {# scena} many {# di scene} other {# scene}}"
 
@@ -2576,7 +2577,7 @@ msgstr "Clip"
 msgid "Clips could not be loaded. Try refreshing."
 msgstr "Impossibile caricare le clip. Prova ad aggiornare."
 
-#: src/modules/search/components/SearchResultsPanel.tsx:210
+#: src/modules/search/components/SearchResultsPanel.tsx:211
 msgid "close"
 msgstr "chiudi"
 
@@ -4067,7 +4068,7 @@ msgstr "Errore"
 msgid "Error details"
 msgstr "Dettagli dell'errore"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:209
+#: src/modules/search/components/SearchResultsPanel.tsx:210
 msgid "esc"
 msgstr "ESC"
 
@@ -6927,7 +6928,7 @@ msgstr "Avvio a freddo nativo"
 msgid "Native Velvet workflow"
 msgstr "Flusso di lavoro nativo di Velvet"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:206
+#: src/modules/search/components/SearchResultsPanel.tsx:207
 msgid "navigate"
 msgstr "navigare"
 
@@ -7390,7 +7391,7 @@ msgstr "Nessuna uscita in questa vista"
 msgid "No releases yet"
 msgstr "Ancora nessuna uscita"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:222
+#: src/modules/search/components/SearchResultsPanel.tsx:223
 msgid "No results for “"
 msgstr "Nessun risultato per “"
 
@@ -8141,7 +8142,7 @@ msgstr "artisti"
 #: src/components/SearchAutocomplete.tsx:252
 #: src/components/settings/BlockedContentSettings.tsx:101
 #: src/modules/browse/savedSearchState.ts:137
-#: src/modules/search/components/PerformerResultsList.tsx:37
+#: src/modules/search/components/PerformerResultsList.tsx:40
 msgid "Performers"
 msgstr "Artisti"
 
@@ -10005,7 +10006,6 @@ msgstr "Scena aperta"
 #: src/app/pages/Favorites.tsx:593
 #: src/app/pages/Favorites.tsx:687
 #: src/app/pages/Favorites.tsx:734
-#: src/modules/search/components/PerformerResultsList.tsx:79
 msgid "scenes"
 msgstr "scene"
 
@@ -10023,7 +10023,7 @@ msgstr "scene"
 #: src/components/PillNav.tsx:50
 #: src/components/SavedSearchesSection.tsx:17
 #: src/components/settings/BlockedContentSettings.tsx:99
-#: src/modules/search/components/SceneResultsList.tsx:45
+#: src/modules/search/components/SceneResultsList.tsx:116
 msgid "Scenes"
 msgstr "Scene"
 
@@ -10089,7 +10089,7 @@ msgstr "Cerca {0}"
 msgid "Search {label}"
 msgstr "Cerca {label}"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:202
+#: src/modules/search/components/SearchResultsPanel.tsx:203
 msgid "search all"
 msgstr "cerca tutto"
 
@@ -10172,8 +10172,8 @@ msgstr "Ricerca in coda"
 #: src/app/pages/admin/PerformanceAdmin.tsx:49
 #: src/components/EntityMetadataRefresh.tsx:940
 #: src/components/EntityMetadataRefresh.tsx:1044
-#: src/modules/search/components/SearchResultsPanel.tsx:244
-#: src/modules/search/components/SearchResultsPanel.tsx:254
+#: src/modules/search/components/SearchResultsPanel.tsx:245
+#: src/modules/search/components/SearchResultsPanel.tsx:255
 msgid "Search results"
 msgstr "Risultati della ricerca"
 
@@ -10247,7 +10247,7 @@ msgstr "Secondi"
 msgid "See all results for \""
 msgstr "Vedi tutti i risultati per \""
 
-#: src/modules/search/components/SearchResultsPanel.tsx:195
+#: src/modules/search/components/SearchResultsPanel.tsx:196
 msgid "See all results for “"
 msgstr "Vedi tutti i risultati per “"
 
@@ -11179,7 +11179,7 @@ msgstr "Corsa"
 #: src/components/CatalogEntityEditDialog.tsx:36
 #: src/components/LocalMetadataImport.tsx:39
 #: src/components/SceneEditDialog.tsx:69
-#: src/modules/search/components/SearchResultsPanel.tsx:155
+#: src/modules/search/components/SearchResultsPanel.tsx:156
 msgid "Studio"
 msgstr "Studio"
 
@@ -11328,7 +11328,7 @@ msgstr "tag"
 #: src/components/SceneEditDialog.tsx:71
 #: src/components/SearchAutocomplete.tsx:272
 #: src/components/settings/BlockedContentSettings.tsx:102
-#: src/modules/search/components/SearchResultsPanel.tsx:165
+#: src/modules/search/components/SearchResultsPanel.tsx:166
 msgid "Tags"
 msgstr "Tag"
 
@@ -12366,7 +12366,7 @@ msgstr "Tag di tendenza"
 msgid "Trickle starts an hour, of each kind"
 msgstr "Avvii all'ora goccia a goccia, per tipo"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:230
+#: src/modules/search/components/SearchResultsPanel.tsx:231
 msgid "Try a broader search"
 msgstr "Prova una ricerca più ampia"
 

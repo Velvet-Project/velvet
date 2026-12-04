@@ -26,7 +26,7 @@ module_prefix="github.com/Velvet-Project/velvet-server/"
 
 # Keep this list and pattern in sync with the checked-in baseline.
 packages="./internal/storage ./internal/playback ./internal/httpapi"
-pattern='^Benchmark(CanonicalSceneListPage|ResolveClientPolicy|CatalogEntityDirectory|PlaybackSessionCreation|AuthorizationRouteClassification)$'
+pattern='^Benchmark(CanonicalSceneListPage|CatalogSearchPage|ResolveClientPolicy|CatalogEntityDirectory|PlaybackSessionCreation|AuthorizationRouteClassification)$'
 
 update=0
 allow_regression=0

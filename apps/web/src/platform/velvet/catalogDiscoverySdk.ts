@@ -2,13 +2,14 @@ import {
   getCatalogStatistics as sdkGetCatalogStatistics,
   searchCatalog as sdkSearchCatalog,
   type CatalogDiscoveryPage,
+  type CatalogDiscoveryResult,
   type CatalogStatistics,
   type DiscoveryKind,
   type SearchCatalogData,
 } from './generated';
 import { callVelvetSdk, compatibleVelvetSignal } from './sdkTransport';
 
-export type { CatalogDiscoveryPage, CatalogStatistics, DiscoveryKind };
+export type { CatalogDiscoveryPage, CatalogDiscoveryResult, CatalogStatistics, DiscoveryKind };
 
 export interface CatalogDiscoveryRequest {
   limit?: number;

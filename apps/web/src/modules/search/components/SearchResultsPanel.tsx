@@ -146,6 +146,7 @@ const SearchResultsPanel: React.FC<any> = ({
                         id={studio.id}
                         kind="studio"
                         src={studio.image_path}
+                        resolved={studio.artworkResolved}
                         className="w-8 h-8 rounded-md object-contain bg-noir-700 shrink-0"
                       />
                       <span className="text-sm text-pearl-100 truncate">

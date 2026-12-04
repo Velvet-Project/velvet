@@ -3,6 +3,9 @@ export interface SearchSuggestion {
   name: string;
   image_path?: string;
   sceneCount?: number;
+  gender?: string;
+  /** The server answered this hit's card, so a missing image means none. */
+  artworkResolved?: boolean;
 }
 
 export interface SearchSceneSuggestion {
@@ -12,6 +15,7 @@ export interface SearchSceneSuggestion {
   screenshot?: string | null;
   studio_name?: string | null;
   duration?: number | null;
+  artworkResolved?: boolean;
 }
 
 export interface SearchSuggestionsResponse {
@@ -88,6 +92,18 @@ export function normalizeSearchResults(input: unknown): SearchResultsResponse {
   };
 }
 
+/** Whether a hit carries any of the card fields newer servers answer. */
+function hasDiscoveryCard(item: CatalogDiscoveryResult): boolean {
+  return (
+    item.artworkUrl !== undefined ||
+    item.sceneCount !== undefined ||
+    item.gender !== undefined ||
+    item.previewUrl !== undefined ||
+    item.studioName !== undefined ||
+    item.releaseDate !== undefined
+  );
+}
+
 export async function fetchSearchSuggestions(
   query: string,
   {
@@ -107,11 +123,28 @@ export async function fetchSearchSuggestions(
     signal
   );
   const itemsFor = (kind: DiscoveryKind) => page.items.filter((item) => item.kind === kind);
+  // Older servers answer identity only; their rows still resolve artwork one by one.
+  const artworkResolved = page.items.some(hasDiscoveryCard);
+  const entity = (item: CatalogDiscoveryResult): SearchSuggestion => ({
+    id: item.id,
+    name: item.title,
+    ...(item.artworkUrl ? { image_path: item.artworkUrl } : {}),
+    ...(item.sceneCount !== undefined ? { sceneCount: item.sceneCount } : {}),
+    ...(item.gender ? { gender: item.gender } : {}),
+    ...(artworkResolved ? { artworkResolved } : {}),
+  });
   return {
-    performers: itemsFor('performer').map((item) => ({ id: item.id, name: item.title })),
-    studios: itemsFor('studio').map((item) => ({ id: item.id, name: item.title })),
-    tags: itemsFor('tag').map((item) => ({ id: item.id, name: item.title })),
-    scenes: itemsFor('scene').map((item) => ({ id: item.id, title: item.title })),
+    performers: itemsFor('performer').map(entity),
+    studios: itemsFor('studio').map(entity),
+    tags: itemsFor('tag').map(entity),
+    scenes: itemsFor('scene').map((item) => ({
+      id: item.id,
+      title: item.title,
+      ...(item.artworkUrl ? { screenshot: item.artworkUrl } : {}),
+      ...(item.studioName ? { studio_name: item.studioName } : {}),
+      ...(item.releaseDate ? { date: item.releaseDate } : {}),
+      ...(artworkResolved ? { artworkResolved } : {}),
+    })),
   };
 }
 
@@ -188,5 +221,9 @@ export async function fetchTrendingSearchTags({
   );
   return page.items.map((item) => ({ id: item.id, name: item.title }));
 }
-import { searchVelvetCatalog, type DiscoveryKind } from '../../platform/velvet/catalogDiscoverySdk';
+import {
+  searchVelvetCatalog,
+  type CatalogDiscoveryResult,
+  type DiscoveryKind,
+} from '../../platform/velvet/catalogDiscoverySdk';
 import { getDefaultVelvetLibraryId } from '../../platform/velvet/catalogViewModels';

@@ -7,6 +7,7 @@ interface TopResultItem {
   id: string;
   name: string;
   image_path?: string;
+  artworkResolved?: boolean;
   type: 'performer' | 'studio';
 }
 
@@ -49,6 +50,7 @@ const TopResultCard: React.FC<TopResultCardProps> = ({
           id={item.id}
           kind={item.type}
           src={item.image_path}
+          resolved={item.artworkResolved}
           className={`shrink-0 w-16 h-16 bg-noir-700 ${item.type === 'performer' ? 'rounded-full object-cover' : 'rounded-lg object-contain'}`}
         />
         <div className="min-w-0">

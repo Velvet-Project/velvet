@@ -4,13 +4,16 @@ import { useNavigate } from '@tanstack/react-router';
 import SearchSectionHeader from './SearchSectionHeader';
 import { getSearchNavigationIntent, normalizeSearchResult } from '../searchContracts';
 
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
+import { getGenderLabel } from '../../../utils/performerFilterData';
 
 interface PerformerResult {
   id: string;
   name: string;
   image_path?: string;
   sceneCount?: number;
+  gender?: string;
+  artworkResolved?: boolean;
 }
 
 interface PerformerResultsListProps {
@@ -67,16 +70,24 @@ const PerformerResultsList: React.FC<PerformerResultsListProps> = ({
               id={performer.id}
               kind="performer"
               src={performer.image_path}
+              resolved={performer.artworkResolved}
               className="shrink-0 w-9 h-9 rounded-full object-cover bg-noir-700"
             />
-            {/* Name + scene count */}
+            {/* Name, gender and scene count */}
             <div className="flex-1 min-w-0">
               <div className="text-sm text-pearl-100 truncate">
                 <bdi>{performer.name}</bdi>
               </div>
-              {performer.sceneCount !== undefined && (
-                <div className="text-xs text-pearl-500">
-                  {performer.sceneCount} {t`scenes`}
+              {(performer.gender || performer.sceneCount !== undefined) && (
+                <div className="text-xs text-pearl-500 truncate">
+                  {[
+                    performer.gender ? getGenderLabel(performer.gender) : '',
+                    performer.sceneCount !== undefined
+                      ? plural(performer.sceneCount, { one: '# scene', other: '# scenes' })
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </div>
               )}
             </div>

@@ -218,6 +218,7 @@ type TimedActionStore interface {
 
 type CatalogDiscoveryStore interface {
 	SearchCatalog(context.Context, storage.SearchCatalogParams) (storage.DiscoveryPage, error)
+	DiscoveryCards(context.Context, string, []storage.DiscoveryResult) ([]storage.DiscoveryCard, error)
 	GetCatalogStatistics(context.Context, string) (storage.CatalogStatistics, error)
 	ContentCategoryDiagnostics(context.Context, string) (storage.ContentCategoryDiagnostics, error)
 }

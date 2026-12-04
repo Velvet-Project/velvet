@@ -9,6 +9,7 @@
     "internal/httpapi.BenchmarkAuthorizationRouteClassification": {"allocsPerOp": 20, "bytesPerOp": 360},
     "internal/playback.BenchmarkPlaybackSessionCreation": {"allocsPerOp": 833, "bytesPerOp": 89074},
     "internal/storage.BenchmarkCanonicalSceneListPage": {"allocsPerOp": 3297, "bytesPerOp": 331241},
+    "internal/storage.BenchmarkCatalogSearchPage": {"allocsPerOp": 1773, "bytesPerOp": 301976},
     "internal/storage.BenchmarkCatalogEntityDirectory": {"allocsPerOp": 9483, "bytesPerOp": 1542963},
     "internal/storage.BenchmarkResolveClientPolicy": {"allocsPerOp": 189, "bytesPerOp": 15329}
   }

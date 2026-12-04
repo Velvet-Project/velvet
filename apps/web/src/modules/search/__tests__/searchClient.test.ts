@@ -54,6 +54,56 @@ describe('searchClient', () => {
     );
   });
 
+  it('maps the card fields of current servers onto suggestions', async () => {
+    catalog.searchVelvetCatalog.mockResolvedValueOnce({
+      items: [
+        {
+          id: '1',
+          kind: 'scene',
+          title: 'Scene One',
+          artworkUrl: '/cover',
+          previewUrl: '/preview',
+          studioName: 'Studio',
+          releaseDate: '2024-05-06',
+        },
+        { id: 'p1', kind: 'performer', title: 'Performer', gender: 'FEMALE', sceneCount: 0 },
+        { id: 's1', kind: 'studio', title: 'Studio', artworkUrl: '/logo' },
+        { id: 't1', kind: 'tag', title: 'Tag' },
+      ],
+      counts: { scene: 1, performer: 1, studio: 1, tag: 1 },
+      nextCursor: null,
+    });
+
+    await expect(fetchSearchSuggestions('one')).resolves.toEqual({
+      scenes: [
+        {
+          id: '1',
+          title: 'Scene One',
+          screenshot: '/cover',
+          studio_name: 'Studio',
+          date: '2024-05-06',
+          artworkResolved: true,
+        },
+      ],
+      performers: [
+        { id: 'p1', name: 'Performer', gender: 'FEMALE', sceneCount: 0, artworkResolved: true },
+      ],
+      studios: [{ id: 's1', name: 'Studio', image_path: '/logo', artworkResolved: true }],
+      tags: [{ id: 't1', name: 'Tag', artworkResolved: true }],
+    });
+  });
+
+  it('leaves artwork unresolved for hits from servers without cards', async () => {
+    catalog.searchVelvetCatalog.mockResolvedValueOnce({
+      items: [{ id: 'p1', kind: 'performer', title: 'Performer' }],
+      counts: { performer: 1 },
+      nextCursor: null,
+    });
+
+    const suggestions = await fetchSearchSuggestions('performer');
+    expect(suggestions.performers).toEqual([{ id: 'p1', name: 'Performer' }]);
+  });
+
   it('walks canonical cursors for numbered compatibility pages', async () => {
     catalog.searchVelvetCatalog
       .mockResolvedValueOnce({ items: [], counts: { performer: 1 }, nextCursor: 'next' })

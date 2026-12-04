@@ -145,7 +145,7 @@ msgstr "{0, plural, one {# درخواست در صف قرار نگرفت. برا�
 
 #. placeholder {0}: entity.sceneCount
 #. placeholder {0}: item.sceneCount
-#. placeholder {0}: playlist.itemCount
+#. placeholder {0}: performer.sceneCount
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:274
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:366
 #: src/app/pages/CanonicalEntities.tsx:727
@@ -156,6 +156,7 @@ msgstr "{0, plural, one {# درخواست در صف قرار نگرفت. برا�
 #: src/components/SceneLinkReviews.tsx:44
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:148
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:169
+#: src/modules/search/components/PerformerResultsList.tsx:86
 msgid "{0, plural, one {# scene} other {# scenes}}"
 msgstr "{0, plural, one {# صحنه} other {# صحنه}}"
 
@@ -2576,7 +2577,7 @@ msgstr "کلیپ‌ها"
 msgid "Clips could not be loaded. Try refreshing."
 msgstr "کلیپ‌ها بارگیری نشد. صفحه را تازه کنید."
 
-#: src/modules/search/components/SearchResultsPanel.tsx:210
+#: src/modules/search/components/SearchResultsPanel.tsx:211
 msgid "close"
 msgstr "بستن"
 
@@ -4067,7 +4068,7 @@ msgstr "خطا"
 msgid "Error details"
 msgstr "جزئیات خطا"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:209
+#: src/modules/search/components/SearchResultsPanel.tsx:210
 msgid "esc"
 msgstr "esc"
 
@@ -6927,7 +6928,7 @@ msgstr "شروع سرد بومی"
 msgid "Native Velvet workflow"
 msgstr "گردش کار بومی Velvet"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:206
+#: src/modules/search/components/SearchResultsPanel.tsx:207
 msgid "navigate"
 msgstr "حرکت کنید"
 
@@ -7390,7 +7391,7 @@ msgstr "هیچ انتشاری در این نما نیست"
 msgid "No releases yet"
 msgstr "هنوز انتشاری وجود ندارد"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:222
+#: src/modules/search/components/SearchResultsPanel.tsx:223
 msgid "No results for “"
 msgstr "هیچ نتیجه ای برای \""
 
@@ -8141,7 +8142,7 @@ msgstr "اجراکنندگان"
 #: src/components/SearchAutocomplete.tsx:252
 #: src/components/settings/BlockedContentSettings.tsx:101
 #: src/modules/browse/savedSearchState.ts:137
-#: src/modules/search/components/PerformerResultsList.tsx:37
+#: src/modules/search/components/PerformerResultsList.tsx:40
 msgid "Performers"
 msgstr "مجریان"
 
@@ -10005,7 +10006,6 @@ msgstr "صحنه باز است"
 #: src/app/pages/Favorites.tsx:593
 #: src/app/pages/Favorites.tsx:687
 #: src/app/pages/Favorites.tsx:734
-#: src/modules/search/components/PerformerResultsList.tsx:79
 msgid "scenes"
 msgstr "صحنه ها"
 
@@ -10023,7 +10023,7 @@ msgstr "صحنه ها"
 #: src/components/PillNav.tsx:50
 #: src/components/SavedSearchesSection.tsx:17
 #: src/components/settings/BlockedContentSettings.tsx:99
-#: src/modules/search/components/SceneResultsList.tsx:45
+#: src/modules/search/components/SceneResultsList.tsx:116
 msgid "Scenes"
 msgstr "صحنه ها"
 
@@ -10089,7 +10089,7 @@ msgstr "جستجوی {0}"
 msgid "Search {label}"
 msgstr "جستجوی {label}"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:202
+#: src/modules/search/components/SearchResultsPanel.tsx:203
 msgid "search all"
 msgstr "همه را جستجو کنید"
 
@@ -10172,8 +10172,8 @@ msgstr "جستجو در صف است"
 #: src/app/pages/admin/PerformanceAdmin.tsx:49
 #: src/components/EntityMetadataRefresh.tsx:940
 #: src/components/EntityMetadataRefresh.tsx:1044
-#: src/modules/search/components/SearchResultsPanel.tsx:244
-#: src/modules/search/components/SearchResultsPanel.tsx:254
+#: src/modules/search/components/SearchResultsPanel.tsx:245
+#: src/modules/search/components/SearchResultsPanel.tsx:255
 msgid "Search results"
 msgstr "نتایج جستجو"
 
@@ -10247,7 +10247,7 @@ msgstr "ثانیه"
 msgid "See all results for \""
 msgstr "مشاهده همه نتایج برای \""
 
-#: src/modules/search/components/SearchResultsPanel.tsx:195
+#: src/modules/search/components/SearchResultsPanel.tsx:196
 msgid "See all results for “"
 msgstr "مشاهده همه نتایج برای \""
 
@@ -11179,7 +11179,7 @@ msgstr "ضربه (Stroke)"
 #: src/components/CatalogEntityEditDialog.tsx:36
 #: src/components/LocalMetadataImport.tsx:39
 #: src/components/SceneEditDialog.tsx:69
-#: src/modules/search/components/SearchResultsPanel.tsx:155
+#: src/modules/search/components/SearchResultsPanel.tsx:156
 msgid "Studio"
 msgstr "استودیو"
 
@@ -11328,7 +11328,7 @@ msgstr "برچسب‌ها"
 #: src/components/SceneEditDialog.tsx:71
 #: src/components/SearchAutocomplete.tsx:272
 #: src/components/settings/BlockedContentSettings.tsx:102
-#: src/modules/search/components/SearchResultsPanel.tsx:165
+#: src/modules/search/components/SearchResultsPanel.tsx:166
 msgid "Tags"
 msgstr "برچسب ها"
 
@@ -12366,7 +12366,7 @@ msgstr "برچسب های پرطرفدار"
 msgid "Trickle starts an hour, of each kind"
 msgstr "شروع‌های قطره‌قطره در ساعت، برای هر نوع"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:230
+#: src/modules/search/components/SearchResultsPanel.tsx:231
 msgid "Try a broader search"
 msgstr "جستجوی گسترده تری را امتحان کنید"
 

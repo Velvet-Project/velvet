@@ -26,6 +26,17 @@ type discoveryResultResponse struct {
 	Target    discoveryTarget       `json:"target"`
 	// MatchedAlias is set only on an entity the query matched by an alias.
 	MatchedAlias string `json:"matchedAlias,omitempty"`
+	// The card fields below are additive and absent when unknown, on kinds
+	// without them, and on older servers. Imagery is also absent when the
+	// effective client policy forbids images.
+	ArtworkURL string `json:"artworkUrl,omitempty"`
+	// Gender and SceneCount are set on performers only.
+	Gender     string `json:"gender,omitempty"`
+	SceneCount *int64 `json:"sceneCount,omitempty"`
+	// PreviewURL, StudioName and ReleaseDate are set on scenes only.
+	PreviewURL  string `json:"previewUrl,omitempty"`
+	StudioName  string `json:"studioName,omitempty"`
+	ReleaseDate string `json:"releaseDate,omitempty"`
 }
 
 type discoveryTarget struct {
@@ -103,10 +114,17 @@ func (handler *Handler) searchCatalog(response http.ResponseWriter, request *htt
 		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Catalog discovery failed.")
 		return
 	}
+	cards, err := handler.catalogDiscovery.DiscoveryCards(request.Context(), params.LibraryID, page.Items)
+	if err != nil {
+		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Catalog discovery failed.")
+		return
+	}
+	imagesAllowed := handler.discoveryImagesAllowed(request, principal, cards)
 	items := make([]discoveryResultResponse, 0, len(page.Items))
-	for _, item := range page.Items {
+	for index, item := range page.Items {
 		result := discoveryResult(item.Kind, item.ID, item.Title, item.Subtitle, item.CreatedAt, item.UpdatedAt)
 		result.MatchedAlias = item.MatchedAlias
+		applyDiscoveryCard(&result, cards[index], imagesAllowed)
 		items = append(items, result)
 	}
 	counts := make(map[storage.DiscoveryKind]int64, len(kinds))
@@ -123,6 +141,56 @@ func (handler *Handler) searchCatalog(response http.ResponseWriter, request *htt
 		nextCursor = &encoded
 	}
 	writeJSON(response, http.StatusOK, map[string]any{"items": items, "counts": counts, "nextCursor": nextCursor})
+}
+
+// discoveryImagesAllowed resolves the effective client policy once per page,
+// only when a card has imagery; a policy that cannot be read allows none.
+func (handler *Handler) discoveryImagesAllowed(request *http.Request, principal Principal, cards []storage.DiscoveryCard) bool {
+	if handler.clientPolicies == nil {
+		return true
+	}
+	for _, card := range cards {
+		if card.Entity != nil || card.Scene != nil {
+			denied, _ := handler.clientPolicyDenied(request, principal, "images")
+			return !denied
+		}
+	}
+	return true
+}
+
+// applyDiscoveryCard copies a card onto its result with the entity and scene
+// lists' own URL and field rules.
+func applyDiscoveryCard(result *discoveryResultResponse, card storage.DiscoveryCard, imagesAllowed bool) {
+	if card.Entity != nil {
+		entity := toCatalogEntityResponse(*card.Entity)
+		if imagesAllowed {
+			result.ArtworkURL = entity.ArtworkURL
+		}
+		if card.Entity.Kind == storage.CatalogEntityPerformer {
+			count := entity.SceneCount
+			result.SceneCount = &count
+			result.Gender = card.Gender
+		}
+	}
+	if card.Scene != nil {
+		scene := sceneListItem(*card.Scene)
+		if imagesAllowed {
+			result.ArtworkURL = scene.ArtworkURL
+			// A card has no eye crop, so it takes only a flat clip.
+			if !stereoPackedPreview(card.Scene.PreviewSource) {
+				result.PreviewURL = scene.PreviewURL
+			}
+		}
+		if len(scene.Studios) > 0 {
+			result.StudioName = scene.Studios[0].Name
+		}
+		result.ReleaseDate = scene.ReleaseDate
+	}
+}
+
+// stereoPackedPreview reports a preview cut from a frame holding both eyes.
+func stereoPackedPreview(source *storage.PreviewSourceLayout) bool {
+	return source != nil && (source.StereoLayout == "side_by_side" || source.StereoLayout == "top_bottom")
 }
 
 func (handler *Handler) getCatalogStatistics(response http.ResponseWriter, request *http.Request) {

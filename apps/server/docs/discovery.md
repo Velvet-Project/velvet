@@ -24,6 +24,20 @@ Results sort by normalized name, creation time, or update time in ascending or d
 The opaque cursor carries that selected sort value plus kind and Velvet ID, so equal values remain
 deterministic. Counts describe the full filtered result set, not only the current page.
 
+Each result also carries optional card fields, read the way the scene and entity lists read the same
+row, so a client can draw a result without one request per hit:
+
+| Field | Kinds | Meaning |
+| --- | --- | --- |
+| `artworkUrl` | scene, performer, studio, tag, group | The list's ready cover, portrait, logo or gallery image URL |
+| `gender`, `sceneCount` | performer | Resolved gender (override, else best provider claim) and scene count |
+| `previewUrl` | scene | A ready flat preview clip; absent for one cut from a stereo-packed source |
+| `studioName`, `releaseDate` | scene | First studio and resolved release date |
+
+Each field is absent when unknown. `artworkUrl` and `previewUrl` are also absent when the effective
+client policy forbids images. Cards add a fixed number of batched reads per kind, never one per
+result (`BenchmarkCatalogSearchPage`).
+
 `GET /api/v1/libraries/{libraryId}/statistics` is administrator-only. Logical totals distinguish
 scenes, editions, presentations, and renditions. Physical totals distinguish unique regular/archive-member
 blobs, all regular/archive-member locations, available locations, and available bytes. Available bytes
