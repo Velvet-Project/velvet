@@ -14,6 +14,7 @@ import {
   readHomeFeedBody,
 } from './headset-home-feed.js';
 import { createHeadsetLibrary, headsetPersonalizationOn, quietly } from './headset-library.js';
+import { headsetFeedbackDismissed, headsetFeedbackOrder } from './headset-scene-extras.js';
 import { HeadsetRenewalUnavailableError, HeadsetSignedOutError } from './headset-session-core.js';
 import {
   decodeV1Cursor,
@@ -36,15 +37,17 @@ const SCENE_LISTS = {
   released: { sort: 'release_date' },
   all: { sort: 'title', direction: 'asc' },
 };
-const OWNER_LISTS = new Set(['collection', 'continue', 'history']);
+const OWNER_LISTS = new Set(['collection', 'continue', 'history', 'following']);
+// Following reads at most this many followed studios (Core's anyStudioId bound).
+const FOLLOWED_STUDIOS_MAX = 50;
 const ENTITY_FILTERS = { studio: 'studioId', performer: 'performerId', tag: 'tagId' };
 // The Hub's directory sorts: names A to Z, newest first, most scenes first.
 const DIRECTORY_SORTS = { name: 'name', recent: 'created_at', scenes: 'sceneCount' };
 const CATEGORIES = new Set(['straight', 'gay', 'trans']);
 // Core's history answers its newest 100 entries.
 const HISTORY_LIMIT = 100;
-// The continue rail's first page: card progress and Home's continueWatching.
-const CONTINUE_PAGE = 100;
+// Continue rows behind card progress and Home: Web's cards read 200, Core's page holds up to 200.
+const CONTINUE_PAGE = 200;
 // What Web's Home reads (homeFeed.ts, useHomepageFeed.ts).
 const HOME = {
   catalog: 40,
@@ -137,16 +140,6 @@ function browseReads(req, logger) {
       ? quietly(async () => owner.json(`${await libraryPath()}/continue?limit=${CONTINUE_PAGE}`))
       : null
   );
-  const enrichment = once(async () => {
-    const [favorites, continuing] = await Promise.all([
-      library.favoriteIds({ unknownAsNull: true }),
-      continuePage(),
-    ]);
-    const progress = continuing
-      ? new Map((continuing.items || []).map((entry) => [entry?.scene?.id, progressOf(entry)]))
-      : null;
-    return { favorites, progress };
-  });
   // A personal read: an unreadable store is personal_data_unavailable.
   const personal = async (read) => {
     if (!owner) throw new PersonalDataUnavailableError();
@@ -157,6 +150,30 @@ function browseReads(req, logger) {
       throw new PersonalDataUnavailableError();
     }
   };
+  // On, off, or null when the preferences cannot be read.
+  const personalization = async () => {
+    const read = await preferences();
+    return read ? headsetPersonalizationOn(read.value) : null;
+  };
+  const enrichment = once(async () => {
+    const [favorites, continuing, personalizationOn] = await Promise.all([
+      library.favoriteIds({ unknownAsNull: true }),
+      continuePage(),
+      personalization(),
+    ]);
+    // Web's cards show progress only while personalization is on (SceneCardProgressProvider).
+    const progress =
+      continuing && personalizationOn === true
+        ? new Map((continuing.items || []).map((entry) => [entry?.scene?.id, progressOf(entry)]))
+        : null;
+    return { favorites, progress };
+  });
+  // Recommendation feedback while personalization is on; [] when off or unreadable.
+  const feedback = once(async () => {
+    if (!owner || (await personalization()) !== true) return [];
+    const read = await quietly(() => owner.json('/api/v1/account/recommendation-feedback'));
+    return Array.isArray(read?.items) ? read.items : [];
+  });
   return {
     catalog,
     owner,
@@ -166,6 +183,8 @@ function browseReads(req, logger) {
     continuePage,
     enrichment,
     personal,
+    personalization,
+    feedback,
     // The account's content category, or undefined for all (or when the settings are unreadable).
     async category() {
       const category = (await visual())?.value?.contentCategory;
@@ -174,11 +193,6 @@ function browseReads(req, logger) {
     // The account's blocked content (the visual settings' excludedEntities), normalized.
     async excluded() {
       return headsetExcludedEntities((await visual())?.value?.excludedEntities);
-    },
-    // On, off, or null when the preferences cannot be read.
-    async personalization() {
-      const read = await preferences();
-      return read ? headsetPersonalizationOn(read.value) : null;
     },
   };
 }
@@ -236,7 +250,7 @@ export function mountHeadsetBrowseRoutes(
   // A Core scene list as the session: Core applies video, tags, the content category and blocked
   // content (as Web's browse sends it); the walk keeps 180 or 360, and drops blocked content past
   // Core's bounds.
-  const sceneWalk = async (reads, filters, query) => {
+  const sceneWalk = async (reads, filters, query, keep = () => true) => {
     const [category, excluded] = await Promise.all([reads.category(), reads.excluded()]);
     const tagIds = [query.tagId, filters.tagId].filter(Boolean);
     const tagged = tagIds.length ? { tagId: tagIds.length > 1 ? tagIds : tagIds[0] } : {};
@@ -244,7 +258,8 @@ export function mountHeadsetBrowseRoutes(
       cursor: filters.cursor,
       accept: (scene) =>
         v1SceneAccepts(scene, { projection: filters.projection }) &&
-        !headsetSceneBlocked(scene, excluded),
+        !headsetSceneBlocked(scene, excluded) &&
+        keep(scene),
       read: (cursor) =>
         restartable(cursor, () =>
           reads.catalog.listScenePage({
@@ -267,6 +282,28 @@ export function mountHeadsetBrowseRoutes(
     const category = visual?.value?.contentCategory;
     return (scene) =>
       headsetSceneInCategory(scene, category) && !headsetSceneBlocked(scene, excluded);
+  };
+
+  // Scenes Core relates to one scene, as Web's scene page lists them (no content category).
+  const relatedWalk = async (reads, sceneId, filters) => {
+    const [excluded, feedback] = await Promise.all([reads.excluded(), reads.feedback()]);
+    const page = await filteredPage({
+      cursor: filters.cursor,
+      accept: (scene) =>
+        scene.id !== sceneId &&
+        v1SceneAccepts(scene, filters) &&
+        !headsetSceneBlocked(scene, excluded) &&
+        !headsetFeedbackDismissed(scene, feedback),
+      read: (cursor) =>
+        restartable(cursor, () =>
+          reads.catalog.listRelatedScenePage(sceneId, {
+            video: filters.video || (filters.projection ? 'vr' : ''),
+            cursor,
+            limit: SCENE_READ_LIMIT,
+          })
+        ),
+    });
+    return { ...page, items: headsetFeedbackOrder(page.items, feedback) };
   };
 
   // Owner rows joined with their scenes' list items, which carry the frame formats.
@@ -323,6 +360,19 @@ export function mountHeadsetBrowseRoutes(
     });
   };
 
+  // Scenes of the followed studios, newest follows first, each rechecked against the follows.
+  const followingWalk = async (reads, filters) => {
+    const follows = await reads.personal(() => reads.owner.json('/api/v1/favorites/studios'));
+    const studioIds = [
+      ...new Set((follows?.items || []).map((entry) => entry?.id).filter((id) => UUID.test(id))),
+    ].slice(0, FOLLOWED_STUDIOS_MAX);
+    if (studioIds.length === 0) return { items: [], nextCursor: null };
+    const followed = new Set(studioIds);
+    return sceneWalk(reads, filters, { sort: 'created_at', anyStudioId: studioIds }, (scene) =>
+      (scene.studios || []).some((studio) => followed.has(studio?.id))
+    );
+  };
+
   const empty = (key) => ({ key, pageSize: V1_PAGE_SIZE, items: [], nextCursor: null });
 
   router.get(
@@ -336,6 +386,7 @@ export function mountHeadsetBrowseRoutes(
       if (!reads.owner) throw new PersonalDataUnavailableError();
       if (key === 'collection')
         return listAnswer(key, reads, ownerWalk(reads, 'favorites', filters));
+      if (key === 'following') return listAnswer(key, reads, followingWalk(reads, filters));
       const personalization = await reads.personalization();
       if (personalization === null) throw new PersonalDataUnavailableError();
       if (!personalization) return empty(key);
@@ -388,6 +439,15 @@ export function mountHeadsetBrowseRoutes(
       if (!ENTITY_FILTERS[kind] || !UUID.test(id)) throw httpError(404);
       const filters = listFilters(req.query);
       return listAnswer(kind, reads, sceneWalk(reads, filters, { [ENTITY_FILTERS[kind]]: id }));
+    })
+  );
+
+  router.get(
+    '/scenes/:sceneId/related',
+    handle(async (req, reads) => {
+      const { sceneId } = req.params;
+      if (!UUID.test(sceneId)) throw httpError(400);
+      return listAnswer('related', reads, relatedWalk(reads, sceneId, listFilters(req.query)));
     })
   );
 

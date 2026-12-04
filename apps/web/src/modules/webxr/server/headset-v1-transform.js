@@ -11,6 +11,7 @@ import {
   selectHeadsetPresentation,
 } from './headset-presentation.js';
 import { headsetResolutionClass } from './headset-quality.js';
+import { headsetChapters, headsetSeekTimeline } from './headset-scene-extras.js';
 
 // The Hub swaps eyes itself and draws no cubemaps in v1.
 export const HUB_CAPABILITIES = Object.freeze({ cubemap: false, eyeOrder: true });
@@ -80,6 +81,16 @@ function chooseV1Presentation(scene) {
   return { presentation: null, problem };
 }
 
+// The edition that holds a presentation, whose marker timings the panel's chapters use.
+const editionOf = (scene, presentation) =>
+  (scene?.editions || []).find((edition) => (edition.presentations || []).includes(presentation));
+
+/** The panel presentation's generated timeline (WebVTT) path; '' when it has none. */
+export function v1SeekTimeline(details) {
+  const { presentation } = chooseV1Presentation(details?.scene);
+  return presentation ? headsetSeekTimeline(presentation) : '';
+}
+
 /** A rendition as the Hub names it: its id, resolution class and size. */
 const qualityOf = (presentation, rendition) => ({
   id: rendition.id,
@@ -101,7 +112,13 @@ const qualitiesOf = (presentation) =>
 /** One scene's panel; says why it cannot be played and never carries a media URL. */
 export function toV1Panel(
   details,
-  { favorite = null, studioFollowed = null, resumeMs = null, personalization = null } = {}
+  {
+    favorite = null,
+    studioFollowed = null,
+    resumeMs = null,
+    personalization = null,
+    seek = null,
+  } = {}
 ) {
   const { scene, summary = {} } = details;
   const { presentation, problem } = chooseV1Presentation(scene);
@@ -138,6 +155,9 @@ export function toV1Panel(
     reason: playable ? null : problem || 'no_file',
     format: presentation ? v1Format(headsetDelivery(presentation, HUB_CAPABILITIES)) : null,
     qualities: presentation ? qualitiesOf(presentation) : [],
+    chapters: headsetChapters(details.markers, editionOf(scene, presentation)?.id),
+    // The timeline preview sheet (headset-scene-extras.js); none for a scene that cannot play.
+    seek: playable ? seek : null,
     preview: null,
   };
 }

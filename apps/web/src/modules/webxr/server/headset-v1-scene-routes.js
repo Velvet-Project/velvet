@@ -6,6 +6,7 @@ import { DEOVR_MEDIA_GRANT_TTL_MS } from './deovr-protocol-routes.js';
 import { createHeadsetLibrary, quietly } from './headset-library.js';
 import { createHeadsetMediaAccess, verifyHeadsetGrant } from './headset-media-access.js';
 import { HEADSET_EVENT, createPlaybackEventPlanner } from './headset-playback-events.js';
+import { headsetSeekSheet } from './headset-scene-extras.js';
 import {
   HeadsetRenewalUnavailableError,
   HeadsetSignedOutError,
@@ -13,7 +14,7 @@ import {
 } from './headset-session-core.js';
 import { createOwnerUserData, historySceneDetails } from './headset-user-data.js';
 import { PersonalDataUnavailableError } from './headset-v1-browse-routes.js';
-import { toV1Panel, toV1Play } from './headset-v1-transform.js';
+import { toV1Panel, toV1Play, v1SeekTimeline } from './headset-v1-transform.js';
 
 // Where the Hub posts playback events; each URL ends in a grant for one scene's events.
 export const HEADSET_EVENTS_PATH = '/api/headset/v1/events';
@@ -42,6 +43,11 @@ const EVENT_CODES = Object.freeze({
 });
 // Core's handoff refusals the Hub shows as Core names them.
 const HANDOFF_PASSED = new Set([409, 422, 429]);
+// Web's own timeline reader takes at most this many characters (generatedAssetContent.ts).
+const SEEK_TIMELINE_MAX = 1_000_000;
+const CONTENT_LENGTH = 'content-length';
+// The timeline read is optional, so a slow one gives no sheet rather than a slow panel.
+const SEEK_TIMEOUT_MS = 4000;
 
 const httpError = (status) => Object.assign(new Error(`headset request ${status}`), { status });
 const isSessionError = (error) =>
@@ -102,6 +108,25 @@ const readName = (body) => {
   return name.length <= NAME_MAX ? name : '';
 };
 
+/** A response's text, read up to `max` bytes; null when it is longer. */
+async function readCappedText(response, max) {
+  const reader = response.body?.getReader();
+  if (!reader) return null;
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
 const libraryPathOf = async (catalog) =>
   `/api/v1/libraries/${encodeURIComponent(await catalog.getLibraryId())}`;
 
@@ -145,6 +170,24 @@ export function mountHeadsetSceneRoutes(
     );
     const position = Number(point?.positionMs);
     return point && Number.isFinite(position) && position >= 0 ? position : null;
+  };
+
+  // The panel's seek preview sheet; null when there is none or it cannot be read.
+  const seekSheetOf = async (req, details) => {
+    const timeline = v1SeekTimeline(details);
+    if (!timeline) return null;
+    const sheet = await quietly(async () => {
+      const response = await req.headset.catalog.fetchResource(timeline, {
+        signal: AbortSignal.timeout(SEEK_TIMEOUT_MS),
+      });
+      if (!response.ok || Number(response.headers.get(CONTENT_LENGTH)) > SEEK_TIMELINE_MAX) {
+        await response.body?.cancel();
+        return null;
+      }
+      const text = await readCappedText(response, SEEK_TIMELINE_MAX);
+      return text === null ? null : headsetSeekSheet(text, timeline);
+    });
+    return sheet ?? null;
   };
 
   // This viewing's events URL from its first play, kept while it is still this session's own
@@ -220,13 +263,16 @@ export function mountHeadsetSceneRoutes(
       const library = createHeadsetLibrary({ catalog, owner, logger });
       const sceneId = details.scene.id;
       const studioId = details.summary?.studios?.[0]?.id;
-      const [favorite, studioFollowed, resumeMs, personalization] = await Promise.all([
+      const [favorite, studioFollowed, resumeMs, personalization, seek] = await Promise.all([
         owner ? library.isFavorite(sceneId) : null,
         owner && studioId ? followsStudio(owner, studioId) : null,
         resumeOf(req, sceneId),
         owner ? library.personalizationOn() : false,
+        seekSheetOf(req, details),
       ]);
-      return res.json(toV1Panel(details, { favorite, studioFollowed, resumeMs, personalization }));
+      return res.json(
+        toV1Panel(details, { favorite, studioFollowed, resumeMs, personalization, seek })
+      );
     })
   );
 

@@ -2959,6 +2959,14 @@ paths:
           style: form
           explode: true
           schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+        - name: anyStudioId
+          in: query
+          style: form
+          explode: true
+          description: >-
+            Keeps scenes of at least one of these studios; studioId requires each. Both may be given.
+            More than 50 values answer 400.
+          schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
         - name: tagId
           in: query
           style: form

@@ -6,6 +6,7 @@ import {
   startPositionSeconds,
   xrStereoLayout,
 } from '../scenePlayback';
+import { headsetChapters } from '../../webxr/server/headset-scene-extras.js';
 import type { CanonicalScene, SceneMarker } from '../../../platform/velvet/canonicalScenesSdk';
 
 vi.mock('../../../platform/velvet/timedActionsSdk', () => ({
@@ -109,6 +110,21 @@ describe('sceneChapters', () => {
       ['Second', 15, undefined],
       ['First', 90, 100],
     ]);
+  });
+
+  it('matches the headset API’s chapters (headset-scene-extras.js)', () => {
+    const first = marker('first', 10_000, 20_000, 'First');
+    first.editionTimings = [{ editionId: 'alternate', startMs: 90_000, endMs: 100_000 }];
+    const markers = [first, marker('second', 30_000, null, 'Second'), marker('a', 30_000, 40_000)];
+    for (const editionId of [undefined, 'alternate']) {
+      expect(headsetChapters(markers, editionId)).toEqual(
+        sceneChapters(markers, editionId).map((chapter) => ({
+          startMs: chapter.startTime * 1000,
+          endMs: chapter.endTime === undefined ? null : chapter.endTime * 1000,
+          title: chapter.title,
+        }))
+      );
+    }
   });
 });
 

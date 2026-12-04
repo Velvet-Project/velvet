@@ -5,6 +5,19 @@ import { createHeadsetMediaAccess } from './headset-media-access.js';
 export const FIXTURE_BASE = 'https://velvet.example';
 export const FIXTURE_LIBRARY_ID = '11111111-1111-4111-8111-111111111111';
 export const fixtureUuid = (index) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
+const vttStamp = (ms) => new Date(ms).toISOString().slice(11, 23);
+/** A generated timeline as Core writes it (renderVTT): one cue per tile of one sprite. */
+export const fixtureSeekTimeline = (
+  count,
+  columns,
+  { intervalMs = 10_000, width = 160, height = 90, sprite = 'sprite-1', lastEndMs } = {}
+) =>
+  `WEBVTT\n\n${Array.from({ length: count }, (_, index) => {
+    const end = index === count - 1 && lastEndMs ? lastEndMs : (index + 1) * intervalMs;
+    const x = (index % columns) * width;
+    const y = Math.floor(index / columns) * height;
+    return `${vttStamp(index * intervalMs)} --> ${vttStamp(end)}\n../${sprite}/content#xywh=${x},${y},${width},${height}`;
+  }).join('\n\n')}\n`;
 const RATED_AT = '2026-12-02T12:00:00Z';
 
 // One frame format per item, by index % 5. Indexes 2 and 3 are never listable.

@@ -19,10 +19,16 @@ export const readGeneratedThumbnailTimeline = async (
 ): Promise<ThumbnailCue[]> => {
   const response = await fetch(path, { credentials: 'include', signal });
   if (!response.ok) throw new Error('Thumbnail timeline unavailable');
-  const source = await response.text();
+  return parseGeneratedThumbnailTimeline(
+    await response.text(),
+    new URL(path, window.location.origin)
+  );
+};
+
+/** The sprite cues of a generated timeline's text, checked as the fetching reader checks them. */
+export const parseGeneratedThumbnailTimeline = (source: string, manifest: URL): ThumbnailCue[] => {
   if (source.length > 1_000_000 || !source.startsWith('WEBVTT'))
     throw new Error('Invalid thumbnail timeline');
-  const manifest = new URL(path, window.location.origin);
   const libraryPrefix = manifest.pathname.split('/generated-assets/')[0] + '/generated-assets/';
   const time = (value: string) =>
     value.split(':').reduce((total, part) => total * 60 + Number(part), 0) * 1000;

@@ -452,6 +452,32 @@ describe('session reads for the headset API', () => {
     return { catalog, last };
   };
 
+  it('reads a scene’s related scenes without a category, keeping only their scenes', async () => {
+    const requested = [];
+    const catalog = createVelvetProtocolCatalog({
+      baseUrl: 'http://velvet-server:8080',
+      token: 'test',
+      libraryId,
+      fetchImpl: vi.fn(async (url) => {
+        requested.push(new URL(url));
+        return jsonResponse({
+          items: [{ scene: { id: performerId } }, { scene: null }],
+          nextCursor: 'n',
+        });
+      }),
+    });
+    const page = await catalog.listRelatedScenePage(sceneId, {
+      video: 'vr',
+      cursor: 'c1',
+      limit: 100,
+    });
+    expect(requested[0].pathname).toBe(
+      `/api/v1/libraries/${libraryId}/scenes/${sceneId}/recommendations`
+    );
+    expect(requested[0].search).toBe('?limit=100&video=vr&cursor=c1');
+    expect(page).toEqual({ items: [{ id: performerId }], nextCursor: 'n' });
+  });
+
   it('sends the content category and repeated tag filters on a scene page, never "all"', async () => {
     const { catalog, last } = catalogFor({ items: [], total: 0, nextCursor: null });
     await catalog.listScenePage({ category: 'gay', tagId: [sceneId, performerId], limit: 24 });
@@ -463,6 +489,14 @@ describe('session reads for the headset API', () => {
     await catalog.listScenePage({ excludeSceneId: [sceneId], excludePerformerId: [performerId] });
     expect(last()).toBe(
       `scenes?limit=100&sort=created_at&direction=desc&excludeSceneId=${sceneId}&excludePerformerId=${performerId}`
+    );
+  });
+
+  it('sends followed studios as repeated anyStudioId', async () => {
+    const { catalog, last } = catalogFor({ items: [], total: 0, nextCursor: null });
+    await catalog.listScenePage({ anyStudioId: [sceneId, performerId], limit: 24 });
+    expect(last()).toBe(
+      `scenes?limit=24&sort=created_at&direction=desc&anyStudioId=${sceneId}&anyStudioId=${performerId}`
     );
   });
 

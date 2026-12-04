@@ -53,6 +53,7 @@ export default tseslint.config([
       'src/modules/user-data/sessionMode.ts',
       'src/platform/discovery/personalization.ts',
       'src/platform/settings/entityExclusions.ts',
+      'src/platform/velvet/generatedAssetContent.ts',
       'src/platform/velvet/nameMatchKey.ts',
       'src/platform/velvet/nameMatchKeyFold.ts',
       'src/platform/velvet/nameMatchKeyUnicode.ts',

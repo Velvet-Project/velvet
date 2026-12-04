@@ -312,6 +312,18 @@ export function headsetApiCatalog(fixture) {
       })),
       nextCursor: null,
     })),
+    // 30 related scenes in pages of the asked limit, by index cursors; each names the library.
+    listRelatedScenePage: vi.fn(async (_sceneId, { cursor = '', limit = 60 } = {}) => {
+      const start = Number(cursor.replace('rel-', '') || 0);
+      const end = Math.min(start + limit, 30);
+      return {
+        items: Array.from({ length: end - start }, (_, index) => ({
+          ...fixtureItem(start + index + 1),
+          libraryId: 'lib',
+        })),
+        nextCursor: end < 30 ? `rel-${end}` : null,
+      };
+    }),
     searchDiscovery: vi.fn(async () => discovery()),
   };
   apiCatalogs.set(fixture, catalog);

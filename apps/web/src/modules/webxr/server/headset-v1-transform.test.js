@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createFixtureMediaAccess, fixtureSceneDetails } from './headset-catalog.fixture.js';
-import { toV1Card, toV1Panel, toV1Play } from './headset-v1-transform.js';
+import { toV1Card, toV1Panel, toV1Play, v1SeekTimeline } from './headset-v1-transform.js';
 
 const access = createFixtureMediaAccess();
 const QUEST3_LIMITS = {
@@ -175,6 +175,55 @@ describe('toV1Panel', () => {
     expect(
       toV1Panel(fixtureSceneDetails(), { favorite: true, studioFollowed: false, resumeMs: 5000 })
     ).toMatchObject({ favorite: true, studioFollowed: false, resumeMs: 5000 });
+  });
+
+  it('lists chapters by the played edition’s timing, ordered by start', () => {
+    const details = fixtureSceneDetails();
+    details.markers = [
+      { id: 'm2', title: 'Second', startMs: 90_000, endMs: null, editionTimings: [] },
+      {
+        id: 'm1',
+        title: 'Intro',
+        startMs: 0,
+        endMs: 45_500,
+        editionTimings: [{ editionId: 'edition-1', startMs: 120_000, endMs: 130_000 }],
+      },
+    ];
+    expect(toV1Panel(details, {}).chapters).toEqual([
+      { startMs: 90_000, endMs: null, title: 'Second' },
+      { startMs: 120_000, endMs: 130_000, title: 'Intro' },
+    ]);
+    expect(toV1Panel({ ...details, markers: undefined }, {}).chapters).toEqual([]);
+  });
+
+  it('passes the seek sheet through only for a playable scene', () => {
+    const sheet = {
+      url: '/s',
+      intervalMs: 10_000,
+      columns: 4,
+      rows: 2,
+      tileWidth: 160,
+      tileHeight: 90,
+    };
+    expect(toV1Panel(fixtureSceneDetails(), {}).seek).toBeNull();
+    expect(toV1Panel(fixtureSceneDetails(), { seek: sheet }).seek).toEqual(sheet);
+    const offline = fixtureSceneDetails({}, { availability: [{ available: false }] });
+    expect(toV1Panel(offline, { seek: sheet }).seek).toBeNull();
+  });
+
+  it('names the panel presentation’s generated timeline', () => {
+    const timeline = '/api/v1/libraries/lib/generated-assets/vtt-4k/content';
+    const details = withRenditions([
+      { id: 'r-8k', width: 7680, height: 3840 },
+      {
+        id: 'r-4k',
+        width: 3840,
+        height: 1920,
+        seekAssets: [{ type: 'vtt', status: 'ready', url: timeline }],
+      },
+    ]);
+    expect(v1SeekTimeline(details)).toBe(timeline);
+    expect(v1SeekTimeline(fixtureSceneDetails())).toBe('');
   });
 });
 

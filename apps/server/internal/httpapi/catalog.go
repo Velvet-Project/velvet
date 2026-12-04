@@ -455,6 +455,7 @@ func (handler *Handler) parseSceneBrowseFilters(response http.ResponseWriter, re
 	params.Sort, params.Direction = values.Get("sort"), values.Get("direction")
 	params.PerformerIDs, params.StudioIDs, params.TagIDs = values["performerId"], values["studioId"], values["tagId"]
 	params.AnyTagIDs = values["anyTagId"]
+	params.AnyStudioIDs = values["anyStudioId"]
 	params.FeaturedCategory = strings.TrimSpace(values.Get("featuredCategory"))
 	if params.FeaturedCategory != "" && !isSceneUUID(params.FeaturedCategory) {
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_request",
@@ -462,7 +463,7 @@ func (handler *Handler) parseSceneBrowseFilters(response http.ResponseWriter, re
 		return false
 	}
 	// The published bounds answer 400 here, before storage.
-	for name, bound := range map[string]int{"performerId": 50, "studioId": 50, "tagId": 50, "anyTagId": 50,
+	for name, bound := range map[string]int{"performerId": 50, "studioId": 50, "tagId": 50, "anyTagId": 50, "anyStudioId": 50,
 		"excludePerformerId": 50, "excludeStudioId": 50, "excludeTagId": 50, "excludeSceneId": 200, "featuredCategory": 1} {
 		if len(values[name]) > bound {
 			writeAPIError(response, request, http.StatusBadRequest, "invalid_request",

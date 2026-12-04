@@ -13168,6 +13168,10 @@ export type ListCanonicalScenesData = {
         direction?: 'asc' | 'desc';
         performerId?: Array<string>;
         studioId?: Array<string>;
+        /**
+         * Keeps scenes of at least one of these studios; studioId requires each. Both may be given. More than 50 values answer 400.
+         */
+        anyStudioId?: Array<string>;
         tagId?: Array<string>;
         /**
          * Keeps scenes with at least one of these tags; tagId requires each of its tags. Both may be given. More than 50 values answer 400.

@@ -477,6 +477,9 @@ type ListScenesPageParams struct {
 	// AnyTagIDs keeps scenes with at least one of these tags (a featured
 	// category's tag family); TagIDs requires each of its tags.
 	AnyTagIDs []string
+	// AnyStudioIDs keeps scenes of at least one of these studios (the
+	// studios a person follows); StudioIDs requires each of them.
+	AnyStudioIDs []string
 	// FeaturedCategory keeps scenes of a featured family, named by its
 	// member tag: every member from the stored calculation.
 	FeaturedCategory    string
@@ -893,7 +896,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		(params.Direction != "asc" && params.Direction != "desc") ||
 		(params.Video != "" && params.Video != "vr" && params.Video != "flat") ||
 		(strings.TrimSpace(params.AfterValue) == "") != (strings.TrimSpace(params.AfterID) == "") ||
-		len(params.PerformerIDs) > 50 || len(params.StudioIDs) > 50 || len(params.TagIDs) > 50 || len(params.AnyTagIDs) > 50 ||
+		len(params.PerformerIDs) > 50 || len(params.StudioIDs) > 50 || len(params.TagIDs) > 50 || len(params.AnyTagIDs) > 50 || len(params.AnyStudioIDs) > 50 ||
 		len(params.ExcludeSceneIDs) > 200 || len(params.ExcludePerformerIDs) > 50 ||
 		len(params.ExcludeStudioIDs) > 50 || len(params.ExcludeTagIDs) > 50 ||
 		len(params.SceneIDs) > 50 {
@@ -948,10 +951,16 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		appendCondition(` AND EXISTS (SELECT 1 FROM scene_entity_relationships rel JOIN catalog_entities ent ON ent.id=rel.entity_id
 			WHERE rel.scene_id=scene.id AND ent.library_id=? AND ent.kind=? AND ent.id IN (`+placeholders+`))`, values...)
 	}
-	if len(params.AnyTagIDs) > 0 {
-		placeholders := strings.TrimSuffix(strings.Repeat("?,", len(params.AnyTagIDs)), ",")
-		values := []any{string(CatalogEntityTag)}
-		for _, id := range params.AnyTagIDs {
+	for _, filter := range []struct {
+		kind string
+		ids  []string
+	}{{string(CatalogEntityTag), params.AnyTagIDs}, {string(CatalogEntityStudio), params.AnyStudioIDs}} {
+		if len(filter.ids) == 0 {
+			continue
+		}
+		placeholders := strings.TrimSuffix(strings.Repeat("?,", len(filter.ids)), ",")
+		values := []any{filter.kind}
+		for _, id := range filter.ids {
 			values = append(values, id)
 		}
 		appendCondition(` AND EXISTS (SELECT 1 FROM scene_entity_relationships rel JOIN catalog_entities ent ON ent.id=rel.entity_id

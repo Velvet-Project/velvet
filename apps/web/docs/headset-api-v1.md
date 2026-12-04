@@ -15,26 +15,27 @@
 
 ## Endpoints
 
-| Method and path                              | Answer                                                                    |
-| -------------------------------------------- | ------------------------------------------------------------------------- |
-| `GET /session`                               | API version, user, locale, locales, `personalization`                     |
-| `GET /home`                                  | Core's raw Home reads plus `extra`; `/home/feed` composes them            |
-| `POST /home/feed`                            | Home as Web composes it: `rails` and `performers` (see Home)              |
-| `GET /lists/:key`                            | `new`, `released`, `all`, `collection`, `continue`, `history`             |
-| `GET /directories/:kind`                     | `studio`, `performer`, `tag`; sort `name`, `recent`, `scenes`; `total`    |
-| `GET /directories/:kind/:id/scenes`          | Scenes of one entity                                                      |
-| `GET /search?q=`                             | Scene search                                                              |
-| `GET /suggest?q=`                            | Up to 8 per group, each with `image` and `open`                           |
-| `GET /scenes/:id`                            | Panel: card fields with the whole cast, `format`, `qualities`, `resumeMs` |
-| `POST /scenes/:id/play`                      | Sources, `format`, `quality`, `resumeMs`, `events` for the given limits   |
-| `POST /events/:grant`                        | One playback event; 204                                                   |
-| `PUT`, `DELETE /scenes/:id/favorite`         | Save or remove a favorite                                                 |
-| `PUT`, `DELETE /studios/:id/follow`          | Follow or unfollow a studio                                               |
-| `DELETE /lists/continue/:sceneId`            | Hide from Continue Watching; the resume point stays                       |
-| `DELETE /history`                            | Clear history                                                             |
-| `GET /handoff/targets`                       | External player targets                                                   |
-| `POST /scenes/:id/handoff`                   | Launch URL, returned once                                                 |
-| `GET /handoffs`, `DELETE /handoffs/:grantId` | List or revoke handoffs                                                   |
+| Method and path                              | Answer                                                                                        |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `GET /session`                               | API version, user, locale, locales, `personalization`                                         |
+| `GET /home`                                  | Core's raw Home reads plus `extra`; `/home/feed` composes them                                |
+| `POST /home/feed`                            | Home as Web composes it: `rails` and `performers` (see Home)                                  |
+| `GET /lists/:key`                            | `new`, `released`, `all`, `collection`, `continue`, `history`, `following`                    |
+| `GET /directories/:kind`                     | `studio`, `performer`, `tag`; sort `name`, `recent`, `scenes`; `total`                        |
+| `GET /directories/:kind/:id/scenes`          | Scenes of one entity                                                                          |
+| `GET /search?q=`                             | Scene search                                                                                  |
+| `GET /suggest?q=`                            | Up to 8 per group, each with `image` and `open`                                               |
+| `GET /scenes/:id`                            | Panel: card fields with the whole cast, `format`, `qualities`, `resumeMs`, `chapters`, `seek` |
+| `GET /scenes/:id/related`                    | Related scenes, as a list (see Scene extras)                                                  |
+| `POST /scenes/:id/play`                      | Sources, `format`, `quality`, `resumeMs`, `events` for the given limits                       |
+| `POST /events/:grant`                        | One playback event; 204                                                                       |
+| `PUT`, `DELETE /scenes/:id/favorite`         | Save or remove a favorite                                                                     |
+| `PUT`, `DELETE /studios/:id/follow`          | Follow or unfollow a studio                                                                   |
+| `DELETE /lists/continue/:sceneId`            | Hide from Continue Watching; the resume point stays                                           |
+| `DELETE /history`                            | Clear history                                                                                 |
+| `GET /handoff/targets`                       | External player targets                                                                       |
+| `POST /scenes/:id/handoff`                   | Launch URL, returned once                                                                     |
+| `GET /handoffs`, `DELETE /handoffs/:grantId` | List or revoke handoffs                                                                       |
 
 Media and event URLs are root-relative, so they share the Hub's origin. `expiresAt` in
 `/session` is `null`: the session's end is not known to this API.
@@ -56,8 +57,8 @@ blocked content and personalization. Every body field is optional (16 KiB at mos
 Web's order: `continue`, then `performer` (`favorite_performer`, `watched_performer`), then feed
 sections (`feed:<id>`, whose `kind` is `new_release`, `recommendation`, `followed_studio`,
 `studio_new`, `discovery`, `trending` or `performer_pick`). `title` is Web's English heading;
-localize from `kind` and `name`. Rail `key`s are per response; do not keep them. Nothing from the body is stored. Continue reads the first 100
-rows, where Web reads up to 200; they differ only when heavy filtering empties that window.
+localize from `kind` and `name`. Rail `key`s are per response; do not keep them. Nothing from the body is stored. Continue reads the first 200
+rows, as Web does.
 
 ## Errors
 
@@ -91,6 +92,27 @@ and `tagId=`. Directories also answer `total`, or `null` when Core gives none; t
 `format` is `{ surface, stereo, lens, swapEyes }`. A scene whose layout is unknown or not
 supported has `playable: false` and a `reason` (`no_file`, `format_unknown`,
 `format_unsupported`); no media URL is built for it.
+
+## Scene extras
+
+- `chapters` on the panel: `[{ startMs, endMs, title }]` from the scene's markers, for the
+  played edition, ordered by start; `endMs` is `null` for an open range. `[]` when there are none
+  or they cannot be read.
+- `seek` on the panel: the timeline preview sheet `{ url, intervalMs, columns, rows, tileWidth, tileHeight }`,
+  or `null`. Tile `n` starts at `n × intervalMs`, at column `n % columns` and row
+  `floor(n / columns)`; tiles are valid for `t` within the scene's duration, and the last row may
+  be partly empty. `url` is a same-origin artwork URL; load it as you load `image`. The image
+  may be wider than `columns × tileWidth`: take texture coordinates from its loaded size. A tile
+  holds the whole frame, both eyes for a stereo `format`.
+- `GET /scenes/:id/related` lists scenes Core relates to this one, with the list filters and
+  paging. It matches Web: blocked content applies, and so do dismissals and feedback when
+  personalization is on; feedback order applies within each 24-row page. The account's content
+  category does not apply.
+- `GET /lists/following` lists the scenes of the 50 most recently followed studios, newest first.
+  It applies the account's category, blocked content and list filters like `new`. It needs user
+  data, not personalization.
+- Card `progress` (0 to 1) covers the 200 newest unfinished scenes, as Web's cards do. It is
+  `null` when unknown or when personalization is off.
 
 ## Events
 

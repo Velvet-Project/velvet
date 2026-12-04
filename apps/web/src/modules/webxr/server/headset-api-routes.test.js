@@ -16,14 +16,16 @@ import {
   HeadsetSignedOutError,
   SESSION_OWNER,
 } from './headset-session-core.js';
-import { fixtureItem, fixtureUuid } from './headset-catalog.fixture.js';
+import { fixtureItem, fixtureSeekTimeline, fixtureUuid } from './headset-catalog.fixture.js';
 import {
   HEADSET_API_STUDIO,
   HEADSET_FIXTURE_IDS,
   createHeadsetFixture,
   headsetApiCatalog,
+  sceneOf,
   sessionOwnerRequest,
   startHeadsetApiServer,
+  summaryOf,
 } from './headset-routes.fixture.js';
 
 const DEOVR_TOKEN_HEADER = 'x-deovr-token';
@@ -300,6 +302,77 @@ describe('/api/headset/v1 browse', () => {
     api = null;
   });
 
+  it('lists related scenes in 24-row pages, with the list filters', async () => {
+    await start();
+    const { sceneId } = HEADSET_FIXTURE_IDS;
+    const first = await getJson(`/scenes/${sceneId}/related`);
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({ key: 'related', pageSize: 24 });
+    expect(ids(first.body.items)).toEqual(Array.from({ length: 24 }, (_, i) => fixtureUuid(i + 1)));
+    expect(api.catalog.listRelatedScenePage).toHaveBeenCalledWith(sceneId, {
+      video: '',
+      cursor: '',
+      limit: 100,
+    });
+    const next = await getJson(`/scenes/${sceneId}/related?cursor=${first.body.nextCursor}`);
+    expect(ids(next.body.items)).toEqual([25, 26, 27, 28, 29, 30].map((i) => fixtureUuid(i)));
+    expect(next.body.nextCursor).toBeNull();
+    const dome = await getJson(`/scenes/${sceneId}/related?projection=180`);
+    expect(api.catalog.listRelatedScenePage).toHaveBeenLastCalledWith(sceneId, {
+      video: 'vr',
+      cursor: '',
+      limit: 100,
+    });
+    expect(dome.body.items.length).toBeGreaterThan(0);
+    expect(
+      dome.body.items.every((card) =>
+        ['equirectangular_180', 'fisheye_200'].includes(projectionOf(card.id))
+      )
+    ).toBe(true);
+  });
+
+  it('applies blocked content and recommendation feedback as Web does, never the category', async () => {
+    await start();
+    const { sceneId } = HEADSET_FIXTURE_IDS;
+    const row = (action, index) => ({
+      action,
+      kind: 'scene',
+      id: fixtureUuid(index),
+      libraryId: 'lib',
+      updatedAt: '2026-12-04T00:00:00Z',
+    });
+    fixture.owner.state.feedback = [row('dismiss', 1), row('less', 2)];
+    fixture.owner.state.visual = {
+      contentCategory: 'gay',
+      excludedEntities: { performers: [{ id: fixtureUuid(800), name: 'Performer 0' }] },
+    };
+    // Scene n has performer 800 + n % 3, so multiples of 3 are blocked.
+    const kept = Array.from({ length: 30 }, (_, i) => i + 1).filter((i) => i % 3 !== 0 && i > 2);
+    expect(ids((await getJson(`/scenes/${sceneId}/related`)).body.items)).toEqual(
+      [...kept, 2].map((i) => fixtureUuid(i))
+    );
+    // Personalization off: feedback no longer applies; blocked content still does.
+    fixture.owner.state.mode = 'off';
+    expect(ids((await getJson(`/scenes/${sceneId}/related`)).body.items).slice(0, 3)).toEqual(
+      [1, 2, 4].map((i) => fixtureUuid(i))
+    );
+  });
+
+  it('answers 400 for a scene id that is not a UUID, and 404 when Core has no such scene', async () => {
+    await start();
+    expect(await getJson('/scenes/nope/related')).toEqual({
+      status: 400,
+      body: { error: 'invalid_request' },
+    });
+    api.catalog.listRelatedScenePage.mockRejectedValueOnce(
+      Object.assign(new Error('gone'), { status: 404 })
+    );
+    expect(await getJson(`/scenes/${HEADSET_FIXTURE_IDS.missingId}/related`)).toEqual({
+      status: 404,
+      body: { error: 'not_found' },
+    });
+  });
+
   it('lists 24 VR 360 cards newest first, and its cursor reads on to the end', async () => {
     await start();
     const first = await getJson('/lists/new?projection=360&video=vr');
@@ -431,6 +504,72 @@ describe('/api/headset/v1 browse', () => {
     expect(cards.every((card) => card.progress === 0.5)).toBe(true);
   });
 
+  it('shows card progress for the 200 most recent unfinished scenes, as Web’s cards do', async () => {
+    await start();
+    const page = (await getJson('/lists/new')).body.items;
+    // The page's own resume points, then 150 newer ones: past a 100-row window.
+    for (const card of page) {
+      fixture.owner.state.resume.set(card.id, { positionMs: 30_000, durationMs: 60_000 });
+    }
+    for (let index = 0; index < 150; index += 1) {
+      fixture.owner.state.resume.set(fixtureUuid(5000 + index), {
+        positionMs: 1000,
+        durationMs: 60_000,
+      });
+    }
+    const again = (await getJson('/lists/new')).body.items;
+    expect(again.every((card) => card.progress === 0.5)).toBe(true);
+    expect(fixture.owner.request).toHaveBeenCalledWith(
+      SESSION_OWNER,
+      '/api/v1/libraries/lib/continue?limit=200'
+    );
+  });
+
+  it('shows no card progress with personalization off, as Web’s cards', async () => {
+    await start();
+    fixture.owner.state.resume.set(fixtureUuid(1), { positionMs: 30_000, durationMs: 60_000 });
+    fixture.owner.state.mode = 'off';
+    const cards = (await getJson('/lists/new')).body.items;
+    expect(cards.find((card) => card.id === fixtureUuid(1)).progress).toBeNull();
+  });
+
+  it('lists Following: scenes of followed studios newest first, empty without follows', async () => {
+    await start();
+    expect(await getJson('/lists/following')).toEqual({
+      status: 200,
+      body: { key: 'following', pageSize: 24, items: [], nextCursor: null },
+    });
+    expect(api.catalog.listScenePage).not.toHaveBeenCalled();
+    const followed = fixtureUuid(850);
+    fixture.owner.state.entityFavorites.studios.set(followed, { name: 'Studio 0' });
+    fixture.owner.state.visual = { contentCategory: 'straight' };
+    const first = await getJson('/lists/following');
+    expect(api.catalog.listScenePage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sort: 'created_at',
+        anyStudioId: [followed],
+        category: 'straight',
+        limit: 100,
+        cursor: '',
+      })
+    );
+    expect(first.body.items).toHaveLength(24);
+    expect(first.body.items.every((card) => card.studio?.id === followed)).toBe(true);
+    expect(first.body.nextCursor).not.toBeNull();
+  });
+
+  it('asks Core for at most the 50 most recently followed studios', async () => {
+    await start();
+    for (let index = 0; index < 55; index += 1) {
+      fixture.owner.state.entityFavorites.studios.set(fixtureUuid(700 + index), {
+        name: `Studio ${index}`,
+      });
+    }
+    await getJson('/lists/following');
+    const [query] = api.catalog.listScenePage.mock.calls.at(-1);
+    expect(query.anyStudioId).toEqual(Array.from({ length: 50 }, (_, i) => fixtureUuid(700 + i)));
+  });
+
   it('answers 503 personal_data_unavailable for personal lists without user data', async () => {
     const down = Object.assign(new Error('down'), { status: 503 });
     await start({
@@ -443,7 +582,7 @@ describe('/api/headset/v1 browse', () => {
         })),
       },
     });
-    for (const key of ['collection', 'continue', 'history']) {
+    for (const key of ['collection', 'continue', 'history', 'following']) {
       expect(await getJson(`/lists/${key}`)).toEqual({
         status: 503,
         body: { error: 'personal_data_unavailable' },
@@ -894,6 +1033,101 @@ describe('/api/headset/v1 scenes, playback and personal writes', () => {
   afterEach(async () => {
     await api?.close();
     api = null;
+  });
+
+  const TIMELINE = '/api/v1/libraries/lib/generated-assets/vtt-1/content';
+  // The fixture scene with a ready generated timeline and two markers.
+  const withTimeline = () => {
+    const scene = sceneOf(sceneId);
+    scene.editions[0].presentations[0].renditions[0].seekAssets = [
+      { type: 'vtt', status: 'ready', url: TIMELINE },
+    ];
+    api.catalog.getSceneDetails.mockImplementation(async () => ({
+      scene,
+      summary: { ...summaryOf(sceneId), studios: [{ ...HEADSET_API_STUDIO }] },
+      markers: [
+        { id: 'm2', title: 'Second', startMs: 30_000, endMs: null, editionTimings: [] },
+        {
+          id: 'm1',
+          title: 'Intro',
+          startMs: 0,
+          endMs: 5000,
+          editionTimings: [{ editionId: 'edition-1', startMs: 1000, endMs: 6000 }],
+        },
+      ],
+    }));
+  };
+
+  it('names the chapters and the seek preview sheet on the panel', async () => {
+    await start();
+    withTimeline();
+    api.catalog.fetchResource = vi.fn(async () => new Response(fixtureSeekTimeline(6, 4)));
+    const { status, body, text } = await call('GET', `/scenes/${sceneId}`);
+    expect(status).toBe(200);
+    expect(api.catalog.fetchResource).toHaveBeenCalledWith(TIMELINE, {
+      signal: expect.any(AbortSignal),
+    });
+    expect(body.chapters).toEqual([
+      { startMs: 1000, endMs: 6000, title: 'Intro' },
+      { startMs: 30_000, endMs: null, title: 'Second' },
+    ]);
+    expect(body.seek).toEqual({
+      url: '/api/v1/libraries/lib/generated-assets/sprite-1/content',
+      intervalMs: 10_000,
+      columns: 4,
+      rows: 2,
+      tileWidth: 160,
+      tileHeight: 90,
+    });
+    // The timeline itself never reaches the Hub.
+    expect(text).not.toContain('vtt-1');
+  });
+
+  it('answers the panel with seek null when the timeline cannot be read', async () => {
+    await start();
+    withTimeline();
+    for (const read of [
+      async () => new Response('gone', { status: 404 }),
+      async () => new Response('WEBVTT\n\n'),
+      async () =>
+        new Response(fixtureSeekTimeline(6, 4), { headers: { 'content-length': '2000000' } }),
+      // A body past the cap with no content length.
+      async () => new Response('x'.repeat(1_000_001)),
+      // A timeout aborts the read.
+      async () => {
+        throw new DOMException('timed out', 'TimeoutError');
+      },
+      async () => {
+        throw new Error('down');
+      },
+    ]) {
+      api.catalog.fetchResource = vi.fn(read);
+      const { status, body } = await call('GET', `/scenes/${sceneId}`);
+      expect(status).toBe(200);
+      expect(body.seek).toBeNull();
+      expect(body.chapters).toHaveLength(2);
+    }
+  });
+
+  it('answers 401 when the session ends during the timeline read', async () => {
+    await start();
+    withTimeline();
+    api.catalog.fetchResource = vi.fn(async () => {
+      throw new HeadsetSignedOutError('signed out');
+    });
+    const response = await fetch(`${api.origin}/api/headset/v1/scenes/${sceneId}`, {
+      headers: { Cookie: cookie },
+    });
+    expect(response.status).toBe(401);
+    expect(response.headers.get('x-velvet-session-expired')).toBe('true');
+  });
+
+  it('reads no timeline for a scene without one', async () => {
+    await start();
+    const { body } = await call('GET', `/scenes/${sceneId}`);
+    expect(body.seek).toBeNull();
+    expect(body.chapters).toEqual([{ startMs: 0, endMs: 5000, title: 'Intro' }]);
+    expect(api.catalog.fetchResource).not.toHaveBeenCalled();
   });
 
   it('answers the panel of an available scene with qualities, resume and personal fields', async () => {

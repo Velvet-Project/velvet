@@ -223,12 +223,13 @@ export function createVelvetProtocolCatalog({
     return response.json();
   };
 
-  const fetchResource = async (path, { method = 'GET', headers = {} } = {}) => {
+  const fetchResource = async (path, { method = 'GET', headers = {}, signal } = {}) => {
     if (!String(path || '').startsWith('/api/v1/')) {
       throw new Error('Velvet resource path is not authorized');
     }
     return fetchImpl(new URL(path, `${normalizedBaseUrl}/`), {
       method,
+      ...(signal ? { signal } : {}),
       headers: {
         Accept: '*/*',
         Authorization: `Bearer ${bearer()}`,
@@ -583,6 +584,7 @@ export function createVelvetProtocolCatalog({
   const SCENE_SORTS = new Set(['created_at', 'updated_at', 'title', 'duration', 'release_date']);
   const SCENE_FILTERS = [
     'studioId',
+    'anyStudioId',
     'performerId',
     'tagId',
     'featuredCategory',
@@ -761,6 +763,23 @@ export function createVelvetProtocolCatalog({
     return { items: page.items || [], nextCursor: page.nextCursor || null };
   };
 
+  // One page of the scenes Core relates to a scene, as scene list items.
+  const listRelatedScenePage = async (sceneId, { video = '', cursor = '', limit = 60 } = {}) => {
+    const libraryId = await getLibraryId();
+    const parameters = new URLSearchParams({ limit: String(boundedInteger(limit, 60, 100)) });
+    if (video === 'vr' || video === 'flat') parameters.set('video', video);
+    if (cursor) parameters.set('cursor', String(cursor));
+    const page = await request(
+      `/api/v1/libraries/${encodeURIComponent(libraryId)}/scenes/${encodeURIComponent(
+        sceneId
+      )}/recommendations?${parameters}`
+    );
+    return {
+      items: (page.items || []).map((item) => item?.scene).filter((scene) => scene?.id),
+      nextCursor: page.nextCursor || null,
+    };
+  };
+
   // Core's catalog search over the given kinds, as discovery results (kind, id, title, artwork).
   const searchDiscovery = async (query, { kinds = [], limit = 50 } = {}) => {
     const libraryId = await getLibraryId();
@@ -893,6 +912,7 @@ export function createVelvetProtocolCatalog({
     listEntityDirectory,
     listEntityDirectoryPage,
     listRecommendationPage,
+    listRelatedScenePage,
     searchDiscovery,
     listFeaturedCategories,
     resolveSceneNumber,
