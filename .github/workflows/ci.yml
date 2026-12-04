@@ -130,6 +130,59 @@ jobs:
           retention-days: 1
           compression-level: 1
 
+  server-runtime:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    # Only runtime-base (velvet-base's FFmpeg and libraries with the server binaries), the image the
+    # tests run in, so server-tests and server-parity start without waiting for the production image.
+    container:
+      image: debian:trixie-slim@sha256:a29215f6a35e51e22adffa17f89e9d2ef06214e64a2bad10d765c46aea49f11f
+    defaults:
+      run:
+        # trixie-slim's sh is dash; a container job without a shell runs `sh -e`.
+        shell: bash
+        working-directory: apps/server
+    steps:
+      - name: Point temporary files at the job container
+        # runner and job contexts exist only once the job runs, so not in job-level env.
+        working-directory: /
+        run: |
+          echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Install the job's Debian tools
+        working-directory: /
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git docker-cli docker-buildx
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # Pinned: GitHub's cache service v2 needs a newer buildx than Debian packages (0.13.1).
+          version: v0.38.2
+          driver-opts: image=moby/buildkit:v0.34.2@sha256:c5f8862f52499773af85bc07695b2379ef08e8002352b0df2c4864c91d78dabe
+      - name: Build the runtime image for the tests
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: apps/server
+          target: runtime-base
+          build-args: BUNDLED_PLUGINS=optional
+          tags: velvet-runtime-base:test
+          load: true
+          # Its own scope, so it never races server-image's writes; reads both.
+          cache-from: |
+            type=gha,scope=velvet-server-runtime
+            type=gha,scope=velvet-server
+          cache-to: type=gha,scope=velvet-server-runtime,mode=max
+      - name: Save the runtime image for the test jobs
+        run: docker save velvet-runtime-base:test --output "$RUNNER_TEMP/server-runtime.tar"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: server-runtime
+          path: ${{ runner.temp }}/server-runtime.tar
+          retention-days: 1
+          compression-level: 1
+
   server-static:
     runs-on: ubuntu-latest
     needs: changes
@@ -179,9 +232,16 @@ jobs:
           git diff --exit-code -- sdk/typescript/src/generated
 
   server-tests:
+    name: server-tests (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    needs: [changes, server-image]
+    needs: [changes, server-runtime]
     if: needs.changes.outputs.server == 'true'
+    # Three shards: the two slowest packages alone, and every other package. "rest" is the
+    # complement of the named shards, so a new package can't fall outside every shard.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [storage, playback, rest]
     # Every test that needs FFmpeg runs inside runtime-base, the distroless image with the FFmpeg and
     # libraries production ships: its test binary is built here and run there as the image's
     # entrypoint (scripts/test-in-runtime-image.sh), with log capture on this side, so the runtime
@@ -230,10 +290,10 @@ jobs:
           cache-dependency-path: apps/server/sdk/typescript/package-lock.json
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          name: server-images
-          path: ${{ runner.temp }}/server-images
-      - name: Load the server images
-        run: docker load --input "$RUNNER_TEMP/server-images/server-images.tar"
+          name: server-runtime
+          path: ${{ runner.temp }}/server-runtime
+      - name: Load the runtime image
+        run: docker load --input "$RUNNER_TEMP/server-runtime/server-runtime.tar"
       - name: Start the test PostgreSQL
         # Core is Postgres only. The same throwaway PostgreSQL 18 as `make test`, with
         # headroom for every package's databases, on the job's network.
@@ -241,18 +301,33 @@ jobs:
       - name: Test
         # Every package in the runtime image but internal/deployment, whose tests drive Docker,
         # a shell and Node and use no FFmpeg; it runs here, in the job's Debian container.
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
-          $IN_IMAGE $(go list ./... | grep -v '/internal/deployment$')
-          go test ./internal/deployment
+          case "$SHARD" in
+            storage) $IN_IMAGE ./internal/storage ;;
+            playback) $IN_IMAGE ./internal/playback ;;
+            rest)
+              $IN_IMAGE $(go list ./... | grep -v -E '/internal/(deployment|storage|playback)$')
+              go test ./internal/deployment
+              ;;
+            *) echo "unknown shard $SHARD" >&2; exit 1 ;;
+          esac
       - name: Stop the test PostgreSQL
         if: always()
         run: ./scripts/test-postgres.sh stop velvet-ci-postgres
 
   server-parity:
+    name: server-parity (${{ matrix.part }})
     runs-on: ubuntu-latest
-    needs: [changes, server-image]
+    needs: [changes, server-runtime]
     if: needs.changes.outputs.server == 'true'
-    # Stash parity and the conformance evidence, in the shipped runtime image.
+    # Stash parity and the conformance evidence, in the shipped runtime image, in two parallel parts:
+    # the goldens, scan smoke and transcode evidence, and the Stash-disabled conformance run.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [goldens, stash-disabled]
     container:
       image: debian:trixie-slim@sha256:a29215f6a35e51e22adffa17f89e9d2ef06214e64a2bad10d765c46aea49f11f
     env:
@@ -290,15 +365,16 @@ jobs:
           cache-dependency-path: apps/server/sdk/typescript/package-lock.json
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          name: server-images
-          path: ${{ runner.temp }}/server-images
-      - name: Load the server images
-        run: docker load --input "$RUNNER_TEMP/server-images/server-images.tar"
+          name: server-runtime
+          path: ${{ runner.temp }}/server-runtime
+      - name: Load the runtime image
+        run: docker load --input "$RUNNER_TEMP/server-runtime/server-runtime.tar"
       - name: Start the test PostgreSQL
         # Core is Postgres only. The same throwaway PostgreSQL 18 as `make test`, with
         # headroom for every package's databases, on the job's network.
         run: ./scripts/test-postgres.sh start velvet-ci-postgres >> "$GITHUB_ENV"
       - name: Stash parity goldens inside the shipped runtime image
+        if: matrix.part == 'goldens'
         # pHash, OSHash and MD5 against Stash, on the FFmpeg and libraries production ships; see
         # docs/media-fingerprints.md. The guard, here outside the image, requires every golden and
         # each manifest fixture beneath it to pass, with no skip anywhere under them.
@@ -309,6 +385,7 @@ jobs:
           $IN_IMAGE -count=1 -run '^TestStashPHashCompatibilityFixture$' -v ./internal/generatedassets | tee -a "$RUNNER_TEMP/parity-goldens.log"
           node scripts/check-parity-goldens.mjs "$RUNNER_TEMP/parity-goldens.log" internal/stashparity/testdata/manifest.json
       - name: Scan baseline harness smoke
+        if: matrix.part == 'goldens'
         env:
           VELVET_SCAN_BASELINE_SMOKE: 1
           VELVET_TEST_IMAGE_ENV: VELVET_SCAN_BASELINE_SMOKE
@@ -318,10 +395,13 @@ jobs:
           # A renamed test or a skip must not pass this step.
           grep -q '^--- PASS: TestHarnessSmoke ' "$RUNNER_TEMP/scan-baseline-smoke.log"
       - name: Verify retained workflows with Stash disabled
+        if: matrix.part == 'stash-disabled'
         run: GO_TEST="$IN_IMAGE" sh ./scripts/run-stash-disabled-conformance.sh
       - name: Publish CPU transcode conformance evidence
+        if: matrix.part == 'goldens'
         run: GO_TEST="$IN_IMAGE" ./scripts/run-transcode-conformance.sh transcode-conformance-cpu.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: matrix.part == 'goldens'
         with:
           name: transcode-conformance-cpu
           path: apps/server/transcode-conformance-cpu.json
@@ -623,7 +703,7 @@ jobs:
     # passed, and every other job was skipped: a failure, a cancellation or a misrouted condition
     # never passes as a skip.
     if: always()
-    needs: [changes, server-image, server-static, server-tests, server-parity, server-checks, native-sdk, web,
+    needs: [changes, server-image, server-runtime, server-static, server-tests, server-parity, server-checks, native-sdk, web,
       web-container-security, workflows, monorepo]
     container:
       image: node:26-trixie-slim@sha256:5adad64f9a1fca2d51972caa65983634c8a774eb300d72b20f7f2a0f60368072
@@ -638,5 +718,5 @@ jobs:
           VELVET_CI_NEEDS: ${{ toJSON(needs) }}
         run: >-
           node scripts/ci/changed-areas.mjs --verify
-          server-image=server server-static=server server-tests=server server-parity=server server-checks=server
+          server-image=server server-runtime=server server-static=server server-tests=server server-parity=server server-checks=server
           native-sdk=native web=web web-container-security=web workflows=always monorepo=always

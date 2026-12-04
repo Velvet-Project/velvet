@@ -210,7 +210,7 @@ request, since its base) and turns them into areas. Every other job runs only fo
 
 | Area | Changed paths | Jobs |
 | --- | --- | --- |
-| server | anything under `apps/server/` | CI: `server-image`, `server-static`, `server-tests`, `server-parity`, `server-checks` |
+| server | anything under `apps/server/` | CI: `server-image`, `server-runtime`, `server-static`, `server-tests`, `server-parity`, `server-checks` |
 | web | `apps/web/`, and what the Web takes from the Server: `apps/server/sdk/typescript/`, `apps/server/api/` (the spec and the shared fixtures) | CI: `web`, `web-container-security` |
 | native | `apps/server/api/`, `apps/server/sdk/` except `typescript/`, `apps/server/LICENSES/`, and the five scripts the native SDK generation reads | CI: `native-sdk` |
 | perf_server | Server code the Go benchmarks build (`*.go`, `internal/`, `cmd/`, `go.mod`, `go.sum`), their baseline (`apps/server/perf/`) and the PostgreSQL helper scripts | Performance: `server-allocations` |

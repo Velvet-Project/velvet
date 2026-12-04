@@ -112,12 +112,17 @@ func TestStashParityGoldensRunInTheShippedRuntimeImage(t *testing.T) {
 	for _, required := range []string{
 		"target: runtime-base\n          build-args: BUNDLED_PLUGINS=optional\n          tags: velvet-runtime-base:test",
 		`docker load --input "$RUNNER_TEMP/server-images/server-images.tar"`,
+		`docker load --input "$RUNNER_TEMP/server-runtime/server-runtime.tar"`,
 		"docker run --rm --entrypoint /opt/velvet-media/bin/ffmpeg velvet-runtime-base:test -hide_banner -version",
 		"IN_IMAGE: ./scripts/test-in-runtime-image.sh velvet-runtime-base:test",
 		"$IN_IMAGE -count=1 -v ./internal/stashparity ./internal/fingerprint",
 		"$IN_IMAGE -count=1 -run '^TestStashPHashCompatibilityFixture$' -v ./internal/generatedassets",
 		`node scripts/check-parity-goldens.mjs "$RUNNER_TEMP/parity-goldens.log" internal/stashparity/testdata/manifest.json`,
-		"$IN_IMAGE $(go list ./... | grep -v '/internal/deployment$')",
+		// server-tests' shards: the named packages alone, and their complement.
+		"shard: [storage, playback, rest]",
+		"storage) $IN_IMAGE ./internal/storage ;;",
+		"playback) $IN_IMAGE ./internal/playback ;;",
+		"$IN_IMAGE $(go list ./... | grep -v -E '/internal/(deployment|storage|playback)$')",
 	} {
 		if !strings.Contains(contents, required) {
 			t.Errorf("the tests do not run in the shipped runtime image: missing %q", required)
