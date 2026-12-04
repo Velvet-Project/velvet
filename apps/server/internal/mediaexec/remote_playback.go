@@ -89,6 +89,10 @@ func validRemoteOption(option, value string) bool {
 			return true
 		}
 		return strings.HasSuffix(value, "_v4l2m2m")
+	case "-bsf:v":
+		return value == "dovi_rpu=strip=1" || value == "dovi_rpu=strip=1,filter_units=remove_types=63"
+	case "-strict":
+		return value == "unofficial"
 	case "-c:a":
 		return value == "aac" || value == "copy"
 	case "-hwaccel":

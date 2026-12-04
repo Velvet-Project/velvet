@@ -119,8 +119,7 @@ describe('useCanonicalPlaybackSource direct-play fallback', () => {
           ),
           streamPlan: {
             video: { action: request.directPlayFailed ? 'transcode' : 'copy' },
-            hdrFormat: 'hdr10',
-            toneMapHdr: Boolean(request.directPlayFailed),
+            deliveredHdrFormat: request.directPlayFailed ? 'sdr' : 'hdr10',
           },
         } as unknown as PlaybackPlan),
         release: vi.fn(),

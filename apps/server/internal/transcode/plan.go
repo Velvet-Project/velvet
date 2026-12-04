@@ -39,12 +39,15 @@ const (
 	ReasonBitrateExceedsPolicy           = "bitrate_exceeds_policy"
 	ReasonContainerUnsupported           = "container_unsupported"
 	ReasonHDRUnsupported                 = "hdr_unsupported"
-	ReasonProjectionConversion           = "projection_conversion"
-	ReasonEyeConversion                  = "eye_conversion"
-	ReasonClientRequested                = "client_requested"
-	ReasonAudioConversionRequired        = "audio_conversion_required"
-	ReasonSubtitleConversionRequired     = "subtitle_conversion_required"
-	ReasonSubtitleOmitted                = "subtitle_omitted"
+	ReasonDolbyVisionUnsupported         = "dolby_vision_unsupported"
+	// ReasonDolbyVisionBaseLayer notes that the Dolby Vision layer is dropped and the base layer plays.
+	ReasonDolbyVisionBaseLayer       = "dolby_vision_base_layer"
+	ReasonProjectionConversion       = "projection_conversion"
+	ReasonEyeConversion              = "eye_conversion"
+	ReasonClientRequested            = "client_requested"
+	ReasonAudioConversionRequired    = "audio_conversion_required"
+	ReasonSubtitleConversionRequired = "subtitle_conversion_required"
+	ReasonSubtitleOmitted            = "subtitle_omitted"
 )
 
 // The output codecs a video conversion encodes; software encodes H.264 only.
@@ -59,7 +62,7 @@ func DecisionReason(code string) bool {
 	switch code {
 	case ReasonVideoCodecUnsupported, ReasonVideoProfileOrLevelUnsupported, ReasonResolutionExceedsClient,
 		ReasonResolutionExceedsPolicy, ReasonTranscodeResolutionLimited, ReasonFrameRateExceedsClient, ReasonBitrateExceedsClient,
-		ReasonBitrateExceedsPolicy, ReasonContainerUnsupported, ReasonHDRUnsupported, ReasonProjectionConversion,
+		ReasonBitrateExceedsPolicy, ReasonContainerUnsupported, ReasonHDRUnsupported, ReasonDolbyVisionUnsupported, ReasonProjectionConversion,
 		ReasonEyeConversion, ReasonClientRequested, ReasonAudioConversionRequired,
 		ReasonSubtitleConversionRequired, ReasonSubtitleOmitted:
 		return true
@@ -77,29 +80,20 @@ type Source struct {
 	// DolbyVisionProfile is the inspected Dolby Vision profile; -1 or 0 when
 	// the source is not Dolby Vision or the profile is unknown.
 	DolbyVisionProfile int64
+	// DolbyVisionCompatibility is the base layer's signal id (1 and 6 HDR10, 2 SDR, 4 HLG); -1 or 0 is none or unknown.
+	DolbyVisionCompatibility int64
+	// Transfer is the inspected transfer characteristic (smpte2084, arib-std-b67, bt709); empty is unknown.
+	Transfer string
 }
 
-// DolbyVisionProfile7 is the HDR format a client lists when it plays
-// dual-layer Dolby Vision profile 7 as it is; "dolby_vision" alone does not
-// cover it.
-const DolbyVisionProfile7 = "dolby_vision_7"
-
-// hdrPlayable reports whether client plays the source's HDR as it is.
-// Dual-layer profile 7 needs its own declaration: a client that plays only
-// the base layer shows it wrongly, so the server tone-maps instead.
-//
-// An unknown Dolby Vision profile (never inspected, or a probe that failed)
-// fails closed: it may be profile 7, so it is tone-mapped unless the client
-// plays profile 7 too.
-func hdrPlayable(source Source, client Client, format string) bool {
-	if !contains(client.HDRFormats, format) {
-		return false
-	}
-	if format != "dolby_vision" || contains(client.HDRFormats, DolbyVisionProfile7) {
-		return true
-	}
-	return source.DolbyVisionProfile > 0 && source.DolbyVisionProfile != 7
-}
+// The Dolby Vision values a client lists in HDRFormats; a bare DolbyVision covers only safe base layers.
+const (
+	DolbyVision          = "dolby_vision"
+	DolbyVisionProfile5  = "dolby_vision_5"
+	DolbyVisionProfile7  = "dolby_vision_7"
+	DolbyVisionProfile8  = "dolby_vision_8"
+	DolbyVisionProfile10 = "dolby_vision_10"
+)
 
 // Client limits of zero are unknown, never a reason to transcode: unknown
 // means try direct. Policy limits are the server's own and are kept
@@ -122,6 +116,8 @@ type Client struct {
 	// HEVCClass limits HEVC output to the GPU's proven size class.
 	HEVCClass                  hwgraph.HEVCClass
 	AllowRemux, AllowTranscode bool
+	// HDRBlocked lists formats this device reported as "colors look wrong"; they are never delivered.
+	HDRBlocked []string
 	// ForceVideoTranscode is a presentation conversion (derived 2D). Its
 	// output envelope is applied after the crop, so Resolve does not scale it.
 	ForceVideoTranscode bool
@@ -140,18 +136,25 @@ type Stream struct {
 }
 
 type Plan struct {
-	Intent             Intent   `json:"intent"`
-	Video              Stream   `json:"video"`
-	Audio              Stream   `json:"audio"`
-	Subtitle           Stream   `json:"subtitle"`
-	HDRFormat          string   `json:"hdrFormat"`
-	ToneMapHDR         bool     `json:"toneMapHdr"`
-	ReasonCodes        []string `json:"reasonCodes"`
-	ExpectedWidth      int64    `json:"expectedWidth,omitempty"`
-	ExpectedHeight     int64    `json:"expectedHeight,omitempty"`
-	ExpectedBitrate    int64    `json:"expectedBitrate,omitempty"`
-	ExpectedDurationMS int64    `json:"expectedDurationMs,omitempty"`
-	ExpectedFrameRate  float64  `json:"expectedFrameRate,omitempty"`
+	Intent     Intent `json:"intent"`
+	Video      Stream `json:"video"`
+	Audio      Stream `json:"audio"`
+	Subtitle   Stream `json:"subtitle"`
+	HDRFormat  string `json:"hdrFormat"`
+	ToneMapHDR bool   `json:"toneMapHdr"`
+	// DeliveredHDRFormat is what reaches the client: hdr10, hlg, dolby_vision or sdr.
+	DeliveredHDRFormat string `json:"deliveredHdrFormat,omitempty"`
+	// StripDolbyVision copies the video without its Dolby Vision layer, so the base layer plays.
+	StripDolbyVision bool `json:"stripDolbyVision,omitempty"`
+	// DolbyVisionProfile and DolbyVisionCompatibility pick the copy's filters and sample entry.
+	DolbyVisionProfile       int64    `json:"dolbyVisionProfile,omitempty"`
+	DolbyVisionCompatibility int64    `json:"dolbyVisionCompatibility,omitempty"`
+	ReasonCodes              []string `json:"reasonCodes"`
+	ExpectedWidth            int64    `json:"expectedWidth,omitempty"`
+	ExpectedHeight           int64    `json:"expectedHeight,omitempty"`
+	ExpectedBitrate          int64    `json:"expectedBitrate,omitempty"`
+	ExpectedDurationMS       int64    `json:"expectedDurationMs,omitempty"`
+	ExpectedFrameRate        float64  `json:"expectedFrameRate,omitempty"`
 	// SourceFrameRate keeps the HEVC probe check possible after the plan is stored for delivery.
 	SourceFrameRate float64 `json:"sourceFrameRate,omitempty"`
 	// ExpectedAudioBitrate is the audio allowance inside the bitrate budget;
@@ -304,7 +307,12 @@ func Resolve(source Source, client Client) (Plan, bool) {
 	}
 
 	videoReasons := videoConversionReasons(source, client)
-	if plan.HDRFormat != "" && plan.HDRFormat != "sdr" && !hdrPlayable(source, client, plan.HDRFormat) {
+	hdr := resolveHDR(source, client)
+	plan.DeliveredHDRFormat = hdr.delivered
+	if normalize(source.HDRFormat) == DolbyVision {
+		plan.DolbyVisionProfile, plan.DolbyVisionCompatibility = source.DolbyVisionProfile, source.DolbyVisionCompatibility
+	}
+	if hdr.toneMap {
 		plan.ToneMapHDR = true
 		videoReasons = append(videoReasons, ReasonHDRUnsupported, "hdr_tone_map_required")
 	}
@@ -318,11 +326,22 @@ func Resolve(source Source, client Client) (Plan, bool) {
 		videoReasons = append(videoReasons, budgetReason(client))
 		videoCompatible = false
 	}
+	if hdr.strip && !videoCompatible {
+		// A re-encode cannot strip: tone-map as before.
+		hdr = hdrRung{delivered: "sdr", toneMap: true}
+		plan.DeliveredHDRFormat, plan.ToneMapHDR = hdr.delivered, true
+		videoReasons = append(videoReasons, ReasonHDRUnsupported, "hdr_tone_map_required")
+	}
+	if hdr.strip && videoCompatible {
+		// Copied video drops its Dolby Vision layer on every path, even when only audio converts.
+		plan.StripDolbyVision = true
+		plan.ReasonCodes = append(plan.ReasonCodes, ReasonDolbyVisionUnsupported, ReasonDolbyVisionBaseLayer)
+	}
 	subtitleCompatible := plan.Subtitle.SourceCodec == "" || contains(client.SubtitleFormats, plan.Subtitle.SourceCodec)
 	containerCompatible := containsAliases(client.Containers, source.Container)
 
 	if videoCompatible && audioCompatible && subtitleCompatible {
-		if containerCompatible {
+		if containerCompatible && !plan.StripDolbyVision {
 			plan.Intent = IntentDirect
 			plan.ReasonCodes = append(plan.ReasonCodes, "all_streams_compatible")
 			retainCopiedFrame(&plan, source)
@@ -330,7 +349,9 @@ func Resolve(source Source, client Client) (Plan, bool) {
 		}
 		if client.AllowRemux && len(client.Containers) > 0 {
 			plan.Intent = IntentRemux
-			plan.ReasonCodes = append(plan.ReasonCodes, ReasonContainerUnsupported, "container_requires_remux")
+			if !containerCompatible {
+				plan.ReasonCodes = append(plan.ReasonCodes, ReasonContainerUnsupported, "container_requires_remux")
+			}
 			retainCopiedFrame(&plan, source)
 			return plan, true
 		}
@@ -339,7 +360,9 @@ func Resolve(source Source, client Client) (Plan, bool) {
 		}
 		// Packaging rewrites the container anyway; nothing is re-encoded.
 		plan.Intent = IntentTranscode
-		plan.ReasonCodes = append(plan.ReasonCodes, ReasonContainerUnsupported)
+		if !containerCompatible {
+			plan.ReasonCodes = append(plan.ReasonCodes, ReasonContainerUnsupported)
+		}
 		retainCopiedFrame(&plan, source)
 		return plan, true
 	}

@@ -803,7 +803,7 @@ func (planner *ffmpegPlanner) mediaTupleInMode(ctx context.Context, input string
 		Presentation transcode.Presentation `json:"presentation"`
 		Derived2D    bool                   `json:"derived2D"`
 		Bitrate      int64                  `json:"bitrate"`
-	}{params.StreamPlan, params.Presentation, params.Derived2D, params.Bitrate})
+	}{transcode.IdentityPlan(params.StreamPlan), params.Presentation, params.Derived2D, params.Bitrate})
 	if err != nil {
 		return "", fmt.Errorf("encode operation tuple: %w", err)
 	}

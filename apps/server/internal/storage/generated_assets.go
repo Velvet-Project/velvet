@@ -846,7 +846,7 @@ func (database *Database) RequestTranscodedRendition(ctx context.Context, librar
 	plan.ExpectedDurationMS = durationMS
 	identity := transcodedRenditionIdentity{RenditionID: params.RenditionID, DurationMS: durationMS,
 		Width: min(source.Width, params.Client.MaxWidth), Height: min(source.Height, params.Client.MaxHeight),
-		Bitrate: min(source.Bitrate, params.Client.MaxBitrate), BitDepth: bitDepth, StreamPlan: plan,
+		Bitrate: min(source.Bitrate, params.Client.MaxBitrate), BitDepth: bitDepth, StreamPlan: transcode.IdentityPlan(plan),
 		Presentation: presentation, Derived2D: derived2D}
 	parameters, err := json.Marshal(identity)
 	if err != nil {

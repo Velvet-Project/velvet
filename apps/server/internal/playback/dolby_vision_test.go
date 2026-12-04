@@ -93,7 +93,8 @@ func unprobedDolbyVision(t *testing.T, root, id string) storage.Rendition {
 	return storage.Rendition{ID: id, BlobID: "blob-" + id, Container: "mov,mp4,m4a,3gp,3g2,mj2", VideoCodec: "hevc",
 		AudioCodec: "aac", Width: 3840, Height: 2160, Bitrate: 20_000_000, DurationMS: 60_000, FrameRate: "24/1",
 		VideoProfile: "Main 10", VideoLevel: "153", BitDepth: 10, HDRFormat: "dolby_vision",
-		DolbyVisionProfile: storage.DolbyVisionUnprobed, DolbyVisionLevel: -1, DolbyVisionCompatibility: -1}
+		DolbyVisionProfile: storage.DolbyVisionUnprobed, DolbyVisionLevel: -1, DolbyVisionCompatibility: -1,
+		Colour: storage.VideoColour{Transfer: "smpte2084"}}
 }
 
 func flatPresentation() storage.Presentation {
@@ -107,8 +108,8 @@ func dolbyVisionRequest() Request {
 }
 
 // A Dolby Vision row inspected before profiles were stored (-1) is read at
-// plan time: profile 7 is tone-mapped, profile 8 copied, and a failed read
-// tone-maps this play without storing anything.
+// plan time: profile 7 plays its base layer, profile 8 is copied, and a
+// failed read tone-maps this play without storing anything.
 func TestPlanTimeDolbyVisionReadDecidesTheCopy(t *testing.T) {
 	for _, test := range []struct {
 		name     string
@@ -116,10 +117,11 @@ func TestPlanTimeDolbyVisionReadDecidesTheCopy(t *testing.T) {
 		probeErr error
 		toneMap  bool
 		stored   bool
+		strip    bool
 	}{
-		{"profile 7 is tone-mapped", 7, nil, true, true},
-		{"profile 8 is copied", 8, nil, false, true},
-		{"a failed read is tone-mapped", 0, errors.New("timed out"), true, false},
+		{"profile 7 plays its base layer", 7, nil, false, true, true},
+		{"profile 8 is copied", 8, nil, false, true, false},
+		{"a failed read is tone-mapped", 0, errors.New("timed out"), true, false, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			files := newDolbyVisionFiles(t.TempDir())
@@ -138,9 +140,10 @@ func TestPlanTimeDolbyVisionReadDecidesTheCopy(t *testing.T) {
 			if err != nil || probes != 1 {
 				t.Fatalf("plan err=%v probes=%d", err, probes)
 			}
-			if plan.Streams.ToneMapHDR != test.toneMap || (test.toneMap == (plan.Intent == IntentDirect)) {
-				t.Fatalf("intent %s tone-map %t, want tone-map %t (%v)", plan.Intent, plan.Streams.ToneMapHDR,
-					test.toneMap, plan.ReasonCodes)
+			if plan.Streams.ToneMapHDR != test.toneMap || plan.Streams.StripDolbyVision != test.strip ||
+				(test.toneMap == (plan.Intent == IntentDirect || plan.Intent == IntentRemux)) {
+				t.Fatalf("intent %s tone-map %t strip %t, want tone-map %t strip %t (%v)", plan.Intent,
+					plan.Streams.ToneMapHDR, plan.Streams.StripDolbyVision, test.toneMap, test.strip, plan.ReasonCodes)
 			}
 			wait := 2 * time.Second
 			if !test.stored {
@@ -206,23 +209,35 @@ func TestPlanTimeDolbyVisionReadIsBoundedAndNeverWaitsForTheStore(t *testing.T) 
 	}
 }
 
-// The read is only made when the profile matters: a client without Dolby
-// Vision, or one that plays every profile, never waits for it.
+// The read is made only when the profile matters: not for a client that plays every profile, but for one needing a base layer.
 func TestPlanTimeDolbyVisionReadOnlyWhenTheProfileMatters(t *testing.T) {
 	files := newDolbyVisionFiles(t.TempDir())
 	catalog := &directPlayCatalog{presentation: flatPresentation(),
 		renditions: []storage.Rendition{unprobedDolbyVision(t, files.root, "dv")}}
-	service := newDirectPlayService(catalog)
-	service.SetDolbyVisionProbe(files, func(context.Context, *os.File) (storage.DolbyVisionConfiguration, error) {
-		t.Fatal("the profile was read for a client it changes nothing for")
-		return storage.DolbyVisionConfiguration{}, nil
-	})
-	for _, formats := range [][]string{{"hdr10"}, {"dolby_vision", "dolby_vision_7"}} {
+	reads := 0
+	for _, test := range []struct {
+		formats []string
+		reads   int
+	}{
+		{[]string{"dolby_vision", "dolby_vision_5", "dolby_vision_7", "dolby_vision_8", "dolby_vision_10"}, 0},
+		{[]string{"dolby_vision", "dolby_vision_7"}, 1},
+		{[]string{"hdr10"}, 1},
+	} {
+		reads = 0
+		// A fresh service per case: a read profile is remembered in-process.
+		service := newDirectPlayService(catalog)
+		service.SetDolbyVisionProbe(files, func(context.Context, *os.File) (storage.DolbyVisionConfiguration, error) {
+			reads++
+			return storage.DolbyVisionConfiguration{Profile: 8, Level: 6, Compatibility: 1}, nil
+		})
 		capabilities := webCapabilities(3840, 2160, "hevc", "h264")
-		capabilities.HDRFormats = formats
+		capabilities.HDRFormats = test.formats
 		if _, err := service.Resolve(context.Background(), "scene", Request{ClientXRMode: "theater",
 			Capabilities: capabilities}); err != nil {
 			t.Fatal(err)
+		}
+		if reads != test.reads {
+			t.Fatalf("formats %v: %d reads, want %d", test.formats, reads, test.reads)
 		}
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -323,31 +324,37 @@ type blockedCopy struct {
 	// extraReasons explain a conversion the block caused without rejecting
 	// the copy itself (an HDR format tone-mapped for this device).
 	extraReasons []string
-	// hdrFormat, when set, is an HDR format this device must not be sent.
-	hdrFormat string
 }
 
-// renditionBlock is what the device's blocks mean for one rendition: a
-// rejected video copy, or an HDR format taken out of the client's list so
-// the server tone-maps it.
+// renditionBlock is what the device's blocks mean for one rendition: a rejected copy, or formats not to deliver.
 func renditionBlock(blocks map[storage.DirectPlayFailureKey]blockedCopy, rendition storage.Rendition,
 	capabilities ClientCapabilities) (blockedCopy, bool, ClientCapabilities) {
 	if block, ok := blocks[DirectPlayKey(rendition)]; ok {
 		return block, true, capabilities
 	}
-	format := hdrFormatOf(rendition)
-	block, ok := blocks[hdrDisplayKey(format)]
-	if format == "" || !ok || !contains(capabilities.HDRFormats, format) {
+	if hdrFormatOf(rendition) == "" {
 		return blockedCopy{}, false, capabilities
 	}
-	adjusted := capabilities
-	adjusted.HDRFormats = make([]string, 0, len(capabilities.HDRFormats))
-	for _, value := range capabilities.HDRFormats {
-		if strings.ToLower(strings.TrimSpace(value)) != format {
-			adjusted.HDRFormats = append(adjusted.HDRFormats, value)
+	var stored []string
+	for key := range blocks {
+		if key.VideoCodec == DirectPlayFailedHDRDisplay {
+			stored = append(stored, key.ProfileLevel)
 		}
 	}
-	return blockedCopy{planReason: block.planReason, extraReasons: []string{transcode.ReasonClientRequested}}, true, adjusted
+	slices.Sort(stored)
+	source := transcodeSource(rendition)
+	unblocked := transcode.HDRDisplayKey(source, transcode.Client{HDRFormats: capabilities.HDRFormats})
+	if unblocked == "" || transcode.HDRDisplayKey(source,
+		transcode.Client{HDRFormats: capabilities.HDRFormats, HDRBlocked: stored}) == unblocked {
+		return blockedCopy{}, false, capabilities
+	}
+	reason := ReasonDirectPlayFailureRemembered
+	if block, ok := blocks[hdrDisplayKey(unblocked)]; ok {
+		reason = block.planReason
+	}
+	adjusted := capabilities
+	adjusted.hdrBlocked = stored
+	return blockedCopy{planReason: reason, extraReasons: []string{transcode.ReasonClientRequested}}, true, adjusted
 }
 
 // fitHardwareLevel keeps a hardware H.264 conversion within level 5.2 and at
@@ -397,10 +404,12 @@ func (service *Service) directPlayBlocks(ctx context.Context, graph storage.Cano
 		return nil, nil, ErrInvalidRequest
 	}
 	if failed.Reason == DirectPlayFailedHDRDisplay {
-		format := hdrFormatOf(rendition)
+		// What this device was sent, with the reports it already made applied.
+		_, _, current := renditionBlock(blocks, rendition, request.Capabilities)
+		format := transcode.HDRDisplayKey(transcodeSource(rendition),
+			transcode.Client{HDRFormats: current.HDRFormats, HDRBlocked: current.hdrBlocked})
 		if format == "" {
-			// Not an HDR source: convert this session only; never stored as a
-			// failure of the source's video.
+			// Delivered as SDR: convert this session only; never stored as a failure of the source's video.
 			blocks[DirectPlayKey(rendition)] = blockedCopy{conversionReason: transcode.ReasonClientRequested,
 				planReason: ReasonDirectPlayFailedReported}
 			return blocks, &pendingFailure{reason: failed.Reason}, nil

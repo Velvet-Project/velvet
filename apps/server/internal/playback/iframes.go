@@ -29,6 +29,7 @@ var errIFrameUnsupported = errors.New("segment has no usable leading keyframe")
 type iframeTrack struct {
 	trackID                   uint32
 	codecs                    string
+	videoRange, supplemental  string
 	width, height             int
 	defaultSize, defaultFlags uint32
 	hasDefaultFlags           bool
@@ -45,9 +46,10 @@ type iframeSpan struct {
 type initInfo struct {
 	// codecs lists every track's codec, video first. Empty when any track
 	// is unknown: a partial list would make players drop the rest.
-	codecs        string
-	width, height int
-	video         iframeTrack
+	codecs                   string
+	videoRange, supplemental string
+	width, height            int
+	video                    iframeTrack
 }
 
 // iframeIndex caches parsed inits and segments by stage name, so a growing
@@ -74,29 +76,53 @@ func (index *iframeIndex) init(path, name string) initInfo {
 	return info
 }
 
-// streamAttributes are the variant's CODECS and RESOLUTION, from every init
-// it names. codecs is empty unless all inits are known and agree.
-func streamAttributes(root string, inits map[int]string, index *iframeIndex) (codecs string, width, height int) {
-	for _, name := range inits {
-		info := index.init(filepath.Join(root, name), name)
-		if info.codecs == "" || codecs != "" && info.codecs != codecs {
-			return "", 0, 0
-		}
-		codecs = info.codecs
-		width, height = max(width, info.width), max(height, info.height)
-	}
-	return codecs, width, height
+// streamAttrs are the master's variant attributes, from every init it names.
+type streamAttrs struct {
+	codecs, videoRange, supplemental string
+	width, height                    int
 }
 
-// streamInf is the master's line for the media playlist. Without complete
-// codecs it names neither codecs nor resolution.
-func streamInf(peak, average int64, codecs string, width, height int, subtitles bool) string {
-	line := fmt.Sprintf("#EXT-X-STREAM-INF:BANDWIDTH=%d,AVERAGE-BANDWIDTH=%d", peak, average)
-	if codecs != "" {
-		line += ",CODECS=\"" + codecs + "\""
-		if width > 0 && height > 0 {
-			line += fmt.Sprintf(",RESOLUTION=%dx%d", width, height)
+// streamAttributes keeps codecs only if all inits are known and agree; the range only if all inits share one.
+func streamAttributes(root string, inits map[int]string, index *iframeIndex) streamAttrs {
+	var attrs streamAttrs
+	known, first := true, true
+	for _, name := range inits {
+		info := index.init(filepath.Join(root, name), name)
+		switch {
+		case first:
+			attrs.videoRange = info.videoRange
+		case info.videoRange != attrs.videoRange:
+			attrs.videoRange = ""
 		}
+		if info.codecs == "" || !first && (info.codecs != attrs.codecs || info.supplemental != attrs.supplemental) {
+			known = false
+		}
+		if known {
+			attrs.codecs, attrs.supplemental = info.codecs, info.supplemental
+			attrs.width, attrs.height = max(attrs.width, info.width), max(attrs.height, info.height)
+		}
+		first = false
+	}
+	if !known {
+		return streamAttrs{videoRange: attrs.videoRange}
+	}
+	return attrs
+}
+
+// streamInf is the master's line for the media playlist: codecs, supplemental codecs and resolution need complete codecs; the range does not.
+func streamInf(peak, average int64, attrs streamAttrs, subtitles bool) string {
+	line := fmt.Sprintf("#EXT-X-STREAM-INF:BANDWIDTH=%d,AVERAGE-BANDWIDTH=%d", peak, average)
+	if attrs.codecs != "" {
+		line += ",CODECS=\"" + attrs.codecs + "\""
+		if attrs.supplemental != "" {
+			line += ",SUPPLEMENTAL-CODECS=\"" + attrs.supplemental + "\""
+		}
+		if attrs.width > 0 && attrs.height > 0 {
+			line += fmt.Sprintf(",RESOLUTION=%dx%d", attrs.width, attrs.height)
+		}
+	}
+	if attrs.videoRange != "" {
+		line += ",VIDEO-RANGE=" + attrs.videoRange
 	}
 	if subtitles {
 		line += ",SUBTITLES=\"subs\""
@@ -106,8 +132,8 @@ func streamInf(peak, average int64, codecs string, width, height int, subtitles 
 
 // iframeFits reports whether the I-frame line says nothing the stream line
 // does not: Media3 keeps only the most detailed video variants.
-func iframeFits(variant iframeVariant, codecs string, width, height int) bool {
-	if codecs == "" || variant.width != width || variant.height != height {
+func iframeFits(variant iframeVariant, codecs string, width, height int, videoRange string) bool {
+	if codecs == "" || variant.width != width || variant.height != height || variant.videoRange != videoRange {
 		return false
 	}
 	for _, codec := range strings.Split(codecs, ",") {
@@ -137,6 +163,7 @@ type iframeVariant struct {
 	body          string
 	peak, average int64
 	codecs        string
+	videoRange    string
 	width, height int
 }
 
@@ -181,6 +208,11 @@ func buildIFramePlaylist(root string, lines []string, inits, segments map[int]st
 			}
 			if haveTrack && next.codecs != track.codecs {
 				return variant, errors.New("inits disagree on the video codec")
+			}
+			if !haveTrack {
+				variant.videoRange = next.videoRange
+			} else if next.videoRange != variant.videoRange {
+				variant.videoRange = "" // the stream line's agreement rule
 			}
 			track, haveTrack = next, true
 			variant.width, variant.height = max(variant.width, next.width), max(variant.height, next.height)
@@ -229,6 +261,9 @@ func iframeStreamInf(variant iframeVariant, uri string) string {
 		variant.peak, variant.average, variant.codecs)
 	if variant.width > 0 && variant.height > 0 {
 		line += fmt.Sprintf(",RESOLUTION=%dx%d", variant.width, variant.height)
+	}
+	if variant.videoRange != "" {
+		line += ",VIDEO-RANGE=" + variant.videoRange
 	}
 	return line + ",URI=\"" + uri + "\"\n"
 }
@@ -297,7 +332,7 @@ func mp4Path(data []byte, kinds ...string) ([]byte, bool) {
 func parseInit(path string) initInfo {
 	var info initInfo
 	fail := func(err error) initInfo {
-		info.codecs, info.width, info.height = "", 0, 0
+		info.codecs, info.videoRange, info.supplemental, info.width, info.height = "", "", "", 0, 0
 		info.video.err = err
 		return info
 	}
@@ -342,11 +377,13 @@ func parseInit(path string) initInfo {
 			}
 			if info.video, err = parseVideoTrack(trak.payload, entry); err != nil {
 				info.video.err = err
+				info.videoRange = info.video.videoRange
 				complete = false
 				continue
 			}
 			video = append(video, info.video.codecs)
 			info.width, info.height = info.video.width, info.video.height
+			info.videoRange, info.supplemental = info.video.videoRange, info.video.supplemental
 		case "soun":
 			codec, err := audioEntryCodecs(entry)
 			if err != nil {
@@ -364,7 +401,7 @@ func parseInit(path string) initInfo {
 	if complete && len(video)+len(audio) > 0 {
 		info.codecs = strings.Join(append(video, audio...), ",")
 	} else {
-		info.width, info.height = 0, 0
+		info.width, info.height, info.supplemental = 0, 0, ""
 	}
 	if info.video.trackID == 0 && info.video.err == nil {
 		info.video.err = errors.New("init segment has no video track")
@@ -412,10 +449,12 @@ func parseVideoTrack(trak []byte, entry mp4Box) (iframeTrack, error) {
 	}
 	track.width = int(binary.BigEndian.Uint16(entry.payload[24:]))
 	track.height = int(binary.BigEndian.Uint16(entry.payload[26:]))
+	track.videoRange = videoRange(entry.kind, entry.payload[78:])
 	var err error
 	if track.codecs, err = sampleEntryCodecs(entry.kind, entry.payload[78:]); err != nil {
 		return track, err
 	}
+	track.supplemental = supplementalCodecs(entry.kind, entry.payload[78:])
 	if track.trackID == 0 {
 		return track, errors.New("video track has no ID")
 	}
@@ -511,8 +550,7 @@ func aacCodecs(data []byte) (string, error) {
 	return "mp4a.40." + strconv.Itoa(objectType), nil
 }
 
-// sampleEntryCodecs is the RFC 6381 codec string of an AVC or HEVC entry.
-// Other entries (Dolby Vision, AV1, encrypted) get no I-frame playlist.
+// sampleEntryCodecs is the RFC 6381 string of an AVC, HEVC or Dolby Vision entry; others get none (no I-frames).
 func sampleEntryCodecs(kind string, children []byte) (string, error) {
 	switch kind {
 	case "avc1", "avc3":
@@ -555,8 +593,61 @@ func sampleEntryCodecs(kind string, children []byte) (string, error) {
 			codecs.WriteString(fmt.Sprintf(".%X", value))
 		}
 		return codecs.String(), nil
+	case "dvh1", "dvhe":
+		profile, level, _, ok := dolbyVisionConfig(children)
+		if !ok {
+			return "", errors.New("Dolby Vision entry has no dvcC")
+		}
+		return fmt.Sprintf("%s.%02d.%02d", kind, profile, level), nil
 	}
 	return "", fmt.Errorf("no I-frame playlist for %q video", kind)
+}
+
+// dolbyVisionConfig reads a dvcC or dvvC box: profile, level and base-layer compatibility id.
+func dolbyVisionConfig(children []byte) (profile, level, compatibility int, ok bool) {
+	box, found := mp4Child(children, "dvcC")
+	if !found {
+		box, found = mp4Child(children, "dvvC")
+	}
+	if !found || len(box) < 5 {
+		return 0, 0, 0, false
+	}
+	return int(box[2] >> 1), int(box[2]&1)<<5 | int(box[3]>>3), int(box[4] >> 4), true
+}
+
+// videoRange is the HLS VIDEO-RANGE of an entry's colr nclx transfer, else PQ for Dolby Vision without a base layer.
+func videoRange(kind string, children []byte) string {
+	if colr, ok := mp4Child(children, "colr"); ok && len(colr) >= 10 && string(colr[:4]) == "nclx" {
+		switch binary.BigEndian.Uint16(colr[6:]) {
+		case 16:
+			return "PQ"
+		case 18:
+			return "HLG"
+		case 1, 6, 13, 14, 15:
+			return "SDR"
+		}
+	}
+	switch kind {
+	case "dvh1", "dvhe", "dav1", "dva1":
+		// Profile 5 and 10.0 are PQ even when FFmpeg writes no colr for their unspecified color.
+		if profile, _, compatibility, ok := dolbyVisionConfig(children); ok && (profile == 5 || compatibility == 0) {
+			return "PQ"
+		}
+	}
+	return ""
+}
+
+// supplementalCodecs names the Dolby Vision layer of a backward-compatible HEVC entry (profile 8).
+func supplementalCodecs(kind string, children []byte) string {
+	if kind != "hvc1" && kind != "hev1" {
+		return ""
+	}
+	profile, level, compatibility, ok := dolbyVisionConfig(children)
+	brand := map[int]string{1: "db1p", 2: "db2g", 4: "db4h"}[compatibility]
+	if !ok || profile != 8 || brand == "" {
+		return ""
+	}
+	return fmt.Sprintf("dvh1.%02d.%02d/%s", profile, level, brand)
 }
 
 // parseIFrameSegment finds the byte range from a segment's first moof to the

@@ -324,10 +324,10 @@ func TestValidationChecksTheConvertedChannelCount(t *testing.T) {
 		return []byte(fmt.Sprintf(`{"streams":[{"codec_type":"video","codec_name":"h264","width":160,"height":90},`+
 			`{"codec_type":"audio","codec_name":"aac","channels":%d}],"format":{"duration":"10.0"}}`, channels))
 	}
-	if err := validateHLSStreamGraph(probe(6), plan, string(ViewModeNative), "mono", 2*time.Second); err != nil {
+	if err := validateHLSStreamGraph(probe(6), plan, string(ViewModeNative), "mono", 2*time.Second, false); err != nil {
 		t.Fatalf("5.1 AAC was rejected: %v", err)
 	}
-	if err := validateHLSStreamGraph(probe(2), plan, string(ViewModeNative), "mono", 2*time.Second); err == nil {
+	if err := validateHLSStreamGraph(probe(2), plan, string(ViewModeNative), "mono", 2*time.Second, false); err == nil {
 		t.Fatal("stereo AAC was accepted for a 5.1 plan")
 	}
 }

@@ -329,7 +329,7 @@ func TestASharedDerived2DEncodeFallingBackSwitchesEveryViewer(t *testing.T) {
 	// The software output is the capped size; the GPU plan's exact geometry
 	// rejects it, which is what every viewer used to check against.
 	output := derivedProbe(capped.ExpectedWidth, capped.ExpectedHeight)
-	if err := validateHLSStreamGraph(output, original, first.ViewMode, first.StereoLayout, 0); err == nil {
+	if err := validateHLSStreamGraph(output, original, first.ViewMode, first.StereoLayout, 0, false); err == nil {
 		t.Fatal("the original plan accepted the capped output; the test would not show the failure")
 	}
 
@@ -369,7 +369,7 @@ func TestASharedDerived2DEncodeFallingBackSwitchesEveryViewer(t *testing.T) {
 				plan.ExpectedHeight, plan.OutputLevel)
 		}
 		if err := validateHLSStreamGraph(output, plan, publisher.session.ViewMode, publisher.session.StereoLayout,
-			0); err != nil {
+			0, false); err != nil {
 			t.Fatalf("%s rejected the software output: %v", name, err)
 		}
 	}

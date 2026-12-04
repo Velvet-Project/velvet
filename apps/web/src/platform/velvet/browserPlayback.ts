@@ -444,6 +444,7 @@ const probes = new Map<string, Promise<DirectPlayProbe>>();
 
 export function resetBrowserPlaybackProbesForTest(): void {
   probes.clear();
+  hdrFormatsProbe = null;
   textureSize = undefined;
   memoryInstallationId = undefined;
 }
@@ -483,14 +484,6 @@ const HDR_CONFIGURATIONS: Record<string, HdrConfiguration> = {
   hlg: { transferFunction: 'hlg', colorGamut: 'rec2020' },
 };
 
-// The format a Dolby Vision base layer plays as, by compatibility id.
-const DOLBY_VISION_BASE_LAYER: Record<number, string> = {
-  1: 'hdr10',
-  2: 'sdr',
-  4: 'hlg',
-  6: 'hdr10',
-};
-
 async function hdrAnswer(
   capabilities: MediaCapabilities,
   type: MediaDecodingType,
@@ -507,12 +500,7 @@ async function hdrAnswer(
   }
 }
 
-/**
- * Whether the browser decodes the source's HDR. A browser that decodes HDR
- * tone-maps for an SDR display itself, so the display is not asked. A Dolby
- * Vision source also plays when its base layer is a format the browser
- * decodes.
- */
+/** Whether the browser decodes the source's HDR as is (it tone-maps for SDR itself); the server owns base layers. */
 async function probeHdr(
   rendition: PlaybackProbeSource['rendition'],
   capabilities: MediaCapabilities | undefined,
@@ -528,8 +516,7 @@ async function probeHdr(
   }
   const dolbyVision = rendition.dolbyVision;
   if (!dolbyVision) return 'unknown';
-  // Dual-layer profile 7: a browser plays at most its base layer, which shows
-  // it wrongly, so it is never offered as is; the server tone-maps it.
+  // Dual-layer profile 7 is never offered as is; the server sends its HDR10 base layer or tone-maps.
   if (dolbyVision.profile === 7) return 'unsupported';
   const dvCodec = dolbyVisionCodecString(dolbyVision);
   // A profile no browser codec string names (7, dual layer) cannot play as
@@ -545,17 +532,67 @@ async function probeHdr(
     : nameable
       ? 'unknown'
       : 'unsupported';
-  if (dvAnswer === 'supported') return 'supported';
-  // A Dolby Vision answer that is no or unknown falls through to the base
-  // layer the stream carries; profile 5 has none.
-  const baseLayer = DOLBY_VISION_BASE_LAYER[dolbyVision.compatibility ?? -1];
-  if (baseLayer === 'sdr') return 'supported';
-  // No base layer (profile 5) leaves only the Dolby Vision answer.
-  const baseAnswer: HdrSupport = baseLayer
-    ? await hdrAnswer(capabilities, type, video, HDR_CONFIGURATIONS[baseLayer])
-    : 'unsupported';
-  if (baseAnswer === 'supported') return 'supported';
-  return dvAnswer === 'unknown' || baseAnswer === 'unknown' ? 'unknown' : 'unsupported';
+  return dvAnswer;
+}
+
+// Each HDR format probed once per page, at 4K30, as the codec strings a server sends it.
+const HDR_FORMAT_PROBES: Record<string, { codecs: string[]; hdr: HdrConfiguration }> = {
+  hdr10: { codecs: ['hvc1.2.4.L153.B0', 'av01.0.13M.10'], hdr: HDR_CONFIGURATIONS.hdr10 },
+  hlg: { codecs: ['hvc1.2.4.L153.B0', 'av01.0.13M.10'], hdr: HDR_CONFIGURATIONS.hlg },
+  dolby_vision_5: { codecs: ['dvh1.05.06'], hdr: HDR_CONFIGURATIONS.hdr10 },
+  dolby_vision_8: { codecs: ['dvh1.08.06'], hdr: HDR_CONFIGURATIONS.hdr10 },
+  dolby_vision_10: { codecs: ['dav1.10.06'], hdr: HDR_CONFIGURATIONS.hdr10 },
+};
+
+let hdrFormatsProbe: Promise<Record<string, HdrSupport>> | null = null;
+
+/** What the browser answers for each HDR format; asked once per page. */
+export function probeHdrFormats(): Promise<Record<string, HdrSupport>> {
+  hdrFormatsProbe ??= (async () => {
+    const capabilities = decodingCapabilities();
+    const answers: Record<string, HdrSupport> = {};
+    const type: MediaDecodingType = mediaSourceType() ? 'media-source' : 'file';
+    await Promise.all(
+      Object.entries(HDR_FORMAT_PROBES).map(async ([format, probe]) => {
+        if (!capabilities) {
+          answers[format] = 'unknown';
+          return;
+        }
+        const results = await Promise.all(
+          probe.codecs.map((codec) =>
+            hdrAnswer(
+              capabilities,
+              type,
+              {
+                contentType: `video/mp4; codecs="${codec}"`,
+                width: 3840,
+                height: 2160,
+                bitrate: 40_000_000,
+                framerate: 30,
+              },
+              probe.hdr
+            )
+          )
+        );
+        answers[format] = results.includes('supported')
+          ? 'supported'
+          : results.includes('unknown')
+            ? 'unknown'
+            : 'unsupported';
+      })
+    );
+    return answers;
+  })();
+  return hdrFormatsProbe;
+}
+
+/** The hdrFormats value a rendition plays as when sent as is; null for SDR or unknown profiles. */
+export function sourceHdrKey(rendition: PlaybackProbeSource['rendition']): string | null {
+  const format = normalized(rendition.hdrFormat);
+  if (!format || format === 'sdr') return null;
+  if (format !== 'dolby_vision') return format;
+  const profile = rendition.dolbyVision?.profile;
+  return profile && profile > 0 ? `dolby_vision_${profile}` : null;
 }
 
 async function runProbe(source: PlaybackProbeSource): Promise<DirectPlayProbe> {
@@ -629,6 +666,8 @@ interface BrowserPlaybackOptions {
   startPositionMs?: number;
   /** A buffering report or step-up ask about the session playing now. */
   network?: PlaybackPlanRequest['network'];
+  /** Per-format HDR answers (probeHdrFormats); the request lists what this browser presents. */
+  hdrAnswers?: Record<string, HdrSupport>;
 }
 
 // Every non-flat posture is shown through the WebGL viewer's one texture.
@@ -663,7 +702,17 @@ export const browserPlaybackRequest = (
     maxWidth = CONVERSION_MAX_WIDTH;
     maxHeight = CONVERSION_MAX_HEIGHT;
   };
-  const hdrFormats: string[] = [];
+  // A format goes as is when the browser decodes it and shows HDR or tone-maps it itself.
+  const toneMaps = browserToneMapsHdr();
+  const showsHdr = toneMaps || displayIsHdr();
+  // An unknown answer may list HDR10 or HLG, never a Dolby Vision profile.
+  let hdrFormats = Object.entries(options.hdrAnswers ?? {})
+    .filter(
+      ([format, answer]) =>
+        (answer === 'supported' && showsHdr) ||
+        (answer === 'unknown' && toneMaps && !format.startsWith('dolby_vision'))
+    )
+    .map(([format]) => format);
   let directPlayFailed: PlaybackPlanRequest['directPlayFailed'];
   let directFirst = false;
   const failedRenditionId = options.failedRenditionId ?? source?.rendition.id ?? renditionId;
@@ -675,19 +724,6 @@ export const browserPlaybackRequest = (
     if (probe.verdict === 'smooth' || probe.verdict === 'unknown') {
       directFirst = true;
       if (codec && !videoCodecs.includes(codec)) videoCodecs.push(codec);
-      // HDR goes direct when the browser decodes it and the display shows
-      // HDR, or when the browser is known to tone-map it for an SDR display;
-      // otherwise the server tone-maps. "Colors look wrong" re-asks.
-      const hdrFormat = normalized(source.rendition.hdrFormat);
-      const toneMaps = browserToneMapsHdr();
-      if (
-        hdrFormat &&
-        hdrFormat !== 'sdr' &&
-        ((probe.hdr === 'supported' && (toneMaps || displayIsHdr())) ||
-          (probe.hdr === 'unknown' && toneMaps))
-      ) {
-        hdrFormats.push(hdrFormat);
-      }
       if (vrViewer) {
         // An unknown texture limit is unknown (0), never "no limit": the
         // viewer re-asks if it cannot upload the frame.
@@ -704,6 +740,19 @@ export const browserPlaybackRequest = (
       directPlayFailed = { reason: 'unsupported', renditionId: source.rendition.id };
     }
   }
+  if (source && probe) {
+    // The current file's exact level can fail where the generic probe passed.
+    const ownKey = sourceHdrKey(source.rendition);
+    if (ownKey && probe.hdr === 'unsupported') {
+      hdrFormats = hdrFormats.filter((format) => format !== ownKey);
+    }
+  }
+  // The server only tone-maps a format that is not listed, so a re-encode lists none.
+  const reencodes =
+    (options.directPlayFailed !== undefined && options.directPlayFailed !== 'hdr_display') ||
+    probe?.verdict === 'unsupported' ||
+    probe?.verdict === 'not_smooth';
+  if (reencodes) hdrFormats = [];
   if (!directFirst && texture) {
     maxWidth = Math.min(maxWidth, texture);
     maxHeight = Math.min(maxHeight, texture);
@@ -747,7 +796,13 @@ export async function prepareBrowserPlaybackRequest(
   renditionId?: string,
   options: Omit<BrowserPlaybackOptions, 'probe'> = {}
 ): Promise<PlaybackPlanRequest> {
-  const probe =
-    options.source && !options.directPlayFailed ? await probeDirectPlay(options.source) : undefined;
-  return browserPlaybackRequest(editionId, presentationId, renditionId, { ...options, probe });
+  const [probe, hdrAnswers] = await Promise.all([
+    options.source ? probeDirectPlay(options.source) : Promise.resolve(undefined),
+    probeHdrFormats(),
+  ]);
+  return browserPlaybackRequest(editionId, presentationId, renditionId, {
+    ...options,
+    probe,
+    hdrAnswers,
+  });
 }

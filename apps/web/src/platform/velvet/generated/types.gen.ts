@@ -2137,7 +2137,7 @@ export type PlaybackClientCapabilities = {
    */
   subtitleFormats?: Array<string>;
   /**
-   * HDR formats the client can display without tone mapping (hdr10, hlg, dolby_vision). Dual-layer Dolby Vision profile 7 is sent as is only to a client that also lists dolby_vision_7; otherwise it is tone-mapped.
+   * HDR formats the client presents correctly, decoding them and either showing HDR or tone-mapping itself: hdr10, hlg, dolby_vision_5, dolby_vision_7, dolby_vision_8, dolby_vision_10. A bare dolby_vision (older clients) covers profiles 8, 9 and 10 whose base layer degrades safely, never 5, 7 or 10.0. A Dolby Vision file a client cannot play as is plays its base layer when the client lists that format, otherwise it is tone-mapped.
    */
   hdrFormats?: Array<string>;
   /**
@@ -2191,7 +2191,7 @@ export type PlaybackPlan = {
   executorPlan: PlaybackExecutorPlan;
   streamPlan: PlaybackStreamPlan;
   /**
-   * Why the plan was chosen. A plan that is not direct names why: video_codec_unsupported, video_profile_or_level_unsupported, resolution_exceeds_client, resolution_exceeds_policy, frame_rate_exceeds_client, bitrate_exceeds_client, bitrate_exceeds_policy, container_unsupported, hdr_unsupported, projection_conversion, eye_conversion, client_requested, audio_conversion_required, subtitle_conversion_required, or subtitle_omitted. direct_play_failed_reported and direct_play_failure_remembered say a direct-play failure changed the plan. transcode_resolution_limited says the client policy's maximum transcode size picked a smaller version or lowered the output; network_downshift says the plan was made under a network bitrate cap (networkCap). Other codes describe the chosen path; clients must ignore codes they do not know.
+   * Why the plan was chosen. A plan that is not direct names why: video_codec_unsupported, video_profile_or_level_unsupported, resolution_exceeds_client, resolution_exceeds_policy, frame_rate_exceeds_client, bitrate_exceeds_client, bitrate_exceeds_policy, container_unsupported, hdr_unsupported, dolby_vision_unsupported, projection_conversion, eye_conversion, client_requested, audio_conversion_required, subtitle_conversion_required, or subtitle_omitted. direct_play_failed_reported and direct_play_failure_remembered say a direct-play failure changed the plan. transcode_resolution_limited says the client policy's maximum transcode size picked a smaller version or lowered the output; network_downshift says the plan was made under a network bitrate cap (networkCap). Other codes describe the chosen path; clients must ignore codes they do not know.
    */
   reasonCodes: Array<string>;
   fallbacks: Array<PlaybackFallback>;
@@ -2371,6 +2371,10 @@ export type PlaybackStreamPlan = {
   subtitle: PlaybackStreamDecision;
   hdrFormat: string;
   toneMapHdr: boolean;
+  /**
+   * What reaches the client; hdr10 or hlg from a Dolby Vision file is its base layer.
+   */
+  deliveredHdrFormat: 'sdr' | 'hdr10' | 'hlg' | 'dolby_vision';
 };
 
 export type PlaybackStreamDecision = {

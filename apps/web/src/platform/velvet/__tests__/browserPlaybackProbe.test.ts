@@ -216,9 +216,10 @@ describe('prepareBrowserPlaybackRequest', () => {
   it('builds the same request twice so a warmed session is reused', async () => {
     decodingInfo.mockResolvedValue({ supported: true, smooth: true });
     const first = await prepareBrowserPlaybackRequest('e', 'p', 'rendition-8k', { source: vr8k });
+    const calls = decodingInfo.mock.calls.length;
     const second = await prepareBrowserPlaybackRequest('e', 'p', 'rendition-8k', { source: vr8k });
     expect(second).toEqual(first);
-    expect(decodingInfo).toHaveBeenCalledTimes(1);
+    expect(decodingInfo).toHaveBeenCalledTimes(calls);
   });
 });
 
@@ -310,7 +311,9 @@ describe('HDR probing', () => {
   type DecodingConfig = { video: { contentType: string; transferFunction?: string } };
   const answer = (hdr: (config: DecodingConfig) => boolean) =>
     decodingInfo.mockImplementation(async (config: DecodingConfig) =>
-      config.video.transferFunction || config.video.contentType.includes('dvh1')
+      config.video.transferFunction ||
+      config.video.contentType.includes('dvh1') ||
+      config.video.contentType.includes('dav1')
         ? { supported: hdr(config), smooth: true }
         : { supported: true, smooth: true }
     );
@@ -343,156 +346,184 @@ describe('HDR probing', () => {
     expect(browserToneMapsHdr()).toBe(false);
   });
 
-  it('on Firefox with an SDR display, tone-maps HDR the browser decodes on the server', async () => {
-    asBrowser(firefox);
+  it('lists every HDR format the browser decodes on an HDR display', async () => {
     answer(() => true);
-    const sdr = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('hdr10') });
-    expect(sdr.capabilities.hdrFormats).toEqual([]);
     display(true);
-    const hdr = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('hdr10') });
-    expect(hdr.capabilities.hdrFormats).toEqual(['hdr10']);
+    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
+    expect(request.capabilities.hdrFormats).toEqual([
+      'hdr10',
+      'hlg',
+      'dolby_vision_5',
+      'dolby_vision_8',
+      'dolby_vision_10',
+    ]);
   });
 
-  it('does not advertise an HDR configuration the browser decodes but not smoothly', async () => {
+  it('lists only what the decoder answers yes to', async () => {
+    answer(
+      (config) =>
+        !config.video.contentType.includes('dvh1') && !config.video.contentType.includes('dav1')
+    );
+    display(true);
+    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
+    expect(request.capabilities.hdrFormats).toEqual(['hdr10', 'hlg']);
+  });
+
+  it('lists nothing on an SDR display when the browser does not tone-map', async () => {
+    answer(() => true);
+    display(false);
+    asBrowser(firefox);
+    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
+    expect(request.capabilities.hdrFormats).toEqual([]);
+  });
+
+  it('lists what a tone-mapping browser decodes even on an SDR display', async () => {
+    answer(() => true);
+    display(false);
+    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
+    expect(request.capabilities.hdrFormats).toContain('hdr10');
+  });
+
+  it('does not list a configuration the browser decodes but not smoothly', async () => {
     decodingInfo.mockImplementation(async (config: DecodingConfig) =>
-      config.video.transferFunction
+      config.video.transferFunction || config.video.contentType.includes('dvh1')
         ? { supported: true, smooth: false }
         : { supported: true, smooth: true }
     );
-    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-      source: withHdr('hdr10'),
-    });
+    display(true);
+    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
     expect(request.capabilities.hdrFormats).toEqual([]);
   });
 
   it('tries unknown HDR direct only on a browser known to tone-map it', async () => {
     decodingInfo.mockImplementation(async (config: DecodingConfig) => {
-      if (config.video.transferFunction) throw new TypeError('hdrMetadataType');
+      if (config.video.transferFunction || config.video.contentType.includes('dvh1')) {
+        throw new TypeError('hdrMetadataType');
+      }
       return { supported: true, smooth: true };
     });
     asBrowser(chrome(124));
-    const old = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('hdr10') });
+    const old = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
     expect(old.capabilities.hdrFormats).toEqual([]);
+    resetBrowserPlaybackProbesForTest();
     asBrowser(safari);
-    const known = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('hdr10') });
-    expect(known.capabilities.hdrFormats).toEqual(['hdr10']);
+    const known = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
+    expect(known.capabilities.hdrFormats).toContain('hdr10');
   });
 
-  it('falls through to the base layer when the Dolby Vision probe throws', async () => {
+  it('tries HDR direct when the API is missing on a known-good browser', async () => {
+    vi.stubGlobal('navigator', { mediaCapabilities: undefined, userAgent: chrome(130) });
+    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
+    expect(request.capabilities.hdrFormats).toContain('hdr10');
+  });
+
+  it('never lists a Dolby Vision profile on an unknown answer', async () => {
     decodingInfo.mockImplementation(async (config: DecodingConfig) => {
-      if (config.video.contentType.includes('dvh1')) throw new TypeError('dvh1');
+      if (
+        config.video.transferFunction ||
+        config.video.contentType.includes('dvh1') ||
+        config.video.contentType.includes('dav1')
+      ) {
+        throw new TypeError('hdrMetadataType');
+      }
       return { supported: true, smooth: true };
     });
-    asBrowser(firefox);
-    display(true);
-    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-      source: withHdr('dolby_vision', { profile: 8, level: 6, compatibility: 1 }),
-    });
-    expect(request.capabilities.hdrFormats).toEqual(['dolby_vision']);
+    asBrowser(safari);
+    const unknown = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
+    expect([...(unknown.capabilities.hdrFormats ?? [])].sort()).toEqual(['hdr10', 'hlg']);
+    resetBrowserPlaybackProbesForTest();
+    vi.stubGlobal('navigator', { mediaCapabilities: undefined, userAgent: chrome(130) });
+    const missing = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
+    expect([...(missing.capabilities.hdrFormats ?? [])].sort()).toEqual(['hdr10', 'hlg']);
   });
 
-  it('never sends dual-layer Dolby Vision 7 without a base layer direct, even on a known-good browser', async () => {
-    answer(() => true);
+  it("drops the current file's own profile when its exact level does not decode", async () => {
+    answer((config) => !config.video.contentType.includes('dvh1.08.09'));
+    display(true);
     const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-      source: withHdr('dolby_vision', { profile: 7, level: 6 }),
+      source: withHdr('dolby_vision', { profile: 8, level: 9, compatibility: 1 }),
+    });
+    expect(request.capabilities.hdrFormats).toContain('hdr10');
+    expect(request.capabilities.hdrFormats).not.toContain('dolby_vision_8');
+  });
+
+  it('keeps the exact-file drop on a "colors look wrong" re-ask', async () => {
+    answer((config) => !config.video.contentType.includes('dvh1.08.09'));
+    display(true);
+    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
+      source: withHdr('dolby_vision', { profile: 8, level: 9, compatibility: 1 }),
+      directPlayFailed: 'hdr_display',
+    });
+    expect(request.directPlayFailed?.reason).toBe('hdr_display');
+    expect(request.capabilities.hdrFormats).toContain('hdr10');
+    expect(request.capabilities.hdrFormats).not.toContain('dolby_vision_8');
+  });
+
+  it.each(['decode_error', 'no_first_frame', 'not_smooth'] as const)(
+    'lists no HDR when a %s re-ask makes the server re-encode',
+    async (reason) => {
+      answer(() => true);
+      display(true);
+      const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
+        source: withHdr('hdr10'),
+        directPlayFailed: reason,
+      });
+      expect(request.capabilities.hdrFormats).toEqual([]);
+    }
+  );
+
+  it('lists no HDR when the source video itself does not decode', async () => {
+    decodingInfo.mockImplementation(async (config: DecodingConfig) =>
+      config.video.width === 8192
+        ? { supported: false, smooth: false }
+        : { supported: true, smooth: true }
+    );
+    display(true);
+    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
+      source: withHdr('hdr10'),
     });
     expect(request.capabilities.hdrFormats).toEqual([]);
   });
 
-  it('never offers Dolby Vision 7 direct, even with an HDR10 base layer on an HDR display', async () => {
+  it('still lists formats on a direct-first request for a decodable HDR source', async () => {
+    answer(() => true);
+    display(true);
+    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
+      source: withHdr('hdr10'),
+    });
+    expect(request.directPlayFailed).toBeUndefined();
+    expect(request.capabilities.hdrFormats).toContain('hdr10');
+  });
+
+  it('never lists dolby_vision_7 or a bare dolby_vision', async () => {
     answer(() => true);
     display(true);
     const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
       source: withHdr('dolby_vision', { profile: 7, level: 6, compatibility: 6 }),
     });
-    expect(request.capabilities.hdrFormats).toEqual([]);
+    expect(request.capabilities.hdrFormats).not.toContain('dolby_vision_7');
+    expect(request.capabilities.hdrFormats).not.toContain('dolby_vision');
   });
 
-  it('sends unknown Dolby Vision 5 to the server off the known-good list', async () => {
-    decodingInfo.mockImplementation(async (config: DecodingConfig) => {
-      if (config.video.contentType.includes('dvh1')) throw new TypeError('dvh1');
-      return { supported: true, smooth: true };
-    });
-    asBrowser(firefox);
-    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-      source: withHdr('dolby_vision', { profile: 5, level: 6, compatibility: 0 }),
-    });
-    expect(request.capabilities.hdrFormats).toEqual([]);
-  });
-
-  it('advertises HDR10 the browser decodes, even on an SDR display', async () => {
-    answer(() => true);
-    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-      source: withHdr('hdr10'),
-    });
-    expect(request.capabilities.hdrFormats).toEqual(['hdr10']);
-    expect(decodingInfo).toHaveBeenCalledWith(
-      expect.objectContaining({
-        video: expect.objectContaining({ transferFunction: 'pq', hdrMetadataType: 'smpteSt2086' }),
-      })
-    );
-  });
-
-  it('advertises HLG the browser decodes', async () => {
-    answer((config) => config.video.transferFunction === 'hlg');
-    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('hlg') });
-    expect(request.capabilities.hdrFormats).toEqual(['hlg']);
-  });
-
-  it('leaves out HDR the browser cannot decode, so the server tone-maps', async () => {
-    answer(() => false);
-    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-      source: withHdr('hdr10'),
-    });
-    expect(request.capabilities.hdrFormats).toEqual([]);
-  });
-
-  it('tries HDR direct when the API is missing or rejects HDR fields', async () => {
-    vi.stubGlobal('navigator', { mediaCapabilities: undefined, userAgent: chrome(130) });
-    const missing = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-      source: withHdr('hdr10'),
-    });
-    expect(missing.capabilities.hdrFormats).toEqual(['hdr10']);
-    resetBrowserPlaybackProbesForTest();
-    asBrowser(chrome(130));
-    decodingInfo.mockImplementation(async (config: DecodingConfig) => {
-      if (config.video.transferFunction) throw new TypeError('hdrMetadataType');
-      return { supported: true, smooth: true };
-    });
-    const rejected = await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('hlg') });
-    expect(rejected.capabilities.hdrFormats).toEqual(['hlg']);
-  });
-
-  it('plays Dolby Vision when the profile decodes', async () => {
-    answer((config) => config.video.contentType.includes('dvh1.05.06'));
-    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-      source: withHdr('dolby_vision', { profile: 5, level: 6, compatibility: 0 }),
-    });
-    expect(request.capabilities.hdrFormats).toEqual(['dolby_vision']);
-  });
-
-  it('plays Dolby Vision 8.1 through its HDR10 base layer', async () => {
-    answer((config) => !config.video.contentType.includes('dvh1'));
-    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-      source: withHdr('dolby_vision', { profile: 8, level: 6, compatibility: 1 }),
-    });
-    expect(request.capabilities.hdrFormats).toEqual(['dolby_vision']);
-  });
-
-  it('converts Dolby Vision 5 the browser cannot decode', async () => {
-    answer(() => false);
-    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-      source: withHdr('dolby_vision', { profile: 5, level: 6, compatibility: 0 }),
-    });
-    expect(request.capabilities.hdrFormats).toEqual([]);
-  });
-
-  it('tries Dolby Vision direct when its configuration is unknown', async () => {
-    answer(() => false);
-    const request = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-      source: withHdr('dolby_vision'),
-    });
-    expect(request.capabilities.hdrFormats).toEqual(['dolby_vision']);
+  it('probes the formats once per page', async () => {
+    const decodingInfo = answer(() => true);
+    display(true);
+    const probeCodecs = [
+      'hvc1.2.4.L153.B0',
+      'av01.0.13M.10',
+      'dvh1.05.06',
+      'dvh1.08.06',
+      'dav1.10.06',
+    ];
+    const probed = () =>
+      decodingInfo.mock.calls.filter(([config]: [DecodingConfig]) =>
+        probeCodecs.some((codec) => config.video.contentType.includes(codec))
+      ).length;
+    await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
+    const first = probed();
+    expect(first).toBeGreaterThan(0);
+    await prepareBrowserPlaybackRequest('e', 'p', 'r', { source: withHdr('') });
+    expect(probed()).toBe(first);
   });
 });
 

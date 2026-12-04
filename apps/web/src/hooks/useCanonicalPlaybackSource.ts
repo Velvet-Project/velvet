@@ -419,7 +419,7 @@ export function useCanonicalPlaybackSource({
   );
 
   const watchDirectPlay = !directPlayFailure && plan?.streamPlan?.video?.action === 'copy';
-  const hdrFormat = (plan?.streamPlan?.hdrFormat ?? '').toLowerCase();
+  const delivered = (plan?.streamPlan?.deliveredHdrFormat ?? 'sdr').toLowerCase();
   const stage: PlaybackSessionStage | null =
     !sceneId || !enabled || plan || failure
       ? null
@@ -449,12 +449,8 @@ export function useCanonicalPlaybackSource({
     streamStart: plan?.startPositionMs ? plan.startPositionMs / 1000 : 0,
     /** Watch the player only on a copied plan not yet re-asked this session. */
     watchDirectPlay,
-    /**
-     * Offer "Colors look wrong? Play converted" while HDR is sent to the
-     * browser as is; reportDirectPlayFailure('hdr_display') re-asks.
-     */
-    offerColorFix:
-      watchDirectPlay && hdrFormat !== '' && hdrFormat !== 'sdr' && !plan?.streamPlan?.toneMapHdr,
+    /** Offer "Colors look wrong? Play converted" while HDR is delivered; reportDirectPlayFailure('hdr_display') re-asks. */
+    offerColorFix: watchDirectPlay && delivered !== 'sdr',
     reportDirectPlayFailure,
   };
 }

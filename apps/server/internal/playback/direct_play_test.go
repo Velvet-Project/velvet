@@ -571,7 +571,7 @@ func TestPlannerNamesTheClientCapAndLetsOtherRejectionsWin(t *testing.T) {
 	}
 }
 
-func TestPlannerToneMapsDolbyVisionProfile7ForEveryClient(t *testing.T) {
+func TestPlannerToneMapsDolbyVisionProfile7WithAnUnverifiableBaseLayer(t *testing.T) {
 	flat := storage.Presentation{ID: "presentation", Kind: "flat", Projection: "rectilinear", StereoLayout: "mono"}
 	rendition := hdr10Rendition("dv7")
 	rendition.HDRFormat, rendition.DolbyVisionProfile, rendition.DolbyVisionCompatibility = "dolby_vision", 7, 6
@@ -582,5 +582,114 @@ func TestPlannerToneMapsDolbyVisionProfile7ForEveryClient(t *testing.T) {
 		Request{ClientXRMode: "theater", Capabilities: capabilities})
 	if err != nil || !plan.Streams.ToneMapHDR || plan.Intent == IntentDirect {
 		t.Fatalf("dual-layer Dolby Vision 7 was copied: %#v err=%v", plan.ReasonCodes, err)
+	}
+}
+
+func TestPlannerPlaysDolbyVisionProfile7BaseLayerWhenTheTransferIsKnown(t *testing.T) {
+	flat := storage.Presentation{ID: "presentation", Kind: "flat", Projection: "rectilinear", StereoLayout: "mono"}
+	rendition := hdr10Rendition("dv7")
+	rendition.HDRFormat, rendition.DolbyVisionProfile, rendition.DolbyVisionCompatibility = "dolby_vision", 7, 6
+	rendition.Colour.Transfer = "smpte2084"
+	catalog := &directPlayCatalog{presentation: flat, renditions: []storage.Rendition{rendition}}
+	capabilities := webCapabilities(3840, 2160, "h264", "hevc")
+	capabilities.HDRFormats = []string{"hdr10", "dolby_vision"}
+	plan, err := newDirectPlayService(catalog).Resolve(context.Background(), "scene",
+		Request{ClientXRMode: "theater", RenditionID: "dv7", Capabilities: capabilities})
+	if err != nil || plan.Intent != IntentRemux || !plan.Streams.StripDolbyVision || plan.Streams.ToneMapHDR ||
+		plan.Streams.DeliveredHDRFormat != "hdr10" {
+		t.Fatalf("intent %s strip %t tone map %t delivered %q err=%v", plan.Intent, plan.Streams.StripDolbyVision,
+			plan.Streams.ToneMapHDR, plan.Streams.DeliveredHDRFormat, err)
+	}
+}
+
+func dolbyVision81(id string) storage.Rendition {
+	rendition := hdr10Rendition(id)
+	rendition.HDRFormat = "dolby_vision"
+	rendition.DolbyVisionProfile, rendition.DolbyVisionCompatibility = 8, 1
+	rendition.Colour.Transfer = "smpte2084"
+	return rendition
+}
+
+func TestDolbyVisionPlaysItsBaseLayerOnAnHDR10Client(t *testing.T) {
+	flat := storage.Presentation{ID: "presentation", Kind: "flat", Projection: "rectilinear", StereoLayout: "mono"}
+	catalog := &directPlayCatalog{presentation: flat, renditions: []storage.Rendition{dolbyVision81("dv")}}
+	capabilities := webCapabilities(3840, 2160, "h264", "hevc")
+	capabilities.HDRFormats = []string{"hdr10"}
+	plan, err := newDirectPlayService(catalog).Resolve(context.Background(), "scene", Request{ClientXRMode: "theater",
+		RenditionID: "dv", OwnerSubjectDigest: testOwner, Capabilities: capabilities})
+	if err != nil || plan.Intent != IntentRemux || !plan.Streams.StripDolbyVision || plan.Streams.DeliveredHDRFormat != "hdr10" ||
+		!slices.Contains(plan.ReasonCodes, transcode.ReasonDolbyVisionUnsupported) {
+		t.Fatalf("intent %s strip %t delivered %q reasons %v err=%v", plan.Intent, plan.Streams.StripDolbyVision,
+			plan.Streams.DeliveredHDRFormat, plan.ReasonCodes, err)
+	}
+}
+
+func TestColorsLookWrongStepsDownOneRungPerReport(t *testing.T) {
+	flat := storage.Presentation{ID: "presentation", Kind: "flat", Projection: "rectilinear", StereoLayout: "mono"}
+	catalog := &directPlayCatalog{presentation: flat, renditions: []storage.Rendition{dolbyVision81("dv")}}
+	service := newDirectPlayService(catalog)
+	ctx := context.Background()
+	capabilities := webCapabilities(3840, 2160, "h264", "hevc")
+	capabilities.HDRFormats = []string{"dolby_vision_8", "hdr10"}
+	request := Request{ClientXRMode: "theater", RenditionID: "dv", DeviceKey: "device-a",
+		OwnerSubjectDigest: testOwner, Capabilities: capabilities}
+	wrong := request
+	wrong.DirectPlayFailed = &DirectPlayFailure{Reason: DirectPlayFailedHDRDisplay}
+
+	if plan, err := service.Resolve(ctx, "scene", request); err != nil || plan.Streams.DeliveredHDRFormat != "dolby_vision" {
+		t.Fatalf("first play delivered %q err=%v", plan.Streams.DeliveredHDRFormat, err)
+	}
+	if plan, err := service.Resolve(ctx, "scene", wrong); err != nil || plan.Streams.DeliveredHDRFormat != "hdr10" ||
+		!plan.Streams.StripDolbyVision {
+		t.Fatalf("after one report delivered %q strip %t err=%v", plan.Streams.DeliveredHDRFormat, plan.Streams.StripDolbyVision, err)
+	}
+	if plan, err := service.Resolve(ctx, "scene", request); err != nil || plan.Streams.DeliveredHDRFormat != "hdr10" ||
+		!slices.Contains(plan.ReasonCodes, ReasonDirectPlayFailureRemembered) {
+		t.Fatalf("the report was not remembered: %q %v err=%v", plan.Streams.DeliveredHDRFormat, plan.ReasonCodes, err)
+	}
+	if plan, err := service.Resolve(ctx, "scene", wrong); err != nil || !plan.Streams.ToneMapHDR {
+		t.Fatalf("after two reports tone map %t err=%v", plan.Streams.ToneMapHDR, err)
+	}
+	keys, _ := catalog.ActiveDirectPlayFailures(ctx, "device-a", time.Now())
+	stored := []string{}
+	for _, key := range keys {
+		stored = append(stored, key.ProfileLevel)
+	}
+	slices.Sort(stored)
+	if !slices.Equal(stored, []string{"dolby_vision_8", "hdr10"}) {
+		t.Fatalf("stored keys %v", stored)
+	}
+}
+
+func TestColorsLookWrongStoredBeforeProfilesKeepsTheBaseLayer(t *testing.T) {
+	flat := storage.Presentation{ID: "presentation", Kind: "flat", Projection: "rectilinear", StereoLayout: "mono"}
+	catalog := &directPlayCatalog{presentation: flat, renditions: []storage.Rendition{dolbyVision81("dv")},
+		failures: map[string]map[storage.DirectPlayFailureKey]string{"device-a": {
+			{VideoCodec: DirectPlayFailedHDRDisplay, ProfileLevel: "dolby_vision", SizeBucket: "any"}: DirectPlayFailedHDRDisplay}}}
+	capabilities := webCapabilities(3840, 2160, "h264", "hevc")
+	capabilities.HDRFormats = []string{"dolby_vision", "hdr10"}
+	plan, err := newDirectPlayService(catalog).Resolve(context.Background(), "scene", Request{ClientXRMode: "theater",
+		RenditionID: "dv", DeviceKey: "device-a", OwnerSubjectDigest: testOwner, Capabilities: capabilities})
+	if err != nil || plan.Streams.DeliveredHDRFormat != "hdr10" || !plan.Streams.StripDolbyVision {
+		t.Fatalf("legacy block delivered %q strip %t err=%v", plan.Streams.DeliveredHDRFormat, plan.Streams.StripDolbyVision, err)
+	}
+}
+
+func TestColorsLookWrongStoredProfileBlocksAnUnknownProfileDolbyVision(t *testing.T) {
+	flat := storage.Presentation{ID: "presentation", Kind: "flat", Projection: "rectilinear", StereoLayout: "mono"}
+	rendition := dolbyVision81("dv")
+	rendition.DolbyVisionProfile, rendition.DolbyVisionLevel, rendition.DolbyVisionCompatibility =
+		storage.DolbyVisionUnprobed, -1, -1
+	catalog := &directPlayCatalog{presentation: flat, renditions: []storage.Rendition{rendition},
+		failures: map[string]map[storage.DirectPlayFailureKey]string{"device-a": {
+			{VideoCodec: DirectPlayFailedHDRDisplay, ProfileLevel: "dolby_vision_5", SizeBucket: "any"}: DirectPlayFailedHDRDisplay}}}
+	capabilities := webCapabilities(3840, 2160, "h264", "hevc")
+	capabilities.HDRFormats = []string{"dolby_vision_5", "dolby_vision_7", "dolby_vision_8", "dolby_vision_10", "hdr10"}
+	plan, err := newDirectPlayService(catalog).Resolve(context.Background(), "scene", Request{ClientXRMode: "theater",
+		RenditionID: "dv", DeviceKey: "device-a", OwnerSubjectDigest: testOwner, Capabilities: capabilities})
+	if err != nil || plan.Streams.DeliveredHDRFormat == "dolby_vision" || !plan.Streams.ToneMapHDR ||
+		!slices.Contains(plan.ReasonCodes, ReasonDirectPlayFailureRemembered) {
+		t.Fatalf("delivered %q tone map %t reasons %v err=%v", plan.Streams.DeliveredHDRFormat, plan.Streams.ToneMapHDR,
+			plan.ReasonCodes, err)
 	}
 }

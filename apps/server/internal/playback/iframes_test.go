@@ -338,30 +338,42 @@ func TestMasterStreamListsEveryCodec(t *testing.T) {
 		name         string
 		video, audio []string
 		want         string
+		contains     string
 	}{
 		{"h264 aac", h264Video, aacAudio, prefix + `CODECS="avc1.64000c,mp4a.40.2",RESOLUTION=320x180` + "\n" + media +
-			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI, ""},
 		{"hevc aac", hevcVideo, aacAudio, prefix + `CODECS="hvc1.1.6.L60.90,mp4a.40.2",RESOLUTION=320x180` + "\n" + media +
-			iframe + `CODECS="hvc1.1.6.L60.90",RESOLUTION=320x180,` + iframeURI},
+			iframe + `CODECS="hvc1.1.6.L60.90",RESOLUTION=320x180,` + iframeURI, ""},
 		{"h264 ac-3", h264Video, []string{"-c:a", "ac3"}, prefix + `CODECS="avc1.64000c,ac-3",RESOLUTION=320x180` + "\n" + media +
-			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI, ""},
 		{"h264 e-ac-3", h264Video, []string{"-c:a", "eac3"}, prefix + `CODECS="avc1.64000c,ec-3",RESOLUTION=320x180` + "\n" + media +
-			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI, ""},
 		{"h264 opus", h264Video, []string{"-c:a", "libopus"}, prefix + `CODECS="avc1.64000c,Opus",RESOLUTION=320x180` + "\n" + media +
-			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI, ""},
 		{"h264 flac", h264Video, []string{"-c:a", "flac"}, prefix + `CODECS="avc1.64000c,fLaC",RESOLUTION=320x180` + "\n" + media +
-			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI, ""},
 		{"h264 alac", h264Video, []string{"-c:a", "alac"}, prefix + `CODECS="avc1.64000c,alac",RESOLUTION=320x180` + "\n" + media +
-			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI, ""},
 		{"h264 only", h264Video, nil, prefix + `CODECS="avc1.64000c",RESOLUTION=320x180` + "\n" + media +
-			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI},
-		{"aac only", nil, aacAudio, prefix + `CODECS="mp4a.40.2"` + "\n" + media},
+			iframe + `CODECS="avc1.64000c",RESOLUTION=320x180,` + iframeURI, ""},
+		{"aac only", nil, aacAudio, prefix + `CODECS="mp4a.40.2"` + "\n" + media, ""},
+		{"hevc pq", []string{"-c:v", "libx265", "-tag:v", "hvc1", "-pix_fmt", "yuv420p10le",
+			"-vf", "setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc", "-x265-params", "log-level=error"}, aacAudio, "", ",VIDEO-RANGE=PQ"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			root := ffmpegPackage(t, test.video, test.audio)
 			resources, err := rewritePlaybackPackage(context.Background(), "session", root, 1_000_000)
 			if err != nil {
 				t.Fatal(err)
+			}
+			if test.want == "" {
+				master, _ := resourceOfKind(t, resources, "master")
+				body := readResource(t, root, master)
+				// Both the stream and the I-frame line state it.
+				if strings.Count(body, test.contains) != 2 || !strings.Contains(body, "#EXT-X-I-FRAME-STREAM-INF:") {
+					t.Fatalf("master lacks %q on each line:\n%s", test.contains, body)
+				}
+				return
 			}
 			expectMaster(t, root, resources, test.want)
 		})
@@ -422,5 +434,102 @@ func TestAACCodecString(t *testing.T) {
 	mp3 := []byte{0x03, 18, 0, 1, 0, 0x04, 13, 0x6b, 0x15}
 	if _, err := aacCodecs(append(mp3, make([]byte, 11)...)); err == nil {
 		t.Error("MP3 got an AAC codec string")
+	}
+}
+
+func dvcCBox(profile, level, compatibility int) []byte {
+	payload := []byte{1, 0, byte(profile<<1 | level>>5), byte((level&0x1f)<<3 | 0x5), byte(compatibility << 4)}
+	return mp4TestBox("dvcC", append(payload, make([]byte, 19)...))
+}
+
+func colrBox(transfer uint16) []byte {
+	payload := []byte("nclx")
+	payload = binary.BigEndian.AppendUint16(payload, 9)
+	payload = binary.BigEndian.AppendUint16(payload, transfer)
+	payload = binary.BigEndian.AppendUint16(payload, 9)
+	return mp4TestBox("colr", append(payload, 0))
+}
+
+func TestDolbyVisionSampleEntries(t *testing.T) {
+	if profile, level, compatibility, ok := dolbyVisionConfig(dvcCBox(8, 6, 1)); !ok || profile != 8 || level != 6 || compatibility != 1 {
+		t.Fatalf("dvcC read as %d.%d/%d ok=%t", profile, level, compatibility, ok)
+	}
+	if codecs, err := sampleEntryCodecs("dvh1", dvcCBox(5, 9, 0)); err != nil || codecs != "dvh1.05.09" {
+		t.Fatalf("profile 5 codecs %q err=%v", codecs, err)
+	}
+	for transfer, want := range map[uint16]string{16: "PQ", 18: "HLG", 1: "SDR", 6: "SDR", 13: "SDR", 2: "", 4: ""} {
+		if got := videoRange("hvc1", colrBox(transfer)); got != want {
+			t.Errorf("transfer %d: %q, want %q", transfer, got, want)
+		}
+	}
+	if got := videoRange("hvc1", nil); got != "" {
+		t.Errorf("no colr: %q", got)
+	}
+	if got := videoRange("dvh1", dvcCBox(5, 9, 0)); got != "PQ" {
+		t.Errorf("profile 5 without colr: %q", got)
+	}
+	if got := videoRange("dav1", dvcCBox(10, 9, 0)); got != "PQ" {
+		t.Errorf("profile 10.0 without colr: %q", got)
+	}
+	if got := videoRange("hvc1", dvcCBox(5, 9, 0)); got != "" {
+		t.Errorf("hvc1 without colr: %q", got)
+	}
+	if got := videoRange("dvh1", append(dvcCBox(5, 9, 0), colrBox(1)...)); got != "SDR" {
+		t.Errorf("profile 5 with an SDR colr: %q", got)
+	}
+	if got := supplementalCodecs("hvc1", dvcCBox(8, 6, 1)); got != "dvh1.08.06/db1p" {
+		t.Errorf("8.1 supplemental %q", got)
+	}
+	if got := supplementalCodecs("hvc1", dvcCBox(8, 6, 4)); got != "dvh1.08.06/db4h" {
+		t.Errorf("8.4 supplemental %q", got)
+	}
+}
+
+func TestIFrameStreamInfStatesRange(t *testing.T) {
+	line := iframeStreamInf(iframeVariant{peak: 10, average: 8, codecs: "dvh1.05.09", videoRange: "PQ", width: 8, height: 4}, "u")
+	want := `#EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=10,AVERAGE-BANDWIDTH=8,CODECS="dvh1.05.09",RESOLUTION=8x4,VIDEO-RANGE=PQ,URI="u"` + "\n"
+	if line != want {
+		t.Fatalf("%q\nwant %q", line, want)
+	}
+	variant := iframeVariant{codecs: "hvc1.2.4.L90", videoRange: "PQ", width: 8, height: 4}
+	if !iframeFits(variant, "hvc1.2.4.L90,mp4a.40.2", 8, 4, "PQ") || iframeFits(variant, "hvc1.2.4.L90,mp4a.40.2", 8, 4, "") {
+		t.Fatal("I-frame range must match the stream line's")
+	}
+}
+
+func TestStreamInfStatesRangeAndDolbyVision(t *testing.T) {
+	line := streamInf(10, 8, streamAttrs{codecs: "hvc1.2.4.L150.90,mp4a.40.2", width: 3840, height: 2160,
+		videoRange: "PQ", supplemental: "dvh1.08.06/db1p"}, false)
+	want := `#EXT-X-STREAM-INF:BANDWIDTH=10,AVERAGE-BANDWIDTH=8,CODECS="hvc1.2.4.L150.90,mp4a.40.2",` +
+		`SUPPLEMENTAL-CODECS="dvh1.08.06/db1p",RESOLUTION=3840x2160,VIDEO-RANGE=PQ` + "\n"
+	if line != want {
+		t.Fatalf("%q\nwant %q", line, want)
+	}
+}
+
+// An entry sampleEntryCodecs rejects (AV1) still states its range.
+func TestRangeWithoutCodecs(t *testing.T) {
+	entry := append(make([]byte, 78), colrBox(16)...)
+	trak := mp4TestBox("tkhd", make([]byte, 84))
+	info, err := parseVideoTrack(trak, mp4Box{kind: "av01", payload: entry})
+	if err == nil || info.videoRange != "PQ" || info.codecs != "" {
+		t.Fatalf("av01 track range %q codecs %q err=%v", info.videoRange, info.codecs, err)
+	}
+	line := streamInf(10, 8, streamAttrs{videoRange: "PQ"}, false)
+	if want := "#EXT-X-STREAM-INF:BANDWIDTH=10,AVERAGE-BANDWIDTH=8,VIDEO-RANGE=PQ\n"; line != want {
+		t.Fatalf("%q, want %q", line, want)
+	}
+}
+
+func TestStreamAttributesAgreeOnRange(t *testing.T) {
+	index := newIFrameIndex()
+	index.inits["a"] = initInfo{codecs: "hvc1.2.4.L90", videoRange: "PQ", width: 8, height: 4}
+	index.inits["b"] = initInfo{codecs: "hvc1.2.4.L90", videoRange: "HLG", width: 8, height: 4}
+	index.inits["c"] = initInfo{codecs: "hvc1.2.4.L90", videoRange: "PQ", width: 8, height: 4}
+	if got := streamAttributes("", map[int]string{0: "a", 1: "b"}, index); got.codecs == "" || got.videoRange != "" {
+		t.Fatalf("disagreeing ranges: %+v", got)
+	}
+	if got := streamAttributes("", map[int]string{0: "a", 1: "c"}, index); got.videoRange != "PQ" || got.codecs == "" {
+		t.Fatalf("agreeing ranges: %+v", got)
 	}
 }

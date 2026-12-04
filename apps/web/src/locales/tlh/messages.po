@@ -348,7 +348,7 @@ msgid "{0} portrait {1} · performer {2}"
 msgstr "{0} qab mIllogh {1} · DawI' {2}"
 
 #. placeholder {0}: summary.rememberedDirectPlayFailures.toLocaleString(getFormattingLocale())
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:190
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:192
 msgid "{0} remembered direct-play failures. Devices transcode these sources for 30 days."
 msgstr "{0} HaSta choHbe'lu'taHvIS muchmeH Qu' lujbogh qaw pat. qaStaHvIS 30 jaj, Halmeyvam HaSta ngoq Segh choH janmey."
 
@@ -1364,7 +1364,7 @@ msgid "All time"
 msgstr "Hoch poH"
 
 #. placeholder {0}: windowLabel(window.window)
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:148
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:150
 msgid "All, {0}"
 msgstr "Hoch, {0}"
 
@@ -1750,11 +1750,11 @@ msgstr "nIDmeH Qu'mey"
 msgid "Auburn"
 msgstr "Doqqu' 'ej wovbe'"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:47
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:49
 msgid "Audio converted"
 msgstr "wab ngoq choHlu'ta'"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:138
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:140
 msgid "Audio only"
 msgstr "wab neH"
 
@@ -1834,8 +1834,8 @@ msgstr "rober"
 msgid "Back"
 msgstr "yIchegh"
 
-#: src/components/VidstackVideoPlayer.tsx:1534
-#: src/components/VidstackVideoPlayer.tsx:1535
+#: src/components/VidstackVideoPlayer.tsx:1555
+#: src/components/VidstackVideoPlayer.tsx:1556
 msgid "Back 10 seconds"
 msgstr "10 lup yIchegh"
 
@@ -2709,7 +2709,7 @@ msgstr "Dochmey polta'bogh lo'wI'"
 msgid "Collections are unavailable on this server."
 msgstr "turwI'vamDaq Dochmey polta'bogh lo'wI' lo'laHbe'."
 
-#: src/components/NativeVideoPlayer.tsx:674
+#: src/components/NativeVideoPlayer.tsx:679
 #: src/components/PlayConvertedMenuItem.tsx:41
 msgid "Colors look wrong? Play converted"
 msgstr "qarbe''''a' nguv? De' pat choHta'bogh HaSta yImuch"
@@ -2977,7 +2977,7 @@ msgstr "Hoch HevwI'vaD mIlloghmey, HaSta SuqmeH chaw', HaSta naQ, jan pImDaq HaS
 msgid "Controls"
 msgstr "SeHmeH Deghmey"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:41
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:43
 msgid "Converted to a flat view"
 msgstr "cha'meH mIllogh beQ chenmoHlu'ta'"
 
@@ -3644,11 +3644,11 @@ msgstr "rap be'"
 msgid "Dimensions pending"
 msgstr "wej mIllogh juvlu'"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:132
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:134
 msgid "Direct"
 msgstr "HaSta choHbe'lu'"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:53
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:55
 msgid "Direct play failed on the device"
 msgstr "janvamDaq luj HaSta choHbe'lu'taHvIS muchmeH Qu'"
 
@@ -3888,7 +3888,7 @@ msgstr "pIm poH nI'mey. {offBy} lup puSbe' pImbogh poH."
 msgid "Each remap must use a unique old=new line."
 msgstr "Hoch Quv choHmeH old=new tlhegh yIlo'. nIblaHbe' tlheghmey."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:55
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:57
 msgid "Earlier direct-play failure on the device"
 msgstr "janvamDaq HaSta choHbe'lu'taHvIS muchmeH Qu' lujpu'"
 
@@ -4090,8 +4090,8 @@ msgstr "Stash Quv yIghItlh. /graphql chel Velvet."
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "lo'wI' pong yIghItlh. mu' peghvaD 12 Degh ngaSbogh ngoq yIghItlh."
 
-#: src/components/VidstackVideoPlayer.tsx:1426
-#: src/components/VidstackVideoPlayer.tsx:1427
+#: src/components/VidstackVideoPlayer.tsx:1447
+#: src/components/VidstackVideoPlayer.tsx:1448
 msgid "Enter VR view"
 msgstr "VR yI'el"
 
@@ -4161,7 +4161,7 @@ msgstr "Hoch GPU SamlaHbogh turwI' CPU je cha'lu', GPU chenmoHwI' wIvbe'lu'. FFm
 msgid "Every media player was signed out."
 msgstr "Hoch HaSta muchwI' mejmoHlu'ta'."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:165
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:167
 msgid "Every play was direct."
 msgstr "reH HaSta muchlu'taHvIS De'ghom choHlu'be'."
 
@@ -4216,8 +4216,8 @@ msgstr "Doch tu'lu'bogh ID"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Hal IDmey ngo' pol Velvet. ThePornDB TMDB ghap rarlu'DI', HaSta 'ay'mey Qay'lu'ta'bogh nuD. Halvetlh ID ghajbe'bogh HaSta 'ay'mey neH nuD."
 
-#: src/components/VidstackVideoPlayer.tsx:1426
-#: src/components/VidstackVideoPlayer.tsx:1427
+#: src/components/VidstackVideoPlayer.tsx:1447
+#: src/components/VidstackVideoPlayer.tsx:1448
 msgid "Exit VR view"
 msgstr "VR yImej"
 
@@ -4634,7 +4634,7 @@ msgstr "DaH De' Delbogh De' chu' yISuq"
 msgid "Force remove catalog record"
 msgstr "De' malja'meH nav ta yIteqchu'"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:198
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:200
 msgid "Forget direct-play failures"
 msgstr "HaSta choHbe'lu'taHvIS muchmeH Qagh tamey tIteq"
 
@@ -4643,8 +4643,8 @@ msgstr "HaSta choHbe'lu'taHvIS muchmeH Qagh tamey tIteq"
 msgid "Format"
 msgstr "De' pat"
 
-#: src/components/VidstackVideoPlayer.tsx:1544
-#: src/components/VidstackVideoPlayer.tsx:1545
+#: src/components/VidstackVideoPlayer.tsx:1565
+#: src/components/VidstackVideoPlayer.tsx:1566
 msgid "Forward 10 seconds"
 msgstr "10 lup yIvegh"
 
@@ -4996,6 +4996,10 @@ msgstr "Qu' nommoHbogh janmey"
 msgid "Hazel"
 msgstr "Doq 'ej SuDbogh 'ay' ngaS"
 
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:41
+msgid "HDR layer removed for this device"
+msgstr ""
+
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:39
 msgid "HDR not supported"
 msgstr "HDR lo'laHbe'"
@@ -5165,7 +5169,7 @@ msgstr "DaqDaq De'ghom nejmeH mIw"
 msgid "How long common journeys take for people using Velvet, by platform. Only durations are collected; no titles, addresses, or identities."
 msgstr "Velvet lo'taHvIS ghotpu', mIwmey motlh poH nI' cha'lu', jan Segh pab. poH nI' neH pollu'. pongmey, Quvmey, ghot ngu'meH De' je pollu'be'."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:107
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:109
 msgid "How plays were delivered: the original file as is, repackaged, with only audio converted, or with the video transcoded. Records name no scene or person and are kept for 30 days."
 msgstr "HaSta lI'meH mIwmey: De'ghom wa'DIch lI', HaSta vey choH, wab ngoq neH choH, pagh HaSta ngoq Segh choH. HaSta 'ay' pong ghot pong ghap ngaSbe' tamey. qaStaHvIS 30 jaj tamey pollu'."
 
@@ -5894,7 +5898,7 @@ msgstr "Web naw'wI' HaSta muchwI' mach. nom Qap 'ej HoS puS lo'."
 msgid "Like this recommendation"
 msgstr "chupbogh Dochvam yIparHa'"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:57
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:59
 msgid "Limited by the maximum transcode size"
 msgstr ""
 
@@ -6120,7 +6124,7 @@ msgstr "nav SuqtaH"
 msgid "Loading photos"
 msgstr "mIlloghmey SuqtaH"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:111
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:113
 msgid "Loading playback delivery…"
 msgstr "HaSta muchmeH De' lI'meH De' SuqtaH…"
 
@@ -6374,7 +6378,7 @@ msgstr "puS"
 msgid "low-power mode"
 msgstr "HoS mach mIw"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:59
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:61
 msgid "Lowered for a slow network"
 msgstr ""
 
@@ -7619,7 +7623,7 @@ msgstr "jomlu'be'"
 msgid "Not installed. {reason}"
 msgstr "jomlu'be'. {reason}"
 
-#: src/components/NativeVideoPlayer.tsx:665
+#: src/components/NativeVideoPlayer.tsx:670
 #: src/components/PlayConvertedMenuItem.tsx:33
 msgid "Not playing well? Play converted"
 msgstr "QapHa''''a' HaSta? De' pat choHta'bogh HaSta yImuch"
@@ -7744,7 +7748,7 @@ msgstr "poQlu'DI' neH"
 msgid "On record {recordName}"
 msgstr "{recordName} De' qonta'ghachDaq"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:43
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:45
 msgid "One eye cropped"
 msgstr "wa' mInvaD mIllogh 'ay' neH wIvlu'ta'"
 
@@ -8384,17 +8388,17 @@ msgstr "HaSta muchmeH DuH {0}"
 msgid "Playback could not be prepared."
 msgstr "HaSta muchmeH mIw ghuHmoHlaHbe'."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:105
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:122
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:107
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:124
 msgid "Playback delivery"
 msgstr "HaSta muchmeH De' lI'meH"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:116
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:118
 msgid "Playback delivery statistics are not available from this server."
 msgstr "turwI'vamvo' HaSta muchmeH De' lI'meH mI'mey SuqlaHbe' pat."
 
-#: src/components/NativeVideoPlayer.tsx:690
-#: src/components/VidstackVideoPlayer.tsx:1624
+#: src/components/NativeVideoPlayer.tsx:695
+#: src/components/VidstackVideoPlayer.tsx:1645
 msgid "Playback interrupted"
 msgstr "mev HaSta"
 
@@ -8439,12 +8443,12 @@ msgstr "HaSta muchtaH"
 msgid "Playing in the mini player"
 msgstr "HaSta muchwI' machDaq muchtaH"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:126
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:128
 msgid "Plays"
 msgstr "HaSta muchmeH Qu'mey"
 
 #. placeholder {0}: window.directPlayFallbacks.toLocaleString(getFormattingLocale())
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:182
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:184
 msgid "Plays changed by a direct-play failure: {0}"
 msgstr "HaSta choHbe'lu'taHvIS lujmo' Qu', choHlu'ta'bogh Qu'mey: {0}"
 
@@ -9022,9 +9026,9 @@ msgstr "chupbogh Dochmey"
 msgid "Recommended Performers"
 msgstr "DawI'pu''''e' chupbogh Velvet"
 
-#: src/components/NativeVideoPlayer.tsx:684
+#: src/components/NativeVideoPlayer.tsx:689
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1608
+#: src/components/VidstackVideoPlayer.tsx:1629
 msgid "Reconnecting stream…"
 msgstr "HaSta SuqmeH rar'eghmoHqa'taH…"
 
@@ -9330,7 +9334,7 @@ msgstr "{removedList} teqlu'taH. HaSta 'ay'vamDaq Dochmeyvetlh chelqa'be' De' De
 msgid "Removing…"
 msgstr "teqtaH…"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:135
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:137
 msgid "Remux"
 msgstr "De'ghom Segh neH choH"
 
@@ -9405,7 +9409,7 @@ msgstr "Qu'vam qIlmeH bItlhob DaneH'a'?"
 msgid "Request generated asset"
 msgstr "chenmoHlu'bogh Doch yItlhob"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:45
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:47
 msgid "Requested by the client"
 msgstr "tlhobta' HevwI'"
 
@@ -9578,7 +9582,7 @@ msgstr "Stash mIwmey lo'be'lu'choHbogh"
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1618
+#: src/components/VidstackVideoPlayer.tsx:1639
 msgid "Retry"
 msgstr "yInIDqa'"
 
@@ -11351,11 +11355,11 @@ msgstr "HaSta bIng mu'mey"
 msgid "Subtitles attached. Choose them in the player’s captions menu."
 msgstr "HaSta bIng mu'mey rarlu'ta'. HaSta muchwI' bIng mu' tetlhDaq tIwIv."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:49
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:51
 msgid "Subtitles converted"
 msgstr "HaSta bIng mu'mey choHlu'ta'"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:51
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:53
 msgid "Subtitles left out"
 msgstr "HaSta bIng mu'mey chellu'be'"
 
@@ -11536,7 +11540,7 @@ msgstr "HaSta 'ay'Hom pong choHlaHbe'. yInIDqa'."
 msgid "The clip could not be saved. Try again."
 msgstr "HaSta 'ay'Hom pollaHbe'. yInIDqa'."
 
-#: src/components/VidstackVideoPlayer.tsx:1625
+#: src/components/VidstackVideoPlayer.tsx:1646
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "HaSta SuqtaHvIS rarmeH tlhegh ghorlu'. yIrarqa' 'e' yInID."
 
@@ -11838,7 +11842,7 @@ msgstr ""
 msgid "The referenced performer, studio, or tag was absent from the Stash export."
 msgstr "Stashvo' Qay'lu'bogh De'Daq DawI' much yaH per ghap qellu'bogh tu'lu'be'."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:202
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:204
 msgid "The remembered failures could not be cleared."
 msgstr "lujlu'ta'bogh Qu'mey ta teqlaHbe' pat."
 
@@ -12419,11 +12423,11 @@ msgid "Top speed"
 msgstr "Top speed"
 
 #. placeholder {0}: windowLabel(window.window)
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:160
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:162
 msgid "Top transcode reasons, {0}"
 msgstr "HaSta ngoq Segh choHlu'meH meq motlh, {0}"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:129
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:131
 msgid "Total"
 msgstr "Hoch mI'"
 
@@ -13031,7 +13035,7 @@ msgstr "HaSta muchwI'"
 msgid "Video profile or level not supported"
 msgstr "HaSta ngoq SeghHom patlh ghap lo'laHbe'"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:141
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:143
 msgid "Video transcode"
 msgstr "HaSta ngoq Segh choH"
 
@@ -13179,16 +13183,16 @@ msgstr ""
 msgid "VR view"
 msgstr "VR HaSta"
 
-#: src/components/VidstackVideoPlayer.tsx:713
+#: src/components/VidstackVideoPlayer.tsx:734
 msgid "VR view is unavailable on this device."
 msgstr "janvamDaq VR lo'laHbe'."
 
-#: src/components/VidstackVideoPlayer.tsx:714
+#: src/components/VidstackVideoPlayer.tsx:735
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "janvamDaq VR lo'laHbe'. poS mIn HaSta beQ muchtaH."
 
 #. placeholder {0}: windowLabel(window.window)
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:150
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:152
 msgid "VR, {0}"
 msgstr "VR, {0}"
 

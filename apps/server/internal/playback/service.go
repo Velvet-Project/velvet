@@ -127,6 +127,8 @@ type ClientCapabilities struct {
 	transcodeWidth, transcodeHeight                       int64
 	AllowRemux, AllowTranscode                            bool
 	hevcClass                                             hwgraph.HEVCClass
+	// hdrBlocked is the device's "colors look wrong" formats (renditionBlock).
+	hdrBlocked []string
 }
 
 const (
@@ -628,10 +630,10 @@ func collectCandidates(graph storage.CanonicalSceneGraph, request Request,
 				if streams.Video.Action == transcode.ActionTranscode {
 					_, sizeOrder = transcodeSizeOrder(rendition, renditionCapabilities, immersive)
 					reasons = append(reasons, "software_fallback_available")
-					if blocked {
-						reasons = append(reasons, block.extraReasons...)
-						reasons = append(reasons, block.planReason)
-					}
+				}
+				if blocked && (streams.Video.Action == transcode.ActionTranscode || streams.StripDolbyVision) {
+					reasons = append(reasons, block.extraReasons...)
+					reasons = append(reasons, block.planReason)
 				}
 				for _, location := range renditionGraph.Availability.AvailableLocations {
 					if !location.Available || !location.SourceEnabled ||
@@ -775,18 +777,24 @@ func resolvedFlatEye(stereoLayout string, requested FlatEyeMode) FlatEyeMode {
 	return FlatEyeLeft
 }
 
-func resolveIntent(rendition storage.Rendition, capabilities ClientCapabilities, forceTranscode bool,
-	forceReason, rejectCopy string, networkWidth, networkHeight int64) (Intent, transcode.Plan, bool) {
-	streams, ok := transcode.Resolve(transcode.Source{Container: rendition.Container, VideoCodec: rendition.VideoCodec,
+// transcodeSource is a rendition as the planner reads it.
+func transcodeSource(rendition storage.Rendition) transcode.Source {
+	return transcode.Source{Container: rendition.Container, VideoCodec: rendition.VideoCodec,
 		AudioCodec: rendition.AudioCodec, SubtitleCodec: rendition.SubtitleCodec, HDRFormat: rendition.HDRFormat,
 		Width: rendition.Width, Height: rendition.Height, Bitrate: rendition.Bitrate,
 		FrameRate: parseFrameRate(rendition.FrameRate), AudioBitrate: rendition.AudioBitrate,
-		DolbyVisionProfile: rendition.DolbyVisionProfile},
+		DolbyVisionProfile: rendition.DolbyVisionProfile, DolbyVisionCompatibility: rendition.DolbyVisionCompatibility,
+		Transfer: rendition.Colour.Transfer}
+}
+
+func resolveIntent(rendition storage.Rendition, capabilities ClientCapabilities, forceTranscode bool,
+	forceReason, rejectCopy string, networkWidth, networkHeight int64) (Intent, transcode.Plan, bool) {
+	streams, ok := transcode.Resolve(transcodeSource(rendition),
 		transcode.Client{Containers: capabilities.Containers, VideoCodecs: capabilities.VideoCodecs,
 			AudioCodecs: capabilities.AudioCodecs, SubtitleFormats: capabilities.SubtitleFormats,
 			HDRFormats: capabilities.HDRFormats, MaxWidth: capabilities.MaxWidth, MaxHeight: capabilities.MaxHeight,
 			MaxBitrate: capabilities.MaxBitrate, MaxFrameRate: capabilities.MaxFrameRate,
-			MaxH264Level: capabilities.MaxH264Level,
+			MaxH264Level: capabilities.MaxH264Level, HDRBlocked: capabilities.hdrBlocked,
 			MaxHEVCLevel: capabilities.MaxHEVCLevel, HEVCClass: capabilities.hevcClass,
 			PolicyMaxWidth: capabilities.PolicyMaxWidth, PolicyMaxHeight: capabilities.PolicyMaxHeight,
 			PolicyMaxBitrate: capabilities.PolicyMaxBitrate, AllowRemux: capabilities.AllowRemux,

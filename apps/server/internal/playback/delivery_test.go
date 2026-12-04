@@ -608,7 +608,7 @@ func TestPlaybackHardwarePreflightRejectsWrongStreamGraph(t *testing.T) {
 		Audio:    transcode.Stream{Action: transcode.ActionCopy, OutputCodec: "aac"},
 		Subtitle: transcode.Stream{Action: transcode.ActionOmit}, ExpectedWidth: 1920, ExpectedHeight: 1080,
 		ExpectedBitrate: 2_000_000, ExpectedDurationMS: 2_000}
-	if err := validateHLSStreamGraph(payload, plan, string(ViewModeNative), "mono", 2*time.Second); err == nil {
+	if err := validateHLSStreamGraph(payload, plan, string(ViewModeNative), "mono", 2*time.Second, false); err == nil {
 		t.Fatal("wrong hardware HLS codec was accepted")
 	}
 }
@@ -619,7 +619,7 @@ func TestPlaybackHardwarePreflightRejectsUncroppedTopBottomDerivedOutput(t *test
 		Audio: transcode.Stream{Action: transcode.ActionOmit}, Subtitle: transcode.Stream{Action: transcode.ActionOmit},
 		ExpectedWidth: 1920, ExpectedHeight: 540, SourceWidth: 3840, SourceHeight: 2160,
 		ExpectedBitrate: 2_000_000, ExpectedDurationMS: 2_000}
-	if err := validateHLSStreamGraph(payload, plan, string(ViewModeDerived2D), "top_bottom", 2*time.Second); err == nil {
+	if err := validateHLSStreamGraph(payload, plan, string(ViewModeDerived2D), "top_bottom", 2*time.Second, false); err == nil {
 		t.Fatal("uncropped top-bottom hardware output was accepted")
 	}
 }
@@ -632,10 +632,10 @@ func TestPlaybackCopyPreflightAcceptsSourceFrameOnPartialProbe(t *testing.T) {
 		Subtitle:      transcode.Stream{Action: transcode.ActionOmit},
 		ExpectedWidth: 5400, ExpectedHeight: 2700, SourceWidth: 5400, SourceHeight: 2700,
 		ExpectedBitrate: 32_768_750, ExpectedDurationMS: 2_531_179}
-	if err := validateHLSStreamGraph(payload, plan, string(ViewModeViewport2D), "mono", 2*time.Second); err != nil {
+	if err := validateHLSStreamGraph(payload, plan, string(ViewModeViewport2D), "mono", 2*time.Second, false); err != nil {
 		t.Fatalf("copied source frame was rejected on the first fragment: %v", err)
 	}
-	if err := validateHLSStreamGraph(payload, plan, string(ViewModeViewport2D), "mono", 0); err == nil {
+	if err := validateHLSStreamGraph(payload, plan, string(ViewModeViewport2D), "mono", 0, false); err == nil {
 		t.Fatal("finished package was allowed to exceed its bitrate envelope")
 	}
 }
@@ -651,7 +651,7 @@ func TestPlaybackHardwarePreflightAcceptsCroppedDerivedOutputAtClientEnvelope(t 
 				Audio: transcode.Stream{Action: transcode.ActionOmit}, Subtitle: transcode.Stream{Action: transcode.ActionOmit},
 				ExpectedWidth: testCase.width, ExpectedHeight: testCase.height, SourceWidth: 3840, SourceHeight: 2160,
 				ExpectedBitrate: 2_000_000, ExpectedDurationMS: 2_000}
-			if err := validateHLSStreamGraph(payload, plan, string(ViewModeDerived2D), testCase.layout, 2*time.Second); err != nil {
+			if err := validateHLSStreamGraph(payload, plan, string(ViewModeDerived2D), testCase.layout, 2*time.Second, false); err != nil {
 				t.Fatalf("valid derived output at the client envelope was rejected: %v", err)
 			}
 		})
@@ -748,4 +748,30 @@ func TestPlaybackCancellationDoesNotDegradeHardwareCapability(t *testing.T) {
 
 func shellQuote(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", "'\\''") + "'"
+}
+
+func TestCheckDeliveredHDR(t *testing.T) {
+	copied := transcode.Stream{Action: transcode.ActionCopy, SourceCodec: "hevc", OutputCodec: "hevc"}
+	for _, test := range []struct {
+		name     string
+		plan     transcode.Plan
+		transfer string
+		dovi     bool
+		ok       bool
+	}{
+		{"stripped clean", transcode.Plan{Video: copied, StripDolbyVision: true, DeliveredHDRFormat: "hdr10"}, "smpte2084", false, true},
+		{"strip kept DOVI", transcode.Plan{Video: copied, StripDolbyVision: true, DeliveredHDRFormat: "hdr10"}, "smpte2084", true, false},
+		{"base layer lost PQ", transcode.Plan{Video: copied, StripDolbyVision: true, DeliveredHDRFormat: "hdr10"}, "bt709", false, false},
+		{"base layer without a transfer", transcode.Plan{Video: copied, StripDolbyVision: true, DeliveredHDRFormat: "hdr10"}, "", false, true},
+		{"base layer of unknown transfer", transcode.Plan{Video: copied, StripDolbyVision: true, DeliveredHDRFormat: "hdr10"}, "unknown", false, true},
+		{"hlg base layer lost HLG", transcode.Plan{Video: copied, StripDolbyVision: true, DeliveredHDRFormat: "hlg"}, "bt709", false, false},
+		{"hlg base layer", transcode.Plan{Video: copied, StripDolbyVision: true, DeliveredHDRFormat: "hlg"}, "arib-std-b67", false, true},
+		{"as is kept DOVI", transcode.Plan{Video: copied, DeliveredHDRFormat: "dolby_vision"}, "smpte2084", true, true},
+		{"as is lost DOVI", transcode.Plan{Video: copied, DeliveredHDRFormat: "dolby_vision"}, "smpte2084", false, false},
+		{"stored plan", transcode.Plan{Video: copied, HDRFormat: "dolby_vision"}, "smpte2084", false, true},
+	} {
+		if err := checkDeliveredHDR(test.plan, test.transfer, test.dovi); (err == nil) != test.ok {
+			t.Errorf("%s: err=%v", test.name, err)
+		}
+	}
 }

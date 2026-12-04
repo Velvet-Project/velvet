@@ -37,6 +37,8 @@ const reasonLabel = (code: string): string => {
       return t`Container not supported`;
     case 'hdr_unsupported':
       return t`HDR not supported`;
+    case 'dolby_vision_unsupported':
+      return t`HDR layer removed for this device`;
     case 'projection_conversion':
       return t`Converted to a flat view`;
     case 'eye_conversion':

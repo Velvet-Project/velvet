@@ -151,11 +151,12 @@ type playbackFallbackResponse struct {
 }
 
 type playbackStreamPlanResponse struct {
-	Video      playbackStreamResponse `json:"video"`
-	Audio      playbackStreamResponse `json:"audio"`
-	Subtitle   playbackStreamResponse `json:"subtitle"`
-	HDRFormat  string                 `json:"hdrFormat"`
-	ToneMapHDR bool                   `json:"toneMapHdr"`
+	Video              playbackStreamResponse `json:"video"`
+	Audio              playbackStreamResponse `json:"audio"`
+	Subtitle           playbackStreamResponse `json:"subtitle"`
+	HDRFormat          string                 `json:"hdrFormat"`
+	ToneMapHDR         bool                   `json:"toneMapHdr"`
+	DeliveredHDRFormat string                 `json:"deliveredHdrFormat"`
 }
 
 type playbackStreamResponse struct {
@@ -463,7 +464,8 @@ func toPlaybackStreamPlanResponse(plan transcode.Plan) playbackStreamPlanRespons
 			OutputCodec: stream.OutputCodec}
 	}
 	return playbackStreamPlanResponse{Video: convert(plan.Video), Audio: convert(plan.Audio),
-		Subtitle: convert(plan.Subtitle), HDRFormat: plan.HDRFormat, ToneMapHDR: plan.ToneMapHDR}
+		Subtitle: convert(plan.Subtitle), HDRFormat: plan.HDRFormat, ToneMapHDR: plan.ToneMapHDR,
+		DeliveredHDRFormat: transcode.DeliveredHDR(plan)}
 }
 
 func (handler *Handler) getPlaybackSessionManifest(response http.ResponseWriter, request *http.Request) {

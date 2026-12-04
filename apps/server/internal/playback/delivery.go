@@ -998,7 +998,7 @@ func (service *DeliveryService) invokeFFmpeg(ctx context.Context, input, outputR
 }
 
 func validateHLSStreamGraph(payload []byte, plan transcode.Plan, viewMode, stereoLayout string,
-	probeDuration time.Duration) error {
+	probeDuration time.Duration, dolbyVision bool) error {
 	var probe struct {
 		Streams []struct {
 			CodecType     string `json:"codec_type"`
@@ -1033,6 +1033,11 @@ func validateHLSStreamGraph(payload []byte, plan transcode.Plan, viewMode, stere
 				strings.EqualFold(stream.ColorTransfer, "arib-std-b67") || strings.Contains(stream.PixelFormat, "10")) {
 				return errors.New("HLS output retained HDR transfer after tone mapping")
 			}
+			if plan.Video.Action == transcode.ActionCopy {
+				if err := checkDeliveredHDR(plan, stream.ColorTransfer, dolbyVision); err != nil {
+					return err
+				}
+			}
 		case "audio":
 			audioSeen = playbackCodecMatches(stream.CodecName, plan.Audio.OutputCodec) &&
 				(plan.ExpectedAudioChannels == 0 || stream.Channels == plan.ExpectedAudioChannels)
@@ -1059,6 +1064,22 @@ func validateHLSStreamGraph(payload []byte, plan transcode.Plan, viewMode, stere
 	// The first fragment includes a keyframe, so its bitrate is not the stream average.
 	if probeDuration == 0 && plan.ExpectedBitrate > 0 && bitrate > plan.ExpectedBitrate*125/100 {
 		return errors.New("HLS output exceeds the requested bitrate envelope")
+	}
+	return nil
+}
+
+// checkDeliveredHDR holds a copied stream to its planned HDR rung.
+func checkDeliveredHDR(plan transcode.Plan, transfer string, dolbyVision bool) error {
+	transfer = strings.ToLower(transfer)
+	known := transfer != "" && transfer != "unknown" // a missing tag is not a wrong one
+	switch {
+	case plan.StripDolbyVision && dolbyVision:
+		return errors.New("HLS output kept Dolby Vision after stripping it")
+	case known && plan.StripDolbyVision && plan.DeliveredHDRFormat == "hdr10" && transfer != "smpte2084",
+		known && plan.StripDolbyVision && plan.DeliveredHDRFormat == "hlg" && transfer != "arib-std-b67":
+		return fmt.Errorf("Dolby Vision base layer delivered with transfer %q", transfer)
+	case plan.DeliveredHDRFormat == transcode.DolbyVision && !dolbyVision:
+		return errors.New("HLS output lost its Dolby Vision configuration")
 	}
 	return nil
 }
@@ -1096,7 +1117,17 @@ func (service *DeliveryService) validateHLSPackage(ctx context.Context, root str
 	if err := service.validateDeliveredMedia(ctx, root, session, probeDuration); err != nil {
 		return err
 	}
-	return validateHLSStreamGraph(output, plan, session.ViewMode, session.StereoLayout, probeDuration)
+	dolbyVision := false
+	if plan.Video.Action == transcode.ActionCopy && (plan.StripDolbyVision || plan.DeliveredHDRFormat == transcode.DolbyVision) {
+		// The configuration record lives in the init segment's sample entry.
+		sideData, err := mediaexec.FFprobe(ctx, service.config.FFprobePath, "-v", "error", "-select_streams", "v:0",
+			"-show_entries", "stream_side_data=side_data_type", "-of", "csv=p=0", filepath.Join(root, "init.mp4")).Output()
+		if err != nil {
+			return fmt.Errorf("probe HLS Dolby Vision: %w", err)
+		}
+		dolbyVision = strings.Contains(strings.ToLower(string(sideData)), "dovi")
+	}
+	return validateHLSStreamGraph(output, plan, session.ViewMode, session.StereoLayout, probeDuration, dolbyVision)
 }
 
 // invokeFFmpegExecutor packages session with executor into outputRoot.
@@ -1220,7 +1251,7 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 			arguments = append(arguments, "-map", "0:a:0")
 		}
 		if plan.Video.Action == transcode.ActionCopy {
-			arguments = append(arguments, "-c:v", "copy")
+			arguments = append(arguments, transcode.VideoCopyArgs(plan)...)
 			if startAt {
 				// Scene time, as a package from 0 has it.
 				arguments = append(arguments, "-copyts", "-start_at_zero")
@@ -1559,26 +1590,26 @@ func rewritePlaybackSnapshot(ctx context.Context, sessionID, root string, expect
 	// Built before the renames below, from the stage names. A failure only
 	// omits it: the master never lists a playlist that is not published.
 	iframeVariant, iframeErr := buildIFramePlaylist(root, lines, initLines, segmentLines, iframes)
-	codecs, width, height := streamAttributes(root, initLines, iframes)
+	attrs := streamAttributes(root, initLines, iframes)
 	if err := os.Remove(playlistPath); err != nil {
 		return nil, fmt.Errorf("remove internal media manifest: %w", err)
 	}
 	rate := masterBandwidth(expected, measured, slices.Contains(lines, "#EXT-X-ENDLIST"))
 	return finishPlaybackSnapshot(ctx, sessionID, root, rate, named, lines, resourcesByName, iframeVariant, iframeErr,
-		codecs, width, height, checksums, totalDuration, durationMS)
+		attrs, checksums, totalDuration, durationMS)
 }
 
 // finishPlaybackSnapshot renames a snapshot's init and segments to their
 // opaque names and writes its media playlist (lines), I-frame playlist,
-// captions, chapters and master. codecs, width and height are the stream
-// line's (from streamAttributes); the I-frame line is written only if it fits.
+// captions, chapters and master. attrs are the stream line's (from
+// streamAttributes); the I-frame line is written only if it fits.
 func finishPlaybackSnapshot(ctx context.Context, sessionID, root string, rate bandwidth,
 	named func(string, int, string) (namedPlaybackResource, error), lines []string,
 	resourcesByName map[string]namedPlaybackResource, iframeVariant iframeVariant, iframeErr error,
-	codecs string, width, height int,
+	attrs streamAttrs,
 	checksums map[string]string, totalDuration float64, durationMS int64) ([]storage.CreatePlaybackResourceParams, error) {
 	type namedResource = namedPlaybackResource
-	if iframeErr == nil && !iframeFits(iframeVariant, codecs, width, height) {
+	if iframeErr == nil && !iframeFits(iframeVariant, attrs.codecs, attrs.width, attrs.height, attrs.videoRange) {
 		iframeErr = errors.New("stream variant lacks the I-frame variant's codecs")
 	}
 	for oldName, resource := range resourcesByName {
@@ -1664,7 +1695,7 @@ func finishPlaybackSnapshot(ctx context.Context, sessionID, root string, rate ba
 		all = append(all, captionManifest, caption)
 		captioned = true
 	}
-	masterBody := masterPrefix + streamInf(rate.peak, rate.average, codecs, width, height, captioned) +
+	masterBody := masterPrefix + streamInf(rate.peak, rate.average, attrs, captioned) +
 		"/api/v1/playback-sessions/" + sessionID + "/resources/" + media.id + "\n" + iframeLine
 	if err := os.WriteFile(filepath.Join(root, master.newName), []byte(masterBody), 0o640); err != nil {
 		return nil, fmt.Errorf("write opaque master manifest: %w", err)

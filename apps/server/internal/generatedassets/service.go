@@ -1734,7 +1734,7 @@ func (generator ffmpegGenerator) generateTranscodedRendition(ctx context.Context
 		arguments = append(arguments, "-map", "0:s:0")
 	}
 	if plan.Video.Action == transcode.ActionCopy {
-		arguments = append(arguments, "-c:v", "copy")
+		arguments = append(arguments, transcode.VideoCopyArgs(plan)...)
 	} else {
 		filters := make([]string, 0, 2)
 		if params.Derived2D {

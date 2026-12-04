@@ -111,3 +111,37 @@ func TestVideoCodecMatchesNamesEachCodecsAliases(t *testing.T) {
 		t.Fatal("HEVC memory formats")
 	}
 }
+
+func TestVideoCopyArgsStripOrTagDolbyVision(t *testing.T) {
+	hevc := Stream{Action: ActionCopy, SourceCodec: "hevc", OutputCodec: "hevc"}
+	av1 := Stream{Action: ActionCopy, SourceCodec: "av1", OutputCodec: "av1"}
+	h264 := Stream{Action: ActionCopy, SourceCodec: "h264", OutputCodec: "h264"}
+	for _, test := range []struct {
+		name string
+		plan Plan
+		want string
+	}{
+		{"sdr", Plan{Video: hevc, DeliveredHDRFormat: "sdr"}, "-c:v copy"},
+		{"hdr10", Plan{Video: hevc, DeliveredHDRFormat: "hdr10"}, "-c:v copy"},
+		{"8.1 stripped", Plan{Video: hevc, StripDolbyVision: true, DolbyVisionProfile: 8, DolbyVisionCompatibility: 1},
+			"-c:v copy -bsf:v dovi_rpu=strip=1 -tag:v hvc1"},
+		{"7 stripped", Plan{Video: hevc, StripDolbyVision: true, DolbyVisionProfile: 7, DolbyVisionCompatibility: 6},
+			"-c:v copy -bsf:v dovi_rpu=strip=1,filter_units=remove_types=63 -tag:v hvc1"},
+		{"4 stripped", Plan{Video: hevc, StripDolbyVision: true, DolbyVisionProfile: 4, DolbyVisionCompatibility: 2},
+			"-c:v copy -bsf:v dovi_rpu=strip=1,filter_units=remove_types=63 -tag:v hvc1"},
+		{"9 as is", Plan{Video: h264, DeliveredHDRFormat: "dolby_vision", DolbyVisionProfile: 9, DolbyVisionCompatibility: 2},
+			"-c:v copy -strict unofficial"},
+		{"10.1 stripped", Plan{Video: av1, StripDolbyVision: true, DolbyVisionProfile: 10, DolbyVisionCompatibility: 1},
+			"-c:v copy -bsf:v dovi_rpu=strip=1 -tag:v av01"},
+		{"8.1 as is", Plan{Video: hevc, DeliveredHDRFormat: "dolby_vision", DolbyVisionProfile: 8, DolbyVisionCompatibility: 1},
+			"-c:v copy -tag:v hvc1 -strict unofficial"},
+		{"5 as is", Plan{Video: hevc, DeliveredHDRFormat: "dolby_vision", DolbyVisionProfile: 5},
+			"-c:v copy -tag:v dvh1 -strict unofficial"},
+		{"10.0 as is", Plan{Video: av1, DeliveredHDRFormat: "dolby_vision", DolbyVisionProfile: 10},
+			"-c:v copy -tag:v dav1 -strict unofficial"},
+	} {
+		if got := strings.Join(VideoCopyArgs(test.plan), " "); got != test.want {
+			t.Errorf("%s: %q, want %q", test.name, got, test.want)
+		}
+	}
+}

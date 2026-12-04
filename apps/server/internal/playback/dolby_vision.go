@@ -140,20 +140,18 @@ func parseDolbyVisionProbe(output []byte) (storage.DolbyVisionConfiguration, err
 // (a profile this client plays) would rank above its best other candidate,
 // so a playable Dolby Vision file is read before a lesser SDR one wins, and
 // a winning SDR or known-profile choice never waits on a Dolby Vision one
-// that would lose even at best. It reads only for a client that plays Dolby
-// Vision but not every profile (otherwise the profile changes nothing), at
-// most planTimeDolbyVisionProbes files, and all of it (finding the files,
-// reading them) within planTimeDolbyVisionBudget. Concurrent plans share one
-// read per file, a read profile is remembered in-process and stored once in
-// the background (dolbyVisionWriter), and a failed read leaves the profile
+// that would lose even at best. It reads unless the client plays every
+// profile (then the profile changes nothing), at most
+// planTimeDolbyVisionProbes files, and all of it (finding the files, reading
+// them) within planTimeDolbyVisionBudget. Concurrent plans share one read per
+// file, a read profile is remembered in-process and stored once in the
+// background (dolbyVisionWriter), and a failed read leaves the profile
 // unknown, so this play tone-maps and a later play reads again. It reports
 // whether a profile was read.
 func (service *Service) readDolbyVisionProfiles(ctx context.Context, sceneID string,
 	graph *storage.CanonicalSceneGraph, request Request, blocks map[storage.DirectPlayFailureKey]blockedCopy,
 	candidates []candidate) bool {
-	formats := request.Capabilities.HDRFormats
-	if service.dolbyVision == nil ||
-		!slices.Contains(formats, "dolby_vision") || slices.Contains(formats, transcode.DolbyVisionProfile7) {
+	if service.dolbyVision == nil || transcode.PlaysEveryDolbyVisionProfile(request.Capabilities.HDRFormats) {
 		return false
 	}
 	// The best choice whose profile is already known (or that is not Dolby
@@ -248,11 +246,23 @@ func withPlayableDolbyVision(graph storage.CanonicalSceneGraph) storage.Canonica
 				rendition := &presentation.Renditions[r].Rendition
 				if rendition.HDRFormat == "dolby_vision" && rendition.DolbyVisionProfile == storage.DolbyVisionUnprobed {
 					rendition.DolbyVisionProfile = 8
+					rendition.DolbyVisionCompatibility = bestCaseCompatibility(rendition.Colour.Transfer)
 				}
 			}
 		}
 	}
 	return graph
+}
+
+// bestCaseCompatibility is the base layer an unread profile 8 stream would carry, given its transfer.
+func bestCaseCompatibility(transfer string) int64 {
+	switch strings.ToLower(strings.TrimSpace(transfer)) {
+	case "arib-std-b67":
+		return 4
+	case "smpte2084", "":
+		return 1
+	}
+	return 2
 }
 
 // dolbyVisionReads shares plan-time reads: one read per file at a time

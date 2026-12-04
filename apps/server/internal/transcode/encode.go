@@ -183,3 +183,43 @@ func HardwareFilterSuffix(backend string) []string {
 func HDRToneMapFilter() string {
 	return "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p"
 }
+
+// VideoCopyArgs copies the video, stripping Dolby Vision or tagging it as is (dvh1/dav1 without a base layer, else hvc1/av01).
+func VideoCopyArgs(plan Plan) []string {
+	arguments := []string{"-c:v", "copy"}
+	av1 := normalize(plan.Video.SourceCodec) == "av1"
+	tagged := dolbyVisionStrippable(plan.Video.SourceCodec)
+	switch {
+	case plan.StripDolbyVision:
+		filters := "dovi_rpu=strip=1"
+		if plan.DolbyVisionProfile == 4 || plan.DolbyVisionProfile == 7 {
+			filters += ",filter_units=remove_types=63"
+		}
+		arguments = append(arguments, "-bsf:v", filters)
+		if !tagged {
+			return arguments
+		}
+		tag := "hvc1"
+		if av1 {
+			tag = "av01"
+		}
+		return append(arguments, "-tag:v", tag)
+	case plan.DeliveredHDRFormat == DolbyVision:
+		if !tagged {
+			return append(arguments, "-strict", "unofficial")
+		}
+		// Without a base layer (5, 10.0) only a Dolby Vision decoder may take it.
+		noBaseLayer := plan.DolbyVisionProfile == 5 || plan.DolbyVisionCompatibility <= 0
+		tag := "hvc1"
+		switch {
+		case av1 && noBaseLayer:
+			tag = "dav1"
+		case av1:
+			tag = "av01"
+		case noBaseLayer:
+			tag = "dvh1"
+		}
+		return append(arguments, "-tag:v", tag, "-strict", "unofficial")
+	}
+	return arguments
+}

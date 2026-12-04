@@ -317,3 +317,23 @@ func TestRemoteFFmpegDecodesLoopbackSourceAndBlocksNestedHLS(t *testing.T) {
 		t.Fatalf("RemoteFFmpeg made %d connections to the nested HLS segment URL, want 0", got)
 	}
 }
+
+func TestRemoteAcceptsDolbyVisionCopyOptions(t *testing.T) {
+	const sourceURL = "http://127.0.0.1:41234/jobs/job1/source"
+	build := func(option, value string) error {
+		args := append([]string{"-i", mediaexec.RemoteSourceInput, "-c:v", "copy", option, value}, remoteHLSOptions()...)
+		_, err := mediaexec.RemoteFFmpegArgs(args, sourceURL)
+		return err
+	}
+	for _, pair := range [][2]string{{"-bsf:v", "dovi_rpu=strip=1"}, {"-bsf:v", "dovi_rpu=strip=1,filter_units=remove_types=63"},
+		{"-strict", "unofficial"}, {"-tag:v", "dvh1"}} {
+		if err := build(pair[0], pair[1]); err != nil {
+			t.Errorf("%s %s refused: %v", pair[0], pair[1], err)
+		}
+	}
+	for _, pair := range [][2]string{{"-bsf:v", "trace_headers"}, {"-strict", "experimental"}} {
+		if err := build(pair[0], pair[1]); err == nil {
+			t.Errorf("%s %s accepted", pair[0], pair[1])
+		}
+	}
+}

@@ -443,6 +443,7 @@ func TestResolveNeverCopiesDolbyVisionProfile7UnlessTheClientDeclaresIt(t *testi
 		t.Fatalf("a client declaring profile 7 was not sent it as is: %#v ok=%t", plan, ok)
 	}
 	source.DolbyVisionProfile = 8
+	source.DolbyVisionCompatibility, source.Transfer = 1, "smpte2084"
 	client.HDRFormats = []string{"dolby_vision"}
 	if plan, ok := Resolve(source, client); !ok || plan.Intent != IntentDirect {
 		t.Fatalf("profile 8 lost direct play: %#v ok=%t", plan, ok)
@@ -522,7 +523,7 @@ func TestResolveToneMapsDolbyVisionWhoseProfileIsUnknown(t *testing.T) {
 			t.Fatalf("profile %d (unknown) was copied: %#v ok=%t", profile, plan, ok)
 		}
 	}
-	client.HDRFormats = append(client.HDRFormats, DolbyVisionProfile7)
+	client.HDRFormats = []string{DolbyVisionProfile5, DolbyVisionProfile7, DolbyVisionProfile8, DolbyVisionProfile10}
 	if plan, ok := Resolve(source, client); !ok || plan.Intent != IntentDirect {
 		t.Fatalf("a client that plays every profile was refused: %#v ok=%t", plan, ok)
 	}

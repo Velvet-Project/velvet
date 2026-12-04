@@ -681,6 +681,9 @@ func TestPlaybackPlanPublicSeamHonorsDecoderFrameCeilingWithoutFlatteningVR(t *t
 			if streams["video"].(map[string]any)["action"] != wantAction {
 				t.Fatalf("wrong video delivery: %#v", streams)
 			}
+			if streams["deliveredHdrFormat"] != "sdr" {
+				t.Fatalf("wrong delivered HDR format: %#v", streams)
+			}
 		})
 	}
 }

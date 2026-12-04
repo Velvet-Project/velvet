@@ -149,11 +149,11 @@ func (p *packagePublisher) publishVOD(ctx context.Context, final bool) error {
 	}
 	// The stage's init is the one every listed segment uses (each run's
 	// init must match it), and it exists before the first publication.
-	codecs, width, height := streamAttributes(p.raw, map[int]string{0: "init.mp4"}, p.iframes)
+	attrs := streamAttributes(p.raw, map[int]string{0: "init.mp4"}, p.iframes)
 	durationMS := playbackStreamPlan(p.session).ExpectedDurationMS
 	rate := masterBandwidth(expectedBandwidth(p.session), vod.producedSegments(p.raw), complete)
 	resources, err := finishPlaybackSnapshot(ctx, p.session.ID, snapshot, rate, p.named, p.vodLines,
-		fresh, iframe, iframeErr, codecs, width, height, p.checksums, float64(durationMS)/1000, durationMS)
+		fresh, iframe, iframeErr, attrs, p.checksums, float64(durationMS)/1000, durationMS)
 	if err != nil {
 		return err
 	}
