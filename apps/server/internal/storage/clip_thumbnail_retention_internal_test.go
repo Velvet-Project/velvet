@@ -78,6 +78,7 @@ func replaceSceneFile(t *testing.T, ctx context.Context, database *Database, sou
 // deletes their rows and stored files; one still queued is left to finish,
 // and nothing is retired while the file is still the scene's.
 func TestClipThumbnailsOfAReplacedFileAreRemoved(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	ranking := newRankingFixture(t, ctx)
@@ -123,6 +124,7 @@ func TestClipThumbnailsOfAReplacedFileAreRemoved(t *testing.T) {
 // A file keeps its ClipThumbnailsKeptPerFile newest ready clip thumbnails;
 // the retention pass removes the oldest beyond them.
 func TestClipThumbnailsPastAFilesBoundAreRemovedOldestFirst(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	ranking := newRankingFixture(t, ctx)
@@ -223,6 +225,7 @@ func completeScan(t *testing.T, ctx context.Context, database *Database, locatio
 // prune deletes none of them, row or file; once the file is found again, the
 // same clip thumbnail is asked for and made again.
 func TestClipThumbnailsOfAMissingFileSurviveThePrune(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	ranking := newRankingFixture(t, ctx)
@@ -294,6 +297,7 @@ func (remover *failingRemover) remove(_ context.Context, key string) error {
 // row, while the rest of the batch is still deleted; the next pass removes
 // its file and then deletes it.
 func TestClipThumbnailPruneKeepsTheRowOfAFileItCouldNotRemove(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	ranking := newRankingFixture(t, ctx)
@@ -334,6 +338,7 @@ func TestClipThumbnailPruneKeepsTheRowOfAFileItCouldNotRemove(t *testing.T) {
 // A retired clip thumbnail asked for again before the pass deletes it is
 // made again, which clears its retirement: the pass keeps its row and file.
 func TestClipThumbnailPruneKeepsARevivedRow(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	ranking := newRankingFixture(t, ctx)
@@ -368,6 +373,7 @@ func TestClipThumbnailPruneKeepsARevivedRow(t *testing.T) {
 // makes it again, and the pass then keeps it. Either way no new file is
 // published under the key being removed.
 func TestClipThumbnailPruneHoldsARequestWhileItRemovesTheFile(t *testing.T) {
+	t.Parallel()
 	for _, removeFails := range []bool{false, true} {
 		t.Run(map[bool]string{false: "removed", true: "left"}[removeFails], func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -437,6 +443,7 @@ func TestClipThumbnailPruneHoldsARequestWhileItRemovesTheFile(t *testing.T) {
 // qualifies, and drops its retirement so no later pass (or a scan that
 // stales it for a missing file) deletes it.
 func TestClipThumbnailPruneKeepsARetiredRowWhoseFileCameBack(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	ranking := newRankingFixture(t, ctx)

@@ -184,6 +184,7 @@ func (measure *recordingMeasure) take() []string {
 // catalog change, never one per studio; and a new logo without an emblem
 // drops the old logo's cut. One database; about a second.
 func TestDeriveStudioMarksCutsEachLogoOnceAndAnnouncesOncePerBatch(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newMarkFixture(t, ctx)
 	measure := &recordingMeasure{emblems: map[string]bool{}}
@@ -287,6 +288,7 @@ func TestDeriveStudioMarksCutsEachLogoOnceAndAnnouncesOncePerBatch(t *testing.T)
 // and the logo regeneration pass, and undoing it lets the pass cut again.
 // One database; about a second.
 func TestRejectedStudioMarkCropFallsBackAndStaysRejected(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newMarkFixture(t, ctx)
 	measure := &recordingMeasure{emblems: map[string]bool{}}
@@ -357,6 +359,7 @@ func TestRejectedStudioMarkCropFallsBackAndStaysRejected(t *testing.T) {
 // replaced by a later provider image or cut until it is reset. One
 // database; about a second.
 func TestStudioMarkRankingAndManualProtection(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newMarkFixture(t, ctx)
 	measure := &recordingMeasure{emblems: map[string]bool{}}
@@ -420,6 +423,7 @@ func TestStudioMarkRankingAndManualProtection(t *testing.T) {
 // not; one announcement per batch, and a second pass does nothing. One
 // database; about a second.
 func TestRegenerateStudioLogosMakesStoredSquareImagesMarks(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newMarkFixture(t, ctx)
 	square := fixture.studio(t, ctx, "Square logo")
@@ -468,6 +472,7 @@ func TestRegenerateStudioLogosMakesStoredSquareImagesMarks(t *testing.T) {
 // candidate once the studio has a wide logo, but a person's choice of that
 // square image as the logo is kept. One database, about a second.
 func TestRetiringASquareLogoCandidateKeepsAPersonsChoice(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newMarkFixture(t, ctx)
 	studio := fixture.studio(t, ctx, "Chosen square logo")
@@ -493,6 +498,7 @@ func TestRetiringASquareLogoCandidateKeepsAPersonsChoice(t *testing.T) {
 // studio never shows an emblem of a logo it no longer has. One database,
 // about a second.
 func TestAStudioMarkCutGoesWhenItsLogoDoes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newMarkFixture(t, ctx)
 	measure := &recordingMeasure{emblems: map[string]bool{}}
@@ -548,6 +554,7 @@ func TestAStudioMarkCutGoesWhenItsLogoDoes(t *testing.T) {
 // the next cycle. Batches of one, so starvation shows. One database, about a
 // second.
 func TestStoredSquareMarksPassAnUnreadableImage(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newMarkFixture(t, ctx)
 	unreadable := fixture.studio(t, ctx, "Unreadable square")
@@ -601,6 +608,7 @@ func TestStoredSquareMarksPassAnUnreadableImage(t *testing.T) {
 // cut emblem and a stored square image. It catches announcements kept only in
 // memory until the end of a pass. One database, about a second.
 func TestAStudioMarkChangeAPassDidNotAnnounceIsAnnouncedByTheNext(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newMarkFixture(t, ctx)
 	badge := fixture.studio(t, ctx, "Badge")

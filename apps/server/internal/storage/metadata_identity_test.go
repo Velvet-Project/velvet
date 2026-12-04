@@ -8,6 +8,7 @@ import (
 )
 
 func TestIdentityURLExternalID(t *testing.T) {
+	t.Parallel()
 	pattern := "https://www.babepedia.com/babe/{id}"
 	for raw, want := range map[string]string{
 		"https://www.babepedia.com/babe/Riley_Reid":   "Riley_Reid",
@@ -35,6 +36,7 @@ func TestIdentityURLExternalID(t *testing.T) {
 }
 
 func TestSetupLinksPerformersWhoseURLsNameTheSite(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, libraryID := openIdentityAliasTestDatabase(t)
 	performer := createIdentityAliasTestPerformer(t, database, libraryID, "Rilla Rook")
@@ -73,6 +75,7 @@ func TestSetupLinksPerformersWhoseURLsNameTheSite(t *testing.T) {
 }
 
 func TestLinkSkipsRejectedMatchesAndExistingAliases(t *testing.T) {
+	t.Parallel()
 	for _, decision := range []string{MetadataMatchUnmatched, MetadataMatchKeepSeparate} {
 		t.Run(decision, func(t *testing.T) {
 			ctx := context.Background()

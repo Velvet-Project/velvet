@@ -15,6 +15,7 @@ import (
 // DeoVR's numeric id is a stored, collision-free number per
 // scene, not a hash; two scenes never share one.
 func TestSceneNumbersAreStableUniqueAndResolvable(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	first, _, _ := fixture.addVideo(t, "one.mp4", 'a', flatInspection())
@@ -61,6 +62,7 @@ func TestSceneNumbersAreStableUniqueAndResolvable(t *testing.T) {
 // Two server processes numbering scenes at once
 // never fail and never share a number; a lost race reads the winner's.
 func TestSceneNumbersSurviveContentionBetweenProcesses(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	other, err := storage.Open(ctx, fixture.config)

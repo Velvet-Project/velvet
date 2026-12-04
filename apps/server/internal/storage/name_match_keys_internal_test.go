@@ -112,6 +112,7 @@ func TestNameMatchKeyBackfillResumesAfterARestart(t *testing.T) {
 // Keys stored under an older namekey.Version are made again, and matching
 // stays right meanwhile.
 func TestNameMatchKeysFromAnOlderVersionAreRekeyed(t *testing.T) {
+	t.Parallel()
 	fixture := newNameMatchKeyFixture(t, 0)
 	database := fixture.open(t)
 	ctx := context.Background()

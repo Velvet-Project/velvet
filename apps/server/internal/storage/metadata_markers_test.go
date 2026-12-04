@@ -10,6 +10,7 @@ import (
 )
 
 func TestProviderMarkerReviewIsPullOnlyToleranceAwareAndPreservesManualMarkersUntilExplicitReplace(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -77,6 +78,7 @@ func TestProviderMarkerReviewIsPullOnlyToleranceAwareAndPreservesManualMarkersUn
 }
 
 func TestTimestampTradePullFillsAnEmptySceneAndLeavesExistingMarkers(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 2)
 	ctx := context.Background()
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -124,6 +126,7 @@ func TestTimestampTradePullFillsAnEmptySceneAndLeavesExistingMarkers(t *testing.
 // Connecting timestamp.trade must cover scenes matched before it existed,
 // not only scenes that gain a stash-box id afterwards.
 func TestEnablingTimestampTradeQueuesScenesAlreadyMatched(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 2)
 	ctx := context.Background()
 	stashdb, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -173,6 +176,7 @@ func TestEnablingTimestampTradeQueuesScenesAlreadyMatched(t *testing.T) {
 // row conflicts; ignoring that error inside the transaction aborted it on
 // PostgreSQL (SQLSTATE 25P02), so the page and its cursor were lost.
 func TestAMarkerOnTwoIncompletePagesIsRememberedOnceAndTheCursorAdvances(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{

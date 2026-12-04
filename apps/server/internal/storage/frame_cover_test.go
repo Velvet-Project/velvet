@@ -116,6 +116,7 @@ func (scene coverScene) finish(t *testing.T, job storage.Job, status storage.Job
 // is queued or running. Once every such provider has tried (one found no
 // match, one gave up after its retries), it gets one.
 func TestAFrameCoverWaitsUntilEveryCoverProviderTried(t *testing.T) {
+	t.Parallel()
 	scene := newCoverScene(t)
 	first, second := scene.provider(t, "stashdb", false), scene.provider(t, "theporndb", false)
 	for _, provider := range []storage.MetadataProvider{first, second} {
@@ -143,6 +144,7 @@ func TestAFrameCoverWaitsUntilEveryCoverProviderTried(t *testing.T) {
 // An agent cover on its way (a provider image pull queued for
 // the scene) holds the frame cover back; once the pull is gone it is not.
 func TestAPendingProviderCoverHoldsTheFrameCover(t *testing.T) {
+	t.Parallel()
 	scene := newCoverScene(t)
 	provider := scene.provider(t, "stashdb", false)
 	if !scene.needsCover(t) {
@@ -165,6 +167,7 @@ func TestAPendingProviderCoverHoldsTheFrameCover(t *testing.T) {
 // A library with no provider that can supply a cover gives a
 // scene its frame cover at once, as before.
 func TestALibraryWithoutProvidersGetsAFrameCoverAtOnce(t *testing.T) {
+	t.Parallel()
 	scene := newCoverScene(t)
 	if !scene.needsCover(t) {
 		t.Fatal("a scene in a library without providers got no frame cover")
@@ -196,6 +199,7 @@ func TestALibraryWithoutProvidersGetsAFrameCoverAtOnce(t *testing.T) {
 // A provider made inbound-only stops holding the scene back, so
 // no scene waits for it forever.
 func TestDisablingTheProviderReleasesTheScene(t *testing.T) {
+	t.Parallel()
 	scene := newCoverScene(t)
 	provider := scene.provider(t, "stashdb", false)
 	if err := storage.EnrollSceneDiscoveryForTest(scene.database, provider.ID, scene.libraryID, scene.sceneID); err != nil {
@@ -217,6 +221,7 @@ func TestDisablingTheProviderReleasesTheScene(t *testing.T) {
 // A provider's search of existing scenes (its discovery
 // backfill) holds back the scenes it has not reached yet.
 func TestADiscoveryBackfillHoldsTheScenesItHasNotReached(t *testing.T) {
+	t.Parallel()
 	scene := newCoverScene(t)
 	provider := scene.provider(t, "stashdb", false)
 	if !scene.needsCover(t) {
@@ -237,6 +242,7 @@ func TestADiscoveryBackfillHoldsTheScenesItHasNotReached(t *testing.T) {
 // its first pHash, so the frame cover waits while the pHash is being made;
 // a pHash that failed for good no longer holds it back.
 func TestAFingerprintProviderWaitsForThePHash(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scene := newCoverScene(t)
 	scene.provider(t, "stashdb", true)
@@ -258,6 +264,7 @@ func TestAFingerprintProviderWaitsForThePHash(t *testing.T) {
 // A person's explicit cover request is never held back: on an
 // unmatched scene, a requested frame is made and bound at once.
 func TestAnExplicitCoverRequestWorksOnAnUnmatchedScene(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scene := newCoverScene(t)
 	provider := scene.provider(t, "stashdb", false)
@@ -284,6 +291,7 @@ func TestAnExplicitCoverRequestWorksOnAnUnmatchedScene(t *testing.T) {
 // record, by job. A later run of the same provider and scene does not hide an
 // earlier one still running: the scene waits until both have ended.
 func TestEveryActiveDiscoveryRunHoldsTheScene(t *testing.T) {
+	t.Parallel()
 	scene := newCoverScene(t)
 	provider := scene.provider(t, "stashdb", false)
 	first := scene.run(t, provider)
@@ -326,6 +334,7 @@ func failFingerprint(t *testing.T, database *storage.Database, assetID, jobID st
 // asset exists, as on the backlog: the pHash walk will request it. A pHash
 // that failed for good releases it.
 func TestAFingerprintProviderWaitsForAPHashNotYetRequested(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scene := newCoverScene(t)
 	scene.provider(t, "stashdb", true)
@@ -348,6 +357,7 @@ func TestAFingerprintProviderWaitsForAPHashNotYetRequested(t *testing.T) {
 // scene's, not the listed rendition's. A scene with two renditions waits while
 // either one's first pHash is still coming, though the other already has one.
 func TestThePHashHoldCoversEveryRenditionOfTheScene(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, libraryID, blobs := twoRenditionScene(t)
 	// The second blob backs only this scene, so its page row is the scene's.
@@ -431,6 +441,7 @@ func (scene coverScene) bindProviderCover(t *testing.T) (storage.GeneratedAsset,
 // frame fallback through the gate, and the automatic frame replaces the failed
 // binding. While the agent's cover is being made, it still counts.
 func TestAFailedProviderCoverFallsBackToTheFrame(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scene := newCoverScene(t)
 	asset, job := scene.bindProviderCover(t)
@@ -496,6 +507,7 @@ func (scene coverScene) readyCover(t *testing.T, key string, params storage.Thum
 // re-pulled from that agent (failed, and its discovery due now, which holds
 // the frame fallback); a frame a person picked is extracted again.
 func TestALostSceneCoverIsRecoveredFromWhereItCame(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	frameScene := newCoverScene(t)
 	recipe, err := frameScene.database.ResolveArtworkRecipe(ctx, frameScene.libraryID, storage.ArtworkTargetScene,
@@ -554,6 +566,7 @@ func TestALostSceneCoverIsRecoveredFromWhereItCame(t *testing.T) {
 // as an intent on the target: the scene waits for it, and the target is due
 // now, without losing the recurring refresh.
 func TestARecurringTargetKeepsALostAgentCoversRepull(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scene := newCoverScene(t)
 	created, err := scene.database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -604,6 +617,7 @@ func TestARecurringTargetKeepsALostAgentCoversRepull(t *testing.T) {
 // asset and binding. Only once that source is gone does the cover drop back
 // through the precedence and the gate.
 func TestALostNFOCoverIsReadAgainFromItsPoster(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scene := newCoverScene(t)
 	nfoRecipe := storage.ArtworkRecipe{LibraryID: scene.libraryID, TargetKind: storage.ArtworkTargetScene,
@@ -660,6 +674,7 @@ func TestALostNFOCoverIsReadAgainFromItsPoster(t *testing.T) {
 // one, past six attempts) keeps the scene waiting; only one recovery never
 // repairs ends the wait.
 func TestThePHashHoldEndsOnlyWhereFingerprintRecoveryGivesUp(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scene := newCoverScene(t)
 	scene.provider(t, "stashdb", true)
@@ -691,6 +706,7 @@ func TestThePHashHoldEndsOnlyWhereFingerprintRecoveryGivesUp(t *testing.T) {
 // preferred recipe's: a library hashed under an older recipe is not held
 // until its slowest upgrade lane reaches each blob.
 func TestAnOlderUsablePHashEndsThePHashHold(t *testing.T) {
+	t.Parallel()
 	scene := newCoverScene(t)
 	scene.provider(t, "stashdb", true)
 	if err := storage.StorePHashVersionForTest(scene.database, scene.blobID, storage.FingerprintPHashVersionStashV0311); err != nil {
@@ -705,6 +721,7 @@ func TestAnOlderUsablePHashEndsThePHashHold(t *testing.T) {
 // discovery only for a scene the provider has not matched; a matched scene
 // (the provider's alias) waits for no pHash.
 func TestAMatchedSceneDoesNotWaitForAPHash(t *testing.T) {
+	t.Parallel()
 	scene := newCoverScene(t)
 	scene.provider(t, "stashdb", true)
 	if err := storage.AliasSceneForTest(scene.database, scene.sceneID, "stash-box:stashdb.org:scene", "remote-1"); err != nil {
@@ -720,6 +737,7 @@ func TestAMatchedSceneDoesNotWaitForAPHash(t *testing.T) {
 // and its blob's scene, not only by a binding: claimed while an agent cover
 // may still come, an unbound scene-cover-v1 job is held.
 func TestTheClaimHoldsAnUnboundFrameCover(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scene := newCoverScene(t)
 	provider := scene.provider(t, "stashdb", false)
@@ -750,6 +768,7 @@ func TestTheClaimHoldsAnUnboundFrameCover(t *testing.T) {
 // not a JSON document never aborts the reconcile (or its migration): it is
 // skipped and counted, and every valid discovery job still gets its run.
 func TestReconcileSkipsAnInvalidJobRequest(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scene := newCoverScene(t)
 	provider := scene.provider(t, "stashdb", false)
@@ -784,6 +803,7 @@ func TestReconcileSkipsAnInvalidJobRequest(t *testing.T) {
 // agent cover's re-pull on that target does not: it is due at once, so the
 // re-pull never waits while the frame would not.
 func TestARepullIsDueWithoutWaitingForAPHash(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scene := newCoverScene(t)
 	provider := scene.provider(t, "stashdb", true)
@@ -853,6 +873,7 @@ func TestAGateErrorNeverFailsAJob(t *testing.T) {
 // claim reads active discovery jobs itself, so it holds the frame without a
 // recorded run.
 func TestTheClaimHoldsAFrameForAnUnrecordedDiscoveryJob(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scene := newCoverScene(t)
 	provider := scene.provider(t, "stashdb", false)

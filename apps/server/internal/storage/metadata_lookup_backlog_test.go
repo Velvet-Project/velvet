@@ -14,6 +14,7 @@ import (
 // newest success and failure, and an active hold with its reason and the
 // lookups it deferred.
 func TestMetadataLookupBacklogCountsOnPostgres(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: isolatedPostgresDSN(t)})
 	if err != nil {

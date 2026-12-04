@@ -14,6 +14,7 @@ import (
 // A performer is listed when one of their scenes is in the choice, and their count is the
 // number of those scenes; the total, the A-Z starts and the scene-count order follow it.
 func TestThePerformerDirectoryFollowsTheVideoChoice(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newContentRefreshFixture(t)
 	alice := fixture.entity(CatalogEntityPerformer, "Alice")

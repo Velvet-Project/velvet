@@ -11,6 +11,7 @@ import (
 )
 
 func TestMetadataClaimsResolveDeterministicallyAndOverridesRemainReversible(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	entity, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -75,6 +76,7 @@ func TestMetadataClaimsResolveDeterministicallyAndOverridesRemainReversible(t *t
 }
 
 func TestCatalogGraphKeepsManualDetailsAboveRefreshedProviderClaims(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	entity, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -157,6 +159,7 @@ func TestCatalogGraphKeepsManualDetailsAboveRefreshedProviderClaims(t *testing.T
 }
 
 func TestMatchedSceneEnrollsNewRelatedIdentitiesWithoutResettingTheirRefreshDeadline(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -202,6 +205,7 @@ func TestMatchedSceneEnrollsNewRelatedIdentitiesWithoutResettingTheirRefreshDead
 }
 
 func TestSceneProviderClaimsCreateAndDeduplicateCanonicalPerformersAndStudio(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	first, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -281,6 +285,7 @@ func TestSceneProviderClaimsCreateAndDeduplicateCanonicalPerformersAndStudio(t *
 }
 
 func TestSceneProviderStudiosJoinOnlyOnDedicatedWebsiteAndNameOrAKA(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 6)
 	ctx := context.Background()
 	providers := make([]storage.MetadataProvider, 2)
@@ -344,6 +349,7 @@ func TestSceneProviderStudiosJoinOnlyOnDedicatedWebsiteAndNameOrAKA(t *testing.T
 }
 
 func TestSceneProviderClaimsCreateAndDeduplicateCanonicalTags(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	first, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -393,6 +399,7 @@ func TestSceneProviderClaimsCreateAndDeduplicateCanonicalTags(t *testing.T) {
 }
 
 func TestSceneProviderTitleClaimsPublishCanonicalNameWithoutOverwritingManualEdits(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -429,6 +436,7 @@ func TestSceneProviderTitleClaimsPublishCanonicalNameWithoutOverwritingManualEdi
 }
 
 func TestSceneProviderIdentityReconciliationPreservesManualAndAmbiguousRelationships(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -485,6 +493,7 @@ func TestSceneProviderIdentityReconciliationPreservesManualAndAmbiguousRelations
 }
 
 func TestSceneProviderIdentityCannotClaimAnotherProviderNamespace(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -508,6 +517,7 @@ func TestSceneProviderIdentityCannotClaimAnotherProviderNamespace(t *testing.T) 
 }
 
 func TestMetadataProviderDefaultsArePrivateAndBoundsFailSafely(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -542,6 +552,7 @@ func TestMetadataProviderDefaultsArePrivateAndBoundsFailSafely(t *testing.T) {
 }
 
 func TestMetadataProviderAdapterPolicyIsExplicitAndTMDBFailsClosed(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	stashBox, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -617,6 +628,7 @@ func TestMetadataProviderAdapterPolicyIsExplicitAndTMDBFailsClosed(t *testing.T)
 }
 
 func TestAutoGalleryPolicySeedsAllResolvedPerformersAndUsesConfiguredInterval(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -669,6 +681,7 @@ func TestAutoGalleryPolicySeedsAllResolvedPerformersAndUsesConfiguredInterval(t 
 }
 
 func TestManualMetadataRefreshScopesAndCoalescesProviderBackfills(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -728,6 +741,7 @@ func TestManualMetadataRefreshScopesAndCoalescesProviderBackfills(t *testing.T) 
 }
 
 func TestMetadataProviderEventsAreIdempotentForDurableRunIdentity(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -762,6 +776,7 @@ func TestMetadataProviderEventsAreIdempotentForDurableRunIdentity(t *testing.T) 
 }
 
 func TestMetadataMergePreservesClaimsAndResolvesOverrideConflicts(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	destination, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -825,6 +840,7 @@ func TestMetadataMergePreservesClaimsAndResolvesOverrideConflicts(t *testing.T) 
 }
 
 func TestListStudioRefreshEntityIDsIncludesTheStudioAndItsScenes(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	studio, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -852,6 +868,7 @@ func TestListStudioRefreshEntityIDsIncludesTheStudioAndItsScenes(t *testing.T) {
 }
 
 func TestJavDBSourceIdentitiesDoNotMergeByNameAndReuseTheirOwnAlias(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	local, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -891,6 +908,7 @@ func TestJavDBSourceIdentitiesDoNotMergeByNameAndReuseTheirOwnAlias(t *testing.T
 }
 
 func TestSceneInterestRefreshesOnlyLinkedStaleJavDBScenes(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 2)
 	ctx := context.Background()
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{

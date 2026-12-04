@@ -6,6 +6,7 @@ import "testing"
 // substring ("west" matched "western…"). Two one-word "Alex" records, of "Girls Out
 // West" and of "West Coast, 2019", disagree: one shared word is not a shared phrase.
 func TestDisambiguationsCompareWholePhrases(t *testing.T) {
+	t.Parallel()
 	for _, item := range []struct {
 		first, second string
 		conflict      bool
@@ -32,6 +33,7 @@ func TestDisambiguationsCompareWholePhrases(t *testing.T) {
 // A URL links another record only on that record's provider site, naming its ID as a whole path
 // segment or query value (any URL containing an ID of eight characters counted).
 func TestALinkNamesAProviderIDOnlyOnItsSiteAndWhole(t *testing.T) {
+	t.Parallel()
 	for _, item := range []struct {
 		link, namespace, id string
 		want                bool

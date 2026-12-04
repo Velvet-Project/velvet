@@ -84,6 +84,7 @@ func (fixture *splitFixture) reconcileKeepsApart(when, performer, performerID, o
 // (the two pending items tied, the restored performer's was deleted, and after the
 // unmerge the next identity check merged it into the namesake on a shared scene).
 func TestANameOnlySuggestionSurvivesAMergeAndItsUnmerge(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	f.performer("p-namesake", "Corinne", "stashdb", "s-e")
 	f.performer("p-n", "Corinne", "theporndb", "t-n")
@@ -124,6 +125,7 @@ func TestANameOnlySuggestionSurvivesAMergeAndItsUnmerge(t *testing.T) {
 // the suggestion won and the corroborated proposal was deleted). The proposal stays and carries the
 // split's ID; the unmerge gives the hold back to the namesake and the proposal stays a proposal.
 func TestANameOnlySuggestionOutlastsAMergeOfItsNamesake(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	f.performer("p-x", "Corinne", "stashdb", "s-x")
 	f.performer("p-namesake", "Corinne", "theporndb", "t-e")
@@ -155,6 +157,7 @@ func TestANameOnlySuggestionOutlastsAMergeOfItsNamesake(t *testing.T) {
 // Two detached performers merged home collapse their suggestions into one item: undoing one split
 // keeps it for the other, and undoing both removes it.
 func TestUndoingOneOfTwoCollapsedNameOnlySplitsKeepsTheSuggestion(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	f.performer("p-namesake", "Corinne", "stashdb", "s-e")
 	f.performer("p-n", "Corinne", "theporndb", "t-n")

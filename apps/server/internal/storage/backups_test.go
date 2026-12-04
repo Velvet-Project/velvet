@@ -12,6 +12,7 @@ import (
 const backupTestLibraryID = "00000000-0000-4000-8000-000000000001"
 
 func TestInterruptedInstallationOperationsBecomeDurableFailures(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {

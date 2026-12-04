@@ -10,6 +10,7 @@ import (
 )
 
 func TestProviderImagePullsKeepTheNewestListWhileOneRuns(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, provider := imagePullDatabase(t)
 	pull := storage.ProviderImagePull{ProviderID: provider.ID, EntityID: "entity-1", EntityKind: "performer",
@@ -46,6 +47,7 @@ func TestProviderImagePullsKeepTheNewestListWhileOneRuns(t *testing.T) {
 }
 
 func TestProviderImagePullRetryWaitsUntilItIsDue(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, provider := imagePullDatabase(t)
 	if err := database.EnqueueProviderImagePull(ctx, storage.ProviderImagePull{ProviderID: provider.ID, EntityID: "entity-1",

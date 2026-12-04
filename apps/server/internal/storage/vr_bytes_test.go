@@ -106,6 +106,7 @@ func TestVRProjectionReadRevisionDescribesItsBody(t *testing.T) {
 // transfer to them: the correction was made for the bytes the presentation
 // has.
 func TestVRCorrectionOfNewBytesSurvivesALateDrain(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR late drain"})
@@ -127,6 +128,7 @@ func TestVRCorrectionOfNewBytesSurvivesALateDrain(t *testing.T) {
 // New bytes for one presentation of a scene never drop a correction of
 // another presentation of that scene.
 func TestVRNewBytesKeepAnotherPresentationsCorrection(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR combined scene"})
@@ -168,6 +170,7 @@ func TestVRNewBytesKeepAnotherPresentationsCorrection(t *testing.T) {
 // available) is still dropped on a later decision once the new file is
 // back: the presentation's bytes, not the request, say they changed.
 func TestVRStaleCorrectionIsDroppedAfterAnOfflineDrain(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR offline drain"})

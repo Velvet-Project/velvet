@@ -144,6 +144,7 @@ func (fixture *identityFixture) halden() (stash, tpdb storage.CatalogEntity) {
 // share a scene, and StashDB links ThePornDB's page; StashDB's record has more claims, so it
 // survives holding both providers' IDs, and the merge records its reason and evidence.
 func TestCrossProviderPerformersWithAnAliasAndASharedSceneMergeAutomatically(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	stash, tpdb := fixture.halden()
 	before, err := fixture.database.CatalogChangeGeneration(fixture.ctx)
@@ -179,6 +180,7 @@ func TestCrossProviderPerformersWithAnAliasAndASharedSceneMergeAutomatically(t *
 // An unmerge is the operator's permanent "not the same": the pair is never merged again, and the
 // unmerge returns the source's claims with its identity.
 func TestAnUnmergedPairIsNeverMergedAgain(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	stash, tpdb := fixture.halden()
 	fixture.reconcile(tpdb)
@@ -201,6 +203,7 @@ func TestAnUnmergedPairIsNeverMergedAgain(t *testing.T) {
 // common are proposed in Match Review, and an operator's keep_separate holds even after they later
 // share a scene.
 func TestACommonNameWithoutCorroborationIsOnlyProposed(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	first := fixture.performer(fixture.stashdb, "jessica-stash", "Jessica", claim{field: "gender", value: "FEMALE"})
 	second := fixture.performer(fixture.theporndb, "jessica-tpdb", "Jessica", claim{field: "gender", value: "FEMALE"})
@@ -228,6 +231,7 @@ func TestACommonNameWithoutCorroborationIsOnlyProposed(t *testing.T) {
 // Contradicting data stops an automatic merge: with a shared scene the pair goes to review, and
 // without corroboration it is skipped. Birth dates a day apart do not contradict.
 func TestContradictionsHoldAMergeForReview(t *testing.T) {
+	t.Parallel()
 	for _, item := range []struct {
 		name             string
 		first, second    []claim
@@ -260,6 +264,7 @@ func TestContradictionsHoldAMergeForReview(t *testing.T) {
 
 // Two StashDB IDs are StashDB saying two people: never merged, even with a shared scene.
 func TestOneProvidersTwoRecordsAreNotMergedByName(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	first := fixture.performer(fixture.stashdb, "twin-1", "Twin")
 	second := fixture.performer(fixture.stashdb, "twin-2", "Twin")
@@ -278,6 +283,7 @@ func TestOneProvidersTwoRecordsAreNotMergedByName(t *testing.T) {
 // Two records whose StashDB IDs StashDB itself joins (its current record lists the other ID as
 // merged) are one performer: they merge as an upstream join, with no other evidence.
 func TestTwoRecordsStashDBJoinsMergeAsAnUpstreamJoin(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	current := fixture.performer(fixture.stashdb, "cleo-current", "Cleo Cove",
 		claim{field: "external_alias", value: map[string]string{"namespace": "stashdb", "externalId": "cleo-current"},
@@ -304,6 +310,7 @@ func TestTwoRecordsStashDBJoinsMergeAsAnUpstreamJoin(t *testing.T) {
 // A link to the same third-party page (an IAFD profile both providers cite) corroborates a name
 // match as a shared scene does.
 func TestASharedThirdPartyProfileCorroboratesAName(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	iafd := claim{field: "urls", value: []map[string]string{{"url": "https://www.iafd.com/person.rme/id=1234"}}}
 	first := fixture.performer(fixture.stashdb, "x-stash", "Mia Example", iafd)
@@ -317,6 +324,7 @@ func TestASharedThirdPartyProfileCorroboratesAName(t *testing.T) {
 
 // The survivor is the record with more scenes, then more claims, then the older one.
 func TestTheSurvivorIsChosenByScenesThenClaimsThenAge(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	fewer := fixture.performer(fixture.stashdb, "s-stash", "Sam Example", claim{field: "country", value: "US"},
 		claim{field: "gender", value: "FEMALE"})
@@ -331,6 +339,7 @@ func TestTheSurvivorIsChosenByScenesThenClaimsThenAge(t *testing.T) {
 
 // A dry run reports what an apply would do and changes nothing.
 func TestADryRunChangesNothing(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	stash, tpdb := fixture.halden()
 	outcome, err := fixture.database.ReconcilePerformerIdentity(fixture.ctx, tpdb.ID, false)
@@ -361,6 +370,7 @@ func (fixture *identityFixture) identityItems(first, second storage.CatalogEntit
 
 // A pair checked from either record has one Match Review item, so an operator decides it once.
 func TestAPairCheckedFromBothSidesHasOneReviewItem(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	first := fixture.performer(fixture.stashdb, "jo-stash", "Jo Example")
 	second := fixture.performer(fixture.theporndb, "jo-tpdb", "Jo Example")
@@ -377,6 +387,7 @@ func TestAPairCheckedFromBothSidesHasOneReviewItem(t *testing.T) {
 // lists "Corinne" as an alias and links her Aida Winters page shares no scene with another
 // provider's "Corinne" of Gals Out West: they are not merged.
 func TestAOneWordNameNeedsStrongUncontradictedCorroboration(t *testing.T) {
+	t.Parallel()
 	for _, item := range []struct {
 		name             string
 		quinn, corinne   []claim
@@ -417,6 +428,7 @@ func TestAOneWordNameNeedsStrongUncontradictedCorroboration(t *testing.T) {
 // birth dates or disambiguations contradict a corroborated match, which is then proposed, never
 // merged. The reviewers' probe: two ThePornDB "Alpha Person" records, US and AU, on one scene.
 func TestAFullNameMatchWithAContradictionIsProposed(t *testing.T) {
+	t.Parallel()
 	for _, item := range []struct {
 		name          string
 		first, second []claim
@@ -456,6 +468,7 @@ func (fixture *identityFixture) addProviderID(entity storage.CatalogEntity, prov
 // and Boobpedia IDs) and ThePornDB-only "Rosella M", one scene of one studio listing both, merge,
 // and the survivor holds both ThePornDB IDs. Two StashDB records of one name on one scene still stay apart.
 func TestAPerformerMayHoldTwoIDsFromAProviderOtherThanStashDB(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	babepedia, boobpedia := fixture.provider("babepedia", "Babepedia"), fixture.provider("boobpedia", "Boobpedia")
 	miller := fixture.performer(fixture.stashdb, "663e3538-miller", "Rosella Mercer",
@@ -505,6 +518,7 @@ func TestAPerformerMayHoldTwoIDsFromAProviderOtherThanStashDB(t *testing.T) {
 // Coast, 2019", share the word "West" but not a phrase: their disambiguations contradict the
 // match, so the pair is proposed for review, not merged.
 func TestOneWordNamesWithDisambiguationsSharingOnlyAWordAreNotMerged(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	stash := fixture.performer(fixture.stashdb, "alex-s", "Alex", claim{field: "disambiguation", value: "Gals Out West"})
 	tpdb := fixture.performer(fixture.theporndb, "alex-t", "Alex", claim{field: "disambiguation", value: "West Coast, 2019"})
@@ -517,6 +531,7 @@ func TestOneWordNamesWithDisambiguationsSharingOnlyAWordAreNotMerged(t *testing.
 // The candidate walk pages past its first page: a performer's real duplicate,
 // sorting after 55 other records of the name, is still found and merged.
 func TestTheCandidateWalkPagesPastFiftyRecords(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	babepedia := fixture.provider("babepedia", "Babepedia")
 	subject := fixture.performer(fixture.theporndb, "kim-t", "Kim Example")
@@ -535,6 +550,7 @@ func TestTheCandidateWalkPagesPastFiftyRecords(t *testing.T) {
 // C first shares nothing with S and is only proposed, but once S merges with D,
 // which shares a scene with C, the survivor merges C too.
 func TestAMergedSurvivorIsComparedAgainWithEarlierCandidates(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	babepedia := fixture.provider("babepedia", "Babepedia")
 	subject := fixture.performer(fixture.theporndb, "lia-t", "Lia Example")
@@ -558,6 +574,7 @@ func TestAMergedSurvivorIsComparedAgainWithEarlierCandidates(t *testing.T) {
 // StashDB's or ThePornDB's page, so two same-name records it names are proposed, not merged. The
 // real site, or a subdomain of it, still links the other's record.
 func TestALookalikeHostIsNotTheProvidersSite(t *testing.T) {
+	t.Parallel()
 	for _, item := range []struct {
 		name, stashLink, tpdbLink string
 		merged                    bool
@@ -593,6 +610,7 @@ func TestALookalikeHostIsNotTheProvidersSite(t *testing.T) {
 // shared URL on a lookalike of a provider's site, or on any other host, counted as a shared
 // third-party profile and merged two same-name records.
 func TestOnlyAKnownProfileSiteIsASharedProfile(t *testing.T) {
+	t.Parallel()
 	for _, item := range []struct {
 		link   string
 		merged bool
@@ -622,6 +640,7 @@ func TestOnlyAKnownProfileSiteIsASharedProfile(t *testing.T) {
 // A FreeOnes page is a shared profile only when it can only be a performer's: two
 // same-name records both linking freeones.com/about merged.
 func TestOnlyAFreeOnesPerformerPageIsASharedProfile(t *testing.T) {
+	t.Parallel()
 	for _, item := range []struct {
 		link   string
 		merged bool

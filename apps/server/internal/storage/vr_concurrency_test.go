@@ -84,6 +84,7 @@ func TestVRApplyAndScannerRefreshDoNotDeadlock(t *testing.T) {
 // A review carries what the reviewer saw; a review that waited behind a VR
 // change is refused instead of approving the new layout.
 func TestVRReviewIsRefusedWhenTheEvidenceChanged(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR stale review"})
@@ -120,6 +121,7 @@ func TestVRReviewIsRefusedWhenTheEvidenceChanged(t *testing.T) {
 // A reprobe of the same bytes without spherical metadata keeps the stored
 // probed evidence: weaker evidence never replaces stronger for one file.
 func TestVRRefreshKeepsStrongerEvidence(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR precedence"})
@@ -141,6 +143,7 @@ func TestVRRefreshKeepsStrongerEvidence(t *testing.T) {
 // changed frame is media_changed, and a proposal whose reason went away (its
 // tag removed behind the hook's back) is evidence_changed.
 func TestVRApplySkipsChangedMediaAndEvidence(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR snapshot"})
@@ -180,6 +183,7 @@ func TestVRApplySkipsChangedMediaAndEvidence(t *testing.T) {
 // scenes VR: they are re-evaluated after the merge commits, when the alias
 // already moved to the surviving tag, not halfway through the merge.
 func TestVRAliasMergeIsReevaluatedAfterCommit(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR alias merge"})
@@ -215,6 +219,7 @@ func TestVRAliasMergeIsReevaluatedAfterCommit(t *testing.T) {
 // A dry run stays while an apply that names it is unfinished: its proposals
 // are all the apply may change.
 func TestVRRetentionKeepsTheDryRunOfAnActiveApply(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR retention"})
@@ -243,6 +248,7 @@ func TestVRRetentionKeepsTheDryRunOfAnActiveApply(t *testing.T) {
 // Two overlapping attempts of one dry run batch record it once: the
 // checkpoint is locked before either records.
 func TestVROverlappingDryRunAttemptsCountOnce(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR overlap"})

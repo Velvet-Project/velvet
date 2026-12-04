@@ -136,6 +136,7 @@ func (fixture discoveryCardsFixture) results(scenes, performers int) []Discovery
 }
 
 func TestDiscoveryCardsReadWhatTheListsRead(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newDiscoveryCardsFixture(t, testDSN(t), 6, 4)
 	results := append(fixture.results(6, 4), DiscoveryResult{Kind: DiscoveryImage, ID: "an-image"})
@@ -220,6 +221,7 @@ func (*discoveryStatementCounter) TraceQueryEnd(context.Context, *pgx.Conn, pgx.
 // The cards of a 6-result page and a 52-result page take the same number of
 // statements: each kind is read in one batch, never per result.
 func TestDiscoveryCardsTakeAFixedNumberOfStatements(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := testDSN(t)
 	fixture := newDiscoveryCardsFixture(t, dsn, 30, 18)

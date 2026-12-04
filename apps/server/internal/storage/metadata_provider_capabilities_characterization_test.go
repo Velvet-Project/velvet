@@ -62,6 +62,7 @@ func newCapabilityProviderParams() capabilityProviderParams {
 }
 
 func TestProviderEnableBackfillCharacterization(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "enable-backfill", runProviderEnableBackfillCharacterization)
 }
 
@@ -101,6 +102,7 @@ func runProviderEnableBackfillCharacterization(t *testing.T, database *storage.D
 }
 
 func TestProviderCreateBackfillCharacterization(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "create-backfill", runProviderCreateBackfillCharacterization)
 }
 
@@ -135,6 +137,7 @@ func runProviderCreateBackfillCharacterization(t *testing.T, database *storage.D
 }
 
 func TestTimestampTradeEnrolmentCharacterization(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "timestamp-enrolment", runTimestampTradeEnrolmentCharacterization)
 }
 
@@ -201,6 +204,7 @@ func runTimestampTradeEnrolmentCharacterization(t *testing.T, database *storage.
 }
 
 func TestMetadataInterestCharacterization(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "interest", runMetadataInterestCharacterization)
 }
 
@@ -266,6 +270,7 @@ func runMetadataInterestCharacterization(t *testing.T, database *storage.Databas
 }
 
 func TestProviderIdentityByNameCharacterization(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "identity", runProviderIdentityByNameCharacterization)
 }
 

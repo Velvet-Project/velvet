@@ -34,6 +34,7 @@ func creditClaim(field, value string) storage.ProviderMetadataClaim {
 }
 
 func TestSceneCreditsLinkPerformersOnlyByProviderID(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	names := creditsProvider(t, database, library.ID, "names-only")

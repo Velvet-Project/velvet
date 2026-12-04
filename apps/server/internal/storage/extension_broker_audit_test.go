@@ -14,6 +14,7 @@ import (
 )
 
 func TestExtensionBrokerAuditUsesDurableRedactedAuthorizationLog(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -46,6 +47,7 @@ func TestExtensionBrokerAuditUsesDurableRedactedAuthorizationLog(t *testing.T) {
 }
 
 func TestExtensionBrokerAuditRejectsUntrustedFields(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -61,6 +63,7 @@ func TestExtensionBrokerAuditRejectsUntrustedFields(t *testing.T) {
 }
 
 func TestExtensionBrokerAuditAcceptsPathFreeCapabilityOperations(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -90,6 +93,7 @@ func TestExtensionBrokerAuditAcceptsPathFreeCapabilityOperations(t *testing.T) {
 // capability operations. Every surface, operation and outcome the extensions
 // registry emits must be durable and keep its identity hashed.
 func TestExtensionBrokerAuditAcceptsReleaseInvocations(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storagetest.Config(t))
 	if err != nil {

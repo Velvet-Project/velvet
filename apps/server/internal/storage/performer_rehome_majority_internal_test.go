@@ -9,6 +9,7 @@ import (
 )
 
 func TestPerformerRehomeMajority(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name                       string
 		agree, contradict, unknown int
@@ -256,6 +257,7 @@ func TestQueuedSceneRuleLeavesManualCreditsAndNamesakes(t *testing.T) {
 }
 
 func TestSceneRuleLeavesWholeRecordMergesToIndependentEvidence(t *testing.T) {
+	t.Parallel()
 	// A StashDB ID is a UUID: only a page naming it by ID is a link to its record.
 	const rightID = "5e0b0000-0000-4000-8000-0000000000aa"
 	for _, example := range []struct {
@@ -403,6 +405,7 @@ func applyPerformerCastForTest(f *splitFixture, provider, scene, cast string) {
 }
 
 func TestSceneFoldSurvivesProviderRefreshAndUndo(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	aidaSceneCredits(f, false, false)
 	const cast = `[{"performer":{"id":"80abd86c-aida","name":"Aida"}}]`
@@ -464,6 +467,7 @@ func TestSceneFoldSurvivesProviderRefreshAndUndo(t *testing.T) {
 }
 
 func TestSceneRuleResolvesEitherProviderNamespaceSpelling(t *testing.T) {
+	t.Parallel()
 	for _, importedAlias := range []bool{true, false} {
 		t.Run(fmt.Sprintf("imported alias %t", importedAlias), func(t *testing.T) {
 			f := newSplitFixture(t)
@@ -507,6 +511,7 @@ func TestOperatorSplitKeepsItsSharedSceneCredits(t *testing.T) {
 }
 
 func TestPerformerReviewDistinguishesContradictingAndUnconfirmedScenes(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	f.providerID("stashdb", "left-id", "")
 	f.providerID("theporndb", "moving", "")

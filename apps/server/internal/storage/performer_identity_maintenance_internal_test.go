@@ -206,6 +206,7 @@ func TestTheMaintenanceToolRefusesToResumeAfterCoreRan(t *testing.T) {
 // The tool's session settings reach the server from a keyword/value DSN, the form deploy/compose/compose.yaml
 // gives Core ("host=postgres port=5432 ..."), as from a URL.
 func TestTheMaintenanceSettingsApplyToAKeywordDSN(t *testing.T) {
+	t.Parallel()
 	parsed, err := url.Parse(emptyTestDSN(t))
 	if err != nil {
 		t.Fatal(err)

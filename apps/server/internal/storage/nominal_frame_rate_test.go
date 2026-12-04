@@ -19,6 +19,7 @@ import (
 // without one, immersive first, and records only that one value, never over a
 // recorded rate.
 func TestNominalFrameRateBackfillPagesImmersiveFirstAndWritesOnlyTheRate(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	flat := flatInspection()
@@ -77,6 +78,7 @@ func TestNominalFrameRateBackfillPagesImmersiveFirstAndWritesOnlyTheRate(t *test
 // of inspections still without a nominal rate rather than scanning by status
 // and sorting.
 func TestNominalFrameRateBackfillPagesUseThePartialIndex(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	fixture.addVideo(t, "vr_180_sbs.mp4", 'a', vrInspection("side_by_side"))
@@ -130,6 +132,7 @@ func TestNominalFrameRateBackfillPagesUseThePartialIndex(t *testing.T) {
 // that already ran the column migration gets it; and a database without it
 // still pages, never fails forever.
 func TestNominalFrameRateBackfillPagesWithoutTheIndex(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	_, vrBlob, _ := fixture.addVideo(t, "vr_180_sbs.mp4", 'a', vrInspection("side_by_side"))
@@ -175,6 +178,7 @@ func TestNominalFrameRateBackfillPagesWithoutTheIndex(t *testing.T) {
 // answering returns to pending without using an attempt, is not claimed
 // again before its time, and other files are claimed meanwhile.
 func TestADeferredInspectionKeepsItsAttemptsAndWaits(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	now := time.Now().UTC()
@@ -239,6 +243,7 @@ func TestADeferredInspectionKeepsItsAttemptsAndWaits(t *testing.T) {
 // Counted deferrals add up and come back with the
 // claim, uncounted ones do not, and a completed inspection resets the count.
 func TestDeferralsAreCountedAndResetOnSuccess(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	now := time.Now().UTC()
@@ -292,6 +297,7 @@ func TestDeferralsAreCountedAndResetOnSuccess(t *testing.T) {
 // attempt back, up to InterruptedInspectionRefunds times in a row; after that
 // (a file that brings the server down) attempts are spent as usual.
 func TestInterruptedInspectionsGetTheirAttemptBackUpToALimit(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	now := time.Now().UTC()
@@ -328,6 +334,7 @@ func TestInterruptedInspectionsGetTheirAttemptBackUpToALimit(t *testing.T) {
 // A filesystem source's locator must be absolute,
 // so nothing depends on the server's working directory.
 func TestAFilesystemSourceNeedsAnAbsoluteLocator(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	for _, locator := range []string{"media", "./media", "../media"} {
@@ -373,6 +380,7 @@ func rawSQL(t *testing.T, fixture seekVideoFixture) (*sql.DB, func(string) strin
 // running fails as interrupted once its refunds and attempts are spent, and a
 // pending row past the attempt limit is never claimed.
 func TestAnInspectionInterruptedPastItsAttemptsFails(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	now := time.Now().UTC()
@@ -422,6 +430,7 @@ func TestAnInspectionInterruptedPastItsAttemptsFails(t *testing.T) {
 // locator before they were refused can still be updated while its locator
 // stays, and is made absolute once, against the base the server used.
 func TestRelativeSourceLocatorsAreMadeAbsoluteOnce(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, bind := rawSQL(t, fixture)
@@ -478,6 +487,7 @@ func TestRelativeSourceLocatorsAreMadeAbsoluteOnce(t *testing.T) {
 // Deleting a library reports the locators of the
 // sources the deletion itself removed.
 func TestDeletingALibraryReportsTheLocatorsItRemoved(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	library, err := fixture.database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Going"})
@@ -507,6 +517,7 @@ func TestDeletingALibraryReportsTheLocatorsItRemoved(t *testing.T) {
 // failed at startup, and an operator retry requeues it, a pending one too,
 // with its attempts reset so it is claimed again.
 func TestAnExhaustedPendingInspectionIsFailedAndCanBeRetried(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	now := time.Now().UTC()
@@ -556,6 +567,7 @@ func TestAnExhaustedPendingInspectionIsFailedAndCanBeRetried(t *testing.T) {
 // A relative locator is put under the base with
 // every component kept, so it resolves as the kernel resolves it.
 func TestConversionKeepsTheLocatorAsWritten(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, bind := rawSQL(t, fixture)
@@ -613,6 +625,7 @@ func listsRendition(t *testing.T, fixture seekVideoFixture, blob, rendition stri
 // Converting a source is one transaction: when
 // requeueing its inspections fails, its locator is not changed either.
 func TestAConversionThatFailsChangesNothing(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, bind := rawSQL(t, fixture)
@@ -797,6 +810,7 @@ func claimAll(t *testing.T, fixture seekVideoFixture) map[string]bool {
 // what waited: inspections that failed for it, and generated assets that
 // failed for it, its archive members' included.
 func TestAnUnresolvedSourceIsDisabledAndEnablingItReopensItsWork(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	legacy := newLegacySource(t, fixture, "5")
@@ -843,6 +857,7 @@ func TestAnUnresolvedSourceIsDisabledAndEnablingItReopensItsWork(t *testing.T) {
 // source Velvet had disabled for its locator enables it again and reopens
 // its work through the same helper as enabling it does.
 func TestConvertingADisabledSourceEnablesItAndReopensItsWork(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	legacy := newLegacySource(t, fixture, "6")
@@ -870,6 +885,7 @@ func TestConvertingADisabledSourceEnablesItAndReopensItsWork(t *testing.T) {
 // Only another source's locator is a collision; any
 // other failure converting a locator stops startup with the error.
 func TestOnlyAUniqueViolationIsACollision(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, _ := rawSQL(t, fixture)

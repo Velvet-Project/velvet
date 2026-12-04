@@ -10,6 +10,7 @@ import (
 // Claims-table indexes beyond the original entity lookup require a reviewed
 // concurrent build. The gender observation index serves expiry sweeps.
 func TestClaimsTableIndexes(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "claims-indexes", func(t *testing.T, database *storage.Database) {
 		indexes, err := storage.TableIndexNamesForTest(database, "relational_metadata_claims")
 		if err != nil {

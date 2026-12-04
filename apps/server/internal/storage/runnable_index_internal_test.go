@@ -7,6 +7,7 @@ import (
 )
 
 func TestRunnableIndexMigrationAcceptsExistingMaintenanceIndex(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := Config{DSN: testDSN(t)}
 	db, err := Open(ctx, config)

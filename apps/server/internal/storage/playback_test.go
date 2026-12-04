@@ -14,6 +14,7 @@ import (
 )
 
 func TestPlaybackSessionPublishesOnlyOpaqueResourcesAndCanBeRevoked(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	verifyPlaybackResourcePublication(t, database, library, scenes[0].ID)
 }
@@ -197,6 +198,7 @@ playable:
 }
 
 func TestPlaybackActivityIsOwnerScopedOrderedIdempotentAndRevocationBound(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	graph, err := database.GetCanonicalSceneGraph(ctx, scenes[0].ID)
@@ -269,6 +271,7 @@ func TestPlaybackActivityIsOwnerScopedOrderedIdempotentAndRevocationBound(t *tes
 }
 
 func TestInterruptedProgressiveSessionsFailClosedInsteadOfReplacingPublishedSegments(t *testing.T) {
+	t.Parallel()
 	for _, recovery := range []string{"shutdown", "restart"} {
 		t.Run(recovery, func(t *testing.T) {
 			database, library, scenes := createEntityTestCatalog(t, 1)

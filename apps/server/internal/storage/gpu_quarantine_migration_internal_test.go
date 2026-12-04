@@ -38,6 +38,7 @@ var gpuQuarantineRound0SQL = []string{`CREATE TABLE gpu_file_quarantine (
 // index, keeps its rows, and changes nothing on a database the current
 // migration created.
 func TestGPUFileQuarantineRepairUpgradesTheFirstVersion(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := Config{DSN: testDSN(t)}
 	database, err := Open(ctx, config)
@@ -139,6 +140,7 @@ func TestGPUFileQuarantineRepairUpgradesTheFirstVersion(t *testing.T) {
 // keeps every decision, every decode error and every file that stalled more
 // than once.
 func TestGPUQuarantineTimeoutReleaseFreesFilesASingleTimeoutListed(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := Config{DSN: testDSN(t)}
 	database, err := Open(ctx, config)

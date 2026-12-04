@@ -12,6 +12,7 @@ import (
 )
 
 func TestObservedFingerprintsPersistAsTypedVersionedBlobEvidence(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Fingerprint Catalog")
@@ -43,6 +44,7 @@ func TestObservedFingerprintsPersistAsTypedVersionedBlobEvidence(t *testing.T) {
 }
 
 func TestFingerprintValuesAreValidatedAndUpsertedByAlgorithmVersion(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Fingerprint Validation")
@@ -71,6 +73,7 @@ func TestFingerprintValuesAreValidatedAndUpsertedByAlgorithmVersion(t *testing.T
 }
 
 func TestStashPHashAcceptsCanonicalValuesWithoutLeadingZeroes(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Canonical Stash pHash")
@@ -94,6 +97,7 @@ func TestStashPHashAcceptsCanonicalValuesWithoutLeadingZeroes(t *testing.T) {
 }
 
 func TestMissingFingerprintTargetsBackfillLegacyInspectedVideoOnce(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Fingerprint backfill")
@@ -140,6 +144,7 @@ func TestMissingFingerprintTargetsBackfillLegacyInspectedVideoOnce(t *testing.T)
 }
 
 func TestMissingFingerprintTargetsRetryTransientGenerationFailure(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Fingerprint repair")
@@ -180,6 +185,7 @@ func TestMissingFingerprintTargetsRetryTransientGenerationFailure(t *testing.T) 
 }
 
 func TestTerminalFingerprintFailureReleasesMetadataDiscoveryFallback(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Fingerprint metadata fallback")
@@ -251,6 +257,7 @@ func TestTerminalFingerprintFailureReleasesMetadataDiscoveryFallback(t *testing.
 }
 
 func TestGeneratedFingerprintAndAssetCompletionAreAtomic(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Atomic fingerprints")
@@ -312,10 +319,12 @@ func TestGeneratedFingerprintAndAssetCompletionAreAtomic(t *testing.T) {
 }
 
 func TestFingerprintTargetPagesWalkEveryBlobAndSkipVideosTooLongToFingerprint(t *testing.T) {
+	t.Parallel()
 	assertFingerprintTargetPages(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresFingerprintTargetPages(t *testing.T) {
+	t.Parallel()
 	assertFingerprintTargetPages(t, openPostgresTestDatabase(t))
 }
 
@@ -394,6 +403,7 @@ func assertFingerprintTargetPages(t *testing.T, database *storage.Database) {
 }
 
 func TestReadyFingerprintReenrollsUnmatchedSceneForDiscovery(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Fingerprint rediscovery")

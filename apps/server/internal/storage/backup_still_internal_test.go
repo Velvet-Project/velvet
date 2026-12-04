@@ -11,6 +11,7 @@ import (
 // arguments as literals, numbers the per-call ones first, and keeps as a
 // parameter any value it cannot write as a literal.
 func TestInlineFixedArgumentsWritesConstantsAsLiterals(t *testing.T) {
+	t.Parallel()
 	type kind string
 	text, arguments := inlineFixedArguments(`a=? AND b=? AND c=? AND d=ANY(?) AND e=? AND f=? AND g=?`,
 		[]any{"it's", kind("sprite"), int64(7), true, time.Unix(0, 0).UTC()}, 2)
@@ -27,6 +28,7 @@ func TestInlineFixedArgumentsWritesConstantsAsLiterals(t *testing.T) {
 // a page whose every scene shows a cover reads nothing: here the database is
 // closed, and any query would fail.
 func TestAPageOfCoveredScenesMakesNoCoverWaitQuery(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {

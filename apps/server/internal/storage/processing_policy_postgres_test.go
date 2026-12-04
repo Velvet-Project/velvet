@@ -12,6 +12,7 @@ import (
 // written before it existed reads as lookups running, and the field survives
 // a round trip beside the GPU/CPU pause.
 func TestProcessingPolicyMetadataLookupsPauseOnPostgres(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: isolatedPostgresDSN(t)})
 	if err != nil {

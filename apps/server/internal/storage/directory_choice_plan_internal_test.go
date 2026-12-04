@@ -17,6 +17,7 @@ import (
 // performer page, its scene-count order, its A-Z starts, and the tag directory, which Core
 // also filters by video. Run with VELVET_PERF_PLANS=1 (VELVET_PERF_SCENES sets the size).
 func TestDirectoryChoicePlanEvidence(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("VELVET_PERF_PLANS") != "1" {
 		t.Skip("set VELVET_PERF_PLANS=1 to print query-plan evidence")
 	}

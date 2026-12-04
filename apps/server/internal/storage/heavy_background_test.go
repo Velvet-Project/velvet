@@ -7,6 +7,7 @@ import (
 )
 
 func TestHeavyBackgroundQueueSkipsLargeSourcesAndKeepsTheirPosition(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 	db := openCanvasRepairDatabase(t)
 	library, err := db.CreateLibrary(ctx, CreateLibraryParams{Name: "Heavy processing"})

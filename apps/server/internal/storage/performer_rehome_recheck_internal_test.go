@@ -48,6 +48,7 @@ func (fixture *splitFixture) moveID(first, second string) error {
 // date with nothing in Match Review to refresh it). The pair stays held: the check merges nothing
 // and moves nothing.
 func TestAMergeIntoEitherSideOfAHeldProviderIDMoveRechecksTheHolder(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name, survivor, merged, destination string
 	}{
@@ -87,6 +88,7 @@ func TestAMergeIntoEitherSideOfAHeldProviderIDMoveRechecksTheHolder(t *testing.T
 // its split's hold on the survivor's pair stays as a name-only suggestion (the card
 // kept naming the survivor, which no longer held the ID, and Move ID on it could never succeed).
 func TestAnUnmergeReturningTheMovingIDRechecksTheRestoredRecord(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	rehomeFixture(f, true, 1, false, false, false)
 	if _, err := f.database.ReconcilePerformerIdentity(f.ctx, f.entity, true); err != nil {
@@ -130,6 +132,7 @@ func TestAnUnmergeReturningTheMovingIDRechecksTheRestoredRecord(t *testing.T) {
 // run first (it used to report the move out of date until a check proposed it again). The pair's
 // hold stops only automatic moves.
 func TestMoveIDAppliesAMoveWhoseRecordsChangedSinceItWasProposed(t *testing.T) {
+	t.Parallel()
 	f := heldRehome(t)
 	f.drainIdentityChecks()
 	// A change no check is queued for: the move's stored fingerprint no longer matches.
@@ -148,6 +151,7 @@ func TestMoveIDAppliesAMoveWhoseRecordsChangedSinceItWasProposed(t *testing.T) {
 // card, keeps its split's hold on the pair as a name-only suggestion, queues an identity check of
 // the record holding the ID, and reports the move out of date; the card is not offered again.
 func TestMoveIDWithNothingValidLeftClosesTheCard(t *testing.T) {
+	t.Parallel()
 	f := heldRehome(t)
 	f.drainIdentityChecks()
 	f.sql(`DELETE FROM scene_provider_metadata_claims WHERE id = 'sc-rehome-scene-a-stashdb'`)
@@ -192,6 +196,7 @@ func (fixture *splitFixture) pendingRehomes(first, second string) []string {
 // hold stays on the pair, and the move Match Review then lists applies (the stale
 // card stayed and was refused with a conflict on every click for ever).
 func TestUnmergingAMovesDestinationLeavesNoMoveIDRefusedForEver(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name         string
 		checkedFirst bool
@@ -285,6 +290,7 @@ func multiIDRehome(t *testing.T) *splitFixture {
 // at once (retiring a card for one displaced ID deleted the move of every other ID
 // on it, and nothing proposed that move again).
 func TestMovingOneIDKeepsTheOtherIDsMoveOnASharedCard(t *testing.T) {
+	t.Parallel()
 	f := multiIDRehome(t)
 	if err := f.moveID("other", f.entity); err != nil {
 		t.Fatalf("Move ID toward other: %v", err)
@@ -306,6 +312,7 @@ func TestMovingOneIDKeepsTheOtherIDsMoveOnASharedCard(t *testing.T) {
 // Move ID on a card one of whose IDs has left its source moves the IDs still valid and leaves the
 // one an administrator already moved elsewhere where it is, even when nothing pruned the card.
 func TestMoveIDResolvesEachIDOfACardWhenClicked(t *testing.T) {
+	t.Parallel()
 	f := multiIDRehome(t)
 	candidate, _ := f.rehomeItem(f.entity, "right")
 	before := f.candidateState(candidate.ID)
@@ -328,6 +335,7 @@ func TestMoveIDResolvesEachIDOfACardWhenClicked(t *testing.T) {
 // apply named the record that had just given the ID up as its holder, so a card from that record
 // survived and Move ID on it was refused for ever, while a card from the new holder could go).
 func TestAnAutomaticMoveCleansTheCardsOfTheRecordThatGaveTheIDUp(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	rehomeFixture(f, true, 2, false, false, false)
 	f.providerID("theporndb", "w-id", "")
@@ -354,6 +362,7 @@ func TestAnAutomaticMoveCleansTheCardsOfTheRecordThatGaveTheIDUp(t *testing.T) {
 // moves the ID from the record holding it now, settles that card, and undoing the move puts the
 // card back as it was: the move's pruning of other cards never takes the card being decided.
 func TestMoveIDFromTheRecordHoldingTheIDNowCanBeUndone(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	rehomeFixture(f, true, 1, false, false, false)
 	if _, err := f.database.ReconcilePerformerIdentity(f.ctx, f.entity, true); err != nil {
@@ -427,6 +436,7 @@ func (fixture *splitFixture) correctionFrom(sourceID string) string {
 // finding: the click followed the merge and put the ID on the survivor). The card is closed, the
 // record holding the ID is checked again, and the decision reports it out of date.
 func TestMoveIDRefusesADestinationMergedIntoAnotherRecord(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	rehomeFixture(f, true, 1, false, false, false)
 	if _, err := f.database.ReconcilePerformerIdentity(f.ctx, f.entity, true); err != nil {
@@ -462,6 +472,7 @@ func TestMoveIDRefusesADestinationMergedIntoAnotherRecord(t *testing.T) {
 // finding: the whole card was marked matched, the dropped ID was left with no card and nothing
 // checked it again). Undoing the move puts the card back exactly as it was when clicked.
 func TestMoveIDOnACardWithOneIDNoLongerValidMovesOnlyTheOther(t *testing.T) {
+	t.Parallel()
 	f := multiIDRehome(t)
 	candidate, _ := f.rehomeItem(f.entity, "right")
 	before := f.candidateState(candidate.ID)
@@ -497,6 +508,7 @@ func TestMoveIDOnACardWithOneIDNoLongerValidMovesOnlyTheOther(t *testing.T) {
 // carried the card's review, so undoing the other left the card matched and its ID with no card).
 // Undoing the second move after the first leaves the card as it was.
 func TestUndoingAMoveIDFromALaterHolderRestoresTheCard(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name  string
 		order []string
@@ -556,6 +568,7 @@ func shownIDs(keys ...string) []PerformerProposalProviderID {
 // ID: the card stays as the check wrote it, so the page shows it on refetch. Naming the survivor,
 // or naming nothing (a client that does not send it), applies the card as it is now.
 func TestMoveIDNamingAnOlderDestinationThanTheCardWritesNothing(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name    string
 		shown   *PerformerProposalShown
@@ -611,6 +624,7 @@ func TestMoveIDNamingAnOlderDestinationThanTheCardWritesNothing(t *testing.T) {
 // Move ID naming other provider IDs than the card holds now is refused as out of date and writes
 // nothing; naming the same IDs, in any order, applies them.
 func TestMoveIDNamingOtherProviderIDsThanTheCardWritesNothing(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name    string
 		ids     []PerformerProposalProviderID
@@ -652,6 +666,7 @@ func TestMoveIDNamingOtherProviderIDsThanTheCardWritesNothing(t *testing.T) {
 
 // What Match Review showed belongs to Move ID only.
 func TestOnlyMoveIDNamesWhatWasShown(t *testing.T) {
+	t.Parallel()
 	f := multiIDRehome(t)
 	candidate, _ := f.rehomeItem(f.entity, "right")
 	before := f.candidateState(candidate.ID)

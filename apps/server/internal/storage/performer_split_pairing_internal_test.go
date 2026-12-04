@@ -33,6 +33,7 @@ func (facts splitFacts) onScene(scene string, keys ...string) splitFacts {
 // one provider's IDs may go with one person, an ID the evidence names nobody for stays with the
 // record, and equal best matches leave the record whole.
 func TestPairingARecordsIDsIntoPeople(t *testing.T) {
+	t.Parallel()
 	for _, item := range []struct {
 		name      string
 		facts     splitFacts

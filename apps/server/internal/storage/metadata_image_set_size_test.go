@@ -14,6 +14,7 @@ import (
 // Popular performers carry long provider image lists. A list over the general
 // 16 KiB claim limit must not reject the whole profile it arrives with.
 func TestLargeProviderImageSetsAreAccepted(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	entity, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{

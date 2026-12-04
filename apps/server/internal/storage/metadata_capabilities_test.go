@@ -10,6 +10,7 @@ import (
 // capability declaration the run's provider steps and storage's provider
 // quirks read.
 func TestMetadataProviderCapabilitiesDeclareEachProviderQuirk(t *testing.T) {
+	t.Parallel()
 	plugin := storage.MetadataProviderAdapterPlugin
 	stashBox := storage.MetadataProviderCapabilities{SceneMatchHints: true, GalleryImport: true,
 		RefreshBackfill: true, SceneDiscovery: true, GalleryBackfill: true, RecordPages: true,

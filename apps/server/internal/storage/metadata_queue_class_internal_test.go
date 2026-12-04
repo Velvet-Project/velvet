@@ -80,6 +80,7 @@ func withUpgradeDatabase(t *testing.T, run func(t *testing.T, config Config)) {
 }
 
 func TestMetadataQueueClassUpgradeKeepsAdmissionCountsForOldAndNewJobs(t *testing.T) {
+	t.Parallel()
 	withUpgradeDatabase(t, func(t *testing.T, config Config) {
 		ctx := context.Background()
 		database, err := Open(ctx, config)
@@ -156,6 +157,7 @@ func TestMetadataQueueClassUpgradeKeepsAdmissionCountsForOldAndNewJobs(t *testin
 // Old servers stored requests as clients sent them, so the backfill must
 // classify by decoding rather than by the compact spelling the LIKE assumed.
 func TestMetadataQueueClassBackfillDecodesLegacyFormatting(t *testing.T) {
+	t.Parallel()
 	withUpgradeDatabase(t, func(t *testing.T, config Config) {
 		ctx := context.Background()
 		database, err := Open(ctx, config)
@@ -203,6 +205,7 @@ func TestMetadataQueueClassBackfillDecodesLegacyFormatting(t *testing.T) {
 }
 
 func TestMetadataQueueClassBackfillIsResumableAndIdempotent(t *testing.T) {
+	t.Parallel()
 	withUpgradeDatabase(t, func(t *testing.T, config Config) {
 		ctx := context.Background()
 		database, err := Open(ctx, config)
@@ -246,6 +249,7 @@ func TestMetadataQueueClassBackfillIsResumableAndIdempotent(t *testing.T) {
 }
 
 func TestMetadataQueueClassIsSetAgainOnRetryAndRequeue(t *testing.T) {
+	t.Parallel()
 	withUpgradeDatabase(t, func(t *testing.T, config Config) {
 		ctx := context.Background()
 		database, err := Open(ctx, config)
@@ -296,6 +300,7 @@ func TestMetadataQueueClassIsSetAgainOnRetryAndRequeue(t *testing.T) {
 }
 
 func TestMetadataQueueClassIndexIsPartialOverClassifiedJobs(t *testing.T) {
+	t.Parallel()
 	withUpgradeDatabase(t, func(t *testing.T, config Config) {
 		database, err := Open(context.Background(), config)
 		if err != nil {

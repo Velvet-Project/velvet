@@ -14,6 +14,7 @@ import (
 )
 
 func TestDefaultLibraryCannotBeDeleted(t *testing.T) {
+	t.Parallel()
 	database, err := storage.Open(context.Background(), storage.Config{
 		DSN: storagetest.DSN(t),
 	})
@@ -29,6 +30,7 @@ func TestDefaultLibraryCannotBeDeleted(t *testing.T) {
 }
 
 func TestDeleteLibraryRemovesItsSourcesAndKeepsTheDefault(t *testing.T) {
+	t.Parallel()
 	database, err := storage.Open(context.Background(), storage.Config{
 		DSN: storagetest.DSN(t),
 	})
@@ -74,6 +76,7 @@ func TestDeleteLibraryRemovesItsSourcesAndKeepsTheDefault(t *testing.T) {
 }
 
 func TestDeleteEmptyLibraryNeedsNoCascade(t *testing.T) {
+	t.Parallel()
 	database, err := storage.Open(context.Background(), storage.Config{
 		DSN: storagetest.DSN(t),
 	})
@@ -96,6 +99,7 @@ func TestDeleteEmptyLibraryNeedsNoCascade(t *testing.T) {
 }
 
 func TestLibraryContainsMultipleSourcesWithoutLeakingOtherLibraries(t *testing.T) {
+	t.Parallel()
 	database, err := storage.Open(context.Background(), storage.Config{
 		DSN: storagetest.DSN(t),
 	})
@@ -138,6 +142,7 @@ func TestLibraryContainsMultipleSourcesWithoutLeakingOtherLibraries(t *testing.T
 }
 
 func TestNewDatabaseIncludesDefaultLibraryForCompatibility(t *testing.T) {
+	t.Parallel()
 	database, err := storage.Open(context.Background(), storage.Config{
 		DSN: storagetest.DSN(t),
 	})
@@ -156,6 +161,7 @@ func TestNewDatabaseIncludesDefaultLibraryForCompatibility(t *testing.T) {
 }
 
 func TestVersionTwoDatabaseMigratesExistingSourcesIntoDefaultLibrary(t *testing.T) {
+	t.Parallel()
 	dsn := storagetest.EmptyDSN(t)
 	legacy, err := sql.Open("pgx", dsn)
 	if err != nil {
@@ -198,6 +204,7 @@ func TestVersionTwoDatabaseMigratesExistingSourcesIntoDefaultLibrary(t *testing.
 }
 
 func TestCascadeLibraryDeletionRemovesGalleriesImagesAndProviderArtwork(t *testing.T) {
+	t.Parallel()
 	database := storagetest.Open(t)
 	ctx := context.Background()
 	fixture := newSceneClaimFixture(t, database)

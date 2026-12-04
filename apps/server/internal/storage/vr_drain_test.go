@@ -99,6 +99,7 @@ func TestVRDecisionKeepsTheBytesItWasMadeFrom(t *testing.T) {
 // when that rendition's bytes change even with another rendition left as
 // it was.
 func TestVRDecisionSourceIgnoresRenditionsTheRulesDoNotRead(t *testing.T) {
+	t.Parallel()
 	for _, mode := range []string{"add a lower sibling", "remove a lower sibling", "replace the primary"} {
 		t.Run(mode, func(t *testing.T) {
 			database := openVRDatabase(t)

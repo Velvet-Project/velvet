@@ -43,6 +43,7 @@ func (fixture sceneLinkingFixture) profileProvider(t *testing.T, params storage.
 // An AKA collision is a tie however its JSON is escaped or its letters cased,
 // never a single match that links by itself (fix 1).
 func TestScenePerformerAKACollisionsTieAcrossEscapesAndUnicodeCase(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "aka-collisions", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		profiles := fixture.profileProvider(t, storage.CreateMetadataProviderParams{Key: "profiles"})
 		now := time.Now().UTC()
@@ -74,6 +75,7 @@ func TestScenePerformerAKACollisionsTieAcrossEscapesAndUnicodeCase(t *testing.T)
 // An expired TMDB aliases claim is not a local AKA, as it does not resolve
 // (fix 10).
 func TestScenePerformerAKAIgnoresExpiredClaims(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "aka-expired", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		accepted := time.Now().UTC()
 		tmdb := fixture.profileProvider(t, storage.CreateMetadataProviderParams{Key: "tmdb",
@@ -100,6 +102,7 @@ func TestScenePerformerAKAIgnoresExpiredClaims(t *testing.T) {
 // Every same-name studio is checked, not the first 20: two eligible studios
 // past the website exclusions are still a tie (fix 8).
 func TestSceneStudioNameMatchChecksEveryCandidate(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "name-limit", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		for index := range 19 {
 			// Each is already linked to another StashDB studio, so the URL
@@ -122,6 +125,7 @@ func TestSceneStudioNameMatchChecksEveryCandidate(t *testing.T) {
 // A tie is a tie even when the scene's studio is one of the tied studios: the
 // provider alias waits for the operator (fix 2).
 func TestSceneStudioTieIncludingTheScenesStudioAwaitsReview(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "tie-includes-current", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		current := fixture.entity(t, storage.CatalogEntityStudio, "Twin Label")
@@ -151,6 +155,7 @@ func TestSceneStudioTieIncludingTheScenesStudioAwaitsReview(t *testing.T) {
 // When a provider studio's review changes kind, the obsolete pending item is
 // retired; a decided item stays (fix 7).
 func TestSceneStudioReviewKindChangeRetiresThePendingItem(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "kind-transition", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		for range 2 {
@@ -186,6 +191,7 @@ func TestSceneStudioReviewKindChangeRetiresThePendingItem(t *testing.T) {
 // An operator's "Don't link" holds on that scene after the tie collapses to
 // one entity, and after another scene links the identity (fix 4).
 func TestScenePerformerTieRejectionHoldsAfterTheTieResolves(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "tie-rejection-holds", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		rejecting, other := fixture.scenes[0].ID, fixture.scenes[1].ID
 		first := fixture.entity(t, storage.CatalogEntityPerformer, "Twin Star")
@@ -221,6 +227,7 @@ func TestScenePerformerTieRejectionHoldsAfterTheTieResolves(t *testing.T) {
 
 // A kept studio conflict holds after the scene's studio is cleared (fix 5).
 func TestSceneStudioKeepHoldsWhenTheSceneLosesItsStudio(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "keep-holds", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		manual := fixture.entity(t, storage.CatalogEntityStudio, "Operator Studio")
@@ -247,6 +254,7 @@ func TestSceneStudioKeepHoldsWhenTheSceneLosesItsStudio(t *testing.T) {
 // A conflict shows the scene's studio as it is now, and a replace made against
 // a studio the scene no longer has is refused and the item refreshed (fix 3).
 func TestSceneStudioConflictReplaceRefusesAStaleItem(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "stale-replace", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		before := fixture.entity(t, storage.CatalogEntityStudio, "Before Studio")
@@ -282,6 +290,7 @@ func TestSceneStudioConflictReplaceRefusesAStaleItem(t *testing.T) {
 // Resolving a tie settles another scene's pending tie only when that tie
 // offered the chosen entity and linking it is valid there (fix 6).
 func TestSceneTieResolutionSettlesOnlyCompatibleTies(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "tie-fanout", 3, func(t *testing.T, fixture sceneLinkingFixture) {
 		first := fixture.entity(t, storage.CatalogEntityPerformer, "Echo")
 		second := fixture.entity(t, storage.CatalogEntityPerformer, "Echo")
@@ -344,6 +353,7 @@ func TestSceneTieResolutionSettlesOnlyCompatibleTies(t *testing.T) {
 // pending and decided, and a decided item wins over a pending duplicate
 // (fix 12).
 func TestCombinedScenesKeepTheirLinkingItems(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "combined-linking", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		canonical, source := fixture.scenes[0].ID, fixture.scenes[1].ID
 		for index, scene := range []string{canonical, source} {
@@ -408,6 +418,7 @@ func TestCombinedScenesKeepTheirLinkingItems(t *testing.T) {
 // Accepting a scene on an on-interest provider queues one interest refresh;
 // once scheduled it becomes recurring, which that provider skips.
 func TestAcceptingASceneOnAnOnInterestProviderQueuesOneInterestRun(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "on-interest-accept", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		provider := fixture.profileProvider(t, storage.CreateMetadataProviderParams{Key: "interest-box",
 			Adapter: storage.MetadataProviderAdapterStashBox, ContentProfile: storage.MetadataContentProfileAdult,
@@ -446,6 +457,7 @@ func TestAcceptingASceneOnAnOnInterestProviderQueuesOneInterestRun(t *testing.T)
 // Unmatching a combined scene's candidate removes the refresh queued for the
 // canonical scene, where accepting put it (fix 15).
 func TestUnmatchingACombinedSceneRemovesTheCanonicalRefresh(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "unmatch-canonical", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		if _, err := fixture.database.UpdateMetadataProviderPolicy(fixture.ctx, fixture.provider.ID, storage.UpdateMetadataProviderPolicyParams{
 			OutboundEnabled: true, RefreshIntervalHours: 24, ContentProfile: fixture.provider.ContentProfile}, "operator"); err != nil {
@@ -477,6 +489,7 @@ func TestUnmatchingACombinedSceneRemovesTheCanonicalRefresh(t *testing.T) {
 // A tie's local entities carry their scene counts, so same-name choices can be
 // told apart (fix 14).
 func TestSceneTieLocalEntitiesCarrySceneCounts(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "tie-scene-counts", 3, func(t *testing.T, fixture sceneLinkingFixture) {
 		busy := fixture.entity(t, storage.CatalogEntityPerformer, "Same Name")
 		idle := fixture.entity(t, storage.CatalogEntityPerformer, "Same Name")
@@ -503,6 +516,7 @@ func TestSceneTieLocalEntitiesCarrySceneCounts(t *testing.T) {
 // The website match compares names and AKAs on the shared match key too: AJ
 // and A.J. are different names, even at the same website.
 func TestSceneStudioWebsiteMatchUsesTheSharedNameKey(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "website-name-key", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		profiles := fixture.profileProvider(t, storage.CreateMetadataProviderParams{Key: "profiles",
 			AllowedFields: []string{"urls"}})
@@ -529,6 +543,7 @@ func TestSceneStudioWebsiteMatchUsesTheSharedNameKey(t *testing.T) {
 // that has since gained another studio is refused as stale, with nothing
 // published or closed.
 func TestSceneStudioTieDecisionAppliesToTheDecidingScene(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "tie-deciding-scene", 3, func(t *testing.T, fixture sceneLinkingFixture) {
 		current := fixture.entity(t, storage.CatalogEntityStudio, "Twin Label")
 		other := fixture.entity(t, storage.CatalogEntityStudio, "twin label")
@@ -597,6 +612,7 @@ func TestSceneStudioTieDecisionAppliesToTheDecidingScene(t *testing.T) {
 // took the provider's id after the studio tie was recorded is not linked as
 // the studio.
 func TestSceneStudioTieKeepSeparateRefusesAnOwnerOfAnotherKind(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "keep-separate-kind", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		for range 2 {
@@ -635,6 +651,7 @@ func TestSceneStudioTieKeepSeparateRefusesAnOwnerOfAnotherKind(t *testing.T) {
 // A provider ID of the full 191 bytes still gets a review item; the stored key
 // is bounded and the API shows the whole ID (fix 9).
 func TestSceneLinkReviewKeepsAFullLengthProviderID(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "long-provider-id", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		for range 2 {
 			fixture.entity(t, storage.CatalogEntityPerformer, "Long Twin")
@@ -653,6 +670,7 @@ func TestSceneLinkReviewKeepsAFullLengthProviderID(t *testing.T) {
 }
 
 func TestSceneStudioTieChoiceReplacesEveryTiedStudioOnTheScene(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "tie-multiple-studios", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		first := fixture.entity(t, storage.CatalogEntityStudio, "Twin Label")
 		second := fixture.entity(t, storage.CatalogEntityStudio, "twin label")
@@ -679,6 +697,7 @@ func TestSceneStudioTieChoiceReplacesEveryTiedStudioOnTheScene(t *testing.T) {
 }
 
 func TestSceneStudioTieBeyondTheListCapKeepsTheScenesStudio(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "tie-beyond-cap", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		// 21 studios share one match key; the item lists at most 20, the
 		// lowest ids. The scene holds the one whose id sorts last.

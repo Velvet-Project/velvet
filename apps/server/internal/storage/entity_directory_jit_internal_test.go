@@ -31,6 +31,7 @@ func explainJSON(t *testing.T, ctx context.Context, tx *sql.Tx, query string) st
 // read that executes in about 260 ms and returns 60 rows (the joined video
 // query was slower than the two queries it replaced).
 func TestEntityDirectoryReadsRunWithoutJIT(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {

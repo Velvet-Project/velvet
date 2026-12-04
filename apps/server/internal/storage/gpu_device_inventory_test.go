@@ -10,6 +10,7 @@ import (
 )
 
 func TestGPUDeviceInventoryRoundTrips(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storagetest.Config(t))
 	if err != nil {

@@ -10,6 +10,7 @@ import (
 )
 
 func TestCatalogImageEventsCarryOnlyBoundedCanonicalIdentifiers(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	blobID := addImageBlob(t, database, library.ID, source.ID, 91)

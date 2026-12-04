@@ -9,6 +9,7 @@ import (
 // (the chain's held roots were looked up under the claims' stashdb namespace, so
 // the two IDs were planned as two people and split).
 func TestAnImportedRecordJoinedByStashDBsChainIsNotSplit(t *testing.T) {
+	t.Parallel()
 	const a, b, c = "a0000000-0000-4000-8000-00000000000a", "b0000000-0000-4000-8000-00000000000b", "c0000000-0000-4000-8000-00000000000c"
 	fixture := newIdentityFixture(t)
 	record := fixture.importedPerformer("Imogen Import", []string{a, c},

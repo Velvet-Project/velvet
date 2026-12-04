@@ -28,6 +28,7 @@ var (
 )
 
 func TestShippedPHashRecipesPreferStashV0320(t *testing.T) {
+	t.Parallel()
 	if currentPHashRecipe.AlgorithmVersion != "stash-v0.32.0-exact-v1" ||
 		stashV0311PHashRecipe.AlgorithmVersion != "stash-v0.31.1-exact-v1" {
 		t.Fatalf("shipped versions = %q, %q", currentPHashRecipe.AlgorithmVersion, stashV0311PHashRecipe.AlgorithmVersion)

@@ -179,6 +179,7 @@ func (fixture *featuredFixture) bindReadyArtwork(t *testing.T, recipe ArtworkRec
 }
 
 func TestFeaturedArtworkUsesTaggedFramesAndDistinctSpecificCovers(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newFeaturedFixture(t)
 	for _, name := range []string{"Sailing", "Climbing", "Surfing", "Water", "Kayaking", "Paddling", "Blonde"} {
@@ -292,6 +293,7 @@ func TestFeaturedArtworkUsesTaggedFramesAndDistinctSpecificCovers(t *testing.T) 
 }
 
 func TestFeaturedArtworkKeepsAlternativesThroughPageCapacity(t *testing.T) {
+	t.Parallel()
 	for _, reserved := range []int{12, featured.MaxPicks - 1} {
 		t.Run(fmt.Sprint(reserved), func(t *testing.T) {
 			input := featured.Input{
@@ -992,6 +994,7 @@ func TestFeaturedCategoriesCalculation(t *testing.T) {
 // the statement that writes the setting, so the stored revision never goes
 // down.
 func TestFeaturedCategoryCurationRevisionsAreAllocatedAtomically(t *testing.T) {
+	t.Parallel()
 	fixture := newFeaturedFixture(t)
 	ctx := context.Background()
 	const saves = 12
@@ -1033,6 +1036,7 @@ func TestFeaturedCategoryCurationRevisionsAreAllocatedAtomically(t *testing.T) {
 // 50,000-link bulk insert with no trigger, the round-4 per-row trigger and
 // this one.
 func TestFeaturedLinkCounting(t *testing.T) {
+	t.Parallel()
 	fixture := newFeaturedFixture(t)
 	ctx := context.Background()
 	database := fixture.database

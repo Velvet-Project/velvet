@@ -31,6 +31,7 @@ func queueLibraryRefresh(ctx context.Context, database *storage.Database, librar
 }
 
 func TestLibraryRefreshSelectionCharacterization(t *testing.T) {
+	t.Parallel()
 	runLibraryRefreshSelectionCharacterization(t, storagetest.Open(t))
 }
 
@@ -219,6 +220,7 @@ func runLibraryRefreshSelectionCharacterization(t *testing.T, database *storage.
 }
 
 func TestLibraryRefreshQueueChecksEachProviderAgain(t *testing.T) {
+	t.Parallel()
 	runLibraryRefreshQueueRecheck(t, storagetest.Open(t))
 }
 

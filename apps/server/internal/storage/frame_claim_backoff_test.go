@@ -182,6 +182,7 @@ func TestAnExplicitFrameRequestIsClaimedWhileTheGateCannotBeRead(t *testing.T) {
 // hold: the run's intent is restored in the same write, before the run stops
 // counting, so the provider tries the scene again.
 func TestAnAbandonedLastAttemptKeepsItsScenesHold(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scene := newCoverScene(t)
 	provider := scene.provider(t, "stashdb", false)

@@ -12,6 +12,7 @@ import (
 )
 
 func TestReviewRequiredExtensionRelationshipProposalsAreIdempotentAndNeverApplyRelationships(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -100,6 +101,7 @@ func TestReviewRequiredExtensionRelationshipProposalsAreIdempotentAndNeverApplyR
 }
 
 func TestStagedProposalGenerationIsInvisibleUntilActivatedAndCanBeInvalidated(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -204,6 +206,7 @@ func TestExtensionProposalKeysetCursorDoesNotSkipAfterReviewMutation(t *testing.
 }
 
 func TestAutoApplyRequestedExtensionRelationshipProposalAppliesAcceptedCoreRelationship(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -255,6 +258,7 @@ func TestAutoApplyRequestedExtensionRelationshipProposalAppliesAcceptedCoreRelat
 }
 
 func TestManualRejectionPreventsAutomaticReapplicationFromNewEvidence(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{

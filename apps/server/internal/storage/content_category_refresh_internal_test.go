@@ -180,6 +180,7 @@ var (
 // links, tag renames, presentation formats, scene merges and unmerges, and
 // performer merges and unmerges.
 func TestEveryWriteRefreshesTheStoredCategories(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newContentRefreshFixture(t)
 	woman := fixture.entity(CatalogEntityPerformer, "Woman")
@@ -300,6 +301,7 @@ func TestEveryWriteRefreshesTheStoredCategories(t *testing.T) {
 // A gender claim of a provider whose claims expire stops winning
 // with no write; the sweep finds it, and the refresh resolves it again.
 func TestAnExpiredGenderClaimIsResolvedAgain(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newContentRefreshFixture(t)
 	accepted := time.Now().UTC()
@@ -338,6 +340,7 @@ func TestAnExpiredGenderClaimIsResolvedAgain(t *testing.T) {
 }
 
 func TestContentGenderExpirySweepAdvancesInThreeMinuteSteps(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newContentRefreshFixture(t)
 	db := fixture.database
@@ -373,6 +376,7 @@ func TestContentGenderExpirySweepAdvancesInThreeMinuteSteps(t *testing.T) {
 // written directly). A refresh that changes nothing leaves it, so a drained queue does not churn
 // every cached directory page.
 func TestARefreshThatChangesStoredValuesAdvancesTheCatalogGeneration(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newContentRefreshFixture(t)
 	accepted := time.Now().UTC()

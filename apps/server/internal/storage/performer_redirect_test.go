@@ -17,6 +17,7 @@ func redirected(from, to string) map[string]any {
 // A provider's redirect is followed: the record gets the surviving ID and keeps the old one as an
 // alias, and refreshes ask the provider for the surviving ID.
 func TestARedirectAttachesTheSurvivingIDAndRefreshesUseIt(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	performer := fixture.performer(fixture.stashdb, "7538f679-old", "Hollis Halden",
 		claim{field: "gender", value: "TRANSGENDER_FEMALE", evidence: redirected("7538f679-old", "10d31d44-new")})
@@ -48,6 +49,7 @@ func TestARedirectAttachesTheSurvivingIDAndRefreshesUseIt(t *testing.T) {
 // (the provider said they are one), and the pending entity_merge item is settled; an operator's
 // keep_separate on that item holds.
 func TestARedirectIntoAnotherRecordMergesThem(t *testing.T) {
+	t.Parallel()
 	for _, keep := range []bool{false, true} {
 		name := "merged"
 		if keep {
@@ -104,6 +106,7 @@ func TestARedirectIntoAnotherRecordMergesThem(t *testing.T) {
 // into c-3, so the record gets c-3, its current ID, and refreshes ask for it; the earlier IDs stay,
 // superseded, so references to them still resolve.
 func TestARedirectChainIsFollowedToItsEnd(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	performer := fixture.performer(fixture.stashdb, "a-1", "Chain Example",
 		claim{field: "gender", value: "FEMALE", evidence: redirected("a-1", "b-2")},
@@ -125,6 +128,7 @@ func TestARedirectChainIsFollowedToItsEnd(t *testing.T) {
 // A chain across records merges them all: one record holds a-1 (redirected to b-2), another b-2
 // (redirected to c-3), a third c-3.
 func TestARedirectChainAcrossRecordsMergesThemAll(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	first := fixture.performer(fixture.stashdb, "a-1", "Hop Example", claim{field: "gender", value: "FEMALE", evidence: redirected("a-1", "b-2")})
 	second := fixture.performer(fixture.stashdb, "b-2", "Hop Example", claim{field: "gender", value: "FEMALE", evidence: redirected("b-2", "c-3")})
@@ -153,6 +157,7 @@ func TestARedirectChainAcrossRecordsMergesThemAll(t *testing.T) {
 // externalId 3c000000 is a StashDB scene ID; it is never read as a performer redirect, so the record
 // keeps e81efc71 as its current ID and gains nothing.
 func TestTheTaraMarieRecordFollowsOneHopAndNoSceneID(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	sceneEvidence := map[string]any{"plugin": map[string]string{"id": "app.velvetproject.metadata.stashbox"},
 		"sourceEvidence": map[string]any{"adapter": "stash_box", "externalId": "3c000000-0000-4000-8000-000000000163",
@@ -187,6 +192,7 @@ func TestTheTaraMarieRecordFollowsOneHopAndNoSceneID(t *testing.T) {
 // A redirect loop is parked for review: nothing is followed, no ID is superseded (a refresh still
 // has an ID to ask for), and the backfill counts it under its reason.
 func TestARedirectLoopIsParkedForReview(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	performer := fixture.performer(fixture.stashdb, "a-1", "Loop Example",
 		claim{field: "gender", value: "FEMALE", evidence: redirected("a-1", "b-2")})
@@ -208,6 +214,7 @@ func TestARedirectLoopIsParkedForReview(t *testing.T) {
 // a-1, whose claims say a-1 became b-2 and b-2 became c-3, and another holds c-3. They are one
 // StashDB person, so the redirect merges them rather than keeping two StashDB IDs apart.
 func TestARedirectChainThroughAnUnheldIDMergesTheHolder(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	first := fixture.performer(fixture.stashdb, "a-1", "Chain Example",
 		claim{field: "gender", value: "FEMALE", evidence: redirected("a-1", "b-2")},
@@ -247,6 +254,7 @@ func (fixture *identityFixture) importedPerformer(name string, ids []string, cla
 // join stashdb ones: the held roots were looked up by the claims' exact
 // namespace, so an imported record's chains were dropped.
 func TestAnImportedRecordsRedirectChainsAreFollowed(t *testing.T) {
+	t.Parallel()
 	const a, b, c = "a0000000-0000-4000-8000-00000000000a", "b0000000-0000-4000-8000-00000000000b", "c0000000-0000-4000-8000-00000000000c"
 	chain := []claim{{field: "gender", value: "FEMALE", evidence: redirected(a, b)},
 		{field: "country", value: "US", evidence: redirected(b, c)}}
@@ -282,6 +290,7 @@ func TestAnImportedRecordsRedirectChainsAreFollowed(t *testing.T) {
 // become a proposal naming the redirect and the contradiction, and neither record is merged away;
 // without the contradiction they merge. StashDB's own redirect stays authoritative.
 func TestAContradictedRedirectFromAnotherProviderIsProposed(t *testing.T) {
+	t.Parallel()
 	for _, item := range []struct {
 		name, namespace string
 		country         string

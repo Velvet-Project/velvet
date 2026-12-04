@@ -14,6 +14,7 @@ import (
 )
 
 func TestDurableJobsReconnectIdempotentlyAndAcknowledgeCancellation(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := storagetest.DSN(t)
 	database, err := storage.Open(ctx, storage.Config{DSN: dsn})
@@ -86,6 +87,7 @@ func TestDurableJobsReconnectIdempotentlyAndAcknowledgeCancellation(t *testing.T
 }
 
 func TestDurableJobsRecoverAbandonedWorkersAndPreserveParentChildState(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -131,6 +133,7 @@ func TestDurableJobsRecoverAbandonedWorkersAndPreserveParentChildState(t *testin
 }
 
 func TestLibraryScanLifecycleProjectsThroughSharedDurableJob(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -170,6 +173,7 @@ func TestLibraryScanLifecycleProjectsThroughSharedDurableJob(t *testing.T) {
 }
 
 func TestCountQueuedBackgroundMetadataJobsCountsOnlyServerStartedMetadata(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {

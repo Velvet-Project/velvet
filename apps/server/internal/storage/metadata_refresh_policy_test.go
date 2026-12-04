@@ -9,6 +9,7 @@ import (
 )
 
 func TestProviderRefreshPolicyDefaultsToFullAndPersistsOnInterest(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	full, err := database.CreateMetadataProvider(context.Background(), storage.CreateMetadataProviderParams{
 		LibraryID: library.ID, Key: "custom", Name: "Custom", Version: "1", Endpoint: "https://example.com/feed",

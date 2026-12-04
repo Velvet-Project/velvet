@@ -12,6 +12,7 @@ import (
 )
 
 func TestImageGalleryEvidenceIsLibraryScopedAndRemovedWithItsTarget(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, Config{DSN: testDSN(t)})
 	if err != nil {

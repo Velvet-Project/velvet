@@ -18,6 +18,7 @@ import (
 )
 
 func TestContentCategoryFilter(t *testing.T) {
+	t.Parallel()
 	runContentCategoryContract(t, storagetest.Open(t))
 }
 

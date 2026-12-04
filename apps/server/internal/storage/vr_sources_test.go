@@ -68,6 +68,7 @@ func evidenceSource(t *testing.T, database *storage.Database, presentationID str
 // A correction holds while the rendition it was made for keeps its bytes,
 // whichever rendition is available: the file going offline is not new bytes.
 func TestVRCorrectionHoldsWhileItsFileIsOffline(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR offline correction"})
@@ -94,6 +95,7 @@ func TestVRCorrectionHoldsWhileItsFileIsOffline(t *testing.T) {
 // A correction saved while its file is offline is still bound to that file,
 // so new bytes for it later drop the correction.
 func TestVRCorrectionSavedOfflineIsBoundToItsFile(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR offline save"})
@@ -120,6 +122,7 @@ func TestVRCorrectionSavedOfflineIsBoundToItsFile(t *testing.T) {
 // next pass without changing the layout, and new bytes after that drop the
 // correction.
 func TestVRUnknownSourceIsAdoptedByTheDrain(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR adopt source"})
@@ -153,6 +156,7 @@ func TestVRUnknownSourceIsAdoptedByTheDrain(t *testing.T) {
 // renditions with the rendition the rules read, so new bytes for that
 // rendition drop a correction made before the migration.
 func TestVRBackfillBindsMultiRenditionCorrections(t *testing.T) {
+	t.Parallel()
 	dsn := isolatedPostgresDSN(t)
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: dsn})
@@ -202,6 +206,7 @@ func TestVRBackfillBindsMultiRenditionCorrections(t *testing.T) {
 // bytes probed the same way binds to them, so a later probe of those bytes
 // without spherical metadata never replaces the stronger evidence.
 func TestVRUnchangedDecisionRecordsItsNewSource(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR same layout"})
@@ -240,6 +245,7 @@ func TestVRUnchangedDecisionRecordsItsNewSource(t *testing.T) {
 // presentation keeps another rendition, queues the scene, so the drain drops
 // the correction.
 func TestVRRemovingTheCorrectedRenditionDropsTheCorrection(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR removed rendition"})

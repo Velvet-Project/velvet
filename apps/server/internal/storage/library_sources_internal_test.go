@@ -30,6 +30,7 @@ func (rows *stoppedRows) Close() error { rows.closed = true; return nil }
 // A listing of relative locators that stops early
 // fails, so startup never warns about, or converts, only a prefix.
 func TestRelativeSourceLocatorsFailWhenIterationStopsEarly(t *testing.T) {
+	t.Parallel()
 	rows := &stoppedRows{}
 	if relative, err := collectRelativeSourceLocators(rows); err == nil {
 		t.Fatalf("listing that stopped early = %+v; want an error", relative)

@@ -15,6 +15,7 @@ import (
 )
 
 func TestSceneMatchTransferPreviewApplyAndUndo(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := storagetest.Open(t)
 	source := createReconciliationLibrary(t, database, "Source")
@@ -264,6 +265,7 @@ func TestSceneMatchTransferPreviewApplyAndUndo(t *testing.T) {
 }
 
 func TestSceneMatchTransferUndoAfterRefreshProgress(t *testing.T) {
+	t.Parallel()
 	for _, stage := range []string{"scheduled", "completed", "operator edit", "operator removal"} {
 		t.Run(stage, func(t *testing.T) {
 			ctx, database, source, target := createSceneMatchTransferPair(t)
@@ -384,6 +386,7 @@ func TestSceneMatchTransferUndoAfterRefreshProgress(t *testing.T) {
 }
 
 func TestSceneMatchTransferRefreshSurvivesJobRecovery(t *testing.T) {
+	t.Parallel()
 	ctx, database, source, target := createSceneMatchTransferPair(t)
 	provider := createSceneMatchTransferProvider(t, database, target.LibraryID, "stashdb")
 	preview, err := database.PreviewSceneMatchTransfer(ctx, source.LibraryID, target.LibraryID)
@@ -438,6 +441,7 @@ func TestSceneMatchTransferRefreshSurvivesJobRecovery(t *testing.T) {
 }
 
 func TestSceneMatchTransferRejectsDecisionUnderEquivalentProvider(t *testing.T) {
+	t.Parallel()
 	ctx, database, source, target := createSceneMatchTransferPair(t)
 	createSceneMatchTransferProvider(t, database, target.LibraryID, "stashdb")
 	equivalent := createSceneMatchTransferProvider(t, database, target.LibraryID, "custom-stashdb")

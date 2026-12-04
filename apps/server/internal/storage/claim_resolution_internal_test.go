@@ -11,6 +11,7 @@ import (
 // the caller to stop reading at the first claim ranked below the winner, so
 // a long claim history costs neither memory nor further rows.
 func TestSceneTitleChooserStopsAtTheFirstLowerRankedClaim(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	var chooser sceneTitleChooser
 	for index, claim := range []sceneTitleClaim{
@@ -38,6 +39,7 @@ func TestSceneTitleChooserStopsAtTheFirstLowerRankedClaim(t *testing.T) {
 // TMDB is the only provider with an expiry policy; every other
 // provider's claims stay eligible however old they are.
 func TestTMDBIsTheOnlyProviderWithAClaimExpiryPolicy(t *testing.T) {
+	t.Parallel()
 	want := []providerExpiryPolicy{{adapterKind: MetadataProviderAdapterTMDB, pluginID: MetadataTMDBPluginID, retainMonths: 6}}
 	if !reflect.DeepEqual(providerExpiryPolicies, want) {
 		t.Fatalf("provider expiry policies changed: %#v", providerExpiryPolicies)
@@ -53,6 +55,7 @@ func TestTMDBIsTheOnlyProviderWithAClaimExpiryPolicy(t *testing.T) {
 // observation is still eligible, so the cutoff is the start of March rather
 // than a rolled-over 2026-03-03.
 func TestUnexpiredClaimSQLKeepsTheEntityExpiryPredicate(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 8, 31, 12, 0, 0, 0, time.UTC)
 	predicate, arguments := unexpiredClaimSQL(providerExpiryPolicies, "p", "c", now)
 	if predicate != "((p.adapter_kind <> ? AND p.plugin_id <> ?) OR c.observed_at >= ?)" {
@@ -70,6 +73,7 @@ func TestUnexpiredClaimSQLKeepsTheEntityExpiryPredicate(t *testing.T) {
 // policies: entity claims, scene-provider claims and scene titles.
 // Assisted claims have no expiry hook at all, so they never expire.
 func TestEveryTMDBSourcedClaimFamilyAppliesProviderExpiry(t *testing.T) {
+	t.Parallel()
 	for name, policies := range map[string][]providerExpiryPolicy{"entity": entityClaimExpiry,
 		"scene-provider": sceneProviderClaimExpiry, "scene title": sceneTitleClaimExpiry} {
 		if !reflect.DeepEqual(policies, providerExpiryPolicies) {
@@ -84,6 +88,7 @@ func TestEveryTMDBSourcedClaimFamilyAppliesProviderExpiry(t *testing.T) {
 // observations across two years at odd offsets, with and without fractions,
 // at instants around each expiry and across the months either side of it.
 func TestClaimExpiryCutoffInvertsExpiresAt(t *testing.T) {
+	t.Parallel()
 	eligibleBySQL := func(observed, now time.Time) bool {
 		return formatTime(observed) >= tmdbClaimExpiry.cutoff(now).Format(claimObservationSecondLayout)
 	}
@@ -111,6 +116,7 @@ func TestClaimExpiryCutoffInvertsExpiresAt(t *testing.T) {
 // observation never expires earlier, and a later clock never brings an
 // older observation back.
 func TestClaimExpiryOnlyMovesForward(t *testing.T) {
+	t.Parallel()
 	start := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 	previousExpiry, previousCutoff := tmdbClaimExpiry.expiresAt(start), tmdbClaimExpiry.cutoff(start)
 	for instant := start; instant.Before(start.AddDate(4, 0, 0)); instant = instant.Add(9*time.Minute + 250*time.Millisecond) {
@@ -130,6 +136,7 @@ func TestClaimExpiryOnlyMovesForward(t *testing.T) {
 
 // Each scene family keeps its own order.
 func TestSceneClaimFamiliesKeepTheirOwnOrders(t *testing.T) {
+	t.Parallel()
 	for name, got := range map[string]string{
 		"c.authority DESC,c.confidence DESC,p.provider_key,c.field_name,c.id":                                                                       sceneProviderClaimRankOrder,
 		"claim.authority DESC,claim.confidence DESC,claim.created_at DESC,claim.id DESC":                                                            assistedSceneClaimRankOrder,

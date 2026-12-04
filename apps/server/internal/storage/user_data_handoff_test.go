@@ -10,6 +10,7 @@ import (
 )
 
 func TestLegacyUserDataPendingRecognizesSubjectScopedTables(t *testing.T) {
+	t.Parallel()
 	for _, table := range []string{"home_rail_resume", "home_rail_favorites", "scene_resume", "scene_favorites"} {
 		t.Run(table, func(t *testing.T) {
 			ctx := context.Background()
@@ -69,6 +70,7 @@ func TestLegacyUserDataPendingRecognizesSubjectScopedTables(t *testing.T) {
 }
 
 func TestUserDataHandoffFailurePreservesTables(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := testDSN(t)
 	seeded, err := Open(ctx, Config{DSN: dsn})

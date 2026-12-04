@@ -19,6 +19,7 @@ import (
 )
 
 func TestThumbnailRequestsAreIdempotentAndParameterVersioned(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	databasePath := storagetest.DSN(t)
 	database, err := storage.Open(ctx, storage.Config{DSN: databasePath})
@@ -191,6 +192,7 @@ func TestThumbnailRequestsAreIdempotentAndParameterVersioned(t *testing.T) {
 }
 
 func TestRunnableGeneratedAssetJobsCanBeAdmittedByWorkerLane(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -366,6 +368,7 @@ func TestRunnableGeneratedAssetJobsCanBeAdmittedByWorkerLane(t *testing.T) {
 }
 
 func TestSeekAssetsUseVersionedRenditionAndTimelineIdentity(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -513,6 +516,7 @@ func TestSeekAssetsUseVersionedRenditionAndTimelineIdentity(t *testing.T) {
 }
 
 func TestZIPMemberCanBeClaimedAsGeneratedAssetSource(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -571,6 +575,7 @@ func TestZIPMemberCanBeClaimedAsGeneratedAssetSource(t *testing.T) {
 }
 
 func TestThumbnailIdentityIsScopedToItsLibrary(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -614,6 +619,7 @@ func TestThumbnailIdentityIsScopedToItsLibrary(t *testing.T) {
 }
 
 func TestGeneratedAssetBecomesStaleWhenItsLastSourceLocationChangesBytes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -665,6 +671,7 @@ func TestGeneratedAssetBecomesStaleWhenItsLastSourceLocationChangesBytes(t *test
 }
 
 func TestAbandonedGeneratedAssetJobReturnsAssetToPendingWithAttemptHistory(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := storagetest.DSN(t)
 	database, err := storage.Open(ctx, storage.Config{DSN: dsn})
@@ -755,6 +762,7 @@ func TestAbandonedGeneratedAssetJobReturnsAssetToPendingWithAttemptHistory(t *te
 }
 
 func TestOperatorGenerateAndRegenerateLeaveTheBackgroundLane(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {

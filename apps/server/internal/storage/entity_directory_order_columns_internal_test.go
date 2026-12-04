@@ -11,6 +11,7 @@ import (
 // video filter's scene count), not each entity's description and timestamps, which it would read
 // for every entity of the kind and discard.
 func TestTheWholeOrderReadSelectsOnlyWhatTheOrderKeeps(t *testing.T) {
+	t.Parallel()
 	database := &Database{}
 	for _, filters := range []EntityDirectoryFilters{
 		{Sort: "name", Direction: "asc"},

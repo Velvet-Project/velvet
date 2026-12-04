@@ -11,6 +11,7 @@ import (
 // alias match says which alias matched, so a client can show "AKA Corinne"; a cursor walk keeps
 // that order (a reported bug: searching "Corinne" did not find Quill Fenwick, whose alias it is).
 func TestDirectorySearchFindsAliasesAfterNames(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	quinn := fixture.performer(fixture.stashdb, "quinn", "Quill Fenwick", claim{field: "aliases", value: []string{"Q Fenwick", "Corinne"}})
 	corinne := fixture.performer(fixture.theporndb, "corinne", "Corinne")
@@ -61,6 +62,7 @@ func TestDirectorySearchFindsAliasesAfterNames(t *testing.T) {
 // The catalog search finds a performer by an alias too, in each query mode, and says which alias
 // matched; a title match carries none.
 func TestCatalogSearchFindsPerformersByAlias(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	quinn := fixture.performer(fixture.stashdb, "quinn", "Quill Fenwick", claim{field: "aliases", value: []string{"Ann Corinne", "Corinne"}})
 	corinne := fixture.performer(fixture.theporndb, "corinne", "Corinne")
@@ -88,6 +90,7 @@ func TestCatalogSearchFindsPerformersByAlias(t *testing.T) {
 // directory read would leave its budget, so they match names only, as they did before aliases were
 // searchable. Three characters cost 30 to 55 ms there.
 func TestShortSearchesMatchNamesOnly(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	quinn := fixture.performer(fixture.stashdb, "quinn", "Quill Fenwick", claim{field: "aliases", value: []string{"Corinne"}})
 	corinne := fixture.performer(fixture.theporndb, "corinne", "Corinne")
@@ -129,6 +132,7 @@ func TestShortSearchesMatchNamesOnly(t *testing.T) {
 
 // The entity list's search says which alias an alias-only match matched, as the directory does.
 func TestTheEntityListSaysWhichAliasMatched(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	quinn := fixture.performer(fixture.stashdb, "quinn", "Quill Fenwick", claim{field: "aliases", value: []string{"Corinne"}})
 	page, err := fixture.database.ListCatalogEntitiesPage(fixture.ctx, storage.ListCatalogEntitiesPageParams{LibraryID: fixture.library.ID,

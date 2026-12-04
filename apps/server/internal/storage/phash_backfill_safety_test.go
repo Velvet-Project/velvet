@@ -680,6 +680,7 @@ func TestDeferredPHashSaysWhenItIsNextTried(t *testing.T) {
 }
 
 func TestPostgresPacedDiscoveryDispatchIsSerialized(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := isolatedPostgresDSN(t)
 	open := func() *storage.Database {

@@ -209,6 +209,7 @@ func createVRTag(t *testing.T, database *storage.Database, libraryID, name strin
 }
 
 func TestVRLibrarySourceAndTagRules(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR rules"})
@@ -409,6 +410,7 @@ func setVRLibrary(t *testing.T, database *storage.Database, source storage.Libra
 }
 
 func TestVRReclassificationDryRunApplyAndIdempotency(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR backlog"})
@@ -591,6 +593,7 @@ func resetToLegacyFlat(t *testing.T, database *storage.Database, scanned vrScann
 // An apply leaves an active playback session as it is: the session keeps the
 // layout it was planned with, and new sessions read the new one.
 func TestVRReclassificationKeepsActivePlaybackSessions(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR playback"})
@@ -709,6 +712,7 @@ func TestVRApplyYieldsToProbedEvidenceCommittedMeanwhile(t *testing.T) {
 // A refresh of a reviewed presentation (a path scan, or a changed file)
 // keeps the reviewed layout and the review, even with VR library evidence.
 func TestVRRefreshKeepsAReviewedPresentation(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR refresh"})
@@ -748,6 +752,7 @@ func TestVRRefreshKeepsAReviewedPresentation(t *testing.T) {
 // Merging a tag into a VR tag, and unmerging it, re-evaluates the scenes
 // the merge moved.
 func TestVRTagMergeAndUnmergeReevaluateScenes(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR merge"})

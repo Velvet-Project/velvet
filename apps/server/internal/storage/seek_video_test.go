@@ -102,6 +102,7 @@ func seekVideoIdentity(t *testing.T, asset storage.GeneratedAsset) map[string]an
 // A seek video is a full-length, one-eye, small video whose
 // geometry the server chooses from the presentation.
 func TestSeekVideoIdentityKeepsTheLeftEyeOfVRAndShrinksFlat(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	_, vrBlob, vrRendition := fixture.addVideo(t, "vr_180_sbs.mp4", 'a', vrInspection("side_by_side"))
@@ -140,6 +141,7 @@ func TestSeekVideoIdentityKeepsTheLeftEyeOfVRAndShrinksFlat(t *testing.T) {
 }
 
 func TestSeekVideoEyeFollowsLayoutAndEyeOrder(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct{ layout, order, eye string }{
 		{"side_by_side", "left_first", storage.SeekVideoEyeLeftHalf},
 		{"side_by_side", "unspecified", storage.SeekVideoEyeLeftHalf},
@@ -156,6 +158,7 @@ func TestSeekVideoEyeFollowsLayoutAndEyeOrder(t *testing.T) {
 
 // The walk asks for VR seek videos first; flat ones come on demand.
 func TestSeekVideoWalkListsOnlyVRRenditionsStillWithoutOne(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	_, vrBlob, vrRendition := fixture.addVideo(t, "vr_180_sbs.mp4", 'a', vrInspection("side_by_side"))
@@ -179,6 +182,7 @@ func TestSeekVideoWalkListsOnlyVRRenditionsStillWithoutOne(t *testing.T) {
 // Seek video jobs wait in their own lane, never in the lane of
 // covers, previews and captions, and never ahead of interactive work.
 func TestSeekVideoJobsRunInTheirOwnBackgroundLane(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	_, blob, rendition := fixture.addVideo(t, "vr_180_sbs.mp4", 'a', vrInspection("side_by_side"))
@@ -217,6 +221,7 @@ func TestSeekVideoJobsRunInTheirOwnBackgroundLane(t *testing.T) {
 // "Latest Releases" needs scenes ordered by release date, not
 // by when they were added.
 func TestScenePageSortsByResolvedReleaseDate(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	older, _, _ := fixture.addVideo(t, "older.mp4", 'a', flatInspection())
@@ -262,6 +267,7 @@ func TestScenePageSortsByResolvedReleaseDate(t *testing.T) {
 // Browse pages carry each scene's projections, so
 // DeoVR can leave out a cubemap scene instead of listing a dead link.
 func TestScenePagesCarryPresentationProjections(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	vr, _, _ := fixture.addVideo(t, "vr_180_sbs.mp4", 'a', vrInspection("side_by_side"))
@@ -293,6 +299,7 @@ func TestScenePagesCarryPresentationProjections(t *testing.T) {
 // A scene's renditions carry the nominal frame rate
 // beside the average, so DeoVR fits H.264 at the rate frames really arrive.
 func TestRenditionsCarryTheNominalFrameRate(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	inspection := vrInspection("side_by_side")

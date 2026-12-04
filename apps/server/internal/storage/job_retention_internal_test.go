@@ -8,6 +8,7 @@ import (
 )
 
 func TestPruneFinishedJobsKeepsUnfinishedRecentAndClaimedJobs(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, Config{DSN: testDSN(t)})
 	if err != nil {
@@ -89,6 +90,7 @@ func TestPruneFinishedJobsKeepsUnfinishedRecentAndClaimedJobs(t *testing.T) {
 }
 
 func TestPruneMetadataProviderRunEventsKeepsAdministrativeHistory(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, Config{DSN: testDSN(t)})
 	if err != nil {
@@ -137,6 +139,7 @@ func TestPruneMetadataProviderRunEventsKeepsAdministrativeHistory(t *testing.T) 
 }
 
 func TestPruneSupersededGeneratedAssetsRetiresOnlyReplacedGeneratorWork(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, Config{DSN: testDSN(t)})
 	if err != nil {

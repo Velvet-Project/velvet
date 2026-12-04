@@ -207,6 +207,7 @@ func requireCancelledJob(t *testing.T, label string, job storage.Job, code, mess
 }
 
 func TestGeneratedAssetReprioritizeCancelsQueuedJob(t *testing.T) {
+	t.Parallel()
 	withAssetTransitionDatabase(t, func(t *testing.T, fixture assetTransitionFixture) {
 		for _, path := range []string{"request", "regenerate", "thumbnail"} {
 			t.Run(path, func(t *testing.T) {
@@ -290,6 +291,7 @@ func TestGeneratedAssetReprioritizeCancelsQueuedJob(t *testing.T) {
 }
 
 func TestGeneratedAssetSupersessionCancelsQueuedBackgroundJobs(t *testing.T) {
+	t.Parallel()
 	withAssetTransitionDatabase(t, func(t *testing.T, fixture assetTransitionFixture) {
 		first, firstJob := fixture.mustPreview(t, "background-first", 10_000, false)
 		second, secondJob := fixture.mustPreview(t, "background-second", 12_000, false)
@@ -361,6 +363,7 @@ func (fixture assetTransitionFixture) claimAndFail(t *testing.T, asset storage.G
 }
 
 func TestGeneratedAssetRetryRequiresTheCurrentLease(t *testing.T) {
+	t.Parallel()
 	withAssetTransitionDatabase(t, func(t *testing.T, fixture assetTransitionFixture) {
 		asset, job := fixture.claimFailedPreview(t, "retry", "worker-a", 10_000)
 		running := fixture.job(t, job.ID)
@@ -432,6 +435,7 @@ func TestGeneratedAssetRetryRequiresTheCurrentLease(t *testing.T) {
 }
 
 func TestGeneratedAssetRetryAfterLeaseReplacement(t *testing.T) {
+	t.Parallel()
 	withAssetTransitionDatabase(t, func(t *testing.T, fixture assetTransitionFixture) {
 		asset, job := fixture.claimFailedPreview(t, "replaced", "worker-a", 10_000)
 		fixture.expireLease(t, job.ID)
@@ -489,6 +493,7 @@ func TestGeneratedAssetRetryAfterLeaseReplacement(t *testing.T) {
 // the requeued job, or wins against a claim that finds the lease still live.
 // The event log stays strictly sequenced either way.
 func TestGeneratedAssetRetryRacesAReplacementClaim(t *testing.T) {
+	t.Parallel()
 	withAssetTransitionDatabase(t, func(t *testing.T, fixture assetTransitionFixture) {
 		for round := range 5 {
 			asset, job := fixture.claimFailedPreview(t, "race-"+strconv.Itoa(round), "worker-a",
@@ -534,6 +539,7 @@ func TestGeneratedAssetRetryRacesAReplacementClaim(t *testing.T) {
 }
 
 func TestGeneratedAssetTransitionFailureRollsBackJobAssetAndEvents(t *testing.T) {
+	t.Parallel()
 	withAssetTransitionDatabase(t, func(t *testing.T, fixture assetTransitionFixture) {
 		t.Run("supersession", func(t *testing.T) {
 			asset, job := fixture.mustPreview(t, "rollback-supersede", 10_000, false)

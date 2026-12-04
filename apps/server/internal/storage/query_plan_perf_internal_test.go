@@ -17,6 +17,7 @@ import (
 // VELVET_PERF_PLANS=1 and asserts nothing beyond successful execution.
 // VELVET_PERF_SCENES scales the fixture (default 20000).
 func TestQueryPlanEvidence(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("VELVET_PERF_PLANS") != "1" {
 		t.Skip("set VELVET_PERF_PLANS=1 to print query-plan evidence")
 	}
@@ -229,6 +230,7 @@ func reportQueryPlanEvidence(t *testing.T, ctx context.Context, database *Databa
 // full-summary ordering the browse query used before page keys were selected
 // first.
 func TestScenePageKeysMatchFullSummaryOrdering(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {
@@ -308,6 +310,7 @@ func TestScenePageKeysMatchFullSummaryOrdering(t *testing.T) {
 // source-artwork query with the earlier scan of every gallery item, including
 // multi-gallery ties, empty galleries and entities without galleries.
 func TestEntitySourceImageWinnerMatchesEveryItemScan(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {
@@ -387,6 +390,7 @@ func TestEntitySourceImageWinnerMatchesEveryItemScan(t *testing.T) {
 // many settled historical failures. The bound form is explained as a generic
 // plan, which is what a cached prepared statement settles on.
 func TestTerminalAssetRecoveryPlanEvidence(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("VELVET_PERF_PLANS") != "1" {
 		t.Skip("set VELVET_PERF_PLANS=1 to print query-plan evidence")
 	}

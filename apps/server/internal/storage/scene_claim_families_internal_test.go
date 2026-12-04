@@ -58,6 +58,7 @@ func (conn countingConn) PrepareContext(ctx context.Context, query string) (driv
 // number of statements a browse page or summary page issues does not grow with
 // the number of scenes on it.
 func TestSceneBrowseResolvesClaimsInBulkPerPage(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	path := testDSN(t)
 	database, err := Open(ctx, Config{DSN: path})

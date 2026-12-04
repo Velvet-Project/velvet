@@ -41,6 +41,7 @@ func stayedIDs(t *testing.T, err error) (stayed, moved []string) {
 // Move ID and not-same are both refused on its card, nothing changes, and the card stays to
 // explain it.
 func TestAProviderIDThatStaysRefusesMoveIDAndNotSame(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name string
 		// late gives the profile only after the card is written: the move is derived again when
@@ -88,6 +89,7 @@ func TestAProviderIDThatStaysRefusesMoveIDAndNotSame(t *testing.T) {
 // A card with two IDs is decided per ID: Move ID moves the one its profile lets go and answers
 // that the other stayed, which stays on the pending card.
 func TestMoveIDMovesOnlyTheIDsThatDoNotStay(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	provider, err := f.database.CreateMetadataProvider(f.ctx, CreateMetadataProviderParams{LibraryID: defaultLibraryID,
 		Key: "fansdb", Name: "fansdb", Version: "1",

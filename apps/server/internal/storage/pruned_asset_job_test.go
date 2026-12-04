@@ -13,6 +13,7 @@ import (
 )
 
 func TestRequestingAnAssetWhoseFinishedJobWasPrunedSucceeds(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {

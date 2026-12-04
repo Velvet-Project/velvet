@@ -58,6 +58,7 @@ func recordSourceDisabled(t *testing.T, fixture seekVideoFixture, asset, job str
 // administrator disabled (no reason recorded) resumes when the source is
 // enabled again: a clip, which no repair walk revisits, is queued again.
 func TestAManuallyDisabledSourceResumesItsWaitingAssets(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	legacy := enabledLegacySource(t, fixture, "1")
@@ -86,6 +87,7 @@ func TestAManuallyDisabledSourceResumesItsWaitingAssets(t *testing.T) {
 // for it but before the refusal is recorded. The asset must not be left
 // failed as source_disabled on an enabled source with no job.
 func TestAnEnableBetweenARefusalAndItsRecordLosesNothing(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	legacy := newLegacySource(t, fixture, "2")

@@ -13,6 +13,7 @@ import (
 // spent no attempt by waiting, so it is resumed with its counters as they
 // were, whether the source is enabled with an absolute locator or converted.
 func TestAReopenResumesWaitsWithTheirAttempts(t *testing.T) {
+	t.Parallel()
 	for _, path := range []string{"enable", "conversion"} {
 		t.Run(path, func(t *testing.T) {
 			ctx := context.Background()

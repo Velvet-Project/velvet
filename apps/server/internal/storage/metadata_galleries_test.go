@@ -10,6 +10,7 @@ import (
 )
 
 func TestImportsProviderGalleriesForGalleryFeedsStashBoxAndWebsitePlugins(t *testing.T) {
+	t.Parallel()
 	for name, want := range map[string]struct {
 		provider storage.MetadataProvider
 		imports  bool
@@ -31,6 +32,7 @@ func TestImportsProviderGalleriesForGalleryFeedsStashBoxAndWebsitePlugins(t *tes
 }
 
 func TestProviderGalleryExistsAfterAWebsiteProviderImportsIt(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{

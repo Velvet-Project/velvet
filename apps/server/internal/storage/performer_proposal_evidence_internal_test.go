@@ -73,6 +73,7 @@ func profileOf(t *testing.T, side PerformerProposalSide, externalID string) Perf
 // A record holding two StashDB people lists each person by its own fetch: the owner
 // could not judge a split from the combined record alone.
 func TestASplitItemShowsEachStashDBPersonsOwnProfileAndScenes(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "RU")
 	fixture.providerID("theporndb", "t1", "")
@@ -148,6 +149,7 @@ func TestASplitItemShowsEachStashDBPersonsOwnProfileAndScenes(t *testing.T) {
 
 // A pair's evidence is the scenes both records are on, with whom each provider credits there.
 func TestAPairItemShowsTheScenesBothRecordsAreOn(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	other := "p-other"
@@ -185,6 +187,7 @@ func TestAPairItemShowsTheScenesBothRecordsAreOn(t *testing.T) {
 }
 
 func TestPerformerProposalMeasurementsAndNumbers(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		fields map[string]string
 		want   string
@@ -210,6 +213,7 @@ func TestPerformerProposalMeasurementsAndNumbers(t *testing.T) {
 // its newest claim, attributed as the split attributes it (the list once read the
 // record's whole scene and claim history to keep a dozen scenes and one claim per field).
 func TestASplitItemShowsTwelveScenesAndEachIDsNewestClaims(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	fixture.providerID("stashdb", "s2", "")
@@ -259,6 +263,7 @@ func TestASplitItemShowsTwelveScenesAndEachIDsNewestClaims(t *testing.T) {
 // Nothing of another library describes an item: not its records, scenes,
 // studios or credits, even where a scene of it links the item's record.
 func TestAProposalItemShowsOnlyItsLibrarysRecordsAndScenes(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	other := "lib-other"
 	fixture.sql(`INSERT INTO libraries (id,name,name_key,created_at,updated_at) VALUES (?,?,?,?,?)`, other, "Other", "other",
@@ -324,6 +329,7 @@ func TestAProposalItemShowsOnlyItsLibrarysRecordsAndScenes(t *testing.T) {
 // people, made the pair unmergeable and filled its StashDB column). The people may be named by the
 // scene's cast or by its links; in the record's own library either holds the pair back.
 func TestANameOnlyPairIgnoresStashDBPeopleOnAnotherLibrarysScene(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name, library string
 		cast, linked  bool
@@ -376,6 +382,7 @@ func TestANameOnlyPairIgnoresStashDBPeopleOnAnotherLibrarysScene(t *testing.T) {
 
 // The SQL reads match a provider ID as Go does.
 func TestPerformerIDProviderSQLMatchesPerformerIDProvider(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	for _, namespace := range []string{"stashdb", "stash-box:stashdb.org:performer", "stash-box:stashdb.org:", "theporndb",
 		"stash-box:theporndb.net:performer", "stash-box:theporndb.com:scene", "stash-box:pmvstash.org:performer",
@@ -395,6 +402,7 @@ func TestPerformerIDProviderSQLMatchesPerformerIDProvider(t *testing.T) {
 // and profiles were read on other connections before the scenes' transaction began). With no idle
 // connections kept, each connection the request used is closed once it is done with it.
 func TestAProposalListReadsOnOneConnection(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	fixture.providerID("stashdb", "s2", "")

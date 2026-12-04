@@ -136,6 +136,7 @@ func TestVRScanBatchDuringAnApplyNeitherWaitsNorDeadlocks(t *testing.T) {
 // A scan batch and inspections of the same files, in opposite orders, never
 // deadlock: neither locks presentations, and queuing takes no shared lock.
 func TestVRScannerAndInspectionDoNotDeadlock(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR scan and inspection"})
@@ -328,6 +329,7 @@ func TestVRDrainYieldsToAnApply(t *testing.T) {
 // Linking a VR tag only queues the scene; the drain changes the layout and
 // the label.
 func TestVRTagApplyQueuesAndTheDrainChangesTheLayout(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR tag queue"})
@@ -495,6 +497,7 @@ func expectationFor(t *testing.T, database *storage.Database, presentationID str
 // the filename for the same bytes, a stale request is refused, a reset after
 // renaming the file runs detection again, and new bytes drop the correction.
 func TestVRAdministratorProjectionCorrection(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR correction"})
@@ -597,6 +600,7 @@ func TestVRAdministratorProjectionCorrection(t *testing.T) {
 // the evidence, its confidence, the review) changes the revision, and a set,
 // reset, or review naming an older revision is refused.
 func TestVRStaleRevisionIsRefused(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR revision"})
@@ -688,6 +692,7 @@ func assertDefaultRendering(t *testing.T, name string, presentation storage.Pres
 // metadata for the new layout (eye regions, lens), also when the
 // presentation came from an operator's graph with its own rendering.
 func TestVROverrideThenGraphReadIsValid(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR override rendering"})
@@ -785,6 +790,7 @@ func TestVROverrideThenGraphReadIsValid(t *testing.T) {
 // Adopting a file into an operator-authored flat graph never stores VR
 // evidence the flat layout does not have.
 func TestVRAdoptionNeverStoresEvidenceForAnotherLayout(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR adoption"})

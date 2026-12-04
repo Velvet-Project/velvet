@@ -13,6 +13,7 @@ import (
 // single-pass gate need not probe the file again; another
 // asset type's claim does not read them.
 func TestASpriteClaimCarriesItsSourcesInspection(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Sprite inspection")
@@ -58,6 +59,7 @@ func TestASpriteClaimCarriesItsSourcesInspection(t *testing.T) {
 // TestASpriteClaimReadsOnlyItsOwnBlobsInspection: with two inspected files,
 // each sprite's claim carries its own blob's codec, never the other's.
 func TestASpriteClaimReadsOnlyItsOwnBlobsInspection(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Sprite inspection per blob")

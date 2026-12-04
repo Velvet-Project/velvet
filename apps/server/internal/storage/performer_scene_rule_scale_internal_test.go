@@ -9,6 +9,7 @@ import (
 )
 
 func TestTargetedPerformerSceneCastAtLibraryScale(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("VELVET_IDENTITY_QUERY_SCALE") != "1" {
 		t.Skip("set VELVET_IDENTITY_QUERY_SCALE=1 for the targeted cast query rehearsal")
 	}

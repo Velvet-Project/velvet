@@ -14,6 +14,7 @@ import (
 // evidence: only the observation time Core stamped on receipt orders claims
 // and expires TMDB claims.
 func TestPluginSuppliedTimesNeverDriveClaimRecency(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	entity, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{

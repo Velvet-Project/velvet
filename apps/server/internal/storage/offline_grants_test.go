@@ -25,14 +25,17 @@ func openGrantDatabase(t *testing.T) *storage.Database {
 }
 
 func TestOfflineGrantsRecordReplaceRevokeAndExpire(t *testing.T) {
+	t.Parallel()
 	assertOfflineGrantLifecycle(t, storagetest.Open(t))
 }
 
 func TestOfflineGrantRevocationsStayBounded(t *testing.T) {
+	t.Parallel()
 	assertOfflineGrantRevocationsStayBounded(t, storagetest.Open(t))
 }
 
 func TestConcurrentOfflineGrantIssueKeepsOneGrantAndTheInstallationLimit(t *testing.T) {
+	t.Parallel()
 	assertConcurrentOfflineGrantIssue(t, storagetest.Open(t))
 }
 
@@ -276,6 +279,7 @@ func assertConcurrentOfflineGrantIssue(t *testing.T, database *storage.Database)
 }
 
 func TestClientDownloadReservationExpiryFollowsTheDownloadAuthorization(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := storagetest.Open(t)
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Reservations"})
@@ -304,6 +308,7 @@ func TestClientDownloadReservationExpiryFollowsTheDownloadAuthorization(t *testi
 }
 
 func TestOfflineGrantRevocationCoversReplacedGrantsAcrossClockSteps(t *testing.T) {
+	t.Parallel()
 	assertOfflineGrantRevocationCoversReplacedGrants(t, storagetest.Open(t))
 }
 
@@ -347,6 +352,7 @@ func assertOfflineGrantRevocationCoversReplacedGrants(t *testing.T, database *st
 }
 
 func TestOfflineGrantScopeRevocationCoversSeriesWithoutACurrentGrant(t *testing.T) {
+	t.Parallel()
 	assertScopeRevocationCoversSeriesWithoutACurrentGrant(t, storagetest.Open(t))
 }
 
@@ -374,6 +380,7 @@ func assertScopeRevocationCoversSeriesWithoutACurrentGrant(t *testing.T, databas
 }
 
 func TestOfflineGrantRevocationSurvivesARenditionKeyCollision(t *testing.T) {
+	t.Parallel()
 	assertRevocationSurvivesARenditionKeyCollision(t, storagetest.Open(t))
 }
 

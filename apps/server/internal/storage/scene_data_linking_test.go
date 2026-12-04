@@ -182,6 +182,7 @@ func sortedLinkIDs(ids ...string) []string {
 // A provider studio that differs from the scene's studio is held for
 // Match Review as "provider says X, scene has Y", and the scene keeps Y.
 func TestSceneStudioConflictAwaitsMatchReviewAndRemembersKeep(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "studio-conflict-keep", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		manual := fixture.entity(t, storage.CatalogEntityStudio, "Operator Studio")
@@ -256,6 +257,7 @@ func TestSceneStudioConflictAwaitsMatchReviewAndRemembersKeep(t *testing.T) {
 }
 
 func TestSceneStudioConflictReplaceLinksTheProviderStudio(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "studio-conflict-replace", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		manual := fixture.entity(t, storage.CatalogEntityStudio, "Operator Studio")
@@ -303,6 +305,7 @@ func TestSceneStudioConflictReplaceLinksTheProviderStudio(t *testing.T) {
 }
 
 func TestSceneStudioConflictReplaceLinksAnExistingStudioByName(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "studio-conflict-replace-existing", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		manual := fixture.entity(t, storage.CatalogEntityStudio, "Operator Studio")
@@ -328,6 +331,7 @@ func TestSceneStudioConflictReplaceLinksAnExistingStudioByName(t *testing.T) {
 // A studio with URLs but no website match falls back to one exact name
 // or local AKA match before a new studio is created.
 func TestSceneStudioWithoutWebsiteMatchFallsBackToItsName(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "studio-name-fallback", 3, func(t *testing.T, fixture sceneLinkingFixture) {
 		byName := fixture.entity(t, storage.CatalogEntityStudio, "Same Label")
 		fixture.apply(t, fixture.scenes[0].ID, studioClaim(`{"id":"same","name":"Same Label","urls":[{"url":"https://differentlabel.com"}]}`))
@@ -364,6 +368,7 @@ func TestSceneStudioWithoutWebsiteMatchFallsBackToItsName(t *testing.T) {
 }
 
 func TestSceneStudioNameTieAwaitsMatchReview(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "studio-name-tie", 4, func(t *testing.T, fixture sceneLinkingFixture) {
 		first := fixture.entity(t, storage.CatalogEntityStudio, "Duplicate")
 		second := fixture.entity(t, storage.CatalogEntityStudio, "duplicate")
@@ -449,6 +454,7 @@ func TestSceneStudioNameTieAwaitsMatchReview(t *testing.T) {
 // A studio a Stash import linked under stash-box:<endpoint host>:studio
 // counts as linked for the provider on that endpoint.
 func TestSceneStudioImportedStashBoxAliasCountsAsLinked(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "studio-imported-alias", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		imported := fixture.entity(t, storage.CatalogEntityStudio, "Imported Name",
 			storage.CreateCatalogEntityAliasParams{Namespace: "stash-box:stash.example:studio", ExternalID: "remote-studio"})
@@ -478,6 +484,7 @@ func TestSceneStudioImportedStashBoxAliasCountsAsLinked(t *testing.T) {
 }
 
 func TestSceneStudioImportedAliasOfAnotherEndpointDoesNotCount(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "studio-imported-other-host", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		fixture.entity(t, storage.CatalogEntityStudio, "Imported Elsewhere",
 			storage.CreateCatalogEntityAliasParams{Namespace: "stash-box:other.example:studio", ExternalID: "remote-studio"})
@@ -492,6 +499,7 @@ func TestSceneStudioImportedAliasOfAnotherEndpointDoesNotCount(t *testing.T) {
 
 // Performers match on local AKAs too, and a tie awaits Match Review.
 func TestScenePerformerMatchesALocalAKA(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "performer-aka", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		jane := fixture.entity(t, storage.CatalogEntityPerformer, "Jane Doe")
 		fixture.aka(t, jane, "Janie", "J. Doe")
@@ -512,6 +520,7 @@ func TestScenePerformerMatchesALocalAKA(t *testing.T) {
 }
 
 func TestScenePerformerAKAFromProviderClaimsMatches(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "performer-aka-claim", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		profile, err := fixture.database.CreateMetadataProvider(fixture.ctx, storage.CreateMetadataProviderParams{
 			LibraryID: fixture.library.ID, Key: "profiles", Name: "Profiles", Version: "1", AllowedFields: []string{"aliases"}})
@@ -534,6 +543,7 @@ func TestScenePerformerAKAFromProviderClaimsMatches(t *testing.T) {
 }
 
 func TestScenePerformerNameTieAwaitsMatchReview(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "performer-tie", 3, func(t *testing.T, fixture sceneLinkingFixture) {
 		alex := fixture.entity(t, storage.CatalogEntityPerformer, "Alex")
 		alexandra := fixture.entity(t, storage.CatalogEntityPerformer, "Alexandra")
@@ -578,6 +588,7 @@ func TestScenePerformerNameTieAwaitsMatchReview(t *testing.T) {
 }
 
 func TestScenePerformerTieUnmatchedIsRemembered(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "performer-tie-unmatched", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		for range 2 {
 			fixture.entity(t, storage.CatalogEntityPerformer, "Twin")
@@ -601,6 +612,7 @@ func TestScenePerformerTieUnmatchedIsRemembered(t *testing.T) {
 
 // Tags stay exact-name only: no AKA matching and no Match Review for a tie.
 func TestSceneTagsStayExactNameOnly(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "tags-exact", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		bondage := fixture.entity(t, storage.CatalogEntityTag, "Bondage")
 		fixture.aka(t, bondage, "BDSM")
@@ -628,6 +640,7 @@ func TestSceneTagsStayExactNameOnly(t *testing.T) {
 // Accepting a scene candidate queues the run that applies its claims,
 // whether or not the provider pulls galleries.
 func TestAcceptingASceneCandidateQueuesItsApplyRun(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "scene-candidate-apply", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		provider, err := fixture.database.UpdateMetadataProviderPolicy(fixture.ctx, fixture.provider.ID,
 			storage.UpdateMetadataProviderPolicyParams{OutboundEnabled: true, RefreshIntervalHours: 168,

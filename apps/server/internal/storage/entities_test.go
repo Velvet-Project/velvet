@@ -15,6 +15,7 @@ import (
 )
 
 func TestEntityDirectoryFiltersUseResolvedProfileValues(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -87,6 +88,7 @@ func TestEntityDirectoryFiltersUseResolvedProfileValues(t *testing.T) {
 }
 
 func TestCatalogChangeGenerationAdvancesOnEveryEntityMutation(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	generation, err := database.CatalogChangeGeneration(ctx)
@@ -154,6 +156,7 @@ func TestCatalogChangeGenerationAdvancesOnEveryEntityMutation(t *testing.T) {
 }
 
 func TestCatalogEntitiesHierarchyRelationshipsMarkersAndMerge(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 2)
 	ctx := context.Background()
 
@@ -293,6 +296,7 @@ func TestCatalogEntitiesHierarchyRelationshipsMarkersAndMerge(t *testing.T) {
 }
 
 func TestStudioMergeByEvidenceKeepsBothProvidersAndRejectsDifferentSites(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 2)
 	ctx := context.Background()
 	create := func(name, namespace, id, site string) storage.CatalogEntity {
@@ -342,6 +346,7 @@ func TestStudioMergeByEvidenceKeepsBothProvidersAndRejectsDifferentSites(t *test
 }
 
 func TestCatalogEntityRejectsCrossLibraryCyclesKindsAndInvalidMarkerRanges(t *testing.T) {
+	t.Parallel()
 	database, firstLibrary, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	secondLibrary, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Other entity catalog"})
@@ -403,6 +408,7 @@ func TestCatalogEntityRejectsCrossLibraryCyclesKindsAndInvalidMarkerRanges(t *te
 }
 
 func TestCatalogEntityDeepHierarchyStaysNavigableAndReferencedNodesCannotBeDeleted(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	var parent storage.CatalogEntity
@@ -442,6 +448,7 @@ func TestCatalogEntityDeepHierarchyStaysNavigableAndReferencedNodesCannotBeDelet
 }
 
 func TestCatalogEntityAndMarkerPagesAreBoundedAndStable(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	for index := range 5 {
@@ -492,6 +499,7 @@ func TestCatalogEntityAndMarkerPagesAreBoundedAndStable(t *testing.T) {
 }
 
 func TestCatalogEntityAndMarkerBulkCRUDIsAtomic(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	created, err := database.BulkCreateCatalogEntities(ctx, []storage.CreateCatalogEntityParams{
@@ -563,6 +571,7 @@ func TestCatalogEntityAndMarkerBulkCRUDIsAtomic(t *testing.T) {
 }
 
 func TestCatalogEntityGraphCollectionsAreBoundedWithTotalCounts(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	aliases := make([]storage.CreateCatalogEntityAliasParams, 205)
@@ -597,6 +606,7 @@ func TestCatalogEntityGraphCollectionsAreBoundedWithTotalCounts(t *testing.T) {
 }
 
 func TestCatalogEntityMergeCanBeSeparated(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 2)
 	ctx := context.Background()
 	destination, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{

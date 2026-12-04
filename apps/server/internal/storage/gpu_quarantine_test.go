@@ -19,6 +19,7 @@ import (
 // and audits every decision with the file it applied to: allow GPU releases
 // the file until it stalls again, keep on CPU holds it.
 func TestPostgresGPUQuarantineRecordsListsAndAuditsDecisions(t *testing.T) {
+	t.Parallel()
 	database, _, blobID, _ := sceneOpenFixture(t)
 	ctx := context.Background()
 	at := time.Date(2026, 11, 19, 9, 30, 0, 0, time.UTC)
@@ -150,6 +151,7 @@ func TestPostgresGPUQuarantineRecordsListsAndAuditsDecisions(t *testing.T) {
 // CPU is not touched) and stay so until an administrator decides. Every
 // write returns the rows it left, which the list in memory takes.
 func TestPostgresGPUFailingFilesWaitForAnAdministrator(t *testing.T) {
+	t.Parallel()
 	database, _, blobID, _ := sceneOpenFixture(t)
 	ctx := context.Background()
 	stall := hardwarestall.FileStall{BlobID: blobID, Operation: hardwarestall.OperationPreview,
@@ -240,6 +242,7 @@ func quarantineBlobs(t *testing.T, database *storage.Database, count int) []stri
 // GPU was failing, kept on CPU; newest stall first; ties by blob), and the
 // decision filter narrows it.
 func TestPostgresGPUQuarantinePagesEveryFileOnceInOrder(t *testing.T) {
+	t.Parallel()
 	database := storagetest.Open(t)
 	ctx := context.Background()
 	blobs := quarantineBlobs(t, database, 9)
@@ -324,6 +327,7 @@ func TestPostgresGPUQuarantinePagesEveryFileOnceInOrder(t *testing.T) {
 // coalesced from several stalls adds all of them and keeps the first
 // stall's time.
 func TestPostgresCoalescedStallWritesCountEveryStall(t *testing.T) {
+	t.Parallel()
 	database, _, blobID, _ := sceneOpenFixture(t)
 	ctx := context.Background()
 	first, last := time.Date(2026, 11, 19, 9, 0, 0, 0, time.UTC), time.Date(2026, 11, 19, 9, 5, 0, 0, time.UTC)
@@ -347,6 +351,7 @@ func TestPostgresCoalescedStallWritesCountEveryStall(t *testing.T) {
 // TestPostgresAStallOfARemovedFileIsGone: a stall of a blob the catalog no
 // longer holds is hardwarestall.ErrFileGone, so the writer drops it.
 func TestPostgresAStallOfARemovedFileIsGone(t *testing.T) {
+	t.Parallel()
 	database := storagetest.Open(t)
 	_, err := database.RecordGPUFileStall(context.Background(), hardwarestall.FileStall{BlobID: "no-such-blob",
 		Operation: hardwarestall.OperationPreview, Device: "cuda:0", At: time.Now(), Revision: 1})
@@ -359,6 +364,7 @@ func TestPostgresAStallOfARemovedFileIsGone(t *testing.T) {
 // for a reason retrying cannot change is hardwarestall.ErrPermanent, so the
 // writer stops retrying that file.
 func TestPostgresAPermanentStallRefusalIsMarked(t *testing.T) {
+	t.Parallel()
 	database, _, blobID, _ := sceneOpenFixture(t)
 	// PostgreSQL text cannot hold a NUL byte: a data exception (22021).
 	_, err := database.RecordGPUFileStall(context.Background(), hardwarestall.FileStall{BlobID: blobID,

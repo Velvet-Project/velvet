@@ -7,6 +7,7 @@ import "testing"
 // The role is a pure function of the provider and the gallery identity, so
 // no database is involved.
 func TestProviderGalleryContentRoleCharacterization(t *testing.T) {
+	t.Parallel()
 	plugin := func(pluginID string) MetadataProvider {
 		return MetadataProvider{Adapter: MetadataProviderAdapterPlugin, PluginID: pluginID}
 	}

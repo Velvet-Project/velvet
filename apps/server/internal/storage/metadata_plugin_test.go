@@ -9,6 +9,7 @@ import (
 )
 
 func TestPluginBackedMetadataProviderNamesItsPluginAndBuiltInsCannot(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	params := storage.CreateMetadataProviderParams{LibraryID: library.ID, Key: "fixture", Name: "Fixture", Version: "1",
@@ -41,6 +42,7 @@ func TestPluginBackedMetadataProviderNamesItsPluginAndBuiltInsCannot(t *testing.
 }
 
 func TestTimestampTradeConnectsForEveryLibraryThroughItsPlugin(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	first, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "First"})
@@ -73,6 +75,7 @@ func TestTimestampTradeConnectsForEveryLibraryThroughItsPlugin(t *testing.T) {
 }
 
 func TestRetiredAdapterNamesCreateTheirPluginBackedProviders(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	for adapter, pluginID := range map[string]string{

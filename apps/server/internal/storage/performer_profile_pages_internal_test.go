@@ -6,6 +6,7 @@ import "testing"
 // because both listed IAFD's homepage). Each recognized site has its performer page and pages of
 // it that are not one performer's: the homepage, a search, a listing.
 func TestOnlyAPerformersOwnPageCorroborates(t *testing.T) {
+	t.Parallel()
 	for _, item := range []struct {
 		url          string
 		page, shared bool
@@ -110,6 +111,7 @@ func TestOnlyAPerformersOwnPageCorroborates(t *testing.T) {
 
 // Another stash-box endpoint a record's namespace names has stash-box's performer pages.
 func TestAStashBoxEndpointsPerformerPageCorroborates(t *testing.T) {
+	t.Parallel()
 	endpoint := func(host string) bool { return host == "pmvstash.org" }
 	for link, want := range map[string]bool{"pmvstash.org/performers/0b9e5c1a-3f4d-4e2a-9c8b-7a6d5e4f3c2b": true,
 		"pmvstash.org": false, "pmvstash.org/scenes/abc": false, "pmvstash.org/performers/abc": false,

@@ -10,6 +10,7 @@ import (
 // Migrations are keyed by version, so a database that recorded a migration
 // under an earlier name still opens, and its history is left as recorded.
 func TestADatabaseRecordedUnderAnEarlierMigrationNameUpgrades(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, _ := rawSQL(t, fixture)

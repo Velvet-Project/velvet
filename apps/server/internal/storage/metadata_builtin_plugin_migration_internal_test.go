@@ -25,6 +25,7 @@ type builtInProviderRow struct {
 }
 
 func TestBuiltInTMDBAndStashBoxProvidersMoveToTheirPluginsKeepingEverything(t *testing.T) {
+	t.Parallel()
 	testBuiltInProvidersMoveToTheirPlugins(t, upgradeTestConfig(t))
 }
 

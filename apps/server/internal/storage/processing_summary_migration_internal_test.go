@@ -13,6 +13,7 @@ import (
 // marked as scheduled, one that ended on demand is not, and the failure
 // count gets an index that covers its reason.
 func TestProcessingSummaryRetriesUpgradeMarksDeferredLookupsAndCoversTheCount(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := Config{DSN: testDSN(t)}
 	database, err := Open(ctx, config)

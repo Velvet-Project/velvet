@@ -12,6 +12,7 @@ import (
 )
 
 func TestMetadataMatchReviewPersistsManualMatchUnmatchAndKeepSeparate(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -97,6 +98,7 @@ func TestMetadataMatchReviewPersistsManualMatchUnmatchAndKeepSeparate(t *testing
 }
 
 func TestUnavailableMetadataMatchDoesNotApproveGalleryPull(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -146,6 +148,7 @@ func TestUnavailableMetadataMatchDoesNotApproveGalleryPull(t *testing.T) {
 }
 
 func TestProviderSceneIdentityAutomaticallyCombinesLocalVersions(t *testing.T) {
+	t.Parallel()
 	for _, namespace := range []string{"stashdb", "theporndb"} {
 		t.Run(namespace, func(t *testing.T) {
 			ctx := context.Background()
@@ -223,6 +226,7 @@ func TestProviderSceneIdentityAutomaticallyCombinesLocalVersions(t *testing.T) {
 }
 
 func TestProviderIdentityClaimCombinesExistingScenes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, scenes := createEntityTestCatalog(t, 2)
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
@@ -254,6 +258,7 @@ func TestProviderIdentityClaimCombinesExistingScenes(t *testing.T) {
 }
 
 func TestDirectProviderIDEditCombinesExistingScenes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, scenes := createEntityTestCatalog(t, 2)
 	aliases := []storage.CreateExternalAliasParams{{Namespace: "stashdb", ExternalID: "shared-id"}}

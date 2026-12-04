@@ -14,6 +14,7 @@ func boolPointer(value bool) *bool          { return &value }
 func policyInt64Pointer(value int64) *int64 { return &value }
 
 func TestClientPolicyCombinesApplicableScopesRestrictivelyAndKeepsEnvironmentsIsolated(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -65,6 +66,7 @@ func TestClientPolicyCombinesApplicableScopesRestrictivelyAndKeepsEnvironmentsIs
 }
 
 func TestClientPolicyUsesOptimisticRevisionAndDownloadQuotas(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -102,6 +104,7 @@ func TestClientPolicyUsesOptimisticRevisionAndDownloadQuotas(t *testing.T) {
 }
 
 func TestClientPolicyAcceptsMacOSDeviceClassAndRoundTrips(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -133,6 +136,7 @@ func TestClientPolicyAcceptsMacOSDeviceClassAndRoundTrips(t *testing.T) {
 }
 
 func TestClientPolicyTranscodeLimitsDefaultToAutoAndKeepTheLowest(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {

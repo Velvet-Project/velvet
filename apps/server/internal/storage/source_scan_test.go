@@ -11,6 +11,7 @@ import (
 )
 
 func TestSourceScanScopeSurvivesRestartAndPreventsConflictingWork(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := storage.Config{DSN: storagetest.DSN(t)}
 	db, err := storage.Open(ctx, config)

@@ -17,6 +17,7 @@ var expectedSchemaVersion = storage.CurrentSchemaVersion
 
 // A fresh install: Open migrates an empty database.
 func TestOpenMigratesAnEmptyDatabaseAndPersistsSchemaVersion(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := storagetest.EmptyDSN(t)
 
@@ -58,6 +59,7 @@ func TestOpenMigratesAnEmptyDatabaseAndPersistsSchemaVersion(t *testing.T) {
 }
 
 func TestPostgresIsRecognizedAndConnectionErrorsDoNotLeakCredentials(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 	const secret = "do-not-log-this-password"
@@ -80,6 +82,7 @@ func TestPostgresIsRecognizedAndConnectionErrorsDoNotLeakCredentials(t *testing.
 // such as a former SQLite file or a MySQL address, fails to connect without
 // echoing the DSN.
 func TestOpenRefusesANonPostgresDSNWithoutLeakingIt(t *testing.T) {
+	t.Parallel()
 	for _, dsn := range []string{
 		"/data/instance/secret-velvet.db",
 		"operator:secret@tcp(127.0.0.1:1)/velvet",

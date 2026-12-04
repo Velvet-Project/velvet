@@ -143,6 +143,7 @@ func (fixture studioLogoFixture) requireLogoArtworkIntact(t *testing.T, ctx cont
 // A provider's studio logo is the studio's artwork, never a gallery:
 // an import binds it and records no gallery.
 func TestStudioLogoImportBindsArtworkAndRecordsNoGallery(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newStudioLogoFixture(t, ctx)
@@ -165,6 +166,7 @@ func TestStudioLogoImportBindsArtworkAndRecordsNoGallery(t *testing.T) {
 // keeps the images and artwork the logo is made from and every performer
 // gallery, and removes nothing when run again.
 func TestStudioProviderGalleryCleanupKeepsLogoArtwork(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newStudioLogoFixture(t, ctx)

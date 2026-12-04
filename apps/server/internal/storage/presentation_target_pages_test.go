@@ -10,18 +10,22 @@ import (
 )
 
 func TestPresentationTargetPagesResumeAfterTheirCursorAndWrap(t *testing.T) {
+	t.Parallel()
 	assertPresentationTargetPages(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresPresentationTargetPages(t *testing.T) {
+	t.Parallel()
 	assertPresentationTargetPages(t, openPostgresTestDatabase(t))
 }
 
 func TestPresentationTargetPageListsCoversFirst(t *testing.T) {
+	t.Parallel()
 	assertPresentationTargetPageListsCoversFirst(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresPresentationTargetPageListsCoversFirst(t *testing.T) {
+	t.Parallel()
 	assertPresentationTargetPageListsCoversFirst(t, openPostgresTestDatabase(t))
 }
 
@@ -209,26 +213,32 @@ func assertPresentationTargetPageListsCoversFirst(t *testing.T, database *storag
 }
 
 func TestPresentationTargetWindowAdvancesOverIneligibleRenditions(t *testing.T) {
+	t.Parallel()
 	assertPresentationWindowAdvancesOverIneligibleRenditions(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresPresentationTargetWindowAdvancesOverIneligibleRenditions(t *testing.T) {
+	t.Parallel()
 	assertPresentationWindowAdvancesOverIneligibleRenditions(t, openPostgresTestDatabase(t))
 }
 
 func TestPresentationTargetWalkCoversEveryTargetPastThePageBound(t *testing.T) {
+	t.Parallel()
 	assertPresentationWalkCoversEveryTarget(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresPresentationTargetWalkCoversEveryTargetPastThePageBound(t *testing.T) {
+	t.Parallel()
 	assertPresentationWalkCoversEveryTarget(t, openPostgresTestDatabase(t))
 }
 
 func TestPresentationTargetPageCountsArchiveMembersAsAvailable(t *testing.T) {
+	t.Parallel()
 	assertPresentationPageCountsArchiveMembers(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresPresentationTargetPageCountsArchiveMembersAsAvailable(t *testing.T) {
+	t.Parallel()
 	assertPresentationPageCountsArchiveMembers(t, openPostgresTestDatabase(t))
 }
 

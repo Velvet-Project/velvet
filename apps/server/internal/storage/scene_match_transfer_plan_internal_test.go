@@ -6,6 +6,7 @@ import (
 )
 
 func TestSceneMatchTransferPairsRejectAmbiguousBlobOwnership(t *testing.T) {
+	t.Parallel()
 	blobs := []SceneMatchTransferBlob{
 		{"a", []string{"source-1", "source-2"}, []string{"target-1"}},
 		{"b", []string{"source-3"}, []string{"target-2", "target-3"}},

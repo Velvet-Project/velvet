@@ -9,6 +9,7 @@ import (
 )
 
 func TestJobCompletionRejectsRetiredWorkers(t *testing.T) {
+	t.Parallel()
 	for _, scenario := range []string{"expired completion", "expired retry", "recovered queued completion", "replacement cancellation"} {
 		t.Run(scenario, func(t *testing.T) {
 			ctx := context.Background()
@@ -90,6 +91,7 @@ func TestJobCompletionRejectsRetiredWorkers(t *testing.T) {
 }
 
 func TestGeneratedAssetRetryRejectsExpiredLease(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, Config{DSN: testDSN(t)})
 	if err != nil {

@@ -182,6 +182,7 @@ func TestInferenceBatchHoldsTheLibraryLockAgainstAConcurrentApply(t *testing.T) 
 // Re-check 4: a batch reads a bounded number of claim rows. Scenes with a
 // long observation history make the batch smaller.
 func TestInferenceBatchIsBoundedByClaimVolume(t *testing.T) {
+	t.Parallel()
 	withUpgradeDatabase(t, func(t *testing.T, config Config) {
 		fixture := newProvenanceFixture(t, config)
 		heavy, next := fixture.scene(t), fixture.scene(t)
@@ -263,6 +264,7 @@ func heavyHistoryRequested() bool { return os.Getenv("VELVET_LINK_INFERENCE_HIST
 // holds the library lock on scenes with 1,000 observations per field. It runs
 // only when VELVET_LINK_INFERENCE_HISTORY is set.
 func TestInferenceBatchLockTimeWithHeavyHistory(t *testing.T) {
+	t.Parallel()
 	if testing.Short() || !heavyHistoryRequested() {
 		t.Skip("VELVET_LINK_INFERENCE_HISTORY is not set")
 	}

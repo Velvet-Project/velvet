@@ -168,6 +168,7 @@ func TestApprovedRepairJournalsACommittedBatchAndTheRerunReportsItAsAlreadyAppli
 // longer has its actions, as dropped with the reason commit_unrecorded and its events: never as
 // applied. A committed record of the same action wins.
 func TestApprovedRepairReportsAnUnrecordedCommitAsDroppedWithItsEvents(t *testing.T) {
+	t.Parallel()
 	stale := func(source string) PerformerRepairAction {
 		return PerformerRepairAction{Kind: "stale_credit", Correction: &PerformerIdentityCorrection{SourceID: source, DestinationID: source + "-b",
 			Agreeing: []performerRehomeScene{{SceneID: "scene-" + source}}}}

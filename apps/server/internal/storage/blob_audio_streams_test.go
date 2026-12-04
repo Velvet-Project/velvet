@@ -13,6 +13,7 @@ import (
 // playback planner reads a blob's inspected audio layout to plan an offset
 // session's AAC; a blob without a completed inspection is unknown.
 func TestBlobAudioStreamsReadsTheCompletedInspection(t *testing.T) {
+	t.Parallel()
 	checkBlobAudioStreams(t, storagetest.Open(t))
 }
 

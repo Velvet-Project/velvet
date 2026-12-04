@@ -378,6 +378,7 @@ func keyCoverageCopy(t *testing.T, action PerformerRepairAction) PerformerRepair
 // observation times do not. The list of fields is performerRepairKeyFields; a field of an action's
 // types it does not list fails here, whether or not a fixture sets it.
 func TestPerformerRepairKeyCoversEveryWrittenField(t *testing.T) {
+	t.Parallel()
 	key := func(action PerformerRepairAction) string {
 		t.Helper()
 		key, err := performerRepairKey(action)
@@ -467,6 +468,7 @@ type keyCoverageProbeEmbedded struct{ Inner int }
 // pointer, array or map of structs, and an unset map, each fail it; and a value with maps and
 // arrays walks without a panic.
 func TestKeyCoverageAuditFailsAnUnlistedFieldNoFixtureSets(t *testing.T) {
+	t.Parallel()
 	typ := reflect.TypeFor[keyCoverageProbe]()
 	if got, want := keyCoverageTypeFields(typ), []string{"keyCoverageProbe.Fixed", "keyCoverageProbe.Items", "keyCoverageProbe.Listed",
 		"keyCoverageProbe.Lookup", "keyCoverageProbe.Names", "keyCoverageProbe.Pointer", "keyCoverageProbe.Times",
@@ -549,6 +551,7 @@ func heldBackOf(t *testing.T, fresh PerformerIdentityRepairPreview, approved Per
 // scene-credit suppression or a scene of its evidence, holds that action back, with the actions
 // linked to it; an unrelated approved action still applies.
 func TestApprovedRepairHoldsBackAnActionThatGainedASuppressionOrScene(t *testing.T) {
+	t.Parallel()
 	position := func(n int) *int { return &n }
 	scenes := func(ids ...string) []performerRehomeScene {
 		out := []performerRehomeScene{}

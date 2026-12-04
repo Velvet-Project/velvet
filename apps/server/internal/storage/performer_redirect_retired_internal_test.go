@@ -11,6 +11,7 @@ import (
 // the merged one retired into it in the same transaction (the mark once waited for the
 // next refresh, so the record showed two current StashDB IDs, one with no details).
 func TestFollowingARedirectToAnUnheldIDRetiresTheMergedOne(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.performer("p-halden", "Hollis Halden", "stashdb", "7538f679-old",
 		`{"deleted":true,"externalId":"7538f679-old","mergedIntoId":"10d31d44-new"}`)

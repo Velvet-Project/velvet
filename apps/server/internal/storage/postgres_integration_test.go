@@ -17,10 +17,12 @@ import (
 )
 
 func TestPostgresStorageContract(t *testing.T) {
+	t.Parallel()
 	runSQLStorageContract(t, "postgres", isolatedPostgresDSN(t))
 }
 
 func TestPostgresSceneIdentityMerge(t *testing.T) {
+	t.Parallel()
 	dsn := isolatedPostgresDSN(t)
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: dsn})

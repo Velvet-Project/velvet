@@ -12,6 +12,7 @@ import (
 // reason with no throttled run to infer it from, a hold that is not extended
 // keeps its reason, and clearing the hold clears it.
 func TestProviderHoldReasonIsStoredAndShownOnPostgres(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: isolatedPostgresDSN(t)})
 	if err != nil {

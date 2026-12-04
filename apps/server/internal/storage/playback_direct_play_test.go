@@ -13,22 +13,27 @@ import (
 )
 
 func TestPostgresDirectPlayFailuresAreRememberedPerDeviceForThirtyDays(t *testing.T) {
+	t.Parallel()
 	assertDirectPlayFailureMemory(t, openPostgresTestDatabase(t))
 }
 
 func TestDirectPlayFailuresAreRememberedPerDeviceForThirtyDays(t *testing.T) {
+	t.Parallel()
 	assertDirectPlayFailureMemory(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresPlaybackPlanRecordsSummarizeDeliveryShareAndReasons(t *testing.T) {
+	t.Parallel()
 	assertPlaybackPlanSummary(t, openPostgresTestDatabase(t))
 }
 
 func TestPlaybackPlanRecordsSummarizeDeliveryShareAndReasons(t *testing.T) {
+	t.Parallel()
 	assertPlaybackPlanSummary(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresCanonicalRenditionsCarryInspectedProfileAndLevel(t *testing.T) {
+	t.Parallel()
 	assertRenditionProfileAndLevel(t, openPostgresTestDatabase(t))
 }
 
@@ -179,10 +184,12 @@ func assertRenditionProfileAndLevel(t *testing.T, database *storage.Database) {
 }
 
 func TestPostgresDirectPlayFailuresAreBoundedAndPruned(t *testing.T) {
+	t.Parallel()
 	assertDirectPlayFailureBounds(t, openPostgresTestDatabase(t))
 }
 
 func TestDirectPlayFailuresAreBoundedAndPruned(t *testing.T) {
+	t.Parallel()
 	assertDirectPlayFailureBounds(t, openReconciliationDatabase(t))
 }
 
@@ -236,6 +243,7 @@ func assertDirectPlayFailureBounds(t *testing.T, database *storage.Database) {
 }
 
 func TestDirectPlaySchemaFromAnEarlierBuildConverges(t *testing.T) {
+	t.Parallel()
 	dsn := storagetest.DSN(t)
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: dsn})
@@ -270,6 +278,7 @@ func TestDirectPlaySchemaFromAnEarlierBuildConverges(t *testing.T) {
 }
 
 func TestPostgresConcurrentFailuresKeepTheAccountBounds(t *testing.T) {
+	t.Parallel()
 	database := openPostgresTestDatabase(t)
 	ctx := context.Background()
 	owner := strings.Repeat("5", 64)
@@ -307,6 +316,7 @@ func TestPostgresConcurrentFailuresKeepTheAccountBounds(t *testing.T) {
 // An administrator can clear the hardware encoders' memory without the
 // devices' failures, or the reverse.
 func TestPostgresDirectPlayFailureClearsAreSelectable(t *testing.T) {
+	t.Parallel()
 	database := openPostgresTestDatabase(t)
 	ctx := context.Background()
 	now := time.Now()
@@ -354,6 +364,7 @@ func TestPostgresDirectPlayFailureClearsAreSelectable(t *testing.T) {
 
 // The encoder memory expires after a week; a device's failure after 30 days.
 func TestPostgresEncoderMemoryExpiresSoonerThanDeviceFailures(t *testing.T) {
+	t.Parallel()
 	database := openPostgresTestDatabase(t)
 	ctx := context.Background()
 	now := time.Now()

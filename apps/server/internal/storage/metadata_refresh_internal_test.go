@@ -8,6 +8,7 @@ import (
 )
 
 func TestMetadataDiscoveryEnrollmentIsIdempotentInsideItsTransaction(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, Config{DSN: testDSN(t)})
 	if err != nil {
@@ -48,6 +49,7 @@ func TestMetadataDiscoveryEnrollmentIsIdempotentInsideItsTransaction(t *testing.
 }
 
 func TestInterleaveDueRefreshTargetsRotatesTheStartingProvider(t *testing.T) {
+	t.Parallel()
 	perProvider := [][]MetadataProviderRefreshTarget{
 		{{ProviderID: "a", EntityID: "a1", Purpose: "recurring"}, {ProviderID: "a", EntityID: "a2", Purpose: "recurring"}},
 		{{ProviderID: "b", EntityID: "b1", Purpose: "recurring"}},

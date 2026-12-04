@@ -11,6 +11,7 @@ import (
 )
 
 func TestTMDBAndStashBoxPluginsKeepTheirBuiltInClaimSemantics(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	accepted := time.Now().UTC()
@@ -48,6 +49,7 @@ func TestTMDBAndStashBoxPluginsKeepTheirBuiltInClaimSemantics(t *testing.T) {
 }
 
 func TestProviderHostApprovalsAreAdministratorGrantsTiedToTheCurrentHosts(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	created, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{LibraryID: library.ID,
@@ -95,6 +97,7 @@ func TestProviderHostApprovalsAreAdministratorGrantsTiedToTheCurrentHosts(t *tes
 }
 
 func TestPresetConnectionsApproveTheirPresetHostsAndReapproveOnHostChange(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "First"})

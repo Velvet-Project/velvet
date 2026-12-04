@@ -16,6 +16,7 @@ import (
 )
 
 func TestInspectionReconciliationRecognizesLegacyOculus180Filename(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, path, probeProjection, probeStereo string
 		kind, projection, stereo, origin         string
@@ -95,6 +96,7 @@ func TestInspectionReconciliationRecognizesLegacyOculus180Filename(t *testing.T)
 }
 
 func TestInspectionReconciliationConvergesReplicasAndLocationLifecycle(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Replica Catalog")
@@ -183,6 +185,7 @@ func TestInspectionReconciliationConvergesReplicasAndLocationLifecycle(t *testin
 }
 
 func TestInspectionReconciliationUsesParsedCanonicalTitleForNewManagedScene(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Parsed Catalog")
@@ -245,6 +248,7 @@ func TestInspectionReconciliationUsesParsedCanonicalTitleForNewManagedScene(t *t
 }
 
 func TestInspectionReconciliationRepairsUntouchedManagedTitleAfterParserImprovement(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Parser repair")
@@ -275,6 +279,7 @@ func TestInspectionReconciliationRepairsUntouchedManagedTitleAfterParserImprovem
 }
 
 func TestScanPreservesProviderTitleOnUntouchedManagedScene(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Provider title scan")
@@ -316,6 +321,7 @@ func TestScanPreservesProviderTitleOnUntouchedManagedScene(t *testing.T) {
 }
 
 func TestInspectionReconciliationPreservesEditedManagedTitleAfterParserImprovement(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Parser manual title")
@@ -348,6 +354,7 @@ func TestInspectionReconciliationPreservesEditedManagedTitleAfterParserImproveme
 }
 
 func TestInspectionFailuresRetryWithoutAnotherScanBeforeBecomingTerminal(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Inspection retry")
@@ -374,6 +381,7 @@ func TestInspectionFailuresRetryWithoutAnotherScanBeforeBecomingTerminal(t *test
 }
 
 func TestConnectedProviderSearchesExistingScannerScenesWhenAsked(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Late metadata provider")
@@ -416,6 +424,7 @@ func TestConnectedProviderSearchesExistingScannerScenesWhenAsked(t *testing.T) {
 }
 
 func TestInspectionReconciliationTransfersSingleModifiedLocationWithoutChangingScene(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Modified Catalog")
@@ -621,6 +630,7 @@ func TestInspectionReconciliationTransfersSingleModifiedLocationWithoutChangingS
 }
 
 func TestInspectionReconciliationAdoptsButNeverMovesManualGraph(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Manual Catalog")

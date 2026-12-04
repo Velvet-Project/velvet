@@ -510,6 +510,7 @@ func TestApprovedRepairRehearsalFindsAnActionWhoseChecksFail(t *testing.T) {
 
 // The dependency rule's links, on a made-up plan.
 func TestPerformerRepairGroupsLinkActionsByRecordsIDsCardsAndProposalEvidence(t *testing.T) {
+	t.Parallel()
 	credit := func(scene, entity string) []performerCreditChange {
 		position := 0
 		return []performerCreditChange{{SceneID: scene, EntityID: entity, Before: performerCreditState{Position: &position}}}
@@ -560,6 +561,7 @@ func TestPerformerRepairGroupsLinkActionsByRecordsIDsCardsAndProposalEvidence(t 
 // An action's substance leaves out what every preview makes again (claim IDs, new records' IDs,
 // ownership times) and keeps what the action writes or was planned on.
 func TestPerformerRepairKeyComparesSubstance(t *testing.T) {
+	t.Parallel()
 	position := func(n int) *int { return &n }
 	credit := func(scene, entity string, before, after *int, owners ...string) performerCreditChange {
 		change := performerCreditChange{SceneID: scene, EntityID: entity, Before: performerCreditState{Position: before},
@@ -1042,6 +1044,7 @@ func TestApprovedRepairTellsSplitProposalsApartByTheirPeople(t *testing.T) {
 // order of their first actions, at most a batch each, each batch in plan order; a group larger
 // than a batch has batches of its own.
 func TestApprovedRepairBatchesKeepLinkedGroupsWhole(t *testing.T) {
+	t.Parallel()
 	selection := func(groups []int) *PerformerRepairSelection {
 		s := &PerformerRepairSelection{groups: groups, reasons: make([]string, len(groups))}
 		s.refresh()

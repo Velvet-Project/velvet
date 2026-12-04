@@ -11,6 +11,7 @@ import (
 )
 
 func TestCreateMetadataProviderWithCredentialIsAtomicAndOpaque(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Credential library"})
@@ -40,6 +41,7 @@ func TestCreateMetadataProviderWithCredentialIsAtomicAndOpaque(t *testing.T) {
 }
 
 func TestUpgradeMetadataProviderCredentialsRewrapsLegacyRowsOnce(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Legacy credential library"})
@@ -80,6 +82,7 @@ func TestUpgradeMetadataProviderCredentialsRewrapsLegacyRowsOnce(t *testing.T) {
 }
 
 func TestUpsertMetadataProviderConnectionAppliesToEveryLibrary(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	first, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "First library"})
@@ -154,6 +157,7 @@ func TestUpsertMetadataProviderConnectionAppliesToEveryLibrary(t *testing.T) {
 // A plugin ID reinstalled from another origin must not inherit the provider
 // keys stored for the previous plugin with that ID.
 func TestDeleteExtensionDataRemovesOnlyThatPluginsProviderCredentials(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Plugin credential library"})

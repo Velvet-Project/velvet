@@ -13,6 +13,7 @@ import (
 // metadata_provider_refresh_provider_due_idx, never a scan of the table, and
 // the counts stay well within an admin read.
 func TestMetadataBacklogReadsUseTheProviderDueIndexOnPostgres(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {

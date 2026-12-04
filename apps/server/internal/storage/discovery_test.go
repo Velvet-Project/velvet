@@ -9,6 +9,7 @@ import (
 )
 
 func TestCatalogDiscoverySearchCountsPaginationAndStatistics(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 2)
 	ctx := context.Background()
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -89,6 +90,7 @@ func TestCatalogDiscoverySearchCountsPaginationAndStatistics(t *testing.T) {
 }
 
 func TestCatalogDiscoveryTreatsSearchWildcardsLiterallyAndRejectsInvalidCursors(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	for _, query := range []string{"%", "_", "!"} {
@@ -121,6 +123,7 @@ func TestCatalogDiscoveryTreatsSearchWildcardsLiterallyAndRejectsInvalidCursors(
 }
 
 func TestCatalogDiscoveryModifiersNullsAndHierarchyExpansion(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	parent, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -156,6 +159,7 @@ func TestCatalogDiscoveryModifiersNullsAndHierarchyExpansion(t *testing.T) {
 }
 
 func TestCatalogDiscoveryCoversEntityMediaAndPhysicalKindsWithStableSorting(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	for _, entity := range []struct {

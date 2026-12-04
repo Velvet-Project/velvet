@@ -157,6 +157,7 @@ func (fixture *splitFixture) holder(key string) string {
 // a performer of their own with their IDs, claims and scenes, is recorded, is never merged back
 // automatically, and is undone by an unsplit, after which it is not split again.
 func TestAPerformerHoldingSeveralPeopleIsSplitByTheirProviderIDs(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "Pebble Society, 2017")
 	fixture.providerID("theporndb", "t1", "Brunette, c2017-2020, PebbleSociety")
@@ -239,6 +240,7 @@ func TestAPerformerHoldingSeveralPeopleIsSplitByTheirProviderIDs(t *testing.T) {
 // second, joining two StashDB people) is left whole and reported as ambiguous; IDs one provider
 // joined by a redirect are one person and never split.
 func TestAmbiguousOrRedirectedIDsAreNotSplit(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	fixture.providerID("theporndb", "t1", "")
@@ -267,6 +269,7 @@ func TestAmbiguousOrRedirectedIDsAreNotSplit(t *testing.T) {
 // The performer identity backfill splits first: its dry run counts the records it would split and
 // the people they hold, and changes nothing; its apply splits them.
 func TestTheBackfillCountsAndPerformsSplits(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	fixture.providerID("theporndb", "t1", "")
@@ -298,6 +301,7 @@ func TestTheBackfillCountsAndPerformsSplits(t *testing.T) {
 // ID (namespace "stash-box:stashdb.org:performer") is a StashDB person, and moves to its own
 // performer intact.
 func TestOnlyTwoStashDBPeopleSplitARecord(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	fixture.providerID("theporndb", "t1", "")
@@ -327,6 +331,7 @@ func TestOnlyTwoStashDBPeopleSplitARecord(t *testing.T) {
 // and c held and StashDB saying a became b and b became c, the record is one StashDB person and is
 // not split.
 func TestARedirectChainThroughAnUnheldIDIsOneStashDBPerson(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "a", "")
 	fixture.providerID("stashdb", "c", "")
@@ -341,6 +346,7 @@ func TestARedirectChainThroughAnUnheldIDIsOneStashDBPerson(t *testing.T) {
 // the second one's link was lost when the first took the record's row). An unsplit puts the record
 // back on it, once.
 func TestASplitSceneNamingTwoLeavingPeopleLinksBoth(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	fixture.providerID("stashdb", "s2", "")
@@ -379,6 +385,7 @@ func TestASplitSceneNamingTwoLeavingPeopleLinksBoth(t *testing.T) {
 // finding): the first leaver took the record's row and its ownership, and the second's link had
 // none, so a later apply could never mark it no longer returned.
 func TestEveryPersonASplitLinksToASceneHasItsProviderSource(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	fixture.providerID("stashdb", "s2", "")
@@ -402,6 +409,7 @@ func TestEveryPersonASplitLinksToASceneHasItsProviderSource(t *testing.T) {
 // A record the split left whole because the evidence tied is listed as possibly several people;
 // deciding "not the same person" splits it, the tied IDs staying with the keeper.
 func TestAnAmbiguousSplitIsListedAndSplitOnDecision(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	fixture.providerID("theporndb", "t1", "")
@@ -432,6 +440,7 @@ func TestAnAmbiguousSplitIsListedAndSplitOnDecision(t *testing.T) {
 // ThePornDB's ID born in 1980 shared two scenes with the StashDB person born in
 // 1990 and went with them; it goes with the StashDB person born in 1980.
 func TestASplitKeepsAnIDFromAPersonBornInAnotherYear(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	fixture.providerID("stashdb", "s2", "")
@@ -463,6 +472,7 @@ func TestASplitKeepsAnIDFromAPersonBornInAnotherYear(t *testing.T) {
 // An administrator's split, by "not the same person" on a tied record, queues the record and every
 // person split out of it for the identity check, in the split's transaction.
 func TestASplitQueuesItsPeopleForTheIdentityCheck(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	fixture.providerID("theporndb", "t1", "")
@@ -494,6 +504,7 @@ func TestASplitQueuesItsPeopleForTheIdentityCheck(t *testing.T) {
 // A split both of whose performers a later merge joined is already undone: asked from the
 // survivor's page, it is marked so (the keeper had to exist, so it never could be).
 func TestASplitBothOfWhosePeopleAMergeJoinedIsMarkedUndone(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	fixture.providerID("stashdb", "s2", "")
@@ -530,6 +541,7 @@ func TestASplitBothOfWhosePeopleAMergeJoinedIsMarkedUndone(t *testing.T) {
 // second StashDB person on birth date and country stayed with the first. Under either spelling it
 // goes with the second, and the scenes go with whom they credit.
 func TestASplitReadsAStashImportsClaimsAndScenesUnderEitherSpelling(t *testing.T) {
+	t.Parallel()
 	for _, namespace := range []string{"stashdb", "stash-box:stashdb.org:performer"} {
 		t.Run(namespace, func(t *testing.T) {
 			fixture := newSplitFixture(t)
@@ -571,6 +583,7 @@ func TestASplitReadsAStashImportsClaimsAndScenesUnderEitherSpelling(t *testing.T
 }
 
 func TestASplitUsesTheLatestCastFromEachProvider(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "aida-old", "")
 	fixture.providerID("stashdb", "aida-current", "")
@@ -602,6 +615,7 @@ func TestASplitUsesTheLatestCastFromEachProvider(t *testing.T) {
 }
 
 func TestIdentityCheckMovesOnlyTheCorroboratedProviderID(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "aida-left", "")
 	fixture.providerID("theporndb", "aida-alias", "")
@@ -623,6 +637,7 @@ func TestIdentityCheckMovesOnlyTheCorroboratedProviderID(t *testing.T) {
 }
 
 func TestSupersededStashDBCreditsDoNotCreateExtraPeople(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name         string
 		secondPerson bool

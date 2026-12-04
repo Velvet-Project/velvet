@@ -16,6 +16,7 @@ import (
 // waits that stay waiting (their only copy on a disabled source), and with
 // waits to queue again. Opt in with VELVET_SOURCE_SWEEP_COST=1; it logs.
 func TestSourceWaitSweepCost(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("VELVET_SOURCE_SWEEP_COST") == "" {
 		t.Skip("VELVET_SOURCE_SWEEP_COST is not set")
 	}

@@ -69,6 +69,7 @@ func applyMigrationsThrough(t *testing.T, ctx context.Context, dsn string, throu
 // TestTheIntegrationSchemaUpgradesToTheDeoVRSchema covers the upgrade from the
 // older released schema (20261113140000).
 func TestTheDeployedPostgresSchemaUpgradesToThisLine(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := emptyTestDSN(t)
 	applyMigrationsThrough(t, ctx, dsn, migrationDeployedIntegration)
@@ -206,6 +207,7 @@ func TestTheDeployedPostgresSchemaUpgradesToThisLine(t *testing.T) {
 // An older release ran integration before the DeoVR schema was added. Its
 // migration history must remain a complete prefix when that schema is installed.
 func TestTheIntegrationSchemaUpgradesToTheDeoVRSchema(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := upgradeTestConfig(t)
 	database, err := Open(ctx, config)
@@ -337,6 +339,7 @@ func assertSceneDiscoveryRunsWork(t *testing.T, ctx context.Context, database *D
 // A database at the deployed schema (20261114110000) gains the scene
 // discovery runs table once, and starts again without applying it twice.
 func TestTheDeployedSchemaGainsSceneDiscoveryRuns(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := emptyTestDSN(t)
 	applyMigrationsThrough(t, ctx, dsn, deployedSchemaVersion)
@@ -427,6 +430,7 @@ func TestTheDeployedSchemaGainsSceneDiscoveryRuns(t *testing.T) {
 // is rebuilt by 20261118090000: runs keyed by job, its run kept, and the
 // re-pull intent column added, so recording discovery runs never fails.
 func TestAnEarlierDiscoveryRunsShapeIsRebuiltByJob(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := emptyTestDSN(t)
 	applyMigrationsThrough(t, ctx, dsn, deployedSchemaVersion)

@@ -70,6 +70,7 @@ func assertTheReplayIsJ(t *testing.T, database *storage.Database, libraryID, ass
 // K is J: it neither inserts K's key again, which failed with a duplicate
 // key, nor cancels B.
 func TestAReplayedRegenerationAfterItsJobFailedIsThatJob(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, libraryID, asset := failedThumbnail(t)
 	queueAgainInTheBackground(t, database, libraryID, asset.ID, "recovery-1")
@@ -90,6 +91,7 @@ func TestAReplayedRegenerationAfterItsJobFailedIsThatJob(t *testing.T) {
 // person's priority, with no error and no duplicate key (the promotion is
 // keyed by B), and leaves J as it ended.
 func TestAReplayedRequestAfterItsJobFailedPromotesTheQueuedJob(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, libraryID, asset := failedThumbnail(t)
 	params := storage.ThumbnailParameters{Width: 320, Height: 180, Interactive: true}
@@ -121,6 +123,7 @@ func TestAReplayedRequestAfterItsJobFailedPromotesTheQueuedJob(t *testing.T) {
 // its own transaction: with K's job J already there, it is J, and the
 // background job B is left queued.
 func TestALostRacePromotionUnderAnUsedKeyIsThatKeysJob(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, libraryID, asset := failedThumbnail(t)
 	queueAgainInTheBackground(t, database, libraryID, asset.ID, "recovery-1")

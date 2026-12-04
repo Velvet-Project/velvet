@@ -7,6 +7,7 @@ import (
 // TestVRDetectionRules covers each naming convention, the tag and VR library
 // rules, and their precedence against probed metadata.
 func TestVRDetectionRules(t *testing.T) {
+	t.Parallel()
 	const wide, wideHeight = 5760, 2880
 	tests := []struct {
 		name                       string
@@ -202,6 +203,7 @@ func TestVRDetectionRules(t *testing.T) {
 }
 
 func TestFisheyeLensRenderingKeepsMKX200Calibration(t *testing.T) {
+	t.Parallel()
 	mkx200 := defaultPresentationRendering("fisheye_200", "side_by_side", "unspecified", "MKX200", 200, 200)
 	if mkx200.LeftLens.Model != "equidistant_v1" || mkx200.LeftLens.Version != "mkx200-v1" {
 		t.Fatalf("MKX200 lost its calibration: %#v", mkx200.LeftLens)
@@ -218,6 +220,7 @@ func TestFisheyeLensRenderingKeepsMKX200Calibration(t *testing.T) {
 }
 
 func TestVRFrameShapes(t *testing.T) {
+	t.Parallel()
 	for _, size := range [][2]int64{{1280, 720}, {1920, 1080}, {2560, 1440}, {3840, 2160}, {5120, 2880}, {7680, 4320},
 		{1280, 640}, {1080, 1080}} {
 		if shape := vrFrameShape(size[0], size[1]); shape != "" {
@@ -237,6 +240,7 @@ func TestVRFrameShapes(t *testing.T) {
 }
 
 func TestVRTagNamesConfiguration(t *testing.T) {
+	t.Parallel()
 	database := &Database{}
 	if names := database.VRTagNames(); len(names) != 2 || names[0] != "Virtual Reality" || names[1] != "180°" {
 		t.Fatalf("default VR tag names = %v", names)
@@ -252,6 +256,7 @@ func TestVRTagNamesConfiguration(t *testing.T) {
 }
 
 func TestContradictedStereoWordIsRecordedInTheEvidenceValue(t *testing.T) {
+	t.Parallel()
 	inference := inferPresentationWithEvidence(InspectionResult{Width: 7680, Height: 3840}, "Studio_Scene_TB_8K.mp4",
 		vrEvidence{Tag: "Virtual Reality"})
 	if inference.EvidenceValue != "equirectangular_180; ignored top_bottom word" {
@@ -262,6 +267,7 @@ func TestContradictedStereoWordIsRecordedInTheEvidenceValue(t *testing.T) {
 // Weaker evidence never replaces stronger evidence for the same bytes, and
 // a review always holds.
 func TestIncomingProjectionPrecedence(t *testing.T) {
+	t.Parallel()
 	stored := func(origin, review string) lockedProjection {
 		return lockedProjection{found: true, evidence: origin != "", origin: origin, review: review}
 	}

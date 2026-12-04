@@ -17,6 +17,7 @@ func openPerformanceFixture(t *testing.T) *Database {
 }
 
 func TestJourneyTimingSummaryUsesNearestRankAndHidesSmallGroups(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openPerformanceFixture(t)
 	now := time.Now()
@@ -60,6 +61,7 @@ func TestJourneyTimingSummaryUsesNearestRankAndHidesSmallGroups(t *testing.T) {
 }
 
 func TestJourneyTimingSamplesStoreMinutePrecisionAndPrune(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openPerformanceFixture(t)
 	recorded := time.Date(2026, 10, 5, 12, 34, 56, 789, time.UTC)
@@ -88,6 +90,7 @@ func TestJourneyTimingSamplesStoreMinutePrecisionAndPrune(t *testing.T) {
 }
 
 func TestJourneyTimingSamplesRejectOutOfRangeValues(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openPerformanceFixture(t)
 	negative := -1.0
@@ -106,6 +109,7 @@ func TestJourneyTimingSamplesRejectOutOfRangeValues(t *testing.T) {
 }
 
 func TestNearestRank(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct{ percentile, count, want int }{
 		{50, 1, 1}, {95, 1, 1}, {50, 5, 3}, {75, 5, 4}, {95, 5, 5}, {50, 20, 10}, {95, 20, 19}, {75, 0, 0},
 	} {

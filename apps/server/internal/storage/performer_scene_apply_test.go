@@ -39,6 +39,7 @@ func (fixture *identityFixture) performerHolding(namespace, externalID string) s
 // ThePornDB's "Corinne", on a scene of her own, is not Quill Fenwick because Quinn's alias is
 // "Corinne"; she becomes a performer of her own. On Quinn's scene, the same name attaches.
 func TestASceneApplyAttachesByNameOrAKAOnlyOnTheSameScene(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	quinn := fixture.performer(fixture.stashdb, "quinn-stash", "Quill Fenwick", claim{field: "aliases", value: []string{"Corinne"}})
 	fixture.onScene(0, quinn)

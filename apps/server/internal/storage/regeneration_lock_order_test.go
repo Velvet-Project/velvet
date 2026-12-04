@@ -99,6 +99,7 @@ func TestAPromotionAndACancellationNeverDeadlock(t *testing.T) {
 // another session holds the job's row lock until the promotion's deadline
 // passes, as a deadlock abort or any other database error ends the lock.
 func TestAPromotionReportsAFailureToLockItsJob(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, dsn := storagetest.OpenDSN(t)
 	libraryID, asset := failedThumbnailOn(t, database)

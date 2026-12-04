@@ -90,6 +90,7 @@ func TestAPresentationChangedDuringASceneRefreshIsNotOverwritten(t *testing.T) {
 // uncommitted when the refresh takes its batch, holds the queued row, so the refresh leaves that
 // scene for a later pass instead of reading the presentations the change is replacing.
 func TestASceneWithAnUncommittedPresentationChangeWaitsForIt(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newContentRefreshFixture(t)
 	woman := fixture.entity(CatalogEntityPerformer, "Woman")
@@ -139,6 +140,7 @@ func TestASceneWithAnUncommittedPresentationChangeWaitsForIt(t *testing.T) {
 // A gender a provider wrote longer than the stored bound is
 // cut at a character boundary, never inside a UTF-8 sequence, and the refresh goes on.
 func TestALongGenderIsBoundedAtACharacter(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newContentRefreshFixture(t)
 	performer := fixture.entity(CatalogEntityPerformer, "Long")
@@ -219,6 +221,7 @@ func TestARowTheRefreshCannotWriteIsParked(t *testing.T) {
 // scene in bounded steps once the queues first drain and then on a slow schedule, and records its
 // cost.
 func TestReconciliationRepairsADriftedMask(t *testing.T) {
+	t.Parallel()
 	fixture := newContentRefreshFixture(t)
 	woman := fixture.entity(CatalogEntityPerformer, "Woman")
 	fixture.claim(woman, "FEMALE")
@@ -273,6 +276,7 @@ func (database *Database) reconcileState(t *testing.T) ContentCategoryReconcilia
 // which moves no scene or link count) makes the featured categories due, and a drain that changed
 // any reports its libraries so the server queues one recalculation at once.
 func TestACategoryChangeMakesFeaturedCategoriesDue(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newFeaturedFixture(t)
 	fixture.tag(t, "Outdoor")
@@ -318,6 +322,7 @@ func TestACategoryChangeMakesFeaturedCategoriesDue(t *testing.T) {
 // under a category or VR choice says so, instead of silently listing fewer scenes; a read under
 // no choice, and every read once drained, does not.
 func TestAListUnderAChoiceSaysWhileScenesArePending(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newContentRefreshFixture(t)
 	woman := fixture.entity(CatalogEntityPerformer, "Woman")

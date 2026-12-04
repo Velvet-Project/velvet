@@ -11,6 +11,7 @@ import (
 )
 
 func TestAutomaticArtworkKeepsReadyCoverUntilPreferredCandidateCompletes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := storage.Config{DSN: storagetest.DSN(t)}
 	database, err := storage.Open(ctx, config)
@@ -106,6 +107,7 @@ func TestAutomaticArtworkKeepsReadyCoverUntilPreferredCandidateCompletes(t *test
 }
 
 func TestOperatorArtworkCandidateKeepsReadyCoverUntilReplacementCompletes(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	entity, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -170,6 +172,7 @@ func TestOperatorArtworkCandidateKeepsReadyCoverUntilReplacementCompletes(t *tes
 }
 
 func TestDefaultSceneArtworkSkipsOfflineRenditions(t *testing.T) {
+	t.Parallel()
 	database, library, onlineSource := createImageCatalogFixture(t)
 	ctx := context.Background()
 	offlineSource, err := database.CreateLibrarySource(ctx, storage.CreateLibrarySourceParams{
@@ -203,6 +206,7 @@ func TestDefaultSceneArtworkSkipsOfflineRenditions(t *testing.T) {
 }
 
 func TestArtworkResetRetainsManualCoverUntilAutomaticCandidateIsReady(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	entity, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{LibraryID: library.ID, Kind: storage.CatalogEntityStudio, Name: "Reset fixture"})
@@ -251,6 +255,7 @@ func TestArtworkResetRetainsManualCoverUntilAutomaticCandidateIsReady(t *testing
 }
 
 func TestAutomaticArtworkDoesNotReplaceExplicitlyGeneratedCover(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	entity, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -301,6 +306,7 @@ func TestAutomaticArtworkDoesNotReplaceExplicitlyGeneratedCover(t *testing.T) {
 }
 
 func TestProviderCoverReplacesGeneratedSceneCoverEveryTime(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	blob := addImageBlob(t, database, library.ID, source.ID, 40)
@@ -382,6 +388,7 @@ func TestProviderCoverReplacesGeneratedSceneCoverEveryTime(t *testing.T) {
 // agent candidate ahead of the person's completed one, which dropped the request.
 // About 0.1 s on the reference machine (PostgreSQL fixture, no jobs run).
 func TestAPersonsPendingSceneCoverReplacesAnAgentCoverWhenReady(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	blob := addImageBlob(t, database, library.ID, source.ID, 50)

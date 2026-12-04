@@ -8,6 +8,7 @@ import (
 )
 
 func TestProjectionInferenceDoesNotTurnExplicitFlatOrUnknownValuesIntoVR(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name       string
 		projection string
@@ -30,6 +31,7 @@ func TestProjectionInferenceDoesNotTurnExplicitFlatOrUnknownValuesIntoVR(t *test
 }
 
 func TestVRCanvasDimensionsStayDistinctFromBroadcast16x9(t *testing.T) {
+	t.Parallel()
 	broadcast := [][2]int64{{1280, 720}, {1920, 1080}, {2560, 1440}, {3840, 2160}, {5120, 2880}, {7680, 4320}}
 	for _, size := range broadcast {
 		if _, ok := vrCanvasProjection(size[0], size[1], "mono"); ok {
@@ -61,6 +63,7 @@ func TestVRCanvasDimensionsStayDistinctFromBroadcast16x9(t *testing.T) {
 }
 
 func TestProjectionInferenceChoosesStrongestReplicaFilename(t *testing.T) {
+	t.Parallel()
 	selected := strongestCatalogLocation(InspectionResult{}, []catalogLocation{
 		{LibraryID: "library", RelativePath: "plain-copy.mp4"},
 		{LibraryID: "library", RelativePath: "Movie_VR180_SBS.mp4"},
@@ -71,6 +74,7 @@ func TestProjectionInferenceChoosesStrongestReplicaFilename(t *testing.T) {
 }
 
 func TestProjectionInferenceRecognizesVR180StereoFilename(t *testing.T) {
+	t.Parallel()
 	inspection := InspectionResult{Width: 7200, Height: 3600}
 	inference := inferPresentation(inspection,
 		"MixVR/2025/mixvr-bouncy-bridesmaids-180_180x180_3dh_LR.mp4")
@@ -88,6 +92,7 @@ func TestProjectionInferenceRecognizesVR180StereoFilename(t *testing.T) {
 }
 
 func TestOrdinaryScanRepairsOnlyCanvasesWithVREvidence(t *testing.T) {
+	t.Parallel()
 	database := openCanvasRepairDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, CreateLibraryParams{Name: "Canvas"})
@@ -125,6 +130,7 @@ func TestOrdinaryScanRepairsOnlyCanvasesWithVREvidence(t *testing.T) {
 }
 
 func TestDimensionOnlyRepairCorrectsStoredWideVideoAndPreservesFilenameEvidence(t *testing.T) {
+	t.Parallel()
 	database := openCanvasRepairDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, CreateLibraryParams{Name: "Wide video"})

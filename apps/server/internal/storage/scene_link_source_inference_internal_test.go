@@ -10,6 +10,7 @@ import (
 )
 
 func TestSceneLinkInferenceV2ResumesAfterReopen(t *testing.T) {
+	t.Parallel()
 	config := upgradeTestConfig(t)
 	fixture := newProvenanceFixture(t, config)
 	ctx, database := fixture.ctx, fixture.database
@@ -120,6 +121,7 @@ func TestSceneLinkInferenceV2ResumesAfterReopen(t *testing.T) {
 // provider claims and observation history. Set VELVET_LINK_INFERENCE_SCENES to
 // 159000 for 3.66 million links.
 func TestSceneLinkSourceInferenceTiming(t *testing.T) {
+	t.Parallel()
 	count, _ := strconv.Atoi(os.Getenv("VELVET_LINK_INFERENCE_SCENES"))
 	if count <= 0 {
 		t.Skip("VELVET_LINK_INFERENCE_SCENES is not set")

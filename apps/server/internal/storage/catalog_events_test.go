@@ -8,6 +8,7 @@ import (
 )
 
 func TestCatalogEventOutboxCommitsAndRollsBackWithOwningTransaction(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, Config{DSN: testDSN(t)})
 	if err != nil {
@@ -54,6 +55,7 @@ func TestCatalogEventOutboxCommitsAndRollsBackWithOwningTransaction(t *testing.T
 }
 
 func TestCatalogMutationEnqueuesTransactionalEvent(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, Config{DSN: testDSN(t)})
 	if err != nil {
@@ -79,6 +81,7 @@ func TestCatalogMutationEnqueuesTransactionalEvent(t *testing.T) {
 }
 
 func TestCatalogMutationRollsBackWhenTransactionalOutboxIsFull(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, Config{DSN: testDSN(t)})
 	if err != nil {

@@ -36,6 +36,7 @@ func (fixture *scrubberFixture) cover(t *testing.T, scene scrubberScene) storage
 }
 
 func TestPreviewGenerationPolicyDefaultsToTrickleAndRoundTrips(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := storagetest.Open(t)
 	policy, err := database.GetProcessingPolicy(ctx)
@@ -87,6 +88,7 @@ func TestPreviewGenerationPolicyDefaultsToTrickleAndRoundTrips(t *testing.T) {
 }
 
 func TestPreviewGenerationHoldLeavesOtherWorkListedAndHeldJobsQueued(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := storagetest.Open(t)
 	fixture := newScrubberFixture(t, database, "Preview generation")

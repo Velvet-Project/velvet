@@ -17,6 +17,7 @@ import (
 // also when every request was queued at the same time (a tag batch queues
 // many scenes with one timestamp).
 func TestVRCompactionKeepsTheScenesPlace(t *testing.T) {
+	t.Parallel()
 	database := openVRDatabase(t)
 	ctx := context.Background()
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "VR queue place"})

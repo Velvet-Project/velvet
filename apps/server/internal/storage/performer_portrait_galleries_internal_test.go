@@ -170,6 +170,7 @@ func (fixture portraitFixture) requireCandidates(t *testing.T, ctx context.Conte
 // is the performer's image and the picker's candidate. One database, about a
 // second.
 func TestPerformerPortraitImportBindsArtworkAndRecordsNoGallery(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newPortraitFixture(t, ctx)
@@ -190,6 +191,7 @@ func TestPerformerPortraitImportBindsArtworkAndRecordsNoGallery(t *testing.T) {
 // again. A refresh that finds one left removes it too. One database, about
 // two seconds.
 func TestPerformerPortraitGalleryCleanupKeepsThePortrait(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newPortraitFixture(t, ctx)
@@ -285,6 +287,7 @@ func TestPerformerPortraitGalleryCleanupKeepsThePortrait(t *testing.T) {
 // performers' after either refreshes, and leaves only the set that dropped it.
 // One database, about a second.
 func TestPerformerPortraitSetsShareAndDropImagesWithoutGalleries(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newPortraitFixture(t, ctx)
@@ -417,6 +420,7 @@ func restartCatalogDataRepair(t *testing.T, ctx context.Context, database *Datab
 // authority, or an image that is not the provider's own download, here another
 // provider's photo. Only an uncurated one goes. One database, about a second.
 func TestPerformerPortraitCleanupKeepsCuratedGalleries(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newPortraitFixture(t, ctx)
@@ -525,6 +529,7 @@ func TestPerformerPortraitCleanupChecksAGalleryAgainUnderItsLock(t *testing.T) {
 // portrait, not the one with the lowest image ID. One database, about a
 // second.
 func TestPerformerPortraitCleanupRecordsTheGallerysOrderFirst(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newPortraitFixture(t, ctx)
@@ -671,6 +676,7 @@ func TestPerformerPortraitCleanupKeepsAnOrderARefreshRecordsMeanwhile(t *testing
 // runs. It catches a cleanup that never finishes holding the ranking back
 // unseen. One database, about a second.
 func TestPortraitGalleryCleanupBacklogShowsWhatTheRankingWaitsFor(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newPortraitFixture(t, ctx)

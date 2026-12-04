@@ -33,6 +33,7 @@ func addDirectoryTies(t *testing.T, ctx context.Context, database *Database) {
 // the directory page by page through Next returns exactly the unpaged order,
 // and every page reports the unpaged total.
 func TestEntityDirectoryCursorWalksEverySortWithoutDuplicatesOrGaps(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {
@@ -103,6 +104,7 @@ func TestEntityDirectoryCursorWalksEverySortWithoutDuplicatesOrGaps(t *testing.T
 // TestEntityDirectoryCursorSurvivesConcurrentInserts: rows added during a walk
 // never repeat or hide a row the walk had not reached yet.
 func TestEntityDirectoryCursorSurvivesConcurrentInserts(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {
@@ -155,6 +157,7 @@ func TestEntityDirectoryCursorSurvivesConcurrentInserts(t *testing.T) {
 // limit, a random cursor without a seed, an invalid seed or an overlong search
 // is invalid.
 func TestEntityDirectoryCursorRequiresALimitAndASeededRandom(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {
@@ -187,6 +190,7 @@ func entityIDs(entities []CatalogEntity) []string {
 // continues the name order at that letter's first entity, in both directions
 // and under a search, so an A-Z index jumps without the whole directory.
 func TestEntityDirectoryLettersStartEachLetterWithACursor(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {
@@ -240,6 +244,7 @@ func TestEntityDirectoryLettersStartEachLetterWithACursor(t *testing.T) {
 // TestEntityDirectoryParentFilterSplitsStudios keeps top-level or subsidiary
 // studios, and is invalid for other kinds.
 func TestEntityDirectoryParentFilterSplitsStudios(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {

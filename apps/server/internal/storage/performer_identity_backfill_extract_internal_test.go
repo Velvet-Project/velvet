@@ -30,6 +30,7 @@ var libraryExtractTables = []string{"libraries", "metadata_providers", "catalog_
 // run and the apply run on that copy, and their counts must agree. Evidence, not a contract: it
 // runs only with VELVET_PERFORMER_BACKFILL_EXTRACT set.
 func TestPerformerIdentityBackfillOverALibraryExtract(t *testing.T) {
+	t.Parallel()
 	dir := os.Getenv("VELVET_PERFORMER_BACKFILL_EXTRACT")
 	if dir == "" {
 		t.Skip("set VELVET_PERFORMER_BACKFILL_EXTRACT to run the backfill over a library extract")

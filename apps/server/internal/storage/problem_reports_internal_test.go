@@ -99,6 +99,7 @@ func finishProblemReport(t *testing.T, database *Database, report ProblemReport,
 }
 
 func TestProblemReportChunksAreFixedSizeRowsAndAssembledInOrder(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	owner := problemReportOwner("a")
@@ -166,6 +167,7 @@ func TestProblemReportChunksAreFixedSizeRowsAndAssembledInOrder(t *testing.T) {
 }
 
 func TestProblemReportDeclaredSizesCannotOverflow(t *testing.T) {
+	t.Parallel()
 	database := openProblemReportFixture(t)
 	params := createParams(problemReportOwner("a"), "VLV-OVER-0001",
 		map[string]int64{"logs": math.MaxInt64, "errors": math.MaxInt64}, time.Now())
@@ -179,6 +181,7 @@ func TestProblemReportDeclaredSizesCannotOverflow(t *testing.T) {
 }
 
 func TestProblemReportFinishIsClaimedOnceAndRetriedFinishGetsTheReceipt(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	owner := problemReportOwner("a")
@@ -223,6 +226,7 @@ func TestProblemReportFinishIsClaimedOnceAndRetriedFinishGetsTheReceipt(t *testi
 }
 
 func TestProblemReportDeadlineIsEnforcedOnAppendAndFinish(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	owner := problemReportOwner("a")
@@ -250,6 +254,7 @@ func TestProblemReportDeadlineIsEnforcedOnAppendAndFinish(t *testing.T) {
 }
 
 func TestProblemReportCreationReplacesTheAccountsUploadAndBoundsTheServer(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	now := time.Now()
@@ -291,6 +296,7 @@ func TestProblemReportCreationReplacesTheAccountsUploadAndBoundsTheServer(t *tes
 }
 
 func TestProblemReportOwnersSeeAndDeleteOnlyTheirOwn(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	now := time.Now()
@@ -361,6 +367,7 @@ func TestProblemReportQuotasCountEverythingStoredAndBoundTheServer(t *testing.T)
 }
 
 func TestPruneProblemReportsRemovesExpiredAbandonedAndFailedReports(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	now := time.Now()
@@ -405,6 +412,7 @@ func TestPruneProblemReportsRemovesExpiredAbandonedAndFailedReports(t *testing.T
 }
 
 func TestProblemReportSettingsDefaultAndBounds(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	settings, err := database.ProblemReportSettings(ctx)
@@ -425,6 +433,7 @@ func TestProblemReportSettingsDefaultAndBounds(t *testing.T) {
 }
 
 func TestInstallationBackupsLeaveProblemReportsOut(t *testing.T) {
+	t.Parallel()
 	database := openProblemReportFixture(t)
 	owner := problemReportOwner("backup")
 	createProblemReport(t, database, owner, "VLV-BBBB-0100", map[string]int64{"logs": 4}, time.Now())
@@ -440,6 +449,7 @@ func TestInstallationBackupsLeaveProblemReportsOut(t *testing.T) {
 }
 
 func TestProblemReportSecretIsMadeOnceAndKept(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixtureWithoutKey(t)
 	first, err := database.ProblemReportSecret(ctx, true)
@@ -453,6 +463,7 @@ func TestProblemReportSecretIsMadeOnceAndKept(t *testing.T) {
 }
 
 func TestSnapshotJobQueueReadsThePolicy(t *testing.T) {
+	t.Parallel()
 	database := openProblemReportFixture(t)
 	snapshot, err := database.SnapshotJobQueue(context.Background(), time.Now().Add(-time.Hour))
 	if err != nil || snapshot.Policy.Mode == "" {
@@ -461,6 +472,7 @@ func TestSnapshotJobQueueReadsThePolicy(t *testing.T) {
 }
 
 func TestProblemReportFinishLeaseIsFencedAndTakenOverOnceItRunsOut(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	owner := problemReportOwner("lease")
@@ -500,6 +512,7 @@ func TestProblemReportFinishLeaseIsFencedAndTakenOverOnceItRunsOut(t *testing.T)
 }
 
 func TestAbandonedProblemReportClaimsAreRecoveredAndNeverBlockTheAccount(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	owner := problemReportOwner("abandoned")
@@ -535,6 +548,7 @@ func TestAbandonedProblemReportClaimsAreRecoveredAndNeverBlockTheAccount(t *test
 }
 
 func TestReleasedProblemReportClaimCanBeFinishedAgain(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	owner := problemReportOwner("release")
@@ -557,6 +571,7 @@ func TestReleasedProblemReportClaimCanBeFinishedAgain(t *testing.T) {
 }
 
 func TestAFailedProblemReportUploadAnswersFailed(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	owner := problemReportOwner("failed")
@@ -579,6 +594,7 @@ func TestAFailedProblemReportUploadAnswersFailed(t *testing.T) {
 }
 
 func TestProblemReportKeyIsNeverMadeByAReadOrBesideExistingReports(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixtureWithoutKey(t)
 	if _, err := database.ProblemReportSecret(ctx, false); !errors.Is(err, ErrProblemReportKeyNotMade) {
@@ -611,6 +627,7 @@ func TestProblemReportKeyIsNeverMadeByAReadOrBesideExistingReports(t *testing.T)
 }
 
 func TestProblemReportPagesContinueAfterTheCursorsReportIsDeleted(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	owner := problemReportOwner("pages")
@@ -638,6 +655,7 @@ func TestProblemReportPagesContinueAfterTheCursorsReportIsDeleted(t *testing.T) 
 // A report is stored only under the key its owner was made from: one made
 // from a key a restore has since replaced writes nothing.
 func TestProblemReportCreateRefusesAnOwnerFromAReplacedKey(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	params := createParams(problemReportOwner("stale"), "VLV-STAL-0001", map[string]int64{"logs": 2}, time.Now())
@@ -654,6 +672,7 @@ func TestProblemReportCreateRefusesAnOwnerFromAReplacedKey(t *testing.T) {
 // receipt once another finish received it, a retryable claim loss while it is
 // being received again.
 func TestAFinishThatLostItsLeaseIsToldWhatTheReportIsNow(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	owner := problemReportOwner("outlived")
@@ -691,6 +710,7 @@ func TestAFinishThatLostItsLeaseIsToldWhatTheReportIsNow(t *testing.T) {
 // Creating the key and creating a report are serialized with a restore's
 // choice of key, so a report is never stored under a key a restore replaced.
 func TestProblemReportKeyChoiceAndCreationAreSerialized(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openProblemReportFixture(t)
 	tx, err := database.sql.BeginTx(ctx, nil)
@@ -727,6 +747,7 @@ func TestProblemReportKeyChoiceAndCreationAreSerialized(t *testing.T) {
 // A database migrated at an earlier state of this migration (without the
 // lease columns) gains them.
 func TestProblemReportLeaseColumnsAreAddedToAnEarlierSchema(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := testDSN(t)
 	database, err := Open(ctx, Config{DSN: dsn})

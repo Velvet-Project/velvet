@@ -15,6 +15,7 @@ import (
 )
 
 func TestProviderGalleryImportAuditsEachGalleryPerRunAndReplaysAtomically(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storagetest.Config(t))
 	if err != nil {
@@ -94,6 +95,7 @@ func TestProviderGalleryImportAuditsEachGalleryPerRunAndReplaysAtomically(t *tes
 }
 
 func TestProviderGalleryImportCreatesNativePerformerRelationshipsAndIncrementallyStalesRemovedFiles(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -280,6 +282,7 @@ func providerStorageSegmentForTest(value string) string {
 }
 
 func TestProviderGalleryImportSupportsStudioArtworkRelationships(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	studio, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -327,6 +330,7 @@ func TestProviderGalleryImportSupportsStudioArtworkRelationships(t *testing.T) {
 }
 
 func TestProviderGalleryImportSupportsSceneArtworkWithoutPerformerRelationships(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Scene artwork")
@@ -373,6 +377,7 @@ func TestProviderGalleryImportSupportsSceneArtworkWithoutPerformerRelationships(
 }
 
 func TestProviderGalleryImportDedupesSharedBytesAcrossPerformers(t *testing.T) {
+	t.Parallel()
 	database, library, _ := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{

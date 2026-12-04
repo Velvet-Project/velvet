@@ -15,6 +15,7 @@ import (
 )
 
 func TestAssistedPreviewPersistsLibraryScopedInputsTargetsAndEvidence(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -96,6 +97,7 @@ func TestAssistedPreviewPersistsLibraryScopedInputsTargetsAndEvidence(t *testing
 }
 
 func TestAssistedApplyPreservesKeepSeparateDecisionAndExistingUserRelationships(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, scenes := createEntityTestCatalog(t, 2)
 	candidate, err := database.UpsertDedupeCandidate(ctx, storage.UpsertDedupeCandidateParams{

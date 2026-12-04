@@ -172,6 +172,7 @@ var scanTransitionCounters = storage.ScanCounters{ObservedFiles: 4, HashedFiles:
 	NewFiles: 2, ChangedFiles: 1, BytesHashed: 900}
 
 func TestScanJobTransitionsMirrorACompletedScan(t *testing.T) {
+	t.Parallel()
 	withScanTransitionDatabase(t, func(t *testing.T, fixture scanTransitionFixture) {
 		writes := fixture.countJobWrites(t)
 		scan := fixture.startScan(t)
@@ -236,6 +237,7 @@ func TestScanJobTransitionsMirrorACompletedScan(t *testing.T) {
 }
 
 func TestScanJobTransitionsMirrorCancellation(t *testing.T) {
+	t.Parallel()
 	withScanTransitionDatabase(t, func(t *testing.T, fixture scanTransitionFixture) {
 		t.Run("running", func(t *testing.T) {
 			scan := fixture.startScan(t)
@@ -343,6 +345,7 @@ func TestScanJobTransitionsMirrorCancellation(t *testing.T) {
 // The general job cancellation refuses it rather than canceling the shared
 // job alone, which the scan's next step would silently overwrite.
 func TestGeneralJobCancellationRefusesASharedScanJob(t *testing.T) {
+	t.Parallel()
 	withScanTransitionDatabase(t, func(t *testing.T, fixture scanTransitionFixture) {
 		for _, start := range []bool{false, true} {
 			scan := fixture.startScan(t)
@@ -371,6 +374,7 @@ func TestGeneralJobCancellationRefusesASharedScanJob(t *testing.T) {
 }
 
 func TestScanJobTransitionsMirrorFailureAndRecovery(t *testing.T) {
+	t.Parallel()
 	withScanTransitionDatabase(t, func(t *testing.T, fixture scanTransitionFixture) {
 		t.Run("failed", func(t *testing.T) {
 			scan := fixture.startScan(t)
@@ -428,6 +432,7 @@ func TestScanJobTransitionsMirrorFailureAndRecovery(t *testing.T) {
 }
 
 func TestScanJobTransitionFailureRollsBackScanJobAndEvents(t *testing.T) {
+	t.Parallel()
 	withScanTransitionDatabase(t, func(t *testing.T, fixture scanTransitionFixture) {
 		t.Run("progress", func(t *testing.T) {
 			scan := fixture.startScan(t)
@@ -505,6 +510,7 @@ func TestScanJobTransitionFailureRollsBackScanJobAndEvents(t *testing.T) {
 }
 
 func TestScanJobTransitionsRequireTheSharedJob(t *testing.T) {
+	t.Parallel()
 	withScanTransitionDatabase(t, func(t *testing.T, fixture scanTransitionFixture) {
 		scan := fixture.startScan(t)
 		fixture.rawExec(t, `UPDATE operational_jobs SET job_type=? WHERE id=?`, storage.JobTypeSyntheticMedia, scan.ID)
@@ -553,6 +559,7 @@ func (fixture scanTransitionFixture) observeAndInspect(t *testing.T, digest stri
 }
 
 func TestReconciliationCancelsSeekJobsWhoseSourceChanged(t *testing.T) {
+	t.Parallel()
 	withScanTransitionDatabase(t, func(t *testing.T, fixture scanTransitionFixture) {
 		fixture.observeAndInspect(t, strings.Repeat("a", 64), 20, 1280)
 		scenes, err := fixture.database.ListScenes(fixture.ctx, fixture.libraryID)

@@ -117,6 +117,7 @@ func loadDirectoryLimitFixture(t *testing.T, ctx context.Context, database *Data
 // filtered count, and the returned rows carry their own scene counts and
 // artwork.
 func TestEntityDirectoryLimit(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {
@@ -259,6 +260,7 @@ func TestEntityDirectoryLimit(t *testing.T) {
 // against the newest 100 with the same category. It is evidence tooling and
 // runs only when VELVET_PERF_PLANS=1.
 func TestEntityDirectoryLimitPlanEvidence(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("VELVET_PERF_PLANS") != "1" {
 		t.Skip("set VELVET_PERF_PLANS=1 for the 26,335-performer directory plan fixture")
 	}

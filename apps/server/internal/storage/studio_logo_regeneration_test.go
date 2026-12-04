@@ -16,6 +16,7 @@ import (
 // ready, a logo a person chose is left alone, the pass resumes from its
 // cursor, and a pass with nothing left to do changes nothing.
 func TestRegenerateStudioLogosSwapsJPEGsForPNGsAndKeepsManualChoices(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -195,6 +196,7 @@ func TestRegenerateStudioLogosSwapsJPEGsForPNGsAndKeepsManualChoices(t *testing.
 // TestProviderStudioLogoThumbnailIsAnAlphaPNG pins the recipe new imports and
 // the repair request, and that a PNG cannot carry a video-frame option.
 func TestProviderStudioLogoThumbnailIsAnAlphaPNG(t *testing.T) {
+	t.Parallel()
 	params := storage.ProviderStudioLogoThumbnail(false)
 	if params.Format != storage.ThumbnailFormatPNG || !params.NoUpscale || params.Width != 640 || params.Height != 640 ||
 		params.RecipeVersion != "provider-studio-logo-v2" {
@@ -239,6 +241,7 @@ func TestProviderStudioLogoThumbnailIsAnAlphaPNG(t *testing.T) {
 // artwork, its candidates, its entity graph and the studio directory, and a
 // regenerated logo gets the tone its PNG job measured.
 func TestStudioLogoToneReadsThroughArtworkAndEntities(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {

@@ -13,6 +13,7 @@ import (
 )
 
 func TestPreviewRefreshWaitsForBacklogsAndKeepsServingTheReadyRecipe(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	db := storagetest.Open(t)
 	fixture := newPresentationPageFixture(t, db, 2)

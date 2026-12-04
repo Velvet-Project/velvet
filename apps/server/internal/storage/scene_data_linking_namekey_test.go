@@ -12,6 +12,7 @@ import (
 // Scene applies match names and AKAs on the shared
 // match key, for performers, studios and tags alike.
 func TestSceneLinkingMatchesNamesOnTheSharedKey(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "shared-key", 3, func(t *testing.T, fixture sceneLinkingFixture) {
 		requireNameMatching(t, fixture)
 	})
@@ -19,6 +20,7 @@ func TestSceneLinkingMatchesNamesOnTheSharedKey(t *testing.T) {
 
 // The same holds once lookups read the key tables, which every write keeps.
 func TestSceneLinkingMatchesNamesOnTheSharedKeyAfterTheBackfill(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "shared-key-indexed", 3, func(t *testing.T, fixture sceneLinkingFixture) {
 		if done, err := fixture.database.BackfillNameMatchKeys(fixture.ctx, 0); err != nil || !done {
 			t.Fatalf("backfill = %v %v", done, err)
@@ -79,6 +81,7 @@ func requireNameMatching(t *testing.T, fixture sceneLinkingFixture) {
 // Rows written before the match keys existed still match, before and after
 // the background backfill, and the backfill fills every key.
 func TestNameMatchKeyBackfillKeepsMatchingCorrect(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "key-backfill", 3, func(t *testing.T, fixture sceneLinkingFixture) {
 		before := sceneLinkingFixture{ctx: fixture.ctx, database: fixture.database, library: fixture.library,
 			scenes: fixture.scenes[:1], provider: fixture.provider}

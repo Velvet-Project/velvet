@@ -21,6 +21,7 @@ const performerStashDBSceneHoldersEarlierSQL = `SELECT DISTINCT alias.entity_id
 // record, never through a scene of another library linked to it, an alias of another library, or
 // an ID of another provider.
 func TestPerformerStashDBSceneHoldersMatchTheEarlierRead(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	at := fixture.now()
 	fixture.sql(`INSERT INTO libraries (id,name,name_key,created_at,updated_at) VALUES (?,?,?,?,?)`, "lib-other", "Other",
@@ -106,6 +107,7 @@ func TestPerformerStashDBSceneHoldersMatchTheEarlierRead(t *testing.T) {
 // disjunction it replaced did on a large catalog. The plan is read from EXPLAIN on a
 // seeded, analyzed catalog; no timing is measured.
 func TestPerformerStashDBSceneHoldersUseTheSceneLinkIndexes(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	at := fixture.now()
 	record := fixture.entity

@@ -10,6 +10,7 @@ import (
 )
 
 func TestPostgresUnprobedDolbyVisionProfilesAreListedAndStoredOnce(t *testing.T) {
+	t.Parallel()
 	database := openPostgresTestDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Dolby Vision")

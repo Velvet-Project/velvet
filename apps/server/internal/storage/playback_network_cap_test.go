@@ -12,6 +12,7 @@ import (
 )
 
 func TestPostgresPlaybackNetworkCapsLastTwoHoursAfterTheLastDownshift(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openPostgresTestDatabase(t)
 	device, other, owner := strings.Repeat("c", 64), strings.Repeat("d", 64), strings.Repeat("0", 64)
@@ -79,6 +80,7 @@ func TestPostgresPlaybackNetworkCapsLastTwoHoursAfterTheLastDownshift(t *testing
 }
 
 func TestPostgresPlaybackNetworkCapsEvictTheLeastRecentlyUpdatedDevice(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openPostgresTestDatabase(t)
 	owner, otherOwner := strings.Repeat("a", 64), strings.Repeat("b", 64)
@@ -116,6 +118,7 @@ func TestPostgresPlaybackNetworkCapsEvictTheLeastRecentlyUpdatedDevice(t *testin
 }
 
 func TestPostgresPlaybackNetworkCapsExpireBeforeEvictingLiveDevices(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := openPostgresTestDatabase(t)
 	owner := strings.Repeat("a", 64)

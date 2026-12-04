@@ -15,6 +15,7 @@ import (
 // value cannot disagree; an expired claim also reports when it expired.
 
 func TestEntityClaimExpiryStatus(t *testing.T) {
+	t.Parallel()
 	runEntityClaimExpiryStatus(t, storagetest.Open(t))
 }
 

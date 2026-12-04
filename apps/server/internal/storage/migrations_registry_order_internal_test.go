@@ -7,6 +7,7 @@ import "testing"
 // versions above the highest it has recorded, so either would skip a migration on a database that
 // already ran the other. It reads the registry in memory, well under a millisecond.
 func TestMigrationRegistryVersionsAreUniqueAndIncreasing(t *testing.T) {
+	t.Parallel()
 	seen := make(map[int64]string, len(migrations))
 	for index, item := range migrations {
 		if earlier, duplicate := seen[item.version]; duplicate {

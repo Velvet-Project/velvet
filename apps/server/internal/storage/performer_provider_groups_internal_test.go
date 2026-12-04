@@ -6,6 +6,7 @@ import "testing"
 // with A and C held and redirects A to B and B to C, A and C are one StashDB person. Unrelated IDs
 // stay apart, and a scene's evidence ID joins nothing.
 func TestProviderIDsGroupThroughUnheldIntermediates(t *testing.T) {
+	t.Parallel()
 	held := []heldProviderID{{"stashdb", "a"}, {"stash-box:stashdb.org:performer", "c"}, {"stashdb", "d"}, {"theporndb", "t1"}}
 	groups := groupProviderIDs(held, []storedProviderRedirect{
 		{namespace: "stashdb", from: "a", to: "b"}, {namespace: "stashdb", from: "b", to: "c"}})
@@ -30,6 +31,7 @@ func TestProviderIDsGroupThroughUnheldIntermediates(t *testing.T) {
 // One fetch's claims carry evidence that differs in details (production: StashDB's plugin wraps
 // some in sourceEvidence, some not); they are one listing when they name one fetched ID.
 func TestOneFetchsListingJoinsAcrossDifferingEvidence(t *testing.T) {
+	t.Parallel()
 	joins := fetchListingJoins("stashdb", []ProviderMetadataClaim{
 		{ValueJSON: []byte(`{"namespace":"stashdb","externalId":"merged"}`),
 			EvidenceJSON: []byte(`{"plugin":{"id":"stashbox"},"sourceEvidence":{"externalId":"live","deleted":false}}`)},

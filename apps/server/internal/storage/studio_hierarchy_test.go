@@ -9,6 +9,7 @@ import (
 )
 
 func TestProviderStudioHierarchyIsLinkedWithoutReplacingManualChoices(t *testing.T) {
+	t.Parallel()
 	db, library, _ := createEntityTestCatalog(t, 0)
 	ctx := context.Background()
 	child, err := db.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{LibraryID: library.ID, Kind: storage.CatalogEntityStudio, Name: "Child", Aliases: []storage.CreateCatalogEntityAliasParams{{Namespace: "stashdb", ExternalID: "child"}}})

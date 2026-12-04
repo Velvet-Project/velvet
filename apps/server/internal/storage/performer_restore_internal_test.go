@@ -9,6 +9,7 @@ import (
 // combination is reported as a restore conflict and nothing is applied. Two StashDB IDs StashDB's
 // own record lists together restore as one person.
 func TestARestoreRefusesTwoStashDBPeopleOnOnePerformer(t *testing.T) {
+	t.Parallel()
 	for _, item := range []struct {
 		name    string
 		listing bool

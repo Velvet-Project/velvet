@@ -15,6 +15,7 @@ import (
 // merged-away entity still reports its library, as CatalogEntityLibrary does.
 
 func TestAccountScopeLookups(t *testing.T) {
+	t.Parallel()
 	runAccountScopeLookups(t, storagetest.Open(t))
 }
 
@@ -104,6 +105,7 @@ func expectLibraries(t *testing.T, got, want map[string]string) {
 // a merged-away scene to its canonical scene (through a chain of merges), and
 // every other id to itself.
 func TestCanonicalSceneIDsFollowSceneIdentityMerges(t *testing.T) {
+	t.Parallel()
 	database := storagetest.Open(t)
 	ctx := context.Background()
 	fixture := newSceneClaimFixture(t, database)

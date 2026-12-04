@@ -149,6 +149,7 @@ func TestACheckWaitingForTheLockFollowsAPerformerMergedMeanwhile(t *testing.T) {
 // one redirect and, keeping its ID, absorbed C through another in the same transaction. Each merge
 // now commits on its own.
 func TestRedirectMergesCommitOneAtATimeWhenTheSurvivorKeepsItsID(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := seedIdentityFixture(t, []identitySeed{
 		{"p-a", "Ada Arrow", "theporndb", "a-1"}, {"p-b", "Bea Bow", "theporndb", "b-1"}, {"p-c", "Cy Crane", "theporndb", "c-1"},

@@ -16,6 +16,7 @@ import (
 // that name only this record win over shared ones, then the newest. Nothing
 // is fetched from the provider.
 func TestProviderAliasDetailsNameAnImageImportedFromThatRecord(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storagetest.Config(t))
 	if err != nil {

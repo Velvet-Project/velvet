@@ -29,6 +29,7 @@ func (fixture *identityFixture) pendingIdentityItems(providers []storage.Metadat
 // finding): A proposed B on a bare name, then absorbed C, which shares a scene with B. The shared
 // scene now corroborates A and B, so they merge; before, A/B stayed proposed.
 func TestAPairIsDecidedAgainAfterItsRecordAbsorbsAnother(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	fansdb := fixture.provider("fansdb", "FansDB")
 	a := fixture.performer(fixture.stashdb, "cleo-stash", "Cleo Cache", claim{field: "country", value: "US"})
@@ -50,6 +51,7 @@ func TestAPairIsDecidedAgainAfterItsRecordAbsorbsAnother(t *testing.T) {
 // into C, and the item names C and B; C then absorbs B, and the item is settled. Before, it stayed
 // pending on the deleted A, and Match Review offered to merge a performer that no longer exists.
 func TestAProposalFollowsItsRecordsThroughMerges(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	fansdb := fixture.provider("fansdb", "FansDB")
 	providers := []storage.MetadataProvider{fixture.stashdb, fixture.theporndb, fansdb}
@@ -84,6 +86,7 @@ func TestAProposalFollowsItsRecordsThroughMerges(t *testing.T) {
 // A redirect's merge remaps the proposals of the record it removes too (it
 // settled only entity_merge items).
 func TestARedirectMergeRemapsTheRemovedRecordsProposals(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	providers := []storage.MetadataProvider{fixture.stashdb, fixture.theporndb}
 	old := fixture.performer(fixture.stashdb, "fay-old", "Fay Forward")
@@ -114,6 +117,7 @@ func TestARedirectMergeRemapsTheRemovedRecordsProposals(t *testing.T) {
 // A and B merged on new shared evidence. The decision now names A and B for good; while A is in C,
 // C and B are apart too.
 func TestNotTheSamePersonHoldsThroughAMergeAndItsUnmerge(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	fansdb := fixture.provider("fansdb", "FansDB")
 	a := fixture.performer(fixture.stashdb, "nina-stash", "Nina Never")

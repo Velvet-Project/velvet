@@ -68,6 +68,7 @@ func (fixture *contentRefreshFixture) countStudioMemberships() {
 // those scenes, and with a video choice one scene must pass both. A parent studio counts its own
 // scenes only, as its plain count and the video filter do.
 func TestTheStudioDirectoryFollowsTheContentCategory(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newContentRefreshFixture(t)
 	fixture.countStudioMemberships()
@@ -162,6 +163,7 @@ func TestTheStudioDirectoryFollowsTheContentCategory(t *testing.T) {
 
 // Studio memberships follow every write that changes a scene's category or studio.
 func TestStudioMembershipsFollowCategoryStudioAndMergeChanges(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newContentRefreshFixture(t)
 	fixture.countStudioMemberships()
@@ -246,6 +248,7 @@ func TestStudioMembershipsFollowCategoryStudioAndMergeChanges(t *testing.T) {
 // The upgrade's repair counts existing studios in batches; until it is done, a studio
 // read under a category says pending, and a read under a video choice alone does not wait for it.
 func TestTheStudioMembershipRepairCountsExistingStudios(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newContentRefreshFixture(t)
 	woman := fixture.entity(CatalogEntityPerformer, "Woman")
@@ -319,6 +322,7 @@ func TestTheStudioMembershipRepairCountsExistingStudios(t *testing.T) {
 // The repair and the queue refresh count the same studios at once without a
 // conflict: both lock the studios in ID order, so neither parks a row or fails.
 func TestTheStudioRepairAndTheRefreshCountTogether(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newContentRefreshFixture(t)
 	woman := fixture.entity(CatalogEntityPerformer, "Woman")
@@ -434,6 +438,7 @@ func TestALinkWriterRacingAMembershipRefreshNeverDeadlocks(t *testing.T) {
 // Link writers, the queue refresh and the repair all at once, for a while. No
 // statement fails (no deadlock, no parked row), and the memberships end as a fresh count says.
 func TestLinkWritersTheRefreshAndTheRepairRunTogether(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newContentRefreshFixture(t)
 	woman := fixture.entity(CatalogEntityPerformer, "Woman")

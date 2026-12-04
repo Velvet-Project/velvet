@@ -147,6 +147,7 @@ func at(position int64) *int64 { return &position }
 // as. Before, Babepedia won by its key and StashDB's pick was its
 // lowest image ID. One database, about a second.
 func TestMainImageRankingPrefersStashDBsPrimaryPortrait(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newRankingFixture(t, ctx)
@@ -181,6 +182,7 @@ func TestMainImageRankingPrefersStashDBsPrimaryPortrait(t *testing.T) {
 // every known one, and among equals the larger image wins. One database,
 // about a second.
 func TestMainImageRankingFollowsTheProvidersOwnOrder(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newRankingFixture(t, ctx)
@@ -203,6 +205,7 @@ func TestMainImageRankingFollowsTheProvidersOwnOrder(t *testing.T) {
 // even one the provider lists first; a better-ranked provider's opaque logo
 // still wins. One database, about a second.
 func TestMainImageRankingPrefersATransparentLogoAtEqualRank(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newRankingFixture(t, ctx)
@@ -232,6 +235,7 @@ func TestMainImageRankingPrefersATransparentLogoAtEqualRank(t *testing.T) {
 // A manual pick is never replaced: not by a better automatic candidate, nor by
 // the re-ranking migration. One database, about a second.
 func TestMainImageRankingNeverReplacesAManualPick(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newRankingFixture(t, ctx)
@@ -263,6 +267,7 @@ func TestMainImageRankingNeverReplacesAManualPick(t *testing.T) {
 // per batch, and changes nothing when run again. One database, about two
 // seconds.
 func TestMainImageRankingMigrationReRanksAutomaticPicksOnce(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newRankingFixture(t, ctx)
@@ -306,6 +311,7 @@ func TestMainImageRankingMigrationReRanksAutomaticPicksOnce(t *testing.T) {
 // for the target: a gallery that lists the second image first makes it the
 // pick. One database, about a second.
 func TestMainImageRankingMigrationTakesTheOrderAGalleryHolds(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newRankingFixture(t, ctx)
@@ -381,6 +387,7 @@ func runMainImageRanking(t *testing.T, ctx context.Context, database *Database) 
 // those galleries hold before removing them: while the cleanup is pending it
 // changes nothing. In memory against one database, under a second.
 func TestMainImageRankingWaitsForThePortraitGalleryCleanup(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	fixture := newRankingFixture(t, ctx)

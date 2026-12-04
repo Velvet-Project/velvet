@@ -15,6 +15,7 @@ import (
 // (an on-demand refresh) still is, under its own reason. The real failures
 // are grouped by code, most first.
 func TestProcessingSummaryCountsRateLimitedLookupsApartOnPostgres(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: isolatedPostgresDSN(t)})
 	if err != nil {

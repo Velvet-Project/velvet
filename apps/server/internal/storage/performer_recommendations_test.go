@@ -18,6 +18,7 @@ import (
 // TestPerformerRecommendations checks performer-context retrieval and
 // its ranked, paged service output.
 func TestPerformerRecommendations(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storagetest.Config(t))
 	if err != nil {

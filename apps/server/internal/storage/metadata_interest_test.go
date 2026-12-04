@@ -19,6 +19,7 @@ type interestTestFixture struct {
 }
 
 func TestInterestQueuesOnlyLinkedPerformersOfOnInterestProviders(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := openInterestTestFixture(t)
 	database, site, linked := fixture.database, fixture.site, fixture.linked
@@ -58,6 +59,7 @@ func TestInterestQueuesOnlyLinkedPerformersOfOnInterestProviders(t *testing.T) {
 }
 
 func TestExplicitGalleryBackfillRunsLinkedWebsitePerformersWithoutChangingInterestPolicy(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	f := openInterestTestFixture(t)
 	if _, err := f.database.UpdateMetadataProviderPolicy(ctx, f.site.ID, UpdateMetadataProviderPolicyParams{
@@ -89,6 +91,7 @@ func TestExplicitGalleryBackfillRunsLinkedWebsitePerformersWithoutChangingIntere
 }
 
 func TestGalleryImportKeepsAQueuedInterestRefresh(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := openInterestTestFixture(t)
 	database, site, linked := fixture.database, fixture.site, fixture.linked
@@ -113,6 +116,7 @@ func TestGalleryImportKeepsAQueuedInterestRefresh(t *testing.T) {
 }
 
 func TestDeferredInterestRefreshStaysQueued(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := openInterestTestFixture(t)
 	database, site, stashdb, linked := fixture.database, fixture.site, fixture.stashdb, fixture.linked

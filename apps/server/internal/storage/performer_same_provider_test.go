@@ -12,6 +12,7 @@ import (
 // Another provider's record still matches by name. Each record is on the scene it is matched on,
 // the corroboration a single name match needs, so only the StashDB rule keeps it out.
 func TestASceneApplyNeverGivesARecordASecondIDFromOneProvider(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	fixture.sceneApply(fixture.stashdb, 0, "corinne-a", "Corinne")
 	corinne := storage.CatalogEntity{ID: fixture.performerHolding("stashdb", "corinne-a")}
@@ -47,6 +48,7 @@ func TestASceneApplyNeverGivesARecordASecondIDFromOneProvider(t *testing.T) {
 // Only StashDB's IDs are kept apart: ThePornDB lists one person more than once, so its second ID
 // for a name may still reach the record that holds its first (2026-11-19).
 func TestOnlyStashDBIDsAreKeptApartAtSceneApply(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	fixture.sceneApply(fixture.theporndb, 0, "tp-corinne-a", "Corinne")
 	fixture.onScene(1, storage.CatalogEntity{ID: fixture.performerHolding("theporndb", "tp-corinne-a")})

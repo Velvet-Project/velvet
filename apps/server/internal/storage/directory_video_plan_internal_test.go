@@ -10,6 +10,7 @@ import (
 // and the full directory's cost, including
 // count hydration. No production database or media files are used.
 func TestDirectoryVideoPlanEvidence(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("VELVET_PERF_PLANS") != "1" {
 		t.Skip("set VELVET_PERF_PLANS=1 for the 193,000-scene directory plan fixture")
 	}

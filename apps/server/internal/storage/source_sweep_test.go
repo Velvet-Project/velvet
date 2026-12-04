@@ -175,6 +175,7 @@ func TestAClaimLockWaitIsBounded(t *testing.T) {
 // A deferred generated-asset job goes back to the
 // queue with its attempt given back and no error recorded.
 func TestADeferredJobKeepsItsAttempts(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	legacy := enabledLegacySource(t, fixture, "7")
@@ -205,6 +206,7 @@ func TestADeferredJobKeepsItsAttempts(t *testing.T) {
 // usable copy (as the claim reads one) on an enabled source, in batches, and
 // resets nothing; a second run finds nothing.
 func TestTheSweepRequeuesOnlyUsableWaits(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, bind := rawSQL(t, fixture)
@@ -271,6 +273,7 @@ func TestTheSweepRequeuesOnlyUsableWaits(t *testing.T) {
 // claim reads: an archive member counts only while its archive file is
 // available too.
 func TestAResumeNeedsTheArchiveFileToo(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, bind := rawSQL(t, fixture)

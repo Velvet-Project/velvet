@@ -14,6 +14,7 @@ import (
 // copy back the clip is queued again, at once (the lifecycle's own resume)
 // or, for a copy restored any other way, by one sweep run.
 func TestATransientlyMissingCopyWaitsAndResumes(t *testing.T) {
+	t.Parallel()
 	for _, restore := range []string{"the failed deletion", "a sweep"} {
 		t.Run(restore, func(t *testing.T) {
 			ctx := context.Background()

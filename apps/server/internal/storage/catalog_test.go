@@ -17,6 +17,7 @@ import (
 )
 
 func TestPresentationRenderingDefaultsMKX200AndDoesNotErasePartialMetadata(t *testing.T) {
+	t.Parallel()
 	mkx := storage.NormalizePresentationRendering(storage.Presentation{
 		Projection: "fisheye_200", StereoLayout: "mono", EyeOrder: "not_applicable", LensProfile: "MKX200",
 	})
@@ -34,6 +35,7 @@ func TestPresentationRenderingDefaultsMKX200AndDoesNotErasePartialMetadata(t *te
 }
 
 func TestCanonicalMediaGraphPersistsIdentityPresentationsAndReplicaAvailability(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := storagetest.DSN(t)
 	database, err := storage.Open(ctx, storage.Config{DSN: dsn})
@@ -274,6 +276,7 @@ func TestCanonicalMediaGraphPersistsIdentityPresentationsAndReplicaAvailability(
 }
 
 func TestListScenesPageFiltersByEachVideoPresentation(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {

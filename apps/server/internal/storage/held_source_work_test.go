@@ -28,6 +28,7 @@ func hasColumn(t *testing.T, raw *sql.DB, table, column string) bool {
 // 20261113150600 (was 20261113110500) to the schema a fresh one has, and can list, get and update
 // its sources; a fresh database has that schema too.
 func TestADatabaseThatRanRoundNineteensMigrationUpgrades(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, _ := rawSQL(t, fixture)
@@ -86,6 +87,7 @@ func TestADatabaseThatRanRoundNineteensMigrationUpgrades(t *testing.T) {
 // disabled, the job records source_disabled, and enabling the source queues
 // the asset again.
 func TestAClaimOnADisabledSourceIsAWait(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, bind := rawSQL(t, fixture)
@@ -131,6 +133,7 @@ func TestAClaimOnADisabledSourceIsAWait(t *testing.T) {
 // locator queues a repair for every kind of generated asset that failed for
 // it, at once: fingerprints, clips, heatmaps, thumbnails and transcodes.
 func TestEnablingASourceQueuesEveryKindOfHeldAsset(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, bind := rawSQL(t, fixture)
@@ -191,6 +194,7 @@ func TestEnablingASourceQueuesEveryKindOfHeldAsset(t *testing.T) {
 // Velvet disabled for its locator. A relative source an administrator disabled
 // keeps its locator, stays disabled, and its failed work stays as it is.
 func TestConversionLeavesAManuallyDisabledSourceAlone(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, bind := rawSQL(t, fixture)

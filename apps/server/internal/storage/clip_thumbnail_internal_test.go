@@ -11,6 +11,7 @@ import (
 // no clip ID or account can reach it, since the request has
 // nowhere to carry one, and the exact millisecond is kept.
 func TestClipThumbnailIdentityIsTheMomentAndSizeOnly(t *testing.T) {
+	t.Parallel()
 	if got, want := string(clipThumbnailIdentity(83_251)),
 		`{"width":640,"height":360,"timestampMs":83251,"recipeVersion":"clip-thumbnail-v1"}`; got != want {
 		t.Fatalf("identity = %s, want %s", got, want)
@@ -25,6 +26,7 @@ func TestClipThumbnailIdentityIsTheMomentAndSizeOnly(t *testing.T) {
 // moment is another thumbnail; and asking for one never pushes the file's
 // queued background cover out of its queue.
 func TestClipThumbnailsAreSharedByMomentAndKeepBackgroundWork(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	ranking := newRankingFixture(t, ctx)
@@ -86,6 +88,7 @@ func TestClipThumbnailsAreSharedByMomentAndKeepBackgroundWork(t *testing.T) {
 // leaves the file's queued background cover in its queue, because making an
 // asset again queues only its own job.
 func TestClipThumbnailRepairKeepsBackgroundWork(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	ranking := newRankingFixture(t, ctx)

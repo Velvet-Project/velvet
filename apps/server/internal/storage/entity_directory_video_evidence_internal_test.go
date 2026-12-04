@@ -15,6 +15,7 @@ import (
 // (sceneCount desc, video=vr, limit 60), with and without category=straight. Evidence, not a
 // contract: it runs only with VELVET_ENTITY_DIRECTORY_EVIDENCE set, and logs timings and EXPLAIN ANALYZE.
 func TestEntityDirectoryVideoEvidence(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("VELVET_ENTITY_DIRECTORY_EVIDENCE") == "" {
 		t.Skip("set VELVET_ENTITY_DIRECTORY_EVIDENCE to measure the video-filtered directory")
 	}

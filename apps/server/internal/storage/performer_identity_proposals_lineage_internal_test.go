@@ -8,6 +8,7 @@ import (
 )
 
 func TestPerformerProposalPagesWhileTheIdentityQueueHoldsTheLibrary(t *testing.T) {
+	t.Parallel()
 	fixture := newConcurrencyFixture(t)
 	fixture.performer("p-first", "Same Name", "stashdb:s1")
 	fixture.performer("p-second", "Same Name", "stashdb:s2")
@@ -87,6 +88,7 @@ func TestPerformerProposalPagesWhileTheIdentityQueueHoldsTheLibrary(t *testing.T
 // and deciding it answered stale without clearing it). Every merge now moves the items it would
 // leave behind; an item written before that is kept out of the list and its count.
 func TestAProposalNamingAMergedPerformerIsHiddenAndDecidedThroughTheMerge(t *testing.T) {
+	t.Parallel()
 	fixture := alexFixture(t)
 	fixture.performer("p-gil-s", "Gil Gone", "stashdb", "g-s")
 	fixture.performer("p-gil-t", "Gil Gone", "theporndb", "g-t")
@@ -126,6 +128,7 @@ func TestAProposalNamingAMergedPerformerIsHiddenAndDecidedThroughTheMerge(t *tes
 // A record's ambiguous-split item moves with the record when another performer absorbs it, as an
 // unsplit's merge does.
 func TestAnAmbiguousSplitItemMovesToTheRecordsSurvivor(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	fixture.providerID("theporndb", "t1", "")

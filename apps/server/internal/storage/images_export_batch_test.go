@@ -14,6 +14,7 @@ import (
 )
 
 func TestImageExportBatchesMatchSingleImageReads(t *testing.T) {
+	t.Parallel()
 	assertImageExportMatchesSingleImageReads(t, storagetest.Open(t))
 }
 

@@ -88,6 +88,7 @@ func wantSource(t *testing.T, sources map[string]storage.SceneLinkSource, entity
 // Decision 1: a provider's apply records itself as the source of each link it
 // adds; a link added by hand is manual.
 func TestSceneLinksRecordTheProviderThatAddedThem(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "link-sources", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		fixture.apply(t, scene, studioClaim(`{"id":"studio-1","name":"Provider Studio"}`),
@@ -126,6 +127,7 @@ func TestSceneLinksRecordTheProviderThatAddedThem(t *testing.T) {
 // mark clears when the provider returns it again. An apply that carries no
 // field for a kind says nothing about that kind.
 func TestSceneLinksAreNeverRemovedAndMarkedNoLongerReturned(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "no-longer-returned", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		fixture.apply(t, scene, performersClaim([2]string{"p-a", "Alpha"}, [2]string{"p-b", "Beta"}),
@@ -175,6 +177,7 @@ func TestSceneLinksAreNeverRemovedAndMarkedNoLongerReturned(t *testing.T) {
 // Decision 4: a link removed by hand is remembered; no apply or refresh of
 // any provider adds it again until it is added back by hand.
 func TestManualRemovalBlocksProviderReAddsUntilAddedBackByHand(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "manual-removal", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		fixture.apply(t, scene, performersClaim([2]string{"p-a", "Alpha"}, [2]string{"p-b", "Beta"}),
@@ -240,6 +243,7 @@ func TestManualRemovalBlocksProviderReAddsUntilAddedBackByHand(t *testing.T) {
 // the entity was not removed by hand, while the decided scene is the
 // operator's own choice and clears its removal.
 func TestTieDecisionHonoursRemovalsOnTheScenesItSettles(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "tie-removal", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		first, second := fixture.scenes[0].ID, fixture.scenes[1].ID
 		chosen := fixture.entity(t, storage.CatalogEntityPerformer, "Shared Name")
@@ -272,6 +276,7 @@ func TestTieDecisionHonoursRemovalsOnTheScenesItSettles(t *testing.T) {
 // Decision 5: the provider that set the scene's studio replaces it with its
 // new studio; a studio set by hand or by another provider awaits Match Review.
 func TestSameProviderStudioIsReplacedOtherwiseItIsAConflict(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "studio-replacement", 3, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		fixture.apply(t, scene, studioClaim(`{"id":"s-old","name":"Old Studio"}`))
@@ -332,6 +337,7 @@ func TestSameProviderStudioIsReplacedOtherwiseItIsAConflict(t *testing.T) {
 // removals and does not take over a link the canonical scene's operator
 // removed.
 func TestSceneCombineHonoursManualRemovals(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "combine-removal", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		canonical, source := fixture.scenes[0].ID, fixture.scenes[1].ID
 		removedHere := fixture.entity(t, storage.CatalogEntityPerformer, "Removed On Canonical")
@@ -370,6 +376,7 @@ func TestSceneCombineHonoursManualRemovals(t *testing.T) {
 // the survivor at once, and merging the two awaits Match Review; the merge
 // decision runs the local entity merge.
 func TestUpstreamMergeRepointsProviderLinksAndProposesTheEntityMerge(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "upstream-merge", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		first, second := fixture.scenes[0].ID, fixture.scenes[1].ID
 		fixture.apply(t, first, performerClaim("p-old", "Old Name"))
@@ -447,6 +454,7 @@ func TestUpstreamMergeRepointsProviderLinksAndProposesTheEntityMerge(t *testing.
 
 // Decision 6: keep_separate on an entity merge is remembered.
 func TestUpstreamMergeKeepSeparateIsRemembered(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "upstream-merge-keep", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		duplicate := fixture.entity(t, storage.CatalogEntityPerformer, "Duplicate",
 			storage.CreateCatalogEntityAliasParams{Namespace: "stashdb", ExternalID: "p-old"})
@@ -487,6 +495,7 @@ func TestUpstreamMergeKeepSeparateIsRemembered(t *testing.T) {
 }
 
 func TestExistingSceneLinkSourcesAreInferred(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "link-source-inference", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene, quiet := fixture.scenes[0].ID, fixture.scenes[1].ID
 		other := fixture.secondProvider(t)
@@ -547,6 +556,7 @@ func TestExistingSceneLinkSourcesAreInferred(t *testing.T) {
 // An apply adopts identities that were already bound, including imported
 // endpoint aliases. A name-only match stays imported even on refresh and repair.
 func TestApplyAdoptsUnownedSceneLinksByIdentity(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "link-adoption", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		performer := fixture.entity(t, storage.CatalogEntityPerformer, "Imported performer",
@@ -587,6 +597,7 @@ func TestApplyAdoptsUnownedSceneLinksByIdentity(t *testing.T) {
 }
 
 func TestStaleSceneApplyCannotTakeOverOrReactivateLinks(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "stale-link-apply", 3, func(t *testing.T, fixture sceneLinkingFixture) {
 		earlier := time.Now().UTC().Truncate(time.Second).Add(-time.Minute)
 		later := earlier.Add(500 * time.Millisecond)
@@ -651,6 +662,7 @@ func wantSupportingProviders(t *testing.T, source storage.SceneLinkSource, want 
 }
 
 func TestSceneLinkUsesTheProvidersStillReturningIt(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "link-current-providers", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		other := fixture.secondProvider(t)
@@ -681,6 +693,7 @@ func TestSceneLinkUsesTheProvidersStillReturningIt(t *testing.T) {
 // Decision 2: a link added by hand after the upgrade is not attributed to a
 // provider by an inference that reaches it later.
 func TestInferenceLeavesLinksAddedByHandManual(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "link-source-inference-manual", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		fixture.apply(t, scene, performerClaim("p-1", "Performer"))
@@ -702,6 +715,7 @@ func TestInferenceLeavesLinksAddedByHandManual(t *testing.T) {
 // by key and the manual removals; the import gives links to the destination
 // provider with that key and never links what was removed.
 func TestPortableCatalogCarriesLinkSourcesAndRemovals(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "portable-links", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		fixture.apply(t, scene, performersClaim([2]string{"p-a", "Alpha"}, [2]string{"p-b", "Beta"},

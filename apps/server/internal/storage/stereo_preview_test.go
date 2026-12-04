@@ -15,6 +15,7 @@ import (
 )
 
 func TestStereoPreviews(t *testing.T) {
+	t.Parallel()
 	runStereoPreviewContract(t, storagetest.Open(t))
 }
 

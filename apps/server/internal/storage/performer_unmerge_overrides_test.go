@@ -10,6 +10,7 @@ import (
 // An unmerge returns the source's user edits with it: its overrides move back,
 // and one the merge deactivated because the destination had its own for the field is active again.
 func TestAnUnmergeReturnsTheSourcesOverrides(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	stash, tpdb := fixture.halden()
 	set := func(entity storage.CatalogEntity, field, value string) {

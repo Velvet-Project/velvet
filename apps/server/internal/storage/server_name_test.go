@@ -9,6 +9,7 @@ import (
 )
 
 func TestNormalizeServerName(t *testing.T) {
+	t.Parallel()
 	for raw, want := range map[string]string{
 		"":                       "",
 		"   ":                    "",

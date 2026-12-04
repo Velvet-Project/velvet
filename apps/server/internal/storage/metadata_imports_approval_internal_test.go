@@ -11,6 +11,7 @@ import (
 )
 
 func TestProviderGalleryImportRechecksClaimedIdentityApproval(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []CatalogEntityKind{CatalogEntityPerformer, CatalogEntityStudio} {
 		for _, decision := range []string{MetadataMatchUnmatched, MetadataMatchKeepSeparate} {
 			for _, unavailable := range []bool{false, true} {
@@ -142,6 +143,7 @@ func TestProviderGalleryImportRechecksClaimedIdentityApproval(t *testing.T) {
 }
 
 func TestProviderGalleryImportRequiresExactCurrentIdentity(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name, namespace, externalID string
 		manual, allowed             bool
@@ -209,6 +211,7 @@ func TestProviderGalleryImportRequiresExactCurrentIdentity(t *testing.T) {
 // every gallery pull; a performer's endpoint link still
 // counts only for an explicit pull.
 func TestProviderStudioGalleryAcceptsTheEndpointImportLink(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name, namespace string
 		kind            CatalogEntityKind

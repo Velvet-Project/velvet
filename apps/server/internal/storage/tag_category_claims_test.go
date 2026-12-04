@@ -14,6 +14,7 @@ import (
 // The fixture is the shape the stash-box plugin sends for
 // `tags { id name aliases category { id name group } }`.
 func TestSceneTagClaimsStoreStashDBAliasesAndCategory(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "tag categories", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		local := fixture.entity(t, storage.CatalogEntityTag, "Doggystyle")
 		claim := storage.ProviderMetadataClaim{Field: "tags", ValueJSON: json.RawMessage(`[

@@ -3,6 +3,7 @@ package storage
 import "testing"
 
 func TestPreviewUsesSourceSamplesOnlyForTheLegacyStartClip(t *testing.T) {
+	t.Parallel()
 	legacy := SeekAssetParameters{StartMS: 0, DurationMS: 10_000}
 	if !previewUsesSourceSamples(legacy, 60_000) {
 		t.Fatal("legacy 10s start clip was not replaced with source samples")
@@ -18,6 +19,7 @@ func TestPreviewUsesSourceSamplesOnlyForTheLegacyStartClip(t *testing.T) {
 }
 
 func TestWindowedPreviewSamplesFitBetweenBothSkips(t *testing.T) {
+	t.Parallel()
 	defaults := (ProcessingPolicy{}).PreviewWindow()
 	mixed := PreviewSampling{Start: PreviewSkip{Unit: PreviewSkipPercent, Value: 25},
 		End: PreviewSkip{Unit: PreviewSkipSeconds, Value: 8}}

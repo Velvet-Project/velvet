@@ -16,6 +16,7 @@ import (
 // regression gate: it runs only when VELVET_PERF_PLANS=1. VELVET_PERF_PERFORMERS scales the
 // catalog (default 40000).
 func TestResolvedEntityFieldPlanEvidence(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("VELVET_PERF_PLANS") != "1" {
 		t.Skip("set VELVET_PERF_PLANS=1 to print resolved-field plan evidence")
 	}

@@ -3,6 +3,7 @@ package storage
 import "testing"
 
 func TestSceneURLKey(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct{ url, key string }{
 		{"https://www.EXAMPLE.test/Films/x/", "http://example.test/Films/x"},
 		{"http://example.test/Films/x", "http://example.test/Films/x"},

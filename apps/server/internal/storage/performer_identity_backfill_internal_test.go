@@ -141,6 +141,7 @@ func runIdentityBackfill(t *testing.T, ctx context.Context, database *Database, 
 // the dry run's automatic pairs; a second dry run then finds none; and a walk interrupted between
 // batches resumes from its checkpoint with the same totals.
 func TestThePerformerIdentityBackfillCountsPairsAndResumes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {
@@ -190,6 +191,7 @@ func TestThePerformerIdentityBackfillCountsPairsAndResumes(t *testing.T) {
 // performers), for the runtime estimate. Evidence, not a contract: it runs only with
 // VELVET_PERFORMER_BACKFILL_EVIDENCE set.
 func TestPerformerIdentityBackfillEvidence(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("VELVET_PERFORMER_BACKFILL_EVIDENCE") == "" {
 		t.Skip("set VELVET_PERFORMER_BACKFILL_EVIDENCE to measure the backfill at a large library's scale")
 	}
@@ -214,6 +216,7 @@ func TestPerformerIdentityBackfillEvidence(t *testing.T) {
 // plus one, the store cut it to a page, so at limit=1000 the API said a run of 1,001 actions had
 // no more.
 func TestAFullPageOfBackfillActionsReadsItsLookahead(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {

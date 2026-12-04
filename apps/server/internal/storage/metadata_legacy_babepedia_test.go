@@ -75,6 +75,7 @@ func locationAvailable(t *testing.T, database *storage.Database, libraryID, rela
 // earlier version put in it. The set is no gallery now; its
 // images are what each import returns.
 func TestLegacyBabepediaImagesStayInStashBoxGalleries(t *testing.T) {
+	t.Parallel()
 	database, libraryID, params := legacyBabepediaFixture(t, storage.MetadataProviderAdapterStashBox)
 	ctx := context.Background()
 	stashdb, babepedia := legacyGalleryFile(params, "stashdb-1", "a"), legacyGalleryFile(params, "babepedia:abc", "b")
@@ -113,6 +114,7 @@ func TestLegacyBabepediaImagesStayInStashBoxGalleries(t *testing.T) {
 }
 
 func TestLegacyBabepediaRetentionIsOnlyForStashBoxGalleries(t *testing.T) {
+	t.Parallel()
 	database, libraryID, params := legacyBabepediaFixture(t, storage.MetadataProviderAdapterPerformerGallery)
 	ctx := context.Background()
 	stashdb, babepedia := legacyGalleryFile(params, "stashdb-1", "a"), legacyGalleryFile(params, "babepedia:abc", "b")

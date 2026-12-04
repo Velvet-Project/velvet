@@ -12,6 +12,7 @@ import (
 // b4246a54, by its listing, by a redirect, by the stash-box plugin's marker, and by the backfill of
 // rows written before the mark existed.
 func TestARetiredStashDBIDIsMarkedAndKept(t *testing.T) {
+	t.Parallel()
 	for _, item := range []struct {
 		name     string
 		evidence []string // evidence of the external_alias claims of b4246a54 and 7d58546c
@@ -64,6 +65,7 @@ func TestARetiredStashDBIDIsMarkedAndKept(t *testing.T) {
 // the fetched "old", against the redirect, and the cycle marked neither. And a retired ID a record
 // holds under both StashDB spellings is marked under both.
 func TestRetirementFollowsTheRedirectAndMarksEverySpelling(t *testing.T) {
+	t.Parallel()
 	alias := func(id, fetched, into string) ProviderMetadataClaim {
 		evidence := `{"externalId":"` + fetched + `"}`
 		if into != "" {

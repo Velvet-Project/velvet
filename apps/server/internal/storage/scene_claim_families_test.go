@@ -20,6 +20,7 @@ import (
 // without changing a winner. Each family keeps its own policy.
 
 func TestSceneClaimFamiliesCharacterization(t *testing.T) {
+	t.Parallel()
 	runSceneClaimFamiliesCharacterization(t, storagetest.Open(t))
 }
 

@@ -93,6 +93,7 @@ func backfillCounts(progress PerformerIdentityBackfillProgress) string {
 // the still-combined record, so the keeper's US contradicted ThePornDB's AU and the pair was
 // proposed. The apply splits first, moves the corroborated ID and retires its former holder.
 func TestADryRunOfTheBackfillReportsWhatItsApplyDoes(t *testing.T) {
+	t.Parallel()
 	fixture := alexFixture(t)
 	dry, applied := fixture.dryRunThenApply("alex", 50, func() {
 		if count, _ := fixture.database.CountLibraryPerformers(fixture.ctx, defaultLibraryID); count != 2 {
@@ -111,6 +112,7 @@ func TestADryRunOfTheBackfillReportsWhatItsApplyDoes(t *testing.T) {
 // The same holds for a batch mixing every outcome: a split followed by a merge, an automatic merge,
 // a cascade of two merges, a bare-name proposal and a redirect, in one batch and in batches of one.
 func TestADryRunOfAMixedBatchCountsWhatItsApplyDoes(t *testing.T) {
+	t.Parallel()
 	for _, size := range []int{50, 1} {
 		t.Run(fmt.Sprintf("batches of %d", size), func(t *testing.T) {
 			fixture := alexFixture(t)
@@ -145,6 +147,7 @@ func TestADryRunOfAMixedBatchCountsWhatItsApplyDoes(t *testing.T) {
 // performer the evidence corroborates for it is proposed, not merged: the merge would be refused,
 // and the refusal stopped the backfill over a library extract.
 func TestATiedRecordsCorroboratedPartnerIsProposedNotMerged(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.providerID("stashdb", "s1", "")
 	fixture.providerID("theporndb", "t1", "")
@@ -199,6 +202,7 @@ func (fixture *splitFixture) backfillActions(jobID string) []string {
 // batches each rolled back left the survivor out of the later comparisons and missed the merge the
 // apply makes; one transaction for the whole run makes the same three merges.
 func TestADryRunKeepsWhatItsEarlierBatchesDid(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fansdb, err := fixture.database.CreateMetadataProvider(fixture.ctx, CreateMetadataProviderParams{LibraryID: defaultLibraryID,
 		Key: "fansdb", Name: "fansdb", Version: "1", AllowedFields: []string{"name", "external_alias"}})
@@ -224,6 +228,7 @@ func TestADryRunKeepsWhatItsEarlierBatchesDid(t *testing.T) {
 // time as its own, so a pair an earlier batch proposed was already "waiting" and was left alone,
 // where the dry run, one transaction with one time, merged it.
 func TestARunDecidesAgainTheNameOnlyPairsItProposedItself(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fansdb, err := fixture.database.CreateMetadataProvider(fixture.ctx, CreateMetadataProviderParams{LibraryID: defaultLibraryID,
 		Key: "fansdb", Name: "fansdb", Version: "1", AllowedFields: []string{"name", "external_alias"}})
@@ -252,6 +257,7 @@ func TestARunDecidesAgainTheNameOnlyPairsItProposedItself(t *testing.T) {
 // so a performer a later split created, compared with it, counted the pair again in the apply and
 // not in the dry run.
 func TestAnApplyRemembersEveryPerformerItCheckedOutOfOrder(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fansdb, err := fixture.database.CreateMetadataProvider(fixture.ctx, CreateMetadataProviderParams{LibraryID: defaultLibraryID,
 		Key: "fansdb", Name: "fansdb", Version: "1", AllowedFields: []string{"name", "external_alias"}})
@@ -276,6 +282,7 @@ func TestAnApplyRemembersEveryPerformerItCheckedOutOfOrder(t *testing.T) {
 // longer matched its dry run. Each walked performer now commits with its actions and the
 // checkpoint, so the resumed apply's actions are its dry run's.
 func TestAnInterruptedApplyKeepsTheActionsOfWhatItDid(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	for _, pair := range [][2]string{{"pa", "Ana Ash"}, {"pb", "Bea Bell"}, {"pc", "Cid Cole"}} {
 		fixture.performer(pair[0]+"-1", pair[1], "stashdb", pair[0]+"-stash")
@@ -315,6 +322,7 @@ func TestAnInterruptedApplyKeepsTheActionsOfWhatItDid(t *testing.T) {
 // An apply given its dry run stops at the first action that differs, with that performer rolled
 // back: a pair added after the dry run is merged by no apply that repeats it.
 func TestAnApplyStopsWhereItLeavesItsDryRun(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.performer("pa-1", "Ana Ash", "stashdb", "pa-stash")
 	fixture.performer("pa-2", "Ana Ash", "theporndb", "pa-tpdb")
@@ -343,6 +351,7 @@ func TestAnApplyStopsWhereItLeavesItsDryRun(t *testing.T) {
 // identity lock, and changes nothing when the library changed since (it was
 // checked only when the apply was started).
 func TestAnApplyChecksItsDryRunsInputsBeforeItChangesAnything(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	fixture.performer("pa-1", "Ana Ash", "stashdb", "pa-stash")
 	fixture.performer("pa-2", "Ana Ash", "theporndb", "pa-tpdb")

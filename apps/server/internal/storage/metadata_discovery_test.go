@@ -17,6 +17,7 @@ import (
 // are enrolled for every such provider, whatever its key.
 
 func TestEnablingAProviderSearchesExistingScenesOnlyWhenAsked(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "discovery-enable", func(t *testing.T, database *storage.Database) {
 		params := newCapabilityProviderParams()
 		fixture := newLibraryRefreshFixture(t, database)
@@ -72,6 +73,7 @@ func TestEnablingAProviderSearchesExistingScenesOnlyWhenAsked(t *testing.T) {
 }
 
 func TestCreatingAProviderNeverSearchesExistingScenes(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "discovery-create", func(t *testing.T, database *storage.Database) {
 		params := newCapabilityProviderParams()
 		fixture := newLibraryRefreshFixture(t, database)
@@ -95,6 +97,7 @@ func TestCreatingAProviderNeverSearchesExistingScenes(t *testing.T) {
 }
 
 func TestConnectingSearchesExistingScenesOnlyWhenAskedAndReconnectAndInheritQueueNothing(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "discovery-connect", func(t *testing.T, database *storage.Database) {
 		ctx := context.Background()
 		first := createReconciliationLibrary(t, database, "First")
@@ -160,6 +163,7 @@ func TestConnectingSearchesExistingScenesOnlyWhenAskedAndReconnectAndInheritQueu
 }
 
 func TestSearchExistingScenesActionQueuesDiscoveryForAnEnabledDiscoveryProvider(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "discovery-action", func(t *testing.T, database *storage.Database) {
 		params := newCapabilityProviderParams()
 		fixture := newLibraryRefreshFixture(t, database)
@@ -219,6 +223,7 @@ func TestSearchExistingScenesActionQueuesDiscoveryForAnEnabledDiscoveryProvider(
 }
 
 func TestScannerEnrolsNewScenesForEveryDiscoveryProviderWhateverItsKey(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "discovery-scanner", func(t *testing.T, database *storage.Database) {
 		ctx := context.Background()
 		params := newCapabilityProviderParams()
@@ -329,6 +334,7 @@ func createDiscoveryImportProviders(t *testing.T, database *storage.Database, li
 }
 
 func TestPortableImportKeepsTheSourceDiscoveryState(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "discovery-portable", func(t *testing.T, database *storage.Database) {
 		ctx := context.Background()
 		library := createReconciliationLibrary(t, database, "Portable discovery")
@@ -356,6 +362,7 @@ func TestPortableImportKeepsTheSourceDiscoveryState(t *testing.T) {
 // enrolled for every enabled, outbound SceneDiscovery provider whose alias
 // they lack, whatever the provider's key.
 func TestStashImportEnrolsUnidentifiedScenesForDiscoveryProviders(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "discovery-stash", func(t *testing.T, database *storage.Database) {
 		ctx := context.Background()
 		library := createReconciliationLibrary(t, database, "Stash discovery")
@@ -409,6 +416,7 @@ func TestStashImportEnrolsUnidentifiedScenesForDiscoveryProviders(t *testing.T) 
 // A provider that refreshes only on interest still runs its discovery
 // searches: the action, searchExisting and the scanner all enroll them.
 func TestOnInterestDiscoveryProviderRunsQueuedSearches(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "discovery-on-interest", func(t *testing.T, database *storage.Database) {
 		params := newCapabilityProviderParams()
 		fixture := newLibraryRefreshFixture(t, database)
@@ -433,6 +441,7 @@ func TestOnInterestDiscoveryProviderRunsQueuedSearches(t *testing.T) {
 // Repeating Search existing scenes restarts the search from the first scene,
 // so scenes an advanced cursor already passed are searched again.
 func TestRepeatedSearchRestartsTheDiscoveryCursor(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "discovery-cursor", func(t *testing.T, database *storage.Database) {
 		ctx := context.Background()
 		params := newCapabilityProviderParams()
@@ -486,6 +495,7 @@ func TestRepeatedSearchRestartsTheDiscoveryCursor(t *testing.T) {
 // A new pHash re-enrolls an unmatched scene for discovery only with providers
 // that declare SceneDiscovery, not every provider sent fingerprints.
 func TestNewPHashReenrolsOnlyDiscoveryProviders(t *testing.T) {
+	t.Parallel()
 	forEachCharacterizationDatabase(t, "discovery-phash", func(t *testing.T, database *storage.Database) {
 		ctx := context.Background()
 		params := newCapabilityProviderParams()

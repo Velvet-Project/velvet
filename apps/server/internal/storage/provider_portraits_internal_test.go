@@ -6,6 +6,7 @@ import (
 )
 
 func TestProviderPortraitCursorRetainsCompleteEvidenceTieBreaker(t *testing.T) {
+	t.Parallel()
 	first := portraitCursor{UpdatedAt: "2026-08-17T12:00:00Z", ImageID: "image-1",
 		PerformerID: "performer-1", Namespace: "provider-a", ExternalID: "portrait-1"}
 	second := first

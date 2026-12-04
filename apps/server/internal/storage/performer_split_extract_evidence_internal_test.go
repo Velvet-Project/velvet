@@ -18,6 +18,7 @@ import (
 // provider claims and studios). Without phase2.jsonl it writes several.txt, the records that still
 // hold several people after each provider's own joins, whose scenes phase 2 extracts.
 func TestPerformerSplitExtractEstimate(t *testing.T) {
+	t.Parallel()
 	dir := os.Getenv("VELVET_PERFORMER_SPLIT_EXTRACT")
 	if dir == "" {
 		t.Skip("set VELVET_PERFORMER_SPLIT_EXTRACT to estimate the split over a library extract")
@@ -167,6 +168,7 @@ func TestPerformerSplitExtractEstimate(t *testing.T) {
 // redirect-claims.jsonl (both performers' external_alias claims) present, its listings join too;
 // without it, the test writes redirect-pairs.txt, the performers to extract it for.
 func TestProviderRedirectChainExtractEstimate(t *testing.T) {
+	t.Parallel()
 	dir := os.Getenv("VELVET_PERFORMER_SPLIT_EXTRACT")
 	if dir == "" {
 		t.Skip("set VELVET_PERFORMER_SPLIT_EXTRACT to count redirect chains over a library extract")

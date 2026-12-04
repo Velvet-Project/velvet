@@ -50,6 +50,7 @@ func pendingCount(t *testing.T, f *splitFixture) int64 {
 // "Seen" on a stays card records the pair and the evidence it showed, moves nothing, and keeps
 // the card out of the pending list and its counts until that evidence changes.
 func TestSeenHidesAStaysCardUntilItsEvidenceChanges(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	card := stayingCard(t, f)
 	if len(card.ProviderIDMoves) != 1 || card.ProviderIDMoves[0].ProfileVerdict != PerformerRehomeProfileStays {
@@ -141,6 +142,7 @@ func stayingCardNow(t *testing.T, f *splitFixture) PerformerIdentityProposal {
 
 // Only a card whose every ID stays has a fingerprint: one with an ID that can move has a decision.
 func TestOnlyAnAllStaysCardHasAFingerprint(t *testing.T) {
+	t.Parallel()
 	stays := PerformerIdentityCorrection{SourceID: "a", DestinationID: "b", ProfileVerdict: PerformerRehomeProfileStays,
 		Aliases: []catalogMergeAlias{{Namespace: "theporndb", ExternalID: "one"}}}
 	moves := stays

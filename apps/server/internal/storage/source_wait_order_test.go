@@ -315,6 +315,7 @@ func TestARepairThatWinsTheRaceDoesNotAbortTheEnable(t *testing.T) {
 // copies: a blob whose copy on B is gone and whose only available copy is on
 // disabled A keeps waiting.
 func TestSavingAnEnabledSourceResumesNothing(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, bind := rawSQL(t, fixture)
@@ -349,6 +350,7 @@ func TestSavingAnEnabledSourceResumesNothing(t *testing.T) {
 // sprite's completion (spriteReady) and the walk repair it, as they repair any
 // stale manifest, even when its attempts are already at the automatic limit.
 func TestAWaitingManifestWithoutItsSpriteIsLeftStale(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, bind := rawSQL(t, fixture)
@@ -398,6 +400,7 @@ func TestAWaitingManifestWithoutItsSpriteIsLeftStale(t *testing.T) {
 // available copy of. A's copy of the blob is gone and its only available copy
 // is on disabled B: enabling A leaves the clip waiting for B.
 func TestEnablingASourceResumesOnlyItsAvailableCopies(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newSeekVideoFixture(t)
 	raw, bind := rawSQL(t, fixture)

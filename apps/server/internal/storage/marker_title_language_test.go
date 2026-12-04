@@ -13,6 +13,7 @@ import (
 func ptr[T any](value T) *T { return &value }
 
 func TestManualMarkerTitleLanguageFollowsTheEditor(t *testing.T) {
+	t.Parallel()
 	database, _, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	marker, err := database.CreateSceneMarker(ctx, storage.CreateSceneMarkerParams{
@@ -80,6 +81,7 @@ func markerSetClaim(language, markers string) storage.ProviderMetadataClaim {
 }
 
 func TestProviderMarkersTakeThePluginTitleLanguage(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	provider := markerLanguageProvider(t, database, library.ID)
@@ -119,6 +121,7 @@ func TestProviderMarkersTakeThePluginTitleLanguage(t *testing.T) {
 }
 
 func TestMarkerTitleLanguageBackfillUsesProvenance(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	provider := markerLanguageProvider(t, database, library.ID)

@@ -61,6 +61,7 @@ func TestPerformerIdentityQueueMovesContendedHeadBehindOtherWork(t *testing.T) {
 }
 
 func TestPerformerIdentityQueueRequeuesAfterCheckDeadline(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	db, ctx := fixture.database, fixture.ctx
 	fixture.sql(`INSERT INTO performer_identity_checks (entity_id, queued_at) VALUES (?,?)`, fixture.entity, fixture.now())
@@ -139,6 +140,7 @@ func TestPerformerIdentityQueueKeepsRetryCountWhenRequeuedDuringAFailingCheck(t 
 }
 
 func TestPerformerIdentityQueueIgnoresAStaleFinisher(t *testing.T) {
+	t.Parallel()
 	fixture := newSplitFixture(t)
 	db, ctx := fixture.database, fixture.ctx
 	fixture.sql(`INSERT INTO performer_identity_checks (entity_id, queued_at) VALUES (?,?)`, fixture.entity, fixture.now())

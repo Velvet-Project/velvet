@@ -8,6 +8,7 @@ import (
 )
 
 func TestUpgradePreservesLegacyHomeRailsWithoutEnablingPersonalization(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := testDSN(t)
 	database, err := Open(ctx, Config{DSN: dsn})
@@ -58,6 +59,7 @@ func TestUpgradePreservesLegacyHomeRailsWithoutEnablingPersonalization(t *testin
 }
 
 func TestUpgradeStillRejectsUnknownFutureSchema(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := testDSN(t)
 	database, err := Open(ctx, Config{DSN: dsn})
@@ -90,6 +92,7 @@ func TestUpgradeStillRejectsUnknownFutureSchema(t *testing.T) {
 }
 
 func TestUpgradeRejectsLegacySchemaMissingRequiredCoreMigrations(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := testDSN(t)
 	database, err := Open(ctx, Config{DSN: dsn})

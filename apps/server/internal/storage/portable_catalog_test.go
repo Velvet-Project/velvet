@@ -16,6 +16,7 @@ import (
 )
 
 func TestPortableCatalogRoundTripIsDeterministicAndIdempotent(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	sourceDB, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -160,6 +161,7 @@ func TestPortableCatalogRoundTripIsDeterministicAndIdempotent(t *testing.T) {
 }
 
 func TestPortableCatalogRejectsUnsupportedVersionAndTampering(t *testing.T) {
+	t.Parallel()
 	snapshot := storage.PortableCatalogSnapshot{Manifest: storage.PortableCatalogManifest{
 		Format: storage.PortableCatalogFormat, Version: storage.PortableCatalogVersion + 1,
 	}}
@@ -174,6 +176,7 @@ func TestPortableCatalogRejectsUnsupportedVersionAndTampering(t *testing.T) {
 }
 
 func TestPortableCatalogImportValidatesHierarchy(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name           string
 		kind           storage.CatalogEntityKind
@@ -279,6 +282,7 @@ func TestPortableCatalogImportValidatesHierarchy(t *testing.T) {
 }
 
 func TestPortableCatalogImportPreservesHierarchyDepthCeiling(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {

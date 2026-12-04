@@ -10,6 +10,7 @@ import (
 )
 
 func TestServerSettingsAreClaimedOnce(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := storagetest.Config(t)
 	database, err := storage.Open(ctx, config)

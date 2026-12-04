@@ -13,6 +13,7 @@ import (
 )
 
 func TestPostgresUpgradesPreviousReleaseFixtureWithoutDataLoss(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
 	dsn := storagetest.EmptyDSN(t)
@@ -51,6 +52,7 @@ func TestPostgresUpgradesPreviousReleaseFixtureWithoutDataLoss(t *testing.T) {
 // Replicas starting together against an empty PostgreSQL database must
 // serialize on the migration advisory lock instead of racing DDL.
 func TestPostgresConcurrentReplicasMigrateWithoutRacing(t *testing.T) {
+	t.Parallel()
 	dsn := storagetest.EmptyDSN(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()

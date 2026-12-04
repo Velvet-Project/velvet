@@ -9,6 +9,7 @@ import (
 // A provider's redirects are followed to the end of their chain, and a chain that loops, names two
 // survivors for one ID, or runs past providerRedirectHopLimit is parked whole for review.
 func TestRedirectChainsAreFollowedToTheirEnd(t *testing.T) {
+	t.Parallel()
 	redirect := func(from, to string) storedProviderRedirect {
 		return storedProviderRedirect{namespace: "stashdb", from: from, to: to}
 	}

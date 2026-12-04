@@ -14,6 +14,7 @@ import (
 // presentation the thumbnail timeline (VTT) was made from, apart from the
 // preview's: the two can come from different renditions.
 func TestScrubberSource(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storagetest.Config(t))
 	if err != nil {

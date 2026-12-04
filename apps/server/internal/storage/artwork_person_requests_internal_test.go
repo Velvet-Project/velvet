@@ -136,6 +136,7 @@ const (
 // stays: a cover still being made never replaces a ready one. One database,
 // about a second.
 func TestAPersonsFrameReplacesAnAgentCoverBoundWhileItWasMade(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newPersonCoverFixture(t, ctx)
 	fixture.agentCover(t, ctx, "babepedia", "image-1")
@@ -157,6 +158,7 @@ func TestAPersonsFrameReplacesAnAgentCoverBoundWhileItWasMade(t *testing.T) {
 // frame to the automatic frame, the automatic frame to Use current frame, and
 // an upload to the automatic frame. One database, about a second each.
 func TestAPersonsNewerRequestReplacesTheirEarlierChoiceOverAReadyAgentCover(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct{ name, earlier, later string }{
 		{"current frame to automatic frame", currentFrameRecipe, automaticFrameRecipe},
 		{"automatic frame to current frame", automaticFrameRecipe, currentFrameRecipe},
@@ -186,6 +188,7 @@ func TestAPersonsNewerRequestReplacesTheirEarlierChoiceOverAReadyAgentCover(t *t
 // choice: an automatic frame asked for before an upload, ready after it,
 // leaves the upload as the cover. One database, about a second.
 func TestAPersonsOlderRequestLeavesTheirNewerChoice(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newPersonCoverFixture(t, ctx)
 	fixture.agentCover(t, ctx, "stashdb", "image-1")
@@ -222,6 +225,7 @@ func (fixture *personCoverFixture) automaticCover(t *testing.T, ctx context.Cont
 // rejected B as older. Over an agent's cover or none, A is not bound either.
 // One database, about a second each.
 func TestAPersonsNewestFrameWinsWhenAnOlderOneIsReadyFirst(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name  string
 		cover func(*personCoverFixture, *testing.T, context.Context) string
@@ -260,6 +264,7 @@ func TestAPersonsNewestFrameWinsWhenAnOlderOneIsReadyFirst(t *testing.T) {
 // once it is ready: choices compare by when they were asked for, not by when
 // one was bound. One database, about a second.
 func TestAPersonsNewerRequestReplacesAnOlderOneBoundAfterIt(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fixture := newPersonCoverFixture(t, ctx)
 	older := fixture.request(t, ctx, automaticFrameRecipe)
@@ -290,6 +295,7 @@ func TestAPersonsNewerRequestReplacesAnOlderOneBoundAfterIt(t *testing.T) {
 // cover before, B was bound while it was made; failed, it gives way too. One
 // database, about a second each.
 func TestAPersonsOlderFrameIsTheCoverWhenTheirNewestRequestFails(t *testing.T) {
+	t.Parallel()
 	end := map[string]func(*personCoverFixture, *testing.T, context.Context, GeneratedAsset){
 		"fails": func(fixture *personCoverFixture, t *testing.T, ctx context.Context, asset GeneratedAsset) {
 			t.Helper()

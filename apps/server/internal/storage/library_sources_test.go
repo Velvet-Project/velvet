@@ -11,6 +11,7 @@ import (
 )
 
 func TestCreateAndListLibrarySources(t *testing.T) {
+	t.Parallel()
 	database, err := storage.Open(context.Background(), storage.Config{
 		DSN: storagetest.DSN(t),
 	})
@@ -42,6 +43,7 @@ func TestCreateAndListLibrarySources(t *testing.T) {
 }
 
 func TestCreateLibrarySourceRejectsDuplicateLocator(t *testing.T) {
+	t.Parallel()
 	database, err := storage.Open(context.Background(), storage.Config{
 		DSN: storagetest.DSN(t),
 	})
@@ -67,6 +69,7 @@ func TestCreateLibrarySourceRejectsDuplicateLocator(t *testing.T) {
 }
 
 func TestLibrarySourceLifecyclePreservesIdentityUntilExplicitDelete(t *testing.T) {
+	t.Parallel()
 	database, err := storage.Open(context.Background(), storage.Config{
 		DSN: storagetest.DSN(t),
 	})
@@ -109,6 +112,7 @@ func TestLibrarySourceLifecyclePreservesIdentityUntilExplicitDelete(t *testing.T
 }
 
 func TestSystemManagedLibrarySourceCannotBeUpdatedOrDeleted(t *testing.T) {
+	t.Parallel()
 	database, err := storage.Open(context.Background(), storage.Config{
 		DSN: storagetest.DSN(t),
 	})

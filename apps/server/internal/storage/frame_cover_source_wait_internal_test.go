@@ -12,6 +12,7 @@ import (
 // held automatic frame cover again in the background; while an agent cover
 // may still come, that job is held at its launch like any automatic frame.
 func TestASourceWaitFrameCoverIsHeldByTheGate(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, Config{DSN: emptyTestDSN(t)})
 	if err != nil {

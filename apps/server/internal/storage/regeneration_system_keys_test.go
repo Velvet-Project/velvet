@@ -35,6 +35,7 @@ func assertRepairPromoted(t *testing.T, database *storage.Database, libraryID, a
 // own key (job B). A scene open asks under the walk's key: it promotes B to
 // scene-open priority, and is never answered with the old W.
 func TestASceneOpenUnderTheWalksKeyPromotesTheRepairsJob(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, libraryID, blobID, renditionID := sceneOpenFixture(t)
 	walkKey := "presentation-preview-" + renditionID
@@ -55,6 +56,7 @@ func TestASceneOpenUnderTheWalksKeyPromotesTheRepairsJob(t *testing.T) {
 // The same for a person's manifest, which a person's
 // sprite asks for under the walk's manifest key (requestSeekManifest).
 func TestAPersonsManifestUnderTheWalksKeyPromotesTheRepairsJob(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, libraryID, blobID, renditionID := sceneOpenFixture(t)
 	sprite, spriteJob, _, err := database.RequestSeekAsset(ctx, libraryID, blobID, "presentation-sprite-"+renditionID,
@@ -92,6 +94,7 @@ func TestAPersonsManifestUnderTheWalksKeyPromotesTheRepairsJob(t *testing.T) {
 // still holding the walk's key) to S; S failed and the repair queued B. The
 // next scene open under the walk's key promotes B, never answered with W.
 func TestASecondSceneOpenAfterARepairPromotesTheRepairsJob(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, libraryID, blobID, renditionID := sceneOpenFixture(t)
 	walkKey := "presentation-preview-" + renditionID

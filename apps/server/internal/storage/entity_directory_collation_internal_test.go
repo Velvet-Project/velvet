@@ -38,6 +38,7 @@ func walkDirectory(t *testing.T, ctx context.Context, database *Database, filter
 // PostgreSQL images differ here: Alpine's musl collates close to byte order, Debian's
 // glibc en_US.utf8 does not. Scene counts are compared as numbers, so 10 follows 9.
 func TestEntityDirectoryKeysetAgreesWithItsOrderUnderTheDatabaseCollation(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {

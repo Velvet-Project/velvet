@@ -15,6 +15,7 @@ import (
 )
 
 func TestScanInventoryExposesDiscoveredPathsBeforeByteVerification(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -71,6 +72,7 @@ func TestScanInventoryExposesDiscoveredPathsBeforeByteVerification(t *testing.T)
 }
 
 func TestMigrationInventoryDoesNotReuseAStaleBlobAfterDiscoveryChangesTheFile(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, source := newScanInventoryFixture(t, ctx)
 	scan, created, err := database.StartScanJob(ctx, library.ID)
@@ -102,6 +104,7 @@ func TestMigrationInventoryDoesNotReuseAStaleBlobAfterDiscoveryChangesTheFile(t 
 }
 
 func TestMigrationInventoryRequiresVerificationAfterMissingFileIsRediscovered(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, source := newScanInventoryFixture(t, ctx)
 	now := time.Now().UTC().Truncate(time.Millisecond)
@@ -151,6 +154,7 @@ func TestMigrationInventoryRequiresVerificationAfterMissingFileIsRediscovered(t 
 }
 
 func TestMigrationInventoryIncludesAuthoritativeLocationAfterLifecycleRename(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, source := newScanInventoryFixture(t, ctx)
 	now := time.Now().UTC().Truncate(time.Millisecond)
@@ -187,6 +191,7 @@ func TestMigrationInventoryIncludesAuthoritativeLocationAfterLifecycleRename(t *
 }
 
 func TestMigrationInventoryLookupBatchesHighCardinalityInput(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, source := newScanInventoryFixture(t, ctx)
 	scan, created, err := database.StartScanJob(ctx, library.ID)
@@ -236,6 +241,7 @@ func newScanInventoryFixture(t *testing.T, ctx context.Context) (*storage.Databa
 }
 
 func TestResumeAfterASecondCancelStillListsUnverifiedFilesFromTheEarlierScan(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, library, source := newScanInventoryFixture(t, ctx)
 	now := time.Now().UTC().Truncate(time.Millisecond)

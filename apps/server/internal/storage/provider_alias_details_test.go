@@ -140,6 +140,7 @@ func requireAliasDetailItems(t *testing.T, got []storage.ProviderAliasDetail, na
 // The common case: the live record, a record the provider deleted and merged
 // into it, and an older ID only the live record lists.
 func TestProviderAliasDetailsNameTheCurrentRecordAndWhatTheOtherIDsAre(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		earlier := time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC)
 		later := time.Date(2026, 11, 12, 9, 30, 0, 0, time.UTC)
@@ -166,6 +167,7 @@ func TestProviderAliasDetailsNameTheCurrentRecordAndWhatTheOtherIDsAre(t *testin
 }
 
 func TestProviderAliasDetailsMarkADeletedRecordWithoutATarget(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		observed := time.Date(2026, 9, 3, 12, 0, 0, 0, time.UTC)
 		performer := fixture.performer(t, "Gone", "gone-1")
@@ -178,6 +180,7 @@ func TestProviderAliasDetailsMarkADeletedRecordWithoutATarget(t *testing.T) {
 
 // Two live records really are two identities; each keeps its own name.
 func TestProviderAliasDetailsKeepTwoLiveRecordsCurrent(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		first := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
 		second := time.Date(2026, 9, 2, 0, 0, 0, 0, time.UTC)
@@ -195,6 +198,7 @@ func TestProviderAliasDetailsKeepTwoLiveRecordsCurrent(t *testing.T) {
 
 // A record's name and state come from its most recent claims.
 func TestProviderAliasDetailsReadTheMostRecentClaims(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		before := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
 		after := time.Date(2026, 8, 20, 0, 0, 0, 0, time.UTC)
@@ -211,6 +215,7 @@ func TestProviderAliasDetailsReadTheMostRecentClaims(t *testing.T) {
 // Stored observation times have variable precision: 00:00:00Z is earlier
 // than 00:00:00.1Z although it sorts after it as text.
 func TestProviderAliasDetailsOrderObservationsByTimeNotText(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		whole := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
 		fraction := whole.Add(100 * time.Millisecond)
@@ -225,6 +230,7 @@ func TestProviderAliasDetailsOrderObservationsByTimeNotText(t *testing.T) {
 // Many newer claims from one record never push another record's state and
 // name out of the answer.
 func TestProviderAliasDetailsKeepOlderRecordsBehindManyNewerClaims(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		old := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
 		newer := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
@@ -247,6 +253,7 @@ func TestProviderAliasDetailsKeepOlderRecordsBehindManyNewerClaims(t *testing.T)
 // row cut-off can never split them: here the merge is stated on the name's
 // claim and not on the other claim of the same instant.
 func TestProviderAliasDetailsReadEveryClaimOfTheLatestInstant(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		instant := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
 		live := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
@@ -270,6 +277,7 @@ func ptrTime(value time.Time) *time.Time { return &value }
 // Three live records that list each other in a cycle cannot be ordered:
 // they all stay current, which shows the several-identities warning.
 func TestProviderAliasDetailsKeepACycleOfListingsCurrent(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		observed := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
 		performer := fixture.performer(t, "Cycle", "a-1", "b-2", "c-3")
@@ -287,6 +295,7 @@ func TestProviderAliasDetailsKeepACycleOfListingsCurrent(t *testing.T) {
 
 // A cleared name or label stays cleared: the older value does not come back.
 func TestProviderAliasDetailsKeepAClearedNameAndLabelCleared(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		before := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
 		after := time.Date(2026, 8, 2, 0, 0, 0, 0, time.UTC)
@@ -303,6 +312,7 @@ func TestProviderAliasDetailsKeepAClearedNameAndLabelCleared(t *testing.T) {
 // Claims stored before adapters recorded which ID they fetched belong to the
 // provider's only ID on the entity.
 func TestProviderAliasDetailsAttributeUnlabelledClaimsToTheOnlyID(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		observed := time.Date(2026, 7, 4, 0, 0, 0, 0, time.UTC)
 		performer := fixture.performer(t, "Legacy", "legacy-1")
@@ -314,6 +324,7 @@ func TestProviderAliasDetailsAttributeUnlabelledClaimsToTheOnlyID(t *testing.T) 
 
 // With two IDs, an unlabeled claim belongs to neither.
 func TestProviderAliasDetailsLeaveUnlabelledClaimsOfTwoIDsUnattributed(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		observed := time.Date(2026, 7, 4, 0, 0, 0, 0, time.UTC)
 		performer := fixture.performer(t, "Ambiguous", "x-1", "x-2")
@@ -328,6 +339,7 @@ func TestProviderAliasDetailsLeaveUnlabelledClaimsOfTwoIDsUnattributed(t *testin
 // Core's top-level evidence wins over the plugin's own on the same claim,
 // for the record's ID and for its state.
 func TestProviderAliasDetailsPreferTopLevelEvidenceOverSourceEvidence(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		observed := time.Date(2026, 7, 4, 0, 0, 0, 0, time.UTC)
 		performer := fixture.performer(t, "Disagreeing", "top-1", "source-2")
@@ -365,6 +377,7 @@ func TestProviderAliasDetailsSayWhenTheRecordBudgetLeftRecordsOut(t *testing.T) 
 // A scene's provider IDs follow the same rules, from its scene-provider
 // claims, with the title as the record's name.
 func TestProviderAliasDetailsDescribeASceneFromItsProviderClaims(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "scene-alias-details", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		provider, err := fixture.database.CreateMetadataProvider(fixture.ctx, storage.CreateMetadataProviderParams{
 			LibraryID: fixture.library.ID, Key: "fansdb", Name: "FansDB", Version: "stash-box-v1",
@@ -415,6 +428,7 @@ func TestProviderAliasDetailsDescribeASceneFromItsProviderClaims(t *testing.T) {
 // Only a stash-box provider's own http(s) endpoint, without credentials,
 // gives record pages, for performers, studios, tags and scenes.
 func TestProviderAliasRecordPageURLs(t *testing.T) {
+	t.Parallel()
 	stashBox := func(endpoint string) storage.MetadataProvider {
 		return storage.MetadataProvider{Adapter: storage.MetadataProviderAdapterPlugin,
 			PluginID: storage.MetadataStashBoxPluginID, Endpoint: endpoint}
@@ -445,6 +459,7 @@ func TestProviderAliasRecordPageURLs(t *testing.T) {
 // jsonb (here a \u0000 escape) never fails the read: the record is still
 // described from its other claims.
 func TestProviderAliasDetailsSurviveEvidencePostgresCannotParse(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		unreadable := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
 		clean := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
@@ -462,6 +477,7 @@ func TestProviderAliasDetailsSurviveEvidencePostgresCannotParse(t *testing.T) {
 // Evidence that is not JSON at all, stored before writers validated it,
 // names no record and does not fail the read.
 func TestProviderAliasDetailsIgnoreEvidenceThatIsNotJSON(t *testing.T) {
+	t.Parallel()
 	forEachAliasDetailsDatabase(t, func(t *testing.T, fixture aliasDetailsFixture) {
 		broken := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
 		clean := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
@@ -482,6 +498,7 @@ func TestProviderAliasDetailsIgnoreEvidenceThatIsNotJSON(t *testing.T) {
 // The evidence helper the details read uses is created by a migration that
 // replays on a schema that already has it.
 func TestProviderAliasDetailsMigrationReplays(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 	dsn := storagetest.DSN(t)
 	database, err := storage.Open(ctx, storage.Config{DSN: dsn})
@@ -537,6 +554,7 @@ func TestProviderAliasDetailsMigrationReplays(t *testing.T) {
 // A scene's details cover every alias its alias list returns: a current ID
 // that sorts after 200 others is still described.
 func TestProviderAliasDetailsCoverEverySceneAlias(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "scene-alias-tail", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		provider, err := fixture.database.CreateMetadataProvider(fixture.ctx, storage.CreateMetadataProviderParams{
 			LibraryID: fixture.library.ID, Key: "fansdb", Name: "FansDB", Version: "stash-box-v1",

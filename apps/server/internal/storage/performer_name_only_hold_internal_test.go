@@ -110,6 +110,7 @@ func heldRehome(t *testing.T) *splitFixture {
 // so Match Review no longer offered Move ID). The pair stays held: an identity check proposing the
 // move again keeps the ID and merges nothing, and Move ID still applies the move.
 func TestANameOnlySuggestionCollidingWithAProviderIDMoveKeepsBoth(t *testing.T) {
+	t.Parallel()
 	f := heldRehome(t)
 	f.wantIdentityItems("after the merge home", identityItem{f.entity, "right", MetadataMatchPending, performerRehomeRule, "split-a", ""})
 	f.wantMoveIDOffered("after the merge home")
@@ -134,6 +135,7 @@ func TestANameOnlySuggestionCollidingWithAProviderIDMoveKeepsBoth(t *testing.T) 
 // An administrator's "not the same" on the item a collision left decides both the move and the
 // suggestion: nothing on the pair is pending, and no check merges or moves anything.
 func TestNotTheSameOnACollapsedItemSettlesTheMoveAndTheSuggestion(t *testing.T) {
+	t.Parallel()
 	f := heldRehome(t)
 	candidate, _ := f.rehomeItem(f.entity, "right")
 	if err := f.database.DecidePerformerIdentityProposal(f.ctx, defaultLibraryID, candidate.ID, PerformerProposalNotSame, "operator"); err != nil {
@@ -146,6 +148,7 @@ func TestNotTheSameOnACollapsedItemSettlesTheMoveAndTheSuggestion(t *testing.T) 
 // Undoing the split whose ID a provider ID move carries takes the ID off and leaves the move, which
 // no longer holds the pair; a pure name-only suggestion left with no ID goes.
 func TestUndoingASplitKeepsTheProviderIDMoveItRodeOn(t *testing.T) {
+	t.Parallel()
 	f := heldRehome(t)
 	if err := f.database.UndoPerformerIdentityRepairEvent(f.ctx, defaultLibraryID, "split-a"); err != nil {
 		t.Fatal(err)
@@ -165,6 +168,7 @@ func TestUndoingASplitKeepsTheProviderIDMoveItRodeOn(t *testing.T) {
 // An identity check proposing a pair a name-only suggestion holds keeps the suggestion's split ID
 // on the refreshed item, and a provider ID move it would apply automatically waits for Move ID.
 func TestAHeldPairIsProposedAgainWithItsSplitAndNotMovedAutomatically(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	rehomeFixture(f, true, 2, false, false, false)
 	f.performer("p-parent", "Corinne Parent", "stashdb", "s-parent")
@@ -208,6 +212,7 @@ func (fixture *splitFixture) candidateState(id string) [5]string {
 // move). The fold answers which record the scene credits, not whether the two are one performer.
 // Undoing the fold leaves the item exactly as it was.
 func TestASceneCreditFoldLeavesAHeldProviderIDMoveWaiting(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	aidaSceneCredits(f, true, false)
 	applyPerformerCastForTest(f, "theporndb", "foot-massage", lifecycleSourceCast)
@@ -298,6 +303,7 @@ func (fixture *splitFixture) wantRehomeNames(when, source, destination string) {
 // Move ID resolves the move when clicked (when the move's source was merged away,
 // the move still named it, and Move ID failed on a deleted record).
 func TestAMergeKeepingAHeldProviderIDMoveNamesTheSurvivor(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name string
 		// moving merges the move's source away into the record the name-only suggestion names;

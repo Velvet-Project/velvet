@@ -24,6 +24,7 @@ func dropGalleryImportPolicyColumns(t *testing.T, database *Database) {
 }
 
 func TestGalleryPolicyUpgradePreservesExistingChoicesAndClassifiesProviderSets(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := Config{DSN: testDSN(t)}
 	database, err := Open(ctx, config)
@@ -168,6 +169,7 @@ func TestGalleryPolicyUpgradePreservesExistingChoicesAndClassifiesProviderSets(t
 }
 
 func TestUpgradeMakesBabepediaAlbumsBrowsableWithoutExposingProfileArtwork(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := Config{DSN: testDSN(t)}
 	database, err := Open(ctx, config)

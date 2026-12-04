@@ -44,6 +44,7 @@ const redirectOldToNew = `{"deleted":true,"externalId":"p-old","mergedIntoId":"p
 // survives. Claims ordered [old, survivor] without a redirect marker move no
 // links; the merge is only proposed.
 func TestAliasCollisionWithoutRedirectMovesNoLinks(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "collision-no-redirect", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		first, second := fixture.scenes[0].ID, fixture.scenes[1].ID
 		fixture.apply(t, first, performerClaim("p-old", "Old Name"))
@@ -73,6 +74,7 @@ func TestAliasCollisionWithoutRedirectMovesNoLinks(t *testing.T) {
 // A survivor a Stash import linked under the endpoint alias is
 // the survivor; the duplicate does not take the provider-key alias.
 func TestRedirectFindsTheSurvivorUnderTheStashImportAlias(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "redirect-endpoint-alias", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		fixture.apply(t, scene, performerClaim("p-old", "Old Name"))
@@ -100,6 +102,7 @@ func TestRedirectFindsTheSurvivorUnderTheStashImportAlias(t *testing.T) {
 // Replacing a scene's studio in Match Review removes the old
 // studio by hand, so a later apply naming it does not swap it back.
 func TestReplaceDecisionRemembersTheDisplacedStudio(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "replace-removal", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		manual := fixture.entity(t, storage.CatalogEntityStudio, "Operator Studio")
@@ -130,6 +133,7 @@ func TestReplaceDecisionRemembersTheDisplacedStudio(t *testing.T) {
 // A confirmed redirect carries the operator's removals to the
 // survivor, including scenes with no live link to the duplicate.
 func TestRedirectCarriesManualRemovalsToTheSurvivor(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "redirect-removals", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene, other := fixture.scenes[0].ID, fixture.scenes[1].ID
 		fixture.apply(t, scene, performerClaim("p-old", "Old Name"))
@@ -151,6 +155,7 @@ func TestRedirectCarriesManualRemovalsToTheSurvivor(t *testing.T) {
 // A combine where the canonical scene links an entity the source
 // scene's operator removed keeps both the link and the removal.
 func TestSceneCombineKeepsARemovalTheCanonicalSceneContradicts(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "combine-keeps-removal", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		canonical, source := fixture.scenes[0].ID, fixture.scenes[1].ID
 		fixture.apply(t, canonical, performerClaim("p-1", "Performer"))
@@ -184,6 +189,7 @@ func TestSceneCombineKeepsARemovalTheCanonicalSceneContradicts(t *testing.T) {
 
 // A re-pointed link keeps its "no longer returned" mark.
 func TestRedirectKeepsTheNoLongerReturnedMark(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "redirect-mark", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene, other := fixture.scenes[0].ID, fixture.scenes[1].ID
 		fixture.apply(t, scene, performerClaim("p-old", "Old Name"))
@@ -202,6 +208,7 @@ func TestRedirectKeepsTheNoLongerReturnedMark(t *testing.T) {
 
 // A portable snapshot preserves explicit manual authority through import and inference.
 func TestPortableCatalogPreservesManualAuthority(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "import-manual", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		manual := fixture.entity(t, storage.CatalogEntityPerformer, "Alpha",
@@ -297,6 +304,7 @@ func TestPortableCatalogPreservesManualAuthority(t *testing.T) {
 // The latest observation is the latest instant, whatever its
 // RFC 3339 text: a whole second sorts after a fraction of it as text.
 func TestInferenceComparesObservationTimesAsInstants(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "inference-instants", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		second := time.Now().UTC().Truncate(time.Second).Add(-time.Hour)
@@ -355,6 +363,7 @@ func TestInferenceDoesNotOverwriteAConcurrentApply(t *testing.T) {
 // Unmerging an entity restores its links' sources and the
 // removals of both entities.
 func TestUnmergeRestoresSceneLinkProvenance(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "unmerge-provenance", 4, func(t *testing.T, fixture sceneLinkingFixture) {
 		provided, manualScene, removedScene, destinationRemoved := fixture.scenes[0].ID, fixture.scenes[1].ID,
 			fixture.scenes[2].ID, fixture.scenes[3].ID
@@ -397,6 +406,7 @@ func TestUnmergeRestoresSceneLinkProvenance(t *testing.T) {
 // Review 1: keep_separate on an entity merge sticks; a later apply with the
 // same redirect moves no more links.
 func TestKeepSeparateStopsLaterRedirectsMovingLinks(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "redirect-keep-separate", 3, func(t *testing.T, fixture sceneLinkingFixture) {
 		first, second, survivorScene := fixture.scenes[0].ID, fixture.scenes[1].ID, fixture.scenes[2].ID
 		fixture.apply(t, first, performerClaim("p-old", "Old Name"))
@@ -426,6 +436,7 @@ func TestKeepSeparateStopsLaterRedirectsMovingLinks(t *testing.T) {
 
 // Review 1: claims that state different redirects are ambiguous: nothing moves.
 func TestAmbiguousRedirectMovesNoLinks(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "redirect-ambiguous", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		first, second := fixture.scenes[0].ID, fixture.scenes[1].ID
 		fixture.apply(t, first, performerClaim("p-old", "Old Name"))
@@ -446,6 +457,7 @@ func TestAmbiguousRedirectMovesNoLinks(t *testing.T) {
 // marked no longer returned. (Older builds kept the linked performer as a tie candidate and
 // returned.)
 func TestRefusedTieOverAnotherProviderIDMarksTheLinkedPerformer(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "refused-returned", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		fixture.apply(t, scene, performerClaim("p-twin", "Twin"))
@@ -475,6 +487,7 @@ func TestRefusedTieOverAnotherProviderIDMarksTheLinkedPerformer(t *testing.T) {
 // A studio tie decision replaces the deciding scene's tied studio; like a
 // conflict's replace, that removes the displaced studio by hand.
 func TestStudioTieDecisionRemembersTheDisplacedStudio(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "tie-replace-removal", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		held := fixture.entity(t, storage.CatalogEntityStudio, "Shared Studio")
@@ -501,6 +514,7 @@ func TestStudioTieDecisionRemembersTheDisplacedStudio(t *testing.T) {
 // chosen one; every studio it removes is recorded as removed by hand, and the
 // chosen one keeps the source it had.
 func TestStudioTieDecisionRemembersEveryDisplacedStudio(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "tie-replace-every-removal", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		first := fixture.entity(t, storage.CatalogEntityStudio, "Shared Studio")
@@ -536,6 +550,7 @@ func TestStudioTieDecisionRemembersEveryDisplacedStudio(t *testing.T) {
 // Re-check 2: keep_separate is about the pair, whichever direction the
 // provider's claims pointed when it was decided.
 func TestKeepSeparateHoldsForThePairInEitherDirection(t *testing.T) {
+	t.Parallel()
 	const redirectNewToOld = `{"deleted":true,"externalId":"p-new","mergedIntoId":"p-old"}`
 	forEachSceneLinkingDatabase(t, "keep-separate-pair", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		first, second := fixture.scenes[0].ID, fixture.scenes[1].ID
@@ -573,6 +588,7 @@ func TestKeepSeparateHoldsForThePairInEitherDirection(t *testing.T) {
 // keeps its provider and its removal, and the destination's removal on a
 // scene it still links comes back too.
 func TestUnmergeRestoresLinksThatAlsoHaveRemovals(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "unmerge-link-and-removal", 2, func(t *testing.T, fixture sceneLinkingFixture) {
 		sourceScene, sharedScene := fixture.scenes[0].ID, fixture.scenes[1].ID
 		fixture.apply(t, sourceScene, performerClaim("p-source", "Source"))
@@ -603,6 +619,7 @@ func TestUnmergeRestoresLinksThatAlsoHaveRemovals(t *testing.T) {
 }
 
 func TestLegacyPortableCatalogKeepsProviderLinksImportedUntilTheProviderExists(t *testing.T) {
+	t.Parallel()
 	forEachSceneLinkingDatabase(t, "import-legacy-provider", 1, func(t *testing.T, fixture sceneLinkingFixture) {
 		scene := fixture.scenes[0].ID
 		owned := fixture.entity(t, storage.CatalogEntityPerformer, "Gamma",

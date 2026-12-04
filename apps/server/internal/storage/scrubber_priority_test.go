@@ -104,6 +104,7 @@ func jobIDs(jobs []storage.Job) []string {
 }
 
 func TestScrubberPriorityMarksOnlyQueuedScrubberWorkOfTheLibrary(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := storagetest.Open(t)
 	fixture := newScrubberFixture(t, database, "Scrubber priority")
@@ -190,6 +191,7 @@ func TestScrubberPriorityMarksOnlyQueuedScrubberWorkOfTheLibrary(t *testing.T) {
 }
 
 func TestScrubberPriorityListsTheMostRecentAskFirstAndExpires(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := storagetest.Open(t)
 	fixture := newScrubberFixture(t, database, "Scrubber order")
@@ -221,6 +223,7 @@ func TestScrubberPriorityListsTheMostRecentAskFirstAndExpires(t *testing.T) {
 }
 
 func TestScrubberPriorityFollowsTheSpriteToItsSeekManifest(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database := storagetest.Open(t)
 	fixture := newScrubberFixture(t, database, "Scrubber manifest")
@@ -272,6 +275,7 @@ func TestScrubberPriorityFollowsTheSpriteToItsSeekManifest(t *testing.T) {
 }
 
 func TestScrubberPriorityRejectsEmptyAndOversizedRequests(t *testing.T) {
+	t.Parallel()
 	database := storagetest.Open(t)
 	fixture := newScrubberFixture(t, database, "Scrubber bounds")
 	tooMany := make([]string, storage.ScrubberPriorityScenesPerRequest+1)

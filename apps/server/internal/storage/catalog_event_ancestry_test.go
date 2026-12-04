@@ -15,6 +15,7 @@ import (
 // Exercise an actual pre-column database upgrade with a pending committed
 // event. A NULL legacy trace must not obstruct dispatch or newer traced rows.
 func TestCatalogEventAncestryUpgradePreservesPendingRows(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 	dsn := storagetest.DSN(t)
 	database, err := storage.Open(ctx, storage.Config{DSN: dsn})

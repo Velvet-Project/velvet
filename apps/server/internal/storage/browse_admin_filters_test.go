@@ -15,6 +15,7 @@ import (
 // TestBrowseAdministratorFilters checks the fingerprint and provider-match
 // browse filters through the public storage seam.
 func TestBrowseAdministratorFilters(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storagetest.Config(t))
 	if err != nil {

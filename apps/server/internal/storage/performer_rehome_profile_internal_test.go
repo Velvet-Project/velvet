@@ -47,6 +47,7 @@ func hasProfileEvidence(lines []PerformerRehomeProfileEvidence, field, record st
 // would have moved it automatically or only proposed it. The card stays for the owner, saying
 // why: StashDB likely lists the person twice, and the fix is a merge edit there.
 func TestARehomeOntoAStashDBStubStaysWithTheFullProfile(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name     string
 		disagree bool
@@ -91,6 +92,7 @@ func TestARehomeOntoAStashDBStubStaysWithTheFullProfile(t *testing.T) {
 // The ID's own profile agrees with the destination's: the proposal stays as the scenes made it,
 // and the card lists what agrees.
 func TestARehomeProposalListsAgreeingProfileEvidence(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	rehomeFixture(f, true, 3, true, false, false)
 	f.fullProfile("right", "stashdb", "right-id", "1995-03-04", "https://www.iafd.com/person.rme/id=corinne-1995")
@@ -122,6 +124,7 @@ func TestARehomeProposalListsAgreeingProfileEvidence(t *testing.T) {
 // The destination's birth date differs from the ID's own: scenes that would move it automatically
 // only propose it, and the card says why.
 func TestAConflictingBirthDateBlocksARehome(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	rehomeFixture(f, true, 3, false, false, false)
 	f.profileClaim("right", "stashdb", "right-id", "birth_date", "1990-01-01")
@@ -148,6 +151,7 @@ func TestAConflictingBirthDateBlocksARehome(t *testing.T) {
 // has nothing, and two scenes credit only the stub. The conflict does not cancel the agreement:
 // the ID stays where it is, and the card lists both (the conflict moved it).
 func TestACurrentHomeThatAgreesAndConflictsKeepsTheID(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	rehomeFixture(f, true, 2, false, false, false)
 	f.fullProfile(f.entity, "stashdb", "left-id", "1990-01-01", "https://www.iafd.com/person.rme/id=corinne-1995")
@@ -171,6 +175,7 @@ func TestACurrentHomeThatAgreesAndConflictsKeepsTheID(t *testing.T) {
 // A birth date the current home gives differently, with nothing agreeing anywhere, is a conflict
 // too: scenes that would move the ID automatically only propose it, and the card says why.
 func TestAConflictWithTheCurrentHomeStopsAnAutomaticRehome(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	rehomeFixture(f, true, 3, false, false, false)
 	f.profileClaim(f.entity, "stashdb", "left-id", "birth_date", "1990-01-01")
@@ -193,6 +198,7 @@ func TestAConflictWithTheCurrentHomeStopsAnAutomaticRehome(t *testing.T) {
 // propose the move and the card says why (the genderless page matched the male
 // one, the f/m conflict was dropped, the verdict became supported and the move was applied).
 func TestAnIAFDGenderConflictIsNotHiddenByAGenderlessPage(t *testing.T) {
+	t.Parallel()
 	const (
 		female     = "https://www.iafd.com/person.rme/perfid=alex/gender=f/alex.htm"
 		male       = "https://www.iafd.com/person.rme/perfid=alex/gender=m/alex.htm"
@@ -239,6 +245,7 @@ func TestAnIAFDGenderConflictIsNotHiddenByAGenderlessPage(t *testing.T) {
 // ID still stays with the full profile it matches, and with no profile to match, the stub gets no
 // supported verdict from them (any identical URL counted as strong).
 func TestASharedHomepageOrStudioPageDoesNotSupportARehome(t *testing.T) {
+	t.Parallel()
 	shared := []map[string]string{{"url": "https://www.iafd.com/"}, {"url": "https://twitter.com"},
 		{"url": "https://www.iafd.com/studio.rme/studio=8302/brambles.htm"}, {"url": "https://theporndb.net/sites/brambles"}}
 	for _, example := range []struct {
@@ -279,6 +286,7 @@ func TestASharedHomepageOrStudioPageDoesNotSupportARehome(t *testing.T) {
 // A name, an alias, and a profile that agrees are never a move on their own: with no scene
 // crediting the ID, nothing is proposed.
 func TestANameAndProfileAloneProposeNoRehome(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	f.providerID("theporndb", "moving", "")
 	f.performer("right", "Corinne", "stashdb", "right-id")
@@ -309,6 +317,7 @@ func profileFacts(profiles ...map[string]string) []rehomeProfileFacts {
 }
 
 func TestRehomeProfileEvidenceComparesOnlyProfileFacts(t *testing.T) {
+	t.Parallel()
 	corinne := map[string]string{"name": `"Corinne"`, "aliases": `["Corinne"]`, "birth_date": `"1995-03-04"`,
 		"urls": `["https://www.iafd.com/person.rme/id=a","https://twitter.com/corinne"]`, "gender": `"FEMALE"`}
 	for _, example := range []struct {
@@ -488,6 +497,7 @@ func TestRehomeProfileEvidenceComparesOnlyProfileFacts(t *testing.T) {
 // and nothing on the destination stays; and supported, which leaves the scenes to decide, needs
 // strong agreement with the destination and no conflict anywhere.
 func TestRehomeProfileDecisionNeverIgnoresAConflict(t *testing.T) {
+	t.Parallel()
 	for combination := range 16 {
 		sourceStrong, sourceBlock := combination&1 != 0, combination&2 != 0
 		destinationStrong, destinationBlock := combination&4 != 0, combination&8 != 0

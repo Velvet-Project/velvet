@@ -17,6 +17,7 @@ import (
 // performer and scene is queued, so the refresh computes every performer's
 // gender, every scene's categories and formats and every membership.
 func TestContentCategoryV2MigrationBackfillsAnUpgradedDatabase(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := upgradeTestConfig(t)
 	database, err := Open(ctx, config)
@@ -146,6 +147,7 @@ func TestContentCategoryV2MigrationBackfillsAnUpgradedDatabase(t *testing.T) {
 // TestQueryPlanEvidence it is evidence tooling, not a regression gate: it runs
 // only when VELVET_PERF_PLANS=1, and VELVET_PERF_SCENES scales the fixture.
 func TestContentCategoryPlanEvidence(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("VELVET_PERF_PLANS") != "1" {
 		t.Skip("set VELVET_PERF_PLANS=1 to print query-plan evidence")
 	}

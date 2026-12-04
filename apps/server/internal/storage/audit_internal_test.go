@@ -13,6 +13,7 @@ import (
 )
 
 func TestPruneAuthorizationAuditEventsRetainsRecentEvents(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, Config{DSN: testDSN(t)})
 	if err != nil {
@@ -50,6 +51,7 @@ func TestPruneAuthorizationAuditEventsRetainsRecentEvents(t *testing.T) {
 // is 0.4 ms earlier: a request's "attempted" event then listed before its
 // "succeeded" one.
 func TestAuthorizationAuditEventsOrderAsTime(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := upgradeTestConfig(t)
 	database, err := Open(ctx, config)
@@ -220,6 +222,7 @@ func insertAuditEvents(t *testing.T, ctx context.Context, database *Database, st
 // statements ListAuthorizationAuditEvents and PruneAuthorizationAuditEvents
 // run, with their arguments.
 func TestAuthorizationAuditListAndPruneUseTheOrderIndex(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {
@@ -267,6 +270,7 @@ func TestAuthorizationAuditListAndPruneUseTheOrderIndex(t *testing.T) {
 // expression index only for the expression it was built on, so a query that
 // drifted from it would scan again.
 func TestAuthorizationAuditOrderIndexMatchesTheQueries(t *testing.T) {
+	t.Parallel()
 	if !strings.Contains(authorizationAuditListSQL, "ORDER BY "+auditCreatedOrderSQL+" DESC, id DESC") ||
 		!strings.Contains(authorizationAuditPruneSQL, "WHERE "+auditCreatedOrderSQL+" < ?") ||
 		!strings.Contains(authorizationAuditOrderIndexSQL, "("+auditCreatedOrderSQL+", id)") {
@@ -315,6 +319,7 @@ func TestAuthorizationAuditOrderIndexMatchesTheQueries(t *testing.T) {
 // not a regression gate: it runs only when VELVET_PERF_PLANS=1, and
 // VELVET_PERF_AUDIT_EVENTS sets the row count (1,000,000 by default).
 func TestAuthorizationAuditOrderIndexBuildEvidence(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("VELVET_PERF_PLANS") != "1" {
 		t.Skip("set VELVET_PERF_PLANS=1 to measure the audit order index build")
 	}

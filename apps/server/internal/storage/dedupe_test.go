@@ -11,6 +11,7 @@ import (
 )
 
 func TestDedupeEvidenceAndKeepSeparateDecisionSurviveUnchangedRediscovery(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 2)
 	ctx := context.Background()
 	observedAt := time.Date(2026, 8, 10, 18, 0, 0, 0, time.UTC)
@@ -67,6 +68,7 @@ func TestDedupeEvidenceAndKeepSeparateDecisionSurviveUnchangedRediscovery(t *tes
 }
 
 func TestDedupeClassificationVocabularyIsExplicitAndNonDestructive(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 2)
 	ctx := context.Background()
 	relationships := []storage.DedupeRelationship{
@@ -119,6 +121,7 @@ func TestDedupeClassificationVocabularyIsExplicitAndNonDestructive(t *testing.T)
 }
 
 func TestDedupeCandidateListUsesDurableDescendingKeysetPagination(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 4)
 	ctx := context.Background()
 	for index := 0; index < 3; index++ {

@@ -73,6 +73,7 @@ func assertAutomaticFoldReversal(t *testing.T, f *splitFixture, reason string) {
 }
 
 func TestPerformerSceneFoldUndoFollowsEntityMerge(t *testing.T) {
+	t.Parallel()
 	for _, scenario := range []struct {
 		name        string
 		mergeSource bool
@@ -128,6 +129,7 @@ func TestPerformerSceneFoldUndoFollowsEntityMerge(t *testing.T) {
 }
 
 func TestPerformerSceneFoldReleasesWithdrawnStashDBCredit(t *testing.T) {
+	t.Parallel()
 	for _, scenario := range []struct {
 		name, cast string
 		apply      bool
@@ -163,6 +165,7 @@ func TestPerformerSceneFoldReleasesWithdrawnStashDBCredit(t *testing.T) {
 }
 
 func TestPerformerSceneFoldReleasesChangedNameEvidence(t *testing.T) {
+	t.Parallel()
 	f := newSceneFoldFixture(t)
 	applyPerformerCastForTest(f, "stashdb", "foot-massage", `[{"performer":{"id":"4b698998-aida","name":"Ally","aliases":[]}}]`)
 	assertFoldLink(t, f, "foot-massage", f.entity, "aida-2", true)
@@ -171,6 +174,7 @@ func TestPerformerSceneFoldReleasesChangedNameEvidence(t *testing.T) {
 }
 
 func TestPerformerSceneFoldReleasesUnlinkedRetainedCredit(t *testing.T) {
+	t.Parallel()
 	const scene = "foot-massage"
 	for _, scenario := range []struct {
 		name               string
@@ -216,6 +220,7 @@ func TestPerformerSceneFoldReleasesUnlinkedRetainedCredit(t *testing.T) {
 }
 
 func TestPerformerSceneFoldUnmergeRequiresOuterMergeFirst(t *testing.T) {
+	t.Parallel()
 	f := newSceneFoldFixture(t)
 	for _, id := range []string{"middle", "outer"} {
 		f.performer(id, "Aida", "iafd", id)
@@ -268,6 +273,7 @@ func TestPerformerSceneFoldUnmergeRequiresOuterMergeFirst(t *testing.T) {
 }
 
 func TestPerformerSceneFoldPortablePreviewValidatesReferences(t *testing.T) {
+	t.Parallel()
 	f := newSceneFoldFixture(t)
 	snapshot, err := f.database.ExportPortableCatalog(f.ctx, defaultLibraryID)
 	if err != nil {
@@ -294,6 +300,7 @@ func TestPerformerSceneFoldPortablePreviewValidatesReferences(t *testing.T) {
 }
 
 func TestPerformerSceneFoldPortableRejectsOlderFormat(t *testing.T) {
+	t.Parallel()
 	f := newSceneFoldFixture(t)
 	snapshot, err := f.database.ExportPortableCatalog(f.ctx, defaultLibraryID)
 	if err != nil {
@@ -313,6 +320,7 @@ func TestPerformerSceneFoldPortableRejectsOlderFormat(t *testing.T) {
 }
 
 func TestPerformerSceneFoldFollowsStashDBRedirect(t *testing.T) {
+	t.Parallel()
 	f := newSceneFoldFixture(t)
 	f.performer("survivor", "Aida", "stashdb", "surviving-id")
 	for _, scene := range []string{"survivor-1", "survivor-2"} {
@@ -337,6 +345,7 @@ func TestPerformerSceneFoldFollowsStashDBRedirect(t *testing.T) {
 }
 
 func TestPerformerSceneFoldPortableRestore(t *testing.T) {
+	t.Parallel()
 	for _, scenario := range []struct {
 		name                            string
 		configuredProviders, superseded bool
@@ -406,6 +415,7 @@ func TestPerformerSceneFoldPortableRestore(t *testing.T) {
 }
 
 func TestPerformerSceneFoldInstallationRestorePreservesFold(t *testing.T) {
+	t.Parallel()
 	f := newSceneFoldFixture(t)
 	snapshot, err := f.database.ExportInstallationDatabase(f.ctx)
 	if err != nil {
@@ -425,6 +435,7 @@ func TestPerformerSceneFoldInstallationRestorePreservesFold(t *testing.T) {
 }
 
 func TestPerformerSceneFoldSplitProtectsCreditAssignedOnlyToKeeper(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	f.providerID("stashdb", "keeper", "")
 	f.providerID("stashdb", "leaving", "")
@@ -456,6 +467,7 @@ func TestPerformerSceneFoldSplitProtectsCreditAssignedOnlyToKeeper(t *testing.T)
 }
 
 func TestPerformerSceneFoldFollowsSceneCombineAndRedirectRemoval(t *testing.T) {
+	t.Parallel()
 	f := newSceneFoldFixture(t)
 	f.sql(`INSERT INTO scenes (id,library_id,title,created_at,updated_at) VALUES ('canonical',?,'Canonical',?,?)`, defaultLibraryID, f.now(), f.now())
 	for _, scene := range []string{"canonical", "foot-massage"} {
@@ -485,6 +497,7 @@ func TestPerformerSceneFoldFollowsSceneCombineAndRedirectRemoval(t *testing.T) {
 }
 
 func TestPerformerSceneFoldDeletingRetainedPerformerReleasesCredit(t *testing.T) {
+	t.Parallel()
 	f := newSceneFoldFixture(t)
 	// Leave the fold in place to exercise deleting an already-unlinked record.
 	f.sql(`DELETE FROM scene_entity_relationships WHERE scene_id = 'foot-massage' AND entity_id = 'aida-2'`)

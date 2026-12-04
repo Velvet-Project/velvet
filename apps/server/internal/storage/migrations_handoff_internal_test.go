@@ -10,6 +10,7 @@ import (
 // home_rail_* tables. Upgrading it across the library-delete index migration
 // must still succeed (production upgrade failure).
 func TestLibraryDeleteIndexMigrationAfterUserDataHandoff(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, Config{DSN: testDSN(t)})
 	if err != nil {

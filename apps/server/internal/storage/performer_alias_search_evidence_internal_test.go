@@ -11,6 +11,7 @@ import (
 // (about 35,000 alias keys). Evidence, not a contract: it runs only with VELVET_PERFORMER_ALIAS_EVIDENCE set,
 // and logs medians and EXPLAIN ANALYZE.
 func TestDirectoryAliasSearchEvidence(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("VELVET_PERFORMER_ALIAS_EVIDENCE") == "" {
 		t.Skip("set VELVET_PERFORMER_ALIAS_EVIDENCE to measure directory search with aliases")
 	}

@@ -13,6 +13,7 @@ import (
 // cross-provider bare name match can merge. "Not the same person" takes a pair off the list and
 // is remembered; reopening puts it back.
 func TestThePossibleSamePerformerList(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	first := fixture.performer(fixture.stashdb, "s-a", "Bea Example", claim{field: "country", value: "US"},
 		claim{field: "birth_date", value: "1990-01-02"}, claim{field: "aliases", value: []string{"B. Example"}})
@@ -115,6 +116,7 @@ func TestThePossibleSamePerformerList(t *testing.T) {
 // When StashDB later joins a pair it was proposed for (a refresh of one ID says it was merged into
 // the other), the pair merges as an upstream join and its pending proposal settles itself.
 func TestAProposalStashDBJoinsSettlesAsAnUpstreamJoin(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	first := fixture.performer(fixture.stashdb, "s-live", "Gia Example")
 	second := fixture.performer(fixture.stashdb, "s-old", "Gia Example")

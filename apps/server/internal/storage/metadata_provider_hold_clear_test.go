@@ -13,10 +13,12 @@ import (
 )
 
 func TestClearingAProviderHoldLetsItRunNow(t *testing.T) {
+	t.Parallel()
 	assertClearingAProviderHoldLetsItRunNow(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresClearingAProviderHoldLetsItRunNow(t *testing.T) {
+	t.Parallel()
 	assertClearingAProviderHoldLetsItRunNow(t, openPostgresTestDatabase(t))
 }
 
@@ -100,10 +102,12 @@ func assertClearingAProviderHoldLetsItRunNow(t *testing.T, database *storage.Dat
 }
 
 func TestClearingAProviderHoldRacesExtensionAndDeferral(t *testing.T) {
+	t.Parallel()
 	assertClearingAProviderHoldRacesExtensionAndDeferral(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresClearingAProviderHoldRacesExtensionAndDeferral(t *testing.T) {
+	t.Parallel()
 	assertClearingAProviderHoldRacesExtensionAndDeferral(t, openPostgresTestDatabase(t))
 }
 

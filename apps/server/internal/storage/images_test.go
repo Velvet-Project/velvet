@@ -17,6 +17,7 @@ import (
 )
 
 func TestImageGalleryCatalogPreservesKindsOrderingChaptersCoversAndRelationships(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	tag, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -95,6 +96,7 @@ func TestImageGalleryCatalogPreservesKindsOrderingChaptersCoversAndRelationships
 }
 
 func TestStudioMergeKeepsSourceImagesGalleriesAndArtwork(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	destination, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -156,6 +158,7 @@ func TestStudioMergeKeepsSourceImagesGalleriesAndArtwork(t *testing.T) {
 }
 
 func TestAutomaticProviderArtworkPreservesManualSelection(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -196,6 +199,7 @@ func TestAutomaticProviderArtworkPreservesManualSelection(t *testing.T) {
 }
 
 func TestCatalogEntityGraphPreservesPerformerArtwork(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -236,6 +240,7 @@ func TestCatalogEntityGraphPreservesPerformerArtwork(t *testing.T) {
 }
 
 func TestSceneCatalogEntitiesIncludeReadyPerformerArtwork(t *testing.T) {
+	t.Parallel()
 	database, library, scenes := createEntityTestCatalog(t, 1)
 	ctx := context.Background()
 	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
@@ -284,6 +289,7 @@ func TestSceneCatalogEntitiesIncludeReadyPerformerArtwork(t *testing.T) {
 }
 
 func TestImageDeletionIsExplicitAndNeverDeletesPhysicalMedia(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	blobID := addImageBlob(t, database, library.ID, source.ID, 0)
@@ -365,6 +371,7 @@ func TestImageDeletionIsExplicitAndNeverDeletesPhysicalMedia(t *testing.T) {
 }
 
 func TestImageGalleryExportImportPreservesIdentityAndUnresolvedEvidence(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	blobID := addImageBlob(t, database, library.ID, source.ID, 0)
@@ -460,6 +467,7 @@ func TestImageGalleryExportImportPreservesIdentityAndUnresolvedEvidence(t *testi
 }
 
 func TestCompletedImageInspectionBuildsIndependentImageAndFolderGallery(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	firstBlob := addImageBlob(t, database, library.ID, source.ID, 0)
@@ -526,6 +534,7 @@ func TestCompletedImageInspectionBuildsIndependentImageAndFolderGallery(t *testi
 }
 
 func TestImagesLibraryExcludesManagedArtworkWithoutHidingUserMediaOrDirectAccess(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	managed, err := database.CreateLibrarySource(ctx, storage.CreateLibrarySourceParams{
@@ -618,6 +627,7 @@ func addImageBlob(t *testing.T, database *storage.Database, libraryID, sourceID 
 }
 
 func TestImageBlobAlsoStoredUnderAVideoPathBecomesAnImage(t *testing.T) {
+	t.Parallel()
 	// The same bytes under a video path and an image path, observed and sorted video first,
 	// then image first. Either way the image location makes the blob an image.
 	for _, paths := range [][]string{
@@ -652,6 +662,7 @@ func TestImageBlobAlsoStoredUnderAVideoPathBecomesAnImage(t *testing.T) {
 }
 
 func TestImageBlobOnlyStoredUnderAVideoPathIsRefused(t *testing.T) {
+	t.Parallel()
 	database, library, source := createImageCatalogFixture(t)
 	ctx := context.Background()
 	now := time.Now().UTC()

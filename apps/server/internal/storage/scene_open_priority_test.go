@@ -55,6 +55,7 @@ func sceneOpenFixture(t *testing.T) (*storage.Database, string, string, string) 
 // further; and a scene open never demotes what a person asked for. The asset
 // keeps its identity throughout, so nothing is computed differently.
 func TestSceneOpenPriorityPromotesQueuedWorkOnlyUpward(t *testing.T) {
+	t.Parallel()
 	database, libraryID, blobID, renditionID := sceneOpenFixture(t)
 	ctx := context.Background()
 	preview := func(key string, interactive, sceneOpen bool) (storage.GeneratedAsset, storage.Job, bool) {
@@ -113,6 +114,7 @@ func TestSceneOpenPriorityPromotesQueuedWorkOnlyUpward(t *testing.T) {
 // A scene open reads its rendition even when nothing is missing
 // (its preview queued), which the background walk's page skips.
 func TestPresentationTargetPageIncludesCoveredRenditionsOnRequest(t *testing.T) {
+	t.Parallel()
 	database, libraryID, blobID, renditionID := sceneOpenFixture(t)
 	ctx := context.Background()
 	for _, kind := range []storage.SeekAssetParameters{
@@ -144,6 +146,7 @@ func TestPresentationTargetPageIncludesCoveredRenditionsOnRequest(t *testing.T) 
 // count in SQL and survive a restart: the server's active scene-open jobs,
 // and one account's.
 func TestSceneOpenJobsCountPerAccountInStorage(t *testing.T) {
+	t.Parallel()
 	database, libraryID, blobID, renditionID := sceneOpenFixture(t)
 	ctx := context.Background()
 	request := func(key string, params storage.SeekAssetParameters) {

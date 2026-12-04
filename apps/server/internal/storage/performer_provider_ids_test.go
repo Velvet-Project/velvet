@@ -15,6 +15,7 @@ import (
 // record listing both), and there is no override. ThePornDB and the other providers may give one
 // performer several IDs (2026-11-19).
 func TestAPerformerNeverHoldsTwoPeoplesStashDBIDs(t *testing.T) {
+	t.Parallel()
 	fixture := newIdentityFixture(t)
 	refused := func(t *testing.T, err error) {
 		t.Helper()

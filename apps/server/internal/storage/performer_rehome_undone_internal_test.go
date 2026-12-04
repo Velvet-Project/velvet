@@ -85,6 +85,7 @@ func (fixture *splitFixture) wantUndoneMoveOffered(when string) {
 // was skipped, the automatic move of the other ID marked the whole card matched, and later checks
 // never offered the undone ID again). Move ID applies it again, and undoing that works the same.
 func TestAnUndoneMoveIDStaysOnTheCardWhenACheckMovesAnotherID(t *testing.T) {
+	t.Parallel()
 	f := undoneMove(t)
 	f.wantUndoneMoveOffered("after the check")
 	if _, err := f.database.ReconcilePerformerIdentity(f.ctx, f.entity, true); err != nil {
@@ -116,6 +117,7 @@ func TestAnUndoneMoveIDStaysOnTheCardWhenACheckMovesAnotherID(t *testing.T) {
 // A settled card a later undo cannot put back as it was (a check rewrote it since) is pending again
 // once the check proposes the undone move: it is never left matched without it.
 func TestAnUndoneMoveReopensASettledCardTheUndoCouldNotRestore(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	rehomeFixture(f, true, 1, false, false, false)
 	if _, err := f.database.ReconcilePerformerIdentity(f.ctx, f.entity, true); err != nil {
@@ -144,6 +146,7 @@ func TestAnUndoneMoveReopensASettledCardTheUndoCouldNotRestore(t *testing.T) {
 // proposes the ID again. Reopening the card clears the undo of the moves it lists, so the normal
 // rules decide them again: the scene evidence now moves the ID automatically.
 func TestNotTheSameSettlesAnUndoneMoveAndReopenClearsTheUndo(t *testing.T) {
+	t.Parallel()
 	f := undoneMove(t)
 	candidate, _ := f.rehomeItem(f.entity, "right")
 	if err := f.database.DecidePerformerIdentityProposal(f.ctx, defaultLibraryID, candidate.ID,

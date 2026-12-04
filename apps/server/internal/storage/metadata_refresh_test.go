@@ -11,6 +11,7 @@ import (
 )
 
 func TestMetadataRefreshWaitsForItsOwnLibraryFingerprintOutcome(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Waiting for fingerprint")
@@ -112,6 +113,7 @@ func TestMetadataRefreshWaitsForItsOwnLibraryFingerprintOutcome(t *testing.T) {
 }
 
 func TestDueMetadataTargetsListDiscoveryBeforeRecurring(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	library := createReconciliationLibrary(t, database, "Discovery first")
@@ -181,6 +183,7 @@ func TestDueMetadataTargetsListDiscoveryBeforeRecurring(t *testing.T) {
 }
 
 func TestDueMetadataTargetsTakeTurnsAcrossProviders(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	now, _ := seedDueProviderPerformerTargets(t, database, 2)
@@ -193,6 +196,7 @@ func TestDueMetadataTargetsTakeTurnsAcrossProviders(t *testing.T) {
 // A nearly full lane asks for one target per pass, so the first provider by id
 // must not win every pass while another provider's targets wait forever.
 func TestDueMetadataTargetsRotateProvidersAcrossSingleSlotPasses(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	now, providers := seedDueProviderPerformerTargets(t, database, 3)
@@ -215,6 +219,7 @@ func TestDueMetadataTargetsRotateProvidersAcrossSingleSlotPasses(t *testing.T) {
 // with an even provider count a shared rotation would hand each lane the same
 // starting provider on every pass.
 func TestDueMetadataTargetsRotateProvidersPerLane(t *testing.T) {
+	t.Parallel()
 	database := openReconciliationDatabase(t)
 	ctx := context.Background()
 	now, providers := seedDueProviderPerformerTargets(t, database, 2)

@@ -227,6 +227,7 @@ func testTimedActionReconciliation(t *testing.T, authorityAtWrite bool) {
 }
 
 func TestTimedActionVariantsKeepOneDefaultPerAxis(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
@@ -357,6 +358,7 @@ func TestTimedActionVariantsKeepOneDefaultPerAxis(t *testing.T) {
 }
 
 func TestTimedActionRescanKeepsThePerAxisVariantLimit(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})

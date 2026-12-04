@@ -13,6 +13,7 @@ import (
 )
 
 func TestMetadataProviderHoldSurvivesRestart(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := storage.Config{DSN: storagetest.DSN(t)}
 	database, err := storage.Open(ctx, config)
@@ -38,10 +39,12 @@ func TestMetadataProviderHoldSurvivesRestart(t *testing.T) {
 }
 
 func TestMetadataProviderHoldOnlyExtends(t *testing.T) {
+	t.Parallel()
 	assertMetadataProviderHoldOnlyExtends(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresMetadataProviderHoldOnlyExtends(t *testing.T) {
+	t.Parallel()
 	assertMetadataProviderHoldOnlyExtends(t, openPostgresTestDatabase(t))
 }
 
@@ -91,10 +94,12 @@ func assertMetadataProviderHoldOnlyExtends(t *testing.T, database *storage.Datab
 }
 
 func TestHeldRefreshTargetMovesToTheHoldEnd(t *testing.T) {
+	t.Parallel()
 	assertHeldRefreshTargetMovesToTheHoldEnd(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresHeldRefreshTargetMovesToTheHoldEnd(t *testing.T) {
+	t.Parallel()
 	assertHeldRefreshTargetMovesToTheHoldEnd(t, openPostgresTestDatabase(t))
 }
 
@@ -176,6 +181,7 @@ func createHoldProviderKey(t *testing.T, database *storage.Database, key string)
 // The hold column is additive: an upgraded provider starts unheld and can
 // be held afterwards.
 func TestMetadataProviderHoldUpgrade(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 	dsn := storagetest.DSN(t)
 	database, err := storage.Open(ctx, storage.Config{DSN: dsn})

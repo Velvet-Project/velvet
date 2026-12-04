@@ -7,6 +7,7 @@ import (
 )
 
 func TestPostgresDisablesJITOnEveryPooledConnection(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn, err := url.Parse(testDSN(t))
 	if err != nil {

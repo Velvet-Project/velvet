@@ -10,10 +10,12 @@ import (
 )
 
 func TestFingerprintTargetPageNamesInspectedBlobs(t *testing.T) {
+	t.Parallel()
 	assertFingerprintTargetPageNamesInspectedBlobs(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresFingerprintTargetPageNamesInspectedBlobs(t *testing.T) {
+	t.Parallel()
 	assertFingerprintTargetPageNamesInspectedBlobs(t, openPostgresTestDatabase(t))
 }
 

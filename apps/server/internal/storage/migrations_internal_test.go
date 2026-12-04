@@ -10,6 +10,7 @@ import (
 )
 
 func TestMigrationRegistryUsesOrderedTimestampIDs(t *testing.T) {
+	t.Parallel()
 	if err := validateMigrationRegistry(migrations); err != nil {
 		t.Fatalf("validate migration registry: %v", err)
 	}
@@ -179,6 +180,7 @@ func migrationStatementsDigest(registry []migration, statements func(migration) 
 }
 
 func TestMigrationRegistryRejectsLegacySequentialIDs(t *testing.T) {
+	t.Parallel()
 	err := validateMigrationRegistry([]migration{{
 		version:    18,
 		name:       "legacy sequential migration",
@@ -190,6 +192,7 @@ func TestMigrationRegistryRejectsLegacySequentialIDs(t *testing.T) {
 }
 
 func TestCoreMigrationsExcludeOptionalPersonalizationStorage(t *testing.T) {
+	t.Parallel()
 	statements := make([]string, 0)
 	for _, item := range migrations {
 		statements = append(statements, item.statements...)
@@ -206,6 +209,7 @@ func TestCoreMigrationsExcludeOptionalPersonalizationStorage(t *testing.T) {
 }
 
 func TestGenderExpiryIndexUpgradePreservesMatchingIndexAndRebuildsOthers(t *testing.T) {
+	t.Parallel()
 	const indexName = "relational_metadata_claims_gender_observed_idx"
 	// PostgreSQL's definition of an index a deployed server built by hand.
 	const handBuiltDefinition = `CREATE INDEX relational_metadata_claims_gender_observed_idx ON public.relational_metadata_claims USING btree (observed_at COLLATE "C") WHERE ((field_name)::text = 'gender'::text)`
@@ -298,6 +302,7 @@ func TestGenderExpiryIndexUpgradePreservesMatchingIndexAndRebuildsOthers(t *test
 }
 
 func TestPerformerProposalPriorityIndexUpgradeVerifiesTheDefinition(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	index := performerProposalPriorityIndex
 	for _, matching := range []bool{true, false} {
@@ -351,6 +356,7 @@ func TestPerformerProposalPriorityIndexUpgradeVerifiesTheDefinition(t *testing.T
 }
 
 func TestDropPerformerProposalPageIndexPreservesQueryPlans(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 	dsn := emptyTestDSN(t)
 	applyMigrationsThrough(t, ctx, dsn, migrationPreviewRefreshActive)

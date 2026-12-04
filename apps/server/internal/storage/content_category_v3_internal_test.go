@@ -12,6 +12,7 @@ import (
 // the migration queues them all, so the lists, the memberships and the featured categories follow
 // within the drain, not at the next six-hourly reconciliation.
 func TestRuleV3MigrationQueuesEveryScene(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := upgradeTestConfig(t)
 	database, err := Open(ctx, config)
@@ -90,6 +91,7 @@ func TestRuleV3MigrationQueuesEveryScene(t *testing.T) {
 // A content category rule version ships with the migration that computes the stored values again
 // under it: bumping contentcategory.Version without one fails here.
 func TestTheContentCategoryRuleVersionHasItsMigration(t *testing.T) {
+	t.Parallel()
 	version, ok := contentCategoryRuleMigrations[contentcategory.Version]
 	if !ok {
 		t.Fatalf("rule version %q has no migration that queues every scene", contentcategory.Version)

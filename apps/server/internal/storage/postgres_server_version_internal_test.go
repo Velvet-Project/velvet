@@ -13,6 +13,7 @@ import (
 // the image it starts (postgres:17.11-alpine names 17), and the server's
 // own version must match. A server the caller supplied names no major.
 func TestTheTestServerIsTheRequestedPostgreSQLMajor(t *testing.T) {
+	t.Parallel()
 	requested := os.Getenv("VELVET_TEST_POSTGRES_MAJOR")
 	raw, err := sql.Open("pgx", testDSN(t))
 	if err != nil {

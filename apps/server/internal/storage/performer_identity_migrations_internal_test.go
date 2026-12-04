@@ -13,6 +13,7 @@ var performerIdentityMigrations = []int64{migrationPerformerIdentity, migrationP
 // The original performer identity migrations follow the schema that preceded
 // their release. Later additive migrations may follow that release.
 func TestPerformerIdentityMigrationsFollowPriorSchema(t *testing.T) {
+	t.Parallel()
 	ours := map[int64]bool{}
 	for _, version := range performerIdentityMigrations {
 		ours[version] = true
@@ -39,6 +40,7 @@ func TestPerformerIdentityMigrationsFollowPriorSchema(t *testing.T) {
 // A database at an earlier schema (20261119200000) upgrades to this line: Open applies
 // the performer identity migrations after it and records them.
 func TestAnEarlierSchemaUpgradesWithThePerformerIdentityMigrations(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dsn := emptyTestDSN(t)
 	applyMigrationsThrough(t, ctx, dsn, migrationGeneratedAssetImageTone)

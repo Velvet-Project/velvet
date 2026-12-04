@@ -8,6 +8,7 @@ import (
 )
 
 func TestArtworkCandidateUpgradeExcludesSourceDependentRecipes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	config := Config{DSN: testDSN(t)}
 	database, err := Open(ctx, config)

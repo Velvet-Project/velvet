@@ -10,6 +10,7 @@ import (
 )
 
 func TestInstallationDatabaseSnapshotRestoresFreshDatabaseAndResumes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	source, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	if err != nil {
@@ -78,6 +79,7 @@ func TestInstallationDatabaseSnapshotRestoresFreshDatabaseAndResumes(t *testing.
 }
 
 func TestInstallationDatabaseSnapshotRefusesDifferentCurrentRows(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	source, _ := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
 	defer source.Close()

@@ -37,6 +37,7 @@ func rehomeFixture(f *splitFixture, sourceStash bool, n int, disagree, rejected,
 }
 
 func TestRehomeRequiresTwoAgreeingScenesAndNoDisagreement(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name     string
 		n        int
@@ -86,6 +87,7 @@ func TestRehomeRequiresTwoAgreeingScenesAndNoDisagreement(t *testing.T) {
 }
 
 func TestSharedScenesWithStashDBNamesakesRequireReview(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name       string
 		castScenes int
@@ -164,6 +166,7 @@ func TestSharedScenesWithStashDBNamesakesRequireReview(t *testing.T) {
 }
 
 func TestPerformerReviewCountsOnlyCompatibleDistinctStashDBPeople(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name                        string
 		field, source, right, other string
@@ -295,6 +298,7 @@ func TestExpiredLatestCastsCannotRehomeProviderIDs(t *testing.T) {
 }
 
 func TestARehomeAndItsUndoRestoreTheCreditsAndTheirOwnership(t *testing.T) {
+	t.Parallel()
 	for _, stays := range []bool{true, false} {
 		name := "retired source"
 		if stays {
@@ -339,6 +343,7 @@ func TestARehomeAndItsUndoRestoreTheCreditsAndTheirOwnership(t *testing.T) {
 }
 
 func TestPerformerRehomeUndoRequiresOuterMergeFirst(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	rehomeFixture(f, false, 2, false, false, false)
 	out, err := f.database.ReconcilePerformerIdentity(f.ctx, f.entity, true)
@@ -375,6 +380,7 @@ func TestPerformerRehomeUndoRequiresOuterMergeFirst(t *testing.T) {
 // A re-home whose source keeps its own StashDB ID is undone without an unmerge. When its
 // destination was merged onward since, undo must still name the merge to undo first.
 func TestPerformerRehomeUndoNamesOuterMergeWhenSourceStays(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	rehomeFixture(f, true, 2, false, false, true)
 	out, err := f.database.ReconcilePerformerIdentity(f.ctx, f.entity, true)
@@ -500,6 +506,7 @@ func TestRepairCorrectsACreditLeftOnlyOnTheWrongSplitParticipant(t *testing.T) {
 }
 
 func TestOperatorMoveIDOverridesSharedSplitAndUndoRestoresCredits(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	f.providerID("stashdb", "left-id", "")
 	f.providerID("theporndb", "moving", "")

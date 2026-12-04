@@ -15,6 +15,7 @@ import (
 // make it Gay (two performers, all women); merged, the scene has one woman, Straight only. An
 // unmerge puts it back (with the content category refresh).
 func TestAnAutomaticMergeRecomputesTheScenesContentCategory(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	database, err := Open(ctx, upgradeTestConfig(t))
 	if err != nil {

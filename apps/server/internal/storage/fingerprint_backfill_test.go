@@ -10,10 +10,12 @@ import (
 )
 
 func TestLibraryFingerprintStatusCountsCoverageAndWork(t *testing.T) {
+	t.Parallel()
 	assertLibraryFingerprintStatus(t, openReconciliationDatabase(t))
 }
 
 func TestPostgresLibraryFingerprintStatus(t *testing.T) {
+	t.Parallel()
 	assertLibraryFingerprintStatus(t, openPostgresTestDatabase(t))
 }
 
