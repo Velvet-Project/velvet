@@ -35,6 +35,12 @@ const buildContentSecurityDirectives = ({ nodeEnv = process.env.NODE_ENV, oidcAu
   return directives;
 };
 
+// Client apps (/apps/<slug>/) may compile WebAssembly; nothing else is relaxed.
+export const buildClientAppContentSecurityDirectives = (options = {}) => ({
+  ...buildContentSecurityDirectives(options),
+  scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
+});
+
 export const buildHelmetOptions = ({ nodeEnv = process.env.NODE_ENV, oidcAuthority } = {}) => ({
   contentSecurityPolicy: {
     directives: buildContentSecurityDirectives({ nodeEnv, oidcAuthority }),

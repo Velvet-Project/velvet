@@ -1,16 +1,18 @@
 # VR route surfaces
 
-Velvet Web serves headsets through two routes.
+Velvet Web serves headsets through two protocol routes and one client app route.
 
 ## Current routes
 
-| Route         | Status           | Purpose                                                                                                                             |
-| ------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `/deovr`      | Protocol surface | DeoVR-compatible API, the browser handoff to the DeoVR app, and the grant-sealed media both apps play.                              |
-| `/heresphere` | Protocol surface | HereSphere JSON API version 1: lists, video data, favorite write-back and playback events; its media links are `/deovr/m/...` URLs. |
+| Route           | Status           | Purpose                                                                                                                             |
+| --------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/deovr`        | Protocol surface | DeoVR-compatible API, the browser handoff to the DeoVR app, and the grant-sealed media both apps play.                              |
+| `/heresphere`   | Protocol surface | HereSphere JSON API version 1: lists, video data, favorite write-back and playback events; its media links are `/deovr/m/...` URLs. |
+| `/apps/<slug>/` | Client app       | The VR Hub, a first-party client plugin, when installed and enabled; reads `/api/headset/v1`.                                       |
 
 VR playback goes through the DeoVR or HereSphere app; Web serves both routes only with
-`VR_ENABLED=true` and `VELVET_SERVER_CATALOG_TOKEN`. Velvet Web has no in-browser VR player.
+`VR_ENABLED=true` and `VELVET_SERVER_CATALOG_TOKEN`. The VR Hub runs in the headset browser only as an enabled client plugin at `/apps/<slug>/`
+(see [client apps](client-apps.md)).
 
 To check either route from the command line, see [the headset client](agents/headset-client.md).
 

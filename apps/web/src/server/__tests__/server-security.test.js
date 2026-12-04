@@ -9,7 +9,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { describe, expect, it } from 'vitest';
 
-import { buildHelmetOptions } from '../server-security.js';
+import { buildClientAppContentSecurityDirectives, buildHelmetOptions } from '../server-security.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -102,6 +102,48 @@ describe('buildHelmetOptions', () => {
     for (const [, attributes, body] of scripts) {
       expect(attributes).toMatch(/\bsrc=/);
       expect(body.trim()).toBe('');
+    }
+  });
+});
+
+describe('buildClientAppContentSecurityDirectives', () => {
+  it('adds only WebAssembly compilation to the Web policy', () => {
+    const web = buildHelmetOptions({
+      nodeEnv: 'production',
+      oidcAuthority: 'https://auth.example.test',
+    }).contentSecurityPolicy.directives;
+    const apps = buildClientAppContentSecurityDirectives({
+      nodeEnv: 'production',
+      oidcAuthority: 'https://auth.example.test',
+    });
+    expect(apps.scriptSrc).toEqual(["'self'", "'wasm-unsafe-eval'"]);
+    expect(apps.scriptSrc).not.toContain("'unsafe-eval'");
+    expect({ ...apps, scriptSrc: web.scriptSrc }).toEqual(web);
+  });
+
+  it('replaces the Web header on /apps only', async () => {
+    const app = express();
+    app.use(helmet(buildHelmetOptions({ nodeEnv: 'production', oidcAuthority: '' })));
+    app.use(
+      '/apps',
+      helmet.contentSecurityPolicy({
+        directives: buildClientAppContentSecurityDirectives({ nodeEnv: 'production' }),
+      })
+    );
+    app.get('/{*splat}', (_req, res) => res.send('ok'));
+    const server = http.createServer(app);
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    try {
+      const base = `http://127.0.0.1:${server.address().port}`;
+      const web = (await fetch(`${base}/`)).headers.get('content-security-policy');
+      const apps = (await fetch(`${base}/apps/vr-hub/`)).headers.get('content-security-policy');
+      expect(web).not.toContain('wasm-unsafe-eval');
+      expect(apps).toContain("script-src 'self' 'wasm-unsafe-eval'");
+      expect(apps.match(/default-src/g)).toHaveLength(1);
+      expect(apps).toContain("frame-ancestors 'none'");
+    } finally {
+      server.close();
     }
   });
 });

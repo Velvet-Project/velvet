@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { Router } from 'express';
 import compression from 'compression';
 import session from 'express-session';
 import helmet from 'helmet';
@@ -76,7 +76,12 @@ import { createVelvetProtocolCatalog } from './protocol/velvet-protocol-catalog.
 import { createSessionAccounts } from './session-account.js';
 import { createImmersivePlaybackGateway } from '../modules/webxr/server/immersive-playback.js';
 import { resolveHttpsServerConfig } from './server-https.js';
-import { buildHelmetOptions } from './server-security.js';
+import { buildClientAppContentSecurityDirectives, buildHelmetOptions } from './server-security.js';
+import { createClientPluginHost } from './client-plugins/client-plugin-host.js';
+import {
+  createClientAppsListHandler,
+  createClientAppsRouter,
+} from './client-plugins/client-apps-routes.js';
 import { mountCspReports, trustedTypesReportOnly } from './csp-reports.js';
 import { addressRateLimit } from './address-rate-limit.js';
 import { mountOwnBodyParsers } from './own-body-parsers.js';
@@ -230,6 +235,17 @@ const webxrCatalog =
         libraryId: VELVET_LIBRARY_ID,
         userDataStore,
         playbackStore,
+      })
+    : null;
+// Enabled first-party client plugins, read with the catalog credential after Web checks the session.
+const clientPluginHost =
+  VELVET_SERVER_URL && VELVET_SERVER_CATALOG_TOKEN
+    ? createClientPluginHost({
+        baseUrl: VELVET_SERVER_URL,
+        token: VELVET_SERVER_CATALOG_TOKEN,
+        logger,
+        contractEnabled: (contract) =>
+          contract === 'webxr-player-v1' && VR_ENABLED && Boolean(webxrCatalog),
       })
     : null;
 
@@ -942,6 +958,34 @@ app.get('/api/plugins/:pluginId/client.js', apiRateLimiter, (req, res) => {
     if (error && !res.headersSent) res.sendStatus(404);
   });
 });
+
+// Client apps: a signed-in session only, and their own CSP (WebAssembly allowed) on /apps.
+const clientAppLimiter = addressRateLimit({
+  windowMs: 60_000,
+  max: 600,
+  trustedProxies: WEB_TRUST,
+  message: { error: 'Too many requests, please try again later' },
+});
+app.get(
+  '/api/client-apps',
+  apiRateLimiter,
+  createClientAppsListHandler({ host: clientPluginHost, authDisabled: AUTH_DISABLED, logger })
+);
+const clientApps = Router();
+clientApps.use(
+  clientAppLimiter,
+  helmet.contentSecurityPolicy({
+    directives: buildClientAppContentSecurityDirectives({
+      nodeEnv: process.env.NODE_ENV,
+      oidcAuthority: OIDC_AUTHORITY,
+    }),
+  }),
+  createClientAppsRouter({ host: clientPluginHost, authDisabled: AUTH_DISABLED, logger })
+);
+// Express matches mounts case-insensitively; only the exact lowercase /apps gets the router and CSP.
+app.use('/apps', (req, res, next) =>
+  req.originalUrl.startsWith('/apps') ? clientApps(req, res, next) : next()
+);
 
 const velvetServerGateway = createVelvetServerGateway({
   origin: VELVET_SERVER_URL,

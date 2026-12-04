@@ -4,6 +4,7 @@ import {
   listPluginSources,
   listAvailablePlugins,
   listExtensions,
+  listClientPlugins,
   getPluginSetup,
   skipPluginSetup,
   confirmPluginSetup,
@@ -17,6 +18,8 @@ export const getAvailablePlugins = () =>
   callVelvetSdk(() => listAvailablePlugins({ throwOnError: true }));
 export const getInstalledPlugins = () =>
   callVelvetSdk(() => listExtensions({ throwOnError: true }));
+export const getEnabledClientPlugins = () =>
+  callVelvetSdk(() => listClientPlugins({ throwOnError: true }));
 export const getFirstRunPluginSetup = () =>
   callVelvetSdk(() => getPluginSetup({ throwOnError: true }));
 export const skipFirstRunPluginSetup = () =>
@@ -85,6 +88,12 @@ export const pluginErrorCodeMessage = (code: string | undefined): string => {
       return t`This plugin ID is reserved for official plugins. Install it from the official source.`;
     case 'extension_origin_mismatch':
       return t`This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data.`;
+    case 'client_plugin_official_only':
+      return t`Client apps install only from the official source with a verified signature.`;
+    case 'client_plugin_slug_taken':
+      return t`Another enabled app uses this address. Turn the other app off first.`;
+    case 'client_plugin_api_unsupported':
+      return t`This server does not support this version of the app. Update Velvet.`;
     case 'extension_conflict':
       return t`The plugin changed during this operation. Refresh and review it again.`;
     case 'extension_not_found':

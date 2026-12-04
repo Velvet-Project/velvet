@@ -1004,4 +1004,125 @@ describe('Plugins administration', () => {
       '/api/v1/extensions/app.file/enable',
     ]);
   });
+
+  describe('client apps', () => {
+    const clientInstallation = (state: string) => ({
+      manifest: {
+        id: 'app.velvetproject.webxr-hub',
+        name: 'VR Hub',
+        version: '0.1.0',
+        distribution: 'client-plugin',
+        permissions: [] as string[],
+        // Core stores these fixed limits for client plugins.
+        limits: {
+          timeoutSeconds: 1,
+          maxConcurrentTasks: 1,
+          maxEventRetries: 0,
+          maxStorageBytes: 0,
+          maxResponseBytes: 1024,
+        },
+      },
+      digest: 'c'.repeat(64),
+      state,
+      grantedPermissions: [] as string[],
+    });
+
+    it('labels a client app and reviews it without permissions', async () => {
+      const activations: Array<{ permissions: string[] }> = [];
+      let installation = clientInstallation('awaiting_review');
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (request: Request) => {
+          const path = new URL(request.url).pathname;
+          if (path.endsWith('/activate')) {
+            activations.push(await request.json());
+            installation = { ...installation, state: 'enabled' };
+            return json(installation);
+          }
+          if (path === '/api/v1/extensions') return json({ items: [installation] });
+          return json({ items: [] });
+        })
+      );
+      mount();
+      const row = await screen.findByRole('article', { name: 'VR Hub' });
+      expect(within(row).getByText(/Client app/)).toBeInTheDocument();
+      fireEvent.click(within(row).getByRole('button', { name: 'Review permissions for VR Hub' }));
+      const dialog = screen.getByRole('dialog', { name: 'Review plugin permissions' });
+      expect(
+        within(dialog).getByText(
+          'This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server.'
+        )
+      ).toBeInTheDocument();
+      expect(dialog.querySelectorAll('li')).toHaveLength(0);
+      expect(within(dialog).queryByText('What this plugin asks for')).not.toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole('checkbox', { name: 'I approve this app.' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Approve and activate' }));
+      await waitFor(() =>
+        expect(activations).toEqual([expect.objectContaining({ permissions: [] })])
+      );
+    });
+
+    it('links an enabled client app to its address', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (request: Request) => {
+          const path = new URL(request.url).pathname;
+          if (path === '/api/v1/extensions')
+            return json({ items: [clientInstallation('enabled')] });
+          if (path === '/api/v1/client-plugins')
+            return json({ items: [{ id: 'app.velvetproject.webxr-hub', slug: 'vr-hub' }] });
+          return json({ items: [] });
+        })
+      );
+      mount();
+      const link = await screen.findByRole('link', { name: 'Open' });
+      expect(link).toHaveAttribute('href', '/apps/vr-hub/');
+    });
+
+    it('shows the Open link after a client app is approved, without a reload', async () => {
+      let installation = clientInstallation('awaiting_review');
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (request: Request) => {
+          const path = new URL(request.url).pathname;
+          if (path.endsWith('/activate')) {
+            installation = { ...installation, state: 'enabled' };
+            return json(installation);
+          }
+          if (path === '/api/v1/extensions') return json({ items: [installation] });
+          if (path === '/api/v1/client-plugins')
+            return json({
+              items:
+                installation.state === 'enabled'
+                  ? [{ id: 'app.velvetproject.webxr-hub', slug: 'vr-hub' }]
+                  : [],
+            });
+          return json({ items: [] });
+        })
+      );
+      mount();
+      const row = await screen.findByRole('article', { name: 'VR Hub' });
+      await waitFor(() => expect(within(row).queryByRole('link', { name: 'Open' })).toBeNull());
+      fireEvent.click(within(row).getByRole('button', { name: 'Review permissions for VR Hub' }));
+      const dialog = screen.getByRole('dialog', { name: 'Review plugin permissions' });
+      fireEvent.click(within(dialog).getByRole('checkbox', { name: 'I approve this app.' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Approve and activate' }));
+      const link = await screen.findByRole('link', { name: 'Open' });
+      expect(link).toHaveAttribute('href', '/apps/vr-hub/');
+    });
+
+    it('does not ask for client apps when none is installed', async () => {
+      const paths: string[] = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (request: Request) => {
+          paths.push(new URL(request.url).pathname);
+          return json({ items: [] });
+        })
+      );
+      mount();
+      await screen.findByText('No plugins are listed in the enabled sources.');
+      expect(paths).not.toContain('/api/v1/client-plugins');
+    });
+  });
 });

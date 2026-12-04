@@ -30,6 +30,7 @@ import { useHistoryAction } from '../platform/router/useHistoryAction';
 import { APP_SCROLL_SURFACE_ID } from '../platform/router/appScrollRestoration';
 
 import { t } from '@lingui/core/macro';
+import OpenVRHubLink from '../modules/webxr/components/OpenVRHubLink';
 import { hasAdminAccess } from '../platform/admin/access';
 import { useRecordBackOrigins } from '../platform/router/backOrigin';
 
@@ -247,6 +248,8 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
                   <BackgroundTaskMonitor />
                 </React.Suspense>
               )}
+
+              <OpenVRHubLink />
 
               {/* Right actions */}
               <div className="hidden items-center gap-1 rounded-lg border border-noir-800/80 bg-noir-950/70 p-1 lg:flex">

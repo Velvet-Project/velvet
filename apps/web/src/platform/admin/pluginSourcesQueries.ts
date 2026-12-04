@@ -51,6 +51,8 @@ export const refreshPlugins = (client: QueryClient): void => {
   void client.invalidateQueries({ queryKey: queryKeys.availablePlugins() });
   void client.invalidateQueries({ queryKey: queryKeys.installedPlugins() });
   void client.invalidateQueries({ queryKey: queryKeys.pluginSetup() });
+  void client.invalidateQueries({ queryKey: queryKeys.enabledClientPlugins() });
+  void client.invalidateQueries({ queryKey: queryKeys.clientAppsAll() });
 };
 
 /** Runs one plugin action (an API call from pluginActionsApi) and refreshes plugin state. */

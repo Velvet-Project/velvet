@@ -21,6 +21,8 @@ import { AUTO_VERSION } from '../../components/sceneVersionOptions';
 import BackLink from '../../components/BackLink';
 import { useBackOriginTitle } from '../../platform/router/backOriginTitles';
 import ExternalPlaybackActions from '../../components/ExternalPlaybackActions';
+import PlayInVRHubLink from '../../modules/webxr/components/PlayInVRHubLink';
+import { useVRHubEligible } from '../../modules/webxr/hooks/useVRHubApp';
 import LoadErrorState from '../../components/LoadErrorState';
 import PolicyImage from '../../components/PolicyImage';
 import StudioArtwork from '../../components/StudioArtwork';
@@ -382,6 +384,8 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const params = useParams({ strict: false }) as { id?: string };
   const requestedId = requestedSceneId || params.id || '';
   const { user } = useSessionAuth();
+  // Desktop renders mount no VR Hub component at all.
+  const vrHubEligible = useVRHubEligible();
   const { surfaceMode } = useSurface();
   const { locale } = useAppLocale();
   const reducedMotion = useReducedMotion();
@@ -1352,6 +1356,10 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                   : undefined
               }
             />
+          )}
+
+          {vrHubEligible && user && versionChoices.length > 0 && (
+            <PlayInVRHubLink sceneId={scene.id} />
           )}
 
           {relationshipState.studio.isError && (

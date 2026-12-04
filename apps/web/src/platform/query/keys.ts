@@ -57,6 +57,7 @@ export const queryKeys = {
   availablePlugins: () => ['admin', 'available-plugins'] as const,
   installedPlugins: () => ['admin', 'installed-plugins'] as const,
   pluginSetup: () => ['admin', 'plugin-setup'] as const,
+  enabledClientPlugins: () => ['admin', 'client-plugins'] as const,
   sceneMatchEvidence: (libraryId: string, sceneId: string) =>
     ['velvet', 'scene-match-evidence', libraryId, sceneId] as const,
   reviewInbox: (libraryId: string) => ['velvet', 'review-inbox', libraryId] as const,
@@ -107,6 +108,8 @@ export const queryKeys = {
     ] as const,
   playbackTargets: (viewerId: string | undefined) =>
     ['velvet', 'playback-targets', viewerId] as const,
+  clientAppsAll: () => ['web', 'client-apps'] as const,
+  clientApps: (viewerId: string | undefined) => ['web', 'client-apps', viewerId] as const,
   externalPlayback: (viewerId: string | undefined) =>
     ['velvet', 'external-playback', viewerId] as const,
   scenes: <const TParams extends QueryKeyValue>(params: TParams) =>

@@ -9,7 +9,12 @@ import {
   pluginActionMutation,
   pluginSourcesQuery,
 } from '../../../platform/admin/pluginSourcesQueries';
-import { pluginErrorMessage } from '../../../platform/admin/pluginSourcesApi';
+import {
+  getEnabledClientPlugins,
+  pluginErrorMessage,
+} from '../../../platform/admin/pluginSourcesApi';
+import { isClientPlugin } from '../../../platform/admin/clientPlugins';
+import { queryKeys } from '../../../platform/query/keys';
 import {
   setPluginSourceEnabled,
   deletePluginSource,
@@ -115,6 +120,13 @@ const PluginsAdmin: React.FC = () => {
   const sources = useQuery(pluginSourcesQuery());
   const catalog = useQuery(availablePluginsQuery());
   const installed = useQuery(installedPluginsQuery());
+  const hasClientPlugin = installed.data?.items.some((item) => isClientPlugin(item.manifest));
+  const enabledClientPlugins = useQuery({
+    queryKey: queryKeys.enabledClientPlugins(),
+    queryFn: getEnabledClientPlugins,
+    enabled: Boolean(hasClientPlugin),
+    retry: false,
+  });
   const mutation = useAdminMutation(pluginActionMutation);
   const stage = (plugin: AvailablePlugin, version: string) =>
     mutation.mutate(() => stagePlugin(plugin.sourceId, plugin.id, version), {
@@ -143,6 +155,8 @@ const PluginsAdmin: React.FC = () => {
       ? pluginUpdateChanges(reviewRunning, review.manifest)
       : pluginInstallChanges(review.manifest)
     : [];
+  // A client app has no permissions; Core's stored limits are not a request.
+  const reviewIsClient = review ? isClientPlugin(review.manifest) : false;
   // A large self-declared storage limit stands out.
   const reviewStorage = review ? largePluginStorage(review.manifest) : null;
   const pluginIds = [
@@ -313,7 +327,26 @@ const PluginsAdmin: React.FC = () => {
                     <p className="text-xs text-pearl-400">
                       {installedVersion ? `v${installedVersion} · ` : ''}
                       {stateLabel}
+                      {installation && isClientPlugin(installation.manifest) && (
+                        <>
+                          {' · '}
+                          {t`Client app`}
+                        </>
+                      )}
                     </p>
+                    {enabled &&
+                      installation &&
+                      isClientPlugin(installation.manifest) &&
+                      (() => {
+                        const slug = enabledClientPlugins.data?.items.find(
+                          (item) => item.id === installation.manifest.id
+                        )?.slug;
+                        return slug ? (
+                          <a href={`/apps/${slug}/`} className="text-xs text-crimson-300 underline">
+                            {t`Open`}
+                          </a>
+                        ) : null;
+                      })()}
                   </div>
                   {installation && (
                     <button
@@ -780,7 +813,7 @@ const PluginsAdmin: React.FC = () => {
         {review && (
           <div className={dialogBodyClass}>
             <p>{stagedLabel(review.manifest.name, review.manifest.version)}</p>
-            {(reviewRunning || reviewChanges.length > 0) && (
+            {!reviewIsClient && (reviewRunning || reviewChanges.length > 0) && (
               <section
                 aria-label={reviewRunning ? t`What this update adds` : t`What this plugin asks for`}
                 className="space-y-2"
@@ -817,28 +850,35 @@ const PluginsAdmin: React.FC = () => {
                 </ul>
               </section>
             )}
-            {reviewStorage && (
+            {reviewIsClient && (
+              <p>
+                {t`This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server.`}
+              </p>
+            )}
+            {!reviewIsClient && reviewStorage && (
               <p role="alert" className="font-medium text-crimson-300">
                 {t`This plugin may store up to ${reviewStorage} on this server. Make sure the data volume has room for it before you approve.`}
               </p>
             )}
-            {review.manifest.sensitiveData && (
+            {!reviewIsClient && review.manifest.sensitiveData && (
               <p>
                 {t`This plugin handles sensitive data. Review its privacy, retention, export and erasure behavior before activation.`}
               </p>
             )}
-            <ul>
-              {review.manifest.permissions
-                .filter(
-                  (permission) =>
-                    review.manifest.id !== USER_DATA_PLUGIN_ID ||
-                    permission !== USER_DATA_STORE_PERMISSION
-                )
-                .map((permission) => (
-                  <li key={permission}>{permission}</li>
-                ))}
-            </ul>
-            {review.manifest.id === USER_DATA_PLUGIN_ID && (
+            {!reviewIsClient && (
+              <ul>
+                {review.manifest.permissions
+                  .filter(
+                    (permission) =>
+                      review.manifest.id !== USER_DATA_PLUGIN_ID ||
+                      permission !== USER_DATA_STORE_PERMISSION
+                  )
+                  .map((permission) => (
+                    <li key={permission}>{permission}</li>
+                  ))}
+              </ul>
+            )}
+            {!reviewIsClient && review.manifest.id === USER_DATA_PLUGIN_ID && (
               <label className="flex min-h-11 items-start gap-3">
                 <input
                   type="checkbox"
@@ -858,7 +898,9 @@ const PluginsAdmin: React.FC = () => {
                 checked={approved}
                 onChange={(event) => setApproved(event.target.checked)}
               />
-              {t`I approve the selected permissions and data handling.`}
+              {reviewIsClient
+                ? t`I approve this app.`
+                : t`I approve the selected permissions and data handling.`}
             </label>
             <button
               className={actionClass}
