@@ -39,17 +39,11 @@ func TestStepUpCapDoublesUntilTheVersionsOwnBitrate(t *testing.T) {
 	}
 }
 
-func TestTheOutputSizeFollowsTheCap(t *testing.T) {
+func TestTheFlatOutputSizeFollowsTheCap(t *testing.T) {
 	for bitrate, want := range map[int64]int64{16_000_000: 2160, 15_999_999: 1440, 9_000_000: 1440,
 		5_000_000: 1080, 2_500_000: 720, 2_499_999: 480} {
 		if got := NetworkFlatHeight(bitrate); got != want {
 			t.Errorf("NetworkFlatHeight(%d) = %d, want %d", bitrate, got, want)
-		}
-	}
-	for bitrate, want := range map[int64]int64{60_000_000: 8192, 40_000_000: 5760, 25_000_000: 4096,
-		14_000_000: 2880, 8_000_000: 2160, 5_000_000: 1440, 4_999_999: 1080} {
-		if got := NetworkVRWidth(bitrate); got != want {
-			t.Errorf("NetworkVRWidth(%d) = %d, want %d", bitrate, got, want)
 		}
 	}
 }

@@ -296,7 +296,16 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	}
 	sortCandidates(candidates)
 	selected := candidates[0]
-	if selected.streams.Video.Action == transcode.ActionTranscode && request.limits != (transcodeLimits{}) &&
+	if network.bitrate >= NetworkFloorVR && network.preferredVRRenditionID != "" {
+		for _, option := range candidates {
+			if option.rendition.ID == network.preferredVRRenditionID && immersiveOutput(option.presentation, option.viewMode) {
+				selected = option
+				break
+			}
+		}
+	}
+	if selected.rendition.ID == candidates[0].rendition.ID &&
+		selected.streams.Video.Action == transcode.ActionTranscode && request.limits != (transcodeLimits{}) &&
 		!containsReason(selected.reasons, transcode.ReasonTranscodeResolutionLimited) && len(selected.reasons) < 20 &&
 		limitPickedAnotherVersion(graph, request, blocks, selected) {
 		selected.reasons = append(selected.reasons, transcode.ReasonTranscodeResolutionLimited)

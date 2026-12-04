@@ -229,17 +229,32 @@ func TestAStepUpDoublesTheCapAndRemovesItAtTheVersionsBitrate(t *testing.T) {
 	}
 }
 
-func TestAVRDownshiftStopsAtTheVRFloorAndUsesTheVRWidths(t *testing.T) {
-	vr := storage.Rendition{ID: "vr6k", BlobID: "blob-vr6k", Container: "mp4", VideoCodec: "h264", AudioCodec: "aac",
-		Width: 5760, Height: 2880, Bitrate: 30_000_000, DurationMS: 60_000, FrameRate: "30/1"}
-	service, _ := networkService(vrPresentation(), vr)
-	request := networkRequest("", &NetworkShift{Action: NetworkDown, SessionBitrate: 6_000_000, Immersive: true})
+func TestVRDownshiftsReduceBitrateBeforeReducingResolution(t *testing.T) {
+	large := h264Flat("vr6k", 5760, 2880, 30_000_000)
+	larger := h264Flat("vr8k", 8192, 4096, 60_000_000)
+	small := h264Flat("vr-small", 1080, 540, 3_000_000)
+	service, _ := networkService(vrPresentation(), large, larger, small)
+	request := networkRequest(deviceA, &NetworkShift{Action: NetworkDown, FromRenditionID: large.ID,
+		SessionBitrate: 6_000_000, Immersive: true})
 	request.Capabilities = webCapabilities(8192, 4096, "h264")
+	request.Capabilities.MaxH264Level = 62
 	down := resolveNetwork(t, service, request)
-	if down.NetworkCap == nil || down.NetworkCap.Bitrate != NetworkFloorVR || down.Streams.ExpectedWidth != 1080 ||
-		down.Streams.BitrateBudget != NetworkFloorVR {
-		t.Fatalf("VR floor: cap %+v %dx%d budget %d", down.NetworkCap, down.Streams.ExpectedWidth,
-			down.Streams.ExpectedHeight, down.Streams.BitrateBudget)
+	if down.NetworkCap == nil || down.NetworkCap.Bitrate != NetworkFloorVR || down.Rendition.ID != large.ID ||
+		down.Streams.ExpectedWidth != 5760 || down.Streams.ExpectedHeight != 2880 || down.Streams.BitrateBudget != NetworkFloorVR {
+		t.Fatalf("bitrate-only shift: %s, cap %+v, %dx%d, budget %d", down.Rendition.ID, down.NetworkCap,
+			down.Streams.ExpectedWidth, down.Streams.ExpectedHeight, down.Streams.BitrateBudget)
+	}
+	request.Network.SessionBitrate = deliveredBitrate(down.Streams, down.Rendition.Bitrate)
+	emergency := resolveNetwork(t, service, request)
+	if emergency.NetworkCap == nil || emergency.NetworkCap.Bitrate != 2_000_000 ||
+		emergency.Streams.ExpectedWidth != 1080 || emergency.Streams.BitrateBudget != 2_000_000 {
+		t.Fatalf("stall at the VR floor: %s, cap %+v, width %d, budget %d", emergency.Rendition.ID, emergency.NetworkCap,
+			emergency.Streams.ExpectedWidth, emergency.Streams.BitrateBudget)
+	}
+	request.Network = nil
+	if resumed := resolveNetwork(t, service, request); resumed.Streams.ExpectedWidth != 1080 || resumed.NetworkCap == nil ||
+		resumed.NetworkCap.Bitrate != emergency.NetworkCap.Bitrate {
+		t.Fatalf("resumed after fallback: %s, cap %+v", resumed.Rendition.ID, resumed.NetworkCap)
 	}
 }
 

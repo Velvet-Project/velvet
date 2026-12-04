@@ -404,7 +404,7 @@ func (handler *Handler) playbackNetworkShift(request *http.Request, principal Pr
 	if err != nil || session.OwnerSubjectDigest != ownerDigest || !strings.EqualFold(session.SceneID, request.PathValue("sceneId")) {
 		return playback.NetworkShift{}, false
 	}
-	return playback.NetworkShift{Action: input.Action, SessionBitrate: playback.SessionBitrate(session),
+	return playback.NetworkShift{Action: input.Action, FromRenditionID: session.RenditionID, SessionBitrate: playback.SessionBitrate(session),
 		MeasuredBitrate: measuredKbps * 1000, Immersive: playback.SessionImmersive(session)}, true
 }
 

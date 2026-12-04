@@ -20,6 +20,8 @@ const ReasonNetworkDownshift = "network_downshift"
 // NetworkShift is a client's buffering report (down) or step-up ask (up) about its current session.
 type NetworkShift struct {
 	Action string
+	// FromRenditionID is the rendition the current session plays.
+	FromRenditionID string
 	// SessionBitrate is the bitrate the current session sends, in bits/s.
 	SessionBitrate int64
 	// MeasuredBitrate is the client's measured throughput in bits/s, or zero if unknown.
@@ -64,9 +66,10 @@ func deliveredBitrate(streams transcode.Plan, renditionBitrate int64) int64 {
 
 // networkPlan is the requested cap and the bitrate and version that would play without it.
 type networkPlan struct {
-	bitrate, uncapped   int64
-	uncappedRenditionID string
-	downshift, stepUp   bool
+	bitrate, uncapped      int64
+	uncappedRenditionID    string
+	preferredVRRenditionID string
+	downshift, stepUp      bool
 }
 
 // networkPlanFor resolves a shift of the current session or uses the device's stored cap.
@@ -97,10 +100,16 @@ func (service *Service) networkPlanFor(ctx context.Context, graph storage.Canoni
 
 func (network *networkPlan) compareUncapped(graph storage.CanonicalSceneGraph, request Request,
 	blocks map[storage.DirectPlayFailureKey]blockedCopy) {
-	network.uncapped, network.uncappedRenditionID = 0, ""
+	network.uncapped, network.uncappedRenditionID, network.preferredVRRenditionID = 0, "", ""
 	if selected, ok := bestVersionForRequest(graph, request, blocks); ok {
 		network.uncapped = deliveredBitrate(selected.streams, selected.rendition.Bitrate)
 		network.uncappedRenditionID = selected.rendition.ID
+		if immersiveOutput(selected.presentation, selected.viewMode) {
+			network.preferredVRRenditionID = selected.rendition.ID
+		}
+	}
+	if shift := request.Network; shift != nil && shift.Action == NetworkDown && shift.Immersive && shift.FromRenditionID != "" {
+		network.preferredVRRenditionID = shift.FromRenditionID
 	}
 }
 
@@ -111,7 +120,10 @@ func (network networkPlan) apply(request Request) Request {
 	}
 	request.Capabilities.MaxBitrate = transcode.MinLimit(request.Capabilities.MaxBitrate, network.bitrate)
 	if request.RenditionID == "" {
-		request.networkLimits = transcodeLimits{flatHeight: NetworkFlatHeight(network.bitrate), vrWidth: NetworkVRWidth(network.bitrate)}
+		request.networkLimits.flatHeight = NetworkFlatHeight(network.bitrate)
+		if network.bitrate < NetworkFloorVR {
+			request.networkLimits.vrWidth = networkEmergencyVRWidth
+		}
 	}
 	return request
 }
