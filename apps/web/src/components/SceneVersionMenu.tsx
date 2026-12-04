@@ -3,15 +3,7 @@ import { RectangleStackIcon } from '@heroicons/react/24/outline';
 
 import { t } from '@lingui/core/macro';
 
-/** The Auto entry's value: the server picks the version. */
-export const AUTO_VERSION = -2;
-
-export interface SceneVersionOption {
-  label: string;
-  value: number;
-  /** The Auto entry; its label shows the current quality. */
-  auto?: boolean;
-}
+import type { SceneVersionOption } from './sceneVersionOptions';
 
 interface SceneVersionMenuProps {
   files: SceneVersionOption[];

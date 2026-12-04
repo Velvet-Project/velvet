@@ -2,7 +2,7 @@ import type { CoreResumeProtection } from '../modules/playback/coreResumeProtect
 import React from 'react';
 import NativeVideoPlayer from './NativeVideoPlayer';
 import VidstackVideoPlayer from './VidstackVideoPlayer';
-import type { SceneVersionOption } from './SceneVersionMenu';
+import type { SceneVersionOption } from './sceneVersionOptions';
 import type { VRProjectionMode } from '../utils/vrProjection';
 
 type VideoPreloadMode = 'none' | 'metadata' | 'auto';

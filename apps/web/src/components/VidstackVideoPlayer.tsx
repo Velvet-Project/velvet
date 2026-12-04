@@ -44,7 +44,8 @@ import LoadErrorState from './LoadErrorState';
 import PlayerLoadingOverlay from './PlayerLoadingOverlay';
 import { playbackFailureMessage } from '../modules/playback/loadingStage';
 import { qualityLabel } from '../modules/playback/qualityLabel';
-import SceneVersionMenu, { type SceneVersionOption } from './SceneVersionMenu';
+import SceneVersionMenu from './SceneVersionMenu';
+import type { SceneVersionOption } from './sceneVersionOptions';
 import {
   createPlaybackTrustRuntime,
   normalizeResumeTime,

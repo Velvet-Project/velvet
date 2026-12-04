@@ -18,7 +18,7 @@ import type {
   DirectPlayFailureReason,
   PlaybackProbeSource,
 } from '../platform/velvet/browserPlayback';
-import type { SceneVersionOption } from './SceneVersionMenu';
+import type { SceneVersionOption } from './sceneVersionOptions';
 import { loadVidstackVideoPlayer } from './playerChunks';
 import type { LoopRange, LoopRequest } from '../modules/clips/clipRange';
 import { playbackFailureMessage, playbackStageLabel } from '../modules/playback/loadingStage';

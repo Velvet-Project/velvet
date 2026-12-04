@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CanonicalPlaybackPlayer from '../CanonicalPlaybackPlayer';
-import { AUTO_VERSION } from '../SceneVersionMenu';
+import { AUTO_VERSION } from '../sceneVersionOptions';
 import VidstackVideoPlayer, { VRProjectionErrorBoundary } from '../VidstackVideoPlayer';
 import {
   flushPlaybackProgressOnHide,

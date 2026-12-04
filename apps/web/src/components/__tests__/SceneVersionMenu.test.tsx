@@ -1,7 +1,8 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import SceneVersionMenu, { AUTO_VERSION } from '../SceneVersionMenu';
+import SceneVersionMenu from '../SceneVersionMenu';
+import { AUTO_VERSION } from '../sceneVersionOptions';
 
 const filesWithAuto = [
   { label: 'Auto', value: AUTO_VERSION, auto: true },

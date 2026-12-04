@@ -2,7 +2,8 @@ import React, { useCallback, useRef, useEffect, useState } from 'react';
 import type Hls from 'hls.js';
 import { configService } from '../config/runtime';
 import LoadErrorState from './LoadErrorState';
-import SceneVersionMenu, { type SceneVersionOption } from './SceneVersionMenu';
+import SceneVersionMenu from './SceneVersionMenu';
+import type { SceneVersionOption } from './sceneVersionOptions';
 import {
   createPlaybackTrustRuntime,
   skipChosenPosition,

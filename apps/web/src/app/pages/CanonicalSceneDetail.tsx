@@ -19,7 +19,7 @@ import { useSurface } from '../context/SurfaceProvider';
 import { useAppLocale } from '../../i18n/LinguiAppProvider';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import CanonicalPlaybackPlayer from '../../components/CanonicalPlaybackPlayer';
-import { AUTO_VERSION } from '../../components/SceneVersionMenu';
+import { AUTO_VERSION } from '../../components/sceneVersionOptions';
 import BackLink from '../../components/BackLink';
 import { useBackOriginTitle } from '../../platform/router/backOriginTitles';
 import ExternalPlaybackActions from '../../components/ExternalPlaybackActions';
