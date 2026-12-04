@@ -14,7 +14,7 @@
 set -eu
 
 version=v1.7.12
-image=golang:1.27.3-trixie@sha256:af1bfc2614ebb1dbd31af514b78740fd678850e76498762b425ecee4c5c6ea80
+image=golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
 if [ -n "${VELVET_WORKFLOW_LINT_DIRECT:-}" ]; then
