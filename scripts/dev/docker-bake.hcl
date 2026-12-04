@@ -2,7 +2,7 @@ variable "VELVET_DEV_IMAGE" {}
 
 target "media" {
   context = "apps/server"
-  target  = "media"
+  target  = "velvet-base"
 }
 
 target "check" {
