@@ -359,6 +359,14 @@ describe('Jellyfin/Emby Velvet catalog fixture', () => {
     expect(upstreamFetch.mock.calls.every(([url]) => !String(url).includes('graphql'))).toBe(true);
   });
 
+  it('accepts a version 7 item id in the path instead of refusing it as invalid', async () => {
+    const v7Id = '0195f3a2-1111-7000-8000-000000000001';
+    for (const id of [v7Id, `performer-${v7Id}`, `tag-${v7Id}`]) {
+      const response = await requestJSON(server, `/jellyfin/Items/${id}`);
+      expect(response.status, id).not.toBe(400);
+    }
+  });
+
   it.each([
     ['direct', { Container: 'mp4', VideoCodec: 'h264', AudioCodec: 'aac' }],
     ['remux', { Container: 'mkv', VideoCodec: 'h264', AudioCodec: 'aac' }],

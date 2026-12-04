@@ -30,7 +30,7 @@ const MAX_DETAIL_CONCURRENCY = 8;
 // The content categories Core filters by; 'all' is sent as no category.
 const CONTENT_CATEGORIES = new Set(['straight', 'gay', 'trans']);
 const DIRECTORY_SORTS = new Set(['name', 'sceneCount', 'created_at', 'birth_date', 'random']);
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const emptyFavorites = { scenes: [], performers: [], studios: [], tags: [] };
 

@@ -274,6 +274,47 @@ describe('createVelvetProtocolCatalog', () => {
 
     await expect(catalog.getSceneById('42')).resolves.toMatchObject({ id: sceneId });
   });
+
+  it('passes a version 7 scene id straight through and keeps it in an ID list read', async () => {
+    const v7Id = '0195f3a2-1111-7000-8000-000000000001';
+    const fetchImpl = vi.fn(async (url) => {
+      const parsed = new URL(String(url));
+      if (parsed.pathname === `/api/v1/libraries/${libraryId}/scenes`) {
+        expect(parsed.searchParams.get('ids')).toBe(v7Id);
+        return jsonResponse({ items: [{ id: v7Id, title: 'New scene' }] });
+      }
+      if (parsed.pathname === `/api/v1/scenes/${v7Id}`) {
+        return jsonResponse({
+          id: v7Id,
+          library: { id: libraryId, name: 'Movies' },
+          title: 'New scene',
+          createdAt: '2026-01-02T03:04:05Z',
+          updatedAt: '2026-01-02T03:04:05Z',
+          editions: [],
+          artworkState: 'missing',
+          artworkUrl: '',
+        });
+      }
+      if (parsed.pathname.startsWith(`/api/v1/scenes/${v7Id}/relationships/`)) {
+        return jsonResponse({ items: [] });
+      }
+      throw new Error(`unexpected URL ${url}`);
+    });
+    const catalog = createVelvetProtocolCatalog({
+      baseUrl: 'http://velvet-server:8080',
+      token: 'catalog-secret',
+      libraryId,
+      fetchImpl,
+    });
+
+    await expect(catalog.getSceneById(v7Id)).resolves.toMatchObject({ id: v7Id });
+    await expect(catalog.listScenesByIds([v7Id])).resolves.toEqual([
+      { id: v7Id, title: 'New scene' },
+    ]);
+    expect(fetchImpl.mock.calls.some(([url]) => String(url).includes('/scenes/resolve'))).toBe(
+      false
+    );
+  });
 });
 
 // Core answers a cursor page 409 directory_cursor_expired when the order it walks is gone; the

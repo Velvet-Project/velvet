@@ -22,7 +22,7 @@ export class PersonalDataUnavailableError extends Error {}
 /** A list or directory cursor Core no longer continues: 409 cursor_expired. */
 export class HeadsetCursorExpiredError extends Error {}
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // Core rows read behind each 24-row page of a scene list.
 const SCENE_READ_LIMIT = 100;
 const SCENE_LISTS = {

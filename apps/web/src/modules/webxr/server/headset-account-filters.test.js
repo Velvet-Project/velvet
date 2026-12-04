@@ -116,3 +116,13 @@ describe('the headset copy of Web’s blocked content', () => {
     expect(headsetBlockedFilters(headsetExcludedEntities(null))).toEqual({});
   });
 });
+
+describe('headset blocked filters with version 7 ids', () => {
+  it('keeps a version 7 blocked ID for Core', () => {
+    const id = '0195f3a2-1111-7000-8000-000000000001';
+    expect(headsetBlockedFilters({ scenes: [{ id }], tags: [{ id }] })).toEqual({
+      excludeSceneId: [id],
+      excludeTagId: [id],
+    });
+  });
+});

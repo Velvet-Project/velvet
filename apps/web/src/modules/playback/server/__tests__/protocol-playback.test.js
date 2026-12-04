@@ -67,6 +67,21 @@ describe('protocol playback reporting', () => {
     expect(updatePlaybackProgress).toHaveBeenCalledWith('user-1', '42', 12, 100);
   });
 
+  it('treats a version 7 scene id as canonical without resolving it', async () => {
+    const v7Id = '0195f3a2-1111-7000-8000-000000000001';
+    const updatePlaybackProgress = vi.fn(() => true);
+    await reportProtocolPlaybackProgress({ updatePlaybackProgress }, 'user-1', v7Id, 12, 100, {
+      loadLifecycleTail: noTail,
+    });
+    expect(updatePlaybackProgress).toHaveBeenCalledWith(
+      'user-1',
+      v7Id,
+      12,
+      100,
+      expect.objectContaining({ canonicalSceneId: v7Id })
+    );
+  });
+
   it('does not advance sequence until persistence accepts the event', async () => {
     const updatePlaybackProgress = vi
       .fn()

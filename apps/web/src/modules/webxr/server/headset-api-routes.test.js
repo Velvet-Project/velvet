@@ -338,6 +338,15 @@ describe('/api/headset/v1 browse', () => {
     expect(api.catalog.listScenePage.mock.lastCall[0].category).toBeUndefined();
   });
 
+  it('accepts a version 7 tag id in a list', async () => {
+    await start();
+    const v7TagId = '0195f3a2-1111-7000-8000-000000000002';
+    expect((await getJson(`/lists/new?tagId=${v7TagId}`)).status).toBe(200);
+    expect(api.catalog.listScenePage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tagId: v7TagId })
+    );
+  });
+
   it.each([
     '/lists/new?video=both',
     '/lists/new?projection=270',
@@ -914,6 +923,14 @@ describe('/api/headset/v1 scenes, playback and personal writes', () => {
       Object.assign(new Error('core'), { status: 403 })
     );
     expect((await call('GET', `/scenes/${sceneId}`)).status).toBe(404);
+  });
+
+  it('accepts a version 7 scene id', async () => {
+    await start();
+    api.catalog.getSceneDetails.mockClear();
+    const v7Id = '0195f3a2-1111-7000-8000-000000000001';
+    expect((await call('GET', `/scenes/${v7Id}`)).status).not.toBe(400);
+    expect(api.catalog.getSceneDetails).toHaveBeenCalledWith(v7Id, expect.anything());
   });
 
   it('answers the panel with null personal fields when owner reads fail', async () => {

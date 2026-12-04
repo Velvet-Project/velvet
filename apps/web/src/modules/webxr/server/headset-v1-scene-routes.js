@@ -16,7 +16,7 @@ import { toV1Panel, toV1Play } from './headset-v1-transform.js';
 
 // Where the Hub posts playback events; each URL ends in a grant for one scene's events.
 export const HEADSET_EVENTS_PATH = '/api/headset/v1/events';
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // Core's external playback handle.
 const HANDOFF_ID = /^[a-f0-9]{32}$/;
 const CORE_CODE = /^[a-z0-9_]{1,64}$/;

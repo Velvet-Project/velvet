@@ -161,7 +161,7 @@ export function headsetSceneBlocked(scene, excluded) {
   return (scene?.tags || []).some((tag) => tags.has(tag?.id));
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // Core's bounds on its scene list's exclusions; anything past them is filtered after the read.
 const CORE_EXCLUSIONS = [
   ['scenes', 'excludeSceneId', 200],
