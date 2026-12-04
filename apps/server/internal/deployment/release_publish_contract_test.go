@@ -78,6 +78,8 @@ func TestReleasePublishesOnlyTheScannedImagesOfBothArchitectures(t *testing.T) {
 		`for channel in $CHANNEL_TAGS; do tags+=(--tag "$repository:$channel"); done`,
 		`flags+=(--prerelease --latest=false)`,
 		"gh release create \"$RELEASE_VERSION\" --repo \"$GITHUB_REPOSITORY\"",
+		`git fetch --force origin "refs/tags/${RELEASE_VERSION}:refs/tags/${RELEASE_VERSION}"`,
+		`upgrade_notes=$(sh scripts/release/upgrade-notes.sh "$RELEASE_VERSION")`,
 		`oci-archive.sh" sbom`,
 		"sha256sum -- * >",
 	} {

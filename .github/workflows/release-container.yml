@@ -673,9 +673,15 @@ jobs:
         run: |
           server_digest=$(sed -n 's/^velvet-server=//p' "$RUNNER_TEMP/index-digests")
           web_digest=$(sed -n 's/^velvet-web=//p' "$RUNNER_TEMP/index-digests")
+          # The annotated tag object itself, which a checkout may have replaced with a lightweight ref.
+          git fetch --force origin "refs/tags/${RELEASE_VERSION}:refs/tags/${RELEASE_VERSION}"
+          upgrade_notes=$(sh scripts/release/upgrade-notes.sh "$RELEASE_VERSION")
           {
             echo "Velvet ${RELEASE_VERSION}, built from ${GITHUB_SHA}."
             echo
+            if [ -n "$upgrade_notes" ]; then
+              printf '%s\n\n' "$upgrade_notes"
+            fi
             echo "Container images for linux/amd64 and linux/arm64, each with SBOM and provenance attestations:"
             echo
             echo "- \`$REGISTRY/velvet-server:${RELEASE_VERSION}\` (\`$server_digest\`)"

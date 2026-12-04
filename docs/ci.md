@@ -173,7 +173,10 @@ to update to yet.
   `ghcr.io/velvet-project/velvet-server` and `velvet-web` (one index per image; `latest` moves to the newest
   stable release and `beta` to the newest beta, rc or stable one, never backwards:
   `scripts/release/channel-tags.sh`) with the workflow's own token, and creates the GitHub Release
-  with the bundles, archives, SBOMs and `SHA256SUMS`. No job runs it on every push: CI's per-push
+  with the bundles, archives, SBOMs and `SHA256SUMS`. When the release tag is annotated, its
+  message after the first line opens the notes as an "Upgrade notes" section
+  (`scripts/release/upgrade-notes.sh`); write breaking changes and the steps an administrator must
+  take there. No job runs it on every push: CI's per-push
   container jobs keep their critical-only check.
 - **Exceptions.** `apps/server/.trivyignore.yaml`, `apps/web/.trivyignore.yaml` and, for each
   third-party image, its own `scripts/deps/trivyignore/<repository>.yaml`. Each entry names
