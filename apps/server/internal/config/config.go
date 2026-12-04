@@ -1206,5 +1206,14 @@ func pluginSourcesFromEnv() (pluginsources.Config, error) {
 	default:
 		return pluginsources.Config{}, fmt.Errorf("VELVET_PLUGIN_AUTO_UPGRADE_BUNDLED must be true or false")
 	}
+	// Official plugins follow newer signed versions unless turned off.
+	switch autoUpdate := os.Getenv("VELVET_PLUGIN_AUTO_UPDATE_OFFICIAL"); autoUpdate {
+	case "", "true":
+		policy.AutoUpdateOfficial = true
+	case "false":
+		policy.AutoUpdateOfficial = false
+	default:
+		return pluginsources.Config{}, fmt.Errorf("VELVET_PLUGIN_AUTO_UPDATE_OFFICIAL must be true or false")
+	}
 	return policy, nil
 }

@@ -692,3 +692,67 @@ func TestALaterFailureKeepsTheRetryableOne(t *testing.T) {
 	}
 	assertFailedAtNew(t, registry, UpdateActivationFailed)
 }
+
+func TestAnUpdateDecidedOnAnOlderInstallationReplacesNothing(t *testing.T) {
+	ctx := context.Background()
+	for name, change := range map[string]func(*testing.T, *Registry){
+		"newer version applied": func(t *testing.T, registry *Registry) {
+			if _, err := applyUpdate(ctx, t, registry); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"grants narrowed": func(t *testing.T, registry *Registry) {
+			if _, err := registry.Approve(ctx, UserDataPluginID, updateDigest("0.1.0"),
+				[]Permission{PermissionTasksRun}); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"disabled": func(t *testing.T, registry *Registry) {
+			if _, err := registry.Disable(ctx, UserDataPluginID); err != nil {
+				t.Fatal(err)
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			registry := installedForUpdate(t, t.TempDir())
+			decided := ExpectInstalled(ctx, onlyInstallation(t, registry))
+			change(t, registry)
+			before := onlyInstallation(t, registry)
+			manifest, executable := updateManifest("0.3.0"), buildExampleWASM(t, "home-rails-fake")
+			for step, update := range map[string]func() (Installation, error){
+				"apply": func() (Installation, error) {
+					return registry.ApplyUpdate(decided, testOrigin, manifest, executable, updateDigest("0.3.0"),
+						updateGrants)
+				},
+				"stage": func() (Installation, error) {
+					return registry.StageUpdate(decided, testOrigin, manifest, executable, updateDigest("0.3.0"))
+				},
+				"upgrade": func() (Installation, error) {
+					return registry.Upgrade(decided, testOrigin, manifest, executable, updateDigest("0.3.0"))
+				},
+			} {
+				if _, err := update(); !errors.Is(err, ErrConflict) {
+					t.Errorf("%s: err = %v, want ErrConflict", step, err)
+				}
+			}
+			after := onlyInstallation(t, registry)
+			if after.Digest != before.Digest || after.State != before.State || after.UpdateInProgress != nil ||
+				after.PendingUpdate != nil || after.UpdateFailure != nil ||
+				!slices.Equal(after.GrantedPermissions, before.GrantedPermissions) {
+				t.Fatalf("installation changed: %#v", after)
+			}
+		})
+	}
+}
+
+func TestAnUpdateDecidedOnTheInstalledVersionApplies(t *testing.T) {
+	ctx := context.Background()
+	registry := installedForUpdate(t, t.TempDir())
+	decided := ExpectInstalled(ctx, onlyInstallation(t, registry))
+	if _, err := applyUpdate(decided, t, registry); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	if item := onlyInstallation(t, registry); item.Digest != updateDigest("0.2.0") || item.State != StateEnabled {
+		t.Fatalf("installation = %#v", item)
+	}
+}

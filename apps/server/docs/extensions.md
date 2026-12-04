@@ -54,7 +54,7 @@ with the newest revocation list, in `<VELVET_EXTENSION_DIR>/plugin-sources/`. On
 seen, an index with a lower serial or none is refused, and so is an expired one: the official
 source then reports as failed and installs from it answer 503 `plugin_index_stale`. An index without
 a serial is accepted, with an info log, until the first one with a serial. Revoked versions are
-never offered as updates, are not applied by bundled upgrades, and answer 409
+never offered as updates, are not applied by bundled or official updates, and answer 409
 `plugin_version_revoked`. Only a verified index changes the stored serial or revocations. The Web
 admin hides revoked versions, says when the installed one is revoked, and asks for confirmation
 before any downgrade.
@@ -154,7 +154,7 @@ digest, and its manifest ID and version, exactly as an install does. Then:
   `<resource>.v<N>`; when the resource is already declared, the installed version declares earlier
   generations of the same family, and the new generation is higher than all of them (user-data
   adding `home-rails.v8` beside `home-rails.v1` to `v7`), it is within the grant. This applies only
-  to the bundle's own first-party packages; an update from any other source compares contracts
+  to the bundle's own packages and signed official packages; an update from any other source compares contracts
   strictly, and a new resource, a new contract family, a generation below the highest, or any
   other widening still waits for review.
 - If it asks for more, it is staged beside the installed version as the installation's
@@ -219,9 +219,33 @@ Each outcome is written to the server log and to the audit log as `plugin.bundle
 
 Velvet never installs a bundled plugin that is not installed, never downgrades, and never touches
 a plugin version from another source: only versions in the bundle are applied. Set
-`VELVET_PLUGIN_AUTO_UPGRADE_BUNDLED=false` to turn automatic upgrades off; every update then
-stages for review as from any other source. Each plugin's upgrade, migrations included, is bounded
-to two minutes.
+`VELVET_PLUGIN_AUTO_UPGRADE_BUNDLED=false` to turn automatic upgrades off; a newer bundled
+version then stages for review. Each plugin's upgrade, migrations included, is bounded to two
+minutes.
+
+### Official updates
+
+Every hour, and once shortly after start, Velvet checks the official source for newer signed
+versions of installed official plugins. It fetches nothing when no installed plugin has an official
+origin. Each version passes the checks an install does (index signature, expiry and rollback,
+checksum, Sigstore signature, manifest ID and version), and a revoked or incompatible version is
+never applied. A version that asks for nothing beyond the current grants replaces the installed
+one, keeping its state and grants, as in bundled upgrades. One that asks for more is staged beside
+it for review while the installed version keeps running. A plugin awaiting review has its staged
+package replaced by the newer one. The Update button on an official plugin follows the same rule.
+A check never applies over a plugin that changed while it ran; it tries again next time.
+
+Only newer versions apply automatically. A downgrade an administrator chooses goes to review, but
+the next check moves the plugin back to the newest official version; to hold an older version, set
+`VELVET_PLUGIN_AUTO_UPDATE_OFFICIAL=false`.
+
+When the installed version is revoked, the newest good version replaces it. When none replaces
+it, because there is none or it was staged for review or could not be fetched, an enabled
+client plugin is turned off (an administrator can turn it back on) and a server plugin is logged
+and audited but keeps running. Set `VELVET_PLUGIN_AUTO_UPDATE_OFFICIAL=false` to turn this off;
+updates then go to review. Each outcome is written to the server log and to the audit log as
+`plugin.official_update` by the `system` actor, with the target `<id>@<version>` and request ID
+`scheduled`.
 
 `scripts/bundle-plugins.mjs <velvet-plugins-dir>` builds the bundle into `bundled-plugins/`
 (ignored by Git except `.gitkeep`) with the velvet-plugins packaging code. It fails when a
@@ -295,8 +319,8 @@ install the same detail as an update, compared with nothing installed: host brok
 and methods, credential handles, and every limit and budget. Approving the review grants all of it. A storage limit of 1 GiB or more
 is called out, since the plugin chooses it and its data shares the server's volume. Activation approves an explicit
 permission subset bound to the package digest. Every update or downgrade revokes the old runtime
-credential and requires renewed review, except a bundled plugin's automatic upgrade that asks for
-nothing beyond its current grants (see Automatic upgrades of bundled plugins). Owned data remains
+credential and requires renewed review, except an automatic bundled upgrade or official update that asks for
+nothing beyond its current grants (see Automatic upgrades of bundled plugins and Official updates). Owned data remains
 in the plugin namespace.
 
 Runtime credentials stay server-side. Disabling makes the existing token unusable while disabled;

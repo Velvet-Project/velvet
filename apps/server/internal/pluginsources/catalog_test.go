@@ -116,6 +116,24 @@ func (installer *recordingInstaller) Upgrade(_ context.Context, origin extension
 	return item, nil
 }
 
+func (installer *recordingInstaller) StageUpdate(_ context.Context, _ extensions.Origin, manifest extensions.Manifest,
+	_ []byte, _ string) (extensions.Installation, error) {
+	installer.actions = append(installer.actions, "stage "+manifest.Version)
+	return extensions.Installation{}, errors.New("recordingInstaller does not stage updates")
+}
+
+func (installer *recordingInstaller) ApplyUpdate(_ context.Context, _ extensions.Origin, manifest extensions.Manifest,
+	_ []byte, _ string, _ []extensions.Permission) (extensions.Installation, error) {
+	installer.actions = append(installer.actions, "apply "+manifest.Version)
+	return extensions.Installation{}, errors.New("recordingInstaller does not apply updates")
+}
+
+func (installer *recordingInstaller) RecordUpdateFailure(_ context.Context, id string,
+	_ extensions.UpdateFailure) (extensions.Installation, error) {
+	installer.actions = append(installer.actions, "record failure "+id)
+	return extensions.Installation{}, errors.New("recordingInstaller does not record failures")
+}
+
 type fixture struct {
 	catalog   *pluginsources.Catalog
 	fetcher   *pluginsources.MemoryFetcher

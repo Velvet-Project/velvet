@@ -328,9 +328,15 @@ paths:
       description: >-
         Administrator-only. Sources require HTTPS and public addresses. Loopback HTTP requires
         VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP=true. The official source is always enabled and cannot be disabled or deleted. Every install
-        names a source and version, verifies the index SHA-256 and package envelope, and stages for
-        permission review. The official source also needs a Sigstore signature on its index and each
-        package from an allowed release identity, verified offline. Codes include invalid_plugin_source,
+        names a source and version and verifies the index SHA-256 and package envelope. The official
+        source also needs a Sigstore signature on its index and each package from an allowed release
+        identity, verified offline. An update to a newer official version of an enabled or disabled
+        plugin is applied as an official update unless VELVET_PLUGIN_AUTO_UPDATE_OFFICIAL=false: within
+        the running grants it replaces the running version and keeps the plugin's state; asking for
+        more, it is staged as pendingUpdate for review while the installed version keeps running. Such
+        an update may answer 409 extension_update_failed, client_plugin_slug_taken or
+        client_plugin_api_unsupported. Every other install or update is staged for permission review.
+        Codes include invalid_plugin_source,
         plugin_source_not_found, plugin_official_source_required, plugin_bundled_source_read_only,
         plugin_source_failed, plugin_source_required, plugin_version_not_found, plugin_checksum_mismatch,
         plugin_signature_missing, plugin_signature_invalid, plugin_signature_untrusted and

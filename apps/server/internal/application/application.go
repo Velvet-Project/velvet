@@ -800,6 +800,16 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		if err := life.run("extension event delivery", extensionRegistry.StartDelivery, extensionRegistry.Close); err != nil {
 			return nil, err
 		}
+		// Official plugins follow newer signed versions: once after start, then
+		// hourly. An error is logged and never stops the loop. A stop ends a
+		// check between plugins; the plugin being updated finishes first.
+		if err := life.loop("official plugin updates", time.Hour, func(ctx context.Context) {
+			if _, err := pluginCatalog.UpdateOfficial(ctx, extensionRegistry, officialUpdateAudit(database)); err != nil {
+				slog.Error("official plugin updates could not run", "error", err)
+			}
+		}); err != nil {
+			return nil, err
+		}
 		if err := life.loop("catalog event dispatch", time.Second, application.dispatchCatalogEvents); err != nil {
 			return nil, err
 		}

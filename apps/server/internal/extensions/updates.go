@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -92,6 +93,38 @@ func updateOwned(ctx context.Context, item Installation) error {
 	return ErrUpdateInProgress
 }
 
+type expectedInstallationKey struct{}
+
+// expectedInstallation is what an update was decided on.
+type expectedInstallation struct {
+	digest string
+	state  State
+	grants []Permission
+}
+
+// ExpectInstalled returns ctx for an update decided on item. Upgrade,
+// StageUpdate and ApplyUpdate under it refuse with ErrConflict, before
+// anything changes, once the installed digest, state or grants differ from
+// item's, so a stale decision never downgrades or widens a plugin.
+func ExpectInstalled(ctx context.Context, item Installation) context.Context {
+	return context.WithValue(ctx, expectedInstallationKey{}, expectedInstallation{digest: item.Digest,
+		state: item.State, grants: normalizedPermissions(item.GrantedPermissions)})
+}
+
+// installedAsExpected checks item, read under registry.mu, against the
+// installation ctx's update was decided on, if any.
+func installedAsExpected(ctx context.Context, item Installation) error {
+	expected, ok := ctx.Value(expectedInstallationKey{}).(expectedInstallation)
+	if !ok {
+		return nil
+	}
+	if item.Digest != expected.digest || item.State != expected.state ||
+		!slices.Equal(normalizedPermissions(item.GrantedPermissions), expected.grants) {
+		return ErrConflict
+	}
+	return nil
+}
+
 // UpdateCleanupTimeout bounds recording a failed update, apart from the
 // deadline of the update that failed.
 const UpdateCleanupTimeout = 30 * time.Second
@@ -142,10 +175,10 @@ const (
 	// UpdateFromSource is a package from a plugin source, third-party or
 	// remote: every contract it did not declare is a widening.
 	UpdateFromSource UpdateOrigin = iota
-	// UpdateFromBundle is a first-party package the server ships in its own
-	// bundle: a newer generation of a contract it already declares is not a
-	// widening (newerContractGeneration).
-	UpdateFromBundle
+	// UpdateFromFirstParty is a first-party package: bundled, or signed by the
+	// official source. A newer generation of a contract it already declares is
+	// not a widening (newerContractGeneration).
+	UpdateFromFirstParty
 )
 
 // UpdateWithinGrantsFrom is UpdateWithinGrants for an update from origin.
@@ -163,7 +196,7 @@ func UpdateAuthorityWidening(next Manifest, current Installation) []string {
 }
 
 // UpdateAuthorityWideningFrom is UpdateAuthorityWidening for an update from
-// origin: a bundled first-party update's newer generation of a contract it
+// origin: a first-party update's newer generation of a contract it
 // already declares is not listed; anything else is, as for any source.
 func UpdateAuthorityWideningFrom(next Manifest, current Installation, origin UpdateOrigin) []string {
 	previous := current.Manifest
@@ -179,7 +212,7 @@ func UpdateAuthorityWideningFrom(next Manifest, current Installation, origin Upd
 	check("routes", subsetOf(next.Routes, previous.Routes))
 	check("resources", subsetOf(next.Resources, previous.Resources))
 	check("resourceContracts", contractsWithin(next.ResourceContracts, previous.ResourceContracts,
-		origin == UpdateFromBundle))
+		origin == UpdateFromFirstParty))
 	check("identityUrls", subsetOf(next.IdentityURLs, previous.IdentityURLs))
 	check("sensitiveData", !next.SensitiveData || previous.SensitiveData)
 	check("requiredBrokers", subsetOf(next.RequiredBrokers, previous.RequiredBrokers))
@@ -319,6 +352,9 @@ func (registry *Registry) StageUpdate(ctx context.Context, origin Origin, manife
 	if err := updateOwned(ctx, item); err != nil {
 		return Installation{}, err
 	}
+	if err := installedAsExpected(ctx, item); err != nil {
+		return Installation{}, err
+	}
 	if item.Digest == digest || item.Manifest.Version == manifest.Version {
 		return Installation{}, ErrConflict
 	}
@@ -394,9 +430,16 @@ func (registry *Registry) ApplyUpdate(ctx context.Context, origin Origin, manife
 	if err := registry.checkUpdateOrigin(ctx, manifest.ID, origin); err != nil {
 		return Installation{}, err
 	}
+	// A client plugin update that could not be enabled is refused before the marker too.
+	if err := registry.checkClientUpdate(ctx, manifest, executable); err != nil {
+		return Installation{}, err
+	}
 	ctx, marker, err := registry.beginUpdate(ctx, manifest.ID, func(item Installation) (*UpdateInProgress, error) {
 		if item.State != StateEnabled && item.State != StateDisabled {
 			return nil, ErrConflict
+		}
+		if err := installedAsExpected(ctx, item); err != nil {
+			return nil, err
 		}
 		return &UpdateInProgress{PreviousVersion: item.Manifest.Version, PreviousDigest: item.Digest,
 			ToVersion: manifest.Version, ToDigest: digest, Grants: normalizedPermissions(grants),

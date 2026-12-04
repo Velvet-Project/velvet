@@ -113,6 +113,7 @@ const PluginsAdmin: React.FC = () => {
   const [eventGapResolution, setEventGapResolution] = useState<ExtensionInstallation | null>(null);
   const [acknowledgedEventLoss, setAcknowledgedEventLoss] = useState(false);
   const [review, setReview] = useState<ExtensionInstallation | null>(null);
+  const [notice, setNotice] = useState('');
   const [serverStorage, setServerStorage] = useState(false);
   const [approved, setApproved] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -131,10 +132,21 @@ const PluginsAdmin: React.FC = () => {
   const stage = (plugin: AvailablePlugin, version: string) =>
     mutation.mutate(() => stagePlugin(plugin.sourceId, plugin.id, version), {
       onSuccess: (result) => {
+        const installation = result as ExtensionInstallation;
         setDowngrade(null);
         setApproved(false);
-        setServerStorage(pluginServerStorageSelected(result as ExtensionInstallation));
-        setReview(result as ExtensionInstallation);
+        setNotice('');
+        if (installation.state !== 'awaiting_review' && installation.pendingUpdate) {
+          // A wider update is reviewed and approved by its own digest.
+          const pending = installation.pendingUpdate;
+          setServerStorage(pluginServerStorageSelected(installation));
+          setReview({ ...installation, manifest: pending.manifest, digest: pending.digest });
+        } else if (installation.state === 'awaiting_review') {
+          setServerStorage(pluginServerStorageSelected(installation));
+          setReview(installation);
+        } else {
+          setNotice(t`Updated ${installation.manifest.name} to ${installation.manifest.version}.`);
+        }
       },
     });
   const failedSource =
@@ -188,6 +200,7 @@ const PluginsAdmin: React.FC = () => {
         />
       )}
       {(catalog.isLoading || installed.isLoading) && <p role="status">{t`Loading plugins…`}</p>}
+      {notice && <p role="status">{notice}</p>}
       {catalog.isSuccess && installed.isSuccess && pluginIds.length === 0 && (
         <p className="text-sm text-pearl-400">{t`No plugins are listed in the enabled sources.`}</p>
       )}

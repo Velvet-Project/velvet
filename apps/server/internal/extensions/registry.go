@@ -377,6 +377,9 @@ func (registry *Registry) Upgrade(ctx context.Context, origin Origin, manifest M
 	if err := updateOwned(ctx, items[index]); err != nil {
 		return Installation{}, err
 	}
+	if err := installedAsExpected(ctx, items[index]); err != nil {
+		return Installation{}, err
+	}
 	if items[index].Digest == digest || items[index].Manifest.Version == manifest.Version {
 		return Installation{}, ErrConflict
 	}

@@ -119,17 +119,22 @@ func newClientRegistry(t *testing.T) *extensions.Registry {
 
 func clientState(t *testing.T, registry *extensions.Registry, id string) extensions.State {
 	t.Helper()
+	return clientItem(t, registry, id).State
+}
+
+func clientItem(t *testing.T, registry *extensions.Registry, id string) extensions.Installation {
+	t.Helper()
 	items, err := registry.List(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, item := range items {
 		if item.Manifest.ID == id {
-			return item.State
+			return item
 		}
 	}
 	t.Fatalf("%s is not installed", id)
-	return ""
+	return extensions.Installation{}
 }
 
 func TestClientPluginInstallRefusesEveryOriginButOfficialSigned(t *testing.T) {
@@ -235,6 +240,64 @@ func TestClientPluginUpdatesRefuseUnsignedOrigins(t *testing.T) {
 	if got := items[0]; got.Digest != item.Digest || got.State != extensions.StateEnabled || got.PendingUpdate != nil ||
 		got.UpdateInProgress != nil || got.UpdateFailure != nil {
 		t.Fatalf("installation changed: %#v", got)
+	}
+}
+
+func TestClientPluginUpdateThatCouldNotBeEnabledReplacesNothing(t *testing.T) {
+	ctx := context.Background()
+	const twoID = "app.velvetproject.webxr-hub-two"
+	for name, test := range map[string]struct {
+		options clientbundletest.Options
+		want    error
+	}{
+		"unsupported API": {clientbundletest.Options{APIVersion: "v2"}, extensions.ErrClientPluginAPIUnsupported},
+		"slug taken":      {clientbundletest.Options{Slug: "other-hub"}, extensions.ErrClientPluginSlugTaken},
+	} {
+		registry := newClientRegistry(t)
+		item := approvedHub(t, registry)
+		other := installHub(t, registry, official, twoID, clientbundletest.Options{Slug: "other-hub"})
+		if _, err := registry.Approve(ctx, twoID, other.Digest, nil); err != nil {
+			t.Fatal(err)
+		}
+		manifest, bundle, digest := clientPackage(t, hubID, "0.2.0", test.options)
+		_, err := registry.ApplyUpdate(ctx, official, manifest, bundle, digest, nil)
+		if !errors.Is(err, test.want) || errors.Is(err, extensions.ErrUpdateFailed) {
+			t.Errorf("%s: apply err = %v", name, err)
+		}
+		got := clientItem(t, registry, hubID)
+		if got.Digest != item.Digest || got.State != extensions.StateEnabled || got.UpdateFailure != nil ||
+			got.UpdateInProgress != nil || got.PendingUpdate != nil {
+			t.Errorf("%s: installation changed: %#v", name, got)
+		}
+		plugins, err := registry.ClientPlugins(ctx)
+		if err != nil || len(plugins) != 2 || plugins[0].ID != hubID || plugins[0].Digest != item.Digest {
+			t.Errorf("%s: listing: %v %v", name, plugins, err)
+		}
+	}
+}
+
+func TestClientPluginUpdateOfADisabledPluginMayShareASlug(t *testing.T) {
+	ctx := context.Background()
+	const twoID = "app.velvetproject.webxr-hub-two"
+	registry := newClientRegistry(t)
+	approvedHub(t, registry)
+	if _, err := registry.Disable(ctx, hubID); err != nil {
+		t.Fatal(err)
+	}
+	other := installHub(t, registry, official, twoID, clientbundletest.Options{Slug: "other-hub"})
+	if _, err := registry.Approve(ctx, twoID, other.Digest, nil); err != nil {
+		t.Fatal(err)
+	}
+	manifest, bundle, digest := clientPackage(t, hubID, "0.2.0", clientbundletest.Options{Slug: "other-hub"})
+	if _, err := registry.ApplyUpdate(ctx, official, manifest, bundle, digest, nil); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	if got := clientItem(t, registry, hubID); got.Digest != digest || got.State != extensions.StateDisabled ||
+		got.UpdateFailure != nil {
+		t.Fatalf("installation: %#v", got)
+	}
+	if _, err := registry.Enable(ctx, hubID); !errors.Is(err, extensions.ErrClientPluginSlugTaken) {
+		t.Fatalf("enable: %v", err)
 	}
 }
 

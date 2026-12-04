@@ -173,11 +173,15 @@ type InstallRequest struct {
 	Version     string
 }
 
-// Installer stages verified packages for administrator review.
+// Installer stages verified packages for administrator review and applies
+// first-party updates. RecordUpdateFailure makes it a BundledUpgrader too.
 type Installer interface {
 	List(context.Context) ([]extensions.Installation, error)
 	Install(context.Context, extensions.Origin, extensions.Manifest, []byte, string) (extensions.Installation, error)
 	Upgrade(context.Context, extensions.Origin, extensions.Manifest, []byte, string) (extensions.Installation, error)
+	StageUpdate(context.Context, extensions.Origin, extensions.Manifest, []byte, string) (extensions.Installation, error)
+	ApplyUpdate(context.Context, extensions.Origin, extensions.Manifest, []byte, string, []extensions.Permission) (extensions.Installation, error)
+	RecordUpdateFailure(context.Context, string, extensions.UpdateFailure) (extensions.Installation, error)
 }
 
 // officialIDRecorder keeps the IDs a verified official index lists, which only
@@ -363,7 +367,8 @@ func (catalog *Catalog) Available(ctx context.Context) (Availability, error) {
 // Install fetches the requested version from the chosen enabled source,
 // checks compatibility, checksum and, for the official source, signatures,
 // verifies the package, and stages it as an install or, when the plugin is
-// already present, an upgrade.
+// already present, an upgrade. A newer official version of an enabled or
+// disabled plugin is applied as the official update applies it instead.
 func (catalog *Catalog) Install(ctx context.Context, request InstallRequest) (extensions.Installation, error) {
 	if err := catalog.prepare(ctx); err != nil {
 		return extensions.Installation{}, err
@@ -393,6 +398,8 @@ func (catalog *Catalog) Install(ctx context.Context, request InstallRequest) (ex
 	if selected == nil {
 		return extensions.Installation{}, ErrNotFound
 	}
+	// The download deadline does not bound applying an official update.
+	requestCtx := ctx
 	ctx, cancel := context.WithTimeout(ctx, DownloadTimeout)
 	defer cancel()
 	index, err := catalog.sourceIndex(ctx, *selected)
@@ -410,37 +417,11 @@ func (catalog *Catalog) Install(ctx context.Context, request InstallRequest) (ex
 	if !catalog.compatible(version) {
 		return extensions.Installation{}, ErrIncompatible
 	}
-	official := selected.Official && !selected.Bundled
-	if official && index.signatureErr != nil {
-		return extensions.Installation{}, index.signatureErr
-	}
-	if official && version.SigstoreBundle == "" {
-		return extensions.Installation{}, fmt.Errorf("package %s %s: %w", request.ExtensionID, version.Version,
-			pluginsign.ErrMissingBundle)
-	}
-	packageBytes, err := catalog.sourcePackage(ctx, *selected, version.URL)
+	verified, err := catalog.verifiedPackage(ctx, *selected, index, request.ExtensionID, version)
 	if err != nil {
 		return extensions.Installation{}, err
 	}
-	checksum := sha256.Sum256(packageBytes)
-	if hex.EncodeToString(checksum[:]) != version.SHA256 {
-		return extensions.Installation{}, ErrChecksum
-	}
-	signer := ""
-	if official {
-		verified, err := catalog.verifySignature(ctx, version.SigstoreBundle, packageBytes)
-		if err != nil {
-			return extensions.Installation{}, fmt.Errorf("package %s %s: %w", request.ExtensionID, version.Version, err)
-		}
-		signer = verified.Subject
-	}
-	manifest, executable, digest, err := extensions.VerifyPackage(packageBytes)
-	if err == nil {
-		manifest = underEntryID(manifest, findPlugin(index, request.ExtensionID))
-	}
-	if err != nil || manifest.ID != request.ExtensionID || manifest.Version != request.Version {
-		return extensions.Installation{}, ErrPackageInvalid
-	}
+	manifest, executable, digest := verified.manifest, verified.executable, verified.digest
 	installed, err := catalog.installer.List(ctx)
 	if err != nil {
 		return extensions.Installation{}, installerError(err)
@@ -459,15 +440,111 @@ func (catalog *Catalog) Install(ctx context.Context, request InstallRequest) (ex
 			}
 		}
 	}
+	origin := sourceOrigin(*selected, verified.signer)
 	stage := catalog.installer.Install
 	for _, item := range installed {
-		if item.Manifest.ID == manifest.ID {
-			stage = catalog.installer.Upgrade
-			break
+		if item.Manifest.ID != manifest.ID {
+			continue
+		}
+		if catalog.appliesOfficialUpdate(*selected, item, manifest.Version) {
+			return catalog.applyOfficialUpdate(requestCtx, item, origin, verified)
+		}
+		stage = catalog.installer.Upgrade
+		break
+	}
+	result, err := stage(ctx, origin, manifest, executable, digest)
+	return result, installerError(err)
+}
+
+// appliesOfficialUpdate reports whether a click on version from source skips
+// review and goes through applyFirstParty, as the official update does: a
+// newer version from the official source of an enabled or disabled plugin,
+// with AutoUpdateOfficial on. A bundled installation is first party too, so
+// a click applies to it while the timer leaves it to the bundle.
+func (catalog *Catalog) appliesOfficialUpdate(source Source, item extensions.Installation, version string) bool {
+	if !catalog.policy.AutoUpdateOfficial || !source.Official || source.Bundled {
+		return false
+	}
+	if item.State != extensions.StateEnabled && item.State != extensions.StateDisabled {
+		return false
+	}
+	newer, ok := CompareVersions(version, item.Manifest.Version)
+	return ok && newer > 0
+}
+
+// applyOfficialUpdate applies a clicked official update under its own
+// deadline, as the timer does, and returns the installation after it.
+func (catalog *Catalog) applyOfficialUpdate(ctx context.Context, item extensions.Installation,
+	origin extensions.Origin, verified verifiedPackage) (extensions.Installation, error) {
+	ctx, cancel := context.WithTimeout(ctx, BundledUpgradeTimeout)
+	defer cancel()
+	if _, _, err := applyFirstParty(ctx, catalog.installer, item, origin, verified.manifest, verified.executable,
+		verified.digest); err != nil {
+		return extensions.Installation{}, installerError(err)
+	}
+	return catalog.installation(ctx, verified.manifest.ID)
+}
+
+// installation re-reads one installed plugin.
+func (catalog *Catalog) installation(ctx context.Context, id string) (extensions.Installation, error) {
+	installed, err := catalog.installer.List(ctx)
+	if err != nil {
+		return extensions.Installation{}, installerError(err)
+	}
+	for _, item := range installed {
+		if item.Manifest.ID == id {
+			return item, nil
 		}
 	}
-	result, err := stage(ctx, sourceOrigin(*selected, signer), manifest, executable, digest)
-	return result, installerError(err)
+	return extensions.Installation{}, installerError(extensions.ErrNotFound)
+}
+
+// verifiedPackage is a package that passed a source's checks; signer is the
+// verified signer of an official one.
+type verifiedPackage struct {
+	manifest   extensions.Manifest
+	executable []byte
+	digest     string
+	signer     string
+}
+
+// verifiedPackage reads version of extensionID from source and checks it:
+// on the official source the index signature and the package's Sigstore
+// bundle, then the checksum, the package itself, and its ID and version.
+func (catalog *Catalog) verifiedPackage(ctx context.Context, source Source, index Index, extensionID string,
+	version Version) (verifiedPackage, error) {
+	official := source.Official && !source.Bundled
+	if official && index.signatureErr != nil {
+		return verifiedPackage{}, index.signatureErr
+	}
+	if official && version.SigstoreBundle == "" {
+		return verifiedPackage{}, fmt.Errorf("package %s %s: %w", extensionID, version.Version,
+			pluginsign.ErrMissingBundle)
+	}
+	packageBytes, err := catalog.sourcePackage(ctx, source, version.URL)
+	if err != nil {
+		return verifiedPackage{}, err
+	}
+	checksum := sha256.Sum256(packageBytes)
+	if hex.EncodeToString(checksum[:]) != version.SHA256 {
+		return verifiedPackage{}, ErrChecksum
+	}
+	signer := ""
+	if official {
+		verified, err := catalog.verifySignature(ctx, version.SigstoreBundle, packageBytes)
+		if err != nil {
+			return verifiedPackage{}, fmt.Errorf("package %s %s: %w", extensionID, version.Version, err)
+		}
+		signer = verified.Subject
+	}
+	manifest, executable, digest, err := extensions.VerifyPackage(packageBytes)
+	if err == nil {
+		manifest = underEntryID(manifest, findPlugin(index, extensionID))
+	}
+	if err != nil || manifest.ID != extensionID || manifest.Version != version.Version {
+		return verifiedPackage{}, ErrPackageInvalid
+	}
+	return verifiedPackage{manifest: manifest, executable: executable, digest: digest, signer: signer}, nil
 }
 
 // installedAs is the ID plugin is installed under: its own, else a former

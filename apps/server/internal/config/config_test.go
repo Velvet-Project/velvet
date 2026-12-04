@@ -1131,6 +1131,29 @@ func TestLoadReadsTheBundledPluginAutoUpgradeSetting(t *testing.T) {
 	}
 }
 
+// Official plugins follow newer signed versions unless the operator turns it off.
+func TestLoadReadsTheOfficialPluginAutoUpdateSetting(t *testing.T) {
+	t.Setenv("VELVET_PLUGIN_AUTO_UPDATE_OFFICIAL", "")
+	config, err := Load()
+	if err != nil || !config.PluginSources.AutoUpdateOfficial {
+		t.Fatalf("automatic official updates are on by default: %#v %v", config.PluginSources, err)
+	}
+	t.Setenv("VELVET_PLUGIN_AUTO_UPDATE_OFFICIAL", "true")
+	config, err = Load()
+	if err != nil || !config.PluginSources.AutoUpdateOfficial {
+		t.Fatalf("automatic official updates turned on: %#v %v", config.PluginSources, err)
+	}
+	t.Setenv("VELVET_PLUGIN_AUTO_UPDATE_OFFICIAL", "false")
+	config, err = Load()
+	if err != nil || config.PluginSources.AutoUpdateOfficial {
+		t.Fatalf("automatic official updates turned off: %#v %v", config.PluginSources, err)
+	}
+	t.Setenv("VELVET_PLUGIN_AUTO_UPDATE_OFFICIAL", "no")
+	if _, err := Load(); err == nil {
+		t.Fatal("non-boolean automatic update setting accepted")
+	}
+}
+
 func TestLoadRemoteTranscodeConfiguration(t *testing.T) {
 	configuration, err := Load()
 	if err != nil {

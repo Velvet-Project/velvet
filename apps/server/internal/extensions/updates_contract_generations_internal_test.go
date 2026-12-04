@@ -5,13 +5,13 @@ import (
 	"testing"
 )
 
-// A bundled first-party update that only adds a newer generation
+// A first-party update that only adds a newer generation
 // of a contract family its resource already declares (home-rails.v8 beside
 // home-rails.v1..v7) asks for nothing new and upgrades itself. Anything else
 // is still a widening: a new family, a new resource, a generation that is not
 // the highest, the same higher generation from a third-party or remote source,
 // or a higher generation together with a new permission. It catches the
-// relaxation reaching past bundled packages or past contract generations. In
+// relaxation reaching past first-party packages or past contract generations. In
 // memory, well under a millisecond.
 func TestABundledUpdateMayAddANewerGenerationOfADeclaredContract(t *testing.T) {
 	homeRails := func(generations ...string) map[string][]string {
@@ -35,22 +35,22 @@ func TestABundledUpdateMayAddANewerGenerationOfADeclaredContract(t *testing.T) {
 		origin UpdateOrigin
 		want   []string
 	}{
-		{"a higher generation, bundled", newer, UpdateFromBundle, nil},
+		{"a higher generation, bundled", newer, UpdateFromFirstParty, nil},
 		{"two higher generations, bundled",
-			next([]string{"home-rails"}, homeRails("6", "7", "8", "9")), UpdateFromBundle, nil},
+			next([]string{"home-rails"}, homeRails("6", "7", "8", "9")), UpdateFromFirstParty, nil},
 		{"a higher generation from a third-party or remote source", newer, UpdateFromSource,
 			[]string{"resourceContracts"}},
 		{"a new family for the resource", next([]string{"home-rails"},
-			map[string][]string{"home-rails": {"home-rails.v7", "home-feed.v1"}}), UpdateFromBundle,
+			map[string][]string{"home-rails": {"home-rails.v7", "home-feed.v1"}}), UpdateFromFirstParty,
 			[]string{"resourceContracts"}},
 		{"a new resource", next([]string{"home-rails", "saved-searches"}, map[string][]string{
-			"home-rails": {"home-rails.v7"}, "saved-searches": {"saved-searches.v1"}}), UpdateFromBundle,
+			"home-rails": {"home-rails.v7"}, "saved-searches": {"saved-searches.v1"}}), UpdateFromFirstParty,
 			[]string{"resources", "resourceContracts"}},
 		{"dropping earlier generations", next([]string{"home-rails"},
 			map[string][]string{"home-rails": {"home-rails.v7"}}),
-			UpdateFromBundle, nil},
+			UpdateFromFirstParty, nil},
 		{"a higher generation with a new permission",
-			next([]string{"home-rails"}, homeRails("7", "8"), PermissionCatalogRead), UpdateFromBundle,
+			next([]string{"home-rails"}, homeRails("7", "8"), PermissionCatalogRead), UpdateFromFirstParty,
 			[]string{"permissions"}},
 	} {
 		got := UpdateAuthorityWideningFrom(test.update, running, test.origin)
@@ -70,7 +70,7 @@ func TestABundledUpdateMayAddANewerGenerationOfADeclaredContract(t *testing.T) {
 		ResourceContracts: map[string][]string{"home-rails": {"home-rails.v1", "home-rails.v3"}}},
 		GrantedPermissions: []Permission{PermissionTasksRun}}
 	if got := UpdateAuthorityWideningFrom(next([]string{"home-rails"},
-		map[string][]string{"home-rails": {"home-rails.v2", "home-rails.v3"}}), gapped, UpdateFromBundle); !slices.Equal(got,
+		map[string][]string{"home-rails": {"home-rails.v2", "home-rails.v3"}}), gapped, UpdateFromFirstParty); !slices.Equal(got,
 		[]string{"resourceContracts"}) {
 		t.Errorf("a generation below the highest widens %v, want resourceContracts", got)
 	}

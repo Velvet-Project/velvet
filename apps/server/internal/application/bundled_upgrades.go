@@ -31,3 +31,21 @@ func bundledUpgradeAudit(store bundledUpgradeAuditStore) pluginsources.BundledUp
 		}
 	}
 }
+
+// officialUpdateAudit records what the scheduled official plugin update did
+// with each plugin, as the server.
+func officialUpdateAudit(store bundledUpgradeAuditStore) pluginsources.OfficialUpdateAudit {
+	serverDigest := sha256.Sum256([]byte("velvet-server"))
+	return func(ctx context.Context, result pluginsources.OfficialUpdateResult) {
+		target := result.ExtensionID + "@" + result.ToVersion
+		if len(target) > 255 {
+			target = target[:255]
+		}
+		if _, err := store.RecordAuthorizationAuditEvent(ctx, storage.RecordAuthorizationAuditEventParams{
+			ActorKind: "system", ActorSubjectDigest: hex.EncodeToString(serverDigest[:]), ActorRole: "system",
+			Action: "plugin.official_update", Outcome: string(result.Outcome), RequestID: "scheduled", Target: target,
+		}); err != nil {
+			slog.Error("record official plugin update audit", "extension_id", result.ExtensionID, "error", err)
+		}
+	}
+}

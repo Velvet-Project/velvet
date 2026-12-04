@@ -41,9 +41,13 @@ type Store interface {
 //
 // AutoUpgradeBundled lets the server upgrade installed plugins to newer
 // versions in its bundle at start (Catalog.UpgradeBundled).
+//
+// AutoUpdateOfficial lets the server apply newer signed versions of official
+// plugins from the official source (Catalog.UpdateOfficial).
 type Config struct {
 	OfficialURL        string
 	AllowLoopbackHTTP  bool
 	BundledDir         string
 	AutoUpgradeBundled bool
+	AutoUpdateOfficial bool
 }

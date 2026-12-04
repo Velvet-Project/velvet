@@ -78,12 +78,40 @@ func (registry *Registry) checkClientEnable(items []Installation, candidate Inst
 	if err != nil {
 		return err
 	}
-	manifest := bundle.Manifest()
+	return registry.checkClientManifest(items, candidate.Manifest.ID, bundle.Manifest())
+}
+
+// checkClientUpdate refuses, before anything is replaced, a client plugin update that could not be enabled.
+// A plugin the update leaves disabled may share a slug, so it is not checked.
+func (registry *Registry) checkClientUpdate(ctx context.Context, manifest Manifest, executable []byte) error {
+	if manifest.Distribution != DistributionClientPlugin {
+		return nil
+	}
+	items, err := registry.List(ctx)
+	if err != nil {
+		return err
+	}
+	index := findInstallation(items, manifest.ID)
+	if index < 0 {
+		return ErrNotFound
+	}
+	if retryTarget(items[index]) != StateEnabled {
+		return nil
+	}
+	bundle, err := clientbundle.Parse(executable)
+	if err != nil {
+		return fmt.Errorf("client plugin %s: %w", manifest.ID, err)
+	}
+	return registry.checkClientManifest(items, manifest.ID, bundle.Manifest())
+}
+
+// checkClientManifest checks the API version of id's bundle manifest and that no other enabled plugin holds its slug.
+func (registry *Registry) checkClientManifest(items []Installation, id string, manifest clientbundle.Manifest) error {
 	if !clientbundle.SupportedAPIVersion(manifest.APIVersion) {
 		return ErrClientPluginAPIUnsupported
 	}
 	for _, other := range items {
-		if other.Manifest.ID == candidate.Manifest.ID || other.State != StateEnabled ||
+		if other.Manifest.ID == id || other.State != StateEnabled ||
 			other.Manifest.Distribution != DistributionClientPlugin {
 			continue
 		}

@@ -639,6 +639,87 @@ describe('Plugins administration', () => {
     fireEvent.click(within(review).getByRole('button', { name: 'Approve and activate' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
+  describe('updating an official plugin', () => {
+    const running = {
+      manifest: {
+        id: 'app.velvetproject.user-data',
+        name: 'User data',
+        version: '1.0.0',
+        permissions: [],
+      },
+      digest: 'a'.repeat(64),
+      origin: { sourceId: 'official', kind: 'official' },
+      state: 'enabled',
+      grantedPermissions: [],
+      appliedMigrations: [],
+    };
+    const offered = {
+      sourceId: 'official',
+      id: running.manifest.id,
+      name: 'User data',
+      description: 'User data',
+      installedVersion: '1.0.0',
+      updateAvailable: true,
+      versions: [{ version: '1.1.0' }],
+    };
+    const mountUpdate = (result: unknown) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (request: Request) => {
+          const path = new URL(request.url).pathname;
+          if (path === '/api/v1/plugins/install') return json(result, 201);
+          return json({
+            items:
+              path === '/api/v1/plugin-sources'
+                ? sources
+                : path === '/api/v1/plugins'
+                  ? [offered]
+                  : [running],
+          });
+        })
+      );
+      mount();
+    };
+    const clickUpdate = async () => {
+      fireEvent.click(await screen.findByText('Update available'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Update User data' }));
+    };
+    it('shows a notice and no review when the update was applied', async () => {
+      mountUpdate({
+        ...running,
+        manifest: { ...running.manifest, version: '1.1.0' },
+        digest: 'b'.repeat(64),
+      });
+      await clickUpdate();
+      expect(await screen.findByText('Updated User data to 1.1.0.')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    it('reviews the staged version when the update asks for more', async () => {
+      mountUpdate({
+        ...running,
+        pendingUpdate: {
+          manifest: { ...running.manifest, version: '1.1.0', permissions: ['user-data'] },
+          digest: 'c'.repeat(64),
+          stagedAt: '2026-11-19T00:00:00Z',
+        },
+      });
+      await clickUpdate();
+      const dialog = await screen.findByRole('dialog', { name: 'Review plugin permissions' });
+      expect(within(dialog).getByText(/1\.1\.0/)).toBeInTheDocument();
+      expect(screen.queryByText('Updated User data to 1.1.0.')).not.toBeInTheDocument();
+    });
+    it('opens the review when the update awaits review', async () => {
+      mountUpdate({
+        ...running,
+        manifest: { ...running.manifest, version: '1.1.0' },
+        state: 'awaiting_review',
+      });
+      await clickUpdate();
+      expect(
+        await screen.findByRole('dialog', { name: 'Review plugin permissions' })
+      ).toBeInTheDocument();
+    });
+  });
   it('never offers a third-party version as an update to an official installation', async () => {
     const installation = {
       manifest: {
