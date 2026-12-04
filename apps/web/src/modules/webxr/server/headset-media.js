@@ -411,3 +411,51 @@ export function headsetCover(scene, access) {
   const backupUrl = scene.artworkWaiting?.backupUrl || '';
   return BACKUP_STILL_PATH.test(backupUrl) ? access.resource(backupUrl, 'cover.jpg') : null;
 }
+
+/**
+ * The direct original (or null) and the HLS rungs of a scene's played rendition, with their URLs.
+ * `rungs` replaces the default ladder (HereSphere's preview rungs).
+ */
+export function headsetMediaSources(
+  scene,
+  presentation,
+  rendition,
+  delivery,
+  { access, device, stream, grant, rungs }
+) {
+  let direct = null;
+  const original = headsetDirectOriginal(delivery, rendition, device);
+  if (original) {
+    direct = {
+      codec: original.codec,
+      container: original.container,
+      width: Number(rendition.width || 0),
+      height: Number(rendition.height || 0),
+      sizeBytes: Number(rendition.blob?.sizeBytes || 0),
+      url: access.original(scene.id, rendition.id, original.container, grant),
+    };
+  }
+  const ladder =
+    rungs ??
+    headsetRungs(rendition, presentation, delivery, device).filter((rung) => !rung.hevcOnly);
+  return {
+    direct,
+    rungs: ladder.map((rung) => ({
+      width: rung.width,
+      height: rung.height,
+      url: access.hls(
+        scene.id,
+        rendition.id,
+        rung.maxHeight,
+        {
+          ...stream,
+          maxWidth: rung.maxWidth,
+          maxBitrate: rung.maxBitrate,
+          fps: rung.fps,
+          ...(rung.hevcOnly ? { hevcOnly: true } : {}),
+        },
+        grant
+      ),
+    })),
+  };
+}

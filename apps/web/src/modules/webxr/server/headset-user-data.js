@@ -46,7 +46,7 @@ export function createOwnerUserData({ request: send, coreHeaders, libraryId, log
     try {
       return await send(...args);
     } catch (error) {
-      logger.warn?.('HereSphere owner request failed:', error?.message);
+      logger.warn?.('Headset owner request failed:', error?.message);
       return null;
     }
   };
@@ -89,6 +89,7 @@ export function createOwnerUserData({ request: send, coreHeaders, libraryId, log
     return 'dropped';
   };
 
+  const libraryPath = `/api/v1/libraries/${encodeURIComponent(libraryId)}`;
   const scenePath = (sceneId, leaf) =>
     `/api/v1/libraries/${encodeURIComponent(libraryId)}/scenes/${encodeURIComponent(sceneId)}/${leaf}`;
 
@@ -109,5 +110,30 @@ export function createOwnerUserData({ request: send, coreHeaders, libraryId, log
       write('resume', scenePath(sceneId, 'resume'), { body: { positionMs, durationMs } }),
     recordHistory: (sceneId, input) =>
       write('history', `/api/v1/history/${encodeURIComponent(sceneId)}`, { body: input }),
+    // Hides a scene from Continue Watching; its resume point stays.
+    hideContinue: (sceneId) =>
+      write('resume', `${libraryPath}/continue/${encodeURIComponent(sceneId)}`, {
+        method: 'DELETE',
+      }),
+    // Follows or unfollows a performer, studio or tag; the PUT names it ({ name, imageUrl? }).
+    setEntityFavorite: (kind, entityId, on, { name, imageUrl } = {}) =>
+      write(
+        `entity_favorites.${kind}`,
+        `/api/v1/favorites/${encodeURIComponent(kind)}/${encodeURIComponent(entityId)}`,
+        {
+          method: on ? 'PUT' : 'DELETE',
+          ...(on ? { body: { name, ...(imageUrl ? { imageUrl } : {}) } } : {}),
+          retryAfterClear: true,
+        }
+      ),
+    // Clears the owner's history for the account (unchecked when unknown); sends no generation.
+    // 'saved' or 'failed'.
+    clearHistory: async (expectedAccount) => {
+      const query = expectedAccount
+        ? `?expectedAccount=${encodeURIComponent(expectedAccount)}`
+        : '';
+      const answer = await request(coreHeaders, `/api/v1/history${query}`, { method: 'DELETE' });
+      return answer && answer.status >= 200 && answer.status < 300 ? 'saved' : 'failed';
+    },
   };
 }

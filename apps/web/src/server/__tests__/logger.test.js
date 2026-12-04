@@ -159,6 +159,30 @@ describe('bearer grants in paths', () => {
 });
 
 describe('every bearer path segment', () => {
+  it('redacts the VR Hub event grant and handoff handle, also mount-relative', async () => {
+    const { logError, requestLogger } = await import('../logger.js');
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const grant = 'eyJ2IjoyLCJ1IjoidXNlciJ9.aHViLWV2ZW50cy1zZWNyZXQ';
+    const handle = 'a'.repeat(31) + 'f';
+    // The request log sees the path relative to the API's mount once the route answered.
+    for (const path of [`/events/${grant}`, `/handoffs/${handle}`]) {
+      const res = new MockResponse(502);
+      requestLogger({ method: 'POST', path }, res, () => {});
+      res.json({ error: 'request_failed' });
+    }
+    logError(`Headset API error for /api/headset/v1/events/${grant}`, {
+      route: `/api/headset/v1/handoffs/${handle}`,
+    });
+    const output = spy.mock.calls.flat().join('\n');
+    expect(output).not.toContain('aHViLWV2ZW50cy1zZWNyZXQ');
+    expect(output).not.toContain(handle);
+    expect(output).toContain('/events/***REDACTED***');
+    expect(output).toContain('/handoffs/***REDACTED***');
+    expect(output).toContain('/api/headset/v1/events/***REDACTED***');
+    expect(output).toContain('/api/headset/v1/handoffs/***REDACTED***');
+    spy.mockRestore();
+  });
+
   it('redacts external playback grants and every gateway route whose path carries a grant', async () => {
     const { logError } = await import('../logger.js');
     const { GATEWAY_ROUTES } = await import('../velvet-gateway-routes.js');

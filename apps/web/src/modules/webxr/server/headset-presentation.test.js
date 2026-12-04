@@ -4,6 +4,7 @@ import {
   availableRenditions,
   headsetDelivery,
   headsetDurationMs,
+  headsetFormatProblem,
   headsetFrame,
   headsetListable,
   headsetShowable,
@@ -236,5 +237,27 @@ describe('availability and selection', () => {
     expect(selectHeadsetPresentation(scene(offline)).id).toBe('dome');
     expect(selectHeadsetPresentation(scene(cube))).toBeNull();
     expect(selectHeadsetPresentation(null)).toBeNull();
+  });
+});
+
+describe('headsetFormatProblem', () => {
+  it.each([
+    ['a known format', p('equirectangular_180', 'side_by_side'), {}, ''],
+    ['an unknown projection', { projection: 'panini' }, {}, 'format_unknown'],
+    ['an unknown stereo layout', p('equirectangular_180', 'checkerboard'), {}, 'format_unknown'],
+    [
+      'a cubemap without the capability',
+      { projection: 'cubemap_360' },
+      { cubemap: false, eyeOrder: true },
+      'format_unsupported',
+    ],
+    [
+      'right-first fisheye with eye order',
+      p('fisheye_200', 'side_by_side', { eyeOrder: 'right_first' }),
+      { eyeOrder: true },
+      '',
+    ],
+  ])('%s', (_name, presentation, capabilities, expected) => {
+    expect(headsetFormatProblem(presentation, capabilities)).toBe(expected);
   });
 });

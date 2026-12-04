@@ -8,6 +8,7 @@ import {
   isCacheableCatalogRead,
 } from './velvet-api-cache.js';
 import { gatewayRouteFor } from './velvet-gateway-routes.js';
+import { fetchWithSessionRenewal } from './session-renewal.js';
 
 const ALLOWED_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE']);
 const DEFAULT_GATEWAY_TIMEOUT_MS = 30_000;
@@ -308,68 +309,33 @@ export const createVelvetServerGateway = ({
         return headers;
       };
       const fetchUpstream = async (signal) => {
-        let upstream = await fetchImpl(upstreamRequest, {
-          signal,
-          headers: createUpstreamHeaders(),
+        let sent = false;
+        const send = () => {
+          if (sent) upstreamRequest = createUpstreamRequest();
+          sent = true;
+          return fetchImpl(upstreamRequest, { signal, headers: createUpstreamHeaders() });
+        };
+        const outcome = await fetchWithSessionRenewal({
+          request,
+          response,
+          send,
+          refreshSessionAccessToken,
+          expireSession,
+          logger,
+          canReplay: !transfer || request.method === 'GET',
         });
-        const canReplayRequest = !transfer || request.method === 'GET';
-        if (
-          upstream.status === 401 &&
-          canReplayRequest &&
-          typeof refreshSessionAccessToken === 'function' &&
-          request.session?.tokens?.refresh_token
-        ) {
-          let renewalUnavailable = false;
-          try {
-            const refreshedToken = await refreshSessionAccessToken(request);
-            if (typeof refreshedToken === 'string' && refreshedToken.trim()) {
-              await upstream.body?.cancel();
-              upstreamRequest = createUpstreamRequest();
-              upstream = await fetchImpl(upstreamRequest, {
-                signal,
-                headers: createUpstreamHeaders(),
-              });
-            } else {
-              renewalUnavailable = true;
-            }
-          } catch (error) {
-            // Only a definitive refresh-grant rejection ends the session.
-            // Outages and provider configuration errors must remain retryable.
-            renewalUnavailable = error?.error !== 'invalid_grant';
-            logger?.warn('OIDC access token refresh failed', {
-              request_id: request.requestId,
-              error: error?.message || String(error),
-            });
-          }
-          if (renewalUnavailable) {
-            await upstream.body?.cancel();
-            return Response.json(
-              {
-                error: {
-                  code: 'session_renewal_unavailable',
-                  message: 'Sign-in could not be renewed right now. Please try again.',
-                },
+        if (outcome.kind === 'renewal_unavailable') {
+          return Response.json(
+            {
+              error: {
+                code: 'session_renewal_unavailable',
+                message: 'Sign-in could not be renewed right now. Please try again.',
               },
-              { status: 503, headers: { 'Retry-After': '5', 'Cache-Control': 'no-store' } }
-            );
-          }
+            },
+            { status: 503, headers: { 'Retry-After': '5', 'Cache-Control': 'no-store' } }
+          );
         }
-        if (
-          upstream.status === 401 &&
-          request.session?.tokens?.access_token &&
-          typeof expireSession === 'function'
-        ) {
-          response.setHeader('X-Velvet-Session-Expired', 'true');
-          try {
-            await expireSession(request);
-          } catch (error) {
-            logger?.warn('Expired OIDC session could not be destroyed', {
-              request_id: request.requestId,
-              error: error?.message || String(error),
-            });
-          }
-        }
-        return upstream;
+        return outcome.upstream;
       };
       const responseLimit =
         route.responseLimit === 'entityDirectory'

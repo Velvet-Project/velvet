@@ -11,8 +11,11 @@ Velvet Web serves headsets through two protocol routes and one client app route.
 | `/apps/<slug>/` | Client app       | The VR Hub, a first-party client plugin, when installed and enabled; reads `/api/headset/v1`.                                       |
 
 VR playback goes through the DeoVR or HereSphere app; Web serves both routes only with
-`VR_ENABLED=true` and `VELVET_SERVER_CATALOG_TOKEN`. The VR Hub runs in the headset browser only as an enabled client plugin at `/apps/<slug>/`
-(see [client apps](client-apps.md)).
+`VR_ENABLED=true` and `VELVET_SERVER_CATALOG_TOKEN`. The VR Hub runs in the headset browser
+only as an enabled client plugin at `/apps/<slug>/` (see [client apps](client-apps.md)).
+It needs `VELVET_DEVICE_TOKEN_SECRET` in production, like the player routes, and
+`VELVET_PROTOCOL_SERVICE_TOKEN`; without it an enabled plugin answers `plugin_disabled`. The
+Hub's JSON API is described in [headset API v1](headset-api-v1.md).
 
 To check either route from the command line, see [the headset client](agents/headset-client.md).
 

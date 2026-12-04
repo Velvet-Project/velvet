@@ -27,6 +27,9 @@ const DIRECTORY_PAGE_MAX = 500;
 // Pages beyond those a window needs that a walk may read, for pages emptied by deletions.
 const DIRECTORY_EMPTY_PAGE_ALLOWANCE = 20;
 const MAX_DETAIL_CONCURRENCY = 8;
+// The content categories Core filters by; 'all' is sent as no category.
+const CONTENT_CATEGORIES = new Set(['straight', 'gay', 'trans']);
+const DIRECTORY_SORTS = new Set(['name', 'sceneCount', 'created_at', 'birth_date', 'random']);
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const emptyFavorites = { scenes: [], performers: [], studios: [], tags: [] };
@@ -195,10 +198,12 @@ export function createVelvetProtocolCatalog({
 } = {}) {
   const normalizedBaseUrl = String(baseUrl || '').replace(/\/$/, '');
   if (!normalizedBaseUrl) throw new Error('Velvet protocol catalog requires a server URL');
-  if (!String(token || '').trim()) {
+  if (typeof token !== 'function' && !String(token || '').trim()) {
     throw new Error('Velvet protocol catalog requires an internal catalog credential');
   }
   if (typeof fetchImpl !== 'function') throw new Error('Velvet protocol catalog requires fetch');
+  // `token` is a string or a function answering the current one (a renewed browser session).
+  const bearer = () => (typeof token === 'function' ? token() : token);
 
   const request = async (path, { method = 'GET', headers = {} } = {}) => {
     const response = await fetchImpl(new URL(path, `${normalizedBaseUrl}/`), {
@@ -206,7 +211,7 @@ export function createVelvetProtocolCatalog({
       headers: {
         ...headers,
         Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${bearer()}`,
         'Velvet-API-Version': API_VERSION,
       },
     });
@@ -226,7 +231,7 @@ export function createVelvetProtocolCatalog({
       method,
       headers: {
         Accept: '*/*',
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${bearer()}`,
         'Velvet-API-Version': API_VERSION,
         ...headers,
       },
@@ -576,7 +581,17 @@ export function createVelvetProtocolCatalog({
 
   // DeoVR reads: one Core request per list, with no per-scene requests.
   const SCENE_SORTS = new Set(['created_at', 'updated_at', 'title', 'duration', 'release_date']);
-  const SCENE_FILTERS = ['studioId', 'performerId', 'tagId', 'featuredCategory'];
+  const SCENE_FILTERS = [
+    'studioId',
+    'performerId',
+    'tagId',
+    'featuredCategory',
+    'excludeSceneId',
+    'excludePerformerId',
+    'excludeStudioId',
+    'excludeTagId',
+  ];
+  // `category` is the account's content category (straight, gay, trans); omitted for all.
   const listScenePage = async ({
     sort = 'created_at',
     direction = 'desc',
@@ -584,6 +599,7 @@ export function createVelvetProtocolCatalog({
     cursor = '',
     limit = 100,
     query = '',
+    category = '',
     ...filters
   } = {}) => {
     const libraryId = await getLibraryId();
@@ -593,9 +609,13 @@ export function createVelvetProtocolCatalog({
       direction: direction === 'asc' ? 'asc' : 'desc',
     });
     if (video === 'vr' || video === 'flat') parameters.set('video', video);
+    if (CONTENT_CATEGORIES.has(category)) parameters.set('category', category);
     if (query) parameters.set('q', String(query).slice(0, 500));
+    // A filter may hold several IDs (Core requires each), sent as repeated parameters.
     for (const name of SCENE_FILTERS) {
-      if (filters[name]) parameters.set(name, String(filters[name]));
+      for (const value of [filters[name]].flat()) {
+        if (value) parameters.append(name, String(value));
+      }
     }
     if (cursor) parameters.set('cursor', String(cursor));
     const page = await request(
@@ -687,6 +707,74 @@ export function createVelvetProtocolCatalog({
     return page.items || [];
   };
 
+  // One page of the directory with names: items, total and the cursor of the next page. Names
+  // sort A to Z; the other sorts put the most, newest or latest first. `category` is for
+  // performers and studios only (Core refuses it on tags).
+  const listEntityDirectoryPage = async (
+    kind,
+    { video = '', cursor = '', limit = 24, sort = 'name', query = '', category = '' } = {}
+  ) => {
+    const libraryId = await getLibraryId();
+    const order = DIRECTORY_SORTS.has(sort) ? sort : 'name';
+    const parameters = new URLSearchParams({
+      kind,
+      sort: order,
+      direction: order === 'name' ? 'asc' : 'desc',
+      limit: String(boundedInteger(limit, 24, DIRECTORY_PAGE_MAX)),
+    });
+    if (video === 'vr' || video === 'flat') parameters.set('video', video);
+    if (kind !== 'tag' && CONTENT_CATEGORIES.has(category)) parameters.set('category', category);
+    if (query) parameters.set('q', String(query).slice(0, 500));
+    if (cursor) parameters.set('cursor', String(cursor));
+    const page = await request(
+      `/api/v1/libraries/${encodeURIComponent(libraryId)}/entity-directory?${parameters}`
+    );
+    return {
+      items: page.items || [],
+      total: Number(page.total || 0),
+      nextCursor: page.nextCursor || null,
+    };
+  };
+
+  // One page of Core's recommendation candidates: the account's own when `personal`, else the
+  // library's. Items keep their scene, score, reasons and sources.
+  const listRecommendationPage = async ({
+    personal = false,
+    seed = '',
+    limit = 100,
+    cursor = '',
+    video = '',
+    category = '',
+  } = {}) => {
+    const libraryId = await getLibraryId();
+    const parameters = new URLSearchParams({
+      limit: String(boundedInteger(limit, 100, MAX_PAGE_SIZE)),
+    });
+    if (seed) parameters.set('seed', String(seed));
+    if (video === 'vr' || video === 'flat') parameters.set('video', video);
+    if (CONTENT_CATEGORIES.has(category)) parameters.set('category', category);
+    if (cursor) parameters.set('cursor', String(cursor));
+    const kind = personal ? 'account-recommendations' : 'recommendations';
+    const page = await request(
+      `/api/v1/libraries/${encodeURIComponent(libraryId)}/${kind}?${parameters}`
+    );
+    return { items: page.items || [], nextCursor: page.nextCursor || null };
+  };
+
+  // Core's catalog search over the given kinds, as discovery results (kind, id, title, artwork).
+  const searchDiscovery = async (query, { kinds = [], limit = 50 } = {}) => {
+    const libraryId = await getLibraryId();
+    const parameters = new URLSearchParams({
+      q: String(query || '').slice(0, 500),
+      limit: String(boundedInteger(limit, 50, MAX_PAGE_SIZE)),
+    });
+    for (const kind of kinds) parameters.append('kind', kind);
+    const page = await request(
+      `/api/v1/libraries/${encodeURIComponent(libraryId)}/search?${parameters}`
+    );
+    return page.items || [];
+  };
+
   // The calculated featured categories, in their order.
   const listFeaturedCategories = async () => {
     const libraryId = await getLibraryId();
@@ -710,7 +798,7 @@ export function createVelvetProtocolCatalog({
           method: 'POST',
           headers: {
             Accept: 'application/json',
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${bearer()}`,
             'Velvet-API-Version': API_VERSION,
           },
         }
@@ -803,6 +891,9 @@ export function createVelvetProtocolCatalog({
     getSceneDetails,
     listEntityPage,
     listEntityDirectory,
+    listEntityDirectoryPage,
+    listRecommendationPage,
+    searchDiscovery,
     listFeaturedCategories,
     resolveSceneNumber,
     requestSeekVideo,

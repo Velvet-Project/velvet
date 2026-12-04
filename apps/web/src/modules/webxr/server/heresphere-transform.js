@@ -7,8 +7,7 @@ import { DEOVR_DEVICE_PROFILES, deovrDeviceProfile } from './deovr-devices.js';
 import {
   chaptersOf,
   headsetCover,
-  headsetDirectOriginal,
-  headsetRungs,
+  headsetMediaSources,
   readySeekAssetUrl,
   sceneScripts,
   scriptTitle,
@@ -171,46 +170,35 @@ function heresphereMedia(
 ) {
   // HereSphere classes a top-bottom frame by its height per eye.
   const resolutionOf = (height) => (delivery.stereo === 'tb' ? Math.round(height / 2) : height);
+  const { direct, rungs: sources } = headsetMediaSources(scene, presentation, rendition, delivery, {
+    access,
+    device,
+    stream,
+    grant,
+    rungs,
+  });
   const media = [];
-  const direct = headsetDirectOriginal(delivery, rendition, device);
   if (direct) {
-    const height = Number(rendition.height || 0);
-    const size = Number(rendition.blob?.sizeBytes || 0);
     media.push({
       name: direct.codec,
       sources: [
         {
-          resolution: resolutionOf(height),
-          height,
-          width: Number(rendition.width || 0),
-          ...(size > 0 ? { size } : {}),
-          url: access.original(scene.id, rendition.id, direct.container, grant),
+          resolution: resolutionOf(direct.height),
+          height: direct.height,
+          width: direct.width,
+          ...(direct.sizeBytes > 0 ? { size: direct.sizeBytes } : {}),
+          url: direct.url,
         },
       ],
     });
   }
-  const sources =
-    rungs ??
-    headsetRungs(rendition, presentation, delivery, device).filter((rung) => !rung.hevcOnly);
   media.push({
     name: 'hls',
     sources: sources.map((rung) => ({
       resolution: resolutionOf(rung.height),
       height: rung.height,
       width: rung.width,
-      url: access.hls(
-        scene.id,
-        rendition.id,
-        rung.maxHeight,
-        {
-          ...stream,
-          maxWidth: rung.maxWidth,
-          maxBitrate: rung.maxBitrate,
-          fps: rung.fps,
-          ...(rung.hevcOnly ? { hevcOnly: true } : {}),
-        },
-        grant
-      ),
+      url: rung.url,
     })),
   });
   return media;

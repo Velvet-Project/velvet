@@ -6,9 +6,11 @@ import {
   HEADSET_ALL_SCENES_PAGE_SIZE,
   createAllScenesCache,
   createHeadsetLibrary,
+  headsetPersonalizationOn,
   headsetRating,
 } from './headset-library.js';
 import { headsetListable } from './headset-presentation.js';
+import { HeadsetRenewalUnavailableError, HeadsetSignedOutError } from './headset-session-core.js';
 import {
   createFixtureCatalog,
   FIXTURE_LIBRARY_ID,
@@ -122,6 +124,37 @@ describe('headset library', () => {
     expect((await library(null).favoriteIds()).size).toBe(0);
   });
 
+  it('answers null for favorites it cannot know, when asked to', async () => {
+    const real = createFixtureOwner();
+    const owner = {
+      json: vi.fn(async (path) => {
+        if (path.includes('cursor=')) throw new Error('down');
+        return real.json(path);
+      }),
+    };
+    const catalog = createFixtureCatalog();
+    expect(
+      await createHeadsetLibrary({ catalog, owner }).favoriteIds({ unknownAsNull: true })
+    ).toBeNull();
+    expect(await library(null).favoriteIds({ unknownAsNull: true })).toBeNull();
+    expect([...(await library().favoriteIds({ unknownAsNull: true }))]).toHaveLength(3);
+    // Without the option a failed page keeps the ids already read.
+    expect([...(await createHeadsetLibrary({ catalog, owner }).favoriteIds())]).toEqual([
+      fixtureUuid(5),
+      fixtureUuid(12),
+    ]);
+  });
+
+  it.each([
+    [{ recommendationMode: 'account' }, true],
+    [{ recommendationMode: 'local' }, true],
+    [{ recommendationMode: 'off' }, false],
+    [{}, false],
+    [null, false],
+  ])('reads personalization from preferences %j as %s', (preferences, on) => {
+    expect(headsetPersonalizationOn(preferences)).toBe(on);
+  });
+
   it('stops the All Scenes walk on a repeated cursor, without duplicate scenes', async () => {
     const base = createFixtureCatalog();
     const catalog = {
@@ -214,6 +247,16 @@ describe('headset library', () => {
     expect(all.items).toHaveLength(100);
     expect(catalog.listScenePage).toHaveBeenCalledTimes(1);
   });
+
+  it.each([new HeadsetSignedOutError('out'), new HeadsetRenewalUnavailableError('down')])(
+    'lets a session error from an owner read reach the caller (%s)',
+    async (error) => {
+      const owner = { json: vi.fn(async () => Promise.reject(error)) };
+      await expect(
+        createHeadsetLibrary({ catalog: createFixtureCatalog(), owner }).favoriteIds()
+      ).rejects.toBe(error);
+    }
+  );
 
   it('asks for 200 favorites a page and stops after 50 pages', async () => {
     const real = createFixtureOwner();

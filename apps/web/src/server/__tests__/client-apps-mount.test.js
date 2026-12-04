@@ -28,9 +28,10 @@ describe('client app mounts', () => {
     expect(source.match(/clientApps\(req, res, next\)/g)).toHaveLength(1);
   });
 
-  it('serves the WebXR player contract only with the headset routes on', () => {
-    expect(source).toContain(
-      "contract === 'webxr-player-v1' && VR_ENABLED && Boolean(webxrCatalog)"
+  it('serves the WebXR player contract only where its API mounts and its media can play', () => {
+    expect(source.replace(/\s+/g, ' ')).toContain(
+      "contract === 'webxr-player-v1' && VR_ENABLED && Boolean(webxrCatalog) && " +
+        'Boolean(headsetGrantKey) && Boolean(VELVET_PROTOCOL_SERVICE_TOKEN)'
     );
   });
 });

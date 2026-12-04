@@ -3,12 +3,18 @@ import http from 'node:http';
 import { once } from 'node:events';
 
 import express from 'express';
+import session from 'express-session';
 import { vi } from 'vitest';
 
+import { SESSION_COOKIE_NAME } from '../../../server/browser-session.js';
+import { createCrossSiteRequestGuard } from '../../../server/cross-site-request-guard.js';
 import { createDeviceIdentity } from '../../../server/device-identity.js';
 import { createFakeCoreDeviceCredentials } from '../../../test/fakeCoreDeviceCredentials.js';
 import { createDeoVRMediaGrants, createDeoVRRouter } from './deovr-protocol-routes.js';
+import { createHeadsetApiBodyParser, createHeadsetApiRouter } from './headset-api-routes.js';
+import { SESSION_OWNER } from './headset-session-core.js';
 import { createHereSphereRouter } from './heresphere-protocol-routes.js';
+import { createFixtureCatalog, fixtureItem, fixtureUuid } from './headset-catalog.fixture.js';
 import { createFakeOwnerCore } from './headset-owner-core.fixture.js';
 
 export const HEADSET_FIXTURE_BASE = 'https://velvet.example';
@@ -158,8 +164,15 @@ export function createHeadsetFixture({
     ),
     streamResource: vi.fn(async (req, res) => res.json({ user: req.deovrUser.userId })),
     streamTimedAction: vi.fn(async (req, res) => res.json({ user: req.deovrUser.userId })),
-    ownerRequest: owner.request,
-    ownerJson: owner.json,
+    // Device owners only: the browser session's owner never reaches playback (service token).
+    ownerRequest: vi.fn(async (headers, ...rest) => {
+      if (headers === SESSION_OWNER) throw new Error('SESSION_OWNER passed to playback');
+      return owner.request(headers, ...rest);
+    }),
+    ownerJson: vi.fn(async (headers, ...rest) => {
+      if (headers === SESSION_OWNER) throw new Error('SESSION_OWNER passed to playback');
+      return owner.json(headers, ...rest);
+    }),
   };
   return {
     core,
@@ -201,4 +214,215 @@ export async function startHeadsetServer(fixture, { publicUrl, tokenStore, now }
       server.close(resolve);
     });
   return { origin, close };
+}
+
+export const HEADSET_HUB_PLUGIN = Object.freeze({
+  id: 'app.velvetproject.vr-hub',
+  slug: 'vr-hub',
+  contract: 'webxr-player-v1',
+  apiVersion: 'v1',
+});
+
+// The session core as Task 2 builds it, over the fixture: the fake owner core as the session.
+// Its owner is only ever SESSION_OWNER, never a device's Core headers.
+export const sessionOwnerRequest = (owner) =>
+  vi.fn(async (who, ...rest) => {
+    if (who !== SESSION_OWNER) throw new Error('session ownerRequest needs SESSION_OWNER');
+    return owner.request(who, ...rest);
+  });
+
+const FIXTURE_ITEM_ID = /^00000000-0000-4000-8000-(\d{12})$/;
+// The fixed scenes' studio in the API fixture (the DeoVR and HereSphere fixture has none).
+export const HEADSET_API_STUDIO = Object.freeze({
+  id: '99999999-9999-4999-8999-999999999999',
+  name: 'Dome Studio',
+});
+const apiSummaryOf = (id) => ({ ...summaryOf(id), studios: [{ ...HEADSET_API_STUDIO }] });
+// Search results: 12 performers and studios, 3 tags and 10 scenes (fixture items 1 to 10).
+const discovery = () => [
+  ...Array.from({ length: 12 }, (_, index) => ({
+    kind: 'performer',
+    id: fixtureUuid(600 + index),
+    title: `Star ${index}`,
+    ...(index % 2 ? {} : { artworkUrl: `/api/v1/performers/${index}/art` }),
+  })),
+  ...Array.from({ length: 12 }, (_, index) => ({
+    kind: 'studio',
+    id: fixtureUuid(700 + index),
+    title: `Studio ${index}`,
+  })),
+  ...Array.from({ length: 3 }, (_, index) => ({
+    kind: 'tag',
+    id: fixtureUuid(750 + index),
+    title: `Style ${index}`,
+  })),
+  ...Array.from({ length: 10 }, (_, index) => ({
+    kind: 'scene',
+    id: fixtureUuid(index + 1),
+    title: `Scene ${index + 1}`,
+  })),
+];
+
+const apiCatalogs = new WeakMap();
+/**
+ * The catalog /api/headset/v1 reads in the fixture: the 150-scene paged list of
+ * createFixtureCatalog, the three fixed scenes by id (sceneOf, summaryOf, with
+ * HEADSET_API_STUDIO), a paged entity
+ * directory, recommendations and search. One per fixture, so tests can read its calls.
+ */
+export function headsetApiCatalog(fixture) {
+  if (apiCatalogs.has(fixture)) return apiCatalogs.get(fixture);
+  const paged = createFixtureCatalog();
+  const catalog = {
+    ...fixture.catalog,
+    getSceneDetails: vi.fn(async (id, options) => {
+      const details = await fixture.catalog.getSceneDetails(id, options);
+      return details.scene ? { ...details, summary: apiSummaryOf(id) } : details;
+    }),
+    listScenePage: paged.listScenePage,
+    listScenesByIds: vi.fn(async (ids) =>
+      ids.flatMap((id) => {
+        if (FRAMES[id]) return [apiSummaryOf(id)];
+        const item = String(id).match(FIXTURE_ITEM_ID);
+        return item ? [fixtureItem(Number(item[1]))] : [];
+      })
+    ),
+    // 30 entities per kind, newest first, paged by index cursors.
+    listEntityDirectoryPage: vi.fn(async (kind, { cursor = '', limit = 24 } = {}) => {
+      const start = Number(cursor.replace('core-c', '') || 0);
+      const end = Math.min(start + limit, 30);
+      return {
+        items: Array.from({ length: end - start }, (_, index) => ({
+          id: fixtureUuid(900 + start + index),
+          name: `${kind} ${start + index}`,
+          sceneCount: start + index,
+          artworkState: index % 2 ? 'ready' : 'missing',
+          artworkUrl: `/api/v1/entities/${start + index}/art`,
+        })),
+        total: 30,
+        nextCursor: end < 30 ? `core-c${end}` : null,
+      };
+    }),
+    listRecommendationPage: vi.fn(async () => ({
+      items: [1, 4, 9].map((index) => ({
+        scene: fixtureItem(index),
+        score: 1,
+        reasons: [{ code: 'discovery', entities: [] }],
+        sources: ['exploration'],
+      })),
+      nextCursor: null,
+    })),
+    searchDiscovery: vi.fn(async () => discovery()),
+  };
+  apiCatalogs.set(fixture, catalog);
+  return catalog;
+}
+
+const fixtureSessionCore = (fixture, authDisabled) => {
+  const { owner } = fixture;
+  const catalog = headsetApiCatalog(fixture);
+  const ownerRequest = sessionOwnerRequest(owner);
+  return {
+    forRequest: vi.fn(async () =>
+      authDisabled
+        ? { catalog, owner: null, ownerRequest: null, accountId: '' }
+        : {
+            catalog,
+            owner: { json: (path) => owner.json(SESSION_OWNER, path) },
+            ownerRequest,
+            accountId: 'acct-1',
+          }
+    ),
+  };
+};
+
+// /api/headset/v1 and /deovr (media grants) behind a MemoryStore browser session and the real
+// cross-site guard, with the API's own body parser mounted ahead of it as server.js does. `plugins` is the client plugin listing, or a function that answers it.
+export async function startHeadsetApiServer(
+  fixture,
+  { authDisabled = false, plugins = [HEADSET_HUB_PLUGIN], sessionCore, now } = {}
+) {
+  const { core, catalog, playback, logger } = fixture;
+  const identity = createDeviceIdentity({ authDisabled, tokenStore: core.verifier });
+  const grants = createDeoVRMediaGrants({ secret: GRANT_SECRET });
+  const clientPluginHost = {
+    apps: vi.fn(async () => (typeof plugins === 'function' ? plugins() : plugins)),
+  };
+  const api = sessionCore ?? fixtureSessionCore(fixture, authDisabled);
+  const app = express();
+  const server = http.createServer(app);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  app.use(
+    session({
+      store: new session.MemoryStore(),
+      secret: 'headset-api-fixture-secret',
+      name: SESSION_COOKIE_NAME,
+      resave: false,
+      saveUninitialized: false,
+    })
+  );
+  app.use(
+    createCrossSiteRequestGuard({
+      cookieName: SESSION_COOKIE_NAME,
+      requireSessionCookie: !authDisabled,
+      isExempt: (req) => /^\/(?:jellyfin|emby|deovr|heresphere)(?:\/|$)/.test(req.path),
+    })
+  );
+  app.post('/test/login', express.json(), (req, res) => {
+    req.session.user = { id: req.body?.id || 'user-1', name: req.body?.name || 'Viewer' };
+    req.session.tokens = { access_token: 'session-token', refresh_token: 'refresh-token' };
+    res.status(204).end();
+  });
+  // Sign-out: destroys the session in the store.
+  app.post('/test/logout', (req, res) => req.session.destroy(() => res.status(204).end()));
+  app.use(
+    '/deovr',
+    createDeoVRRouter({
+      catalog,
+      playback,
+      identity,
+      grants,
+      publicUrl: origin,
+      logger,
+      loginRateLimiter: passThrough,
+    })
+  );
+  app.use('/api/headset/v1', ...createHeadsetApiBodyParser());
+  app.use(
+    '/api/headset/v1',
+    createHeadsetApiRouter({
+      sessionCore: api,
+      clientPluginHost,
+      grants,
+      identity,
+      logger,
+      ...(now ? { now } : {}),
+    })
+  );
+  // A session cookie for `user` ({ id, name }); user-1 "Viewer" by default.
+  const login = async (user = {}) => {
+    const response = await fetch(`${origin}/test/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(user),
+    });
+    return String(response.headers.get('set-cookie') || '').split(';')[0];
+  };
+  const close = () =>
+    new Promise((resolve) => {
+      server.closeAllConnections();
+      server.close(resolve);
+    });
+  return {
+    origin,
+    login,
+    close,
+    clientPluginHost,
+    sessionCore: api,
+    grants,
+    identity,
+    catalog: headsetApiCatalog(fixture),
+  };
 }

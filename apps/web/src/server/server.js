@@ -48,6 +48,11 @@ import {
 } from '../modules/webxr/server/deovr-protocol-routes.js';
 import { createHereSphereRouter } from '../modules/webxr/server/heresphere-protocol-routes.js';
 import {
+  createHeadsetApiBodyParser,
+  createHeadsetApiRouter,
+} from '../modules/webxr/server/headset-api-routes.js';
+import { createHeadsetSessionCore } from '../modules/webxr/server/headset-session-core.js';
+import {
   getPluginClientEntryPath,
   loadPluginRuntime,
   registerUserDataPluginRoutes,
@@ -237,7 +242,18 @@ const webxrCatalog =
         playbackStore,
       })
     : null;
+// The headset grant key (DeoVR, HereSphere and the Hub's API share it). In production the
+// adapters need a stable key; without one none of them is mounted.
+const headsetGrantKey =
+  VR_ENABLED && webxrCatalog
+    ? resolveDeoVRGrantKey({
+        secret: DEVICE_TOKEN_SECRET,
+        production: process.env.NODE_ENV === 'production',
+        logger,
+      })
+    : null;
 // Enabled first-party client plugins, read with the catalog credential after Web checks the session.
+// The VR Hub is served only where its API mounts and its media can play.
 const clientPluginHost =
   VELVET_SERVER_URL && VELVET_SERVER_CATALOG_TOKEN
     ? createClientPluginHost({
@@ -245,7 +261,11 @@ const clientPluginHost =
         token: VELVET_SERVER_CATALOG_TOKEN,
         logger,
         contractEnabled: (contract) =>
-          contract === 'webxr-player-v1' && VR_ENABLED && Boolean(webxrCatalog),
+          contract === 'webxr-player-v1' &&
+          VR_ENABLED &&
+          Boolean(webxrCatalog) &&
+          Boolean(headsetGrantKey) &&
+          Boolean(VELVET_PROTOCOL_SERVICE_TOKEN),
       })
     : null;
 
@@ -873,6 +893,10 @@ mountViewportBeacon(app, { trustedProxies: WEB_TRUST });
 // (requireAuth, admission and the PIN verify budget, then the gateway); an alias matches no
 // gateway table entry and never reaches Velvet Server.
 mountOwnBodyParsers(app);
+// The Hub's API reads at most 16 KiB, with its own JSON error, for every case Express routes there.
+if (headsetGrantKey) {
+  app.use('/api/headset/v1', ...createHeadsetApiBodyParser());
+}
 
 // Parse JSON bodies for caching middleware. Every route with a smaller cap is mounted above, so
 // none of them depends on an exemption from this parser.
@@ -987,6 +1011,18 @@ app.use('/apps', (req, res, next) =>
   req.originalUrl.startsWith('/apps') ? clientApps(req, res, next) : next()
 );
 
+// Ends a browser session whose sign-in Core no longer accepts (gateway and headset API).
+const endBrowserSession = (request) =>
+  new Promise((resolve, reject) => {
+    if (typeof request.session?.destroy !== 'function') {
+      resolve();
+      return;
+    }
+    request.session.destroy((error) => {
+      if (error) reject(error);
+      else resolve();
+    });
+  });
 const velvetServerGateway = createVelvetServerGateway({
   origin: VELVET_SERVER_URL,
   serviceToken: AUTH_DISABLED ? VELVET_SERVER_GATEWAY_TOKEN : '',
@@ -994,17 +1030,7 @@ const velvetServerGateway = createVelvetServerGateway({
   cacheStore: redisClient,
   cacheTtlSeconds: Number(process.env.VELVET_API_CACHE_TTL_SECONDS || 15),
   refreshSessionAccessToken: oidcSessionRenewal.refreshAccessToken,
-  expireSession: (request) =>
-    new Promise((resolve, reject) => {
-      if (typeof request.session?.destroy !== 'function') {
-        resolve();
-        return;
-      }
-      request.session.destroy((error) => {
-        if (error) reject(error);
-        else resolve();
-      });
-    }),
+  expireSession: endBrowserSession,
 });
 // Every browser Velvet Server API request is tiered, admitted, and forwarded from the gateway
 // route table: readers for catalog and playback reads, administrators for everything else, and
@@ -1243,8 +1269,9 @@ app.use(createDeviceTokenRouter());
 // ===========================================
 // DeoVR and HereSphere APIs for VR Headsets
 // ===========================================
-// Velvet-backed DeoVR and HereSphere JSON. Media for both are DeoVR's grant-sealed /deovr/m/...
-// routes, so the two share one grant key. Query-token auth is accepted only by DeoVR.
+// Velvet-backed DeoVR and HereSphere JSON, and the VR Hub's /api/headset/v1. Media for all three
+// are DeoVR's grant-sealed /deovr/m/... routes, so they share one grant key. Query-token auth is
+// accepted only by DeoVR; the Hub's API takes only the browser session.
 if (VR_ENABLED && webxrCatalog) {
   const deovrPlayback = VELVET_PROTOCOL_SERVICE_TOKEN
     ? createImmersivePlaybackGateway({
@@ -1253,14 +1280,8 @@ if (VR_ENABLED && webxrCatalog) {
         protocolBase: (req) => `/deovr/m/${req.deovrMediaGrant}`,
       })
     : null;
-  // In production the adapters need a stable grant key; without one they are not mounted.
-  const deovrGrantSecret = resolveDeoVRGrantKey({
-    secret: DEVICE_TOKEN_SECRET,
-    production: process.env.NODE_ENV === 'production',
-    logger,
-  });
-  if (deovrGrantSecret) {
-    const headsetGrants = createDeoVRMediaGrants({ secret: deovrGrantSecret });
+  if (headsetGrantKey) {
+    const headsetGrants = createDeoVRMediaGrants({ secret: headsetGrantKey });
     app.use(
       '/deovr',
       createDeoVRRouter({
@@ -1286,12 +1307,36 @@ if (VR_ENABLED && webxrCatalog) {
         trustedProxies: WEB_TRUST,
       })
     );
+    app.use(
+      '/api/headset/v1',
+      apiRateLimiter,
+      createHeadsetApiRouter({
+        sessionCore: createHeadsetSessionCore({
+          baseUrl: VELVET_SERVER_URL,
+          serviceCatalog: webxrCatalog,
+          sessionAccounts,
+          authDisabled: AUTH_DISABLED,
+          refreshSessionAccessToken: oidcSessionRenewal.refreshAccessToken,
+          expireSession: endBrowserSession,
+          logger,
+        }),
+        clientPluginHost,
+        grants: headsetGrants,
+        identity: deviceIdentity,
+        logger,
+      })
+    );
   }
 } else if (VR_ENABLED) {
   logger.error(
     'VR_ENABLED is set but DeoVR and HereSphere routes need VELVET_SERVER_CATALOG_TOKEN'
   );
 }
+// Headset API paths v1 does not answer, and every one when it is not mounted, get JSON, never
+// the app's index.html.
+app.use('/api/headset', (_req, res) =>
+  res.status(404).json({ error: headsetGrantKey ? 'not_found' : 'vr_disabled' })
+);
 
 // ===========================================
 // Jellyfin/Emby API Compatibility

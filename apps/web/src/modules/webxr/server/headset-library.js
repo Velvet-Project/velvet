@@ -1,4 +1,5 @@
 // The sections every headset client lists, by key; encoders name them. Unshowable ones are skipped.
+import { HeadsetRenewalUnavailableError, HeadsetSignedOutError } from './headset-session-core.js';
 import { headsetListable } from './headset-presentation.js';
 
 export const HEADSET_PAGE_SIZE = 100;
@@ -36,10 +37,15 @@ const SCENE_LISTS = {
 };
 const ENTITY_FILTERS = { studio: 'studioId', performer: 'performerId', tag: 'tagId' };
 
-const quietly = async (read) => {
+// An optional read: null when it fails, except when the session itself has ended.
+export const quietly = async (read) => {
   try {
     return await read();
-  } catch {
+  } catch (error) {
+    // An ended or unrenewable session is the request's answer, not a missing optional read.
+    if (error instanceof HeadsetSignedOutError || error instanceof HeadsetRenewalUnavailableError) {
+      throw error;
+    }
     return null;
   }
 };
@@ -58,6 +64,12 @@ async function mapLimited(values, limit, mapper) {
   );
   return results;
 }
+
+/** Whether a preferences document (its value) turns personalization on: a mode other than off. */
+export const headsetPersonalizationOn = (preferences) => {
+  const mode = preferences?.recommendationMode;
+  return Boolean(mode) && mode !== 'off';
+};
 
 /** The Core cursor that starts each numbered page of a list, so page N costs one read after N-1. */
 export function createHeadsetPageCursors({ maxLists = 500 } = {}) {
@@ -150,11 +162,8 @@ export function createHeadsetLibrary({
     ),
   });
 
-  const personalizationOn = async () => {
-    const settings = await ownerJson('/api/v1/user-settings/preferences');
-    const mode = settings?.value?.recommendationMode;
-    return Boolean(mode) && mode !== 'off';
-  };
+  const personalizationOn = async () =>
+    headsetPersonalizationOn((await ownerJson('/api/v1/user-settings/preferences'))?.value);
 
   // One page of the owner's favorites, or null when Core cannot be read.
   const favoritesPage = (libraryId, cursor) => {
@@ -437,16 +446,19 @@ export function createHeadsetLibrary({
       return { key: 'all', items: showable(items) };
     },
 
-    // The owner's favorite scene ids; empty without an owner or when Core cannot be read.
-    async favoriteIds() {
+    // The owner's favorite scene ids; empty without an owner or when Core cannot be read, or
+    // null then with `unknownAsNull`.
+    async favoriteIds({ unknownAsNull = false } = {}) {
       const ids = new Set();
-      if (!owner) return ids;
+      const unknown = unknownAsNull ? null : ids;
+      if (!owner) return unknown;
       const libraryId = await quietly(() => catalog.getLibraryId());
-      if (!libraryId) return ids;
+      if (!libraryId) return unknown;
       let cursor = '';
       for (let page = 0; page < HEADSET_FAVORITE_MAX_PAGES; page += 1) {
         const result = await favoritesPage(libraryId, cursor);
-        for (const entry of result?.items || []) if (entry?.scene?.id) ids.add(entry.scene.id);
+        if (!result) return unknown;
+        for (const entry of result.items || []) if (entry?.scene?.id) ids.add(entry.scene.id);
         cursor = result?.nextCursor || '';
         if (!cursor) break;
       }

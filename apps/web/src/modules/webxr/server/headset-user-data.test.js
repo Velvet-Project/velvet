@@ -131,7 +131,7 @@ describe('createOwnerUserData', () => {
     });
     await expect(userData.setFavorite(sceneId, true)).resolves.toBe('unavailable');
     expect(logger.warn).toHaveBeenCalledTimes(1);
-    expect(logger.warn).toHaveBeenCalledWith('HereSphere owner request failed:', 'fetch failed');
+    expect(logger.warn).toHaveBeenCalledWith('Headset owner request failed:', 'fetch failed');
   });
 
   it('reports unavailable, and never rejects, when Core cannot be reached', async () => {
@@ -230,5 +230,56 @@ describe('historySceneDetails', () => {
       })
     ).toEqual({ tags: [{ id: 't1', name: 'N'.repeat(120) }] });
     expect(historySceneDetails(null)).toEqual({});
+  });
+});
+
+describe('createOwnerUserData owner hub writes', () => {
+  it('hides a scene from Continue Watching and follows a studio with its name', async () => {
+    const core = createFakeOwnerCore();
+    core.state.resume.set(sceneId, { positionMs: 1, durationMs: 2 });
+    const userData = client(core.request);
+
+    expect(await userData.hideContinue(sceneId)).toBe('saved');
+    expect(await userData.setEntityFavorite('studios', 'studio-1', true, { name: 'Studio' })).toBe(
+      'saved'
+    );
+    expect(await userData.setEntityFavorite('studios', 'studio-1', false)).toBe('saved');
+
+    expect(sent(core.request)).toEqual([
+      'GET /api/v1/user-data',
+      `DELETE /api/v1/libraries/lib/continue/${sceneId}?clearGeneration=0`,
+      'PUT /api/v1/favorites/studios/studio-1?clearGeneration=0',
+      'DELETE /api/v1/favorites/studios/studio-1?clearGeneration=0',
+    ]);
+    expect(core.request.mock.calls[2][2].body).toEqual({ name: 'Studio' });
+    // Hidden, with its resume point kept.
+    expect(core.state.hidden.has(sceneId)).toBe(true);
+    expect(core.state.resume.has(sceneId)).toBe(true);
+    expect(core.state.entityFavorites.studios.size).toBe(0);
+  });
+
+  it('fails a follow without a name, as Core does', async () => {
+    const core = createFakeOwnerCore();
+    expect(await client(core.request).setEntityFavorite('tags', 't1', true)).toBe('failed');
+  });
+
+  it('clears history without a generation', async () => {
+    const core = createFakeOwnerCore();
+    core.state.history.push({ sceneId });
+    expect(await client(core.request).clearHistory('acct')).toBe('saved');
+    expect(sent(core.request)).toEqual(['DELETE /api/v1/history?expectedAccount=acct']);
+    expect(core.state.history).toEqual([]);
+  });
+
+  it('clears history without expectedAccount when the account is unknown', async () => {
+    const core = createFakeOwnerCore();
+    expect(await client(core.request).clearHistory('')).toBe('saved');
+    expect(sent(core.request)).toEqual(['DELETE /api/v1/history']);
+  });
+
+  it('reports a refused clear as failed', async () => {
+    const core = createFakeOwnerCore();
+    core.state.refuseWrites = 500;
+    expect(await client(core.request).clearHistory('acct')).toBe('failed');
   });
 });

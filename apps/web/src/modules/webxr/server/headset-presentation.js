@@ -80,6 +80,27 @@ export function headsetDelivery(presentation = {}, capabilities = {}) {
 export const headsetShowable = (presentation, capabilities) =>
   headsetDelivery(presentation || {}, capabilities).showable;
 
+const KNOWN_PROJECTIONS = new Set([
+  '',
+  'flat',
+  'rectilinear',
+  'equirectangular',
+  'equirectangular_180',
+  'equirectangular_360',
+  'cubemap_360',
+]);
+const KNOWN_LAYOUTS = new Set(['', 'mono', 'side_by_side', 'top_bottom']);
+
+/** Why a presentation is not shown: '' (none), 'format_unknown' or 'format_unsupported'. */
+export function headsetFormatProblem(presentation, capabilities) {
+  const projection = lower(presentation?.projection);
+  const known =
+    (KNOWN_PROJECTIONS.has(projection) || projection.startsWith('fisheye')) &&
+    KNOWN_LAYOUTS.has(lower(presentation?.stereoLayout));
+  if (!known) return 'format_unknown';
+  return headsetShowable(presentation, capabilities) ? '' : 'format_unsupported';
+}
+
 /** Whether a Core list item may be listed: frame formats decide, else projections, else yes. */
 export function headsetListable(item, capabilities) {
   const formats = Array.isArray(item?.presentationFormats) ? item.presentationFormats : [];

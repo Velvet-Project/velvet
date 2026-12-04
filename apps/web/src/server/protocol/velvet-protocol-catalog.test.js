@@ -361,3 +361,102 @@ describe('protocol entity pages across an empty page', () => {
     expect(requested.length).toBeLessThanOrEqual(3);
   });
 });
+
+describe('listEntityDirectoryPage', () => {
+  it('reads one named page with its cursor', async () => {
+    const requested = [];
+    const fetchImpl = vi.fn(async (url) => {
+      requested.push(new URL(url));
+      return jsonResponse({
+        items: [{ id: performerId, name: 'Studio' }],
+        total: 30,
+        nextCursor: 'c3',
+      });
+    });
+    const catalog = createVelvetProtocolCatalog({
+      baseUrl: 'http://velvet-server:8080',
+      token: 'test',
+      libraryId,
+      fetchImpl,
+    });
+    const page = await catalog.listEntityDirectoryPage('studio', { cursor: 'c2', video: 'vr' });
+    expect(`${requested[0].pathname.split('/').pop()}${requested[0].search}`).toBe(
+      'entity-directory?kind=studio&sort=name&direction=asc&limit=24&video=vr&cursor=c2'
+    );
+    expect(page).toEqual({
+      items: [{ id: performerId, name: 'Studio' }],
+      total: 30,
+      nextCursor: 'c3',
+    });
+  });
+});
+
+describe('session reads for the headset API', () => {
+  const catalogFor = (body) => {
+    const requested = [];
+    const fetchImpl = vi.fn(async (url) => {
+      requested.push(new URL(url));
+      return jsonResponse(body);
+    });
+    const catalog = createVelvetProtocolCatalog({
+      baseUrl: 'http://velvet-server:8080',
+      token: 'test',
+      libraryId,
+      fetchImpl,
+    });
+    const last = () => {
+      const url = requested.at(-1);
+      return `${url.pathname.split('/').pop()}${url.search}`;
+    };
+    return { catalog, last };
+  };
+
+  it('sends the content category and repeated tag filters on a scene page, never "all"', async () => {
+    const { catalog, last } = catalogFor({ items: [], total: 0, nextCursor: null });
+    await catalog.listScenePage({ category: 'gay', tagId: [sceneId, performerId], limit: 24 });
+    expect(last()).toBe(
+      `scenes?limit=24&sort=created_at&direction=desc&category=gay&tagId=${sceneId}&tagId=${performerId}`
+    );
+    await catalog.listScenePage({ category: 'all', studioId: performerId, limit: 24 });
+    expect(last()).toBe(`scenes?limit=24&sort=created_at&direction=desc&studioId=${performerId}`);
+    await catalog.listScenePage({ excludeSceneId: [sceneId], excludePerformerId: [performerId] });
+    expect(last()).toBe(
+      `scenes?limit=100&sort=created_at&direction=desc&excludeSceneId=${sceneId}&excludePerformerId=${performerId}`
+    );
+  });
+
+  it('sorts a directory newest first and sends the category to performers and studios only', async () => {
+    const { catalog, last } = catalogFor({ items: [], total: 0 });
+    await catalog.listEntityDirectoryPage('performer', { sort: 'created_at', category: 'trans' });
+    expect(last()).toBe(
+      'entity-directory?kind=performer&sort=created_at&direction=desc&limit=24&category=trans'
+    );
+    await catalog.listEntityDirectoryPage('tag', { sort: 'birth_date', category: 'trans' });
+    expect(last()).toBe('entity-directory?kind=tag&sort=birth_date&direction=desc&limit=24');
+    await catalog.listEntityDirectoryPage('studio', { sort: 'bogus' });
+    expect(last()).toBe('entity-directory?kind=studio&sort=name&direction=asc&limit=24');
+  });
+
+  it('reads the account or library recommendations with seed, category and video', async () => {
+    const { catalog, last } = catalogFor({ items: [{ scene: { id: sceneId } }], nextCursor: 'n' });
+    const page = await catalog.listRecommendationPage({
+      personal: true,
+      seed: 'home-v1',
+      category: 'straight',
+      video: 'vr',
+    });
+    expect(last()).toBe(
+      'account-recommendations?limit=100&seed=home-v1&video=vr&category=straight'
+    );
+    expect(page).toEqual({ items: [{ scene: { id: sceneId } }], nextCursor: 'n' });
+    await catalog.listRecommendationPage({ seed: 'home-v1', category: 'all' });
+    expect(last()).toBe('recommendations?limit=100&seed=home-v1');
+  });
+
+  it('searches the catalog over repeated kinds', async () => {
+    const { catalog, last } = catalogFor({ items: [{ kind: 'tag', id: sceneId }] });
+    const items = await catalog.searchDiscovery('st', { kinds: ['scene', 'tag'] });
+    expect(last()).toBe('search?q=st&limit=50&kind=scene&kind=tag');
+    expect(items).toEqual([{ kind: 'tag', id: sceneId }]);
+  });
+});

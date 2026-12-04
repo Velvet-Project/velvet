@@ -242,3 +242,21 @@ export function deovrDeviceKey(userAgent) {
 export function deovrDeviceProfile(key) {
   return DEOVR_DEVICE_PROFILES[key] || DEOVR_DEVICE_PROFILES.unknown;
 }
+
+const LIMIT_DEVICES = ['quest3', 'quest2', 'windows', 'visionos'];
+
+/** The first profile a client's measured limits cover; 'unknown' when none. */
+export function headsetDeviceForLimits({ maxWidth, maxHeight, videoCodecs, maxHevcLevel } = {}) {
+  const codecs = Array.isArray(videoCodecs) ? videoCodecs : [];
+  return (
+    LIMIT_DEVICES.find((key) => {
+      const profile = DEOVR_DEVICE_PROFILES[key];
+      return (
+        profile.videoCodecs.every((codec) => codecs.includes(codec)) &&
+        profile.maxWidth <= maxWidth &&
+        profile.maxHeight <= maxHeight &&
+        (!maxHevcLevel || profile.maxHevcLevel <= maxHevcLevel)
+      );
+    }) || 'unknown'
+  );
+}
