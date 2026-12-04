@@ -4,6 +4,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import CatalogTransferAdmin, { deriveStashDeploymentKey } from '../CatalogTransferAdmin';
+import { settled } from '../../../../test/pendingWork';
+
+// Counting the page's work must start before React's scheduler is loaded.
+await vi.hoisted(async () => {
+  const { installPendingWork } = await import('../../../../test/pendingWork');
+  installPendingWork();
+});
 
 describe('CatalogTransferAdmin', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -15,6 +22,15 @@ describe('CatalogTransferAdmin', () => {
     fireEvent.change(screen.getByLabelText('Import catalog backup'), {
       target: { files: [file] },
     });
+  };
+
+  // The first library is selected in an effect after the list renders, and that remounts the
+  // Stash panel (keyed by library). Wait for the selection so later clicks reach the final panel.
+  const waitForLibrarySelection = async (name = 'Main') => {
+    await screen.findByRole('option', { name });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Download catalog backup' })).toBeEnabled()
+    );
   };
 
   it('derives the Stash source identity instead of asking the administrator to name it', () => {
@@ -46,7 +62,7 @@ describe('CatalogTransferAdmin', () => {
         <CatalogTransferAdmin />
       </QueryClientProvider>
     );
-    await screen.findByRole('option', { name: 'Main' });
+    await waitForLibrarySelection();
     expect(screen.getByText('Migrate from Stash')).toBeTruthy();
     fireEvent.click(screen.getByText('Migrate from Stash'));
     expect(screen.getByRole('button', { name: 'Connect to Stash' })).toBeTruthy();
@@ -104,7 +120,7 @@ describe('CatalogTransferAdmin', () => {
       </QueryClientProvider>
     );
 
-    await screen.findByRole('option', { name: 'Main' });
+    await waitForLibrarySelection();
     fireEvent.click(screen.getByText('Migrate from Stash'));
     await screen.findByRole('option', { name: 'VR Scenes — /media/vr/scenes' });
     fireEvent.change(screen.getByLabelText('Stash API key'), { target: { value: 'secret' } });
@@ -157,7 +173,7 @@ describe('CatalogTransferAdmin', () => {
       </QueryClientProvider>
     );
 
-    await screen.findByRole('option', { name: 'Main' });
+    await waitForLibrarySelection();
     fireEvent.click(screen.getByText('Migrate from Stash'));
     fireEvent.change(screen.getByLabelText('Velvet location'), {
       target: { value: '__create__' },
@@ -216,7 +232,7 @@ describe('CatalogTransferAdmin', () => {
       </QueryClientProvider>
     );
 
-    await screen.findByRole('option', { name: 'Main' });
+    await waitForLibrarySelection();
     fireEvent.click(screen.getByText('Migrate from Stash'));
     fireEvent.change(screen.getByLabelText('Stash API key'), { target: { value: 'wrong' } });
     fireEvent.click(screen.getByRole('button', { name: 'Test connection' }));
@@ -259,7 +275,7 @@ describe('CatalogTransferAdmin', () => {
       </QueryClientProvider>
     );
 
-    await screen.findByRole('option', { name: 'Main' });
+    await waitForLibrarySelection();
     fireEvent.click(screen.getByText('Migrate from Stash'));
     fireEvent.change(screen.getByLabelText('Stash API key'), { target: { value: 'secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'Test connection' }));
@@ -354,7 +370,7 @@ describe('CatalogTransferAdmin', () => {
       </QueryClientProvider>
     );
 
-    await screen.findByRole('option', { name: 'Main' });
+    await waitForLibrarySelection();
     fireEvent.click(screen.getByText('Migrate from Stash'));
     fireEvent.change(screen.getByLabelText('Stash API key'), { target: { value: 'secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'Test connection' }));
@@ -364,6 +380,9 @@ describe('CatalogTransferAdmin', () => {
     await waitFor(() => expect(screen.getByLabelText('Velvet location')).toHaveValue('source-1'));
     const previewButton = screen.getByRole('button', { name: 'Preview Stash migration' });
     await waitFor(() => expect(previewButton).toBeEnabled());
+    // The preview reads the mapping through mutation options that update in an effect after
+    // the render, so let the page settle before clicking.
+    await settled();
     fireEvent.click(previewButton);
     await screen.findByText('Stash import preview');
     expect(screen.getByText('Embedded covers')).toBeTruthy();
@@ -422,7 +441,7 @@ describe('CatalogTransferAdmin', () => {
       </QueryClientProvider>
     );
 
-    await screen.findByRole('option', { name: 'Main' });
+    await waitForLibrarySelection();
     fireEvent.click(screen.getByText('Migrate from Stash'));
     fireEvent.change(screen.getByLabelText('Stash API key'), { target: { value: 'secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'Test connection' }));
@@ -502,7 +521,7 @@ describe('CatalogTransferAdmin', () => {
         <CatalogTransferAdmin />
       </QueryClientProvider>
     );
-    await screen.findByRole('option', { name: 'Main' });
+    await waitForLibrarySelection();
     uploadCatalog({ manifest: {}, scenes: [] });
     await screen.findByText('catalog.json');
     await waitFor(() =>
@@ -570,7 +589,7 @@ describe('CatalogTransferAdmin', () => {
         <CatalogTransferAdmin />
       </QueryClientProvider>
     );
-    await screen.findByRole('option', { name: 'One' });
+    await waitForLibrarySelection('One');
     uploadCatalog({ manifest: {}, scenes: [] });
     await screen.findByText('catalog.json');
     await waitFor(() =>
@@ -612,7 +631,7 @@ describe('CatalogTransferAdmin', () => {
         <CatalogTransferAdmin />
       </QueryClientProvider>
     );
-    await screen.findByRole('option', { name: 'Main' });
+    await waitForLibrarySelection();
     uploadCatalog({ manifest: {}, scenes: [] });
     await screen.findByText('catalog.json');
     await waitFor(() =>
@@ -673,7 +692,7 @@ describe('CatalogTransferAdmin', () => {
         <CatalogTransferAdmin />
       </QueryClientProvider>
     );
-    await screen.findByRole('option', { name: 'Main' });
+    await waitForLibrarySelection();
     uploadCatalog({ manifest: {}, scenes: [] });
     await screen.findByText('catalog.json');
     await waitFor(() =>
