@@ -168,8 +168,7 @@ const formatCalendarDate = (value: string, locale: string): string => {
   }
 };
 
-const canonicalIdPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const canonicalIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) => {
   const { i18n } = useLingui();

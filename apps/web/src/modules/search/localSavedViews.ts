@@ -54,7 +54,7 @@ const isSavedView = (value: unknown): value is CatalogSavedView => {
         (typeof query.query === 'string' && query.query.length <= 500)) &&
       (query.targetId === undefined ||
         (typeof query.targetId === 'string' &&
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
             query.targetId
           ))) &&
       (query.queryMode === undefined || queryModes.has(query.queryMode)) &&
