@@ -86,11 +86,11 @@ func (catalog *Catalog) UpgradeBundled(ctx context.Context, upgrader BundledUpgr
 		if !item.Origin.FirstParty() {
 			continue
 		}
-		version, ok := catalog.newestBundled(index, item)
+		plugin, version, ok := catalog.newestBundled(index, item)
 		if !ok {
 			continue
 		}
-		result := catalog.upgradeOne(ctx, upgrader, item, version)
+		result := catalog.upgradeOne(ctx, upgrader, item, plugin, version)
 		results = append(results, result)
 		slog.Info("bundled plugin upgrade", "extension_id", result.ExtensionID, "from", result.FromVersion,
 			"to", result.ToVersion, "outcome", string(result.Outcome))
@@ -103,8 +103,9 @@ func (catalog *Catalog) UpgradeBundled(ctx context.Context, upgrader BundledUpgr
 
 // newestBundled is the newest compatible bundled version of an installed
 // plugin that is newer than the installed one and not already staged.
-func (catalog *Catalog) newestBundled(index Index, item extensions.Installation) (Version, bool) {
+func (catalog *Catalog) newestBundled(index Index, item extensions.Installation) (Plugin, Version, bool) {
 	var best Version
+	var owner Plugin
 	found := false
 	for _, plugin := range index.Plugins {
 		if plugin.ID != item.Manifest.ID {
@@ -126,24 +127,24 @@ func (catalog *Catalog) newestBundled(index Index, item extensions.Installation)
 					continue
 				}
 			}
-			best, found = candidate, true
+			best, owner, found = candidate, plugin, true
 		}
 	}
 	if !found {
-		return Version{}, false
+		return Plugin{}, Version{}, false
 	}
 	// A failed or staged update of this version is not retried on every start.
 	if item.PendingUpdate != nil && item.PendingUpdate.Manifest.Version == best.Version {
-		return Version{}, false
+		return Plugin{}, Version{}, false
 	}
 	if item.UpdateFailure != nil && item.UpdateFailure.Version == best.Version {
-		return Version{}, false
+		return Plugin{}, Version{}, false
 	}
-	return best, true
+	return owner, best, true
 }
 
 func (catalog *Catalog) upgradeOne(ctx context.Context, upgrader BundledUpgrader, item extensions.Installation,
-	version Version) BundledUpgradeResult {
+	plugin Plugin, version Version) BundledUpgradeResult {
 	ctx, cancel := context.WithTimeout(ctx, BundledUpgradeTimeout)
 	defer cancel()
 	result := BundledUpgradeResult{ExtensionID: item.Manifest.ID, FromVersion: item.Manifest.Version,
@@ -167,6 +168,9 @@ func (catalog *Catalog) upgradeOne(ctx context.Context, upgrader BundledUpgrader
 		return fail(extensions.UpdateVerificationFailed, ErrChecksum)
 	}
 	manifest, executable, digest, err := extensions.VerifyPackage(packageBytes)
+	if err == nil {
+		manifest = underEntryID(manifest, plugin)
+	}
 	if err != nil || manifest.ID != item.Manifest.ID || manifest.Version != version.Version {
 		return fail(extensions.UpdateVerificationFailed, errors.Join(ErrPackageInvalid, err))
 	}

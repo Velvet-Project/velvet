@@ -89,6 +89,7 @@ func (catalog *Catalog) bundledIndex(ctx context.Context) (Index, error) {
 	if err != nil {
 		return Index{}, err
 	}
+	moveLegacyEntries(&index)
 	// Bundled packages are official releases, so official revocations apply.
 	return index, catalog.markRevoked(&index)
 }

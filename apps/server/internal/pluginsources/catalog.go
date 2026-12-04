@@ -9,11 +9,13 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
+	"github.com/Velvet-Project/velvet-server/internal/pluginid"
 	"github.com/Velvet-Project/velvet-server/internal/pluginsign"
 )
 
@@ -433,6 +435,9 @@ func (catalog *Catalog) Install(ctx context.Context, request InstallRequest) (ex
 		signer = verified.Subject
 	}
 	manifest, executable, digest, err := extensions.VerifyPackage(packageBytes)
+	if err == nil {
+		manifest = underEntryID(manifest, findPlugin(index, request.ExtensionID))
+	}
 	if err != nil || manifest.ID != request.ExtensionID || manifest.Version != request.Version {
 		return extensions.Installation{}, ErrPackageInvalid
 	}
@@ -477,6 +482,61 @@ func installedAs(plugin Plugin, origins map[string]extensions.Origin) string {
 		}
 	}
 	return ""
+}
+
+// moveLegacyEntries lists each entry of a first-party index under a legacy
+// official ID under its current ID, with the legacy one as a former ID, so an
+// index from before the move still matches moved installations.
+func moveLegacyEntries(index *Index) {
+	current := map[string]int{}
+	for i, plugin := range index.Plugins {
+		current[plugin.ID] = i
+	}
+	plugins := index.Plugins[:0]
+	merged := map[string][]string{}
+	for _, plugin := range index.Plugins {
+		moved, legacy := pluginid.Canonical(plugin.ID)
+		if !legacy {
+			plugins = append(plugins, plugin)
+			continue
+		}
+		if _, listed := current[moved]; listed {
+			// The current entry is the plugin; the legacy one only adds its ID.
+			merged[moved] = append(merged[moved], plugin.ID)
+			continue
+		}
+		if !slices.Contains(plugin.FormerIDs, plugin.ID) {
+			plugin.FormerIDs = append(plugin.FormerIDs, plugin.ID)
+		}
+		plugin.ID = moved
+		plugins = append(plugins, plugin)
+	}
+	for i := range plugins {
+		for _, former := range merged[plugins[i].ID] {
+			if !slices.Contains(plugins[i].FormerIDs, former) {
+				plugins[i].FormerIDs = append(plugins[i].FormerIDs, former)
+			}
+		}
+	}
+	index.Plugins = plugins
+}
+
+// underEntryID installs a package built under one of the entry's former IDs
+// under the entry's ID, as the ID migration does for installed plugins.
+func underEntryID(manifest extensions.Manifest, plugin Plugin) extensions.Manifest {
+	if manifest.ID != plugin.ID && slices.Contains(plugin.FormerIDs, manifest.ID) {
+		manifest.ID = plugin.ID
+	}
+	return manifest
+}
+
+func findPlugin(index Index, id string) Plugin {
+	for _, plugin := range index.Plugins {
+		if plugin.ID == id {
+			return plugin
+		}
+	}
+	return Plugin{}
 }
 
 // withoutFormerIDs drops the former IDs an index declares.
@@ -578,6 +638,7 @@ func (catalog *Catalog) index(ctx context.Context, raw string, official bool) (I
 				return Index{}, err
 			}
 			catalog.recordOfficialIDs(ctx, index)
+			moveLegacyEntries(&index)
 		} else {
 			withoutFormerIDs(&index)
 		}

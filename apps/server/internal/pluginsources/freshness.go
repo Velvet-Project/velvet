@@ -133,9 +133,14 @@ func (catalog *Catalog) markRevoked(index *Index) error {
 		revoked[item] = true
 	}
 	for i := range index.Plugins {
-		for j := range index.Plugins[i].Versions {
-			version := &index.Plugins[i].Versions[j]
-			version.Revoked = revoked[RevokedVersion{ID: index.Plugins[i].ID, Version: version.Version}]
+		plugin := &index.Plugins[i]
+		for j := range plugin.Versions {
+			version := &plugin.Versions[j]
+			// A revocation under a former ID covers the plugin's version too.
+			version.Revoked = revoked[RevokedVersion{ID: plugin.ID, Version: version.Version}]
+			for _, former := range plugin.FormerIDs {
+				version.Revoked = version.Revoked || revoked[RevokedVersion{ID: former, Version: version.Version}]
+			}
 		}
 	}
 	return nil
