@@ -40,7 +40,7 @@ token and UserInfo. Per-provider guides: [`docs/oidc-providers.md`](docs/oidc-pr
 ## User data and plugins
 
 History, favorites, progress and recommendations stay in the browser unless Velvet Server reports
-the optional `app.velvet.user-data` plugin, which then stores them on the server. My Collection
+the optional `app.velvetproject.user-data` plugin, which then stores them on the server. My Collection
 (favorites and lists) needs no feature flag. Turning recommendations off keeps saved items; Clear
 user data removes them.
 

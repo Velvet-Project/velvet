@@ -2,7 +2,7 @@
 
 Velvet Core provides a generic, authenticated external-player handoff. Protocol-specific
 capabilities and descriptors belong to independently installed plugins. The first adapter is
-`app.velvet.protocol.deovr` in the separate `velvet-plugins` repository.
+`app.velvetproject.protocol.deovr` in the separate `velvet-plugins` repository.
 
 ## Enablement
 

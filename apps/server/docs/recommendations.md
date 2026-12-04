@@ -221,7 +221,7 @@ authority check, a separate private endpoint reads favorite entity IDs from that
 provider for transient catalog retrieval; the generic endpoint never invokes the provider.
 
 Personal records follow the existing User Data Home decision. Browser storage is the default,
-scoped to the current account. The optional `app.velvet.user-data` plugin owns server-stored
+scoped to the current account. The optional `app.velvetproject.user-data` plugin owns server-stored
 records only after an administrator explicitly enables it and separately grants `user-data:store`.
 Recommendation availability neither activates the plugin nor grants storage. Unknown capability
 does not authorize server storage. Feedback operations recheck account and storage authority;

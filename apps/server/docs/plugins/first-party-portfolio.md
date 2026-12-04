@@ -80,17 +80,17 @@ ambient network, server credential, or customer path.
 
 | Package | Class | Owned problem | Publication posture |
 | --- | --- | --- | --- |
-| `app.velvet.user-data` | Recommended | Profiles, favorites, history, playlists, ratings, and recommendation state outside Core | First stable priority; explicit install only |
-| `app.velvet.metadata.stashdb` | Optional | StashDB identity resolution, metadata, and performer galleries | Exact-host broker and immutable release required |
-| `app.velvet.metadata.theporndb` | Optional | ThePornDB metadata and marker proposals | Markers implemented over `metadata-provider.v1`; unreleased |
-| `app.velvet.metadata.tmdb` | Optional | Normal-film and television metadata | Implemented over `metadata-provider.v1` and bundled with the server, replacing Core's retired `tmdb` adapter; release needs provider attribution UI |
-| `app.velvet.metadata.babepedia` | Experimental | Babepedia performer metadata and galleries | Implemented over `metadata-provider.v1`; unreleased |
-| `app.velvet.metadata.boobpedia` | Experimental | Boobpedia performer metadata and portraits | Implemented over `metadata-provider.v1`; unreleased |
-| `app.velvet.metadata.timestamp-trade` | Experimental | timestamp.trade timing evidence | Implemented over `metadata-provider.v1`; unreleased |
-| `app.velvet.people-identification` | Experimental | Face seeding, clustering, and multi-person tag proposals | Biometric privacy and vector/media brokers required |
-| `app.velvet.migration.stash-compat` | Migration-only | Bounded Stash cutover operations | Hidden outside migration mode and time-bounded |
-| `app.velvet.interactive.local-drivers` | Optional | Client-local funscript device drivers | Driver safety matrix and client registry required |
-| `app.velvet.protocol.dlna` | Experimental | Optional local DLNA/UPnP adapter | Demand, threat model, and LAN broker required |
+| `app.velvetproject.user-data` | Recommended | Profiles, favorites, history, playlists, ratings, and recommendation state outside Core | First stable priority; explicit install only |
+| `app.velvetproject.metadata.stashdb` | Optional | StashDB identity resolution, metadata, and performer galleries | Exact-host broker and immutable release required |
+| `app.velvetproject.metadata.theporndb` | Optional | ThePornDB metadata and marker proposals | Markers implemented over `metadata-provider.v1`; unreleased |
+| `app.velvetproject.metadata.tmdb` | Optional | Normal-film and television metadata | Implemented over `metadata-provider.v1` and bundled with the server, replacing Core's retired `tmdb` adapter; release needs provider attribution UI |
+| `app.velvetproject.metadata.babepedia` | Experimental | Babepedia performer metadata and galleries | Implemented over `metadata-provider.v1`; unreleased |
+| `app.velvetproject.metadata.boobpedia` | Experimental | Boobpedia performer metadata and portraits | Implemented over `metadata-provider.v1`; unreleased |
+| `app.velvetproject.metadata.timestamp-trade` | Experimental | timestamp.trade timing evidence | Implemented over `metadata-provider.v1`; unreleased |
+| `app.velvetproject.people-identification` | Experimental | Face seeding, clustering, and multi-person tag proposals | Biometric privacy and vector/media brokers required |
+| `app.velvetproject.migration.stash-compat` | Migration-only | Bounded Stash cutover operations | Hidden outside migration mode and time-bounded |
+| `app.velvetproject.interactive.local-drivers` | Optional | Client-local funscript device drivers | Driver safety matrix and client registry required |
+| `app.velvetproject.protocol.dlna` | Experimental | Optional local DLNA/UPnP adapter | Demand, threat model, and LAN broker required |
 
 Metadata providers remain separate packages because they have different credentials, terms,
 destinations, attribution, failure modes, and operator consent. They share Core's provider proposal,
@@ -155,9 +155,9 @@ The machine-readable registry is authoritative for these mappings:
 - timestamp.trade remains a narrow experimental source connector. Core's built-in `timestamp_trade`
   adapter is retired in favor of that plugin.
 - stash-box GraphQL metadata (StashDB, ThePornDB, FansDB, administrator-approved custom endpoints)
-  comes from `app.velvet.metadata.stashbox`, bundled with the server; Core's built-in `stash_box`
+  comes from `app.velvetproject.metadata.stashbox`, bundled with the server; Core's built-in `stash_box`
   adapter is retired in favor of that plugin, as the `tmdb` adapter is for
-  `app.velvet.metadata.tmdb`. The planned StashDB gallery connector entry is not yet reconciled
+  `app.velvetproject.metadata.tmdb`. The planned StashDB gallery connector entry is not yet reconciled
   with it.
 - Stash User Data becomes the optional User Data plugin and is never installed by default.
 - Extended Stats is Core search/statistics, Tag Graph is Core catalog discovery, and Duplicate Tag

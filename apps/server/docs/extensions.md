@@ -81,6 +81,42 @@ Installations from before origins were recorded are inferred: reserved IDs as of
 receiving official and bundled updates, and every other ID as third-party. Data kept by an earlier
 uninstall is classified the same way.
 
+### Official plugin ID move
+
+Official plugins moved from `app.velvet.X` to `app.velvetproject.X` (the project's domain,
+`velvetproject.app`, reversed). The legacy namespace stays reserved, so nobody can take a legacy ID.
+
+On start, before storage opens, Velvet moves every official or bundled installation under a legacy
+ID, and data an uninstall kept under one, to the current ID (`Registry.MigrateLegacyIDs`): its
+files, package, data, grants, staged update and recovery evidence. Rows keyed by the plugin ID move
+after storage migrations, for every legacy ID whether installed or not: metadata providers (their
+stored API keys follow the provider), extension jobs, relationship proposals and manual rejections.
+Broker-owned data, such as face vectors, moves once the brokers start. Each move is journaled in
+`id-renames.json` beside the registry, and a server stopped in the middle finishes it on the next
+start. The log names every plugin and row count moved. Audit records keep the ID they were written
+under.
+
+Actor pseudonyms are an HMAC of the plugin ID and the person's subject, so a moved plugin keeps
+deriving them from its legacy ID (`identity-ids.json`, the identity ledger). Favorites, history,
+resume points, ratings and saved searches stay with the same people. Backups carry that identity
+(`identityId` in the package), and a backup made before the move restores under the current IDs
+with the legacy pseudonyms; its database rows move once the restore completes.
+
+A plugin keeps its legacy ID, and the log says why, when the current ID is already installed beside
+it (uninstall one of the two, then restart), or while an update or an interrupted invocation awaits
+recovery (resolve it, then restart). Requests, job records and credential bindings that still name
+a legacy ID reach the moved plugin: `/api/v1/extensions/app.velvet.X/...` answers for
+`app.velvetproject.X` unless an installation still has the legacy ID, and an entry of
+`VELVET_EXTENSION_CREDENTIAL_BINDINGS_JSON` for a legacy ID serves the current one unless it has its own.
+
+The official index lists each moved plugin under its current ID with `formerIds`. Velvet reads
+`formerIds` only from the verified official index and the bundled one: an installation under a
+former ID shows as that plugin, installing the current ID beside it is refused, and a package built
+under a former ID installs under the entry's ID. An official index from before the move is read the
+same way, each legacy entry as its current ID. Older servers ignore `formerIds`: they list the moved
+plugins as new ones they cannot install (each new version requires this server version or later),
+and their installations under legacy IDs receive no further updates until the server is upgraded.
+
 ### Bundled plugins
 
 The production image ships first-party plugins in `/usr/share/velvet/plugins`, read through
@@ -195,7 +231,7 @@ the build is given a velvet-plugins checkout as a named context
 passes the committed checkout named by `VELVET_PLUGINS_REPO`, the sibling `../velvet-plugins` by
 default, and builds with `BUNDLED_PLUGINS=optional` when there is none) and the production image copies the result. Because the upgrade migration moves TMDB and
 stash-box providers onto these plugins, the production target fails to build unless the bundle
-carries both `app.velvet.metadata.tmdb` and `app.velvet.metadata.stashbox`. A build that is never
+carries both `app.velvetproject.metadata.tmdb` and `app.velvetproject.metadata.stashbox`. A build that is never
 released may opt out with `--build-arg BUNDLED_PLUGINS=optional`; its migrated providers then report
 their plugin as not installed. The release workflow checks out the velvet-plugins
 repository with a short-lived read-only token from an org-owned GitHub App (the
@@ -394,7 +430,7 @@ stores none of that personalization data.
 
 ### User data and clear generations
 
-Core reaches the `app.velvet.user-data` plugin only through its typed operation catalog
+Core reaches the `app.velvetproject.user-data` plugin only through its typed operation catalog
 (`internal/userdata`). Every user operation, reads included, goes out under the newest of `home-rails.v6`,
 `home-rails.v7`, `home-rails.v8`, `home-rails.v9` and `home-rails.v10` the plugin declares, and every account release-following command under
 `release-following.v2`; a plugin without them answers 503 `user_data_upgrade_required`

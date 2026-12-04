@@ -1,6 +1,6 @@
 # Local NFO metadata
 
-`app.velvet.metadata.local-nfo` is an optional, independently versioned WASI parser. Its presence in the bundled source does not install or enable it. Administrators install and enable it explicitly in Plugins; no scans or imports start automatically.
+`app.velvetproject.metadata.local-nfo` is an optional, independently versioned WASI parser. Its presence in the bundled source does not install or enable it. Administrators install and enable it explicitly in Plugins; no scans or imports start automatically.
 
 In a scene editor's Metadata tab, Preview local NFO reads the NFO beside an available filesystem rendition. Import local metadata is a separate administrator command. It requires the digest returned by preview and rejects changed files or parser versions with409. An optional locationId selects a specific available file; otherwise canonical location order selects the first enabled, non-managed filesystem source.
 
