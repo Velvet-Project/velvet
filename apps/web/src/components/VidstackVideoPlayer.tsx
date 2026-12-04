@@ -22,13 +22,13 @@ import {
   type MediaPlayerInstance,
   type PlayerSrc,
 } from '@vidstack/react';
+import { DefaultVideoLayout, defaultLayoutIcons } from '@vidstack/react/player/layouts/default';
 import {
   SeekBackward10Icon,
   SeekForward10Icon,
   TheatreModeExitIcon,
   TheatreModeIcon,
-} from '@vidstack/react/icons';
-import { DefaultVideoLayout, defaultLayoutIcons } from '@vidstack/react/player/layouts/default';
+} from './playerIcons';
 import '@vidstack/react/player/styles/default/theme.css';
 import '@vidstack/react/player/styles/default/layouts/video.css';
 import { configService } from '../config/runtime';

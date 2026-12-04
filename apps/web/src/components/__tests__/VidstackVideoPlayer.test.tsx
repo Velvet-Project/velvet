@@ -72,6 +72,7 @@ vi.mock('@vidstack/react', () => ({
     <button data-seconds={seconds} {...props} />
   ),
   Poster: (props: Record<string, unknown>) => <div data-testid="mock-poster" {...props} />,
+  Icon: ({ className }: { className?: string }) => <svg className={className} />,
   MediaProvider: ({ children }: React.PropsWithChildren) => (
     <div data-testid="mock-media-provider-wrapper">
       {children}
