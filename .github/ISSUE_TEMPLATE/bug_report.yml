@@ -13,7 +13,7 @@ body:
     attributes:
       label: Velvet version
       description: Settings → About, or the image tag you run.
-      placeholder: v0.1.0-beta.1
+      placeholder: v0.2.0-beta.1
     validations:
       required: true
   - type: dropdown

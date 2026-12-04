@@ -25,8 +25,8 @@ func TestStackComposeIsPinnedPrivateAndReadOnly(t *testing.T) {
 	compose := string(payload)
 	for _, required := range []string{
 		"name: velvet\n",
-		`${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v0.1.0-beta.1}}`,
-		`${VELVET_WEB_IMAGE:-ghcr.io/velvet-project/velvet-web:${VELVET_VERSION:-v0.1.0-beta.1}}`,
+		`${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v0.2.0-beta.1}}`,
+		`${VELVET_WEB_IMAGE:-ghcr.io/velvet-project/velvet-web:${VELVET_VERSION:-v0.2.0-beta.1}}`,
 		`VELVET_DEVICE_CREDENTIAL_KEY: "${VELVET_DEVICE_CREDENTIAL_KEY:-}"`,
 		`VELVET_PROTOCOL_SERVICE_TOKEN: "${VELVET_PROTOCOL_SERVICE_TOKEN:-}"`,
 		`VELVET_BACKUP_ENCRYPTION_KEY: "${VELVET_BACKUP_ENCRYPTION_KEY:-}"`,
@@ -749,8 +749,8 @@ func TestStackComposeDefaultsToPublishedImagesSoftwareOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	for service, want := range map[string]string{
-		"velvet-server": "ghcr.io/velvet-project/velvet-server:v0.1.0-beta.1",
-		"velvet-web":    "ghcr.io/velvet-project/velvet-web:v0.1.0-beta.1",
+		"velvet-server": "ghcr.io/velvet-project/velvet-server:v0.2.0-beta.1",
+		"velvet-web":    "ghcr.io/velvet-project/velvet-web:v0.2.0-beta.1",
 	} {
 		if got := config.Services[service].Image; got != want {
 			t.Errorf("%s image = %q, want %q", service, got, want)

@@ -7,7 +7,7 @@ their details (titles, performers, studios, tags) and streams them to your devic
 Velvet never hosts, provides or links to content. It only reads and plays what is already on your
 disks.
 
-**Status: early pre-release (`v0.1.0-beta.1`).** Expect rough edges, and changes that need manual
+**Status: early pre-release (`v0.2.0-beta.1`).** Expect rough edges, and changes that need manual
 steps between releases. Testers are very welcome: see [Help and feedback](#help-and-feedback).
 
 > **Built with AI tools.** We use them on purpose, and so can you. A maintainer approves every
@@ -99,7 +99,7 @@ Open `deploy/compose/.env` in a text editor and set:
 
 | Setting | What to put there |
 | --- | --- |
-| `VELVET_VERSION` | The release to run. Leave it at `v0.1.0-beta.1`. |
+| `VELVET_VERSION` | The release to run. Leave it at `v0.2.0-beta.1`. |
 | `VELVET_MEDIA_PATH` | The folder with your videos, for example `/srv/media`. It must already exist. Velvet sees it as `/media`, read-only. |
 | `VELVET_DATA_PATH` | Where Velvet keeps its own data (database, thumbnails, backups), for example `/srv/velvet/data`. |
 | `PUID` and `PGID` | The user and group ID Velvet runs as. That user must be able to read your media. `id -u` and `id -g` print yours. |
@@ -158,7 +158,7 @@ docker compose pull
 docker compose up -d --wait
 ```
 
-`./preflight.sh` ends with `Preflight passed: published images v0.1.0-beta.1, ...`; otherwise it
+`./preflight.sh` ends with `Preflight passed: published images v0.2.0-beta.1, ...`; otherwise it
 names the setting to fix. `docker compose up -d --wait` returns once every container is healthy;
 the first start also sets up the database.
 

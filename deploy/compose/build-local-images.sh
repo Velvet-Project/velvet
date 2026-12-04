@@ -27,7 +27,7 @@ sh "$REPO_ROOT/scripts/deps/require-listed-images.sh" \
   VELVET_POSTGRES_IMAGE "$POSTGRES_IMAGE" VELVET_VALKEY_IMAGE "$VALKEY_IMAGE" VELVET_INIT_IMAGE "$INIT_IMAGE"
 # A SemVer version, so plugin catalogs can check minServerVersion; build
 # metadata marks a local build without lowering its precedence.
-BUILD_VERSION=${VELVET_BUILD_VERSION:-0.1.0-beta.1+local}
+BUILD_VERSION=${VELVET_BUILD_VERSION:-0.2.0-beta.1+local}
 BUILD_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/velvet-build.XXXXXX")
 trap 'rm -rf "$BUILD_ROOT"' EXIT INT TERM
 mkdir -p "$BUILD_ROOT/server" "$BUILD_ROOT/web"

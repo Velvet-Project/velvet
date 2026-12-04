@@ -216,7 +216,7 @@ test('what is not an image is not read as one', () => {
     ['script', '# docker pull redis:7\necho done # docker run busybox:1.36'],
     ['workflow', '          VELVET_SERVER_IMAGE: velvet-server:${{ env.RELEASE_VERSION }}'],
     // Our own published images, by release tag.
-    ['compose', '    image: "${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v0.1.0-beta.1}}"'],
+    ['compose', '    image: "${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v0.2.0-beta.1}}"'],
     // Values under any key that only look like name:value.
     ['compose', 'services:\n  db:\n    ports:\n      - "5432:5432"\n      - 127.0.0.1:6379:6379\n    volumes:\n      - data:/var/lib/postgresql/data\n      - ./a:/b:ro'],
     ['workflow', '      - uses: actions/checkout@' + 'd'.repeat(40) + ' # v6.1.0\n        with:\n          platform: linux/amd64\n          scope: server:admin'],
