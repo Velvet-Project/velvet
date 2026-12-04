@@ -9,9 +9,11 @@ vi.mock('../VidstackVideoPlayer', () => {
 });
 
 vi.mock('../ConditionalVideoPlayer', () => ({ default: () => null }));
+vi.mock('../NativeVideoPlayer', () => ({ default: () => null }));
 
 import {
   loadConditionalVideoPlayer,
+  loadNativeVideoPlayer,
   loadVidstackVideoPlayer,
   prefetchPlaybackPlayer,
   resetPlayerChunksForTests,
@@ -34,6 +36,12 @@ describe('player chunk loading', () => {
 
   it('loads the conditional player for the mini player on demand', async () => {
     await expect(loadConditionalVideoPlayer()).resolves.toHaveProperty('default');
+  });
+
+  it('shares one native player import between a prefetch and the lazy player', async () => {
+    const first = loadNativeVideoPlayer();
+    expect(loadNativeVideoPlayer()).toBe(first);
+    await expect(first).resolves.toHaveProperty('default');
   });
 
   it('never throws from a prefetch', () => {

@@ -1,7 +1,7 @@
 import { getFormattingLocale } from '../../i18n/formattingLocale';
 import PolicyImage from '../PolicyImage';
 // src/components/sfw/EmailReadingPane.tsx
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import {
   ArrowLeftIcon,
   PaperClipIcon,
@@ -11,11 +11,18 @@ import {
 } from '@heroicons/react/24/outline';
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import { useRouter } from '@tanstack/react-router';
-import NativeVideoPlayer from '../NativeVideoPlayer';
+import { loadNativeVideoPlayer } from '../playerChunks';
 import { useCanonicalSceneArtwork } from '../../hooks/useCanonicalSceneArtwork';
 
 import { t } from '@lingui/core/macro';
 import { useAppLocale } from '../../i18n/LinguiAppProvider';
+
+// The attachment plays only after a click, so its player loads on demand.
+const NativeVideoPlayer = lazy(loadNativeVideoPlayer);
+// Pointer or focus on the attachment fetches the player before the click.
+const prefetchPlayer = () => {
+  loadNativeVideoPlayer().catch(() => undefined);
+};
 
 interface Scene {
   id: string;
@@ -157,6 +164,8 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({ scene, isStarred, o
                 {!showVideo ? (
                   <button
                     onClick={() => setShowVideo(true)}
+                    onPointerEnter={prefetchPlayer}
+                    onFocus={prefetchPlayer}
                     className="relative w-full max-w-lg rounded-lg overflow-hidden border border-gray-200 group"
                   >
                     {screenshotUrl && (
@@ -184,13 +193,23 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({ scene, isStarred, o
                 ) : (
                   <div className="w-full max-w-2xl">
                     <div className="aspect-video w-full overflow-hidden rounded-lg">
-                      <NativeVideoPlayer
-                        src=""
-                        sceneId={scene.id}
-                        libraryId={scene.libraryId}
-                        autoPlay
-                        className="h-full w-full"
-                      />
+                      <Suspense
+                        fallback={
+                          <div className="flex h-full w-full items-center justify-center bg-black">
+                            <p role="status" className="text-sm text-gray-300">
+                              {t`Loading player…`}
+                            </p>
+                          </div>
+                        }
+                      >
+                        <NativeVideoPlayer
+                          src=""
+                          sceneId={scene.id}
+                          libraryId={scene.libraryId}
+                          autoPlay
+                          className="h-full w-full"
+                        />
+                      </Suspense>
                     </div>
                     <div className="text-xs text-gray-500 mt-1">{t`attachment_001.mp4`}</div>
                   </div>

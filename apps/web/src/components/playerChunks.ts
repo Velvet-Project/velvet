@@ -3,10 +3,12 @@
 // loaders so a warmed chunk is never requested twice.
 type VidstackModule = typeof import('./VidstackVideoPlayer');
 type ConditionalModule = typeof import('./ConditionalVideoPlayer');
+type NativeModule = typeof import('./NativeVideoPlayer');
 
 let vidstackPlayer: Promise<VidstackModule> | undefined;
 let conditionalPlayer: Promise<ConditionalModule> | undefined;
 let loadedConditionalPlayer: ConditionalModule | undefined;
+let nativePlayer: Promise<NativeModule> | undefined;
 
 const retryable = <T>(load: () => Promise<T>, clear: () => void): Promise<T> =>
   load().catch((error: unknown) => {
@@ -39,6 +41,16 @@ export const loadConditionalVideoPlayer = (): Promise<ConditionalModule> => {
   return conditionalPlayer;
 };
 
+export const loadNativeVideoPlayer = (): Promise<NativeModule> => {
+  nativePlayer ??= retryable(
+    () => import('./NativeVideoPlayer'),
+    () => {
+      nativePlayer = undefined;
+    }
+  );
+  return nativePlayer;
+};
+
 /** The conditional player module when it has already loaded, so callers can skip Suspense. */
 export const peekConditionalVideoPlayer = (): ConditionalModule | undefined =>
   loadedConditionalPlayer;
@@ -52,4 +64,5 @@ export const resetPlayerChunksForTests = (): void => {
   vidstackPlayer = undefined;
   conditionalPlayer = undefined;
   loadedConditionalPlayer = undefined;
+  nativePlayer = undefined;
 };
