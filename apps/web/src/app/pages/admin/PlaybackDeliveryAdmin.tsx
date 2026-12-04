@@ -53,6 +53,10 @@ const reasonLabel = (code: string): string => {
       return t`Direct play failed on the device`;
     case 'direct_play_failure_remembered':
       return t`Earlier direct-play failure on the device`;
+    case 'transcode_resolution_limited':
+      return t`Limited by the maximum transcode size`;
+    case 'network_downshift':
+      return t`Lowered for a slow network`;
     default:
       return code;
   }

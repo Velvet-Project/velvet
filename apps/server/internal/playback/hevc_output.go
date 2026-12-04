@@ -53,16 +53,22 @@ func (service *Service) hevcOutputFor(ctx context.Context, capabilities ClientCa
 	if service.hevcClass == nil || !capabilities.AllowTranscode || !contains(capabilities.VideoCodecs, transcode.CodecHEVC) {
 		return hevcOutput{}
 	}
-	available, err := service.capabilities.GeneratedAssetCapabilities(ctx)
-	if err != nil {
-		return hevcOutput{}
-	}
-	executor, _ := service.playbackExecutor(ctx, available)
+	executor := service.conversionExecutor(ctx)
 	if executor.Preferred == "software" {
 		return hevcOutput{}
 	}
 	return service.hevcOutputOn(executor, deviceCPUDecodeReady(service.cpuDecodeReady, executor.Preferred,
 		executor.runtimeSelector))
+}
+
+// conversionExecutor finds the preferred executor before candidate planning.
+func (service *Service) conversionExecutor(ctx context.Context) ExecutorPlan {
+	available, err := service.capabilities.GeneratedAssetCapabilities(ctx)
+	if err != nil {
+		return ExecutorPlan{Preferred: "software", Fallback: "software"}
+	}
+	executor, _ := service.playbackExecutor(ctx, available)
+	return executor
 }
 
 // playbackExecutor prefers a healthy listed device, then a sensed encoder, then software.

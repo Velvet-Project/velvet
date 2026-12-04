@@ -22,6 +22,10 @@ export interface ClientPolicyRules {
   maxPlaybackWidth: number;
   maxPlaybackHeight: number;
   maxPlaybackBitrate: number;
+  /** Largest flat conversion by height: -1 Auto, 0 no limit. Absent on older servers. */
+  maxTranscodeHeight?: number;
+  /** Largest VR conversion by width: -1 Auto, 0 no limit. Absent on older servers. */
+  maxVRTranscodeWidth?: number;
   allowedRenditionClasses: Array<'stream' | 'original' | 'offline'>;
 }
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type PlaybackPlan } from '../platform/velvet/canonicalScenesSdk';
+import { type PlaybackPlan, type PlaybackPlanRequest } from '../platform/velvet/canonicalScenesSdk';
+import { STEP_UP_LOCKOUT_MS, type NetworkShiftAction } from '../modules/playback/networkShift';
 import {
   prepareBrowserPlaybackRequest,
   type DirectPlayFailureReason,
@@ -58,13 +59,26 @@ interface CanonicalPlaybackSourceOptions {
  * `starting_conversion`: the server created a transcode session and answers 425
  * playback_preparing until its first segments exist. The player adds `connecting` and
  * `buffering` from media events.
+ * `lowering_quality`: a buffering report's new session is being prepared.
  */
-export type PlaybackSessionStage = 'preparing' | 'starting_conversion';
+export type PlaybackSessionStage = 'preparing' | 'starting_conversion' | 'lowering_quality';
 
 interface DirectPlayFailure {
   reason: DirectPlayFailureReason;
   renditionId: string;
 }
+
+interface PendingNetworkShift {
+  request: NonNullable<PlaybackPlanRequest['network']>;
+  /** The previous plan's cap identifies a downshift that has reached the floor. */
+  fromCap?: number;
+}
+
+const freshNetworkState = () => ({
+  lastUpAt: undefined as number | undefined,
+  upLocked: false,
+  atFloor: false,
+});
 
 // Only the probed fields: a refetched scene (new seek-asset status, say) must
 // not restart playback.
@@ -114,6 +128,11 @@ export function useCanonicalPlaybackSource({
   // Where the session being acquired starts (seconds): the resume position, or the position at
   // which the previous session ended or the viewer seeked outside its stream.
   const [requestedStart, setRequestedStart] = useState<number | undefined>(undefined);
+  const networkShiftRef = useRef<PendingNetworkShift | undefined>(undefined);
+  const [shifting, setShifting] = useState<NetworkShiftAction | null>(null);
+  // A player reload keeps the lockout and floor for the current source.
+  const networkState = useRef(freshNetworkState());
+  const [upLocked, setUpLocked] = useState(false);
   const sourceKey = probeSourceKey(probeSource);
   const sourceRef = useRef(probeSource);
   sourceRef.current = probeSource;
@@ -158,9 +177,16 @@ export function useCanonicalPlaybackSource({
   /** The viewer seeked outside the current stream: start a new session there (not budgeted). */
   const restartAt = useCallback((position: number) => replaceAt(position), [replaceAt]);
 
-  // A new source starts direct-first again.
+  // A new source resets direct-play fallback and network shift history.
   useEffect(() => {
     setDirectPlayFailure(undefined);
+    setShifting(null);
+    if (networkShiftRef.current) {
+      networkShiftRef.current = undefined;
+      pendingStartRef.current = undefined;
+    }
+    networkState.current = freshNetworkState();
+    setUpLocked(false);
   }, [sceneId, editionId, presentationId, renditionId, sourceKey]);
 
   /**
@@ -178,6 +204,38 @@ export function useCanonicalPlaybackSource({
     setDirectPlayFailure(failure);
     return true;
   }, []);
+
+  /** Replans for network conditions and briefly reloads the player at the given position in seconds. */
+  const shiftNetwork = useCallback(
+    (action: NetworkShiftAction, position: number, measuredKbps?: number): boolean => {
+      const current = planRef.current;
+      if (!current || networkShiftRef.current) return false;
+      const state = networkState.current;
+      const now = Date.now();
+      if (action === 'up') {
+        if (state.upLocked || !current.networkCap?.canStepUp) return false;
+        state.lastUpAt = now;
+        state.atFloor = false;
+      } else {
+        if (state.lastUpAt !== undefined && now - state.lastUpAt < STEP_UP_LOCKOUT_MS) {
+          state.upLocked = true;
+          setUpLocked(true);
+        }
+        if (state.atFloor) return false;
+      }
+      networkShiftRef.current = {
+        request: {
+          action,
+          fromSessionId: current.sessionId,
+          ...(measuredKbps && measuredKbps > 0 ? { measuredKbps: Math.round(measuredKbps) } : {}),
+        },
+        fromCap: current.networkCap?.bitrate,
+      };
+      replaceAt(position);
+      return true;
+    },
+    [replaceAt]
+  );
 
   /**
    * Called when the current session's stream failed, with the viewer's position (seconds).
@@ -227,6 +285,7 @@ export function useCanonicalPlaybackSource({
       setPlan(null);
       setFailure(null);
       setConverting(false);
+      setShifting(null);
       return;
     }
     let mounted = true;
@@ -237,12 +296,15 @@ export function useCanonicalPlaybackSource({
     setRequestedStart(start);
     const replace = replaceRef.current;
     replaceRef.current = false;
+    const shift = networkShiftRef.current;
+    networkShiftRef.current = undefined;
     const prepare = async () => {
       try {
         planRef.current = null;
         setPlan(null);
         setFailure(null);
         setConverting(false);
+        setShifting(shift?.request.action ?? null);
         // The probed source decides direct play; the start position where a
         // transcode begins.
         const source =
@@ -263,6 +325,7 @@ export function useCanonicalPlaybackSource({
             directPlayFailed: directPlayFailure?.reason,
             failedRenditionId: directPlayFailure?.renditionId,
             startPositionMs: toMs(start),
+            network: shift?.request,
           }
         );
         if (!mounted) return;
@@ -274,11 +337,29 @@ export function useCanonicalPlaybackSource({
         });
         const nextPlan = await lease.ready;
         if (mounted) {
+          if (shift) {
+            markPlaybackSessionDead(shift.request.fromSessionId);
+            const cap = nextPlan.networkCap?.bitrate;
+            if (
+              shift.request.action === 'down' &&
+              shift.fromCap !== undefined &&
+              cap !== undefined &&
+              cap >= shift.fromCap
+            ) {
+              networkState.current.atFloor = true;
+            }
+            setShifting(null);
+          }
           planRef.current = nextPlan;
           setPlan(nextPlan);
         }
       } catch (error) {
         if (!mounted) return;
+        setShifting(null);
+        if (shift) {
+          replaceAt(start);
+          return;
+        }
         const budget = playbackRestartBudget(intentRef.current, consumerRef.current);
         if (
           isPlaybackRestartRequiredError(error) &&
@@ -323,9 +404,11 @@ export function useCanonicalPlaybackSource({
   const stage: PlaybackSessionStage | null =
     !sceneId || !enabled || plan || failure
       ? null
-      : converting
-        ? 'starting_conversion'
-        : 'preparing';
+      : shifting === 'down'
+        ? 'lowering_quality'
+        : converting
+          ? 'starting_conversion'
+          : 'preparing';
   return {
     plan,
     source: plan?.masterManifestUrl ?? null,
@@ -337,6 +420,10 @@ export function useCanonicalPlaybackSource({
     retry,
     restartAt,
     handleSourceFailure,
+    /** Ask for a new session on buffering (down) or after smooth play (up). */
+    shiftNetwork,
+    /** The plan offers more quality and step-ups are not locked out. */
+    canStepUp: Boolean(plan?.networkCap?.canStepUp) && !upLocked,
     /** Where the current session was asked to start (seconds), when not at its resume default. */
     startPosition: requestedStart,
     /** Where the current transcoded stream starts (seconds); 0 when it has media from the start. */

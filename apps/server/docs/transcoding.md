@@ -31,6 +31,34 @@ the GPU quarantine list (at the GPU's full size, not the software rung), or when
 file on the same device fell back within the last hour; a remembered software fallback starts in
 software. The last is kept in memory only.
 
+## Automatic version and network downshift
+
+Without a `renditionId`, the planner prefers direct play (the largest version that plays), then
+remux, audio-only conversion, and video transcode. For video transcodes, versions within the
+transcode limit rank first. Within each group, the planner prefers the smallest version that
+reaches the target, or the largest if none reaches it. The target is the smallest applicable
+client, policy, or transcode limit.
+
+The [client policy](client-policy.md) limits video transcodes by height for flat output (including
+derived 2D) and by width for immersive VR. Auto uses 2160 for flat output on a GPU whose playback
+probe passed, and 1080 otherwise. For VR, a proven GPU allows up to 8192 wide for HEVC when its
+probe proved 8K, and 4096 otherwise, including H.264. Software uses
+`VELVET_PLAYBACK_SOFTWARE_VR_MAX_WIDTH` (2880 by default). The planner scales oversized
+transcodes down and records `transcode_resolution_limited` when a limit changes the version or
+output size.
+
+When Web detects buffering, it requests a new plan capped at half the current session bitrate
+or 80% of measured throughput, whichever is lower when both are known. The floors are
+1.5 Mbit/s for flat and 4 Mbit/s for VR. Auto can switch to a smaller version that direct plays
+under the cap or scale a transcode to fit it. A pinned version only loses bitrate and keeps the
+same source. Plans record `network_downshift` when the cap limits bitrate or changes the selected
+version. A switch briefly reloads the player at the same position.
+
+Velvet remembers the cap in `playback_network_caps` for streams from the same device for 2 hours
+after its last downshift, for at most 16 devices per account. After 10 minutes of smooth playback,
+Web can request a step-up. This doubles the cap and clears it when it reaches the uncapped plan's
+bitrate. A step-up leaves the original expiry in place.
+
 ## Startup and progressive delivery
 
 Web prepares one speculative session after a 250 ms hover, keyboard-focus, or touch dwell on a scene

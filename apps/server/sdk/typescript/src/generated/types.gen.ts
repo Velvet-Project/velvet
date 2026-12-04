@@ -1940,6 +1940,7 @@ export type PlaybackPlanRequest = {
      */
     installationId?: string;
     directPlayFailed?: PlaybackDirectPlayFailed;
+    network?: PlaybackNetworkShift;
 };
 
 /**
@@ -1954,6 +1955,35 @@ export type PlaybackDirectPlayFailed = {
      * The rendition that failed. Defaults to the request's renditionId; one of them is required.
      */
     renditionId?: string;
+};
+
+/**
+ * Ask for a new session at startPositionMs because playback buffered (down) or has been smooth for 10 minutes (up). down caps the bitrate at the lower of half the current session's bitrate and 80% of measuredKbps, never below 1.5 Mbit/s for flat video or 4 Mbit/s for VR (at the floor it lowers nothing more). up doubles the cap and removes it once it reaches the bitrate the plan without a cap sends. Without renditionId the server may pick a smaller version and sizes a conversion to the cap; with renditionId it only lowers that version's bitrate. With an installationId the cap is remembered for the device: new plans start at it until 2 hours after the last down. The player reloads briefly at the same position when it switches to the new session.
+ */
+export type PlaybackNetworkShift = {
+    action: 'down' | 'up';
+    /**
+     * The session playing now; it must be the caller's own session of this scene.
+     */
+    fromSessionId: string;
+    /**
+     * The client's measured throughput in kbit/s, for down.
+     */
+    measuredKbps?: number;
+};
+
+/**
+ * The network bitrate cap a plan was made under.
+ */
+export type PlaybackNetworkCap = {
+    /**
+     * The cap in bits per second.
+     */
+    bitrate: number;
+    /**
+     * True when the plan without a cap sends more, so a step up can raise quality.
+     */
+    canStepUp: boolean;
 };
 
 export type PlaybackClientCapabilities = {
@@ -2013,6 +2043,7 @@ export type PlaybackPlan = {
      * True when a session planned like this one starts at a requested later startPositionMS, so restarting at a far seek skips the packaging or encoding before it. False for device downloads, copied video from a container without a seek index, and transcodes whose audio has no offset conversion. Absent on older servers, which honor startPositionMs for video transcodes only.
      */
     startPositionSupported?: boolean;
+    networkCap?: PlaybackNetworkCap;
     sceneId: string;
     editionId: string;
     presentation: PlaybackPresentation;
@@ -2022,7 +2053,7 @@ export type PlaybackPlan = {
     executorPlan: PlaybackExecutorPlan;
     streamPlan: PlaybackStreamPlan;
     /**
-     * Why the plan was chosen. A plan that is not direct names why: video_codec_unsupported, video_profile_or_level_unsupported, resolution_exceeds_client, resolution_exceeds_policy, frame_rate_exceeds_client, bitrate_exceeds_client, bitrate_exceeds_policy, container_unsupported, hdr_unsupported, projection_conversion, eye_conversion, client_requested, audio_conversion_required, subtitle_conversion_required, or subtitle_omitted. direct_play_failed_reported and direct_play_failure_remembered say a direct-play failure changed the plan. Other codes describe the chosen path; clients must ignore codes they do not know.
+     * Why the plan was chosen. A plan that is not direct names why: video_codec_unsupported, video_profile_or_level_unsupported, resolution_exceeds_client, resolution_exceeds_policy, frame_rate_exceeds_client, bitrate_exceeds_client, bitrate_exceeds_policy, container_unsupported, hdr_unsupported, projection_conversion, eye_conversion, client_requested, audio_conversion_required, subtitle_conversion_required, or subtitle_omitted. direct_play_failed_reported and direct_play_failure_remembered say a direct-play failure changed the plan. transcode_resolution_limited says the client policy's maximum transcode size picked a smaller version or lowered the output; network_downshift says the plan was made under a network bitrate cap (networkCap). Other codes describe the chosen path; clients must ignore codes they do not know.
      */
     reasonCodes: Array<string>;
     fallbacks: Array<PlaybackFallback>;
@@ -5345,6 +5376,14 @@ export type ClientPolicyRules = {
     maxPlaybackWidth: number;
     maxPlaybackHeight: number;
     maxPlaybackBitrate: number;
+    /**
+     * Largest flat video a conversion may produce, by height. Allowed values are -1, 0, 1080, 1440, and 2160. -1 is Auto: 2160 when the server's GPU passed its playback conversion probe, else 1080. 0 is no limit. The lowest value of every matching scope applies; when Auto and an explicit limit both apply, this is the explicit limit and the lower of the two is used. Direct play and remux are never limited. Absent on older servers.
+     */
+    maxTranscodeHeight?: number;
+    /**
+     * Largest immersive (VR) video a conversion may produce, by width. Allowed values are -1, 0, 2880, 4096, 5760, and 8192. -1 is Auto: on a GPU 8192 for HEVC output when its HEVC probe proved 8K and 4096 otherwise, in software VELVET_PLAYBACK_SOFTWARE_VR_MAX_WIDTH (2880 by default). 0 is no limit. A derived 2D view of VR is flat output and uses maxTranscodeHeight. Absent on older servers.
+     */
+    maxVRTranscodeWidth?: number;
     allowedRenditionClasses: Array<'stream' | 'original' | 'offline'>;
 };
 
@@ -5367,6 +5406,14 @@ export type ClientPolicyPatch = {
     maxPlaybackWidth?: number;
     maxPlaybackHeight?: number;
     maxPlaybackBitrate?: number;
+    /**
+     * Allowed values are -1 (Auto), 0 (no limit), 1080, 1440, and 2160.
+     */
+    maxTranscodeHeight?: number;
+    /**
+     * Allowed values are -1 (Auto), 0 (no limit), 2880, 4096, 5760, and 8192.
+     */
+    maxVRTranscodeWidth?: number;
     allowedRenditionClasses?: Array<'stream' | 'original' | 'offline'>;
 };
 

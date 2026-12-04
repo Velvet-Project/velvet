@@ -474,7 +474,7 @@ func (service *Service) recordPlan(ctx context.Context, plan Plan, fallback bool
 	reasons := make([]string, 0, len(plan.ReasonCodes))
 	for _, code := range plan.ReasonCodes {
 		if transcode.DecisionReason(code) || code == ReasonDirectPlayFailedReported ||
-			code == ReasonDirectPlayFailureRemembered {
+			code == ReasonDirectPlayFailureRemembered || code == ReasonNetworkDownshift {
 			reasons = append(reasons, code)
 		}
 	}

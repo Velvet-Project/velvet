@@ -1214,46 +1214,48 @@ func (service *Service) probeGenerator(capability Capability, operation hwgraph.
 	return generator
 }
 
-// PlaybackEncodeMode is the encoder mode the playback transcode probe proved
-// on executor's device (selector), for live playback and packaged
-// renditions alike; "" (the encoder's defaults) when that device has no
-// passed probe yet, or for software.
-func (service *Service) PlaybackEncodeMode(executor, selector string) string {
+func (service *Service) playbackDevice(executor, selector string) (Capability, bool) {
 	backend := hwgraph.ForHWAccel(executor)
 	if service.graphs == nil || backend == hwgraph.Software {
-		return ""
+		return Capability{}, false
 	}
 	for _, capability := range service.sensedDevices(service.graphs.base) {
-		if hwgraph.Backend(capability.Backend) != backend || capability.RuntimeSelector != selector {
-			continue
+		if hwgraph.Backend(capability.Backend) == backend && capability.RuntimeSelector == selector {
+			return capability, true
 		}
+	}
+	return Capability{}, false
+}
+
+// PlaybackEncodeMode returns the mode proved by the device's playback transcode probe or an empty string for encoder defaults.
+func (service *Service) PlaybackEncodeMode(executor, selector string) string {
+	if capability, found := service.playbackDevice(executor, selector); found {
 		if result, known := service.graphProbeResult(capability, hwgraph.PlaybackTranscode); known && result.Passed {
 			return result.EncodeMode
 		}
-		return ""
 	}
 	return ""
 }
 
-// CPUDecodePlaybackReady reports whether executor's device (selector) passed
-// its CPU-decode GPU-encode probe (hwgraph.PlaybackEncode) on this build, in
-// the encoder mode playback uses now (PlaybackEncodeMode). Unprobed is not
-// ready: this fallback is never assumed.
+// CPUDecodePlaybackReady reports whether the device passed its CPU-decode GPU-encode probe in the current playback mode.
 func (service *Service) CPUDecodePlaybackReady(executor, selector string) bool {
-	backend := hwgraph.ForHWAccel(executor)
-	if service.graphs == nil || backend == hwgraph.Software {
+	capability, found := service.playbackDevice(executor, selector)
+	if !found {
 		return false
 	}
-	for _, capability := range service.sensedDevices(service.graphs.base) {
-		if hwgraph.Backend(capability.Backend) != backend || capability.RuntimeSelector != selector {
-			continue
-		}
-		result, known := service.graphProbeResult(capability, hwgraph.PlaybackEncode)
-		// A pass counts only in the mode playback encodes in now.
-		return known && result.Passed &&
-			result.EncodeMode == encodeModeID(service.PlaybackEncodeMode(executor, selector))
+	result, known := service.graphProbeResult(capability, hwgraph.PlaybackEncode)
+	return known && result.Passed &&
+		result.EncodeMode == encodeModeID(service.PlaybackEncodeMode(executor, selector))
+}
+
+// PlaybackTranscodeProven reports whether the device passed its H.264 playback transcode probe on this build.
+func (service *Service) PlaybackTranscodeProven(executor, selector string) bool {
+	capability, found := service.playbackDevice(executor, selector)
+	if !found {
+		return false
 	}
-	return false
+	result, known := service.graphProbeResult(capability, hwgraph.PlaybackTranscode)
+	return known && result.Passed
 }
 
 // graphProbeResultFor is the remembered probe of operation's graph encoding codec on capability's device.
@@ -1291,23 +1293,19 @@ func (service *Service) playbackHEVCProbe(ctx context.Context, capability Capabi
 
 // PlaybackHEVCClass reports the HEVC size class proved in the device's current playback mode.
 func (service *Service) PlaybackHEVCClass(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass {
-	backend := hwgraph.ForHWAccel(executor)
-	if service.graphs == nil || backend == hwgraph.Software ||
-		(operation != hwgraph.PlaybackTranscode && operation != hwgraph.PlaybackEncode) {
+	if operation != hwgraph.PlaybackTranscode && operation != hwgraph.PlaybackEncode {
 		return hwgraph.HEVCNone
 	}
-	for _, capability := range service.sensedDevices(service.graphs.base) {
-		if hwgraph.Backend(capability.Backend) != backend || capability.RuntimeSelector != selector {
-			continue
-		}
-		result, known := service.graphProbeResultFor(capability, operation, transcode.CodecHEVC)
-		h264, h264Known := service.graphProbeResult(capability, hwgraph.PlaybackTranscode)
-		if !known || !result.Passed || !h264Known || !h264.Passed || result.EncodeMode != encodeModeID(h264.EncodeMode) {
-			return hwgraph.HEVCNone
-		}
-		return result.HEVCClass
+	capability, found := service.playbackDevice(executor, selector)
+	if !found {
+		return hwgraph.HEVCNone
 	}
-	return hwgraph.HEVCNone
+	result, known := service.graphProbeResultFor(capability, operation, transcode.CodecHEVC)
+	h264, h264Known := service.graphProbeResult(capability, hwgraph.PlaybackTranscode)
+	if !known || !result.Passed || !h264Known || !h264.Passed || result.EncodeMode != encodeModeID(h264.EncodeMode) {
+		return hwgraph.HEVCNone
+	}
+	return result.HEVCClass
 }
 
 // backgroundMayUse reports whether capability's device may run operation's

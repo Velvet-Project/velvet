@@ -131,3 +131,63 @@ func TestClientPolicyAcceptsMacOSDeviceClassAndRoundTrips(t *testing.T) {
 		t.Fatalf("macos device_class did not round-trip: %#v", items)
 	}
 }
+
+func TestClientPolicyTranscodeLimitsDefaultToAutoAndKeepTheLowest(t *testing.T) {
+	ctx := context.Background()
+	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	resolve := func(roles ...string) storage.ClientPolicyRules {
+		t.Helper()
+		policy, err := database.ResolveClientPolicy(ctx, storage.ClientPolicyContext{Environment: "production",
+			Roles: roles, SubjectDigest: storage.SubjectDigest("person"), DeviceClass: "web"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return policy.Rules
+	}
+	rules := resolve()
+	if rules.MaxTranscodeHeight != storage.TranscodeLimitAuto || rules.MaxVRTranscodeWidth != storage.TranscodeLimitAuto ||
+		rules.AutoTranscodeHeight || rules.AutoVRTranscodeWidth {
+		t.Fatalf("default = %#v", rules)
+	}
+	// The installation's own value replaces the Auto default, no limit included.
+	if _, err := database.UpsertClientPolicyScope(ctx, "production", "installation", "default",
+		storage.ClientPolicyPatch{MaxTranscodeHeight: policyInt64Pointer(0), MaxVRTranscodeWidth: policyInt64Pointer(5760)},
+		0); err != nil {
+		t.Fatal(err)
+	}
+	rules = resolve()
+	if rules.MaxTranscodeHeight != 0 || rules.MaxVRTranscodeWidth != 5760 || rules.AutoVRTranscodeWidth {
+		t.Fatalf("installation = %#v", rules)
+	}
+	// An explicit limit is lower than no limit. Auto stays beside an explicit limit.
+	if _, err := database.UpsertClientPolicyScope(ctx, "production", "role", "user",
+		storage.ClientPolicyPatch{MaxTranscodeHeight: policyInt64Pointer(1440),
+			MaxVRTranscodeWidth: policyInt64Pointer(storage.TranscodeLimitAuto)}, 0); err != nil {
+		t.Fatal(err)
+	}
+	rules = resolve("user")
+	if rules.MaxTranscodeHeight != 1440 || rules.AutoTranscodeHeight || rules.MaxVRTranscodeWidth != 5760 ||
+		!rules.AutoVRTranscodeWidth {
+		t.Fatalf("role = %#v", rules)
+	}
+	// The lowest explicit limit wins.
+	if _, err := database.UpsertClientPolicyScope(ctx, "production", "device_class", "web",
+		storage.ClientPolicyPatch{MaxTranscodeHeight: policyInt64Pointer(1080)}, 0); err != nil {
+		t.Fatal(err)
+	}
+	if rules = resolve("user"); rules.MaxTranscodeHeight != 1080 {
+		t.Fatalf("device class = %#v", rules)
+	}
+	// Only the menu values are accepted.
+	for _, patch := range []storage.ClientPolicyPatch{{MaxTranscodeHeight: policyInt64Pointer(720)},
+		{MaxTranscodeHeight: policyInt64Pointer(-2)}, {MaxVRTranscodeWidth: policyInt64Pointer(3000)}} {
+		if _, err := database.UpsertClientPolicyScope(ctx, "production", "role", "guest", patch, 0); !errors.Is(err,
+			storage.ErrInvalidClientPolicy) {
+			t.Fatalf("patch %#v: %v", patch, err)
+		}
+	}
+}

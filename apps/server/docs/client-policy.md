@@ -13,6 +13,15 @@ device class. All matching scopes are combined restrictively:
 - allowed rendition classes use intersection;
 - omitted values inherit from less-specific matching scopes.
 
+Two Client Policy settings apply only to video transcodes:
+
+- `maxTranscodeHeight` limits flat output, including derived 2D, to 1080, 1440, or 2160 pixels high.
+- `maxVRTranscodeWidth` limits immersive VR output to 2880, 4096, 5760, or 8192 pixels wide.
+
+Both default to Auto (`-1`), which is [resolved at plan time](transcoding.md#automatic-version-and-network-downshift).
+Use `0` for no limit. An explicit installation value replaces the built-in Auto default.
+Across matching scopes the lowest resolved limit wins.
+
 The resolved response contains the source scope revisions and a short expiry.
 Clients must fail closed when the policy is absent, malformed, or expired. They
 may cache it only until `expiresAt` and must refresh it at least every five

@@ -45,8 +45,8 @@ func (service *DeliveryService) softwareThreads() int {
 // Flat video and derived 2D eyes (whose geometry the client requested
 // exactly) keep the plan's box; capped is false then.
 func softwareVRFrame(session storage.PlaybackSession, plan transcode.Plan, maxEdge int) (width, height int64, capped bool) {
-	if maxEdge <= 0 || plan.Video.Action != transcode.ActionTranscode || session.ViewMode == string(ViewModeDerived2D) ||
-		!transcode.ImmersivePresentation("", session.Projection, session.StereoLayout) {
+	presentation := storage.Presentation{Projection: session.Projection, StereoLayout: session.StereoLayout}
+	if maxEdge <= 0 || plan.Video.Action != transcode.ActionTranscode || !immersiveOutput(presentation, ViewMode(session.ViewMode)) {
 		return plan.ExpectedWidth, plan.ExpectedHeight, false
 	}
 	edge := float64(maxEdge)

@@ -117,3 +117,31 @@ func TestAdminCanPersistMacOSDeviceClassPolicy(t *testing.T) {
 		t.Fatalf("macos device_class missing from listed scopes: %#v", listed)
 	}
 }
+
+func TestAdminSetsTranscodeLimitsAndTheEffectivePolicyShowsThem(t *testing.T) {
+	database, err := storage.Open(context.Background(), storage.Config{DSN: storagetest.DSN(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	routes := httpapi.NewTestHandler(t, httpapi.Dependencies{ClientPolicies: database, Audit: database,
+		Identity: identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser,
+			Subject: "policy-admin", Roles: []string{"admin"}}}}).Routes()
+	rules := func() map[string]any {
+		t.Helper()
+		effective := performJSONRequest(t, routes, http.MethodGet, "/api/v1/client-policy", nil, http.StatusOK)
+		return effective["rules"].(map[string]any)
+	}
+	if got := rules(); got["maxTranscodeHeight"] != float64(-1) || got["maxVRTranscodeWidth"] != float64(-1) {
+		t.Fatalf("default rules = %#v", got)
+	}
+	performJSONRequest(t, routes, http.MethodPut, "/api/v1/client-policy/scopes/installation/default",
+		map[string]any{"expectedRevision": 0, "policy": map[string]any{"maxTranscodeHeight": 2160,
+			"maxVRTranscodeWidth": 0}}, http.StatusOK)
+	if got := rules(); got["maxTranscodeHeight"] != float64(2160) || got["maxVRTranscodeWidth"] != float64(0) {
+		t.Fatalf("installation rules = %#v", got)
+	}
+	performJSONRequest(t, routes, http.MethodPut, "/api/v1/client-policy/scopes/role/user",
+		map[string]any{"expectedRevision": 0, "policy": map[string]any{"maxTranscodeHeight": 720}},
+		http.StatusBadRequest)
+}

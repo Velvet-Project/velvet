@@ -2739,7 +2739,9 @@ describe('canonical scene workflow', () => {
     );
     const playbackRequest = requests.find((request) => request.url.endsWith('/playback-plans'));
     expect(playbackRequest?.body).not.toContain('path');
-    expect(JSON.parse(playbackRequest?.body || '{}').renditionId).toBe('rendition-1');
+    const playbackBody = JSON.parse(playbackRequest?.body || '{}');
+    expect(playbackBody.renditionId).toBeUndefined();
+    expect(playbackBody.presentationId).toBe('presentation-1');
     expect(requests.some((request) => request.url.includes('/api/playback-intents'))).toBe(false);
   });
 

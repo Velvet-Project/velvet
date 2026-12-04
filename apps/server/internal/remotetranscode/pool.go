@@ -377,48 +377,42 @@ func (pool *Pool) Encoders() []generatedassets.Capability {
 	return encoders
 }
 
-// EncodeMode returns the proven encoder mode for a remote selector, along with
-// whether selector is a remote selector at all.
+// EncodeMode returns the proven encoder mode and whether selector is remote.
 func (pool *Pool) EncodeMode(executor, selector string) (mode string, remote bool) {
-	workerName, local, ok := remotedevice.Split(selector)
-	if !ok {
-		return "", false
-	}
-	wantBackend := hwgraph.ForHWAccel(executor)
-	pool.mu.Lock()
-	defer pool.mu.Unlock()
-	worker, exists := pool.byName[workerName]
-	if !exists || worker.state != workerAccepted {
-		return "", true
-	}
-	for _, device := range worker.caps.Devices {
-		if hwgraph.ForHWAccel(device.Backend) == wantBackend && device.Selector == local {
-			return device.EncodeMode, true
-		}
-	}
-	return "", true
+	device, _, remote := pool.lookupDevice(executor, selector)
+	return device.EncodeMode, remote
 }
 
-// CPUDecodeReady reports whether a remote device passed its CPU-decode
-// GPU-encode probe on the worker, along with whether selector is remote.
+// CPUDecodeReady reports whether the worker's device passed its CPU-decode GPU-encode probe and whether selector is remote.
 func (pool *Pool) CPUDecodeReady(executor, selector string) (ready, remote bool) {
+	device, _, remote := pool.lookupDevice(executor, selector)
+	return device.CPUDecodeReady, remote
+}
+
+// TranscodeProven reports whether an accepted worker lists the device and whether selector is remote.
+func (pool *Pool) TranscodeProven(executor, selector string) (proven, remote bool) {
+	_, proven, remote = pool.lookupDevice(executor, selector)
+	return proven, remote
+}
+
+func (pool *Pool) lookupDevice(executor, selector string) (device DeviceCapability, found, remote bool) {
 	workerName, local, ok := remotedevice.Split(selector)
 	if !ok {
-		return false, false
+		return DeviceCapability{}, false, false
 	}
 	wantBackend := hwgraph.ForHWAccel(executor)
 	pool.mu.Lock()
 	defer pool.mu.Unlock()
 	worker, exists := pool.byName[workerName]
 	if !exists || worker.state != workerAccepted {
-		return false, true
+		return DeviceCapability{}, false, true
 	}
 	for _, device := range worker.caps.Devices {
 		if hwgraph.ForHWAccel(device.Backend) == wantBackend && device.Selector == local {
-			return device.CPUDecodeReady, true
+			return device, true, true
 		}
 	}
-	return false, true
+	return DeviceCapability{}, false, true
 }
 
 // SoftwareWorker chooses the accepted, up worker with capacity and the fewest

@@ -387,3 +387,32 @@ func TestCPUDecodeReadinessFollowsPlaybacksEncoderMode(t *testing.T) {
 		t.Fatal("the CPU-decode graph is not ready after it passed in playback's new mode")
 	}
 }
+
+// Proof is the device's own H.264 playback transcode probe: unprobed, failed or another device's pass is not.
+func TestPlaybackTranscodeProvenFollowsTheDevicesOwnProbe(t *testing.T) {
+	captureWarnings(t)
+	service, _ := newTwoDeviceService(t, Config{})
+	fake := &fakeProber{fail: map[string]bool{"nvidia/playback_transcode": true}}
+	fake.install(t, service)
+	ctx := context.Background()
+	if service.PlaybackTranscodeProven("vaapi", fakeIntel.RuntimeSelector) {
+		t.Fatal("an unprobed device counted as proven")
+	}
+	if !service.graphProbePassed(ctx, fakeIntel, hwgraph.PlaybackTranscode, true) {
+		t.Fatal("the Intel transcode probe failed")
+	}
+	if !service.PlaybackTranscodeProven("vaapi", fakeIntel.RuntimeSelector) {
+		t.Fatal("a passed transcode probe is not proof")
+	}
+	if service.PlaybackTranscodeProven("vaapi", "/dev/dri/renderD129") {
+		t.Fatal("another node counted as proven")
+	}
+	service.graphProbePassed(ctx, fakeNVIDIA, hwgraph.PlaybackTranscode, true)
+	if service.PlaybackTranscodeProven("cuda", fakeNVIDIA.RuntimeSelector) {
+		t.Fatal("a failed transcode probe counted as proven")
+	}
+	if service.PlaybackTranscodeProven("software", "") || (&Service{}).PlaybackTranscodeProven("vaapi",
+		fakeIntel.RuntimeSelector) {
+		t.Fatal("software or a service without probes counted as proven")
+	}
+}

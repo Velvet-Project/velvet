@@ -299,6 +299,7 @@ function acquire(
       (candidate) =>
         candidate.sceneId === sceneId &&
         Date.now() - candidate.created < MAX_REUSE_AGE_MS &&
+        (request.renditionId || !candidate.request.renditionId) &&
         capabilityKey(candidate.request) === capabilityKey(request) &&
         (!candidate.plan || matches(candidate.plan, request))
     ) ?? create(sceneId, request);

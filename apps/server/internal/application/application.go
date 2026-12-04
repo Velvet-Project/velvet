@@ -392,6 +392,8 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	var cpuDecodeReady func(executor, selector string) bool
 	// hevcClass reports each device's proven HEVC size class per playback graph.
 	var hevcClass func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass
+	// transcodeProven reports each device's passed playback transcode probe, for Auto transcode limits.
+	var transcodeProven func(executor, selector string) bool
 	if configuration.FFmpegPath != "" && configuration.GeneratedAssetRoot != "" && configuration.GeneratedAssetTimeout > 0 {
 		generatedAssetService := generatedassets.New(database, generatedassets.Config{FFmpegPath: configuration.FFmpegPath,
 			BackgroundBudget: generatedassets.NewBackgroundBudget(control.BackgroundCPUPercent),
@@ -420,6 +422,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		encodeMode = generatedAssetService.PlaybackEncodeMode
 		cpuDecodeReady = generatedAssetService.CPUDecodePlaybackReady
 		hevcClass = generatedAssetService.PlaybackHEVCClass
+		transcodeProven = generatedAssetService.PlaybackTranscodeProven
 	}
 	// Which FFmpeg is in use: the packaged one or one the operator supplied. Identified
 	// once (it hashes both binaries), logged once at start, and reported on the admin media-devices
@@ -489,6 +492,13 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 			}
 			return false
 		}
+		localTranscodeProven := transcodeProven
+		transcodeProven = func(executor, selector string) bool {
+			if proven, remote := remotePool.TranscodeProven(executor, selector); remote {
+				return proven
+			}
+			return localTranscodeProven != nil && localTranscodeProven(executor, selector)
+		}
 	}
 	playbackPlanner := playback.New(database, playbackCapabilities)
 	playbackStartup := playback.NewStartupTracker()
@@ -499,6 +509,8 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	playbackPlanner.SetHardwareStallBreaker(hardwareStall)
 	playbackPlanner.SetCPUDecodeReady(cpuDecodeReady)
 	playbackPlanner.SetHEVCClass(hevcClass)
+	playbackPlanner.SetTranscodeProven(transcodeProven)
+	playbackPlanner.SetSoftwareVRMaxWidth(configuration.PlaybackSoftwareVRMaxWidth)
 	// Segment requests tell the delivery watchdog which viewers wait at the
 	// live edge, so a paused viewer never counts as a stall.
 	playbackDemand := playback.NewDemandTracker()
@@ -1152,7 +1164,9 @@ func (application *Application) jobRetentionPass(retentionDays int) func(context
 			// Expired direct-play failures and delivery-share records
 			// past their 30 days, whether or not anyone plays.
 			{"expired direct-play failures", application.database.PruneDirectPlayFailures, now},
-			{"playback plan records", application.database.PrunePlaybackPlanRecords, now}}
+			{"playback plan records", application.database.PrunePlaybackPlanRecords, now},
+			// Network caps past their 2 hours.
+			{"expired playback network caps", application.database.PrunePlaybackNetworkCaps, now}}
 		if retentionDays > 0 {
 			prunes = append(prunes,
 				retentionPrune{"finished jobs", application.database.PruneFinishedJobs, before},

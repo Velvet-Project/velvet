@@ -34,6 +34,7 @@ describe('usePlaybackWarmIntent player prefetch', () => {
     vi.useFakeTimers();
     mocks.prefetchPlaybackPlayer.mockClear();
     mocks.getCanonicalScene.mockReset().mockRejectedValue(new Error('offline'));
+    mocks.warmPlaybackSession.mockClear();
   });
 
   afterEach(() => {
@@ -65,5 +66,42 @@ describe('usePlaybackWarmIntent player prefetch', () => {
     });
 
     expect(mocks.prefetchPlaybackPlayer).not.toHaveBeenCalled();
+  });
+
+  it('warms the chosen presentation with Auto version selection', async () => {
+    mocks.getCanonicalScene.mockResolvedValue({
+      editions: [
+        {
+          id: 'edition',
+          presentations: [
+            {
+              id: 'presentation',
+              kind: 'flat',
+              projection: 'rectilinear',
+              renditions: [
+                {
+                  id: 'default-rendition',
+                  width: 1920,
+                  height: 1080,
+                  videoCodec: 'h264',
+                  availability: [{ available: true }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const { result } = renderWarmIntent();
+
+    act(() => result.current.onMouseEnter());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+
+    const [sceneId, request] = mocks.warmPlaybackSession.mock.calls[0] ?? [];
+    expect(sceneId).toBe('scene-1');
+    expect(request).toMatchObject({ editionId: 'edition', presentationId: 'presentation' });
+    expect(request.renditionId).toBeUndefined();
   });
 });

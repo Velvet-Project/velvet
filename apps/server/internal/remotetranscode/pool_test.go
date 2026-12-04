@@ -154,7 +154,7 @@ func TestPoolAcceptanceRejectionEncodersCapacityAndRecovery(t *testing.T) {
 		t.Fatalf("encoder[1] = %+v", encoders[1])
 	}
 
-	// 3. EncodeMode and CPUDecodeReady lookups.
+	// 3. Encoder mode and playback probe lookups.
 	if mode, remote := pool.EncodeMode("qsv", "remote:gpu1:/dev/dri/renderD128"); !remote || mode != "low_power_on" {
 		t.Fatalf("EncodeMode(qsv remote) = (%q, %v), want (low_power_on, true)", mode, remote)
 	}
@@ -163,6 +163,15 @@ func TestPoolAcceptanceRejectionEncodersCapacityAndRecovery(t *testing.T) {
 	}
 	if ready, remote := pool.CPUDecodeReady("vaapi", "remote:gpu1:/dev/dri/renderD128"); !remote || ready {
 		t.Fatalf("CPUDecodeReady(vaapi remote) = (%v, %v), want (false, true)", ready, remote)
+	}
+	if proven, remote := pool.TranscodeProven("qsv", "remote:gpu1:/dev/dri/renderD128"); !remote || !proven {
+		t.Fatalf("TranscodeProven(qsv remote) = (%v, %v), want (true, true)", proven, remote)
+	}
+	if proven, remote := pool.TranscodeProven("qsv", "remote:gpu1:/dev/dri/renderD129"); !remote || proven {
+		t.Fatalf("TranscodeProven(unknown remote) = (%v, %v), want (false, true)", proven, remote)
+	}
+	if proven, remote := pool.TranscodeProven("vaapi", "/dev/dri/renderD128"); remote || proven {
+		t.Fatalf("TranscodeProven(local) = (%v, %v), want (false, false)", proven, remote)
 	}
 	if mode, remote := pool.EncodeMode("vaapi", "/dev/dri/renderD128"); remote || mode != "" {
 		t.Fatalf("EncodeMode(local) = (%q, %v), want (\"\", false)", mode, remote)

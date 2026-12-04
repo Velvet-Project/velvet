@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -20,6 +21,15 @@ var (
 )
 
 const ClientPolicyCacheTTL = 5 * time.Minute
+
+// TranscodeLimitAuto is the stored value of an Auto transcode limit, resolved at plan time.
+const TranscodeLimitAuto int64 = -1
+
+// The transcode limit values the admin menus offer.
+var (
+	transcodeHeightValues  = []int64{TranscodeLimitAuto, 0, 1080, 1440, 2160}
+	vrTranscodeWidthValues = []int64{TranscodeLimitAuto, 0, 2880, 4096, 5760, 8192}
+)
 
 type ClientPolicyRules struct {
 	ImagesAllowed             bool     `json:"imagesAllowed"`
@@ -40,6 +50,10 @@ type ClientPolicyRules struct {
 	MaxPlaybackWidth          int64    `json:"maxPlaybackWidth"`
 	MaxPlaybackHeight         int64    `json:"maxPlaybackHeight"`
 	MaxPlaybackBitrate        int64    `json:"maxPlaybackBitrate"`
+	MaxTranscodeHeight        int64    `json:"maxTranscodeHeight"`  // Flat conversion output limit, with -1 for Auto and 0 for no limit.
+	MaxVRTranscodeWidth       int64    `json:"maxVRTranscodeWidth"` // VR conversion output limit, with -1 for Auto and 0 for no limit.
+	AutoTranscodeHeight       bool     `json:"-"`                   // Auto also applies beside the explicit flat limit.
+	AutoVRTranscodeWidth      bool     `json:"-"`                   // Auto also applies beside the explicit VR limit.
 	AllowedRenditionClasses   []string `json:"allowedRenditionClasses"`
 }
 
@@ -62,6 +76,8 @@ type ClientPolicyPatch struct {
 	MaxPlaybackWidth          *int64    `json:"maxPlaybackWidth,omitempty"`
 	MaxPlaybackHeight         *int64    `json:"maxPlaybackHeight,omitempty"`
 	MaxPlaybackBitrate        *int64    `json:"maxPlaybackBitrate,omitempty"`
+	MaxTranscodeHeight        *int64    `json:"maxTranscodeHeight,omitempty"`
+	MaxVRTranscodeWidth       *int64    `json:"maxVRTranscodeWidth,omitempty"`
 	AllowedRenditionClasses   *[]string `json:"allowedRenditionClasses,omitempty"`
 }
 
@@ -108,6 +124,8 @@ func DefaultClientPolicy(environment string, now time.Time) EffectiveClientPolic
 			MaxDownloadItems: 100, MaxDownloadBytes: 100 << 30,
 			DownloadRetentionHours: 720, MaxPlaybackWidth: 32768, MaxPlaybackHeight: 32768,
 			MaxPlaybackBitrate:      1_000_000_000_000,
+			MaxTranscodeHeight:      TranscodeLimitAuto,
+			MaxVRTranscodeWidth:     TranscodeLimitAuto,
 			AllowedRenditionClasses: []string{"stream", "original", "offline"},
 		}}
 }
@@ -254,6 +272,9 @@ func (database *Database) ResolveClientPolicy(ctx context.Context, input ClientP
 		return matches[i].scope.ID < matches[j].scope.ID
 	})
 	for _, match := range matches {
+		if match.scope.Kind == "installation" {
+			seedTranscodeLimits(&policy.Rules, match.scope.Patch)
+		}
 		applyClientPolicyPatch(&policy.Rules, match.scope.Patch)
 		policy.AppliedScopes = append(policy.AppliedScopes, match.scope.Kind+":"+match.scope.ID)
 		if match.scope.Revision > policy.Revision {
@@ -365,6 +386,8 @@ func applyClientPolicyPatch(rules *ClientPolicyRules, patch ClientPolicyPatch) {
 	min(&rules.MaxPlaybackWidth, patch.MaxPlaybackWidth)
 	min(&rules.MaxPlaybackHeight, patch.MaxPlaybackHeight)
 	min(&rules.MaxPlaybackBitrate, patch.MaxPlaybackBitrate)
+	mergeTranscodeLimit(&rules.MaxTranscodeHeight, &rules.AutoTranscodeHeight, patch.MaxTranscodeHeight)
+	mergeTranscodeLimit(&rules.MaxVRTranscodeWidth, &rules.AutoVRTranscodeWidth, patch.MaxVRTranscodeWidth)
 	if patch.AllowedRenditionClasses != nil {
 		allowed := map[string]bool{}
 		for _, value := range *patch.AllowedRenditionClasses {
@@ -380,6 +403,35 @@ func applyClientPolicyPatch(rules *ClientPolicyRules, patch ClientPolicyPatch) {
 	}
 }
 
+// seedTranscodeLimits starts from the installation's own transcode limits because Auto is its default.
+func seedTranscodeLimits(rules *ClientPolicyRules, patch ClientPolicyPatch) {
+	if patch.MaxTranscodeHeight != nil {
+		rules.MaxTranscodeHeight, rules.AutoTranscodeHeight = *patch.MaxTranscodeHeight, false
+	}
+	if patch.MaxVRTranscodeWidth != nil {
+		rules.MaxVRTranscodeWidth, rules.AutoVRTranscodeWidth = *patch.MaxVRTranscodeWidth, false
+	}
+}
+
+// mergeTranscodeLimit keeps the lowest explicit limit, ignores no limit, and preserves Auto alongside an explicit limit.
+func mergeTranscodeLimit(current *int64, auto *bool, next *int64) {
+	if next == nil || *next == 0 {
+		return
+	}
+	switch value := *next; {
+	case value == TranscodeLimitAuto:
+		if *current > 0 {
+			*auto = true
+		} else {
+			*current = TranscodeLimitAuto
+		}
+	case *current == TranscodeLimitAuto:
+		*current, *auto = value, true
+	case *current == 0 || value < *current:
+		*current = value
+	}
+}
+
 func validateClientPolicyPatch(patch ClientPolicyPatch) error {
 	if patch.ImagesAllowed == nil && patch.GalleriesAllowed == nil && patch.OriginalMediaAllowed == nil &&
 		patch.DownloadsAllowed == nil && patch.OfflineStorageAllowed == nil && patch.CastingAllowed == nil &&
@@ -387,7 +439,8 @@ func validateClientPolicyPatch(patch ClientPolicyPatch) error {
 		patch.PassthroughAllowed == nil && patch.MixedRealityAllowed == nil && patch.SpatialSensingAllowed == nil &&
 		patch.InteractiveDevicesAllowed == nil && patch.MaxDownloadItems == nil && patch.MaxDownloadBytes == nil &&
 		patch.DownloadRetentionHours == nil && patch.MaxPlaybackWidth == nil && patch.MaxPlaybackHeight == nil &&
-		patch.MaxPlaybackBitrate == nil && patch.AllowedRenditionClasses == nil {
+		patch.MaxPlaybackBitrate == nil && patch.MaxTranscodeHeight == nil && patch.MaxVRTranscodeWidth == nil &&
+		patch.AllowedRenditionClasses == nil {
 		return ErrInvalidClientPolicy
 	}
 	for _, value := range []*int64{patch.MaxDownloadItems, patch.MaxDownloadBytes, patch.DownloadRetentionHours,
@@ -416,6 +469,10 @@ func validateClientPolicyPatch(patch ClientPolicyPatch) error {
 			}
 			seen[value] = true
 		}
+	}
+	if (patch.MaxTranscodeHeight != nil && !slices.Contains(transcodeHeightValues, *patch.MaxTranscodeHeight)) ||
+		(patch.MaxVRTranscodeWidth != nil && !slices.Contains(vrTranscodeWidthValues, *patch.MaxVRTranscodeWidth)) {
+		return ErrInvalidClientPolicy
 	}
 	return nil
 }

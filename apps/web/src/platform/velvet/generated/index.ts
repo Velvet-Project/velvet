@@ -1947,6 +1947,8 @@ export type {
   PlaybackDirectPlayFailed,
   PlaybackExecutorPlan,
   PlaybackFallback,
+  PlaybackNetworkCap,
+  PlaybackNetworkShift,
   PlaybackPlan,
   PlaybackPlanRequest,
   PlaybackPresentation,

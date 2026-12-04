@@ -11,6 +11,9 @@ import type { PlaybackPlan } from '../platform/velvet/canonicalScenesSdk';
 import type { VRProjectionMode } from '../utils/vrProjection';
 import { chaptersVtt, type Chapter } from '../utils/chapters';
 import { useCanonicalPlaybackSource } from '../hooks/useCanonicalPlaybackSource';
+import { useNetworkQuality } from '../hooks/useNetworkQuality';
+import type { NetworkShiftAction } from '../modules/playback/networkShift';
+import { planStreamBitrate } from '../platform/velvet/networkThroughput';
 import type {
   DirectPlayFailureReason,
   PlaybackProbeSource,
@@ -37,6 +40,8 @@ interface CanonicalPlaybackPlayerProps {
   editionId: string;
   presentationId: string;
   renditionId: string;
+  /** The viewer picked this version by hand; otherwise the server picks it (Auto). */
+  versionPinned?: boolean;
   title: string;
   poster?: string;
   posterContent?: React.ReactNode;
@@ -98,6 +103,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
   editionId,
   presentationId,
   renditionId,
+  versionPinned = false,
   title,
   poster,
   posterContent,
@@ -149,7 +155,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
     sceneId,
     editionId,
     presentationId,
-    renditionId,
+    renditionId: versionPinned ? renditionId : undefined,
     enabled: isActivated,
     probeSource,
     // A transcoded stream starts at the resume position instead of re-encoding from 0.
@@ -181,6 +187,33 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
     },
     [reportDirectPlayFailure]
   );
+  const [networkMedia, setNetworkMedia] = useState<{
+    video: HTMLVideoElement;
+    hlsBandwidth?: () => number | undefined;
+  } | null>(null);
+  const handleNetworkMediaChange = useCallback(
+    (video: HTMLVideoElement | null, hlsBandwidth?: () => number | undefined) => {
+      setNetworkMedia(video ? { video, hlsBandwidth } : null);
+    },
+    []
+  );
+  const handleNetworkShift = (action: NetworkShiftAction, measuredKbps?: number) => {
+    // A network shift briefly reloads the player at the viewer's position.
+    const position = networkMedia?.video.currentTime ?? resume.current.position;
+    if (canonicalPlayback.shiftNetwork(action, position, measuredKbps)) {
+      const target = { renditionId, position };
+      resume.current = target;
+      setResumeTarget(target);
+    }
+  };
+  useNetworkQuality(networkMedia?.video ?? null, {
+    enabled: Boolean(plan),
+    canStepUp: canonicalPlayback.canStepUp,
+    bitrate: planStreamBitrate(plan),
+    hlsBandwidth: networkMedia?.hlsBandwidth,
+    onDown: (measuredKbps) => handleNetworkShift('down', measuredKbps),
+    onUp: () => handleNetworkShift('up'),
+  });
   const retrySource = useCallback(() => {
     // Freeze the initial seek target between retries. Routine parent renders on
     // timeupdate must not restart the player's source/lifecycle effect.
@@ -368,6 +401,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
       }
     >
       <VidstackVideoPlayer
+        key={plan.sessionId}
         src={plan.masterManifestUrl}
         sessionId={plan.sessionId}
         poster={poster}
@@ -430,6 +464,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
         offerPlayConverted={canonicalPlayback.watchDirectPlay}
         offerColorFix={canonicalPlayback.offerColorFix}
         onPlayConverted={handleDirectPlayFailure}
+        onNetworkMediaChange={handleNetworkMediaChange}
         loopRequest={loopRequest}
         onSaveLoop={onSaveLoop}
       />

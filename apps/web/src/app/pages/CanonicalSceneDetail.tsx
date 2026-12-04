@@ -19,6 +19,7 @@ import { useSurface } from '../context/SurfaceProvider';
 import { useAppLocale } from '../../i18n/LinguiAppProvider';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import CanonicalPlaybackPlayer from '../../components/CanonicalPlaybackPlayer';
+import { AUTO_VERSION } from '../../components/SceneVersionMenu';
 import BackLink from '../../components/BackLink';
 import { useBackOriginTitle } from '../../platform/router/backOriginTitles';
 import ExternalPlaybackActions from '../../components/ExternalPlaybackActions';
@@ -878,7 +879,8 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const isAdmin = hasAdminAccess(user);
   const canDownloadMedia = hasMediaDownloadAccess(user);
   const queryClient = useQueryClient();
-  const [selectedRenditionId, setSelectedRenditionId] = useState('');
+  // Auto until the viewer picks a version by hand; a new scene starts on Auto again.
+  const [versionPin, setVersionPin] = useState<{ sceneId: string; renditionId: string }>();
   // Read only when Edit opens; timeupdate fires several times a second and must not re-render.
   const playbackPositionRef = useRef<{ renditionId: string; timestampMs: number }>(undefined);
   // The Resolution row opens the version picker inside this frame. It is also the player's slot,
@@ -899,6 +901,8 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
     enabled: Boolean(requestedId) && !routeIdIsCanonical,
   });
   const sceneId = routeIdIsCanonical ? requestedId : identityQuery.data || '';
+  const selectedRenditionId = versionPin?.sceneId === sceneId ? versionPin.renditionId : undefined;
+  useEffect(() => setVersionPin(undefined), [sceneId]);
   const sceneQuery = useQuery({
     ...canonicalSceneQueryOptions(sceneId),
     enabled: Boolean(sceneId),
@@ -1034,7 +1038,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const playbackPreference = surfaceMode === 'vr' ? 'immersive' : 'flat';
   const selectedPlayback = selectCanonicalPlayback(
     playbackOptions,
-    selectedRenditionId || undefined,
+    selectedRenditionId,
     playbackPreference
   );
   // An opened scene whose timeline or hover preview (flat or VR) is still being generated asks for
@@ -1063,18 +1067,17 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const versionChoices = playbackOptions.filter((option) =>
     option.rendition.availability.some((location) => location.available)
   );
-  const versionOptions = versionChoices.map((option, index) => ({
-    label: `${option.rendition.label} · ${option.edition.name} · ${presentationLabel(option.presentation.kind, option.presentation.projection)}`,
-    value: index,
-  }));
-  const activeVersionIndex = versionChoices.findIndex(
-    (option) => option.rendition.id === selectedPlayback?.rendition.id
-  );
-  useEffect(() => {
-    if (selectedPlayback && selectedPlayback.rendition.id !== selectedRenditionId) {
-      setSelectedRenditionId(selectedPlayback.rendition.id);
-    }
-  }, [selectedPlayback, selectedRenditionId]);
+  const versionOptions = [
+    { label: t`Auto`, value: AUTO_VERSION, auto: true },
+    ...versionChoices.map((option, index) => ({
+      label: `${option.rendition.label} · ${option.edition.name} · ${presentationLabel(option.presentation.kind, option.presentation.projection)}`,
+      value: index,
+    })),
+  ];
+  const activeVersionIndex = selectedRenditionId
+    ? versionChoices.findIndex((option) => option.rendition.id === selectedRenditionId)
+    : AUTO_VERSION;
+  const versionPinned = activeVersionIndex >= 0;
   const selectedPlaybackRenditionId = selectedPlayback?.rendition.id;
   // The player's video element, from its onReady, so position chips can seek it, and a
   // jump chosen before the player is ready.
@@ -1148,7 +1151,9 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
       ? {
           sceneId: sceneQuery.data.id,
           libraryId: sceneQuery.data.library.id,
-          renditionId: selectedPlayback.rendition.id,
+          editionId: selectedPlayback.edition.id,
+          presentationId: selectedPlayback.presentation.id,
+          renditionId: versionPinned ? selectedPlayback.rendition.id : undefined,
           title: sceneQuery.data.title,
           poster: scenePoster,
           duration: selectedPlayback.rendition.durationMs / 1000,
@@ -1577,7 +1582,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
               }}
             >
               <CanonicalPlaybackPlayer
-                key={`${selectedPlayback.rendition.id}:${resumeAccountEpoch}`}
+                key={`${selectedPlayback.rendition.id}:${versionPinned ? 'pinned' : 'auto'}:${resumeAccountEpoch}`}
                 sceneId={scene.id}
                 libraryId={scene.library.id}
                 keepSavedResume={keepSavedResume}
@@ -1586,6 +1591,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                 editionId={selectedPlayback.edition.id}
                 presentationId={selectedPlayback.presentation.id}
                 renditionId={selectedPlayback.rendition.id}
+                versionPinned={versionPinned}
                 probeSource={selectedPlayback}
                 useVRViewer={sceneUsesEquirectangularViewer(playbackOptions, selectedPlayback)}
                 title={`${scene.title} — ${selectedPlayback.rendition.label}`}
@@ -1625,13 +1631,17 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                 interactiveDevicesAllowed={clientPolicy.interactiveDevicesAllowed}
                 vttPath={readySeekThumbnailUrl(selectedPlayback.rendition.seekAssets)}
                 prominent
-                versionOptions={versionOptions.length > 1 ? versionOptions : undefined}
-                activeVersionIndex={activeVersionIndex >= 0 ? activeVersionIndex : 0}
+                versionOptions={versionChoices.length > 1 ? versionOptions : undefined}
+                activeVersionIndex={activeVersionIndex}
                 onSelectVersion={(index) => {
+                  miniPlayerHandoff.discardHandoff();
+                  if (index === AUTO_VERSION) {
+                    setVersionPin(undefined);
+                    return;
+                  }
                   const choice = versionChoices[index];
                   if (!choice) return;
-                  miniPlayerHandoff.discardHandoff();
-                  setSelectedRenditionId(choice.rendition.id);
+                  setVersionPin({ sceneId, renditionId: choice.rendition.id });
                 }}
                 chapters={scenePlayback.chapters}
                 initialPosition={routeLoop ? routeLoop.startSeconds : scenePlayback.startSeconds}
@@ -1784,7 +1794,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
               <div className="min-w-0 space-y-6">
                 <SceneSpecGrid
                   specs={sceneSpecs}
-                  onChooseVersion={versionOptions.length > 1 ? chooseVersionStable : undefined}
+                  onChooseVersion={versionChoices.length > 1 ? chooseVersionStable : undefined}
                 />
                 <SceneFeatureBadges
                   interactive={showInteractiveBadge}

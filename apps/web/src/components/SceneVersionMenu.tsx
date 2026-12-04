@@ -3,14 +3,21 @@ import { RectangleStackIcon } from '@heroicons/react/24/outline';
 
 import { t } from '@lingui/core/macro';
 
+/** The Auto entry's value: the server picks the version. */
+export const AUTO_VERSION = -2;
+
 export interface SceneVersionOption {
   label: string;
   value: number;
+  /** The Auto entry; its label shows the current quality. */
+  auto?: boolean;
 }
 
 interface SceneVersionMenuProps {
   files: SceneVersionOption[];
   activeFileIndex: number;
+  /** The quality playing now, shown on the Auto entry. */
+  autoQuality?: string;
   onSelectVersion: (index: number) => void;
   className?: string;
 }
@@ -32,6 +39,7 @@ const getVersionDisplayParts = (label: string) => {
 const SceneVersionMenu: React.FC<SceneVersionMenuProps> = ({
   files,
   activeFileIndex,
+  autoQuality,
   onSelectVersion,
   className = '',
 }) => {
@@ -39,8 +47,11 @@ const SceneVersionMenu: React.FC<SceneVersionMenuProps> = ({
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
 
-  const activeFile = files.find((file) => file.value === activeFileIndex) || files[0];
-  const activeVersion = getVersionDisplayParts(activeFile.label);
+  const optionLabel = (file: SceneVersionOption) =>
+    file.auto ? (autoQuality ? t`Auto · ${autoQuality}` : t`Auto`) : file.label;
+  const activeFile = files.find((file) => file.value === activeFileIndex);
+  const activeLabel = activeFile ? optionLabel(activeFile) : '';
+  const activeVersion = getVersionDisplayParts(activeLabel);
 
   useEffect(() => {
     if (!isOpen) {
@@ -80,7 +91,7 @@ const SceneVersionMenu: React.FC<SceneVersionMenuProps> = ({
     >
       <button
         type="button"
-        aria-label={`Version: ${activeFile.label}`}
+        aria-label={activeLabel ? `Version: ${activeLabel}` : t`Version`}
         data-scene-version-trigger=""
         aria-haspopup="listbox"
         aria-expanded={isOpen}
@@ -128,7 +139,7 @@ const SceneVersionMenu: React.FC<SceneVersionMenuProps> = ({
                       : 'text-pearl-200 hover:bg-white/10 hover:text-pearl-50'
                   }`}
                 >
-                  <span className="min-w-0 truncate">{file.label}</span>
+                  <span className="min-w-0 truncate">{optionLabel(file)}</span>
                   {isActive ? (
                     <span className="rounded-md bg-white/15 px-2 py-0.5 text-xs font-semibold text-pearl-100">
                       {t`Playing`}

@@ -627,6 +627,8 @@ interface BrowserPlaybackOptions {
   failedRenditionId?: string;
   /** Where the viewer starts (resume, restart or seek), in ms; a transcode starts there. */
   startPositionMs?: number;
+  /** A buffering report or step-up ask about the session playing now. */
+  network?: PlaybackPlanRequest['network'];
 }
 
 // Every non-flat posture is shown through the WebGL viewer's one texture.
@@ -713,6 +715,7 @@ export const browserPlaybackRequest = (
     ...(renditionId ? { renditionId } : {}),
     ...(installationId ? { installationId } : {}),
     ...(directPlayFailed ? { directPlayFailed } : {}),
+    ...(options.network ? { network: options.network } : {}),
     ...(startPositionMs && startPositionMs > 0
       ? { startPositionMs: Math.floor(startPositionMs) }
       : {}),

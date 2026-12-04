@@ -26,6 +26,28 @@ under `api/baselines/`, the script's default moves to it, and the file's lines a
 
 ### Contract notes
 
+**Automatic version and network downshift**. Additive; no break is acknowledged. Adopt this contract in the next native build.
+
+- Send `renditionId` only when the viewer pins a version. Omit it for automatic selection.
+- Send `PlaybackPlanRequest.network` (`PlaybackNetworkShift`) as `{action, fromSessionId, measuredKbps?}`
+  with `startPositionMs` set to the current position. The action is `down` or `up`. Use the caller's
+  live session for the same scene and keep it open until the new plan arrives. End it and briefly
+  reload the player at the same position. For `down`, include measured throughput in integer kbit/s
+  when available.
+- Send `down` after 3 mid-play waits within 2 minutes or 8 seconds of waiting within 1 minute.
+  Exclude startup, seeks, and pauses. Stop requesting `down` once it returns a cap at or above
+  the previous cap.
+- `PlaybackPlan.networkCap` (`PlaybackNetworkCap`) is `{bitrate, canStepUp}`, with bitrate in
+  bits/s. The field is absent on uncapped plans. With an `installationId`, new streaming plans
+  start at the stored device cap for up to 2 hours after the last `down`.
+- Send `up` after 10 minutes of playing time without buffering when `canStepUp` is true.
+  The server doubles the cap and removes it when it reaches the uncapped plan's bitrate. A counted
+  wait within 2 minutes of requesting `up` triggers an immediate `down` and locks out further
+  step-ups for that playback, including across player reloads.
+- Accept the new reasons `transcode_resolution_limited` and `network_downshift`. Decoders for
+  `ClientPolicyRules` and `ClientPolicyPatch` must accept `maxTranscodeHeight` and
+  `maxVRTranscodeWidth` (`-1` for Auto, `0` for no limit).
+
 **Library-change webhook**. Additive; no break is acknowledged.
 
 - `receiveLibraryChangeWebhook` (`POST /api/v1/libraries/{libraryId}/webhooks/library-change`) takes

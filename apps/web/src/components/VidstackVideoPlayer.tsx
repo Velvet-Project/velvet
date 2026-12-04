@@ -43,6 +43,7 @@ import { playbackSessionIdFromSource } from '../modules/playback/playbackLifecyc
 import LoadErrorState from './LoadErrorState';
 import PlayerLoadingOverlay from './PlayerLoadingOverlay';
 import { playbackFailureMessage } from '../modules/playback/loadingStage';
+import { qualityLabel } from '../modules/playback/qualityLabel';
 import SceneVersionMenu, { type SceneVersionOption } from './SceneVersionMenu';
 import {
   createPlaybackTrustRuntime,
@@ -68,6 +69,8 @@ import { useSeekThumbnailVtt } from '../hooks/useSeekThumbnailVtt';
 import { playerThumbnailEye } from '../platform/velvet/stereoEye';
 import { useIsVRHeadset } from '../modules/webxr/hooks/useVRHeadsetDetection';
 import { useDirectPlayWatchdog } from '../hooks/useDirectPlayWatchdog';
+import { useNetworkQuality } from '../hooks/useNetworkQuality';
+import { planStreamBitrate } from '../platform/velvet/networkThroughput';
 import PlayConvertedMenuItem from './PlayConvertedMenuItem';
 import type { DirectPlayFailureReason } from '../platform/velvet/browserPlayback';
 import { hlsStartPosition } from '../utils/hlsStartPosition';
@@ -176,6 +179,8 @@ interface VidstackVideoPlayerProps {
   keepSavedResume?: boolean;
   coreResumeProtection?: CoreResumeProtection;
   resumeAccountEpoch?: number;
+  editionId?: string;
+  presentationId?: string;
   renditionId?: string;
   vttPath?: string;
   /**
@@ -214,6 +219,11 @@ interface VidstackVideoPlayerProps {
   /** Also offer "Colors look wrong? Play converted" (HDR sent as is). */
   offerColorFix?: boolean;
   onPlayConverted?: (reason: DirectPlayFailureReason) => void;
+  /** Gives the plan owner the current element and, for HLS, access to the bandwidth estimate. */
+  onNetworkMediaChange?: (
+    video: HTMLVideoElement | null,
+    hlsBandwidth?: () => number | undefined
+  ) => void;
   /**
    * A range to loop from outside, a saved clip: the A-B loop starts as it, and takes
    * it again whenever its key changes. The caller seeks to it.
@@ -299,6 +309,8 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   keepSavedResume = false,
   coreResumeProtection: handedOffResumeProtection,
   resumeAccountEpoch,
+  editionId,
+  presentationId,
   renditionId,
   vttPath,
   presentation,
@@ -324,6 +336,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   offerPlayConverted = false,
   offerColorFix = false,
   onPlayConverted,
+  onNetworkMediaChange,
   loopRequest,
   onSaveLoop,
 }) => {
@@ -392,6 +405,20 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     setABLoopEnd(loopRequest.endSeconds);
   }, [loopRequest]);
   const [projectionVideo, setProjectionVideo] = useState<HTMLVideoElement | null>(null);
+  // The decoded frame names the quality Auto is playing.
+  const [decodedFrame, setDecodedFrame] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const video = projectionVideo;
+    if (!video) return;
+    const update = () => setDecodedFrame({ width: video.videoWidth, height: video.videoHeight });
+    update();
+    video.addEventListener('resize', update);
+    video.addEventListener('loadedmetadata', update);
+    return () => {
+      video.removeEventListener('resize', update);
+      video.removeEventListener('loadedmetadata', update);
+    };
+  }, [projectionVideo]);
   const [isVRProjectionActive, setIsVRProjectionActive] = useState(
     () => startInVRView && Boolean(vrProjection)
   );
@@ -410,12 +437,19 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   }, [abLoopEnd, abLoopStart]);
   const canonicalPlayback = useCanonicalPlaybackSource({
     sceneId,
+    editionId,
+    presentationId,
     renditionId,
     startPosition: initialPosition,
     // The player owns its source only as the mini-player (the page player passes its source).
     consumer: 'mini',
   });
   const effectiveSource = sceneId ? canonicalPlayback.source || '' : src;
+  const mediaSource = inferVidstackSource(effectiveSource);
+  const isHlsSource =
+    typeof mediaSource === 'object' &&
+    'type' in mediaSource &&
+    mediaSource.type === 'application/vnd.apple.mpegurl';
   // The seek thumbnail track is the played rendition's own, so the played presentation is its
   // layout. A VR device shows both eyes.
   const vrDevice = useIsVRHeadset();
@@ -440,6 +474,31 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   useDirectPlayWatchdog(projectionVideo, {
     enabled: watchingDirectPlay,
     onFailure: reportDirectPlayFailure,
+  });
+  const readHlsBandwidth = useCallback(() => {
+    const provider = mediaPlayerRef.current?.provider ?? null;
+    if (!isHLSProvider(provider) || provider.currentSrc?.src !== effectiveSource) return;
+    const hls = provider.instance;
+    if (hls && hls.media === projectionVideo) return hls.bandwidthEstimate;
+  }, [effectiveSource, projectionVideo]);
+  const hlsBandwidth = isHlsSource ? readHlsBandwidth : undefined;
+  useEffect(() => {
+    if (!onNetworkMediaChange || !projectionVideo) return;
+    onNetworkMediaChange(projectionVideo, hlsBandwidth);
+    return () => onNetworkMediaChange(null);
+  }, [hlsBandwidth, onNetworkMediaChange, projectionVideo]);
+  useNetworkQuality(projectionVideo, {
+    enabled: ownsPlan && Boolean(canonicalPlayback.plan),
+    canStepUp: canonicalPlayback.canStepUp,
+    bitrate: planStreamBitrate(canonicalPlayback.plan),
+    hlsBandwidth,
+    onDown: (measuredKbps) =>
+      canonicalPlayback.shiftNetwork(
+        'down',
+        videoElementRef.current?.currentTime ?? 0,
+        measuredKbps
+      ),
+    onUp: () => canonicalPlayback.shiftNetwork('up', videoElementRef.current?.currentTime ?? 0),
   });
   // The manual escape hatches: the caller's when it resolved the plan,
   // otherwise this player's own plan (the mini player).
@@ -589,7 +648,6 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       stop();
     };
   }, [projectionVideo, vrProjection, effectiveSource]);
-  const mediaSource = inferVidstackSource(effectiveSource);
   const interactive = useTimedActionPlugin(
     projectionVideo,
     effectiveSource,
@@ -1401,6 +1459,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       <SceneVersionMenu
         files={versionOptions}
         activeFileIndex={activeVersionIndex}
+        autoQuality={qualityLabel(decodedFrame.width, decodedFrame.height, Boolean(vrProjection))}
         onSelectVersion={onSelectVersion}
       />
     ) : undefined;

@@ -67,6 +67,7 @@ type Service struct {
 	startup      *StartupTracker
 	directPlay   DirectPlayMemory
 	plans        PlanRecorder
+	networkCaps  NetworkCapMemory
 
 	dolbyVision *dolbyVisionReads
 	// stall is the process's hardware stall breaker: while it is open a new
@@ -77,6 +78,10 @@ type Service struct {
 	cpuDecodeReady func(executor, selector string) bool
 	// hevcClass reports the HEVC size class each device proved for each playback graph.
 	hevcClass func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass
+	// transcodeProven reports which GPUs passed their playback transcode probe.
+	transcodeProven func(executor, selector string) bool
+	// softwareVRMaxWidth sets the software VR width for Auto.
+	softwareVRMaxWidth int64
 	// vod plans transcodes for on-demand delivery (vod.go).
 	vod bool
 }
@@ -115,8 +120,12 @@ type ClientCapabilities struct {
 	// Policy limits come from the effective server policy, kept apart from
 	// the client's own so a plan can say which side limited it.
 	PolicyMaxWidth, PolicyMaxHeight, PolicyMaxBitrate int64
-	AllowRemux, AllowTranscode                        bool
-	hevcClass                                         hwgraph.HEVCClass
+	// The Auto flags apply Auto alongside an explicit transcode limit.
+	PolicyMaxTranscodeHeight, PolicyMaxVRTranscodeWidth   int64
+	PolicyTranscodeHeightAuto, PolicyVRTranscodeWidthAuto bool
+	transcodeWidth, transcodeHeight                       int64
+	AllowRemux, AllowTranscode                            bool
+	hevcClass                                             hwgraph.HEVCClass
 }
 
 const (
@@ -162,12 +171,16 @@ type Request struct {
 	// nothing.
 	DeviceKey        string
 	DirectPlayFailed *DirectPlayFailure
+	// Network is a buffering report or a step-up request about the current session.
+	Network *NetworkShift
 	// StartPositionMS asks a session to start there.
 	StartPositionMS int64
 	// DownloadLifetime, when set, makes the session a device download's
 	// package: it lives this long and is left out of streaming metrics.
 	DownloadLifetime time.Duration
 	hevc             hevcOutput
+	limits           transcodeLimits
+	networkLimits    transcodeLimits
 }
 
 type Presentation struct {
@@ -217,6 +230,8 @@ type Plan struct {
 	// StartPositionSupported says a session planned like this one starts at
 	// a requested later position.
 	StartPositionSupported bool
+	// NetworkCap is the network bitrate cap used for this plan, or nil if uncapped.
+	NetworkCap *NetworkCap
 }
 
 func New(catalog Catalog, capabilities CapabilitySource) *Service {
@@ -229,6 +244,9 @@ func New(catalog Catalog, capabilities CapabilitySource) *Service {
 	}
 	if recorder, ok := catalog.(PlanRecorder); ok {
 		service.plans = recorder
+	}
+	if memory, ok := catalog.(NetworkCapMemory); ok {
+		service.networkCaps = memory
 	}
 	return service
 }
@@ -247,6 +265,7 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 		return Plan{}, err
 	}
 	request.hevc = service.hevcOutputFor(ctx, request.Capabilities)
+	request.limits = service.transcodeLimitsFor(ctx, request.Capabilities)
 	graph, err := service.catalog.GetCanonicalSceneGraph(ctx, sceneID)
 	if err != nil {
 		return Plan{}, fmt.Errorf("load canonical scene for playback: %w", err)
@@ -256,6 +275,8 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 		return Plan{}, err
 	}
 	fallback := pending != nil
+	network := service.networkPlanFor(ctx, graph, request, blocks)
+	request = network.apply(request)
 	candidates, budget := collectCandidates(graph, request, blocks)
 	if service.readDolbyVisionProfiles(ctx, sceneID, &graph, request, blocks, candidates) {
 		candidates, budget = collectCandidates(graph, request, blocks)
@@ -268,6 +289,11 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	}
 	sortCandidates(candidates)
 	selected := candidates[0]
+	if selected.streams.Video.Action == transcode.ActionTranscode && request.limits != (transcodeLimits{}) &&
+		!containsReason(selected.reasons, transcode.ReasonTranscodeResolutionLimited) && len(selected.reasons) < 20 &&
+		limitPickedAnotherVersion(graph, request, blocks, selected) {
+		selected.reasons = append(selected.reasons, transcode.ReasonTranscodeResolutionLimited)
+	}
 	executor := ExecutorPlan{Preferred: "none", Fallback: "software"}
 	var proof hevcOutput
 	if selected.intent == IntentTranscode && selected.streams.Video.Action == transcode.ActionTranscode {
@@ -334,6 +360,10 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 			}
 		}
 	}
+	if network.bitrate > 0 && len(selected.reasons) < 20 &&
+		(network.uncapped == 0 || network.bitrate < network.uncapped || network.uncappedRenditionID != selected.rendition.ID) {
+		selected.reasons = append(selected.reasons, ReasonNetworkDownshift)
+	}
 	fallbacks := playbackFallbacks(graph, request, blocks, candidates, selected, proof)
 	// A transcode that starts later has one effective stream plan (its audio is
 	// AAC); the plan, the stored session and the package all use it. Without
@@ -388,6 +418,9 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 		Rendition: toRendition(selected.rendition), Replica: toReplica(selected.location),
 		Intent: selected.intent, Executor: executor, Streams: streams, ReasonCodes: selected.reasons, Fallbacks: fallbacks,
 		StartPositionMS: startMS, StartPositionSupported: startSupported,
+	}
+	if network.bitrate > 0 {
+		plan.NetworkCap = &NetworkCap{Bitrate: network.bitrate, CanStepUp: network.uncapped > network.bitrate}
 	}
 	if service.sessions != nil {
 		if service.delivery == nil {
@@ -476,6 +509,7 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 		}
 	}
 	service.rememberFailure(ctx, request, pending)
+	service.rememberNetworkCap(ctx, request, network)
 	return plan, nil
 }
 
@@ -502,6 +536,7 @@ type candidate struct {
 	flatEyeMode  FlatEyeMode
 	reasons      []string
 	score        int64
+	sizeOrder    int64
 	blobSHA256   string
 }
 
@@ -509,6 +544,9 @@ func sortCandidates(candidates []candidate) {
 	sort.SliceStable(candidates, func(left, right int) bool {
 		if candidates[left].score != candidates[right].score {
 			return candidates[left].score > candidates[right].score
+		}
+		if candidates[left].sizeOrder != candidates[right].sizeOrder {
+			return candidates[left].sizeOrder > candidates[right].sizeOrder
 		}
 		return candidates[left].rendition.ID < candidates[right].rendition.ID
 	})
@@ -518,6 +556,7 @@ func collectCandidates(graph storage.CanonicalSceneGraph, request Request,
 	blocks map[storage.DirectPlayFailureKey]blockedCopy) ([]candidate, budgetTally) {
 	var budget budgetTally
 	var result []candidate
+	limits := request.limits.within(request.networkLimits.flatHeight, request.networkLimits.vrWidth)
 	for _, editionGraph := range graph.Editions {
 		if request.EditionID != "" && editionGraph.Edition.ID != request.EditionID {
 			continue
@@ -532,36 +571,46 @@ func collectCandidates(graph storage.CanonicalSceneGraph, request Request,
 				budget.otherRejection()
 				continue
 			}
+			immersive := immersiveOutput(presentation, viewMode)
+			width, height := limits.box(immersive)
+			networkWidth, networkHeight := request.networkLimits.box(immersive)
 			for _, renditionGraph := range presentationGraph.Renditions {
 				if request.RenditionID != "" && renditionGraph.Rendition.ID != request.RenditionID {
 					continue
 				}
 				block, blocked, renditionCapabilities := renditionBlock(blocks, renditionGraph.Rendition, request.Capabilities)
+				renditionCapabilities.transcodeWidth, renditionCapabilities.transcodeHeight = width, height
 				// A frame must have known dimensions to fit a proven HEVC class.
 				rendition := renditionGraph.Rendition
 				if request.hevc.quarantined != nil && rendition.Width > 0 && rendition.Height > 0 {
 					renditionCapabilities.hevcClass = request.hevc.classFor(rendition, request.hevc.quarantined(rendition.BlobID))
 				}
-				intent, reasons, streams, ok := resolveIntent(renditionGraph.Rendition, renditionCapabilities, viewTranscode,
-					derivedConversionReason(presentation), block.conversionReason)
+				intent, streams, ok := resolveIntent(rendition, renditionCapabilities, viewTranscode,
+					derivedConversionReason(presentation), block.conversionReason, networkWidth, networkHeight)
 				if !ok {
 					budget.reject(streams)
 					continue
 				}
-				if blocked && streams.Video.Action == transcode.ActionTranscode {
-					reasons = append(reasons, block.extraReasons...)
-					reasons = append(reasons, block.planReason)
-				}
 				if viewMode == ViewModeDerived2D {
 					streams.EyeRegion = derivedEyeRegion(presentation, request.FlatEyeMode)
+					if !transcode.ApplyDerived2DEnvelope(&streams, transcode.Presentation{
+						Kind: presentation.Kind, Projection: presentation.Projection, StereoLayout: presentation.StereoLayout,
+						HorizontalFOV: presentation.HorizontalFOV, VerticalFOV: presentation.VerticalFOV,
+						EyeRegion: streams.EyeRegion,
+					}) {
+						budget.otherRejection()
+						continue
+					}
 				}
-				if viewMode == ViewModeDerived2D && !transcode.ApplyDerived2DEnvelope(&streams, transcode.Presentation{
-					Kind: presentation.Kind, Projection: presentation.Projection, StereoLayout: presentation.StereoLayout,
-					HorizontalFOV: presentation.HorizontalFOV, VerticalFOV: presentation.VerticalFOV,
-					EyeRegion: streams.EyeRegion,
-				}) {
-					budget.otherRejection()
-					continue
+				reasons := slices.Clone(streams.ReasonCodes)
+				var sizeOrder int64
+				if streams.Video.Action == transcode.ActionTranscode {
+					_, sizeOrder = transcodeSizeOrder(rendition, renditionCapabilities, immersive)
+					reasons = append(reasons, "software_fallback_available")
+					if blocked {
+						reasons = append(reasons, block.extraReasons...)
+						reasons = append(reasons, block.planReason)
+					}
 				}
 				for _, location := range renditionGraph.Availability.AvailableLocations {
 					if !location.Available || !location.SourceEnabled ||
@@ -579,8 +628,9 @@ func collectCandidates(graph storage.CanonicalSceneGraph, request Request,
 					}
 					result = append(result, candidate{edition: editionGraph.Edition, presentation: presentation,
 						rendition: renditionGraph.Rendition, location: location, intent: intent, viewMode: viewMode, flatEyeMode: flatEyeMode,
-						blobSHA256: renditionGraph.Availability.SHA256,
-						streams:    streams, reasons: locationReasons, score: candidateScore(intent, streams, viewMode, preferred, location, renditionGraph.Rendition)})
+						blobSHA256: renditionGraph.Availability.SHA256, sizeOrder: sizeOrder,
+						streams: streams, reasons: locationReasons,
+						score: candidateScore(intent, streams, viewMode, preferred, location, rendition, renditionCapabilities, immersive)})
 				}
 			}
 		}
@@ -609,6 +659,7 @@ func validateRequest(sceneID string, request Request) error {
 		capabilities.MaxFrameRate > 1000 || math.IsNaN(capabilities.MaxFrameRate) ||
 		capabilities.MaxH264Level < 0 || capabilities.MaxH264Level > 62 ||
 		capabilities.MaxHEVCLevel < 0 || capabilities.MaxHEVCLevel > 62 || capabilities.PolicyMaxWidth < 0 || capabilities.PolicyMaxHeight < 0 || capabilities.PolicyMaxBitrate < 0 ||
+		capabilities.PolicyMaxTranscodeHeight < storage.TranscodeLimitAuto || capabilities.PolicyMaxVRTranscodeWidth < storage.TranscodeLimitAuto ||
 		!validDistinctValues(capabilities.Containers, 64, 160, nil) ||
 		!validDistinctValues(capabilities.VideoCodecs, 64, 80, nil) ||
 		!validDistinctValues(capabilities.AudioCodecs, 64, 80, nil) ||
@@ -626,6 +677,11 @@ func validateRequest(sceneID string, request Request) error {
 	}
 	if request.DirectPlayFailed != nil && (!validDirectPlayFailureReason(request.DirectPlayFailed.Reason) ||
 		(request.DirectPlayFailed.RenditionID == "" && request.RenditionID == "")) {
+		return ErrInvalidRequest
+	}
+	if shift := request.Network; shift != nil && ((shift.Action != NetworkDown && shift.Action != NetworkUp) ||
+		shift.SessionBitrate < 0 || shift.SessionBitrate > 1_000_000_000_000 ||
+		shift.MeasuredBitrate < 0 || shift.MeasuredBitrate > 1_000_000_000_000) {
 		return ErrInvalidRequest
 	}
 	return nil
@@ -699,7 +755,7 @@ func resolvedFlatEye(stereoLayout string, requested FlatEyeMode) FlatEyeMode {
 }
 
 func resolveIntent(rendition storage.Rendition, capabilities ClientCapabilities, forceTranscode bool,
-	forceReason, rejectCopy string) (Intent, []string, transcode.Plan, bool) {
+	forceReason, rejectCopy string, networkWidth, networkHeight int64) (Intent, transcode.Plan, bool) {
 	streams, ok := transcode.Resolve(transcode.Source{Container: rendition.Container, VideoCodec: rendition.VideoCodec,
 		AudioCodec: rendition.AudioCodec, SubtitleCodec: rendition.SubtitleCodec, HDRFormat: rendition.HDRFormat,
 		Width: rendition.Width, Height: rendition.Height, Bitrate: rendition.Bitrate,
@@ -713,19 +769,16 @@ func resolveIntent(rendition storage.Rendition, capabilities ClientCapabilities,
 			MaxHEVCLevel: capabilities.MaxHEVCLevel, HEVCClass: capabilities.hevcClass,
 			PolicyMaxWidth: capabilities.PolicyMaxWidth, PolicyMaxHeight: capabilities.PolicyMaxHeight,
 			PolicyMaxBitrate: capabilities.PolicyMaxBitrate, AllowRemux: capabilities.AllowRemux,
+			MaxTranscodeWidth: capabilities.transcodeWidth, MaxTranscodeHeight: capabilities.transcodeHeight,
+			NetworkTranscodeWidth: networkWidth, NetworkTranscodeHeight: networkHeight,
 			AllowTranscode: capabilities.AllowTranscode, ForceVideoTranscode: forceTranscode,
 			ForceVideoReason: forceReason, RejectVideoCopy: rejectCopy})
 	if !ok {
 		// A rejection keeps its reasons, so a budget failure can be named.
-		return "", nil, streams, false
+		return "", streams, false
 	}
 	streams.ExpectedDurationMS = rendition.DurationMS
-	intent := Intent(streams.Intent)
-	reasons := append([]string(nil), streams.ReasonCodes...)
-	if streams.Video.Action == transcode.ActionTranscode {
-		reasons = append(reasons, "software_fallback_available")
-	}
-	return intent, reasons, streams, true
+	return Intent(streams.Intent), streams, true
 }
 
 // derivedConversionReason names a server-derived 2D view: a projection
@@ -738,10 +791,9 @@ func derivedConversionReason(presentation storage.Presentation) string {
 	return transcode.ReasonProjectionConversion
 }
 
-// candidateScore orders plans direct, then remux, then audio-only conversion
-// (video copied), then video transcode, across every rendition, before
-// view mode, replica, and size.
-func candidateScore(intent Intent, streams transcode.Plan, viewMode ViewMode, preferred bool, location storage.AvailableLocation, rendition storage.Rendition) int64 {
+// candidateScore orders playback by intent, view mode, replica, and size.
+func candidateScore(intent Intent, streams transcode.Plan, viewMode ViewMode, preferred bool,
+	location storage.AvailableLocation, rendition storage.Rendition, capabilities ClientCapabilities, immersive bool) int64 {
 	var score int64
 	switch {
 	case intent == IntentDirect:
@@ -764,6 +816,9 @@ func candidateScore(intent Intent, streams transcode.Plan, viewMode ViewMode, pr
 		score += 25_000
 	} else if location.SourceKind == storage.LibrarySourceKindNetwork {
 		score += 10_000
+	}
+	if streams.Video.Action == transcode.ActionTranscode {
+		return score + transcodeSizeRank(rendition, capabilities, immersive)
 	}
 	return score + rendition.Height*10 + min(rendition.Bitrate/1_000_000, 999)
 }

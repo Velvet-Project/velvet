@@ -33,6 +33,8 @@ export interface ConditionalVideoPlayerProps {
   keepSavedResume?: boolean;
   coreResumeProtection?: CoreResumeProtection;
   resumeAccountEpoch?: number;
+  editionId?: string;
+  presentationId?: string;
   renditionId?: string;
   // Theater mode support
   isTheaterMode?: boolean;

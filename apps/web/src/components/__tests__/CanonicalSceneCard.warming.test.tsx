@@ -99,9 +99,10 @@ it.each(['mouse', 'focus', 'touch'])('warms only after a short %s dwell', async 
     expect.objectContaining({
       editionId: 'edition',
       presentationId: 'presentation',
-      renditionId: 'selected',
     })
   );
+  // A warmed card asks for Auto, so the later Auto play can reuse it.
+  expect(vi.mocked(resolveCanonicalPlayback).mock.calls[0][1]).not.toHaveProperty('renditionId');
 });
 
 it('does not warm a passing pointer or scrolling touch', async () => {

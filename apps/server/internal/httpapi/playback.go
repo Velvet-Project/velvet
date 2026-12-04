@@ -37,6 +37,8 @@ type playbackPlanRequest struct {
 	// device; it scopes remembered direct-play failures to the device.
 	InstallationID   string                           `json:"installationId"`
 	DirectPlayFailed *playbackDirectPlayFailedRequest `json:"directPlayFailed"`
+	// Network is a buffering report or step-up ask about the client's current session.
+	Network *playbackNetworkRequest `json:"network"`
 	// StartPositionMS asks the stream to start there.
 	StartPositionMS int64 `json:"startPositionMs"`
 	// downloadLifetime, never decoded, makes the session a device
@@ -47,6 +49,17 @@ type playbackPlanRequest struct {
 type playbackDirectPlayFailedRequest struct {
 	Reason      string `json:"reason"`
 	RenditionID string `json:"renditionId"`
+}
+
+type playbackNetworkRequest struct {
+	Action        string `json:"action"`
+	FromSessionID string `json:"fromSessionId"`
+	MeasuredKbps  *int64 `json:"measuredKbps"`
+}
+
+type playbackNetworkCapResponse struct {
+	Bitrate   int64 `json:"bitrate"`
+	CanStepUp bool  `json:"canStepUp"`
 }
 
 type playbackCapabilitiesRequest struct {
@@ -87,6 +100,8 @@ type playbackPlanResponse struct {
 	// StartPositionSupported is absent on servers that honor a start for
 	// video transcodes only.
 	StartPositionSupported bool `json:"startPositionSupported"`
+	// NetworkCap is absent when the plan has no network cap.
+	NetworkCap *playbackNetworkCapResponse `json:"networkCap,omitempty"`
 }
 
 type playbackPresentationResponse struct {
@@ -249,7 +264,8 @@ func (handler *Handler) resolvePlaybackInput(response http.ResponseWriter, reque
 	if graph, graphErr := handler.canonicalScenes.GetCanonicalSceneGraph(request.Context(), request.PathValue("sceneId")); graphErr == nil {
 		libraryID = graph.Scene.LibraryID
 	}
-	policy, policyErr := handler.resolveClientPolicy(request, principal, libraryID, "")
+	deviceClass := normalizeDeviceClass(request.Header.Get(clientDeviceClassHeader))
+	policy, policyErr := handler.resolveClientPolicy(request, principal, libraryID, deviceClass)
 	if policyErr != nil {
 		writeAPIError(response, request, http.StatusServiceUnavailable, "client_policy_unavailable", "The effective client policy is unavailable.")
 		return playback.Plan{}, false
@@ -278,15 +294,30 @@ func (handler *Handler) resolvePlaybackInput(response http.ResponseWriter, reque
 		directPlayFailed = &playback.DirectPlayFailure{Reason: input.DirectPlayFailed.Reason,
 			RenditionID: canonicalPlaybackSelectorUUID(input.DirectPlayFailed.RenditionID)}
 	}
+	var network *playback.NetworkShift
+	if input.Network != nil {
+		shift, valid := handler.playbackNetworkShift(request, principal, *input.Network)
+		if !valid {
+			writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The network report is not valid.")
+			return playback.Plan{}, false
+		}
+		network = &shift
+	}
 	deviceKey, deviceKeyValid := playbackDeviceKey(principal, ownerDigest, input.InstallationID)
 	if !deviceKeyValid {
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The playback capabilities are not valid.")
 		return playback.Plan{}, false
 	}
+	// Auto is for real-time playback and leaves headset quality rungs to the protocol.
+	if input.downloadLifetime > 0 || deviceClass == "protocol" {
+		policy.Rules.MaxTranscodeHeight = max(0, policy.Rules.MaxTranscodeHeight)
+		policy.Rules.MaxVRTranscodeWidth = max(0, policy.Rules.MaxVRTranscodeWidth)
+		policy.Rules.AutoTranscodeHeight, policy.Rules.AutoVRTranscodeWidth = false, false
+	}
 	// Client limits and policy limits stay apart: a zero client limit is
 	// unknown and means try direct, while the policy limit always applies.
 	plan, err := planner.Resolve(request.Context(), request.PathValue("sceneId"), playback.Request{
-		DeviceKey: deviceKey, DirectPlayFailed: directPlayFailed,
+		DeviceKey: deviceKey, DirectPlayFailed: directPlayFailed, Network: network,
 		EditionID:          canonicalPlaybackSelectorUUID(input.EditionID),
 		PresentationID:     canonicalPlaybackSelectorUUID(input.PresentationID),
 		RenditionID:        canonicalPlaybackSelectorUUID(input.RenditionID),
@@ -300,6 +331,8 @@ func (handler *Handler) resolvePlaybackInput(response http.ResponseWriter, reque
 			MaxHEVCLevel:   input.Capabilities.MaxHEVCLevel,
 			PolicyMaxWidth: policy.Rules.MaxPlaybackWidth, PolicyMaxHeight: policy.Rules.MaxPlaybackHeight,
 			PolicyMaxBitrate: policy.Rules.MaxPlaybackBitrate, Projections: input.Capabilities.Projections,
+			PolicyMaxTranscodeHeight: policy.Rules.MaxTranscodeHeight, PolicyTranscodeHeightAuto: policy.Rules.AutoTranscodeHeight,
+			PolicyMaxVRTranscodeWidth: policy.Rules.MaxVRTranscodeWidth, PolicyVRTranscodeWidthAuto: policy.Rules.AutoVRTranscodeWidth,
 			StereoLayouts: input.Capabilities.StereoLayouts, VRViewModes: input.Capabilities.VRViewModes,
 			DevicePresentationClass: input.Capabilities.DevicePresentationClass,
 			PreferredSourceIDs:      input.Capabilities.PreferredSourceIDs, AllowRemux: input.Capabilities.AllowRemux,
@@ -341,6 +374,28 @@ func (handler *Handler) resolvePlaybackInput(response http.ResponseWriter, reque
 	return plan, true
 }
 
+// playbackNetworkShift reads a network report against the caller's own current session of this scene.
+func (handler *Handler) playbackNetworkShift(request *http.Request, principal Principal,
+	input playbackNetworkRequest) (playback.NetworkShift, bool) {
+	var measuredKbps int64
+	if input.MeasuredKbps != nil {
+		measuredKbps = *input.MeasuredKbps
+		if measuredKbps <= 0 || measuredKbps > 100_000_000 {
+			return playback.NetworkShift{}, false
+		}
+	}
+	if (input.Action != playback.NetworkDown && input.Action != playback.NetworkUp) ||
+		!isSceneUUID(input.FromSessionID) || handler.playbackSessions == nil {
+		return playback.NetworkShift{}, false
+	}
+	session, ownerDigest, _, err := handler.visiblePlaybackSession(request.Context(), principal, strings.ToLower(input.FromSessionID))
+	if err != nil || session.OwnerSubjectDigest != ownerDigest || !strings.EqualFold(session.SceneID, request.PathValue("sceneId")) {
+		return playback.NetworkShift{}, false
+	}
+	return playback.NetworkShift{Action: input.Action, SessionBitrate: playback.SessionBitrate(session),
+		MeasuredBitrate: measuredKbps * 1000, Immersive: playback.SessionImmersive(session)}, true
+}
+
 // UUID hex digits are case-insensitive. Preserve non-UUID identifiers exactly for
 // compatibility with existing catalogs; this is not general string normalization.
 func canonicalPlaybackSelectorUUID(id string) string {
@@ -370,7 +425,7 @@ func toPlaybackPlanResponse(plan playback.Plan) playbackPlanResponse {
 			Executor: playbackExecutorResponse{Preferred: fallback.Executor.Preferred,
 				HardwareCapabilityKey: fallbackCapabilityKey, Fallback: fallback.Executor.Fallback}})
 	}
-	return playbackPlanResponse{SceneID: plan.SceneID, EditionID: plan.EditionID,
+	result := playbackPlanResponse{SceneID: plan.SceneID, EditionID: plan.EditionID,
 		Presentation: playbackPresentationResponse{ID: plan.Presentation.ID, Kind: plan.Presentation.Kind,
 			Projection: plan.Presentation.Projection, HorizontalFOV: plan.Presentation.HorizontalFOV,
 			VerticalFOV: plan.Presentation.VerticalFOV, StereoLayout: plan.Presentation.StereoLayout,
@@ -384,6 +439,10 @@ func toPlaybackPlanResponse(plan playback.Plan) playbackPlanResponse {
 		ReasonCodes: plan.ReasonCodes, Fallbacks: fallbacks, SessionID: plan.SessionID,
 		MasterManifestURL: plan.MasterManifestURL, StartPositionMS: plan.StartPositionMS,
 		StartPositionSupported: plan.StartPositionSupported}
+	if plan.NetworkCap != nil {
+		result.NetworkCap = &playbackNetworkCapResponse{Bitrate: plan.NetworkCap.Bitrate, CanStepUp: plan.NetworkCap.CanStepUp}
+	}
+	return result
 }
 
 func toPlaybackStreamPlanResponse(plan transcode.Plan) playbackStreamPlanResponse {

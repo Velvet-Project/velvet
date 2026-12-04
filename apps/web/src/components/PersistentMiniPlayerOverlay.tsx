@@ -131,6 +131,8 @@ const PersistentMiniPlayerOverlay: React.FC = () => {
           keepSavedResume={session.keepSavedResume}
           coreResumeProtection={session.coreResumeProtection}
           resumeAccountEpoch={session.resumeAccountEpoch}
+          editionId={session.editionId}
+          presentationId={session.presentationId}
           renditionId={session.renditionId}
           forcePlayerType={session.forcePlayerType}
           initialPosition={initialPositionSeedRef.current?.currentTime ?? session.currentTime}

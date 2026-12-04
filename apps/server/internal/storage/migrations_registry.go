@@ -195,7 +195,8 @@ const (
 	migrationDeviceDownloads                int64 = 20261130100000
 	migrationMarkerTitleLanguages           int64 = 20261201100000
 	migrationGPUQuarantineTimeoutRelease    int64 = 20261202100000
-	currentSchemaVersion                          = migrationGPUQuarantineTimeoutRelease
+	migrationPlaybackNetworkCaps            int64 = 20261203100000
+	currentSchemaVersion                          = migrationPlaybackNetworkCaps
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4204,6 +4205,24 @@ var migrations = []migration{
 		statements: []string{`DELETE FROM gpu_file_quarantine
 			WHERE decision IN ('pending', 'gpu_failing') AND stall_count = 1
 			AND stall_trigger IN ('stall_timeout', 'job_deadline', 'playback_first_output', 'playback_mid_stream')`},
+	},
+	{
+		version: migrationPlaybackNetworkCaps,
+		name:    "playback network caps",
+		// Each row uses the direct-play device digest and Unix millisecond timestamps.
+		statements: []string{
+			`CREATE TABLE IF NOT EXISTS playback_network_caps (
+				device_key VARCHAR(64) PRIMARY KEY,
+				owner_digest VARCHAR(64) NOT NULL,
+				bitrate BIGINT NOT NULL,
+				downshifted_at_ms BIGINT NOT NULL,
+				updated_at_ms BIGINT NOT NULL
+			)`,
+			`CREATE INDEX IF NOT EXISTS playback_network_caps_downshift_idx
+				ON playback_network_caps (downshifted_at_ms)`,
+			`CREATE INDEX IF NOT EXISTS playback_network_caps_owner_idx
+				ON playback_network_caps (owner_digest, updated_at_ms DESC, device_key)`,
+		},
 	},
 }
 

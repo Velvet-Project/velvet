@@ -55,6 +55,50 @@ const toggleLabel = (key: keyof ClientPolicyPatch): string => {
   }
 };
 
+const flatTranscodeLimits = [-1, 1080, 1440, 2160, 0];
+const vrTranscodeLimits = [-1, 2880, 4096, 5760, 8192, 0];
+
+const transcodeLimitLabel = (value: number | undefined, kind: 'flat' | 'vr'): string => {
+  if (value === undefined || value === -1) return t`Auto`;
+  if (value === 0) return t`No limit`;
+  return kind === 'flat' ? `${value}p` : String(value);
+};
+
+const TranscodeLimitSelect = ({
+  label,
+  options,
+  kind,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: number[];
+  kind: 'flat' | 'vr';
+  value: number | undefined;
+  onChange: (value: number) => void;
+}) => {
+  const id = React.useId();
+  return (
+    <div className="text-sm">
+      <label htmlFor={id} className="mb-1 block text-pearl-400">
+        {label}
+      </label>
+      <select
+        id={id}
+        className="w-full rounded border border-noir-600 bg-noir-900 px-3 py-2"
+        value={value ?? -1}
+        onChange={(event) => onChange(Number(event.currentTarget.value))}
+      >
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {transcodeLimitLabel(option, kind)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+};
+
 const ClientPolicyAdmin: React.FC = () => {
   const scopes = useQuery(clientPolicyScopesQuery());
   const installation = scopes.data?.find(
@@ -176,6 +220,24 @@ const ClientPolicyAdmin: React.FC = () => {
                 }
               />
             </label>
+            <TranscodeLimitSelect
+              label={t`Maximum transcode resolution`}
+              options={flatTranscodeLimits}
+              kind="flat"
+              value={policy.maxTranscodeHeight}
+              onChange={(maxTranscodeHeight) =>
+                setPolicy((current) => ({ ...current, maxTranscodeHeight }))
+              }
+            />
+            <TranscodeLimitSelect
+              label={t`Maximum VR transcode width`}
+              options={vrTranscodeLimits}
+              kind="vr"
+              value={policy.maxVRTranscodeWidth}
+              onChange={(maxVRTranscodeWidth) =>
+                setPolicy((current) => ({ ...current, maxVRTranscodeWidth }))
+              }
+            />
           </div>
           {save.isError && (
             <p role="alert">{t`The policy could not be saved. Reload and try again.`}</p>
@@ -230,6 +292,14 @@ const ClientPolicyAdmin: React.FC = () => {
               <div>
                 <dt className="text-pearl-500">{t`Maximum items`}</dt>
                 <dd>{preview.data.rules.maxDownloadItems}</dd>
+              </div>
+              <div>
+                <dt className="text-pearl-500">{t`Transcode resolution`}</dt>
+                <dd>{transcodeLimitLabel(preview.data.rules.maxTranscodeHeight, 'flat')}</dd>
+              </div>
+              <div>
+                <dt className="text-pearl-500">{t`VR transcode width`}</dt>
+                <dd>{transcodeLimitLabel(preview.data.rules.maxVRTranscodeWidth, 'vr')}</dd>
               </div>
             </dl>
           )}

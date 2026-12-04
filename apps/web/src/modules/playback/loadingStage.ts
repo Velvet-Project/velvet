@@ -8,6 +8,7 @@ import type { PlaybackFailureKind } from '../../platform/velvet/playbackPreparat
  * - `preparing`: the plan and session request are in flight (useCanonicalPlaybackSource).
  * - `starting_conversion`: the server created a transcode session and answers 425
  *   playback_preparing for its manifest until the first segments exist.
+ * - `lowering_quality`: a buffering report's new, lower-quality session is being prepared.
  * - `connecting`: the player has the manifest URL and wants to play, but the media element has
  *   not reached `canplay` yet (manifest and first segment loading).
  * - `buffering`: after it could play, the element fired `waiting` while playing.
@@ -39,6 +40,8 @@ export function playbackStageLabel(stage: PlaybackLoadingStage): string {
       return t`Preparing…`;
     case 'starting_conversion':
       return t`Starting conversion…`;
+    case 'lowering_quality':
+      return t`Lowered quality for a smoother stream`;
     case 'connecting':
       return t`Connecting…`;
     case 'buffering':

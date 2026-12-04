@@ -74,6 +74,22 @@ describe('browser playback session leases', () => {
     lease.release();
   });
 
+  it('plans Auto again when returning from a manually pinned rendition', async () => {
+    const fixed = acquirePlaybackSession(
+      scene,
+      browserPlaybackRequest('edition', 'presentation', 'rendition')
+    );
+    await fixed.ready;
+    fixed.release();
+    const autoPlan = { ...plan, sessionId: 'auto', rendition: { ...plan.rendition, id: 'best' } };
+    vi.mocked(resolveCanonicalPlayback).mockResolvedValue(autoPlan);
+
+    const auto = acquirePlaybackSession(scene, browserPlaybackRequest('edition', 'presentation'));
+
+    expect(await auto.ready).toEqual(autoPlan);
+    auto.release();
+  });
+
   it('replaces a retained progressive session that failed after initial readiness', async () => {
     const first = acquirePlaybackSession(scene, browserPlaybackRequest());
     await first.ready;

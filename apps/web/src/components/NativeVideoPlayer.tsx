@@ -15,6 +15,8 @@ import TimedActionStopControl from '../modules/interactive/TimedActionStopContro
 import { playbackSessionIdFromSource } from '../modules/playback/playbackLifecycle';
 import { useCanonicalPlaybackSource } from '../hooks/useCanonicalPlaybackSource';
 import { useDirectPlayWatchdog } from '../hooks/useDirectPlayWatchdog';
+import { useNetworkQuality } from '../hooks/useNetworkQuality';
+import { planStreamBitrate } from '../platform/velvet/networkThroughput';
 import type { PlaybackSurfacePreference } from '../platform/velvet/canonicalPlaybackSelection';
 import { useClientPolicy } from '../app/context/ClientPolicyProvider';
 import { observeFirstFrame, startJourneyIfIdle } from '../platform/performance/journeys';
@@ -106,6 +108,8 @@ interface NativeVideoPlayerProps {
    */
   keepSavedResume?: boolean;
   resumeAccountEpoch?: number;
+  editionId?: string;
+  presentationId?: string;
   renditionId?: string;
   initialPosition?: number;
   duration?: number;
@@ -162,6 +166,8 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
   libraryId,
   keepSavedResume = false,
   resumeAccountEpoch,
+  editionId,
+  presentationId,
   renditionId,
   initialPosition,
   duration,
@@ -186,6 +192,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
   const interactiveDevicesAllowed =
     interactiveDevicesAllowedOverride ?? globalPolicy.interactiveDevicesAllowed;
   const videoRef = useRef<HTMLVideoElement>(null);
+  const hlsRef = useRef<Hls | null>(null);
   // The player's own light-DOM controls live in here (see keyIsForPlayer).
   const containerRef = useRef<HTMLDivElement>(null);
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null);
@@ -200,6 +207,8 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
   const [recoveryFailed, setRecoveryFailed] = useState(false);
   const canonicalPlayback = useCanonicalPlaybackSource({
     sceneId,
+    editionId,
+    presentationId,
     renditionId,
     preference: playbackPreference,
     // A transcoded stream starts at the resume position instead of re-encoding from 0.
@@ -217,6 +226,16 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
     onNoFrameSignal: markUnjudged,
   });
   const effectiveSource = sceneId ? canonicalPlayback.source : src;
+  const isHlsSource = Boolean(effectiveSource?.includes('.m3u8'));
+  useNetworkQuality(videoElement, {
+    enabled: Boolean(sceneId) && Boolean(canonicalPlayback.plan),
+    canStepUp: canonicalPlayback.canStepUp,
+    bitrate: planStreamBitrate(canonicalPlayback.plan),
+    hlsBandwidth: isHlsSource ? () => hlsRef.current?.bandwidthEstimate : undefined,
+    onDown: (measuredKbps) =>
+      canonicalPlayback.shiftNetwork('down', videoRef.current?.currentTime ?? 0, measuredKbps),
+    onUp: () => canonicalPlayback.shiftNetwork('up', videoRef.current?.currentTime ?? 0),
+  });
   // The movie's authorized length: a session's growing EVENT playlist reports only what has
   // been encoded so far, which must not turn a resume position into a tail position.
   const planDurationMs = canonicalPlayback.plan?.rendition?.durationMs;
@@ -274,7 +293,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !effectiveSource?.includes('.m3u8')) return;
+    if (!video || !effectiveSource || !isHlsSource) return;
     if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = effectiveSource;
       return () => {
@@ -306,17 +325,19 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
         });
         hls.loadSource(effectiveSource);
         hls.attachMedia(video);
+        hlsRef.current = hls;
       })
       .catch(() => {
         if (!cancelled) setRecoveryFailed(true);
       });
     return () => {
       cancelled = true;
+      hlsRef.current = null;
       hls?.destroy();
       video.removeAttribute('src');
       video.load();
     };
-  }, [effectiveSource, handleProviderFailure]);
+  }, [effectiveSource, handleProviderFailure, isHlsSource]);
 
   useEffect(() => {
     if (canonicalPlayback.failed) setRecoveryFailed(true);
@@ -601,11 +622,10 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
         disableRemotePlayback={!castingAllowed}
       >
         {effectiveSource &&
-        (!effectiveSource.includes('.m3u8') ||
-          videoRef.current?.canPlayType('application/vnd.apple.mpegurl')) ? (
+        (!isHlsSource || videoRef.current?.canPlayType('application/vnd.apple.mpegurl')) ? (
           <source
             src={effectiveSource}
-            type={effectiveSource.includes('.m3u8') ? 'application/vnd.apple.mpegurl' : sourceType}
+            type={isHlsSource ? 'application/vnd.apple.mpegurl' : sourceType}
           />
         ) : null}
         {textTracks.map((track) => (

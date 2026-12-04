@@ -99,4 +99,23 @@ describe('PlaybackDeliveryAdmin', () => {
       await screen.findByText('Playback delivery statistics are not available from this server.')
     ).toBeInTheDocument();
   });
+
+  it('names the transcode limit and network downshift reasons', async () => {
+    const summary = deliverySummary(0);
+    summary.windows[0].topReasons = [
+      { code: 'transcode_resolution_limited', count: 3 },
+      { code: 'network_downshift', count: 2 },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL((input as Request).url);
+        if (url.pathname === '/api/v1/performance/playback-delivery') return Response.json(summary);
+        return new Response(null, { status: 404 });
+      })
+    );
+    renderAdmin();
+    expect(await screen.findByText('Limited by the maximum transcode size')).toBeInTheDocument();
+    expect(screen.getByText('Lowered for a slow network')).toBeInTheDocument();
+  });
 });

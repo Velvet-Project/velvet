@@ -13,7 +13,10 @@ import {
 export interface SceneMiniPlayerSource {
   sceneId: string;
   libraryId?: string;
-  renditionId: string;
+  editionId?: string;
+  presentationId?: string;
+  /** The version the viewer pinned; absent while Auto picks it. */
+  renditionId?: string;
   title: string;
   poster?: string;
   duration?: number;
@@ -168,6 +171,8 @@ export function useSceneMiniPlayerHandoff(
       const nextSession: PersistentMiniPlayerSession = {
         sceneId: current.sceneId,
         libraryId: current.libraryId,
+        editionId: current.editionId,
+        presentationId: current.presentationId,
         renditionId: current.renditionId,
         src: '',
         poster: current.poster,

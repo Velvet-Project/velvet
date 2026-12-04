@@ -192,11 +192,14 @@ vi.mock('@vidstack/react/player/layouts/default', () => ({
 }));
 
 // The scene page wires its player through the real handoff hook, as CanonicalSceneDetail does.
+let pinnedRenditionId: string | undefined;
 const ScenePage: React.FC = () => {
   const handoff = useSceneMiniPlayerHandoff({
     sceneId: SCENE,
     libraryId: 'library-1',
-    renditionId: 'rendition-1',
+    editionId: 'edition-1',
+    presentationId: 'presentation-1',
+    renditionId: pinnedRenditionId,
     title: 'Scene 42',
     duration: 600,
   });
@@ -268,6 +271,7 @@ describe('persistent mini player across shell navigation', () => {
     media.sourceLoads.length = 0;
     media.seeks.length = 0;
     plan.url = MASTER;
+    pinnedRenditionId = 'rendition-1';
     Object.defineProperty(window, 'innerWidth', { value: 1440, configurable: true });
     Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
     Object.defineProperty(HTMLMediaElement.prototype, 'play', {
@@ -319,6 +323,15 @@ describe('persistent mini player across shell navigation', () => {
     expect(request?.startPositionMs).toBe(30_000);
     expect(media.seeks).not.toContain(0);
     expect(media.seeks.at(-1)).toBe(30);
+  });
+
+  it('continues Auto playback in the same edition and presentation', async () => {
+    pinnedRenditionId = undefined;
+    await dockAt30();
+
+    const request = vi.mocked(resolveCanonicalPlayback).mock.calls.at(-1)?.[1];
+    expect(request).toMatchObject({ editionId: 'edition-1', presentationId: 'presentation-1' });
+    expect(request?.renditionId).toBeUndefined();
   });
 
   it.each(['Close mini player', 'Return to page player'])(

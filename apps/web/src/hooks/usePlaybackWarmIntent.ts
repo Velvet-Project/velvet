@@ -47,7 +47,7 @@ export function usePlaybackWarmIntent(sceneId: string) {
         const request = await prepareBrowserPlaybackRequest(
           selected.edition.id,
           selected.presentation.id,
-          selected.rendition.id,
+          undefined,
           { source: selected }
         );
         if (version !== intent.current || !isPageVisible()) return;

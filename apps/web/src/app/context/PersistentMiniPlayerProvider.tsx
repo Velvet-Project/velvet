@@ -38,7 +38,9 @@ type MiniPlayerTrack = {
 export interface PersistentMiniPlayerSession {
   sceneId: string;
   libraryId?: string;
-  /** Canonical rendition the scene page was playing; the overlay reuses its playback session. */
+  editionId?: string;
+  presentationId?: string;
+  /** The version the viewer pinned; absent while Auto picks it. */
   renditionId?: string;
   src: string;
   poster?: string;

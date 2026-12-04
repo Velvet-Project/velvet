@@ -2,6 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CanonicalPlaybackPlayer from '../CanonicalPlaybackPlayer';
+import { AUTO_VERSION } from '../SceneVersionMenu';
 import VidstackVideoPlayer, { VRProjectionErrorBoundary } from '../VidstackVideoPlayer';
 import {
   flushPlaybackProgressOnHide,
@@ -875,6 +876,43 @@ describe('VidstackVideoPlayer', () => {
     fireEvent.click(screen.getByRole('option', { name: '2160p HEVC' }));
 
     expect(onSelectVersion).toHaveBeenCalledWith(1);
+  });
+
+  it('updates the Auto label from decoded VR dimensions as the video resizes', () => {
+    render(
+      <VidstackVideoPlayer
+        src="/video.mp4"
+        vrProjection="vr180-sbs-left"
+        versionOptions={[
+          { label: 'Auto', value: AUTO_VERSION, auto: true },
+          { label: 'VR source', value: 0 },
+        ]}
+        activeVersionIndex={AUTO_VERSION}
+        onSelectVersion={vi.fn()}
+      />
+    );
+    const video = screen.getByTestId('mock-media-provider');
+    const versionButton = () =>
+      (lastDefaultLayoutProps()?.slots as { afterSettingsMenu?: React.ReactNode })
+        .afterSettingsMenu;
+    const { rerender } = render(<>{versionButton()}</>);
+    expect(screen.getByRole('button', { name: 'Version: Auto' })).toBeInTheDocument();
+
+    Object.defineProperties(video, {
+      videoWidth: { value: 5760, configurable: true },
+      videoHeight: { value: 2880, configurable: true },
+    });
+    fireEvent.loadedMetadata(video);
+    rerender(<>{versionButton()}</>);
+    expect(screen.getByRole('button', { name: 'Version: Auto · 5.7K' })).toBeInTheDocument();
+
+    Object.defineProperties(video, {
+      videoWidth: { value: 4096, configurable: true },
+      videoHeight: { value: 2048, configurable: true },
+    });
+    fireEvent.resize(video);
+    rerender(<>{versionButton()}</>);
+    expect(screen.getByRole('button', { name: 'Version: Auto · 4K' })).toBeInTheDocument();
   });
 
   it('passes an explicit mp4 source type for validated scene file endpoints', () => {

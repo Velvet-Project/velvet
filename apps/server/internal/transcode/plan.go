@@ -33,6 +33,7 @@ const (
 	ReasonVideoProfileOrLevelUnsupported = "video_profile_or_level_unsupported"
 	ReasonResolutionExceedsClient        = "resolution_exceeds_client"
 	ReasonResolutionExceedsPolicy        = "resolution_exceeds_policy"
+	ReasonTranscodeResolutionLimited     = "transcode_resolution_limited"
 	ReasonFrameRateExceedsClient         = "frame_rate_exceeds_client"
 	ReasonBitrateExceedsClient           = "bitrate_exceeds_client"
 	ReasonBitrateExceedsPolicy           = "bitrate_exceeds_policy"
@@ -57,7 +58,7 @@ const (
 func DecisionReason(code string) bool {
 	switch code {
 	case ReasonVideoCodecUnsupported, ReasonVideoProfileOrLevelUnsupported, ReasonResolutionExceedsClient,
-		ReasonResolutionExceedsPolicy, ReasonFrameRateExceedsClient, ReasonBitrateExceedsClient,
+		ReasonResolutionExceedsPolicy, ReasonTranscodeResolutionLimited, ReasonFrameRateExceedsClient, ReasonBitrateExceedsClient,
 		ReasonBitrateExceedsPolicy, ReasonContainerUnsupported, ReasonHDRUnsupported, ReasonProjectionConversion,
 		ReasonEyeConversion, ReasonClientRequested, ReasonAudioConversionRequired,
 		ReasonSubtitleConversionRequired, ReasonSubtitleOmitted:
@@ -108,6 +109,10 @@ type Client struct {
 	MaxWidth, MaxHeight, MaxBitrate                                   int64
 	MaxFrameRate                                                      float64
 	PolicyMaxWidth, PolicyMaxHeight, PolicyMaxBitrate                 int64
+	// MaxTranscodeWidth and MaxTranscodeHeight bound a video conversion only (client policy); zero is no limit.
+	MaxTranscodeWidth, MaxTranscodeHeight int64
+	// NetworkTranscodeWidth and NetworkTranscodeHeight bound conversions independently of policy.
+	NetworkTranscodeWidth, NetworkTranscodeHeight int64
 	// MaxH264Level is the highest H.264 level the client decodes, as
 	// level_idc (52 is 5.2). Zero is unknown and means 5.2; only a declared
 	// level above it allows a larger conversion.
@@ -181,6 +186,9 @@ type Plan struct {
 	// EyeRegion is the eye a derived 2D picture keeps; nil
 	// keeps the first half of a packed frame, as before.
 	EyeRegion *EyeRegion `json:"eyeRegion,omitempty"`
+	// uncappedDerivedWidth and uncappedDerivedHeight describe the codec-fitted canvas before transcode policy limits.
+	uncappedDerivedWidth, uncappedDerivedHeight int64
+	derivedHeightLimit                          int64
 }
 
 type Presentation struct {
@@ -226,8 +234,37 @@ func ApplyDerived2DEnvelope(plan *Plan, presentation Presentation) bool {
 	if !ok || width < 1 || height < 1 {
 		return false
 	}
-	plan.ExpectedWidth, plan.ExpectedHeight = Derived2DOutputSize(width, height, plan.ExpectedWidth, plan.ExpectedHeight)
-	return plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0
+	plan.ExpectedWidth, plan.ExpectedHeight = Derived2DOutputSize(width, height,
+		plan.ExpectedWidth, MinLimit(plan.ExpectedHeight, plan.derivedHeightLimit))
+	if plan.ExpectedWidth < 1 || plan.ExpectedHeight < 1 {
+		return false
+	}
+	if plan.uncappedDerivedWidth > 0 && plan.uncappedDerivedHeight > 0 {
+		fullWidth, fullHeight := Derived2DOutputSize(width, height, plan.uncappedDerivedWidth, plan.uncappedDerivedHeight)
+		plan.recordTranscodeResolutionLimit(fullWidth, fullHeight)
+		plan.uncappedDerivedWidth, plan.uncappedDerivedHeight = 0, 0
+		plan.derivedHeightLimit = 0
+	}
+	return true
+}
+
+// conversionFrame fits the source canvas in a box, or bounds the box for a later derived 2D crop.
+func conversionFrame(source Source, boxWidth, boxHeight int64, forced bool) (int64, int64, bool) {
+	if boxWidth < 1 {
+		boxWidth = math.MaxInt32
+	}
+	if boxHeight < 1 {
+		boxHeight = math.MaxInt32
+	}
+	if forced {
+		return minPositive(source.Width, boxWidth), minPositive(source.Height, boxHeight), true
+	}
+	if source.Width <= 0 || source.Height <= 0 {
+		return 0, 0, false
+	}
+	scale := math.Min(1, math.Min(float64(boxWidth)/float64(source.Width), float64(boxHeight)/float64(source.Height)))
+	return evenDimension(int64(math.Floor(float64(source.Width) * scale))),
+		evenDimension(int64(math.Floor(float64(source.Height) * scale))), true
 }
 
 func evenDimension(value int64) int64 {
@@ -242,9 +279,9 @@ func Resolve(source Source, client Client) (Plan, bool) {
 		source.Bitrate < 0 {
 		return Plan{}, false
 	}
-	maxWidth := minLimit(client.MaxWidth, client.PolicyMaxWidth)
-	maxHeight := minLimit(client.MaxHeight, client.PolicyMaxHeight)
-	maxBitrate := minLimit(client.MaxBitrate, client.PolicyMaxBitrate)
+	maxWidth := MinLimit(client.MaxWidth, client.PolicyMaxWidth)
+	maxHeight := MinLimit(client.MaxHeight, client.PolicyMaxHeight)
+	maxBitrate := MinLimit(client.MaxBitrate, client.PolicyMaxBitrate)
 	plan := Plan{
 		Video:         Stream{Action: ActionCopy, SourceCodec: normalize(source.VideoCodec), OutputCodec: normalize(source.VideoCodec)},
 		Audio:         Stream{Action: ActionOmit, SourceCodec: normalize(source.AudioCodec)},
@@ -340,23 +377,6 @@ func Resolve(source Source, client Client) (Plan, bool) {
 		}
 	}
 	if plan.Video.Action == ActionTranscode {
-		// Projection conversion fits its post-crop frame inside this box in
-		// ApplyDerived2DEnvelope; ordinary conversion scales the whole canvas
-		// without stretching it.
-		boxWidth, boxHeight := maxWidth, maxHeight
-		if boxWidth < 1 {
-			boxWidth = math.MaxInt32
-		}
-		if boxHeight < 1 {
-			boxHeight = math.MaxInt32
-		}
-		if client.ForceVideoTranscode {
-			plan.ExpectedWidth, plan.ExpectedHeight = minPositive(source.Width, boxWidth), minPositive(source.Height, boxHeight)
-		} else if source.Width > 0 && source.Height > 0 {
-			scale := math.Min(1, math.Min(float64(boxWidth)/float64(source.Width), float64(boxHeight)/float64(source.Height)))
-			plan.ExpectedWidth = evenDimension(int64(math.Floor(float64(source.Width) * scale)))
-			plan.ExpectedHeight = evenDimension(int64(math.Floor(float64(source.Height) * scale)))
-		}
 		// The budget is the delivered total: the video gets what the audio
 		// leaves. The original audio track is kept whenever the client lists
 		// its codec; only a known bitrate that leaves the video less than its
@@ -382,26 +402,68 @@ func Resolve(source Source, client Client) (Plan, bool) {
 				plan.ExpectedBitrate = videoBudget
 			}
 		}
-		switch plan.Video.OutputCodec {
-		case CodecH264:
-			ceiling := h264Table.ceilingFor(client.MaxH264Level)
-			h264Table.fit(&plan, ceiling, outputFrameRate(plan, source.FrameRate))
-			plan.LevelCeiling = h264Table.levels[ceiling].name
-		case CodecHEVC:
-			if source.FrameRate > 0 {
-				plan.SourceFrameRate = source.FrameRate
-			}
-			fitHEVCClass(&plan, client.HEVCClass)
-			ceiling := hevcTable.ceilingFor(client.MaxHEVCLevel)
-			hevcTable.fit(&plan, ceiling, outputFrameRate(plan, source.FrameRate))
-			plan.LevelCeiling = hevcTable.levels[ceiling].name
-		}
+		fitVideoConversion(&plan, source, client, maxWidth, maxHeight)
 		if source.Width > 0 && source.Height > 0 && (plan.ExpectedWidth < 2 || plan.ExpectedHeight < 2) {
 			return Plan{}, false
 		}
 	}
 	retainCopiedFrame(&plan, source)
 	return plan, true
+}
+
+func fitVideoConversion(plan *Plan, source Source, client Client, maxWidth, maxHeight int64) {
+	maxWidth = MinLimit(maxWidth, client.NetworkTranscodeWidth)
+	maxHeight = MinLimit(maxHeight, client.NetworkTranscodeHeight)
+	boxWidth := MinLimit(maxWidth, client.MaxTranscodeWidth)
+	boxHeight := maxHeight
+	if !client.ForceVideoTranscode {
+		boxHeight = MinLimit(maxHeight, client.MaxTranscodeHeight)
+	}
+	width, height, sized := conversionFrame(source, boxWidth, boxHeight, client.ForceVideoTranscode)
+	if sized {
+		plan.ExpectedWidth, plan.ExpectedHeight = width, height
+	}
+	fitConversionCodec(plan, client, source.FrameRate)
+	if !sized {
+		return
+	}
+	uncapped := *plan
+	if boxWidth != maxWidth || boxHeight != maxHeight {
+		fullWidth, fullHeight, _ := conversionFrame(source, maxWidth, maxHeight, client.ForceVideoTranscode)
+		if width != fullWidth || height != fullHeight {
+			uncapped.ExpectedWidth, uncapped.ExpectedHeight = fullWidth, fullHeight
+			fitConversionCodec(&uncapped, client, source.FrameRate)
+		}
+	}
+	if client.ForceVideoTranscode {
+		plan.uncappedDerivedWidth, plan.uncappedDerivedHeight = uncapped.ExpectedWidth, uncapped.ExpectedHeight
+		plan.derivedHeightLimit = client.MaxTranscodeHeight
+		return
+	}
+	plan.recordTranscodeResolutionLimit(uncapped.ExpectedWidth, uncapped.ExpectedHeight)
+}
+
+func fitConversionCodec(plan *Plan, client Client, frameRate float64) {
+	switch plan.Video.OutputCodec {
+	case CodecH264:
+		ceiling := h264Table.ceilingFor(client.MaxH264Level)
+		h264Table.fit(plan, ceiling, outputFrameRate(*plan, frameRate))
+		plan.LevelCeiling = h264Table.levels[ceiling].name
+	case CodecHEVC:
+		if frameRate > 0 {
+			plan.SourceFrameRate = frameRate
+		}
+		fitHEVCClass(plan, client.HEVCClass)
+		ceiling := hevcTable.ceilingFor(client.MaxHEVCLevel)
+		hevcTable.fit(plan, ceiling, outputFrameRate(*plan, frameRate))
+		plan.LevelCeiling = hevcTable.levels[ceiling].name
+	}
+}
+
+func (plan *Plan) recordTranscodeResolutionLimit(fullWidth, fullHeight int64) {
+	if plan.ExpectedWidth < fullWidth || plan.ExpectedHeight < fullHeight {
+		plan.ReasonCodes = append(plan.ReasonCodes, ReasonTranscodeResolutionLimited)
+	}
 }
 
 // videoConversionReasons lists why the source video cannot be copied for
@@ -948,8 +1010,8 @@ func BudgetReason(plan Plan) string {
 	return ""
 }
 
-// minLimit is the tighter of two optional limits; zero is no limit.
-func minLimit(left, right int64) int64 {
+// MinLimit is the tighter of two optional limits; zero is no limit.
+func MinLimit(left, right int64) int64 {
 	if left < 1 {
 		return max(right, 0)
 	}
@@ -982,6 +1044,7 @@ func minPositive(value, limit int64) int64 {
 
 func validClient(client Client) bool {
 	if client.MaxWidth < 0 || client.MaxWidth > 32768 || client.MaxHeight < 0 || client.MaxHeight > 32768 ||
+		client.MaxTranscodeWidth < 0 || client.MaxTranscodeWidth > 32768 || client.MaxTranscodeHeight < 0 || client.MaxTranscodeHeight > 32768 ||
 		client.MaxBitrate < 0 || client.MaxBitrate > 1_000_000_000_000 || client.MaxFrameRate < 0 ||
 		client.MaxFrameRate > 1000 || math.IsNaN(client.MaxFrameRate) || client.PolicyMaxWidth < 0 ||
 		client.PolicyMaxHeight < 0 || client.PolicyMaxBitrate < 0 || client.MaxH264Level < 0 ||

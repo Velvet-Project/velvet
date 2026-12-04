@@ -6,6 +6,18 @@ describe('browserPlaybackRequest', () => {
   it('advertises WebVTT caption rendering through the canonical plan contract', () => {
     expect(browserPlaybackRequest().capabilities.subtitleFormats).toContain('webvtt');
   });
+
+  it('carries a network shift', () => {
+    const network = {
+      action: 'down' as const,
+      fromSessionId: '00000000-0000-4000-8000-000000000001',
+      measuredKbps: 3200,
+    };
+    expect(browserPlaybackRequest(undefined, 'presentation', undefined, { network }).network).toEqual(
+      network
+    );
+    expect(browserPlaybackRequest(undefined, 'presentation').network).toBeUndefined();
+  });
 });
 
 describe('browser decoder canvas', () => {
