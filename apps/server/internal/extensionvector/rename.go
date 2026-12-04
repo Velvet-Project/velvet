@@ -142,6 +142,15 @@ func (store *PostgresStore) RenameNamespace(ctx context.Context, from, to string
 		dimensions[model.dimension] = struct{}{}
 	}
 	for dimension := range dimensions {
+		// A model whose first vector was never written has no table yet.
+		var exists bool
+		if err := transaction.QueryRowContext(ctx, `SELECT to_regclass($1) IS NOT NULL`,
+			postgresDimensionTable(dimension)).Scan(&exists); err != nil {
+			return fmt.Errorf("inspect extension vectors: %w", err)
+		}
+		if !exists {
+			continue
+		}
 		if _, err := transaction.ExecContext(ctx, `UPDATE `+postgresDimensionTable(dimension)+
 			` SET extension_id=$1 WHERE extension_id=$2`, to, from); err != nil {
 			return fmt.Errorf("move extension vectors: %w", err)
@@ -157,8 +166,9 @@ func (store *PostgresStore) RenameNamespace(ctx context.Context, from, to string
 		return err
 	}
 	for _, model := range models {
-		if _, err := store.db.ExecContext(ctx, `DROP INDEX IF EXISTS `+postgresVectorSchema+`.`+
-			postgresModelIndexName(from, model.key)); err != nil {
+		// Quoted, since a model key may hold characters an index name cannot.
+		name := `"` + strings.ReplaceAll(postgresModelIndexName(from, model.key), `"`, `""`) + `"`
+		if _, err := store.db.ExecContext(ctx, `DROP INDEX IF EXISTS `+postgresVectorSchema+`.`+name); err != nil {
 			return fmt.Errorf("drop moved extension model vector index: %w", err)
 		}
 	}
