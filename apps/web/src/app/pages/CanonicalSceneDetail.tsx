@@ -1,5 +1,4 @@
 import { getFormattingLocale } from '../../i18n/formattingLocale';
-import RelatedSceneRecommendations from '../../components/RelatedSceneRecommendations';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { Link, useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
@@ -80,6 +79,11 @@ import { showsDirectorField } from './sceneCredits';
 import { useSceneMiniPlayerHandoff } from './useSceneMiniPlayerHandoff';
 import { useScenePlayerScrollDock } from './useScenePlayerScrollDock';
 import ScenePlayerDock from '../../components/ScenePlayerDock';
+import RelatedScenesLoader from '../../components/RelatedScenesLoader';
+import {
+  loadRelatedSceneRecommendations,
+  peekRelatedSceneRecommendations,
+} from '../../components/relatedScenesChunk';
 import {
   clipRangeFromLoop,
   clipRangeFromSearch,
@@ -125,6 +129,8 @@ const CanonicalSceneEditor = React.lazy(() => {
 const SceneMediaDetails = React.lazy(() =>
   loadSceneMediaDetails().catch(() => ({ default: SceneMediaDetailsUnavailable }))
 );
+// Related scenes load beside the page rather than with it, starting as the page opens.
+loadRelatedSceneRecommendations().catch(() => undefined);
 // Saved clips load only for a person whose server stores them.
 const SceneClips = React.lazy(() => import('../../components/SceneClips'));
 const SaveClipDialog = React.lazy(() => import('../../components/SaveClipDialog'));
@@ -339,6 +345,10 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   editing,
 }) => {
   const navigate = useNavigate();
+  // Chosen once, so the section never remounts when its code arrives.
+  const [RelatedSceneRecommendations] = useState(
+    () => peekRelatedSceneRecommendations()?.default ?? RelatedScenesLoader
+  );
   const editorPlayback = useLocation({ select: (location) => location.state.sceneEditorPlayback });
   const params = useParams({ strict: false }) as { id?: string };
   const requestedId = requestedSceneId || params.id || '';
