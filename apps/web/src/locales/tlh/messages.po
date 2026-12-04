@@ -761,8 +761,8 @@ msgstr "{studios, plural, one {# much yaH} other {# much yaHmey}}"
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, one {# per} other {# permey}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:249
-#: src/components/CanonicalPlaybackPlayer.tsx:271
+#: src/components/CanonicalPlaybackPlayer.tsx:236
+#: src/components/CanonicalPlaybackPlayer.tsx:258
 msgid "{title} cover"
 msgstr "{title} yuvtlhe'"
 
@@ -806,7 +806,7 @@ msgstr "{watchedPercent}% Daleghpu'"
 msgid "{where} of {total}: {name}"
 msgstr "{total} DaH {where}: {name}"
 
-#: src/components/sfw/EmailReadingPane.tsx:120
+#: src/components/sfw/EmailReadingPane.tsx:127
 msgid "@mail.com>"
 msgstr "@mail.com>"
 
@@ -838,7 +838,7 @@ msgstr "1 ghuHta'."
 msgid "1 already running."
 msgstr "1 Qu' ta'lu'taH."
 
-#: src/components/sfw/EmailReadingPane.tsx:154
+#: src/components/sfw/EmailReadingPane.tsx:161
 msgid "1 Attachment"
 msgstr "1 De'ghom lIHlu'bogh"
 
@@ -951,7 +951,7 @@ msgstr "DawI' tu'lu'be'chugh"
 msgid "a playback transcode"
 msgstr "HaSta muchmeH ngoq Segh choHmeH Qu'"
 
-#: src/platform/admin/pluginSourcesApi.ts:131
+#: src/platform/admin/pluginSourcesApi.ts:43
 msgid "A plugin source could not be reached. Check its status below and try again."
 msgstr "De' chelmeH mIw Hal SIchlaHbe' pat. bIngDaq Hal Dotlh yInuD, vaj yInIDqa'."
 
@@ -1714,12 +1714,12 @@ msgstr "UTF-8 SRT pagh WebVTT De'ghommey tIrar. 2 MiB veH pabnIS De'ghom. SIbI' 
 msgid "Attaching…"
 msgstr "rartaH…"
 
-#: src/components/sfw/EmailReadingPane.tsx:165
+#: src/components/sfw/EmailReadingPane.tsx:174
 msgid "Attachment preview"
 msgstr "De'ghom lIHlu'bogh ghantoH mach"
 
-#: src/components/sfw/EmailReadingPane.tsx:181
-#: src/components/sfw/EmailReadingPane.tsx:195
+#: src/components/sfw/EmailReadingPane.tsx:190
+#: src/components/sfw/EmailReadingPane.tsx:214
 msgid "attachment_001.mp4"
 msgstr "attachment_001.mp4"
 
@@ -1768,11 +1768,11 @@ msgstr "chaw' wanI'mey SuqlaHbe' pat."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
 #: src/app/pages/CanonicalSceneDetail.tsx:1071
-#: src/components/SceneVersionMenu.tsx:51
+#: src/components/SceneVersionMenu.tsx:43
 msgid "Auto"
 msgstr ""
 
-#: src/components/SceneVersionMenu.tsx:51
+#: src/components/SceneVersionMenu.tsx:43
 msgid "Auto · {autoQuality}"
 msgstr ""
 
@@ -1824,14 +1824,14 @@ msgstr "nuDmeH loStaH"
 msgid "Axis"
 msgstr "rober"
 
-#: src/components/sfw/EmailReadingPane.tsx:67
+#: src/components/sfw/EmailReadingPane.tsx:74
 #: src/modules/help/helpTour.ts:214
 #: src/platform/router/backOriginLabel.ts:42
 msgid "Back"
 msgstr "yIchegh"
 
-#: src/components/VidstackVideoPlayer.tsx:1539
-#: src/components/VidstackVideoPlayer.tsx:1540
+#: src/components/VidstackVideoPlayer.tsx:1534
+#: src/components/VidstackVideoPlayer.tsx:1535
 msgid "Back 10 seconds"
 msgstr "10 lup yIchegh"
 
@@ -2402,7 +2402,7 @@ msgstr "Web naw'wI'vamDaq DaH 'elta' latlh lo'wI', vaj lo'wI' vorgh choH polbe'l
 msgid "Changes saved."
 msgstr "choHmey polta'lu'."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:423
+#: src/components/CanonicalPlaybackPlayer.tsx:410
 msgid "Chapters"
 msgstr "'ay'mey"
 
@@ -2484,7 +2484,7 @@ msgstr "jIH mIw chu' yIwIv."
 msgid "Choose a marker"
 msgstr "Daq Degh yIwIv"
 
-#: src/platform/admin/pluginSourcesApi.ts:129
+#: src/platform/admin/pluginSourcesApi.ts:41
 msgid "Choose an enabled source before installing."
 msgstr "bIjompa' Hal chu' yIwIv."
 
@@ -2697,7 +2697,7 @@ msgstr "Dochmey polta'bogh lo'wI'"
 msgid "Collections are unavailable on this server."
 msgstr "turwI'vamDaq Dochmey polta'bogh lo'wI' lo'laHbe'."
 
-#: src/components/NativeVideoPlayer.tsx:661
+#: src/components/NativeVideoPlayer.tsx:662
 #: src/components/PlayConvertedMenuItem.tsx:41
 msgid "Colors look wrong? Play converted"
 msgstr "qarbe''''a' nguv? De' pat choHta'bogh HaSta yImuch"
@@ -2810,7 +2810,7 @@ msgstr "Hoch Dochmey chenmoHqa'meH Qu' yIlaj"
 msgid "Confirm remove {sourceName}"
 msgstr "{sourceName} Dateq DaneH 'e' yI'ol"
 
-#: src/platform/admin/pluginSourcesApi.ts:151
+#: src/platform/admin/pluginSourcesApi.ts:63
 msgid "Confirm that this package is from an unlisted source."
 msgstr "tetlhDaq Halvam tu'lu'be' 'e' yI'ol."
 
@@ -3672,7 +3672,7 @@ msgstr "De' nuDmeH Qu' yIchu'Ha'"
 msgid "Disable plugin"
 msgstr "De' chelmeH mIw yIchu'Ha'"
 
-#: src/platform/admin/pluginSourcesApi.ts:157
+#: src/platform/admin/pluginSourcesApi.ts:69
 msgid "Disable the plugin, abort its unfinished invocation in Plugins, then approve it again if migrations remain. Enable is a separate action."
 msgstr "De' chelmeH mIw yIchu'Ha'. De' chelmeH mIwmey 'ay'Daq Qu' rInbe'taHbogh yIqIl. Qay'meH Qu'mey ratlhchugh, mIw yIlajqa'. mIw DalajDI' chu'lu'be'; yIchu' je."
 
@@ -4078,8 +4078,8 @@ msgstr "Stash Quv yIghItlh. /graphql chel Velvet."
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "lo'wI' pong yIghItlh. mu' peghvaD 12 Degh ngaSbogh ngoq yIghItlh."
 
-#: src/components/VidstackVideoPlayer.tsx:1431
-#: src/components/VidstackVideoPlayer.tsx:1432
+#: src/components/VidstackVideoPlayer.tsx:1426
+#: src/components/VidstackVideoPlayer.tsx:1427
 msgid "Enter VR view"
 msgstr "VR yI'el"
 
@@ -4204,8 +4204,8 @@ msgstr "Doch tu'lu'bogh ID"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Hal IDmey ngo' pol Velvet. ThePornDB TMDB ghap rarlu'DI', HaSta 'ay'mey Qay'lu'ta'bogh nuD. Halvetlh ID ghajbe'bogh HaSta 'ay'mey neH nuD."
 
-#: src/components/VidstackVideoPlayer.tsx:1431
-#: src/components/VidstackVideoPlayer.tsx:1432
+#: src/components/VidstackVideoPlayer.tsx:1426
+#: src/components/VidstackVideoPlayer.tsx:1427
 msgid "Exit VR view"
 msgstr "VR yImej"
 
@@ -4630,8 +4630,8 @@ msgstr "HaSta choHbe'lu'taHvIS muchmeH Qagh tamey tIteq"
 msgid "Format"
 msgstr "De' pat"
 
-#: src/components/VidstackVideoPlayer.tsx:1549
-#: src/components/VidstackVideoPlayer.tsx:1550
+#: src/components/VidstackVideoPlayer.tsx:1544
+#: src/components/VidstackVideoPlayer.tsx:1545
 msgid "Forward 10 seconds"
 msgstr "10 lup yIvegh"
 
@@ -6110,9 +6110,10 @@ msgstr "HaSta muchmeH De' lI'meH De' SuqtaH…"
 msgid "Loading playback startup stages…"
 msgstr "HaSta muchchoHmeH mIwmey SuqtaH…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:393
-#: src/components/CanonicalPlaybackPlayer.tsx:398
+#: src/components/CanonicalPlaybackPlayer.tsx:380
+#: src/components/CanonicalPlaybackPlayer.tsx:385
 #: src/components/LazyConditionalVideoPlayer.tsx:12
+#: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
 msgstr "HaSta muchwI' SuqtaH…"
 
@@ -6798,7 +6799,7 @@ msgstr "mIwmey"
 
 #: src/components/MobileTabBar.tsx:128
 #: src/components/PillNav.tsx:158
-#: src/components/sfw/EmailReadingPane.tsx:80
+#: src/components/sfw/EmailReadingPane.tsx:87
 msgid "More"
 msgstr "latlh"
 
@@ -7317,7 +7318,7 @@ msgstr "wej juvlu' (CPU)"
 msgid "No media players are signed in."
 msgstr "HaSta muchwI' 'elbe'."
 
-#: src/components/sfw/EmailReadingPane.tsx:146
+#: src/components/sfw/EmailReadingPane.tsx:153
 msgid "No message body."
 msgstr "QIn mu'mey tu'lu'be'."
 
@@ -7599,7 +7600,7 @@ msgstr "jomlu'be'"
 msgid "Not installed. {reason}"
 msgstr "jomlu'be'. {reason}"
 
-#: src/components/NativeVideoPlayer.tsx:652
+#: src/components/NativeVideoPlayer.tsx:653
 #: src/components/PlayConvertedMenuItem.tsx:33
 msgid "Not playing well? Play converted"
 msgstr "QapHa''''a' HaSta? De' pat choHta'bogh HaSta yImuch"
@@ -8287,7 +8288,7 @@ msgstr "Dung bIng taH"
 msgid "Platform"
 msgstr "jan pat"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:302
+#: src/components/CanonicalPlaybackPlayer.tsx:289
 msgid "Play"
 msgstr "yImuch"
 
@@ -8295,8 +8296,8 @@ msgstr "yImuch"
 msgid "Play {clipName}"
 msgstr "{clipName} yImuch"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:282
-#: src/components/CanonicalPlaybackPlayer.tsx:299
+#: src/components/CanonicalPlaybackPlayer.tsx:269
+#: src/components/CanonicalPlaybackPlayer.tsx:286
 msgid "Play {title}"
 msgstr "{title} yImuch"
 
@@ -8361,8 +8362,8 @@ msgstr "HaSta muchmeH De' lI'meH"
 msgid "Playback delivery statistics are not available from this server."
 msgstr "turwI'vamvo' HaSta muchmeH De' lI'meH mI'mey SuqlaHbe' pat."
 
-#: src/components/NativeVideoPlayer.tsx:677
-#: src/components/VidstackVideoPlayer.tsx:1629
+#: src/components/NativeVideoPlayer.tsx:678
+#: src/components/VidstackVideoPlayer.tsx:1624
 msgid "Playback interrupted"
 msgstr "mev HaSta"
 
@@ -8399,7 +8400,7 @@ msgstr "HaSta muchwI'"
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "jan 'elmeH De' polpa' De'wI' toy'wI'vam, rarbogh HaSta muchwI' Dachelqa'nIS."
 
-#: src/components/SceneVersionMenu.tsx:145
+#: src/components/SceneVersionMenu.tsx:137
 msgid "Playing"
 msgstr "HaSta muchtaH"
 
@@ -8424,7 +8425,7 @@ msgstr "tetlhmey tIbejmeH yI'el"
 msgid "Plugin errors"
 msgstr "De' chelmeH mIw Qaghmey"
 
-#: src/platform/admin/pluginSourcesApi.ts:153
+#: src/platform/admin/pluginSourcesApi.ts:65
 msgid "Plugin management is unavailable on this server."
 msgstr "turwI'vamDaq De' chelmeH mIwmey SeHlaHbe' lo'wI'."
 
@@ -8443,7 +8444,7 @@ msgstr "ghuH De' chelmeH mIw"
 msgid "Plugin setup results"
 msgstr "De' chelmeH mIwmey chermeH mIw Qapla' Qaghmey je"
 
-#: src/platform/admin/pluginSourcesApi.ts:185
+#: src/platform/admin/pluginSourcesApi.ts:97
 msgid "Plugin setup was already finished. Manage plugins from Administration → Plugins."
 msgstr "De' chelmeH mIwmey chermeH mIw rInta'. loH → De' chelmeH mIwmey DaqDaq mIwmey tISeH."
 
@@ -8989,9 +8990,9 @@ msgstr "chupbogh Dochmey"
 msgid "Recommended Performers"
 msgstr "DawI'pu''''e' chupbogh Velvet"
 
-#: src/components/NativeVideoPlayer.tsx:671
+#: src/components/NativeVideoPlayer.tsx:672
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1613
+#: src/components/VidstackVideoPlayer.tsx:1608
 msgid "Reconnecting stream…"
 msgstr "HaSta SuqmeH rar'eghmoHqa'taH…"
 
@@ -9003,7 +9004,7 @@ msgstr "teqmeH Daqvo' yItatlh"
 msgid "Recovery evidence cannot be safely archived. Check server storage and logs before retrying."
 msgstr "qa'meH mIw tobmeH De' polmeH Qob tu'lu'. bInIDqa'pa', turwI' De' polmeH pat Qu'mey ta je tInuD."
 
-#: src/platform/admin/pluginSourcesApi.ts:159
+#: src/platform/admin/pluginSourcesApi.ts:71
 msgid "Recovery evidence changed. Review the refreshed plugin before trying again."
 msgstr "choH qa'meH mIw tobmeH De'. bInIDqa'pa', mIw De' chu' yInuD."
 
@@ -9332,7 +9333,7 @@ msgstr "yIpoSqa'moH"
 msgid "Replace every output, ready ones too?"
 msgstr "Hoch Dochmey Daqa'moH DaneH'a'? ghuHbogh Dochmey Daqa'moH je."
 
-#: src/components/sfw/EmailReadingPane.tsx:74
+#: src/components/sfw/EmailReadingPane.tsx:81
 msgid "Reply"
 msgstr "yIjang"
 
@@ -9537,13 +9538,13 @@ msgstr "Stash mIwmey lo'be'lu'choHbogh"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
 #: src/app/pages/CanonicalSceneDetail.tsx:1828
 #: src/app/pages/CanonicalScenes.tsx:736
-#: src/components/CanonicalPlaybackPlayer.tsx:323
-#: src/components/CanonicalPlaybackPlayer.tsx:343
-#: src/components/CanonicalPlaybackPlayer.tsx:364
+#: src/components/CanonicalPlaybackPlayer.tsx:310
+#: src/components/CanonicalPlaybackPlayer.tsx:330
+#: src/components/CanonicalPlaybackPlayer.tsx:351
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1623
+#: src/components/VidstackVideoPlayer.tsx:1618
 msgid "Retry"
 msgstr "yInIDqa'"
 
@@ -9596,7 +9597,7 @@ msgstr "nav HaSta muchwI'Daq yIchegh"
 msgid "Reused {0} existing jobs."
 msgstr "{0} Qu'mey tu'lu'bogh lo'qa'lu'ta'."
 
-#: src/platform/admin/pluginSourcesApi.ts:163
+#: src/platform/admin/pluginSourcesApi.ts:75
 msgid "Review current recovery evidence and acknowledge preserved effects."
 msgstr "qa'meH mIw tobmeH De' chu' yInuD, 'ej ratlh Qu' ta'mey 'e' yIchID."
 
@@ -9681,7 +9682,7 @@ msgstr "{0}vo' much yaH yInuD"
 msgid "Review the credits on each scene and re-home or split them."
 msgstr "Hoch HaSta 'ay'Daq DawI'pu' pongmey tInuD. latlh tameyDaq tIQay pagh tIwav."
 
-#: src/platform/admin/pluginSourcesApi.ts:165
+#: src/platform/admin/pluginSourcesApi.ts:77
 msgid "Review the current event delivery gap and acknowledge discarded events."
 msgstr "wanI'mey ngeHbe'lu'bogh poH yInuD, 'ej woDlu' wanI'mey 'e' yIchID."
 
@@ -10408,7 +10409,7 @@ msgstr "Qu' chav wanI' chu' je DaleghmeH, Qu' yIwIv."
 msgid "Select cluster {0}"
 msgstr "qab ghom {0} yIwIv"
 
-#: src/platform/admin/pluginSourcesApi.ts:183
+#: src/platform/admin/pluginSourcesApi.ts:95
 msgid "Select each plugin once, then confirm again."
 msgstr "Hoch De' chelmeH mIw wa'logh yIwIv, vaj yIlajqa'."
 
@@ -11501,7 +11502,7 @@ msgstr "HaSta 'ay'Hom pong choHlaHbe'. yInIDqa'."
 msgid "The clip could not be saved. Try again."
 msgstr "HaSta 'ay'Hom pollaHbe'. yInIDqa'."
 
-#: src/components/VidstackVideoPlayer.tsx:1630
+#: src/components/VidstackVideoPlayer.tsx:1625
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "HaSta SuqtaHvIS rarmeH tlhegh ghorlu'. yIrarqa' 'e' yInID."
 
@@ -11533,7 +11534,7 @@ msgstr "wuqta'ghach pollaHbe' pat. yInIDqa'."
 msgid "The download couldn't be made."
 msgstr "De'ghom SuqmeH chenmoHlaHbe' pat."
 
-#: src/platform/admin/pluginSourcesApi.ts:139
+#: src/platform/admin/pluginSourcesApi.ts:51
 msgid "The downloaded package does not match the source checksum."
 msgstr "nIqHom vey Suqlu'ta'bogh ngoq rapbe' Hal 'olmeH ngoq."
 
@@ -11549,7 +11550,7 @@ msgstr "mev ngoqmoHwI'"
 msgid "the encoder would not open"
 msgstr "poSmoHlaHbe'lu' ngoqmoHwI'"
 
-#: src/platform/admin/pluginSourcesApi.ts:167
+#: src/platform/admin/pluginSourcesApi.ts:79
 msgid "The event delivery gap changed. Refresh the plugin and review it again."
 msgstr "choH wanI'mey ngeHbe'lu'bogh poH. mIw De' yIchu'moH 'ej yInuDqa'."
 
@@ -11690,19 +11691,19 @@ msgstr "De'ghom rap ID SuqlaHbe' pat."
 msgid "The metadata import could not be committed."
 msgstr "De' Delbogh De' Qay'lu'ta'bogh pollaHbe' pat."
 
-#: src/platform/admin/pluginSourcesApi.ts:137
+#: src/platform/admin/pluginSourcesApi.ts:49
 msgid "The official plugin index is expired or older than one this server already saw. Try again later."
 msgstr ""
 
-#: src/platform/admin/pluginSourcesApi.ts:145
+#: src/platform/admin/pluginSourcesApi.ts:57
 msgid "The official release is signed by an untrusted identity."
 msgstr "voqbe'lu'bogh ngu'meH De' tlhI' ghaj nIqHom vey ra'wI'."
 
-#: src/platform/admin/pluginSourcesApi.ts:143
+#: src/platform/admin/pluginSourcesApi.ts:55
 msgid "The official release signature does not verify."
 msgstr "nIqHom vey ra'wI' tlhI' 'ollaHbe'lu'."
 
-#: src/platform/admin/pluginSourcesApi.ts:125
+#: src/platform/admin/pluginSourcesApi.ts:37
 msgid "The official source is always enabled and cannot be disabled or removed."
 msgstr "reH chu' Hal motlh. Halvam chu'Ha'moHlaHbe' 'ej teqlaHbe' lo'wI'."
 
@@ -11714,11 +11715,11 @@ msgstr "latlh De' Hal ID-mey Qay'lu'pu'. DaH qonta'ghach rapbogh ID De' Daq ratl
 msgid "the output failed validation"
 msgstr "ngoq nuDlu'ta'; Qapbe'"
 
-#: src/platform/admin/pluginSourcesApi.ts:149
+#: src/platform/admin/pluginSourcesApi.ts:61
 msgid "The package is invalid or does not match the selected plugin and version."
 msgstr "nIqHom vey lajlaHbe' pat pagh De' chelmeH mIw DAwIvbogh SeghDaj je rurbe' vey."
 
-#: src/platform/admin/pluginSourcesApi.ts:155
+#: src/platform/admin/pluginSourcesApi.ts:67
 msgid "The package or permission selection is invalid."
 msgstr "nIqHom vey pagh chaw'mey wIv lajlaHbe' pat."
 
@@ -11730,7 +11731,7 @@ msgstr "Qapbe'choH muchmeH rarwI'. HaSta Damuchqa'meH yIwIv pagh WebDaq yImuch."
 msgid "The plugin catalog could not be loaded."
 msgstr "De' chelmeH mIw tetlh lI'moHlaHbe' pat."
 
-#: src/platform/admin/pluginSourcesApi.ts:177
+#: src/platform/admin/pluginSourcesApi.ts:89
 msgid "The plugin changed during this operation. Refresh and review it again."
 msgstr "qaStaHvIS Qu'vam, choH De' chelmeH mIw. mIw De' yIchu'moH 'ej yInuDqa'."
 
@@ -11738,7 +11739,7 @@ msgstr "qaStaHvIS Qu'vam, choH De' chelmeH mIw. mIw De' yIchu'moH 'ej yInuDqa'."
 msgid "The plugin connection could not be saved. Check the settings and try again."
 msgstr "The plugin connection could not be saved. Check the settings and try again."
 
-#: src/platform/admin/pluginSourcesApi.ts:187
+#: src/platform/admin/pluginSourcesApi.ts:99
 msgid "The plugin operation could not be completed. Please retry."
 msgstr "De' chelmeH mIw Qu' ta'laHbe' pat. yInIDqa'."
 
@@ -11746,11 +11747,11 @@ msgstr "De' chelmeH mIw Qu' ta'laHbe' pat. yInIDqa'."
 msgid "The plugin remains unavailable until an administrator deliberately installs and activates it."
 msgstr "De' chelmeH mIw jomta'pa' 'ej chu'moHta'pa' loHwI', mIw lo'laHbe' pat."
 
-#: src/platform/admin/pluginSourcesApi.ts:161
+#: src/platform/admin/pluginSourcesApi.ts:73
 msgid "The plugin still has active work. Wait for it to finish, then review recovery again."
 msgstr "wej rIn De' chelmeH mIw Qu'. rIn 'e' yIloS, vaj qa'meH mIw yInuDqa'."
 
-#: src/platform/admin/pluginSourcesApi.ts:127
+#: src/platform/admin/pluginSourcesApi.ts:39
 msgid "The plugins bundled with Velvet are always available and cannot be disabled or removed."
 msgstr "reH VelvetDaq De' chelmeH mIwmey ngaSbogh Velvet lulo'lu'laH. mIwmeyvetlh chu'Ha'moHlaHbe' ghap teqlaHbe' lo'wI'."
 
@@ -11791,7 +11792,7 @@ msgstr "Hal mIllogh 'ollaHbe' pat."
 msgid "The publisher revoked {pluginName} {installedVersion}. Update to another version."
 msgstr ""
 
-#: src/platform/admin/pluginSourcesApi.ts:135
+#: src/platform/admin/pluginSourcesApi.ts:47
 msgid "The publisher revoked this version. Choose another version."
 msgstr ""
 
@@ -11883,7 +11884,7 @@ msgstr "mIllogh veymey law' choHlu'taHvIS, 100 mIllogh veymey neH laj turwI'."
 msgid "The server accepts at most 100 images in one bulk edit."
 msgstr "mIlloghmey law' choHlu'taHvIS, 100 mIlloghmey neH laj turwI'."
 
-#: src/platform/admin/pluginSourcesApi.ts:181
+#: src/platform/admin/pluginSourcesApi.ts:93
 msgid "The server could not complete the plugin operation. Check its logs and retry."
 msgstr "De' chelmeH mIw Qu' ta'laHbe' turwI'. Qu'mey ta yInuD, vaj yInIDqa'."
 
@@ -11963,7 +11964,7 @@ msgstr "Hoch Hal poH juv mIlloghHom nabwI'"
 msgid "The tiles at the top of Categories. Velvet calculates them in the background from genre-type tags, merging duplicates and skipping tags that mostly repeat an earlier tile. Pinned tags come first, in this order. Hidden tags are never featured but stay under All tags."
 msgstr "Seghmey nav yorDaq Segh cha'meH ngoghmey tu'lu'. lo'wI'vaD So'lu'bogh Qu'Daq Seghmey Delbogh permey lo'taHvIS, ngoghmey SIm Velvet. permey rap tay'moH, 'ej HaSta 'ay'mey law' cha'ta'DI' ngogh vorgh, permey ngaSbogh HaSta 'ay'meyvetlh juS. wa'DIchDaq permey Dalanpu'bogh cha', tetlhlIj patlh pab. not permey So'lu'bogh cha'meH wIvlu', 'ach Hoch permey bIngDaq ratlh."
 
-#: src/platform/admin/pluginSourcesApi.ts:169
+#: src/platform/admin/pluginSourcesApi.ts:81
 msgid "The update failed after the new version replaced the old one, so the plugin is disabled at the new version. Check the server log for the cause, then choose Retry update."
 msgstr "Segh ngo' qa' Segh chu', ghIq QapHa' Segh chu' jommeH Qu'. vaj Segh chu' chu'Ha'lu'ta'. meq Datu'meH turwI' Qu'mey ta yInuD, ghIq Segh chu' jommeH yInIDqa'."
 
@@ -12075,11 +12076,11 @@ msgstr "vIHmeH ghItlh DaH qaSHa'pu'. 'ID yIQay'' Dalo'chugh neH vIHqa'."
 msgid "This name is too long."
 msgstr "tlhoy nI' pongvam."
 
-#: src/platform/admin/pluginSourcesApi.ts:141
+#: src/platform/admin/pluginSourcesApi.ts:53
 msgid "This official release is not signed. Velvet installs official plugins only from signed releases."
 msgstr "nIqHom vey ra'wI' tlhI' tu'lu'be'. tlhI' ghajbogh nIqHom vey neH jom Velvet."
 
-#: src/platform/admin/pluginSourcesApi.ts:175
+#: src/platform/admin/pluginSourcesApi.ts:87
 msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
 msgstr ""
 
@@ -12112,15 +12113,15 @@ msgstr "DawI'vam tamey wavlu'ta'bogh SuqlaHbe' pat."
 msgid "This plugin handles sensitive data. Review its privacy, retention, export and erasure behavior before activation."
 msgstr "De' pegh lo' De' chelmeH mIwvam. Dachu'pa', pegh polmeH mIw, De' polmeH mIw, De' Qay'meH mIw, De' teqmeH mIw je tInuD."
 
-#: src/platform/admin/pluginSourcesApi.ts:173
+#: src/platform/admin/pluginSourcesApi.ts:85
 msgid "This plugin ID is reserved for official plugins. Install it from the official source."
 msgstr ""
 
-#: src/platform/admin/pluginSourcesApi.ts:171
+#: src/platform/admin/pluginSourcesApi.ts:83
 msgid "This plugin is being updated. Try again once the update has finished."
 msgstr "De' chelmeH mIw Segh chu' jomlu'taH. jommeH Qu' rInDI' yInIDqa'."
 
-#: src/platform/admin/pluginSourcesApi.ts:179
+#: src/platform/admin/pluginSourcesApi.ts:91
 msgid "This plugin is no longer installed. Refresh the list."
 msgstr "DaH De' chelmeH mIwvam jomlu'be'. tetlh yIchu'moH."
 
@@ -12186,11 +12187,11 @@ msgstr "Qagh tamey lajbe' turwI'vam."
 msgid "This settings change could not be saved. Check storage and permissions, then try again."
 msgstr "DuHmey choHvam pollaHbe'. De' polmeH pat chaw'mey je tI'ol, vaj yInIDqa'."
 
-#: src/platform/admin/pluginSourcesApi.ts:121
+#: src/platform/admin/pluginSourcesApi.ts:33
 msgid "This source is already listed."
 msgstr "tetlhDaq Halvam tu'lu'."
 
-#: src/platform/admin/pluginSourcesApi.ts:123
+#: src/platform/admin/pluginSourcesApi.ts:35
 msgid "This source no longer exists. Refresh the list."
 msgstr "DaH Halvam tu'lu'be'. tetlh yIchu'moH."
 
@@ -12206,11 +12207,11 @@ msgstr "tetlhDaq much yaHvam De' Delbogh De' chu' SuqmeH Qu' chellu'ta'."
 msgid "This unsent change expired. Discard it and make a new change."
 msgstr "choH lI'be'lu'bogh poH mejpu'. yIteq 'ej choH chu' yIchenmoH."
 
-#: src/platform/admin/pluginSourcesApi.ts:133
+#: src/platform/admin/pluginSourcesApi.ts:45
 msgid "This version is no longer listed. Refresh the catalog."
 msgstr "DaH tetlhDaq Seghvam tu'lu'be'. De' chelmeH mIw tetlh yIchu'moH."
 
-#: src/platform/admin/pluginSourcesApi.ts:147
+#: src/platform/admin/pluginSourcesApi.ts:59
 msgid "This version requires a newer Velvet Server."
 msgstr "Velvet Server Segh chu' law' poQ Seghvam."
 
@@ -12330,7 +12331,7 @@ msgstr "TMDB API DuHmey"
 msgid "TMDB's API settings (opens in a new tab)"
 msgstr "TMDB API DuHmey (Web naw'wI' navHom chu'Daq poSmoHlu')"
 
-#: src/components/sfw/EmailReadingPane.tsx:124
+#: src/components/sfw/EmailReadingPane.tsx:131
 msgid "to me"
 msgstr "jIHvaD"
 
@@ -12729,7 +12730,7 @@ msgid "Use {0}"
 msgstr "{0} yIlo'"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:632
-#: src/platform/admin/pluginSourcesApi.ts:119
+#: src/platform/admin/pluginSourcesApi.ts:31
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "De' chelmeH mIw tetlh lugh ngu'meH HTTPS URL HochvaD lI'bogh yIlo'."
 
@@ -12921,9 +12922,9 @@ msgstr "{libraryName}Daq De'ghommey 'oltaH"
 
 #: src/app/pages/Settings.tsx:359
 #: src/app/pages/Stats.tsx:78
-#: src/components/SceneVersionMenu.tsx:94
-#: src/components/SceneVersionMenu.tsx:116
-#: src/components/SceneVersionMenu.tsx:120
+#: src/components/SceneVersionMenu.tsx:86
+#: src/components/SceneVersionMenu.tsx:108
+#: src/components/SceneVersionMenu.tsx:112
 #: src/components/sfw/SFWMailSettings.tsx:183
 msgid "Version"
 msgstr "Segh"
@@ -13129,11 +13130,11 @@ msgstr ""
 msgid "VR view"
 msgstr "VR HaSta"
 
-#: src/components/VidstackVideoPlayer.tsx:718
+#: src/components/VidstackVideoPlayer.tsx:713
 msgid "VR view is unavailable on this device."
 msgstr "janvamDaq VR lo'laHbe'."
 
-#: src/components/VidstackVideoPlayer.tsx:719
+#: src/components/VidstackVideoPlayer.tsx:714
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "janvamDaq VR lo'laHbe'. poS mIn HaSta beQ muchtaH."
 

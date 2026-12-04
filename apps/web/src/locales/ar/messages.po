@@ -730,8 +730,8 @@ msgstr "{studios, plural, zero {لا توجد استوديوهات} one {است�
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, zero {لا توجد علامات} one {علامة واحدة} two {علامتان} few {# علامات} many {# علامة} other {# علامة}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:249
-#: src/components/CanonicalPlaybackPlayer.tsx:271
+#: src/components/CanonicalPlaybackPlayer.tsx:236
+#: src/components/CanonicalPlaybackPlayer.tsx:258
 msgid "{title} cover"
 msgstr "غلاف {title}"
 
@@ -775,7 +775,7 @@ msgstr "تمت مشاهدة {watchedPercent}%"
 msgid "{where} of {total}: {name}"
 msgstr "{where} من {total}: {name}"
 
-#: src/components/sfw/EmailReadingPane.tsx:120
+#: src/components/sfw/EmailReadingPane.tsx:127
 msgid "@mail.com>"
 msgstr "@mail.com>"
 
@@ -807,7 +807,7 @@ msgstr "واحد جاهز بالفعل."
 msgid "1 already running."
 msgstr "واحد قيد التشغيل بالفعل."
 
-#: src/components/sfw/EmailReadingPane.tsx:154
+#: src/components/sfw/EmailReadingPane.tsx:161
 msgid "1 Attachment"
 msgstr "1 مرفق"
 
@@ -920,7 +920,7 @@ msgstr "فنان أداء لم يعد موجودًا"
 msgid "a playback transcode"
 msgstr "تحويل ترميز للتشغيل"
 
-#: src/platform/admin/pluginSourcesApi.ts:131
+#: src/platform/admin/pluginSourcesApi.ts:43
 msgid "A plugin source could not be reached. Check its status below and try again."
 msgstr "تعذر الوصول إلى مصدر إضافات. راجع حالته أدناه وحاول مرة أخرى."
 
@@ -1683,12 +1683,12 @@ msgstr "أرفق ملفات SRT أو WebVTT بترميز UTF-8 حتى 2 ميبي
 msgid "Attaching…"
 msgstr "جار الإرفاق…"
 
-#: src/components/sfw/EmailReadingPane.tsx:165
+#: src/components/sfw/EmailReadingPane.tsx:174
 msgid "Attachment preview"
 msgstr "معاينة المرفقات"
 
-#: src/components/sfw/EmailReadingPane.tsx:181
-#: src/components/sfw/EmailReadingPane.tsx:195
+#: src/components/sfw/EmailReadingPane.tsx:190
+#: src/components/sfw/EmailReadingPane.tsx:214
 msgid "attachment_001.mp4"
 msgstr "attachment_001.mp4"
 
@@ -1737,11 +1737,11 @@ msgstr "تعذر تحميل أحداث التفويض."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
 #: src/app/pages/CanonicalSceneDetail.tsx:1071
-#: src/components/SceneVersionMenu.tsx:51
+#: src/components/SceneVersionMenu.tsx:43
 msgid "Auto"
 msgstr ""
 
-#: src/components/SceneVersionMenu.tsx:51
+#: src/components/SceneVersionMenu.tsx:43
 msgid "Auto · {autoQuality}"
 msgstr ""
 
@@ -1793,14 +1793,14 @@ msgstr "بانتظار المراجعة"
 msgid "Axis"
 msgstr "المحور"
 
-#: src/components/sfw/EmailReadingPane.tsx:67
+#: src/components/sfw/EmailReadingPane.tsx:74
 #: src/modules/help/helpTour.ts:214
 #: src/platform/router/backOriginLabel.ts:42
 msgid "Back"
 msgstr "رجوع"
 
-#: src/components/VidstackVideoPlayer.tsx:1539
-#: src/components/VidstackVideoPlayer.tsx:1540
+#: src/components/VidstackVideoPlayer.tsx:1534
+#: src/components/VidstackVideoPlayer.tsx:1535
 msgid "Back 10 seconds"
 msgstr "الرجوع 10 ثوان"
 
@@ -2371,7 +2371,7 @@ msgstr "لم تحفظ التغييرات التي أجريت بالحساب ال
 msgid "Changes saved."
 msgstr "تم حفظ التغييرات."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:423
+#: src/components/CanonicalPlaybackPlayer.tsx:410
 msgid "Chapters"
 msgstr "فصول"
 
@@ -2453,7 +2453,7 @@ msgstr "اختر وضع العرض للتبديل إليه."
 msgid "Choose a marker"
 msgstr "اختر علامة زمنية"
 
-#: src/platform/admin/pluginSourcesApi.ts:129
+#: src/platform/admin/pluginSourcesApi.ts:41
 msgid "Choose an enabled source before installing."
 msgstr "اختر مصدرا مفعلا قبل التثبيت."
 
@@ -2666,7 +2666,7 @@ msgstr "مجموعة"
 msgid "Collections are unavailable on this server."
 msgstr "المجموعات غير متاحة على هذا الخادم."
 
-#: src/components/NativeVideoPlayer.tsx:661
+#: src/components/NativeVideoPlayer.tsx:662
 #: src/components/PlayConvertedMenuItem.tsx:41
 msgid "Colors look wrong? Play converted"
 msgstr "الألوان تبدو خاطئة؟ شغل النسخة المحولة"
@@ -2779,7 +2779,7 @@ msgstr "تأكيد إعادة توليد كل المخرجات"
 msgid "Confirm remove {sourceName}"
 msgstr "تأكيد إزالة {sourceName}"
 
-#: src/platform/admin/pluginSourcesApi.ts:151
+#: src/platform/admin/pluginSourcesApi.ts:63
 msgid "Confirm that this package is from an unlisted source."
 msgstr "أكد أن هذه الحزمة من مصدر غير مدرج."
 
@@ -3641,7 +3641,7 @@ msgstr "تعطيل التحليل"
 msgid "Disable plugin"
 msgstr "تعطيل الإضافة"
 
-#: src/platform/admin/pluginSourcesApi.ts:157
+#: src/platform/admin/pluginSourcesApi.ts:69
 msgid "Disable the plugin, abort its unfinished invocation in Plugins, then approve it again if migrations remain. Enable is a separate action."
 msgstr "عطل الإضافة، وأوقف استدعاءها غير المكتمل من الإضافات، ثم اعتمدها مرة أخرى إن بقيت عمليات ترحيل. التفعيل إجراء منفصل."
 
@@ -4047,8 +4047,8 @@ msgstr "أدخل عنوان Stash. يضيف Velvet المسار /graphql تلق�
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "أدخل اسم المستخدم، والرمز المكون من 12 حرفا ككلمة المرور"
 
-#: src/components/VidstackVideoPlayer.tsx:1431
-#: src/components/VidstackVideoPlayer.tsx:1432
+#: src/components/VidstackVideoPlayer.tsx:1426
+#: src/components/VidstackVideoPlayer.tsx:1427
 msgid "Enter VR view"
 msgstr "الدخول إلى عرض VR"
 
@@ -4173,8 +4173,8 @@ msgstr "معرف الأصل الموجود"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "يحتفظ بمعرفات المزودين الموجودة. عند توصيل ThePornDB أو TMDB، يتحقق Velvet أيضا من المشاهد المستوردة التي ينقصها معرف تلك الخدمة."
 
-#: src/components/VidstackVideoPlayer.tsx:1431
-#: src/components/VidstackVideoPlayer.tsx:1432
+#: src/components/VidstackVideoPlayer.tsx:1426
+#: src/components/VidstackVideoPlayer.tsx:1427
 msgid "Exit VR view"
 msgstr "الخروج من عرض VR"
 
@@ -4599,8 +4599,8 @@ msgstr "نسيان حالات فشل التشغيل المباشر"
 msgid "Format"
 msgstr "التنسيق"
 
-#: src/components/VidstackVideoPlayer.tsx:1549
-#: src/components/VidstackVideoPlayer.tsx:1550
+#: src/components/VidstackVideoPlayer.tsx:1544
+#: src/components/VidstackVideoPlayer.tsx:1545
 msgid "Forward 10 seconds"
 msgstr "التقدم 10 ثوان"
 
@@ -6079,9 +6079,10 @@ msgstr "جار تحميل تقديم التشغيل…"
 msgid "Loading playback startup stages…"
 msgstr "جار تحميل مراحل بدء التشغيل…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:393
-#: src/components/CanonicalPlaybackPlayer.tsx:398
+#: src/components/CanonicalPlaybackPlayer.tsx:380
+#: src/components/CanonicalPlaybackPlayer.tsx:385
 #: src/components/LazyConditionalVideoPlayer.tsx:12
+#: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
 msgstr "جار تحميل المشغل…"
 
@@ -6767,7 +6768,7 @@ msgstr "وحدات"
 
 #: src/components/MobileTabBar.tsx:128
 #: src/components/PillNav.tsx:158
-#: src/components/sfw/EmailReadingPane.tsx:80
+#: src/components/sfw/EmailReadingPane.tsx:87
 msgid "More"
 msgstr "أكثر"
 
@@ -7286,7 +7287,7 @@ msgstr "لا يوجد قياس بعد (CPU)"
 msgid "No media players are signed in."
 msgstr "لا يوجد مشغل وسائط مسجّل الدخول."
 
-#: src/components/sfw/EmailReadingPane.tsx:146
+#: src/components/sfw/EmailReadingPane.tsx:153
 msgid "No message body."
 msgstr "لا يوجد نص الرسالة."
 
@@ -7568,7 +7569,7 @@ msgstr "غير مثبت"
 msgid "Not installed. {reason}"
 msgstr "لم يتم التثبيت. {reason}"
 
-#: src/components/NativeVideoPlayer.tsx:652
+#: src/components/NativeVideoPlayer.tsx:653
 #: src/components/PlayConvertedMenuItem.tsx:33
 msgid "Not playing well? Play converted"
 msgstr "لا يعمل التشغيل جيدا؟ شغل النسخة المحولة"
@@ -8256,7 +8257,7 @@ msgstr "الميل"
 msgid "Platform"
 msgstr "منصة"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:302
+#: src/components/CanonicalPlaybackPlayer.tsx:289
 msgid "Play"
 msgstr "تشغيل"
 
@@ -8264,8 +8265,8 @@ msgstr "تشغيل"
 msgid "Play {clipName}"
 msgstr "تشغيل {clipName}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:282
-#: src/components/CanonicalPlaybackPlayer.tsx:299
+#: src/components/CanonicalPlaybackPlayer.tsx:269
+#: src/components/CanonicalPlaybackPlayer.tsx:286
 msgid "Play {title}"
 msgstr "تشغيل {title}"
 
@@ -8330,8 +8331,8 @@ msgstr "تقديم التشغيل"
 msgid "Playback delivery statistics are not available from this server."
 msgstr "إحصاءات تقديم التشغيل غير متاحة من هذا الخادم."
 
-#: src/components/NativeVideoPlayer.tsx:677
-#: src/components/VidstackVideoPlayer.tsx:1629
+#: src/components/NativeVideoPlayer.tsx:678
+#: src/components/VidstackVideoPlayer.tsx:1624
 msgid "Playback interrupted"
 msgstr "تمت مقاطعة التشغيل"
 
@@ -8368,7 +8369,7 @@ msgstr "المشغل"
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "يجب إضافة المشغلات التي اقترنت قبل أن يحتفظ هذا الخادم بتسجيلات دخول الأجهزة مرة أخرى."
 
-#: src/components/SceneVersionMenu.tsx:145
+#: src/components/SceneVersionMenu.tsx:137
 msgid "Playing"
 msgstr "قيد التشغيل"
 
@@ -8393,7 +8394,7 @@ msgstr "الرجاء تسجيل الدخول لعرض القوائم"
 msgid "Plugin errors"
 msgstr "أخطاء الإضافات"
 
-#: src/platform/admin/pluginSourcesApi.ts:153
+#: src/platform/admin/pluginSourcesApi.ts:65
 msgid "Plugin management is unavailable on this server."
 msgstr "إدارة الإضافات غير متاحة على هذا الخادم."
 
@@ -8412,7 +8413,7 @@ msgstr "الإضافة جاهزة"
 msgid "Plugin setup results"
 msgstr "نتائج إعداد الإضافات"
 
-#: src/platform/admin/pluginSourcesApi.ts:185
+#: src/platform/admin/pluginSourcesApi.ts:97
 msgid "Plugin setup was already finished. Manage plugins from Administration → Plugins."
 msgstr "اكتمل إعداد الإضافات بالفعل. أدر الإضافات من الإدارة ← الإضافات."
 
@@ -8958,9 +8959,9 @@ msgstr "مستحسن"
 msgid "Recommended Performers"
 msgstr "فناني الأداء الموصى بهم"
 
-#: src/components/NativeVideoPlayer.tsx:671
+#: src/components/NativeVideoPlayer.tsx:672
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1613
+#: src/components/VidstackVideoPlayer.tsx:1608
 msgid "Reconnecting stream…"
 msgstr "جار إعادة توصيل البث…"
 
@@ -8972,7 +8973,7 @@ msgstr "الاسترداد من سلة المهملات"
 msgid "Recovery evidence cannot be safely archived. Check server storage and logs before retrying."
 msgstr "لا يمكن أرشفة أدلة الاسترداد بأمان. راجع تخزين الخادم وسجلاته قبل إعادة المحاولة."
 
-#: src/platform/admin/pluginSourcesApi.ts:159
+#: src/platform/admin/pluginSourcesApi.ts:71
 msgid "Recovery evidence changed. Review the refreshed plugin before trying again."
 msgstr "تغيرت أدلة الاسترداد. راجع الإضافة المحدثة قبل إعادة المحاولة."
 
@@ -9301,7 +9302,7 @@ msgstr "أعد الفتح"
 msgid "Replace every output, ready ones too?"
 msgstr "استبدال كل المخرجات، بما فيها الجاهزة؟"
 
-#: src/components/sfw/EmailReadingPane.tsx:74
+#: src/components/sfw/EmailReadingPane.tsx:81
 msgid "Reply"
 msgstr "رد"
 
@@ -9506,13 +9507,13 @@ msgstr "سير عمل Stash المتوقفة"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
 #: src/app/pages/CanonicalSceneDetail.tsx:1828
 #: src/app/pages/CanonicalScenes.tsx:736
-#: src/components/CanonicalPlaybackPlayer.tsx:323
-#: src/components/CanonicalPlaybackPlayer.tsx:343
-#: src/components/CanonicalPlaybackPlayer.tsx:364
+#: src/components/CanonicalPlaybackPlayer.tsx:310
+#: src/components/CanonicalPlaybackPlayer.tsx:330
+#: src/components/CanonicalPlaybackPlayer.tsx:351
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1623
+#: src/components/VidstackVideoPlayer.tsx:1618
 msgid "Retry"
 msgstr "إعادة المحاولة"
 
@@ -9565,7 +9566,7 @@ msgstr "العودة إلى مشغل الصفحة"
 msgid "Reused {0} existing jobs."
 msgstr "تمت إعادة استخدام {0} من المهام الموجودة."
 
-#: src/platform/admin/pluginSourcesApi.ts:163
+#: src/platform/admin/pluginSourcesApi.ts:75
 msgid "Review current recovery evidence and acknowledge preserved effects."
 msgstr "راجع أدلة الاسترداد الحالية وأقر بالآثار المحفوظة."
 
@@ -9650,7 +9651,7 @@ msgstr "مراجعة الاستوديو من {0}"
 msgid "Review the credits on each scene and re-home or split them."
 msgstr "راجع اعتمادات المؤدين في كل مشهد وانقلها إلى السجل المناسب أو افصلها."
 
-#: src/platform/admin/pluginSourcesApi.ts:165
+#: src/platform/admin/pluginSourcesApi.ts:77
 msgid "Review the current event delivery gap and acknowledge discarded events."
 msgstr "راجع فجوة تسليم الأحداث الحالية وأقر بالأحداث المتجاهلة."
 
@@ -10377,7 +10378,7 @@ msgstr "حدد نشاطا لرؤية تقدمه وتحديثاته."
 msgid "Select cluster {0}"
 msgstr "تحديد المجموعة {0}"
 
-#: src/platform/admin/pluginSourcesApi.ts:183
+#: src/platform/admin/pluginSourcesApi.ts:95
 msgid "Select each plugin once, then confirm again."
 msgstr "حدد كل إضافة مرة واحدة فقط، ثم أكد مرة أخرى."
 
@@ -11470,7 +11471,7 @@ msgstr "تعذرت إعادة تسمية المقطع. حاول مرة أخرى.
 msgid "The clip could not be saved. Try again."
 msgstr "تعذر حفظ المقطع. حاول مرة أخرى."
 
-#: src/components/VidstackVideoPlayer.tsx:1630
+#: src/components/VidstackVideoPlayer.tsx:1625
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "انقطع الاتصال أثناء البث. حاول إعادة توصيل البث."
 
@@ -11502,7 +11503,7 @@ msgstr "تعذر حفظ القرار. حاول مرة أخرى."
 msgid "The download couldn't be made."
 msgstr "تعذر إنشاء التنزيل."
 
-#: src/platform/admin/pluginSourcesApi.ts:139
+#: src/platform/admin/pluginSourcesApi.ts:51
 msgid "The downloaded package does not match the source checksum."
 msgstr "الحزمة التي تم تنزيلها لا تطابق المجموع الاختباري للمصدر."
 
@@ -11518,7 +11519,7 @@ msgstr "توقف المرمّز"
 msgid "the encoder would not open"
 msgstr "تعذّر فتح المرمّز"
 
-#: src/platform/admin/pluginSourcesApi.ts:167
+#: src/platform/admin/pluginSourcesApi.ts:79
 msgid "The event delivery gap changed. Refresh the plugin and review it again."
 msgstr "تغيرت فجوة تسليم الأحداث. حدث الإضافة وراجعها مرة أخرى."
 
@@ -11659,19 +11660,19 @@ msgstr "تعذر تحميل هوية الملف المطابق."
 msgid "The metadata import could not be committed."
 msgstr "تعذر اعتماد استيراد البيانات الوصفية."
 
-#: src/platform/admin/pluginSourcesApi.ts:137
+#: src/platform/admin/pluginSourcesApi.ts:49
 msgid "The official plugin index is expired or older than one this server already saw. Try again later."
 msgstr ""
 
-#: src/platform/admin/pluginSourcesApi.ts:145
+#: src/platform/admin/pluginSourcesApi.ts:57
 msgid "The official release is signed by an untrusted identity."
 msgstr "الإصدار الرسمي موقّع بهوية غير موثوقة."
 
-#: src/platform/admin/pluginSourcesApi.ts:143
+#: src/platform/admin/pluginSourcesApi.ts:55
 msgid "The official release signature does not verify."
 msgstr "تعذّر التحقق من توقيع الإصدار الرسمي."
 
-#: src/platform/admin/pluginSourcesApi.ts:125
+#: src/platform/admin/pluginSourcesApi.ts:37
 msgid "The official source is always enabled and cannot be disabled or removed."
 msgstr "المصدر الرسمي مفعل دائما ولا يمكن تعطيله أو إزالته."
 
@@ -11683,11 +11684,11 @@ msgstr "نُقلت معرّفات المزوّد الأخرى. أما المعر
 msgid "the output failed validation"
 msgstr "لم يجتز الناتج التحقق"
 
-#: src/platform/admin/pluginSourcesApi.ts:149
+#: src/platform/admin/pluginSourcesApi.ts:61
 msgid "The package is invalid or does not match the selected plugin and version."
 msgstr "الحزمة غير صالحة أو لا تطابق الإضافة والإصدار المحددين."
 
-#: src/platform/admin/pluginSourcesApi.ts:155
+#: src/platform/admin/pluginSourcesApi.ts:67
 msgid "The package or permission selection is invalid."
 msgstr "الحزمة أو تحديد الأذونات غير صالح."
 
@@ -11699,7 +11700,7 @@ msgstr "انتهت صلاحية رابط التشغيل. اختر تشغيل م�
 msgid "The plugin catalog could not be loaded."
 msgstr "تعذر تحميل كتالوج الإضافات."
 
-#: src/platform/admin/pluginSourcesApi.ts:177
+#: src/platform/admin/pluginSourcesApi.ts:89
 msgid "The plugin changed during this operation. Refresh and review it again."
 msgstr "تغيرت الإضافة أثناء هذه العملية. حدث الصفحة وراجعها مرة أخرى."
 
@@ -11707,7 +11708,7 @@ msgstr "تغيرت الإضافة أثناء هذه العملية. حدث ال�
 msgid "The plugin connection could not be saved. Check the settings and try again."
 msgstr "The plugin connection could not be saved. Check the settings and try again."
 
-#: src/platform/admin/pluginSourcesApi.ts:187
+#: src/platform/admin/pluginSourcesApi.ts:99
 msgid "The plugin operation could not be completed. Please retry."
 msgstr "تعذر إكمال عملية الإضافة. يرجى إعادة المحاولة."
 
@@ -11715,11 +11716,11 @@ msgstr "تعذر إكمال عملية الإضافة. يرجى إعادة ال�
 msgid "The plugin remains unavailable until an administrator deliberately installs and activates it."
 msgstr "تظل الإضافة غير متاحة حتى يثبتها المسؤول ويفعلها عن قصد."
 
-#: src/platform/admin/pluginSourcesApi.ts:161
+#: src/platform/admin/pluginSourcesApi.ts:73
 msgid "The plugin still has active work. Wait for it to finish, then review recovery again."
 msgstr "ما زال لدى الإضافة عمل نشط. انتظر حتى ينتهي، ثم راجع الاسترداد مرة أخرى."
 
-#: src/platform/admin/pluginSourcesApi.ts:127
+#: src/platform/admin/pluginSourcesApi.ts:39
 msgid "The plugins bundled with Velvet are always available and cannot be disabled or removed."
 msgstr "الإضافات المرفقة مع Velvet متاحة دائما ولا يمكن تعطيلها أو إزالتها."
 
@@ -11760,7 +11761,7 @@ msgstr "لم تجتز صورة المزود فحوصات السلامة."
 msgid "The publisher revoked {pluginName} {installedVersion}. Update to another version."
 msgstr ""
 
-#: src/platform/admin/pluginSourcesApi.ts:135
+#: src/platform/admin/pluginSourcesApi.ts:47
 msgid "The publisher revoked this version. Choose another version."
 msgstr ""
 
@@ -11852,7 +11853,7 @@ msgstr "يقبل الخادم 100 معرض كحد أقصى في عملية تح�
 msgid "The server accepts at most 100 images in one bulk edit."
 msgstr "يقبل الخادم 100 صورة كحد أقصى في عملية تحرير جماعية واحدة."
 
-#: src/platform/admin/pluginSourcesApi.ts:181
+#: src/platform/admin/pluginSourcesApi.ts:93
 msgid "The server could not complete the plugin operation. Check its logs and retry."
 msgstr "تعذر على الخادم إكمال عملية الإضافة. تحقق من سجلاته وأعد المحاولة."
 
@@ -11932,7 +11933,7 @@ msgstr "يقيس مخطط الصور المصغرة وقت كل مصدر"
 msgid "The tiles at the top of Categories. Velvet calculates them in the background from genre-type tags, merging duplicates and skipping tags that mostly repeat an earlier tile. Pinned tags come first, in this order. Hidden tags are never featured but stay under All tags."
 msgstr "المربعات في أعلى الفئات. يحسبها Velvet في الخلفية من علامات نوع النوع الفني، ويدمج المكررات ويتخطى العلامات التي تكرر في الغالب مربعا سابقا. تأتي العلامات المثبتة أولا، بهذا الترتيب. العلامات المخفية لا تميز أبدا لكنها تبقى ضمن كل العلامات."
 
-#: src/platform/admin/pluginSourcesApi.ts:169
+#: src/platform/admin/pluginSourcesApi.ts:81
 msgid "The update failed after the new version replaced the old one, so the plugin is disabled at the new version. Check the server log for the cause, then choose Retry update."
 msgstr "فشل التحديث بعد أن استبدل الإصدار الجديد الإصدار القديم، لذا الإضافة معطلة على الإصدار الجديد. راجع سجل الخادم لمعرفة السبب، ثم اختر إعادة محاولة التحديث."
 
@@ -12044,11 +12045,11 @@ msgstr "سبق التراجع عن هذا النقل. لا يُنقل مرة أ�
 msgid "This name is too long."
 msgstr "هذا الاسم طويل جدا."
 
-#: src/platform/admin/pluginSourcesApi.ts:141
+#: src/platform/admin/pluginSourcesApi.ts:53
 msgid "This official release is not signed. Velvet installs official plugins only from signed releases."
 msgstr "هذا الإصدار الرسمي غير موقّع. لا يثبّت Velvet الإضافات الرسمية إلا من إصدارات موقّعة."
 
-#: src/platform/admin/pluginSourcesApi.ts:175
+#: src/platform/admin/pluginSourcesApi.ts:87
 msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
 msgstr ""
 
@@ -12081,15 +12082,15 @@ msgstr "تعذر تحميل حالات فصل هذا المؤدي."
 msgid "This plugin handles sensitive data. Review its privacy, retention, export and erasure behavior before activation."
 msgstr "تتعامل هذه الإضافة مع بيانات حساسة. راجع سلوكها في الخصوصية والاحتفاظ والتصدير والمحو قبل التفعيل."
 
-#: src/platform/admin/pluginSourcesApi.ts:173
+#: src/platform/admin/pluginSourcesApi.ts:85
 msgid "This plugin ID is reserved for official plugins. Install it from the official source."
 msgstr ""
 
-#: src/platform/admin/pluginSourcesApi.ts:171
+#: src/platform/admin/pluginSourcesApi.ts:83
 msgid "This plugin is being updated. Try again once the update has finished."
 msgstr "يجري تحديث هذه الإضافة. حاول مرة أخرى بعد انتهاء التحديث."
 
-#: src/platform/admin/pluginSourcesApi.ts:179
+#: src/platform/admin/pluginSourcesApi.ts:91
 msgid "This plugin is no longer installed. Refresh the list."
 msgstr "لم تعد هذه الإضافة مثبتة. حدث القائمة."
 
@@ -12155,11 +12156,11 @@ msgstr "لا يقبل هذا الخادم تقارير المشكلات."
 msgid "This settings change could not be saved. Check storage and permissions, then try again."
 msgstr "تعذر حفظ تغيير الإعدادات هذا. راجع التخزين والأذونات، ثم حاول مرة أخرى."
 
-#: src/platform/admin/pluginSourcesApi.ts:121
+#: src/platform/admin/pluginSourcesApi.ts:33
 msgid "This source is already listed."
 msgstr "هذا المصدر مدرج بالفعل."
 
-#: src/platform/admin/pluginSourcesApi.ts:123
+#: src/platform/admin/pluginSourcesApi.ts:35
 msgid "This source no longer exists. Refresh the list."
 msgstr "لم يعد هذا المصدر موجودا. حدث القائمة."
 
@@ -12175,11 +12176,11 @@ msgstr "تم وضع تحديث البيانات التعريفية لهذا ال
 msgid "This unsent change expired. Discard it and make a new change."
 msgstr "انتهت صلاحية هذا التغيير غير المرسل. تجاهله وأجر تغييرا جديدا."
 
-#: src/platform/admin/pluginSourcesApi.ts:133
+#: src/platform/admin/pluginSourcesApi.ts:45
 msgid "This version is no longer listed. Refresh the catalog."
 msgstr "لم يعد هذا الإصدار مدرجا. حدث الكتالوج."
 
-#: src/platform/admin/pluginSourcesApi.ts:147
+#: src/platform/admin/pluginSourcesApi.ts:59
 msgid "This version requires a newer Velvet Server."
 msgstr "يتطلب هذا الإصدار إصدارا أحدث من Velvet Server."
 
@@ -12299,7 +12300,7 @@ msgstr "إعدادات API في TMDB"
 msgid "TMDB's API settings (opens in a new tab)"
 msgstr "إعدادات API في TMDB (يفتح في علامة تبويب جديدة)"
 
-#: src/components/sfw/EmailReadingPane.tsx:124
+#: src/components/sfw/EmailReadingPane.tsx:131
 msgid "to me"
 msgstr "لي"
 
@@ -12698,7 +12699,7 @@ msgid "Use {0}"
 msgstr "استخدام {0}"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:632
-#: src/platform/admin/pluginSourcesApi.ts:119
+#: src/platform/admin/pluginSourcesApi.ts:31
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "استخدم عنوان URL عاما بـ HTTPS لفهرس إضافات صالح."
 
@@ -12890,9 +12891,9 @@ msgstr "جار التحقق من الملفات في {libraryName}"
 
 #: src/app/pages/Settings.tsx:359
 #: src/app/pages/Stats.tsx:78
-#: src/components/SceneVersionMenu.tsx:94
-#: src/components/SceneVersionMenu.tsx:116
-#: src/components/SceneVersionMenu.tsx:120
+#: src/components/SceneVersionMenu.tsx:86
+#: src/components/SceneVersionMenu.tsx:108
+#: src/components/SceneVersionMenu.tsx:112
 #: src/components/sfw/SFWMailSettings.tsx:183
 msgid "Version"
 msgstr "إصدار"
@@ -13098,11 +13099,11 @@ msgstr ""
 msgid "VR view"
 msgstr "عرض VR"
 
-#: src/components/VidstackVideoPlayer.tsx:718
+#: src/components/VidstackVideoPlayer.tsx:713
 msgid "VR view is unavailable on this device."
 msgstr "عرض VR غير متاح على هذا الجهاز."
 
-#: src/components/VidstackVideoPlayer.tsx:719
+#: src/components/VidstackVideoPlayer.tsx:714
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "عرض VR غير متاح على هذا الجهاز. يتم تشغيل العرض المسطح للعين اليسرى."
 

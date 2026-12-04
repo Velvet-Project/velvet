@@ -730,8 +730,8 @@ msgstr "{studios, plural, one {אולפן אחד} two {שני אולפנים} ot
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, one {תג אחד} two {שני תגים} other {# תגים}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:249
-#: src/components/CanonicalPlaybackPlayer.tsx:271
+#: src/components/CanonicalPlaybackPlayer.tsx:236
+#: src/components/CanonicalPlaybackPlayer.tsx:258
 msgid "{title} cover"
 msgstr "עטיפה של {title}"
 
@@ -775,7 +775,7 @@ msgstr "נצפו {watchedPercent}%"
 msgid "{where} of {total}: {name}"
 msgstr "{where} מתוך {total}: {name}"
 
-#: src/components/sfw/EmailReadingPane.tsx:120
+#: src/components/sfw/EmailReadingPane.tsx:127
 msgid "@mail.com>"
 msgstr "@mail.com>"
 
@@ -807,7 +807,7 @@ msgstr "אחד כבר מוכן."
 msgid "1 already running."
 msgstr "אחד כבר פועל."
 
-#: src/components/sfw/EmailReadingPane.tsx:154
+#: src/components/sfw/EmailReadingPane.tsx:161
 msgid "1 Attachment"
 msgstr "1 קובץ מצורף"
 
@@ -920,7 +920,7 @@ msgstr "מבצע שכבר אינו קיים"
 msgid "a playback transcode"
 msgstr "תהליך המרה לניגון"
 
-#: src/platform/admin/pluginSourcesApi.ts:131
+#: src/platform/admin/pluginSourcesApi.ts:43
 msgid "A plugin source could not be reached. Check its status below and try again."
 msgstr "לא ניתן היה להתחבר למקור תוספים. בדוק את המצב שלו למטה ונסה שוב."
 
@@ -1683,12 +1683,12 @@ msgstr "צרף קובצי SRT או WebVTT בקידוד UTF-8 עד 2 MiB. הקב�
 msgid "Attaching…"
 msgstr "מצרף…"
 
-#: src/components/sfw/EmailReadingPane.tsx:165
+#: src/components/sfw/EmailReadingPane.tsx:174
 msgid "Attachment preview"
 msgstr "תצוגה מקדימה של קובץ מצורף"
 
-#: src/components/sfw/EmailReadingPane.tsx:181
-#: src/components/sfw/EmailReadingPane.tsx:195
+#: src/components/sfw/EmailReadingPane.tsx:190
+#: src/components/sfw/EmailReadingPane.tsx:214
 msgid "attachment_001.mp4"
 msgstr "attachment_001.mp4"
 
@@ -1737,11 +1737,11 @@ msgstr "לא ניתן היה לטעון את אירועי ההרשאות."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
 #: src/app/pages/CanonicalSceneDetail.tsx:1071
-#: src/components/SceneVersionMenu.tsx:51
+#: src/components/SceneVersionMenu.tsx:43
 msgid "Auto"
 msgstr ""
 
-#: src/components/SceneVersionMenu.tsx:51
+#: src/components/SceneVersionMenu.tsx:43
 msgid "Auto · {autoQuality}"
 msgstr ""
 
@@ -1793,14 +1793,14 @@ msgstr "ממתין לבדיקה"
 msgid "Axis"
 msgstr "ציר"
 
-#: src/components/sfw/EmailReadingPane.tsx:67
+#: src/components/sfw/EmailReadingPane.tsx:74
 #: src/modules/help/helpTour.ts:214
 #: src/platform/router/backOriginLabel.ts:42
 msgid "Back"
 msgstr "חזרה"
 
-#: src/components/VidstackVideoPlayer.tsx:1539
-#: src/components/VidstackVideoPlayer.tsx:1540
+#: src/components/VidstackVideoPlayer.tsx:1534
+#: src/components/VidstackVideoPlayer.tsx:1535
 msgid "Back 10 seconds"
 msgstr "אחורה 10 שניות"
 
@@ -2371,7 +2371,7 @@ msgstr "השינויים שנעשו בחשבון הקודם לא נשמרו, כ�
 msgid "Changes saved."
 msgstr "השינויים נשמרו."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:423
+#: src/components/CanonicalPlaybackPlayer.tsx:410
 msgid "Chapters"
 msgstr "פרקים"
 
@@ -2453,7 +2453,7 @@ msgstr "בחר מצב תצוגה לעבור אליו."
 msgid "Choose a marker"
 msgstr "בחר סמן"
 
-#: src/platform/admin/pluginSourcesApi.ts:129
+#: src/platform/admin/pluginSourcesApi.ts:41
 msgid "Choose an enabled source before installing."
 msgstr "בחרו מקור מופעל לפני ההתקנה."
 
@@ -2666,7 +2666,7 @@ msgstr "אוסף"
 msgid "Collections are unavailable on this server."
 msgstr "אוספים אינם זמינים בשרת הזה."
 
-#: src/components/NativeVideoPlayer.tsx:661
+#: src/components/NativeVideoPlayer.tsx:662
 #: src/components/PlayConvertedMenuItem.tsx:41
 msgid "Colors look wrong? Play converted"
 msgstr "הצבעים נראים שגויים? נגן גרסה מומרת"
@@ -2779,7 +2779,7 @@ msgstr "אשר יצירה מחדש של כל הפלטים"
 msgid "Confirm remove {sourceName}"
 msgstr "אשר הסרה של {sourceName}"
 
-#: src/platform/admin/pluginSourcesApi.ts:151
+#: src/platform/admin/pluginSourcesApi.ts:63
 msgid "Confirm that this package is from an unlisted source."
 msgstr "אשרו שהחבילה הזו מגיעה ממקור שאינו ברשימה."
 
@@ -3641,7 +3641,7 @@ msgstr "השבת ניתוח"
 msgid "Disable plugin"
 msgstr "השבת תוסף"
 
-#: src/platform/admin/pluginSourcesApi.ts:157
+#: src/platform/admin/pluginSourcesApi.ts:69
 msgid "Disable the plugin, abort its unfinished invocation in Plugins, then approve it again if migrations remain. Enable is a separate action."
 msgstr "השבת את התוסף, בטל את ההפעלה שלו שלא הושלמה בתוספים, ואז אשר אותו שוב אם נותרו העברות. הפעלה היא פעולה נפרדת."
 
@@ -4047,8 +4047,8 @@ msgstr "הזינו את כתובת Stash. Velvet יוסיף את /graphql באו
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "הזן את שם המשתמש ואת הקוד בן 12 התווים כסיסמה"
 
-#: src/components/VidstackVideoPlayer.tsx:1431
-#: src/components/VidstackVideoPlayer.tsx:1432
+#: src/components/VidstackVideoPlayer.tsx:1426
+#: src/components/VidstackVideoPlayer.tsx:1427
 msgid "Enter VR view"
 msgstr "היכנס לתצוגת VR"
 
@@ -4173,8 +4173,8 @@ msgstr "מזהה נכס קיים"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "מזהי ספקים קיימים נשמרים. כאשר ThePornDB או TMDB מחוברים, Velvet בודק גם סצנות מיובאות שחסר בהן המזהה של אותו שירות."
 
-#: src/components/VidstackVideoPlayer.tsx:1431
-#: src/components/VidstackVideoPlayer.tsx:1432
+#: src/components/VidstackVideoPlayer.tsx:1426
+#: src/components/VidstackVideoPlayer.tsx:1427
 msgid "Exit VR view"
 msgstr "צא מתצוגת VR"
 
@@ -4599,8 +4599,8 @@ msgstr "שכח כשלי ניגון ישיר"
 msgid "Format"
 msgstr "פורמט"
 
-#: src/components/VidstackVideoPlayer.tsx:1549
-#: src/components/VidstackVideoPlayer.tsx:1550
+#: src/components/VidstackVideoPlayer.tsx:1544
+#: src/components/VidstackVideoPlayer.tsx:1545
 msgid "Forward 10 seconds"
 msgstr "קדימה 10 שניות"
 
@@ -6079,9 +6079,10 @@ msgstr "טוען מסירת ניגון…"
 msgid "Loading playback startup stages…"
 msgstr "טוען שלבי ההפעלה של ההפעלה..."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:393
-#: src/components/CanonicalPlaybackPlayer.tsx:398
+#: src/components/CanonicalPlaybackPlayer.tsx:380
+#: src/components/CanonicalPlaybackPlayer.tsx:385
 #: src/components/LazyConditionalVideoPlayer.tsx:12
+#: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
 msgstr "טוען נגן…"
 
@@ -6767,7 +6768,7 @@ msgstr "מודולים"
 
 #: src/components/MobileTabBar.tsx:128
 #: src/components/PillNav.tsx:158
-#: src/components/sfw/EmailReadingPane.tsx:80
+#: src/components/sfw/EmailReadingPane.tsx:87
 msgid "More"
 msgstr "עוד"
 
@@ -7286,7 +7287,7 @@ msgstr "אין עדיין מדידה (CPU)"
 msgid "No media players are signed in."
 msgstr "אין נגני מדיה מחוברים."
 
-#: src/components/sfw/EmailReadingPane.tsx:146
+#: src/components/sfw/EmailReadingPane.tsx:153
 msgid "No message body."
 msgstr "אין גוף הודעה."
 
@@ -7568,7 +7569,7 @@ msgstr "לא מותקן"
 msgid "Not installed. {reason}"
 msgstr "לא הותקן. {reason}"
 
-#: src/components/NativeVideoPlayer.tsx:652
+#: src/components/NativeVideoPlayer.tsx:653
 #: src/components/PlayConvertedMenuItem.tsx:33
 msgid "Not playing well? Play converted"
 msgstr "הניגון לא תקין? נגן גרסה מומרת"
@@ -8256,7 +8257,7 @@ msgstr "הטיה (Pitch)"
 msgid "Platform"
 msgstr "פלטפורמה"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:302
+#: src/components/CanonicalPlaybackPlayer.tsx:289
 msgid "Play"
 msgstr "הפעל"
 
@@ -8264,8 +8265,8 @@ msgstr "הפעל"
 msgid "Play {clipName}"
 msgstr "נגן את {clipName}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:282
-#: src/components/CanonicalPlaybackPlayer.tsx:299
+#: src/components/CanonicalPlaybackPlayer.tsx:269
+#: src/components/CanonicalPlaybackPlayer.tsx:286
 msgid "Play {title}"
 msgstr "הפעל את {title}"
 
@@ -8330,8 +8331,8 @@ msgstr "מסירת ניגון"
 msgid "Playback delivery statistics are not available from this server."
 msgstr "סטטיסטיקות מסירת הניגון אינן זמינות בשרת הזה."
 
-#: src/components/NativeVideoPlayer.tsx:677
-#: src/components/VidstackVideoPlayer.tsx:1629
+#: src/components/NativeVideoPlayer.tsx:678
+#: src/components/VidstackVideoPlayer.tsx:1624
 msgid "Playback interrupted"
 msgstr "ההשמעה הופסקה"
 
@@ -8368,7 +8369,7 @@ msgstr "נגן"
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "נגנים שהותאמו לפני שהשרת הזה שמר כניסות מכשירים צריכים להתווסף מחדש."
 
-#: src/components/SceneVersionMenu.tsx:145
+#: src/components/SceneVersionMenu.tsx:137
 msgid "Playing"
 msgstr "מתנגן"
 
@@ -8393,7 +8394,7 @@ msgstr "אנא היכנס כדי להציג רשימות"
 msgid "Plugin errors"
 msgstr "שגיאות תוספים"
 
-#: src/platform/admin/pluginSourcesApi.ts:153
+#: src/platform/admin/pluginSourcesApi.ts:65
 msgid "Plugin management is unavailable on this server."
 msgstr "ניהול תוספים אינו זמין בשרת הזה."
 
@@ -8412,7 +8413,7 @@ msgstr "התוסף מוכן"
 msgid "Plugin setup results"
 msgstr "תוצאות הגדרת התוספים"
 
-#: src/platform/admin/pluginSourcesApi.ts:185
+#: src/platform/admin/pluginSourcesApi.ts:97
 msgid "Plugin setup was already finished. Manage plugins from Administration → Plugins."
 msgstr "הגדרת התוספים כבר הושלמה. נהלו תוספים דרך ניהול ← תוספים."
 
@@ -8958,9 +8959,9 @@ msgstr "מומלץ"
 msgid "Recommended Performers"
 msgstr "מבצעים מומלצים"
 
-#: src/components/NativeVideoPlayer.tsx:671
+#: src/components/NativeVideoPlayer.tsx:672
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1613
+#: src/components/VidstackVideoPlayer.tsx:1608
 msgid "Reconnecting stream…"
 msgstr "מחבר מחדש את הזרם..."
 
@@ -8972,7 +8973,7 @@ msgstr "שחזר מהאשפה"
 msgid "Recovery evidence cannot be safely archived. Check server storage and logs before retrying."
 msgstr "לא ניתן לאחסן בבטחה את ראיות השחזור. בדוק את האחסון והיומנים של השרת לפני ניסיון חוזר."
 
-#: src/platform/admin/pluginSourcesApi.ts:159
+#: src/platform/admin/pluginSourcesApi.ts:71
 msgid "Recovery evidence changed. Review the refreshed plugin before trying again."
 msgstr "ראיות השחזור השתנו. בדוק את התוסף המעודכן לפני ניסיון חוזר."
 
@@ -9301,7 +9302,7 @@ msgstr "פתח מחדש"
 msgid "Replace every output, ready ones too?"
 msgstr "להחליף כל פלט, כולל אלה שמוכנים?"
 
-#: src/components/sfw/EmailReadingPane.tsx:74
+#: src/components/sfw/EmailReadingPane.tsx:81
 msgid "Reply"
 msgstr "תגובה"
 
@@ -9506,13 +9507,13 @@ msgstr "תהליכי Stash שהוצאו משימוש"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
 #: src/app/pages/CanonicalSceneDetail.tsx:1828
 #: src/app/pages/CanonicalScenes.tsx:736
-#: src/components/CanonicalPlaybackPlayer.tsx:323
-#: src/components/CanonicalPlaybackPlayer.tsx:343
-#: src/components/CanonicalPlaybackPlayer.tsx:364
+#: src/components/CanonicalPlaybackPlayer.tsx:310
+#: src/components/CanonicalPlaybackPlayer.tsx:330
+#: src/components/CanonicalPlaybackPlayer.tsx:351
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1623
+#: src/components/VidstackVideoPlayer.tsx:1618
 msgid "Retry"
 msgstr "נסה שוב"
 
@@ -9565,7 +9566,7 @@ msgstr "חזור לנגן הדף"
 msgid "Reused {0} existing jobs."
 msgstr "נעשה שימוש חוזר ב-{0} משימות קיימות."
 
-#: src/platform/admin/pluginSourcesApi.ts:163
+#: src/platform/admin/pluginSourcesApi.ts:75
 msgid "Review current recovery evidence and acknowledge preserved effects."
 msgstr "בדוק את ראיות השחזור הנוכחיות ואשר את ההשפעות שנשמרו."
 
@@ -9650,7 +9651,7 @@ msgstr "בדוק אולפן מ-{0}"
 msgid "Review the credits on each scene and re-home or split them."
 msgstr "בדקו את הקרדיטים בכל סצנה ושייכו אותם מחדש או פצלו אותם."
 
-#: src/platform/admin/pluginSourcesApi.ts:165
+#: src/platform/admin/pluginSourcesApi.ts:77
 msgid "Review the current event delivery gap and acknowledge discarded events."
 msgstr "בדוק את הפער הנוכחי במסירת האירועים ואשר את האירועים שנמחקו."
 
@@ -10377,7 +10378,7 @@ msgstr "בחר פעילות כדי לראות את ההתקדמות והעדכו
 msgid "Select cluster {0}"
 msgstr "בחר אשכול {0}"
 
-#: src/platform/admin/pluginSourcesApi.ts:183
+#: src/platform/admin/pluginSourcesApi.ts:95
 msgid "Select each plugin once, then confirm again."
 msgstr "בחרו כל תוסף פעם אחת בלבד, ואז אשרו שוב."
 
@@ -11470,7 +11471,7 @@ msgstr "לא ניתן היה לשנות את שם הקליפ. נסה שוב."
 msgid "The clip could not be saved. Try again."
 msgstr "לא ניתן היה לשמור את הקליפ. נסה שוב."
 
-#: src/components/VidstackVideoPlayer.tsx:1630
+#: src/components/VidstackVideoPlayer.tsx:1625
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "החיבור נותק במהלך הזרמה. נסה לחבר מחדש את הזרם."
 
@@ -11502,7 +11503,7 @@ msgstr "לא ניתן היה לשמור את ההחלטה. נסה שוב."
 msgid "The download couldn't be made."
 msgstr "לא ניתן היה ליצור את ההורדה."
 
-#: src/platform/admin/pluginSourcesApi.ts:139
+#: src/platform/admin/pluginSourcesApi.ts:51
 msgid "The downloaded package does not match the source checksum."
 msgstr "החבילה שהורדה אינה תואמת לסכום הביקורת של המקור."
 
@@ -11518,7 +11519,7 @@ msgstr "המקודד נתקע"
 msgid "the encoder would not open"
 msgstr "לא ניתן היה לפתוח את המקודד"
 
-#: src/platform/admin/pluginSourcesApi.ts:167
+#: src/platform/admin/pluginSourcesApi.ts:79
 msgid "The event delivery gap changed. Refresh the plugin and review it again."
 msgstr "הפער במסירת האירועים השתנה. רענן את התוסף ובדוק אותו שוב."
 
@@ -11659,19 +11660,19 @@ msgstr "לא ניתן היה לטעון את זהות הקובץ התואם."
 msgid "The metadata import could not be committed."
 msgstr "לא ניתן היה לבצע את ייבוא המטא-נתונים."
 
-#: src/platform/admin/pluginSourcesApi.ts:137
+#: src/platform/admin/pluginSourcesApi.ts:49
 msgid "The official plugin index is expired or older than one this server already saw. Try again later."
 msgstr ""
 
-#: src/platform/admin/pluginSourcesApi.ts:145
+#: src/platform/admin/pluginSourcesApi.ts:57
 msgid "The official release is signed by an untrusted identity."
 msgstr "הגרסה הרשמית חתומה בזהות לא מהימנה."
 
-#: src/platform/admin/pluginSourcesApi.ts:143
+#: src/platform/admin/pluginSourcesApi.ts:55
 msgid "The official release signature does not verify."
 msgstr "לא ניתן לאמת את חתימת הגרסה הרשמית."
 
-#: src/platform/admin/pluginSourcesApi.ts:125
+#: src/platform/admin/pluginSourcesApi.ts:37
 msgid "The official source is always enabled and cannot be disabled or removed."
 msgstr "המקור הרשמי תמיד מופעל ולא ניתן להשבית או להסיר אותו."
 
@@ -11683,11 +11684,11 @@ msgstr "מזהי הספק האחרים הועברו. מזהה שהפרופיל �
 msgid "the output failed validation"
 msgstr "הפלט לא עבר אימות"
 
-#: src/platform/admin/pluginSourcesApi.ts:149
+#: src/platform/admin/pluginSourcesApi.ts:61
 msgid "The package is invalid or does not match the selected plugin and version."
 msgstr "החבילה אינה תקינה או שאינה תואמת לתוסף ולגרסה שנבחרו."
 
-#: src/platform/admin/pluginSourcesApi.ts:155
+#: src/platform/admin/pluginSourcesApi.ts:67
 msgid "The package or permission selection is invalid."
 msgstr "החבילה או בחירת ההרשאות אינן תקינות."
 
@@ -11699,7 +11700,7 @@ msgstr "קישור ההשמעה פג. בחר 'הפעל' שוב, או השתמש 
 msgid "The plugin catalog could not be loaded."
 msgstr "לא ניתן היה לטעון את קטלוג התוספים."
 
-#: src/platform/admin/pluginSourcesApi.ts:177
+#: src/platform/admin/pluginSourcesApi.ts:89
 msgid "The plugin changed during this operation. Refresh and review it again."
 msgstr "התוסף השתנה במהלך הפעולה הזו. רעננו ובדקו אותו שוב."
 
@@ -11707,7 +11708,7 @@ msgstr "התוסף השתנה במהלך הפעולה הזו. רעננו ובד�
 msgid "The plugin connection could not be saved. Check the settings and try again."
 msgstr "The plugin connection could not be saved. Check the settings and try again."
 
-#: src/platform/admin/pluginSourcesApi.ts:187
+#: src/platform/admin/pluginSourcesApi.ts:99
 msgid "The plugin operation could not be completed. Please retry."
 msgstr "לא ניתן היה להשלים את פעולת התוסף. נסו שוב."
 
@@ -11715,11 +11716,11 @@ msgstr "לא ניתן היה להשלים את פעולת התוסף. נסו ש�
 msgid "The plugin remains unavailable until an administrator deliberately installs and activates it."
 msgstr "התוסף יישאר לא זמין עד שמנהל מערכת יתקין ויפעיל אותו במכוון."
 
-#: src/platform/admin/pluginSourcesApi.ts:161
+#: src/platform/admin/pluginSourcesApi.ts:73
 msgid "The plugin still has active work. Wait for it to finish, then review recovery again."
 msgstr "לתוסף עדיין יש עבודה פעילה. המתן עד שתסתיים, ואז בדוק שוב את השחזור."
 
-#: src/platform/admin/pluginSourcesApi.ts:127
+#: src/platform/admin/pluginSourcesApi.ts:39
 msgid "The plugins bundled with Velvet are always available and cannot be disabled or removed."
 msgstr "התוספים שמגיעים עם Velvet זמינים תמיד, ואי אפשר להשבית או להסיר אותם."
 
@@ -11760,7 +11761,7 @@ msgstr "תמונת הספק לא עברה את בדיקות השלמות."
 msgid "The publisher revoked {pluginName} {installedVersion}. Update to another version."
 msgstr ""
 
-#: src/platform/admin/pluginSourcesApi.ts:135
+#: src/platform/admin/pluginSourcesApi.ts:47
 msgid "The publisher revoked this version. Choose another version."
 msgstr ""
 
@@ -11852,7 +11853,7 @@ msgstr "השרת מקבל לכל היותר 100 גלריות בעריכה מרו
 msgid "The server accepts at most 100 images in one bulk edit."
 msgstr "השרת מקבל לכל היותר 100 תמונות בעריכה מרובה אחת."
 
-#: src/platform/admin/pluginSourcesApi.ts:181
+#: src/platform/admin/pluginSourcesApi.ts:93
 msgid "The server could not complete the plugin operation. Check its logs and retry."
 msgstr "השרת לא הצליח להשלים את פעולת התוסף. בדקו את היומנים שלו ונסו שוב."
 
@@ -11932,7 +11933,7 @@ msgstr "מתכנן התמונות הממוזערות מודד זמן לכל מק
 msgid "The tiles at the top of Categories. Velvet calculates them in the background from genre-type tags, merging duplicates and skipping tags that mostly repeat an earlier tile. Pinned tags come first, in this order. Hidden tags are never featured but stay under All tags."
 msgstr "האריחים בראש הקטגוריות. Velvet מחשב אותם ברקע מתגים מסוג ז׳אנר, ממזג כפילויות ומדלג על תגים שחוזרים ברובם על אריח קודם. תגים מוצמדים מופיעים ראשונים, בסדר הזה. תגים מוסתרים לעולם אינם מומלצים אך נשארים תחת כל התגים."
 
-#: src/platform/admin/pluginSourcesApi.ts:169
+#: src/platform/admin/pluginSourcesApi.ts:81
 msgid "The update failed after the new version replaced the old one, so the plugin is disabled at the new version. Check the server log for the cause, then choose Retry update."
 msgstr "העדכון נכשל אחרי שהגרסה החדשה החליפה את הישנה, ולכן התוסף מושבת בגרסה החדשה. בדוק את יומן השרת כדי למצוא את הסיבה, ואז בחר 'נסה שוב את העדכון'."
 
@@ -12044,11 +12045,11 @@ msgstr "ההעברה הזו בוטלה בעבר. היא תבוצע שוב רק �
 msgid "This name is too long."
 msgstr "השם הזה ארוך מדי."
 
-#: src/platform/admin/pluginSourcesApi.ts:141
+#: src/platform/admin/pluginSourcesApi.ts:53
 msgid "This official release is not signed. Velvet installs official plugins only from signed releases."
 msgstr "הגרסה הרשמית הזו אינה חתומה. Velvet מתקין תוספים רשמיים רק מגרסאות חתומות."
 
-#: src/platform/admin/pluginSourcesApi.ts:175
+#: src/platform/admin/pluginSourcesApi.ts:87
 msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
 msgstr ""
 
@@ -12081,15 +12082,15 @@ msgstr "לא ניתן היה לטעון את הפיצולים של המבצע ה
 msgid "This plugin handles sensitive data. Review its privacy, retention, export and erasure behavior before activation."
 msgstr "התוסף הזה מטפל במידע רגיש. בדוק את אופן הטיפול שלו בפרטיות, בשמירה, בייצוא ובמחיקה לפני ההפעלה."
 
-#: src/platform/admin/pluginSourcesApi.ts:173
+#: src/platform/admin/pluginSourcesApi.ts:85
 msgid "This plugin ID is reserved for official plugins. Install it from the official source."
 msgstr ""
 
-#: src/platform/admin/pluginSourcesApi.ts:171
+#: src/platform/admin/pluginSourcesApi.ts:83
 msgid "This plugin is being updated. Try again once the update has finished."
 msgstr "התוסף הזה מתעדכן כעת. נסה שוב אחרי שהעדכון יסתיים."
 
-#: src/platform/admin/pluginSourcesApi.ts:179
+#: src/platform/admin/pluginSourcesApi.ts:91
 msgid "This plugin is no longer installed. Refresh the list."
 msgstr "התוסף הזה כבר אינו מותקן. רעננו את הרשימה."
 
@@ -12155,11 +12156,11 @@ msgstr "השרת הזה לא מקבל דיווחים על בעיות."
 msgid "This settings change could not be saved. Check storage and permissions, then try again."
 msgstr "לא ניתן היה לשמור את שינוי ההגדרות הזה. בדוק את האחסון וההרשאות ונסה שוב."
 
-#: src/platform/admin/pluginSourcesApi.ts:121
+#: src/platform/admin/pluginSourcesApi.ts:33
 msgid "This source is already listed."
 msgstr "המקור הזה כבר נמצא ברשימה."
 
-#: src/platform/admin/pluginSourcesApi.ts:123
+#: src/platform/admin/pluginSourcesApi.ts:35
 msgid "This source no longer exists. Refresh the list."
 msgstr "המקור הזה כבר לא קיים. רעננו את הרשימה."
 
@@ -12175,11 +12176,11 @@ msgstr "רענון המטא נתונים של האולפן הזה כבר נמצ�
 msgid "This unsent change expired. Discard it and make a new change."
 msgstr "השינוי הזה שלא נשלח פג תוקף. בטל אותו ובצע שינוי חדש."
 
-#: src/platform/admin/pluginSourcesApi.ts:133
+#: src/platform/admin/pluginSourcesApi.ts:45
 msgid "This version is no longer listed. Refresh the catalog."
 msgstr "הגרסה הזו כבר אינה ברשימה. רעננו את הקטלוג."
 
-#: src/platform/admin/pluginSourcesApi.ts:147
+#: src/platform/admin/pluginSourcesApi.ts:59
 msgid "This version requires a newer Velvet Server."
 msgstr "הגרסה הזו דורשת Velvet Server חדש יותר."
 
@@ -12299,7 +12300,7 @@ msgstr "הגדרות ה-API של TMDB"
 msgid "TMDB's API settings (opens in a new tab)"
 msgstr "הגדרות ה-API של TMDB (נפתח בכרטיסייה חדשה)"
 
-#: src/components/sfw/EmailReadingPane.tsx:124
+#: src/components/sfw/EmailReadingPane.tsx:131
 msgid "to me"
 msgstr "לי"
 
@@ -12698,7 +12699,7 @@ msgid "Use {0}"
 msgstr "השתמש ב-{0}"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:632
-#: src/platform/admin/pluginSourcesApi.ts:119
+#: src/platform/admin/pluginSourcesApi.ts:31
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "השתמשו בכתובת HTTPS ציבורית של אינדקס תוספים תקין."
 
@@ -12890,9 +12891,9 @@ msgstr "מאמת קבצים ב-{libraryName}"
 
 #: src/app/pages/Settings.tsx:359
 #: src/app/pages/Stats.tsx:78
-#: src/components/SceneVersionMenu.tsx:94
-#: src/components/SceneVersionMenu.tsx:116
-#: src/components/SceneVersionMenu.tsx:120
+#: src/components/SceneVersionMenu.tsx:86
+#: src/components/SceneVersionMenu.tsx:108
+#: src/components/SceneVersionMenu.tsx:112
 #: src/components/sfw/SFWMailSettings.tsx:183
 msgid "Version"
 msgstr "גרסה"
@@ -13098,11 +13099,11 @@ msgstr ""
 msgid "VR view"
 msgstr "תצוגת VR"
 
-#: src/components/VidstackVideoPlayer.tsx:718
+#: src/components/VidstackVideoPlayer.tsx:713
 msgid "VR view is unavailable on this device."
 msgstr "תצוגת VR אינה זמינה במכשיר זה."
 
-#: src/components/VidstackVideoPlayer.tsx:719
+#: src/components/VidstackVideoPlayer.tsx:714
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "תצוגת VR אינה זמינה במכשיר זה. מוצגת התצוגה השטוחה של העין השמאלית."
 

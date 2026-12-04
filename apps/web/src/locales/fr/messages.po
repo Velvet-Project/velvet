@@ -730,8 +730,8 @@ msgstr "{studios, plural, one {# studio} many {# de studios} other {# studios}}"
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, one {# balise} many {# de balises} other {# balises}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:249
-#: src/components/CanonicalPlaybackPlayer.tsx:271
+#: src/components/CanonicalPlaybackPlayer.tsx:236
+#: src/components/CanonicalPlaybackPlayer.tsx:258
 msgid "{title} cover"
 msgstr "couverture de {title}"
 
@@ -775,7 +775,7 @@ msgstr "{watchedPercent} % regardé"
 msgid "{where} of {total}: {name}"
 msgstr "{where} sur {total} : {name}"
 
-#: src/components/sfw/EmailReadingPane.tsx:120
+#: src/components/sfw/EmailReadingPane.tsx:127
 msgid "@mail.com>"
 msgstr "@mail.com>"
 
@@ -807,7 +807,7 @@ msgstr "1 déjà prêt."
 msgid "1 already running."
 msgstr "1 déjà en cours."
 
-#: src/components/sfw/EmailReadingPane.tsx:154
+#: src/components/sfw/EmailReadingPane.tsx:161
 msgid "1 Attachment"
 msgstr "1 pièce jointe"
 
@@ -920,7 +920,7 @@ msgstr "Un interprète qui n’existe plus"
 msgid "a playback transcode"
 msgstr "un transcodage de lecture"
 
-#: src/platform/admin/pluginSourcesApi.ts:131
+#: src/platform/admin/pluginSourcesApi.ts:43
 msgid "A plugin source could not be reached. Check its status below and try again."
 msgstr "Une source de plugins est injoignable. Vérifiez son état ci-dessous et réessayez."
 
@@ -1683,12 +1683,12 @@ msgstr "Joignez des fichiers SRT ou WebVTT en UTF-8 jusqu’à 2 Mio. Les pièce
 msgid "Attaching…"
 msgstr "Ajout en cours…"
 
-#: src/components/sfw/EmailReadingPane.tsx:165
+#: src/components/sfw/EmailReadingPane.tsx:174
 msgid "Attachment preview"
 msgstr "Aperçu des pièces jointes"
 
-#: src/components/sfw/EmailReadingPane.tsx:181
-#: src/components/sfw/EmailReadingPane.tsx:195
+#: src/components/sfw/EmailReadingPane.tsx:190
+#: src/components/sfw/EmailReadingPane.tsx:214
 msgid "attachment_001.mp4"
 msgstr "attachment_001.mp4"
 
@@ -1737,11 +1737,11 @@ msgstr "Les événements d'autorisation n'ont pas pu être chargés."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
 #: src/app/pages/CanonicalSceneDetail.tsx:1071
-#: src/components/SceneVersionMenu.tsx:51
+#: src/components/SceneVersionMenu.tsx:43
 msgid "Auto"
 msgstr ""
 
-#: src/components/SceneVersionMenu.tsx:51
+#: src/components/SceneVersionMenu.tsx:43
 msgid "Auto · {autoQuality}"
 msgstr ""
 
@@ -1793,14 +1793,14 @@ msgstr "À examiner"
 msgid "Axis"
 msgstr "Axe"
 
-#: src/components/sfw/EmailReadingPane.tsx:67
+#: src/components/sfw/EmailReadingPane.tsx:74
 #: src/modules/help/helpTour.ts:214
 #: src/platform/router/backOriginLabel.ts:42
 msgid "Back"
 msgstr "Retour"
 
-#: src/components/VidstackVideoPlayer.tsx:1539
-#: src/components/VidstackVideoPlayer.tsx:1540
+#: src/components/VidstackVideoPlayer.tsx:1534
+#: src/components/VidstackVideoPlayer.tsx:1535
 msgid "Back 10 seconds"
 msgstr "Reculer de 10 secondes"
 
@@ -2371,7 +2371,7 @@ msgstr "Les modifications faites avec le compte précédent n’ont pas été en
 msgid "Changes saved."
 msgstr "Modifications enregistrées."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:423
+#: src/components/CanonicalPlaybackPlayer.tsx:410
 msgid "Chapters"
 msgstr "Chapitres"
 
@@ -2453,7 +2453,7 @@ msgstr "Choisissez un mode d’affichage vers lequel basculer."
 msgid "Choose a marker"
 msgstr "Choisissez un marqueur"
 
-#: src/platform/admin/pluginSourcesApi.ts:129
+#: src/platform/admin/pluginSourcesApi.ts:41
 msgid "Choose an enabled source before installing."
 msgstr "Choisissez une source activée avant l’installation."
 
@@ -2666,7 +2666,7 @@ msgstr "Collection"
 msgid "Collections are unavailable on this server."
 msgstr "Les collections ne sont pas disponibles sur ce serveur."
 
-#: src/components/NativeVideoPlayer.tsx:661
+#: src/components/NativeVideoPlayer.tsx:662
 #: src/components/PlayConvertedMenuItem.tsx:41
 msgid "Colors look wrong? Play converted"
 msgstr "Couleurs incorrectes ? Lire la version convertie"
@@ -2779,7 +2779,7 @@ msgstr "Confirmer la régénération de toutes les sorties"
 msgid "Confirm remove {sourceName}"
 msgstr "Confirmer la suppression de {sourceName}"
 
-#: src/platform/admin/pluginSourcesApi.ts:151
+#: src/platform/admin/pluginSourcesApi.ts:63
 msgid "Confirm that this package is from an unlisted source."
 msgstr "Confirmez que ce paquet provient d’une source non répertoriée."
 
@@ -3641,7 +3641,7 @@ msgstr "Désactiver l'analyse"
 msgid "Disable plugin"
 msgstr "Désactiver le plugin"
 
-#: src/platform/admin/pluginSourcesApi.ts:157
+#: src/platform/admin/pluginSourcesApi.ts:69
 msgid "Disable the plugin, abort its unfinished invocation in Plugins, then approve it again if migrations remain. Enable is a separate action."
 msgstr "Désactivez le plugin, abandonnez son appel inachevé dans Plugins, puis approuvez-le de nouveau s’il reste des migrations. L’activation est une action distincte."
 
@@ -4047,8 +4047,8 @@ msgstr "Saisissez l’adresse de Stash. Velvet ajoute automatiquement /graphql."
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "Entrez le nom d'utilisateur et le code à 12 caractères comme mot de passe"
 
-#: src/components/VidstackVideoPlayer.tsx:1431
-#: src/components/VidstackVideoPlayer.tsx:1432
+#: src/components/VidstackVideoPlayer.tsx:1426
+#: src/components/VidstackVideoPlayer.tsx:1427
 msgid "Enter VR view"
 msgstr "Accédez à la vue VR"
 
@@ -4173,8 +4173,8 @@ msgstr "ID d'actif existant"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Les ID de fournisseur existants sont conservés. Lorsque ThePornDB ou TMDB est connecté, Velvet vérifie également les scènes importées qui n'ont pas l'ID de ce service."
 
-#: src/components/VidstackVideoPlayer.tsx:1431
-#: src/components/VidstackVideoPlayer.tsx:1432
+#: src/components/VidstackVideoPlayer.tsx:1426
+#: src/components/VidstackVideoPlayer.tsx:1427
 msgid "Exit VR view"
 msgstr "Quitter la vue VR"
 
@@ -4599,8 +4599,8 @@ msgstr "Oublier les échecs de lecture directe"
 msgid "Format"
 msgstr "Format"
 
-#: src/components/VidstackVideoPlayer.tsx:1549
-#: src/components/VidstackVideoPlayer.tsx:1550
+#: src/components/VidstackVideoPlayer.tsx:1544
+#: src/components/VidstackVideoPlayer.tsx:1545
 msgid "Forward 10 seconds"
 msgstr "Avancer de 10 secondes"
 
@@ -6079,9 +6079,10 @@ msgstr "Chargement de la distribution de lecture…"
 msgid "Loading playback startup stages…"
 msgstr "Chargement des étapes de démarrage de la lecture…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:393
-#: src/components/CanonicalPlaybackPlayer.tsx:398
+#: src/components/CanonicalPlaybackPlayer.tsx:380
+#: src/components/CanonicalPlaybackPlayer.tsx:385
 #: src/components/LazyConditionalVideoPlayer.tsx:12
+#: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
 msgstr "Chargement du lecteur…"
 
@@ -6767,7 +6768,7 @@ msgstr "Modules"
 
 #: src/components/MobileTabBar.tsx:128
 #: src/components/PillNav.tsx:158
-#: src/components/sfw/EmailReadingPane.tsx:80
+#: src/components/sfw/EmailReadingPane.tsx:87
 msgid "More"
 msgstr "Plus"
 
@@ -7286,7 +7287,7 @@ msgstr "pas encore de mesure (CPU)"
 msgid "No media players are signed in."
 msgstr "Aucun lecteur multimédia n’est connecté."
 
-#: src/components/sfw/EmailReadingPane.tsx:146
+#: src/components/sfw/EmailReadingPane.tsx:153
 msgid "No message body."
 msgstr "Aucun corps de message."
 
@@ -7568,7 +7569,7 @@ msgstr "Non installé"
 msgid "Not installed. {reason}"
 msgstr "Non installé. {reason}"
 
-#: src/components/NativeVideoPlayer.tsx:652
+#: src/components/NativeVideoPlayer.tsx:653
 #: src/components/PlayConvertedMenuItem.tsx:33
 msgid "Not playing well? Play converted"
 msgstr "Lecture difficile ? Lire la version convertie"
@@ -8256,7 +8257,7 @@ msgstr "Tangage"
 msgid "Platform"
 msgstr "Plate-forme"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:302
+#: src/components/CanonicalPlaybackPlayer.tsx:289
 msgid "Play"
 msgstr "Lire"
 
@@ -8264,8 +8265,8 @@ msgstr "Lire"
 msgid "Play {clipName}"
 msgstr "Lire {clipName}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:282
-#: src/components/CanonicalPlaybackPlayer.tsx:299
+#: src/components/CanonicalPlaybackPlayer.tsx:269
+#: src/components/CanonicalPlaybackPlayer.tsx:286
 msgid "Play {title}"
 msgstr "Lire {title}"
 
@@ -8330,8 +8331,8 @@ msgstr "Distribution de la lecture"
 msgid "Playback delivery statistics are not available from this server."
 msgstr "Les statistiques de distribution de la lecture ne sont pas disponibles sur ce serveur."
 
-#: src/components/NativeVideoPlayer.tsx:677
-#: src/components/VidstackVideoPlayer.tsx:1629
+#: src/components/NativeVideoPlayer.tsx:678
+#: src/components/VidstackVideoPlayer.tsx:1624
 msgid "Playback interrupted"
 msgstr "Lecture interrompue"
 
@@ -8368,7 +8369,7 @@ msgstr "Lecteur"
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "Les lecteurs associés avant que ce serveur ne conserve les connexions d’appareils doivent être ajoutés à nouveau."
 
-#: src/components/SceneVersionMenu.tsx:145
+#: src/components/SceneVersionMenu.tsx:137
 msgid "Playing"
 msgstr "Lecture en cours"
 
@@ -8393,7 +8394,7 @@ msgstr "Veuillez vous connecter pour voir les listes"
 msgid "Plugin errors"
 msgstr "Erreurs de plugins"
 
-#: src/platform/admin/pluginSourcesApi.ts:153
+#: src/platform/admin/pluginSourcesApi.ts:65
 msgid "Plugin management is unavailable on this server."
 msgstr "La gestion des plugins n’est pas disponible sur ce serveur."
 
@@ -8412,7 +8413,7 @@ msgstr "Plugin prêt"
 msgid "Plugin setup results"
 msgstr "Résultats de la configuration des plugins"
 
-#: src/platform/admin/pluginSourcesApi.ts:185
+#: src/platform/admin/pluginSourcesApi.ts:97
 msgid "Plugin setup was already finished. Manage plugins from Administration → Plugins."
 msgstr "La configuration des plugins est déjà terminée. Gérez les plugins depuis Administration → Plugins."
 
@@ -8958,9 +8959,9 @@ msgstr "Recommandé"
 msgid "Recommended Performers"
 msgstr "Interprètes recommandés"
 
-#: src/components/NativeVideoPlayer.tsx:671
+#: src/components/NativeVideoPlayer.tsx:672
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1613
+#: src/components/VidstackVideoPlayer.tsx:1608
 msgid "Reconnecting stream…"
 msgstr "Reconnexion du flux…"
 
@@ -8972,7 +8973,7 @@ msgstr "Récupérer de la poubelle"
 msgid "Recovery evidence cannot be safely archived. Check server storage and logs before retrying."
 msgstr "Les preuves de récupération ne peuvent pas être archivées en toute sécurité. Vérifiez le stockage du serveur et les journaux avant de réessayer."
 
-#: src/platform/admin/pluginSourcesApi.ts:159
+#: src/platform/admin/pluginSourcesApi.ts:71
 msgid "Recovery evidence changed. Review the refreshed plugin before trying again."
 msgstr "Les preuves de récupération ont changé. Examinez le plugin actualisé avant de réessayer."
 
@@ -9301,7 +9302,7 @@ msgstr "Rouvrir"
 msgid "Replace every output, ready ones too?"
 msgstr "Remplacer chaque sortie, y compris celles qui sont prêtes ?"
 
-#: src/components/sfw/EmailReadingPane.tsx:74
+#: src/components/sfw/EmailReadingPane.tsx:81
 msgid "Reply"
 msgstr "Répondre"
 
@@ -9506,13 +9507,13 @@ msgstr "Workflows Stash retirés"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
 #: src/app/pages/CanonicalSceneDetail.tsx:1828
 #: src/app/pages/CanonicalScenes.tsx:736
-#: src/components/CanonicalPlaybackPlayer.tsx:323
-#: src/components/CanonicalPlaybackPlayer.tsx:343
-#: src/components/CanonicalPlaybackPlayer.tsx:364
+#: src/components/CanonicalPlaybackPlayer.tsx:310
+#: src/components/CanonicalPlaybackPlayer.tsx:330
+#: src/components/CanonicalPlaybackPlayer.tsx:351
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1623
+#: src/components/VidstackVideoPlayer.tsx:1618
 msgid "Retry"
 msgstr "Réessayer"
 
@@ -9565,7 +9566,7 @@ msgstr "Retour au lecteur de la page"
 msgid "Reused {0} existing jobs."
 msgstr "Réutilisation de {0} tâches existantes."
 
-#: src/platform/admin/pluginSourcesApi.ts:163
+#: src/platform/admin/pluginSourcesApi.ts:75
 msgid "Review current recovery evidence and acknowledge preserved effects."
 msgstr "Examinez les preuves de récupération actuelles et confirmez les effets conservés."
 
@@ -9650,7 +9651,7 @@ msgstr "Examiner le studio de {0}"
 msgid "Review the credits on each scene and re-home or split them."
 msgstr "Vérifiez les crédits de chaque scène, puis réattribuez-les ou séparez-les."
 
-#: src/platform/admin/pluginSourcesApi.ts:165
+#: src/platform/admin/pluginSourcesApi.ts:77
 msgid "Review the current event delivery gap and acknowledge discarded events."
 msgstr "Examinez l’interruption actuelle de la distribution des événements et confirmez les événements supprimés."
 
@@ -10377,7 +10378,7 @@ msgstr "Sélectionnez une activité pour voir sa progression et ses mises à jou
 msgid "Select cluster {0}"
 msgstr "Sélectionnez le cluster {0}"
 
-#: src/platform/admin/pluginSourcesApi.ts:183
+#: src/platform/admin/pluginSourcesApi.ts:95
 msgid "Select each plugin once, then confirm again."
 msgstr "Sélectionnez chaque plugin une seule fois, puis confirmez à nouveau."
 
@@ -11470,7 +11471,7 @@ msgstr "Le clip n’a pas pu être renommé. Réessayez."
 msgid "The clip could not be saved. Try again."
 msgstr "Le clip n’a pas pu être enregistré. Réessayez."
 
-#: src/components/VidstackVideoPlayer.tsx:1630
+#: src/components/VidstackVideoPlayer.tsx:1625
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "La connexion a été interrompue pendant la diffusion. Essayez de reconnecter le flux."
 
@@ -11502,7 +11503,7 @@ msgstr "La décision n’a pas pu être enregistrée. Réessayez."
 msgid "The download couldn't be made."
 msgstr "Impossible de préparer le téléchargement."
 
-#: src/platform/admin/pluginSourcesApi.ts:139
+#: src/platform/admin/pluginSourcesApi.ts:51
 msgid "The downloaded package does not match the source checksum."
 msgstr "Le paquet téléchargé ne correspond pas à la somme de contrôle de la source."
 
@@ -11518,7 +11519,7 @@ msgstr "l’encodeur s’est bloqué"
 msgid "the encoder would not open"
 msgstr "l’encodeur n’a pas pu s’ouvrir"
 
-#: src/platform/admin/pluginSourcesApi.ts:167
+#: src/platform/admin/pluginSourcesApi.ts:79
 msgid "The event delivery gap changed. Refresh the plugin and review it again."
 msgstr "L’interruption de la distribution des événements a changé. Actualisez le plugin et examinez-le de nouveau."
 
@@ -11659,19 +11660,19 @@ msgstr "L'identité du fichier correspondant n'a pas pu être chargée."
 msgid "The metadata import could not be committed."
 msgstr "L'importation des métadonnées n'a pas pu être validée."
 
-#: src/platform/admin/pluginSourcesApi.ts:137
+#: src/platform/admin/pluginSourcesApi.ts:49
 msgid "The official plugin index is expired or older than one this server already saw. Try again later."
 msgstr ""
 
-#: src/platform/admin/pluginSourcesApi.ts:145
+#: src/platform/admin/pluginSourcesApi.ts:57
 msgid "The official release is signed by an untrusted identity."
 msgstr "La version officielle est signée par une identité non approuvée."
 
-#: src/platform/admin/pluginSourcesApi.ts:143
+#: src/platform/admin/pluginSourcesApi.ts:55
 msgid "The official release signature does not verify."
 msgstr "La signature de la version officielle ne peut pas être vérifiée."
 
-#: src/platform/admin/pluginSourcesApi.ts:125
+#: src/platform/admin/pluginSourcesApi.ts:37
 msgid "The official source is always enabled and cannot be disabled or removed."
 msgstr "La source officielle est toujours activée et ne peut être ni désactivée ni supprimée."
 
@@ -11683,11 +11684,11 @@ msgstr "Les autres identifiants de fournisseur ont été déplacés. Un identifi
 msgid "the output failed validation"
 msgstr "la sortie n’a pas passé la validation"
 
-#: src/platform/admin/pluginSourcesApi.ts:149
+#: src/platform/admin/pluginSourcesApi.ts:61
 msgid "The package is invalid or does not match the selected plugin and version."
 msgstr "Le paquet est invalide ou ne correspond pas au plugin et à la version sélectionnés."
 
-#: src/platform/admin/pluginSourcesApi.ts:155
+#: src/platform/admin/pluginSourcesApi.ts:67
 msgid "The package or permission selection is invalid."
 msgstr "Le paquet ou la sélection d’autorisations est invalide."
 
@@ -11699,7 +11700,7 @@ msgstr "Le lien de lecture a expiré. Choisissez à nouveau Lire, ou utilisez la
 msgid "The plugin catalog could not be loaded."
 msgstr "Le catalogue de plugins n'a pas pu être chargé."
 
-#: src/platform/admin/pluginSourcesApi.ts:177
+#: src/platform/admin/pluginSourcesApi.ts:89
 msgid "The plugin changed during this operation. Refresh and review it again."
 msgstr "Le plugin a changé pendant cette opération. Actualisez et vérifiez-le à nouveau."
 
@@ -11707,7 +11708,7 @@ msgstr "Le plugin a changé pendant cette opération. Actualisez et vérifiez-le
 msgid "The plugin connection could not be saved. Check the settings and try again."
 msgstr "The plugin connection could not be saved. Check the settings and try again."
 
-#: src/platform/admin/pluginSourcesApi.ts:187
+#: src/platform/admin/pluginSourcesApi.ts:99
 msgid "The plugin operation could not be completed. Please retry."
 msgstr "L’opération sur le plugin n’a pas pu aboutir. Veuillez réessayer."
 
@@ -11715,11 +11716,11 @@ msgstr "L’opération sur le plugin n’a pas pu aboutir. Veuillez réessayer."
 msgid "The plugin remains unavailable until an administrator deliberately installs and activates it."
 msgstr "Le plugin reste indisponible jusqu'à ce qu'un administrateur l'installe et l'active délibérément."
 
-#: src/platform/admin/pluginSourcesApi.ts:161
+#: src/platform/admin/pluginSourcesApi.ts:73
 msgid "The plugin still has active work. Wait for it to finish, then review recovery again."
 msgstr "Le plugin a encore des tâches actives. Attendez qu’elles se terminent, puis examinez de nouveau la récupération."
 
-#: src/platform/admin/pluginSourcesApi.ts:127
+#: src/platform/admin/pluginSourcesApi.ts:39
 msgid "The plugins bundled with Velvet are always available and cannot be disabled or removed."
 msgstr "Les plugins fournis avec Velvet sont toujours disponibles et ne peuvent être ni désactivés ni supprimés."
 
@@ -11760,7 +11761,7 @@ msgstr "L'image du fournisseur n'a pas passé les contrôles d'intégrité."
 msgid "The publisher revoked {pluginName} {installedVersion}. Update to another version."
 msgstr ""
 
-#: src/platform/admin/pluginSourcesApi.ts:135
+#: src/platform/admin/pluginSourcesApi.ts:47
 msgid "The publisher revoked this version. Choose another version."
 msgstr ""
 
@@ -11852,7 +11853,7 @@ msgstr "Le serveur accepte au maximum 100 galeries par modification groupée."
 msgid "The server accepts at most 100 images in one bulk edit."
 msgstr "Le serveur accepte au maximum 100 images par modification groupée."
 
-#: src/platform/admin/pluginSourcesApi.ts:181
+#: src/platform/admin/pluginSourcesApi.ts:93
 msgid "The server could not complete the plugin operation. Check its logs and retry."
 msgstr "Le serveur n’a pas pu terminer l’opération sur le plugin. Consultez ses journaux et réessayez."
 
@@ -11932,7 +11933,7 @@ msgstr "le planificateur de vignettes chronomètre chaque source"
 msgid "The tiles at the top of Categories. Velvet calculates them in the background from genre-type tags, merging duplicates and skipping tags that mostly repeat an earlier tile. Pinned tags come first, in this order. Hidden tags are never featured but stay under All tags."
 msgstr "Les tuiles en haut de Catégories. Velvet les calcule en arrière-plan à partir des balises de type genre, en fusionnant les doublons et en ignorant les balises qui répètent en grande partie une tuile précédente. Les balises épinglées viennent en premier, dans cet ordre. Les balises masquées ne sont jamais à la une mais restent dans Toutes les balises."
 
-#: src/platform/admin/pluginSourcesApi.ts:169
+#: src/platform/admin/pluginSourcesApi.ts:81
 msgid "The update failed after the new version replaced the old one, so the plugin is disabled at the new version. Check the server log for the cause, then choose Retry update."
 msgstr "La mise à jour a échoué après que la nouvelle version a remplacé l’ancienne ; le plugin est donc désactivé dans la nouvelle version. Consultez le journal du serveur pour en connaître la cause, puis choisissez Réessayer la mise à jour."
 
@@ -12044,11 +12045,11 @@ msgstr "Ce déplacement a déjà été annulé. Il n’est refait qu’avec « D
 msgid "This name is too long."
 msgstr "Ce nom est trop long."
 
-#: src/platform/admin/pluginSourcesApi.ts:141
+#: src/platform/admin/pluginSourcesApi.ts:53
 msgid "This official release is not signed. Velvet installs official plugins only from signed releases."
 msgstr "Cette version officielle n’est pas signée. Velvet n’installe les plugins officiels qu’à partir de versions signées."
 
-#: src/platform/admin/pluginSourcesApi.ts:175
+#: src/platform/admin/pluginSourcesApi.ts:87
 msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
 msgstr ""
 
@@ -12081,15 +12082,15 @@ msgstr "Les séparations de cet interprète n’ont pas pu être chargées."
 msgid "This plugin handles sensitive data. Review its privacy, retention, export and erasure behavior before activation."
 msgstr "Ce plugin traite des données sensibles. Vérifiez son comportement en matière de confidentialité, de conservation, d’export et d’effacement avant l’activation."
 
-#: src/platform/admin/pluginSourcesApi.ts:173
+#: src/platform/admin/pluginSourcesApi.ts:85
 msgid "This plugin ID is reserved for official plugins. Install it from the official source."
 msgstr ""
 
-#: src/platform/admin/pluginSourcesApi.ts:171
+#: src/platform/admin/pluginSourcesApi.ts:83
 msgid "This plugin is being updated. Try again once the update has finished."
 msgstr "Ce plugin est en cours de mise à jour. Réessayez une fois la mise à jour terminée."
 
-#: src/platform/admin/pluginSourcesApi.ts:179
+#: src/platform/admin/pluginSourcesApi.ts:91
 msgid "This plugin is no longer installed. Refresh the list."
 msgstr "Ce plugin n’est plus installé. Actualisez la liste."
 
@@ -12155,11 +12156,11 @@ msgstr "Ce serveur n’accepte pas les rapports de problème."
 msgid "This settings change could not be saved. Check storage and permissions, then try again."
 msgstr "Cette modification des paramètres n’a pas pu être enregistrée. Vérifiez le stockage et les autorisations, puis réessayez."
 
-#: src/platform/admin/pluginSourcesApi.ts:121
+#: src/platform/admin/pluginSourcesApi.ts:33
 msgid "This source is already listed."
 msgstr "Cette source figure déjà dans la liste."
 
-#: src/platform/admin/pluginSourcesApi.ts:123
+#: src/platform/admin/pluginSourcesApi.ts:35
 msgid "This source no longer exists. Refresh the list."
 msgstr "Cette source n’existe plus. Actualisez la liste."
 
@@ -12175,11 +12176,11 @@ msgstr "L'actualisation des métadonnées de ce studio est déjà en file d'atte
 msgid "This unsent change expired. Discard it and make a new change."
 msgstr "Cette modification non envoyée a expiré. Abandonnez-la et effectuez une nouvelle modification."
 
-#: src/platform/admin/pluginSourcesApi.ts:133
+#: src/platform/admin/pluginSourcesApi.ts:45
 msgid "This version is no longer listed. Refresh the catalog."
 msgstr "Cette version n’est plus répertoriée. Actualisez le catalogue."
 
-#: src/platform/admin/pluginSourcesApi.ts:147
+#: src/platform/admin/pluginSourcesApi.ts:59
 msgid "This version requires a newer Velvet Server."
 msgstr "Cette version nécessite un Velvet Server plus récent."
 
@@ -12299,7 +12300,7 @@ msgstr "Paramètres API de TMDB"
 msgid "TMDB's API settings (opens in a new tab)"
 msgstr "Paramètres API de TMDB (s’ouvre dans un nouvel onglet)"
 
-#: src/components/sfw/EmailReadingPane.tsx:124
+#: src/components/sfw/EmailReadingPane.tsx:131
 msgid "to me"
 msgstr "à moi"
 
@@ -12698,7 +12699,7 @@ msgid "Use {0}"
 msgstr "Utiliser {0}"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:632
-#: src/platform/admin/pluginSourcesApi.ts:119
+#: src/platform/admin/pluginSourcesApi.ts:31
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "Utilisez une URL HTTPS publique pointant vers un index de plugins valide."
 
@@ -12890,9 +12891,9 @@ msgstr "Vérification des fichiers dans {libraryName}"
 
 #: src/app/pages/Settings.tsx:359
 #: src/app/pages/Stats.tsx:78
-#: src/components/SceneVersionMenu.tsx:94
-#: src/components/SceneVersionMenu.tsx:116
-#: src/components/SceneVersionMenu.tsx:120
+#: src/components/SceneVersionMenu.tsx:86
+#: src/components/SceneVersionMenu.tsx:108
+#: src/components/SceneVersionMenu.tsx:112
 #: src/components/sfw/SFWMailSettings.tsx:183
 msgid "Version"
 msgstr "Version"
@@ -13098,11 +13099,11 @@ msgstr ""
 msgid "VR view"
 msgstr "Vue VR"
 
-#: src/components/VidstackVideoPlayer.tsx:718
+#: src/components/VidstackVideoPlayer.tsx:713
 msgid "VR view is unavailable on this device."
 msgstr "La vue VR n'est pas disponible sur cet appareil."
 
-#: src/components/VidstackVideoPlayer.tsx:719
+#: src/components/VidstackVideoPlayer.tsx:714
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "La vue VR n'est pas disponible sur cet appareil. Lecture de la vue plate de l'œil gauche."
 
