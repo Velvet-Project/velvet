@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/mediaexec"
 	"github.com/Velvet-Project/velvet-server/internal/remotetranscode"
@@ -20,10 +21,12 @@ import (
 )
 
 type fakeRemoteRunner struct {
-	mu             sync.Mutex
-	jobs           []remotetranscode.Job
-	start          func(context.Context, remotetranscode.Job) (*hardwarestall.Command, error)
-	softwareWorker func() (string, int, bool)
+	mu                sync.Mutex
+	jobs              []remotetranscode.Job
+	start             func(context.Context, remotetranscode.Job) (*hardwarestall.Command, error)
+	softwareWorker    func() (string, int, bool)
+	alternateSoftware func() (string, int, bool)
+	encoders          []generatedassets.Capability
 }
 
 func (runner *fakeRemoteRunner) Start(ctx context.Context, job remotetranscode.Job) (*hardwarestall.Command, error) {
@@ -39,7 +42,17 @@ func (runner *fakeRemoteRunner) Start(ctx context.Context, job remotetranscode.J
 	return fn(ctx, job)
 }
 
-func (runner *fakeRemoteRunner) SoftwareWorker() (string, int, bool) {
+func (runner *fakeRemoteRunner) Encoders() []generatedassets.Capability {
+	return runner.encoders
+}
+
+func (runner *fakeRemoteRunner) SoftwareWorker(exclude ...string) (string, int, bool) {
+	if len(exclude) > 0 {
+		if runner.alternateSoftware != nil {
+			return runner.alternateSoftware()
+		}
+		return "", 0, false
+	}
 	if runner.softwareWorker == nil {
 		return "", 0, false
 	}
@@ -461,6 +474,61 @@ func TestRemoteWorkerAcceptsPlaybackArguments(t *testing.T) {
 			}
 			if _, err := mediaexec.RemoteFFmpegArgs(args, "http://127.0.0.1:41234/source"); err != nil {
 				t.Fatalf("worker rejected playback arguments: %v\n%q", err, args)
+			}
+		})
+	}
+}
+
+func TestRemoteBusyRetriesNextWorkerWithItsOwnArguments(t *testing.T) {
+	for _, executor := range []string{"software", "vaapi"} {
+		t.Run(executor, func(t *testing.T) {
+			fixture := newStallFixture(t, "exit 99")
+			session := fixture.work.Session
+			session.Executor = executor
+			session.ExecutorDevice = ""
+			expected := []string{"-threads 3", "-threads 2"}
+			if executor == "vaapi" {
+				session.ExecutorDevice = "remote:w1:/dev/dri/renderD128"
+				expected = []string{"/dev/dri/renderD130", "-low_power 1"}
+			}
+			runner := &fakeRemoteRunner{
+				softwareWorker:    func() (string, int, bool) { return "w1", 10, true },
+				alternateSoftware: func() (string, int, bool) { return "w2", 5, true },
+				encoders: []generatedassets.Capability{
+					{Backend: "nvidia", RuntimeSelector: "remote:other:0"},
+					{Backend: "vaapi", RuntimeSelector: "remote:w1:/dev/dri/renderD129"},
+					{Backend: "vaapi", RuntimeSelector: "remote:w2:/dev/dri/renderD130"},
+				},
+				start: func(ctx context.Context, job remotetranscode.Job) (*hardwarestall.Command, error) {
+					if job.Worker == "w1" {
+						return nil, remotetranscode.ErrBusy
+					}
+					return runFakeRemoteEncode(ctx, fixture.ffmpeg, job, false)
+				},
+			}
+			service := fixture.service(t, newStallRepository(fixture.work), DeliveryConfig{
+				HardwareStall: hardwarestall.New(0),
+				GraphBuild:    cpuScaleBuild,
+				EncodeMode: func(_, selector string) string {
+					if selector == "remote:w2:/dev/dri/renderD130" {
+						return "low_power_on"
+					}
+					return ""
+				},
+				Remote: runner,
+			})
+			if err := service.invokeFFmpegExecutor(t.Context(), filepath.Join(fixture.source, "fixture.mp4"), t.TempDir(), session, executor, decodeOnDevice); err != nil {
+				t.Errorf("transcode after a busy worker: %v", err)
+			}
+			jobs := runner.recorded()
+			if len(jobs) != 2 || jobs[0].Worker != "w1" || jobs[1].Worker != "w2" {
+				t.Fatalf("expected workers w1 then w2, got %+v", jobs)
+			}
+			args := strings.Join(jobs[1].Arguments, " ")
+			for _, value := range expected {
+				if !strings.Contains(args, value) {
+					t.Errorf("retry args missing %q: %s", value, args)
+				}
 			}
 		})
 	}

@@ -448,6 +448,11 @@ func (worker *Worker) handleJobs(writer http.ResponseWriter, request *http.Reque
 	defer cancelJob()
 
 	worker.mu.Lock()
+	if jobCtx.Err() != nil {
+		worker.mu.Unlock()
+		writeJSONError(writer, http.StatusRequestTimeout, jobCanceledMessage)
+		return
+	}
 	if worker.shuttingDown {
 		worker.mu.Unlock()
 		writer.Header().Set("Retry-After", "1")
@@ -470,22 +475,26 @@ func (worker *Worker) handleJobs(writer http.ResponseWriter, request *http.Reque
 	worker.mu.Unlock()
 
 	jobDir := filepath.Join(worker.jobsDir, jobReq.JobID)
-	defer func() {
+	finishJob := sync.OnceFunc(func() {
 		worker.relay.Unregister(jobReq.JobID)
 		_ = os.RemoveAll(jobDir)
 		worker.mu.Lock()
 		delete(worker.active, jobReq.JobID)
 		worker.mu.Unlock()
-		worker.jobsWG.Done()
-	}()
+	})
+	defer worker.jobsWG.Done()
+	defer finishJob()
 
 	if err := os.Mkdir(jobDir, 0o700); err != nil {
 		writeJSONError(writer, http.StatusInternalServerError, "could not create job directory")
 		return
 	}
 
-	worker.relay.Register(jobReq.JobID, jobReq.SourceID)
-	sourceURL := worker.relay.JobURL(jobReq.JobID)
+	sourceURL, err := worker.relay.Register(jobReq.JobID, jobReq.SourceID)
+	if err != nil {
+		writeJSONError(writer, http.StatusInternalServerError, "could not register relay source")
+		return
+	}
 
 	cmd, err := mediaexec.RemoteFFmpeg(jobCtx, worker.cfg.FFmpegPath, sourceURL, jobReq.Arguments...)
 	if err != nil {
@@ -578,6 +587,7 @@ func (worker *Worker) handleJobs(writer http.ResponseWriter, request *http.Reque
 		}
 	}
 
+	finishJob()
 	if !streamWriter.hasFailed() {
 		exitPayload := buildExitPayload(jobCtx, waitErr, watchErr)
 		_ = streamWriter.sendExit(exitPayload)

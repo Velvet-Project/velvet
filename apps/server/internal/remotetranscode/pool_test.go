@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -202,17 +203,25 @@ func TestPoolAcceptanceRejectionEncodersCapacityAndRecovery(t *testing.T) {
 
 	// 5. Rejections: protocol, not ready, runtime mismatch.
 	for desc, mutate := range map[string]func(*CapabilitiesResponse){
-		"bad protocol":     func(c *CapabilitiesResponse) { c.Protocol = 2 },
-		"not ready":        func(c *CapabilitiesResponse) { c.Ready = false },
-		"runtime mismatch": func(c *CapabilitiesResponse) { c.Runtime.Version = "n7.0.0" },
+		"bad protocol":               func(c *CapabilitiesResponse) { c.Protocol = 2 },
+		"not ready":                  func(c *CapabilitiesResponse) { c.Ready = false },
+		"runtime mismatch":           func(c *CapabilitiesResponse) { c.Runtime.Version = "n7.0.0" },
+		"max jobs above cap":         func(c *CapabilitiesResponse) { c.MaxJobs = 65 },
+		"active jobs above cap":      func(c *CapabilitiesResponse) { c.ActiveJobs = c.MaxJobs + 1 },
+		"software threads above cap": func(c *CapabilitiesResponse) { c.SoftwareThreads = 257 },
+		"invalid backend":            func(c *CapabilitiesResponse) { c.Devices[0].Backend = "software" },
+		"invalid selector":           func(c *CapabilitiesResponse) { c.Devices[0].Selector = "/dev/dri/renderD128:bad\n" },
+		"invalid device ID":          func(c *CapabilitiesResponse) { c.Devices[0].DeviceID = "device:fake" },
+		"invalid encode mode":        func(c *CapabilitiesResponse) { c.Devices[0].EncodeMode = "external_mode" },
 	} {
 		orig := w1.caps
 		w1.mu.Lock()
+		w1.caps.Devices = append([]DeviceCapability(nil), orig.Devices...)
 		mutate(&w1.caps)
 		w1.mu.Unlock()
 		pool.PollOnce(context.Background())
 		if got := pool.Encoders(); len(got) != 0 {
-			t.Fatalf("%s: expected worker rejected, got encoders %+v", desc, got)
+			t.Errorf("%s: expected worker rejected, got encoders %+v", desc, got)
 		}
 		w1.mu.Lock()
 		w1.caps = orig
@@ -252,7 +261,7 @@ func TestAcceptedCapabilitiesClearOnlyCurrentRemoteOutages(t *testing.T) {
 	runtime := RuntimeInfo{Version: "n8.1.3", BuildConfiguration: "--enable-gpl"}
 	worker := &fakeCapsWorker{key: key, caps: CapabilitiesResponse{
 		Protocol: ProtocolVersion, Ready: true, MaxJobs: 1, Runtime: runtime,
-		Devices: []DeviceCapability{{Backend: "vaapi", Selector: "/dev/dri/renderD128"}},
+		Devices: []DeviceCapability{{Backend: "vaapi", Selector: "/dev/dri/renderD128", DeviceID: "vaapi-111"}},
 	}}
 	breaker := hardwarestall.New(time.Minute)
 	now := time.Now()
@@ -413,4 +422,210 @@ func TestPoolStartsJobsOnlyOnAcceptedWorkersWithFreeSlots(t *testing.T) {
 	worker.mu.Unlock()
 	pool.PollOnce(ctx)
 	refuse("after a failed poll")
+}
+
+func TestLocalPlacementErrorLeavesWorkerHealthy(t *testing.T) {
+	const name = "gpu1"
+	_, endpoint := newPoolTestWorker(t, name, testWorkerKeyA, func(w http.ResponseWriter, _ *http.Request) {
+		_ = WriteFileFrame(w, "init.mp4", 3, strings.NewReader("abc"))
+		_ = WriteExitFrame(w, ExitPayload{})
+	})
+	pool := newTestJobPool(t, endpoint)
+	job := newTestPoolJob(t, name)
+	if err := os.Mkdir(filepath.Join(job.Dir, "init.mp4"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	command, err := pool.Start(t.Context(), job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	err, _ = command.Wait(ctx)
+	var pathErr *os.LinkError
+	if !errors.As(err, &pathErr) || errors.Is(err, ErrUnavailable) {
+		t.Errorf("local rename failure = %v, want local filesystem error", err)
+	}
+	if pool.WorkerDown(name) {
+		t.Error("local rename failure marked worker down")
+	}
+}
+
+func newPoolTestWorker(t *testing.T, name, secret string, handleJob http.HandlerFunc) (*fakeCapsWorker, remotetranscodeconfig.WorkerEndpoint) {
+	t.Helper()
+	key := []byte(secret)
+	worker := &fakeCapsWorker{key: key, caps: CapabilitiesResponse{
+		Worker: name, Protocol: ProtocolVersion, Ready: true, MaxJobs: 1, SoftwareThreads: 4,
+		Runtime: RuntimeInfo{Version: "n8.1.3", BuildConfiguration: "--enable-gpl"},
+	}}
+	caps := worker.handler(name)
+	auth := NewAuthenticator(map[string][]byte{name: key})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/capabilities" {
+			caps.ServeHTTP(w, r)
+			return
+		}
+		body, err := io.ReadAll(r.Body)
+		_, nonce, ok := auth.VerifyRequest(r, DirServerToWorker, body)
+		if err != nil || !ok {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set(ProofHeader, ComputeProof(key, ProofWorkerResponse, nonce))
+		handleJob(w, r)
+	}))
+	t.Cleanup(server.Close)
+	return worker, remotetranscodeconfig.WorkerEndpoint{Name: name, URL: server.URL, Key: key}
+}
+
+func newTestJobPool(t *testing.T, workers ...remotetranscodeconfig.WorkerEndpoint) *Pool {
+	t.Helper()
+	pool, err := NewPool(remotetranscodeconfig.ServerConfig{Workers: workers, Software: true}, nil, func() mediaruntime.Identity {
+		return mediaruntime.Identity{State: mediaruntime.StateIdentified, Version: "n8.1.3", BuildConfiguration: "--enable-gpl"}
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = pool.Close() })
+	pool.PollOnce(t.Context())
+	return pool
+}
+
+func newTestPoolJob(t *testing.T, worker string) Job {
+	t.Helper()
+	dir := t.TempDir()
+	source := filepath.Join(t.TempDir(), "source.mp4")
+	if err := os.WriteFile(source, []byte("media"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return Job{Worker: worker, Source: source, Dir: dir}
+}
+
+func TestCanceledJobHoldsCapacityUntilWorkerReportsCompletion(t *testing.T) {
+	const name = "gpu1"
+	var submissions atomic.Int32
+	worker, endpoint := newPoolTestWorker(t, name, testWorkerKeyA, func(w http.ResponseWriter, r *http.Request) {
+		if submissions.Add(1) > 1 {
+			_ = WriteExitFrame(w, ExitPayload{})
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	})
+	worker.mu.Lock()
+	worker.caps.Devices = []DeviceCapability{{Backend: "vaapi", Selector: "/dev/dri/renderD128", DeviceID: "vaapi-111"}}
+	worker.mu.Unlock()
+	pool := newTestJobPool(t, endpoint)
+	job := newTestPoolJob(t, name)
+
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	jobCtx, stop := context.WithCancel(ctx)
+	defer stop()
+	command, err := pool.Start(jobCtx, job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertFull := func(phase string) {
+		t.Helper()
+		if _, _, ok := pool.SoftwareWorker(); ok {
+			t.Errorf("%s: software selection reported capacity", phase)
+		}
+		if len(pool.Encoders()) != 0 {
+			t.Errorf("%s: hardware selection reported capacity", phase)
+		}
+	}
+	assertFull("streaming")
+	worker.mu.Lock()
+	worker.caps.ActiveJobs = 1
+	worker.mu.Unlock()
+	stop()
+	select {
+	case <-command.Exited():
+	case <-ctx.Done():
+		t.Fatal("canceled command did not finish")
+	}
+	assertFull("canceled before a poll")
+	pool.PollOnce(ctx)
+	assertFull("worker still reports the job")
+
+	worker.mu.Lock()
+	worker.caps.ActiveJobs = 0
+	worker.mu.Unlock()
+	pool.PollOnce(ctx)
+	if _, _, ok := pool.SoftwareWorker(); !ok || len(pool.Encoders()) != 1 {
+		t.Fatal("worker reported completion but its capacity did not return")
+	}
+	command, err = pool.Start(ctx, job)
+	if err != nil {
+		t.Fatalf("start after worker reported completion: %v", err)
+	}
+	if err, _ = command.Wait(ctx); err != nil {
+		t.Fatalf("replacement job: %v", err)
+	}
+}
+
+func TestCanceledJobCapacityReturnsWhileAnotherJobRuns(t *testing.T) {
+	const name = "gpu1"
+	worker, endpoint := newPoolTestWorker(t, name, testWorkerKeyA, func(w http.ResponseWriter, r *http.Request) {})
+	worker.mu.Lock()
+	worker.caps.MaxJobs = 4
+	worker.mu.Unlock()
+	pool := newTestJobPool(t, endpoint)
+	entry := pool.byName[name]
+	setLoad := func(reported int) {
+		worker.mu.Lock()
+		worker.caps.ActiveJobs = reported
+		worker.mu.Unlock()
+	}
+	slots := func() (int, int) {
+		pool.mu.Lock()
+		defer pool.mu.Unlock()
+		return entry.activeJobs, entry.unconfirmedJobs
+	}
+
+	// One live job the server tracks plus one canceled job awaiting worker confirmation.
+	pool.mu.Lock()
+	entry.activeJobs, entry.unconfirmedJobs = 2, 1
+	pool.mu.Unlock()
+
+	setLoad(2)
+	pool.PollOnce(t.Context())
+	if active, unconfirmed := slots(); active != 2 || unconfirmed != 1 {
+		t.Fatalf("worker still runs both jobs: active=%d unconfirmed=%d, want 2 and 1", active, unconfirmed)
+	}
+
+	setLoad(1)
+	pool.PollOnce(t.Context())
+	if active, unconfirmed := slots(); active != 1 || unconfirmed != 0 {
+		t.Fatalf("canceled job finished while another runs: active=%d unconfirmed=%d, want 1 and 0", active, unconfirmed)
+	}
+}
+
+func TestPoolBusyResponsesReleaseReservation(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		omitProof bool
+	}{
+		{name: "authenticated capacity response"},
+		{name: "pending request limit", omitProof: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			_, endpoint := newPoolTestWorker(t, "gpu1", testWorkerKeyA, func(w http.ResponseWriter, _ *http.Request) {
+				if test.omitProof {
+					w.Header().Del(ProofHeader)
+				}
+				w.WriteHeader(http.StatusServiceUnavailable)
+			})
+			pool := newTestJobPool(t, endpoint)
+			job := newTestPoolJob(t, "gpu1")
+			if _, err := pool.Start(t.Context(), job); !errors.Is(err, ErrBusy) {
+				t.Fatalf("worker 503 returned %v, want ErrBusy", err)
+			}
+			if _, _, ok := pool.SoftwareWorker(); !ok {
+				t.Fatal("a rejected submission left its slot reserved")
+			}
+		})
+	}
 }

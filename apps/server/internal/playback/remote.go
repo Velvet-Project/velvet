@@ -2,10 +2,15 @@ package playback
 
 import (
 	"context"
+	"fmt"
 	"regexp"
 
+	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
+	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
+	"github.com/Velvet-Project/velvet-server/internal/remotedevice"
 	"github.com/Velvet-Project/velvet-server/internal/remotetranscode"
+	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
 // RemoteRunner offloads playback FFmpeg runs to a remote transcode worker.
@@ -13,7 +18,8 @@ import (
 // every playback transcode local.
 type RemoteRunner interface {
 	Start(ctx context.Context, job remotetranscode.Job) (*hardwarestall.Command, error)
-	SoftwareWorker() (worker string, threads int, ok bool)
+	SoftwareWorker(exclude ...string) (worker string, threads int, ok bool)
+	Encoders() []generatedassets.Capability
 }
 
 var _ RemoteRunner = (*remotetranscode.Pool)(nil)
@@ -24,6 +30,68 @@ type remoteRun struct {
 	worker   string
 	executor string
 	source   string
+	decode   decodeSite
+	build    func(start int, selector string, threads int) ([]string, error)
 }
 
 var playbackRemoteOutputs = regexp.MustCompile(`^(media\.m3u8|init\.mp4|segment-[0-9]{6,}\.m4s)$`)
+
+func (service *DeliveryService) retryRemoteRun(ctx context.Context, watch ffmpegWatch, busy error) error {
+	remote := watch.remote
+	var worker, selector string
+	threads := service.softwareThreads()
+	if watch.hardware {
+		for _, capability := range service.config.Remote.Encoders() {
+			name, _, ok := remotedevice.Split(capability.RuntimeSelector)
+			if !ok || name == remote.worker || hwgraph.ForHWAccel(capability.Backend) != hwgraph.ForHWAccel(remote.executor) {
+				continue
+			}
+			target := watch.session
+			target.ExecutorDevice = capability.RuntimeSelector
+			if !service.remoteRetryDecodeAllowed(target, remote.decode) {
+				continue
+			}
+			if remote.decode == decodeOnDevice {
+				release, err := service.acquireDecodeSlot(ctx, target)
+				if err != nil {
+					continue
+				}
+				if !service.remoteRetryDecodeAllowed(target, remote.decode) {
+					release()
+					continue
+				}
+				defer release()
+			}
+			worker, selector = name, target.ExecutorDevice
+			watch.session = target
+			watch.device = hardwarestall.DeviceKey(remote.executor, selector)
+			break
+		}
+	} else if name, workerThreads, ok := service.config.Remote.SoftwareWorker(remote.worker); ok {
+		worker = name
+		if workerThreads > 0 {
+			threads = workerThreads
+		}
+	}
+	if worker == "" {
+		return busy
+	}
+
+	arguments, err := remote.build(watch.base, selector, threads)
+	if err != nil {
+		return err
+	}
+	watch.remote = &remoteRun{worker: worker, executor: remote.executor, source: remote.source}
+	if err := service.superviseFFmpeg(ctx, arguments, watch); err != nil {
+		return fmt.Errorf("%w: retry on remote worker %s: %w", remotetranscode.ErrUnavailable, worker, err)
+	}
+	return nil
+}
+
+func (service *DeliveryService) remoteRetryDecodeAllowed(session storage.PlaybackSession, decode decodeSite) bool {
+	if decode == decodeOnCPU {
+		return !service.config.HardwareStall.Open(hardwarestall.DeviceKey(session.Executor, session.ExecutorDevice)) &&
+			service.cpuDecodeReady(session)
+	}
+	return !service.hardwareRefused(session)
+}

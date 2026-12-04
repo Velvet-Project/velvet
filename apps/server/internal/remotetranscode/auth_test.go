@@ -140,29 +140,34 @@ func TestReplayCacheEvictsExpiredAndRejectsWhenFull(t *testing.T) {
 	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 	auth := NewAuthenticator(map[string][]byte{
 		"gpu1": []byte(testWorkerKeyA),
+		"gpu2": []byte(testWorkerKeyB),
 	})
 	auth.now = func() time.Time { return now }
-	auth.replay = newReplayCache(2, 5*time.Minute)
+	auth.replay["gpu1"] = newReplayCache(2, 5*time.Minute)
+	auth.replay["gpu2"] = newReplayCache(2, 5*time.Minute)
 
-	send := func() bool {
+	send := func(worker, key string) bool {
 		req := httptest.NewRequest(http.MethodGet, "http://gpu1.example/v1/capabilities", nil)
-		if _, err := SignRequest(req, "gpu1", []byte(testWorkerKeyA), DirServerToWorker, nil, now); err != nil {
+		if _, err := SignRequest(req, worker, []byte(key), DirServerToWorker, nil, now); err != nil {
 			t.Fatal(err)
 		}
 		_, _, ok := auth.VerifyRequest(req, DirServerToWorker, nil)
 		return ok
 	}
 
-	if !send() || !send() {
+	if !send("gpu1", testWorkerKeyA) || !send("gpu1", testWorkerKeyA) {
 		t.Fatal("first two distinct requests should pass")
 	}
 	// Cache is now full of unexpired entries: third must be rejected.
-	if send() {
+	if send("gpu1", testWorkerKeyA) {
 		t.Fatal("request succeeded while replay cache was full of unexpired entries")
+	}
+	if !send("gpu2", testWorkerKeyB) {
+		t.Error("one worker's full replay cache blocked another worker")
 	}
 	// Advance past replay TTL: expired entries are evicted on insert.
 	now = now.Add(6 * time.Minute)
-	if !send() {
+	if !send("gpu1", testWorkerKeyA) {
 		t.Fatal("request after replay TTL should evict expired entries and pass")
 	}
 }

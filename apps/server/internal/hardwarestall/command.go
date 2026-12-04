@@ -158,6 +158,11 @@ func (run *Command) Wait(ctx context.Context) (err error, killed bool) {
 		<-run.exited
 		return run.err, run.killDelivered.Load()
 	}
+	if run.pid == 0 {
+		run.mu.Unlock()
+		slog.Warn("remote FFmpeg run did not finish after cancellation", "path", run.path)
+		return fmt.Errorf("%w: %w", ErrAbandoned, context.Cause(ctx)), true
+	}
 	run.abandoned = true
 	abandoned.Lock()
 	abandoned.since[run.pid] = time.Now()

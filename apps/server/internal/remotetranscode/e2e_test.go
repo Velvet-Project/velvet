@@ -116,7 +116,20 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 
 	waitForTestWorker(t, worker)
 
-	workerSrv := httptest.NewServer(worker.Handler())
+	workerHandler := worker.Handler()
+	workerSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/jobs" {
+			w = &exitObservingWriter{ResponseWriter: w, onExit: func() {
+				worker.mu.Lock()
+				active := len(worker.active)
+				worker.mu.Unlock()
+				if active != 0 {
+					t.Errorf("worker still counts %d active jobs while writing the terminal frame", active)
+				}
+			}}
+		}
+		workerHandler.ServeHTTP(w, r)
+	}))
 	defer workerSrv.Close()
 
 	pool, err := NewPool(remotetranscodeconfig.ServerConfig{
@@ -252,18 +265,9 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 			t.Fatal("expected FFmpeg stderr output to pass through")
 		}
 
-		// Worker scratch job dir removed.
-		deadline := time.Now().Add(2 * time.Second)
-		for time.Now().Before(deadline) {
-			jobEntries, _ := os.ReadDir(filepath.Join(scratchDir, "jobs"))
-			if len(jobEntries) == 0 {
-				break
-			}
-			time.Sleep(20 * time.Millisecond)
-		}
-		if jobEntries, _ := os.ReadDir(filepath.Join(scratchDir, "jobs")); len(jobEntries) != 0 {
-			t.Fatalf("worker left scratch job dirs behind: %v", jobEntries)
-		}
+		// The terminal frame follows scratch cleanup and releases the slot.
+		assertWorkerScratchEmpty(t, scratchDir)
+
 	})
 
 	t.Run("failing FFmpeg names exit code", func(t *testing.T) {
@@ -291,34 +295,25 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 	})
 
 	t.Run("cancellation mid-encode cleans up worker and revokes source", func(t *testing.T) {
-		var capturedMu sync.Mutex
-		var capturedSourceID string
+		sourceRequested := make(chan string, 1)
+		var firstFetch sync.Once
 		capRegistry := NewSourceRegistry()
 		capAuth := NewAuthenticator(map[string][]byte{"gpu1": key})
 		baseHandler := SourceHandler(capRegistry, capAuth)
-		releaseFetch := make(chan struct{})
 		capServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if id, ok := strings.CutPrefix(r.URL.Path, "/v1/source/"); ok && id != "" {
-				capturedMu.Lock()
-				firstFetch := capturedSourceID == ""
-				if firstFetch {
-					capturedSourceID = id
-				}
-				capturedMu.Unlock()
-				if firstFetch {
-					select {
-					case <-r.Context().Done():
-					case <-releaseFetch:
-					}
-					return
-				}
+			id := strings.TrimPrefix(r.URL.Path, "/v1/source/")
+			first := false
+			firstFetch.Do(func() {
+				first = true
+				sourceRequested <- id
+			})
+			if first {
+				<-r.Context().Done()
+				return
 			}
 			baseHandler.ServeHTTP(w, r)
 		}))
-		defer func() {
-			close(releaseFetch)
-			capServer.Close()
-		}()
+		defer capServer.Close()
 
 		cancelScratch := t.TempDir()
 		cancelWorker, err := NewWorker(context.Background(), remotetranscodeconfig.WorkerConfig{
@@ -331,7 +326,14 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 		}
 		defer cancelWorker.Close()
 		waitForTestWorker(t, cancelWorker)
-		cancelWorkerSrv := httptest.NewServer(cancelWorker.Handler())
+		jobDone := make(chan struct{})
+		workerHandler := cancelWorker.Handler()
+		cancelWorkerSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			workerHandler.ServeHTTP(w, r)
+			if r.URL.Path == "/v1/jobs" {
+				close(jobDone)
+			}
+		}))
 		defer cancelWorkerSrv.Close()
 
 		cancelPool, err := NewPool(remotetranscodeconfig.ServerConfig{
@@ -343,7 +345,8 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 		defer cancelPool.Close()
 		cancelPool.PollOnce(context.Background())
 
-		jobCtx, cancelJob := context.WithCancel(context.Background())
+		jobCtx, cancelJob := context.WithCancel(t.Context())
+		defer cancelJob()
 		cmd, err := cancelPool.Start(jobCtx, Job{
 			Worker: "gpu1", Arguments: hlsArgs, Source: clip, Dir: t.TempDir(), Outputs: playbackOutputs,
 		})
@@ -351,53 +354,17 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 			t.Fatalf("pool.Start: %v", err)
 		}
 
-		// Wait until worker has fetched the source at least once.
-		fetchDeadline := time.Now().Add(5 * time.Second)
-		for time.Now().Before(fetchDeadline) {
-			capturedMu.Lock()
-			got := capturedSourceID
-			capturedMu.Unlock()
-			if got != "" {
-				break
-			}
-			time.Sleep(25 * time.Millisecond)
-		}
-		capturedMu.Lock()
-		sourceID := capturedSourceID
-		capturedMu.Unlock()
-		if sourceID == "" {
-			cancelJob()
+		var sourceID string
+		select {
+		case sourceID = <-sourceRequested:
+		case <-time.After(5 * time.Second):
 			t.Fatal("worker never requested source from server")
 		}
 
 		cancelJob()
-		select {
-		case <-cmd.Exited():
-		case <-time.After(2 * time.Second):
-			t.Fatal("Exited did not close within 2s after cancellation")
-		}
-
-		// Worker cleans up job directory and finishes waiting on FFmpeg.
-		cleanupDeadline := time.Now().Add(3 * time.Second)
-		for time.Now().Before(cleanupDeadline) {
-			cancelWorker.mu.Lock()
-			active := len(cancelWorker.active)
-			cancelWorker.mu.Unlock()
-			entries, _ := os.ReadDir(filepath.Join(cancelScratch, "jobs"))
-			if active == 0 && len(entries) == 0 {
-				break
-			}
-			time.Sleep(25 * time.Millisecond)
-		}
-		cancelWorker.mu.Lock()
-		active := len(cancelWorker.active)
-		cancelWorker.mu.Unlock()
-		if active != 0 {
-			t.Fatalf("worker still has %d active jobs after cancellation", active)
-		}
-		if entries, _ := os.ReadDir(filepath.Join(cancelScratch, "jobs")); len(entries) != 0 {
-			t.Fatalf("worker scratch job dir not removed after cancellation: %v", entries)
-		}
+		awaitWorkerEvent(t, cmd.Exited(), 2*time.Second, "canceled command exit")
+		awaitWorkerEvent(t, jobDone, 3*time.Second, "worker job cleanup")
+		assertWorkerScratchEmpty(t, cancelScratch)
 
 		// Source registration must be revoked (signed request returns 404).
 		req, _ := http.NewRequest(http.MethodGet, capServer.URL+"/v1/source/"+sourceID, nil)
@@ -416,17 +383,13 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 
 	t.Run("dropped worker connection ends run and marks worker down", func(t *testing.T) {
 		dropScratch := t.TempDir()
-		releaseSource := make(chan struct{})
+		sourceRequested := make(chan struct{})
+		var firstFetch sync.Once
 		pendingSource := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
-			select {
-			case <-r.Context().Done():
-			case <-releaseSource:
-			}
+			firstFetch.Do(func() { close(sourceRequested) })
+			<-r.Context().Done()
 		}))
-		defer func() {
-			close(releaseSource)
-			pendingSource.Close()
-		}()
+		defer pendingSource.Close()
 		dropWorker, err := NewWorker(context.Background(), remotetranscodeconfig.WorkerConfig{
 			Name: "gpu1", Key: key, Addr: "127.0.0.1:0", ServerURL: pendingSource.URL,
 			ScratchDir: dropScratch, MaxJobs: 2, FFmpegPath: ffmpeg, FFprobePath: ffprobe,
@@ -439,6 +402,7 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 		dropWorker.heartbeatInterval = 100 * time.Millisecond
 		waitForTestWorker(t, dropWorker)
 		dropSrv := httptest.NewServer(dropWorker.Handler())
+		defer dropSrv.Close()
 
 		dropPool, err := NewPool(remotetranscodeconfig.ServerConfig{
 			Workers: []remotetranscodeconfig.WorkerEndpoint{{Name: "gpu1", URL: dropSrv.URL, Key: key}},
@@ -449,13 +413,15 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 		defer dropPool.Close()
 		dropPool.PollOnce(context.Background())
 
-		cmd, err := dropPool.Start(context.Background(), Job{
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		cmd, err := dropPool.Start(ctx, Job{
 			Worker: "gpu1", Arguments: hlsArgs, Source: clip, Dir: t.TempDir(), Outputs: playbackOutputs,
 		})
 		if err != nil {
 			t.Fatalf("pool.Start: %v", err)
 		}
-		time.Sleep(200 * time.Millisecond)
+		awaitWorkerEvent(t, sourceRequested, 5*time.Second, "source request before dropping the connection")
 		dropSrv.CloseClientConnections()
 		dropSrv.Close()
 
@@ -593,4 +559,43 @@ func TestWorkerAndServerEndToEnd(t *testing.T) {
 			t.Fatal("impostor worker was not marked down")
 		}
 	})
+}
+
+func awaitWorkerEvent(t *testing.T, event <-chan struct{}, timeout time.Duration, description string) {
+	t.Helper()
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-event:
+	case <-timer.C:
+		t.Fatalf("timed out waiting for %s", description)
+	}
+}
+
+func assertWorkerScratchEmpty(t *testing.T, scratch string) {
+	t.Helper()
+	entries, err := os.ReadDir(filepath.Join(scratch, "jobs"))
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("worker scratch jobs = %v, err = %v, want empty directory", entries, err)
+	}
+}
+
+type exitObservingWriter struct {
+	http.ResponseWriter
+	onExit func()
+}
+
+func (writer *exitObservingWriter) Unwrap() http.ResponseWriter {
+	return writer.ResponseWriter
+}
+
+func (writer *exitObservingWriter) Flush() {
+	_ = http.NewResponseController(writer.ResponseWriter).Flush()
+}
+
+func (writer *exitObservingWriter) Write(data []byte) (int, error) {
+	if len(data) == 5 && data[0] == FrameExit {
+		writer.onExit()
+	}
+	return writer.ResponseWriter.Write(data)
 }

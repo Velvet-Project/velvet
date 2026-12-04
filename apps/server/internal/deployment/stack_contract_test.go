@@ -17,6 +17,28 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+func TestStackComposePassesRemoteTranscodeKeysByFile(t *testing.T) {
+	payload, err := os.ReadFile("../../../../deploy/compose/compose.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config struct {
+		Services map[string]struct {
+			Environment map[string]string
+		}
+	}
+	if err := yaml.Unmarshal(payload, &config); err != nil {
+		t.Fatal(err)
+	}
+	env := config.Services["velvet-server"].Environment
+	if _, exists := env["VELVET_REMOTE_TRANSCODE_KEYS"]; exists {
+		t.Error("stack passes inline remote transcode secrets into the server")
+	}
+	if _, exists := env["VELVET_REMOTE_TRANSCODE_KEYS_FILE"]; !exists {
+		t.Error("stack does not pass the remote transcode keys file path into the server")
+	}
+}
+
 func TestStackComposeIsPinnedPrivateAndReadOnly(t *testing.T) {
 	payload, err := os.ReadFile("../../../../deploy/compose/compose.yaml")
 	if err != nil {

@@ -74,8 +74,9 @@ const RestartRequiredCode = "playback_restart_required"
 // hardwareStallError is the outcome of a hardware playback run killed as
 // stalled, or as one that printed a GPU decode error.
 type hardwareStallError struct {
-	stage string
-	after time.Duration
+	stage  string
+	after  time.Duration
+	device string
 	// abandoned is set when the killed process did not exit.
 	abandoned bool
 	// decodeError, when set, is the GPU decode error the run printed
@@ -225,9 +226,8 @@ func countHLSSegments(path string) int {
 // checks a hardware run for a stall. A stalled or canceled run is killed
 // and waited for at most twice hardwarestall.KillGrace.
 func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments []string, watch ffmpegWatch) error {
-	if watch.device != "" {
-		defer service.config.HardwareStall.BeginHardwareRun(watch.device)()
-	}
+	endRun := service.config.HardwareStall.BeginHardwareRun(watch.device)
+	defer endRun()
 	commandCtx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	output := &boundedCommandOutput{}
@@ -277,6 +277,11 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		if watch.remote != nil && watch.remote.build != nil && errors.Is(err, remotetranscode.ErrBusy) {
+			endRun()
+			return service.retryRemoteRun(ctx, watch, err)
+		}
+
 		if watch.remote != nil && !errors.Is(err, remotetranscode.ErrUnavailable) {
 			err = fmt.Errorf("%w: %w", remotetranscode.ErrUnavailable, err)
 		}
@@ -303,7 +308,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 		if watcher.firstSegment() {
 			stage = hardwarestall.StageMidStream
 		}
-		return &hardwareStallError{stage: stage, after: now.Sub(watcher.started), decodeError: &found}
+		return &hardwareStallError{stage: stage, after: now.Sub(watcher.started), decodeError: &found, device: watch.device}
 	}
 	ticker := time.NewTicker(250 * time.Millisecond)
 	defer ticker.Stop()
@@ -344,6 +349,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 				return stall
 			}
 			if stall := watcher.check(time.Now()); stall != nil {
+				stall.device = watch.device
 				if err := stop(stall); errors.Is(err, hardwarestall.ErrAbandoned) {
 					stall.abandoned = true
 				}
@@ -461,7 +467,10 @@ func (service *DeliveryService) labelSoftware(ids ...string) {
 
 // tripHardwareStall reports a playback stall to the process's breaker.
 func (service *DeliveryService) tripHardwareStall(session storage.PlaybackSession, stall *hardwareStallError) {
-	device := hardwarestall.DeviceKey(session.Executor, session.ExecutorDevice)
+	device := stall.device
+	if device == "" {
+		device = hardwarestall.DeviceKey(session.Executor, session.ExecutorDevice)
+	}
 	trigger := hardwarestall.TriggerPlaybackMidStream
 	if stall.stage == hardwarestall.StageFirstOutput {
 		trigger = hardwarestall.TriggerPlaybackFirstOutput

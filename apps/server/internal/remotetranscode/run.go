@@ -24,6 +24,9 @@ import (
 // ErrUnavailable indicates a remote worker or its job transport could not serve the run.
 var ErrUnavailable = errors.New("remote transcode unavailable")
 
+// ErrBusy indicates that the worker could not admit a job due to capacity.
+var ErrBusy = fmt.Errorf("%w: worker busy", ErrUnavailable)
+
 // Job describes one remote FFmpeg run started on a transcode worker.
 type Job struct {
 	Worker         string
@@ -49,30 +52,18 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 	if job.Dir == "" || job.Source == "" {
 		return nil, errors.New("remote transcode job requires source and output directory")
 	}
-	pool.mu.Lock()
-	worker, exists := pool.byName[job.Worker]
-	if !exists {
-		pool.mu.Unlock()
-		return nil, fmt.Errorf("%w: unknown remote transcode worker %q", ErrUnavailable, job.Worker)
+	worker, err := pool.reserveJob(ctx, job.Worker)
+	if err != nil {
+		return nil, err
 	}
-	if worker.state != workerAccepted {
-		pool.mu.Unlock()
-		return nil, fmt.Errorf("%w: remote worker %s has no accepted capabilities", ErrUnavailable, job.Worker)
-	}
-	if worker.activeJobs >= worker.caps.MaxJobs {
-		pool.mu.Unlock()
-		return nil, fmt.Errorf("%w: remote worker %s is at capacity", ErrUnavailable, job.Worker)
-	}
-	workerURL := worker.url
-	workerKey := append([]byte(nil), worker.key...)
-	worker.activeJobs++
-	pool.mu.Unlock()
-
 	releaseActive := func() {
 		pool.mu.Lock()
-		if worker.activeJobs > 0 {
-			worker.activeJobs--
-		}
+		worker.activeJobs--
+		pool.mu.Unlock()
+	}
+	holdActive := func() {
+		pool.mu.Lock()
+		worker.unconfirmedJobs++
 		pool.mu.Unlock()
 	}
 
@@ -117,24 +108,29 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 		return nil, fmt.Errorf("encode remote job request: %w", err)
 	}
 
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, workerURL+"/v1/jobs", bytes.NewReader(payload))
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, worker.url+"/v1/jobs", bytes.NewReader(payload))
 	if err != nil {
 		pool.sources.Revoke(sourceID)
 		releaseActive()
 		return nil, fmt.Errorf("create remote job request for %s: %w", job.Worker, err)
 	}
 	request.Header.Set("Content-Type", "application/json")
-	nonce, err := SignRequest(request, job.Worker, workerKey, DirServerToWorker, payload, now)
+	nonce, err := SignRequest(request, job.Worker, worker.key, DirServerToWorker, payload, now)
 	if err != nil {
 		pool.sources.Revoke(sourceID)
 		releaseActive()
 		return nil, fmt.Errorf("sign remote job request for %s: %w", job.Worker, err)
 	}
 
+	if err := ctx.Err(); err != nil {
+		pool.sources.Revoke(sourceID)
+		releaseActive()
+		return nil, err
+	}
 	response, err := pool.jobClient.Do(request)
 	if err != nil {
 		pool.sources.Revoke(sourceID)
-		releaseActive()
+		holdActive()
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
@@ -155,12 +151,12 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 		_ = response.Body.Close()
 		pool.sources.Revoke(sourceID)
 		releaseActive()
-		return nil, fmt.Errorf("%w: remote worker %s is busy", ErrUnavailable, job.Worker)
+		return nil, fmt.Errorf("%w: %s returned 503", ErrBusy, job.Worker)
 	}
-	if !VerifyProof(proof, workerKey, ProofWorkerResponse, nonce) {
+	if !VerifyProof(proof, worker.key, ProofWorkerResponse, nonce) {
 		_ = response.Body.Close()
 		pool.sources.Revoke(sourceID)
-		releaseActive()
+		holdActive()
 		pool.markDown(job.Worker, "invalid response proof")
 		return nil, fmt.Errorf("%w: remote worker %s returned an invalid response proof", ErrUnavailable, job.Worker)
 	}
@@ -168,6 +164,9 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 		_ = response.Body.Close()
 		pool.sources.Revoke(sourceID)
 		releaseActive()
+		if response.StatusCode == http.StatusServiceUnavailable {
+			return nil, fmt.Errorf("%w: %s returned 503", ErrBusy, job.Worker)
+		}
 		return nil, fmt.Errorf("%w: remote worker %s rejected job with status %d", ErrUnavailable, job.Worker, response.StatusCode)
 	}
 
@@ -236,6 +235,10 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 				finalErr = ctx.Err()
 				break
 			}
+			if errors.Is(err, errLocalPlacement) || errors.Is(err, errPlacementRejected) {
+				finalErr = err
+				break
+			}
 			if timedOut.Load() {
 				pool.markDown(job.Worker, "worker went silent")
 				finalErr = fmt.Errorf("%w: remote worker %s went silent", ErrUnavailable, job.Worker)
@@ -244,10 +247,6 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 			if errors.Is(err, io.EOF) {
 				pool.markDown(job.Worker, "connection lost")
 				finalErr = fmt.Errorf("%w: connection to the worker %s lost", ErrUnavailable, job.Worker)
-				break
-			}
-			if errors.Is(err, errPlacementRejected) {
-				finalErr = err
 				break
 			}
 			pool.markDown(job.Worker, "stream error")
@@ -259,14 +258,59 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 		idleTimer.Stop()
 		_ = response.Body.Close()
 		pool.sources.Revoke(sourceID)
-		releaseActive()
+		if exited {
+			releaseActive()
+		} else {
+			holdActive()
+		}
 		command.Finish(finalErr)
 	}()
 
 	return command, nil
 }
 
-var errPlacementRejected = errors.New("remote output file rejected")
+func (pool *Pool) reserveJob(ctx context.Context, name string) (*workerEntry, error) {
+	var retryCtx context.Context
+	for {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		pool.mu.Lock()
+		worker := pool.byName[name]
+		if worker == nil || worker.state != workerAccepted {
+			pool.mu.Unlock()
+			return nil, fmt.Errorf("%w: remote worker %s has no accepted capabilities", ErrUnavailable, name)
+		}
+		if worker.hasCapacity() {
+			worker.activeJobs++
+			pool.mu.Unlock()
+			return worker, nil
+		}
+		unconfirmed := worker.unconfirmedJobs
+		pool.mu.Unlock()
+		if unconfirmed == 0 || retryCtx != nil && retryCtx.Err() != nil {
+			return nil, fmt.Errorf("%w: remote worker %s is at capacity", ErrBusy, name)
+		}
+		if retryCtx == nil {
+			// A VOD seek may need the same slot shortly after canceling its previous run.
+			var cancel context.CancelFunc
+			retryCtx, cancel = context.WithTimeout(ctx, 2*time.Second)
+			defer cancel()
+		}
+		pool.pollWorker(retryCtx, worker)
+		timer := time.NewTimer(100 * time.Millisecond)
+		select {
+		case <-retryCtx.Done():
+			timer.Stop()
+		case <-timer.C:
+		}
+	}
+}
+
+var (
+	errPlacementRejected = errors.New("remote output file rejected")
+	errLocalPlacement    = errors.New("local output placement failed")
+)
 
 // placeFile streams contentLen bytes into <dir>/<name>.tmp and atomically
 // renames it into place. On any error or context cancellation the .tmp file is
@@ -305,7 +349,7 @@ func placeFile(ctx context.Context, dir, name string, outputs *regexp.Regexp, co
 	_ = os.Remove(tmpPath)
 	file, err := os.OpenFile(tmpPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o640)
 	if err != nil {
-		return fmt.Errorf("create staged remote output %q: %w", name, err)
+		return fmt.Errorf("%w: create staged remote output %q: %w", errLocalPlacement, name, err)
 	}
 
 	cleanup := func() {
@@ -333,7 +377,7 @@ func placeFile(ctx context.Context, dir, name string, outputs *regexp.Regexp, co
 			}
 			if _, writeErr := file.Write(chunk[:n]); writeErr != nil {
 				cleanup()
-				return fmt.Errorf("write staged remote output %q: %w", name, writeErr)
+				return fmt.Errorf("%w: write staged remote output %q: %w", errLocalPlacement, name, writeErr)
 			}
 			written += int64(n)
 			if onProgress != nil {
@@ -350,7 +394,7 @@ func placeFile(ctx context.Context, dir, name string, outputs *regexp.Regexp, co
 	}
 	if err := file.Close(); err != nil {
 		_ = os.Remove(tmpPath)
-		return fmt.Errorf("close staged remote output %q: %w", name, err)
+		return fmt.Errorf("%w: close staged remote output %q: %w", errLocalPlacement, name, err)
 	}
 	if err := ctx.Err(); err != nil {
 		_ = os.Remove(tmpPath)
@@ -358,7 +402,7 @@ func placeFile(ctx context.Context, dir, name string, outputs *regexp.Regexp, co
 	}
 	if err := os.Rename(tmpPath, finalPath); err != nil {
 		_ = os.Remove(tmpPath)
-		return fmt.Errorf("place remote output %q: %w", name, err)
+		return fmt.Errorf("%w: place remote output %q: %w", errLocalPlacement, name, err)
 	}
 	return nil
 }

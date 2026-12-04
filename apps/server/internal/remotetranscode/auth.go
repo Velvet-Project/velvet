@@ -3,6 +3,7 @@
 package remotetranscode
 
 import (
+	"container/list"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -115,7 +116,13 @@ type replayCache struct {
 	mu       sync.Mutex
 	capacity int
 	ttl      time.Duration
-	entries  map[string]time.Time
+	entries  map[string]struct{}
+	expiry   list.List
+}
+
+type replayNonce struct {
+	nonce   string
+	expires time.Time
 }
 
 func newReplayCache(capacity int, ttl time.Duration) *replayCache {
@@ -128,27 +135,27 @@ func newReplayCache(capacity int, ttl time.Duration) *replayCache {
 	return &replayCache{
 		capacity: capacity,
 		ttl:      ttl,
-		entries:  make(map[string]time.Time),
+		entries:  make(map[string]struct{}),
 	}
 }
 
-func (cache *replayCache) add(key string, now time.Time) bool {
+func (cache *replayCache) add(nonce string, clock func() time.Time) bool {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
-	if expires, seen := cache.entries[key]; seen && now.Before(expires) {
+	now := clock()
+	for oldest := cache.expiry.Front(); oldest != nil; oldest = cache.expiry.Front() {
+		entry := oldest.Value.(replayNonce)
+		if now.Before(entry.expires) {
+			break
+		}
+		delete(cache.entries, entry.nonce)
+		cache.expiry.Remove(oldest)
+	}
+	if _, seen := cache.entries[nonce]; seen || len(cache.entries) >= cache.capacity {
 		return false
 	}
-	if len(cache.entries) >= cache.capacity {
-		for existing, expires := range cache.entries {
-			if !now.Before(expires) {
-				delete(cache.entries, existing)
-			}
-		}
-		if len(cache.entries) >= cache.capacity {
-			return false
-		}
-	}
-	cache.entries[key] = now.Add(cache.ttl)
+	cache.entries[nonce] = struct{}{}
+	cache.expiry.PushBack(replayNonce{nonce: nonce, expires: now.Add(cache.ttl)})
 	return true
 }
 
@@ -156,19 +163,21 @@ func (cache *replayCache) add(key string, now time.Time) bool {
 type Authenticator struct {
 	keys   map[string][]byte
 	now    func() time.Time
-	replay *replayCache
+	replay map[string]*replayCache
 }
 
 // NewAuthenticator builds an Authenticator for the provided worker-to-key map.
 func NewAuthenticator(keys map[string][]byte) *Authenticator {
 	copied := make(map[string][]byte, len(keys))
+	replay := make(map[string]*replayCache, len(keys))
 	for name, key := range keys {
 		copied[name] = append([]byte(nil), key...)
+		replay[name] = newReplayCache(defaultReplayCapacity, replayTTL)
 	}
 	return &Authenticator{
 		keys:   copied,
 		now:    time.Now,
-		replay: newReplayCache(defaultReplayCapacity, replayTTL),
+		replay: replay,
 	}
 }
 
@@ -258,7 +267,7 @@ func (auth *Authenticator) verifyAuthorization(request *http.Request, direction 
 	if !hmac.Equal(signed.signature, computeHMAC(signed.key, text)) {
 		return false
 	}
-	return auth.replay.add(signed.worker+"\x00"+signed.nonce, now)
+	return auth.replay[signed.worker].add(signed.nonce, auth.clock)
 }
 
 // VerifyRequest checks the Authorization header, timestamp window, HMAC and replay cache.

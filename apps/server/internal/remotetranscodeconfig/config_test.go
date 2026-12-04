@@ -1,6 +1,8 @@
 package remotetranscodeconfig
 
 import (
+	"bytes"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,6 +13,67 @@ const (
 	testWorkerKeyA = "0123456789abcdef0123456789abcdef0123456789abcdef"
 	testWorkerKeyB = "fedcba9876543210fedcba9876543210fedcba9876543210"
 )
+
+func TestRemoteConfigRejectsWeakKeysAndCommas(t *testing.T) {
+	for _, test := range []struct{ name, secret, reason string }{
+		{"repeated bytes", strings.Repeat("ab", 32), "distinct"},
+		{"comma", testWorkerKeyA + ",", "comma"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			clearServerRemoteEnv(t)
+			clearWorkerEnv(t)
+			t.Setenv("VELVET_REMOTE_TRANSCODE_WORKERS", "gpu1=https://localhost:8090")
+			path := filepath.Join(t.TempDir(), "keys")
+			if err := os.WriteFile(path, []byte("gpu1="+test.secret+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("VELVET_REMOTE_TRANSCODE_KEYS_FILE", path)
+			t.Setenv("VELVET_TRANSCODE_WORKER_NAME", "gpu1")
+			t.Setenv("VELVET_TRANSCODE_WORKER_SERVER_URL", "https://localhost:8091")
+			t.Setenv("VELVET_TRANSCODE_WORKER_KEY", test.secret)
+			_, serverErr := LoadServerConfigFromEnv()
+			_, workerErr := LoadWorkerConfigFromEnv()
+			for _, err := range []error{serverErr, workerErr} {
+				if err == nil || !strings.Contains(err.Error(), test.reason) || strings.Contains(err.Error(), test.secret) {
+					t.Errorf("expected a redacted %s error, got %v", test.reason, err)
+				}
+			}
+		})
+	}
+}
+
+func TestServerConfigWarnsAboutUnusedSettingsAndPlainHTTP(t *testing.T) {
+	clearServerRemoteEnv(t)
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	t.Setenv("VELVET_REMOTE_TRANSCODE_SOFTWARE", "false")
+	t.Setenv("VELVET_REMOTE_TRANSCODE_KEYS", "gpu1="+testWorkerKeyA)
+	t.Setenv("VELVET_REMOTE_TRANSCODE_KEYS_FILE", "/unused")
+	if _, err := LoadServerConfigFromEnv(); err != nil {
+		t.Fatal(err)
+	}
+	for _, setting := range []string{"VELVET_REMOTE_TRANSCODE_SOFTWARE", "VELVET_REMOTE_TRANSCODE_KEYS", "VELVET_REMOTE_TRANSCODE_KEYS_FILE"} {
+		if !strings.Contains(logs.String(), "WARN") || !strings.Contains(logs.String(), setting) {
+			t.Errorf("missing warning for %s: %s", setting, &logs)
+		}
+	}
+	if strings.Contains(logs.String(), testWorkerKeyA) {
+		t.Fatal("warning exposed the key")
+	}
+
+	logs.Reset()
+	t.Setenv("VELVET_REMOTE_TRANSCODE_KEYS_FILE", "")
+	t.Setenv("VELVET_REMOTE_TRANSCODE_WORKERS", "gpu1=http://localhost:8090")
+	if _, err := LoadServerConfigFromEnv(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(logs.String(), "WARN") || !strings.Contains(logs.String(), "TLS") || !strings.Contains(logs.String(), "gpu1") {
+		t.Errorf("missing TLS warning: %s", &logs)
+	}
+}
 
 func TestServerConfigRejectsSharedKeys(t *testing.T) {
 	cfg := ServerConfig{Workers: []WorkerEndpoint{

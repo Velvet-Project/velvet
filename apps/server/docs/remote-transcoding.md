@@ -35,11 +35,12 @@ manifest and segment to clients.
    device arguments, and sends a signed `POST /v1/jobs` request to the worker.
 4. **Source reads:** the worker opens an isolated per-job scratch directory and starts a loopback
    HTTP relay on `127.0.0.1:0` for that job. It rewrites `velvet-remote-source:` to the loopback
-   relay URL and runs FFmpeg. As FFmpeg issues `GET`/`HEAD` and `Range`/`If-Range` requests (for
+   relay URL and runs FFmpeg. The URL contains a random token that expires when the job ends. As FFmpeg issues `GET`/`HEAD` and `Range`/`If-Range` requests (for
    example reading the MP4 `moov` atom, seeking to `-ss`, and streaming elementary frames), the
    relay forwards each request as a signed request to the server's source listener (`/v1/source/<id>`).
-   If a connection drops mid-range, the relay resumes up to three times within 30 seconds before
-   aborting the downstream read cleanly so FFmpeg never mistakes a truncated read for EOF.
+   An upstream read that makes no progress for 30 seconds is canceled. After an interruption, the
+   relay tries up to three resumes using the first response's strong ETag or Last-Modified as
+   If-Range. If these attempts fail, it aborts the downstream read so FFmpeg sees an error.
 5. **Streamed outputs:** a watcher polls the job's scratch directory every 50 ms and streams each
    completed output back on the `POST /v1/jobs` response body as framed binary records. Non-`.m3u8`
    files (`init.mp4`, `segment-*.m4s`) are always streamed before `.m3u8` playlists so the server
@@ -49,19 +50,19 @@ manifest and segment to clients.
    the session's staging directory, and atomically renames it into place. The existing progressive
    publisher, VOD runner, and stall supervisor consume the staging directory unchanged.
 7. **Teardown:** when FFmpeg exits (or when the server cancels the job), the worker flushes any
-   final files, sends an exit frame, removes the job's scratch directory, and closes the relay. The
-   server immediately revokes the `sourceId`.
+   final files when possible, revokes the relay token, and cleans up scratch before sending an exit
+   frame. The server immediately revokes the `sourceId` when the run ends.
 
 ## Security model
 
-- **Per-worker symmetric keys and HMAC-SHA256:** every worker has its own pre-shared key (at least
-  32 characters). Every request in both directions (`server-to-worker` and `worker-to-server`) is
+- **Per-worker symmetric keys and HMAC-SHA256:** every worker has its own random pre-shared key (at least
+  32 bytes with 16 distinct bytes and no commas). Every request in both directions (`server-to-worker` and `worker-to-server`) is
   signed in `Authorization: Velvet-HMAC-SHA256 key=<worker>,ts=<unix>,nonce=<nonce>,sig=<sig>` over
   the protocol version, worker name, direction, HTTP method, request URI, Unix timestamp, 128-bit
   random nonce, and SHA-256 of the request body. The server refuses a configuration in which two
   workers share a key, since the key is what proves a worker's name. Requests outside a ±120 second clock window or carrying a
-  previously seen nonce (tracked in a bounded 100,000-entry, 5-minute replay cache that fails
-  closed if full) are rejected with `401`.
+  previously seen nonce (tracked in a 100,000-entry, 5-minute replay cache per worker that rejects
+  new requests while that worker's cache is full) are rejected with `401`.
 - **Mutual response proof:** every authenticated response carries a `Velvet-Proof` header containing
   an HMAC over the request's nonce and response direction (`worker-response` or `server-response`),
   verified in constant time before any capabilities, job frames, or source bytes are trusted.
@@ -100,7 +101,7 @@ manifest and segment to clients.
 - **TLS vs. plain HTTP:** the HMAC authenticates each request and proves who answered, but it does
   not protect a response's body: on plain HTTP, anyone who can modify traffic between the hosts
   can alter capabilities, media and exit status, and can read the media and request metadata.
-  Plain HTTP is therefore supported **only** for a trusted private LAN or an encrypted overlay/VPN
+  The server warns when a worker URL uses plain HTTP. Plain HTTP is supported **only** for a trusted private LAN or an encrypted overlay/VPN
   between the server and GPU hosts. On any shared or untrusted network,
   configure TLS certificates and CA bundles on both sides (`VELVET_REMOTE_TRANSCODE_SOURCE_TLS_*`,
   `VELVET_REMOTE_TRANSCODE_CA_FILE`, `VELVET_TRANSCODE_WORKER_TLS_*`, and
@@ -116,7 +117,7 @@ manifest and segment to clients.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `VELVET_REMOTE_TRANSCODE_WORKERS` | empty (disabled) | Comma-separated `name=url` entries, e.g. `gpu1=http://192.0.2.10:8090,gpu2=https://gpu2.example:8090`. Worker names match `^[a-z0-9][a-z0-9-]{0,31}$`. |
-| `VELVET_REMOTE_TRANSCODE_KEYS` | empty | Inline comma-separated `name=key` list (minimum 32 characters per key). Set either this or `VELVET_REMOTE_TRANSCODE_KEYS_FILE`, not both. |
+| `VELVET_REMOTE_TRANSCODE_KEYS` | empty | Inline comma-separated `name=key` list for direct server runs. Set either this or `VELVET_REMOTE_TRANSCODE_KEYS_FILE`. The Compose stack passes only the file setting. |
 | `VELVET_REMOTE_TRANSCODE_KEYS_FILE` | empty | Path to a private file containing one `name=key` per line (blank lines and `#` comments ignored). Preferred over inline keys. |
 | `VELVET_REMOTE_TRANSCODE_SOURCE_ADDR` | `:8091` | Listen address for the dedicated source HTTP(S) server that streams source ranges to workers. |
 | `VELVET_REMOTE_TRANSCODE_SOURCE_TLS_CERT_FILE` | empty | PEM certificate for the source listener (must be paired with `KEY_FILE`). |
@@ -126,12 +127,14 @@ manifest and segment to clients.
 
 Remote transcoding is disallowed in `demo` deployment mode.
 
+The server warns when the software setting or keys are configured without any workers.
+
 ### Transcode worker (`VELVET_TRANSCODE_WORKER_*`)
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `VELVET_TRANSCODE_WORKER_NAME` | required | This worker's name (`^[a-z0-9][a-z0-9-]{0,31}$`); must match the name configured on the server. |
-| `VELVET_TRANSCODE_WORKER_KEY` | empty | Inline pre-shared key (minimum 32 characters). Set either this or `VELVET_TRANSCODE_WORKER_KEY_FILE`, not both. |
+| `VELVET_TRANSCODE_WORKER_KEY` | empty | Inline pre-shared key subject to the same strength requirements as server keys. Set either this or `VELVET_TRANSCODE_WORKER_KEY_FILE`, not both. |
 | `VELVET_TRANSCODE_WORKER_KEY_FILE` | empty | Path to a private file containing the worker's single key. Preferred over inline key. |
 | `VELVET_TRANSCODE_WORKER_ADDR` | `:8090` | Listen address for the worker's HTTP(S) server (`/healthz`, `/v1/capabilities`, `/v1/jobs`). |
 | `VELVET_TRANSCODE_WORKER_SERVER_URL` | required | Base URL of Velvet Server's source listener, e.g. `http://192.0.2.5:8091` or `https://velvet-host.example:8091`. |
@@ -188,13 +191,17 @@ The worker also honors `VELVET_FFMPEG_PATH`, `VELVET_FFPROBE_PATH`, `VELVET_HARD
 ## Failure and fallback behavior
 
 - **Runtime mismatch or unready worker:** the pool rejects workers whose protocol version differs,
-  whose probes are still running (`ready: false`), or whose FFmpeg version or build configuration
+  whose probes are still running (`ready: false`), whose device fields or job counts are invalid
+  (maximum 64 jobs), or whose FFmpeg version or build configuration
   does not match the server's identified FFmpeg runtime (and logs the reason). Once the worker
   finishes probing or is upgraded, the next 30-second poll accepts it automatically.
+- **Worker at capacity:** playback reserves a slot at job launch. On a busy response (503), it
+  tries one eligible alternate worker. Hardware retries keep the same encoder backend. After a
+  canceled or disconnected run, a capabilities poll must confirm the slot is free.
 - **Worker unreachable, disconnected, or stalled:** a connection failure, mid-stream disconnect, or
   30-second frame-idle timeout (heartbeats arrive every 5 seconds while FFmpeg runs) fails the
   remote command, revokes the source grant, and immediately marks the worker down until a
-  subsequent capability poll succeeds.
+  subsequent capability poll succeeds. Server-side staging errors leave worker health unchanged.
 - **Pre-publication hardware failure:** if a remote GPU run fails before the first HLS snapshot is
   published, Velvet's normal fallback path clears the staging directory and finishes the same
   session using CPU-decode or local software, with no error shown to the viewer.

@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"regexp"
 	"slices"
 	"sync"
 	"time"
@@ -37,14 +38,20 @@ const (
 )
 
 type workerEntry struct {
-	name         string
-	url          string
-	key          []byte
-	state        workerState
-	rejectReason string
-	downReason   string
-	caps         CapabilitiesResponse
-	activeJobs   int
+	name            string
+	url             string
+	key             []byte
+	state           workerState
+	rejectReason    string
+	downReason      string
+	caps            CapabilitiesResponse
+	activeJobs      int
+	unconfirmedJobs int
+	pollMu          sync.Mutex
+}
+
+func (worker *workerEntry) hasCapacity() bool {
+	return worker.state == workerAccepted && worker.activeJobs < worker.caps.MaxJobs
 }
 
 // Pool tracks configured remote transcode workers, polls their capabilities,
@@ -211,7 +218,14 @@ func (pool *Pool) SetHardwareStallBreaker(breaker *hardwarestall.Breaker) {
 }
 
 func (pool *Pool) pollWorker(ctx context.Context, worker *workerEntry) {
+	worker.pollMu.Lock()
+	defer worker.pollMu.Unlock()
+	if ctx.Err() != nil {
+		return
+	}
 	pool.mu.Lock()
+	unconfirmed := worker.unconfirmedJobs
+	tracked := worker.activeJobs - worker.unconfirmedJobs
 	breaker := pool.breaker
 	pool.mu.Unlock()
 	generations := breaker.RemoteOutageGenerations(worker.name)
@@ -249,6 +263,9 @@ func (pool *Pool) pollWorker(ctx context.Context, worker *workerEntry) {
 		return
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, maxCapsBytes+1))
+	if ctx.Err() != nil {
+		return
+	}
 	if err != nil || len(body) > maxCapsBytes {
 		pool.markDown(worker.name, "malformed capabilities response")
 		return
@@ -258,7 +275,7 @@ func (pool *Pool) pollWorker(ctx context.Context, worker *workerEntry) {
 		pool.markDown(worker.name, "malformed capabilities JSON")
 		return
 	}
-	if !pool.applyCapabilities(worker, caps) {
+	if !pool.applyCapabilities(worker, caps, unconfirmed, tracked) {
 		return
 	}
 	for _, device := range caps.Devices {
@@ -270,7 +287,7 @@ func (pool *Pool) pollWorker(ctx context.Context, worker *workerEntry) {
 	}
 }
 
-func (pool *Pool) applyCapabilities(worker *workerEntry, caps CapabilitiesResponse) bool {
+func (pool *Pool) applyCapabilities(worker *workerEntry, caps CapabilitiesResponse, unconfirmed, tracked int) bool {
 	reason := pool.rejectionReason(caps)
 	pool.mu.Lock()
 	defer pool.mu.Unlock()
@@ -286,6 +303,11 @@ func (pool *Pool) applyCapabilities(worker *workerEntry, caps CapabilitiesRespon
 		}
 		return false
 	}
+	// The worker's count includes live jobs; the lower tracked count errs toward holding a slot.
+	tracked = max(0, min(tracked, worker.activeJobs-worker.unconfirmedJobs))
+	confirmed := min(worker.unconfirmedJobs, max(0, unconfirmed-max(0, caps.ActiveJobs-tracked)))
+	worker.unconfirmedJobs -= confirmed
+	worker.activeJobs -= confirmed
 	worker.state = workerAccepted
 	worker.rejectReason = ""
 	worker.downReason = ""
@@ -319,10 +341,50 @@ func (pool *Pool) rejectionReason(caps CapabilitiesResponse) string {
 		caps.Runtime.BuildConfiguration != serverIdentity.BuildConfiguration {
 		return "runtime_mismatch"
 	}
-	if caps.MaxJobs < 1 {
+	if caps.MaxJobs < 1 || caps.MaxJobs > remotetranscodeconfig.MaxWorkerJobs {
 		return "invalid_max_jobs"
 	}
+	if caps.ActiveJobs < 0 || caps.ActiveJobs > caps.MaxJobs {
+		return "invalid_active_jobs"
+	}
+	if caps.SoftwareThreads < 0 || caps.SoftwareThreads > remotetranscodeconfig.MaxSoftwareThreads {
+		return "invalid_software_threads"
+	}
+	for _, device := range caps.Devices {
+		backend := hwgraph.Backend(device.Backend)
+		if !slices.Contains(hwgraph.PlaybackOrder, backend) {
+			return "invalid_backend"
+		}
+		if !validWorkerSelector(backend, device.Selector) {
+			return "invalid_selector"
+		}
+		if !workerDeviceID.MatchString(device.DeviceID) {
+			return "invalid_device_id"
+		}
+		if _, ok := hwgraph.EncodeModeArgs(backend, device.EncodeMode); !ok {
+			return "invalid_encode_mode"
+		}
+	}
 	return ""
+}
+
+var (
+	workerDeviceID     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`)
+	renderNodeSelector = regexp.MustCompile(`^/dev/dri/renderD[0-9]{1,10}$`)
+	adapterIndex       = regexp.MustCompile(`^[0-9]{1,10}$`)
+)
+
+func validWorkerSelector(backend hwgraph.Backend, selector string) bool {
+	switch backend {
+	case hwgraph.VAAPI, hwgraph.QSV:
+		return renderNodeSelector.MatchString(selector)
+	case hwgraph.NVIDIA, hwgraph.AMF:
+		return adapterIndex.MatchString(selector)
+	case hwgraph.VideoToolbox, hwgraph.V4L2M2M:
+		return selector == ""
+	default:
+		return false
+	}
 }
 
 func (pool *Pool) markDown(name, reason string) {
@@ -342,7 +404,7 @@ func (pool *Pool) markDown(name, reason string) {
 }
 
 // Encoders returns every eligible playback hardware encoder of every accepted,
-// up worker that has capacity below its maxJobs as counted by the server.
+// up worker with capacity. Start reserves the slot for the selected encoder.
 func (pool *Pool) Encoders() []generatedassets.Capability {
 	build := hwgraph.AnyBuild
 	if pool.graphBuild != nil {
@@ -352,7 +414,7 @@ func (pool *Pool) Encoders() []generatedassets.Capability {
 	defer pool.mu.Unlock()
 	var encoders []generatedassets.Capability
 	for _, worker := range pool.order {
-		if worker.state != workerAccepted || worker.activeJobs >= worker.caps.MaxJobs {
+		if !worker.hasCapacity() {
 			continue
 		}
 		for _, device := range worker.caps.Devices {
@@ -416,8 +478,8 @@ func (pool *Pool) lookupDevice(executor, selector string) (device DeviceCapabili
 }
 
 // SoftwareWorker chooses the accepted, up worker with capacity and the fewest
-// active jobs when remote software encoding is enabled.
-func (pool *Pool) SoftwareWorker() (worker string, threads int, ok bool) {
+// active jobs when remote software encoding is enabled. Start reserves its slot.
+func (pool *Pool) SoftwareWorker(exclude ...string) (worker string, threads int, ok bool) {
 	if !pool.cfg.Software {
 		return "", 0, false
 	}
@@ -425,7 +487,7 @@ func (pool *Pool) SoftwareWorker() (worker string, threads int, ok bool) {
 	defer pool.mu.Unlock()
 	var best *workerEntry
 	for _, entry := range pool.order {
-		if entry.state != workerAccepted || entry.activeJobs >= entry.caps.MaxJobs {
+		if !entry.hasCapacity() || slices.Contains(exclude, entry.name) {
 			continue
 		}
 		if best == nil || entry.activeJobs < best.activeJobs {

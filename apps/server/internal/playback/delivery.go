@@ -1113,18 +1113,15 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 	videoTranscode := plan.Video.Action == transcode.ActionTranscode
 	softwareTranscode := executor == "software" && videoTranscode
 
-	deviceSelector := session.ExecutorDevice
-	modeSelector := session.ExecutorDevice
 	ffmpegInput := input
 	var remote *remoteRun
 	softwareThreads := service.softwareThreads()
 
 	if videoTranscode && executor != "software" {
-		if workerName, localSelector, isRemote := remotedevice.Split(session.ExecutorDevice); isRemote {
+		if workerName, _, isRemote := remotedevice.Split(session.ExecutorDevice); isRemote {
 			if service.config.Remote == nil {
 				return fmt.Errorf("%w: remote transcode pool is not configured", remotetranscode.ErrUnavailable)
 			}
-			deviceSelector = localSelector
 			ffmpegInput = mediaexec.RemoteSourceInput
 			remote = &remoteRun{worker: workerName, executor: executor, source: input}
 		}
@@ -1138,17 +1135,10 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 		}
 	}
 
-	var decodeThreads, encodeThreads int
 	if softwareTranscode {
 		plan.ExpectedWidth, plan.ExpectedHeight, _ = softwareVRFrame(session, plan, service.softwareVRMaxWidth())
-		decodeThreads, encodeThreads = splitSoftwareThreads(softwareThreads)
 	}
-	// Keep decoder surfaces on their device through scaling and encoding on
-	// every backend with a GPU scaler in this FFmpeg build (hwgraph
-	// PlaybackTranscode: scale_cuda, scale_vaapi, vpp_qsv, scale_vt). CPU eye
-	// conversion and tone mapping still require the software filter path,
-	// with the decode still on the GPU.
-	// A CPU-decoded graph is not Resident, so gpuScale is false for it.
+
 	cpuDecode := decode == decodeOnCPU && executor != "software" && videoTranscode
 	derived := session.ViewMode == string(ViewModeDerived2D) && videoTranscode
 	var view transcode.Derived2DView
@@ -1158,48 +1148,57 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 			return err
 		}
 	}
-	graph := service.playbackGraph(executor, deviceSelector, plan.Video.SourceCodec, decode,
-		view.SourceWidth(), view.SourceHeight())
-	gpuScale := graph.Resident() && videoTranscode &&
-		!derived && !plan.ToneMapHDR &&
-		plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0
-	// A derived 2D view crops (and shrinks) its region on the GPU, so only
-	// that region is copied off for the CPU projection.
-	viewCrop := ""
-	if derived && !plan.ToneMapHDR && plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0 {
-		viewCrop = graph.EyeCrop(view.Region, view.ScaledWidth, view.ScaledHeight)
-	}
-	gpuFrames := gpuScale || executor == "vaapi"
-	arguments := []string{"-hide_banner", "-loglevel", "error", "-nostdin", "-y"}
-	if videoTranscode {
-		if cpuDecode {
-			arguments = append(arguments, "-threads", strconv.Itoa(service.softwareThreads()))
-			arguments = append(arguments, graph.EncodeDeviceArgs()...)
-		} else {
-			decodeArgs, err := transcode.HardwareDecodeArgsFor(executor, deviceSelector, plan.Video.SourceCodec)
-			if err != nil {
-				return err
-			}
-			arguments = append(arguments, decodeArgs...)
-			if gpuScale || viewCrop != "" {
-				arguments = append(arguments, graph.KeepOnDevice()...)
-			}
-			if !gpuScale {
-				arguments = append(arguments, graph.ReuploadDeviceArgs()...)
-			}
-		}
-	}
-	if softwareTranscode {
-		arguments = append(arguments, "-threads", strconv.Itoa(decodeThreads))
-	}
 	var vod *vodRunner
 	if len(publishers) > 0 && publishers[0] != nil {
 		vod = publishers[0].vod
 	}
 	// build completes the arguments for a run; an on-demand run starts at
 	// segment vodStart (see vod.go).
-	build := func(vodStart int) ([]string, error) {
-		arguments := slices.Clone(arguments)
+	buildFor := func(vodStart int, modeSelector string, threads int) ([]string, error) {
+		deviceSelector := modeSelector
+		if _, local, isRemote := remotedevice.Split(modeSelector); isRemote {
+			deviceSelector = local
+		}
+		var decodeThreads, encodeThreads int
+		if softwareTranscode {
+			decodeThreads, encodeThreads = splitSoftwareThreads(threads)
+		}
+
+		// Keep decoded frames on the GPU when the graph and output filters allow it.
+		graph := service.playbackGraph(executor, deviceSelector, plan.Video.SourceCodec, decode,
+			view.SourceWidth(), view.SourceHeight())
+		gpuScale := graph.Resident() && videoTranscode &&
+			!derived && !plan.ToneMapHDR &&
+			plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0
+		// A derived 2D view crops (and shrinks) its region on the GPU, so only
+		// that region is copied off for the CPU projection.
+		viewCrop := ""
+		if derived && !plan.ToneMapHDR && plan.ExpectedWidth > 0 && plan.ExpectedHeight > 0 {
+			viewCrop = graph.EyeCrop(view.Region, view.ScaledWidth, view.ScaledHeight)
+		}
+		gpuFrames := gpuScale || executor == "vaapi"
+		arguments := []string{"-hide_banner", "-loglevel", "error", "-nostdin", "-y"}
+		if videoTranscode {
+			if cpuDecode {
+				arguments = append(arguments, "-threads", strconv.Itoa(service.softwareThreads()))
+				arguments = append(arguments, graph.EncodeDeviceArgs()...)
+			} else {
+				decodeArgs, err := transcode.HardwareDecodeArgsFor(executor, deviceSelector, plan.Video.SourceCodec)
+				if err != nil {
+					return nil, err
+				}
+				arguments = append(arguments, decodeArgs...)
+				if gpuScale || viewCrop != "" {
+					arguments = append(arguments, graph.KeepOnDevice()...)
+				}
+				if !gpuScale {
+					arguments = append(arguments, graph.ReuploadDeviceArgs()...)
+				}
+			}
+		}
+		if softwareTranscode {
+			arguments = append(arguments, "-threads", strconv.Itoa(decodeThreads))
+		}
 		startMS := session.StartPositionMS
 		if vod != nil {
 			startMS = int64(vodStart) * segmentMS
@@ -1321,6 +1320,14 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 		return append(arguments, "-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", "segment-%06d.m4s",
 			"media.m3u8"), nil
 	}
+	build := func(vodStart int) ([]string, error) {
+		return buildFor(vodStart, session.ExecutorDevice, softwareThreads)
+	}
+	if remote != nil {
+		remote.build = buildFor
+		remote.decode = decode
+	}
+
 	watch := ffmpegWatch{hardware: executor != "software" && videoTranscode,
 		outputRoot: outputRoot, session: session, remote: remote}
 	if watch.hardware {

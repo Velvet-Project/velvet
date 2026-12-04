@@ -2,6 +2,7 @@ package remotetranscode
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"io"
@@ -19,6 +20,7 @@ const (
 	defaultRelayMaxResumes   = 3
 	defaultRelayResumeWindow = 30 * time.Second
 	defaultRelayRetryDelay   = 50 * time.Millisecond
+	defaultRelayReadIdle     = 30 * time.Second
 )
 
 // Relay is the worker-local loopback HTTP server that FFmpeg reads from.
@@ -35,12 +37,18 @@ type Relay struct {
 	done       chan struct{}
 
 	mu   sync.RWMutex
-	jobs map[string]string // jobID -> sourceID
+	jobs map[string]relayJob
 
 	maxResumes   int
 	resumeWindow time.Duration
 	retryDelay   time.Duration
+	readIdle     time.Duration
 	now          func() time.Time
+}
+
+type relayJob struct {
+	token    string
+	sourceID string
 }
 
 // StartRelay starts a loopback source relay listening on 127.0.0.1:0.
@@ -76,10 +84,11 @@ func StartRelay(workerName string, key []byte, serverURL, caFile string) (*Relay
 		client:       client,
 		listener:     listener,
 		done:         make(chan struct{}),
-		jobs:         make(map[string]string),
+		jobs:         make(map[string]relayJob),
 		maxResumes:   defaultRelayMaxResumes,
 		resumeWindow: defaultRelayResumeWindow,
 		retryDelay:   defaultRelayRetryDelay,
+		readIdle:     defaultRelayReadIdle,
 		now:          time.Now,
 	}
 	relay.server = &http.Server{
@@ -99,16 +108,16 @@ func (relay *Relay) Addr() string {
 	return relay.listener.Addr().String()
 }
 
-// JobURL returns the loopback HTTP URL FFmpeg uses for jobID.
-func (relay *Relay) JobURL(jobID string) string {
-	return "http://" + relay.Addr() + "/jobs/" + jobID + "/source"
-}
-
-// Register binds jobID to sourceID while the job is active.
-func (relay *Relay) Register(jobID, sourceID string) {
+// Register binds a job to its source and returns its private loopback URL.
+func (relay *Relay) Register(jobID, sourceID string) (string, error) {
+	token, err := randomOpaqueID()
+	if err != nil {
+		return "", err
+	}
 	relay.mu.Lock()
-	relay.jobs[jobID] = sourceID
+	relay.jobs[jobID] = relayJob{token: token, sourceID: sourceID}
 	relay.mu.Unlock()
+	return "http://" + relay.Addr() + "/jobs/" + jobID + "/" + token + "/source", nil
 }
 
 // Unregister removes jobID so future requests for it return 404.
@@ -135,13 +144,6 @@ func (relay *Relay) clock() time.Time {
 	return time.Now()
 }
 
-func (relay *Relay) lookup(jobID string) (string, bool) {
-	relay.mu.RLock()
-	sourceID, ok := relay.jobs[jobID]
-	relay.mu.RUnlock()
-	return sourceID, ok
-}
-
 func (relay *Relay) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 	if request.Method != http.MethodGet && request.Method != http.MethodHead {
 		writer.WriteHeader(http.StatusMethodNotAllowed)
@@ -152,16 +154,20 @@ func (relay *Relay) ServeHTTP(writer http.ResponseWriter, request *http.Request)
 		writer.WriteHeader(http.StatusNotFound)
 		return
 	}
-	jobID, ok := strings.CutSuffix(rest, "/source")
-	if !ok || jobID == "" || strings.Contains(jobID, "/") {
+	path, ok := strings.CutSuffix(rest, "/source")
+	jobID, token, found := strings.Cut(path, "/")
+	if !ok || !found {
 		writer.WriteHeader(http.StatusNotFound)
 		return
 	}
-	sourceID, active := relay.lookup(jobID)
-	if !active {
+	relay.mu.RLock()
+	job, active := relay.jobs[jobID]
+	relay.mu.RUnlock()
+	if !active || subtle.ConstantTimeCompare([]byte(token), []byte(job.token)) != 1 {
 		writer.WriteHeader(http.StatusNotFound)
 		return
 	}
+	sourceID := job.sourceID
 
 	origRange := request.Header.Get("Range")
 	origIfRange := request.Header.Get("If-Range")
@@ -177,7 +183,7 @@ func (relay *Relay) ServeHTTP(writer http.ResponseWriter, request *http.Request)
 		}
 	}()
 
-	for _, header := range []string{"Content-Length", "Content-Range", "Accept-Ranges", "Content-Type", "Last-Modified"} {
+	for _, header := range []string{"Content-Length", "Content-Range", "Accept-Ranges", "Content-Type", "Last-Modified", "ETag"} {
 		if value := resp.Header.Get(header); value != "" {
 			writer.Header().Set(header, value)
 		}
@@ -214,6 +220,11 @@ func (relay *Relay) ServeHTTP(writer http.ResponseWriter, request *http.Request)
 
 	if expectedBytes == 0 {
 		return
+	}
+
+	resumeValidator := resp.Header.Get("ETag")
+	if resumeValidator == "" || strings.HasPrefix(resumeValidator, "W/") {
+		resumeValidator = resp.Header.Get("Last-Modified")
 	}
 
 	buffer := make([]byte, 32<<10)
@@ -265,7 +276,7 @@ func (relay *Relay) ServeHTTP(writer http.ResponseWriter, request *http.Request)
 			endOffset,
 			totalSize,
 			hasEnd,
-			origIfRange,
+			resumeValidator,
 			&resumes,
 			resumeDeadline,
 		)
@@ -332,15 +343,37 @@ func (relay *Relay) fetchUpstream(ctx context.Context, method, sourceID, rangeHe
 	if err != nil {
 		return nil, err
 	}
-	resp, err := relay.client.Do(req)
+	upstreamCtx, cancel := context.WithCancel(req.Context())
+	resp, err := relay.client.Do(req.WithContext(upstreamCtx))
 	if err != nil {
+		cancel()
 		return nil, err
 	}
 	if !VerifyProof(resp.Header.Get(ProofHeader), relay.key, ProofServerResponse, nonce) {
+		cancel()
 		_ = resp.Body.Close()
 		return nil, errors.New("server response proof verification failed")
 	}
+	resp.Body = &relayBody{ReadCloser: resp.Body, cancel: cancel, idle: relay.readIdle}
 	return resp, nil
+}
+
+// relayBody times only upstream reads, excluding time waiting for FFmpeg to take the bytes.
+type relayBody struct {
+	io.ReadCloser
+	cancel context.CancelFunc
+	idle   time.Duration
+}
+
+func (body *relayBody) Read(buffer []byte) (int, error) {
+	timer := time.AfterFunc(body.idle, body.cancel)
+	defer timer.Stop()
+	return body.ReadCloser.Read(buffer)
+}
+
+func (body *relayBody) Close() error {
+	body.cancel()
+	return body.ReadCloser.Close()
 }
 
 func parseContentRange(header string) (start, end, total int64, ok bool) {

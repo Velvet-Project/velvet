@@ -6,11 +6,13 @@
 package remotetranscodeconfig
 
 import (
+	"bytes"
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/url"
 	"os"
@@ -26,16 +28,17 @@ import (
 const (
 	// MinKeyLength is the minimum accepted pre-shared key length after trimming
 	// surrounding whitespace.
-	MinKeyLength = 32
+	MinKeyLength        = 32
+	minDistinctKeyBytes = 16
 
 	DefaultSourceAddr    = ":8091"
 	DefaultWorkerAddr    = ":8090"
 	DefaultWorkerMaxJobs = 4
 	minWorkerMaxJobs     = 1
-	maxWorkerMaxJobs     = 64
+	MaxWorkerJobs        = 64
 	maxKeysFileBytes     = 256 << 10
 	maxSingleKeyBytes    = 4 << 10
-	maxSoftwareThreads   = 256
+	MaxSoftwareThreads   = 256
 )
 
 // WorkerEndpoint is one configured remote transcode worker on Velvet Server.
@@ -94,7 +97,18 @@ func LoadServerConfigFromEnv() (ServerConfig, error) {
 	keyFile := strings.TrimSpace(os.Getenv("VELVET_REMOTE_TRANSCODE_SOURCE_TLS_KEY_FILE"))
 	caFile := strings.TrimSpace(os.Getenv("VELVET_REMOTE_TRANSCODE_CA_FILE"))
 
+	rawKeys := strings.TrimSpace(os.Getenv("VELVET_REMOTE_TRANSCODE_KEYS"))
+	keysFile := strings.TrimSpace(os.Getenv("VELVET_REMOTE_TRANSCODE_KEYS_FILE"))
 	if rawWorkers == "" {
+		if strings.TrimSpace(os.Getenv("VELVET_REMOTE_TRANSCODE_SOFTWARE")) != "" {
+			slog.Warn("remote transcode setting ignored without workers", "setting", "VELVET_REMOTE_TRANSCODE_SOFTWARE")
+		}
+		if rawKeys != "" {
+			slog.Warn("remote transcode setting ignored without workers", "setting", "VELVET_REMOTE_TRANSCODE_KEYS")
+		}
+		if keysFile != "" {
+			slog.Warn("remote transcode setting ignored without workers", "setting", "VELVET_REMOTE_TRANSCODE_KEYS_FILE")
+		}
 		return ServerConfig{
 			SourceAddr:        sourceAddr,
 			SourceTLSCertFile: certFile,
@@ -109,8 +123,6 @@ func LoadServerConfigFromEnv() (ServerConfig, error) {
 		return ServerConfig{}, err
 	}
 
-	rawKeys := strings.TrimSpace(os.Getenv("VELVET_REMOTE_TRANSCODE_KEYS"))
-	keysFile := strings.TrimSpace(os.Getenv("VELVET_REMOTE_TRANSCODE_KEYS_FILE"))
 	var keys map[string][]byte
 	switch {
 	case rawKeys != "" && keysFile != "":
@@ -153,6 +165,11 @@ func LoadServerConfigFromEnv() (ServerConfig, error) {
 	if err := cfg.Validate(); err != nil {
 		return ServerConfig{}, err
 	}
+	for _, worker := range cfg.Workers {
+		if strings.HasPrefix(strings.ToLower(worker.URL), "http://") {
+			slog.Warn("remote transcode worker URL uses HTTP without TLS", "worker", worker.Name)
+		}
+	}
 	return cfg, nil
 }
 
@@ -180,8 +197,8 @@ func (cfg ServerConfig) Validate() error {
 		if _, err := NormalizeBaseURL("VELVET_REMOTE_TRANSCODE_WORKERS", worker.URL); err != nil {
 			return err
 		}
-		if len(worker.Key) < MinKeyLength {
-			return fmt.Errorf("remote transcode key for worker %q must be at least %d characters", worker.Name, MinKeyLength)
+		if err := validateKey(worker.Key); err != nil {
+			return fmt.Errorf("remote transcode key for worker %q: %w", worker.Name, err)
 		}
 	}
 	addr := cfg.SourceAddr
@@ -219,9 +236,6 @@ func LoadWorkerConfigFromEnv() (WorkerConfig, error) {
 	case rawKey == "" && keyFile == "":
 		return WorkerConfig{}, errors.New("set VELVET_TRANSCODE_WORKER_KEY or VELVET_TRANSCODE_WORKER_KEY_FILE")
 	case rawKey != "":
-		if len(rawKey) < MinKeyLength {
-			return WorkerConfig{}, fmt.Errorf("VELVET_TRANSCODE_WORKER_KEY must be at least %d characters", MinKeyLength)
-		}
 		key = []byte(rawKey)
 	default:
 		key, err = readSingleKeyFile("VELVET_TRANSCODE_WORKER_KEY_FILE", keyFile)
@@ -270,8 +284,8 @@ func LoadWorkerConfigFromEnv() (WorkerConfig, error) {
 	if err != nil {
 		return WorkerConfig{}, err
 	}
-	if softwareThreads < 0 || softwareThreads > maxSoftwareThreads {
-		return WorkerConfig{}, fmt.Errorf("VELVET_PLAYBACK_SOFTWARE_THREADS must be between 0 and %d", maxSoftwareThreads)
+	if softwareThreads < 0 || softwareThreads > MaxSoftwareThreads {
+		return WorkerConfig{}, fmt.Errorf("VELVET_PLAYBACK_SOFTWARE_THREADS must be between 0 and %d", MaxSoftwareThreads)
 	}
 	if softwareThreads == 0 {
 		softwareThreads = max(1, runtime.NumCPU())
@@ -309,8 +323,8 @@ func (cfg WorkerConfig) Validate() error {
 	if !remotedevice.ValidWorkerName(cfg.Name) {
 		return errors.New("VELVET_TRANSCODE_WORKER_NAME is invalid")
 	}
-	if len(cfg.Key) < MinKeyLength {
-		return fmt.Errorf("VELVET_TRANSCODE_WORKER_KEY must be at least %d characters", MinKeyLength)
+	if err := validateKey(cfg.Key); err != nil {
+		return fmt.Errorf("VELVET_TRANSCODE_WORKER_KEY or VELVET_TRANSCODE_WORKER_KEY_FILE: %w", err)
 	}
 	addr := cfg.Addr
 	if addr == "" {
@@ -326,8 +340,8 @@ func (cfg WorkerConfig) Validate() error {
 	if strings.TrimSpace(cfg.ScratchDir) == "" || cleanedScratch == "/" || cleanedScratch == "." {
 		return errors.New("VELVET_TRANSCODE_WORKER_SCRATCH_DIR must be a non-root directory path")
 	}
-	if cfg.MaxJobs < minWorkerMaxJobs || cfg.MaxJobs > maxWorkerMaxJobs {
-		return fmt.Errorf("VELVET_TRANSCODE_WORKER_MAX_JOBS must be between %d and %d", minWorkerMaxJobs, maxWorkerMaxJobs)
+	if cfg.MaxJobs < minWorkerMaxJobs || cfg.MaxJobs > MaxWorkerJobs {
+		return fmt.Errorf("VELVET_TRANSCODE_WORKER_MAX_JOBS must be between %d and %d", minWorkerMaxJobs, MaxWorkerJobs)
 	}
 	if (cfg.TLSCertFile == "") != (cfg.TLSKeyFile == "") {
 		return errors.New("VELVET_TRANSCODE_WORKER_TLS_CERT_FILE and VELVET_TRANSCODE_WORKER_TLS_KEY_FILE must be set together")
@@ -337,8 +351,8 @@ func (cfg WorkerConfig) Validate() error {
 			return err
 		}
 	}
-	if cfg.SoftwareThreads < 1 || cfg.SoftwareThreads > maxSoftwareThreads {
-		return fmt.Errorf("VELVET_PLAYBACK_SOFTWARE_THREADS must be between 1 and %d", maxSoftwareThreads)
+	if cfg.SoftwareThreads < 1 || cfg.SoftwareThreads > MaxSoftwareThreads {
+		return fmt.Errorf("VELVET_PLAYBACK_SOFTWARE_THREADS must be between 1 and %d", MaxSoftwareThreads)
 	}
 	switch cfg.LogLevel {
 	case "", "debug", "info", "warn", "error":
@@ -423,7 +437,12 @@ func parseKeysString(variable, raw string, fileMode bool) (map[string][]byte, er
 	if fileMode {
 		entries = strings.Split(raw, "\n")
 	} else {
-		entries = strings.FieldsFunc(raw, func(r rune) bool { return r == ',' || r == '\n' || r == '\r' })
+		for _, entry := range strings.Split(raw, ",") {
+			if strings.TrimSpace(entry) == "" {
+				return nil, fmt.Errorf("%s contains an empty comma-separated entry", variable)
+			}
+			entries = append(entries, strings.FieldsFunc(entry, func(r rune) bool { return r == '\n' || r == '\r' })...)
+		}
 	}
 	for _, item := range entries {
 		line := strings.TrimSpace(item)
@@ -439,8 +458,8 @@ func parseKeysString(variable, raw string, fileMode bool) (map[string][]byte, er
 		if !found || !remotedevice.ValidWorkerName(name) {
 			return nil, fmt.Errorf("%s entries must have the form name=key with a valid worker name", variable)
 		}
-		if len(secret) < MinKeyLength {
-			return nil, fmt.Errorf("%s key for worker %q must be at least %d characters", variable, name, MinKeyLength)
+		if err := validateKey([]byte(secret)); err != nil {
+			return nil, fmt.Errorf("%s key for worker %q: %w", variable, name, err)
 		}
 		if _, dup := keys[name]; dup {
 			return nil, fmt.Errorf("%s contains duplicate key for worker %q", variable, name)
@@ -464,11 +483,28 @@ func readSingleKeyFile(variable, path string) ([]byte, error) {
 	if len(contents) > maxSingleKeyBytes {
 		return nil, fmt.Errorf("%s exceeds %d bytes", variable, maxSingleKeyBytes)
 	}
-	secret := strings.TrimSpace(string(contents))
-	if len(secret) < MinKeyLength {
-		return nil, fmt.Errorf("%s must contain at least %d characters", variable, MinKeyLength)
+	return []byte(strings.TrimSpace(string(contents))), nil
+}
+
+func validateKey(key []byte) error {
+	if bytes.ContainsRune(key, ',') {
+		return errors.New("must not contain a comma")
 	}
-	return []byte(secret), nil
+	if len(key) < MinKeyLength {
+		return fmt.Errorf("must be at least %d bytes", MinKeyLength)
+	}
+	var seen [256]bool
+	distinct := 0
+	for _, b := range key {
+		if !seen[b] {
+			seen[b] = true
+			distinct++
+		}
+	}
+	if distinct < minDistinctKeyBytes {
+		return fmt.Errorf("must contain at least %d distinct bytes; generate a random key", minDistinctKeyBytes)
+	}
+	return nil
 }
 
 func parseBoolEnv(name string, fallback bool) (bool, error) {
