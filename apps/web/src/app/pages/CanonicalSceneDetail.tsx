@@ -706,24 +706,13 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
     handoffAccountEpoch: miniPlayerHandoff.resumeAccountEpoch,
     surface: 'flat',
   });
-  useEffect(() => {
-    if (editing || selectedRenditionId || !scenePlayback.ready) {
-      setAutoSelection(undefined);
-      return;
-    }
-    // Keep the player's request stable while refetches update the catalog.
-    if (!frozenAutoSelection && playerAvailable && selectedPlayback) {
-      setAutoSelection({ key: autoSelectionKey, option: selectedPlayback });
-    }
-  }, [
-    autoSelectionKey,
-    editing,
-    frozenAutoSelection,
-    playerAvailable,
-    scenePlayback.ready,
-    selectedPlayback,
-    selectedRenditionId,
-  ]);
+  // Keep the player's request stable while refetches update the catalog. Set while rendering, so
+  // freezing the choice already shown costs no extra commit.
+  if (editing || selectedRenditionId || !scenePlayback.ready) {
+    if (autoSelection) setAutoSelection(undefined);
+  } else if (!frozenAutoSelection && playerAvailable && selectedPlayback) {
+    setAutoSelection({ key: autoSelectionKey, option: selectedPlayback });
+  }
   // Position chips jump to the sections in the chapters the player already shows: the same
   // markers query and the selected edition's timings, so late sections update both.
   const { chapters: sceneChapters, startSeconds } = scenePlayback;
