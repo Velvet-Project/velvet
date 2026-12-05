@@ -21,6 +21,5 @@ alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c7
 valkey/valkey:7-alpine@sha256:3056ae42eccb4cf4ef5e5a403a68f6dbd8038774456086c152961bb79a467c6d  # major 7
 # velvet-base, the server image's media and runtime base (apps/server/Dockerfile), built and
 # published from Velvet-Project/velvet-base with date tags, so `# base` instead of a major.
-# PLACEHOLDER until its first publish: set the published tag and index digest here and in the
-# Dockerfile together.
-ghcr.io/velvet-project/velvet-base:2026.12.02@sha256:2dd9949ea225b399975056e05cec47bae9a07d35041d454317b544585e4e641f  # base
+# Change the tag and index digest here and in the Dockerfile together.
+ghcr.io/velvet-project/velvet-base:2026.12.05@sha256:553e1bf7400383e29e8b851a44073fbc0eb7e84a5e4a9cd47b967c5f47185c49  # base

@@ -89,9 +89,8 @@ RUN --mount=type=cache,target=/root/.npm \
 # proposes bumps. A local base is passed with
 #   --build-context velvet-base=docker-image://velvet-base:local
 # or, on a docker-container builder, --build-context velvet-base=oci-layout://<OCI layout dir>.
-# PLACEHOLDER until the first velvet-base publish: replace the tag and digest here and in
-# scripts/deps/third-party-images.txt with the published ones.
-FROM ghcr.io/velvet-project/velvet-base:2026.12.02@sha256:2dd9949ea225b399975056e05cec47bae9a07d35041d454317b544585e4e641f AS velvet-base
+# Change the tag and digest here and in scripts/deps/third-party-images.txt together.
+FROM ghcr.io/velvet-project/velvet-base:2026.12.05@sha256:553e1bf7400383e29e8b851a44073fbc0eb7e84a5e4a9cd47b967c5f47185c49 AS velvet-base
 
 # The image's root filesystem, before its closure is checked: the base plus the server's own
 # license texts and static binaries.
