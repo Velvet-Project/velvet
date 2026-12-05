@@ -128,6 +128,13 @@ export const listSceneViews = async (
   return listLibrarySceneViews(libraryId, cursor, signal, { ...options, limit, query });
 };
 
+export interface EntityScenePage {
+  total: number;
+  nextCursor: string | null;
+  prevCursor: string | null;
+  scenes: CanonicalSceneListItem[];
+}
+
 export const listEntitySceneViews = async (
   libraryId: string,
   kind: Extract<CatalogEntityKind, 'performer' | 'studio'>,
@@ -136,7 +143,7 @@ export const listEntitySceneViews = async (
   signal?: AbortSignal,
   limit = 40,
   video?: 'vr' | 'flat'
-): Promise<{ total: number; nextCursor: string | null; scenes: CanonicalSceneListItem[] }> => {
+): Promise<EntityScenePage> => {
   const page = await listCanonicalScenes(libraryId, cursor, undefined, signal, {
     limit,
     sort: 'created_at',
@@ -144,7 +151,12 @@ export const listEntitySceneViews = async (
     ...(video ? { video } : {}),
     ...(kind === 'performer' ? { performerId: [entityId] } : { studioId: [entityId] }),
   });
-  return { total: page.total, nextCursor: page.nextCursor, scenes: page.items };
+  return {
+    total: page.total,
+    nextCursor: page.nextCursor,
+    prevCursor: page.prevCursor ?? null,
+    scenes: page.items,
+  };
 };
 
 export type EntityViewSort = 'name' | 'created_at' | 'scene_count';

@@ -74,7 +74,8 @@ export function useInfiniteScroll({
 
   // Create / recreate the observer when the sentinel element or rootMargin changes.
   useEffect(() => {
-    if (!sentinelEl) return;
+    // Without an observer the page's own button loads more.
+    if (!sentinelEl || typeof IntersectionObserver === 'undefined') return;
     setIsAutoLoading(false);
     let active = true;
 

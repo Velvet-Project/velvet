@@ -19,15 +19,15 @@
     },
     "scenes-browse:filter": {
       "commits": 4,
-      "componentRenders": 334
+      "componentRenders": 192
     },
     "scenes-browse:initial": {
       "commits": 9,
-      "componentRenders": 331
+      "componentRenders": 188
     },
     "scenes-browse:next-page": {
       "commits": 2,
-      "componentRenders": 92
+      "componentRenders": 22
     }
   }
 }

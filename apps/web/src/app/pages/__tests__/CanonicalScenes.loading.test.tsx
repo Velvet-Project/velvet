@@ -132,7 +132,12 @@ describe('canonical scenes loading states', () => {
           await filteredGate;
           return Response.json({ items: [listItem(9, 'Short')], nextCursor: null, total: 1 });
         }
-        return Response.json({ items: [listItem(1)], nextCursor: 'next', total: 30 });
+        // A full first page: the grid only reads ahead once its end is a screen away.
+        return Response.json({
+          items: Array.from({ length: 20 }, (_, index) => listItem(index + 1)),
+          nextCursor: 'next',
+          total: 30,
+        });
       }
       return new Response(null, { status: 404 });
     });

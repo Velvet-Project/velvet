@@ -16,15 +16,17 @@ import {
   canonicalScenesQueryOptions,
   requestedSceneBrowseLibrary,
 } from '../../modules/browse/canonicalSceneBrowseQuery';
+import { sceneWindowOffset } from '../../modules/browse/scenePageWindow';
 import SaveSearchButton from '../../components/SaveSearchButton';
 import BrowsePageHeader from '../../components/BrowsePageHeader';
 import CanonicalEntityPicker from '../../modules/browse/components/CanonicalEntityPicker';
 import StudioArtwork from '../../components/StudioArtwork';
 import type { StudioArtworkSource } from '../../components/studioArtworkChoice';
 import CanonicalSceneCard from '../../components/CanonicalSceneCard';
+import VirtualSceneGrid from '../../components/VirtualSceneGrid';
+import { useSceneGridColumnCount } from '../../components/virtualSceneGridLayout';
 import LoadErrorState from '../../components/LoadErrorState';
 import { sceneGridClassName } from '../../components/sceneGridLayout';
-import { useSharedMediaQuery } from '../../hooks/useSharedMediaQuery';
 import { useSessionHistory } from '../../hooks/useSessionHistory';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
 import { useSessionAuth } from '../context/SessionAuthProvider';
@@ -67,14 +69,6 @@ interface ActiveFilter {
 
 // Placeholder cards for the first page; enough to cover the first rows at every grid width.
 const SKELETON_CARD_COUNT = 10;
-
-// Mirrors sceneGridClassName so only the first visible row asks for high-priority artwork.
-const useSceneGridColumnCount = (): number => {
-  const xl = useSharedMediaQuery('(min-width: 1280px)');
-  const lg = useSharedMediaQuery('(min-width: 1024px)');
-  const md = useSharedMediaQuery('(min-width: 768px)');
-  return xl ? 5 : lg ? 4 : md ? 3 : 2;
-};
 
 // Plain markup rather than a component: it adds no render work to the loading commits.
 const renderSceneGridSkeleton = () => (
@@ -161,7 +155,19 @@ const CanonicalScenes: React.FC = () => {
     const items = scenesQuery.data?.pages.flatMap((page) => page.items) ?? [];
     return items;
   }, [scenesQuery.data]);
+  const sceneOffset = sceneWindowOffset(scenesQuery.data?.pages ?? []);
+  // Only the first visible row asks for high-priority artwork.
   const columnCount = useSceneGridColumnCount();
+  const { fetchNextPage, fetchPreviousPage } = scenesQuery;
+  // A page read never cancels a refetch already running; it waits for it instead.
+  const loadNextScenes = useCallback(() => {
+    startJourney('browse_page');
+    return fetchNextPage({ cancelRefetch: false });
+  }, [fetchNextPage]);
+  const loadPreviousScenes = useCallback(
+    () => fetchPreviousPage({ cancelRefetch: false }),
+    [fetchPreviousPage]
+  );
   // One open callback for every card keeps the memoized cards stable across pages.
   const loadedScenes = useRef(scenes);
   useLayoutEffect(() => {
@@ -182,11 +188,9 @@ const CanonicalScenes: React.FC = () => {
     ids: [],
   });
   const canFingerprint = isAdmin && fingerprint === 'missing';
-  const selectedIds = new Set(
-    selection.scope === selectionScope && isAdmin
-      ? selection.ids.filter((id) => scenes.some((scene) => scene.id === id))
-      : []
-  );
+  // Every selected scene was loaded when it was picked; one whose page has since left the bounded
+  // window stays selected, and a new filter or library clears the selection.
+  const selectedIds = new Set(selection.scope === selectionScope && isAdmin ? selection.ids : []);
   useEffect(() => {
     setSelection({ scope: selectionScope, ids: [] });
   }, [selectionScope]);
@@ -250,6 +254,35 @@ const CanonicalScenes: React.FC = () => {
         : (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`),
     });
   };
+  const renderScene = (scene: (typeof scenes)[number], index: number) => (
+    <>
+      {isAdmin && (
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-pearl-300">
+          <input
+            type="checkbox"
+            aria-label={t`Select ${scene.title}`}
+            checked={selectedIds.has(scene.id)}
+            disabled={bulkMutation.isPending}
+            onChange={(event) => {
+              const next = new Set(selectedIds);
+              if (event.target.checked) next.add(scene.id);
+              else next.delete(scene.id);
+              setSelection({ scope: selectionScope, ids: [...next] });
+            }}
+            className="h-4 w-4 accent-crimson-600"
+          />
+          {t`Select`}
+        </label>
+      )}
+      <CanonicalSceneCard
+        scene={scene}
+        imagesAllowed={clientPolicy.imagesAllowed}
+        showUnorganizedStatus={isAdmin && scene.organized === false}
+        imagePriority={index < columnCount ? 'high' : 'low'}
+        onOpen={openScene}
+      />
+    </>
+  );
   const total = scenesQuery.data?.pages[0]?.total ?? 0;
   // No count until the active result arrives; zero would read as an empty result.
   const sceneCountLabel = scenesQuery.data
@@ -841,51 +874,23 @@ const CanonicalScenes: React.FC = () => {
           )}
         </div>
       )}
-      <ul className={`mt-5 ${sceneGridClassName}`}>
-        {scenes.map((scene, index) => (
-          <li key={scene.id}>
-            {isAdmin && (
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-pearl-300">
-                <input
-                  type="checkbox"
-                  aria-label={t`Select ${scene.title}`}
-                  checked={selectedIds.has(scene.id)}
-                  disabled={bulkMutation.isPending}
-                  onChange={(event) => {
-                    const next = new Set(selectedIds);
-                    if (event.target.checked) next.add(scene.id);
-                    else next.delete(scene.id);
-                    setSelection({ scope: selectionScope, ids: [...next] });
-                  }}
-                  className="h-4 w-4 accent-crimson-600"
-                />
-                {t`Select`}
-              </label>
-            )}
-            <CanonicalSceneCard
-              scene={scene}
-              imagesAllowed={clientPolicy.imagesAllowed}
-              showUnorganizedStatus={isAdmin && scene.organized === false}
-              imagePriority={index < columnCount ? 'high' : 'low'}
-              onOpen={openScene}
-            />
-          </li>
-        ))}
-      </ul>
-      {scenesQuery.hasNextPage && (
-        <div className="mt-6 flex justify-center">
-          <button
-            type="button"
-            onClick={() => {
-              startJourney('browse_page');
-              void scenesQuery.fetchNextPage();
-            }}
-            disabled={scenesQuery.isFetchingNextPage}
-            className="min-h-[44px] rounded-md border border-noir-600 px-5 text-sm text-pearl-200 hover:bg-noir-800 disabled:opacity-50"
-          >
-            {scenesQuery.isFetchingNextPage ? t`Loading…` : t`Load more`}
-          </button>
-        </div>
+      {scenes.length > 0 && (
+        <VirtualSceneGrid
+          listKey={selectionScope}
+          items={scenes}
+          offset={sceneOffset}
+          total={total}
+          label={t`Scenes`}
+          className="mt-5"
+          renderItem={renderScene}
+          hasNextPage={Boolean(scenesQuery.hasNextPage)}
+          isFetchingNextPage={scenesQuery.isFetchingNextPage}
+          onLoadNext={loadNextScenes}
+          hasPreviousPage={Boolean(scenesQuery.hasPreviousPage)}
+          isFetchingPreviousPage={scenesQuery.isFetchingPreviousPage}
+          onLoadPrevious={loadPreviousScenes}
+          autoLoadPaused={scenesQuery.isFetchNextPageError || scenesQuery.isFetchPreviousPageError}
+        />
       )}
     </div>
   );

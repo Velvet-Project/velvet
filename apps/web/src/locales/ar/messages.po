@@ -84,7 +84,7 @@ msgid "{0, plural, one {# file} other {# files}}"
 msgstr "{0, plural, zero {لا توجد ملفات} one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفا} other {# ملف}}"
 
 #. placeholder {0}: bulkResult.accepted.length
-#: src/app/pages/CanonicalScenes.tsx:805
+#: src/app/pages/CanonicalScenes.tsx:838
 msgid "{0, plural, one {# fingerprint request accepted.} other {# fingerprint requests accepted.}}"
 msgstr "{0, plural, zero {لم يقبل أي طلب بصمة.} one {قبل طلب بصمة واحد.} two {قبل طلبا بصمة.} few {قبلت # طلبات بصمة.} many {قبل # طلبا للبصمة.} other {قبل # طلب بصمة.}}"
 
@@ -104,7 +104,7 @@ msgid "{0, plural, one {# metadata claim} other {# metadata claims}}"
 msgstr "{0, plural, zero {لا توجد ادعاءات بيانات وصفية} one {ادعاء بيانات وصفية واحد} two {ادعاءا بيانات وصفية} few {# ادعاءات بيانات وصفية} many {# ادعاء للبيانات الوصفية} other {# ادعاء بيانات وصفية}}"
 
 #. placeholder {0}: bulkResult.requestCount
-#: src/app/pages/CanonicalScenes.tsx:809
+#: src/app/pages/CanonicalScenes.tsx:842
 msgid "{0, plural, one {# metadata provider request accepted.} other {# metadata provider requests accepted.}}"
 msgstr "{0, plural, zero {لم يقبل أي طلب لمزودي البيانات الوصفية.} one {قبل طلب واحد لمزودي البيانات الوصفية.} two {قبل طلبان لمزودي البيانات الوصفية.} few {قبلت # طلبات لمزودي البيانات الوصفية.} many {قبل # طلبا لمزودي البيانات الوصفية.} other {قبل # طلب لمزودي البيانات الوصفية.}}"
 
@@ -139,7 +139,7 @@ msgid "{0, plural, one {# report stored, {storedSize}.} other {# reports stored,
 msgstr "{0, plural, zero {لا توجد تقارير مخزنة، {storedSize}.} one {تقرير واحد مخزن، {storedSize}.} two {تقريران مخزنان، {storedSize}.} few {# تقارير مخزنة، {storedSize}.} many {# تقريرا مخزنا، {storedSize}.} other {# تقرير مخزن، {storedSize}.}}"
 
 #. placeholder {0}: bulkResult.failed.length
-#: src/app/pages/CanonicalScenes.tsx:826
+#: src/app/pages/CanonicalScenes.tsx:859
 msgid "{0, plural, one {# request could not be queued. Retry the selected scenes.} other {# requests could not be queued. Retry the selected scenes.}}"
 msgstr "{0, plural, zero {لم يتعذر وضع أي طلب في قائمة الانتظار.} one {تعذر وضع طلب واحد في قائمة الانتظار. أعد المحاولة للمشاهد المحددة.} two {تعذر وضع طلبين في قائمة الانتظار. أعد المحاولة للمشاهد المحددة.} few {تعذر وضع # طلبات في قائمة الانتظار. أعد المحاولة للمشاهد المحددة.} many {تعذر وضع # طلبا في قائمة الانتظار. أعد المحاولة للمشاهد المحددة.} other {تعذر وضع # طلب في قائمة الانتظار. أعد المحاولة للمشاهد المحددة.}}"
 
@@ -161,7 +161,7 @@ msgid "{0, plural, one {# scene} other {# scenes}}"
 msgstr "{0, plural, zero {لا توجد مشاهد} one {مشهد واحد} two {مشهدان} few {# مشاهد} many {# مشهدا} other {# مشهد}}"
 
 #. placeholder {0}: selectedIds.size
-#: src/app/pages/CanonicalScenes.tsx:765
+#: src/app/pages/CanonicalScenes.tsx:798
 msgid "{0, plural, one {# selected} other {# selected}}"
 msgstr "{0, plural, zero {لا شيء محدد} one {واحد محدد} two {اثنان محددان} few {# محددة} many {# محددا} other {# محدد}}"
 
@@ -217,16 +217,16 @@ msgstr "سجل محاولات {0}"
 
 #. placeholder {0}: gallery.chapterCount
 #. placeholder {0}: galleryQuery.data.chapterCount
-#: src/app/pages/Galleries.tsx:481
-#: src/app/pages/Galleries.tsx:516
+#: src/app/pages/Galleries.tsx:381
+#: src/app/pages/Galleries.tsx:424
 msgid "{0} chapters"
 msgstr "الفصول: {0}"
 
 #. placeholder {0}: graph.entity.name
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalEntityDetail.tsx:602
 #: src/app/pages/CanonicalEntityDetail.tsx:609
-#: src/app/pages/CanonicalEntityDetail.tsx:621
+#: src/app/pages/CanonicalEntityDetail.tsx:616
+#: src/app/pages/CanonicalEntityDetail.tsx:628
 #: src/app/pages/CanonicalSceneDetail.tsx:1200
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} cover"
@@ -255,8 +255,8 @@ msgstr "يمنح {0} العنصر {entityName} المعرف الذي يملكه 
 
 #. placeholder {0}: gallery.itemCount
 #. placeholder {0}: galleryQuery.data.itemCount
-#: src/app/pages/Galleries.tsx:477
-#: src/app/pages/Galleries.tsx:512
+#: src/app/pages/Galleries.tsx:377
+#: src/app/pages/Galleries.tsx:420
 #: src/components/PerformerGalleryCards.tsx:101
 msgid "{0} images"
 msgstr "{0} صورة"
@@ -343,8 +343,8 @@ msgid "{0} scenes · {1} editions · {2} renditions · {3} unique blobs · {4} a
 msgstr "{0} مشهد · {1} إصدار · {2} نسخة عرض · {3} كتلة بيانات فريدة · {4} موقع متاح"
 
 #. placeholder {0}: selection.size
-#: src/app/pages/Galleries.tsx:366
-#: src/app/pages/Images.tsx:221
+#: src/app/pages/Galleries.tsx:266
+#: src/app/pages/Images.tsx:224
 msgid "{0} selected"
 msgstr "{0} محدد"
 
@@ -386,7 +386,7 @@ msgstr "{0}: فشل GPU، CPU {1} مللي ثانية → {2}"
 msgid "{0}{1} MiB"
 msgstr "{0}{1} ميبيبايت"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:321
+#: src/app/pages/CanonicalEntityDetail.tsx:327
 msgid "{age, plural, one {age #} other {age #}}"
 msgstr "{age, plural, zero {العمر #} one {العمر #} two {العمر #} few {العمر #} many {العمر #} other {العمر #}}"
 
@@ -689,8 +689,8 @@ msgstr "قيد التشغيل بالفعل: {running}."
 msgid "{running} running"
 msgstr "قيد التشغيل: {running}"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:664
-#: src/app/pages/CanonicalEntityDetail.tsx:689
+#: src/app/pages/CanonicalEntityDetail.tsx:671
+#: src/app/pages/CanonicalEntityDetail.tsx:696
 msgid "{sceneTotal, plural, one {# scene} other {# scenes}}"
 msgstr "{sceneTotal, plural, zero {لا توجد مشاهد} one {مشهد واحد} two {مشهدان} few {# مشاهد} many {# مشهدا} other {# مشهد}}"
 
@@ -739,7 +739,7 @@ msgstr "غلاف {title}"
 msgid "{title} preview clip"
 msgstr "مقطع معاينة {title}"
 
-#: src/app/pages/Images.tsx:41
+#: src/app/pages/Images.tsx:44
 msgid "{total, plural, one {# image} other {# images}}"
 msgstr "{total, plural, zero {لا توجد صور} one {صورة واحدة} two {صورتان} few {# صور} many {# صورة} other {# صورة}}"
 
@@ -747,7 +747,7 @@ msgstr "{total, plural, zero {لا توجد صور} one {صورة واحدة} tw
 msgid "{total, plural, one {# performer} other {# performers}}"
 msgstr "{total, plural, zero {لا يوجد مؤدون} one {مؤد واحد} two {مؤديان} few {# مؤدين} many {# مؤديا} other {# مؤد}}"
 
-#: src/app/pages/CanonicalScenes.tsx:256
+#: src/app/pages/CanonicalScenes.tsx:289
 msgid "{total, plural, one {# scene} other {# scenes}}"
 msgstr "{total, plural, zero {لا توجد مشاهد} one {مشهد واحد} two {مشهدان} few {# مشاهد} many {# مشهدا} other {# مشهد}}"
 
@@ -831,7 +831,7 @@ msgstr "لا يوجد ملف متاح لإنشاء بصمة لواحد."
 msgid "1 to 90 days. A new period applies to reports received from now on."
 msgstr "من 1 إلى 90 يوما. تنطبق المدة الجديدة على التقارير المستلمة من الآن فصاعدا."
 
-#: src/app/pages/CanonicalScenes.tsx:538
+#: src/app/pages/CanonicalScenes.tsx:571
 msgid "1–2 hours"
 msgstr "1–2 ساعة"
 
@@ -839,7 +839,7 @@ msgstr "1–2 ساعة"
 msgid "1."
 msgstr "1."
 
-#: src/app/pages/CanonicalScenes.tsx:535
+#: src/app/pages/CanonicalScenes.tsx:568
 msgid "10–20 minutes"
 msgstr "10–20 دقيقة"
 
@@ -855,7 +855,7 @@ msgstr "2."
 msgid "2.4 GB of 15 GB used"
 msgstr "2.4 جيجا بايت من 15 جيجا بايت مستخدمة"
 
-#: src/app/pages/CanonicalScenes.tsx:536
+#: src/app/pages/CanonicalScenes.tsx:569
 msgid "20–40 minutes"
 msgstr "20–40 دقيقة"
 
@@ -871,7 +871,7 @@ msgstr "3."
 msgid "3D hover-preview generation"
 msgstr "توليد معاينات ثلاثية الأبعاد عند التمرير"
 
-#: src/app/pages/CanonicalScenes.tsx:537
+#: src/app/pages/CanonicalScenes.tsx:570
 msgid "40–60 minutes"
 msgstr "40–60 دقيقة"
 
@@ -880,7 +880,7 @@ msgid "4K"
 msgstr "4K"
 
 #: src/app/pages/CanonicalEntities.tsx:539
-#: src/app/pages/CanonicalScenes.tsx:509
+#: src/app/pages/CanonicalScenes.tsx:542
 msgid "A → Z"
 msgstr "A → Z"
 
@@ -983,7 +983,7 @@ msgstr "إيقاف مع الاحتفاظ بالآثار"
 msgid "Abort unfinished invocation"
 msgstr "إيقاف الاستدعاء غير المكتمل"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:683
+#: src/app/pages/CanonicalEntityDetail.tsx:690
 #: src/components/settings/settingsSections.ts:40
 #: src/components/sfw/SFWMailSettings.tsx:165
 msgid "About"
@@ -993,7 +993,7 @@ msgstr "عن"
 msgid "About {minutes} min at the current pace"
 msgstr "نحو {minutes} دقيقة بالوتيرة الحالية"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:670
+#: src/app/pages/CanonicalEntityDetail.tsx:677
 msgid "About this performer"
 msgstr "عن هذا المؤدي"
 
@@ -1001,7 +1001,7 @@ msgstr "عن هذا المؤدي"
 msgid "About this scene"
 msgstr "حول هذا المشهد"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:670
+#: src/app/pages/CanonicalEntityDetail.tsx:677
 msgid "About this studio"
 msgstr "عن هذا الاستوديو"
 
@@ -1027,7 +1027,7 @@ msgid "Action"
 msgstr "الإجراء"
 
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:268
-#: src/app/pages/CanonicalEntityDetail.tsx:752
+#: src/app/pages/CanonicalEntityDetail.tsx:759
 msgid "Actions"
 msgstr "الإجراءات"
 
@@ -1053,7 +1053,7 @@ msgstr "نشيط"
 msgid "Active (30m)"
 msgstr "نشط (30 م)"
 
-#: src/app/pages/CanonicalScenes.tsx:691
+#: src/app/pages/CanonicalScenes.tsx:724
 msgid "Active filters"
 msgstr "عوامل التصفية النشطة"
 
@@ -1173,19 +1173,19 @@ msgstr "إضافة علامة"
 msgid "Added by hand"
 msgstr "أضيف يدويا"
 
-#: src/app/pages/CanonicalScenes.tsx:346
+#: src/app/pages/CanonicalScenes.tsx:379
 msgid "Added in the last month"
 msgstr "أضيفت خلال الشهر الماضي"
 
-#: src/app/pages/CanonicalScenes.tsx:345
+#: src/app/pages/CanonicalScenes.tsx:378
 msgid "Added in the last week"
 msgstr "أضيفت خلال الأسبوع الماضي"
 
-#: src/app/pages/CanonicalScenes.tsx:347
+#: src/app/pages/CanonicalScenes.tsx:380
 msgid "Added in the last year"
 msgstr "أضيفت خلال العام الماضي"
 
-#: src/app/pages/CanonicalScenes.tsx:344
+#: src/app/pages/CanonicalScenes.tsx:377
 msgid "Added today"
 msgstr "أضيفت اليوم"
 
@@ -1302,8 +1302,8 @@ msgstr "كل العمليات"
 msgid "All performers"
 msgstr "كل المؤدين"
 
-#: src/app/pages/CanonicalScenes.tsx:663
-#: src/app/pages/CanonicalScenes.tsx:675
+#: src/app/pages/CanonicalScenes.tsx:696
+#: src/app/pages/CanonicalScenes.tsx:708
 #: src/modules/browse/savedSearchState.ts:136
 msgid "All scenes"
 msgstr "كل المشاهد"
@@ -1328,7 +1328,7 @@ msgstr "كل الاستوديوهات"
 msgid "All tags"
 msgstr "كل الوسوم"
 
-#: src/app/pages/CanonicalScenes.tsx:519
+#: src/app/pages/CanonicalScenes.tsx:552
 msgid "All time"
 msgstr "كل الأوقات"
 
@@ -1431,8 +1431,8 @@ msgstr "جاهز بالفعل."
 msgid "Already running."
 msgstr "قيد التشغيل بالفعل."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:652
-#: src/app/pages/CanonicalEntityDetail.tsx:896
+#: src/app/pages/CanonicalEntityDetail.tsx:659
+#: src/app/pages/CanonicalEntityDetail.tsx:903
 msgid "Also Known As:"
 msgstr "معروف أيضا باسم:"
 
@@ -1480,7 +1480,7 @@ msgstr "مؤد آخر"
 msgid "Any"
 msgstr "أي"
 
-#: src/app/pages/CanonicalScenes.tsx:533
+#: src/app/pages/CanonicalScenes.tsx:566
 msgid "Any length"
 msgstr "أي مدة"
 
@@ -1515,7 +1515,7 @@ msgid "Application ID"
 msgstr "معرّف التطبيق"
 
 #: src/app/pages/CanonicalEntities.tsx:618
-#: src/app/pages/CanonicalScenes.tsx:683
+#: src/app/pages/CanonicalScenes.tsx:716
 msgid "Apply filters"
 msgstr "تطبيق عوامل التصفية"
 
@@ -1637,7 +1637,7 @@ msgstr "بأقصى سرعة تسمح بها مسارات المعالجة."
 msgid "Ascending"
 msgstr "تصاعدي"
 
-#: src/app/pages/CanonicalScenes.tsx:391
+#: src/app/pages/CanonicalScenes.tsx:424
 msgid "Ascending order"
 msgstr "ترتيب تصاعدي"
 
@@ -1671,7 +1671,7 @@ msgstr "تطبيق التنظيم المساعد"
 msgid "At most {0} tags can be hidden. Stop hiding some tags."
 msgstr "يمكن إخفاء {0} علامة على الأكثر. أوقف إخفاء بعض العلامات."
 
-#: src/app/pages/Images.tsx:178
+#: src/app/pages/Images.tsx:181
 msgid "Attach a manual image identity to bytes already inventoried by Velvet."
 msgstr "إرفاق هوية صورة يدوية ببيانات سبق أن جردها Velvet."
 
@@ -1820,8 +1820,8 @@ msgstr "العودة إلى الفئات"
 msgid "Back to favorites"
 msgstr "العودة إلى المفضلة"
 
-#: src/app/pages/Galleries.tsx:224
-#: src/app/pages/Galleries.tsx:225
+#: src/app/pages/Galleries.tsx:188
+#: src/app/pages/Galleries.tsx:189
 #: src/platform/router/backOriginLabel.ts:30
 msgid "Back to galleries"
 msgstr "العودة إلى المعارض"
@@ -1854,13 +1854,13 @@ msgid "Back to My Collection"
 msgstr "العودة إلى مجموعتي"
 
 #: src/app/pages/CanonicalPerformerEdit.tsx:92
-#: src/app/pages/Galleries.tsx:214
-#: src/app/pages/Galleries.tsx:215
+#: src/app/pages/Galleries.tsx:178
+#: src/app/pages/Galleries.tsx:179
 #: src/platform/router/backOriginLabel.ts:39
 msgid "Back to performer"
 msgstr "العودة إلى المؤدي"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:585
+#: src/app/pages/CanonicalEntityDetail.tsx:592
 #: src/platform/router/backOriginLabel.ts:22
 msgid "Back to performers"
 msgstr "العودة إلى فناني الأداء"
@@ -1889,7 +1889,7 @@ msgstr "العودة إلى البحث"
 msgid "Back to studio"
 msgstr "العودة إلى الاستوديو"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:585
+#: src/app/pages/CanonicalEntityDetail.tsx:592
 #: src/platform/router/backOriginLabel.ts:24
 msgid "Back to studios"
 msgstr "العودة إلى الاستوديوهات"
@@ -2042,7 +2042,7 @@ msgstr "معدل البت غير معروف"
 msgid "Black"
 msgstr "أسود"
 
-#: src/app/pages/Images.tsx:182
+#: src/app/pages/Images.tsx:185
 msgid "Blob ID"
 msgstr "معرف كتلة البيانات"
 
@@ -2103,12 +2103,12 @@ msgstr "طمس الصور"
 msgid "Blur thumbnails and preview imagery until you choose to reveal them."
 msgstr "قم بطمس الصور المصغرة ومعاينة الصور حتى تختار الكشف عنها."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:354
+#: src/app/pages/CanonicalEntityDetail.tsx:361
 #: src/components/PerformerBodyFields.tsx:20
 msgid "Born"
 msgstr "تاريخ الميلاد"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:375
+#: src/app/pages/CanonicalEntityDetail.tsx:382
 msgid "Born:"
 msgstr "ولد:"
 
@@ -2182,11 +2182,11 @@ msgstr "معرف البناء"
 msgid "Building"
 msgstr "جار البناء"
 
-#: src/app/pages/Galleries.tsx:364
+#: src/app/pages/Galleries.tsx:264
 msgid "Bulk gallery edit"
 msgstr "تحرير المعارض بالجملة"
 
-#: src/app/pages/Images.tsx:219
+#: src/app/pages/Images.tsx:222
 msgid "Bulk image edit"
 msgstr "تحرير الصور بالجملة"
 
@@ -2251,7 +2251,7 @@ msgstr "إلغاء حذف المكتبة"
 msgid "Cancel scan"
 msgstr "إلغاء الفحص"
 
-#: src/app/pages/Galleries.tsx:268
+#: src/app/pages/Galleries.tsx:232
 msgid "Cancel selection"
 msgstr "إلغاء التحديد"
 
@@ -2281,7 +2281,7 @@ msgstr "جار إلغاء فحص {libraryName}"
 msgid "Cancellation requested"
 msgstr "طلب الإلغاء"
 
-#: src/app/pages/Images.tsx:240
+#: src/app/pages/Images.tsx:243
 msgid "Captured at"
 msgstr "تاريخ الالتقاط"
 
@@ -2293,11 +2293,11 @@ msgstr "المسيرة"
 msgid "Career end"
 msgstr "نهاية المسيرة المهنية"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:407
+#: src/app/pages/CanonicalEntityDetail.tsx:414
 msgid "Career Length"
 msgstr "المدة المهنية"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:365
+#: src/app/pages/CanonicalEntityDetail.tsx:372
 #: src/components/PerformerBodyFields.tsx:44
 msgid "Career start"
 msgstr "بداية المسيرة المهنية"
@@ -2340,7 +2340,7 @@ msgstr "UUID الكتالوج"
 msgid "Categories"
 msgstr "الفئات"
 
-#: src/app/pages/CanonicalScenes.tsx:369
+#: src/app/pages/CanonicalScenes.tsx:402
 msgid "Category"
 msgstr "الفئة"
 
@@ -2379,7 +2379,7 @@ msgstr "تم حفظ التغييرات."
 msgid "Chapters"
 msgstr "فصول"
 
-#: src/app/pages/Galleries.tsx:616
+#: src/app/pages/Galleries.tsx:524
 msgid "Chapters (JSON)"
 msgstr "الفصول (JSON)"
 
@@ -2417,7 +2417,7 @@ msgstr "التحقق من هذا المؤدي على JavDB"
 
 #: src/app/pages/CanonicalEntities.tsx:452
 #: src/app/pages/CanonicalEntities.tsx:668
-#: src/app/pages/CanonicalScenes.tsx:407
+#: src/app/pages/CanonicalScenes.tsx:440
 #: src/components/LoadErrorState.tsx:21
 #: src/modules/homepage/components/HomepageFeed.tsx:135
 msgid "Check your connection and try again."
@@ -2431,7 +2431,7 @@ msgstr "التحقق من توفر الوحدة النمطية..."
 msgid "Checking plugin installation…"
 msgstr "جار التحقق من تثبيت الإضافة…"
 
-#: src/app/pages/Galleries.tsx:192
+#: src/app/pages/Galleries.tsx:156
 msgid "Checking server policy…"
 msgstr "جار التحقق من سياسة الخادم…"
 
@@ -2691,12 +2691,12 @@ msgstr "الأعمدة"
 msgid "Comfortable"
 msgstr "مريح"
 
-#: src/app/pages/Galleries.tsx:611
-#: src/app/pages/Images.tsx:292
+#: src/app/pages/Galleries.tsx:519
+#: src/app/pages/Images.tsx:295
 msgid "Comma-separated entity IDs"
 msgstr "معرفات الكيانات مفصولة بفواصل"
 
-#: src/app/pages/Galleries.tsx:308
+#: src/app/pages/galleries/GalleryAdministration.tsx:79
 msgid "Comma-separated image IDs"
 msgstr "معرفات الصور مفصولة بفواصل"
 
@@ -3022,7 +3022,7 @@ msgstr "تعذر تحميل {0}."
 msgid "Could not load background activity."
 msgstr "تعذر تحميل النشاط في الخلفية."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1070
+#: src/app/pages/CanonicalEntityDetail.tsx:1077
 msgid "Could not load galleries."
 msgstr "تعذر تحميل المعارض."
 
@@ -3103,8 +3103,8 @@ msgstr "تعذّر تسجيل خروج الأجهزة — حاول مرة أخر
 #: src/app/pages/admin/performerReview/reviewLabels.ts:79
 #: src/app/pages/admin/performerReview/reviewLabels.ts:133
 #: src/app/pages/CanonicalEntities.tsx:566
-#: src/app/pages/CanonicalEntityDetail.tsx:357
-#: src/app/pages/CanonicalEntityDetail.tsx:381
+#: src/app/pages/CanonicalEntityDetail.tsx:364
+#: src/app/pages/CanonicalEntityDetail.tsx:388
 #: src/components/PerformerBodyFields.tsx:24
 msgid "Country"
 msgstr "دولة"
@@ -3126,7 +3126,7 @@ msgstr "إطارات الغلاف"
 msgid "Cover image"
 msgstr "صورة الغلاف"
 
-#: src/app/pages/Galleries.tsx:599
+#: src/app/pages/Galleries.tsx:507
 msgid "Cover image ID"
 msgstr "معرف صورة الغلاف"
 
@@ -3179,16 +3179,16 @@ msgstr "إنشاء قائمة"
 msgid "Create and use location"
 msgstr "إنشاء الموقع واستخدامه"
 
-#: src/app/pages/Galleries.tsx:320
+#: src/app/pages/galleries/GalleryAdministration.tsx:89
 msgid "Create gallery"
 msgstr "إنشاء معرض"
 
-#: src/app/pages/Images.tsx:204
+#: src/app/pages/Images.tsx:207
 msgid "Create image"
 msgstr "إنشاء صورة"
 
-#: src/app/pages/Images.tsx:175
-#: src/app/pages/Images.tsx:176
+#: src/app/pages/Images.tsx:178
+#: src/app/pages/Images.tsx:179
 msgid "Create image record"
 msgstr "إنشاء سجل صورة"
 
@@ -3200,7 +3200,7 @@ msgstr "إنشاء مكتبة"
 msgid "Create List"
 msgstr "إنشاء قائمة"
 
-#: src/app/pages/Galleries.tsx:292
+#: src/app/pages/galleries/GalleryAdministration.tsx:63
 msgid "Create manual gallery"
 msgstr "إنشاء معرض يدوي"
 
@@ -3396,7 +3396,7 @@ msgstr "حذف الكل"
 msgid "Delete every problem report? This can't be undone."
 msgstr "هل تريد حذف كل تقارير المشكلات؟ لا يمكن التراجع عن ذلك."
 
-#: src/app/pages/Galleries.tsx:657
+#: src/app/pages/Galleries.tsx:565
 msgid "Delete gallery"
 msgstr "حذف المعرض"
 
@@ -3429,7 +3429,7 @@ msgstr "حذف القائمة"
 msgid "Delete list confirmation"
 msgstr "حذف تأكيد القائمة"
 
-#: src/app/pages/Images.tsx:282
+#: src/app/pages/Images.tsx:285
 msgid "Delete record"
 msgstr "حذف السجل"
 
@@ -3452,7 +3452,7 @@ msgstr "هل تريد حذف التقرير {0}؟ لا يمكن التراجع �
 msgid "Delete reports after (days)"
 msgstr "حذف التقارير بعد (أيام)"
 
-#: src/app/pages/Images.tsx:273
+#: src/app/pages/Images.tsx:276
 msgid "Delete the selected catalog record? Physical files are never deleted."
 msgstr "هل تريد حذف سجل الكتالوج المحدد؟ لا تحذف الملفات الفعلية أبدا."
 
@@ -3460,7 +3460,7 @@ msgstr "هل تريد حذف سجل الكتالوج المحدد؟ لا تحذ�
 msgid "Delete this clip?"
 msgstr "حذف هذا المقطع؟"
 
-#: src/app/pages/Galleries.tsx:649
+#: src/app/pages/Galleries.tsx:557
 msgid "Delete this gallery? Its image records and physical files are preserved."
 msgstr "هل تريد حذف هذا المعرض؟ يحتفظ بسجلات صوره وملفاته الفعلية."
 
@@ -3489,9 +3489,9 @@ msgstr "تنازلي"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:234
 #: src/app/pages/CanonicalPerformerEdit.tsx:156
-#: src/app/pages/Galleries.tsx:374
-#: src/app/pages/Galleries.tsx:590
-#: src/app/pages/Images.tsx:251
+#: src/app/pages/Galleries.tsx:274
+#: src/app/pages/Galleries.tsx:498
+#: src/app/pages/Images.tsx:254
 #: src/app/pages/Search.tsx:277
 #: src/components/LocalMetadataImport.tsx:37
 #: src/components/PerformerBodyFields.tsx:136
@@ -3518,7 +3518,7 @@ msgstr "متصفح سطح المكتب والجوال"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:476
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:289
-#: src/app/pages/CanonicalEntityDetail.tsx:937
+#: src/app/pages/CanonicalEntityDetail.tsx:944
 #: src/app/pages/CanonicalPerformerEdit.tsx:73
 #: src/app/pages/CanonicalStudioEdit.tsx:125
 #: src/components/HeroContinueWatching.tsx:261
@@ -3626,7 +3626,7 @@ msgid "Directed by"
 msgstr "Directed by"
 
 #: src/app/pages/CanonicalEntities.tsx:532
-#: src/app/pages/CanonicalScenes.tsx:502
+#: src/app/pages/CanonicalScenes.tsx:535
 #: src/app/pages/Search.tsx:301
 msgid "Direction"
 msgstr "اتجاه"
@@ -3827,7 +3827,7 @@ msgstr "مستحق الآن"
 msgid "Duplicate performer check"
 msgstr "فحص فناني الأداء المكررين"
 
-#: src/app/pages/CanonicalScenes.tsx:498
+#: src/app/pages/CanonicalScenes.tsx:531
 #: src/app/pages/sceneDetailSections.tsx:18
 #: src/app/pages/Stats.tsx:122
 msgid "Duration"
@@ -3867,8 +3867,8 @@ msgid "Easter eggs"
 msgstr "مفاجآت مخفية"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:540
-#: src/app/pages/CanonicalEntityDetail.tsx:456
-#: src/app/pages/CanonicalEntityDetail.tsx:842
+#: src/app/pages/CanonicalEntityDetail.tsx:463
+#: src/app/pages/CanonicalEntityDetail.tsx:849
 #: src/app/pages/CanonicalSceneDetail.tsx:1323
 #: src/app/pages/CanonicalSceneDetail.tsx:1327
 #: src/app/pages/CanonicalStudioEdit.tsx:136
@@ -3888,8 +3888,8 @@ msgstr "تحرير {0}"
 msgid "Edit {providerName} in {libraryName}"
 msgstr "تحرير {providerName} في {libraryName}"
 
-#: src/app/pages/Galleries.tsx:568
-#: src/app/pages/Galleries.tsx:575
+#: src/app/pages/Galleries.tsx:476
+#: src/app/pages/Galleries.tsx:483
 msgid "Edit gallery"
 msgstr "تحرير المعرض"
 
@@ -4097,7 +4097,7 @@ msgid "Estimated {minutes} min remaining"
 msgstr "متبق نحو {minutes} دقيقة"
 
 #: src/app/pages/CanonicalEntities.tsx:571
-#: src/app/pages/CanonicalEntityDetail.tsx:386
+#: src/app/pages/CanonicalEntityDetail.tsx:393
 #: src/components/PerformerBodyFields.tsx:26
 msgid "Ethnicity"
 msgstr "عرق"
@@ -4151,7 +4151,7 @@ msgid "Evidence disagrees"
 msgstr "الأدلة متعارضة"
 
 #. placeholder {0}: galleryQuery.data.relationshipEvidence.length
-#: src/app/pages/Galleries.tsx:578
+#: src/app/pages/Galleries.tsx:486
 msgid "Evidence records: {0}"
 msgstr "سجلات الأدلة: {0}"
 
@@ -4173,7 +4173,7 @@ msgid "Excluded from import"
 msgstr "مستبعد من الاستيراد"
 
 #: src/app/context/SettingsProvider.tsx:267
-#: src/app/pages/CanonicalScenes.tsx:578
+#: src/app/pages/CanonicalScenes.tsx:611
 msgid "Exclusions"
 msgstr "الاستثناءات"
 
@@ -4206,7 +4206,7 @@ msgstr "تصدير اختيارات التوصيات"
 msgid "Export release data"
 msgstr "تصدير بيانات الإصدارات"
 
-#: src/app/pages/Galleries.tsx:341
+#: src/app/pages/galleries/GalleryAdministration.tsx:110
 msgid "Export snapshot"
 msgstr "تصدير لقطة"
 
@@ -4250,7 +4250,7 @@ msgstr "التشغيل الخارجي"
 msgid "Eye color"
 msgstr "لون العين"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:391
+#: src/app/pages/CanonicalEntityDetail.tsx:398
 msgid "Eye Color"
 msgstr "لون العين"
 
@@ -4419,8 +4419,8 @@ msgstr "التصفية حسب الحالة"
 
 #: src/app/pages/CanonicalEntities.tsx:503
 #: src/app/pages/CanonicalEntities.tsx:506
-#: src/app/pages/CanonicalScenes.tsx:475
-#: src/app/pages/CanonicalScenes.tsx:478
+#: src/app/pages/CanonicalScenes.tsx:508
+#: src/app/pages/CanonicalScenes.tsx:511
 #: src/components/BrowsePageHeader.tsx:36
 msgid "Filters"
 msgstr "المرشحات"
@@ -4449,7 +4449,7 @@ msgstr "البحث عن تطابق — {0}"
 msgid "Find scenes, performers, studios, or tags from anywhere in the standard app."
 msgstr "ابحث عن المشاهد أو فناني الأداء أو الاستوديوهات أو العلامات من أي مكان في التطبيق القياسي."
 
-#: src/app/pages/CanonicalScenes.tsx:669
+#: src/app/pages/CanonicalScenes.tsx:702
 #: src/components/EntityMetadataRefresh.tsx:1294
 #: src/components/EntityMetadataRefresh.tsx:1299
 #: src/components/EntityMetadataRefresh.tsx:1494
@@ -4466,7 +4466,7 @@ msgstr "استكمال البصمات"
 msgid "Fingerprint failed: {fingerprintFailureReason}"
 msgstr "فشلت البصمة: {fingerprintFailureReason}"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:817
+#: src/app/pages/CanonicalEntityDetail.tsx:824
 msgid "Fingerprint jobs could not be queued."
 msgstr "لا يمكن وضع مهام بصمة الإصبع في قائمة الانتظار."
 
@@ -4573,12 +4573,12 @@ msgstr "لكل مجلد في Stash، اختر موقع Velvet الذي يحتو�
 msgid "For example: the video stopped after a minute and didn't come back."
 msgstr "مثال: توقف الفيديو بعد دقيقة ولم يعد."
 
-#: src/app/pages/CanonicalScenes.tsx:776
+#: src/app/pages/CanonicalScenes.tsx:809
 #: src/components/EntityMetadataRefresh.tsx:1326
 msgid "Force fingerprint"
 msgstr "فرض إنشاء البصمة"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:822
+#: src/app/pages/CanonicalEntityDetail.tsx:829
 msgid "Force missing fingerprints"
 msgstr "فرض بصمات الأصابع المفقودة"
 
@@ -4595,11 +4595,11 @@ msgstr "فرض جلب المعارض"
 msgid "Force pull galleries from {0}"
 msgstr "فرض جلب المعارض من {0}"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:793
+#: src/app/pages/CanonicalEntityDetail.tsx:800
 msgid "Force refresh metadata"
 msgstr "فرض تحديث البيانات الوصفية"
 
-#: src/app/pages/Images.tsx:332
+#: src/app/pages/Images.tsx:335
 msgid "Force remove catalog record"
 msgstr "فرض إزالة سجل الكتالوج"
 
@@ -4669,11 +4669,11 @@ msgstr "وضع الطاقة الكاملة"
 msgid "galleries"
 msgstr "المعارض"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:504
-#: src/app/pages/CanonicalEntityDetail.tsx:513
-#: src/app/pages/CanonicalEntityDetail.tsx:1060
-#: src/app/pages/Galleries.tsx:243
-#: src/app/pages/Galleries.tsx:423
+#: src/app/pages/CanonicalEntityDetail.tsx:511
+#: src/app/pages/CanonicalEntityDetail.tsx:520
+#: src/app/pages/CanonicalEntityDetail.tsx:1067
+#: src/app/pages/Galleries.tsx:207
+#: src/app/pages/Galleries.tsx:323
 #: src/app/pages/Search.tsx:46
 #: src/components/MobileMoreSheet.tsx:72
 #: src/components/PillNav.tsx:55
@@ -4688,11 +4688,11 @@ msgstr "تعذر جلب المعارض. راجع النشاط وحاول مرة 
 msgid "Galleries were not pulled. Review this provider's match and check Activity."
 msgstr "لم تجلب المعارض. راجع تطابق هذا المزود وتحقق من النشاط."
 
-#: src/app/pages/Galleries.tsx:238
+#: src/app/pages/Galleries.tsx:202
 msgid "Gallery"
 msgstr "المعرض"
 
-#: src/app/pages/Galleries.tsx:290
+#: src/app/pages/galleries/GalleryAdministration.tsx:61
 msgid "Gallery administration"
 msgstr "إدارة المعارض"
 
@@ -4704,7 +4704,7 @@ msgstr "ألبومات المعرض"
 msgid "Gallery cover"
 msgstr "غلاف المعرض"
 
-#: src/app/pages/Galleries.tsx:581
+#: src/app/pages/Galleries.tsx:489
 msgid "Gallery name"
 msgstr "اسم المعرض"
 
@@ -4720,7 +4720,7 @@ msgstr "مثلي الجنس"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:137
 #: src/app/pages/CanonicalEntities.tsx:560
-#: src/app/pages/CanonicalEntityDetail.tsx:378
+#: src/app/pages/CanonicalEntityDetail.tsx:385
 #: src/components/PerformerBodyFields.tsx:18
 msgid "Gender"
 msgstr "جنس"
@@ -4765,7 +4765,7 @@ msgstr "توليد أصول التصفح والمعاينة والتنقل ال�
 msgid "Generate automatic frame cover"
 msgstr "توليد غلاف تلقائي من إطار"
 
-#: src/app/pages/Images.tsx:310
+#: src/app/pages/Images.tsx:313
 msgid "Generate clip"
 msgstr "توليد مقطع"
 
@@ -4802,7 +4802,7 @@ msgstr "توليد وسائط المشهد"
 msgid "Generate scrubber"
 msgstr "توليد شريط التنقل"
 
-#: src/app/pages/Images.tsx:302
+#: src/app/pages/Images.tsx:305
 #: src/components/SceneGenerationPanel.tsx:520
 msgid "Generate thumbnail"
 msgstr "توليد صورة مصغرة"
@@ -4939,7 +4939,7 @@ msgstr "الشعر / العينان"
 msgid "Hair color"
 msgstr "لون الشعر"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:396
+#: src/app/pages/CanonicalEntityDetail.tsx:403
 msgid "Hair Color"
 msgstr "لون الشعر"
 
@@ -4986,8 +4986,8 @@ msgid "Heavy background work is held until the GPU recovers."
 msgstr "تنتظر مهام الخلفية الثقيلة حتى تتعافى وحدة معالجة الرسومات."
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:345
-#: src/app/pages/CanonicalEntityDetail.tsx:360
-#: src/app/pages/CanonicalEntityDetail.tsx:401
+#: src/app/pages/CanonicalEntityDetail.tsx:367
+#: src/app/pages/CanonicalEntityDetail.tsx:408
 #: src/components/SceneAdvancedGeneration.tsx:150
 msgid "Height"
 msgstr "ارتفاع"
@@ -5046,7 +5046,7 @@ msgstr "إخفاء مفتاح API أو رمز الوصول للقراءة من A
 msgid "Hide for now"
 msgstr "إخفاء مؤقتًا"
 
-#: src/app/pages/CanonicalScenes.tsx:581
+#: src/app/pages/CanonicalScenes.tsx:614
 msgid "Hide performer"
 msgstr "إخفاء المؤدي"
 
@@ -5054,11 +5054,11 @@ msgstr "إخفاء المؤدي"
 msgid "Hide sent reports"
 msgstr "إخفاء التقارير المرسلة"
 
-#: src/app/pages/CanonicalScenes.tsx:588
+#: src/app/pages/CanonicalScenes.tsx:621
 msgid "Hide studio"
 msgstr "إخفاء الاستوديو"
 
-#: src/app/pages/CanonicalScenes.tsx:595
+#: src/app/pages/CanonicalScenes.tsx:628
 msgid "Hide tag"
 msgstr "إخفاء العلامة"
 
@@ -5235,7 +5235,7 @@ msgid "images"
 msgstr "الصور"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:277
-#: src/app/pages/Images.tsx:147
+#: src/app/pages/Images.tsx:150
 #: src/app/pages/Search.tsx:45
 msgid "Images"
 msgstr "الصور"
@@ -5290,7 +5290,7 @@ msgstr "نتيجة الاستيراد غير متاحة. لم تسجل هذه ا
 msgid "Import scene covers"
 msgstr "استيراد أغلفة المشاهد"
 
-#: src/app/pages/Galleries.tsx:349
+#: src/app/pages/galleries/GalleryAdministration.tsx:118
 msgid "Import snapshot"
 msgstr "استيراد لقطة"
 
@@ -5426,8 +5426,8 @@ msgstr "جهاز تفاعلي"
 msgid "Interactive devices"
 msgstr "الأجهزة التفاعلية"
 
-#: src/app/pages/CanonicalScenes.tsx:384
-#: src/app/pages/CanonicalScenes.tsx:640
+#: src/app/pages/CanonicalScenes.tsx:417
+#: src/app/pages/CanonicalScenes.tsx:673
 msgid "Interactive only"
 msgstr "التفاعلية فقط"
 
@@ -5791,7 +5791,7 @@ msgstr "تُرك لوقت لاحق."
 msgid "Left out because they failed the server's checks: {0}"
 msgstr "استبعدت لأنها لم تجتز فحوص الخادم: {0}"
 
-#: src/app/pages/CanonicalScenes.tsx:725
+#: src/app/pages/CanonicalScenes.tsx:758
 msgid "Legacy Stash filters cannot be applied here. Choose the canonical performer, studio, or tag again."
 msgstr "لا يمكن تطبيق عوامل تصفية Stash القديمة هنا. اختر المؤدي أو الاستوديو أو العلامة المعتمدة مرة أخرى."
 
@@ -5799,7 +5799,7 @@ msgstr "لا يمكن تطبيق عوامل تصفية Stash القديمة هن
 msgid "Legacy Web server plugins"
 msgstr "إضافات خادم الويب القديمة"
 
-#: src/app/pages/CanonicalScenes.tsx:527
+#: src/app/pages/CanonicalScenes.tsx:560
 msgid "Length"
 msgstr "طول"
 
@@ -5826,9 +5826,9 @@ msgstr "تعذر تحميل المكتبات."
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:84
 #: src/app/pages/AdminPerformerReview.tsx:49
 #: src/app/pages/CanonicalEntities.tsx:477
-#: src/app/pages/CanonicalScenes.tsx:437
-#: src/app/pages/CanonicalScenes.tsx:440
-#: src/app/pages/Images.tsx:153
+#: src/app/pages/CanonicalScenes.tsx:470
+#: src/app/pages/CanonicalScenes.tsx:473
+#: src/app/pages/Images.tsx:156
 #: src/app/pages/Search.tsx:219
 msgid "Library"
 msgstr "المكتبة"
@@ -5892,7 +5892,7 @@ msgstr "مرتبط بـ {0}"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:93
 #: src/app/pages/admin/performerReview/reviewLabels.ts:131
-#: src/app/pages/CanonicalEntityDetail.tsx:965
+#: src/app/pages/CanonicalEntityDetail.tsx:972
 msgid "Links"
 msgstr "روابط"
 
@@ -5906,6 +5906,10 @@ msgstr "يربط بصفحة المزود الخاصة بالآخر"
 msgid "Lists"
 msgstr "القوائم"
 
+#: src/components/VirtualSceneGrid.tsx:291
+msgid "Load earlier scenes"
+msgstr ""
+
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:450
 msgid "Load members for split"
 msgstr "تحميل الأعضاء للتقسيم"
@@ -5914,10 +5918,10 @@ msgstr "تحميل الأعضاء للتقسيم"
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:361
 #: src/app/pages/admin/JobOperationsAdmin.tsx:332
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:722
-#: src/app/pages/CanonicalScenes.tsx:886
-#: src/app/pages/Galleries.tsx:501
-#: src/app/pages/Images.tsx:400
+#: src/app/pages/Galleries.tsx:409
+#: src/app/pages/Images.tsx:411
 #: src/app/pages/Search.tsx:460
+#: src/components/VirtualSceneGrid.tsx:315
 msgid "Load more"
 msgstr "تحميل المزيد"
 
@@ -5933,7 +5937,7 @@ msgstr "تحميل المزيد من الأدلة"
 msgid "Load more files"
 msgstr "تحميل المزيد من الملفات"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1095
+#: src/app/pages/CanonicalEntityDetail.tsx:1102
 msgid "Load more galleries"
 msgstr "تحميل المزيد من المعارض"
 
@@ -6026,12 +6030,12 @@ msgstr "جار تحميل حالة البصمات…"
 msgid "Loading folders..."
 msgstr "جار تحميل المجلدات..."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1067
-#: src/app/pages/Galleries.tsx:401
+#: src/app/pages/CanonicalEntityDetail.tsx:1074
+#: src/app/pages/Galleries.tsx:301
 msgid "Loading galleries…"
 msgstr "جار تحميل المعارض…"
 
-#: src/app/pages/Galleries.tsx:670
+#: src/app/pages/Galleries.tsx:578
 msgid "Loading gallery…"
 msgstr "جار تحميل المعرض…"
 
@@ -6039,7 +6043,7 @@ msgstr "جار تحميل المعرض…"
 msgid "Loading generated assets…"
 msgstr "جار تحميل الأصول المولدة…"
 
-#: src/app/pages/Images.tsx:342
+#: src/app/pages/Images.tsx:345
 msgid "Loading images…"
 msgstr "جار تحميل الصور…"
 
@@ -6058,9 +6062,9 @@ msgstr "جار تحميل التصنيفات..."
 msgid "Loading libraries…"
 msgstr "جار تحميل المكتبات…"
 
-#: src/app/pages/CanonicalScenes.tsx:399
-#: src/app/pages/Galleries.tsx:174
-#: src/app/pages/Images.tsx:132
+#: src/app/pages/CanonicalScenes.tsx:432
+#: src/app/pages/Galleries.tsx:138
+#: src/app/pages/Images.tsx:135
 msgid "Loading library…"
 msgstr "جار تحميل المكتبة…"
 
@@ -6160,11 +6164,11 @@ msgstr "جار تحميل سجل الفحص…"
 msgid "Loading scene…"
 msgstr "جار تحميل المشهد…"
 
-#: src/app/pages/CanonicalScenes.tsx:82
+#: src/app/pages/CanonicalScenes.tsx:76
 msgid "Loading scenes…"
 msgstr "جار تحميل المشاهد…"
 
-#: src/app/pages/Images.tsx:347
+#: src/app/pages/Images.tsx:350
 msgid "Loading selected image…"
 msgstr "جار تحميل الصورة المحددة…"
 
@@ -6220,16 +6224,14 @@ msgstr "تحميل..."
 #: src/app/pages/CanonicalEntities.tsx:95
 #: src/app/pages/CanonicalEntities.tsx:445
 #: src/app/pages/CanonicalEntities.tsx:809
-#: src/app/pages/CanonicalEntityDetail.tsx:1095
-#: src/app/pages/CanonicalEntityDetail.tsx:1141
-#: src/app/pages/CanonicalEntityDetail.tsx:1176
+#: src/app/pages/CanonicalEntityDetail.tsx:1102
+#: src/app/pages/CanonicalEntityDetail.tsx:1148
 #: src/app/pages/CanonicalPerformerEdit.tsx:61
-#: src/app/pages/CanonicalScenes.tsx:886
 #: src/app/pages/CanonicalStudioEdit.tsx:114
 #: src/app/pages/Favorites.tsx:488
 #: src/app/pages/Favorites.tsx:699
-#: src/app/pages/Galleries.tsx:501
-#: src/app/pages/Images.tsx:400
+#: src/app/pages/Galleries.tsx:409
+#: src/app/pages/Images.tsx:411
 #: src/app/pages/Search.tsx:460
 #: src/components/BackgroundTaskMonitor.tsx:382
 #: src/components/CatalogEntityMerge.tsx:127
@@ -6239,6 +6241,8 @@ msgstr "تحميل..."
 #: src/components/PrivateRoute.tsx:44
 #: src/components/RelatedSceneRecommendations.tsx:46
 #: src/components/RelatedScenesLoader.tsx:40
+#: src/components/VirtualSceneGrid.tsx:291
+#: src/components/VirtualSceneGrid.tsx:315
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:122
 #: src/modules/homepage/components/HomepageFeed.tsx:146
 #: src/modules/homepage/components/HomepageFeed.tsx:221
@@ -6405,11 +6409,11 @@ msgstr "جار التقاط لقطة الشاشة…"
 msgid "Male"
 msgstr "ذكر"
 
-#: src/app/pages/Galleries.tsx:277
+#: src/app/pages/Galleries.tsx:244
 msgid "Manage galleries"
 msgstr "إدارة المعارض"
 
-#: src/app/pages/Images.tsx:173
+#: src/app/pages/Images.tsx:176
 msgid "Manage images"
 msgstr "إدارة الصور"
 
@@ -6497,7 +6501,7 @@ msgid "Match threshold"
 msgstr "حد التطابق"
 
 #: src/app/pages/CanonicalEntities.tsx:612
-#: src/app/pages/CanonicalScenes.tsx:664
+#: src/app/pages/CanonicalScenes.tsx:697
 #: src/components/EntityMetadataRefresh.tsx:745
 #: src/components/EntityMetadataRefresh.tsx:1000
 #: src/components/EntityMetadataRefresh.tsx:1107
@@ -6549,7 +6553,7 @@ msgid "measurement failed (CPU)"
 msgstr "فشل القياس (CPU)"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:89
-#: src/app/pages/CanonicalEntityDetail.tsx:406
+#: src/app/pages/CanonicalEntityDetail.tsx:413
 msgid "Measurements"
 msgstr "القياسات"
 
@@ -6703,7 +6707,7 @@ msgstr "مزودو البيانات الوصفية"
 msgid "Metadata refresh"
 msgstr "تحديث البيانات الوصفية"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:788
+#: src/app/pages/CanonicalEntityDetail.tsx:795
 msgid "Metadata refresh could not be queued."
 msgstr "لا يمكن وضع تحديث بيانات التعريف في قائمة الانتظار."
 
@@ -6803,7 +6807,7 @@ msgstr "مزيد من التفاصيل"
 msgid "More from"
 msgstr "المزيد من"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1102
+#: src/app/pages/CanonicalEntityDetail.tsx:1109
 msgid "More galleries could not be loaded. Try again."
 msgstr "تعذر تحميل المزيد من المعارض. حاول مرة أخرى."
 
@@ -6922,7 +6926,7 @@ msgstr "مجموعتي"
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:61
 #: src/app/pages/CanonicalEntities.tsx:524
 #: src/app/pages/CanonicalPerformerEdit.tsx:142
-#: src/app/pages/Galleries.tsx:295
+#: src/app/pages/galleries/GalleryAdministration.tsx:66
 #: src/app/pages/Playlists.tsx:158
 #: src/app/pages/Search.tsx:295
 #: src/components/PerformerBodyFields.tsx:125
@@ -7088,7 +7092,7 @@ msgstr "المسار الجديد نسبة إلى المصدر"
 msgid "New This Week"
 msgstr "جديد هذا الأسبوع"
 
-#: src/app/pages/CanonicalScenes.tsx:508
+#: src/app/pages/CanonicalScenes.tsx:541
 msgid "Newest first"
 msgstr "الأحدث أولا"
 
@@ -7154,7 +7158,7 @@ msgstr "لا يوجد عمل في الخلفية في قائمة الانتظا�
 msgid "No blocked content yet."
 msgstr "لا يوجد محتوى محظور حتى الآن."
 
-#: src/app/pages/CanonicalScenes.tsx:743
+#: src/app/pages/CanonicalScenes.tsx:776
 msgid "No canonical scenes match this view."
 msgstr "لا توجد مشاهد معتمدة تطابق طريقة العرض هذه."
 
@@ -7223,8 +7227,8 @@ msgstr "لا توجد ملفات تطابق عامل التصفية هذا."
 msgid "No folders yet"
 msgstr "لا توجد مجلدات حتى الآن"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1078
-#: src/app/pages/Galleries.tsx:419
+#: src/app/pages/CanonicalEntityDetail.tsx:1085
+#: src/app/pages/Galleries.tsx:319
 msgid "No galleries yet"
 msgstr "لا توجد معارض بعد"
 
@@ -7414,7 +7418,7 @@ msgstr "لا توجد مهام إضافات حديثة."
 msgid "No related recommendations are available yet."
 msgstr "لا توجد توصيات ذات صلة متاحة بعد."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1182
+#: src/app/pages/CanonicalEntityDetail.tsx:1194
 msgid "No related scenes are available."
 msgstr "لا توجد مشاهد ذات صلة متاحة."
 
@@ -7438,7 +7442,7 @@ msgstr "لا توجد نتائج لـ \"{query}\""
 msgid "No scans yet."
 msgstr "لا توجد عمليات فحص بعد."
 
-#: src/app/pages/CanonicalScenes.tsx:824
+#: src/app/pages/CanonicalScenes.tsx:857
 msgid "No scene metadata providers are enabled."
 msgstr "لا يوجد مزود بيانات وصفية للمشاهد مفعل."
 
@@ -7474,7 +7478,7 @@ msgstr "لا تتوفر صورة مربعة ولا شارة مقتطعة."
 msgid "No starred messages yet"
 msgstr "لا توجد رسائل مميزة بنجمة حتى الآن"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1003
+#: src/app/pages/CanonicalEntityDetail.tsx:1010
 msgid "No studios found"
 msgstr "لم يتم العثور على استوديوهات"
 
@@ -7575,7 +7579,7 @@ msgstr "لم يحسب بعد. يعمل الحساب الأول في الخلفي
 msgid "Not configured"
 msgstr "غير مهيأ"
 
-#: src/app/pages/CanonicalScenes.tsx:676
+#: src/app/pages/CanonicalScenes.tsx:709
 msgid "Not fingerprinted"
 msgstr "بدون بصمة"
 
@@ -7696,7 +7700,7 @@ msgstr "old/prefix=new/prefix"
 msgid "Oldest due"
 msgstr "الأقدم استحقاقا"
 
-#: src/app/pages/CanonicalScenes.tsx:509
+#: src/app/pages/CanonicalScenes.tsx:542
 msgid "Oldest first"
 msgstr "الأقدم أولا"
 
@@ -7737,11 +7741,11 @@ msgstr "سجل واحد، عدة مؤدين في StashDB"
 msgid "Only filesystem locations can be scanned."
 msgstr "يمكن فحص مواقع نظام الملفات فقط."
 
-#: src/app/pages/CanonicalScenes.tsx:793
+#: src/app/pages/CanonicalScenes.tsx:826
 msgid "Only selected, loaded scenes are submitted."
 msgstr "ترسل المشاهد المحددة والمحملة فقط."
 
-#: src/app/pages/CanonicalScenes.tsx:792
+#: src/app/pages/CanonicalScenes.tsx:825
 msgid "Only selected, loaded scenes are submitted. Metadata refreshes after fingerprinting succeeds."
 msgstr "ترسل المشاهد المحددة والمحملة فقط. تحدث البيانات الوصفية بعد نجاح إنشاء البصمة."
 
@@ -7752,7 +7756,7 @@ msgstr ""
 #. placeholder {0}: active.target.name
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
-#: src/app/pages/Galleries.tsx:453
+#: src/app/pages/Galleries.tsx:353
 #: src/components/CanonicalSceneCard.tsx:269
 #: src/components/CatalogImageGrid.tsx:168
 #: src/components/ExternalPlaybackActions.tsx:140
@@ -7856,11 +7860,11 @@ msgstr "تعذر تحميل الخيارات."
 msgid "Or use the Jellyfin app with:"
 msgstr "أو استخدم تطبيق Jellyfin مع:"
 
-#: src/app/pages/Galleries.tsx:304
+#: src/app/pages/galleries/GalleryAdministration.tsx:75
 msgid "Ordered image IDs"
 msgstr "معرفات الصور مرتبة"
 
-#: src/app/pages/Galleries.tsx:626
+#: src/app/pages/Galleries.tsx:534
 msgid "Ordered items (JSON)"
 msgstr "العناصر مرتبة (JSON)"
 
@@ -7921,7 +7925,7 @@ msgstr "مهلة الطلبات الصادرة"
 msgid "Outdated"
 msgstr "قديم"
 
-#: src/app/pages/CanonicalScenes.tsx:539
+#: src/app/pages/CanonicalScenes.tsx:572
 msgid "Over 2 hours"
 msgstr "أكثر من ساعتين"
 
@@ -7961,7 +7965,7 @@ msgstr "الشركات الأم فقط"
 msgid "Parent studio"
 msgstr "الاستوديو الأصلي"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:859
+#: src/app/pages/CanonicalEntityDetail.tsx:866
 msgid "Parent Studio"
 msgstr "الاستوديو الأصلي"
 
@@ -8102,7 +8106,7 @@ msgstr "متوقف مؤقتا حتى <0>{until}</0>. طلبت الخدمة من 
 msgid "Pending"
 msgstr "معلق"
 
-#: src/app/pages/CanonicalScenes.tsx:543
+#: src/app/pages/CanonicalScenes.tsx:576
 msgid "People and tags"
 msgstr "الأشخاص والعلامات"
 
@@ -8137,9 +8141,9 @@ msgstr "البصمة الإدراكية"
 msgid "Performance"
 msgstr "أداء"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:456
-#: src/app/pages/CanonicalScenes.tsx:339
-#: src/app/pages/CanonicalScenes.tsx:546
+#: src/app/pages/CanonicalEntityDetail.tsx:463
+#: src/app/pages/CanonicalScenes.tsx:372
+#: src/app/pages/CanonicalScenes.tsx:579
 #: src/components/CatalogEntityEditDialog.tsx:36
 msgid "Performer"
 msgstr "المؤدي"
@@ -8161,7 +8165,7 @@ msgstr "معرف المؤدي للمجموعة"
 msgid "Performer portrait"
 msgstr "الصورة الشخصية للمؤدي"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:536
+#: src/app/pages/CanonicalEntityDetail.tsx:543
 msgid "Performer sections"
 msgstr "أقسام المؤدي"
 
@@ -8235,7 +8239,7 @@ msgstr "لا تزال معالجة الصور قيد التشغيل. راجع ا
 msgid "Picked for You"
 msgstr "مختارة لك"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:415
+#: src/app/pages/CanonicalEntityDetail.tsx:422
 #: src/components/PerformerBodyFields.tsx:50
 msgid "Piercings"
 msgstr "الثقب"
@@ -8469,7 +8473,7 @@ msgstr "الإضافات"
 msgid "Plugins add optional features to Velvet. Recommended plugins are selected except User data, which always starts off. Nothing is installed until you confirm."
 msgstr "تضيف الإضافات ميزات اختيارية إلى Velvet. الإضافات الموصى بها محددة، باستثناء بيانات المستخدم التي تبدأ دائما متوقفة. لا يثبت شيء حتى تؤكد."
 
-#: src/app/pages/Galleries.tsx:325
+#: src/app/pages/galleries/GalleryAdministration.tsx:94
 msgid "Portable image and gallery snapshot"
 msgstr "لقطة محمولة للصور والمعارض"
 
@@ -8721,7 +8725,7 @@ msgid "Provider images were imported, but artwork generation could not be queued
 msgstr "تم استيراد صور المزود، لكن تعذرت إضافة توليد العمل الفني إلى قائمة الانتظار."
 
 #: src/app/pages/CanonicalEntities.tsx:605
-#: src/app/pages/CanonicalScenes.tsx:657
+#: src/app/pages/CanonicalScenes.tsx:690
 msgid "Provider match"
 msgstr "مطابقة المزود"
 
@@ -8778,12 +8782,12 @@ msgid "Queued"
 msgstr "في قائمة الانتظار"
 
 #. placeholder {0}: result.queued
-#: src/app/pages/CanonicalEntityDetail.tsx:777
+#: src/app/pages/CanonicalEntityDetail.tsx:784
 msgid "Queued {0} metadata refreshes for this performer and their scenes."
 msgstr "أضيفت تحديثات بيانات وصفية إلى قائمة الانتظار لهذا المؤدي ومشاهده: {0}."
 
 #. placeholder {0}: result.queued
-#: src/app/pages/CanonicalEntityDetail.tsx:780
+#: src/app/pages/CanonicalEntityDetail.tsx:787
 msgid "Queued {0} metadata refreshes for this studio and its scenes."
 msgstr "تمت إضافة {0} من عمليات تحديث البيانات الوصفية لهذا الاستوديو ومشاهده إلى قائمة الانتظار."
 
@@ -8825,9 +8829,9 @@ msgstr "يضع فيديو التنقل في مساره في الخلفية؛ و�
 msgid "Queuing search…"
 msgstr "جار وضع البحث في قائمة الانتظار…"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:752
-#: src/app/pages/CanonicalScenes.tsx:775
-#: src/app/pages/CanonicalScenes.tsx:786
+#: src/app/pages/CanonicalEntityDetail.tsx:759
+#: src/app/pages/CanonicalScenes.tsx:808
+#: src/app/pages/CanonicalScenes.tsx:819
 msgid "Queuing…"
 msgstr "جار الإضافة إلى قائمة الانتظار…"
 
@@ -8949,7 +8953,7 @@ msgstr "إعادة التوسيط"
 msgid "Recenter view"
 msgstr "إعادة توسيط العرض"
 
-#: src/app/pages/CanonicalScenes.tsx:495
+#: src/app/pages/CanonicalScenes.tsx:528
 msgid "Recently added"
 msgstr "المضاف مؤخرا"
 
@@ -8957,7 +8961,7 @@ msgstr "المضاف مؤخرا"
 msgid "Recently Released"
 msgstr "صدر مؤخرا"
 
-#: src/app/pages/CanonicalScenes.tsx:496
+#: src/app/pages/CanonicalScenes.tsx:529
 msgid "Recently updated"
 msgstr "المحدث مؤخرا"
 
@@ -8985,7 +8989,7 @@ msgid "Recommendations could not be loaded."
 msgstr "تعذر تحميل التوصيات."
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:248
-#: src/app/pages/CanonicalEntityDetail.tsx:515
+#: src/app/pages/CanonicalEntityDetail.tsx:522
 #: src/components/FeedReasonChip.tsx:22
 #: src/components/PerformerRecommendations.tsx:74
 msgid "Recommended"
@@ -9051,13 +9055,13 @@ msgstr "تعذر إكمال التحديث. راجع النشاط قبل إعا�
 msgid "Refresh finished."
 msgstr "اكتمل التحديث."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:793
-#: src/app/pages/CanonicalScenes.tsx:787
+#: src/app/pages/CanonicalEntityDetail.tsx:800
+#: src/app/pages/CanonicalScenes.tsx:820
 #: src/components/EntityMetadataRefresh.tsx:1340
 msgid "Refresh metadata"
 msgstr "تحديث البيانات الوصفية"
 
-#: src/app/pages/CanonicalScenes.tsx:838
+#: src/app/pages/CanonicalScenes.tsx:871
 msgid "Refresh results"
 msgstr "تحديث النتائج"
 
@@ -9152,8 +9156,8 @@ msgstr "العلامات الزمنية المرتبطة"
 msgid "Related scenes"
 msgstr "المشاهد المرتبطة"
 
-#: src/app/pages/Galleries.tsx:607
-#: src/app/pages/Images.tsx:288
+#: src/app/pages/Galleries.tsx:515
+#: src/app/pages/Images.tsx:291
 msgid "Relationship IDs"
 msgstr "معرفات العلاقات"
 
@@ -9266,15 +9270,15 @@ msgstr "إزالة المعرف الخارجي {0}"
 msgid "Remove field"
 msgstr "إزالة الحقل"
 
-#: src/app/pages/CanonicalScenes.tsx:699
+#: src/app/pages/CanonicalScenes.tsx:732
 msgid "Remove filter: {label}"
 msgstr "إزالة عامل التصفية: {label}"
 
-#: src/app/pages/CanonicalScenes.tsx:699
+#: src/app/pages/CanonicalScenes.tsx:732
 msgid "Remove filter: {typeLabel} {label}"
 msgstr "إزالة عامل التصفية: {typeLabel} {label}"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:732
+#: src/app/pages/CanonicalEntityDetail.tsx:739
 #: src/components/CanonicalSceneCard.tsx:357
 msgid "Remove from collection"
 msgstr "إزالة من المجموعة"
@@ -9287,7 +9291,7 @@ msgstr "إزالة من «مواصلة المشاهدة»"
 msgid "Remove scene from list"
 msgstr "إزالة المشهد من القائمة"
 
-#: src/app/pages/Images.tsx:325
+#: src/app/pages/Images.tsx:328
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "هل تريد إزالة هذه الصورة من معارضها وحذف سجلها في الكتالوج فقط؟ يحتفظ بالملف الفعلي."
 
@@ -9390,7 +9394,7 @@ msgstr "جار الطلب…"
 msgid "Requests"
 msgstr "الطلبات"
 
-#: src/app/pages/CanonicalScenes.tsx:799
+#: src/app/pages/CanonicalScenes.tsx:832
 msgid "Requests could not be queued. Try again."
 msgstr "تعذر وضع الطلبات في قائمة الانتظار. حاول مرة أخرى."
 
@@ -9489,7 +9493,7 @@ msgid "Result type"
 msgstr "نوع النتيجة"
 
 #: src/app/pages/CanonicalEntities.tsx:663
-#: src/app/pages/CanonicalScenes.tsx:722
+#: src/app/pages/CanonicalScenes.tsx:755
 msgid "Results for “{query}”"
 msgstr "نتائج \"{query}\""
 
@@ -9544,7 +9548,7 @@ msgstr "سير عمل Stash المتوقفة"
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
 #: src/app/pages/CanonicalSceneDetail.tsx:1413
-#: src/app/pages/CanonicalScenes.tsx:736
+#: src/app/pages/CanonicalScenes.tsx:769
 #: src/components/CanonicalPlaybackPlayer.tsx:317
 #: src/components/CanonicalPlaybackPlayer.tsx:337
 #: src/components/CanonicalPlaybackPlayer.tsx:358
@@ -9831,7 +9835,7 @@ msgstr "حفظ المقطع"
 msgid "Save details"
 msgstr "حفظ التفاصيل"
 
-#: src/app/pages/Galleries.tsx:642
+#: src/app/pages/Galleries.tsx:550
 msgid "Save gallery"
 msgstr "حفظ المعرض"
 
@@ -9872,8 +9876,8 @@ msgstr "احفظ المشاهد أثناء التصفح وستظهر هنا."
 msgid "Save search"
 msgstr "حفظ البحث"
 
-#: src/app/pages/Galleries.tsx:388
-#: src/app/pages/Images.tsx:265
+#: src/app/pages/Galleries.tsx:288
+#: src/app/pages/Images.tsx:268
 msgid "Save selected"
 msgstr "حفظ المحدد"
 
@@ -9893,7 +9897,7 @@ msgstr "احفظ تفاصيل تسجيل الدخول هذه"
 msgid "Save this range as a clip"
 msgstr "حفظ هذا النطاق كمقطع"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:732
+#: src/app/pages/CanonicalEntityDetail.tsx:739
 #: src/components/CanonicalSceneCard.tsx:357
 msgid "Save to collection"
 msgstr "حفظ في المجموعة"
@@ -10062,12 +10066,13 @@ msgid "scenes"
 msgstr "مشاهد"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:97
-#: src/app/pages/CanonicalEntityDetail.tsx:502
-#: src/app/pages/CanonicalEntityDetail.tsx:511
-#: src/app/pages/CanonicalEntityDetail.tsx:1012
-#: src/app/pages/CanonicalEntityDetail.tsx:1040
-#: src/app/pages/CanonicalEntityDetail.tsx:1138
-#: src/app/pages/CanonicalScenes.tsx:418
+#: src/app/pages/CanonicalEntityDetail.tsx:509
+#: src/app/pages/CanonicalEntityDetail.tsx:518
+#: src/app/pages/CanonicalEntityDetail.tsx:1019
+#: src/app/pages/CanonicalEntityDetail.tsx:1047
+#: src/app/pages/CanonicalEntityDetail.tsx:1145
+#: src/app/pages/CanonicalScenes.tsx:451
+#: src/app/pages/CanonicalScenes.tsx:883
 #: src/app/pages/Favorites.tsx:73
 #: src/app/pages/Favorites.tsx:514
 #: src/app/pages/Search.tsx:44
@@ -10079,7 +10084,7 @@ msgstr "مشاهد"
 msgid "Scenes"
 msgstr "مشاهد"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1144
+#: src/app/pages/CanonicalEntityDetail.tsx:1151
 msgid "Scenes could not be loaded."
 msgstr "تعذر تحميل المشاهد."
 
@@ -10121,7 +10126,7 @@ msgid "Scrubbers"
 msgstr "أشرطة التنقل"
 
 #: src/app/pages/CanonicalEntities.tsx:508
-#: src/app/pages/CanonicalScenes.tsx:480
+#: src/app/pages/CanonicalScenes.tsx:513
 #: src/app/pages/Search.tsx:215
 #: src/app/pages/Search.tsx:255
 #: src/components/CatalogEntityMerge.tsx:112
@@ -10363,15 +10368,15 @@ msgstr "توليد خريطة شريط التنقل"
 msgid "Seen"
 msgstr "تمت المشاهدة"
 
-#: src/app/pages/CanonicalScenes.tsx:862
+#: src/app/pages/CanonicalScenes.tsx:274
 msgid "Select"
 msgstr "تحديد"
 
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalScenes.tsx:851
-#: src/app/pages/Galleries.tsx:436
+#: src/app/pages/CanonicalScenes.tsx:263
+#: src/app/pages/Galleries.tsx:336
 #: src/components/CatalogImageGrid.tsx:156
 msgid "Select {0}"
 msgstr "تحديد {0}"
@@ -10424,15 +10429,15 @@ msgstr "حدد كل إضافة مرة واحدة فقط، ثم أكد مرة أ�
 msgid "Select existing asset"
 msgstr "تحديد أصل موجود"
 
-#: src/app/pages/Galleries.tsx:268
+#: src/app/pages/Galleries.tsx:232
 msgid "Select galleries"
 msgstr "تحديد المعارض"
 
-#: src/app/pages/CanonicalScenes.tsx:762
+#: src/app/pages/CanonicalScenes.tsx:795
 msgid "Select loaded scenes"
 msgstr "تحديد المشاهد المحملة"
 
-#: src/app/pages/Images.tsx:91
+#: src/app/pages/Images.tsx:94
 msgid "Select one image first."
 msgstr "حدد صورة واحدة أولا."
 
@@ -10452,7 +10457,7 @@ msgstr "الملفات المحددة"
 msgid "Selected identity"
 msgstr "الهوية المحددة"
 
-#: src/app/pages/Images.tsx:356
+#: src/app/pages/Images.tsx:359
 msgid "Selected image"
 msgstr "الصورة المحددة"
 
@@ -10694,7 +10699,7 @@ msgstr "إظهار مفتاح API"
 msgid "Show API Key or API Read Access Token"
 msgstr "إظهار مفتاح API أو رمز الوصول للقراءة من API"
 
-#: src/app/pages/Galleries.tsx:250
+#: src/app/pages/Galleries.tsx:214
 msgid "Show every gallery"
 msgstr "إظهار كل المعارض"
 
@@ -10726,7 +10731,7 @@ msgstr "عرض المزيد"
 msgid "Show shorter description"
 msgstr "عرض وصف أقصر"
 
-#: src/app/pages/CanonicalScenes.tsx:651
+#: src/app/pages/CanonicalScenes.tsx:684
 msgid "Show viewed"
 msgstr "إظهار ما تمت مشاهدته"
 
@@ -10736,7 +10741,7 @@ msgstr "عرض المشاهد التي تمت مشاهدتها"
 
 #. placeholder {0}: galleries.length
 #. placeholder {1}: collection.total
-#: src/app/pages/Galleries.tsx:494
+#: src/app/pages/Galleries.tsx:402
 msgid "Showing {0} of {1} galleries"
 msgstr "عرض {0} من أصل {1} من المعارض"
 
@@ -10857,7 +10862,7 @@ msgstr "تعذر حفظ بعض التغييرات. ما زالت تعديلات�
 msgid "Some images could not be pulled. Check Activity and try again."
 msgstr "تعذر جلب بعض الصور. راجع النشاط وحاول مرة أخرى."
 
-#: src/app/pages/CanonicalScenes.tsx:825
+#: src/app/pages/CanonicalScenes.tsx:858
 msgid "Some metadata providers could not be queued. Retry the selected scenes."
 msgstr "تعذر وضع بعض مزودي البيانات الوصفية في قائمة الانتظار. أعد المحاولة للمشاهد المحددة."
 
@@ -10891,7 +10896,7 @@ msgid "Sort"
 msgstr "الترتيب"
 
 #: src/app/pages/CanonicalEntities.tsx:518
-#: src/app/pages/CanonicalScenes.tsx:489
+#: src/app/pages/CanonicalScenes.tsx:522
 msgid "Sort by"
 msgstr "الترتيب حسب"
 
@@ -11191,7 +11196,7 @@ msgstr "إيقاف متابعة {0}"
 #. placeholder {0}: entity.name
 #. placeholder {0}: tagName(id)
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:246
-#: src/app/pages/CanonicalScenes.tsx:612
+#: src/app/pages/CanonicalScenes.tsx:645
 msgid "Stop hiding {0}"
 msgstr "إيقاف إخفاء {0}"
 
@@ -11234,9 +11239,9 @@ msgstr "مغاير الجنس"
 msgid "Stroke"
 msgstr "الدفع"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:456
-#: src/app/pages/CanonicalScenes.tsx:340
-#: src/app/pages/CanonicalScenes.tsx:556
+#: src/app/pages/CanonicalEntityDetail.tsx:463
+#: src/app/pages/CanonicalScenes.tsx:373
+#: src/app/pages/CanonicalScenes.tsx:589
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -11270,7 +11275,7 @@ msgstr "شعار الاستوديو"
 msgid "Studio mark"
 msgstr "أيقونة الاستوديو"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:536
+#: src/app/pages/CanonicalEntityDetail.tsx:543
 msgid "Studio sections"
 msgstr "أقسام الاستوديو"
 
@@ -11293,10 +11298,10 @@ msgstr "استوديوهات"
 msgid "Studios"
 msgstr "استوديوهات"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:507
-#: src/app/pages/CanonicalEntityDetail.tsx:696
-#: src/app/pages/CanonicalEntityDetail.tsx:917
-#: src/app/pages/CanonicalEntityDetail.tsx:999
+#: src/app/pages/CanonicalEntityDetail.tsx:514
+#: src/app/pages/CanonicalEntityDetail.tsx:703
+#: src/app/pages/CanonicalEntityDetail.tsx:924
+#: src/app/pages/CanonicalEntityDetail.tsx:1006
 msgid "Sub-Studios"
 msgstr "استوديوهات فرعية"
 
@@ -11373,8 +11378,8 @@ msgstr "فحص الوسائط الاصطناعية"
 msgid "System default"
 msgstr "الافتراضي للنظام"
 
-#: src/app/pages/CanonicalScenes.tsx:341
-#: src/app/pages/CanonicalScenes.tsx:566
+#: src/app/pages/CanonicalScenes.tsx:374
+#: src/app/pages/CanonicalScenes.tsx:599
 msgid "Tag"
 msgstr "علامة"
 
@@ -11420,7 +11425,7 @@ msgstr "مهام"
 msgid "Tasks"
 msgstr "المهام"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:410
+#: src/app/pages/CanonicalEntityDetail.tsx:417
 #: src/components/PerformerBodyFields.tsx:48
 msgid "Tattoos"
 msgstr "الوشم"
@@ -11483,7 +11488,7 @@ msgid "The authentication service may be temporarily unavailable. Try again when
 msgstr "قد تكون خدمة المصادقة غير متاحة مؤقتا. حاول مرة أخرى عندما تصبح جاهزة."
 
 #: src/app/pages/CanonicalEntities.tsx:667
-#: src/app/pages/CanonicalScenes.tsx:731
+#: src/app/pages/CanonicalScenes.tsx:764
 #: src/app/pages/CanonicalStudioEdit.tsx:120
 #: src/components/CatalogEntityMerge.tsx:131
 msgid "The catalog could not be loaded."
@@ -11626,7 +11631,7 @@ msgid "The library could not be deleted."
 msgstr "تعذر حذف المكتبة."
 
 #: src/app/pages/CanonicalEntities.tsx:451
-#: src/app/pages/CanonicalScenes.tsx:406
+#: src/app/pages/CanonicalScenes.tsx:439
 msgid "The library could not be loaded."
 msgstr "تعذر تحميل المكتبة."
 
@@ -11879,15 +11884,15 @@ msgstr "تعذر وضع البحث في قائمة الانتظار. حاول م
 msgid "The search could not be saved. Try again."
 msgstr "تعذر حفظ البحث. حاول مرة أخرى."
 
-#: src/app/pages/Images.tsx:352
+#: src/app/pages/Images.tsx:355
 msgid "The selected image is unavailable."
 msgstr "الصورة المحددة غير متاحة."
 
-#: src/app/pages/Galleries.tsx:369
+#: src/app/pages/Galleries.tsx:269
 msgid "The server accepts at most 100 galleries in one bulk edit."
 msgstr "يقبل الخادم 100 معرض كحد أقصى في عملية تحرير جماعية واحدة."
 
-#: src/app/pages/Images.tsx:224
+#: src/app/pages/Images.tsx:227
 msgid "The server accepts at most 100 images in one bulk edit."
 msgstr "يقبل الخادم 100 صورة كحد أقصى في عملية تحرير جماعية واحدة."
 
@@ -12030,11 +12035,11 @@ msgstr "لا يستطيع هذا المتصفح التقاط لقطة شاشة �
 msgid "This card changed since it was shown. Review it again."
 msgstr "تغيّرت هذه البطاقة منذ عرضها. راجعها مرة أخرى."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:295
+#: src/app/pages/CanonicalEntityDetail.tsx:301
 msgid "This catalog identity could not be loaded."
 msgstr "تعذر تحميل هوية الكتالوج هذه."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:304
+#: src/app/pages/CanonicalEntityDetail.tsx:310
 msgid "This catalog identity has a different type."
 msgstr "هوية الكتالوج هذه من نوع مختلف."
 
@@ -12074,7 +12079,7 @@ msgstr "ما زالت هذه المكتبة تحتوي على {locations} و{sce
 msgid "This mark was cut automatically from the studio's logo."
 msgstr "اقتطعت هذه الأيقونة تلقائيا من شعار الاستوديو."
 
-#: src/app/pages/CanonicalScenes.tsx:522
+#: src/app/pages/CanonicalScenes.tsx:555
 msgid "This month"
 msgstr "هذا الشهر"
 
@@ -12112,7 +12117,7 @@ msgstr "تعذر تحميل هذا المؤدي."
 msgid "This performer no longer exists."
 msgstr "لم يعد هذا المؤدي موجودا."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:776
+#: src/app/pages/CanonicalEntityDetail.tsx:783
 msgid "This performer's metadata refresh is already queued."
 msgstr "تحديث البيانات الوصفية لهذا المؤدي في قائمة الانتظار بالفعل."
 
@@ -12214,7 +12219,7 @@ msgstr "لم يعد هذا المصدر موجودا. حدث القائمة."
 msgid "This stops recovery of the unfinished invocation. Existing plugin data and broker changes are kept, and some work may be incomplete. The plugin stays disabled. Enabling it later can retry queued work."
 msgstr "يوقف هذا استرداد الاستدعاء غير المكتمل. تحفظ بيانات الإضافة الحالية وتغييرات الوسطاء، وقد يبقى بعض العمل غير مكتمل. تبقى الإضافة معطلة. تفعيلها لاحقا قد يعيد محاولة العمل الموجود في قائمة الانتظار."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:779
+#: src/app/pages/CanonicalEntityDetail.tsx:786
 msgid "This studio's metadata refresh is already queued."
 msgstr "تم وضع تحديث البيانات التعريفية لهذا الاستوديو في قائمة الانتظار بالفعل."
 
@@ -12239,11 +12244,11 @@ msgstr ""
 msgid "This view could not be saved in this browser."
 msgstr "تعذر حفظ طريقة العرض هذه في هذا المتصفح."
 
-#: src/app/pages/CanonicalScenes.tsx:521
+#: src/app/pages/CanonicalScenes.tsx:554
 msgid "This week"
 msgstr "هذا الأسبوع"
 
-#: src/app/pages/CanonicalScenes.tsx:523
+#: src/app/pages/CanonicalScenes.tsx:556
 msgid "This year"
 msgstr "هذا العام"
 
@@ -12306,7 +12311,7 @@ msgstr "مربع"
 msgid "Time"
 msgstr "الوقت"
 
-#: src/app/pages/CanonicalScenes.tsx:513
+#: src/app/pages/CanonicalScenes.tsx:546
 msgid "Time period"
 msgstr "الفترة الزمنية"
 
@@ -12327,9 +12332,9 @@ msgstr "الطابع الزمني (مللي ثانية)"
 msgid "Timestamps refreshed"
 msgstr "تم تحديث الطوابع الزمنية"
 
-#: src/app/pages/CanonicalScenes.tsx:497
-#: src/app/pages/Images.tsx:190
-#: src/app/pages/Images.tsx:231
+#: src/app/pages/CanonicalScenes.tsx:530
+#: src/app/pages/Images.tsx:193
+#: src/app/pages/Images.tsx:234
 #: src/components/LocalMetadataImport.tsx:36
 #: src/components/SceneEditDialog.tsx:350
 msgid "Title"
@@ -12355,7 +12360,7 @@ msgstr "إعدادات API في TMDB (يفتح في علامة تبويب جدي
 msgid "to me"
 msgstr "لي"
 
-#: src/app/pages/CanonicalScenes.tsx:520
+#: src/app/pages/CanonicalScenes.tsx:553
 msgid "Today"
 msgstr "اليوم"
 
@@ -12364,7 +12369,7 @@ msgid "Toggle easter eggs"
 msgstr "تبديل المفاجآت المخفية"
 
 #. placeholder {0}: gallery.name
-#: src/app/pages/Galleries.tsx:453
+#: src/app/pages/Galleries.tsx:353
 msgid "Toggle selection for {0}"
 msgstr "تبديل تحديد {0}"
 
@@ -12471,12 +12476,12 @@ msgstr "جرب بحثا مختلفا."
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:132
 #: src/app/pages/CanonicalEntities.tsx:453
 #: src/app/pages/CanonicalEntities.tsx:669
-#: src/app/pages/CanonicalEntityDetail.tsx:1075
-#: src/app/pages/CanonicalEntityDetail.tsx:1149
-#: src/app/pages/Galleries.tsx:412
-#: src/app/pages/Galleries.tsx:681
+#: src/app/pages/CanonicalEntityDetail.tsx:1082
+#: src/app/pages/CanonicalEntityDetail.tsx:1156
+#: src/app/pages/Galleries.tsx:312
+#: src/app/pages/Galleries.tsx:589
 #: src/app/pages/Homepage.tsx:241
-#: src/app/pages/Images.tsx:372
+#: src/app/pages/Images.tsx:375
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
 #: src/components/EntityMergeReviews.tsx:117
@@ -12502,7 +12507,7 @@ msgstr "جرب بحثا مختلفا."
 msgid "Try again"
 msgstr "حاول مرة أخرى"
 
-#: src/app/pages/CanonicalScenes.tsx:408
+#: src/app/pages/CanonicalScenes.tsx:441
 #: src/components/LoadErrorState.tsx:36
 msgid "Try Again"
 msgstr "حاول مرة أخرى"
@@ -12539,7 +12544,7 @@ msgstr "غير متاح"
 msgid "Unbind"
 msgstr "إلغاء الربط"
 
-#: src/app/pages/CanonicalScenes.tsx:534
+#: src/app/pages/CanonicalScenes.tsx:567
 msgid "Under 10 minutes"
 msgstr "أقل من 10 دقائق"
 
@@ -12612,7 +12617,7 @@ msgid "Unknown tag"
 msgstr "علامة غير معروفة"
 
 #: src/app/pages/CanonicalEntities.tsx:613
-#: src/app/pages/CanonicalScenes.tsx:665
+#: src/app/pages/CanonicalScenes.tsx:698
 #: src/components/CanonicalSceneCard.tsx:323
 msgid "Unmatched"
 msgstr "غير متطابق"
@@ -13045,7 +13050,7 @@ msgstr "عرض"
 msgid "View {0}, ID {id}"
 msgstr "عرض {0}، المعرف {id}"
 
-#: src/app/pages/CanonicalScenes.tsx:818
+#: src/app/pages/CanonicalScenes.tsx:851
 #: src/components/EntityMetadataRefresh.tsx:1137
 msgid "View Activity"
 msgstr "عرض النشاط"
@@ -13445,7 +13450,7 @@ msgid "YYYY, YYYY-MM or YYYY-MM-DD"
 msgstr "YYYY أو YYYY-MM أو YYYY-MM-DD"
 
 #: src/app/pages/CanonicalEntities.tsx:540
-#: src/app/pages/CanonicalScenes.tsx:508
+#: src/app/pages/CanonicalScenes.tsx:541
 msgid "Z → A"
 msgstr "Z → A"
 

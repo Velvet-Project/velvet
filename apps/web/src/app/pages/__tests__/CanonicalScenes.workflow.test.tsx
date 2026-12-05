@@ -1853,6 +1853,8 @@ describe('canonical scene workflow', () => {
               { status: 202 }
             );
           }
+          // The next page stays unloaded: the grid asks for it, as these few scenes fit on screen.
+          if (path.includes('cursor=unloaded-page')) return new Promise<Response>(() => {});
           const response = await browseFetch(input, init);
           if (path.includes('/scenes?')) {
             const page = await response.json();
@@ -1893,7 +1895,12 @@ describe('canonical scene workflow', () => {
           failFirst
         );
         expect(screen.getByRole('checkbox', { name: 'Select Second scene' })).not.toBeChecked();
-        expect(sceneRequests(fetchMock).some((path) => path.includes('cursor='))).toBe(false);
+        // Submitting pages nothing of its own: the only paged reads are the grid's next page.
+        expect(
+          sceneRequests(fetchMock)
+            .filter((path) => path.includes('cursor='))
+            .every((path) => path.includes('cursor=unloaded-page'))
+        ).toBe(true);
         if (failFirst)
           expect(screen.getByRole('alert')).toHaveTextContent(
             '1 request could not be queued. Retry the selected scenes.'
@@ -1957,6 +1964,8 @@ describe('canonical scene workflow', () => {
               return Response.json({ error: { code: 'provider_unavailable' } }, { status: 503 });
             return Response.json({ id: `job-${runs.length}`, status: 'queued' }, { status: 202 });
           }
+          // The next page stays unloaded: the grid asks for it, as these few scenes fit on screen.
+          if (path.includes('cursor=unloaded-page')) return new Promise<Response>(() => {});
           const response = await browseFetch(input, init);
           if (path.includes('/scenes?')) {
             const page = await response.json();
@@ -2001,7 +2010,12 @@ describe('canonical scene workflow', () => {
           failFirst
         );
         expect(screen.getByRole('checkbox', { name: 'Select Second scene' })).not.toBeChecked();
-        expect(sceneRequests(fetchMock).some((path) => path.includes('cursor='))).toBe(false);
+        // Submitting pages nothing of its own: the only paged reads are the grid's next page.
+        expect(
+          sceneRequests(fetchMock)
+            .filter((path) => path.includes('cursor='))
+            .every((path) => path.includes('cursor=unloaded-page'))
+        ).toBe(true);
         if (failFirst) {
           expect(screen.getByRole('alert')).toHaveTextContent(
             'Some metadata providers could not be queued. Retry the selected scenes.'

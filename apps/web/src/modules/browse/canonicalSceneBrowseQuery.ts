@@ -3,6 +3,7 @@ import { infiniteQueryOptions } from '@tanstack/react-query';
 import {
   listCanonicalScenes,
   type CanonicalSceneListOptions,
+  type CanonicalScenePage,
 } from '../../platform/velvet/canonicalScenesSdk';
 import { queryKeys } from '../../platform/query/keys';
 import type { ContentFilter, VRFilter } from '../../types/filters';
@@ -12,6 +13,7 @@ import { canonicalVideoFilter } from '../../utils/canonicalVideoFilter';
 import { contentCategoryParameter } from '../../utils/contentCategory';
 import { getReleasePeriodDate } from './sceneBrowseQuery';
 import { parseScenesRouteSearch, type ScenesRouteSearch } from './sceneBrowseRouteState';
+import { readScenePage, scenePageWindowOptions } from './scenePageWindow';
 
 // The Scenes page and its route loader build the canonical scene list read here, so a
 // preload fills exactly the cache entry the page then renders from.
@@ -145,8 +147,11 @@ export const canonicalScenesQueryOptions = (
   infiniteQueryOptions({
     queryKey: queryKeys.canonicalScenes(libraryId, query, sceneOptions),
     queryFn: ({ signal, pageParam }) =>
-      listCanonicalScenes(libraryId, pageParam, query, signal, sceneOptions),
-    initialPageParam: null as string | null,
-    getNextPageParam: (page) => page.nextCursor,
+      readScenePage(
+        pageParam,
+        (cursor) => listCanonicalScenes(libraryId, cursor, query, signal, sceneOptions),
+        (page) => page.items.length
+      ),
+    ...scenePageWindowOptions<CanonicalScenePage>((page) => page.items.length),
     enabled: Boolean(libraryId && !hasLegacyEntityFilter),
   });

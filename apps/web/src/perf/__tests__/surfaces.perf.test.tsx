@@ -156,10 +156,9 @@ describe('React commit counts', () => {
 
     startPhase();
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    // The grid renders only the rows in view; the button leaves once the last page is in.
     await waitFor(() =>
-      expect(screen.getAllByRole('link', { name: /^Open Fixture scene/ })).toHaveLength(
-        PAGE_SIZE + 6
-      )
+      expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
     );
     await recordPhase('scenes-browse:next-page');
   });

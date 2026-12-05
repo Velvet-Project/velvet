@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { plural, t } from '@lingui/core/macro';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
@@ -22,6 +22,9 @@ import {
   catalogImagesSource,
   useCatalogCollection,
 } from '../../modules/browse/catalogCollection';
+
+// Auto-load is an enhancement of the Load more button; it arrives after the page.
+const AutoLoadSentinel = lazy(() => import('../../components/AutoLoadSentinel'));
 
 const Images: React.FC = () => {
   const route = useCatalogBrowseRoute(parseImagesRouteSearch);
@@ -391,6 +394,14 @@ const Images: React.FC = () => {
       )}
       {imagesQuery.hasNextPage && (
         <div className="mt-6 flex justify-center">
+          <Suspense fallback={null}>
+            <AutoLoadSentinel
+              hasNextPage
+              isFetchingNextPage={imagesQuery.isFetchingNextPage}
+              paused={imagesQuery.isFetchNextPageError}
+              onLoadMore={imagesQuery.fetchNextPage}
+            />
+          </Suspense>
           <button
             type="button"
             onClick={() => imagesQuery.fetchNextPage()}

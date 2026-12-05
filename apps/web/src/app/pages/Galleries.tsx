@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { Link } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -12,14 +12,7 @@ import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
 import { useSessionAuth } from '../context/SessionAuthProvider';
 import { hasAdminAccess } from '../../platform/admin/access';
 import { isClientPolicyFresh } from '../../platform/policy/clientPolicy';
-import {
-  createCatalogGallery,
-  deleteCatalogGallery,
-  exportImageGalleryCatalog,
-  importImageGalleryCatalog,
-  updateCatalogGallery,
-  type ImageGallerySnapshot,
-} from '../../platform/velvet/imageGallerySdk';
+import { deleteCatalogGallery, updateCatalogGallery } from '../../platform/velvet/imageGallerySdk';
 import {
   parseGalleriesRouteSearch,
   useCatalogBrowseRoute,
@@ -31,6 +24,11 @@ import {
   useCatalogCollection,
 } from '../../modules/browse/catalogCollection';
 
+// Auto-load is an enhancement of the Load more button; it arrives after the page.
+const AutoLoadSentinel = lazy(() => import('../../components/AutoLoadSentinel'));
+// Only administrators manage galleries, so their tools load when first opened.
+const GalleryAdministration = lazy(() => import('./galleries/GalleryAdministration'));
+
 const Galleries: React.FC = () => {
   const route = useCatalogBrowseRoute(parseGalleriesRouteSearch);
   const { libraryId } = route;
@@ -39,6 +37,8 @@ const Galleries: React.FC = () => {
   const lastOpenedGalleryRef = useRef<string | null>(null);
   const [isSelecting, setIsSelecting] = useState(false);
   const [showManage, setShowManage] = useState(false);
+  // Opened once, the tools stay mounted (hidden when closed) so a draft survives closing them.
+  const [manageOpened, setManageOpened] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const openGallery = (galleryId: string | null) => {
     if (galleryId) lastOpenedGalleryRef.current = galleryId;
@@ -54,9 +54,6 @@ const Galleries: React.FC = () => {
   const [editedChapters, setEditedChapters] = useState('[]');
   const [editedItems, setEditedItems] = useState('[]');
   const [editedRelationships, setEditedRelationships] = useState('');
-  const [newGalleryName, setNewGalleryName] = useState('');
-  const [newGalleryImages, setNewGalleryImages] = useState('');
-  const [portableJSON, setPortableJSON] = useState('');
   const clientPolicy = useScopedClientPolicy(libraryId);
   const galleriesAllowed = clientPolicy.isReady && clientPolicy.galleriesAllowed;
   const collection = useCatalogCollection(catalogGalleriesSource, {
@@ -124,39 +121,6 @@ const Galleries: React.FC = () => {
           .map((value) => value.trim())
           .filter(Boolean),
       }),
-    onSuccess: collection.refresh,
-  });
-  const createMutation = useMutation({
-    mutationFn: () => {
-      const key = crypto.randomUUID().replaceAll('-', '');
-      const imageIds = newGalleryImages
-        .split(',')
-        .map((value) => value.trim())
-        .filter(Boolean);
-      return createCatalogGallery(libraryId, {
-        identityNamespace: 'manual',
-        identityKey: key,
-        name: newGalleryName.trim(),
-        kind: 'manual',
-        originDigest: (key + key).slice(0, 64),
-        coverImageId: imageIds[0],
-        chapters: [],
-        items: imageIds.map((imageId, position) => ({ imageId, position })),
-      });
-    },
-    onSuccess: async () => {
-      setNewGalleryName('');
-      setNewGalleryImages('');
-      await collection.refresh();
-    },
-  });
-  const exportMutation = useMutation({
-    mutationFn: () => exportImageGalleryCatalog(libraryId),
-    onSuccess: (snapshot) => setPortableJSON(JSON.stringify(snapshot, null, 2)),
-  });
-  const importMutation = useMutation({
-    mutationFn: () =>
-      importImageGalleryCatalog(libraryId, JSON.parse(portableJSON) as ImageGallerySnapshot),
     onSuccess: collection.refresh,
   });
   const bulkMutation = collection.saveSelection;
@@ -271,7 +235,10 @@ const Galleries: React.FC = () => {
                 type="button"
                 aria-expanded={showManage}
                 aria-controls="gallery-administration"
-                onClick={() => setShowManage(!showManage)}
+                onClick={() => {
+                  setShowManage(!showManage);
+                  setManageOpened(true);
+                }}
                 className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-pearl-300 hover:bg-noir-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
               >
                 {t`Manage galleries`}
@@ -283,79 +250,12 @@ const Galleries: React.FC = () => {
       </header>
 
       <div hidden={Boolean(selectedGalleryId)}>
-        {isAdmin && showManage && (
-          <section
-            id="gallery-administration"
-            className="mt-4 rounded-lg border border-noir-700 bg-noir-850 p-4"
-            aria-label={t`Gallery administration`}
-          >
-            <h2 className="text-sm font-medium text-pearl-100">{t`Create manual gallery`}</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
-              <label className="text-sm text-pearl-400">
-                {t`Name`}
-                <input
-                  value={newGalleryName}
-                  maxLength={160}
-                  onChange={(event) => setNewGalleryName(event.target.value)}
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-pearl-100"
-                />
-              </label>
-              <label className="text-sm text-pearl-400">
-                {t`Ordered image IDs`}
-                <input
-                  value={newGalleryImages}
-                  onChange={(event) => setNewGalleryImages(event.target.value)}
-                  placeholder={t`Comma-separated image IDs`}
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-pearl-100"
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => createMutation.mutate()}
-                disabled={
-                  !newGalleryName.trim() || !newGalleryImages.trim() || createMutation.isPending
-                }
-                className="min-h-[44px] self-end rounded-md bg-crimson-700 px-4 text-sm text-pearl-50 disabled:opacity-50"
-              >
-                {t`Create gallery`}
-              </button>
-            </div>
-            <div className="mt-5 border-t border-noir-700 pt-4">
-              <label className="block text-sm text-pearl-400">
-                {t`Portable image and gallery snapshot`}
-                <textarea
-                  value={portableJSON}
-                  onChange={(event) => setPortableJSON(event.target.value)}
-                  rows={5}
-                  spellCheck={false}
-                  className="mt-1 w-full rounded-md border border-noir-600 bg-noir-900 p-3 font-mono text-xs text-pearl-100"
-                />
-              </label>
-              <div className="mt-3 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => exportMutation.mutate()}
-                  disabled={exportMutation.isPending}
-                  className="min-h-[44px] rounded-md border border-noir-600 px-4 text-sm text-pearl-200"
-                >
-                  {t`Export snapshot`}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => importMutation.mutate()}
-                  disabled={!portableJSON.trim() || importMutation.isPending}
-                  className="min-h-[44px] rounded-md border border-noir-600 px-4 text-sm text-pearl-200"
-                >
-                  {t`Import snapshot`}
-                </button>
-              </div>
-            </div>
-            {(createMutation.isError || exportMutation.isError || importMutation.isError) && (
-              <p role="alert" className="mt-3 text-sm text-crimson-300">
-                {(createMutation.error || exportMutation.error || importMutation.error)?.message}
-              </p>
-            )}
-          </section>
+        {isAdmin && manageOpened && (
+          <div hidden={!showManage}>
+            <Suspense fallback={null}>
+              <GalleryAdministration libraryId={libraryId} onChanged={collection.refresh} />
+            </Suspense>
+          </div>
         )}
 
         {isAdmin && isSelecting && selection.size > 0 && (
@@ -491,6 +391,14 @@ const Galleries: React.FC = () => {
 
         {galleriesQuery.hasNextPage && (
           <div className="mt-6 flex flex-col items-center gap-2">
+            <Suspense fallback={null}>
+              <AutoLoadSentinel
+                hasNextPage
+                isFetchingNextPage={galleriesQuery.isFetchingNextPage}
+                paused={galleriesQuery.isFetchNextPageError}
+                onLoadMore={galleriesQuery.fetchNextPage}
+              />
+            </Suspense>
             <p className="text-xs text-pearl-500">{t`Showing ${galleries.length} of ${collection.total} galleries`}</p>
             <button
               type="button"

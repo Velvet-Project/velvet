@@ -29,10 +29,13 @@ import {
   forceStudioFingerprints,
   forceStudioMetadataRefresh,
 } from '../../platform/admin/metadataApi';
-import { listEntitySceneViews } from '../../platform/velvet/catalogViewModels';
+import {
+  listEntitySceneViews,
+  type EntityScenePage,
+} from '../../platform/velvet/catalogViewModels';
 import { listCatalogGalleries } from '../../platform/velvet/imageGallerySdk';
 import CanonicalSceneCard from '../../components/CanonicalSceneCard';
-import { sceneGridClassName } from '../../components/sceneGridLayout';
+import VirtualSceneGrid from '../../components/VirtualSceneGrid';
 import PerformerRecommendations from '../../components/PerformerRecommendations';
 import PerformerGalleryCards from '../../components/PerformerGalleryCards';
 import PolicyImage from '../../components/PolicyImage';
@@ -40,11 +43,15 @@ import StudioLogo from '../../components/StudioLogo';
 import StudioArtwork from '../../components/StudioArtwork';
 import { studioFingerprintMessage } from '../../components/studioFingerprintMessage';
 import { saveCanonicalContinuation } from '../../modules/playback/continuationStore';
+import {
+  readScenePage,
+  scenePageWindowOptions,
+  sceneWindowOffset,
+} from '../../modules/browse/scenePageWindow';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
 import { useSessionAuth } from '../context/SessionAuthProvider';
 import { hasAdminAccess } from '../../platform/admin/access';
 import { queryKeys } from '../../platform/query/keys';
-import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import { useCollectionsAvailability } from '../context/CollectionsProvider';
 import { useFavorites } from '../../hooks/useFavorites';
@@ -238,25 +245,25 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
   const scenesQuery = useInfiniteQuery({
     queryKey: queryKeys.entityScenes(libraryId, kind, sceneEntityID, video ?? 'all'),
     queryFn: ({ pageParam, signal }) =>
-      listEntitySceneViews(libraryId, kind, sceneEntityID!, pageParam, signal, 40, video),
-    initialPageParam: null as string | null,
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+      readScenePage(
+        pageParam,
+        (cursor) =>
+          listEntitySceneViews(libraryId, kind, sceneEntityID!, cursor, signal, 40, video),
+        (page) => page.scenes.length
+      ),
+    ...scenePageWindowOptions<EntityScenePage>((page) => page.scenes.length),
     enabled: Boolean(libraryId && sceneEntityID),
   });
-  const loadMoreScenes = useCallback(async () => {
-    if (!scenesQuery.hasNextPage || scenesQuery.isFetchingNextPage) return;
-    await scenesQuery.fetchNextPage();
-  }, [scenesQuery]);
-  const [sceneScrollRoot, setSceneScrollRoot] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    setSceneScrollRoot(document.getElementById('main-content'));
-  }, []);
-  const { sentinelRef, isAutoLoading } = useInfiniteScroll({
-    loading: scenesQuery.isFetchingNextPage,
-    hasMore: Boolean(scenesQuery.hasNextPage),
-    root: sceneScrollRoot,
-    onLoadMore: loadMoreScenes,
-  });
+  const { fetchNextPage: fetchNextScenes, fetchPreviousPage: fetchPreviousScenes } = scenesQuery;
+  // A page read never cancels a refetch already running; it waits for it instead.
+  const loadNextScenes = useCallback(
+    () => fetchNextScenes({ cancelRefetch: false }),
+    [fetchNextScenes]
+  );
+  const loadPreviousScenes = useCallback(
+    () => fetchPreviousScenes({ cancelRefetch: false }),
+    [fetchPreviousScenes]
+  );
   const galleriesQuery = useInfiniteQuery({
     queryKey: queryKeys.entityGalleries(libraryId, sceneEntityID),
     queryFn: ({ pageParam, signal }) =>
@@ -340,8 +347,9 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
   if (/^[a-z]{2}$/i.test(rawCountry)) {
     try {
       country =
-        new Intl.DisplayNames([getFormattingLocale()], { type: 'region' }).of(rawCountry.toUpperCase()) ??
-        rawCountry.toUpperCase();
+        new Intl.DisplayNames([getFormattingLocale()], { type: 'region' }).of(
+          rawCountry.toUpperCase()
+        ) ?? rawCountry.toUpperCase();
     } catch {
       country = rawCountry.toUpperCase();
     }
@@ -1149,33 +1157,38 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
           </div>
         ) : scenes.length > 0 ? (
           <>
-            <ul className={`mt-5 ${sceneGridClassName}`}>
-              {scenes.map((scene) => (
-                <li key={scene.id} className="min-w-0">
-                  <CanonicalSceneCard
-                    scene={scene}
-                    imagesAllowed={clientPolicy.imagesAllowed}
-                    showUnorganizedStatus={isAdmin && scene.organized === false}
-                    onOpen={() =>
-                      saveCanonicalContinuation(
-                        scenes.map((item) => ({
-                          canonicalSceneId: item.id,
-                          availability: 'available',
-                        })),
-                        scene.id
-                      )
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-            {scenesQuery.hasNextPage && (
-              <div ref={sentinelRef} className="mt-8 flex h-12 items-center justify-center">
-                {(scenesQuery.isFetchingNextPage || isAutoLoading) && (
-                  <p role="status" className="text-sm text-pearl-500">{t`Loading…`}</p>
-                )}
-              </div>
-            )}
+            <VirtualSceneGrid
+              listKey={JSON.stringify(['entity-scenes', libraryId, kind, sceneEntityID, video])}
+              items={scenes}
+              offset={sceneWindowOffset(scenesQuery.data?.pages ?? [])}
+              total={sceneTotal}
+              className="mt-5"
+              renderItem={(scene) => (
+                <CanonicalSceneCard
+                  scene={scene}
+                  imagesAllowed={clientPolicy.imagesAllowed}
+                  showUnorganizedStatus={isAdmin && scene.organized === false}
+                  onOpen={() =>
+                    saveCanonicalContinuation(
+                      scenes.map((item) => ({
+                        canonicalSceneId: item.id,
+                        availability: 'available',
+                      })),
+                      scene.id
+                    )
+                  }
+                />
+              )}
+              hasNextPage={Boolean(scenesQuery.hasNextPage)}
+              isFetchingNextPage={scenesQuery.isFetchingNextPage}
+              onLoadNext={loadNextScenes}
+              hasPreviousPage={Boolean(scenesQuery.hasPreviousPage)}
+              isFetchingPreviousPage={scenesQuery.isFetchingPreviousPage}
+              onLoadPrevious={loadPreviousScenes}
+              autoLoadPaused={
+                scenesQuery.isFetchNextPageError || scenesQuery.isFetchPreviousPageError
+              }
+            />
           </>
         ) : (
           <p className="mt-4 text-sm text-pearl-500">{t`No related scenes are available.`}</p>

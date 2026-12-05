@@ -6,7 +6,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TanStackRouterTestProvider } from '../../../test/TanStackRouterTestProvider';
 import Galleries from '../Galleries';
-import { getCatalogGallery, listCatalogGalleries } from '../../../platform/velvet/imageGallerySdk';
+import {
+  exportImageGalleryCatalog,
+  getCatalogGallery,
+  listCatalogGalleries,
+} from '../../../platform/velvet/imageGallerySdk';
 
 vi.mock('../../context/SessionAuthProvider', () => ({
   useSessionAuth: () => ({ user: { authDisabled: true } }),
@@ -20,6 +24,9 @@ vi.mock('../../../platform/velvet/imageGallerySdk', () => ({
   updateCatalogGallery: vi.fn(async () => undefined),
   bulkUpdateCatalogGalleries: vi.fn(async () => undefined),
   deleteCatalogGallery: vi.fn(async () => undefined),
+  createCatalogGallery: vi.fn(async () => undefined),
+  exportImageGalleryCatalog: vi.fn(async () => ({ images: [], galleries: [] })),
+  importImageGalleryCatalog: vi.fn(async () => undefined),
 }));
 
 const image = {
@@ -258,5 +265,28 @@ describe('Galleries page', () => {
 
     await screen.findByRole('button', { name: 'Open Photo album' });
     expect(container.querySelector('img')?.getAttribute('src') ?? null).toBe(expectedUrl);
+  });
+
+  it('loads the gallery tools when first opened and keeps a draft across closing them', async () => {
+    renderGalleries();
+    const manage = await screen.findByRole('button', { name: 'Manage galleries' });
+    expect(screen.queryByRole('region', { name: 'Gallery administration' })).toBeNull();
+
+    fireEvent.click(manage);
+    const tools = await screen.findByRole('region', { name: 'Gallery administration' });
+    fireEvent.change(within(tools).getByRole('textbox', { name: 'Name' }), {
+      target: { value: 'Draft album' },
+    });
+    fireEvent.click(within(tools).getByRole('button', { name: 'Export snapshot' }));
+    await waitFor(() => expect(exportImageGalleryCatalog).toHaveBeenCalledWith('library-1'));
+
+    fireEvent.click(manage);
+    expect(screen.queryByRole('region', { name: 'Gallery administration' })).toBeNull();
+    fireEvent.click(manage);
+    expect(
+      within(screen.getByRole('region', { name: 'Gallery administration' })).getByRole('textbox', {
+        name: 'Name',
+      })
+    ).toHaveValue('Draft album');
   });
 });
