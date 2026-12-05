@@ -467,7 +467,8 @@ func TestRemoteWorkerAcceptsPlaybackArguments(t *testing.T) {
 			var publisher *packagePublisher
 			if tc.vod {
 				session.StartPositionMS = 2000
-				publisher = &packagePublisher{vod: newVODRunner(root, session, nil)}
+				publisher = &packagePublisher{vod: newVODRunner(root, session,
+					vodGridPlan(playbackStreamPlan(session).ExpectedDurationMS), nil)}
 			}
 			err = service.invokeFFmpegExecutor(ctx, "source.mp4", root, session, tc.executor, tc.decode, publisher)
 			jobs := runner.recorded()

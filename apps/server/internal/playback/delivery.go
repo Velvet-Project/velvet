@@ -146,6 +146,8 @@ type DeliveryService struct {
 	startCommand func(*exec.Cmd) (*hardwarestall.Command, error)
 	// vodSessions maps a viewer's session ID to its on-demand runner.
 	vodSessions sync.Map
+	// keyframes are copied sources' keyframe indexes (keyframe_index.go).
+	keyframes keyframeCache
 }
 
 func NewDeliveryService(repository DeliveryRepository, config DeliveryConfig) (*DeliveryService, error) {
@@ -532,8 +534,10 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 					publisher.vod.close()
 				}
 				publisher.vod = nil
-				if flight != nil && service.vodEligible(work.Session, input) {
-					publisher.vod = newVODRunner(stageRoot, work.Session, service.config.Demand)
+				if flight != nil {
+					if plan, ok := service.vodPlanFor(ctx, work.Session, input); ok {
+						publisher.vod = newVODRunner(stageRoot, work.Session, plan, service.config.Demand)
+					}
 				}
 			}
 			packaged, fellBack, err := service.packageFFmpeg(ctx, input, stageRoot, work.Session, publisher)
@@ -1391,7 +1395,7 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 		}
 		startMS := session.StartPositionMS
 		if vod != nil {
-			startMS = int64(vodStart) * segmentMS
+			startMS = vod.starts[vodStart]
 		}
 		startAt := startMS > 0 && (plan.Video.Action == transcode.ActionTranscode || copiesVideo(plan))
 		if startAt && copiesVideo(plan) {
@@ -1412,7 +1416,10 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 		}
 		if plan.Video.Action == transcode.ActionCopy {
 			arguments = append(arguments, transcode.VideoCopyArgs(plan)...)
-			if startAt {
+			if vod != nil {
+				// Every run keeps scene time from the same origin (vod.go).
+				arguments = append(arguments, "-copyts", "-start_at_zero", "-avoid_negative_ts", "disabled")
+			} else if startAt {
 				// Scene time, as a package from 0 has it.
 				arguments = append(arguments, "-copyts", "-start_at_zero")
 			}
@@ -1506,10 +1513,15 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 		case transcode.ActionOmit:
 			arguments = append(arguments, "-an")
 		}
-		arguments = append(arguments, "-f", "hls", "-hls_time", "2", "-hls_playlist_type", "event",
+		segmentTime, startNumber := "2", vodStart
+		if vod != nil && vod.parts != nil {
+			// A fragment per keyframe, numbered by keyframe (vod.go).
+			segmentTime, startNumber = "0.001", vod.parts[vodStart]
+		}
+		arguments = append(arguments, "-f", "hls", "-hls_time", segmentTime, "-hls_playlist_type", "event",
 			"-hls_segment_type", "fmp4", "-hls_flags", "independent_segments+temp_file")
 		if vod != nil {
-			arguments = append(arguments, "-start_number", strconv.Itoa(vodStart))
+			arguments = append(arguments, "-start_number", strconv.Itoa(startNumber))
 		}
 		if startAt || vod != nil {
 			// Without frag_discont the fragments' decode times (tfdt) start at 0 and

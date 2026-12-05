@@ -87,11 +87,11 @@ type Service struct {
 	transcodeProven func(executor, selector string) bool
 	// softwareVRMaxWidth sets the software VR width for Auto.
 	softwareVRMaxWidth int64
-	// vod plans transcodes for on-demand delivery (vod.go).
+	// vod plans transcodes and copies for on-demand delivery (vod.go).
 	vod bool
 }
 
-// SetVOD plans video transcodes for on-demand delivery: their copied audio
+// SetVOD plans video transcodes and copies for on-demand delivery: their copied audio
 // is converted, as for a later start, so any segment can start a run.
 func (service *Service) SetVOD(enabled bool) {
 	service.vod = enabled
@@ -396,9 +396,11 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	startMS := playbackStartPosition(request.StartPositionMS, selected.streams, selected.rendition.DurationMS)
 	fromStartStreams, streams := selected.streams, selected.streams
 	// An on-demand stream may restart at any segment, so it needs the audio
-	// of a later start from 0 too; without it the stream keeps EVENT.
-	vodAudio := service.vod && request.DownloadLifetime == 0 &&
-		selected.streams.Video.Action == transcode.ActionTranscode && selected.streams.Audio.Action == transcode.ActionCopy
+	// of a later start from 0 too; without it the stream keeps EVENT. Copied
+	// video is on demand only once its keyframe index is known (vod.go).
+	vodAudio := service.vod && request.DownloadLifetime == 0 && selected.streams.Audio.Action == transcode.ActionCopy &&
+		(selected.streams.Video.Action == transcode.ActionTranscode ||
+			copiesVideo(selected.streams) && service.copyVODReady(ctx, graph.Scene.LibraryID, selected))
 	startSupported := false
 	if startMS > 0 || vodAudio {
 		effective, ok, reason := service.offsetStreamPlan(ctx, selected.streams, selected.rendition.BlobID,

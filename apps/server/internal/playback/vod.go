@@ -11,6 +11,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -34,9 +35,15 @@ import (
 // first one for an index wins. When every listed segment exists the stage
 // holds an ordinary complete package.
 //
-// Only video transcodes with converted or no audio are eligible (copied audio
-// keeps packets from before a seek), from seekable containers, for stream
-// sessions. Everything else keeps the growing EVENT playlist.
+// Copied video is on demand too once its keyframes are known
+// (keyframe_index.go): each segment starts on a source keyframe, the first
+// one 2 s or more after the segment before. Its runs cut a fragment at every
+// keyframe, numbered by keyframe, so every run cuts the same fragments; a
+// segment is its fragments joined.
+//
+// Only video transcodes or copies with converted or no audio are eligible
+// (copied audio keeps packets from before a seek), from seekable containers,
+// for stream sessions. Everything else keeps the growing EVENT playlist.
 
 const (
 	// vodFarSegments is the most a request may be ahead of the encoder and
@@ -108,6 +115,62 @@ func vodLayout(durationMS int64) []int64 {
 	return layout
 }
 
+// vodPlan is a runner's layout: each segment's duration and start (ms) and,
+// for copied video, the keyframe times and each segment's first keyframe
+// index (then the keyframe count).
+type vodPlan struct {
+	durations, starts []int64
+	keyframes         []int64
+	parts             []int
+	// index is the cached index the keyframes came from.
+	index *keyframeEntry
+}
+
+// vodLeadInMS is the latest a copy's first keyframe may come (video starting
+// after audio): the first segment still starts at 0 and holds the lead-in.
+const vodLeadInMS = 500
+
+// vodGridPlan is a transcode's layout on the 2 s grid.
+func vodGridPlan(durationMS int64) vodPlan {
+	plan := vodPlan{durations: vodLayout(durationMS)}
+	for index := range plan.durations {
+		plan.starts = append(plan.starts, int64(index)*segmentMS)
+	}
+	return plan
+}
+
+// vodKeyframePlan groups a copied video's keyframes (ms from the start,
+// rising, the first within vodLeadInMS) into segments: the next starts at the first
+// keyframe 2 s or more after the current one's start. A short tail joins the
+// segment before.
+func vodKeyframePlan(keyframes []int64, durationMS int64) (vodPlan, bool) {
+	if len(keyframes) == 0 || keyframes[0] < 0 || keyframes[0] > vodLeadInMS || keyframes[len(keyframes)-1] >= durationMS ||
+		int64(len(keyframes)) > durationMS/keyframeMinAverageMS+1 {
+		return vodPlan{}, false
+	}
+	plan := vodPlan{keyframes: keyframes, starts: []int64{0}, parts: []int{0}}
+	for index, at := range keyframes {
+		if index > 0 && at <= keyframes[index-1] {
+			return vodPlan{}, false
+		}
+		if at-plan.starts[len(plan.starts)-1] >= segmentMS && durationMS-at >= vodTailMarginMS {
+			plan.starts, plan.parts = append(plan.starts, at), append(plan.parts, index)
+		}
+	}
+	if len(plan.starts) > vodMaxSegments {
+		return vodPlan{}, false
+	}
+	plan.parts = append(plan.parts, len(keyframes))
+	for index, at := range plan.starts {
+		end := durationMS
+		if index+1 < len(plan.starts) {
+			end = plan.starts[index+1]
+		}
+		plan.durations = append(plan.durations, end-at)
+	}
+	return plan, true
+}
+
 // vodUnseekable are containers whose seeks may land after the target
 // (no index): a run there would not start where its playlist says.
 var vodUnseekable = map[string]bool{".ts": true, ".m2ts": true, ".mts": true, ".m2t": true, ".tp": true,
@@ -119,8 +182,58 @@ func (service *DeliveryService) vodEligible(session storage.PlaybackSession, inp
 		return false
 	}
 	plan := playbackStreamPlan(session)
-	return plan.Video.Action == transcode.ActionTranscode && plan.Audio.Action != transcode.ActionCopy &&
-		len(vodLayout(plan.ExpectedDurationMS)) > 0 && !vodUnseekable[strings.ToLower(filepath.Ext(input))]
+	return (plan.Video.Action == transcode.ActionTranscode || copiesVideo(plan)) &&
+		plan.Audio.Action != transcode.ActionCopy && len(vodLayout(plan.ExpectedDurationMS)) > 0 &&
+		!vodUnseekable[strings.ToLower(filepath.Ext(input))]
+}
+
+// vodPlanFor is an eligible session's layout: the 2 s grid for a transcode,
+// the source's keyframes for copied video (false while they are unknown). A
+// copied stream looks its index up even with copied audio, so a background
+// read serves the sessions after.
+func (service *DeliveryService) vodPlanFor(ctx context.Context, session storage.PlaybackSession,
+	input string) (vodPlan, bool) {
+	plan := playbackStreamPlan(session)
+	if !copiesVideo(plan) || !service.config.VOD || session.Purpose == storage.PlaybackPurposeDownload ||
+		vodUnseekable[strings.ToLower(filepath.Ext(input))] {
+		if !service.vodEligible(session, input) {
+			return vodPlan{}, false
+		}
+		return vodGridPlan(plan.ExpectedDurationMS), true
+	}
+	entry := service.sourceKeyframes(ctx, input, true)
+	if entry == nil || !service.vodEligible(session, input) {
+		return vodPlan{}, false
+	}
+	layout, ok := vodKeyframePlan(entry.keyframes, plan.ExpectedDurationMS)
+	layout.index = entry
+	return layout, ok
+}
+
+// CopyKeyframeIndex reports whether a copied-video session of durationMS
+// from locations will be on demand: its index is known now (cached, or read
+// from an MP4 moov), so its planner converts copied audio.
+func (service *DeliveryService) CopyKeyframeIndex(ctx context.Context, locations []storage.PlaybackLocation,
+	durationMS int64) bool {
+	if !service.config.VOD {
+		return false
+	}
+	for _, location := range locations {
+		input, err := securePlaybackInput(location)
+		if err != nil {
+			continue
+		}
+		if vodUnseekable[strings.ToLower(filepath.Ext(input))] {
+			return false
+		}
+		entry := service.sourceKeyframes(ctx, input, false)
+		if entry == nil {
+			return false
+		}
+		_, ok := vodKeyframePlan(entry.keyframes, durationMS)
+		return ok
+	}
+	return false
 }
 
 func vodSegmentName(index int) string { return fmt.Sprintf("segment-%06d.m4s", index) }
@@ -144,6 +257,12 @@ func vodSegmentIndex(name string) (int, bool) {
 type vodRunner struct {
 	stage  string
 	layout []int64
+	// starts are the segments' start times (ms); keyframes and parts are a
+	// copy's (vodPlan), nil for a transcode.
+	starts    []int64
+	keyframes []int64
+	parts     []int
+	index     *keyframeEntry
 	// first is where the first run starts (the session's start position).
 	first int
 
@@ -194,13 +313,15 @@ type vodDemand struct {
 	at    time.Time
 }
 
-func newVODRunner(stage string, session storage.PlaybackSession, positions *DemandTracker) *vodRunner {
-	layout := vodLayout(playbackStreamPlan(session).ExpectedDurationMS)
-	first := int(session.StartPositionMS / segmentMS)
-	if first >= len(layout) {
-		first = 0
-	}
-	return &vodRunner{stage: stage, layout: layout, first: first, produced: make([]bool, len(layout)),
+func newVODRunner(stage string, session storage.PlaybackSession, plan vodPlan, positions *DemandTracker) *vodRunner {
+	layout := plan.durations
+	// The segment holding the start position.
+	first := max(sort.Search(len(plan.starts), func(index int) bool {
+		return plan.starts[index] > session.StartPositionMS
+	})-1, 0)
+	return &vodRunner{stage: stage, layout: layout, starts: plan.starts, keyframes: plan.keyframes, parts: plan.parts,
+		index: plan.index,
+		first: first, produced: make([]bool, len(layout)),
 		actual: make([]float64, len(layout)), end: len(layout), want: -1, changed: make(chan struct{}),
 		viewers: map[string]*vodViewer{}, demand: map[string]vodDemand{}, positions: positions, now: time.Now}
 }
@@ -387,12 +508,7 @@ func (vod *vodRunner) collect() error {
 	if err != nil {
 		return nil
 	}
-	type listed struct {
-		index    int
-		name     string
-		duration float64
-	}
-	var segments []listed
+	var segments []vodFragment
 	duration := 0.0
 	scanner := bufio.NewScanner(bytes.NewReader(body))
 	for scanner.Scan() {
@@ -405,10 +521,15 @@ func (vod *vodRunner) collect() error {
 			}
 		case line != "" && !strings.HasPrefix(line, "#"):
 			index, ok := vodSegmentIndex(line)
-			if !ok || index < run.start {
+			if !ok || index < run.start || vod.parts != nil && index < vod.parts[run.start] {
 				return outputInvalid(errors.New("on-demand run wrote an unexpected segment"))
 			}
-			segments = append(segments, listed{index, line, duration})
+			segments = append(segments, vodFragment{index, line, duration})
+		}
+	}
+	if vod.parts != nil {
+		if segments, err = vod.groupFragments(run, segments); err != nil {
+			return vod.indexMismatch(err)
 		}
 	}
 	if len(segments) == 0 {
@@ -435,10 +556,11 @@ func (vod *vodRunner) collect() error {
 		// A seek that landed elsewhere (an unindexed file) would list
 		// segments at the wrong time.
 		first := filepath.Join(run.dir, segments[0].name)
+		want := float64(vod.starts[run.start]) / 1000
 		if started, err := segmentVideoStart(initPath, first); err == nil &&
-			math.Abs(started-float64(run.start*segmentMS)/1000) > vodStartTolerance.Seconds() {
-			return fmt.Errorf("%w: an on-demand run started at %.3f s instead of %d s", ErrRestartRequired,
-				started, run.start*segmentMS/1000)
+			math.Abs(started-want) > vod.startTolerance(run.start) {
+			return vod.indexMismatch(fmt.Errorf("%w: an on-demand run started at %.3f s instead of %.3f s",
+				ErrRestartRequired, started, want))
 		}
 	}
 	added := false
@@ -466,7 +588,8 @@ func (vod *vodRunner) collect() error {
 		if vod.produced[segment.index] {
 			continue
 		}
-		if err := linkNew(filepath.Join(run.dir, segment.name), filepath.Join(vod.stage, segment.name)); err != nil {
+		stageName := vodSegmentName(segment.index)
+		if err := linkNew(filepath.Join(run.dir, segment.name), filepath.Join(vod.stage, stageName)); err != nil {
 			return err
 		}
 		vod.produced[segment.index], vod.actual[segment.index] = true, segment.duration
@@ -484,6 +607,111 @@ func (vod *vodRunner) collect() error {
 		vod.notifyLocked()
 	}
 	return nil
+}
+
+// vodFragment is a segment, or a copy's keyframe fragment, a run listed.
+type vodFragment struct {
+	index    int
+	name     string
+	duration float64
+}
+
+// groupFragments turns a copy run's keyframe fragments, listed in order from
+// its first segment's, into its complete segments: a lone fragment as it is,
+// several joined into one file in the run directory. A fragment that is not
+// its keyframe's (an index that differs from the run) needs a new session.
+func (vod *vodRunner) groupFragments(run vodRun, fragments []vodFragment) ([]vodFragment, error) {
+	base := vod.parts[run.start]
+	for offset, fragment := range fragments {
+		keyframe := base + offset
+		if fragment.index != keyframe || keyframe >= len(vod.keyframes) {
+			return nil, fmt.Errorf("%w: an on-demand run's keyframes differ from the index", ErrRestartRequired)
+		}
+		// The last one may end the title anywhere near its listed end.
+		if keyframe+1 < len(vod.keyframes) &&
+			math.Abs(fragment.duration-float64(vod.keyframes[keyframe+1]-vod.keyframes[keyframe])/1000) > 0.1 {
+			return nil, fmt.Errorf("%w: an on-demand run's keyframe %d lasts %.3f s", ErrRestartRequired,
+				keyframe, fragment.duration)
+		}
+	}
+	var segments []vodFragment
+	for index := run.start; index < len(vod.layout) && vod.parts[index+1]-base <= len(fragments); index++ {
+		group := fragments[vod.parts[index]-base : vod.parts[index+1]-base]
+		segment := vodFragment{index: index, name: group[0].name}
+		names := make([]string, 0, len(group))
+		for _, fragment := range group {
+			segment.duration += fragment.duration
+			names = append(names, fragment.name)
+		}
+		if len(names) > 1 {
+			segment.name = "joined-" + vodSegmentName(index)
+			if err := joinFragments(run.dir, segment.name, names); err != nil {
+				return nil, fmt.Errorf("join on-demand fragments: %w", err)
+			}
+		}
+		segments = append(segments, segment)
+	}
+	return segments, nil
+}
+
+// joinFragments writes name in dir once: the first fragment's styp, then
+// every fragment's moof and mdat boxes (their sidx would index only one).
+func joinFragments(dir, name string, fragments []string) error {
+	target := filepath.Join(dir, name)
+	if _, err := os.Stat(target); err == nil {
+		return nil
+	}
+	var joined []byte
+	for index, fragment := range fragments {
+		body, err := os.ReadFile(filepath.Join(dir, fragment))
+		if err != nil {
+			return err
+		}
+		boxes, err := mp4Children(body)
+		if err != nil {
+			return err
+		}
+		for at, box := range boxes {
+			end := len(body)
+			if at+1 < len(boxes) {
+				end = boxes[at+1].start
+			}
+			if box.kind == "moof" || box.kind == "mdat" || box.kind == "styp" && index == 0 {
+				joined = append(joined, body[box.start:end]...)
+			}
+		}
+	}
+	if err := os.WriteFile(target+".tmp", joined, 0o640); err != nil {
+		return err
+	}
+	return os.Rename(target+".tmp", target)
+}
+
+// indexMismatch marks a copy's index unusable when a run disagreed with it
+// (err is ErrRestartRequired): later sessions of the file keep EVENT.
+func (vod *vodRunner) indexMismatch(err error) error {
+	if vod.index != nil && errors.Is(err, ErrRestartRequired) {
+		vod.index.unusable.Store(true)
+	}
+	return err
+}
+
+// startTolerance bounds how far a run's first segment may start from its
+// listed time: a second, and for a copy under half the way to a neighboring
+// keyframe, so a seek that landed on another keyframe is caught.
+func (vod *vodRunner) startTolerance(index int) float64 {
+	tolerance := vodStartTolerance.Seconds()
+	if vod.parts == nil {
+		return tolerance
+	}
+	keyframe := vod.parts[index]
+	if keyframe > 0 {
+		tolerance = min(tolerance, float64(vod.keyframes[keyframe]-vod.keyframes[keyframe-1])/2000)
+	}
+	if keyframe+1 < len(vod.keyframes) {
+		tolerance = min(tolerance, float64(vod.keyframes[keyframe+1]-vod.keyframes[keyframe])/2000)
+	}
+	return tolerance
 }
 
 // linkNew links from to a new to; an existing to is kept.

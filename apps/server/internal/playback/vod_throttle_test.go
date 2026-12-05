@@ -18,7 +18,7 @@ func longVODRunner(t *testing.T, now *time.Time) (*vodRunner, *DemandTracker) {
 		ExpectedDurationMS: 600_000})
 	demand := NewDemandTracker()
 	demand.now = func() time.Time { return *now }
-	vod := newVODRunner(t.TempDir(), storage.PlaybackSession{StreamPlanJSON: string(plan)}, demand)
+	vod := newVODRunner(t.TempDir(), storage.PlaybackSession{StreamPlanJSON: string(plan)}, vodGridPlan(600_000), demand)
 	vod.now = func() time.Time { return *now }
 	vod.viewer("a", map[string]namedPlaybackResource{})
 	return vod, demand

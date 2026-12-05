@@ -49,11 +49,30 @@ type keyframeFinder interface {
 	KeyframeAtOrBefore(ctx context.Context, locations []storage.PlaybackLocation, positionMS int64) (int64, error)
 }
 
+// copyIndexFinder is the optional delivery side of an on-demand copy.
+type copyIndexFinder interface {
+	CopyKeyframeIndex(ctx context.Context, locations []storage.PlaybackLocation, durationMS int64) bool
+}
+
 // The server's catalog and delivery take part in copied starts.
 var (
-	_ sourceLocator  = (*storage.Database)(nil)
-	_ keyframeFinder = (*DeliveryService)(nil)
+	_ sourceLocator   = (*storage.Database)(nil)
+	_ keyframeFinder  = (*DeliveryService)(nil)
+	_ copyIndexFinder = (*DeliveryService)(nil)
 )
+
+// copyVODReady reports whether a copied-video session will be on demand: a
+// seekable source whose keyframe index is known now.
+func (service *Service) copyVODReady(ctx context.Context, libraryID string, selected candidate) bool {
+	locator, ok := service.catalog.(sourceLocator)
+	finder, found := service.delivery.(copyIndexFinder)
+	if !ok || !found || !copyStartSeekable(selected.rendition.Container) {
+		return false
+	}
+	locations, err := locator.PlaybackSourceLocations(ctx, libraryID, selected.rendition.BlobID, selected.location.ID)
+	return err == nil && len(locations) > 0 &&
+		finder.CopyKeyframeIndex(ctx, locations, selected.streams.ExpectedDurationMS)
+}
 
 // unseekableContainers are FFmpeg format names without a seek index.
 var unseekableContainers = map[string]bool{"mpegts": true, "mpeg": true, "mpegvideo": true}
