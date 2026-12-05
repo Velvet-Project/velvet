@@ -75,6 +75,9 @@ func (fixture *searchInternalFixture) search(params SearchCatalogParams) []strin
 
 func (fixture *searchInternalFixture) documents() map[string]string {
 	fixture.t.Helper()
+	if _, err := fixture.database.RefreshSearchDocuments(fixture.ctx, 10); err != nil {
+		fixture.t.Fatal(err)
+	}
 	rows, err := fixture.database.sql.QueryContext(fixture.ctx, `SELECT scene_id, concat_ws('|', title, people, studio, tags,
 		code, files, document) FROM scene_search_documents UNION ALL SELECT entity_id, concat_ws('|', name, aliases, document)
 		FROM entity_search_names`)
@@ -246,7 +249,7 @@ func TestCatalogSearchWorksWithoutTrigramSupport(t *testing.T) {
 		`REVOKE CREATE ON DATABASE "` + database + `" FROM PUBLIC`,
 		`GRANT CONNECT ON DATABASE "` + database + `" TO ` + role,
 		`GRANT USAGE ON SCHEMA public TO ` + role,
-		`GRANT SELECT ON ALL TABLES IN SCHEMA public TO ` + role,
+		`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ` + role,
 	} {
 		fixture.run(statement)
 	}
@@ -317,7 +320,7 @@ func TestSceneDocumentsFollowAnEntityKindChange(t *testing.T) {
 	fixture.entity("entity-a", "tag", "Marlowe")
 	fixture.link("scene-a", "entity-a")
 	fixture.run(`UPDATE catalog_entities SET kind='performer' WHERE id='entity-a'`)
-	if _, err := fixture.database.RefreshSceneSearchDocuments(fixture.ctx, 10); err != nil {
+	if _, err := fixture.database.RefreshSearchDocuments(fixture.ctx, 10); err != nil {
 		t.Fatal(err)
 	}
 	var people, tags string
@@ -336,6 +339,9 @@ func TestCatalogSearchCursorKeepsItsCorrections(t *testing.T) {
 	fixture := newSearchInternalFixture(t)
 	for index := range 3 {
 		fixture.scene(fmt.Sprintf("scene-%d", index), "Foxtrot Harbor")
+	}
+	if _, err := fixture.database.RefreshSearchDocuments(fixture.ctx, 10); err != nil {
+		t.Fatal(err)
 	}
 	if _, err := fixture.database.RefreshSearchWords(fixture.ctx); err != nil {
 		t.Fatal(err)

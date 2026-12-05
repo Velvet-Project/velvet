@@ -974,9 +974,9 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	if err := life.loop("refresh content categories", time.Second, application.refreshContentCategories); err != nil {
 		return nil, err
 	}
-	// A performer, studio or tag rename reaches its scenes' search documents within a few seconds.
-	if err := life.loop("refresh scene search documents", 2*time.Second, func(ctx context.Context) {
-		if _, err := application.database.RefreshSceneSearchDocuments(ctx, 25); err != nil && ctx.Err() == nil {
+	// Writes reach the search documents within about a second; a search drains what is left first.
+	if err := life.loop("refresh search documents", time.Second, func(ctx context.Context) {
+		if _, err := application.database.RefreshSearchDocuments(ctx, 25); err != nil && ctx.Err() == nil {
 			slog.Error("refresh scene search documents", "error", err)
 		}
 	}); err != nil {

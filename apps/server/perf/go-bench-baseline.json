@@ -7,10 +7,10 @@
   },
   "benchmarks": {
     "internal/httpapi.BenchmarkAuthorizationRouteClassification": {"allocsPerOp": 20, "bytesPerOp": 360},
-    "internal/playback.BenchmarkPlaybackSessionCreation": {"allocsPerOp": 833, "bytesPerOp": 89074},
-    "internal/storage.BenchmarkCanonicalSceneListPage": {"allocsPerOp": 3297, "bytesPerOp": 331241},
-    "internal/storage.BenchmarkCatalogSearchPage": {"allocsPerOp": 1773, "bytesPerOp": 301976},
-    "internal/storage.BenchmarkCatalogEntityDirectory": {"allocsPerOp": 9483, "bytesPerOp": 1542963},
-    "internal/storage.BenchmarkResolveClientPolicy": {"allocsPerOp": 189, "bytesPerOp": 15329}
+    "internal/playback.BenchmarkPlaybackSessionCreation": {"allocsPerOp": 754, "bytesPerOp": 80411},
+    "internal/storage.BenchmarkCanonicalSceneListPage": {"allocsPerOp": 3243, "bytesPerOp": 311327},
+    "internal/storage.BenchmarkCatalogEntityDirectory": {"allocsPerOp": 8234, "bytesPerOp": 1522261},
+    "internal/storage.BenchmarkCatalogSearchPage": {"allocsPerOp": 1764, "bytesPerOp": 228128},
+    "internal/storage.BenchmarkResolveClientPolicy": {"allocsPerOp": 184, "bytesPerOp": 15329}
   }
 }

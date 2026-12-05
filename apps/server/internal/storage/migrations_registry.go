@@ -197,7 +197,8 @@ const (
 	migrationGPUQuarantineTimeoutRelease    int64 = 20261202100000
 	migrationPlaybackNetworkCaps            int64 = 20261203100000
 	migrationSceneSearchDocuments           int64 = 20261205100000
-	currentSchemaVersion                          = migrationSceneSearchDocuments
+	migrationSearchDocumentQueues           int64 = 20261205200000
+	currentSchemaVersion                          = migrationSearchDocumentQueues
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4231,6 +4232,13 @@ var migrations = []migration{
 		// Folded search text per scene and entity, filled here and kept current by triggers
 		// (search_documents.go). Trigram indexes are built at startup when pg_trgm is available.
 		statements: sceneSearchStatements(),
+	},
+	{
+		version: migrationSearchDocumentQueues,
+		name:    "search document queues",
+		// Writes queue the scenes and entities they change; RefreshSearchDocuments and searches
+		// refresh them (search_documents.go), so a bulk write no longer refreshes in its statement.
+		statements: searchQueueStatements(),
 	},
 }
 

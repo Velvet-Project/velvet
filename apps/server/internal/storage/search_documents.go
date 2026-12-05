@@ -200,7 +200,7 @@ $$`,
 		`CREATE TABLE IF NOT EXISTS search_words (word TEXT PRIMARY KEY)`,
 		`CREATE TABLE IF NOT EXISTS search_word_inbox (word TEXT NOT NULL)`,
 		// Scenes whose performer, studio or tag names changed, refreshed in the background
-		// (RefreshSceneSearchDocuments): one rename can reach many scenes, more than its write should hold.
+		// (RefreshSearchDocuments): one rename can reach many scenes, more than its write should hold.
 		`CREATE TABLE IF NOT EXISTS scene_search_dirty (scene_id VARCHAR(36) NOT NULL)`,
 		// Rows are written in key order and only when they change, as the content category triggers do.
 		// The IDs are joined, not compared with = ANY, which is quadratic for a backfill's array.
@@ -405,6 +405,136 @@ END
 $$`,
 }
 
+// searchQueueStatements are migrationSearchDocumentQueues: the trigger functions again, now queueing
+// the scenes and entities a write changes instead of refreshing them in the write, so a bulk
+// statement pays an insert of IDs. RefreshSearchDocuments drains the queues in the background, and a
+// search drains what is pending before it reads.
+func searchQueueStatements() []string {
+	statements := []string{
+		`CREATE TABLE IF NOT EXISTS entity_search_dirty (entity_id VARCHAR(36) NOT NULL)`,
+		`CREATE OR REPLACE FUNCTION search_scenes_inserted() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	INSERT INTO scene_search_dirty (scene_id) SELECT id FROM new_rows;
+	RETURN NULL;
+END
+$$`,
+		`CREATE OR REPLACE FUNCTION search_scene_row_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF TG_TABLE_NAME = 'scenes' THEN
+		INSERT INTO scene_search_dirty (scene_id) VALUES (NEW.id);
+	ELSIF TG_TABLE_NAME = 'editions' THEN
+		INSERT INTO scene_search_dirty (scene_id) VALUES (OLD.scene_id), (NEW.scene_id);
+	ELSIF TG_TABLE_NAME = 'presentations' THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT scene_id FROM editions WHERE id IN (OLD.edition_id, NEW.edition_id);
+	ELSIF TG_TABLE_NAME = 'renditions' THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT edition.scene_id FROM presentations presentation
+			JOIN editions edition ON edition.id = presentation.edition_id
+			WHERE presentation.id IN (OLD.presentation_id, NEW.presentation_id);
+	ELSIF TG_TABLE_NAME = 'file_locations' THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT edition.scene_id FROM renditions rendition
+			JOIN presentations presentation ON presentation.id = rendition.presentation_id
+			JOIN editions edition ON edition.id = presentation.edition_id
+			WHERE rendition.blob_id IN (OLD.blob_id, NEW.blob_id);
+	END IF;
+	RETURN NULL;
+END
+$$`,
+		`CREATE OR REPLACE FUNCTION search_links_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF TG_OP IN ('INSERT', 'UPDATE') THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT scene_id FROM new_rows;
+	END IF;
+	IF TG_OP IN ('DELETE', 'UPDATE') THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT scene_id FROM old_rows;
+	END IF;
+	RETURN NULL;
+END
+$$`,
+		`CREATE OR REPLACE FUNCTION search_codes_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF TG_OP IN ('INSERT', 'UPDATE') THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT scene_id FROM new_rows WHERE field_name = TG_ARGV[0];
+	END IF;
+	IF TG_OP IN ('DELETE', 'UPDATE') THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT scene_id FROM old_rows WHERE field_name = TG_ARGV[0];
+	END IF;
+	RETURN NULL;
+END
+$$`,
+		`CREATE OR REPLACE FUNCTION search_media_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF TG_TABLE_NAME = 'editions' THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT scene_id FROM old_rows;
+	ELSIF TG_TABLE_NAME = 'presentations' THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT edition.scene_id FROM old_rows
+			JOIN editions edition ON edition.id = old_rows.edition_id;
+	ELSIF TG_TABLE_NAME = 'renditions' AND TG_OP = 'INSERT' THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT edition.scene_id FROM new_rows
+			JOIN presentations presentation ON presentation.id = new_rows.presentation_id
+			JOIN editions edition ON edition.id = presentation.edition_id;
+	ELSIF TG_TABLE_NAME = 'renditions' THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT edition.scene_id FROM old_rows
+			JOIN presentations presentation ON presentation.id = old_rows.presentation_id
+			JOIN editions edition ON edition.id = presentation.edition_id;
+	ELSIF TG_TABLE_NAME = 'file_locations' AND TG_OP = 'INSERT' THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT edition.scene_id FROM new_rows
+			JOIN renditions rendition ON rendition.blob_id = new_rows.blob_id
+			JOIN presentations presentation ON presentation.id = rendition.presentation_id
+			JOIN editions edition ON edition.id = presentation.edition_id;
+	ELSIF TG_TABLE_NAME = 'file_locations' THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT edition.scene_id FROM old_rows
+			JOIN renditions rendition ON rendition.blob_id = old_rows.blob_id
+			JOIN presentations presentation ON presentation.id = rendition.presentation_id
+			JOIN editions edition ON edition.id = presentation.edition_id;
+	END IF;
+	RETURN NULL;
+END
+$$`,
+		`CREATE OR REPLACE FUNCTION search_entities_inserted() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	INSERT INTO entity_search_dirty (entity_id) SELECT id FROM new_rows;
+	RETURN NULL;
+END
+$$`,
+		`CREATE OR REPLACE FUNCTION search_entity_renamed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	INSERT INTO entity_search_dirty (entity_id) VALUES (NEW.id);
+	RETURN NULL;
+END
+$$`,
+		`CREATE OR REPLACE FUNCTION search_aliases_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF TG_OP IN ('INSERT', 'UPDATE') THEN
+		INSERT INTO entity_search_dirty (entity_id) SELECT DISTINCT entity_id FROM new_rows WHERE field_name = 'aliases';
+	END IF;
+	IF TG_OP IN ('DELETE', 'UPDATE') THEN
+		INSERT INTO entity_search_dirty (entity_id) SELECT DISTINCT entity_id FROM old_rows WHERE field_name = 'aliases';
+	END IF;
+	RETURN NULL;
+END
+$$`,
+		// An entity's first search name reaches the scenes already linked to it.
+		`CREATE OR REPLACE FUNCTION search_names_inserted() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT link.scene_id FROM new_rows
+		JOIN scene_entity_relationships link ON link.entity_id = new_rows.entity_id;
+	RETURN NULL;
+END
+$$`,
+	}
+	for _, trigger := range searchQueueTriggers {
+		statements = append(statements, `DROP TRIGGER IF EXISTS `+trigger.name+` ON `+trigger.table,
+			`CREATE TRIGGER `+trigger.name+` `+trigger.definition)
+	}
+	return statements
+}
+
+// searchQueueTriggers are the triggers migrationSearchDocumentQueues adds.
+var searchQueueTriggers = []searchTrigger{
+	{"search_names_inserted", "entity_search_names", `AFTER INSERT ON entity_search_names
+		REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION search_names_inserted()`},
+}
+
 type searchTrigger struct{ name, table, definition string }
 
 func searchStatementTriggers(prefix, table, function string, args string) []searchTrigger {
@@ -507,7 +637,13 @@ const searchPreparationLockKey int64 = 0x76656c7665747369
 
 // startSearchMatching prepares trigram matching in the background: an index build waits for every
 // older transaction (a long backup, say), and search works without it, so startup never waits.
-func (database *Database) startSearchMatching() {
+func (database *Database) startSearchMatching(ctx context.Context) {
+	// Once installed, every later start finds the extension and valid indexes in one query.
+	var ready bool
+	if err := database.sql.QueryRowContext(ctx, searchTrigramReadySQL).Scan(&ready); err == nil && ready {
+		database.searchTrigram.Store(true)
+		return
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	database.stopSearchMatching = cancel
 	database.searchMatchingPrepared = make(chan struct{})
@@ -517,6 +653,31 @@ func (database *Database) startSearchMatching() {
 			database.disableSearchTrigram("trigram matching could not be prepared", err)
 		}
 	}()
+}
+
+// searchTrigramReadySQL reports whether pg_trgm and every search trigram index are in place.
+var searchTrigramReadySQL = func() string {
+	names := make([]string, 0, len(searchTrigramIndexes))
+	for _, index := range searchTrigramIndexes {
+		names = append(names, `'`+index.name+`'`)
+	}
+	return `SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm') AND (SELECT COUNT(*) FROM pg_index
+		WHERE indisvalid AND indexrelid IN (SELECT to_regclass(name) FROM unnest(ARRAY[` + strings.Join(names, ",") + `]) name)) = ` +
+		fmt.Sprint(len(searchTrigramIndexes))
+}()
+
+// AwaitSearchMatching waits until the background preparation of trigram matching ends, for a tool
+// that prepares a database and closes it (a test template), which would otherwise stop it.
+func (database *Database) AwaitSearchMatching(ctx context.Context) error {
+	if database.searchMatchingPrepared == nil {
+		return nil
+	}
+	select {
+	case <-database.searchMatchingPrepared:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // prepareSearchMatching installs pg_trgm when the database role may (it is a trusted extension
@@ -581,47 +742,72 @@ func (database *Database) prepareSearchMatching(ctx context.Context) error {
 	return nil
 }
 
-// sceneSearchDirtyLockKey keeps one drainer of the queued scene documents at a time ("velvetsd").
-const sceneSearchDirtyLockKey int64 = 0x76656c7665747364
+// searchDirtyLockKey keeps one drainer of the queued search documents at a time ("velvetsd").
+const searchDirtyLockKey int64 = 0x76656c7665747364
 
-// sceneSearchDirtyBatch is how many queued scenes one transaction refreshes.
-const sceneSearchDirtyBatch = 2000
+// searchDirtyBatch is how many queued rows of each queue one transaction refreshes.
+const searchDirtyBatch = 2000
 
-// RefreshSceneSearchDocuments refreshes the scenes queued by performer, studio and tag renames, in
-// batches of their own transactions, up to maxBatches. It reports how many queued rows it took.
-func (database *Database) RefreshSceneSearchDocuments(ctx context.Context, maxBatches int) (int64, error) {
+// searchReadDrainBatches bounds what a search drains before it reads: the queue of a few writes
+// is drained whole; a bulk import's is left to the background refresh.
+const searchReadDrainBatches = 2
+
+// RefreshSearchDocuments refreshes the queued entities, then the queued scenes (which an entity's
+// new name queues), in batches of their own transactions, up to maxBatches. It reports how many
+// queued rows it took.
+func (database *Database) RefreshSearchDocuments(ctx context.Context, maxBatches int) (int64, error) {
 	var total int64
 	for range maxBatches {
-		taken, err := database.refreshSceneSearchBatch(ctx)
+		taken, err := database.refreshSearchBatch(ctx)
 		total += taken
-		if err != nil || taken < sceneSearchDirtyBatch {
+		if err != nil || taken == 0 {
 			return total, err
 		}
 	}
 	return total, nil
 }
 
-func (database *Database) refreshSceneSearchBatch(ctx context.Context) (int64, error) {
+// drainSearchDocumentsForRead drains what writes queued, so a search reads its own writes.
+func (database *Database) drainSearchDocumentsForRead(ctx context.Context) error {
+	var pending bool
+	if err := database.sql.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM entity_search_dirty)
+		OR EXISTS (SELECT 1 FROM scene_search_dirty)`).Scan(&pending); err != nil {
+		return fmt.Errorf("read queued search documents: %w", err)
+	}
+	if !pending {
+		return nil
+	}
+	_, err := database.RefreshSearchDocuments(ctx, searchReadDrainBatches)
+	return err
+}
+
+func (database *Database) refreshSearchBatch(ctx context.Context) (int64, error) {
 	tx, err := database.sql.BeginTx(ctx, nil)
 	if err != nil {
-		return 0, fmt.Errorf("begin scene search refresh: %w", err)
+		return 0, fmt.Errorf("begin search document refresh: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 	var locked bool
-	if err := tx.QueryRowContext(ctx, `SELECT pg_try_advisory_xact_lock($1)`, sceneSearchDirtyLockKey).Scan(&locked); err != nil {
-		return 0, fmt.Errorf("lock scene search refresh: %w", err)
+	if err := tx.QueryRowContext(ctx, `SELECT pg_try_advisory_xact_lock($1)`, searchDirtyLockKey).Scan(&locked); err != nil {
+		return 0, fmt.Errorf("lock search document refresh: %w", err)
 	}
 	if !locked {
 		return 0, nil
 	}
-	var taken int64
+	var entities, scenes int64
+	if err := tx.QueryRowContext(ctx, `WITH batch AS (DELETE FROM entity_search_dirty WHERE ctid IN
+			(SELECT ctid FROM entity_search_dirty LIMIT $1) RETURNING entity_id),
+		refreshed AS (SELECT velvet_search_refresh_entities(ARRAY(SELECT DISTINCT entity_id FROM batch)))
+		SELECT (SELECT COUNT(*) FROM batch) FROM refreshed`, searchDirtyBatch).Scan(&entities); err != nil {
+		return 0, fmt.Errorf("refresh queued entity search names: %w", err)
+	}
 	if err := tx.QueryRowContext(ctx, `WITH batch AS (DELETE FROM scene_search_dirty WHERE ctid IN
 			(SELECT ctid FROM scene_search_dirty LIMIT $1) RETURNING scene_id),
 		refreshed AS (SELECT velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT scene_id FROM batch)))
-		SELECT (SELECT COUNT(*) FROM batch) FROM refreshed`, sceneSearchDirtyBatch).Scan(&taken); err != nil {
+		SELECT (SELECT COUNT(*) FROM batch) FROM refreshed`, searchDirtyBatch).Scan(&scenes); err != nil {
 		return 0, fmt.Errorf("refresh queued scene search documents: %w", err)
 	}
-	return taken, tx.Commit()
+	return entities + scenes, tx.Commit()
 }
 
 func searchTrigramInstalled(ctx context.Context, conn *sql.Conn) (bool, error) {

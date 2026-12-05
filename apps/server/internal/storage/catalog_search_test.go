@@ -157,6 +157,9 @@ func TestCatalogSearchIgnoresAccentsAndToleratesTypos(t *testing.T) {
 	fixture.link(1, storage.CatalogEntityPerformer, chloe)
 	// The background refresh adds new words to those typos are corrected to.
 	storage.WaitForSearchMatchingForTest(fixture.database)
+	if _, err := fixture.database.RefreshSearchDocuments(fixture.ctx, 10); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := fixture.database.RefreshSearchWords(fixture.ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +230,7 @@ func TestCatalogSearchDocumentsFollowEveryWrite(t *testing.T) {
 	expect := func(query string, indexes ...int) {
 		t.Helper()
 		// Renames reach their scenes through the background refresh.
-		if _, err := fixture.database.RefreshSceneSearchDocuments(fixture.ctx, 10); err != nil {
+		if _, err := fixture.database.RefreshSearchDocuments(fixture.ctx, 10); err != nil {
 			t.Fatal(err)
 		}
 		if got := fixture.search(storage.SearchCatalogParams{Query: query}); !slices.Equal(got, fixture.sceneIDs(indexes...)) {
@@ -381,7 +384,7 @@ func TestCatalogSearchOverridesReplaceClaims(t *testing.T) {
 		Field: "aliases", Actor: "admin", ValueJSON: []byte(`["Nova R"]`)}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := fixture.database.RefreshSceneSearchDocuments(fixture.ctx, 10); err != nil {
+	if _, err := fixture.database.RefreshSearchDocuments(fixture.ctx, 10); err != nil {
 		t.Fatal(err)
 	}
 	if got := fixture.search(storage.SearchCatalogParams{Query: "starlight", Kinds: []storage.DiscoveryKind{
@@ -420,5 +423,29 @@ func TestCatalogSearchPagesTiesByCursor(t *testing.T) {
 	}
 	if !slices.Equal(paged, all) {
 		t.Fatalf("one at a time %v, at once %v", paged, all)
+	}
+}
+
+// Entities made in bulk, as imports make them, are searchable at once, and a word of one or two
+// characters matches at a word start, not inside one.
+func TestCatalogSearchFindsBulkCreatedEntitiesAndMatchesShortWordsAtWordStarts(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchFixture(t, 1)
+	fixture.retitle(0, "Scene 0021")
+	created, err := fixture.database.BulkCreateCatalogEntities(fixture.ctx, []storage.CreateCatalogEntityParams{
+		{LibraryID: fixture.library.ID, Kind: storage.CatalogEntityPerformer, Name: "Performer 0021"},
+		{LibraryID: fixture.library.ID, Kind: storage.CatalogEntityPerformer, Name: "Performer 2100"},
+	})
+	if err != nil || len(created) != 2 {
+		t.Fatalf("bulk create: %v %v", created, err)
+	}
+	fixture.link(0, storage.CatalogEntityPerformer, created[0])
+	kinds := []storage.DiscoveryKind{storage.DiscoveryScene, storage.DiscoveryPerformer}
+	if got := fixture.search(storage.SearchCatalogParams{Query: "0021", Kinds: kinds}); len(got) != 2 ||
+		!slices.Contains(got, created[0].ID) || !slices.Contains(got, fixture.scenes[0].ID) {
+		t.Fatalf("0021: %v", got)
+	}
+	if got := fixture.search(storage.SearchCatalogParams{Query: "21", Kinds: kinds}); !slices.Equal(got, []string{created[1].ID}) {
+		t.Fatalf("21 matched %v, want only the name with a word starting 21", got)
 	}
 }

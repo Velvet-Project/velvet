@@ -17,6 +17,11 @@ func testDSN(t testing.TB) string {
 		if err != nil {
 			return err
 		}
+		// The template keeps the trigram indexes, so no test database builds them.
+		if err := database.AwaitSearchMatching(ctx); err != nil {
+			_ = database.Close()
+			return err
+		}
 		return database.Close()
 	})
 }

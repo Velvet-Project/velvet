@@ -388,7 +388,8 @@ func (database *Database) fillFoldedMatchedAliases(ctx context.Context, items []
 	for index, item := range items {
 		switch item.Kind {
 		case DiscoveryPerformer, DiscoveryStudio, DiscoveryTag, DiscoveryGroup:
-			if foldedWordsMatched(searchFold(item.Title), words) < len(words) {
+			// Most names hold the words as typed; only the rest are folded.
+			if !titleHoldsWords(item.Title, words) && foldedWordsMatched(searchFold(item.Title), words) < len(words) {
 				ids, indexes = append(ids, item.ID), append(indexes, index)
 			}
 		}
@@ -438,6 +439,23 @@ func (database *Database) fillFoldedMatchedAliases(ctx context.Context, items []
 		items[index].MatchedAlias = matched[items[index].ID].alias
 	}
 	return nil
+}
+
+// titleHoldsWords reports, without allocating, whether a title holds every word ignoring case.
+func titleHoldsWords(title string, words []discoveryWord) bool {
+	for _, word := range words {
+		found := false
+		for start := 0; start+len(word.text) <= len(title); start++ {
+			if strings.EqualFold(title[start:start+len(word.text)], word.text) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
 }
 
 // foldedWordsMatched counts the words a folded text holds, itself or as one of its corrections.

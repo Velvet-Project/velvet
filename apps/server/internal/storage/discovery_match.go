@@ -19,8 +19,10 @@ type discoveryMatch struct {
 	words  []discoveryWord
 	// score computes the relevance score; other sorts read 0.
 	score bool
-	// pattern is the LIKE pattern for the columns kinds without a document match.
-	pattern string
+	// pattern is the LIKE pattern for the columns kinds without a document match; patternArg is
+	// it as a query argument, boxed once for every kind.
+	pattern    string
+	patternArg any
 	// aliasPattern is the alias match key pattern, when entity aliases are searched by LIKE.
 	aliasPattern string
 }
@@ -30,6 +32,8 @@ type discoveryMatch struct {
 type discoveryWord struct {
 	text        string
 	corrections []DiscoveryCorrection
+	// patterns are the word's LIKE arguments, made once per query (patternsFor).
+	patterns []any
 }
 
 // DiscoveryCorrection is a known word a query word is likely a mistyping of.
@@ -73,9 +77,18 @@ func (database *Database) discoveryMatchFor(ctx context.Context, params SearchCa
 		match.pattern += "%"
 	}
 	if params.QueryMode == "contains" {
-		if err := database.sql.QueryRowContext(ctx, `SELECT COALESCE(velvet_search_fold($1), '')`, params.Query).
-			Scan(&match.phrase); err != nil {
+		// One round trip folds the query and says whether writes left documents to refresh.
+		var pending bool
+		if err := database.sql.QueryRowContext(ctx, `SELECT COALESCE(velvet_search_fold($1), ''),
+			EXISTS (SELECT 1 FROM entity_search_dirty) OR EXISTS (SELECT 1 FROM scene_search_dirty)`, params.Query).
+			Scan(&match.phrase, &pending); err != nil {
 			return discoveryMatch{}, fmt.Errorf("fold catalog search query: %w", err)
+		}
+		if pending {
+			// A search reads its own writes; a bulk import's queue is left to the background refresh.
+			if _, err := database.RefreshSearchDocuments(ctx, searchReadDrainBatches); err != nil {
+				return discoveryMatch{}, err
+			}
 		}
 		match.words = foldedWords(match.phrase)
 		// A query of only punctuation folds to nothing; it matches as literal text.
@@ -105,7 +118,26 @@ func (database *Database) discoveryMatchFor(ctx context.Context, params SearchCa
 			match.aliasPattern += "%"
 		}
 	}
+	match.patternArg = match.pattern
+	for index := range match.words {
+		match.words[index].patterns = match.words[index].patternsFor()
+	}
 	return match, nil
+}
+
+// patternsFor is a word's LIKE arguments: a word of up to discoveryWordStartMaximum runes at the
+// start of the column or of a word in it, a longer one anywhere; then each correction anywhere.
+func (word discoveryWord) patternsFor() []any {
+	patterns := make([]any, 0, 2+len(word.corrections))
+	if utf8.RuneCountInString(word.text) <= discoveryWordStartMaximum {
+		patterns = append(patterns, word.text+"%", "% "+word.text+"%")
+	} else {
+		patterns = append(patterns, "%"+word.text+"%")
+	}
+	for _, correction := range word.corrections {
+		patterns = append(patterns, "%"+correction.Word+"%")
+	}
+	return patterns
 }
 
 // correctDiscoveryWords finds, for each word of discoveryFuzzyMinimum runes or more that no known
@@ -167,7 +199,9 @@ func foldedWords(folded string) []discoveryWord {
 		}
 		if !seen[word] && len(words) < discoveryMaxWords {
 			seen[word] = true
-			words = append(words, discoveryWord{text: word})
+			candidate := discoveryWord{text: word}
+			candidate.patterns = candidate.patternsFor()
+			words = append(words, candidate)
 		}
 	}
 	return words
@@ -176,35 +210,44 @@ func foldedWords(folded string) []discoveryWord {
 // wordsSQL requires every query word, or one of its corrections, in a document column. A word of
 // one or two letters matches only at a word start. Every pattern can use the trigram index.
 func (match discoveryMatch) wordsSQL(column string) (string, []any) {
-	parts := make([]string, 0, len(match.words))
-	args := []any{}
-	for _, word := range match.words {
-		alternatives := []string{}
-		if utf8.RuneCountInString(word.text) <= discoveryWordStartMaximum {
-			alternatives = append(alternatives, column+` LIKE ?`, column+` LIKE ?`)
-			args = append(args, word.text+"%", "% "+word.text+"%")
-		} else {
-			alternatives = append(alternatives, column+` LIKE ?`)
-			args = append(args, "%"+word.text+"%")
+	var builder strings.Builder
+	args := make([]any, 0, 3*len(match.words))
+	builder.WriteByte('(')
+	for index, word := range match.words {
+		if index > 0 {
+			builder.WriteString(" AND ")
 		}
-		for _, correction := range word.corrections {
-			alternatives = append(alternatives, column+` LIKE ?`)
-			args = append(args, "%"+correction.Word+"%")
+		builder.WriteByte('(')
+		for alternative := range word.patterns {
+			if alternative > 0 {
+				builder.WriteString(" OR ")
+			}
+			builder.WriteString(column)
+			builder.WriteString(` LIKE ?`)
 		}
-		parts = append(parts, `(`+strings.Join(alternatives, " OR ")+`)`)
+		builder.WriteByte(')')
+		args = append(args, word.patterns...)
 	}
-	return `(` + strings.Join(parts, " AND ") + `)`, args
+	builder.WriteByte(')')
+	return builder.String(), args
 }
 
 // likeSQL matches any of the columns by the LIKE pattern, lower case.
 func (match discoveryMatch) likeSQL(columns ...string) (string, []any) {
-	parts := make([]string, 0, len(columns))
+	var builder strings.Builder
 	args := make([]any, 0, len(columns))
-	for _, column := range columns {
-		parts = append(parts, `LOWER(`+column+`) LIKE ? ESCAPE '!'`)
-		args = append(args, match.pattern)
+	builder.WriteByte('(')
+	for index, column := range columns {
+		if index > 0 {
+			builder.WriteString(" OR ")
+		}
+		builder.WriteString(`LOWER(`)
+		builder.WriteString(column)
+		builder.WriteString(`) LIKE ? ESCAPE '!'`)
+		args = append(args, match.patternArg)
 	}
-	return `(` + strings.Join(parts, " OR ") + `)`, args
+	builder.WriteByte(')')
+	return builder.String(), args
 }
 
 // weightedField is a folded document column and its weight in percent.
@@ -311,6 +354,10 @@ func entityFilterSQL(params SearchCatalogParams, kind DiscoveryKind, entity stri
 	return condition, args
 }
 
+// discoveryKindArgs are the entity kinds as query arguments, boxed once.
+var discoveryKindArgs = map[DiscoveryKind]any{DiscoveryPerformer: DiscoveryPerformer, DiscoveryStudio: DiscoveryStudio,
+	DiscoveryTag: DiscoveryTag, DiscoveryGroup: DiscoveryGroup}
+
 // discoveryUnion selects every requested kind's matches with the columns kind, id, title, subtitle,
 // created_at, updated_at, sort_name, description_present and score.
 func discoveryUnion(params SearchCatalogParams, match discoveryMatch) (string, []any) {
@@ -319,7 +366,9 @@ func discoveryUnion(params SearchCatalogParams, match discoveryMatch) (string, [
 		selected[kind] = true
 	}
 	parts := make([]string, 0, len(params.Kinds))
-	args := make([]any, 0, len(params.Kinds)*4)
+	args := make([]any, 0, len(params.Kinds)*8)
+	// Arguments every kind repeats, boxed once.
+	var library any = params.LibraryID
 	// add appends a kind's statement: its select list (with a score expression and its arguments
 	// first), then its source and conditions.
 	add := func(kind DiscoveryKind, columns string, scoreSQL string, scoreArgs []any, source string, values ...any) {
@@ -349,21 +398,21 @@ func discoveryUnion(params SearchCatalogParams, match discoveryMatch) (string, [
 		add(DiscoveryScene, sceneColumns, score, scoreArgs, `FROM scene_search_documents document
 			JOIN scenes scene ON scene.id=document.scene_id WHERE document.library_id=? AND scene.library_id=?`+
 			sceneMerged+` AND `+condition+sceneFilter,
-			append(append([]any{params.LibraryID, params.LibraryID}, conditionArgs...), sceneFilterArgs...)...)
+			append(append([]any{library, library}, conditionArgs...), sceneFilterArgs...)...)
 	} else {
 		score, scoreArgs := match.titleScoreSQL("scene.title")
-		source, values := like(`FROM scenes scene WHERE scene.library_id=?`+sceneMerged, []any{params.LibraryID}, "scene.title")
+		source, values := like(`FROM scenes scene WHERE scene.library_id=?`+sceneMerged, []any{library}, "scene.title")
 		add(DiscoveryScene, sceneColumns, score, scoreArgs, source+sceneFilter, append(values, sceneFilterArgs...)...)
 	}
 
 	// Images and galleries match their title, description and identity key as written.
 	score, scoreArgs := match.titleScoreSQL("ci.title")
-	source, values := like(visibleCatalogImages, []any{params.LibraryID}, "ci.title", "ci.description", "ci.identity_key")
+	source, values := like(visibleCatalogImages, []any{library}, "ci.title", "ci.description", "ci.identity_key")
 	add(DiscoveryImage, `'image' AS kind,ci.id,ci.title,ci.description AS subtitle,ci.created_at,ci.updated_at,
 		LOWER(ci.title) AS sort_name,(TRIM(ci.description)<>'') AS description_present`, score, scoreArgs, source, values...)
 	score, scoreArgs = match.titleScoreSQL("gallery.name")
 	source, values = like(`FROM catalog_galleries gallery WHERE gallery.library_id=? AND `+BrowsableGallerySQL,
-		[]any{params.LibraryID}, "gallery.name", "gallery.description", "gallery.identity_key")
+		[]any{library}, "gallery.name", "gallery.description", "gallery.identity_key")
 	add(DiscoveryGallery, `'gallery' AS kind,gallery.id,gallery.name AS title,gallery.description AS subtitle,
 		gallery.created_at,gallery.updated_at,LOWER(gallery.name) AS sort_name,
 		(TRIM(gallery.description)<>'') AS description_present`, score, scoreArgs, source, values...)
@@ -373,14 +422,14 @@ func discoveryUnion(params SearchCatalogParams, match discoveryMatch) (string, [
 		columns := `entity.kind,entity.id,entity.name AS title,entity.description AS subtitle,entity.created_at,
 			entity.updated_at,entity.name_key AS sort_name,(TRIM(entity.description)<>'') AS description_present`
 		statement := ` WHERE entity.library_id=? AND entity.kind=?`
-		values := []any{params.LibraryID, kind}
+		values := []any{library, discoveryKindArgs[kind]}
 		if params.ParentID != "" && params.IncludeDescendants {
 			statement += ` AND entity.id IN (WITH RECURSIVE entity_scope(id) AS (
 				SELECT id FROM catalog_entities WHERE library_id=? AND id=?
 				UNION ALL SELECT child.id FROM catalog_entities child
 				JOIN entity_scope parent ON child.parent_id=parent.id WHERE child.library_id=?
 			) SELECT id FROM entity_scope)`
-			values = append(values, params.LibraryID, params.ParentID, params.LibraryID)
+			values = append(values, library, params.ParentID, library)
 		} else if params.ParentID != "" {
 			statement += ` AND entity.id=?`
 			values = append(values, params.ParentID)
@@ -427,20 +476,20 @@ func discoveryUnion(params SearchCatalogParams, match discoveryMatch) (string, [
 	markerFilter, markerFilterArgs := sceneFilterSQL(params, "scene")
 	score, scoreArgs = match.titleScoreSQL("marker.title")
 	source, values = like(`FROM scene_markers marker JOIN scenes scene ON scene.id=marker.scene_id WHERE scene.library_id=?`+
-		markerFilter, append([]any{params.LibraryID}, markerFilterArgs...), "marker.title", "scene.title")
+		markerFilter, append([]any{library}, markerFilterArgs...), "marker.title", "scene.title")
 	add(DiscoveryMarker, `'marker' AS kind,marker.id,marker.title,scene.title AS subtitle,marker.created_at,marker.updated_at,
 		LOWER(marker.title) AS sort_name,false AS description_present`, score, scoreArgs, source, values...)
 
 	// Files and folders (administrators only).
 	score, scoreArgs = match.titleScoreSQL("location.relative_path")
 	source, values = like(`FROM file_locations location JOIN library_sources source ON source.id=location.source_id
-		WHERE location.library_id=?`, []any{params.LibraryID}, "location.relative_path", "source.name")
+		WHERE location.library_id=?`, []any{library}, "location.relative_path", "source.name")
 	add(DiscoveryFile, `'file' AS kind,location.id,location.relative_path AS title,source.name AS subtitle,
 		location.created_at,location.updated_at,LOWER(location.relative_path) AS sort_name,false AS description_present`,
 		score, scoreArgs, source, values...)
 	score, scoreArgs = match.titleScoreSQL("gallery.name")
 	source, values = like(`FROM catalog_galleries gallery JOIN scanner_folder_galleries folder ON folder.gallery_id=gallery.id
-		JOIN library_sources source ON source.id=folder.source_id WHERE gallery.library_id=?`, []any{params.LibraryID},
+		JOIN library_sources source ON source.id=folder.source_id WHERE gallery.library_id=?`, []any{library},
 		"gallery.name", "source.name", "folder.directory_path")
 	add(DiscoveryFolder, `'folder' AS kind,gallery.id,gallery.name AS title,source.name AS subtitle,gallery.created_at,
 		gallery.updated_at,LOWER(gallery.name) AS sort_name,false AS description_present`, score, scoreArgs, source, values...)

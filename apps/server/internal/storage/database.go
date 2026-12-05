@@ -95,7 +95,7 @@ func Open(ctx context.Context, config Config) (*Database, error) {
 		_ = database.Close()
 		return nil, fmt.Errorf("classify postgres metadata jobs: %w", err)
 	}
-	database.startSearchMatching()
+	database.startSearchMatching(ctx)
 	return database, nil
 }
 
@@ -196,12 +196,16 @@ func (database *Database) Close() error {
 // bind numbers the ? placeholders Core's queries are written with as
 // PostgreSQL's $1, $2, ... in order. A query must not otherwise contain ?.
 func (database *Database) bind(query string) string {
+	// One allocation: the builder is sized for the numbers, which are appended from a stack buffer.
+	placeholders := strings.Count(query, "?")
 	var builder strings.Builder
-	parameter := 1
+	builder.Grow(len(query) + placeholders*4)
+	var digits [20]byte
+	parameter := int64(1)
 	for _, character := range query {
 		if character == '?' {
 			builder.WriteByte('$')
-			builder.WriteString(strconv.Itoa(parameter))
+			builder.Write(strconv.AppendInt(digits[:0], parameter, 10))
 			parameter++
 			continue
 		}

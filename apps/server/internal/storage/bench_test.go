@@ -230,9 +230,10 @@ func BenchmarkCatalogEntityDirectory(b *testing.B) {
 }
 
 // benchmarkSearchParams is a typical Web search page: 50 results of every
-// non-physical kind, newest first (13 performers, then 37 scenes).
+// non-physical kind, newest first. A two-character word matches at a word
+// start, so "02" finds performers and scenes 0200 to 0299.
 func benchmarkSearchParams(libraryID string) storage.SearchCatalogParams {
-	return storage.SearchCatalogParams{LibraryID: libraryID, Query: "21", Limit: 50, Sort: "created_at", Direction: "desc",
+	return storage.SearchCatalogParams{LibraryID: libraryID, Query: "02", Limit: 50, Sort: "created_at", Direction: "desc",
 		Kinds: []storage.DiscoveryKind{storage.DiscoveryScene, storage.DiscoveryImage, storage.DiscoveryGallery,
 			storage.DiscoveryPerformer, storage.DiscoveryStudio, storage.DiscoveryTag, storage.DiscoveryGroup,
 			storage.DiscoveryMarker}}

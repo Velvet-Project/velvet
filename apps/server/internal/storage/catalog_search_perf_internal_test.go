@@ -128,11 +128,12 @@ func TestCatalogSearchPerformanceEvidence(t *testing.T) {
 func removeSceneSearchForUpgrade(t *testing.T, ctx context.Context, database *Database) {
 	t.Helper()
 	statements := []string{}
-	for _, trigger := range sceneSearchTriggers {
+	for _, trigger := range append(append([]searchTrigger{}, sceneSearchTriggers...), searchQueueTriggers...) {
 		statements = append(statements, `DROP TRIGGER IF EXISTS `+trigger.name+` ON `+trigger.table)
 	}
 	statements = append(statements, `DROP TABLE IF EXISTS scene_search_documents`, `DROP TABLE IF EXISTS entity_search_names`,
 		`DROP TABLE IF EXISTS search_words`, `DROP TABLE IF EXISTS search_word_inbox`,
+		`DROP TABLE IF EXISTS scene_search_dirty`, `DROP TABLE IF EXISTS entity_search_dirty`,
 		`DROP FUNCTION IF EXISTS velvet_search_refresh_scenes(VARCHAR[])`, `DROP FUNCTION IF EXISTS velvet_search_refresh_entities(VARCHAR[])`,
 		`DELETE FROM schema_migrations WHERE version >= `+fmt.Sprint(migrationSceneSearchDocuments))
 	for _, statement := range statements {
