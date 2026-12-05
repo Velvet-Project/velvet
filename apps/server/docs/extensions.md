@@ -470,6 +470,9 @@ search text, and the page's own filter parameters plus the account settings it r
 whose values are strings of at most 500 bytes or arrays of at most 200 non-empty strings, 8192 bytes in
 all) and forwards it; neither Core nor the plugin interprets the filters, so, like the settings documents,
 saved searches pass Account Scope unfiltered: reopening one runs the page's ordinary, scoped request.
+A saved search of the catalog search page (`search`) needs `home-rails.v12` (user-data 0.10.0); an older
+plugin is never asked to store one (`user_data_upgrade_required`), and a list names the search page only to
+a client that asks for it with `page`.
 
 A saved clip (`home-rails.v8`, user-data 0.6.0: `list_clips`, `put_clip`, `delete_clip`, and the
 `clips` category) is a scene, a range (`startMs` to `endMs`) and a name: a range a person marked with the player's

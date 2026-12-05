@@ -137,17 +137,20 @@ const Search: React.FC = () => {
     () => (isAdmin ? [...publicKinds, ...physicalKinds] : publicKinds),
     [isAdmin]
   );
-  const { query, targetId, tab: requestedKind } = route.search;
+  // The filters live in the URL, so back, forward and a reopened saved search restore them.
+  const {
+    query,
+    targetId,
+    tab: requestedKind,
+    qMode: queryMode,
+    description,
+    sort,
+    direction,
+  } = route.search;
   const activeKind = availableKinds.includes(requestedKind as DiscoveryKind)
     ? (requestedKind as DiscoveryKind)
     : null;
-  const [queryMode, setQueryMode] =
-    useState<NonNullable<CatalogDiscoveryRequest['queryMode']>>('contains');
-  const [description, setDescription] =
-    useState<NonNullable<CatalogDiscoveryRequest['description']>>('any');
-  const [sort, setSort] = useState<SearchSort>('relevance');
-  const [direction, setDirection] =
-    useState<NonNullable<CatalogDiscoveryRequest['direction']>>('asc');
+
   // The filters stay open while any differs from its default, so no filter is ever hidden.
   const [filtersShown, setFiltersShown] = useState(false);
   const filtersOpen =
@@ -262,13 +265,10 @@ const Search: React.FC = () => {
             <SearchFilters
               query={query}
               queryMode={queryMode}
-              setQueryMode={setQueryMode}
               description={description}
-              setDescription={setDescription}
               sort={effectiveSort}
-              setSort={setSort}
               direction={direction}
-              setDirection={setDirection}
+              setSearch={setSearch}
             />
           </React.Suspense>
         )}
@@ -293,7 +293,15 @@ const Search: React.FC = () => {
       </nav>
 
       <React.Suspense fallback={null}>
-        <SearchSavedSearches query={query} kind={activeKind} libraryId={libraryId} />
+        <SearchSavedSearches
+          query={query}
+          kind={activeKind}
+          libraryId={libraryId}
+          sort={effectiveSort}
+          direction={direction}
+          queryMode={queryMode}
+          description={description}
+        />
       </React.Suspense>
 
       {isAdmin && (

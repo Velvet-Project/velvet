@@ -32,6 +32,7 @@ func (handler *Handler) userDataCapabilities(ctx context.Context) map[string]any
 		"syncAvailable": capabilities.Sync, "measuredHistoryAvailable": capabilities.MeasuredHistory,
 		"recommendationFeedbackAvailable": capabilities.RecommendationFeedback,
 		"savedSearchesAvailable":          capabilities.SavedSearches,
+		"searchSavedSearchesAvailable":    capabilities.SearchSavedSearches,
 		"clipsAvailable":                  capabilities.Clips,
 		"timedActionChoicesAvailable":     capabilities.TimedActionChoices,
 		"ratingsAvailable":                capabilities.Ratings,

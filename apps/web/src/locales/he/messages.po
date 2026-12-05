@@ -565,7 +565,7 @@ msgstr "בוצע ייבוא של {name}."
 msgid "{pathExample} or {shareExample}"
 msgstr "{pathExample} או {shareExample}"
 
-#: src/modules/browse/savedSearchState.ts:130
+#: src/modules/browse/savedSearchState.ts:201
 msgid "{performers, plural, one {# performer} other {# performers}}"
 msgstr "{performers, plural, one {מבצע אחד} two {שני מבצעים} other {# מבצעים}}"
 
@@ -724,11 +724,11 @@ msgstr "לא ניתן היה להתחבר אל {sourceName}. נסה שוב מא�
 msgid "{start}–{end} of {formattedTotal}"
 msgstr "{start}–{end} מתוך {formattedTotal}"
 
-#: src/modules/browse/savedSearchState.ts:131
+#: src/modules/browse/savedSearchState.ts:202
 msgid "{studios, plural, one {# studio} other {# studios}}"
 msgstr "{studios, plural, one {אולפן אחד} two {שני אולפנים} other {# אולפנים}}"
 
-#: src/modules/browse/savedSearchState.ts:129
+#: src/modules/browse/savedSearchState.ts:200
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, one {תג אחד} two {שני תגים} other {# תגים}}"
 
@@ -1300,13 +1300,17 @@ msgstr "כל הדואר"
 msgid "All operations"
 msgstr "כל הפעולות"
 
-#: src/modules/browse/savedSearchState.ts:136
+#: src/modules/browse/savedSearchState.ts:209
 msgid "All performers"
 msgstr "כל המבצעים"
 
+#: src/modules/browse/savedSearchState.ts:208
+msgid "All results"
+msgstr ""
+
 #: src/app/pages/CanonicalScenes.tsx:696
 #: src/app/pages/CanonicalScenes.tsx:708
-#: src/modules/browse/savedSearchState.ts:136
+#: src/modules/browse/savedSearchState.ts:209
 msgid "All scenes"
 msgstr "כל הסצנות"
 
@@ -1482,7 +1486,7 @@ msgstr ""
 msgid "another performer"
 msgstr "מבצע אחר"
 
-#: src/modules/search/components/SearchFilters.tsx:55
+#: src/modules/search/components/SearchFilters.tsx:53
 msgid "Any"
 msgstr "כלשהו"
 
@@ -1639,7 +1643,7 @@ msgstr "as {0}"
 msgid "As fast as the processing lanes allow."
 msgstr "מהר ככל שנתיבי העיבוד מאפשרים."
 
-#: src/modules/search/components/SearchFilters.tsx:81
+#: src/modules/search/components/SearchFilters.tsx:79
 msgid "Ascending"
 msgstr "עולה"
 
@@ -2021,7 +2025,7 @@ msgstr "התחל בנייה מבודדת"
 msgid "Below inbox"
 msgstr "מתחת לתיבת הדואר הנכנס"
 
-#: src/modules/search/components/SearchFilters.tsx:67
+#: src/modules/search/components/SearchFilters.tsx:65
 msgid "Best match"
 msgstr ""
 
@@ -2241,7 +2245,7 @@ msgstr "מחשב…"
 #: src/components/DeviceTokenManager.tsx:364
 #: src/components/EditorPageActions.tsx:45
 #: src/components/problemReports/ProblemReportDialog.tsx:451
-#: src/components/SavedSearchesSection.tsx:68
+#: src/components/SavedSearchesSection.tsx:70
 #: src/components/SceneEditDialog.tsx:503
 #: src/components/SceneGenerationPanel.tsx:821
 #: src/components/sfw/SFWMailSettings.tsx:226
@@ -2653,7 +2657,7 @@ msgstr "סגור מעקב אחר מהדורות"
 msgid "Close save clip"
 msgstr "סגור שמירת קליפ"
 
-#: src/components/SaveSearchButton.tsx:74
+#: src/components/SaveSearchButton.tsx:87
 msgid "Close save search"
 msgstr "סגור שמירת חיפוש"
 
@@ -2917,7 +2921,7 @@ msgstr "המכל אינו נתמך"
 msgid "Container unknown"
 msgstr "מכולה לא ידועה"
 
-#: src/modules/search/components/SearchFilters.tsx:43
+#: src/modules/search/components/SearchFilters.tsx:41
 msgid "Contains"
 msgstr "מכיל"
 
@@ -3238,7 +3242,7 @@ msgstr "צור את הרשימה הראשונה שלך"
 msgid "Create your first list to keep saved scenes in one place."
 msgstr "צור את הרשימה הראשונה שלך כדי לשמור סצנות שמורות במקום אחד."
 
-#: src/modules/search/components/SearchFilters.tsx:69
+#: src/modules/search/components/SearchFilters.tsx:67
 msgid "Created"
 msgstr "נוצר"
 
@@ -3378,8 +3382,8 @@ msgstr "זווית"
 #: src/app/pages/Playlists.tsx:296
 #: src/components/ClipRow.tsx:96
 #: src/components/ClipRow.tsx:125
-#: src/components/SavedSearchesSection.tsx:92
-#: src/components/SavedSearchesSection.tsx:121
+#: src/components/SavedSearchesSection.tsx:94
+#: src/components/SavedSearchesSection.tsx:123
 #: src/components/settings/HelpSettings.tsx:126
 #: src/components/sfw/EmailList.tsx:72
 msgid "Delete"
@@ -3397,7 +3401,7 @@ msgstr "מחק את {libraryName}"
 msgid "Delete {libraryName} and its catalog?"
 msgstr "למחוק את {libraryName} ואת הקטלוג שלה?"
 
-#: src/components/SavedSearchesSection.tsx:118
+#: src/components/SavedSearchesSection.tsx:120
 msgid "Delete {searchName}"
 msgstr "מחק את {searchName}"
 
@@ -3477,7 +3481,7 @@ msgstr "למחוק את הקליפ הזה?"
 msgid "Delete this gallery? Its image records and physical files are preserved."
 msgstr "למחוק את הגלריה הזו? רשומות התמונות והקבצים הפיזיים שלה יישמרו."
 
-#: src/components/SavedSearchesSection.tsx:85
+#: src/components/SavedSearchesSection.tsx:87
 msgid "Delete this saved search?"
 msgstr "למחוק את החיפוש השמור הזה?"
 
@@ -3492,11 +3496,11 @@ msgstr "מחיקת הקטלוג הזה משאירה את Main Library ואת ה�
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:285
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:379
 #: src/components/ClipRow.tsx:96
-#: src/components/SavedSearchesSection.tsx:92
+#: src/components/SavedSearchesSection.tsx:94
 msgid "Deleting…"
 msgstr "מוחק…"
 
-#: src/modules/search/components/SearchFilters.tsx:82
+#: src/modules/search/components/SearchFilters.tsx:80
 msgid "Descending"
 msgstr "יורד"
 
@@ -3508,7 +3512,7 @@ msgstr "יורד"
 #: src/components/LocalMetadataImport.tsx:37
 #: src/components/PerformerBodyFields.tsx:136
 #: src/components/SceneMetadataFields.tsx:25
-#: src/modules/search/components/SearchFilters.tsx:49
+#: src/modules/search/components/SearchFilters.tsx:47
 msgid "Description"
 msgstr "תיאור"
 
@@ -3640,7 +3644,7 @@ msgstr "Directed by"
 
 #: src/app/pages/CanonicalEntities.tsx:532
 #: src/app/pages/CanonicalScenes.tsx:535
-#: src/modules/search/components/SearchFilters.tsx:74
+#: src/modules/search/components/SearchFilters.tsx:72
 msgid "Direction"
 msgstr "כיוון"
 
@@ -3767,7 +3771,7 @@ msgstr "אל תקשר"
 #: src/components/EditorPageActions.tsx:45
 #: src/components/problemReports/ProblemReportDialog.tsx:284
 #: src/components/SaveClipDialog.tsx:102
-#: src/components/SaveSearchButton.tsx:120
+#: src/components/SaveSearchButton.tsx:133
 #: src/components/SceneEditDialog.tsx:503
 #: src/modules/help/helpTour.ts:210
 msgid "Done"
@@ -4172,7 +4176,7 @@ msgstr "הראיות סותרות"
 msgid "Evidence records: {0}"
 msgstr "רשומות ראיה: {0}"
 
-#: src/modules/search/components/SearchFilters.tsx:45
+#: src/modules/search/components/SearchFilters.tsx:43
 msgid "Exact"
 msgstr "מדויק"
 
@@ -4438,7 +4442,7 @@ msgstr "סינון לפי סטטוס"
 #: src/app/pages/CanonicalEntities.tsx:506
 #: src/app/pages/CanonicalScenes.tsx:508
 #: src/app/pages/CanonicalScenes.tsx:511
-#: src/app/pages/Search.tsx:259
+#: src/app/pages/Search.tsx:262
 #: src/components/BrowsePageHeader.tsx:36
 msgid "Filters"
 msgstr "מסננים"
@@ -4537,7 +4541,7 @@ msgstr "הגדרה ראשונית"
 msgid "Fisheye"
 msgstr "עין דג"
 
-#: src/modules/browse/savedSearchState.ts:121
+#: src/modules/browse/savedSearchState.ts:192
 msgid "Flat"
 msgstr "שטוח"
 
@@ -4732,7 +4736,7 @@ msgstr "שליפת הגלריות הושלמה."
 
 #: src/app/pages/Settings.tsx:128
 #: src/components/ContentCategoryDropdown.tsx:17
-#: src/modules/browse/savedSearchState.ts:118
+#: src/modules/browse/savedSearchState.ts:189
 msgid "Gay"
 msgstr "הומו"
 
@@ -5587,7 +5591,7 @@ msgid "Just dropped by"
 msgstr "חדש מ"
 
 #: src/components/ClipRow.tsx:103
-#: src/components/SavedSearchesSection.tsx:99
+#: src/components/SavedSearchesSection.tsx:101
 msgid "Keep"
 msgstr "השאר"
 
@@ -5847,7 +5851,7 @@ msgstr "לא ניתן היה לטעון את הספריות."
 #: src/app/pages/CanonicalScenes.tsx:470
 #: src/app/pages/CanonicalScenes.tsx:473
 #: src/app/pages/Images.tsx:156
-#: src/app/pages/Search.tsx:236
+#: src/app/pages/Search.tsx:239
 msgid "Library"
 msgstr "ספרייה"
 
@@ -6076,7 +6080,7 @@ msgstr "טוען תוויות..."
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:970
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:215
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:68
-#: src/app/pages/Search.tsx:219
+#: src/app/pages/Search.tsx:222
 msgid "Loading libraries…"
 msgstr "טוען ספריות…"
 
@@ -6169,7 +6173,7 @@ msgstr "טוען סקירות מ-{0}…"
 msgid "Loading saved API key…"
 msgstr "טוען את מפתח ה-API השמור…"
 
-#: src/components/SavedSearchesSection.tsx:155
+#: src/components/SavedSearchesSection.tsx:157
 msgid "Loading saved searches…"
 msgstr "טוען חיפושים שמורים…"
 
@@ -6485,7 +6489,7 @@ msgstr "סמנים"
 #: src/components/EntityMetadataRefresh.tsx:680
 #: src/components/EntityMetadataRefresh.tsx:681
 #: src/components/EntityMetadataRefresh.tsx:1094
-#: src/modules/search/components/SearchFilters.tsx:37
+#: src/modules/search/components/SearchFilters.tsx:35
 msgid "Match"
 msgstr "התאמה"
 
@@ -6758,7 +6762,7 @@ msgstr "פקדי מיני נגן"
 #: src/app/pages/SceneMediaDetails.tsx:78
 #: src/components/EntityMetadataRefresh.tsx:327
 #: src/components/SceneGenerationPanel.tsx:67
-#: src/modules/search/components/SearchFilters.tsx:57
+#: src/modules/search/components/SearchFilters.tsx:55
 msgid "Missing"
 msgstr "חסר"
 
@@ -6948,8 +6952,8 @@ msgstr "האוסף שלי"
 #: src/app/pages/Playlists.tsx:158
 #: src/components/PerformerBodyFields.tsx:125
 #: src/components/SaveClipDialog.tsx:67
-#: src/components/SaveSearchButton.tsx:88
-#: src/modules/search/components/SearchFilters.tsx:68
+#: src/components/SaveSearchButton.tsx:101
+#: src/modules/search/components/SearchFilters.tsx:66
 msgid "Name"
 msgstr "שם"
 
@@ -6957,7 +6961,7 @@ msgstr "שם"
 msgid "Name of {clipName}"
 msgstr "שם של {clipName}"
 
-#: src/components/SavedSearchesSection.tsx:45
+#: src/components/SavedSearchesSection.tsx:47
 msgid "Name of {searchName}"
 msgstr "שם של {searchName}"
 
@@ -7181,7 +7185,7 @@ msgid "No canonical scenes match this view."
 msgstr "אין סצנות קנוניות שתואמות לתצוגה זו."
 
 #: src/app/pages/CanonicalEntities.tsx:680
-#: src/app/pages/Search.tsx:320
+#: src/app/pages/Search.tsx:328
 msgid "No catalog items match this view."
 msgstr "אין פריטי קטלוג שתואמים לתצוגה זו."
 
@@ -7786,7 +7790,7 @@ msgstr "פתח את {0}"
 msgid "Open {name} on StashDB"
 msgstr "פתיחת {name} ב־StashDB"
 
-#: src/components/SavedSearchesSection.tsx:75
+#: src/components/SavedSearchesSection.tsx:77
 msgid "Open {searchName}"
 msgstr "פתח את {searchName}"
 
@@ -7807,7 +7811,7 @@ msgid "Open Jellyfin-compatible app (Infuse, Vidhub)"
 msgstr "פתח אפליקציה תואמת Jellyfin (Infuse, Vidhub)"
 
 #: src/components/SaveClipDialog.tsx:91
-#: src/components/SaveSearchButton.tsx:109
+#: src/components/SaveSearchButton.tsx:122
 msgid "Open My Collection"
 msgstr "פתח את האוסף שלי"
 
@@ -8202,10 +8206,10 @@ msgstr "מבצעים"
 #: src/components/MobileMoreSheet.tsx:61
 #: src/components/MobileTabBar.tsx:116
 #: src/components/PillNav.tsx:51
-#: src/components/SavedSearchesSection.tsx:16
+#: src/components/SavedSearchesSection.tsx:17
 #: src/components/SceneEditDialog.tsx:68
 #: src/components/settings/BlockedContentSettings.tsx:101
-#: src/modules/browse/savedSearchState.ts:137
+#: src/modules/browse/savedSearchState.ts:211
 #: src/modules/search/components/PerformerResultsList.tsx:40
 #: src/modules/search/searchKindLabel.ts:10
 msgid "Performers"
@@ -8550,7 +8554,7 @@ msgstr "מכין השמעה חיצונית…"
 msgid "Preparing…"
 msgstr "מכין…"
 
-#: src/modules/search/components/SearchFilters.tsx:56
+#: src/modules/search/components/SearchFilters.tsx:54
 msgid "Present"
 msgstr "קיים"
 
@@ -9328,7 +9332,7 @@ msgid "Remux"
 msgstr "אריזה מחדש"
 
 #: src/components/ClipRow.tsx:117
-#: src/components/SavedSearchesSection.tsx:113
+#: src/components/SavedSearchesSection.tsx:115
 msgid "Rename"
 msgstr "שנה שם"
 
@@ -9336,7 +9340,7 @@ msgstr "שנה שם"
 msgid "Rename {clipName}"
 msgstr "שנה את השם של {clipName}"
 
-#: src/components/SavedSearchesSection.tsx:110
+#: src/components/SavedSearchesSection.tsx:112
 msgid "Rename {searchName}"
 msgstr "שנה את השם של {searchName}"
 
@@ -9829,7 +9833,7 @@ msgstr "דוגמאות"
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:175
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:87
 #: src/components/SaveClipDialog.tsx:110
-#: src/components/SaveSearchButton.tsx:128
+#: src/components/SaveSearchButton.tsx:141
 msgid "Save"
 msgstr "שמור"
 
@@ -9858,7 +9862,7 @@ msgstr "שמור גלריה"
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:547
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:390
 #: src/components/ClipRow.tsx:56
-#: src/components/SavedSearchesSection.tsx:57
+#: src/components/SavedSearchesSection.tsx:59
 msgid "Save name"
 msgstr "שמור שם"
 
@@ -9883,8 +9887,8 @@ msgstr "שמור ספק"
 msgid "Save scenes while browsing and they will appear here."
 msgstr "שמרו סצנות בזמן הגלישה והן יופיעו כאן."
 
-#: src/components/SaveSearchButton.tsx:68
-#: src/components/SaveSearchButton.tsx:72
+#: src/components/SaveSearchButton.tsx:81
+#: src/components/SaveSearchButton.tsx:85
 msgid "Save search"
 msgstr "שמור חיפוש"
 
@@ -9936,17 +9940,17 @@ msgid "Saved on this server"
 msgstr "נשמר בשרת הזה"
 
 #: src/app/pages/Favorites.tsx:83
-#: src/components/SavedSearchesSection.tsx:150
+#: src/components/SavedSearchesSection.tsx:152
 #: src/components/settings/ModuleAvailabilitySettings.tsx:24
-#: src/modules/search/components/SearchSavedSearches.tsx:23
+#: src/modules/search/components/SearchSavedSearches.tsx:28
 msgid "Saved searches"
 msgstr "חיפושים שמורים"
 
-#: src/components/SaveSearchButton.tsx:73
+#: src/components/SaveSearchButton.tsx:86
 msgid "Saved searches appear in My Collection."
 msgstr "חיפושים שמורים מופיעים באוסף שלי."
 
-#: src/components/SavedSearchesSection.tsx:159
+#: src/components/SavedSearchesSection.tsx:161
 msgid "Saved searches could not be loaded. Try refreshing."
 msgstr "לא ניתן היה לטעון את החיפושים השמורים. נסה לרענן."
 
@@ -9987,8 +9991,8 @@ msgstr "השמירה מעדכנת את הספק הזה בכל ספרייה."
 #: src/components/PerformerBodyFields.tsx:158
 #: src/components/ReleaseFollowButton.tsx:117
 #: src/components/SaveClipDialog.tsx:110
-#: src/components/SavedSearchesSection.tsx:57
-#: src/components/SaveSearchButton.tsx:128
+#: src/components/SavedSearchesSection.tsx:59
+#: src/components/SaveSearchButton.tsx:141
 #: src/components/SceneEditDialog.tsx:511
 msgid "Saving…"
 msgstr "שומר…"
@@ -10087,7 +10091,7 @@ msgstr "סצנות"
 #: src/app/pages/Favorites.tsx:514
 #: src/components/MobileTabBar.tsx:85
 #: src/components/PillNav.tsx:50
-#: src/components/SavedSearchesSection.tsx:16
+#: src/components/SavedSearchesSection.tsx:17
 #: src/components/settings/BlockedContentSettings.tsx:99
 #: src/modules/search/components/SceneResultsList.tsx:116
 #: src/modules/search/searchKindLabel.ts:7
@@ -10137,11 +10141,12 @@ msgstr "פסי גלילה"
 
 #: src/app/pages/CanonicalEntities.tsx:508
 #: src/app/pages/CanonicalScenes.tsx:513
-#: src/app/pages/Search.tsx:234
+#: src/app/pages/Search.tsx:237
 #: src/components/CatalogEntityMerge.tsx:112
 #: src/components/EntityMetadataRefresh.tsx:674
 #: src/components/EntityMetadataRefresh.tsx:855
 #: src/components/MobileTabBar.tsx:95
+#: src/components/SavedSearchesSection.tsx:16
 #: src/modules/help/helpTour.ts:75
 msgid "Search"
 msgstr "לחפש"
@@ -10198,7 +10203,7 @@ msgstr "לחפש בסצנות הקיימות?"
 msgid "Search failed"
 msgstr "החיפוש נכשל"
 
-#: src/modules/search/components/SearchFilters.tsx:35
+#: src/modules/search/components/SearchFilters.tsx:31
 msgid "Search filters"
 msgstr "מסנני חיפוש"
 
@@ -10238,7 +10243,7 @@ msgstr "החיפוש בתור"
 msgid "Search results"
 msgstr "תוצאות חיפוש"
 
-#: src/components/SaveSearchButton.tsx:107
+#: src/components/SaveSearchButton.tsx:120
 msgid "Search saved."
 msgstr "החיפוש נשמר."
 
@@ -10279,7 +10284,7 @@ msgstr "חיפוש…"
 msgid "Search... (⌘K)"
 msgstr "חפש... (⌘K)"
 
-#: src/app/pages/Search.tsx:309
+#: src/app/pages/Search.tsx:317
 msgid "Searching catalog…"
 msgstr "מחפש בקטלוג…"
 
@@ -10887,7 +10892,7 @@ msgstr "משהו לא צפוי קרה. טעינה מחדש בדרך כלל מס�
 msgid "Something went wrong on this page. Try again, or choose another page."
 msgstr "משהו השתבש בדף הזה. נסה שוב או בחר דף אחר."
 
-#: src/modules/search/components/SearchFilters.tsx:61
+#: src/modules/search/components/SearchFilters.tsx:59
 msgid "Sort"
 msgstr "מיון"
 
@@ -11077,7 +11082,7 @@ msgstr "מתחיל המרה…"
 msgid "Starting…"
 msgstr "מתחיל…"
 
-#: src/modules/search/components/SearchFilters.tsx:44
+#: src/modules/search/components/SearchFilters.tsx:42
 msgid "Starts with"
 msgstr "מתחיל ב"
 
@@ -11232,7 +11237,7 @@ msgstr "שומר גרפיקה…"
 
 #: src/app/pages/Settings.tsx:127
 #: src/components/ContentCategoryDropdown.tsx:16
-#: src/modules/browse/savedSearchState.ts:117
+#: src/modules/browse/savedSearchState.ts:188
 msgid "Straight"
 msgstr "סטרייט"
 
@@ -11849,11 +11854,11 @@ msgstr "לתור הבדיקה יש עמוד משלו תחת מבצעים → ב�
 msgid "The saved API key could not be loaded."
 msgstr "לא ניתן היה לטעון את מפתח ה-API השמור."
 
-#: src/components/SavedSearchesSection.tsx:129
+#: src/components/SavedSearchesSection.tsx:131
 msgid "The saved search could not be deleted. Try again."
 msgstr "לא ניתן היה למחוק את החיפוש השמור. נסה שוב."
 
-#: src/components/SavedSearchesSection.tsx:128
+#: src/components/SavedSearchesSection.tsx:130
 msgid "The saved search could not be renamed. Try again."
 msgstr "לא ניתן היה לשנות את שם החיפוש השמור. נסה שוב."
 
@@ -11881,7 +11886,7 @@ msgstr "צילום המסך שהאדם שלח"
 msgid "The search could not be queued. Try again."
 msgstr "לא ניתן היה להוסיף את החיפוש לתור. נסה שוב."
 
-#: src/components/SaveSearchButton.tsx:102
+#: src/components/SaveSearchButton.tsx:115
 msgid "The search could not be saved. Try again."
 msgstr "לא ניתן היה לשמור את החיפוש. נסה שוב."
 
@@ -12409,7 +12414,7 @@ msgstr ""
 
 #: src/app/pages/Settings.tsx:129
 #: src/components/ContentCategoryDropdown.tsx:18
-#: src/modules/browse/savedSearchState.ts:119
+#: src/modules/browse/savedSearchState.ts:190
 msgid "Trans"
 msgstr "טרנס"
 
@@ -12709,7 +12714,7 @@ msgid "Update waiting for approval: {pluginName} {0} {1}. {installedVersion} kee
 msgstr "עדכון ממתין לאישור: {pluginName} {0} {1}. {installedVersion} ממשיך לפעול עד שתאשר אותו."
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:449
-#: src/modules/search/components/SearchFilters.tsx:70
+#: src/modules/search/components/SearchFilters.tsx:68
 msgid "Updated"
 msgstr "עודכן"
 
@@ -12815,7 +12820,7 @@ msgstr "השתמש במזהה ספק"
 msgid "Use provider metadata"
 msgstr "השתמש במטא-נתוני ספק"
 
-#: src/components/SavedSearchesSection.tsx:164
+#: src/components/SavedSearchesSection.tsx:166
 msgid "Use Save search on Scenes or Performers to keep a search here."
 msgstr "השתמש ב'שמור חיפוש' בסצנות או במבצעים כדי לשמור כאן חיפוש."
 
@@ -13129,7 +13134,7 @@ msgstr "צפייה: {0}"
 #: src/components/CanonicalSceneCard.tsx:317
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
-#: src/modules/browse/savedSearchState.ts:120
+#: src/modules/browse/savedSearchState.ts:191
 msgid "VR"
 msgstr "VR"
 
@@ -13246,7 +13251,7 @@ msgstr "נצפה"
 msgid "Watched scenes"
 msgstr "סצנות שנצפו"
 
-#: src/app/pages/Search.tsx:315
+#: src/app/pages/Search.tsx:323
 msgid "We couldn’t finish the search. Try again."
 msgstr "לא הצלחנו להשלים את החיפוש. נסה שוב."
 
@@ -13254,7 +13259,7 @@ msgstr "לא הצלחנו להשלים את החיפוש. נסה שוב."
 msgid "We couldn’t load server activity."
 msgstr "לא הצלחנו לטעון את פעילות השרת."
 
-#: src/app/pages/Search.tsx:225
+#: src/app/pages/Search.tsx:228
 msgid "We couldn’t load the available libraries. Try again."
 msgstr "לא הצלחנו לטעון את הספריות הזמינות. נסה שוב."
 
@@ -13371,7 +13376,7 @@ msgstr "XR עיין כדי לשחק"
 msgid "You already have {limit} clips, the most an account can keep. Delete one in My Collection to save this one."
 msgstr "כבר יש לך המספר המרבי של קליפים לחשבון ({limit}). מחק אחד באוסף שלי כדי לשמור את זה."
 
-#: src/components/SaveSearchButton.tsx:101
+#: src/components/SaveSearchButton.tsx:114
 msgid "You already have {limit} saved searches, the most an account can keep. Delete one in My Collection to save this one."
 msgstr "כבר יש לך המספר המרבי של חיפושים שמורים לחשבון ({limit}). מחק אחד באוסף שלי כדי לשמור את זה."
 

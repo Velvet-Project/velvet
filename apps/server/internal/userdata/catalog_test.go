@@ -71,7 +71,7 @@ func echoContract(call Call) json.RawMessage {
 	}
 	_ = json.Unmarshal(call.Payload, &sent)
 	if sent.Contract == ContractV6 || sent.Contract == ContractV7 || sent.Contract == ContractV8 ||
-		sent.Contract == ContractV9 || sent.Contract == ContractV10 || sent.Contract == ContractV11 {
+		sent.Contract == ContractV9 || sent.Contract == ContractV10 || sent.Contract == ContractV11 || sent.Contract == ContractV12 {
 		sent.ClearGenerations = zeroGenerationsFor(sent.Contract)
 	}
 	encoded, _ := json.Marshal(sent)

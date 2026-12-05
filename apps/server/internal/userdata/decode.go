@@ -28,11 +28,11 @@ func decodeResult(spec operation, request Request, contract string, payload json
 		return Result{}, errors.New("user-data response is outside the contract")
 	}
 	result := Result{HasMore: answer.HasMore}
-	// Every v6 to v11 answer carries the account's generations. Core's
+	// Every v6 to v12 answer carries the account's generations. Core's
 	// handoff import, under whatever contract, may answer a refusal naming one
 	// of the categories it was prepared under.
 	if contract == ContractV6 || contract == ContractV7 || contract == ContractV8 || contract == ContractV9 ||
-		contract == ContractV10 || contract == ContractV11 || request.Operation == OpImport {
+		contract == ContractV10 || contract == ContractV11 || contract == ContractV12 || request.Operation == OpImport {
 		generations, err := decodeClearAnswer(payload, contract, request.Operation != OpImport, refusable(request))
 		if err != nil {
 			return Result{}, err

@@ -4102,9 +4102,23 @@ paths:
         Saved searches are user data the user-data plugin stores (home-rails.v7); Core stores none of it. Each reopens a
         browse page with its search text and the page's own filter parameters. Offer them only when
         capabilities.userData.savedSearchesAvailable is true; an older plugin answers 503 user_data_upgrade_required.
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: >
+            The pages the client can reopen; repeat or comma-separate. Saved searches of other pages are left out.
+            Omitted means scenes and performers, so a client from before the search page never receives one.
+          schema:
+            type: array
+            uniqueItems: true
+            maxItems: 3
+            items: { $ref: '#/components/schemas/SavedSearchPage' }
+          style: form
+          explode: true
       responses:
         '200':
-          description: Every saved search, oldest first.
+          description: Every saved search of the requested pages, oldest first.
           headers: { Velvet-Clear-Generations: { $ref: '#/components/headers/VelvetClearGenerations' }, Velvet-Account: { $ref: '#/components/headers/VelvetAccount' } }
           content:
             application/json:
@@ -4128,7 +4142,9 @@ paths:
       description: >
         At most 100 saved searches. A new ID creates one; an existing ID replaces its name, page, search text and filters
         and keeps its creation time, so a rename is a put of the stored search with the new name. Core and the plugin bound
-        filters but never interpret them.
+        filters but never interpret them. A search page saved search needs home-rails.v12
+        (capabilities.userData.searchSavedSearchesAvailable); an older plugin answers 503 user_data_upgrade_required
+        without being asked.
       parameters:
         - $ref: '#/components/parameters/ExpectedAccountWriteQuery'
         - $ref: '#/components/parameters/ClearGenerationQuery'
@@ -10309,6 +10325,11 @@ components:
         savedSearchesAvailable:
           type: boolean
           description: Whether the personal provider stores saved searches (home-rails.v7). Missing or false means hide them.
+        searchSavedSearchesAvailable:
+          type: boolean
+          description: >-
+            Whether the personal provider stores saved searches of the search page (home-rails.v12). Missing or false
+            means save a catalog search as a scenes page saved search.
         clipsAvailable:
           type: boolean
           description: Whether the personal provider stores saved clips (home-rails.v8). Missing or false means hide them.
@@ -11769,14 +11790,18 @@ components:
           items: { $ref: '#/components/schemas/PlaylistSummary' }
     SavedSearchPage:
       type: string
-      description: The browse page a saved search reopens.
-      enum: [scenes, performers]
+      description: >-
+        The page a saved search reopens: the scenes or performers browse page, or (home-rails.v12) the catalog search.
+        Lists name search only to clients that ask for it (listSavedSearches page).
+      enum: [scenes, performers, search]
     SavedSearchFilters:
       type: object
       maxProperties: 32
       description: >
         The browse page's own filter parameters, as the page encodes them, plus the account settings the page reads
-        (for example contentCategory and vrFilter), so reopening reproduces the page. Keys match
+        (for example contentCategory and vrFilter), so reopening reproduces the page. A search page stores the
+        searchCatalog parameters kind (an array), sort, direction, qMode and description, plus library and
+        contentCategory; its text is the saved search's query. Keys match
         ^[A-Za-z][A-Za-z0-9_.-]{0,63}$; each value is a string (at most 500 bytes) or an array of at most 200 non-empty
         strings (each at most 200 bytes); at most 8192 bytes in all. Core and the user-data plugin never interpret it.
       propertyNames: { pattern: '^[A-Za-z][A-Za-z0-9_.-]{0,63}$' }

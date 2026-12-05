@@ -81,11 +81,17 @@ describe('catalog browse route search', () => {
       'unorganized'
     );
     expect(parseEntityDirectoryRouteSearch({ organization: 'everything' }).organization).toBe('');
-    expect(parseCatalogSearchRouteSearch({ q: 'room', library: 'library-1' })).toEqual({
+    expect(
+      parseCatalogSearchRouteSearch({ q: 'room', library: 'library-1', sort: 'name' })
+    ).toEqual({
       library: 'library-1',
       query: 'room',
       tab: 'all',
       targetId: '',
+      sort: 'name',
+      direction: 'asc',
+      qMode: 'contains',
+      description: 'any',
     });
   });
 

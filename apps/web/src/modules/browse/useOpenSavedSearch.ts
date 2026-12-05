@@ -4,7 +4,8 @@ import { useSettings } from '../../app/context/SettingsProvider';
 import type { SavedSearch } from '../../platform/velvet/savedSearchesSdk';
 import { restoreSavedSearch } from './savedSearchState';
 
-/** Reopens a saved search: applies the settings its page reads, then goes to the page. */
+/** Reopens a saved search: applies the settings its page reads, then goes to the page (Scenes,
+ * Performers or Search). */
 export const useOpenSavedSearch = () => {
   const navigate = useNavigate();
   const { setContentCategory, setVRFilter, setWatchedSceneVisibility } = useSettings();

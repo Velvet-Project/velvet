@@ -9,7 +9,7 @@ import type { ContentFilter, VRFilter, WatchedSceneVisibility } from '../../type
  * page's own parameter names and every value is a string (or, from another client, a list of
  * strings).
  */
-export type SavedSearchPage = 'scenes' | 'performers';
+export type SavedSearchPage = 'scenes' | 'performers' | 'search';
 export type SavedSearchFilters = Record<string, string | string[]>;
 export interface CapturedSearch {
   page: SavedSearchPage;
@@ -29,6 +29,8 @@ export const PAGE_SETTINGS: Record<SavedSearchPage, readonly SettingKey[]> = {
   scenes: ['contentCategory', 'vrFilter', 'watchedSceneVisibility'],
   // The performers directory lists performers by their scenes' category and video.
   performers: ['contentCategory', 'vrFilter'],
+  // The search keeps to the viewer's category.
+  search: ['contentCategory'],
 };
 
 const SETTING_VALUES: Record<SettingKey, readonly string[]> = {
@@ -43,14 +45,28 @@ const UNSAVED_KEYS = new Set(['q', 'cursor', 'page']);
 const FILTER_KEY = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
 export const MAXIMUM_SAVED_SEARCH_NAME = 200;
 
-const ROUTES: Record<SavedSearchPage, '/scenes' | '/performers'> = {
+type SavedSearchRoute = '/scenes' | '/performers' | '/search';
+const ROUTES: Record<SavedSearchPage, SavedSearchRoute> = {
   scenes: '/scenes',
   performers: '/performers',
+  search: '/search',
 };
 
-const urlValue = (value: unknown): string | null => {
+/**
+ * A search page saves the catalog search's own parameters (kind, sort, direction, qMode,
+ * description), so every client can send them as they are. Its URL names the one kind it shows
+ * `tab`.
+ */
+const SEARCH_KIND_KEY = 'kind';
+const SEARCH_TAB_KEY = 'tab';
+
+const urlValue = (value: unknown): string | string[] | null => {
   if (typeof value === 'string') return value === '' ? null : value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) {
+    const values = value.filter((item): item is string => typeof item === 'string' && item !== '');
+    return values.length > 0 ? values : null;
+  }
   return null;
 };
 
@@ -75,7 +91,7 @@ export function captureSavedSearch(
 }
 
 export interface RestoredSearch {
-  to: '/scenes' | '/performers';
+  to: SavedSearchRoute;
   search: Record<string, string>;
   settings: PageSettings;
 }
@@ -88,6 +104,12 @@ export function restoreSavedSearch(saved: CapturedSearch): RestoredSearch {
   const settings: PageSettings = {};
   if (saved.query) search.q = saved.query;
   for (const [key, raw] of Object.entries(saved.filters ?? {})) {
+    if (saved.page === 'search' && key === SEARCH_KIND_KEY) {
+      // The page shows all kinds or one; a search of several kinds reopens all of them.
+      const kinds = Array.isArray(raw) ? raw : raw.split(',');
+      if (kinds.length === 1 && kinds[0]) search[SEARCH_TAB_KEY] = kinds[0];
+      continue;
+    }
     const value = Array.isArray(raw) ? raw.join(',') : raw;
     if (settingKeys.includes(key)) {
       const setting = key as SettingKey;
@@ -96,7 +118,56 @@ export function restoreSavedSearch(saved: CapturedSearch): RestoredSearch {
     }
     if (!UNSAVED_KEYS.has(key) && value !== '') search[key] = value;
   }
-  return { to: ROUTES[saved.page], search, settings };
+  return { to: ROUTES[saved.page] ?? '/scenes', search, settings };
+}
+
+export interface CatalogSearchState {
+  query: string;
+  /** The one kind shown, or null for every kind. */
+  kind: string | null;
+  sort: string;
+  direction: string;
+  qMode: string;
+  description: string;
+  library?: string;
+}
+
+/** The defaults a saved catalog search leaves out. */
+const CATALOG_SEARCH_DEFAULTS = {
+  sort: 'relevance',
+  direction: 'asc',
+  qMode: 'contains',
+  description: 'any',
+} as const;
+
+/** The Scenes search a search page is saved as where the server has no search page. */
+export function scenesFallbackOf(captured: CapturedSearch): CapturedSearch {
+  const { library, contentCategory } = captured.filters;
+  return captureSavedSearch(
+    'scenes',
+    { q: captured.query, library },
+    typeof contentCategory === 'string' ? { contentCategory: contentCategory as ContentFilter } : {}
+  );
+}
+
+/** The saved form of the search page: its text, its searchCatalog parameters, and its settings. */
+export function captureCatalogSearch(
+  state: CatalogSearchState,
+  settings: PageSettings
+): CapturedSearch {
+  const search: Record<string, unknown> = {
+    q: state.query,
+    [SEARCH_KIND_KEY]: state.kind ? [state.kind] : undefined,
+    library: state.library,
+  };
+  for (const key of Object.keys(
+    CATALOG_SEARCH_DEFAULTS
+  ) as (keyof typeof CATALOG_SEARCH_DEFAULTS)[]) {
+    if (state[key] !== CATALOG_SEARCH_DEFAULTS[key]) search[key] = state[key];
+  }
+  // Direction means nothing to a best-match order.
+  if (state.sort === 'relevance') delete search.direction;
+  return captureSavedSearch('search', search, settings);
 }
 
 const listLength = (value: string | string[] | undefined): number =>
@@ -130,10 +201,13 @@ export function defaultSavedSearchName(captured: CapturedSearch, entityNames: st
       if (performers) parts.push(plural(performers, { one: '# performer', other: '# performers' }));
       if (studios) parts.push(plural(studios, { one: '# studio', other: '# studios' }));
     }
-  } else if (typeof filters.letter === 'string') {
+  } else if (captured.page === 'performers' && typeof filters.letter === 'string') {
     parts.push(filters.letter);
   }
-  if (parts.length === 0) return captured.page === 'scenes' ? t`All scenes` : t`All performers`;
+  if (parts.length === 0) {
+    if (captured.page === 'search') return t`All results`;
+    return captured.page === 'scenes' ? t`All scenes` : t`All performers`;
+  }
   if (captured.page === 'performers') parts.unshift(t`Performers`);
   return parts.join(' · ').slice(0, MAXIMUM_SAVED_SEARCH_NAME);
 }

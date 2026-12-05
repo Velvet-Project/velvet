@@ -131,6 +131,14 @@ need the user-data plugin's `home-rails.v7` (0.5.0); offer them only when
 `capabilities.userData.savedSearchesAvailable` is true. A v6 plugin's maps carry the other ten categories, and
 clients already ignore missing and unknown keys.
 
+**Search page saved searches** add the page `search` (the catalog search) when
+`capabilities.userData.searchSavedSearchesAvailable` is true (user-data `home-rails.v12`); otherwise save the
+search as a `scenes` page, as before. Its filters are the `searchCatalog` parameters `kind` (an array),
+`sort`, `direction`, `qMode` and `description`, plus `library` and `contentCategory`. `GET
+/api/v1/saved-searches` answers search pages only when the client lists the pages it reopens, for example
+`?page=scenes,performers,search`; without `page` it answers scenes and performers, so a client with a strict
+page enum keeps working.
+
 **Saved clips** add `GET /api/v1/clips`, `PUT` and `DELETE /api/v1/clips/{clipId}` and the `clips`
 clear-generation category, additively. A clip is `{id, sceneId, startMs, endMs, name, createdAt, updatedAt}`; a
 put sends `{sceneId, startMs, endMs, name}` with `0 <= startMs < endMs <= 1000000000` (milliseconds) and a name of

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/accountscope"
@@ -211,12 +213,54 @@ type savedSearchInputRequest struct {
 	Filters json.RawMessage `json:"filters"`
 }
 
+// listSavedSearches answers the saved searches of the pages the client names
+// in page (repeated or comma-separated). Without page it answers the scenes and
+// performers pages only: clients from before the search page decode the page
+// strictly and would fail on one.
 func (handler *Handler) listSavedSearches(response http.ResponseWriter, request *http.Request) {
-	result, ok := handler.forwardAccountCollection(response, request, userdata.Request{
-		Operation: userdata.OpListSavedSearches})
-	if ok {
-		writeJSON(response, http.StatusOK, map[string]any{"items": orEmpty(result.SavedSearches)})
+	principal, ok := handler.requireOIDCHomeRails(response, request)
+	if !ok {
+		return
 	}
+	pages, ok := savedSearchListPages(request.URL.Query()["page"])
+	if !ok {
+		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The saved search page is not valid.")
+		return
+	}
+	result, ok := handler.invokeAccountCollection(response, request, principal, userdata.Request{
+		Operation: userdata.OpListSavedSearches})
+	if !ok {
+		return
+	}
+	items := make([]userdata.SavedSearch, 0, len(result.SavedSearches))
+	for _, item := range result.SavedSearches {
+		if pages[item.Page] {
+			items = append(items, item)
+		}
+	}
+	writeJSON(response, http.StatusOK, map[string]any{"items": items})
+}
+
+// savedSearchListPages reads the page filter of a saved-search list; ok is
+// false for an unknown page.
+func savedSearchListPages(values []string) (map[string]bool, bool) {
+	pages := map[string]bool{}
+	for _, value := range values {
+		for _, part := range strings.Split(value, ",") {
+			page := strings.TrimSpace(part)
+			if page == "" {
+				continue
+			}
+			if !slices.Contains(userdata.SavedSearchPages, page) {
+				return nil, false
+			}
+			pages[page] = true
+		}
+	}
+	if len(pages) == 0 {
+		pages = map[string]bool{"scenes": true, "performers": true}
+	}
+	return pages, true
 }
 
 func (handler *Handler) putSavedSearch(response http.ResponseWriter, request *http.Request) {

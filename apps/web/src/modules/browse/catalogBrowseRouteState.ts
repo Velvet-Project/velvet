@@ -66,7 +66,31 @@ export interface EntityDirectoryRouteSearch extends CatalogRouteSearch {
   parentMode: 'all' | 'parent' | 'subsidiary';
 }
 
-export interface CatalogSearchRouteSearch extends CatalogRouteSearch {
+/**
+ * The /search filters by their searchCatalog names, each with its allowed values; the first is the
+ * default, which the URL leaves out.
+ */
+export const SEARCH_FILTER_VALUES = {
+  qMode: ['contains', 'prefix', 'equals'],
+  description: ['any', 'present', 'missing'],
+  sort: ['relevance', 'name', 'created_at', 'updated_at'],
+  direction: ['asc', 'desc'],
+} as const;
+export type SearchFilterKey = keyof typeof SEARCH_FILTER_VALUES;
+export type CatalogSearchFilters = {
+  [K in SearchFilterKey]: (typeof SEARCH_FILTER_VALUES)[K][number];
+};
+
+const searchFilter = <K extends SearchFilterKey>(
+  key: K,
+  value: unknown
+): CatalogSearchFilters[K] => {
+  const allowed: readonly string[] = SEARCH_FILTER_VALUES[key];
+  const text = stringParam(value);
+  return (allowed.includes(text) ? text : allowed[0]) as CatalogSearchFilters[K];
+};
+
+export interface CatalogSearchRouteSearch extends CatalogRouteSearch, CatalogSearchFilters {
   query: string;
   tab: string;
   targetId: string;
@@ -136,6 +160,10 @@ export const parseCatalogSearchRouteSearch = (
   query: stringParam(search.q),
   tab: stringParam(search.tab) || 'all',
   targetId: stringParam(search.targetId),
+  sort: searchFilter('sort', search.sort),
+  direction: searchFilter('direction', search.direction),
+  qMode: searchFilter('qMode', search.qMode),
+  description: searchFilter('description', search.description),
 });
 
 /**

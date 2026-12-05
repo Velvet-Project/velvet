@@ -12,8 +12,10 @@ import {
 } from '../platform/query/savedSearchQueryOptions';
 import type { SavedSearch } from '../platform/velvet/savedSearchesSdk';
 
-const pageLabel = (search: SavedSearch): string =>
-  search.page === 'scenes' ? t`Scenes` : t`Performers`;
+const pageLabel = (search: SavedSearch): string => {
+  if (search.page === 'search') return t`Search`;
+  return search.page === 'scenes' ? t`Scenes` : t`Performers`;
+};
 
 const actionClass =
   'min-h-[44px] rounded-md px-3 text-sm text-pearl-300 hover:bg-noir-800 hover:text-pearl-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50';

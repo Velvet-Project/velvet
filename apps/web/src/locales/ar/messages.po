@@ -565,7 +565,7 @@ msgstr "تم استيراد {name}."
 msgid "{pathExample} or {shareExample}"
 msgstr "{pathExample} أو {shareExample}"
 
-#: src/modules/browse/savedSearchState.ts:130
+#: src/modules/browse/savedSearchState.ts:201
 msgid "{performers, plural, one {# performer} other {# performers}}"
 msgstr "{performers, plural, zero {لا يوجد مؤدون} one {مؤد واحد} two {مؤديان} few {# مؤدين} many {# مؤديا} other {# مؤد}}"
 
@@ -724,11 +724,11 @@ msgstr "تعذر الوصول إلى {sourceName}. حاول مرة أخرى لا
 msgid "{start}–{end} of {formattedTotal}"
 msgstr "{start}–{end} من {formattedTotal}"
 
-#: src/modules/browse/savedSearchState.ts:131
+#: src/modules/browse/savedSearchState.ts:202
 msgid "{studios, plural, one {# studio} other {# studios}}"
 msgstr "{studios, plural, zero {لا توجد استوديوهات} one {استوديو واحد} two {استوديوهان} few {# استوديوهات} many {# استوديو} other {# استوديو}}"
 
-#: src/modules/browse/savedSearchState.ts:129
+#: src/modules/browse/savedSearchState.ts:200
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, zero {لا توجد علامات} one {علامة واحدة} two {علامتان} few {# علامات} many {# علامة} other {# علامة}}"
 
@@ -1300,13 +1300,17 @@ msgstr "كل البريد"
 msgid "All operations"
 msgstr "كل العمليات"
 
-#: src/modules/browse/savedSearchState.ts:136
+#: src/modules/browse/savedSearchState.ts:209
 msgid "All performers"
 msgstr "كل المؤدين"
 
+#: src/modules/browse/savedSearchState.ts:208
+msgid "All results"
+msgstr ""
+
 #: src/app/pages/CanonicalScenes.tsx:696
 #: src/app/pages/CanonicalScenes.tsx:708
-#: src/modules/browse/savedSearchState.ts:136
+#: src/modules/browse/savedSearchState.ts:209
 msgid "All scenes"
 msgstr "كل المشاهد"
 
@@ -1482,7 +1486,7 @@ msgstr ""
 msgid "another performer"
 msgstr "مؤد آخر"
 
-#: src/modules/search/components/SearchFilters.tsx:55
+#: src/modules/search/components/SearchFilters.tsx:53
 msgid "Any"
 msgstr "أي"
 
@@ -1639,7 +1643,7 @@ msgstr "as {0}"
 msgid "As fast as the processing lanes allow."
 msgstr "بأقصى سرعة تسمح بها مسارات المعالجة."
 
-#: src/modules/search/components/SearchFilters.tsx:81
+#: src/modules/search/components/SearchFilters.tsx:79
 msgid "Ascending"
 msgstr "تصاعدي"
 
@@ -2021,7 +2025,7 @@ msgstr "بدء بناء معزول"
 msgid "Below inbox"
 msgstr "أسفل البريد الوارد"
 
-#: src/modules/search/components/SearchFilters.tsx:67
+#: src/modules/search/components/SearchFilters.tsx:65
 msgid "Best match"
 msgstr ""
 
@@ -2241,7 +2245,7 @@ msgstr "جار الحساب…"
 #: src/components/DeviceTokenManager.tsx:364
 #: src/components/EditorPageActions.tsx:45
 #: src/components/problemReports/ProblemReportDialog.tsx:451
-#: src/components/SavedSearchesSection.tsx:68
+#: src/components/SavedSearchesSection.tsx:70
 #: src/components/SceneEditDialog.tsx:503
 #: src/components/SceneGenerationPanel.tsx:821
 #: src/components/sfw/SFWMailSettings.tsx:226
@@ -2653,7 +2657,7 @@ msgstr "إغلاق متابعة الإصدارات"
 msgid "Close save clip"
 msgstr "إغلاق حفظ المقطع"
 
-#: src/components/SaveSearchButton.tsx:74
+#: src/components/SaveSearchButton.tsx:87
 msgid "Close save search"
 msgstr "إغلاق حفظ البحث"
 
@@ -2917,7 +2921,7 @@ msgstr "الحاوية غير مدعومة"
 msgid "Container unknown"
 msgstr "الحاوية غير معروفة"
 
-#: src/modules/search/components/SearchFilters.tsx:43
+#: src/modules/search/components/SearchFilters.tsx:41
 msgid "Contains"
 msgstr "يحتوي على"
 
@@ -3238,7 +3242,7 @@ msgstr "أنشئ قائمتك الأولى"
 msgid "Create your first list to keep saved scenes in one place."
 msgstr "أنشئ قائمتك الأولى للاحتفاظ بالمشاهد المحفوظة في مكان واحد."
 
-#: src/modules/search/components/SearchFilters.tsx:69
+#: src/modules/search/components/SearchFilters.tsx:67
 msgid "Created"
 msgstr "تاريخ الإنشاء"
 
@@ -3378,8 +3382,8 @@ msgstr "الدرجات"
 #: src/app/pages/Playlists.tsx:296
 #: src/components/ClipRow.tsx:96
 #: src/components/ClipRow.tsx:125
-#: src/components/SavedSearchesSection.tsx:92
-#: src/components/SavedSearchesSection.tsx:121
+#: src/components/SavedSearchesSection.tsx:94
+#: src/components/SavedSearchesSection.tsx:123
 #: src/components/settings/HelpSettings.tsx:126
 #: src/components/sfw/EmailList.tsx:72
 msgid "Delete"
@@ -3397,7 +3401,7 @@ msgstr "حذف {libraryName}"
 msgid "Delete {libraryName} and its catalog?"
 msgstr "حذف {libraryName} وكتالوجها؟"
 
-#: src/components/SavedSearchesSection.tsx:118
+#: src/components/SavedSearchesSection.tsx:120
 msgid "Delete {searchName}"
 msgstr "حذف {searchName}"
 
@@ -3477,7 +3481,7 @@ msgstr "حذف هذا المقطع؟"
 msgid "Delete this gallery? Its image records and physical files are preserved."
 msgstr "هل تريد حذف هذا المعرض؟ يحتفظ بسجلات صوره وملفاته الفعلية."
 
-#: src/components/SavedSearchesSection.tsx:85
+#: src/components/SavedSearchesSection.tsx:87
 msgid "Delete this saved search?"
 msgstr "حذف هذا البحث المحفوظ؟"
 
@@ -3492,11 +3496,11 @@ msgstr "حذف هذا الكتالوج يبقي Main Library والملفات ع
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:285
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:379
 #: src/components/ClipRow.tsx:96
-#: src/components/SavedSearchesSection.tsx:92
+#: src/components/SavedSearchesSection.tsx:94
 msgid "Deleting…"
 msgstr "جار الحذف…"
 
-#: src/modules/search/components/SearchFilters.tsx:82
+#: src/modules/search/components/SearchFilters.tsx:80
 msgid "Descending"
 msgstr "تنازلي"
 
@@ -3508,7 +3512,7 @@ msgstr "تنازلي"
 #: src/components/LocalMetadataImport.tsx:37
 #: src/components/PerformerBodyFields.tsx:136
 #: src/components/SceneMetadataFields.tsx:25
-#: src/modules/search/components/SearchFilters.tsx:49
+#: src/modules/search/components/SearchFilters.tsx:47
 msgid "Description"
 msgstr "الوصف"
 
@@ -3640,7 +3644,7 @@ msgstr "Directed by"
 
 #: src/app/pages/CanonicalEntities.tsx:532
 #: src/app/pages/CanonicalScenes.tsx:535
-#: src/modules/search/components/SearchFilters.tsx:74
+#: src/modules/search/components/SearchFilters.tsx:72
 msgid "Direction"
 msgstr "اتجاه"
 
@@ -3767,7 +3771,7 @@ msgstr "عدم الربط"
 #: src/components/EditorPageActions.tsx:45
 #: src/components/problemReports/ProblemReportDialog.tsx:284
 #: src/components/SaveClipDialog.tsx:102
-#: src/components/SaveSearchButton.tsx:120
+#: src/components/SaveSearchButton.tsx:133
 #: src/components/SceneEditDialog.tsx:503
 #: src/modules/help/helpTour.ts:210
 msgid "Done"
@@ -4172,7 +4176,7 @@ msgstr "الأدلة متعارضة"
 msgid "Evidence records: {0}"
 msgstr "سجلات الأدلة: {0}"
 
-#: src/modules/search/components/SearchFilters.tsx:45
+#: src/modules/search/components/SearchFilters.tsx:43
 msgid "Exact"
 msgstr "مطابق تماما"
 
@@ -4438,7 +4442,7 @@ msgstr "التصفية حسب الحالة"
 #: src/app/pages/CanonicalEntities.tsx:506
 #: src/app/pages/CanonicalScenes.tsx:508
 #: src/app/pages/CanonicalScenes.tsx:511
-#: src/app/pages/Search.tsx:259
+#: src/app/pages/Search.tsx:262
 #: src/components/BrowsePageHeader.tsx:36
 msgid "Filters"
 msgstr "المرشحات"
@@ -4537,7 +4541,7 @@ msgstr "إعداد التشغيل الأول"
 msgid "Fisheye"
 msgstr "عين السمكة"
 
-#: src/modules/browse/savedSearchState.ts:121
+#: src/modules/browse/savedSearchState.ts:192
 msgid "Flat"
 msgstr "مسطح"
 
@@ -4732,7 +4736,7 @@ msgstr "اكتمل جلب المعارض."
 
 #: src/app/pages/Settings.tsx:128
 #: src/components/ContentCategoryDropdown.tsx:17
-#: src/modules/browse/savedSearchState.ts:118
+#: src/modules/browse/savedSearchState.ts:189
 msgid "Gay"
 msgstr "مثلي الجنس"
 
@@ -5587,7 +5591,7 @@ msgid "Just dropped by"
 msgstr "أحدث ما أصدره"
 
 #: src/components/ClipRow.tsx:103
-#: src/components/SavedSearchesSection.tsx:99
+#: src/components/SavedSearchesSection.tsx:101
 msgid "Keep"
 msgstr "الاحتفاظ"
 
@@ -5847,7 +5851,7 @@ msgstr "تعذر تحميل المكتبات."
 #: src/app/pages/CanonicalScenes.tsx:470
 #: src/app/pages/CanonicalScenes.tsx:473
 #: src/app/pages/Images.tsx:156
-#: src/app/pages/Search.tsx:236
+#: src/app/pages/Search.tsx:239
 msgid "Library"
 msgstr "المكتبة"
 
@@ -6076,7 +6080,7 @@ msgstr "جار تحميل التصنيفات..."
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:970
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:215
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:68
-#: src/app/pages/Search.tsx:219
+#: src/app/pages/Search.tsx:222
 msgid "Loading libraries…"
 msgstr "جار تحميل المكتبات…"
 
@@ -6169,7 +6173,7 @@ msgstr "جار تحميل المراجعات من {0}…"
 msgid "Loading saved API key…"
 msgstr "جار تحميل مفتاح API المحفوظ…"
 
-#: src/components/SavedSearchesSection.tsx:155
+#: src/components/SavedSearchesSection.tsx:157
 msgid "Loading saved searches…"
 msgstr "جار تحميل عمليات البحث المحفوظة…"
 
@@ -6485,7 +6489,7 @@ msgstr "العلامات الزمنية"
 #: src/components/EntityMetadataRefresh.tsx:680
 #: src/components/EntityMetadataRefresh.tsx:681
 #: src/components/EntityMetadataRefresh.tsx:1094
-#: src/modules/search/components/SearchFilters.tsx:37
+#: src/modules/search/components/SearchFilters.tsx:35
 msgid "Match"
 msgstr "تطابق"
 
@@ -6758,7 +6762,7 @@ msgstr "عناصر التحكم في المشغل الصغير"
 #: src/app/pages/SceneMediaDetails.tsx:78
 #: src/components/EntityMetadataRefresh.tsx:327
 #: src/components/SceneGenerationPanel.tsx:67
-#: src/modules/search/components/SearchFilters.tsx:57
+#: src/modules/search/components/SearchFilters.tsx:55
 msgid "Missing"
 msgstr "مفقود"
 
@@ -6948,8 +6952,8 @@ msgstr "مجموعتي"
 #: src/app/pages/Playlists.tsx:158
 #: src/components/PerformerBodyFields.tsx:125
 #: src/components/SaveClipDialog.tsx:67
-#: src/components/SaveSearchButton.tsx:88
-#: src/modules/search/components/SearchFilters.tsx:68
+#: src/components/SaveSearchButton.tsx:101
+#: src/modules/search/components/SearchFilters.tsx:66
 msgid "Name"
 msgstr "اسم"
 
@@ -6957,7 +6961,7 @@ msgstr "اسم"
 msgid "Name of {clipName}"
 msgstr "اسم {clipName}"
 
-#: src/components/SavedSearchesSection.tsx:45
+#: src/components/SavedSearchesSection.tsx:47
 msgid "Name of {searchName}"
 msgstr "اسم {searchName}"
 
@@ -7181,7 +7185,7 @@ msgid "No canonical scenes match this view."
 msgstr "لا توجد مشاهد معتمدة تطابق طريقة العرض هذه."
 
 #: src/app/pages/CanonicalEntities.tsx:680
-#: src/app/pages/Search.tsx:320
+#: src/app/pages/Search.tsx:328
 msgid "No catalog items match this view."
 msgstr "لا توجد عناصر كتالوج تطابق طريقة العرض هذه."
 
@@ -7786,7 +7790,7 @@ msgstr "فتح {0}"
 msgid "Open {name} on StashDB"
 msgstr "افتح {name} على StashDB"
 
-#: src/components/SavedSearchesSection.tsx:75
+#: src/components/SavedSearchesSection.tsx:77
 msgid "Open {searchName}"
 msgstr "فتح {searchName}"
 
@@ -7807,7 +7811,7 @@ msgid "Open Jellyfin-compatible app (Infuse, Vidhub)"
 msgstr "افتح التطبيق المتوافق مع Jellyfin (Infuse، Vidhub)"
 
 #: src/components/SaveClipDialog.tsx:91
-#: src/components/SaveSearchButton.tsx:109
+#: src/components/SaveSearchButton.tsx:122
 msgid "Open My Collection"
 msgstr "فتح مجموعتي"
 
@@ -8202,10 +8206,10 @@ msgstr "فناني الأداء"
 #: src/components/MobileMoreSheet.tsx:61
 #: src/components/MobileTabBar.tsx:116
 #: src/components/PillNav.tsx:51
-#: src/components/SavedSearchesSection.tsx:16
+#: src/components/SavedSearchesSection.tsx:17
 #: src/components/SceneEditDialog.tsx:68
 #: src/components/settings/BlockedContentSettings.tsx:101
-#: src/modules/browse/savedSearchState.ts:137
+#: src/modules/browse/savedSearchState.ts:211
 #: src/modules/search/components/PerformerResultsList.tsx:40
 #: src/modules/search/searchKindLabel.ts:10
 msgid "Performers"
@@ -8550,7 +8554,7 @@ msgstr "جار تجهيز التشغيل الخارجي…"
 msgid "Preparing…"
 msgstr "جار التحضير…"
 
-#: src/modules/search/components/SearchFilters.tsx:56
+#: src/modules/search/components/SearchFilters.tsx:54
 msgid "Present"
 msgstr "حتى الآن"
 
@@ -9328,7 +9332,7 @@ msgid "Remux"
 msgstr "إعادة التغليف"
 
 #: src/components/ClipRow.tsx:117
-#: src/components/SavedSearchesSection.tsx:113
+#: src/components/SavedSearchesSection.tsx:115
 msgid "Rename"
 msgstr "إعادة التسمية"
 
@@ -9336,7 +9340,7 @@ msgstr "إعادة التسمية"
 msgid "Rename {clipName}"
 msgstr "إعادة تسمية {clipName}"
 
-#: src/components/SavedSearchesSection.tsx:110
+#: src/components/SavedSearchesSection.tsx:112
 msgid "Rename {searchName}"
 msgstr "إعادة تسمية {searchName}"
 
@@ -9829,7 +9833,7 @@ msgstr "عينات"
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:175
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:87
 #: src/components/SaveClipDialog.tsx:110
-#: src/components/SaveSearchButton.tsx:128
+#: src/components/SaveSearchButton.tsx:141
 msgid "Save"
 msgstr "حفظ"
 
@@ -9858,7 +9862,7 @@ msgstr "حفظ المعرض"
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:547
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:390
 #: src/components/ClipRow.tsx:56
-#: src/components/SavedSearchesSection.tsx:57
+#: src/components/SavedSearchesSection.tsx:59
 msgid "Save name"
 msgstr "حفظ الاسم"
 
@@ -9883,8 +9887,8 @@ msgstr "حفظ المزود"
 msgid "Save scenes while browsing and they will appear here."
 msgstr "احفظ المشاهد أثناء التصفح وستظهر هنا."
 
-#: src/components/SaveSearchButton.tsx:68
-#: src/components/SaveSearchButton.tsx:72
+#: src/components/SaveSearchButton.tsx:81
+#: src/components/SaveSearchButton.tsx:85
 msgid "Save search"
 msgstr "حفظ البحث"
 
@@ -9936,17 +9940,17 @@ msgid "Saved on this server"
 msgstr "محفوظ على هذا الخادم"
 
 #: src/app/pages/Favorites.tsx:83
-#: src/components/SavedSearchesSection.tsx:150
+#: src/components/SavedSearchesSection.tsx:152
 #: src/components/settings/ModuleAvailabilitySettings.tsx:24
-#: src/modules/search/components/SearchSavedSearches.tsx:23
+#: src/modules/search/components/SearchSavedSearches.tsx:28
 msgid "Saved searches"
 msgstr "عمليات البحث المحفوظة"
 
-#: src/components/SaveSearchButton.tsx:73
+#: src/components/SaveSearchButton.tsx:86
 msgid "Saved searches appear in My Collection."
 msgstr "تظهر عمليات البحث المحفوظة في مجموعتي."
 
-#: src/components/SavedSearchesSection.tsx:159
+#: src/components/SavedSearchesSection.tsx:161
 msgid "Saved searches could not be loaded. Try refreshing."
 msgstr "تعذر تحميل عمليات البحث المحفوظة. حاول التحديث."
 
@@ -9987,8 +9991,8 @@ msgstr "يؤدي الحفظ إلى تحديث هذا المزود في كل مك
 #: src/components/PerformerBodyFields.tsx:158
 #: src/components/ReleaseFollowButton.tsx:117
 #: src/components/SaveClipDialog.tsx:110
-#: src/components/SavedSearchesSection.tsx:57
-#: src/components/SaveSearchButton.tsx:128
+#: src/components/SavedSearchesSection.tsx:59
+#: src/components/SaveSearchButton.tsx:141
 #: src/components/SceneEditDialog.tsx:511
 msgid "Saving…"
 msgstr "جار الحفظ…"
@@ -10087,7 +10091,7 @@ msgstr "مشاهد"
 #: src/app/pages/Favorites.tsx:514
 #: src/components/MobileTabBar.tsx:85
 #: src/components/PillNav.tsx:50
-#: src/components/SavedSearchesSection.tsx:16
+#: src/components/SavedSearchesSection.tsx:17
 #: src/components/settings/BlockedContentSettings.tsx:99
 #: src/modules/search/components/SceneResultsList.tsx:116
 #: src/modules/search/searchKindLabel.ts:7
@@ -10137,11 +10141,12 @@ msgstr "أشرطة التنقل"
 
 #: src/app/pages/CanonicalEntities.tsx:508
 #: src/app/pages/CanonicalScenes.tsx:513
-#: src/app/pages/Search.tsx:234
+#: src/app/pages/Search.tsx:237
 #: src/components/CatalogEntityMerge.tsx:112
 #: src/components/EntityMetadataRefresh.tsx:674
 #: src/components/EntityMetadataRefresh.tsx:855
 #: src/components/MobileTabBar.tsx:95
+#: src/components/SavedSearchesSection.tsx:16
 #: src/modules/help/helpTour.ts:75
 msgid "Search"
 msgstr "بحث"
@@ -10198,7 +10203,7 @@ msgstr "البحث في المشاهد الحالية؟"
 msgid "Search failed"
 msgstr "فشل البحث"
 
-#: src/modules/search/components/SearchFilters.tsx:35
+#: src/modules/search/components/SearchFilters.tsx:31
 msgid "Search filters"
 msgstr "عوامل تصفية البحث"
 
@@ -10238,7 +10243,7 @@ msgstr "البحث في قائمة الانتظار"
 msgid "Search results"
 msgstr "نتائج البحث"
 
-#: src/components/SaveSearchButton.tsx:107
+#: src/components/SaveSearchButton.tsx:120
 msgid "Search saved."
 msgstr "تم حفظ البحث."
 
@@ -10279,7 +10284,7 @@ msgstr "بحث…"
 msgid "Search... (⌘K)"
 msgstr "بحث... (⌘K)"
 
-#: src/app/pages/Search.tsx:309
+#: src/app/pages/Search.tsx:317
 msgid "Searching catalog…"
 msgstr "جار البحث في الكتالوج…"
 
@@ -10887,7 +10892,7 @@ msgstr "حدث شيء غير متوقع. عادة ما تؤدي إعادة ال�
 msgid "Something went wrong on this page. Try again, or choose another page."
 msgstr "حدث خطأ ما في هذه الصفحة. حاول مرة أخرى أو اختر صفحة أخرى."
 
-#: src/modules/search/components/SearchFilters.tsx:61
+#: src/modules/search/components/SearchFilters.tsx:59
 msgid "Sort"
 msgstr "الترتيب"
 
@@ -11077,7 +11082,7 @@ msgstr "جار بدء التحويل…"
 msgid "Starting…"
 msgstr "جار البدء…"
 
-#: src/modules/search/components/SearchFilters.tsx:44
+#: src/modules/search/components/SearchFilters.tsx:42
 msgid "Starts with"
 msgstr "يبدأ بـ"
 
@@ -11232,7 +11237,7 @@ msgstr "جار تخزين العمل الفني…"
 
 #: src/app/pages/Settings.tsx:127
 #: src/components/ContentCategoryDropdown.tsx:16
-#: src/modules/browse/savedSearchState.ts:117
+#: src/modules/browse/savedSearchState.ts:188
 msgid "Straight"
 msgstr "مغاير الجنس"
 
@@ -11849,11 +11854,11 @@ msgstr "لقائمة المراجعة صفحتها الخاصة في فنانو 
 msgid "The saved API key could not be loaded."
 msgstr "تعذر تحميل مفتاح API المحفوظ."
 
-#: src/components/SavedSearchesSection.tsx:129
+#: src/components/SavedSearchesSection.tsx:131
 msgid "The saved search could not be deleted. Try again."
 msgstr "تعذر حذف البحث المحفوظ. حاول مرة أخرى."
 
-#: src/components/SavedSearchesSection.tsx:128
+#: src/components/SavedSearchesSection.tsx:130
 msgid "The saved search could not be renamed. Try again."
 msgstr "تعذرت إعادة تسمية البحث المحفوظ. حاول مرة أخرى."
 
@@ -11881,7 +11886,7 @@ msgstr "لقطة الشاشة التي أرسلها الشخص"
 msgid "The search could not be queued. Try again."
 msgstr "تعذر وضع البحث في قائمة الانتظار. حاول مرة أخرى."
 
-#: src/components/SaveSearchButton.tsx:102
+#: src/components/SaveSearchButton.tsx:115
 msgid "The search could not be saved. Try again."
 msgstr "تعذر حفظ البحث. حاول مرة أخرى."
 
@@ -12409,7 +12414,7 @@ msgstr ""
 
 #: src/app/pages/Settings.tsx:129
 #: src/components/ContentCategoryDropdown.tsx:18
-#: src/modules/browse/savedSearchState.ts:119
+#: src/modules/browse/savedSearchState.ts:190
 msgid "Trans"
 msgstr "متحول"
 
@@ -12709,7 +12714,7 @@ msgid "Update waiting for approval: {pluginName} {0} {1}. {installedVersion} kee
 msgstr "تحديث بانتظار الاعتماد: {pluginName} {0} {1}. يستمر {installedVersion} في العمل حتى توافق عليه."
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:449
-#: src/modules/search/components/SearchFilters.tsx:70
+#: src/modules/search/components/SearchFilters.tsx:68
 msgid "Updated"
 msgstr "تاريخ التحديث"
 
@@ -12815,7 +12820,7 @@ msgstr "استخدام معرف المزود"
 msgid "Use provider metadata"
 msgstr "استخدام البيانات الوصفية للمزود"
 
-#: src/components/SavedSearchesSection.tsx:164
+#: src/components/SavedSearchesSection.tsx:166
 msgid "Use Save search on Scenes or Performers to keep a search here."
 msgstr "استخدم حفظ البحث في المشاهد أو المؤدين للاحتفاظ ببحث هنا."
 
@@ -13129,7 +13134,7 @@ msgstr "عرض: {0}"
 #: src/components/CanonicalSceneCard.tsx:317
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
-#: src/modules/browse/savedSearchState.ts:120
+#: src/modules/browse/savedSearchState.ts:191
 msgid "VR"
 msgstr "VR"
 
@@ -13246,7 +13251,7 @@ msgstr "تمت مشاهدته"
 msgid "Watched scenes"
 msgstr "مشاهد شاهدتها"
 
-#: src/app/pages/Search.tsx:315
+#: src/app/pages/Search.tsx:323
 msgid "We couldn’t finish the search. Try again."
 msgstr "تعذر علينا إكمال البحث. حاول مرة أخرى."
 
@@ -13254,7 +13259,7 @@ msgstr "تعذر علينا إكمال البحث. حاول مرة أخرى."
 msgid "We couldn’t load server activity."
 msgstr "لم نتمكن من تحميل نشاط الخادم."
 
-#: src/app/pages/Search.tsx:225
+#: src/app/pages/Search.tsx:228
 msgid "We couldn’t load the available libraries. Try again."
 msgstr "تعذر علينا تحميل المكتبات المتاحة. حاول مرة أخرى."
 
@@ -13371,7 +13376,7 @@ msgstr "تصفح XR للعب"
 msgid "You already have {limit} clips, the most an account can keep. Delete one in My Collection to save this one."
 msgstr "لديك بالفعل الحد الأقصى من المقاطع للحساب الواحد ({limit}). احذف واحدا في مجموعتي لحفظ هذا."
 
-#: src/components/SaveSearchButton.tsx:101
+#: src/components/SaveSearchButton.tsx:114
 msgid "You already have {limit} saved searches, the most an account can keep. Delete one in My Collection to save this one."
 msgstr "لديك بالفعل الحد الأقصى من عمليات البحث المحفوظة للحساب الواحد ({limit}). احذف واحدا في مجموعتي لحفظ هذا."
 

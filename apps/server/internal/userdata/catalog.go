@@ -70,7 +70,7 @@ type Host interface {
 // contracts lists the home-rails contracts oldest first; each is a superset
 // of the one before.
 var contracts = []string{ContractV1, ContractV2, ContractV3, ContractV4, ContractV5, ContractV6, ContractV7, ContractV8, ContractV9,
-	ContractV10, ContractV11}
+	ContractV10, ContractV11, ContractV12}
 
 // resource is one provider resource the catalog forwards to. Gating is per
 // resource: undeclared is the contract a provider that omits the resource
@@ -110,6 +110,7 @@ const (
 	sinceV9
 	sinceV10
 	sinceV11
+	sinceV12
 )
 
 // operation is everything the catalog knows about one operation: the method
@@ -192,12 +193,17 @@ func Valid(request Request) bool {
 // guarantee holds only when the plugin checks every write, and its answers
 // carry the generations every user-data answer reports, reads included. Saved
 // searches, and a clear that names their category, need home-rails.v7,
-// clips, and a clear that names theirs, home-rails.v8, and ratings home-rails.v10. Only
+// clips, and a clear that names theirs, home-rails.v8, ratings home-rails.v10,
+// and a saved search of the search page home-rails.v12. Only
 // Core's own handoff import keeps the oldest contract that carries it; it runs
 // while HTTP is gated, so no clear can come before it.
 func minimumContract(spec operation, request Request) int {
 	if request.Operation == OpImport {
 		return spec.since
+	}
+	if request.Operation == OpPutSavedSearch && request.SavedSearch != nil &&
+		request.SavedSearch.Page == SavedSearchPageSearch {
+		return sinceV12
 	}
 	if request.Operation == OpClearCategories && containsString(request.Categories, CategoryRatings) {
 		return sinceV10
@@ -244,6 +250,7 @@ type Capabilities struct {
 	MeasuredHistory        bool
 	RecommendationFeedback bool
 	SavedSearches          bool
+	SearchSavedSearches    bool
 	Clips                  bool
 	TimedActionChoices     bool
 	Ratings                bool
@@ -300,6 +307,8 @@ func (catalog *Catalog) Capabilities(ctx context.Context) Capabilities {
 	capabilities.MeasuredHistory = provider.serves(OpPutHistory, Request{History: &HistoryInput{ActiveWatchSeconds: &measured}})
 	capabilities.RecommendationFeedback = provider.serves(OpGetRecommendationFeedback, Request{})
 	capabilities.SavedSearches = provider.serves(OpListSavedSearches, Request{})
+	capabilities.SearchSavedSearches = provider.serves(OpPutSavedSearch,
+		Request{Operation: OpPutSavedSearch, SavedSearch: &SavedSearchInput{Page: SavedSearchPageSearch}})
 	capabilities.Clips = provider.serves(OpListClips, Request{})
 	capabilities.TimedActionChoices = provider.serves(OpGetTimedActionChoices, Request{})
 	capabilities.Ratings = provider.serves(OpGetRating, Request{})

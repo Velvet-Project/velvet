@@ -10,7 +10,8 @@ import Search from '../Search';
 const searchVelvetCatalog = vi.fn();
 const getVelvetCatalogStatistics = vi.fn();
 const listVelvetLibraries = vi.fn();
-const savedSearches = vi.hoisted(() => ({ available: false }));
+const savedSearches = vi.hoisted(() => ({ available: false, searchPage: false }));
+const saveSearch = vi.hoisted(() => vi.fn());
 const settings = vi.hoisted(() => ({
   contentCategory: 'all' as string,
   vrFilter: 'all',
@@ -62,8 +63,9 @@ vi.mock('../../../modules/search/useLocalSavedViewImport', () => ({
 }));
 vi.mock('../../../platform/query/savedSearchQueryOptions', () => ({
   useSavedSearchesAvailable: () => savedSearches.available,
+  useSearchSavedSearchesAvailable: () => savedSearches.searchPage,
   useSaveSearch: () => ({
-    mutate: vi.fn(),
+    mutate: saveSearch,
     reset: vi.fn(),
     isPending: false,
     isSuccess: false,
@@ -132,6 +134,8 @@ describe('canonical catalog search', () => {
     router = null;
     observers.length = 0;
     savedSearches.available = false;
+    savedSearches.searchPage = false;
+    saveSearch.mockReset();
     settings.contentCategory = 'all';
     settings.excludedEntities = { scenes: [], performers: [], studios: [], tags: [] };
     searchVelvetCatalog.mockReset();
@@ -340,6 +344,61 @@ describe('canonical catalog search', () => {
     await screen.findByRole('link', { name: /Scene One/ });
     expect(screen.queryByRole('button', { name: 'Save search' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save locally' })).toBeNull();
+  });
+
+  it('keeps its filters in the URL and reads them back', async () => {
+    renderSearch('/search?q=noir&sort=created_at&direction=desc&qMode=prefix&description=present');
+    await waitFor(() =>
+      expect(lastRequest()).toMatchObject({
+        query: 'noir',
+        sort: 'created_at',
+        direction: 'desc',
+        queryMode: 'prefix',
+        description: 'present',
+      })
+    );
+    // The filters are open because they differ from the defaults.
+    fireEvent.change(await screen.findByLabelText('Sort'), { target: { value: 'relevance' } });
+    await waitFor(() => expect(locationSearch()).not.toHaveProperty('sort'));
+    expect(locationSearch()).toMatchObject({ qMode: 'prefix', description: 'present' });
+    fireEvent.change(screen.getByLabelText('Match'), { target: { value: 'contains' } });
+    await waitFor(() => expect(locationSearch()).not.toHaveProperty('qMode'));
+  });
+
+  const saveCurrentSearch = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Save search' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saveSearch).toHaveBeenCalledTimes(1));
+    return saveSearch.mock.calls[0][0] as { name: string; captured: Record<string, unknown> };
+  };
+
+  it('saves the search page itself when the server stores it', async () => {
+    savedSearches.available = true;
+    savedSearches.searchPage = true;
+    settings.contentCategory = 'gay';
+    renderSearch('/search?q=noir&tab=scene&sort=name&direction=desc&qMode=prefix');
+    await screen.findByRole('link', { name: /Scene One/ });
+    const { captured } = await saveCurrentSearch();
+    expect(captured).toEqual({
+      page: 'search',
+      query: 'noir',
+      filters: {
+        contentCategory: 'gay',
+        direction: 'desc',
+        kind: ['scene'],
+        library: 'library-1',
+        qMode: 'prefix',
+        sort: 'name',
+      },
+    });
+  });
+
+  it('saves a Scenes search when the server has no search page', async () => {
+    savedSearches.available = true;
+    renderSearch('/search?q=noir&sort=name');
+    await screen.findByRole('link', { name: /Scene One/ });
+    const { captured } = await saveCurrentSearch();
+    expect(captured).toMatchObject({ page: 'scenes', query: 'noir' });
   });
 
   it('offers server saved searches instead of local views', async () => {

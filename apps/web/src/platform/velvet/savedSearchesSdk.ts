@@ -44,11 +44,31 @@ const gate: AccountCollectionGate = {
     }),
 };
 
+/**
+ * Whether the server stores saved searches of the search page (home-rails.v12). Without it, a
+ * catalog search is saved as a Scenes search, as before.
+ */
+export const searchSavedSearchesAvailable = async (staleTime?: number): Promise<boolean> => {
+  const { readUserDataStatus } = await import('./userDataCapability');
+  try {
+    return (
+      (await savedSearchesAvailable()) &&
+      (await readUserDataStatus(staleTime))?.searchSavedSearchesAvailable === true
+    );
+  } catch {
+    return false;
+  }
+};
+
+// The pages this client reopens. The server leaves out other pages' saved searches, so an older
+// client never receives a page it cannot open.
+const READABLE_PAGES: SavedSearch['page'][] = ['scenes', 'performers', 'search'];
+
 /** `account`'s saved searches. */
 export const listSavedSearches = async (account: AccountToken): Promise<SavedSearch[]> =>
   (
     await readForAccount(account, gate, (options) =>
-      sdkListSavedSearches({ ...options, throwOnError: true })
+      sdkListSavedSearches({ ...options, query: { page: READABLE_PAGES }, throwOnError: true })
     )
   ).items;
 

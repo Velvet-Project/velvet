@@ -700,6 +700,10 @@ export type UserDataCapabilities = {
      */
     savedSearchesAvailable?: boolean;
     /**
+     * Whether the personal provider stores saved searches of the search page (home-rails.v12). Missing or false means save a catalog search as a scenes page saved search.
+     */
+    searchSavedSearchesAvailable?: boolean;
+    /**
      * Whether the personal provider stores saved clips (home-rails.v8). Missing or false means hide them.
      */
     clipsAvailable?: boolean;
@@ -1543,12 +1547,12 @@ export type PlaylistList = {
 };
 
 /**
- * The browse page a saved search reopens.
+ * The page a saved search reopens: the scenes or performers browse page, or (home-rails.v12) the catalog search. Lists name search only to clients that ask for it (listSavedSearches page).
  */
-export type SavedSearchPage = 'scenes' | 'performers';
+export type SavedSearchPage = 'scenes' | 'performers' | 'search';
 
 /**
- * The browse page's own filter parameters, as the page encodes them, plus the account settings the page reads (for example contentCategory and vrFilter), so reopening reproduces the page. Keys match ^[A-Za-z][A-Za-z0-9_.-]{0,63}$; each value is a string (at most 500 bytes) or an array of at most 200 non-empty strings (each at most 200 bytes); at most 8192 bytes in all. Core and the user-data plugin never interpret it.
+ * The browse page's own filter parameters, as the page encodes them, plus the account settings the page reads (for example contentCategory and vrFilter), so reopening reproduces the page. A search page stores the searchCatalog parameters kind (an array), sort, direction, qMode and description, plus library and contentCategory; its text is the saved search's query. Keys match ^[A-Za-z][A-Za-z0-9_.-]{0,63}$; each value is a string (at most 500 bytes) or an array of at most 200 non-empty strings (each at most 200 bytes); at most 8192 bytes in all. Core and the user-data plugin never interpret it.
  *
  */
 export type SavedSearchFilters = {
@@ -15363,7 +15367,13 @@ export type ListSavedSearchesData = {
         'Velvet-API-Version'?: 'v1';
     };
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * The pages the client can reopen; repeat or comma-separate. Saved searches of other pages are left out. Omitted means scenes and performers, so a client from before the search page never receives one.
+         *
+         */
+        page?: Array<SavedSearchPage>;
+    };
     url: '/api/v1/saved-searches';
 };
 
@@ -15395,7 +15405,7 @@ export type ListSavedSearchesError = ListSavedSearchesErrors[keyof ListSavedSear
 
 export type ListSavedSearchesResponses = {
     /**
-     * Every saved search, oldest first.
+     * Every saved search of the requested pages, oldest first.
      */
     200: SavedSearchList;
 };

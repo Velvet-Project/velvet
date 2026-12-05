@@ -13,9 +13,10 @@ import {
   newSavedSearchId,
   putSavedSearch,
   savedSearchesAvailable,
+  searchSavedSearchesAvailable,
   type SavedSearch,
 } from '../velvet/savedSearchesSdk';
-import type { CapturedSearch } from '../../modules/browse/savedSearchState';
+import { scenesFallbackOf, type CapturedSearch } from '../../modules/browse/savedSearchState';
 import { captureAccount, type AccountToken } from '../../modules/user-data/accountState';
 import {
   accountListKey,
@@ -57,6 +58,19 @@ export const savedSearchesQueryOptions = (account: AccountKey) =>
 
 export const useSavedSearchesAvailable = (): boolean =>
   useQuery(savedSearchesAvailableQueryOptions()).data === true;
+
+/** Whether this person can save the search page itself (home-rails.v12). */
+export const searchSavedSearchesAvailableQueryOptions = () =>
+  queryOptions({
+    queryKey: queryKeys.searchSavedSearchesAvailable(),
+    staleTime: 30_000,
+    retry: false,
+    queryFn: () => searchSavedSearchesAvailable(),
+  });
+
+/** Whether the search page itself can be saved; undefined until known. */
+export const useSearchSavedSearchesAvailable = (): boolean | undefined =>
+  useQuery(searchSavedSearchesAvailableQueryOptions()).data;
 
 /** The signed-in account's saved searches, read once the server is known to store them. */
 export const useAccountSavedSearches = () => {
@@ -107,11 +121,20 @@ const useSavedSearchMutation = <V, R>(
   return { ...mutation, mutate: mutateForAccount };
 };
 
-/** Saves the captured search under a new ID with name. */
+/**
+ * Saves the captured search under a new ID with name. A search page is checked against the server
+ * first: one that cannot store it (an older user-data plugin) gets the Scenes search it always got,
+ * and is never sent a page it would refuse.
+ */
 export const useSaveSearch = () =>
   useSavedSearchMutation(
-    ({ name, captured }: { name: string; captured: CapturedSearch }, account) =>
-      putSavedSearch(newSavedSearchId(), inputOf({ name, ...captured }), account)
+    async ({ name, captured }: { name: string; captured: CapturedSearch }, account) => {
+      const saved =
+        captured.page === 'search' && !(await searchSavedSearchesAvailable(0))
+          ? scenesFallbackOf(captured)
+          : captured;
+      return putSavedSearch(newSavedSearchId(), inputOf({ name, ...saved }), account);
+    }
   );
 
 /** Renames a saved search: the same search stored again with its new name. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  captureCatalogSearch,
   captureSavedSearch,
   defaultSavedSearchName,
   restoreSavedSearch,
@@ -128,5 +129,68 @@ describe('saved search state', () => {
       defaultSavedSearchName(captureSavedSearch('performers', { q: 'x'.repeat(300) }, {}), [])
         .length
     ).toBe(200);
+  });
+
+  it('saves the search page by its searchCatalog parameters, leaving out the defaults', () => {
+    const base = {
+      query: 'harbor',
+      kind: null,
+      sort: 'relevance',
+      direction: 'desc',
+      qMode: 'contains',
+      description: 'any',
+    };
+    expect(captureCatalogSearch(base, { contentCategory: 'all' })).toEqual({
+      page: 'search',
+      query: 'harbor',
+      filters: { contentCategory: 'all' },
+    });
+    const captured = captureCatalogSearch(
+      {
+        ...base,
+        kind: 'performer',
+        sort: 'created_at',
+        qMode: 'equals',
+        description: 'missing',
+        library: 'lib-1',
+      },
+      { contentCategory: 'trans', vrFilter: 'vr-only' }
+    );
+    expect(captured).toEqual({
+      page: 'search',
+      query: 'harbor',
+      filters: {
+        contentCategory: 'trans',
+        description: 'missing',
+        direction: 'desc',
+        kind: ['performer'],
+        library: 'lib-1',
+        qMode: 'equals',
+        sort: 'created_at',
+      },
+    });
+    expect(restoreSavedSearch(captured)).toEqual({
+      to: '/search',
+      search: {
+        q: 'harbor',
+        description: 'missing',
+        direction: 'desc',
+        tab: 'performer',
+        library: 'lib-1',
+        qMode: 'equals',
+        sort: 'created_at',
+      },
+      settings: { contentCategory: 'trans' },
+    });
+    expect(defaultSavedSearchName(captured, [])).toBe('“harbor” · Trans');
+    expect(defaultSavedSearchName(captureCatalogSearch({ ...base, query: '' }, {}), [])).toBe(
+      'All results'
+    );
+  });
+
+  it('reopens a search of several kinds, from another client, on every kind', () => {
+    expect(
+      restoreSavedSearch({ page: 'search', query: 'a', filters: { kind: ['scene', 'performer'] } })
+    ).toEqual({ to: '/search', search: { q: 'a' }, settings: {} });
   });
 });

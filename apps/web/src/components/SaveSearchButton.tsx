@@ -9,6 +9,7 @@ import {
   captureSavedSearch,
   defaultSavedSearchName,
   MAXIMUM_SAVED_SEARCH_NAME,
+  type CapturedSearch,
   type PageSettings,
   type SavedSearchPage,
 } from '../modules/browse/savedSearchState';
@@ -18,15 +19,26 @@ import {
 } from '../platform/query/savedSearchQueryOptions';
 import { collectionLimit } from '../platform/velvet/collectionLimit';
 
-interface SaveSearchButtonProps {
-  page: SavedSearchPage;
-  /** The page's current URL search. */
-  search: Record<string, unknown>;
-  /** The account settings the page reads. */
-  settings: PageSettings;
+type SaveSearchButtonProps = (
+  | {
+      page: SavedSearchPage;
+      /** The page's current URL search. */
+      search: Record<string, unknown>;
+      /** The account settings the page reads. */
+      settings: PageSettings;
+      captured?: never;
+    }
+  | {
+      /** The page's state already in its saved form. */
+      captured: CapturedSearch;
+      page?: never;
+      search?: never;
+      settings?: never;
+    }
+) & {
   /** Names of the performers, studios and tags the search picks, when the page knows them. */
   entityNames?: string[];
-}
+};
 
 /**
  * Saves the browse page as it is now. Shown only when the server stores saved
@@ -36,6 +48,7 @@ const SaveSearchButton: React.FC<SaveSearchButtonProps> = ({
   page,
   search,
   settings,
+  captured: given,
   entityNames = [],
 }) => {
   useAppLocale();
@@ -45,7 +58,7 @@ const SaveSearchButton: React.FC<SaveSearchButtonProps> = ({
   const [name, setName] = useState('');
   if (!available) return null;
 
-  const captured = captureSavedSearch(page, search, settings);
+  const captured = given ?? captureSavedSearch(page, search, settings);
   const close = () => {
     setOpen(false);
     save.reset();

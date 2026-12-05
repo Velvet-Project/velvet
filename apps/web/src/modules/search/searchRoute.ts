@@ -1,12 +1,28 @@
-/** The /search URL: the query, the result kind tab, a pinned target, and the library. */
+/**
+ * The /search URL: the query, the result kind tab, a pinned target, the library, and the filters
+ * (their searchCatalog names; a default is left out).
+ */
 export interface SearchRouteSearchInput {
   q?: string;
   tab?: string;
   targetId?: string;
   library?: string;
+  sort?: string;
+  direction?: string;
+  qMode?: string;
+  description?: string;
 }
 
-const SEARCH_ROUTE_KEYS = ['q', 'tab', 'targetId', 'library'] as const;
+const SEARCH_ROUTE_KEYS = [
+  'q',
+  'tab',
+  'targetId',
+  'library',
+  'sort',
+  'direction',
+  'qMode',
+  'description',
+] as const;
 
 const routeString = (value: unknown): string | undefined => {
   if (Array.isArray(value)) return routeString(value[0]);

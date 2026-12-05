@@ -4,6 +4,8 @@ import { t } from '@lingui/core/macro';
 import { useSettings } from '../../../app/context/SettingsProvider';
 import SaveSearchButton from '../../../components/SaveSearchButton';
 import type { DiscoveryKind } from '../../../platform/velvet/catalogDiscoverySdk';
+import { useSearchSavedSearchesAvailable } from '../../../platform/query/savedSearchQueryOptions';
+import { captureCatalogSearch } from '../../browse/savedSearchState';
 import { useOpenSavedSearch } from '../../browse/useOpenSavedSearch';
 import { useLocalSavedViewImport } from '../useLocalSavedViewImport';
 
@@ -12,20 +14,41 @@ const SearchSavedSearches: React.FC<{
   query: string;
   kind: DiscoveryKind | null;
   libraryId: string;
-}> = ({ query, kind, libraryId }) => {
+  sort: string;
+  direction: string;
+  queryMode: string;
+  description: string;
+}> = ({ query, kind, libraryId, sort, direction, queryMode, description }) => {
   const { available, query: saved } = useLocalSavedViewImport();
+  const searchPage = useSearchSavedSearchesAvailable();
   const open = useOpenSavedSearch();
   const { contentCategory, vrFilter } = useSettings();
   if (!available) return null;
-  // Saved searches reopen Scenes or Performers; a performers search reopens Performers.
-  const page = kind === 'performer' ? 'performers' : 'scenes';
   return (
     <section aria-label={t`Saved searches`} className="mt-5 flex flex-wrap items-center gap-2">
-      <SaveSearchButton
-        page={page}
-        search={{ q: query, library: libraryId || undefined }}
-        settings={{ contentCategory, vrFilter }}
-      />
+      {searchPage === undefined ? null : searchPage ? (
+        <SaveSearchButton
+          captured={captureCatalogSearch(
+            {
+              query,
+              kind,
+              sort,
+              direction,
+              qMode: queryMode,
+              description,
+              library: libraryId || undefined,
+            },
+            { contentCategory }
+          )}
+        />
+      ) : (
+        // A server without the search page saves Scenes, or Performers for a performers search.
+        <SaveSearchButton
+          page={kind === 'performer' ? 'performers' : 'scenes'}
+          search={{ q: query, library: libraryId || undefined }}
+          settings={{ contentCategory, vrFilter }}
+        />
+      )}
       {saved.data?.map((search) => (
         <button
           key={search.id}

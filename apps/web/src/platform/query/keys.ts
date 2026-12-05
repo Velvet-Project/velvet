@@ -146,6 +146,7 @@ export const queryKeys = {
   /** Saved searches and clips: every account's lists, by root. */
   savedSearchesRoot: () => ['saved-searches'] as const,
   savedSearchesAvailable: () => ['saved-searches', 'available'] as const,
+  searchSavedSearchesAvailable: () => ['saved-searches', 'search-page-available'] as const,
   clipsRoot: () => ['clips'] as const,
   clipsAvailable: () => ['clips', 'available'] as const,
   playlist: (id: string, account: AccountKey = currentAccountKey()) =>

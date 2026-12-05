@@ -3923,7 +3923,7 @@ export const deleteSavedSearch = <ThrowOnError extends boolean = false>(
 /**
  * Save, rename or replace one of the caller's saved searches
  *
- * At most 100 saved searches. A new ID creates one; an existing ID replaces its name, page, search text and filters and keeps its creation time, so a rename is a put of the stored search with the new name. Core and the plugin bound filters but never interpret them.
+ * At most 100 saved searches. A new ID creates one; an existing ID replaces its name, page, search text and filters and keeps its creation time, so a rename is a put of the stored search with the new name. Core and the plugin bound filters but never interpret them. A search page saved search needs home-rails.v12 (capabilities.userData.searchSavedSearchesAvailable); an older plugin answers 503 user_data_upgrade_required without being asked.
  *
  */
 export const putSavedSearch = <ThrowOnError extends boolean = false>(

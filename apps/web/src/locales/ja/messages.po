@@ -565,7 +565,7 @@ msgstr "{name}はインポートされました。"
 msgid "{pathExample} or {shareExample}"
 msgstr "{pathExample} または {shareExample}"
 
-#: src/modules/browse/savedSearchState.ts:130
+#: src/modules/browse/savedSearchState.ts:201
 msgid "{performers, plural, one {# performer} other {# performers}}"
 msgstr "{performers, plural, other {# 人の出演者}}"
 
@@ -724,11 +724,11 @@ msgstr "{sourceName} に接続できませんでした。後でもう一度お�
 msgid "{start}–{end} of {formattedTotal}"
 msgstr "{formattedTotal} 件中 {start}–{end} 件"
 
-#: src/modules/browse/savedSearchState.ts:131
+#: src/modules/browse/savedSearchState.ts:202
 msgid "{studios, plural, one {# studio} other {# studios}}"
 msgstr "{studios, plural, other {# 件のスタジオ}}"
 
-#: src/modules/browse/savedSearchState.ts:129
+#: src/modules/browse/savedSearchState.ts:200
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, other {# 件のタグ}}"
 
@@ -1300,13 +1300,17 @@ msgstr "すべてのメール"
 msgid "All operations"
 msgstr "すべての操作"
 
-#: src/modules/browse/savedSearchState.ts:136
+#: src/modules/browse/savedSearchState.ts:209
 msgid "All performers"
 msgstr "すべての出演者"
 
+#: src/modules/browse/savedSearchState.ts:208
+msgid "All results"
+msgstr ""
+
 #: src/app/pages/CanonicalScenes.tsx:696
 #: src/app/pages/CanonicalScenes.tsx:708
-#: src/modules/browse/savedSearchState.ts:136
+#: src/modules/browse/savedSearchState.ts:209
 msgid "All scenes"
 msgstr "すべてのシーン"
 
@@ -1482,7 +1486,7 @@ msgstr ""
 msgid "another performer"
 msgstr "別の出演者"
 
-#: src/modules/search/components/SearchFilters.tsx:55
+#: src/modules/search/components/SearchFilters.tsx:53
 msgid "Any"
 msgstr "指定なし"
 
@@ -1639,7 +1643,7 @@ msgstr "as {0}"
 msgid "As fast as the processing lanes allow."
 msgstr "処理レーンが許す限り速く処理します。"
 
-#: src/modules/search/components/SearchFilters.tsx:81
+#: src/modules/search/components/SearchFilters.tsx:79
 msgid "Ascending"
 msgstr "昇順"
 
@@ -2021,7 +2025,7 @@ msgstr "分離ビルドを開始"
 msgid "Below inbox"
 msgstr "受信箱の下"
 
-#: src/modules/search/components/SearchFilters.tsx:67
+#: src/modules/search/components/SearchFilters.tsx:65
 msgid "Best match"
 msgstr ""
 
@@ -2241,7 +2245,7 @@ msgstr "計算中…"
 #: src/components/DeviceTokenManager.tsx:364
 #: src/components/EditorPageActions.tsx:45
 #: src/components/problemReports/ProblemReportDialog.tsx:451
-#: src/components/SavedSearchesSection.tsx:68
+#: src/components/SavedSearchesSection.tsx:70
 #: src/components/SceneEditDialog.tsx:503
 #: src/components/SceneGenerationPanel.tsx:821
 #: src/components/sfw/SFWMailSettings.tsx:226
@@ -2653,7 +2657,7 @@ msgstr "リリースのフォローを閉じる"
 msgid "Close save clip"
 msgstr "クリップの保存を閉じる"
 
-#: src/components/SaveSearchButton.tsx:74
+#: src/components/SaveSearchButton.tsx:87
 msgid "Close save search"
 msgstr "検索の保存を閉じる"
 
@@ -2917,7 +2921,7 @@ msgstr "コンテナーに対応していません"
 msgid "Container unknown"
 msgstr "コンテナ不明"
 
-#: src/modules/search/components/SearchFilters.tsx:43
+#: src/modules/search/components/SearchFilters.tsx:41
 msgid "Contains"
 msgstr "含む"
 
@@ -3238,7 +3242,7 @@ msgstr "最初のリストを作成する"
 msgid "Create your first list to keep saved scenes in one place."
 msgstr "最初のリストを作成して、保存したシーンを 1 か所に保管します。"
 
-#: src/modules/search/components/SearchFilters.tsx:69
+#: src/modules/search/components/SearchFilters.tsx:67
 msgid "Created"
 msgstr "作成日"
 
@@ -3378,8 +3382,8 @@ msgstr "視野角"
 #: src/app/pages/Playlists.tsx:296
 #: src/components/ClipRow.tsx:96
 #: src/components/ClipRow.tsx:125
-#: src/components/SavedSearchesSection.tsx:92
-#: src/components/SavedSearchesSection.tsx:121
+#: src/components/SavedSearchesSection.tsx:94
+#: src/components/SavedSearchesSection.tsx:123
 #: src/components/settings/HelpSettings.tsx:126
 #: src/components/sfw/EmailList.tsx:72
 msgid "Delete"
@@ -3397,7 +3401,7 @@ msgstr "{libraryName} を削除"
 msgid "Delete {libraryName} and its catalog?"
 msgstr "{libraryName} とそのカタログを削除しますか?"
 
-#: src/components/SavedSearchesSection.tsx:118
+#: src/components/SavedSearchesSection.tsx:120
 msgid "Delete {searchName}"
 msgstr "{searchName} を削除"
 
@@ -3477,7 +3481,7 @@ msgstr "このクリップを削除しますか?"
 msgid "Delete this gallery? Its image records and physical files are preserved."
 msgstr "このギャラリーを削除しますか？画像レコードと物理ファイルは保持されます。"
 
-#: src/components/SavedSearchesSection.tsx:85
+#: src/components/SavedSearchesSection.tsx:87
 msgid "Delete this saved search?"
 msgstr "この保存済み検索を削除しますか?"
 
@@ -3492,11 +3496,11 @@ msgstr "このカタログを削除しても、Main Library とディスク上�
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:285
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:379
 #: src/components/ClipRow.tsx:96
-#: src/components/SavedSearchesSection.tsx:92
+#: src/components/SavedSearchesSection.tsx:94
 msgid "Deleting…"
 msgstr "削除中…"
 
-#: src/modules/search/components/SearchFilters.tsx:82
+#: src/modules/search/components/SearchFilters.tsx:80
 msgid "Descending"
 msgstr "降順"
 
@@ -3508,7 +3512,7 @@ msgstr "降順"
 #: src/components/LocalMetadataImport.tsx:37
 #: src/components/PerformerBodyFields.tsx:136
 #: src/components/SceneMetadataFields.tsx:25
-#: src/modules/search/components/SearchFilters.tsx:49
+#: src/modules/search/components/SearchFilters.tsx:47
 msgid "Description"
 msgstr "説明"
 
@@ -3640,7 +3644,7 @@ msgstr "Directed by"
 
 #: src/app/pages/CanonicalEntities.tsx:532
 #: src/app/pages/CanonicalScenes.tsx:535
-#: src/modules/search/components/SearchFilters.tsx:74
+#: src/modules/search/components/SearchFilters.tsx:72
 msgid "Direction"
 msgstr "方向"
 
@@ -3767,7 +3771,7 @@ msgstr "リンクしない"
 #: src/components/EditorPageActions.tsx:45
 #: src/components/problemReports/ProblemReportDialog.tsx:284
 #: src/components/SaveClipDialog.tsx:102
-#: src/components/SaveSearchButton.tsx:120
+#: src/components/SaveSearchButton.tsx:133
 #: src/components/SceneEditDialog.tsx:503
 #: src/modules/help/helpTour.ts:210
 msgid "Done"
@@ -4172,7 +4176,7 @@ msgstr "根拠が食い違っています"
 msgid "Evidence records: {0}"
 msgstr "根拠レコード: {0}"
 
-#: src/modules/search/components/SearchFilters.tsx:45
+#: src/modules/search/components/SearchFilters.tsx:43
 msgid "Exact"
 msgstr "完全一致"
 
@@ -4438,7 +4442,7 @@ msgstr "ステータスで絞り込み"
 #: src/app/pages/CanonicalEntities.tsx:506
 #: src/app/pages/CanonicalScenes.tsx:508
 #: src/app/pages/CanonicalScenes.tsx:511
-#: src/app/pages/Search.tsx:259
+#: src/app/pages/Search.tsx:262
 #: src/components/BrowsePageHeader.tsx:36
 msgid "Filters"
 msgstr "フィルター"
@@ -4537,7 +4541,7 @@ msgstr "初回セットアップ"
 msgid "Fisheye"
 msgstr "魚眼"
 
-#: src/modules/browse/savedSearchState.ts:121
+#: src/modules/browse/savedSearchState.ts:192
 msgid "Flat"
 msgstr "フラット"
 
@@ -4732,7 +4736,7 @@ msgstr "ギャラリーの取得が完了しました。"
 
 #: src/app/pages/Settings.tsx:128
 #: src/components/ContentCategoryDropdown.tsx:17
-#: src/modules/browse/savedSearchState.ts:118
+#: src/modules/browse/savedSearchState.ts:189
 msgid "Gay"
 msgstr "ゲイ"
 
@@ -5587,7 +5591,7 @@ msgid "Just dropped by"
 msgstr "最新リリース:"
 
 #: src/components/ClipRow.tsx:103
-#: src/components/SavedSearchesSection.tsx:99
+#: src/components/SavedSearchesSection.tsx:101
 msgid "Keep"
 msgstr "保持"
 
@@ -5847,7 +5851,7 @@ msgstr "ライブラリを読み込めませんでした。"
 #: src/app/pages/CanonicalScenes.tsx:470
 #: src/app/pages/CanonicalScenes.tsx:473
 #: src/app/pages/Images.tsx:156
-#: src/app/pages/Search.tsx:236
+#: src/app/pages/Search.tsx:239
 msgid "Library"
 msgstr "ライブラリ"
 
@@ -6076,7 +6080,7 @@ msgstr "ラベルを読み込んでいます..."
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:970
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:215
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:68
-#: src/app/pages/Search.tsx:219
+#: src/app/pages/Search.tsx:222
 msgid "Loading libraries…"
 msgstr "ライブラリを読み込んでいます…"
 
@@ -6169,7 +6173,7 @@ msgstr "{0} からのレビューを読み込み中…"
 msgid "Loading saved API key…"
 msgstr "保存された API キーを読み込んでいます…"
 
-#: src/components/SavedSearchesSection.tsx:155
+#: src/components/SavedSearchesSection.tsx:157
 msgid "Loading saved searches…"
 msgstr "保存済み検索を読み込み中…"
 
@@ -6485,7 +6489,7 @@ msgstr "マーカー"
 #: src/components/EntityMetadataRefresh.tsx:680
 #: src/components/EntityMetadataRefresh.tsx:681
 #: src/components/EntityMetadataRefresh.tsx:1094
-#: src/modules/search/components/SearchFilters.tsx:37
+#: src/modules/search/components/SearchFilters.tsx:35
 msgid "Match"
 msgstr "一致"
 
@@ -6758,7 +6762,7 @@ msgstr "ミニプレーヤーのコントロール"
 #: src/app/pages/SceneMediaDetails.tsx:78
 #: src/components/EntityMetadataRefresh.tsx:327
 #: src/components/SceneGenerationPanel.tsx:67
-#: src/modules/search/components/SearchFilters.tsx:57
+#: src/modules/search/components/SearchFilters.tsx:55
 msgid "Missing"
 msgstr "欠落"
 
@@ -6948,8 +6952,8 @@ msgstr "私のコレクション"
 #: src/app/pages/Playlists.tsx:158
 #: src/components/PerformerBodyFields.tsx:125
 #: src/components/SaveClipDialog.tsx:67
-#: src/components/SaveSearchButton.tsx:88
-#: src/modules/search/components/SearchFilters.tsx:68
+#: src/components/SaveSearchButton.tsx:101
+#: src/modules/search/components/SearchFilters.tsx:66
 msgid "Name"
 msgstr "名前"
 
@@ -6957,7 +6961,7 @@ msgstr "名前"
 msgid "Name of {clipName}"
 msgstr "{clipName} の名前"
 
-#: src/components/SavedSearchesSection.tsx:45
+#: src/components/SavedSearchesSection.tsx:47
 msgid "Name of {searchName}"
 msgstr "{searchName} の名前"
 
@@ -7181,7 +7185,7 @@ msgid "No canonical scenes match this view."
 msgstr "このビューに一致する正規シーンはありません。"
 
 #: src/app/pages/CanonicalEntities.tsx:680
-#: src/app/pages/Search.tsx:320
+#: src/app/pages/Search.tsx:328
 msgid "No catalog items match this view."
 msgstr "このビューに一致するカタログアイテムはありません。"
 
@@ -7786,7 +7790,7 @@ msgstr "{0} を開く"
 msgid "Open {name} on StashDB"
 msgstr "StashDB で {name} を開く"
 
-#: src/components/SavedSearchesSection.tsx:75
+#: src/components/SavedSearchesSection.tsx:77
 msgid "Open {searchName}"
 msgstr "{searchName} を開く"
 
@@ -7807,7 +7811,7 @@ msgid "Open Jellyfin-compatible app (Infuse, Vidhub)"
 msgstr "Jellyfin 互換アプリ (Infuse、Vidhub) を開く"
 
 #: src/components/SaveClipDialog.tsx:91
-#: src/components/SaveSearchButton.tsx:109
+#: src/components/SaveSearchButton.tsx:122
 msgid "Open My Collection"
 msgstr "私のコレクションを開く"
 
@@ -8202,10 +8206,10 @@ msgstr "出演者"
 #: src/components/MobileMoreSheet.tsx:61
 #: src/components/MobileTabBar.tsx:116
 #: src/components/PillNav.tsx:51
-#: src/components/SavedSearchesSection.tsx:16
+#: src/components/SavedSearchesSection.tsx:17
 #: src/components/SceneEditDialog.tsx:68
 #: src/components/settings/BlockedContentSettings.tsx:101
-#: src/modules/browse/savedSearchState.ts:137
+#: src/modules/browse/savedSearchState.ts:211
 #: src/modules/search/components/PerformerResultsList.tsx:40
 #: src/modules/search/searchKindLabel.ts:10
 msgid "Performers"
@@ -8550,7 +8554,7 @@ msgstr "外部再生を準備しています…"
 msgid "Preparing…"
 msgstr "準備中…"
 
-#: src/modules/search/components/SearchFilters.tsx:56
+#: src/modules/search/components/SearchFilters.tsx:54
 msgid "Present"
 msgstr "あり"
 
@@ -9328,7 +9332,7 @@ msgid "Remux"
 msgstr "リマックス"
 
 #: src/components/ClipRow.tsx:117
-#: src/components/SavedSearchesSection.tsx:113
+#: src/components/SavedSearchesSection.tsx:115
 msgid "Rename"
 msgstr "名前を変更"
 
@@ -9336,7 +9340,7 @@ msgstr "名前を変更"
 msgid "Rename {clipName}"
 msgstr "{clipName} の名前を変更"
 
-#: src/components/SavedSearchesSection.tsx:110
+#: src/components/SavedSearchesSection.tsx:112
 msgid "Rename {searchName}"
 msgstr "{searchName} の名前を変更"
 
@@ -9829,7 +9833,7 @@ msgstr "サンプル"
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:175
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:87
 #: src/components/SaveClipDialog.tsx:110
-#: src/components/SaveSearchButton.tsx:128
+#: src/components/SaveSearchButton.tsx:141
 msgid "Save"
 msgstr "保存"
 
@@ -9858,7 +9862,7 @@ msgstr "ギャラリーを保存"
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:547
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:390
 #: src/components/ClipRow.tsx:56
-#: src/components/SavedSearchesSection.tsx:57
+#: src/components/SavedSearchesSection.tsx:59
 msgid "Save name"
 msgstr "名前を保存"
 
@@ -9883,8 +9887,8 @@ msgstr "プロバイダーを保存"
 msgid "Save scenes while browsing and they will appear here."
 msgstr "閲覧中にシーンを保存すると、ここに表示されます。"
 
-#: src/components/SaveSearchButton.tsx:68
-#: src/components/SaveSearchButton.tsx:72
+#: src/components/SaveSearchButton.tsx:81
+#: src/components/SaveSearchButton.tsx:85
 msgid "Save search"
 msgstr "検索を保存"
 
@@ -9936,17 +9940,17 @@ msgid "Saved on this server"
 msgstr "このサーバーに保存"
 
 #: src/app/pages/Favorites.tsx:83
-#: src/components/SavedSearchesSection.tsx:150
+#: src/components/SavedSearchesSection.tsx:152
 #: src/components/settings/ModuleAvailabilitySettings.tsx:24
-#: src/modules/search/components/SearchSavedSearches.tsx:23
+#: src/modules/search/components/SearchSavedSearches.tsx:28
 msgid "Saved searches"
 msgstr "保存済み検索"
 
-#: src/components/SaveSearchButton.tsx:73
+#: src/components/SaveSearchButton.tsx:86
 msgid "Saved searches appear in My Collection."
 msgstr "保存済み検索は私のコレクションに表示されます。"
 
-#: src/components/SavedSearchesSection.tsx:159
+#: src/components/SavedSearchesSection.tsx:161
 msgid "Saved searches could not be loaded. Try refreshing."
 msgstr "保存済み検索を読み込めませんでした。再読み込みしてみてください。"
 
@@ -9987,8 +9991,8 @@ msgstr "保存すると、すべてのライブラリでこのプロバイダー
 #: src/components/PerformerBodyFields.tsx:158
 #: src/components/ReleaseFollowButton.tsx:117
 #: src/components/SaveClipDialog.tsx:110
-#: src/components/SavedSearchesSection.tsx:57
-#: src/components/SaveSearchButton.tsx:128
+#: src/components/SavedSearchesSection.tsx:59
+#: src/components/SaveSearchButton.tsx:141
 #: src/components/SceneEditDialog.tsx:511
 msgid "Saving…"
 msgstr "保存中…"
@@ -10087,7 +10091,7 @@ msgstr "シーン"
 #: src/app/pages/Favorites.tsx:514
 #: src/components/MobileTabBar.tsx:85
 #: src/components/PillNav.tsx:50
-#: src/components/SavedSearchesSection.tsx:16
+#: src/components/SavedSearchesSection.tsx:17
 #: src/components/settings/BlockedContentSettings.tsx:99
 #: src/modules/search/components/SceneResultsList.tsx:116
 #: src/modules/search/searchKindLabel.ts:7
@@ -10137,11 +10141,12 @@ msgstr "スクラバー"
 
 #: src/app/pages/CanonicalEntities.tsx:508
 #: src/app/pages/CanonicalScenes.tsx:513
-#: src/app/pages/Search.tsx:234
+#: src/app/pages/Search.tsx:237
 #: src/components/CatalogEntityMerge.tsx:112
 #: src/components/EntityMetadataRefresh.tsx:674
 #: src/components/EntityMetadataRefresh.tsx:855
 #: src/components/MobileTabBar.tsx:95
+#: src/components/SavedSearchesSection.tsx:16
 #: src/modules/help/helpTour.ts:75
 msgid "Search"
 msgstr "検索"
@@ -10198,7 +10203,7 @@ msgstr "既存のシーンを検索しますか?"
 msgid "Search failed"
 msgstr "検索に失敗しました"
 
-#: src/modules/search/components/SearchFilters.tsx:35
+#: src/modules/search/components/SearchFilters.tsx:31
 msgid "Search filters"
 msgstr "検索フィルター"
 
@@ -10238,7 +10243,7 @@ msgstr "検索をキューに追加しました"
 msgid "Search results"
 msgstr "検索結果"
 
-#: src/components/SaveSearchButton.tsx:107
+#: src/components/SaveSearchButton.tsx:120
 msgid "Search saved."
 msgstr "検索を保存しました。"
 
@@ -10279,7 +10284,7 @@ msgstr "検索…"
 msgid "Search... (⌘K)"
 msgstr "検索... (⌘K)"
 
-#: src/app/pages/Search.tsx:309
+#: src/app/pages/Search.tsx:317
 msgid "Searching catalog…"
 msgstr "カタログを検索しています…"
 
@@ -10887,7 +10892,7 @@ msgstr "予期せぬことが起こりました。通常はリロードすると
 msgid "Something went wrong on this page. Try again, or choose another page."
 msgstr "このページで問題が発生しました。もう一度お試しいただくか、別のページを選択してください。"
 
-#: src/modules/search/components/SearchFilters.tsx:61
+#: src/modules/search/components/SearchFilters.tsx:59
 msgid "Sort"
 msgstr "並べ替え"
 
@@ -11077,7 +11082,7 @@ msgstr "変換を開始中…"
 msgid "Starting…"
 msgstr "開始中…"
 
-#: src/modules/search/components/SearchFilters.tsx:44
+#: src/modules/search/components/SearchFilters.tsx:42
 msgid "Starts with"
 msgstr "前方一致"
 
@@ -11232,7 +11237,7 @@ msgstr "アートワークを保存しています…"
 
 #: src/app/pages/Settings.tsx:127
 #: src/components/ContentCategoryDropdown.tsx:16
-#: src/modules/browse/savedSearchState.ts:117
+#: src/modules/browse/savedSearchState.ts:188
 msgid "Straight"
 msgstr "ストレート"
 
@@ -11849,11 +11854,11 @@ msgstr "確認キューには「出演者 → 確認」に専用ページがあ�
 msgid "The saved API key could not be loaded."
 msgstr "保存された API キーを読み込めませんでした。"
 
-#: src/components/SavedSearchesSection.tsx:129
+#: src/components/SavedSearchesSection.tsx:131
 msgid "The saved search could not be deleted. Try again."
 msgstr "保存済み検索を削除できませんでした。もう一度お試しください。"
 
-#: src/components/SavedSearchesSection.tsx:128
+#: src/components/SavedSearchesSection.tsx:130
 msgid "The saved search could not be renamed. Try again."
 msgstr "保存済み検索の名前を変更できませんでした。もう一度お試しください。"
 
@@ -11881,7 +11886,7 @@ msgstr "送信者が送ったスクリーンショット"
 msgid "The search could not be queued. Try again."
 msgstr "検索をキューに追加できませんでした。もう一度お試しください。"
 
-#: src/components/SaveSearchButton.tsx:102
+#: src/components/SaveSearchButton.tsx:115
 msgid "The search could not be saved. Try again."
 msgstr "検索を保存できませんでした。もう一度お試しください。"
 
@@ -12409,7 +12414,7 @@ msgstr ""
 
 #: src/app/pages/Settings.tsx:129
 #: src/components/ContentCategoryDropdown.tsx:18
-#: src/modules/browse/savedSearchState.ts:119
+#: src/modules/browse/savedSearchState.ts:190
 msgid "Trans"
 msgstr "トランス"
 
@@ -12709,7 +12714,7 @@ msgid "Update waiting for approval: {pluginName} {0} {1}. {installedVersion} kee
 msgstr "承認待ちの更新: {pluginName} {0} は{1}。承認するまで {installedVersion} が引き続き実行されます。"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:449
-#: src/modules/search/components/SearchFilters.tsx:70
+#: src/modules/search/components/SearchFilters.tsx:68
 msgid "Updated"
 msgstr "更新日"
 
@@ -12815,7 +12820,7 @@ msgstr "プロバイダー ID を使用"
 msgid "Use provider metadata"
 msgstr "プロバイダーのメタデータを使用"
 
-#: src/components/SavedSearchesSection.tsx:164
+#: src/components/SavedSearchesSection.tsx:166
 msgid "Use Save search on Scenes or Performers to keep a search here."
 msgstr "シーンまたは出演者で「検索を保存」を使うと、ここに検索を保存できます。"
 
@@ -13129,7 +13134,7 @@ msgstr "閲覧: {0}"
 #: src/components/CanonicalSceneCard.tsx:317
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
-#: src/modules/browse/savedSearchState.ts:120
+#: src/modules/browse/savedSearchState.ts:191
 msgid "VR"
 msgstr "VR"
 
@@ -13246,7 +13251,7 @@ msgstr "視聴済み"
 msgid "Watched scenes"
 msgstr "視聴したシーン"
 
-#: src/app/pages/Search.tsx:315
+#: src/app/pages/Search.tsx:323
 msgid "We couldn’t finish the search. Try again."
 msgstr "検索を完了できませんでした。もう一度お試しください。"
 
@@ -13254,7 +13259,7 @@ msgstr "検索を完了できませんでした。もう一度お試しくださ
 msgid "We couldn’t load server activity."
 msgstr "サーバーアクティビティをロードできませんでした。"
 
-#: src/app/pages/Search.tsx:225
+#: src/app/pages/Search.tsx:228
 msgid "We couldn’t load the available libraries. Try again."
 msgstr "利用可能なライブラリを読み込めませんでした。もう一度お試しください。"
 
@@ -13371,7 +13376,7 @@ msgstr "XR ブラウズしてプレイ"
 msgid "You already have {limit} clips, the most an account can keep. Delete one in My Collection to save this one."
 msgstr "保存できるクリップは 1 アカウントにつき最大 {limit} 件で、すでに上限です。これを保存するには、私のコレクションで 1 件削除してください。"
 
-#: src/components/SaveSearchButton.tsx:101
+#: src/components/SaveSearchButton.tsx:114
 msgid "You already have {limit} saved searches, the most an account can keep. Delete one in My Collection to save this one."
 msgstr "保存できる検索は 1 アカウントにつき最大 {limit} 件で、すでに上限です。これを保存するには、私のコレクションで 1 件削除してください。"
 
