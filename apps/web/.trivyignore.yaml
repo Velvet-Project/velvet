@@ -3,4 +3,20 @@
 # vulnerability, says why it cannot be fixed yet and why it does not reach Velvet, and expires
 # within 60 days; on its expiry day the gate fails until the entry is renewed or removed
 # (scripts/deps/check-trivy-ignores.sh, TestTrivyExceptionsAreNarrowAndExpire).
-vulnerabilities: []
+vulnerabilities:
+  - id: CVE-2026-107494
+    expired_at: 2027-01-03
+    statement: >-
+      OpenSSL QUIC denial of service in Debian's libssl3t64 3.5.9, fixed in 3.5.10-1~deb13u1. The
+      package comes from the pinned distroless Node.js base, whose newest digest has not picked up
+      the fix yet. Node does not load Debian's libssl (it carries its own OpenSSL), and the Web
+      server speaks HTTP over TCP only and never enables Node's experimental QUIC, so no QUIC code is
+      reachable. Remove this entry once a rebuilt distroless digest ships libssl 3.5.10.
+  - id: CVE-2026-124709
+    expired_at: 2027-01-03
+    statement: >-
+      OpenSSL QUIC denial of service in Debian's libssl3t64 3.5.9, fixed in 3.5.10-1~deb13u1. The
+      package comes from the pinned distroless Node.js base, whose newest digest has not picked up
+      the fix yet. Node does not load Debian's libssl (it carries its own OpenSSL), and the Web
+      server speaks HTTP over TCP only and never enables Node's experimental QUIC, so no QUIC code is
+      reachable. Remove this entry once a rebuilt distroless digest ships libssl 3.5.10.
