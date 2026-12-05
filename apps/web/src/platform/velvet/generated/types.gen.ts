@@ -1855,6 +1855,10 @@ export type CanonicalSceneList = {
   contentCategoriesPending?: boolean;
   targets: Array<CatalogDiscoveryTarget>;
   nextCursor: string | null;
+  /**
+   * Opaque cursor for the page just before this one, sent as `cursor`; null on the first page and on a page read back to the start. A later page carries one even when the scenes before it have since left the list; that read then returns what is still before it, possibly nothing. Lets a client that drops pages from the front read them again.
+   */
+  prevCursor?: string | null;
 };
 
 export type DiscoveryKind =

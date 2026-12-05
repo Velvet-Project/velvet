@@ -287,6 +287,8 @@ type sceneCursor struct {
 	// Category is the content category the page was filtered by; omitted for
 	// all, so earlier cursors stay valid there and only there.
 	Category contentcategory.Category `json:"category,omitempty"`
+	// Before marks a prevCursor: it reads the page ending just before this key.
+	Before bool `json:"before,omitempty"`
 }
 
 func (handler *Handler) getCanonicalScene(response http.ResponseWriter, request *http.Request) {
@@ -408,28 +410,45 @@ func (handler *Handler) listCanonicalScenes(response http.ResponseWriter, reques
 	for _, scene := range page.Items {
 		items = append(items, sceneListItem(scene))
 	}
-	var nextCursor *string
-	if page.HasMore && len(params.SceneIDs) == 0 {
-		last := page.Items[len(page.Items)-1]
-		sort := normalizedSceneSort(params.Sort)
-		value := map[string]string{"created_at": last.CreatedAt.Format(time.RFC3339Nano),
-			"updated_at": last.UpdatedAt.Format(time.RFC3339Nano), "title": strings.ToLower(last.Title),
-			"duration": strconv.FormatInt(last.DurationMS, 10), storage.SceneSortReleaseDate: page.LastSortValue}[sort]
-		encoded := encodeCursor(sceneCursor{Sort: sort, Direction: normalizedSceneDirection(params.Direction), Value: value, ID: last.ID,
-			Category: params.Category})
-		nextCursor = &encoded
+	var nextCursor, prevCursor *string
+	if len(params.SceneIDs) == 0 && len(page.Items) > 0 {
+		// A forward page has more after when HasMore says so; a backward page always ends where its
+		// cursor began. Pages after the first have something before them; a backward page knows.
+		hasNext, hasPrev := page.HasMore, params.AfterValue != ""
+		if params.Before {
+			hasNext, hasPrev = true, page.HasMore
+		}
+		if hasNext {
+			nextCursor = sceneCursorFor(params, page.Items[len(page.Items)-1], page.LastSortValue, false)
+		}
+		if hasPrev {
+			prevCursor = sceneCursorFor(params, page.Items[0], page.FirstSortValue, true)
+		}
 	}
 	targets := make([]discoveryTarget, len(page.Items))
 	for index, scene := range page.Items {
 		targets[index] = discoveryNavigationTarget(storage.DiscoveryScene, scene.ID)
 	}
-	body := map[string]any{"items": items, "targets": targets, "total": page.Total, "nextCursor": nextCursor}
+	body := map[string]any{"items": items, "targets": targets, "total": page.Total, "nextCursor": nextCursor,
+		"prevCursor": prevCursor}
 	if page.ContentCategoriesPending {
 		// The library's content categories are still being sorted: this page under a
 		// category or VR choice can lack scenes not yet sorted into it.
 		body["contentCategoriesPending"] = true
 	}
 	writeJSON(response, http.StatusOK, body)
+}
+
+// sceneCursorFor encodes the keyset cursor of one page edge scene; sortKey is the storage page's
+// key for sorts it folds or resolves (title, release_date), and before marks a prevCursor.
+func sceneCursorFor(params storage.ListScenesPageParams, scene storage.Scene, sortKey string, before bool) *string {
+	sort := normalizedSceneSort(params.Sort)
+	value := map[string]string{"created_at": scene.CreatedAt.Format(time.RFC3339Nano),
+		"updated_at": scene.UpdatedAt.Format(time.RFC3339Nano), "title": sortKey,
+		"duration": strconv.FormatInt(scene.DurationMS, 10), storage.SceneSortReleaseDate: sortKey}[sort]
+	encoded := encodeCursor(sceneCursor{Sort: sort, Direction: normalizedSceneDirection(params.Direction), Value: value,
+		ID: scene.ID, Category: params.Category, Before: before})
+	return &encoded
 }
 
 // parseSceneBrowseFilters reads the query text, sort, entity, review, and
@@ -530,6 +549,7 @@ func (handler *Handler) parseSceneBrowseFilters(response http.ResponseWriter, re
 		}
 		params.AfterValue = cursor.Value
 		params.AfterID = cursor.ID
+		params.Before = cursor.Before
 	}
 	return true
 }

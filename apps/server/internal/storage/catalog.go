@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -496,7 +497,10 @@ type ListScenesPageParams struct {
 	Organized           *bool
 	AfterValue          string
 	AfterID             string
-	Limit               int
+	// Before reads the page that ends just before the AfterValue/AfterID key instead of the one
+	// after it; the items still come in the requested order and HasMore says whether more lie before.
+	Before bool
+	Limit  int
 
 	// FingerprintMissing keeps scenes with no current perceptual fingerprint, of
 	// any supported pHash recipe, on any rendition: the same fact the
@@ -513,8 +517,11 @@ type ScenePage struct {
 	HasMore bool
 	Total   int64
 	// LastSortValue is the sort key of the last item when the key is not a
-	// scene column (release_date), for the next page's cursor.
+	// scene column (release_date) or is folded by the database (title), for
+	// the next page's cursor.
 	LastSortValue string
+	// FirstSortValue is the same key of the first item, for the previous page's cursor.
+	FirstSortValue string
 	// ContentCategoriesPending is set on a page read under a category or VR
 	// choice while the library still has content category work queued:
 	// the page can lack scenes not yet sorted into the choice.
@@ -896,6 +903,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		(params.Direction != "asc" && params.Direction != "desc") ||
 		(params.Video != "" && params.Video != "vr" && params.Video != "flat") ||
 		(strings.TrimSpace(params.AfterValue) == "") != (strings.TrimSpace(params.AfterID) == "") ||
+		(params.Before && params.AfterValue == "") ||
 		len(params.PerformerIDs) > 50 || len(params.StudioIDs) > 50 || len(params.TagIDs) > 50 || len(params.AnyTagIDs) > 50 || len(params.AnyStudioIDs) > 50 ||
 		len(params.ExcludeSceneIDs) > 200 || len(params.ExcludePerformerIDs) > 50 ||
 		len(params.ExcludeStudioIDs) > 50 || len(params.ExcludeTagIDs) > 50 ||
@@ -1058,11 +1066,16 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		"created_at": "scene.created_at", "updated_at": "scene.updated_at", "title": "LOWER(scene.title)",
 		"duration": "scene.duration_ms", SceneSortReleaseDate: "scene.release_date",
 	}[params.Sort]
+	// A backward read walks the keyset the other way from the cursor and is reversed below.
+	readDirection := params.Direction
+	if params.Before {
+		readDirection = map[string]string{"asc": "desc", "desc": "asc"}[params.Direction]
+	}
 	cursorCondition := ""
 	var cursorArguments []any
 	if params.AfterValue != "" {
 		operator := ">"
-		if params.Direction == "desc" {
+		if readDirection == "desc" {
 			operator = "<"
 		}
 		var cursorValue any = params.AfterValue
@@ -1076,7 +1089,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		cursorCondition = ` AND (` + sortExpression + ` ` + operator + ` ? OR (` + sortExpression + ` = ? AND scene.id ` + operator + ` ?))`
 		cursorArguments = []any{cursorValue, cursorValue, params.AfterID}
 	}
-	direction := strings.ToUpper(params.Direction)
+	direction := strings.ToUpper(readDirection)
 	orderBy := ` ORDER BY ` + sortExpression + ` ` + direction + `, scene.id ` + direction
 	// Choose the page keys first, then build summaries only for those scenes;
 	// the selected rows and their order are those of the full summary
@@ -1193,9 +1206,39 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	if hasMore {
 		items = items[:params.Limit]
 	}
-	lastSortValue := ""
+	if params.Before {
+		slices.Reverse(items)
+	}
+	lastSortValue, firstSortValue := "", ""
 	if len(releaseOrder) > 0 && len(items) > 0 {
 		lastSortValue = releaseKeys[items[len(items)-1].ID]
+		firstSortValue = releaseKeys[items[0].ID]
+	}
+	if params.Sort == "title" && len(items) > 0 {
+		// The keyset compares LOWER(title) in the database, whose case folding can differ from Go's
+		// outside ASCII; the edge keys are the database's own.
+		first, last := items[0].ID, items[len(items)-1].ID
+		keys, err := database.sql.QueryContext(ctx, database.bind(`SELECT id, LOWER(title) FROM scenes WHERE id IN (?, ?)`),
+			first, last)
+		if err != nil {
+			return ScenePage{}, fmt.Errorf("read scene title keys: %w", err)
+		}
+		for keys.Next() {
+			var id, key string
+			if err := keys.Scan(&id, &key); err != nil {
+				_ = keys.Close()
+				return ScenePage{}, fmt.Errorf("scan scene title key: %w", err)
+			}
+			if id == first {
+				firstSortValue = key
+			}
+			if id == last {
+				lastSortValue = key
+			}
+		}
+		if err := keys.Close(); err != nil {
+			return ScenePage{}, fmt.Errorf("close scene title keys: %w", err)
+		}
 	}
 	if err := database.hydrateSceneEntitySummaries(ctx, items); err != nil {
 		return ScenePage{}, err
@@ -1209,7 +1252,8 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	if err := database.hydrateSceneProjections(ctx, items); err != nil {
 		return ScenePage{}, err
 	}
-	return ScenePage{Items: items, HasMore: hasMore, Total: total, LastSortValue: lastSortValue}, nil
+	return ScenePage{Items: items, HasMore: hasMore, Total: total, LastSortValue: lastSortValue,
+		FirstSortValue: firstSortValue}, nil
 }
 
 // SceneSortReleaseDate sorts a scene page by resolved release date: the

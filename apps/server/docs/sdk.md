@@ -26,6 +26,12 @@ under `api/baselines/`, the script's default moves to it, and the file's lines a
 
 ### Contract notes
 
+**Previous scene page**. Additive. `listCanonicalScenes` answers an optional `prevCursor`; send it as
+`cursor` to read the page just before. It is null on the first page and on a page read back to the
+start; if the scenes before a page have left the list since, that read returns what is left, possibly
+an empty page. Clients that keep a bounded number of pages use it to read dropped pages again; older
+clients ignore it.
+
 **Scenes of any of several studios**. Additive. `listCanonicalScenes` takes `anyStudioId` (up to 50
 studios, any of them), as `anyTagId` does for tags; `studioId` still requires each. More than 50 answer
 400.
