@@ -200,8 +200,12 @@ func (service *DeliveryService) vodPlanFor(ctx context.Context, session storage.
 	if !copiesVideo(plan) {
 		return vodGridPlan(plan.ExpectedDurationMS), true
 	}
-	entry := service.sourceKeyframes(ctx, input, true)
+	entry := service.sourceKeyframes(ctx, input, false)
 	if entry == nil {
+		// Another container is read whole once a viewer loads the session,
+		// never for a client's warm session; it serves the sessions after.
+		cancel := service.config.Demand.OnViewed(session.ID, func() { service.sourceKeyframes(ctx, input, true) })
+		context.AfterFunc(ctx, cancel)
 		return vodPlan{}, false
 	}
 	layout, ok := vodKeyframePlan(entry.keyframes, plan.ExpectedDurationMS)

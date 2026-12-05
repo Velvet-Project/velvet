@@ -21,11 +21,18 @@ const maxDemandSessions = 4096
 // A viewer whose latest segment request is lower (it seeked back, or it is
 // behind a run that is ahead of it) is not waiting, nor is a silent one (it
 // paused, or left). Nothing is persisted. A nil tracker knows no viewer.
+//
+// A readiness probe (HEAD of the master playlist) is not a viewer request:
+// a client's warm session is never viewed until its player loads it.
 type DemandTracker struct {
 	mu       sync.Mutex
 	now      func() time.Time
 	sessions map[string]*segmentDemand
+	// viewed holds the calls waiting for a session's first viewer request.
+	viewed map[string]*viewedCall
 }
+
+type viewedCall struct{ fn func() }
 
 type segmentDemand struct {
 	// latest is the sequence of the latest segment request and latestAt its
@@ -35,7 +42,45 @@ type segmentDemand struct {
 }
 
 func NewDemandTracker() *DemandTracker {
-	return &DemandTracker{now: time.Now, sessions: make(map[string]*segmentDemand)}
+	return &DemandTracker{now: time.Now, sessions: make(map[string]*segmentDemand),
+		viewed: make(map[string]*viewedCall)}
+}
+
+// OnViewed calls fn once, in its own goroutine, when the viewer of sessionID
+// first requests its media playlist or a segment, or at once if it has.
+// cancel drops a call not made yet. A nil or full tracker never calls fn.
+func (tracker *DemandTracker) OnViewed(sessionID string, fn func()) (cancel func()) {
+	if tracker == nil || sessionID == "" {
+		return func() {}
+	}
+	tracker.mu.Lock()
+	defer tracker.mu.Unlock()
+	if tracker.sessions[sessionID] != nil {
+		go fn()
+		return func() {}
+	}
+	if len(tracker.viewed) >= maxDemandSessions {
+		return func() {}
+	}
+	call := &viewedCall{fn: fn}
+	tracker.viewed[sessionID] = call
+	return func() {
+		tracker.mu.Lock()
+		defer tracker.mu.Unlock()
+		if tracker.viewed[sessionID] == call {
+			delete(tracker.viewed, sessionID)
+		}
+	}
+}
+
+// takeViewedLocked removes sessionID's waiting call, if any.
+func (tracker *DemandTracker) takeViewedLocked(sessionID string) func() {
+	call := tracker.viewed[sessionID]
+	if call == nil {
+		return nil
+	}
+	delete(tracker.viewed, sessionID)
+	return call.fn
 }
 
 // SegmentRequested records that the viewer of sessionID requested the
@@ -45,10 +90,14 @@ func (tracker *DemandTracker) SegmentRequested(sessionID string, sequence int) {
 		return
 	}
 	tracker.mu.Lock()
-	defer tracker.mu.Unlock()
 	demand := tracker.session(sessionID)
 	now := tracker.now()
 	demand.latest, demand.latestAt, demand.active = sequence, now, now
+	viewed := tracker.takeViewedLocked(sessionID)
+	tracker.mu.Unlock()
+	if viewed != nil {
+		go viewed()
+	}
 }
 
 // latestSegment is the 1-based sequence of sessionID's latest segment request.
@@ -72,8 +121,12 @@ func (tracker *DemandTracker) PlaylistRequested(sessionID string) {
 		return
 	}
 	tracker.mu.Lock()
-	defer tracker.mu.Unlock()
 	tracker.session(sessionID).active = tracker.now()
+	viewed := tracker.takeViewedLocked(sessionID)
+	tracker.mu.Unlock()
+	if viewed != nil {
+		go viewed()
+	}
 }
 
 func (tracker *DemandTracker) session(sessionID string) *segmentDemand {

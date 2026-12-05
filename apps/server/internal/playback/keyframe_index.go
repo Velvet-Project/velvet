@@ -23,8 +23,8 @@ import (
 // skipping non-key packets (-discard nokey) shifts keyframe times. Indexes
 // are kept in memory per file version; a failed read for
 // keyframeFailureTTL, an index a run disagreed with until the file changes.
-// The server cannot tell a client's speculative session from a viewed one,
-// so either may start a background read.
+// A background read starts only once a viewer loads the session
+// (DemandTracker.OnViewed): a client's warm session only probes its master.
 
 const (
 	// keyframeIndexTimeout bounds one whole read (and the I/O it costs).
