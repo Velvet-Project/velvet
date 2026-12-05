@@ -7,11 +7,10 @@ import { manualChunkGroups } from './src/config/viteManualChunks';
 import { appShellPreloadPlugin } from './src/config/viteAppShellPreload';
 import { klingonAvailabilityPlugin } from './src/config/viteKlingonAvailability';
 
-// Read version from package.json
 import { existsSync, readFileSync } from 'fs';
-const packageJson = JSON.parse(readFileSync('./package.json', 'utf-8'));
-const APP_VERSION = packageJson.version;
-// New per build (or dev-server start) so persisted query caches never outlive the code that wrote them.
+// The release tag (image builds pass it in); everything else is a dev build.
+const APP_VERSION = process.env.VELVET_APP_VERSION || 'dev';
+// The commit for image builds, else new per build or dev-server start, so persisted query caches never outlive the code that wrote them.
 const BUILD_ID = process.env.VELVET_WEB_BUILD_ID || new Date().toISOString();
 const HTTPS_KEY_PATH = process.env.HTTPS_KEY_PATH || './.certs/stash-local.key';
 const HTTPS_CERT_PATH = process.env.HTTPS_CERT_PATH || './.certs/stash-local.crt';

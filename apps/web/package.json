@@ -2,7 +2,7 @@
   "name": "velvet",
   "private": true,
   "license": "AGPL-3.0-only",
-  "version": "2026.09.20.1615",
+  "version": "0.0.0",
   "type": "module",
   "engines": {
     "node": ">=26.13.0"

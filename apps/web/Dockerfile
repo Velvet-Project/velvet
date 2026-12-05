@@ -37,10 +37,11 @@ FROM development AS builder
 # Copy source code
 COPY . .
 
-# Generate version and update package.json
-RUN node scripts/generate-version.js > /tmp/version.txt && \
-    VERSION=$(cat /tmp/version.txt) && \
-    node -e "const pkg=require('./package.json');pkg.version='$VERSION';require('fs').writeFileSync('./package.json',JSON.stringify(pkg,null,2));"
+# The release tag names the build; the commit keys browser caches (empty locally, so Vite uses build time).
+ARG VERSION=dev
+ARG COMMIT
+ENV VELVET_APP_VERSION=${VERSION}
+ENV VELVET_WEB_BUILD_ID=${COMMIT}
 
 # Pass through Vite variables at build time from build args
 ARG VITE_OIDC_AUTHORITY
@@ -148,6 +149,8 @@ WORKDIR /app
 # The production auth-disable safeguard keys off NODE_ENV. This image does not
 # otherwise set it, so bind it here rather than relying on the runtime environment.
 ENV NODE_ENV=production
+# /api/version reports the release tag.
+ENV VELVET_APP_VERSION=${VERSION}
 
 # UID 1000 matches the node user of earlier images, which owns existing data volumes.
 COPY --from=production-layout /out/bin/ /usr/local/bin/

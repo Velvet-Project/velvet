@@ -1057,7 +1057,7 @@ app.get('/api/version', apiRateLimiter, async (req, res) => {
     const packageJson = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
 
     res.json({
-      version: process.env.VELVET_APP_VERSION || packageJson.version,
+      version: process.env.VELVET_APP_VERSION || 'dev',
       name: packageJson.name,
       buildTime: new Date().toISOString(),
     });

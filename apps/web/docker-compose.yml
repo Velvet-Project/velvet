@@ -59,7 +59,6 @@ services:
     command: >
       sh -c "
         set -e
-        export VELVET_APP_VERSION=$$(node scripts/generate-version.js) &&
         mkdir -p /app/.certs &&
         if [ ! -f /app/.certs/stash-local.key ] || [ ! -f /app/.certs/stash-local.crt ]; then
           echo '🔐 Generating local self-signed HTTPS certificate...' &&
