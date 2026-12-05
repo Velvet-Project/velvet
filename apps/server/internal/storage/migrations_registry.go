@@ -198,7 +198,8 @@ const (
 	migrationPlaybackNetworkCaps            int64 = 20261203100000
 	migrationSceneSearchDocuments           int64 = 20261205100000
 	migrationSearchDocumentQueues           int64 = 20261205200000
-	currentSchemaVersion                          = migrationSearchDocumentQueues
+	migrationSceneSearchDescriptions        int64 = 20261205230000
+	currentSchemaVersion                          = migrationSceneSearchDescriptions
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4239,6 +4240,13 @@ var migrations = []migration{
 		// Writes queue the scenes and entities they change; RefreshSearchDocuments and searches
 		// refresh them (search_documents.go), so a bulk write no longer refreshes in its statement.
 		statements: searchQueueStatements(),
+	},
+	{
+		version: migrationSceneSearchDescriptions,
+		name:    "scene search descriptions",
+		// Each scene's resolved description joins its search document at the lowest weight
+		// (search_documents.go).
+		statements: searchDescriptionStatements(),
 	},
 }
 

@@ -207,9 +207,10 @@ func foldedWords(folded string) []discoveryWord {
 	return words
 }
 
-// wordsSQL requires every query word, or one of its corrections, in a document column. A word of
-// one or two letters matches only at a word start. Every pattern can use the trigram index.
-func (match discoveryMatch) wordsSQL(column string) (string, []any) {
+// wordsSQL requires every query word, or one of its corrections, in a document column, or, when
+// descriptions names a column, a word of discoveryFuzzyMinimum runes or more anywhere in it. A word
+// of one or two letters matches only at a word start. Every pattern can use a trigram index.
+func (match discoveryMatch) wordsSQL(column, descriptions string) (string, []any) {
 	var builder strings.Builder
 	args := make([]any, 0, 3*len(match.words))
 	builder.WriteByte('(')
@@ -225,8 +226,15 @@ func (match discoveryMatch) wordsSQL(column string) (string, []any) {
 			builder.WriteString(column)
 			builder.WriteString(` LIKE ?`)
 		}
-		builder.WriteByte(')')
 		args = append(args, word.patterns...)
+		if descriptions != "" && utf8.RuneCountInString(word.text) >= discoveryFuzzyMinimum {
+			// patterns[0] is the word anywhere: it is longer than discoveryWordStartMaximum.
+			builder.WriteString(" OR ")
+			builder.WriteString(descriptions)
+			builder.WriteString(` LIKE ?`)
+			args = append(args, word.patterns[0])
+		}
+		builder.WriteByte(')')
 	}
 	builder.WriteByte(')')
 	return builder.String(), args
@@ -250,11 +258,17 @@ func (match discoveryMatch) likeSQL(columns ...string) (string, []any) {
 	return builder.String(), args
 }
 
-// weightedField is a folded document column and its weight in percent.
+// weightedField is a folded document column and its weight in percent. A contains field (a
+// description) scores only a substring match, and only for a term no other field matches: its text
+// is long, and its weight too low to change a better match's score.
 type weightedField struct {
-	column string
-	weight int
+	column   string
+	weight   int
+	contains bool
 }
+
+// discoveryContainsTier is the tier of a contains field's match: velvet_search_tier's substring tier.
+const discoveryContainsTier = 400
 
 // scoreSQL is the relevance score of a document row: for each word, its best tier in any field by
 // that field's weight (a correction's by its share); plus, for a query of several words, twice the
@@ -266,12 +280,24 @@ func (match discoveryMatch) scoreSQL(fields []weightedField) (string, []any) {
 	}
 	args := []any{}
 	tiers := func(term string) string {
-		parts := make([]string, 0, len(fields))
+		parts, fallbacks := make([]string, 0, len(fields)), []string{}
 		for _, field := range fields {
+			if field.contains {
+				fallbacks = append(fallbacks, fmt.Sprintf(`CASE WHEN strpos(%s,?::text)>0 THEN %d ELSE 0 END`, field.column,
+					discoveryContainsTier*field.weight))
+				continue
+			}
 			parts = append(parts, fmt.Sprintf(`velvet_search_tier(%s,?::text)*%d`, field.column, field.weight))
 			args = append(args, term)
 		}
-		return `GREATEST(` + strings.Join(parts, ",") + `)`
+		best := `GREATEST(` + strings.Join(parts, ",") + `)`
+		if len(fallbacks) == 0 {
+			return best
+		}
+		for range fallbacks {
+			args = append(args, term)
+		}
+		return `COALESCE(NULLIF(` + best + `,0),GREATEST(` + strings.Join(fallbacks, ",") + `,0))`
 	}
 	scores := []string{}
 	for _, word := range match.words {
@@ -306,9 +332,11 @@ func (match discoveryMatch) titleScoreSQL(title string) (string, []any) {
 }
 
 var (
-	sceneSearchFields = []weightedField{{"document.title", 100}, {"document.people", 95}, {"document.code", 90},
-		{"document.studio", 70}, {"document.tags", 50}, {"document.files", 40}}
-	entitySearchFields = []weightedField{{"names.name", 100}, {"names.aliases", 90}}
+	sceneSearchFields = []weightedField{{"document.title", 100, false}, {"document.people", 95, false},
+		{"document.code", 90, false}, {"document.studio", 70, false}, {"document.tags", 50, false},
+		{"document.files", 40, false},
+		{"document.details", 10, true}}
+	entitySearchFields = []weightedField{{"names.name", 100, false}, {"names.aliases", 90, false}}
 )
 
 // discoveryEntityDescriptionScore is what a description match alone scores: below any name match.
@@ -393,8 +421,13 @@ func discoveryUnion(params SearchCatalogParams, match discoveryMatch) (string, [
 	sceneFilter, sceneFilterArgs := sceneFilterSQL(params, "scene")
 	sceneMerged := ` AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)`
 	if match.folded {
-		score, scoreArgs := match.scoreSQL(sceneSearchFields)
-		condition, conditionArgs := match.wordsSQL("document.document")
+		// Descriptions are searched in full searches; a typeahead keeps to names, titles and files.
+		fields, descriptions := sceneSearchFields, "document.details"
+		if params.PerKindLimit > 0 {
+			fields, descriptions = sceneSearchFields[:len(sceneSearchFields)-1], ""
+		}
+		score, scoreArgs := match.scoreSQL(fields)
+		condition, conditionArgs := match.wordsSQL("document.document", descriptions)
 		add(DiscoveryScene, sceneColumns, score, scoreArgs, `FROM scene_search_documents document
 			JOIN scenes scene ON scene.id=document.scene_id WHERE document.library_id=? AND scene.library_id=?`+
 			sceneMerged+` AND `+condition+sceneFilter,
@@ -451,7 +484,7 @@ func discoveryUnion(params SearchCatalogParams, match discoveryMatch) (string, [
 			if utf8.RuneCountInString(match.phrase) < aliasSearchMinimumLength {
 				document = "names.name"
 			}
-			condition, conditionArgs := match.wordsSQL(document)
+			condition, conditionArgs := match.wordsSQL(document, "")
 			add(kind, columns, score, scoreArgs, `FROM catalog_entities entity
 				JOIN entity_search_names names ON names.entity_id=entity.id`+statement+
 				` AND (`+condition+` OR LOWER(entity.description) LIKE ? ESCAPE '!')`,

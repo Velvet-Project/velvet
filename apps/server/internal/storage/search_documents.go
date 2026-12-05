@@ -529,6 +529,96 @@ $$`,
 	return statements
 }
 
+// sceneSearchDetailsSQL is a scene's (alias scene) folded description, resolved as scene detail
+// resolves it: the description override (even an empty one); else the best assisted claim when it
+// is not empty; else the best of each provider's latest non-empty description. Provider expiry
+// depends on the time of the read, so a stored document does not apply it.
+var sceneSearchDetailsSQL = `COALESCE(velvet_search_fold(CASE
+		WHEN EXISTS (SELECT 1 FROM scene_metadata_overrides override WHERE override.scene_id = scene.id
+			AND override.field_name = 'description')
+		THEN (SELECT velvet_try_jsonb(override.value_json) #>> '{}' FROM scene_metadata_overrides override
+			WHERE override.scene_id = scene.id AND override.field_name = 'description' LIMIT 1)
+		ELSE COALESCE((SELECT NULLIF(velvet_try_jsonb(claim.value_json) #>> '{}', '') FROM scene_metadata_claims claim
+			WHERE claim.scene_id = scene.id AND claim.field_name = 'description' ORDER BY ` + assistedSceneClaimRankOrder + ` LIMIT 1),
+			(SELECT description.text FROM scene_provider_metadata_claims c JOIN metadata_providers p ON p.id = c.provider_id
+				CROSS JOIN LATERAL (SELECT velvet_try_jsonb(c.value_json) AS parsed) value
+				CROSS JOIN LATERAL (SELECT regexp_replace(value.parsed #>> '{}', '^\s+|\s+$', '', 'g') AS text) description
+				WHERE c.scene_id = scene.id AND c.field_name IN ('details', 'description') AND jsonb_typeof(value.parsed) = 'string'
+					AND description.text <> '' AND octet_length(description.text) <= 20000
+					AND ` + latestSceneProviderObservationSQL + `
+				ORDER BY ` + sceneProviderClaimRankOrder + ` LIMIT 1))
+	END), '')`
+
+// searchDescriptionStatements are migrationSceneSearchDescriptions: each scene's description is
+// stored with its search document as details, the lowest-weighted field. It stays out of document
+// (and so out of search_words): a description is long prose whose common words would match every
+// scene and every short query. Description claims and overrides queue their scenes as code ones
+// already do; only scenes with a description are refreshed.
+func searchDescriptionStatements() []string {
+	statements := []string{
+		`ALTER TABLE scene_search_documents ADD COLUMN IF NOT EXISTS details TEXT NOT NULL DEFAULT ''`,
+		`CREATE OR REPLACE FUNCTION velvet_search_refresh_scenes(ids VARCHAR[]) RETURNS void
+LANGUAGE sql AS $$
+WITH computed AS (SELECT scene.id AS scene_id, scene.library_id, fields.title, linked.people, linked.studio, linked.tags,
+	fields.code, fields.files, details.details, concat_ws(' ', NULLIF(fields.title, ''), NULLIF(linked.people, ''),
+		NULLIF(linked.studio, ''), NULLIF(linked.tags, ''), NULLIF(fields.code, ''), NULLIF(fields.files, '')) AS document
+FROM (SELECT DISTINCT id FROM unnest(ids) AS target(id)) target JOIN scenes scene ON scene.id = target.id
+CROSS JOIN LATERAL (` + sceneSearchLinksSQL + `) linked CROSS JOIN LATERAL (` + sceneSearchFieldsSQL + `) fields
+CROSS JOIN LATERAL (SELECT ` + sceneSearchDetailsSQL + ` AS details) details),
+changed AS (INSERT INTO scene_search_documents AS current (scene_id, library_id, title, people, studio, tags, code, files,
+	details, document)
+SELECT computed.* FROM computed LEFT JOIN scene_search_documents existing ON existing.scene_id = computed.scene_id
+WHERE existing.scene_id IS NULL OR (existing.library_id, existing.document, existing.title, existing.people, existing.studio,
+	existing.tags, existing.code, existing.details) IS DISTINCT FROM (computed.library_id, computed.document, computed.title,
+	computed.people, computed.studio, computed.tags, computed.code, computed.details)
+ORDER BY computed.scene_id
+ON CONFLICT (scene_id) DO UPDATE SET library_id = EXCLUDED.library_id, title = EXCLUDED.title, people = EXCLUDED.people,
+	studio = EXCLUDED.studio, tags = EXCLUDED.tags, code = EXCLUDED.code, files = EXCLUDED.files, details = EXCLUDED.details,
+	document = EXCLUDED.document
+WHERE (current.library_id, current.document, current.title, current.people, current.studio, current.tags, current.code,
+	current.details) IS DISTINCT FROM (EXCLUDED.library_id, EXCLUDED.document, EXCLUDED.title, EXCLUDED.people,
+	EXCLUDED.studio, EXCLUDED.tags, EXCLUDED.code, EXCLUDED.details)
+RETURNING document)
+` + searchWordInboxSQL + `
+$$`,
+		// Claims and overrides of the searched fields the trigger arguments name.
+		`CREATE OR REPLACE FUNCTION search_fields_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF TG_OP IN ('INSERT', 'UPDATE') THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT scene_id FROM new_rows WHERE field_name = ANY(TG_ARGV);
+	END IF;
+	IF TG_OP IN ('DELETE', 'UPDATE') THEN
+		INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT scene_id FROM old_rows WHERE field_name = ANY(TG_ARGV);
+	END IF;
+	RETURN NULL;
+END
+$$`,
+	}
+	for _, trigger := range searchDescriptionTriggers {
+		statements = append(statements, `DROP TRIGGER IF EXISTS `+trigger.name+` ON `+trigger.table,
+			`CREATE TRIGGER `+trigger.name+` `+trigger.definition)
+	}
+	return append(statements, `DROP FUNCTION IF EXISTS search_codes_changed()`,
+		`SET LOCAL velvet.search_backfill = 'on'`,
+		`SELECT velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT scene_id FROM (
+			SELECT scene_id FROM scene_metadata_overrides WHERE field_name = 'description'
+			UNION ALL SELECT scene_id FROM scene_metadata_claims WHERE field_name = 'description'
+			UNION ALL SELECT scene_id FROM scene_provider_metadata_claims WHERE field_name IN ('details', 'description')) described))`,
+		`SET LOCAL velvet.search_backfill = 'off'`,
+		`ANALYZE scene_search_documents`)
+}
+
+// searchDescriptionTriggers replace the code triggers of migrationSceneSearchDocuments: the same
+// tables now also queue a scene whose description claims or override change.
+var searchDescriptionTriggers = func() []searchTrigger {
+	triggers := searchStatementTriggers("search_provider_codes", "scene_provider_metadata_claims", "search_fields_changed",
+		"'code', 'details', 'description'")
+	triggers = append(triggers, searchStatementTriggers("search_claim_codes", "scene_metadata_claims", "search_fields_changed",
+		"'code', 'description'")...)
+	return append(triggers, searchStatementTriggers("search_override_codes", "scene_metadata_overrides", "search_fields_changed",
+		"'studioCode', 'description'")...)
+}()
+
 // searchQueueTriggers are the triggers migrationSearchDocumentQueues adds.
 var searchQueueTriggers = []searchTrigger{
 	{"search_names_inserted", "entity_search_names", `AFTER INSERT ON entity_search_names
@@ -602,6 +692,8 @@ var searchTrigramIndexes = []struct{ name, statement string }{
 	{"entity_search_names_trgm_idx", `CREATE INDEX CONCURRENTLY entity_search_names_trgm_idx
 		ON entity_search_names USING gin (document gin_trgm_ops)`},
 	{"search_words_trgm_idx", `CREATE INDEX CONCURRENTLY search_words_trgm_idx ON search_words USING gin (word gin_trgm_ops)`},
+	{"scene_search_documents_details_trgm_idx", `CREATE INDEX CONCURRENTLY scene_search_documents_details_trgm_idx
+		ON scene_search_documents USING gin (details gin_trgm_ops)`},
 }
 
 // searchWordsLockKey keeps one drainer of the search word inbox at a time ("velvetsw").

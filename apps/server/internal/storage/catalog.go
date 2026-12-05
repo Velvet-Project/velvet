@@ -941,7 +941,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			return ScenePage{}, err
 		}
 		if words := foldedWords(searchFold(params.Query)); len(words) > 0 {
-			condition, conditionArgs := discoveryMatch{words: words}.wordsSQL("document.document")
+			condition, conditionArgs := discoveryMatch{words: words}.wordsSQL("document.document", "")
 			appendCondition(` AND scene.id IN (SELECT document.scene_id FROM scene_search_documents document
 				WHERE document.library_id=? AND `+condition+`)`, append([]any{params.LibraryID}, conditionArgs...)...)
 		} else {

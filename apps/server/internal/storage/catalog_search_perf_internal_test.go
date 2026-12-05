@@ -47,12 +47,26 @@ func TestCatalogSearchPerformanceEvidence(t *testing.T) {
 	if err := migrate(ctx, raw); err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("migration %d on %d scenes: %s", migrationSceneSearchDocuments, scenes, time.Since(started).Round(time.Millisecond))
+	t.Logf("migrations %d to %d on %d scenes: %s", migrationSceneSearchDocuments, currentSchemaVersion, scenes,
+		time.Since(started).Round(time.Millisecond))
 	started = time.Now()
 	if err := raw.prepareSearchMatching(ctx); err != nil {
 		t.Fatal(err)
 	}
 	t.Logf("trigram indexes built at startup: %s", time.Since(started).Round(time.Millisecond))
+	// The descriptions migration alone, as an existing install runs it: trigram indexes in place.
+	revertSceneSearchDescriptions(t, ctx, raw)
+	started = time.Now()
+	if err := migrate(ctx, raw); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("migration %d alone (from %d, indexes present) on %d scenes: %s", migrationSceneSearchDescriptions,
+		migrationSearchDocumentQueues, scenes, time.Since(started).Round(time.Millisecond))
+	started = time.Now()
+	if err := raw.prepareSearchMatching(ctx); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("description trigram index built at the next startup: %s", time.Since(started).Round(time.Millisecond))
 	_ = raw.Close()
 
 	database, err = Open(ctx, config)
@@ -71,7 +85,8 @@ func TestCatalogSearchPerformanceEvidence(t *testing.T) {
 
 	queries := []string{"al", "ch", "ve", "alpha", "charlie", "Velvet Ridge", "Ana Lopez", "ana lopez velvet",
 		"Chloé", "chloe", "Zoë", "zoe", "charlei", "foxtrott", "abc-1234", "ABC1234", "scene_00421", "golf hotel",
-		"tag 0042", "Kai", "nobody matches this", "Sienna Marlowe alpha"}
+		"tag 0042", "Kai", "nobody matches this", "Sienna Marlowe alpha", "harbor midnight garden", "th", "the", "with",
+		"evening", "lighthouse"}
 	for _, trigram := range []bool{true, false} {
 		database.searchTrigram.Store(trigram)
 		for _, shape := range []struct {
@@ -143,6 +158,56 @@ func removeSceneSearchForUpgrade(t *testing.T, ctx context.Context, database *Da
 	}
 }
 
+// revertSceneSearchDescriptions returns a database to the schema before migrationSceneSearchDescriptions:
+// the code triggers and refresh function of the two migrations before it, and documents without
+// descriptions.
+func revertSceneSearchDescriptions(t *testing.T, ctx context.Context, database *Database) {
+	t.Helper()
+	statementWith := func(statements []string, text string) string {
+		for _, statement := range statements {
+			if strings.Contains(statement, text) {
+				return statement
+			}
+		}
+		t.Fatalf("no statement holds %q", text)
+		return ""
+	}
+	statements := []string{}
+	names := map[string]bool{}
+	for _, trigger := range searchDescriptionTriggers {
+		names[trigger.name] = true
+		statements = append(statements, `DROP TRIGGER IF EXISTS `+trigger.name+` ON `+trigger.table)
+	}
+	statements = append(statements, statementWith(searchQueueStatements(), "FUNCTION search_codes_changed()"))
+	for _, trigger := range sceneSearchTriggers {
+		if names[trigger.name] {
+			statements = append(statements, `CREATE TRIGGER `+trigger.name+` `+trigger.definition)
+		}
+	}
+	statements = append(statements, `DROP FUNCTION search_fields_changed()`,
+		`ALTER TABLE scene_search_documents DROP COLUMN details`,
+		statementWith(sceneSearchStatements(), "FUNCTION velvet_search_refresh_scenes("),
+		`SET LOCAL velvet.search_backfill = 'on'`,
+		`SELECT velvet_search_refresh_scenes(ARRAY(SELECT id FROM scenes))`,
+		`DELETE FROM schema_migrations WHERE version = `+fmt.Sprint(migrationSceneSearchDescriptions))
+	tx, err := database.sql.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	for _, statement := range statements {
+		if _, err := tx.ExecContext(ctx, statement); err != nil {
+			t.Fatalf("%s: %v", statement[:min(len(statement), 80)], err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.sql.ExecContext(ctx, `VACUUM ANALYZE scene_search_documents`); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // loadSearchFixture writes, with triggers off, a library of sceneCount scenes: a quarter as many
 // performers (a third with aliases, some accented), 300 studios, 1,000 tags (five per scene), a
 // code on every other scene, and one file per scene.
@@ -196,6 +261,29 @@ func loadSearchFixture(t *testing.T, ctx context.Context, database *Database, sc
 	}
 	put(`INSERT INTO library_sources (id,name,name_key,kind,locator,locator_hash,enabled,created_at,updated_at)
 		VALUES ('perf-source','Perf','perf','filesystem','/perf','perf',TRUE,?,?)`, created, created)
+	put(`INSERT INTO metadata_providers (id,library_id,provider_key,name,provider_version,endpoint,secret_reference,
+		allowed_fields_json,enabled,outbound_enabled,include_drafts,include_fingerprints,timeout_ms,max_retries,max_result_bytes,
+		created_at,updated_at) VALUES ('perf-provider',?,'perf','Perf','1','','','["details"]',TRUE,FALSE,FALSE,FALSE,1000,0,1000,?,?)`,
+		defaultLibraryID, created, created)
+	// A description of about 60 words of prose on every scene, one word in ten from the titles' words:
+	// three in four from a provider, one in four an override.
+	prose := strings.Fields(`the a and of with in on at by after before during through over under near from into
+		two three friends couple lovers neighbors strangers meet spend long slow quiet warm evening morning afternoon
+		weekend holiday trip apartment house hotel room kitchen pool beach garden balcony studio office car boat
+		talk laugh dance swim cook drink share explore discover decide finally again together alone softly gently
+		playful intimate passionate sensual romantic curious bold shy confident tender eager first last new old
+		story moment day night summer winter city country lake forest mountain window light candle music wine`)
+	description := func(index int) string {
+		parts := make([]string, 0, 60)
+		for word := range 60 {
+			if word%10 == 9 {
+				parts = append(parts, words[(index*17+word)%len(words)])
+				continue
+			}
+			parts = append(parts, prose[(index*31+word*word*7+word*3)%len(prose)])
+		}
+		return strings.Join(parts, " ") + "."
+	}
 	for index := range sceneCount {
 		id := fmt.Sprintf("s%07d", index)
 		title := fmt.Sprintf("%s %s %s", capitalized(words[(index*7)%len(words)]), words[(index*3)%len(words)],
@@ -219,6 +307,15 @@ func loadSearchFixture(t *testing.T, ctx context.Context, database *Database, sc
 		for offset := range 5 {
 			put(`INSERT INTO scene_entity_relationships (scene_id,entity_id,position) VALUES (?,?,?) ON CONFLICT DO NOTHING`,
 				id, fmt.Sprintf("t%06d", (index*7+offset*131)%1000), 10+offset)
+		}
+		encoded, _ := json.Marshal(description(index))
+		if index%4 == 3 {
+			put(`INSERT INTO scene_metadata_overrides (scene_id,field_name,value_json,updated_at) VALUES (?,'description',?,?)`,
+				id, string(encoded), created)
+		} else {
+			put(`INSERT INTO scene_provider_metadata_claims (id,scene_id,provider_id,field_name,value_json,evidence_json,
+				evidence_digest,confidence,authority,observed_at,created_at) VALUES (?,?,'perf-provider','details',?,'{}','perf',1,100,?,?)`,
+				"d"+id, id, string(encoded), created, created)
 		}
 		if index%2 == 0 {
 			put(`INSERT INTO scene_metadata_overrides (scene_id,field_name,value_json,updated_at) VALUES (?,'studioCode',?,?)`,

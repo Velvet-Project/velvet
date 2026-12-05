@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"slices"
@@ -81,7 +82,7 @@ func (fixture *searchInternalFixture) documents() map[string]string {
 		fixture.t.Fatal(err)
 	}
 	rows, err := fixture.database.sql.QueryContext(fixture.ctx, `SELECT scene_id, concat_ws('|', title, people, studio, tags,
-		code, files, document) FROM scene_search_documents UNION ALL SELECT entity_id, concat_ws('|', name, aliases, document)
+		code, files, details, document) FROM scene_search_documents UNION ALL SELECT entity_id, concat_ws('|', name, aliases, document)
 		FROM entity_search_names`)
 	if err != nil {
 		fixture.t.Fatal(err)
@@ -205,14 +206,17 @@ func TestSceneSearchMigrationFillsAPopulatedDatabase(t *testing.T) {
 	fixture.run(`INSERT INTO metadata_overrides (id,entity_id,field_name,value_json,actor,active_key,created_at,cleared_by)
 		VALUES ('override-a','studio-a','aliases','"River Side\nRS"','admin','active',?,'')`, now)
 	fixture.run(`INSERT INTO scene_metadata_overrides (scene_id,field_name,value_json,updated_at) VALUES ('scene-03','studioCode','"RS-77"',?)`, now)
+	fixture.run(`INSERT INTO scene_metadata_overrides (scene_id,field_name,value_json,updated_at)
+		VALUES ('scene-05','description','"Dawn over the Lighthouse"',?)`, now)
 	for index := range 40 {
 		for _, entity := range []string{"performer-a", "studio-a", "tag-a"}[:index%4] {
 			fixture.link(fmt.Sprintf("scene-%02d", index), entity)
 		}
 	}
 	before := fixture.documents()
-	if len(before) != 43 || !strings.Contains(before["scene-03"], "noor haddad nora h nunu|riverside river side rs|outdoor|rs 77 rs77") {
-		t.Fatalf("documents before the upgrade: %d %q", len(before), before["scene-03"])
+	if len(before) != 43 || !strings.Contains(before["scene-03"], "noor haddad nora h nunu|riverside river side rs|outdoor|rs 77 rs77") ||
+		!strings.Contains(before["scene-05"], "|dawn over the lighthouse|") {
+		t.Fatalf("documents before the upgrade: %d %q %q", len(before), before["scene-03"], before["scene-05"])
 	}
 	removeSceneSearchForUpgrade(t, fixture.ctx, fixture.database)
 	if err := migrate(fixture.ctx, fixture.database); err != nil {
@@ -232,6 +236,104 @@ func TestSceneSearchMigrationFillsAPopulatedDatabase(t *testing.T) {
 	}
 	if got := fixture.search(SearchCatalogParams{Query: "nunu rs77"}); !slices.Equal(got, []string{"scene-03"}) {
 		t.Fatalf("search after the upgrade: %v", got)
+	}
+	if got := fixture.search(SearchCatalogParams{Query: "lighthouse"}); !slices.Equal(got, []string{"scene-05"}) {
+		t.Fatalf("description search after the upgrade: %v", got)
+	}
+}
+
+// file gives a scene one file at relativePath, with the triggers on.
+func (fixture *searchInternalFixture) file(sceneID, relativePath string) {
+	fixture.t.Helper()
+	now := formatTime(time.Now().UTC())
+	fixture.run(`INSERT INTO library_sources (id,name,name_key,kind,locator,locator_hash,enabled,created_at,updated_at)
+		VALUES ('search-source','Search','search','filesystem','/search','search',TRUE,?,?) ON CONFLICT DO NOTHING`, now, now)
+	fixture.run(`INSERT INTO media_blobs (id,sha256,size_bytes,created_at) VALUES (?,?,1000,?)`, "b"+sceneID,
+		fmt.Sprintf("%064x", len(sceneID)*7919+int(sceneID[len(sceneID)-1])), now)
+	fixture.run(`INSERT INTO editions (id,scene_id,position,name,created_at) VALUES (?,?,0,'',?)`, "e"+sceneID, sceneID, now)
+	fixture.run(`INSERT INTO presentations (id,edition_id,position,kind,projection,horizontal_fov,vertical_fov,stereo_layout,
+		eye_order,lens_profile,flat_view_mode,created_at) VALUES (?,?,0,'video','flat',0,0,'mono','','','',?)`, "q"+sceneID, "e"+sceneID, now)
+	fixture.run(`INSERT INTO renditions (id,presentation_id,blob_id,position,label,container,video_codec,audio_codec,width,height,
+		bitrate,duration_ms,created_at) VALUES (?,?,?,0,'','mp4','h264','aac',1920,1080,1,60000,?)`, "r"+sceneID, "q"+sceneID,
+		"b"+sceneID, now)
+	fixture.run(`INSERT INTO file_locations (id,library_id,source_id,blob_id,relative_path,path_hash,size_bytes,modified_at,
+		observed_at,created_at,updated_at) VALUES (?,?,'search-source',?,?,?,1000,?,?,?,?)`, "l"+sceneID, defaultLibraryID,
+		"b"+sceneID, relativePath, sceneID, now, now, now, now)
+}
+
+// describe sets a scene's description override.
+func (fixture *searchInternalFixture) describe(sceneID, description string) {
+	fixture.t.Helper()
+	encoded, _ := json.Marshal(description)
+	fixture.run(`INSERT INTO scene_metadata_overrides (scene_id,field_name,value_json,updated_at) VALUES (?,'description',?,?)
+		ON CONFLICT (scene_id,field_name) DO UPDATE SET value_json=EXCLUDED.value_json`, sceneID, string(encoded),
+		formatTime(time.Now().UTC()))
+}
+
+// A description is searched at the lowest weight: a scene found only by its description ranks below
+// a match in any other field, even the weakest file name match.
+func TestCatalogSearchRanksDescriptionsLast(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	for _, id := range []string{"by-title", "by-people", "by-studio", "by-tag", "by-file", "by-description", "by-exact-description"} {
+		fixture.scene(id, "Untitled "+strings.TrimPrefix(id, "by-"))
+	}
+	fixture.run(`UPDATE scenes SET title='Night harbor walk' WHERE id='by-title'`)
+	fixture.entity("performer-h", "performer", "Ines harbor")
+	fixture.entity("studio-h", "studio", "North harbor Films")
+	fixture.entity("tag-h", "tag", "old harbor")
+	fixture.link("by-people", "performer-h")
+	fixture.link("by-studio", "studio-h")
+	fixture.link("by-tag", "tag-h")
+	// Only a substring of a file name: the weakest match a file gives.
+	fixture.file("by-file", "incoming/myharbor_01.mp4")
+	fixture.describe("by-description", "Two friends walk along the harbor at dusk.")
+	fixture.describe("by-exact-description", "Harbor")
+	if _, err := fixture.database.RefreshSearchDocuments(fixture.ctx, 10); err != nil {
+		t.Fatal(err)
+	}
+	got := fixture.search(SearchCatalogParams{Query: "harbor", Sort: "relevance"})
+	if len(got) != 7 {
+		t.Fatalf("harbor matched %v, want 7 scenes", got)
+	}
+	if last := got[5:]; !slices.Contains(last, "by-description") || !slices.Contains(last, "by-exact-description") {
+		t.Fatalf("description matches did not rank last: %v", got)
+	}
+}
+
+// Description writes only queue their scene; the document changes when the queue drains, and a
+// search drains it first, so it reads its own writes.
+func TestCatalogSearchFindsAnEditedDescriptionAfterTheQueueDrains(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	fixture.scene("scene-a", "Coast")
+	fixture.describe("scene-a", "A lighthouse at dawn")
+	if got := fixture.search(SearchCatalogParams{Query: "lighthouse"}); !slices.Equal(got, []string{"scene-a"}) {
+		t.Fatalf("description search: %v", got)
+	}
+	fixture.describe("scene-a", "A marina at noon")
+	var details string
+	var queued int
+	if err := fixture.database.sql.QueryRowContext(fixture.ctx, `SELECT details, (SELECT COUNT(*) FROM scene_search_dirty
+		WHERE scene_id='scene-a') FROM scene_search_documents WHERE scene_id='scene-a'`).Scan(&details, &queued); err != nil {
+		t.Fatal(err)
+	}
+	if details != "a lighthouse at dawn" || queued == 0 {
+		t.Fatalf("the write refreshed its document (%q) or queued nothing (%d)", details, queued)
+	}
+	if _, err := fixture.database.RefreshSearchDocuments(fixture.ctx, 10); err != nil {
+		t.Fatal(err)
+	}
+	if got := fixture.search(SearchCatalogParams{Query: "marina"}); !slices.Equal(got, []string{"scene-a"}) {
+		t.Fatalf("edited description: %v", got)
+	}
+	if got := fixture.search(SearchCatalogParams{Query: "lighthouse"}); len(got) != 0 {
+		t.Fatalf("the replaced description still matches: %v", got)
+	}
+	// An empty override hides the description.
+	fixture.describe("scene-a", "")
+	if got := fixture.search(SearchCatalogParams{Query: "marina"}); len(got) != 0 {
+		t.Fatalf("an emptied description still matches: %v", got)
 	}
 }
 
@@ -402,5 +504,122 @@ func TestSearchMatchingPreparesOutsideTheRequestPool(t *testing.T) {
 	}
 	if used := database.searchSetup.Stats().OpenConnections + int(database.searchSetup.Stats().MaxIdleClosed); used == 0 {
 		t.Fatal("the preparation did not use its own connection")
+	}
+}
+
+// The searched description is the one scene detail shows: an override, else the best assisted
+// claim, else the best of each provider's latest description.
+func TestCatalogSearchDescriptionFollowsResolution(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	fixture.scene("scene-a", "Coast")
+	now := formatTime(time.Now().UTC())
+	fixture.run(`INSERT INTO metadata_providers (id,library_id,provider_key,name,provider_version,endpoint,secret_reference,
+		allowed_fields_json,enabled,outbound_enabled,include_drafts,include_fingerprints,timeout_ms,max_retries,max_result_bytes,
+		created_at,updated_at) VALUES ('provider-a',?,'search-test','Search test','1','','','["details"]',TRUE,FALSE,FALSE,FALSE,
+		1000,0,1000,?,?)`, defaultLibraryID, now, now)
+	providerClaim := func(id, value, observed string) {
+		encoded, _ := json.Marshal(value)
+		fixture.run(`INSERT INTO scene_provider_metadata_claims (id,scene_id,provider_id,field_name,value_json,evidence_json,
+			evidence_digest,confidence,authority,observed_at,created_at) VALUES (?,'scene-a','provider-a','details',?,'{}',?,1,100,?,?)`,
+			id, string(encoded), id, observed, now)
+	}
+	expect := func(query string, found bool) {
+		t.Helper()
+		if got := fixture.search(SearchCatalogParams{Query: query}); (len(got) == 1) != found {
+			t.Fatalf("%q matched %v, want found=%v", query, got, found)
+		}
+	}
+	providerClaim("claim-old", "An orchard in spring", "2026-11-01T00:00:00Z")
+	expect("orchard", true)
+	// A provider's newer observation replaces its older one, even when the newer one is empty.
+	providerClaim("claim-new", "  ", "2026-11-02T00:00:00Z")
+	expect("orchard", false)
+	providerClaim("claim-newest", "A vineyard at harvest", "2026-11-03T00:00:00Z")
+	expect("vineyard", true)
+	// The assisted claim's preview and job do not matter here, so foreign keys (and triggers) are
+	// relaxed on one connection for its insert; the update that gives it its value runs normally.
+	conn, err := fixture.database.sql.Conn(fixture.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, statement := range []string{`SET session_replication_role = replica`, `INSERT INTO scene_metadata_claims (id,scene_id,
+		field_name,value_json,provider,provider_version,evidence_json,evidence_digest,confidence,authority,preview_id,job_id,actor,
+		created_at) VALUES ('assisted-a','scene-a','description','""','filename','1','{}','assisted-a',1,100,'preview','job','admin','` +
+		now + `')`, `RESET session_replication_role`} {
+		if _, err := conn.ExecContext(fixture.ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = conn.Close()
+	// An empty assisted description leaves the provider's.
+	expect("vineyard", true)
+	fixture.run(`UPDATE scene_metadata_claims SET value_json='"A meadow by the river"' WHERE id='assisted-a'`)
+	expect("meadow", true)
+	expect("vineyard", false)
+	fixture.describe("scene-a", "A canyon at night")
+	expect("canyon", true)
+	expect("meadow", false)
+	fixture.run(`DELETE FROM scene_metadata_overrides WHERE scene_id='scene-a' AND field_name='description'`)
+	expect("meadow", true)
+}
+
+// A description holds long prose, so only full searches read it, and only for words of four letters
+// or more; its words never become corrections, and each query word may match a different field.
+func TestCatalogSearchKeepsDescriptionsToFullSearchWords(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	fixture.scene("scene-a", "Alpha Coast")
+	fixture.scene("scene-b", "Bravo River")
+	fixture.describe("scene-a", "Two friends find the lighthouse at dusk.")
+	fixture.describe("scene-b", "Jenifer walks along the river.")
+	fixture.entity("performer-j", "performer", "Jennifer Strand")
+	fixture.link("scene-b", "performer-j")
+	if got := fixture.search(SearchCatalogParams{Query: "lighthouse alpha"}); !slices.Equal(got, []string{"scene-a"}) {
+		t.Fatalf("words in the description and the title: %v", got)
+	}
+	// "th" and "the" would match every description; they match names and titles only.
+	for _, query := range []string{"th", "the", "two"} {
+		if got := fixture.search(SearchCatalogParams{Query: query}); len(got) != 0 {
+			t.Fatalf("%q matched descriptions: %v", query, got)
+		}
+	}
+	typeahead := SearchCatalogParams{Query: "lighthouse", PerKindLimit: 6, Kinds: []DiscoveryKind{DiscoveryScene, DiscoveryPerformer}}
+	if got := fixture.search(typeahead); len(got) != 0 {
+		t.Fatalf("a typeahead matched a description: %v", got)
+	}
+	var known bool
+	if err := fixture.database.sql.QueryRowContext(fixture.ctx, `SELECT EXISTS (SELECT 1 FROM search_words
+		WHERE word IN ('lighthouse', 'jenifer'))`).Scan(&known); err != nil || known {
+		t.Fatalf("description words became corrections: %v %v", known, err)
+	}
+	if _, err := fixture.database.RefreshSearchWords(fixture.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := fixture.database.sql.QueryRowContext(fixture.ctx, `SELECT EXISTS (SELECT 1 FROM search_words
+		WHERE word IN ('lighthouse', 'jenifer'))`).Scan(&known); err != nil || known {
+		t.Fatalf("description words reached the corrections after a drain: %v %v", known, err)
+	}
+}
+
+// Deleting the description claim a scene's search used queues the scene again.
+func TestCatalogSearchForgetsADeletedDescriptionClaim(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	fixture.scene("scene-a", "Coast")
+	now := formatTime(time.Now().UTC())
+	fixture.run(`INSERT INTO metadata_providers (id,library_id,provider_key,name,provider_version,endpoint,secret_reference,
+		allowed_fields_json,enabled,outbound_enabled,include_drafts,include_fingerprints,timeout_ms,max_retries,max_result_bytes,
+		created_at,updated_at) VALUES ('provider-a',?,'search-test','Search test','1','','','["details"]',TRUE,FALSE,FALSE,FALSE,
+		1000,0,1000,?,?)`, defaultLibraryID, now, now)
+	fixture.run(`INSERT INTO scene_provider_metadata_claims (id,scene_id,provider_id,field_name,value_json,evidence_json,
+		evidence_digest,confidence,authority,observed_at,created_at) VALUES ('claim-a','scene-a','provider-a','description',
+		'"An orchard in spring"','{}','claim-a',1,100,?,?)`, now, now)
+	if got := fixture.search(SearchCatalogParams{Query: "orchard"}); !slices.Equal(got, []string{"scene-a"}) {
+		t.Fatalf("provider description: %v", got)
+	}
+	fixture.run(`DELETE FROM scene_provider_metadata_claims WHERE id='claim-a'`)
+	if got := fixture.search(SearchCatalogParams{Query: "orchard"}); len(got) != 0 {
+		t.Fatalf("a deleted claim still matches: %v", got)
 	}
 }
