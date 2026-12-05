@@ -272,6 +272,33 @@ describe('NativeVideoPlayer', () => {
     expect(video.currentTime).toBe(60);
   });
 
+  it('takes the usual player keys: k, m, j and l, and the speed keys', () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const { container } = render(<NativeVideoPlayer src="/video.mp4" />);
+    const video = container.querySelector('video') as HTMLVideoElement;
+    Object.defineProperty(video, 'duration', { get: () => 600 });
+    fireEvent(video, new Event('loadedmetadata'));
+    try {
+      video.currentTime = 50;
+      fireEvent.keyDown(document.body, { code: 'KeyK', key: 'k' });
+      expect(play).toHaveBeenCalled();
+      fireEvent.keyDown(document.body, { code: 'KeyM', key: 'm' });
+      expect(video.muted).toBe(true);
+      fireEvent.keyDown(document.body, { code: 'KeyL', key: 'l' });
+      expect(video.currentTime).toBe(60);
+      fireEvent.keyDown(document.body, { code: 'KeyJ', key: 'j' });
+      fireEvent.keyDown(document.body, { code: 'KeyJ', key: 'j' });
+      expect(video.currentTime).toBe(40);
+      fireEvent.keyDown(document.body, { code: 'Period', key: '>', shiftKey: true });
+      expect(video.playbackRate).toBe(1.25);
+      fireEvent.keyDown(document.body, { code: 'Comma', key: '<', shiftKey: true });
+      fireEvent.keyDown(document.body, { code: 'Comma', key: '<', shiftKey: true });
+      expect(video.playbackRate).toBe(0.75);
+    } finally {
+      play.mockRestore();
+    }
+  });
+
   it('leaves keys aimed at another control to that control', () => {
     const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
     const { container } = render(<NativeVideoPlayer src="/video.mp4" />);

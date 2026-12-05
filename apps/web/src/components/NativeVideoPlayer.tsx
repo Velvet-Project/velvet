@@ -3,6 +3,7 @@ import type Hls from 'hls.js';
 import { configService } from '../config/runtime';
 import LoadErrorState from './LoadErrorState';
 import SceneVersionMenu from './SceneVersionMenu';
+import ColorWarningNotice from './ColorWarningNotice';
 import type { SceneVersionOption } from './sceneVersionOptions';
 import {
   createPlaybackTrustRuntime,
@@ -481,8 +482,21 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
       if (e.defaultPrevented) return;
 
       if (!keyIsForPlayer(e, videoElement, containerRef.current)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
 
+      // Speed keys go by character, so they follow the keyboard layout.
+      if (e.key === '>' || e.key === '<') {
+        e.preventDefault();
+        const step = e.key === '>' ? 0.25 : -0.25;
+        videoElement.playbackRate = Math.min(2, Math.max(0.25, videoElement.playbackRate + step));
+        return;
+      }
       switch (e.code) {
+        case 'KeyM':
+          e.preventDefault();
+          videoElement.muted = !videoElement.muted;
+          break;
+        case 'KeyK':
         case 'Space':
           e.preventDefault();
           if (videoElement.paused) {
@@ -500,10 +514,12 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
           }
           break;
         // Skips are chosen positions, so a deferred resume point does not undo them.
+        case 'KeyJ':
         case 'ArrowLeft':
           e.preventDefault();
           skipChosenPosition(videoElement, -10);
           break;
+        case 'KeyL':
         case 'ArrowRight':
           e.preventDefault();
           skipChosenPosition(videoElement, 10);
@@ -691,14 +707,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
           {t`Reconnecting stream…`}
         </div>
       ) : null}
-      {canonicalPlayback.colorWarning ? (
-        <div
-          data-testid="video-color-warning"
-          className="pointer-events-none absolute start-4 top-4 z-10 max-w-[80%] rounded-md bg-noir-950/80 px-3 py-2 text-sm font-medium text-pearl-50"
-        >
-          {t`This video's colors can't be shown correctly on this device.`}
-        </div>
-      ) : null}
+      {canonicalPlayback.colorWarning ? <ColorWarningNotice /> : null}
       {recoveryFailed ? (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/80 px-4">
           <LoadErrorState

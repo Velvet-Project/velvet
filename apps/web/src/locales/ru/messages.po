@@ -201,12 +201,12 @@ msgid "{0, plural, one {The server removed # item the app should have removed: a
 msgstr "{0, plural, one {Сервер удалил # элемент, который должно было удалить приложение: ошибку клиента нужно исправить.} few {Сервер удалил # элемента, которые должно было удалить приложение: ошибку клиента нужно исправить.} many {Сервер удалил # элементов, которые должно было удалить приложение: ошибку клиента нужно исправить.} other {Сервер удалил # элемента, которые должно было удалить приложение: ошибку клиента нужно исправить.}}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1188
+#: src/app/pages/CanonicalSceneDetail.tsx:1189
 msgid "{0} artwork hidden"
 msgstr "Обложка «{0}» скрыта"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1189
+#: src/app/pages/CanonicalSceneDetail.tsx:1190
 msgid "{0} artwork unavailable"
 msgstr "Обложка «{0}» недоступна"
 
@@ -227,7 +227,7 @@ msgstr "Глав: {0}"
 #: src/app/pages/CanonicalEntityDetail.tsx:609
 #: src/app/pages/CanonicalEntityDetail.tsx:616
 #: src/app/pages/CanonicalEntityDetail.tsx:628
-#: src/app/pages/CanonicalSceneDetail.tsx:1200
+#: src/app/pages/CanonicalSceneDetail.tsx:1201
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} cover"
 msgstr "Обложка: {0}"
@@ -349,7 +349,7 @@ msgid "{0} selected"
 msgstr "Выбрано: {0}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1201
+#: src/app/pages/CanonicalSceneDetail.tsx:1202
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} still"
 msgstr "Кадр: {0}"
@@ -730,8 +730,8 @@ msgstr "{studios, plural, one {# студия} few {# студии} many {# ст
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, one {# тег} few {# тега} many {# тегов} other {# тега}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:243
-#: src/components/CanonicalPlaybackPlayer.tsx:265
+#: src/components/CanonicalPlaybackPlayer.tsx:234
+#: src/components/CanonicalPlaybackPlayer.tsx:256
 msgid "{title} cover"
 msgstr "Обложка: {title}"
 
@@ -997,7 +997,7 @@ msgstr "Около {minutes} мин при текущем темпе"
 msgid "About this performer"
 msgstr "Об этом исполнителе"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1393
+#: src/app/pages/CanonicalSceneDetail.tsx:1394
 msgid "About this scene"
 msgstr "Об этой сцене"
 
@@ -1608,7 +1608,7 @@ msgstr "Кадрирование обложки"
 msgid "Artwork framing preview"
 msgstr "Предпросмотр кадрирования обложки"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1193
+#: src/app/pages/CanonicalSceneDetail.tsx:1194
 msgid "Artwork hidden"
 msgstr "Обложка скрыта"
 
@@ -1741,11 +1741,11 @@ msgstr "Не удалось загрузить события авторизац
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
 #: src/app/pages/CanonicalSceneDetail.tsx:635
-#: src/components/SceneVersionMenu.tsx:43
+#: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
 msgstr ""
 
-#: src/components/SceneVersionMenu.tsx:43
+#: src/components/sceneVersionLabels.ts:23
 msgid "Auto · {autoQuality}"
 msgstr ""
 
@@ -1803,8 +1803,8 @@ msgstr "Ось"
 msgid "Back"
 msgstr "Назад"
 
-#: src/components/VidstackVideoPlayer.tsx:1560
-#: src/components/VidstackVideoPlayer.tsx:1561
+#: src/components/VidstackVideoPlayer.tsx:1574
+#: src/components/VidstackVideoPlayer.tsx:1575
 msgid "Back 10 seconds"
 msgstr "Назад на 10 секунд"
 
@@ -2375,7 +2375,7 @@ msgstr "Изменения, сделанные в предыдущей учёт�
 msgid "Changes saved."
 msgstr "Изменения сохранены."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:417
+#: src/components/CanonicalPlaybackPlayer.tsx:407
 msgid "Chapters"
 msgstr "Главы"
 
@@ -2678,7 +2678,7 @@ msgstr "Коллекция"
 msgid "Collections are unavailable on this server."
 msgstr "Коллекции на этом сервере недоступны."
 
-#: src/components/NativeVideoPlayer.tsx:679
+#: src/components/NativeVideoPlayer.tsx:697
 #: src/components/PlayConvertedMenuItem.tsx:46
 msgid "Colors look wrong? Play converted"
 msgstr "Цвета искажены? Воспроизвести преобразованное"
@@ -3012,7 +3012,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "Не удалось скопировать. Полный ID: {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1406
+#: src/app/pages/CanonicalSceneDetail.tsx:1407
 msgid "Could not load {0}."
 msgstr "Не удалось загрузить: {0}."
 
@@ -3026,7 +3026,7 @@ msgstr "Не удалось загрузить фоновую активност
 msgid "Could not load galleries."
 msgstr "Не удалось загрузить галереи."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1367
+#: src/app/pages/CanonicalSceneDetail.tsx:1368
 msgid "Could not load studios."
 msgstr "Не удалось загрузить студии."
 
@@ -3631,7 +3631,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "Направление"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1446
+#: src/app/pages/CanonicalSceneDetail.tsx:1447
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "Режиссёр"
@@ -3722,6 +3722,10 @@ msgstr "Мне не нравится эта рекомендация"
 msgid "Dismiss"
 msgstr "Закрыть"
 
+#: src/components/ColorWarningNotice.tsx:20
+msgid "Dismiss color warning"
+msgstr ""
+
 #: src/components/sfw/SFWMailSettings.tsx:90
 msgid "Display density"
 msgstr "Плотность дисплея"
@@ -3761,7 +3765,7 @@ msgid "Down"
 msgstr "Вниз"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:545
-#: src/app/pages/CanonicalSceneDetail.tsx:1305
+#: src/app/pages/CanonicalSceneDetail.tsx:1306
 msgid "Download"
 msgstr "Скачать"
 
@@ -3781,8 +3785,8 @@ msgstr "Скачать резервную копию каталога"
 msgid "Download items"
 msgstr "Элементы для скачивания"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1300
 #: src/app/pages/CanonicalSceneDetail.tsx:1301
+#: src/app/pages/CanonicalSceneDetail.tsx:1302
 msgid "Download original"
 msgstr "Скачать оригинал"
 
@@ -3869,8 +3873,8 @@ msgstr "пасхальные яйца"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:540
 #: src/app/pages/CanonicalEntityDetail.tsx:463
 #: src/app/pages/CanonicalEntityDetail.tsx:849
-#: src/app/pages/CanonicalSceneDetail.tsx:1323
-#: src/app/pages/CanonicalSceneDetail.tsx:1327
+#: src/app/pages/CanonicalSceneDetail.tsx:1324
+#: src/app/pages/CanonicalSceneDetail.tsx:1328
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4059,8 +4063,8 @@ msgstr "Введите адрес Stash. Velvet автоматически до�
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "Введите имя пользователя и 12-значный код в качестве пароля."
 
-#: src/components/VidstackVideoPlayer.tsx:1452
-#: src/components/VidstackVideoPlayer.tsx:1453
+#: src/components/VidstackVideoPlayer.tsx:1466
+#: src/components/VidstackVideoPlayer.tsx:1467
 msgid "Enter VR view"
 msgstr "Войти в режим VR"
 
@@ -4185,8 +4189,8 @@ msgstr "ID существующего ресурса"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Существующие ID поставщиков сохраняются. Если подключён ThePornDB или TMDB, Velvet также проверяет импортированные сцены, у которых нет ID этого сервиса."
 
-#: src/components/VidstackVideoPlayer.tsx:1452
-#: src/components/VidstackVideoPlayer.tsx:1453
+#: src/components/VidstackVideoPlayer.tsx:1466
+#: src/components/VidstackVideoPlayer.tsx:1467
 msgid "Exit VR view"
 msgstr "Выйти из режима VR"
 
@@ -4612,8 +4616,8 @@ msgstr "Забыть сбои прямого воспроизведения"
 msgid "Format"
 msgstr "Формат"
 
-#: src/components/VidstackVideoPlayer.tsx:1570
-#: src/components/VidstackVideoPlayer.tsx:1571
+#: src/components/VidstackVideoPlayer.tsx:1584
+#: src/components/VidstackVideoPlayer.tsx:1585
 msgid "Forward 10 seconds"
 msgstr "Вперёд на 10 секунд"
 
@@ -5086,7 +5090,7 @@ msgstr "Бёдра"
 msgid "History"
 msgstr "История"
 
-#: src/utils/scenePlaybackSources.ts:290
+#: src/utils/scenePlaybackSources.ts:284
 msgid "HLS Auto"
 msgstr "HLS Авто"
 
@@ -6105,8 +6109,8 @@ msgstr "Загрузка доставки воспроизведения…"
 msgid "Loading playback startup stages…"
 msgstr "Загрузка этапов запуска воспроизведения…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:387
-#: src/components/CanonicalPlaybackPlayer.tsx:392
+#: src/components/CanonicalPlaybackPlayer.tsx:378
+#: src/components/CanonicalPlaybackPlayer.tsx:383
 #: src/components/LazyConditionalVideoPlayer.tsx:12
 #: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
@@ -7105,7 +7109,7 @@ msgid "Newly verified"
 msgstr "Впервые проверено"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:331
-#: src/app/pages/CanonicalSceneDetail.tsx:1274
+#: src/app/pages/CanonicalSceneDetail.tsx:1275
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7146,7 +7150,7 @@ msgstr "Обложка не выбрана."
 msgid "No authorization events have been recorded yet."
 msgstr "События авторизации пока не зарегистрированы."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1245
+#: src/app/pages/CanonicalSceneDetail.tsx:1246
 msgid "No available rendition is currently connected to this scene."
 msgstr "К этой сцене сейчас не подключено ни одного доступного варианта кодирования."
 
@@ -7363,7 +7367,7 @@ msgstr "Исполнителей пока нет."
 msgid "No pinned tags."
 msgstr "Закреплённых тегов нет."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1483
+#: src/app/pages/CanonicalSceneDetail.tsx:1484
 msgid "No playable presentations have been cataloged."
 msgstr "В каталоге нет воспроизводимых представлений."
 
@@ -7596,7 +7600,7 @@ msgstr "Не установлено"
 msgid "Not installed. {reason}"
 msgstr "Не установлен. {reason}"
 
-#: src/components/NativeVideoPlayer.tsx:670
+#: src/components/NativeVideoPlayer.tsx:688
 #: src/components/PlayConvertedMenuItem.tsx:37
 msgid "Not playing well? Play converted"
 msgstr "Плохо воспроизводится? Воспроизвести преобразованное"
@@ -8292,7 +8296,7 @@ msgstr "Тангаж"
 msgid "Platform"
 msgstr "Платформа"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:296
+#: src/components/CanonicalPlaybackPlayer.tsx:287
 msgid "Play"
 msgstr "Воспроизвести"
 
@@ -8300,8 +8304,8 @@ msgstr "Воспроизвести"
 msgid "Play {clipName}"
 msgstr "Воспроизвести {clipName}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:276
-#: src/components/CanonicalPlaybackPlayer.tsx:293
+#: src/components/CanonicalPlaybackPlayer.tsx:267
+#: src/components/CanonicalPlaybackPlayer.tsx:284
 msgid "Play {title}"
 msgstr "Воспроизвести {title}"
 
@@ -8370,8 +8374,8 @@ msgstr "Доставка воспроизведения"
 msgid "Playback delivery statistics are not available from this server."
 msgstr "Статистика доставки воспроизведения недоступна на этом сервере."
 
-#: src/components/NativeVideoPlayer.tsx:703
-#: src/components/VidstackVideoPlayer.tsx:1662
+#: src/components/NativeVideoPlayer.tsx:714
+#: src/components/VidstackVideoPlayer.tsx:1681
 msgid "Playback interrupted"
 msgstr "Воспроизведение прервано"
 
@@ -8392,7 +8396,7 @@ msgstr "Этапы запуска воспроизведения недосту�
 msgid "Playback transcode"
 msgstr "Перекодирование для воспроизведения"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1243
+#: src/app/pages/CanonicalSceneDetail.tsx:1244
 msgid "Playback unavailable"
 msgstr "Воспроизведение недоступно"
 
@@ -8408,7 +8412,7 @@ msgstr "Плеер"
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "Плееры, сопряжённые до того, как этот сервер начал хранить входы с устройств, нужно добавить заново."
 
-#: src/components/SceneVersionMenu.tsx:137
+#: src/components/SceneVersionMenu.tsx:123
 msgid "Playing"
 msgstr "Воспроизводится"
 
@@ -8592,7 +8596,7 @@ msgid "Preview video"
 msgstr "Видеопревью"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:322
-#: src/app/pages/CanonicalSceneDetail.tsx:1274
+#: src/app/pages/CanonicalSceneDetail.tsx:1275
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -8999,9 +9003,9 @@ msgstr "Рекомендуется"
 msgid "Recommended Performers"
 msgstr "Рекомендуемые исполнители"
 
-#: src/components/NativeVideoPlayer.tsx:689
+#: src/components/NativeVideoPlayer.tsx:707
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1646
+#: src/components/VidstackVideoPlayer.tsx:1665
 msgid "Reconnecting stream…"
 msgstr "Повторное подключение потока…"
 
@@ -9547,15 +9551,15 @@ msgstr "Выведенные из использования процессы St
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
-#: src/app/pages/CanonicalSceneDetail.tsx:1413
+#: src/app/pages/CanonicalSceneDetail.tsx:1414
 #: src/app/pages/CanonicalScenes.tsx:769
-#: src/components/CanonicalPlaybackPlayer.tsx:317
-#: src/components/CanonicalPlaybackPlayer.tsx:337
-#: src/components/CanonicalPlaybackPlayer.tsx:358
+#: src/components/CanonicalPlaybackPlayer.tsx:308
+#: src/components/CanonicalPlaybackPlayer.tsx:328
+#: src/components/CanonicalPlaybackPlayer.tsx:349
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1656
+#: src/components/VidstackVideoPlayer.tsx:1675
 msgid "Retry"
 msgstr "Повторить"
 
@@ -11257,7 +11261,7 @@ msgstr "Студия"
 msgid "Studio attached: {0}"
 msgstr "Привязана студия: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1440
+#: src/app/pages/CanonicalSceneDetail.tsx:1441
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "Код студии"
@@ -11514,7 +11518,7 @@ msgstr "Не удалось переименовать клип. Повтори�
 msgid "The clip could not be saved. Try again."
 msgstr "Не удалось сохранить клип. Повторите попытку."
 
-#: src/components/VidstackVideoPlayer.tsx:1663
+#: src/components/VidstackVideoPlayer.tsx:1682
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "Соединение прервалось во время потоковой передачи. Попробуйте переподключить поток."
 
@@ -12235,8 +12239,7 @@ msgstr "Эта версия больше не указана в списке. О
 msgid "This version requires a newer Velvet Server."
 msgstr "Для этой версии требуется более новый Velvet Server."
 
-#: src/components/NativeVideoPlayer.tsx:697
-#: src/components/VidstackVideoPlayer.tsx:1605
+#: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
 msgstr ""
 
@@ -12746,7 +12749,7 @@ msgstr "Загрузить ZIP-архив экспорта"
 msgid "Uptime"
 msgstr "Время работы"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1452
+#: src/app/pages/CanonicalSceneDetail.tsx:1453
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "URL-адреса"
@@ -12954,9 +12957,11 @@ msgstr "Проверка файлов в «{libraryName}»"
 
 #: src/app/pages/Settings.tsx:359
 #: src/app/pages/Stats.tsx:78
-#: src/components/SceneVersionMenu.tsx:86
-#: src/components/SceneVersionMenu.tsx:108
-#: src/components/SceneVersionMenu.tsx:112
+#: src/components/PlayerVersionMenu.tsx:32
+#: src/components/PlayerVersionMenu.tsx:48
+#: src/components/SceneVersionMenu.tsx:72
+#: src/components/SceneVersionMenu.tsx:94
+#: src/components/SceneVersionMenu.tsx:98
 #: src/components/sfw/SFWMailSettings.tsx:183
 msgid "Version"
 msgstr "Версия"
@@ -12985,6 +12990,10 @@ msgstr "Версия {pluginName}"
 #: src/app/pages/admin/PluginsAdmin.tsx:571
 msgid "Version options"
 msgstr "Варианты версий"
+
+#: src/components/PlayerVersionMenu.tsx:32
+msgid "Version: {activeLabel}"
+msgstr ""
 
 #: src/components/ArtworkFramingEditor.tsx:223
 msgid "Vertical position"
@@ -13162,11 +13171,11 @@ msgstr ""
 msgid "VR view"
 msgstr "Режим VR"
 
-#: src/components/VidstackVideoPlayer.tsx:739
+#: src/components/VidstackVideoPlayer.tsx:750
 msgid "VR view is unavailable on this device."
 msgstr "Режим VR недоступен на этом устройстве."
 
-#: src/components/VidstackVideoPlayer.tsx:740
+#: src/components/VidstackVideoPlayer.tsx:751
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "Режим VR недоступен на этом устройстве. Воспроизводится плоское изображение для левого глаза."
 

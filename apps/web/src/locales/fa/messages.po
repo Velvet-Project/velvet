@@ -201,12 +201,12 @@ msgid "{0, plural, one {The server removed # item the app should have removed: a
 msgstr "{0, plural, one {سرور # موردی را حذف کرد که برنامه باید حذف می‌کرد: اشکالی در کلاینت که باید رفع شود.} other {سرور # موردی را حذف کرد که برنامه باید حذف می‌کرد: اشکالی در کلاینت که باید رفع شود.}}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1188
+#: src/app/pages/CanonicalSceneDetail.tsx:1189
 msgid "{0} artwork hidden"
 msgstr "تصویر هنری {0} پنهان شده است"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1189
+#: src/app/pages/CanonicalSceneDetail.tsx:1190
 msgid "{0} artwork unavailable"
 msgstr "تصویر هنری {0} در دسترس نیست"
 
@@ -227,7 +227,7 @@ msgstr "{0} فصل"
 #: src/app/pages/CanonicalEntityDetail.tsx:609
 #: src/app/pages/CanonicalEntityDetail.tsx:616
 #: src/app/pages/CanonicalEntityDetail.tsx:628
-#: src/app/pages/CanonicalSceneDetail.tsx:1200
+#: src/app/pages/CanonicalSceneDetail.tsx:1201
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} cover"
 msgstr "جلد {0}"
@@ -349,7 +349,7 @@ msgid "{0} selected"
 msgstr "{0} انتخاب‌شده"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1201
+#: src/app/pages/CanonicalSceneDetail.tsx:1202
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} still"
 msgstr "نمای ثابت {0}"
@@ -730,8 +730,8 @@ msgstr "{studios, plural, one {# استودیو} other {# استودیو}}"
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, one {# برچسب} other {# برچسب}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:243
-#: src/components/CanonicalPlaybackPlayer.tsx:265
+#: src/components/CanonicalPlaybackPlayer.tsx:234
+#: src/components/CanonicalPlaybackPlayer.tsx:256
 msgid "{title} cover"
 msgstr "جلد {title}"
 
@@ -997,7 +997,7 @@ msgstr "حدود {minutes} دقیقه با سرعت فعلی"
 msgid "About this performer"
 msgstr "دربارهٔ این اجراکننده"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1393
+#: src/app/pages/CanonicalSceneDetail.tsx:1394
 msgid "About this scene"
 msgstr "دربارهٔ این صحنه"
 
@@ -1608,7 +1608,7 @@ msgstr "کادربندی تصویر هنری"
 msgid "Artwork framing preview"
 msgstr "پیش‌نمایش کادربندی تصویر هنری"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1193
+#: src/app/pages/CanonicalSceneDetail.tsx:1194
 msgid "Artwork hidden"
 msgstr "تصویر هنری پنهان است"
 
@@ -1741,11 +1741,11 @@ msgstr "رویدادهای مجوز بارگیری نشد."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
 #: src/app/pages/CanonicalSceneDetail.tsx:635
-#: src/components/SceneVersionMenu.tsx:43
+#: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
 msgstr ""
 
-#: src/components/SceneVersionMenu.tsx:43
+#: src/components/sceneVersionLabels.ts:23
 msgid "Auto · {autoQuality}"
 msgstr ""
 
@@ -1803,8 +1803,8 @@ msgstr "محور"
 msgid "Back"
 msgstr "برگشت"
 
-#: src/components/VidstackVideoPlayer.tsx:1560
-#: src/components/VidstackVideoPlayer.tsx:1561
+#: src/components/VidstackVideoPlayer.tsx:1574
+#: src/components/VidstackVideoPlayer.tsx:1575
 msgid "Back 10 seconds"
 msgstr "10 ثانیه عقب"
 
@@ -2375,7 +2375,7 @@ msgstr "تغییراتی که با حساب قبلی انجام شد ذخیره 
 msgid "Changes saved."
 msgstr "تغییرات ذخیره شد."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:417
+#: src/components/CanonicalPlaybackPlayer.tsx:407
 msgid "Chapters"
 msgstr "فصل ها"
 
@@ -2678,7 +2678,7 @@ msgstr "مجموعه"
 msgid "Collections are unavailable on this server."
 msgstr "مجموعه‌ها در این سرور در دسترس نیستند."
 
-#: src/components/NativeVideoPlayer.tsx:679
+#: src/components/NativeVideoPlayer.tsx:697
 #: src/components/PlayConvertedMenuItem.tsx:46
 msgid "Colors look wrong? Play converted"
 msgstr "رنگ‌ها اشتباه به نظر می‌رسند؟ پخش نسخهٔ تبدیل‌شده"
@@ -3012,7 +3012,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "کپی نشد. شناسهٔ کامل {externalId} است"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1406
+#: src/app/pages/CanonicalSceneDetail.tsx:1407
 msgid "Could not load {0}."
 msgstr "{0} بارگیری نشد."
 
@@ -3026,7 +3026,7 @@ msgstr "فعالیت پس‌زمینه بارگیری نشد."
 msgid "Could not load galleries."
 msgstr "گالری‌ها بارگیری نشد."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1367
+#: src/app/pages/CanonicalSceneDetail.tsx:1368
 msgid "Could not load studios."
 msgstr "استودیوها بارگیری نشدند."
 
@@ -3631,7 +3631,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "جهت"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1446
+#: src/app/pages/CanonicalSceneDetail.tsx:1447
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "کارگردان"
@@ -3722,6 +3722,10 @@ msgstr "این پیشنهاد را نمی‌پسندم"
 msgid "Dismiss"
 msgstr "بستن"
 
+#: src/components/ColorWarningNotice.tsx:20
+msgid "Dismiss color warning"
+msgstr ""
+
 #: src/components/sfw/SFWMailSettings.tsx:90
 msgid "Display density"
 msgstr "تراکم نمایشگر"
@@ -3761,7 +3765,7 @@ msgid "Down"
 msgstr "پایین"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:545
-#: src/app/pages/CanonicalSceneDetail.tsx:1305
+#: src/app/pages/CanonicalSceneDetail.tsx:1306
 msgid "Download"
 msgstr "دانلود کنید"
 
@@ -3781,8 +3785,8 @@ msgstr "دانلود نسخهٔ پشتیبان کاتالوگ"
 msgid "Download items"
 msgstr "موارد دانلود"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1300
 #: src/app/pages/CanonicalSceneDetail.tsx:1301
+#: src/app/pages/CanonicalSceneDetail.tsx:1302
 msgid "Download original"
 msgstr "دانلود فایل اصلی"
 
@@ -3869,8 +3873,8 @@ msgstr "شگفتی‌های پنهان"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:540
 #: src/app/pages/CanonicalEntityDetail.tsx:463
 #: src/app/pages/CanonicalEntityDetail.tsx:849
-#: src/app/pages/CanonicalSceneDetail.tsx:1323
-#: src/app/pages/CanonicalSceneDetail.tsx:1327
+#: src/app/pages/CanonicalSceneDetail.tsx:1324
+#: src/app/pages/CanonicalSceneDetail.tsx:1328
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4059,8 +4063,8 @@ msgstr "نشانی Stash را وارد کنید. Velvet مسیر /graphql را �
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "نام کاربری و کد 12 کاراکتری را به عنوان رمز عبور وارد کنید"
 
-#: src/components/VidstackVideoPlayer.tsx:1452
-#: src/components/VidstackVideoPlayer.tsx:1453
+#: src/components/VidstackVideoPlayer.tsx:1466
+#: src/components/VidstackVideoPlayer.tsx:1467
 msgid "Enter VR view"
 msgstr "ورود به نمای VR"
 
@@ -4185,8 +4189,8 @@ msgstr "شناسهٔ دارایی موجود"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "شناسه‌های موجود ارائه‌دهنده حفظ می‌شوند. وقتی ThePornDB یا TMDB متصل باشد، Velvet صحنه‌های درون‌ریزی‌شده‌ای را که شناسهٔ آن سرویس را ندارند نیز بررسی می‌کند."
 
-#: src/components/VidstackVideoPlayer.tsx:1452
-#: src/components/VidstackVideoPlayer.tsx:1453
+#: src/components/VidstackVideoPlayer.tsx:1466
+#: src/components/VidstackVideoPlayer.tsx:1467
 msgid "Exit VR view"
 msgstr "خروج از نمای VR"
 
@@ -4612,8 +4616,8 @@ msgstr "فراموش کردن خرابی‌های پخش مستقیم"
 msgid "Format"
 msgstr "قالب"
 
-#: src/components/VidstackVideoPlayer.tsx:1570
-#: src/components/VidstackVideoPlayer.tsx:1571
+#: src/components/VidstackVideoPlayer.tsx:1584
+#: src/components/VidstackVideoPlayer.tsx:1585
 msgid "Forward 10 seconds"
 msgstr "10 ثانیه جلو"
 
@@ -5086,7 +5090,7 @@ msgstr "باسن"
 msgid "History"
 msgstr "تاریخچه"
 
-#: src/utils/scenePlaybackSources.ts:290
+#: src/utils/scenePlaybackSources.ts:284
 msgid "HLS Auto"
 msgstr "HLS خودکار"
 
@@ -6105,8 +6109,8 @@ msgstr "در حال بارگیری ارائهٔ پخش…"
 msgid "Loading playback startup stages…"
 msgstr "در حال بارگیری مراحل راه اندازی پخش…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:387
-#: src/components/CanonicalPlaybackPlayer.tsx:392
+#: src/components/CanonicalPlaybackPlayer.tsx:378
+#: src/components/CanonicalPlaybackPlayer.tsx:383
 #: src/components/LazyConditionalVideoPlayer.tsx:12
 #: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
@@ -7105,7 +7109,7 @@ msgid "Newly verified"
 msgstr "تازه تأییدشده"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:331
-#: src/app/pages/CanonicalSceneDetail.tsx:1274
+#: src/app/pages/CanonicalSceneDetail.tsx:1275
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7146,7 +7150,7 @@ msgstr "هیچ تصویر هنری‌ای انتخاب نشده است."
 msgid "No authorization events have been recorded yet."
 msgstr "هنوز هیچ رویداد مجوزی ثبت نشده است."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1245
+#: src/app/pages/CanonicalSceneDetail.tsx:1246
 msgid "No available rendition is currently connected to this scene."
 msgstr "در حال حاضر هیچ نسخهٔ تبدیل‌شدهٔ در دسترسی به این صحنه متصل نیست."
 
@@ -7363,7 +7367,7 @@ msgstr "هنوز اجراکننده‌ای وجود ندارد."
 msgid "No pinned tags."
 msgstr "هیچ برچسب سنجاق‌شده‌ای وجود ندارد."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1483
+#: src/app/pages/CanonicalSceneDetail.tsx:1484
 msgid "No playable presentations have been cataloged."
 msgstr "هیچ ارائهٔ قابل پخشی در کاتالوگ ثبت نشده است."
 
@@ -7596,7 +7600,7 @@ msgstr "نصب نشده"
 msgid "Not installed. {reason}"
 msgstr "نصب نشد. {reason}"
 
-#: src/components/NativeVideoPlayer.tsx:670
+#: src/components/NativeVideoPlayer.tsx:688
 #: src/components/PlayConvertedMenuItem.tsx:37
 msgid "Not playing well? Play converted"
 msgstr "خوب پخش نمی‌شود؟ پخش نسخهٔ تبدیل‌شده"
@@ -8292,7 +8296,7 @@ msgstr "چرخش عمودی (Pitch)"
 msgid "Platform"
 msgstr "پلت فرم"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:296
+#: src/components/CanonicalPlaybackPlayer.tsx:287
 msgid "Play"
 msgstr "پخش"
 
@@ -8300,8 +8304,8 @@ msgstr "پخش"
 msgid "Play {clipName}"
 msgstr "پخش {clipName}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:276
-#: src/components/CanonicalPlaybackPlayer.tsx:293
+#: src/components/CanonicalPlaybackPlayer.tsx:267
+#: src/components/CanonicalPlaybackPlayer.tsx:284
 msgid "Play {title}"
 msgstr "پخش {title}"
 
@@ -8370,8 +8374,8 @@ msgstr "ارائهٔ پخش"
 msgid "Playback delivery statistics are not available from this server."
 msgstr "آمار ارائهٔ پخش از این سرور در دسترس نیست."
 
-#: src/components/NativeVideoPlayer.tsx:703
-#: src/components/VidstackVideoPlayer.tsx:1662
+#: src/components/NativeVideoPlayer.tsx:714
+#: src/components/VidstackVideoPlayer.tsx:1681
 msgid "Playback interrupted"
 msgstr "پخش قطع شد"
 
@@ -8392,7 +8396,7 @@ msgstr "مراحل راه اندازی پخش از این سرور در دستر
 msgid "Playback transcode"
 msgstr "ترنسکد پخش"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1243
+#: src/app/pages/CanonicalSceneDetail.tsx:1244
 msgid "Playback unavailable"
 msgstr "پخش در دسترس نیست"
 
@@ -8408,7 +8412,7 @@ msgstr "پخش‌کننده"
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "پخش‌کننده‌هایی که پیش از نگه‌داری ورود دستگاه‌ها در این سرور جفت شده‌اند باید دوباره اضافه شوند."
 
-#: src/components/SceneVersionMenu.tsx:137
+#: src/components/SceneVersionMenu.tsx:123
 msgid "Playing"
 msgstr "در حال پخش"
 
@@ -8592,7 +8596,7 @@ msgid "Preview video"
 msgstr "ویدیوی پیش‌نمایش"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:322
-#: src/app/pages/CanonicalSceneDetail.tsx:1274
+#: src/app/pages/CanonicalSceneDetail.tsx:1275
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -8999,9 +9003,9 @@ msgstr "توصیه می شود"
 msgid "Recommended Performers"
 msgstr "مجریان پیشنهادی"
 
-#: src/components/NativeVideoPlayer.tsx:689
+#: src/components/NativeVideoPlayer.tsx:707
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1646
+#: src/components/VidstackVideoPlayer.tsx:1665
 msgid "Reconnecting stream…"
 msgstr "در حال اتصال مجدد جریان…"
 
@@ -9547,15 +9551,15 @@ msgstr "گردش‌های کار بازنشستهٔ Stash"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
-#: src/app/pages/CanonicalSceneDetail.tsx:1413
+#: src/app/pages/CanonicalSceneDetail.tsx:1414
 #: src/app/pages/CanonicalScenes.tsx:769
-#: src/components/CanonicalPlaybackPlayer.tsx:317
-#: src/components/CanonicalPlaybackPlayer.tsx:337
-#: src/components/CanonicalPlaybackPlayer.tsx:358
+#: src/components/CanonicalPlaybackPlayer.tsx:308
+#: src/components/CanonicalPlaybackPlayer.tsx:328
+#: src/components/CanonicalPlaybackPlayer.tsx:349
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1656
+#: src/components/VidstackVideoPlayer.tsx:1675
 msgid "Retry"
 msgstr "تلاش دوباره"
 
@@ -11257,7 +11261,7 @@ msgstr "استودیو"
 msgid "Studio attached: {0}"
 msgstr "استودیوی پیوست‌شده: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1440
+#: src/app/pages/CanonicalSceneDetail.tsx:1441
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "کد استودیو"
@@ -11514,7 +11518,7 @@ msgstr "نام کلیپ تغییر نکرد. دوباره تلاش کنید."
 msgid "The clip could not be saved. Try again."
 msgstr "کلیپ ذخیره نشد. دوباره تلاش کنید."
 
-#: src/components/VidstackVideoPlayer.tsx:1663
+#: src/components/VidstackVideoPlayer.tsx:1682
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "اتصال هنگام پخش جریانی قطع شد. اتصال دوبارهٔ جریان را امتحان کنید."
 
@@ -12235,8 +12239,7 @@ msgstr "این نسخه دیگر در فهرست نیست. کاتالوگ را �
 msgid "This version requires a newer Velvet Server."
 msgstr "این نسخه به Velvet Server جدیدتری نیاز دارد."
 
-#: src/components/NativeVideoPlayer.tsx:697
-#: src/components/VidstackVideoPlayer.tsx:1605
+#: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
 msgstr ""
 
@@ -12746,7 +12749,7 @@ msgstr "بارگذاری فایل ZIP خروجی"
 msgid "Uptime"
 msgstr "آپتایم"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1452
+#: src/app/pages/CanonicalSceneDetail.tsx:1453
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "نشانی‌ها"
@@ -12954,9 +12957,11 @@ msgstr "در حال تأیید فایل‌ها در {libraryName}"
 
 #: src/app/pages/Settings.tsx:359
 #: src/app/pages/Stats.tsx:78
-#: src/components/SceneVersionMenu.tsx:86
-#: src/components/SceneVersionMenu.tsx:108
-#: src/components/SceneVersionMenu.tsx:112
+#: src/components/PlayerVersionMenu.tsx:32
+#: src/components/PlayerVersionMenu.tsx:48
+#: src/components/SceneVersionMenu.tsx:72
+#: src/components/SceneVersionMenu.tsx:94
+#: src/components/SceneVersionMenu.tsx:98
 #: src/components/sfw/SFWMailSettings.tsx:183
 msgid "Version"
 msgstr "نسخه"
@@ -12985,6 +12990,10 @@ msgstr "نسخه برای {pluginName}"
 #: src/app/pages/admin/PluginsAdmin.tsx:571
 msgid "Version options"
 msgstr "گزینه‌های نسخه"
+
+#: src/components/PlayerVersionMenu.tsx:32
+msgid "Version: {activeLabel}"
+msgstr ""
 
 #: src/components/ArtworkFramingEditor.tsx:223
 msgid "Vertical position"
@@ -13162,11 +13171,11 @@ msgstr ""
 msgid "VR view"
 msgstr "نمای VR"
 
-#: src/components/VidstackVideoPlayer.tsx:739
+#: src/components/VidstackVideoPlayer.tsx:750
 msgid "VR view is unavailable on this device."
 msgstr "نمای VR در این دستگاه در دسترس نیست."
 
-#: src/components/VidstackVideoPlayer.tsx:740
+#: src/components/VidstackVideoPlayer.tsx:751
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "نمای VR در این دستگاه در دسترس نیست. نمای تخت چشم چپ پخش می‌شود."
 

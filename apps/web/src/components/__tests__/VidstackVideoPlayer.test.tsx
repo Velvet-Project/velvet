@@ -81,6 +81,39 @@ vi.mock('@vidstack/react', () => ({
   ),
   Track: (props: Record<string, unknown>) => <track data-testid="mock-track" {...props} />,
   isHLSProvider: (provider: { type?: string } | null) => provider?.type === 'hls',
+  // The version menu's own behavior is covered against the real player in PlayerVersionMenu.test.
+  Menu: (() => {
+    const Group = React.createContext<{ value?: string; onChange?: (value: string) => void }>({});
+    return {
+      Root: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
+      Button: ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) => (
+        <button type="button" {...props}>
+          {children}
+        </button>
+      ),
+      Items: ({ children }: React.PropsWithChildren) => <div role="menu">{children}</div>,
+      RadioGroup: ({
+        children,
+        value,
+        onChange,
+      }: React.PropsWithChildren<{ value?: string; onChange?: (value: string) => void }>) => (
+        <Group.Provider value={{ value, onChange }}>{children}</Group.Provider>
+      ),
+      Radio: function MockRadio({ children, value }: React.PropsWithChildren<{ value: string }>) {
+        const group = React.useContext(Group);
+        return (
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={group.value === value}
+            onClick={() => group.onChange?.(value)}
+          >
+            {children}
+          </button>
+        );
+      },
+    };
+  })(),
 }));
 
 vi.mock('@vidstack/react/player/layouts/default', () => ({
@@ -392,17 +425,17 @@ describe('VidstackVideoPlayer', () => {
         expect.objectContaining({
           keyTarget: 'document',
           keyShortcuts: {
-            togglePaused: 'Space',
-            toggleMuted: 'Alt+m',
-            toggleFullscreen: 'Alt+Enter',
-            togglePictureInPicture: 'Alt+i',
-            toggleCaptions: 'Alt+c',
-            seekBackward: 'ArrowLeft',
-            seekForward: 'ArrowRight',
+            togglePaused: 'k Space',
+            toggleMuted: 'm',
+            toggleFullscreen: 'f',
+            togglePictureInPicture: 'i',
+            toggleCaptions: 'c',
+            seekBackward: 'j ArrowLeft',
+            seekForward: 'l ArrowRight',
             volumeUp: 'ArrowUp',
             volumeDown: 'ArrowDown',
-            speedUp: null,
-            slowDown: null,
+            speedUp: '>',
+            slowDown: '<',
           },
         })
       );
@@ -897,12 +930,12 @@ describe('VidstackVideoPlayer', () => {
     expect(layoutProps.slots.afterSettingsMenu).toBeTruthy();
 
     render(<>{layoutProps.slots.afterSettingsMenu}</>);
-    fireEvent.click(screen.getByRole('button', { name: 'Version: 1080p H264' }));
-    expect(screen.getByRole('option', { name: /^1080p H264 ?Playing$/ })).toHaveAttribute(
-      'aria-selected',
+    expect(screen.getByRole('button', { name: 'Version: 1080p H264' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitemradio', { name: '1080p H264' })).toHaveAttribute(
+      'aria-checked',
       'true'
     );
-    fireEvent.click(screen.getByRole('option', { name: '2160p HEVC' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: '2160p HEVC' }));
 
     expect(onSelectVersion).toHaveBeenCalledWith(1);
   });
@@ -1149,9 +1182,16 @@ describe('VidstackVideoPlayer', () => {
     rerender(
       <VidstackVideoPlayer src="/video.mp4" onPlayConverted={onPlayConverted} colorWarning />
     );
-    expect(screen.getByTestId('video-color-warning').textContent).toBe(
+    expect(screen.getByTestId('video-color-warning')).toHaveTextContent(
       "This video's colors can't be shown correctly on this device."
     );
+    // Dismissed, it stays away for this playback.
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss color warning' }));
+    expect(screen.queryByTestId('video-color-warning')).toBeNull();
+    rerender(
+      <VidstackVideoPlayer src="/video.mp4" onPlayConverted={onPlayConverted} colorWarning />
+    );
+    expect(screen.queryByTestId('video-color-warning')).toBeNull();
   });
 
   it('offers "Play converted" on a direct plan, and the color fix only for HDR sent as is', () => {

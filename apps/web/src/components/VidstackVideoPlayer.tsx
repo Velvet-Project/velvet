@@ -45,7 +45,8 @@ import LoadErrorState from './LoadErrorState';
 import PlayerLoadingOverlay from './PlayerLoadingOverlay';
 import { playbackFailureMessage, playbackStageLabel } from '../modules/playback/loadingStage';
 import { qualityLabel } from '../modules/playback/qualityLabel';
-import SceneVersionMenu from './SceneVersionMenu';
+import PlayerVersionMenu from './PlayerVersionMenu';
+import ColorWarningNotice from './ColorWarningNotice';
 import type { SceneVersionOption } from './sceneVersionOptions';
 import {
   createPlaybackTrustRuntime,
@@ -254,18 +255,19 @@ const VIDEO_MIME_TYPE_BY_EXTENSION = {
   m4v: 'video/mp4',
 } as const;
 
+// The usual player keys. The player ignores them while a text field or a menu has focus.
 const DOCUMENT_KEY_SHORTCUTS: MediaKeyShortcuts = {
-  togglePaused: 'Space',
-  toggleMuted: 'Alt+m',
-  toggleFullscreen: 'Alt+Enter',
-  togglePictureInPicture: 'Alt+i',
-  toggleCaptions: 'Alt+c',
-  seekBackward: 'ArrowLeft',
-  seekForward: 'ArrowRight',
+  togglePaused: 'k Space',
+  toggleMuted: 'm',
+  toggleFullscreen: 'f',
+  togglePictureInPicture: 'i',
+  toggleCaptions: 'c',
+  seekBackward: 'j ArrowLeft',
+  seekForward: 'l ArrowRight',
   volumeUp: 'ArrowUp',
   volumeDown: 'ArrowDown',
-  speedUp: null,
-  slowDown: null,
+  speedUp: '>',
+  slowDown: '<',
 };
 
 // The VR frame-geometry probe gives up after this many sampled frames or this long per source.
@@ -295,7 +297,6 @@ const inferVidstackSource = (src: string): PlayerSrc => {
 
   return type ? { src, type } : src;
 };
-
 
 const PLAYBACK_TRUST_OPTIONS = { progressIntervalMs: 15000 };
 
@@ -1490,7 +1491,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     ) : undefined;
   const versionButton =
     versionOptions.length > 1 && onSelectVersion ? (
-      <SceneVersionMenu
+      <PlayerVersionMenu
         files={versionOptions}
         activeFileIndex={activeVersionIndex}
         autoQuality={qualityLabel(decodedFrame.width, decodedFrame.height, Boolean(vrProjection))}
@@ -1610,14 +1611,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
             ),
           }}
         />
-        {showColorWarning ? (
-          <div
-            data-testid="video-color-warning"
-            className="pointer-events-none absolute start-4 top-4 z-10 max-w-[80%] rounded-md bg-noir-950/80 px-3 py-2 text-sm font-medium text-pearl-50"
-          >
-            {t`This video's colors can't be shown correctly on this device.`}
-          </div>
-        ) : null}
+        {showColorWarning ? <ColorWarningNotice /> : null}
       </MediaPlayer>
       <style>{`
         .vr180-projection-active [data-media-provider] video,

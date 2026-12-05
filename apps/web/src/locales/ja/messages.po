@@ -201,12 +201,12 @@ msgid "{0, plural, one {The server removed # item the app should have removed: a
 msgstr "{0, plural, other {アプリが削除すべきだった項目をサーバーが # 件削除しました。修正が必要なクライアントのバグです。}}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1188
+#: src/app/pages/CanonicalSceneDetail.tsx:1189
 msgid "{0} artwork hidden"
 msgstr "{0} のアートワークは非表示です"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1189
+#: src/app/pages/CanonicalSceneDetail.tsx:1190
 msgid "{0} artwork unavailable"
 msgstr "{0} のアートワークは利用できません"
 
@@ -227,7 +227,7 @@ msgstr "{0} チャプター"
 #: src/app/pages/CanonicalEntityDetail.tsx:609
 #: src/app/pages/CanonicalEntityDetail.tsx:616
 #: src/app/pages/CanonicalEntityDetail.tsx:628
-#: src/app/pages/CanonicalSceneDetail.tsx:1200
+#: src/app/pages/CanonicalSceneDetail.tsx:1201
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} cover"
 msgstr "{0} のカバー"
@@ -349,7 +349,7 @@ msgid "{0} selected"
 msgstr "{0} 件選択中"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1201
+#: src/app/pages/CanonicalSceneDetail.tsx:1202
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} still"
 msgstr "{0} の静止画"
@@ -730,8 +730,8 @@ msgstr "{studios, plural, other {# 件のスタジオ}}"
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, other {# 件のタグ}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:243
-#: src/components/CanonicalPlaybackPlayer.tsx:265
+#: src/components/CanonicalPlaybackPlayer.tsx:234
+#: src/components/CanonicalPlaybackPlayer.tsx:256
 msgid "{title} cover"
 msgstr "{title} のカバー"
 
@@ -997,7 +997,7 @@ msgstr "現在のペースで約 {minutes} 分"
 msgid "About this performer"
 msgstr "この出演者について"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1393
+#: src/app/pages/CanonicalSceneDetail.tsx:1394
 msgid "About this scene"
 msgstr "このシーンについて"
 
@@ -1608,7 +1608,7 @@ msgstr "アートワークのフレーミング"
 msgid "Artwork framing preview"
 msgstr "アートワークのフレーミングのプレビュー"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1193
+#: src/app/pages/CanonicalSceneDetail.tsx:1194
 msgid "Artwork hidden"
 msgstr "アートワーク非表示"
 
@@ -1741,11 +1741,11 @@ msgstr "認可イベントを読み込めませんでした。"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
 #: src/app/pages/CanonicalSceneDetail.tsx:635
-#: src/components/SceneVersionMenu.tsx:43
+#: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
 msgstr ""
 
-#: src/components/SceneVersionMenu.tsx:43
+#: src/components/sceneVersionLabels.ts:23
 msgid "Auto · {autoQuality}"
 msgstr ""
 
@@ -1803,8 +1803,8 @@ msgstr "軸"
 msgid "Back"
 msgstr "戻る"
 
-#: src/components/VidstackVideoPlayer.tsx:1560
-#: src/components/VidstackVideoPlayer.tsx:1561
+#: src/components/VidstackVideoPlayer.tsx:1574
+#: src/components/VidstackVideoPlayer.tsx:1575
 msgid "Back 10 seconds"
 msgstr "10 秒戻る"
 
@@ -2375,7 +2375,7 @@ msgstr "このブラウザーで別のアカウントにサインインしたた
 msgid "Changes saved."
 msgstr "変更を保存しました。"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:417
+#: src/components/CanonicalPlaybackPlayer.tsx:407
 msgid "Chapters"
 msgstr "章"
 
@@ -2678,7 +2678,7 @@ msgstr "コレクション"
 msgid "Collections are unavailable on this server."
 msgstr "このサーバーではコレクションを利用できません。"
 
-#: src/components/NativeVideoPlayer.tsx:679
+#: src/components/NativeVideoPlayer.tsx:697
 #: src/components/PlayConvertedMenuItem.tsx:46
 msgid "Colors look wrong? Play converted"
 msgstr "色がおかしいですか?変換して再生"
@@ -3012,7 +3012,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "コピーできませんでした。完全な ID は {externalId} です"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1406
+#: src/app/pages/CanonicalSceneDetail.tsx:1407
 msgid "Could not load {0}."
 msgstr "{0} を読み込めませんでした。"
 
@@ -3026,7 +3026,7 @@ msgstr "バックグラウンドアクティビティを読み込めませんで
 msgid "Could not load galleries."
 msgstr "ギャラリーを読み込めませんでした。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1367
+#: src/app/pages/CanonicalSceneDetail.tsx:1368
 msgid "Could not load studios."
 msgstr "スタジオを読み込めませんでした。"
 
@@ -3631,7 +3631,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "方向"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1446
+#: src/app/pages/CanonicalSceneDetail.tsx:1447
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "監督"
@@ -3722,6 +3722,10 @@ msgstr "このおすすめを低評価"
 msgid "Dismiss"
 msgstr "閉じる"
 
+#: src/components/ColorWarningNotice.tsx:20
+msgid "Dismiss color warning"
+msgstr ""
+
 #: src/components/sfw/SFWMailSettings.tsx:90
 msgid "Display density"
 msgstr "表示密度"
@@ -3761,7 +3765,7 @@ msgid "Down"
 msgstr "下へ"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:545
-#: src/app/pages/CanonicalSceneDetail.tsx:1305
+#: src/app/pages/CanonicalSceneDetail.tsx:1306
 msgid "Download"
 msgstr "ダウンロード"
 
@@ -3781,8 +3785,8 @@ msgstr "カタログのバックアップをダウンロード"
 msgid "Download items"
 msgstr "アイテムをダウンロード"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1300
 #: src/app/pages/CanonicalSceneDetail.tsx:1301
+#: src/app/pages/CanonicalSceneDetail.tsx:1302
 msgid "Download original"
 msgstr "オリジナルをダウンロード"
 
@@ -3869,8 +3873,8 @@ msgstr "イースターエッグ"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:540
 #: src/app/pages/CanonicalEntityDetail.tsx:463
 #: src/app/pages/CanonicalEntityDetail.tsx:849
-#: src/app/pages/CanonicalSceneDetail.tsx:1323
-#: src/app/pages/CanonicalSceneDetail.tsx:1327
+#: src/app/pages/CanonicalSceneDetail.tsx:1324
+#: src/app/pages/CanonicalSceneDetail.tsx:1328
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4059,8 +4063,8 @@ msgstr "Stash のアドレスを入力してください。Velvet が /graphql �
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "ユーザー名と 12 文字のコードをパスワードとして入力します"
 
-#: src/components/VidstackVideoPlayer.tsx:1452
-#: src/components/VidstackVideoPlayer.tsx:1453
+#: src/components/VidstackVideoPlayer.tsx:1466
+#: src/components/VidstackVideoPlayer.tsx:1467
 msgid "Enter VR view"
 msgstr "VR ビューに入る"
 
@@ -4185,8 +4189,8 @@ msgstr "既存のアセット ID"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "既存のプロバイダー ID は保持されます。ThePornDB または TMDB が接続されている場合、Velvet はそのサービスの ID がないインポート済みシーンも確認します。"
 
-#: src/components/VidstackVideoPlayer.tsx:1452
-#: src/components/VidstackVideoPlayer.tsx:1453
+#: src/components/VidstackVideoPlayer.tsx:1466
+#: src/components/VidstackVideoPlayer.tsx:1467
 msgid "Exit VR view"
 msgstr "VR ビューを終了"
 
@@ -4612,8 +4616,8 @@ msgstr "ダイレクト再生の失敗を消去"
 msgid "Format"
 msgstr "形式"
 
-#: src/components/VidstackVideoPlayer.tsx:1570
-#: src/components/VidstackVideoPlayer.tsx:1571
+#: src/components/VidstackVideoPlayer.tsx:1584
+#: src/components/VidstackVideoPlayer.tsx:1585
 msgid "Forward 10 seconds"
 msgstr "10 秒進む"
 
@@ -5086,7 +5090,7 @@ msgstr "ヒップ"
 msgid "History"
 msgstr "履歴"
 
-#: src/utils/scenePlaybackSources.ts:290
+#: src/utils/scenePlaybackSources.ts:284
 msgid "HLS Auto"
 msgstr "HLSオート"
 
@@ -6105,8 +6109,8 @@ msgstr "再生配信を読み込み中…"
 msgid "Loading playback startup stages…"
 msgstr "再生開始ステージをロード中…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:387
-#: src/components/CanonicalPlaybackPlayer.tsx:392
+#: src/components/CanonicalPlaybackPlayer.tsx:378
+#: src/components/CanonicalPlaybackPlayer.tsx:383
 #: src/components/LazyConditionalVideoPlayer.tsx:12
 #: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
@@ -7105,7 +7109,7 @@ msgid "Newly verified"
 msgstr "新たに検証済み"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:331
-#: src/app/pages/CanonicalSceneDetail.tsx:1274
+#: src/app/pages/CanonicalSceneDetail.tsx:1275
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7146,7 +7150,7 @@ msgstr "アートワークが選択されていません。"
 msgid "No authorization events have been recorded yet."
 msgstr "認可イベントはまだ記録されていません。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1245
+#: src/app/pages/CanonicalSceneDetail.tsx:1246
 msgid "No available rendition is currently connected to this scene."
 msgstr "現在このシーンに接続されている利用可能なレンディションはありません。"
 
@@ -7363,7 +7367,7 @@ msgstr "出演者はまだいません。"
 msgid "No pinned tags."
 msgstr "固定されたタグはありません。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1483
+#: src/app/pages/CanonicalSceneDetail.tsx:1484
 msgid "No playable presentations have been cataloged."
 msgstr "再生可能なプレゼンテーションはカタログに登録されていません。"
 
@@ -7596,7 +7600,7 @@ msgstr "未インストール"
 msgid "Not installed. {reason}"
 msgstr "インストールされていません。{reason}"
 
-#: src/components/NativeVideoPlayer.tsx:670
+#: src/components/NativeVideoPlayer.tsx:688
 #: src/components/PlayConvertedMenuItem.tsx:37
 msgid "Not playing well? Play converted"
 msgstr "うまく再生できませんか?変換して再生"
@@ -8292,7 +8296,7 @@ msgstr "ピッチ"
 msgid "Platform"
 msgstr "プラットフォーム"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:296
+#: src/components/CanonicalPlaybackPlayer.tsx:287
 msgid "Play"
 msgstr "再生"
 
@@ -8300,8 +8304,8 @@ msgstr "再生"
 msgid "Play {clipName}"
 msgstr "{clipName} を再生"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:276
-#: src/components/CanonicalPlaybackPlayer.tsx:293
+#: src/components/CanonicalPlaybackPlayer.tsx:267
+#: src/components/CanonicalPlaybackPlayer.tsx:284
 msgid "Play {title}"
 msgstr "{title} を再生"
 
@@ -8370,8 +8374,8 @@ msgstr "再生の配信"
 msgid "Playback delivery statistics are not available from this server."
 msgstr "このサーバーでは再生配信の統計を利用できません。"
 
-#: src/components/NativeVideoPlayer.tsx:703
-#: src/components/VidstackVideoPlayer.tsx:1662
+#: src/components/NativeVideoPlayer.tsx:714
+#: src/components/VidstackVideoPlayer.tsx:1681
 msgid "Playback interrupted"
 msgstr "再生が中断されました"
 
@@ -8392,7 +8396,7 @@ msgstr "このサーバーからは再生開始ステージを利用できませ
 msgid "Playback transcode"
 msgstr "再生用トランスコード"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1243
+#: src/app/pages/CanonicalSceneDetail.tsx:1244
 msgid "Playback unavailable"
 msgstr "再生できません"
 
@@ -8408,7 +8412,7 @@ msgstr "プレーヤー"
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "このサーバーがデバイスのサインインを保持する前にペアリングしたプレーヤーは、もう一度追加する必要があります。"
 
-#: src/components/SceneVersionMenu.tsx:137
+#: src/components/SceneVersionMenu.tsx:123
 msgid "Playing"
 msgstr "再生中"
 
@@ -8592,7 +8596,7 @@ msgid "Preview video"
 msgstr "動画をプレビュー"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:322
-#: src/app/pages/CanonicalSceneDetail.tsx:1274
+#: src/app/pages/CanonicalSceneDetail.tsx:1275
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -8999,9 +9003,9 @@ msgstr "推奨"
 msgid "Recommended Performers"
 msgstr "おすすめの出演者"
 
-#: src/components/NativeVideoPlayer.tsx:689
+#: src/components/NativeVideoPlayer.tsx:707
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1646
+#: src/components/VidstackVideoPlayer.tsx:1665
 msgid "Reconnecting stream…"
 msgstr "ストリームを再接続中…"
 
@@ -9547,15 +9551,15 @@ msgstr "廃止された Stash ワークフロー"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
-#: src/app/pages/CanonicalSceneDetail.tsx:1413
+#: src/app/pages/CanonicalSceneDetail.tsx:1414
 #: src/app/pages/CanonicalScenes.tsx:769
-#: src/components/CanonicalPlaybackPlayer.tsx:317
-#: src/components/CanonicalPlaybackPlayer.tsx:337
-#: src/components/CanonicalPlaybackPlayer.tsx:358
+#: src/components/CanonicalPlaybackPlayer.tsx:308
+#: src/components/CanonicalPlaybackPlayer.tsx:328
+#: src/components/CanonicalPlaybackPlayer.tsx:349
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1656
+#: src/components/VidstackVideoPlayer.tsx:1675
 msgid "Retry"
 msgstr "再試行"
 
@@ -11257,7 +11261,7 @@ msgstr "スタジオ"
 msgid "Studio attached: {0}"
 msgstr "関連付けられたスタジオ: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1440
+#: src/app/pages/CanonicalSceneDetail.tsx:1441
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "スタジオコード"
@@ -11514,7 +11518,7 @@ msgstr "クリップの名前を変更できませんでした。もう一度お
 msgid "The clip could not be saved. Try again."
 msgstr "クリップを保存できませんでした。もう一度お試しください。"
 
-#: src/components/VidstackVideoPlayer.tsx:1663
+#: src/components/VidstackVideoPlayer.tsx:1682
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "ストリーミング中に接続が切れました。ストリームを再接続してみてください。"
 
@@ -12235,8 +12239,7 @@ msgstr "このバージョンはもう一覧にありません。カタログを
 msgid "This version requires a newer Velvet Server."
 msgstr "このバージョンには、より新しい Velvet Server が必要です。"
 
-#: src/components/NativeVideoPlayer.tsx:697
-#: src/components/VidstackVideoPlayer.tsx:1605
+#: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
 msgstr ""
 
@@ -12746,7 +12749,7 @@ msgstr "エクスポート ZIP をアップロード"
 msgid "Uptime"
 msgstr "稼働時間"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1452
+#: src/app/pages/CanonicalSceneDetail.tsx:1453
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "URL"
@@ -12954,9 +12957,11 @@ msgstr "{libraryName} のファイルを検証中"
 
 #: src/app/pages/Settings.tsx:359
 #: src/app/pages/Stats.tsx:78
-#: src/components/SceneVersionMenu.tsx:86
-#: src/components/SceneVersionMenu.tsx:108
-#: src/components/SceneVersionMenu.tsx:112
+#: src/components/PlayerVersionMenu.tsx:32
+#: src/components/PlayerVersionMenu.tsx:48
+#: src/components/SceneVersionMenu.tsx:72
+#: src/components/SceneVersionMenu.tsx:94
+#: src/components/SceneVersionMenu.tsx:98
 #: src/components/sfw/SFWMailSettings.tsx:183
 msgid "Version"
 msgstr "バージョン"
@@ -12985,6 +12990,10 @@ msgstr "{pluginName} のバージョン"
 #: src/app/pages/admin/PluginsAdmin.tsx:571
 msgid "Version options"
 msgstr "バージョンのオプション"
+
+#: src/components/PlayerVersionMenu.tsx:32
+msgid "Version: {activeLabel}"
+msgstr ""
 
 #: src/components/ArtworkFramingEditor.tsx:223
 msgid "Vertical position"
@@ -13162,11 +13171,11 @@ msgstr ""
 msgid "VR view"
 msgstr "VR ビュー"
 
-#: src/components/VidstackVideoPlayer.tsx:739
+#: src/components/VidstackVideoPlayer.tsx:750
 msgid "VR view is unavailable on this device."
 msgstr "このデバイスでは VR ビューを利用できません。"
 
-#: src/components/VidstackVideoPlayer.tsx:740
+#: src/components/VidstackVideoPlayer.tsx:751
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "このデバイスでは VR ビューを利用できません。左目のフラットビューで再生します。"
 

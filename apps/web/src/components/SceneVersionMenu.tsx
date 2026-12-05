@@ -4,8 +4,9 @@ import { RectangleStackIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
 
 import type { SceneVersionOption } from './sceneVersionOptions';
+import { getVersionDisplayParts, versionOptionLabel } from './sceneVersionLabels';
 
-interface SceneVersionMenuProps {
+export interface SceneVersionMenuProps {
   files: SceneVersionOption[];
   activeFileIndex: number;
   /** The quality playing now, shown on the Auto entry. */
@@ -13,20 +14,6 @@ interface SceneVersionMenuProps {
   onSelectVersion: (index: number) => void;
   className?: string;
 }
-
-const RESOLUTION_PATTERN = /^(\d{3,4})p$/i;
-
-const getVersionDisplayParts = (label: string) => {
-  const tokens = label.split(/\s+/).filter(Boolean);
-  const resolution = tokens.find((token) => RESOLUTION_PATTERN.test(token));
-  const resolutionMatch = resolution?.match(RESOLUTION_PATTERN);
-  const resolutionValue = resolutionMatch ? Number(resolutionMatch[1]) : 0;
-  const labeled4K = tokens.some((token) => /^4k$/i.test(token));
-
-  return {
-    badge: resolutionValue >= 2160 || labeled4K ? '4K' : resolutionValue >= 720 ? 'HD' : undefined,
-  };
-};
 
 const SceneVersionMenu: React.FC<SceneVersionMenuProps> = ({
   files,
@@ -39,8 +26,7 @@ const SceneVersionMenu: React.FC<SceneVersionMenuProps> = ({
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
 
-  const optionLabel = (file: SceneVersionOption) =>
-    file.auto ? (autoQuality ? t`Auto · ${autoQuality}` : t`Auto`) : file.label;
+  const optionLabel = (file: SceneVersionOption) => versionOptionLabel(file, autoQuality);
   const activeFile = files.find((file) => file.value === activeFileIndex);
   const activeLabel = activeFile ? optionLabel(activeFile) : '';
   const activeVersion = getVersionDisplayParts(activeLabel);

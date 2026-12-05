@@ -201,12 +201,12 @@ msgid "{0, plural, one {The server removed # item the app should have removed: a
 msgstr "{0, plural, zero {أزال الخادم # عنصر كان على التطبيق إزالته: خطأ في العميل يجب إصلاحه.} one {أزال الخادم عنصرا واحدا كان على التطبيق إزالته: خطأ في العميل يجب إصلاحه.} two {أزال الخادم عنصرين كان على التطبيق إزالتهما: خطأ في العميل يجب إصلاحه.} few {أزال الخادم # عناصر كان على التطبيق إزالتها: خطأ في العميل يجب إصلاحه.} many {أزال الخادم # عنصرا كان على التطبيق إزالته: خطأ في العميل يجب إصلاحه.} other {أزال الخادم # عنصر كان على التطبيق إزالته: خطأ في العميل يجب إصلاحه.}}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1188
+#: src/app/pages/CanonicalSceneDetail.tsx:1189
 msgid "{0} artwork hidden"
 msgstr "العمل الفني لـ {0} مخفي"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1189
+#: src/app/pages/CanonicalSceneDetail.tsx:1190
 msgid "{0} artwork unavailable"
 msgstr "العمل الفني لـ {0} غير متاح"
 
@@ -227,7 +227,7 @@ msgstr "الفصول: {0}"
 #: src/app/pages/CanonicalEntityDetail.tsx:609
 #: src/app/pages/CanonicalEntityDetail.tsx:616
 #: src/app/pages/CanonicalEntityDetail.tsx:628
-#: src/app/pages/CanonicalSceneDetail.tsx:1200
+#: src/app/pages/CanonicalSceneDetail.tsx:1201
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} cover"
 msgstr "غلاف {0}"
@@ -349,7 +349,7 @@ msgid "{0} selected"
 msgstr "{0} محدد"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1201
+#: src/app/pages/CanonicalSceneDetail.tsx:1202
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} still"
 msgstr "لقطة من {0}"
@@ -730,8 +730,8 @@ msgstr "{studios, plural, zero {لا توجد استوديوهات} one {است�
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, zero {لا توجد علامات} one {علامة واحدة} two {علامتان} few {# علامات} many {# علامة} other {# علامة}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:243
-#: src/components/CanonicalPlaybackPlayer.tsx:265
+#: src/components/CanonicalPlaybackPlayer.tsx:234
+#: src/components/CanonicalPlaybackPlayer.tsx:256
 msgid "{title} cover"
 msgstr "غلاف {title}"
 
@@ -997,7 +997,7 @@ msgstr "نحو {minutes} دقيقة بالوتيرة الحالية"
 msgid "About this performer"
 msgstr "عن هذا المؤدي"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1393
+#: src/app/pages/CanonicalSceneDetail.tsx:1394
 msgid "About this scene"
 msgstr "حول هذا المشهد"
 
@@ -1608,7 +1608,7 @@ msgstr "تأطير العمل الفني"
 msgid "Artwork framing preview"
 msgstr "معاينة تأطير العمل الفني"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1193
+#: src/app/pages/CanonicalSceneDetail.tsx:1194
 msgid "Artwork hidden"
 msgstr "العمل الفني مخفي"
 
@@ -1741,11 +1741,11 @@ msgstr "تعذر تحميل أحداث التفويض."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
 #: src/app/pages/CanonicalSceneDetail.tsx:635
-#: src/components/SceneVersionMenu.tsx:43
+#: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
 msgstr ""
 
-#: src/components/SceneVersionMenu.tsx:43
+#: src/components/sceneVersionLabels.ts:23
 msgid "Auto · {autoQuality}"
 msgstr ""
 
@@ -1803,8 +1803,8 @@ msgstr "المحور"
 msgid "Back"
 msgstr "رجوع"
 
-#: src/components/VidstackVideoPlayer.tsx:1560
-#: src/components/VidstackVideoPlayer.tsx:1561
+#: src/components/VidstackVideoPlayer.tsx:1574
+#: src/components/VidstackVideoPlayer.tsx:1575
 msgid "Back 10 seconds"
 msgstr "الرجوع 10 ثوان"
 
@@ -2375,7 +2375,7 @@ msgstr "لم تحفظ التغييرات التي أجريت بالحساب ال
 msgid "Changes saved."
 msgstr "تم حفظ التغييرات."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:417
+#: src/components/CanonicalPlaybackPlayer.tsx:407
 msgid "Chapters"
 msgstr "فصول"
 
@@ -2678,7 +2678,7 @@ msgstr "مجموعة"
 msgid "Collections are unavailable on this server."
 msgstr "المجموعات غير متاحة على هذا الخادم."
 
-#: src/components/NativeVideoPlayer.tsx:679
+#: src/components/NativeVideoPlayer.tsx:697
 #: src/components/PlayConvertedMenuItem.tsx:46
 msgid "Colors look wrong? Play converted"
 msgstr "الألوان تبدو خاطئة؟ شغل النسخة المحولة"
@@ -3012,7 +3012,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "تعذر النسخ. المعرف الكامل هو {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1406
+#: src/app/pages/CanonicalSceneDetail.tsx:1407
 msgid "Could not load {0}."
 msgstr "تعذر تحميل {0}."
 
@@ -3026,7 +3026,7 @@ msgstr "تعذر تحميل النشاط في الخلفية."
 msgid "Could not load galleries."
 msgstr "تعذر تحميل المعارض."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1367
+#: src/app/pages/CanonicalSceneDetail.tsx:1368
 msgid "Could not load studios."
 msgstr "تعذر تحميل الاستوديوهات."
 
@@ -3631,7 +3631,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "اتجاه"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1446
+#: src/app/pages/CanonicalSceneDetail.tsx:1447
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "المخرج"
@@ -3722,6 +3722,10 @@ msgstr "لا تعجبني هذه التوصية"
 msgid "Dismiss"
 msgstr "إغلاق"
 
+#: src/components/ColorWarningNotice.tsx:20
+msgid "Dismiss color warning"
+msgstr ""
+
 #: src/components/sfw/SFWMailSettings.tsx:90
 msgid "Display density"
 msgstr "كثافة العرض"
@@ -3761,7 +3765,7 @@ msgid "Down"
 msgstr "للأسفل"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:545
-#: src/app/pages/CanonicalSceneDetail.tsx:1305
+#: src/app/pages/CanonicalSceneDetail.tsx:1306
 msgid "Download"
 msgstr "تحميل"
 
@@ -3781,8 +3785,8 @@ msgstr "تنزيل نسخة احتياطية من الكتالوج"
 msgid "Download items"
 msgstr "عناصر التنزيل"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1300
 #: src/app/pages/CanonicalSceneDetail.tsx:1301
+#: src/app/pages/CanonicalSceneDetail.tsx:1302
 msgid "Download original"
 msgstr "تنزيل الأصل"
 
@@ -3869,8 +3873,8 @@ msgstr "مفاجآت مخفية"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:540
 #: src/app/pages/CanonicalEntityDetail.tsx:463
 #: src/app/pages/CanonicalEntityDetail.tsx:849
-#: src/app/pages/CanonicalSceneDetail.tsx:1323
-#: src/app/pages/CanonicalSceneDetail.tsx:1327
+#: src/app/pages/CanonicalSceneDetail.tsx:1324
+#: src/app/pages/CanonicalSceneDetail.tsx:1328
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4059,8 +4063,8 @@ msgstr "أدخل عنوان Stash. يضيف Velvet المسار /graphql تلق�
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "أدخل اسم المستخدم، والرمز المكون من 12 حرفا ككلمة المرور"
 
-#: src/components/VidstackVideoPlayer.tsx:1452
-#: src/components/VidstackVideoPlayer.tsx:1453
+#: src/components/VidstackVideoPlayer.tsx:1466
+#: src/components/VidstackVideoPlayer.tsx:1467
 msgid "Enter VR view"
 msgstr "الدخول إلى عرض VR"
 
@@ -4185,8 +4189,8 @@ msgstr "معرف الأصل الموجود"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "يحتفظ بمعرفات المزودين الموجودة. عند توصيل ThePornDB أو TMDB، يتحقق Velvet أيضا من المشاهد المستوردة التي ينقصها معرف تلك الخدمة."
 
-#: src/components/VidstackVideoPlayer.tsx:1452
-#: src/components/VidstackVideoPlayer.tsx:1453
+#: src/components/VidstackVideoPlayer.tsx:1466
+#: src/components/VidstackVideoPlayer.tsx:1467
 msgid "Exit VR view"
 msgstr "الخروج من عرض VR"
 
@@ -4612,8 +4616,8 @@ msgstr "نسيان حالات فشل التشغيل المباشر"
 msgid "Format"
 msgstr "التنسيق"
 
-#: src/components/VidstackVideoPlayer.tsx:1570
-#: src/components/VidstackVideoPlayer.tsx:1571
+#: src/components/VidstackVideoPlayer.tsx:1584
+#: src/components/VidstackVideoPlayer.tsx:1585
 msgid "Forward 10 seconds"
 msgstr "التقدم 10 ثوان"
 
@@ -5086,7 +5090,7 @@ msgstr "الورك"
 msgid "History"
 msgstr "السجل"
 
-#: src/utils/scenePlaybackSources.ts:290
+#: src/utils/scenePlaybackSources.ts:284
 msgid "HLS Auto"
 msgstr "HLS تلقائي"
 
@@ -6105,8 +6109,8 @@ msgstr "جار تحميل تقديم التشغيل…"
 msgid "Loading playback startup stages…"
 msgstr "جار تحميل مراحل بدء التشغيل…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:387
-#: src/components/CanonicalPlaybackPlayer.tsx:392
+#: src/components/CanonicalPlaybackPlayer.tsx:378
+#: src/components/CanonicalPlaybackPlayer.tsx:383
 #: src/components/LazyConditionalVideoPlayer.tsx:12
 #: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
@@ -7105,7 +7109,7 @@ msgid "Newly verified"
 msgstr "تم التحقق منها حديثا"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:331
-#: src/app/pages/CanonicalSceneDetail.tsx:1274
+#: src/app/pages/CanonicalSceneDetail.tsx:1275
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7146,7 +7150,7 @@ msgstr "لم يتم تحديد عمل فني."
 msgid "No authorization events have been recorded yet."
 msgstr "لم تسجل أي أحداث تفويض بعد."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1245
+#: src/app/pages/CanonicalSceneDetail.tsx:1246
 msgid "No available rendition is currently connected to this scene."
 msgstr "لا توجد نسخة عرض متاحة متصلة بهذا المشهد حاليا."
 
@@ -7363,7 +7367,7 @@ msgstr "لا يوجد مؤدون بعد."
 msgid "No pinned tags."
 msgstr "لا توجد علامات مثبتة."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1483
+#: src/app/pages/CanonicalSceneDetail.tsx:1484
 msgid "No playable presentations have been cataloged."
 msgstr "لم تتم فهرسة أي عروض قابلة للتشغيل."
 
@@ -7596,7 +7600,7 @@ msgstr "غير مثبت"
 msgid "Not installed. {reason}"
 msgstr "لم يتم التثبيت. {reason}"
 
-#: src/components/NativeVideoPlayer.tsx:670
+#: src/components/NativeVideoPlayer.tsx:688
 #: src/components/PlayConvertedMenuItem.tsx:37
 msgid "Not playing well? Play converted"
 msgstr "لا يعمل التشغيل جيدا؟ شغل النسخة المحولة"
@@ -8292,7 +8296,7 @@ msgstr "الميل"
 msgid "Platform"
 msgstr "منصة"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:296
+#: src/components/CanonicalPlaybackPlayer.tsx:287
 msgid "Play"
 msgstr "تشغيل"
 
@@ -8300,8 +8304,8 @@ msgstr "تشغيل"
 msgid "Play {clipName}"
 msgstr "تشغيل {clipName}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:276
-#: src/components/CanonicalPlaybackPlayer.tsx:293
+#: src/components/CanonicalPlaybackPlayer.tsx:267
+#: src/components/CanonicalPlaybackPlayer.tsx:284
 msgid "Play {title}"
 msgstr "تشغيل {title}"
 
@@ -8370,8 +8374,8 @@ msgstr "تقديم التشغيل"
 msgid "Playback delivery statistics are not available from this server."
 msgstr "إحصاءات تقديم التشغيل غير متاحة من هذا الخادم."
 
-#: src/components/NativeVideoPlayer.tsx:703
-#: src/components/VidstackVideoPlayer.tsx:1662
+#: src/components/NativeVideoPlayer.tsx:714
+#: src/components/VidstackVideoPlayer.tsx:1681
 msgid "Playback interrupted"
 msgstr "تمت مقاطعة التشغيل"
 
@@ -8392,7 +8396,7 @@ msgstr "مراحل بدء التشغيل غير متوفرة من هذا الخ�
 msgid "Playback transcode"
 msgstr "تحويل ترميز التشغيل"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1243
+#: src/app/pages/CanonicalSceneDetail.tsx:1244
 msgid "Playback unavailable"
 msgstr "التشغيل غير متاح"
 
@@ -8408,7 +8412,7 @@ msgstr "المشغل"
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "يجب إضافة المشغلات التي اقترنت قبل أن يحتفظ هذا الخادم بتسجيلات دخول الأجهزة مرة أخرى."
 
-#: src/components/SceneVersionMenu.tsx:137
+#: src/components/SceneVersionMenu.tsx:123
 msgid "Playing"
 msgstr "قيد التشغيل"
 
@@ -8592,7 +8596,7 @@ msgid "Preview video"
 msgstr "معاينة الفيديو"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:322
-#: src/app/pages/CanonicalSceneDetail.tsx:1274
+#: src/app/pages/CanonicalSceneDetail.tsx:1275
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -8999,9 +9003,9 @@ msgstr "مستحسن"
 msgid "Recommended Performers"
 msgstr "فناني الأداء الموصى بهم"
 
-#: src/components/NativeVideoPlayer.tsx:689
+#: src/components/NativeVideoPlayer.tsx:707
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1646
+#: src/components/VidstackVideoPlayer.tsx:1665
 msgid "Reconnecting stream…"
 msgstr "جار إعادة توصيل البث…"
 
@@ -9547,15 +9551,15 @@ msgstr "سير عمل Stash المتوقفة"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
-#: src/app/pages/CanonicalSceneDetail.tsx:1413
+#: src/app/pages/CanonicalSceneDetail.tsx:1414
 #: src/app/pages/CanonicalScenes.tsx:769
-#: src/components/CanonicalPlaybackPlayer.tsx:317
-#: src/components/CanonicalPlaybackPlayer.tsx:337
-#: src/components/CanonicalPlaybackPlayer.tsx:358
+#: src/components/CanonicalPlaybackPlayer.tsx:308
+#: src/components/CanonicalPlaybackPlayer.tsx:328
+#: src/components/CanonicalPlaybackPlayer.tsx:349
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1656
+#: src/components/VidstackVideoPlayer.tsx:1675
 msgid "Retry"
 msgstr "إعادة المحاولة"
 
@@ -11257,7 +11261,7 @@ msgstr "استوديو"
 msgid "Studio attached: {0}"
 msgstr "الاستوديو المرفق: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1440
+#: src/app/pages/CanonicalSceneDetail.tsx:1441
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "رمز الاستوديو"
@@ -11514,7 +11518,7 @@ msgstr "تعذرت إعادة تسمية المقطع. حاول مرة أخرى.
 msgid "The clip could not be saved. Try again."
 msgstr "تعذر حفظ المقطع. حاول مرة أخرى."
 
-#: src/components/VidstackVideoPlayer.tsx:1663
+#: src/components/VidstackVideoPlayer.tsx:1682
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "انقطع الاتصال أثناء البث. حاول إعادة توصيل البث."
 
@@ -12235,8 +12239,7 @@ msgstr "لم يعد هذا الإصدار مدرجا. حدث الكتالوج."
 msgid "This version requires a newer Velvet Server."
 msgstr "يتطلب هذا الإصدار إصدارا أحدث من Velvet Server."
 
-#: src/components/NativeVideoPlayer.tsx:697
-#: src/components/VidstackVideoPlayer.tsx:1605
+#: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
 msgstr ""
 
@@ -12746,7 +12749,7 @@ msgstr "رفع ملف ZIP للتصدير"
 msgid "Uptime"
 msgstr "الجهوزية"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1452
+#: src/app/pages/CanonicalSceneDetail.tsx:1453
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "عناوين URL"
@@ -12954,9 +12957,11 @@ msgstr "جار التحقق من الملفات في {libraryName}"
 
 #: src/app/pages/Settings.tsx:359
 #: src/app/pages/Stats.tsx:78
-#: src/components/SceneVersionMenu.tsx:86
-#: src/components/SceneVersionMenu.tsx:108
-#: src/components/SceneVersionMenu.tsx:112
+#: src/components/PlayerVersionMenu.tsx:32
+#: src/components/PlayerVersionMenu.tsx:48
+#: src/components/SceneVersionMenu.tsx:72
+#: src/components/SceneVersionMenu.tsx:94
+#: src/components/SceneVersionMenu.tsx:98
 #: src/components/sfw/SFWMailSettings.tsx:183
 msgid "Version"
 msgstr "إصدار"
@@ -12985,6 +12990,10 @@ msgstr "إصدار {pluginName}"
 #: src/app/pages/admin/PluginsAdmin.tsx:571
 msgid "Version options"
 msgstr "خيارات الإصدار"
+
+#: src/components/PlayerVersionMenu.tsx:32
+msgid "Version: {activeLabel}"
+msgstr ""
 
 #: src/components/ArtworkFramingEditor.tsx:223
 msgid "Vertical position"
@@ -13162,11 +13171,11 @@ msgstr ""
 msgid "VR view"
 msgstr "عرض VR"
 
-#: src/components/VidstackVideoPlayer.tsx:739
+#: src/components/VidstackVideoPlayer.tsx:750
 msgid "VR view is unavailable on this device."
 msgstr "عرض VR غير متاح على هذا الجهاز."
 
-#: src/components/VidstackVideoPlayer.tsx:740
+#: src/components/VidstackVideoPlayer.tsx:751
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "عرض VR غير متاح على هذا الجهاز. يتم تشغيل العرض المسطح للعين اليسرى."
 
