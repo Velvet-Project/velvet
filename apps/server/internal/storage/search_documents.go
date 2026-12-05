@@ -638,15 +638,18 @@ const searchPreparationLockKey int64 = 0x76656c7665747369
 // startSearchMatching prepares trigram matching in the background: an index build waits for every
 // older transaction (a long backup, say), and search works without it, so startup never waits.
 func (database *Database) startSearchMatching(ctx context.Context) {
+	// Every wait finds a channel that closes: at once when there is nothing to prepare.
+	prepared := make(chan struct{})
+	database.searchMatchingPrepared = prepared
 	// Once installed, every later start finds the extension and valid indexes in one query.
 	var ready bool
 	if err := database.sql.QueryRowContext(ctx, searchTrigramReadySQL).Scan(&ready); err == nil && ready {
 		database.searchTrigram.Store(true)
+		close(prepared)
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	database.stopSearchMatching = cancel
-	database.searchMatchingPrepared = make(chan struct{})
 	go func() {
 		defer close(database.searchMatchingPrepared)
 		if err := database.prepareSearchMatching(ctx); err != nil && ctx.Err() == nil {
@@ -684,7 +687,11 @@ func (database *Database) AwaitSearchMatching(ctx context.Context) error {
 // on PostgreSQL 13 and later, so a database owner can) and builds the trigram indexes. Without it
 // search matches by substring only and is not typo tolerant; the reason is logged once.
 func (database *Database) prepareSearchMatching(ctx context.Context) error {
-	conn, err := database.sql.Conn(ctx)
+	pool := database.searchSetup
+	if pool == nil {
+		pool = database.sql
+	}
+	conn, err := pool.Conn(ctx)
 	if err != nil {
 		return fmt.Errorf("open search preparation connection: %w", err)
 	}

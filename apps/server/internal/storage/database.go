@@ -28,9 +28,11 @@ type Config struct {
 
 type Database struct {
 	// coverWaitsQuery is SceneCoverWaits' bound statement.
-	coverWaitsQuery        atomic.Pointer[sceneCoverWaitsQuery]
-	sql                    *sql.DB
-	diagnostics            *sql.DB
+	coverWaitsQuery atomic.Pointer[sceneCoverWaitsQuery]
+	sql             *sql.DB
+	diagnostics     *sql.DB
+	// searchSetup is the one connection trigram preparation uses, apart from the request pool.
+	searchSetup            *sql.DB
 	dsn                    string
 	userDataExporter       func(context.Context, UserDataHandoff) error
 	generatedAssetRequests sync.Mutex
@@ -144,6 +146,10 @@ func openDatabase(ctx context.Context, config Config) (*Database, error) {
 	database.diagnostics = stdlib.OpenDB(*connConfig)
 	database.diagnostics.SetMaxOpenConns(1)
 	database.diagnostics.SetMaxIdleConns(0)
+	// Opened on first use; an index build never holds a request connection.
+	database.searchSetup = stdlib.OpenDB(*connConfig)
+	database.searchSetup.SetMaxOpenConns(1)
+	database.searchSetup.SetMaxIdleConns(0)
 	return database, nil
 }
 
@@ -184,6 +190,9 @@ func (database *Database) Close() error {
 		<-database.searchMatchingPrepared
 	}
 	var diagnosticErr error
+	if database.searchSetup != nil {
+		_ = database.searchSetup.Close()
+	}
 	if database.diagnostics != nil {
 		diagnosticErr = database.diagnostics.Close()
 	}

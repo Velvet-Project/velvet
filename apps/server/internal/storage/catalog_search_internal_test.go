@@ -27,7 +27,9 @@ func newSearchInternalFixture(t *testing.T) *searchInternalFixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	<-database.searchMatchingPrepared
+	if err := database.AwaitSearchMatching(ctx); err != nil {
+		t.Fatal(err)
+	}
 	return &searchInternalFixture{t: t, ctx: ctx, database: database}
 }
 
@@ -304,7 +306,9 @@ func TestANonSuperuserOwnerInstallsTrigramSupport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open as the database owner: %v", err)
 	}
-	<-owner.searchMatchingPrepared
+	if err := owner.AwaitSearchMatching(fixture.ctx); err != nil {
+		t.Fatal(err)
+	}
 	trigram := owner.searchTrigram.Load()
 	_ = owner.Close()
 	if !trigram {
@@ -360,5 +364,43 @@ func TestCatalogSearchCursorKeepsItsCorrections(t *testing.T) {
 		AfterValue: last.SortValue, AfterKind: last.Kind, AfterID: last.ID, Corrections: first.Corrections})
 	if err != nil || len(second.Items) != 2 {
 		t.Fatalf("second page: %+v %v", second, err)
+	}
+}
+
+// A database cloned from a prepared template needs no preparation: Open finds the indexes and
+// every wait returns at once, with matching on.
+func TestSearchMatchingIsReadyAtOnceOnAPreparedDatabase(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	database, err := Open(ctx, Config{DSN: testDSN(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	if database.stopSearchMatching != nil {
+		t.Fatal("a prepared database started a preparation")
+	}
+	waitCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	if err := database.AwaitSearchMatching(waitCtx); err != nil || !database.searchTrigram.Load() {
+		t.Fatalf("await %v, trigram %v", err, database.searchTrigram.Load())
+	}
+}
+
+// A preparation on a new database builds the indexes on a connection of its own, never one of the
+// request pool, so a request never waits for an index build.
+func TestSearchMatchingPreparesOutsideTheRequestPool(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	database, err := Open(ctx, Config{DSN: emptyTestDSN(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	if err := database.AwaitSearchMatching(ctx); err != nil || !database.searchTrigram.Load() {
+		t.Fatalf("await %v, trigram %v", err, database.searchTrigram.Load())
+	}
+	if used := database.searchSetup.Stats().OpenConnections + int(database.searchSetup.Stats().MaxIdleClosed); used == 0 {
+		t.Fatal("the preparation did not use its own connection")
 	}
 }

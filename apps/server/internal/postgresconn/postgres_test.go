@@ -179,7 +179,7 @@ var nonPostgresDrivers = map[string]bool{`"sqlite3"`: true, `"sqlite"`: true}
 var postgresOpenersAllowed = map[string]int{
 	"cmd/velvet-scan-baseline/writes.go":    1, // registers postgresconn.ParseConfig's configuration
 	"internal/postgresconn/postgres.go":     3, // this package, the only pgx.ParseConfig
-	"internal/storage/database.go":          2, // opens postgresconn.ResolveConfig's configuration
+	"internal/storage/database.go":          3, // opens postgresconn.ResolveConfig's configuration: requests, diagnostics, trigram setup
 	"internal/testsupport/pgtest/pgtest.go": 1, // the test harness's administrator connection
 }
 
