@@ -188,52 +188,25 @@ func (service *DeliveryService) vodEligible(session storage.PlaybackSession, inp
 }
 
 // vodPlanFor is an eligible session's layout: the 2 s grid for a transcode,
-// the source's keyframes for copied video (false while they are unknown). A
-// copied stream looks its index up even with copied audio, so a background
-// read serves the sessions after.
+// the source's keyframes for copied video (false while they are unknown).
+// Copied video is eligible only when its audio converts anyway, so a copied-
+// audio session never reads an index it could not use.
 func (service *DeliveryService) vodPlanFor(ctx context.Context, session storage.PlaybackSession,
 	input string) (vodPlan, bool) {
+	if !service.vodEligible(session, input) {
+		return vodPlan{}, false
+	}
 	plan := playbackStreamPlan(session)
-	if !copiesVideo(plan) || !service.config.VOD || session.Purpose == storage.PlaybackPurposeDownload ||
-		vodUnseekable[strings.ToLower(filepath.Ext(input))] {
-		if !service.vodEligible(session, input) {
-			return vodPlan{}, false
-		}
+	if !copiesVideo(plan) {
 		return vodGridPlan(plan.ExpectedDurationMS), true
 	}
 	entry := service.sourceKeyframes(ctx, input, true)
-	if entry == nil || !service.vodEligible(session, input) {
+	if entry == nil {
 		return vodPlan{}, false
 	}
 	layout, ok := vodKeyframePlan(entry.keyframes, plan.ExpectedDurationMS)
 	layout.index = entry
 	return layout, ok
-}
-
-// CopyKeyframeIndex reports whether a copied-video session of durationMS
-// from locations will be on demand: its index is known now (cached, or read
-// from an MP4 moov), so its planner converts copied audio.
-func (service *DeliveryService) CopyKeyframeIndex(ctx context.Context, locations []storage.PlaybackLocation,
-	durationMS int64) bool {
-	if !service.config.VOD {
-		return false
-	}
-	for _, location := range locations {
-		input, err := securePlaybackInput(location)
-		if err != nil {
-			continue
-		}
-		if vodUnseekable[strings.ToLower(filepath.Ext(input))] {
-			return false
-		}
-		entry := service.sourceKeyframes(ctx, input, false)
-		if entry == nil {
-			return false
-		}
-		_, ok := vodKeyframePlan(entry.keyframes, durationMS)
-		return ok
-	}
-	return false
 }
 
 func vodSegmentName(index int) string { return fmt.Sprintf("segment-%06d.m4s", index) }

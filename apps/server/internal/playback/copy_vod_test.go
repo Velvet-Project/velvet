@@ -390,55 +390,66 @@ func TestIndexMismatchFallsBackToEvent(t *testing.T) {
 	}
 }
 
-// TestCopyPlanConvertsAudioOnlyForAnIndexedSource: with on-demand delivery a
-// copied-video session converts copied audio only when its index is known;
-// otherwise its plan is the one without on-demand delivery.
-func TestCopyPlanConvertsAudioOnlyForAnIndexedSource(t *testing.T) {
-	resolve := func(vod, indexed bool) (Plan, storage.CreatePlaybackSessionParams, *indexDelivery) {
+// TestCopyKeepsPlayableAudioOnEvent: a copied-video session keeps audio the
+// client plays and stays EVENT without reading an index; audio the client
+// cannot play converts anyway, and that session is on demand.
+func TestCopyKeepsPlayableAudioOnEvent(t *testing.T) {
+	t.Parallel()
+	ffmpeg, err := exec.LookPath("ffmpeg")
+	if err != nil {
+		t.Skip("ffmpeg unavailable")
+	}
+	input := filepath.Join(t.TempDir(), "fixture.mp4")
+	if output, err := exec.Command(ffmpeg, "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=160x90:rate=25",
+		"-t", "12", "-c:v", "libx264", "-g", "50", "-keyint_min", "50", "-sc_threshold", "0", "-pix_fmt", "yuv420p",
+		input).CombinedOutput(); err != nil {
+		t.Fatalf("create fixture: %v %s", err, output)
+	}
+	resolve := func(audioCodec string) (Plan, storage.PlaybackSession) {
 		t.Helper()
-		graph := startOffsetGraph("h264", 3_600_000)
-		graph.Editions[0].Presentations[0].Renditions[0].Rendition.Container = "mov,mp4,m4a,3gp,3g2,mj2"
-		catalog := &locatingCatalog{audioCatalog: audioCatalog{countingCatalog: &countingCatalog{graph: graph},
-			audio: []storage.AudioStream{{Codec: "aac", Channels: 2, ChannelLayout: "stereo"}}, known: true}}
-		delivery := &indexDelivery{indexed: indexed}
+		graph := startOffsetGraph("h264", 12_000)
+		rendition := &graph.Editions[0].Presentations[0].Renditions[0].Rendition
+		rendition.Container, rendition.AudioCodec = "mov,mp4,m4a,3gp,3g2,mj2", audioCodec
+		catalog := audioCatalog{countingCatalog: &countingCatalog{graph: graph},
+			audio: []storage.AudioStream{{Codec: audioCodec, Channels: 6, ChannelLayout: "5.1(side)"}}, known: true}
 		service := New(catalog, playbackCapabilitySourceStub{})
-		service.SetDelivery(delivery)
-		service.SetVOD(vod)
+		service.SetDelivery(&deliveryStarterStub{})
+		service.SetVOD(true)
 		plan, err := service.Resolve(context.Background(), "scene-1", Request{
 			Capabilities: ClientCapabilities{Containers: []string{"mp4"}, VideoCodecs: []string{"h264"},
-				AudioCodecs: []string{"aac"}, Projections: []string{"rectilinear"}, StereoLayouts: []string{"mono"},
-				MaxWidth: 1920, MaxHeight: 1080, MaxBitrate: 20_000_000, AllowRemux: true, AllowTranscode: true}})
+				AudioCodecs: []string{"aac", "ac3", "eac3", "opus"}, Projections: []string{"rectilinear"},
+				StereoLayouts: []string{"mono"}, MaxWidth: 1920, MaxHeight: 1080, MaxBitrate: 20_000_000,
+				AllowRemux: true, AllowTranscode: true}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		return plan, catalog.created, delivery
+		return plan, storage.PlaybackSession{ID: "session-" + audioCodec, StreamPlanJSON: catalog.created.StreamPlanJSON}
 	}
-	plain, plainSession, _ := resolve(false, false)
-	plan, session, delivery := resolve(true, false)
-	if delivery.asked != 1 || session.StreamPlanJSON != plainSession.StreamPlanJSON ||
-		!slices.Equal(plan.ReasonCodes, plain.ReasonCodes) {
-		t.Fatalf("an unindexed copy changed its plan (%d lookups): %s %v", delivery.asked, session.StreamPlanJSON,
-			plan.ReasonCodes)
+	for _, codec := range []string{"ac3", "eac3", "opus"} {
+		plan, session := resolve(codec)
+		streams := playbackStreamPlan(session)
+		if !copiesVideo(streams) || streams.Audio.Action != transcode.ActionCopy || streams.Audio.OutputCodec != codec ||
+			slices.Contains(plan.ReasonCodes, ReasonOffsetAudioConversion) {
+			t.Fatalf("%s: playable audio did not stay copied: %s %v", codec, session.StreamPlanJSON, plan.ReasonCodes)
+		}
+		delivery := &DeliveryService{config: DeliveryConfig{VOD: true, FFmpegPath: ffmpeg}}
+		if _, ok := delivery.vodPlanFor(context.Background(), session, input); ok {
+			t.Fatalf("%s: copied audio was on demand", codec)
+		}
+		if len(delivery.keyframes.entries) != 0 {
+			t.Fatalf("%s: a copied-audio session read the index", codec)
+		}
 	}
-	plan, session, _ = resolve(true, true)
-	var streams transcode.Plan
-	if err := json.Unmarshal([]byte(session.StreamPlanJSON), &streams); err != nil ||
-		streams.Video.Action != transcode.ActionCopy || streams.Audio.Action != transcode.ActionTranscode ||
-		!slices.Contains(plan.ReasonCodes, ReasonOffsetAudioConversion) {
-		t.Fatalf("an indexed copy kept its audio: %s %v", session.StreamPlanJSON, plan.ReasonCodes)
+	plan, session := resolve("dts")
+	streams := playbackStreamPlan(session)
+	if !copiesVideo(streams) || streams.Audio.Action != transcode.ActionTranscode || streams.Audio.OutputCodec != "aac" ||
+		!slices.Contains(plan.ReasonCodes, transcode.ReasonAudioConversionRequired) {
+		t.Fatalf("unplayable audio did not convert: %s %v", session.StreamPlanJSON, plan.ReasonCodes)
 	}
-}
-
-// indexDelivery answers copy index lookups with indexed.
-type indexDelivery struct {
-	deliveryStarterStub
-	indexed bool
-	asked   int
-}
-
-func (d *indexDelivery) CopyKeyframeIndex(context.Context, []storage.PlaybackLocation, int64) bool {
-	d.asked++
-	return d.indexed
+	delivery := &DeliveryService{config: DeliveryConfig{VOD: true, FFmpegPath: ffmpeg}}
+	if layout, ok := delivery.vodPlanFor(context.Background(), session, input); !ok || len(layout.durations) == 0 {
+		t.Fatal("converted audio with copied video was not on demand")
+	}
 }
 
 // TestCopyVODStartsAtZeroWithAVideoLeadIn: a source whose video starts a
