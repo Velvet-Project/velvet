@@ -113,6 +113,7 @@ func loadQueryPlanFixture(t *testing.T, ctx context.Context, database *Database,
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
+	rebuildSearchDocuments(t, ctx, database)
 	if _, err := database.sql.ExecContext(ctx, `ANALYZE`); err != nil {
 		t.Fatal(err)
 	}

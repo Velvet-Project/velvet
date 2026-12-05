@@ -907,3 +907,10 @@ func HoldTableForTest(database *Database, table string, hold time.Duration) (<-c
 	}()
 	return released, nil
 }
+
+// WaitForSearchMatchingForTest waits until the background trigram preparation ends.
+func WaitForSearchMatchingForTest(database *Database) {
+	if database.searchMatchingPrepared != nil {
+		<-database.searchMatchingPrepared
+	}
+}

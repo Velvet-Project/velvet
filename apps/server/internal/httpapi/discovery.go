@@ -14,6 +14,10 @@ type discoveryCursor struct {
 	SortValue string                `json:"sortValue"`
 	Kind      storage.DiscoveryKind `json:"kind"`
 	ID        string                `json:"id"`
+	// Score is set on a relevance page's cursor.
+	Score *int64 `json:"score,omitempty"`
+	// Corrections are the first page's corrections for mistyped words, kept for every later page.
+	Corrections map[string][]storage.DiscoveryCorrection `json:"corrections,omitempty"`
 }
 
 type discoveryResultResponse struct {
@@ -81,6 +85,27 @@ func (handler *Handler) searchCatalog(response http.ResponseWriter, request *htt
 		Query:    request.URL.Query().Get("q"), QueryMode: request.URL.Query().Get("qMode"),
 		DescriptionState: request.URL.Query().Get("description"), ParentID: request.URL.Query().Get("parentId"),
 		Kinds: kinds, Sort: request.URL.Query().Get("sort"), Direction: request.URL.Query().Get("direction"), Limit: limit}
+	values := request.URL.Query()
+	if encoded := strings.TrimSpace(values.Get("perKindLimit")); encoded != "" {
+		if params.PerKindLimit, err = strconv.Atoi(encoded); err != nil || params.PerKindLimit < 1 || params.PerKindLimit > 50 {
+			writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The discovery filters are not valid.")
+			return
+		}
+	}
+	if params.Category, ok = parseContentCategory(response, request, values, "The discovery filters are not valid."); !ok {
+		return
+	}
+	// The published bounds answer 400 here, before storage.
+	for name, bound := range map[string]int{"excludeSceneId": 200, "excludePerformerId": 50, "excludeStudioId": 50,
+		"excludeTagId": 50} {
+		if len(values[name]) > bound {
+			writeAPIError(response, request, http.StatusBadRequest, "invalid_request",
+				"The discovery filters are not valid: "+name+" takes at most "+strconv.Itoa(bound)+" values.")
+			return
+		}
+	}
+	params.ExcludeSceneIDs, params.ExcludePerformerIDs = lowerIDs(values["excludeSceneId"]), lowerIDs(values["excludePerformerId"])
+	params.ExcludeStudioIDs, params.ExcludeTagIDs = lowerIDs(values["excludeStudioId"]), lowerIDs(values["excludeTagId"])
 	if encoded := strings.TrimSpace(request.URL.Query().Get("includeDescendants")); encoded != "" {
 		params.IncludeDescendants, err = strconv.ParseBool(encoded)
 		if err != nil {
@@ -90,12 +115,18 @@ func (handler *Handler) searchCatalog(response http.ResponseWriter, request *htt
 	}
 	if encoded := strings.TrimSpace(request.URL.Query().Get("cursor")); encoded != "" {
 		var cursor discoveryCursor
-		if err := decodeCursor(encoded, &cursor); err != nil || cursor.SortValue == "" || cursor.Kind == "" || cursor.ID == "" {
+		// A relevance cursor carries a score; its sort value may be empty.
+		if err := decodeCursor(encoded, &cursor); err != nil || (cursor.SortValue == "" && cursor.Score == nil) ||
+			cursor.Kind == "" || cursor.ID == "" || (cursor.Score != nil) != discoveryRelevance(params) {
 			writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The pagination parameters are not valid.")
 			return
 		}
 		params.HasCursor = true
 		params.AfterValue, params.AfterKind, params.AfterID = cursor.SortValue, cursor.Kind, cursor.ID
+		if cursor.Score != nil {
+			params.AfterScore = *cursor.Score
+		}
+		params.Corrections = cursor.Corrections
 	}
 	page, err := handler.catalogDiscovery.SearchCatalog(request.Context(), params)
 	if err != nil {
@@ -137,10 +168,30 @@ func (handler *Handler) searchCatalog(response http.ResponseWriter, request *htt
 	var nextCursor *string
 	if page.HasMore && len(page.Items) != 0 {
 		last := page.Items[len(page.Items)-1]
-		encoded := encodeCursor(discoveryCursor{SortValue: last.SortValue, Kind: last.Kind, ID: last.ID})
+		cursor := discoveryCursor{SortValue: last.SortValue, Kind: last.Kind, ID: last.ID, Corrections: page.Corrections}
+		if discoveryRelevance(params) {
+			cursor.Score = &last.Score
+		}
+		encoded := encodeCursor(cursor)
 		nextCursor = &encoded
 	}
 	writeJSON(response, http.StatusOK, map[string]any{"items": items, "counts": counts, "nextCursor": nextCursor})
+}
+
+// lowerIDs writes UUIDs in lower case, as Core stores them; some clients send them upper case.
+func lowerIDs(ids []string) []string {
+	lowered := make([]string, len(ids))
+	for index, id := range ids {
+		lowered[index] = strings.ToLower(id)
+	}
+	return lowered
+}
+
+// discoveryRelevance reports whether a search reads best match first: asked for, or by default
+// with a query.
+func discoveryRelevance(params storage.SearchCatalogParams) bool {
+	sort := strings.TrimSpace(params.Sort)
+	return sort == storage.DiscoverySortRelevance || (sort == "" && strings.TrimSpace(params.Query) != "")
 }
 
 // discoveryImagesAllowed resolves the effective client policy once per page,

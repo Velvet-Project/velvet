@@ -6,23 +6,35 @@ are escaped rather than interpreted as SQL wildcards.
 
 | Kind | Searchable fields | Access |
 | --- | --- | --- |
-| scene | canonical title | user |
+| scene | title, performer names and aliases, studio, tags, studio code, file name | user |
 | image | title, description, portable identity key | user |
 | gallery | name, description, portable identity key | user |
-| performer, studio, tag, group | name, description | user |
+| performer, studio, tag, group | name, aliases, description | user |
 | marker | marker title, owning scene title | user |
 | file | relative path, source name | administrator |
 | folder | folder-gallery name, relative directory, source name | administrator |
 
-`qMode` provides literal `contains`, `prefix`, and `equals` matching. `description` distinguishes
+In `contains` mode (the default), case and accents are ignored and each word may match a different
+field. Scenes and entities read search documents that triggers keep current on every write, merge,
+and rename. Words of one or two letters match at a word start. With PostgreSQL's `pg_trgm`, which a
+database owner can install (Core tries at startup), a word of four or more letters that no known
+word starts with also matches its closest known words, below exact matches. Without `pg_trgm`, the
+server logs why once and matching stays substring-only.
+
+`qMode` `prefix` and `equals` keep the literal per-column matching. `description` distinguishes
 `any`, `present`, and `missing`; kinds without descriptions are always missing. `parentId` restricts
 performer, studio, tag, or group results to one hierarchy node, and `includeDescendants=true`
 expands that node recursively. Mixed physical and logical queries are never available to ordinary
 users.
 
-Results sort by normalized name, creation time, or update time in ascending or descending order.
-The opaque cursor carries that selected sort value plus kind and Velvet ID, so equal values remain
-deterministic. Counts describe the full filtered result set, not only the current page.
+With a query, results sort by `relevance` unless another sort is asked for: an exact field match,
+then a prefix, a word start, a substring, and a corrected word, with the title, performers, and
+code weighted above the studio, tags, and file name. Otherwise they sort by normalized name,
+creation time, or update time. The opaque cursor carries the sort value (and score) plus kind and
+Velvet ID, so equal values remain deterministic. Counts describe the full filtered result set;
+under relevance they come from the same statement as the page. `perKindLimit` keeps each kind's
+best few, for a typeahead. `category` and the `exclude*` lists apply a viewer's content category
+and blocked scenes, performers, studios, and tags as the scene list does.
 
 Each result also carries optional card fields, read the way the scene and entity lists read the same
 row, so a client can draw a result without one request per hit:

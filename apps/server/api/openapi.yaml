@@ -2940,7 +2940,9 @@ paths:
         - $ref: '#/components/parameters/Limit'
         - name: q
           in: query
-          description: Case-insensitive canonical title substring.
+          description: >-
+            Every word, ignoring case and accents, appears in the scene's title, performer names or
+            aliases, studio, tags, studio code, or file name; each word may match a different field.
           schema:
             type: string
             maxLength: 500
@@ -3127,11 +3129,15 @@ paths:
         - name: q
           in: query
           description: >-
-            Literal search text. Fields by kind: scene title; image title, description, and portable
-            identity key; gallery name, description, and portable identity key; performer, studio,
-            tag, and group name and description; marker title and owning scene title; administrator-only
+            Literal search text. Fields by kind: scene title, performer names and aliases, studio,
+            tags, studio code, and file name; image title, description, and portable identity key;
+            gallery name, description, and portable identity key; performer, studio, tag, and group
+            name, aliases, and description; marker title and owning scene title; administrator-only
             file relative path and source name; administrator-only folder name, relative directory,
-            and source name. Percent, underscore, and exclamation characters are treated literally.
+            and source name. In contains mode, case and accents are ignored, each word may match a
+            different field, and, when the server has trigram support, a scene, performer, studio,
+            tag, or group also matches a word of four or more characters with a small typo. Percent,
+            underscore, and exclamation characters are treated literally.
           schema: { type: string, maxLength: 500 }
         - name: targetId
           in: query
@@ -3165,13 +3171,55 @@ paths:
           explode: true
         - name: sort
           in: query
+          description: >-
+            relevance orders best match first: an exact field match, then a prefix, a word start, a
+            substring, and a near match, with the title, performers, and code weighted above the
+            studio, tags, and file name. It is the default when q is given and needs q; name is the
+            default otherwise. Under relevance, direction is ignored.
           schema:
             type: string
-            enum: [name, created_at, updated_at]
-            x-enum-varnames: [NAME, CREATED_AT, UPDATED_AT]
+            enum: [name, created_at, updated_at, relevance]
+            x-enum-varnames: [NAME, CREATED_AT, UPDATED_AT, RELEVANCE]
         - name: direction
           in: query
           schema: { type: string, enum: [asc, desc], default: asc }
+        - name: perKindLimit
+          in: query
+          description: >-
+            With sort relevance, keep at most this many results of each kind, each kind's best, so one
+            kind cannot crowd out the others (a typeahead). limit still bounds the page, and the answer
+            has no nextCursor. Another sort, or a cursor, answers 400.
+          schema: { type: integer, minimum: 1, maximum: 50 }
+        - name: category
+          in: query
+          description: >-
+            Content category, as the scene list applies it: scenes the category lists, and the
+            performers and studios with such a scene. Other kinds are unaffected. Omit for all.
+          schema: { $ref: '#/components/schemas/ContentCategory' }
+        - name: excludeSceneId
+          in: query
+          style: form
+          explode: true
+          description: Leave out these scenes (a viewer's blocked scenes).
+          schema: { type: array, maxItems: 200, items: { type: string, format: uuid } }
+        - name: excludePerformerId
+          in: query
+          style: form
+          explode: true
+          description: Leave out these performers and the scenes they appear in.
+          schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+        - name: excludeStudioId
+          in: query
+          style: form
+          explode: true
+          description: Leave out these studios and their scenes.
+          schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+        - name: excludeTagId
+          in: query
+          style: form
+          explode: true
+          description: Leave out these tags and the scenes that carry them.
+          schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
       responses:
         '200':
           description: Search results, per-kind totals, and an opaque continuation cursor.

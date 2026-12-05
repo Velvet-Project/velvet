@@ -1,0 +1,448 @@
+package storage
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/Velvet-Project/velvet-server/internal/contentcategory"
+)
+
+// discoveryMatch is how a catalog search matches and scores its query.
+type discoveryMatch struct {
+	query string
+	// folded matches contains-mode queries word by word against the search documents
+	// (search_documents.go); otherwise each kind matches its columns by LIKE in the query mode.
+	folded bool
+	phrase string
+	words  []discoveryWord
+	// score computes the relevance score; other sorts read 0.
+	score bool
+	// pattern is the LIKE pattern for the columns kinds without a document match.
+	pattern string
+	// aliasPattern is the alias match key pattern, when entity aliases are searched by LIKE.
+	aliasPattern string
+}
+
+// discoveryWord is one folded query word and, when no known word starts with it, the known words
+// it is likely a mistyping of.
+type discoveryWord struct {
+	text        string
+	corrections []DiscoveryCorrection
+}
+
+// DiscoveryCorrection is a known word a query word is likely a mistyping of.
+type DiscoveryCorrection struct {
+	Word string `json:"word"`
+	// Percent is what a correction's match counts for: its similarity, at most
+	// discoveryCorrectionWeight percent of an exact word's.
+	Percent int `json:"percent"`
+}
+
+const (
+	// discoveryFuzzyMinimum is the fewest runes a word needs to be corrected: shorter words share
+	// too few trigrams for a near match to mean anything.
+	discoveryFuzzyMinimum = 4
+	// discoveryWordStartMaximum is the most runes a word matched only at a word start has: one or
+	// two letters inside words match nearly everything.
+	discoveryWordStartMaximum = 2
+	// discoveryMaxWordRunes bounds each query word.
+	discoveryMaxWordRunes = 64
+	// discoveryCorrections bounds the corrections of one word, and discoveryCorrectionSimilarity is
+	// the least trigram similarity of one.
+	discoveryCorrections          = 3
+	discoveryCorrectionSimilarity = 0.35
+	discoveryCorrectionWeight     = 60
+)
+
+// discoveryMatchFor folds a contains-mode query in the database, so it folds as the documents did,
+// and looks up corrections for its words that no known word starts with.
+func (database *Database) discoveryMatchFor(ctx context.Context, params SearchCatalogParams, relevance bool) (discoveryMatch, error) {
+	match := discoveryMatch{query: params.Query, score: relevance}
+	if params.Query == "" {
+		return match, nil
+	}
+	escape := strings.NewReplacer("!", "!!", "%", "!%", "_", "!_")
+	literal := escape.Replace(strings.ToLower(params.Query))
+	match.pattern = literal
+	switch params.QueryMode {
+	case "contains":
+		match.pattern = "%" + literal + "%"
+	case "prefix":
+		match.pattern += "%"
+	}
+	if params.QueryMode == "contains" {
+		if err := database.sql.QueryRowContext(ctx, `SELECT COALESCE(velvet_search_fold($1), '')`, params.Query).
+			Scan(&match.phrase); err != nil {
+			return discoveryMatch{}, fmt.Errorf("fold catalog search query: %w", err)
+		}
+		match.words = foldedWords(match.phrase)
+		// A query of only punctuation folds to nothing; it matches as literal text.
+		match.folded = len(match.words) > 0
+		switch {
+		case params.HasCursor:
+			// A later page keeps the first page's corrections, so its matches and scores do not
+			// move when the known words change in between.
+			for index := range match.words {
+				match.words[index].corrections = params.Corrections[match.words[index].text]
+			}
+		case match.folded && database.searchTrigram.Load():
+			if err := database.correctDiscoveryWords(ctx, match.words); err != nil {
+				return discoveryMatch{}, err
+			}
+		}
+	} else {
+		match.phrase = searchFold(params.Query)
+	}
+	if !match.folded && searchesAliases(params.Query) {
+		aliasLiteral := escape.Replace(searchMatchKey(params.Query))
+		match.aliasPattern = aliasLiteral
+		switch params.QueryMode {
+		case "contains":
+			match.aliasPattern = "%" + aliasLiteral + "%"
+		case "prefix":
+			match.aliasPattern += "%"
+		}
+	}
+	return match, nil
+}
+
+// correctDiscoveryWords finds, for each word of discoveryFuzzyMinimum runes or more that no known
+// word starts with (a word still being typed has none), the known words most like it.
+func (database *Database) correctDiscoveryWords(ctx context.Context, words []discoveryWord) error {
+	candidates := []string{}
+	for _, word := range words {
+		if utf8.RuneCountInString(word.text) >= discoveryFuzzyMinimum {
+			candidates = append(candidates, word.text)
+		}
+	}
+	if len(candidates) == 0 {
+		return nil
+	}
+	rows, err := database.sql.QueryContext(ctx, `SELECT term.word, correction.Word, correction.similarity
+		FROM unnest($1::text[]) term(word)
+		CROSS JOIN LATERAL (SELECT known.word, similarity(known.word, term.word) AS similarity FROM search_words known
+			WHERE known.word % term.word AND similarity(known.word, term.word) >= $2
+				AND NOT EXISTS (SELECT 1 FROM search_words prefix WHERE prefix.word LIKE term.word || '%')
+			ORDER BY 2 DESC, 1 LIMIT $3) correction`, candidates, discoveryCorrectionSimilarity, discoveryCorrections)
+	if err != nil {
+		return fmt.Errorf("correct catalog search words: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var word, correction string
+		var similarity float64
+		if err := rows.Scan(&word, &correction, &similarity); err != nil {
+			return fmt.Errorf("scan catalog search correction: %w", err)
+		}
+		for index := range words {
+			if words[index].text == word {
+				words[index].corrections = append(words[index].corrections, DiscoveryCorrection{Word: correction,
+					Percent: max(1, int(similarity*discoveryCorrectionWeight))})
+			}
+		}
+	}
+	return rows.Err()
+}
+
+// corrections are the corrections the match used, by word, for a cursor to carry.
+func (match discoveryMatch) corrections() map[string][]DiscoveryCorrection {
+	corrections := map[string][]DiscoveryCorrection{}
+	for _, word := range match.words {
+		if len(word.corrections) > 0 {
+			corrections[word.text] = word.corrections
+		}
+	}
+	return corrections
+}
+
+// foldedWords are the distinct words of a folded text, at most discoveryMaxWords.
+func foldedWords(folded string) []discoveryWord {
+	words := []discoveryWord{}
+	seen := map[string]bool{}
+	for _, word := range strings.Fields(folded) {
+		if utf8.RuneCountInString(word) > discoveryMaxWordRunes {
+			word = string([]rune(word)[:discoveryMaxWordRunes])
+		}
+		if !seen[word] && len(words) < discoveryMaxWords {
+			seen[word] = true
+			words = append(words, discoveryWord{text: word})
+		}
+	}
+	return words
+}
+
+// wordsSQL requires every query word, or one of its corrections, in a document column. A word of
+// one or two letters matches only at a word start. Every pattern can use the trigram index.
+func (match discoveryMatch) wordsSQL(column string) (string, []any) {
+	parts := make([]string, 0, len(match.words))
+	args := []any{}
+	for _, word := range match.words {
+		alternatives := []string{}
+		if utf8.RuneCountInString(word.text) <= discoveryWordStartMaximum {
+			alternatives = append(alternatives, column+` LIKE ?`, column+` LIKE ?`)
+			args = append(args, word.text+"%", "% "+word.text+"%")
+		} else {
+			alternatives = append(alternatives, column+` LIKE ?`)
+			args = append(args, "%"+word.text+"%")
+		}
+		for _, correction := range word.corrections {
+			alternatives = append(alternatives, column+` LIKE ?`)
+			args = append(args, "%"+correction.Word+"%")
+		}
+		parts = append(parts, `(`+strings.Join(alternatives, " OR ")+`)`)
+	}
+	return `(` + strings.Join(parts, " AND ") + `)`, args
+}
+
+// likeSQL matches any of the columns by the LIKE pattern, lower case.
+func (match discoveryMatch) likeSQL(columns ...string) (string, []any) {
+	parts := make([]string, 0, len(columns))
+	args := make([]any, 0, len(columns))
+	for _, column := range columns {
+		parts = append(parts, `LOWER(`+column+`) LIKE ? ESCAPE '!'`)
+		args = append(args, match.pattern)
+	}
+	return `(` + strings.Join(parts, " OR ") + `)`, args
+}
+
+// weightedField is a folded document column and its weight in percent.
+type weightedField struct {
+	column string
+	weight int
+}
+
+// scoreSQL is the relevance score of a document row: for each word, its best tier in any field by
+// that field's weight (a correction's by its share); plus, for a query of several words, twice the
+// whole query's best weighted tier, so a phrase outranks its words found apart. The expression is
+// written out per word, not as a subquery each row would run.
+func (match discoveryMatch) scoreSQL(fields []weightedField) (string, []any) {
+	if !match.score {
+		return `0::bigint`, nil
+	}
+	args := []any{}
+	tiers := func(term string) string {
+		parts := make([]string, 0, len(fields))
+		for _, field := range fields {
+			parts = append(parts, fmt.Sprintf(`velvet_search_tier(%s,?::text)*%d`, field.column, field.weight))
+			args = append(args, term)
+		}
+		return `GREATEST(` + strings.Join(parts, ",") + `)`
+	}
+	scores := []string{}
+	for _, word := range match.words {
+		options := []string{tiers(word.text)}
+		for _, correction := range word.corrections {
+			options = append(options, tiers(correction.Word)+fmt.Sprintf(`*%d/100`, correction.Percent))
+		}
+		if len(options) == 1 {
+			scores = append(scores, options[0]+`/100`)
+		} else {
+			scores = append(scores, `GREATEST(`+strings.Join(options, ",")+`)/100`)
+		}
+	}
+	if len(match.words) > 1 {
+		scores = append(scores, `2*`+tiers(match.phrase)+`/100`)
+	}
+	return `(` + strings.Join(scores, "+") + `)::bigint`, args
+}
+
+// titleScoreSQL scores a kind without a document by its title's tier alone.
+func (match discoveryMatch) titleScoreSQL(title string) (string, []any) {
+	if !match.score {
+		return `0::bigint`, nil
+	}
+	// A document scores each word and then the phrase twice; a title tier scales to that range.
+	scale := max(1, len(match.words))
+	if len(match.words) > 1 {
+		scale += 2
+	}
+	return `(velvet_search_tier(velvet_search_fold(` + title + `),?::text)*` + fmt.Sprint(scale) + `)::bigint`,
+		[]any{match.phrase}
+}
+
+var (
+	sceneSearchFields = []weightedField{{"document.title", 100}, {"document.people", 95}, {"document.code", 90},
+		{"document.studio", 70}, {"document.tags", 50}, {"document.files", 40}}
+	entitySearchFields = []weightedField{{"names.name", 100}, {"names.aliases", 90}}
+)
+
+// discoveryEntityDescriptionScore is what a description match alone scores: below any name match.
+const discoveryEntityDescriptionScore = 10
+
+// sceneFilterSQL applies the scene lists' content category and the viewer's exclusions to the
+// scenes aliased scene.
+func sceneFilterSQL(params SearchCatalogParams, scene string) (string, []any) {
+	condition := sceneContentCategorySQL(params.Category, scene)
+	args := []any{}
+	if len(params.ExcludeSceneIDs) > 0 {
+		condition += ` AND ` + scene + `.id NOT IN (` + placeholderList(len(params.ExcludeSceneIDs)) + `)`
+		for _, id := range params.ExcludeSceneIDs {
+			args = append(args, id)
+		}
+	}
+	entities := append(append(append([]string{}, params.ExcludePerformerIDs...), params.ExcludeStudioIDs...),
+		params.ExcludeTagIDs...)
+	if len(entities) > 0 {
+		condition += ` AND NOT EXISTS (SELECT 1 FROM scene_entity_relationships excluded
+			WHERE excluded.scene_id=` + scene + `.id AND excluded.entity_id IN (` + placeholderList(len(entities)) + `))`
+		for _, id := range entities {
+			args = append(args, id)
+		}
+	}
+	return condition, args
+}
+
+// entityFilterSQL applies the category to performers and studios, and leaves out excluded entities.
+func entityFilterSQL(params SearchCatalogParams, kind DiscoveryKind, entity string) (string, []any) {
+	condition, args := "", []any{}
+	if params.Category != contentcategory.All && (kind == DiscoveryPerformer || kind == DiscoveryStudio) {
+		condition, args = entityChoiceSQL(params.Category, "", entity)
+	}
+	excluded := map[DiscoveryKind][]string{DiscoveryPerformer: params.ExcludePerformerIDs,
+		DiscoveryStudio: params.ExcludeStudioIDs, DiscoveryTag: params.ExcludeTagIDs}[kind]
+	if len(excluded) > 0 {
+		condition += ` AND ` + entity + `.id NOT IN (` + placeholderList(len(excluded)) + `)`
+		for _, id := range excluded {
+			args = append(args, id)
+		}
+	}
+	return condition, args
+}
+
+// discoveryUnion selects every requested kind's matches with the columns kind, id, title, subtitle,
+// created_at, updated_at, sort_name, description_present and score.
+func discoveryUnion(params SearchCatalogParams, match discoveryMatch) (string, []any) {
+	selected := make(map[DiscoveryKind]bool, len(params.Kinds))
+	for _, kind := range params.Kinds {
+		selected[kind] = true
+	}
+	parts := make([]string, 0, len(params.Kinds))
+	args := make([]any, 0, len(params.Kinds)*4)
+	// add appends a kind's statement: its select list (with a score expression and its arguments
+	// first), then its source and conditions.
+	add := func(kind DiscoveryKind, columns string, scoreSQL string, scoreArgs []any, source string, values ...any) {
+		if !selected[kind] {
+			return
+		}
+		parts = append(parts, `SELECT `+columns+`,`+scoreSQL+` AS score `+source)
+		args = append(append(args, scoreArgs...), values...)
+	}
+	// like adds a kind's LIKE condition when there is a query.
+	like := func(source string, values []any, columns ...string) (string, []any) {
+		if match.query == "" {
+			return source, values
+		}
+		condition, conditionArgs := match.likeSQL(columns...)
+		return source + ` AND ` + condition, append(values, conditionArgs...)
+	}
+
+	// Scenes.
+	sceneColumns := `'scene' AS kind,scene.id,scene.title,'' AS subtitle,scene.created_at,scene.updated_at,
+		LOWER(scene.title) AS sort_name,false AS description_present`
+	sceneFilter, sceneFilterArgs := sceneFilterSQL(params, "scene")
+	sceneMerged := ` AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)`
+	if match.folded {
+		score, scoreArgs := match.scoreSQL(sceneSearchFields)
+		condition, conditionArgs := match.wordsSQL("document.document")
+		add(DiscoveryScene, sceneColumns, score, scoreArgs, `FROM scene_search_documents document
+			JOIN scenes scene ON scene.id=document.scene_id WHERE document.library_id=? AND scene.library_id=?`+
+			sceneMerged+` AND `+condition+sceneFilter,
+			append(append([]any{params.LibraryID, params.LibraryID}, conditionArgs...), sceneFilterArgs...)...)
+	} else {
+		score, scoreArgs := match.titleScoreSQL("scene.title")
+		source, values := like(`FROM scenes scene WHERE scene.library_id=?`+sceneMerged, []any{params.LibraryID}, "scene.title")
+		add(DiscoveryScene, sceneColumns, score, scoreArgs, source+sceneFilter, append(values, sceneFilterArgs...)...)
+	}
+
+	// Images and galleries match their title, description and identity key as written.
+	score, scoreArgs := match.titleScoreSQL("ci.title")
+	source, values := like(visibleCatalogImages, []any{params.LibraryID}, "ci.title", "ci.description", "ci.identity_key")
+	add(DiscoveryImage, `'image' AS kind,ci.id,ci.title,ci.description AS subtitle,ci.created_at,ci.updated_at,
+		LOWER(ci.title) AS sort_name,(TRIM(ci.description)<>'') AS description_present`, score, scoreArgs, source, values...)
+	score, scoreArgs = match.titleScoreSQL("gallery.name")
+	source, values = like(`FROM catalog_galleries gallery WHERE gallery.library_id=? AND `+BrowsableGallerySQL,
+		[]any{params.LibraryID}, "gallery.name", "gallery.description", "gallery.identity_key")
+	add(DiscoveryGallery, `'gallery' AS kind,gallery.id,gallery.name AS title,gallery.description AS subtitle,
+		gallery.created_at,gallery.updated_at,LOWER(gallery.name) AS sort_name,
+		(TRIM(gallery.description)<>'') AS description_present`, score, scoreArgs, source, values...)
+
+	// Performers, studios, tags and groups.
+	for _, kind := range []DiscoveryKind{DiscoveryPerformer, DiscoveryStudio, DiscoveryTag, DiscoveryGroup} {
+		columns := `entity.kind,entity.id,entity.name AS title,entity.description AS subtitle,entity.created_at,
+			entity.updated_at,entity.name_key AS sort_name,(TRIM(entity.description)<>'') AS description_present`
+		statement := ` WHERE entity.library_id=? AND entity.kind=?`
+		values := []any{params.LibraryID, kind}
+		if params.ParentID != "" && params.IncludeDescendants {
+			statement += ` AND entity.id IN (WITH RECURSIVE entity_scope(id) AS (
+				SELECT id FROM catalog_entities WHERE library_id=? AND id=?
+				UNION ALL SELECT child.id FROM catalog_entities child
+				JOIN entity_scope parent ON child.parent_id=parent.id WHERE child.library_id=?
+			) SELECT id FROM entity_scope)`
+			values = append(values, params.LibraryID, params.ParentID, params.LibraryID)
+		} else if params.ParentID != "" {
+			statement += ` AND entity.id=?`
+			values = append(values, params.ParentID)
+		}
+		filter, filterArgs := entityFilterSQL(params, kind, "entity")
+		statement += filter
+		values = append(values, filterArgs...)
+		switch {
+		case match.folded:
+			// A name or alias holds every word, or the description holds the query as written.
+			score, scoreArgs := match.scoreSQL(entitySearchFields)
+			if match.score {
+				score = `(` + score + `+CASE WHEN LOWER(entity.description) LIKE ? ESCAPE '!' THEN ` +
+					fmt.Sprint(discoveryEntityDescriptionScore) + ` ELSE 0 END)`
+				scoreArgs = append(scoreArgs, match.pattern)
+			}
+			// Aliases are searched from aliasSearchMinimumLength characters, as in the directory.
+			document := "names.document"
+			if utf8.RuneCountInString(match.phrase) < aliasSearchMinimumLength {
+				document = "names.name"
+			}
+			condition, conditionArgs := match.wordsSQL(document)
+			add(kind, columns, score, scoreArgs, `FROM catalog_entities entity
+				JOIN entity_search_names names ON names.entity_id=entity.id`+statement+
+				` AND (`+condition+` OR LOWER(entity.description) LIKE ? ESCAPE '!')`,
+				append(append(values, conditionArgs...), match.pattern)...)
+		case match.query != "":
+			score, scoreArgs := match.titleScoreSQL("entity.name")
+			condition, conditionArgs := match.likeSQL("entity.name", "entity.description")
+			if match.aliasPattern != "" {
+				// A performer, studio, tag or group also matches by an alias, in the same mode, from
+				// aliasSearchMinimumLength characters.
+				condition = `(` + condition + ` OR entity.id IN (` + aliasMatchSQL + `))`
+				conditionArgs = append(conditionArgs, match.aliasPattern, match.aliasPattern)
+			}
+			add(kind, columns, score, scoreArgs, `FROM catalog_entities entity`+statement+` AND `+condition,
+				append(values, conditionArgs...)...)
+		default:
+			add(kind, columns, `0::bigint`, nil, `FROM catalog_entities entity`+statement, values...)
+		}
+	}
+
+	// Markers follow their scene's category and exclusions.
+	markerFilter, markerFilterArgs := sceneFilterSQL(params, "scene")
+	score, scoreArgs = match.titleScoreSQL("marker.title")
+	source, values = like(`FROM scene_markers marker JOIN scenes scene ON scene.id=marker.scene_id WHERE scene.library_id=?`+
+		markerFilter, append([]any{params.LibraryID}, markerFilterArgs...), "marker.title", "scene.title")
+	add(DiscoveryMarker, `'marker' AS kind,marker.id,marker.title,scene.title AS subtitle,marker.created_at,marker.updated_at,
+		LOWER(marker.title) AS sort_name,false AS description_present`, score, scoreArgs, source, values...)
+
+	// Files and folders (administrators only).
+	score, scoreArgs = match.titleScoreSQL("location.relative_path")
+	source, values = like(`FROM file_locations location JOIN library_sources source ON source.id=location.source_id
+		WHERE location.library_id=?`, []any{params.LibraryID}, "location.relative_path", "source.name")
+	add(DiscoveryFile, `'file' AS kind,location.id,location.relative_path AS title,source.name AS subtitle,
+		location.created_at,location.updated_at,LOWER(location.relative_path) AS sort_name,false AS description_present`,
+		score, scoreArgs, source, values...)
+	score, scoreArgs = match.titleScoreSQL("gallery.name")
+	source, values = like(`FROM catalog_galleries gallery JOIN scanner_folder_galleries folder ON folder.gallery_id=gallery.id
+		JOIN library_sources source ON source.id=folder.source_id WHERE gallery.library_id=?`, []any{params.LibraryID},
+		"gallery.name", "source.name", "folder.directory_path")
+	add(DiscoveryFolder, `'folder' AS kind,gallery.id,gallery.name AS title,source.name AS subtitle,gallery.created_at,
+		gallery.updated_at,LOWER(gallery.name) AS sort_name,false AS description_present`, score, scoreArgs, source, values...)
+	return strings.Join(parts, " UNION ALL "), args
+}

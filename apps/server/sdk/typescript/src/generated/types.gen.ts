@@ -13177,7 +13177,7 @@ export type ListCanonicalScenesData = {
          */
         limit?: number;
         /**
-         * Case-insensitive canonical title substring.
+         * Every word, ignoring case and accents, appears in the scene's title, performer names or aliases, studio, tags, studio code, or file name; each word may match a different field.
          */
         q?: string;
         /**
@@ -13360,7 +13360,7 @@ export type SearchCatalogData = {
         cursor?: string;
         limit?: number;
         /**
-         * Literal search text. Fields by kind: scene title; image title, description, and portable identity key; gallery name, description, and portable identity key; performer, studio, tag, and group name and description; marker title and owning scene title; administrator-only file relative path and source name; administrator-only folder name, relative directory, and source name. Percent, underscore, and exclamation characters are treated literally.
+         * Literal search text. Fields by kind: scene title, performer names and aliases, studio, tags, studio code, and file name; image title, description, and portable identity key; gallery name, description, and portable identity key; performer, studio, tag, and group name, aliases, and description; marker title and owning scene title; administrator-only file relative path and source name; administrator-only folder name, relative directory, and source name. In contains mode, case and accents are ignored, each word may match a different field, and, when the server has trigram support, a scene, performer, studio, tag, or group also matches a word of four or more characters with a small typo. Percent, underscore, and exclamation characters are treated literally.
          */
         q?: string;
         /**
@@ -13387,8 +13387,35 @@ export type SearchCatalogData = {
          * Repeat or comma-separate kinds. File and folder results require administrator access.
          */
         kind?: Array<DiscoveryKind>;
-        sort?: 'name' | 'created_at' | 'updated_at';
+        /**
+         * relevance orders best match first: an exact field match, then a prefix, a word start, a substring, and a near match, with the title, performers, and code weighted above the studio, tags, and file name. It is the default when q is given and needs q; name is the default otherwise. Under relevance, direction is ignored.
+         */
+        sort?: 'name' | 'created_at' | 'updated_at' | 'relevance';
         direction?: 'asc' | 'desc';
+        /**
+         * With sort relevance, keep at most this many results of each kind, each kind's best, so one kind cannot crowd out the others (a typeahead). limit still bounds the page, and the answer has no nextCursor. Another sort, or a cursor, answers 400.
+         */
+        perKindLimit?: number;
+        /**
+         * Content category, as the scene list applies it: scenes the category lists, and the performers and studios with such a scene. Other kinds are unaffected. Omit for all.
+         */
+        category?: ContentCategory;
+        /**
+         * Leave out these scenes (a viewer's blocked scenes).
+         */
+        excludeSceneId?: Array<string>;
+        /**
+         * Leave out these performers and the scenes they appear in.
+         */
+        excludePerformerId?: Array<string>;
+        /**
+         * Leave out these studios and their scenes.
+         */
+        excludeStudioId?: Array<string>;
+        /**
+         * Leave out these tags and the scenes that carry them.
+         */
+        excludeTagId?: Array<string>;
     };
     url: '/api/v1/libraries/{libraryId}/search';
 };

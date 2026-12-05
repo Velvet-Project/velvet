@@ -1,0 +1,358 @@
+package storage
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Velvet-Project/velvet-server/internal/contentcategory"
+)
+
+// searchInternalFixture writes rows directly, with the triggers on.
+type searchInternalFixture struct {
+	t        *testing.T
+	ctx      context.Context
+	database *Database
+}
+
+func newSearchInternalFixture(t *testing.T) *searchInternalFixture {
+	t.Helper()
+	ctx := context.Background()
+	database, err := Open(ctx, Config{DSN: testDSN(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	<-database.searchMatchingPrepared
+	return &searchInternalFixture{t: t, ctx: ctx, database: database}
+}
+
+func (fixture *searchInternalFixture) run(query string, args ...any) {
+	fixture.t.Helper()
+	if _, err := fixture.database.sql.ExecContext(fixture.ctx, fixture.database.bind(query), args...); err != nil {
+		fixture.t.Fatalf("%s: %v", query, err)
+	}
+}
+
+func (fixture *searchInternalFixture) scene(id, title string) {
+	fixture.t.Helper()
+	now := formatTime(time.Now().UTC())
+	fixture.run(`INSERT INTO scenes (id,library_id,title,created_at,updated_at) VALUES (?,?,?,?,?)`, id, defaultLibraryID, title, now, now)
+}
+
+func (fixture *searchInternalFixture) entity(id, kind, name string) {
+	fixture.t.Helper()
+	now := formatTime(time.Now().UTC())
+	fixture.run(`INSERT INTO catalog_entities (id,library_id,kind,name,name_key,description,created_at,updated_at)
+		VALUES (?,?,?,?,?,'',?,?)`, id, defaultLibraryID, kind, name, strings.ToLower(name), now, now)
+}
+
+func (fixture *searchInternalFixture) link(sceneID, entityID string) {
+	fixture.t.Helper()
+	fixture.run(`INSERT INTO scene_entity_relationships (scene_id,entity_id,position) VALUES (?,?,0)`, sceneID, entityID)
+}
+
+func (fixture *searchInternalFixture) search(params SearchCatalogParams) []string {
+	fixture.t.Helper()
+	params.LibraryID, params.Limit = defaultLibraryID, 50
+	if len(params.Kinds) == 0 {
+		params.Kinds = []DiscoveryKind{DiscoveryScene}
+	}
+	page, err := fixture.database.SearchCatalog(fixture.ctx, params)
+	if err != nil {
+		fixture.t.Fatalf("search %q: %v", params.Query, err)
+	}
+	ids := []string{}
+	for _, item := range page.Items {
+		ids = append(ids, item.ID)
+	}
+	return ids
+}
+
+func (fixture *searchInternalFixture) documents() map[string]string {
+	fixture.t.Helper()
+	rows, err := fixture.database.sql.QueryContext(fixture.ctx, `SELECT scene_id, concat_ws('|', title, people, studio, tags,
+		code, files, document) FROM scene_search_documents UNION ALL SELECT entity_id, concat_ws('|', name, aliases, document)
+		FROM entity_search_names`)
+	if err != nil {
+		fixture.t.Fatal(err)
+	}
+	defer rows.Close()
+	documents := map[string]string{}
+	for rows.Next() {
+		var id, document string
+		if err := rows.Scan(&id, &document); err != nil {
+			fixture.t.Fatal(err)
+		}
+		documents[id] = document
+	}
+	return documents
+}
+
+// Go's fold is the database's, so the alias a result shows is the one the database matched.
+func TestSearchFoldMatchesTheDatabaseFold(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	for _, value := range []string{"Chloé  Lamour", "ÉMILIE O'Brien", "Don’t Stop!", "Scene_Name.2024-[1080p]",
+		"Straße & Mädchen", "ABC-123", "Ангелина Иванова", "東京 ホット", "A.J. Applegate", " Rock\\Roll/Path ",
+		"Søren Þór Œuvre", "Ｆｕｌｌ ﬁne", "Nguyễn Dương", "Łódź “quoted” — dash…", "tab\tnew\nline", ""} {
+		var folded string
+		if err := fixture.database.sql.QueryRowContext(fixture.ctx, `SELECT velvet_search_fold($1)`, value).Scan(&folded); err != nil {
+			t.Fatal(err)
+		}
+		if got := searchFold(value); got != folded {
+			t.Errorf("searchFold(%q) = %q, the database folds %q", value, got, folded)
+		}
+	}
+}
+
+// A content category keeps the scenes it lists and the performers and studios with such a scene;
+// tags are not filtered by category.
+func TestCatalogSearchKeepsTheContentCategory(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	fixture.scene("scene-straight", "Coast Lights")
+	fixture.scene("scene-gay", "Coast Lights")
+	fixture.entity("performer-straight", "performer", "Coast Performer")
+	fixture.entity("performer-gay", "performer", "Coast Performer")
+	fixture.entity("tag-any", "tag", "coast")
+	straight, gay := int64(contentcategory.Straight.Bit()), int64(contentcategory.Gay.Bit())
+	fixture.run(`UPDATE scenes SET content_categories=? WHERE id='scene-straight'`, straight)
+	fixture.run(`UPDATE scenes SET content_categories=? WHERE id='scene-gay'`, gay)
+	fixture.run(`UPDATE catalog_entities SET content_choices=? WHERE id='performer-straight'`, contentChoiceBit(straight, 0))
+	fixture.run(`UPDATE catalog_entities SET content_choices=? WHERE id='performer-gay'`, contentChoiceBit(gay, 0))
+	got := fixture.search(SearchCatalogParams{Query: "coast", Category: contentcategory.Straight,
+		Kinds: []DiscoveryKind{DiscoveryScene, DiscoveryPerformer, DiscoveryTag}})
+	slices.Sort(got)
+	if want := []string{"performer-straight", "scene-straight", "tag-any"}; !slices.Equal(got, want) {
+		t.Fatalf("straight: %v, want %v", got, want)
+	}
+	if got := fixture.search(SearchCatalogParams{Query: "coast"}); len(got) != 2 {
+		t.Fatalf("all categories: %v", got)
+	}
+}
+
+// A merged-away scene is not a result; its media and links move to the canonical scene's document.
+func TestCatalogSearchFollowsSceneMerges(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	fixture.scene("scene-canonical", "Harbor")
+	fixture.scene("scene-source", "Harbor Duplicate")
+	fixture.entity("performer-source", "performer", "Talia Moreau")
+	fixture.link("scene-source", "performer-source")
+	now := formatTime(time.Now().UTC())
+	fixture.run(`INSERT INTO media_blobs (id,sha256,size_bytes,created_at) VALUES ('blob-source',?,1,?)`, strings.Repeat("f", 64), now)
+	fixture.run(`INSERT INTO library_sources (id,name,name_key,kind,locator,locator_hash,enabled,created_at,updated_at)
+		VALUES ('source','Source','source','filesystem','/media','media',TRUE,?,?)`, now, now)
+	fixture.run(`INSERT INTO file_locations (id,library_id,source_id,blob_id,relative_path,path_hash,size_bytes,modified_at,
+		observed_at,created_at,updated_at) VALUES ('location-source',?,'source','blob-source','incoming/Harbor.Remaster.mkv','h',1,?,?,?,?)`,
+		defaultLibraryID, now, now, now, now)
+	fixture.run(`INSERT INTO editions (id,scene_id,position,name,created_at) VALUES ('edition-source','scene-source',0,'',?)`, now)
+	fixture.run(`INSERT INTO presentations (id,edition_id,position,kind,projection,horizontal_fov,vertical_fov,stereo_layout,
+		eye_order,lens_profile,flat_view_mode,created_at) VALUES ('presentation-source','edition-source',0,'video','flat',0,0,'mono','','','',?)`, now)
+	fixture.run(`INSERT INTO renditions (id,presentation_id,blob_id,position,label,container,video_codec,audio_codec,width,height,
+		bitrate,duration_ms,created_at) VALUES ('rendition-source','presentation-source','blob-source',0,'','mkv','h264','aac',1,1,1,1,?)`, now)
+	if got := fixture.search(SearchCatalogParams{Query: "remaster moreau"}); !slices.Equal(got, []string{"scene-source"}) {
+		t.Fatalf("before the merge: %v", got)
+	}
+	tx, err := fixture.database.sql.BeginTx(fixture.ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := fixture.database.mergeSceneIdentityTx(fixture.ctx, tx, "scene-source", "scene-canonical", "stashdb", "id"); err != nil {
+		_ = tx.Rollback()
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if got := fixture.search(SearchCatalogParams{Query: "remaster moreau"}); !slices.Equal(got, []string{"scene-canonical"}) {
+		t.Fatalf("after the merge: %v", got)
+	}
+	fixture.run(`UPDATE file_locations SET relative_path='incoming/Harbor.Final.mkv' WHERE id='location-source'`)
+	if got := fixture.search(SearchCatalogParams{Query: "final"}); !slices.Equal(got, []string{"scene-canonical"}) {
+		t.Fatalf("a renamed file: %v", got)
+	}
+	fixture.run(`DELETE FROM renditions WHERE id='rendition-source'`)
+	if got := fixture.search(SearchCatalogParams{Query: "final"}); len(got) != 0 {
+		t.Fatalf("a removed rendition's file: %v", got)
+	}
+}
+
+// The migration fills the documents of a populated database exactly as the triggers keep them.
+func TestSceneSearchMigrationFillsAPopulatedDatabase(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	for index := range 40 {
+		fixture.scene(fmt.Sprintf("scene-%02d", index), fmt.Sprintf("Scene %02d Café", index))
+	}
+	fixture.entity("performer-a", "performer", "Noor Haddad")
+	fixture.entity("studio-a", "studio", "Riverside")
+	fixture.entity("tag-a", "tag", "outdoor")
+	now := formatTime(time.Now().UTC())
+	fixture.run(`INSERT INTO relational_metadata_claims (id,entity_id,field_name,value_json,provider,provider_version,
+		evidence_json,confidence,authority,observed_at,created_at) VALUES ('claim-a','performer-a','aliases','["Nora H","Nunu"]',
+		'test','1','{}',1,100,?,?)`, now, now)
+	fixture.run(`INSERT INTO metadata_overrides (id,entity_id,field_name,value_json,actor,active_key,created_at,cleared_by)
+		VALUES ('override-a','studio-a','aliases','"River Side\nRS"','admin','active',?,'')`, now)
+	fixture.run(`INSERT INTO scene_metadata_overrides (scene_id,field_name,value_json,updated_at) VALUES ('scene-03','studioCode','"RS-77"',?)`, now)
+	for index := range 40 {
+		for _, entity := range []string{"performer-a", "studio-a", "tag-a"}[:index%4] {
+			fixture.link(fmt.Sprintf("scene-%02d", index), entity)
+		}
+	}
+	before := fixture.documents()
+	if len(before) != 43 || !strings.Contains(before["scene-03"], "noor haddad nora h nunu|riverside river side rs|outdoor|rs 77 rs77") {
+		t.Fatalf("documents before the upgrade: %d %q", len(before), before["scene-03"])
+	}
+	removeSceneSearchForUpgrade(t, fixture.ctx, fixture.database)
+	if err := migrate(fixture.ctx, fixture.database); err != nil {
+		t.Fatal(err)
+	}
+	if err := fixture.database.prepareSearchMatching(fixture.ctx); err != nil {
+		t.Fatal(err)
+	}
+	after := fixture.documents()
+	if len(after) != len(before) {
+		t.Fatalf("documents after the upgrade: %d, want %d", len(after), len(before))
+	}
+	for id, document := range before {
+		if after[id] != document {
+			t.Errorf("%s: migrated %q, triggers wrote %q", id, after[id], document)
+		}
+	}
+	if got := fixture.search(SearchCatalogParams{Query: "nunu rs77"}); !slices.Equal(got, []string{"scene-03"}) {
+		t.Fatalf("search after the upgrade: %v", got)
+	}
+}
+
+// A role that may not create pg_trgm still searches, by substring only, and says why once.
+func TestCatalogSearchWorksWithoutTrigramSupport(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	fixture.scene("scene-a", "Kowalski Coast")
+	fixture.run(`DROP EXTENSION pg_trgm CASCADE`)
+	role := fmt.Sprintf("search_reader_%d", time.Now().UnixNano())
+	var database string
+	if err := fixture.database.sql.QueryRowContext(fixture.ctx, `SELECT current_database()`).Scan(&database); err != nil {
+		t.Fatal(err)
+	}
+	for _, statement := range []string{
+		`CREATE ROLE ` + role + ` LOGIN PASSWORD 'reader' NOSUPERUSER`,
+		`REVOKE CREATE ON DATABASE "` + database + `" FROM PUBLIC`,
+		`GRANT CONNECT ON DATABASE "` + database + `" TO ` + role,
+		`GRANT USAGE ON SCHEMA public TO ` + role,
+		`GRANT SELECT ON ALL TABLES IN SCHEMA public TO ` + role,
+	} {
+		fixture.run(statement)
+	}
+	t.Cleanup(func() {
+		_, _ = fixture.database.sql.ExecContext(context.Background(), `DROP OWNED BY `+role)
+		_, _ = fixture.database.sql.ExecContext(context.Background(), `DROP ROLE `+role)
+	})
+	dsn, err := url.Parse(fixture.database.dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dsn.User = url.UserPassword(role, "reader")
+	reader, err := openDatabase(fixture.ctx, Config{DSN: dsn.String()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	if err := reader.prepareSearchMatching(fixture.ctx); err != nil {
+		t.Fatalf("a role without CREATE failed to start: %v", err)
+	}
+	if reader.searchTrigram.Load() || !reader.searchTrigramLogged.Load() {
+		t.Fatalf("trigram %v, logged %v", reader.searchTrigram.Load(), reader.searchTrigramLogged.Load())
+	}
+	for query, want := range map[string]int{"kowalski coast": 1, "kowalsky": 0} {
+		page, err := reader.SearchCatalog(fixture.ctx, SearchCatalogParams{LibraryID: defaultLibraryID, Query: query,
+			Kinds: []DiscoveryKind{DiscoveryScene, DiscoveryPerformer}, Limit: 10})
+		if err != nil || len(page.Items) != want {
+			t.Fatalf("%q without trigrams: %+v %v", query, page.Items, err)
+		}
+	}
+}
+
+// A database owner that is not a superuser installs pg_trgm itself, as a trusted extension.
+func TestANonSuperuserOwnerInstallsTrigramSupport(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	suffix := fmt.Sprint(time.Now().UnixNano())
+	role, name := "search_owner_"+suffix, "search_owner_db_"+suffix
+	fixture.run(`CREATE ROLE ` + role + ` LOGIN PASSWORD 'owner' NOSUPERUSER NOCREATEDB NOCREATEROLE`)
+	fixture.run(`CREATE DATABASE ` + name + ` OWNER ` + role)
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = fixture.database.sql.ExecContext(ctx, `DROP DATABASE IF EXISTS `+name+` WITH (FORCE)`)
+		_, _ = fixture.database.sql.ExecContext(ctx, `DROP ROLE IF EXISTS `+role)
+	})
+	dsn, err := url.Parse(fixture.database.dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dsn.User, dsn.Path = url.UserPassword(role, "owner"), "/"+name
+	owner, err := Open(fixture.ctx, Config{DSN: dsn.String()})
+	if err != nil {
+		t.Fatalf("open as the database owner: %v", err)
+	}
+	<-owner.searchMatchingPrepared
+	trigram := owner.searchTrigram.Load()
+	_ = owner.Close()
+	if !trigram {
+		t.Fatal("a non-superuser database owner did not get trigram matching")
+	}
+}
+
+// A kind change moves an entity's name to another field of its scenes' documents.
+func TestSceneDocumentsFollowAnEntityKindChange(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	fixture.scene("scene-a", "Coast")
+	fixture.entity("entity-a", "tag", "Marlowe")
+	fixture.link("scene-a", "entity-a")
+	fixture.run(`UPDATE catalog_entities SET kind='performer' WHERE id='entity-a'`)
+	if _, err := fixture.database.RefreshSceneSearchDocuments(fixture.ctx, 10); err != nil {
+		t.Fatal(err)
+	}
+	var people, tags string
+	if err := fixture.database.sql.QueryRowContext(fixture.ctx, `SELECT people, tags FROM scene_search_documents
+		WHERE scene_id='scene-a'`).Scan(&people, &tags); err != nil {
+		t.Fatal(err)
+	}
+	if people != "marlowe" || tags != "" {
+		t.Fatalf("after the kind change: people %q, tags %q", people, tags)
+	}
+}
+
+// A later page keeps the first page's corrections even when the known words change between them.
+func TestCatalogSearchCursorKeepsItsCorrections(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	for index := range 3 {
+		fixture.scene(fmt.Sprintf("scene-%d", index), "Foxtrot Harbor")
+	}
+	if _, err := fixture.database.RefreshSearchWords(fixture.ctx); err != nil {
+		t.Fatal(err)
+	}
+	first, err := fixture.database.SearchCatalog(fixture.ctx, SearchCatalogParams{LibraryID: defaultLibraryID,
+		Query: "foxtrott", Kinds: []DiscoveryKind{DiscoveryScene}, Limit: 1})
+	if err != nil || len(first.Items) != 1 || len(first.Corrections["foxtrott"]) == 0 {
+		t.Fatalf("first page: %+v %v", first, err)
+	}
+	// A new word that starts with the typed word would stop the correction on a fresh lookup.
+	fixture.run(`INSERT INTO search_words (word) VALUES ('foxtrotter')`)
+	fixture.run(`INSERT INTO search_words (word) VALUES ('foxtrottest')`)
+	last := first.Items[0]
+	second, err := fixture.database.SearchCatalog(fixture.ctx, SearchCatalogParams{LibraryID: defaultLibraryID,
+		Query: "foxtrott", Kinds: []DiscoveryKind{DiscoveryScene}, Limit: 5, HasCursor: true, AfterScore: last.Score,
+		AfterValue: last.SortValue, AfterKind: last.Kind, AfterID: last.ID, Corrections: first.Corrections})
+	if err != nil || len(second.Items) != 2 {
+		t.Fatalf("second page: %+v %v", second, err)
+	}
+}

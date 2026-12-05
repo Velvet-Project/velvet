@@ -153,3 +153,64 @@ func TestCatalogDiscoveryNegotiatesThePublishedAPIVersion(t *testing.T) {
 		}
 	}
 }
+
+// A typeahead asks for the best few of each kind, without the viewer's blocked entities; a full
+// search pages best match first by a cursor that carries the score.
+func TestCatalogSearchRanksLimitsEachKindAndLeavesOutBlockedEntities(t *testing.T) {
+	database, library, _ := createHTTPCatalogFixture(t)
+	ctx := context.Background()
+	ids := map[string]string{}
+	for _, item := range []struct {
+		kind storage.CatalogEntityKind
+		name string
+	}{{storage.CatalogEntityPerformer, "Harbor"}, {storage.CatalogEntityPerformer, "Harbor Lights"},
+		{storage.CatalogEntityPerformer, "Old Harbor"}, {storage.CatalogEntityStudio, "Harbor Studio"},
+		{storage.CatalogEntityTag, "harbor"}} {
+		entity, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{
+			LibraryID: library.ID, Kind: item.kind, Name: item.name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[item.name] = entity.ID
+	}
+	handler := httpapi.NewTestHandler(t, httpapi.Dependencies{
+		Discovery: database,
+		Identity: identityResolverStub{principal: httpapi.Principal{
+			Kind: httpapi.PrincipalOIDCUser, Subject: "catalog-user", Roles: []string{"user"},
+		}},
+	})
+	routes := handler.Routes()
+	base := "/api/v1/libraries/" + library.ID + "/search?q=harbor&kind=performer&kind=studio&kind=tag"
+	// Some clients write UUIDs in upper case.
+	typeahead := performJSONRequest(t, routes, http.MethodGet, base+"&perKindLimit=1&limit=24"+
+		"&excludeTagId="+strings.ToUpper(ids["harbor"]), nil, http.StatusOK)
+	items := typeahead["items"].([]any)
+	if len(items) != 2 || items[0].(map[string]any)["id"] != ids["Harbor"] ||
+		items[1].(map[string]any)["id"] != ids["Harbor Studio"] || typeahead["nextCursor"] != nil {
+		t.Fatalf("typeahead: %#v", typeahead)
+	}
+	seen := []string{}
+	next := base + "&limit=2"
+	for range 4 {
+		page := performJSONRequest(t, routes, http.MethodGet, next, nil, http.StatusOK)
+		for _, item := range page["items"].([]any) {
+			seen = append(seen, item.(map[string]any)["id"].(string))
+		}
+		if page["counts"].(map[string]any)["performer"] != float64(3) {
+			t.Fatalf("counts: %#v", page["counts"])
+		}
+		cursor, _ := page["nextCursor"].(string)
+		if cursor == "" {
+			break
+		}
+		next = base + "&limit=2&cursor=" + cursor
+	}
+	if len(seen) != 5 || seen[0] != ids["Harbor"] || seen[1] != ids["harbor"] {
+		t.Fatalf("relevance pages: %v", seen)
+	}
+	nameCursor := performJSONRequest(t, routes, http.MethodGet, base+"&sort=name&limit=1", nil, http.StatusOK)["nextCursor"].(string)
+	for _, invalid := range []string{"&perKindLimit=0", "&perKindLimit=51", "&sort=name&perKindLimit=2", "&category=unknown",
+		"&cursor=" + nameCursor, "&excludeTagId=" + strings.Repeat("&excludeTagId=x", 51)} {
+		performJSONRequest(t, routes, http.MethodGet, base+invalid, nil, http.StatusBadRequest)
+	}
+}

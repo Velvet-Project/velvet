@@ -931,8 +931,17 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		appendCondition(` AND scene.id IN (`+placeholders+`)`, idArguments...)
 	}
 	if params.Query != "" {
-		literalQuery := strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(strings.ToLower(params.Query))
-		appendCondition(` AND LOWER(scene.title) LIKE ? ESCAPE '!'`, "%"+literalQuery+"%")
+		// Every word of the folded query is in the scene's search document (title, performers and
+		// aliases, studio, tags, code and file names), as catalog search matches them; a query that
+		// folds to nothing matches the title.
+		if words := foldedWords(searchFold(params.Query)); len(words) > 0 {
+			condition, conditionArgs := discoveryMatch{words: words}.wordsSQL("document.document")
+			appendCondition(` AND scene.id IN (SELECT document.scene_id FROM scene_search_documents document
+				WHERE document.library_id=? AND `+condition+`)`, append([]any{params.LibraryID}, conditionArgs...)...)
+		} else {
+			literalQuery := strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(strings.ToLower(params.Query))
+			appendCondition(` AND LOWER(scene.title) LIKE ? ESCAPE '!'`, "%"+literalQuery+"%")
+		}
 	}
 	for _, filter := range []struct {
 		kind string

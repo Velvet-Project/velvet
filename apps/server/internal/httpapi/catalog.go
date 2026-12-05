@@ -490,10 +490,10 @@ func (handler *Handler) parseSceneBrowseFilters(response http.ResponseWriter, re
 			return false
 		}
 	}
-	params.ExcludeSceneIDs = values["excludeSceneId"]
-	params.ExcludePerformerIDs = values["excludePerformerId"]
-	params.ExcludeStudioIDs = values["excludeStudioId"]
-	params.ExcludeTagIDs = values["excludeTagId"]
+	params.ExcludeSceneIDs = lowerIDs(values["excludeSceneId"])
+	params.ExcludePerformerIDs = lowerIDs(values["excludePerformerId"])
+	params.ExcludeStudioIDs = lowerIDs(values["excludeStudioId"])
+	params.ExcludeTagIDs = lowerIDs(values["excludeTagId"])
 	params.Interactive, params.Video = values.Get("interactive") == "true", strings.TrimSpace(values.Get("video"))
 	if params.Video != "" && params.Video != "vr" && params.Video != "flat" {
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The scene filters are not valid.")

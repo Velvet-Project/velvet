@@ -67,6 +67,13 @@ type Database struct {
 	// changed since the queues were last empty.
 	contentCategoryClock   func() time.Time
 	contentCategoryDrained contentCategoryDrain
+	// searchTrigram is set once pg_trgm and the search trigram indexes are in place
+	// (prepareSearchMatching); searchTrigramLogged once the reason it is not has been logged.
+	searchTrigram       atomic.Bool
+	searchTrigramLogged atomic.Bool
+	// stopSearchMatching cancels the background preparation; searchMatchingPrepared closes when it ends.
+	stopSearchMatching     context.CancelFunc
+	searchMatchingPrepared chan struct{}
 }
 
 func Open(ctx context.Context, config Config) (*Database, error) {
@@ -88,6 +95,7 @@ func Open(ctx context.Context, config Config) (*Database, error) {
 		_ = database.Close()
 		return nil, fmt.Errorf("classify postgres metadata jobs: %w", err)
 	}
+	database.startSearchMatching()
 	return database, nil
 }
 
@@ -171,6 +179,10 @@ func (database *Database) SchemaVersion(ctx context.Context) (int64, error) {
 }
 
 func (database *Database) Close() error {
+	if database.stopSearchMatching != nil {
+		database.stopSearchMatching()
+		<-database.searchMatchingPrepared
+	}
 	var diagnosticErr error
 	if database.diagnostics != nil {
 		diagnosticErr = database.diagnostics.Close()

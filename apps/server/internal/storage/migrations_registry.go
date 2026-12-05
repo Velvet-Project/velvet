@@ -196,7 +196,8 @@ const (
 	migrationMarkerTitleLanguages           int64 = 20261201100000
 	migrationGPUQuarantineTimeoutRelease    int64 = 20261202100000
 	migrationPlaybackNetworkCaps            int64 = 20261203100000
-	currentSchemaVersion                          = migrationPlaybackNetworkCaps
+	migrationSceneSearchDocuments           int64 = 20261205100000
+	currentSchemaVersion                          = migrationSceneSearchDocuments
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4223,6 +4224,13 @@ var migrations = []migration{
 			`CREATE INDEX IF NOT EXISTS playback_network_caps_owner_idx
 				ON playback_network_caps (owner_digest, updated_at_ms DESC, device_key)`,
 		},
+	},
+	{
+		version: migrationSceneSearchDocuments,
+		name:    "scene search documents",
+		// Folded search text per scene and entity, filled here and kept current by triggers
+		// (search_documents.go). Trigram indexes are built at startup when pg_trgm is available.
+		statements: sceneSearchStatements(),
 	},
 }
 

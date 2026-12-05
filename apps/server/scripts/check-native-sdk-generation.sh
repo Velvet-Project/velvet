@@ -21,6 +21,8 @@ cp "$repository_root/sdk/fixtures/swift/OfflineCacheFixtureTests.swift" "$first/
 cp "$repository_root/api/fixtures/offline-cache-policy.json" "$first/swift/Tests/VelvetServerSDKFixtureTests/"
 cp "$repository_root/sdk/fixtures/swift/ReleaseFollowingFixtureTests.swift" \
   "$first/swift/Tests/VelvetServerSDKFixtureTests/"
+cp "$repository_root/sdk/fixtures/swift/CatalogSearchFixtureTests.swift" \
+  "$first/swift/Tests/VelvetServerSDKFixtureTests/"
 cp "$repository_root/sdk/fixtures/swift/CanonicalSceneFixtureTests.swift" \
   "$first/swift/Tests/VelvetServerSDKFixtureTests/"
 cp "$repository_root/sdk/fixtures/swift/RelationalEntityGraphTests.swift" \
@@ -59,6 +61,7 @@ swift test --package-path "$first/swift"
 
 mkdir -p "$first/kotlin/src/test/kotlin/app/velvet/sdk" "$first/kotlin/src/test/resources"
 cp "$repository_root/sdk/fixtures/kotlin/OfflineDownloadsFixtureTest.kt" "$first/kotlin/src/test/kotlin/app/velvet/sdk/"
+cp "$repository_root/sdk/fixtures/kotlin/CatalogSearchFixtureTest.kt" "$first/kotlin/src/test/kotlin/app/velvet/sdk/"
 cp "$repository_root/api/fixtures/offline-download.json" "$first/kotlin/src/test/resources/"
 cp "$repository_root/sdk/fixtures/kotlin/AccountSyncOutboxFixtureTest.kt" "$first/kotlin/src/test/kotlin/app/velvet/sdk/"
 cp "$repository_root/sdk/fixtures/kotlin/AccountSyncWireFixtureTest.kt" "$first/kotlin/src/test/kotlin/app/velvet/sdk/"

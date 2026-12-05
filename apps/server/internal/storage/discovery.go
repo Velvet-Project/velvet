@@ -3,10 +3,13 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/Velvet-Project/velvet-server/internal/contentcategory"
 )
 
 type DiscoveryKind string
@@ -45,9 +48,25 @@ type SearchCatalogParams struct {
 	AfterValue         string
 	AfterKind          DiscoveryKind
 	AfterID            string
-	HasCursor          bool
-	Limit              int
+	// AfterScore is a relevance cursor's score.
+	AfterScore int64
+	HasCursor  bool
+	Limit      int
+	// PerKindLimit, under relevance, keeps at most that many results of each kind.
+	PerKindLimit int
+	// Category keeps the scenes it lists and the performers and studios with such a scene.
+	Category contentcategory.Category
+	// The excluded scenes, and the entities whose scenes are excluded with them.
+	ExcludeSceneIDs, ExcludePerformerIDs, ExcludeStudioIDs, ExcludeTagIDs []string
+	// Corrections are a cursor's: the corrections its first page used, by query word.
+	Corrections map[string][]DiscoveryCorrection
 }
+
+// DiscoverySortRelevance orders best match first; it is the default when a query is given.
+const DiscoverySortRelevance = "relevance"
+
+// discoveryMaxWords bounds the words of a query each result must match.
+const discoveryMaxWords = 8
 
 type DiscoveryResult struct {
 	Kind                           DiscoveryKind
@@ -56,6 +75,8 @@ type DiscoveryResult struct {
 	// MatchedAlias is, for a performer, studio, tag or group the query matched by an alias and
 	// not its name or description, the alias that matched.
 	MatchedAlias string
+	// Score is the relevance score, under the relevance sort.
+	Score int64
 }
 
 type DiscoveryCount struct {
@@ -67,6 +88,8 @@ type DiscoveryPage struct {
 	Items   []DiscoveryResult
 	Counts  []DiscoveryCount
 	HasMore bool
+	// Corrections are those the page used, for its cursor to carry.
+	Corrections map[string][]DiscoveryCorrection
 }
 
 type CatalogStatistics struct {
@@ -99,9 +122,12 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 	if len(params.Kinds) == 0 {
 		params.Kinds = append([]DiscoveryKind(nil), allDiscoveryKinds...)
 	}
-	if params.Sort == "" {
+	if params.Sort == "" && params.Query != "" {
+		params.Sort = DiscoverySortRelevance
+	} else if params.Sort == "" {
 		params.Sort = "name"
 	}
+	relevance := params.Sort == DiscoverySortRelevance
 	if params.Direction == "" {
 		params.Direction = "asc"
 	}
@@ -111,15 +137,21 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 	if params.DescriptionState == "" {
 		params.DescriptionState = "any"
 	}
+	_, categoryValid := contentcategory.Parse(string(params.Category))
 	if params.LibraryID == "" || len(params.Query) > 500 || params.Limit < 1 || params.Limit > 200 ||
 		(params.TargetID != "" && !isUUID(params.TargetID)) ||
-		(params.Sort != "name" && params.Sort != "created_at" && params.Sort != "updated_at") ||
+		(params.Sort != "name" && params.Sort != "created_at" && params.Sort != "updated_at" && !relevance) ||
+		(relevance && params.Query == "") || params.PerKindLimit < 0 || params.PerKindLimit > 50 ||
+		(params.PerKindLimit > 0 && (!relevance || params.HasCursor)) || !categoryValid ||
+		len(params.ExcludeSceneIDs) > 200 || len(params.ExcludePerformerIDs) > 50 ||
+		len(params.ExcludeStudioIDs) > 50 || len(params.ExcludeTagIDs) > 50 ||
 		(params.QueryMode != "contains" && params.QueryMode != "prefix" && params.QueryMode != "equals") ||
 		(params.DescriptionState != "any" && params.DescriptionState != "present" && params.DescriptionState != "missing") ||
 		(params.Direction != "asc" && params.Direction != "desc") || !validDiscoveryKinds(params.Kinds) ||
 		(params.IncludeDescendants && params.ParentID == "") ||
 		(params.ParentID != "" && !onlyEntityDiscoveryKinds(params.Kinds)) ||
-		(params.HasCursor && (params.AfterValue == "" || !validDiscoveryKind(params.AfterKind) || strings.TrimSpace(params.AfterID) == "")) {
+		(params.HasCursor && ((!relevance && params.AfterValue == "") || !validDiscoveryKind(params.AfterKind) ||
+			strings.TrimSpace(params.AfterID) == "")) {
 		return DiscoveryPage{}, ErrDiscoveryInvalid
 	}
 	if _, err := database.GetLibrary(ctx, params.LibraryID); err != nil {
@@ -135,36 +167,14 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 			return DiscoveryPage{}, fmt.Errorf("validate catalog discovery hierarchy root: %w", err)
 		}
 	}
-
-	base, baseArgs := discoveryUnion(params)
-	conditions := make([]string, 0, 3)
-	args := append([]any(nil), baseArgs...)
-	if params.Query != "" {
-		literal := strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(strings.ToLower(params.Query))
-		match := literal
-		if params.QueryMode == "contains" {
-			match = "%" + literal + "%"
-		} else if params.QueryMode == "prefix" {
-			match += "%"
-		}
-		condition := `LOWER(title) LIKE ? ESCAPE '!' OR LOWER(subtitle) LIKE ? ESCAPE '!'
-			OR LOWER(search_extra) LIKE ? ESCAPE '!'`
-		args = append(args, match, match, match)
-		if searchesAliases(params.Query) {
-			// A performer, studio, tag or group also matches by an alias, in the same mode, from
-			// aliasSearchMinimumLength characters.
-			aliasLiteral := strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(searchMatchKey(params.Query))
-			aliasMatch := aliasLiteral
-			if params.QueryMode == "contains" {
-				aliasMatch = "%" + aliasLiteral + "%"
-			} else if params.QueryMode == "prefix" {
-				aliasMatch += "%"
-			}
-			condition += ` OR id IN (` + aliasMatchSQL + `)`
-			args = append(args, aliasMatch, aliasMatch)
-		}
-		conditions = append(conditions, `(`+condition+`)`)
+	match, err := database.discoveryMatchFor(ctx, params, relevance)
+	if err != nil {
+		return DiscoveryPage{}, err
 	}
+
+	base, baseArgs := discoveryUnion(params, match)
+	conditions := make([]string, 0, 2)
+	args := append([]any(nil), baseArgs...)
 	if params.TargetID != "" {
 		conditions = append(conditions, "id=?")
 		args = append(args, params.TargetID)
@@ -176,6 +186,9 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 	where := ""
 	if len(conditions) != 0 {
 		where = " WHERE " + strings.Join(conditions, " AND ")
+	}
+	if relevance {
+		return database.searchCatalogByRelevance(ctx, params, match, base, where, args)
 	}
 
 	counts, err := database.discoveryCounts(ctx, base, where, args)
@@ -232,15 +245,108 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 	if hasMore {
 		items = items[:params.Limit]
 	}
-	if err := database.fillDiscoveryMatchedAliases(ctx, items, params); err != nil {
+	if err := database.fillDiscoveryMatchedAliases(ctx, items, params, match); err != nil {
 		return DiscoveryPage{}, err
 	}
-	return DiscoveryPage{Items: items, Counts: counts, HasMore: hasMore}, nil
+	return DiscoveryPage{Items: items, Counts: counts, HasMore: hasMore, Corrections: match.corrections()}, nil
+}
+
+// searchCatalogByRelevance reads a relevance page and the per-kind totals in one statement: both
+// read the matches once, so no second count query runs.
+func (database *Database) searchCatalogByRelevance(ctx context.Context, params SearchCatalogParams, match discoveryMatch,
+	base, where string, args []any) (DiscoveryPage, error) {
+	rank := ""
+	if params.PerKindLimit > 0 {
+		rank = `,ROW_NUMBER() OVER (PARTITION BY kind ORDER BY score DESC,sort_name,id) AS kind_rank`
+	}
+	pageConditions := []string{}
+	pageArgs := append([]any(nil), args...)
+	if params.HasCursor {
+		pageConditions = append(pageConditions, `(score < ? OR (score = ? AND (sort_name > ? OR (sort_name = ?
+			AND (kind > ? OR (kind = ? AND id > ?))))))`)
+		pageArgs = append(pageArgs, params.AfterScore, params.AfterScore, params.AfterValue, params.AfterValue,
+			params.AfterKind, params.AfterKind, params.AfterID)
+	}
+	if params.PerKindLimit > 0 {
+		pageConditions = append(pageConditions, `kind_rank <= ?`)
+		pageArgs = append(pageArgs, params.PerKindLimit)
+	}
+	pageWhere := ""
+	if len(pageConditions) != 0 {
+		pageWhere = ` WHERE ` + strings.Join(pageConditions, " AND ")
+	}
+	pageArgs = append(pageArgs, params.Limit+1)
+	// The page is a lateral join, so a page past the last match still returns the counts.
+	query := `WITH discovery AS (SELECT * FROM (` + base + `) union_results` + where + `),
+		counted AS (SELECT kind,COUNT(*) AS total FROM discovery GROUP BY kind),
+		ranked AS (SELECT kind,id,title,subtitle,created_at,updated_at,sort_name,score` + rank + ` FROM discovery)
+		SELECT counts.value,page.kind,page.id,page.title,page.subtitle,page.created_at,page.updated_at,page.sort_name,page.score
+		FROM (SELECT COALESCE(json_object_agg(kind,total),'{}')::text AS value FROM counted) counts
+		LEFT JOIN LATERAL (SELECT * FROM ranked` + pageWhere + `
+			ORDER BY score DESC,sort_name ASC,kind ASC,id ASC LIMIT ?) page ON TRUE
+		ORDER BY page.score DESC,page.sort_name ASC,page.kind ASC,page.id ASC`
+	rows, err := database.sql.QueryContext(ctx, database.bind(query), pageArgs...)
+	if err != nil {
+		return DiscoveryPage{}, fmt.Errorf("search catalog: %w", err)
+	}
+	defer rows.Close()
+	items := make([]DiscoveryResult, 0, params.Limit+1)
+	var countsJSON string
+	for rows.Next() {
+		var kind, id, title, subtitle, createdAt, updatedAt, sortName sql.NullString
+		var score sql.NullInt64
+		if err := rows.Scan(&countsJSON, &kind, &id, &title, &subtitle, &createdAt, &updatedAt, &sortName,
+			&score); err != nil {
+			return DiscoveryPage{}, fmt.Errorf("scan catalog search result: %w", err)
+		}
+		if !id.Valid {
+			continue
+		}
+		item := DiscoveryResult{Kind: DiscoveryKind(kind.String), ID: id.String, Title: title.String,
+			Subtitle: subtitle.String, SortValue: sortName.String, Score: score.Int64}
+		if item.CreatedAt, err = parseTime(createdAt.String); err != nil {
+			return DiscoveryPage{}, fmt.Errorf("parse catalog search creation time: %w", err)
+		}
+		if item.UpdatedAt, err = parseTime(updatedAt.String); err != nil {
+			return DiscoveryPage{}, fmt.Errorf("parse catalog search update time: %w", err)
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return DiscoveryPage{}, fmt.Errorf("iterate catalog search results: %w", err)
+	}
+	totals := map[DiscoveryKind]int64{}
+	if countsJSON != "" {
+		if err := json.Unmarshal([]byte(countsJSON), &totals); err != nil {
+			return DiscoveryPage{}, fmt.Errorf("read catalog search counts: %w", err)
+		}
+	}
+	counts := make([]DiscoveryCount, 0, len(totals))
+	for _, kind := range allDiscoveryKinds {
+		if total, found := totals[kind]; found {
+			counts = append(counts, DiscoveryCount{Kind: kind, Total: total})
+		}
+	}
+	hasMore := len(items) > params.Limit
+	if hasMore {
+		items = items[:params.Limit]
+	}
+	if params.PerKindLimit > 0 {
+		hasMore = false
+	}
+	if err := database.fillDiscoveryMatchedAliases(ctx, items, params, match); err != nil {
+		return DiscoveryPage{}, err
+	}
+	return DiscoveryPage{Items: items, Counts: counts, HasMore: hasMore, Corrections: match.corrections()}, nil
 }
 
 // fillDiscoveryMatchedAliases sets MatchedAlias on the entity results the query matched by an alias
 // and not by their name or description.
-func (database *Database) fillDiscoveryMatchedAliases(ctx context.Context, items []DiscoveryResult, params SearchCatalogParams) error {
+func (database *Database) fillDiscoveryMatchedAliases(ctx context.Context, items []DiscoveryResult,
+	params SearchCatalogParams, match discoveryMatch) error {
+	if match.folded {
+		return database.fillFoldedMatchedAliases(ctx, items, match.words)
+	}
 	query := strings.ToLower(strings.TrimSpace(params.Query))
 	if query == "" || !searchesAliases(query) {
 		return nil
@@ -275,6 +381,80 @@ func (database *Database) fillDiscoveryMatchedAliases(ctx context.Context, items
 	return nil
 }
 
+// fillFoldedMatchedAliases sets MatchedAlias on each entity whose name lacks a query word: the alias
+// with the most of the words, the first in byte order among equals.
+func (database *Database) fillFoldedMatchedAliases(ctx context.Context, items []DiscoveryResult, words []discoveryWord) error {
+	ids, indexes := []string{}, []int{}
+	for index, item := range items {
+		switch item.Kind {
+		case DiscoveryPerformer, DiscoveryStudio, DiscoveryTag, DiscoveryGroup:
+			if foldedWordsMatched(searchFold(item.Title), words) < len(words) {
+				ids, indexes = append(ids, item.ID), append(indexes, index)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	values := make([]any, 0, len(ids))
+	for _, id := range ids {
+		values = append(values, id)
+	}
+	placeholders := placeholderList(len(values))
+	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT entity_id, value_json FROM metadata_overrides
+		WHERE field_name = 'aliases' AND active_key = 'active' AND entity_id IN (`+placeholders+`)
+		UNION ALL SELECT entity_id, value_json FROM relational_metadata_claims
+		WHERE field_name = 'aliases' AND entity_id IN (`+placeholders+`)`), append(append([]any{}, values...), values...)...)
+	if err != nil {
+		return fmt.Errorf("read matched aliases: %w", err)
+	}
+	defer rows.Close()
+	type best struct {
+		alias string
+		words int
+	}
+	matched := map[string]best{}
+	for rows.Next() {
+		var entityID, value string
+		if err := rows.Scan(&entityID, &value); err != nil {
+			return err
+		}
+		for _, alias := range decodeAKAs(value) {
+			alias = strings.TrimSpace(alias)
+			count := foldedWordsMatched(searchFold(alias), words)
+			if alias == "" || count == 0 {
+				continue
+			}
+			current, found := matched[entityID]
+			if !found || count > current.words || (count == current.words && alias < current.alias) {
+				matched[entityID] = best{alias, count}
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, index := range indexes {
+		items[index].MatchedAlias = matched[items[index].ID].alias
+	}
+	return nil
+}
+
+// foldedWordsMatched counts the words a folded text holds, itself or as one of its corrections.
+func foldedWordsMatched(folded string, words []discoveryWord) int {
+	count := 0
+	for _, word := range words {
+		matched := strings.Contains(folded, word.text)
+		for _, correction := range word.corrections {
+			matched = matched || strings.Contains(folded, correction.Word)
+		}
+		if matched {
+			count++
+		}
+	}
+	return count
+}
+
 func isUUID(value string) bool {
 	if len(value) != 36 {
 		return false
@@ -291,59 +471,6 @@ func isUUID(value string) bool {
 		}
 	}
 	return true
-}
-
-func discoveryUnion(params SearchCatalogParams) (string, []any) {
-	selected := make(map[DiscoveryKind]bool, len(params.Kinds))
-	for _, kind := range params.Kinds {
-		selected[kind] = true
-	}
-	parts := make([]string, 0, len(params.Kinds))
-	args := make([]any, 0, len(params.Kinds)*2)
-	add := func(kind DiscoveryKind, statement string, values ...any) {
-		if !selected[kind] {
-			return
-		}
-		parts = append(parts, statement)
-		args = append(args, values...)
-	}
-	add(DiscoveryScene, `SELECT 'scene' AS kind,id,title,'' AS subtitle,created_at,updated_at,LOWER(title) AS sort_name,'' AS search_extra,false AS description_present
-		FROM scenes s WHERE library_id=? AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m
-		WHERE m.source_scene_id=s.id)`, params.LibraryID)
-	add(DiscoveryImage, `SELECT 'image' AS kind,id,title,description AS subtitle,created_at,updated_at,LOWER(title) AS sort_name,
-		identity_key AS search_extra,(TRIM(description)<>'') AS description_present`+visibleCatalogImages, params.LibraryID)
-	add(DiscoveryGallery, `SELECT 'gallery' AS kind,id,name AS title,description AS subtitle,created_at,updated_at,LOWER(name) AS sort_name,
-		identity_key AS search_extra,(TRIM(description)<>'') AS description_present FROM catalog_galleries
-		WHERE library_id=? AND `+BrowsableGallerySQL, params.LibraryID)
-	for _, kind := range []DiscoveryKind{DiscoveryPerformer, DiscoveryStudio, DiscoveryTag, DiscoveryGroup} {
-		statement := `SELECT kind,id,name AS title,description AS subtitle,created_at,updated_at,name_key AS sort_name,
-			'' AS search_extra,(TRIM(description)<>'') AS description_present FROM catalog_entities WHERE library_id=? AND kind=?`
-		values := []any{params.LibraryID, kind}
-		if params.ParentID != "" && params.IncludeDescendants {
-			statement += ` AND id IN (WITH RECURSIVE entity_scope(id) AS (
-				SELECT id FROM catalog_entities WHERE library_id=? AND id=?
-				UNION ALL SELECT child.id FROM catalog_entities child
-				JOIN entity_scope parent ON child.parent_id=parent.id WHERE child.library_id=?
-			) SELECT id FROM entity_scope)`
-			values = append(values, params.LibraryID, params.ParentID, params.LibraryID)
-		} else if params.ParentID != "" {
-			statement += ` AND id=?`
-			values = append(values, params.ParentID)
-		}
-		add(kind, statement, values...)
-	}
-	add(DiscoveryMarker, `SELECT 'marker' AS kind,marker.id,marker.title,scene.title AS subtitle,marker.created_at,marker.updated_at,
-		LOWER(marker.title) AS sort_name,'' AS search_extra,false AS description_present FROM scene_markers marker
-		JOIN scenes scene ON scene.id=marker.scene_id WHERE scene.library_id=?`, params.LibraryID)
-	add(DiscoveryFile, `SELECT 'file' AS kind,location.id,location.relative_path AS title,source.name AS subtitle,location.created_at,
-		location.updated_at,LOWER(location.relative_path) AS sort_name,'' AS search_extra,false AS description_present
-		FROM file_locations location JOIN library_sources source ON source.id=location.source_id
-		WHERE location.library_id=?`, params.LibraryID)
-	add(DiscoveryFolder, `SELECT 'folder' AS kind,gallery.id,gallery.name AS title,source.name AS subtitle,gallery.created_at,gallery.updated_at,
-		LOWER(gallery.name) AS sort_name,folder.directory_path AS search_extra,false AS description_present
-		FROM catalog_galleries gallery JOIN scanner_folder_galleries folder ON folder.gallery_id=gallery.id
-		JOIN library_sources source ON source.id=folder.source_id WHERE gallery.library_id=?`, params.LibraryID)
-	return strings.Join(parts, " UNION ALL "), args
 }
 
 func (database *Database) discoveryCounts(ctx context.Context, base, where string, args []any) ([]DiscoveryCount, error) {

@@ -1,0 +1,642 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strings"
+	"time"
+	"unicode"
+
+	"golang.org/x/text/unicode/norm"
+)
+
+// Search documents: each scene's folded title, performer names and aliases, studio, tags, code and
+// file names (scene_search_documents), and each performer's, studio's, tag's and group's folded name
+// and aliases (entity_search_names). Triggers keep both current on every write, merge and rename;
+// search reads them with LIKE, and with trigram similarity when pg_trgm is installed.
+
+// The fold: NFKD with combining marks (U+0300–U+036F) removed, so every decomposable accent and
+// compatibility form goes; then the Latin letters that do not decompose, by translate() or, for
+// two-letter forms, replace(); lower case; apostrophes dropped (Don't and Dont fold alike); and
+// whitespace, ASCII punctuation and common typographic marks one space.
+const (
+	searchFoldAccented    = "ØøĐđÐðŁłĦħıŦŧƀƒ"
+	searchFoldPlain       = "ooddddllhhittbf"
+	searchFoldSeparators  = "!-/:-@[-`{-~–—‐−“”„«»‹›·…•"
+	searchFoldApostrophes = "'’‘ʼ"
+)
+
+var searchFoldMultiple = [][2]string{{"æ", "ae"}, {"Æ", "ae"}, {"œ", "oe"}, {"Œ", "oe"}, {"ß", "ss"}, {"ẞ", "ss"},
+	{"þ", "th"}, {"Þ", "th"}}
+
+// searchFoldFunctionSQL creates velvet_search_fold(text). It is IMMUTABLE, so it can back an index,
+// and needs no extension. Go's searchFold is the same rule.
+func searchFoldFunctionSQL() string {
+	expression := `translate(regexp_replace(normalize(value, NFKD), '[\u0300-\u036f]', '', 'g'), '` +
+		searchFoldAccented + `', '` + searchFoldPlain + `')`
+	for _, pair := range searchFoldMultiple {
+		expression = `replace(` + expression + `, '` + pair[0] + `', '` + pair[1] + `')`
+	}
+	return `CREATE OR REPLACE FUNCTION velvet_search_fold(value text) RETURNS text
+LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE AS $$
+SELECT btrim(regexp_replace(regexp_replace(lower(` + expression + `), '[` +
+		strings.ReplaceAll(searchFoldApostrophes, "'", "''") + `]', '', 'g'),
+	'[[:space:]` + searchFoldSeparators + `]+', ' ', 'g'))
+$$`
+}
+
+// searchFold is velvet_search_fold in Go, for choosing which alias a result shows.
+func searchFold(value string) string {
+	var stripped strings.Builder
+	for _, char := range norm.NFKD.String(value) {
+		if char < 0x300 || char > 0x36f {
+			stripped.WriteRune(char)
+		}
+	}
+	value = strings.ToLower(searchFoldReplacer.Replace(stripped.String()))
+	var builder strings.Builder
+	space := false
+	for _, char := range value {
+		switch {
+		case strings.ContainsRune(searchFoldApostrophes, char):
+			continue
+		case unicode.IsSpace(char) || searchFoldSeparator(char):
+			space = true
+			continue
+		}
+		if space && builder.Len() > 0 {
+			builder.WriteByte(' ')
+		}
+		space = false
+		builder.WriteRune(char)
+	}
+	return builder.String()
+}
+
+func searchFoldSeparator(char rune) bool {
+	if char < 0x80 {
+		return (char >= '!' && char <= '/') || (char >= ':' && char <= '@') || (char >= '[' && char <= '`') ||
+			(char >= '{' && char <= '~')
+	}
+	return strings.ContainsRune("–—‐−“”„«»‹›·…•", char)
+}
+
+var searchFoldReplacer = func() *strings.Replacer {
+	pairs := []string{}
+	plain := []rune(searchFoldPlain)
+	for index, char := range []rune(searchFoldAccented) {
+		pairs = append(pairs, string(char), string(plain[index]))
+	}
+	for _, pair := range searchFoldMultiple {
+		pairs = append(pairs, pair[0], pair[1])
+	}
+	return strings.NewReplacer(pairs...)
+}()
+
+// sceneSearchLinksSQL is a scene's (alias scene) folded performer, studio and tag names and aliases,
+// in link order. The links drive the join, one aggregate per kind.
+const sceneSearchLinksSQL = `SELECT
+	COALESCE(string_agg(name.document, ' ' ORDER BY link.position, link.entity_id) FILTER (WHERE name.kind = 'performer'), '') AS people,
+	COALESCE(string_agg(name.document, ' ' ORDER BY link.position, link.entity_id) FILTER (WHERE name.kind = 'studio'), '') AS studio,
+	COALESCE(string_agg(name.document, ' ' ORDER BY link.position, link.entity_id) FILTER (WHERE name.kind = 'tag'), '') AS tags
+	FROM scene_entity_relationships link JOIN entity_search_names name ON name.entity_id = link.entity_id
+	WHERE link.scene_id = scene.id`
+
+// sceneSearchFieldsSQL computes a scene's (alias scene) other folded search fields. Code holds the code
+// override, or without one each code claim, also without spaces (ABC-123 is searchable as abc123), as
+// an override replaces the resolved code; files holds each file name in the scene's library without
+// its directory or extension.
+const sceneSearchFieldsSQL = `SELECT
+	COALESCE(velvet_search_fold(scene.title), '') AS title,
+	COALESCE((SELECT string_agg(DISTINCT variant, ' ' ORDER BY variant) FROM (
+		SELECT velvet_search_fold(code.value) AS folded FROM (
+			SELECT velvet_try_jsonb(override.value_json) #>> '{}' AS value FROM scene_metadata_overrides override
+				WHERE override.scene_id = scene.id AND override.field_name = 'studioCode'
+			UNION SELECT velvet_try_jsonb(claim.value_json) #>> '{}' FROM scene_provider_metadata_claims claim
+				WHERE claim.scene_id = scene.id AND claim.field_name = 'code' AND NOT EXISTS (SELECT 1
+					FROM scene_metadata_overrides override WHERE override.scene_id = scene.id AND override.field_name = 'studioCode')
+			UNION SELECT velvet_try_jsonb(claim.value_json) #>> '{}' FROM scene_metadata_claims claim
+				WHERE claim.scene_id = scene.id AND claim.field_name = 'code' AND NOT EXISTS (SELECT 1
+					FROM scene_metadata_overrides override WHERE override.scene_id = scene.id AND override.field_name = 'studioCode')
+		) code
+		WHERE code.value IS NOT NULL) codes
+		CROSS JOIN LATERAL (VALUES (codes.folded), (replace(codes.folded, ' ', ''))) variants(variant)
+		WHERE variant <> ''), '') AS code,
+	COALESCE((SELECT string_agg(DISTINCT file_name, ' ' ORDER BY file_name) FROM (
+		SELECT velvet_search_fold(regexp_replace(regexp_replace(location.relative_path, '^.*[/\\]', ''),
+			'\.[[:alnum:]]{1,5}$', '')) AS file_name
+		FROM editions edition JOIN presentations presentation ON presentation.edition_id = edition.id
+		JOIN renditions rendition ON rendition.presentation_id = presentation.id
+		JOIN file_locations location ON location.blob_id = rendition.blob_id AND location.library_id = scene.library_id
+		WHERE edition.scene_id = scene.id) files WHERE file_name <> ''), '') AS files`
+
+// searchWordSQL keeps the words (term) worth correcting to: four to 64 characters (shorter words are
+// not corrected, discoveryFuzzyMinimum) and no digits, which file names and codes are full of.
+const searchWordSQL = `char_length(term) BETWEEN 4 AND 64 AND term !~ '[0-9]'`
+
+// searchWordInboxSQL appends the words of changed documents (a CTE changed with a column document)
+// that search_words does not hold yet; a backfill fills search_words itself.
+const searchWordInboxSQL = `INSERT INTO search_word_inbox (word) SELECT DISTINCT term FROM changed
+CROSS JOIN LATERAL regexp_split_to_table(changed.document, ' ') term
+WHERE ` + searchWordSQL + `
+	AND current_setting('velvet.search_backfill', true) IS DISTINCT FROM 'on'
+	AND NOT EXISTS (SELECT 1 FROM search_words known WHERE known.word = term)`
+
+// sceneSearchStatements are migrationSceneSearchDocuments: the fold, the two tables, their refresh
+// functions, the backfill, then the triggers (created after the backfill, which they would repeat).
+func sceneSearchStatements() []string {
+	statements := []string{
+		searchFoldFunctionSQL(),
+		// The aliases one claim or override value holds: a JSON array, or a string of lines.
+		`CREATE OR REPLACE FUNCTION velvet_search_aliases(value text) RETURNS SETOF text
+LANGUAGE sql STABLE AS $$
+WITH source AS (SELECT velvet_try_jsonb(value) AS parsed)
+SELECT element #>> '{}' FROM source CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(parsed) = 'array'
+	THEN parsed ELSE '[]'::jsonb END) element WHERE jsonb_typeof(element) = 'string'
+UNION ALL SELECT regexp_split_to_table(parsed #>> '{}', E'\n') FROM source WHERE jsonb_typeof(parsed) = 'string'
+$$`,
+		// A word's match tier in a folded field: exact, the field's first whole word, a whole word, a
+		// prefix, a word start, a substring, or none. The term is folded, so it has no LIKE wildcards.
+		`CREATE OR REPLACE FUNCTION velvet_search_tier(field text, term text) RETURNS integer
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+SELECT CASE WHEN term = '' OR field = '' THEN 0
+	WHEN field = term THEN 1000
+	WHEN field LIKE term || ' %' THEN 950
+	WHEN ' ' || field || ' ' LIKE '% ' || term || ' %' THEN 900
+	WHEN field LIKE term || '%' THEN 800
+	WHEN ' ' || field LIKE '% ' || term || '%' THEN 600
+	WHEN field LIKE '%' || term || '%' THEN 400
+	ELSE 0 END
+$$`,
+		`CREATE TABLE IF NOT EXISTS entity_search_names (
+			entity_id VARCHAR(36) PRIMARY KEY,
+			library_id VARCHAR(36) NOT NULL,
+			kind VARCHAR(24) NOT NULL,
+			name TEXT NOT NULL,
+			aliases TEXT NOT NULL,
+			document TEXT NOT NULL,
+			FOREIGN KEY (entity_id) REFERENCES catalog_entities(id) ON DELETE CASCADE
+		)`,
+		`CREATE INDEX IF NOT EXISTS entity_search_names_library_kind_idx ON entity_search_names (library_id, kind)`,
+		`CREATE TABLE IF NOT EXISTS scene_search_documents (
+			scene_id VARCHAR(36) PRIMARY KEY,
+			library_id VARCHAR(36) NOT NULL,
+			title TEXT NOT NULL,
+			people TEXT NOT NULL,
+			studio TEXT NOT NULL,
+			tags TEXT NOT NULL,
+			code TEXT NOT NULL,
+			files TEXT NOT NULL,
+			document TEXT NOT NULL,
+			FOREIGN KEY (scene_id) REFERENCES scenes(id) ON DELETE CASCADE
+		)`,
+		`CREATE INDEX IF NOT EXISTS scene_search_documents_library_idx ON scene_search_documents (library_id)`,
+		// The words of every document, for correcting a mistyped query word. Writers append unknown
+		// words to the inbox, which has no key, so they never wait on each other; one drainer moves
+		// them into search_words (RefreshSearchWords).
+		`CREATE TABLE IF NOT EXISTS search_words (word TEXT PRIMARY KEY)`,
+		`CREATE TABLE IF NOT EXISTS search_word_inbox (word TEXT NOT NULL)`,
+		// Scenes whose performer, studio or tag names changed, refreshed in the background
+		// (RefreshSceneSearchDocuments): one rename can reach many scenes, more than its write should hold.
+		`CREATE TABLE IF NOT EXISTS scene_search_dirty (scene_id VARCHAR(36) NOT NULL)`,
+		// Rows are written in key order and only when they change, as the content category triggers do.
+		// The IDs are joined, not compared with = ANY, which is quadratic for a backfill's array.
+		`CREATE OR REPLACE FUNCTION velvet_search_refresh_entities(ids VARCHAR[]) RETURNS void
+LANGUAGE sql AS $$
+WITH computed AS (SELECT entity.id AS entity_id, entity.library_id, entity.kind, folded.name, folded.aliases,
+	btrim(folded.name || ' ' || folded.aliases) AS document
+FROM (SELECT DISTINCT id FROM unnest(ids) AS target(id)) target JOIN catalog_entities entity ON entity.id = target.id
+CROSS JOIN LATERAL (SELECT COALESCE(velvet_search_fold(entity.name), '') AS name,
+	COALESCE((SELECT string_agg(DISTINCT alias, ' ' ORDER BY alias) FROM (
+		SELECT velvet_search_fold(value) AS alias FROM (
+			SELECT override.value_json FROM metadata_overrides override
+				WHERE override.entity_id = entity.id AND override.field_name = 'aliases' AND override.active_key = 'active'
+			UNION ALL SELECT claim.value_json FROM relational_metadata_claims claim
+				WHERE claim.entity_id = entity.id AND claim.field_name = 'aliases' AND NOT EXISTS (SELECT 1
+					FROM metadata_overrides override WHERE override.entity_id = entity.id AND override.field_name = 'aliases'
+						AND override.active_key = 'active')
+		) source CROSS JOIN LATERAL velvet_search_aliases(source.value_json) value) aliases WHERE alias <> ''), '') AS aliases
+) folded),
+changed AS (INSERT INTO entity_search_names AS current (entity_id, library_id, kind, name, aliases, document)
+SELECT computed.* FROM computed LEFT JOIN entity_search_names existing ON existing.entity_id = computed.entity_id
+WHERE existing.entity_id IS NULL OR (existing.library_id, existing.kind, existing.name, existing.aliases)
+	IS DISTINCT FROM (computed.library_id, computed.kind, computed.name, computed.aliases)
+ORDER BY computed.entity_id
+ON CONFLICT (entity_id) DO UPDATE SET library_id = EXCLUDED.library_id, kind = EXCLUDED.kind, name = EXCLUDED.name,
+	aliases = EXCLUDED.aliases, document = EXCLUDED.document
+WHERE (current.library_id, current.kind, current.name, current.aliases)
+	IS DISTINCT FROM (EXCLUDED.library_id, EXCLUDED.kind, EXCLUDED.name, EXCLUDED.aliases)
+RETURNING document)
+` + searchWordInboxSQL + `
+$$`,
+		// A refresh skips unchanged rows before its upsert, so it locks only the documents it writes.
+		`CREATE OR REPLACE FUNCTION velvet_search_refresh_scenes(ids VARCHAR[]) RETURNS void
+LANGUAGE sql AS $$
+WITH computed AS (SELECT scene.id AS scene_id, scene.library_id, fields.title, linked.people, linked.studio, linked.tags,
+	fields.code, fields.files, concat_ws(' ', NULLIF(fields.title, ''), NULLIF(linked.people, ''), NULLIF(linked.studio, ''),
+		NULLIF(linked.tags, ''), NULLIF(fields.code, ''), NULLIF(fields.files, '')) AS document
+FROM (SELECT DISTINCT id FROM unnest(ids) AS target(id)) target JOIN scenes scene ON scene.id = target.id
+CROSS JOIN LATERAL (` + sceneSearchLinksSQL + `) linked CROSS JOIN LATERAL (` + sceneSearchFieldsSQL + `) fields),
+changed AS (INSERT INTO scene_search_documents AS current (scene_id, library_id, title, people, studio, tags, code, files, document)
+SELECT computed.* FROM computed LEFT JOIN scene_search_documents existing ON existing.scene_id = computed.scene_id
+WHERE existing.scene_id IS NULL OR (existing.library_id, existing.document, existing.title, existing.people, existing.studio,
+	existing.tags, existing.code) IS DISTINCT FROM (computed.library_id, computed.document, computed.title, computed.people,
+	computed.studio, computed.tags, computed.code)
+ORDER BY computed.scene_id
+ON CONFLICT (scene_id) DO UPDATE SET library_id = EXCLUDED.library_id, title = EXCLUDED.title, people = EXCLUDED.people,
+	studio = EXCLUDED.studio, tags = EXCLUDED.tags, code = EXCLUDED.code, files = EXCLUDED.files, document = EXCLUDED.document
+WHERE (current.library_id, current.document, current.title, current.people, current.studio, current.tags, current.code)
+	IS DISTINCT FROM (EXCLUDED.library_id, EXCLUDED.document, EXCLUDED.title, EXCLUDED.people, EXCLUDED.studio,
+		EXCLUDED.tags, EXCLUDED.code)
+RETURNING document)
+` + searchWordInboxSQL + `
+$$`,
+		// The backfill: every entity, then every scene, which reads the entities' names; then their
+		// words at once, not through the inbox.
+		// Current statistics keep the backfill's per-scene lookups on their indexes; an empty
+		// library has nothing to plan for.
+		`DO $$ BEGIN
+			IF EXISTS (SELECT 1 FROM scenes) THEN
+				ANALYZE scenes, scene_entity_relationships, catalog_entities, relational_metadata_claims, metadata_overrides,
+					editions, presentations, renditions, file_locations, scene_provider_metadata_claims, scene_metadata_claims,
+					scene_metadata_overrides;
+			END IF;
+		END $$`,
+		`SET LOCAL velvet.search_backfill = 'on'`,
+		`SELECT velvet_search_refresh_entities(ARRAY(SELECT id FROM catalog_entities))`,
+		`ANALYZE entity_search_names`,
+		`SELECT velvet_search_refresh_scenes(ARRAY(SELECT id FROM scenes))`,
+		`ANALYZE scene_search_documents`,
+		`SET LOCAL velvet.search_backfill = 'off'`,
+		`INSERT INTO search_words (word) SELECT DISTINCT term FROM (SELECT document FROM scene_search_documents
+			UNION ALL SELECT document FROM entity_search_names) documents
+			CROSS JOIN LATERAL regexp_split_to_table(documents.document, ' ') term
+			WHERE ` + searchWordSQL + ` ORDER BY term ON CONFLICT DO NOTHING`,
+	}
+	statements = append(statements, sceneSearchTriggerFunctions...)
+	for _, trigger := range sceneSearchTriggers {
+		statements = append(statements, `DROP TRIGGER IF EXISTS `+trigger.name+` ON `+trigger.table,
+			`CREATE TRIGGER `+trigger.name+` `+trigger.definition)
+	}
+	return statements
+}
+
+// sceneSearchTriggerFunctions refresh the documents a write changes. Statement triggers read the
+// transition tables old_rows and new_rows; row triggers fire only when a searched column changes.
+var sceneSearchTriggerFunctions = []string{
+	`CREATE OR REPLACE FUNCTION search_scenes_inserted() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	PERFORM velvet_search_refresh_scenes(ARRAY(SELECT id FROM new_rows));
+	RETURN NULL;
+END
+$$`,
+	// A row trigger: the scene's new and old IDs (an edition or rendition moving between scenes).
+	`CREATE OR REPLACE FUNCTION search_scene_row_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF TG_TABLE_NAME = 'scenes' THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY[NEW.id]);
+	ELSIF TG_TABLE_NAME = 'editions' THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY[OLD.scene_id, NEW.scene_id]);
+	ELSIF TG_TABLE_NAME = 'presentations' THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY(SELECT scene_id FROM editions
+			WHERE id IN (OLD.edition_id, NEW.edition_id)));
+	ELSIF TG_TABLE_NAME = 'renditions' THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY(SELECT edition.scene_id FROM presentations presentation
+			JOIN editions edition ON edition.id = presentation.edition_id
+			WHERE presentation.id IN (OLD.presentation_id, NEW.presentation_id)));
+	ELSIF TG_TABLE_NAME = 'file_locations' THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT edition.scene_id FROM renditions rendition
+			JOIN presentations presentation ON presentation.id = rendition.presentation_id
+			JOIN editions edition ON edition.id = presentation.edition_id
+			WHERE rendition.blob_id IN (OLD.blob_id, NEW.blob_id)));
+	END IF;
+	RETURN NULL;
+END
+$$`,
+	`CREATE OR REPLACE FUNCTION search_links_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF TG_OP IN ('INSERT', 'UPDATE') THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT scene_id FROM new_rows));
+	END IF;
+	IF TG_OP IN ('DELETE', 'UPDATE') THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT scene_id FROM old_rows));
+	END IF;
+	RETURN NULL;
+END
+$$`,
+	// Code claims and overrides; TG_ARGV[0] names the code field.
+	`CREATE OR REPLACE FUNCTION search_codes_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF TG_OP IN ('INSERT', 'UPDATE') THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT scene_id FROM new_rows WHERE field_name = TG_ARGV[0]));
+	END IF;
+	IF TG_OP IN ('DELETE', 'UPDATE') THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT scene_id FROM old_rows WHERE field_name = TG_ARGV[0]));
+	END IF;
+	RETURN NULL;
+END
+$$`,
+	// Media rows that add or remove a scene's file names.
+	`CREATE OR REPLACE FUNCTION search_media_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF TG_TABLE_NAME = 'editions' THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT scene_id FROM old_rows));
+	ELSIF TG_TABLE_NAME = 'presentations' THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT edition.scene_id FROM old_rows
+			JOIN editions edition ON edition.id = old_rows.edition_id));
+	ELSIF TG_TABLE_NAME = 'renditions' AND TG_OP = 'INSERT' THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT edition.scene_id FROM new_rows
+			JOIN presentations presentation ON presentation.id = new_rows.presentation_id
+			JOIN editions edition ON edition.id = presentation.edition_id));
+	ELSIF TG_TABLE_NAME = 'renditions' THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT edition.scene_id FROM old_rows
+			JOIN presentations presentation ON presentation.id = old_rows.presentation_id
+			JOIN editions edition ON edition.id = presentation.edition_id));
+	ELSIF TG_TABLE_NAME = 'file_locations' AND TG_OP = 'INSERT' THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT edition.scene_id FROM new_rows
+			JOIN renditions rendition ON rendition.blob_id = new_rows.blob_id
+			JOIN presentations presentation ON presentation.id = rendition.presentation_id
+			JOIN editions edition ON edition.id = presentation.edition_id));
+	ELSIF TG_TABLE_NAME = 'file_locations' THEN
+		PERFORM velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT edition.scene_id FROM old_rows
+			JOIN renditions rendition ON rendition.blob_id = old_rows.blob_id
+			JOIN presentations presentation ON presentation.id = rendition.presentation_id
+			JOIN editions edition ON edition.id = presentation.edition_id));
+	END IF;
+	RETURN NULL;
+END
+$$`,
+	`CREATE OR REPLACE FUNCTION search_entities_inserted() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	PERFORM velvet_search_refresh_entities(ARRAY(SELECT id FROM new_rows));
+	RETURN NULL;
+END
+$$`,
+	`CREATE OR REPLACE FUNCTION search_entity_renamed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	PERFORM velvet_search_refresh_entities(ARRAY[NEW.id]);
+	RETURN NULL;
+END
+$$`,
+	// Alias claims and overrides.
+	`CREATE OR REPLACE FUNCTION search_aliases_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF TG_OP IN ('INSERT', 'UPDATE') THEN
+		PERFORM velvet_search_refresh_entities(ARRAY(SELECT DISTINCT entity_id FROM new_rows WHERE field_name = 'aliases'));
+	END IF;
+	IF TG_OP IN ('DELETE', 'UPDATE') THEN
+		PERFORM velvet_search_refresh_entities(ARRAY(SELECT DISTINCT entity_id FROM old_rows WHERE field_name = 'aliases'));
+	END IF;
+	RETURN NULL;
+END
+$$`,
+	// A changed name, alias list or kind queues the scenes the entity is linked to.
+	`CREATE OR REPLACE FUNCTION search_names_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	INSERT INTO scene_search_dirty (scene_id) SELECT DISTINCT link.scene_id FROM new_rows
+		JOIN old_rows ON old_rows.entity_id = new_rows.entity_id
+			AND (old_rows.kind, old_rows.document) IS DISTINCT FROM (new_rows.kind, new_rows.document)
+		JOIN scene_entity_relationships link ON link.entity_id = new_rows.entity_id;
+	RETURN NULL;
+END
+$$`,
+}
+
+type searchTrigger struct{ name, table, definition string }
+
+func searchStatementTriggers(prefix, table, function string, args string) []searchTrigger {
+	return []searchTrigger{
+		{prefix + "_inserted", table, `AFTER INSERT ON ` + table + ` REFERENCING NEW TABLE AS new_rows
+			FOR EACH STATEMENT EXECUTE FUNCTION ` + function + `(` + args + `)`},
+		{prefix + "_updated", table, `AFTER UPDATE ON ` + table + ` REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows
+			FOR EACH STATEMENT EXECUTE FUNCTION ` + function + `(` + args + `)`},
+		{prefix + "_deleted", table, `AFTER DELETE ON ` + table + ` REFERENCING OLD TABLE AS old_rows
+			FOR EACH STATEMENT EXECUTE FUNCTION ` + function + `(` + args + `)`},
+	}
+}
+
+func searchRowTrigger(name, table, columns string) searchTrigger {
+	condition := []string{}
+	for _, column := range strings.Split(columns, ", ") {
+		condition = append(condition, `OLD.`+column+` IS DISTINCT FROM NEW.`+column)
+	}
+	return searchTrigger{name, table, `AFTER UPDATE OF ` + columns + ` ON ` + table + ` FOR EACH ROW
+		WHEN (` + strings.Join(condition, " OR ") + `) EXECUTE FUNCTION search_scene_row_changed()`}
+}
+
+var sceneSearchTriggers = func() []searchTrigger {
+	triggers := []searchTrigger{
+		{"search_scenes_inserted", "scenes", `AFTER INSERT ON scenes REFERENCING NEW TABLE AS new_rows
+			FOR EACH STATEMENT EXECUTE FUNCTION search_scenes_inserted()`},
+		searchRowTrigger("search_scene_title_updated", "scenes", "title"),
+		searchRowTrigger("search_edition_moved", "editions", "scene_id"),
+		searchRowTrigger("search_presentation_moved", "presentations", "edition_id"),
+		searchRowTrigger("search_rendition_moved", "renditions", "presentation_id, blob_id"),
+		searchRowTrigger("search_file_location_updated", "file_locations", "relative_path, blob_id, library_id"),
+		{"search_editions_deleted", "editions", `AFTER DELETE ON editions REFERENCING OLD TABLE AS old_rows
+			FOR EACH STATEMENT EXECUTE FUNCTION search_media_changed()`},
+		{"search_presentations_deleted", "presentations", `AFTER DELETE ON presentations REFERENCING OLD TABLE AS old_rows
+			FOR EACH STATEMENT EXECUTE FUNCTION search_media_changed()`},
+		{"search_renditions_inserted", "renditions", `AFTER INSERT ON renditions REFERENCING NEW TABLE AS new_rows
+			FOR EACH STATEMENT EXECUTE FUNCTION search_media_changed()`},
+		{"search_renditions_deleted", "renditions", `AFTER DELETE ON renditions REFERENCING OLD TABLE AS old_rows
+			FOR EACH STATEMENT EXECUTE FUNCTION search_media_changed()`},
+		{"search_file_locations_inserted", "file_locations", `AFTER INSERT ON file_locations REFERENCING NEW TABLE AS new_rows
+			FOR EACH STATEMENT EXECUTE FUNCTION search_media_changed()`},
+		{"search_file_locations_deleted", "file_locations", `AFTER DELETE ON file_locations REFERENCING OLD TABLE AS old_rows
+			FOR EACH STATEMENT EXECUTE FUNCTION search_media_changed()`},
+		{"search_entities_inserted", "catalog_entities", `AFTER INSERT ON catalog_entities REFERENCING NEW TABLE AS new_rows
+			FOR EACH STATEMENT EXECUTE FUNCTION search_entities_inserted()`},
+		{"search_entity_renamed", "catalog_entities", `AFTER UPDATE OF name, kind, library_id ON catalog_entities FOR EACH ROW
+			WHEN (OLD.name IS DISTINCT FROM NEW.name OR OLD.kind IS DISTINCT FROM NEW.kind
+				OR OLD.library_id IS DISTINCT FROM NEW.library_id) EXECUTE FUNCTION search_entity_renamed()`},
+		{"search_names_updated", "entity_search_names", `AFTER UPDATE ON entity_search_names
+			REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION search_names_changed()`},
+	}
+	triggers = append(triggers, searchStatementTriggers("search_links", "scene_entity_relationships", "search_links_changed", "")...)
+	triggers = append(triggers, searchStatementTriggers("search_alias_claims", "relational_metadata_claims", "search_aliases_changed", "")...)
+	triggers = append(triggers, searchStatementTriggers("search_alias_overrides", "metadata_overrides", "search_aliases_changed", "")...)
+	triggers = append(triggers, searchStatementTriggers("search_provider_codes", "scene_provider_metadata_claims", "search_codes_changed", "'code'")...)
+	triggers = append(triggers, searchStatementTriggers("search_claim_codes", "scene_metadata_claims", "search_codes_changed", "'code'")...)
+	triggers = append(triggers, searchStatementTriggers("search_override_codes", "scene_metadata_overrides", "search_codes_changed", "'studioCode'")...)
+	return triggers
+}()
+
+// searchTrigramIndexes are built once pg_trgm is installed.
+var searchTrigramIndexes = []struct{ name, statement string }{
+	{"scene_search_documents_trgm_idx", `CREATE INDEX CONCURRENTLY scene_search_documents_trgm_idx
+		ON scene_search_documents USING gin (document gin_trgm_ops)`},
+	{"entity_search_names_trgm_idx", `CREATE INDEX CONCURRENTLY entity_search_names_trgm_idx
+		ON entity_search_names USING gin (document gin_trgm_ops)`},
+	{"search_words_trgm_idx", `CREATE INDEX CONCURRENTLY search_words_trgm_idx ON search_words USING gin (word gin_trgm_ops)`},
+}
+
+// searchWordsLockKey keeps one drainer of the search word inbox at a time ("velvetsw").
+const searchWordsLockKey int64 = 0x76656c7665747377
+
+// RefreshSearchWords moves the words writers queued into search_words, where a mistyped query word
+// finds its corrections. A server that finds another replica draining skips the pass.
+func (database *Database) RefreshSearchWords(ctx context.Context) (int64, error) {
+	tx, err := database.sql.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, fmt.Errorf("begin search word refresh: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	var locked bool
+	if err := tx.QueryRowContext(ctx, `SELECT pg_try_advisory_xact_lock($1)`, searchWordsLockKey).Scan(&locked); err != nil {
+		return 0, fmt.Errorf("lock search word refresh: %w", err)
+	}
+	if !locked {
+		return 0, nil
+	}
+	result, err := tx.ExecContext(ctx, `WITH drained AS (DELETE FROM search_word_inbox RETURNING word)
+		INSERT INTO search_words (word) SELECT DISTINCT word FROM drained ORDER BY word ON CONFLICT DO NOTHING`)
+	if err != nil {
+		return 0, fmt.Errorf("refresh search words: %w", err)
+	}
+	added, _ := result.RowsAffected()
+	return added, tx.Commit()
+}
+
+// searchPreparationLockKey keeps one server at a time preparing trigram matching ("velvetsi"); it is
+// not the migration lock, so a slow index build never holds up another server's migrations.
+const searchPreparationLockKey int64 = 0x76656c7665747369
+
+// startSearchMatching prepares trigram matching in the background: an index build waits for every
+// older transaction (a long backup, say), and search works without it, so startup never waits.
+func (database *Database) startSearchMatching() {
+	ctx, cancel := context.WithCancel(context.Background())
+	database.stopSearchMatching = cancel
+	database.searchMatchingPrepared = make(chan struct{})
+	go func() {
+		defer close(database.searchMatchingPrepared)
+		if err := database.prepareSearchMatching(ctx); err != nil && ctx.Err() == nil {
+			database.disableSearchTrigram("trigram matching could not be prepared", err)
+		}
+	}()
+}
+
+// prepareSearchMatching installs pg_trgm when the database role may (it is a trusted extension
+// on PostgreSQL 13 and later, so a database owner can) and builds the trigram indexes. Without it
+// search matches by substring only and is not typo tolerant; the reason is logged once.
+func (database *Database) prepareSearchMatching(ctx context.Context) error {
+	conn, err := database.sql.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("open search preparation connection: %w", err)
+	}
+	defer conn.Close()
+	for {
+		var locked bool
+		if err := conn.QueryRowContext(ctx, `SELECT pg_try_advisory_lock($1)`, searchPreparationLockKey).Scan(&locked); err != nil {
+			return fmt.Errorf("acquire search preparation lock: %w", err)
+		}
+		if locked {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(250 * time.Millisecond):
+		}
+	}
+	defer func() {
+		_, _ = conn.ExecContext(context.WithoutCancel(ctx), "SELECT pg_advisory_unlock($1)", searchPreparationLockKey)
+	}()
+	installed, err := searchTrigramInstalled(ctx, conn)
+	if err != nil {
+		return err
+	}
+	if !installed {
+		if _, err := conn.ExecContext(ctx, `CREATE EXTENSION IF NOT EXISTS pg_trgm`); err != nil {
+			database.disableSearchTrigram("pg_trgm could not be installed", err)
+			return nil
+		}
+	}
+	for _, index := range searchTrigramIndexes {
+		var valid sql.NullBool
+		err := conn.QueryRowContext(ctx, `SELECT indisvalid FROM pg_index WHERE indexrelid = to_regclass($1)`,
+			index.name).Scan(&valid)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return fmt.Errorf("inspect search index: %w", err)
+		}
+		if valid.Valid && valid.Bool {
+			continue
+		}
+		if valid.Valid {
+			// A failed concurrent build leaves an invalid index behind.
+			if _, err := conn.ExecContext(ctx, `DROP INDEX CONCURRENTLY IF EXISTS `+index.name); err != nil {
+				database.disableSearchTrigram("an invalid trigram index could not be removed", err)
+				return nil
+			}
+		}
+		if _, err := conn.ExecContext(ctx, index.statement); err != nil {
+			database.disableSearchTrigram("a trigram index could not be built", err)
+			return nil
+		}
+	}
+	database.searchTrigram.Store(true)
+	return nil
+}
+
+// sceneSearchDirtyLockKey keeps one drainer of the queued scene documents at a time ("velvetsd").
+const sceneSearchDirtyLockKey int64 = 0x76656c7665747364
+
+// sceneSearchDirtyBatch is how many queued scenes one transaction refreshes.
+const sceneSearchDirtyBatch = 2000
+
+// RefreshSceneSearchDocuments refreshes the scenes queued by performer, studio and tag renames, in
+// batches of their own transactions, up to maxBatches. It reports how many queued rows it took.
+func (database *Database) RefreshSceneSearchDocuments(ctx context.Context, maxBatches int) (int64, error) {
+	var total int64
+	for range maxBatches {
+		taken, err := database.refreshSceneSearchBatch(ctx)
+		total += taken
+		if err != nil || taken < sceneSearchDirtyBatch {
+			return total, err
+		}
+	}
+	return total, nil
+}
+
+func (database *Database) refreshSceneSearchBatch(ctx context.Context) (int64, error) {
+	tx, err := database.sql.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, fmt.Errorf("begin scene search refresh: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	var locked bool
+	if err := tx.QueryRowContext(ctx, `SELECT pg_try_advisory_xact_lock($1)`, sceneSearchDirtyLockKey).Scan(&locked); err != nil {
+		return 0, fmt.Errorf("lock scene search refresh: %w", err)
+	}
+	if !locked {
+		return 0, nil
+	}
+	var taken int64
+	if err := tx.QueryRowContext(ctx, `WITH batch AS (DELETE FROM scene_search_dirty WHERE ctid IN
+			(SELECT ctid FROM scene_search_dirty LIMIT $1) RETURNING scene_id),
+		refreshed AS (SELECT velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT scene_id FROM batch)))
+		SELECT (SELECT COUNT(*) FROM batch) FROM refreshed`, sceneSearchDirtyBatch).Scan(&taken); err != nil {
+		return 0, fmt.Errorf("refresh queued scene search documents: %w", err)
+	}
+	return taken, tx.Commit()
+}
+
+func searchTrigramInstalled(ctx context.Context, conn *sql.Conn) (bool, error) {
+	var installed bool
+	if err := conn.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm')`).
+		Scan(&installed); err != nil {
+		return false, fmt.Errorf("read installed extensions: %w", err)
+	}
+	return installed, nil
+}
+
+func (database *Database) disableSearchTrigram(reason string, err error) {
+	database.searchTrigram.Store(false)
+	if database.searchTrigramLogged.CompareAndSwap(false, true) {
+		slog.Warn("search is not typo tolerant: "+reason+"; it matches by substring only. "+
+			"A database owner can run CREATE EXTENSION pg_trgm to enable it.", "error", err)
+	}
+}

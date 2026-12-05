@@ -974,6 +974,22 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	if err := life.loop("refresh content categories", time.Second, application.refreshContentCategories); err != nil {
 		return nil, err
 	}
+	// A performer, studio or tag rename reaches its scenes' search documents within a few seconds.
+	if err := life.loop("refresh scene search documents", 2*time.Second, func(ctx context.Context) {
+		if _, err := application.database.RefreshSceneSearchDocuments(ctx, 25); err != nil && ctx.Err() == nil {
+			slog.Error("refresh scene search documents", "error", err)
+		}
+	}); err != nil {
+		return nil, err
+	}
+	// New words in search documents become corrections for mistyped queries within half a minute.
+	if err := life.loop("refresh search words", 30*time.Second, func(ctx context.Context) {
+		if _, err := application.database.RefreshSearchWords(ctx); err != nil && ctx.Err() == nil {
+			slog.Error("refresh search words", "error", err)
+		}
+	}); err != nil {
+		return nil, err
+	}
 	// Dolby Vision files inspected before profiles were stored have their
 	// profile read in the background at the lowest priority, behind the
 	// resource admission and honoring a pause; until then a plan reads it
