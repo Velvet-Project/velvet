@@ -14,6 +14,7 @@ import { SceneCardProgressProvider } from './context/SceneCardProgressProvider';
 
 const queryPersistenceOptions = createQueryPersistenceOptions({
   appVersion: import.meta.env.VITE_APP_VERSION || import.meta.env.MODE || 'unknown',
+  buildId: import.meta.env.VITE_BUILD_ID,
 });
 
 export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children }) => {

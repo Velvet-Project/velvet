@@ -11,6 +11,8 @@ import { klingonAvailabilityPlugin } from './src/config/viteKlingonAvailability'
 import { existsSync, readFileSync } from 'fs';
 const packageJson = JSON.parse(readFileSync('./package.json', 'utf-8'));
 const APP_VERSION = packageJson.version;
+// New per build (or dev-server start) so persisted query caches never outlive the code that wrote them.
+const BUILD_ID = process.env.VELVET_WEB_BUILD_ID || new Date().toISOString();
 const HTTPS_KEY_PATH = process.env.HTTPS_KEY_PATH || './.certs/stash-local.key';
 const HTTPS_CERT_PATH = process.env.HTTPS_CERT_PATH || './.certs/stash-local.crt';
 const devHttps =
@@ -36,6 +38,7 @@ export default defineConfig({
   ],
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION),
+    'import.meta.env.VITE_BUILD_ID': JSON.stringify(BUILD_ID),
   },
   build: {
     // dist/.vite/manifest.json feeds scripts/perf/bundle-budget.mjs (route chunk groups).

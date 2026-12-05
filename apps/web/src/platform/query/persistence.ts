@@ -47,6 +47,8 @@ interface IndexedDbPersisterOptions {
 
 interface QueryPersistenceOptionsInput {
   appVersion: string;
+  // Changes on every build, so a cache written by older code is dropped even when the version string is unchanged.
+  buildId?: string;
   persister?: Persister;
 }
 
@@ -121,8 +123,7 @@ const restorableClient = async (
       // has already been checked against this exact authenticated principal.
       const legacyKey = JSON.stringify(queryKeys.clientPolicyEffective(deviceClass, libraryId));
       const policy = (savedPolicies.get(policyKey) ?? savedPolicies.get(legacyKey)) as
-        | EffectiveClientPolicy
-        | undefined;
+        EffectiveClientPolicy | undefined;
       if (allowsOfflineStorage(policy) && (await canOpenLibrary(libraryId))) {
         restorable.add(libraryId);
       }
@@ -265,10 +266,11 @@ export const shouldPersistQuery = (
 
 export const createQueryPersistenceOptions = ({
   appVersion,
+  buildId,
   persister = createIndexedDbPersister(),
 }: QueryPersistenceOptionsInput): Omit<PersistQueryClientOptions, 'queryClient'> => ({
   persister,
-  buster: `velvet:${appVersion}`,
+  buster: buildId ? `velvet:${appVersion}:${buildId}` : `velvet:${appVersion}`,
   maxAge: PERSISTED_QUERY_MAX_AGE,
   dehydrateOptions: {
     shouldDehydrateQuery: (query) => shouldPersistQuery(query),

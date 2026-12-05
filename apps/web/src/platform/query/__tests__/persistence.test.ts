@@ -168,6 +168,19 @@ describe('query persistence', () => {
 
     expect(options.buster).toBe('velvet:2026.06.01');
     expect(
+      createQueryPersistenceOptions({
+        appVersion: '2026.06.01',
+        buildId: 'b1',
+        persister: {} as never,
+      }).buster
+    ).not.toBe(
+      createQueryPersistenceOptions({
+        appVersion: '2026.06.01',
+        buildId: 'b2',
+        persister: {} as never,
+      }).buster
+    );
+    expect(
       shouldDehydrateQuery?.({
         queryKey: ['velvet', 'scenes', 'library-1', '', {}],
         state: { status: 'success', data: { scenes: [] } },
