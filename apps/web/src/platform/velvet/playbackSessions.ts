@@ -98,6 +98,17 @@ function settleWithin(promises: Promise<unknown>[], ms: number): Promise<void> {
   });
 }
 
+/**
+ * How long to wait before the next readiness check (ms) when the server answered at once (it does
+ * not hold answers). Most sessions are ready within a second or two, so the first second is checked
+ * closely; long conversions are checked less often.
+ */
+/** An answer that took this long was held by the server, so the next check needs no pause. */
+const HELD_ANSWER_MS = 1_000;
+
+export const readinessPollDelay = (polls: number): number =>
+  polls < 10 ? 100 : polls < 26 ? 250 : 1_000;
+
 function create(sceneId: string, request: PlaybackPlanRequest): Entry {
   const entry: Entry = {
     sceneId,
@@ -127,8 +138,12 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
       let polls = 0;
       while (Date.now() < deadline) {
         let ready: boolean;
+        const asked = Date.now();
         try {
-          ready = await isCanonicalPlaybackReady(plan.masterManifestUrl, signal);
+          // The first answer comes at once, so a conversion is named as soon as it starts.
+          ready = await isCanonicalPlaybackReady(plan.masterManifestUrl, signal, {
+            wait: polls > 0,
+          });
         } catch (error) {
           // The server ended a session it was converting: the file could not be converted.
           if (
@@ -150,7 +165,10 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
           entry.preparing = true;
           for (const watcher of entry.watchers) watcher(plan);
         }
-        await delay(polls++ < 20 ? 250 : 1_000, signal);
+        // A server that held the answer until its own deadline is asked again at once.
+        const held = Date.now() - asked >= HELD_ANSWER_MS;
+        polls += 1;
+        if (!held) await delay(readinessPollDelay(polls - 1), signal);
       }
       throw new PlaybackPreparationError('timed_out');
     })

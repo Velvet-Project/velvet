@@ -203,13 +203,27 @@ export const revokeCanonicalPlayback = (sessionId: string): Promise<void> =>
  * Otherwise it throws a PlaybackPreparationError naming why, or
  * PlaybackRestartRequiredError for a session that must be replaced.
  */
+/**
+ * The master's URL asking the server to hold a not-yet-ready answer until the session publishes
+ * (up to 10 s), so readiness is seen as soon as it happens. A server without the hold answers at
+ * once, as before.
+ */
+const heldUntilReady = (masterManifestUrl: string) => {
+  const at = masterManifestUrl.indexOf('?');
+  const path = at < 0 ? masterManifestUrl : masterManifestUrl.slice(0, at);
+  const params = new URLSearchParams(at < 0 ? '' : masterManifestUrl.slice(at + 1));
+  params.set('wait', '1');
+  return `${path}?${params}`;
+};
+
 export const isCanonicalPlaybackReady = async (
   masterManifestUrl: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  { wait = false }: { wait?: boolean } = {}
 ): Promise<boolean> => {
   let response: Response;
   try {
-    response = await fetch(masterManifestUrl, {
+    response = await fetch(wait ? heldUntilReady(masterManifestUrl) : masterManifestUrl, {
       method: 'HEAD',
       credentials: 'same-origin',
       signal,

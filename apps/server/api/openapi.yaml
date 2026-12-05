@@ -1375,6 +1375,8 @@ paths:
     get:
       operationId: getPlaybackMasterManifest
       summary: Retrieve the authorized opaque HLS master manifest for a playback session
+      parameters:
+        - $ref: '#/components/parameters/PlaybackMasterWait'
       responses:
         '200':
           description: HLS master manifest containing only authorized Velvet resource URLs. Available once the first complete segments are published, including while the session is running. EVENT media playlists grow until ENDLIST.
@@ -1397,6 +1399,8 @@ paths:
     head:
       operationId: headPlaybackMasterManifest
       summary: Inspect the authorized HLS master representation without a response body
+      parameters:
+        - $ref: '#/components/parameters/PlaybackMasterWait'
       responses:
         '200': { description: Master representation metadata; playback is possible even if encoding is still running. }
         '401': { $ref: '#/components/responses/AuthenticationRequired' }
@@ -9150,6 +9154,14 @@ components:
       schema:
         type: string
         format: uuid
+    PlaybackMasterWait:
+      name: wait
+      in: query
+      required: false
+      description: With 1, a request that would answer 425 waits up to 10 seconds for the session's first publication, failure or end, then answers as without it.
+      schema:
+        type: string
+        enum: ['1']
     PlaybackResourceID:
       name: resourceId
       in: path

@@ -6571,6 +6571,11 @@ export type SceneId = string;
 export type PlaybackSessionId = string;
 
 /**
+ * With 1, a request that would answer 425 waits up to 10 seconds for the session's first publication, failure or end, then answers as without it.
+ */
+export type PlaybackMasterWait = '1';
+
+/**
  * Opaque resource identifier valid only inside the playback session.
  */
 export type PlaybackResourceId = string;
@@ -9674,7 +9679,12 @@ export type GetPlaybackMasterManifestData = {
          */
         sessionId: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * With 1, a request that would answer 425 waits up to 10 seconds for the session's first publication, failure or end, then answers as without it.
+         */
+        wait?: '1';
+    };
     url: '/api/v1/playback-sessions/{sessionId}/master.m3u8';
 };
 
@@ -9738,7 +9748,12 @@ export type HeadPlaybackMasterManifestData = {
          */
         sessionId: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * With 1, a request that would answer 425 waits up to 10 seconds for the session's first publication, failure or end, then answers as without it.
+         */
+        wait?: '1';
+    };
     url: '/api/v1/playback-sessions/{sessionId}/master.m3u8';
 };
 

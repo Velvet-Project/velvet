@@ -655,39 +655,77 @@ func logPlaybackDeliveryFailure(request *http.Request, operation string, status 
 		"operation", operation, "status", status, "error", cause)
 }
 
+// playbackMasterWait bounds a master request's wait=1 hold for the first
+// publication.
+var playbackMasterWait = 10 * time.Second
+
 func (handler *Handler) servePlaybackMasterManifest(response http.ResponseWriter, request *http.Request) {
 	principal, authorized := handler.requireAuthorization(response, request, CommandReadCatalog)
 	if !authorized {
 		return
 	}
+	// wait=1 holds a request that would answer 425 until the session's first
+	// publication, failure or end, at most playbackMasterWait, then answers.
+	var ready <-chan struct{}
+	if waiter, ok := handler.playbackCancellation.(PlaybackMasterWaiter); ok && request.URL.Query().Get("wait") == "1" {
+		var release func()
+		ready, release = waiter.WatchMaster(request.PathValue("sessionId"))
+		defer release()
+	}
+	if !handler.writePlaybackMaster(response, request, principal, ready != nil) {
+		return
+	}
+	timer := time.NewTimer(playbackMasterWait)
+	defer timer.Stop()
+	select {
+	case <-ready:
+	case <-timer.C:
+	case <-request.Context().Done():
+		// The client left: answer as before the hold, without reading again.
+		writePlaybackPreparing(response, request)
+		return
+	}
+	handler.writePlaybackMaster(response, request, principal, false)
+}
+
+func writePlaybackPreparing(response http.ResponseWriter, request *http.Request) {
+	response.Header().Set("Retry-After", "1")
+	response.Header().Set("Cache-Control", "no-store")
+	writeAPIError(response, request, http.StatusTooEarly, "playback_preparing", "Playback is being prepared.")
+}
+
+// writePlaybackMaster answers a master request. With hold it answers nothing
+// where it would answer 425 and reports true.
+func (handler *Handler) writePlaybackMaster(response http.ResponseWriter, request *http.Request, principal Principal,
+	hold bool) bool {
 	ctx := request.Context()
 	sessionID := request.PathValue("sessionId")
 	session, ownerDigest, allowAnyOwner, err := handler.visiblePlaybackSession(ctx, principal, sessionID)
 	if errors.Is(err, storage.ErrPlaybackSessionNotFound) {
 		writeAPIError(response, request, http.StatusNotFound, "playback_not_found", "The playback resource was not found.")
-		return
+		return false
 	}
 	if err != nil {
 		logPlaybackDeliveryFailure(request, "read session", http.StatusInternalServerError, err)
 		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "The playback resource could not be resolved.")
-		return
+		return false
 	}
 	if !handler.requirePlaybackSessionPolicy(response, request, principal, session) {
-		return
+		return false
 	}
 	if writePlaybackRestartRequired(response, request, session) {
-		return
+		return false
 	}
 	if session.Status != "pending" && session.Status != "ready" && session.Status != "running" {
 		writeAPIError(response, request, http.StatusConflict, "playback_failed", "Playback could not be prepared.")
-		return
+		return false
 	}
 	if session.Status != "pending" {
 		resources, err := handler.playbackSessions.ListPlaybackResources(ctx, session.ID, ownerDigest, allowAnyOwner)
 		if err != nil && !errors.Is(err, storage.ErrPlaybackSessionNotFound) {
 			logPlaybackDeliveryFailure(request, "list resources", http.StatusInternalServerError, err)
 			writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "The playback resource could not be resolved.")
-			return
+			return false
 		}
 		for _, resource := range resources {
 			if resource.Kind != "master" {
@@ -700,7 +738,7 @@ func (handler *Handler) servePlaybackMasterManifest(response http.ResponseWriter
 			if err != nil {
 				logPlaybackDeliveryFailure(request, "read master", http.StatusInternalServerError, err)
 				writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "The playback resource could not be read.")
-				return
+				return false
 			}
 			response.Header().Set("Content-Type", resource.ContentType)
 			response.Header().Set("ETag", `"`+resource.ChecksumSHA256+`"`)
@@ -708,13 +746,13 @@ func (handler *Handler) servePlaybackMasterManifest(response http.ResponseWriter
 			response.Header().Set("Cache-Control", "private, no-cache")
 			if etagMatches(request.Header.Get("If-None-Match"), response.Header().Get("ETag")) {
 				response.WriteHeader(http.StatusNotModified)
-				return
+				return false
 			}
 			handler.serveMedia(func() {
 				clearDeliveryWriteDeadline(response, request)
 				http.ServeContent(response, request, "master.m3u8", modified, bytes.NewReader(body))
 			})
-			return
+			return false
 		}
 		// The package can be retired between the session lookup and the
 		// resource lookup or open. Return its current status in that case.
@@ -722,28 +760,29 @@ func (handler *Handler) servePlaybackMasterManifest(response http.ResponseWriter
 		if err == nil {
 			session = current
 			if writePlaybackRestartRequired(response, request, session) {
-				return
+				return false
 			}
 			if session.Status == "failed" {
 				writeAPIError(response, request, http.StatusConflict, "playback_failed", "Playback could not be prepared.")
-				return
+				return false
 			}
 		} else if errors.Is(err, storage.ErrPlaybackSessionNotFound) {
 			writeAPIError(response, request, http.StatusNotFound, "playback_not_found", "The playback resource was not found.")
-			return
+			return false
 		} else {
 			logPlaybackDeliveryFailure(request, "refresh session", http.StatusInternalServerError, err)
 			writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "The playback resource could not be resolved.")
-			return
+			return false
 		}
 	}
 	if playback.MasterPreparing(session.Status, false) {
-		response.Header().Set("Retry-After", "1")
-		response.Header().Set("Cache-Control", "no-store")
-		writeAPIError(response, request, http.StatusTooEarly, "playback_preparing", "Playback is being prepared.")
-		return
+		if !hold {
+			writePlaybackPreparing(response, request)
+		}
+		return hold
 	}
 	writeAPIError(response, request, http.StatusNotFound, "playback_not_found", "The playback resource was not found.")
+	return false
 }
 
 // writePlaybackRestartRequired answers 409 playback_restart_required for a

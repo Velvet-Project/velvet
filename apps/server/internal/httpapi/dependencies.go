@@ -204,6 +204,12 @@ type PlaybackSegmentWaiter interface {
 	AwaitSegment(ctx context.Context, sessionID, resourceID string) error
 }
 
+// PlaybackMasterWaiter is a canceller whose master requests can wait for a
+// session's first publication (playback.DeliveryService.WatchMaster).
+type PlaybackMasterWaiter interface {
+	WatchMaster(sessionID string) (<-chan struct{}, func())
+}
+
 // ErrInvalidDependencies reports a dependency bundle New cannot serve from.
 var ErrInvalidDependencies = errors.New("invalid HTTP handler dependencies")
 

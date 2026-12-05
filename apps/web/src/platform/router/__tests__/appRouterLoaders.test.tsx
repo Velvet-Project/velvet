@@ -43,6 +43,12 @@ vi.mock('../../../components/UnifiedSearch', () => ({ default: () => null }));
 vi.mock('../../../modules/help/HelpLauncher', () => ({ default: () => null }));
 vi.mock('../../../components/PersistentMiniPlayerOverlay', () => ({ default: () => null }));
 vi.mock('../../../app/pages/Homepage', () => ({ default: () => <h1>Home page</h1> }));
+const playerCode = vi.hoisted(() => ({ prefetch: vi.fn() }));
+vi.mock('../../../components/playerChunks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../components/playerChunks')>()),
+  prefetchPlaybackPlayer: playerCode.prefetch,
+}));
+
 vi.mock('../../../app/pages/CanonicalSceneDetail', () => ({
   default: () => <h1>Scene detail page</h1>,
 }));
@@ -141,6 +147,7 @@ describe('app router loaders', () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
+    playerCode.prefetch.mockClear();
   });
 
   afterEach(() => {
@@ -179,6 +186,7 @@ describe('app router loaders', () => {
     await router.preloadRoute({ to: '/scene/$id', params: { id: sceneId } });
 
     expect(requestedPaths().filter((url) => url.pathname.startsWith('/api/'))).toEqual([]);
+    expect(playerCode.prefetch).not.toHaveBeenCalled();
   });
 
   it('preloads a scene and its relationships in parallel', async () => {
@@ -197,6 +205,8 @@ describe('app router loaders', () => {
 
     void router.preloadRoute({ to: '/scene/$id', params: { id: sceneId } });
 
+    // The player code loads with the scene, before any read answers.
+    await vi.waitFor(() => expect(playerCode.prefetch).toHaveBeenCalledTimes(1));
     // Every read starts before any of them answers.
     await vi.waitFor(() =>
       expect([...pending.keys()].sort()).toEqual([

@@ -331,6 +331,7 @@ func (p *packagePublisher) install(ctx context.Context, snapshot string, resourc
 	p.started = true
 	markStagePublished(p.raw) // a later overshoot keeps serving this package
 	p.service.config.Startup.FirstSegmentPublished(p.session.ID)
+	p.service.notifyMaster(p.session.ID)
 	for _, resource := range resources {
 		p.published[resource.ID] = resource.ChecksumSHA256
 	}

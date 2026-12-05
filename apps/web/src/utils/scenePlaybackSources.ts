@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import { isSafariUserAgent } from './safariUserAgent';
 export interface ScenePlaybackFile {
   path?: string;
   duration: number;
@@ -86,14 +87,7 @@ export const savePreferredSceneFileHeight = (height: number | undefined): void =
   }
 };
 
-export const isSafariUserAgent = (userAgent: string): boolean => {
-  const normalized = userAgent.toLowerCase();
-
-  return (
-    normalized.includes('safari') &&
-    !/(chrome|chromium|crios|fxios|edgios|android)/.test(normalized)
-  );
-};
+export { isSafariUserAgent } from './safariUserAgent';
 
 const getSceneFilePreferenceScore = (file: ScenePlaybackFile): number => {
   if (typeof file.bit_rate === 'number' && file.bit_rate > 0) {

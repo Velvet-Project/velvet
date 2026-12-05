@@ -81,7 +81,8 @@ import { playsFullVRFrame } from '../platform/velvet/presentationSpecs';
 import PlayConvertedMenuItem from './PlayConvertedMenuItem';
 import type { DirectPlayFailureReason } from '../platform/velvet/browserPlayback';
 import { hlsStartPosition } from '../utils/hlsStartPosition';
-import { isSafariUserAgent } from '../utils/scenePlaybackSources';
+import { isSafariUserAgent } from '../utils/safariUserAgent';
+import { loadHlsLibrary } from './playerChunks';
 import { useClientPolicy } from '../app/context/ClientPolicyProvider';
 import { observeFirstFrame, startJourneyIfIdle } from '../platform/performance/journeys';
 import ReportProblemButton from './problemReports/ReportProblemButton';
@@ -295,9 +296,6 @@ const inferVidstackSource = (src: string): PlayerSrc => {
   return type ? { src, type } : src;
 };
 
-// Vidstack fetches hls.js from jsDelivr by default, which the gateway CSP (`script-src 'self'`)
-// blocks. Hand it the bundled copy instead; browsers with native HLS never load it.
-const loadBundledHls = () => import('hls.js');
 
 const PLAYBACK_TRUST_OPTIONS = { progressIntervalMs: 15000 };
 
@@ -567,7 +565,8 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   } | null>(null);
   const applyBundledHls = useCallback((provider: MediaProviderAdapter | null) => {
     if (isHLSProvider(provider)) {
-      provider.library = loadBundledHls;
+      // The bundled copy, not a CDN's; browsers with native HLS never load it.
+      provider.library = loadHlsLibrary;
       provider.config = {
         ...provider.config,
         startPosition: hlsStartPosition(streamBoundsRef.current.start),

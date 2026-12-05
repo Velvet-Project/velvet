@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   acquirePlaybackSession,
+  readinessPollDelay,
   clearPlaybackSessions,
   markPlaybackSessionDead,
   warmPlaybackSession,
@@ -104,11 +105,39 @@ describe('browser playback session leases', () => {
     second.release();
   });
 
-  it('detects readiness within 250ms instead of waiting one second', async () => {
+  it('checks readiness every 100ms in the first second, then less often', async () => {
     vi.mocked(isCanonicalPlaybackReady).mockResolvedValueOnce(false).mockResolvedValue(true);
     const lease = acquirePlaybackSession(scene, browserPlaybackRequest());
-    await vi.advanceTimersByTimeAsync(250);
+    let ready = false;
+    void lease.ready.then(() => (ready = true));
+    await vi.advanceTimersByTimeAsync(99);
+    expect(ready).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
     expect(await lease.ready).toEqual(plan);
+    lease.release();
+    expect([0, 9, 10, 25, 26, 60].map(readinessPollDelay)).toEqual([
+      100, 100, 250, 250, 1_000, 1_000,
+    ]);
+  });
+
+  it('asks again at once after the server held a not-ready answer', async () => {
+    // The server holds each answer up to its deadline: no pause is added between them.
+    const held = () => new Promise<boolean>((done) => setTimeout(() => done(false), 10_000));
+    vi.mocked(isCanonicalPlaybackReady)
+      .mockImplementationOnce(held)
+      .mockImplementationOnce(held)
+      .mockResolvedValue(true);
+    const lease = acquirePlaybackSession(scene, browserPlaybackRequest());
+    let ready = false;
+    void lease.ready.then(() => (ready = true));
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(ready).toBe(true);
+    // The first answer comes at once (a conversion is named as it starts); later ones are held.
+    expect(vi.mocked(isCanonicalPlaybackReady).mock.calls.map(([, , options]) => options)).toEqual([
+      { wait: false },
+      { wait: true },
+      { wait: true },
+    ]);
     lease.release();
   });
 

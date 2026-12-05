@@ -18,6 +18,7 @@ import {
   sceneRelationshipsQueryOptions,
 } from '../velvet/canonicalSceneQueries';
 import { librariesQueryOptions, resolveLibraryId } from '../velvet/librarySelection';
+import { prefetchPlaybackPlayer } from '../../components/playerChunks';
 
 // Route loaders only warm the TanStack Query cache, through the same query options the pages
 // render with and the generated-SDK wrappers. They never fail a navigation: a read that fails
@@ -68,6 +69,8 @@ export const loadSceneRoute = async (queryClient: QueryClient, requestedId: stri
     if (!requestedId) return;
     const viewer = await routeViewer(queryClient);
     if (!viewer) return;
+    // The scene page plays at once: its player code loads with the scene, on intent preload too.
+    prefetchPlaybackPlayer();
     const sceneId = isCanonicalSceneId(requestedId)
       ? requestedId
       : await queryClient.ensureQueryData(sceneIdentityQueryOptions(requestedId));

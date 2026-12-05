@@ -8,11 +8,18 @@ vi.mock('../VidstackVideoPlayer', () => {
   return { default: () => null };
 });
 
+const hlsModule = vi.hoisted(() => ({ loads: 0 }));
+vi.mock('hls.js', () => {
+  hlsModule.loads += 1;
+  return { default: class {} };
+});
+
 vi.mock('../ConditionalVideoPlayer', () => ({ default: () => null }));
 vi.mock('../NativeVideoPlayer', () => ({ default: () => null }));
 
 import {
   loadConditionalVideoPlayer,
+  loadHlsLibrary,
   loadNativeVideoPlayer,
   loadVidstackVideoPlayer,
   prefetchPlaybackPlayer,
@@ -22,6 +29,26 @@ import {
 describe('player chunk loading', () => {
   beforeEach(() => {
     resetPlayerChunksForTests();
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves hls.js alone where the browser plays HLS natively', async () => {
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0) Version/18.0 Safari/605.1.15',
+    });
+    prefetchPlaybackPlayer();
+    await loadVidstackVideoPlayer();
+    // Runs before any test imports hls.js, so a prefetch would have counted.
+    expect(hlsModule.loads).toBe(0);
+  });
+
+  it('warms hls.js with the player where it plays HLS, and hands the player the same import', async () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0' });
+    prefetchPlaybackPlayer();
+    const library = loadHlsLibrary();
+    expect(loadHlsLibrary()).toBe(library);
+    await expect(library).resolves.toHaveProperty('default');
+    expect(hlsModule.loads).toBe(1);
   });
 
   it('shares one in-flight import between prefetch and the lazy player', async () => {

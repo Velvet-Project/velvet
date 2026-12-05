@@ -23,6 +23,20 @@ describe('master manifest readiness answers', () => {
     await expect(isCanonicalPlaybackReady(master)).resolves.toBe(false);
   });
 
+  it('asks the server to hold a not-ready answer only when told to wait', async () => {
+    const fetch = vi.fn().mockResolvedValue(answer(425));
+    vi.stubGlobal('fetch', fetch);
+    await isCanonicalPlaybackReady(master, undefined, { wait: true });
+    await isCanonicalPlaybackReady(`${master}?token=a`, undefined, { wait: true });
+    await isCanonicalPlaybackReady(master);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      `${master}?wait=1`,
+      `${master}?token=a&wait=1`,
+      master,
+    ]);
+    expect(fetch.mock.calls[0][1]).toMatchObject({ method: 'HEAD' });
+  });
+
   it.each([
     ['an ended session', () => answer(409), 'session_failed'],
     ['a gateway without the server', () => answer(502), 'no_response'],

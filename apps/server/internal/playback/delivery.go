@@ -148,6 +148,8 @@ type DeliveryService struct {
 	vodSessions sync.Map
 	// keyframes are copied sources' keyframe indexes (keyframe_index.go).
 	keyframes keyframeCache
+	// masterWatches are master requests waiting for a first publication.
+	masterWatches masterWatches
 }
 
 func NewDeliveryService(repository DeliveryRepository, config DeliveryConfig) (*DeliveryService, error) {
@@ -317,6 +319,8 @@ func (service *DeliveryService) worker() {
 }
 
 func (service *DeliveryService) run(sessionID string) {
+	// Last: master waiters read the session as its delivery left it.
+	defer service.notifyMaster(sessionID)
 	defer func() {
 		service.mu.Lock()
 		delete(service.active, sessionID)
@@ -636,6 +640,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		return fmt.Errorf("publish playback session catalog: %w", err)
 	}
 	service.config.Startup.FirstSegmentPublished(sessionID)
+	service.notifyMaster(sessionID)
 	return nil
 }
 
