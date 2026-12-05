@@ -414,13 +414,15 @@ func (counts *PlaybackDeliveryCounts) add(class string) {
 	}
 }
 
-// firstAudioBitrate is the first inspected audio stream's bitrate, the one
-// playback copies; zero when unknown.
-func firstAudioBitrate(audioStreamsJSON string) int64 {
+// inspectedAudioStreams are a completed inspection's audio streams; nil
+// when unknown or unreadable. A negative bitrate reads as unknown.
+func inspectedAudioStreams(audioStreamsJSON string) []AudioStream {
 	var streams []AudioStream
-	if strings.TrimSpace(audioStreamsJSON) == "" || json.Unmarshal([]byte(audioStreamsJSON), &streams) != nil ||
-		len(streams) == 0 || streams[0].Bitrate < 0 {
-		return 0
+	if strings.TrimSpace(audioStreamsJSON) == "" || json.Unmarshal([]byte(audioStreamsJSON), &streams) != nil {
+		return nil
 	}
-	return streams[0].Bitrate
+	for index := range streams {
+		streams[index].Bitrate = max(streams[index].Bitrate, 0)
+	}
+	return streams
 }

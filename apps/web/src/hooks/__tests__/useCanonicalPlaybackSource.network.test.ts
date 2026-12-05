@@ -51,8 +51,12 @@ describe('useCanonicalPlaybackSource network shifts', () => {
         _edition: string,
         _presentation: string,
         _rendition: string,
-        options: Pick<PlaybackPlanRequest, 'network' | 'startPositionMs'>
-      ) => ({ network: options.network, startPositionMs: options.startPositionMs })
+        options: Pick<PlaybackPlanRequest, 'network' | 'startPositionMs' | 'audioStreamIndex'>
+      ) => ({
+        network: options.network,
+        startPositionMs: options.startPositionMs,
+        ...(options.audioStreamIndex ? { audioStreamIndex: options.audioStreamIndex } : {}),
+      })
     );
   });
 
@@ -95,6 +99,33 @@ describe('useCanonicalPlaybackSource network shifts', () => {
     expect(firstLease.release).toHaveBeenCalledTimes(1);
     expect(mocks.markPlaybackSessionDead).toHaveBeenCalledWith('first');
     expect(result.current.canStepUp).toBe(true);
+  });
+
+  it('swaps to a picked audio stream at the live playhead, keeping the current stream until then', async () => {
+    const audioSession = Promise.withResolvers<PlaybackPlan>();
+    const [firstLease] = serve(plan('first'), audioSession.promise);
+    let playhead = 12;
+    const { result, rerender } = renderHook(
+      (props: { audioStreamIndex?: number }) =>
+        useCanonicalPlaybackSource({ ...selection, ...props, currentPosition: () => playhead }),
+      { initialProps: {} as { audioStreamIndex?: number } }
+    );
+    await waitFor(() => expect(result.current.plan?.sessionId).toBe('first'));
+    playhead = 300.5;
+    rerender({ audioStreamIndex: 2 });
+    await waitFor(() => expect(mocks.acquirePlaybackSession).toHaveBeenCalledTimes(2));
+    expect(mocks.acquirePlaybackSession).toHaveBeenLastCalledWith(
+      'scene',
+      { startPositionMs: 300_500, audioStreamIndex: 2 },
+      expect.objectContaining({ replace: false })
+    );
+    expect(result.current.plan?.sessionId).toBe('first');
+    expect(firstLease.release).not.toHaveBeenCalled();
+    playhead = 302;
+    await act(async () => audioSession.resolve(plan('second')));
+    expect(result.current.plan?.sessionId).toBe('second');
+    expect(result.current.startPosition).toBe(302);
+    expect(firstLease.release).toHaveBeenCalledTimes(1);
   });
 
   it('notes a seek outside the stream while its session is prepared, and keeps its target through a version switch', async () => {

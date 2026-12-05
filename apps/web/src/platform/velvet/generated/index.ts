@@ -1961,6 +1961,7 @@ export type {
   PlanStashImportResponses,
   PlaybackActivity,
   PlaybackActivityInput,
+  PlaybackAudioStream,
   PlaybackClientCapabilities,
   PlaybackDeliveryCounts,
   PlaybackDeliveryReason,

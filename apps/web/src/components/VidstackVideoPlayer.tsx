@@ -46,6 +46,9 @@ import PlayerLoadingOverlay from './PlayerLoadingOverlay';
 import { playbackFailureMessage, playbackStageLabel } from '../modules/playback/loadingStage';
 import { qualityLabel } from '../modules/playback/qualityLabel';
 import PlayerVersionMenu from './PlayerVersionMenu';
+import AudioTrackMenu from './AudioTrackMenu';
+import type { PlaybackAudioStream } from './audioStreamLabels';
+import { chooseAudioStream, useChosenAudioStream } from '../modules/playback/audioStreamChoice';
 import ColorWarningNotice from './ColorWarningNotice';
 import type { SceneVersionOption } from './sceneVersionOptions';
 import {
@@ -216,6 +219,13 @@ interface VidstackVideoPlayerProps {
   versionOptions?: SceneVersionOption[];
   activeVersionIndex?: number;
   onSelectVersion?: (index: number) => void;
+  /**
+   * The plan's audio streams and the one it delivers; with two or more the settings menu offers
+   * them. The mini player, which resolves its own plan, uses that plan's.
+   */
+  audioStreams?: PlaybackAudioStream[];
+  activeAudioStream?: number;
+  onSelectAudioStream?: (index: number) => void;
   preload?: 'none' | 'metadata' | 'auto';
   load?: VidstackLoadMode;
   vrProjection?: VRProjectionMode;
@@ -335,6 +345,9 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   versionOptions = [],
   activeVersionIndex = 0,
   onSelectVersion,
+  audioStreams: givenAudioStreams,
+  activeAudioStream: givenActiveAudioStream,
+  onSelectAudioStream,
   preload = 'metadata',
   load = 'visible',
   vrProjection,
@@ -451,11 +464,13 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   useEffect(() => {
     abLoopRef.current = { start: abLoopStart, end: abLoopEnd };
   }, [abLoopEnd, abLoopStart]);
+  const chosenAudio = useChosenAudioStream(sceneId);
   const canonicalPlayback = useCanonicalPlaybackSource({
     sceneId,
     editionId,
     presentationId,
     renditionId,
+    audioStreamIndex: chosenAudio,
     startPosition: initialPosition,
     // The player owns its source only as the mini-player (the page player passes its source).
     consumer: 'mini',
@@ -1489,6 +1504,13 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         {theaterButton}
       </>
     ) : undefined;
+  // The page player passes its plan's streams; the mini player shows its own plan's.
+  const ownPlan = sceneId ? canonicalPlayback.plan : null;
+  const audioStreams = givenAudioStreams ?? ownPlan?.audioStreams ?? [];
+  const activeAudioStream = givenActiveAudioStream ?? ownPlan?.audioStreamIndex ?? 0;
+  const selectAudioStream =
+    onSelectAudioStream ??
+    (sceneId ? (index: number) => chooseAudioStream(sceneId, index) : undefined);
   const versionButton =
     versionOptions.length > 1 && onSelectVersion ? (
       <PlayerVersionMenu
@@ -1600,6 +1622,13 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
                   onClearLoop={handleClearLoop}
                   onSaveClip={handleSaveLoop}
                 />
+                {audioStreams.length > 1 && selectAudioStream ? (
+                  <AudioTrackMenu
+                    streams={audioStreams}
+                    activeIndex={activeAudioStream}
+                    onSelect={selectAudioStream}
+                  />
+                ) : null}
                 {playConverted ? (
                   <PlayConvertedMenuItem
                     onPlayConverted={playConverted}
@@ -1614,6 +1643,9 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         {showColorWarning ? <ColorWarningNotice /> : null}
       </MediaPlayer>
       <style>{`
+        .vds-menu-items:has(.velvet-audio-track-menu) .vds-audio-track-menu {
+          display: none;
+        }
         .vr180-projection-active [data-media-provider] video,
         .vr180-projection-active .vds-poster {
           opacity: 0 !important;

@@ -49,6 +49,8 @@ const (
 	ReasonAudioConversionRequired    = "audio_conversion_required"
 	ReasonSubtitleConversionRequired = "subtitle_conversion_required"
 	ReasonSubtitleOmitted            = "subtitle_omitted"
+	// ReasonAudioStreamSelected: the client picked an audio stream other than the file's first.
+	ReasonAudioStreamSelected = "audio_stream_selected"
 )
 
 // The output codecs a video conversion encodes; software encodes H.264 only.
@@ -68,7 +70,7 @@ func DecisionReason(code string) bool {
 		ReasonResolutionExceedsPolicy, ReasonTranscodeResolutionLimited, ReasonFrameRateExceedsClient, ReasonBitrateExceedsClient,
 		ReasonBitrateExceedsPolicy, ReasonContainerUnsupported, ReasonHDRUnsupported, ReasonDolbyVisionUnsupported, ReasonProjectionConversion,
 		ReasonEyeConversion, ReasonClientRequested, ReasonAudioConversionRequired,
-		ReasonSubtitleConversionRequired, ReasonSubtitleOmitted:
+		ReasonSubtitleConversionRequired, ReasonSubtitleOmitted, ReasonAudioStreamSelected:
 		return true
 	}
 	return false
@@ -90,6 +92,9 @@ type Source struct {
 	DolbyVisionCompatibility int64
 	// Transfer is the inspected transfer characteristic (smpte2084, arib-std-b67, bt709); empty is unknown.
 	Transfer string
+	// AudioStreamSelected: AudioCodec and AudioBitrate are a picked stream other
+	// than the first, which a player of the file would not play: no direct play.
+	AudioStreamSelected bool
 }
 
 // The Dolby Vision values a client lists in HDRFormats; a bare DolbyVision covers only safe base layers.
@@ -159,6 +164,8 @@ type Plan struct {
 	OutputHDR string `json:"outputHdr,omitempty"`
 	// ColorWarning means the delivered picture's colors are known to be wrong (Dolby Vision without a base layer).
 	ColorWarning bool `json:"colorWarning,omitempty"`
+	// AudioStreamIndex is the source audio stream delivered (FFmpeg's 0:a:n).
+	AudioStreamIndex int64 `json:"audioStreamIndex,omitempty"`
 	// StripDolbyVision copies the video without its Dolby Vision layer, so the base layer plays.
 	StripDolbyVision bool `json:"stripDolbyVision,omitempty"`
 	// DolbyVisionProfile and DolbyVisionCompatibility pick the copy's filters and sample entry.
@@ -371,7 +378,7 @@ func Resolve(source Source, client Client) (Plan, bool) {
 	containerCompatible := containsAliases(client.Containers, source.Container)
 
 	if videoCompatible && audioCompatible && subtitleCompatible {
-		if containerCompatible && !plan.StripDolbyVision {
+		if containerCompatible && !plan.StripDolbyVision && !source.AudioStreamSelected {
 			plan.Intent = IntentDirect
 			plan.ReasonCodes = append(plan.ReasonCodes, "all_streams_compatible")
 			retainCopiedFrame(&plan, source)
@@ -381,6 +388,8 @@ func Resolve(source Source, client Client) (Plan, bool) {
 			plan.Intent = IntentRemux
 			if !containerCompatible {
 				plan.ReasonCodes = append(plan.ReasonCodes, ReasonContainerUnsupported, "container_requires_remux")
+			} else if source.AudioStreamSelected {
+				plan.ReasonCodes = append(plan.ReasonCodes, ReasonAudioStreamSelected)
 			}
 			retainCopiedFrame(&plan, source)
 			return plan, true
@@ -392,6 +401,8 @@ func Resolve(source Source, client Client) (Plan, bool) {
 		plan.Intent = IntentTranscode
 		if !containerCompatible {
 			plan.ReasonCodes = append(plan.ReasonCodes, ReasonContainerUnsupported)
+		} else if source.AudioStreamSelected {
+			plan.ReasonCodes = append(plan.ReasonCodes, ReasonAudioStreamSelected)
 		}
 		retainCopiedFrame(&plan, source)
 		return plan, true

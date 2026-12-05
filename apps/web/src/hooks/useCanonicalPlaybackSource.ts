@@ -1,3 +1,4 @@
+import { chosenAudioStream } from '../modules/playback/audioStreamChoice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type PlaybackPlan, type PlaybackPlanRequest } from '../platform/velvet/canonicalScenesSdk';
 import { STEP_UP_LOCKOUT_MS, type NetworkShiftAction } from '../modules/playback/networkShift';
@@ -59,6 +60,11 @@ interface CanonicalPlaybackSourceOptions {
    * the new stream is ready, so the swap keeps the viewer's place.
    */
   currentPosition?: () => number | undefined;
+  /**
+   * The source audio stream to deliver (the plan's audioStreams index). A change replaces the
+   * session at the live playhead.
+   */
+  audioStreamIndex?: number;
 }
 
 /**
@@ -135,11 +141,12 @@ export async function warmPlaybackSource(
   source: PlaybackProbeSource & { edition: { id: string }; presentation: { id: string } },
   stillWanted: () => boolean
 ): Promise<void> {
+  // The stream the player will ask for, so it reuses this session.
   const request = await prepareBrowserPlaybackRequest(
     source.edition.id,
     source.presentation.id,
     undefined,
-    { source }
+    { source, audioStreamIndex: chosenAudioStream(sceneId) }
   );
   if (stillWanted()) warmPlaybackSession(sceneId, request);
 }
@@ -155,6 +162,7 @@ export function useCanonicalPlaybackSource({
   startPosition,
   consumer = 'player',
   currentPosition,
+  audioStreamIndex,
 }: CanonicalPlaybackSourceOptions) {
   const [plan, setPlan] = useState<PlaybackPlan | null>(null);
   const [failure, setFailure] = useState<PlaybackFailureKind | null>(null);
@@ -414,6 +422,7 @@ export function useCanonicalPlaybackSource({
             failedRenditionId: directPlayFailure?.renditionId,
             startPositionMs: toMs(start),
             network: shift?.request,
+            audioStreamIndex,
           }
         );
         if (!mounted) return;
@@ -483,6 +492,7 @@ export function useCanonicalPlaybackSource({
     };
   }, [
     attempt,
+    audioStreamIndex,
     directPlayFailure,
     dropShown,
     editionId,

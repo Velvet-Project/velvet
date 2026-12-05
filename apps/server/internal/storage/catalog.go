@@ -358,6 +358,9 @@ type Rendition struct {
 	ChromaSubsampling string      `json:"-"`
 	AudioBitrate      int64       `json:"-"`
 	Colour            VideoColour `json:"-"`
+	// AudioStreams are a completed inspection's audio streams in file order
+	// (the n of FFmpeg's 0:a:n); nil when unknown.
+	AudioStreams []AudioStream `json:"-"`
 	// NominalFrameRate is the inspected r_frame_rate (FrameRate is the
 	// average); empty when unknown or inspected before it was stored.
 	NominalFrameRate string    `json:"nominalFrameRate,omitempty"`
@@ -1548,7 +1551,10 @@ func (database *Database) listSceneHierarchy(ctx context.Context, sceneID, libra
 			_ = rows.Close()
 			return nil, err
 		}
-		rendition.AudioBitrate = firstAudioBitrate(audioStreamsJSON)
+		rendition.AudioStreams = inspectedAudioStreams(audioStreamsJSON)
+		if len(rendition.AudioStreams) > 0 && rendition.AudioStreams[0].Bitrate > 0 {
+			rendition.AudioBitrate = rendition.AudioStreams[0].Bitrate
+		}
 		presentation.CreatedAt, err = parseTime(presentationCreatedAt)
 		if err != nil {
 			_ = rows.Close()

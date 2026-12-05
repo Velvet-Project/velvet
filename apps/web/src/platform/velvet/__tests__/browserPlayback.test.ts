@@ -18,6 +18,17 @@ describe('browserPlaybackRequest', () => {
     );
     expect(browserPlaybackRequest(undefined, 'presentation').network).toBeUndefined();
   });
+
+  it('asks for a picked audio stream, and for the first by leaving it out', () => {
+    expect(
+      browserPlaybackRequest(undefined, 'presentation', undefined, { audioStreamIndex: 3 })
+        .audioStreamIndex
+    ).toBe(3);
+    expect(
+      'audioStreamIndex' in
+        browserPlaybackRequest(undefined, 'presentation', undefined, { audioStreamIndex: 0 })
+    ).toBe(false);
+  });
 });
 
 describe('browser decoder canvas', () => {

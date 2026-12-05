@@ -699,7 +699,10 @@ type probeDocument struct {
 		ColorRange     string            `json:"color_range"`
 		BitsPerSample  string            `json:"bits_per_raw_sample"`
 		Tags           map[string]string `json:"tags"`
-		SideData       []struct {
+		Disposition    struct {
+			Default int `json:"default"`
+		} `json:"disposition"`
+		SideData []struct {
 			Type       string `json:"side_data_type"`
 			Projection string `json:"projection"`
 			// The Dolby Vision configuration record.
@@ -786,6 +789,7 @@ func parseProbeOutput(blobID string, output []byte) (storage.InspectionResult, e
 			result.Audio = append(result.Audio, storage.AudioStream{
 				Codec: stream.CodecName, Channels: stream.Channels, ChannelLayout: stream.ChannelLayout,
 				Language: firstTag(stream.Tags, "language", "LANGUAGE"), Bitrate: parseProbeBitrate(stream.BitRate),
+				Title: firstTag(stream.Tags, "title", "TITLE"), Default: stream.Disposition.Default == 1,
 			})
 		case "subtitle":
 			if result.SubtitleCodec == "" {

@@ -4,7 +4,7 @@ Velvet Server can offload playback video transcodes to one or more stateless GPU
 running on separate hosts on the same LAN. When no workers are configured, Velvet runs unchanged on
 the server host.
 
-When upgrading to worker protocol 2, update and restart Velvet Server and every transcode worker
+When upgrading to worker protocol 3, update and restart Velvet Server and every transcode worker
 with the same release. The server refuses workers that report a different protocol version and
 logs both versions.
 

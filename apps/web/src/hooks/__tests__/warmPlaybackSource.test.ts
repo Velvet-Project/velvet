@@ -13,6 +13,7 @@ vi.mock('../../platform/velvet/playbackSessions', () => ({
 }));
 
 import { warmPlaybackSource } from '../useCanonicalPlaybackSource';
+import { chooseAudioStream, resetAudioStreamChoices } from '../../modules/playback/audioStreamChoice';
 
 const source = {
   edition: { id: 'edition' },
@@ -33,9 +34,24 @@ describe('warmPlaybackSource', () => {
       'edition',
       'presentation',
       undefined,
-      { source }
+      { source, audioStreamIndex: undefined }
     );
     expect(mocks.warmPlaybackSession).toHaveBeenCalledWith('scene-1', { editionId: 'edition' });
+  });
+
+  it('warms the audio stream picked for the scene, which the player asks for', async () => {
+    chooseAudioStream('scene-1', 2);
+    try {
+      await warmPlaybackSource('scene-1', source, () => true);
+    } finally {
+      resetAudioStreamChoices();
+    }
+    expect(mocks.prepareBrowserPlaybackRequest).toHaveBeenCalledWith(
+      'edition',
+      'presentation',
+      undefined,
+      { source, audioStreamIndex: 2 }
+    );
   });
 
   it('drops the warm when the intent ended during the probe', async () => {

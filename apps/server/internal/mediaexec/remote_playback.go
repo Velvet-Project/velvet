@@ -19,7 +19,9 @@ var remoteHLSValues = map[string]string{
 }
 
 var (
-	remoteDevice      = regexp.MustCompile(`^([0-9]+|/dev/dri/renderD[0-9]+)$`)
+	remoteDevice = regexp.MustCompile(`^([0-9]+|/dev/dri/renderD[0-9]+)$`)
+	// remoteAudioMap is one source audio stream, 0:a:0 to 0:a:63.
+	remoteAudioMap    = regexp.MustCompile(`^0:a:([0-9]|[1-5][0-9]|6[0-3])$`)
 	remoteScaleRatios = strings.NewReplacer("iw/ih", "", "ih/iw", "", ")/2", "")
 	remoteEyeCrop     = regexp.MustCompile(`^crop=(iw/2:ih:0:0|iw:ih/2:0:0|trunc\(iw\*[0-9.]+/2\)\*2:trunc\(ih\*[0-9.]+/2\)\*2:trunc\(iw\*[0-9.]+/2\)\*2:trunc\(ih\*[0-9.]+/2\)\*2)$`)
 	remoteInitDevice  = regexp.MustCompile(`^(vaapi=velvet(up|va)?:/dev/dri/renderD[0-9]+|qsv=velvet@velvetva)$`)
@@ -106,7 +108,7 @@ func validRemoteOption(option, value string) bool {
 	case "-filter_hw_device":
 		return value == "velvet" || value == "velvetup"
 	case "-map":
-		return value == "0:v:0" || value == "0:a:0"
+		return value == "0:v:0" || remoteAudioMap.MatchString(value)
 	case "-avoid_negative_ts":
 		return value == "disabled"
 	case "-vf", "-af":

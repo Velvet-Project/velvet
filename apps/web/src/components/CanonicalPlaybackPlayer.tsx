@@ -11,6 +11,7 @@ import type { PlaybackPlan } from '../platform/velvet/canonicalScenesSdk';
 import type { VRProjectionMode } from '../utils/vrProjection';
 import { chaptersVtt, type Chapter } from '../utils/chapters';
 import { useCanonicalPlaybackSource } from '../hooks/useCanonicalPlaybackSource';
+import { chooseAudioStream, useChosenAudioStream } from '../modules/playback/audioStreamChoice';
 import type { NetworkShiftSource, NetworkStepUp } from '../hooks/useNetworkQuality';
 import type { NetworkShiftAction } from '../modules/playback/networkShift';
 import type {
@@ -153,6 +154,12 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
     [onCurrentTimeChange]
   );
   const currentPosition = useCallback(() => playhead.current, []);
+  // A picked audio stream replaces the session at the live playhead.
+  const audioStreamIndex = useChosenAudioStream(sceneId);
+  const selectAudioStream = useCallback(
+    (index: number) => chooseAudioStream(sceneId, index),
+    [sceneId]
+  );
   const canonicalPlayback = useCanonicalPlaybackSource({
     sceneId,
     editionId,
@@ -164,6 +171,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
     startPosition: initialPosition,
     consumer: 'page',
     currentPosition,
+    audioStreamIndex,
   });
   const { plan, retry, restartAt, handleSourceFailure, streamStart } = canonicalPlayback;
   // A replacement session keeps reporting the last plan until a new one arrives.
@@ -444,6 +452,9 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
         versionOptions={versionOptions}
         activeVersionIndex={activeVersionIndex}
         onSelectVersion={onSelectVersion}
+        audioStreams={plan.audioStreams ?? []}
+        activeAudioStream={plan.audioStreamIndex ?? 0}
+        onSelectAudioStream={selectAudioStream}
         watchDirectPlay={canonicalPlayback.watchDirectPlay}
         onDirectPlayFailure={handleDirectPlayFailure}
         offerPlayConverted={canonicalPlayback.watchDirectPlay}

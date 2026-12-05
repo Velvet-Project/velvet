@@ -194,11 +194,12 @@ func (service *Service) offsetStreamPlan(ctx context.Context, streams transcode.
 		return streams, false, ReasonOffsetAudioUnknown
 	}
 	audio, known, err := inspector.BlobAudioStreams(ctx, blobID)
-	if err != nil || !known || len(audio) == 0 || audio[0].Channels < 1 {
+	index := streams.AudioStreamIndex
+	if err != nil || !known || index < 0 || index >= int64(len(audio)) || audio[index].Channels < 1 {
 		return streams, false, ReasonOffsetAudioUnknown
 	}
 	limit := effectiveBitrateLimit(capabilities, streams)
-	policy, supported := offsetAudio(audio[0], limit)
+	policy, supported := offsetAudio(audio[index], limit)
 	if !supported {
 		return streams, false, ReasonOffsetAudioLayout
 	}

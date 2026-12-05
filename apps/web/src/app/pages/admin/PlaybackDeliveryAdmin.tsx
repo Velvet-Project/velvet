@@ -47,6 +47,8 @@ const reasonLabel = (code: string): string => {
       return t`Requested by the client`;
     case 'audio_conversion_required':
       return t`Audio converted`;
+    case 'audio_stream_selected':
+      return t`Another audio track picked`;
     case 'subtitle_conversion_required':
       return t`Subtitles converted`;
     case 'subtitle_omitted':

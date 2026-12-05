@@ -1417,7 +1417,7 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 		}
 		arguments = append(arguments, "-i", ffmpegInput, "-map", "0:v:0")
 		if plan.Audio.Action != transcode.ActionOmit {
-			arguments = append(arguments, "-map", "0:a:0")
+			arguments = append(arguments, "-map", "0:a:"+strconv.FormatInt(plan.AudioStreamIndex, 10))
 		}
 		if plan.Video.Action == transcode.ActionCopy {
 			arguments = append(arguments, transcode.VideoCopyArgs(plan)...)

@@ -1293,6 +1293,18 @@ export type AudioInspection = {
     channels: number;
     channelLayout: string;
     language: string;
+    /**
+     * Bits per second; absent when unknown.
+     */
+    bitrate?: number;
+    /**
+     * The stream's title tag; absent when it has none or was inspected before titles were read.
+     */
+    title?: string;
+    /**
+     * The stream carries the default disposition; absent when false or inspected before it was read.
+     */
+    default?: boolean;
 };
 
 export type FileLocationList = {
@@ -2003,6 +2015,10 @@ export type PlaybackPlanRequest = {
     installationId?: string;
     directPlayFailed?: PlaybackDirectPlayFailed;
     network?: PlaybackNetworkShift;
+    /**
+     * The source audio stream to deliver, an index from the plan's audioStreams. 0 is the file's first stream, as without the field. Another stream rules out direct play (reasonCodes includes audio_stream_selected): the file is remuxed or packaged with that stream, which converts to AAC only when the client does not list its codec. A rendition without that stream plays its first; audioStreamIndex in the plan says which plays. To switch, ask for a new session at the current position, as for a version switch.
+     */
+    audioStreamIndex?: number;
 };
 
 /**
@@ -2119,12 +2135,48 @@ export type PlaybackPlan = {
     executorPlan: PlaybackExecutorPlan;
     streamPlan: PlaybackStreamPlan;
     /**
-     * Why the plan was chosen. A plan that is not direct names why: video_codec_unsupported, video_profile_or_level_unsupported, hevc_level_exceeds_client, resolution_exceeds_client, resolution_exceeds_policy, frame_rate_exceeds_client, bitrate_exceeds_client, bitrate_exceeds_policy, container_unsupported, hdr_unsupported, dolby_vision_unsupported, projection_conversion, eye_conversion, client_requested, audio_conversion_required, subtitle_conversion_required, or subtitle_omitted. direct_play_failed_reported and direct_play_failure_remembered say a direct-play failure changed the plan. transcode_resolution_limited says the client policy's maximum transcode size picked a smaller version or lowered the output; network_downshift says the plan was made under a network bitrate cap (networkCap). Other codes describe the chosen path; clients must ignore codes they do not know.
+     * Why the plan was chosen. A plan that is not direct names why: video_codec_unsupported, video_profile_or_level_unsupported, hevc_level_exceeds_client, resolution_exceeds_client, resolution_exceeds_policy, frame_rate_exceeds_client, bitrate_exceeds_client, bitrate_exceeds_policy, container_unsupported, hdr_unsupported, dolby_vision_unsupported, projection_conversion, eye_conversion, client_requested, audio_conversion_required, subtitle_conversion_required, or subtitle_omitted. direct_play_failed_reported and direct_play_failure_remembered say a direct-play failure changed the plan. transcode_resolution_limited says the client policy's maximum transcode size picked a smaller version or lowered the output; network_downshift says the plan was made under a network bitrate cap (networkCap); audio_stream_selected says a requested audioStreamIndex other than 0 ruled out direct play. Other codes describe the chosen path; clients must ignore codes they do not know.
      */
     reasonCodes: Array<string>;
     fallbacks: Array<PlaybackFallback>;
     sessionId: string;
     masterManifestUrl: string;
+    /**
+     * The rendition's inspected audio streams in file order, for an audio menu. Absent when they are not inspected (and on older servers). The session delivers one of them (audioStreamIndex) as its only audio.
+     */
+    audioStreams?: Array<PlaybackAudioStream>;
+    /**
+     * The index in audioStreams this session delivers. Present with audioStreams.
+     */
+    audioStreamIndex?: number;
+};
+
+export type PlaybackAudioStream = {
+    /**
+     * The value for audioStreamIndex.
+     */
+    index: number;
+    /**
+     * The FFprobe codec name, such as aac, ac3, eac3, opus, dts or truehd.
+     */
+    codec: string;
+    /**
+     * The language tag as stored in the file, often ISO 639-2 such as eng; absent when none.
+     */
+    language?: string;
+    channels: number;
+    /**
+     * The FFprobe channel layout, such as stereo or 5.1(side); absent when unknown.
+     */
+    channelLayout?: string;
+    /**
+     * The stream's title tag; absent when none or not yet inspected.
+     */
+    title?: string;
+    /**
+     * The stream carries the default disposition; false when not yet inspected.
+     */
+    default: boolean;
 };
 
 export type PlaybackSessionManifest = {

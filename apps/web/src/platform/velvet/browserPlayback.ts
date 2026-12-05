@@ -672,6 +672,8 @@ interface BrowserPlaybackOptions {
   startPositionMs?: number;
   /** A buffering report or step-up ask about the session playing now. */
   network?: PlaybackPlanRequest['network'];
+  /** The source audio stream the viewer picked; the file's first when absent or 0. */
+  audioStreamIndex?: number;
   /** Per-format HDR answers (probeHdrFormats); the request lists what this browser presents. */
   hdrAnswers?: Record<string, HdrSupport>;
 }
@@ -777,6 +779,9 @@ export const browserPlaybackRequest = (
     ...(options.network ? { network: options.network } : {}),
     ...(startPositionMs && startPositionMs > 0
       ? { startPositionMs: Math.floor(startPositionMs) }
+      : {}),
+    ...(options.audioStreamIndex && options.audioStreamIndex > 0
+      ? { audioStreamIndex: options.audioStreamIndex }
       : {}),
     capabilities: {
       containers: ['mp4', 'mov', 'hls', 'fmp4'],

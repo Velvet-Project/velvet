@@ -15,7 +15,8 @@ import (
 
 const (
 	// ProtocolVersion is the capabilities and job wire protocol version.
-	ProtocolVersion = 2
+	// 3: playback jobs may map any audio stream (0:a:0 to 0:a:63).
+	ProtocolVersion = 3
 
 	// Request and frame bounds.
 	MaxJobRequestBytes  = 1 << 20 // 1 MiB

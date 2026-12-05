@@ -35,6 +35,10 @@ type AudioStream struct {
 	Channels      int64  `json:"channels"`
 	ChannelLayout string `json:"channelLayout"`
 	Language      string `json:"language"`
+	// Title and Default (the default disposition) are empty in inspections
+	// stored before they were read.
+	Title   string `json:"title,omitempty"`
+	Default bool   `json:"default,omitempty"`
 }
 
 type MediaInspection struct {

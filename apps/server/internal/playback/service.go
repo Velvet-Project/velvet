@@ -171,6 +171,9 @@ const (
 	FlatEyeFullFrame FlatEyeMode = "full_frame"
 )
 
+// MaxAudioStreamIndex is the highest audio stream a request may pick.
+const MaxAudioStreamIndex = 63
+
 type Request struct {
 	EditionID, PresentationID, RenditionID string
 	OwnerSubjectDigest                     string
@@ -187,6 +190,9 @@ type Request struct {
 	Network *NetworkShift
 	// StartPositionMS asks a session to start there.
 	StartPositionMS int64
+	// AudioStreamIndex picks the source audio stream (FFmpeg's 0:a:n); 0 is
+	// the first. A rendition without that stream plays its first.
+	AudioStreamIndex int64
 	// DownloadLifetime, when set, makes the session a device download's
 	// package: it lives this long and is left out of streaming metrics.
 	DownloadLifetime time.Duration
@@ -244,6 +250,9 @@ type Plan struct {
 	StartPositionSupported bool
 	// NetworkCap is the network bitrate cap used for this plan, or nil if uncapped.
 	NetworkCap *NetworkCap
+	// AudioStreams are the rendition's inspected audio streams (nil when
+	// unknown); Streams.AudioStreamIndex is the one delivered.
+	AudioStreams []storage.AudioStream
 }
 
 func New(catalog Catalog, capabilities CapabilitySource) *Service {
@@ -445,6 +454,7 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 		Rendition: toRendition(selected.rendition), Replica: toReplica(selected.location),
 		Intent: selected.intent, Executor: executor, Streams: streams, ReasonCodes: selected.reasons, Fallbacks: fallbacks,
 		StartPositionMS: startMS, StartPositionSupported: startSupported,
+		AudioStreams: selected.rendition.AudioStreams,
 	}
 	if network.bitrate > 0 {
 		plan.NetworkCap = &NetworkCap{Bitrate: network.bitrate, CanStepUp: network.uncapped > network.bitrate}
@@ -613,7 +623,7 @@ func collectCandidates(graph storage.CanonicalSceneGraph, request Request,
 				renditionCapabilities := request.hevc.withClasses(request.Capabilities, rendition)
 				renditionCapabilities.transcodeWidth, renditionCapabilities.transcodeHeight = width, height
 				block, blocked, renditionCapabilities := renditionBlock(blocks, rendition, renditionCapabilities)
-				intent, streams, ok := resolveIntent(rendition, renditionCapabilities, viewTranscode,
+				intent, streams, ok := resolveIntent(rendition, request.AudioStreamIndex, renditionCapabilities, viewTranscode,
 					derivedConversionReason(presentation), block.conversionReason, networkWidth, networkHeight)
 				if !ok {
 					budget.reject(streams)
@@ -681,6 +691,7 @@ func liveCapabilityKey(base string, selected candidate) string {
 func validateRequest(sceneID string, request Request) error {
 	capabilities := request.Capabilities
 	if strings.TrimSpace(sceneID) == "" || request.StartPositionMS < 0 || request.StartPositionMS > maxStartPositionMS ||
+		request.AudioStreamIndex < 0 || request.AudioStreamIndex > MaxAudioStreamIndex ||
 		capabilities.MaxWidth < 0 || capabilities.MaxHeight < 0 ||
 		capabilities.MaxWidth > 32768 || capabilities.MaxHeight > 32768 || capabilities.MaxBitrate < 0 ||
 		capabilities.MaxBitrate > 1_000_000_000_000 || capabilities.MaxFrameRate < 0 ||
@@ -808,18 +819,40 @@ func transcodeClient(capabilities ClientCapabilities) transcode.Client {
 		AllowTranscode: capabilities.AllowTranscode}
 }
 
-func resolveIntent(rendition storage.Rendition, capabilities ClientCapabilities, forceTranscode bool,
-	forceReason, rejectCopy string, networkWidth, networkHeight int64) (Intent, transcode.Plan, bool) {
+func resolveIntent(rendition storage.Rendition, audioStreamIndex int64, capabilities ClientCapabilities,
+	forceTranscode bool, forceReason, rejectCopy string, networkWidth, networkHeight int64) (Intent, transcode.Plan, bool) {
 	client := transcodeClient(capabilities)
 	client.NetworkTranscodeWidth, client.NetworkTranscodeHeight = networkWidth, networkHeight
 	client.ForceVideoTranscode, client.ForceVideoReason, client.RejectVideoCopy = forceTranscode, forceReason, rejectCopy
-	streams, ok := transcode.Resolve(transcodeSource(rendition), client)
+	source := transcodeSource(rendition)
+	audioStreamIndex = deliveredAudioStream(rendition, audioStreamIndex)
+	if audioStreamIndex > 0 {
+		stream := rendition.AudioStreams[audioStreamIndex]
+		picked := source
+		picked.AudioCodec, picked.AudioBitrate, picked.AudioStreamSelected = stream.Codec, stream.Bitrate, true
+		if streams, ok := transcode.Resolve(picked, client); ok {
+			streams.ExpectedDurationMS, streams.AudioStreamIndex = rendition.DurationMS, audioStreamIndex
+			return Intent(streams.Intent), streams, true
+		}
+		// A version the picked stream makes unplayable plays its first.
+		audioStreamIndex = 0
+	}
+	streams, ok := transcode.Resolve(source, client)
 	if !ok {
 		// A rejection keeps its reasons, so a budget failure can be named.
 		return "", streams, false
 	}
-	streams.ExpectedDurationMS = rendition.DurationMS
+	streams.ExpectedDurationMS, streams.AudioStreamIndex = rendition.DurationMS, audioStreamIndex
 	return Intent(streams.Intent), streams, true
+}
+
+// deliveredAudioStream is the audio stream a request for wanted plays from
+// rendition: wanted when the rendition has it, else the first.
+func deliveredAudioStream(rendition storage.Rendition, wanted int64) int64 {
+	if wanted > 0 && wanted < int64(len(rendition.AudioStreams)) && rendition.AudioStreams[wanted].Codec != "" {
+		return wanted
+	}
+	return 0
 }
 
 // derivedConversionReason names a server-derived 2D view: a projection

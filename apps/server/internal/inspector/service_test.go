@@ -141,6 +141,22 @@ func TestParseProbeOutputCapturesSubtitleHDRAndBitDepth(t *testing.T) {
 	}
 }
 
+func TestParseProbeOutputKeepsAudioTitlesAndDefault(t *testing.T) {
+	t.Parallel()
+	result, err := parseProbeOutput("blob-audio-tracks", []byte(`{"format":{"format_name":"matroska"},"streams":[
+		{"codec_type":"video","codec_name":"h264","width":1920,"height":1080},
+		{"codec_type":"audio","codec_name":"eac3","channels":6,"tags":{"language":"eng"},"disposition":{"default":1}},
+		{"codec_type":"audio","codec_name":"aac","channels":2,"tags":{"language":"eng","title":"Commentary"},
+			"disposition":{"default":0}}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Audio) != 2 || !result.Audio[0].Default || result.Audio[0].Title != "" ||
+		result.Audio[1].Default || result.Audio[1].Title != "Commentary" {
+		t.Fatalf("audio = %#v", result.Audio)
+	}
+}
+
 func TestParseProbeOutputPrefersVideoDurationOverInflatedContainerDuration(t *testing.T) {
 	t.Parallel()
 

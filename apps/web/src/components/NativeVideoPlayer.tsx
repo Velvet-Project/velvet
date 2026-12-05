@@ -16,6 +16,7 @@ import { useTimedActionPlugin } from '../modules/interactive/useTimedActionPlugi
 import TimedActionStopControl from '../modules/interactive/TimedActionStopControl';
 import { playbackSessionIdFromSource } from '../modules/playback/playbackLifecycle';
 import { playbackStageLabel } from '../modules/playback/loadingStage';
+import { useChosenAudioStream } from '../modules/playback/audioStreamChoice';
 import { useCanonicalPlaybackSource } from '../hooks/useCanonicalPlaybackSource';
 import { useDirectPlayWatchdog } from '../hooks/useDirectPlayWatchdog';
 import { useNetworkQuality } from '../hooks/useNetworkQuality';
@@ -210,6 +211,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
   const hasAppliedVolumePreferenceRef = useRef<boolean>(false);
   const [isRecovering, setIsRecovering] = useState(false);
   const [recoveryFailed, setRecoveryFailed] = useState(false);
+  const chosenAudio = useChosenAudioStream(sceneId);
   const canonicalPlayback = useCanonicalPlaybackSource({
     sceneId,
     editionId,
@@ -218,6 +220,8 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
     preference: playbackPreference,
     // A transcoded stream starts at the resume position instead of re-encoding from 0.
     startPosition: initialPosition,
+    // The audio stream picked in the scene's player.
+    audioStreamIndex: chosenAudio,
     consumer: 'vr',
     currentPosition: () => videoRef.current?.currentTime,
   });

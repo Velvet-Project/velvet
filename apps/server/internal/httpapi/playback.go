@@ -16,6 +16,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Velvet-Project/velvet-server/internal/confinedfile"
 	jobservice "github.com/Velvet-Project/velvet-server/internal/jobs"
@@ -43,6 +44,8 @@ type playbackPlanRequest struct {
 	Network *playbackNetworkRequest `json:"network"`
 	// StartPositionMS asks the stream to start there.
 	StartPositionMS int64 `json:"startPositionMs"`
+	// AudioStreamIndex picks a source audio stream from the plan's audioStreams.
+	AudioStreamIndex int64 `json:"audioStreamIndex"`
 	// downloadLifetime, never decoded, makes the session a device
 	// download's package.
 	downloadLifetime time.Duration
@@ -105,6 +108,20 @@ type playbackPlanResponse struct {
 	StartPositionSupported bool `json:"startPositionSupported"`
 	// NetworkCap is absent when the plan has no network cap.
 	NetworkCap *playbackNetworkCapResponse `json:"networkCap,omitempty"`
+	// AudioStreams and AudioStreamIndex are absent when the rendition's audio
+	// streams are not inspected.
+	AudioStreams     []playbackAudioStreamResponse `json:"audioStreams,omitempty"`
+	AudioStreamIndex *int64                        `json:"audioStreamIndex,omitempty"`
+}
+
+type playbackAudioStreamResponse struct {
+	Index         int64  `json:"index"`
+	Codec         string `json:"codec"`
+	Language      string `json:"language,omitempty"`
+	Channels      int64  `json:"channels"`
+	ChannelLayout string `json:"channelLayout,omitempty"`
+	Title         string `json:"title,omitempty"`
+	Default       bool   `json:"default"`
 }
 
 type playbackPresentationResponse struct {
@@ -354,7 +371,8 @@ func (handler *Handler) resolvePlaybackInput(response http.ResponseWriter, reque
 			AllowTranscode: input.Capabilities.AllowTranscode}, ClientXRMode: input.XRMode,
 		FlatEyeMode:     playback.FlatEyeMode(input.FlatEyeMode),
 		StartPositionMS: input.StartPositionMS, DownloadLifetime: input.downloadLifetime,
-		PreviewOnly: input.PreviewOnly,
+		AudioStreamIndex: input.AudioStreamIndex,
+		PreviewOnly:      input.PreviewOnly,
 	})
 	if errors.Is(err, playback.ErrInvalidRequest) {
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The playback capabilities are not valid.")
@@ -457,6 +475,20 @@ func toPlaybackPlanResponse(plan playback.Plan) playbackPlanResponse {
 		StartPositionSupported: plan.StartPositionSupported}
 	if plan.NetworkCap != nil {
 		result.NetworkCap = &playbackNetworkCapResponse{Bitrate: plan.NetworkCap.Bitrate, CanStepUp: plan.NetworkCap.CanStepUp}
+	}
+	if len(plan.AudioStreams) > 0 {
+		result.AudioStreams = make([]playbackAudioStreamResponse, 0, min(len(plan.AudioStreams), playback.MaxAudioStreamIndex+1))
+		for index, stream := range plan.AudioStreams[:min(len(plan.AudioStreams), playback.MaxAudioStreamIndex+1)] {
+			if stream.Codec == "" {
+				// The planner never delivers a stream without a codec.
+				continue
+			}
+			result.AudioStreams = append(result.AudioStreams, playbackAudioStreamResponse{Index: int64(index),
+				Codec: stream.Codec, Language: stream.Language, Channels: max(stream.Channels, 0),
+				ChannelLayout: stream.ChannelLayout, Title: truncateRunes(stream.Title, 200), Default: stream.Default})
+		}
+		index := plan.Streams.AudioStreamIndex
+		result.AudioStreamIndex = &index
 	}
 	return result
 }
@@ -1140,4 +1172,15 @@ func (handler *Handler) serveMedia(serve func()) {
 // play.
 func sceneOpenPlayReason(reason string) bool {
 	return reason == "play" || reason == "protocol"
+}
+
+// truncateRunes is value cut to at most limit bytes on a rune boundary.
+func truncateRunes(value string, limit int) string {
+	if len(value) <= limit {
+		return value
+	}
+	for limit > 0 && !utf8.RuneStart(value[limit]) {
+		limit--
+	}
+	return value[:limit]
 }

@@ -212,6 +212,11 @@ msgstr "Arte de {0} indisponível"
 msgid "{0} attempt history"
 msgstr "Histórico de tentativas de {0}"
 
+#. placeholder {0}: stream.channels
+#: src/components/audioStreamLabels.ts:54
+msgid "{0} channels"
+msgstr ""
+
 #. placeholder {0}: gallery.chapterCount
 #. placeholder {0}: galleryQuery.data.chapterCount
 #: src/app/pages/Galleries.tsx:381
@@ -314,7 +319,7 @@ msgid "{0} portrait {1} · performer {2}"
 msgstr "Retrato {1} de {0} · artista {2}"
 
 #. placeholder {0}: summary.rememberedDirectPlayFailures.toLocaleString(getFormattingLocale())
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:192
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:194
 msgid "{0} remembered direct-play failures. Devices transcode these sources for 30 days."
 msgstr "{0} falhas de reprodução direta lembradas. Os dispositivos transcodificam essas fontes por 30 dias."
 
@@ -727,8 +732,8 @@ msgstr "{studios, plural, one {# estúdio} many {# de estúdios} other {# estúd
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, one {# tag} many {# de tags} other {# tags}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:234
-#: src/components/CanonicalPlaybackPlayer.tsx:256
+#: src/components/CanonicalPlaybackPlayer.tsx:242
+#: src/components/CanonicalPlaybackPlayer.tsx:264
 msgid "{title} cover"
 msgstr "Capa de {title}"
 
@@ -1330,7 +1335,7 @@ msgid "All time"
 msgstr "Todo o período"
 
 #. placeholder {0}: windowLabel(window.window)
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:150
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:152
 msgid "All, {0}"
 msgstr "Tudo, {0}"
 
@@ -1464,6 +1469,10 @@ msgstr "Uma invocação inacabada precisa ser revisada antes que este plugin pos
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:327
 msgid "Analyzed images"
 msgstr "Imagens analisadas"
+
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:51
+msgid "Another audio track picked"
+msgstr ""
 
 #: src/platform/admin/pluginSourcesApi.ts:94
 msgid "Another enabled app uses this address. Turn the other app off first."
@@ -1720,9 +1729,13 @@ msgstr "Castanho-aloirado"
 msgid "Audio converted"
 msgstr "Áudio convertido"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:140
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:142
 msgid "Audio only"
 msgstr "Somente áudio"
+
+#: src/components/AudioTrackMenu.tsx:37
+msgid "Audio track"
+msgstr ""
 
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:224
 msgid "Audit result"
@@ -1800,8 +1813,8 @@ msgstr "Eixo"
 msgid "Back"
 msgstr "Voltar"
 
-#: src/components/VidstackVideoPlayer.tsx:1574
-#: src/components/VidstackVideoPlayer.tsx:1575
+#: src/components/VidstackVideoPlayer.tsx:1596
+#: src/components/VidstackVideoPlayer.tsx:1597
 msgid "Back 10 seconds"
 msgstr "Voltar 10 segundos"
 
@@ -2376,7 +2389,7 @@ msgstr "As alterações feitas com a conta anterior não foram salvas, porque ou
 msgid "Changes saved."
 msgstr "Alterações salvas."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:407
+#: src/components/CanonicalPlaybackPlayer.tsx:415
 msgid "Chapters"
 msgstr "Capítulos"
 
@@ -2679,7 +2692,7 @@ msgstr "Coleção"
 msgid "Collections are unavailable on this server."
 msgstr "As coleções não estão disponíveis neste servidor."
 
-#: src/components/NativeVideoPlayer.tsx:697
+#: src/components/NativeVideoPlayer.tsx:701
 #: src/components/PlayConvertedMenuItem.tsx:46
 msgid "Colors look wrong? Play converted"
 msgstr "Cores erradas? Reproduzir convertido"
@@ -3613,11 +3626,11 @@ msgstr "difere"
 msgid "Dimensions pending"
 msgstr "Dimensões pendentes"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:134
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:136
 msgid "Direct"
 msgstr "Direta"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:55
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:57
 msgid "Direct play failed on the device"
 msgstr "A reprodução direta falhou no dispositivo"
 
@@ -3861,7 +3874,7 @@ msgstr "Duração difere em pelo menos {offBy}s"
 msgid "Each remap must use a unique old=new line."
 msgstr "Cada remapeamento deve usar uma linha antigo=novo única."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:57
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:59
 msgid "Earlier direct-play failure on the device"
 msgstr "Falha anterior de reprodução direta no dispositivo"
 
@@ -4063,8 +4076,8 @@ msgstr "Insira o endereço do Stash. O Velvet adiciona /graphql automaticamente.
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "Digite o nome de usuário e o código de 12 caracteres como senha"
 
-#: src/components/VidstackVideoPlayer.tsx:1466
-#: src/components/VidstackVideoPlayer.tsx:1467
+#: src/components/VidstackVideoPlayer.tsx:1481
+#: src/components/VidstackVideoPlayer.tsx:1482
 msgid "Enter VR view"
 msgstr "Entrar na visualização VR"
 
@@ -4134,7 +4147,7 @@ msgstr "Todas as GPUs que o servidor detecta, de qualquer fabricante, e a CPU. U
 msgid "Every media player was signed out."
 msgstr "Todos os reprodutores de mídia foram desconectados."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:167
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:169
 msgid "Every play was direct."
 msgstr "Todas as reproduções foram diretas."
 
@@ -4189,8 +4202,8 @@ msgstr "ID do ativo existente"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Os IDs de provedor existentes são mantidos. Quando ThePornDB ou TMDB está conectado, o Velvet também verifica as cenas importadas que não têm o ID desse serviço."
 
-#: src/components/VidstackVideoPlayer.tsx:1466
-#: src/components/VidstackVideoPlayer.tsx:1467
+#: src/components/VidstackVideoPlayer.tsx:1481
+#: src/components/VidstackVideoPlayer.tsx:1482
 msgid "Exit VR view"
 msgstr "Sair da visualização VR"
 
@@ -4608,7 +4621,7 @@ msgstr "Forçar atualização de metadados"
 msgid "Force remove catalog record"
 msgstr "Forçar remoção do registro do catálogo"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:200
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:202
 msgid "Forget direct-play failures"
 msgstr "Esquecer falhas de reprodução direta"
 
@@ -4617,8 +4630,8 @@ msgstr "Esquecer falhas de reprodução direta"
 msgid "Format"
 msgstr "Formato"
 
-#: src/components/VidstackVideoPlayer.tsx:1584
-#: src/components/VidstackVideoPlayer.tsx:1585
+#: src/components/VidstackVideoPlayer.tsx:1606
+#: src/components/VidstackVideoPlayer.tsx:1607
 msgid "Forward 10 seconds"
 msgstr "Avançar 10 segundos"
 
@@ -5143,7 +5156,7 @@ msgstr "Como funciona a varredura de locais"
 msgid "How long common journeys take for people using Velvet, by platform. Only durations are collected; no titles, addresses, or identities."
 msgstr "Quanto tempo levam as jornadas comuns para quem usa o Velvet, por plataforma. Apenas as durações são coletadas; sem títulos, endereços ou identidades."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:109
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:111
 msgid "How plays were delivered: the original file as is, repackaged, with only audio converted, or with the video transcoded. Records name no scene or person and are kept for 30 days."
 msgstr "Como as reproduções foram entregues: o arquivo original como está, reempacotado, com apenas o áudio convertido ou com o vídeo transcodificado. Os registros não citam nenhuma cena nem pessoa e são mantidos por 30 dias."
 
@@ -5872,7 +5885,7 @@ msgstr "Player leve e nativo do navegador. Melhor para desempenho e duração da
 msgid "Like this recommendation"
 msgstr "Gostei desta recomendação"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:59
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:61
 msgid "Limited by the maximum transcode size"
 msgstr ""
 
@@ -6102,7 +6115,7 @@ msgstr "Carregando página"
 msgid "Loading photos"
 msgstr "Carregando fotos"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:113
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:115
 msgid "Loading playback delivery…"
 msgstr "Carregando entrega de reprodução…"
 
@@ -6110,8 +6123,8 @@ msgstr "Carregando entrega de reprodução…"
 msgid "Loading playback startup stages…"
 msgstr "Carregando estágios de inicialização da reprodução…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:378
-#: src/components/CanonicalPlaybackPlayer.tsx:383
+#: src/components/CanonicalPlaybackPlayer.tsx:386
+#: src/components/CanonicalPlaybackPlayer.tsx:391
 #: src/components/LazyConditionalVideoPlayer.tsx:12
 #: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
@@ -6356,7 +6369,7 @@ msgstr "Baixa"
 msgid "low-power mode"
 msgstr "modo de baixo consumo"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:61
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:63
 msgid "Lowered for a slow network"
 msgstr ""
 
@@ -6792,6 +6805,11 @@ msgstr "Versão do modelo"
 #: src/components/settings/ModuleAvailabilitySettings.tsx:49
 msgid "Modules"
 msgstr "Módulos"
+
+#: src/components/audioStreamLabels.ts:39
+#: src/components/audioStreamLabels.ts:46
+msgid "Mono"
+msgstr ""
 
 #: src/components/MobileTabBar.tsx:128
 #: src/components/PillNav.tsx:158
@@ -7596,7 +7614,7 @@ msgstr "Não instalado"
 msgid "Not installed. {reason}"
 msgstr "Não instalado. {reason}"
 
-#: src/components/NativeVideoPlayer.tsx:688
+#: src/components/NativeVideoPlayer.tsx:692
 #: src/components/PlayConvertedMenuItem.tsx:37
 msgid "Not playing well? Play converted"
 msgstr "Não está reproduzindo bem? Reproduzir convertido"
@@ -8292,7 +8310,7 @@ msgstr "Inclinação"
 msgid "Platform"
 msgstr "Plataforma"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:287
+#: src/components/CanonicalPlaybackPlayer.tsx:295
 msgid "Play"
 msgstr "Reproduzir"
 
@@ -8300,8 +8318,8 @@ msgstr "Reproduzir"
 msgid "Play {clipName}"
 msgstr "Reproduzir {clipName}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:267
-#: src/components/CanonicalPlaybackPlayer.tsx:284
+#: src/components/CanonicalPlaybackPlayer.tsx:275
+#: src/components/CanonicalPlaybackPlayer.tsx:292
 msgid "Play {title}"
 msgstr "Reproduzir {title}"
 
@@ -8361,17 +8379,17 @@ msgstr "Opção de reprodução {0}"
 msgid "Playback could not be prepared."
 msgstr "Não foi possível preparar a reprodução."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:107
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:124
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:109
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:126
 msgid "Playback delivery"
 msgstr "Entrega de reprodução"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:118
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:120
 msgid "Playback delivery statistics are not available from this server."
 msgstr "As estatísticas de entrega de reprodução não estão disponíveis neste servidor."
 
-#: src/components/NativeVideoPlayer.tsx:714
-#: src/components/VidstackVideoPlayer.tsx:1681
+#: src/components/NativeVideoPlayer.tsx:718
+#: src/components/VidstackVideoPlayer.tsx:1713
 msgid "Playback interrupted"
 msgstr "Reprodução interrompida"
 
@@ -8416,12 +8434,12 @@ msgstr "Reproduzindo"
 msgid "Playing in the mini player"
 msgstr "Reproduzindo no miniplayer"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:128
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:130
 msgid "Plays"
 msgstr "Reproduções"
 
 #. placeholder {0}: window.directPlayFallbacks.toLocaleString(getFormattingLocale())
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:184
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:186
 msgid "Plays changed by a direct-play failure: {0}"
 msgstr "Reproduções alteradas por uma falha de reprodução direta: {0}"
 
@@ -8999,9 +9017,9 @@ msgstr "Recomendado"
 msgid "Recommended Performers"
 msgstr "Artistas recomendados"
 
-#: src/components/NativeVideoPlayer.tsx:707
+#: src/components/NativeVideoPlayer.tsx:711
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1665
+#: src/components/VidstackVideoPlayer.tsx:1697
 msgid "Reconnecting stream…"
 msgstr "Reconectando transmissão…"
 
@@ -9305,7 +9323,7 @@ msgstr "Removendo {removedList}: os provedores de metadados não o adicionarão 
 msgid "Removing…"
 msgstr "Removendo…"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:137
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:139
 msgid "Remux"
 msgstr "Remux"
 
@@ -9547,13 +9565,13 @@ msgstr "Fluxos de trabalho do Stash descontinuados"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
 #: src/app/pages/CanonicalSceneDetail.tsx:1414
 #: src/app/pages/CanonicalScenes.tsx:769
-#: src/components/CanonicalPlaybackPlayer.tsx:308
-#: src/components/CanonicalPlaybackPlayer.tsx:328
-#: src/components/CanonicalPlaybackPlayer.tsx:349
+#: src/components/CanonicalPlaybackPlayer.tsx:316
+#: src/components/CanonicalPlaybackPlayer.tsx:336
+#: src/components/CanonicalPlaybackPlayer.tsx:357
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1675
+#: src/components/VidstackVideoPlayer.tsx:1707
 msgid "Retry"
 msgstr "Tentar novamente"
 
@@ -11145,6 +11163,11 @@ msgstr "Status"
 msgid "Status unavailable"
 msgstr "Status indisponível"
 
+#: src/components/audioStreamLabels.ts:40
+#: src/components/audioStreamLabels.ts:48
+msgid "Stereo"
+msgstr ""
+
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:43
 msgid "Stereo eye crops"
 msgstr "Cortes estéreo por olho"
@@ -11307,11 +11330,11 @@ msgstr "Legendas"
 msgid "Subtitles attached. Choose them in the player’s captions menu."
 msgstr "Legendas anexadas. Escolha-as no menu de legendas do player."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:51
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:53
 msgid "Subtitles converted"
 msgstr "Legendas convertidas"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:53
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:55
 msgid "Subtitles left out"
 msgstr "Legendas omitidas"
 
@@ -11492,7 +11515,7 @@ msgstr "Não foi possível renomear o clipe. Tente novamente."
 msgid "The clip could not be saved. Try again."
 msgstr "Não foi possível salvar o clipe. Tente novamente."
 
-#: src/components/VidstackVideoPlayer.tsx:1682
+#: src/components/VidstackVideoPlayer.tsx:1714
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "A conexão caiu durante a transmissão. Tente reconectar a transmissão."
 
@@ -11794,7 +11817,7 @@ msgstr ""
 msgid "The referenced performer, studio, or tag was absent from the Stash export."
 msgstr "O artista, estúdio ou tag referenciado não estava presente na exportação do Stash."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:204
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:206
 msgid "The remembered failures could not be cleared."
 msgstr "Não foi possível limpar as falhas lembradas."
 
@@ -12371,13 +12394,18 @@ msgid "Top speed"
 msgstr "Velocidade máxima"
 
 #. placeholder {0}: windowLabel(window.window)
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:162
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:164
 msgid "Top transcode reasons, {0}"
 msgstr "Principais motivos de transcodificação, {0}"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:131
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:133
 msgid "Total"
 msgstr "Total"
+
+#: src/components/audioStreamLabels.ts:65
+#: src/components/audioStreamLabels.ts:75
+msgid "Track {number}"
+msgstr ""
 
 #: src/app/pages/Settings.tsx:129
 #: src/components/ContentCategoryDropdown.tsx:18
@@ -12989,7 +13017,7 @@ msgstr "Reprodutor de vídeo"
 msgid "Video profile or level not supported"
 msgstr "Perfil ou nível de vídeo não compatível"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:143
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:145
 msgid "Video transcode"
 msgstr "Transcodificação de vídeo"
 
@@ -13133,16 +13161,16 @@ msgstr ""
 msgid "VR view"
 msgstr "Visualização VR"
 
-#: src/components/VidstackVideoPlayer.tsx:750
+#: src/components/VidstackVideoPlayer.tsx:765
 msgid "VR view is unavailable on this device."
 msgstr "A visualização VR não está disponível neste dispositivo."
 
-#: src/components/VidstackVideoPlayer.tsx:751
+#: src/components/VidstackVideoPlayer.tsx:766
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "A visualização VR não está disponível neste dispositivo. Reproduzindo a visão plana do olho esquerdo."
 
 #. placeholder {0}: windowLabel(window.window)
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:152
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:154
 msgid "VR, {0}"
 msgstr "VR, {0}"
 

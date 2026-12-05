@@ -163,7 +163,8 @@ func assertRenditionProfileAndLevel(t *testing.T, database *storage.Database) {
 		FrameRate: "60/1", HDRFormat: "dolby_vision", DolbyVisionProfile: 8, DolbyVisionLevel: 9,
 		DolbyVisionCompatibility: 1, ChromaSubsampling: "420",
 		Colour: storage.VideoColour{Primaries: "bt2020", Transfer: "smpte2084", Matrix: "bt2020nc", Range: "tv"},
-		Audio:  []storage.AudioStream{{Codec: "eac3", Channels: 6, Bitrate: 1_536_000}}}); err != nil {
+		Audio: []storage.AudioStream{{Codec: "eac3", Channels: 6, Bitrate: 1_536_000, Default: true},
+			{Codec: "aac", Channels: 2, Language: "fra", Title: "Commentaire"}}}); err != nil {
 		t.Fatal(err)
 	}
 	scenes, err := database.ListScenes(ctx, library.ID)
@@ -180,6 +181,10 @@ func assertRenditionProfileAndLevel(t *testing.T, database *storage.Database) {
 		rendition.ChromaSubsampling != "420" || rendition.AudioBitrate != 1_536_000 ||
 		rendition.Colour != (storage.VideoColour{Primaries: "bt2020", Transfer: "smpte2084", Matrix: "bt2020nc", Range: "tv"}) {
 		t.Fatalf("rendition = %#v", rendition)
+	}
+	if len(rendition.AudioStreams) != 2 || !rendition.AudioStreams[0].Default ||
+		rendition.AudioStreams[1] != (storage.AudioStream{Codec: "aac", Channels: 2, Language: "fra", Title: "Commentaire"}) {
+		t.Fatalf("audio streams = %#v", rendition.AudioStreams)
 	}
 }
 

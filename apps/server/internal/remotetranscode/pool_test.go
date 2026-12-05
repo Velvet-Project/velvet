@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -657,7 +658,7 @@ func TestPoolRejectsOldWorkerWithUpgradeInstructions(t *testing.T) {
 	if _, _, ok := pool.SoftwareWorker(); ok {
 		t.Fatal("protocol 1 worker was offered for software transcodes")
 	}
-	for _, want := range []string{"upgrade the worker or the server", "worker_protocol=1", "server_protocol=2"} {
+	for _, want := range []string{"upgrade the worker or the server", "worker_protocol=1", fmt.Sprintf("server_protocol=%d", ProtocolVersion)} {
 		if !strings.Contains(logs.String(), want) {
 			t.Errorf("worker rejection log lacks %q: %s", want, &logs)
 		}
@@ -678,7 +679,7 @@ func TestPoolWaitsForExplicitDeviceProof(t *testing.T) {
 	} {
 		t.Run(tc.state, func(t *testing.T) {
 			worker.mu.Lock()
-			worker.raw = `{"protocol":2,"ready":true,"maxJobs":1,
+			worker.raw = `{"protocol":3,"ready":true,"maxJobs":1,
 				"runtime":{"version":"n8.1.3","buildConfiguration":"--enable-gpl"},
 				"devices":[{"backend":"vaapi",
 				"selector":"/dev/dri/renderD128","deviceId":"vaapi-111","encodeMode":"default",

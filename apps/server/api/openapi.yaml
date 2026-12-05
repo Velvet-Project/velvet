@@ -11411,6 +11411,17 @@ components:
           type: string
         language:
           type: string
+        bitrate:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Bits per second; absent when unknown.
+        title:
+          type: string
+          description: The stream's title tag; absent when it has none or was inspected before titles were read.
+        default:
+          type: boolean
+          description: The stream carries the default disposition; absent when false or inspected before it was read.
     FileLocationList:
       type: object
       additionalProperties: false
@@ -12385,6 +12396,18 @@ components:
           $ref: '#/components/schemas/PlaybackDirectPlayFailed'
         network:
           $ref: '#/components/schemas/PlaybackNetworkShift'
+        audioStreamIndex:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 63
+          default: 0
+          description: >-
+            The source audio stream to deliver, an index from the plan's audioStreams. 0 is the file's first stream,
+            as without the field. Another stream rules out direct play (reasonCodes includes audio_stream_selected):
+            the file is remuxed or packaged with that stream, which converts to AAC only when the client does not list
+            its codec. A rendition without that stream plays its first; audioStreamIndex in the plan says which plays.
+            To switch, ask for a new session at the current position, as for a version switch.
     PlaybackDirectPlayFailed:
       type: object
       additionalProperties: false
@@ -12613,7 +12636,8 @@ components:
             audio_conversion_required, subtitle_conversion_required, or subtitle_omitted. direct_play_failed_reported and
             direct_play_failure_remembered say a direct-play failure changed the plan. transcode_resolution_limited
             says the client policy's maximum transcode size picked a smaller version or lowered the output;
-            network_downshift says the plan was made under a network bitrate cap (networkCap). Other codes describe
+            network_downshift says the plan was made under a network bitrate cap (networkCap);
+            audio_stream_selected says a requested audioStreamIndex other than 0 ruled out direct play. Other codes describe
             the chosen path; clients must ignore codes they do not know.
           items: { type: string, minLength: 1, maxLength: 80 }
         fallbacks:
@@ -12625,6 +12649,47 @@ components:
           type: string
           minLength: 1
           maxLength: 240
+        audioStreams:
+          type: array
+          maxItems: 64
+          description: >-
+            The rendition's inspected audio streams in file order, for an audio menu. Absent when they are not
+            inspected (and on older servers). The session delivers one of them (audioStreamIndex) as its only audio.
+          items: { $ref: '#/components/schemas/PlaybackAudioStream' }
+        audioStreamIndex:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 63
+          description: The index in audioStreams this session delivers. Present with audioStreams.
+    PlaybackAudioStream:
+      type: object
+      additionalProperties: false
+      required: [index, codec, channels, default]
+      properties:
+        index:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 63
+          description: The value for audioStreamIndex.
+        codec:
+          type: string
+          description: The FFprobe codec name, such as aac, ac3, eac3, opus, dts or truehd.
+        language:
+          type: string
+          description: The language tag as stored in the file, often ISO 639-2 such as eng; absent when none.
+        channels: { type: integer, format: int64, minimum: 0 }
+        channelLayout:
+          type: string
+          description: The FFprobe channel layout, such as stereo or 5.1(side); absent when unknown.
+        title:
+          type: string
+          maxLength: 200
+          description: The stream's title tag; absent when none or not yet inspected.
+        default:
+          type: boolean
+          description: The stream carries the default disposition; false when not yet inspected.
     PlaybackSessionManifest:
       type: object
       additionalProperties: false
