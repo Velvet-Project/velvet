@@ -38,6 +38,7 @@ interface PlayerProps {
   src: string;
   initialPosition?: number;
   network?: NetworkShiftSource;
+  switchingStage?: string | null;
 }
 
 // Wires the caller's session to the network watcher as VidstackVideoPlayer does.
@@ -46,7 +47,7 @@ vi.mock('../VidstackVideoPlayer', async () => {
   const { useNetworkQuality } = await import('../../hooks/useNetworkQuality');
   const { planStreamBitrate } = await import('../../platform/velvet/networkThroughput');
   return {
-    default: function MockPlayer({ src, initialPosition, network }: PlayerProps) {
+    default: function MockPlayer({ src, initialPosition, network, switchingStage }: PlayerProps) {
       const [media] = useState(fakeMediaElement);
       useLayoutEffect(() => {
         players.set(src, media);
@@ -60,7 +61,14 @@ vi.mock('../VidstackVideoPlayer', async () => {
         onDown: (kbps) => network?.shiftNetwork('down', media.video.currentTime, kbps),
         onUp: () => network?.shiftNetwork('up', media.video.currentTime),
       });
-      return <div data-testid="player" data-src={src} data-initial={initialPosition} />;
+      return (
+        <div
+          data-testid="player"
+          data-src={src}
+          data-initial={initialPosition}
+          data-switching={switchingStage ?? ''}
+        />
+      );
     },
   };
 });
@@ -126,7 +134,9 @@ it('lowers quality at the viewer position, keeps the pin, and shows the switch s
     media.wait(100);
     media.wait(100);
   });
-  expect(screen.getByText('Lowered quality for a smoother stream')).toBeVisible();
+  // The first stream plays on, named as switching, while the new session is prepared.
+  expect(screen.getByTestId('player')).toHaveAttribute('data-src', first.masterManifestUrl);
+  expect(screen.getByTestId('player')).toHaveAttribute('data-switching', 'lowering_quality');
   expect(request(1)).toMatchObject({
     network: { action: 'down', fromSessionId: 'first', measuredKbps: 3200 },
     startPositionMs: 754_000,
@@ -137,10 +147,11 @@ it('lowers quality at the viewer position, keeps the pin, and shows the switch s
   await act(async () => replacement.resolve(second));
   await findPlayer(second);
   expect(screen.getByTestId('player')).toHaveAttribute('data-initial', '754');
+  expect(screen.getByTestId('player')).toHaveAttribute('data-switching', '');
   expect(revokeCanonicalPlayback).toHaveBeenCalledWith('first');
 });
 
-it('carries the step-up lockout through a player reload and still allows later downshifts', async () => {
+it('carries the step-up lockout through a source swap and still allows later downshifts', async () => {
   const capped = plan('capped', { bitrate: 1_600_000, canStepUp: true });
   const higher = plan('higher', { bitrate: 3_200_000, canStepUp: true });
   const lower: PlaybackPlan = {
@@ -167,10 +178,9 @@ it('carries the step-up lockout through a player reload and still allows later d
   await act(async () => vi.advanceTimersByTimeAsync(1_000));
   expect(request(1)?.network).toEqual({ action: 'up', fromSessionId: 'capped' });
 
+  // The same player swaps to the new stream.
   const replacement = await findPlayer(higher);
-  expect(replacement.video).not.toBe(first.video);
-  act(() => first.wait(100));
-  expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(2);
+  expect(replacement.video).toBe(first.video);
   await act(async () => {
     replacement.start();
     replacement.wait(100);

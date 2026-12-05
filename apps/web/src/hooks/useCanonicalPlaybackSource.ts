@@ -11,6 +11,7 @@ import {
   acquirePlaybackSession,
   markPlaybackSessionDead,
   warmPlaybackSession,
+  type PlaybackSessionLease,
 } from '../platform/velvet/playbackSessions';
 import { resolvePlaybackProbeSource } from '../platform/velvet/playbackProbeSource';
 import {
@@ -52,6 +53,12 @@ interface CanonicalPlaybackSourceOptions {
    * restart budget, so the page player and the mini-player never spend each other's.
    */
   consumer?: string;
+  /**
+   * The live playhead (seconds). A replacement session (another version, a network shift, a
+   * converted plan) starts where playback is when it is asked for and resumes where it is when
+   * the new stream is ready, so the swap keeps the viewer's place.
+   */
+  currentPosition?: () => number | undefined;
 }
 
 /**
@@ -60,13 +67,20 @@ interface CanonicalPlaybackSourceOptions {
  * `starting_conversion`: the server created a transcode session and answers 425
  * playback_preparing until its first segments exist. The player adds `connecting` and
  * `buffering` from media events.
- * `lowering_quality`: a buffering report's new session is being prepared.
+ * `lowering_quality`: a buffering report's new session is being prepared while the current stream
+ * keeps playing (reported as `switching`, never as `stage`).
  */
 export type PlaybackSessionStage = 'preparing' | 'starting_conversion' | 'lowering_quality';
 
 interface DirectPlayFailure {
   reason: DirectPlayFailureReason;
   renditionId: string;
+}
+
+interface PendingStart {
+  position: number | undefined;
+  /** Resume at the live playhead once the new stream is ready, not at position (a seek target). */
+  followPlayhead: boolean;
 }
 
 interface PendingNetworkShift {
@@ -104,6 +118,9 @@ const probeSourceKey = (source?: PlaybackProbeSource) => {
   ]);
 };
 
+const validPosition = (seconds: number | undefined): number | undefined =>
+  seconds !== undefined && Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
+
 const toMs = (seconds: number | undefined): number | undefined =>
   seconds !== undefined && Number.isFinite(seconds) && seconds > 0
     ? Math.floor(seconds * 1000)
@@ -137,6 +154,7 @@ export function useCanonicalPlaybackSource({
   preference,
   startPosition,
   consumer = 'player',
+  currentPosition,
 }: CanonicalPlaybackSourceOptions) {
   const [plan, setPlan] = useState<PlaybackPlan | null>(null);
   const [failure, setFailure] = useState<PlaybackFailureKind | null>(null);
@@ -147,6 +165,20 @@ export function useCanonicalPlaybackSource({
   // Where the session being acquired starts (seconds): the resume position, or the position at
   // which the previous session ended or the viewer seeked outside its stream.
   const [requestedStart, setRequestedStart] = useState<number | undefined>(undefined);
+  // The lease of the plan being shown. A replacement keeps it, so the current stream plays on,
+  // until the new plan is ready.
+  const shownLease = useRef<{ sceneId: string; lease: PlaybackSessionLease } | undefined>(
+    undefined
+  );
+  // A replacement is being prepared while the shown plan keeps playing.
+  const replacingRef = useRef(false);
+  // A seek target outside the stream that a pending replacement owes; a later replacement keeps it.
+  const pendingSeekRef = useRef<number | undefined>(undefined);
+  const [seekPending, setSeekPending] = useState(false);
+  // A stepped-from session, ended once the player shows its replacement.
+  const retireRef = useRef<string | undefined>(undefined);
+  const positionRef = useRef(currentPosition);
+  positionRef.current = currentPosition;
   const networkShiftRef = useRef<PendingNetworkShift | undefined>(undefined);
   const [shifting, setShifting] = useState<NetworkShiftAction | null>(null);
   // A player reload keeps the lockout and floor for the current source.
@@ -160,7 +192,7 @@ export function useCanonicalPlaybackSource({
   failureRef.current = directPlayFailure;
   const startRef = useRef(startPosition);
   startRef.current = startPosition;
-  const pendingStartRef = useRef<number | undefined>(undefined);
+  const pendingStartRef = useRef<PendingStart | undefined>(undefined);
   // The next acquisition retires this scene's unheld sessions instead of reusing them.
   const replaceRef = useRef(false);
   const lastStartRef = useRef<number | undefined>(undefined);
@@ -173,8 +205,8 @@ export function useCanonicalPlaybackSource({
   const intentRef = useRef(intent);
   intentRef.current = intent;
 
-  const replaceAt = useCallback((position: number | undefined) => {
-    pendingStartRef.current = position;
+  const replaceAt = useCallback((position: number | undefined, followPlayhead = true) => {
+    pendingStartRef.current = { position, followPlayhead };
     setAttempt((value) => value + 1);
   }, []);
 
@@ -194,7 +226,7 @@ export function useCanonicalPlaybackSource({
   );
 
   /** The viewer seeked outside the current stream: start a new session there (not budgeted). */
-  const restartAt = useCallback((position: number) => replaceAt(position), [replaceAt]);
+  const restartAt = useCallback((position: number) => replaceAt(position, false), [replaceAt]);
 
   // A new source resets direct-play fallback and network shift history.
   useEffect(() => {
@@ -228,11 +260,14 @@ export function useCanonicalPlaybackSource({
     return true;
   }, []);
 
-  /** Replans for network conditions and briefly reloads the player at the given position in seconds. */
+  /**
+   * Replans for network conditions from the given position in seconds. The current stream keeps
+   * playing until the new one is ready.
+   */
   const shiftNetwork = useCallback(
     (action: NetworkShiftAction, position: number, measuredKbps?: number): boolean => {
       const current = planRef.current;
-      if (!current || networkShiftRef.current) return false;
+      if (!current || networkShiftRef.current || replacingRef.current) return false;
       const state = networkState.current;
       const now = Date.now();
       if (action === 'up') {
@@ -302,29 +337,59 @@ export function useCanonicalPlaybackSource({
     [replaceAt]
   );
 
+  // Lets go of the shown plan: its stream is no longer played here.
+  const dropShown = useCallback(() => {
+    shownLease.current?.lease.release();
+    shownLease.current = undefined;
+    planRef.current = null;
+    setPlan(null);
+  }, []);
+  useEffect(
+    () => () => {
+      shownLease.current?.lease.release();
+      shownLease.current = undefined;
+    },
+    []
+  );
+
   useEffect(() => {
     if (!sceneId || !enabled) {
-      planRef.current = null;
-      setPlan(null);
+      replacingRef.current = false;
+      pendingSeekRef.current = undefined;
+      setSeekPending(false);
+      dropShown();
       setFailure(null);
       setConverting(false);
       setShifting(null);
       return;
     }
     let mounted = true;
-    let lease: ReturnType<typeof acquirePlaybackSession> | undefined;
-    const start = pendingStartRef.current ?? startRef.current;
-    pendingStartRef.current = undefined;
-    lastStartRef.current = start;
-    setRequestedStart(start);
+    let lease: PlaybackSessionLease | undefined;
     const replace = replaceRef.current;
     replaceRef.current = false;
+    // Every replacement but a viewer's retry keeps the current stream playing until the new one
+    // is ready: the player swaps sources instead of unmounting.
+    const keep = !replace && planRef.current !== null && shownLease.current?.sceneId === sceneId;
+    replacingRef.current = keep;
+    const pending = pendingStartRef.current;
+    pendingStartRef.current = undefined;
+    const live = keep ? validPosition(positionRef.current?.()) : undefined;
+    // A version switch while a seek's session is pending still goes to the seek target.
+    const carriedSeek = keep && !pending ? pendingSeekRef.current : undefined;
+    const start = pending ? pending.position : (carriedSeek ?? live ?? startRef.current);
+    // A seek target stands; any other replacement resumes wherever playback has got to.
+    const follow = keep && (pending ? pending.followPlayhead : carriedSeek === undefined);
+    pendingSeekRef.current = keep && !follow ? start : undefined;
+    setSeekPending(pendingSeekRef.current !== undefined);
+    lastStartRef.current = start;
+    if (!keep) {
+      dropShown();
+      setRequestedStart(start);
+    }
     const shift = networkShiftRef.current;
     networkShiftRef.current = undefined;
     const prepare = async () => {
       try {
-        planRef.current = null;
-        setPlan(null);
         setFailure(null);
         setConverting(false);
         setShifting(shift?.request.action ?? null);
@@ -359,28 +424,41 @@ export function useCanonicalPlaybackSource({
           },
         });
         const nextPlan = await lease.ready;
-        if (mounted) {
-          if (shift) {
-            markPlaybackSessionDead(shift.request.fromSessionId);
-            const cap = nextPlan.networkCap?.bitrate;
-            if (
-              shift.request.action === 'down' &&
-              shift.fromCap !== undefined &&
-              cap !== undefined &&
-              cap >= shift.fromCap
-            ) {
-              networkState.current.atFloor = true;
-            }
-            setShifting(null);
+        if (!mounted) return;
+        if (shift) {
+          retireRef.current = shift.request.fromSessionId;
+          const cap = nextPlan.networkCap?.bitrate;
+          if (
+            shift.request.action === 'down' &&
+            shift.fromCap !== undefined &&
+            cap !== undefined &&
+            cap >= shift.fromCap
+          ) {
+            networkState.current.atFloor = true;
           }
-          planRef.current = nextPlan;
-          setPlan(nextPlan);
+          setShifting(null);
         }
+        const previous = shownLease.current;
+        shownLease.current = { sceneId, lease };
+        previous?.lease.release();
+        replacingRef.current = false;
+        pendingSeekRef.current = undefined;
+        setSeekPending(false);
+        if (keep) {
+          setRequestedStart(follow ? (validPosition(positionRef.current?.()) ?? start) : start);
+        }
+        planRef.current = nextPlan;
+        setPlan(nextPlan);
       } catch (error) {
         if (!mounted) return;
+        replacingRef.current = false;
         setShifting(null);
+        if (!shift && !isPlaybackRestartRequiredError(error)) {
+          pendingSeekRef.current = undefined;
+          setSeekPending(false);
+        }
         if (shift) {
-          replaceAt(start);
+          replaceAt(start, follow);
           return;
         }
         const budget = playbackRestartBudget(intentRef.current, consumerRef.current);
@@ -390,21 +468,23 @@ export function useCanonicalPlaybackSource({
         ) {
           // The GPU stalled before this session could start: a new session plans around it.
           budget.count += 1;
-          replaceAt(start);
+          replaceAt(start, follow);
           return;
         }
         console.warn('Unable to prepare opaque HLS playback', error);
+        dropShown();
         setFailure(playbackFailureKind(error));
       }
     };
     void prepare();
     return () => {
       mounted = false;
-      lease?.release();
+      if (lease && shownLease.current?.lease !== lease) lease.release();
     };
   }, [
     attempt,
     directPlayFailure,
+    dropShown,
     editionId,
     enabled,
     preference,
@@ -414,6 +494,14 @@ export function useCanonicalPlaybackSource({
     sceneId,
     sourceKey,
   ]);
+
+  // The stepped-from session ends once its replacement is on screen, so its last loads finish.
+  useEffect(() => {
+    const retired = retireRef.current;
+    if (!retired || plan?.sessionId === retired) return;
+    retireRef.current = undefined;
+    markPlaybackSessionDead(retired);
+  }, [plan]);
 
   // While this player holds a session, a record that it ended stays, however long it waits.
   const heldSessionId = plan?.sessionId;
@@ -434,6 +522,17 @@ export function useCanonicalPlaybackSource({
           : 'preparing';
   return {
     plan,
+    /**
+     * A network step-down's new session is being prepared while the current stream keeps
+     * playing: a player names it without covering the video.
+     */
+    switching: !plan
+      ? null
+      : shifting === 'down'
+        ? ('lowering_quality' as const)
+        : seekPending
+          ? ('preparing' as const)
+          : null,
     source: plan?.masterManifestUrl ?? null,
     failed: failure !== null,
     /** Why the session could not be prepared, while it could not. */
@@ -447,7 +546,10 @@ export function useCanonicalPlaybackSource({
     shiftNetwork,
     /** The plan offers more quality and step-ups are not locked out. */
     canStepUp: Boolean(plan?.networkCap?.canStepUp) && !upLocked,
-    /** Where the current session was asked to start (seconds), when not at its resume default. */
+    /**
+     * Where the player places the current plan (seconds): where its session was asked to start,
+     * or for a replacement that followed playback, where playback was when the plan arrived.
+     */
     startPosition: requestedStart,
     /** Where the current transcoded stream starts (seconds); 0 when it has media from the start. */
     streamStart: plan?.startPositionMs ? plan.startPositionMs / 1000 : 0,

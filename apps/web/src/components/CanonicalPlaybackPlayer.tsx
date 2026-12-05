@@ -138,20 +138,21 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
     startJourney('play_first_frame');
     setIsActivated(true);
   };
-  const resume = useRef({ renditionId, position: initialPosition });
-  // The player unmounts while a replacement playback session is being prepared.
+  // The live playhead. A replacement session (another version, a network shift, a converted plan)
+  // starts and resumes from it, on the same player.
+  const playhead = useRef(initialPosition);
   const resumeProtection = useMemo(
     () => coreResumeProtectionFor(sceneId, libraryId, resumeAccountEpoch, coreResumeProtection),
     [sceneId, libraryId, resumeAccountEpoch, coreResumeProtection]
   );
-  const [resumeTarget, setResumeTarget] = useState({ renditionId, position: initialPosition });
   const trackPosition = useCallback(
     (position: number) => {
-      resume.current = { renditionId, position };
+      playhead.current = position;
       onCurrentTimeChange?.(position);
     },
-    [onCurrentTimeChange, renditionId]
+    [onCurrentTimeChange]
   );
+  const currentPosition = useCallback(() => playhead.current, []);
   const canonicalPlayback = useCanonicalPlaybackSource({
     sceneId,
     editionId,
@@ -162,6 +163,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
     // A transcoded stream starts at the resume position instead of re-encoding from 0.
     startPosition: initialPosition,
     consumer: 'page',
+    currentPosition,
   });
   const { plan, retry, restartAt, handleSourceFailure, streamStart } = canonicalPlayback;
   // A replacement session keeps reporting the last plan until a new one arrives.
@@ -185,52 +187,41 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
     return () => URL.revokeObjectURL(url);
   }, [chapters, plan?.rendition.durationMs]);
   const { reportDirectPlayFailure } = canonicalPlayback;
+  // The converted plan replaces the direct one at the live playhead.
   const handleDirectPlayFailure = useCallback(
     (reason: DirectPlayFailureReason) => {
-      // Keep the viewer's place when the converted plan replaces the direct one.
-      const position = resume.current;
-      if (reportDirectPlayFailure(reason)) setResumeTarget(position);
+      reportDirectPlayFailure(reason);
     },
     [reportDirectPlayFailure]
   );
-  // The player remounts for each session; the step-up lockout belongs to this playback.
+  // The step-up lockout belongs to this playback, across sessions.
   const networkStepUp = useRef<NetworkStepUp>({ locked: false });
   const network: NetworkShiftSource = {
     plan,
     canStepUp: canonicalPlayback.canStepUp,
     stepUp: networkStepUp,
+    // The current stream keeps playing until the new session is ready.
     shiftNetwork: (action: NetworkShiftAction, position: number, measuredKbps?: number) => {
-      // A network shift briefly reloads the player at the viewer's position.
-      if (canonicalPlayback.shiftNetwork(action, position, measuredKbps)) {
-        const target = { renditionId, position };
-        resume.current = target;
-        setResumeTarget(target);
-      }
+      playhead.current = position;
+      canonicalPlayback.shiftNetwork(action, position, measuredKbps);
     },
   };
-  const retrySource = useCallback(() => {
-    // Freeze the initial seek target between retries. Routine parent renders on
-    // timeupdate must not restart the player's source/lifecycle effect.
-    setResumeTarget(resume.current);
-    retry(resume.current.position);
-  }, [retry]);
-  const sourceFailure = useCallback(async () => {
-    // The position when the stream failed is where the replacement session starts and resumes.
-    const position = resume.current;
-    const replacing = await handleSourceFailure(position.position);
-    if (replacing) setResumeTarget(position);
-    return replacing;
-  }, [handleSourceFailure]);
+  const retrySource = useCallback(() => retry(playhead.current), [retry]);
+  // The position when the stream failed is where the replacement session starts and resumes.
+  const sourceFailure = useCallback(
+    () => handleSourceFailure(playhead.current),
+    [handleSourceFailure]
+  );
+  // Start the new session at the viewer's unclamped seek target.
   const seekOutsideStream = useCallback(
     (position: number) => {
-      // Start the new session at the viewer's unclamped seek target.
-      const target = { renditionId, position };
-      resume.current = target;
-      setResumeTarget(target);
+      playhead.current = position;
       restartAt(position);
     },
-    [renditionId, restartAt]
+    [restartAt]
   );
+  // Where the player places each plan: the resume position, or for a replacement the playhead.
+  const placeAt = canonicalPlayback.startPosition ?? initialPosition;
   // A prominent player is the scene page's hero: its poster is the page's largest image, so it
   // is fetched at high priority. Browsers without Fetch Priority ignore the hint.
   const prominentStatusFrame = (content: React.ReactNode) => (
@@ -395,7 +386,6 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
       }
     >
       <VidstackVideoPlayer
-        key={plan.sessionId}
         src={plan.masterManifestUrl}
         sessionId={plan.sessionId}
         poster={poster}
@@ -423,8 +413,9 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
               ]
             : textTracks
         }
-        initialPosition={resumeTarget.renditionId === renditionId ? resumeTarget.position : 0}
-        preserveInitialPosition={resumeTarget.position !== initialPosition}
+        initialPosition={placeAt}
+        preserveInitialPosition={placeAt !== initialPosition}
+        switchingStage={canonicalPlayback.switching}
         onRetrySource={retrySource}
         onSourceFailure={sourceFailure}
         streamStart={streamStart}

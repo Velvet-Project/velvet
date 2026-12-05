@@ -413,6 +413,10 @@ export function createPlaybackTrustRuntime({
         autoPlay: boolean;
         wantsPlay: boolean;
         positioned: boolean;
+        /** The source has played here: a reload of it keeps its place. */
+        played: boolean;
+        /** wantsPlay is the viewer's (a play or pause here, or carried from the last source). */
+        intended: boolean;
         recoveryAttempts: number;
         recoveryStatus: PlaybackRecoveryStatus;
         awaitingTarget: boolean;
@@ -426,6 +430,10 @@ export function createPlaybackTrustRuntime({
 
   const attachMedia = (media: HTMLMediaElement, config: PlaybackTrustMediaOptions) => {
     detachMedia?.();
+    // A new source on the same element that already played (a replacement session) plays on or
+    // stays paused as the viewer left it.
+    const carriedPlay =
+      playback && playback.media === media && playback.played ? playback.wantsPlay : undefined;
     if (!playback || playback.source !== config.source) {
       stopProgressTicker();
       state = createPlaybackTrustState(options);
@@ -438,8 +446,10 @@ export function createPlaybackTrustRuntime({
         media,
         initialPosition: config.initialPosition,
         autoPlay: config.autoPlay,
-        wantsPlay: config.autoPlay,
+        wantsPlay: carriedPlay ?? config.autoPlay,
         positioned: false,
+        played: false,
+        intended: carriedPlay !== undefined,
         recoveryAttempts: 0,
         recoveryStatus: 'idle',
         awaitingTarget: false,
@@ -452,9 +462,10 @@ export function createPlaybackTrustRuntime({
         playback.initialPosition = config.initialPosition;
         playback.positioned = false;
       }
+      // Until the viewer's own play or pause, a changed autoplay choice is the intent.
       if (playback.autoPlay !== config.autoPlay) {
         playback.autoPlay = config.autoPlay;
-        playback.wantsPlay = config.autoPlay;
+        if (!playback.intended) playback.wantsPlay = config.autoPlay;
       }
     }
     watchMedia = media;
@@ -618,13 +629,16 @@ export function createPlaybackTrustRuntime({
     const handlePlay = () => {
       // Play announces intent; only canplay/playing confirms a recovered stream.
       session.wantsPlay = true;
+      session.intended = true;
       cancelPlayback();
     };
     const handlePause = () => {
       session.wantsPlay = false;
+      session.intended = true;
       cancelPlayback();
     };
-    const handleReady = () => {
+    const handleReady = (event?: Event) => {
+      if (event?.type === 'playing') session.played = true;
       clearRecovery();
       const ready = positionMedia();
       cancelPlayback();
@@ -682,7 +696,18 @@ export function createPlaybackTrustRuntime({
       recover();
     };
     retryMedia = retry;
+    // A new source on the same element (a replacement session) can be attached while the element
+    // still holds the last one's metadata, and is placed on it. Until the new source has played,
+    // its own resource is placed again once it loads.
+    const handleEmptied = () => {
+      if (session.played) return;
+      // Placed again where it last stood (a viewer's seek too), not back at the first target.
+      const kept = readTrustedPosition();
+      if (kept !== undefined) session.initialPosition = kept;
+      session.positioned = false;
+    };
     const listeners = {
+      emptied: handleEmptied,
       loadedmetadata: handleMetadata,
       durationchange: handleDurationChange,
       play: handlePlay,

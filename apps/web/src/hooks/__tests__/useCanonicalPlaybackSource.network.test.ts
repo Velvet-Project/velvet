@@ -34,14 +34,12 @@ const plan = (sessionId: string, networkCap?: PlaybackPlan['networkCap']) =>
     ...(networkCap ? { networkCap } : {}),
   }) as unknown as PlaybackPlan;
 
-const serve = (...plans: Array<PlaybackPlan | Promise<PlaybackPlan>>) => {
-  for (const next of plans) {
-    mocks.acquirePlaybackSession.mockReturnValueOnce({
-      ready: Promise.resolve(next),
-      release: vi.fn(),
-    });
-  }
-};
+const serve = (...plans: Array<PlaybackPlan | Promise<PlaybackPlan>>) =>
+  plans.map((next) => {
+    const lease = { ready: Promise.resolve(next), release: vi.fn() };
+    mocks.acquirePlaybackSession.mockReturnValueOnce(lease);
+    return lease;
+  });
 
 const selection = { sceneId: 'scene', presentationId: 'presentation' };
 const mount = () => renderHook(() => useCanonicalPlaybackSource(selection));
@@ -65,7 +63,7 @@ describe('useCanonicalPlaybackSource network shifts', () => {
 
   it('downshifts at the current position, names the switch and ends the old session after', async () => {
     const replacement = Promise.withResolvers<PlaybackPlan>();
-    serve(plan('first'), replacement.promise);
+    const [firstLease] = serve(plan('first'), replacement.promise);
     const { result } = mount();
     await waitFor(() => expect(result.current.plan?.sessionId).toBe('first'));
 
@@ -73,8 +71,11 @@ describe('useCanonicalPlaybackSource network shifts', () => {
       expect(result.current.shiftNetwork('down', 754.2, 3200)).toBe(true);
       expect(result.current.shiftNetwork('down', 754.2, 3200)).toBe(false);
     });
-    expect(result.current.stage).toBe('lowering_quality');
-    expect(result.current.source).toBeNull();
+    // The first stream plays on while the new session is prepared.
+    expect(result.current.switching).toBe('lowering_quality');
+    expect(result.current.stage).toBeNull();
+    expect(result.current.plan?.sessionId).toBe('first');
+    expect(firstLease.release).not.toHaveBeenCalled();
     expect(mocks.acquirePlaybackSession).toHaveBeenLastCalledWith(
       'scene',
       {
@@ -90,9 +91,39 @@ describe('useCanonicalPlaybackSource network shifts', () => {
     );
     expect(result.current.plan?.sessionId).toBe('second');
     expect(result.current.startPosition).toBe(754.2);
-    expect(result.current.stage).toBeNull();
+    expect(result.current.switching).toBeNull();
+    expect(firstLease.release).toHaveBeenCalledTimes(1);
     expect(mocks.markPlaybackSessionDead).toHaveBeenCalledWith('first');
     expect(result.current.canStepUp).toBe(true);
+  });
+
+  it('notes a seek outside the stream while its session is prepared, and keeps its target through a version switch', async () => {
+    const seekSession = Promise.withResolvers<PlaybackPlan>();
+    const versionSession = Promise.withResolvers<PlaybackPlan>();
+    serve(plan('first'), seekSession.promise, versionSession.promise);
+    let playhead = 40;
+    const { result, rerender } = renderHook(
+      (props: { renditionId: string }) =>
+        useCanonicalPlaybackSource({ ...selection, ...props, currentPosition: () => playhead }),
+      { initialProps: { renditionId: 'one' } }
+    );
+    await waitFor(() => expect(result.current.plan?.sessionId).toBe('first'));
+
+    await act(async () => result.current.restartAt(900));
+    expect(result.current.plan?.sessionId).toBe('first');
+    expect(result.current.switching).toBe('preparing');
+    playhead = 44;
+    rerender({ renditionId: 'two' });
+    await waitFor(() => expect(mocks.acquirePlaybackSession).toHaveBeenCalledTimes(3));
+    expect(mocks.acquirePlaybackSession).toHaveBeenLastCalledWith(
+      'scene',
+      expect.objectContaining({ startPositionMs: 900_000 }),
+      expect.anything()
+    );
+    await act(async () => versionSession.resolve(plan('second')));
+    expect(result.current.plan?.sessionId).toBe('second');
+    expect(result.current.startPosition).toBe(900);
+    expect(result.current.switching).toBeNull();
   });
 
   it('keeps the step-up lockout when a new session remounts the player', async () => {
@@ -184,67 +215,79 @@ describe('useCanonicalPlaybackSource network shifts', () => {
   it.each([
     ['disabled', { ...selection, enabled: false }],
     ['missing its scene', { ...selection, sceneId: undefined }],
-  ] as const)('clears the downshift stage when playback resumes after being %s', async (_, inactive) => {
-    const replacement = Promise.withResolvers<PlaybackPlan>();
-    serve(plan('first'), replacement.promise, plan('resumed'));
-    const stages: Array<ReturnType<typeof useCanonicalPlaybackSource>['stage']> = [];
-    const { result, rerender } = renderHook(
-      (options: Parameters<typeof useCanonicalPlaybackSource>[0]) => {
-        const source = useCanonicalPlaybackSource(options);
-        useLayoutEffect(() => {
-          stages.push(source.stage);
-        });
-        return source;
-      },
-      { initialProps: selection }
-    );
-    await waitFor(() => expect(result.current.plan?.sessionId).toBe('first'));
-    await act(async () => expect(result.current.shiftNetwork('down', 10)).toBe(true));
-    expect(result.current.stage).toBe('lowering_quality');
+  ] as const)(
+    'clears the downshift stage when playback resumes after being %s',
+    async (_, inactive) => {
+      const replacement = Promise.withResolvers<PlaybackPlan>();
+      serve(plan('first'), replacement.promise, plan('resumed'));
+      const stages: Array<
+        | ReturnType<typeof useCanonicalPlaybackSource>['stage']
+        | ReturnType<typeof useCanonicalPlaybackSource>['switching']
+      > = [];
+      const { result, rerender } = renderHook(
+        (options: Parameters<typeof useCanonicalPlaybackSource>[0]) => {
+          const source = useCanonicalPlaybackSource(options);
+          useLayoutEffect(() => {
+            stages.push(source.stage, source.switching);
+          });
+          return source;
+        },
+        { initialProps: selection }
+      );
+      await waitFor(() => expect(result.current.plan?.sessionId).toBe('first'));
+      await act(async () => expect(result.current.shiftNetwork('down', 10)).toBe(true));
+      expect(result.current.switching).toBe('lowering_quality');
 
-    rerender(inactive);
-    expect(result.current.stage).toBeNull();
-    stages.length = 0;
-    rerender(selection);
+      rerender(inactive);
+      expect(result.current.stage).toBeNull();
+      expect(result.current.switching).toBeNull();
+      stages.length = 0;
+      rerender(selection);
 
-    await waitFor(() => expect(result.current.plan?.sessionId).toBe('resumed'));
-    expect(stages).toContain('preparing');
-    expect(stages).not.toContain('lowering_quality');
-  });
+      await waitFor(() => expect(result.current.plan?.sessionId).toBe('resumed'));
+      expect(stages).toContain('preparing');
+      expect(stages).not.toContain('lowering_quality');
+    }
+  );
 
   it.each([
     ['down', new Error('Playback plan request failed')],
     ['up', new Error('Playback plan request failed')],
     ['down', new PlaybackRestartRequiredError()],
-  ] as const)('replans at the current position when a %s shift fails (%s)', async (action, error) => {
-    const interrupted = Promise.withResolvers<PlaybackPlan>();
-    const recovered = Promise.withResolvers<PlaybackPlan>();
-    serve(
-      plan('first', { bitrate: 4_000_000, canStepUp: true }),
-      interrupted.promise,
-      recovered.promise
-    );
-    const { result } = mount();
-    await waitFor(() => expect(result.current.plan?.sessionId).toBe('first'));
+  ] as const)(
+    'replans at the current position when a %s shift fails (%s)',
+    async (action, error) => {
+      const interrupted = Promise.withResolvers<PlaybackPlan>();
+      const recovered = Promise.withResolvers<PlaybackPlan>();
+      serve(
+        plan('first', { bitrate: 4_000_000, canStepUp: true }),
+        interrupted.promise,
+        recovered.promise
+      );
+      const { result } = mount();
+      await waitFor(() => expect(result.current.plan?.sessionId).toBe('first'));
 
-    await act(async () => expect(result.current.shiftNetwork(action, 754.2)).toBe(true));
-    if (action === 'down') expect(result.current.stage).toBe('lowering_quality');
-    await act(async () => interrupted.reject(error));
+      await act(async () => expect(result.current.shiftNetwork(action, 754.2)).toBe(true));
+      if (action === 'down') expect(result.current.switching).toBe('lowering_quality');
+      await act(async () => interrupted.reject(error));
 
-    expect(result.current.failed).toBe(false);
-    expect(result.current.stage).toBe('preparing');
-    expect(mocks.acquirePlaybackSession).toHaveBeenCalledTimes(3);
-    expect(mocks.acquirePlaybackSession).toHaveBeenLastCalledWith(
-      'scene',
-      { startPositionMs: 754_200, network: undefined },
-      expect.anything()
-    );
+      // The first stream still plays while the plain replan is prepared.
+      expect(result.current.failed).toBe(false);
+      expect(result.current.stage).toBeNull();
+      expect(result.current.plan?.sessionId).toBe('first');
+      expect(mocks.acquirePlaybackSession).toHaveBeenCalledTimes(3);
+      expect(mocks.acquirePlaybackSession).toHaveBeenLastCalledWith(
+        'scene',
+        { startPositionMs: 754_200, network: undefined },
+        expect.anything()
+      );
 
-    await act(async () => recovered.resolve(plan('recovered')));
-    expect(result.current.plan?.sessionId).toBe('recovered');
-    expect(result.current.startPosition).toBe(754.2);
-    expect(result.current.failure).toBeNull();
-    expect(result.current.stage).toBeNull();
-    expect(mocks.markPlaybackSessionDead).not.toHaveBeenCalled();
-  });
+      await act(async () => recovered.resolve(plan('recovered')));
+      expect(result.current.plan?.sessionId).toBe('recovered');
+      expect(result.current.startPosition).toBe(754.2);
+      expect(result.current.failure).toBeNull();
+      expect(result.current.stage).toBeNull();
+      expect(mocks.markPlaybackSessionDead).not.toHaveBeenCalled();
+    }
+  );
 });

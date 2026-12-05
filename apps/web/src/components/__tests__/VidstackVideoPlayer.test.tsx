@@ -1421,11 +1421,28 @@ describe('VidstackVideoPlayer', () => {
     render(<VidstackVideoPlayer src="/video.mp4" onCurrentTimeChange={onCurrentTimeChange} />);
     const video = screen.getByTestId('mock-media-provider') as HTMLVideoElement;
     Object.defineProperty(video, 'duration', { value: 600, configurable: true });
+    Object.defineProperty(video, 'readyState', { value: 2, configurable: true });
+    fireEvent.loadedMetadata(video);
     Object.defineProperty(video, 'currentTime', { value: 12.345, configurable: true });
 
     fireEvent(video, new Event('timeupdate'));
 
     expect(onCurrentTimeChange).toHaveBeenLastCalledWith(12.345);
+  });
+
+  it('reports no position for a new source until it is placed', () => {
+    const onCurrentTimeChange = vi.fn();
+    render(
+      <VidstackVideoPlayer
+        src="/video.mp4"
+        initialPosition={250}
+        onCurrentTimeChange={onCurrentTimeChange}
+      />
+    );
+    const video = screen.getByTestId('mock-media-provider') as HTMLVideoElement;
+    // The element's first update, at 0, before metadata places the source.
+    fireEvent(video, new Event('timeupdate'));
+    expect(onCurrentTimeChange).not.toHaveBeenCalled();
   });
 });
 
@@ -1725,12 +1742,21 @@ describe('Vidstack resume persistence', () => {
     fireEvent.timeUpdate(original);
     requestSeek(100, new CustomEvent('media-session-action', { detail: { action: 'seekto' } }));
     await waitFor(() => expect(resolvePlan).toHaveBeenCalledTimes(2));
-    expect(original.isConnected).toBe(false);
+    // The first stream plays on, on the same element, until the replacement is ready; nothing it
+    // plays meanwhile is saved over the chosen position.
+    expect(original.isConnected).toBe(true);
+    original.currentTime = 622;
+    fireEvent.timeUpdate(original);
     fireEvent(window, new Event('pagehide'));
     expect(state.resume).toBe(1800);
 
     await act(async () => finishReplacement(plan('seek-replacement', 100_000)));
-    const replacement = (await screen.findByTestId('mock-media-provider')) as HTMLVideoElement;
+    const replacement = screen.getByTestId('mock-media-provider') as HTMLVideoElement;
+    expect(replacement).toBe(original);
+    // The element loads the new stream's own resource.
+    Object.defineProperty(replacement, 'readyState', { value: 0, configurable: true });
+    replacement.currentTime = 0;
+    fireEvent(replacement, new Event('emptied'));
     loadMedia(replacement);
     fireEvent.play(replacement);
     fireEvent.timeUpdate(replacement);

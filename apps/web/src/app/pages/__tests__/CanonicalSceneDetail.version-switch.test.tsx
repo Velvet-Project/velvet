@@ -1,0 +1,149 @@
+import React, { useEffect } from 'react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+import { TanStackRouterTestProvider } from '../../../test/TanStackRouterTestProvider';
+import { SCENE_ID, createFixtureNetwork } from '../../../perf/fixtureNetwork';
+import { queryClient as appQueryClient } from '../../../platform/query/client';
+import { queryKeys } from '../../../platform/query/keys';
+import { clearPlaybackSessions } from '../../../platform/velvet/playbackSessions';
+import type { CanonicalScene, PlaybackPlan } from '../../../platform/velvet/canonicalScenesSdk';
+import type VidstackVideoPlayer from '../../../components/VidstackVideoPlayer';
+import { FavoritesProvider } from '../../context/FavoritesProvider';
+import { SettingsProvider } from '../../context/SettingsProvider';
+import { SurfaceProvider } from '../../context/SurfaceProvider';
+import CanonicalSceneDetail from '../CanonicalSceneDetail';
+
+// A version picked by hand plays from where the viewer is, on the same player.
+
+vi.mock('../../context/SessionAuthProvider', () => ({
+  useSessionAuth: () => ({
+    user: { id: 'viewer', sub: 'viewer', roles: ['user'] },
+    isLoading: false,
+    isAuthenticated: true,
+  }),
+}));
+
+type PlayerProps = React.ComponentProps<typeof VidstackVideoPlayer>;
+const player = vi.hoisted(() => ({
+  mounts: 0,
+  latest: undefined as undefined | PlayerProps,
+}));
+
+vi.mock('../../../components/VidstackVideoPlayer', () => ({
+  default: function MockPlayer(props: PlayerProps) {
+    player.latest = props;
+    useEffect(() => {
+      player.mounts += 1;
+    }, []);
+    return <video aria-label={props.title} src={props.src} />;
+  },
+}));
+
+const scenePath = `/api/v1/scenes/${SCENE_ID}`;
+const planPath = `${scenePath}/playback-plans`;
+
+let planRequests: Array<{ renditionId?: string; startPositionMs?: number }>;
+// When set, the next plan answer waits for it.
+let holdPlan: Promise<void> | undefined;
+
+beforeEach(async () => {
+  player.mounts = 0;
+  player.latest = undefined;
+  planRequests = [];
+  holdPlan = undefined;
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  appQueryClient.clear();
+  appQueryClient.setQueryData(queryKeys.session(), null);
+  const network = createFixtureNetwork();
+  const scene: CanonicalScene = await (await network.fetch(scenePath)).json();
+  const plan: PlaybackPlan = await (await network.fetch(planPath, { method: 'POST' })).json();
+  const { renditions } = scene.editions[0].presentations[0];
+  renditions.push({ ...renditions[0], id: 'rendition-2', label: '720p', width: 1280, height: 720 });
+  let sessions = 0;
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');
+    const method = input instanceof Request ? input.method : (init?.method ?? 'GET');
+    if (url.pathname === scenePath) return Response.json(scene);
+    if (url.pathname === planPath && method === 'POST') {
+      const raw = input instanceof Request ? await input.clone().text() : String(init?.body);
+      const body = JSON.parse(raw) as { renditionId?: string; startPositionMs?: number };
+      planRequests.push(body);
+      if (holdPlan) await holdPlan;
+      sessions += 1;
+      const sessionId = `00000000-0000-4000-8000-0000000001${String(sessions).padStart(2, '0')}`;
+      const rendition = renditions.find((item) => item.id === body.renditionId) ?? renditions[0];
+      return Response.json({
+        ...plan,
+        rendition: { ...plan.rendition, id: rendition.id, label: rendition.label },
+        sessionId,
+        masterManifestUrl: `/api/v1/playback-sessions/${sessionId}/master.m3u8`,
+      });
+    }
+    return network.fetch(input, init);
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  clearPlaybackSessions();
+  vi.restoreAllMocks();
+});
+
+const renderDetail = () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <SettingsProvider>
+        <SurfaceProvider>
+          <FavoritesProvider>
+            <TanStackRouterTestProvider initialEntries={[`/scene/${SCENE_ID}`]}>
+              <CanonicalSceneDetail requestedSceneId={SCENE_ID} />
+            </TanStackRouterTestProvider>
+          </FavoritesProvider>
+        </SurfaceProvider>
+      </SettingsProvider>
+    </QueryClientProvider>
+  );
+};
+
+it('starts a version picked by hand at the live playhead, not where the scene opened', async () => {
+  renderDetail();
+  await waitFor(() => expect(player.latest?.src).toMatch(/0101\/master/));
+  // The viewer watched to 4:10.
+  act(() => player.latest!.onCurrentTimeChange?.(250));
+
+  const second = player.latest!.versionOptions!.find((option) => option.label.startsWith('720p'));
+  act(() => player.latest!.onSelectVersion!(second!.value));
+
+  await waitFor(() => expect(planRequests.at(-1)?.renditionId).toBe('rendition-2'));
+  expect(planRequests.at(-1)?.startPositionMs).toBe(250_000);
+  await waitFor(() => expect(player.latest?.src).toMatch(/0102\/master/));
+  expect(player.latest!.initialPosition).toBe(250);
+  expect(await screen.findByLabelText(/720p/)).toBeInTheDocument();
+});
+
+it('keeps the current stream playing on the same player until the new version is ready', async () => {
+  renderDetail();
+  await waitFor(() => expect(player.latest?.src).toMatch(/0101\/master/));
+  expect(player.mounts).toBe(1);
+  act(() => player.latest!.onCurrentTimeChange?.(100));
+  const ready = Promise.withResolvers<void>();
+  holdPlan = ready.promise;
+
+  const second = player.latest!.versionOptions!.find((option) => option.label.startsWith('720p'));
+  act(() => player.latest!.onSelectVersion!(second!.value));
+  await waitFor(() => expect(planRequests.at(-1)?.renditionId).toBe('rendition-2'));
+  // Still preparing: the first stream plays on, with no loading frame in its place.
+  act(() => player.latest!.onCurrentTimeChange?.(104));
+  expect(player.latest!.src).toMatch(/0101\/master/);
+  expect(screen.queryByText('Preparing playback…')).toBeNull();
+
+  await act(async () => ready.resolve());
+  await waitFor(() => expect(player.latest?.src).toMatch(/0102\/master/));
+  // Resumed where playback had got to when the new stream was ready, on the same player.
+  expect(player.latest!.initialPosition).toBe(104);
+  expect(player.mounts).toBe(1);
+});

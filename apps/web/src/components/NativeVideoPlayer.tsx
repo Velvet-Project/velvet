@@ -218,8 +218,10 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
     // A transcoded stream starts at the resume position instead of re-encoding from 0.
     startPosition: initialPosition,
     consumer: 'vr',
+    currentPosition: () => videoRef.current?.currentTime,
   });
-  const { stage } = canonicalPlayback;
+  // A step-down's new session is prepared while this stream plays on.
+  const { switching } = canonicalPlayback;
   // With no frame signal the watchdog cannot judge a stall: offer the
   // manual "Play converted" (this session only) instead.
   const [unjudged, setUnjudged] = useState(false);
@@ -648,12 +650,12 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
         ))}
       </video>
       <div role="status" className="sr-only">
-        {stage === 'lowering_quality' ? playbackStageLabel(stage) : ''}
+        {switching ? playbackStageLabel(switching) : ''}
       </div>
-      {stage === 'lowering_quality' && (
+      {switching && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-4 text-center text-sm text-pearl-50">
           <p aria-hidden="true" className="rounded-md bg-noir-950/80 px-3 py-2">
-            {playbackStageLabel(stage)}
+            {playbackStageLabel(switching)}
           </p>
         </div>
       )}

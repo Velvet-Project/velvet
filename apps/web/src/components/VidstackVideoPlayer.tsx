@@ -43,7 +43,7 @@ import {
 import { playbackSessionIdFromSource } from '../modules/playback/playbackLifecycle';
 import LoadErrorState from './LoadErrorState';
 import PlayerLoadingOverlay from './PlayerLoadingOverlay';
-import { playbackFailureMessage } from '../modules/playback/loadingStage';
+import { playbackFailureMessage, playbackStageLabel } from '../modules/playback/loadingStage';
 import { qualityLabel } from '../modules/playback/qualityLabel';
 import SceneVersionMenu from './SceneVersionMenu';
 import type { SceneVersionOption } from './sceneVersionOptions';
@@ -66,7 +66,10 @@ import {
   isVRTextureLimitError,
 } from '../utils/vrProjection';
 import { shouldRestartPlaybackForSeek } from '../platform/velvet/playbackRestart';
-import { useCanonicalPlaybackSource } from '../hooks/useCanonicalPlaybackSource';
+import {
+  useCanonicalPlaybackSource,
+  type PlaybackSessionStage,
+} from '../hooks/useCanonicalPlaybackSource';
 import { useSeekThumbnailVtt } from '../hooks/useSeekThumbnailVtt';
 import { playerThumbnailEye } from '../platform/velvet/stereoEye';
 import { useIsVRHeadset } from '../modules/webxr/hooks/useVRHeadsetDetection';
@@ -232,6 +235,8 @@ interface VidstackVideoPlayerProps {
   onPlayConverted?: (reason: DirectPlayFailureReason) => void;
   /** The caller's session for network shifts when it resolved the plan (the scene page). */
   network?: NetworkShiftSource;
+  /** The caller's replacement session being prepared while this stream plays on. */
+  switchingStage?: PlaybackSessionStage | null;
   /**
    * A range to loop from outside, a saved clip: the A-B loop starts as it, and takes
    * it again whenever its key changes. The caller seeks to it.
@@ -346,6 +351,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   colorWarning = false,
   onPlayConverted,
   network,
+  switchingStage,
   loopRequest,
   onSaveLoop,
 }) => {
@@ -369,6 +375,8 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     })
   );
   const finishPlaybackRef = useRef<(() => void) | undefined>(undefined);
+  // After the first frame the poster stays away, so a replacement session never flashes it.
+  const [started, setStarted] = useState(false);
   useLayoutEffect(() => () => finishPlaybackRef.current?.(), []);
   const onReadyRef = useRef(onReady);
   const onProgressUpdateRef = useRef(onProgressUpdate);
@@ -452,6 +460,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     startPosition: initialPosition,
     // The player owns its source only as the mini-player (the page player passes its source).
     consumer: 'mini',
+    currentPosition: () => videoElementRef.current?.currentTime,
   });
   const effectiveSource = sceneId ? canonicalPlayback.source || '' : src;
   const mediaSource = inferVidstackSource(effectiveSource);
@@ -522,6 +531,8 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       ? (onPlayConverted ?? (ownsPlan ? internalReport : undefined))
       : undefined;
   const showColorWarning = onPlayConverted ? colorWarning : canonicalPlayback.colorWarning;
+  // A step-down's new session is prepared while this stream plays on: named, never covering it.
+  const switching = switchingStage ?? (ownsPlan ? canonicalPlayback.switching : null);
   // A replacement or seek session starts where the viewer was, not at the docked position.
   const effectiveInitialPosition =
     sceneId && canonicalPlayback.startPosition !== undefined
@@ -1036,7 +1047,9 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       if (!video.paused && !video.ended && !playbackTrustRuntime.getState().isPlaying) {
         handlePlay();
       }
-      onCurrentTimeChangeRef.current?.(video.currentTime);
+      // Only a placed position: a new source's first update at 0 is not where the viewer is.
+      const placed = playbackTrustRuntime.getTrustedPosition();
+      if (placed !== undefined) onCurrentTimeChangeRef.current?.(placed);
       const position = getReportablePosition();
       if (position === undefined) return;
       dispatchPlaybackTrust({
@@ -1089,6 +1102,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     };
 
     const handlePlaying = () => {
+      setStarted(true);
       confirmChosenPosition(true);
       if (!playbackTrustRuntime.getState().isPlaying) handlePlay();
     };
@@ -1509,7 +1523,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         onHlsLevelUpdated={setPlaylistEdge}
         logLevel="warn"
         crossOrigin="anonymous"
-        poster={poster}
+        poster={started ? undefined : poster}
         title={title}
         load={load}
         preload={preload}
@@ -1626,6 +1640,18 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
           role="status"
         >
           {projectionError}
+        </div>
+      ) : null}
+      <div role="status" className="sr-only">
+        {switching ? playbackStageLabel(switching) : ''}
+      </div>
+      {switching ? (
+        <div
+          aria-hidden="true"
+          data-testid="video-switching-status"
+          className="pointer-events-none absolute end-4 top-4 z-10 rounded-md bg-noir-950/80 px-3 py-2 text-sm font-medium text-pearl-50"
+        >
+          {playbackStageLabel(switching)}
         </div>
       ) : null}
       <PlayerLoadingOverlay

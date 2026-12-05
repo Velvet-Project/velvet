@@ -291,6 +291,111 @@ describe('playbackTrust', () => {
     }
   });
 
+  it('places a new source on the same element once its own resource loads', () => {
+    const runtime = createPlaybackTrustRuntime({});
+    const media = document.createElement('video');
+    let readyState = 4;
+    Object.defineProperty(media, 'readyState', { get: () => readyState });
+    Object.defineProperty(media, 'duration', { get: () => 600 });
+    const options = {
+      autoPlay: true,
+      preserveInitialPosition: true,
+      requestPlay: vi.fn(),
+      reload: vi.fn(),
+      onRecoveryChange: vi.fn(),
+    };
+    let detach = runtime.attachMedia(media, { ...options, source: '/first.m3u8' });
+    media.currentTime = 250;
+    media.dispatchEvent(new Event('playing'));
+    detach();
+    // The replacement attaches while the element still holds the first stream.
+    detach = runtime.attachMedia(media, {
+      ...options,
+      source: '/second.m3u8',
+      initialPosition: 254,
+    });
+    try {
+      expect(media.currentTime).toBe(254);
+      // Then the element loads the second stream, from its start.
+      readyState = 0;
+      media.currentTime = 0;
+      media.dispatchEvent(new Event('emptied'));
+      readyState = 1;
+      media.dispatchEvent(new Event('loadedmetadata'));
+      expect(media.currentTime).toBe(254);
+
+      // Once it has played, a reload of the same source keeps its place.
+      media.dispatchEvent(new Event('playing'));
+      media.currentTime = 300;
+      media.dispatchEvent(new Event('emptied'));
+      media.dispatchEvent(new Event('loadedmetadata'));
+      expect(media.currentTime).toBe(300);
+    } finally {
+      detach();
+    }
+  });
+
+  it('keeps the viewer’s play or pause across a new source on the same element', () => {
+    const runtime = createPlaybackTrustRuntime({});
+    const media = document.createElement('video');
+    Object.defineProperty(media, 'readyState', { get: () => 4 });
+    Object.defineProperty(media, 'duration', { get: () => 600 });
+    let paused = false;
+    Object.defineProperty(media, 'paused', { get: () => paused });
+    const requestPlay = vi.fn();
+    const options = { reload: vi.fn(), onRecoveryChange: vi.fn(), requestPlay };
+    let detach = runtime.attachMedia(media, { ...options, source: '/a.m3u8', autoPlay: true });
+    media.dispatchEvent(new Event('playing'));
+    paused = true;
+    media.dispatchEvent(new Event('pause'));
+    detach();
+    requestPlay.mockClear();
+    // Paused, then another version: it stays paused though the player autoplays.
+    detach = runtime.attachMedia(media, { ...options, source: '/b.m3u8', autoPlay: true });
+    media.dispatchEvent(new Event('loadedmetadata'));
+    media.dispatchEvent(new Event('canplay'));
+    expect(requestPlay).not.toHaveBeenCalled();
+    detach();
+    // Its autoplay choice changing later does not start it either.
+    detach = runtime.attachMedia(media, { ...options, source: '/b.m3u8', autoPlay: false });
+    detach();
+    detach = runtime.attachMedia(media, { ...options, source: '/b.m3u8', autoPlay: true });
+    media.dispatchEvent(new Event('canplay'));
+    expect(requestPlay).not.toHaveBeenCalled();
+    detach();
+  });
+
+  it('places a reloaded source where the viewer last was before it first played', () => {
+    const runtime = createPlaybackTrustRuntime({});
+    const media = document.createElement('video');
+    let readyState = 4;
+    Object.defineProperty(media, 'readyState', { get: () => readyState });
+    Object.defineProperty(media, 'duration', { get: () => 600 });
+    const detach = runtime.attachMedia(media, {
+      source: '/a.m3u8',
+      initialPosition: 100,
+      preserveInitialPosition: true,
+      autoPlay: false,
+      requestPlay: vi.fn(),
+      reload: vi.fn(),
+      onRecoveryChange: vi.fn(),
+    });
+    try {
+      expect(media.currentTime).toBe(100);
+      // Paused before it ever played, the viewer seeks; then the engine reloads the stream.
+      media.currentTime = 300;
+      expect(runtime.getTrustedPosition()).toBe(300);
+      readyState = 0;
+      media.currentTime = 0;
+      media.dispatchEvent(new Event('emptied'));
+      readyState = 1;
+      media.dispatchEvent(new Event('loadedmetadata'));
+      expect(media.currentTime).toBe(300);
+    } finally {
+      detach();
+    }
+  });
+
   describe('a position chosen before the duration is known', () => {
     let sources = 0;
     const runtime = createPlaybackTrustRuntime({});

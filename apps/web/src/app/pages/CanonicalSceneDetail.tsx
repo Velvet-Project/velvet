@@ -1162,7 +1162,8 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
               }}
             >
               <CanonicalPlaybackPlayer
-                key={`${selectedPlayback.rendition.id}:${versionPinned ? 'pinned' : 'auto'}:${resumeAccountEpoch}`}
+                // Another version swaps sources on the same player at the playhead.
+                key={`${scene.id}:${resumeAccountEpoch}`}
                 sceneId={scene.id}
                 libraryId={scene.library.id}
                 keepSavedResume={keepSavedResume}
