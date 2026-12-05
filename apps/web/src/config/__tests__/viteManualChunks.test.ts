@@ -7,6 +7,16 @@ const modulePath = (packageName: string, file = 'index.js') =>
   `/repo/node_modules/${packageName}/${file}`;
 
 describe('vite manual chunking', () => {
+  it('keeps the scroll surface context in a chunk of its own, below every vendor group', () => {
+    const group = manualChunkGroups.find((candidate) => candidate.name === 'app-scroll-surface');
+    expect(group?.test('/repo/src/app/context/AppScrollSurfaceContext.ts')).toBe(true);
+    expect(group?.test('/repo/src/app/context/AppScrollSurfaceProvider.tsx')).toBe(false);
+    const vendorPriorities = manualChunkGroups
+      .filter((candidate) => candidate.name.startsWith('vendor-'))
+      .map((candidate) => candidate.priority);
+    expect(Math.min(...vendorPriorities)).toBeGreaterThan(group!.priority);
+  });
+
   it('does not force TanStack packages into a manual vendor chunk', () => {
     expect(getManualChunkName(modulePath('@tanstack/react-query/build/modern'))).toBeUndefined();
     expect(

@@ -6,9 +6,14 @@ export const catalogTargetHref = (target: CatalogDiscoveryTarget, libraryId?: st
   switch (target.entityKind) {
     case 'scene':
       return `/scene/${id}`;
+    // Performers, studios and tags open where the typeahead opens them; an entity ID names its
+    // library, the scene list needs it.
     case 'performer':
+      return `/performer/${id}`;
     case 'studio':
+      return `/studio/${id}`;
     case 'tag':
+      return `/scenes?tags=${id}${library}`;
     case 'group':
     case 'marker':
     case 'file':

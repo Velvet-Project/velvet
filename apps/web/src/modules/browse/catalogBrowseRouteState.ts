@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions, keepPreviousData } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 
 import { queryKeys } from '../../platform/query/keys';
@@ -10,7 +10,6 @@ import {
   type CatalogEntityDirectoryFilters,
 } from '../../platform/admin/catalogEntitiesApi';
 import {
-  getVelvetCatalogStatistics,
   searchVelvetCatalog,
   type CatalogDiscoveryRequest,
 } from '../../platform/velvet/catalogDiscoverySdk';
@@ -157,8 +156,8 @@ export const updateCatalogRouteSearch = (
 
 export interface CatalogBrowseRoute<TSearch extends CatalogRouteSearch> extends LibrarySelection {
   search: TSearch;
-  /** Replaces the current history entry with updated search params. */
-  setSearch: (updates: Record<string, string | undefined>) => void;
+  /** Replaces the current history entry with updated search params (or adds one with push). */
+  setSearch: (updates: Record<string, string | undefined>, options?: { push?: boolean }) => void;
   /**
    * Picks a library and records it in the URL. Other params named in `alsoUpdate` change in
    * the same navigation (for example closing an item that belongs to the old library).
@@ -180,12 +179,12 @@ export function useCatalogBrowseRoute<TSearch extends CatalogRouteSearch>(
   const selection = useLibrarySelection(search.library);
 
   const setSearch = useCallback(
-    (updates: Record<string, string | undefined>) => {
+    (updates: Record<string, string | undefined>, options?: { push?: boolean }) => {
       void navigate({
         to: pathname,
         search: ((current: Record<string, unknown>) =>
           updateCatalogRouteSearch(current, updates)) as never,
-        replace: true,
+        replace: !options?.push,
       });
     },
     [navigate, pathname]
@@ -221,15 +220,10 @@ export const entityProviderMatchQuery = (
     enabled: Boolean(libraryId && organization),
   });
 
-export const catalogStatisticsQuery = (libraryId: string) =>
-  queryOptions({
-    queryKey: queryKeys.catalogStatistics(libraryId),
-    queryFn: ({ signal }) => getVelvetCatalogStatistics(libraryId, signal),
-    enabled: Boolean(libraryId),
-  });
-
 export const catalogDiscoveryQuery = (libraryId: string, request: CatalogDiscoveryRequest) =>
   infiniteQueryOptions({
+    // Typing changes the request; the last results stay up until the new ones arrive.
+    placeholderData: keepPreviousData,
     queryKey: queryKeys.catalogDiscovery(libraryId, request),
     queryFn: ({ signal, pageParam }) =>
       searchVelvetCatalog(libraryId, { ...request, cursor: pageParam }, signal),

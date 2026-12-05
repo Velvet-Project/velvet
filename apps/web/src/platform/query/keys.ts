@@ -161,8 +161,9 @@ export const queryKeys = {
   /** Every account's playback progress for a source. */
   playbackProgressForSource: (source: 'core') => ['playback-progress', source] as const,
   search: (entity: string, term: string) => ['search', entity, term] as const,
-  searchResults: <const TParams extends QueryKeyValue>(params: TParams) =>
-    createScopedKey('search-results', params),
+  /** Typeahead suggestions for one debounced query and viewer scope. */
+  searchSuggestions: (query: string, scope: object) =>
+    ['search', 'suggestions', query, scope] as const,
   pluginAvailability: () => ['plugin-availability'] as const,
   // One library list for browse and admin views; see platform/velvet/librarySelection.
   libraries: () => ['velvet', 'libraries'] as const,

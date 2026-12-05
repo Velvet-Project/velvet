@@ -1,4 +1,5 @@
 import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from '@tanstack/react-router';
@@ -6,6 +7,10 @@ import { TanStackRouterTestProvider } from '../../test/TanStackRouterTestProvide
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import UnifiedSearch from '../UnifiedSearch';
+
+vi.mock('../../app/context/SettingsProvider', () => ({
+  useSettings: () => ({ contentCategory: 'all', excludedEntities: undefined }),
+}));
 
 const LocationProbe = () => {
   const location = useLocation();
@@ -43,10 +48,12 @@ describe('UnifiedSearch recent searches', () => {
     const user = userEvent.setup();
 
     render(
-      <TanStackRouterTestProvider renderDirect initialEntries={['/']}>
-        <UnifiedSearch />
-        <LocationProbe />
-      </TanStackRouterTestProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <TanStackRouterTestProvider renderDirect initialEntries={['/']}>
+          <UnifiedSearch />
+          <LocationProbe />
+        </TanStackRouterTestProvider>
+      </QueryClientProvider>
     );
 
     await user.click(screen.getByRole('combobox', { name: /search content/i }));

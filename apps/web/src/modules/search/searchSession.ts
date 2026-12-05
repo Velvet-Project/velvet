@@ -7,22 +7,19 @@ import type {
   SearchSceneSuggestion,
   SearchSuggestion,
   SearchSuggestionsResponse,
+  SearchTopSuggestion,
 } from './searchClient';
 import { t } from '@lingui/core/macro';
 
 export type SearchSessionItemType =
-  | 'topResult'
-  | 'scene'
-  | 'performer'
-  | 'studio'
-  | 'tag'
-  | 'searchAll';
+  'topResult' | 'scene' | 'performer' | 'studio' | 'tag' | 'searchAll';
 
 export interface SearchSessionTopResult {
   id: string;
   name: string;
   image_path?: string;
-  type: 'performer' | 'studio';
+  artworkResolved?: boolean;
+  type: SearchTopSuggestion['kind'];
 }
 
 export interface SearchSessionItem {
@@ -46,6 +43,8 @@ export interface SearchSuggestionSessionOptions {
 
 export interface SearchSuggestionSession {
   topResult: SearchSessionTopResult | null;
+  /** The suggestions listed under the top result: the top result itself and hidden kinds left out. */
+  sections: SearchSuggestionsResponse | null;
   items: SearchSessionItem[];
   hasResults: boolean;
   sectionIndexes: {
@@ -114,14 +113,30 @@ export function reduceSearchUiState(state: SearchUiState, event: SearchUiEvent):
 }
 
 function getTopResult(
-  suggestions: SearchSuggestionsResponse | null | undefined
+  suggestions: SearchSuggestionsResponse | null | undefined,
+  includeScenes: boolean
 ): SearchSessionTopResult | null {
+  const top = suggestions?.top;
+  if (!top || (top.kind === 'scene' && !includeScenes)) return null;
+  const { kind, ...rest } = top;
+  return { ...rest, type: kind };
+}
+
+/** Each section without the top result, so it is listed once. */
+function getSections(
+  suggestions: SearchSuggestionsResponse | null | undefined,
+  topResult: SearchSessionTopResult | null,
+  includeScenes: boolean
+): SearchSuggestionsResponse | null {
   if (!suggestions) return null;
-  const firstPerformer = suggestions.performers[0];
-  const firstStudio = suggestions.studios[0];
-  if (firstPerformer) return { ...firstPerformer, type: 'performer' };
-  if (firstStudio) return { ...firstStudio, type: 'studio' };
-  return null;
+  const without = <T extends { id: string }>(items: T[], kind: SearchSessionTopResult['type']) =>
+    topResult?.type === kind ? items.filter((item) => item.id !== topResult.id) : items;
+  return {
+    scenes: includeScenes ? without(suggestions.scenes, 'scene') : [],
+    performers: without(suggestions.performers, 'performer'),
+    studios: without(suggestions.studios, 'studio'),
+    tags: without(suggestions.tags, 'tag'),
+  };
 }
 
 function createSceneItem(scene: SearchSceneSuggestion, index: number): SearchSessionItem {
@@ -205,7 +220,8 @@ export function createSearchSuggestionSession({
   includeTopResult = true,
   includeSearchAll = true,
 }: SearchSuggestionSessionOptions): SearchSuggestionSession {
-  const topResult = includeTopResult ? getTopResult(suggestions) : null;
+  const topResult = includeTopResult ? getTopResult(suggestions, includeScenes) : null;
+  const sections = getSections(suggestions, topResult, includeScenes);
   const items: SearchSessionItem[] = [];
   let index = 0;
 
@@ -214,37 +230,26 @@ export function createSearchSuggestionSession({
   }
 
   const sceneBaseIndex = index;
-  if (includeScenes) {
-    for (const scene of suggestions?.scenes ?? []) {
-      items.push(createSceneItem(scene, index++));
-    }
+  for (const scene of sections?.scenes ?? []) {
+    items.push(createSceneItem(scene, index++));
   }
 
   const performerBaseIndex = index;
-  const performerStartIndex = topResult?.type === 'performer' ? 1 : 0;
-  for (const performer of suggestions?.performers.slice(performerStartIndex) ?? []) {
+  for (const performer of sections?.performers ?? []) {
     items.push(createSuggestionItem('performer', performer, index++));
   }
 
   const studioBaseIndex = index;
-  const studioStartIndex = topResult?.type === 'studio' ? 1 : 0;
-  for (const studio of suggestions?.studios.slice(studioStartIndex) ?? []) {
+  for (const studio of sections?.studios ?? []) {
     items.push(createSuggestionItem('studio', studio, index++));
   }
 
-  for (const tag of suggestions?.tags ?? []) {
+  for (const tag of sections?.tags ?? []) {
     items.push(createSuggestionItem('tag', tag, index++));
   }
 
-  const hasResults = !!(
-    suggestions &&
-    ((includeScenes && suggestions.scenes.length > 0) ||
-      suggestions.performers.length > 0 ||
-      suggestions.studios.length > 0 ||
-      suggestions.tags.length > 0)
-  );
-  const searchAllItem =
-    includeSearchAll && query.trim() ? createSearchAllItem(query, index) : null;
+  const hasResults = Boolean(topResult) || items.length > 0;
+  const searchAllItem = includeSearchAll && query.trim() ? createSearchAllItem(query, index) : null;
 
   if (searchAllItem) {
     items.push(searchAllItem);
@@ -252,6 +257,7 @@ export function createSearchSuggestionSession({
 
   return {
     topResult,
+    sections,
     items,
     hasResults,
     sectionIndexes: {

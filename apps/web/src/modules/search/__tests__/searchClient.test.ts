@@ -1,8 +1,7 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  fetchSearchResults,
   fetchSearchSuggestions,
   fetchTrendingSearchTags,
   normalizeSearchSuggestions,
@@ -18,6 +17,8 @@ vi.mock('../../../platform/velvet/catalogViewModels', () => ({
 }));
 
 describe('searchClient', () => {
+  beforeEach(() => catalog.searchVelvetCatalog.mockReset());
+
   it('normalizes suggestion payloads from the shared Search Experience shape', () => {
     expect(
       normalizeSearchSuggestions({
@@ -49,9 +50,66 @@ describe('searchClient', () => {
     });
     expect(catalog.searchVelvetCatalog).toHaveBeenCalledWith(
       'library-1',
-      expect.objectContaining({ query: 'scene', kinds: ['scene', 'performer', 'studio', 'tag'] }),
+      {
+        query: 'scene',
+        kinds: ['scene', 'performer', 'studio', 'tag'],
+        sort: 'relevance',
+        perKindLimit: 6,
+        limit: 24,
+      },
       undefined
     );
+  });
+
+  it('sends the viewer scope so blocked content never shows', async () => {
+    catalog.searchVelvetCatalog.mockResolvedValueOnce({ items: [], counts: {}, nextCursor: null });
+    const signal = new AbortController().signal;
+
+    await fetchSearchSuggestions('noir', {
+      signal,
+      scope: { category: 'gay', excludePerformerId: ['p9'], excludeTagId: ['t9'] },
+    });
+    expect(catalog.searchVelvetCatalog).toHaveBeenCalledWith(
+      'library-1',
+      expect.objectContaining({
+        query: 'noir',
+        category: 'gay',
+        excludePerformerId: ['p9'],
+        excludeTagId: ['t9'],
+      }),
+      signal
+    );
+  });
+
+  it('takes the top result from the first hit, whatever its kind', async () => {
+    catalog.searchVelvetCatalog.mockResolvedValueOnce({
+      items: [
+        { id: 's1', kind: 'studio', title: 'Noir Studio', artworkUrl: '/logo' },
+        { id: 'p1', kind: 'performer', title: 'Alex Noir' },
+        { id: '1', kind: 'scene', title: 'A noir night' },
+      ],
+      counts: { scene: 1, performer: 1, studio: 1 },
+      nextCursor: null,
+    });
+
+    const suggestions = await fetchSearchSuggestions('noir');
+    expect(suggestions.top).toEqual({
+      kind: 'studio',
+      id: 's1',
+      name: 'Noir Studio',
+      image_path: '/logo',
+      artworkResolved: true,
+    });
+  });
+
+  it('asks nothing for queries under two characters', async () => {
+    await expect(fetchSearchSuggestions(' a ')).resolves.toEqual({
+      scenes: [],
+      performers: [],
+      studios: [],
+      tags: [],
+    });
+    expect(catalog.searchVelvetCatalog).not.toHaveBeenCalled();
   });
 
   it('maps the card fields of current servers onto suggestions', async () => {
@@ -90,6 +148,13 @@ describe('searchClient', () => {
       ],
       studios: [{ id: 's1', name: 'Studio', image_path: '/logo', artworkResolved: true }],
       tags: [{ id: 't1', name: 'Tag', artworkResolved: true }],
+      top: {
+        kind: 'scene',
+        id: '1',
+        name: 'Scene One',
+        image_path: '/cover',
+        artworkResolved: true,
+      },
     });
   });
 
@@ -102,35 +167,6 @@ describe('searchClient', () => {
 
     const suggestions = await fetchSearchSuggestions('performer');
     expect(suggestions.performers).toEqual([{ id: 'p1', name: 'Performer' }]);
-  });
-
-  it('walks canonical cursors for numbered compatibility pages', async () => {
-    catalog.searchVelvetCatalog
-      .mockResolvedValueOnce({ items: [], counts: { performer: 1 }, nextCursor: 'next' })
-      .mockResolvedValueOnce({
-        items: [{ id: 'p1', kind: 'performer', title: 'Performer' }],
-        counts: { performer: 1 },
-        nextCursor: null,
-      });
-
-    await expect(
-      fetchSearchResults(
-        {
-          query: 'performer',
-          types: ['performers'],
-          limit: 20,
-          page: 2,
-        },
-        {}
-      )
-    ).resolves.toMatchObject({
-      performers: [{ id: 'p1', name: 'Performer' }],
-    });
-    expect(catalog.searchVelvetCatalog).toHaveBeenLastCalledWith(
-      'library-1',
-      expect.objectContaining({ query: 'performer', kinds: ['performer'], cursor: 'next' }),
-      undefined
-    );
   });
 
   it('uses recently updated canonical tags for the quiet discovery prompt', async () => {

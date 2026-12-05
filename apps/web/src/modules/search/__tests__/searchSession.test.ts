@@ -23,6 +23,7 @@ const suggestions: SearchSuggestionsResponse = {
   ],
   studios: [{ id: 'studio-1', name: 'Night Studio' }],
   tags: [{ id: 'tag-1', name: 'VR' }],
+  top: { kind: 'performer', id: 'performer-1', name: 'Alex', image_path: '/alex.jpg' },
 };
 
 describe('searchSession', () => {
@@ -71,6 +72,41 @@ describe('searchSession', () => {
       to: '/search',
       search: { q: 'space opera' },
     });
+  });
+
+  it('shows the best match of any kind on top, listed once', () => {
+    const session = createSearchSuggestionSession({
+      query: 'aurora',
+      suggestions: { ...suggestions, top: { kind: 'scene', id: 'scene-1', name: 'Aurora' } },
+    });
+
+    expect(session.topResult).toMatchObject({ type: 'scene', id: 'scene-1', name: 'Aurora' });
+    expect(session.sections?.scenes).toEqual([]);
+    expect(session.sections?.performers.map((performer) => performer.id)).toEqual([
+      'performer-1',
+      'performer-2',
+    ]);
+    expect(session.items.map(({ type, id }) => `${type}:${id}`)).toEqual([
+      'topResult:top-scene-1',
+      'performer:performer-performer-1',
+      'performer:performer-performer-2',
+      'studio:studio-studio-1',
+      'tag:tag-tag-1',
+      'searchAll:search-all',
+    ]);
+    expect(getSearchSessionNavigationIntent(session.items[0])).toMatchObject({
+      to: '/scene/$id',
+      params: { id: 'scene-1' },
+    });
+  });
+
+  it('has no top result without a ranked hit', () => {
+    const session = createSearchSuggestionSession({
+      query: 'aurora',
+      suggestions: { ...suggestions, top: undefined },
+    });
+    expect(session.topResult).toBeNull();
+    expect(session.items[0]).toMatchObject({ type: 'scene', index: 0 });
   });
 
   it('keeps compact autocomplete on the same keyboard and navigation rules without scenes', () => {

@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
 
-import { useSettings } from '../app/context/SettingsProvider';
 import { useAppLocale } from '../i18n/LinguiAppProvider';
-import { MAXIMUM_SAVED_SEARCH_NAME, restoreSavedSearch } from '../modules/browse/savedSearchState';
+import { MAXIMUM_SAVED_SEARCH_NAME } from '../modules/browse/savedSearchState';
+import { useOpenSavedSearch } from '../modules/browse/useOpenSavedSearch';
 import {
   useDeleteSavedSearch,
   useRenameSavedSearch,
@@ -15,20 +14,6 @@ import type { SavedSearch } from '../platform/velvet/savedSearchesSdk';
 
 const pageLabel = (search: SavedSearch): string =>
   search.page === 'scenes' ? t`Scenes` : t`Performers`;
-
-/** Reopens a saved search: applies the settings its page reads, then goes to the page. */
-const useOpenSavedSearch = () => {
-  const navigate = useNavigate();
-  const { setContentCategory, setVRFilter, setWatchedSceneVisibility } = useSettings();
-  return (search: SavedSearch) => {
-    const restored = restoreSavedSearch(search);
-    if (restored.settings.contentCategory) setContentCategory(restored.settings.contentCategory);
-    if (restored.settings.vrFilter) setVRFilter(restored.settings.vrFilter);
-    if (restored.settings.watchedSceneVisibility)
-      setWatchedSceneVisibility(restored.settings.watchedSceneVisibility);
-    void navigate({ to: restored.to, search: restored.search });
-  };
-};
 
 const actionClass =
   'min-h-[44px] rounded-md px-3 text-sm text-pearl-300 hover:bg-noir-800 hover:text-pearl-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50';

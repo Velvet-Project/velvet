@@ -1,14 +1,26 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useLocation, useRouter } from '@tanstack/react-router';
 import { TanStackRouterTestProvider } from '../../../test/TanStackRouterTestProvider';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Search from '../Search';
 
 const searchVelvetCatalog = vi.fn();
 const getVelvetCatalogStatistics = vi.fn();
 const listVelvetLibraries = vi.fn();
+const savedSearches = vi.hoisted(() => ({ available: false }));
+const settings = vi.hoisted(() => ({
+  contentCategory: 'all' as string,
+  vrFilter: 'all',
+  excludedEntities: {
+    scenes: [] as { id: string; name: string }[],
+    performers: [] as { id: string; name: string }[],
+    studios: [] as { id: string; name: string }[],
+    tags: [] as { id: string; name: string }[],
+  },
+}));
 
 vi.mock('../../../platform/velvet/catalogDiscoverySdk', () => ({
   searchVelvetCatalog: (...args: unknown[]) => searchVelvetCatalog(...args),
@@ -20,6 +32,69 @@ vi.mock('../../../platform/velvet/canonicalScenesSdk', () => ({
 vi.mock('../../context/SessionAuthProvider', () => ({
   useSessionAuth: () => ({ user: { roles: ['user'] } }),
 }));
+vi.mock('../../context/SettingsProvider', () => ({
+  useSettings: () => ({
+    ...settings,
+    setContentCategory: vi.fn(),
+    setVRFilter: vi.fn(),
+    setWatchedSceneVisibility: vi.fn(),
+  }),
+}));
+vi.mock('../../../modules/search/useLocalSavedViewImport', () => ({
+  useLocalSavedViewImport: () => ({
+    available: savedSearches.available,
+    query: {
+      data: savedSearches.available
+        ? [
+            {
+              id: 'saved-1',
+              name: 'Noir nights',
+              page: 'scenes',
+              query: 'noir',
+              filters: {},
+              createdAt: '2026-12-01T00:00:00Z',
+              updatedAt: '2026-12-01T00:00:00Z',
+            },
+          ]
+        : undefined,
+    },
+  }),
+}));
+vi.mock('../../../platform/query/savedSearchQueryOptions', () => ({
+  useSavedSearchesAvailable: () => savedSearches.available,
+  useSaveSearch: () => ({
+    mutate: vi.fn(),
+    reset: vi.fn(),
+    isPending: false,
+    isSuccess: false,
+    isError: false,
+    error: null,
+  }),
+}));
+
+const hit = (kind: string, id: string, title: string, extra: Record<string, unknown> = {}) => ({
+  kind,
+  id,
+  title,
+  subtitle: '',
+  createdAt: '2026-08-12T00:00:00Z',
+  updatedAt: '2026-08-12T00:00:00Z',
+  target: { type: 'detail', entityKind: kind, entityId: id },
+  ...extra,
+});
+
+const page = (items: unknown[], nextCursor: string | null = null) => ({
+  items,
+  counts: { scene: items.length, performer: 0, studio: 0, tag: 0 },
+  nextCursor,
+});
+
+let router: ReturnType<typeof useRouter> | null = null;
+const LocationProbe = () => {
+  router = useRouter();
+  const location = useLocation();
+  return <output data-testid="location">{location.searchStr}</output>;
+};
 
 const renderSearch = (initialEntry = '/search') => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -27,32 +102,56 @@ const renderSearch = (initialEntry = '/search') => {
     <QueryClientProvider client={queryClient}>
       <TanStackRouterTestProvider initialEntries={[initialEntry]}>
         <Search />
+        <LocationProbe />
       </TanStackRouterTestProvider>
     </QueryClientProvider>
   );
 };
 
+const lastRequest = () => searchVelvetCatalog.mock.calls.at(-1)?.[1] as Record<string, unknown>;
+const searchValue = (value: string): unknown => {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+};
+const locationSearch = () =>
+  Object.fromEntries(
+    [...new URLSearchParams(screen.getByTestId('location').textContent ?? '')].map(
+      ([key, value]) => [key, searchValue(value)]
+    )
+  );
+
+type ObserverCallback = (entries: Array<{ isIntersecting: boolean }>) => void;
+const observers: ObserverCallback[] = [];
+
 describe('canonical catalog search', () => {
   beforeEach(() => {
     localStorage.clear();
+    router = null;
+    observers.length = 0;
+    savedSearches.available = false;
+    settings.contentCategory = 'all';
+    settings.excludedEntities = { scenes: [], performers: [], studios: [], tags: [] };
+    searchVelvetCatalog.mockReset();
     listVelvetLibraries.mockResolvedValue([{ id: 'library-1', name: 'Library' }]);
     getVelvetCatalogStatistics.mockResolvedValue({});
-    searchVelvetCatalog.mockResolvedValue({
-      items: [
-        {
-          kind: 'scene',
-          id: 'scene-1',
-          title: 'Scene One',
-          subtitle: '',
-          createdAt: '2026-08-12T00:00:00Z',
-          updatedAt: '2026-08-12T00:00:00Z',
-          target: { type: 'detail', entityKind: 'scene', entityId: 'scene-1' },
-        },
-      ],
-      counts: { scene: 1, performer: 0, studio: 0, tag: 0 },
-      nextCursor: null,
-    });
+    searchVelvetCatalog.mockResolvedValue(page([hit('scene', 'scene-1', 'Scene One')]));
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: ObserverCallback) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it('renders generated-contract results and keeps physical kinds hidden from users', async () => {
     renderSearch('/search?q=Scene');
@@ -65,14 +164,189 @@ describe('canonical catalog search', () => {
     expect(screen.queryByRole('button', { name: /Files/ })).toBeNull();
     expect(searchVelvetCatalog).toHaveBeenCalledWith(
       'library-1',
-      expect.objectContaining({ query: 'Scene' }),
+      expect.objectContaining({ query: 'Scene', sort: 'relevance' }),
       expect.any(AbortSignal)
     );
+    expect(lastRequest()).not.toHaveProperty('direction');
   });
 
-  it('offers local saved-view controls without requesting server user data', async () => {
+  it('promises only the fields search matches', async () => {
     renderSearch();
-    expect(await screen.findByRole('button', { name: 'Save locally' })).toBeDisabled();
-    expect(screen.getByLabelText('View name')).toBeTruthy();
+    expect(
+      await screen.findByPlaceholderText(
+        'Search titles, performers, studios, tags, codes and file names'
+      )
+    ).toBeTruthy();
+  });
+
+  it('shows card artwork and details the search answers', async () => {
+    searchVelvetCatalog.mockResolvedValue(
+      page([
+        hit('scene', 'scene-1', 'Scene One', {
+          artworkUrl: '/cover.jpg',
+          studioName: 'Night Studio',
+          releaseDate: '2024-05-06',
+        }),
+        hit('performer', 'performer-1', 'Alex', {
+          gender: 'FEMALE',
+          sceneCount: 3,
+          matchedAlias: 'Lexi',
+        }),
+      ])
+    );
+    renderSearch('/search?q=night');
+
+    const scene = await screen.findByRole('link', { name: /Scene One/ });
+    expect(scene.querySelector('img')).toHaveAttribute('src', '/cover.jpg');
+    expect(scene).toHaveTextContent('Night Studio');
+    const performer = screen.getByRole('link', { name: /Alex/ });
+    expect(performer).toHaveAttribute('href', '/performer/performer-1');
+    expect(performer).toHaveTextContent('AKA Lexi');
+    expect(performer).toHaveTextContent('3 scenes');
+  });
+
+  it('sends the category and blocked content the browse lists send', async () => {
+    settings.contentCategory = 'trans';
+    settings.excludedEntities = {
+      scenes: [{ id: 'scene-x', name: 'X' }],
+      performers: [{ id: 'performer-x', name: 'X' }],
+      studios: [{ id: 'studio-x', name: 'X' }],
+      tags: [{ id: 'tag-x', name: 'X' }],
+    };
+    renderSearch('/search?q=noir');
+
+    await screen.findByRole('link', { name: /Scene One/ });
+    expect(lastRequest()).toMatchObject({
+      category: 'trans',
+      excludeSceneId: ['scene-x'],
+      excludePerformerId: ['performer-x'],
+      excludeStudioId: ['studio-x'],
+      excludeTagId: ['tag-x'],
+    });
+  });
+
+  it('searches as the person types and keeps the query in the URL', async () => {
+    renderSearch('/search?q=Scene&tab=performer');
+
+    const input = await screen.findByRole('searchbox', { name: 'Search catalog' });
+    expect(input).toHaveValue('Scene');
+    await waitFor(() =>
+      expect(lastRequest()).toMatchObject({ query: 'Scene', kinds: ['performer'] })
+    );
+
+    fireEvent.change(input, { target: { value: 'noir' } });
+    // Nothing is sent while the person is still typing.
+    expect(lastRequest()).toMatchObject({ query: 'Scene' });
+    await waitFor(() => expect(locationSearch()).toMatchObject({ q: 'noir', tab: 'performer' }));
+    await waitFor(() =>
+      expect(lastRequest()).toMatchObject({ query: 'noir', kinds: ['performer'] })
+    );
+
+    // A tab adds a history entry, so back returns to the typed search.
+    fireEvent.click(screen.getByRole('button', { name: /^Studios/ }));
+    await waitFor(() => expect(locationSearch()).toMatchObject({ q: 'noir', tab: 'studio' }));
+    act(() => router!.history.back());
+    await waitFor(() => expect(locationSearch()).toMatchObject({ q: 'noir', tab: 'performer' }));
+    expect(input).toHaveValue('noir');
+  });
+
+  it('fills the box from the URL when history changes the query', async () => {
+    renderSearch('/search?q=first');
+    const input = await screen.findByRole('searchbox', { name: 'Search catalog' });
+
+    fireEvent.change(input, { target: { value: 'second' } });
+    fireEvent.submit(input.closest('form')!);
+    await waitFor(() => expect(locationSearch()).toMatchObject({ q: 'second' }));
+
+    act(() => router!.history.back());
+    await waitFor(() => expect(locationSearch()).toMatchObject({ q: 'first' }));
+    await waitFor(() => expect(input).toHaveValue('first'));
+    // The restored text is not sent back as a new search.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(locationSearch()).toMatchObject({ q: 'first' });
+  });
+
+  it('does not send the typed text again when back changes the query and the tab', async () => {
+    renderSearch('/search?q=noir&tab=performer');
+    const input = await screen.findByRole('searchbox', { name: 'Search catalog' });
+    fireEvent.click(screen.getByRole('button', { name: /^Studios/ }));
+    await waitFor(() => expect(locationSearch()).toMatchObject({ q: 'noir', tab: 'studio' }));
+    fireEvent.change(input, { target: { value: 'noirx' } });
+    await waitFor(() => expect(locationSearch()).toMatchObject({ q: 'noirx', tab: 'studio' }));
+
+    const requests = searchVelvetCatalog.mock.calls.length;
+    act(() => router!.history.back());
+    await waitFor(() => expect(locationSearch()).toMatchObject({ q: 'noir', tab: 'performer' }));
+    await waitFor(() => expect(input).toHaveValue('noir'));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(locationSearch()).toMatchObject({ q: 'noir', tab: 'performer' });
+    expect(
+      searchVelvetCatalog.mock.calls.slice(requests).some(([, request]) => request.query === 'noirx')
+    ).toBe(false);
+  });
+
+  it('keeps the last results up while a new query loads', async () => {
+    renderSearch('/search?q=first');
+    await screen.findByRole('link', { name: /Scene One/ });
+
+    let resolveNext: (value: unknown) => void = () => {};
+    searchVelvetCatalog.mockImplementationOnce(
+      () => new Promise((resolve) => (resolveNext = resolve))
+    );
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search catalog' }), {
+      target: { value: 'second' },
+    });
+    await waitFor(() => expect(lastRequest()).toMatchObject({ query: 'second' }));
+    expect(screen.getByRole('link', { name: /Scene One/ })).toBeTruthy();
+
+    await act(async () => resolveNext(page([hit('scene', 'scene-2', 'Scene Two')])));
+    expect(await screen.findByRole('link', { name: /Scene Two/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Scene One/ })).toBeNull();
+  });
+
+  it('loads more on scroll and keeps a Load more button', async () => {
+    searchVelvetCatalog
+      .mockResolvedValueOnce(page([hit('scene', 'scene-1', 'Scene One')], 'cursor-2'))
+      .mockResolvedValueOnce(page([hit('scene', 'scene-2', 'Scene Two')], 'cursor-3'))
+      .mockResolvedValueOnce(page([hit('scene', 'scene-3', 'Scene Three')]));
+    renderSearch('/search?q=scene');
+
+    await screen.findByRole('link', { name: /Scene One/ });
+    expect(await screen.findByRole('button', { name: 'Load more' })).toBeTruthy();
+
+    await waitFor(() => expect(observers.length).toBeGreaterThan(0));
+    await act(async () => observers.at(-1)!([{ isIntersecting: true }]));
+    expect(await screen.findByRole('link', { name: /Scene Two/ })).toBeTruthy();
+    expect(lastRequest()).toMatchObject({ cursor: 'cursor-2' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByRole('link', { name: /Scene Three/ })).toBeTruthy();
+    expect(lastRequest()).toMatchObject({ cursor: 'cursor-3' });
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+  });
+
+  it('opens the filters on request and sends the chosen order', async () => {
+    renderSearch('/search?q=noir');
+    await screen.findByRole('link', { name: /Scene One/ });
+    expect(screen.queryByLabelText('Sort')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    fireEvent.change(await screen.findByLabelText('Sort'), { target: { value: 'name' } });
+    await waitFor(() => expect(lastRequest()).toMatchObject({ sort: 'name' }));
+    expect(screen.getByRole('button', { name: 'Filters' }).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('hides saved searches when the server does not store them', async () => {
+    renderSearch('/search?q=noir');
+    await screen.findByRole('link', { name: /Scene One/ });
+    expect(screen.queryByRole('button', { name: 'Save search' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save locally' })).toBeNull();
+  });
+
+  it('offers server saved searches instead of local views', async () => {
+    savedSearches.available = true;
+    renderSearch('/search?q=noir');
+    expect(await screen.findByRole('button', { name: 'Save search' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Noir nights' })).toBeTruthy();
+    expect(screen.queryByLabelText('View name')).toBeNull();
   });
 });

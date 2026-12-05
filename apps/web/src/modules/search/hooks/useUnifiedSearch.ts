@@ -81,10 +81,9 @@ export function useUnifiedSearch({
   const resetSuggestionSelection = useCallback(() => {
     setSearchUiState((state) => reduceSearchUiState(state, { type: 'reset-selection' }));
   }, []);
-  const { suggestions, isLoading } = useSearchSuggestions(query, {
-    onClear: resetSuggestionSelection,
-    onSuccess: resetSuggestionSelection,
-  });
+  const { suggestions, isLoading } = useSearchSuggestions(query);
+  // New or cleared suggestions start without a selection.
+  useEffect(() => resetSuggestionSelection(), [resetSuggestionSelection, suggestions]);
 
   useEffect(() => {
     if (externalOpen) {
@@ -230,7 +229,7 @@ export function useUnifiedSearch({
     clearAll,
     query,
     setQuery,
-    suggestions,
+    suggestions: searchSession.sections,
     isOpen,
     setIsOpen,
     isLoading,

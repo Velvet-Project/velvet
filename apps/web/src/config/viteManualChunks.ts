@@ -77,8 +77,15 @@ const CHUNK_PRIORITY = [
   'vendor-player',
 ] as const;
 
-export const manualChunkGroups = CHUNK_PRIORITY.map((name, index) => ({
-  name,
-  test: (id: string) => getManualChunkName(id) === name,
-  priority: CHUNK_PRIORITY.length - index,
-}));
+// The app shell's scroll surface context, used by lazily loaded grid helpers too. In a chunk of
+// its own (it has no dependencies of its own), so a helper depends on that context, not the whole shell.
+const APP_SCROLL_SURFACE_CONTEXT = /\/src\/app\/context\/AppScrollSurfaceContext\.ts$/;
+
+export const manualChunkGroups = [
+  ...CHUNK_PRIORITY.map((name, index) => ({
+    name,
+    test: (id: string) => getManualChunkName(id) === name,
+    priority: CHUNK_PRIORITY.length - index + 1,
+  })),
+  { name: 'app-scroll-surface', test: (id: string) => APP_SCROLL_SURFACE_CONTEXT.test(id), priority: 1 },
+];

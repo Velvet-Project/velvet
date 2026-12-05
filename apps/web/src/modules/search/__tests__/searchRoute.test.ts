@@ -1,18 +1,19 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { buildSearchUrl, getSearchTab } from '../searchRoute';
+import { validateSearchRouteSearch } from '../searchRoute';
 
-describe('searchRoute helpers', () => {
-  it('builds stable search urls for shared search surfaces', () => {
-    expect(buildSearchUrl('space opera')).toBe('/search?q=space+opera');
-    expect(buildSearchUrl('space opera', 'studios', 3)).toBe(
-      '/search?q=space+opera&tab=studios&page=3'
-    );
+describe('validateSearchRouteSearch', () => {
+  it('keeps the known params as strings', () => {
+    expect(
+      validateSearchRouteSearch({ q: 'space opera', tab: 'performer', targetId: 't', library: 'l' })
+    ).toEqual({ q: 'space opera', tab: 'performer', targetId: 't', library: 'l' });
   });
 
-  it('normalizes invalid tabs to all', () => {
-    expect(getSearchTab('performers')).toBe('performers');
-    expect(getSearchTab('unknown')).toBe('all');
-    expect(getSearchTab(null)).toBe('all');
+  it('drops empty, unknown and non-string params', () => {
+    expect(validateSearchRouteSearch({ q: '', tab: { x: 1 }, page: '3', other: 'x' })).toEqual({});
+    expect(validateSearchRouteSearch({ q: 42, tab: ['scene', 'tag'] })).toEqual({
+      q: '42',
+      tab: 'scene',
+    });
   });
 });

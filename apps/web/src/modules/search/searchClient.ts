@@ -18,26 +18,23 @@ export interface SearchSceneSuggestion {
   artworkResolved?: boolean;
 }
 
+export type SearchSuggestionKind = 'scene' | 'performer' | 'studio' | 'tag';
+
+/** The single best match of any kind: the first hit the server ranked. */
+export interface SearchTopSuggestion {
+  kind: SearchSuggestionKind;
+  id: string;
+  name: string;
+  image_path?: string;
+  artworkResolved?: boolean;
+}
+
 export interface SearchSuggestionsResponse {
   performers: SearchSuggestion[];
   studios: SearchSuggestion[];
   tags: SearchSuggestion[];
   scenes: SearchSceneSuggestion[];
-}
-
-export interface SearchPaginationState {
-  scenes: { total: number; page: number; limit: number };
-  performers: { total: number; page: number; limit: number };
-  studios: { total: number; page: number; limit: number };
-  tags: { total: number; page: number; limit: number };
-}
-
-export interface SearchResultsResponse {
-  scenes: any[];
-  performers: any[];
-  studios: any[];
-  tags: any[];
-  pagination?: SearchPaginationState;
+  top?: SearchTopSuggestion;
 }
 
 export interface TrendingSearchTag {
@@ -50,13 +47,6 @@ export const EMPTY_SEARCH_SUGGESTIONS: SearchSuggestionsResponse = {
   studios: [],
   tags: [],
   scenes: [],
-};
-
-export const EMPTY_SEARCH_RESULTS: SearchResultsResponse = {
-  scenes: [],
-  performers: [],
-  studios: [],
-  tags: [],
 };
 
 function readArray<T>(value: unknown): T[] {
@@ -77,23 +67,8 @@ export function normalizeSearchSuggestions(input: unknown): SearchSuggestionsRes
   };
 }
 
-export function normalizeSearchResults(input: unknown): SearchResultsResponse {
-  if (!input || typeof input !== 'object') {
-    return EMPTY_SEARCH_RESULTS;
-  }
-
-  const record = input as Record<string, unknown>;
-  return {
-    scenes: readArray<any>(record.scenes),
-    performers: readArray<any>(record.performers),
-    studios: readArray<any>(record.studios),
-    tags: readArray<any>(record.tags),
-    pagination: record.pagination as SearchPaginationState | undefined,
-  };
-}
-
 /** Whether a hit carries any of the card fields newer servers answer. */
-function hasDiscoveryCard(item: CatalogDiscoveryResult): boolean {
+export function hasDiscoveryCard(item: CatalogDiscoveryResult): boolean {
   return (
     item.artworkUrl !== undefined ||
     item.sceneCount !== undefined ||
@@ -104,12 +79,18 @@ function hasDiscoveryCard(item: CatalogDiscoveryResult): boolean {
   );
 }
 
+// A typeahead shows a few of each kind, best first.
+export const SUGGESTIONS_PER_KIND = 6;
+const SUGGESTION_KINDS: SearchSuggestionKind[] = ['scene', 'performer', 'studio', 'tag'];
+
 export async function fetchSearchSuggestions(
   query: string,
   {
     signal,
+    scope,
   }: {
     signal?: AbortSignal;
+    scope?: SearchScope;
   } = {}
 ): Promise<SearchSuggestionsResponse> {
   if (query.trim().length < 2) {
@@ -119,7 +100,14 @@ export async function fetchSearchSuggestions(
   const libraryId = await getDefaultVelvetLibraryId(signal);
   const page = await searchVelvetCatalog(
     libraryId,
-    { query, kinds: ['scene', 'performer', 'studio', 'tag'], limit: 50 },
+    {
+      ...scope,
+      query,
+      kinds: SUGGESTION_KINDS,
+      sort: 'relevance',
+      perKindLimit: SUGGESTIONS_PER_KIND,
+      limit: SUGGESTIONS_PER_KIND * SUGGESTION_KINDS.length,
+    },
     signal
   );
   const itemsFor = (kind: DiscoveryKind) => page.items.filter((item) => item.kind === kind);
@@ -133,6 +121,10 @@ export async function fetchSearchSuggestions(
     ...(item.gender ? { gender: item.gender } : {}),
     ...(artworkResolved ? { artworkResolved } : {}),
   });
+  // Items arrive best first across kinds, so the first known kind is the top result.
+  const best = page.items.find((item) =>
+    SUGGESTION_KINDS.includes(item.kind as SearchSuggestionKind)
+  );
   return {
     performers: itemsFor('performer').map(entity),
     studios: itemsFor('studio').map(entity),
@@ -145,66 +137,17 @@ export async function fetchSearchSuggestions(
       ...(item.releaseDate ? { date: item.releaseDate } : {}),
       ...(artworkResolved ? { artworkResolved } : {}),
     })),
-  };
-}
-
-export async function fetchSearchResults(
-  {
-    query,
-    types,
-    limit,
-    page,
-  }: {
-    query: string;
-    types: string[];
-    limit: number;
-    page: number;
-  },
-  {
-    signal,
-  }: {
-    signal?: AbortSignal;
-  } = {}
-): Promise<SearchResultsResponse> {
-  if (!query.trim()) {
-    return EMPTY_SEARCH_RESULTS;
-  }
-
-  const libraryId = await getDefaultVelvetLibraryId(signal);
-  const kinds = types
-    .map((type) => type.replace(/s$/, ''))
-    .filter((kind): kind is DiscoveryKind =>
-      ['scene', 'performer', 'studio', 'tag'].includes(kind)
-    );
-  const boundedPage = Math.min(Math.max(1, page), 50);
-  let result = await searchVelvetCatalog(libraryId, { query, kinds, limit }, signal);
-  for (let current = 1; current < boundedPage && result.nextCursor; current += 1) {
-    result = await searchVelvetCatalog(
-      libraryId,
-      { query, kinds, limit, cursor: result.nextCursor },
-      signal
-    );
-  }
-  const byKind = (kind: DiscoveryKind) =>
-    result.items
-      .filter((item) => item.kind === kind)
-      .map((item) => ({ id: item.id, name: item.title, title: item.title, kind: item.kind }));
-  const paginationFor = (kind: DiscoveryKind) => ({
-    total: result.counts[kind] ?? 0,
-    page: boundedPage,
-    limit,
-  });
-  return {
-    scenes: byKind('scene'),
-    performers: byKind('performer'),
-    studios: byKind('studio'),
-    tags: byKind('tag'),
-    pagination: {
-      scenes: paginationFor('scene'),
-      performers: paginationFor('performer'),
-      studios: paginationFor('studio'),
-      tags: paginationFor('tag'),
-    },
+    ...(best
+      ? {
+          top: {
+            kind: best.kind as SearchSuggestionKind,
+            id: best.id,
+            name: best.title,
+            ...(best.artworkUrl ? { image_path: best.artworkUrl } : {}),
+            ...(artworkResolved ? { artworkResolved } : {}),
+          },
+        }
+      : {}),
   };
 }
 
@@ -227,3 +170,4 @@ import {
   type DiscoveryKind,
 } from '../../platform/velvet/catalogDiscoverySdk';
 import { getDefaultVelvetLibraryId } from '../../platform/velvet/catalogViewModels';
+import type { SearchScope } from './searchScope';

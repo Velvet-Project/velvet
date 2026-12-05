@@ -1,82 +1,67 @@
-import { useEffect, useRef, useState } from 'react';
-import { fetchSearchSuggestions, type SearchSuggestionsResponse } from './searchClient';
+import { useEffect, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
+
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { startJourney } from '../../platform/performance/journeys';
 import { useCompleteJourneyWhen } from '../../platform/performance/useJourney';
+import { queryKeys } from '../../platform/query/keys';
+import { fetchSearchSuggestions, type SearchSuggestionsResponse } from './searchClient';
+import { useSearchScope } from './searchScope';
+
+export const SEARCH_SUGGESTION_DEBOUNCE_MS = 250;
+const SUGGESTION_STALE_MS = 60_000;
 
 interface UseSearchSuggestionsOptions {
   minLength?: number;
   debounceMs?: number;
-  onClear?: () => void;
-  onError?: (error: unknown) => void;
-  onSuccess?: (suggestions: SearchSuggestionsResponse) => void;
 }
 
+export interface SearchSuggestionsState {
+  /** Suggestions for the latest settled query (kept while a newer one loads); null when cleared. */
+  suggestions: SearchSuggestionsResponse | null;
+  /** The typed query has no answer yet (waiting for the debounce or the server). */
+  isLoading: boolean;
+  error: string | null;
+}
+
+/**
+ * Typeahead suggestions on the query cache: one request per debounced query and scope, earlier
+ * queries answered from cache, and an older response never replaces a newer one.
+ */
 export function useSearchSuggestions(
   query: string,
-  { minLength = 2, debounceMs = 300, onClear, onError, onSuccess }: UseSearchSuggestionsOptions = {}
-) {
-  const [suggestions, setSuggestions] = useState<SearchSuggestionsResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    abortControllerRef.current?.abort();
-
-    if (query.length < minLength) {
-      setSuggestions(null);
-      setIsLoading(false);
-      setError(null);
-      onClear?.();
-      return;
-    }
-
-    let isStale = false;
-    const timeoutId = window.setTimeout(async () => {
-      const controller = new AbortController();
-      abortControllerRef.current = controller;
-      // The debounced query is the search intent; results are measured once rendered.
+  { minLength = 2, debounceMs = SEARCH_SUGGESTION_DEBOUNCE_MS }: UseSearchSuggestionsOptions = {}
+): SearchSuggestionsState {
+  const scope = useSearchScope();
+  const typed = query.trim();
+  const active = typed.length >= minLength;
+  // Clearing settles at once, so a new search never starts from an old query.
+  const debounced = useDebouncedValue(active ? typed : '', active ? debounceMs : 0);
+  const enabled = active && debounced.length >= minLength;
+  // What this search session last showed; only that may stay up while a newer query loads.
+  const shown = useRef<SearchSuggestionsResponse | null>(null);
+  const result = useQuery({
+    queryKey: queryKeys.searchSuggestions(debounced, scope),
+    queryFn: ({ signal }) => {
+      // A server request is the search intent; it completes once its results render.
       startJourney('search_results');
-
-      setIsLoading(true);
-      setError(null);
-
-      try {
-        const nextSuggestions = await fetchSearchSuggestions(query, {
-          signal: controller.signal,
-        });
-
-        if (isStale || controller.signal.aborted) return;
-        setSuggestions(nextSuggestions);
-        onSuccess?.(nextSuggestions);
-      } catch (caughtError) {
-        if (caughtError instanceof DOMException && caughtError.name === 'AbortError') {
-          return;
-        }
-        if (isStale) return;
-        console.error('Search suggestions error:', caughtError);
-        setSuggestions(null);
-        setError('Search is temporarily unavailable');
-        onError?.(caughtError);
-      } finally {
-        if (!isStale && !controller.signal.aborted) {
-          setIsLoading(false);
-        }
-      }
-    }, debounceMs);
-
-    return () => {
-      isStale = true;
-      window.clearTimeout(timeoutId);
-      abortControllerRef.current?.abort();
-    };
-  }, [debounceMs, minLength, onClear, onError, onSuccess, query]);
-
-  useCompleteJourneyWhen('search_results', suggestions !== null, suggestions);
+      return fetchSearchSuggestions(debounced, { signal, scope });
+    },
+    enabled,
+    placeholderData: (previous) => (previous && previous === shown.current ? previous : undefined),
+    staleTime: SUGGESTION_STALE_MS,
+    retry: false,
+  });
+  const suggestions = enabled && !result.isError ? (result.data ?? null) : null;
+  useEffect(() => {
+    shown.current = suggestions;
+  }, [suggestions]);
+  const settled = debounced === typed && !result.isFetching;
+  useCompleteJourneyWhen('search_results', suggestions !== null && settled, suggestions);
 
   return {
     suggestions,
-    isLoading,
-    error,
+    isLoading: active && !settled,
+    error: active && result.isError ? 'Search is temporarily unavailable' : null,
   };
 }

@@ -1,40 +1,27 @@
-export type SearchTab = 'all' | 'scenes' | 'performers' | 'studios' | 'tags';
-
-export interface SearchRouteSearchInput extends Record<string, unknown> {
+/** The /search URL: the query, the result kind tab, a pinned target, and the library. */
+export interface SearchRouteSearchInput {
   q?: string;
   tab?: string;
   targetId?: string;
   library?: string;
-  page?: string;
 }
 
-export const validateSearchRouteSearch = (
-  search: Record<string, unknown>
-): SearchRouteSearchInput => search;
+const SEARCH_ROUTE_KEYS = ['q', 'tab', 'targetId', 'library'] as const;
 
-export const getSearchTab = (value: string | null): SearchTab => {
-  switch (value) {
-    case 'scenes':
-    case 'performers':
-    case 'studios':
-    case 'tags':
-      return value;
-    default:
-      return 'all';
-  }
+const routeString = (value: unknown): string | undefined => {
+  if (Array.isArray(value)) return routeString(value[0]);
+  if (typeof value === 'number') return String(value);
+  return typeof value === 'string' && value !== '' ? value : undefined;
 };
 
-export const buildSearchUrl = (query: string, tab: SearchTab = 'all', page = 1) => {
-  const params = new URLSearchParams();
-  params.set('q', query.trim());
-
-  if (tab !== 'all') {
-    params.set('tab', tab);
+/** Keeps the known /search params as strings and drops everything else. */
+export const validateSearchRouteSearch = (
+  search: Record<string, unknown>
+): SearchRouteSearchInput => {
+  const next: SearchRouteSearchInput = {};
+  for (const key of SEARCH_ROUTE_KEYS) {
+    const value = routeString(search[key]);
+    if (value !== undefined) next[key] = value;
   }
-
-  if (page > 1) {
-    params.set('page', String(page));
-  }
-
-  return `/search?${params.toString()}`;
+  return next;
 };

@@ -11,6 +11,7 @@ import {
   stringifySearchWith,
 } from '@tanstack/react-router';
 import { validateScenesRouteSearch } from '../modules/browse/sceneBrowseRouteState';
+import { validateSearchRouteSearch } from '../modules/search/searchRoute';
 
 interface TanStackRouterTestProviderProps {
   children: React.ReactNode;
@@ -81,7 +82,12 @@ export const TanStackRouterTestProvider: React.FC<TanStackRouterTestProviderProp
       createRoute({
         getParentRoute: () => rootRoute,
         path: path as never,
-        validateSearch: path === '/scenes' ? validateScenesRouteSearch : undefined,
+        validateSearch:
+          path === '/scenes'
+            ? validateScenesRouteSearch
+            : path === '/search'
+              ? validateSearchRouteSearch
+              : undefined,
         component: TestRouteChildren,
       })
     );

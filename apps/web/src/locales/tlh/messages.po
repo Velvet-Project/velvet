@@ -49,10 +49,6 @@ msgstr ""
 msgid " · Selected"
 msgstr " · wIvta'"
 
-#: src/app/pages/Search.tsx:367
-msgid " (default)"
-msgstr " (wIv wa'DIch)"
-
 #. placeholder {0}: label || shortProviderId(alias.externalId)
 #: src/components/ProviderIdDetails.tsx:353
 msgid ", {0}, opens in a new tab"
@@ -188,6 +184,7 @@ msgstr "{0, plural, one {tetlhDaq # tlhobmeH Qu' chellaHbe' pat. HaSta 'ay'mey D
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:148
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:169
 #: src/modules/search/components/PerformerResultsList.tsx:86
+#: src/modules/search/components/SearchResultCard.tsx:51
 msgid "{0, plural, one {# scene} other {# scenes}}"
 msgstr "{0, plural, one {# HaSta 'ay''} other {# HaSta 'ay'mey}}"
 
@@ -352,7 +349,7 @@ msgstr "{0} qab mIllogh {1} · DawI' {2}"
 msgid "{0} remembered direct-play failures. Devices transcode these sources for 30 days."
 msgstr "{0} HaSta choHbe'lu'taHvIS muchmeH Qu' lujbogh qaw pat. qaStaHvIS 30 jaj, Halmeyvam HaSta ngoq Segh choH janmey."
 
-#. placeholder {0}: getSuggestionsCount(suggestions)
+#. placeholder {0}: getSuggestionsCount(suggestions) + (topResult ? 1 : 0)
 #: src/modules/search/components/SearchResultsPanel.tsx:52
 msgid "{0} results available for “{query}”"
 msgstr "“{query}” DanejDI', {0} Doch Datu'"
@@ -369,7 +366,7 @@ msgstr "{1} 'e' ja' {0}. {2} ghaj HaSta 'ay'vam."
 #. placeholder {2}: statistics.data.renditions
 #. placeholder {3}: statistics.data.blobs
 #. placeholder {4}: statistics.data.availableLocations
-#: src/app/pages/Search.tsx:395
+#: src/modules/search/components/SearchCatalogStatistics.tsx:25
 msgid "{0} scenes · {1} editions · {2} renditions · {3} unique blobs · {4} available locations"
 msgstr "{0} HaSta 'ay'mey · {1} HaSta 'ay' choHmey · {2} HaSta Seghmey · {3} blobmey nIbbe' · {4} Daqmey lo'laHbogh pat"
 
@@ -1302,7 +1299,7 @@ msgstr "latlh pongmey"
 #: src/app/pages/Favorites.tsx:71
 #: src/app/pages/NewReleases.tsx:148
 #: src/app/pages/NewReleases.tsx:151
-#: src/app/pages/Search.tsx:323
+#: src/app/pages/Search.tsx:289
 #: src/app/pages/Settings.tsx:126
 #: src/app/pages/Settings.tsx:132
 #: src/components/ContentCategoryDropdown.tsx:15
@@ -1507,7 +1504,7 @@ msgstr ""
 msgid "another performer"
 msgstr "latlh DawI'"
 
-#: src/app/pages/Search.tsx:283
+#: src/modules/search/components/SearchFilters.tsx:55
 msgid "Any"
 msgstr "Hoch"
 
@@ -1664,7 +1661,7 @@ msgstr "as {0}"
 msgid "As fast as the processing lanes allow."
 msgstr "Qu' He chaw'bogh Do Hoch."
 
-#: src/app/pages/Search.tsx:307
+#: src/modules/search/components/SearchFilters.tsx:81
 msgid "Ascending"
 msgstr "Sal"
 
@@ -2042,6 +2039,10 @@ msgstr "chenmoHmeH Qu' mob yItaghmoH"
 msgid "Below inbox"
 msgstr "QIn 'elmeH buq bIngDaq"
 
+#: src/modules/search/components/SearchFilters.tsx:67
+msgid "Best match"
+msgstr ""
+
 #: src/app/pages/SceneMediaDetails.tsx:356
 msgid "Bind to rendition"
 msgstr "HaSta SeghvaD yIrar"
@@ -2258,7 +2259,7 @@ msgstr "SImtaH…"
 #: src/components/DeviceTokenManager.tsx:364
 #: src/components/EditorPageActions.tsx:45
 #: src/components/problemReports/ProblemReportDialog.tsx:451
-#: src/components/SavedSearchesSection.tsx:83
+#: src/components/SavedSearchesSection.tsx:68
 #: src/components/SceneEditDialog.tsx:503
 #: src/components/SceneGenerationPanel.tsx:821
 #: src/components/sfw/SFWMailSettings.tsx:226
@@ -2357,7 +2358,7 @@ msgstr "De' malja'meH nav Dolmey"
 msgid "Catalog entries could not be loaded. Try again."
 msgstr "De' malja'meH nav Dolmey SuqlaHbe' pat. yInIDqa'."
 
-#: src/app/pages/Search.tsx:400
+#: src/modules/search/components/SearchCatalogStatistics.tsx:18
 msgid "Catalog statistics are temporarily unavailable."
 msgstr "reHHa' De' malja'meH nav mI'mey SuqlaHbe'."
 
@@ -2620,7 +2621,7 @@ msgstr "HaSta 'ay'Hommey"
 msgid "Clips could not be loaded. Try refreshing."
 msgstr "HaSta 'ay'Hommey SuqlaHbe'. yI'ellaHqa' 'e' yInID."
 
-#: src/modules/search/components/SearchResultsPanel.tsx:211
+#: src/modules/search/components/SearchResultsPanel.tsx:219
 msgid "close"
 msgstr "yISoQmoH"
 
@@ -2934,7 +2935,7 @@ msgstr "De'ghom Segh lo'laHbe'"
 msgid "Container unknown"
 msgstr "HaSta ngaSwI' Segh Sovbe'lu'"
 
-#: src/app/pages/Search.tsx:271
+#: src/modules/search/components/SearchFilters.tsx:43
 msgid "Contains"
 msgstr "ngaS"
 
@@ -3255,7 +3256,7 @@ msgstr "tetlhlIj wa'DIch yIchenmoH"
 msgid "Create your first list to keep saved scenes in one place."
 msgstr "HaSta 'ay'mey polta'bogh lo'wI' wa' DaqDaq bIH polmeH, tetlhlIj wa'DIch yIchenmoH."
 
-#: src/app/pages/Search.tsx:296
+#: src/modules/search/components/SearchFilters.tsx:69
 msgid "Created"
 msgstr "chenmoHta'"
 
@@ -3369,7 +3370,6 @@ msgstr "wuqta'. pollu'ta'."
 msgid "Decode"
 msgstr "ngoq laDmeH"
 
-#: src/app/pages/Search.tsx:374
 #: src/components/sfw/SFWMailSettings.tsx:92
 #: src/modules/interactive/TimedActionStopControl.tsx:51
 msgid "Default"
@@ -3396,8 +3396,8 @@ msgstr "tajvaj patlh"
 #: src/app/pages/Playlists.tsx:296
 #: src/components/ClipRow.tsx:96
 #: src/components/ClipRow.tsx:125
-#: src/components/SavedSearchesSection.tsx:107
-#: src/components/SavedSearchesSection.tsx:136
+#: src/components/SavedSearchesSection.tsx:92
+#: src/components/SavedSearchesSection.tsx:121
 #: src/components/settings/HelpSettings.tsx:126
 #: src/components/sfw/EmailList.tsx:72
 msgid "Delete"
@@ -3415,7 +3415,7 @@ msgstr "{libraryName} yIteq"
 msgid "Delete {libraryName} and its catalog?"
 msgstr "{libraryName} De' malja'meH navDaj je Dateq'a'?"
 
-#: src/components/SavedSearchesSection.tsx:133
+#: src/components/SavedSearchesSection.tsx:118
 msgid "Delete {searchName}"
 msgstr "{searchName} yIteq"
 
@@ -3495,7 +3495,7 @@ msgstr "HaSta 'ay'Homvam Dateq DaneH'a'?"
 msgid "Delete this gallery? Its image records and physical files are preserved."
 msgstr "mIllogh veyvam Dateq'a'? mIllogh tameyDaj De'ghommeyDaj je pol pat."
 
-#: src/components/SavedSearchesSection.tsx:100
+#: src/components/SavedSearchesSection.tsx:85
 msgid "Delete this saved search?"
 msgstr "nejmeH De'vam Dateq DaneH'a'?"
 
@@ -3510,11 +3510,11 @@ msgstr "De' malja'meH navvam teqDI' pat, ratlhtaH Main Library De'ghommey je."
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:285
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:379
 #: src/components/ClipRow.tsx:96
-#: src/components/SavedSearchesSection.tsx:107
+#: src/components/SavedSearchesSection.tsx:92
 msgid "Deleting…"
 msgstr "teqtaH…"
 
-#: src/app/pages/Search.tsx:308
+#: src/modules/search/components/SearchFilters.tsx:82
 msgid "Descending"
 msgstr "ghIr"
 
@@ -3523,10 +3523,10 @@ msgstr "ghIr"
 #: src/app/pages/Galleries.tsx:274
 #: src/app/pages/Galleries.tsx:498
 #: src/app/pages/Images.tsx:254
-#: src/app/pages/Search.tsx:277
 #: src/components/LocalMetadataImport.tsx:37
 #: src/components/PerformerBodyFields.tsx:136
 #: src/components/SceneMetadataFields.tsx:25
+#: src/modules/search/components/SearchFilters.tsx:49
 msgid "Description"
 msgstr "DelmeH De'"
 
@@ -3658,7 +3658,7 @@ msgstr "Directed by"
 
 #: src/app/pages/CanonicalEntities.tsx:532
 #: src/app/pages/CanonicalScenes.tsx:535
-#: src/app/pages/Search.tsx:301
+#: src/modules/search/components/SearchFilters.tsx:74
 msgid "Direction"
 msgstr "He"
 
@@ -4123,7 +4123,7 @@ msgstr "Qagh"
 msgid "Error details"
 msgstr "Qagh DelmeH De'"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:210
+#: src/modules/search/components/SearchResultsPanel.tsx:218
 msgid "esc"
 msgstr "esc"
 
@@ -4190,7 +4190,7 @@ msgstr "pIm tobmeH De'mey"
 msgid "Evidence records: {0}"
 msgstr "tobmeH tamey: {0}"
 
-#: src/app/pages/Search.tsx:273
+#: src/modules/search/components/SearchFilters.tsx:45
 msgid "Exact"
 msgstr "qar"
 
@@ -4413,7 +4413,7 @@ msgid "File paths"
 msgstr "De'ghom Quvmey"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:82
-#: src/app/pages/Search.tsx:52
+#: src/modules/search/searchKindLabel.ts:15
 msgid "Files"
 msgstr "De'ghommey"
 
@@ -4456,6 +4456,7 @@ msgstr "Dotlh yIwIv"
 #: src/app/pages/CanonicalEntities.tsx:506
 #: src/app/pages/CanonicalScenes.tsx:508
 #: src/app/pages/CanonicalScenes.tsx:511
+#: src/app/pages/Search.tsx:259
 #: src/components/BrowsePageHeader.tsx:36
 msgid "Filters"
 msgstr "wIvmeH pabmey"
@@ -4567,9 +4568,9 @@ msgstr "Daq qoD De'ghom pa'"
 msgid "Folder suggests: {0}"
 msgstr "De'ghom buq chup: {0}"
 
-#: src/app/pages/Search.tsx:53
 #: src/app/pages/sfw/SFWFolders.tsx:35
 #: src/components/sfw/SFWSidebar.tsx:76
+#: src/modules/search/searchKindLabel.ts:16
 msgid "Folders"
 msgstr "De' polmeH buqmey"
 
@@ -4709,9 +4710,9 @@ msgstr "mIllogh veymey"
 #: src/app/pages/CanonicalEntityDetail.tsx:1067
 #: src/app/pages/Galleries.tsx:207
 #: src/app/pages/Galleries.tsx:323
-#: src/app/pages/Search.tsx:46
 #: src/components/MobileMoreSheet.tsx:72
 #: src/components/PillNav.tsx:55
+#: src/modules/search/searchKindLabel.ts:9
 msgid "Galleries"
 msgstr "mIllogh ghom"
 
@@ -4956,8 +4957,8 @@ msgid "groups"
 msgstr "ghommey"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:25
-#: src/app/pages/Search.tsx:50
 #: src/components/SceneEditDialog.tsx:70
+#: src/modules/search/searchKindLabel.ts:13
 msgid "Groups"
 msgstr "ghommey"
 
@@ -5271,7 +5272,7 @@ msgstr "mIlloghmey"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:277
 #: src/app/pages/Images.tsx:150
-#: src/app/pages/Search.tsx:45
+#: src/modules/search/searchKindLabel.ts:8
 msgid "Images"
 msgstr "mIlloghmey"
 
@@ -5604,7 +5605,7 @@ msgid "Just dropped by"
 msgstr "DaH neH lI'ta'"
 
 #: src/components/ClipRow.tsx:103
-#: src/components/SavedSearchesSection.tsx:114
+#: src/components/SavedSearchesSection.tsx:99
 msgid "Keep"
 msgstr "yIpol"
 
@@ -5864,7 +5865,7 @@ msgstr "De' polmeH pa'mey SuqlaHbe' pat."
 #: src/app/pages/CanonicalScenes.tsx:470
 #: src/app/pages/CanonicalScenes.tsx:473
 #: src/app/pages/Images.tsx:156
-#: src/app/pages/Search.tsx:219
+#: src/app/pages/Search.tsx:236
 msgid "Library"
 msgstr "De' polmeH pa'"
 
@@ -5955,8 +5956,8 @@ msgstr "DawavmeH qabmey tISuq"
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:722
 #: src/app/pages/Galleries.tsx:409
 #: src/app/pages/Images.tsx:411
-#: src/app/pages/Search.tsx:460
 #: src/components/VirtualSceneGrid.tsx:315
+#: src/modules/search/components/SearchLoadMore.tsx:26
 msgid "Load more"
 msgstr "latlh tISuq"
 
@@ -6093,7 +6094,7 @@ msgstr "permey SuqtaH…"
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:970
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:215
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:68
-#: src/app/pages/Search.tsx:199
+#: src/app/pages/Search.tsx:219
 msgid "Loading libraries…"
 msgstr "De' polmeH pa'mey SuqtaH…"
 
@@ -6186,7 +6187,7 @@ msgstr "{0}vo' nuDmeH Qu'mey SuqtaH…"
 msgid "Loading saved API key…"
 msgstr "API chaw' ngoq polta'bogh pat SuqtaH…"
 
-#: src/components/SavedSearchesSection.tsx:170
+#: src/components/SavedSearchesSection.tsx:155
 msgid "Loading saved searches…"
 msgstr "nejmeH De' polta'bogh lo'wI' SuqtaH…"
 
@@ -6267,7 +6268,6 @@ msgstr "De' SuqtaH…"
 #: src/app/pages/Favorites.tsx:699
 #: src/app/pages/Galleries.tsx:409
 #: src/app/pages/Images.tsx:411
-#: src/app/pages/Search.tsx:460
 #: src/components/BackgroundTaskMonitor.tsx:382
 #: src/components/CatalogEntityMerge.tsx:127
 #: src/components/EntityProfileLoading.tsx:7
@@ -6281,6 +6281,7 @@ msgstr "De' SuqtaH…"
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:122
 #: src/modules/homepage/components/HomepageFeed.tsx:146
 #: src/modules/homepage/components/HomepageFeed.tsx:221
+#: src/modules/search/components/SearchLoadMore.tsx:26
 #: src/modules/search/components/SearchOverlay.tsx:30
 #: src/platform/router/appRouter.tsx:128
 msgid "Loading…"
@@ -6427,11 +6428,6 @@ msgstr "nav SeHmeH HIDjolev"
 msgid "Maintenance and evidence"
 msgstr "pat tI'meH Qu'mey tobmeH De' je"
 
-#. placeholder {0}: view.name
-#: src/app/pages/Search.tsx:372
-msgid "Make {0} the default view"
-msgstr "{0} yIwIv. wIv wa'DIch yImojmoH."
-
 #: src/components/DevicePairingPanel.tsx:146
 msgid "Making a code…"
 msgstr "ngoq chenmoHlI'…"
@@ -6500,14 +6496,14 @@ msgstr "Daq DeghvaD HaSta mIllogh"
 msgid "Marker outputs"
 msgstr "Daq Degh Dochmey"
 
-#: src/app/pages/Search.tsx:51
+#: src/modules/search/searchKindLabel.ts:14
 msgid "Markers"
 msgstr "Deghmey"
 
-#: src/app/pages/Search.tsx:265
 #: src/components/EntityMetadataRefresh.tsx:680
 #: src/components/EntityMetadataRefresh.tsx:681
 #: src/components/EntityMetadataRefresh.tsx:1094
+#: src/modules/search/components/SearchFilters.tsx:37
 msgid "Match"
 msgstr "rap"
 
@@ -6778,9 +6774,9 @@ msgstr "HaSta muchwI' mach SeHmeH Deghmey"
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:37
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:105
 #: src/app/pages/SceneMediaDetails.tsx:78
-#: src/app/pages/Search.tsx:285
 #: src/components/EntityMetadataRefresh.tsx:327
 #: src/components/SceneGenerationPanel.tsx:67
+#: src/modules/search/components/SearchFilters.tsx:57
 msgid "Missing"
 msgstr "SamlaHbe'"
 
@@ -6963,10 +6959,10 @@ msgstr "Dochmey'e' vIpolta'bogh"
 #: src/app/pages/CanonicalPerformerEdit.tsx:142
 #: src/app/pages/galleries/GalleryAdministration.tsx:66
 #: src/app/pages/Playlists.tsx:158
-#: src/app/pages/Search.tsx:295
 #: src/components/PerformerBodyFields.tsx:125
 #: src/components/SaveClipDialog.tsx:67
 #: src/components/SaveSearchButton.tsx:88
+#: src/modules/search/components/SearchFilters.tsx:68
 msgid "Name"
 msgstr "pong"
 
@@ -6974,7 +6970,7 @@ msgstr "pong"
 msgid "Name of {clipName}"
 msgstr "{clipName} pong"
 
-#: src/components/SavedSearchesSection.tsx:60
+#: src/components/SavedSearchesSection.tsx:45
 msgid "Name of {searchName}"
 msgstr "{searchName} pong"
 
@@ -7002,7 +6998,7 @@ msgstr "janDaq Qapbe'taHvIS Velvet, Velvet taghlu'"
 msgid "Native Velvet workflow"
 msgstr "janDaq Velvet lo'meH mIw"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:207
+#: src/modules/search/components/SearchResultsPanel.tsx:215
 msgid "navigate"
 msgstr "yIlID"
 
@@ -7198,7 +7194,7 @@ msgid "No canonical scenes match this view."
 msgstr "naDev HaSta 'ay' tu'lu'be'."
 
 #: src/app/pages/CanonicalEntities.tsx:680
-#: src/app/pages/Search.tsx:419
+#: src/app/pages/Search.tsx:320
 msgid "No catalog items match this view."
 msgstr "De' malja'meH navvo' Doch tu'lu'be'."
 
@@ -7465,7 +7461,7 @@ msgstr "naDev HaSta ta chu' tu'lu'be'"
 msgid "No releases yet"
 msgstr "wej HaSta ta chu' tu'lu'"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:223
+#: src/modules/search/components/SearchResultsPanel.tsx:231
 msgid "No results for “"
 msgstr "tu'be'lu': “"
 
@@ -7803,7 +7799,7 @@ msgstr "{0} yIpoSmoH"
 msgid "Open {name} on StashDB"
 msgstr "StashDBDaq {name} yIbej"
 
-#: src/components/SavedSearchesSection.tsx:90
+#: src/components/SavedSearchesSection.tsx:75
 msgid "Open {searchName}"
 msgstr "{searchName} yIpoSmoH"
 
@@ -8180,6 +8176,7 @@ msgstr "pat QapmeH Do"
 #: src/app/pages/CanonicalScenes.tsx:372
 #: src/app/pages/CanonicalScenes.tsx:579
 #: src/components/CatalogEntityEditDialog.tsx:36
+#: src/modules/search/components/TopResultCard.tsx:20
 msgid "Performer"
 msgstr "DawI'"
 
@@ -8214,17 +8211,16 @@ msgstr "DawI'pu'"
 #: src/app/pages/CanonicalSceneDetail.tsx:943
 #: src/app/pages/Favorites.tsx:75
 #: src/app/pages/Favorites.tsx:526
-#: src/app/pages/Search.tsx:47
 #: src/components/LocalMetadataImport.tsx:40
 #: src/components/MobileMoreSheet.tsx:61
 #: src/components/MobileTabBar.tsx:116
 #: src/components/PillNav.tsx:51
-#: src/components/SavedSearchesSection.tsx:17
+#: src/components/SavedSearchesSection.tsx:16
 #: src/components/SceneEditDialog.tsx:68
-#: src/components/SearchAutocomplete.tsx:252
 #: src/components/settings/BlockedContentSettings.tsx:101
 #: src/modules/browse/savedSearchState.ts:137
 #: src/modules/search/components/PerformerResultsList.tsx:40
+#: src/modules/search/searchKindLabel.ts:10
 msgid "Performers"
 msgstr "DawI'pu'"
 
@@ -8567,7 +8563,7 @@ msgstr "latlh muchwI'vaD HaSta ghuHmoHtaH…"
 msgid "Preparing…"
 msgstr "ghuHmoHtaH…"
 
-#: src/app/pages/Search.tsx:284
+#: src/modules/search/components/SearchFilters.tsx:56
 msgid "Present"
 msgstr "tu'lu'"
 
@@ -9250,9 +9246,7 @@ msgstr "yIteq"
 
 #. placeholder {0}: entity.name
 #. placeholder {0}: player.deviceName
-#. placeholder {0}: view.name
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:136
-#: src/app/pages/Search.tsx:378
 #: src/components/CatalogRelationshipField.tsx:92
 msgid "Remove {0}"
 msgstr "{0} yIteq"
@@ -9347,7 +9341,7 @@ msgid "Remux"
 msgstr "De'ghom Segh neH choH"
 
 #: src/components/ClipRow.tsx:117
-#: src/components/SavedSearchesSection.tsx:128
+#: src/components/SavedSearchesSection.tsx:113
 msgid "Rename"
 msgstr "pong yIchoH"
 
@@ -9355,7 +9349,7 @@ msgstr "pong yIchoH"
 msgid "Rename {clipName}"
 msgstr "{clipName} pong yIchoH"
 
-#: src/components/SavedSearchesSection.tsx:125
+#: src/components/SavedSearchesSection.tsx:110
 msgid "Rename {searchName}"
 msgstr "{searchName} pong yIchoH"
 
@@ -9523,7 +9517,7 @@ msgstr "jangmeH QIn tInqu' veH"
 msgid "Restore protected export"
 msgstr "HurDaq Qay'lu'bogh De' pegh yIQay'qa'"
 
-#: src/app/pages/Search.tsx:314
+#: src/app/pages/Search.tsx:278
 msgid "Result type"
 msgstr "nejmeH De' Segh"
 
@@ -9874,14 +9868,10 @@ msgstr "DelmeH De' yIpol"
 msgid "Save gallery"
 msgstr "mIllogh vey yIpol"
 
-#: src/app/pages/Search.tsx:353
-msgid "Save locally"
-msgstr "janvamDaq yIpol"
-
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:547
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:390
 #: src/components/ClipRow.tsx:56
-#: src/components/SavedSearchesSection.tsx:72
+#: src/components/SavedSearchesSection.tsx:57
 msgid "Save name"
 msgstr "pong yIpol"
 
@@ -9959,8 +9949,9 @@ msgid "Saved on this server"
 msgstr "De'wI' toy'wI'vamDaq polta'"
 
 #: src/app/pages/Favorites.tsx:83
-#: src/components/SavedSearchesSection.tsx:165
+#: src/components/SavedSearchesSection.tsx:150
 #: src/components/settings/ModuleAvailabilitySettings.tsx:24
+#: src/modules/search/components/SearchSavedSearches.tsx:23
 msgid "Saved searches"
 msgstr "nejmeH De' polta'bogh lo'wI'"
 
@@ -9968,13 +9959,9 @@ msgstr "nejmeH De' polta'bogh lo'wI'"
 msgid "Saved searches appear in My Collection."
 msgstr "Dochmey'e' vIpolta'boghDaq nejmeH De' polta'bogh lo'wI' Dalegh."
 
-#: src/components/SavedSearchesSection.tsx:174
+#: src/components/SavedSearchesSection.tsx:159
 msgid "Saved searches could not be loaded. Try refreshing."
 msgstr "nejmeH De' polta'bogh lo'wI' SuqlaHbe'. yInaw'qa' 'e' yInID."
-
-#: src/app/pages/Search.tsx:338
-msgid "Saved views"
-msgstr "nejmeH De' polta'bogh lo'wI'"
 
 #: src/components/ReleaseFollowButton.tsx:77
 msgid "Saved with user-data. Checks run in the background about every six hours."
@@ -10013,7 +10000,7 @@ msgstr "De' Hal DapolDI', Hoch De' polmeH pa'Daq Halvam choH Velvet."
 #: src/components/PerformerBodyFields.tsx:158
 #: src/components/ReleaseFollowButton.tsx:117
 #: src/components/SaveClipDialog.tsx:110
-#: src/components/SavedSearchesSection.tsx:72
+#: src/components/SavedSearchesSection.tsx:57
 #: src/components/SaveSearchButton.tsx:128
 #: src/components/SceneEditDialog.tsx:511
 msgid "Saving…"
@@ -10065,6 +10052,7 @@ msgid "Scanning inventories media; metadata matches and assisted suggestions app
 msgstr "HaSta De'ghommey tetlh chenmoH De'ghom nejmeH Qu'. De' Delbogh De' Sam pat, 'ej De' chup je. rapbogh De' De' chupbogh pat je DanuDlaH."
 
 #: src/app/pages/CanonicalSceneDetail.tsx:937
+#: src/modules/search/components/TopResultCard.tsx:18
 msgid "Scene"
 msgstr "HaSta 'ay'"
 
@@ -10110,12 +10098,12 @@ msgstr "HaSta 'ay'mey"
 #: src/app/pages/CanonicalScenes.tsx:883
 #: src/app/pages/Favorites.tsx:73
 #: src/app/pages/Favorites.tsx:514
-#: src/app/pages/Search.tsx:44
 #: src/components/MobileTabBar.tsx:85
 #: src/components/PillNav.tsx:50
-#: src/components/SavedSearchesSection.tsx:17
+#: src/components/SavedSearchesSection.tsx:16
 #: src/components/settings/BlockedContentSettings.tsx:99
 #: src/modules/search/components/SceneResultsList.tsx:116
+#: src/modules/search/searchKindLabel.ts:7
 msgid "Scenes"
 msgstr "HaSta 'ay'mey"
 
@@ -10162,8 +10150,7 @@ msgstr "poH wIvmeH Deghmey"
 
 #: src/app/pages/CanonicalEntities.tsx:508
 #: src/app/pages/CanonicalScenes.tsx:513
-#: src/app/pages/Search.tsx:215
-#: src/app/pages/Search.tsx:255
+#: src/app/pages/Search.tsx:234
 #: src/components/CatalogEntityMerge.tsx:112
 #: src/components/EntityMetadataRefresh.tsx:674
 #: src/components/EntityMetadataRefresh.tsx:855
@@ -10181,33 +10168,28 @@ msgstr "{0} yInej"
 msgid "Search {label}"
 msgstr "{label} yInej"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:203
+#: src/modules/search/components/SearchResultsPanel.tsx:211
 msgid "search all"
 msgstr "Hoch yInej"
 
-#: src/modules/search/searchContracts.ts:84
-#: src/modules/search/searchSession.ts:191
-#: src/modules/search/searchSession.ts:196
+#: src/modules/search/searchContracts.ts:68
+#: src/modules/search/searchSession.ts:206
+#: src/modules/search/searchSession.ts:211
 msgid "Search all"
 msgstr "Hoch yInej"
 
-#: src/modules/search/searchSession.ts:191
-#: src/modules/search/searchSession.ts:196
+#: src/modules/search/searchSession.ts:206
+#: src/modules/search/searchSession.ts:211
 msgid "Search all for {trimmedQuery}"
 msgstr "HochDaq {trimmedQuery} yInej"
 
-#: src/app/pages/Search.tsx:242
+#: src/app/pages/Search.tsx:84
 msgid "Search catalog"
 msgstr "De' malja'meH nav yInej"
 
-#: src/components/SearchAutocomplete.tsx:223
 #: src/modules/search/components/SearchOverlay.tsx:27
 msgid "Search content"
 msgstr "HaSta yInej"
-
-#: src/components/SearchAutocomplete.tsx:33
-msgid "Search everything..."
-msgstr "Hoch yInej…"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:389
 msgid "Search existing scenes"
@@ -10229,7 +10211,7 @@ msgstr "HaSta 'ay'mey polta'bogh Danej DaneH'a'?"
 msgid "Search failed"
 msgstr "QapHa' nejmeH Qu'"
 
-#: src/app/pages/Search.tsx:261
+#: src/modules/search/components/SearchFilters.tsx:35
 msgid "Search filters"
 msgstr "nejmeH wIv pabmey"
 
@@ -10264,18 +10246,14 @@ msgstr "nejmeH Qu' tetlhDaq chellu'ta'"
 #: src/app/pages/admin/PerformanceAdmin.tsx:49
 #: src/components/EntityMetadataRefresh.tsx:940
 #: src/components/EntityMetadataRefresh.tsx:1044
-#: src/modules/search/components/SearchResultsPanel.tsx:245
-#: src/modules/search/components/SearchResultsPanel.tsx:255
+#: src/modules/search/components/SearchResultsPanel.tsx:253
+#: src/modules/search/components/SearchResultsPanel.tsx:263
 msgid "Search results"
 msgstr "nejmeH De'"
 
 #: src/components/SaveSearchButton.tsx:107
 msgid "Search saved."
 msgstr "nejmeH De' polta'."
-
-#: src/components/SearchAutocomplete.tsx:34
-msgid "Search scenes, performers, studios, or tags... (⌘K)"
-msgstr "HaSta 'ay'mey, DawI'pu', much yaHmey, permey joq tInej… (⌘K)"
 
 #: src/components/settings/BlockedContentSettings.tsx:35
 msgid "Search scenes..."
@@ -10294,13 +10272,13 @@ msgstr "permey tInej…"
 msgid "Search text"
 msgstr "nejmeH mu'mey"
 
-#: src/app/pages/Search.tsx:216
-msgid "Search the complete canonical catalog without exposing storage paths."
-msgstr "De' malja'meH nav naQDaq yInej. De'ghom Quvmey 'angbe' pat."
-
 #: src/components/EntityMetadataRefresh.tsx:933
 msgid "Search this provider to find a match."
 msgstr "rapbogh De' DaSammeH De' Halvam yInej."
+
+#: src/app/pages/Search.tsx:91
+msgid "Search titles, performers, studios, tags, codes and file names"
+msgstr ""
 
 #: src/modules/search/components/SearchOverlay.tsx:25
 msgid "Search..."
@@ -10314,7 +10292,7 @@ msgstr "yInej…"
 msgid "Search... (⌘K)"
 msgstr "yInej… (⌘K)"
 
-#: src/app/pages/Search.tsx:408
+#: src/app/pages/Search.tsx:309
 msgid "Searching catalog…"
 msgstr "De' malja'meH nav nejtaH…"
 
@@ -10335,11 +10313,7 @@ msgstr "nejtaH…"
 msgid "Seconds"
 msgstr "lupmey"
 
-#: src/components/SearchAutocomplete.tsx:294
-msgid "See all results for \""
-msgstr "nejmeH De' Hoch yIbej: \""
-
-#: src/modules/search/components/SearchResultsPanel.tsx:196
+#: src/modules/search/components/SearchResultsPanel.tsx:204
 msgid "See all results for “"
 msgstr "nejmeH De' Hoch yIbej: “"
 
@@ -10926,7 +10900,7 @@ msgstr "qaS wanI' pIHlu'be'bogh. motlh Qagh tI' nav Suqqa'meH Qu'. bIcheghlaH je
 msgid "Something went wrong on this page. Try again, or choose another page."
 msgstr "navvamDaq Qagh tu'lu'. yInIDqa' pagh latlh nav yIwIv."
 
-#: src/app/pages/Search.tsx:289
+#: src/modules/search/components/SearchFilters.tsx:61
 msgid "Sort"
 msgstr "yImISmoHHa'"
 
@@ -11116,7 +11090,7 @@ msgstr "HaSta De' pat choHchoHtaH…"
 msgid "Starting…"
 msgstr "taghtaH…"
 
-#: src/app/pages/Search.tsx:272
+#: src/modules/search/components/SearchFilters.tsx:44
 msgid "Starts with"
 msgstr "bI'reS"
 
@@ -11283,7 +11257,8 @@ msgstr "jaH 'ej chegh"
 #: src/components/CatalogEntityEditDialog.tsx:36
 #: src/components/LocalMetadataImport.tsx:39
 #: src/components/SceneEditDialog.tsx:69
-#: src/modules/search/components/SearchResultsPanel.tsx:156
+#: src/modules/search/components/SearchResultsPanel.tsx:164
+#: src/modules/search/components/TopResultCard.tsx:22
 msgid "Studio"
 msgstr "much yaH"
 
@@ -11324,12 +11299,11 @@ msgstr "much yaHmey"
 #: src/app/pages/CanonicalSceneDetail.tsx:946
 #: src/app/pages/Favorites.tsx:77
 #: src/app/pages/Favorites.tsx:567
-#: src/app/pages/Search.tsx:48
 #: src/components/MobileMoreSheet.tsx:67
 #: src/components/PillNav.tsx:52
-#: src/components/SearchAutocomplete.tsx:262
 #: src/components/settings/BlockedContentSettings.tsx:100
-#: src/modules/search/components/SearchResultsPanel.tsx:119
+#: src/modules/search/components/SearchResultsPanel.tsx:129
+#: src/modules/search/searchKindLabel.ts:11
 msgid "Studios"
 msgstr "much yaHmey"
 
@@ -11415,6 +11389,7 @@ msgstr "pat DuH motlh"
 
 #: src/app/pages/CanonicalScenes.tsx:374
 #: src/app/pages/CanonicalScenes.tsx:599
+#: src/modules/search/components/TopResultCard.tsx:24
 msgid "Tag"
 msgstr "per"
 
@@ -11427,12 +11402,11 @@ msgstr "permey"
 #: src/app/pages/CanonicalSceneDetail.tsx:944
 #: src/app/pages/Favorites.tsx:79
 #: src/app/pages/Favorites.tsx:608
-#: src/app/pages/Search.tsx:49
 #: src/components/LocalMetadataImport.tsx:41
 #: src/components/SceneEditDialog.tsx:71
-#: src/components/SearchAutocomplete.tsx:272
 #: src/components/settings/BlockedContentSettings.tsx:102
-#: src/modules/search/components/SearchResultsPanel.tsx:166
+#: src/modules/search/components/SearchResultsPanel.tsx:174
+#: src/modules/search/searchKindLabel.ts:12
 msgid "Tags"
 msgstr "permey"
 
@@ -11883,11 +11857,11 @@ msgstr "nuDmeH tlhegh nav'e' ghaj: DawI'pu' → nuD."
 msgid "The saved API key could not be loaded."
 msgstr "API chaw' ngoq polta'bogh pat SuqlaHbe'."
 
-#: src/components/SavedSearchesSection.tsx:144
+#: src/components/SavedSearchesSection.tsx:129
 msgid "The saved search could not be deleted. Try again."
 msgstr "nejmeH De' polta'bogh lo'wI' teqlaHbe'. yInIDqa'."
 
-#: src/components/SavedSearchesSection.tsx:143
+#: src/components/SavedSearchesSection.tsx:128
 msgid "The saved search could not be renamed. Try again."
 msgstr "nejmeH De' pong choHlaHbe'. yInIDqa'."
 
@@ -12274,10 +12248,6 @@ msgstr "Velvet Server Segh chu' law' poQ Seghvam."
 msgid "This video's colors can't be shown correctly on this device."
 msgstr ""
 
-#: src/app/pages/Search.tsx:389
-msgid "This view could not be saved in this browser."
-msgstr "Web naw'wI'vamDaq nejmeH De'vam pollaHbe'."
-
 #: src/app/pages/CanonicalScenes.tsx:554
 msgid "This week"
 msgstr "Hoghvam"
@@ -12374,10 +12344,6 @@ msgstr "poHmI'mey chu' Suqlu'ta'"
 msgid "Title"
 msgstr "pong"
 
-#: src/app/pages/Search.tsx:248
-msgid "Title, description, identity, or path"
-msgstr "pong, DelmeH De', ID, De'ghom Quv ghap"
-
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:89
 msgid "TMDB rejected this key or token. Check it's current and hasn't been revoked."
 msgstr "API Key pagh API Read Access Token lajbe' TMDB. ngoq lo'lu'laH 'ej ngoq teqlu'be' 'e' yI'ol."
@@ -12427,7 +12393,7 @@ msgstr "PIN lughbe' 'Iq DaghItlhta'. {minutes} tup pIq yInIDqa'."
 msgid "Too many incorrect PINs. Try again in a minute."
 msgstr "PIN lughbe' 'Iq DaghItlhta'. wa' tup pIq yInIDqa'."
 
-#: src/modules/search/components/SearchResultsPanel.tsx:91
+#: src/modules/search/components/SearchResultsPanel.tsx:101
 msgid "Top match"
 msgstr "rapqu'bogh Doch"
 
@@ -12482,7 +12448,7 @@ msgstr "permey lo'lu'qu'bogh"
 msgid "Trickle starts an hour, of each kind"
 msgstr "QIt ruchDI' rep Hoch taghlu'bogh mI', Hoch Segh"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:231
+#: src/modules/search/components/SearchResultsPanel.tsx:239
 msgid "Try a broader search"
 msgstr "DanejDI', tlhoy yIwuqQo'"
 
@@ -12746,7 +12712,7 @@ msgid "Update waiting for approval: {pluginName} {0} {1}. {installedVersion} kee
 msgstr "lajmeH Qu' loS Segh chu': {pluginName} {0} {1}. Dalajpa', vumtaH Segh {installedVersion}."
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:449
-#: src/app/pages/Search.tsx:297
+#: src/modules/search/components/SearchFilters.tsx:70
 msgid "Updated"
 msgstr "chu'moHta'"
 
@@ -12852,7 +12818,7 @@ msgstr "De' Hal ID yIlo'"
 msgid "Use provider metadata"
 msgstr "De' Hal De' Delbogh De' yIlo'"
 
-#: src/components/SavedSearchesSection.tsx:179
+#: src/components/SavedSearchesSection.tsx:164
 msgid "Use Save search on Scenes or Performers to keep a search here."
 msgstr "HaSta 'ay'mey DawI'pu' ghap DanejlI'DI', naDev nejmeH De' DapolmeH mIw yIwIv."
 
@@ -13132,10 +13098,6 @@ msgstr "Dol rarlu'bogh yIbej"
 msgid "View matching activity"
 msgstr "De' Delbogh De' rurwI' nejmeH Qu'mey tIbej"
 
-#: src/app/pages/Search.tsx:340
-msgid "View name"
-msgstr "nav pong"
-
 #: src/components/ProviderIdDetails.tsx:351
 msgid "View on {providerName}"
 msgstr "{providerName}Daq yIbej"
@@ -13287,7 +13249,7 @@ msgstr "bejta'"
 msgid "Watched scenes"
 msgstr "HaSta 'ay'mey'e' Dabejpu'bogh"
 
-#: src/app/pages/Search.tsx:414
+#: src/app/pages/Search.tsx:315
 msgid "We couldn’t finish the search. Try again."
 msgstr "nejmeH mIw rInmoHlaHbe'. yInIDqa'."
 
@@ -13295,7 +13257,7 @@ msgstr "nejmeH mIw rInmoHlaHbe'. yInIDqa'."
 msgid "We couldn’t load server activity."
 msgstr "turwI' Qu'mey SuqlaHbe' pat."
 
-#: src/app/pages/Search.tsx:205
+#: src/app/pages/Search.tsx:225
 msgid "We couldn’t load the available libraries. Try again."
 msgstr "De' polmeH pa'mey SuqlaHbe'. yInIDqa'."
 

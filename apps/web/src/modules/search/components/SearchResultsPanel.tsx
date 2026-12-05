@@ -49,7 +49,7 @@ const SearchResultsPanel: React.FC<any> = ({
     }
 
     if (showResults) {
-      return t`${getSuggestionsCount(suggestions)} results available for “${query}”`;
+      return t`${getSuggestionsCount(suggestions) + (topResult ? 1 : 0)} results available for “${query}”`;
     }
 
     if (showEmptyState) {
@@ -57,7 +57,17 @@ const SearchResultsPanel: React.FC<any> = ({
     }
 
     return '';
-  }, [isLoading, locale, query, showEmptyState, showNoResults, showResults, suggestions]); // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
+  }, [
+    isLoading,
+    locale,
+    query,
+    showEmptyState,
+    showNoResults,
+    showResults,
+    suggestions,
+    topResult,
+  ]);
   const handleSelectRecent = React.useCallback(
     (recentQuery: string) => {
       if (handleRecentSearchSelect) {
@@ -107,57 +117,55 @@ const SearchResultsPanel: React.FC<any> = ({
           />
 
           <PerformerResultsList
-            performers={suggestions.performers.slice(topResult?.type === 'performer' ? 1 : 0)}
+            performers={suggestions.performers}
             selectedIndex={selectedIndex}
             baseIndex={performerBaseIndex}
             onMouseEnter={setSelectedIndex}
             onSelect={closeSearch}
           />
 
-          {suggestions.studios.slice(topResult?.type === 'studio' ? 1 : 0).length > 0 && (
+          {suggestions.studios.length > 0 && (
             <div>
               <SearchSectionHeader title={t`Studios`} compact />
-              {suggestions.studios
-                .slice(topResult?.type === 'studio' ? 1 : 0)
-                .map((studio: any, i: number) => {
-                  const gi = studioBaseIndex + i;
-                  return (
-                    <button
-                      key={studio.id}
-                      onClick={() => {
-                        navigate(
-                          getSearchNavigationIntent(
-                            normalizeSearchResult({
-                              kind: 'studio',
-                              id: studio.id,
-                              name: studio.name,
-                            })
-                          ).to
-                        );
-                        closeSearch();
-                      }}
-                      onMouseEnter={() => setSelectedIndex(gi)}
-                      data-search-index={gi}
-                      role="option"
-                      aria-selected={selectedIndex === gi}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 min-h-[44px] text-start transition-all duration-150 ${selectedIndex === gi ? 'bg-noir-700' : 'hover:bg-noir-700/50'}`}
-                    >
-                      <SearchResultArtwork
-                        id={studio.id}
-                        kind="studio"
-                        src={studio.image_path}
-                        resolved={studio.artworkResolved}
-                        className="w-8 h-8 rounded-md object-contain bg-noir-700 shrink-0"
-                      />
-                      <span className="text-sm text-pearl-100 truncate">
-                        <bdi>{studio.name}</bdi>
-                      </span>
-                      <span className="text-xs text-pearl-500 flex-shrink-0 ms-auto">
-                        {t`Studio`}
-                      </span>
-                    </button>
-                  );
-                })}
+              {suggestions.studios.map((studio: any, i: number) => {
+                const gi = studioBaseIndex + i;
+                return (
+                  <button
+                    key={studio.id}
+                    onClick={() => {
+                      navigate(
+                        getSearchNavigationIntent(
+                          normalizeSearchResult({
+                            kind: 'studio',
+                            id: studio.id,
+                            name: studio.name,
+                          })
+                        ).to
+                      );
+                      closeSearch();
+                    }}
+                    onMouseEnter={() => setSelectedIndex(gi)}
+                    data-search-index={gi}
+                    role="option"
+                    aria-selected={selectedIndex === gi}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 min-h-[44px] text-start transition-all duration-150 ${selectedIndex === gi ? 'bg-noir-700' : 'hover:bg-noir-700/50'}`}
+                  >
+                    <SearchResultArtwork
+                      id={studio.id}
+                      kind="studio"
+                      src={studio.image_path}
+                      resolved={studio.artworkResolved}
+                      className="w-8 h-8 rounded-md object-contain bg-noir-700 shrink-0"
+                    />
+                    <span className="text-sm text-pearl-100 truncate">
+                      <bdi>{studio.name}</bdi>
+                    </span>
+                    <span className="text-xs text-pearl-500 flex-shrink-0 ms-auto">
+                      {t`Studio`}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
           {suggestions.tags.length > 0 && (

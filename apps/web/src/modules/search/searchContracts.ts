@@ -1,5 +1,4 @@
 import type { SearchRouteSearchInput } from './searchRoute';
-import type { SearchPaginationState } from './searchClient';
 import { t } from '@lingui/core/macro';
 
 export type SearchResultKind = 'scene' | 'performer' | 'studio' | 'tag' | 'search-all';
@@ -25,21 +24,6 @@ export type SearchNavigationIntent =
       search?: { q: string };
     }
   | { type: 'route'; to: '/search'; search: SearchRouteSearchInput };
-
-export interface SearchResultTotals {
-  scenes: number;
-  performers: number;
-  studios: number;
-  tags: number;
-}
-
-interface SearchResultTotalSource {
-  scenes?: unknown[];
-  performers?: unknown[];
-  studios?: unknown[];
-  tags?: unknown[];
-  pagination?: Partial<SearchPaginationState>;
-}
 
 const SEARCH_BROWSE_ROUTES: Record<
   SearchBrowseResultKind,
@@ -133,19 +117,6 @@ export function getSearchBrowseNavigationIntent(
   }
 
   return { type: 'route', to: basePath, search: { q: trimmedQuery } };
-}
-
-export function getSearchResultTotals(results: SearchResultTotalSource): SearchResultTotals {
-  return {
-    scenes: results.pagination?.scenes?.total ?? results.scenes?.length ?? 0,
-    performers: results.pagination?.performers?.total ?? results.performers?.length ?? 0,
-    studios: results.pagination?.studios?.total ?? results.studios?.length ?? 0,
-    tags: results.pagination?.tags?.total ?? results.tags?.length ?? 0,
-  };
-}
-
-export function getSearchTotalResults(totals: SearchResultTotals): number {
-  return totals.scenes + totals.performers + totals.studios + totals.tags;
 }
 
 export function getSearchResultLabel(result: SearchResult): string {

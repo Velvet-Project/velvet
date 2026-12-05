@@ -4,6 +4,7 @@ import {
   type CatalogDiscoveryPage,
   type CatalogDiscoveryResult,
   type CatalogStatistics,
+  type ContentCategory,
   type DiscoveryKind,
   type SearchCatalogData,
 } from './generated';
@@ -20,9 +21,16 @@ export interface CatalogDiscoveryRequest {
   kinds?: DiscoveryKind[];
   parentId?: string;
   includeDescendants?: boolean;
-  sort?: 'name' | 'created_at' | 'updated_at';
+  sort?: 'name' | 'created_at' | 'updated_at' | 'relevance';
   direction?: 'asc' | 'desc';
   cursor?: string | null;
+  /** At most this many of each kind (a typeahead); the answer has no next page. */
+  perKindLimit?: number;
+  category?: ContentCategory;
+  excludeSceneId?: string[];
+  excludePerformerId?: string[];
+  excludeStudioId?: string[];
+  excludeTagId?: string[];
 }
 
 export const searchVelvetCatalog = (
@@ -45,6 +53,14 @@ export const searchVelvetCatalog = (
         ...(input.sort ? { sort: input.sort } : {}),
         ...(input.direction ? { direction: input.direction } : {}),
         ...(input.cursor ? { cursor: input.cursor } : {}),
+        ...(input.perKindLimit ? { perKindLimit: input.perKindLimit } : {}),
+        ...(input.category ? { category: input.category } : {}),
+        ...(input.excludeSceneId?.length ? { excludeSceneId: input.excludeSceneId } : {}),
+        ...(input.excludePerformerId?.length
+          ? { excludePerformerId: input.excludePerformerId }
+          : {}),
+        ...(input.excludeStudioId?.length ? { excludeStudioId: input.excludeStudioId } : {}),
+        ...(input.excludeTagId?.length ? { excludeTagId: input.excludeTagId } : {}),
       } satisfies SearchCatalogData['query'],
       signal: compatibleVelvetSignal(signal),
       throwOnError: true,

@@ -1,4 +1,5 @@
 import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TanStackRouterTestProvider } from '../../test/TanStackRouterTestProvider';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,9 +54,11 @@ const setViewport = (width: number) => {
 
 const renderLayout = () =>
   render(
-    <TanStackRouterTestProvider layout={<Layout />}>
-      <div>Home</div>
-    </TanStackRouterTestProvider>
+    <QueryClientProvider client={new QueryClient()}>
+      <TanStackRouterTestProvider layout={<Layout />}>
+        <div>Home</div>
+      </TanStackRouterTestProvider>
+    </QueryClientProvider>
   );
 
 describe('Layout global search owner', () => {

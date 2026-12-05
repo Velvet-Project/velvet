@@ -19,7 +19,6 @@ export { MODULE_REGISTRY, isModuleEnabled, getModuleRecord } from './registry';
 export * as browse from './browse/sceneBrowseRouteState';
 export * as help from './help';
 export * as search from './search/searchSession';
-export * as searchExperience from './search/searchExperience';
 export * as searchRoute from './search/searchRoute';
 export * as jellyfin from './jellyfin';
 export * as webxr from './webxr';

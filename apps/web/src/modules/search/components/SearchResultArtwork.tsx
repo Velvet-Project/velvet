@@ -17,7 +17,7 @@ export default function SearchResultArtwork({
   className,
 }: {
   id: string;
-  kind: 'scene' | 'performer' | 'studio';
+  kind: 'scene' | 'performer' | 'studio' | 'tag' | 'group';
   src?: string | null;
   /** The server answered this hit's card: no src means no artwork, never a detail read. */
   resolved?: boolean;

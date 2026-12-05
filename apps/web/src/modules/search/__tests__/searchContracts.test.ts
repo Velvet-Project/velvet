@@ -4,8 +4,6 @@ import {
   getSearchBrowseNavigationIntent,
   getSearchNavigationIntent,
   getSearchResultLabel,
-  getSearchResultTotals,
-  getSearchTotalResults,
   normalizeSearchResult,
 } from '../searchContracts';
 
@@ -115,28 +113,5 @@ describe('searchContracts', () => {
       to: '/categories',
       search: { q: 'space opera' },
     });
-  });
-
-  it('uses server pagination totals before visible result lengths', () => {
-    const totals = getSearchResultTotals({
-      scenes: [{ id: 'scene-1' }],
-      performers: [{ id: 'performer-1' }],
-      studios: [],
-      tags: [{ id: 'tag-1' }],
-      pagination: {
-        scenes: { total: 40, page: 1, limit: 20 },
-        performers: { total: 7, page: 1, limit: 20 },
-        studios: { total: 3, page: 1, limit: 20 },
-        tags: { total: 11, page: 1, limit: 20 },
-      },
-    });
-
-    expect(totals).toEqual({
-      scenes: 40,
-      performers: 7,
-      studios: 3,
-      tags: 11,
-    });
-    expect(getSearchTotalResults(totals)).toBe(61);
   });
 });
