@@ -24,6 +24,14 @@ vi.mock('../searchClient', async (importOriginal) => ({
 vi.mock('../../../app/context/SettingsProvider', () => ({
   useSettings: () => settings,
 }));
+const libraries = vi.hoisted(() => ({ list: [{ id: 'library-a' }] }));
+vi.mock('../../../platform/velvet/librarySelection', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../platform/velvet/librarySelection')>()),
+  librariesQueryOptions: () => ({
+    queryKey: ['velvet', 'libraries'],
+    queryFn: async () => libraries.list,
+  }),
+}));
 
 const DEBOUNCE_MS = 20;
 
@@ -46,10 +54,13 @@ const renderSuggestions = (initialQuery: string) => {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(
-    ({ query }: { query: string }) => useSearchSuggestions(query, { debounceMs: DEBOUNCE_MS }),
-    { wrapper, initialProps: { query: initialQuery } }
-  );
+  return {
+    client,
+    ...renderHook(
+      ({ query }: { query: string }) => useSearchSuggestions(query, { debounceMs: DEBOUNCE_MS }),
+      { wrapper, initialProps: { query: initialQuery } }
+    ),
+  };
 };
 
 const topName = (state: { suggestions: SearchSuggestionsResponse | null }) =>
@@ -60,6 +71,7 @@ describe('useSearchSuggestions', () => {
 
   beforeEach(() => {
     deferred = [];
+    libraries.list = [{ id: 'library-a' }];
     settings.contentCategory = 'all';
     settings.excludedEntities.performers = [];
     fetchSearchSuggestions.mockReset();
@@ -154,6 +166,7 @@ describe('useSearchSuggestions', () => {
     expect(fetchSearchSuggestions).toHaveBeenCalledWith('noir', {
       signal: expect.any(AbortSignal),
       scope: { category: 'gay', excludePerformerId: ['performer-x'] },
+      libraryId: 'library-a',
     });
     // The same text under another category is another request, not the cached answer.
     settings.contentCategory = 'straight';
@@ -162,8 +175,30 @@ describe('useSearchSuggestions', () => {
       expect(fetchSearchSuggestions).toHaveBeenLastCalledWith('noir', {
         signal: expect.any(AbortSignal),
         scope: { category: 'straight', excludePerformerId: ['performer-x'] },
+        libraryId: 'library-a',
       })
     );
     expect(fetchSearchSuggestions).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again when the default library changes', async () => {
+    const { client, result } = renderSuggestions('noir');
+    await settle('noir');
+    await waitFor(() => expect(topName(result.current)).toBe('noir'));
+    const calls = fetchSearchSuggestions.mock.calls.length;
+    expect(fetchSearchSuggestions).toHaveBeenLastCalledWith(
+      'noir',
+      expect.objectContaining({ libraryId: 'library-a' })
+    );
+    // The same text in another default library is another request, not the cached answer.
+    libraries.list = [{ id: 'library-b' }];
+    await act(async () => client.invalidateQueries({ queryKey: ['velvet', 'libraries'] }));
+    await waitFor(() =>
+      expect(fetchSearchSuggestions).toHaveBeenLastCalledWith(
+        'noir',
+        expect.objectContaining({ libraryId: 'library-b' })
+      )
+    );
+    expect(fetchSearchSuggestions.mock.calls.length).toBe(calls + 1);
   });
 });

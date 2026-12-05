@@ -25,6 +25,14 @@ vi.mock('../../modules/search/searchClient', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../modules/search/searchClient')>()),
   fetchSearchSuggestions,
 }));
+// Suggestions come from the default library.
+vi.mock('../../platform/velvet/librarySelection', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../platform/velvet/librarySelection')>()),
+  librariesQueryOptions: () => ({
+    queryKey: ['velvet', 'libraries'],
+    queryFn: async () => [{ id: 'library-1' }],
+  }),
+}));
 vi.mock('../../platform/velvet/serverName', () => ({
   useServerDisplayName: (brandName: string) => brandName,
 }));

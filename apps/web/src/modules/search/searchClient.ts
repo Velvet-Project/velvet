@@ -88,16 +88,19 @@ export async function fetchSearchSuggestions(
   {
     signal,
     scope,
+    libraryId: knownLibraryId,
   }: {
     signal?: AbortSignal;
     scope?: SearchScope;
+    /** The default library when the caller knows it, so its cache key names the library searched. */
+    libraryId?: string;
   } = {}
 ): Promise<SearchSuggestionsResponse> {
   if (query.trim().length < 2) {
     return EMPTY_SEARCH_SUGGESTIONS;
   }
 
-  const libraryId = await getDefaultVelvetLibraryId(signal);
+  const libraryId = knownLibraryId || (await getDefaultVelvetLibraryId(signal));
   const page = await searchVelvetCatalog(
     libraryId,
     {

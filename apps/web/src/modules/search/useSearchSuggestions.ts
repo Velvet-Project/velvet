@@ -5,6 +5,7 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { startJourney } from '../../platform/performance/journeys';
 import { useCompleteJourneyWhen } from '../../platform/performance/useJourney';
 import { queryKeys } from '../../platform/query/keys';
+import { librariesQueryOptions, resolveLibraryId } from '../../platform/velvet/librarySelection';
 import { fetchSearchSuggestions, type SearchSuggestionsResponse } from './searchClient';
 import { useSearchScope } from './searchScope';
 
@@ -33,19 +34,27 @@ export function useSearchSuggestions(
   { minLength = 2, debounceMs = SEARCH_SUGGESTION_DEBOUNCE_MS }: UseSearchSuggestionsOptions = {}
 ): SearchSuggestionsState {
   const scope = useSearchScope();
+  // Suggestions come from the default library, so a change of library is a new query. They wait
+  // for the library list (usually cached already); a failed list leaves the lookup to the request.
+  const libraries = useQuery(librariesQueryOptions());
+  const libraryId = resolveLibraryId(libraries.data);
   const typed = query.trim();
   const active = typed.length >= minLength;
   // Clearing settles at once, so a new search never starts from an old query.
   const debounced = useDebouncedValue(active ? typed : '', active ? debounceMs : 0);
-  const enabled = active && debounced.length >= minLength;
+  const enabled = active && debounced.length >= minLength && !libraries.isPending;
   // What this search session last showed; only that may stay up while a newer query loads.
   const shown = useRef<SearchSuggestionsResponse | null>(null);
   const result = useQuery({
-    queryKey: queryKeys.searchSuggestions(debounced, scope),
+    queryKey: queryKeys.searchSuggestions(debounced, scope, libraryId),
     queryFn: ({ signal }) => {
       // A server request is the search intent; it completes once its results render.
       startJourney('search_results');
-      return fetchSearchSuggestions(debounced, { signal, scope });
+      return fetchSearchSuggestions(debounced, {
+        signal,
+        scope,
+        libraryId: libraryId || undefined,
+      });
     },
     enabled,
     placeholderData: (previous) => (previous && previous === shown.current ? previous : undefined),
@@ -56,7 +65,7 @@ export function useSearchSuggestions(
   useEffect(() => {
     shown.current = suggestions;
   }, [suggestions]);
-  const settled = debounced === typed && !result.isFetching;
+  const settled = debounced === typed && !libraries.isPending && !result.isFetching;
   useCompleteJourneyWhen('search_results', suggestions !== null && settled, suggestions);
 
   return {
