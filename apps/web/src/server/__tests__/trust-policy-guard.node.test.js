@@ -405,7 +405,8 @@ describe('the gateway trust policy guard', () => {
         .map((rule) => `${file}: ${rule}`);
     });
     expect(violations).toEqual([]);
-  });
+    // Resolves every source file in one program: seconds of CPU, slower on a busy runner.
+  }, 30_000);
 
   it('still sees what the allowed files do', () => {
     expect(scanFile('src/server/client-address.js')).toEqual(['forwarded-header', 'trust-proxy']);
