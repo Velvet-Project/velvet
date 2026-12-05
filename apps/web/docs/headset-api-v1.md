@@ -81,6 +81,11 @@ Errors are `{"error": "<code>"}`.
 
 `cursor_expired` (409) restarts a list.
 
+Handoff routes pass Core's 409, 422 and 429 refusals through with Core's code (`refused` if it
+has none) and any `Retry-After`. Core sends 409 `external_media_unsupported` (the media needs
+conversion), 409 `external_player_unsupported` and 429 `external_playback_limit` (stop a
+handoff first).
+
 ## Paging
 
 Lists show up to 24 per page; a short page may still carry `nextCursor`. `nextCursor` is
