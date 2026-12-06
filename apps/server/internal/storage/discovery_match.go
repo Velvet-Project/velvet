@@ -86,7 +86,7 @@ func (database *Database) discoveryMatchFor(ctx context.Context, params SearchCa
 		}
 		if pending {
 			// A search reads its own writes; a bulk import's queue is left to the background refresh.
-			if _, err := database.RefreshSearchDocuments(ctx, searchReadDrainBatches); err != nil {
+			if err := database.drainQueuedSearchDocuments(ctx); err != nil {
 				return discoveryMatch{}, err
 			}
 		}

@@ -73,6 +73,8 @@ type Database struct {
 	// (prepareSearchMatching); searchTrigramLogged once the reason it is not has been logged.
 	searchTrigram       atomic.Bool
 	searchTrigramLogged atomic.Bool
+	// searchDrainWaitLogged is when a search last logged that it stopped waiting on a refresh (Unix ns).
+	searchDrainWaitLogged atomic.Int64
 	// stopSearchMatching cancels the background preparation; searchMatchingPrepared closes when it ends.
 	stopSearchMatching     context.CancelFunc
 	searchMatchingPrepared chan struct{}

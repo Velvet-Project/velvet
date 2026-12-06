@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -165,6 +166,13 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 				return DiscoveryPage{}, ErrCatalogEntityNotFound
 			}
 			return DiscoveryPage{}, fmt.Errorf("validate catalog discovery hierarchy root: %w", err)
+		}
+	}
+	// The scene description filter reads the search documents; a contains query drains as it folds.
+	if params.DescriptionState != "any" && (params.QueryMode != "contains" || params.Query == "") &&
+		slices.Contains(params.Kinds, DiscoveryScene) {
+		if err := database.drainSearchDocumentsForRead(ctx); err != nil {
+			return DiscoveryPage{}, err
 		}
 	}
 	match, err := database.discoveryMatchFor(ctx, params, relevance)

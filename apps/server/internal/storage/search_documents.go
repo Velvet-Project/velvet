@@ -851,13 +851,23 @@ const searchDirtyBatch = 2000
 // is drained whole; a bulk import's is left to the background refresh.
 const searchReadDrainBatches = 2
 
+// searchReadDrainLockTimeout bounds each lock wait of a search's drain (its first batch): past it the search reads the
+// documents as they are rather than wait on a long batch.
+const searchReadDrainLockTimeout = "3s"
+
 // RefreshSearchDocuments refreshes the queued entities, then the queued scenes (which an entity's
 // new name queues), in batches of their own transactions, up to maxBatches. It reports how many
-// queued rows it took.
+// queued rows it took. It leaves the queues to a drainer already running.
 func (database *Database) RefreshSearchDocuments(ctx context.Context, maxBatches int) (int64, error) {
+	return database.refreshSearchDocuments(ctx, maxBatches, false)
+}
+
+// refreshSearchDocuments drains up to maxBatches. With wait the first batch waits for a drainer
+// already running; the later ones, like the background refresh, leave the queues to it.
+func (database *Database) refreshSearchDocuments(ctx context.Context, maxBatches int, wait bool) (int64, error) {
 	var total int64
-	for range maxBatches {
-		taken, err := database.refreshSearchBatch(ctx)
+	for batch := range maxBatches {
+		taken, err := database.refreshSearchBatch(ctx, wait && batch == 0)
 		total += taken
 		if err != nil || taken == 0 {
 			return total, err
@@ -876,22 +886,50 @@ func (database *Database) drainSearchDocumentsForRead(ctx context.Context) error
 	if !pending {
 		return nil
 	}
-	_, err := database.RefreshSearchDocuments(ctx, searchReadDrainBatches)
+	return database.drainQueuedSearchDocuments(ctx)
+}
+
+// drainQueuedSearchDocuments drains up to searchReadDrainBatches for a search. It first waits for a
+// drainer already running instead of skipping: that batch may have begun before the search's write
+// committed, so the search drains what it left.
+func (database *Database) drainQueuedSearchDocuments(ctx context.Context) error {
+	_, err := database.refreshSearchDocuments(ctx, searchReadDrainBatches, true)
+	if lockNotAvailable(err) {
+		// A lock wait that ran out leaves the rest to the background refresh; the search reads the
+		// documents as they are. A bulk import times out many searches, so this logs once a minute.
+		now := time.Now().UnixNano()
+		if last := database.searchDrainWaitLogged.Load(); now-last >= int64(time.Minute) &&
+			database.searchDrainWaitLogged.CompareAndSwap(last, now) {
+			slog.Warn("searches read their documents before a long search document refresh finished", "error", err)
+		}
+		return nil
+	}
 	return err
 }
 
-func (database *Database) refreshSearchBatch(ctx context.Context) (int64, error) {
+// refreshSearchBatch refreshes one batch of the queues. With wait it waits for the drainer lock, up
+// to searchReadDrainLockTimeout for each lock in the batch; without, it takes nothing when another drainer runs.
+func (database *Database) refreshSearchBatch(ctx context.Context, wait bool) (int64, error) {
 	tx, err := database.sql.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, fmt.Errorf("begin search document refresh: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	var locked bool
-	if err := tx.QueryRowContext(ctx, `SELECT pg_try_advisory_xact_lock($1)`, searchDirtyLockKey).Scan(&locked); err != nil {
-		return 0, fmt.Errorf("lock search document refresh: %w", err)
-	}
-	if !locked {
-		return 0, nil
+	if wait {
+		if _, err := tx.ExecContext(ctx, `SET LOCAL lock_timeout = '`+searchReadDrainLockTimeout+`'`); err != nil {
+			return 0, fmt.Errorf("bound search document refresh lock wait: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1)`, searchDirtyLockKey); err != nil {
+			return 0, fmt.Errorf("lock search document refresh: %w", err)
+		}
+	} else {
+		var locked bool
+		if err := tx.QueryRowContext(ctx, `SELECT pg_try_advisory_xact_lock($1)`, searchDirtyLockKey).Scan(&locked); err != nil {
+			return 0, fmt.Errorf("lock search document refresh: %w", err)
+		}
+		if !locked {
+			return 0, nil
+		}
 	}
 	var entities, scenes int64
 	if err := tx.QueryRowContext(ctx, `WITH batch AS (DELETE FROM entity_search_dirty WHERE ctid IN
