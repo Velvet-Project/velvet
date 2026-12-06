@@ -217,7 +217,7 @@ func TestPoolAcceptanceRejectionEncodersCapacityAndRecovery(t *testing.T) {
 
 	// 5. Rejections: protocol, not ready, runtime mismatch.
 	for desc, mutate := range map[string]func(*CapabilitiesResponse){
-		"bad protocol":               func(c *CapabilitiesResponse) { c.Protocol = ProtocolVersion + 1 },
+		"bad protocol":               func(c *CapabilitiesResponse) { c.Protocol = audioStreamProtocol + 1 },
 		"not ready":                  func(c *CapabilitiesResponse) { c.Ready = false },
 		"runtime mismatch":           func(c *CapabilitiesResponse) { c.Runtime.Version = "n7.0.0" },
 		"max jobs above cap":         func(c *CapabilitiesResponse) { c.MaxJobs = 65 },

@@ -4,7 +4,8 @@ Velvet Server can offload playback video transcodes to one or more stateless GPU
 running on separate hosts on the same LAN. When no workers are configured, Velvet runs unchanged on
 the server host.
 
-Workers speak protocol 2. The server refuses workers that report a different protocol version and
+Workers speak protocol 2. The server also accepts protocol 3, which some unreleased development
+builds report, and treats it as protocol 2 with `audioStream`. It refuses any other version and
 logs both versions. Newer workers also report `features`. The server sends a job that needs a
 feature only to workers that report it, so workers and the server can be upgraded at different
 times. An older worker keeps every job it ran before.

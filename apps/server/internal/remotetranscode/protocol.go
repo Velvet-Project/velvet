@@ -17,6 +17,9 @@ const (
 	// ProtocolVersion is the capabilities and job wire protocol version.
 	// Additions a worker may lack are features, not versions.
 	ProtocolVersion = 2
+	// audioStreamProtocol is an unreleased version that reports no features but maps any audio
+	// stream; it is accepted as ProtocolVersion with FeatureAudioStream.
+	audioStreamProtocol = 3
 
 	// Request and frame bounds.
 	MaxJobRequestBytes  = 1 << 20 // 1 MiB
