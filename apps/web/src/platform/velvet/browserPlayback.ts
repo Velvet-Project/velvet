@@ -469,6 +469,37 @@ const mseAnswer = (contentType: string): boolean | undefined => {
   return undefined;
 };
 
+// Surround audio the server copies when listed: its codec name and the MP4 codec string browsers answer for.
+const SURROUND_AUDIO: ReadonlyArray<readonly [string, string]> = [
+  ['ac3', 'ac-3'],
+  ['eac3', 'ec-3'],
+];
+
+/**
+ * Audio codecs this browser plays as copied: AAC always, Opus, and AC-3 or
+ * E-AC-3 when the element (direct files and native HLS) and, where it exists,
+ * MSE (hls.js) both play them. Elsewhere they convert to AAC.
+ */
+export const browserAudioCodecs = (): string[] => {
+  const audioCodecs = ['aac'];
+  if (supportsCodec('video/webm; codecs="opus"')) audioCodecs.push('opus');
+  const mediaSource = mediaSourceType();
+  // MSE that cannot answer may still carry the stream, so it is a no.
+  const mseSays = (contentType: string): boolean => {
+    if (typeof mediaSource?.isTypeSupported !== 'function') return true;
+    try {
+      return mediaSource.isTypeSupported(contentType);
+    } catch {
+      return false;
+    }
+  };
+  for (const [name, codec] of SURROUND_AUDIO) {
+    const contentType = `audio/mp4; codecs="${codec}"`;
+    if (supportsCodec(contentType) && mseSays(contentType)) audioCodecs.push(name);
+  }
+  return audioCodecs;
+};
+
 const decodingCapabilities = (): MediaCapabilities | undefined => {
   const capabilities = typeof navigator === 'undefined' ? undefined : navigator.mediaCapabilities;
   return capabilities && typeof capabilities.decodingInfo === 'function' ? capabilities : undefined;
@@ -700,8 +731,7 @@ export const browserPlaybackRequest = (
 ): PlaybackPlanRequest => {
   const maxHevcLevel = browserHevcLevel();
   const videoCodecs = baseVideoCodecs(maxHevcLevel);
-  const audioCodecs = ['aac'];
-  if (supportsCodec('video/webm; codecs="opus"')) audioCodecs.push('opus');
+  const audioCodecs = browserAudioCodecs();
   const { source, probe, startPositionMs } = options;
   const vrViewer = source ? usesVRViewer(source.presentation) : false;
   // Only a VR-viewer source needs the WebGL limit; null is unknown.

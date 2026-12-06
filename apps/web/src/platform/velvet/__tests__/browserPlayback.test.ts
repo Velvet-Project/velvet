@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { browserPlaybackRequest } from '../browserPlayback';
+import { browserAudioCodecs, browserPlaybackRequest } from '../browserPlayback';
 
 describe('browserPlaybackRequest', () => {
   it('advertises WebVTT caption rendering through the canonical plan contract', () => {
@@ -44,4 +44,56 @@ describe('browser decoder canvas', () => {
       expect(request).toMatchObject({ editionId: 'edition', presentationId: 'presentation', renditionId: 'rendition' });
     }
   );
+});
+
+describe('browser audio codecs', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  // The element answers for direct files and native HLS; MSE answers for hls.js.
+  const stub = (element: string[], mse?: string[]) => {
+    vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockImplementation((type) =>
+      element.some((codec) => type.includes(`"${codec}"`)) ? 'probably' : ''
+    );
+    vi.stubGlobal('ManagedMediaSource', undefined);
+    vi.stubGlobal(
+      'MediaSource',
+      mse === undefined
+        ? undefined
+        : { isTypeSupported: (type: string) => mse.some((codec) => type.includes(`"${codec}"`)) }
+    );
+  };
+
+  it('lists AC-3 and E-AC-3 where the element and MSE both play them', () => {
+    stub(['ac-3', 'ec-3'], ['ac-3', 'ec-3']);
+    expect(browserAudioCodecs()).toEqual(['aac', 'ac3', 'eac3']);
+    expect(browserPlaybackRequest().capabilities.audioCodecs).toEqual(['aac', 'ac3', 'eac3']);
+  });
+
+  it('lists them from the element alone without MSE (native HLS)', () => {
+    stub(['opus', 'ec-3']);
+    expect(browserAudioCodecs()).toEqual(['aac', 'opus', 'eac3']);
+  });
+
+  it('leaves out a codec MSE refuses, since hls.js would play it', () => {
+    stub(['ac-3', 'ec-3'], ['ac-3']);
+    expect(browserAudioCodecs()).toEqual(['aac', 'ac3']);
+  });
+
+  it('leaves them out where MSE cannot answer', () => {
+    stub(['ac-3', 'ec-3']);
+    vi.stubGlobal('MediaSource', {
+      isTypeSupported: () => {
+        throw new Error('unsupported');
+      },
+    });
+    expect(browserAudioCodecs()).toEqual(['aac']);
+  });
+
+  it('leaves them out where the element cannot play them', () => {
+    stub(['opus'], ['ac-3', 'ec-3']);
+    expect(browserAudioCodecs()).toEqual(['aac', 'opus']);
+  });
 });
