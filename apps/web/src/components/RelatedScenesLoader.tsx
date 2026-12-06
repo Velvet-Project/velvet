@@ -18,9 +18,16 @@ function RelatedScenesLoader(props: RelatedProps) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     // One load at a time: Try again starts the next only after this one failed.
-    if (!module && !failed) {
-      loadRelatedSceneRecommendations().then(setModule, () => setFailed(true));
-    }
+    if (module || failed) return;
+    // Code that arrives after unmount stays in the chunk cache; it must not update this one.
+    let active = true;
+    loadRelatedSceneRecommendations().then(
+      (loaded) => active && setModule(loaded),
+      () => active && setFailed(true)
+    );
+    return () => {
+      active = false;
+    };
   }, [module, failed]);
 
   if (module) return <module.default {...props} />;

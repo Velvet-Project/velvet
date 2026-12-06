@@ -79,8 +79,18 @@ describe('RelatedScenesLoader', () => {
     const { unmount } = render(<RelatedScenesLoader {...props} />);
     unmount();
 
+    // A state update reads window.event, which throws once a test's DOM is torn down. React's
+    // scheduler reads it too, so count only the reads a state update makes.
+    let updates = 0;
+    const event = vi.spyOn(window, 'event', 'get').mockImplementation(() => {
+      if (new Error().stack?.includes('dispatchSetState')) updates += 1;
+      return undefined;
+    });
     await act(async () => chunk.release());
     await waitFor(() => expect(chunk.loads).toBe(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    event.mockRestore();
+    expect(updates).toBe(0);
     expect(screen.queryByTestId('related-scenes')).toBeNull();
     expect(errors).not.toHaveBeenCalled();
 
