@@ -12,3 +12,19 @@ vulnerabilities:
       package is in the image only as a dependency of libllvm19, which mesa-va-drivers needs for
       AMD VAAPI; Mesa uses LLVM to compile GPU shaders and never parses XML with it, and Velvet
       passes no XML to it. Remove this entry once Debian ships a fixed libxml2.
+  - id: CVE-2026-107494
+    expired_at: 2027-01-03
+    statement: >-
+      OpenSSL QUIC denial of service in Debian's libssl3t64 3.5.9, fixed in 3.5.10-1~deb13u1. The
+      package comes from the distroless runtime under velvet-base, whose newest digest has not picked
+      up the fix yet. Nothing in the image uses Debian's libssl: FFmpeg links its own pinned OpenSSL
+      statically, and the server is a static Go binary, so no QUIC code is reachable. Remove this
+      entry once a rebuilt base ships libssl 3.5.10.
+  - id: CVE-2026-124709
+    expired_at: 2027-01-03
+    statement: >-
+      OpenSSL QUIC denial of service in Debian's libssl3t64 3.5.9, fixed in 3.5.10-1~deb13u1. The
+      package comes from the distroless runtime under velvet-base, whose newest digest has not picked
+      up the fix yet. Nothing in the image uses Debian's libssl: FFmpeg links its own pinned OpenSSL
+      statically, and the server is a static Go binary, so no QUIC code is reachable. Remove this
+      entry once a rebuilt base ships libssl 3.5.10.
