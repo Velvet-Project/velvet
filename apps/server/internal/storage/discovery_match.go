@@ -415,9 +415,15 @@ func discoveryUnion(params SearchCatalogParams, match discoveryMatch) (string, [
 		return source + ` AND ` + condition, append(values, conditionArgs...)
 	}
 
-	// Scenes.
+	// Scenes. A scene's resolved description is its search document's details.
 	sceneColumns := `'scene' AS kind,scene.id,scene.title,'' AS subtitle,scene.created_at,scene.updated_at,
-		LOWER(scene.title) AS sort_name,false AS description_present`
+		LOWER(scene.title) AS sort_name,`
+	sceneDescribed := `EXISTS (SELECT 1 FROM scene_search_documents described WHERE described.scene_id=scene.id
+		AND described.details<>'') AS description_present`
+	if params.DescriptionState == "any" {
+		// Only the description filter reads the column.
+		sceneDescribed = `false AS description_present`
+	}
 	sceneFilter, sceneFilterArgs := sceneFilterSQL(params, "scene")
 	sceneMerged := ` AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)`
 	if match.folded {
@@ -428,14 +434,16 @@ func discoveryUnion(params SearchCatalogParams, match discoveryMatch) (string, [
 		}
 		score, scoreArgs := match.scoreSQL(fields)
 		condition, conditionArgs := match.wordsSQL("document.document", descriptions)
-		add(DiscoveryScene, sceneColumns, score, scoreArgs, `FROM scene_search_documents document
+		add(DiscoveryScene, sceneColumns+`document.details<>'' AS description_present`, score, scoreArgs,
+			`FROM scene_search_documents document
 			JOIN scenes scene ON scene.id=document.scene_id WHERE document.library_id=? AND scene.library_id=?`+
-			sceneMerged+` AND `+condition+sceneFilter,
+				sceneMerged+` AND `+condition+sceneFilter,
 			append(append([]any{library, library}, conditionArgs...), sceneFilterArgs...)...)
 	} else {
 		score, scoreArgs := match.titleScoreSQL("scene.title")
 		source, values := like(`FROM scenes scene WHERE scene.library_id=?`+sceneMerged, []any{library}, "scene.title")
-		add(DiscoveryScene, sceneColumns, score, scoreArgs, source+sceneFilter, append(values, sceneFilterArgs...)...)
+		add(DiscoveryScene, sceneColumns+sceneDescribed, score, scoreArgs, source+sceneFilter,
+			append(values, sceneFilterArgs...)...)
 	}
 
 	// Images and galleries match their title, description and identity key as written.

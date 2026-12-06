@@ -623,3 +623,31 @@ func TestCatalogSearchForgetsADeletedDescriptionClaim(t *testing.T) {
 		t.Fatalf("a deleted claim still matches: %v", got)
 	}
 }
+
+// The description filter reads a scene's resolved description, with and without a query: present keeps
+// the described scenes and missing the others.
+func TestCatalogSearchFiltersScenesByDescription(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	fixture.scene("described", "Harbor walk")
+	fixture.scene("emptied", "Harbor night")
+	fixture.scene("plain", "Harbor day")
+	fixture.describe("described", "Two friends walk along the water.")
+	fixture.describe("emptied", "")
+	if _, err := fixture.database.RefreshSearchDocuments(fixture.ctx, 10); err != nil {
+		t.Fatal(err)
+	}
+	for _, query := range []string{"", "harbor"} {
+		if got := fixture.search(SearchCatalogParams{Query: query, DescriptionState: "present"}); !slices.Equal(got, []string{"described"}) {
+			t.Errorf("query %q, present: %v", query, got)
+		}
+		got := fixture.search(SearchCatalogParams{Query: query, DescriptionState: "missing"})
+		slices.Sort(got)
+		if !slices.Equal(got, []string{"emptied", "plain"}) {
+			t.Errorf("query %q, missing: %v", query, got)
+		}
+		if got := fixture.search(SearchCatalogParams{Query: query}); len(got) != 3 {
+			t.Errorf("query %q, any: %v", query, got)
+		}
+	}
+}
