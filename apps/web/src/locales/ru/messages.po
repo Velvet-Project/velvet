@@ -6261,7 +6261,7 @@ msgstr "Загрузка..."
 #: src/components/PerformerRecommendations.tsx:79
 #: src/components/PrivateRoute.tsx:44
 #: src/components/RelatedSceneRecommendations.tsx:46
-#: src/components/RelatedScenesLoader.tsx:40
+#: src/components/RelatedScenesLoader.tsx:47
 #: src/components/VirtualSceneGrid.tsx:291
 #: src/components/VirtualSceneGrid.tsx:315
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:122
@@ -9006,7 +9006,7 @@ msgstr "Не удалось загрузить или сохранить реш�
 
 #: src/components/PerformerRecommendations.tsx:85
 #: src/components/RelatedSceneRecommendations.tsx:49
-#: src/components/RelatedScenesLoader.tsx:32
+#: src/components/RelatedScenesLoader.tsx:39
 msgid "Recommendations could not be loaded."
 msgstr "Не удалось загрузить рекомендации."
 
@@ -9173,8 +9173,8 @@ msgstr "Связанные маркеры"
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:313
 #: src/components/RelatedSceneRecommendations.tsx:42
 #: src/components/RelatedSceneRecommendations.tsx:43
-#: src/components/RelatedScenesLoader.tsx:28
-#: src/components/RelatedScenesLoader.tsx:29
+#: src/components/RelatedScenesLoader.tsx:35
+#: src/components/RelatedScenesLoader.tsx:36
 msgid "Related scenes"
 msgstr "Связанные сцены"
 
@@ -12498,7 +12498,7 @@ msgstr "Попробуйте другой запрос."
 #: src/components/PerformerGalleryPulls.tsx:129
 #: src/components/PerformerRecommendations.tsx:90
 #: src/components/RelatedSceneRecommendations.tsx:54
-#: src/components/RelatedScenesLoader.tsx:37
+#: src/components/RelatedScenesLoader.tsx:44
 #: src/components/SceneArtworkPicker.tsx:69
 #: src/components/SceneLinkReviews.tsx:103
 #: src/components/SceneLinkReviews.tsx:225
