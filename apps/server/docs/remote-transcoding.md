@@ -4,9 +4,10 @@ Velvet Server can offload playback video transcodes to one or more stateless GPU
 running on separate hosts on the same LAN. When no workers are configured, Velvet runs unchanged on
 the server host.
 
-When upgrading to worker protocol 3, update and restart Velvet Server and every transcode worker
-with the same release. The server refuses workers that report a different protocol version and
-logs both versions.
+Workers speak protocol 2. The server refuses workers that report a different protocol version and
+logs both versions. Newer workers also report `features`. The server sends a job that needs a
+feature only to workers that report it, so workers and the server can be upgraded at different
+times. An older worker keeps every job it ran before.
 
 ## What runs remotely and what stays on the server
 
@@ -203,6 +204,9 @@ The worker also honors `VELVET_FFMPEG_PATH`, `VELVET_FFPROBE_PATH`, `VELVET_HARD
   (maximum 64 jobs), or whose FFmpeg version or build configuration
   does not match the server's identified FFmpeg runtime (and logs the reason). Once the worker
   finishes probing or is upgraded, the next 30-second poll accepts it automatically.
+- **Missing feature:** a job that maps an audio stream other than the first (`audioStream`) goes
+  only to a worker that reports the feature. Without a free one, it runs on the server, as when no
+  worker is available. Older workers report no features and still run first-stream jobs.
 - **Worker at capacity:** playback reserves a slot at job launch. On a busy response (503), it
   tries one eligible alternate worker. Hardware retries keep the same encoder backend. After a
   canceled or disconnected run, a capabilities poll must confirm the slot is free.
@@ -255,7 +259,7 @@ The worker also honors `VELVET_FFMPEG_PATH`, `VELVET_FFPROBE_PATH`, `VELVET_HARD
 | Endpoint | Direction | Auth | Purpose |
 | --- | --- | --- | --- |
 | `GET /healthz` | local healthcheck | none | Returns `200 ok` while the worker process is serving. |
-| `GET /v1/capabilities` | server → worker | `server-to-worker` + `worker-response` proof | Returns protocol version, worker name, runtime identity, `ready`, `maxJobs`, `activeJobs`, `softwareThreads`, and probed hardware `devices`. |
+| `GET /v1/capabilities` | server → worker | `server-to-worker` + `worker-response` proof | Returns protocol version, worker name, runtime identity, `ready`, `maxJobs`, `activeJobs`, `softwareThreads`, probed hardware `devices`, and `features` (`audioStream`: maps any source audio stream, `0:a:0` to `0:a:63`; omitted by older workers). |
 | `POST /v1/jobs` | server → worker | `server-to-worker` + `worker-response` proof | JSON body `{jobId, arguments, sourceId, timeoutSeconds}` (max 1 MiB). Response is `application/octet-stream` carrying sequential frames. |
 | `GET`/`HEAD /v1/source/<sourceId>` | worker → server | `worker-to-server` + `server-response` proof | Serves the job's single registered source file with `Range` and `If-Range` support. |
 

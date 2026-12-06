@@ -32,6 +32,8 @@ type fakeRemoteRunner struct {
 	softwareWorker    func() (string, int, bool)
 	alternateSoftware func() (string, int, bool)
 	encoders          []generatedassets.Capability
+	// featureless names workers that report no features (older workers).
+	featureless map[string]bool
 }
 
 func (runner *fakeRemoteRunner) Start(ctx context.Context, job remotetranscode.Job) (*hardwarestall.Command, error) {
@@ -51,17 +53,23 @@ func (runner *fakeRemoteRunner) Encoders() []generatedassets.Capability {
 	return runner.encoders
 }
 
-func (runner *fakeRemoteRunner) SoftwareWorker(exclude ...string) (string, int, bool) {
+func (runner *fakeRemoteRunner) SoftwareWorker(need []string, exclude ...string) (string, int, bool) {
+	pick := runner.softwareWorker
 	if len(exclude) > 0 {
-		if runner.alternateSoftware != nil {
-			return runner.alternateSoftware()
-		}
+		pick = runner.alternateSoftware
+	}
+	if pick == nil {
 		return "", 0, false
 	}
-	if runner.softwareWorker == nil {
+	name, threads, ok := pick()
+	if ok && !runner.Supports(name, need...) {
 		return "", 0, false
 	}
-	return runner.softwareWorker()
+	return name, threads, ok
+}
+
+func (runner *fakeRemoteRunner) Supports(worker string, features ...string) bool {
+	return len(features) == 0 || !runner.featureless[worker]
 }
 
 func (runner *fakeRemoteRunner) recorded() []remotetranscode.Job {

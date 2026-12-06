@@ -52,6 +52,9 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 	if job.Dir == "" || job.Source == "" {
 		return nil, errors.New("remote transcode job requires source and output directory")
 	}
+	if need := JobFeatures(job.Arguments); len(need) > 0 && !pool.Supports(job.Worker, need...) {
+		return nil, fmt.Errorf("%w: remote worker %s lacks %v", ErrUnavailable, job.Worker, need)
+	}
 	worker, err := pool.reserveJob(ctx, job.Worker)
 	if err != nil {
 		return nil, err

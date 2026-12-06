@@ -169,29 +169,51 @@ type executorSelection struct {
 	err      error
 }
 
-// conversionExecutor finds the preferred executor for the request.
-func (service *Service) conversionExecutor(ctx context.Context) executorSelection {
+// conversionExecutor finds the preferred executor for the request, on a
+// device whose runner has every feature in need.
+func (service *Service) conversionExecutor(ctx context.Context, need ...string) executorSelection {
 	available, err := service.capabilities.GeneratedAssetCapabilities(ctx)
 	if err != nil {
 		return executorSelection{executor: ExecutorPlan{Preferred: "software", Fallback: "software"}, err: err}
 	}
-	executor, paused := service.playbackExecutor(ctx, available)
+	executor, paused := service.playbackExecutor(ctx, available, need)
 	return executorSelection{executor: executor, paused: paused}
 }
 
 // playbackExecutor prefers a healthy listed device, then a sensed encoder, then software.
 func (service *Service) playbackExecutor(ctx context.Context,
-	capabilities []generatedassets.Capability) (ExecutorPlan, bool) {
+	capabilities []generatedassets.Capability, need []string) (ExecutorPlan, bool) {
 	// Sensed devices include other GPUs of the same vendor when the first is paused.
-	executor, paused := executorPlan(true, capabilities, service.devicePaused)
+	executor, paused := executorPlan(true, service.runnable(capabilities, need), service.devicePaused)
 	if executor.Preferred == "software" {
-		sensed, sensedPaused := executorPlan(true, sensedPlaybackEncoders(ctx, service.capabilities), service.devicePaused)
+		sensed, sensedPaused := executorPlan(true, service.runnable(sensedPlaybackEncoders(ctx, service.capabilities), need),
+			service.devicePaused)
 		paused = paused || sensedPaused
 		if sensed.Preferred != "software" {
 			executor = sensed
 		}
 	}
 	return executor, paused
+}
+
+// runnable drops devices whose runner lacks a feature in need: a remote
+// worker that cannot map a non-default audio stream. Local devices run all.
+func (service *Service) runnable(capabilities []generatedassets.Capability, need []string) []generatedassets.Capability {
+	if len(need) == 0 || service.remoteSupports == nil {
+		return capabilities
+	}
+	kept := make([]generatedassets.Capability, 0, len(capabilities))
+	for _, capability := range capabilities {
+		if service.canRun(capability.RuntimeSelector, need) {
+			kept = append(kept, capability)
+		}
+	}
+	return kept
+}
+
+// canRun reports whether selector's runner has every feature in need.
+func (service *Service) canRun(selector string, need []string) bool {
+	return len(need) == 0 || service.remoteSupports == nil || service.remoteSupports(selector, need)
 }
 
 // holdHEVCProof keeps a selected HEVC conversion within its graph's proof, else replans it as H.264 (tone-mapping Main10).

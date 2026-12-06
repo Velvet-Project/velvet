@@ -85,6 +85,8 @@ type Service struct {
 	main10 main10Failures
 	// transcodeProven reports which GPUs passed their playback transcode probe.
 	transcodeProven func(executor, selector string) bool
+	// remoteSupports reports whether a device's runner has every feature; local devices always do.
+	remoteSupports func(selector string, features []string) bool
 	// softwareVRMaxWidth sets the software VR width for Auto.
 	softwareVRMaxWidth int64
 	// vod plans transcodes and copies for on-demand delivery (vod.go).
@@ -102,6 +104,12 @@ func (service *Service) SetVOD(enabled bool) {
 // planner. Without one, hardware is chosen from the capability list alone.
 func (service *Service) SetHardwareStallBreaker(breaker *hardwarestall.Breaker) {
 	service.stall = breaker
+}
+
+// SetRemoteSupports tells the planner which remote workers have a run's
+// features; without it every device is taken to have them.
+func (service *Service) SetRemoteSupports(supports func(selector string, features []string) bool) {
+	service.remoteSupports = supports
 }
 
 // SetCPUDecodeReady lets a quarantined file keep a GPU encoder whose CPU-decode
@@ -285,7 +293,9 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	if err := validateRequest(sceneID, request); err != nil {
 		return Plan{}, err
 	}
-	conversion := sync.OnceValue(func() executorSelection { return service.conversionExecutor(ctx) })
+	// The executor whose limits shape the plan can run it: a picked audio stream passes over workers that cannot map it.
+	need := requestFeatures(request)
+	conversion := sync.OnceValue(func() executorSelection { return service.conversionExecutor(ctx, need...) })
 	request.hevc = service.hevcOutputFor(request.Capabilities, conversion)
 	request.limits = service.transcodeLimitsFor(request.Capabilities, conversion)
 	graph, err := service.catalog.GetCanonicalSceneGraph(ctx, sceneID)
@@ -336,7 +346,7 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 		if selection.err == nil && selection.executor.Preferred != "software" &&
 			service.devicePaused(selection.executor.Preferred, selection.executor.runtimeSelector) {
 			// A device paused since the limits were read is chosen again before the plan names it.
-			selection = service.conversionExecutor(ctx)
+			selection = service.conversionExecutor(ctx, need...)
 		}
 		executor = selection.executor
 		quarantined := service.stall.FileExcluded(selected.rendition.BlobID)

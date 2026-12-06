@@ -525,6 +525,12 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	playbackPlanner.SetHEVCClass(hevcClass)
 	playbackPlanner.SetHEVCHDRClass(localMain10Class(hevcHDRClass))
 	playbackPlanner.SetTranscodeProven(transcodeProven)
+	if remotePool != nil {
+		playbackPlanner.SetRemoteSupports(func(selector string, features []string) bool {
+			supported, remote := remotePool.SelectorSupports(selector, features...)
+			return supported || !remote
+		})
+	}
 	playbackPlanner.SetSoftwareVRMaxWidth(configuration.PlaybackSoftwareVRMaxWidth)
 	// Segment requests tell the delivery watchdog which viewers wait at the
 	// live edge, so a paused viewer never counts as a stall.

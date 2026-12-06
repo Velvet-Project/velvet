@@ -54,6 +54,19 @@ func (worker *workerEntry) hasCapacity() bool {
 	return worker.state == workerAccepted && worker.activeJobs < worker.caps.MaxJobs
 }
 
+// supports reports whether the accepted worker reported every feature.
+func (worker *workerEntry) supports(features []string) bool {
+	if worker.state != workerAccepted {
+		return false
+	}
+	for _, feature := range features {
+		if !slices.Contains(worker.caps.Features, feature) {
+			return false
+		}
+	}
+	return true
+}
+
 // Pool tracks configured remote transcode workers, polls their capabilities,
 // exposes their eligible playback encoders, and starts remote jobs.
 type Pool struct {
@@ -526,9 +539,10 @@ func (pool *Pool) lookupDevice(executor, selector string) (device DeviceCapabili
 	return DeviceCapability{}, false, true
 }
 
-// SoftwareWorker chooses the accepted, up worker with capacity and the fewest
-// active jobs when remote software encoding is enabled. Start reserves its slot.
-func (pool *Pool) SoftwareWorker(exclude ...string) (worker string, threads int, ok bool) {
+// SoftwareWorker chooses the accepted, up worker with capacity, every feature
+// in need, and the fewest active jobs when remote software encoding is
+// enabled. Start reserves its slot.
+func (pool *Pool) SoftwareWorker(need []string, exclude ...string) (worker string, threads int, ok bool) {
 	if !pool.cfg.Software {
 		return "", 0, false
 	}
@@ -536,7 +550,7 @@ func (pool *Pool) SoftwareWorker(exclude ...string) (worker string, threads int,
 	defer pool.mu.Unlock()
 	var best *workerEntry
 	for _, entry := range pool.order {
-		if !entry.hasCapacity() || slices.Contains(exclude, entry.name) {
+		if !entry.hasCapacity() || !entry.supports(need) || slices.Contains(exclude, entry.name) {
 			continue
 		}
 		if best == nil || entry.activeJobs < best.activeJobs {
@@ -547,6 +561,23 @@ func (pool *Pool) SoftwareWorker(exclude ...string) (worker string, threads int,
 		return "", 0, false
 	}
 	return best.name, max(1, best.caps.SoftwareThreads), true
+}
+
+// Supports reports whether the named worker is accepted and reported every feature.
+func (pool *Pool) Supports(worker string, features ...string) bool {
+	pool.mu.Lock()
+	defer pool.mu.Unlock()
+	entry, ok := pool.byName[worker]
+	return ok && entry.supports(features)
+}
+
+// SelectorSupports reports whether selector's worker supports every feature and whether selector is remote.
+func (pool *Pool) SelectorSupports(selector string, features ...string) (supported, remote bool) {
+	workerName, _, ok := remotedevice.Split(selector)
+	if !ok {
+		return false, false
+	}
+	return pool.Supports(workerName, features...), true
 }
 
 // WorkerDown reports whether the named worker is currently marked down.

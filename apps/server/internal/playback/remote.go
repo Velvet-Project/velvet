@@ -19,8 +19,9 @@ import (
 // every playback transcode local.
 type RemoteRunner interface {
 	Start(ctx context.Context, job remotetranscode.Job) (*hardwarestall.Command, error)
-	SoftwareWorker(exclude ...string) (worker string, threads int, ok bool)
+	SoftwareWorker(need []string, exclude ...string) (worker string, threads int, ok bool)
 	Encoders() []generatedassets.Capability
+	Supports(worker string, features ...string) bool
 }
 
 var _ RemoteRunner = (*remotetranscode.Pool)(nil)
@@ -35,17 +36,38 @@ type remoteRun struct {
 	build    func(start int, selector string, threads int) ([]string, error)
 }
 
+// remoteFeatures are the worker features a run of plan needs: a non-default
+// audio stream needs a worker that maps it.
+func remoteFeatures(plan transcode.Plan) []string {
+	if plan.Audio.Action != transcode.ActionOmit && plan.AudioStreamIndex > 0 {
+		return []string{remotetranscode.FeatureAudioStream}
+	}
+	return nil
+}
+
+// requestFeatures are the worker features a request's conversion may need. A
+// picked stream that a version cannot deliver plays the first, which any
+// worker maps, so this may ask for more than the plan uses, never less.
+func requestFeatures(request Request) []string {
+	if request.AudioStreamIndex > 0 {
+		return []string{remotetranscode.FeatureAudioStream}
+	}
+	return nil
+}
+
 var playbackRemoteOutputs = regexp.MustCompile(`^(media\.m3u8|init\.mp4|segment-[0-9]{6,}\.m4s)$`)
 
 func (service *DeliveryService) retryRemoteRun(ctx context.Context, watch ffmpegWatch, busy error) error {
 	remote := watch.remote
 	var worker, selector string
 	threads := service.softwareThreads()
+	plan := playbackStreamPlan(watch.session)
+	need := remoteFeatures(plan)
 	if watch.hardware {
-		plan := playbackStreamPlan(watch.session)
 		for _, capability := range service.config.Remote.Encoders() {
 			name, _, ok := remotedevice.Split(capability.RuntimeSelector)
-			if !ok || name == remote.worker || hwgraph.ForHWAccel(capability.Backend) != hwgraph.ForHWAccel(remote.executor) {
+			if !ok || name == remote.worker || hwgraph.ForHWAccel(capability.Backend) != hwgraph.ForHWAccel(remote.executor) ||
+				!service.config.Remote.Supports(name, need...) {
 				continue
 			}
 			target := watch.session
@@ -70,7 +92,7 @@ func (service *DeliveryService) retryRemoteRun(ctx context.Context, watch ffmpeg
 			watch.device = hardwarestall.DeviceKey(remote.executor, selector)
 			break
 		}
-	} else if name, workerThreads, ok := service.config.Remote.SoftwareWorker(remote.worker); ok {
+	} else if name, workerThreads, ok := service.config.Remote.SoftwareWorker(need, remote.worker); ok {
 		worker = name
 		if workerThreads > 0 {
 			threads = workerThreads

@@ -15,8 +15,8 @@ import (
 
 const (
 	// ProtocolVersion is the capabilities and job wire protocol version.
-	// 3: playback jobs may map any audio stream (0:a:0 to 0:a:63).
-	ProtocolVersion = 3
+	// Additions a worker may lack are features, not versions.
+	ProtocolVersion = 2
 
 	// Request and frame bounds.
 	MaxJobRequestBytes  = 1 << 20 // 1 MiB
@@ -37,6 +37,23 @@ const (
 	FrameFile      byte = 'F'
 	FrameExit      byte = 'X'
 )
+
+// FeatureAudioStream marks a worker that maps any source audio stream (0:a:0
+// to 0:a:63); a worker without it is sent 0:a:0 only.
+const FeatureAudioStream = "audioStream"
+
+// WorkerFeatures are the features this build's worker reports.
+var WorkerFeatures = []string{FeatureAudioStream}
+
+// JobFeatures are the features a job's FFmpeg arguments need from its worker.
+func JobFeatures(arguments []string) []string {
+	for index := 0; index+1 < len(arguments); index++ {
+		if arguments[index] == "-map" && strings.HasPrefix(arguments[index+1], "0:a:") && arguments[index+1] != "0:a:0" {
+			return []string{FeatureAudioStream}
+		}
+	}
+	return nil
+}
 
 // RuntimeInfo describes the FFmpeg binary on the worker.
 type RuntimeInfo struct {
@@ -68,6 +85,8 @@ type CapabilitiesResponse struct {
 	ActiveJobs      int                `json:"activeJobs"`
 	SoftwareThreads int                `json:"softwareThreads"`
 	Devices         []DeviceCapability `json:"devices"`
+	// Features lists additions to the protocol the worker supports; older workers send none.
+	Features []string `json:"features,omitempty"`
 }
 
 // JobRequest is the JSON request body of POST /v1/jobs.

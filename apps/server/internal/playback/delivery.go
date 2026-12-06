@@ -1315,11 +1315,14 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 			if service.config.Remote == nil {
 				return fmt.Errorf("%w: remote transcode pool is not configured", remotetranscode.ErrUnavailable)
 			}
+			if need := remoteFeatures(plan); len(need) > 0 && !service.config.Remote.Supports(workerName, need...) {
+				return fmt.Errorf("%w: remote worker %s is unavailable or lacks %v", remotetranscode.ErrUnavailable, workerName, need)
+			}
 			ffmpegInput = mediaexec.RemoteSourceInput
 			remote = &remoteRun{worker: workerName, executor: executor, source: input}
 		}
 	} else if softwareTranscode && allowRemote && service.config.Remote != nil {
-		if workerName, workerThreads, ok := service.config.Remote.SoftwareWorker(); ok {
+		if workerName, workerThreads, ok := service.config.Remote.SoftwareWorker(remoteFeatures(plan)); ok {
 			if workerThreads > 0 {
 				softwareThreads = workerThreads
 			}

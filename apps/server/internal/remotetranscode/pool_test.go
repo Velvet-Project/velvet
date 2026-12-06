@@ -193,14 +193,14 @@ func TestPoolAcceptanceRejectionEncodersCapacityAndRecovery(t *testing.T) {
 	}
 
 	// 4. SoftwareWorker picks fewest active jobs, respects capacity.
-	name, threads, ok := pool.SoftwareWorker()
+	name, threads, ok := pool.SoftwareWorker(nil)
 	if !ok || name != "gpu1" || threads != 16 {
 		t.Fatalf("SoftwareWorker = (%q, %d, %v), want (gpu1, 16, true)", name, threads, ok)
 	}
 	pool.mu.Lock()
 	pool.byName["gpu1"].activeJobs = 1
 	pool.mu.Unlock()
-	name, threads, ok = pool.SoftwareWorker()
+	name, threads, ok = pool.SoftwareWorker(nil)
 	if !ok || name != "gpu2" || threads != 8 {
 		t.Fatalf("SoftwareWorker with gpu1 busy = (%q, %d, %v), want (gpu2, 8, true)", name, threads, ok)
 	}
@@ -486,6 +486,7 @@ func newPoolTestWorker(t *testing.T, name, secret string, handleJob http.Handler
 			return
 		}
 		w.Header().Set(ProofHeader, ComputeProof(key, ProofWorkerResponse, nonce))
+		r.Body = io.NopCloser(bytes.NewReader(body))
 		handleJob(w, r)
 	}))
 	t.Cleanup(server.Close)
@@ -543,7 +544,7 @@ func TestCanceledJobHoldsCapacityUntilWorkerReportsCompletion(t *testing.T) {
 	}
 	assertFull := func(phase string) {
 		t.Helper()
-		if _, _, ok := pool.SoftwareWorker(); ok {
+		if _, _, ok := pool.SoftwareWorker(nil); ok {
 			t.Errorf("%s: software selection reported capacity", phase)
 		}
 		if len(pool.Encoders()) != 0 {
@@ -568,7 +569,7 @@ func TestCanceledJobHoldsCapacityUntilWorkerReportsCompletion(t *testing.T) {
 	worker.caps.ActiveJobs = 0
 	worker.mu.Unlock()
 	pool.PollOnce(ctx)
-	if _, _, ok := pool.SoftwareWorker(); !ok || len(pool.Encoders()) != 1 {
+	if _, _, ok := pool.SoftwareWorker(nil); !ok || len(pool.Encoders()) != 1 {
 		t.Fatal("worker reported completion but its capacity did not return")
 	}
 	command, err = pool.Start(ctx, job)
@@ -637,7 +638,7 @@ func TestPoolBusyResponsesReleaseReservation(t *testing.T) {
 			if _, err := pool.Start(t.Context(), job); !errors.Is(err, ErrBusy) {
 				t.Fatalf("worker 503 returned %v, want ErrBusy", err)
 			}
-			if _, _, ok := pool.SoftwareWorker(); !ok {
+			if _, _, ok := pool.SoftwareWorker(nil); !ok {
 				t.Fatal("a rejected submission left its slot reserved")
 			}
 		})
@@ -655,7 +656,7 @@ func TestPoolRejectsOldWorkerWithUpgradeInstructions(t *testing.T) {
 	worker.caps.Protocol = 1
 	pool.PollOnce(t.Context())
 
-	if _, _, ok := pool.SoftwareWorker(); ok {
+	if _, _, ok := pool.SoftwareWorker(nil); ok {
 		t.Fatal("protocol 1 worker was offered for software transcodes")
 	}
 	for _, want := range []string{"upgrade the worker or the server", "worker_protocol=1", fmt.Sprintf("server_protocol=%d", ProtocolVersion)} {
@@ -679,7 +680,7 @@ func TestPoolWaitsForExplicitDeviceProof(t *testing.T) {
 	} {
 		t.Run(tc.state, func(t *testing.T) {
 			worker.mu.Lock()
-			worker.raw = `{"protocol":3,"ready":true,"maxJobs":1,
+			worker.raw = `{"protocol":2,"ready":true,"maxJobs":1,
 				"runtime":{"version":"n8.1.3","buildConfiguration":"--enable-gpl"},
 				"devices":[{"backend":"vaapi",
 				"selector":"/dev/dri/renderD128","deviceId":"vaapi-111","encodeMode":"default",
@@ -693,7 +694,7 @@ func TestPoolWaitsForExplicitDeviceProof(t *testing.T) {
 			if proven, remote := pool.TranscodeProven("vaapi", selector); !remote || proven != tc.proven {
 				t.Errorf("remote transcode proven = %t, remote = %t, want (%t, true)", proven, remote, tc.proven)
 			}
-			if _, _, ok := pool.SoftwareWorker(); !ok {
+			if _, _, ok := pool.SoftwareWorker(nil); !ok {
 				t.Error("device proof state affected the worker's software capacity")
 			}
 		})

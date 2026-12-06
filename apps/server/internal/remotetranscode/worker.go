@@ -341,6 +341,7 @@ func (worker *Worker) handleCapabilities(writer http.ResponseWriter, request *ht
 		ActiveJobs:      activeCount,
 		SoftwareThreads: worker.cfg.SoftwareThreads,
 		Devices:         worker.prober.Devices(),
+		Features:        WorkerFeatures,
 	}
 	writer.Header().Set(ProofHeader, ComputeProof(worker.cfg.Key, ProofWorkerResponse, nonce))
 	writer.Header().Set("Content-Type", "application/json")
