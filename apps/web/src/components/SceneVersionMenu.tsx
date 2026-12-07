@@ -92,11 +92,8 @@ const SceneVersionMenu: React.FC<SceneVersionMenuProps> = ({
           id={menuId}
           role="listbox"
           aria-label={t`Version`}
-          className="absolute bottom-full end-0 z-[90] mb-3 max-h-[60vh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-white/10 bg-noir-950/85 p-2 text-start shadow-2xl shadow-black/70 backdrop-blur-xl"
+          className="absolute bottom-full end-0 z-[90] mb-3 max-h-[60vh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-noir-700 bg-noir-950 p-2 text-start"
         >
-          <div className="px-3 pb-2 pt-2 text-[11px] font-bold uppercase tracking-[0.18em] text-pearl-400">
-            {t`Version`}
-          </div>
           <div className="space-y-0.5">
             {files.map((file) => {
               const isActive = file.value === activeFileIndex;
