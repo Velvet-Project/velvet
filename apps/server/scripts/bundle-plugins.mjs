@@ -28,7 +28,6 @@ const bundled = [
   ['metadata-timestamp-trade', 'app.velvetproject.metadata.timestamp-trade'],
   ['metadata-babepedia', 'app.velvetproject.metadata.babepedia'],
   ['metadata-boobpedia', 'app.velvetproject.metadata.boobpedia'],
-  ['metadata-whisparr', 'app.velvetproject.metadata.whisparr'],
   ['metadata-whisparr-instance', 'app.velvetproject.metadata.whisparr-instance'],
   ['metadata-omdb', 'app.velvetproject.metadata.omdb'],
   ['metadata-theporndb', 'app.velvetproject.metadata.theporndb'],
@@ -123,7 +122,7 @@ function indexEntry(tooling, { directory, descriptor, manifest, readme, url, sha
     name: descriptor.name,
     description: tooling.descriptionFromReadme(readme),
     classification: directory === 'user-data' || directory === 'metadata-javdb' ||
-      directory === 'metadata-whisparr' || directory === 'metadata-whisparr-instance' ||
+      directory === 'metadata-whisparr-instance' ||
       directory === 'metadata-omdb' || descriptor.classification === 'optional' ? 'optional' : 'recommended',
     permissions: [...new Set(manifest.permissions ?? [])].sort(),
     ...(review ? { review } : {}),
