@@ -36,6 +36,9 @@ type packagePublisher struct {
 	input            string
 	sourceInfo       os.FileInfo
 	broadcast        *packageFlight
+	// slot is the delivery's encoder slot, let go while an on-demand run
+	// waits for its viewers.
+	slot *encoderSlot
 	// encodeCtx is the producer's context: a check of the encode's own
 	// output runs on it, never on a viewer's, so a viewer leaving mid-check
 	// is not an encode failure.

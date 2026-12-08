@@ -126,3 +126,28 @@ func TestRestartRequiredSessionAnswers409WithItsCode(t *testing.T) {
 		})
 	}
 }
+
+// A session that found every encoder slot busy ends with playback_busy: its
+// manifest and resources answer 503 with Retry-After, never 425 again.
+func TestBusySessionAnswers503PlaybackBusy(t *testing.T) {
+	principal := httpapi.Principal{Kind: httpapi.PrincipalOIDCUser, Subject: "user-1", Roles: []string{"user"}}
+	store := &playbackSessionStoreStub{session: storage.PlaybackSession{ID: "session-1", Status: "failed",
+		FailureCode: "playback_busy", OwnerSubjectDigest: httpapi.PrincipalIdentityDigest(principal)}}
+	routes := httpapi.NewTestHandler(t, httpapi.Dependencies{GeneratedAssetRoot: t.TempDir(), PlaybackSessions: store,
+		Identity: identityResolverStub{principal: principal}}).Routes()
+	for _, target := range []string{"/api/v1/playback-sessions/session-1/master.m3u8",
+		"/api/v1/playback-sessions/session-1/master.m3u8?wait=1",
+		"/api/v1/playback-sessions/session-1/resources/segment-1"} {
+		for _, method := range []string{http.MethodGet, http.MethodHead} {
+			response := httptest.NewRecorder()
+			routes.ServeHTTP(response, httptest.NewRequest(method, target, nil))
+			if response.Code != http.StatusServiceUnavailable || response.Header().Get("Retry-After") != "30" {
+				t.Fatalf("%s %s = %d (Retry-After %q) %s", method, target, response.Code,
+					response.Header().Get("Retry-After"), response.Body.String())
+			}
+			if method == http.MethodGet && !strings.Contains(response.Body.String(), `"playback_busy"`) {
+				t.Fatalf("%s %s body %s", method, target, response.Body.String())
+			}
+		}
+	}
+}

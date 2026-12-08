@@ -1390,7 +1390,7 @@ paths:
         '404': { $ref: '#/components/responses/PlaybackNotFound' }
         '409': { $ref: '#/components/responses/PlaybackSessionEnded' }
         '425':
-          description: No complete HLS segments have been published yet. A running session may return 200 as soon as playback is possible.
+          description: No complete HLS segments have been published yet. A running session may return 200 as soon as playback is possible. If every encoder slot stays busy for 45 seconds, the session ends and the manifest and its resources answer 503 playback_busy with Retry-After; ask for a new plan after it.
           content:
             application/json: { schema: { $ref: '#/components/schemas/APIError' } }
         '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
@@ -1406,7 +1406,7 @@ paths:
         '401': { $ref: '#/components/responses/AuthenticationRequired' }
         '403': { $ref: '#/components/responses/CommandForbidden' }
         '404': { $ref: '#/components/responses/PlaybackNotFound' }
-        '425': { description: The HLS package is still being prepared. }
+        '425': { description: 'The HLS package is still being prepared. If every encoder slot stays busy for 45 seconds, the session ends and the manifest and its resources answer 503 playback_busy with Retry-After; ask for a new plan after it.' }
         '409': { description: Playback packaging failed or the session is no longer usable. The GET response's code is playback_restart_required when the client should start a new session at its position. }
         '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
         '500': { $ref: '#/components/responses/InternalError' }

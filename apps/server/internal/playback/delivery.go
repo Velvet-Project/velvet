@@ -346,7 +346,8 @@ func (service *DeliveryService) run(sessionID string) {
 			}
 			return
 		}
-		slog.Warn("playback packaging failed", "restart_required", errors.Is(err, ErrRestartRequired),
+		slog.Warn("playback packaging failed", "session", sessionID, "error", err,
+			"restart_required", errors.Is(err, ErrRestartRequired), "busy", errors.Is(err, ErrEncoderSlotsBusy),
 			"timed_out", errors.Is(err, context.DeadlineExceeded))
 		if failureErr := service.failSession(failureCtx, sessionID, err); failureErr != nil &&
 			!errors.Is(failureErr, storage.ErrPlaybackSessionInvalid) &&
@@ -368,6 +369,9 @@ type restartRecorder interface {
 func (service *DeliveryService) failSession(ctx context.Context, sessionID string, cause error) error {
 	if recorder, ok := service.repository.(restartRecorder); ok && errors.Is(cause, ErrRestartRequired) {
 		return recorder.FailPlaybackSessionWithCode(ctx, sessionID, RestartRequiredCode)
+	}
+	if recorder, ok := service.repository.(restartRecorder); ok && errors.Is(cause, ErrEncoderSlotsBusy) {
+		return recorder.FailPlaybackSessionWithCode(ctx, sessionID, BusyCode)
 	}
 	return service.repository.FailPlaybackSession(ctx, sessionID)
 }
@@ -494,16 +498,18 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 				return ctx.Err()
 			}
 		}
-		if service.encoders != nil {
-			select {
-			case service.encoders <- struct{}{}:
-				var once sync.Once
-				releaseDownload := releaseSlot
-				releaseSlot = func() { once.Do(func() { <-service.encoders }); releaseDownload() }
-				defer releaseSlot()
-			case <-ctx.Done():
-				return ctx.Err()
-			}
+		// A streaming session waits a bounded time, so a viewer is told the
+		// server is busy instead of waiting on a session that never starts.
+		slot := newEncoderSlot(service.encoders, sessionID, work.Session.Purpose != storage.PlaybackPurposeDownload)
+		if err := slot.acquire(ctx); err != nil {
+			releaseSlot()
+			return err
+		}
+		releaseDownload := releaseSlot
+		releaseSlot = func() { slot.release(); releaseDownload() }
+		defer releaseSlot()
+		if publisher != nil {
+			publisher.slot = slot
 		}
 		defer service.config.Streaming.Begin()()
 		pipelineMode := "copy"

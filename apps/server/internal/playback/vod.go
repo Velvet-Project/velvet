@@ -1057,8 +1057,8 @@ func segmentVideoStart(initPath, segmentPath string) (float64, error) {
 
 // runVOD runs FFmpeg from the session's start, restarting where viewers
 // need it, until every listed segment exists; then it writes the stage's
-// complete playlist. The encoder and GPU slots its caller holds stay held
-// across runs.
+// complete playlist. The GPU slot its caller holds stays held across runs; the
+// encoder slot is let go while a run waits for its viewers.
 func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, build func(int) ([]string, error)) error {
 	vod := watch.publisher.vod
 	start := vod.first
@@ -1095,7 +1095,7 @@ func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, b
 		}
 		if vod.takeThrottled() {
 			slog.Info("on-demand playback run pauses ahead of its viewers", "session", watch.session.ID, "segment", next)
-			if err := vod.awaitDemand(ctx, next); err != nil {
+			if err := awaitDemandWithoutSlot(ctx, vod, watch.publisher.slot, next); err != nil {
 				return err
 			}
 			if next, ok = vod.nextStart(); !ok {

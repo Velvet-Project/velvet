@@ -408,6 +408,7 @@ func (handler *Handler) resolvePlaybackInput(response http.ResponseWriter, reque
 	return plan, true
 }
 
+
 // playbackNetworkShift reads a network report against the caller's own current session of this scene.
 func (handler *Handler) playbackNetworkShift(request *http.Request, principal Principal,
 	input playbackNetworkRequest) (playback.NetworkShift, bool) {
@@ -817,17 +818,32 @@ func (handler *Handler) writePlaybackMaster(response http.ResponseWriter, reques
 	return false
 }
 
-// writePlaybackRestartRequired answers 409 playback_restart_required for a
-// session that ended because its GPU stalled after streaming began (or its
-// software fallback failed): the client starts a new session at its
-// position, which the server plans around the paused GPU. It reports
-// whether it answered.
+// playbackBusyRetryAfter is how long a client waits before asking for a new
+// plan after its session found every encoder slot busy.
+const playbackBusyRetryAfter = "30"
+
+// writePlaybackRestartRequired answers a session that ended with a code the
+// client acts on, and reports whether it answered: 409
+// playback_restart_required when its GPU stalled after streaming began (or
+// its software fallback failed), so the client starts a new session at its
+// position, which the server plans around the paused GPU; 503 playback_busy
+// when it found every encoder slot busy.
 func writePlaybackRestartRequired(response http.ResponseWriter, request *http.Request, session storage.PlaybackSession) bool {
-	if session.Status != "failed" || session.FailureCode != playback.RestartRequiredCode {
+	if session.Status != "failed" {
 		return false
 	}
-	writeAPIError(response, request, http.StatusConflict, playback.RestartRequiredCode,
-		"Playback must restart in a new session at the current position.")
+	switch session.FailureCode {
+	case playback.RestartRequiredCode:
+		writeAPIError(response, request, http.StatusConflict, playback.RestartRequiredCode,
+			"Playback must restart in a new session at the current position.")
+	case playback.BusyCode:
+		response.Header().Set("Retry-After", playbackBusyRetryAfter)
+		response.Header().Set("Cache-Control", "no-store")
+		writeAPIError(response, request, http.StatusServiceUnavailable, playback.BusyCode,
+			"The server is preparing too many other plays; try again shortly.")
+	default:
+		return false
+	}
 	return true
 }
 

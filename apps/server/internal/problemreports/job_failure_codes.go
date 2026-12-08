@@ -63,6 +63,7 @@ var JobFailureCodes = []string{
 	"performer_identity_counts_differ",
 	"performer_identity_inputs_changed",
 	"permission_denied",
+	"playback_busy",
 	"playback_restart_required",
 	"playback_transcode",
 	"position_invalid",

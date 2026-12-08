@@ -10084,7 +10084,7 @@ export type GetPlaybackMasterManifestErrors = {
    */
   409: ApiError;
   /**
-   * No complete HLS segments have been published yet. A running session may return 200 as soon as playback is possible.
+   * No complete HLS segments have been published yet. A running session may return 200 as soon as playback is possible. If every encoder slot stays busy for 45 seconds, the session ends and the manifest and its resources answer 503 playback_busy with Retry-After; ask for a new plan after it.
    */
   425: ApiError;
   /**
@@ -10155,7 +10155,7 @@ export type HeadPlaybackMasterManifestErrors = {
    */
   409: unknown;
   /**
-   * The HLS package is still being prepared.
+   * The HLS package is still being prepared. If every encoder slot stays busy for 45 seconds, the session ends and the manifest and its resources answer 503 playback_busy with Retry-After; ask for a new plan after it.
    */
   425: unknown;
   /**

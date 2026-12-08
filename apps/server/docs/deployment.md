@@ -926,3 +926,17 @@ categories. The sample can report no active query or an unavailable database whe
 a wait. PostgreSQL query IDs are preferred. A process-salted fingerprint identifies statements
 that have no query ID yet, including statements blocked during planning. SQL text and bind values
 stay out of the diagnostic. Core limits both samples and warnings to one every ten seconds.
+
+A `HEAD` or `GET` of a playback master playlist with `wait=1` holds up to ten seconds for the first
+segments, so its slow-request warnings while playback starts are expected.
+
+## Playback encoder slots
+
+Core packages at most two playback sessions at once; the others wait for a slot. A session whose
+on-demand encode has run ahead of its viewer gives its slot back until the viewer catches up, so a
+paused or abandoned play does not keep others from starting; when its viewer catches up it waits
+for a slot again, however long that takes. A new session that finds no free slot within 45 seconds
+ends with `503 playback_busy` and `Retry-After` on its master playlist and resources; the client
+asks for a new plan after it. The log shows `playback waits for an encoder
+slot`, then `playback took an encoder slot` or `playback found no free encoder slot`. Packages
+already cached start without a slot.
