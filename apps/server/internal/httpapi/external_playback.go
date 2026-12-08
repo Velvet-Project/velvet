@@ -258,15 +258,30 @@ func (handler *Handler) createExternalPlayback(response http.ResponseWriter, req
 		xrMode: xrMode, principal: principal, plan: plan, descriptor: descriptor, expiresAt: now.Add(lifetime)}
 	handler.externalPlayback.mu.Lock()
 	owned := 0
+	// The soonest expiry that frees a slot, as for device links.
+	var ownFreed, anyFreed time.Time
 	for key, item := range handler.externalPlayback.grants {
 		if !item.expiresAt.After(now) {
 			delete(handler.externalPlayback.grants, key)
-		} else if item.principal.Subject == principal.Subject {
+			continue
+		}
+		if anyFreed.IsZero() || item.expiresAt.Before(anyFreed) {
+			anyFreed = item.expiresAt
+		}
+		if item.principal.Subject == principal.Subject {
 			owned++
+			if ownFreed.IsZero() || item.expiresAt.Before(ownFreed) {
+				ownFreed = item.expiresAt
+			}
 		}
 	}
 	if owned >= 4 || len(handler.externalPlayback.grants) >= 1024 {
 		handler.externalPlayback.mu.Unlock()
+		freed := anyFreed
+		if owned >= 4 {
+			freed = ownFreed
+		}
+		writeRetryAfter(response, freed.Sub(now))
 		writeAPIError(response, request, 429, "external_playback_limit", "Stop an existing external playback session before starting another.")
 		return
 	}

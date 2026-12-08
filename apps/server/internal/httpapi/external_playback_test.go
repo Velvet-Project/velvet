@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -371,4 +372,35 @@ func externalPlayerFixture(t *testing.T, layout string, configure func(*httpapi.
 	}
 	identity = identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser, Subject: "viewer", Roles: []string{"user"}}}
 	return externalPlayerHost{handler: handler, registry: registry, sceneID: graph.Scene.ID, database: database, identity: &identity}
+}
+
+func TestExternalPlaybackLimitSaysWhenASlotFrees(t *testing.T) {
+	now := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
+	host := externalPlayerFixture(t, "", func(deps *httpapi.Dependencies, _ *storage.Database) {
+		deps.ExternalPlayback.Now = func() time.Time { return now }
+	})
+	launch := func() *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		host.handler.Routes().ServeHTTP(response, httptest.NewRequest("POST", "/api/v1/scenes/"+host.sceneID+"/external-playback",
+			strings.NewReader(`{"targetId":"org.example.fixture-player"}`)))
+		return response
+	}
+	first := launch()
+	var granted struct{ ExpiresAt time.Time }
+	if first.Code != 201 || json.Unmarshal(first.Body.Bytes(), &granted) != nil {
+		t.Fatalf("first launch: %d %s", first.Code, first.Body.String())
+	}
+	now = now.Add(time.Minute)
+	for range 3 {
+		if response := launch(); response.Code != 201 {
+			t.Fatalf("launch: %d %s", response.Code, response.Body.String())
+		}
+	}
+	now = now.Add(time.Minute)
+	refused := launch()
+	want := strconv.Itoa(int(granted.ExpiresAt.Sub(now).Seconds()) + 1)
+	if refused.Code != 429 || refused.Header().Get("Retry-After") != want ||
+		!strings.Contains(refused.Body.String(), "external_playback_limit") {
+		t.Fatalf("limit: %d %q (want %s) %s", refused.Code, refused.Header().Get("Retry-After"), want, refused.Body.String())
+	}
 }
