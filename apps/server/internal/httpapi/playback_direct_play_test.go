@@ -1,9 +1,15 @@
 package httpapi_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Velvet-Project/velvet-server/internal/httpapi"
@@ -223,6 +229,55 @@ func TestPlaybackPlanNamesWhoseBitrateLimitWasMissed(t *testing.T) {
 				directPlayPlanBody("rendition-flat", "", nil), http.StatusConflict)
 			if response["error"].(map[string]any)["code"] != reason {
 				t.Fatalf("409 code = %#v, want %s", response["error"], reason)
+			}
+		})
+	}
+}
+
+// errorPlanner fails every plan, cancelling the request first when cancel is
+// set (the client stopped waiting).
+type errorPlanner struct{ cancel context.CancelFunc }
+
+func (planner errorPlanner) Resolve(ctx context.Context, _ string, _ playback.Request) (playback.Plan, error) {
+	if planner.cancel != nil {
+		planner.cancel()
+		return playback.Plan{}, fmt.Errorf("create opaque playback session: %w", ctx.Err())
+	}
+	return playback.Plan{}, errors.New("plan store unavailable")
+}
+
+func TestPlaybackPlanTellsAClientCloseFromAServerFailure(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		cancel bool
+		status int
+		code   string
+	}{
+		{"client closed", true, 499, "client_closed_request"},
+		{"server failure", false, http.StatusInternalServerError, "internal_error"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			planner := errorPlanner{}
+			if test.cancel {
+				planner.cancel = cancel
+			}
+			handler := httpapi.NewTestHandler(t, httpapi.Dependencies{
+				Identity: identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser,
+					Subject: "fixture-user", Roles: []string{"user"}}},
+				Scenes:          canonicalSceneStoreStub{graph: playbackSceneGraphFixture()},
+				PlaybackPlanner: planner,
+			})
+			body, _ := json.Marshal(directPlayPlanBody("rendition-flat", "", nil))
+			request := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/scenes/scene-1/playback-plans",
+				bytes.NewReader(body))
+			request.Header.Set("Content-Type", "application/json")
+			request.Header.Set("Velvet-API-Version", "v1")
+			response := httptest.NewRecorder()
+			handler.Routes().ServeHTTP(response, request)
+			if response.Code != test.status || !strings.Contains(response.Body.String(), `"`+test.code+`"`) {
+				t.Fatalf("%d %s; want %d %s", response.Code, response.Body.String(), test.status, test.code)
 			}
 		})
 	}

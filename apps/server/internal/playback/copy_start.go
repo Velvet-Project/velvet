@@ -33,8 +33,10 @@ const (
 	ReasonOffsetCopyKeyframeUnknown = "offset_start_keyframe_unknown"
 )
 
-// keyframeProbeTimeout bounds the planner's keyframe lookup.
-const keyframeProbeTimeout = 10 * time.Second
+// keyframeProbeTimeout bounds the planner's keyframe lookup. A plan waits on
+// it, and a slow read falls back to a start at 0, so it stays well under the
+// read timeouts clients put on a plan request.
+const keyframeProbeTimeout = 4 * time.Second
 
 var errUnseekableSource = errors.New("playback source container is not seekable")
 
@@ -103,9 +105,11 @@ func (service *Service) copyStartPosition(ctx context.Context, libraryID string,
 
 // KeyframeAtOrBefore is the scene time (ms, rounded down) of the first
 // video keyframe FFmpeg's input seek to positionMS lands on, read from the
-// first usable location.
+// first usable location. keyframeProbeTimeout bounds all locations together.
 func (service *DeliveryService) KeyframeAtOrBefore(ctx context.Context, locations []storage.PlaybackLocation,
 	positionMS int64) (int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, keyframeProbeTimeout)
+	defer cancel()
 	var lastErr error = errors.New("no playback location")
 	for _, location := range locations {
 		input, err := securePlaybackInput(location)

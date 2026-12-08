@@ -24,6 +24,7 @@ var APIErrorCodes = []string{
 	"catalog_error",
 	"catalog_item_not_found",
 	"clear_generation_required",
+	"client_closed_request",
 	"client_plugin_api_unsupported",
 	"client_plugin_file_not_found",
 	"client_plugin_official_only",

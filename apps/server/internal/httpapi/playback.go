@@ -401,13 +401,27 @@ func (handler *Handler) resolvePlaybackInput(response http.ResponseWriter, reque
 		writeAPIError(response, request, http.StatusServiceUnavailable, "playback_unavailable", "Playback delivery is unavailable.")
 		return playback.Plan{}, false
 	}
+	if err != nil && request.Context().Err() != nil {
+		// The client stopped waiting (a client read timeout, say). This is
+		// not a server failure; a session created before it is failed.
+		requestID, _ := request.Context().Value(requestIDContextKey{}).(string)
+		slog.Info("playback plan abandoned by its client", "request_id", requestID, "error", err)
+		writeAPIError(response, request, statusClientClosedRequest, "client_closed_request",
+			"The client closed the request before the playback plan was resolved.")
+		return playback.Plan{}, false
+	}
 	if err != nil {
+		requestID, _ := request.Context().Value(requestIDContextKey{}).(string)
+		slog.Error("playback plan failed", "request_id", requestID, "error", err)
 		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "A playback plan could not be resolved.")
 		return playback.Plan{}, false
 	}
 	return plan, true
 }
 
+// statusClientClosedRequest is the logged status of a request its client
+// closed before the answer was ready.
+const statusClientClosedRequest = 499
 
 // playbackNetworkShift reads a network report against the caller's own current session of this scene.
 func (handler *Handler) playbackNetworkShift(request *http.Request, principal Principal,
