@@ -658,14 +658,6 @@ msgstr "プロバイダーのレート制限により、{rateLimitedCount} 件�
 msgid "{ready} already ready."
 msgstr "{ready} 件はすでに準備完了です。"
 
-#: src/components/HeroContinueWatching.tsx:199
-msgid "{remainingDuration} remaining of {totalDuration}"
-msgstr "全{totalDuration}のうち残り{remainingDuration}"
-
-#: src/components/HeroContinueWatching.tsx:200
-msgid "{remainingMinutes} min remaining of {totalDuration}"
-msgstr "{totalDuration} のうち残り {remainingMinutes} 分"
-
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:175
 msgid "{role} · approved"
 msgstr "{role} · 承認済み"
@@ -1033,7 +1025,7 @@ msgstr "アクション"
 msgid "Actions"
 msgstr "アクション"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:97
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:96
 msgid "Actions for {title}"
 msgstr "{title}の操作"
 
@@ -2940,13 +2932,9 @@ msgstr "コンテンツの種類: {currentLabel}"
 msgid "Continue"
 msgstr "続行"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:261
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:257
 msgid "Continue watching"
 msgstr "続きから見る"
-
-#: src/components/HeroContinueWatching.tsx:225
-msgid "Continue Watching"
-msgstr "視聴を続ける"
 
 #: src/modules/homepage/components/UserDataUnavailableNotice.tsx:12
 msgid "Continue watching and favorites are not synced to the server."
@@ -3056,11 +3044,11 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "外部再生を準備できませんでした。Web 再生を使用するか、もう一度お試しください。"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:247
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:245
 msgid "Could not remove this scene from Continue Watching."
 msgstr "このシーンを「視聴を続ける」から削除できませんでした。"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:248
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:246
 msgid "Could not restore this scene to Continue Watching."
 msgstr "このシーンを「視聴を続ける」に戻せませんでした。"
 
@@ -3538,8 +3526,6 @@ msgstr "デスクトップおよびモバイルブラウザ"
 #: src/app/pages/CanonicalEntityDetail.tsx:944
 #: src/app/pages/CanonicalPerformerEdit.tsx:73
 #: src/app/pages/CanonicalStudioEdit.tsx:125
-#: src/components/HeroContinueWatching.tsx:261
-#: src/components/HeroContinueWatching.tsx:264
 #: src/components/SceneEditDialog.tsx:208
 msgid "Details"
 msgstr "詳細"
@@ -9303,7 +9289,7 @@ msgstr "フィルターを解除: {typeLabel} {label}"
 msgid "Remove from collection"
 msgstr "コレクションから削除"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:113
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:112
 msgid "Remove from Continue Watching"
 msgstr "「視聴を続ける」から削除"
 
@@ -9315,7 +9301,7 @@ msgstr "リストからシーンを削除"
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "この画像をギャラリーから外し、カタログレコードのみを削除しますか？物理ファイルは保持されます。"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:232
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:230
 msgid "Removed from Continue Watching"
 msgstr "「視聴を続ける」から削除しました"
 
@@ -9518,8 +9504,6 @@ msgid "Results for “{query}”"
 msgstr "「{query}」の結果"
 
 #: src/components/BackgroundTaskMonitor.tsx:246
-#: src/components/HeroContinueWatching.tsx:252
-#: src/components/HeroContinueWatching.tsx:255
 msgid "Resume"
 msgstr "再開する"
 
@@ -12550,7 +12534,7 @@ msgstr "関連付けを解除"
 msgid "Under 10 minutes"
 msgstr "10 分未満"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:241
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:239
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "元に戻す"
@@ -12594,10 +12578,6 @@ msgstr "不明なクラスター"
 msgid "Unknown error"
 msgstr "不明なエラー"
 
-#: src/components/HeroContinueWatching.tsx:188
-msgid "Unknown Performer"
-msgstr "不明な出演者"
-
 #: src/components/CanonicalSceneCard.tsx:463
 msgid "Unknown performers"
 msgstr "不明な出演者"
@@ -12609,10 +12589,6 @@ msgstr "不明なソース"
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:108
 msgid "Unknown status"
 msgstr "不明なステータス"
-
-#: src/components/HeroContinueWatching.tsx:184
-msgid "Unknown Studio"
-msgstr "不明なスタジオ"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:100
 msgid "Unknown tag"
@@ -13063,7 +13039,7 @@ msgstr "{0} を表示、ID {id}"
 msgid "View Activity"
 msgstr "アクティビティを表示"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:69
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:68
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:58
 msgid "View All"
 msgstr "すべて見る"
@@ -13234,17 +13210,13 @@ msgstr "同期を待機中です。"
 msgid "Wanted"
 msgstr "欲しい"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:151
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:150
 msgid "Watch again"
 msgstr "もう一度見る"
 
 #: src/components/settings/ModuleAvailabilitySettings.tsx:22
 msgid "Watch history and resume positions"
 msgstr "視聴履歴と再開位置"
-
-#: src/components/HeroContinueWatching.tsx:272
-msgid "Watched"
-msgstr "視聴済み"
 
 #: src/app/context/SettingsProvider.tsx:263
 #: src/app/pages/Settings.tsx:260

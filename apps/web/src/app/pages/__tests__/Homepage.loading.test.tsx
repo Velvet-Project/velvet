@@ -94,9 +94,6 @@ vi.mock('../../../components/SceneCard', () => ({
     <a href={`/scene/${scene.id}`}>{scene.title}</a>
   ),
 }));
-vi.mock('../../../components/HeroContinueWatching', () => ({
-  default: () => <div data-testid="hero-continue-watching" />,
-}));
 
 const continueSkeleton = () => screen.queryByTestId('continue-watching-skeleton');
 
@@ -177,7 +174,6 @@ describe('Homepage loading states', () => {
     rerender(<Homepage />);
     await act(async () => {});
     expect(continueSkeleton()).toBeNull();
-    expect(screen.queryByTestId('hero-continue-watching')).toBeNull();
   });
 
   it('keeps the reserved space while the Continue Watching chunk loads', async () => {
@@ -188,10 +184,15 @@ describe('Homepage loading states', () => {
     // A fresh module graph gives a fresh, not-yet-loaded lazy chunk.
     vi.resetModules();
     const { default: FreshHomepage } = await import('../Homepage');
-    render(<FreshHomepage />);
+    const { TanStackRouterTestProvider } = await import('../../../test/TanStackRouterTestProvider');
+    render(
+      <TanStackRouterTestProvider renderDirect>
+        <FreshHomepage />
+      </TanStackRouterTestProvider>
+    );
 
     expect(continueSkeleton()).toBeInTheDocument();
-    expect(await screen.findByTestId('hero-continue-watching')).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Continue watching' })).toBeInTheDocument();
     expect(continueSkeleton()).toBeNull();
   });
 

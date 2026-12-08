@@ -658,14 +658,6 @@ msgstr "שאילתות שממתינות לניסיון חוזר אחרי מגב�
 msgid "{ready} already ready."
 msgstr "כבר מוכנים: {ready}."
 
-#: src/components/HeroContinueWatching.tsx:199
-msgid "{remainingDuration} remaining of {totalDuration}"
-msgstr "נותרו {remainingDuration} מתוך {totalDuration}"
-
-#: src/components/HeroContinueWatching.tsx:200
-msgid "{remainingMinutes} min remaining of {totalDuration}"
-msgstr "נותרו {remainingMinutes} דק׳ מתוך {totalDuration}"
-
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:175
 msgid "{role} · approved"
 msgstr "{role} · אושר"
@@ -1033,7 +1025,7 @@ msgstr "פעולה"
 msgid "Actions"
 msgstr "פעולות"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:97
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:96
 msgid "Actions for {title}"
 msgstr "פעולות עבור {title}"
 
@@ -2940,13 +2932,9 @@ msgstr "סוג תוכן: {currentLabel}"
 msgid "Continue"
 msgstr "המשך"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:261
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:257
 msgid "Continue watching"
 msgstr "המשך צפייה"
-
-#: src/components/HeroContinueWatching.tsx:225
-msgid "Continue Watching"
-msgstr "המשך לצפות"
 
 #: src/modules/homepage/components/UserDataUnavailableNotice.tsx:12
 msgid "Continue watching and favorites are not synced to the server."
@@ -3056,11 +3044,11 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "לא ניתן היה להכין השמעה חיצונית. השתמש בהשמעה באינטרנט, או נסה שוב."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:247
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:245
 msgid "Could not remove this scene from Continue Watching."
 msgstr "לא ניתן להסיר את הסצנה מ״המשך לצפות״."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:248
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:246
 msgid "Could not restore this scene to Continue Watching."
 msgstr "לא ניתן להחזיר את הסצנה ל״המשך לצפות״."
 
@@ -3538,8 +3526,6 @@ msgstr "דפדפן שולחני וסלולרי"
 #: src/app/pages/CanonicalEntityDetail.tsx:944
 #: src/app/pages/CanonicalPerformerEdit.tsx:73
 #: src/app/pages/CanonicalStudioEdit.tsx:125
-#: src/components/HeroContinueWatching.tsx:261
-#: src/components/HeroContinueWatching.tsx:264
 #: src/components/SceneEditDialog.tsx:208
 msgid "Details"
 msgstr "פרטים"
@@ -9303,7 +9289,7 @@ msgstr "הסר מסנן: {typeLabel} {label}"
 msgid "Remove from collection"
 msgstr "הסר מהאוסף"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:113
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:112
 msgid "Remove from Continue Watching"
 msgstr "הסר מ״המשך לצפות״"
 
@@ -9315,7 +9301,7 @@ msgstr "הסר סצנה מהרשימה"
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "להסיר את התמונה הזו מהגלריות שלה ולמחוק רק את רשומת הקטלוג שלה? הקובץ הפיזי יישמר."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:232
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:230
 msgid "Removed from Continue Watching"
 msgstr "הוסר מ״המשך לצפות״"
 
@@ -9518,8 +9504,6 @@ msgid "Results for “{query}”"
 msgstr "תוצאות עבור \"{query}\""
 
 #: src/components/BackgroundTaskMonitor.tsx:246
-#: src/components/HeroContinueWatching.tsx:252
-#: src/components/HeroContinueWatching.tsx:255
 msgid "Resume"
 msgstr "המשך"
 
@@ -12550,7 +12534,7 @@ msgstr "בטל קישור"
 msgid "Under 10 minutes"
 msgstr "פחות מ-10 דקות"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:241
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:239
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "בטל"
@@ -12594,10 +12578,6 @@ msgstr "אשכולות לא ידועים"
 msgid "Unknown error"
 msgstr "שגיאה לא ידועה"
 
-#: src/components/HeroContinueWatching.tsx:188
-msgid "Unknown Performer"
-msgstr "מבצע לא ידוע"
-
 #: src/components/CanonicalSceneCard.tsx:463
 msgid "Unknown performers"
 msgstr "מבצעים לא ידועים"
@@ -12609,10 +12589,6 @@ msgstr "מקור לא ידוע"
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:108
 msgid "Unknown status"
 msgstr "סטטוס לא ידוע"
-
-#: src/components/HeroContinueWatching.tsx:184
-msgid "Unknown Studio"
-msgstr "אולפן לא ידוע"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:100
 msgid "Unknown tag"
@@ -13063,7 +13039,7 @@ msgstr "הצג את {0}, מזהה {id}"
 msgid "View Activity"
 msgstr "הצג פעילות"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:69
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:68
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:58
 msgid "View All"
 msgstr "הצג הכל"
@@ -13234,17 +13210,13 @@ msgstr "ממתין לסנכרון."
 msgid "Wanted"
 msgstr "רצוי"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:151
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:150
 msgid "Watch again"
 msgstr "צפייה חוזרת"
 
 #: src/components/settings/ModuleAvailabilitySettings.tsx:22
 msgid "Watch history and resume positions"
 msgstr "היסטוריית צפייה ונקודות המשך"
-
-#: src/components/HeroContinueWatching.tsx:272
-msgid "Watched"
-msgstr "נצפה"
 
 #: src/app/context/SettingsProvider.tsx:263
 #: src/app/pages/Settings.tsx:260

@@ -5,7 +5,6 @@ import { ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/24/ou
 import { t } from '@lingui/core/macro';
 
 import { HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
-import HeroContinueWatching from '../../../components/HeroContinueWatching';
 import SceneCard from '../../../components/SceneCard';
 import type { SceneCardScene } from '../../../components/sceneCardScene';
 import type { CanonicalSceneListItem } from '../../../platform/velvet/canonicalScenesSdk';
@@ -208,7 +207,6 @@ const HomepageContinueWatchingSection: React.FC<{
   }, [eligible, personalHistory, continuing, historyStoredOnCore]);
   if (!eligible) return null;
 
-  const [banner] = continueWatchingScenes;
   const actions = ({ title, libraryId, _playbackProgress }: SceneWithPlaybackProgress) =>
     continueHide && libraryId ? (
       <ContinueWatchingMenu
@@ -250,16 +248,14 @@ const HomepageContinueWatchingSection: React.FC<{
           )}
         </div>
       )}
-      {banner ? (
-        <HeroContinueWatching scene={banner} actions={actions(banner)} />
-      ) : userDataUnavailable ? (
+      {userDataUnavailable ? (
         <React.Suspense fallback={null}>
           <UserDataUnavailableNotice isAdmin={isAdmin} />
         </React.Suspense>
       ) : null}
       {sceneRail(
         t`Continue watching`,
-        continueWatchingScenes.slice(1, HOME_CONTINUE_LIMIT),
+        continueWatchingScenes.slice(0, HOME_CONTINUE_LIMIT),
         thumbnailSize,
         true,
         actions

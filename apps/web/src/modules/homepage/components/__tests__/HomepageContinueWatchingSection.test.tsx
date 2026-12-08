@@ -16,12 +16,6 @@ import { clearViewingHistory } from '../../../user-data/viewingHistory';
 import { DEFAULT_EXCLUDED_ENTITIES } from '../../../../platform/settings/entityExclusions';
 import { TanStackRouterTestProvider } from '../../../../test/TanStackRouterTestProvider';
 
-vi.mock('../../../../components/HeroContinueWatching', () => ({
-  default: ({ scene }: { scene: SceneWithPlaybackProgress }) => (
-    <div data-testid="hero-continue-watching">{scene.title}</div>
-  ),
-}));
-
 const resume = (index: number): SceneWithPlaybackProgress => ({
   id: `resume-${index}`,
   title: `Resume scene ${index}`,
@@ -74,7 +68,6 @@ describe('HomepageContinueWatchingSection', () => {
     expect(status).toHaveTextContent('Favorites and history are stored locally on your device.');
     expect(status).not.toHaveTextContent(/plugin/i);
     expect(screen.queryByRole('link')).toBeNull();
-    expect(screen.queryByTestId('hero-continue-watching')).toBeNull();
   });
   it('tells administrators to install the user-data plugin, with a Plugins link', async () => {
     render(
@@ -117,30 +110,19 @@ describe('HomepageContinueWatchingSection', () => {
     );
     expect(screen.queryByRole('status')).toBeNull();
 
-    rerender(
-      <HomepageContinueWatchingSection
-        recommendationMode="smart"
-        sessionMode="local"
-        continueWatchingScenes={[{ sceneId: 'scene-1' }]}
-      />
-    );
-    expect(screen.getByTestId('hero-continue-watching')).toBeTruthy();
   });
 
-  it('shows the next 19 scenes after the banner, 20 in all, with shared progress and a History link', () => {
+  it('shows 20 continue scenes in the row, with shared progress and a History link', () => {
     renderRails({
       continueWatchingScenes: Array.from({ length: 22 }, (_, index) => resume(index)),
     });
 
-    const banner = screen.getByTestId('hero-continue-watching');
-    expect(banner).toHaveTextContent('Resume scene 0');
-    const rail = banner.nextElementSibling;
-    expect(rail).toBe(screen.getByRole('region', { name: 'Continue watching' }));
-    const cards = within(rail as HTMLElement).getAllByRole('link', { name: /^Open Resume scene/ });
+    const rail = screen.getByRole('region', { name: 'Continue watching' });
+    const cards = within(rail).getAllByRole('link', { name: /^Open Resume scene/ });
     expect(cards.map((card) => card.getAttribute('href'))).toEqual(
-      Array.from({ length: 19 }, (_, index) => `/scene/resume-${index + 1}`)
+      Array.from({ length: 20 }, (_, index) => `/scene/resume-${index}`)
     );
-    expect(cards[0]).toHaveAccessibleDescription(/42% watched/i);
+    expect(cards[1]).toHaveAccessibleDescription(/42% watched/i);
     expect(within(rail as HTMLElement).getByRole('link', { name: /view all/i })).toHaveAttribute(
       'href',
       '/collection?tab=history'
@@ -187,10 +169,10 @@ describe('HomepageContinueWatchingSection', () => {
     }
   });
 
-  it('omits the Continue rail when the banner is the only resume scene', () => {
+  it('shows the Continue row when one scene is in progress', () => {
     renderRails({ continueWatchingScenes: [resume(0)] });
-    expect(screen.getByTestId('hero-continue-watching')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Continue watching' })).not.toBeInTheDocument();
+    const rail = screen.getByRole('region', { name: 'Continue watching' });
+    expect(within(rail).getByRole('link', { name: 'Open Resume scene 0' })).toBeInTheDocument();
   });
 
   it('shows synced history only when the furthest position has under five seconds left', async () => {

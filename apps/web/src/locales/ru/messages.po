@@ -658,14 +658,6 @@ msgstr "Запросов ждут повтора после ограничени
 msgid "{ready} already ready."
 msgstr "Уже готово: {ready}."
 
-#: src/components/HeroContinueWatching.tsx:199
-msgid "{remainingDuration} remaining of {totalDuration}"
-msgstr "Осталось {remainingDuration} из {totalDuration}"
-
-#: src/components/HeroContinueWatching.tsx:200
-msgid "{remainingMinutes} min remaining of {totalDuration}"
-msgstr "Осталось {remainingMinutes} мин из {totalDuration}"
-
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:175
 msgid "{role} · approved"
 msgstr "{role} · одобрено"
@@ -1033,7 +1025,7 @@ msgstr "Действие"
 msgid "Actions"
 msgstr "Действия"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:97
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:96
 msgid "Actions for {title}"
 msgstr "Действия для «{title}»"
 
@@ -2940,12 +2932,8 @@ msgstr "Тип контента: {currentLabel}"
 msgid "Continue"
 msgstr "Продолжить"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:261
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:257
 msgid "Continue watching"
-msgstr "Продолжить просмотр"
-
-#: src/components/HeroContinueWatching.tsx:225
-msgid "Continue Watching"
 msgstr "Продолжить просмотр"
 
 #: src/modules/homepage/components/UserDataUnavailableNotice.tsx:12
@@ -3056,11 +3044,11 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "Не удалось подготовить внешнее воспроизведение. Используйте воспроизведение в браузере или повторите попытку."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:247
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:245
 msgid "Could not remove this scene from Continue Watching."
 msgstr "Не удалось убрать эту сцену из раздела «Продолжить просмотр»."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:248
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:246
 msgid "Could not restore this scene to Continue Watching."
 msgstr "Не удалось вернуть эту сцену в раздел «Продолжить просмотр»."
 
@@ -3538,8 +3526,6 @@ msgstr "Настольный и мобильный браузер"
 #: src/app/pages/CanonicalEntityDetail.tsx:944
 #: src/app/pages/CanonicalPerformerEdit.tsx:73
 #: src/app/pages/CanonicalStudioEdit.tsx:125
-#: src/components/HeroContinueWatching.tsx:261
-#: src/components/HeroContinueWatching.tsx:264
 #: src/components/SceneEditDialog.tsx:208
 msgid "Details"
 msgstr "Подробности"
@@ -9303,7 +9289,7 @@ msgstr "Убрать фильтр: {typeLabel} {label}"
 msgid "Remove from collection"
 msgstr "Удалить из коллекции"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:113
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:112
 msgid "Remove from Continue Watching"
 msgstr "Убрать из раздела «Продолжить просмотр»"
 
@@ -9315,7 +9301,7 @@ msgstr "Удалить сцену из списка"
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "Убрать это изображение из его галерей и удалить только его запись в каталоге? Физический файл сохранится."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:232
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:230
 msgid "Removed from Continue Watching"
 msgstr "Убрано из раздела «Продолжить просмотр»"
 
@@ -9518,8 +9504,6 @@ msgid "Results for “{query}”"
 msgstr "Результаты по запросу «{query}»"
 
 #: src/components/BackgroundTaskMonitor.tsx:246
-#: src/components/HeroContinueWatching.tsx:252
-#: src/components/HeroContinueWatching.tsx:255
 msgid "Resume"
 msgstr "Продолжить"
 
@@ -12550,7 +12534,7 @@ msgstr "Отвязать"
 msgid "Under 10 minutes"
 msgstr "Менее 10 минут"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:241
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:239
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "Отменить"
@@ -12594,10 +12578,6 @@ msgstr "Неизвестные кластеры"
 msgid "Unknown error"
 msgstr "Неизвестная ошибка"
 
-#: src/components/HeroContinueWatching.tsx:188
-msgid "Unknown Performer"
-msgstr "Неизвестный исполнитель"
-
 #: src/components/CanonicalSceneCard.tsx:463
 msgid "Unknown performers"
 msgstr "Неизвестные исполнители"
@@ -12609,10 +12589,6 @@ msgstr "Неизвестный источник"
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:108
 msgid "Unknown status"
 msgstr "Неизвестный статус"
-
-#: src/components/HeroContinueWatching.tsx:184
-msgid "Unknown Studio"
-msgstr "Неизвестная студия"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:100
 msgid "Unknown tag"
@@ -13063,7 +13039,7 @@ msgstr "Открыть {0}, ID {id}"
 msgid "View Activity"
 msgstr "Открыть «Активность»"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:69
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:68
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:58
 msgid "View All"
 msgstr "Посмотреть все"
@@ -13234,17 +13210,13 @@ msgstr "Ожидает синхронизации."
 msgid "Wanted"
 msgstr "Желаемый"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:151
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:150
 msgid "Watch again"
 msgstr "Посмотреть снова"
 
 #: src/components/settings/ModuleAvailabilitySettings.tsx:22
 msgid "Watch history and resume positions"
 msgstr "История просмотра и позиции продолжения"
-
-#: src/components/HeroContinueWatching.tsx:272
-msgid "Watched"
-msgstr "Просмотрено"
 
 #: src/app/context/SettingsProvider.tsx:263
 #: src/app/pages/Settings.tsx:260

@@ -658,14 +658,6 @@ msgstr "استعلامات تنتظر إعادة المحاولة بعد حدو�
 msgid "{ready} already ready."
 msgstr "جاهزة بالفعل: {ready}."
 
-#: src/components/HeroContinueWatching.tsx:199
-msgid "{remainingDuration} remaining of {totalDuration}"
-msgstr "متبق {remainingDuration} من {totalDuration}"
-
-#: src/components/HeroContinueWatching.tsx:200
-msgid "{remainingMinutes} min remaining of {totalDuration}"
-msgstr "متبق {remainingMinutes} دقيقة من {totalDuration}"
-
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:175
 msgid "{role} · approved"
 msgstr "{role} · معتمد"
@@ -1033,7 +1025,7 @@ msgstr "الإجراء"
 msgid "Actions"
 msgstr "الإجراءات"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:97
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:96
 msgid "Actions for {title}"
 msgstr "إجراءات {title}"
 
@@ -2940,13 +2932,9 @@ msgstr "نوع المحتوى: {currentLabel}"
 msgid "Continue"
 msgstr "متابعة"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:261
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:257
 msgid "Continue watching"
 msgstr "متابعة المشاهدة"
-
-#: src/components/HeroContinueWatching.tsx:225
-msgid "Continue Watching"
-msgstr "مواصلة المشاهدة"
 
 #: src/modules/homepage/components/UserDataUnavailableNotice.tsx:12
 msgid "Continue watching and favorites are not synced to the server."
@@ -3056,11 +3044,11 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "تعذر تجهيز التشغيل الخارجي. استخدم التشغيل عبر الويب أو حاول مرة أخرى."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:247
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:245
 msgid "Could not remove this scene from Continue Watching."
 msgstr "تعذّرت إزالة هذا المشهد من «مواصلة المشاهدة»."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:248
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:246
 msgid "Could not restore this scene to Continue Watching."
 msgstr "تعذّرت إعادة هذا المشهد إلى «مواصلة المشاهدة»."
 
@@ -3538,8 +3526,6 @@ msgstr "متصفح سطح المكتب والجوال"
 #: src/app/pages/CanonicalEntityDetail.tsx:944
 #: src/app/pages/CanonicalPerformerEdit.tsx:73
 #: src/app/pages/CanonicalStudioEdit.tsx:125
-#: src/components/HeroContinueWatching.tsx:261
-#: src/components/HeroContinueWatching.tsx:264
 #: src/components/SceneEditDialog.tsx:208
 msgid "Details"
 msgstr "تفاصيل"
@@ -9303,7 +9289,7 @@ msgstr "إزالة عامل التصفية: {typeLabel} {label}"
 msgid "Remove from collection"
 msgstr "إزالة من المجموعة"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:113
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:112
 msgid "Remove from Continue Watching"
 msgstr "إزالة من «مواصلة المشاهدة»"
 
@@ -9315,7 +9301,7 @@ msgstr "إزالة المشهد من القائمة"
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "هل تريد إزالة هذه الصورة من معارضها وحذف سجلها في الكتالوج فقط؟ يحتفظ بالملف الفعلي."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:232
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:230
 msgid "Removed from Continue Watching"
 msgstr "تمت الإزالة من «مواصلة المشاهدة»"
 
@@ -9518,8 +9504,6 @@ msgid "Results for “{query}”"
 msgstr "نتائج \"{query}\""
 
 #: src/components/BackgroundTaskMonitor.tsx:246
-#: src/components/HeroContinueWatching.tsx:252
-#: src/components/HeroContinueWatching.tsx:255
 msgid "Resume"
 msgstr "استئناف"
 
@@ -12550,7 +12534,7 @@ msgstr "إلغاء الربط"
 msgid "Under 10 minutes"
 msgstr "أقل من 10 دقائق"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:241
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:239
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "تراجع"
@@ -12594,10 +12578,6 @@ msgstr "المجموعات غير المعروفة"
 msgid "Unknown error"
 msgstr "خطأ غير معروف"
 
-#: src/components/HeroContinueWatching.tsx:188
-msgid "Unknown Performer"
-msgstr "مؤد غير معروف"
-
 #: src/components/CanonicalSceneCard.tsx:463
 msgid "Unknown performers"
 msgstr "فنانو أداء غير معروفين"
@@ -12609,10 +12589,6 @@ msgstr "مصدر غير معروف"
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:108
 msgid "Unknown status"
 msgstr "حالة غير معروفة"
-
-#: src/components/HeroContinueWatching.tsx:184
-msgid "Unknown Studio"
-msgstr "استوديو غير معروف"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:100
 msgid "Unknown tag"
@@ -13063,7 +13039,7 @@ msgstr "عرض {0}، المعرف {id}"
 msgid "View Activity"
 msgstr "عرض النشاط"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:69
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:68
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:58
 msgid "View All"
 msgstr "عرض الكل"
@@ -13234,17 +13210,13 @@ msgstr "في انتظار المزامنة."
 msgid "Wanted"
 msgstr "مرغوب"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:151
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:150
 msgid "Watch again"
 msgstr "إعادة المشاهدة"
 
 #: src/components/settings/ModuleAvailabilitySettings.tsx:22
 msgid "Watch history and resume positions"
 msgstr "سجل المشاهدة ومواضع الاستئناف"
-
-#: src/components/HeroContinueWatching.tsx:272
-msgid "Watched"
-msgstr "تمت مشاهدته"
 
 #: src/app/context/SettingsProvider.tsx:263
 #: src/app/pages/Settings.tsx:260

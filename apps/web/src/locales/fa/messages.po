@@ -658,14 +658,6 @@ msgstr "{rateLimitedCount} استعلام پس از محدودیت نرخ ارا
 msgid "{ready} already ready."
 msgstr "{ready} مورد از قبل آماده است."
 
-#: src/components/HeroContinueWatching.tsx:199
-msgid "{remainingDuration} remaining of {totalDuration}"
-msgstr "{remainingDuration} باقی‌مانده از {totalDuration}"
-
-#: src/components/HeroContinueWatching.tsx:200
-msgid "{remainingMinutes} min remaining of {totalDuration}"
-msgstr "{remainingMinutes} دقیقه از {totalDuration} باقی مانده است"
-
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:175
 msgid "{role} · approved"
 msgstr "{role} · تأییدشده"
@@ -1033,7 +1025,7 @@ msgstr "اقدام"
 msgid "Actions"
 msgstr "اقدامات"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:97
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:96
 msgid "Actions for {title}"
 msgstr "اقدام‌ها برای {title}"
 
@@ -2940,12 +2932,8 @@ msgstr "نوع محتوا: {currentLabel}"
 msgid "Continue"
 msgstr "ادامه"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:261
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:257
 msgid "Continue watching"
-msgstr "ادامهٔ تماشا"
-
-#: src/components/HeroContinueWatching.tsx:225
-msgid "Continue Watching"
 msgstr "ادامهٔ تماشا"
 
 #: src/modules/homepage/components/UserDataUnavailableNotice.tsx:12
@@ -3056,11 +3044,11 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "آماده‌سازی پخش خارجی ممکن نشد. از پخش وب استفاده کنید یا دوباره تلاش کنید."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:247
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:245
 msgid "Could not remove this scene from Continue Watching."
 msgstr "این صحنه از «ادامهٔ تماشا» حذف نشد."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:248
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:246
 msgid "Could not restore this scene to Continue Watching."
 msgstr "این صحنه به «ادامهٔ تماشا» بازنگشت."
 
@@ -3538,8 +3526,6 @@ msgstr "مرورگر دسکتاپ و موبایل"
 #: src/app/pages/CanonicalEntityDetail.tsx:944
 #: src/app/pages/CanonicalPerformerEdit.tsx:73
 #: src/app/pages/CanonicalStudioEdit.tsx:125
-#: src/components/HeroContinueWatching.tsx:261
-#: src/components/HeroContinueWatching.tsx:264
 #: src/components/SceneEditDialog.tsx:208
 msgid "Details"
 msgstr "جزئیات"
@@ -9303,7 +9289,7 @@ msgstr "حذف فیلتر: {typeLabel} {label}"
 msgid "Remove from collection"
 msgstr "حذف از مجموعه"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:113
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:112
 msgid "Remove from Continue Watching"
 msgstr "حذف از «ادامهٔ تماشا»"
 
@@ -9315,7 +9301,7 @@ msgstr "حذف صحنه از لیست"
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "این تصویر از گالری‌هایش حذف شود و فقط رکورد کاتالوگ آن پاک شود؟ فایل فیزیکی حفظ می‌شود."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:232
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:230
 msgid "Removed from Continue Watching"
 msgstr "از «ادامهٔ تماشا» حذف شد"
 
@@ -9518,8 +9504,6 @@ msgid "Results for “{query}”"
 msgstr "نتایج برای «{query}»"
 
 #: src/components/BackgroundTaskMonitor.tsx:246
-#: src/components/HeroContinueWatching.tsx:252
-#: src/components/HeroContinueWatching.tsx:255
 msgid "Resume"
 msgstr "ادامه"
 
@@ -12550,7 +12534,7 @@ msgstr "لغو اتصال"
 msgid "Under 10 minutes"
 msgstr "کمتر از 10 دقیقه"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:241
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:239
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "واگرد"
@@ -12594,10 +12578,6 @@ msgstr "خوشه‌های ناشناخته"
 msgid "Unknown error"
 msgstr "خطای ناشناخته"
 
-#: src/components/HeroContinueWatching.tsx:188
-msgid "Unknown Performer"
-msgstr "اجراکنندهٔ ناشناخته"
-
 #: src/components/CanonicalSceneCard.tsx:463
 msgid "Unknown performers"
 msgstr "اجراکنندگان ناشناخته"
@@ -12609,10 +12589,6 @@ msgstr "منبع ناشناخته"
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:108
 msgid "Unknown status"
 msgstr "وضعیت ناشناخته"
-
-#: src/components/HeroContinueWatching.tsx:184
-msgid "Unknown Studio"
-msgstr "استودیوی ناشناخته"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:100
 msgid "Unknown tag"
@@ -13063,7 +13039,7 @@ msgstr "مشاهدهٔ {0}، شناسهٔ {id}"
 msgid "View Activity"
 msgstr "مشاهدهٔ فعالیت"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:69
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:68
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:58
 msgid "View All"
 msgstr "مشاهده همه"
@@ -13234,17 +13210,13 @@ msgstr "در انتظار همگام‌سازی."
 msgid "Wanted"
 msgstr "خواسته‌شده"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:151
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:150
 msgid "Watch again"
 msgstr "تماشای دوباره"
 
 #: src/components/settings/ModuleAvailabilitySettings.tsx:22
 msgid "Watch history and resume positions"
 msgstr "سابقه تماشا و موقعیت‌های ادامه پخش"
-
-#: src/components/HeroContinueWatching.tsx:272
-msgid "Watched"
-msgstr "تماشاشده"
 
 #: src/app/context/SettingsProvider.tsx:263
 #: src/app/pages/Settings.tsx:260
