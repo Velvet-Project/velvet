@@ -10,7 +10,10 @@ import { startJourney } from '../platform/performance/journeys';
 import type { PlaybackPlan } from '../platform/velvet/canonicalScenesSdk';
 import type { VRProjectionMode } from '../utils/vrProjection';
 import { chaptersVtt, type Chapter } from '../utils/chapters';
-import { useCanonicalPlaybackSource } from '../hooks/useCanonicalPlaybackSource';
+import {
+  useCanonicalPlaybackSource,
+  type DecodeStepDownSource,
+} from '../hooks/useCanonicalPlaybackSource';
 import { chooseAudioStream, useChosenAudioStream } from '../modules/playback/audioStreamChoice';
 import type { NetworkShiftSource, NetworkStepUp } from '../hooks/useNetworkQuality';
 import type { NetworkShiftAction } from '../modules/playback/networkShift';
@@ -212,6 +215,16 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
     shiftNetwork: (action: NetworkShiftAction, position: number, measuredKbps?: number) => {
       playhead.current = position;
       canonicalPlayback.shiftNetwork(action, position, measuredKbps);
+    },
+  };
+  // After a failed decode, the new session starts where the viewer was.
+  const decodeStepDown: DecodeStepDownSource = {
+    canStepDownDecode: canonicalPlayback.canStepDownDecode,
+    stepDownDecode: (frame, position) => {
+      if (position !== undefined && position > 0) playhead.current = position;
+      // A playhead the reattached element reset to 0 is not where the viewer was.
+      const at = playhead.current;
+      return canonicalPlayback.stepDownDecode(frame, at !== undefined && at > 0 ? at : undefined);
     },
   };
   const retrySource = useCallback(() => retry(playhead.current), [retry]);
@@ -462,6 +475,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
         colorWarning={canonicalPlayback.colorWarning}
         onPlayConverted={handleDirectPlayFailure}
         network={network}
+        decodeStepDown={decodeStepDown}
         loopRequest={loopRequest}
         onSaveLoop={onSaveLoop}
       />

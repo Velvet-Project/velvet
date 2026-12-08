@@ -724,8 +724,8 @@ msgstr "{studios, plural, other {# 件のスタジオ}}"
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, other {# 件のタグ}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:242
-#: src/components/CanonicalPlaybackPlayer.tsx:264
+#: src/components/CanonicalPlaybackPlayer.tsx:255
+#: src/components/CanonicalPlaybackPlayer.tsx:277
 msgid "{title} cover"
 msgstr "{title} のカバー"
 
@@ -1809,8 +1809,8 @@ msgstr "軸"
 msgid "Back"
 msgstr "戻る"
 
-#: src/components/VidstackVideoPlayer.tsx:1596
-#: src/components/VidstackVideoPlayer.tsx:1597
+#: src/components/VidstackVideoPlayer.tsx:1647
+#: src/components/VidstackVideoPlayer.tsx:1648
 msgid "Back 10 seconds"
 msgstr "10 秒戻る"
 
@@ -2385,7 +2385,7 @@ msgstr "このブラウザーで別のアカウントにサインインしたた
 msgid "Changes saved."
 msgstr "変更を保存しました。"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:415
+#: src/components/CanonicalPlaybackPlayer.tsx:428
 msgid "Chapters"
 msgstr "章"
 
@@ -4066,8 +4066,8 @@ msgstr "Stash のアドレスを入力してください。Velvet が /graphql �
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "ユーザー名と 12 文字のコードをパスワードとして入力します"
 
-#: src/components/VidstackVideoPlayer.tsx:1481
-#: src/components/VidstackVideoPlayer.tsx:1482
+#: src/components/VidstackVideoPlayer.tsx:1532
+#: src/components/VidstackVideoPlayer.tsx:1533
 msgid "Enter VR view"
 msgstr "VR ビューに入る"
 
@@ -4192,8 +4192,8 @@ msgstr "既存のアセット ID"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "既存のプロバイダー ID は保持されます。ThePornDB または TMDB が接続されている場合、Velvet はそのサービスの ID がないインポート済みシーンも確認します。"
 
-#: src/components/VidstackVideoPlayer.tsx:1481
-#: src/components/VidstackVideoPlayer.tsx:1482
+#: src/components/VidstackVideoPlayer.tsx:1532
+#: src/components/VidstackVideoPlayer.tsx:1533
 msgid "Exit VR view"
 msgstr "VR ビューを終了"
 
@@ -4620,8 +4620,8 @@ msgstr "ダイレクト再生の失敗を消去"
 msgid "Format"
 msgstr "形式"
 
-#: src/components/VidstackVideoPlayer.tsx:1606
-#: src/components/VidstackVideoPlayer.tsx:1607
+#: src/components/VidstackVideoPlayer.tsx:1657
+#: src/components/VidstackVideoPlayer.tsx:1658
 msgid "Forward 10 seconds"
 msgstr "10 秒進む"
 
@@ -6113,8 +6113,8 @@ msgstr "再生配信を読み込み中…"
 msgid "Loading playback startup stages…"
 msgstr "再生開始ステージをロード中…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:386
-#: src/components/CanonicalPlaybackPlayer.tsx:391
+#: src/components/CanonicalPlaybackPlayer.tsx:399
+#: src/components/CanonicalPlaybackPlayer.tsx:404
 #: src/components/LazyConditionalVideoPlayer.tsx:12
 #: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
@@ -8300,7 +8300,7 @@ msgstr "ピッチ"
 msgid "Platform"
 msgstr "プラットフォーム"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:295
+#: src/components/CanonicalPlaybackPlayer.tsx:308
 msgid "Play"
 msgstr "再生"
 
@@ -8308,8 +8308,8 @@ msgstr "再生"
 msgid "Play {clipName}"
 msgstr "{clipName} を再生"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:275
-#: src/components/CanonicalPlaybackPlayer.tsx:292
+#: src/components/CanonicalPlaybackPlayer.tsx:288
+#: src/components/CanonicalPlaybackPlayer.tsx:305
 msgid "Play {title}"
 msgstr "{title} を再生"
 
@@ -8320,6 +8320,10 @@ msgstr "シーンの上にマウスを置くと、短いプレビューが再生
 #: src/app/pages/PlaylistDetail.tsx:445
 msgid "Play All"
 msgstr "すべてプレイ"
+
+#: src/components/VidstackVideoPlayer.tsx:1767
+msgid "Play at lower quality"
+msgstr ""
 
 #: src/components/PlayConvertedMenuItem.tsx:29
 msgid "Play converted"
@@ -8332,6 +8336,10 @@ msgstr "{0} で再生"
 
 #: src/modules/webxr/components/PlayInVRHubLink.tsx:14
 msgid "Play in VR Hub"
+msgstr ""
+
+#: src/components/VidstackVideoPlayer.tsx:1764
+msgid "Play it at a lower quality that this browser can decode."
 msgstr ""
 
 #: src/components/SceneGenerationPanel.tsx:784
@@ -8379,7 +8387,7 @@ msgid "Playback delivery statistics are not available from this server."
 msgstr "このサーバーでは再生配信の統計を利用できません。"
 
 #: src/components/NativeVideoPlayer.tsx:718
-#: src/components/VidstackVideoPlayer.tsx:1713
+#: src/components/VidstackVideoPlayer.tsx:1785
 msgid "Playback interrupted"
 msgstr "再生が中断されました"
 
@@ -9009,7 +9017,7 @@ msgstr "おすすめの出演者"
 
 #: src/components/NativeVideoPlayer.tsx:711
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1697
+#: src/components/VidstackVideoPlayer.tsx:1748
 msgid "Reconnecting stream…"
 msgstr "ストリームを再接続中…"
 
@@ -9553,13 +9561,14 @@ msgstr "廃止された Stash ワークフロー"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
 #: src/app/pages/CanonicalSceneDetail.tsx:1414
 #: src/app/pages/CanonicalScenes.tsx:769
-#: src/components/CanonicalPlaybackPlayer.tsx:316
-#: src/components/CanonicalPlaybackPlayer.tsx:336
-#: src/components/CanonicalPlaybackPlayer.tsx:357
+#: src/components/CanonicalPlaybackPlayer.tsx:329
+#: src/components/CanonicalPlaybackPlayer.tsx:349
+#: src/components/CanonicalPlaybackPlayer.tsx:370
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1707
+#: src/components/VidstackVideoPlayer.tsx:1767
+#: src/components/VidstackVideoPlayer.tsx:1779
 msgid "Retry"
 msgstr "再試行"
 
@@ -11504,7 +11513,7 @@ msgstr "クリップの名前を変更できませんでした。もう一度お
 msgid "The clip could not be saved. Try again."
 msgstr "クリップを保存できませんでした。もう一度お試しください。"
 
-#: src/components/VidstackVideoPlayer.tsx:1714
+#: src/components/VidstackVideoPlayer.tsx:1786
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "ストリーミング中に接続が切れました。ストリームを再接続してみてください。"
 
@@ -12021,6 +12030,10 @@ msgstr "現在のこのアプリの画面です。動画は黒く表示されま
 msgid "This browser can't make a screenshot of the app."
 msgstr "このブラウザーではアプリのスクリーンショットを作成できません。"
 
+#: src/components/VidstackVideoPlayer.tsx:1760
+msgid "This browser could not decode this video."
+msgstr ""
+
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:417
 msgid "This card changed since it was shown. Review it again."
 msgstr "このカードは表示後に変更されました。もう一度確認してください。"
@@ -12224,6 +12237,10 @@ msgstr "このバージョンはもう一覧にありません。カタログを
 #: src/platform/admin/pluginSourcesApi.ts:62
 msgid "This version requires a newer Velvet Server."
 msgstr "このバージョンには、より新しい Velvet Server が必要です。"
+
+#: src/components/VidstackVideoPlayer.tsx:1759
+msgid "This video is too large for this browser to play."
+msgstr ""
 
 #: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
@@ -12497,6 +12514,10 @@ msgstr "もう一度試す"
 #: src/components/LoadErrorState.tsx:36
 msgid "Try Again"
 msgstr "もう一度試す"
+
+#: src/components/VidstackVideoPlayer.tsx:1765
+msgid "Try again, or report the problem."
+msgstr ""
 
 #: src/app/pages/SceneMediaDetails.tsx:109
 msgid "Twist"
@@ -13142,11 +13163,11 @@ msgstr ""
 msgid "VR view"
 msgstr "VR ビュー"
 
-#: src/components/VidstackVideoPlayer.tsx:765
+#: src/components/VidstackVideoPlayer.tsx:816
 msgid "VR view is unavailable on this device."
 msgstr "このデバイスでは VR ビューを利用できません。"
 
-#: src/components/VidstackVideoPlayer.tsx:766
+#: src/components/VidstackVideoPlayer.tsx:817
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "このデバイスでは VR ビューを利用できません。左目のフラットビューで再生します。"
 

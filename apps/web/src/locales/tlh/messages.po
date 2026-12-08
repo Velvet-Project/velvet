@@ -755,8 +755,8 @@ msgstr "{studios, plural, one {# much yaH} other {# much yaHmey}}"
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, one {# per} other {# permey}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:242
-#: src/components/CanonicalPlaybackPlayer.tsx:264
+#: src/components/CanonicalPlaybackPlayer.tsx:255
+#: src/components/CanonicalPlaybackPlayer.tsx:277
 msgid "{title} cover"
 msgstr "{title} yuvtlhe'"
 
@@ -1840,8 +1840,8 @@ msgstr "rober"
 msgid "Back"
 msgstr "yIchegh"
 
-#: src/components/VidstackVideoPlayer.tsx:1596
-#: src/components/VidstackVideoPlayer.tsx:1597
+#: src/components/VidstackVideoPlayer.tsx:1647
+#: src/components/VidstackVideoPlayer.tsx:1648
 msgid "Back 10 seconds"
 msgstr "10 lup yIchegh"
 
@@ -2416,7 +2416,7 @@ msgstr "Web naw'wI'vamDaq DaH 'elta' latlh lo'wI', vaj lo'wI' vorgh choH polbe'l
 msgid "Changes saved."
 msgstr "choHmey polta'lu'."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:415
+#: src/components/CanonicalPlaybackPlayer.tsx:428
 msgid "Chapters"
 msgstr "'ay'mey"
 
@@ -4097,8 +4097,8 @@ msgstr "Stash Quv yIghItlh. /graphql chel Velvet."
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "lo'wI' pong yIghItlh. mu' peghvaD 12 Degh ngaSbogh ngoq yIghItlh."
 
-#: src/components/VidstackVideoPlayer.tsx:1481
-#: src/components/VidstackVideoPlayer.tsx:1482
+#: src/components/VidstackVideoPlayer.tsx:1532
+#: src/components/VidstackVideoPlayer.tsx:1533
 msgid "Enter VR view"
 msgstr "VR yI'el"
 
@@ -4223,8 +4223,8 @@ msgstr "Doch tu'lu'bogh ID"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Hal IDmey ngo' pol Velvet. ThePornDB TMDB ghap rarlu'DI', HaSta 'ay'mey Qay'lu'ta'bogh nuD. Halvetlh ID ghajbe'bogh HaSta 'ay'mey neH nuD."
 
-#: src/components/VidstackVideoPlayer.tsx:1481
-#: src/components/VidstackVideoPlayer.tsx:1482
+#: src/components/VidstackVideoPlayer.tsx:1532
+#: src/components/VidstackVideoPlayer.tsx:1533
 msgid "Exit VR view"
 msgstr "VR yImej"
 
@@ -4651,8 +4651,8 @@ msgstr "HaSta choHbe'lu'taHvIS muchmeH Qagh tamey tIteq"
 msgid "Format"
 msgstr "De' pat"
 
-#: src/components/VidstackVideoPlayer.tsx:1606
-#: src/components/VidstackVideoPlayer.tsx:1607
+#: src/components/VidstackVideoPlayer.tsx:1657
+#: src/components/VidstackVideoPlayer.tsx:1658
 msgid "Forward 10 seconds"
 msgstr "10 lup yIvegh"
 
@@ -6144,8 +6144,8 @@ msgstr "HaSta muchmeH De' lI'meH De' SuqtaH…"
 msgid "Loading playback startup stages…"
 msgstr "HaSta muchchoHmeH mIwmey SuqtaH…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:386
-#: src/components/CanonicalPlaybackPlayer.tsx:391
+#: src/components/CanonicalPlaybackPlayer.tsx:399
+#: src/components/CanonicalPlaybackPlayer.tsx:404
 #: src/components/LazyConditionalVideoPlayer.tsx:12
 #: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
@@ -8331,7 +8331,7 @@ msgstr "Dung bIng taH"
 msgid "Platform"
 msgstr "jan pat"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:295
+#: src/components/CanonicalPlaybackPlayer.tsx:308
 msgid "Play"
 msgstr "yImuch"
 
@@ -8339,8 +8339,8 @@ msgstr "yImuch"
 msgid "Play {clipName}"
 msgstr "{clipName} yImuch"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:275
-#: src/components/CanonicalPlaybackPlayer.tsx:292
+#: src/components/CanonicalPlaybackPlayer.tsx:288
+#: src/components/CanonicalPlaybackPlayer.tsx:305
 msgid "Play {title}"
 msgstr "{title} yImuch"
 
@@ -8351,6 +8351,10 @@ msgstr "HaSta 'ay' Degh DaqengDI', ghantoH mach yImuch."
 #: src/app/pages/PlaylistDetail.tsx:445
 msgid "Play All"
 msgstr "Hoch yImuch"
+
+#: src/components/VidstackVideoPlayer.tsx:1767
+msgid "Play at lower quality"
+msgstr ""
 
 #: src/components/PlayConvertedMenuItem.tsx:29
 msgid "Play converted"
@@ -8363,6 +8367,10 @@ msgstr "{0}Daq yImuch"
 
 #: src/modules/webxr/components/PlayInVRHubLink.tsx:14
 msgid "Play in VR Hub"
+msgstr ""
+
+#: src/components/VidstackVideoPlayer.tsx:1764
+msgid "Play it at a lower quality that this browser can decode."
 msgstr ""
 
 #: src/components/SceneGenerationPanel.tsx:784
@@ -8410,7 +8418,7 @@ msgid "Playback delivery statistics are not available from this server."
 msgstr "turwI'vamvo' HaSta muchmeH De' lI'meH mI'mey SuqlaHbe' pat."
 
 #: src/components/NativeVideoPlayer.tsx:718
-#: src/components/VidstackVideoPlayer.tsx:1713
+#: src/components/VidstackVideoPlayer.tsx:1785
 msgid "Playback interrupted"
 msgstr "mev HaSta"
 
@@ -9040,7 +9048,7 @@ msgstr "DawI'pu''''e' chupbogh Velvet"
 
 #: src/components/NativeVideoPlayer.tsx:711
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1697
+#: src/components/VidstackVideoPlayer.tsx:1748
 msgid "Reconnecting stream…"
 msgstr "HaSta SuqmeH rar'eghmoHqa'taH…"
 
@@ -9584,13 +9592,14 @@ msgstr "Stash mIwmey lo'be'lu'choHbogh"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
 #: src/app/pages/CanonicalSceneDetail.tsx:1414
 #: src/app/pages/CanonicalScenes.tsx:769
-#: src/components/CanonicalPlaybackPlayer.tsx:316
-#: src/components/CanonicalPlaybackPlayer.tsx:336
-#: src/components/CanonicalPlaybackPlayer.tsx:357
+#: src/components/CanonicalPlaybackPlayer.tsx:329
+#: src/components/CanonicalPlaybackPlayer.tsx:349
+#: src/components/CanonicalPlaybackPlayer.tsx:370
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1707
+#: src/components/VidstackVideoPlayer.tsx:1767
+#: src/components/VidstackVideoPlayer.tsx:1779
 msgid "Retry"
 msgstr "yInIDqa'"
 
@@ -11535,7 +11544,7 @@ msgstr "HaSta 'ay'Hom pong choHlaHbe'. yInIDqa'."
 msgid "The clip could not be saved. Try again."
 msgstr "HaSta 'ay'Hom pollaHbe'. yInIDqa'."
 
-#: src/components/VidstackVideoPlayer.tsx:1714
+#: src/components/VidstackVideoPlayer.tsx:1786
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "HaSta SuqtaHvIS rarmeH tlhegh ghorlu'. yIrarqa' 'e' yInID."
 
@@ -12052,6 +12061,10 @@ msgstr "DaH De'wI' mIwvam jIH. HaSta qIj cha'lu'."
 msgid "This browser can't make a screenshot of the app."
 msgstr "De'wI' mIw jIH mIllogh qonlaHbe' nav bejwI'vam."
 
+#: src/components/VidstackVideoPlayer.tsx:1760
+msgid "This browser could not decode this video."
+msgstr ""
+
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:417
 msgid "This card changed since it was shown. Review it again."
 msgstr "cha'lu'DI' QIn choHlu'pu'. tInuD 'ej."
@@ -12255,6 +12268,10 @@ msgstr "DaH tetlhDaq Seghvam tu'lu'be'. De' chelmeH mIw tetlh yIchu'moH."
 #: src/platform/admin/pluginSourcesApi.ts:62
 msgid "This version requires a newer Velvet Server."
 msgstr "Velvet Server Segh chu' law' poQ Seghvam."
+
+#: src/components/VidstackVideoPlayer.tsx:1759
+msgid "This video is too large for this browser to play."
+msgstr ""
 
 #: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
@@ -12528,6 +12545,10 @@ msgstr "yInIDqa'"
 #: src/components/LoadErrorState.tsx:36
 msgid "Try Again"
 msgstr "yInIDqa'"
+
+#: src/components/VidstackVideoPlayer.tsx:1765
+msgid "Try again, or report the problem."
+msgstr ""
 
 #: src/app/pages/SceneMediaDetails.tsx:109
 msgid "Twist"
@@ -13173,11 +13194,11 @@ msgstr ""
 msgid "VR view"
 msgstr "VR HaSta"
 
-#: src/components/VidstackVideoPlayer.tsx:765
+#: src/components/VidstackVideoPlayer.tsx:816
 msgid "VR view is unavailable on this device."
 msgstr "janvamDaq VR lo'laHbe'."
 
-#: src/components/VidstackVideoPlayer.tsx:766
+#: src/components/VidstackVideoPlayer.tsx:817
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "janvamDaq VR lo'laHbe'. poS mIn HaSta beQ muchtaH."
 

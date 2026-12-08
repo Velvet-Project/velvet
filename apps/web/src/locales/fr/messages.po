@@ -724,8 +724,8 @@ msgstr "{studios, plural, one {# studio} many {# de studios} other {# studios}}"
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, one {# balise} many {# de balises} other {# balises}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:242
-#: src/components/CanonicalPlaybackPlayer.tsx:264
+#: src/components/CanonicalPlaybackPlayer.tsx:255
+#: src/components/CanonicalPlaybackPlayer.tsx:277
 msgid "{title} cover"
 msgstr "couverture de {title}"
 
@@ -1809,8 +1809,8 @@ msgstr "Axe"
 msgid "Back"
 msgstr "Retour"
 
-#: src/components/VidstackVideoPlayer.tsx:1596
-#: src/components/VidstackVideoPlayer.tsx:1597
+#: src/components/VidstackVideoPlayer.tsx:1647
+#: src/components/VidstackVideoPlayer.tsx:1648
 msgid "Back 10 seconds"
 msgstr "Reculer de 10 secondes"
 
@@ -2385,7 +2385,7 @@ msgstr "Les modifications faites avec le compte précédent n’ont pas été en
 msgid "Changes saved."
 msgstr "Modifications enregistrées."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:415
+#: src/components/CanonicalPlaybackPlayer.tsx:428
 msgid "Chapters"
 msgstr "Chapitres"
 
@@ -4066,8 +4066,8 @@ msgstr "Saisissez l’adresse de Stash. Velvet ajoute automatiquement /graphql."
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "Entrez le nom d'utilisateur et le code à 12 caractères comme mot de passe"
 
-#: src/components/VidstackVideoPlayer.tsx:1481
-#: src/components/VidstackVideoPlayer.tsx:1482
+#: src/components/VidstackVideoPlayer.tsx:1532
+#: src/components/VidstackVideoPlayer.tsx:1533
 msgid "Enter VR view"
 msgstr "Accédez à la vue VR"
 
@@ -4192,8 +4192,8 @@ msgstr "ID d'actif existant"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Les ID de fournisseur existants sont conservés. Lorsque ThePornDB ou TMDB est connecté, Velvet vérifie également les scènes importées qui n'ont pas l'ID de ce service."
 
-#: src/components/VidstackVideoPlayer.tsx:1481
-#: src/components/VidstackVideoPlayer.tsx:1482
+#: src/components/VidstackVideoPlayer.tsx:1532
+#: src/components/VidstackVideoPlayer.tsx:1533
 msgid "Exit VR view"
 msgstr "Quitter la vue VR"
 
@@ -4620,8 +4620,8 @@ msgstr "Oublier les échecs de lecture directe"
 msgid "Format"
 msgstr "Format"
 
-#: src/components/VidstackVideoPlayer.tsx:1606
-#: src/components/VidstackVideoPlayer.tsx:1607
+#: src/components/VidstackVideoPlayer.tsx:1657
+#: src/components/VidstackVideoPlayer.tsx:1658
 msgid "Forward 10 seconds"
 msgstr "Avancer de 10 secondes"
 
@@ -6113,8 +6113,8 @@ msgstr "Chargement de la distribution de lecture…"
 msgid "Loading playback startup stages…"
 msgstr "Chargement des étapes de démarrage de la lecture…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:386
-#: src/components/CanonicalPlaybackPlayer.tsx:391
+#: src/components/CanonicalPlaybackPlayer.tsx:399
+#: src/components/CanonicalPlaybackPlayer.tsx:404
 #: src/components/LazyConditionalVideoPlayer.tsx:12
 #: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
@@ -8300,7 +8300,7 @@ msgstr "Tangage"
 msgid "Platform"
 msgstr "Plate-forme"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:295
+#: src/components/CanonicalPlaybackPlayer.tsx:308
 msgid "Play"
 msgstr "Lire"
 
@@ -8308,8 +8308,8 @@ msgstr "Lire"
 msgid "Play {clipName}"
 msgstr "Lire {clipName}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:275
-#: src/components/CanonicalPlaybackPlayer.tsx:292
+#: src/components/CanonicalPlaybackPlayer.tsx:288
+#: src/components/CanonicalPlaybackPlayer.tsx:305
 msgid "Play {title}"
 msgstr "Lire {title}"
 
@@ -8320,6 +8320,10 @@ msgstr "Lire un court aperçu lorsque vous survolez une scène."
 #: src/app/pages/PlaylistDetail.tsx:445
 msgid "Play All"
 msgstr "Tout lire"
+
+#: src/components/VidstackVideoPlayer.tsx:1767
+msgid "Play at lower quality"
+msgstr ""
 
 #: src/components/PlayConvertedMenuItem.tsx:29
 msgid "Play converted"
@@ -8332,6 +8336,10 @@ msgstr "Lire dans {0}"
 
 #: src/modules/webxr/components/PlayInVRHubLink.tsx:14
 msgid "Play in VR Hub"
+msgstr ""
+
+#: src/components/VidstackVideoPlayer.tsx:1764
+msgid "Play it at a lower quality that this browser can decode."
 msgstr ""
 
 #: src/components/SceneGenerationPanel.tsx:784
@@ -8379,7 +8387,7 @@ msgid "Playback delivery statistics are not available from this server."
 msgstr "Les statistiques de distribution de la lecture ne sont pas disponibles sur ce serveur."
 
 #: src/components/NativeVideoPlayer.tsx:718
-#: src/components/VidstackVideoPlayer.tsx:1713
+#: src/components/VidstackVideoPlayer.tsx:1785
 msgid "Playback interrupted"
 msgstr "Lecture interrompue"
 
@@ -9009,7 +9017,7 @@ msgstr "Interprètes recommandés"
 
 #: src/components/NativeVideoPlayer.tsx:711
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1697
+#: src/components/VidstackVideoPlayer.tsx:1748
 msgid "Reconnecting stream…"
 msgstr "Reconnexion du flux…"
 
@@ -9553,13 +9561,14 @@ msgstr "Workflows Stash retirés"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
 #: src/app/pages/CanonicalSceneDetail.tsx:1414
 #: src/app/pages/CanonicalScenes.tsx:769
-#: src/components/CanonicalPlaybackPlayer.tsx:316
-#: src/components/CanonicalPlaybackPlayer.tsx:336
-#: src/components/CanonicalPlaybackPlayer.tsx:357
+#: src/components/CanonicalPlaybackPlayer.tsx:329
+#: src/components/CanonicalPlaybackPlayer.tsx:349
+#: src/components/CanonicalPlaybackPlayer.tsx:370
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1707
+#: src/components/VidstackVideoPlayer.tsx:1767
+#: src/components/VidstackVideoPlayer.tsx:1779
 msgid "Retry"
 msgstr "Réessayer"
 
@@ -11504,7 +11513,7 @@ msgstr "Le clip n’a pas pu être renommé. Réessayez."
 msgid "The clip could not be saved. Try again."
 msgstr "Le clip n’a pas pu être enregistré. Réessayez."
 
-#: src/components/VidstackVideoPlayer.tsx:1714
+#: src/components/VidstackVideoPlayer.tsx:1786
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "La connexion a été interrompue pendant la diffusion. Essayez de reconnecter le flux."
 
@@ -12021,6 +12030,10 @@ msgstr "La vue de cette application telle qu’elle est maintenant. La vidéo ap
 msgid "This browser can't make a screenshot of the app."
 msgstr "Ce navigateur ne peut pas faire de capture d’écran de l’application."
 
+#: src/components/VidstackVideoPlayer.tsx:1760
+msgid "This browser could not decode this video."
+msgstr ""
+
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:417
 msgid "This card changed since it was shown. Review it again."
 msgstr "Cette carte a changé depuis son affichage. Vérifiez-la de nouveau."
@@ -12224,6 +12237,10 @@ msgstr "Cette version n’est plus répertoriée. Actualisez le catalogue."
 #: src/platform/admin/pluginSourcesApi.ts:62
 msgid "This version requires a newer Velvet Server."
 msgstr "Cette version nécessite un Velvet Server plus récent."
+
+#: src/components/VidstackVideoPlayer.tsx:1759
+msgid "This video is too large for this browser to play."
+msgstr ""
 
 #: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
@@ -12497,6 +12514,10 @@ msgstr "Réessayer"
 #: src/components/LoadErrorState.tsx:36
 msgid "Try Again"
 msgstr "Réessayer"
+
+#: src/components/VidstackVideoPlayer.tsx:1765
+msgid "Try again, or report the problem."
+msgstr ""
 
 #: src/app/pages/SceneMediaDetails.tsx:109
 msgid "Twist"
@@ -13142,11 +13163,11 @@ msgstr ""
 msgid "VR view"
 msgstr "Vue VR"
 
-#: src/components/VidstackVideoPlayer.tsx:765
+#: src/components/VidstackVideoPlayer.tsx:816
 msgid "VR view is unavailable on this device."
 msgstr "La vue VR n'est pas disponible sur cet appareil."
 
-#: src/components/VidstackVideoPlayer.tsx:766
+#: src/components/VidstackVideoPlayer.tsx:817
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "La vue VR n'est pas disponible sur cet appareil. Lecture de la vue plate de l'œil gauche."
 

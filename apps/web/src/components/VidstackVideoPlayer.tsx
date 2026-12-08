@@ -72,12 +72,13 @@ import {
 import { shouldRestartPlaybackForSeek } from '../platform/velvet/playbackRestart';
 import {
   useCanonicalPlaybackSource,
+  type DecodeStepDownSource,
   type PlaybackSessionStage,
 } from '../hooks/useCanonicalPlaybackSource';
 import { useSeekThumbnailVtt } from '../hooks/useSeekThumbnailVtt';
 import { playerThumbnailEye } from '../platform/velvet/stereoEye';
 import { useIsVRHeadset } from '../modules/webxr/hooks/useVRHeadsetDetection';
-import { useDirectPlayWatchdog } from '../hooks/useDirectPlayWatchdog';
+import { decoderRejected, useDirectPlayWatchdog } from '../hooks/useDirectPlayWatchdog';
 import { useNetworkQuality, type NetworkShiftSource } from '../hooks/useNetworkQuality';
 import { VR_HLS_BUFFER, type NetworkShiftAction } from '../modules/playback/networkShift';
 import { planStreamBitrate } from '../platform/velvet/networkThroughput';
@@ -151,6 +152,9 @@ export class VRProjectionErrorBoundary extends React.Component<
     return this.state.hasError ? null : this.props.children;
   }
 }
+
+// Above this many pixels a frame the browser cannot decode is named as too large.
+const FOUR_K_FRAME_PIXELS = 4096 * 2160;
 
 interface VidstackVideoPlayerProps {
   src: string;
@@ -247,6 +251,8 @@ interface VidstackVideoPlayerProps {
   onPlayConverted?: (reason: DirectPlayFailureReason) => void;
   /** The caller's session for network shifts when it resolved the plan (the scene page). */
   network?: NetworkShiftSource;
+  /** The caller's session for a decode step-down when it resolved the plan (the scene page). */
+  decodeStepDown?: DecodeStepDownSource;
   /** The caller's replacement session being prepared while this stream plays on. */
   switchingStage?: PlaybackSessionStage | null;
   /**
@@ -363,6 +369,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   colorWarning = false,
   onPlayConverted,
   network,
+  decodeStepDown,
   switchingStage,
   loopRequest,
   onSaveLoop,
@@ -409,6 +416,11 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   );
   const [isRecovering, setIsRecovering] = useState(false);
   const [recoveryFailed, setRecoveryFailed] = useState(false);
+  // The element rejected data it had received: a decoder failure, never "the connection dropped".
+  // It holds the frame size the element had then (0 x 0 before metadata).
+  const [decodeFailure, setDecodeFailure] = useState<{ width: number; height: number } | null>(
+    null
+  );
   const [abLoopStart, setABLoopStart] = useState<number | null>(loopRequest?.startSeconds ?? null);
   const [abLoopEnd, setABLoopEnd] = useState<number | null>(loopRequest?.endSeconds ?? null);
   const abLoopRef = useRef({ start: abLoopStart, end: abLoopEnd });
@@ -511,6 +523,41 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     enabled: watchingDirectPlay,
     onFailure: reportDirectPlayFailure,
   });
+  // A decoder failure the watchdog does not re-ask for (a conversion, or a copy already re-asked)
+  // is named, with a lower quality to play, instead of reloading the same stream into black.
+  useEffect(() => {
+    setDecodeFailure(null);
+    const video = projectionVideo;
+    if (!video) return;
+    const onError = () => {
+      // The frame of this source, read now: an earlier source's size must not name it.
+      if (decoderRejected(video)) {
+        setDecodeFailure({ width: video.videoWidth, height: video.videoHeight });
+      }
+    };
+    const onPlaying = () => setDecodeFailure(null);
+    video.addEventListener('error', onError);
+    video.addEventListener('playing', onPlaying);
+    return () => {
+      video.removeEventListener('error', onError);
+      video.removeEventListener('playing', onPlaying);
+    };
+  }, [projectionVideo, effectiveSource]);
+  const stepDownSource: DecodeStepDownSource | undefined =
+    decodeStepDown ?? (ownsPlan ? canonicalPlayback : undefined);
+  const failedFrame =
+    decodeFailure && decodeFailure.width > 0 && decodeFailure.height > 0
+      ? decodeFailure
+      : undefined;
+  const handlePlayLowerQuality = () => {
+    // A reattached element reads 0: the session then restarts where it began, not at 0.
+    const current = videoElementRef.current?.currentTime;
+    const position = current !== undefined && current > 0 ? current : undefined;
+    if (stepDownSource?.stepDownDecode(failedFrame, position)) {
+      setDecodeFailure(null);
+      setRecoveryFailed(false);
+    }
+  };
   const readHlsBandwidth = useCallback(() => {
     const provider = mediaPlayerRef.current?.provider ?? null;
     if (!isHLSProvider(provider) || provider.currentSrc?.src !== effectiveSource) return;
@@ -547,6 +594,10 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   const showColorWarning = onPlayConverted ? colorWarning : canonicalPlayback.colorWarning;
   // A step-down's new session is prepared while this stream plays on: named, never covering it.
   const switching = switchingStage ?? (ownsPlan ? canonicalPlayback.switching : null);
+  // A replacement already on its way (the watchdog's re-ask, a step-down) is named instead.
+  const showDecodeFailure = decodeFailure !== null && !watchingDirectPlay && !switching;
+  const canPlayLowerQuality =
+    showDecodeFailure && Boolean(stepDownSource?.canStepDownDecode(failedFrame));
   // A replacement or seek session starts where the viewer was, not at the docked position.
   const effectiveInitialPosition =
     sceneId && canonicalPlayback.startPosition !== undefined
@@ -1684,11 +1735,11 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         source={effectiveSource}
         autoPlay={autoPlay}
         sessionStage={ownsPlan ? canonicalPlayback.stage : null}
-        recovering={isRecovering}
-        recoveryFailed={recoveryFailed}
+        recovering={isRecovering && !showDecodeFailure}
+        recoveryFailed={recoveryFailed || showDecodeFailure}
         onRetry={handleStageRetry}
       />
-      {isRecovering && !recoveryFailed ? (
+      {isRecovering && !recoveryFailed && !showDecodeFailure ? (
         <div
           data-testid="video-recovery-status"
           aria-hidden="true"
@@ -1697,7 +1748,28 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
           {t`Reconnecting stream…`}
         </div>
       ) : null}
-      {recoveryFailed ? (
+      {showDecodeFailure ? (
+        <div
+          data-testid="video-decode-failure"
+          className="absolute inset-0 z-20 flex items-center justify-center bg-black/80 px-4"
+        >
+          <LoadErrorState
+            title={
+              failedFrame && failedFrame.width * failedFrame.height > FOUR_K_FRAME_PIXELS
+                ? t`This video is too large for this browser to play.`
+                : t`This browser could not decode this video.`
+            }
+            description={
+              canPlayLowerQuality
+                ? t`Play it at a lower quality that this browser can decode.`
+                : t`Try again, or report the problem.`
+            }
+            retryLabel={canPlayLowerQuality ? t`Play at lower quality` : t`Retry`}
+            onRetry={canPlayLowerQuality ? handlePlayLowerQuality : handleManualRetry}
+            secondaryAction={<ReportProblemButton />}
+          />
+        </div>
+      ) : recoveryFailed ? (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/80 px-4">
           {ownsPlan && canonicalPlayback.failure ? (
             // The mini player's own session could not be prepared: say why.

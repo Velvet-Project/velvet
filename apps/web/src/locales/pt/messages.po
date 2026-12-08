@@ -724,8 +724,8 @@ msgstr "{studios, plural, one {# estúdio} many {# de estúdios} other {# estúd
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, one {# tag} many {# de tags} other {# tags}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:242
-#: src/components/CanonicalPlaybackPlayer.tsx:264
+#: src/components/CanonicalPlaybackPlayer.tsx:255
+#: src/components/CanonicalPlaybackPlayer.tsx:277
 msgid "{title} cover"
 msgstr "Capa de {title}"
 
@@ -1809,8 +1809,8 @@ msgstr "Eixo"
 msgid "Back"
 msgstr "Voltar"
 
-#: src/components/VidstackVideoPlayer.tsx:1596
-#: src/components/VidstackVideoPlayer.tsx:1597
+#: src/components/VidstackVideoPlayer.tsx:1647
+#: src/components/VidstackVideoPlayer.tsx:1648
 msgid "Back 10 seconds"
 msgstr "Voltar 10 segundos"
 
@@ -2385,7 +2385,7 @@ msgstr "As alterações feitas com a conta anterior não foram salvas, porque ou
 msgid "Changes saved."
 msgstr "Alterações salvas."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:415
+#: src/components/CanonicalPlaybackPlayer.tsx:428
 msgid "Chapters"
 msgstr "Capítulos"
 
@@ -4066,8 +4066,8 @@ msgstr "Insira o endereço do Stash. O Velvet adiciona /graphql automaticamente.
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "Digite o nome de usuário e o código de 12 caracteres como senha"
 
-#: src/components/VidstackVideoPlayer.tsx:1481
-#: src/components/VidstackVideoPlayer.tsx:1482
+#: src/components/VidstackVideoPlayer.tsx:1532
+#: src/components/VidstackVideoPlayer.tsx:1533
 msgid "Enter VR view"
 msgstr "Entrar na visualização VR"
 
@@ -4192,8 +4192,8 @@ msgstr "ID do ativo existente"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Os IDs de provedor existentes são mantidos. Quando ThePornDB ou TMDB está conectado, o Velvet também verifica as cenas importadas que não têm o ID desse serviço."
 
-#: src/components/VidstackVideoPlayer.tsx:1481
-#: src/components/VidstackVideoPlayer.tsx:1482
+#: src/components/VidstackVideoPlayer.tsx:1532
+#: src/components/VidstackVideoPlayer.tsx:1533
 msgid "Exit VR view"
 msgstr "Sair da visualização VR"
 
@@ -4620,8 +4620,8 @@ msgstr "Esquecer falhas de reprodução direta"
 msgid "Format"
 msgstr "Formato"
 
-#: src/components/VidstackVideoPlayer.tsx:1606
-#: src/components/VidstackVideoPlayer.tsx:1607
+#: src/components/VidstackVideoPlayer.tsx:1657
+#: src/components/VidstackVideoPlayer.tsx:1658
 msgid "Forward 10 seconds"
 msgstr "Avançar 10 segundos"
 
@@ -6113,8 +6113,8 @@ msgstr "Carregando entrega de reprodução…"
 msgid "Loading playback startup stages…"
 msgstr "Carregando estágios de inicialização da reprodução…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:386
-#: src/components/CanonicalPlaybackPlayer.tsx:391
+#: src/components/CanonicalPlaybackPlayer.tsx:399
+#: src/components/CanonicalPlaybackPlayer.tsx:404
 #: src/components/LazyConditionalVideoPlayer.tsx:12
 #: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
@@ -8300,7 +8300,7 @@ msgstr "Inclinação"
 msgid "Platform"
 msgstr "Plataforma"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:295
+#: src/components/CanonicalPlaybackPlayer.tsx:308
 msgid "Play"
 msgstr "Reproduzir"
 
@@ -8308,8 +8308,8 @@ msgstr "Reproduzir"
 msgid "Play {clipName}"
 msgstr "Reproduzir {clipName}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:275
-#: src/components/CanonicalPlaybackPlayer.tsx:292
+#: src/components/CanonicalPlaybackPlayer.tsx:288
+#: src/components/CanonicalPlaybackPlayer.tsx:305
 msgid "Play {title}"
 msgstr "Reproduzir {title}"
 
@@ -8320,6 +8320,10 @@ msgstr "Reproduza uma breve prévia ao passar o mouse sobre uma cena."
 #: src/app/pages/PlaylistDetail.tsx:445
 msgid "Play All"
 msgstr "Reproduzir tudo"
+
+#: src/components/VidstackVideoPlayer.tsx:1767
+msgid "Play at lower quality"
+msgstr ""
 
 #: src/components/PlayConvertedMenuItem.tsx:29
 msgid "Play converted"
@@ -8332,6 +8336,10 @@ msgstr "Reproduzir em {0}"
 
 #: src/modules/webxr/components/PlayInVRHubLink.tsx:14
 msgid "Play in VR Hub"
+msgstr ""
+
+#: src/components/VidstackVideoPlayer.tsx:1764
+msgid "Play it at a lower quality that this browser can decode."
 msgstr ""
 
 #: src/components/SceneGenerationPanel.tsx:784
@@ -8379,7 +8387,7 @@ msgid "Playback delivery statistics are not available from this server."
 msgstr "As estatísticas de entrega de reprodução não estão disponíveis neste servidor."
 
 #: src/components/NativeVideoPlayer.tsx:718
-#: src/components/VidstackVideoPlayer.tsx:1713
+#: src/components/VidstackVideoPlayer.tsx:1785
 msgid "Playback interrupted"
 msgstr "Reprodução interrompida"
 
@@ -9009,7 +9017,7 @@ msgstr "Artistas recomendados"
 
 #: src/components/NativeVideoPlayer.tsx:711
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1697
+#: src/components/VidstackVideoPlayer.tsx:1748
 msgid "Reconnecting stream…"
 msgstr "Reconectando transmissão…"
 
@@ -9553,13 +9561,14 @@ msgstr "Fluxos de trabalho do Stash descontinuados"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
 #: src/app/pages/CanonicalSceneDetail.tsx:1414
 #: src/app/pages/CanonicalScenes.tsx:769
-#: src/components/CanonicalPlaybackPlayer.tsx:316
-#: src/components/CanonicalPlaybackPlayer.tsx:336
-#: src/components/CanonicalPlaybackPlayer.tsx:357
+#: src/components/CanonicalPlaybackPlayer.tsx:329
+#: src/components/CanonicalPlaybackPlayer.tsx:349
+#: src/components/CanonicalPlaybackPlayer.tsx:370
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1707
+#: src/components/VidstackVideoPlayer.tsx:1767
+#: src/components/VidstackVideoPlayer.tsx:1779
 msgid "Retry"
 msgstr "Tentar novamente"
 
@@ -11504,7 +11513,7 @@ msgstr "Não foi possível renomear o clipe. Tente novamente."
 msgid "The clip could not be saved. Try again."
 msgstr "Não foi possível salvar o clipe. Tente novamente."
 
-#: src/components/VidstackVideoPlayer.tsx:1714
+#: src/components/VidstackVideoPlayer.tsx:1786
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "A conexão caiu durante a transmissão. Tente reconectar a transmissão."
 
@@ -12021,6 +12030,10 @@ msgstr "A visualização deste aplicativo como está agora. O vídeo aparece em 
 msgid "This browser can't make a screenshot of the app."
 msgstr "Este navegador não consegue fazer uma captura de tela do aplicativo."
 
+#: src/components/VidstackVideoPlayer.tsx:1760
+msgid "This browser could not decode this video."
+msgstr ""
+
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:417
 msgid "This card changed since it was shown. Review it again."
 msgstr "Este cartão mudou desde que foi exibido. Revise-o novamente."
@@ -12224,6 +12237,10 @@ msgstr "Esta versão não está mais listada. Atualize o catálogo."
 #: src/platform/admin/pluginSourcesApi.ts:62
 msgid "This version requires a newer Velvet Server."
 msgstr "Esta versão requer um Velvet Server mais recente."
+
+#: src/components/VidstackVideoPlayer.tsx:1759
+msgid "This video is too large for this browser to play."
+msgstr ""
 
 #: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
@@ -12497,6 +12514,10 @@ msgstr "Tentar novamente"
 #: src/components/LoadErrorState.tsx:36
 msgid "Try Again"
 msgstr "Tentar novamente"
+
+#: src/components/VidstackVideoPlayer.tsx:1765
+msgid "Try again, or report the problem."
+msgstr ""
 
 #: src/app/pages/SceneMediaDetails.tsx:109
 msgid "Twist"
@@ -13142,11 +13163,11 @@ msgstr ""
 msgid "VR view"
 msgstr "Visualização VR"
 
-#: src/components/VidstackVideoPlayer.tsx:765
+#: src/components/VidstackVideoPlayer.tsx:816
 msgid "VR view is unavailable on this device."
 msgstr "A visualização VR não está disponível neste dispositivo."
 
-#: src/components/VidstackVideoPlayer.tsx:766
+#: src/components/VidstackVideoPlayer.tsx:817
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "A visualização VR não está disponível neste dispositivo. Reproduzindo a visão plana do olho esquerdo."
 

@@ -724,8 +724,8 @@ msgstr "{studios, plural, one {# Studio} other {# Studios}}"
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, one {# Tag} other {# Tags}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:242
-#: src/components/CanonicalPlaybackPlayer.tsx:264
+#: src/components/CanonicalPlaybackPlayer.tsx:255
+#: src/components/CanonicalPlaybackPlayer.tsx:277
 msgid "{title} cover"
 msgstr "Cover von {title}"
 
@@ -1809,8 +1809,8 @@ msgstr "Achse"
 msgid "Back"
 msgstr "Zurück"
 
-#: src/components/VidstackVideoPlayer.tsx:1596
-#: src/components/VidstackVideoPlayer.tsx:1597
+#: src/components/VidstackVideoPlayer.tsx:1647
+#: src/components/VidstackVideoPlayer.tsx:1648
 msgid "Back 10 seconds"
 msgstr "10 Sekunden zurück"
 
@@ -2385,7 +2385,7 @@ msgstr "Änderungen mit dem vorherigen Konto wurden nicht gespeichert, da in die
 msgid "Changes saved."
 msgstr "Änderungen gespeichert."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:415
+#: src/components/CanonicalPlaybackPlayer.tsx:428
 msgid "Chapters"
 msgstr "Kapitel"
 
@@ -4066,8 +4066,8 @@ msgstr "Geben Sie die Stash-Adresse ein. Velvet fügt /graphql automatisch hinzu
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "Geben Sie den Benutzernamen und den 12-stelligen Code als Passwort ein"
 
-#: src/components/VidstackVideoPlayer.tsx:1481
-#: src/components/VidstackVideoPlayer.tsx:1482
+#: src/components/VidstackVideoPlayer.tsx:1532
+#: src/components/VidstackVideoPlayer.tsx:1533
 msgid "Enter VR view"
 msgstr "VR-Ansicht öffnen"
 
@@ -4192,8 +4192,8 @@ msgstr "Vorhandene Asset-ID"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Vorhandene Anbieter-IDs bleiben erhalten. Wenn ThePornDB oder TMDB verbunden ist, prüft Velvet auch importierte Szenen, denen die ID dieses Dienstes fehlt."
 
-#: src/components/VidstackVideoPlayer.tsx:1481
-#: src/components/VidstackVideoPlayer.tsx:1482
+#: src/components/VidstackVideoPlayer.tsx:1532
+#: src/components/VidstackVideoPlayer.tsx:1533
 msgid "Exit VR view"
 msgstr "VR-Ansicht verlassen"
 
@@ -4620,8 +4620,8 @@ msgstr "Direktwiedergabe-Fehler vergessen"
 msgid "Format"
 msgstr "Format"
 
-#: src/components/VidstackVideoPlayer.tsx:1606
-#: src/components/VidstackVideoPlayer.tsx:1607
+#: src/components/VidstackVideoPlayer.tsx:1657
+#: src/components/VidstackVideoPlayer.tsx:1658
 msgid "Forward 10 seconds"
 msgstr "10 Sekunden vor"
 
@@ -6113,8 +6113,8 @@ msgstr "Wiedergabebereitstellung wird geladen…"
 msgid "Loading playback startup stages…"
 msgstr "Startphasen für die Wiedergabe werden geladen…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:386
-#: src/components/CanonicalPlaybackPlayer.tsx:391
+#: src/components/CanonicalPlaybackPlayer.tsx:399
+#: src/components/CanonicalPlaybackPlayer.tsx:404
 #: src/components/LazyConditionalVideoPlayer.tsx:12
 #: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
@@ -8300,7 +8300,7 @@ msgstr "Pitch"
 msgid "Platform"
 msgstr "Plattform"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:295
+#: src/components/CanonicalPlaybackPlayer.tsx:308
 msgid "Play"
 msgstr "Abspielen"
 
@@ -8308,8 +8308,8 @@ msgstr "Abspielen"
 msgid "Play {clipName}"
 msgstr "{clipName} abspielen"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:275
-#: src/components/CanonicalPlaybackPlayer.tsx:292
+#: src/components/CanonicalPlaybackPlayer.tsx:288
+#: src/components/CanonicalPlaybackPlayer.tsx:305
 msgid "Play {title}"
 msgstr "{title} abspielen"
 
@@ -8320,6 +8320,10 @@ msgstr "Spielen Sie eine kurze Vorschau ab, wenn Sie mit der Maus über eine Sze
 #: src/app/pages/PlaylistDetail.tsx:445
 msgid "Play All"
 msgstr "Alle abspielen"
+
+#: src/components/VidstackVideoPlayer.tsx:1767
+msgid "Play at lower quality"
+msgstr ""
 
 #: src/components/PlayConvertedMenuItem.tsx:29
 msgid "Play converted"
@@ -8332,6 +8336,10 @@ msgstr "In {0} abspielen"
 
 #: src/modules/webxr/components/PlayInVRHubLink.tsx:14
 msgid "Play in VR Hub"
+msgstr ""
+
+#: src/components/VidstackVideoPlayer.tsx:1764
+msgid "Play it at a lower quality that this browser can decode."
 msgstr ""
 
 #: src/components/SceneGenerationPanel.tsx:784
@@ -8379,7 +8387,7 @@ msgid "Playback delivery statistics are not available from this server."
 msgstr "Statistiken zur Wiedergabebereitstellung sind auf diesem Server nicht verfügbar."
 
 #: src/components/NativeVideoPlayer.tsx:718
-#: src/components/VidstackVideoPlayer.tsx:1713
+#: src/components/VidstackVideoPlayer.tsx:1785
 msgid "Playback interrupted"
 msgstr "Wiedergabe unterbrochen"
 
@@ -9009,7 +9017,7 @@ msgstr "Empfohlene Darsteller"
 
 #: src/components/NativeVideoPlayer.tsx:711
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1697
+#: src/components/VidstackVideoPlayer.tsx:1748
 msgid "Reconnecting stream…"
 msgstr "Stream wird wieder verbunden…"
 
@@ -9553,13 +9561,14 @@ msgstr "Eingestellte Stash-Workflows"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
 #: src/app/pages/CanonicalSceneDetail.tsx:1414
 #: src/app/pages/CanonicalScenes.tsx:769
-#: src/components/CanonicalPlaybackPlayer.tsx:316
-#: src/components/CanonicalPlaybackPlayer.tsx:336
-#: src/components/CanonicalPlaybackPlayer.tsx:357
+#: src/components/CanonicalPlaybackPlayer.tsx:329
+#: src/components/CanonicalPlaybackPlayer.tsx:349
+#: src/components/CanonicalPlaybackPlayer.tsx:370
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1707
+#: src/components/VidstackVideoPlayer.tsx:1767
+#: src/components/VidstackVideoPlayer.tsx:1779
 msgid "Retry"
 msgstr "Erneut versuchen"
 
@@ -11504,7 +11513,7 @@ msgstr "Der Clip konnte nicht umbenannt werden. Versuchen Sie es erneut."
 msgid "The clip could not be saved. Try again."
 msgstr "Der Clip konnte nicht gespeichert werden. Versuchen Sie es erneut."
 
-#: src/components/VidstackVideoPlayer.tsx:1714
+#: src/components/VidstackVideoPlayer.tsx:1786
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "Die Verbindung ist beim Streamen abgebrochen. Versuchen Sie, den Stream neu zu verbinden."
 
@@ -12021,6 +12030,10 @@ msgstr "Die eigene Ansicht dieser App, wie sie gerade ist. Videos erscheinen sch
 msgid "This browser can't make a screenshot of the app."
 msgstr "Dieser Browser kann keinen Screenshot der App erstellen."
 
+#: src/components/VidstackVideoPlayer.tsx:1760
+msgid "This browser could not decode this video."
+msgstr ""
+
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:417
 msgid "This card changed since it was shown. Review it again."
 msgstr "Diese Karte hat sich geändert, seit sie angezeigt wurde. Prüfe sie erneut."
@@ -12224,6 +12237,10 @@ msgstr "Diese Version ist nicht mehr gelistet. Aktualisieren Sie den Katalog."
 #: src/platform/admin/pluginSourcesApi.ts:62
 msgid "This version requires a newer Velvet Server."
 msgstr "Diese Version erfordert einen neueren Velvet Server."
+
+#: src/components/VidstackVideoPlayer.tsx:1759
+msgid "This video is too large for this browser to play."
+msgstr ""
 
 #: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
@@ -12497,6 +12514,10 @@ msgstr "Erneut versuchen"
 #: src/components/LoadErrorState.tsx:36
 msgid "Try Again"
 msgstr "Erneut versuchen"
+
+#: src/components/VidstackVideoPlayer.tsx:1765
+msgid "Try again, or report the problem."
+msgstr ""
 
 #: src/app/pages/SceneMediaDetails.tsx:109
 msgid "Twist"
@@ -13142,11 +13163,11 @@ msgstr ""
 msgid "VR view"
 msgstr "VR-Ansicht"
 
-#: src/components/VidstackVideoPlayer.tsx:765
+#: src/components/VidstackVideoPlayer.tsx:816
 msgid "VR view is unavailable on this device."
 msgstr "Die VR-Ansicht ist auf diesem Gerät nicht verfügbar."
 
-#: src/components/VidstackVideoPlayer.tsx:766
+#: src/components/VidstackVideoPlayer.tsx:817
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "Die VR-Ansicht ist auf diesem Gerät nicht verfügbar. Die flache Ansicht des linken Auges wird abgespielt."
 

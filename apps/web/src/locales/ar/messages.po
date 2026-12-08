@@ -724,8 +724,8 @@ msgstr "{studios, plural, zero {لا توجد استوديوهات} one {است�
 msgid "{tags, plural, one {# tag} other {# tags}}"
 msgstr "{tags, plural, zero {لا توجد علامات} one {علامة واحدة} two {علامتان} few {# علامات} many {# علامة} other {# علامة}}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:242
-#: src/components/CanonicalPlaybackPlayer.tsx:264
+#: src/components/CanonicalPlaybackPlayer.tsx:255
+#: src/components/CanonicalPlaybackPlayer.tsx:277
 msgid "{title} cover"
 msgstr "غلاف {title}"
 
@@ -1809,8 +1809,8 @@ msgstr "المحور"
 msgid "Back"
 msgstr "رجوع"
 
-#: src/components/VidstackVideoPlayer.tsx:1596
-#: src/components/VidstackVideoPlayer.tsx:1597
+#: src/components/VidstackVideoPlayer.tsx:1647
+#: src/components/VidstackVideoPlayer.tsx:1648
 msgid "Back 10 seconds"
 msgstr "الرجوع 10 ثوان"
 
@@ -2385,7 +2385,7 @@ msgstr "لم تحفظ التغييرات التي أجريت بالحساب ال
 msgid "Changes saved."
 msgstr "تم حفظ التغييرات."
 
-#: src/components/CanonicalPlaybackPlayer.tsx:415
+#: src/components/CanonicalPlaybackPlayer.tsx:428
 msgid "Chapters"
 msgstr "فصول"
 
@@ -4066,8 +4066,8 @@ msgstr "أدخل عنوان Stash. يضيف Velvet المسار /graphql تلق�
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "أدخل اسم المستخدم، والرمز المكون من 12 حرفا ككلمة المرور"
 
-#: src/components/VidstackVideoPlayer.tsx:1481
-#: src/components/VidstackVideoPlayer.tsx:1482
+#: src/components/VidstackVideoPlayer.tsx:1532
+#: src/components/VidstackVideoPlayer.tsx:1533
 msgid "Enter VR view"
 msgstr "الدخول إلى عرض VR"
 
@@ -4192,8 +4192,8 @@ msgstr "معرف الأصل الموجود"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "يحتفظ بمعرفات المزودين الموجودة. عند توصيل ThePornDB أو TMDB، يتحقق Velvet أيضا من المشاهد المستوردة التي ينقصها معرف تلك الخدمة."
 
-#: src/components/VidstackVideoPlayer.tsx:1481
-#: src/components/VidstackVideoPlayer.tsx:1482
+#: src/components/VidstackVideoPlayer.tsx:1532
+#: src/components/VidstackVideoPlayer.tsx:1533
 msgid "Exit VR view"
 msgstr "الخروج من عرض VR"
 
@@ -4620,8 +4620,8 @@ msgstr "نسيان حالات فشل التشغيل المباشر"
 msgid "Format"
 msgstr "التنسيق"
 
-#: src/components/VidstackVideoPlayer.tsx:1606
-#: src/components/VidstackVideoPlayer.tsx:1607
+#: src/components/VidstackVideoPlayer.tsx:1657
+#: src/components/VidstackVideoPlayer.tsx:1658
 msgid "Forward 10 seconds"
 msgstr "التقدم 10 ثوان"
 
@@ -6113,8 +6113,8 @@ msgstr "جار تحميل تقديم التشغيل…"
 msgid "Loading playback startup stages…"
 msgstr "جار تحميل مراحل بدء التشغيل…"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:386
-#: src/components/CanonicalPlaybackPlayer.tsx:391
+#: src/components/CanonicalPlaybackPlayer.tsx:399
+#: src/components/CanonicalPlaybackPlayer.tsx:404
 #: src/components/LazyConditionalVideoPlayer.tsx:12
 #: src/components/sfw/EmailReadingPane.tsx:200
 msgid "Loading player…"
@@ -8300,7 +8300,7 @@ msgstr "الميل"
 msgid "Platform"
 msgstr "منصة"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:295
+#: src/components/CanonicalPlaybackPlayer.tsx:308
 msgid "Play"
 msgstr "تشغيل"
 
@@ -8308,8 +8308,8 @@ msgstr "تشغيل"
 msgid "Play {clipName}"
 msgstr "تشغيل {clipName}"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:275
-#: src/components/CanonicalPlaybackPlayer.tsx:292
+#: src/components/CanonicalPlaybackPlayer.tsx:288
+#: src/components/CanonicalPlaybackPlayer.tsx:305
 msgid "Play {title}"
 msgstr "تشغيل {title}"
 
@@ -8320,6 +8320,10 @@ msgstr "قم بتشغيل معاينة قصيرة عند المرور فوق أ�
 #: src/app/pages/PlaylistDetail.tsx:445
 msgid "Play All"
 msgstr "تشغيل الكل"
+
+#: src/components/VidstackVideoPlayer.tsx:1767
+msgid "Play at lower quality"
+msgstr ""
 
 #: src/components/PlayConvertedMenuItem.tsx:29
 msgid "Play converted"
@@ -8332,6 +8336,10 @@ msgstr "التشغيل في {0}"
 
 #: src/modules/webxr/components/PlayInVRHubLink.tsx:14
 msgid "Play in VR Hub"
+msgstr ""
+
+#: src/components/VidstackVideoPlayer.tsx:1764
+msgid "Play it at a lower quality that this browser can decode."
 msgstr ""
 
 #: src/components/SceneGenerationPanel.tsx:784
@@ -8379,7 +8387,7 @@ msgid "Playback delivery statistics are not available from this server."
 msgstr "إحصاءات تقديم التشغيل غير متاحة من هذا الخادم."
 
 #: src/components/NativeVideoPlayer.tsx:718
-#: src/components/VidstackVideoPlayer.tsx:1713
+#: src/components/VidstackVideoPlayer.tsx:1785
 msgid "Playback interrupted"
 msgstr "تمت مقاطعة التشغيل"
 
@@ -9009,7 +9017,7 @@ msgstr "فناني الأداء الموصى بهم"
 
 #: src/components/NativeVideoPlayer.tsx:711
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1697
+#: src/components/VidstackVideoPlayer.tsx:1748
 msgid "Reconnecting stream…"
 msgstr "جار إعادة توصيل البث…"
 
@@ -9553,13 +9561,14 @@ msgstr "سير عمل Stash المتوقفة"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
 #: src/app/pages/CanonicalSceneDetail.tsx:1414
 #: src/app/pages/CanonicalScenes.tsx:769
-#: src/components/CanonicalPlaybackPlayer.tsx:316
-#: src/components/CanonicalPlaybackPlayer.tsx:336
-#: src/components/CanonicalPlaybackPlayer.tsx:357
+#: src/components/CanonicalPlaybackPlayer.tsx:329
+#: src/components/CanonicalPlaybackPlayer.tsx:349
+#: src/components/CanonicalPlaybackPlayer.tsx:370
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1707
+#: src/components/VidstackVideoPlayer.tsx:1767
+#: src/components/VidstackVideoPlayer.tsx:1779
 msgid "Retry"
 msgstr "إعادة المحاولة"
 
@@ -11504,7 +11513,7 @@ msgstr "تعذرت إعادة تسمية المقطع. حاول مرة أخرى.
 msgid "The clip could not be saved. Try again."
 msgstr "تعذر حفظ المقطع. حاول مرة أخرى."
 
-#: src/components/VidstackVideoPlayer.tsx:1714
+#: src/components/VidstackVideoPlayer.tsx:1786
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "انقطع الاتصال أثناء البث. حاول إعادة توصيل البث."
 
@@ -12021,6 +12030,10 @@ msgstr "عرض التطبيق نفسه كما هو الآن. يظهر الفيد
 msgid "This browser can't make a screenshot of the app."
 msgstr "لا يستطيع هذا المتصفح التقاط لقطة شاشة للتطبيق."
 
+#: src/components/VidstackVideoPlayer.tsx:1760
+msgid "This browser could not decode this video."
+msgstr ""
+
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:417
 msgid "This card changed since it was shown. Review it again."
 msgstr "تغيّرت هذه البطاقة منذ عرضها. راجعها مرة أخرى."
@@ -12224,6 +12237,10 @@ msgstr "لم يعد هذا الإصدار مدرجا. حدث الكتالوج."
 #: src/platform/admin/pluginSourcesApi.ts:62
 msgid "This version requires a newer Velvet Server."
 msgstr "يتطلب هذا الإصدار إصدارا أحدث من Velvet Server."
+
+#: src/components/VidstackVideoPlayer.tsx:1759
+msgid "This video is too large for this browser to play."
+msgstr ""
 
 #: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
@@ -12497,6 +12514,10 @@ msgstr "حاول مرة أخرى"
 #: src/components/LoadErrorState.tsx:36
 msgid "Try Again"
 msgstr "حاول مرة أخرى"
+
+#: src/components/VidstackVideoPlayer.tsx:1765
+msgid "Try again, or report the problem."
+msgstr ""
 
 #: src/app/pages/SceneMediaDetails.tsx:109
 msgid "Twist"
@@ -13142,11 +13163,11 @@ msgstr ""
 msgid "VR view"
 msgstr "عرض VR"
 
-#: src/components/VidstackVideoPlayer.tsx:765
+#: src/components/VidstackVideoPlayer.tsx:816
 msgid "VR view is unavailable on this device."
 msgstr "عرض VR غير متاح على هذا الجهاز."
 
-#: src/components/VidstackVideoPlayer.tsx:766
+#: src/components/VidstackVideoPlayer.tsx:817
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "عرض VR غير متاح على هذا الجهاز. يتم تشغيل العرض المسطح للعين اليسرى."
 

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { type PlaybackPlan, type PlaybackPlanRequest } from '../platform/velvet/canonicalScenesSdk';
 import { STEP_UP_LOCKOUT_MS, type NetworkShiftAction } from '../modules/playback/networkShift';
 import {
+  nextDecodeCeiling,
   prepareBrowserPlaybackRequest,
   type DirectPlayFailureReason,
   type PlaybackProbeSource,
@@ -124,6 +125,22 @@ const probeSourceKey = (source?: PlaybackProbeSource) => {
   ]);
 };
 
+/** A session that can replace a stream the browser could not decode with a lower-quality one. */
+export interface DecodeStepDownSource {
+  /** Asks for a session one decode step below the frame (or the last step); false when none is. */
+  stepDownDecode: (
+    frame: { width: number; height: number } | undefined,
+    position?: number
+  ) => boolean;
+  canStepDownDecode: (frame?: { width: number; height: number }) => boolean;
+}
+
+// A copied plan's frame is its rendition's; a conversion's size is not in the plan.
+const copiedFrame = (plan: PlaybackPlan): { width: number; height: number } | undefined =>
+  plan.streamPlan?.video?.action === 'copy' && plan.rendition.width > 0 && plan.rendition.height > 0
+    ? { width: plan.rendition.width, height: plan.rendition.height }
+    : undefined;
+
 const validPosition = (seconds: number | undefined): number | undefined =>
   seconds !== undefined && Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
 
@@ -170,6 +187,15 @@ export function useCanonicalPlaybackSource({
   const [converting, setConverting] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [directPlayFailure, setDirectPlayFailure] = useState<DirectPlayFailure | undefined>();
+  // The viewer's "Play at lower quality" after a failed decode: an HEVC level whose frame bounds
+  // this source's next sessions (browserPlaybackRequest's decodeCeiling).
+  const [decodeCeiling, setDecodeCeiling] = useState<number | undefined>();
+  const decodeCeilingRef = useRef(decodeCeiling);
+  decodeCeilingRef.current = decodeCeiling;
+  // The next acquisition is a decode step-down: named as lowering quality while it prepares.
+  const decodeStepRef = useRef(false);
+  // A direct-play re-ask is replacing the shown plan: named while its session prepares.
+  const [reasking, setReasking] = useState(false);
   // Where the session being acquired starts (seconds): the resume position, or the position at
   // which the previous session ended or the viewer seeked outside its stream.
   const [requestedStart, setRequestedStart] = useState<number | undefined>(undefined);
@@ -239,6 +265,10 @@ export function useCanonicalPlaybackSource({
   // A new source resets direct-play fallback and network shift history.
   useEffect(() => {
     setDirectPlayFailure(undefined);
+    setReasking(false);
+    setDecodeCeiling(undefined);
+    decodeCeilingRef.current = undefined;
+    decodeStepRef.current = false;
     setShifting(null);
     if (networkShiftRef.current) {
       networkShiftRef.current = undefined;
@@ -265,8 +295,31 @@ export function useCanonicalPlaybackSource({
     const failure = { reason, renditionId: current.rendition.id };
     failureRef.current = failure;
     setDirectPlayFailure(failure);
+    setReasking(true);
     return true;
   }, []);
+
+  /**
+   * The viewer's "Play at lower quality" after the browser could not decode the stream: asks
+   * for a new session at the given position (seconds) whose every frame fits one decode step
+   * below the frame that failed (or below the last step). Returns false when there is no lower
+   * step. It is never stored as a network cap: the link was not the problem.
+   */
+  const stepDownDecode = useCallback(
+    (frame: { width: number; height: number } | undefined, position?: number): boolean => {
+      const current = planRef.current;
+      if (!current) return false;
+      const next = nextDecodeCeiling(frame ?? copiedFrame(current), decodeCeilingRef.current);
+      if (next === undefined) return false;
+      decodeCeilingRef.current = next;
+      setDecodeCeiling(next);
+      decodeStepRef.current = true;
+      // A position the element lost (0 after a media reattach) restarts where this session began.
+      replaceAt(position !== undefined && position > 0 ? position : lastStartRef.current);
+      return true;
+    },
+    [replaceAt]
+  );
 
   /**
    * Replans for network conditions from the given position in seconds. The current stream keeps
@@ -396,11 +449,13 @@ export function useCanonicalPlaybackSource({
     }
     const shift = networkShiftRef.current;
     networkShiftRef.current = undefined;
+    const decodeStep = decodeStepRef.current;
+    decodeStepRef.current = false;
     const prepare = async () => {
       try {
         setFailure(null);
         setConverting(false);
-        setShifting(shift?.request.action ?? null);
+        setShifting(shift?.request.action ?? (decodeStep ? 'down' : null));
         // The probed source decides direct play; the start position where a
         // transcode begins.
         const source =
@@ -423,6 +478,7 @@ export function useCanonicalPlaybackSource({
             startPositionMs: toMs(start),
             network: shift?.request,
             audioStreamIndex,
+            decodeCeiling: decodeCeilingRef.current,
           }
         );
         if (!mounted) return;
@@ -447,6 +503,8 @@ export function useCanonicalPlaybackSource({
           }
           setShifting(null);
         }
+        if (decodeStep) setShifting(null);
+        setReasking(false);
         const previous = shownLease.current;
         shownLease.current = { sceneId, lease };
         previous?.lease.release();
@@ -462,6 +520,7 @@ export function useCanonicalPlaybackSource({
         if (!mounted) return;
         replacingRef.current = false;
         setShifting(null);
+        setReasking(false);
         if (!shift && !isPlaybackRestartRequiredError(error)) {
           pendingSeekRef.current = undefined;
           setSeekPending(false);
@@ -533,14 +592,15 @@ export function useCanonicalPlaybackSource({
   return {
     plan,
     /**
-     * A network step-down's new session is being prepared while the current stream keeps
-     * playing: a player names it without covering the video.
+     * A replacement (a network or decode step-down, a seek outside the stream, a direct-play
+     * re-ask) is being prepared while the current stream keeps playing: a player names it
+     * without covering the video.
      */
     switching: !plan
       ? null
       : shifting === 'down'
         ? ('lowering_quality' as const)
-        : seekPending
+        : seekPending || reasking
           ? ('preparing' as const)
           : null,
     source: plan?.masterManifestUrl ?? null,
@@ -554,6 +614,11 @@ export function useCanonicalPlaybackSource({
     handleSourceFailure,
     /** Ask for a new session on buffering (down) or after smooth play (up). */
     shiftNetwork,
+    /** After a failed decode, ask for a session one decode step lower; false when none is. */
+    stepDownDecode,
+    /** Whether a decode step lower than the current one exists for the given frame. */
+    canStepDownDecode: (frame?: { width: number; height: number }) =>
+      plan !== null && nextDecodeCeiling(frame ?? copiedFrame(plan), decodeCeiling) !== undefined,
     /** The plan offers more quality and step-ups are not locked out. */
     canStepUp: Boolean(plan?.networkCap?.canStepUp) && !upLocked,
     /**

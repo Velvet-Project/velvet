@@ -16,6 +16,17 @@ const HAVE_FUTURE_DATA = 3;
 const MEDIA_ERR_DECODE = 3;
 const MEDIA_ERR_SRC_NOT_SUPPORTED = 4;
 
+/**
+ * Whether the element's error is a decoder failure: a decode error, or a source it rejected after
+ * it had received data (with nothing received it may be the network or the manifest).
+ */
+export function decoderRejected(element: HTMLVideoElement): boolean {
+  const code = element.error?.code;
+  if (code === MEDIA_ERR_DECODE) return true;
+  if (code !== MEDIA_ERR_SRC_NOT_SUPPORTED) return false;
+  return element.readyState >= HAVE_METADATA || (element.buffered?.length ?? 0) > 0;
+}
+
 interface DirectPlayWatchdogOptions {
   /** Watch only while the plan copies the source video (direct play). */
   enabled: boolean;
@@ -214,8 +225,6 @@ export function useDirectPlayWatchdog(
       }
       return false;
     };
-    const hadAnyData = () =>
-      element.readyState >= HAVE_METADATA || (element.buffered?.length ?? 0) > 0;
     let lastFrames = decodedFrames();
     let lastPresented = presented;
     let lastTime = element.currentTime;
@@ -289,13 +298,8 @@ export function useDirectPlayWatchdog(
       readySignal = true;
     };
     const onError = () => {
-      const code = element.error?.code;
-      if (code === MEDIA_ERR_DECODE) fail('decode_error');
-      // Rejecting received data is a decoder failure; with nothing received
-      // it may be the network or the manifest.
-      else if (code === MEDIA_ERR_SRC_NOT_SUPPORTED) {
-        fail(hadAnyData() ? 'decode_error' : 'no_first_frame');
-      }
+      if (decoderRejected(element)) fail('decode_error');
+      else if (element.error?.code === MEDIA_ERR_SRC_NOT_SUPPORTED) fail('no_first_frame');
     };
     const onVisibility = () => {
       if (!hidden()) rebase();
