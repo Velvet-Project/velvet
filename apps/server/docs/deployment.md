@@ -250,6 +250,32 @@ set `VR_ENABLED=true` and `VELVET_SERVER_CATALOG_TOKEN` on Web (for example in a
 then sign in with a `deovr` or `general` media player credential (above): DeoVR at `/deovr`,
 HereSphere at `/heresphere`. Velvet Web has no in-browser VR player.
 
+### Gateway request budgets
+
+The Web gateway limits the API requests it forwards for browsers and native apps, per minute:
+
+| Class | Requests | Per client | Per address |
+|---|---|---|---|
+| Browse | catalog, account, settings and admin requests | 300 | 1,200 |
+| Media | thumbnails, stills, clip thumbnails and image originals | 1,200 | 3,600 |
+| Playback | client policy, playback sessions, segments, resume and history | 300 | 1,200 |
+
+A client is one credential: a native app's or player's `Authorization` header, or a signed-in
+browser session. Anonymous requests from one address share one client budget. Several devices
+behind one address (a home network, an office, a proxy Web does not trust) each get their own
+client budget, and the per-address ceiling still stops an address that rotates credentials. Web
+does not verify the credential; Velvet Server does. A spent budget answers
+`429 {"error":{"code":"rate_limited"}}` with `Retry-After` in seconds and `RateLimit` headers.
+Personalization PIN checks and QuickConnect approvals also have their own budgets (above and in
+[Media player credentials](#media-player-credentials)).
+
+The address is the client's own only when Web trusts the proxy in front of it (see
+`deploy/compose/README.md`). If the proxy is not trusted, everyone shares the proxy's address and
+its ceiling. A native app's sign-in sends about 40 API requests and 150 or more thumbnails in its
+first few seconds.
+
+Every 429 from Velvet Server also carries `Retry-After`.
+
 ### Personalization PIN
 
 `VELVET_PERSONALIZATION_PIN` optionally sets one deployment-wide PIN that clients ask for before they

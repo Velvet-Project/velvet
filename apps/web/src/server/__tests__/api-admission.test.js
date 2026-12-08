@@ -29,6 +29,7 @@ afterEach(async () => {
 
 async function gateway({
   browseMax = 2,
+  mediaMax = 30,
   playbackMax = 30,
   upstreamFetch,
   cacheStore,
@@ -47,7 +48,7 @@ async function gateway({
   app.use(async (req, res, next) =>
     (await identity.resolveBrowser(req)).status === 'authenticated' ? next() : res.sendStatus(401)
   );
-  app.use(createApiRateLimiter({ browseMax, playbackMax }));
+  app.use(createApiRateLimiter({ browseMax, mediaMax, playbackMax }));
   app.use(
     createVelvetServerGateway({
       origin: 'https://upstream.example',
@@ -537,11 +538,15 @@ describe('authenticated API admission', () => {
   });
 
   it('does not let priority headers, query parameters, or lookalike routes borrow playback capacity', async () => {
-    const request = await gateway({ browseMax: 1 });
+    const request = await gateway({ browseMax: 1, mediaMax: 1 });
     expect((await request('/api/v1/libraries/library-1/scenes')).status).toBe(200);
+    expect(
+      (await request('/api/v1/libraries/library-1/generated-assets/asset-1/content')).status
+    ).toBe(200);
     for (const path of [
       '/api/v1/libraries/library-1/scenes?priority=playback',
       '/api/v1/libraries/library-1/generated-assets/asset-1/content',
+      '/api/v1/libraries/library-1/generated-assets/asset-1/content?priority=playback',
       '/api/v1/libraries/library-1/metadata/providers',
       '/api/v1/playback-sessions/session-1/activity',
     ])

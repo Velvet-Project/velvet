@@ -13,8 +13,8 @@ import express from 'express';
 // - cacheable: a shared catalog read the gateway may serve from the catalog cache.
 // - uncachedWith: query parameters that make a cacheable read uncached when present.
 // - invalidates: a successful call changes shared catalog reads (defaults to true for writes).
-// - admission: 'playback' requests use the independent playback rate budget;
-//   'personalizationPin' the per-address personalization PIN verify budget; 'deviceApproval' the
+// - admission: 'playback' requests use the independent playback rate budget; 'media' the image and
+//   thumbnail budget; 'personalizationPin' the per-address personalization PIN verify budget; 'deviceApproval' the
 //   per-address QuickConnect approval budget.
 // - media: 'stream' forwards range headers and streams a bounded body; 'original' streams an
 //   unbounded original whose timeout only covers establishing the response.
@@ -898,16 +898,19 @@ export const GATEWAY_ROUTES = Object.freeze(
     route('GET', '/api/v1/libraries/{libraryId}/generated-assets/{assetId}/content', {
       tier: 'read',
       media: 'stream',
+      admission: 'media',
     }),
     // The backup still shown while a scene's cover is held.
     route('GET', '/api/v1/libraries/{libraryId}/generated-assets/{assetId}/backup-still', {
       tier: 'read',
       media: 'stream',
+      admission: 'media',
     }),
     // The frame at a saved clip's start, made on demand: by scene and moment only.
     route('GET', '/api/v1/scenes/{sceneId}/clip-thumbnails/{startMs}', {
       tier: 'read',
       media: 'stream',
+      admission: 'media',
       query: false,
       params: { startMs: '0|[1-9][0-9]{0,15}' },
     }),
@@ -928,6 +931,7 @@ export const GATEWAY_ROUTES = Object.freeze(
     route('GET', '/api/v1/libraries/{libraryId}/images/{imageId}/original', {
       tier: 'read',
       media: 'stream',
+      admission: 'media',
     }),
     route('GET', '/api/v1/libraries/{libraryId}/galleries', { tier: 'read', cacheable: true }),
     route('POST', '/api/v1/libraries/{libraryId}/galleries', { tier: 'admin' }),

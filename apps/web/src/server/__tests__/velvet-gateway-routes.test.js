@@ -100,7 +100,10 @@ describe('Velvet Server gateway route table', () => {
     ['PUT', '/api/v1/extensions/app.velvetproject.user-data/resources/state'],
     ['GET', '/api/v1/libraries/library-1/metadata/providers/provider-1/matches/candidate-1/image'],
     ['GET', '/api/v1/scenes/scene-1/renditions/rendition-1/original'],
-    ['GET', '/api/v1/extensions/app.velvetproject.people-identification/export?includeSensitiveData=true'],
+    [
+      'GET',
+      '/api/v1/extensions/app.velvetproject.people-identification/export?includeSensitiveData=true',
+    ],
     ['GET', '/api/v1/playback-sessions/session-1/master.m3u8'],
   ])('forwards the hand-built browser request %s %s', (method, originalUrl) => {
     const route = matchGatewayRoute(method, originalUrl);
@@ -400,6 +403,26 @@ describe('Velvet Server gateway route table', () => {
     expect(server).not.toContain('STEALTH_PIN');
     expect(matchGatewayRoute('POST', '/api/verify-pin')).toBeNull();
     expect(browserGatewayTier({ method: 'POST', originalUrl: '/api/verify-pin' })).toBeNull();
+  });
+
+  it.each([
+    ['GET', '/api/v1/libraries/library-1/generated-assets/asset-1/content'],
+    ['HEAD', '/api/v1/libraries/library-1/generated-assets/asset-1/content'],
+    ['GET', '/api/v1/libraries/library-1/generated-assets/sprite-1/backup-still?v=abc123'],
+    ['GET', '/api/v1/scenes/scene-1/clip-thumbnails/83251'],
+    ['GET', '/api/v1/libraries/library-1/images/image-1/original'],
+  ])('admits the image read %s %s on the media budget', (method, url) => {
+    expect(matchGatewayRoute(method, url)).toMatchObject({ tier: 'read', admission: 'media' });
+  });
+
+  it('keeps every other route off the media budget', () => {
+    const media = GATEWAY_ROUTES.filter((entry) => entry.admission === 'media');
+    expect(media.map((entry) => `${entry.method} ${entry.path}`).sort()).toEqual([
+      'GET /api/v1/libraries/{libraryId}/generated-assets/{assetId}/backup-still',
+      'GET /api/v1/libraries/{libraryId}/generated-assets/{assetId}/content',
+      'GET /api/v1/libraries/{libraryId}/images/{imageId}/original',
+      'GET /api/v1/scenes/{sceneId}/clip-thumbnails/{startMs}',
+    ]);
   });
 
   it('admits history writes on the playback budget', () => {

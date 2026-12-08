@@ -11,14 +11,23 @@ import { clientAddressKey } from './client-address.js';
  *
  * `trustedProxies` is the parsed list, or a function returning it, for a limiter built before the
  * gateway hands its list over (the Jellyfin module's).
+ *
+ * `partition` optionally splits one address's budget into separate buckets (one per signed-in
+ * client, say): it returns a short opaque string, and the key stays the address followed by it, so
+ * a partition can only narrow a bucket, never move a request to another address's.
  */
-export const addressRateLimit = ({ trustedProxies = null, ...options }) => {
+export const addressRateLimit = ({ trustedProxies = null, partition = null, ...options }) => {
   const listOf = typeof trustedProxies === 'function' ? trustedProxies : () => trustedProxies;
+  const partitionOf = typeof partition === 'function' ? partition : () => '';
   return rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     ...options,
-    keyGenerator: (request) => clientAddressKey(request, listOf()),
+    keyGenerator: (request) => {
+      const address = clientAddressKey(request, listOf());
+      const part = partitionOf(request);
+      return part ? `${address}|${part}` : address;
+    },
     // The key is already an address bucket (IPv6 folded to /64), not req.ip.
     validate: { keyGeneratorIpFallback: false },
   });

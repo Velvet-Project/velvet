@@ -143,9 +143,11 @@ refused: Web serves it as from its direct peer and ignores its forwarded headers
   session cookie is never `Secure`, and the same-origin check accepts only `PUBLIC_URL`'s origin
   (and `ALLOWED_ORIGINS`).
 
-The client address keys every rate limit (sign-in, API browse and playback, the personalization
-PIN, media player sign-in on DeoVR and Jellyfin, the hub tracker, CSP reports, the viewport beacon)
-and is sent to Server as the player's source. The protocol sets the session cookie's `Secure` flag
+The client address keys every rate limit (sign-in, API browse, media and playback, the
+personalization PIN, media player sign-in on DeoVR and Jellyfin, the hub tracker, CSP reports, the
+viewport beacon) and is sent to Server as the player's source. The API budgets split each address
+per signed-in client under a per-address ceiling (`apps/server/docs/deployment.md`, "Gateway
+request budgets"). The protocol sets the session cookie's `Secure` flag
 (and the flag logout clears it with) and the protocol half of the same-origin check.
 
 **The host is not taken from the proxy** for sign-in or the same-origin check. The same-origin
