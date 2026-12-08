@@ -10470,7 +10470,29 @@ components:
         oidcIssuer:
           type: string
           format: uri
-          description: Primary OIDC discovery issuer for native login; present only when OIDC is configured. Additional approved clients may use this provider's shared device and token endpoints.
+          description: Primary OIDC discovery issuer for native login; present only when OIDC is configured. An app with its own client ID takes its issuer from oidcClients and falls back to this issuer when its client ID is not listed.
+        oidcClients:
+          type: array
+          minItems: 1
+          maxItems: 17
+          description: >-
+            Every issuer and client ID pair this server accepts tokens from, the primary client first and then each
+            additional client in configuration order; present only when OIDC is configured. A native app runs discovery
+            on the issuer listed with its own client ID. No secrets.
+          items:
+            $ref: '#/components/schemas/OIDCClientCapability'
+    OIDCClientCapability:
+      type: object
+      additionalProperties: false
+      required: [clientId, issuer]
+      properties:
+        clientId:
+          type: string
+          minLength: 1
+        issuer:
+          type: string
+          format: uri
+          minLength: 1
     ComponentHealth:
       type: object
       additionalProperties: false

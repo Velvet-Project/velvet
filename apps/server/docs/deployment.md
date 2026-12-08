@@ -92,6 +92,14 @@ Authentik access tokens repeat the sign-in `nonce`; they are accepted because th
 Velvet reads roles from the `roles` claim (or Keycloak's `realm_access.roles`); the Authentik
 provider must emit `admin` or `user` there through a scope mapping on a scope the client requests.
 Issuer URLs must use HTTPS outside loopback-only local development.
+`VELVET_OIDC_ADDITIONAL_CLIENTS` adds issuer and client ID pairs for native apps with their own OIDC
+clients (a JSON array of `{ "issuer": "https://auth.example.com/...", "client_id": "..." }`, at most 16).
+Each pair is verified on its own, and every pair must share the primary subject namespace. On providers
+that give each application its own issuer, set that application's issuer. `GET /api/v1/system/info`
+lists every pair (no secrets) in `authentication.oidcClients`, so each app discovers its own issuer.
+When a bearer token is rejected, Core logs its unverified `iss` and `aud` at debug level (at most once
+every ten seconds, never the token), which shows which issuer or client an app signed in with. A
+rejection can also be an expired or badly signed token, and during a burst only the first one is logged.
 The token's comma-separated `VELVET_BOOTSTRAP_DEVICE_TOKEN_SCOPES` may contain `catalog:read`,
 `catalog:write`, and `server:admin`; an omitted scope list is read-only. `server:admin` is intended
 only for an operator-controlled, auth-disabled local appliance gateway during initial setup. Never

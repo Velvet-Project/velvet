@@ -1920,6 +1920,7 @@ export type {
   OfflinePlaybackGrantStatusList,
   OfflinePlaybackGrantStatusRequest,
   OfflineRenditionAuthorization,
+  OidcClientCapability,
   OperationalJob,
   OperationalJobError,
   OperationalJobEvent,

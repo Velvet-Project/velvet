@@ -475,9 +475,17 @@ type MediaInspectionCapabilities struct {
 }
 
 type AuthenticationCapabilities struct {
-	OIDCIssuer            string
+	OIDCIssuer string
+	// OIDCClients are the issuer/client pairs the token verifier accepts, primary first.
+	OIDCClients           []OIDCProviderConfig
 	OIDCConfigured        bool
 	DeviceTokenConfigured bool
+}
+
+// oidcClientCapability tells a native app which issuer its own client ID signs in with.
+type oidcClientCapability struct {
+	ClientID string `json:"clientId"`
+	Issuer   string `json:"issuer"`
 }
 
 type DeploymentInfo struct {
@@ -580,6 +588,13 @@ func (handler *Handler) authenticationCapabilities() map[string]any {
 	}
 	if handler.authentication.OIDCConfigured && handler.authentication.OIDCIssuer != "" {
 		capabilities["oidcIssuer"] = handler.authentication.OIDCIssuer
+		if len(handler.authentication.OIDCClients) > 0 {
+			clients := make([]oidcClientCapability, 0, len(handler.authentication.OIDCClients))
+			for _, client := range handler.authentication.OIDCClients {
+				clients = append(clients, oidcClientCapability{ClientID: client.ClientID, Issuer: client.Issuer})
+			}
+			capabilities["oidcClients"] = clients
+		}
 	}
 	return capabilities
 }

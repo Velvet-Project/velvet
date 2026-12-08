@@ -26,6 +26,13 @@ under `api/baselines/`, the script's default moves to it, and the file's lines a
 
 ### Contract notes
 
+**Issuer for each OIDC client**. Additive. `SystemInfo.authentication.oidcClients` lists each issuer and
+client ID pair Core accepts tokens from (`{ clientId, issuer }`): the primary client first, then each
+`VELVET_OIDC_ADDITIONAL_CLIENTS` entry in configuration order. It is present only when OIDC is configured,
+like `oidcIssuer`, and holds no secrets. Some identity providers give each application its own issuer, so a
+native app runs discovery on the issuer listed with its own client ID and falls back to `oidcIssuer` when its
+client ID is not listed (an older server, or one without that client). `oidcIssuer` is unchanged.
+
 **Previous scene page**. Additive. `listCanonicalScenes` answers an optional `prevCursor`; send it as
 `cursor` to read the page just before. It is null on the first page and on a page read back to the
 start; if the scenes before a page have left the list since, that read returns what is left, possibly

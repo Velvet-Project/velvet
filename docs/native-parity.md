@@ -198,6 +198,17 @@ is the source for operation names, request parameters, scopes and response field
   [name hook](../apps/web/src/platform/velvet/serverName.ts),
   [Web tests](../apps/web/src/platform/velvet/__tests__/serverName.test.tsx).
 
+### Sign-in issuer
+
+- **Behavior and decisions.** Sign in with the app's own OIDC client ID. Before discovery, read
+  `GET /system/info` and use the `authentication.oidcClients` entry whose `clientId` equals the
+  app's client ID; without one, use `authentication.oidcIssuer`. Never guess an issuer.
+- **Contract.** `authentication.oidcClients` is `[{ clientId, issuer }]`, primary first, present
+  only when OIDC is configured. Older servers omit it. See
+  [the contract note](../apps/server/docs/sdk.md#contract-notes).
+- **Tests.** Check a server that lists the app's client with its own issuer, one that lists only
+  the primary client, and an older server without `oidcClients`.
+
 ## Account safety
 
 - **Behavior and decisions.** Choose browser/device or Core storage through the current

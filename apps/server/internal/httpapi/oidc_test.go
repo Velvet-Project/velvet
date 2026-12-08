@@ -1,12 +1,15 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -181,26 +184,7 @@ func equalStrings(actual, expected []string) bool {
 
 func TestOIDCAccessTokenVerifierRestrictsEachIssuerToItsClient(t *testing.T) {
 	key := newOIDCTestKey(t, "shared-authentik-key")
-	var provider *httptest.Server
-	provider = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if r.URL.Path == "/keys" {
-			_ = json.NewEncoder(w).Encode(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{publicOIDCTestKey(key)}})
-			return
-		}
-		for _, name := range []string{"web", "ios", "android"} {
-			if r.URL.Path == "/"+name+"/.well-known/openid-configuration" {
-				_ = json.NewEncoder(w).Encode(map[string]any{
-					"issuer": provider.URL + "/" + name, "jwks_uri": provider.URL + "/keys",
-					"id_token_signing_alg_values_supported": []string{"RS256"},
-				})
-				return
-			}
-		}
-		t.Errorf("unexpected discovery request: %s", r.URL.Path)
-		http.NotFound(w, r)
-	}))
-	t.Cleanup(provider.Close)
+	provider := newPerApplicationOIDCTestProvider(t, key, "web", "ios", "android")
 	verifier, err := NewOIDCAccessTokenVerifier(context.Background(), provider.URL+"/web", "web-client",
 		OIDCProviderConfig{Issuer: provider.URL + "/ios", ClientID: "velvet-ios"},
 		OIDCProviderConfig{Issuer: provider.URL + "/android", ClientID: "velvet-android"})
@@ -241,5 +225,139 @@ func TestOIDCAccessTokenVerifierRestrictsEachIssuerToItsClient(t *testing.T) {
 		if _, err := verifier.VerifyAccessToken(context.Background(), token); err == nil {
 			t.Fatal("invalid token accepted")
 		}
+	}
+}
+
+// newPerApplicationOIDCTestProvider serves one discovery issuer per
+// application name (provider.URL+"/"+name), all signed by one key.
+func newPerApplicationOIDCTestProvider(t *testing.T, key jose.JSONWebKey, names ...string) *httptest.Server {
+	t.Helper()
+	var provider *httptest.Server
+	provider = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/keys" {
+			_ = json.NewEncoder(w).Encode(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{publicOIDCTestKey(key)}})
+			return
+		}
+		for _, name := range names {
+			if r.URL.Path == "/"+name+"/.well-known/openid-configuration" {
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"issuer": provider.URL + "/" + name, "jwks_uri": provider.URL + "/keys",
+					"id_token_signing_alg_values_supported": []string{"RS256"},
+				})
+				return
+			}
+		}
+		t.Errorf("unexpected discovery request: %s", r.URL.Path)
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(provider.Close)
+	return provider
+}
+
+// System info lists exactly the pairs the verifier accepts, in order, so a
+// native app that discovers the issuer listed with its client ID gets a token
+// the server accepts.
+func TestSystemInfoOIDCClientsMatchVerifierPairs(t *testing.T) {
+	key := newOIDCTestKey(t, "shared-key")
+	provider := newPerApplicationOIDCTestProvider(t, key, "web", "quest", "ios")
+	configured := []OIDCProviderConfig{{Issuer: provider.URL + "/web", ClientID: "velvet-web"},
+		{Issuer: provider.URL + "/quest", ClientID: "velvet-quest"}, {Issuer: provider.URL + "/ios", ClientID: "velvet-ios"}}
+	verifier, err := NewOIDCAccessTokenVerifier(context.Background(), " "+configured[0].Issuer+" ",
+		configured[0].ClientID, configured[1:]...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clients := OIDCVerifierClients(verifier)
+	if len(clients) != len(configured) {
+		t.Fatalf("verifier clients = %#v", clients)
+	}
+	for index := range configured {
+		if clients[index] != configured[index] {
+			t.Fatalf("verifier client %d = %#v, want %#v", index, clients[index], configured[index])
+		}
+	}
+	handler := NewTestHandler(t, Dependencies{Authentication: AuthenticationCapabilities{
+		OIDCConfigured: true, OIDCIssuer: configured[0].Issuer, OIDCClients: clients}})
+	response := httptest.NewRecorder()
+	handler.Routes().ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/system/info", nil))
+	var body struct {
+		Authentication struct {
+			OIDCClients []oidcClientCapability `json:"oidcClients"`
+		} `json:"authentication"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if len(body.Authentication.OIDCClients) != len(configured) {
+		t.Fatalf("advertised clients = %#v", body.Authentication.OIDCClients)
+	}
+	for index, advertised := range body.Authentication.OIDCClients {
+		if advertised.ClientID != configured[index].ClientID || advertised.Issuer != configured[index].Issuer {
+			t.Fatalf("advertised client %d = %#v, want %#v", index, advertised, configured[index])
+		}
+		token := signedOIDCTestToken(t, key, advertised.Issuer, advertised.ClientID, time.Now().Add(time.Minute))
+		if _, err := verifier.VerifyAccessToken(context.Background(), token); err != nil {
+			t.Fatalf("token for advertised client %s rejected: %v", advertised.ClientID, err)
+		}
+	}
+	if OIDCVerifierClients(nil) != nil || OIDCVerifierClients(oidcAccessTokenVerifierFunc(nil)) != nil {
+		t.Fatal("a verifier that is not the configured one listed clients")
+	}
+}
+
+type oidcAccessTokenVerifierFunc func(context.Context, string) (OIDCIdentityClaims, error)
+
+func (verify oidcAccessTokenVerifierFunc) VerifyAccessToken(ctx context.Context, token string) (OIDCIdentityClaims, error) {
+	return verify(ctx, token)
+}
+
+func TestOIDCRejectionLogsUnverifiedIssuerAndAudienceAtDebugOnly(t *testing.T) {
+	key := newOIDCTestKey(t, "web-key")
+	provider := newPerApplicationOIDCTestProvider(t, key, "web")
+	verifier, err := NewOIDCAccessTokenVerifier(context.Background(), provider.URL+"/web", "velvet-web")
+	if err != nil {
+		t.Fatal(err)
+	}
+	verifiers := verifier.(*oidcAccessTokenVerifiers)
+	var output bytes.Buffer
+	level := new(slog.LevelVar)
+	level.Set(slog.LevelInfo)
+	verifiers.logger = slog.New(slog.NewTextHandler(&output, &slog.HandlerOptions{Level: level}))
+	wrongIssuer := signedOIDCTestToken(t, key, "https://auth.example.com/application/o/velvet-quest/", "velvet-quest",
+		time.Now().Add(time.Minute))
+	reject := func(token string) {
+		t.Helper()
+		if _, err := verifier.VerifyAccessToken(context.Background(), token); err == nil {
+			t.Fatal("token from an unconfigured issuer accepted")
+		}
+	}
+	reject(wrongIssuer)
+	if output.Len() != 0 {
+		t.Fatalf("rejection logged above debug: %s", output.String())
+	}
+	level.Set(slog.LevelDebug)
+	reject("not-a-jwt")
+	if output.Len() != 0 {
+		t.Fatalf("a token without JWT claims was logged: %s", output.String())
+	}
+	reject(wrongIssuer)
+	logged := output.String()
+	if !strings.Contains(logged, "token_issuer=https://auth.example.com/application/o/velvet-quest/") ||
+		!strings.Contains(logged, "token_audience=[velvet-quest]") || !strings.Contains(logged, "level=DEBUG") {
+		t.Fatalf("rejection log lacks the unverified claims: %s", logged)
+	}
+	_, signature, _ := strings.Cut(wrongIssuer[strings.Index(wrongIssuer, ".")+1:], ".")
+	if strings.Contains(logged, signature) || strings.Contains(logged, wrongIssuer[:strings.Index(wrongIssuer, ".")]) {
+		t.Fatalf("rejection log contains the token: %s", logged)
+	}
+	reject(wrongIssuer)
+	if strings.Count(output.String(), "OIDC bearer token rejected") != 1 {
+		t.Fatalf("rejection log not rate limited: %s", output.String())
+	}
+	verifiers.lastRejectionLog.Add(-int64(oidcRejectionLogInterval))
+	reject(wrongIssuer)
+	if strings.Count(output.String(), "OIDC bearer token rejected") != 2 {
+		t.Fatalf("rejection log did not resume after the interval: %s", output.String())
 	}
 }

@@ -5,13 +5,17 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 )
 
 type oidcAccessTokenVerifier struct {
 	verifier *oidc.IDTokenVerifier
+	issuer   string
 	clientID string
 }
 
@@ -22,35 +26,129 @@ type OIDCProviderConfig struct {
 	ClientID string
 }
 
-type oidcAccessTokenVerifiers []OIDCAccessTokenVerifier
+type oidcAccessTokenVerifiers struct {
+	verifiers []*oidcAccessTokenVerifier
+	// lastRejectionLog is the monotonic time of the last rejection debug log,
+	// in nanoseconds since oidcRejectionLogEpoch plus one interval (zero never logged).
+	lastRejectionLog atomic.Int64
+	logger           *slog.Logger // nil logs to slog.Default()
+}
+
+// oidcRejectionLogInterval bounds rejection debug logs to one per interval.
+const oidcRejectionLogInterval = 10 * time.Second
+
+var oidcRejectionLogEpoch = time.Now()
 
 func NewOIDCAccessTokenVerifier(ctx context.Context, issuer, clientID string, additional ...OIDCProviderConfig) (OIDCAccessTokenVerifier, error) {
 	providers := append([]OIDCProviderConfig{{Issuer: issuer, ClientID: clientID}}, additional...)
-	verifiers := make(oidcAccessTokenVerifiers, 0, len(providers))
+	verifiers := &oidcAccessTokenVerifiers{verifiers: make([]*oidcAccessTokenVerifier, 0, len(providers))}
 	for _, configured := range providers {
 		if strings.TrimSpace(configured.Issuer) == "" || strings.TrimSpace(configured.ClientID) == "" {
 			return nil, fmt.Errorf("OIDC issuer and client ID must not be empty")
 		}
-		provider, err := oidc.NewProvider(ctx, strings.TrimSpace(configured.Issuer))
+		issuer := strings.TrimSpace(configured.Issuer)
+		provider, err := oidc.NewProvider(ctx, issuer)
 		if err != nil {
 			return nil, fmt.Errorf("discover OIDC provider: %w", err)
 		}
 		clientID := strings.TrimSpace(configured.ClientID)
-		verifiers = append(verifiers, &oidcAccessTokenVerifier{clientID: clientID, verifier: provider.Verifier(&oidc.Config{
-			ClientID: clientID,
-		})})
+		verifiers.verifiers = append(verifiers.verifiers, &oidcAccessTokenVerifier{issuer: issuer, clientID: clientID,
+			verifier: provider.Verifier(&oidc.Config{ClientID: clientID})})
 	}
 	return verifiers, nil
 }
 
-func (verifiers oidcAccessTokenVerifiers) VerifyAccessToken(ctx context.Context, rawToken string) (OIDCIdentityClaims, error) {
+// OIDCVerifierClients lists the issuer/client pairs a verifier from
+// NewOIDCAccessTokenVerifier accepts, primary first, so system info
+// advertises exactly what validation trusts. Other verifiers list none.
+func OIDCVerifierClients(verifier OIDCAccessTokenVerifier) []OIDCProviderConfig {
+	verifiers, ok := verifier.(*oidcAccessTokenVerifiers)
+	if !ok || verifiers == nil {
+		return nil
+	}
+	clients := make([]OIDCProviderConfig, 0, len(verifiers.verifiers))
+	for _, configured := range verifiers.verifiers {
+		clients = append(clients, OIDCProviderConfig{Issuer: configured.issuer, ClientID: configured.clientID})
+	}
+	return clients
+}
+
+func (verifiers *oidcAccessTokenVerifiers) VerifyAccessToken(ctx context.Context, rawToken string) (OIDCIdentityClaims, error) {
 	// Only preconfigured providers are consulted. Token claims never select a discovery URL.
-	for _, verifier := range verifiers {
+	for _, verifier := range verifiers.verifiers {
 		if claims, err := verifier.VerifyAccessToken(ctx, rawToken); err == nil {
 			return claims, nil
 		}
 	}
+	verifiers.logRejection(ctx, rawToken)
 	return OIDCIdentityClaims{}, ErrUnauthenticated
+}
+
+// logRejection logs a rejected JWT's unverified iss and aud at debug level, at
+// most once per interval, so an operator can see which issuer or client a
+// native app signed in with. The token itself is never logged.
+func (verifiers *oidcAccessTokenVerifiers) logRejection(ctx context.Context, rawToken string) {
+	logger := verifiers.logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+	if !logger.Enabled(ctx, slog.LevelDebug) {
+		return
+	}
+	// Monotonic, so a wall-clock step back cannot silence the log.
+	now := int64(time.Since(oidcRejectionLogEpoch)) + int64(oidcRejectionLogInterval)
+	last := verifiers.lastRejectionLog.Load()
+	if now-last < int64(oidcRejectionLogInterval) {
+		return
+	}
+	issuer, audience, ok := unverifiedIssuerAndAudience(rawToken)
+	if !ok || !verifiers.lastRejectionLog.CompareAndSwap(last, now) {
+		return
+	}
+	logger.DebugContext(ctx, "OIDC bearer token rejected", "token_issuer", issuer, "token_audience", audience)
+}
+
+// unverifiedIssuerAndAudience reads iss and aud from a JWT payload without
+// verifying it. Only for diagnostics: the values are attacker-controlled.
+func unverifiedIssuerAndAudience(rawToken string) (string, []string, bool) {
+	_, rest, found := strings.Cut(rawToken, ".")
+	payload, _, found2 := strings.Cut(rest, ".")
+	if !found || !found2 || payload == "" || len(payload) > 16<<10 {
+		return "", nil, false
+	}
+	decoded, err := base64.RawURLEncoding.DecodeString(payload)
+	if err != nil {
+		return "", nil, false
+	}
+	var claims struct {
+		Issuer   string          `json:"iss"`
+		Audience json.RawMessage `json:"aud"`
+	}
+	if json.Unmarshal(decoded, &claims) != nil {
+		return "", nil, false
+	}
+	var audience []string
+	var single string
+	if json.Unmarshal(claims.Audience, &single) == nil {
+		audience = []string{single}
+	} else if json.Unmarshal(claims.Audience, &audience) != nil {
+		audience = nil
+	}
+	if len(audience) > 4 {
+		audience = audience[:4]
+	}
+	for index := range audience {
+		audience[index] = truncateLogValue(audience[index])
+	}
+	return truncateLogValue(claims.Issuer), audience, true
+}
+
+func truncateLogValue(value string) string {
+	const limit = 256
+	if len(value) <= limit {
+		return value
+	}
+	return strings.ToValidUTF8(value[:limit], "") + "…"
 }
 
 func (verifier *oidcAccessTokenVerifier) VerifyAccessToken(ctx context.Context, rawToken string) (OIDCIdentityClaims, error) {

@@ -790,9 +790,18 @@ export type AuthenticationCapabilities = {
      */
     deviceTokenConfigured: boolean;
     /**
-     * Primary OIDC discovery issuer for native login; present only when OIDC is configured. Additional approved clients may use this provider's shared device and token endpoints.
+     * Primary OIDC discovery issuer for native login; present only when OIDC is configured. An app with its own client ID takes its issuer from oidcClients and falls back to this issuer when its client ID is not listed.
      */
     oidcIssuer?: string;
+    /**
+     * Every issuer and client ID pair this server accepts tokens from, the primary client first and then each additional client in configuration order; present only when OIDC is configured. A native app runs discovery on the issuer listed with its own client ID. No secrets.
+     */
+    oidcClients?: Array<OidcClientCapability>;
+};
+
+export type OidcClientCapability = {
+    clientId: string;
+    issuer: string;
 };
 
 export type ComponentHealth = {

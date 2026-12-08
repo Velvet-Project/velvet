@@ -316,28 +316,54 @@ func TestUnknownNativeOperationAndGraphQLAreNotForwarded(t *testing.T) {
 }
 
 func TestSystemInfoAdvertisesOIDCIssuerForNativeLogin(t *testing.T) {
-	for _, configured := range []bool{false, true} {
-		handler := NewTestHandler(t, Dependencies{
-			Authentication: AuthenticationCapabilities{OIDCConfigured: configured, OIDCIssuer: "https://auth.example/web/"},
+	primary := OIDCProviderConfig{Issuer: "https://auth.example.com/application/o/velvet-web/", ClientID: "velvet-web"}
+	quest := OIDCProviderConfig{Issuer: "https://auth.example.com/application/o/velvet-quest/", ClientID: "velvet-quest"}
+	ios := OIDCProviderConfig{Issuer: "https://auth.example.com/application/o/velvet-ios/", ClientID: "velvet-ios"}
+	for _, tc := range []struct {
+		name       string
+		configured bool
+		clients    []OIDCProviderConfig
+		want       []map[string]any
+	}{
+		{name: "OIDC off", clients: []OIDCProviderConfig{primary}},
+		{name: "configured verifier lists no clients", configured: true},
+		{name: "no additional clients", configured: true, clients: []OIDCProviderConfig{primary},
+			want: []map[string]any{{"clientId": "velvet-web", "issuer": primary.Issuer}}},
+		{name: "two additional clients", configured: true, clients: []OIDCProviderConfig{primary, quest, ios},
+			want: []map[string]any{{"clientId": "velvet-web", "issuer": primary.Issuer},
+				{"clientId": "velvet-quest", "issuer": quest.Issuer}, {"clientId": "velvet-ios", "issuer": ios.Issuer}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			handler := NewTestHandler(t, Dependencies{Authentication: AuthenticationCapabilities{
+				OIDCConfigured: tc.configured, OIDCIssuer: primary.Issuer, OIDCClients: tc.clients}})
+			response := httptest.NewRecorder()
+			handler.Routes().ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/system/info", nil))
+			if response.Code != http.StatusOK {
+				t.Fatalf("system info status: %d", response.Code)
+			}
+			var body struct {
+				Authentication map[string]any `json:"authentication"`
+			}
+			if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+				t.Fatal(err)
+			}
+			issuer, exists := body.Authentication["oidcIssuer"]
+			if exists != tc.configured || (tc.configured && issuer != primary.Issuer) {
+				t.Fatalf("oidcIssuer with configured=%v: %#v", tc.configured, body.Authentication)
+			}
+			clients, exists := body.Authentication["oidcClients"]
+			if exists != (tc.want != nil) {
+				t.Fatalf("oidcClients advertised with configured=%v: %#v", tc.configured, body.Authentication)
+			}
+			if tc.want == nil {
+				return
+			}
+			encoded, _ := json.Marshal(clients)
+			expected, _ := json.Marshal(tc.want)
+			if string(encoded) != string(expected) {
+				t.Fatalf("oidcClients = %s, want %s", encoded, expected)
+			}
 		})
-		response := httptest.NewRecorder()
-		handler.Routes().ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/system/info", nil))
-		if response.Code != http.StatusOK {
-			t.Fatalf("system info status: %d", response.Code)
-		}
-		var body struct {
-			Authentication map[string]any `json:"authentication"`
-		}
-		if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
-			t.Fatal(err)
-		}
-		issuer, exists := body.Authentication["oidcIssuer"]
-		if exists != configured {
-			t.Fatalf("issuer advertised with configured=%v: %#v", configured, body.Authentication)
-		}
-		if configured && issuer != "https://auth.example/web/" {
-			t.Fatalf("unexpected issuer: %v", issuer)
-		}
 	}
 }
 

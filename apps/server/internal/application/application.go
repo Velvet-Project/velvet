@@ -686,6 +686,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		Identity: identityResolver,
 		Authentication: httpapi.AuthenticationCapabilities{
 			OIDCIssuer:     configuration.OIDCIssuer,
+			OIDCClients:    httpapi.OIDCVerifierClients(oidcVerifier),
 			OIDCConfigured: oidcVerifier != nil, DeviceTokenConfigured: configuration.BootstrapDeviceToken != "" ||
 				configuration.ProtocolServiceToken != "" || configuration.AutomationDeviceToken != "",
 		},
