@@ -3,9 +3,10 @@ import http from 'node:http';
 import { once } from 'node:events';
 
 import express from 'express';
+import session from 'express-session';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_BUDGETS, createApiRateLimiter } from '../api-admission.js';
+import { API_BUDGETS, clientCredentialDigest, createApiRateLimiter } from '../api-admission.js';
 
 // The default API budgets against a native app's sign-in: the burst one app sends in its first
 // seconds, the same from several devices behind one address (a household, an office, a proxy), and
@@ -25,22 +26,23 @@ afterEach(async () => {
   );
 });
 
-const start = async () => {
+const start = async (limiter = createApiRateLimiter({ trustedProxies: '127.0.0.1/32' })) => {
   const app = express();
-  app.use(createApiRateLimiter({ trustedProxies: '127.0.0.1/32' }));
+  app.use(limiter);
   app.use((req, res) => res.sendStatus(200));
   const server = http.createServer(app);
   servers.push(server);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const origin = `http://127.0.0.1:${server.address().port}`;
-  return ({ path, method = 'GET', token = '', address = '198.51.100.7' }) =>
+  return ({ path, method = 'GET', token = '', address = '198.51.100.7', headers = {} }) =>
     fetch(origin + path, {
       method,
       headers: {
         'x-forwarded-for': address,
         'velvet-api-version': 'v1',
         ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...headers,
       },
     });
 };
@@ -169,5 +171,69 @@ describe('API admission still stops floods', () => {
     const statuses = await burst(send, flood);
     expect(count(statuses, 200)).toBe(API_BUDGETS.browse.client);
     expect(statuses.at(-1)).toBe(429);
+  });
+});
+
+describe('API admission buckets', () => {
+  it('gives each signed-in browser session behind one address its own budget', async () => {
+    const app = express();
+    app.use(
+      session({ secret: 'test-only-session-secret', resave: false, saveUninitialized: false })
+    );
+    app.post('/login', (req, res) => {
+      req.session.user = { id: 'viewer' };
+      res.sendStatus(204);
+    });
+    app.use(createApiRateLimiter({ budgets: { browse: { client: 2, address: 10 } } }));
+    app.use((req, res) => res.sendStatus(200));
+    const server = http.createServer(app);
+    servers.push(server);
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const signIn = async () =>
+      (await fetch(`${origin}/login`, { method: 'POST' })).headers.get('set-cookie').split(';')[0];
+    const [first, second] = [await signIn(), await signIn()];
+    const read = (cookie) =>
+      fetch(`${origin}${LIBRARY}/scenes`, { headers: { cookie } }).then((r) => r.status);
+    expect([await read(first), await read(first), await read(first)]).toEqual([200, 200, 429]);
+    expect([await read(second), await read(second)]).toEqual([200, 200]);
+    // A session that is not signed in has no bucket of its own.
+    expect(clientCredentialDigest({ headers: {}, session: {}, sessionID: 'a' })).toBe('');
+  });
+
+  it('adds no client buckets and charges no client once the address ceiling is spent', async () => {
+    const limiter = createApiRateLimiter({
+      trustedProxies: '127.0.0.1/32',
+      budgets: { browse: { client: 5, address: 10 } },
+    });
+    const send = await start(limiter);
+    const flood = Array.from({ length: 30 }, (_, index) => ({
+      path: `${LIBRARY}/scenes`,
+      token: `forged-${index}`,
+    }));
+    const statuses = await burst(send, flood, 1);
+    expect(count(statuses, 200)).toBe(10);
+    const { perClient } = limiter.classes.browse;
+    const bucket = (token) => ({
+      headers: { authorization: `Bearer ${token}`, 'x-forwarded-for': '198.51.100.7' },
+      socket: { remoteAddress: '127.0.0.1' },
+    });
+    expect(await perClient.hitsFor(bucket('forged-9'))).toBe(1);
+    // Refused at the ceiling: never counted in a client bucket.
+    expect(await perClient.hitsFor(bucket('forged-10'))).toBe(0);
+    expect(await perClient.hitsFor(bucket('forged-29'))).toBe(0);
+    const refused = await send({ path: `${LIBRARY}/scenes`, token: 'tv' });
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(await perClient.hitsFor(bucket('tv'))).toBe(0);
+  });
+
+  it("reports the client's own budget in its RateLimit headers", async () => {
+    const send = await start();
+    const response = await send({ path: `${LIBRARY}/scenes`, token: 'phone' });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('ratelimit-limit')).toBe(String(API_BUDGETS.browse.client));
+    expect(response.headers.get('ratelimit-remaining')).toBe(String(API_BUDGETS.browse.client - 1));
   });
 });

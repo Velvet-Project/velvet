@@ -19,16 +19,23 @@ import { clientAddressKey } from './client-address.js';
 export const addressRateLimit = ({ trustedProxies = null, partition = null, ...options }) => {
   const listOf = typeof trustedProxies === 'function' ? trustedProxies : () => trustedProxies;
   const partitionOf = typeof partition === 'function' ? partition : () => '';
-  return rateLimit({
+  const keyOf = (request) => {
+    const address = clientAddressKey(request, listOf());
+    const part = partitionOf(request);
+    return part ? `${address}|${part}` : address;
+  };
+  const limiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     ...options,
-    keyGenerator: (request) => {
-      const address = clientAddressKey(request, listOf());
-      const part = partitionOf(request);
-      return part ? `${address}|${part}` : address;
-    },
+    keyGenerator: keyOf,
     // The key is already an address bucket (IPv6 folded to /64), not req.ip.
     validate: { keyGeneratorIpFallback: false },
   });
+  /** The hits counted for request's bucket in the current window, without counting this one. */
+  limiter.hitsFor = async (request) => {
+    const info = await limiter.getKey(keyOf(request));
+    return info && info.resetTime?.getTime() > Date.now() ? info.totalHits : 0;
+  };
+  return limiter;
 };

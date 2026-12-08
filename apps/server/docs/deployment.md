@@ -256,17 +256,19 @@ The Web gateway limits the API requests it forwards for browsers and native apps
 
 | Class | Requests | Per client | Per address |
 |---|---|---|---|
-| Browse | catalog, account, settings and admin requests | 300 | 1,200 |
-| Media | thumbnails, stills, clip thumbnails and image originals | 1,200 | 3,600 |
-| Playback | client policy, playback sessions, segments, resume and history | 300 | 1,200 |
+| Browse | catalog, account, settings and admin requests | 300 | 600 |
+| Media | thumbnails, stills, clip thumbnails and image originals | 1,200 | 2,400 |
+| Playback | client policy, library list, playback sessions and segments, resume points, history, and Web's `/api/config` and `/api/plugins` | 300 | 600 |
 
 A client is one credential: a native app's or player's `Authorization` header, or a signed-in
 browser session. Anonymous requests from one address share one client budget. Several devices
 behind one address (a home network, an office, a proxy Web does not trust) each get their own
 client budget, and the per-address ceiling still stops an address that rotates credentials. Web
-does not verify the credential; Velvet Server does. A spent budget answers
-`429 {"error":{"code":"rate_limited"}}` with `Retry-After` in seconds and `RateLimit` headers.
-Personalization PIN checks and QuickConnect approvals also have their own budgets (above and in
+does not verify the credential; Velvet Server does. Once an address reaches its ceiling, its
+requests are refused without being charged to any client. A spent budget answers
+`429 {"error":{"code":"rate_limited"}}` with `Retry-After` in seconds; `RateLimit` headers describe
+the client's own budget.
+Personalization PIN checks and QuickConnect approvals also have their own budgets (below, and in
 [Media player credentials](#media-player-credentials)).
 
 The address is the client's own only when Web trusts the proxy in front of it (see
