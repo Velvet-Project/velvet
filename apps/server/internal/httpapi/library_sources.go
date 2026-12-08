@@ -12,6 +12,9 @@ import (
 
 const maxJSONBodyBytes = 1 << 20
 
+// defaultRetryAfterSeconds is the Retry-After of a 429 that names no delay.
+const defaultRetryAfterSeconds = "5"
+
 type librarySourceResponse struct {
 	ID        string                    `json:"id"`
 	LibraryID string                    `json:"libraryId"`
@@ -292,6 +295,11 @@ func decodeJSONBody(response http.ResponseWriter, request *http.Request, destina
 func writeAPIError(response http.ResponseWriter, request *http.Request, status int, code, message string) {
 	requestID, _ := request.Context().Value(requestIDContextKey{}).(string)
 	recordAPIErrorCode(request, code)
+	// Every 429 tells clients when to retry; a refusal without its own delay
+	// gets a short default.
+	if status == http.StatusTooManyRequests && response.Header().Get("Retry-After") == "" {
+		response.Header().Set("Retry-After", defaultRetryAfterSeconds)
+	}
 	writeJSON(response, status, struct {
 		Error struct {
 			Code      string `json:"code"`

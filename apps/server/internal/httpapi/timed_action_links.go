@@ -119,15 +119,31 @@ func (handler *Handler) createTimedActionLink(response http.ResponseWriter, requ
 		state.links = make(map[[32]byte]timedActionLink)
 	}
 	owned := 0
+	// The soonest expiry that frees a slot: the owner's own when the owner is
+	// at the limit, else any link's.
+	var ownFreed, anyFreed time.Time
 	for key, item := range state.links {
 		if !item.expiresAt.After(now) {
 			delete(state.links, key)
-		} else if item.principal.Subject == principal.Subject {
+			continue
+		}
+		if anyFreed.IsZero() || item.expiresAt.Before(anyFreed) {
+			anyFreed = item.expiresAt
+		}
+		if item.principal.Subject == principal.Subject {
 			owned++
+			if ownFreed.IsZero() || item.expiresAt.Before(ownFreed) {
+				ownFreed = item.expiresAt
+			}
 		}
 	}
 	if owned >= timedActionLinksPerOwner || len(state.links) >= timedActionLinksMaximum {
 		state.mu.Unlock()
+		freed := anyFreed
+		if owned >= timedActionLinksPerOwner {
+			freed = ownFreed
+		}
+		writeRetryAfter(response, freed.Sub(now))
 		writeAPIError(response, request, http.StatusTooManyRequests, "device_link_limit", "Too many device links are open. Try again in a few minutes.")
 		return
 	}

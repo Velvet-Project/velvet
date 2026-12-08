@@ -151,3 +151,24 @@ func TestSessionScriptDownloadIsVersionedByChecksum(t *testing.T) {
 		t.Fatalf("revalidation: %d", cached.Code)
 	}
 }
+
+func TestTimedActionDeviceLinkLimitSaysWhenASlotFrees(t *testing.T) {
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	_, routes := timedActionLinkFixture(t, "https://velvet.example", &now)
+	if first, _ := mintTimedActionLink(t, routes, "script"); first.Code != http.StatusCreated {
+		t.Fatalf("first mint: %d", first.Code)
+	}
+	now = now.Add(2 * time.Minute)
+	for range 7 {
+		if minted, _ := mintTimedActionLink(t, routes, "script"); minted.Code != http.StatusCreated {
+			t.Fatalf("mint: %d", minted.Code)
+		}
+	}
+	now = now.Add(time.Minute)
+	refused, _ := mintTimedActionLink(t, routes, "script")
+	// The first link expires seven minutes from now.
+	if refused.Code != http.StatusTooManyRequests || refused.Header().Get("Retry-After") != "421" ||
+		!strings.Contains(refused.Body.String(), "device_link_limit") {
+		t.Fatalf("limit: %d %q %s", refused.Code, refused.Header().Get("Retry-After"), refused.Body.String())
+	}
+}
