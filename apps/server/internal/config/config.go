@@ -123,14 +123,20 @@ type OIDCClient struct {
 }
 
 type Config struct {
-	BackgroundStallPercent      int
-	BackgroundMemoryPercent     int
-	AuditRetentionDays          int
-	JobRetentionDays            int
-	PerformanceJourneys         bool
-	PerformanceRetentionDays    int
-	PProf                       bool
-	HTTPAddress                 string
+	BackgroundStallPercent   int
+	BackgroundMemoryPercent  int
+	AuditRetentionDays       int
+	JobRetentionDays         int
+	PerformanceJourneys      bool
+	PerformanceRetentionDays int
+	PProf                    bool
+	HTTPAddress              string
+	// HTTP3Address is the UDP listen address for HTTP/3 (VELVET_HTTP3_ADDR).
+	// Empty leaves HTTP/3 off. It requires a TLS certificate and key; TCP
+	// HTTP stays up either way.
+	HTTP3Address                string
+	HTTP3CertFile               string
+	HTTP3KeyFile                string
 	ShutdownTimeout             time.Duration
 	DatabaseDriver              string
 	DatabaseDSN                 string
@@ -519,6 +525,9 @@ func Load() (Config, error) {
 	defaultConfiguredFaceModelRoot := filepath.Join(managedMediaRoot, "extension-models", "people-identification")
 	config := Config{
 		HTTPAddress:        stringFromEnv("VELVET_HTTP_ADDR", defaultHTTPAddress),
+		HTTP3Address:       strings.TrimSpace(stringFromEnv("VELVET_HTTP3_ADDR", "")),
+		HTTP3CertFile:      strings.TrimSpace(stringFromEnv("VELVET_HTTP3_CERT_FILE", "")),
+		HTTP3KeyFile:       strings.TrimSpace(stringFromEnv("VELVET_HTTP3_KEY_FILE", "")),
 		ShutdownTimeout:    shutdownTimeout,
 		DatabaseDriver:     strings.ToLower(stringFromEnv("VELVET_DATABASE_DRIVER", defaultDatabaseDriver)),
 		DatabaseDSN:        stringFromEnv("VELVET_DATABASE_DSN", defaultDatabaseDSN),
@@ -652,6 +661,9 @@ func (config Config) Validate() error {
 	}
 	if strings.TrimSpace(config.HTTPAddress) == "" {
 		return fmt.Errorf("VELVET_HTTP_ADDR must not be empty")
+	}
+	if err := validateHTTP3(config.HTTP3Address, config.HTTP3CertFile, config.HTTP3KeyFile); err != nil {
+		return err
 	}
 	if config.ShutdownTimeout <= 0 {
 		return fmt.Errorf("VELVET_SHUTDOWN_TIMEOUT must be greater than zero")
@@ -1057,6 +1069,26 @@ func webhookPathMappingsFromEnv() ([]string, string) {
 	slog.Warn("Deprecated setting.", "variable", legacyWebhookPathMappingsVariable,
 		"replacement", webhookPathMappingsVariable)
 	return legacy, legacyWebhookPathMappingsVariable
+}
+
+// validateHTTP3 allows HTTP/3 to stay off. Turning it on takes an address
+// and a certificate pair; any one of the three alone is a mistake.
+func validateHTTP3(addr, cert, key string) error {
+	if addr == "" && cert == "" && key == "" {
+		return nil
+	}
+	if addr == "" || cert == "" || key == "" {
+		return fmt.Errorf("VELVET_HTTP3_ADDR, VELVET_HTTP3_CERT_FILE, and VELVET_HTTP3_KEY_FILE must be set together")
+	}
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil || port == "" {
+		return fmt.Errorf("VELVET_HTTP3_ADDR must be host:port")
+	}
+	number, err := strconv.ParseUint(port, 10, 16)
+	if err != nil || number == 0 {
+		return fmt.Errorf("VELVET_HTTP3_ADDR must include a port from 1 to 65535")
+	}
+	return nil
 }
 
 func stringFromEnv(name, fallback string) string {

@@ -1191,3 +1191,24 @@ func TestLoadRemoteTranscodeConfiguration(t *testing.T) {
 		t.Fatal("Load() accepted a remote worker without a key")
 	}
 }
+
+func TestHTTP3StaysOffUntilTheCertificateIsSet(t *testing.T) {
+	t.Parallel()
+	if err := validateHTTP3("", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, partial := range [][3]string{
+		{":443", "", ""},
+		{"", "cert.pem", ""},
+		{":443", "cert.pem", ""},
+		{"443", "cert.pem", "key.pem"},
+		{":0", "cert.pem", "key.pem"},
+	} {
+		if err := validateHTTP3(partial[0], partial[1], partial[2]); err == nil {
+			t.Fatalf("accepted HTTP/3 config %q", partial)
+		}
+	}
+	if err := validateHTTP3("0.0.0.0:443", "cert.pem", "key.pem"); err != nil {
+		t.Fatal(err)
+	}
+}
