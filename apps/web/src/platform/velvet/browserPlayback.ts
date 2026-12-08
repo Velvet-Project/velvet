@@ -214,6 +214,65 @@ const browserHevcLevel = (): number => {
   return 0;
 };
 
+// The largest frame each probed HEVC level holds (its MaxLumaPs), asked as a decode at 30 fps.
+const HEVC_LEVEL_FRAMES: Readonly<
+  Record<number, { width: number; height: number; bitrate: number }>
+> = {
+  61: { width: 8192, height: 4320, bitrate: 60_000_000 },
+  51: { width: 4096, height: 2176, bitrate: 25_000_000 },
+  41: { width: 2048, height: 1080, bitrate: 12_000_000 },
+  31: { width: 1280, height: 720, bitrate: 6_000_000 },
+};
+const HEVC_LEVEL_PIXELS = (level: number) =>
+  HEVC_LEVEL_FRAMES[level].width * HEVC_LEVEL_FRAMES[level].height;
+const FOUR_K_PIXELS = CONVERSION_MAX_WIDTH * CONVERSION_MAX_HEIGHT;
+
+let hevcLevelProbe: Promise<number> | null = null;
+
+/**
+ * The highest HEVC Main-tier level this browser decodes, asked once per page. canPlayType
+ * answers for the codec, not the frame: a decoder that tops out at 4K says yes to level 6.1.
+ * MediaCapabilities is asked for each level's largest frame; a level above 5.1 also needs a
+ * smooth, power-efficient (hardware) answer, since software HEVC at 8K is never smooth in a
+ * browser.
+ * Without an answer the level canPlayType names stands.
+ */
+export function probeHevcDecodeLevel(): Promise<number> {
+  hevcLevelProbe ??= (async () => {
+    const capabilities = decodingCapabilities();
+    for (const [level, mime] of BROWSER_HEVC_LEVELS) {
+      if (!supportsCodec(mime) || mseAnswer(mime) === false) continue;
+      if (!capabilities) return level;
+      const frame = HEVC_LEVEL_FRAMES[level];
+      try {
+        const info = await capabilities.decodingInfo({
+          type: mediaSourceType() ? 'media-source' : 'file',
+          video: { contentType: mime, ...frame, framerate: 30 },
+        });
+        if (!info || typeof info.supported !== 'boolean') return level;
+        const largeFrameReady =
+          level <= 51 || (info.smooth !== false && info.powerEfficient !== false);
+        if (info.supported && largeFrameReady) return level;
+      } catch {
+        // A browser that cannot answer keeps canPlayType's level.
+        return level;
+      }
+    }
+    return 0;
+  })();
+  return hevcLevelProbe;
+}
+
+/**
+ * The HEVC level below the one a failed frame needed: the highest probed level whose largest
+ * frame is smaller than it, or 0 when none is.
+ */
+export function hevcLevelBelow(width: number, height: number): number {
+  const pixels = Math.max(width, 0) * Math.max(height, 0);
+  for (const [level] of BROWSER_HEVC_LEVELS) if (HEVC_LEVEL_PIXELS(level) < pixels) return level;
+  return 0;
+}
+
 export function parseFrameRate(value?: string): number {
   if (!value) return 0;
   const [numerator, denominator] = value.split('/').map(Number);
@@ -445,6 +504,7 @@ const probes = new Map<string, Promise<DirectPlayProbe>>();
 export function resetBrowserPlaybackProbesForTest(): void {
   probes.clear();
   hdrFormatsProbe = null;
+  hevcLevelProbe = null;
   textureSize = undefined;
   memoryInstallationId = undefined;
 }
@@ -707,11 +767,50 @@ interface BrowserPlaybackOptions {
   audioStreamIndex?: number;
   /** Per-format HDR answers (probeHdrFormats); the request lists what this browser presents. */
   hdrAnswers?: Record<string, HdrSupport>;
+  /** The HEVC level this browser decodes (probeHevcDecodeLevel); canPlayType's when absent. */
+  hevcLevel?: number;
+  /**
+   * The viewer's "Play at lower quality" after a failed decode: an HEVC level (51, 41 or 31)
+   * whose frame bounds every codec, copies included, for this session.
+   */
+  decodeCeiling?: number;
 }
 
 // A re-ask after these failures never asks for a Main10 re-encode of what just failed to decode.
 // `unsupported` is not one: it is the exact-source probe, and the browser may still decode Main10 smaller.
 const DECODE_FAILURES: ReadonlySet<string> = new Set(['decode_error', 'no_first_frame']);
+
+// After these the decoder failed on the frame it was sent: the re-ask claims no HEVC level that
+// holds that frame, and a frame above 4K converts inside the 4K box. A slow start (no first
+// frame) counts only above 4K, where the frame itself is the likeliest cause.
+const FRAME_FAILURES: ReadonlySet<string> = new Set(['decode_error', 'stalled']);
+const LARGE_FRAME_FAILURES: ReadonlySet<string> = new Set(['no_first_frame']);
+
+// The frame and H.264 level that bound each decode ceiling.
+const DECODE_CEILING_BOXES: Readonly<
+  Record<number, { width: number; height: number; h264: number }>
+> = {
+  51: { width: CONVERSION_MAX_WIDTH, height: CONVERSION_MAX_HEIGHT, h264: BROWSER_H264_LEVEL },
+  41: { width: 1920, height: 1080, h264: 41 },
+  31: { width: 1280, height: 720, h264: 31 },
+};
+
+/**
+ * The decode ceiling one step below a frame: the highest of 51, 41 and 31 whose box is smaller
+ * than the frame, or below the current ceiling. Undefined when there is no lower step.
+ */
+export function nextDecodeCeiling(
+  frame: { width: number; height: number } | undefined,
+  current?: number
+): number | undefined {
+  const pixels = frame ? Math.max(frame.width, 0) * Math.max(frame.height, 0) : 0;
+  for (const level of [51, 41, 31]) {
+    if (current !== undefined && level >= current) continue;
+    const box = DECODE_CEILING_BOXES[level];
+    if (current !== undefined || pixels <= 0 || box.width * box.height < pixels) return level;
+  }
+  return undefined;
+}
 
 // Every non-flat posture is shown through the WebGL viewer's one texture.
 const usesVRViewer = (presentation: PlaybackProbeSource['presentation']) =>
@@ -729,10 +828,33 @@ export const browserPlaybackRequest = (
   renditionId?: string,
   options: BrowserPlaybackOptions = {}
 ): PlaybackPlanRequest => {
-  const maxHevcLevel = browserHevcLevel();
+  const { source, probe, startPositionMs } = options;
+  let maxHevcLevel = options.hevcLevel ?? browserHevcLevel();
+  const failedRenditionId = options.failedRenditionId ?? source?.rendition.id ?? renditionId;
+  // The frame the decoder just failed on, when it is the probed source's.
+  const failedSource =
+    options.directPlayFailed && source && failedRenditionId === source.rendition.id
+      ? source.rendition
+      : undefined;
+  const sourceAbove4K = failedSource
+    ? failedSource.width * failedSource.height > FOUR_K_PIXELS
+    : false;
+  const failedFrame =
+    failedSource &&
+    (FRAME_FAILURES.has(options.directPlayFailed ?? '') ||
+      (sourceAbove4K && LARGE_FRAME_FAILURES.has(options.directPlayFailed ?? '')))
+      ? failedSource
+      : undefined;
+  const frameAbove4K = Boolean(failedFrame) && sourceAbove4K;
+  if (failedFrame && maxHevcLevel > 0) {
+    maxHevcLevel = Math.min(maxHevcLevel, hevcLevelBelow(failedFrame.width, failedFrame.height));
+  }
+  const ceiling =
+    options.decodeCeiling !== undefined ? DECODE_CEILING_BOXES[options.decodeCeiling] : undefined;
+  if (ceiling && maxHevcLevel > 0)
+    maxHevcLevel = Math.min(maxHevcLevel, options.decodeCeiling ?? 0);
   const videoCodecs = baseVideoCodecs(maxHevcLevel);
   const audioCodecs = browserAudioCodecs();
-  const { source, probe, startPositionMs } = options;
   const vrViewer = source ? usesVRViewer(source.presentation) : false;
   // Only a VR-viewer source needs the WebGL limit; null is unknown.
   const texture = vrViewer ? webglMaxTextureSize() : null;
@@ -758,9 +880,8 @@ export const browserPlaybackRequest = (
     .map(([format]) => format);
   let directPlayFailed: PlaybackPlanRequest['directPlayFailed'];
   let directFirst = false;
-  const failedRenditionId = options.failedRenditionId ?? source?.rendition.id ?? renditionId;
   if (options.directPlayFailed && failedRenditionId) {
-    if (options.directPlayFailed === 'not_smooth') smallerBox();
+    if (options.directPlayFailed === 'not_smooth' || frameAbove4K) smallerBox();
     directPlayFailed = { reason: options.directPlayFailed, renditionId: failedRenditionId };
   } else if (source && probe) {
     const codec = normalized(source.rendition.videoCodec);
@@ -783,10 +904,12 @@ export const browserPlaybackRequest = (
       directPlayFailed = { reason: 'unsupported', renditionId: source.rendition.id };
     }
   }
-  // An unknown decoder answer never claims Main10 decode; nor does a re-ask after a failed decode.
+  // An unknown decoder answer never claims Main10 decode; nor does a re-ask after a failed decode
+  // or a viewer's step-down.
   const hevcHdr =
     options.hdrAnswers?.[HEVC_HDR_KEY] === 'supported' &&
     showsHdr &&
+    !ceiling &&
     !DECODE_FAILURES.has(directPlayFailed?.reason ?? '');
   if (source && probe) {
     // The current file's exact level can fail where the generic probe passed.
@@ -798,6 +921,13 @@ export const browserPlaybackRequest = (
   if (!directFirst && texture) {
     maxWidth = Math.min(maxWidth, texture);
     maxHeight = Math.min(maxHeight, texture);
+  }
+  // A viewer's step-down bounds every frame, a copy's too: the decoder failed above it.
+  let maxH264Level = BROWSER_H264_LEVEL;
+  if (ceiling) {
+    maxWidth = maxWidth > 0 ? Math.min(maxWidth, ceiling.width) : ceiling.width;
+    maxHeight = maxHeight > 0 ? Math.min(maxHeight, ceiling.height) : ceiling.height;
+    maxH264Level = ceiling.h264;
   }
   const installationId = playbackInstallationId();
   return {
@@ -823,7 +953,7 @@ export const browserPlaybackRequest = (
       maxWidth,
       maxHeight,
       maxBitrate: 200_000_000,
-      maxH264Level: BROWSER_H264_LEVEL,
+      maxH264Level,
       ...(maxHevcLevel ? { maxHevcLevel } : {}),
       projections: ['rectilinear', 'equirectangular_180', 'equirectangular_360', 'equirectangular'],
       stereoLayouts: ['mono', 'side_by_side', 'top_bottom'],
@@ -840,15 +970,17 @@ export async function prepareBrowserPlaybackRequest(
   editionId?: string,
   presentationId?: string,
   renditionId?: string,
-  options: Omit<BrowserPlaybackOptions, 'probe'> = {}
+  options: Omit<BrowserPlaybackOptions, 'probe' | 'hevcLevel'> = {}
 ): Promise<PlaybackPlanRequest> {
-  const [probe, hdrAnswers] = await Promise.all([
+  const [probe, hdrAnswers, hevcLevel] = await Promise.all([
     options.source ? probeDirectPlay(options.source) : Promise.resolve(undefined),
     probeHdrFormats(),
+    probeHevcDecodeLevel(),
   ]);
   return browserPlaybackRequest(editionId, presentationId, renditionId, {
     ...options,
     probe,
     hdrAnswers,
+    hevcLevel,
   });
 }

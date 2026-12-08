@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   browserToneMapsHdr,
   dolbyVisionCodecString,
+  nextDecodeCeiling,
   prepareBrowserPlaybackRequest,
   resetBrowserPlaybackProbesForTest,
   videoCodecDescriptor,
@@ -510,7 +511,10 @@ describe('HDR probing', () => {
         : { supported: true, smooth: true }
     );
     const unsupported = await prepareBrowserPlaybackRequest('e', 'p', 'r', {
-      source: { ...flat4k, rendition: { ...flat4k.rendition, id: 'rendition-avc-hdr', hdrFormat: 'hdr10' } },
+      source: {
+        ...flat4k,
+        rendition: { ...flat4k.rendition, id: 'rendition-avc-hdr', hdrFormat: 'hdr10' },
+      },
     });
     expect(unsupported.directPlayFailed?.reason).toBe('unsupported');
     expect(unsupported.capabilities.hevcHdr).toBe(true);
@@ -643,7 +647,12 @@ describe('HEVC conversions', () => {
 
   it('keeps 4096 x 2160 after the browser found the source not smooth', async () => {
     answer(hevc61);
-    decodingInfo.mockResolvedValue({ supported: true, smooth: false });
+    // Only the source's own 60 fps frame is not smooth; level 6.1 at 30 fps is.
+    decodingInfo.mockImplementation(async ({ video }: { video: VideoConfiguration }) => ({
+      supported: true,
+      smooth: video.framerate !== 60,
+      powerEfficient: true,
+    }));
     const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition-8k', {
       source: vr8k,
     });
@@ -663,5 +672,210 @@ describe('HEVC conversions', () => {
     expect(request.capabilities.maxHevcLevel).toBe(61);
     expect(request.capabilities.maxWidth).toBe(4096);
     expect(request.capabilities.maxHeight).toBe(2160);
+  });
+});
+
+describe('HEVC decode limits', () => {
+  // A 7K VR180 side-by-side original, as the server copies it.
+  const vr7k: PlaybackProbeSource = {
+    rendition: {
+      id: 'rendition-7k',
+      videoCodec: 'hevc',
+      videoProfile: 'Main 10',
+      videoLevel: '183',
+      bitDepth: 10,
+      width: 7260,
+      height: 3630,
+      frameRate: '60/1',
+      bitrate: 52_000_000,
+      hdrFormat: '',
+    },
+    presentation: {
+      kind: 'vr180',
+      projection: 'equirectangular_180',
+      stereoLayout: 'side_by_side',
+    },
+  };
+  const hevc61 = ['hvc1.1.6.L93.B0', 'hvc1.1.6.L123.B0', 'hvc1.1.6.L153.B0', 'hvc1.1.6.L183.B0'];
+  /** A decoder that takes any HEVC frame up to maxPixels, as a hardware decoder answers. */
+  const decoderUpTo = (maxPixels: number) =>
+    decodingInfo.mockImplementation(async ({ video }: { video: VideoConfiguration }) => {
+      const fits = video.width * video.height <= maxPixels;
+      return { supported: fits, smooth: fits, powerEfficient: fits };
+    });
+
+  beforeEach(() => {
+    vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockImplementation((type: string) =>
+      hevc61.some((codec) => type.includes(codec)) ? 'probably' : ''
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('sends level 5.1, not canPlayType’s 6.1, when the codec plays but a 7K frame does not', async () => {
+    decoderUpTo(4096 * 2304);
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition-7k', {
+      source: vr7k,
+    });
+    expect(decodingInfo).toHaveBeenCalledWith({
+      type: 'media-source',
+      video: {
+        contentType: 'video/mp4; codecs="hvc1.1.6.L183.B0"',
+        width: 8192,
+        height: 4320,
+        bitrate: 60_000_000,
+        framerate: 30,
+      },
+    });
+    expect(request.capabilities.maxHevcLevel).toBe(51);
+    expect(request.directPlayFailed).toEqual({
+      reason: 'unsupported',
+      renditionId: 'rendition-7k',
+    });
+  });
+
+  it('sends level 6.1 when the decoder takes an 8K frame', async () => {
+    decoderUpTo(8192 * 8192);
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition-7k', {
+      source: vr7k,
+    });
+    expect(request.capabilities.maxHevcLevel).toBe(61);
+    expect(request.directPlayFailed).toBeUndefined();
+  });
+
+  it('does not claim 6.1 from a software (not power-efficient) answer', async () => {
+    decodingInfo.mockImplementation(async ({ video }: { video: VideoConfiguration }) => ({
+      supported: true,
+      smooth: true,
+      powerEfficient: video.width * video.height <= 4096 * 2304,
+    }));
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition');
+    expect(request.capabilities.maxHevcLevel).toBe(51);
+  });
+
+  it('takes level 5.1 from a supported 4K answer even when it is not power-efficient', async () => {
+    decodingInfo.mockImplementation(async ({ video }: { video: VideoConfiguration }) => ({
+      supported: video.width * video.height <= 4096 * 2176,
+      smooth: true,
+      powerEfficient: false,
+    }));
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition');
+    expect(request.capabilities.maxHevcLevel).toBe(51);
+  });
+
+  it('keeps the level after a slow start of a 4K frame, which may be the network', async () => {
+    decoderUpTo(8192 * 8192);
+    const uhd = { ...vr7k, rendition: { ...vr7k.rendition, width: 3840, height: 2160 } };
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition-7k', {
+      source: uhd,
+      directPlayFailed: 'no_first_frame',
+    });
+    expect(request.capabilities.maxHevcLevel).toBe(61);
+  });
+
+  it('never claims HEVC Main10 HDR under a step-down ceiling', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    decoderUpTo(8192 * 8192);
+    const first = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition-7k', {
+      source: vr7k,
+    });
+    expect(first.capabilities.hevcHdr).toBe(true);
+    const stepped = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition-7k', {
+      source: vr7k,
+      decodeCeiling: 51,
+    });
+    expect(stepped.capabilities.hevcHdr).toBe(false);
+  });
+
+  it('keeps canPlayType’s level when MediaCapabilities cannot answer', async () => {
+    decodingInfo.mockRejectedValue(new TypeError('unknown configuration'));
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition');
+    expect(request.capabilities.maxHevcLevel).toBe(61);
+  });
+
+  it('asks each level once per page', async () => {
+    decoderUpTo(4096 * 2304);
+    await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition');
+    const levelCalls = () =>
+      decodingInfo.mock.calls.filter(([config]) => config.video.framerate === 30).length;
+    const calls = levelCalls();
+    await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition');
+    expect(levelCalls()).toBe(calls);
+  });
+
+  it.each(['decode_error', 'no_first_frame', 'stalled'] as const)(
+    'after %s on a 7K frame, claims no level that holds it and converts inside 4K',
+    async (reason) => {
+      decoderUpTo(8192 * 8192);
+      const request = await prepareBrowserPlaybackRequest(
+        'edition',
+        'presentation',
+        'rendition-7k',
+        { source: vr7k, directPlayFailed: reason }
+      );
+      expect(request.directPlayFailed).toEqual({ reason, renditionId: 'rendition-7k' });
+      expect(request.capabilities.maxHevcLevel).toBe(51);
+      expect(request.capabilities.maxWidth).toBe(4096);
+      expect(request.capabilities.maxHeight).toBe(2160);
+    }
+  );
+
+  it('keeps the level after a failure of another rendition than the probed one', async () => {
+    decoderUpTo(8192 * 8192);
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition-7k', {
+      source: vr7k,
+      directPlayFailed: 'decode_error',
+      failedRenditionId: 'another-rendition',
+    });
+    expect(request.capabilities.maxHevcLevel).toBe(61);
+  });
+
+  it('drops HEVC after a 720p HEVC frame failed to decode', async () => {
+    decoderUpTo(8192 * 8192);
+    const small = { ...vr7k, rendition: { ...vr7k.rendition, width: 1280, height: 720 } };
+    const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition-7k', {
+      source: small,
+      directPlayFailed: 'decode_error',
+    });
+    expect(request.capabilities.videoCodecs).not.toContain('hevc');
+    expect(request.capabilities).not.toHaveProperty('maxHevcLevel');
+  });
+
+  it('bounds every frame, a copy too, by a viewer step-down ceiling', async () => {
+    decoderUpTo(8192 * 8192);
+    const at4k = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition-7k', {
+      source: vr7k,
+      decodeCeiling: 51,
+    });
+    expect(at4k.capabilities).toMatchObject({
+      maxHevcLevel: 51,
+      maxWidth: 4096,
+      maxHeight: 2160,
+      maxH264Level: 52,
+    });
+    const at1080 = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition-7k', {
+      source: vr7k,
+      decodeCeiling: 41,
+    });
+    expect(at1080.capabilities).toMatchObject({
+      maxHevcLevel: 41,
+      maxWidth: 1920,
+      maxHeight: 1080,
+      maxH264Level: 41,
+    });
+  });
+});
+
+describe('nextDecodeCeiling', () => {
+  it('steps below the frame, then below the current ceiling, then stops', () => {
+    expect(nextDecodeCeiling({ width: 7260, height: 3630 })).toBe(51);
+    expect(nextDecodeCeiling({ width: 3840, height: 2160 })).toBe(41);
+    expect(nextDecodeCeiling({ width: 1920, height: 1080 })).toBe(31);
+    expect(nextDecodeCeiling(undefined)).toBe(51);
+    expect(nextDecodeCeiling({ width: 7260, height: 3630 }, 51)).toBe(41);
+    expect(nextDecodeCeiling(undefined, 31)).toBeUndefined();
+    expect(nextDecodeCeiling({ width: 640, height: 360 })).toBeUndefined();
   });
 });
