@@ -229,12 +229,17 @@ func characterizeSceneProviderClaims(t *testing.T, database *storage.Database) {
 	fixture.expectResolved("latest observation per provider", scene, resolvedSceneMetadata{
 		Title: "Latest observation", Description: "Delta"})
 
-	// A provider's latest empty observation withdraws its own older value.
+	// A provider clearing its description leaves the older text, including an
+	// older Stash observation. A later description that has text still replaces it.
 	scene = fixture.scene("Withdrawn")
 	epsilon := fixture.provider("epsilon")
 	fixture.claim(epsilon, scene, sceneClaim{"description", `"Epsilon old"`, 90, 1, at(0)})
 	fixture.claim(epsilon, scene, sceneClaim{"description", `""`, 90, 1, at(2)})
-	fixture.expectResolved("latest empty observation", scene, resolvedSceneMetadata{Title: "Withdrawn"})
+	fixture.expectResolved("latest empty description keeps the older text", scene, resolvedSceneMetadata{
+		Title: "Withdrawn", Description: "Epsilon old"})
+	fixture.claim(epsilon, scene, sceneClaim{"description", `"Epsilon revised"`, 90, 1, at(4)})
+	fixture.expectResolved("later description replaces the kept text", scene, resolvedSceneMetadata{
+		Title: "Withdrawn", Description: "Epsilon revised"})
 
 	// Providers rank by authority, then confidence, then provider key; the
 	// order refreshes completed in is not a priority.

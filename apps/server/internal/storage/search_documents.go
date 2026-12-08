@@ -531,8 +531,9 @@ $$`,
 
 // sceneSearchDetailsSQL is a scene's (alias scene) folded description, resolved as scene detail
 // resolves it: the description override (even an empty one); else the best assisted claim when it
-// is not empty; else the best of each provider's latest non-empty description. Provider expiry
-// depends on the time of the read, so a stored document does not apply it.
+// is not empty; else the best of each provider's latest description that still has text. A later
+// empty observation does not clear an older description. Provider expiry depends on the time of
+// the read, so a stored document does not apply it.
 var sceneSearchDetailsSQL = `COALESCE(velvet_search_fold(CASE
 		WHEN EXISTS (SELECT 1 FROM scene_metadata_overrides override WHERE override.scene_id = scene.id
 			AND override.field_name = 'description')
@@ -545,7 +546,7 @@ var sceneSearchDetailsSQL = `COALESCE(velvet_search_fold(CASE
 				CROSS JOIN LATERAL (SELECT regexp_replace(value.parsed #>> '{}', '^\s+|\s+$', '', 'g') AS text) description
 				WHERE c.scene_id = scene.id AND c.field_name IN ('details', 'description') AND jsonb_typeof(value.parsed) = 'string'
 					AND description.text <> '' AND octet_length(description.text) <= 20000
-					AND ` + latestSceneProviderObservationSQL + `
+					AND ` + latestNonEmptySceneDescriptionSQL + `
 				ORDER BY ` + sceneProviderClaimRankOrder + ` LIMIT 1))
 	END), '')`
 

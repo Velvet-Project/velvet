@@ -442,11 +442,33 @@ const sceneProviderClaimRankOrder = `c.authority DESC,c.confidence DESC,p.provid
 // latestSceneProviderObservationSQL keeps only each provider's latest
 // observation of a field (claim alias c): a provider's newer observation, even
 // an empty one, replaces its older ones. Observation times compare as time
-// (observedOrderSQL).
+// (observedOrderSQL). Description and details are the exception: see
+// latestNonEmptySceneDescriptionSQL.
 var latestSceneProviderObservationSQL = `NOT EXISTS (SELECT 1 FROM scene_provider_metadata_claims newer
 			WHERE newer.scene_id=c.scene_id AND newer.provider_id=c.provider_id AND newer.field_name=c.field_name
 			AND (` + observedOrderSQL("newer.observed_at") + `>` + observedOrderSQL("c.observed_at") + ` OR (` +
 	observedOrderSQL("newer.observed_at") + `=` + observedOrderSQL("c.observed_at") + ` AND newer.id>c.id)))`
+
+// latestNonEmptySceneDescriptionSQL keeps a provider's latest description that
+// still has text. A later empty observation, such as a provider clearing
+// details, does not erase the older text. A later observation that adds or
+// changes the text replaces it. Stash observations stay stored as their own
+// rows, so an older Stash description remains available when the newest one
+// is empty.
+var latestNonEmptySceneDescriptionSQL = `NOT EXISTS (SELECT 1 FROM scene_provider_metadata_claims newer
+			WHERE newer.scene_id=c.scene_id AND newer.provider_id=c.provider_id AND newer.field_name=c.field_name
+			AND jsonb_typeof(velvet_try_jsonb(newer.value_json))='string'
+			AND regexp_replace(velvet_try_jsonb(newer.value_json) #>> '{}', '^\s+|\s+$', '', 'g')<>''
+			AND (` + observedOrderSQL("newer.observed_at") + `>` + observedOrderSQL("c.observed_at") + ` OR (` +
+	observedOrderSQL("newer.observed_at") + `=` + observedOrderSQL("c.observed_at") + ` AND newer.id>c.id)))`
+
+// sceneProviderObservationSQL is the latest-observation predicate for one
+// claim row: descriptions keep their last non-empty text, and every other
+// field still lets an empty observation withdraw the older value.
+func sceneProviderObservationSQL() string {
+	return `((c.field_name NOT IN ('details','description') AND ` + latestSceneProviderObservationSQL +
+		`) OR (c.field_name IN ('details','description') AND ` + latestNonEmptySceneDescriptionSQL + `))`
+}
 
 // observedOrderSQL is SQL whose text order is the time order of a stored
 // observation time (column).
@@ -510,7 +532,7 @@ func (database *Database) resolveSceneProviderClaims(ctx context.Context, sceneI
 	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT c.scene_id,c.field_name,c.value_json
 		FROM scene_provider_metadata_claims c JOIN metadata_providers p ON p.id=c.provider_id
 		WHERE c.scene_id IN (`+placeholders+`) AND c.field_name IN ('details','description','release_date','code','director','urls')
-		AND `+latestSceneProviderObservationSQL+` AND `+unexpired+`
+		AND `+sceneProviderObservationSQL()+` AND `+unexpired+`
 		ORDER BY `+sceneProviderClaimRankOrder), append(append([]any{}, sceneIDs...), expiryArguments...)...)
 	if err != nil {
 		return fmt.Errorf("resolve scene metadata: %w", err)
