@@ -464,7 +464,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		key = flight.packageKey
 	}
 	if key != "" {
-		unlock, err := lockPackage(ctx, filepath.Join(service.config.PersistentRoot, "playback-packages", key))
+		unlock, err := lockPackage(ctx, filepath.Join(service.config.PersistentRoot, "playback-packages", key), sessionID)
 		if err != nil {
 			return err
 		}
@@ -486,6 +486,9 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 	softwareFallback, toneMapped := false, false
 	if cached {
 		service.config.Startup.PipelineStarted(sessionID, "cached")
+		if flight != nil {
+			flight.markStarted()
+		}
 	} else {
 		// The encoder slot is held for the encode only. It is released before
 		// the package is cached: a software fallback caches under the
@@ -493,12 +496,14 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		// for this very slot (lock order: package lock, then slot).
 		releaseSlot := func() {}
 		if work.Session.Purpose == storage.PlaybackPurposeDownload && service.downloadEncoders != nil {
+			// A viewer that joins promotes the encode past the download queue.
 			select {
 			case service.downloadEncoders <- struct{}{}:
 				var once sync.Once
 				releaseDownload := func() { once.Do(func() { <-service.downloadEncoders }) }
 				defer releaseDownload()
 				releaseSlot = releaseDownload
+			case <-flight.promotedSignal():
 			case <-ctx.Done():
 				return ctx.Err()
 			}
@@ -515,6 +520,9 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		defer releaseSlot()
 		if publisher != nil {
 			publisher.slot = slot
+		}
+		if flight != nil {
+			flight.markStarted()
 		}
 		defer service.config.Streaming.Begin()()
 		pipelineMode := "copy"

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"maps"
 	"sync"
+	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
@@ -24,6 +25,50 @@ type packageFlight struct {
 	software bool
 	// toneMapped is set once a failed Main10 HDR encode tone-maps instead; later viewers are switched too.
 	toneMapped bool
+	// started is closed once the encode holds its encoder slot, or serves a
+	// cached package: a viewer that joined waits on its output from then on.
+	started   chan struct{}
+	startOnce sync.Once
+	// promoted is closed once a streaming viewer joins: a download's encode
+	// then stops waiting behind other downloads and takes an encoder slot as
+	// a play does.
+	promoted    chan struct{}
+	promoteOnce sync.Once
+}
+
+// promotedSignal is closed once a streaming viewer follows the encode.
+func (f *packageFlight) promotedSignal() chan struct{} {
+	if f == nil {
+		return nil
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.promoted == nil {
+		f.promoted = make(chan struct{})
+	}
+	return f.promoted
+}
+
+// promote lets a download's encode skip the download queue for a viewer.
+func (f *packageFlight) promote() {
+	signal := f.promotedSignal()
+	f.promoteOnce.Do(func() { close(signal) })
+}
+
+// startedSignal is closed once the encode holds its slot (or needs none).
+func (f *packageFlight) startedSignal() chan struct{} {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.started == nil {
+		f.started = make(chan struct{})
+	}
+	return f.started
+}
+
+// markStarted records that the encode holds its slot (or needs none).
+func (f *packageFlight) markStarted() {
+	signal := f.startedSignal()
+	f.startOnce.Do(func() { close(signal) })
 }
 
 type packageClient struct {
@@ -202,8 +247,19 @@ func (f *packageFlight) publish(ctx context.Context, producer *packagePublisher,
 	return nil
 }
 
-// followPackage starts or joins a compatible encode without rerouting its existing viewers.
+// followPackage starts or joins a compatible encode without rerouting its
+// existing viewers. A download whose shared encode found every encoder slot
+// busy starts or joins one again: no viewer waits on it.
 func (service *DeliveryService) followPackage(ctx context.Context, work storage.PlaybackSessionWork) error {
+	for {
+		err := service.followPackageOnce(ctx, work)
+		if !errors.Is(err, ErrEncoderSlotsBusy) || work.Session.Purpose != storage.PlaybackPurposeDownload || ctx.Err() != nil {
+			return err
+		}
+	}
+}
+
+func (service *DeliveryService) followPackageOnce(ctx context.Context, work storage.PlaybackSessionWork) error {
 	var start hardwareStart
 	if hardwareTranscode(work.Session) {
 		start = service.hardwareStart(work.Session)
@@ -219,6 +275,7 @@ func (service *DeliveryService) followPackage(ctx context.Context, work storage.
 	}
 	client := &packageClient{ctx: ctx, publisher: newPackagePublisher(service, work, ""), done: make(chan error, 1)}
 	var flight *packageFlight
+	joined := false
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -253,7 +310,8 @@ func (service *DeliveryService) followPackage(ctx context.Context, work storage.
 		service.mu.Unlock()
 		// Publication may be probing or doing storage I/O under the flight lock.
 		// Never hold the global admission/cancellation lock while waiting for it.
-		if joined, software := flight.add(client); joined {
+		if added, software := flight.add(client); added {
+			joined = true
 			// Joining viewers follow an encoder that is already running.
 			service.config.Startup.PipelineStarted(work.Session.ID, "shared")
 			if software {
@@ -275,10 +333,30 @@ func (service *DeliveryService) followPackage(ctx context.Context, work storage.
 			value.(*vodRunner).drop(work.Session.ID)
 		}
 	}()
-	select {
-	case err := <-client.done:
-		return err
-	case <-ctx.Done():
-		return ctx.Err()
+	// A viewer that joined an encode still waiting for its slot (one a
+	// download started, which waits as long as it must) waits no longer than
+	// a viewer starting its own.
+	var unstarted <-chan time.Time
+	if joined && work.Session.Purpose != storage.PlaybackPurposeDownload {
+		flight.promote()
+		timer := time.NewTimer(encoderSlotWait)
+		defer timer.Stop()
+		unstarted = timer.C
+	}
+	began := time.Now()
+	started := flight.startedSignal()
+	for {
+		select {
+		case err := <-client.done:
+			return err
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-started:
+			unstarted, started = nil, nil
+		case <-unstarted:
+			slog.Warn("playback found no free encoder slot for the encode it joined", "session", work.Session.ID,
+				"waited_ms", time.Since(began).Milliseconds())
+			return ErrEncoderSlotsBusy
+		}
 	}
 }

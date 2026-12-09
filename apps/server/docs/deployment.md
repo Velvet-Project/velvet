@@ -957,6 +957,9 @@ on-demand encode has run ahead of its viewer gives its slot back until the viewe
 paused or abandoned play does not keep others from starting; when its viewer catches up it waits
 for a slot again, however long that takes. A new session that finds no free slot within 45 seconds
 ends with `503 playback_busy` and `Retry-After` on its master playlist and resources; the client
-asks for a new plan after it. The log shows `playback waits for an encoder
-slot`, then `playback took an encoder slot` or `playback found no free encoder slot`. Packages
-already cached start without a slot.
+asks for a new plan after it. A session that joins another session's encode of the same package
+that has no slot yet waits no longer either; a download's encode it joins then skips the queue of
+other downloads. Downloads wait as long as they must. The log shows `playback waits for an encoder
+slot`, then `playback took an encoder slot` or `playback found no free encoder slot` (`… for the
+encode it joined` for a joining session), and `playback waits for another holder of its package`
+when one waits behind another encode of the same package. Packages already cached start without a slot.

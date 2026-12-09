@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -167,7 +168,9 @@ func packageLeased(path string, now time.Time) bool {
 	return false
 }
 
-func lockPackage(ctx context.Context, key string) (func(), error) {
+// lockPackage takes the package's lock for session. A wait behind another
+// encode of the same package is logged, with how long it took.
+func lockPackage(ctx context.Context, key, session string) (func(), error) {
 	packageLocks.Lock()
 	lock := packageLocks.entries[key]
 	if lock == nil {
@@ -187,8 +190,20 @@ func lockPackage(ctx context.Context, key string) (func(), error) {
 	select {
 	case lock.token <- struct{}{}:
 		return func() { <-lock.token; releaseRef() }, nil
+	default:
+	}
+	began := time.Now()
+	slog.Info("playback waits for another holder of its package", "session", session,
+		"package", filepath.Base(key))
+	select {
+	case lock.token <- struct{}{}:
+		slog.Info("playback took its package", "session", session, "package", filepath.Base(key),
+			"waited_ms", time.Since(began).Milliseconds())
+		return func() { <-lock.token; releaseRef() }, nil
 	case <-ctx.Done():
 		releaseRef()
+		slog.Info("playback stopped waiting for its package", "session", session,
+			"waited_ms", time.Since(began).Milliseconds())
 		return nil, ctx.Err()
 	}
 }
@@ -377,7 +392,8 @@ func (service *DeliveryService) cacheProducedPackage(ctx context.Context, work s
 	if softwareKey == key {
 		return service.cacheCompletedPackage(ctx, key, stage, known)
 	}
-	unlock, err := lockPackage(ctx, filepath.Join(service.config.PersistentRoot, "playback-packages", softwareKey))
+	unlock, err := lockPackage(ctx, filepath.Join(service.config.PersistentRoot, "playback-packages", softwareKey),
+		work.Session.ID)
 	if err != nil {
 		return err
 	}

@@ -602,7 +602,7 @@ func TestReservationIsAtomicWithPrune(t *testing.T) {
 	delivery, fixture, root, key := cachedFromZeroPackage(t)
 	promoteLargePackage(t, root)
 	// The large package is in use, so a prune over the bound evicts the planner's package.
-	unlock, err := lockPackage(context.Background(), filepath.Join(root, strings.Repeat("f", 64)))
+	unlock, err := lockPackage(context.Background(), filepath.Join(root, strings.Repeat("f", 64)), "test")
 	if err != nil {
 		t.Fatal(err)
 	}
