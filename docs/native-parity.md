@@ -1,5 +1,22 @@
 # Native parity with Velvet Web
 
+## Status — 2026-12-09
+
+This is the behavior reference, not a list of unimplemented features. The native repositories'
+web-parity checklists and velvet-shared's refreshed native parity summary record adoption and
+verification. Saved searches, clips, original/device downloads, version selection, exports,
+Discovery settings, controllers and failed-session codes are implemented on their applicable
+native surfaces. Physical headset/TV verification remains distinct from local build/test proof.
+
+Web and Apple TV Home now keep the latest resume in the Continue Watching row; neither has a
+separate Continue hero. Keep every eligible item, the existing ordering and card actions.
+Apple's remaining implementation gaps include Home exposure memory, marker thumbnails, measured
+active-watch writes and concrete interactive drivers. Server-backed completion uses Core's
+under-five-seconds rule; browser/device-local history uses Web's 90% rule, so local completion
+parity needs a separate decision. Shared-library extraction is staged architecture work, not a
+missing consumer feature. Native hosted CI is deferred by the owner for this cleanup.
+
+
 Use this checklist for Android phone, Android XR, Android TV and Quest, and for iPhone, iPad,
 Mac, Apple TV and Apple Vision Pro. Apply each behavior in the platform's own navigation,
 input and accessibility idiom. Device-specific adoption is tracked in each native repository.
@@ -98,17 +115,16 @@ is the source for operation names, request parameters, scopes and response field
   [summary hydration](../apps/web/src/modules/user-data/useHistorySceneSummaries.ts),
   [history storage](../apps/web/src/modules/user-data/viewingHistory.ts).
 
-## Home banner and playback rails
+## Home Continue Watching and playback rails
 
-- **Behavior and decisions.** Put the most recently updated eligible resume in the Home banner,
-  with Resume, Details, progress and time remaining. Show the remaining eligible items in Continue
-  watching, with up to 20 including the banner. Eligibility starts at the earlier of 60 seconds
+- **Behavior and decisions.** Show eligible resumes in one Continue Watching row, newest updated
+  first, with up to 20 items. The first resume remains in the row; no separate Home banner takes
+  it away. Preserve the cards' playback, Details, progress and action-menu behavior.
+  Eligibility starts at the earlier of 60 seconds
   and 2% of known duration, using the catalog duration if needed. With unknown duration, use
   60 seconds. Keep the general resume API usable for positions below the Home threshold.
-  Allow the banner's background motion only when artwork policy, the motion setting and Discreet
-  Mode allow it.
 - **Remove from Continue Watching.** When `SystemInfo.userData.continueHide` is true, offer
-  the action on every Continue card, including the Home banner. Remove the card immediately
+  the action on every Continue card. Remove the card immediately
   and refresh Continue after acknowledgement. Use `DELETE /libraries/{libraryId}/continue/{sceneId}`
   with the `resume` clear generation and `expectedAccount`. Keep the scene's Resume action
   available. New progress on any device makes the scene eligible for Continue again. Offer
@@ -125,11 +141,10 @@ is the source for operation names, request parameters, scopes and response field
   history and current presentation. Use current catalog dimensions and a known duration
   from the scene for fallback presentation.
 - **Tests.** Exercise both sides of the exact 60-second and 2% boundaries, unknown duration,
-  banner/rail deduplication, cap, a previously finished scene just restarted below threshold,
+  first-row item retention without duplication, cap, a previously finished scene just restarted below threshold,
   unavailable and blocked scenes, reduced motion, account switches, and the removal and Undo flow.
   [Home](../apps/web/src/app/pages/Homepage.tsx),
   [threshold selection](../apps/web/src/modules/homepage/homeFeed.ts),
-  [banner](../apps/web/src/components/HeroContinueWatching.tsx),
   [rails](../apps/web/src/modules/homepage/components/HomepageContinueWatchingSection.tsx),
   [Home feed fixtures](../apps/server/api/fixtures/home-feed-cases.json).
 
@@ -141,7 +156,7 @@ is the source for operation names, request parameters, scopes and response field
   (default), Reduce motion and Allow motion. Observe OS changes live in device mode. Reduce
   motion suppresses decorative motion, smooth scrolling and automatic video previews on
   hover or focus. Manual scrub thumbnails and explicit playback stay available. Preserve
-  any functional loading indicators and let Discreet Mode suppress banner motion.
+  any functional loading indicators and let Discreet Mode suppress automatic previews.
 - **Contract.** `visual.motionPreference` is `device`, `reduce` or `allow`. Read
   `GET /user-settings/visual`. For server-backed changes, merge the field into the current
   document and use its `expectedRevision` on `POST /account-sync/apply`. Device-backed storage uses the active account's settings.
