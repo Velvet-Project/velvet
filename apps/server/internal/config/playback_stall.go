@@ -28,6 +28,10 @@ const (
 	// DefaultPlaybackSoftwarePreset is the x264 preset of a software
 	// playback transcode (VELVET_PLAYBACK_SOFTWARE_PRESET).
 	DefaultPlaybackSoftwarePreset = "superfast"
+	// DefaultPlaybackPausedIdleTimeout is how long an on-demand run paused
+	// ahead of its viewers waits without any request from them before it ends
+	// (VELVET_PLAYBACK_PAUSED_IDLE_TIMEOUT): well past a viewer's pause or seek.
+	DefaultPlaybackPausedIdleTimeout = 10 * time.Minute
 
 	minPlaybackFirstOutputDeadline = 5 * time.Second
 	maxPlaybackFirstOutputDeadline = 5 * time.Minute
@@ -36,6 +40,8 @@ const (
 	minPlaybackSoftwareVRMaxWidth  = 960
 	maxPlaybackSoftwareVRMaxWidth  = 8192
 	maxPlaybackSoftwareThreads     = 256
+	minPlaybackPausedIdleTimeout   = time.Minute
+	maxPlaybackPausedIdleTimeout   = 2 * time.Hour
 )
 
 // PlaybackSoftwarePresets are the x264 presets a software playback
@@ -65,6 +71,10 @@ func (config *Config) loadPlaybackStall() error {
 	if config.PlaybackVOD, err = boolFromEnv("VELVET_PLAYBACK_VOD", true); err != nil {
 		return err
 	}
+	if config.PlaybackPausedIdleTimeout, err = durationFromEnv("VELVET_PLAYBACK_PAUSED_IDLE_TIMEOUT",
+		DefaultPlaybackPausedIdleTimeout); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -92,6 +102,11 @@ func (config Config) validatePlaybackStall() error {
 	if threads := config.PlaybackSoftwareThreads; threads < 0 || threads > maxPlaybackSoftwareThreads {
 		return fmt.Errorf("VELVET_PLAYBACK_SOFTWARE_THREADS must be between 0 (every CPU the server may use) and %d",
 			maxPlaybackSoftwareThreads)
+	}
+	if idle := config.PlaybackPausedIdleTimeout; idle != 0 &&
+		(idle < minPlaybackPausedIdleTimeout || idle > maxPlaybackPausedIdleTimeout) {
+		return fmt.Errorf("VELVET_PLAYBACK_PAUSED_IDLE_TIMEOUT must be between %s and %s",
+			minPlaybackPausedIdleTimeout, maxPlaybackPausedIdleTimeout)
 	}
 	return nil
 }

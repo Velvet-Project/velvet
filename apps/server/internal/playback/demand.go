@@ -100,6 +100,20 @@ func (tracker *DemandTracker) SegmentRequested(sessionID string, sequence int) {
 	}
 }
 
+// lastActive is when sessionID's viewer last asked for a segment or its playlist.
+func (tracker *DemandTracker) lastActive(sessionID string) (time.Time, bool) {
+	if tracker == nil {
+		return time.Time{}, false
+	}
+	tracker.mu.Lock()
+	defer tracker.mu.Unlock()
+	demand := tracker.sessions[sessionID]
+	if demand == nil || demand.active.IsZero() {
+		return time.Time{}, false
+	}
+	return demand.active, true
+}
+
 // latestSegment is the 1-based sequence of sessionID's latest segment request.
 func (tracker *DemandTracker) latestSegment(sessionID string) (int, bool) {
 	if tracker == nil {

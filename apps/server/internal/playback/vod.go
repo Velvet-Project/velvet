@@ -265,6 +265,8 @@ type vodRunner struct {
 	demand  map[string]vodDemand
 	// positions are the viewers' segment requests (nil: none known).
 	positions *DemandTracker
+	// idle ends a paused run whose viewers asked for nothing for this long.
+	idle time.Duration
 	// throttled is set when a run stopped ahead of its viewers.
 	throttled bool
 	now       func() time.Time
@@ -401,24 +403,51 @@ func (vod *vodRunner) headLocked() int {
 	return head
 }
 
+// errVODIdle ends a paused run none of whose viewers asked for anything for its idle time.
+var errVODIdle = errors.New("the paused on-demand run's viewers asked for nothing")
+
+// defaultPausedIdle is DeliveryConfig.PausedIdle's default.
+const defaultPausedIdle = 10 * time.Minute
+
+// idleLocked reports whether no viewer asked for anything for vod.idle since
+// paused or its latest request.
+func (vod *vodRunner) idleLocked(paused time.Time) bool {
+	if vod.idle <= 0 {
+		return false
+	}
+	last := paused
+	for id := range vod.viewers {
+		if at, ok := vod.positions.lastActive(id); ok && at.After(last) {
+			last = at
+		}
+	}
+	return vod.now().Sub(last) >= vod.idle
+}
+
 // awaitDemand waits, after a throttled run, until a viewer is within
 // vodResumeWithin of next or a seek asks for a restart.
 func (vod *vodRunner) awaitDemand(ctx context.Context, next int) error {
-	_, err := vod.awaitDemandOrWake(ctx, next, nil)
+	_, err := vod.awaitDemandOrWake(ctx, next, nil, vod.now())
 	return err
 }
 
-// awaitDemandOrWake is awaitDemand that also returns, woken, when wake fires.
-func (vod *vodRunner) awaitDemandOrWake(ctx context.Context, next int, wake <-chan struct{}) (woken bool, err error) {
+// awaitDemandOrWake is awaitDemand that also returns, woken, when wake fires,
+// and errVODIdle when none of its viewers asked for anything for vod.idle
+// (counted from the pause, so a viewer that already left is not cut short).
+func (vod *vodRunner) awaitDemandOrWake(ctx context.Context, next int, wake <-chan struct{}, paused time.Time) (woken bool, err error) {
 	ticker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
 	for {
 		vod.mu.Lock()
 		ready := vod.want >= 0 || vod.closed || vod.headLocked() >= next-vodResumeWithin
 		changed := vod.changed
+		idle := !ready && vod.idleLocked(paused)
 		vod.mu.Unlock()
 		if ready {
 			return false, nil
+		}
+		if idle {
+			return false, errVODIdle
 		}
 		select {
 		case <-changed:
@@ -1112,8 +1141,19 @@ func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, b
 					"session", watch.session.ID, "segment", next)
 				return watch.publisher.publish(ctx, false)
 			}
-			if err := awaitDemandWithoutSlot(ctx, vod, watch.publisher.slot, next,
-				watch.publisher.broadcast.joinSignal(), catchUp); err != nil {
+			err := awaitDemandWithoutSlot(ctx, vod, watch.publisher.slot, next,
+				watch.publisher.broadcast.joinSignal(), catchUp)
+			if errors.Is(err, errVODIdle) {
+				// Ends every viewer's session as a restart: one that comes back
+				// resumes in a new session at its position.
+				slog.Info("a paused on-demand run ends: its viewers asked for nothing",
+					"session", watch.session.ID, "segment", next, "idle", vod.idle.String())
+				if watch.publisher.broadcast.endIdle() {
+					return ctx.Err()
+				}
+				return fmt.Errorf("%w: %w", ErrRestartRequired, err)
+			}
+			if err != nil {
 				return err
 			}
 			if next, ok = vod.nextStart(); !ok {

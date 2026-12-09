@@ -15,7 +15,8 @@ func TestLoadPlaybackHardwareStallSettings(t *testing.T) {
 	}
 	if configuration.PlaybackFirstOutputDeadline != 10*time.Second || configuration.PlaybackStallWindow != 30*time.Second ||
 		configuration.PlaybackSoftwareVRMaxWidth != 2880 || configuration.PlaybackSoftwarePreset != "superfast" ||
-		configuration.PlaybackSoftwareThreads != 0 || !configuration.PlaybackVOD {
+		configuration.PlaybackSoftwareThreads != 0 || !configuration.PlaybackVOD ||
+		configuration.PlaybackPausedIdleTimeout != 10*time.Minute {
 		t.Fatalf("playback stall defaults = %s, %s, %d, %q, %d", configuration.PlaybackFirstOutputDeadline,
 			configuration.PlaybackStallWindow, configuration.PlaybackSoftwareVRMaxWidth,
 			configuration.PlaybackSoftwarePreset, configuration.PlaybackSoftwareThreads)
@@ -26,10 +27,12 @@ func TestLoadPlaybackHardwareStallSettings(t *testing.T) {
 	t.Setenv("VELVET_PLAYBACK_SOFTWARE_PRESET", "ultrafast")
 	t.Setenv("VELVET_PLAYBACK_SOFTWARE_THREADS", "12")
 	t.Setenv("VELVET_PLAYBACK_VOD", "false")
+	t.Setenv("VELVET_PLAYBACK_PAUSED_IDLE_TIMEOUT", "3m")
 	configuration, err = Load()
 	if err != nil || configuration.PlaybackVOD || configuration.PlaybackFirstOutputDeadline != 45*time.Second ||
 		configuration.PlaybackStallWindow != time.Minute || configuration.PlaybackSoftwareVRMaxWidth != 2048 ||
-		configuration.PlaybackSoftwarePreset != "ultrafast" || configuration.PlaybackSoftwareThreads != 12 {
+		configuration.PlaybackSoftwarePreset != "ultrafast" || configuration.PlaybackSoftwareThreads != 12 ||
+		configuration.PlaybackPausedIdleTimeout != 3*time.Minute {
 		t.Fatalf("playback stall overrides = %s, %s, %d, %q, %d, %v", configuration.PlaybackFirstOutputDeadline,
 			configuration.PlaybackStallWindow, configuration.PlaybackSoftwareVRMaxWidth,
 			configuration.PlaybackSoftwarePreset, configuration.PlaybackSoftwareThreads, err)
@@ -46,6 +49,8 @@ func TestLoadPlaybackHardwareStallSettings(t *testing.T) {
 		{"VELVET_PLAYBACK_SOFTWARE_THREADS", "-1"},
 		{"VELVET_PLAYBACK_SOFTWARE_THREADS", "257"},
 		{"VELVET_PLAYBACK_VOD", "sometimes"},
+		{"VELVET_PLAYBACK_PAUSED_IDLE_TIMEOUT", "59s"},
+		{"VELVET_PLAYBACK_PAUSED_IDLE_TIMEOUT", "3h"},
 	} {
 		t.Run(setting.name+"="+setting.value, func(t *testing.T) {
 			t.Setenv(setting.name, setting.value)

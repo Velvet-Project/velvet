@@ -173,6 +173,11 @@ type Config struct {
 	// PlaybackVOD lists a transcode's whole duration up front and encodes
 	// segments on demand (VELVET_PLAYBACK_VOD); on by default.
 	PlaybackVOD bool
+	// PlaybackPausedIdleTimeout ends an on-demand run paused ahead of its
+	// viewers once none of them has asked for anything for this long
+	// (VELVET_PLAYBACK_PAUSED_IDLE_TIMEOUT); a viewer that comes back resumes
+	// in a new session at its position.
+	PlaybackPausedIdleTimeout time.Duration
 	// FingerprintSlowSeekBudget bounds the software accurate-seek fallback
 	// of one pHash (VELVET_FINGERPRINT_SLOW_SEEK_BUDGET); zero is
 	// DefaultFingerprintSlowSeekBudget.

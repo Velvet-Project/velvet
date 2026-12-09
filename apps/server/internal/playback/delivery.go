@@ -62,6 +62,9 @@ type timedActionDeliveryRepository interface {
 }
 
 type DeliveryConfig struct {
+	// PausedIdle ends an on-demand run paused ahead of its viewers after this
+	// long without a request from any of them (defaultPausedIdle when zero).
+	PausedIdle                                           time.Duration
 	FFmpegPath, FFprobePath, PersistentRoot, RuntimeRoot string
 	Concurrency                                          int
 	Timeout                                              time.Duration
@@ -560,6 +563,10 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 				if flight != nil {
 					if plan, ok := service.vodPlanFor(ctx, work.Session, input); ok {
 						publisher.vod = newVODRunner(stageRoot, work.Session, plan, service.config.Demand)
+						publisher.vod.idle = service.config.PausedIdle
+						if publisher.vod.idle <= 0 {
+							publisher.vod.idle = defaultPausedIdle
+						}
 					}
 				}
 			}
