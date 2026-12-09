@@ -89,7 +89,9 @@ func TestOneFilesDecodeErrorQuarantinesTheFileNotTheDevice(t *testing.T) {
 		t.Run(device.Backend, func(t *testing.T) {
 			shared := hardwarestall.New(0)
 			service, _ := newTwoDeviceService(t, Config{HardwareStall: shared,
-				HardwareDecodeStallTimeout: 200 * time.Millisecond})
+				// This exercises an error response, not the stall deadline.
+				// Allow process startup on a loaded host before classifying that response.
+				HardwareDecodeStallTimeout: 2 * time.Second})
 			heavy := hardwarestall.WithFile(context.Background(), hardwarestall.File{BlobID: "blob-8k"})
 			other := hardwarestall.WithFile(context.Background(), hardwarestall.File{BlobID: "blob-1080p"})
 			before := planDevice(service.hardwareDecodePlan(other, string(storage.SeekAssetPreview)))
