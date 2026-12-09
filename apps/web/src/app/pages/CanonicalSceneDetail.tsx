@@ -608,7 +608,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const seekThumbnailUrl = readySeekThumbnailUrl(catalogRendition?.seekAssets);
   const playbackDuration = playedRendition ? playedRendition.durationMs / 1000 : undefined;
   // An opened scene whose timeline or hover preview (flat or VR) is still being generated asks for
-  // them to go first.
+  // them to go first. The edit route shows neither, so it asks for nothing.
   const selectedSeekAssets = catalogRendition?.seekAssets;
   const timelineWaiting =
     !seekThumbnailUrl &&
@@ -620,7 +620,10 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   useScrubberPriorityOnOpen(
     sceneQuery.data?.library.id,
     sceneQuery.data?.id,
-    clientPolicy.imagesAllowed && (playbackDuration ?? 0) > 0 && (knownWaiting || stereoMayWait),
+    !editing &&
+      clientPolicy.imagesAllowed &&
+      (playbackDuration ?? 0) > 0 &&
+      (knownWaiting || stereoMayWait),
     !knownWaiting
   );
   const vrPlayback = playbackOptions.find(
