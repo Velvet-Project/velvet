@@ -969,8 +969,9 @@ paused on-demand run`). Packages already cached start without a slot.
 `VELVET_PLAYBACK_PAUSED_IDLE_TIMEOUT` (default `10m`, range `1m`–`2h`) ends an on-demand
 encode paused ahead of its viewers when none of its sessions requests a segment or media
 playlist for that period. The clock starts when the encode pauses, and any viewer's request
-renews it; catching up a joining session alone does not. An actively polling paused player
-keeps its run. A missing session DELETE therefore no longer holds the flight, decode slot
+renews it; catching up a joining session alone does not. The same idle limit applies while
+the run waits to reclaim an encoder slot. An actively polling paused player keeps its run.
+A missing session DELETE therefore no longer holds the flight, decode slot
 and package until the 45-minute packaging deadline. The server logs the idle ending and
 marks affected sessions `playback_restart_required`; a returning player creates a new session
 at its current position. A download sharing that encode follows a new encode to finish its

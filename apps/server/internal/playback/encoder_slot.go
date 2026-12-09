@@ -41,23 +41,24 @@ func newEncoderSlot(pool chan struct{}, session string, bounded bool) *encoderSl
 // acquire takes a slot, waiting at most encoderSlotWait when bounded. A nil
 // slot or pool has nothing to take.
 func (slot *encoderSlot) acquire(ctx context.Context) error {
-	return slot.take(ctx, slot != nil && slot.bounded, nil)
+	return slot.take(ctx, slot != nil && slot.bounded, nil, nil)
 }
 
 // resume takes a slot again for a delivery that is already streaming: it
 // waits as long as its delivery lasts, so a play in progress is never ended
 // for want of a slot that new sessions are refused for.
 func (slot *encoderSlot) resume(ctx context.Context) error {
-	return slot.take(ctx, false, nil)
+	return slot.take(ctx, false, nil, nil)
 }
 
 // errSlotWaitWoken is a resume wait that a viewer joining the encode woke.
 var errSlotWaitWoken = errors.New("a viewer joined while the encode waited for its slot")
 
 // take is acquire and resume; wake, when it fires, ends the wait with
-// errSlotWaitWoken. Acquire and release run on the delivery's own goroutine,
-// so holding mu while waiting blocks no one.
-func (slot *encoderSlot) take(ctx context.Context, bounded bool, wake <-chan struct{}) error {
+// errSlotWaitWoken. An idle check keeps a resumed run's no-request limit in
+// force while every slot is held. Acquire and release run on the delivery's
+// own goroutine, so holding mu while waiting blocks no one.
+func (slot *encoderSlot) take(ctx context.Context, bounded bool, wake <-chan struct{}, idle func() bool) error {
 	if slot == nil || slot.pool == nil {
 		return nil
 	}
@@ -83,20 +84,32 @@ func (slot *encoderSlot) take(ctx context.Context, bounded bool, wake <-chan str
 		defer timer.Stop()
 		expired = timer.C
 	}
-	select {
-	case slot.pool <- struct{}{}:
-		slot.held = true
-		slog.Info("playback took an encoder slot", "session", slot.session,
-			"waited_ms", time.Since(began).Milliseconds())
-		return nil
-	case <-expired:
-		slog.Warn("playback found no free encoder slot", "session", slot.session, "slots", cap(slot.pool),
-			"waited_ms", time.Since(began).Milliseconds())
-		return ErrEncoderSlotsBusy
-	case <-wake:
-		return errSlotWaitWoken
-	case <-ctx.Done():
-		return ctx.Err()
+	var activityPoll <-chan time.Time
+	if idle != nil {
+		ticker := time.NewTicker(500 * time.Millisecond)
+		defer ticker.Stop()
+		activityPoll = ticker.C
+	}
+	for {
+		if idle != nil && idle() {
+			return errVODIdle
+		}
+		select {
+		case slot.pool <- struct{}{}:
+			slot.held = true
+			slog.Info("playback took an encoder slot", "session", slot.session,
+				"waited_ms", time.Since(began).Milliseconds())
+			return nil
+		case <-expired:
+			slog.Warn("playback found no free encoder slot", "session", slot.session, "slots", cap(slot.pool),
+				"waited_ms", time.Since(began).Milliseconds())
+			return ErrEncoderSlotsBusy
+		case <-wake:
+			return errSlotWaitWoken
+		case <-activityPoll:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
 	}
 }
 
@@ -135,8 +148,13 @@ func awaitDemandWithoutSlot(ctx context.Context, vod *vodRunner, slot *encoderSl
 			return err
 		}
 	}
+	idle := func() bool {
+		vod.mu.Lock()
+		defer vod.mu.Unlock()
+		return vod.idleLocked(paused)
+	}
 	for {
-		err := slot.take(ctx, false, wake)
+		err := slot.take(ctx, false, wake, idle)
 		if !errors.Is(err, errSlotWaitWoken) {
 			return err
 		}
