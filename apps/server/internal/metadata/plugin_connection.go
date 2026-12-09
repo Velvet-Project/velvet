@@ -141,6 +141,13 @@ func (service *ProviderSetupService) createPluginConnection(ctx context.Context,
 	if name == "" {
 		name = connection.plugin.ID
 	}
+	profile := storage.MetadataContentProfileUnspecified
+	if (storage.MetadataProvider{Adapter: storage.MetadataProviderAdapterPlugin, PluginID: connection.plugin.ID, Name: name}).Capabilities().GeneralContentOnly {
+		if !request.AcceptTerms {
+			return storage.MetadataProvider{}, ErrProviderSetupInvalid
+		}
+		profile = storage.MetadataContentProfileGeneral
+	}
 	if suffix := strings.TrimPrefix(key, pluginConnectionKey(connection.plugin.ID, nil)); suffix != "" {
 		name += " " + strings.TrimPrefix(suffix, "-")
 	}
@@ -175,7 +182,7 @@ func (service *ProviderSetupService) createPluginConnection(ctx context.Context,
 	}
 	return repository.CreateSealedMetadataProvider(ctx, storage.CreateMetadataProviderParams{
 		LibraryID: libraryID, Key: key, Name: name, Version: version, Adapter: storage.MetadataProviderAdapterPlugin,
-		PluginID: connection.plugin.ID, ContentProfile: storage.MetadataContentProfileUnspecified, Endpoint: connection.endpoint,
+		PluginID: connection.plugin.ID, ContentProfile: profile, Endpoint: connection.endpoint,
 		AllowedFields: append([]string(nil), pluginConnectionFields...), HostApprovals: approvals, Timeout: 15 * time.Second,
 		MaxResultBytes: 1 << 20, RequestBudget: 25, RefreshIntervalHours: 24, TermsAcceptedAt: terms,
 		RefreshPolicy: storage.MetadataRefreshPolicyOnInterest, Connection: settings,

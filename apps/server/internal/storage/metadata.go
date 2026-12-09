@@ -56,6 +56,9 @@ const (
 	MetadataBabepediaPluginID = "app.velvetproject.metadata.babepedia"
 	MetadataBoobpediaPluginID = "app.velvetproject.metadata.boobpedia"
 	MetadataJavDBPluginID     = "app.velvetproject.metadata.javdb"
+	// MetadataOMDbPluginID is the general-content movie and episode connector.
+	// It looks up a known IMDb title ID and does not search a library.
+	MetadataOMDbPluginID = "app.velvetproject.metadata.omdb"
 
 	// The claim semantics of retired built-in adapters. Each name is still
 	// accepted on create as an alias of its plugin-backed provider.
@@ -1121,6 +1124,7 @@ var metadataPluginCapabilities = map[string]MetadataProviderCapabilities{
 		RequiredAttribution: tmdbAttribution},
 	MetadataTimestampTradePluginID: {SceneOnly: true, LinkedSceneEnrolment: true},
 	MetadataJavDBPluginID:          {SceneOnly: true, GalleryImport: true, SceneInterest: true, DistinctIdentity: true},
+	MetadataOMDbPluginID:           {GeneralContentOnly: true, RequiredAttribution: omdbAttribution},
 	MetadataBabepediaPluginID: {GalleryImport: true, WebsiteGalleries: true, GalleryBackfill: true,
 		PhotoAlbums: true},
 	MetadataBoobpediaPluginID: {GalleryImport: true, WebsiteGalleries: true, GalleryBackfill: true},
@@ -1136,6 +1140,9 @@ var metadataAdapterCapabilities = map[string]MetadataProviderCapabilities{
 
 // tmdbAttribution is the notice TMDB's API terms require.
 const tmdbAttribution = "This product uses the TMDB API but is not endorsed or certified by TMDB."
+
+// omdbAttribution is the notice OMDb's API terms require.
+const omdbAttribution = "Metadata provided by OMDb (https://www.omdbapi.com/)."
 
 func metadataProviderCapabilities(adapter, pluginID string) MetadataProviderCapabilities {
 	if adapter == MetadataProviderAdapterPlugin {

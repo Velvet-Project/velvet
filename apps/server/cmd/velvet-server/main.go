@@ -2,15 +2,18 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"runtime"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -22,6 +25,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
 	"github.com/Velvet-Project/velvet-server/internal/remotetranscode"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
+	"github.com/quic-go/quic-go/http3"
 )
 
 func main() {
@@ -249,20 +253,49 @@ func run() error {
 		}
 	}()
 
+	handler := app.Handler()
+	var http3Server *http3.Server
+	if configuration.HTTP3Address != "" {
+		certificate, err := tls.LoadX509KeyPair(configuration.HTTP3CertFile, configuration.HTTP3KeyFile)
+		if err != nil {
+			return fmt.Errorf("load HTTP/3 certificate: %w", err)
+		}
+		port, err := http3Port(configuration.HTTP3Address)
+		if err != nil {
+			return err
+		}
+		http3Server = &http3.Server{
+			Addr: configuration.HTTP3Address,
+			Port: port,
+			TLSConfig: http3.ConfigureTLSConfig(&tls.Config{
+				Certificates: []tls.Certificate{certificate},
+				MinVersion:   tls.VersionTLS13,
+			}),
+			Handler:     handler,
+			IdleTimeout: 2 * time.Minute,
+		}
+		handler = advertiseHTTP3(handler, port)
+	}
 	server := &http.Server{
 		Addr:              configuration.HTTPAddress,
-		Handler:           app.Handler(),
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 	}
 
-	serveErrors := make(chan error, 1)
+	serveErrors := make(chan error, 2)
 	go func() {
 		logger.Info("starting Velvet Server", "address", server.Addr, "version", buildinfo.Version)
 		serveErrors <- server.ListenAndServe()
 	}()
+	if http3Server != nil {
+		go func() {
+			logger.Info("starting Velvet Server HTTP/3", "address", http3Server.Addr)
+			serveErrors <- http3Server.ListenAndServe()
+		}()
+	}
 
 	shutdownSignal, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -273,13 +306,38 @@ func run() error {
 		shutdownContext, cancel := context.WithTimeout(context.Background(), configuration.ShutdownTimeout)
 		defer cancel()
 		logger.Info("shutting down Velvet Server")
-		return server.Shutdown(shutdownContext)
+		err := server.Shutdown(shutdownContext)
+		if http3Server != nil {
+			err = errors.Join(err, http3Server.Shutdown(shutdownContext))
+		}
+		return err
 	case serveError := <-serveErrors:
 		if errors.Is(serveError, http.ErrServerClosed) {
 			return nil
 		}
 		return serveError
 	}
+}
+
+func http3Port(address string) (int, error) {
+	_, port, err := net.SplitHostPort(address)
+	if err != nil {
+		return 0, fmt.Errorf("VELVET_HTTP3_ADDR must be host:port")
+	}
+	number, err := strconv.Atoi(port)
+	if err != nil || number < 1 || number > 65535 {
+		return 0, fmt.Errorf("VELVET_HTTP3_ADDR must include a port from 1 to 65535")
+	}
+	return number, nil
+}
+
+// advertiseHTTP3 tells TCP clients the UDP port where the same handlers speak HTTP/3.
+func advertiseHTTP3(next http.Handler, port int) http.Handler {
+	value := fmt.Sprintf(`h3=":%d"; ma=2592000`, port)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Alt-Svc", value)
+		next.ServeHTTP(w, r)
+	})
 }
 
 func newLogger(level string) *slog.Logger {
