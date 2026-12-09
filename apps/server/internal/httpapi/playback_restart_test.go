@@ -151,3 +151,39 @@ func TestBusySessionAnswers503PlaybackBusy(t *testing.T) {
 		}
 	}
 }
+
+// The JSON session manifest names why a failed session ended, so a client
+// polling it tells a busy server from a failure without asking the master
+// playlist; a failed session without a code answers as before.
+func TestSessionManifestNamesTheFailureCode(t *testing.T) {
+	principal := httpapi.Principal{Kind: httpapi.PrincipalOIDCUser, Subject: "user-1", Roles: []string{"user"}}
+	for _, test := range []struct {
+		status, code, want string
+	}{
+		{"failed", "playback_busy", "playback_busy"},
+		{"failed", "playback_restart_required", "playback_restart_required"},
+		{"failed", "", ""},
+		{"failed", "diagnostic_only", ""},
+		{"revoked", "playback_busy", ""},
+	} {
+		store := &playbackSessionStoreStub{session: storage.PlaybackSession{ID: "session-1", Status: test.status,
+			FailureCode: test.code, OwnerSubjectDigest: httpapi.PrincipalIdentityDigest(principal)}}
+		routes := httpapi.NewTestHandler(t, httpapi.Dependencies{GeneratedAssetRoot: t.TempDir(), PlaybackSessions: store,
+			Identity: identityResolverStub{principal: principal}}).Routes()
+		request := httptest.NewRequest(http.MethodGet, "/api/v1/playback-sessions/session-1", nil)
+		request.Header.Set("Velvet-API-Version", "v1")
+		response := httptest.NewRecorder()
+		routes.ServeHTTP(response, request)
+		if response.Code != http.StatusOK {
+			t.Fatalf("%s/%s: %d %s", test.status, test.code, response.Code, response.Body.String())
+		}
+		var body map[string]any
+		if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		code, present := body["failureCode"]
+		if test.want == "" && present || test.want != "" && code != test.want || body["status"] != test.status {
+			t.Fatalf("%s/%s: %s", test.status, test.code, response.Body.String())
+		}
+	}
+}
