@@ -281,11 +281,9 @@ func TestPlaybackEncodeProbeUsesTheTranscodeProbesMode(t *testing.T) {
 		return nil
 	}
 	service.WarmGraphProbes(context.Background())
-	waitFor(t, func() bool {
-		mu.Lock()
-		defer mu.Unlock()
-		return len(modes[hwgraph.PlaybackEncode]) > 0
-	})
+	// Starting the probe does not mean its readiness result is recorded.
+	// Finish the first pass before CloseGraphProbes cancels outstanding work.
+	service.WaitGraphProbes()
 	_ = service.CloseGraphProbes()
 	if got := strings.Join(modes[hwgraph.PlaybackEncode], ","); got != "low_power_on" {
 		t.Fatalf("the CPU-decode probe ran in %q; want low_power_on, the transcode probe's choice", got)
