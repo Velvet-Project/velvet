@@ -188,6 +188,10 @@ describe('SessionAuthProvider retirement', () => {
       const { sync, queryClient } = await mount();
       const { recordViewingHistory } =
         await import('../../../platform/velvet/accountCollectionsSdk');
+      const { heldClearGeneration } = await import('../../../modules/user-data/clearGenerations');
+      // Sign-in reads the account's generations after a module load idle() cannot see: wait for
+      // them, so that read is answered for the original account and the write below is sent.
+      await waitFor(() => expect(heldClearGeneration(fakeSubject(original), 'history')).toBe(0));
       await core.idle();
       const before = verificationRequests();
       const oldLookup = core.hold((request) => request.path === '/auth/user', { snapshot: true });
