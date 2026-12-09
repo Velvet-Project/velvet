@@ -508,7 +508,7 @@ func TestSearchMatchingPreparesOutsideTheRequestPool(t *testing.T) {
 }
 
 // The searched description is the one scene detail shows: an override, else the best assisted
-// claim, else the best of each provider's latest description.
+// claim, else the best of each provider's latest non-empty description.
 func TestCatalogSearchDescriptionFollowsResolution(t *testing.T) {
 	t.Parallel()
 	fixture := newSearchInternalFixture(t)
@@ -532,11 +532,13 @@ func TestCatalogSearchDescriptionFollowsResolution(t *testing.T) {
 	}
 	providerClaim("claim-old", "An orchard in spring", "2026-11-01T00:00:00Z")
 	expect("orchard", true)
-	// A provider's newer observation replaces its older one, even when the newer one is empty.
+	// A provider clearing its description keeps the previous text in search, as scene detail does.
 	providerClaim("claim-new", "  ", "2026-11-02T00:00:00Z")
-	expect("orchard", false)
+	expect("orchard", true)
+	// A later non-empty description replaces it in both search and scene detail.
 	providerClaim("claim-newest", "A vineyard at harvest", "2026-11-03T00:00:00Z")
 	expect("vineyard", true)
+	expect("orchard", false)
 	// The assisted claim's preview and job do not matter here, so foreign keys (and triggers) are
 	// relaxed on one connection for its insert; the update that gives it its value runs normally.
 	conn, err := fixture.database.sql.Conn(fixture.ctx)
