@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -402,7 +403,7 @@ func TestRemoteWorkerAcceptsPlaybackArguments(t *testing.T) {
 	for _, tc := range []struct {
 		name, executor, selector, mode string
 		decode                         decodeSite
-		vod, hdr, derived, hevc        bool
+		vod, hdr, derived, hevc, drop  bool
 		projection, stereo             string
 		eye                            *transcode.EyeRegion
 		unknownSize                    bool
@@ -417,6 +418,7 @@ func TestRemoteWorkerAcceptsPlaybackArguments(t *testing.T) {
 		{name: "VA-API CPU decode", executor: "vaapi", selector: "/dev/dri/renderD128", decode: decodeOnCPU},
 		{name: "QSV CPU decode", executor: "qsv", selector: "/dev/dri/renderD129", decode: decodeOnCPU},
 		{name: "on-demand seek", executor: "nvidia", selector: "0", vod: true},
+		{name: "on-demand with the audio drop", executor: "nvidia", selector: "0", vod: true, drop: true},
 		{name: "HDR tone map", executor: "vaapi", selector: "/dev/dri/renderD128", hdr: true},
 		{name: "derived 2D", executor: "nvidia", selector: "0", derived: true},
 		{name: "flat side-by-side on AMF", executor: "amf", selector: "0", derived: true, projection: "rectilinear", stereo: "side_by_side"},
@@ -470,6 +472,14 @@ func TestRemoteWorkerAcceptsPlaybackArguments(t *testing.T) {
 				Remote: runner, EncodeMode: func(string, string) string { return tc.mode },
 				HEVCClass: func(string, string, hwgraph.Operation) hwgraph.HEVCClass { return hwgraph.HEVC4K },
 			}}
+			if tc.drop {
+				// An FFmpeg whose noise filter has the drop expression.
+				service.config.FFmpegPath = filepath.Join(t.TempDir(), "ffmpeg")
+				if err := os.WriteFile(service.config.FFmpegPath,
+					[]byte("#!/bin/sh\necho 'noise AVOptions:'\necho '  -drop              <string>'\n"), 0o700); err != nil {
+					t.Fatal(err)
+				}
+			}
 			root := t.TempDir()
 			defer forgetStage(root)
 			var publisher *packagePublisher
@@ -486,6 +496,9 @@ func TestRemoteWorkerAcceptsPlaybackArguments(t *testing.T) {
 			args := jobs[0].Arguments
 			if tc.vod && !slices.Contains(args, "-ss") {
 				t.Fatalf("on-demand run missing seek: %q", args)
+			}
+			if mediaexec.HasNegativeAudioDrop(args) != tc.drop {
+				t.Fatalf("audio drop %t, want %t: %q", !tc.drop, tc.drop, args)
 			}
 			if _, err := mediaexec.RemoteFFmpegArgs(args, "http://127.0.0.1:41234/source"); err != nil {
 				t.Fatalf("worker rejected playback arguments: %v\n%q", err, args)

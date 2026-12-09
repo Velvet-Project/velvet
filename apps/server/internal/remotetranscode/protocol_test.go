@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 
@@ -156,5 +157,18 @@ func TestValidateJobRequest(t *testing.T) {
 				t.Fatalf("%s: validation error leaked sourceId: %v", name, err)
 			}
 		})
+	}
+}
+
+func TestJobFeaturesNameTheNegativeAudioDrop(t *testing.T) {
+	arguments := append([]string{"-map", "0:a:1"}, mediaexec.NegativeAudioDropArgs...)
+	if got := JobFeatures(arguments); !slices.Equal(got, []string{FeatureAudioStream, FeatureDropNegativeAudio}) {
+		t.Fatalf("got %q", got)
+	}
+	if got := JobFeatures(mediaexec.NegativeAudioDropArgs); !slices.Equal(got, []string{FeatureDropNegativeAudio}) {
+		t.Fatalf("got %q", got)
+	}
+	if got := JobFeatures([]string{"-map", "0:a:0"}); got != nil {
+		t.Fatalf("got %q", got)
 	}
 }

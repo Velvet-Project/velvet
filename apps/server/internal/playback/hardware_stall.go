@@ -249,6 +249,10 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 		}
 		slog.Info("running remote playback transcode", "worker", watch.remote.worker,
 			"executor", watch.remote.executor, "session_id", watch.session.ID)
+		if !service.config.Remote.Supports(watch.remote.worker, remotetranscode.FeatureDropNegativeAudio) {
+			// Its FFmpeg may not take the option: the run keeps the arguments it had before.
+			arguments = mediaexec.WithoutNegativeAudioDrop(arguments)
+		}
 		process, err = service.config.Remote.Start(commandCtx, remotetranscode.Job{
 			Worker:    watch.remote.worker,
 			Arguments: arguments,

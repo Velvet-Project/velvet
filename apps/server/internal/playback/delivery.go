@@ -1538,6 +1538,14 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 		case transcode.ActionOmit:
 			arguments = append(arguments, "-an")
 		}
+		if vod != nil && plan.Audio.Action != transcode.ActionOmit &&
+			mediaexec.SupportsNegativeAudioDrop(ctx, service.config.FFmpegPath) {
+			// On-demand runs keep negative timestamps (scene time from one origin), so a
+			// run from the start would write the audio priming, timed before 0, as a
+			// fragment decode time with its top bit set. Drop those packets; a later
+			// run has none. A worker without this FFmpeg option is sent none.
+			arguments = append(arguments, mediaexec.NegativeAudioDropArgs...)
+		}
 		segmentTime, startNumber := "2", vodStart
 		if vod != nil && vod.parts != nil {
 			// A fragment per keyframe, numbered by keyframe (vod.go).

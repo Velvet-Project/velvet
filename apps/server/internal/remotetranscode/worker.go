@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -60,6 +61,9 @@ type Worker struct {
 	shutdownCtx    context.Context
 	shutdownCancel context.CancelFunc
 
+	// features are the protocol additions this worker reports.
+	features []string
+
 	mu           sync.Mutex
 	shuttingDown bool
 	pendingAuth  int
@@ -91,6 +95,11 @@ func NewWorker(ctx context.Context, cfg remotetranscodeconfig.WorkerConfig) (*Wo
 	}
 	slog.Info(identified.Summary())
 
+	features := slices.Clone(WorkerFeatures)
+	if mediaexec.SupportsNegativeAudioDrop(ctx, cfg.FFmpegPath) {
+		features = append(features, FeatureDropNegativeAudio)
+	}
+
 	prober, err := NewWorkerProber(cfg.FFmpegPath, cfg.FFprobePath, cfg.ScratchDir, cfg.HardwareDevices)
 	if err != nil {
 		return nil, err
@@ -111,6 +120,7 @@ func NewWorker(ctx context.Context, cfg remotetranscodeconfig.WorkerConfig) (*Wo
 			BuildConfiguration: identified.BuildConfiguration,
 			Packaged:           identified.Packaged,
 		},
+		features:          features,
 		prober:            prober,
 		relay:             relay,
 		auth:              NewAuthenticator(map[string][]byte{cfg.Name: cfg.Key}),
@@ -341,7 +351,7 @@ func (worker *Worker) handleCapabilities(writer http.ResponseWriter, request *ht
 		ActiveJobs:      activeCount,
 		SoftwareThreads: worker.cfg.SoftwareThreads,
 		Devices:         worker.prober.Devices(),
-		Features:        WorkerFeatures,
+		Features:        worker.features,
 	}
 	writer.Header().Set(ProofHeader, ComputeProof(worker.cfg.Key, ProofWorkerResponse, nonce))
 	writer.Header().Set("Content-Type", "application/json")

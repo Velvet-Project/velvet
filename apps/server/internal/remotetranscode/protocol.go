@@ -45,17 +45,28 @@ const (
 // to 0:a:63); a worker without it is sent 0:a:0 only.
 const FeatureAudioStream = "audioStream"
 
-// WorkerFeatures are the features this build's worker reports.
+// FeatureDropNegativeAudio marks a worker whose FFmpeg takes
+// mediaexec.NegativeAudioDropArgs; a worker without it is sent arguments
+// without them.
+const FeatureDropNegativeAudio = "dropNegativeAudio"
+
+// WorkerFeatures are the features this build's worker reports whatever its
+// FFmpeg; FeatureDropNegativeAudio is added when its FFmpeg has it.
 var WorkerFeatures = []string{FeatureAudioStream}
 
 // JobFeatures are the features a job's FFmpeg arguments need from its worker.
 func JobFeatures(arguments []string) []string {
+	var need []string
 	for index := 0; index+1 < len(arguments); index++ {
 		if arguments[index] == "-map" && strings.HasPrefix(arguments[index+1], "0:a:") && arguments[index+1] != "0:a:0" {
-			return []string{FeatureAudioStream}
+			need = append(need, FeatureAudioStream)
+			break
 		}
 	}
-	return nil
+	if mediaexec.HasNegativeAudioDrop(arguments) {
+		need = append(need, FeatureDropNegativeAudio)
+	}
+	return need
 }
 
 // RuntimeInfo describes the FFmpeg binary on the worker.
