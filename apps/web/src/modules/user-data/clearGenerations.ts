@@ -112,7 +112,7 @@ interface AccountState {
 }
 const states = new Map<string, AccountState>();
 const loading = new Map<string, Promise<AccountState>>();
-const statusReads = new Map<string, Promise<void>>();
+const statusReads = new Map<string, Promise<boolean>>();
 const clearing = new Map<string, Map<AccountSyncCategory, number>>();
 const subjectKey = (subject: string | null) => subject ?? '';
 
@@ -382,11 +382,15 @@ export async function learnJournalClearGenerations(
   await applyEffects(state, token, merged, true);
 }
 
-/** Reads GET /api/v1/user-data for an account (once at a time), learning its generations. */
+/**
+ * Reads GET /api/v1/user-data for an account (once at a time), learning its generations.
+ * Resolves false when Core answered for another account (nothing is learned; the tab checks
+ * its session).
+ */
 export const readClearGenerations = (
   token: AccountToken = captureAccount(),
   bound?: AccountBoundRequest
-): Promise<void> => {
+): Promise<boolean> => {
   const id = `${subjectKey(token.subject)}:${token.epoch}`;
   let pending = statusReads.get(id);
   if (!pending) {
@@ -395,9 +399,10 @@ export const readClearGenerations = (
         getUserDataStatus({ ...accountBoundOptions(bound), throwOnError: true })
       );
       // Learned only when Core answered for the account the read was made for.
-      if (!answeredFor(token, answeredAccount(response))) return;
+      if (!answeredFor(token, answeredAccount(response))) return false;
       const learned = clearGenerationsOf(status?.clearGenerations);
       if (learned) await learnClearGenerations(token, learned);
+      return true;
     })().finally(() => statusReads.delete(id));
     statusReads.set(id, pending);
   }
@@ -533,7 +538,9 @@ export async function clearGenerationFor(
   await syncFromTabs(state, token);
   let held = state.register.generations[category];
   if (held === undefined) {
-    await readClearGenerations(token, bound);
+    // Core answered for another account: its session changed under this write, as a refused
+    // pin would show.
+    if (!(await readClearGenerations(token, bound))) throw new AccountChangedError();
     held = state.register.generations[category];
   }
   if (!accountCurrent(token)) throw new AccountChangedError();

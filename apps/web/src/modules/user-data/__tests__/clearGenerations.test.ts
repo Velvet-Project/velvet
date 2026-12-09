@@ -181,6 +181,19 @@ describe('only the account a request was made for learns from its answer', () =>
     window.removeEventListener('velvet-account-check', checks);
   });
 
+  it('a write whose generation Core answers for another account is dropped as an account change', async () => {
+    // Signed in, but the generations are not read yet when Bob's session replaces Alice's.
+    signIn(page, false);
+    core.cookie = fakeUser('bob');
+
+    await expect(
+      page.sync.saveAccountSetting('preferences', { theme: 'dark' })
+    ).rejects.toBeInstanceOf(page.sync.AccountChangedError);
+    expect(core.requests.some((request) => request.path === '/api/v1/user-data')).toBe(true);
+    expect(core.requests.some((request) => request.method === 'PUT')).toBe(false);
+    expect(page.generations.heldClearGeneration(fakeSubject(alice), 'settings')).toBeUndefined();
+  });
+
   it('a register another tab wrote is adopted with its effects before its generation is used', async () => {
     signIn(page, false);
     await page.generations.readClearGenerations();
