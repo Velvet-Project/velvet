@@ -41,19 +41,23 @@ func newEncoderSlot(pool chan struct{}, session string, bounded bool) *encoderSl
 // acquire takes a slot, waiting at most encoderSlotWait when bounded. A nil
 // slot or pool has nothing to take.
 func (slot *encoderSlot) acquire(ctx context.Context) error {
-	return slot.take(ctx, slot != nil && slot.bounded)
+	return slot.take(ctx, slot != nil && slot.bounded, nil)
 }
 
 // resume takes a slot again for a delivery that is already streaming: it
 // waits as long as its delivery lasts, so a play in progress is never ended
 // for want of a slot that new sessions are refused for.
 func (slot *encoderSlot) resume(ctx context.Context) error {
-	return slot.take(ctx, false)
+	return slot.take(ctx, false, nil)
 }
 
-// take is acquire and resume. Acquire and release run on the delivery's own
-// goroutine, so holding mu while waiting blocks no one.
-func (slot *encoderSlot) take(ctx context.Context, bounded bool) error {
+// errSlotWaitWoken is a resume wait that a viewer joining the encode woke.
+var errSlotWaitWoken = errors.New("a viewer joined while the encode waited for its slot")
+
+// take is acquire and resume; wake, when it fires, ends the wait with
+// errSlotWaitWoken. Acquire and release run on the delivery's own goroutine,
+// so holding mu while waiting blocks no one.
+func (slot *encoderSlot) take(ctx context.Context, bounded bool, wake <-chan struct{}) error {
 	if slot == nil || slot.pool == nil {
 		return nil
 	}
@@ -89,6 +93,8 @@ func (slot *encoderSlot) take(ctx context.Context, bounded bool) error {
 		slog.Warn("playback found no free encoder slot", "session", slot.session, "slots", cap(slot.pool),
 			"waited_ms", time.Since(began).Milliseconds())
 		return ErrEncoderSlotsBusy
+	case <-wake:
+		return errSlotWaitWoken
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -109,11 +115,32 @@ func (slot *encoderSlot) release() {
 
 // awaitDemandWithoutSlot waits for viewers to need segment next without
 // holding an encoder slot, then takes one again: a paused run (or one whose
-// viewer left) never keeps another session from starting.
-func awaitDemandWithoutSlot(ctx context.Context, vod *vodRunner, slot *encoderSlot, next int) error {
+// viewer left) never keeps another session from starting. A viewer that joins
+// meanwhile (wake) gets what the encode has (catchUp) at once: it has no
+// playlist yet, so it could never ask for the segments that would end the
+// pause.
+func awaitDemandWithoutSlot(ctx context.Context, vod *vodRunner, slot *encoderSlot, next int,
+	wake <-chan struct{}, catchUp func() error) error {
 	slot.release()
-	if err := vod.awaitDemand(ctx, next); err != nil {
-		return err
+	for {
+		woken, err := vod.awaitDemandOrWake(ctx, next, wake)
+		if err != nil {
+			return err
+		}
+		if !woken {
+			break
+		}
+		if err := catchUp(); err != nil {
+			return err
+		}
 	}
-	return slot.resume(ctx)
+	for {
+		err := slot.take(ctx, false, wake)
+		if !errors.Is(err, errSlotWaitWoken) {
+			return err
+		}
+		if err := catchUp(); err != nil {
+			return err
+		}
+	}
 }

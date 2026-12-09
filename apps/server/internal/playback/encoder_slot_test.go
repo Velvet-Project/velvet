@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
 func TestEncoderSlotWaitIsBoundedForViewers(t *testing.T) {
@@ -70,7 +72,7 @@ func TestPausedOnDemandRunLetsGoOfItsEncoderSlot(t *testing.T) {
 	}
 	next := vodThrottleAhead + 1
 	done := make(chan error, 1)
-	go func() { done <- awaitDemandWithoutSlot(context.Background(), vod, paused, next) }()
+	go func() { done <- awaitDemandWithoutSlot(context.Background(), vod, paused, next, nil, nil) }()
 
 	other := newEncoderSlot(pool, "other", true)
 	if err := other.acquire(context.Background()); err != nil {
@@ -112,7 +114,7 @@ func TestResumedRunWaitsPastTheBoundForItsSlot(t *testing.T) {
 	}
 	next := vodThrottleAhead + 1
 	done := make(chan error, 1)
-	go func() { done <- awaitDemandWithoutSlot(context.Background(), vod, paused, next) }()
+	go func() { done <- awaitDemandWithoutSlot(context.Background(), vod, paused, next, nil, nil) }()
 	// Unbounded, so it does not race the paused run letting go.
 	other := newEncoderSlot(pool, "other", false)
 	if err := other.acquire(context.Background()); err != nil {
@@ -142,5 +144,86 @@ func TestEncoderSlotRefusesACancelledDelivery(t *testing.T) {
 	slot := newEncoderSlot(make(chan struct{}, 1), "cancelled", true)
 	if err := slot.acquire(ctx); !errors.Is(err, context.Canceled) {
 		t.Fatalf("a cancelled delivery took a slot: %v", err)
+	}
+}
+
+// A viewer joining a paused run has no playlist, so it could never ask for the
+// segments that end the pause: the run publishes to it at once and keeps
+// waiting, while it waits for demand and while it waits for its slot again.
+func TestPausedRunCatchesUpAJoiningViewer(t *testing.T) {
+	now := time.Unix(10_000, 0)
+	vod, demand := longVODRunner(t, &now)
+	demand.SegmentRequested("a", 1)
+	vod.testRun(0, vodThrottleAhead+1)
+	if !vod.shouldStop() || !vod.takeThrottled() {
+		t.Fatal("did not throttle")
+	}
+	pool := make(chan struct{}, 1)
+	paused := newEncoderSlot(pool, "paused", true)
+	if err := paused.acquire(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	wake := make(chan struct{}, 1)
+	caughtUp := make(chan struct{}, 4)
+	next := vodThrottleAhead + 1
+	done := make(chan error, 1)
+	go func() {
+		done <- awaitDemandWithoutSlot(context.Background(), vod, paused, next, wake,
+			func() error { caughtUp <- struct{}{}; return nil })
+	}()
+
+	// Paused: a join is caught up, and the run keeps waiting.
+	wake <- struct{}{}
+	select {
+	case <-caughtUp:
+	case <-time.After(5 * time.Second):
+		t.Fatal("a viewer joining a paused run got nothing")
+	}
+	select {
+	case err := <-done:
+		t.Fatalf("the run stopped waiting after a join: %v", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+
+	// Waiting for its slot again: another session holds it; a join is caught up too.
+	other := newEncoderSlot(pool, "other", false)
+	if err := other.acquire(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	demand.SegmentRequested("a", next-vodResumeWithin+1)
+	time.Sleep(700 * time.Millisecond) // past the demand poll
+	wake <- struct{}{}
+	select {
+	case <-caughtUp:
+	case <-time.After(5 * time.Second):
+		t.Fatal("a viewer joining while the run waited for its slot got nothing")
+	}
+	other.release()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("did not resume once the slot freed")
+	}
+}
+
+func TestJoiningAFlightSignalsItsProducer(t *testing.T) {
+	flight := &packageFlight{clients: map[string]*packageClient{}, cancel: func() {}}
+	signal := flight.joinSignal()
+	client := &packageClient{ctx: context.Background(),
+		publisher: &packagePublisher{session: storage.PlaybackSession{ID: "joiner"}}, done: make(chan error, 1)}
+	if joined, _ := flight.add(client); !joined {
+		t.Fatal("not joined")
+	}
+	select {
+	case <-signal:
+	default:
+		t.Fatal("joining did not signal the producer")
+	}
+	var nilFlight *packageFlight
+	if nilFlight.joinSignal() != nil {
+		t.Fatal("a missing flight has a signal")
 	}
 }

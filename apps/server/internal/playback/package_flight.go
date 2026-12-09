@@ -34,6 +34,22 @@ type packageFlight struct {
 	// a play does.
 	promoted    chan struct{}
 	promoteOnce sync.Once
+	// joins is signalled when a viewer joins, so a paused producer
+	// publishes to it at once (it has no playlist to ask from yet).
+	joins chan struct{}
+}
+
+// joinSignal fires after a viewer joins. A nil flight has none.
+func (f *packageFlight) joinSignal() <-chan struct{} {
+	if f == nil {
+		return nil
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.joins == nil {
+		f.joins = make(chan struct{}, 1)
+	}
+	return f.joins
 }
 
 // promotedSignal is closed once a streaming viewer follows the encode.
@@ -94,6 +110,13 @@ func (f *packageFlight) add(client *packageClient) (joined, software bool) {
 		client.publisher.session = softwareFallbackSession(client.publisher.session)
 	}
 	f.clients[client.publisher.session.ID] = client
+	if f.joins == nil {
+		f.joins = make(chan struct{}, 1)
+	}
+	select {
+	case f.joins <- struct{}{}:
+	default:
+	}
 	return true, f.software
 }
 

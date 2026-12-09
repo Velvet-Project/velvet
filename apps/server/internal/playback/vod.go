@@ -55,10 +55,6 @@ const (
 	// vodRestartCost is about what a restart costs a viewer: a request the
 	// encoder reaches sooner waits for it.
 	vodRestartCost = 3 * time.Second
-	// vodThrottleAhead stops a run this far ahead of every viewer (5 min);
-	// vodResumeWithin starts the next once a viewer is this close (1 min).
-	vodThrottleAhead = 150
-	vodResumeWithin  = 30
 	// vodBusyWindow is how recently another viewer of the same encode must
 	// have requested from the current run for a far seek not to restart it.
 	vodBusyWindow = 10 * time.Second
@@ -72,6 +68,14 @@ const (
 	vodStartTolerance = time.Second
 	// vodStopAll asks the current run to stop with nothing left to encode.
 	vodStopAll = -2
+)
+
+// vodThrottleAhead stops a run this far ahead of every viewer (5 min);
+// vodResumeWithin starts the next once a viewer is this close (1 min). Tests
+// shorten them.
+var (
+	vodThrottleAhead = 150
+	vodResumeWithin  = 30
 )
 
 // vodSegmentWait bounds one request's wait, under common player timeouts
@@ -400,6 +404,12 @@ func (vod *vodRunner) headLocked() int {
 // awaitDemand waits, after a throttled run, until a viewer is within
 // vodResumeWithin of next or a seek asks for a restart.
 func (vod *vodRunner) awaitDemand(ctx context.Context, next int) error {
+	_, err := vod.awaitDemandOrWake(ctx, next, nil)
+	return err
+}
+
+// awaitDemandOrWake is awaitDemand that also returns, woken, when wake fires.
+func (vod *vodRunner) awaitDemandOrWake(ctx context.Context, next int, wake <-chan struct{}) (woken bool, err error) {
 	ticker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
 	for {
@@ -408,13 +418,15 @@ func (vod *vodRunner) awaitDemand(ctx context.Context, next int) error {
 		changed := vod.changed
 		vod.mu.Unlock()
 		if ready {
-			return nil
+			return false, nil
 		}
 		select {
 		case <-changed:
 		case <-ticker.C:
+		case <-wake:
+			return true, nil
 		case <-ctx.Done():
-			return ctx.Err()
+			return false, ctx.Err()
 		}
 	}
 }
@@ -1095,7 +1107,13 @@ func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, b
 		}
 		if vod.takeThrottled() {
 			slog.Info("on-demand playback run pauses ahead of its viewers", "session", watch.session.ID, "segment", next)
-			if err := awaitDemandWithoutSlot(ctx, vod, watch.publisher.slot, next); err != nil {
+			catchUp := func() error {
+				slog.Info("a viewer joined a paused on-demand run; it gets the segments made so far",
+					"session", watch.session.ID, "segment", next)
+				return watch.publisher.publish(ctx, false)
+			}
+			if err := awaitDemandWithoutSlot(ctx, vod, watch.publisher.slot, next,
+				watch.publisher.broadcast.joinSignal(), catchUp); err != nil {
 				return err
 			}
 			if next, ok = vod.nextStart(); !ok {
