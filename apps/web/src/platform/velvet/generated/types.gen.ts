@@ -2281,6 +2281,10 @@ export type PlaybackSessionManifest = {
   masterManifestUrl: string;
   timedActions: Array<PlaybackTimedActionResource>;
   activity?: PlaybackActivity;
+  /**
+   * Present only on a failed session that ended with a code the client acts on. playback_busy means every encoder slot was busy; ask for a new plan after the Retry-After the master playlist answers (30 seconds when unknown). playback_restart_required means start a new session at the current position. A failed session without a code the client knows failed for good.
+   */
+  failureCode?: string;
 };
 
 export type PlaybackActivityInput = {

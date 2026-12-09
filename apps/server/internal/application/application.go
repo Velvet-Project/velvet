@@ -566,6 +566,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 				SoftwareThreads:     configuration.PlaybackSoftwareThreads,
 				Streaming:           streaming,
 				VOD:                 configuration.PlaybackVOD,
+				PausedIdle:          configuration.PlaybackPausedIdleTimeout,
 				AACEncoder:          aacEncoder,
 			})
 			if err != nil {

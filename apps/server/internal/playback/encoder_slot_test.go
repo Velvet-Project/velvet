@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/storage"
@@ -226,4 +227,58 @@ func TestJoiningAFlightSignalsItsProducer(t *testing.T) {
 	if nilFlight.joinSignal() != nil {
 		t.Fatal("a missing flight has a signal")
 	}
+}
+
+// Playlist requests keep a paused run alive even when its segments do not
+// advance. Catching up a joining session, without requests, does not renew it.
+func TestPausedRunEndsOnlyWhenItsViewersAreIdle(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		now := time.Now()
+		vod, demand := longVODRunner(t, &now)
+		vod.now, demand.now = time.Now, time.Now
+		vod.idle = 10 * time.Minute
+		demand.SegmentRequested("a", 1)
+		vod.testRun(0, vodThrottleAhead+1)
+		if !vod.shouldStop() || !vod.takeThrottled() {
+			t.Fatal("did not throttle")
+		}
+		// A second viewer's playlist alone keeps the shared run active.
+		vod.viewer("b", map[string]namedPlaybackResource{})
+		wake := make(chan struct{}, 1)
+		caughtUp := make(chan struct{}, 1)
+		done := make(chan error, 1)
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		go func() {
+			done <- awaitDemandWithoutSlot(ctx, vod, nil, vodThrottleAhead+1, wake,
+				func() error { caughtUp <- struct{}{}; return nil })
+		}()
+		synctest.Wait()
+		time.Sleep(9 * time.Minute)
+		demand.PlaylistRequested("b")
+		time.Sleep(5 * time.Minute)
+		select {
+		case err := <-done:
+			t.Fatalf("an active viewer's paused run ended: %v", err)
+		default:
+		}
+		// A join catches up, but does not reset the no-request clock.
+		wake <- struct{}{}
+		synctest.Wait()
+		select {
+		case <-caughtUp:
+		default:
+			t.Fatal("joining viewer was not caught up")
+		}
+		time.Sleep(5 * time.Minute)
+		synctest.Wait()
+		select {
+		case err := <-done:
+			if !errors.Is(err, errVODIdle) {
+				t.Fatalf("idle paused run ended with %v", err)
+			}
+		default:
+			t.Fatal("an idle paused run kept waiting after a catch-up")
+		}
+	})
 }

@@ -122,8 +122,9 @@ func (slot *encoderSlot) release() {
 func awaitDemandWithoutSlot(ctx context.Context, vod *vodRunner, slot *encoderSlot, next int,
 	wake <-chan struct{}, catchUp func() error) error {
 	slot.release()
+	paused := vod.now()
 	for {
-		woken, err := vod.awaitDemandOrWake(ctx, next, wake)
+		woken, err := vod.awaitDemandOrWake(ctx, next, wake, paused)
 		if err != nil {
 			return err
 		}

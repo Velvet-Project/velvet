@@ -3,6 +3,7 @@ package playback
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"maps"
 	"sync"
@@ -37,6 +38,18 @@ type packageFlight struct {
 	// joins is signalled when a viewer joins, so a paused producer
 	// publishes to it at once (it has no playlist to ask from yet).
 	joins chan struct{}
+	// idle cancels the encode as idle (errVODIdle); its viewers then end
+	// their sessions as restarts.
+	idle func()
+}
+
+// endIdle ends the encode as idle; false when it cannot (no flight).
+func (f *packageFlight) endIdle() bool {
+	if f == nil || f.idle == nil {
+		return false
+	}
+	f.idle()
+	return true
 }
 
 // joinSignal fires after a viewer joins. A nil flight has none.
@@ -272,11 +285,14 @@ func (f *packageFlight) publish(ctx context.Context, producer *packagePublisher,
 
 // followPackage starts or joins a compatible encode without rerouting its
 // existing viewers. A download whose shared encode found every encoder slot
-// busy starts or joins one again: no viewer waits on it.
+// busy, or ended idle, starts or joins one again: no viewer waits on it.
 func (service *DeliveryService) followPackage(ctx context.Context, work storage.PlaybackSessionWork) error {
 	for {
 		err := service.followPackageOnce(ctx, work)
-		if !errors.Is(err, ErrEncoderSlotsBusy) || work.Session.Purpose != storage.PlaybackPurposeDownload || ctx.Err() != nil {
+		// A download that shared a viewer's encode which found no slot, or
+		// which ended idle, follows a new one: it needs the whole package.
+		retry := errors.Is(err, ErrEncoderSlotsBusy) || errors.Is(err, errVODIdle)
+		if !retry || work.Session.Purpose != storage.PlaybackPurposeDownload || ctx.Err() != nil {
 			return err
 		}
 	}
@@ -310,16 +326,22 @@ func (service *DeliveryService) followPackageOnce(ctx context.Context, work stor
 		}
 		flight = service.flights[key]
 		if flight == nil {
-			jobCtx, cancel := context.WithTimeout(service.ctx, service.packagingTimeout(work.Session))
+			causeCtx, cancelCause := context.WithCancelCause(service.ctx)
+			jobCtx, cancel := context.WithTimeout(causeCtx, service.packagingTimeout(work.Session))
 			// Register the first subscriber before exposing the new flight.
 			flight = &packageFlight{packageKey: packageKey, start: start,
-				clients: map[string]*packageClient{work.Session.ID: client}, cancel: cancel}
+				clients: map[string]*packageClient{work.Session.ID: client}, cancel: cancel,
+				idle: func() { cancelCause(errVODIdle) }}
 			service.flights[key] = flight
 			service.waiters.Add(1)
 			go func(flight *packageFlight) {
 				defer service.waiters.Done()
+				defer cancelCause(nil)
 				defer cancel()
 				err := service.packageWork(jobCtx, work, flight)
+				if errors.Is(context.Cause(causeCtx), errVODIdle) {
+					err = fmt.Errorf("%w: %w", ErrRestartRequired, errVODIdle)
+				}
 				flight.finish(err)
 				service.mu.Lock()
 				if service.flights[key] == flight {

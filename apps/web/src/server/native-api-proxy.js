@@ -1,6 +1,7 @@
 import http from 'node:http';
 import https from 'node:https';
 import { withoutForwardedHeaders } from './client-address.js';
+import { requestLogger } from './logger.js';
 import { invalidatesCatalogReads } from './velvet-api-cache.js';
 import { getVelvetServerOrigin } from './velvet-server-gateway.js';
 
@@ -117,7 +118,9 @@ export const createNativeApiProxy = ({
     const fail = (status, code, message) => {
       if (response.destroyed || response.writableEnded) return;
       if (response.headersSent) return response.destroy();
-      response.status(status).json({ error: { code, message } });
+      response
+        .status(status)
+        .json({ error: { code, message, requestId: request.requestId || '' } });
     };
     // Admission classifies this request target, and exactly these bytes are forwarded. A raw '#'
     // is refused: URL parsing would drop the fragment and forward another path than the one
@@ -127,6 +130,12 @@ export const createNativeApiProxy = ({
     const requestTarget = request.originalUrl;
     if (requestTarget.includes('#') || (!isGrant && !isCanonicalApiPath(requestTarget))) {
       return fail(400, 'invalid_request', 'Invalid API path.');
+    }
+    if (!isGrant) {
+      // Mounted before Web's own request logging: a canonical native API request gets its request
+      // ID (which its API errors carry) and its request log here. Capability links, whose paths
+      // hold their tokens, and refused spellings of them never reach request logging.
+      requestLogger(request, response, () => {});
     }
     // Capability links keep their dedicated, unthrottled media path; versioned API calls are
     // admitted through the same rate limits as the rest of Web's API surface.

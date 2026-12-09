@@ -136,32 +136,42 @@ func TestStreamingViewerFollowsAnEncodeThatStarts(t *testing.T) {
 	}
 }
 
-// A download waits as long as it must: past the bound, and through an encode
-// that ended busy, which it follows with the next one.
-func TestDownloadWaitsThroughABusyEncode(t *testing.T) {
+// A download waits past the new-viewer bound and follows a new encode
+// when the shared streaming encode ends busy or idle.
+func TestDownloadWaitsThroughABusyOrIdleEncode(t *testing.T) {
 	previous := encoderSlotWait
 	encoderSlotWait = 20 * time.Millisecond
 	t.Cleanup(func() { encoderSlotWait = previous })
-	service := joinFlightService(t)
-	first := injectFlight(service, "download")
-	done := make(chan error, 1)
-	go func() {
-		done <- service.followPackage(context.Background(), storage.PlaybackSessionWork{
-			Session: storage.PlaybackSession{ID: "download", Purpose: storage.PlaybackPurposeDownload}})
-	}()
-	waitForClients(t, first)
-	time.Sleep(5 * encoderSlotWait)
-	select {
-	case err := <-done:
-		t.Fatalf("the download stopped waiting: %v", err)
-	default:
-	}
-	second := injectFlight(service, "download")
-	first.finish(ErrEncoderSlotsBusy)
-	waitForClients(t, second)
-	second.finish(nil)
-	if err := <-done; err != nil {
-		t.Fatalf("the download got %v", err)
+	for _, test := range []struct {
+		name  string
+		cause error
+	}{
+		{"busy", ErrEncoderSlotsBusy},
+		{"idle", errors.Join(ErrRestartRequired, errVODIdle)},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			service := joinFlightService(t)
+			first := injectFlight(service, "download")
+			done := make(chan error, 1)
+			go func() {
+				done <- service.followPackage(context.Background(), storage.PlaybackSessionWork{
+					Session: storage.PlaybackSession{ID: "download", Purpose: storage.PlaybackPurposeDownload}})
+			}()
+			waitForClients(t, first)
+			time.Sleep(5 * encoderSlotWait)
+			select {
+			case err := <-done:
+				t.Fatalf("the download stopped waiting: %v", err)
+			default:
+			}
+			second := injectFlight(service, "download")
+			first.finish(test.cause)
+			waitForClients(t, second)
+			second.finish(nil)
+			if err := <-done; err != nil {
+				t.Fatalf("the download got %v", err)
+			}
+		})
 	}
 }
 

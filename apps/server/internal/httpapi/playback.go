@@ -196,6 +196,9 @@ type playbackSessionManifestResponse struct {
 	MasterManifestURL string                                `json:"masterManifestUrl"`
 	TimedActions      []playbackTimedActionResourceResponse `json:"timedActions"`
 	Activity          *playbackActivityResponse             `json:"activity,omitempty"`
+	// FailureCode is why a failed session ended, when it ended with a code a
+	// client acts on (playback_busy, playback_restart_required).
+	FailureCode string `json:"failureCode,omitempty"`
 }
 
 type playbackActivityRequest struct {
@@ -543,6 +546,9 @@ func (handler *Handler) getPlaybackSessionManifest(response http.ResponseWriter,
 	result := playbackSessionManifestResponse{SessionID: session.ID, Status: session.Status,
 		MasterManifestURL: "/api/v1/playback-sessions/" + session.ID + "/master.m3u8",
 		TimedActions:      make([]playbackTimedActionResourceResponse, 0)}
+	if session.Status == "failed" && clientFailureCode(session.FailureCode) {
+		result.FailureCode = session.FailureCode
+	}
 	currentActivity, activityErr := handler.playbackSessions.GetPlaybackActivity(request.Context(), session.ID,
 		ownerDigest, allowAnyOwner)
 	if activityErr != nil && !errors.Is(activityErr, storage.ErrPlaybackSessionNotFound) {
@@ -830,6 +836,12 @@ func (handler *Handler) writePlaybackMaster(response http.ResponseWriter, reques
 	}
 	writeAPIError(response, request, http.StatusNotFound, "playback_not_found", "The playback resource was not found.")
 	return false
+}
+
+// clientFailureCode reports whether a failed session's code is one clients
+// act on, the codes its master playlist answers with.
+func clientFailureCode(code string) bool {
+	return code == playback.RestartRequiredCode || code == playback.BusyCode
 }
 
 // playbackBusyRetryAfter is how long a client waits before asking for a new

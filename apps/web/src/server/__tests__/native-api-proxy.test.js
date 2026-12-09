@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import express from 'express';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createNativeApiProxy, isCanonicalApiPath } from '../native-api-proxy.js';
+import { createApiRateLimiter } from '../api-admission.js';
 
 const servers = [];
 const listen = async (handler) => {
@@ -234,7 +235,11 @@ describe('native API on the Velvet origin', () => {
     });
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({
-      error: { code: 'velvet_server_unavailable', message: 'Velvet Server could not be reached.' },
+      error: {
+        code: 'velvet_server_unavailable',
+        message: 'Velvet Server could not be reached.',
+        requestId: expect.stringMatching(/^[0-9a-f]{16}$/),
+      },
     });
   });
 
@@ -410,6 +415,7 @@ describe('native API on the Velvet origin', () => {
       error: {
         code: 'velvet_server_unavailable',
         message: 'Velvet Server did not respond in time.',
+        requestId: expect.stringMatching(/^[0-9a-f]{16}$/),
       },
     });
   });
@@ -493,6 +499,31 @@ describe('native API on the Velvet origin', () => {
     expect(limited.status).toBe(429);
     expect(grant.status).toBe(200);
     expect(admitted).toEqual(['/api/v1/libraries', '/api/v1/limited']);
+  });
+
+  it('gives a native request refused by API admission a request ID', async () => {
+    const upstream = await listen((_req, res) => res.end('{}'));
+    const app = express();
+    app.use(
+      createNativeApiProxy({ origin: upstream, admission: createApiRateLimiter({ browseMax: 1 }) })
+    );
+    const origin = await listen(app);
+    const ask = () =>
+      fetch(`${origin}/api/v1/libraries/library-1/scenes`, {
+        headers: { 'Velvet-API-Version': 'v1', authorization: 'Bearer native' },
+      });
+    expect((await ask()).status).toBe(200);
+    const refused = await ask();
+    expect(refused.status).toBe(429);
+    const body = await refused.json();
+    expect(body.error).toMatchObject({ code: 'rate_limited' });
+    expect(body.error.requestId).toMatch(/^[0-9a-f]{16}$/);
+    // A refused spelling of a capability link (its token in the path) never reaches request logging.
+    const nearMiss = await fetch(`${origin}/api/v1/%70layback-grants/${'A'.repeat(43)}/media.mp4`, {
+      headers: { 'Velvet-API-Version': 'v1' },
+    });
+    expect(nearMiss.status).toBe(400);
+    expect((await nearMiss.json()).error.requestId).toBe('');
   });
 
   it('refuses a path Server would route differently before admission sees it', async () => {
@@ -639,7 +670,11 @@ describe('native API on the Velvet origin', () => {
     });
     expect(declared.status).toBe(413);
     expect(await declared.json()).toEqual({
-      error: { code: 'payload_too_large', message: 'Request body is too large.' },
+      error: {
+        code: 'payload_too_large',
+        message: 'Request body is too large.',
+        requestId: expect.stringMatching(/^[0-9a-f]{16}$/),
+      },
     });
 
     const streamed = await fetch(`${origin}/api/v1/extensions`, {
