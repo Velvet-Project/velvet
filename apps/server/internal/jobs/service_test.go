@@ -514,6 +514,14 @@ func TestRecoveryDurablySchedulesMissingScenePresentationAssetsIncludingLongVide
 	if err != nil {
 		t.Fatalf("seed failed preview: %v", err)
 	}
+	// The preview fails as a worker fails it: its job is claimed, and failed
+	// with its asset. A job left queued would race the repair for the
+	// preview trickle's one start, and when it took it first, lose the asset
+	// to the repair and hold the repair's job for the rest of the hour.
+	const fixtureWorker = "fixture-worker"
+	if _, err := database.ClaimJob(ctx, failedPreviewJob.ID, fixtureWorker, time.Minute); err != nil {
+		t.Fatalf("claim failed preview job: %v", err)
+	}
 	if _, err := database.ClaimGeneratedAsset(ctx, failedPreview.ID, failedPreviewJob.ID); err != nil {
 		t.Fatalf("claim failed preview: %v", err)
 	}
@@ -524,6 +532,11 @@ func TestRecoveryDurablySchedulesMissingScenePresentationAssetsIncludingLongVide
 	if err := database.FailGeneratedAsset(ctx, failedPreview.ID, failedPreviewJob.ID,
 		"generation_failed", "fixture failure"); err != nil {
 		t.Fatalf("fail preview fixture: %v", err)
+	}
+	if _, err := database.FinishJob(ctx, failedPreviewJob.ID, storage.FinishJobParams{WorkerID: fixtureWorker,
+		Status: storage.JobFailed, Error: storage.JobError{Code: "generation_failed",
+			Message: "fixture failure"}}); err != nil {
+		t.Fatalf("fail preview fixture job: %v", err)
 	}
 	presentationTargets, err := database.ListMissingPresentationAssetTargets(ctx, 10)
 	if err != nil || len(presentationTargets) != 1 {
