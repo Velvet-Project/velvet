@@ -8,10 +8,17 @@ import { VelvetSdkError } from './sdkTransport';
  * - `no_response`: the request never got an answer (network error), or a gateway answered 502,
  *   503 or 504 for the server.
  * - `timed_out`: the server kept answering 425 `playback_preparing` past the readiness deadline.
+ * - `server_busy`: the server ended the session with 503 `playback_busy` (every encoder slot was
+ *   busy), and the player's automatic new plans were spent.
  * - `unavailable`: any other refusal, such as no playable rendition.
  */
 export type PlaybackFailureKind =
-  'conversion_failed' | 'session_failed' | 'no_response' | 'timed_out' | 'unavailable';
+  | 'conversion_failed'
+  | 'session_failed'
+  | 'no_response'
+  | 'timed_out'
+  | 'server_busy'
+  | 'unavailable';
 
 export class PlaybackPreparationError extends Error {
   readonly kind: PlaybackFailureKind;
@@ -23,6 +30,29 @@ export class PlaybackPreparationError extends Error {
     this.kind = kind;
   }
 }
+
+/** A session ended with 503 `playback_busy`: the player asks for a new plan after the delay. */
+export const PLAYBACK_BUSY = 'playback_busy';
+
+/** The wait when a `playback_busy` answer carries no usable Retry-After. */
+export const PLAYBACK_BUSY_DEFAULT_RETRY_MS = 30_000;
+
+/** The longest wait a `playback_busy` Retry-After may ask for before an automatic new plan. */
+export const PLAYBACK_BUSY_MAX_RETRY_MS = 60_000;
+
+export class PlaybackServerBusyError extends PlaybackPreparationError {
+  /** How long to wait before asking for a new plan. */
+  readonly retryAfterMs: number;
+
+  constructor(retryAfterMs: number) {
+    super('server_busy');
+    this.name = 'PlaybackServerBusyError';
+    this.retryAfterMs = Math.min(Math.max(retryAfterMs, 0), PLAYBACK_BUSY_MAX_RETRY_MS);
+  }
+}
+
+export const isPlaybackServerBusyError = (error: unknown): error is PlaybackServerBusyError =>
+  error instanceof PlaybackServerBusyError;
 
 const GATEWAY_STATUSES = new Set([502, 503, 504]);
 

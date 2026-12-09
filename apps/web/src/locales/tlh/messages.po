@@ -2211,7 +2211,7 @@ msgstr "jIH mIllogh ta je botlaHbe' Web naw'wI'. Android Apple jan ghap lo'chugh
 msgid "Browsing"
 msgstr "nejmeH mIw"
 
-#: src/modules/playback/loadingStage.ts:48
+#: src/modules/playback/loadingStage.ts:52
 msgid "Buffering…"
 msgstr "HaSta De' poltaH…"
 
@@ -2906,7 +2906,7 @@ msgid "Connecting..."
 msgstr "rar'eghmoHtaH…"
 
 #: src/modules/interactive/TimedActionStopControl.tsx:26
-#: src/modules/playback/loadingStage.ts:46
+#: src/modules/playback/loadingStage.ts:50
 msgid "Connecting…"
 msgstr "rar'eghmoHtaH…"
 
@@ -6394,7 +6394,7 @@ msgstr "HoS mach mIw"
 msgid "Lowered for a slow network"
 msgstr ""
 
-#: src/modules/playback/loadingStage.ts:44
+#: src/modules/playback/loadingStage.ts:46
 msgid "Lowered quality for a smoother stream"
 msgstr ""
 
@@ -8404,7 +8404,7 @@ msgstr "ratlh HaSta muchmeH Qu'mey, lo'wI' ra'bogh nejmeH Qu'mey je patlhmey."
 msgid "Playback choice {0}"
 msgstr "HaSta muchmeH DuH {0}"
 
-#: src/modules/playback/loadingStage.ts:63
+#: src/modules/playback/loadingStage.ts:69
 msgid "Playback could not be prepared."
 msgstr "HaSta muchmeH mIw ghuHmoHlaHbe'."
 
@@ -8575,7 +8575,7 @@ msgid "Preparing external playback…"
 msgstr "latlh muchwI'vaD HaSta ghuHmoHtaH…"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:587
-#: src/modules/playback/loadingStage.ts:40
+#: src/modules/playback/loadingStage.ts:42
 msgid "Preparing…"
 msgstr "ghuHmoHtaH…"
 
@@ -10568,6 +10568,10 @@ msgstr ""
 msgid "Server address"
 msgstr "toy'wI' Daq"
 
+#: src/modules/playback/loadingStage.ts:48
+msgid "Server busy, trying again…"
+msgstr ""
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:57
 msgid "Server errors for this client"
 msgstr "De'wI' mIwvam turwI' Qaghmey"
@@ -11098,7 +11102,7 @@ msgstr "Start the server in Intiface Central first. Bluetooth devices, including
 msgid "Started"
 msgstr "taghlu'ta'"
 
-#: src/modules/playback/loadingStage.ts:42
+#: src/modules/playback/loadingStage.ts:44
 msgid "Starting conversion…"
 msgstr "HaSta De' pat choHchoHtaH…"
 
@@ -11930,7 +11934,7 @@ msgstr "mIlloghmey law' choHlu'taHvIS, 100 mIlloghmey neH laj turwI'."
 msgid "The server could not complete the plugin operation. Check its logs and retry."
 msgstr "De' chelmeH mIw Qu' ta'laHbe' turwI'. Qu'mey ta yInuD, vaj yInIDqa'."
 
-#: src/modules/playback/loadingStage.ts:59
+#: src/modules/playback/loadingStage.ts:63
 msgid "The server didn't respond."
 msgstr "jangbe' De'wI' toy'wI'."
 
@@ -11938,11 +11942,15 @@ msgstr "jangbe' De'wI' toy'wI'."
 msgid "The server has another change. Choose which version to keep."
 msgstr "latlh choH ghaj De'wI' toy'wI'. choH DaneHbogh yIwIv."
 
+#: src/modules/playback/loadingStage.ts:67
+msgid "The server is busy. Try again in a moment."
+msgstr ""
+
 #: src/components/settings/AccountSyncSettings.tsx:149
 msgid "The server rejected this change. Check your account or permissions before retrying."
 msgstr "choHvam lajbe' De'wI' toy'wI'. bInIDqa'pa', lo'wI' De'lIj chaw'meylIj ghap tI'ol."
 
-#: src/modules/playback/loadingStage.ts:61
+#: src/modules/playback/loadingStage.ts:65
 msgid "The server took too long to start playback."
 msgstr "HaSta muchchoHmeH, tlhoy QIt vang De'wI' toy'wI'."
 
@@ -12089,11 +12097,11 @@ msgstr "choH polta'bogh janvam lo'laHbe'. ghunmeH mIw yIchu'moH pagh choH yIteq.
 msgid "This experimental plugin is disabled by default. Face embeddings and identity decisions stay inside the selected local backend. Velvet does not upload them to a device cloud. Review retention, backup, and erasure policy before activation."
 msgstr "wa'DIch chu'Ha'lu' De' chelmeH mIwvam waHlu'bogh. naDev De' polmeH pat DAwIvboghDaq ratlh qab ngu'meH mI' veymey ghot ngu'meH wuqta'ghachmey je. not HurDaq De'vam ngeH Velvet. bIchu'moHpa', De' polmeH, lIw chenmoHmeH, De' teqmeH chut tInuD."
 
-#: src/modules/playback/loadingStage.ts:55
+#: src/modules/playback/loadingStage.ts:59
 msgid "This file couldn't be converted."
 msgstr "De'ghomvam De' pat choHlaHbe'."
 
-#: src/modules/playback/loadingStage.ts:57
+#: src/modules/playback/loadingStage.ts:61
 msgid "This file couldn't be played."
 msgstr "De'ghomvam muchlaHbe'."
 

@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isCanonicalPlaybackReady } from '../canonicalScenesSdk';
-import { PlaybackPreparationError, playbackFailureKind } from '../playbackPreparation';
+import {
+  PLAYBACK_BUSY_DEFAULT_RETRY_MS,
+  PLAYBACK_BUSY_MAX_RETRY_MS,
+  PlaybackPreparationError,
+  PlaybackServerBusyError,
+  playbackFailureKind,
+} from '../playbackPreparation';
 import { PlaybackRestartRequiredError } from '../playbackRestart';
 import { VelvetSdkError } from '../sdkTransport';
 
@@ -54,6 +60,33 @@ describe('master manifest readiness answers', () => {
     const failure = isCanonicalPlaybackReady(master);
     await expect(failure).rejects.toBeInstanceOf(PlaybackPreparationError);
     await expect(failure).rejects.toMatchObject({ kind, message: 'playback_unavailable' });
+  });
+
+  it('names a busy server and carries its delay, never asking the ended session again', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503, headers: { 'Retry-After': '30' } }))
+      .mockResolvedValueOnce(answer(503, { error: { code: 'playback_busy' } }));
+    vi.stubGlobal('fetch', fetch);
+    const failure = isCanonicalPlaybackReady(master, undefined, { wait: true });
+    await expect(failure).rejects.toBeInstanceOf(PlaybackServerBusyError);
+    await expect(failure).rejects.toMatchObject({ kind: 'server_busy', retryAfterMs: 30_000 });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(playbackFailureKind(new PlaybackServerBusyError(1_000))).toBe('server_busy');
+  });
+
+  it('bounds a busy delay and defaults a missing one', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(null, { status: 503 }))
+        .mockResolvedValueOnce(answer(503, { error: { code: 'playback_busy' } }))
+    );
+    await expect(isCanonicalPlaybackReady(master)).rejects.toMatchObject({
+      retryAfterMs: PLAYBACK_BUSY_DEFAULT_RETRY_MS,
+    });
+    expect(new PlaybackServerBusyError(10 * 60_000).retryAfterMs).toBe(PLAYBACK_BUSY_MAX_RETRY_MS);
   });
 
   it('names no answer at all', async () => {

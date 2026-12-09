@@ -24,16 +24,18 @@ export const isPlaybackRestartRequiredError = (error: unknown): boolean =>
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
 
 /**
- * Reads why a session's master manifest is unavailable: the API error code of a 409, or null for
- * any other answer. HEAD carries no body, so this is a GET; it is only made after a failure.
+ * Reads why a session's master manifest is unavailable: the API error code of a 409 (or of the
+ * given status), or null for any other answer. HEAD carries no body, so this is a GET; it is
+ * only made after a failure.
  */
 export async function playbackSessionEndedCode(
   masterManifestUrl: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  status = 409
 ): Promise<string | null> {
   try {
     const response = await fetch(masterManifestUrl, { credentials: 'same-origin', signal });
-    if (response.status !== 409) return null;
+    if (response.status !== status) return null;
     const body: unknown = await response.json();
     if (!body || typeof body !== 'object') return null;
     const record = body as { code?: unknown; error?: { code?: unknown } };
@@ -64,6 +66,8 @@ const RESTART_BUDGET_TTL_MS = 10 * 60_000;
 export interface PlaybackRestartBudget {
   /** Replacement sessions this consumer created automatically for this intent. */
   count: number;
+  /** New plans asked for automatically after a session ended with playback_busy. */
+  busy: number;
   touched: number;
 }
 
@@ -81,7 +85,7 @@ export function playbackRestartBudget(
   const key = budgetKey(intent, consumer);
   let budget = budgets.get(key);
   if (!budget) {
-    budget = { count: 0, touched: now };
+    budget = { count: 0, busy: 0, touched: now };
     budgets.set(key, budget);
   }
   budget.touched = now;

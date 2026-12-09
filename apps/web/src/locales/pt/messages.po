@@ -2180,7 +2180,7 @@ msgstr "Os navegadores não podem bloquear capturas de tela nem gravação de te
 msgid "Browsing"
 msgstr "Navegação"
 
-#: src/modules/playback/loadingStage.ts:48
+#: src/modules/playback/loadingStage.ts:52
 msgid "Buffering…"
 msgstr "Carregando buffer…"
 
@@ -2875,7 +2875,7 @@ msgid "Connecting..."
 msgstr "Conectando..."
 
 #: src/modules/interactive/TimedActionStopControl.tsx:26
-#: src/modules/playback/loadingStage.ts:46
+#: src/modules/playback/loadingStage.ts:50
 msgid "Connecting…"
 msgstr "Conectando…"
 
@@ -6363,7 +6363,7 @@ msgstr "modo de baixo consumo"
 msgid "Lowered for a slow network"
 msgstr ""
 
-#: src/modules/playback/loadingStage.ts:44
+#: src/modules/playback/loadingStage.ts:46
 msgid "Lowered quality for a smoother stream"
 msgstr ""
 
@@ -8373,7 +8373,7 @@ msgstr "A reprodução e as consultas forçadas mantêm a própria prioridade."
 msgid "Playback choice {0}"
 msgstr "Opção de reprodução {0}"
 
-#: src/modules/playback/loadingStage.ts:63
+#: src/modules/playback/loadingStage.ts:69
 msgid "Playback could not be prepared."
 msgstr "Não foi possível preparar a reprodução."
 
@@ -8544,7 +8544,7 @@ msgid "Preparing external playback…"
 msgstr "Preparando a reprodução externa…"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:587
-#: src/modules/playback/loadingStage.ts:40
+#: src/modules/playback/loadingStage.ts:42
 msgid "Preparing…"
 msgstr "Preparando…"
 
@@ -10537,6 +10537,10 @@ msgstr ""
 msgid "Server address"
 msgstr "Endereço do servidor"
 
+#: src/modules/playback/loadingStage.ts:48
+msgid "Server busy, trying again…"
+msgstr ""
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:57
 msgid "Server errors for this client"
 msgstr "Erros do servidor para este cliente"
@@ -11067,7 +11071,7 @@ msgstr "Inicie primeiro o servidor no Intiface Central. Dispositivos Bluetooth, 
 msgid "Started"
 msgstr "Iniciado"
 
-#: src/modules/playback/loadingStage.ts:42
+#: src/modules/playback/loadingStage.ts:44
 msgid "Starting conversion…"
 msgstr "Iniciando a conversão…"
 
@@ -11899,7 +11903,7 @@ msgstr "O servidor aceita no máximo 100 imagens em uma edição em massa."
 msgid "The server could not complete the plugin operation. Check its logs and retry."
 msgstr "O servidor não conseguiu concluir a operação do plugin. Verifique os logs dele e tente novamente."
 
-#: src/modules/playback/loadingStage.ts:59
+#: src/modules/playback/loadingStage.ts:63
 msgid "The server didn't respond."
 msgstr "O servidor não respondeu."
 
@@ -11907,11 +11911,15 @@ msgstr "O servidor não respondeu."
 msgid "The server has another change. Choose which version to keep."
 msgstr "O servidor tem outra alteração. Escolha qual versão manter."
 
+#: src/modules/playback/loadingStage.ts:67
+msgid "The server is busy. Try again in a moment."
+msgstr ""
+
 #: src/components/settings/AccountSyncSettings.tsx:149
 msgid "The server rejected this change. Check your account or permissions before retrying."
 msgstr "O servidor rejeitou esta alteração. Verifique sua conta ou suas permissões antes de tentar novamente."
 
-#: src/modules/playback/loadingStage.ts:61
+#: src/modules/playback/loadingStage.ts:65
 msgid "The server took too long to start playback."
 msgstr "O servidor demorou demais para iniciar a reprodução."
 
@@ -12058,11 +12066,11 @@ msgstr "Este dispositivo não pode aplicar esta alteração salva. Atualize o ap
 msgid "This experimental plugin is disabled by default. Face embeddings and identity decisions stay inside the selected local backend. Velvet does not upload them to a device cloud. Review retention, backup, and erasure policy before activation."
 msgstr "Este plugin experimental vem desativado por padrão. Os embeddings faciais e as decisões de identidade permanecem no backend local selecionado. O Velvet não os envia para uma nuvem de dispositivos. Revise a política de retenção, backup e exclusão antes da ativação."
 
-#: src/modules/playback/loadingStage.ts:55
+#: src/modules/playback/loadingStage.ts:59
 msgid "This file couldn't be converted."
 msgstr "Não foi possível converter este arquivo."
 
-#: src/modules/playback/loadingStage.ts:57
+#: src/modules/playback/loadingStage.ts:61
 msgid "This file couldn't be played."
 msgstr "Não foi possível reproduzir este arquivo."
 

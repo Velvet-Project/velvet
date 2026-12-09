@@ -2180,7 +2180,7 @@ msgstr "مرورگرها نمی‌توانند جلوی اسکرین‌شات ی
 msgid "Browsing"
 msgstr "مرور"
 
-#: src/modules/playback/loadingStage.ts:48
+#: src/modules/playback/loadingStage.ts:52
 msgid "Buffering…"
 msgstr "در حال بافر کردن…"
 
@@ -2875,7 +2875,7 @@ msgid "Connecting..."
 msgstr "در حال اتصال..."
 
 #: src/modules/interactive/TimedActionStopControl.tsx:26
-#: src/modules/playback/loadingStage.ts:46
+#: src/modules/playback/loadingStage.ts:50
 msgid "Connecting…"
 msgstr "در حال اتصال…"
 
@@ -6363,7 +6363,7 @@ msgstr "حالت کم‌مصرف"
 msgid "Lowered for a slow network"
 msgstr ""
 
-#: src/modules/playback/loadingStage.ts:44
+#: src/modules/playback/loadingStage.ts:46
 msgid "Lowered quality for a smoother stream"
 msgstr ""
 
@@ -8373,7 +8373,7 @@ msgstr "پخش و استعلام‌های اجباری اولویت خود را 
 msgid "Playback choice {0}"
 msgstr "گزینهٔ پخش {0}"
 
-#: src/modules/playback/loadingStage.ts:63
+#: src/modules/playback/loadingStage.ts:69
 msgid "Playback could not be prepared."
 msgstr "پخش آماده نشد."
 
@@ -8544,7 +8544,7 @@ msgid "Preparing external playback…"
 msgstr "در حال آماده‌سازی پخش خارجی…"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:587
-#: src/modules/playback/loadingStage.ts:40
+#: src/modules/playback/loadingStage.ts:42
 msgid "Preparing…"
 msgstr "در حال آماده‌سازی…"
 
@@ -10537,6 +10537,10 @@ msgstr ""
 msgid "Server address"
 msgstr "نشانی سرور"
 
+#: src/modules/playback/loadingStage.ts:48
+msgid "Server busy, trying again…"
+msgstr ""
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:57
 msgid "Server errors for this client"
 msgstr "خطاهای سرور برای این کلاینت"
@@ -11067,7 +11071,7 @@ msgstr "ابتدا سرور را در Intiface Central راه‌اندازی ک�
 msgid "Started"
 msgstr "شروع‌شده"
 
-#: src/modules/playback/loadingStage.ts:42
+#: src/modules/playback/loadingStage.ts:44
 msgid "Starting conversion…"
 msgstr "در حال شروع تبدیل…"
 
@@ -11899,7 +11903,7 @@ msgstr "سرور در هر ویرایش گروهی حداکثر 100 تصویر �
 msgid "The server could not complete the plugin operation. Check its logs and retry."
 msgstr "سرور نتوانست عملیات افزونه را کامل کند. گزارش‌های آن را بررسی کنید و دوباره تلاش کنید."
 
-#: src/modules/playback/loadingStage.ts:59
+#: src/modules/playback/loadingStage.ts:63
 msgid "The server didn't respond."
 msgstr "سرور پاسخ نداد."
 
@@ -11907,11 +11911,15 @@ msgstr "سرور پاسخ نداد."
 msgid "The server has another change. Choose which version to keep."
 msgstr "سرور تغییر دیگری دارد. انتخاب کنید کدام نسخه حفظ شود."
 
+#: src/modules/playback/loadingStage.ts:67
+msgid "The server is busy. Try again in a moment."
+msgstr ""
+
 #: src/components/settings/AccountSyncSettings.tsx:149
 msgid "The server rejected this change. Check your account or permissions before retrying."
 msgstr "سرور این تغییر را رد کرد. پیش از تلاش دوباره، حساب یا مجوزهای خود را بررسی کنید."
 
-#: src/modules/playback/loadingStage.ts:61
+#: src/modules/playback/loadingStage.ts:65
 msgid "The server took too long to start playback."
 msgstr "سرور برای شروع پخش بیش از حد طول کشید."
 
@@ -12058,11 +12066,11 @@ msgstr "این دستگاه نمی‌تواند این تغییر ذخیره‌�
 msgid "This experimental plugin is disabled by default. Face embeddings and identity decisions stay inside the selected local backend. Velvet does not upload them to a device cloud. Review retention, backup, and erasure policy before activation."
 msgstr "این افزونهٔ آزمایشی به‌طور پیش‌فرض غیرفعال است. بردارهای چهره و تصمیم‌های هویتی درون بک‌اند محلی انتخاب‌شده باقی می‌مانند. Velvet آن‌ها را در هیچ فضای ابری دستگاهی بارگذاری نمی‌کند. پیش از فعال‌سازی، سیاست نگهداری، پشتیبان‌گیری و پاک‌سازی را بازبینی کنید."
 
-#: src/modules/playback/loadingStage.ts:55
+#: src/modules/playback/loadingStage.ts:59
 msgid "This file couldn't be converted."
 msgstr "این فایل تبدیل نشد."
 
-#: src/modules/playback/loadingStage.ts:57
+#: src/modules/playback/loadingStage.ts:61
 msgid "This file couldn't be played."
 msgstr "این فایل پخش نشد."
 

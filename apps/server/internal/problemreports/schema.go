@@ -123,7 +123,7 @@ var (
 	LogLevels  = []string{"debug", "info", "warn", "error"}
 	LogSources = []string{"api", "app", "console", "network", "playback", "player"}
 	// PlaybackFailureReasons are why a playback session could not start.
-	PlaybackFailureReasons = []string{"conversion_failed", "no_response", "session_failed", "timed_out", "unavailable"}
+	PlaybackFailureReasons = []string{"conversion_failed", "no_response", "server_busy", "session_failed", "timed_out", "unavailable"}
 	// ErrorClasses are the error class names an unhandled error keeps; any
 	// other class is "other". Never a message or a stack.
 	ErrorClasses = []string{"AbortError", "AggregateError", "DataError", "EvalError", "InvalidStateError",

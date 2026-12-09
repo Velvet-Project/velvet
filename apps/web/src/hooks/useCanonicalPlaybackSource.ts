@@ -16,7 +16,10 @@ import {
   type PlaybackSessionLease,
 } from '../platform/velvet/playbackSessions';
 import { resolvePlaybackProbeSource } from '../platform/velvet/playbackProbeSource';
+import { reportDiagnosticError, reportPlaybackState } from '../modules/diagnostics/diagnosticsSink';
+import { accountEpoch } from '../modules/user-data/accountState';
 import {
+  isPlaybackServerBusyError,
   playbackFailureKind,
   type PlaybackFailureKind,
 } from '../platform/velvet/playbackPreparation';
@@ -77,7 +80,8 @@ interface CanonicalPlaybackSourceOptions {
  * `lowering_quality`: a buffering report's new session is being prepared while the current stream
  * keeps playing (reported as `switching`, never as `stage`).
  */
-export type PlaybackSessionStage = 'preparing' | 'starting_conversion' | 'lowering_quality';
+export type PlaybackSessionStage =
+  'preparing' | 'starting_conversion' | 'lowering_quality' | 'server_busy';
 
 interface DirectPlayFailure {
   reason: DirectPlayFailureReason;
@@ -185,6 +189,8 @@ export function useCanonicalPlaybackSource({
   const [failure, setFailure] = useState<PlaybackFailureKind | null>(null);
   // The server answered 425 for a transcode session this acquisition is waiting on.
   const [converting, setConverting] = useState(false);
+  // A session ended with playback_busy, and a new plan is asked for after its Retry-After.
+  const [serverBusy, setServerBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [directPlayFailure, setDirectPlayFailure] = useState<DirectPlayFailure | undefined>();
   // The viewer's "Play at lower quality" after a failed decode: an HEVC level whose frame bounds
@@ -421,10 +427,12 @@ export function useCanonicalPlaybackSource({
       dropShown();
       setFailure(null);
       setConverting(false);
+      setServerBusy(false);
       setShifting(null);
       return;
     }
     let mounted = true;
+    let busyRetry: ReturnType<typeof setTimeout> | undefined;
     let lease: PlaybackSessionLease | undefined;
     const replace = replaceRef.current;
     replaceRef.current = false;
@@ -455,6 +463,7 @@ export function useCanonicalPlaybackSource({
       try {
         setFailure(null);
         setConverting(false);
+        setServerBusy(false);
         setShifting(shift?.request.action ?? (decodeStep ? 'down' : null));
         // The probed source decides direct play; the start position where a
         // transcode begins.
@@ -518,9 +527,33 @@ export function useCanonicalPlaybackSource({
         setPlan(nextPlan);
       } catch (error) {
         if (!mounted) return;
-        replacingRef.current = false;
         setShifting(null);
         setReasking(false);
+        const budget = playbackRestartBudget(intentRef.current, consumerRef.current);
+        if (isPlaybackServerBusyError(error)) {
+          if (shift) {
+            // A network shift is optional: the playing stream stays.
+            replacingRef.current = false;
+            return;
+          }
+          if (budget.busy < MAX_AUTOMATIC_PLAYBACK_RESTARTS) {
+            // Every encoder slot was busy: ask for a new plan (never the ended session) after the
+            // server's delay. A stream still shown keeps playing, and a seek target stands.
+            budget.busy += 1;
+            setServerBusy(true);
+            busyRetry = setTimeout(() => {
+              if (mounted) replaceAt(start, follow);
+            }, error.retryAfterMs);
+            return;
+          }
+          reportPlaybackState({
+            playerState: 'failed',
+            lastError: error.kind,
+            epoch: accountEpoch(),
+          });
+          reportDiagnosticError({ code: error.kind, source: 'player', epoch: accountEpoch() });
+        }
+        replacingRef.current = false;
         if (!shift && !isPlaybackRestartRequiredError(error)) {
           pendingSeekRef.current = undefined;
           setSeekPending(false);
@@ -529,7 +562,6 @@ export function useCanonicalPlaybackSource({
           replaceAt(start, follow);
           return;
         }
-        const budget = playbackRestartBudget(intentRef.current, consumerRef.current);
         if (
           isPlaybackRestartRequiredError(error) &&
           budget.count < MAX_AUTOMATIC_PLAYBACK_RESTARTS
@@ -547,6 +579,7 @@ export function useCanonicalPlaybackSource({
     void prepare();
     return () => {
       mounted = false;
+      if (busyRetry !== undefined) clearTimeout(busyRetry);
       if (lease && shownLease.current?.lease !== lease) lease.release();
     };
   }, [
@@ -586,9 +619,11 @@ export function useCanonicalPlaybackSource({
       ? null
       : shifting === 'down'
         ? 'lowering_quality'
-        : converting
-          ? 'starting_conversion'
-          : 'preparing';
+        : serverBusy
+          ? 'server_busy'
+          : converting
+            ? 'starting_conversion'
+            : 'preparing';
   return {
     plan,
     /**

@@ -29,8 +29,18 @@ import {
   callVelvetSdk as callSdk,
   compatibleVelvetSignal as compatibleSignal,
 } from './sdkTransport';
-import { PlaybackRestartRequiredError, isPlaybackRestartRequired } from './playbackRestart';
-import { PlaybackPreparationError } from './playbackPreparation';
+import {
+  PlaybackRestartRequiredError,
+  isPlaybackRestartRequired,
+  playbackSessionEndedCode,
+} from './playbackRestart';
+import {
+  PLAYBACK_BUSY,
+  PLAYBACK_BUSY_DEFAULT_RETRY_MS,
+  PlaybackPreparationError,
+  PlaybackServerBusyError,
+} from './playbackPreparation';
+import { parseRetryAfter } from '../http/retryAfter';
 
 export type {
   CanonicalScene,
@@ -241,6 +251,14 @@ export const isCanonicalPlaybackReady = async (
     }
     // 409 playback_failed: the server ended the session. The caller knows whether it converted.
     throw new PlaybackPreparationError('session_failed');
+  }
+  if (
+    response.status === 503 &&
+    (await playbackSessionEndedCode(masterManifestUrl, signal, 503)) === PLAYBACK_BUSY
+  ) {
+    // Every encoder slot was busy: the session is over, and a new plan after the delay may start.
+    const retryAfter = parseRetryAfter(response.headers.get('Retry-After'));
+    throw new PlaybackServerBusyError(retryAfter?.delayMs ?? PLAYBACK_BUSY_DEFAULT_RETRY_MS);
   }
   if (response.status >= 502 && response.status <= 504) {
     throw new PlaybackPreparationError('no_response');

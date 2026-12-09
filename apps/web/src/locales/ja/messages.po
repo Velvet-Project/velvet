@@ -2180,7 +2180,7 @@ msgstr "ブラウザーではスクリーンショットや画面録画をブロ
 msgid "Browsing"
 msgstr "ブラウズ"
 
-#: src/modules/playback/loadingStage.ts:48
+#: src/modules/playback/loadingStage.ts:52
 msgid "Buffering…"
 msgstr "バッファリング中…"
 
@@ -2875,7 +2875,7 @@ msgid "Connecting..."
 msgstr "接続中..."
 
 #: src/modules/interactive/TimedActionStopControl.tsx:26
-#: src/modules/playback/loadingStage.ts:46
+#: src/modules/playback/loadingStage.ts:50
 msgid "Connecting…"
 msgstr "接続中…"
 
@@ -6363,7 +6363,7 @@ msgstr "低電力モード"
 msgid "Lowered for a slow network"
 msgstr ""
 
-#: src/modules/playback/loadingStage.ts:44
+#: src/modules/playback/loadingStage.ts:46
 msgid "Lowered quality for a smoother stream"
 msgstr ""
 
@@ -8373,7 +8373,7 @@ msgstr "再生と強制照会は独自の優先度を保ちます。"
 msgid "Playback choice {0}"
 msgstr "再生の選択順位 {0}"
 
-#: src/modules/playback/loadingStage.ts:63
+#: src/modules/playback/loadingStage.ts:69
 msgid "Playback could not be prepared."
 msgstr "再生を準備できませんでした。"
 
@@ -8544,7 +8544,7 @@ msgid "Preparing external playback…"
 msgstr "外部再生を準備しています…"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:587
-#: src/modules/playback/loadingStage.ts:40
+#: src/modules/playback/loadingStage.ts:42
 msgid "Preparing…"
 msgstr "準備中…"
 
@@ -10537,6 +10537,10 @@ msgstr ""
 msgid "Server address"
 msgstr "サーバーアドレス"
 
+#: src/modules/playback/loadingStage.ts:48
+msgid "Server busy, trying again…"
+msgstr ""
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:57
 msgid "Server errors for this client"
 msgstr "このクライアントのサーバーエラー"
@@ -11067,7 +11071,7 @@ msgstr "先に Intiface Central でサーバーを起動してください。Lov
 msgid "Started"
 msgstr "開始"
 
-#: src/modules/playback/loadingStage.ts:42
+#: src/modules/playback/loadingStage.ts:44
 msgid "Starting conversion…"
 msgstr "変換を開始中…"
 
@@ -11899,7 +11903,7 @@ msgstr "サーバーが 1 回の一括編集で受け付ける画像は最大 10
 msgid "The server could not complete the plugin operation. Check its logs and retry."
 msgstr "サーバーはプラグインの操作を完了できませんでした。ログを確認してから、もう一度お試しください。"
 
-#: src/modules/playback/loadingStage.ts:59
+#: src/modules/playback/loadingStage.ts:63
 msgid "The server didn't respond."
 msgstr "サーバーが応答しませんでした。"
 
@@ -11907,11 +11911,15 @@ msgstr "サーバーが応答しませんでした。"
 msgid "The server has another change. Choose which version to keep."
 msgstr "サーバーに別の変更があります。保持するバージョンを選択してください。"
 
+#: src/modules/playback/loadingStage.ts:67
+msgid "The server is busy. Try again in a moment."
+msgstr ""
+
 #: src/components/settings/AccountSyncSettings.tsx:149
 msgid "The server rejected this change. Check your account or permissions before retrying."
 msgstr "サーバーがこの変更を拒否しました。再試行する前に、アカウントまたは権限を確認してください。"
 
-#: src/modules/playback/loadingStage.ts:61
+#: src/modules/playback/loadingStage.ts:65
 msgid "The server took too long to start playback."
 msgstr "サーバーが再生の開始に時間がかかりすぎました。"
 
@@ -12058,11 +12066,11 @@ msgstr "このデバイスでは、保存されたこの変更を適用できま
 msgid "This experimental plugin is disabled by default. Face embeddings and identity decisions stay inside the selected local backend. Velvet does not upload them to a device cloud. Review retention, backup, and erasure policy before activation."
 msgstr "この試験的なプラグインはデフォルトで無効です。顔の埋め込みと ID の判定は、選択したローカルバックエンド内に保持されます。Velvet がそれらをデバイスクラウドにアップロードすることはありません。有効化する前に、保持、バックアップ、消去のポリシーを確認してください。"
 
-#: src/modules/playback/loadingStage.ts:55
+#: src/modules/playback/loadingStage.ts:59
 msgid "This file couldn't be converted."
 msgstr "このファイルを変換できませんでした。"
 
-#: src/modules/playback/loadingStage.ts:57
+#: src/modules/playback/loadingStage.ts:61
 msgid "This file couldn't be played."
 msgstr "このファイルを再生できませんでした。"
 

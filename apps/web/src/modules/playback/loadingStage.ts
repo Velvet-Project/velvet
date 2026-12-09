@@ -9,6 +9,8 @@ import type { PlaybackFailureKind } from '../../platform/velvet/playbackPreparat
  * - `starting_conversion`: the server created a transcode session and answers 425
  *   playback_preparing for its manifest until the first segments exist.
  * - `lowering_quality`: a buffering report's new, lower-quality session is being prepared.
+ * - `server_busy`: the server answered 503 playback_busy; a new plan is asked for after its
+ *   Retry-After.
  * - `connecting`: the player has the manifest URL and wants to play, but the media element has
  *   not reached `canplay` yet (manifest and first segment loading).
  * - `buffering`: after it could play, the element fired `waiting` while playing.
@@ -42,6 +44,8 @@ export function playbackStageLabel(stage: PlaybackLoadingStage): string {
       return t`Starting conversion…`;
     case 'lowering_quality':
       return t`Lowered quality for a smoother stream`;
+    case 'server_busy':
+      return t`Server busy, trying again…`;
     case 'connecting':
       return t`Connecting…`;
     case 'buffering':
@@ -59,6 +63,8 @@ export function playbackFailureMessage(kind: PlaybackFailureKind): string {
       return t`The server didn't respond.`;
     case 'timed_out':
       return t`The server took too long to start playback.`;
+    case 'server_busy':
+      return t`The server is busy. Try again in a moment.`;
     case 'unavailable':
       return t`Playback could not be prepared.`;
   }

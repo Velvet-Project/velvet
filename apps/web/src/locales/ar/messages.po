@@ -2180,7 +2180,7 @@ msgstr "لا تستطيع المتصفحات حظر لقطات الشاشة أو
 msgid "Browsing"
 msgstr "التصفح"
 
-#: src/modules/playback/loadingStage.ts:48
+#: src/modules/playback/loadingStage.ts:52
 msgid "Buffering…"
 msgstr "جار التخزين المؤقت…"
 
@@ -2875,7 +2875,7 @@ msgid "Connecting..."
 msgstr "جار الاتصال..."
 
 #: src/modules/interactive/TimedActionStopControl.tsx:26
-#: src/modules/playback/loadingStage.ts:46
+#: src/modules/playback/loadingStage.ts:50
 msgid "Connecting…"
 msgstr "جار الاتصال…"
 
@@ -6363,7 +6363,7 @@ msgstr "وضع الطاقة المنخفضة"
 msgid "Lowered for a slow network"
 msgstr ""
 
-#: src/modules/playback/loadingStage.ts:44
+#: src/modules/playback/loadingStage.ts:46
 msgid "Lowered quality for a smoother stream"
 msgstr ""
 
@@ -8373,7 +8373,7 @@ msgstr "يحتفظ التشغيل والاستعلامات المفروضة بأ
 msgid "Playback choice {0}"
 msgstr "خيار التشغيل {0}"
 
-#: src/modules/playback/loadingStage.ts:63
+#: src/modules/playback/loadingStage.ts:69
 msgid "Playback could not be prepared."
 msgstr "تعذر تجهيز التشغيل."
 
@@ -8544,7 +8544,7 @@ msgid "Preparing external playback…"
 msgstr "جار تجهيز التشغيل الخارجي…"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:587
-#: src/modules/playback/loadingStage.ts:40
+#: src/modules/playback/loadingStage.ts:42
 msgid "Preparing…"
 msgstr "جار التحضير…"
 
@@ -10537,6 +10537,10 @@ msgstr ""
 msgid "Server address"
 msgstr "عنوان الخادم"
 
+#: src/modules/playback/loadingStage.ts:48
+msgid "Server busy, trying again…"
+msgstr ""
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:57
 msgid "Server errors for this client"
 msgstr "أخطاء الخادم لهذا العميل"
@@ -11067,7 +11071,7 @@ msgstr "شغّل الخادم في Intiface Central أولًا. أجهزة ال�
 msgid "Started"
 msgstr "بدأ"
 
-#: src/modules/playback/loadingStage.ts:42
+#: src/modules/playback/loadingStage.ts:44
 msgid "Starting conversion…"
 msgstr "جار بدء التحويل…"
 
@@ -11899,7 +11903,7 @@ msgstr "يقبل الخادم 100 صورة كحد أقصى في عملية تح�
 msgid "The server could not complete the plugin operation. Check its logs and retry."
 msgstr "تعذر على الخادم إكمال عملية الإضافة. تحقق من سجلاته وأعد المحاولة."
 
-#: src/modules/playback/loadingStage.ts:59
+#: src/modules/playback/loadingStage.ts:63
 msgid "The server didn't respond."
 msgstr "لم يستجب الخادم."
 
@@ -11907,11 +11911,15 @@ msgstr "لم يستجب الخادم."
 msgid "The server has another change. Choose which version to keep."
 msgstr "لدى الخادم تغيير آخر. اختر النسخة التي تريد الاحتفاظ بها."
 
+#: src/modules/playback/loadingStage.ts:67
+msgid "The server is busy. Try again in a moment."
+msgstr ""
+
 #: src/components/settings/AccountSyncSettings.tsx:149
 msgid "The server rejected this change. Check your account or permissions before retrying."
 msgstr "رفض الخادم هذا التغيير. راجع حسابك أو أذوناتك قبل إعادة المحاولة."
 
-#: src/modules/playback/loadingStage.ts:61
+#: src/modules/playback/loadingStage.ts:65
 msgid "The server took too long to start playback."
 msgstr "استغرق الخادم وقتا طويلا لبدء التشغيل."
 
@@ -12058,11 +12066,11 @@ msgstr "لا يمكن لهذا الجهاز تطبيق هذا التغيير ا�
 msgid "This experimental plugin is disabled by default. Face embeddings and identity decisions stay inside the selected local backend. Velvet does not upload them to a device cloud. Review retention, backup, and erasure policy before activation."
 msgstr "هذه الإضافة التجريبية معطلة افتراضيا. تبقى تضمينات الوجوه وقرارات الهوية داخل الواجهة الخلفية المحلية المحددة. لا يرفعها Velvet إلى سحابة أجهزة. راجع سياسة الاحتفاظ والنسخ الاحتياطي والمحو قبل التفعيل."
 
-#: src/modules/playback/loadingStage.ts:55
+#: src/modules/playback/loadingStage.ts:59
 msgid "This file couldn't be converted."
 msgstr "تعذر تحويل هذا الملف."
 
-#: src/modules/playback/loadingStage.ts:57
+#: src/modules/playback/loadingStage.ts:61
 msgid "This file couldn't be played."
 msgstr "تعذر تشغيل هذا الملف."
 

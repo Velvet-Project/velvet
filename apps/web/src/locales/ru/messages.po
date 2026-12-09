@@ -2180,7 +2180,7 @@ msgstr "Браузеры не могут блокировать снимки и 
 msgid "Browsing"
 msgstr "Просмотр"
 
-#: src/modules/playback/loadingStage.ts:48
+#: src/modules/playback/loadingStage.ts:52
 msgid "Buffering…"
 msgstr "Буферизация…"
 
@@ -2875,7 +2875,7 @@ msgid "Connecting..."
 msgstr "Подключение..."
 
 #: src/modules/interactive/TimedActionStopControl.tsx:26
-#: src/modules/playback/loadingStage.ts:46
+#: src/modules/playback/loadingStage.ts:50
 msgid "Connecting…"
 msgstr "Подключение…"
 
@@ -6363,7 +6363,7 @@ msgstr "энергосберегающий режим"
 msgid "Lowered for a slow network"
 msgstr ""
 
-#: src/modules/playback/loadingStage.ts:44
+#: src/modules/playback/loadingStage.ts:46
 msgid "Lowered quality for a smoother stream"
 msgstr ""
 
@@ -8373,7 +8373,7 @@ msgstr "Воспроизведение и принудительные запр�
 msgid "Playback choice {0}"
 msgstr "Выбор для воспроизведения: {0}"
 
-#: src/modules/playback/loadingStage.ts:63
+#: src/modules/playback/loadingStage.ts:69
 msgid "Playback could not be prepared."
 msgstr "Не удалось подготовить воспроизведение."
 
@@ -8544,7 +8544,7 @@ msgid "Preparing external playback…"
 msgstr "Подготовка внешнего воспроизведения…"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:587
-#: src/modules/playback/loadingStage.ts:40
+#: src/modules/playback/loadingStage.ts:42
 msgid "Preparing…"
 msgstr "Подготовка…"
 
@@ -10537,6 +10537,10 @@ msgstr ""
 msgid "Server address"
 msgstr "Адрес сервера"
 
+#: src/modules/playback/loadingStage.ts:48
+msgid "Server busy, trying again…"
+msgstr ""
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:57
 msgid "Server errors for this client"
 msgstr "Ошибки сервера для этого клиента"
@@ -11067,7 +11071,7 @@ msgstr "Сначала запустите сервер в Intiface Central. Blue
 msgid "Started"
 msgstr "Начато"
 
-#: src/modules/playback/loadingStage.ts:42
+#: src/modules/playback/loadingStage.ts:44
 msgid "Starting conversion…"
 msgstr "Запуск преобразования…"
 
@@ -11899,7 +11903,7 @@ msgstr "Сервер принимает не более 100 изображени
 msgid "The server could not complete the plugin operation. Check its logs and retry."
 msgstr "Серверу не удалось завершить операцию с плагином. Проверьте его журналы и повторите попытку."
 
-#: src/modules/playback/loadingStage.ts:59
+#: src/modules/playback/loadingStage.ts:63
 msgid "The server didn't respond."
 msgstr "Сервер не ответил."
 
@@ -11907,11 +11911,15 @@ msgstr "Сервер не ответил."
 msgid "The server has another change. Choose which version to keep."
 msgstr "На сервере есть другое изменение. Выберите, какую версию оставить."
 
+#: src/modules/playback/loadingStage.ts:67
+msgid "The server is busy. Try again in a moment."
+msgstr ""
+
 #: src/components/settings/AccountSyncSettings.tsx:149
 msgid "The server rejected this change. Check your account or permissions before retrying."
 msgstr "Сервер отклонил это изменение. Проверьте учётную запись или разрешения, прежде чем повторить попытку."
 
-#: src/modules/playback/loadingStage.ts:61
+#: src/modules/playback/loadingStage.ts:65
 msgid "The server took too long to start playback."
 msgstr "Сервер слишком долго запускал воспроизведение."
 
@@ -12058,11 +12066,11 @@ msgstr "Это устройство не может применить это с
 msgid "This experimental plugin is disabled by default. Face embeddings and identity decisions stay inside the selected local backend. Velvet does not upload them to a device cloud. Review retention, backup, and erasure policy before activation."
 msgstr "Этот экспериментальный плагин по умолчанию отключён. Векторные представления лиц и решения об идентификации остаются в выбранном локальном бэкенде. Velvet не загружает их в облако устройств. Перед активацией ознакомьтесь с политикой хранения, резервного копирования и удаления."
 
-#: src/modules/playback/loadingStage.ts:55
+#: src/modules/playback/loadingStage.ts:59
 msgid "This file couldn't be converted."
 msgstr "Не удалось преобразовать этот файл."
 
-#: src/modules/playback/loadingStage.ts:57
+#: src/modules/playback/loadingStage.ts:61
 msgid "This file couldn't be played."
 msgstr "Не удалось воспроизвести этот файл."
 

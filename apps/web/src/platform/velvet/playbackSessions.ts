@@ -6,7 +6,7 @@ import {
   type PlaybackPlan,
   type PlaybackPlanRequest,
 } from './canonicalScenesSdk';
-import { PlaybackPreparationError } from './playbackPreparation';
+import { PlaybackPreparationError, isPlaybackServerBusyError } from './playbackPreparation';
 import {
   reportDiagnosticError,
   reportPlaybackSession,
@@ -195,6 +195,8 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
     .catch(() => undefined);
   void entry.ready.catch((error: unknown) => {
     if (signal.aborted || !(error instanceof PlaybackPreparationError)) return;
+    // A busy server is retried automatically; the player reports it once its tries are spent.
+    if (isPlaybackServerBusyError(error)) return;
     reportPlaybackState({ playerState: 'failed', lastError: error.kind, epoch });
     reportDiagnosticError({ code: error.kind, source: 'player', epoch });
   });

@@ -2002,6 +2002,7 @@
   "playbackFailureReasons": [
     "conversion_failed",
     "no_response",
+    "server_busy",
     "session_failed",
     "timed_out",
     "unavailable"

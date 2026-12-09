@@ -2180,7 +2180,7 @@ msgstr "דפדפנים לא יכולים לחסום צילומי מסך או ה�
 msgid "Browsing"
 msgstr "עיון"
 
-#: src/modules/playback/loadingStage.ts:48
+#: src/modules/playback/loadingStage.ts:52
 msgid "Buffering…"
 msgstr "אוגר נתונים…"
 
@@ -2875,7 +2875,7 @@ msgid "Connecting..."
 msgstr "מקשר..."
 
 #: src/modules/interactive/TimedActionStopControl.tsx:26
-#: src/modules/playback/loadingStage.ts:46
+#: src/modules/playback/loadingStage.ts:50
 msgid "Connecting…"
 msgstr "מתחבר…"
 
@@ -6363,7 +6363,7 @@ msgstr "מצב צריכת חשמל נמוכה"
 msgid "Lowered for a slow network"
 msgstr ""
 
-#: src/modules/playback/loadingStage.ts:44
+#: src/modules/playback/loadingStage.ts:46
 msgid "Lowered quality for a smoother stream"
 msgstr ""
 
@@ -8373,7 +8373,7 @@ msgstr "הניגון והשאילתות הכפויות שומרים על העד�
 msgid "Playback choice {0}"
 msgstr "בחירת ניגון {0}"
 
-#: src/modules/playback/loadingStage.ts:63
+#: src/modules/playback/loadingStage.ts:69
 msgid "Playback could not be prepared."
 msgstr "לא ניתן היה להכין את ההשמעה."
 
@@ -8544,7 +8544,7 @@ msgid "Preparing external playback…"
 msgstr "מכין השמעה חיצונית…"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:587
-#: src/modules/playback/loadingStage.ts:40
+#: src/modules/playback/loadingStage.ts:42
 msgid "Preparing…"
 msgstr "מכין…"
 
@@ -10537,6 +10537,10 @@ msgstr ""
 msgid "Server address"
 msgstr "כתובת השרת"
 
+#: src/modules/playback/loadingStage.ts:48
+msgid "Server busy, trying again…"
+msgstr ""
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:57
 msgid "Server errors for this client"
 msgstr "שגיאות שרת עבור הלקוח הזה"
@@ -11067,7 +11071,7 @@ msgstr "הפעילו קודם את השרת ב-Intiface Central. מכשירי Bl
 msgid "Started"
 msgstr "התחיל"
 
-#: src/modules/playback/loadingStage.ts:42
+#: src/modules/playback/loadingStage.ts:44
 msgid "Starting conversion…"
 msgstr "מתחיל המרה…"
 
@@ -11899,7 +11903,7 @@ msgstr "השרת מקבל לכל היותר 100 תמונות בעריכה מרו
 msgid "The server could not complete the plugin operation. Check its logs and retry."
 msgstr "השרת לא הצליח להשלים את פעולת התוסף. בדקו את היומנים שלו ונסו שוב."
 
-#: src/modules/playback/loadingStage.ts:59
+#: src/modules/playback/loadingStage.ts:63
 msgid "The server didn't respond."
 msgstr "השרת לא הגיב."
 
@@ -11907,11 +11911,15 @@ msgstr "השרת לא הגיב."
 msgid "The server has another change. Choose which version to keep."
 msgstr "בשרת יש שינוי אחר. בחר איזו גרסה לשמור."
 
+#: src/modules/playback/loadingStage.ts:67
+msgid "The server is busy. Try again in a moment."
+msgstr ""
+
 #: src/components/settings/AccountSyncSettings.tsx:149
 msgid "The server rejected this change. Check your account or permissions before retrying."
 msgstr "השרת דחה את השינוי הזה. בדוק את החשבון או את ההרשאות שלך לפני ניסיון חוזר."
 
-#: src/modules/playback/loadingStage.ts:61
+#: src/modules/playback/loadingStage.ts:65
 msgid "The server took too long to start playback."
 msgstr "לשרת לקח יותר מדי זמן להתחיל את הניגון."
 
@@ -12058,11 +12066,11 @@ msgstr "המכשיר הזה לא יכול להחיל את השינוי השמו�
 msgid "This experimental plugin is disabled by default. Face embeddings and identity decisions stay inside the selected local backend. Velvet does not upload them to a device cloud. Review retention, backup, and erasure policy before activation."
 msgstr "תוסף ניסיוני זה מושבת כברירת מחדל. הטבעות פנים והחלטות זהות נשארות בתוך צד השרת המקומי שנבחר. Velvet אינו מעלה אותם לענן מכשירים. בדוק את מדיניות השמירה, הגיבוי והמחיקה לפני ההפעלה."
 
-#: src/modules/playback/loadingStage.ts:55
+#: src/modules/playback/loadingStage.ts:59
 msgid "This file couldn't be converted."
 msgstr "לא ניתן היה להמיר את הקובץ הזה."
 
-#: src/modules/playback/loadingStage.ts:57
+#: src/modules/playback/loadingStage.ts:61
 msgid "This file couldn't be played."
 msgstr "לא ניתן היה לנגן את הקובץ הזה."
 

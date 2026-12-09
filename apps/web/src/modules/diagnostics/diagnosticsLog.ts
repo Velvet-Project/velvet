@@ -41,7 +41,12 @@ export const DIAGNOSTIC_EVENTS = {
 } as const satisfies Record<string, { source: string; level: DiagnosticLevel }>;
 export type DiagnosticEventName = keyof typeof DIAGNOSTIC_EVENTS;
 export type PlaybackFailureReason =
-  'conversion_failed' | 'no_response' | 'session_failed' | 'timed_out' | 'unavailable';
+  | 'conversion_failed'
+  | 'no_response'
+  | 'server_busy'
+  | 'session_failed'
+  | 'timed_out'
+  | 'unavailable';
 export type MediaErrorName = 'aborted' | 'decode' | 'network' | 'src_not_supported' | 'unknown';
 export type NetworkFailureReason =
   'aborted' | 'dns' | 'offline' | 'other' | 'refused' | 'timeout' | 'tls';
@@ -115,6 +120,7 @@ const ROUTE =
 const PLAYER_CODES = new Set<string>([
   'conversion_failed',
   'no_response',
+  'server_busy',
   'session_failed',
   'timed_out',
   'unavailable',
