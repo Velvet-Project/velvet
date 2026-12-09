@@ -115,6 +115,11 @@ type DeliveryConfig struct {
 	// Remote, when set, runs playback transcodes targeted at a remote worker
 	// (or software video transcodes when remote software encoding is enabled).
 	Remote RemoteRunner
+	// AACEncoder is the AAC encoder of a local conversion's audio, as
+	// mediaexec.ResolveAACEncoder settled it at startup; anything but
+	// libfdk_aac, the zero value included, is aac. A remote worker's run
+	// always uses aac.
+	AACEncoder string
 }
 
 type CapabilityResultRecorder interface {
@@ -1523,7 +1528,13 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 				arguments = append(arguments, "-copypriorss:a", "0")
 			}
 		case transcode.ActionTranscode:
-			arguments = append(arguments, audioTranscodeArguments(plan)...)
+			// A remote worker runs this argument list on its own FFmpeg, whose
+			// encoders the server never checked: it always gets FFmpeg's own.
+			encoder := mediaexec.AACEncoderNative
+			if remote == nil {
+				encoder = service.config.AACEncoder
+			}
+			arguments = append(arguments, audioTranscodeArguments(plan, encoder)...)
 		case transcode.ActionOmit:
 			arguments = append(arguments, "-an")
 		}
@@ -2053,14 +2064,17 @@ func (reader *contextReader) Read(buffer []byte) (int, error) {
 	}
 }
 
-// audioTranscodeArguments encode a plan's converted audio as AAC. An offset
-// session's plan (see offset_audio.go) gives an explicit bitrate and
-// layout: a height layout folds into its bed with a verified matrix, any
-// other is converted with aformat.
-func audioTranscodeArguments(plan transcode.Plan) []string {
+// audioTranscodeArguments encode a plan's converted audio as AAC with
+// encoder: libfdk_aac when the operator opted in and startup found it
+// (DeliveryConfig.AACEncoder), otherwise aac. Only the -c:a value differs
+// between them; the bitrate and layout arguments are the same. An offset
+// session's plan (see offset_audio.go) gives an explicit bitrate and layout:
+// a height layout folds into its bed with a verified matrix, any other is
+// converted with aformat.
+func audioTranscodeArguments(plan transcode.Plan, encoder string) []string {
 	// One -b:a path (deliveryAudioArguments: the conversion's AAC
 	// bitrate), then the layout chain.
-	arguments := append([]string{"-c:a", "aac"}, deliveryAudioArguments(plan)...)
+	arguments := append([]string{"-c:a", mediaexec.AACEncoderOrNative(encoder)}, deliveryAudioArguments(plan)...)
 	if filter := heightFoldFilter(plan.AudioSourceLayout); filter != "" {
 		arguments = append(arguments, "-af", filter)
 	} else if plan.AudioChannelLayout != "" {

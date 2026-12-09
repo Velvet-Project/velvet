@@ -141,6 +141,13 @@ func TestDeliveryMapsThePickedAudioStream(t *testing.T) {
 // recordedRemoteArguments are the arguments a remote software run of plan gets.
 func recordedRemoteArguments(t *testing.T, plan transcode.Plan) []string {
 	t.Helper()
+	return recordedRemoteArgumentsWith(t, plan, DeliveryConfig{})
+}
+
+// recordedRemoteArgumentsWith are the arguments a remote software run of plan
+// gets from a delivery service with config (its Remote is replaced).
+func recordedRemoteArgumentsWith(t *testing.T, plan transcode.Plan, config DeliveryConfig) []string {
+	t.Helper()
 	planJSON, err := json.Marshal(plan)
 	if err != nil {
 		t.Fatal(err)
@@ -155,7 +162,8 @@ func recordedRemoteArguments(t *testing.T, plan transcode.Plan) []string {
 			return nil, context.Canceled
 		},
 	}
-	service := DeliveryService{config: DeliveryConfig{Remote: runner}}
+	config.Remote = runner
+	service := DeliveryService{config: config}
 	root := t.TempDir()
 	defer forgetStage(root)
 	err = service.invokeFFmpegExecutor(ctx, "source.mp4", root, session, "software", decodeSite(0), nil)

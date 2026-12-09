@@ -20,11 +20,13 @@ package mediaexec
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/url"
 	"os/exec"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const BackgroundThreadCap = 4
@@ -216,4 +218,70 @@ func RemoteFFmpeg(ctx context.Context, path, sourceURL string, arguments ...stri
 		return nil, err
 	}
 	return exec.CommandContext(ctx, path, resolved...), nil
+}
+
+const (
+	// AACEncoderNative is FFmpeg's own AAC encoder: the default, and the one
+	// in the published image.
+	AACEncoderNative = "aac"
+	// AACEncoderFDK is Fraunhofer's encoder. Only an operator's own FFmpeg
+	// build can offer it (VELVET_AAC_ENCODER=libfdk_aac); the published image
+	// never does.
+	AACEncoderFDK = "libfdk_aac"
+)
+
+// AACEncoders are the values VELVET_AAC_ENCODER accepts.
+var AACEncoders = []string{AACEncoderNative, AACEncoderFDK}
+
+// aacEncoderProbeTimeout bounds the startup check of an opted-in encoder.
+const aacEncoderProbeTimeout = 10 * time.Second
+
+// AACEncoderOrNative is encoder when it is libfdk_aac, otherwise FFmpeg's
+// own: a zero value, or anything unknown, encodes with aac.
+func AACEncoderOrNative(encoder string) string {
+	if encoder == AACEncoderFDK {
+		return AACEncoderFDK
+	}
+	return AACEncoderNative
+}
+
+// ResolveAACEncoder is the AAC encoder local commands use for the life of the
+// process. requested is the operator's VELVET_AAC_ENCODER. Anything but
+// libfdk_aac is aac and runs nothing. libfdk_aac is kept only when the FFmpeg
+// at ffmpegPath lists it in -encoders; otherwise logger gets one warning and
+// the result is aac, so playback never fails over the setting.
+func ResolveAACEncoder(ctx context.Context, logger *slog.Logger, ffmpegPath, requested string) string {
+	if AACEncoderOrNative(requested) != AACEncoderFDK {
+		return AACEncoderNative
+	}
+	if logger == nil {
+		logger = slog.Default()
+	}
+	probe, cancel := context.WithTimeout(ctx, aacEncoderProbeTimeout)
+	defer cancel()
+	var reason string
+	if strings.TrimSpace(ffmpegPath) == "" {
+		reason = "no FFmpeg is configured"
+	} else if output, err := FFmpeg(probe, ffmpegPath, "-hide_banner", "-encoders").Output(); err != nil {
+		reason = "FFmpeg could not list its encoders: " + err.Error()
+	} else if !listsEncoder(string(output), AACEncoderFDK) {
+		reason = "this FFmpeg does not list libfdk_aac"
+	} else {
+		logger.Info("AAC audio uses libfdk_aac, as VELVET_AAC_ENCODER asks", "ffmpeg", ffmpegPath)
+		return AACEncoderFDK
+	}
+	logger.Warn("VELVET_AAC_ENCODER=libfdk_aac is ignored: "+reason+"; AAC audio uses FFmpeg's aac encoder",
+		"ffmpeg", ffmpegPath)
+	return AACEncoderNative
+}
+
+// listsEncoder reports whether an ffmpeg -encoders listing names encoder in
+// its second column (" A....D libfdk_aac  Fraunhofer FDK AAC").
+func listsEncoder(listing, encoder string) bool {
+	for line := range strings.Lines(listing) {
+		if fields := strings.Fields(line); len(fields) >= 2 && fields[1] == encoder {
+			return true
+		}
+	}
+	return false
 }

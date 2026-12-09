@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/extensionbroker"
 	"github.com/Velvet-Project/velvet-server/internal/gatewaypeer"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
+	"github.com/Velvet-Project/velvet-server/internal/mediaexec"
 	"github.com/Velvet-Project/velvet-server/internal/personalizationpin"
 	"github.com/Velvet-Project/velvet-server/internal/pluginsources"
 	"github.com/Velvet-Project/velvet-server/internal/remotetranscodeconfig"
@@ -140,6 +142,7 @@ type Config struct {
 	FFprobeConcurrency          int
 	FFprobeTimeout              time.Duration
 	FFmpegPath                  string
+	AACEncoder                  string // VELVET_AAC_ENCODER: aac (also the zero value) or libfdk_aac; see mediaexec.ResolveAACEncoder
 	GeneratedAssetRoot          string
 	AssetStorage                assetstore.Config
 	RuntimeRoot                 string
@@ -528,6 +531,7 @@ func Load() (Config, error) {
 		FFprobeConcurrency: ffprobeConcurrency,
 		FFprobeTimeout:     ffprobeTimeout,
 		FFmpegPath:         stringFromEnv("VELVET_FFMPEG_PATH", defaultFFmpegPath),
+		AACEncoder:         strings.ToLower(stringFromEnv("VELVET_AAC_ENCODER", mediaexec.AACEncoderNative)),
 		GeneratedAssetRoot: generatedAssetRoot,
 		AssetStorage: assetstore.Config{Backend: stringFromEnv("VELVET_ASSET_STORAGE", "local"),
 			Bucket: stringFromEnv("VELVET_S3_BUCKET", ""), Region: stringFromEnv("VELVET_S3_REGION", ""),
@@ -687,6 +691,9 @@ func (config Config) Validate() error {
 		if config.FFprobeTimeout <= 0 {
 			return fmt.Errorf("VELVET_FFPROBE_TIMEOUT must be greater than zero")
 		}
+	}
+	if config.AACEncoder != "" && !slices.Contains(mediaexec.AACEncoders, config.AACEncoder) {
+		return fmt.Errorf("VELVET_AAC_ENCODER must be one of %s", strings.Join(mediaexec.AACEncoders, ", "))
 	}
 	generatedAssetsConfigured := strings.TrimSpace(config.FFmpegPath) != "" ||
 		strings.TrimSpace(config.GeneratedAssetRoot) != "" || config.GeneratedAssetTimeout != 0

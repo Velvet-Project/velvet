@@ -50,6 +50,29 @@ func offsetAudioPlan(t *testing.T, layout string, channels int) (transcode.Plan,
 		AudioChannelLayout: policy.Layout, AudioSourceLayout: policy.SourceLayout}, policy
 }
 
+// TestOffsetAudioArgumentsMatchForEitherAACEncoder: an operator who opts in
+// to libfdk_aac gets the same bitrate and layout chain (aformat, or the
+// verified height fold) as aac; only the -c:a value differs, and anything
+// but libfdk_aac is aac.
+func TestOffsetAudioArgumentsMatchForEitherAACEncoder(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		layout   string
+		channels int
+	}{{"stereo", 2}, {"5.1", 6}, {"7.1", 8}, {"8c", 8}, {"5.1.2", 8}, {"7.1.4", 12}} {
+		plan, _ := offsetAudioPlan(t, test.layout, test.channels)
+		native := audioTranscodeArguments(plan, "aac")
+		fdk := audioTranscodeArguments(plan, "libfdk_aac")
+		if len(native) < 4 || native[1] != "aac" || fdk[1] != "libfdk_aac" ||
+			strings.Join(native[2:], " ") != strings.Join(fdk[2:], " ") || native[2] != "-b:a" {
+			t.Fatalf("%s: aac %q and libfdk_aac %q differ beyond the encoder", test.layout, native, fdk)
+		}
+		if unknown := audioTranscodeArguments(plan, "aac_at"); strings.Join(unknown, " ") != strings.Join(native, " ") {
+			t.Fatalf("%s: unknown encoder gives %q, want the aac arguments", test.layout, unknown)
+		}
+	}
+}
+
 // heightGainDB is the level of a height folded into its bed channel.
 var heightGainDB = 20 * math.Log10(0.7071)
 
@@ -117,7 +140,7 @@ func TestOffsetAudioCarriesEveryChannel(t *testing.T) {
 					frequency = 60
 				}
 				levels, _ := encodedLevels(t, ffmpeg, measuring, test.layout, frequency,
-					fmt.Sprintf("c%d=4*c0", index), audioTranscodeArguments(plan), len(test.output))
+					fmt.Sprintf("c%d=4*c0", index), audioTranscodeArguments(plan, "aac"), len(test.output))
 				want, wantDB := channel, 0.0
 				if renamed, ok := test.mapping[channel]; ok {
 					want = renamed
@@ -162,7 +185,7 @@ func TestOffsetHeightFoldKeepsUnityAndNeverClips(t *testing.T) {
 		{"bed-only FL", 1000, "c0=4*c0", 0, 0.5},
 	} {
 		levels, _ := encodedLevels(t, ffmpeg, measuring, "7.1.4", test.frequency, test.pan,
-			audioTranscodeArguments(plan), len(output))
+			audioTranscodeArguments(plan, "aac"), len(output))
 		if got := 20 * math.Log10(levels[test.channel]/(test.amplitude/math.Sqrt2)); math.Abs(got) > 0.5 {
 			t.Fatalf("%s: %s at %.2f dB; want unity within 0.5 dB (levels %v)", test.name, output[test.channel],
 				got, levels)
@@ -172,7 +195,7 @@ func TestOffsetHeightFoldKeepsUnityAndNeverClips(t *testing.T) {
 	// come out under full scale and still a sine (crest factor near sqrt 2),
 	// not a sine clipped flat at full scale (crest factor near 1.16).
 	levels, peaks := encodedLevels(t, ffmpeg, measuring, "7.1.4", 1000, "c0=8*c0|c8=8*c0",
-		audioTranscodeArguments(plan), len(output))
+		audioTranscodeArguments(plan, "aac"), len(output))
 	if peaks[0] > 1.0 {
 		t.Fatalf("full-scale FL plus TFL peaks at %.4f; want at most 1.0", peaks[0])
 	}

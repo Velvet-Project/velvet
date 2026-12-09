@@ -861,6 +861,26 @@ is verified: CI and the release workflow run the Stash parity goldens inside the
 amd64 and arm64, and no image is published unless they pass. Velvet reports any other build as
 `unverified`; its pHashes may not match Stash's.
 
+### Choosing libfdk_aac on your own FFmpeg
+
+Playback and cached renditions encode converted audio with FFmpeg's own `aac` encoder. An operator
+who runs their own FFmpeg build (above) that includes Fraunhofer's `libfdk_aac` may opt in to it:
+
+```sh
+VELVET_AAC_ENCODER=libfdk_aac
+```
+
+`VELVET_AAC_ENCODER` accepts `aac` (the default) or `libfdk_aac`. Velvet never switches encoder on its
+own just because a build lists `libfdk_aac`. With the opt-in set, the server checks once at start that
+`VELVET_FFMPEG_PATH` lists `libfdk_aac` in `ffmpeg -encoders`. If it does not, or the check fails, the
+server logs one warning and keeps using `aac`, and playback carries on. The bitrate and channel layout
+are the same with either encoder. Remote transcode workers always encode with `aac`, whatever this
+setting says.
+
+`libfdk_aac` is nonfree and cannot be redistributed with Velvet's GPL FFmpeg. Velvet's published
+images and release artifacts never include it, and this setting does not add it. If you enable it, you
+supply the FFmpeg build and are responsible for complying with `libfdk_aac`'s license terms.
+
 ### Release evidence and diagnostics
 
 The official image exposes its OCI version, revision, build time, source, and license labels. It

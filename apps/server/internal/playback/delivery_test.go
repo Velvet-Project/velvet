@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -460,6 +461,59 @@ func TestPlaybackHardwareExecutorBindsSelectedNVIDIADevice(t *testing.T) {
 	if err != nil || !strings.Contains(string(arguments), "-hwaccel_device 2") ||
 		!strings.Contains(string(arguments), "-c:v h264_nvenc -gpu 2") {
 		t.Fatalf("selected NVIDIA device was not bound for decode and encode: %q, %v", arguments, err)
+	}
+}
+
+// TestPlaybackAACEncoderIsAACUnlessOptedIn: a local conversion encodes with
+// aac by default, even on an FFmpeg that lists libfdk_aac, and with
+// libfdk_aac only when DeliveryConfig.AACEncoder (the startup-resolved
+// VELVET_AAC_ENCODER) says so. The bitrate argument is the same either way.
+func TestPlaybackAACEncoderIsAACUnlessOptedIn(t *testing.T) {
+	streamPlan, err := json.Marshal(transcode.Plan{Intent: transcode.IntentTranscode, ExpectedAudioBitrate: 192_000,
+		Video:    transcode.Stream{Action: transcode.ActionCopy, SourceCodec: "h264", OutputCodec: "h264"},
+		Audio:    transcode.Stream{Action: transcode.ActionTranscode, SourceCodec: "dts", OutputCodec: "aac"},
+		Subtitle: transcode.Stream{Action: transcode.ActionOmit}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct{ configured, want string }{
+		{"", "aac"}, {"aac", "aac"}, {"libfdk_aac", "libfdk_aac"},
+	} {
+		capturePath := filepath.Join(t.TempDir(), "arguments.txt")
+		ffmpegPath := filepath.Join(t.TempDir(), "ffmpeg")
+		// The binary lists libfdk_aac: listing it never selects it.
+		script := "#!/bin/sh\ncase \"$*\" in\n*-encoders*) printf '%s\\n' ' A....D libfdk_aac AAC' ;;\n" +
+			"*) printf '%s\\n' \"$*\" > " + shellQuote(capturePath) + " ;;\nesac\n"
+		if err := os.WriteFile(ffmpegPath, []byte(script), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		service := &DeliveryService{config: DeliveryConfig{FFmpegPath: ffmpegPath, AACEncoder: test.configured}}
+		if err := service.invokeFFmpegExecutor(context.Background(), "input.mkv", t.TempDir(), storage.PlaybackSession{
+			Intent: "transcode", StreamPlanJSON: string(streamPlan)}, "software", decodeOnDevice); err != nil {
+			t.Fatal(err)
+		}
+		arguments, err := os.ReadFile(capturePath)
+		if want := "-c:v copy -c:a " + test.want + " -b:a 192000 "; err != nil || !strings.Contains(string(arguments), want) {
+			t.Fatalf("AACEncoder %q: want %q in %q, %v", test.configured, want, arguments, err)
+		}
+	}
+}
+
+// TestRemotePlaybackAlwaysEncodesAAC: a remote worker's FFmpeg was never
+// checked for libfdk_aac, so its run gets aac even when the server opted in.
+func TestRemotePlaybackAlwaysEncodesAAC(t *testing.T) {
+	t.Parallel()
+	arguments := recordedRemoteArgumentsWith(t, transcode.Plan{Intent: transcode.IntentTranscode,
+		Video:       transcode.Stream{Action: transcode.ActionTranscode, SourceCodec: "hevc", OutputCodec: "h264"},
+		Audio:       transcode.Stream{Action: transcode.ActionTranscode, SourceCodec: "dts", OutputCodec: "aac"},
+		Subtitle:    transcode.Stream{Action: transcode.ActionOmit},
+		SourceWidth: 1920, SourceHeight: 1080, ExpectedWidth: 1280, ExpectedHeight: 720, ExpectedBitrate: 4_000_000,
+		ExpectedDurationMS: 6000,
+	}, DeliveryConfig{AACEncoder: "libfdk_aac"})
+	position := slices.Index(arguments, "-c:a")
+	if position < 0 || position+1 >= len(arguments) || arguments[position+1] != "aac" ||
+		slices.Contains(arguments, "libfdk_aac") {
+		t.Fatalf("remote audio encoder in %q, want aac", arguments)
 	}
 }
 

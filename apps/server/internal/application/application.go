@@ -38,6 +38,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/inspector"
 	"github.com/Velvet-Project/velvet-server/internal/jobs"
 	"github.com/Velvet-Project/velvet-server/internal/localmetadata"
+	"github.com/Velvet-Project/velvet-server/internal/mediaexec"
 	"github.com/Velvet-Project/velvet-server/internal/mediaruntime"
 	"github.com/Velvet-Project/velvet-server/internal/metadata"
 	"github.com/Velvet-Project/velvet-server/internal/offlineauthorization"
@@ -397,6 +398,13 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	var hevcHDRClass func(executor, selector string, operation hwgraph.Operation) hwgraph.HEVCClass
 	// transcodeProven reports each device's passed playback transcode probe, for Auto transcode limits.
 	var transcodeProven func(executor, selector string) bool
+	// The AAC encoder of local conversions: aac, unless the operator opted in
+	// to libfdk_aac (VELVET_AAC_ENCODER) and their FFmpeg lists it. Checked
+	// once here; a missing encoder logs one warning and keeps aac.
+	aacEncoder := mediaexec.AACEncoderNative
+	if configuration.FFmpegPath != "" {
+		aacEncoder = mediaexec.ResolveAACEncoder(ctx, slog.Default(), configuration.FFmpegPath, configuration.AACEncoder)
+	}
 	if configuration.FFmpegPath != "" && configuration.GeneratedAssetRoot != "" && configuration.GeneratedAssetTimeout > 0 {
 		generatedAssetService := generatedassets.New(database, generatedassets.Config{FFmpegPath: configuration.FFmpegPath,
 			BackgroundBudget: generatedassets.NewBackgroundBudget(control.BackgroundCPUPercent),
@@ -411,7 +419,8 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 			FingerprintNormalPriority:  configuration.FingerprintNormalPriority,
 			HardwareStall:              hardwareStall,
 			HardwareDevices:            configuration.HardwareDevices,
-			BackgroundDevice:           configuration.BackgroundHardwareDevice})
+			BackgroundDevice:           configuration.BackgroundHardwareDevice,
+			AACEncoder:                 aacEncoder})
 		jobService.SetGeneratedAssetRunner(generatedAssetService)
 		// Prove every graph on every device once, in the background, so the
 		// first job and the first playback find their probe results.
@@ -557,6 +566,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 				SoftwareThreads:     configuration.PlaybackSoftwareThreads,
 				Streaming:           streaming,
 				VOD:                 configuration.PlaybackVOD,
+				AACEncoder:          aacEncoder,
 			})
 			if err != nil {
 				return nil, fmt.Errorf("initialize playback delivery: %w", err)

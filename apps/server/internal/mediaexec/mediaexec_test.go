@@ -1,7 +1,9 @@
 package mediaexec_test
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -315,6 +317,77 @@ func TestRemoteFFmpegDecodesLoopbackSourceAndBlocksNestedHLS(t *testing.T) {
 	}
 	if got := connections.Load(); got != 0 {
 		t.Fatalf("RemoteFFmpeg made %d connections to the nested HLS segment URL, want 0", got)
+	}
+}
+
+// fakeEncoderFFmpeg is an ffmpeg that lists one audio encoder and records
+// each run in a counter file.
+func fakeEncoderFFmpeg(t *testing.T, encoder string) (path, runs string) {
+	t.Helper()
+	directory := t.TempDir()
+	path, runs = filepath.Join(directory, "ffmpeg"), filepath.Join(directory, "runs")
+	script := "#!/bin/sh\necho run >> '" + runs + "'\nprintf '%s\\n' ' A....D " + encoder + "  AAC (Advanced Audio Coding)'\n"
+	if err := os.WriteFile(path, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return path, runs
+}
+
+func TestResolveAACEncoderDefaultsToFFmpegsOwnWithoutRunningFFmpeg(t *testing.T) {
+	ffmpeg, runs := fakeEncoderFFmpeg(t, mediaexec.AACEncoderFDK)
+	var log bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&log, nil))
+	for _, requested := range []string{"", "aac", "AAC", "fdk"} {
+		if got := mediaexec.ResolveAACEncoder(context.Background(), logger, ffmpeg, requested); got != mediaexec.AACEncoderNative {
+			t.Fatalf("requested %q: encoder %q, want aac even though the binary lists libfdk_aac", requested, got)
+		}
+	}
+	if _, err := os.Stat(runs); !os.IsNotExist(err) {
+		t.Fatalf("the default ran FFmpeg (%v)", err)
+	}
+	if log.Len() != 0 {
+		t.Fatalf("the default logged %q", log.String())
+	}
+}
+
+func TestResolveAACEncoderKeepsAnOptedInEncoderTheBinaryLists(t *testing.T) {
+	ffmpeg, _ := fakeEncoderFFmpeg(t, mediaexec.AACEncoderFDK)
+	var log bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&log, nil))
+	if got := mediaexec.ResolveAACEncoder(context.Background(), logger, ffmpeg, "libfdk_aac"); got != mediaexec.AACEncoderFDK {
+		t.Fatalf("encoder %q, want libfdk_aac", got)
+	}
+	if strings.Contains(log.String(), "level=WARN") {
+		t.Fatalf("a listed encoder warned: %q", log.String())
+	}
+}
+
+func TestResolveAACEncoderFallsBackAndWarnsOnceWhenTheEncoderIsMissing(t *testing.T) {
+	// A listing that merely mentions the name in another column does not count.
+	listsOnlyNative, _ := fakeEncoderFFmpeg(t, "aac")
+	broken := filepath.Join(t.TempDir(), "ffmpeg")
+	if err := os.WriteFile(broken, []byte("#!/bin/sh\nexit 1\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for name, ffmpeg := range map[string]string{"native only": listsOnlyNative, "failing": broken,
+		"missing": filepath.Join(t.TempDir(), "absent"), "unset": " "} {
+		var log bytes.Buffer
+		logger := slog.New(slog.NewTextHandler(&log, nil))
+		if got := mediaexec.ResolveAACEncoder(context.Background(), logger, ffmpeg, "libfdk_aac"); got != mediaexec.AACEncoderNative {
+			t.Fatalf("%s: encoder %q, want the aac fallback", name, got)
+		}
+		if warnings := strings.Count(log.String(), "level=WARN"); warnings != 1 ||
+			!strings.Contains(log.String(), "VELVET_AAC_ENCODER=libfdk_aac is ignored") {
+			t.Fatalf("%s: want one clear warning, logged %q", name, log.String())
+		}
+	}
+}
+
+func TestAACEncoderOrNativeOnlyPassesLibFDKAAC(t *testing.T) {
+	for encoder, want := range map[string]string{"": "aac", "aac": "aac", "libfdk_aac": "libfdk_aac", "aac_at": "aac"} {
+		if got := mediaexec.AACEncoderOrNative(encoder); got != want {
+			t.Fatalf("AACEncoderOrNative(%q) = %q, want %q", encoder, got, want)
+		}
 	}
 }
 

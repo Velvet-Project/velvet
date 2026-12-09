@@ -90,6 +90,10 @@ type Config struct {
 	HardwareVerification bool
 	// SkipMain10Probe runs no Main10 HDR probes (remote workers, whose Main10 proof no server reads yet).
 	SkipMain10Probe bool
+	// AACEncoder encodes a transcoded rendition's converted audio, as
+	// mediaexec.ResolveAACEncoder settled it at startup; anything but
+	// libfdk_aac, the zero value included, is aac.
+	AACEncoder string
 }
 type Service struct {
 	repository Repository
@@ -122,8 +126,10 @@ type GenerateThumbnailParams struct {
 	Bitrate                                int64
 	ProbeDurationMS                        int64
 	StreamPlan                             transcode.Plan
-	Presentation                           transcode.Presentation
-	Derived2D                              bool
+	// aacEncoder encodes a rendition's converted audio (Config.AACEncoder).
+	aacEncoder   string
+	Presentation transcode.Presentation
+	Derived2D    bool
 	// Stereo is a stereo preview's crop plan.
 	Stereo *stereopreview.Layout
 	// Eye is the stereo half a seek video keeps (storage.SeekVideoEye).
@@ -636,6 +642,7 @@ func (service *Service) Run(ctx context.Context, assetID, jobID string) (storage
 			Columns: params.Columns, Rows: params.Rows, SpriteAssetID: params.SpriteAssetID,
 			SegmentMS: params.SegmentMS, SegmentStarts: params.SegmentStarts, WindowedPreview: params.PreviewWindow != ""}
 		generationParams.Bitrate, generationParams.StreamPlan = params.Bitrate, params.StreamPlan
+		generationParams.aacEncoder = service.config.AACEncoder
 		generationParams.Presentation, generationParams.Derived2D = params.Presentation, params.Derived2D
 		generationParams.Stereo = params.Stereo
 		generationParams.Eye = params.Eye
@@ -1779,7 +1786,7 @@ func (generator ffmpegGenerator) generateTranscodedRendition(ctx context.Context
 	case transcode.ActionCopy:
 		arguments = append(arguments, "-c:a", "copy")
 	case transcode.ActionTranscode:
-		arguments = append(arguments, "-c:a", "aac")
+		arguments = append(arguments, "-c:a", mediaexec.AACEncoderOrNative(params.aacEncoder))
 	case transcode.ActionOmit:
 		arguments = append(arguments, "-an")
 	}
