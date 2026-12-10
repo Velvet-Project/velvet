@@ -1,5 +1,40 @@
 # Release checks
 
+## Preparing 1.0.0
+
+The first stable release starts with a new Velvet installation. Test both a new library built
+by scanning media and a new library populated by [importing from Stash](../../apps/server/docs/stash-import.md).
+Neither starts from an older Velvet database or requires a pre-existing Velvet backup.
+Current beta versions and API baselines are staging toward 1.0.0; do not label an unreleased
+image or contract as stable.
+
+Use a disposable deployment and synthetic or rights-cleared media for these checks. Record
+what was actually exercised and any unverified behavior. Build/test results, transport checks
+and browser playback are different evidence; keep their results distinct.
+
+## Playback and file changes
+
+In the disposable deployment, check these flows in the browser:
+
+- Start a video, seek forward and backward, pause, close it and reopen it. Check that video,
+  audio and saved position behave as expected.
+- Repeat with a file that needs conversion and with a second viewer of the same file. Closing
+  one viewer must not strand the other or leave a new viewer waiting indefinitely.
+- Check cancellation and recovery when a session ends during preparation. Record the visible
+  error or retry outcome and whether the server releases the abandoned work.
+- Replace a fixture video as a media manager such as Whisparr would: finish the replacement,
+  then notify Velvet through the configured library-change webhook or rescan the location.
+  Check which scene the replacement belongs to, that its metadata and history remain attached
+  to the intended scene, and that new playback uses the replacement bytes. A renamed upgrade
+  may need a shared provider identity or an explicit association; different video bytes do not
+  have the same fingerprint. Do not assume path or filename similarity proves scene identity.
+- On disposable storage only, check an unavailable source and insufficient temporary space.
+  The result should be a bounded failure or retry, with a useful administrator-visible reason.
+
+A Whisparr upgrade is an ordinary library change. The purpose of the replacement check is to
+verify scene association and stale-session/cache handling, not to prevent the upgrade. Velvet's
+standard read-only media mount permits another application to replace files on the host.
+
 ## Production (read-only)
 
 Run `node deploy/compose/smoke.mjs` with `SMOKE_BASE_URL`, `SMOKE_SCENE_ID`, and optionally
@@ -35,6 +70,11 @@ Failed fixture runs are safely disposable; no automatic restoration of productio
 
 ## Proof and rollout
 
-Record commit, schema version, tests, image tags and checks run. Take and verify a catalog backup
-before a schema upgrade. Older servers reject the newer schema: rollback requires a compatible build
-or an explicitly approved backup restore, never an in-place blind downgrade.
+Record commit, schema version, tests, image tags and checks run. After a fresh install or Stash
+import, create the first Velvet backup and verify it can be restored into a separate empty
+installation. This establishes recovery for data created in Velvet; it is not migration from
+a previous Velvet release.
+
+For later updates to an installation already in use, take and verify a catalog backup before a
+schema upgrade. Older servers reject the newer schema: rollback requires a compatible build or
+an explicitly approved backup restore, never an in-place blind downgrade.

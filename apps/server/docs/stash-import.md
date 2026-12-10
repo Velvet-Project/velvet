@@ -1,7 +1,38 @@
-# Offline Stash import
+# Import from Stash
 
-Velvet imports the JSON export produced by Stash `v0.31.1`. The importer never opens a Stash
-database, calls a Stash endpoint, or writes to the source deployment.
+Start with a new Velvet installation and bring your collection over from Stash. You do not need
+a Velvet backup. Velvet can connect to Stash `v0.31.1` or read its JSON export ZIP. Neither method
+changes your Stash installation or moves, copies, or deletes your media files.
+
+## Connect to Stash
+
+1. Install Velvet and add the locations that contain your existing media, following the
+   [install guide](../../../docs/install.md). Velvet must be able to read those files.
+2. Sign in as an administrator. Open **Administration → Advanced → Migrate from Stash**.
+3. Choose **Connect to Stash**. Enter the Stash address and the API key from Stash's own
+   settings, then press **Test connection**. A StashDB or ThePornDB key will not work here.
+   The address must be reachable from Velvet Server, which may see a different address from
+   your browser. Velvet adds `/graphql` automatically.
+4. Under **Media folders**, match each Stash folder to the Velvet location containing those
+   same files. The folder names may differ between the two applications. Use a relative
+   prefix when the files are inside a subfolder of the Velvet location.
+5. Preview the import. Review the changes, missing references, ambiguous matches and items
+   that cannot be imported before applying it.
+6. Apply the reviewed preview. If you change the connection or folder mappings, make a new
+   preview first.
+
+The connection imports scenes, performers, studios, tags, groups and their media-file links.
+It keeps existing provider IDs. Velvet checks imported scenes missing a ThePornDB or TMDB ID
+when that provider is configured. Keep Stash available until you have checked the result in
+Velvet, including opening and playing a few imported scenes.
+
+After import, [create a Velvet backup](../../../docs/install.md#backups-and-restore) to protect
+the library you have set up. A Stash export and a Velvet backup serve different purposes.
+
+## Use an export ZIP
+
+Choose **Upload export ZIP** in the same panel when you need the offline import path. This
+method reads Stash's JSON export; it never opens a Stash database or calls a Stash endpoint.
 
 The ZIP must keep Stash's standard `scenes/`, `performers/`, `studios/`, `tags/`, `movies/`,
 `files/`, `images/`, and `galleries/` layout. It must also contain `velvet-manifest.json`:

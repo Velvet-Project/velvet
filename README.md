@@ -9,80 +9,46 @@
 
 <p align="center">
   <a href="docs/install.md">Install</a> ·
-  <a href="#what-you-get">Features</a> ·
+  <a href="#make-yourself-at-home">Features</a> ·
   <a href="#help-and-feedback">Help</a> ·
   <a href="LICENSING.md">License</a>
 </p>
 
 ---
 
-Velvet is a personal media app for your own video library. Run it on your server, point it at
-your folders, and it turns a pile of files into a library you actually want to browse: artwork,
-details, search that finds things, and playback in any modern browser.
+Velvet brings your video library together. Browse your collection with artwork and details,
+find something to watch, and pick up where you left off.
 
 There's no Velvet account and no Velvet cloud. Your library stays on your disks, and the standard
 install mounts it read-only.
 
-**Status: early pre-release (`v0.2.0-beta.1`).** Expect rough edges, and upgrades that sometimes need a
-manual step. Testers are very welcome: see [Help and feedback](#help-and-feedback).
+**Velvet is in beta as we prepare for 1.0.0.** Expect rough edges. Find the latest download and
+changes on the [releases page](https://github.com/Velvet-Project/velvet/releases).
 
 > **Built with AI tools.** We use them on purpose, and so can you. A maintainer approves every
 > change; you're responsible for every line you submit. We may decline any pull request. See
 > [AI tools](CONTRIBUTING.md#ai-tools).
 
-## What you get
+## Make yourself at home
 
-- **It knows your files.** Each video gets a fingerprint (pHash and OSHash, matching Stash's
-  values; MD5 optional), so renaming or moving a file doesn't lose its details.
-- **It does the homework.** Metadata plugins fill in titles, people, studios and tags from the
-  providers you choose, using your own API keys.
-- **It finds things.** Browse and search scenes, performers, studios, tags and galleries. Save
-  searches, build playlists, pick favorites, get recommendations, and pick up where you left off.
-- **It plays almost anything.** Video the device can handle plays without re-encoding. When it
-  can't, Velvet converts on the fly, picks the best version you have, and steps down gracefully on
-  a slow network.
-- **It can put your GPU to work, carefully.** Optional hardware acceleration (NVIDIA, AMD, Intel,
-  ARM or Apple), used only after Velvet has proved it works, with the CPU as the fallback.
-- **It keeps the door locked.** People sign in through your own identity provider, as
-  administrators or viewers. Velvet stores no passwords.
-- **It plays well with others.** Import from Stash, add providers with plugins, and, if you turn
-  it on, serve VR headsets through DeoVR.
-- **It packs its own bags.** One command makes an encrypted backup of your database, catalog and
-  plugins. See [backups](docs/install.md#backups-and-restore) for what to copy alongside it.
+- Browse videos, people, studios, tags and galleries in one place.
+- Fill in missing artwork and details with the providers you choose.
+- Save searches, build playlists, mark favorites and continue watching across devices.
+- Play in your browser, with video conversion when your device needs it.
+- Bring your existing collection over from Stash without changing its files or installation.
+- Add plugins and optional VR playback as you need them.
 
-## How it fits together
+## Get started
 
-The standard install runs four containers with Docker Compose. Docker downloads ready-built images
-for amd64 and arm64, so there's nothing to compile.
+Velvet runs on your own Linux server with Docker. You also need a sign-in provider and an HTTPS
+address; the [install guide](docs/install.md) walks through the setup.
 
-| Container | What it does |
-| --- | --- |
-| `velvet-server` | The core: scans your media, keeps the catalog, fetches details and plays video. |
-| `velvet-web` | The web app people open in a browser. It handles sign-in and is the only part your reverse proxy talks to. |
-| `postgres` | PostgreSQL, which holds the catalog. |
-| `valkey` | Valkey, a fast memory store for caches and sign-in sessions. |
+1. [Install Velvet](docs/install.md) and sign in.
+2. Add the folders that hold your videos.
+3. Scan your collection, or [bring it over from Stash](apps/server/docs/stash-import.md).
 
-A short-lived `data-init` container prepares the data folders on first start and exits. Only the
-web app is reachable from outside; the rest stay on a private network.
-
-## Quick start
-
-You need a Linux server with Docker Compose, a folder of media, an OIDC sign-in provider (the install
-guide covers six), and a reverse proxy with HTTPS.
-
-```sh
-git clone https://github.com/Velvet-Project/velvet.git
-cd velvet
-scripts/generate-secrets.sh    # creates deploy/compose/.env with fresh secrets
-# edit deploy/compose/.env: media and data paths, public URL, sign-in, proxy
-# (and create the sign-in client in your OIDC provider: install guide steps 3-5)
-cd deploy/compose
-./preflight.sh && docker compose pull && docker compose up -d --wait
-```
-
-Then open your address, sign in as an administrator, add a media folder and press **Scan**.
-
-The [install guide](docs/install.md) walks through every step, plus GPUs, upgrades and backups.
+You start with a new Velvet library. No previous Velvet installation or backup is needed.
+Once your library is set up, you can [back it up](docs/install.md#backups-and-restore).
 
 ## Help and feedback
 
@@ -102,18 +68,10 @@ is `CC-BY-4.0`, and bundled third-party parts, such as FFmpeg, keep their own li
 
 ## For developers
 
-| Path | What it holds |
-| --- | --- |
-| [`apps/server`](apps/server) | Velvet Server, in Go: catalog, scanning, metadata, playback, plugins and the API. |
-| [`apps/web`](apps/web) | The web app and its Node gateway. |
-| [`deploy/compose`](deploy/compose/README.md) | The Docker Compose install, its preflight check and smoke test. |
-| [`docs`](docs) | The install guide, plus CI, operations and performance notes. |
-| [`scripts`](scripts) | Repository checks, the secrets helper and dependency tooling. |
-
-The native apps, the first-party plugins and the server image's media and runtime base
-([velvet-base](https://github.com/Velvet-Project/velvet-base): FFmpeg and the GPU runtimes, pinned
-by digest in `apps/server/Dockerfile`) live in their own repositories.
-[CONTRIBUTING.md](CONTRIBUTING.md) explains how to build and test.
+This repository holds [Velvet Server](apps/server), the [web app](apps/web) and the
+[Docker setup](deploy/compose/README.md). Native apps, first-party plugins and the
+[media runtime](https://github.com/Velvet-Project/velvet-base) have their own repositories.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for building and testing.
 
 ---
 

@@ -3,6 +3,10 @@
 A step-by-step first install with Docker Compose, plus upgrades, GPUs and backups. The
 [README](../README.md) has the short version.
 
+Start with a new Velvet installation. You can scan your media folders or
+[import your collection from Stash](../apps/server/docs/stash-import.md); neither needs a
+previous Velvet installation or backup. The current beta releases are preparation for 1.0.0.
+
 ## Requirements
 
 - **A Linux server** (amd64 or arm64) with Docker Engine and the Docker Compose plugin
@@ -53,7 +57,7 @@ Open `deploy/compose/.env` in a text editor and set:
 
 | Setting | What to put there |
 | --- | --- |
-| `VELVET_VERSION` | The release to run. Leave it at `v0.2.0-beta.1`. |
+| `VELVET_VERSION` | The release to run. The example selects `v0.3.0-beta.3`; check the [release notes](https://github.com/Velvet-Project/velvet/releases) for a newer release. |
 | `VELVET_MEDIA_PATH` | The folder with your videos, for example `/srv/media`. It must already exist. Velvet sees it as `/media`, read-only. |
 | `VELVET_DATA_PATH` | Where Velvet keeps its own data (database, thumbnails, backups), for example `/srv/velvet/data`. |
 | `PUID` and `PGID` | The user and group ID Velvet runs as. That user must be able to read your media. `id -u` and `id -g` print yours. |
@@ -112,7 +116,7 @@ docker compose pull
 docker compose up -d --wait
 ```
 
-`./preflight.sh` ends with `Preflight passed: published images v0.2.0-beta.1, ...`; otherwise it
+`./preflight.sh` ends with `Preflight passed: published images <your selected version>, ...`; otherwise it
 names the setting to fix. `docker compose up -d --wait` returns once every container is healthy;
 the first start also sets up the database.
 
@@ -133,6 +137,10 @@ their logs. Run every `docker compose` command from `deploy/compose`.
 5. Press **Scan** next to the new location. Velvet adds your videos and fingerprints them in the
    background; **Administration → Scanning** shows the progress.
 
+**Coming from Stash?** After adding the locations, follow
+[Import from Stash](../apps/server/docs/stash-import.md). The importer shows a preview before
+you apply it and leaves your Stash installation and media files alone.
+
 ## After installing
 
 **Metadata providers.** Under **Administration → Metadata providers**, add StashDB, ThePornDB,
@@ -150,7 +158,10 @@ after testing it, and **Administration → Processing** shows what it found.
 and Jellyfin or Emby players. Both are off in the standard install; read
 [media player sign-in](../apps/web/docs/device-tokens.md) before turning them on.
 
-**Upgrading.**
+## Later updates
+
+These steps are for an installation you already use. First-time setup and Stash imports do not
+use the Velvet restore workflow.
 
 1. Back up (next section) and read the new release's notes.
 2. Run `git pull` in the `velvet` folder, then set `VELVET_VERSION` in `deploy/compose/.env` to the
@@ -160,6 +171,10 @@ and Jellyfin or Emby players. Both are off in the standard install; read
    `docker compose up -d --wait`. Velvet updates its database on start.
 
 ## Backups and restore
+
+Create your first Velvet backup after setting up or importing your library. It protects the
+Velvet information you have built; it is not a prerequisite for getting started or an import
+format for Stash.
 
 A backup holds the database, the catalog, and the installed plugins with their data. It does not
 hold your media, Velvet-managed originals (add `--include-managed-media`), the thumbnails and

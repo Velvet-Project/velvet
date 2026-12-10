@@ -85,7 +85,7 @@ services:
   velvet-server:
     # The published image for VELVET_VERSION; build-local-images.sh sets VELVET_SERVER_IMAGE (in
     # release.env) to a locally built one instead.
-    image: "${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v0.2.0-beta.1}}"
+    image: "${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v0.3.0-beta.3}}"
     pull_policy: missing
     restart: unless-stopped
     user: "${PUID:-1000}:${PGID:-1000}"
@@ -185,7 +185,7 @@ services:
     networks: [velvet-private, velvet-egress]
 
   velvet-web:
-    image: "${VELVET_WEB_IMAGE:-ghcr.io/velvet-project/velvet-web:${VELVET_VERSION:-v0.2.0-beta.1}}"
+    image: "${VELVET_WEB_IMAGE:-ghcr.io/velvet-project/velvet-web:${VELVET_VERSION:-v0.3.0-beta.3}}"
     pull_policy: missing
     restart: unless-stopped
     user: "${PUID:-1000}:${PGID:-1000}"
