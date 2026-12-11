@@ -1335,7 +1335,7 @@ msgstr "כל הזמנים"
 msgid "All, {0}"
 msgstr "הכול, {0}"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:173
+#: src/app/pages/admin/PluginConnectionSetup.tsx:185
 msgid "Allow a server on my local network"
 msgstr "Allow a server on my local network"
 
@@ -1487,7 +1487,7 @@ msgid "Any length"
 msgstr "כל אורך"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:598
-#: src/app/pages/admin/PluginConnectionSetup.tsx:210
+#: src/app/pages/admin/PluginConnectionSetup.tsx:222
 msgid "API key"
 msgstr "מפתח API"
 
@@ -1978,7 +1978,7 @@ msgstr "קרח"
 msgid "Band"
 msgstr "רצועה"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:140
+#: src/app/pages/admin/PluginConnectionSetup.tsx:151
 msgid "Base URL"
 msgstr "Base URL"
 
@@ -2408,7 +2408,7 @@ msgstr "יש לבדוק את הגישה למעבד הגרפי, את תקינות
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:939
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1332
-#: src/app/pages/admin/PluginConnectionSetup.tsx:252
+#: src/app/pages/admin/PluginConnectionSetup.tsx:283
 msgid "Check plugin"
 msgstr "בדיקת תוסף"
 
@@ -2821,7 +2821,7 @@ msgstr "האישור מתקין ומפעיל את התוספים שנבחרו ו
 msgid "conflicts"
 msgstr "התנגשויות"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:74
+#: src/app/pages/admin/PluginConnectionSetup.tsx:83
 msgid "Connect a plugin"
 msgstr "Connect a plugin"
 
@@ -2829,7 +2829,7 @@ msgstr "Connect a plugin"
 msgid "Connect a service once. Velvet uses it for every library."
 msgstr "חבר שירות פעם אחת. Velvet משתמש בו לכל ספרייה."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:77
+#: src/app/pages/admin/PluginConnectionSetup.tsx:86
 msgid "Connect an installed metadata plugin to one library. Velvet asks only for what the plugin declares."
 msgstr "Connect an installed metadata plugin to one library. Velvet asks only for what the plugin declares."
 
@@ -2837,7 +2837,7 @@ msgstr "Connect an installed metadata plugin to one library. Velvet asks only fo
 msgid "Connect interactive output"
 msgstr "חבר פלט אינטראקטיבי"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:259
+#: src/app/pages/admin/PluginConnectionSetup.tsx:290
 msgid "Connect plugin"
 msgstr "Connect plugin"
 
@@ -4005,7 +4005,7 @@ msgid "ended or not this person's"
 msgstr "הסתיימה או שאינה של האדם הזה"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:707
-#: src/app/pages/admin/PluginConnectionSetup.tsx:196
+#: src/app/pages/admin/PluginConnectionSetup.tsx:208
 msgid "Endpoint"
 msgstr "נקודת קצה"
 
@@ -5170,6 +5170,10 @@ msgstr "אני מאשר את ההרשאות שנבחרו ואת אופן הטי�
 msgid "I approve this app."
 msgstr ""
 
+#: src/app/pages/admin/PluginConnectionSetup.tsx:268
+msgid "I confirm the appropriate {termsProvider} usage tier is configured and attribution and cache requirements will be followed."
+msgstr ""
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1312
 msgid "I confirm the appropriate TMDB usage tier is configured and attribution and cache requirements will be followed."
 msgstr "אני מאשר שרמת השימוש המתאימה של TMDB מוגדרת ושדרישות הייחוס והמטמון יקוימו."
@@ -5830,7 +5834,7 @@ msgstr "לא ניתן היה לטעון את הספריות."
 #: src/app/pages/admin/JobOperationsAdmin.tsx:216
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:251
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:428
-#: src/app/pages/admin/PluginConnectionSetup.tsx:124
+#: src/app/pages/admin/PluginConnectionSetup.tsx:135
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:84
 #: src/app/pages/AdminPerformerReview.tsx:49
 #: src/app/pages/CanonicalEntities.tsx:477
@@ -6687,7 +6691,7 @@ msgstr "שאילתות המטא-נתונים מושהות"
 msgid "Metadata matching"
 msgstr "התאמת מטא-נתונים"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:104
+#: src/app/pages/admin/PluginConnectionSetup.tsx:114
 msgid "Metadata plugin"
 msgstr "Metadata plugin"
 
@@ -8424,7 +8428,7 @@ msgstr "נגן"
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "נגנים שהותאמו לפני שהשרת הזה שמר כניסות מכשירים צריכים להתווסף מחדש."
 
-#: src/components/SceneVersionMenu.tsx:123
+#: src/components/SceneVersionMenu.tsx:120
 msgid "Playing"
 msgstr "מתנגן"
 
@@ -8460,7 +8464,7 @@ msgstr "חבילת תוסף"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:544
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:953
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1349
-#: src/app/pages/admin/PluginConnectionSetup.tsx:263
+#: src/app/pages/admin/PluginConnectionSetup.tsx:294
 msgid "Plugin ready"
 msgstr "התוסף מוכן"
 
@@ -9416,6 +9420,10 @@ msgstr "לא ניתן היה להוסיף את הבקשות לתור. נסה ש�
 msgid "required"
 msgstr "חובה"
 
+#: src/app/pages/admin/PluginConnectionSetup.tsx:272
+msgid "Required"
+msgstr ""
+
 #: src/app/pages/admin/PluginsAdmin.tsx:613
 msgid "Required · always enabled"
 msgstr "נדרש · תמיד מופעל"
@@ -9976,7 +9984,7 @@ msgstr "השמירה מעדכנת את הספק הזה בכל ספרייה."
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:547
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:949
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1345
-#: src/app/pages/admin/PluginConnectionSetup.tsx:259
+#: src/app/pages/admin/PluginConnectionSetup.tsx:290
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:205
 #: src/components/CatalogEntityEditDialog.tsx:121
 #: src/components/ClipRow.tsx:56
@@ -11589,7 +11597,7 @@ msgstr "המעבד הגרפי אינו זמין כבר 24 שעות. משימות
 msgid "The GPU has recovered since"
 msgstr "ה-GPU התאושש מאז"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:175
+#: src/app/pages/admin/PluginConnectionSetup.tsx:187
 msgid "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
 msgstr "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
 
@@ -11750,7 +11758,7 @@ msgstr "לא ניתן היה לטעון את קטלוג התוספים."
 msgid "The plugin changed during this operation. Refresh and review it again."
 msgstr "התוסף השתנה במהלך הפעולה הזו. רעננו ובדקו אותו שוב."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:90
+#: src/app/pages/admin/PluginConnectionSetup.tsx:99
 msgid "The plugin connection could not be saved. Check the settings and try again."
 msgstr "The plugin connection could not be saved. Check the settings and try again."
 
@@ -11935,11 +11943,11 @@ msgstr "השירות ביקש מ-Velvet להמתין עד אז."
 msgid "The service limited requests, so Velvet waits a minute."
 msgstr "השירות הגביל בקשות, ולכן Velvet ממתין דקה."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:154
+#: src/app/pages/admin/PluginConnectionSetup.tsx:165
 msgid "The service's address as Velvet Server reaches it, including any port and path prefix."
 msgstr "The service's address as Velvet Server reaches it, including any port and path prefix."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:159
+#: src/app/pages/admin/PluginConnectionSetup.tsx:170
 msgid "The service's HTTPS address as Velvet Server reaches it, including any path prefix."
 msgstr "The service's HTTPS address as Velvet Server reaches it, including any path prefix."
 
@@ -12026,7 +12034,7 @@ msgstr "הפעילות הזו לא רשמה את השדה שנדחה או את �
 msgid "This address doesn't match a page in Velvet."
 msgstr "הכתובת הזו אינה תואמת לאף דף ב-Velvet."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:183
+#: src/app/pages/admin/PluginConnectionSetup.tsx:195
 msgid "This address uses HTTP, so requests and any key travel unencrypted on that network."
 msgstr "This address uses HTTP, so requests and any key travel unencrypted on that network."
 
@@ -12166,7 +12174,7 @@ msgstr "מזהה ספק זה שייך לסצנה קיימת. ההתאמה תוס
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:827
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1099
-#: src/app/pages/admin/PluginConnectionSetup.tsx:88
+#: src/app/pages/admin/PluginConnectionSetup.tsx:97
 msgid "This provider needs its plugin. Install and enable it in Plugins."
 msgstr "ספק זה זקוק לתוסף שלו. התקינו והפעילו אותו בדף התוספים."
 
@@ -12965,7 +12973,6 @@ msgstr "מאמת קבצים ב-{libraryName}"
 #: src/components/PlayerVersionMenu.tsx:48
 #: src/components/SceneVersionMenu.tsx:72
 #: src/components/SceneVersionMenu.tsx:94
-#: src/components/SceneVersionMenu.tsx:98
 #: src/components/sfw/SFWMailSettings.tsx:183
 msgid "Version"
 msgstr "גרסה"

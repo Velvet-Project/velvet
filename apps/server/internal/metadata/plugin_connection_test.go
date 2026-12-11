@@ -158,6 +158,39 @@ func TestPluginConnectionStoresAKeyTheVaultResolvesForItsHost(t *testing.T) {
 	}
 }
 
+func TestGeneralContentPluginConnectionSavesAfterConfirmation(t *testing.T) {
+	for _, pluginID := range []string{storage.MetadataTMDBPluginID, storage.MetadataOMDbPluginID} {
+		t.Run(pluginID, func(t *testing.T) {
+			database := storagetest.Open(t)
+			vault, err := metadata.NewCredentialVault(database, []byte("0123456789abcdef0123456789abcdef"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			service := metadata.NewProviderSetupService(database, vault, nil)
+			plugins := readyPlugin()
+			plugins.status = extensions.MetadataProviderPlugin{ID: pluginID, Name: "General Metadata", Version: "0.1.1",
+				State: extensions.MetadataPluginReady, AllowedHosts: []string{"api.example.com"}, CredentialHandles: []string{"provider-key"}}
+			service.SetPlugins(plugins)
+			request := metadata.ProviderSetupRequest{Preset: metadata.ProviderPresetPlugin, PluginID: pluginID, APIKey: "fixture-key"}
+			if err := service.TestCredential(context.Background(), request); err != nil {
+				t.Fatalf("plugin readiness check: %v", err)
+			}
+			if _, err := service.Create(context.Background(), storage.DefaultLibraryID, request, "metadata-admin"); err == nil {
+				t.Fatal("saved a general-content provider without confirmation")
+			}
+			request.AcceptTerms = true
+			created, err := service.Create(context.Background(), storage.DefaultLibraryID, request, "metadata-admin")
+			if err != nil {
+				t.Fatalf("confirmed plugin connection must save: %v", err)
+			}
+			stored, err := database.GetMetadataProvider(context.Background(), created.ID)
+			if err != nil || stored.ContentProfile != storage.MetadataContentProfileGeneral || stored.TermsAcceptedAt == nil {
+				t.Fatalf("saved provider lacks the required content profile or confirmation: %v", err)
+			}
+		})
+	}
+}
+
 func localNetworkPlugin() extensions.MetadataProviderPlugin {
 	return extensions.MetadataProviderPlugin{ID: "app.velvetproject.metadata.self-hosted", Name: "Self Hosted", Version: "0.1.0",
 		State: extensions.MetadataPluginReady, ProviderEndpointHosts: true, AdministratorBaseURL: true, LocalNetwork: true,

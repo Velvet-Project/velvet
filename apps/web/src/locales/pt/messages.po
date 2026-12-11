@@ -1335,7 +1335,7 @@ msgstr "Todo o período"
 msgid "All, {0}"
 msgstr "Tudo, {0}"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:173
+#: src/app/pages/admin/PluginConnectionSetup.tsx:185
 msgid "Allow a server on my local network"
 msgstr "Allow a server on my local network"
 
@@ -1487,7 +1487,7 @@ msgid "Any length"
 msgstr "Qualquer duração"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:598
-#: src/app/pages/admin/PluginConnectionSetup.tsx:210
+#: src/app/pages/admin/PluginConnectionSetup.tsx:222
 msgid "API key"
 msgstr "Chave de API"
 
@@ -1978,7 +1978,7 @@ msgstr "Calvo"
 msgid "Band"
 msgstr "Banda"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:140
+#: src/app/pages/admin/PluginConnectionSetup.tsx:151
 msgid "Base URL"
 msgstr "Base URL"
 
@@ -2408,7 +2408,7 @@ msgstr "Verifique o acesso à GPU, o estado do driver e a situação dos disposi
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:939
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1332
-#: src/app/pages/admin/PluginConnectionSetup.tsx:252
+#: src/app/pages/admin/PluginConnectionSetup.tsx:283
 msgid "Check plugin"
 msgstr "Verificar plugin"
 
@@ -2821,7 +2821,7 @@ msgstr "Confirmar instala e ativa os plugins selecionados e concede as permissõ
 msgid "conflicts"
 msgstr "conflitos"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:74
+#: src/app/pages/admin/PluginConnectionSetup.tsx:83
 msgid "Connect a plugin"
 msgstr "Connect a plugin"
 
@@ -2829,7 +2829,7 @@ msgstr "Connect a plugin"
 msgid "Connect a service once. Velvet uses it for every library."
 msgstr "Conecte um serviço uma vez. O Velvet o usa para todas as bibliotecas."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:77
+#: src/app/pages/admin/PluginConnectionSetup.tsx:86
 msgid "Connect an installed metadata plugin to one library. Velvet asks only for what the plugin declares."
 msgstr "Connect an installed metadata plugin to one library. Velvet asks only for what the plugin declares."
 
@@ -2837,7 +2837,7 @@ msgstr "Connect an installed metadata plugin to one library. Velvet asks only fo
 msgid "Connect interactive output"
 msgstr "Conectar saída interativa"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:259
+#: src/app/pages/admin/PluginConnectionSetup.tsx:290
 msgid "Connect plugin"
 msgstr "Connect plugin"
 
@@ -4005,7 +4005,7 @@ msgid "ended or not this person's"
 msgstr "encerrada ou não é desta pessoa"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:707
-#: src/app/pages/admin/PluginConnectionSetup.tsx:196
+#: src/app/pages/admin/PluginConnectionSetup.tsx:208
 msgid "Endpoint"
 msgstr "Endpoint"
 
@@ -5170,6 +5170,10 @@ msgstr "Aprovo as permissões selecionadas e o tratamento de dados."
 msgid "I approve this app."
 msgstr ""
 
+#: src/app/pages/admin/PluginConnectionSetup.tsx:268
+msgid "I confirm the appropriate {termsProvider} usage tier is configured and attribution and cache requirements will be followed."
+msgstr ""
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1312
 msgid "I confirm the appropriate TMDB usage tier is configured and attribution and cache requirements will be followed."
 msgstr "Confirmo que o nível de uso adequado do TMDB está configurado e que os requisitos de atribuição e cache serão seguidos."
@@ -5830,7 +5834,7 @@ msgstr "Não foi possível carregar as bibliotecas."
 #: src/app/pages/admin/JobOperationsAdmin.tsx:216
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:251
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:428
-#: src/app/pages/admin/PluginConnectionSetup.tsx:124
+#: src/app/pages/admin/PluginConnectionSetup.tsx:135
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:84
 #: src/app/pages/AdminPerformerReview.tsx:49
 #: src/app/pages/CanonicalEntities.tsx:477
@@ -6687,7 +6691,7 @@ msgstr "Consultas de metadados pausadas"
 msgid "Metadata matching"
 msgstr "Correspondência de metadados"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:104
+#: src/app/pages/admin/PluginConnectionSetup.tsx:114
 msgid "Metadata plugin"
 msgstr "Metadata plugin"
 
@@ -8424,7 +8428,7 @@ msgstr "Reprodutor"
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "Players pareados antes de este servidor manter os logins de dispositivos precisam ser adicionados novamente."
 
-#: src/components/SceneVersionMenu.tsx:123
+#: src/components/SceneVersionMenu.tsx:120
 msgid "Playing"
 msgstr "Reproduzindo"
 
@@ -8460,7 +8464,7 @@ msgstr "Pacote do plugin"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:544
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:953
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1349
-#: src/app/pages/admin/PluginConnectionSetup.tsx:263
+#: src/app/pages/admin/PluginConnectionSetup.tsx:294
 msgid "Plugin ready"
 msgstr "Plugin pronto"
 
@@ -9416,6 +9420,10 @@ msgstr "Não foi possível colocar as solicitações na fila. Tente novamente."
 msgid "required"
 msgstr "obrigatório"
 
+#: src/app/pages/admin/PluginConnectionSetup.tsx:272
+msgid "Required"
+msgstr ""
+
 #: src/app/pages/admin/PluginsAdmin.tsx:613
 msgid "Required · always enabled"
 msgstr "Obrigatório · sempre ativado"
@@ -9976,7 +9984,7 @@ msgstr "Salvar atualiza este provedor em todas as bibliotecas."
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:547
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:949
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1345
-#: src/app/pages/admin/PluginConnectionSetup.tsx:259
+#: src/app/pages/admin/PluginConnectionSetup.tsx:290
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:205
 #: src/components/CatalogEntityEditDialog.tsx:121
 #: src/components/ClipRow.tsx:56
@@ -11589,7 +11597,7 @@ msgstr "A GPU está indisponível há 24 horas. As tarefas pesadas de RV estão 
 msgid "The GPU has recovered since"
 msgstr "A GPU se recuperou desde então"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:175
+#: src/app/pages/admin/PluginConnectionSetup.tsx:187
 msgid "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
 msgstr "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
 
@@ -11750,7 +11758,7 @@ msgstr "Não foi possível carregar o catálogo de plugins."
 msgid "The plugin changed during this operation. Refresh and review it again."
 msgstr "O plugin mudou durante esta operação. Atualize e revise-o novamente."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:90
+#: src/app/pages/admin/PluginConnectionSetup.tsx:99
 msgid "The plugin connection could not be saved. Check the settings and try again."
 msgstr "The plugin connection could not be saved. Check the settings and try again."
 
@@ -11935,11 +11943,11 @@ msgstr "O serviço pediu ao Velvet para esperar até lá."
 msgid "The service limited requests, so Velvet waits a minute."
 msgstr "O serviço limitou as solicitações, então o Velvet espera um minuto."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:154
+#: src/app/pages/admin/PluginConnectionSetup.tsx:165
 msgid "The service's address as Velvet Server reaches it, including any port and path prefix."
 msgstr "The service's address as Velvet Server reaches it, including any port and path prefix."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:159
+#: src/app/pages/admin/PluginConnectionSetup.tsx:170
 msgid "The service's HTTPS address as Velvet Server reaches it, including any path prefix."
 msgstr "The service's HTTPS address as Velvet Server reaches it, including any path prefix."
 
@@ -12026,7 +12034,7 @@ msgstr "Esta atividade não registrou o campo rejeitado nem o motivo subjacente.
 msgid "This address doesn't match a page in Velvet."
 msgstr "Este endereço não corresponde a nenhuma página do Velvet."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:183
+#: src/app/pages/admin/PluginConnectionSetup.tsx:195
 msgid "This address uses HTTP, so requests and any key travel unencrypted on that network."
 msgstr "This address uses HTTP, so requests and any key travel unencrypted on that network."
 
@@ -12166,7 +12174,7 @@ msgstr "Este ID de provedor pertence a uma cena existente. A correspondência ad
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:827
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1099
-#: src/app/pages/admin/PluginConnectionSetup.tsx:88
+#: src/app/pages/admin/PluginConnectionSetup.tsx:97
 msgid "This provider needs its plugin. Install and enable it in Plugins."
 msgstr "Este provedor precisa do seu plugin. Instale-o e ative-o em Plugins."
 
@@ -12965,7 +12973,6 @@ msgstr "Verificando arquivos em {libraryName}"
 #: src/components/PlayerVersionMenu.tsx:48
 #: src/components/SceneVersionMenu.tsx:72
 #: src/components/SceneVersionMenu.tsx:94
-#: src/components/SceneVersionMenu.tsx:98
 #: src/components/sfw/SFWMailSettings.tsx:183
 msgid "Version"
 msgstr "Versão"

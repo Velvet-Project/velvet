@@ -1335,7 +1335,7 @@ msgstr "كل الأوقات"
 msgid "All, {0}"
 msgstr "الكل، {0}"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:173
+#: src/app/pages/admin/PluginConnectionSetup.tsx:185
 msgid "Allow a server on my local network"
 msgstr "Allow a server on my local network"
 
@@ -1487,7 +1487,7 @@ msgid "Any length"
 msgstr "أي مدة"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:598
-#: src/app/pages/admin/PluginConnectionSetup.tsx:210
+#: src/app/pages/admin/PluginConnectionSetup.tsx:222
 msgid "API key"
 msgstr "مفتاح API"
 
@@ -1978,7 +1978,7 @@ msgstr "أصلع"
 msgid "Band"
 msgstr "محيط الصدر"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:140
+#: src/app/pages/admin/PluginConnectionSetup.tsx:151
 msgid "Base URL"
 msgstr "Base URL"
 
@@ -2408,7 +2408,7 @@ msgstr "تحقّق من إمكانية الوصول إلى وحدة معالجة
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:939
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1332
-#: src/app/pages/admin/PluginConnectionSetup.tsx:252
+#: src/app/pages/admin/PluginConnectionSetup.tsx:283
 msgid "Check plugin"
 msgstr "التحقق من الإضافة"
 
@@ -2821,7 +2821,7 @@ msgstr "التأكيد يثبت الإضافات المحددة ويفعلها �
 msgid "conflicts"
 msgstr "تعارضات"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:74
+#: src/app/pages/admin/PluginConnectionSetup.tsx:83
 msgid "Connect a plugin"
 msgstr "Connect a plugin"
 
@@ -2829,7 +2829,7 @@ msgstr "Connect a plugin"
 msgid "Connect a service once. Velvet uses it for every library."
 msgstr "اربط خدمة مرة واحدة. يستخدمها Velvet لكل مكتبة."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:77
+#: src/app/pages/admin/PluginConnectionSetup.tsx:86
 msgid "Connect an installed metadata plugin to one library. Velvet asks only for what the plugin declares."
 msgstr "Connect an installed metadata plugin to one library. Velvet asks only for what the plugin declares."
 
@@ -2837,7 +2837,7 @@ msgstr "Connect an installed metadata plugin to one library. Velvet asks only fo
 msgid "Connect interactive output"
 msgstr "توصيل الإخراج التفاعلي"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:259
+#: src/app/pages/admin/PluginConnectionSetup.tsx:290
 msgid "Connect plugin"
 msgstr "Connect plugin"
 
@@ -4005,7 +4005,7 @@ msgid "ended or not this person's"
 msgstr "منتهية أو ليست لهذا الشخص"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:707
-#: src/app/pages/admin/PluginConnectionSetup.tsx:196
+#: src/app/pages/admin/PluginConnectionSetup.tsx:208
 msgid "Endpoint"
 msgstr "نقطة النهاية"
 
@@ -5170,6 +5170,10 @@ msgstr "أوافق على الأذونات المحددة وعلى طريقة ا
 msgid "I approve this app."
 msgstr ""
 
+#: src/app/pages/admin/PluginConnectionSetup.tsx:268
+msgid "I confirm the appropriate {termsProvider} usage tier is configured and attribution and cache requirements will be followed."
+msgstr ""
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1312
 msgid "I confirm the appropriate TMDB usage tier is configured and attribution and cache requirements will be followed."
 msgstr "أؤكد أن فئة استخدام TMDB المناسبة مهيأة وأنه سيتم الالتزام بمتطلبات الإسناد والتخزين المؤقت."
@@ -5830,7 +5834,7 @@ msgstr "تعذر تحميل المكتبات."
 #: src/app/pages/admin/JobOperationsAdmin.tsx:216
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:251
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:428
-#: src/app/pages/admin/PluginConnectionSetup.tsx:124
+#: src/app/pages/admin/PluginConnectionSetup.tsx:135
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:84
 #: src/app/pages/AdminPerformerReview.tsx:49
 #: src/app/pages/CanonicalEntities.tsx:477
@@ -6687,7 +6691,7 @@ msgstr "استعلامات البيانات الوصفية متوقفة مؤقت
 msgid "Metadata matching"
 msgstr "مطابقة البيانات الوصفية"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:104
+#: src/app/pages/admin/PluginConnectionSetup.tsx:114
 msgid "Metadata plugin"
 msgstr "Metadata plugin"
 
@@ -8424,7 +8428,7 @@ msgstr "المشغل"
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "يجب إضافة المشغلات التي اقترنت قبل أن يحتفظ هذا الخادم بتسجيلات دخول الأجهزة مرة أخرى."
 
-#: src/components/SceneVersionMenu.tsx:123
+#: src/components/SceneVersionMenu.tsx:120
 msgid "Playing"
 msgstr "قيد التشغيل"
 
@@ -8460,7 +8464,7 @@ msgstr "حزمة الإضافة"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:544
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:953
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1349
-#: src/app/pages/admin/PluginConnectionSetup.tsx:263
+#: src/app/pages/admin/PluginConnectionSetup.tsx:294
 msgid "Plugin ready"
 msgstr "الإضافة جاهزة"
 
@@ -9416,6 +9420,10 @@ msgstr "تعذر وضع الطلبات في قائمة الانتظار. حاو�
 msgid "required"
 msgstr "مطلوب"
 
+#: src/app/pages/admin/PluginConnectionSetup.tsx:272
+msgid "Required"
+msgstr ""
+
 #: src/app/pages/admin/PluginsAdmin.tsx:613
 msgid "Required · always enabled"
 msgstr "مطلوبة · مفعلة دائما"
@@ -9976,7 +9984,7 @@ msgstr "يؤدي الحفظ إلى تحديث هذا المزود في كل مك
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:547
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:949
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1345
-#: src/app/pages/admin/PluginConnectionSetup.tsx:259
+#: src/app/pages/admin/PluginConnectionSetup.tsx:290
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:205
 #: src/components/CatalogEntityEditDialog.tsx:121
 #: src/components/ClipRow.tsx:56
@@ -11589,7 +11597,7 @@ msgstr "وحدة معالجة الرسومات غير متاحة منذ 24 سا�
 msgid "The GPU has recovered since"
 msgstr "تعافت وحدة GPU منذ ذلك الحين"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:175
+#: src/app/pages/admin/PluginConnectionSetup.tsx:187
 msgid "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
 msgstr "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
 
@@ -11750,7 +11758,7 @@ msgstr "تعذر تحميل كتالوج الإضافات."
 msgid "The plugin changed during this operation. Refresh and review it again."
 msgstr "تغيرت الإضافة أثناء هذه العملية. حدث الصفحة وراجعها مرة أخرى."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:90
+#: src/app/pages/admin/PluginConnectionSetup.tsx:99
 msgid "The plugin connection could not be saved. Check the settings and try again."
 msgstr "The plugin connection could not be saved. Check the settings and try again."
 
@@ -11935,11 +11943,11 @@ msgstr "طلبت الخدمة من Velvet الانتظار حتى ذلك الح�
 msgid "The service limited requests, so Velvet waits a minute."
 msgstr "حدت الخدمة من الطلبات، لذا ينتظر Velvet دقيقة."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:154
+#: src/app/pages/admin/PluginConnectionSetup.tsx:165
 msgid "The service's address as Velvet Server reaches it, including any port and path prefix."
 msgstr "The service's address as Velvet Server reaches it, including any port and path prefix."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:159
+#: src/app/pages/admin/PluginConnectionSetup.tsx:170
 msgid "The service's HTTPS address as Velvet Server reaches it, including any path prefix."
 msgstr "The service's HTTPS address as Velvet Server reaches it, including any path prefix."
 
@@ -12026,7 +12034,7 @@ msgstr "لم يسجل هذا النشاط الحقل المرفوض ولا ال�
 msgid "This address doesn't match a page in Velvet."
 msgstr "لا يطابق هذا العنوان أي صفحة في Velvet."
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:183
+#: src/app/pages/admin/PluginConnectionSetup.tsx:195
 msgid "This address uses HTTP, so requests and any key travel unencrypted on that network."
 msgstr "This address uses HTTP, so requests and any key travel unencrypted on that network."
 
@@ -12166,7 +12174,7 @@ msgstr "معرف المزود هذا يخص مشهدا موجودا. ستضيف 
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:827
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1099
-#: src/app/pages/admin/PluginConnectionSetup.tsx:88
+#: src/app/pages/admin/PluginConnectionSetup.tsx:97
 msgid "This provider needs its plugin. Install and enable it in Plugins."
 msgstr "يحتاج هذا المزود إلى إضافته. ثبتها وفعلها من الإضافات."
 
@@ -12965,7 +12973,6 @@ msgstr "جار التحقق من الملفات في {libraryName}"
 #: src/components/PlayerVersionMenu.tsx:48
 #: src/components/SceneVersionMenu.tsx:72
 #: src/components/SceneVersionMenu.tsx:94
-#: src/components/SceneVersionMenu.tsx:98
 #: src/components/sfw/SFWMailSettings.tsx:183
 msgid "Version"
 msgstr "إصدار"

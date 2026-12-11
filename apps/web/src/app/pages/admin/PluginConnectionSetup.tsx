@@ -19,6 +19,12 @@ interface PluginConnectionSetupProps {
   libraries: Array<{ id: string; name: string }>;
 }
 
+// Core requires confirmation for these general-content providers, including plugin connections.
+const TERMS_PROVIDERS: Record<string, string> = {
+  'app.velvetproject.metadata.tmdb': 'TMDB',
+  'app.velvetproject.metadata.omdb': 'OMDb',
+};
+
 /** Connects an installed metadata plugin to one library, asking only what its manifest declares. */
 const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries }) => {
   const installed = useQuery(installedPluginsQuery());
@@ -29,6 +35,7 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries
   const [baseURL, setBaseURL] = useState('');
   const [localNetwork, setLocalNetwork] = useState(false);
   const [options, setOptions] = useState<string[]>([]);
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [verified, setVerified] = useState(false);
   const plugin = plugins.find((candidate) => candidate.id === pluginId) ?? plugins[0];
   const selectedLibraryId = libraryId || libraries[0]?.id || '';
@@ -41,6 +48,7 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries
       setBaseURL('');
       setLocalNetwork(false);
       setOptions([]);
+      setAcceptTerms(false);
       setVerified(false);
     },
   });
@@ -50,12 +58,13 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries
   );
   if (!plugin || !libraries.length) return null;
 
+  const termsProvider = TERMS_PROVIDERS[plugin.id];
   const input: MetadataProviderSetupInput = {
     provider: 'plugin',
     pluginId: plugin.id,
     apiKey: plugin.needsAPIKey ? apiKey.trim() : '',
     endpoint: baseURL.trim(),
-    acceptTerms: false,
+    acceptTerms: Boolean(termsProvider) && acceptTerms,
     includeImages: false,
     includeFingerprints: false,
     searchExisting: false,
@@ -97,6 +106,7 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries
         className="mt-3 grid gap-3 rounded-lg border border-noir-700 bg-noir-900/30 p-4 sm:grid-cols-2"
         onSubmit={(event) => {
           event.preventDefault();
+          if (!event.currentTarget.reportValidity()) return;
           save.mutate({ libraryId: selectedLibraryId, input });
         }}
       >
@@ -111,6 +121,7 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries
               setBaseURL('');
               setLocalNetwork(false);
               setOptions([]);
+              setAcceptTerms(false);
             }}
           >
             {plugins.map((candidate) => (
@@ -157,7 +168,8 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries
                 </Trans>
               ) : (
                 <Trans>
-                  The service's HTTPS address as Velvet Server reaches it, including any path prefix.
+                  The service's HTTPS address as Velvet Server reaches it, including any path
+                  prefix.
                 </Trans>
               )}
             </p>
@@ -173,9 +185,9 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries
                   <Trans>Allow a server on my local network</Trans>
                   <span className="mt-1 block text-xs text-pearl-400">
                     <Trans>
-                      The host and port must be on this computer or your local network. Velvet
-                      looks up the name on each new connection and refuses public addresses. Any
-                      key goes only to this host and port. Turn this on only for a server you run.
+                      The host and port must be on this computer or your local network. Velvet looks
+                      up the name on each new connection and refuses public addresses. Any key goes
+                      only to this host and port. Turn this on only for a server you run.
                     </Trans>
                   </span>
                   {/^http:/i.test(baseURL.trim()) ? (
@@ -242,6 +254,25 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries
             </span>
           </label>
         ))}
+        {termsProvider ? (
+          <label className="flex min-h-11 items-start gap-2 text-sm text-pearl-300 sm:col-span-2">
+            <input
+              type="checkbox"
+              name="acceptTerms"
+              required
+              className="mt-1 h-4 w-4"
+              checked={acceptTerms}
+              onChange={(event) => setAcceptTerms(event.target.checked)}
+            />
+            <span>
+              <Trans>
+                I confirm the appropriate {termsProvider} usage tier is configured and attribution
+                and cache requirements will be followed.
+              </Trans>{' '}
+              (<Trans>Required</Trans>)
+            </span>
+          </label>
+        ) : null}
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
           <button
             type="button"

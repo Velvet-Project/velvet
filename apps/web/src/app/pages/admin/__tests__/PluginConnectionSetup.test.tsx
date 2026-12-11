@@ -97,6 +97,66 @@ describe('connectablePlugins', () => {
 describe('PluginConnectionSetup', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it.each(['TMDB', 'OMDb'])(
+    'collects %s confirmation before saving and resets it for another connection',
+    async (name) => {
+      const id = `app.velvetproject.metadata.${name.toLowerCase()}`;
+      const provider = installation(id, `${name} Metadata`, {
+        allowedHosts: [name === 'TMDB' ? 'api.themoviedb.org' : 'www.omdbapi.com'],
+        credentialHandles: ['provider-key'],
+      });
+      const posts: Array<{ path: string; body: unknown }> = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          const request = input instanceof Request ? input : new Request(String(input));
+          const path = new URL(request.url, 'http://localhost').pathname;
+          if (path === '/api/v1/extensions') {
+            return new Response(JSON.stringify({ items: [provider, fixed] }));
+          }
+          posts.push({ path, body: await request.json() });
+          return new Response(JSON.stringify({ valid: true }));
+        })
+      );
+      if (!i18n.locale) {
+        i18n.load('en', {});
+        i18n.activate('en');
+      }
+      render(
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <I18nProvider i18n={i18n}>
+            <PluginConnectionSetup libraries={[{ id: 'library-1', name: 'Main' }]} />
+          </I18nProvider>
+        </QueryClientProvider>
+      );
+      const plugin = await screen.findByLabelText('Metadata plugin');
+      fireEvent.change(plugin, { target: { value: id } });
+      fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'fixture-key' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Check plugin' }));
+      expect(await screen.findByText('Plugin ready')).toBeTruthy();
+      const confirmation = screen.getByRole('checkbox', { name: new RegExp(`I confirm.*${name}`) });
+      expect(confirmation).toBeRequired();
+      expect(confirmation).not.toBeChecked();
+      fireEvent.click(screen.getByRole('button', { name: 'Connect plugin' }));
+      expect(posts).toHaveLength(1);
+      fireEvent.click(confirmation);
+      fireEvent.click(screen.getByRole('button', { name: 'Connect plugin' }));
+      await waitFor(() => expect(posts).toHaveLength(2));
+      expect(posts[1]).toMatchObject({
+        path: '/api/v1/libraries/library-1/metadata/providers/setup',
+        body: { provider: 'plugin', pluginId: id, acceptTerms: true },
+      });
+      await waitFor(() => expect(confirmation).not.toBeChecked());
+      fireEvent.click(confirmation);
+      fireEvent.change(plugin, { target: { value: fixed.manifest.id } });
+      expect(screen.queryByRole('checkbox')).toBeNull();
+      fireEvent.change(plugin, { target: { value: id } });
+      expect(screen.getByRole('checkbox')).not.toBeChecked();
+    }
+  );
+
   it('asks only for what the manifest declares and saves a plugin connection', async () => {
     const posts: Array<{ path: string; body: unknown }> = [];
     vi.stubGlobal(
