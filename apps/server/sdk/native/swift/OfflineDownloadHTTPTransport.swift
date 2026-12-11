@@ -30,7 +30,14 @@ public final class OfflineDownloadHTTPTransport: @unchecked Sendable {
               canonicalServer(apiConfiguration.basePath) == canonicalServer(scope.server),
               canonicalServer(scope.server) != nil, (1...4 * 1024 * 1024).contains(input.length), input.offset >= 0 else { throw OfflineDownloadError.identity }
         let builder = DefaultAPI.downloadRenditionOriginalWithRequestBuilder(sceneId: scene, renditionId: rendition, velvetAPIVersion: .v1, apiConfiguration: apiConfiguration)
-        guard let url = URL(string: builder.URLString) else { throw OfflineDownloadError.invalid }
+        guard var parts = URLComponents(string: builder.URLString) else { throw OfflineDownloadError.invalid }
+        // This bounded transport bypasses the generated request interceptor. Keep UUID path
+        // components canonical, as Core's case-sensitive identifiers require.
+        parts.percentEncodedPath = parts.percentEncodedPath.split(separator: "/", omittingEmptySubsequences: false).map { part in
+            guard let value = part.removingPercentEncoding, UUID(uuidString: value) != nil else { return String(part) }
+            return value.lowercased()
+        }.joined(separator: "/")
+        guard let url = parts.url else { throw OfflineDownloadError.invalid }
         var request = URLRequest(url: url); request.httpMethod = builder.method
         builder.headers.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
         request = try await authorize(request)
