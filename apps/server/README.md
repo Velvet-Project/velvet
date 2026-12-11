@@ -2,12 +2,17 @@
 
 Velvet Server is the self-hosted library and playback backend for Velvet, a Go service on PostgreSQL. It scans libraries into a canonical scene graph,
 fingerprints and inspects media, resolves metadata from opt-in providers, plans and serves
-playback, and authorizes OIDC users and scoped device tokens. The API is `api/openapi.yaml`. To
+playback, and authorizes the environment-configured administrator, OIDC users and scoped device tokens. The API is `api/openapi.yaml`. To
 run it with the Web app, see the [install guide](../../docs/install.md).
 
 ## Run locally
 
-Go 1.27 or newer is required.
+Go 1.27 or newer is required. Configure PostgreSQL and export `VELVET_ADMIN_USERNAME` and
+`VELVET_ADMIN_PASSWORD` (12–1024 bytes), or configure OIDC, before starting the server.
+The Compose stack reads these values from `.env`; a direct Go process reads its environment.
+
+For anonymous local development only, explicitly set both `VELVET_DEVELOPMENT_MODE=true` and
+`VELVET_DISABLE_AUTH=true`, and bind `VELVET_HTTP_ADDR=127.0.0.1:8080`. Both flags default to false.
 
 ```sh
 go run ./cmd/velvet-server
