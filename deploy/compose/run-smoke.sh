@@ -23,15 +23,14 @@ trap 'compose down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf "$SMOKE_R
   # The disposable fixture publishes no port and joins no proxy, and smoke.mjs runs inside Web
   # without a session: it opts in to sign-in off explicitly, whatever .env says.
   echo "VELVET_DISABLE_AUTH=true"
-  echo "VELVET_ALLOW_INSECURE_DEV_AUTH=true"
 } > "$SMOKE_ENV"
 # Locally built images (release.env) when there are any, the published ones otherwise.
 RELEASE_ENV=/dev/null
 test ! -f "$SCRIPT_DIR/release.env" || RELEASE_ENV="$SCRIPT_DIR/release.env"
 compose() {
   VELVET_DATA_PATH="$SMOKE_ROOT/data" VELVET_MEDIA_PATH="$SMOKE_FIXTURE_MEDIA_PATH" VELVET_WEB_PORT=0 VELVET_WEB_HOST=0.0.0.0 \
-    VELVET_DISABLE_AUTH=true VELVET_ALLOW_INSECURE_DEV_AUTH=true \
-    docker compose --project-name "$PROJECT" --env-file "$SCRIPT_DIR/.env" --env-file "$RELEASE_ENV" --env-file "$SMOKE_ENV" -f "$SCRIPT_DIR/compose.yaml" "$@"
+    VELVET_DISABLE_AUTH=true \
+    docker compose --project-name "$PROJECT" --env-file "$SCRIPT_DIR/.env" --env-file "$RELEASE_ENV" --env-file "$SMOKE_ENV" -f "$SCRIPT_DIR/compose.yaml" -f "$SCRIPT_DIR/compose.smoke.yaml" "$@"
 }
 # Docker creates bind mounts before starting service dependencies. Initialize
 # the disposable data directories before creating PostgreSQL and Web containers.

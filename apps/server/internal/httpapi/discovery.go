@@ -61,7 +61,7 @@ func (handler *Handler) searchCatalog(response http.ResponseWriter, request *htt
 		writeAuthorizationError(response, request, err)
 		return
 	}
-	isAdmin := principal.Kind == PrincipalOIDCUser && containsValue(principal.Roles, string(RoleAdmin))
+	isAdmin := isAccountSession(principal) && containsValue(principal.Roles, string(RoleAdmin))
 	kinds, err := parseDiscoveryKinds(request.URL.Query()["kind"], isAdmin)
 	if err != nil {
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The discovery kinds are not valid.")

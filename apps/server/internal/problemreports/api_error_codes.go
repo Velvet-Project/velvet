@@ -6,6 +6,9 @@ package problemreports
 var APIErrorCodes = []string{
 	"account_mismatch",
 	"activity_conflict",
+	"administrator_credentials_invalid",
+	"administrator_login_throttled",
+	"administrator_login_unavailable",
 	"ambiguous_stashdb_performer",
 	"artwork_download_failed",
 	"artwork_not_found",

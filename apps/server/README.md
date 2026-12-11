@@ -108,6 +108,8 @@ The optional, permissioned out-of-process package boundary is documented in
 | `VELVET_PERSONALIZATION_PIN_FILE` | empty     | Absolute path to a file holding the PIN instead (preferred); setting both, or an empty file, fails startup. See `docs/deployment.md` |
 | `VELVET_WEB_GATEWAY_PEERS`      | empty       | IP addresses, CIDR prefixes or DNS names of the Velvet Web gateway as this server sees it; its requests are not charged to the per-address personalization PIN budget (the gateway limits each browser). Forwarded headers are never trusted |
 | `VELVET_OIDC_ISSUER`            | empty       | HTTPS issuer; loopback HTTP is accepted only for local development  |
+| `VELVET_ADMIN_USERNAME` / `VELVET_ADMIN_PASSWORD` | empty | One server administrator; password 12–1024 bytes. Both values required together. Core restart revokes sessions. |
+| `VELVET_DEVELOPMENT_MODE` / `VELVET_DISABLE_AUTH` | false | Both must be true for developer-only anonymous access; never allowed in demo mode. Normal serving requires administrator credentials or OIDC. |
 | `VELVET_OIDC_CLIENT_ID`         | empty       | OIDC audience; required together with `VELVET_OIDC_ISSUER`          |
 | `VELVET_OIDC_ADDITIONAL_CLIENTS` | `[]` | Server-only JSON array of additional `{ "issuer": "https://...", "client_id": "..." }` pairs; every pair is verified independently and must share the primary subject namespace; system info lists each pair in `authentication.oidcClients` |
 | `VELVET_DEPLOYMENT_MODE`        | `production` | Runtime identity: `production` or explicitly isolated `demo`       |

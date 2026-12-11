@@ -3044,6 +3044,10 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "לא ניתן היה להכין השמעה חיצונית. השתמש בהשמעה באינטרנט, או נסה שוב."
 
+#: src/app/pages/Login.tsx:68
+msgid "Could not reach the server. Try again."
+msgstr ""
+
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:245
 msgid "Could not remove this scene from Continue Watching."
 msgstr "לא ניתן להסיר את הסצנה מ״המשך לצפות״."
@@ -5218,7 +5222,7 @@ msgstr "זרע זהות"
 msgid "Identity URLs"
 msgstr "כתובות URL של זהות"
 
-#: src/app/pages/Login.tsx:105
+#: src/app/pages/Login.tsx:223
 msgid "If nothing opens, refresh this page and try again."
 msgstr "אם שום דבר לא נפתח, רענן את הדף הזה ונסה שוב."
 
@@ -6195,6 +6199,10 @@ msgstr "טוען דיווחים שנשלחו…"
 #: src/app/pages/Stats.tsx:240
 msgid "Loading server activity..."
 msgstr "טוען פעילות שרת..."
+
+#: src/app/pages/Login.tsx:198
+msgid "Loading sign-in options…"
+msgstr ""
 
 #: src/components/SceneSubtitles.tsx:81
 msgid "Loading subtitles…"
@@ -7998,6 +8006,10 @@ msgstr "חלקים"
 msgid "Passed"
 msgstr "עבר"
 
+#: src/app/pages/Login.tsx:169
+msgid "Password"
+msgstr ""
+
 #: src/modules/jellyfin/pages/JellyfinLogin.tsx:207
 msgid "Password:"
 msgstr "סיסמה:"
@@ -8531,7 +8543,7 @@ msgstr "PostgreSQL + pgvector"
 msgid "PostgreSQL + pgvector is recommended. SQLite + sqlite-vec is supported for smaller libraries. MySQL is unsupported."
 msgstr "מומלץ PostgreSQL + pgvector. SQLite + sqlite-vec נתמך עבור ספריות קטנות יותר. MySQL אינו נתמך."
 
-#: src/app/pages/Login.tsx:113
+#: src/app/pages/Login.tsx:231
 msgid "Powered by {VELVET_PRODUCT_NAME}"
 msgstr "מופעל על ידי {VELVET_PRODUCT_NAME}"
 
@@ -9600,7 +9612,7 @@ msgstr "פרטי ניסיון חוזר"
 msgid "Retry failed"
 msgstr "ניסיון חוזר לנכשלים"
 
-#: src/app/pages/Login.tsx:96
+#: src/app/pages/Login.tsx:214
 msgid "Retry sign-in"
 msgstr "נסה שוב להתחבר"
 
@@ -10776,6 +10788,11 @@ msgstr "מוצג באפליקציית Lovense Remote תחת Game Mode."
 msgid "Sign every media player out? Each one has to be paired again."
 msgstr "לנתק את כל נגני המדיה? יהיה צורך לצמד כל אחד מחדש."
 
+#: src/app/pages/Login.tsx:146
+#: src/app/pages/Login.tsx:187
+msgid "Sign in"
+msgstr ""
+
 #: src/hooks/usePersonalizationToggle.ts:41
 msgid "Sign in again to turn personalization back on."
 msgstr "היכנס שוב כדי להפעיל מחדש את ההתאמה האישית."
@@ -10788,6 +10805,10 @@ msgstr "נדרשת כניסה"
 msgid "Sign in to view lists"
 msgstr "היכנס כדי להציג רשימות"
 
+#: src/app/pages/Login.tsx:193
+msgid "Sign in with your identity provider"
+msgstr ""
+
 #: src/components/DevicePairingPanel.tsx:214
 msgid "Sign out all"
 msgstr "ניתוק כולם"
@@ -10796,9 +10817,17 @@ msgstr "ניתוק כולם"
 msgid "Sign out everywhere"
 msgstr "יציאה מכל המכשירים"
 
-#: src/app/pages/Login.tsx:87
+#: src/app/pages/Login.tsx:205
 msgid "Sign-in did not open"
 msgstr "ההתחברות לא נפתחה"
+
+#: src/app/pages/Login.tsx:41
+msgid "Sign-in is temporarily unavailable. Refresh this page to try again."
+msgstr ""
+
+#: src/app/pages/Login.tsx:60
+msgid "Sign-in is temporarily unavailable. Try again later."
+msgstr ""
 
 #: src/components/sfw/SFWMailSettings.tsx:150
 msgid "Signature"
@@ -10816,7 +10845,11 @@ msgstr "נחתם בזהות לא מהימנה: {signer}"
 msgid "Signed-in apps show this name in place of the app name. Leave it empty to show the app name. It is never shown before sign-in or in discreet mode."
 msgstr ""
 
-#: src/app/pages/Login.tsx:103
+#: src/app/pages/Login.tsx:187
+msgid "Signing in…"
+msgstr ""
+
+#: src/app/pages/Login.tsx:221
 msgid "Signing you in"
 msgstr "מכניס אותך לחשבון"
 
@@ -11490,7 +11523,7 @@ msgstr "לא ניתן היה להעלות את הגרפיקה. השתמש בקו
 msgid "The artwork operation could not be completed. Try again or check the server logs."
 msgstr "לא ניתן היה להשלים את פעולת הגרפיקה. נסה שוב או בדוק את יומני השרת."
 
-#: src/app/pages/Login.tsx:89
+#: src/app/pages/Login.tsx:207
 msgid "The authentication service may be temporarily unavailable. Try again when it is ready."
 msgstr "ייתכן ששירות האימות אינו זמין באופן זמני. נסה שוב כשיהיה מוכן."
 
@@ -11990,6 +12023,10 @@ msgstr "האריחים בראש הקטגוריות. Velvet מחשב אותם ב�
 #: src/platform/admin/pluginSourcesApi.ts:84
 msgid "The update failed after the new version replaced the old one, so the plugin is disabled at the new version. Check the server log for the cause, then choose Retry update."
 msgstr "העדכון נכשל אחרי שהגרסה החדשה החליפה את הישנה, ולכן התוסף מושבת בגרסה החדשה. בדוק את יומן השרת כדי למצוא את הסיבה, ואז בחר 'נסה שוב את העדכון'."
+
+#: src/app/pages/Login.tsx:59
+msgid "The username or password is incorrect."
+msgstr ""
 
 #: src/components/sfw/SFWMailSettings.tsx:98
 msgid "Theme"
@@ -12879,6 +12916,7 @@ msgstr "נתוני משתמש"
 msgid "User data is turned on, but the server isn't storing it."
 msgstr "נתוני משתמש מופעלים, אבל השרת לא שומר אותם."
 
+#: src/app/pages/Login.tsx:151
 #: src/components/DeviceTokenManager.tsx:205
 msgid "Username"
 msgstr "שם משתמש"

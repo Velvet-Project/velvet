@@ -1023,7 +1023,7 @@ func (handler *Handler) revokePlaybackSession(response http.ResponseWriter, requ
 }
 
 func playbackOwnerPolicy(principal Principal) (string, bool) {
-	allowAnyOwner := principal.Kind == PrincipalOIDCUser && containsValue(principal.Roles, string(RoleAdmin))
+	allowAnyOwner := isAccountSession(principal) && containsValue(principal.Roles, string(RoleAdmin))
 	return PrincipalIdentityDigest(principal), allowAnyOwner
 }
 

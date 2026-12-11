@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TanStackRouterTestProvider } from '../../../test/TanStackRouterTestProvider';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Login from '../Login';
@@ -27,6 +27,28 @@ describe('Login copy', () => {
   beforeEach(() => {
     loginMock.mockClear();
     window.sessionStorage.clear();
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: async () => ({ administrator: false, oidc: true }) })
+    );
+  });
+
+  it('offers administrator credentials beside OIDC and explains a rejected password', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ administrator: true, oidc: true }) })
+      .mockResolvedValueOnce({ ok: false, status: 401 });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<TanStackRouterTestProvider initialEntries={['/login?returnTo=%2Fadmin']}><Login /></TanStackRouterTestProvider>);
+    fireEvent.change(await screen.findByLabelText('Username'), { target: { value: 'owner' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong-password' } });
+    expect(loginMock).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: 'Sign in with your identity provider' }).getAttribute('href')).toBe('/auth/login?method=oidc&returnTo=%2Fadmin');
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('The username or password is incorrect.'));
+    expect(fetchMock).toHaveBeenLastCalledWith('/auth/administrator', expect.objectContaining({ method: 'POST', body: JSON.stringify({ username: 'owner', password: 'wrong-password' }) }));
+    expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe('');
   });
 
   it('does not send authentication routes back through the login redirect', async () => {

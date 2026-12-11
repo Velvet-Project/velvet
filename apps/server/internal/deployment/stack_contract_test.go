@@ -47,8 +47,8 @@ func TestStackComposeIsPinnedPrivateAndReadOnly(t *testing.T) {
 	compose := string(payload)
 	for _, required := range []string{
 		"name: velvet\n",
-		`${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v0.2.0-beta.1}}`,
-		`${VELVET_WEB_IMAGE:-ghcr.io/velvet-project/velvet-web:${VELVET_VERSION:-v0.2.0-beta.1}}`,
+		`${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v0.3.0-beta.3}}`,
+		`${VELVET_WEB_IMAGE:-ghcr.io/velvet-project/velvet-web:${VELVET_VERSION:-v0.3.0-beta.3}}`,
 		`VELVET_DEVICE_CREDENTIAL_KEY: "${VELVET_DEVICE_CREDENTIAL_KEY:-}"`,
 		`VELVET_PROTOCOL_SERVICE_TOKEN: "${VELVET_PROTOCOL_SERVICE_TOKEN:-}"`,
 		`VELVET_BACKUP_ENCRYPTION_KEY: "${VELVET_BACKUP_ENCRYPTION_KEY:-}"`,
@@ -547,7 +547,7 @@ func TestStackShellEntrypointsParse(t *testing.T) {
 // A deployment never turns sign-in off by default, in the image or in compose.
 // The Web build passes no VITE_DISABLE_AUTH, so the browser's fallback (used only when
 // /api/config cannot be read) keeps sign-in on; compose, rendered with no auth setting, gives
-// Web VITE_DISABLE_AUTH=false and VELVET_ALLOW_INSECURE_DEV_AUTH=false; preflight and the env
+// Web VITE_DISABLE_AUTH=false and Core development mode false; preflight and the env
 // example default to sign-in on; and the disposable smoke fixture, which needs it off, says so
 // itself. It catches the old default (sign-in off, a "Local User" admin UI) coming back. Reads
 // four files and renders compose once; under a second, the render skipped without docker.
@@ -565,7 +565,7 @@ func TestStackNeverBakesSignInOff(t *testing.T) {
 	compose := read("compose.yaml")
 	for _, required := range []string{
 		`VITE_DISABLE_AUTH: "${VELVET_DISABLE_AUTH:-false}"`,
-		`VELVET_ALLOW_INSECURE_DEV_AUTH: "${VELVET_ALLOW_INSECURE_DEV_AUTH:-false}"`,
+		`VELVET_DEVELOPMENT_MODE: "false"`,
 	} {
 		if !strings.Contains(compose, required) {
 			t.Errorf("compose.yaml does not default to sign-in on: missing %s", required)
@@ -579,7 +579,7 @@ func TestStackNeverBakesSignInOff(t *testing.T) {
 		t.Error(".env.example does not set VELVET_DISABLE_AUTH=false")
 	}
 	smoke := read("run-smoke.sh")
-	for _, required := range []string{`echo "VELVET_DISABLE_AUTH=true"`, `echo "VELVET_ALLOW_INSECURE_DEV_AUTH=true"`} {
+	for _, required := range []string{`echo "VELVET_DISABLE_AUTH=true"`, `-f "$SCRIPT_DIR/compose.smoke.yaml"`} {
 		if !strings.Contains(smoke, required) {
 			t.Errorf("the disposable smoke fixture does not opt out of sign-in itself: missing %s", required)
 		}
@@ -616,9 +616,9 @@ func TestStackNeverBakesSignInOff(t *testing.T) {
 		t.Fatal(err)
 	}
 	web := config.Services["velvet-web"].Environment
-	if web["VITE_DISABLE_AUTH"] != "false" || web["VELVET_ALLOW_INSECURE_DEV_AUTH"] != "false" {
-		t.Errorf("Web with no auth setting: VITE_DISABLE_AUTH=%q VELVET_ALLOW_INSECURE_DEV_AUTH=%q, want false and false",
-			web["VITE_DISABLE_AUTH"], web["VELVET_ALLOW_INSECURE_DEV_AUTH"])
+	if web["VITE_DISABLE_AUTH"] != "false" || config.Services["velvet-server"].Environment["VELVET_DEVELOPMENT_MODE"] != "false" {
+		t.Errorf("Web with no auth setting: VITE_DISABLE_AUTH=%q Core development mode=%q, want false and false",
+			web["VITE_DISABLE_AUTH"], config.Services["velvet-server"].Environment["VELVET_DEVELOPMENT_MODE"])
 	}
 }
 
@@ -637,6 +637,7 @@ func TestStackComposeConnectsOIDCWebAndServerWithoutSharingSessionSecrets(t *tes
 		"VELVET_DISABLE_AUTH=false", "VELVET_PUBLIC_URL=https://velvet.example.test",
 		"VELVET_OIDC_ISSUER=https://identity.example.test/application/o/velvet/",
 		"VELVET_OIDC_CLIENT_ID=shared-client", "VELVET_OIDC_CLIENT_SECRET=test-client-secret",
+		"VELVET_ADMIN_USERNAME=test-admin", "VELVET_ADMIN_PASSWORD=fixture-admin-password",
 		"VELVET_WEB_SESSION_SECRET=test-session-secret", "VELVET_WEB_ENCRYPTION_KEY=test-encryption-key",
 	)
 	payload, err := command.Output()
@@ -653,6 +654,10 @@ func TestStackComposeConnectsOIDCWebAndServerWithoutSharingSessionSecrets(t *tes
 	}
 	web := config.Services["velvet-web"].Environment
 	server := config.Services["velvet-server"].Environment
+	if server["VELVET_ADMIN_USERNAME"] != "test-admin" || server["VELVET_ADMIN_PASSWORD"] != "fixture-admin-password" || web["VELVET_ADMIN_PASSWORD"] != "" {
+		t.Fatal("administrator credentials must be supplied only to Core")
+	}
+
 	for key, want := range map[string]string{
 		"VITE_DISABLE_AUTH": "false", "PUBLIC_URL": "https://velvet.example.test",
 		"VITE_OIDC_AUTHORITY": "https://identity.example.test/application/o/velvet/",
@@ -771,8 +776,8 @@ func TestStackComposeDefaultsToPublishedImagesSoftwareOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	for service, want := range map[string]string{
-		"velvet-server": "ghcr.io/velvet-project/velvet-server:v0.2.0-beta.1",
-		"velvet-web":    "ghcr.io/velvet-project/velvet-web:v0.2.0-beta.1",
+		"velvet-server": "ghcr.io/velvet-project/velvet-server:v0.3.0-beta.3",
+		"velvet-web":    "ghcr.io/velvet-project/velvet-web:v0.3.0-beta.3",
 	} {
 		if got := config.Services[service].Image; got != want {
 			t.Errorf("%s image = %q, want %q", service, got, want)

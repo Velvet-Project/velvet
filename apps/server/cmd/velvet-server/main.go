@@ -237,6 +237,12 @@ func run() error {
 	}
 
 	logger := newLogger(configuration.LogLevel)
+	if err := configuration.ValidateServerAuthentication(); err != nil {
+		return err
+	}
+	if configuration.DisableAuth {
+		logger.Warn("DEVELOPER MODE: unauthenticated requests have full administrator access")
+	}
 	slog.SetDefault(logger)
 
 	// Large libraries may need several minutes to reconcile accumulated provider

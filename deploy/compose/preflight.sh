@@ -60,29 +60,20 @@ protocol_token=${VELVET_PROTOCOL_SERVICE_TOKEN:-}
 test -z "$protocol_token" || test ${#protocol_token} -ge 32 || { echo "VELVET_PROTOCOL_SERVICE_TOKEN must be at least 32 characters" >&2; exit 1; }
 test -n "${VELVET_DEVICE_CREDENTIAL_KEY:-}" && test -n "$protocol_token" ||
   echo "Note: media player credentials and device pairing stay off until VELVET_DEVICE_CREDENTIAL_KEY and VELVET_PROTOCOL_SERVICE_TOKEN are set ($SECRETS_HELPER)." >&2
-# Sign-in is on unless explicitly turned off.
-case "${VELVET_DISABLE_AUTH:-false}" in
-  false)
-    # Name every missing setting at once: a deployment that relied on the old default (sign-in
-    # off) sees what changed and both ways forward in one message.
-    web_session_secret=${VELVET_WEB_SESSION_SECRET:-}
-    missing=
-    test ${#web_session_secret} -ge 32 || missing="$missing VELVET_WEB_SESSION_SECRET(at least 32 characters)"
-    test -n "${VELVET_OIDC_ISSUER:-}" || missing="$missing VELVET_OIDC_ISSUER"
-    test -n "${VELVET_OIDC_CLIENT_ID:-}" || missing="$missing VELVET_OIDC_CLIENT_ID"
-    test -n "${VELVET_PUBLIC_URL:-}" || missing="$missing VELVET_PUBLIC_URL"
-    test -z "$missing" || {
-      echo "Sign-in is now on by default (VELVET_DISABLE_AUTH defaults to false), and it needs:$missing." >&2
-      echo "Either set those for your OIDC provider, or, on a trusted local box only, turn sign-in off with VELVET_DISABLE_AUTH=true and VELVET_ALLOW_INSECURE_DEV_AUTH=true." >&2
-      exit 1
-    }
-    ;;
-  true)
-    test "${VELVET_ALLOW_INSECURE_DEV_AUTH:-false}" = true ||
-      { echo "VELVET_DISABLE_AUTH=true is for a trusted local box only: Web refuses to start with it unless VELVET_ALLOW_INSECURE_DEV_AUTH=true is set as well" >&2; exit 1; }
-    ;;
-  *) echo "VELVET_DISABLE_AUTH must be true or false" >&2; exit 1 ;;
-esac
+# Production cannot disable sign-in, even with the retired insecure override.
+test "${VELVET_DISABLE_AUTH:-false}" = false || { echo "Production requires sign-in; VELVET_DISABLE_AUTH is only for explicit developer mode." >&2; exit 1; }
+require_value VELVET_PUBLIC_URL
+require_value VELVET_WEB_SESSION_SECRET
+require_value VELVET_WEB_ENCRYPTION_KEY
+test ${#VELVET_WEB_SESSION_SECRET} -ge 32 || { echo "VELVET_WEB_SESSION_SECRET must be at least 32 characters" >&2; exit 1; }
+if [ -n "${VELVET_ADMIN_USERNAME:-}${VELVET_ADMIN_PASSWORD:-}" ]; then
+  require_value VELVET_ADMIN_USERNAME
+  require_value VELVET_ADMIN_PASSWORD
+  test ${#VELVET_ADMIN_PASSWORD} -ge 12 || { echo "VELVET_ADMIN_PASSWORD must be at least 12 bytes" >&2; exit 1; }
+elif [ -z "${VELVET_OIDC_ISSUER:-}" ] || [ -z "${VELVET_OIDC_CLIENT_ID:-}" ] || [ -z "${VELVET_OIDC_CLIENT_SECRET:-}" ]; then
+  echo "Configure VELVET_ADMIN_USERNAME and VELVET_ADMIN_PASSWORD, or complete the OIDC settings." >&2
+  exit 1
+fi
 
 if [ "$LOCAL_IMAGES" = true ]; then
   server_label=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$VELVET_SERVER_IMAGE")

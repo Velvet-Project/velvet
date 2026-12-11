@@ -1,0 +1,10 @@
+# Disposable synthetic-media test fixture only; never include in a normal deployment.
+services:
+  velvet-server:
+    environment:
+      VELVET_DEVELOPMENT_MODE: "true"
+      VELVET_DISABLE_AUTH: "true"
+  velvet-web:
+    environment:
+      NODE_ENV: development
+      VITE_DISABLE_AUTH: "true"

@@ -3044,6 +3044,10 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "外部再生を準備できませんでした。Web 再生を使用するか、もう一度お試しください。"
 
+#: src/app/pages/Login.tsx:68
+msgid "Could not reach the server. Try again."
+msgstr ""
+
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:245
 msgid "Could not remove this scene from Continue Watching."
 msgstr "このシーンを「視聴を続ける」から削除できませんでした。"
@@ -5218,7 +5222,7 @@ msgstr "ID シード"
 msgid "Identity URLs"
 msgstr "ID の URL"
 
-#: src/app/pages/Login.tsx:105
+#: src/app/pages/Login.tsx:223
 msgid "If nothing opens, refresh this page and try again."
 msgstr "何も開かない場合は、このページを更新して再試行してください。"
 
@@ -6195,6 +6199,10 @@ msgstr "送信したレポートを読み込み中…"
 #: src/app/pages/Stats.tsx:240
 msgid "Loading server activity..."
 msgstr "サーバーアクティビティを読み込んでいます..."
+
+#: src/app/pages/Login.tsx:198
+msgid "Loading sign-in options…"
+msgstr ""
 
 #: src/components/SceneSubtitles.tsx:81
 msgid "Loading subtitles…"
@@ -7998,6 +8006,10 @@ msgstr "パート"
 msgid "Passed"
 msgstr "合格"
 
+#: src/app/pages/Login.tsx:169
+msgid "Password"
+msgstr ""
+
 #: src/modules/jellyfin/pages/JellyfinLogin.tsx:207
 msgid "Password:"
 msgstr "パスワード："
@@ -8531,7 +8543,7 @@ msgstr "PostgreSQL + pgvector"
 msgid "PostgreSQL + pgvector is recommended. SQLite + sqlite-vec is supported for smaller libraries. MySQL is unsupported."
 msgstr "PostgreSQL + pgvector を推奨します。小規模なライブラリでは SQLite + sqlite-vec もサポートされています。MySQL はサポートされていません。"
 
-#: src/app/pages/Login.tsx:113
+#: src/app/pages/Login.tsx:231
 msgid "Powered by {VELVET_PRODUCT_NAME}"
 msgstr "{VELVET_PRODUCT_NAME} による提供"
 
@@ -9600,7 +9612,7 @@ msgstr "詳細を再試行"
 msgid "Retry failed"
 msgstr "失敗分を再試行"
 
-#: src/app/pages/Login.tsx:96
+#: src/app/pages/Login.tsx:214
 msgid "Retry sign-in"
 msgstr "サインインを再試行"
 
@@ -10776,6 +10788,11 @@ msgstr "Lovense Remote アプリの Game Mode に表示されます。"
 msgid "Sign every media player out? Each one has to be paired again."
 msgstr "すべてのメディアプレーヤーをサインアウトしますか？それぞれ再度ペアリングが必要になります。"
 
+#: src/app/pages/Login.tsx:146
+#: src/app/pages/Login.tsx:187
+msgid "Sign in"
+msgstr ""
+
 #: src/hooks/usePersonalizationToggle.ts:41
 msgid "Sign in again to turn personalization back on."
 msgstr "パーソナライズを再びオンにするには、もう一度サインインしてください。"
@@ -10788,6 +10805,10 @@ msgstr "サインインが必要です"
 msgid "Sign in to view lists"
 msgstr "サインインしてリストを表示する"
 
+#: src/app/pages/Login.tsx:193
+msgid "Sign in with your identity provider"
+msgstr ""
+
 #: src/components/DevicePairingPanel.tsx:214
 msgid "Sign out all"
 msgstr "すべてサインアウト"
@@ -10796,9 +10817,17 @@ msgstr "すべてサインアウト"
 msgid "Sign out everywhere"
 msgstr "すべてのデバイスからサインアウト"
 
-#: src/app/pages/Login.tsx:87
+#: src/app/pages/Login.tsx:205
 msgid "Sign-in did not open"
 msgstr "サインイン画面が開きませんでした"
+
+#: src/app/pages/Login.tsx:41
+msgid "Sign-in is temporarily unavailable. Refresh this page to try again."
+msgstr ""
+
+#: src/app/pages/Login.tsx:60
+msgid "Sign-in is temporarily unavailable. Try again later."
+msgstr ""
 
 #: src/components/sfw/SFWMailSettings.tsx:150
 msgid "Signature"
@@ -10816,7 +10845,11 @@ msgstr "信頼されていない ID による署名: {signer}"
 msgid "Signed-in apps show this name in place of the app name. Leave it empty to show the app name. It is never shown before sign-in or in discreet mode."
 msgstr ""
 
-#: src/app/pages/Login.tsx:103
+#: src/app/pages/Login.tsx:187
+msgid "Signing in…"
+msgstr ""
+
+#: src/app/pages/Login.tsx:221
 msgid "Signing you in"
 msgstr "サインインする"
 
@@ -11490,7 +11523,7 @@ msgstr "アートワークをアップロードできませんでした。12 MB 
 msgid "The artwork operation could not be completed. Try again or check the server logs."
 msgstr "アートワークの操作を完了できませんでした。もう一度お試しいただくか、サーバーログを確認してください。"
 
-#: src/app/pages/Login.tsx:89
+#: src/app/pages/Login.tsx:207
 msgid "The authentication service may be temporarily unavailable. Try again when it is ready."
 msgstr "認証サービスが一時的に利用できない可能性があります。準備ができたらもう一度お試しください。"
 
@@ -11990,6 +12023,10 @@ msgstr "カテゴリーの上部に表示されるタイルです。Velvet は�
 #: src/platform/admin/pluginSourcesApi.ts:84
 msgid "The update failed after the new version replaced the old one, so the plugin is disabled at the new version. Check the server log for the cause, then choose Retry update."
 msgstr "新しいバージョンが古いバージョンを置き換えた後に更新が失敗したため、プラグインは新しいバージョンで無効になっています。サーバーログで原因を確認してから、「更新を再試行」を選択してください。"
+
+#: src/app/pages/Login.tsx:59
+msgid "The username or password is incorrect."
+msgstr ""
 
 #: src/components/sfw/SFWMailSettings.tsx:98
 msgid "Theme"
@@ -12879,6 +12916,7 @@ msgstr "ユーザーデータ"
 msgid "User data is turned on, but the server isn't storing it."
 msgstr "ユーザーデータは有効ですが、サーバーには保存されていません。"
 
+#: src/app/pages/Login.tsx:151
 #: src/components/DeviceTokenManager.tsx:205
 msgid "Username"
 msgstr "ユーザー名"

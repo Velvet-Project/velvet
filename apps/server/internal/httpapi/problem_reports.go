@@ -122,10 +122,10 @@ func (handler *Handler) problemReportSenderAllowed(principal Principal) bool {
 		return false
 	}
 	switch principal.Kind {
-	case PrincipalOIDCUser:
+	case PrincipalOIDCUser, PrincipalLocalAdmin:
 		return containsValue(principal.Roles, string(RoleUser)) || containsValue(principal.Roles, string(RoleAdmin))
 	case PrincipalDeviceToken:
-		return !handler.authentication.OIDCConfigured && principal.Subject != ProtocolServiceSubject &&
+		return handler.administrator == nil && !handler.authentication.OIDCConfigured && principal.Subject != ProtocolServiceSubject &&
 			principal.Subject != "automation-service"
 	default:
 		return false

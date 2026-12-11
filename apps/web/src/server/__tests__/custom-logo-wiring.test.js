@@ -24,7 +24,7 @@ describe('custom logo gateway wiring', () => {
 
   it('serves the logo publicly before the login redirect, static files, and SPA fallback', () => {
     const route = serverSource.indexOf(ROUTE_REGISTRATION);
-    const loginRedirect = serverSource.indexOf('!isBrowserEntryRequest(req) || getAuthUser(req)');
+    const loginRedirect = serverSource.indexOf('const returnTo = getOidcBrowserLoginReturnTo(req, sanitizeAuthReturnTo);');
 
     expect(route).toBeGreaterThan(-1);
     expect(loginRedirect).toBeGreaterThan(-1);

@@ -97,6 +97,10 @@ services:
       PGPASSWORD: "${VELVET_POSTGRES_PASSWORD:?Set VELVET_POSTGRES_PASSWORD (run scripts/generate-secrets.sh)}"
       VELVET_BOOTSTRAP_DEVICE_TOKEN: "${VELVET_BOOTSTRAP_DEVICE_TOKEN:?Set VELVET_BOOTSTRAP_DEVICE_TOKEN (run scripts/generate-secrets.sh)}"
       VELVET_BOOTSTRAP_DEVICE_TOKEN_SCOPES: server:admin
+      VELVET_ADMIN_USERNAME: "${VELVET_ADMIN_USERNAME:-}"
+      VELVET_ADMIN_PASSWORD: "${VELVET_ADMIN_PASSWORD:-}"
+      VELVET_DEVELOPMENT_MODE: "false"
+      VELVET_DISABLE_AUTH: "${VELVET_DISABLE_AUTH:-false}"
       VELVET_OIDC_ISSUER: "${VELVET_OIDC_ISSUER:-}"
       VELVET_EXTERNAL_PLAYBACK_PUBLIC_ORIGIN: "${VELVET_EXTERNAL_PLAYBACK_PUBLIC_ORIGIN:-}"
       VELVET_OIDC_CLIENT_ID: "${VELVET_OIDC_CLIENT_ID:-}"
@@ -201,12 +205,8 @@ services:
       HOST: "${VELVET_WEB_HOST:-0.0.0.0}"
       PORT: "3000"
       NODE_ENV: production
-      # Sign-in (OIDC, below) is on unless the operator turns it off. Disabling it is
-      # an explicit opt-in for a trusted local box only: VELVET_DISABLE_AUTH=true together with
-      # VELVET_ALLOW_INSECURE_DEV_AUTH=true, without which Web refuses to start in production
-      # (src/server/auth-mode.js). The disposable smoke fixture (run-smoke.sh) sets both.
+      # Production always requires administrator or OIDC sign-in. A bypass request fails startup.
       VITE_DISABLE_AUTH: "${VELVET_DISABLE_AUTH:-false}"
-      VELVET_ALLOW_INSECURE_DEV_AUTH: "${VELVET_ALLOW_INSECURE_DEV_AUTH:-false}"
       VITE_OIDC_AUTHORITY: "${VELVET_OIDC_ISSUER:-}"
       VITE_OIDC_CLIENT_ID: "${VELVET_OIDC_CLIENT_ID:-}"
       OIDC_CLIENT_SECRET: "${VELVET_OIDC_CLIENT_SECRET:-}"

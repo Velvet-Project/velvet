@@ -40,6 +40,12 @@ const renderLogin = (overrides: Record<string, unknown>) => {
 describe('Login branding', () => {
   beforeEach(() => {
     window.sessionStorage.clear();
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: async () => ({ administrator: false, oidc: true }) })
+    );
   });
 
   it('keeps the stock Velvet login unchanged when neither setting is present', async () => {

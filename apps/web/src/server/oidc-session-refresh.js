@@ -61,7 +61,9 @@ const isNonEmptyString = (value) => typeof value === 'string' && value.trim() !=
 export const isRefreshGrantRejected = (error) => error?.error === 'invalid_grant';
 
 const isOidcSession = (session) =>
-  Boolean(session?.user) && isNonEmptyString(session?.tokens?.access_token);
+  !session?.administratorSession &&
+  Boolean(session?.user) &&
+  isNonEmptyString(session?.tokens?.access_token);
 
 /**
  * Ends the local browser session. Regenerating keeps a fresh, empty session on the request so

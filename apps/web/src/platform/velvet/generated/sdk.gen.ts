@@ -282,6 +282,9 @@ import type {
   GenerateCatalogArtworkData,
   GenerateCatalogArtworkErrors,
   GenerateCatalogArtworkResponses,
+  GetAdministratorSessionData,
+  GetAdministratorSessionErrors,
+  GetAdministratorSessionResponses,
   GetAssistedPreviewData,
   GetAssistedPreviewErrors,
   GetAssistedPreviewResponses,
@@ -738,6 +741,12 @@ import type {
   ListViewingHistoryData,
   ListViewingHistoryErrors,
   ListViewingHistoryResponses,
+  LoginAdministratorData,
+  LoginAdministratorErrors,
+  LoginAdministratorResponses,
+  LogoutAdministratorData,
+  LogoutAdministratorErrors,
+  LogoutAdministratorResponses,
   MarkPerformerProposalSeenData,
   MarkPerformerProposalSeenErrors,
   MarkPerformerProposalSeenResponses,
@@ -1071,6 +1080,57 @@ export type Options<
    */
   meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Sign in as the single environment-configured server administrator
+ */
+export const loginAdministrator = <ThrowOnError extends boolean = false>(
+  options: Options<LoginAdministratorData, ThrowOnError>
+): RequestResult<LoginAdministratorResponses, LoginAdministratorErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    LoginAdministratorResponses,
+    LoginAdministratorErrors,
+    ThrowOnError
+  >({
+    url: '/api/v1/auth/administrator',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Revoke the current administrator bearer session
+ */
+export const logoutAdministrator = <ThrowOnError extends boolean = false>(
+  options?: Options<LogoutAdministratorData, ThrowOnError>
+): RequestResult<LogoutAdministratorResponses, LogoutAdministratorErrors, ThrowOnError> =>
+  (options?.client ?? client).delete<
+    LogoutAdministratorResponses,
+    LogoutAdministratorErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/auth/administrator/session',
+    ...options,
+  });
+
+/**
+ * Verify the current administrator bearer session
+ */
+export const getAdministratorSession = <ThrowOnError extends boolean = false>(
+  options?: Options<GetAdministratorSessionData, ThrowOnError>
+): RequestResult<GetAdministratorSessionResponses, GetAdministratorSessionErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetAdministratorSessionResponses,
+    GetAdministratorSessionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/auth/administrator/session',
+    ...options,
+  });
 
 /**
  * Read personal recommendation feedback through the optional user-data provider

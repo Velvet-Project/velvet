@@ -45,7 +45,7 @@ var expectedAccountPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
 // A user device names its owner's account.
 func principalAccount(principal Principal) string {
 	subject := "device\x00" + principal.Subject
-	if actsAsOIDCUser(principal) {
+	if hasAccountIdentity(principal) {
 		subject = "oidc\x00" + principal.Issuer + "\x00" + principal.Subject
 	}
 	sum := sha256.Sum256([]byte(subject))

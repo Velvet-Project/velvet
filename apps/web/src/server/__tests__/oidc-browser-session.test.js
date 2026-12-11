@@ -55,6 +55,7 @@ async function requestRoute(
   vm.runInNewContext(source.slice(start, end), {
     app,
     AUTH_DISABLED: false,
+    administratorAvailable: false,
     USE_BACKCHANNEL_LOGOUT: false,
     oidcClient,
     OIDC_SCOPE: resolveOidcSessionSettings(env).scope,
@@ -239,6 +240,7 @@ describe('browser OIDC sign-in', () => {
     vm.runInNewContext(source.slice(start, end), {
       app,
       AUTH_DISABLED: false,
+      administratorAvailable: false,
       oidcClient,
       authRateLimiter: (_req, _res, next) => next(),
       consumeOidcLoginState,

@@ -13,10 +13,8 @@ previous Velvet installation or backup. The current beta releases are preparatio
   (`docker compose version` should work).
 - **Your media** in a folder on that server. Velvet only reads it; it never changes or deletes
   your files.
-- **An OIDC provider.** OIDC (OpenID Connect) is the standard sign-in protocol behind "Sign in
-  with ..." buttons. Velvet has no accounts or passwords of its own: people sign in through a
-  provider you run. There are setup guides for
-  [authentik, Keycloak, Authelia, Pocket ID, Kanidm and Tinyauth](../apps/web/docs/oidc-providers.md).
+- Optional: **an OIDC provider for additional users**. The server administrator signs in with
+  credentials in `.env`; a single-user installation needs no identity provider.
 - **A reverse proxy with HTTPS**, such as Traefik, Caddy or nginx. A reverse proxy is the program
   that receives web traffic for your domain, adds HTTPS and passes requests on to Velvet. You need
   a domain name pointing at it, for example `velvet.example.com`.
@@ -68,7 +66,22 @@ inside the other. Every other setting is explained in the file's comments.
 
 ### 4. Set up sign-in
 
-In your OIDC provider, create a new application (often called a "client") for Velvet:
+The secrets helper creates `VELVET_ADMIN_USERNAME=admin` and a random `VELVET_ADMIN_PASSWORD`
+in `.env`. Use those credentials to sign in, or change them to your preferred values. The password
+must be at least 12 bytes. This is one server-owned administrator, with full access; there is no
+registration, local account list or password-reset service.
+
+To recover access, edit those values in `.env`, then run from `deploy/compose`:
+
+```sh
+docker compose up -d --force-recreate velvet-server velvet-web
+```
+
+A plain `docker compose restart` does not reload `.env`. Core restarts revoke all administrator
+sessions; otherwise they last 12 hours or until sign-out. Changing the username or password keeps
+the same owner and saved personal data. These settings apply to Web and native clients.
+
+For additional users, configure OIDC. In your provider, create a new application (often called a "client") for Velvet:
 
 1. Make it a **confidential** client (with a client secret).
 2. Set the **redirect URI** to your public address plus `/auth/callback`, for example
@@ -87,6 +100,11 @@ VELVET_OIDC_CLIENT_SECRET=...
 
 The [provider guides](../apps/web/docs/oidc-providers.md) give the exact settings for each provider,
 including one setting Kanidm needs (`VELVET_OIDC_OFFLINE_ACCESS=false`).
+
+Unauthenticated access is available only in explicit development: Core requires
+`VELVET_DEVELOPMENT_MODE=true` and `VELVET_DISABLE_AUTH=true`; Web requires
+`NODE_ENV=development` and `VITE_DISABLE_AUTH=true`. Production Compose fixes development mode
+off and refuses bypass requests. Service tokens alone do not satisfy the production sign-in setup.
 
 ### 5. Connect your reverse proxy
 

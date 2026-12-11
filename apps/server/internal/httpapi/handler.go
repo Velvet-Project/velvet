@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/accountscope"
+	"github.com/Velvet-Project/velvet-server/internal/adminauth"
 	"github.com/Velvet-Project/velvet-server/internal/assetstore"
 	"github.com/Velvet-Project/velvet-server/internal/assisted"
 	"github.com/Velvet-Project/velvet-server/internal/buildinfo"
@@ -111,18 +112,23 @@ type Handler struct {
 	anonymousDenials          *anonymousAuditSampler
 	extensionProposals        ExtensionProposalStore
 	identityResolver          IdentityResolver
-	deviceCredentials         *devicecredential.Service
-	deviceCredentialLimiter   *principalRateLimiter
-	devicePairing             devicePairingState
-	logoutTokens              OIDCLogoutTokenVerifier
-	authentication            AuthenticationCapabilities
-	componentHealthChecks     ComponentHealthChecks
-	extensions                ExtensionStore
-	extensionExportRoot       string
-	deployment                DeploymentInfo
-	clientPolicies            ClientPolicyStore
-	sourceBrowseRoots         []string
-	performance               performanceState
+
+	administrator              *adminauth.Service
+	administratorLoginLimiter  *principalRateLimiter
+	administratorGlobalLimiter *principalRateLimiter
+
+	deviceCredentials       *devicecredential.Service
+	deviceCredentialLimiter *principalRateLimiter
+	devicePairing           devicePairingState
+	logoutTokens            OIDCLogoutTokenVerifier
+	authentication          AuthenticationCapabilities
+	componentHealthChecks   ComponentHealthChecks
+	extensions              ExtensionStore
+	extensionExportRoot     string
+	deployment              DeploymentInfo
+	clientPolicies          ClientPolicyStore
+	sourceBrowseRoots       []string
+	performance             performanceState
 	// problemReports serves opt-in problem reports.
 	problemReports problemReportState
 
@@ -480,6 +486,7 @@ type AuthenticationCapabilities struct {
 	OIDCClients           []OIDCProviderConfig
 	OIDCConfigured        bool
 	DeviceTokenConfigured bool
+	DevelopmentAuth       bool
 }
 
 // oidcClientCapability tells a native app which issuer its own client ID signs in with.
@@ -585,6 +592,11 @@ func (handler *Handler) authenticationCapabilities() map[string]any {
 		"commandAuthorization":     true,
 		"oidcConfigured":           handler.authentication.OIDCConfigured,
 		"deviceTokenConfigured":    handler.authentication.DeviceTokenConfigured,
+		"administratorConfigured":  handler.administrator != nil,
+		"developmentAuth":          handler.authentication.DevelopmentAuth,
+	}
+	if handler.administrator != nil {
+		capabilities["methods"] = []string{"oidc_bearer", "device_token", "administrator"}
 	}
 	if handler.authentication.OIDCConfigured && handler.authentication.OIDCIssuer != "" {
 		capabilities["oidcIssuer"] = handler.authentication.OIDCIssuer

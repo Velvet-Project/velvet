@@ -21,16 +21,73 @@ const Login: React.FC = () => {
   const safeReturnTo = sanitizeBrowserReturnTo(returnTo);
   const [hasRecentAttempt] = React.useState(() => readRecentLoginAttempt(safeReturnTo));
 
+  const [methods, setMethods] = React.useState<{ administrator: boolean; oidc: boolean } | null>(
+    null
+  );
+  const [username, setUsername] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [error, setError] = React.useState('');
+  const [submitting, setSubmitting] = React.useState(false);
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/auth/methods', { signal: controller.signal, cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('unavailable');
+        setMethods(await response.json());
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setError(t`Sign-in is temporarily unavailable. Refresh this page to try again.`);
+      });
+    return () => controller.abort();
+  }, []);
+
+  const submitAdministrator = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setError('');
+    try {
+      const response = await fetch('/auth/administrator', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      if (!response.ok) {
+        setError(
+          response.status === 401
+            ? t`The username or password is incorrect.`
+            : t`Sign-in is temporarily unavailable. Try again later.`
+        );
+        setPassword('');
+        return;
+      }
+      clearLoginAttempt();
+      window.location.replace(safeReturnTo);
+    } catch {
+      setError(t`Could not reach the server. Try again.`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   // Check if auth is disabled
   const authDisabled = configService.getConfigSync().VITE_DISABLE_AUTH === 'true';
 
   // Auto-redirect to OIDC login - hooks must be called before any early returns
   React.useEffect(() => {
-    if (!authDisabled && !isLoading && !isAuthenticated && !hasRecentAttempt) {
+    if (
+      methods?.oidc &&
+      !methods.administrator &&
+      !authDisabled &&
+      !isLoading &&
+      !isAuthenticated &&
+      !hasRecentAttempt
+    ) {
       recordLoginAttempt(safeReturnTo);
       login(safeReturnTo);
     }
-  }, [login, authDisabled, hasRecentAttempt, isLoading, isAuthenticated, safeReturnTo]);
+  }, [methods, login, authDisabled, hasRecentAttempt, isLoading, isAuthenticated, safeReturnTo]);
 
   React.useEffect(() => {
     if (!authDisabled && !isLoading && isAuthenticated) {
@@ -79,7 +136,68 @@ const Login: React.FC = () => {
             <p className="font-display text-lg text-pearl-50">{appName}</p>
           </div>
 
-          {hasRecentAttempt ? (
+          {error ? (
+            <p role="alert" className="mb-4 text-sm text-crimson-400">
+              {error}
+            </p>
+          ) : null}
+          {methods?.administrator ? (
+            <form onSubmit={submitAdministrator} className="space-y-4">
+              <h1 className="text-xl font-medium text-pearl-50">{t`Sign in`}</h1>
+              <div>
+                <label
+                  htmlFor="administrator-username"
+                  className="mb-1 block text-sm text-pearl-200"
+                >{t`Username`}</label>
+                <input
+                  id="administrator-username"
+                  name="username"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  maxLength={64}
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  className="min-h-11 w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-pearl-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="administrator-password"
+                  className="mb-1 block text-sm text-pearl-200"
+                >{t`Password`}</label>
+                <input
+                  id="administrator-password"
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  maxLength={1024}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className="min-h-11 w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-pearl-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="min-h-11 w-full rounded-md bg-crimson-600 px-4 text-sm font-medium text-white hover:bg-crimson-500 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+              >
+                {submitting ? t`Signing in…` : t`Sign in`}
+              </button>
+              {methods.oidc ? (
+                <a
+                  href={`/auth/login?method=oidc&returnTo=${encodeURIComponent(safeReturnTo)}`}
+                  className="flex min-h-11 items-center justify-center rounded-md border border-noir-600 px-4 text-sm text-pearl-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+                >{t`Sign in with your identity provider`}</a>
+              ) : null}
+            </form>
+          ) : !methods || !methods.oidc ? (
+            !error ? (
+              <p role="status" className="text-sm text-pearl-200">{t`Loading sign-in options…`}</p>
+            ) : null
+          ) : hasRecentAttempt ? (
             <div
               role="alert"
               className="rounded-md border border-crimson-800 bg-crimson-950/30 px-4 py-3"

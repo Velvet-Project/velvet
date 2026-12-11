@@ -39,6 +39,8 @@ export function sessionUserWithAccountPin(user, session) {
   if (!user || typeof user !== 'object') return user;
   const { accountPin: _ignored, ...rest } = user;
   if (user.tokenId) return rest;
-  const accountPin = accountPinFromAccessToken(session?.tokens?.access_token);
+  const accountPin =
+    session?.administratorSession?.accountPin ||
+    accountPinFromAccessToken(session?.tokens?.access_token);
   return accountPin ? { ...rest, accountPin } : rest;
 }

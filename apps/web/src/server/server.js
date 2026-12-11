@@ -31,6 +31,11 @@ import {
 import { sessionUserWithAccountPin } from './account-pin.js';
 import { resolveAuthMode } from './auth-mode.js';
 import {
+  createAdministratorAuth,
+  administratorLoginHandler,
+  administratorSessionMiddleware,
+} from './administrator-auth.js';
+import {
   SESSION_COOKIE_NAME,
   SESSION_COOKIE_OPTIONS,
   resolveSessionSecret,
@@ -367,42 +372,54 @@ const initializeOIDC = async () => {
 
     // Test discovery to make sure it works
     await openidClient.discovery(new URL(OIDC_AUTHORITY), OIDC_CLIENT_ID, OIDC_CLIENT_SECRET);
-
-    // Browser sessions always use the fenced adapter. Never fall back to Express MemoryStore,
-    // whose unconditional response-end save can resurrect a session after logout.
-    const sessionStore = new KeyValueSessionStore({
-      store: keyValueStore,
-      prefix: 'sess:',
-      ttl: 24 * 60 * 60, // 24 hours
-    });
-
-    if (sessionStore) {
-      // Store reference for backchannel logout to destroy sessions by user ID
-      app.set('sessionStore', sessionStore);
-    }
-
-    // Configure session middleware
-    sessionMiddleware = session({
-      store: sessionStore,
-      secret: SESSION_SECRET,
-      resave: false,
-      saveUninitialized: false,
-      cookie: {
-        ...SESSION_COOKIE_OPTIONS,
-        secure: 'auto', // auto-detect based on connection
-        maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      },
-      name: SESSION_COOKIE_NAME,
-      // No proxy option: express-session then follows req.secure, which the trust policy sets.
-      // Its proxy override read the leftmost X-Forwarded-Proto from any peer.
-    });
   } catch (error) {
-    logger.error('❌ Failed to initialize OIDC:', error.message);
+    oidcClient = null;
+    logger.error('Failed to initialize OIDC:', error.message);
   }
 };
 
-// Initialize OIDC on startup
-await initializeOIDC();
+const administratorAuth = createAdministratorAuth({ baseUrl: VELVET_SERVER_URL });
+let administratorAvailable = false;
+if (!AUTH_DISABLED) {
+  try {
+    const authentication = await administratorAuth.configured();
+    administratorAvailable = authentication?.administratorConfigured === true;
+    if (authentication?.oidcConfigured) await initializeOIDC();
+    if (!administratorAvailable && !oidcClient)
+      throw new Error('Configure administrator credentials or OIDC in Core and Web.');
+  } catch (error) {
+    logger.error(`Authentication startup failed: ${error.message}`);
+    process.exit(1);
+  }
+  // Browser sessions always use the fenced adapter. Never fall back to Express MemoryStore,
+  // whose unconditional response-end save can resurrect a session after logout.
+  const sessionStore = new KeyValueSessionStore({
+    store: keyValueStore,
+    prefix: 'sess:',
+    ttl: 24 * 60 * 60, // 24 hours
+  });
+
+  if (sessionStore) {
+    // Store reference for backchannel logout to destroy sessions by user ID
+    app.set('sessionStore', sessionStore);
+  }
+
+  // Configure session middleware
+  sessionMiddleware = session({
+    store: sessionStore,
+    secret: SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      ...SESSION_COOKIE_OPTIONS,
+      secure: 'auto', // auto-detect based on connection
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+    },
+    name: SESSION_COOKIE_NAME,
+    // No proxy option: express-session then follows req.secure, which the trust policy sets.
+    // Its proxy override read the leftmost X-Forwarded-Proto from any peer.
+  });
+}
 
 // Independently bounded playback dependencies and ordinary API traffic.
 // The PIN budget trusts X-Forwarded-For only from explicitly listed proxies (empty by default).
@@ -475,6 +492,7 @@ const oidcSessionRenewal = createOidcSessionRenewal({
   logger,
 });
 if (!AUTH_DISABLED) {
+  app.use(administratorSessionMiddleware({ core: administratorAuth }));
   app.use(createOidcSessionRecheckMiddleware({ renewal: oidcSessionRenewal, logger }));
 }
 
@@ -613,10 +631,36 @@ const adminRateLimiter = addressRateLimit({
   message: { error: 'Too many requests' },
 });
 
+app.get('/auth/methods', authRateLimiter, (_req, res) => {
+  res
+    .set('Cache-Control', 'no-store')
+    .json({ administrator: administratorAvailable, oidc: Boolean(oidcClient) });
+});
+app.post(
+  '/auth/administrator',
+  authRateLimiter,
+  createCrossSiteRequestGuard({
+    requireSessionCookie: false,
+    publicUrl: process.env.PUBLIC_URL || '',
+  }),
+  express.json({ limit: '8kb' }),
+  (req, res, next) =>
+    administratorAvailable
+      ? next()
+      : res.status(503).json({ error: 'Administrator sign-in is not configured.' }),
+  administratorLoginHandler({ core: administratorAuth })
+);
+
 // OIDC Auth Routes
 app.get('/auth/login', authRateLimiter, async (req, res) => {
   if (AUTH_DISABLED) {
     return res.redirect('/');
+  }
+
+  if (administratorAvailable && req.query.method !== 'oidc') {
+    return res.redirect(
+      `/login?returnTo=${encodeURIComponent(sanitizeAuthReturnTo(req.query.returnTo))}`
+    );
   }
 
   if (!oidcClient) {
@@ -769,7 +813,12 @@ app.post('/auth/logout', authRateLimiter, async (req, res) => {
 
     // Automatic expiry has already removed the local user. Do not turn that
     // into provider-wide logout; retain provider logout for explicit sign-out.
-    if (req.session?.user && !USE_BACKCHANNEL_LOGOUT && oidcClient) {
+    if (
+      req.session?.user &&
+      !req.session.administratorSession &&
+      !USE_BACKCHANNEL_LOGOUT &&
+      oidcClient
+    ) {
       try {
         const config = await oidcClient.discovery(
           new URL(oidcClient.authority),
@@ -781,6 +830,17 @@ app.post('/auth/logout', authRateLimiter, async (req, res) => {
         });
       } catch (error) {
         logger.error('Failed to build end session URL:', error.message);
+      }
+    }
+
+    if (req.session?.administratorSession) {
+      try {
+        await administratorAuth.revoke(req.session.tokens.access_token);
+      } catch {
+        return res
+          .status(503)
+          .type('text/plain')
+          .send('Sign-out is temporarily unavailable. Try again.');
       }
     }
 
@@ -947,9 +1007,15 @@ const customLogo = loadCustomLogo(process.env.VELVET_CUSTOM_LOGO, {
 app.get(CUSTOM_LOGO_ROUTE, apiRateLimiter, createCustomLogoRoute(customLogo));
 
 app.use((req, res, next) => {
-  if (AUTH_DISABLED || !oidcClient || !isBrowserEntryRequest(req) || getAuthUser(req)) {
+  if (
+    AUTH_DISABLED ||
+    (!oidcClient && !administratorAvailable) ||
+    !isBrowserEntryRequest(req) ||
+    getAuthUser(req)
+  ) {
     return next();
   }
+  if (administratorAvailable && /^\/login\/?$/i.test(req.path)) return next();
   // Root-level Jellyfin/Emby API requests answer with protocol errors, not a login redirect.
   if (JELLYFIN_ENABLED && shouldDispatchToJellyfin(req)) {
     return next();

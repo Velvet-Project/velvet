@@ -13,6 +13,7 @@ import (
 // optionalDependencies are the only nilable bundle fields a server may start
 // without. Every other interface, pointer, or function field is required.
 var optionalDependencies = map[string]bool{
+	"Administrator":        true,
 	"Recommendations":      true,
 	"OfflineAuthorization": true,
 	"OfflineGrants":        true,

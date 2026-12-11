@@ -154,7 +154,7 @@ func (handler *Handler) createExternalPlayback(response http.ResponseWriter, req
 	}
 	// A copied device token is not exchanged for an anonymous grant. Native API clients
 	// retain their existing authenticated playback flow.
-	if principal.Kind != PrincipalOIDCUser {
+	if !isAccountSession(principal) {
 		writeAPIError(response, request, 403, "external_playback_denied", "Sign in to launch an external player.")
 		return
 	}
@@ -363,7 +363,7 @@ func (handler *Handler) revokeExternalPlayback(response http.ResponseWriter, req
 	if !ok {
 		return
 	}
-	if principal.Kind != PrincipalOIDCUser {
+	if !isAccountSession(principal) {
 		writeAPIError(response, request, 403, "external_playback_denied", "Sign in to manage external playback.")
 		return
 	}
@@ -387,7 +387,7 @@ func (handler *Handler) listExternalPlayback(response http.ResponseWriter, reque
 	if !ok {
 		return
 	}
-	if principal.Kind != PrincipalOIDCUser {
+	if !isAccountSession(principal) {
 		writeAPIError(response, request, 403, "external_playback_denied", "Sign in to manage external playback.")
 		return
 	}

@@ -3044,6 +3044,10 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "آماده‌سازی پخش خارجی ممکن نشد. از پخش وب استفاده کنید یا دوباره تلاش کنید."
 
+#: src/app/pages/Login.tsx:68
+msgid "Could not reach the server. Try again."
+msgstr ""
+
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:245
 msgid "Could not remove this scene from Continue Watching."
 msgstr "این صحنه از «ادامهٔ تماشا» حذف نشد."
@@ -5218,7 +5222,7 @@ msgstr "بذر هویت"
 msgid "Identity URLs"
 msgstr "نشانی‌های هویت"
 
-#: src/app/pages/Login.tsx:105
+#: src/app/pages/Login.tsx:223
 msgid "If nothing opens, refresh this page and try again."
 msgstr "اگر چیزی باز نشد، این صفحه را بازخوانی کنید و دوباره امتحان کنید."
 
@@ -6195,6 +6199,10 @@ msgstr "در حال بارگیری گزارش‌های ارسال‌شده…"
 #: src/app/pages/Stats.tsx:240
 msgid "Loading server activity..."
 msgstr "در حال بارگیری فعالیت سرور..."
+
+#: src/app/pages/Login.tsx:198
+msgid "Loading sign-in options…"
+msgstr ""
 
 #: src/components/SceneSubtitles.tsx:81
 msgid "Loading subtitles…"
@@ -7998,6 +8006,10 @@ msgstr "بخش‌ها"
 msgid "Passed"
 msgstr "قبول‌شده"
 
+#: src/app/pages/Login.tsx:169
+msgid "Password"
+msgstr ""
+
 #: src/modules/jellyfin/pages/JellyfinLogin.tsx:207
 msgid "Password:"
 msgstr "رمز عبور:"
@@ -8531,7 +8543,7 @@ msgstr "PostgreSQL + pgvector"
 msgid "PostgreSQL + pgvector is recommended. SQLite + sqlite-vec is supported for smaller libraries. MySQL is unsupported."
 msgstr "PostgreSQL + pgvector توصیه می‌شود. SQLite + sqlite-vec برای کتابخانه‌های کوچک‌تر پشتیبانی می‌شود. MySQL پشتیبانی نمی‌شود."
 
-#: src/app/pages/Login.tsx:113
+#: src/app/pages/Login.tsx:231
 msgid "Powered by {VELVET_PRODUCT_NAME}"
 msgstr "پشتیبانی شده توسط {VELVET_PRODUCT_NAME}"
 
@@ -9600,7 +9612,7 @@ msgstr "جزئیات تلاش دوباره"
 msgid "Retry failed"
 msgstr "تلاش دوباره برای ناموفق‌ها"
 
-#: src/app/pages/Login.tsx:96
+#: src/app/pages/Login.tsx:214
 msgid "Retry sign-in"
 msgstr "تلاش دوباره برای ورود"
 
@@ -10776,6 +10788,11 @@ msgstr "در برنامهٔ Lovense Remote بخش Game Mode نمایش داده 
 msgid "Sign every media player out? Each one has to be paired again."
 msgstr "همهٔ پخش‌کننده‌های رسانه خارج شوند؟ هر کدام باید دوباره جفت شود."
 
+#: src/app/pages/Login.tsx:146
+#: src/app/pages/Login.tsx:187
+msgid "Sign in"
+msgstr ""
+
 #: src/hooks/usePersonalizationToggle.ts:41
 msgid "Sign in again to turn personalization back on."
 msgstr "برای روشن کردن دوبارهٔ شخصی‌سازی، دوباره وارد شوید."
@@ -10788,6 +10805,10 @@ msgstr "ورود به سیستم الزامی است"
 msgid "Sign in to view lists"
 msgstr "برای مشاهده لیست ها وارد شوید"
 
+#: src/app/pages/Login.tsx:193
+msgid "Sign in with your identity provider"
+msgstr ""
+
 #: src/components/DevicePairingPanel.tsx:214
 msgid "Sign out all"
 msgstr "خروج همه"
@@ -10796,9 +10817,17 @@ msgstr "خروج همه"
 msgid "Sign out everywhere"
 msgstr "خروج از همه‌جا"
 
-#: src/app/pages/Login.tsx:87
+#: src/app/pages/Login.tsx:205
 msgid "Sign-in did not open"
 msgstr "ورود باز نشد"
+
+#: src/app/pages/Login.tsx:41
+msgid "Sign-in is temporarily unavailable. Refresh this page to try again."
+msgstr ""
+
+#: src/app/pages/Login.tsx:60
+msgid "Sign-in is temporarily unavailable. Try again later."
+msgstr ""
 
 #: src/components/sfw/SFWMailSettings.tsx:150
 msgid "Signature"
@@ -10816,7 +10845,11 @@ msgstr "امضاشده با هویتی غیرقابل‌اعتماد: {signer}"
 msgid "Signed-in apps show this name in place of the app name. Leave it empty to show the app name. It is never shown before sign-in or in discreet mode."
 msgstr ""
 
-#: src/app/pages/Login.tsx:103
+#: src/app/pages/Login.tsx:187
+msgid "Signing in…"
+msgstr ""
+
+#: src/app/pages/Login.tsx:221
 msgid "Signing you in"
 msgstr "ورود شما به سیستم"
 
@@ -11490,7 +11523,7 @@ msgstr "تصویر هنری بارگذاری نشد. از یک فایل JPEG، P
 msgid "The artwork operation could not be completed. Try again or check the server logs."
 msgstr "عملیات تصویر هنری کامل نشد. دوباره تلاش کنید یا گزارش‌های سرور را بررسی کنید."
 
-#: src/app/pages/Login.tsx:89
+#: src/app/pages/Login.tsx:207
 msgid "The authentication service may be temporarily unavailable. Try again when it is ready."
 msgstr "ممکن است سرویس احراز هویت موقتاً در دسترس نباشد. وقتی آماده شد دوباره تلاش کنید."
 
@@ -11990,6 +12023,10 @@ msgstr "کاشی‌های بالای دسته‌بندی‌ها. Velvet آن‌�
 #: src/platform/admin/pluginSourcesApi.ts:84
 msgid "The update failed after the new version replaced the old one, so the plugin is disabled at the new version. Check the server log for the cause, then choose Retry update."
 msgstr "به‌روزرسانی پس از جایگزینی نسخهٔ قدیمی با نسخهٔ جدید ناموفق بود، بنابراین افزونه در نسخهٔ جدید غیرفعال است. علت را در گزارش سرور بررسی کنید، سپس «تلاش دوباره برای به‌روزرسانی» را انتخاب کنید."
+
+#: src/app/pages/Login.tsx:59
+msgid "The username or password is incorrect."
+msgstr ""
 
 #: src/components/sfw/SFWMailSettings.tsx:98
 msgid "Theme"
@@ -12879,6 +12916,7 @@ msgstr "داده های کاربر"
 msgid "User data is turned on, but the server isn't storing it."
 msgstr "داده های کاربر روشن است، اما سرور آن را ذخیره نمی‌کند."
 
+#: src/app/pages/Login.tsx:151
 #: src/components/DeviceTokenManager.tsx:205
 msgid "Username"
 msgstr "نام کاربری"

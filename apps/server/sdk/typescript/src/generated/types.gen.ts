@@ -765,8 +765,33 @@ export type ApiCapabilities = {
     versionHeader: 'Velvet-API-Version';
 };
 
+export type AdministratorLogin = {
+    username: string;
+};
+
+export type AdministratorLoginSession = {
+    accessToken: string;
+    expiresAt: string;
+    username: string;
+    issuer: string;
+    subject: string;
+    roles: Array<string>;
+    accountPin: string;
+    accountId: string;
+};
+
+export type AdministratorSession = {
+    expiresAt: string;
+    username: string;
+    issuer: string;
+    subject: string;
+    roles: Array<string>;
+    accountPin: string;
+    accountId: string;
+};
+
 export type AuthenticationCapabilities = {
-    methods: Array<'oidc_bearer' | 'device_token'>;
+    methods: Array<'oidc_bearer' | 'device_token' | 'administrator'>;
     roles: [
         'user' | 'admin',
         'user' | 'admin'
@@ -781,6 +806,14 @@ export type AuthenticationCapabilities = {
      * True when every protected versioned operation enforces its read or administrative grant.
      */
     commandAuthorization: boolean;
+    /**
+     * True when the one environment-configured administrator can sign in.
+     */
+    administratorConfigured?: boolean;
+    /**
+     * True only when explicit developer mode and authentication bypass are both enabled.
+     */
+    developmentAuth?: boolean;
     /**
      * True only when this server has an OIDC access-token verifier configured.
      */
@@ -831,7 +864,7 @@ export type AuthorizationAuditEventList = {
 
 export type AuthorizationAuditEvent = {
     id: string;
-    actorKind: 'oidc_user' | 'device_token' | 'anonymous' | 'system';
+    actorKind: 'oidc_user' | 'local_admin' | 'device_token' | 'anonymous' | 'system';
     actorSubjectDigest: string;
     actorRole: 'user' | 'admin' | 'device' | 'unmapped' | 'unauthenticated' | 'system';
     action: string;
@@ -6361,6 +6394,11 @@ export type ProblemReportsDeleted = {
     deleted: number;
 };
 
+export type AdministratorLoginWritable = {
+    username: string;
+    password: string;
+};
+
 export type CatalogEntityAliasWritable = {
     namespace: string;
     externalId: string;
@@ -6705,6 +6743,113 @@ export type GalleryId = string;
  * Reverse-domain extension identifier.
  */
 export type ExtensionId = string;
+
+export type LoginAdministratorData = {
+    body: AdministratorLoginWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/administrator';
+};
+
+export type LoginAdministratorErrors = {
+    /**
+     * The request is invalid.
+     */
+    400: ApiError;
+    /**
+     * A valid OIDC access token or Velvet device token is required.
+     */
+    401: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+    /**
+     * Too many attempts. Retry-After specifies seconds to wait.
+     */
+    429: unknown;
+    /**
+     * The backing service is unavailable.
+     */
+    503: ApiError;
+};
+
+export type LoginAdministratorError = LoginAdministratorErrors[keyof LoginAdministratorErrors];
+
+export type LoginAdministratorResponses = {
+    /**
+     * An opaque bearer session, valid for twelve hours or until logout or Core restart. Store securely; never log it. Cache-Control is no-store.
+     */
+    200: AdministratorLoginSession;
+};
+
+export type LoginAdministratorResponse = LoginAdministratorResponses[keyof LoginAdministratorResponses];
+
+export type LogoutAdministratorData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/administrator/session';
+};
+
+export type LogoutAdministratorErrors = {
+    /**
+     * A valid OIDC access token or Velvet device token is required.
+     */
+    401: ApiError;
+    /**
+     * The authenticated identity lacks the required user/admin role or device command scope.
+     */
+    403: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+};
+
+export type LogoutAdministratorError = LogoutAdministratorErrors[keyof LogoutAdministratorErrors];
+
+export type LogoutAdministratorResponses = {
+    /**
+     * Session revoked.
+     */
+    204: void;
+};
+
+export type LogoutAdministratorResponse = LogoutAdministratorResponses[keyof LogoutAdministratorResponses];
+
+export type GetAdministratorSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/administrator/session';
+};
+
+export type GetAdministratorSessionErrors = {
+    /**
+     * A valid OIDC access token or Velvet device token is required.
+     */
+    401: ApiError;
+    /**
+     * The authenticated identity lacks the required user/admin role or device command scope.
+     */
+    403: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+};
+
+export type GetAdministratorSessionError = GetAdministratorSessionErrors[keyof GetAdministratorSessionErrors];
+
+export type GetAdministratorSessionResponses = {
+    /**
+     * Verified identity without the token. Cache-Control is no-store.
+     */
+    200: AdministratorSession;
+};
+
+export type GetAdministratorSessionResponse = GetAdministratorSessionResponses[keyof GetAdministratorSessionResponses];
 
 export type GetRecommendationFeedbackData = {
     body?: never;

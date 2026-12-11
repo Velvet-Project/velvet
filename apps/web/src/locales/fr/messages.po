@@ -3044,6 +3044,10 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "Impossible de préparer la lecture externe. Utilisez la lecture Web ou réessayez."
 
+#: src/app/pages/Login.tsx:68
+msgid "Could not reach the server. Try again."
+msgstr ""
+
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:245
 msgid "Could not remove this scene from Continue Watching."
 msgstr "Impossible de retirer cette scène de « Continuer à regarder »."
@@ -5218,7 +5222,7 @@ msgstr "Amorce d'identité"
 msgid "Identity URLs"
 msgstr "URL d’identité"
 
-#: src/app/pages/Login.tsx:105
+#: src/app/pages/Login.tsx:223
 msgid "If nothing opens, refresh this page and try again."
 msgstr "Si rien ne s'ouvre, actualisez cette page et réessayez."
 
@@ -6195,6 +6199,10 @@ msgstr "Chargement des rapports envoyés…"
 #: src/app/pages/Stats.tsx:240
 msgid "Loading server activity..."
 msgstr "Chargement de l'activité du serveur..."
+
+#: src/app/pages/Login.tsx:198
+msgid "Loading sign-in options…"
+msgstr ""
 
 #: src/components/SceneSubtitles.tsx:81
 msgid "Loading subtitles…"
@@ -7998,6 +8006,10 @@ msgstr "Parties"
 msgid "Passed"
 msgstr "Réussi"
 
+#: src/app/pages/Login.tsx:169
+msgid "Password"
+msgstr ""
+
 #: src/modules/jellyfin/pages/JellyfinLogin.tsx:207
 msgid "Password:"
 msgstr "Mot de passe:"
@@ -8531,7 +8543,7 @@ msgstr "PostgreSQL + pgvecteur"
 msgid "PostgreSQL + pgvector is recommended. SQLite + sqlite-vec is supported for smaller libraries. MySQL is unsupported."
 msgstr "PostgreSQL + pgvector est recommandé. SQLite + sqlite-vec est pris en charge pour les petites bibliothèques. MySQL n'est pas pris en charge."
 
-#: src/app/pages/Login.tsx:113
+#: src/app/pages/Login.tsx:231
 msgid "Powered by {VELVET_PRODUCT_NAME}"
 msgstr "Propulsé par {VELVET_PRODUCT_NAME}"
 
@@ -9600,7 +9612,7 @@ msgstr "Détails de la nouvelle tentative"
 msgid "Retry failed"
 msgstr "Relancer les échecs"
 
-#: src/app/pages/Login.tsx:96
+#: src/app/pages/Login.tsx:214
 msgid "Retry sign-in"
 msgstr "Réessayez de vous connecter"
 
@@ -10776,6 +10788,11 @@ msgstr "Affichée dans l’app Lovense Remote, sous Game Mode."
 msgid "Sign every media player out? Each one has to be paired again."
 msgstr "Déconnecter tous les lecteurs multimédias ? Chacun devra être associé à nouveau."
 
+#: src/app/pages/Login.tsx:146
+#: src/app/pages/Login.tsx:187
+msgid "Sign in"
+msgstr ""
+
 #: src/hooks/usePersonalizationToggle.ts:41
 msgid "Sign in again to turn personalization back on."
 msgstr "Reconnectez-vous pour réactiver la personnalisation."
@@ -10788,6 +10805,10 @@ msgstr "Connexion requise"
 msgid "Sign in to view lists"
 msgstr "Connectez-vous pour voir les listes"
 
+#: src/app/pages/Login.tsx:193
+msgid "Sign in with your identity provider"
+msgstr ""
+
 #: src/components/DevicePairingPanel.tsx:214
 msgid "Sign out all"
 msgstr "Tout déconnecter"
@@ -10796,9 +10817,17 @@ msgstr "Tout déconnecter"
 msgid "Sign out everywhere"
 msgstr "Se déconnecter partout"
 
-#: src/app/pages/Login.tsx:87
+#: src/app/pages/Login.tsx:205
 msgid "Sign-in did not open"
 msgstr "La connexion ne s'est pas ouverte"
+
+#: src/app/pages/Login.tsx:41
+msgid "Sign-in is temporarily unavailable. Refresh this page to try again."
+msgstr ""
+
+#: src/app/pages/Login.tsx:60
+msgid "Sign-in is temporarily unavailable. Try again later."
+msgstr ""
 
 #: src/components/sfw/SFWMailSettings.tsx:150
 msgid "Signature"
@@ -10816,7 +10845,11 @@ msgstr "Signé par une identité non approuvée : {signer}"
 msgid "Signed-in apps show this name in place of the app name. Leave it empty to show the app name. It is never shown before sign-in or in discreet mode."
 msgstr ""
 
-#: src/app/pages/Login.tsx:103
+#: src/app/pages/Login.tsx:187
+msgid "Signing in…"
+msgstr ""
+
+#: src/app/pages/Login.tsx:221
 msgid "Signing you in"
 msgstr "Connexion en cours"
 
@@ -11490,7 +11523,7 @@ msgstr "L'illustration n'a pas pu être téléchargée. Utilisez un format JPEG,
 msgid "The artwork operation could not be completed. Try again or check the server logs."
 msgstr "L'opération d'illustration n'a pas pu être complétée. Réessayez ou vérifiez les journaux du serveur."
 
-#: src/app/pages/Login.tsx:89
+#: src/app/pages/Login.tsx:207
 msgid "The authentication service may be temporarily unavailable. Try again when it is ready."
 msgstr "Le service d'authentification peut être temporairement indisponible. Réessayez quand il sera prêt."
 
@@ -11990,6 +12023,10 @@ msgstr "Les tuiles en haut de Catégories. Velvet les calcule en arrière-plan �
 #: src/platform/admin/pluginSourcesApi.ts:84
 msgid "The update failed after the new version replaced the old one, so the plugin is disabled at the new version. Check the server log for the cause, then choose Retry update."
 msgstr "La mise à jour a échoué après que la nouvelle version a remplacé l’ancienne ; le plugin est donc désactivé dans la nouvelle version. Consultez le journal du serveur pour en connaître la cause, puis choisissez Réessayer la mise à jour."
+
+#: src/app/pages/Login.tsx:59
+msgid "The username or password is incorrect."
+msgstr ""
 
 #: src/components/sfw/SFWMailSettings.tsx:98
 msgid "Theme"
@@ -12879,6 +12916,7 @@ msgstr "Données utilisateur"
 msgid "User data is turned on, but the server isn't storing it."
 msgstr "Les données utilisateur sont activées, mais le serveur ne les enregistre pas."
 
+#: src/app/pages/Login.tsx:151
 #: src/components/DeviceTokenManager.tsx:205
 msgid "Username"
 msgstr "Nom d'utilisateur"

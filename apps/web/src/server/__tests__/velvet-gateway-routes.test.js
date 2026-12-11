@@ -68,11 +68,14 @@ const importedSdkOperations = (operations) => {
 };
 
 describe('Velvet Server gateway route table', () => {
-  it('lists only published operations and every published operation', () => {
+  it('lists published gateway operations while sign-in stays behind the cookie session routes', () => {
     const operations = publishedOperations();
     expect(operations.size).toBeGreaterThan(100);
     const published = new Set(
-      [...operations.values()].map(({ method, path: url }) => `${method} ${url}`)
+      [...operations.values()]
+        // Native clients use these directly; the browser uses /auth/administrator and never gets a Core token.
+        .filter(({ path: url }) => !url.startsWith('/api/v1/auth/administrator'))
+        .map(({ method, path: url }) => `${method} ${url}`)
     );
     const listed = new Set(GATEWAY_ROUTES.map((route) => `${route.method} ${route.path}`));
     expect([...listed].filter((operation) => !published.has(operation))).toEqual([]);

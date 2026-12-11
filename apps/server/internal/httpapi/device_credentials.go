@@ -88,7 +88,7 @@ var (
 func (handler *Handler) applyDeviceCredential(request *http.Request, resolved Principal, err error) (Principal, error) {
 	raw := request.Header.Values(DeviceCredentialHeader)
 	if len(raw) == 0 {
-		if err == nil && resolved.Kind == PrincipalOIDCUser && handler.deviceCredentials != nil && resolved.Subject != "" {
+		if err == nil && isAccountSession(resolved) && handler.deviceCredentials != nil && resolved.Subject != "" {
 			revoked := handler.deviceCredentials.ObserveOwner(request.Context(), devicecredential.Owner{Issuer: resolved.Issuer,
 				Subject: resolved.Subject, AccountID: PrincipalIdentityDigest(resolved)},
 				containsValue(resolved.Roles, string(RoleUser)) || containsValue(resolved.Roles, string(RoleAdmin)))
@@ -217,7 +217,7 @@ func (handler *Handler) deviceCredentialManager(response http.ResponseWriter, re
 	if !ok {
 		return Principal{}, false
 	}
-	if principal.Kind != PrincipalOIDCUser {
+	if !isAccountSession(principal) {
 		writeAPIError(response, request, http.StatusForbidden, "device_credential_forbidden",
 			"Sign in to Velvet to manage media player credentials.")
 		return Principal{}, false

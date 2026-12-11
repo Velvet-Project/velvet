@@ -107,7 +107,7 @@ const AccountHeader = "Velvet-Account"
 // setAccountHeader sets AccountHeader for a principal with an OIDC account
 // (an OIDC user or one of its devices); other principals get none.
 func setAccountHeader(response http.ResponseWriter, principal Principal) {
-	if actsAsOIDCUser(principal) {
+	if hasAccountIdentity(principal) {
 		response.Header().Set(AccountHeader, principalAccount(principal))
 	}
 }
@@ -117,10 +117,10 @@ func (handler *Handler) homeRailsPrincipalAllowed(principal Principal) bool {
 		return false
 	}
 	switch principal.Kind {
-	case PrincipalOIDCUser, PrincipalUserDevice:
+	case PrincipalOIDCUser, PrincipalLocalAdmin, PrincipalUserDevice:
 		return true
 	case PrincipalDeviceToken:
-		return !handler.authentication.OIDCConfigured
+		return handler.administrator == nil && !handler.authentication.OIDCConfigured
 	default:
 		return false
 	}
@@ -483,7 +483,7 @@ func (handler *Handler) accountActor(principal Principal) (subject, role string)
 			role = "admin"
 		}
 	}
-	return extensions.ActorSubject(actsAsOIDCUser(principal), issuer, principal.Subject), role
+	return extensions.ActorSubject(hasAccountIdentity(principal), issuer, principal.Subject), role
 }
 
 // invokeHomeRails forwards one operation and reports the account's clear

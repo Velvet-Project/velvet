@@ -41,6 +41,8 @@ services:
 
   velvet-server:
     environment:
+      VELVET_DEVELOPMENT_MODE: "true"
+      VELVET_DISABLE_AUTH: "true"
       VELVET_REMOTE_TRANSCODE_WORKERS: "worker1=http://velvet-transcode-worker:8090"
       VELVET_REMOTE_TRANSCODE_KEYS_FILE: /run/secrets/remote-transcode-keys
       VELVET_REMOTE_TRANSCODE_SOURCE_ADDR: ":8091"
@@ -56,6 +58,9 @@ services:
       velvet-transcode-worker: { condition: service_healthy }
 
   velvet-web:
+    environment:
+      NODE_ENV: development
+      VITE_DISABLE_AUTH: "true"
     volumes:
       - type: bind
         source: ./remote-transcode-e2e.mjs

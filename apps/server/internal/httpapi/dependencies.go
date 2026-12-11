@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/adminauth"
 	"github.com/Velvet-Project/velvet-server/internal/assetstore"
 	"github.com/Velvet-Project/velvet-server/internal/buildinfo"
 	"github.com/Velvet-Project/velvet-server/internal/catalogread"
@@ -120,6 +121,7 @@ type Dependencies struct {
 	ExtensionExportRoot string
 
 	// Optional features.
+	Administrator *adminauth.Service
 	// MediaRuntime identifies the FFmpeg in use, the packaged one or one the operator supplied,
 	// for the admin media-devices report; nil leaves it out of the report.
 	MediaRuntime    func() mediaruntime.Identity
@@ -240,12 +242,17 @@ func New(deps Dependencies) (*Handler, error) {
 			maxOfflineGrantRateUsers),
 		offlineGrantRevokeLimiter: newPrincipalRateLimiter(offlineGrantRevokeBurst, offlineGrantRateRefill,
 			maxOfflineGrantRateUsers),
-		personalizationPIN:    newPersonalizationPINState(deps.PersonalizationPIN, gatewayPeers),
-		buildInfo:             deps.BuildInfo,
-		startedAt:             time.Now().UTC(),
-		readinessChecks:       deps.Readiness,
-		deployment:            deps.Deployment,
-		identityResolver:      deps.Identity,
+		personalizationPIN: newPersonalizationPINState(deps.PersonalizationPIN, gatewayPeers),
+		buildInfo:          deps.BuildInfo,
+		startedAt:          time.Now().UTC(),
+		readinessChecks:    deps.Readiness,
+		deployment:         deps.Deployment,
+		identityResolver:   deps.Identity,
+
+		administrator:              deps.Administrator,
+		administratorLoginLimiter:  newPrincipalRateLimiter(10, 15*time.Minute, 10000),
+		administratorGlobalLimiter: newPrincipalRateLimiter(100, 15*time.Minute, 1),
+
 		authentication:        deps.Authentication,
 		audit:                 deps.Audit,
 		anonymousDenials:      newAnonymousAuditSampler(),

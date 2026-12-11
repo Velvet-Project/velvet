@@ -33,6 +33,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/Velvet-Project/velvet-server/internal/adminauth"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
@@ -450,10 +451,15 @@ func (service *Service) ObserveOwner(ctx context.Context, owner Owner, active bo
 	return revoked
 }
 
-// OwnerAccountID is the principal identity digest of an OIDC user, the
-// account key shared with playback sessions, downloads and offline grants.
+// OwnerAccountID is the principal identity digest of a signed-in account,
+// shared with playback sessions, downloads and offline grants. The local
+// administrator's reserved issuer cannot be an HTTPS OIDC issuer.
 func OwnerAccountID(issuer, subject string) string {
-	return storage.SubjectDigest("oidc_user\x00" + issuer + "\x00" + subject)
+	kind := "oidc_user"
+	if issuer == adminauth.Issuer {
+		kind = "local_admin"
+	}
+	return storage.SubjectDigest(kind + "\x00" + issuer + "\x00" + subject)
 }
 
 // opaque is a keyed digest used for throttle keys and audit targets, so

@@ -376,13 +376,15 @@ directory:
 For setup without a proxy, select `compose.loopback.yaml` and open `http://127.0.0.1:13000` on the
 host or through an SSH tunnel.
 
-Sign-in is on by default. On a trusted local box only, it may be turned off with
-`VELVET_DISABLE_AUTH=true` and `VELVET_ALLOW_INSECURE_DEV_AUTH=true` together: Web runs with
-`NODE_ENV=production` and refuses to start with sign-in off without the second. Never expose such
-an instance. The images never bake sign-in off.
+Sign in with the single administrator username/password in `.env`. The secrets helper generates
+them; OIDC is optional for additional users. Production cannot disable sign-in. For recovery,
+change `VELVET_ADMIN_USERNAME` / `VELVET_ADMIN_PASSWORD` and recreate Core and Web:
+`docker compose up -d --force-recreate velvet-server velvet-web`. A restart alone does not reload
+Compose environment variables. See the [sign-in setup](../../docs/install.md#4-set-up-sign-in).
 
-Valkey persists to `$VELVET_DATA_PATH/valkey` with an append-only file and evicts only keys that
-carry a TTL (caches and sessions), so sessions survive restarts. Media player credentials and
+Valkey persists browser sessions to `$VELVET_DATA_PATH/valkey`, but administrator sessions end
+on Core restart, explicit sign-out, or after 12 hours. OIDC sessions retain their provider rules.
+Media player credentials and
 device pairing (Settings → Devices) need `VELVET_DEVICE_CREDENTIAL_KEY` and
 `VELVET_PROTOCOL_SERVICE_TOKEN`, which the secrets helper sets; without them pairing answers 503.
 Jellyfin and DeoVR adapters stay disabled in this stack; see `apps/web/docs/device-tokens.md`

@@ -584,6 +584,8 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	if identityResolver == nil {
 		identityResolver = httpapi.NewBearerIdentityResolver(oidcVerifier,
 			configuration.BootstrapDeviceToken, configuration.BootstrapDeviceScopes...)
+		identityResolver.(*httpapi.BearerIdentityResolver).Administrator = configuration.Administrator
+		identityResolver.(*httpapi.BearerIdentityResolver).DevelopmentAuth = configuration.DevelopmentMode && configuration.DisableAuth
 		identityResolver.(*httpapi.BearerIdentityResolver).AddDeviceToken(httpapi.ProtocolServiceSubject,
 			configuration.ProtocolServiceToken, "catalog:read", "media:download")
 		identityResolver.(*httpapi.BearerIdentityResolver).AddDeviceToken("automation-service",
@@ -694,11 +696,13 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		OfflineGrants:        database,
 		DeviceDownloads:      database,
 		BuildInfo:            info, Readiness: []httpapi.ReadinessCheck{database.Ready}, Deployment: deployment,
-		Identity: identityResolver,
+		Identity:      identityResolver,
+		Administrator: configuration.Administrator,
 		Authentication: httpapi.AuthenticationCapabilities{
-			OIDCIssuer:     configuration.OIDCIssuer,
-			OIDCClients:    httpapi.OIDCVerifierClients(oidcVerifier),
-			OIDCConfigured: oidcVerifier != nil, DeviceTokenConfigured: configuration.BootstrapDeviceToken != "" ||
+			OIDCIssuer:      configuration.OIDCIssuer,
+			OIDCClients:     httpapi.OIDCVerifierClients(oidcVerifier),
+			DevelopmentAuth: configuration.DevelopmentMode && configuration.DisableAuth,
+			OIDCConfigured:  oidcVerifier != nil, DeviceTokenConfigured: configuration.BootstrapDeviceToken != "" ||
 				configuration.ProtocolServiceToken != "" || configuration.AutomationDeviceToken != "",
 		},
 		Audit: database, ClientPolicies: database,

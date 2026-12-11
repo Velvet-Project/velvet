@@ -11,6 +11,45 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /api/v1/auth/administrator:
+    post:
+      operationId: loginAdministrator
+      summary: Sign in as the single environment-configured server administrator
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/AdministratorLogin' } }
+      responses:
+        '200':
+          description: An opaque bearer session, valid for twelve hours or until logout or Core restart. Store securely; never log it. Cache-Control is no-store.
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/AdministratorLoginSession' } }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '429': { description: Too many attempts. Retry-After specifies seconds to wait. }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/auth/administrator/session:
+    get:
+      operationId: getAdministratorSession
+      summary: Verify the current administrator bearer session
+      responses:
+        '200':
+          description: Verified identity without the token. Cache-Control is no-store.
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/AdministratorSession' } }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+    delete:
+      operationId: logoutAdministrator
+      summary: Revoke the current administrator bearer session
+      responses:
+        '204': { description: Session revoked. }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
   /api/v1/account/recommendation-feedback:
     get:
       operationId: getRecommendationFeedback
@@ -10421,6 +10460,38 @@ components:
         versionHeader:
           type: string
           enum: [Velvet-API-Version]
+    AdministratorLogin:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 1, maxLength: 64 }
+        password: { type: string, minLength: 1, maxLength: 1024, writeOnly: true }
+    AdministratorLoginSession:
+      type: object
+      additionalProperties: false
+      required: [accessToken, expiresAt, username, issuer, subject, roles, accountPin, accountId]
+      properties:
+        accessToken: { type: string, minLength: 1 }
+        expiresAt: { type: string, format: date-time }
+        username: { type: string }
+        issuer: { type: string }
+        subject: { type: string }
+        roles: { type: array, items: { type: string } }
+        accountPin: { type: string }
+        accountId: { type: string }
+    AdministratorSession:
+      type: object
+      additionalProperties: false
+      required: [expiresAt, username, issuer, subject, roles, accountPin, accountId]
+      properties:
+        expiresAt: { type: string, format: date-time }
+        username: { type: string }
+        issuer: { type: string }
+        subject: { type: string }
+        roles: { type: array, items: { type: string } }
+        accountPin: { type: string }
+        accountId: { type: string }
     AuthenticationCapabilities:
       type: object
       additionalProperties: false
@@ -10440,7 +10511,7 @@ components:
           type: array
           items:
             type: string
-            enum: [oidc_bearer, device_token]
+            enum: [oidc_bearer, device_token, administrator]
         roles:
           type: array
           minItems: 2
@@ -10461,6 +10532,12 @@ components:
         commandAuthorization:
           type: boolean
           description: True when every protected versioned operation enforces its read or administrative grant.
+        administratorConfigured:
+          type: boolean
+          description: True when the one environment-configured administrator can sign in.
+        developmentAuth:
+          type: boolean
+          description: True only when explicit developer mode and authentication bypass are both enabled.
         oidcConfigured:
           type: boolean
           description: True only when this server has an OIDC access-token verifier configured.
@@ -10545,7 +10622,7 @@ components:
           format: uuid
         actorKind:
           type: string
-          enum: [oidc_user, device_token, anonymous, system]
+          enum: [oidc_user, local_admin, device_token, anonymous, system]
         actorSubjectDigest:
           type: string
           pattern: '^[a-f0-9]{64}$'

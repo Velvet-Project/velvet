@@ -71,6 +71,8 @@ fill() {
   echo "Generated $1"
 }
 
+fill VELVET_ADMIN_USERNAME admin
+fill VELVET_ADMIN_PASSWORD "$(hex 32)"
 fill VELVET_POSTGRES_PASSWORD "$(hex 32)"
 fill VELVET_BOOTSTRAP_DEVICE_TOKEN "$(hex 32)"
 fill VELVET_DEVICE_TOKEN_SECRET "$(hex 32)"
@@ -83,4 +85,4 @@ fill VELVET_WEB_ENCRYPTION_KEY "$(key)"
 
 echo "Secrets are in $ENV_FILE (mode 600). Back it up somewhere safe: encrypted backups and stored"
 echo "provider credentials cannot be read without these keys. Next, set VELVET_MEDIA_PATH,"
-echo "VELVET_DATA_PATH, VELVET_PUBLIC_URL and the VELVET_OIDC_* settings, then run preflight.sh."
+echo "VELVET_DATA_PATH and VELVET_PUBLIC_URL, then run preflight.sh. OIDC is optional for additional users."

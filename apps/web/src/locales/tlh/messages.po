@@ -3075,6 +3075,10 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "latlh muchwI'vaD HaSta ghuHmoHlaHbe' pat. WebDaq HaSta yImuch pagh yInIDqa'."
 
+#: src/app/pages/Login.tsx:68
+msgid "Could not reach the server. Try again."
+msgstr ""
+
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:245
 msgid "Could not remove this scene from Continue Watching."
 msgstr "yIbejtaH tetlhvo' lut 'ay'vam teqlaHbe'lu'."
@@ -5249,7 +5253,7 @@ msgstr "ghot ngu'meH ta taghmoHbogh De'"
 msgid "Identity URLs"
 msgstr "ngu'meH URLs"
 
-#: src/app/pages/Login.tsx:105
+#: src/app/pages/Login.tsx:223
 msgid "If nothing opens, refresh this page and try again."
 msgstr "poSchoHbe'chugh vay', navvam yInaw'qa' 'ej yInIDqa'."
 
@@ -6226,6 +6230,10 @@ msgstr "ja'chuqmeH De' lI'ta'bogh SuqtaH…"
 #: src/app/pages/Stats.tsx:240
 msgid "Loading server activity..."
 msgstr "turwI' Qu'mey SuqtaH…"
+
+#: src/app/pages/Login.tsx:198
+msgid "Loading sign-in options…"
+msgstr ""
 
 #: src/components/SceneSubtitles.tsx:81
 msgid "Loading subtitles…"
@@ -8029,6 +8037,10 @@ msgstr "'ay'mey"
 msgid "Passed"
 msgstr "Qapta'"
 
+#: src/app/pages/Login.tsx:169
+msgid "Password"
+msgstr ""
+
 #: src/modules/jellyfin/pages/JellyfinLogin.tsx:207
 msgid "Password:"
 msgstr "mu' pegh:"
@@ -8562,7 +8574,7 @@ msgstr "PostgreSQL + pgvector"
 msgid "PostgreSQL + pgvector is recommended. SQLite + sqlite-vec is supported for smaller libraries. MySQL is unsupported."
 msgstr "PostgreSQL + pgvector chup Velvet. De' polmeH pa'mey mach law'vaD SQLite + sqlite-vec lo'laH. MySQL lo'laHbe'."
 
-#: src/app/pages/Login.tsx:113
+#: src/app/pages/Login.tsx:231
 msgid "Powered by {VELVET_PRODUCT_NAME}"
 msgstr "QapmoH {VELVET_PRODUCT_NAME}"
 
@@ -9631,7 +9643,7 @@ msgstr "nIDqa'meH De' naQ"
 msgid "Retry failed"
 msgstr "Qu'mey QapHa'ta'bogh tInIDqa'"
 
-#: src/app/pages/Login.tsx:96
+#: src/app/pages/Login.tsx:214
 msgid "Retry sign-in"
 msgstr "yI'elqa' 'e' yInID"
 
@@ -10807,6 +10819,11 @@ msgstr "Shown in the Lovense Remote app under Game Mode."
 msgid "Sign every media player out? Each one has to be paired again."
 msgstr "Hoch HaSta muchwI' DamejmoHneS'a'? wa' wa' rarlu'qa'nIS."
 
+#: src/app/pages/Login.tsx:146
+#: src/app/pages/Login.tsx:187
+msgid "Sign in"
+msgstr ""
+
 #: src/hooks/usePersonalizationToggle.ts:41
 msgid "Sign in again to turn personalization back on."
 msgstr "DuHmeylIj pabqa'meH Velvet, yI'elqa'."
@@ -10819,6 +10836,10 @@ msgstr "bI'elnIS"
 msgid "Sign in to view lists"
 msgstr "tetlhmey tIbejmeH yI'el"
 
+#: src/app/pages/Login.tsx:193
+msgid "Sign in with your identity provider"
+msgstr ""
+
 #: src/components/DevicePairingPanel.tsx:214
 msgid "Sign out all"
 msgstr "Hoch yImejmoH"
@@ -10827,9 +10848,17 @@ msgstr "Hoch yImejmoH"
 msgid "Sign out everywhere"
 msgstr "Dat yImej"
 
-#: src/app/pages/Login.tsx:87
+#: src/app/pages/Login.tsx:205
 msgid "Sign-in did not open"
 msgstr "qaSbe' 'elmeH mIw"
+
+#: src/app/pages/Login.tsx:41
+msgid "Sign-in is temporarily unavailable. Refresh this page to try again."
+msgstr ""
+
+#: src/app/pages/Login.tsx:60
+msgid "Sign-in is temporarily unavailable. Try again later."
+msgstr ""
 
 #: src/components/sfw/SFWMailSettings.tsx:150
 msgid "Signature"
@@ -10847,7 +10876,11 @@ msgstr "voqbe'lu'bogh ngu'meH De' tlhI': {signer}"
 msgid "Signed-in apps show this name in place of the app name. Leave it empty to show the app name. It is never shown before sign-in or in discreet mode."
 msgstr ""
 
-#: src/app/pages/Login.tsx:103
+#: src/app/pages/Login.tsx:187
+msgid "Signing in…"
+msgstr ""
+
+#: src/app/pages/Login.tsx:221
 msgid "Signing you in"
 msgstr "Du'ellaHmoHtaH"
 
@@ -11521,7 +11554,7 @@ msgstr "cha'meH mIllogh lI'laHbe'. JPEG, PNG, GIF ghap De'ghom yIlo'. 12 MB tIn 
 msgid "The artwork operation could not be completed. Try again or check the server logs."
 msgstr "cha'meH mIllogh Qu' ta'laHbe' pat. yInIDqa' pagh turwI' Qu'mey ta yInuD."
 
-#: src/app/pages/Login.tsx:89
+#: src/app/pages/Login.tsx:207
 msgid "The authentication service may be temporarily unavailable. Try again when it is ready."
 msgstr "chaq reHHa' Qap 'Iv SoH 'e' 'olbogh pat. Qapqa'DI', yInIDqa'."
 
@@ -12021,6 +12054,10 @@ msgstr "Seghmey nav yorDaq Segh cha'meH ngoghmey tu'lu'. lo'wI'vaD So'lu'bogh Qu
 #: src/platform/admin/pluginSourcesApi.ts:84
 msgid "The update failed after the new version replaced the old one, so the plugin is disabled at the new version. Check the server log for the cause, then choose Retry update."
 msgstr "Segh ngo' qa' Segh chu', ghIq QapHa' Segh chu' jommeH Qu'. vaj Segh chu' chu'Ha'lu'ta'. meq Datu'meH turwI' Qu'mey ta yInuD, ghIq Segh chu' jommeH yInIDqa'."
+
+#: src/app/pages/Login.tsx:59
+msgid "The username or password is incorrect."
+msgstr ""
 
 #: src/components/sfw/SFWMailSettings.tsx:98
 msgid "Theme"
@@ -12910,6 +12947,7 @@ msgstr "lo'wI' De'"
 msgid "User data is turned on, but the server isn't storing it."
 msgstr "lo'wI' De' mIw chu'ta', 'ach De' polbe' De'wI' toy'wI'."
 
+#: src/app/pages/Login.tsx:151
 #: src/components/DeviceTokenManager.tsx:205
 msgid "Username"
 msgstr "lo'wI' pong"

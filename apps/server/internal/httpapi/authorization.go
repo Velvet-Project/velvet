@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Velvet-Project/velvet-server/internal/adminauth"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
@@ -18,6 +19,7 @@ type PrincipalKind string
 
 const (
 	PrincipalOIDCUser    PrincipalKind = "oidc_user"
+	PrincipalLocalAdmin  PrincipalKind = "local_admin"
 	PrincipalDeviceToken PrincipalKind = "device_token"
 	// PrincipalUserDevice is a media player acting for its owner through an
 	// account-bound device credential. It carries the owner's
@@ -78,14 +80,26 @@ func principalIdentity(principal Principal) string {
 	kind := principal.Kind
 	if kind == PrincipalUserDevice {
 		kind = PrincipalOIDCUser
+		if principal.Issuer == adminauth.Issuer {
+			kind = PrincipalLocalAdmin
+		}
 	}
 	return string(kind) + "\x00" + principal.Issuer + "\x00" + principal.Subject
 }
 
-// actsAsOIDCUser reports whether principal's per-user data is an OIDC
-// user's: the user's own session or one of the user's devices.
-func actsAsOIDCUser(principal Principal) bool {
-	return principal.Kind == PrincipalOIDCUser || principal.Kind == PrincipalUserDevice
+// isAccountSession excludes restricted player and service credentials.
+func isAccountSession(principal Principal) bool {
+	return principal.Kind == PrincipalOIDCUser || principal.Kind == PrincipalLocalAdmin
+}
+
+// hasAccountIdentity includes the owner's restricted media player sessions.
+func hasAccountIdentity(principal Principal) bool {
+	return isAccountSession(principal) || principal.Kind == PrincipalUserDevice
+}
+
+func localAdministratorPrincipal() Principal {
+	return Principal{Kind: PrincipalLocalAdmin, Issuer: adminauth.Issuer,
+		Subject: adminauth.Subject, Roles: []string{string(RoleAdmin)}}
 }
 
 // PrincipalIdentityDigest is the stored owner key for playback sessions and
@@ -117,11 +131,14 @@ type OIDCAccessTokenVerifier interface {
 type principalContextKey struct{}
 
 type BearerIdentityResolver struct {
-	oidcVerifier OIDCAccessTokenVerifier
-	deviceDigest [sha256.Size]byte
-	deviceScopes []string
-	hasDevice    bool
-	devices      []deviceCredential
+	Administrator *adminauth.Service
+	// DevelopmentAuth is set only after configuration validates explicit developer mode.
+	DevelopmentAuth bool
+	oidcVerifier    OIDCAccessTokenVerifier
+	deviceDigest    [sha256.Size]byte
+	deviceScopes    []string
+	hasDevice       bool
+	devices         []deviceCredential
 }
 
 type deviceCredential struct {
@@ -156,11 +173,20 @@ func (resolver *BearerIdentityResolver) AddDeviceToken(subject, token string, sc
 }
 
 func (resolver *BearerIdentityResolver) ResolveIdentity(request *http.Request) (Principal, error) {
+	if resolver.DevelopmentAuth && request.Header.Get("Authorization") == "" {
+		return localAdministratorPrincipal(), nil
+	}
 	scheme, token, found := strings.Cut(strings.TrimSpace(request.Header.Get("Authorization")), " ")
 	if !found || !strings.EqualFold(scheme, "Bearer") || strings.TrimSpace(token) == "" {
 		return Principal{}, ErrUnauthenticated
 	}
 	token = strings.TrimSpace(token)
+	if strings.HasPrefix(token, "velvet_admin_") {
+		if _, ok := resolver.Administrator.Session(token); ok {
+			return localAdministratorPrincipal(), nil
+		}
+		return Principal{}, ErrUnauthenticated
+	}
 	if resolver.hasDevice {
 		digest := sha256.Sum256([]byte(token))
 		if subtle.ConstantTimeCompare(digest[:], resolver.deviceDigest[:]) == 1 {
@@ -200,7 +226,7 @@ func (handler *Handler) authorizePrincipal(request *http.Request, command Comman
 			return Principal{}, err
 		}
 		if err != nil || resolved.Subject == "" ||
-			(resolved.Kind != PrincipalOIDCUser && resolved.Kind != PrincipalDeviceToken && resolved.Kind != PrincipalUserDevice) {
+			(!isAccountSession(resolved) && resolved.Kind != PrincipalDeviceToken && resolved.Kind != PrincipalUserDevice) {
 			return Principal{}, ErrUnauthenticated
 		}
 		principal = resolved
@@ -272,7 +298,7 @@ func containsValue(values []string, expected string) bool {
 }
 
 func isAdministrativePrincipal(principal Principal) bool {
-	return principal.Kind == PrincipalOIDCUser && containsValue(principal.Roles, string(RoleAdmin)) ||
+	return isAccountSession(principal) && containsValue(principal.Roles, string(RoleAdmin)) ||
 		principal.Kind == PrincipalDeviceToken && containsValue(principal.Scopes, "server:admin")
 }
 

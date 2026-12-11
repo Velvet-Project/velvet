@@ -484,7 +484,7 @@ func (handler *Handler) invokeExtensionCapability(response http.ResponseWriter, 
 		payload = input.Payload
 	}
 	principal, ok := request.Context().Value(principalContextKey{}).(Principal)
-	if !ok || principal.Kind != PrincipalOIDCUser || principal.Subject == "" {
+	if !ok || !isAccountSession(principal) || principal.Subject == "" {
 		writeAPIError(response, request, http.StatusForbidden, "extension_identity_unavailable",
 			"The extension cannot be invoked for this identity.")
 		return

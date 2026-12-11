@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/adminauth"
 	"github.com/Velvet-Project/velvet-server/internal/assetstore"
 	"github.com/Velvet-Project/velvet-server/internal/extensionbroker"
 	"github.com/Velvet-Project/velvet-server/internal/gatewaypeer"
@@ -239,6 +240,9 @@ type Config struct {
 	MetadataCredentialKey []byte
 	BootstrapDeviceToken  string
 	BootstrapDeviceScopes []string
+	Administrator         *adminauth.Service
+	DevelopmentMode       bool
+	DisableAuth           bool
 	AutomationDeviceToken string
 	// WebhookPathMappings translate library-change webhook paths
 	// (VELVET_WEBHOOK_PATH_MAPPINGS) as source=destination prefixes.
@@ -280,6 +284,22 @@ type Config struct {
 }
 
 func Load() (Config, error) {
+	var administrator *adminauth.Service
+	if os.Getenv("VELVET_ADMIN_USERNAME") != "" || os.Getenv("VELVET_ADMIN_PASSWORD") != "" {
+		var err error
+		administrator, err = adminauth.New(os.Getenv("VELVET_ADMIN_USERNAME"), os.Getenv("VELVET_ADMIN_PASSWORD"))
+		if err != nil {
+			return Config{}, err
+		}
+	}
+	developmentMode, err := boolFromEnv("VELVET_DEVELOPMENT_MODE", false)
+	if err != nil {
+		return Config{}, err
+	}
+	disableAuth, err := boolFromEnv("VELVET_DISABLE_AUTH", false)
+	if err != nil {
+		return Config{}, err
+	}
 	var oidcAdditionalClients []OIDCClient
 	if raw := strings.TrimSpace(os.Getenv("VELVET_OIDC_ADDITIONAL_CLIENTS")); raw != "" {
 		decoder := json.NewDecoder(strings.NewReader(raw))
@@ -599,6 +619,9 @@ func Load() (Config, error) {
 		BackupEncryptionKey:            backupKey,
 		MetadataCredentialKey:          metadataCredentialKey,
 		BootstrapDeviceToken:           stringFromEnv("VELVET_BOOTSTRAP_DEVICE_TOKEN", ""),
+		Administrator:                  administrator,
+		DevelopmentMode:                developmentMode,
+		DisableAuth:                    disableAuth,
 		BootstrapDeviceScopes:          valuesFromEnv("VELVET_BOOTSTRAP_DEVICE_TOKEN_SCOPES"),
 		AutomationDeviceToken:          stringFromEnv("VELVET_AUTOMATION_DEVICE_TOKEN", ""),
 		WebhookPathMappings:            webhookPathMappings,
@@ -636,6 +659,9 @@ func Load() (Config, error) {
 }
 
 func (config Config) Validate() error {
+	if config.DisableAuth && (!config.DevelopmentMode || config.DeploymentMode == "demo") {
+		return fmt.Errorf("VELVET_DISABLE_AUTH is allowed only with VELVET_DEVELOPMENT_MODE=true, never in demo mode")
+	}
 	if err := config.AssetStorage.Validate(); err != nil {
 		return fmt.Errorf("invalid managed asset storage configuration: check VELVET_ASSET_STORAGE and VELVET_S3_* settings")
 	}
@@ -837,6 +863,21 @@ func (config Config) Validate() error {
 	}
 	if err := config.RemoteTranscode.Validate(); err != nil {
 		return err
+	}
+	return nil
+}
+
+// ValidateServerAuthentication is required before starting the HTTP server.
+// Maintenance commands may load storage settings without accepting requests.
+func (config Config) ValidateServerAuthentication() error {
+	if config.DisableAuth {
+		if !config.DevelopmentMode || config.DeploymentMode == "demo" {
+			return fmt.Errorf("unauthenticated access requires explicit developer mode")
+		}
+		return nil
+	}
+	if config.Administrator == nil && (config.OIDCIssuer == "" || config.OIDCClientID == "") {
+		return fmt.Errorf("configure VELVET_ADMIN_USERNAME and VELVET_ADMIN_PASSWORD, or a complete OIDC configuration; unauthenticated access is restricted to developer mode")
 	}
 	return nil
 }
