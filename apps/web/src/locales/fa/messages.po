@@ -198,12 +198,12 @@ msgid "{0, plural, one {The server removed # item the app should have removed: a
 msgstr "{0, plural, one {سرور # موردی را حذف کرد که برنامه باید حذف می‌کرد: اشکالی در کلاینت که باید رفع شود.} other {سرور # موردی را حذف کرد که برنامه باید حذف می‌کرد: اشکالی در کلاینت که باید رفع شود.}}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1189
+#: src/app/pages/CanonicalSceneDetail.tsx:1192
 msgid "{0} artwork hidden"
 msgstr "تصویر هنری {0} پنهان شده است"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1190
+#: src/app/pages/CanonicalSceneDetail.tsx:1193
 msgid "{0} artwork unavailable"
 msgstr "تصویر هنری {0} در دسترس نیست"
 
@@ -229,7 +229,7 @@ msgstr "{0} فصل"
 #: src/app/pages/CanonicalEntityDetail.tsx:609
 #: src/app/pages/CanonicalEntityDetail.tsx:616
 #: src/app/pages/CanonicalEntityDetail.tsx:628
-#: src/app/pages/CanonicalSceneDetail.tsx:1201
+#: src/app/pages/CanonicalSceneDetail.tsx:1204
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} cover"
 msgstr "جلد {0}"
@@ -351,7 +351,7 @@ msgid "{0} selected"
 msgstr "{0} انتخاب‌شده"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1202
+#: src/app/pages/CanonicalSceneDetail.tsx:1205
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} still"
 msgstr "نمای ثابت {0}"
@@ -700,15 +700,15 @@ msgstr "{selectedCount, plural, one {# فایل انتخاب شد} other {# فا
 msgid "{source} → {destination}"
 msgstr "{source} → {destination}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:609
+#: src/app/pages/admin/PluginsAdmin.tsx:623
 msgid "{sourceName} could not be reached, so its plugins are not listed."
 msgstr "دسترسی به {sourceName} ممکن نشد، بنابراین افزونه‌های آن فهرست نشده‌اند."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:607
+#: src/app/pages/admin/PluginsAdmin.tsx:621
 msgid "{sourceName} could not be reached. Disable this source to load the remaining catalog."
 msgstr "دسترسی به {sourceName} ممکن نشد. برای بارگیری بقیهٔ کاتالوگ، این منبع را غیرفعال کنید."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:606
+#: src/app/pages/admin/PluginsAdmin.tsx:620
 msgid "{sourceName} could not be reached. Try again later; installed plugins remain available."
 msgstr "دسترسی به {sourceName} ممکن نشد. بعداً دوباره تلاش کنید؛ افزونه‌های نصب‌شده همچنان در دسترس می‌مانند."
 
@@ -922,7 +922,7 @@ msgstr "دسترسی به یک منبع افزونه ممکن نشد. وضعیت
 msgid "a preview decode"
 msgstr "یک رمزگشایی پیش‌نمایش"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:516
+#: src/app/pages/admin/PluginsAdmin.tsx:529
 msgid "A previous event delivery gap was acknowledged. Events skipped during that gap cannot be replayed."
 msgstr "یک شکاف قبلی در تحویل رویدادها تأیید شد. رویدادهایی که در آن شکاف رد شدند قابل پخش دوباره نیستند."
 
@@ -968,12 +968,12 @@ msgstr "A–Z"
 msgid "A:"
 msgstr "A:"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:745
+#: src/app/pages/admin/PluginsAdmin.tsx:757
 msgid "Abort and keep effects"
 msgstr "لغو و نگه‌داشتن اثرها"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:436
-#: src/app/pages/admin/PluginsAdmin.tsx:713
+#: src/app/pages/admin/PluginsAdmin.tsx:449
+#: src/app/pages/admin/PluginsAdmin.tsx:725
 msgid "Abort unfinished invocation"
 msgstr "لغو فراخوانی ناتمام"
 
@@ -991,7 +991,7 @@ msgstr "حدود {minutes} دقیقه با سرعت فعلی"
 msgid "About this performer"
 msgstr "دربارهٔ این اجراکننده"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1394
+#: src/app/pages/CanonicalSceneDetail.tsx:1397
 msgid "About this scene"
 msgstr "دربارهٔ این صحنه"
 
@@ -1097,7 +1097,7 @@ msgstr "ابتدا در مدیریت یک کتابخانه اضافه کنید."
 msgid "Add a location"
 msgstr "افزودن مکان"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:651
+#: src/app/pages/admin/PluginsAdmin.tsx:663
 msgid "Add a plugin source"
 msgstr "افزودن منبع افزونه"
 
@@ -1151,7 +1151,7 @@ msgid "Add server:"
 msgstr "افزودن سرور:"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:819
-#: src/app/pages/admin/PluginsAdmin.tsx:705
+#: src/app/pages/admin/PluginsAdmin.tsx:717
 msgid "Add source"
 msgstr "افزودن منبع"
 
@@ -1192,7 +1192,7 @@ msgid "Adding…"
 msgstr "در حال افزودن…"
 
 #. placeholder {0}: change.added.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:853
+#: src/app/pages/admin/PluginsAdmin.tsx:865
 msgid "Adds {0}"
 msgstr "{0} را اضافه می‌کند"
 
@@ -1458,7 +1458,7 @@ msgstr "یک فایل ویدیویی در دسترس لازم است. پیش ا�
 msgid "An existing review decision prevents this import."
 msgstr "یک تصمیم بازبینی موجود مانع این درون‌ریزی می‌شود."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:425
+#: src/app/pages/admin/PluginsAdmin.tsx:438
 msgid "An unfinished invocation needs review before this plugin can run again."
 msgstr "پیش از آنکه این افزونه بتواند دوباره اجرا شود، باید یک فراخوانی ناتمام بررسی شود."
 
@@ -1555,7 +1555,7 @@ msgstr "تأیید {host} برای {libraryName}"
 msgid "Approve a TV code"
 msgstr "تأیید کد تلویزیون"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:930
+#: src/app/pages/admin/PluginsAdmin.tsx:942
 msgid "Approve and activate"
 msgstr "تأیید و فعال‌سازی"
 
@@ -1610,7 +1610,7 @@ msgstr "کادربندی تصویر هنری"
 msgid "Artwork framing preview"
 msgstr "پیش‌نمایش کادربندی تصویر هنری"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1194
+#: src/app/pages/CanonicalSceneDetail.tsx:1197
 msgid "Artwork hidden"
 msgstr "تصویر هنری پنهان است"
 
@@ -1746,7 +1746,7 @@ msgid "Authorization events could not be loaded."
 msgstr "رویدادهای مجوز بارگیری نشد."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
-#: src/app/pages/CanonicalSceneDetail.tsx:635
+#: src/app/pages/CanonicalSceneDetail.tsx:638
 #: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
 msgstr ""
@@ -1780,7 +1780,7 @@ msgstr "برچسب‌گذاری خودکار درخواست شد"
 msgid "available"
 msgstr "در دسترس"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:616
+#: src/app/pages/admin/PluginsAdmin.tsx:628
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:160
 #: src/app/pages/SceneMediaDetails.tsx:443
 msgid "Available"
@@ -1880,8 +1880,8 @@ msgstr "بازگشت به انتشارها"
 msgid "Back to scene"
 msgstr "بازگشت به صحنه"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:855
-#: src/app/pages/CanonicalSceneDetail.tsx:893
+#: src/app/pages/CanonicalSceneDetail.tsx:858
+#: src/app/pages/CanonicalSceneDetail.tsx:896
 #: src/platform/router/backOriginLabel.ts:14
 msgid "Back to scenes"
 msgstr "بازگشت به صحنه‌ها"
@@ -2160,7 +2160,7 @@ msgstr "مرور استودیوها در کتابخانهٔ شما."
 msgid "Browse tags in your library."
 msgstr "مرور برچسب‌ها در کتابخانهٔ شما."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:541
+#: src/app/pages/admin/PluginsAdmin.tsx:554
 msgid "Browser storage only"
 msgstr "فقط فضای ذخیره‌سازی مرورگر"
 
@@ -2226,8 +2226,8 @@ msgstr "در حال محاسبه…"
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:684
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:129
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:466
-#: src/app/pages/admin/PluginsAdmin.tsx:714
-#: src/app/pages/admin/PluginsAdmin.tsx:752
+#: src/app/pages/admin/PluginsAdmin.tsx:726
+#: src/app/pages/admin/PluginsAdmin.tsx:764
 #: src/app/pages/PlaylistDetail.tsx:99
 #: src/app/pages/PlaylistDetail.tsx:421
 #: src/app/pages/Playlists.tsx:192
@@ -2245,7 +2245,7 @@ msgstr "در حال محاسبه…"
 msgid "Cancel"
 msgstr "لغو کنید"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:795
+#: src/app/pages/admin/PluginsAdmin.tsx:807
 msgid "Cancel downgrade"
 msgstr "لغو بازگشت به نسخهٔ قدیمی‌تر"
 
@@ -2269,7 +2269,7 @@ msgstr "لغو انتخاب"
 msgid "Cancel task"
 msgstr "لغو کار"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:939
+#: src/app/pages/admin/PluginsAdmin.tsx:951
 msgid "Cancel upload"
 msgstr "لغو بارگذاری"
 
@@ -2564,7 +2564,7 @@ msgstr "روی نماد نشانک در محتوایی که می‌خواهید 
 msgid "Client"
 msgstr "کلاینت"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:346
+#: src/app/pages/admin/PluginsAdmin.tsx:359
 msgid "Client app"
 msgstr ""
 
@@ -2773,7 +2773,7 @@ msgstr "قطره‌قطرهٔ تنظیم‌شده: {configuredPerHour} در سا
 msgid "Confirm"
 msgstr "تأیید"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:992
+#: src/app/pages/admin/PluginsAdmin.tsx:1004
 msgid "Confirm and upload"
 msgstr "تأیید و بارگذاری"
 
@@ -2785,7 +2785,7 @@ msgstr "تأیید لغو"
 msgid "Confirm delete"
 msgstr "تأیید حذف"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:794
+#: src/app/pages/admin/PluginsAdmin.tsx:806
 msgid "Confirm downgrade"
 msgstr "تأیید بازگشت به نسخهٔ قدیمی‌تر"
 
@@ -3018,7 +3018,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "کپی نشد. شناسهٔ کامل {externalId} است"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1407
+#: src/app/pages/CanonicalSceneDetail.tsx:1410
 msgid "Could not load {0}."
 msgstr "{0} بارگیری نشد."
 
@@ -3032,7 +3032,7 @@ msgstr "فعالیت پس‌زمینه بارگیری نشد."
 msgid "Could not load galleries."
 msgstr "گالری‌ها بارگیری نشد."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1368
+#: src/app/pages/CanonicalSceneDetail.tsx:1371
 msgid "Could not load studios."
 msgstr "استودیوها بارگیری نشدند."
 
@@ -3311,7 +3311,7 @@ msgstr "رسانهٔ آسیب‌دیده"
 msgid "Dark"
 msgstr "تاریک"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:552
+#: src/app/pages/admin/PluginsAdmin.tsx:565
 msgid "Data storage"
 msgstr "ذخیره‌سازی داده"
 
@@ -3634,7 +3634,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "جهت"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1447
+#: src/app/pages/CanonicalSceneDetail.tsx:1450
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "کارگردان"
@@ -3651,8 +3651,8 @@ msgstr "غیرفعال کردن {sourceName}"
 msgid "Disable analysis"
 msgstr "غیرفعال‌سازی تحلیل"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:376
-#: src/app/pages/admin/PluginsAdmin.tsx:420
+#: src/app/pages/admin/PluginsAdmin.tsx:389
+#: src/app/pages/admin/PluginsAdmin.tsx:433
 msgid "Disable plugin"
 msgstr "غیرفعال کردن افزونه"
 
@@ -3662,8 +3662,8 @@ msgstr "افزونه را غیرفعال کنید، فراخوانی ناتما�
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:648
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:45
-#: src/app/pages/admin/PluginsAdmin.tsx:252
-#: src/app/pages/admin/PluginsAdmin.tsx:618
+#: src/app/pages/admin/PluginsAdmin.tsx:263
+#: src/app/pages/admin/PluginsAdmin.tsx:630
 #: src/app/pages/SceneMediaDetails.tsx:194
 #: src/components/settings/ModuleAvailabilitySettings.tsx:16
 #: src/modules/interactive/TimedActionPluginSettings.tsx:172
@@ -3685,7 +3685,7 @@ msgstr "دور انداختن تغییرات"
 msgid "Discard device change"
 msgstr "دور انداختن تغییر دستگاه"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:788
+#: src/app/pages/admin/PluginsAdmin.tsx:800
 msgid "Discard queued events and resume delivery"
 msgstr "دور انداختن رویدادهای صف و ادامهٔ تحویل"
 
@@ -3768,7 +3768,7 @@ msgid "Down"
 msgstr "پایین"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:545
-#: src/app/pages/CanonicalSceneDetail.tsx:1306
+#: src/app/pages/CanonicalSceneDetail.tsx:1309
 msgid "Download"
 msgstr "دانلود کنید"
 
@@ -3788,8 +3788,8 @@ msgstr "دانلود نسخهٔ پشتیبان کاتالوگ"
 msgid "Download items"
 msgstr "موارد دانلود"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1301
-#: src/app/pages/CanonicalSceneDetail.tsx:1302
+#: src/app/pages/CanonicalSceneDetail.tsx:1304
+#: src/app/pages/CanonicalSceneDetail.tsx:1305
 msgid "Download original"
 msgstr "دانلود فایل اصلی"
 
@@ -3876,8 +3876,8 @@ msgstr "شگفتی‌های پنهان"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:540
 #: src/app/pages/CanonicalEntityDetail.tsx:463
 #: src/app/pages/CanonicalEntityDetail.tsx:849
-#: src/app/pages/CanonicalSceneDetail.tsx:1324
-#: src/app/pages/CanonicalSceneDetail.tsx:1328
+#: src/app/pages/CanonicalSceneDetail.tsx:1327
+#: src/app/pages/CanonicalSceneDetail.tsx:1331
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -3951,12 +3951,12 @@ msgstr "تصاویر هنری جاسازی‌شدهٔ Stash نادیده گرف�
 msgid "Enable"
 msgstr "فعال‌سازی"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:369
+#: src/app/pages/admin/PluginsAdmin.tsx:382
 msgid "Enable {pluginName}"
 msgstr "فعال کردن {pluginName}"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:638
-#: src/app/pages/admin/PluginsAdmin.tsx:625
+#: src/app/pages/admin/PluginsAdmin.tsx:637
 msgid "Enable {sourceName}"
 msgstr "فعال کردن {sourceName}"
 
@@ -3968,7 +3968,7 @@ msgstr "فعال‌سازی تحلیل"
 msgid "Enable playful hidden UI surprises."
 msgstr "سورپرایزهای UI پنهان بازیگوش را فعال کنید."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:377
+#: src/app/pages/admin/PluginsAdmin.tsx:390
 msgid "Enable plugin"
 msgstr "فعال کردن افزونه"
 
@@ -3981,13 +3981,13 @@ msgid "Enable this location to scan it."
 msgstr "برای اسکن این مکان، آن را فعال کنید."
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:648
-#: src/app/pages/admin/PluginsAdmin.tsx:251
-#: src/app/pages/admin/PluginsAdmin.tsx:633
+#: src/app/pages/admin/PluginsAdmin.tsx:262
+#: src/app/pages/admin/PluginsAdmin.tsx:645
 #: src/app/pages/SceneMediaDetails.tsx:194
 msgid "Enabled"
 msgstr "فعال"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:617
+#: src/app/pages/admin/PluginsAdmin.tsx:629
 msgid "Enabled · catalog not checked"
 msgstr "فعال · کاتالوگ بررسی نشده"
 
@@ -4113,7 +4113,7 @@ msgstr "قومیت"
 msgid "Event"
 msgstr "رویداد"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:446
+#: src/app/pages/admin/PluginsAdmin.tsx:459
 msgid "Event delivery is paused for this plugin because its queue reached a retention limit. Some committed events were not delivered. Other plugins continue receiving events."
 msgstr "تحویل رویدادها برای این افزونه متوقف شده است، چون صف آن به حد نگهداری رسیده است. برخی رویدادهای ثبت‌شده تحویل داده نشدند. افزونه‌های دیگر همچنان رویداد دریافت می‌کنند."
 
@@ -4924,7 +4924,7 @@ msgstr "گروه A"
 msgid "Group B"
 msgstr "گروه B"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:952
+#: src/app/pages/CanonicalSceneDetail.tsx:955
 msgid "groups"
 msgstr "گروه‌ها"
 
@@ -5154,19 +5154,19 @@ msgstr "پخش‌ها چگونه ارائه شدند: فایل اصلی بدون
 msgid "How to connect"
 msgstr "نحوه اتصال"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:729
+#: src/app/pages/admin/PluginsAdmin.tsx:741
 msgid "I acknowledge that effects are preserved and work may be incomplete."
 msgstr "می‌پذیرم که اثرها حفظ می‌شوند و ممکن است کار ناتمام بماند."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:772
+#: src/app/pages/admin/PluginsAdmin.tsx:784
 msgid "I acknowledge that these events will be discarded and missing events cannot be recovered."
 msgstr "می‌پذیرم که این رویدادها دور انداخته می‌شوند و رویدادهای ازدست‌رفته قابل بازیابی نیستند."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:916
+#: src/app/pages/admin/PluginsAdmin.tsx:928
 msgid "I approve the selected permissions and data handling."
 msgstr "مجوزهای انتخاب‌شده و نحوهٔ کار با داده‌ها را تأیید می‌کنم."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:915
+#: src/app/pages/admin/PluginsAdmin.tsx:927
 msgid "I approve this app."
 msgstr ""
 
@@ -5360,7 +5360,7 @@ msgstr "بررسی تصویر هنری"
 msgid "Inspecting media devices…"
 msgstr "در حال بررسی دستگاه‌های رسانه…"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:326
+#: src/app/pages/admin/PluginsAdmin.tsx:339
 msgid "Install"
 msgstr "نصب"
 
@@ -5369,7 +5369,7 @@ msgstr "نصب"
 msgid "Install {0}"
 msgstr "نصب {0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:318
+#: src/app/pages/admin/PluginsAdmin.tsx:331
 msgid "Install {pluginName}"
 msgstr "نصب {pluginName}"
 
@@ -5381,12 +5381,12 @@ msgstr "Local NFO Metadata را در افزونه‌ها نصب و فعال کن
 msgid "Install and enable the user-data plugin in"
 msgstr "افزونهٔ داده‌های کاربر را نصب و فعال کنید در"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:192
-#: src/app/pages/admin/PluginsAdmin.tsx:938
+#: src/app/pages/admin/PluginsAdmin.tsx:194
+#: src/app/pages/admin/PluginsAdmin.tsx:950
 msgid "Install from file"
 msgstr "نصب از فایل"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:810
+#: src/app/pages/admin/PluginsAdmin.tsx:822
 msgid "Install older version"
 msgstr "نصب نسخهٔ قدیمی‌تر"
 
@@ -5402,7 +5402,7 @@ msgstr "پیش‌فرض‌های نصب"
 msgid "Installation does not grant permissions or start analysis. Activation is an explicit administrator decision."
 msgstr "نصب، مجوزی اعطا نمی‌کند و تحلیل را شروع نمی‌کند. فعال‌سازی یک تصمیم صریح مدیر است."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:254
+#: src/app/pages/admin/PluginsAdmin.tsx:265
 msgid "Installed"
 msgstr "نصب‌شده"
 
@@ -5483,7 +5483,7 @@ msgstr "IP"
 msgid "It could not be marked seen."
 msgstr "علامت‌گذاری کارت به‌عنوان دیده‌شده ممکن نشد."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:907
+#: src/app/pages/CanonicalSceneDetail.tsx:910
 msgid "It may have been removed, or you may not have access to it."
 msgstr "ممکن است حذف شده باشد یا شما به آن دسترسی نداشته باشید."
 
@@ -6021,11 +6021,11 @@ msgstr "در حال بارگیری مخاطبین..."
 msgid "Loading cover status…"
 msgstr "در حال بارگیری وضعیت جلد…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1040
+#: src/app/pages/CanonicalSceneDetail.tsx:1043
 msgid "Loading editor…"
 msgstr "در حال بارگیری ویرایشگر…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1080
+#: src/app/pages/CanonicalSceneDetail.tsx:1083
 #: src/app/pages/SceneMediaDetails.tsx:396
 msgid "Loading file details…"
 msgstr "در حال بارگیری جزئیات فایل…"
@@ -6125,7 +6125,7 @@ msgid "Loading player…"
 msgstr "در حال بارگیری پخش‌کننده…"
 
 #: src/app/pages/Admin.tsx:414
-#: src/app/pages/admin/PluginsAdmin.tsx:202
+#: src/app/pages/admin/PluginsAdmin.tsx:204
 msgid "Loading plugins…"
 msgstr "در حال بارگیری افزونه‌ها…"
 
@@ -6171,8 +6171,8 @@ msgstr "در حال بارگیری جستجوهای ذخیره‌شده…"
 msgid "Loading scan history…"
 msgstr "در حال بارگیری تاریخچهٔ اسکن…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:878
-#: src/app/pages/CanonicalSceneDetail.tsx:883
+#: src/app/pages/CanonicalSceneDetail.tsx:881
+#: src/app/pages/CanonicalSceneDetail.tsx:886
 msgid "Loading scene…"
 msgstr "در حال بارگیری صحنه…"
 
@@ -6735,7 +6735,7 @@ msgstr "فراداده وارد شد، اما پوستر ذخیره نشد. پی
 msgid "Migrate from Stash"
 msgstr "مهاجرت از Stash"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:248
+#: src/app/pages/admin/PluginsAdmin.tsx:259
 msgid "Migrating…"
 msgstr "در حال مهاجرت…"
 
@@ -7117,7 +7117,7 @@ msgid "Newly verified"
 msgstr "تازه تأییدشده"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:331
-#: src/app/pages/CanonicalSceneDetail.tsx:1275
+#: src/app/pages/CanonicalSceneDetail.tsx:1278
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7158,7 +7158,7 @@ msgstr "هیچ تصویر هنری‌ای انتخاب نشده است."
 msgid "No authorization events have been recorded yet."
 msgstr "هنوز هیچ رویداد مجوزی ثبت نشده است."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1246
+#: src/app/pages/CanonicalSceneDetail.tsx:1249
 msgid "No available rendition is currently connected to this scene."
 msgstr "در حال حاضر هیچ نسخهٔ تبدیل‌شدهٔ در دسترسی به این صحنه متصل نیست."
 
@@ -7375,7 +7375,7 @@ msgstr "هنوز اجراکننده‌ای وجود ندارد."
 msgid "No pinned tags."
 msgstr "هیچ برچسب سنجاق‌شده‌ای وجود ندارد."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1484
+#: src/app/pages/CanonicalSceneDetail.tsx:1487
 msgid "No playable presentations have been cataloged."
 msgstr "هیچ ارائهٔ قابل پخشی در کاتالوگ ثبت نشده است."
 
@@ -7387,7 +7387,7 @@ msgstr "هنوز هیچ شروع پخشی ضبط نشده است."
 msgid "No plugins are available yet. You can install plugins later from Administration → Plugins."
 msgstr "هنوز افزونه‌ای در دسترس نیست. می‌توانید بعداً افزونه‌ها را از مدیریت ← افزونه‌ها نصب کنید."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:205
+#: src/app/pages/admin/PluginsAdmin.tsx:207
 msgid "No plugins are listed in the enabled sources."
 msgstr "هیچ افزونه‌ای در منابع فعال فهرست نشده است."
 
@@ -7556,7 +7556,7 @@ msgstr "VR وجود ندارد"
 msgid "Non-Binary"
 msgstr "غیر باینری"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:846
+#: src/app/pages/admin/PluginsAdmin.tsx:858
 msgid "none"
 msgstr "هیچ"
 
@@ -7600,7 +7600,7 @@ msgid "Not in the configured device list"
 msgstr "در فهرست دستگاه‌های پیکربندی‌شده نیست"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:262
-#: src/app/pages/admin/PluginsAdmin.tsx:255
+#: src/app/pages/admin/PluginsAdmin.tsx:266
 msgid "Not installed"
 msgstr "نصب نشده"
 
@@ -7761,7 +7761,7 @@ msgstr "فقط صحنه‌های انتخاب‌شده و بارگیری‌شد�
 msgid "Only selected, loaded scenes are submitted. Metadata refreshes after fingerprinting succeeds."
 msgstr "فقط صحنه‌های انتخاب‌شده و بارگیری‌شده ارسال می‌شوند. فراداده پس از موفقیت گرفتن اثر انگشت تازه‌سازی می‌شود."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:359
+#: src/app/pages/admin/PluginsAdmin.tsx:372
 msgid "Open"
 msgstr ""
 
@@ -8182,14 +8182,14 @@ msgstr "پرترهٔ اجراکننده"
 msgid "Performer sections"
 msgstr "بخش‌های اجراکننده"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:949
+#: src/app/pages/CanonicalSceneDetail.tsx:952
 msgid "performers"
 msgstr "اجراکنندگان"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:22
 #: src/app/pages/AdminPerformerReview.tsx:39
 #: src/app/pages/CanonicalEntities.tsx:75
-#: src/app/pages/CanonicalSceneDetail.tsx:943
+#: src/app/pages/CanonicalSceneDetail.tsx:946
 #: src/app/pages/Favorites.tsx:75
 #: src/app/pages/Favorites.tsx:526
 #: src/components/LocalMetadataImport.tsx:40
@@ -8363,7 +8363,7 @@ msgstr "پخش تا اولین فریم"
 msgid "Play VR in {0}"
 msgstr "پخش VR در {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1126
+#: src/app/pages/CanonicalSceneDetail.tsx:1129
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "پخش"
@@ -8412,7 +8412,7 @@ msgstr "مراحل راه اندازی پخش از این سرور در دستر
 msgid "Playback transcode"
 msgstr "ترنسکد پخش"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1244
+#: src/app/pages/CanonicalSceneDetail.tsx:1247
 msgid "Playback unavailable"
 msgstr "پخش در دسترس نیست"
 
@@ -8457,7 +8457,7 @@ msgstr "خطاهای افزونه"
 msgid "Plugin management is unavailable on this server."
 msgstr "مدیریت افزونه‌ها در این سرور در دسترس نیست."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:950
+#: src/app/pages/admin/PluginsAdmin.tsx:962
 msgid "Plugin package"
 msgstr "بستهٔ افزونه"
 
@@ -8485,7 +8485,7 @@ msgid "Plugin update awaiting approval"
 msgstr "به‌روزرسانی افزونه در انتظار تأیید"
 
 #: src/app/pages/Admin.tsx:71
-#: src/app/pages/admin/PluginsAdmin.tsx:183
+#: src/app/pages/admin/PluginsAdmin.tsx:185
 msgid "Plugins"
 msgstr "افزونه‌ها"
 
@@ -8612,7 +8612,7 @@ msgid "Preview video"
 msgstr "ویدیوی پیش‌نمایش"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:322
-#: src/app/pages/CanonicalSceneDetail.tsx:1275
+#: src/app/pages/CanonicalSceneDetail.tsx:1278
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -8865,7 +8865,7 @@ msgid "Quick Settings"
 msgstr "تنظیمات سریع"
 
 #. placeholder {0}: change.after.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:852
+#: src/app/pages/admin/PluginsAdmin.tsx:864
 msgid "Raises it to {0}"
 msgstr "آن را به {0} افزایش می‌دهد"
 
@@ -9029,7 +9029,7 @@ msgstr "در حال اتصال مجدد جریان…"
 msgid "Recover from trash"
 msgstr "بازیابی از سطل زباله"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:439
+#: src/app/pages/admin/PluginsAdmin.tsx:452
 msgid "Recovery evidence cannot be safely archived. Check server storage and logs before retrying."
 msgstr "شواهد بازیابی را نمی‌توان با ایمنی بایگانی کرد. پیش از تلاش دوباره، فضای ذخیره‌سازی و گزارش‌های سرور را بررسی کنید."
 
@@ -9160,7 +9160,7 @@ msgstr "رد پیشنهاد"
 msgid "Rejected"
 msgstr "ردشده"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:945
+#: src/app/pages/CanonicalSceneDetail.tsx:948
 msgid "Related collections"
 msgstr "مجموعه های مرتبط"
 
@@ -9225,7 +9225,7 @@ msgstr "باقی‌مانده"
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:90
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:122
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:139
-#: src/app/pages/admin/PluginsAdmin.tsx:643
+#: src/app/pages/admin/PluginsAdmin.tsx:655
 #: src/app/pages/PlaylistDetail.tsx:509
 #: src/components/DeviceTokenManager.tsx:358
 #: src/components/SceneEditDialog.tsx:478
@@ -9250,7 +9250,7 @@ msgid "Remove {label}: {value}"
 msgstr "حذف {label}: {value}"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:509
-#: src/app/pages/admin/PluginsAdmin.tsx:641
+#: src/app/pages/admin/PluginsAdmin.tsx:653
 msgid "Remove {sourceName}"
 msgstr "حذف {sourceName}"
 
@@ -9424,7 +9424,7 @@ msgstr "الزامی"
 msgid "Required"
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:613
+#: src/app/pages/admin/PluginsAdmin.tsx:625
 msgid "Required · always enabled"
 msgstr "الزامی · همیشه فعال"
 
@@ -9481,7 +9481,7 @@ msgstr "وضوح بالاتر از حد کلاینت"
 msgid "Resolution above the server policy"
 msgstr "وضوح بالاتر از سیاست سرور"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:751
+#: src/app/pages/admin/PluginsAdmin.tsx:763
 msgid "Resolve event delivery gap"
 msgstr "رفع شکاف تحویل رویدادها"
 
@@ -9545,7 +9545,7 @@ msgstr "در حال از سرگیری…"
 
 #. placeholder {0}: eventGapResolution.eventQueueGap.pendingCount
 #. placeholder {1}: eventGapResolution.eventQueueGap.deadCount
-#: src/app/pages/admin/PluginsAdmin.tsx:762
+#: src/app/pages/admin/PluginsAdmin.tsx:774
 msgid "Retained at quarantine: {0} pending, {1} failed."
 msgstr "در قرنطینه نگه داشته شد: {0} در انتظار، {1} ناموفق."
 
@@ -9567,7 +9567,7 @@ msgstr "گردش‌های کار بازنشستهٔ Stash"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
-#: src/app/pages/CanonicalSceneDetail.tsx:1414
+#: src/app/pages/CanonicalSceneDetail.tsx:1417
 #: src/app/pages/CanonicalScenes.tsx:769
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
@@ -9612,7 +9612,7 @@ msgstr "تلاش دوباره برای بررسی وضعیت"
 msgid "Retry task"
 msgstr "تلاش دوباره برای کار"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:509
+#: src/app/pages/admin/PluginsAdmin.tsx:522
 msgid "Retry update"
 msgstr "تلاش دوباره برای به‌روزرسانی"
 
@@ -9633,7 +9633,7 @@ msgstr "از {0} کار موجود دوباره استفاده شد."
 msgid "Review current recovery evidence and acknowledge preserved effects."
 msgstr "شواهد بازیابی فعلی را بازبینی کنید و اثرهای حفظ‌شده را بپذیرید."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:457
+#: src/app/pages/admin/PluginsAdmin.tsx:470
 msgid "Review event delivery gap"
 msgstr "بازبینی شکاف تحویل رویدادها"
 
@@ -9645,7 +9645,7 @@ msgstr "صندوق بازبینی"
 msgid "Review inventoried files and run one explicit, audited operation at a time. Recoverable trash is preferred over permanent deletion."
 msgstr "فایل‌های فهرست‌شده را بازبینی کنید و هر بار فقط یک عملیات صریح و ممیزی‌شده اجرا کنید. سطل زبالهٔ قابل بازیابی بر حذف دائمی ترجیح دارد."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:820
+#: src/app/pages/admin/PluginsAdmin.tsx:832
 msgid "Review later"
 msgstr "بازبینی در زمانی دیگر"
 
@@ -9671,16 +9671,16 @@ msgstr "بازبینی تطبیق بیومتریک اختیاری، خوشه‌�
 msgid "Review performer from {0}"
 msgstr "بازبینی اجراکننده از {0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:372
+#: src/app/pages/admin/PluginsAdmin.tsx:385
 msgid "Review permissions before enabling this plugin."
 msgstr "پیش از فعال کردن این افزونه، مجوزها را بازبینی کنید."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:533
-#: src/app/pages/admin/PluginsAdmin.tsx:565
+#: src/app/pages/admin/PluginsAdmin.tsx:546
+#: src/app/pages/admin/PluginsAdmin.tsx:578
 msgid "Review permissions for {pluginName}"
 msgstr "بازبینی مجوزهای {pluginName}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:819
+#: src/app/pages/admin/PluginsAdmin.tsx:831
 msgid "Review plugin permissions"
 msgstr "بازبینی مجوزهای افزونه"
 
@@ -9693,7 +9693,7 @@ msgid "Review queue"
 msgstr "صف بررسی"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:92
-#: src/app/pages/admin/PluginsAdmin.tsx:246
+#: src/app/pages/admin/PluginsAdmin.tsx:257
 #: src/components/EntityMetadataRefresh.tsx:531
 #: src/components/EntityMetadataRefresh.tsx:758
 #: src/components/EntityMetadataRefresh.tsx:761
@@ -9727,7 +9727,7 @@ msgid "Review the technical details below."
 msgstr "جزئیات فنی زیر را بازبینی کنید."
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:484
+#: src/app/pages/admin/PluginsAdmin.tsx:497
 msgid "Review update to {0}"
 msgstr "بازبینی به‌روزرسانی به {0}"
 
@@ -10043,7 +10043,7 @@ msgstr "در حال اسکن {libraryName}"
 msgid "Scanning inventories media; metadata matches and assisted suggestions appear for review."
 msgstr "اسکن از رسانه‌ها فهرست موجودی تهیه می‌کند؛ تطابق‌های فراداده و پیشنهادهای کمکی برای بازبینی نمایش داده می‌شوند."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:937
+#: src/app/pages/CanonicalSceneDetail.tsx:940
 #: src/modules/search/components/TopResultCard.tsx:18
 msgid "Scene"
 msgstr "صحنه"
@@ -10582,7 +10582,7 @@ msgstr "حذف‌شده توسط سرور"
 msgid "Server Stats"
 msgstr "آمار سرور"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:540
+#: src/app/pages/admin/PluginsAdmin.tsx:553
 msgid "Server storage selected"
 msgstr "ذخیره‌سازی سرور انتخاب شد"
 
@@ -10679,10 +10679,6 @@ msgstr "مشترک با این صحنه"
 #: src/components/VR180ProjectionSurface.tsx:436
 msgid "Shift + arrows"
 msgstr "Shift + کلیدهای جهت"
-
-#: src/app/pages/admin/PluginsAdmin.tsx:611
-msgid "Ships with Velvet · always enabled"
-msgstr "همراه Velvet ارائه می‌شود · همیشه فعال"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:217
 msgid "Show"
@@ -10927,7 +10923,7 @@ msgstr "منبع"
 msgid "Source blob ID"
 msgstr "شناسهٔ blob منبع"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:256
+#: src/app/pages/admin/PluginsAdmin.tsx:267
 msgid "Source for {pluginName}"
 msgstr "منبع برای {pluginName}"
 
@@ -10936,7 +10932,7 @@ msgid "Source ID remaps"
 msgstr "نگاشت مجدد شناسهٔ منبع"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:747
-#: src/app/pages/admin/PluginsAdmin.tsx:684
+#: src/app/pages/admin/PluginsAdmin.tsx:696
 msgid "Source name"
 msgstr "نام منبع"
 
@@ -10948,11 +10944,11 @@ msgstr "منبعی که دسترسی به آن ممکن نشد: {unreachableSour
 msgid "Source type"
 msgstr "نوع منبع"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:693
+#: src/app/pages/admin/PluginsAdmin.tsx:705
 msgid "Source URL"
 msgstr "نشانی منبع"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:586
+#: src/app/pages/admin/PluginsAdmin.tsx:599
 msgid "Sources"
 msgstr "منابع"
 
@@ -11232,7 +11228,7 @@ msgid "Storage lifecycle"
 msgstr "چرخهٔ عمر فضای ذخیره‌سازی"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:266
-#: src/app/pages/admin/PluginsAdmin.tsx:903
+#: src/app/pages/admin/PluginsAdmin.tsx:915
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
 msgstr "داده‌های کاربر را در این سرور ذخیره کنید. در غیر این صورت داده‌ها در هر مرورگر می‌مانند. ذخیره‌سازی سرور علاقه‌مندی‌ها، تاریخچه، موقعیت‌های ادامهٔ پخش، تنظیمات و فهرست‌های پخش را همگام می‌کند و ممکن است داده‌های موجود مرورگر را وارد کند."
 
@@ -11269,7 +11265,7 @@ msgstr "استودیو"
 msgid "Studio attached: {0}"
 msgstr "استودیوی پیوست‌شده: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1441
+#: src/app/pages/CanonicalSceneDetail.tsx:1444
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "کد استودیو"
@@ -11291,14 +11287,14 @@ msgstr "نشان استودیو"
 msgid "Studio sections"
 msgstr "بخش‌های استودیو"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:950
+#: src/app/pages/CanonicalSceneDetail.tsx:953
 msgid "studios"
 msgstr "استودیوها"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:23
 #: src/app/pages/admin/performerReview/reviewLabels.ts:95
 #: src/app/pages/CanonicalEntities.tsx:76
-#: src/app/pages/CanonicalSceneDetail.tsx:946
+#: src/app/pages/CanonicalSceneDetail.tsx:949
 #: src/app/pages/Favorites.tsx:77
 #: src/app/pages/Favorites.tsx:567
 #: src/components/MobileMoreSheet.tsx:67
@@ -11395,13 +11391,13 @@ msgstr "پیش فرض سیستم"
 msgid "Tag"
 msgstr "برچسب"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:951
+#: src/app/pages/CanonicalSceneDetail.tsx:954
 msgid "tags"
 msgstr "برچسب‌ها"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:24
 #: src/app/pages/CanonicalEntities.tsx:77
-#: src/app/pages/CanonicalSceneDetail.tsx:944
+#: src/app/pages/CanonicalSceneDetail.tsx:947
 #: src/app/pages/Favorites.tsx:79
 #: src/app/pages/Favorites.tsx:608
 #: src/components/LocalMetadataImport.tsx:41
@@ -11811,7 +11807,7 @@ msgstr "شناسهٔ ارائه‌دهنده یا شواهد مربوط به آ�
 msgid "The provider image did not pass integrity checks."
 msgstr "تصویر ارائه‌دهنده از بررسی‌های یکپارچگی عبور نکرد."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:411
+#: src/app/pages/admin/PluginsAdmin.tsx:424
 msgid "The publisher revoked {pluginName} {installedVersion}. Update to another version."
 msgstr ""
 
@@ -12082,7 +12078,7 @@ msgstr "این فایل تبدیل نشد."
 msgid "This file couldn't be played."
 msgstr "این فایل پخش نشد."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:868
+#: src/app/pages/admin/PluginsAdmin.tsx:880
 msgid "This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server."
 msgstr ""
 
@@ -12119,7 +12115,7 @@ msgstr "این نسخهٔ رسمی امضا نشده است. Velvet افزونه
 msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:947
+#: src/app/pages/admin/PluginsAdmin.tsx:959
 msgid "This package isn't from a listed source. Only upload a package you trust. Installation still requires permission review before it can run."
 msgstr "این بسته از یک منبع فهرست‌شده نیست. فقط بسته‌ای را بارگذاری کنید که به آن اعتماد دارید. نصب همچنان پیش از اجرا به بازبینی مجوزها نیاز دارد."
 
@@ -12144,7 +12140,7 @@ msgstr "تازه‌سازی فرادادهٔ این اجراکننده از قب
 msgid "This performer's splits could not be loaded."
 msgstr "جداسازی‌های این اجراکننده بارگیری نشد."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:878
+#: src/app/pages/admin/PluginsAdmin.tsx:890
 msgid "This plugin handles sensitive data. Review its privacy, retention, export and erasure behavior before activation."
 msgstr "این افزونه با داده‌های حساس کار می‌کند. پیش از فعال‌سازی، رفتار آن را در زمینهٔ حریم خصوصی، نگهداری، برون‌بری و پاک کردن بازبینی کنید."
 
@@ -12160,11 +12156,11 @@ msgstr "این افزونه در حال به‌روزرسانی است. پس ا�
 msgid "This plugin is no longer installed. Refresh the list."
 msgstr "این افزونه دیگر نصب نیست. فهرست را تازه کنید."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:873
+#: src/app/pages/admin/PluginsAdmin.tsx:885
 msgid "This plugin may store up to {reviewStorage} on this server. Make sure the data volume has room for it before you approve."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:759
+#: src/app/pages/admin/PluginsAdmin.tsx:771
 msgid "This plugin stopped receiving events when its queue reached a retention limit. Resolving the gap permanently discards its pending and failed event files. Events skipped during the gap cannot be replayed. Other plugins are unaffected."
 msgstr "این افزونه وقتی صفش به حد نگهداری رسید دیگر رویداد دریافت نکرد. رفع شکاف، فایل‌های رویداد در انتظار و ناموفق آن را برای همیشه دور می‌اندازد. رویدادهایی که در طول شکاف رد شدند قابل پخش دوباره نیستند. افزونه‌های دیگر تحت تأثیر قرار نمی‌گیرند."
 
@@ -12206,11 +12202,11 @@ msgstr "این گزارش هنگام رسیدن ناموفق بود ({failureCod
 msgid "This scan only retained aggregate file counts. Run a targeted retry after checking that every enabled location is online."
 msgstr "این اسکن فقط شمارش‌های کلی فایل‌ها را نگه داشته است. پس از اطمینان از آنلاین بودن همهٔ مکان‌های فعال، یک تلاش دوبارهٔ هدفمند اجرا کنید."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:915
+#: src/app/pages/CanonicalSceneDetail.tsx:918
 msgid "This scene could not be loaded."
 msgstr "این صحنه بارگیری نشد."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:905
+#: src/app/pages/CanonicalSceneDetail.tsx:908
 msgid "This scene is unavailable."
 msgstr "این صحنه در دسترس نیست."
 
@@ -12234,7 +12230,7 @@ msgstr "این منبع از قبل در فهرست است."
 msgid "This source no longer exists. Refresh the list."
 msgstr "این منبع دیگر وجود ندارد. فهرست را تازه کنید."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:721
+#: src/app/pages/admin/PluginsAdmin.tsx:733
 msgid "This stops recovery of the unfinished invocation. Existing plugin data and broker changes are kept, and some work may be incomplete. The plugin stays disabled. Enabling it later can retry queued work."
 msgstr "این کار بازیابی فراخوانی ناتمام را متوقف می‌کند. داده‌های موجود افزونه و تغییرات واسطه‌ها حفظ می‌شوند و ممکن است بخشی از کار ناتمام بماند. افزونه غیرفعال می‌ماند. فعال کردن دوبارهٔ آن در آینده می‌تواند کارهای صف‌شده را دوباره امتحان کند."
 
@@ -12699,20 +12695,20 @@ msgstr "بالا"
 msgid "Up to date"
 msgstr "به‌روز"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:326
+#: src/app/pages/admin/PluginsAdmin.tsx:339
 msgid "Update"
 msgstr "به‌روزرسانی"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:318
+#: src/app/pages/admin/PluginsAdmin.tsx:331
 msgid "Update {pluginName}"
 msgstr "به‌روزرسانی {pluginName}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:571
+#: src/app/pages/admin/PluginsAdmin.tsx:584
 msgid "Update available"
 msgstr "به‌روزرسانی موجود است"
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:466
+#: src/app/pages/admin/PluginsAdmin.tsx:479
 msgid "Update needs review: {pluginName} {0} asks for more than this version was granted. {installedVersion} keeps running until you approve it."
 msgstr "به‌روزرسانی نیاز به بازبینی دارد: {pluginName} {0} بیش از آنچه به این نسخه داده شده درخواست می‌کند. {installedVersion} تا زمانی که آن را تأیید کنید به اجرا ادامه می‌دهد."
 
@@ -12722,7 +12718,7 @@ msgstr "به‌روزرسانی ارائه‌دهنده"
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
 #. placeholder {1}: updateReasons.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:465
+#: src/app/pages/admin/PluginsAdmin.tsx:478
 msgid "Update waiting for approval: {pluginName} {0} {1}. {installedVersion} keeps running until you approve it."
 msgstr "به‌روزرسانی در انتظار تأیید: {pluginName} {0} {1}. {installedVersion} تا زمانی که آن را تأیید کنید به اجرا ادامه می‌دهد."
 
@@ -12733,7 +12729,7 @@ msgstr "به‌روزرسانی‌شده"
 
 #. placeholder {0}: installation.manifest.name
 #. placeholder {1}: installation.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:148
+#: src/app/pages/admin/PluginsAdmin.tsx:150
 msgid "Updated {0} to {1}."
 msgstr ""
 
@@ -12761,7 +12757,7 @@ msgstr "بارگذاری فایل ZIP خروجی"
 msgid "Uptime"
 msgstr "آپتایم"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1453
+#: src/app/pages/CanonicalSceneDetail.tsx:1456
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "نشانی‌ها"
@@ -12776,7 +12772,7 @@ msgstr "استفاده از «{0}»"
 msgid "Use {0}"
 msgstr "استفاده از {0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:678
+#: src/app/pages/admin/PluginsAdmin.tsx:690
 #: src/platform/admin/pluginSourcesApi.ts:34
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "از یک نشانی HTTPS عمومی برای یک فهرست افزونهٔ معتبر استفاده کنید."
@@ -12955,6 +12951,10 @@ msgstr "Velvet این هویت کاتالوگ را تا زمانی که دارا
 msgid "Velvet location"
 msgstr "مکان Velvet"
 
+#: src/app/pages/admin/PluginsAdmin.tsx:292
+msgid "Velvet Project"
+msgstr ""
+
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:156
 msgid "Velvet record"
 msgstr "رکورد Velvet"
@@ -12994,11 +12994,11 @@ msgstr "نسخهٔ {version} آماده نشد، بنابراین {runningVersio
 msgid "Version {version} could not be verified, so {runningVersion} is still running."
 msgstr "نسخهٔ {version} تأیید نشد، بنابراین {runningVersion} همچنان در حال اجراست."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:288
+#: src/app/pages/admin/PluginsAdmin.tsx:301
 msgid "Version for {pluginName}"
 msgstr "نسخه برای {pluginName}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:571
+#: src/app/pages/admin/PluginsAdmin.tsx:584
 msgid "Version options"
 msgstr "گزینه‌های نسخه"
 
@@ -13199,7 +13199,7 @@ msgstr "نمای VR180"
 msgid "Waist"
 msgstr "کمر"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:374
+#: src/app/pages/admin/PluginsAdmin.tsx:387
 msgid "Wait for migration to finish."
 msgstr "صبر کنید تا مهاجرت تمام شود."
 
@@ -13297,17 +13297,17 @@ msgstr "چه اتفاقی افتاد"
 msgid "What happened?"
 msgstr "چه اتفاقی افتاد؟"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:831
-#: src/app/pages/admin/PluginsAdmin.tsx:837
+#: src/app/pages/admin/PluginsAdmin.tsx:843
+#: src/app/pages/admin/PluginsAdmin.tsx:849
 msgid "What this plugin asks for"
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:831
+#: src/app/pages/admin/PluginsAdmin.tsx:843
 msgid "What this update adds"
 msgstr "آنچه این به‌روزرسانی اضافه می‌کند"
 
 #. placeholder {0}: reviewRunning.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:836
+#: src/app/pages/admin/PluginsAdmin.tsx:848
 msgid "What this update adds to {0}"
 msgstr "آنچه این به‌روزرسانی به {0} اضافه می‌کند"
 

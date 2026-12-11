@@ -198,12 +198,12 @@ msgid "{0, plural, one {The server removed # item the app should have removed: a
 msgstr "{0, plural, one {Сервер удалил # элемент, который должно было удалить приложение: ошибку клиента нужно исправить.} few {Сервер удалил # элемента, которые должно было удалить приложение: ошибку клиента нужно исправить.} many {Сервер удалил # элементов, которые должно было удалить приложение: ошибку клиента нужно исправить.} other {Сервер удалил # элемента, которые должно было удалить приложение: ошибку клиента нужно исправить.}}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1189
+#: src/app/pages/CanonicalSceneDetail.tsx:1192
 msgid "{0} artwork hidden"
 msgstr "Обложка «{0}» скрыта"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1190
+#: src/app/pages/CanonicalSceneDetail.tsx:1193
 msgid "{0} artwork unavailable"
 msgstr "Обложка «{0}» недоступна"
 
@@ -229,7 +229,7 @@ msgstr "Глав: {0}"
 #: src/app/pages/CanonicalEntityDetail.tsx:609
 #: src/app/pages/CanonicalEntityDetail.tsx:616
 #: src/app/pages/CanonicalEntityDetail.tsx:628
-#: src/app/pages/CanonicalSceneDetail.tsx:1201
+#: src/app/pages/CanonicalSceneDetail.tsx:1204
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} cover"
 msgstr "Обложка: {0}"
@@ -351,7 +351,7 @@ msgid "{0} selected"
 msgstr "Выбрано: {0}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1202
+#: src/app/pages/CanonicalSceneDetail.tsx:1205
 #: src/components/CanonicalSceneCard.tsx:279
 msgid "{0} still"
 msgstr "Кадр: {0}"
@@ -700,15 +700,15 @@ msgstr "{selectedCount, plural, one {Выбран # файл} few {Выбран�
 msgid "{source} → {destination}"
 msgstr "{source} → {destination}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:609
+#: src/app/pages/admin/PluginsAdmin.tsx:623
 msgid "{sourceName} could not be reached, so its plugins are not listed."
 msgstr "Источник {sourceName} недоступен, поэтому его плагины не показаны."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:607
+#: src/app/pages/admin/PluginsAdmin.tsx:621
 msgid "{sourceName} could not be reached. Disable this source to load the remaining catalog."
 msgstr "Источник {sourceName} недоступен. Отключите этот источник, чтобы загрузить остальной каталог."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:606
+#: src/app/pages/admin/PluginsAdmin.tsx:620
 msgid "{sourceName} could not be reached. Try again later; installed plugins remain available."
 msgstr "Источник {sourceName} недоступен. Повторите попытку позже; установленные плагины остаются доступны."
 
@@ -922,7 +922,7 @@ msgstr "Источник плагинов недоступен. Проверьт
 msgid "a preview decode"
 msgstr "декодирование превью"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:516
+#: src/app/pages/admin/PluginsAdmin.tsx:529
 msgid "A previous event delivery gap was acknowledged. Events skipped during that gap cannot be replayed."
 msgstr "Предыдущий разрыв в доставке событий подтверждён. События, пропущенные во время этого разрыва, нельзя воспроизвести повторно."
 
@@ -968,12 +968,12 @@ msgstr "А–Я"
 msgid "A:"
 msgstr "A:"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:745
+#: src/app/pages/admin/PluginsAdmin.tsx:757
 msgid "Abort and keep effects"
 msgstr "Прервать и сохранить результаты"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:436
-#: src/app/pages/admin/PluginsAdmin.tsx:713
+#: src/app/pages/admin/PluginsAdmin.tsx:449
+#: src/app/pages/admin/PluginsAdmin.tsx:725
 msgid "Abort unfinished invocation"
 msgstr "Прервать незавершённый вызов"
 
@@ -991,7 +991,7 @@ msgstr "Около {minutes} мин при текущем темпе"
 msgid "About this performer"
 msgstr "Об этом исполнителе"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1394
+#: src/app/pages/CanonicalSceneDetail.tsx:1397
 msgid "About this scene"
 msgstr "Об этой сцене"
 
@@ -1097,7 +1097,7 @@ msgstr "Сначала добавьте библиотеку в разделе �
 msgid "Add a location"
 msgstr "Добавить расположение"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:651
+#: src/app/pages/admin/PluginsAdmin.tsx:663
 msgid "Add a plugin source"
 msgstr "Добавить источник плагинов"
 
@@ -1151,7 +1151,7 @@ msgid "Add server:"
 msgstr "Добавить сервер:"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:819
-#: src/app/pages/admin/PluginsAdmin.tsx:705
+#: src/app/pages/admin/PluginsAdmin.tsx:717
 msgid "Add source"
 msgstr "Добавить источник"
 
@@ -1192,7 +1192,7 @@ msgid "Adding…"
 msgstr "Добавление…"
 
 #. placeholder {0}: change.added.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:853
+#: src/app/pages/admin/PluginsAdmin.tsx:865
 msgid "Adds {0}"
 msgstr "Добавляет {0}"
 
@@ -1458,7 +1458,7 @@ msgstr "Требуется доступный видеофайл. Проверь
 msgid "An existing review decision prevents this import."
 msgstr "Этот импорт заблокирован существующим решением проверки."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:425
+#: src/app/pages/admin/PluginsAdmin.tsx:438
 msgid "An unfinished invocation needs review before this plugin can run again."
 msgstr "Прежде чем этот плагин снова сможет работать, нужно проверить незавершённый вызов."
 
@@ -1555,7 +1555,7 @@ msgstr "Одобрить {host} для {libraryName}"
 msgid "Approve a TV code"
 msgstr "Подтвердить код с телевизора"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:930
+#: src/app/pages/admin/PluginsAdmin.tsx:942
 msgid "Approve and activate"
 msgstr "Одобрить и активировать"
 
@@ -1610,7 +1610,7 @@ msgstr "Кадрирование обложки"
 msgid "Artwork framing preview"
 msgstr "Предпросмотр кадрирования обложки"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1194
+#: src/app/pages/CanonicalSceneDetail.tsx:1197
 msgid "Artwork hidden"
 msgstr "Обложка скрыта"
 
@@ -1746,7 +1746,7 @@ msgid "Authorization events could not be loaded."
 msgstr "Не удалось загрузить события авторизации."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
-#: src/app/pages/CanonicalSceneDetail.tsx:635
+#: src/app/pages/CanonicalSceneDetail.tsx:638
 #: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
 msgstr ""
@@ -1780,7 +1780,7 @@ msgstr "Запрошена автоматическая разметка"
 msgid "available"
 msgstr "доступно"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:616
+#: src/app/pages/admin/PluginsAdmin.tsx:628
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:160
 #: src/app/pages/SceneMediaDetails.tsx:443
 msgid "Available"
@@ -1880,8 +1880,8 @@ msgstr "Назад к релизам"
 msgid "Back to scene"
 msgstr "Вернуться к сцене"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:855
-#: src/app/pages/CanonicalSceneDetail.tsx:893
+#: src/app/pages/CanonicalSceneDetail.tsx:858
+#: src/app/pages/CanonicalSceneDetail.tsx:896
 #: src/platform/router/backOriginLabel.ts:14
 msgid "Back to scenes"
 msgstr "Назад к сценам"
@@ -2160,7 +2160,7 @@ msgstr "Просматривайте студии в вашей библиоте
 msgid "Browse tags in your library."
 msgstr "Просматривайте теги в вашей библиотеке."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:541
+#: src/app/pages/admin/PluginsAdmin.tsx:554
 msgid "Browser storage only"
 msgstr "Только хранилище браузера"
 
@@ -2226,8 +2226,8 @@ msgstr "Расчёт…"
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:684
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:129
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:466
-#: src/app/pages/admin/PluginsAdmin.tsx:714
-#: src/app/pages/admin/PluginsAdmin.tsx:752
+#: src/app/pages/admin/PluginsAdmin.tsx:726
+#: src/app/pages/admin/PluginsAdmin.tsx:764
 #: src/app/pages/PlaylistDetail.tsx:99
 #: src/app/pages/PlaylistDetail.tsx:421
 #: src/app/pages/Playlists.tsx:192
@@ -2245,7 +2245,7 @@ msgstr "Расчёт…"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:795
+#: src/app/pages/admin/PluginsAdmin.tsx:807
 msgid "Cancel downgrade"
 msgstr "Отменить откат версии"
 
@@ -2269,7 +2269,7 @@ msgstr "Отменить выбор"
 msgid "Cancel task"
 msgstr "Отменить задачу"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:939
+#: src/app/pages/admin/PluginsAdmin.tsx:951
 msgid "Cancel upload"
 msgstr "Отменить загрузку"
 
@@ -2564,7 +2564,7 @@ msgstr "Нажмите значок закладки на контенте, ко
 msgid "Client"
 msgstr "Клиент"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:346
+#: src/app/pages/admin/PluginsAdmin.tsx:359
 msgid "Client app"
 msgstr ""
 
@@ -2773,7 +2773,7 @@ msgstr "Настроено: {configuredPerHour} в час для каждого 
 msgid "Confirm"
 msgstr "Подтвердить"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:992
+#: src/app/pages/admin/PluginsAdmin.tsx:1004
 msgid "Confirm and upload"
 msgstr "Подтвердить и загрузить"
 
@@ -2785,7 +2785,7 @@ msgstr "Подтвердить отмену"
 msgid "Confirm delete"
 msgstr "Подтвердить удаление"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:794
+#: src/app/pages/admin/PluginsAdmin.tsx:806
 msgid "Confirm downgrade"
 msgstr "Подтвердить откат версии"
 
@@ -3018,7 +3018,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "Не удалось скопировать. Полный ID: {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1407
+#: src/app/pages/CanonicalSceneDetail.tsx:1410
 msgid "Could not load {0}."
 msgstr "Не удалось загрузить: {0}."
 
@@ -3032,7 +3032,7 @@ msgstr "Не удалось загрузить фоновую активност
 msgid "Could not load galleries."
 msgstr "Не удалось загрузить галереи."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1368
+#: src/app/pages/CanonicalSceneDetail.tsx:1371
 msgid "Could not load studios."
 msgstr "Не удалось загрузить студии."
 
@@ -3311,7 +3311,7 @@ msgstr "Повреждённые медиа"
 msgid "Dark"
 msgstr "Темный"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:552
+#: src/app/pages/admin/PluginsAdmin.tsx:565
 msgid "Data storage"
 msgstr "Хранение данных"
 
@@ -3634,7 +3634,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "Направление"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1447
+#: src/app/pages/CanonicalSceneDetail.tsx:1450
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "Режиссёр"
@@ -3651,8 +3651,8 @@ msgstr "Отключить {sourceName}"
 msgid "Disable analysis"
 msgstr "Отключить анализ"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:376
-#: src/app/pages/admin/PluginsAdmin.tsx:420
+#: src/app/pages/admin/PluginsAdmin.tsx:389
+#: src/app/pages/admin/PluginsAdmin.tsx:433
 msgid "Disable plugin"
 msgstr "Отключить плагин"
 
@@ -3662,8 +3662,8 @@ msgstr "Отключите плагин, прервите его незавер�
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:648
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:45
-#: src/app/pages/admin/PluginsAdmin.tsx:252
-#: src/app/pages/admin/PluginsAdmin.tsx:618
+#: src/app/pages/admin/PluginsAdmin.tsx:263
+#: src/app/pages/admin/PluginsAdmin.tsx:630
 #: src/app/pages/SceneMediaDetails.tsx:194
 #: src/components/settings/ModuleAvailabilitySettings.tsx:16
 #: src/modules/interactive/TimedActionPluginSettings.tsx:172
@@ -3685,7 +3685,7 @@ msgstr "Отменить изменения"
 msgid "Discard device change"
 msgstr "Отменить изменение на устройстве"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:788
+#: src/app/pages/admin/PluginsAdmin.tsx:800
 msgid "Discard queued events and resume delivery"
 msgstr "Отбросить события в очереди и возобновить доставку"
 
@@ -3768,7 +3768,7 @@ msgid "Down"
 msgstr "Вниз"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:545
-#: src/app/pages/CanonicalSceneDetail.tsx:1306
+#: src/app/pages/CanonicalSceneDetail.tsx:1309
 msgid "Download"
 msgstr "Скачать"
 
@@ -3788,8 +3788,8 @@ msgstr "Скачать резервную копию каталога"
 msgid "Download items"
 msgstr "Элементы для скачивания"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1301
-#: src/app/pages/CanonicalSceneDetail.tsx:1302
+#: src/app/pages/CanonicalSceneDetail.tsx:1304
+#: src/app/pages/CanonicalSceneDetail.tsx:1305
 msgid "Download original"
 msgstr "Скачать оригинал"
 
@@ -3876,8 +3876,8 @@ msgstr "пасхальные яйца"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:540
 #: src/app/pages/CanonicalEntityDetail.tsx:463
 #: src/app/pages/CanonicalEntityDetail.tsx:849
-#: src/app/pages/CanonicalSceneDetail.tsx:1324
-#: src/app/pages/CanonicalSceneDetail.tsx:1328
+#: src/app/pages/CanonicalSceneDetail.tsx:1327
+#: src/app/pages/CanonicalSceneDetail.tsx:1331
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -3951,12 +3951,12 @@ msgstr "Встроенные обложки Stash пропускаются; по
 msgid "Enable"
 msgstr "Включить"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:369
+#: src/app/pages/admin/PluginsAdmin.tsx:382
 msgid "Enable {pluginName}"
 msgstr "Включить {pluginName}"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:638
-#: src/app/pages/admin/PluginsAdmin.tsx:625
+#: src/app/pages/admin/PluginsAdmin.tsx:637
 msgid "Enable {sourceName}"
 msgstr "Включить {sourceName}"
 
@@ -3968,7 +3968,7 @@ msgstr "Включить анализ"
 msgid "Enable playful hidden UI surprises."
 msgstr "Включите игривые скрытые сюрпризы пользовательского интерфейса."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:377
+#: src/app/pages/admin/PluginsAdmin.tsx:390
 msgid "Enable plugin"
 msgstr "Включить плагин"
 
@@ -3981,13 +3981,13 @@ msgid "Enable this location to scan it."
 msgstr "Включите это расположение, чтобы сканировать его."
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:648
-#: src/app/pages/admin/PluginsAdmin.tsx:251
-#: src/app/pages/admin/PluginsAdmin.tsx:633
+#: src/app/pages/admin/PluginsAdmin.tsx:262
+#: src/app/pages/admin/PluginsAdmin.tsx:645
 #: src/app/pages/SceneMediaDetails.tsx:194
 msgid "Enabled"
 msgstr "Включено"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:617
+#: src/app/pages/admin/PluginsAdmin.tsx:629
 msgid "Enabled · catalog not checked"
 msgstr "Включён · каталог не проверен"
 
@@ -4113,7 +4113,7 @@ msgstr "Этническая принадлежность"
 msgid "Event"
 msgstr "Событие"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:446
+#: src/app/pages/admin/PluginsAdmin.tsx:459
 msgid "Event delivery is paused for this plugin because its queue reached a retention limit. Some committed events were not delivered. Other plugins continue receiving events."
 msgstr "Доставка событий для этого плагина приостановлена, потому что его очередь достигла лимита хранения. Некоторые зафиксированные события не были доставлены. Остальные плагины продолжают получать события."
 
@@ -4924,7 +4924,7 @@ msgstr "Группа A"
 msgid "Group B"
 msgstr "Группа B"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:952
+#: src/app/pages/CanonicalSceneDetail.tsx:955
 msgid "groups"
 msgstr "группы"
 
@@ -5154,19 +5154,19 @@ msgstr "Как доставлялись воспроизведения: исхо
 msgid "How to connect"
 msgstr "Как подключиться"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:729
+#: src/app/pages/admin/PluginsAdmin.tsx:741
 msgid "I acknowledge that effects are preserved and work may be incomplete."
 msgstr "Я понимаю, что результаты сохраняются, а работа может быть не завершена."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:772
+#: src/app/pages/admin/PluginsAdmin.tsx:784
 msgid "I acknowledge that these events will be discarded and missing events cannot be recovered."
 msgstr "Я понимаю, что эти события будут отброшены, а пропущенные события восстановить нельзя."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:916
+#: src/app/pages/admin/PluginsAdmin.tsx:928
 msgid "I approve the selected permissions and data handling."
 msgstr "Я одобряю выбранные разрешения и обработку данных."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:915
+#: src/app/pages/admin/PluginsAdmin.tsx:927
 msgid "I approve this app."
 msgstr ""
 
@@ -5360,7 +5360,7 @@ msgstr "Просмотреть обложку"
 msgid "Inspecting media devices…"
 msgstr "Проверка медиаустройств…"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:326
+#: src/app/pages/admin/PluginsAdmin.tsx:339
 msgid "Install"
 msgstr "Установить"
 
@@ -5369,7 +5369,7 @@ msgstr "Установить"
 msgid "Install {0}"
 msgstr "Установить {0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:318
+#: src/app/pages/admin/PluginsAdmin.tsx:331
 msgid "Install {pluginName}"
 msgstr "Установить {pluginName}"
 
@@ -5381,12 +5381,12 @@ msgstr "Установите и включите Local NFO Metadata в разд�
 msgid "Install and enable the user-data plugin in"
 msgstr "Установите и включите плагин пользовательских данных в разделе"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:192
-#: src/app/pages/admin/PluginsAdmin.tsx:938
+#: src/app/pages/admin/PluginsAdmin.tsx:194
+#: src/app/pages/admin/PluginsAdmin.tsx:950
 msgid "Install from file"
 msgstr "Установить из файла"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:810
+#: src/app/pages/admin/PluginsAdmin.tsx:822
 msgid "Install older version"
 msgstr "Установить более старую версию"
 
@@ -5402,7 +5402,7 @@ msgstr "Значения по умолчанию для установки"
 msgid "Installation does not grant permissions or start analysis. Activation is an explicit administrator decision."
 msgstr "Установка не предоставляет разрешений и не запускает анализ. Активация выполняется только по явному решению администратора."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:254
+#: src/app/pages/admin/PluginsAdmin.tsx:265
 msgid "Installed"
 msgstr "Установлен"
 
@@ -5483,7 +5483,7 @@ msgstr "IP"
 msgid "It could not be marked seen."
 msgstr "Не удалось отметить карточку как просмотренную."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:907
+#: src/app/pages/CanonicalSceneDetail.tsx:910
 msgid "It may have been removed, or you may not have access to it."
 msgstr "Возможно, она была удалена или у вас нет к ней доступа."
 
@@ -6021,11 +6021,11 @@ msgstr "Загрузка контактов..."
 msgid "Loading cover status…"
 msgstr "Загрузка состояния обложки…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1040
+#: src/app/pages/CanonicalSceneDetail.tsx:1043
 msgid "Loading editor…"
 msgstr "Загрузка редактора…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1080
+#: src/app/pages/CanonicalSceneDetail.tsx:1083
 #: src/app/pages/SceneMediaDetails.tsx:396
 msgid "Loading file details…"
 msgstr "Загрузка сведений о файле…"
@@ -6125,7 +6125,7 @@ msgid "Loading player…"
 msgstr "Загрузка плеера…"
 
 #: src/app/pages/Admin.tsx:414
-#: src/app/pages/admin/PluginsAdmin.tsx:202
+#: src/app/pages/admin/PluginsAdmin.tsx:204
 msgid "Loading plugins…"
 msgstr "Загрузка плагинов…"
 
@@ -6171,8 +6171,8 @@ msgstr "Загрузка сохранённых поисков…"
 msgid "Loading scan history…"
 msgstr "Загрузка истории сканирования…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:878
-#: src/app/pages/CanonicalSceneDetail.tsx:883
+#: src/app/pages/CanonicalSceneDetail.tsx:881
+#: src/app/pages/CanonicalSceneDetail.tsx:886
 msgid "Loading scene…"
 msgstr "Загрузка сцены…"
 
@@ -6735,7 +6735,7 @@ msgstr "Метаданные импортированы, но постер со�
 msgid "Migrate from Stash"
 msgstr "Миграция из Stash"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:248
+#: src/app/pages/admin/PluginsAdmin.tsx:259
 msgid "Migrating…"
 msgstr "Миграция…"
 
@@ -7117,7 +7117,7 @@ msgid "Newly verified"
 msgstr "Впервые проверено"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:331
-#: src/app/pages/CanonicalSceneDetail.tsx:1275
+#: src/app/pages/CanonicalSceneDetail.tsx:1278
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7158,7 +7158,7 @@ msgstr "Обложка не выбрана."
 msgid "No authorization events have been recorded yet."
 msgstr "События авторизации пока не зарегистрированы."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1246
+#: src/app/pages/CanonicalSceneDetail.tsx:1249
 msgid "No available rendition is currently connected to this scene."
 msgstr "К этой сцене сейчас не подключено ни одного доступного варианта кодирования."
 
@@ -7375,7 +7375,7 @@ msgstr "Исполнителей пока нет."
 msgid "No pinned tags."
 msgstr "Закреплённых тегов нет."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1484
+#: src/app/pages/CanonicalSceneDetail.tsx:1487
 msgid "No playable presentations have been cataloged."
 msgstr "В каталоге нет воспроизводимых представлений."
 
@@ -7387,7 +7387,7 @@ msgstr "Начало воспроизведения еще не зарегист
 msgid "No plugins are available yet. You can install plugins later from Administration → Plugins."
 msgstr "Доступных плагинов пока нет. Вы можете установить плагины позже в разделе «Администрирование → Плагины»."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:205
+#: src/app/pages/admin/PluginsAdmin.tsx:207
 msgid "No plugins are listed in the enabled sources."
 msgstr "Во включённых источниках нет плагинов."
 
@@ -7556,7 +7556,7 @@ msgstr "Нет VR"
 msgid "Non-Binary"
 msgstr "Небинарный"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:846
+#: src/app/pages/admin/PluginsAdmin.tsx:858
 msgid "none"
 msgstr "нет"
 
@@ -7600,7 +7600,7 @@ msgid "Not in the configured device list"
 msgstr "Нет в настроенном списке устройств"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:262
-#: src/app/pages/admin/PluginsAdmin.tsx:255
+#: src/app/pages/admin/PluginsAdmin.tsx:266
 msgid "Not installed"
 msgstr "Не установлено"
 
@@ -7761,7 +7761,7 @@ msgstr "Отправляются только выбранные загруже�
 msgid "Only selected, loaded scenes are submitted. Metadata refreshes after fingerprinting succeeds."
 msgstr "Отправляются только выбранные загруженные сцены. Метаданные обновятся после успешного создания отпечатка."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:359
+#: src/app/pages/admin/PluginsAdmin.tsx:372
 msgid "Open"
 msgstr ""
 
@@ -8182,14 +8182,14 @@ msgstr "Портрет исполнителя"
 msgid "Performer sections"
 msgstr "Разделы исполнителя"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:949
+#: src/app/pages/CanonicalSceneDetail.tsx:952
 msgid "performers"
 msgstr "исполнители"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:22
 #: src/app/pages/AdminPerformerReview.tsx:39
 #: src/app/pages/CanonicalEntities.tsx:75
-#: src/app/pages/CanonicalSceneDetail.tsx:943
+#: src/app/pages/CanonicalSceneDetail.tsx:946
 #: src/app/pages/Favorites.tsx:75
 #: src/app/pages/Favorites.tsx:526
 #: src/components/LocalMetadataImport.tsx:40
@@ -8363,7 +8363,7 @@ msgstr "Воспроизвести до первого кадра"
 msgid "Play VR in {0}"
 msgstr "Воспроизвести VR в {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1126
+#: src/app/pages/CanonicalSceneDetail.tsx:1129
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "Воспроизведение"
@@ -8412,7 +8412,7 @@ msgstr "Этапы запуска воспроизведения недосту�
 msgid "Playback transcode"
 msgstr "Перекодирование для воспроизведения"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1244
+#: src/app/pages/CanonicalSceneDetail.tsx:1247
 msgid "Playback unavailable"
 msgstr "Воспроизведение недоступно"
 
@@ -8457,7 +8457,7 @@ msgstr "Ошибки плагинов"
 msgid "Plugin management is unavailable on this server."
 msgstr "Управление плагинами недоступно на этом сервере."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:950
+#: src/app/pages/admin/PluginsAdmin.tsx:962
 msgid "Plugin package"
 msgstr "Пакет плагина"
 
@@ -8485,7 +8485,7 @@ msgid "Plugin update awaiting approval"
 msgstr "Обновление плагина ожидает одобрения"
 
 #: src/app/pages/Admin.tsx:71
-#: src/app/pages/admin/PluginsAdmin.tsx:183
+#: src/app/pages/admin/PluginsAdmin.tsx:185
 msgid "Plugins"
 msgstr "Плагины"
 
@@ -8612,7 +8612,7 @@ msgid "Preview video"
 msgstr "Видеопревью"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:322
-#: src/app/pages/CanonicalSceneDetail.tsx:1275
+#: src/app/pages/CanonicalSceneDetail.tsx:1278
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -8865,7 +8865,7 @@ msgid "Quick Settings"
 msgstr "Быстрые настройки"
 
 #. placeholder {0}: change.after.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:852
+#: src/app/pages/admin/PluginsAdmin.tsx:864
 msgid "Raises it to {0}"
 msgstr "Повышает до {0}"
 
@@ -9029,7 +9029,7 @@ msgstr "Повторное подключение потока…"
 msgid "Recover from trash"
 msgstr "Восстановить из корзины"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:439
+#: src/app/pages/admin/PluginsAdmin.tsx:452
 msgid "Recovery evidence cannot be safely archived. Check server storage and logs before retrying."
 msgstr "Данные для восстановления нельзя безопасно архивировать. Проверьте хранилище и журналы сервера, прежде чем повторить попытку."
 
@@ -9160,7 +9160,7 @@ msgstr "Отклонить предложение"
 msgid "Rejected"
 msgstr "Отклонено"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:945
+#: src/app/pages/CanonicalSceneDetail.tsx:948
 msgid "Related collections"
 msgstr "Связанные коллекции"
 
@@ -9225,7 +9225,7 @@ msgstr "Осталось"
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:90
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:122
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:139
-#: src/app/pages/admin/PluginsAdmin.tsx:643
+#: src/app/pages/admin/PluginsAdmin.tsx:655
 #: src/app/pages/PlaylistDetail.tsx:509
 #: src/components/DeviceTokenManager.tsx:358
 #: src/components/SceneEditDialog.tsx:478
@@ -9250,7 +9250,7 @@ msgid "Remove {label}: {value}"
 msgstr "Удалить {label}: {value}"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:509
-#: src/app/pages/admin/PluginsAdmin.tsx:641
+#: src/app/pages/admin/PluginsAdmin.tsx:653
 msgid "Remove {sourceName}"
 msgstr "Удалить {sourceName}"
 
@@ -9424,7 +9424,7 @@ msgstr "обязательно"
 msgid "Required"
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:613
+#: src/app/pages/admin/PluginsAdmin.tsx:625
 msgid "Required · always enabled"
 msgstr "Обязательный · всегда включён"
 
@@ -9481,7 +9481,7 @@ msgstr "Разрешение выше ограничения клиента"
 msgid "Resolution above the server policy"
 msgstr "Разрешение выше политики сервера"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:751
+#: src/app/pages/admin/PluginsAdmin.tsx:763
 msgid "Resolve event delivery gap"
 msgstr "Устранить разрыв в доставке событий"
 
@@ -9545,7 +9545,7 @@ msgstr "Возобновление…"
 
 #. placeholder {0}: eventGapResolution.eventQueueGap.pendingCount
 #. placeholder {1}: eventGapResolution.eventQueueGap.deadCount
-#: src/app/pages/admin/PluginsAdmin.tsx:762
+#: src/app/pages/admin/PluginsAdmin.tsx:774
 msgid "Retained at quarantine: {0} pending, {1} failed."
 msgstr "Сохранено в карантине: ожидают — {0}, со сбоем — {1}."
 
@@ -9567,7 +9567,7 @@ msgstr "Выведенные из использования процессы St
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
-#: src/app/pages/CanonicalSceneDetail.tsx:1414
+#: src/app/pages/CanonicalSceneDetail.tsx:1417
 #: src/app/pages/CanonicalScenes.tsx:769
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
@@ -9612,7 +9612,7 @@ msgstr "Повторить проверку состояния"
 msgid "Retry task"
 msgstr "Повторить задачу"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:509
+#: src/app/pages/admin/PluginsAdmin.tsx:522
 msgid "Retry update"
 msgstr "Повторить обновление"
 
@@ -9633,7 +9633,7 @@ msgstr "Повторно использовано существующих за�
 msgid "Review current recovery evidence and acknowledge preserved effects."
 msgstr "Проверьте текущие данные для восстановления и подтвердите сохранённые результаты."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:457
+#: src/app/pages/admin/PluginsAdmin.tsx:470
 msgid "Review event delivery gap"
 msgstr "Проверить разрыв в доставке событий"
 
@@ -9645,7 +9645,7 @@ msgstr "Входящие на проверку"
 msgid "Review inventoried files and run one explicit, audited operation at a time. Recoverable trash is preferred over permanent deletion."
 msgstr "Проверяйте учтённые файлы и выполняйте по одной явной операции с записью в журнал аудита. Перемещение в корзину предпочтительнее безвозвратного удаления."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:820
+#: src/app/pages/admin/PluginsAdmin.tsx:832
 msgid "Review later"
 msgstr "Проверить позже"
 
@@ -9671,16 +9671,16 @@ msgstr "Просматривайте необязательное биометр
 msgid "Review performer from {0}"
 msgstr "Проверить исполнителя из {0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:372
+#: src/app/pages/admin/PluginsAdmin.tsx:385
 msgid "Review permissions before enabling this plugin."
 msgstr "Проверьте разрешения, прежде чем включать этот плагин."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:533
-#: src/app/pages/admin/PluginsAdmin.tsx:565
+#: src/app/pages/admin/PluginsAdmin.tsx:546
+#: src/app/pages/admin/PluginsAdmin.tsx:578
 msgid "Review permissions for {pluginName}"
 msgstr "Проверить разрешения {pluginName}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:819
+#: src/app/pages/admin/PluginsAdmin.tsx:831
 msgid "Review plugin permissions"
 msgstr "Проверить разрешения плагина"
 
@@ -9693,7 +9693,7 @@ msgid "Review queue"
 msgstr "Очередь проверки"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:92
-#: src/app/pages/admin/PluginsAdmin.tsx:246
+#: src/app/pages/admin/PluginsAdmin.tsx:257
 #: src/components/EntityMetadataRefresh.tsx:531
 #: src/components/EntityMetadataRefresh.tsx:758
 #: src/components/EntityMetadataRefresh.tsx:761
@@ -9727,7 +9727,7 @@ msgid "Review the technical details below."
 msgstr "Проверьте технические сведения ниже."
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:484
+#: src/app/pages/admin/PluginsAdmin.tsx:497
 msgid "Review update to {0}"
 msgstr "Проверить обновление до {0}"
 
@@ -10043,7 +10043,7 @@ msgstr "Сканирование «{libraryName}»"
 msgid "Scanning inventories media; metadata matches and assisted suggestions appear for review."
 msgstr "Сканирование составляет опись медиа; совпадения метаданных и предложения помощника появляются для проверки."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:937
+#: src/app/pages/CanonicalSceneDetail.tsx:940
 #: src/modules/search/components/TopResultCard.tsx:18
 msgid "Scene"
 msgstr "Сцена"
@@ -10582,7 +10582,7 @@ msgstr "Удалено сервером"
 msgid "Server Stats"
 msgstr "Статистика сервера"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:540
+#: src/app/pages/admin/PluginsAdmin.tsx:553
 msgid "Server storage selected"
 msgstr "Выбрано хранение на сервере"
 
@@ -10679,10 +10679,6 @@ msgstr "Общее с этой сценой"
 #: src/components/VR180ProjectionSurface.tsx:436
 msgid "Shift + arrows"
 msgstr "Shift + стрелки"
-
-#: src/app/pages/admin/PluginsAdmin.tsx:611
-msgid "Ships with Velvet · always enabled"
-msgstr "Поставляется с Velvet · всегда включён"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:217
 msgid "Show"
@@ -10927,7 +10923,7 @@ msgstr "Источник"
 msgid "Source blob ID"
 msgstr "ID исходного блоба"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:256
+#: src/app/pages/admin/PluginsAdmin.tsx:267
 msgid "Source for {pluginName}"
 msgstr "Источник для {pluginName}"
 
@@ -10936,7 +10932,7 @@ msgid "Source ID remaps"
 msgstr "Переназначения ID источника"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:747
-#: src/app/pages/admin/PluginsAdmin.tsx:684
+#: src/app/pages/admin/PluginsAdmin.tsx:696
 msgid "Source name"
 msgstr "Название источника"
 
@@ -10948,11 +10944,11 @@ msgstr "Недоступный источник: {unreachableSource}"
 msgid "Source type"
 msgstr "Тип источника"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:693
+#: src/app/pages/admin/PluginsAdmin.tsx:705
 msgid "Source URL"
 msgstr "URL источника"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:586
+#: src/app/pages/admin/PluginsAdmin.tsx:599
 msgid "Sources"
 msgstr "Источники"
 
@@ -11232,7 +11228,7 @@ msgid "Storage lifecycle"
 msgstr "Жизненный цикл хранилища"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:266
-#: src/app/pages/admin/PluginsAdmin.tsx:903
+#: src/app/pages/admin/PluginsAdmin.tsx:915
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
 msgstr "Хранить пользовательские данные на этом сервере. Иначе данные остаются в каждом браузере. Хранение на сервере синхронизирует избранное, историю, позиции воспроизведения, настройки и плейлисты и может импортировать существующие данные браузера."
 
@@ -11269,7 +11265,7 @@ msgstr "Студия"
 msgid "Studio attached: {0}"
 msgstr "Привязана студия: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1441
+#: src/app/pages/CanonicalSceneDetail.tsx:1444
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "Код студии"
@@ -11291,14 +11287,14 @@ msgstr "Значок студии"
 msgid "Studio sections"
 msgstr "Разделы студии"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:950
+#: src/app/pages/CanonicalSceneDetail.tsx:953
 msgid "studios"
 msgstr "студии"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:23
 #: src/app/pages/admin/performerReview/reviewLabels.ts:95
 #: src/app/pages/CanonicalEntities.tsx:76
-#: src/app/pages/CanonicalSceneDetail.tsx:946
+#: src/app/pages/CanonicalSceneDetail.tsx:949
 #: src/app/pages/Favorites.tsx:77
 #: src/app/pages/Favorites.tsx:567
 #: src/components/MobileMoreSheet.tsx:67
@@ -11395,13 +11391,13 @@ msgstr "Как в системе"
 msgid "Tag"
 msgstr "Тег"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:951
+#: src/app/pages/CanonicalSceneDetail.tsx:954
 msgid "tags"
 msgstr "теги"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:24
 #: src/app/pages/CanonicalEntities.tsx:77
-#: src/app/pages/CanonicalSceneDetail.tsx:944
+#: src/app/pages/CanonicalSceneDetail.tsx:947
 #: src/app/pages/Favorites.tsx:79
 #: src/app/pages/Favorites.tsx:608
 #: src/components/LocalMetadataImport.tsx:41
@@ -11811,7 +11807,7 @@ msgstr "Идентификатор поставщика или подтверж�
 msgid "The provider image did not pass integrity checks."
 msgstr "Изображение поставщика не прошло проверку целостности."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:411
+#: src/app/pages/admin/PluginsAdmin.tsx:424
 msgid "The publisher revoked {pluginName} {installedVersion}. Update to another version."
 msgstr ""
 
@@ -12082,7 +12078,7 @@ msgstr "Не удалось преобразовать этот файл."
 msgid "This file couldn't be played."
 msgstr "Не удалось воспроизвести этот файл."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:868
+#: src/app/pages/admin/PluginsAdmin.tsx:880
 msgid "This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server."
 msgstr ""
 
@@ -12119,7 +12115,7 @@ msgstr "Этот официальный выпуск не подписан. Velv
 msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:947
+#: src/app/pages/admin/PluginsAdmin.tsx:959
 msgid "This package isn't from a listed source. Only upload a package you trust. Installation still requires permission review before it can run."
 msgstr "Этот пакет не из указанного источника. Загружайте только пакеты, которым доверяете. Перед запуском установка всё равно потребует проверки разрешений."
 
@@ -12144,7 +12140,7 @@ msgstr "Обновление метаданных этого исполните�
 msgid "This performer's splits could not be loaded."
 msgstr "Не удалось загрузить разделения этого исполнителя."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:878
+#: src/app/pages/admin/PluginsAdmin.tsx:890
 msgid "This plugin handles sensitive data. Review its privacy, retention, export and erasure behavior before activation."
 msgstr "Этот плагин обрабатывает конфиденциальные данные. Перед активацией проверьте, как он обращается с приватностью, хранением, экспортом и удалением данных."
 
@@ -12160,11 +12156,11 @@ msgstr "Этот плагин обновляется. Повторите поп�
 msgid "This plugin is no longer installed. Refresh the list."
 msgstr "Этот плагин больше не установлен. Обновите список."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:873
+#: src/app/pages/admin/PluginsAdmin.tsx:885
 msgid "This plugin may store up to {reviewStorage} on this server. Make sure the data volume has room for it before you approve."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:759
+#: src/app/pages/admin/PluginsAdmin.tsx:771
 msgid "This plugin stopped receiving events when its queue reached a retention limit. Resolving the gap permanently discards its pending and failed event files. Events skipped during the gap cannot be replayed. Other plugins are unaffected."
 msgstr "Этот плагин перестал получать события, когда его очередь достигла лимита хранения. Устранение разрыва безвозвратно удаляет его ожидающие и неудачные файлы событий. События, пропущенные во время разрыва, нельзя воспроизвести повторно. Другие плагины не затронуты."
 
@@ -12206,11 +12202,11 @@ msgstr "Этот отчёт не удалось принять ({failureCode}); 
 msgid "This scan only retained aggregate file counts. Run a targeted retry after checking that every enabled location is online."
 msgstr "Это сканирование сохранило только общие количества файлов. Запустите целевой повтор, убедившись, что все включённые расположения доступны."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:915
+#: src/app/pages/CanonicalSceneDetail.tsx:918
 msgid "This scene could not be loaded."
 msgstr "Не удалось загрузить эту сцену."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:905
+#: src/app/pages/CanonicalSceneDetail.tsx:908
 msgid "This scene is unavailable."
 msgstr "Эта сцена недоступна."
 
@@ -12234,7 +12230,7 @@ msgstr "Этот источник уже есть в списке."
 msgid "This source no longer exists. Refresh the list."
 msgstr "Этот источник больше не существует. Обновите список."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:721
+#: src/app/pages/admin/PluginsAdmin.tsx:733
 msgid "This stops recovery of the unfinished invocation. Existing plugin data and broker changes are kept, and some work may be incomplete. The plugin stays disabled. Enabling it later can retry queued work."
 msgstr "Это останавливает восстановление незавершённого вызова. Существующие данные плагина и изменения посредников сохраняются, а часть работы может остаться незавершённой. Плагин остаётся отключённым. Если включить его позже, работа в очереди может быть повторена."
 
@@ -12699,20 +12695,20 @@ msgstr "Вверх"
 msgid "Up to date"
 msgstr "Всё актуально"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:326
+#: src/app/pages/admin/PluginsAdmin.tsx:339
 msgid "Update"
 msgstr "Обновить"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:318
+#: src/app/pages/admin/PluginsAdmin.tsx:331
 msgid "Update {pluginName}"
 msgstr "Обновить {pluginName}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:571
+#: src/app/pages/admin/PluginsAdmin.tsx:584
 msgid "Update available"
 msgstr "Доступно обновление"
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:466
+#: src/app/pages/admin/PluginsAdmin.tsx:479
 msgid "Update needs review: {pluginName} {0} asks for more than this version was granted. {installedVersion} keeps running until you approve it."
 msgstr "Обновление требует проверки: {pluginName} {0} запрашивает больше, чем было предоставлено этой версии. {installedVersion} продолжает работать, пока вы его не одобрите."
 
@@ -12722,7 +12718,7 @@ msgstr "Обновить поставщика"
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
 #. placeholder {1}: updateReasons.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:465
+#: src/app/pages/admin/PluginsAdmin.tsx:478
 msgid "Update waiting for approval: {pluginName} {0} {1}. {installedVersion} keeps running until you approve it."
 msgstr "Обновление ожидает одобрения: {pluginName} {0} {1}. {installedVersion} продолжает работать, пока вы его не одобрите."
 
@@ -12733,7 +12729,7 @@ msgstr "Обновлено"
 
 #. placeholder {0}: installation.manifest.name
 #. placeholder {1}: installation.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:148
+#: src/app/pages/admin/PluginsAdmin.tsx:150
 msgid "Updated {0} to {1}."
 msgstr ""
 
@@ -12761,7 +12757,7 @@ msgstr "Загрузить ZIP-архив экспорта"
 msgid "Uptime"
 msgstr "Время работы"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1453
+#: src/app/pages/CanonicalSceneDetail.tsx:1456
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "URL-адреса"
@@ -12776,7 +12772,7 @@ msgstr "Использовать «{0}»"
 msgid "Use {0}"
 msgstr "Использовать {0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:678
+#: src/app/pages/admin/PluginsAdmin.tsx:690
 #: src/platform/admin/pluginSourcesApi.ts:34
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "Укажите публичный HTTPS-адрес действительного индекса плагинов."
@@ -12955,6 +12951,10 @@ msgstr "Velvet сохраняет этот объект каталога, пок
 msgid "Velvet location"
 msgstr "Расположение Velvet"
 
+#: src/app/pages/admin/PluginsAdmin.tsx:292
+msgid "Velvet Project"
+msgstr ""
+
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:156
 msgid "Velvet record"
 msgstr "Запись Velvet"
@@ -12994,11 +12994,11 @@ msgstr "Не удалось подготовить версию {version}, по�
 msgid "Version {version} could not be verified, so {runningVersion} is still running."
 msgstr "Не удалось проверить версию {version}, поэтому продолжает работать {runningVersion}."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:288
+#: src/app/pages/admin/PluginsAdmin.tsx:301
 msgid "Version for {pluginName}"
 msgstr "Версия {pluginName}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:571
+#: src/app/pages/admin/PluginsAdmin.tsx:584
 msgid "Version options"
 msgstr "Варианты версий"
 
@@ -13199,7 +13199,7 @@ msgstr "Режим VR180"
 msgid "Waist"
 msgstr "Талия"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:374
+#: src/app/pages/admin/PluginsAdmin.tsx:387
 msgid "Wait for migration to finish."
 msgstr "Дождитесь завершения миграции."
 
@@ -13297,17 +13297,17 @@ msgstr "Что произошло"
 msgid "What happened?"
 msgstr "Что произошло?"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:831
-#: src/app/pages/admin/PluginsAdmin.tsx:837
+#: src/app/pages/admin/PluginsAdmin.tsx:843
+#: src/app/pages/admin/PluginsAdmin.tsx:849
 msgid "What this plugin asks for"
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:831
+#: src/app/pages/admin/PluginsAdmin.tsx:843
 msgid "What this update adds"
 msgstr "Что добавляет это обновление"
 
 #. placeholder {0}: reviewRunning.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:836
+#: src/app/pages/admin/PluginsAdmin.tsx:848
 msgid "What this update adds to {0}"
 msgstr "Что это обновление добавляет к {0}"
 

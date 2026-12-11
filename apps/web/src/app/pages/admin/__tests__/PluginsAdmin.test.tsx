@@ -970,7 +970,7 @@ describe('Plugins administration', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Enable Community' })).toBeEnabled();
   });
-  it('keeps the bundled source read-only and names sources missing from a partial catalog', async () => {
+  it('hides the bundled source and names sources missing from a partial catalog', async () => {
     const bundled = {
       id: 'bundled',
       name: 'Bundled with Velvet',
@@ -992,7 +992,8 @@ describe('Plugins administration', () => {
     expect(
       await screen.findByText('Community could not be reached, so its plugins are not listed.')
     ).toBeInTheDocument();
-    expect(screen.getByText('Ships with Velvet · always enabled')).toBeInTheDocument();
+    expect(screen.queryByText('Bundled with Velvet')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ships with Velvet · always enabled')).not.toBeInTheDocument();
     expect(screen.queryByText(bundled.url)).not.toBeInTheDocument();
     expect(
       screen.queryByRole('checkbox', { name: 'Enable Bundled with Velvet' })
@@ -1001,6 +1002,66 @@ describe('Plugins administration', () => {
       screen.queryByRole('button', { name: 'Remove Bundled with Velvet' })
     ).not.toBeInTheDocument();
   });
+  it.each([
+    { label: 'published feed', published: true, sourceId: 'official', version: '2.0.0' },
+    { label: 'local fallback', published: false, sourceId: 'bundled', version: '3.0.0' },
+  ])(
+    'installs from the $label without a separate bundled source choice',
+    async ({ published, sourceId, version }) => {
+      const plugin = {
+        id: 'app.velvetproject.example',
+        name: 'Example',
+        description: 'Example plugin',
+        installedVersion: '',
+        updateAvailable: false,
+      };
+      const bundled = {
+        ...sources[0],
+        id: 'bundled',
+        name: 'Bundled with Velvet',
+        official: false,
+        bundled: true,
+      };
+      const installs: unknown[] = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (request: Request) => {
+          const path = new URL(request.url).pathname;
+          if (path === '/api/v1/plugin-sources') return json({ items: [bundled, ...sources] });
+          if (path === '/api/v1/plugins')
+            return json({
+              items: [
+                { ...plugin, sourceId: 'bundled', versions: [{ version: '3.0.0' }] },
+                ...(published
+                  ? [{ ...plugin, sourceId: 'official', versions: [{ version: '2.0.0' }] }]
+                  : []),
+              ],
+            });
+          if (path === '/api/v1/plugins/install') {
+            installs.push(await request.json());
+            return json(
+              {
+                manifest: { ...plugin, version, permissions: [] },
+                digest: 'abc',
+                state: 'awaiting_review',
+                grantedPermissions: [],
+              },
+              201
+            );
+          }
+          return json({ items: [] });
+        })
+      );
+      mount();
+      await screen.findByText('Required · always enabled');
+      const row = await screen.findByRole('article', { name: 'Example' });
+      expect(within(row).getByLabelText('Version for Example')).toHaveValue(version);
+      expect(within(row).queryByLabelText('Source for Example')).not.toBeInTheDocument();
+      fireEvent.click(within(row).getByRole('button', { name: 'Install Example' }));
+      await screen.findByRole('dialog', { name: 'Review plugin permissions' });
+      expect(installs).toEqual([{ sourceId, extensionId: plugin.id, version }]);
+    }
+  );
   it('keeps keyboard focus in the upload dialog and restores the opener on Escape', async () => {
     vi.stubGlobal(
       'fetch',

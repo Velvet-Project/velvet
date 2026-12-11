@@ -121,6 +121,8 @@ const PluginsAdmin: React.FC = () => {
   const sources = useQuery(pluginSourcesQuery());
   const catalog = useQuery(availablePluginsQuery());
   const installed = useQuery(installedPluginsQuery());
+  const sourceFor = (sourceId: string) =>
+    sources.data?.items.find((source) => source.id === sourceId);
   const hasClientPlugin = installed.data?.items.some((item) => isClientPlugin(item.manifest));
   const enabledClientPlugins = useQuery({
     queryKey: queryKeys.enabledClientPlugins(),
@@ -209,16 +211,25 @@ const PluginsAdmin: React.FC = () => {
           {pluginIds.map((id) => {
             const installation = installed.data?.items.find((item) => item.manifest.id === id);
             // An installed plugin is updated only from a source of its own origin class.
-            const choices =
+            const candidates =
               catalog.data?.items.filter(
                 (plugin) =>
                   plugin.id === id &&
                   (!installation ||
-                    sourceCanUpdate(
-                      sources.data?.items.find((source) => source.id === plugin.sourceId),
-                      installation.origin
-                    ))
+                    sourceCanUpdate(sourceFor(plugin.sourceId), installation.origin))
               ) ?? [];
+            // Present one first-party source. Local packages are only a fallback for
+            // plugins absent from the published feed, never a separate catalog choice.
+            const firstParty =
+              candidates.find((item) => sourceFor(item.sourceId)?.official) ??
+              candidates.find((item) => sourceFor(item.sourceId)?.bundled);
+            const choices = [
+              ...(firstParty ? [firstParty] : []),
+              ...candidates.filter((item) => {
+                const source = sourceFor(item.sourceId);
+                return !source?.official && !source?.bundled;
+              }),
+            ];
             const plugin =
               choices.find((item) => item.sourceId === selectedSources[id]) ?? choices[0];
             const pluginName = installation?.manifest.name ?? plugin.name;
@@ -276,8 +287,10 @@ const PluginsAdmin: React.FC = () => {
                       >
                         {choices.map((choice) => (
                           <option key={choice.sourceId} value={choice.sourceId}>
-                            {sources.data?.items.find((source) => source.id === choice.sourceId)
-                              ?.name ?? choice.sourceId}
+                            {sourceFor(choice.sourceId)?.bundled
+                              ? (sources.data?.items.find((source) => source.official)?.name ??
+                                t`Velvet Project`)
+                              : (sourceFor(choice.sourceId)?.name ?? choice.sourceId)}
                           </option>
                         ))}
                       </select>
@@ -585,6 +598,7 @@ const PluginsAdmin: React.FC = () => {
       <div className="space-y-3 border-t border-noir-700 pt-5">
         <h3 className="text-sm font-medium text-pearl-200">{t`Sources`}</h3>
         {sources.data?.items.map((source) => {
+          if (source.bundled) return null;
           const sourceName = source.name;
           return (
             <div
@@ -602,23 +616,21 @@ const PluginsAdmin: React.FC = () => {
                   }
                 >
                   {source.id === failedSource
-                    ? source.official || source.bundled
+                    ? source.official
                       ? t`${sourceName} could not be reached. Try again later; installed plugins remain available.`
                       : t`${sourceName} could not be reached. Disable this source to load the remaining catalog.`
                     : missingSources.has(source.id)
                       ? t`${sourceName} could not be reached, so its plugins are not listed.`
-                      : source.bundled
-                        ? t`Ships with Velvet · always enabled`
-                        : source.official
-                          ? t`Required · always enabled`
-                          : source.enabled
-                            ? catalog.isSuccess
-                              ? t`Available`
-                              : t`Enabled · catalog not checked`
-                            : t`Disabled`}
+                      : source.official
+                        ? t`Required · always enabled`
+                        : source.enabled
+                          ? catalog.isSuccess
+                            ? t`Available`
+                            : t`Enabled · catalog not checked`
+                          : t`Disabled`}
                 </p>
               </div>
-              {!source.bundled && !source.official && (
+              {!source.official && (
                 <label className="flex min-h-11 items-center gap-2 text-xs text-pearl-400">
                   <input
                     type="checkbox"
@@ -633,7 +645,7 @@ const PluginsAdmin: React.FC = () => {
                   {t`Enabled`}
                 </label>
               )}
-              {!source.official && !source.bundled && (
+              {!source.official && (
                 <button
                   className={actionClass}
                   disabled={mutation.isPending}
