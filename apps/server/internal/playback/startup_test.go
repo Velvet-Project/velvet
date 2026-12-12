@@ -26,7 +26,7 @@ func newTestStartupTracker(t *testing.T) (*StartupTracker, *startupClock, *bytes
 
 func TestStartupTrackerLogsStageDurationsOnceWhenFirstSegmentIsServed(t *testing.T) {
 	tracker, clock, logs := newTestStartupTracker(t)
-	tracker.SessionCreated("opaque-1")
+	tracker.sessionCreated("opaque-1", "video_transcode")
 	clock.advance(40 * time.Millisecond)
 	tracker.PipelineStarted("opaque-1", "transcode")
 	clock.advance(2 * time.Second)
@@ -47,7 +47,7 @@ func TestStartupTrackerLogsStageDurationsOnceWhenFirstSegmentIsServed(t *testing
 	}
 	want := map[string]float64{"session_to_pipeline_ms": 40, "pipeline_to_first_segment_ms": 2000,
 		"first_segment_to_served_ms": 150, "session_to_first_served_ms": 2190}
-	if entry["msg"] != "playback startup" || entry["mode"] != "transcode" || entry["session_id"] != "opaque-1" {
+	if entry["msg"] != "playback startup" || entry["mode"] != "transcode" || entry["delivery"] != "video_transcode" || entry["session_id"] != "opaque-1" {
 		t.Fatalf("unexpected startup log: %v", entry)
 	}
 	for key, value := range want {
@@ -55,7 +55,7 @@ func TestStartupTrackerLogsStageDurationsOnceWhenFirstSegmentIsServed(t *testing
 			t.Fatalf("%s = %v, want %v (%v)", key, entry[key], value, entry)
 		}
 	}
-	allowed := map[string]bool{"time": true, "level": true, "msg": true, "session_id": true, "mode": true}
+	allowed := map[string]bool{"time": true, "level": true, "msg": true, "session_id": true, "mode": true, "delivery": true}
 	for key := range want {
 		allowed[key] = true
 	}

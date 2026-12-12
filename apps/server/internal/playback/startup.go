@@ -43,7 +43,7 @@ type StartupSummary struct {
 
 type startupTimeline struct {
 	created, pipeline, published time.Time
-	mode                         string
+	mode, delivery               string
 }
 
 // StartupTracker records monotonic per-session play-to-first-frame stage marks
@@ -69,6 +69,11 @@ func NewStartupTracker() *StartupTracker {
 
 // SessionCreated starts a timeline once the opaque session exists.
 func (tracker *StartupTracker) SessionCreated(sessionID string) {
+	tracker.sessionCreated(sessionID, "unknown")
+}
+
+// Keep planned delivery separate from pipeline reuse (shared or cached).
+func (tracker *StartupTracker) sessionCreated(sessionID, delivery string) {
 	if tracker == nil || sessionID == "" {
 		return
 	}
@@ -82,7 +87,7 @@ func (tracker *StartupTracker) SessionCreated(sessionID string) {
 	if len(tracker.pending) >= maxPendingStartups {
 		tracker.evictOldest()
 	}
-	tracker.pending[sessionID] = &startupTimeline{created: now}
+	tracker.pending[sessionID] = &startupTimeline{created: now, delivery: delivery}
 }
 
 // PipelineStarted records when packaging began for the session: an encoder or
@@ -156,12 +161,12 @@ func (tracker *StartupTracker) FirstSegmentServed(sessionID string) {
 	tracker.next = (tracker.next + 1) % startupSampleCapacity
 	tracker.size = min(tracker.size+1, startupSampleCapacity)
 	logger := tracker.logger
-	mode := timeline.mode
+	mode, delivery := timeline.mode, timeline.delivery
 	tracker.mu.Unlock()
 	if logger == nil {
 		logger = slog.Default()
 	}
-	logger.Info("playback startup", "session_id", sessionID, "mode", mode,
+	logger.Info("playback startup", "session_id", sessionID, "mode", mode, "delivery", delivery,
 		"session_to_pipeline_ms", durations[0].Milliseconds(),
 		"pipeline_to_first_segment_ms", durations[1].Milliseconds(),
 		"first_segment_to_served_ms", durations[2].Milliseconds(),

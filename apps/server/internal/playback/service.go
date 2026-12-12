@@ -552,7 +552,7 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 			lease.Bind(session.ID)
 		}
 		if !download {
-			service.startup.SessionCreated(session.ID)
+			service.startup.sessionCreated(session.ID, deliveryClass(plan.Intent, plan.Streams))
 		}
 		plan.SessionID = session.ID
 		plan.MasterManifestURL = "/api/v1/playback-sessions/" + session.ID + "/master.m3u8"

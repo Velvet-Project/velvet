@@ -2291,21 +2291,12 @@ func (database *Database) RecordMetadataProviderEvent(ctx context.Context, event
 	if event.OccurredAt.IsZero() {
 		event.OccurredAt = time.Now().UTC()
 	}
-	tx, err := database.sql.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin metadata provider event: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	if err := database.insertMetadataProviderEvent(ctx, tx, event); err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit metadata provider event: %w", err)
-	}
-	return nil
+	// The standalone event is one atomic insert. Callers recording an event
+	// alongside other changes still pass their transaction to the helper.
+	return database.insertMetadataProviderEvent(ctx, database.sql, event)
 }
 
-func (database *Database) insertMetadataProviderEvent(ctx context.Context, tx *sql.Tx, event MetadataProviderEvent) error {
+func (database *Database) insertMetadataProviderEvent(ctx context.Context, writer sqlWriter, event MetadataProviderEvent) error {
 	id := event.ID
 	if id == "" {
 		var err error
@@ -2328,7 +2319,7 @@ func (database *Database) insertMetadataProviderEvent(ctx context.Context, tx *s
 		// Replays must not raise a constraint error and abort a PostgreSQL transaction.
 		statement += ` ON CONFLICT (id) DO NOTHING`
 	}
-	if _, err := tx.ExecContext(ctx, database.bind(statement), id, event.ProviderID, event.LibraryID, event.Action,
+	if _, err := writer.ExecContext(ctx, database.bind(statement), id, event.ProviderID, event.LibraryID, event.Action,
 		event.Actor, entity, string(event.DetailJSON), formatTime(event.OccurredAt)); err != nil {
 		return fmt.Errorf("record metadata provider event: %w", err)
 	}

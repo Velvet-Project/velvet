@@ -1294,8 +1294,18 @@ func (service *Service) scheduleDueMetadataRefreshes(ctx context.Context) error 
 	return nil
 }
 
+// Leave due targets untouched until the next scheduler tick under load.
+// Running jobs and explicit user requests are independent of this refill.
+func (service *Service) pauseMetadataRefill() bool {
+	pool, ok := service.repository.(interface{ MetadataPoolBusy() bool })
+	return ok && pool.MetadataPoolBusy()
+}
+
 func (service *Service) scheduleDueMetadataLane(ctx context.Context, now time.Time, people bool, depth int,
 	ready map[string]bool) error {
+	if service.pauseMetadataRefill() {
+		return nil
+	}
 	queued, err := service.repository.CountQueuedBackgroundMetadataJobs(ctx, people)
 	if err != nil {
 		return fmt.Errorf("count queued metadata refreshes: %w", err)
@@ -1310,6 +1320,9 @@ func (service *Service) scheduleDueMetadataLane(ctx context.Context, now time.Ti
 	}
 	unheld := map[string]bool{}
 	for _, target := range targets {
+		if service.pauseMetadataRefill() {
+			break
+		}
 		if held, err := service.deferHeldRefresh(ctx, target, now, unheld); err != nil {
 			return err
 		} else if held {

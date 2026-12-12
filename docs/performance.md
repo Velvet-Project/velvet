@@ -56,3 +56,47 @@ only if the field p75 drops.
 `VELVET_PPROF=on` exposes Go profiling under `/api/v1/admin/debug/pprof/` to administrators only. Leave it
 off except while investigating; [deployment](../apps/server/docs/deployment.md#performance-journeys-and-startup-diagnostics)
 has the limits and capture commands.
+
+## Checking browse latency while metadata is active
+
+Run `psql -X -v ON_ERROR_STOP=1 -f scripts/perf/catalog-health.sql` against a configured
+PostgreSQL connection. Optionally pass `-v library_id=...` to select a library. The default
+is the first library by ID. The read-only transaction sets lock and statement timeouts.
+Run it during a quiet period and during a refresh. Compare the last five minutes of provider
+activity and the current index probes separately from the rolling 24-hour journey samples.
+
+Each probe drops one warm-up and times 20 first-page ID selections. Check that all 50 rows
+were available. A missing index name can mean a different plan was cheaper for a small table.
+These timings exclude visibility checks, exact counts, hydration, transfer and rendering.
+The dead-row figures are estimates. Check the last vacuum, analyze and statistics reset times
+over multiple refresh cycles before tuning autovacuum or considering index removal. If statement
+statistics are unavailable, the report cannot identify historical slow queries.
+
+For a repeatable local comparison, run from `apps/server` with the test database helper.
+
+```sh
+./scripts/test-postgres.sh run go test ./internal/storage -run '^$' \
+  -bench '^BenchmarkBrowseDuringMetadata$' -benchtime=200x -count=1
+```
+
+This reads hydrated pages of 60 scenes from a seeded 2,000-scene library. Each mode runs
+twice in opposite order to expose cache warm-up and machine load effects. The background
+worker defers a refresh target and writes an event every 75 ms. Check the completed refresh
+count before interpreting the percentiles. This exercises database bookkeeping only. It omits
+provider calls, artwork processing and full metadata reconciliation. The scheduler checks
+connection use before automatic refill and between targets. With two slots left in a normal
+25-connection pool, due work waits for a later tick. Running jobs and manual requests continue.
+
+## Playback and navigation diagnostics
+
+Inspect the browser performance trace for `velvet:journey:play_first_frame` with a delivery
+suffix of `direct`, `remux`, `audio_only` or `video_transcode`. For a loading video, browsers
+with video frame callbacks report the first presented frame. Already decoded videos and older
+browsers use frame availability. The delivery breakdown stays local. Server startup logs
+record delivery separately from the packaging mode and only cover sessions that reach the
+first served segment. Compare these stages with client timings before attributing a delay.
+
+For native navigation, use the generated `getCatalogVisibility` operation once per library
+scope. Only fall back to separate type probes on an older server's 404. Keep counts for
+screens that actually show totals. Vertical discovery reuses the scene listing with
+`orientation=portrait` before pagination. Saved time ranges remain separate.

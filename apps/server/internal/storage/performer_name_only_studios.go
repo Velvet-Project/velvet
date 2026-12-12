@@ -49,14 +49,22 @@ type nameOnlyStudioLink struct {
 type nameOnlySceneStudios map[string][]nameOnlyStudioLink
 
 func (database *Database) nameOnlySceneStudiosTx(ctx context.Context, tx *sql.Tx, library string, scenes []string) (nameOnlySceneStudios, error) {
-	condition, args := "", []any{library, library}
+	// Full previews use the library tree once. Applying a reviewed batch only
+	// needs its credited studios and their ancestors. UNION stops parent cycles.
+	tree := "SELECT id, name, parent_id FROM catalog_entities WHERE library_id = $1 AND kind = 'studio'"
+	condition, args := "", []any{library}
 	if scenes != nil {
-		condition = " WHERE link.scene_id = ANY(CAST(? AS text[]))"
+		tree = `SELECT studio.id, studio.name, studio.parent_id FROM scene_entity_relationships link
+			JOIN catalog_entities studio ON studio.id=link.entity_id
+			WHERE link.scene_id=ANY($2::text[]) AND studio.library_id=$1 AND studio.kind='studio'
+			UNION
+			SELECT parent.id, parent.name, parent.parent_id FROM studios child
+			JOIN catalog_entities parent ON parent.id=child.parent_id
+			WHERE parent.library_id=$1 AND parent.kind='studio'`
+		condition = " WHERE link.scene_id=ANY($2::text[])"
 		args = append(args, scenes)
 	}
-	rows, err := tx.QueryContext(ctx, database.bind(`WITH RECURSIVE studios AS (
-		SELECT id, name, parent_id FROM catalog_entities WHERE library_id = ? AND kind = 'studio'
-	), networks(id, network_id, network_name) AS (
+	rows, err := tx.QueryContext(ctx, `WITH RECURSIVE studios AS (`+tree+`), networks(id, network_id, network_name) AS (
 		SELECT studio.id, studio.id, studio.name FROM studios studio
 		LEFT JOIN studios parent ON parent.id = studio.parent_id WHERE parent.id IS NULL
 		UNION ALL
@@ -66,8 +74,8 @@ func (database *Database) nameOnlySceneStudiosTx(ctx context.Context, tx *sql.Tx
 	SELECT link.scene_id, studio.id, studio.name, COALESCE(network.network_id, studio.id),
 		COALESCE(network.network_name, studio.name)
 	FROM studios studio JOIN scene_entity_relationships link ON link.entity_id = studio.id
-	JOIN scenes scene ON scene.id = link.scene_id AND scene.library_id = ?
-	LEFT JOIN networks network ON network.id = studio.id`+condition), args...)
+	JOIN scenes scene ON scene.id = link.scene_id AND scene.library_id = $1
+	LEFT JOIN networks network ON network.id = studio.id`+condition, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read performer repair scene studios: %w", err)
 	}

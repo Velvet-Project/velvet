@@ -487,6 +487,13 @@ func (database *Database) loadJobAssetTypes(ctx context.Context, jobs []Job) err
 	return rows.Err()
 }
 
+// MetadataPoolBusy is a scheduling hint only. Keep two connections free
+// for interactive reads on the normal 25-connection pool.
+func (database *Database) MetadataPoolBusy() bool {
+	stats := database.sql.Stats()
+	return stats.MaxOpenConnections > 0 && stats.InUse >= max(1, stats.MaxOpenConnections-2)
+}
+
 // CountQueuedBackgroundMetadataJobs counts queued metadata provider jobs
 // started by the server rather than a person: performer and studio jobs when
 // people is true, and the rest otherwise. It reads the queue class each job

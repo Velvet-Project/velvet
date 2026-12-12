@@ -225,3 +225,21 @@ func TestScheduledRefreshSkipsAHeldProviderAndKeepsItsTarget(t *testing.T) {
 		t.Fatalf("an unheld provider is checked once per pass, a held one per target: %d checks", repository.checked)
 	}
 }
+
+type busyRefreshRepository struct {
+	refreshScheduleRepository
+	busy bool
+}
+
+func (repo *busyRefreshRepository) MetadataPoolBusy() bool { return repo.busy }
+
+func TestMetadataRefillYieldsAndResumesBothLanes(t *testing.T) {
+	repo := &busyRefreshRepository{busy: true}
+	service := &Service{repository: repo}
+	for _, want := range []int{0, 2} {
+		if err := service.scheduleDueMetadataRefreshes(context.Background()); err != nil || len(repo.asked) != want {
+			t.Fatalf("busy=%t listings=%v err=%v", repo.busy, repo.asked, err)
+		}
+		repo.busy = false
+	}
+}
