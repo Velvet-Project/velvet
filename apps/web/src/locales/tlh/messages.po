@@ -7526,6 +7526,10 @@ msgstr "not lo'lu'"
 msgid "New"
 msgstr "chu'"
 
+#: src/app/pages/Homepage.tsx:264
+msgid "New Films"
+msgstr ""
+
 #. placeholder {0}: reason.studioName
 #: src/components/FeedReasonChip.tsx:27
 msgid "New from {0}"
@@ -7577,6 +7581,10 @@ msgstr "HaSta ta chu'"
 #: src/app/pages/NewReleases.tsx:181
 msgid "New releases will appear after your followed performers are checked."
 msgstr "DawI'pu''''e' Datlha'bogh nejlu'pu'DI', naDev HaSta ta chu' Dalegh."
+
+#: src/app/pages/Homepage.tsx:273
+msgid "New Scenes"
+msgstr ""
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:467
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene in every library. You can start it later from the provider."
@@ -9662,7 +9670,7 @@ msgstr "chupbogh Dochmey SuqlaHbe'."
 msgid "Recommended"
 msgstr "chupbogh Dochmey"
 
-#: src/app/pages/Homepage.tsx:261
+#: src/app/pages/Homepage.tsx:264
 msgid "Recommended Films"
 msgstr ""
 
@@ -9670,7 +9678,7 @@ msgstr ""
 msgid "Recommended Performers"
 msgstr "DawI'pu''''e' chupbogh Velvet"
 
-#: src/app/pages/Homepage.tsx:270
+#: src/app/pages/Homepage.tsx:273
 msgid "Recommended Scenes"
 msgstr ""
 
@@ -11687,7 +11695,7 @@ msgstr "'op ID ngo' DellaHbe' pat."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "'op De' chelmeH mIw Hal SIchlaHbe' pat, vaj Halvetlh mIwmey cha'be': {missingSources}"
 
-#: src/app/pages/Homepage.tsx:321
+#: src/app/pages/Homepage.tsx:324
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "chupbogh Dochmey puS SuqlaHbe'. HaSta 'ay'mey chu' Dalegh."
 
@@ -11716,7 +11724,7 @@ msgstr "mISmoHHa'meH pab"
 msgid "Sort by Requests"
 msgstr "tlhobmeH QInmey mI' patlh tIpab"
 
-#: src/app/pages/Homepage.tsx:316
+#: src/app/pages/Homepage.tsx:319
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "De' polmeH pa'lIjvo' HaSta 'ay'mey Segh wIvtaH. chaq wej naDev Hoch Dalegh."
 
@@ -13413,7 +13421,7 @@ msgstr "nejmeH mIw pIm yInID."
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
 #: src/app/pages/Galleries.tsx:314
 #: src/app/pages/Galleries.tsx:518
-#: src/app/pages/Homepage.tsx:326
+#: src/app/pages/Homepage.tsx:329
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -14040,8 +14048,8 @@ msgstr "{0} yIbej, ID {id}"
 msgid "View Activity"
 msgstr "Qu'mey tIbej"
 
-#: src/modules/homepage/components/FilmRails.tsx:59
-#: src/modules/homepage/components/FilmRails.tsx:61
+#: src/modules/homepage/components/FilmRails.tsx:74
+#: src/modules/homepage/components/FilmRails.tsx:76
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:60
 msgid "View All"

@@ -6,16 +6,19 @@ import type { FeedItem, Scene } from '../../../utils/recommendations';
 import type { RecommendationFeedback } from '../../../platform/velvet/recommendationFeedbackSdk';
 import SceneCard from '../../../components/SceneCard';
 import { homeCardLayout, HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
+import { homepageRecentPool } from '../homeFeed';
 import { homeSection } from './HomeSection';
 
 export function selectTitleRails({
   mobile = false,
   recommendations,
+  candidates = [],
   excluded,
   continuing,
 }: {
   mobile?: boolean;
   recommendations: Scene[];
+  candidates?: Scene[];
   excluded: ReadonlySet<string>;
   continuing: readonly { id: string }[];
 }) {
@@ -33,7 +36,19 @@ export function selectTitleRails({
   };
   const recommended = take(recommendations);
   const scenes = take(recommendations, 'scene');
-  return { recommended, scenes, railIds };
+  const recent =
+    recommended.length && scenes.length
+      ? []
+      : homepageRecentPool(candidates).sort((a, b) =>
+          (b.created_at ?? '').localeCompare(a.created_at ?? '')
+        );
+  return {
+    recommended,
+    scenes,
+    railIds,
+    newFilms: recommended.length ? [] : take(recent),
+    newScenes: scenes.length ? [] : take(recent, 'scene'),
+  };
 }
 
 export function titleRail(

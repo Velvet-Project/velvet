@@ -7495,6 +7495,10 @@ msgstr "هرگز استفاده نشده"
 msgid "New"
 msgstr "جدید"
 
+#: src/app/pages/Homepage.tsx:264
+msgid "New Films"
+msgstr ""
+
 #. placeholder {0}: reason.studioName
 #: src/components/FeedReasonChip.tsx:27
 msgid "New from {0}"
@@ -7546,6 +7550,10 @@ msgstr "انتشارهای جدید"
 #: src/app/pages/NewReleases.tsx:181
 msgid "New releases will appear after your followed performers are checked."
 msgstr "انتشارهای جدید پس از بررسی اجراکنندگانی که دنبال می‌کنید نمایش داده می‌شوند."
+
+#: src/app/pages/Homepage.tsx:273
+msgid "New Scenes"
+msgstr ""
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:467
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene in every library. You can start it later from the provider."
@@ -9631,7 +9639,7 @@ msgstr "پیشنهادها بارگیری نشدند."
 msgid "Recommended"
 msgstr "توصیه می شود"
 
-#: src/app/pages/Homepage.tsx:261
+#: src/app/pages/Homepage.tsx:264
 msgid "Recommended Films"
 msgstr ""
 
@@ -9639,7 +9647,7 @@ msgstr ""
 msgid "Recommended Performers"
 msgstr "مجریان پیشنهادی"
 
-#: src/app/pages/Homepage.tsx:270
+#: src/app/pages/Homepage.tsx:273
 msgid "Recommended Scenes"
 msgstr ""
 
@@ -11656,7 +11664,7 @@ msgstr "برخی شناسه‌های قدیمی‌تر توصیف نشدند."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "دسترسی به برخی منابع افزونه ممکن نشد، بنابراین افزونه‌های آن‌ها فهرست نشده‌اند: {missingSources}"
 
-#: src/app/pages/Homepage.tsx:321
+#: src/app/pages/Homepage.tsx:324
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "برخی پیشنهادها در دسترس نیستند. صحنه‌های تازه اضافه‌شده نمایش داده می‌شوند."
 
@@ -11685,7 +11693,7 @@ msgstr "مرتب‌سازی بر اساس"
 msgid "Sort by Requests"
 msgstr "مرتب سازی بر اساس درخواست"
 
-#: src/app/pages/Homepage.tsx:316
+#: src/app/pages/Homepage.tsx:319
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "در حال دسته‌بندی کتابخانهٔ شما بر اساس دسته‌های محتوا. ممکن است برخی صحنه‌ها هنوز اینجا نمایش داده نشوند."
 
@@ -13382,7 +13390,7 @@ msgstr "جستجوی دیگری را امتحان کنید."
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
 #: src/app/pages/Galleries.tsx:314
 #: src/app/pages/Galleries.tsx:518
-#: src/app/pages/Homepage.tsx:326
+#: src/app/pages/Homepage.tsx:329
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -14009,8 +14017,8 @@ msgstr "مشاهدهٔ {0}، شناسهٔ {id}"
 msgid "View Activity"
 msgstr "مشاهدهٔ فعالیت"
 
-#: src/modules/homepage/components/FilmRails.tsx:59
-#: src/modules/homepage/components/FilmRails.tsx:61
+#: src/modules/homepage/components/FilmRails.tsx:74
+#: src/modules/homepage/components/FilmRails.tsx:76
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:60
 msgid "View All"

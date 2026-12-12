@@ -7495,6 +7495,10 @@ msgstr "Не использовался"
 msgid "New"
 msgstr "Новый"
 
+#: src/app/pages/Homepage.tsx:264
+msgid "New Films"
+msgstr ""
+
 #. placeholder {0}: reason.studioName
 #: src/components/FeedReasonChip.tsx:27
 msgid "New from {0}"
@@ -7546,6 +7550,10 @@ msgstr "Новые релизы"
 #: src/app/pages/NewReleases.tsx:181
 msgid "New releases will appear after your followed performers are checked."
 msgstr "Новые релизы появятся после проверки исполнителей, за которыми вы следите."
+
+#: src/app/pages/Homepage.tsx:273
+msgid "New Scenes"
+msgstr ""
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:467
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene in every library. You can start it later from the provider."
@@ -9631,7 +9639,7 @@ msgstr "Не удалось загрузить рекомендации."
 msgid "Recommended"
 msgstr "Рекомендуется"
 
-#: src/app/pages/Homepage.tsx:261
+#: src/app/pages/Homepage.tsx:264
 msgid "Recommended Films"
 msgstr ""
 
@@ -9639,7 +9647,7 @@ msgstr ""
 msgid "Recommended Performers"
 msgstr "Рекомендуемые исполнители"
 
-#: src/app/pages/Homepage.tsx:270
+#: src/app/pages/Homepage.tsx:273
 msgid "Recommended Scenes"
 msgstr ""
 
@@ -11656,7 +11664,7 @@ msgstr "Не удалось описать некоторые старые ID."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "Не удалось подключиться к некоторым источникам плагинов, поэтому их плагины не показаны: {missingSources}"
 
-#: src/app/pages/Homepage.tsx:321
+#: src/app/pages/Homepage.tsx:324
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "Некоторые рекомендации недоступны. Показаны недавно добавленные сцены."
 
@@ -11685,7 +11693,7 @@ msgstr "Сортировать по"
 msgid "Sort by Requests"
 msgstr "Сортировать по запросам"
 
-#: src/app/pages/Homepage.tsx:316
+#: src/app/pages/Homepage.tsx:319
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "Библиотека распределяется по категориям контента. Некоторые сцены могут пока не отображаться здесь."
 
@@ -13382,7 +13390,7 @@ msgstr "Попробуйте другой запрос."
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
 #: src/app/pages/Galleries.tsx:314
 #: src/app/pages/Galleries.tsx:518
-#: src/app/pages/Homepage.tsx:326
+#: src/app/pages/Homepage.tsx:329
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -14009,8 +14017,8 @@ msgstr "Открыть {0}, ID {id}"
 msgid "View Activity"
 msgstr "Открыть «Активность»"
 
-#: src/modules/homepage/components/FilmRails.tsx:59
-#: src/modules/homepage/components/FilmRails.tsx:61
+#: src/modules/homepage/components/FilmRails.tsx:74
+#: src/modules/homepage/components/FilmRails.tsx:76
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:60
 msgid "View All"

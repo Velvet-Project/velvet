@@ -170,6 +170,7 @@ const Homepage: React.FC = () => {
     () =>
       selectTitleRails({
         mobile: mobileFilms,
+        candidates,
         recommendations:
           recommendationMode !== 'off' &&
           feedState.sessionMode !== SESSION_MODES.GHOST &&
@@ -181,6 +182,7 @@ const Homepage: React.FC = () => {
       }),
     [
       mobileFilms,
+      candidates,
       feedState.continueWatchingScenes,
       feedState.sessionMode,
       recommendationMode,
@@ -208,7 +210,8 @@ const Homepage: React.FC = () => {
     };
     return { films: titleRows.recommended.map(explain), scenes: titleRows.scenes.map(explain) };
   }, [titleRows, recommendationState.filteredHistory]);
-  const hasTitleRails = films.length + scenes.length > 0;
+  const hasTitleRails =
+    films.length + scenes.length + titleRows.newFilms.length + titleRows.newScenes.length > 0;
   const visibleFeed = useMemo(
     () => filteredFeed.slice(0, feedPage * FEED_PAGE_SIZE),
     [filteredFeed, feedPage]
@@ -258,20 +261,20 @@ const Homepage: React.FC = () => {
         thumbnailSize={thumbnailSize}
       >
         {titleRail(
-          t`Recommended Films`,
-          films,
+          films.length ? t`Recommended Films` : t`New Films`,
+          films.length ? films : titleRows.newFilms,
           feedState.libraryId,
           thumbnailSize,
-          vote,
+          films.length ? vote : undefined,
           wide,
           feedback.items
         )}
         {titleRail(
-          t`Recommended Scenes`,
-          scenes,
+          scenes.length ? t`Recommended Scenes` : t`New Scenes`,
+          scenes.length ? scenes : titleRows.newScenes,
           feedState.libraryId,
           thumbnailSize,
-          vote,
+          scenes.length ? vote : undefined,
           true,
           feedback.items
         )}
