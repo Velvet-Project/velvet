@@ -41,12 +41,15 @@ const (
 	PermissionUserData           Permission = "user-data:store"
 	PermissionHTTPFetch          Permission = "http-fetch:allowlist"
 	PermissionProviderCredential Permission = "secret:provider-credential"
+	// PermissionProtocolServe lets a plugin answer a client protocol under
+	// the path prefixes its manifest's protocol block declares (protocol.go).
+	PermissionProtocolServe Permission = "protocol:serve"
 )
 
 var allowedPermissions = map[Permission]struct{}{
 	PermissionCatalogRead: {}, PermissionCatalogWrite: {}, PermissionEventsRead: {}, PermissionTasksRun: {},
 	PermissionResourcesWrite: {}, PermissionUserData: {},
-	PermissionHTTPFetch: {}, PermissionProviderCredential: {},
+	PermissionHTTPFetch: {}, PermissionProviderCredential: {}, PermissionProtocolServe: {},
 }
 
 type Limits struct {
@@ -83,6 +86,8 @@ type Manifest struct {
 	RequiredBrokers      []BrokerCapability     `json:"requiredBrokers,omitempty"`
 	DatabaseRequirements []DatabaseRequirement  `json:"databaseRequirements,omitempty"`
 	SensitiveData        bool                   `json:"sensitiveData,omitempty"`
+	// Protocol declares the client protocol a protocol:serve plugin answers.
+	Protocol *ProtocolDeclaration `json:"protocol,omitempty"`
 	// ConnectionOptions are a metadata provider's per-connection switches.
 	ConnectionOptions []ConnectionOption `json:"connectionOptions,omitempty"`
 	// TitleLanguage is the BCP 47 language of the titles a metadata provider
@@ -250,7 +255,7 @@ func ValidateManifest(manifest Manifest) error {
 		!validResourceContracts(manifest.ResourceContracts, manifest.Resources) ||
 		!validRoutes(manifest.Routes) || !validMigrations(manifest.Migrations, manifest.Tasks) ||
 		!validHTTPBroker(manifest) || !validIdentityURLs(manifest) || !validHostRequirements(manifest) ||
-		!validConnectionOptions(manifest) || !validTitleLanguage(manifest) {
+		!validConnectionOptions(manifest) || !validTitleLanguage(manifest) || validateProtocol(manifest) != nil {
 		return errors.New("extension manifest capabilities are invalid")
 	}
 	return nil

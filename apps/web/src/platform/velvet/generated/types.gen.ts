@@ -7064,6 +7064,94 @@ export type GalleryId = string;
  */
 export type ExtensionId = string;
 
+export type ListProtocolPrefixesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/protocol-prefixes';
+};
+
+export type ListProtocolPrefixesErrors = {
+  /**
+   * Protocol registry unavailable
+   */
+  503: unknown;
+};
+
+export type ListProtocolPrefixesResponses = {
+  /**
+   * Enabled protocol routes
+   */
+  200: {
+    items: Array<{
+      extensionId: string;
+      prefixes: Array<string>;
+    }>;
+  };
+};
+
+export type ListProtocolPrefixesResponse =
+  ListProtocolPrefixesResponses[keyof ListProtocolPrefixesResponses];
+
+export type GetProtocolResourceData = {
+  body?: never;
+  path: {
+    /**
+     * Short-lived opaque resource grant
+     */
+    grant: string;
+  };
+  query?: never;
+  url: '/api/v1/protocol-resources/{grant}';
+};
+
+export type GetProtocolResourceErrors = {
+  /**
+   * Resource unavailable
+   */
+  404: unknown;
+};
+
+export type GetProtocolResourceResponses = {
+  /**
+   * Resource bytes
+   */
+  200: Blob | File;
+  /**
+   * Requested byte range
+   */
+  206: unknown;
+};
+
+export type GetProtocolResourceResponse =
+  GetProtocolResourceResponses[keyof GetProtocolResourceResponses];
+
+export type HeadProtocolResourceData = {
+  body?: never;
+  path: {
+    /**
+     * Short-lived opaque resource grant
+     */
+    grant: string;
+  };
+  query?: never;
+  url: '/api/v1/protocol-resources/{grant}';
+};
+
+export type HeadProtocolResourceErrors = {
+  /**
+   * Resource unavailable
+   */
+  404: unknown;
+};
+
+export type HeadProtocolResourceResponses = {
+  /**
+   * Resource headers
+   */
+  200: unknown;
+};
+
 export type LoginAdministratorData = {
   body: AdministratorLoginWritable;
   path?: never;

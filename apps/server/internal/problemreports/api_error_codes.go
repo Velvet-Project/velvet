@@ -252,6 +252,8 @@ var APIErrorCodes = []string{
 	"processing_unavailable",
 	"processing_update_failed",
 	"projection_evidence_changed",
+	"protocol_resource_not_found",
+	"protocols_unavailable",
 	"quick_connect_code_not_found",
 	"quick_connect_rate_limited",
 	"rating_limit_reached",

@@ -16,9 +16,9 @@ var (
 	ErrClientPluginAPIUnsupported = errors.New("client plugin needs an unsupported API version")
 )
 
-// clientOriginAllowed refuses a client plugin that is not an official release with a verified signer.
+// clientOriginAllowed refuses a client or protocol plugin that is not an official release with a verified signer.
 func clientOriginAllowed(manifest Manifest, origin Origin) error {
-	if manifest.Distribution == DistributionClientPlugin &&
+	if (manifest.Distribution == DistributionClientPlugin || manifest.Protocol != nil) &&
 		(origin.Kind != OriginOfficial || origin.Signer == "" || origin.Inferred) {
 		return ErrClientPluginOrigin
 	}

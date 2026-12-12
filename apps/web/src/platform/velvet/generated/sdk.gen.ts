@@ -459,6 +459,9 @@ import type {
   GetProcessingMonitorData,
   GetProcessingMonitorErrors,
   GetProcessingMonitorResponses,
+  GetProtocolResourceData,
+  GetProtocolResourceErrors,
+  GetProtocolResourceResponses,
   GetRecommendationDiagnosticsData,
   GetRecommendationDiagnosticsErrors,
   GetRecommendationDiagnosticsResponses,
@@ -513,6 +516,9 @@ import type {
   HeadPlaybackResourceData,
   HeadPlaybackResourceErrors,
   HeadPlaybackResourceResponses,
+  HeadProtocolResourceData,
+  HeadProtocolResourceErrors,
+  HeadProtocolResourceResponses,
   HeadRenditionMediaData,
   HeadRenditionMediaErrors,
   HeadRenditionMediaResponses,
@@ -708,6 +714,9 @@ import type {
   ListProblemReportsData,
   ListProblemReportsErrors,
   ListProblemReportsResponses,
+  ListProtocolPrefixesData,
+  ListProtocolPrefixesErrors,
+  ListProtocolPrefixesResponses,
   ListProviderMarkersData,
   ListProviderMarkersErrors,
   ListProviderMarkersResponses,
@@ -1092,6 +1101,42 @@ export type Options<
    */
   meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * List the path prefixes served by enabled protocol plugins
+ */
+export const listProtocolPrefixes = <ThrowOnError extends boolean = false>(
+  options?: Options<ListProtocolPrefixesData, ThrowOnError>
+): RequestResult<ListProtocolPrefixesResponses, ListProtocolPrefixesErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListProtocolPrefixesResponses,
+    ListProtocolPrefixesErrors,
+    ThrowOnError
+  >({ url: '/api/v1/protocol-prefixes', ...options });
+
+/**
+ * Read a resource authorized by a protocol grant
+ */
+export const getProtocolResource = <ThrowOnError extends boolean = false>(
+  options: Options<GetProtocolResourceData, ThrowOnError>
+): RequestResult<GetProtocolResourceResponses, GetProtocolResourceErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetProtocolResourceResponses,
+    GetProtocolResourceErrors,
+    ThrowOnError
+  >({ url: '/api/v1/protocol-resources/{grant}', ...options });
+
+/**
+ * Inspect a resource authorized by a protocol grant
+ */
+export const headProtocolResource = <ThrowOnError extends boolean = false>(
+  options: Options<HeadProtocolResourceData, ThrowOnError>
+): RequestResult<HeadProtocolResourceResponses, HeadProtocolResourceErrors, ThrowOnError> =>
+  (options.client ?? client).head<
+    HeadProtocolResourceResponses,
+    HeadProtocolResourceErrors,
+    ThrowOnError
+  >({ url: '/api/v1/protocol-resources/{grant}', ...options });
 
 /**
  * Sign in as the single environment-configured server administrator

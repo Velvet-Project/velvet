@@ -11,6 +11,60 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /api/v1/protocol-prefixes:
+    get:
+      operationId: listProtocolPrefixes
+      summary: List the path prefixes served by enabled protocol plugins
+      security: []
+      responses:
+        '200':
+          description: Enabled protocol routes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [extensionId, prefixes]
+                      properties:
+                        extensionId: { type: string }
+                        prefixes: { type: array, items: { type: string } }
+        '503':
+          description: Protocol registry unavailable
+  /api/v1/protocol-resources/{grant}:
+    parameters:
+      - name: grant
+        in: path
+        required: true
+        description: Short-lived opaque resource grant
+        schema: { type: string }
+    get:
+      operationId: getProtocolResource
+      summary: Read a resource authorized by a protocol grant
+      security: []
+      responses:
+        '200':
+          description: Resource bytes
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '206':
+          description: Requested byte range
+        '404':
+          description: Resource unavailable
+    head:
+      operationId: headProtocolResource
+      summary: Inspect a resource authorized by a protocol grant
+      security: []
+      responses:
+        '200':
+          description: Resource headers
+        '404':
+          description: Resource unavailable
   /api/v1/auth/administrator:
     post:
       operationId: loginAdministrator
