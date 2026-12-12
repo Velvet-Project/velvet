@@ -320,13 +320,9 @@ func (handler *Handler) listContinuePage(response http.ResponseWriter, request *
 	}
 	// Finished items leave the answer only; the cursor below still follows the
 	// provider's raw page so a fully filtered page keeps advancing.
-	unfinished := make([]userdata.Resume, 0, len(page.Resume))
 	sceneIDs := make([]string, 0, len(page.Resume))
+	// A newer finished position shadows an older unfinished alias on this page.
 	for _, record := range page.Resume {
-		if record.Finished() {
-			continue
-		}
-		unfinished = append(unfinished, record)
 		sceneIDs = append(sceneIDs, record.SceneID)
 	}
 	scenes, err := handler.homeRailScenes(request, params.LibraryIDs, sceneIDs)
@@ -334,10 +330,15 @@ func (handler *Handler) listContinuePage(response http.ResponseWriter, request *
 		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Catalog summaries could not be retrieved.")
 		return
 	}
-	items := make([]continueItemResponse, 0, len(unfinished))
-	for _, record := range unfinished {
+	seen := make(map[string]bool)
+	items := make([]continueItemResponse, 0, len(page.Resume))
+	for _, record := range page.Resume {
 		scene, ok := scenes[record.SceneID]
-		if !ok || scene.LibraryID != record.LibraryID {
+		if !ok || scene.LibraryID != record.LibraryID || seen[scene.ID] {
+			continue
+		}
+		seen[scene.ID] = true
+		if record.Finished() {
 			continue
 		}
 		items = append(items, continueItemResponse{PositionMS: record.PositionMS, DurationMS: record.DurationMS,
@@ -380,12 +381,14 @@ func (handler *Handler) listFavoritesPage(response http.ResponseWriter, request 
 		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Catalog summaries could not be retrieved.")
 		return
 	}
+	seen := make(map[string]bool)
 	items := make([]favoriteItemResponse, 0, len(page.Favorites))
 	for _, record := range page.Favorites {
 		scene, ok := scenes[record.SceneID]
-		if !ok || scene.LibraryID != record.LibraryID {
+		if !ok || scene.LibraryID != record.LibraryID || seen[scene.ID] {
 			continue
 		}
+		seen[scene.ID] = true
 		items = append(items, favoriteItemResponse{CreatedAt: record.CreatedAt, Scene: sceneListItem(scene)})
 	}
 	var nextCursor *string
@@ -492,9 +495,34 @@ func (handler *Handler) accountActor(principal Principal) (subject, role string)
 func (handler *Handler) invokeHomeRails(response http.ResponseWriter, request *http.Request, principal Principal,
 	command userdata.Request) (userdata.Result, error) {
 	subject, role := handler.accountActor(principal)
-	result, err := handler.homeRails.Invoke(request.Context(), subject, role, command)
-	reportClearGenerations(response, result.ClearGenerations, err)
-	return result, err
+	ids := []string{command.SceneID}
+	switch command.Operation {
+	case userdata.OpGetResume, userdata.OpDeleteResume, userdata.OpDeleteFavorite, userdata.OpHideContinue:
+		if store, ok := handler.canonicalScenes.(interface {
+			PersonalSceneIDs(context.Context, string, string) ([]string, error)
+		}); ok {
+			keys, err := store.PersonalSceneIDs(request.Context(), command.LibraryID, command.SceneID)
+			if err != nil {
+				return userdata.Result{}, err
+			}
+			ids = keys
+		}
+	}
+	// Every request uses the same subject, library and clear generation. The
+	// newest position wins even if it is finished. Never revive an older play.
+	var result userdata.Result
+	for i, id := range ids {
+		command.SceneID = id
+		next, err := handler.homeRails.Invoke(request.Context(), subject, role, command)
+		reportClearGenerations(response, next.ClearGenerations, err)
+		if err != nil {
+			return next, err
+		}
+		if i == 0 || next.ResumeItem != nil && (result.ResumeItem == nil || next.ResumeItem.UpdatedAt.After(result.ResumeItem.UpdatedAt)) {
+			result = next
+		}
+	}
+	return result, nil
 }
 
 // userDataErrorAnswers are the code and message a user-data resource answers
@@ -552,10 +580,11 @@ func (handler *Handler) requireHomeRailScene(response http.ResponseWriter, reque
 		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "The scene could not be retrieved.")
 		return false
 	}
+	request.SetPathValue("sceneId", graph.Scene.ID)
 	return true
 }
 
 func (handler *Handler) homeRailScenes(request *http.Request, libraries, sceneIDs []string) (map[string]storage.Scene, error) {
 	// Browse summaries preserve the existing rail response's metadata and previews.
-	return handler.catalog.SceneSummaries(request.Context(), sceneIDs, libraries)
+	return handler.catalog.SceneSummaryMatches(request.Context(), sceneIDs, libraries)
 }

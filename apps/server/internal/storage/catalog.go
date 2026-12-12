@@ -41,6 +41,7 @@ type Scene struct {
 	DurationMS          int64                `json:"durationMs,omitempty"`
 	Width               int64                `json:"width,omitempty"`
 	Height              int64                `json:"height,omitempty"`
+	VersionCount        int64                `json:"versionCount,omitempty"`
 	CardRendition       *SceneCardRendition  `json:"cardRendition,omitempty"`
 	IsVR                bool                 `json:"isVr,omitempty"`
 	// Projections lists the distinct presentation projections of a browse
@@ -1246,7 +1247,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		scene := &items[len(items)-1]
 		if err := rows.Scan(&scene.ID, &scene.LibraryID, &scene.Title, &createdAt, &updatedAt,
 			&descriptionJSON,
-			&scene.DurationMS, &scene.Width, &scene.Height, &isVR, &interactive,
+			&scene.DurationMS, &scene.VersionCount, &scene.Width, &scene.Height, &isVR, &interactive,
 			&organized,
 			&scene.ArtworkState, &scene.ArtworkAssetID, &renditionID, &resolutionRank, &projection, &scene.ContentType, &scene.ContentTypeOverride); err != nil {
 			return ScenePage{}, fmt.Errorf("scan scene page: %w", err)
@@ -1395,7 +1396,16 @@ func classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction
 	return prefix + `
 		SELECT candidate.id, candidate.sort_value
 		FROM (SELECT scene.id,scene.content_type_override,` + sortExpression + ` AS sort_value FROM ` + filtered + `) candidate
-		LEFT JOIN (
+		` + sceneCopyTypesJoin + `WHERE COALESCE(candidate.content_type_override,copies.kind,'unclassified')=?
+	)` + extra + `
+	SELECT COALESCE(page.id,''), COALESCE(page.sort_value::text,''), tally.total
+	FROM (SELECT COUNT(*) AS total FROM matches) tally
+	LEFT JOIN (SELECT id,sort_value FROM matches scene WHERE TRUE ` + cursor + `
+		ORDER BY sort_value ` + direction + `,id ` + direction + ` LIMIT ?) page ON TRUE
+	ORDER BY page.sort_value ` + direction + `,page.id ` + direction
+}
+
+var sceneCopyTypesJoin = `LEFT JOIN (
 			SELECT ce.scene_id, CASE bit_or(CASE COALESCE(` + folderTypeSQL("src", "loc") + `,src.content_type)
 				WHEN 'scene' THEN 1 WHEN 'film' THEN 2 ELSE 0 END)
 				WHEN 1 THEN 'scene' WHEN 2 THEN 'film' WHEN 3 THEN 'conflict' END AS kind
@@ -1407,14 +1417,7 @@ func classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction
 				AND (src.content_type IN ('scene','film') OR src.organization_json <> '{}')
 			GROUP BY ce.scene_id
 		) copies ON copies.scene_id=candidate.id
-		WHERE COALESCE(candidate.content_type_override,copies.kind,'unclassified')=?
-	)` + extra + `
-	SELECT COALESCE(page.id,''), COALESCE(page.sort_value::text,''), tally.total
-	FROM (SELECT COUNT(*) AS total FROM matches) tally
-	LEFT JOIN (SELECT id,sort_value FROM matches scene WHERE TRUE ` + cursor + `
-		ORDER BY sort_value ` + direction + `,id ` + direction + ` LIMIT ?) page ON TRUE
-	ORDER BY page.sort_value ` + direction + `,page.id ` + direction
-}
+		`
 
 // SceneSortReleaseDate sorts a scene page by resolved release date: the
 // scene's release date override, else its best-ranked usable provider

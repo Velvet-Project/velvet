@@ -1,0 +1,23 @@
+# Catalog health and Clips preparation
+
+Run `psql -X -v ON_ERROR_STOP=1 -f apps/server/scripts/catalog-health.sql` against the selected database for a read-only inventory. Run it on demand, outside the browse and refresh paths. It returns aggregate counts. A missing TMDB backdrop can mean unknown dimensions, pending work, or an unavailable provider image. Check the selected cover and candidate statuses before retrying. Preserve manual choices. No candidate count proves a particular image request will succeed.
+
+## Film review
+
+In Administration → Advanced → Duplicate review, select a library and choose Compare films. The scan filters for films before applying the 5,000-scene and 10,000-pair limits. A truncated scan is incomplete. Discovery creates review candidates and never deletes files. A shared title alone requires review. For a known TMDB movie ID, a measured runtime spread greater than 30 seconds also requires review. Unknown runtime cannot establish a different cut. Resolution alone is insufficient to establish identity.
+
+The card counts catalogued renditions. The detail selector offers playable choices. Check that a retained version plays at the intended point, that the old link resolves, and that the same account sees its favorites, history and lists. The server resolves original keys without copying personal data. The Continue page suppresses repeats within the page. Check page boundaries separately when a provider returns many old keys.
+
+## Database checks
+
+Use EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) in a read-only transaction with a short statement timeout. Compare the same provider and time window. Inspect buffer reads, heap fetches, hash batches and temp blocks as well as elapsed time. The backlog query counts unique entities across both windows in one pass using metadata_completed_window_idx. The 32 MB work_mem setting applies only to this transaction. Concurrent dashboard requests can each consume memory. The index adds storage and write cost on completed events.
+
+An operational sample on December 12, 2026 took 869 ms for the earlier seven-day count, 364 ms for both windows with the index, and 179 ms with a warm cache and local memory setting, with one hash batch and no temp spill on the last run. These are individual samples, not latency guarantees. Repeat during active refresh and compare browse latency, lock waits and update rates before further tuning. Check metadata_provider_refresh_priority_idx for ordered reads and metadata_provider_refresh_provider_due_idx for due counts. Include partial non-null indexes and library-scoped composite keys when assessing foreign keys. Avoid dropping indexes based on a single usage snapshot.
+
+## Clips
+
+Use **Clips** for a future vertical video surface and **Saved moments** for user-created in/out ranges when both surfaces ship. Keep the existing personal clip API unchanged. No feed, navigation entry, new content type or autoplay is enabled by this preparation.
+
+The candidate helper accepts an already authorized, ranked page of canonical summaries. It retains one flat portrait scene per library and canonical ID. Square, unmeasured, conflicting, unclassified, VR and film items stay out. Runtime has no arbitrary cutoff. A portrait poster is unrelated to video orientation.
+
+Before launch, filter server-side before pagination using display dimensions after rotation, availability, policy and the selected rendition. Support mixed-orientation copies and test revoked access between pages. Compare plans on a realistic catalog before adding a feed index. Keep one active player, cancel offscreen requests, respect motion and data preferences, and reuse existing resume and history rules. Raw portrait rendition counts include alternate versions and unavailable files.

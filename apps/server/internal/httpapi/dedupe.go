@@ -67,7 +67,16 @@ func (handler *Handler) discoverDedupeCandidates(response http.ResponseWriter, r
 	if !ok {
 		return
 	}
-	result, err := handler.dedupeDiscovery.Discover(request.Context(), request.PathValue("libraryId"), principal.Subject)
+	discover := handler.dedupeDiscovery.Discover
+	switch request.URL.Query().Get("contentType") {
+	case "film":
+		discover = handler.dedupeDiscovery.DiscoverFilms
+	case "":
+	default:
+		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "Choose film or omit contentType.")
+		return
+	}
+	result, err := discover(request.Context(), request.PathValue("libraryId"), principal.Subject)
 	if err != nil {
 		handler.writeDedupeError(response, request, err)
 		return

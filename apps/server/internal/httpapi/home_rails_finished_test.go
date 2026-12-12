@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -171,5 +172,43 @@ func TestAccountSyncReadKeepsFinishedResumeRaw(t *testing.T) {
 	if body["status"] != "read" || body["revision"] != revision || len(value) != 2 ||
 		value["positionMs"] != float64(59_000) || value["durationMs"] != float64(60_000) {
 		t.Fatalf("sync must return the finished resume value unchanged: %#v", body)
+	}
+}
+
+func TestMergedFilmSurvivesPersonalReads(t *testing.T) {
+	db, lib, first := createHTTPCatalogFixture(t)
+	second := createHTTPCatalogScene(t, db, lib, "Another encode")
+	aliases := []storage.CreateExternalAliasParams{{Namespace: "stashdb", ExternalID: "version-test"}}
+	for _, id := range []string{first.ID, second.ID} {
+		if _, err := db.UpdateScene(context.Background(), id, storage.UpdateSceneParams{Title: "Two copies", Actor: "operator", Aliases: &aliases}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	provider := &userDataForwarder{}
+	routes := newFinishedRuleHandler(t, db, provider)
+	now := time.Now().UTC()
+	provider.result = userdata.Result{Favorites: []userdata.Favorite{{LibraryID: lib.ID, SceneID: second.ID, CreatedAt: now}, {LibraryID: lib.ID, SceneID: first.ID, CreatedAt: now.Add(-time.Minute)}}}
+	ids := homeRailSceneIDs(performJSONRequest(t, routes, http.MethodGet, "/api/v1/favorites", nil, http.StatusOK))
+	if len(ids) != 1 || ids[0] != first.ID {
+		t.Fatalf("favorites: %v", ids)
+	}
+	saved := userdata.Resume{LibraryID: lib.ID, SceneID: second.ID, PositionMS: 12000, DurationMS: 60000, UpdatedAt: now}
+	provider.result = userdata.Result{Resume: []userdata.Resume{saved}}
+	ids = homeRailSceneIDs(performJSONRequest(t, routes, http.MethodGet, "/api/v1/continue", nil, http.StatusOK))
+	if len(ids) != 1 || ids[0] != first.ID {
+		t.Fatalf("continue: %v", ids)
+	}
+	finished := saved
+	finished.SceneID = first.ID
+	finished.PositionMS = 59999
+	finished.UpdatedAt = now.Add(time.Minute)
+	provider.result = userdata.Result{Resume: []userdata.Resume{finished, saved}}
+	if got := homeRailSceneIDs(performJSONRequest(t, routes, http.MethodGet, "/api/v1/continue", nil, http.StatusOK)); len(got) != 0 {
+		t.Fatalf("finished film resurfaced: %v", got)
+	}
+	provider.result = userdata.Result{ResumeItem: &saved}
+	body := performJSONRequest(t, routes, http.MethodGet, "/api/v1/libraries/"+lib.ID+"/scenes/"+first.ID+"/resume", nil, http.StatusOK)
+	if provider.request.SceneID != second.ID || body["positionMs"] != float64(12000) {
+		t.Fatal("original resume key was not read")
 	}
 }

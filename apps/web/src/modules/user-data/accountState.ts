@@ -215,6 +215,7 @@ export function retireOfflineAccount(): void {
   if (!previous) return;
   previous.session.retire();
   try {
+    sessionStorage.removeItem(`albumFavorites.${previous.generationKey}.${previous.generation}`);
     sessionStorage.removeItem(
       `userPreferencesCache.${previous.generationKey}.${previous.generation}`
     );

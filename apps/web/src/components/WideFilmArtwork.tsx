@@ -14,10 +14,12 @@ import PolicyImage from './PolicyImage';
 export default function WideFilmArtwork({
   scene,
   wide,
+  failedCover,
   children,
 }: {
   scene: CanonicalSceneListItem;
   wide: boolean;
+  failedCover?: boolean;
   children: React.ReactNode;
 }) {
   const slot = useRef<HTMLSpanElement>(null);
@@ -45,7 +47,7 @@ export default function WideFilmArtwork({
   // Share detail-page reads without polling pending artwork from every rail card.
   const options = { retry: false, refetchOnWindowFocus: false, staleTime: 300000 };
   const { data: art } = useQuery({
-    ...catalogArtworkQuery(visible ? sceneCoverTarget(libraryId, id) : null),
+    ...catalogArtworkQuery(visible && artworkUrl ? sceneCoverTarget(libraryId, id) : null),
     ...options,
     refetchInterval: false,
   });
@@ -59,13 +61,15 @@ export default function WideFilmArtwork({
       : undefined;
   const selected = current?.candidates?.find((item) => item.selected && item.status === 'ready');
   const poster = wide && selected && tmdbFilmArt(selected) === 'poster';
+  const missing = wide && (!artworkUrl || (failedCover && art && !art.framing));
   const preferred = filmBackdrop(scene.contentType, current, wide ? 'backdrop' : 'poster');
   const backdrop =
     preferred !== artworkUrl && inLibrary(preferred) && preferred !== failedBackdrop
       ? preferred
       : '';
   const timeline =
-    poster &&
+    visible &&
+    (poster || missing) &&
     !backdrop &&
     !scene.isVr &&
     scene.scrubberState === 'ready' &&
@@ -83,7 +87,21 @@ export default function WideFilmArtwork({
   const still = sprite && inLibrary(sprite) ? sprite.replace(/\/content$/, '/backup-still') : '';
   const src = backdrop || (still !== failedStill ? still : '');
   return (
-    <span ref={slot} className="relative block h-full w-full overflow-hidden">
+    <span
+      ref={slot}
+      data-artwork-issue={
+        failedCover
+          ? 'broken-cover'
+          : failedBackdrop
+            ? 'broken-alternate'
+            : missing
+              ? 'missing-cover'
+              : poster && !backdrop
+                ? 'missing-backdrop'
+                : undefined
+      }
+      className="relative block h-full w-full overflow-hidden"
+    >
       {src ? (
         <PolicyImage
           key={src}

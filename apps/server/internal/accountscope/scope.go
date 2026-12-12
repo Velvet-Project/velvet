@@ -123,12 +123,24 @@ func (scope Scope) historyAnswer(ctx context.Context, result userdata.Result, in
 	for _, entry := range result.History {
 		ids = append(ids, entry.SceneID)
 	}
+	current, err := scope.lookups.CanonicalSceneIDs(ctx, ids)
+	if err != nil {
+		return userdata.Result{}, err
+	}
+	for i, id := range ids {
+		if owner := current[id]; owner != "" {
+			ids[i] = owner
+		}
+	}
 	owners, err := scope.libraryOf(ctx, ids, scope.lookups.SceneLibraries)
 	if err != nil {
 		return userdata.Result{}, err
 	}
 	history := make([]userdata.HistoryEntry, 0, len(result.History))
 	for _, entry := range result.History {
+		if id := current[entry.SceneID]; id != "" {
+			entry.SceneID = id
+		}
 		if library, found := owners[entry.SceneID]; scope.Contains(library) {
 			history = append(history, entry)
 		} else if includeUnavailable && !found {
@@ -254,6 +266,15 @@ func (scope Scope) playlist(ctx context.Context, result userdata.Result) (userda
 	for _, item := range result.Playlist.Items {
 		ids = append(ids, item.SceneID)
 	}
+	current, err := scope.lookups.CanonicalSceneIDs(ctx, ids)
+	if err != nil {
+		return userdata.Result{}, err
+	}
+	for i, id := range ids {
+		if owner := current[id]; owner != "" {
+			ids[i] = owner
+		}
+	}
 	inScope, err := scope.scenes(ctx, ids)
 	if err != nil {
 		return userdata.Result{}, err
@@ -261,6 +282,9 @@ func (scope Scope) playlist(ctx context.Context, result userdata.Result) (userda
 	playlist := *result.Playlist
 	playlist.Items = make([]userdata.PlaylistItem, 0, len(result.Playlist.Items))
 	for _, item := range result.Playlist.Items {
+		if id := current[item.SceneID]; id != "" {
+			item.SceneID = id
+		}
 		if !inScope(item.SceneID) {
 			item = userdata.PlaylistItem{ID: item.ID, AddedAt: item.AddedAt, Unavailable: true}
 		}
@@ -283,12 +307,26 @@ func (scope Scope) playlistSummaries(ctx context.Context, result userdata.Result
 	if len(ids) == 0 {
 		return result, nil
 	}
+	current, err := scope.lookups.CanonicalSceneIDs(ctx, ids)
+	if err != nil {
+		return userdata.Result{}, err
+	}
+	for i, id := range ids {
+		if owner := current[id]; owner != "" {
+			ids[i] = owner
+		}
+	}
 	inScope, err := scope.scenes(ctx, ids)
 	if err != nil {
 		return userdata.Result{}, err
 	}
 	summaries := make([]userdata.PlaylistSummary, 0, len(result.Playlists))
 	for _, summary := range result.Playlists {
+		if summary.FirstSceneID != nil {
+			if id := current[*summary.FirstSceneID]; id != "" {
+				summary.FirstSceneID = &id
+			}
+		}
 		if summary.FirstSceneID != nil && !inScope(*summary.FirstSceneID) {
 			summary.FirstSceneID = nil
 		}

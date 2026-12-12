@@ -137,3 +137,20 @@ func TestDiscoveryComparesPHashesAtTheNewestRecipeBothRenditionsHave(t *testing.
 		})
 	}
 }
+
+func (r *repositoryStub) ListFilmSignatures(context.Context, string, int) ([]storage.DedupeSceneSignature, error) {
+	return r.signatures, nil
+}
+func TestFilmVersionsAndCuts(t *testing.T) {
+	for _, tc := range []struct {
+		duration int64
+		want     storage.DedupeRelationship
+	}{{7200000, storage.DedupeRelationshipAlternateEncode}, {7320000, storage.DedupeRelationshipEdition}} {
+		r := &repositoryStub{signatures: []storage.DedupeSceneSignature{
+			{Film: true, SceneID: "a", Title: "A Film (4K)", Renditions: []storage.DedupeRenditionSignature{{BlobID: "a", Height: 2160, DurationMS: 7200000}}},
+			{Film: true, SceneID: "b", Title: "A Film 1080p", Renditions: []storage.DedupeRenditionSignature{{BlobID: "b", Height: 1080, DurationMS: tc.duration}}}}}
+		if _, err := dedupe.NewService(r).DiscoverFilms(context.Background(), "library", "operator"); err != nil || len(r.upserts) != 1 || r.upserts[0].SuggestedRelationship != tc.want {
+			t.Fatalf("%v %#v", err, r.upserts)
+		}
+	}
+}

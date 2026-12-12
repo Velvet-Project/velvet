@@ -17,6 +17,7 @@ const discoverySceneLimit = 5_000
 const discoveryCandidateLimit = 10_000
 
 type Repository interface {
+	ListFilmSignatures(context.Context, string, int) ([]storage.DedupeSceneSignature, error)
 	ListDedupeSceneSignatures(context.Context, string, int) ([]storage.DedupeSceneSignature, error)
 	UpsertDedupeCandidate(context.Context, storage.UpsertDedupeCandidateParams) (storage.DedupeCandidate, error)
 }
@@ -35,11 +36,21 @@ type DiscoveryResult struct {
 func NewService(repository Repository) *Service { return &Service{repository: repository} }
 
 func (service *Service) Discover(ctx context.Context, libraryID, actor string) (DiscoveryResult, error) {
+	return service.discover(ctx, libraryID, actor, false)
+}
+func (service *Service) DiscoverFilms(ctx context.Context, libraryID, actor string) (DiscoveryResult, error) {
+	return service.discover(ctx, libraryID, actor, true)
+}
+func (service *Service) discover(ctx context.Context, libraryID, actor string, films bool) (DiscoveryResult, error) {
 	libraryID, actor = strings.TrimSpace(libraryID), strings.TrimSpace(actor)
 	if libraryID == "" || actor == "" {
 		return DiscoveryResult{}, fmt.Errorf("library and actor are required")
 	}
-	scenes, err := service.repository.ListDedupeSceneSignatures(ctx, libraryID, discoverySceneLimit+1)
+	read := service.repository.ListDedupeSceneSignatures
+	if films {
+		read = service.repository.ListFilmSignatures
+	}
+	scenes, err := read(ctx, libraryID, discoverySceneLimit+1)
 	if err != nil {
 		return DiscoveryResult{}, fmt.Errorf("load dedupe discovery signatures: %w", err)
 	}
@@ -70,10 +81,27 @@ func (service *Service) Discover(ctx context.Context, libraryID, actor string) (
 	return result, nil
 }
 
+func comparisonTitle(scene storage.DedupeSceneSignature) string {
+	title := normalizeTitle(scene.Title)
+	if !scene.Film {
+		return title
+	}
+	words := strings.FieldsFunc(strings.ToLower(scene.Title), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) })
+	for len(words) > 1 {
+		switch words[len(words)-1] {
+		case "4k", "uhd", "2160p", "1080p", "720p", "hdr", "hdr10", "hevc", "x264", "x265":
+			words = words[:len(words)-1]
+		default:
+			return normalizeTitle(strings.Join(words, " "))
+		}
+	}
+	return strings.Join(words, " ")
+}
+
 func candidatePairs(scenes []storage.DedupeSceneSignature, limit int) ([][2]int, bool) {
 	groups := make(map[string][]int)
 	for index, scene := range scenes {
-		if title := normalizeTitle(scene.Title); title != "" {
+		if title := comparisonTitle(scene); title != "" {
 			groups["title\x00"+title] = append(groups["title\x00"+title], index)
 		}
 		seen := make(map[string]struct{})
@@ -160,8 +188,13 @@ func compareScenes(left, right storage.DedupeSceneSignature, observedAt time.Tim
 				"compatibilityOnly": true}, observedAt)}
 		return params, true
 	}
-	leftTitle, rightTitle := normalizeTitle(left.Title), normalizeTitle(right.Title)
+	leftTitle, rightTitle := comparisonTitle(left), comparisonTitle(right)
 	bestLeft, bestRight, durationDelta := closestDurationPair(left.Renditions, right.Renditions)
+	if left.Film && right.Film && leftTitle != "" && leftTitle == rightTitle && bestLeft != nil && bestLeft.DurationMS > 0 && bestRight.DurationMS > 0 && durationDelta > 30000 {
+		params.SuggestedRelationship, params.Score = storage.DedupeRelationshipEdition, 0.6
+		params.Evidence = []storage.DedupeEvidenceInput{evidence(storage.DedupeEvidenceTechnicalMetadata, "velvet-film-cut", "1", 0.6, map[string]any{"normalizedTitle": leftTitle, "durationDeltaMs": durationDelta, "leftHeight": bestLeft.Height, "rightHeight": bestRight.Height, "leftDurationMs": bestLeft.DurationMS, "rightDurationMs": bestRight.DurationMS}, observedAt)}
+		return params, true
+	}
 	if bestLeft != nil && bestLeft.DurationMS > 0 && bestRight.DurationMS > 0 && durationDelta <= 1_000 && sameEncodedStreams(*bestLeft, *bestRight) {
 		params.SuggestedRelationship, params.Score = storage.DedupeRelationshipLikelyRemux, 0.55
 		params.Evidence = []storage.DedupeEvidenceInput{evidence(storage.DedupeEvidenceTechnicalMetadata,

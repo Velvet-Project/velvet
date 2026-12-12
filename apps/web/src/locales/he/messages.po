@@ -153,8 +153,8 @@ msgstr "{0, plural, one {לא ניתן היה להוסיף בקשה אחת לת�
 #. placeholder {0}: performer.sceneCount
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:213
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:395
-#: src/app/pages/CanonicalEntities.tsx:735
-#: src/app/pages/CanonicalEntities.tsx:799
+#: src/app/pages/CanonicalEntities.tsx:740
+#: src/app/pages/CanonicalEntities.tsx:804
 #: src/app/pages/PlaylistDetail.tsx:433
 #: src/app/pages/Playlists.tsx:265
 #: src/components/CatalogEntityMerge.tsx:176
@@ -218,12 +218,12 @@ msgid "{0} / min · {1} s sampled"
 msgstr ""
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1326
+#: src/app/pages/CanonicalSceneDetail.tsx:1379
 msgid "{0} artwork hidden"
 msgstr "הגרפיקה של {0} מוסתרת"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1327
+#: src/app/pages/CanonicalSceneDetail.tsx:1380
 msgid "{0} artwork unavailable"
 msgstr "הגרפיקה של {0} אינה זמינה"
 
@@ -239,8 +239,8 @@ msgstr ""
 
 #. placeholder {0}: gallery.chapterCount
 #. placeholder {0}: galleryQuery.data.chapterCount
-#: src/app/pages/Galleries.tsx:371
-#: src/app/pages/Galleries.tsx:434
+#: src/app/pages/Galleries.tsx:375
+#: src/app/pages/Galleries.tsx:438
 msgid "{0} chapters"
 msgstr "{0} פרקים"
 
@@ -249,9 +249,9 @@ msgstr "{0} פרקים"
 #: src/app/pages/CanonicalEntityDetail.tsx:670
 #: src/app/pages/CanonicalEntityDetail.tsx:677
 #: src/app/pages/CanonicalEntityDetail.tsx:689
-#: src/app/pages/CanonicalSceneDetail.tsx:1338
+#: src/app/pages/CanonicalSceneDetail.tsx:1391
 #: src/components/CanonicalSceneCard.tsx:235
-#: src/components/WideFilmArtwork.tsx:92
+#: src/components/WideFilmArtwork.tsx:110
 msgid "{0} cover"
 msgstr "עטיפה של {0}"
 
@@ -283,8 +283,8 @@ msgstr "{0} נותן ל-{entityName} את המזהה שכבר יש ל-{survivor}
 
 #. placeholder {0}: gallery.itemCount
 #. placeholder {0}: galleryQuery.data.itemCount
-#: src/app/pages/Galleries.tsx:367
-#: src/app/pages/Galleries.tsx:430
+#: src/app/pages/Galleries.tsx:371
+#: src/app/pages/Galleries.tsx:434
 #: src/components/PerformerGalleryCards.tsx:83
 msgid "{0} images"
 msgstr "{0} תמונות"
@@ -316,8 +316,8 @@ msgstr "{0} מציין את {1}. כמה אולפנים כאן תואמים לש�
 #. placeholder {0}: selectedIndex + 1
 #. placeholder {1}: formatCount(item.targets)
 #. placeholder {1}: images.length
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:194
-#: src/components/CatalogImageGrid.tsx:322
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:211
+#: src/components/CatalogImageGrid.tsx:330
 msgid "{0} of {1}"
 msgstr "{0} מתוך {1}"
 
@@ -390,17 +390,22 @@ msgid "{0} scenes · {1} editions · {2} renditions · {3} unique blobs · {4} a
 msgstr "{0} סצנות · {1} מהדורות · {2} עיבודים · {3} אובייקטים ייחודיים · {4} מיקומים זמינים"
 
 #. placeholder {0}: selection.size
-#: src/app/pages/Galleries.tsx:267
+#: src/app/pages/Galleries.tsx:268
 #: src/app/pages/Images.tsx:224
 msgid "{0} selected"
 msgstr "{0} נבחרו"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1339
+#: src/app/pages/CanonicalSceneDetail.tsx:1392
 #: src/components/CanonicalSceneCard.tsx:235
-#: src/components/WideFilmArtwork.tsx:92
+#: src/components/WideFilmArtwork.tsx:110
 msgid "{0} still"
 msgstr "תמונת סטילס של {0}"
+
+#. placeholder {0}: scene.versionCount
+#: src/components/CanonicalSceneCard.tsx:375
+msgid "{0} versions"
+msgstr ""
 
 #. placeholder {0}: count.data
 #: src/app/pages/Admin.tsx:102
@@ -438,7 +443,7 @@ msgstr "{0}{1} MiB"
 msgid "{age, plural, one {age #} other {age #}}"
 msgstr "{age, plural, one {גיל #} two {גיל #} other {גיל #}}"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:678
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:687
 msgid "{agreeingScenes} agreeing · {contradictingScenes} contradicting · {unconfirmedScenes} unconfirmed"
 msgstr "{agreeingScenes} סצנות תואמות · {contradictingScenes} סצנות סותרות · {unconfirmedScenes} סצנות לא מאומתות"
 
@@ -498,7 +503,7 @@ msgstr "לא ניתן ליצור טביעת אצבע (קבצים פגומים): 
 msgid "{days, plural, one {It is deleted automatically after # day. You can delete it sooner from Sent reports in Settings.} other {It is deleted automatically after # days. You can delete it sooner from Sent reports in Settings.}}"
 msgstr "{days, plural, one {הוא נמחק אוטומטית אחרי יום אחד. אפשר למחוק אותו מוקדם יותר מ״דיווחים שנשלחו״ בהגדרות.} two {הוא נמחק אוטומטית אחרי יומיים. אפשר למחוק אותו מוקדם יותר מ״דיווחים שנשלחו״ בהגדרות.} other {הוא נמחק אוטומטית אחרי # ימים. אפשר למחוק אותו מוקדם יותר מ״דיווחים שנשלחו״ בהגדרות.}}"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:120
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:136
 msgid "{deferred} lookups wait for it to end"
 msgstr "שאילתות שממתינות לסיומה: {deferred}"
 
@@ -712,7 +717,7 @@ msgstr "{queued, plural, one {ההרצה האחרונה הוסיפה משימה 
 msgid "{queued} queued"
 msgstr "בתור: {queued}"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:202
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:220
 msgid "{rate} / hour"
 msgstr ""
 
@@ -794,7 +799,7 @@ msgstr "{tags, plural, one {תג אחד} two {שני תגים} other {# תגים
 msgid "{title} cover"
 msgstr "עטיפה של {title}"
 
-#: src/components/CatalogImageGrid.tsx:393
+#: src/components/CatalogImageGrid.tsx:401
 msgid "{title} preview clip"
 msgstr "קטע תצוגה מקדימה של {title}"
 
@@ -810,7 +815,7 @@ msgstr "{total, plural, one {# סרט} two {# סרטים} other {# סרטים}}"
 msgid "{total, plural, one {# image} other {# images}}"
 msgstr "{total, plural, one {תמונה אחת} two {שתי תמונות} other {# תמונות}}"
 
-#: src/app/pages/CanonicalEntities.tsx:439
+#: src/app/pages/CanonicalEntities.tsx:442
 msgid "{total, plural, one {# performer} other {# performers}}"
 msgstr "{total, plural, one {מבצע אחד} two {שני מבצעים} other {# מבצעים}}"
 
@@ -818,11 +823,11 @@ msgstr "{total, plural, one {מבצע אחד} two {שני מבצעים} other {#
 msgid "{total, plural, one {# scene} other {# scenes}}"
 msgstr "{total, plural, one {סצנה אחת} two {שתי סצנות} other {# סצנות}}"
 
-#: src/app/pages/CanonicalEntities.tsx:441
+#: src/app/pages/CanonicalEntities.tsx:444
 msgid "{total, plural, one {# studio} other {# studios}}"
 msgstr "{total, plural, one {אולפן אחד} two {שני אולפנים} other {# אולפנים}}"
 
-#: src/app/pages/CanonicalEntities.tsx:442
+#: src/app/pages/CanonicalEntities.tsx:445
 msgid "{total, plural, one {# tag} other {# tags}}"
 msgstr "{total, plural, one {תג אחד} two {שני תגים} other {# תגים}}"
 
@@ -838,7 +843,7 @@ msgstr "{updated, plural, one {מספר המיקומים שעודכנו: #} two 
 msgid "{value} s"
 msgstr "{value} שנ׳"
 
-#: src/components/CanonicalSceneCard.tsx:410
+#: src/components/CanonicalSceneCard.tsx:428
 msgid "{watchedPercent}% watched"
 msgstr "נצפו {watchedPercent}%"
 
@@ -950,7 +955,7 @@ msgstr "40–60 דקות"
 msgid "4K"
 msgstr "4K"
 
-#: src/app/pages/CanonicalEntities.tsx:543
+#: src/app/pages/CanonicalEntities.tsx:546
 #: src/app/pages/CanonicalScenes.tsx:667
 msgid "A → Z"
 msgstr "A → Z"
@@ -1031,8 +1036,8 @@ msgstr "פענוח לתצוגה מקדימה של VR"
 msgid "A zip of the report's parts and the server sections you choose. Velvet never sends it anywhere; sharing it is up to you."
 msgstr "קובץ ZIP של חלקי הדיווח ושל חלקי השרת שתבחר. Velvet לעולם לא שולח אותו לשום מקום; השיתוף בידיך."
 
-#: src/app/pages/CanonicalEntities.tsx:651
-#: src/app/pages/CanonicalEntities.tsx:653
+#: src/app/pages/CanonicalEntities.tsx:656
+#: src/app/pages/CanonicalEntities.tsx:658
 #: src/components/DirectoryLetterRail.tsx:120
 msgid "A–Z"
 msgstr "A–Z"
@@ -1056,6 +1061,16 @@ msgstr "בטל את ההפעלה שלא הושלמה"
 msgid "About"
 msgstr "אודות"
 
+#. placeholder {0}: formatCount(Math.ceil(hours / 24))
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:45
+msgid "About {0} days"
+msgstr ""
+
+#. placeholder {0}: formatCount(Math.ceil(hours))
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:44
+msgid "About {0} h"
+msgstr ""
+
 #. placeholder {0}: format(Math.ceil(minutes / 60))
 #: src/app/pages/admin/ProcessingQueue.tsx:86
 msgid "About {0} hr left"
@@ -1070,7 +1085,7 @@ msgstr ""
 msgid "About {minutes} min at the current pace"
 msgstr "כ-{minutes} דק׳ בקצב הנוכחי"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1551
+#: src/app/pages/CanonicalSceneDetail.tsx:1622
 msgid "About this film"
 msgstr ""
 
@@ -1078,7 +1093,7 @@ msgstr ""
 msgid "About this performer"
 msgstr "על המבצע הזה"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1551
+#: src/app/pages/CanonicalSceneDetail.tsx:1622
 msgid "About this scene"
 msgstr "אודות הסצנה"
 
@@ -1142,7 +1157,7 @@ msgstr "מסננים פעילים"
 msgid "Active Now"
 msgstr "פעיל עכשיו"
 
-#: src/app/pages/CanonicalEntities.tsx:603
+#: src/app/pages/CanonicalEntities.tsx:608
 msgid "Active only (exclude deceased)"
 msgstr "פעילים בלבד (ללא נפטרים)"
 
@@ -1254,6 +1269,10 @@ msgstr "הוסף אולפן"
 msgid "Add tag"
 msgstr "הוסף תג"
 
+#: src/app/pages/CanonicalSceneDetail.tsx:220
+#: src/app/pages/CanonicalSceneDetail.tsx:221
+#: src/app/pages/CanonicalSceneDetail.tsx:225
+#: src/app/pages/CanonicalSceneDetail.tsx:231
 #: src/components/PersonalCardActions.tsx:107
 msgid "Add to list"
 msgstr ""
@@ -1352,7 +1371,7 @@ msgid "Aliases"
 msgstr "כינויים"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:279
-#: src/app/pages/CanonicalEntities.tsx:615
+#: src/app/pages/CanonicalEntities.tsx:620
 #: src/app/pages/Favorites.tsx:71
 #: src/app/pages/NewReleases.tsx:148
 #: src/app/pages/NewReleases.tsx:151
@@ -1424,11 +1443,11 @@ msgstr "כל המקורות"
 msgid "All statuses"
 msgstr "כל המצבים"
 
-#: src/app/pages/CanonicalEntities.tsx:555
+#: src/app/pages/CanonicalEntities.tsx:558
 msgid "All studios"
 msgstr "כל האולפנים"
 
-#: src/app/pages/CanonicalEntities.tsx:635
+#: src/app/pages/CanonicalEntities.tsx:640
 msgid "All tags"
 msgstr "כל התגיות"
 
@@ -1540,7 +1559,7 @@ msgstr "כבר פועל."
 msgid "Also Known As:"
 msgstr "ידוע גם בשם:"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:650
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:659
 msgid "Also on this record:"
 msgstr "גם ברשומה הזו:"
 
@@ -1622,7 +1641,7 @@ msgstr "Apple VideoToolbox"
 msgid "Application ID"
 msgstr "מזהה אפליקציה"
 
-#: src/app/pages/CanonicalEntities.tsx:622
+#: src/app/pages/CanonicalEntities.tsx:627
 #: src/app/pages/CanonicalScenes.tsx:856
 msgid "Apply filters"
 msgstr "החל מסננים"
@@ -1717,7 +1736,7 @@ msgstr "מסגור גרפיקה"
 msgid "Artwork framing preview"
 msgstr "תצוגה מקדימה של מסגור הגרפיקה"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1331
+#: src/app/pages/CanonicalSceneDetail.tsx:1384
 msgid "Artwork hidden"
 msgstr "הגרפיקה מוסתרת"
 
@@ -1861,7 +1880,8 @@ msgid "Authorization events could not be loaded."
 msgstr "לא ניתן היה לטעון את אירועי ההרשאות."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
-#: src/app/pages/CanonicalSceneDetail.tsx:734
+#: src/app/pages/CanonicalSceneDetail.tsx:787
+#: src/app/pages/CanonicalSceneDetail.tsx:1506
 #: src/app/pages/CanonicalScenes.tsx:520
 #: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
@@ -1947,14 +1967,14 @@ msgstr "חזרה למועדפים"
 msgid "Back to film"
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:975
-#: src/app/pages/CanonicalSceneDetail.tsx:1014
+#: src/app/pages/CanonicalSceneDetail.tsx:1028
+#: src/app/pages/CanonicalSceneDetail.tsx:1067
 #: src/platform/router/backOriginLabel.ts:14
 msgid "Back to films"
 msgstr ""
 
-#: src/app/pages/Galleries.tsx:189
-#: src/app/pages/Galleries.tsx:190
+#: src/app/pages/Galleries.tsx:177
+#: src/app/pages/Galleries.tsx:178
 #: src/platform/router/backOriginLabel.ts:32
 msgid "Back to galleries"
 msgstr "חזרה לגלריות"
@@ -1987,8 +2007,8 @@ msgid "Back to My Collection"
 msgstr "חזרה אל האוסף שלי"
 
 #: src/app/pages/CanonicalPerformerEdit.tsx:92
-#: src/app/pages/Galleries.tsx:179
-#: src/app/pages/Galleries.tsx:180
+#: src/app/pages/Galleries.tsx:167
+#: src/app/pages/Galleries.tsx:168
 #: src/platform/router/backOriginLabel.ts:42
 msgid "Back to performer"
 msgstr "חזרה למבצע"
@@ -2007,8 +2027,8 @@ msgstr "חזרה למהדורות"
 msgid "Back to scene"
 msgstr "חזרה לסצנה"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:975
-#: src/app/pages/CanonicalSceneDetail.tsx:1014
+#: src/app/pages/CanonicalSceneDetail.tsx:1028
+#: src/app/pages/CanonicalSceneDetail.tsx:1067
 #: src/platform/router/backOriginLabel.ts:16
 msgid "Back to scenes"
 msgstr "חזרה לסצנות"
@@ -2162,7 +2182,7 @@ msgstr "היסט הקישור במילישניות"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:88
 #: src/app/pages/admin/performerReview/reviewLabels.ts:134
-#: src/app/pages/CanonicalEntities.tsx:531
+#: src/app/pages/CanonicalEntities.tsx:534
 msgid "Birth date"
 msgstr "תאריך לידה"
 
@@ -2323,7 +2343,7 @@ msgstr "מזהה בנייה"
 msgid "Building"
 msgstr "בבנייה"
 
-#: src/app/pages/Galleries.tsx:265
+#: src/app/pages/Galleries.tsx:266
 msgid "Bulk gallery edit"
 msgstr "עריכת גלריות מרובות"
 
@@ -2396,7 +2416,7 @@ msgstr "בטל את מחיקת הספרייה"
 msgid "Cancel scan"
 msgstr "בטל סריקה"
 
-#: src/app/pages/Galleries.tsx:233
+#: src/app/pages/Galleries.tsx:234
 msgid "Cancel selection"
 msgstr "בטל בחירה"
 
@@ -2479,7 +2499,7 @@ msgstr "סטטיסטיקות הקטלוג אינן זמינות זמנית."
 msgid "Catalog UUID"
 msgstr "UUID של הקטלוג"
 
-#: src/app/pages/CanonicalEntities.tsx:467
+#: src/app/pages/CanonicalEntities.tsx:470
 #: src/components/MobileMoreSheet.tsx:78
 #: src/components/PillNav.tsx:68
 msgid "Categories"
@@ -2528,7 +2548,7 @@ msgstr "השינויים נשמרו."
 msgid "Chapters"
 msgstr "פרקים"
 
-#: src/app/pages/Galleries.tsx:533
+#: src/app/pages/galleries/GalleryEditor.tsx:113
 msgid "Chapters (JSON)"
 msgstr "פרקים (JSON)"
 
@@ -2541,7 +2561,7 @@ msgstr "בדוק את ההתקדמות ב'פעילות'."
 msgid "Check Activity for the import result before retrying."
 msgstr "בדוק את תוצאת הייבוא ב'פעילות' לפני ניסיון חוזר."
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:57
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:73
 msgid "Check credentials"
 msgstr ""
 
@@ -2568,8 +2588,8 @@ msgstr "בדוק את החיבור ל-Velvet Server ונסה שוב."
 msgid "Check this performer on JavDB"
 msgstr "בדוק את המבצע הזה ב-JavDB"
 
-#: src/app/pages/CanonicalEntities.tsx:456
-#: src/app/pages/CanonicalEntities.tsx:676
+#: src/app/pages/CanonicalEntities.tsx:459
+#: src/app/pages/CanonicalEntities.tsx:681
 #: src/app/pages/CanonicalScenes.tsx:495
 #: src/components/LoadErrorState.tsx:21
 #: src/modules/homepage/components/HomepageFeed.tsx:137
@@ -2588,7 +2608,7 @@ msgstr "בודק את זמינות המודול..."
 msgid "Checking plugin installation…"
 msgstr "בודק את התקנת התוסף…"
 
-#: src/app/pages/Galleries.tsx:157
+#: src/app/pages/Galleries.tsx:145
 msgid "Checking server policy…"
 msgstr "בודק את מדיניות השרת…"
 
@@ -2760,6 +2780,7 @@ msgstr "לסגור"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:526
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:740
+#: src/app/pages/CanonicalSceneDetail.tsx:233
 #: src/components/ActionPanel.tsx:94
 #: src/components/CatalogEntityEditDialog.tsx:79
 #: src/components/problemReports/ProblemReportDialog.tsx:243
@@ -2785,7 +2806,7 @@ msgstr ""
 msgid "Close image"
 msgstr "סגור תמונה"
 
-#: src/components/CatalogImageGrid.tsx:340
+#: src/components/CatalogImageGrid.tsx:348
 #: src/components/ImageGrid.tsx:263
 msgid "Close image viewer"
 msgstr "סגור את מציג התמונות"
@@ -2862,7 +2883,7 @@ msgstr "עמודות"
 msgid "Comfortable"
 msgstr "נוח"
 
-#: src/app/pages/Galleries.tsx:528
+#: src/app/pages/galleries/GalleryEditor.tsx:108
 #: src/app/pages/Images.tsx:295
 msgid "Comma-separated entity IDs"
 msgstr "מזהי ישויות מופרדים בפסיקים"
@@ -2887,7 +2908,7 @@ msgstr "דחוס עד 1,000 מצבות (tombstones)"
 msgid "Compaction removes bounded tombstoned vector rows. Review evidence remains path-free and does not expose face vectors."
 msgstr "הדחיסה מסירה שורות וקטור מסומנות כמחוקות בכמות מוגבלת. ראיות הבדיקה נשארות ללא נתיבים ואינן חושפות וקטורי פנים."
 
-#: src/app/pages/CanonicalEntities.tsx:549
+#: src/app/pages/CanonicalEntities.tsx:552
 msgid "Company type"
 msgstr "סוג חברה"
 
@@ -3180,7 +3201,7 @@ msgstr "לא ניתן היה להוסיף לתור. נסה שוב."
 msgid "Could not check for releases. We’ll try again later."
 msgstr "לא ניתן היה לבדוק מהדורות. ננסה שוב מאוחר יותר."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:237
+#: src/app/pages/CanonicalSceneDetail.tsx:280
 #: src/components/CardAction.tsx:52
 msgid "Could not complete this action. Try again."
 msgstr ""
@@ -3200,7 +3221,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "לא ניתן היה להעתיק. המזהה המלא הוא {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1565
+#: src/app/pages/CanonicalSceneDetail.tsx:1636
 msgid "Could not load {0}."
 msgstr "לא ניתן היה לטעון {0}."
 
@@ -3218,7 +3239,7 @@ msgstr "לא ניתן היה לטעון גלריות."
 msgid "Could not load lookup history."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1523
+#: src/app/pages/CanonicalSceneDetail.tsx:1594
 msgid "Could not load studios."
 msgstr "לא ניתן היה לטעון את האולפנים."
 
@@ -3241,6 +3262,10 @@ msgstr "לא ניתן להסיר את הסצנה מ״המשך לצפות״."
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:252
 msgid "Could not restore this scene to Continue Watching."
 msgstr "לא ניתן להחזיר את הסצנה ל״המשך לצפות״."
+
+#: src/app/pages/Galleries.tsx:210
+msgid "Could not save favorites in this tab."
+msgstr ""
 
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:98
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:170
@@ -3298,7 +3323,7 @@ msgstr "לא ניתן לנתק את המכשירים — נסו שוב"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:86
 #: src/app/pages/admin/performerReview/reviewLabels.ts:140
-#: src/app/pages/CanonicalEntities.tsx:570
+#: src/app/pages/CanonicalEntities.tsx:574
 #: src/app/pages/CanonicalEntityDetail.tsx:410
 #: src/app/pages/CanonicalEntityDetail.tsx:434
 #: src/components/PerformerBodyFields.tsx:24
@@ -3322,7 +3347,7 @@ msgstr "פריימים לעטיפה"
 msgid "Cover image"
 msgstr "תמונת עטיפה"
 
-#: src/app/pages/Galleries.tsx:516
+#: src/app/pages/galleries/GalleryEditor.tsx:96
 msgid "Cover image ID"
 msgstr "מזהה תמונת עטיפה"
 
@@ -3517,12 +3542,12 @@ msgstr "מסד נתונים"
 msgid "Database requirements"
 msgstr "דרישות מסד נתונים"
 
-#: src/app/pages/CanonicalEntities.tsx:529
+#: src/app/pages/CanonicalEntities.tsx:532
 #: src/app/pages/CanonicalScenes.tsx:686
 msgid "Date added"
 msgstr "תאריך הוספה"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:804
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:813
 msgid "Decide on the scene"
 msgstr "החלט בסצנה"
 
@@ -3600,7 +3625,7 @@ msgstr "מחק הכול"
 msgid "Delete every problem report? This can't be undone."
 msgstr "למחוק את כל הדיווחים על בעיות? אי אפשר לבטל את הפעולה."
 
-#: src/app/pages/Galleries.tsx:574
+#: src/app/pages/galleries/GalleryEditor.tsx:154
 msgid "Delete gallery"
 msgstr "מחק גלריה"
 
@@ -3664,7 +3689,7 @@ msgstr "למחוק את רשומת הקטלוג שנבחרה? קבצים פיז�
 msgid "Delete this clip?"
 msgstr "למחוק את הקליפ הזה?"
 
-#: src/app/pages/Galleries.tsx:566
+#: src/app/pages/galleries/GalleryEditor.tsx:146
 msgid "Delete this gallery? Its image records and physical files are preserved."
 msgstr "למחוק את הגלריה הזו? רשומות התמונות והקבצים הפיזיים שלה יישמרו."
 
@@ -3697,8 +3722,8 @@ msgstr "יורד"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:234
 #: src/app/pages/CanonicalPerformerEdit.tsx:156
-#: src/app/pages/Galleries.tsx:275
-#: src/app/pages/Galleries.tsx:507
+#: src/app/pages/Galleries.tsx:276
+#: src/app/pages/galleries/GalleryEditor.tsx:87
 #: src/app/pages/Images.tsx:254
 #: src/components/LocalMetadataImport.tsx:39
 #: src/components/PerformerBodyFields.tsx:136
@@ -3733,7 +3758,7 @@ msgstr "דפדפן שולחני וסלולרי"
 msgid "Details"
 msgstr "פרטים"
 
-#: src/components/CanonicalSceneCard.tsx:395
+#: src/components/CanonicalSceneCard.tsx:413
 msgid "Details pending"
 msgstr "הפרטים ממתינים"
 
@@ -3810,7 +3835,7 @@ msgstr "מין שונה"
 msgid "differs"
 msgstr "שונה"
 
-#: src/components/CatalogImageGrid.tsx:261
+#: src/components/CatalogImageGrid.tsx:269
 #: src/components/SceneArtworkPicker.tsx:126
 msgid "Dimensions pending"
 msgstr "מידות בהמתנה"
@@ -3827,13 +3852,13 @@ msgstr "ניגון ישיר נכשל במכשיר"
 msgid "Directed by"
 msgstr "Directed by"
 
-#: src/app/pages/CanonicalEntities.tsx:536
+#: src/app/pages/CanonicalEntities.tsx:539
 #: src/app/pages/CanonicalScenes.tsx:660
 #: src/modules/search/components/SearchFilters.tsx:72
 msgid "Direction"
 msgstr "כיוון"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1608
+#: src/app/pages/CanonicalSceneDetail.tsx:1679
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "במאי"
@@ -3967,7 +3992,7 @@ msgid "Down"
 msgstr "למטה"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:554
-#: src/app/pages/CanonicalSceneDetail.tsx:1461
+#: src/app/pages/CanonicalSceneDetail.tsx:1532
 msgid "Download"
 msgstr "הורד"
 
@@ -3987,8 +4012,8 @@ msgstr "הורד גיבוי קטלוג"
 msgid "Download items"
 msgstr "הורד פריטים"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1456
-#: src/app/pages/CanonicalSceneDetail.tsx:1457
+#: src/app/pages/CanonicalSceneDetail.tsx:1527
+#: src/app/pages/CanonicalSceneDetail.tsx:1528
 msgid "Download original"
 msgstr "הורד את המקור"
 
@@ -4025,7 +4050,7 @@ msgstr "גרור כדי להסתכל מסביב."
 msgid "Driver"
 msgstr "מנהל התקן"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:193
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:210
 msgid "Due now"
 msgstr "הגיע מועדו"
 
@@ -4079,8 +4104,8 @@ msgstr "ביצי פסחא"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:570
 #: src/app/pages/CanonicalEntityDetail.tsx:517
 #: src/app/pages/CanonicalEntityDetail.tsx:910
-#: src/app/pages/CanonicalSceneDetail.tsx:1479
-#: src/app/pages/CanonicalSceneDetail.tsx:1483
+#: src/app/pages/CanonicalSceneDetail.tsx:1550
+#: src/app/pages/CanonicalSceneDetail.tsx:1554
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4102,8 +4127,8 @@ msgstr "ערוך את {providerName} ב-{libraryName}"
 msgid "Edit film"
 msgstr ""
 
-#: src/app/pages/Galleries.tsx:485
-#: src/app/pages/Galleries.tsx:492
+#: src/app/pages/Galleries.tsx:489
+#: src/app/pages/galleries/GalleryEditor.tsx:72
 #: src/components/GalleryCardActions.tsx:32
 msgid "Edit gallery"
 msgstr "ערוך גלריה"
@@ -4215,7 +4240,7 @@ msgid "Encode"
 msgstr "קידוד"
 
 #. placeholder {0}: formatWhen(hold.until)
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:108
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:124
 msgid "Ended <0>{0}</0>"
 msgstr "הסתיים <0>{0}</0>"
 
@@ -4310,7 +4335,7 @@ msgstr "מזהה ישות"
 msgid "Entity type"
 msgstr "סוג ישות"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:58
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:74
 #: src/platform/admin/metadataRefreshReasons.ts:30
 msgid "Error"
 msgstr "שגיאה"
@@ -4327,7 +4352,7 @@ msgstr "esc"
 msgid "Estimated {minutes} min remaining"
 msgstr "נותרו כ-{minutes} דק׳"
 
-#: src/app/pages/CanonicalEntities.tsx:575
+#: src/app/pages/CanonicalEntities.tsx:579
 #: src/app/pages/CanonicalEntityDetail.tsx:439
 #: src/components/PerformerBodyFields.tsx:26
 msgid "Ethnicity"
@@ -4365,7 +4390,7 @@ msgstr "כל נגני המדיה נותקו."
 msgid "Every play was direct."
 msgstr "כל הניגונים היו ישירים."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:724
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:733
 msgid "Every provider ID here stays where it is, so there is nothing to decide. Seen keeps this card out of the queue until its evidence changes; it moves and merges nothing. Hide for now hides it until the queue loads again."
 msgstr "כל מזהי הספק כאן נשארים במקומם, ולכן אין מה להחליט. „נצפה” מוציא את הכרטיס מהתור עד שהראיות שלו ישתנו; שום דבר לא מועבר ולא ממוזג. „הסתרה בינתיים” מסתירה אותו עד שהתור ייטען מחדש."
 
@@ -4381,8 +4406,8 @@ msgstr "לכל סצנה עם המבצע הזה כבר יש טביעת אצבע."
 msgid "Evidence disagrees"
 msgstr "הראיות סותרות"
 
-#. placeholder {0}: galleryQuery.data.relationshipEvidence.length
-#: src/app/pages/Galleries.tsx:495
+#. placeholder {0}: gallery.relationshipEvidence.length
+#: src/app/pages/galleries/GalleryEditor.tsx:75
 msgid "Evidence records: {0}"
 msgstr "רשומות ראיה: {0}"
 
@@ -4476,7 +4501,7 @@ msgid "External playback"
 msgstr "השמעה חיצונית"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:146
-#: src/app/pages/CanonicalEntities.tsx:580
+#: src/app/pages/CanonicalEntities.tsx:584
 #: src/components/PerformerBodyFields.tsx:28
 msgid "Eye color"
 msgstr "צבע עיניים"
@@ -4529,6 +4554,10 @@ msgstr "נכשל עם שגיאת GPU"
 msgid "Failures by reason"
 msgstr "כשלים לפי סיבה"
 
+#: src/app/pages/Galleries.tsx:83
+msgid "Favorite {name} in this tab"
+msgstr ""
+
 #: src/components/settings/ModuleAvailabilitySettings.tsx:23
 msgid "Favorites"
 msgstr "מועדפים"
@@ -4536,6 +4565,10 @@ msgstr "מועדפים"
 #: src/modules/homepage/components/UserDataUnavailableNotice.tsx:25
 msgid "Favorites and history are stored locally on your device."
 msgstr "מועדפים והיסטוריה נשמרים באופן מקומי במכשיר שלך."
+
+#: src/app/pages/Galleries.tsx:219
+msgid "Favorites first"
+msgstr ""
 
 #: src/app/pages/Settings.tsx:117
 msgid "Feature-rich player with the new default controls and playback UX."
@@ -4583,7 +4616,7 @@ msgstr "כולל"
 msgid "Female"
 msgstr "נקבה"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:197
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:215
 msgid "Fetched (24 h / 7 d)"
 msgstr "נשלפו (24 ש׳ / 7 ימים)"
 
@@ -4599,7 +4632,7 @@ msgstr "ערך השדה"
 msgid "File"
 msgstr "קובץ"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:147
+#: src/app/pages/CanonicalSceneDetail.tsx:153
 #: src/app/pages/SceneMediaDetails.tsx:406
 msgid "File details could not be loaded."
 msgstr "לא ניתן היה לטעון את פרטי הקובץ."
@@ -4653,9 +4686,9 @@ msgid "Filesystem"
 msgstr "מערכת קבצים"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:367
-#: src/app/pages/CanonicalSceneDetail.tsx:1054
-#: src/app/pages/CanonicalSceneDetail.tsx:1399
-#: src/components/CanonicalSceneCard.tsx:541
+#: src/app/pages/CanonicalSceneDetail.tsx:1107
+#: src/app/pages/CanonicalSceneDetail.tsx:1443
+#: src/components/CanonicalSceneCard.tsx:559
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -4699,8 +4732,8 @@ msgstr ""
 msgid "Filter by status"
 msgstr "סינון לפי סטטוס"
 
-#: src/app/pages/CanonicalEntities.tsx:507
 #: src/app/pages/CanonicalEntities.tsx:510
+#: src/app/pages/CanonicalEntities.tsx:513
 #: src/app/pages/CanonicalScenes.tsx:606
 #: src/app/pages/CanonicalScenes.tsx:609
 #: src/app/pages/Search.tsx:229
@@ -4973,8 +5006,8 @@ msgstr "גלריות"
 #: src/app/pages/CanonicalEntityDetail.tsx:569
 #: src/app/pages/CanonicalEntityDetail.tsx:579
 #: src/app/pages/CanonicalEntityDetail.tsx:1128
-#: src/app/pages/Galleries.tsx:208
-#: src/app/pages/Galleries.tsx:324
+#: src/app/pages/Galleries.tsx:196
+#: src/app/pages/Galleries.tsx:325
 #: src/components/MobileMoreSheet.tsx:72
 #: src/components/PillNav.tsx:62
 #: src/modules/search/searchKindLabel.ts:9
@@ -4989,7 +5022,7 @@ msgstr "לא ניתן היה לשלוף גלריות. בדוק את 'פעילו�
 msgid "Galleries were not pulled. Review this provider's match and check Activity."
 msgstr "הגלריות לא נשלפו. בדוק את ההתאמה של הספק הזה ואת 'פעילות'."
 
-#: src/app/pages/Galleries.tsx:203
+#: src/app/pages/Galleries.tsx:191
 msgid "Gallery"
 msgstr "גלריה"
 
@@ -5005,7 +5038,7 @@ msgstr "אלבומי גלריה"
 msgid "Gallery cover"
 msgstr "עטיפת גלריה"
 
-#: src/app/pages/Galleries.tsx:498
+#: src/app/pages/galleries/GalleryEditor.tsx:78
 msgid "Gallery name"
 msgstr "שם הגלריה"
 
@@ -5020,7 +5053,7 @@ msgid "Gay"
 msgstr "הומו"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:144
-#: src/app/pages/CanonicalEntities.tsx:564
+#: src/app/pages/CanonicalEntities.tsx:568
 #: src/app/pages/CanonicalEntityDetail.tsx:431
 #: src/components/PerformerBodyFields.tsx:18
 msgid "Gender"
@@ -5213,7 +5246,7 @@ msgstr "אפור"
 msgid "Green"
 msgstr "ירוק"
 
-#: src/app/pages/Galleries.tsx:622
+#: src/app/pages/Galleries.tsx:542
 msgid "Grid"
 msgstr ""
 
@@ -5225,7 +5258,7 @@ msgstr "קבוצה א"
 msgid "Group B"
 msgstr "קבוצה ב"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1069
+#: src/app/pages/CanonicalSceneDetail.tsx:1122
 msgid "groups"
 msgstr "קבוצות"
 
@@ -5243,7 +5276,7 @@ msgstr "עזרה מודרכת"
 msgid "Hair / eyes"
 msgstr "שיער / עיניים"
 
-#: src/app/pages/CanonicalEntities.tsx:586
+#: src/app/pages/CanonicalEntities.tsx:590
 #: src/components/PerformerBodyFields.tsx:30
 msgid "Hair color"
 msgstr "צבע שיער"
@@ -5391,7 +5424,7 @@ msgstr "המיקום הגבוה ביותר"
 msgid "Hip"
 msgstr "ירכיים"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:210
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:228
 #: src/app/pages/Favorites.tsx:81
 msgid "History"
 msgstr "היסטוריה"
@@ -5400,7 +5433,7 @@ msgstr "היסטוריה"
 msgid "HLS Auto"
 msgstr "HLS אוטומטי"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:242
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:260
 msgid "Hold"
 msgstr "השהיה"
 
@@ -5422,8 +5455,8 @@ msgstr "מתווכי מארח"
 msgid "Hosts the plugin may reach"
 msgstr "מארחים שהתוסף רשאי לגשת אליהם"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:142
-msgid "Hourly averages count distinct successful lookups over 24 hours. History shows up to 100 recent events per provider."
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:158
+msgid "Hourly averages count distinct successful lookups over 24 hours. History shows up to 100 recent events per provider. Estimates assume the same pace and no new work."
 msgstr ""
 
 #: src/app/context/SettingsProvider.tsx:253
@@ -5766,7 +5799,7 @@ msgstr "כתובת Intiface"
 msgid "Invalid provider response"
 msgstr "תשובה לא תקינה מהספק"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:53
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:69
 msgid "Invalid response"
 msgstr ""
 
@@ -5782,7 +5815,7 @@ msgstr "IP"
 msgid "It could not be marked seen."
 msgstr "לא ניתן היה לסמן את הכרטיס כנצפה."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1030
+#: src/app/pages/CanonicalSceneDetail.tsx:1083
 msgid "It may have been removed, or you may not have access to it."
 msgstr "ייתכן שהיא הוסרה, או שאין לך גישה אליה."
 
@@ -5794,15 +5827,15 @@ msgstr "פריטים"
 msgid "items saved"
 msgstr "פריטים נשמרו"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:687
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:696
 msgid "Its own profile agrees strongly with its current record, and the proposed record shows no strong agreement and no conflict, so it stays where it is."
 msgstr "הפרופיל של המזהה הזה תואם בבירור לרשומה הנוכחית שלו, ולרשומה המוצעת אין התאמה ברורה ואין סתירה, ולכן הוא נשאר במקומו."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:700
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:709
 msgid "Its own profile conflicts with its current record, so it is never moved automatically."
 msgstr "הפרופיל של המזהה הזה סותר את הרשומה הנוכחית שלו, ולכן הוא לעולם לא מועבר אוטומטית."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:699
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:708
 msgid "Its own profile conflicts with the proposed record, so it is never moved automatically."
 msgstr "הפרופיל של המזהה הזה סותר את הרשומה המוצעת, ולכן הוא לעולם לא מועבר אוטומטית."
 
@@ -6021,7 +6054,7 @@ msgstr "חושב לאחרונה: {0}."
 msgid "Last checked {0} · Next check {1}"
 msgstr "נבדק לאחרונה: {0} · הבדיקה הבאה: {1}"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:231
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:249
 msgid "Last error"
 msgstr "השגיאה האחרונה"
 
@@ -6050,7 +6083,7 @@ msgstr ""
 msgid "Last stall"
 msgstr "תקיעה אחרונה"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:227
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:245
 msgid "Last success"
 msgstr "ההצלחה האחרונה"
 
@@ -6135,7 +6168,7 @@ msgstr "לא ניתן היה לטעון את הספריות."
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:428
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:84
 #: src/app/pages/AdminPerformerReview.tsx:50
-#: src/app/pages/CanonicalEntities.tsx:481
+#: src/app/pages/CanonicalEntities.tsx:484
 #: src/app/pages/CanonicalScenes.tsx:566
 #: src/app/pages/CanonicalScenes.tsx:569
 #: src/app/pages/Images.tsx:156
@@ -6238,7 +6271,7 @@ msgstr "טען חברים לפיצול"
 #: src/app/pages/admin/JobOperationsAdmin.tsx:333
 #: src/app/pages/admin/LocationConflictReview.tsx:147
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:732
-#: src/app/pages/Galleries.tsx:410
+#: src/app/pages/Galleries.tsx:414
 #: src/app/pages/Images.tsx:415
 #: src/components/VirtualSceneGrid.tsx:327
 #: src/modules/search/components/SearchLoadMore.tsx:26
@@ -6333,11 +6366,11 @@ msgstr ""
 msgid "Loading cover status…"
 msgstr "טוען את מצב העטיפה…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1157
+#: src/app/pages/CanonicalSceneDetail.tsx:1210
 msgid "Loading editor…"
 msgstr "טוען עורך…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1199
+#: src/app/pages/CanonicalSceneDetail.tsx:1252
 #: src/app/pages/SceneMediaDetails.tsx:400
 msgid "Loading file details…"
 msgstr "טוען את פרטי הקובץ…"
@@ -6346,8 +6379,8 @@ msgstr "טוען את פרטי הקובץ…"
 msgid "Loading file inventory…"
 msgstr "טוען את מלאי הקבצים…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:998
-#: src/app/pages/CanonicalSceneDetail.tsx:1003
+#: src/app/pages/CanonicalSceneDetail.tsx:1051
+#: src/app/pages/CanonicalSceneDetail.tsx:1056
 msgid "Loading film…"
 msgstr ""
 
@@ -6365,12 +6398,13 @@ msgstr "טוען תיקיות..."
 
 #: src/app/pages/CanonicalEntityDetail.tsx:1135
 #: src/app/pages/CanonicalEntityDetail.tsx:1149
-#: src/app/pages/Galleries.tsx:302
+#: src/app/pages/Galleries.tsx:303
 msgid "Loading galleries…"
 msgstr "טוען גלריות…"
 
-#: src/app/pages/Galleries.tsx:587
-#: src/app/pages/Galleries.tsx:603
+#: src/app/pages/Galleries.tsx:494
+#: src/app/pages/Galleries.tsx:507
+#: src/app/pages/Galleries.tsx:523
 msgid "Loading gallery…"
 msgstr "טוען גלריה…"
 
@@ -6400,7 +6434,7 @@ msgid "Loading libraries…"
 msgstr "טוען ספריות…"
 
 #: src/app/pages/CanonicalScenes.tsx:487
-#: src/app/pages/Galleries.tsx:139
+#: src/app/pages/Galleries.tsx:127
 #: src/app/pages/Images.tsx:135
 msgid "Loading library…"
 msgstr "טוען ספרייה…"
@@ -6500,8 +6534,8 @@ msgstr "טוען חיפושים שמורים…"
 msgid "Loading scan history…"
 msgstr "טוען היסטוריית סריקות…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:998
-#: src/app/pages/CanonicalSceneDetail.tsx:1003
+#: src/app/pages/CanonicalSceneDetail.tsx:1051
+#: src/app/pages/CanonicalSceneDetail.tsx:1056
 msgid "Loading scene…"
 msgstr "טוען סצנה…"
 
@@ -6564,8 +6598,8 @@ msgstr "טעינה..."
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:139
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:172
 #: src/app/pages/admin/JobOperationsAdmin.tsx:333
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:167
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:245
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:183
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:263
 #: src/app/pages/admin/PerformerReviewQueue.tsx:494
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:147
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:319
@@ -6576,16 +6610,17 @@ msgstr "טעינה..."
 #: src/app/pages/AdminPerformerReview.tsx:77
 #: src/app/pages/AdminPerformerReview.tsx:82
 #: src/app/pages/CanonicalEntities.tsx:95
-#: src/app/pages/CanonicalEntities.tsx:449
-#: src/app/pages/CanonicalEntities.tsx:826
+#: src/app/pages/CanonicalEntities.tsx:452
+#: src/app/pages/CanonicalEntities.tsx:831
 #: src/app/pages/CanonicalEntityDetail.tsx:1168
 #: src/app/pages/CanonicalEntityDetail.tsx:1190
 #: src/app/pages/CanonicalEntityDetail.tsx:1224
 #: src/app/pages/CanonicalPerformerEdit.tsx:61
+#: src/app/pages/CanonicalSceneDetail.tsx:228
 #: src/app/pages/CanonicalStudioEdit.tsx:114
 #: src/app/pages/Favorites.tsx:488
 #: src/app/pages/Favorites.tsx:699
-#: src/app/pages/Galleries.tsx:410
+#: src/app/pages/Galleries.tsx:414
 #: src/app/pages/Images.tsx:415
 #: src/app/pages/Search.tsx:311
 #: src/components/ActionPanel.tsx:100
@@ -6690,17 +6725,17 @@ msgstr "משימות ניתוח ומודלים ארוכות טווח הן עמי
 msgid "Look around"
 msgstr "הסתכל מסביב"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:139
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:155
 msgid "Lookup backlog"
 msgstr "תור שאילתות"
 
 #. placeholder {0}: library.name
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:174
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:190
 msgid "Lookup backlog for {0}"
 msgstr "תור השאילתות עבור {0}"
 
 #. placeholder {0}: item.name
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:207
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:225
 msgid "Lookup history for {0}"
 msgstr ""
 
@@ -6769,7 +6804,7 @@ msgstr "יוצר צילום מסך…"
 msgid "Male"
 msgstr "זכר"
 
-#: src/app/pages/Galleries.tsx:245
+#: src/app/pages/Galleries.tsx:246
 msgid "Manage galleries"
 msgstr "נהל גלריות"
 
@@ -6876,7 +6911,7 @@ msgstr "התאם קודם את הספק הזה במטא-נתונים."
 msgid "Match threshold"
 msgstr "סף התאמה"
 
-#: src/app/pages/CanonicalEntities.tsx:616
+#: src/app/pages/CanonicalEntities.tsx:621
 #: src/app/pages/CanonicalScenes.tsx:837
 #: src/components/EntityMetadataRefresh.tsx:752
 #: src/components/EntityMetadataRefresh.tsx:1007
@@ -7072,7 +7107,7 @@ msgstr "שאילתות מטא-נתונים"
 msgid "Metadata lookups are paused."
 msgstr ""
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:149
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:165
 msgid "Metadata lookups are paused. Resume them from Background activity."
 msgstr "שאילתות המטא-נתונים מושהות. חדש אותן מ'פעילות ברקע'."
 
@@ -7342,7 +7377,7 @@ msgstr "האוסף שלי"
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:226
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:229
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:61
-#: src/app/pages/CanonicalEntities.tsx:528
+#: src/app/pages/CanonicalEntities.tsx:531
 #: src/app/pages/CanonicalPerformerEdit.tsx:142
 #: src/app/pages/galleries/GalleryAdministration.tsx:66
 #: src/app/pages/Playlists.tsx:158
@@ -7514,7 +7549,7 @@ msgstr "חדש השבוע"
 msgid "Newest first"
 msgstr "החדשות ביותר קודם"
 
-#: src/app/pages/CanonicalEntities.tsx:544
+#: src/app/pages/CanonicalEntities.tsx:547
 msgid "Newest or most first"
 msgstr "החדשים או הרבים ביותר קודם"
 
@@ -7523,7 +7558,7 @@ msgid "Newly verified"
 msgstr "אומתו לאחרונה"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:386
-#: src/app/pages/CanonicalSceneDetail.tsx:1424
+#: src/app/pages/CanonicalSceneDetail.tsx:1472
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7535,7 +7570,7 @@ msgstr "הבא"
 msgid "Next check {0}"
 msgstr "הבדיקה הבאה: {0}"
 
-#: src/components/CatalogImageGrid.tsx:410
+#: src/components/CatalogImageGrid.tsx:418
 #: src/components/ImageGrid.tsx:290
 msgid "Next image"
 msgstr "התמונה הבאה"
@@ -7548,7 +7583,7 @@ msgstr "אין לקוחות פעילים"
 msgid "No active devices"
 msgstr "אין מכשירים פעילים"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:39
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:55
 msgid "No activity"
 msgstr ""
 
@@ -7568,11 +7603,11 @@ msgstr "לא נבחרה גרפיקה."
 msgid "No authorization events have been recorded yet."
 msgstr "עדיין לא נרשמו אירועי הרשאה."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1384
+#: src/app/pages/CanonicalSceneDetail.tsx:1428
 msgid "No available rendition is currently connected to this film."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1385
+#: src/app/pages/CanonicalSceneDetail.tsx:1429
 msgid "No available rendition is currently connected to this scene."
 msgstr "אין כרגע עיבוד זמין שמחובר לסצנה זו."
 
@@ -7588,7 +7623,7 @@ msgstr "עדיין אין תוכן חסום."
 msgid "No canonical scenes match this view."
 msgstr "אין סצנות קנוניות שתואמות לתצוגה זו."
 
-#: src/app/pages/CanonicalEntities.tsx:688
+#: src/app/pages/CanonicalEntities.tsx:693
 #: src/app/pages/Search.tsx:302
 msgid "No catalog items match this view."
 msgstr "אין פריטי קטלוג שתואמים לתצוגה זו."
@@ -7674,7 +7709,7 @@ msgid "No folders yet"
 msgstr "עדיין אין תיקיות"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:1146
-#: src/app/pages/Galleries.tsx:320
+#: src/app/pages/Galleries.tsx:321
 msgid "No galleries yet"
 msgstr "עדיין אין גלריות"
 
@@ -7694,7 +7729,7 @@ msgstr "אין עדיין קבוצות."
 msgid "No hidden tags."
 msgstr "אין תגים מוסתרים."
 
-#: src/components/CatalogImageGrid.tsx:165
+#: src/components/CatalogImageGrid.tsx:173
 msgid "No images yet"
 msgstr "עדיין אין תמונות"
 
@@ -7726,7 +7761,7 @@ msgstr "אין עדיין מיקומים בספרייה הזו."
 msgid "No longer returned by {provider}"
 msgstr "{provider} כבר לא מחזיר אותו"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:49
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:65
 #: src/components/EntityMetadataRefresh.tsx:529
 #: src/components/EntityMetadataRefresh.tsx:763
 msgid "No match"
@@ -7778,7 +7813,7 @@ msgstr "אין הודעות"
 msgid "No messages yet"
 msgstr "עדיין אין הודעות"
 
-#: src/components/CanonicalSceneCard.tsx:384
+#: src/components/CanonicalSceneCard.tsx:402
 msgid "No metadata provider information"
 msgstr "אין מידע מספק מטא-נתונים"
 
@@ -7818,7 +7853,7 @@ msgstr "אין עדיין מבצעים."
 msgid "No pinned tags."
 msgstr "אין תגים מוצמדים."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1646
+#: src/app/pages/CanonicalSceneDetail.tsx:1717
 msgid "No playable presentations have been cataloged."
 msgstr "עדיין לא קוטלגו מצגות הניתנות להשמעה."
 
@@ -7860,7 +7895,7 @@ msgstr "עדיין אין תמונות זמינות מספקים."
 msgid "No providers connected yet."
 msgstr "עדיין לא חוברו ספקים."
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:170
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:186
 msgid "No providers in this library."
 msgstr "אין ספקים בספרייה הזו."
 
@@ -8021,7 +8056,7 @@ msgid "none"
 msgstr "אין"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:440
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:104
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:120
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:282
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:407
 msgid "None"
@@ -8144,7 +8179,7 @@ msgstr "אחסון אובייקטים"
 msgid "of"
 msgstr "מתוך"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:41
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:57
 #: src/components/sfw/SFWMailSettings.tsx:110
 msgid "Off"
 msgstr "כבוי"
@@ -8177,7 +8212,7 @@ msgstr "old-source-id=new-source-id"
 msgid "old/prefix=new/prefix"
 msgstr "old/prefix=new/prefix"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:223
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:241
 msgid "Oldest due"
 msgstr "המועד המוקדם ביותר"
 
@@ -8185,7 +8220,7 @@ msgstr "המועד המוקדם ביותר"
 msgid "Oldest first"
 msgstr "הישנות ביותר קודם"
 
-#: src/app/pages/CanonicalEntities.tsx:543
+#: src/app/pages/CanonicalEntities.tsx:546
 msgid "Oldest or least first"
 msgstr "הישנים או המעטים ביותר קודם"
 
@@ -8198,7 +8233,7 @@ msgstr "הוותיקה ביותר בתור: {0} דק׳"
 msgid "On demand only"
 msgstr "לפי דרישה בלבד"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:46
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:62
 msgid "On hold"
 msgstr ""
 
@@ -8253,15 +8288,15 @@ msgstr ""
 #. placeholder {0}: active.target.name
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
-#: src/app/pages/Galleries.tsx:353
+#: src/app/pages/Galleries.tsx:357
 #: src/components/CanonicalSceneCard.tsx:332
-#: src/components/CatalogImageGrid.tsx:218
+#: src/components/CatalogImageGrid.tsx:226
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:75
 msgid "Open {0}"
 msgstr "פתח את {0}"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:756
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:765
 msgid "Open {name} on StashDB"
 msgstr "פתיחת {name} ב־StashDB"
 
@@ -8277,7 +8312,7 @@ msgstr "פתיחת {short} ב־{provider}"
 msgid "Open a title to choose Scene or Film in its editor."
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:733
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:742
 msgid "Open both on StashDB:"
 msgstr "פתח את שניהם ב־StashDB:"
 
@@ -8298,7 +8333,7 @@ msgstr "פתח אפליקציה תואמת Jellyfin (Infuse, Vidhub)"
 msgid "Open My Collection"
 msgstr "פתח את האוסף שלי"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:734
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:743
 msgid "Open on StashDB:"
 msgstr "פתח ב־StashDB:"
 
@@ -8369,7 +8404,7 @@ msgstr "או השתמש באפליקציית Jellyfin עם:"
 msgid "Ordered image IDs"
 msgstr "מזהי תמונות לפי סדר"
 
-#: src/app/pages/Galleries.tsx:543
+#: src/app/pages/galleries/GalleryEditor.tsx:123
 msgid "Ordered items (JSON)"
 msgstr "פריטים לפי סדר (JSON)"
 
@@ -8377,7 +8412,7 @@ msgstr "פריטים לפי סדר (JSON)"
 msgid "Organize scenes into lists for easy playback."
 msgstr "ארגן סצנות ברשימות להשמעה קלה."
 
-#: src/app/pages/Galleries.tsx:622
+#: src/app/pages/Galleries.tsx:542
 msgid "Original sizes"
 msgstr ""
 
@@ -8464,7 +8499,7 @@ msgstr "הורה"
 msgid "Parent activity"
 msgstr "פעילות הורה"
 
-#: src/app/pages/CanonicalEntities.tsx:556
+#: src/app/pages/CanonicalEntities.tsx:559
 msgid "Parent companies only"
 msgstr "חברות אם בלבד"
 
@@ -8539,7 +8574,7 @@ msgstr "השהה עבודת רקע של GPU/CPU"
 msgid "Pause metadata lookups"
 msgstr "השהה שאילתות מטא-נתונים"
 
-#: src/components/CatalogImageGrid.tsx:328
+#: src/components/CatalogImageGrid.tsx:336
 msgid "Pause slideshow"
 msgstr ""
 
@@ -8687,14 +8722,14 @@ msgstr "דיוקן מבצע"
 msgid "Performer sections"
 msgstr "מקטעי המבצע"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1066
+#: src/app/pages/CanonicalSceneDetail.tsx:1119
 msgid "performers"
 msgstr "מבצעים"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:22
 #: src/app/pages/AdminPerformerReview.tsx:40
 #: src/app/pages/CanonicalEntities.tsx:75
-#: src/app/pages/CanonicalSceneDetail.tsx:1060
+#: src/app/pages/CanonicalSceneDetail.tsx:1113
 #: src/app/pages/Favorites.tsx:75
 #: src/app/pages/Favorites.tsx:526
 #: src/components/LocalMetadataImport.tsx:42
@@ -8880,7 +8915,7 @@ msgstr "הפעל עד המסגרת הראשונה"
 msgid "Play VR in {0}"
 msgstr "הפעל VR ב-{0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1263
+#: src/app/pages/CanonicalSceneDetail.tsx:1316
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "השמעה"
@@ -8929,7 +8964,7 @@ msgstr "שלבי ההפעלה של ההפעלה אינם זמינים משרת �
 msgid "Playback transcode"
 msgstr "המרה לניגון"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1381
+#: src/app/pages/CanonicalSceneDetail.tsx:1425
 msgid "Playback unavailable"
 msgstr "ההשמעה אינה זמינה"
 
@@ -9147,13 +9182,13 @@ msgid "Preview video"
 msgstr "תצוגה מקדימה של הסרטון"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:377
-#: src/app/pages/CanonicalSceneDetail.tsx:1424
+#: src/app/pages/CanonicalSceneDetail.tsx:1472
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
 msgstr "הקודם"
 
-#: src/components/CatalogImageGrid.tsx:358
+#: src/components/CatalogImageGrid.tsx:366
 #: src/components/ImageGrid.tsx:273
 msgid "Previous image"
 msgstr "תמונה קודמת"
@@ -9278,7 +9313,7 @@ msgstr "לא ניתן היה לייבא את תמונות הספק. בדוק א�
 msgid "Provider images were imported, but artwork generation could not be queued."
 msgstr "תמונות הספק יובאו, אך לא ניתן היה להוסיף לתור את יצירת הגרפיקה."
 
-#: src/app/pages/CanonicalEntities.tsx:609
+#: src/app/pages/CanonicalEntities.tsx:614
 #: src/app/pages/CanonicalScenes.tsx:830
 msgid "Provider match"
 msgstr "התאמת ספק"
@@ -9406,7 +9441,7 @@ msgstr "הגדרות מהירות"
 msgid "Raises it to {0}"
 msgstr "מעלה ל-{0}"
 
-#: src/app/pages/CanonicalEntities.tsx:532
+#: src/app/pages/CanonicalEntities.tsx:535
 msgid "Random"
 msgstr "אקראי"
 
@@ -9414,7 +9449,7 @@ msgstr "אקראי"
 msgid "Rate and ETA are unavailable until measurable progress is reported."
 msgstr "קצב וזמן משוער אינם זמינים עד שתדווח התקדמות מדידה."
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:45
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:61
 #: src/app/pages/admin/ProviderHistory.tsx:86
 msgid "Rate limited (429)"
 msgstr ""
@@ -9459,7 +9494,7 @@ msgstr "מזהה נכס ספרייט מוכן"
 msgid "Ready to Stream!"
 msgstr "מוכן לסטרימינג!"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:99
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:115
 msgid "Reason: {reason}"
 msgstr "סיבה: {reason}"
 
@@ -9725,7 +9760,7 @@ msgstr "דחה הצעה"
 msgid "Rejected"
 msgstr "נדחה"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1062
+#: src/app/pages/CanonicalSceneDetail.tsx:1115
 msgid "Related collections"
 msgstr "אוספים קשורים"
 
@@ -9746,7 +9781,7 @@ msgstr "סמנים קשורים"
 msgid "Related scenes"
 msgstr "סצנות קשורות"
 
-#: src/app/pages/Galleries.tsx:524
+#: src/app/pages/galleries/GalleryEditor.tsx:104
 #: src/app/pages/Images.tsx:291
 msgid "Relationship IDs"
 msgstr "מזהי קשרים"
@@ -9833,6 +9868,10 @@ msgstr "הסר {label}: {value}"
 msgid "Remove {name}"
 msgstr ""
 
+#: src/app/pages/Galleries.tsx:82
+msgid "Remove {name} from favorites in this tab"
+msgstr ""
+
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:518
 #: src/app/pages/admin/PluginsAdmin.tsx:790
 msgid "Remove {sourceName}"
@@ -9885,8 +9924,8 @@ msgid "Remove folder rule {n}"
 msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
-#: src/app/pages/CanonicalSceneDetail.tsx:217
-#: src/components/CanonicalSceneCard.tsx:419
+#: src/app/pages/CanonicalSceneDetail.tsx:260
+#: src/components/CanonicalSceneCard.tsx:437
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
 msgid "Remove from collection"
@@ -10109,7 +10148,7 @@ msgstr "שחזר ייצוא מוגן"
 msgid "Result type"
 msgstr "סוג תוצאה"
 
-#: src/app/pages/CanonicalEntities.tsx:671
+#: src/app/pages/CanonicalEntities.tsx:676
 #: src/app/pages/CanonicalScenes.tsx:895
 msgid "Results for “{query}”"
 msgstr "תוצאות עבור \"{query}\""
@@ -10162,7 +10201,7 @@ msgstr "תהליכי Stash שהוצאו משימוש"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:346
-#: src/app/pages/CanonicalSceneDetail.tsx:1572
+#: src/app/pages/CanonicalSceneDetail.tsx:1643
 #: src/app/pages/CanonicalScenes.tsx:909
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
@@ -10296,7 +10335,7 @@ msgstr "הוצעה בדיקה"
 msgid "Review queue"
 msgstr "תור הבדיקה"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:48
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:64
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:92
 #: src/app/pages/admin/PluginsAdmin.tsx:357
 #: src/components/EntityMetadataRefresh.tsx:535
@@ -10471,7 +10510,7 @@ msgstr "שמור קליפ"
 msgid "Save details"
 msgstr "שמור פרטים"
 
-#: src/app/pages/Galleries.tsx:559
+#: src/app/pages/galleries/GalleryEditor.tsx:139
 msgid "Save gallery"
 msgstr "שמור גלריה"
 
@@ -10509,7 +10548,7 @@ msgstr "שמרו סצנות בזמן הגלישה והן יופיעו כאן."
 msgid "Save search"
 msgstr "שמור חיפוש"
 
-#: src/app/pages/Galleries.tsx:289
+#: src/app/pages/Galleries.tsx:290
 #: src/app/pages/Images.tsx:268
 msgid "Save selected"
 msgstr "שמור את הנבחרים"
@@ -10531,8 +10570,8 @@ msgid "Save this range as a clip"
 msgstr "שמור את הטווח הזה כקליפ"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
-#: src/app/pages/CanonicalSceneDetail.tsx:217
-#: src/components/CanonicalSceneCard.tsx:419
+#: src/app/pages/CanonicalSceneDetail.tsx:260
+#: src/components/CanonicalSceneCard.tsx:437
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
 msgid "Save to collection"
@@ -10543,7 +10582,7 @@ msgstr "שמור באוסף"
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:177
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:211
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:89
-#: src/app/pages/CanonicalSceneDetail.tsx:231
+#: src/app/pages/CanonicalSceneDetail.tsx:274
 #: src/components/PerformerBodyFields.tsx:161
 msgid "Saved"
 msgstr "נשמר"
@@ -10664,13 +10703,13 @@ msgstr "הסריקה יוצרת מלאי של המדיה; התאמות מטא-נ
 msgid "Scanning…"
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1054
+#: src/app/pages/CanonicalSceneDetail.tsx:1107
 #: src/components/SceneEditDialog.tsx:391
 #: src/modules/search/components/TopResultCard.tsx:18
 msgid "Scene"
 msgstr "סצנה"
 
-#: src/app/pages/CanonicalEntities.tsx:530
+#: src/app/pages/CanonicalEntities.tsx:533
 msgid "Scene count"
 msgstr "מספר סצנות"
 
@@ -10762,7 +10801,7 @@ msgstr "פריימים ותזמון של פס הגלילה"
 msgid "Scrubbers"
 msgstr "פסי גלילה"
 
-#: src/app/pages/CanonicalEntities.tsx:512
+#: src/app/pages/CanonicalEntities.tsx:515
 #: src/app/pages/CanonicalScenes.tsx:611
 #: src/app/pages/Search.tsx:201
 #: src/components/CatalogEntityMerge.tsx:110
@@ -11022,8 +11061,8 @@ msgstr "בחר"
 #. placeholder {0}: image.title || t`untitled image`
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalScenes.tsx:295
-#: src/app/pages/Galleries.tsx:336
-#: src/components/CatalogImageGrid.tsx:206
+#: src/app/pages/Galleries.tsx:340
+#: src/components/CatalogImageGrid.tsx:214
 msgid "Select {0}"
 msgstr "בחר את {0}"
 
@@ -11080,7 +11119,7 @@ msgstr "בחרו כל תוסף פעם אחת בלבד, ואז אשרו שוב."
 msgid "Select existing asset"
 msgstr "בחר נכס קיים"
 
-#: src/app/pages/Galleries.tsx:233
+#: src/app/pages/Galleries.tsx:234
 msgid "Select galleries"
 msgstr "בחר גלריות"
 
@@ -11364,7 +11403,7 @@ msgstr "הצג מפתח API"
 msgid "Show API Key or API Read Access Token"
 msgstr "הצג את מפתח ה-API או את אסימון גישת הקריאה ל-API"
 
-#: src/app/pages/Galleries.tsx:215
+#: src/app/pages/Galleries.tsx:203
 msgid "Show every gallery"
 msgstr "הצג את כל הגלריות"
 
@@ -11406,7 +11445,7 @@ msgstr "הצג סצנות שנצפו"
 
 #. placeholder {0}: galleries.length
 #. placeholder {1}: collection.total
-#: src/app/pages/Galleries.tsx:403
+#: src/app/pages/Galleries.tsx:407
 msgid "Showing {0} of {1} galleries"
 msgstr "מוצגות {0} מתוך {1} גלריות"
 
@@ -11589,7 +11628,7 @@ msgstr "משהו השתבש בדף הזה. נסה שוב או בחר דף אחר
 msgid "Sort"
 msgstr "מיון"
 
-#: src/app/pages/CanonicalEntities.tsx:522
+#: src/app/pages/CanonicalEntities.tsx:525
 #: src/app/pages/CanonicalScenes.tsx:647
 msgid "Sort by"
 msgstr "מיין לפי"
@@ -11602,7 +11641,7 @@ msgstr "מיין לפי בקשות"
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "ממיין את הספרייה שלך לקטגוריות תוכן. ייתכן שחלק מהסצנות עדיין לא יופיעו כאן."
 
-#: src/app/pages/CanonicalEntities.tsx:641
+#: src/app/pages/CanonicalEntities.tsx:646
 msgid "Sorting your library into content categories. This list may be incomplete for a moment."
 msgstr "ממיין את הספרייה שלך לקטגוריות תוכן. ייתכן שרשימה זו לא תהיה שלמה לרגע."
 
@@ -11755,8 +11794,8 @@ msgstr "התחל סיור עזרה"
 msgid "Start here to get back to your main recommendations and library entry points."
 msgstr "התחל כאן כדי לחזור להמלצות העיקריות שלך ולנקודות הכניסה לספרייה."
 
-#: src/components/CatalogImageGrid.tsx:288
-#: src/components/CatalogImageGrid.tsx:328
+#: src/components/CatalogImageGrid.tsx:296
+#: src/components/CatalogImageGrid.tsx:336
 msgid "Start slideshow"
 msgstr ""
 
@@ -11822,9 +11861,17 @@ msgstr "נמצא מזהה StashDB בנתיב"
 msgid "StashDB joined them"
 msgstr "StashDB מיזג אותם"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:689
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:698
 msgid "StashDB likely lists this person twice. The fix is a merge edit on StashDB."
 msgstr "כנראה ש־StashDB מציג את האדם הזה פעמיים. הפתרון הוא עריכת מיזוג ב־StashDB."
+
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:630
+msgid "StashDB links directly to the TMDB person. Compare the credits and birth dates before accepting the match."
+msgstr ""
+
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:629
+msgid "StashDB links to the TMDB person, but other evidence conflicts. Check the linked profiles and move only the incorrect ID, or keep the records separate."
+msgstr ""
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:46
 msgid "StashDB links to this TMDB person"
@@ -11834,7 +11881,7 @@ msgstr ""
 msgid "StashDB lists different performers"
 msgstr "StashDB מציג מבצעים שונים"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:771
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:780
 msgid "StashDB lists these as different performers, so they are not merged here. If they are one person, merge them on StashDB; Velvet follows StashDB."
 msgstr "StashDB מציג אותם כמבצעים שונים, ולכן הם לא ממוזגים כאן. אם זה אדם אחד, מזג אותם ב־StashDB; Velvet פועל לפי StashDB."
 
@@ -11875,7 +11922,7 @@ msgstr ""
 msgid "Stereo eye crops"
 msgstr "חיתוכי עין בסטריאו"
 
-#: src/components/CatalogImageGrid.tsx:167
+#: src/components/CatalogImageGrid.tsx:175
 msgid "Still images will appear here as your library is scanned."
 msgstr "תמונות סטילס יופיעו כאן בזמן שהספרייה שלך נסרקת."
 
@@ -11966,7 +12013,7 @@ msgstr "סטודיו"
 msgid "Studio attached: {0}"
 msgstr "אולפן מצורף: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1602
+#: src/app/pages/CanonicalSceneDetail.tsx:1673
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "קוד אולפן"
@@ -11988,14 +12035,14 @@ msgstr "סמל האולפן"
 msgid "Studio sections"
 msgstr "מקטעי האולפן"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1067
+#: src/app/pages/CanonicalSceneDetail.tsx:1120
 msgid "studios"
 msgstr "אולפנים"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:23
 #: src/app/pages/admin/performerReview/reviewLabels.ts:102
 #: src/app/pages/CanonicalEntities.tsx:76
-#: src/app/pages/CanonicalSceneDetail.tsx:1063
+#: src/app/pages/CanonicalSceneDetail.tsx:1116
 #: src/app/pages/Favorites.tsx:77
 #: src/app/pages/Favorites.tsx:567
 #: src/components/MobileMoreSheet.tsx:67
@@ -12017,7 +12064,7 @@ msgstr "אולפני משנה"
 msgid "Subject"
 msgstr "נושא"
 
-#: src/app/pages/CanonicalEntities.tsx:557
+#: src/app/pages/CanonicalEntities.tsx:560
 msgid "Subsidiaries only"
 msgstr "חברות בנות בלבד"
 
@@ -12054,7 +12101,7 @@ msgstr "הכתוביות הוסרו."
 msgid "Succeeded"
 msgstr "הצליח"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:61
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:77
 msgid "Successful"
 msgstr ""
 
@@ -12100,13 +12147,13 @@ msgstr "ברירת המחדל של המערכת"
 msgid "Tag"
 msgstr "תג"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1068
+#: src/app/pages/CanonicalSceneDetail.tsx:1121
 msgid "tags"
 msgstr "תגים"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:24
 #: src/app/pages/CanonicalEntities.tsx:77
-#: src/app/pages/CanonicalSceneDetail.tsx:1061
+#: src/app/pages/CanonicalSceneDetail.tsx:1114
 #: src/app/pages/Favorites.tsx:79
 #: src/app/pages/Favorites.tsx:608
 #: src/components/LocalMetadataImport.tsx:43
@@ -12211,7 +12258,7 @@ msgstr "לא ניתן היה להשלים את פעולת הגרפיקה. נסה
 msgid "The authentication service may be temporarily unavailable. Try again when it is ready."
 msgstr "ייתכן ששירות האימות אינו זמין באופן זמני. נסה שוב כשיהיה מוכן."
 
-#: src/app/pages/CanonicalEntities.tsx:675
+#: src/app/pages/CanonicalEntities.tsx:680
 #: src/app/pages/CanonicalScenes.tsx:904
 #: src/app/pages/CanonicalStudioEdit.tsx:120
 #: src/components/CatalogEntityMerge.tsx:129
@@ -12358,7 +12405,7 @@ msgstr "לא ניתן היה לטעון את הספריות."
 msgid "The library could not be deleted."
 msgstr "לא ניתן היה למחוק את הספרייה."
 
-#: src/app/pages/CanonicalEntities.tsx:455
+#: src/app/pages/CanonicalEntities.tsx:458
 #: src/app/pages/CanonicalScenes.tsx:494
 msgid "The library could not be loaded."
 msgstr "לא ניתן היה לטעון את הספרייה."
@@ -12395,7 +12442,7 @@ msgstr "לא ניתן היה ליצור את המיקום. בדוק את השם 
 msgid "The location scan could not be started."
 msgstr "לא ניתן היה להתחיל את סריקת המיקום."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1402
+#: src/app/pages/CanonicalSceneDetail.tsx:1446
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
 msgstr ""
 
@@ -12403,7 +12450,7 @@ msgstr ""
 msgid "The logo could not be changed."
 msgstr "לא ניתן היה לשנות את הלוגו."
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:164
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:180
 msgid "The lookup backlog could not be loaded."
 msgstr "לא ניתן היה לטעון את תור השאילתות."
 
@@ -12626,7 +12673,7 @@ msgstr "לא ניתן היה לשמור את החיפוש. נסה שוב."
 msgid "The selected image is unavailable."
 msgstr "התמונה שנבחרה אינה זמינה."
 
-#: src/app/pages/Galleries.tsx:270
+#: src/app/pages/Galleries.tsx:271
 msgid "The server accepts at most 100 galleries in one bulk edit."
 msgstr "השרת מקבל לכל היותר 100 גלריות בעריכה מרובה אחת."
 
@@ -12662,11 +12709,11 @@ msgstr "לשרת לקח יותר מדי זמן להתחיל את הניגון."
 msgid "The server when the report arrived"
 msgstr "השרת כשהדיווח הגיע"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:97
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:113
 msgid "The service asked Velvet to wait until then."
 msgstr "השירות ביקש מ-Velvet להמתין עד אז."
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:98
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:114
 msgid "The service limited requests, so Velvet waits a minute."
 msgstr "השירות הגביל בקשות, ולכן Velvet ממתין דקה."
 
@@ -12744,7 +12791,7 @@ msgstr "כללים אלה נאכפים על ידי Velvet Server בכל לקוח
 msgid "These settings could not be saved, so they were undone: {0}"
 msgstr "לא ניתן היה לשמור את ההגדרות האלה, ולכן השינויים בוטלו: {0}"
 
-#: src/app/pages/CanonicalEntities.tsx:694
+#: src/app/pages/CanonicalEntities.tsx:699
 msgid "They’ll appear here as your library is organized."
 msgstr "הם יופיעו כאן כשהספרייה שלך תאורגן."
 
@@ -12809,11 +12856,11 @@ msgstr "לא ניתן היה להמיר את הקובץ הזה."
 msgid "This file couldn't be played."
 msgstr "לא ניתן היה לנגן את הקובץ הזה."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1038
+#: src/app/pages/CanonicalSceneDetail.tsx:1091
 msgid "This film could not be loaded."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1027
+#: src/app/pages/CanonicalSceneDetail.tsx:1080
 msgid "This film is unavailable."
 msgstr ""
 
@@ -12837,7 +12884,7 @@ msgstr "הסמל הזה נחתך אוטומטית מהלוגו של האולפן
 msgid "This month"
 msgstr "החודש"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:682
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:691
 msgid "This move was undone before. It is only moved again with Move ID."
 msgstr "ההעברה הזו בוטלה בעבר. היא תבוצע שוב רק באמצעות „העברת מזהה”."
 
@@ -12867,7 +12914,7 @@ msgstr "לא ניתן היה לקרוא את החלק הזה."
 msgid "This performer could not be loaded."
 msgstr "לא ניתן היה לטעון את המבצע הזה."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:631
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:640
 msgid "This performer no longer exists."
 msgstr "המבצע הזה כבר לא קיים."
 
@@ -12929,7 +12976,7 @@ msgstr "תוצאת ספק זו כבר מקושרת לפריט אחר."
 msgid "This provider result is already linked to another item. Refresh the search results to see it."
 msgstr "תוצאת ספק זו כבר מקושרת לפריט אחר. רענן את תוצאות החיפוש כדי לראות אותו."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:626
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:635
 msgid "This record holds several StashDB performers the duplicate check could not tell apart. Each is shown by StashDB's own profile."
 msgstr "ברשומה הזו כמה מבצעים מ־StashDB שבדיקת הכפילויות לא הצליחה להבחין ביניהם. כל אחד מוצג לפי הפרופיל שלו ב־StashDB."
 
@@ -12953,11 +13000,11 @@ msgstr ""
 msgid "This scan only retained aggregate file counts. Run a targeted retry after checking that every enabled location is online."
 msgstr "הסריקה הזו שמרה רק ספירות קבצים מצטברות. הפעל ניסיון חוזר ממוקד אחרי שתוודא שכל מיקום מופעל מחובר."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1038
+#: src/app/pages/CanonicalSceneDetail.tsx:1091
 msgid "This scene could not be loaded."
 msgstr "לא ניתן היה לטעון את הסצנה הזו."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1027
+#: src/app/pages/CanonicalSceneDetail.tsx:1080
 msgid "This scene is unavailable."
 msgstr "הסצנה הזו אינה זמינה."
 
@@ -13117,6 +13164,10 @@ msgstr ""
 msgid "Title"
 msgstr "כותרת"
 
+#: src/app/pages/CanonicalSceneDetail.tsx:1466
+msgid "Title actions"
+msgstr ""
+
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:345
 msgid "Title credits"
 msgstr ""
@@ -13154,7 +13205,7 @@ msgid "Toggle easter eggs"
 msgstr "החלף ביצי פסחא"
 
 #. placeholder {0}: gallery.name
-#: src/app/pages/Galleries.tsx:353
+#: src/app/pages/Galleries.tsx:357
 msgid "Toggle selection for {0}"
 msgstr "החלף בחירה עבור {0}"
 
@@ -13246,7 +13297,7 @@ msgstr "נסה חיפוש רחב יותר"
 msgid "Try a different filter or content type."
 msgstr "נסו מסנן או סוג תוכן אחר."
 
-#: src/app/pages/CanonicalEntities.tsx:693
+#: src/app/pages/CanonicalEntities.tsx:698
 msgid "Try a different search."
 msgstr "נסה חיפוש אחר."
 
@@ -13265,12 +13316,12 @@ msgstr "נסה חיפוש אחר."
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:48
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:74
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:132
-#: src/app/pages/CanonicalEntities.tsx:457
-#: src/app/pages/CanonicalEntities.tsx:677
+#: src/app/pages/CanonicalEntities.tsx:460
+#: src/app/pages/CanonicalEntities.tsx:682
 #: src/app/pages/CanonicalEntityDetail.tsx:1143
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
-#: src/app/pages/Galleries.tsx:313
-#: src/app/pages/Galleries.tsx:598
+#: src/app/pages/Galleries.tsx:314
+#: src/app/pages/Galleries.tsx:518
 #: src/app/pages/Homepage.tsx:297
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
@@ -13327,7 +13378,7 @@ msgstr ""
 msgid "unavailable"
 msgstr "לא זמין"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:55
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:71
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:41
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:160
 #: src/app/pages/SceneMediaDetails.tsx:90
@@ -13351,6 +13402,10 @@ msgstr ""
 #: src/app/pages/SceneMediaDetails.tsx:282
 msgid "Unbind"
 msgstr "בטל קישור"
+
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:43
+msgid "Under 1 h"
+msgstr ""
 
 #: src/app/pages/CanonicalScenes.tsx:707
 msgid "Under 10 minutes"
@@ -13400,7 +13455,7 @@ msgstr "אשכולות לא ידועים"
 msgid "Unknown error"
 msgstr "שגיאה לא ידועה"
 
-#: src/components/CanonicalSceneCard.tsx:593
+#: src/components/CanonicalSceneCard.tsx:611
 msgid "Unknown performers"
 msgstr "מבצעים לא ידועים"
 
@@ -13416,9 +13471,9 @@ msgstr "סטטוס לא ידוע"
 msgid "Unknown tag"
 msgstr "תג לא ידוע"
 
-#: src/app/pages/CanonicalEntities.tsx:617
+#: src/app/pages/CanonicalEntities.tsx:622
 #: src/app/pages/CanonicalScenes.tsx:838
-#: src/components/CanonicalSceneCard.tsx:383
+#: src/components/CanonicalSceneCard.tsx:401
 msgid "Unmatched"
 msgstr "לא הותאם"
 
@@ -13458,7 +13513,7 @@ msgid "Until {until}, its work runs on another healthy GPU, else in software."
 msgstr "עד {until}, העבודה שלו רצה על GPU תקין אחר, ואם אין — בתוכנה."
 
 #. placeholder {0}: formatWhen(hold.until)
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:116
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:132
 msgid "Until <0>{0}</0>"
 msgstr "עד <0>{0}</0>"
 
@@ -13466,13 +13521,13 @@ msgstr "עד <0>{0}</0>"
 msgid "Untitled"
 msgstr ""
 
-#: src/components/CatalogImageGrid.tsx:206
-#: src/components/CatalogImageGrid.tsx:218
+#: src/components/CatalogImageGrid.tsx:214
+#: src/components/CatalogImageGrid.tsx:226
 msgid "untitled image"
 msgstr "תמונה ללא שם"
 
 #: src/components/CatalogImageGrid.tsx:108
-#: src/components/CatalogImageGrid.tsx:256
+#: src/components/CatalogImageGrid.tsx:264
 msgid "Untitled image"
 msgstr "תמונה ללא שם"
 
@@ -13547,7 +13602,7 @@ msgstr "העלה קובץ ZIP של ייצוא"
 msgid "Uptime"
 msgstr "זמן פעולה"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1614
+#: src/app/pages/CanonicalSceneDetail.tsx:1685
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "כתובות URL"
@@ -13738,7 +13793,7 @@ msgstr "Velvet אינו מריץ תוספי Stash מותקנים. לכל התנ�
 msgid "Velvet includes this official plugin with the server."
 msgstr ""
 
-#: src/components/CanonicalSceneCard.tsx:396
+#: src/components/CanonicalSceneCard.tsx:414
 msgid "Velvet is still matching this scene's details"
 msgstr "Velvet עדיין מתאים את פרטי הסצנה הזו"
 
@@ -13746,7 +13801,7 @@ msgstr "Velvet עדיין מתאים את פרטי הסצנה הזו"
 msgid "Velvet keeps one catalog. Add each storage path or network share as a location below."
 msgstr "Velvet מנהל קטלוג אחד. הוסף למטה כל נתיב אחסון או שיתוף רשת כמיקום."
 
-#: src/components/CatalogImageGrid.tsx:401
+#: src/components/CatalogImageGrid.tsx:409
 msgid "Velvet keeps this catalog identity while the asset is missing or being rebuilt."
 msgstr "Velvet שומר את זהות הקטלוג הזו בזמן שהנכס חסר או נבנה מחדש."
 
@@ -13778,6 +13833,7 @@ msgstr ""
 msgid "Verifying files in {libraryName}"
 msgstr "מאמת קבצים ב-{libraryName}"
 
+#: src/app/pages/CanonicalSceneDetail.tsx:1500
 #: src/app/pages/Settings.tsx:359
 #: src/app/pages/Stats.tsx:78
 #: src/components/PlayerVersionMenu.tsx:32
@@ -13978,15 +14034,15 @@ msgid "Viewing: {0}"
 msgstr "צפייה: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:374
-#: src/components/CanonicalSceneCard.tsx:377
+#: src/components/CanonicalSceneCard.tsx:392
+#: src/components/CanonicalSceneCard.tsx:395
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:374
+#: src/components/CanonicalSceneCard.tsx:392
 msgid "VR {viewAngle}°"
 msgstr "מציאות מדומה בזווית {viewAngle}°"
 
@@ -14316,7 +14372,7 @@ msgstr "הדיווח שלך נשלח רק לשרת הזה. מסור את הקו�
 msgid "YYYY, YYYY-MM or YYYY-MM-DD"
 msgstr "YYYY, YYYY-MM או YYYY-MM-DD"
 
-#: src/app/pages/CanonicalEntities.tsx:544
+#: src/app/pages/CanonicalEntities.tsx:547
 #: src/app/pages/CanonicalScenes.tsx:666
 msgid "Z → A"
 msgstr "Z → A"

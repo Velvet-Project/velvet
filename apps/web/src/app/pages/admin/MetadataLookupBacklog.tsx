@@ -29,6 +29,22 @@ const formatCount = (value: number): string =>
 
 // A completed request supersedes an earlier error. Review and no-match outcomes
 // indicate a working connection, even though the job records them as failures.
+function backlogEstimate(item: MetadataProviderBacklogItem, paused: boolean) {
+  if (
+    !item.overdue ||
+    paused ||
+    !item.enabled ||
+    !item.outboundEnabled ||
+    item.hold?.active ||
+    !item.fetched24h
+  )
+    return null;
+  const hours = (item.overdue * 24) / item.fetched24h;
+  if (hours < 1) return t`Under 1 h`;
+  if (hours < 48) return t`About ${formatCount(Math.ceil(hours))} h`;
+  return t`About ${formatCount(Math.ceil(hours / 24))} days`;
+}
+
 const ProviderStatus = ({ item }: { item: MetadataProviderBacklogItem }) => {
   const active = item.hold?.active;
   const latestError =
@@ -141,7 +157,7 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
       <p className="mt-1 text-xs leading-5 text-pearl-400">
         <Trans>
           Hourly averages count distinct successful lookups over 24 hours. History shows up to 100
-          recent events per provider.
+          recent events per provider. Estimates assume the same pace and no new work.
         </Trans>
       </p>
       {paused ? (
@@ -177,6 +193,7 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
                 {items.map((item) => {
                   const key = JSON.stringify([library.id, item.providerId]);
                   const expanded = key === history;
+                  const estimate = backlogEstimate(item, Boolean(paused));
                   const rate = (item.fetched24h / 24).toLocaleString(getFormattingLocale(), {
                     maximumFractionDigits: 2,
                   });
@@ -192,6 +209,7 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
                         <div>
                           {t`Due now`}
                           <div className="mt-1 text-sm text-pearl-100">{t`${formatCount(item.overdue)} of ${formatCount(item.targets)}`}</div>
+                          {estimate && <div>{estimate}</div>}
                         </div>
                         <div>
                           {t`Fetched (24 h / 7 d)`}

@@ -13,7 +13,7 @@ import { useQueryPlaylistFolders } from '../platform/query/playlistFoldersQueryO
 import type { CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
 import { CardAction } from './CardAction';
 
-type Props = { scene: CanonicalSceneListItem; close: () => void };
+type Props = { scene: Pick<CanonicalSceneListItem, 'id' | 'libraryId'>; close: () => void };
 const keepOpen = () => {};
 
 function PlayHistory({ id }: { id: string }) {
@@ -43,7 +43,7 @@ function PlayHistory({ id }: { id: string }) {
   );
 }
 
-function ListChoices({ scene, close }: Props) {
+export function ListChoices({ scene, close }: Props) {
   const account = useAccountKey();
   const client = useQueryClient();
   const lists = useQueryPlaylistFolders(account);

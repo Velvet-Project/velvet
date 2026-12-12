@@ -106,3 +106,17 @@ func TestAClipChangeNamesAnInScopeScene(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestMergedFilmHistoryAndPlaylist(t *testing.T) {
+	c := fixture()
+	c.merges = map[string]string{"old": "scene-in", "gone": "scene-out"}
+	scope := resolve(t, c)
+	history, err := scope.Answer(context.Background(), userdata.OpListHistory, userdata.Result{History: []userdata.HistoryEntry{{SceneID: "old", PlayCount: 3}, {SceneID: "gone"}}})
+	if err != nil || len(history.History) != 1 || history.History[0].SceneID != "scene-in" || history.History[0].PlayCount != 3 {
+		t.Fatalf("history: %v %#v", err, history.History)
+	}
+	list, err := scope.Answer(context.Background(), userdata.OpGetPlaylist, userdata.Result{Playlist: &userdata.Playlist{Items: []userdata.PlaylistItem{{ID: "a", SceneID: "old"}, {ID: "b", SceneID: "gone"}}}})
+	if err != nil || list.Playlist.Items[0].SceneID != "scene-in" || !list.Playlist.Items[1].Unavailable {
+		t.Fatalf("playlist: %v %#v", err, list.Playlist)
+	}
+}

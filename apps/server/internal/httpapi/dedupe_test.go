@@ -102,3 +102,7 @@ func TestDedupeDiscoveryReviewAndDecisionHistoryPublicSeam(t *testing.T) {
 	performJSONRequest(t, routes, http.MethodGet,
 		"/api/v1/libraries/"+library.ID+"/dedupe/candidates?cursor=not-a-cursor", nil, http.StatusBadRequest)
 }
+
+func (service *dedupeDiscoveryStub) DiscoverFilms(ctx context.Context, libraryID, actor string) (dedupeservice.DiscoveryResult, error) {
+	return service.Discover(ctx, libraryID, actor)
+}

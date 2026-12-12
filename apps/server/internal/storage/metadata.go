@@ -1666,8 +1666,11 @@ func (database *Database) AccumulateSceneMetadataClaims(ctx context.Context, pro
 		if value.Field == "external_alias" {
 			alias := aliases[index]
 			mode := sceneAliasDirect
-			if provider.RequiresFilm() && value.FilmLookupID != alias.ExternalID {
+			if provider.RequiresFilm() {
 				mode = sceneAliasTitleLookup
+				if value.FilmLookupID == alias.ExternalID {
+					mode = sceneAliasKnownFilm
+				}
 			}
 			sceneID, err = database.attachSceneIdentityWithTimeTx(ctx, tx, alias.Namespace, alias.ExternalID, sceneID, now, mode)
 			if err != nil {

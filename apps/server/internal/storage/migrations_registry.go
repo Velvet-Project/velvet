@@ -204,7 +204,8 @@ const (
 	migrationProviderArtworkQueue           int64 = 20261211120000
 	migrationNonSpriteQueue                 int64 = 20261212100000
 	migrationRetryAssetQueue                int64 = 20261212110000
-	currentSchemaVersion                          = migrationRetryAssetQueue
+	migrationCompletedLookupWindow          int64 = 20261212120000
+	currentSchemaVersion                          = migrationCompletedLookupWindow
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4298,6 +4299,9 @@ var migrations = []migration{
 			definition: `USING btree (asset_type, job_id) WHERE (((status)::text = ANY (ARRAY['failed'::text, 'stale'::text])) AND ((asset_type)::text <> 'sprite'::text) AND (job_id IS NOT NULL))`,
 		},
 	},
+	{version: migrationCompletedLookupWindow, name: "Cover provider throughput windows without loading event details",
+		concurrentIndex: &concurrentMigrationIndex{name: "metadata_completed_window_idx", table: "metadata_provider_events",
+			definition: `USING btree (provider_id, occurred_at) INCLUDE (entity_id) WHERE ((action)::text = 'run_completed'::text)`}},
 }
 
 // contentCategoryRuleMigrations names the migration that computes the stored values again for
