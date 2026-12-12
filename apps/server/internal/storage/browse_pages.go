@@ -17,7 +17,7 @@ type browseReader interface {
 // metadata, permissions, covers and playback state from the normal tables.
 // Change records are append-only for writers: a refresh never locks a scan's
 // keys. A repeatable-read drain sees exactly the mutations it acknowledges.
-// Unlogged tables rebuild together after crash recovery and are not backups.
+// The durability migration logs all three tables together for crash recovery.
 func browsePageMigration() []string {
 	statements := []string{
 		`CREATE UNLOGGED TABLE IF NOT EXISTS browse_page_members (kind text NOT NULL, id varchar(36) NOT NULL, library_id varchar(36) NOT NULL, created_at varchar(35) NOT NULL, PRIMARY KEY(kind,id))`,
@@ -99,6 +99,24 @@ func (db *Database) browseSnapshot(ctx context.Context, kind string) (*sql.Tx, e
 	}
 }
 
+// MaintainBrowsePages starts a missing index after an upgrade or restore,
+// and drains pending work even when no one is browsing. Skip a busy kind
+// rather than competing with the foreground reader that is refreshing it.
+func (db *Database) MaintainBrowsePages(ctx context.Context) error {
+	for _, kind := range []string{"scene", "image"} {
+		tx, err := db.tryBrowseSnapshot(ctx, kind)
+		if err != nil {
+			return err
+		}
+		if tx != nil {
+			if err := tx.Commit(); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func (db *Database) tryBrowseSnapshot(ctx context.Context, kind string) (*sql.Tx, error) {
 	tx, err := db.sql.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	if err != nil {
@@ -172,11 +190,17 @@ func (db *Database) refreshBrowseKeys(ctx context.Context, tx *sql.Tx, kind stri
 	if ids != nil && len(ids) == 0 {
 		return nil
 	}
-	if ids == nil {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM browse_page_members WHERE kind=$1`, kind); err != nil {
-			return err
-		}
-	} else if _, err := tx.ExecContext(ctx, `DELETE FROM browse_page_members WHERE kind=$1 AND id=ANY($2::varchar[])`, kind, ids); err != nil {
+	kinds := []string{kind}
+	if kind == "scene" {
+		kinds = append(kinds, "film")
+	}
+	deletion := "DELETE FROM browse_page_members WHERE kind=ANY($1::text[])"
+	args := []any{kinds}
+	if ids != nil {
+		deletion += " AND id=ANY($2::varchar[])"
+		args = append(args, ids)
+	}
+	if _, err := tx.ExecContext(ctx, deletion, args...); err != nil {
 		return err
 	}
 	const insert = `INSERT INTO browse_page_members(kind,id,library_id,created_at) `
@@ -190,17 +214,26 @@ func (db *Database) refreshBrowseKeys(ctx context.Context, tx *sql.Tx, kind stri
 		}
 		_, err = tx.ExecContext(ctx, insert+`SELECT 'image',ci.id,ci.library_id,ci.created_at `+` FROM catalog_images ci WHERE `+filter+` AND `+imageVisibilitySQL, args...)
 	} else {
-		const selectScene = insert + `SELECT 'scene',scene.id,scene.library_id,scene.created_at FROM scenes scene `
-		const live = ` AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)`
+		// Resolve each eligible title once. An edit can move it between
+		// kinds or remove it from both (conflict or unclassified).
+		from := " FROM scenes scene "
+		class := sceneContentTypeSQL
+		filter := "TRUE"
+		var params []any
 		if ids != nil {
-			_, err = tx.ExecContext(ctx, selectScene+`WHERE scene.id=ANY($1::varchar[]) AND `+sceneContentTypeSQL+`='scene'`+live, ids)
+			filter = "scene.id=ANY($1::varchar[])"
+			params = append(params, ids)
 		} else {
 			if _, err = tx.ExecContext(ctx, serialClassificationSQL); err != nil {
 				return err
 			}
-			copies := copyClassificationSQL("scene", "JOIN scenes owner ON owner.id=ce.scene_id", "owner.library_id")
-			_, err = tx.ExecContext(ctx, selectScene+copies+` WHERE COALESCE(scene.content_type_override,copies.kind)='scene'`+live)
+			from += copyClassificationSQL("scene", "JOIN scenes owner ON owner.id=ce.scene_id", "owner.library_id")
+			class = "COALESCE(scene.content_type_override,copies.kind)"
 		}
+		_, err = tx.ExecContext(ctx, insert+`SELECT kind,id,library_id,created_at FROM (
+            SELECT `+class+` AS kind,scene.id,scene.library_id,scene.created_at`+from+`
+            WHERE `+filter+` AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)
+            OFFSET 0) classified WHERE kind IN ('scene','film')`, params...)
 	}
 	if err != nil {
 		return err

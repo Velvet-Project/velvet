@@ -860,6 +860,13 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	if err := life.loop("problem report retention", 5*time.Minute, application.pruneProblemReports); err != nil {
 		return nil, err
 	}
+	if err := life.loop("browse page maintenance", time.Minute, func(ctx context.Context) {
+		if err := database.MaintainBrowsePages(ctx); err != nil && ctx.Err() == nil {
+			slog.Error("refresh browse pages", "error", err)
+		}
+	}); err != nil {
+		return nil, err
+	}
 	// Name match keys for rows from before they existed are filled in
 	// the background, in small transactions; matching stays correct, just
 	// slower, until it finishes, and a stopped pass resumes on the next tick.

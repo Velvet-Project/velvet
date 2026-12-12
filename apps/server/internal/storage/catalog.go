@@ -1149,7 +1149,10 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	var browseTx *sql.Tx
 	var reader browseReader = database.sql
 	simpleScenePage := false
-	if params.ContentType == "scene" {
+	kind := params.ContentType
+	// Films and scenes are mutually exclusive results of the same copy
+	// classification. Both use a single change stream and snapshot.
+	if kind == "scene" || kind == "film" {
 		var err error
 		browseTx, err = database.browseSnapshot(ctx, "scene")
 		if err != nil {
@@ -1161,9 +1164,10 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			params.ContentType = ""
 			simpleScenePage = conditions == "" && yearCondition == "" && params.Sort == "created_at"
 			if simpleScenePage {
-				countQuery = `SELECT COUNT(*) FROM browse_page_members WHERE kind='scene' AND library_id=?`
+				countQuery = `SELECT COUNT(*) FROM browse_page_members WHERE library_id=? AND kind=?`
+				countArguments = append(countArguments, kind)
 			} else {
-				appendCondition(" AND EXISTS (SELECT 1 FROM browse_page_members bm WHERE bm.kind='scene' AND bm.id=scene.id AND bm.library_id=scene.library_id)")
+				appendCondition(" AND EXISTS (SELECT 1 FROM browse_page_members bm WHERE bm.kind=? AND bm.id=scene.id AND bm.library_id=scene.library_id)", kind)
 			}
 			if yearCondition != "" {
 				appendCondition(" AND "+yearCondition, yearArgs...)
@@ -1230,7 +1234,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	filtered := keySource + `
 		AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)` + conditions
 	if simpleScenePage {
-		filtered = `browse_page_members scene WHERE scene.kind='scene' AND scene.library_id=?`
+		filtered = `browse_page_members scene WHERE scene.library_id=? AND scene.kind=?`
 	}
 	var query string
 	arguments := make([]any, 0, len(keyArguments)+len(countArguments)+len(cursorArguments)+3)

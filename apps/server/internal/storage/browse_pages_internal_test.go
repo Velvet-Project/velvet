@@ -69,3 +69,52 @@ func TestBrowseImageVisibilityTracksAlbumChanges(t *testing.T) {
 	exec(`DELETE FROM catalog_images WHERE id='pic'`)
 	check(0)
 }
+
+func TestDurableBrowsePagesShareFilmAndSceneChanges(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db, err := Open(ctx, upgradeTestConfig(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var logged int
+	if err := db.sql.QueryRowContext(ctx, `SELECT count(*) FROM pg_class WHERE oid IN
+ ('browse_page_members'::regclass,'browse_page_ready'::regclass,'browse_page_changes'::regclass)
+ AND relpersistence='p'`).Scan(&logged); err != nil || logged != 3 {
+		t.Fatalf("durable browse tables: %d, %v", logged, err)
+	}
+	if _, err = db.sql.ExecContext(ctx, `INSERT INTO scenes(id,library_id,title,created_at,updated_at,content_type_override)
+ VALUES('one',$1,'One',$2,$2,'film')`, defaultLibraryID, formatTime(time.Now().UTC())); err != nil {
+		t.Fatal(err)
+	}
+	check := func(kind string) {
+		t.Helper()
+		if err := db.MaintainBrowsePages(ctx); err != nil {
+			t.Fatal(err)
+		}
+		var actual string
+		var pending, ready int
+		if err := db.sql.QueryRowContext(ctx, `SELECT kind,(SELECT count(*) FROM browse_page_changes),
+ (SELECT count(*) FROM browse_page_ready) FROM browse_page_members WHERE id='one'`).Scan(&actual, &pending, &ready); err != nil || actual != kind || pending != 0 || ready != 2 {
+			t.Fatalf("after maintenance kind=%q pending=%d ready=%d err=%v", actual, pending, ready, err)
+		}
+		for _, filter := range []string{"film", "scene"} {
+			page, err := db.ListScenesPage(ctx, ListScenesPageParams{LibraryID: defaultLibraryID, ContentType: filter, Limit: 24})
+			var want int64
+			if filter == kind {
+				want = 1
+			}
+			if err != nil || page.Total != want || int64(len(page.Items)) != want {
+				t.Fatalf("%s page got %d want %d: %v", filter, page.Total, want, err)
+			}
+		}
+	}
+	check("film")
+	for _, kind := range []string{"scene", "film"} {
+		if _, err := db.sql.ExecContext(ctx, `UPDATE scenes SET content_type_override=$1 WHERE id='one'`, kind); err != nil {
+			t.Fatal(err)
+		}
+		check(kind)
+	}
+}

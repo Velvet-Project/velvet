@@ -207,7 +207,8 @@ const (
 	migrationCompletedLookupWindow          int64 = 20261212120000
 	migrationBrowseIndexes                  int64 = 20261212130000
 	migrationBrowsePages                    int64 = 20261212140000
-	currentSchemaVersion                          = migrationBrowsePages
+	migrationDurableBrowsePages             int64 = 20261212150000
+	currentSchemaVersion                          = migrationDurableBrowsePages
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4310,6 +4311,14 @@ var migrations = []migration{
 		{name: "renditions_portrait_idx", table: "renditions", definition: `USING btree (presentation_id) WHERE ((width > 0) AND (height > width))`},
 	}},
 	{version: migrationBrowsePages, name: "Track image and scene browse membership changes", statements: browsePageMigration()},
+	// Preserve the image index on upgrade. Scene membership now includes
+	// films, so invalidate only that shared readiness marker.
+	{version: migrationDurableBrowsePages, name: "Persist browse membership and track films alongside scenes", statements: []string{
+		"ALTER TABLE browse_page_members SET LOGGED",
+		"ALTER TABLE browse_page_changes SET LOGGED",
+		"ALTER TABLE browse_page_ready SET LOGGED",
+		"DELETE FROM browse_page_ready WHERE kind='scene'",
+	}},
 }
 
 // contentCategoryRuleMigrations names the migration that computes the stored values again for
