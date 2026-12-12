@@ -22,6 +22,7 @@ export const BEARER_PATH_PREFIXES = Object.freeze([
   '/events/',
   '/handoffs/',
   '/api/v1/playback-grants/',
+  '/api/v1/protocol-resources/',
   '/api/v1/external-playback/',
   '/api/v1/timed-action-links/',
   '/api/v1/device-download-files/',

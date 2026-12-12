@@ -208,6 +208,11 @@ export const GATEWAY_ROUTES = Object.freeze(
       admission: 'playback',
       invalidates: false,
     }),
+    // Native protocol plugins use their own device credentials and short-lived grants.
+    route('GET', '/api/v1/protocol-prefixes', { tier: 'native' }),
+    route('GET', '/api/v1/protocol-resources/{grant}', { tier: 'native' }),
+    route('HEAD', '/api/v1/protocol-resources/{grant}', { tier: 'native' }),
+
     // Offline playback grants: native downloads only (Web is streaming-only).
     route('POST', '/api/v1/offline-playback-grants', { tier: 'native' }),
     route('POST', '/api/v1/offline-playback-grants/status', { tier: 'native' }),

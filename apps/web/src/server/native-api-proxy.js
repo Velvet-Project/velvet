@@ -16,6 +16,11 @@ const DEVICE_DOWNLOAD_PATH =
   /^\/api\/v1\/device-download-files\/[A-Za-z0-9_-]{43}\/(?:master\.m3u8|[0-9a-f]{32})$/;
 const CAPABILITY_PATHS = [
   {
+    prefix: '/api/v1/protocol-resources/',
+    path: /^\/api\/v1\/protocol-resources\/[A-Za-z0-9_-]{43}$/,
+    message: 'Resource link unavailable.',
+  },
+  {
     prefix: '/api/v1/playback-grants/',
     path: PLAYBACK_GRANT_PATH,
     message: 'Playback link unavailable.',

@@ -45,50 +45,55 @@ describe('native API on the Velvet origin', () => {
     }
     expect(fellThrough).toBe(false);
   });
-  it('streams only exact playback capability GET/HEAD routes without cookies or account credentials', async () => {
-    const observed = [];
-    const upstream = await listen((req, res) => {
-      observed.push({ url: req.url, method: req.method, headers: req.headers });
-      res.writeHead(206, { 'Content-Range': 'bytes 2-5/10', 'Cache-Control': 'private, no-store' });
-      res.end(req.method === 'HEAD' ? undefined : '2345');
-    });
-    const app = express();
-    app.use(createNativeApiProxy({ origin: upstream }));
-    app.use((_req, res) => res.status(401).end('web login'));
-    const origin = await listen(app);
-    const token = 'A'.repeat(43);
-    for (const method of ['GET', 'HEAD']) {
-      const response = await fetch(`${origin}/api/v1/playback-grants/${token}/media.mp4`, {
-        method,
-        headers: {
-          Range: 'bytes=2-5',
-          Cookie: 'private=session',
-          Authorization: 'Bearer private-account',
-        },
+  it.each(['playback-grants', 'protocol-resources'])(
+    'streams only exact %s GET/HEAD routes without cookies or account credentials',
+    async (kind) => {
+      const observed = [];
+      const upstream = await listen((req, res) => {
+        observed.push({ url: req.url, method: req.method, headers: req.headers });
+        res.writeHead(206, {
+          'Content-Range': 'bytes 2-5/10',
+          'Cache-Control': 'private, no-store',
+        });
+        res.end(req.method === 'HEAD' ? undefined : '2345');
       });
-      expect(response.status).toBe(206);
-      expect(response.headers.get('content-range')).toBe('bytes 2-5/10');
-      expect(await response.text()).toBe(method === 'HEAD' ? '' : '2345');
+      const app = express();
+      app.use(createNativeApiProxy({ origin: upstream }));
+      app.use((_req, res) => res.status(401).end('web login'));
+      const origin = await listen(app);
+      const token = 'A'.repeat(43);
+      const resource = `${origin}/api/v1/${kind}/${token}${kind === 'playback-grants' ? '/media.mp4' : ''}`;
+      for (const method of ['GET', 'HEAD']) {
+        const response = await fetch(resource, {
+          method,
+          headers: {
+            Range: 'bytes=2-5',
+            Cookie: 'private=session',
+            Authorization: 'Bearer private-account',
+          },
+        });
+        expect(response.status).toBe(206);
+        expect(response.headers.get('content-range')).toBe('bytes 2-5/10');
+        expect(await response.text()).toBe(method === 'HEAD' ? '' : '2345');
+      }
+      expect(observed).toHaveLength(2);
+      for (const request of observed) {
+        expect(request.headers.range).toBe('bytes=2-5');
+        expect(request.headers.cookie).toBeUndefined();
+        expect(request.headers.authorization).toBeUndefined();
+      }
+      for (const path of [
+        `/api/v1/protocol-resources/${token}/extra`,
+        `/api/v1/playback-grants/${token}/../libraries`,
+        `/api/v1/playback-grants/${token}/secrets`,
+        `/api/v1/playback-grants/short/media.mp4`,
+      ]) {
+        expect((await fetch(`${origin}${path}`)).status).not.toBe(206);
+      }
+      expect((await fetch(resource, { method: 'POST' })).status).not.toBe(206);
+      expect(observed).toHaveLength(2);
     }
-    expect(observed).toHaveLength(2);
-    for (const request of observed) {
-      expect(request.headers.range).toBe('bytes=2-5');
-      expect(request.headers.cookie).toBeUndefined();
-      expect(request.headers.authorization).toBeUndefined();
-    }
-    for (const path of [
-      `/api/v1/playback-grants/${token}/../libraries`,
-      `/api/v1/playback-grants/${token}/secrets`,
-      `/api/v1/playback-grants/short/media.mp4`,
-    ]) {
-      expect((await fetch(`${origin}${path}`)).status).not.toBe(206);
-    }
-    expect(
-      (await fetch(`${origin}/api/v1/playback-grants/${token}/media.mp4`, { method: 'POST' }))
-        .status
-    ).not.toBe(206);
-    expect(observed).toHaveLength(2);
-  });
+  );
   it('streams device-link GET/HEAD without credentials and refuses other link requests', async () => {
     const observed = [];
     const upstream = await listen((req, res) => {

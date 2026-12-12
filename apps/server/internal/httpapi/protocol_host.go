@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -286,8 +287,9 @@ func (handler *Handler) serveProtocol(response http.ResponseWriter, request *htt
 		writeProtocolEmpty(response, http.StatusRequestEntityTooLarge)
 		return
 	}
-	input := protocolRequest{Method: request.Method, Path: path, RawQuery: request.URL.RawQuery,
-		Query: request.URL.Query(), Headers: protocolRequestHeaders(request, declaration),
+	query := protocolRequestQuery(request, declaration.Credentials)
+	input := protocolRequest{Method: request.Method, Path: path, RawQuery: query.Encode(),
+		Query: query, Headers: protocolRequestHeaders(request, declaration),
 		Authentication: authentication, Public: public, PublicOrigin: handler.externalPlayback.origin, Prefix: prefix}
 	if len(body) > 0 {
 		if utf8.Valid(body) {
@@ -462,11 +464,35 @@ func schemeParameters(value string) map[string]string {
 	return parameters
 }
 
+// Core consumes credentials. Both query representations sent to a module
+// must omit them, including repeated values and differently cased names.
+func protocolRequestQuery(request *http.Request, credentials extensions.ProtocolCredentials) url.Values {
+	query := request.URL.Query()
+	for key := range query {
+		if protocolCredentialField(key, credentials.QueryParams) {
+			query.Del(key)
+		}
+	}
+	return query
+}
+
+func protocolCredentialField(key string, fields []string) bool {
+	for _, name := range fields {
+		if strings.EqualFold(key, name) {
+			return true
+		}
+	}
+	return false
+}
+
 // protocolRequestHeaders passes only the declared request headers, by their
 // lower-case names.
 func protocolRequestHeaders(request *http.Request, declaration extensions.ProtocolDeclaration) map[string]string {
 	headers := map[string]string{}
-	for _, name := range append(append([]string{}, declaration.RequestHeaders...), declaration.Credentials.AuthorizationHeaders...) {
+	for _, name := range declaration.RequestHeaders {
+		if protocolCredentialField(name, declaration.Credentials.Headers) || protocolCredentialField(name, declaration.Credentials.AuthorizationHeaders) {
+			continue
+		}
 		if value := request.Header.Get(name); value != "" {
 			headers[strings.ToLower(name)] = value
 		}
