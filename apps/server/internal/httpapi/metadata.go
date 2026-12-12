@@ -37,6 +37,7 @@ type createMetadataProviderRequest struct {
 }
 
 type metadataProviderSetupRequest struct {
+	EditProviderID      string `json:"editProviderId"`
 	Provider            string `json:"provider"`
 	PluginID            string `json:"pluginId"`
 	APIKey              string `json:"apiKey"`
@@ -379,7 +380,7 @@ func (handler *Handler) setupMetadataProvider(response http.ResponseWriter, requ
 }
 
 func toProviderSetupRequest(body metadataProviderSetupRequest) metadataservice.ProviderSetupRequest {
-	return metadataservice.ProviderSetupRequest{Preset: metadataservice.ProviderPreset(body.Provider), PluginID: legacyAwareID(body.PluginID),
+	return metadataservice.ProviderSetupRequest{EditProviderID: body.EditProviderID, Preset: metadataservice.ProviderPreset(body.Provider), PluginID: legacyAwareID(body.PluginID),
 		APIKey:   body.APIKey,
 		Endpoint: body.Endpoint, AcceptTerms: body.AcceptTerms, IncludeImages: body.IncludeImages,
 		IncludeFingerprints: body.IncludeFingerprints, SearchExisting: body.SearchExisting,

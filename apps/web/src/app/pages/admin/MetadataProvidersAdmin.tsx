@@ -65,6 +65,9 @@ const presetPlugin = (key: MetadataProviderPreset) =>
     ? undefined
     : `app.velvetproject.metadata.${key.replace('_', '-')}`;
 
+const localTMDB = (provider: MetadataProvider) =>
+  provider.key.startsWith('plugin-') && provider.pluginId === presetPlugin('tmdb');
+
 const PROVIDER_NAMES: Record<MetadataProviderPreset, string> = {
   stashdb: 'StashDB',
   theporndb: 'ThePornDB',
@@ -520,7 +523,7 @@ const ProviderConnectionActions: React.FC<{
   onEdit: () => void;
 }> = ({ provider, libraryName, disabled, onEdit }) => {
   const test = useAdminMutation(testSavedMetadataProviderMutation);
-  const preset = provider.key as MetadataProviderPreset;
+  const preset = localTMDB(provider) ? 'tmdb' : (provider.key as MetadataProviderPreset);
   const publicPull = keylessPreset(preset);
   const providerName = provider.name;
   return (
@@ -774,7 +777,7 @@ const EditProviderDialog: React.FC<EditProviderDialogProps> = ({
   sharedAcrossLibraries,
   onClose,
 }) => {
-  const preset = provider.key as MetadataProviderPreset;
+  const preset = localTMDB(provider) ? 'tmdb' : (provider.key as MetadataProviderPreset);
   const [apiKey, setAPIKey] = useState('');
   const [endpoint, setEndpoint] = useState(provider.endpoint || PROVIDER_SETUP[preset].endpoint);
   const [isAPIKeyVisible, setIsAPIKeyVisible] = useState(false);
@@ -786,6 +789,7 @@ const EditProviderDialog: React.FC<EditProviderDialogProps> = ({
   const publicPull = keylessPreset(preset);
   const input: MetadataProviderSetupInput = {
     provider: preset,
+    ...(localTMDB(provider) ? { editProviderId: provider.id } : {}),
     apiKey: publicPull ? 'public' : apiKey.trim(),
     endpoint: endpoint.trim(),
     acceptTerms: preset === 'tmdb',
@@ -803,6 +807,7 @@ const EditProviderDialog: React.FC<EditProviderDialogProps> = ({
   // first, as connecting does; ask too while a library's bindings are unknown. A plain credential
   // edit of bindings that are already on asks nothing.
   const savingEnablesDiscovery =
+    !localTMDB(provider) &&
     PROVIDER_SETUP[preset].sceneDiscovery &&
     (setupBindings === null ||
       setupBindings.some((binding) => !binding.enabled || !binding.outboundEnabled));
@@ -1230,7 +1235,7 @@ const MetadataProvidersAdmin: React.FC = () => {
                       name={provider.name}
                       disabled={providerQueries.some((query) => query.isPending || query.isError)}
                     />
-                    {provider.key in PROVIDER_SETUP ? (
+                    {provider.key in PROVIDER_SETUP || localTMDB(provider) ? (
                       <ProviderConnectionActions
                         key={`${provider.updatedAt}:${provider.endpoint}:${provider.plugin?.state}`}
                         provider={provider}
@@ -1447,7 +1452,7 @@ const MetadataProvidersAdmin: React.FC = () => {
               : null
           }
           hostControlsDisabled={providerQueries.some((query) => query.isPending || query.isError)}
-          sharedAcrossLibraries={multipleLibraries}
+          sharedAcrossLibraries={multipleLibraries && !localTMDB(editingProvider)}
           onClose={() => setEditingProvider(null)}
         />
       ) : null}

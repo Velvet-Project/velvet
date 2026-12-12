@@ -41,7 +41,8 @@ var (
 )
 
 type ProviderSetupRequest struct {
-	Preset ProviderPreset
+	EditProviderID string
+	Preset         ProviderPreset
 	// PluginID names the plugin of a ProviderPresetPlugin connection.
 	PluginID            string
 	APIKey              string
@@ -94,6 +95,9 @@ func (service *ProviderSetupService) PluginStatus(ctx context.Context,
 }
 
 func (service *ProviderSetupService) TestCredential(ctx context.Context, request ProviderSetupRequest) error {
+	if request.EditProviderID != "" && (request.Preset != ProviderPresetTMDB || request.SearchExisting) {
+		return ErrProviderSetupInvalid
+	}
 	if request.Preset == ProviderPresetPlugin {
 		_, err := service.pluginConnectionFor(ctx, request)
 		return err
@@ -179,6 +183,9 @@ func (service *ProviderSetupService) TestCredential(ctx context.Context, request
 func (service *ProviderSetupService) Create(ctx context.Context, libraryID string,
 	request ProviderSetupRequest, actor string) (storage.MetadataProvider, error) {
 	if strings.TrimSpace(libraryID) == "" || strings.TrimSpace(actor) == "" || service.repository == nil {
+		return storage.MetadataProvider{}, ErrProviderSetupInvalid
+	}
+	if request.EditProviderID != "" && (request.Preset != ProviderPresetTMDB || request.SearchExisting) {
 		return storage.MetadataProvider{}, ErrProviderSetupInvalid
 	}
 	if request.Preset == ProviderPresetPlugin {
@@ -294,7 +301,7 @@ func (service *ProviderSetupService) Create(ctx context.Context, libraryID strin
 		}
 	}
 	return service.repository.UpsertMetadataProviderConnection(ctx, storage.CreateMetadataProviderParams{
-		LibraryID: libraryID, Key: string(definition.preset), Name: definition.name, Version: version,
+		EditProviderID: request.EditProviderID, LibraryID: libraryID, Key: string(definition.preset), Name: definition.name, Version: version,
 		Adapter: adapter, PluginID: pluginID, ContentProfile: profile, Endpoint: definition.endpoint, AllowedFields: fields,
 		ImageHosts: imageHosts, HostApprovals: approvedHosts, Timeout: providerTimeout, MaxRetries: 0, MaxResultBytes: maxResultBytes,
 		RequestBudget: requestBudget, RefreshIntervalHours: refreshHours, TermsAcceptedAt: terms,

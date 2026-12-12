@@ -189,3 +189,48 @@ func TestDeleteExtensionDataRemovesOnlyThatPluginsProviderCredentials(t *testing
 		t.Fatalf("another plugin's credential = %q, %v", ciphertext, err)
 	}
 }
+
+func TestEditLibraryTMDBConnection(t *testing.T) {
+	t.Parallel()
+	db := openReconciliationDatabase(t)
+	ctx := context.Background()
+	lib, err := db.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Local"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := db.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Other"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	p := storage.CreateMetadataProviderParams{LibraryID: lib.ID, Key: "plugin-tmdb", Name: "TMDB Metadata", Version: "1", Adapter: storage.MetadataProviderAdapterPlugin, PluginID: storage.MetadataTMDBPluginID, ContentProfile: storage.MetadataContentProfileGeneral, Endpoint: "https://api.themoviedb.org/3", AllowedFields: []string{"name", "external_alias", "poster_path"}, RequestBudget: 4, TermsAcceptedAt: &now}
+	saved, err := db.CreateMetadataProviderWithCredential(ctx, p, "old", "old-key", "admin", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Key = "tmdb"
+	p.EditProviderID = saved.ID
+	seal := func(string, string) (string, string, error) { return "new", "new-key", nil }
+	p.LibraryID = other.ID
+	if _, err := db.UpsertMetadataProviderConnection(ctx, p, seal, "admin"); err == nil {
+		t.Fatal("accepted cross-library edit")
+	}
+	p.LibraryID = lib.ID
+	edited, err := db.UpsertMetadataProviderConnection(ctx, p, seal, "admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if edited.ID != saved.ID || edited.Key != saved.Key || edited.OutboundEnabled || edited.Name != saved.Name {
+		t.Fatal("changed identity or enabled outbound requests")
+	}
+	_, cipher, _, err := db.GetMetadataProviderCredential(ctx, saved.SecretReference)
+	if err != nil || cipher != "new-key" {
+		t.Fatal("credential was not replaced")
+	}
+	for id, want := range map[string]int{lib.ID: 1, other.ID: 0} {
+		rows, err := db.ListMetadataProviders(ctx, id)
+		if err != nil || len(rows) != want {
+			t.Fatal("unexpected provider created")
+		}
+	}
+}

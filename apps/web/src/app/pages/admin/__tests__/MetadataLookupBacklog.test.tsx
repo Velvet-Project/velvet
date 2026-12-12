@@ -96,7 +96,7 @@ it('shows each provider’s backlog, its hold and the metadata lookups pause', a
       </QueryClientProvider>
     </I18nProvider>
   );
-  const timestamp = await screen.findByRole('row', { name: /Timestamp Trade/ });
+  const timestamp = (await screen.findByText('Timestamp Trade')).closest('li')!;
   expect(within(timestamp).getByText('Rate limited (429)')).toBeVisible();
   expect(within(timestamp).getByText('158,164 of 158,720')).toBeVisible();
   expect(within(timestamp).getByText('23 / 7,824')).toBeVisible();
@@ -104,15 +104,20 @@ it('shows each provider’s backlog, its hold and the metadata lookups pause', a
     within(timestamp).getByText('The service limited requests, so Velvet waits a minute.')
   ).toBeVisible();
   expect(within(timestamp).getByText('12 lookups wait for it to end')).toBeVisible();
-  const stash = screen.getByRole('row', { name: /StashDB/ });
+  const stash = screen.getByText('StashDB').closest('li')!;
   expect(within(stash).getByText('Successful')).toBeVisible();
-  expect(within(stash).getByText('invalid_result')).toBeVisible();
-  expect(within(stash).getByText(/Ended/)).toBeVisible();
   expect(screen.getByRole('status')).toHaveTextContent('Metadata lookups are paused.');
   expect(requested).toEqual(['/api/v1/libraries/library-1/metadata/provider-backlog']);
-  expect(within(timestamp).getByText('0.96 / hour')).toBeVisible();
   fireEvent.click(within(timestamp).getByRole('button', { name: /Lookup history/ }));
+  expect(within(timestamp).getByText('0.96 / hour')).toBeVisible();
   expect(await screen.findByText('Median lookup time: 2,000 ms (1 timed)')).toBeVisible();
   expect(screen.getByText('Recent events: 6 · Rate limits: 1')).toBeVisible();
   expect(requested.at(-1)).toBe('/api/v1/libraries/library-1/metadata/providers/tt/events');
+  fireEvent.click(within(stash).getByRole('button', { name: /Lookup history/ }));
+  expect(within(timestamp).getByRole('button', { name: /Lookup history/ })).toHaveAttribute(
+    'aria-expanded',
+    'false'
+  );
+  expect(within(stash).getByText('invalid_result')).toBeVisible();
+  expect(within(stash).getByText(/Ended/)).toBeVisible();
 });

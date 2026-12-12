@@ -78,7 +78,7 @@ msgstr "· B:"
 msgid "”? This action cannot be undone."
 msgstr "”? mIwvam Dachenqa'moHlaHbe'."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:740
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:743
 #: src/components/problemReports/ProblemReportDialog.tsx:312
 msgid "(optional)"
 msgstr "(bIneHchugh)"
@@ -347,7 +347,7 @@ msgstr "{1} 'oS {0}. naDev pongvetlh ghaj 'op much yaHmey."
 #. placeholder {0}: selectedIndex + 1
 #. placeholder {1}: formatCount(item.targets)
 #. placeholder {1}: images.length
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:217
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:194
 #: src/components/CatalogImageGrid.tsx:322
 msgid "{0} of {1}"
 msgstr "{1}vo' {0}"
@@ -549,7 +549,7 @@ msgstr "qaStaHvIS 24 rep vorgh, QapHa' {failedCount} Qu'mey"
 msgid "{filmTotal, plural, one {# film} other {# films}}"
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:155
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:158
 msgid "{held, plural, one {{name} holds # scene cover until its plugin is ready.} other {{name} holds # scene covers until its plugin is ready.}}"
 msgstr "{held, plural, one {De' chelmeH mIwDaj ghuHpa', # HaSta 'ay' 'oSmeH mIllogh poltaH {name}.} other {De' chelmeH mIwDaj ghuHpa', # HaSta 'ay'mey 'oSmeH mIlloghmey poltaH {name}.}}"
 
@@ -694,7 +694,7 @@ msgstr "{provider} ID vIHmoHmeH chup"
 msgid "{provider} person"
 msgstr "{provider} ghot"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:458
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:461
 msgid "{providerName} can search your existing scenes for matches now, or leave it to future scans."
 msgstr "DaH HaSta 'ay'meylIj nejlaH {providerName}. De' rap SammeH nej. nejmeH Qu' DataghmoHbe'chugh, De'ghom nejqa'DI' pat, De' rap nej Hal."
 
@@ -730,7 +730,7 @@ msgstr "pegh chaw'mey lajbe' {providerName}. loH → De' Delbogh De' Halmey DaqD
 msgid "{providerName} returned data Velvet could not use. Try refreshing later."
 msgstr "{providerName}vo' De' Suqta' Velvet, 'ach De'vetlh lo'laHbe'. latlh poH De' chu' yISuqqa'."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:454
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:457
 msgid "{providerName} searches films only. Search unmatched films now or wait for future scans."
 msgstr ""
 
@@ -743,7 +743,7 @@ msgstr "{queued, plural, one {nID vorghDaq # Qu' tetlhDaq chellu'ta'.} other {nI
 msgid "{queued} queued"
 msgstr "{queued} Qu'mey tetlhDaq chellu'ta'"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:226
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:202
 msgid "{rate} / hour"
 msgstr ""
 
@@ -755,19 +755,19 @@ msgstr "tlhobmeH QInmey mI' vuSmo' De' Hal, nIDqa'meH loS {rateLimitedCount} nej
 msgid "{ready} already ready."
 msgstr "{ready} ghuHta'."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:182
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:185
 msgid "{role} · approved"
 msgstr "{role} · lajlu'ta'"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:184
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:187
 msgid "{role} · approved by {approver}"
 msgstr "{role} · lajta' {approver}"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:181
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:184
 msgid "{role} · not approved"
 msgstr "{role} · lajlu'be'"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:180
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:183
 msgid "{role} · partially approved"
 msgstr "{role} · 'op lajlu'ta'"
 
@@ -1260,7 +1260,7 @@ msgstr "ghom yIchel"
 msgid "Add performer"
 msgstr "DawI' yIchel"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1270
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1275
 msgid "Add provider"
 msgstr "De' Hal yIchel"
 
@@ -1623,12 +1623,12 @@ msgstr "Hoch"
 msgid "Any length"
 msgstr "Hoch poH nI'"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:625
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:628
 #: src/app/pages/admin/PluginConnectionSetup.tsx:259
 msgid "API key"
 msgstr "API chaw' ngoq"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:625
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:628
 msgid "API Key or API Read Access Token"
 msgstr "API Key pagh API Read Access Token"
 
@@ -1675,17 +1675,17 @@ msgstr "Qu' yIta'"
 msgid "Applying…"
 msgstr "Qu' ta'taH…"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:270
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:273
 #: src/components/DevicePairingPanel.tsx:187
 msgid "Approve"
 msgstr "yIlaj"
 
 #. placeholder {0}: grant.host
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:192
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:195
 msgid "Approve {0}"
 msgstr "{0} yIlaj"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:196
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:199
 msgid "Approve {host} for {libraryName}"
 msgstr "{libraryName}vaD {host} naw' chaw' yInob"
 
@@ -2388,7 +2388,7 @@ msgstr "SImtaH…"
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:751
 #: src/app/pages/admin/LocationTypeReview.tsx:154
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:129
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:493
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:496
 #: src/app/pages/admin/PluginsAdmin.tsx:863
 #: src/app/pages/admin/PluginsAdmin.tsx:901
 #: src/app/pages/CanonicalScenes.tsx:529
@@ -2580,8 +2580,8 @@ msgstr ""
 msgid "Check GPU access, driver health, and the Media devices status below."
 msgstr "GPU lo'laH pat 'e' yI'ol. GPU SeHwI' nIqHom Dotlh bIngDaq HaSta janmey Dotlh je tInuD."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:970
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1397
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:975
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1402
 #: src/app/pages/admin/PluginConnectionSetup.tsx:320
 msgid "Check plugin"
 msgstr "De' chelmeH mIw yInuD"
@@ -2750,7 +2750,7 @@ msgstr "Doch Dapol DaneHchugh, polmeH Degh yIwIv. naDev Dochmeyvetlh Dalegh."
 msgid "Client"
 msgstr "HevwI'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:490
+#: src/app/pages/admin/PluginsAdmin.tsx:485
 msgid "Client app"
 msgstr ""
 
@@ -2829,7 +2829,7 @@ msgstr "HaSta muchwI' mach yISoQmoH"
 msgid "Close plugin setup"
 msgstr "De' chelmeH mIw chermeH Qorwagh yISoQmoH"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:834
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:839
 msgid "Close provider editor"
 msgstr "Hal choHmeH Qorwagh yISoQmoH"
 
@@ -3021,7 +3021,7 @@ msgstr "De' rapbe'bogh"
 msgid "Connect a plugin"
 msgstr "Connect a plugin"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1131
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1136
 msgid "Connect a service once. Velvet uses it for every library."
 msgstr "toy'meH pat wa'logh yIrar. Hoch De' polmeH pa'vaD patvam lo' Velvet."
 
@@ -3057,7 +3057,7 @@ msgstr "janmey rar"
 msgid "Connected Jellyfin/Emby clients"
 msgstr "Jellyfin/Emby HevwI'pu' rarlu'bogh"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1158
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1163
 msgid "Connected services"
 msgstr "toy'meH patmey rarlu'bogh"
 
@@ -3075,7 +3075,7 @@ msgstr "rar'eghmoHtaH…"
 msgid "Connecting…"
 msgstr "rar'eghmoHtaH…"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:509
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:512
 msgid "Connection details"
 msgstr "rarwI' DelmeH De'"
 
@@ -3083,11 +3083,11 @@ msgstr "rarwI' DelmeH De'"
 msgid "Connection key"
 msgstr "Connection key"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:577
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:580
 msgid "Connection test failed. Check the settings in Edit."
 msgstr "QapHa' rarwI' 'olmeH Qu'. choHmeH 'ay'Daq DuHmey tInuD."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:571
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:574
 msgid "Connection works"
 msgstr "Qap rarwI'"
 
@@ -3309,7 +3309,7 @@ msgstr "HaSta muchwI'mey lI'laHbe' — yIchu'qa'"
 msgid "Couldn’t make a pairing code — try again"
 msgstr "ngoq rarmeH chenmoHlaHbe' — yInIDqa'"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:93
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:96
 #: src/platform/admin/metadataRefreshReasons.ts:39
 msgid "Couldn't reach {providerName}. Check the endpoint and the server's network, then try again."
 msgstr "{providerName} SIchlaHbe' pat. Hal Quv turwI' rarbogh pat je tInuD, vaj yInIDqa'."
@@ -3467,8 +3467,8 @@ msgstr "chenmoHtaH…"
 msgid "Credential handles"
 msgstr "pegh chaw' ngu'meH ngoqmey"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:984
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1414
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:989
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1419
 msgid "Credentials accepted"
 msgstr "pegh chaw'mey lajlu'ta'"
 
@@ -3880,7 +3880,7 @@ msgstr "{sourceName} yIchu'Ha'"
 msgid "Disable analysis"
 msgstr "De' nuDmeH Qu' yIchu'Ha'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:526
+#: src/app/pages/admin/PluginsAdmin.tsx:521
 #: src/app/pages/admin/PluginsAdmin.tsx:570
 msgid "Disable plugin"
 msgstr "De' chelmeH mIw yIchu'Ha'"
@@ -4038,8 +4038,8 @@ msgstr "De' malja'meH navDaq Hal mIlloghmey Suqlu'ta'bogh pollaHbe' pat."
 msgid "Downloads"
 msgstr "De' SuqmeH DuHmey"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:933
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1360
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:938
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1365
 msgid "Downloads provider profile images into Velvet. Existing manually selected portraits are preserved."
 msgstr "VelvetDaq De' Hal qab mIlloghmey Suq pat. lo'wI' wIvta'bogh qab mIlloghmey poltaH pat."
 
@@ -4055,7 +4055,7 @@ msgstr "Dat DaleghmeH mIllogh yIvIHmoH."
 msgid "Driver"
 msgstr "jan SeHwI'"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:180
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:193
 msgid "Due now"
 msgstr "DaH Qu' taghnISlu'"
 
@@ -4106,7 +4106,7 @@ msgstr "janvamDaq HaSta choHbe'lu'taHvIS muchmeH Qu' lujpu'"
 msgid "Easter eggs"
 msgstr "Dochmey Quj So'lu'bogh"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:567
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:570
 #: src/app/pages/CanonicalEntityDetail.tsx:517
 #: src/app/pages/CanonicalEntityDetail.tsx:910
 #: src/app/pages/CanonicalSceneDetail.tsx:1412
@@ -4119,12 +4119,12 @@ msgid "Edit"
 msgstr "yIchoH"
 
 #. placeholder {0}: provider.name
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:829
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1012
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:834
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1017
 msgid "Edit {0}"
 msgstr "{0} yIchoH"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1014
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1019
 msgid "Edit {providerName} in {libraryName}"
 msgstr "{libraryName}Daq {providerName} yIchoH"
 
@@ -4172,7 +4172,7 @@ msgstr ""
 msgid "Effective preview"
 msgstr "DuHmey lo'lu'bogh ghantoH mach"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:661
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:664
 msgid "Either one works. Find both in <0>{settingsLinkText}</0>."
 msgstr "Hoch lo'lu'laH. <0>{settingsLinkText}</0>Daq cha' Dochvam tISam."
 
@@ -4196,7 +4196,7 @@ msgstr "StashDaq polta'lu'bogh cha'meH mIlloghmey Qay'be' Velvet. De' Qay'pu'DI'
 msgid "Enable"
 msgstr "yIchu'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:519
+#: src/app/pages/admin/PluginsAdmin.tsx:514
 msgid "Enable {pluginName}"
 msgstr "{pluginName} yIchu'"
 
@@ -4213,11 +4213,11 @@ msgstr "De' nuDmeH Qu' yIchu'"
 msgid "Enable playful hidden UI surprises."
 msgstr "Dochmey Quj So'lu'bogh tIchu'."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:527
+#: src/app/pages/admin/PluginsAdmin.tsx:522
 msgid "Enable plugin"
 msgstr "De' chelmeH mIw yIchu'"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:163
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:166
 msgid "Enable the plugin. Turning {name} off also releases them."
 msgstr "De' chelmeH mIw yIchu'. {name} Dachu'Ha'chugh, mIlloghmey lI'lu' je."
 
@@ -4253,12 +4253,12 @@ msgstr "<0>{0}</0> qaSDI', rIn"
 msgid "ended or not this person's"
 msgstr "rInta' pagh lo'wI'vam mIw 'oHbe'"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:738
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:741
 #: src/app/pages/admin/PluginConnectionSetup.tsx:245
 msgid "Endpoint"
 msgstr "rarmeH Quv"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:178
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:181
 msgid "Endpoint · receives the API key"
 msgstr "rarmeH Quv · naDev ngeHlu' API Key"
 
@@ -4270,8 +4270,8 @@ msgstr "English (UK)"
 msgid "English (US)"
 msgstr "English (US)"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:931
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1358
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:936
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1363
 msgid "Enrich performer profiles and import provider images"
 msgstr "DawI' De' yIchel 'ej De' Hal mIlloghmey tIQay'"
 
@@ -4613,7 +4613,7 @@ msgstr "DawI'pu'"
 msgid "Female"
 msgstr "be'"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:187
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:197
 msgid "Fetched (24 h / 7 d)"
 msgstr "Suqlu'ta' (24 rep / 7 jaj)"
 
@@ -5230,7 +5230,7 @@ msgstr "GPU/CPU Qu'mey mevmoHlu'ta'"
 msgid "GPUs the server no longer finds"
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:165
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:168
 msgid "Grant the plugin http.fetch, or update or replace it. Turning {name} off also releases them."
 msgstr "De' chelmeH mIwvaD http.fetch chaw' yInob, pagh Segh chu' yIjom, pagh mIw yIqa'moH. {name} Dachu'Ha'chugh, mIlloghmey lI'lu' je."
 
@@ -5373,11 +5373,11 @@ msgid "Hide {0}"
 msgstr "{0} yISo'"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:467
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:620
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:623
 msgid "Hide API key"
 msgstr "API chaw'meH ngoq yISo'"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:617
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:620
 msgid "Hide API Key or API Read Access Token"
 msgstr "API Key pagh API Read Access Token yISo'"
 
@@ -5421,7 +5421,7 @@ msgstr "Highest position"
 msgid "Hip"
 msgstr "yIlyu' juvmeH mI'"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:213
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:210
 #: src/app/pages/Favorites.tsx:81
 msgid "History"
 msgstr "bejmeH qun"
@@ -5430,7 +5430,7 @@ msgstr "bejmeH qun"
 msgid "HLS Auto"
 msgstr "HLS wIvbogh pat"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:190
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:242
 msgid "Hold"
 msgstr "loSmeH poH"
 
@@ -5448,7 +5448,7 @@ msgstr "poS nIH Daq"
 msgid "Host brokers"
 msgstr "turwI' jo 'oSwI' mIwmey"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:250
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:253
 msgid "Hosts the plugin may reach"
 msgstr "janmey SIchlaHbogh De' chelmeH mIw"
 
@@ -5498,7 +5498,7 @@ msgstr ""
 msgid "I confirm the appropriate {termsProvider} usage tier is configured and attribution and cache requirements will be followed."
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1377
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1382
 msgid "I confirm the appropriate TMDB usage tier is configured and attribution and cache requirements will be followed."
 msgstr "TMDB lo'meH patlh lugh vIwIvta', 'ej Hal ngu'meH chut De' ru' polmeH chut je vIpab 'e' vI'ol."
 
@@ -5576,7 +5576,7 @@ msgstr "mIlloghmey"
 msgid "Images"
 msgstr "mIlloghmey"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:179
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:182
 msgid "Images · never receives the API key"
 msgstr "mIlloghmey · naDev API Key ngeHlu'be'"
 
@@ -5621,8 +5621,8 @@ msgstr "De' Qay'meH Qu' Qapla' Qagh ghap leghlu'laHbe'"
 msgid "Import result unavailable. This job did not record a recognized metadata outcome. Check the entity and Activity before retrying."
 msgstr "De' Qay'meH Qu' Qapla' Qagh ghap leghlu'laHbe'. De' Delbogh De' choH ngu'lu'bogh ghItlhbe' Qu'vam. bInIDqa'pa', Dol Qu'mey je tInuD."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:901
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1328
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:906
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1333
 msgid "Import scene covers"
 msgstr "HaSta 'ay'mey 'oSmeH mIlloghmey tIQay'"
 
@@ -6051,7 +6051,7 @@ msgstr "{0} qaSDI', SImta' Velvet."
 msgid "Last checked {0} · Next check {1}"
 msgstr "{0} nejta' · {1} nejqa'"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:189
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:231
 msgid "Last error"
 msgstr "Qagh Qav"
 
@@ -6080,7 +6080,7 @@ msgstr ""
 msgid "Last stall"
 msgstr "Qagh Qav"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:188
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:227
 msgid "Last success"
 msgstr "Qapla' Qav"
 
@@ -6119,7 +6119,7 @@ msgstr "chu'qu'bogh HaSta ta mung"
 msgid "Latest worker sample, not this job’s resource usage."
 msgstr "Qu' ta'bogh pat juvlu'pu'DI', De'vam ghItlhlu'. Qu'vam jo lo' juvbe' De'vam."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:479
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:482
 msgid "Leave it to future scans"
 msgstr "pat De'ghommey nejqa' 'e' yIloS"
 
@@ -6191,7 +6191,7 @@ msgstr "De' polmeH pa' nejmeH Qu'"
 msgid "Library sources could not be loaded."
 msgstr "De' polmeH pa' Halmey SuqlaHbe' pat."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1193
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1198
 msgid "Library: {libraryName}"
 msgstr "De' polmeH pa': {libraryName}"
 
@@ -6518,7 +6518,7 @@ msgstr "Qagh ta SuqtaH…"
 msgid "Loading reviews from {0}…"
 msgstr "{0}vo' nuDmeH Qu'mey SuqtaH…"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:944
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:949
 msgid "Loading saved API key…"
 msgstr "API chaw' ngoq polta'bogh pat SuqtaH…"
 
@@ -6595,7 +6595,7 @@ msgstr "De' SuqtaH…"
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:172
 #: src/app/pages/admin/JobOperationsAdmin.tsx:333
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:167
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:244
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:245
 #: src/app/pages/admin/PerformerReviewQueue.tsx:494
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:147
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:319
@@ -6725,12 +6725,12 @@ msgid "Lookup backlog"
 msgstr "nejmeH Qu'mey loStaHbogh"
 
 #. placeholder {0}: library.name
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:175
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:174
 msgid "Lookup backlog for {0}"
 msgstr "{0} nejmeH Qu'mey loStaHbogh"
 
 #. placeholder {0}: item.name
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:211
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:207
 msgid "Lookup history for {0}"
 msgstr ""
 
@@ -7127,8 +7127,8 @@ msgid "Metadata provider unavailable"
 msgstr "De' Delbogh De' Hal lo'laHbe' pat"
 
 #: src/app/pages/Admin.tsx:54
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1128
-#: src/app/pages/admin/PluginsAdmin.tsx:498
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1133
+#: src/app/pages/admin/PluginsAdmin.tsx:493
 #: src/components/EntityMetadataRefresh.tsx:1291
 msgid "Metadata providers"
 msgstr "De' Delbogh De' Halmey"
@@ -7436,22 +7436,22 @@ msgid "Needs attention"
 msgstr "yInuD"
 
 #. placeholder {0}: need.pluginId
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:136
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:139
 msgid "Needs plugin {0}, which ships with Velvet: install it from Plugins."
 msgstr "{0} De' chelmeH mIw poQlu'. VelvetDaq ngaSlu'. De' chelmeH mIwmey DaqDaq yIjom."
 
 #. placeholder {0}: need.pluginId
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:139
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:142
 msgid "Needs plugin {0}: enable it in Plugins."
 msgstr "{0} De' chelmeH mIw poQlu'. De' chelmeH mIwmey DaqDaq yIchu'."
 
 #. placeholder {0}: need.pluginId
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:137
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:140
 msgid "Needs plugin {0}: install it from Plugins."
 msgstr "{0} De' chelmeH mIw poQlu'. De' chelmeH mIwmey DaqDaq yIjom."
 
 #. placeholder {0}: need.pluginId
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:141
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:144
 msgid "Needs plugin {0}: the installed version cannot fetch metadata. Upgrade it in Plugins."
 msgstr "{0} De' chelmeH mIw poQlu'. De' Delbogh De' SuqlaHbe' Seghvam jomlu'bogh. De' chelmeH mIwmey DaqDaq Segh chu' yIjom."
 
@@ -7528,7 +7528,7 @@ msgstr "HaSta ta chu'"
 msgid "New releases will appear after your followed performers are checked."
 msgstr "DawI'pu''''e' Datlha'bogh nejlu'pu'DI', naDev HaSta ta chu' Dalegh."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:464
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:467
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene in every library. You can start it later from the provider."
 msgstr "De'ghom nejtaHvIS pat, HaSta 'ay'mey chu'vaD De' rap nej. DaH DataHchugh, Hoch De' polmeH pa'Daq HaSta 'ay' De' rap ghajbe'boghvaD QIn ngeH Velvet. latlh poH Hal DaqDaq nejmeH Qu' DataghmoHlaH."
 
@@ -7695,7 +7695,7 @@ msgstr ""
 msgid "No films match this view."
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:411
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:414
 msgid "No films to search yet"
 msgstr ""
 
@@ -7885,7 +7885,7 @@ msgstr "naDev ID'e' juvlu'bogh ghItlh De' Hal pagh."
 msgid "No provider photos available yet."
 msgstr "wej De' Hal mIllogh tu'lu'."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1248
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1253
 #: src/components/EntityMetadataRefresh.tsx:1390
 msgid "No providers connected yet."
 msgstr "wej De' Hal rarlu'."
@@ -7943,7 +7943,7 @@ msgstr "HaSta 'ay' De' Delbogh De' Hal chu'lu'ta'bogh tu'lu'be'."
 msgid "No scenes saved yet"
 msgstr "wej HaSta 'ay' pol"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:412
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:415
 msgid "No scenes to search yet"
 msgstr "wej HaSta 'ay' nejlu'laHbogh tu'lu'"
 
@@ -8207,7 +8207,7 @@ msgstr "old-source-id=new-source-id"
 msgid "old/prefix=new/prefix"
 msgstr "old/prefix=new/prefix"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:181
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:223
 msgid "Oldest due"
 msgstr "poH nI' law' loSta'bogh Qu'"
 
@@ -8276,7 +8276,7 @@ msgstr "HaSta 'ay'mey Suqta'bogh pat 'ej DAwIvbogh neH lI'lu'. HaSta ngu'meH ngo
 msgid "Only the selected provider searches new titles when active. Otherwise Velvet uses the library defaults."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:509
+#: src/app/pages/admin/PluginsAdmin.tsx:504
 msgid "Open"
 msgstr ""
 
@@ -8332,7 +8332,7 @@ msgstr "Dochmey'e' vIpolta'bogh yIpoSmoH"
 msgid "Open on StashDB:"
 msgstr "StashDBDaq yIbej:"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1201
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1206
 msgid "Open Plugins"
 msgstr "De' chelmeH mIwmey Daq yIpoSmoH"
 
@@ -8644,7 +8644,7 @@ msgstr "qaSDI' {time}, jan mevmoHlu': {reason}."
 msgid "Paused GPUs: {0}"
 msgstr "GPUmey mevmoHlu'pu'bogh: {0}"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:340
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:343
 msgid "Paused until <0>{until}</0>. The service asked Velvet to wait."
 msgstr "<0>{until}</0> qaSpa', Qu'vam mevmoHlu'ta'. Velvet loSmoH De' Hal."
 
@@ -9013,9 +9013,9 @@ msgstr "turwI'vamDaq De' chelmeH mIwmey SeHlaHbe' lo'wI'."
 msgid "Plugin package"
 msgstr "De' chelmeH mIw nIqHom vey"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:571
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:984
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1414
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:574
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:989
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1419
 #: src/app/pages/admin/PluginConnectionSetup.tsx:331
 msgid "Plugin ready"
 msgstr "ghuH De' chelmeH mIw"
@@ -9260,8 +9260,7 @@ msgid "Protected data lifecycle"
 msgstr "De' pegh yIn poH"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:67
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:178
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:709
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:712
 msgid "Provider"
 msgstr "De' Hal"
 
@@ -9413,7 +9412,7 @@ msgstr "Qu' tetlhDaq cheltaH…"
 msgid "Queues the seek video in its background lane; it starts when background processing allows."
 msgstr "lo'wI'vaD So'lu'bogh Qu' tetlhDaq HaSta Daq wIvmeH HaSta Qu' chel pat. Qu'mey ta'laHDI' pat, tagh Qu'vam."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:401
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:404
 msgid "Queuing search…"
 msgstr "nejmeH Qu' tetlhDaq cheltaH…"
 
@@ -9736,7 +9735,7 @@ msgstr "HaSta Daq wIvmeH De' yIchenmoHqa'"
 msgid "Regenerate thumbnail"
 msgstr "mIlloghHom yIchenmoHqa'"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:161
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:164
 msgid "Reinstall the plugin, or turn {name} off to release them."
 msgstr "De' chelmeH mIw yIjomqa', pagh mIlloghmey lI'lu'meH {name} yIchu'Ha'."
 
@@ -10148,7 +10147,7 @@ msgstr "“{query}” nejmeH De'"
 msgid "Resume"
 msgstr "yItaH"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:346
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:349
 msgid "Resume {name} now"
 msgstr "DaH {name} yIchu'qa'"
 
@@ -10160,11 +10159,11 @@ msgstr "GPU/CPU Qu'mey tIchu'qa'"
 msgid "Resume metadata lookups"
 msgstr "De' Delbogh De' nejmeH Qu'mey tIchu'qa'"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:358
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:361
 msgid "Resume now"
 msgstr "DaH yIchu'qa'"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:358
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:361
 msgid "Resuming…"
 msgstr "chu'qa'taH…"
 
@@ -10305,7 +10304,7 @@ msgstr "ghot porgh juvmeH De' rap SammeH Qu', qab ghommey, De' wIvmeH ghantoHmey
 msgid "Review performer from {0}"
 msgstr "{0}vo' DawI' yInuD"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:522
+#: src/app/pages/admin/PluginsAdmin.tsx:517
 msgid "Review permissions before enabling this plugin."
 msgstr "De' chelmeH mIwvam Dachu'pa', chaw'mey tInuD."
 
@@ -10379,17 +10378,17 @@ msgstr "{0}vo' nuDmeH Qu'mey SuqlaHbe' pat."
 msgid "Revision"
 msgstr "choH mI'"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:270
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:280
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:273
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:283
 msgid "Revoke"
 msgstr "chaw' yIteq"
 
 #. placeholder {0}: grant.host
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:192
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:195
 msgid "Revoke {0}"
 msgstr "{0} chaw' yIteq"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:195
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:198
 msgid "Revoke {host} for {libraryName}"
 msgstr "{libraryName}vaD {host} naw' chaw' yIteq"
 
@@ -10525,7 +10524,7 @@ msgstr "DawI'pu' DaleghDI', tIpol. naDev Daleghqa'."
 msgid "Save policy"
 msgstr "chut yIpol"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1410
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1415
 msgid "Save provider"
 msgstr "De' Hal yIpol"
 
@@ -10628,15 +10627,15 @@ msgstr "choHmey poltaH"
 msgid "Saving framing…"
 msgstr "mIllogh 'ay' poltaH…"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:955
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:960
 msgid "Saving updates this provider in every library."
 msgstr "De' Hal DapolDI', Hoch De' polmeH pa'Daq Halvam choH Velvet."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:250
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:342
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:588
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:980
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1410
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:985
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1415
 #: src/app/pages/admin/PluginConnectionSetup.tsx:327
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:211
 #: src/components/CatalogEntityEditDialog.tsx:121
@@ -10834,35 +10833,35 @@ msgstr "De' malja'meH nav yInej"
 msgid "Search content"
 msgstr "HaSta yInej"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:403
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:406
 msgid "Search existing films"
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:486
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:489
 msgid "Search existing films now"
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:390
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:393
 msgid "Search existing films with {name}"
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:447
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:450
 msgid "Search existing films?"
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:404
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:407
 msgid "Search existing scenes"
 msgstr "HaSta 'ay'mey polta'bogh tInej"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:486
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:489
 msgid "Search existing scenes now"
 msgstr "DaH HaSta 'ay'mey polta'bogh tInej"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:390
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:393
 msgid "Search existing scenes with {name}"
 msgstr "{name} yIlo'taHvIS, HaSta 'ay'mey polta'bogh tInej"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:447
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:450
 msgid "Search existing scenes?"
 msgstr "HaSta 'ay'mey polta'bogh Danej DaneH'a'?"
 
@@ -10902,7 +10901,7 @@ msgstr "De' yISam pagh yIchel"
 msgid "Search performers..."
 msgstr "DawI'pu' tInej…"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:409
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:412
 msgid "Search queued"
 msgstr "nejmeH Qu' tetlhDaq chellu'ta'"
 
@@ -11180,8 +11179,8 @@ msgstr "lI'taH…"
 msgid "Sending… {sendPercent}%"
 msgstr "lI'taH… {sendPercent}%"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:916
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1343
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:921
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1348
 msgid "Sends only compatible hashes and duration to this provider. File paths and media are never sent."
 msgstr "De' HalvamvaD HaSta ngu'meH ngoqmey lulo'laHbogh Hal poH nI' je neH ngeH Velvet. not De'ghom Quv HaSta je ngeH."
 
@@ -11384,11 +11383,11 @@ msgid "Show all videos, only VR videos, or hide VR videos while browsing."
 msgstr "DanejDI', Hoch HaSta tI'ang, VR HaSta neH tI'ang pagh VR HaSta tISo'."
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:467
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:621
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:624
 msgid "Show API key"
 msgstr "API chaw'meH ngoq yI'ang"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:618
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:621
 msgid "Show API Key or API Read Access Token"
 msgstr "API Key pagh API Read Access Token yIcha'"
 
@@ -12195,11 +12194,11 @@ msgstr "Qu' rInta'bogh chav"
 msgid "Terms of Service"
 msgstr "lo'meH chut"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:558
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:561
 msgid "Test"
 msgstr "yI'ol"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:530
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:533
 msgid "Test {providerName}"
 msgstr "{providerName} yI'ol"
 
@@ -12207,15 +12206,15 @@ msgstr "{providerName} yI'ol"
 msgid "Test connection"
 msgstr "rarwI' yIwaH"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:971
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1398
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:976
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1403
 msgid "Test credentials"
 msgstr "pegh chaw'mey tI'ol"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:497
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:558
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:968
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1395
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:561
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:973
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1400
 msgid "Testing…"
 msgstr "waHtaH…"
 
@@ -12346,11 +12345,11 @@ msgstr "Qapqa'ta' GPU"
 msgid "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
 msgstr "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:290
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:293
 msgid "The host approval could not be saved for every library. Check the status and try again."
 msgstr "Hoch De' polmeH pa'vaD jan naw' chaw' pollaHbe' pat. Dotlh yInuD, vaj yInIDqa'."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:295
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:298
 msgid "The host approval could not be saved."
 msgstr "jan naw' chaw' pollaHbe' pat."
 
@@ -12539,12 +12538,12 @@ msgstr "Qapbe' nuDghach"
 msgid "the probe timed out"
 msgstr "nuDghach poH Doghjey"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:362
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:365
 msgid "The provider could not be resumed. Try again."
 msgstr "De' Hal chu'qa'moHlaHbe' pat. yInIDqa'."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:870
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1150
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:875
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1155
 msgid "The provider could not be saved. Check the settings and try again."
 msgstr "De' Hal pollaHbe' pat. DuHmey tInuD, vaj yInIDqa'."
 
@@ -12578,7 +12577,7 @@ msgstr "Stashvo' Qay'lu'bogh De'Daq DawI' much yaH per ghap qellu'bogh tu'lu'be'
 
 #. placeholder {0}: signatureLabel(signature)
 #: src/app/pages/admin/PluginsAdmin.tsx:443
-#: src/app/pages/admin/PluginsAdmin.tsx:476
+#: src/app/pages/admin/PluginsAdmin.tsx:471
 msgid "The release index is verified. Velvet verifies the package at installation. {0}"
 msgstr ""
 
@@ -12610,7 +12609,7 @@ msgstr "Qagh tamey teqlaHbe' pat."
 msgid "The review queue has its own page under Performers → Review."
 msgstr "nuDmeH tlhegh nav'e' ghaj: DawI'pu' → nuD."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:856
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:861
 msgid "The saved API key could not be loaded."
 msgstr "API chaw' ngoq polta'bogh pat SuqlaHbe'."
 
@@ -12642,7 +12641,7 @@ msgstr "jIH mIllogh lI'lu'bogh"
 msgid "The screenshot the person sent"
 msgstr "jIH mIllogh lI'ta'bogh lo'wI'"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:417
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:420
 msgid "The search could not be queued. Try again."
 msgstr "tetlhDaq nejmeH Qu' chellaHbe' pat. yInIDqa'."
 
@@ -12907,7 +12906,7 @@ msgstr "tetlhDaq DawI'vam De' Delbogh De' chu' SuqmeH Qu' chellu'ta'."
 msgid "This performer's splits could not be loaded."
 msgstr "DawI'vam tamey wavlu'ta'bogh SuqlaHbe' pat."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:465
+#: src/app/pages/admin/PluginsAdmin.tsx:460
 msgid "This plugin comes from the official Velvet Project catalog."
 msgstr ""
 
@@ -12943,8 +12942,8 @@ msgstr "HaSta 'ay' polta'bogh pat 'oS IDvam. rapbogh De' DalajDI', HaSta 'ay'vet
 msgid "This provider ID belongs to another title. Matching will add this film's files to it."
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:858
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1140
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:863
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1145
 #: src/app/pages/admin/PluginConnectionSetup.tsx:151
 msgid "This provider needs its plugin. Install and enable it in Plugins."
 msgstr "De' chelmeH mIwDaj poQ De' Halvam. De' chelmeH mIwmey DaqDaq mIw yIjom 'ej yIchu'."
@@ -13045,8 +13044,8 @@ msgstr "Hoghvam"
 msgid "This year"
 msgstr "DISvam"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:866
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1148
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:871
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1153
 msgid "Those credentials were not accepted. Check the API key and endpoint."
 msgstr "pegh chaw'mey lajlu'be'. API chaw' ngoq rarmeH Quv je tInuD."
 
@@ -13157,15 +13156,15 @@ msgstr ""
 msgid "TMDB poster"
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:96
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:99
 msgid "TMDB rejected this key or token. Check it's current and hasn't been revoked."
 msgstr "API Key pagh API Read Access Token lajbe' TMDB. ngoq lo'lu'laH 'ej ngoq teqlu'be' 'e' yI'ol."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:612
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:615
 msgid "TMDB's API settings"
 msgstr "TMDB API DuHmey"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:614
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:617
 msgid "TMDB's API settings (opens in a new tab)"
 msgstr "TMDB API DuHmey (Web naw'wI' navHom chu'Daq poSmoHlu')"
 
@@ -13529,7 +13528,7 @@ msgstr "Segh chu' tu'lu'"
 msgid "Update needs review: {pluginName} {0} asks for more than this version was granted. {installedVersion} keeps running until you approve it."
 msgstr "Segh chu' jommeH chaw'mey tInuD: {pluginName} {0} chaw'mey tlhobbogh law' DaH chaw'mey noblu'ta'bogh puS. Segh chu' Dalajpa', vumtaH Segh {installedVersion}."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:980
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:985
 msgid "Update provider"
 msgstr "De' Hal yIchu'moH"
 
@@ -13621,8 +13620,8 @@ msgstr ""
 msgid "Use image URL"
 msgstr "mIllogh URL yIlo'"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:914
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1341
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:919
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1346
 msgid "Use local media fingerprints for scene matching"
 msgstr "HaSta 'ay'mey rap SammeH naDev HaSta ngu'meH ngoqmey tIlo'"
 
@@ -13762,7 +13761,7 @@ msgstr "De'wI' toy'wI' lo'wI' De' 'ollaHbe' Velvet."
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Stash De' chelmeH mIwmey jomlu'bogh ta'be' Velvet. mIw Samlu'boghvaD Velvet mIw, De' chelmeH mIw chaw'lu'bogh pagh mIw lo'be'lu'choHbogh tu'lu'."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:464
+#: src/app/pages/admin/PluginsAdmin.tsx:459
 msgid "Velvet includes this official plugin with the server."
 msgstr ""
 
@@ -13798,7 +13797,7 @@ msgstr ""
 msgid "Velvet stopped while updating to {version}. The previous version cannot safely run on data the update may have migrated, so this plugin is disabled until the update is retried."
 msgstr "Segh {version} jomtaHvIS, mev Velvet. chaq De' Qay'ta' Segh chu'. De'vetlh lo'chugh Segh ngo', Qob. vaj Segh chu' jomqa'lu'pa', De' chelmeH mIwvam chu'Ha'lu'ta'."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:471
+#: src/app/pages/admin/PluginsAdmin.tsx:466
 msgid "Velvet verified the installed package signature. Signed by {installedSigner}"
 msgstr ""
 
@@ -14068,7 +14067,7 @@ msgstr "VR180 HaSta"
 msgid "Waist"
 msgstr "ro botlh juvmeH mI'"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:524
+#: src/app/pages/admin/PluginsAdmin.tsx:519
 msgid "Wait for migration to finish."
 msgstr "De' Qay'meH Qu' rIn 'e' yIloS."
 

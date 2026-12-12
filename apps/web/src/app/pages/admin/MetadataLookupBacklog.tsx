@@ -170,92 +170,87 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
                 <Trans>No providers in this library.</Trans>
               </p>
             ) : (
-              <div className="mt-1 overflow-x-auto rounded-lg border border-noir-700">
-                <table className="min-w-full text-start text-xs leading-5 [&_th]:text-start [&_td]:align-top [&_th]:align-top">
-                  <caption className="sr-only">{t`Lookup backlog for ${library.name}`}</caption>
-                  <thead className="bg-noir-900/60 text-xs text-pearl-400">
-                    <tr>
-                      <th scope="col" className="px-3 py-2 font-medium">{t`Provider`}</th>
-                      <th scope="col" className="px-3 py-2 font-medium">
-                        {t`Due now`}
-                        <span className="block font-normal">{t`Oldest due`}</span>
-                      </th>
-
-                      <th
-                        scope="col"
-                        className="px-3 py-2 font-medium"
-                      >{t`Fetched (24 h / 7 d)`}</th>
-                      <th scope="col" className="px-3 py-2 font-medium">{t`Last success`}</th>
-                      <th scope="col" className="px-3 py-2 font-medium">{t`Last error`}</th>
-                      <th scope="col" className="px-3 py-2 font-medium">{t`Hold`}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-noir-800 text-pearl-200 tabular-nums">
-                    {items.map((item) => {
-                      const key = JSON.stringify([library.id, item.providerId]);
-                      const expanded = key === history;
-                      const rate = (item.fetched24h / 24).toLocaleString(getFormattingLocale(), {
-                        maximumFractionDigits: 2,
-                      });
-                      return (
-                        <React.Fragment key={key}>
-                          <tr>
-                            <th scope="row" className="px-3 py-2 font-medium text-pearl-100">
-                              {item.name}
-                              <div className="mt-1">
-                                <ProviderStatus item={item} />
-                                <button
-                                  type="button"
-                                  className="block min-h-9 text-crimson-300 underline underline-offset-4"
-                                  aria-expanded={expanded}
-                                  aria-label={t`Lookup history for ${item.name}`}
-                                  onClick={() => setHistory(expanded ? undefined : key)}
-                                >{t`History`}</button>
-                              </div>
-                            </th>
-                            <td className="px-3 py-2">
-                              {t`${formatCount(item.overdue)} of ${formatCount(item.targets)}`}
-                              {item.oldestDueAt && (
-                                <div className="text-pearl-400">{formatWhen(item.oldestDueAt)}</div>
-                              )}
-                            </td>
-                            <td className="px-3 py-2">
-                              <span>
-                                {formatCount(item.fetched24h)} / {formatCount(item.fetched7d)}
-                              </span>
-                              <div className="text-pearl-400">{t`${rate} / hour`}</div>
-                            </td>
-                            <td className="px-3 py-2">{formatWhen(item.lastSuccessAt)}</td>
-                            <td className="px-3 py-2">
-                              {formatWhen(item.lastErrorAt)}
-                              {item.lastErrorCode ? (
-                                <span className="block text-xs break-words text-pearl-400">
+              <ul
+                aria-label={t`Lookup backlog for ${library.name}`}
+                className="mt-3 divide-y divide-noir-700 rounded-lg border border-noir-700"
+              >
+                {items.map((item) => {
+                  const key = JSON.stringify([library.id, item.providerId]);
+                  const expanded = key === history;
+                  const rate = (item.fetched24h / 24).toLocaleString(getFormattingLocale(), {
+                    maximumFractionDigits: 2,
+                  });
+                  return (
+                    <li key={key} className="min-w-0 px-4 py-3 text-xs text-pearl-400 tabular-nums">
+                      <div className="grid grid-cols-2 items-center gap-x-4 gap-y-2 lg:grid-cols-[minmax(0,1.3fr)_1fr_1fr_auto_auto]">
+                        <div className="col-span-2 flex flex-wrap items-center gap-2 lg:col-span-1">
+                          <strong className="break-words text-sm font-medium text-pearl-100">
+                            {item.name}
+                          </strong>
+                          <ProviderStatus item={item} />
+                        </div>
+                        <div>
+                          {t`Due now`}
+                          <div className="mt-1 text-sm text-pearl-100">{t`${formatCount(item.overdue)} of ${formatCount(item.targets)}`}</div>
+                        </div>
+                        <div>
+                          {t`Fetched (24 h / 7 d)`}
+                          <div className="mt-1 text-sm text-pearl-100">
+                            {formatCount(item.fetched24h)} / {formatCount(item.fetched7d)}
+                          </div>
+                        </div>
+                        <div>{t`${rate} / hour`}</div>
+                        <button
+                          type="button"
+                          className="flex min-h-11 items-center justify-end gap-3 text-crimson-300"
+                          aria-expanded={expanded}
+                          aria-label={t`Lookup history for ${item.name}`}
+                          onClick={() => setHistory(expanded ? undefined : key)}
+                        >
+                          {t`History`}
+                          <span aria-hidden="true">{expanded ? '−' : '+'}</span>
+                        </button>
+                      </div>
+                      {item.hold?.active && (
+                        <div className="mt-2">
+                          <HoldCell item={item} />
+                        </div>
+                      )}
+                      {expanded && (
+                        <div className="mt-3 space-y-3 border-t border-noir-700 pt-3">
+                          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&_dd]:mt-1 [&_dd]:text-pearl-200">
+                            <div>
+                              <dt>{t`Oldest due`}</dt>
+                              <dd>{formatWhen(item.oldestDueAt)}</dd>
+                            </div>
+                            <div>
+                              <dt>{t`Last success`}</dt>
+                              <dd>{formatWhen(item.lastSuccessAt)}</dd>
+                            </div>
+                            <div>
+                              <dt>{t`Last error`}</dt>
+                              <dd>
+                                {formatWhen(item.lastErrorAt)}
+                                <span className="block break-all text-pearl-400">
                                   {item.lastErrorCode}
                                 </span>
-                              ) : null}
-                            </td>
-                            <td className="px-3 py-2">
-                              <HoldCell item={item} />
-                            </td>
-                          </tr>
-                          {expanded && (
-                            <tr>
-                              <td colSpan={6} className="bg-noir-900 px-3 py-3">
-                                <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
-                                  <ProviderHistory
-                                    libraryId={library.id}
-                                    providerId={item.providerId}
-                                  />
-                                </React.Suspense>
-                              </td>
-                            </tr>
+                              </dd>
+                            </div>
+                          </dl>
+                          {item.hold && !item.hold.active && (
+                            <div>
+                              {t`Hold`} · <HoldCell item={item} />
+                            </div>
                           )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                          <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
+                            <ProviderHistory libraryId={library.id} providerId={item.providerId} />
+                          </React.Suspense>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </div>
         );

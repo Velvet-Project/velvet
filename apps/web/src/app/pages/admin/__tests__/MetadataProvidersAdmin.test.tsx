@@ -746,6 +746,7 @@ describe('MetadataProvidersAdmin', () => {
       });
     // The apiKey of every credential test and save, in order.
     const sentKeys: string[] = [];
+    let savedInput: { apiKey: string } | undefined;
     const stub = (
       options: {
         connected?: unknown[];
@@ -776,7 +777,8 @@ describe('MetadataProvidersAdmin', () => {
           }
           if (path.endsWith('/metadata/providers/setup')) {
             writes.push(path);
-            sentKeys.push(JSON.parse(await request.text()).apiKey);
+            savedInput = await request.json();
+            sentKeys.push(savedInput!.apiKey);
             return options.setup ? options.setup() : new Response(JSON.stringify(tmdbProvider));
           }
           return new Response(JSON.stringify({ items: options.connected ?? [] }));
@@ -791,6 +793,26 @@ describe('MetadataProvidersAdmin', () => {
       fireEvent.change(screen.getByLabelText('Provider'), { target: { value: 'tmdb' } });
       return screen.getByLabelText(label);
     };
+
+    it('edits a library TMDB plugin binding by ID without starting discovery', async () => {
+      const binding = { ...tmdbProvider, key: 'plugin-tmdb', name: 'TMDB Metadata' };
+      const writes = stub({ connected: [binding] });
+      renderPage();
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit TMDB Metadata' }));
+      const editor = within(await screen.findByRole('dialog', { name: 'Edit TMDB Metadata' }));
+      const token = await editor.findByLabelText(label);
+      await waitFor(() => expect(token).toHaveValue(readToken));
+      fireEvent.change(token, { target: { value: tmdbAPIKey } });
+      fireEvent.click(editor.getByRole('button', { name: 'Update provider' }));
+      await waitFor(() => expect(writes).toHaveLength(1));
+      expect(writes).toEqual(['/api/v1/libraries/library-1/metadata/providers/setup']);
+      expect(sentKeys).toEqual([tmdbAPIKey]);
+      expect(savedInput).toMatchObject({
+        editProviderId: binding.id,
+        provider: 'tmdb',
+        searchExisting: false,
+      });
+    });
 
     it('asks TMDB for its API Key or API Read Access Token, hidden until the eye is clicked', async () => {
       stub();
