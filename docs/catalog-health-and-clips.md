@@ -16,7 +16,7 @@ An operational sample on December 12, 2026 took 869 ms for the earlier seven-day
 
 ## Browse performance
 
-Scenes and Images keep derived membership and ordering keys in unlogged PostgreSQL tables. The first read after migration or crash recovery builds the relevant set across libraries. Later reads reconcile changed dependencies in the same repeatable-read snapshot as the page. A source reset or more than 4,096 changes or affected IDs triggers a rebuild. Concurrent readers can fall back to the base query during a refresh. Measure cold and warm requests separately.
+Scenes and Images keep derived membership and ordering keys in unlogged PostgreSQL tables. The first read after migration or crash recovery builds the relevant set across libraries. Later reads reconcile changed dependencies in the same repeatable-read snapshot as the page. A source reset or more than 4,096 changes or affected IDs triggers a rebuild. Concurrent readers release their database connection and retry with a fresh snapshot during a refresh. Persistent contention beyond 15 seconds falls back to the base query. Measure cold and warm requests separately.
 
 Monitor browse_page_changes by kind, transaction duration and dead tuples during large imports. Pending changes accumulate until that kind is browsed. The projection contains no titles, artwork or account state. Backups omit it. Keep the trigger dependencies in sync with the visibility and classification rules.
 

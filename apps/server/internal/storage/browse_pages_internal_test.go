@@ -43,6 +43,17 @@ func TestBrowseImageVisibilityTracksAlbumChanges(t *testing.T) {
 		t.Fatalf("snapshot: %v", err)
 	}
 	defer tx.Rollback()
+	// A second reader must wait for the projection instead of immediately
+	// dispatching a full visibility scan. It must still respect cancellation.
+	waiting, cancel := context.WithTimeout(ctx, 80*time.Millisecond)
+	defer cancel()
+	second, waitErr := db.browseSnapshot(waiting, "image")
+	if second != nil {
+		second.Rollback()
+	}
+	if waiting.Err() == nil || waitErr == nil || second != nil {
+		t.Fatalf("competing refresh bypassed wait: %v", waitErr)
+	}
 	exec(`UPDATE catalog_galleries SET provider_content_role='artwork' WHERE id='album'`)
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)

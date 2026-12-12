@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+	"time"
 )
 
 type browseReader interface {
@@ -80,9 +81,25 @@ const changedScenes = `SELECT key_id FROM changes WHERE dependency='id'
  UNION SELECT e.scene_id FROM changes c JOIN presentations p ON p.id=c.key_id JOIN editions e ON e.id=p.edition_id WHERE c.dependency='presentation'
  UNION SELECT e.scene_id FROM changes c JOIN renditions r ON r.blob_id=c.key_id JOIN presentations p ON p.id=r.presentation_id JOIN editions e ON e.id=p.edition_id WHERE c.dependency='blob'`
 
-// A nil transaction means another reader is doing the rebuild. The caller
-// can use the ordinary uncached query instead of waiting for it.
+// A competing refresh can take seconds on a cold library. Release the
+// connection before waiting, then take a fresh snapshot to see the commit.
+// Bound retries so constant contention can still use the base query.
 func (db *Database) browseSnapshot(ctx context.Context, kind string) (*sql.Tx, error) {
+	deadline := time.Now().Add(15 * time.Second)
+	for delay := 10 * time.Millisecond; ; delay = min(2*delay, 250*time.Millisecond) {
+		tx, err := db.tryBrowseSnapshot(ctx, kind)
+		if tx != nil || err != nil || time.Now().After(deadline) {
+			return tx, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(delay):
+		}
+	}
+}
+
+func (db *Database) tryBrowseSnapshot(ctx context.Context, kind string) (*sql.Tx, error) {
 	tx, err := db.sql.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	if err != nil {
 		return nil, err
@@ -105,7 +122,7 @@ func (db *Database) browseSnapshot(ctx context.Context, kind string) (*sql.Tx, e
 		}
 		if err = db.refreshBrowseKeys(ctx, tx, kind, ready); err != nil {
 			// A previous refresh can commit between the first snapshot and
-			// lock acquisition. Read the base tables on a snapshot conflict.
+			// lock acquisition. Retry on a snapshot conflict.
 			if contentCategoryRetryable(err) || isUniqueConstraintError(err) {
 				return nil, nil
 			}
