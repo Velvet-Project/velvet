@@ -249,12 +249,12 @@ msgid "{0} / min · {1} s sampled"
 msgstr ""
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1327
+#: src/app/pages/CanonicalSceneDetail.tsx:1326
 msgid "{0} artwork hidden"
 msgstr "{0} mIllogh So'ta'"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1328
+#: src/app/pages/CanonicalSceneDetail.tsx:1327
 msgid "{0} artwork unavailable"
 msgstr "{0} mIllogh SuqlaHbe'"
 
@@ -280,7 +280,7 @@ msgstr "{0} 'ay'mey"
 #: src/app/pages/CanonicalEntityDetail.tsx:670
 #: src/app/pages/CanonicalEntityDetail.tsx:677
 #: src/app/pages/CanonicalEntityDetail.tsx:689
-#: src/app/pages/CanonicalSceneDetail.tsx:1339
+#: src/app/pages/CanonicalSceneDetail.tsx:1338
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:92
 msgid "{0} cover"
@@ -427,7 +427,7 @@ msgid "{0} selected"
 msgstr "{0} wIvta'lu'"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1340
+#: src/app/pages/CanonicalSceneDetail.tsx:1339
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:92
 msgid "{0} still"
@@ -1101,7 +1101,7 @@ msgstr ""
 msgid "About {minutes} min at the current pace"
 msgstr "Do motlhmo' chaq {minutes} tup poQlu'"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1550
+#: src/app/pages/CanonicalSceneDetail.tsx:1551
 msgid "About this film"
 msgstr ""
 
@@ -1109,7 +1109,7 @@ msgstr ""
 msgid "About this performer"
 msgstr "DawI'vam DelmeH De'"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1550
+#: src/app/pages/CanonicalSceneDetail.tsx:1551
 msgid "About this scene"
 msgstr "HaSta 'ay'vam De'"
 
@@ -1748,7 +1748,7 @@ msgstr "cha'meH mIllogh 'ay' wIvmeH"
 msgid "Artwork framing preview"
 msgstr "cha'meH mIllogh 'ay' ghantoH mach"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1332
+#: src/app/pages/CanonicalSceneDetail.tsx:1331
 msgid "Artwork hidden"
 msgstr "mIllogh So'ta'"
 
@@ -1892,7 +1892,7 @@ msgid "Authorization events could not be loaded."
 msgstr "chaw' wanI'mey SuqlaHbe' pat."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
-#: src/app/pages/CanonicalSceneDetail.tsx:735
+#: src/app/pages/CanonicalSceneDetail.tsx:734
 #: src/app/pages/CanonicalScenes.tsx:520
 #: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
@@ -1978,8 +1978,8 @@ msgstr "DaparHa'bogh DochmeyDaq yIchegh"
 msgid "Back to film"
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:976
-#: src/app/pages/CanonicalSceneDetail.tsx:1015
+#: src/app/pages/CanonicalSceneDetail.tsx:975
+#: src/app/pages/CanonicalSceneDetail.tsx:1014
 #: src/platform/router/backOriginLabel.ts:14
 msgid "Back to films"
 msgstr ""
@@ -2038,8 +2038,8 @@ msgstr "HaSta ta chu'Daq yIchegh"
 msgid "Back to scene"
 msgstr "HaSta 'ay'Daq yIchegh"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:976
-#: src/app/pages/CanonicalSceneDetail.tsx:1015
+#: src/app/pages/CanonicalSceneDetail.tsx:975
+#: src/app/pages/CanonicalSceneDetail.tsx:1014
 #: src/platform/router/backOriginLabel.ts:16
 msgid "Back to scenes"
 msgstr "HaSta 'ay'meyDaq yIchegh"
@@ -3211,7 +3211,7 @@ msgstr "tetlhDaq Qu' chellaHbe' pat. yInIDqa'."
 msgid "Could not check for releases. We’ll try again later."
 msgstr "HaSta ta chu' nejlaHbe'. tugh nIDqa'lu'."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:239
+#: src/app/pages/CanonicalSceneDetail.tsx:237
 #: src/components/CardAction.tsx:52
 msgid "Could not complete this action. Try again."
 msgstr ""
@@ -3231,7 +3231,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "ID rap chenmoHlaHbe' pat. ID naQ: {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1564
+#: src/app/pages/CanonicalSceneDetail.tsx:1565
 msgid "Could not load {0}."
 msgstr "{0} SuqlaHbe'."
 
@@ -3249,7 +3249,7 @@ msgstr "mIllogh veymey SuqlaHbe' pat."
 msgid "Could not load lookup history."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1522
+#: src/app/pages/CanonicalSceneDetail.tsx:1523
 msgid "Could not load studios."
 msgstr "much yaHmey SuqlaHbe'."
 
@@ -3864,7 +3864,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "He"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1607
+#: src/app/pages/CanonicalSceneDetail.tsx:1608
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "much ra'wI'"
@@ -3998,7 +3998,7 @@ msgid "Down"
 msgstr "bIngDaq yIvIHmoH"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:554
-#: src/app/pages/CanonicalSceneDetail.tsx:1460
+#: src/app/pages/CanonicalSceneDetail.tsx:1461
 msgid "Download"
 msgstr "yISuq"
 
@@ -4018,8 +4018,8 @@ msgstr "De' malja'meH nav lIw yISuq"
 msgid "Download items"
 msgstr "SuqmeH Doch mI' veH"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1455
 #: src/app/pages/CanonicalSceneDetail.tsx:1456
+#: src/app/pages/CanonicalSceneDetail.tsx:1457
 msgid "Download original"
 msgstr "HaSta ta wa'DIch yISuq"
 
@@ -4110,8 +4110,8 @@ msgstr "Dochmey Quj So'lu'bogh"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:570
 #: src/app/pages/CanonicalEntityDetail.tsx:517
 #: src/app/pages/CanonicalEntityDetail.tsx:910
-#: src/app/pages/CanonicalSceneDetail.tsx:1478
-#: src/app/pages/CanonicalSceneDetail.tsx:1482
+#: src/app/pages/CanonicalSceneDetail.tsx:1479
+#: src/app/pages/CanonicalSceneDetail.tsx:1483
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4684,8 +4684,8 @@ msgid "Filesystem"
 msgstr "De'ghom pat"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:367
-#: src/app/pages/CanonicalSceneDetail.tsx:1055
-#: src/app/pages/CanonicalSceneDetail.tsx:1400
+#: src/app/pages/CanonicalSceneDetail.tsx:1054
+#: src/app/pages/CanonicalSceneDetail.tsx:1399
 #: src/components/CanonicalSceneCard.tsx:541
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
@@ -5256,7 +5256,7 @@ msgstr "ghom A"
 msgid "Group B"
 msgstr "ghom B"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1070
+#: src/app/pages/CanonicalSceneDetail.tsx:1069
 msgid "groups"
 msgstr "ghommey"
 
@@ -5813,7 +5813,7 @@ msgstr "IP"
 msgid "It could not be marked seen."
 msgstr "leghlu'pu' 'e' ghItlhlaHbe'lu'."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1031
+#: src/app/pages/CanonicalSceneDetail.tsx:1030
 msgid "It may have been removed, or you may not have access to it."
 msgstr "chaq teqta' vay', pagh Dalo' 'e' Dachaw'lu'be'."
 
@@ -6364,11 +6364,11 @@ msgstr ""
 msgid "Loading cover status…"
 msgstr "'oSmeH mIllogh Dotlh SuqtaH…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1158
+#: src/app/pages/CanonicalSceneDetail.tsx:1157
 msgid "Loading editor…"
 msgstr "De' choHmeH nav SuqtaH…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1200
+#: src/app/pages/CanonicalSceneDetail.tsx:1199
 #: src/app/pages/SceneMediaDetails.tsx:400
 msgid "Loading file details…"
 msgstr "De'ghom DelmeH De' SuqtaH…"
@@ -6377,8 +6377,8 @@ msgstr "De'ghom DelmeH De' SuqtaH…"
 msgid "Loading file inventory…"
 msgstr "De'ghom tetlh SuqtaH…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:999
-#: src/app/pages/CanonicalSceneDetail.tsx:1004
+#: src/app/pages/CanonicalSceneDetail.tsx:998
+#: src/app/pages/CanonicalSceneDetail.tsx:1003
 msgid "Loading film…"
 msgstr ""
 
@@ -6531,8 +6531,8 @@ msgstr "nejmeH De' polta'bogh lo'wI' SuqtaH…"
 msgid "Loading scan history…"
 msgstr "nejmeH Qu'mey qun SuqtaH…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:999
-#: src/app/pages/CanonicalSceneDetail.tsx:1004
+#: src/app/pages/CanonicalSceneDetail.tsx:998
+#: src/app/pages/CanonicalSceneDetail.tsx:1003
 msgid "Loading scene…"
 msgstr "HaSta 'ay' SuqtaH…"
 
@@ -7554,7 +7554,7 @@ msgid "Newly verified"
 msgstr "DaH 'ollu'ta'"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:386
-#: src/app/pages/CanonicalSceneDetail.tsx:1425
+#: src/app/pages/CanonicalSceneDetail.tsx:1424
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7599,11 +7599,11 @@ msgstr "cha'meH mIllogh wIvlu'be'."
 msgid "No authorization events have been recorded yet."
 msgstr "wej chaw' wanI' ghItlhlu'."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1385
+#: src/app/pages/CanonicalSceneDetail.tsx:1384
 msgid "No available rendition is currently connected to this film."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1386
+#: src/app/pages/CanonicalSceneDetail.tsx:1385
 msgid "No available rendition is currently connected to this scene."
 msgstr "HaSta 'ay'vamvaD HaSta ta lulo'laHbogh tu'lu'be'."
 
@@ -7849,7 +7849,7 @@ msgstr "wej DawI' tu'lu'."
 msgid "No pinned tags."
 msgstr "per wa'DIchDaq lanlu'ta'bogh tu'lu'be'."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1645
+#: src/app/pages/CanonicalSceneDetail.tsx:1646
 msgid "No playable presentations have been cataloged."
 msgstr "HaSta Segh muchlaHbogh pat ghItlhlu'be'."
 
@@ -8718,14 +8718,14 @@ msgstr "DawI' qab mIllogh"
 msgid "Performer sections"
 msgstr "DawI' nav 'ay'mey"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1067
+#: src/app/pages/CanonicalSceneDetail.tsx:1066
 msgid "performers"
 msgstr "DawI'pu'"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:22
 #: src/app/pages/AdminPerformerReview.tsx:40
 #: src/app/pages/CanonicalEntities.tsx:75
-#: src/app/pages/CanonicalSceneDetail.tsx:1061
+#: src/app/pages/CanonicalSceneDetail.tsx:1060
 #: src/app/pages/Favorites.tsx:75
 #: src/app/pages/Favorites.tsx:526
 #: src/components/LocalMetadataImport.tsx:42
@@ -8911,7 +8911,7 @@ msgstr "HaSta muchlu'DI', mIllogh wa'DIch cha'lu'"
 msgid "Play VR in {0}"
 msgstr "{0}Daq VR yImuch"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1264
+#: src/app/pages/CanonicalSceneDetail.tsx:1263
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "HaSta muchmeH mIw"
@@ -8960,7 +8960,7 @@ msgstr "turwI'vamvo' HaSta muchchoHmeH mIwmey SuqlaHbe' pat."
 msgid "Playback transcode"
 msgstr "HaSta muchmeH ngoq Segh choH"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1382
+#: src/app/pages/CanonicalSceneDetail.tsx:1381
 msgid "Playback unavailable"
 msgstr "HaSta muchlaHbe'"
 
@@ -9178,7 +9178,7 @@ msgid "Preview video"
 msgstr "HaSta ghantoH mach"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:377
-#: src/app/pages/CanonicalSceneDetail.tsx:1425
+#: src/app/pages/CanonicalSceneDetail.tsx:1424
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -9756,7 +9756,7 @@ msgstr "chupbogh wuqta'ghach yIlajQo'"
 msgid "Rejected"
 msgstr "lajlu'be'"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1063
+#: src/app/pages/CanonicalSceneDetail.tsx:1062
 msgid "Related collections"
 msgstr "Dochmeyna' rurbogh Dochmey'e' polta'bogh lo'wI'"
 
@@ -9916,7 +9916,7 @@ msgid "Remove folder rule {n}"
 msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
-#: src/app/pages/CanonicalSceneDetail.tsx:219
+#: src/app/pages/CanonicalSceneDetail.tsx:217
 #: src/components/CanonicalSceneCard.tsx:419
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
@@ -10193,7 +10193,7 @@ msgstr "Stash mIwmey lo'be'lu'choHbogh"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:346
-#: src/app/pages/CanonicalSceneDetail.tsx:1571
+#: src/app/pages/CanonicalSceneDetail.tsx:1572
 #: src/app/pages/CanonicalScenes.tsx:909
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
@@ -10562,7 +10562,7 @@ msgid "Save this range as a clip"
 msgstr "HaSta 'ay'vamvo' HaSta 'ay'Hom yIchenmoH 'ej yIpol"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
-#: src/app/pages/CanonicalSceneDetail.tsx:219
+#: src/app/pages/CanonicalSceneDetail.tsx:217
 #: src/components/CanonicalSceneCard.tsx:419
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
@@ -10574,7 +10574,7 @@ msgstr "Dochmey polta'bogh lo'wI'vaD yIpol"
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:177
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:211
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:89
-#: src/app/pages/CanonicalSceneDetail.tsx:233
+#: src/app/pages/CanonicalSceneDetail.tsx:231
 #: src/components/PerformerBodyFields.tsx:161
 msgid "Saved"
 msgstr "polta'lu'"
@@ -10695,7 +10695,7 @@ msgstr "HaSta De'ghommey tetlh chenmoH De'ghom nejmeH Qu'. De' Delbogh De' Sam p
 msgid "Scanning…"
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1055
+#: src/app/pages/CanonicalSceneDetail.tsx:1054
 #: src/components/SceneEditDialog.tsx:391
 #: src/modules/search/components/TopResultCard.tsx:18
 msgid "Scene"
@@ -11997,7 +11997,7 @@ msgstr "much yaH"
 msgid "Studio attached: {0}"
 msgstr "much yaH rarlu'ta': {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1601
+#: src/app/pages/CanonicalSceneDetail.tsx:1602
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "much yaH ngoq"
@@ -12019,14 +12019,14 @@ msgstr "much yaH DeghHom"
 msgid "Studio sections"
 msgstr "much yaH nav 'ay'mey"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1068
+#: src/app/pages/CanonicalSceneDetail.tsx:1067
 msgid "studios"
 msgstr "much yaHmey"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:23
 #: src/app/pages/admin/performerReview/reviewLabels.ts:102
 #: src/app/pages/CanonicalEntities.tsx:76
-#: src/app/pages/CanonicalSceneDetail.tsx:1064
+#: src/app/pages/CanonicalSceneDetail.tsx:1063
 #: src/app/pages/Favorites.tsx:77
 #: src/app/pages/Favorites.tsx:567
 #: src/components/MobileMoreSheet.tsx:67
@@ -12131,13 +12131,13 @@ msgstr "pat DuH motlh"
 msgid "Tag"
 msgstr "per"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1069
+#: src/app/pages/CanonicalSceneDetail.tsx:1068
 msgid "tags"
 msgstr "permey"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:24
 #: src/app/pages/CanonicalEntities.tsx:77
-#: src/app/pages/CanonicalSceneDetail.tsx:1062
+#: src/app/pages/CanonicalSceneDetail.tsx:1061
 #: src/app/pages/Favorites.tsx:79
 #: src/app/pages/Favorites.tsx:608
 #: src/components/LocalMetadataImport.tsx:43
@@ -12426,7 +12426,7 @@ msgstr "Daq chenmoHlaHbe' pat. pong turwI' De'ghom pa' je tInuD 'ej yInIDqa'."
 msgid "The location scan could not be started."
 msgstr "DaqDaq De'ghom nejmeH Qu' taghlaHbe' pat."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1403
+#: src/app/pages/CanonicalSceneDetail.tsx:1402
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
 msgstr ""
 
@@ -12840,11 +12840,11 @@ msgstr "De'ghomvam De' pat choHlaHbe'."
 msgid "This file couldn't be played."
 msgstr "De'ghomvam muchlaHbe'."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1039
+#: src/app/pages/CanonicalSceneDetail.tsx:1038
 msgid "This film could not be loaded."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1028
+#: src/app/pages/CanonicalSceneDetail.tsx:1027
 msgid "This film is unavailable."
 msgstr ""
 
@@ -12984,11 +12984,11 @@ msgstr ""
 msgid "This scan only retained aggregate file counts. Run a targeted retry after checking that every enabled location is online."
 msgstr "De'ghom Hoch mI' neH pol nejmeH Qu'vam. Hoch Daqmey chu'lu'ta'bogh SIchlaH pat 'e' yI'ol. ghIq Daq neH Daqelbogh yInejqa'."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1039
+#: src/app/pages/CanonicalSceneDetail.tsx:1038
 msgid "This scene could not be loaded."
 msgstr "HaSta 'ay'vam De' Suq 'e' nID pat, 'ach luj."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1028
+#: src/app/pages/CanonicalSceneDetail.tsx:1027
 msgid "This scene is unavailable."
 msgstr "HaSta 'ay'vam SuqlaHbe'."
 
@@ -13578,7 +13578,7 @@ msgstr "ZIP De'ghom yIlI'"
 msgid "Uptime"
 msgstr "QaptaHmeH poH nI'"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1613
+#: src/app/pages/CanonicalSceneDetail.tsx:1614
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "URLs"

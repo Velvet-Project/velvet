@@ -218,12 +218,12 @@ msgid "{0} / min · {1} s sampled"
 msgstr ""
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1327
+#: src/app/pages/CanonicalSceneDetail.tsx:1326
 msgid "{0} artwork hidden"
 msgstr "{0} のアートワークは非表示です"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1328
+#: src/app/pages/CanonicalSceneDetail.tsx:1327
 msgid "{0} artwork unavailable"
 msgstr "{0} のアートワークは利用できません"
 
@@ -249,7 +249,7 @@ msgstr "{0} チャプター"
 #: src/app/pages/CanonicalEntityDetail.tsx:670
 #: src/app/pages/CanonicalEntityDetail.tsx:677
 #: src/app/pages/CanonicalEntityDetail.tsx:689
-#: src/app/pages/CanonicalSceneDetail.tsx:1339
+#: src/app/pages/CanonicalSceneDetail.tsx:1338
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:92
 msgid "{0} cover"
@@ -396,7 +396,7 @@ msgid "{0} selected"
 msgstr "{0} 件選択中"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1340
+#: src/app/pages/CanonicalSceneDetail.tsx:1339
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:92
 msgid "{0} still"
@@ -1070,7 +1070,7 @@ msgstr ""
 msgid "About {minutes} min at the current pace"
 msgstr "現在のペースで約 {minutes} 分"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1550
+#: src/app/pages/CanonicalSceneDetail.tsx:1551
 msgid "About this film"
 msgstr ""
 
@@ -1078,7 +1078,7 @@ msgstr ""
 msgid "About this performer"
 msgstr "この出演者について"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1550
+#: src/app/pages/CanonicalSceneDetail.tsx:1551
 msgid "About this scene"
 msgstr "このシーンについて"
 
@@ -1717,7 +1717,7 @@ msgstr "アートワークのフレーミング"
 msgid "Artwork framing preview"
 msgstr "アートワークのフレーミングのプレビュー"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1332
+#: src/app/pages/CanonicalSceneDetail.tsx:1331
 msgid "Artwork hidden"
 msgstr "アートワーク非表示"
 
@@ -1861,7 +1861,7 @@ msgid "Authorization events could not be loaded."
 msgstr "認可イベントを読み込めませんでした。"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
-#: src/app/pages/CanonicalSceneDetail.tsx:735
+#: src/app/pages/CanonicalSceneDetail.tsx:734
 #: src/app/pages/CanonicalScenes.tsx:520
 #: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
@@ -1947,8 +1947,8 @@ msgstr "お気に入りに戻る"
 msgid "Back to film"
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:976
-#: src/app/pages/CanonicalSceneDetail.tsx:1015
+#: src/app/pages/CanonicalSceneDetail.tsx:975
+#: src/app/pages/CanonicalSceneDetail.tsx:1014
 #: src/platform/router/backOriginLabel.ts:14
 msgid "Back to films"
 msgstr ""
@@ -2007,8 +2007,8 @@ msgstr "リリースに戻る"
 msgid "Back to scene"
 msgstr "シーンに戻る"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:976
-#: src/app/pages/CanonicalSceneDetail.tsx:1015
+#: src/app/pages/CanonicalSceneDetail.tsx:975
+#: src/app/pages/CanonicalSceneDetail.tsx:1014
 #: src/platform/router/backOriginLabel.ts:16
 msgid "Back to scenes"
 msgstr "シーンに戻る"
@@ -3180,7 +3180,7 @@ msgstr "キューに追加できませんでした。もう一度お試しくだ
 msgid "Could not check for releases. We’ll try again later."
 msgstr "リリースを確認できませんでした。後で再試行します。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:239
+#: src/app/pages/CanonicalSceneDetail.tsx:237
 #: src/components/CardAction.tsx:52
 msgid "Could not complete this action. Try again."
 msgstr ""
@@ -3200,7 +3200,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "コピーできませんでした。完全な ID は {externalId} です"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1564
+#: src/app/pages/CanonicalSceneDetail.tsx:1565
 msgid "Could not load {0}."
 msgstr "{0} を読み込めませんでした。"
 
@@ -3218,7 +3218,7 @@ msgstr "ギャラリーを読み込めませんでした。"
 msgid "Could not load lookup history."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1522
+#: src/app/pages/CanonicalSceneDetail.tsx:1523
 msgid "Could not load studios."
 msgstr "スタジオを読み込めませんでした。"
 
@@ -3833,7 +3833,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "方向"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1607
+#: src/app/pages/CanonicalSceneDetail.tsx:1608
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "監督"
@@ -3967,7 +3967,7 @@ msgid "Down"
 msgstr "下へ"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:554
-#: src/app/pages/CanonicalSceneDetail.tsx:1460
+#: src/app/pages/CanonicalSceneDetail.tsx:1461
 msgid "Download"
 msgstr "ダウンロード"
 
@@ -3987,8 +3987,8 @@ msgstr "カタログのバックアップをダウンロード"
 msgid "Download items"
 msgstr "アイテムをダウンロード"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1455
 #: src/app/pages/CanonicalSceneDetail.tsx:1456
+#: src/app/pages/CanonicalSceneDetail.tsx:1457
 msgid "Download original"
 msgstr "オリジナルをダウンロード"
 
@@ -4079,8 +4079,8 @@ msgstr "イースターエッグ"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:570
 #: src/app/pages/CanonicalEntityDetail.tsx:517
 #: src/app/pages/CanonicalEntityDetail.tsx:910
-#: src/app/pages/CanonicalSceneDetail.tsx:1478
-#: src/app/pages/CanonicalSceneDetail.tsx:1482
+#: src/app/pages/CanonicalSceneDetail.tsx:1479
+#: src/app/pages/CanonicalSceneDetail.tsx:1483
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4653,8 +4653,8 @@ msgid "Filesystem"
 msgstr "ファイルシステム"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:367
-#: src/app/pages/CanonicalSceneDetail.tsx:1055
-#: src/app/pages/CanonicalSceneDetail.tsx:1400
+#: src/app/pages/CanonicalSceneDetail.tsx:1054
+#: src/app/pages/CanonicalSceneDetail.tsx:1399
 #: src/components/CanonicalSceneCard.tsx:541
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
@@ -5225,7 +5225,7 @@ msgstr "グループ A"
 msgid "Group B"
 msgstr "グループ B"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1070
+#: src/app/pages/CanonicalSceneDetail.tsx:1069
 msgid "groups"
 msgstr "グループ"
 
@@ -5782,7 +5782,7 @@ msgstr "IP"
 msgid "It could not be marked seen."
 msgstr "確認済みにできませんでした。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1031
+#: src/app/pages/CanonicalSceneDetail.tsx:1030
 msgid "It may have been removed, or you may not have access to it."
 msgstr "削除されたか、アクセス権がない可能性があります。"
 
@@ -6333,11 +6333,11 @@ msgstr ""
 msgid "Loading cover status…"
 msgstr "カバーの状態を読み込んでいます…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1158
+#: src/app/pages/CanonicalSceneDetail.tsx:1157
 msgid "Loading editor…"
 msgstr "エディターを読み込み中…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1200
+#: src/app/pages/CanonicalSceneDetail.tsx:1199
 #: src/app/pages/SceneMediaDetails.tsx:400
 msgid "Loading file details…"
 msgstr "ファイルの詳細を読み込んでいます…"
@@ -6346,8 +6346,8 @@ msgstr "ファイルの詳細を読み込んでいます…"
 msgid "Loading file inventory…"
 msgstr "ファイルインベントリを読み込んでいます…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:999
-#: src/app/pages/CanonicalSceneDetail.tsx:1004
+#: src/app/pages/CanonicalSceneDetail.tsx:998
+#: src/app/pages/CanonicalSceneDetail.tsx:1003
 msgid "Loading film…"
 msgstr ""
 
@@ -6500,8 +6500,8 @@ msgstr "保存済み検索を読み込み中…"
 msgid "Loading scan history…"
 msgstr "スキャン履歴を読み込み中…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:999
-#: src/app/pages/CanonicalSceneDetail.tsx:1004
+#: src/app/pages/CanonicalSceneDetail.tsx:998
+#: src/app/pages/CanonicalSceneDetail.tsx:1003
 msgid "Loading scene…"
 msgstr "シーンを読み込み中…"
 
@@ -7523,7 +7523,7 @@ msgid "Newly verified"
 msgstr "新たに検証済み"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:386
-#: src/app/pages/CanonicalSceneDetail.tsx:1425
+#: src/app/pages/CanonicalSceneDetail.tsx:1424
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7568,11 +7568,11 @@ msgstr "アートワークが選択されていません。"
 msgid "No authorization events have been recorded yet."
 msgstr "認可イベントはまだ記録されていません。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1385
+#: src/app/pages/CanonicalSceneDetail.tsx:1384
 msgid "No available rendition is currently connected to this film."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1386
+#: src/app/pages/CanonicalSceneDetail.tsx:1385
 msgid "No available rendition is currently connected to this scene."
 msgstr "現在このシーンに接続されている利用可能なレンディションはありません。"
 
@@ -7818,7 +7818,7 @@ msgstr "出演者はまだいません。"
 msgid "No pinned tags."
 msgstr "固定されたタグはありません。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1645
+#: src/app/pages/CanonicalSceneDetail.tsx:1646
 msgid "No playable presentations have been cataloged."
 msgstr "再生可能なプレゼンテーションはカタログに登録されていません。"
 
@@ -8687,14 +8687,14 @@ msgstr "出演者のポートレート"
 msgid "Performer sections"
 msgstr "出演者のセクション"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1067
+#: src/app/pages/CanonicalSceneDetail.tsx:1066
 msgid "performers"
 msgstr "出演者"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:22
 #: src/app/pages/AdminPerformerReview.tsx:40
 #: src/app/pages/CanonicalEntities.tsx:75
-#: src/app/pages/CanonicalSceneDetail.tsx:1061
+#: src/app/pages/CanonicalSceneDetail.tsx:1060
 #: src/app/pages/Favorites.tsx:75
 #: src/app/pages/Favorites.tsx:526
 #: src/components/LocalMetadataImport.tsx:42
@@ -8880,7 +8880,7 @@ msgstr "最初のフレームまで再生"
 msgid "Play VR in {0}"
 msgstr "{0} で VR 再生"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1264
+#: src/app/pages/CanonicalSceneDetail.tsx:1263
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "再生"
@@ -8929,7 +8929,7 @@ msgstr "このサーバーからは再生開始ステージを利用できませ
 msgid "Playback transcode"
 msgstr "再生用トランスコード"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1382
+#: src/app/pages/CanonicalSceneDetail.tsx:1381
 msgid "Playback unavailable"
 msgstr "再生できません"
 
@@ -9147,7 +9147,7 @@ msgid "Preview video"
 msgstr "動画をプレビュー"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:377
-#: src/app/pages/CanonicalSceneDetail.tsx:1425
+#: src/app/pages/CanonicalSceneDetail.tsx:1424
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -9725,7 +9725,7 @@ msgstr "提案を却下"
 msgid "Rejected"
 msgstr "却下済み"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1063
+#: src/app/pages/CanonicalSceneDetail.tsx:1062
 msgid "Related collections"
 msgstr "関連コレクション"
 
@@ -9885,7 +9885,7 @@ msgid "Remove folder rule {n}"
 msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
-#: src/app/pages/CanonicalSceneDetail.tsx:219
+#: src/app/pages/CanonicalSceneDetail.tsx:217
 #: src/components/CanonicalSceneCard.tsx:419
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
@@ -10162,7 +10162,7 @@ msgstr "廃止された Stash ワークフロー"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:346
-#: src/app/pages/CanonicalSceneDetail.tsx:1571
+#: src/app/pages/CanonicalSceneDetail.tsx:1572
 #: src/app/pages/CanonicalScenes.tsx:909
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
@@ -10531,7 +10531,7 @@ msgid "Save this range as a clip"
 msgstr "この範囲をクリップとして保存"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
-#: src/app/pages/CanonicalSceneDetail.tsx:219
+#: src/app/pages/CanonicalSceneDetail.tsx:217
 #: src/components/CanonicalSceneCard.tsx:419
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
@@ -10543,7 +10543,7 @@ msgstr "コレクションに保存"
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:177
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:211
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:89
-#: src/app/pages/CanonicalSceneDetail.tsx:233
+#: src/app/pages/CanonicalSceneDetail.tsx:231
 #: src/components/PerformerBodyFields.tsx:161
 msgid "Saved"
 msgstr "保存されました"
@@ -10664,7 +10664,7 @@ msgstr "スキャンではメディアの一覧を作成し、メタデータの
 msgid "Scanning…"
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1055
+#: src/app/pages/CanonicalSceneDetail.tsx:1054
 #: src/components/SceneEditDialog.tsx:391
 #: src/modules/search/components/TopResultCard.tsx:18
 msgid "Scene"
@@ -11966,7 +11966,7 @@ msgstr "スタジオ"
 msgid "Studio attached: {0}"
 msgstr "関連付けられたスタジオ: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1601
+#: src/app/pages/CanonicalSceneDetail.tsx:1602
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "スタジオコード"
@@ -11988,14 +11988,14 @@ msgstr "スタジオのマーク"
 msgid "Studio sections"
 msgstr "スタジオのセクション"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1068
+#: src/app/pages/CanonicalSceneDetail.tsx:1067
 msgid "studios"
 msgstr "スタジオ"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:23
 #: src/app/pages/admin/performerReview/reviewLabels.ts:102
 #: src/app/pages/CanonicalEntities.tsx:76
-#: src/app/pages/CanonicalSceneDetail.tsx:1064
+#: src/app/pages/CanonicalSceneDetail.tsx:1063
 #: src/app/pages/Favorites.tsx:77
 #: src/app/pages/Favorites.tsx:567
 #: src/components/MobileMoreSheet.tsx:67
@@ -12100,13 +12100,13 @@ msgstr "システムのデフォルト"
 msgid "Tag"
 msgstr "タグ"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1069
+#: src/app/pages/CanonicalSceneDetail.tsx:1068
 msgid "tags"
 msgstr "タグ"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:24
 #: src/app/pages/CanonicalEntities.tsx:77
-#: src/app/pages/CanonicalSceneDetail.tsx:1062
+#: src/app/pages/CanonicalSceneDetail.tsx:1061
 #: src/app/pages/Favorites.tsx:79
 #: src/app/pages/Favorites.tsx:608
 #: src/components/LocalMetadataImport.tsx:43
@@ -12395,7 +12395,7 @@ msgstr "場所を作成できませんでした。名前とサーバーフォル
 msgid "The location scan could not be started."
 msgstr "場所のスキャンを開始できませんでした。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1403
+#: src/app/pages/CanonicalSceneDetail.tsx:1402
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
 msgstr ""
 
@@ -12809,11 +12809,11 @@ msgstr "このファイルを変換できませんでした。"
 msgid "This file couldn't be played."
 msgstr "このファイルを再生できませんでした。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1039
+#: src/app/pages/CanonicalSceneDetail.tsx:1038
 msgid "This film could not be loaded."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1028
+#: src/app/pages/CanonicalSceneDetail.tsx:1027
 msgid "This film is unavailable."
 msgstr ""
 
@@ -12953,11 +12953,11 @@ msgstr ""
 msgid "This scan only retained aggregate file counts. Run a targeted retry after checking that every enabled location is online."
 msgstr "このスキャンでは集計したファイル数しか保持されていません。有効なすべての場所がオンラインであることを確認してから、対象を絞って再試行してください。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1039
+#: src/app/pages/CanonicalSceneDetail.tsx:1038
 msgid "This scene could not be loaded."
 msgstr "このシーンを読み込めませんでした。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1028
+#: src/app/pages/CanonicalSceneDetail.tsx:1027
 msgid "This scene is unavailable."
 msgstr "このシーンは利用できません。"
 
@@ -13547,7 +13547,7 @@ msgstr "エクスポート ZIP をアップロード"
 msgid "Uptime"
 msgstr "稼働時間"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1613
+#: src/app/pages/CanonicalSceneDetail.tsx:1614
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "URL"

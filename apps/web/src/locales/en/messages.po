@@ -218,12 +218,12 @@ msgid "{0} / min · {1} s sampled"
 msgstr "{0} / min · {1} s sampled"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1327
+#: src/app/pages/CanonicalSceneDetail.tsx:1326
 msgid "{0} artwork hidden"
 msgstr "{0} artwork hidden"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1328
+#: src/app/pages/CanonicalSceneDetail.tsx:1327
 msgid "{0} artwork unavailable"
 msgstr "{0} artwork unavailable"
 
@@ -249,7 +249,7 @@ msgstr "{0} chapters"
 #: src/app/pages/CanonicalEntityDetail.tsx:670
 #: src/app/pages/CanonicalEntityDetail.tsx:677
 #: src/app/pages/CanonicalEntityDetail.tsx:689
-#: src/app/pages/CanonicalSceneDetail.tsx:1339
+#: src/app/pages/CanonicalSceneDetail.tsx:1338
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:92
 msgid "{0} cover"
@@ -396,7 +396,7 @@ msgid "{0} selected"
 msgstr "{0} selected"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1340
+#: src/app/pages/CanonicalSceneDetail.tsx:1339
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:92
 msgid "{0} still"
@@ -1070,7 +1070,7 @@ msgstr "About {0} min left"
 msgid "About {minutes} min at the current pace"
 msgstr "About {minutes} min at the current pace"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1550
+#: src/app/pages/CanonicalSceneDetail.tsx:1551
 msgid "About this film"
 msgstr "About this film"
 
@@ -1078,7 +1078,7 @@ msgstr "About this film"
 msgid "About this performer"
 msgstr "About this performer"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1550
+#: src/app/pages/CanonicalSceneDetail.tsx:1551
 msgid "About this scene"
 msgstr "About this scene"
 
@@ -1717,7 +1717,7 @@ msgstr "Artwork framing"
 msgid "Artwork framing preview"
 msgstr "Artwork framing preview"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1332
+#: src/app/pages/CanonicalSceneDetail.tsx:1331
 msgid "Artwork hidden"
 msgstr "Artwork hidden"
 
@@ -1861,7 +1861,7 @@ msgid "Authorization events could not be loaded."
 msgstr "Authorization events could not be loaded."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
-#: src/app/pages/CanonicalSceneDetail.tsx:735
+#: src/app/pages/CanonicalSceneDetail.tsx:734
 #: src/app/pages/CanonicalScenes.tsx:520
 #: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
@@ -1947,8 +1947,8 @@ msgstr "Back to favorites"
 msgid "Back to film"
 msgstr "Back to film"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:976
-#: src/app/pages/CanonicalSceneDetail.tsx:1015
+#: src/app/pages/CanonicalSceneDetail.tsx:975
+#: src/app/pages/CanonicalSceneDetail.tsx:1014
 #: src/platform/router/backOriginLabel.ts:14
 msgid "Back to films"
 msgstr "Back to films"
@@ -2007,8 +2007,8 @@ msgstr "Back to releases"
 msgid "Back to scene"
 msgstr "Back to scene"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:976
-#: src/app/pages/CanonicalSceneDetail.tsx:1015
+#: src/app/pages/CanonicalSceneDetail.tsx:975
+#: src/app/pages/CanonicalSceneDetail.tsx:1014
 #: src/platform/router/backOriginLabel.ts:16
 msgid "Back to scenes"
 msgstr "Back to scenes"
@@ -3180,7 +3180,7 @@ msgstr "Could not be queued. Try again."
 msgid "Could not check for releases. We’ll try again later."
 msgstr "Could not check for releases. We’ll try again later."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:239
+#: src/app/pages/CanonicalSceneDetail.tsx:237
 #: src/components/CardAction.tsx:52
 msgid "Could not complete this action. Try again."
 msgstr "Could not complete this action. Try again."
@@ -3200,7 +3200,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "Could not copy. The full ID is {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1564
+#: src/app/pages/CanonicalSceneDetail.tsx:1565
 msgid "Could not load {0}."
 msgstr "Could not load {0}."
 
@@ -3218,7 +3218,7 @@ msgstr "Could not load galleries."
 msgid "Could not load lookup history."
 msgstr "Could not load lookup history."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1522
+#: src/app/pages/CanonicalSceneDetail.tsx:1523
 msgid "Could not load studios."
 msgstr "Could not load studios."
 
@@ -3833,7 +3833,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "Direction"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1607
+#: src/app/pages/CanonicalSceneDetail.tsx:1608
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "Director"
@@ -3967,7 +3967,7 @@ msgid "Down"
 msgstr "Down"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:554
-#: src/app/pages/CanonicalSceneDetail.tsx:1460
+#: src/app/pages/CanonicalSceneDetail.tsx:1461
 msgid "Download"
 msgstr "Download"
 
@@ -3987,8 +3987,8 @@ msgstr "Download catalog backup"
 msgid "Download items"
 msgstr "Download items"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1455
 #: src/app/pages/CanonicalSceneDetail.tsx:1456
+#: src/app/pages/CanonicalSceneDetail.tsx:1457
 msgid "Download original"
 msgstr "Download original"
 
@@ -4079,8 +4079,8 @@ msgstr "Easter eggs"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:570
 #: src/app/pages/CanonicalEntityDetail.tsx:517
 #: src/app/pages/CanonicalEntityDetail.tsx:910
-#: src/app/pages/CanonicalSceneDetail.tsx:1478
-#: src/app/pages/CanonicalSceneDetail.tsx:1482
+#: src/app/pages/CanonicalSceneDetail.tsx:1479
+#: src/app/pages/CanonicalSceneDetail.tsx:1483
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4653,8 +4653,8 @@ msgid "Filesystem"
 msgstr "Filesystem"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:367
-#: src/app/pages/CanonicalSceneDetail.tsx:1055
-#: src/app/pages/CanonicalSceneDetail.tsx:1400
+#: src/app/pages/CanonicalSceneDetail.tsx:1054
+#: src/app/pages/CanonicalSceneDetail.tsx:1399
 #: src/components/CanonicalSceneCard.tsx:541
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
@@ -5225,7 +5225,7 @@ msgstr "Group A"
 msgid "Group B"
 msgstr "Group B"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1070
+#: src/app/pages/CanonicalSceneDetail.tsx:1069
 msgid "groups"
 msgstr "groups"
 
@@ -5782,7 +5782,7 @@ msgstr "IP"
 msgid "It could not be marked seen."
 msgstr "It could not be marked seen."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1031
+#: src/app/pages/CanonicalSceneDetail.tsx:1030
 msgid "It may have been removed, or you may not have access to it."
 msgstr "It may have been removed, or you may not have access to it."
 
@@ -6333,11 +6333,11 @@ msgstr "Loading copies…"
 msgid "Loading cover status…"
 msgstr "Loading cover status…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1158
+#: src/app/pages/CanonicalSceneDetail.tsx:1157
 msgid "Loading editor…"
 msgstr "Loading editor…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1200
+#: src/app/pages/CanonicalSceneDetail.tsx:1199
 #: src/app/pages/SceneMediaDetails.tsx:400
 msgid "Loading file details…"
 msgstr "Loading file details…"
@@ -6346,8 +6346,8 @@ msgstr "Loading file details…"
 msgid "Loading file inventory…"
 msgstr "Loading file inventory…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:999
-#: src/app/pages/CanonicalSceneDetail.tsx:1004
+#: src/app/pages/CanonicalSceneDetail.tsx:998
+#: src/app/pages/CanonicalSceneDetail.tsx:1003
 msgid "Loading film…"
 msgstr "Loading film…"
 
@@ -6500,8 +6500,8 @@ msgstr "Loading saved searches…"
 msgid "Loading scan history…"
 msgstr "Loading scan history…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:999
-#: src/app/pages/CanonicalSceneDetail.tsx:1004
+#: src/app/pages/CanonicalSceneDetail.tsx:998
+#: src/app/pages/CanonicalSceneDetail.tsx:1003
 msgid "Loading scene…"
 msgstr "Loading scene…"
 
@@ -7523,7 +7523,7 @@ msgid "Newly verified"
 msgstr "Newly verified"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:386
-#: src/app/pages/CanonicalSceneDetail.tsx:1425
+#: src/app/pages/CanonicalSceneDetail.tsx:1424
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7568,11 +7568,11 @@ msgstr "No artwork selected."
 msgid "No authorization events have been recorded yet."
 msgstr "No authorization events have been recorded yet."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1385
+#: src/app/pages/CanonicalSceneDetail.tsx:1384
 msgid "No available rendition is currently connected to this film."
 msgstr "No available rendition is currently connected to this film."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1386
+#: src/app/pages/CanonicalSceneDetail.tsx:1385
 msgid "No available rendition is currently connected to this scene."
 msgstr "No available rendition is currently connected to this scene."
 
@@ -7818,7 +7818,7 @@ msgstr "No performers yet."
 msgid "No pinned tags."
 msgstr "No pinned tags."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1645
+#: src/app/pages/CanonicalSceneDetail.tsx:1646
 msgid "No playable presentations have been cataloged."
 msgstr "No playable presentations have been cataloged."
 
@@ -8687,14 +8687,14 @@ msgstr "Performer portrait"
 msgid "Performer sections"
 msgstr "Performer sections"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1067
+#: src/app/pages/CanonicalSceneDetail.tsx:1066
 msgid "performers"
 msgstr "performers"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:22
 #: src/app/pages/AdminPerformerReview.tsx:40
 #: src/app/pages/CanonicalEntities.tsx:75
-#: src/app/pages/CanonicalSceneDetail.tsx:1061
+#: src/app/pages/CanonicalSceneDetail.tsx:1060
 #: src/app/pages/Favorites.tsx:75
 #: src/app/pages/Favorites.tsx:526
 #: src/components/LocalMetadataImport.tsx:42
@@ -8880,7 +8880,7 @@ msgstr "Play to first frame"
 msgid "Play VR in {0}"
 msgstr "Play VR in {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1264
+#: src/app/pages/CanonicalSceneDetail.tsx:1263
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "Playback"
@@ -8929,7 +8929,7 @@ msgstr "Playback startup stages are not available from this server."
 msgid "Playback transcode"
 msgstr "Playback transcode"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1382
+#: src/app/pages/CanonicalSceneDetail.tsx:1381
 msgid "Playback unavailable"
 msgstr "Playback unavailable"
 
@@ -9147,7 +9147,7 @@ msgid "Preview video"
 msgstr "Preview video"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:377
-#: src/app/pages/CanonicalSceneDetail.tsx:1425
+#: src/app/pages/CanonicalSceneDetail.tsx:1424
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -9725,7 +9725,7 @@ msgstr "Reject proposal"
 msgid "Rejected"
 msgstr "Rejected"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1063
+#: src/app/pages/CanonicalSceneDetail.tsx:1062
 msgid "Related collections"
 msgstr "Related collections"
 
@@ -9885,7 +9885,7 @@ msgid "Remove folder rule {n}"
 msgstr "Remove folder rule {n}"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
-#: src/app/pages/CanonicalSceneDetail.tsx:219
+#: src/app/pages/CanonicalSceneDetail.tsx:217
 #: src/components/CanonicalSceneCard.tsx:419
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
@@ -10162,7 +10162,7 @@ msgstr "Retired Stash workflows"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:346
-#: src/app/pages/CanonicalSceneDetail.tsx:1571
+#: src/app/pages/CanonicalSceneDetail.tsx:1572
 #: src/app/pages/CanonicalScenes.tsx:909
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
@@ -10531,7 +10531,7 @@ msgid "Save this range as a clip"
 msgstr "Save this range as a clip"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
-#: src/app/pages/CanonicalSceneDetail.tsx:219
+#: src/app/pages/CanonicalSceneDetail.tsx:217
 #: src/components/CanonicalSceneCard.tsx:419
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
@@ -10543,7 +10543,7 @@ msgstr "Save to collection"
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:177
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:211
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:89
-#: src/app/pages/CanonicalSceneDetail.tsx:233
+#: src/app/pages/CanonicalSceneDetail.tsx:231
 #: src/components/PerformerBodyFields.tsx:161
 msgid "Saved"
 msgstr "Saved"
@@ -10664,7 +10664,7 @@ msgstr "Scanning inventories media; metadata matches and assisted suggestions ap
 msgid "Scanning…"
 msgstr "Scanning…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1055
+#: src/app/pages/CanonicalSceneDetail.tsx:1054
 #: src/components/SceneEditDialog.tsx:391
 #: src/modules/search/components/TopResultCard.tsx:18
 msgid "Scene"
@@ -11966,7 +11966,7 @@ msgstr "Studio"
 msgid "Studio attached: {0}"
 msgstr "Studio attached: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1601
+#: src/app/pages/CanonicalSceneDetail.tsx:1602
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "Studio code"
@@ -11988,14 +11988,14 @@ msgstr "Studio mark"
 msgid "Studio sections"
 msgstr "Studio sections"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1068
+#: src/app/pages/CanonicalSceneDetail.tsx:1067
 msgid "studios"
 msgstr "studios"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:23
 #: src/app/pages/admin/performerReview/reviewLabels.ts:102
 #: src/app/pages/CanonicalEntities.tsx:76
-#: src/app/pages/CanonicalSceneDetail.tsx:1064
+#: src/app/pages/CanonicalSceneDetail.tsx:1063
 #: src/app/pages/Favorites.tsx:77
 #: src/app/pages/Favorites.tsx:567
 #: src/components/MobileMoreSheet.tsx:67
@@ -12100,13 +12100,13 @@ msgstr "System default"
 msgid "Tag"
 msgstr "Tag"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1069
+#: src/app/pages/CanonicalSceneDetail.tsx:1068
 msgid "tags"
 msgstr "tags"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:24
 #: src/app/pages/CanonicalEntities.tsx:77
-#: src/app/pages/CanonicalSceneDetail.tsx:1062
+#: src/app/pages/CanonicalSceneDetail.tsx:1061
 #: src/app/pages/Favorites.tsx:79
 #: src/app/pages/Favorites.tsx:608
 #: src/components/LocalMetadataImport.tsx:43
@@ -12395,7 +12395,7 @@ msgstr "The location could not be created. Check the name and server folder, the
 msgid "The location scan could not be started."
 msgstr "The location scan could not be started."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1403
+#: src/app/pages/CanonicalSceneDetail.tsx:1402
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
 msgstr "The locations disagree on this title’s type. Choose Scene or Film in the editor."
 
@@ -12809,11 +12809,11 @@ msgstr "This file couldn't be converted."
 msgid "This file couldn't be played."
 msgstr "This file couldn't be played."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1039
+#: src/app/pages/CanonicalSceneDetail.tsx:1038
 msgid "This film could not be loaded."
 msgstr "This film could not be loaded."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1028
+#: src/app/pages/CanonicalSceneDetail.tsx:1027
 msgid "This film is unavailable."
 msgstr "This film is unavailable."
 
@@ -12953,11 +12953,11 @@ msgstr "This review could not be completed."
 msgid "This scan only retained aggregate file counts. Run a targeted retry after checking that every enabled location is online."
 msgstr "This scan only retained aggregate file counts. Run a targeted retry after checking that every enabled location is online."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1039
+#: src/app/pages/CanonicalSceneDetail.tsx:1038
 msgid "This scene could not be loaded."
 msgstr "This scene could not be loaded."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1028
+#: src/app/pages/CanonicalSceneDetail.tsx:1027
 msgid "This scene is unavailable."
 msgstr "This scene is unavailable."
 
@@ -13547,7 +13547,7 @@ msgstr "Upload export ZIP"
 msgid "Uptime"
 msgstr "Uptime"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1613
+#: src/app/pages/CanonicalSceneDetail.tsx:1614
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "URLs"

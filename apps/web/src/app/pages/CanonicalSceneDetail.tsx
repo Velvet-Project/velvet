@@ -199,8 +199,7 @@ const sceneSiteIcons: Record<string, string> = {
   'lovehairy.com': '/site-icons/lovehairy.com.png',
 };
 
-function SceneBookmark({ scene }: { scene: CanonicalScene }) {
-  const { available } = useCollectionsAvailability();
+const SceneBookmark = React.memo(function SceneBookmark({ scene }: { scene: CanonicalScene }) {
   const { isSceneFavorited, addSceneFavorite, removeSceneFavorite, isLoading } = useFavorites();
   const saved = isSceneFavorited(scene.id);
   const toggle = useMutation({
@@ -215,7 +214,6 @@ function SceneBookmark({ scene }: { scene: CanonicalScene }) {
             paths: { screenshot: scene.artworkUrl },
           }),
   });
-  if (!available) return null;
   const label = saved ? t`Remove from collection` : t`Save to collection`;
   const Icon = saved ? SavedIcon : BookmarkIcon;
   return (
@@ -240,7 +238,7 @@ function SceneBookmark({ scene }: { scene: CanonicalScene }) {
       )}
     </>
   );
-}
+});
 
 function sceneSiteLinks(urls: string[]) {
   const groups = new Map<string, Set<string>>();
@@ -493,6 +491,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const [versionPin, setVersionPin] = useState<{ sceneId: string; renditionId: string }>();
   const [autoSelection, setAutoSelection] = useState<{ key: string; option: PlaybackOption }>();
   const { epoch: accountEpoch } = useAccountKey();
+  const { available: collectionsAvailable } = useCollectionsAvailability();
   // The player's latest plan, read while rendering. Most plans play the Auto choice already shown,
   // so a plan re-renders the page only when it changes the version the page shows.
   const playbackPlanRef = useRef<PlaybackPlan | null>(null);
@@ -1448,7 +1447,9 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                   </button>
                 );
               })}
-              <SceneBookmark key={scene.id} scene={scene} />
+              {collectionsAvailable && (
+                <SceneBookmark key={accountEpoch + scene.id} scene={scene} />
+              )}
               {selectedRenditionCanDownload && selectedPlayback && (
                 <a
                   href={`/api/v1/scenes/${scene.id}/renditions/${selectedPlayback.rendition.id}/original`}
