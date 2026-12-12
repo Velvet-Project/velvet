@@ -1117,6 +1117,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
             imagesAllowed: clientPolicy.imagesAllowed,
           }}
           artwork={{
+            isFilm: scene.contentType === 'film',
             libraryId: scene.library.id,
             sceneId: scene.id,
             imagesAllowed: clientPolicy.imagesAllowed,

@@ -596,7 +596,11 @@ const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
                 allowed
                 src={poster}
                 alt=""
-                className="h-16 w-28 shrink-0 rounded object-cover"
+                className={
+                  isFilm
+                    ? 'h-24 w-auto max-w-40 shrink-0 rounded object-contain'
+                    : 'h-16 w-28 shrink-0 rounded object-cover'
+                }
               />
             )}
             <div className="min-w-0">

@@ -16,11 +16,13 @@ export default function ArtworkFramingEditor({
   imagesAllowed,
   onChanged,
   showCurrentArtwork = false,
+  startWithOriginal = false,
 }: {
   target: ArtworkTarget;
   imagesAllowed: boolean;
   onChanged: () => void;
   showCurrentArtwork?: boolean;
+  startWithOriginal?: boolean;
 }): React.ReactElement | null {
   const client = useQueryClient();
   const artwork = useQuery({
@@ -179,6 +181,7 @@ export default function ArtworkFramingEditor({
                     previous.height < 1 ? (previous.y / (1 - previous.height)) * 100 : 50
                   );
                 } else {
+                  if (startWithOriginal && width && height) setAspect(width / height);
                   setZoom(1);
                   setHorizontal(50);
                   setVertical(50);

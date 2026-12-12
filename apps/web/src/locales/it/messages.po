@@ -13,7 +13,7 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
-#: src/components/SceneArtworkPicker.tsx:107
+#: src/components/SceneArtworkPicker.tsx:121
 #: src/components/StudioArtworkPicker.tsx:142
 msgid " · Selected"
 msgstr " · Selezionato"
@@ -212,12 +212,12 @@ msgid "{0, plural, one {The server removed # item the app should have removed: a
 msgstr "{0, plural, one {Il server ha rimosso # elemento che l'app avrebbe dovuto rimuovere: un bug del client da correggere.} many {Il server ha rimosso # elementi che l'app avrebbe dovuto rimuovere: un bug del client da correggere.} other {Il server ha rimosso # elementi che l'app avrebbe dovuto rimuovere: un bug del client da correggere.}}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1236
+#: src/app/pages/CanonicalSceneDetail.tsx:1237
 msgid "{0} artwork hidden"
 msgstr "Immagine di {0} nascosta"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1237
+#: src/app/pages/CanonicalSceneDetail.tsx:1238
 msgid "{0} artwork unavailable"
 msgstr "Immagine di {0} non disponibile"
 
@@ -243,7 +243,7 @@ msgstr "{0} capitoli"
 #: src/app/pages/CanonicalEntityDetail.tsx:650
 #: src/app/pages/CanonicalEntityDetail.tsx:657
 #: src/app/pages/CanonicalEntityDetail.tsx:669
-#: src/app/pages/CanonicalSceneDetail.tsx:1248
+#: src/app/pages/CanonicalSceneDetail.tsx:1249
 #: src/components/CanonicalSceneCard.tsx:292
 msgid "{0} cover"
 msgstr "Copertina di {0}"
@@ -372,7 +372,7 @@ msgid "{0} selected"
 msgstr "{0} selezionati"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1249
+#: src/app/pages/CanonicalSceneDetail.tsx:1250
 #: src/components/CanonicalSceneCard.tsx:292
 msgid "{0} still"
 msgstr "Fotogramma di {0}"
@@ -1035,7 +1035,7 @@ msgstr "Informazioni"
 msgid "About {minutes} min at the current pace"
 msgstr "Circa {minutes} min al ritmo attuale"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1458
+#: src/app/pages/CanonicalSceneDetail.tsx:1459
 msgid "About this film"
 msgstr ""
 
@@ -1043,7 +1043,7 @@ msgstr ""
 msgid "About this performer"
 msgstr "Informazioni su questo artista"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1458
+#: src/app/pages/CanonicalSceneDetail.tsx:1459
 msgid "About this scene"
 msgstr "Informazioni su questa scena"
 
@@ -1260,7 +1260,7 @@ msgstr "aggiunge il supporto per le chiavi API"
 msgid "Adjust common display and personalization controls without leaving the page."
 msgstr "Regola i controlli comuni di visualizzazione e personalizzazione senza uscire dalla pagina."
 
-#: src/components/ArtworkFramingEditor.tsx:190
+#: src/components/ArtworkFramingEditor.tsx:193
 msgid "Adjust the framing. The original image is kept."
 msgstr "Regola l'inquadratura. L'immagine originale viene conservata."
 
@@ -1587,7 +1587,7 @@ msgstr "ID applicazione"
 msgid "Apply filters"
 msgstr "Applica filtri"
 
-#: src/components/ArtworkFramingEditor.tsx:252
+#: src/components/ArtworkFramingEditor.tsx:255
 msgid "Apply framing"
 msgstr "Applica inquadratura"
 
@@ -1664,20 +1664,20 @@ msgstr "Le modifiche alle immagini si applicano immediatamente. Non salvano le m
 msgid "Artwork could not be generated. Check Activity for details."
 msgstr "Impossibile generare l'immagine. Consulta Attività per i dettagli."
 
-#: src/components/SceneArtworkPicker.tsx:64
+#: src/components/SceneArtworkPicker.tsx:68
 #: src/components/StudioArtworkPicker.tsx:82
 msgid "Artwork could not be loaded."
 msgstr "Impossibile caricare le immagini."
 
-#: src/components/ArtworkFramingEditor.tsx:108
+#: src/components/ArtworkFramingEditor.tsx:110
 msgid "Artwork framing"
 msgstr "Inquadratura dell'immagine"
 
-#: src/components/ArtworkFramingEditor.tsx:153
+#: src/components/ArtworkFramingEditor.tsx:155
 msgid "Artwork framing preview"
 msgstr "Anteprima dell'inquadratura dell'immagine"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1241
+#: src/app/pages/CanonicalSceneDetail.tsx:1242
 msgid "Artwork hidden"
 msgstr "Immagine nascosta"
 
@@ -1685,11 +1685,11 @@ msgstr "Immagine nascosta"
 msgid "Artwork preview is available when generation completes."
 msgstr "L'anteprima dell'immagine sarà disponibile al termine della generazione."
 
-#: src/components/SceneArtworkPicker.tsx:194
+#: src/components/SceneArtworkPicker.tsx:208
 msgid "Artwork queued. The selected cover will appear when processing finishes."
 msgstr "Immagine in coda. La copertina selezionata apparirà al termine dell'elaborazione."
 
-#: src/components/ArtworkFramingEditor.tsx:267
+#: src/components/ArtworkFramingEditor.tsx:270
 msgid "Artwork updated. A new crop appears when processing finishes."
 msgstr "Immagine aggiornata. Un nuovo ritaglio compare al termine dell'elaborazione."
 
@@ -1714,8 +1714,8 @@ msgstr "Ordine crescente"
 msgid "Ask an administrator to enable or update JavDB."
 msgstr "Chiedi a un amministratore di abilitare o aggiornare JavDB."
 
-#: src/components/ArtworkFramingEditor.tsx:192
-#: src/components/ArtworkFramingEditor.tsx:194
+#: src/components/ArtworkFramingEditor.tsx:195
+#: src/components/ArtworkFramingEditor.tsx:197
 msgid "Aspect ratio"
 msgstr "Proporzioni"
 
@@ -2333,7 +2333,7 @@ msgstr "Annulla"
 msgid "Cancel downgrade"
 msgstr "Annulla il downgrade"
 
-#: src/components/ArtworkFramingEditor.tsx:132
+#: src/components/ArtworkFramingEditor.tsx:134
 msgid "Cancel framing"
 msgstr "Annulla inquadratura"
 
@@ -2575,7 +2575,7 @@ msgstr "Scegli un file SRT o VTT fino a 2 MiB."
 msgid "Choose at least one reason to show."
 msgstr "Scegli almeno un motivo da mostrare."
 
-#: src/components/SceneArtworkPicker.tsx:142
+#: src/components/SceneArtworkPicker.tsx:156
 msgid "Choose cover image file"
 msgstr "Scegli il file dell'immagine di copertina"
 
@@ -2587,7 +2587,7 @@ msgstr "Scegli gruppo"
 msgid "Choose how compact scene grids and recommendation feeds should feel."
 msgstr "Scegli come dovrebbero apparire compatte le griglie delle scene e i feed dei consigli."
 
-#: src/components/SceneArtworkPicker.tsx:138
+#: src/components/SceneArtworkPicker.tsx:152
 msgid "Choose image"
 msgstr "Scegli immagine"
 
@@ -2716,7 +2716,7 @@ msgstr "Chiudi conferma"
 msgid "Close connected devices"
 msgstr "Chiudi i dispositivi collegati"
 
-#: src/components/SceneEditDialog.tsx:620
+#: src/components/SceneEditDialog.tsx:624
 msgid "Close film editor"
 msgstr ""
 
@@ -2757,7 +2757,7 @@ msgstr "Chiudi salvataggio ricerca"
 msgid "Close scan issues"
 msgstr "Chiudi i problemi di scansione"
 
-#: src/components/SceneEditDialog.tsx:620
+#: src/components/SceneEditDialog.tsx:624
 msgid "Close scene editor"
 msgstr "Chiudi l'editor della scena"
 
@@ -3138,7 +3138,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "Impossibile copiare. L'ID completo è {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1472
+#: src/app/pages/CanonicalSceneDetail.tsx:1473
 msgid "Could not load {0}."
 msgstr "Impossibile caricare {0}."
 
@@ -3152,7 +3152,7 @@ msgstr "Impossibile caricare l'attività in background."
 msgid "Could not load galleries."
 msgstr "Impossibile caricare le gallerie."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1430
+#: src/app/pages/CanonicalSceneDetail.tsx:1431
 msgid "Could not load studios."
 msgstr "Impossibile caricare gli studi."
 
@@ -3243,8 +3243,8 @@ msgstr "Paese"
 msgid "cover"
 msgstr "copertina"
 
-#: src/components/SceneArtworkPicker.tsx:53
-#: src/components/SceneArtworkPicker.tsx:54
+#: src/components/SceneArtworkPicker.tsx:56
+#: src/components/SceneArtworkPicker.tsx:57
 msgid "Cover artwork"
 msgstr "Immagine di copertina"
 
@@ -3260,7 +3260,7 @@ msgstr "Immagine di copertina"
 msgid "Cover image ID"
 msgstr "ID dell'immagine di copertina"
 
-#: src/components/SceneArtworkPicker.tsx:174
+#: src/components/SceneArtworkPicker.tsx:188
 msgid "Cover image URL"
 msgstr "URL dell'immagine di copertina"
 
@@ -3393,12 +3393,12 @@ msgstr "Impossibile caricare {0} attuale. La modifica è disattivata."
 msgid "Current frame queued."
 msgstr "Fotogramma corrente in coda."
 
-#: src/components/ArtworkFramingEditor.tsx:206
+#: src/components/ArtworkFramingEditor.tsx:209
 msgid "Current framing"
 msgstr "Inquadratura attuale"
 
-#: src/components/ArtworkFramingEditor.tsx:111
-#: src/components/ArtworkFramingEditor.tsx:115
+#: src/components/ArtworkFramingEditor.tsx:113
+#: src/components/ArtworkFramingEditor.tsx:117
 msgid "Current portrait"
 msgstr "Ritratto attuale"
 
@@ -3740,7 +3740,7 @@ msgid "differs"
 msgstr "diverso"
 
 #: src/components/CatalogImageGrid.tsx:213
-#: src/components/SceneArtworkPicker.tsx:112
+#: src/components/SceneArtworkPicker.tsx:126
 msgid "Dimensions pending"
 msgstr "Dimensioni in attesa"
 
@@ -3762,7 +3762,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "Direzione"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1515
+#: src/app/pages/CanonicalSceneDetail.tsx:1516
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "Regista"
@@ -3896,7 +3896,7 @@ msgid "Down"
 msgstr "Giù"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:545
-#: src/app/pages/CanonicalSceneDetail.tsx:1368
+#: src/app/pages/CanonicalSceneDetail.tsx:1369
 msgid "Download"
 msgstr "Scaricamento"
 
@@ -3916,8 +3916,8 @@ msgstr "Scarica backup del catalogo"
 msgid "Download items"
 msgstr "Elementi di download"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1363
 #: src/app/pages/CanonicalSceneDetail.tsx:1364
+#: src/app/pages/CanonicalSceneDetail.tsx:1365
 msgid "Download original"
 msgstr "Scarica originale"
 
@@ -4004,8 +4004,8 @@ msgstr "Easter egg"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:561
 #: src/app/pages/CanonicalEntityDetail.tsx:497
 #: src/app/pages/CanonicalEntityDetail.tsx:890
-#: src/app/pages/CanonicalSceneDetail.tsx:1386
-#: src/app/pages/CanonicalSceneDetail.tsx:1390
+#: src/app/pages/CanonicalSceneDetail.tsx:1387
+#: src/app/pages/CanonicalSceneDetail.tsx:1391
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4563,7 +4563,7 @@ msgid "Filesystem"
 msgstr "File system"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:983
-#: src/app/pages/CanonicalSceneDetail.tsx:1309
+#: src/app/pages/CanonicalSceneDetail.tsx:1310
 #: src/components/CanonicalSceneCard.tsx:457
 #: src/components/SceneEditDialog.tsx:386
 #: src/modules/search/components/SceneResultsList.tsx:72
@@ -4825,7 +4825,7 @@ msgstr "Avanti di 10 secondi"
 msgid "FPS"
 msgstr "FPS"
 
-#: src/components/ArtworkFramingEditor.tsx:132
+#: src/components/ArtworkFramingEditor.tsx:134
 msgid "Frame artwork"
 msgstr "Inquadra l'immagine"
 
@@ -4837,7 +4837,7 @@ msgstr "Frequenza dei fotogrammi oltre il limite del client"
 msgid "Frame rate unknown"
 msgstr "Frequenza fotogrammi sconosciuta"
 
-#: src/components/ArtworkFramingEditor.tsx:261
+#: src/components/ArtworkFramingEditor.tsx:264
 msgid "Framing could not be saved. Your previous selection is unchanged. Try again."
 msgstr "Impossibile salvare l'inquadratura. La selezione precedente non è cambiata. Riprova."
 
@@ -4861,7 +4861,7 @@ msgstr "Da {provider}"
 msgid "From performers you follow"
 msgstr "Dagli artisti che segui"
 
-#: src/components/ArtworkFramingEditor.tsx:140
+#: src/components/ArtworkFramingEditor.tsx:142
 msgid "Full image"
 msgstr "Immagine intera"
 
@@ -5035,7 +5035,7 @@ msgstr "Contenuti generati: {assetType}"
 msgid "Generated provider artwork could not be selected for this entity."
 msgstr "Impossibile selezionare per questa entità l'immagine generata dal provider."
 
-#: src/components/SceneArtworkPicker.tsx:99
+#: src/components/SceneArtworkPicker.tsx:113
 #: src/components/StudioArtworkPicker.tsx:137
 msgid "Generation failed"
 msgstr "Generazione non riuscita"
@@ -5308,7 +5308,7 @@ msgstr "Sospensione"
 msgid "Home"
 msgstr "Home"
 
-#: src/components/ArtworkFramingEditor.tsx:215
+#: src/components/ArtworkFramingEditor.tsx:218
 msgid "Horizontal position"
 msgstr "Posizione orizzontale"
 
@@ -5865,7 +5865,7 @@ msgstr "Etichetta"
 msgid "Labels"
 msgstr "Etichette"
 
-#: src/components/ArtworkFramingEditor.tsx:202
+#: src/components/ArtworkFramingEditor.tsx:205
 msgid "Landscape · 16:9"
 msgstr "Orizzontale · 16:9"
 
@@ -6176,7 +6176,7 @@ msgid "Loading administration…"
 msgstr "Caricamento amministrazione…"
 
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:139
-#: src/components/SceneArtworkPicker.tsx:61
+#: src/components/SceneArtworkPicker.tsx:65
 #: src/components/StudioArtworkPicker.tsx:79
 msgid "Loading artwork…"
 msgstr "Caricamento delle immagini…"
@@ -6226,7 +6226,7 @@ msgstr "Caricamento dello stato della copertina…"
 msgid "Loading editor…"
 msgstr "Caricamento dell'editor…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1127
+#: src/app/pages/CanonicalSceneDetail.tsx:1128
 #: src/app/pages/SceneMediaDetails.tsx:400
 msgid "Loading file details…"
 msgstr "Caricamento dei dettagli del file…"
@@ -7276,7 +7276,7 @@ msgstr "Richiede il plugin {0}: installalo da Plugins."
 msgid "Needs plugin {0}: the installed version cannot fetch metadata. Upgrade it in Plugins."
 msgstr "Richiede il plugin {0}: la versione installata non può recuperare i metadati. Aggiornalo in Plugins."
 
-#: src/components/SceneArtworkPicker.tsx:101
+#: src/components/SceneArtworkPicker.tsx:115
 msgid "Needs regeneration"
 msgstr "Richiede rigenerazione"
 
@@ -7374,7 +7374,7 @@ msgid "Newly verified"
 msgstr "Verificati di recente"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:331
-#: src/app/pages/CanonicalSceneDetail.tsx:1334
+#: src/app/pages/CanonicalSceneDetail.tsx:1335
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7415,11 +7415,11 @@ msgstr "Nessuna immagine selezionata."
 msgid "No authorization events have been recorded yet."
 msgstr "Non è stato ancora registrato alcun evento di autorizzazione."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1294
+#: src/app/pages/CanonicalSceneDetail.tsx:1295
 msgid "No available rendition is currently connected to this film."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1295
+#: src/app/pages/CanonicalSceneDetail.tsx:1296
 msgid "No available rendition is currently connected to this scene."
 msgstr "Nessuna rendition disponibile è attualmente collegata a questa scena."
 
@@ -7660,7 +7660,7 @@ msgstr "Ancora nessun artista."
 msgid "No pinned tags."
 msgstr "Nessun tag fissato."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1553
+#: src/app/pages/CanonicalSceneDetail.tsx:1554
 msgid "No playable presentations have been cataloged."
 msgstr "Non è stata catalogata alcuna presentazione riproducibile."
 
@@ -7684,7 +7684,7 @@ msgstr "Nessuna segnalazione di problemi."
 msgid "No proposals need review."
 msgstr "Nessuna proposta da verificare."
 
-#: src/components/SceneArtworkPicker.tsx:72
+#: src/components/SceneArtworkPicker.tsx:76
 #: src/components/StudioArtworkPicker.tsx:104
 msgid "No provider artwork has been imported yet."
 msgstr "Non è stata ancora importata alcuna immagine dai provider."
@@ -8319,7 +8319,7 @@ msgstr ""
 msgid "Password:"
 msgstr "Password:"
 
-#: src/components/SceneArtworkPicker.tsx:169
+#: src/components/SceneArtworkPicker.tsx:183
 msgid "Paste image"
 msgstr "Incolla immagine"
 
@@ -8688,7 +8688,7 @@ msgstr "Riproduci al primo fotogramma"
 msgid "Play VR in {0}"
 msgstr "Riproduci VR in {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1173
+#: src/app/pages/CanonicalSceneDetail.tsx:1174
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "Riproduzione"
@@ -8737,7 +8737,7 @@ msgstr "Le fasi di avvio della riproduzione non sono disponibili da questo serve
 msgid "Playback transcode"
 msgstr "Transcodifica di riproduzione"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1291
+#: src/app/pages/CanonicalSceneDetail.tsx:1292
 msgid "Playback unavailable"
 msgstr "Riproduzione non disponibile"
 
@@ -8826,7 +8826,7 @@ msgstr "Snapshot portatile di immagini e gallerie"
 msgid "portrait"
 msgstr "ritratto"
 
-#: src/components/ArtworkFramingEditor.tsx:203
+#: src/components/ArtworkFramingEditor.tsx:206
 msgid "Portrait · 2:3"
 msgstr "Verticale · 2:3"
 
@@ -8945,7 +8945,7 @@ msgid "Preview video"
 msgstr "Video di anteprima"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:322
-#: src/app/pages/CanonicalSceneDetail.tsx:1334
+#: src/app/pages/CanonicalSceneDetail.tsx:1335
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -9002,7 +9002,7 @@ msgstr "Dettagli dell'elaborazione"
 msgid "Processing intensity"
 msgstr "Intensità di elaborazione"
 
-#: src/components/SceneArtworkPicker.tsx:102
+#: src/components/SceneArtworkPicker.tsx:116
 #: src/components/StudioArtworkPicker.tsx:137
 msgid "Processing…"
 msgstr "Elaborazione…"
@@ -9930,7 +9930,7 @@ msgstr "Flussi di lavoro Stash dismessi"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
-#: src/app/pages/CanonicalSceneDetail.tsx:1479
+#: src/app/pages/CanonicalSceneDetail.tsx:1480
 #: src/app/pages/CanonicalScenes.tsx:822
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
@@ -10344,7 +10344,7 @@ msgstr "Salvataggio di {0} file su {1}…"
 msgid "Saving changes"
 msgstr "Salvataggio delle modifiche"
 
-#: src/components/ArtworkFramingEditor.tsx:252
+#: src/components/ArtworkFramingEditor.tsx:255
 msgid "Saving framing…"
 msgstr "Salvataggio dell'inquadratura…"
 
@@ -10787,7 +10787,7 @@ msgstr "Seleziona {0} opera d'arte {1}"
 msgid "Select {name}"
 msgstr "Seleziona {name}"
 
-#: src/components/SceneArtworkPicker.tsx:82
+#: src/components/SceneArtworkPicker.tsx:92
 msgid "Select {source} artwork {number}"
 msgstr "Seleziona l'immagine {number} di {source}"
 
@@ -11431,7 +11431,7 @@ msgstr "Riquadri sprite"
 msgid "SQLite + sqlite-vec"
 msgstr "SQLite + sqlite-vec"
 
-#: src/components/ArtworkFramingEditor.tsx:204
+#: src/components/ArtworkFramingEditor.tsx:207
 msgid "Square · 1:1"
 msgstr "Quadrato · 1:1"
 
@@ -11665,7 +11665,7 @@ msgstr "Ciclo di vita dell'archiviazione"
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
 msgstr "Archivia i dati utente su questo server. Altrimenti i dati restano in ogni browser. L'archiviazione sul server sincronizza preferiti, cronologia, posizioni di ripresa, impostazioni e playlist, e può importare i dati del browser esistenti."
 
-#: src/components/SceneArtworkPicker.tsx:188
+#: src/components/SceneArtworkPicker.tsx:202
 msgid "Storing artwork…"
 msgstr "Salvataggio dell'immagine…"
 
@@ -11698,7 +11698,7 @@ msgstr "Studio"
 msgid "Studio attached: {0}"
 msgstr "Studio associato: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1509
+#: src/app/pages/CanonicalSceneDetail.tsx:1510
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "Codice dello studio"
@@ -11927,7 +11927,7 @@ msgstr "Impossibile mettere in coda il processo di generazione avanzata. Consult
 msgid "The applied import is recorded in the authorization audit log."
 msgstr "L'importazione applicata è registrata nel log di verifica delle autorizzazioni."
 
-#: src/components/SceneArtworkPicker.tsx:200
+#: src/components/SceneArtworkPicker.tsx:214
 msgid "The artwork could not be uploaded. Use a JPEG, PNG, or GIF under 12 MB."
 msgstr "Impossibile caricare l'immagine. Usa un file JPEG, PNG o GIF inferiore a 12 MB."
 
@@ -11974,7 +11974,7 @@ msgstr "La connessione si è interrotta durante lo streaming. Prova a riconnette
 msgid "The connection migrates scenes, performers, studios, tags, groups, and their media-file links. The export ZIP remains available as a fallback."
 msgstr "La connessione migra scene, artisti, studi, tag, gruppi e i relativi collegamenti ai file multimediali. Lo ZIP di esportazione resta disponibile come alternativa."
 
-#: src/components/SceneArtworkPicker.tsx:132
+#: src/components/SceneArtworkPicker.tsx:146
 msgid "The cover could not be changed. Your previous selection is unchanged."
 msgstr "Impossibile modificare la copertina. La selezione precedente resta invariata."
 
@@ -12123,7 +12123,7 @@ msgstr "Impossibile creare la posizione. Controlla il nome e la cartella del ser
 msgid "The location scan could not be started."
 msgstr "Impossibile avviare la scansione della posizione."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1312
+#: src/app/pages/CanonicalSceneDetail.tsx:1313
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
 msgstr ""
 
@@ -12831,6 +12831,14 @@ msgstr "Timestamp aggiornati"
 msgid "Title"
 msgstr "Titolo"
 
+#: src/components/SceneArtworkPicker.tsx:85
+msgid "TMDB backdrop"
+msgstr ""
+
+#: src/components/SceneArtworkPicker.tsx:83
+msgid "TMDB poster"
+msgstr ""
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:90
 msgid "TMDB rejected this key or token. Check it's current and hasn't been revoked."
 msgstr "TMDB ha rifiutato questa chiave o questo token. Controlla che sia ancora valido e che non sia stato revocato."
@@ -12989,7 +12997,7 @@ msgstr "Prova una ricerca diversa."
 #: src/components/PerformerRecommendations.tsx:90
 #: src/components/RelatedSceneRecommendations.tsx:59
 #: src/components/RelatedScenesLoader.tsx:45
-#: src/components/SceneArtworkPicker.tsx:69
+#: src/components/SceneArtworkPicker.tsx:73
 #: src/components/SceneLinkReviews.tsx:105
 #: src/components/SceneLinkReviews.tsx:231
 #: src/components/StudioArtworkPicker.tsx:88
@@ -13246,7 +13254,7 @@ msgstr "Carica ZIP di esportazione"
 msgid "Uptime"
 msgstr "Tempo di attività"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1521
+#: src/app/pages/CanonicalSceneDetail.tsx:1522
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "URL"
@@ -13270,7 +13278,7 @@ msgstr "Usa un URL HTTPS pubblico di un indice di plugin valido."
 msgid "Use at most {SERVER_NAME_MAX_LENGTH} characters."
 msgstr ""
 
-#: src/components/SceneArtworkPicker.tsx:126
+#: src/components/SceneArtworkPicker.tsx:140
 msgid "Use automatic cover"
 msgstr "Usa copertina automatica"
 
@@ -13288,7 +13296,7 @@ msgstr "Usa il fotogramma corrente a {0}"
 msgid "Use folder defaults"
 msgstr ""
 
-#: src/components/SceneArtworkPicker.tsx:185
+#: src/components/SceneArtworkPicker.tsx:199
 msgid "Use image URL"
 msgstr "Usa URL immagine"
 
@@ -13354,7 +13362,7 @@ msgstr "Usalo per aggiungere qualcosa che manca o correggere i dati del catalogo
 msgid "Use viewing history and saved items for personalized recommendations. Turning this off stops recording what you watch and hides personalization; your viewing history and collection are kept."
 msgstr "Usa la cronologia di visione e gli elementi salvati per consigli personalizzati. Disattivandolo smetti di registrare ciò che guardi e nascondi la personalizzazione; la cronologia di visione e la collezione vengono mantenute."
 
-#: src/components/SceneArtworkPicker.tsx:135
+#: src/components/SceneArtworkPicker.tsx:149
 msgid "Use your own cover"
 msgstr "Usa una copertina personalizzata"
 
@@ -13504,7 +13512,7 @@ msgstr "Opzioni di versione"
 msgid "Version: {activeLabel}"
 msgstr ""
 
-#: src/components/ArtworkFramingEditor.tsx:223
+#: src/components/ArtworkFramingEditor.tsx:226
 msgid "Vertical position"
 msgstr "Posizione verticale"
 
@@ -13974,6 +13982,6 @@ msgid "Z → A"
 msgstr "Z → A"
 
 #: src/components/AlbumPhoto.tsx:177
-#: src/components/ArtworkFramingEditor.tsx:211
+#: src/components/ArtworkFramingEditor.tsx:214
 msgid "Zoom"
 msgstr "Zoom"

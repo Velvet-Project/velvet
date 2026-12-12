@@ -114,7 +114,10 @@ it('does not request cached artwork when the scene library forbids images', asyn
 it('uploads cover artwork from a file, URL, and clipboard through the same endpoint', async () => {
   const writes: unknown[] = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-    const request = input instanceof Request ? input : new Request(new URL(String(input), 'http://localhost'), init);
+    const request =
+      input instanceof Request
+        ? input
+        : new Request(new URL(String(input), 'http://localhost'), init);
     if (request.method === 'POST') {
       writes.push({ path: new URL(request.url).pathname, body: await request.json() });
       return Response.json({ artwork: { status: 'pending' }, asset: {}, job: {} }, { status: 202 });
@@ -124,10 +127,18 @@ it('uploads cover artwork from a file, URL, and clipboard through the same endpo
   const clipboardBlob = new Blob(['clipboard-image'], { type: 'image/png' });
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
-    value: { read: vi.fn().mockResolvedValue([{ types: ['image/png'], getType: vi.fn().mockResolvedValue(clipboardBlob) }]) },
+    value: {
+      read: vi
+        .fn()
+        .mockResolvedValue([
+          { types: ['image/png'], getType: vi.fn().mockResolvedValue(clipboardBlob) },
+        ]),
+    },
   });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <SceneArtworkPicker libraryId="main" sceneId="scene-1" imagesAllowed={true} />
     </QueryClientProvider>
   );
@@ -142,7 +153,9 @@ it('uploads cover artwork from a file, URL, and clipboard through the same endpo
   });
   expect((writes[0] as { body: { dataBase64: string } }).body.dataBase64).toBeTruthy();
 
-  fireEvent.change(screen.getByLabelText('Cover image URL'), { target: { value: 'https://images.example/poster.jpg' } });
+  fireEvent.change(screen.getByLabelText('Cover image URL'), {
+    target: { value: 'https://images.example/poster.jpg' },
+  });
   fireEvent.click(screen.getByRole('button', { name: 'Use image URL' }));
   await waitFor(() => expect(writes).toHaveLength(2));
   expect(writes[1]).toEqual({
@@ -156,4 +169,40 @@ it('uploads cover artwork from a file, URL, and clipboard through the same endpo
     path: '/api/v1/libraries/main/artwork/scene/scene-1/cover/upload',
     body: { filename: 'clipboard.png' },
   });
+});
+
+it('distinguishes the TMDB poster and backdrop without relabeling other stills', async () => {
+  const rows = [
+    ['plugin-tmdb', 960, 1440],
+    ['plugin-tmdb', 1485, 834],
+    ['manual', 1280, 720],
+    ['plugin-tmdb', 0, 0],
+  ];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+    Response.json({
+      assetId: '0',
+      status: 'ready',
+      url: '/0.jpg',
+      candidates: rows.map(([source, width, height], i) => ({
+        assetId: String(i),
+        source,
+        width,
+        height,
+        status: 'ready',
+        url: `/${i}.jpg`,
+        selected: i === 0,
+      })),
+    })
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SceneArtworkPicker libraryId="main" sceneId="film" imagesAllowed isFilm />
+    </QueryClientProvider>
+  );
+  expect(
+    await screen.findByRole('button', { name: 'Select TMDB poster artwork 1' })
+  ).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Select TMDB backdrop artwork 2' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Select manual artwork 3' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Select plugin-tmdb artwork 4' })).toBeEnabled();
 });

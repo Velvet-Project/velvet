@@ -64,6 +64,18 @@ export function useSceneCoverDisplay(
   return { display, onError };
 }
 
+// Older servers send a shared cover list. TMDB supplies posters and backdrops
+// in this list, while an unrecognized source may also supply video stills.
+export function tmdbFilmArt(item: { source: string; width: number; height: number }) {
+  if (
+    !/^(?:plugin-)?tmdb(?:-\d+)?$/.test(item.source) ||
+    !(item.width > 0 && item.height > 0) ||
+    item.width === item.height
+  )
+    return undefined;
+  return item.height > item.width ? 'poster' : 'backdrop';
+}
+
 // Only the wide player uses an alternate. Keep manual artwork and card covers intact.
 export function filmBackdrop(
   contentType: string | undefined,
@@ -76,20 +88,14 @@ export function filmBackdrop(
   )
     return '';
   const poster = artwork.candidates?.find((item) => item.selected && item.status === 'ready');
-  if (
-    !poster ||
-    !/^(?:plugin-)?tmdb(?:-\d+)?$/.test(poster.source) ||
-    poster.height <= poster.width
-  )
-    return '';
+  if (!poster || tmdbFilmArt(poster) !== 'poster') return '';
   return (
     artwork.candidates?.find(
       (item) =>
         !item.selected &&
         item.source === poster.source &&
         item.status === 'ready' &&
-        item.width > item.height &&
-        item.height > 0 &&
+        tmdbFilmArt(item) === 'backdrop' &&
         item.url
     )?.url ?? ''
   );
