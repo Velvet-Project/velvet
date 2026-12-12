@@ -36,6 +36,7 @@ const Galleries: React.FC = () => {
   const selectedGalleryId = route.search.gallery || null;
   const lastOpenedGalleryRef = useRef<string | null>(null);
   const [isSelecting, setIsSelecting] = useState(false);
+  const [square, setSquare] = useState(true);
   const [showManage, setShowManage] = useState(false);
   // Opened once, the tools stay mounted (hidden when closed) so a draft survives closing them.
   const [manageOpened, setManageOpened] = useState(false);
@@ -352,12 +353,12 @@ const Galleries: React.FC = () => {
                     isSelecting ? t`Toggle selection for ${gallery.name}` : t`Open ${gallery.name}`
                   }
                 >
-                  <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-lg border border-noir-700 bg-noir-850 transition-colors group-hover:border-noir-500">
+                  <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-noir-700 bg-noir-850 transition-colors group-hover:border-noir-500">
                     <GalleryCover gallery={gallery} imagesAllowed={clientPolicy.imagesAllowed} />
                   </div>
                   <div className="pt-3">
                     <h2
-                      className="line-clamp-2 min-h-10 break-words text-sm font-normal leading-5 text-pearl-200 group-hover:text-pearl-50"
+                      className="line-clamp-2 break-words text-sm font-medium leading-5 text-pearl-200 group-hover:text-pearl-50"
                       title={gallery.name}
                     >
                       {gallery.name}
@@ -413,75 +414,92 @@ const Galleries: React.FC = () => {
       </div>
       {selectedGalleryId && (
         <section className="mt-2" aria-labelledby="gallery-detail-title">
-          {galleryQuery.data && (
-            <GalleryCover
-              key={galleryQuery.data.id}
-              gallery={galleryQuery.data}
-              imagesAllowed={clientPolicy.imagesAllowed}
-              hero
-            />
-          )}
-          <div className="min-w-0">
+          <div className="flex items-center gap-4 border-b border-noir-700 py-3">
+            {galleryQuery.data && (
+              <GalleryCover
+                key={galleryQuery.data.id}
+                gallery={galleryQuery.data}
+                imagesAllowed={clientPolicy.imagesAllowed}
+                hero
+              />
+            )}
             <div className="min-w-0">
-              {galleryQuery.data && (
-                <p className="mt-2 text-sm text-pearl-400">
-                  {t`${galleryQuery.data.itemCount} images`}
-                  {galleryQuery.data.chapterCount > 0 && (
-                    <span>
-                      {' · '}
-                      {t`${galleryQuery.data.chapterCount} chapters`}
-                    </span>
-                  )}
-                </p>
-              )}
-              {galleryQuery.data &&
-                (galleryQuery.data.relationships.length > 0 ||
-                  galleryQuery.data.scenes.length > 0) && (
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 text-sm">
-                    {galleryQuery.data.relationships.map((entity) => {
-                      const href =
-                        entity.kind === 'performer' || entity.kind === 'studio'
-                          ? `/${entity.kind}/${encodeURIComponent(entity.id)}`
-                          : entity.kind === 'tag'
-                            ? `/scenes?tags=${encodeURIComponent(entity.id)}&library=${encodeURIComponent(libraryId)}`
-                            : null;
-                      return href ? (
+              <div className="min-w-0">
+                {galleryQuery.data && (
+                  <p className="mt-2 text-sm text-pearl-400">
+                    {t`${galleryQuery.data.itemCount} images`}
+                    {galleryQuery.data.chapterCount > 0 && (
+                      <span>
+                        {' · '}
+                        {t`${galleryQuery.data.chapterCount} chapters`}
+                      </span>
+                    )}
+                  </p>
+                )}
+                {galleryQuery.data &&
+                  (galleryQuery.data.relationships.length > 0 ||
+                    galleryQuery.data.scenes.length > 0) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 text-sm">
+                      {galleryQuery.data.relationships.map((entity) => {
+                        const href =
+                          entity.kind === 'performer' || entity.kind === 'studio'
+                            ? `/${entity.kind}/${encodeURIComponent(entity.id)}`
+                            : entity.kind === 'tag'
+                              ? `/scenes?tags=${encodeURIComponent(entity.id)}&library=${encodeURIComponent(libraryId)}`
+                              : null;
+                        return href ? (
+                          <Link
+                            key={entity.id}
+                            to={href}
+                            className="inline-flex min-h-11 max-w-full items-center break-words text-crimson-300 underline-offset-4 hover:underline"
+                          >
+                            {entity.name}
+                          </Link>
+                        ) : (
+                          <span key={entity.id} className="break-words text-pearl-400">
+                            {entity.name}
+                          </span>
+                        );
+                      })}
+                      {galleryQuery.data.scenes.map((scene) => (
                         <Link
-                          key={entity.id}
-                          to={href}
+                          key={scene.id}
+                          to="/scene/$id"
+                          params={{ id: scene.id }}
                           className="inline-flex min-h-11 max-w-full items-center break-words text-crimson-300 underline-offset-4 hover:underline"
                         >
-                          {entity.name}
+                          {scene.title}
                         </Link>
-                      ) : (
-                        <span key={entity.id} className="break-words text-pearl-400">
-                          {entity.name}
-                        </span>
-                      );
-                    })}
-                    {galleryQuery.data.scenes.map((scene) => (
-                      <Link
-                        key={scene.id}
-                        to="/scene/$id"
-                        params={{ id: scene.id }}
-                        className="inline-flex min-h-11 max-w-full items-center break-words text-crimson-300 underline-offset-4 hover:underline"
-                      >
-                        {scene.title}
-                      </Link>
-                    ))}
-                  </div>
-                )}
+                      ))}
+                    </div>
+                  )}
+              </div>
             </div>
           </div>
-          {isAdmin && galleryQuery.data && (
-            <div className="mt-3 flex justify-end">
-              <button
-                type="button"
-                onClick={() => openGallery(selectedGalleryId, !isEditing)}
-                aria-expanded={isEditing}
-                aria-controls="gallery-editor"
-                className="min-h-11 rounded-md px-3 text-sm text-pearl-300 hover:bg-noir-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
-              >{t`Edit gallery`}</button>
+          {galleryQuery.data && (
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="flex gap-1 text-sm">
+                {[true, false].map((grid) => (
+                  <button
+                    type="button"
+                    key={String(grid)}
+                    aria-pressed={square === grid}
+                    onClick={() => setSquare(grid)}
+                    className="min-h-11 rounded-md px-3 text-pearl-400 hover:bg-noir-800 aria-pressed:bg-noir-800 aria-pressed:text-pearl-50"
+                  >
+                    {grid ? t`Grid` : t`Original sizes`}
+                  </button>
+                ))}
+              </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => openGallery(selectedGalleryId, !isEditing)}
+                  aria-expanded={isEditing}
+                  aria-controls="gallery-editor"
+                  className="min-h-11 rounded-md px-3 text-sm text-pearl-300 hover:bg-noir-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+                >{t`Edit gallery`}</button>
+              )}
             </div>
           )}
           {isAdmin && galleryQuery.data && (
@@ -600,13 +618,13 @@ const Galleries: React.FC = () => {
           )}
           {galleryQuery.data && (
             <Suspense fallback={<div role="status">{t`Loading gallery…`}</div>}>
-              <div className="mt-5 space-y-6">
+              <div className="mt-2 space-y-6">
                 {galleryQuery.data.chapters.map((chapter) => (
                   <section key={chapter.index}>
                     <h3 className="mb-3 text-sm font-medium text-pearl-300">{chapter.title}</h3>
                     <CatalogImageGrid
                       showCaptions={false}
-                      layout="original"
+                      layout={square ? 'square' : 'original'}
                       images={galleryQuery.data.items
                         .filter((item) => item.chapterIndex === chapter.index)
                         .sort((left, right) => left.position - right.position)
@@ -620,7 +638,7 @@ const Galleries: React.FC = () => {
                   galleryQuery.data.items.some((item) => item.chapterIndex === null)) && (
                   <CatalogImageGrid
                     showCaptions={false}
-                    layout="original"
+                    layout={square ? 'square' : 'original'}
                     images={galleryQuery.data.items
                       .filter((item) => item.chapterIndex === null)
                       .sort((left, right) => left.position - right.position)

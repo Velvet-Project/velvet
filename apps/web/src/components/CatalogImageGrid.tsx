@@ -15,7 +15,7 @@ import { catalogImageArtwork, type CatalogArtworkState } from '../modules/artwor
 
 const AlbumPhoto = React.lazy(() => import('./AlbumPhoto'));
 
-export type CatalogImageLayout = 'uniform' | 'original';
+export type CatalogImageLayout = 'uniform' | 'original' | 'square';
 
 interface CatalogImageGridProps {
   images: CatalogImage[];
@@ -127,9 +127,11 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
     <>
       <ul
         className={
-          layout === 'original'
-            ? `catalog-photo-rows ${showCaptions ? '' : 'catalog-album-photos'}`
-            : 'grid grid-cols-2 items-start gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6'
+          layout === 'square'
+            ? 'grid grid-cols-3 gap-1 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
+            : layout === 'original'
+              ? `catalog-photo-rows ${showCaptions ? '' : 'catalog-album-photos'}`
+              : 'grid grid-cols-2 items-start gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6'
         }
       >
         {images.map((image, index) => {
@@ -170,7 +172,7 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
                 aria-label={t`Open ${image.title || t`untitled image`}`}
               >
                 <div
-                  className={`relative bg-noir-900 ${layout === 'uniform' ? 'aspect-[3/4]' : ''}`}
+                  className={`relative bg-noir-900 ${layout === 'uniform' ? 'aspect-[3/4]' : layout === 'square' ? 'aspect-square' : ''}`}
                   style={layout === 'original' ? { aspectRatio: ratio } : undefined}
                 >
                   {artwork.url ? (
@@ -179,7 +181,7 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
                       alt=""
                       loading="lazy"
                       onLoad={(event) => {
-                        if (image.width > 0 && image.height > 0) return;
+                        if (layout !== 'original' || (image.width > 0 && image.height > 0)) return;
                         const { naturalWidth, naturalHeight } = event.currentTarget;
                         if (naturalWidth <= 0 || naturalHeight <= 0) return;
                         const loadedRatio = naturalWidth / naturalHeight;

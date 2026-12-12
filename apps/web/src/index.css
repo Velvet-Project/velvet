@@ -44,17 +44,6 @@
   --border: var(--noir-700);
 }
 
-/* Mode-based accent colors */
-.mode-ghost {
-  --accent: #6b7280;
-}
-.mode-local {
-  --accent: #16a34a;
-}
-.mode-cloud {
-  --accent: var(--crimson-600);
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    BASE STYLES
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -189,48 +178,6 @@ body::-webkit-scrollbar {
   filter: blur(0);
 }
 
-.scene-card-text-scroll {
-  display: block;
-  width: max-content;
-  min-width: max-content;
-  padding-inline-end: 1.5rem;
-  animation: scene-card-marquee 9s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-.scene-card-text-scroll {
-  --scene-card-scroll-distance: 0px;
-}
-
-/* Vidstack uses the physical left edge for time and volume, including seek previews. */
-.vds-time-slider,
-.vds-time-group,
-.vds-volume-slider {
-  direction: ltr;
-}
-
-/* Vidstack's menu switch handle has no inline offset and moves with a positive translateX, so in
-   RTL it starts at the right edge and the checked state slides outside the track. Anchor it at the
-   inline start and mirror the travel, so the switch reads like an RTL switch. */
-.vds-menu-checkbox::after {
-  inset-inline-start: 0;
-}
-
-[dir='rtl'] .vds-menu-checkbox::after {
-  transform: translateX(calc(-1 * var(--checkbox-gap)));
-}
-
-[dir='rtl'] .vds-menu-checkbox[aria-checked='true']::after {
-  transform: translateX(
-    calc(-1 * (var(--checkbox-width) - var(--checkbox-diameter) - var(--checkbox-gap)))
-  );
-}
-
-/* Submenu chevrons point toward where the menu goes: mirrored in RTL. */
-[dir='rtl'] :is(.vds-menu-open-icon, .vds-menu-close-icon) {
-  transform: scaleX(-1);
-}
-
 /* Keep the native keyboard/touch range over the thumbnail's thin visual ribbon. */
 .scene-card-scrub-ribbon {
   appearance: none;
@@ -259,30 +206,6 @@ body::-webkit-scrollbar {
   border: 0;
   background: transparent;
 }
-
-@keyframes scene-card-marquee {
-  0%,
-  12% {
-    transform: translateX(0);
-  }
-  88%,
-  100% {
-    transform: translateX(calc(var(--scene-card-scroll-distance) * -1));
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   CINEMATIC EFFECTS
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-/* Solid backdrop for overlays */
-.backdrop-noir {
-  background: rgba(10, 10, 15, 0.92);
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   COMPONENT LAYER UTILITIES
-   ═══════════════════════════════════════════════════════════════════════════ */
 
 @layer components {
   .sign-in-page {
@@ -510,10 +433,7 @@ body::-webkit-scrollbar {
   animation-iteration-count: infinite !important;
 }
 
-/* A marquee's single instant run would leave its text scrolled to the end: keep it at the start. */
-:root[data-motion='reduce'] .scene-card-text-scroll {
-  animation: none !important;
-}
+
 
 [data-presentation-contrast='high'] {
   --noir-700: #52525b;

@@ -1,0 +1,28 @@
+/* Vidstack uses the physical left edge for time and volume, including seek previews. */
+.vds-time-slider,
+.vds-time-group,
+.vds-volume-slider {
+  direction: ltr;
+}
+
+/* Vidstack's menu switch handle has no inline offset and moves with a positive translateX, so in
+   RTL it starts at the right edge and the checked state slides outside the track. Anchor it at the
+   inline start and mirror the travel, so the switch reads like an RTL switch. */
+.vds-menu-checkbox::after {
+  inset-inline-start: 0;
+}
+
+[dir='rtl'] .vds-menu-checkbox::after {
+  transform: translateX(calc(-1 * var(--checkbox-gap)));
+}
+
+[dir='rtl'] .vds-menu-checkbox[aria-checked='true']::after {
+  transform: translateX(
+    calc(-1 * (var(--checkbox-width) - var(--checkbox-diameter) - var(--checkbox-gap)))
+  );
+}
+
+/* Submenu chevrons point toward where the menu goes: mirrored in RTL. */
+[dir='rtl'] :is(.vds-menu-open-icon, .vds-menu-close-icon) {
+  transform: scaleX(-1);
+}

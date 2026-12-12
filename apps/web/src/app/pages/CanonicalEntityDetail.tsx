@@ -36,7 +36,7 @@ import {
 import { listCatalogGalleries } from '../../platform/velvet/imageGallerySdk';
 import CanonicalSceneCard from '../../components/CanonicalSceneCard';
 import VirtualSceneGrid from '../../components/VirtualSceneGrid';
-import PerformerRecommendations from '../../components/PerformerRecommendations';
+
 import PolicyImage from '../../components/PolicyImage';
 import StudioLogo from '../../components/StudioLogo';
 import StudioArtwork from '../../components/StudioArtwork';
@@ -57,6 +57,10 @@ import { useFavorites } from '../../hooks/useFavorites';
 import { useSettings } from '../context/SettingsProvider';
 import { canonicalVideoFilter } from '../../utils/canonicalVideoFilter';
 import { librariesQueryOptions, resolveLibraryId } from '../../platform/velvet/librarySelection';
+
+const PerformerRecommendations = React.lazy(
+  () => import('../../components/PerformerRecommendations')
+);
 
 const PerformerGalleryCards = React.lazy(() => import('../../components/PerformerGalleryCards'));
 
@@ -1183,14 +1187,16 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
           aria-labelledby={`${profileTabsId}-recommended-tab`}
         >
           {activeSection === 'recommended' && (
-            <PerformerRecommendations
-              libraryId={libraryId}
-              performerId={graph.entity.id}
-              video={video}
-              imagesAllowed={clientPolicy.imagesAllowed}
-              isAdmin={isAdmin}
-              headingHidden={sectionTabs}
-            />
+            <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
+              <PerformerRecommendations
+                libraryId={libraryId}
+                performerId={graph.entity.id}
+                video={video}
+                imagesAllowed={clientPolicy.imagesAllowed}
+                isAdmin={isAdmin}
+                headingHidden={sectionTabs}
+              />
+            </React.Suspense>
           )}
         </section>
       )}

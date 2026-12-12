@@ -67,11 +67,10 @@ describe('Apple-aligned design primitives', () => {
     expect(navigation).not.toContain('rounded-xl border border-noir-800/80');
   });
 
-  it('keeps marquee titles block-level so hover cannot change card height', () => {
-    const css = readSource('src/index.css');
-    const marqueeRule = css.match(/\.scene-card-text-scroll\s*\{([^}]*)\}/)?.[1] ?? '';
-
-    expect(marqueeRule).toContain('display: block');
-    expect(marqueeRule).not.toContain('display: inline-block');
+  it('keeps movie previews in a fixed frame on hover', () => {
+    const card = readSource('src/components/CanonicalSceneCard.tsx');
+    expect(card).toContain('aspect-video');
+    expect(card).not.toContain('scene-card-text-scroll');
+    expect(card).not.toContain('group-hover:aspect-');
   });
 });

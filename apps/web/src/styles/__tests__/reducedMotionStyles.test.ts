@@ -26,9 +26,7 @@ describe('Reduce motion styles', () => {
     expect(styles).toContain(":root[data-motion='reduce'] .animate-spin,");
   });
 
-  it('keeps marquee titles at their start', () => {
-    expect(block(":root[data-motion='reduce'] .scene-card-text-scroll")).toContain(
-      'animation: none !important'
-    );
+  it('does not animate card titles', () => {
+    expect(styles).not.toContain('scene-card-marquee');
   });
 });

@@ -1,3 +1,4 @@
+import { setFilmLayout } from '../../hooks/useFilmLayout';
 import React, { useCallback, useState } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -111,6 +112,26 @@ describe('VirtualSceneGrid', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     surface = null;
+  });
+
+  it('switches the film grid and its virtual rows together', () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(<Harness items={scenes(35)} posters />);
+    const first = () => screen.getByTestId('virtual-scene-grid').querySelector('[data-index="0"]');
+    try {
+      act(() => setFilmLayout('poster'));
+      expect(first()?.children).toHaveLength(7);
+      expect(first()).toHaveClass('xl:grid-cols-7');
+      act(() => setFilmLayout('wide'));
+      expect(first()?.children).toHaveLength(4);
+      expect(first()).toHaveClass('lg:grid-cols-4');
+    } finally {
+      act(() => setFilmLayout('auto'));
+    }
   });
 
   it.each([

@@ -185,6 +185,11 @@ describe('Galleries page', () => {
     expect(screen.queryByRole('textbox', { name: 'Gallery name' })).toBeNull();
     const opener = screen.getByRole('button', { name: 'Open Gallery shot' });
     expect(opener.querySelector('img')).toHaveAttribute('src', '/api/thumb-1');
+    expect(opener.querySelector('img')).toHaveClass('object-cover');
+    fireEvent.click(screen.getByRole('button', { name: 'Original sizes' }));
+    expect(opener.querySelector('img')).toHaveClass('object-contain');
+    fireEvent.click(screen.getByRole('button', { name: 'Grid' }));
+    expect(opener.querySelector('img')).toHaveClass('object-cover');
     fireEvent.click(opener);
     expect(
       within(screen.getByRole('dialog')).getByRole('heading', { name: 'Gallery shot' })

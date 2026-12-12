@@ -3,10 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { t } from '@lingui/core/macro';
 
-import PerformerReviewQueue from './admin/PerformerReviewQueue';
 import { librariesQueryOptions } from '../../platform/velvet/librarySelection';
 
 // The library Administration opens first (LibrarySourcesAdmin).
+const PerformerReviewQueue = React.lazy(() => import('./admin/PerformerReviewQueue'));
+
 const DEFAULT_LIBRARY_ID = '00000000-0000-4000-8000-000000000001';
 
 /**
@@ -73,7 +74,9 @@ const AdminPerformerReview: React.FC = () => {
             {t`The libraries could not be loaded.`}
           </p>
         ) : libraryId ? (
-          <PerformerReviewQueue key={libraryId} libraryId={libraryId} />
+          <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
+            <PerformerReviewQueue key={libraryId} libraryId={libraryId} />
+          </React.Suspense>
         ) : libraries.isPending ? (
           <p role="status" className="text-sm text-pearl-400">
             {t`Loading…`}

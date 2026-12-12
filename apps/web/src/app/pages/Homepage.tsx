@@ -1,3 +1,4 @@
+import { useFilmLayout } from '../../hooks/useFilmLayout';
 import { useRecommendationExposure } from '../../modules/recommendations/useRecommendationExposure';
 import { useRecommendationFeedback } from '../../modules/recommendations/useRecommendationFeedback';
 import RecommendationFeedbackStatus from '../../modules/recommendations/RecommendationFeedbackStatus';
@@ -10,7 +11,6 @@ import { useSessionHistory } from '../../hooks/useSessionHistory';
 import { useSettings } from '../context/SettingsProvider';
 import { useFavorites } from '../../hooks/useFavorites';
 import { filmRail, selectFilmRails } from '../../modules/homepage/components/FilmRails';
-import HomepageRecommendationRail from '../../modules/homepage/components/HomepageRecommendationRail';
 import HomepageFeed from '../../modules/homepage/components/HomepageFeed';
 import HomepageContinueWatchingSkeleton from '../../modules/homepage/components/HomepageContinueWatchingSkeleton';
 import { SESSION_MODES } from '../../modules/user-data/sessionMode';
@@ -32,6 +32,9 @@ import {
 import { useAppReadyWhen } from '../../platform/performance/useJourney';
 import { t } from '@lingui/core/macro';
 
+const HomepageRecommendationRail = React.lazy(
+  () => import('../../modules/homepage/components/HomepageRecommendationRail')
+);
 const FEED_PAGE_SIZE = HOMEPAGE_FEED_PAGE_SIZE;
 const HomepageContinueWatchingSection = React.lazy(
   () => import('../../modules/homepage/components/HomepageContinueWatchingSection')
@@ -41,6 +44,7 @@ const Homepage: React.FC = () => {
   const mobileFilms = useIsMobile();
   const { history, historyStoredOnCore } = useSessionHistory();
   const feedback = useRecommendationFeedback();
+  const { wide } = useFilmLayout();
   const {
     contentCategory,
     vrFilter,
@@ -250,23 +254,33 @@ const Homepage: React.FC = () => {
           </React.Suspense>
         )}
 
-        {filmRail(t`Recently added films`, filmRows.recent, feedState.libraryId, thumbnailSize)}
+        {filmRail(
+          t`Recently added films`,
+          filmRows.recent,
+          feedState.libraryId,
+          thumbnailSize,
+          undefined,
+          wide
+        )}
         {filmRail(
           t`Films for you`,
           filmRows.recommended,
           feedState.libraryId,
           thumbnailSize,
-          feedback.canChoose ? (command) => feedback.update(command) : undefined
+          feedback.canChoose ? (command) => feedback.update(command) : undefined,
+          wide
         )}
-        <HomepageRecommendationRail
-          libraryId={feedState.libraryId}
-          recommendationMode={recommendationMode}
-          performerList={recommendationState.performerList}
-          featuredPerformer={featuredPerformerState.featuredPerformer}
-          featuredPerformerHeading={featuredPerformerState.featuredPerformerHeading}
-          performerRailScenes={featuredPerformerState.performerRailScenes}
-          thumbnailSize={thumbnailSize}
-        />
+        <React.Suspense fallback={null}>
+          <HomepageRecommendationRail
+            libraryId={feedState.libraryId}
+            recommendationMode={recommendationMode}
+            performerList={recommendationState.performerList}
+            featuredPerformer={featuredPerformerState.featuredPerformer}
+            featuredPerformerHeading={featuredPerformerState.featuredPerformerHeading}
+            performerRailScenes={featuredPerformerState.performerRailScenes}
+            thumbnailSize={thumbnailSize}
+          />
+        </React.Suspense>
 
         {feedState.contentCategoriesPending && (
           <div role="status" className="mb-4 text-sm text-pearl-400">
