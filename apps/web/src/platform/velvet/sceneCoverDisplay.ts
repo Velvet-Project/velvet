@@ -79,7 +79,8 @@ export function tmdbFilmArt(item: { source: string; width: number; height: numbe
 // Wide players and landscape cards can use an alternate. Keep manual artwork intact.
 export function filmBackdrop(
   contentType: string | undefined,
-  artwork?: Pick<CatalogArtwork, 'recipeVersion' | 'candidates' | 'framing'>
+  artwork?: Pick<CatalogArtwork, 'recipeVersion' | 'candidates' | 'framing'>,
+  desired: 'poster' | 'backdrop' = 'backdrop'
 ) {
   if (
     contentType !== 'film' ||
@@ -87,15 +88,16 @@ export function filmBackdrop(
     artwork.framing
   )
     return '';
-  const poster = artwork.candidates?.find((item) => item.selected && item.status === 'ready');
-  if (!poster || tmdbFilmArt(poster) !== 'poster') return '';
+  const selected = artwork.candidates?.find((item) => item.selected && item.status === 'ready');
+  if (!selected || !tmdbFilmArt(selected)) return '';
+  if (tmdbFilmArt(selected) === desired) return selected.url ?? '';
   return (
     artwork.candidates?.find(
       (item) =>
         !item.selected &&
-        item.source === poster.source &&
+        item.source === selected.source &&
         item.status === 'ready' &&
-        tmdbFilmArt(item) === 'backdrop' &&
+        tmdbFilmArt(item) === desired &&
         item.url
     )?.url ?? ''
   );

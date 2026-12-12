@@ -136,6 +136,7 @@ const HomepageRecommendationRail: React.FC<{
             <div className={`grid gap-3 sm:gap-4 ${getHomepageGridClasses(thumbnailSize)}`}>
               {performerRailScenes.map((scene) => (
                 <SceneCard
+                  compactPoster
                   key={`performer-rail-${scene.id}`}
                   scene={scene}
                   feedReason={performerRailReason}
