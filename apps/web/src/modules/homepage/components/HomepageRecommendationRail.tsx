@@ -5,10 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import SceneCard from '../../../components/SceneCard';
 import { getProxyPath } from '../../../utils/media';
-import {
-  getHomepageGridClasses,
-  HOMEPAGE_SECTION_ACTION_CLASS,
-} from '../../../app/pages/homepageRail';
+import { homeCardLayout, HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
 import { homeSection } from './HomeSection';
 import HomepageScrollRail from './HomepageScrollRail';
 import { useAppLocale } from '../../../i18n/LinguiAppProvider';
@@ -130,7 +127,7 @@ const HomepageRecommendationRail: React.FC<{
             </Link>
           ),
           children: (
-            <div className={`grid gap-3 sm:gap-4 ${getHomepageGridClasses(thumbnailSize)}`}>
+            <div className={`grid ${homeCardLayout(thumbnailSize)}`}>
               {performerRailScenes.map((scene) => (
                 <SceneCard
                   compactPoster

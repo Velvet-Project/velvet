@@ -4,7 +4,7 @@ import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import { ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
 
-import { homepageRailWidth, HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
+import { homeCardLayout, HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
 import SceneCard from '../../../components/SceneCard';
 import type { SceneCardScene } from '../../../components/sceneCardScene';
 import type { CanonicalSceneListItem } from '../../../platform/velvet/canonicalScenesSdk';
@@ -54,7 +54,6 @@ function sceneRail<Scene extends SceneCardScene | CanonicalSceneListItem>(
   actions?: (scene: Scene) => React.ReactNode
 ) {
   if (scenes.length === 0) return null;
-  const width = homepageRailWidth(thumbnailSize);
 
   return homeSection({
     title,
@@ -65,9 +64,9 @@ function sceneRail<Scene extends SceneCardScene | CanonicalSceneListItem>(
       </Link>
     ),
     children: (
-      <HomepageScrollRail className="gap-3 sm:gap-4">
+      <HomepageScrollRail className={homeCardLayout(thumbnailSize)}>
         {scenes.map((scene) => (
-          <div key={scene.id} className={`min-w-0 shrink-0 snap-start ${width}`}>
+          <div key={scene.id} className="min-w-0 snap-start">
             <SceneCard
               compactPoster
               landscape

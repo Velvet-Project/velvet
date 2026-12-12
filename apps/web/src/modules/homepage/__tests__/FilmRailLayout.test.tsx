@@ -17,13 +17,12 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 it.each([
-  [true, 'small', 'sm:basis-1/4', 'md:grid-cols-4'],
-  [true, 'medium', 'sm:basis-1/3', 'md:grid-cols-3'],
-  [true, 'large', 'sm:basis-1/2', 'md:grid-cols-2'],
-  [false, 'large', 'w-[clamp(112px,36%,180px)]', 'md:grid-cols-2'],
+  ['small', 2, 4, 6],
+  ['medium', 2, 3, 4],
+  ['large', 1, 2, 3],
 ] as const)(
-  'scrolls on phones and restores the grid at tablet width (wide=%s, size=%s)',
-  (wide, size, width, columns) => {
+  'shares scene column counts at every width for %s wide films',
+  (size, phone, tablet, desktop) => {
     render(
       filmRail(
         'Films',
@@ -31,7 +30,7 @@ it.each([
         'archive',
         size,
         undefined,
-        wide
+        true
       )
     );
     expect(screen.getByRole('list')).toHaveClass(
@@ -39,9 +38,26 @@ it.each([
       'overflow-x-auto',
       'md:grid',
       'md:overflow-visible',
-      columns
+      'home-cards',
+      `[--home-columns:${phone}]`,
+      `md:[--home-columns:${tablet}]`,
+      `lg:[--home-columns:${desktop}]`
     );
-    expect(screen.getByRole('listitem')).toHaveClass(width, 'snap-start', 'shrink-0', 'md:w-auto');
+    expect(screen.getByRole('listitem')).toHaveClass('snap-start');
     expect(screen.getByRole('link')).toHaveAttribute('href', '/films?library=archive');
   }
 );
+
+it('keeps the explicit poster layout separate', () => {
+  render(
+    filmRail(
+      'Films',
+      [{ id: '1', libraryId: 'archive', title: 'Test film', contentType: 'film' }],
+      'archive',
+      'large'
+    )
+  );
+  expect(screen.getByRole('list')).toHaveClass('md:grid-cols-2');
+  expect(screen.getByRole('list')).not.toHaveClass('home-cards');
+  expect(screen.getByRole('listitem')).toHaveClass('w-[clamp(112px,36%,180px)]');
+});

@@ -9,7 +9,7 @@ import { homeSection } from './HomeSection';
 import { useAppLocale } from '../../../i18n/LinguiAppProvider';
 import LoadErrorState from '../../../components/LoadErrorState';
 import { t } from '@lingui/core/macro';
-import { getHomepageGridClasses } from '../../../app/pages/homepageRail';
+import { homeCardLayout } from '../../../app/pages/homepageRail';
 
 /** Cards in the widest first row; only these are likely above the fold on first paint. */
 function getLeadingRowSize(thumbnailSize: string) {
@@ -123,7 +123,7 @@ const HomepageFeed: React.FC<{
     [locale] // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
   );
 
-  const gridClassName = `grid gap-3 sm:gap-4 ${getHomepageGridClasses(thumbnailSize)}`;
+  const gridClassName = `grid ${homeCardLayout(thumbnailSize)}`;
 
   if (loadError) {
     return (

@@ -390,8 +390,6 @@ kbd,
   animation-iteration-count: infinite !important;
 }
 
-
-
 [data-presentation-contrast='high'] {
   --noir-700: #52525b;
   --pearl-400: #d4d0c9;
@@ -511,4 +509,21 @@ html[data-velvet-images-allowed='false'] img:not([data-policy-exempt='true']) {
 .clip-stage > .aspect-video {
   aspect-ratio: auto;
   height: 100%;
+}
+
+@layer components {
+  /* Scrolling rows and wrapping grids must reserve identical space for gaps. */
+  .home-cards {
+    --home-gap: theme('spacing.3');
+    gap: var(--home-gap);
+    grid-template-columns: repeat(var(--home-columns), minmax(0, 1fr));
+  }
+  @screen sm {
+    .home-cards {
+      --home-gap: theme('spacing.4');
+    }
+  }
+  .home-cards > * {
+    flex: 0 0 calc((100% + var(--home-gap)) / var(--home-columns) - var(--home-gap));
+  }
 }
