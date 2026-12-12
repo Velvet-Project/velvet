@@ -47,10 +47,9 @@ export default defineConfig({
     manifest: true,
     rolldownOptions: {
       output: {
-        // Shared imports repeat across many route chunks and preload lists.
-        // Keep named entry points for diagnostics and use short content IDs between them.
+        // Preload lists repeat these URLs. The manifest keeps each entry's source name.
         chunkFileNames: (chunk) =>
-          chunk.isDynamicEntry ? 'assets/[name]-[hash].js' : 'assets/c-[hash].js',
+          chunk.isDynamicEntry ? 'assets/d-[hash].js' : 'assets/c-[hash].js',
         codeSplitting: { groups: manualChunkGroups },
       },
     },
