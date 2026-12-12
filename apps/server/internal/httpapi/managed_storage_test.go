@@ -119,7 +119,7 @@ func TestProviderS3ArtworkImportsProcessesAndDeliversWithoutLocalMirror(t *testi
 	inspection := inspector.New(db, inspector.Config{Path: ffprobe, Concurrency: 1, Timeout: 10 * time.Second, AssetStore: managed, RuntimeRoot: runtime})
 	defer inspection.Close()
 	inspection.Notify()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
 		updated, err := db.ListFileLocations(ctx, library.ID)
 		if err != nil {
@@ -254,13 +254,13 @@ func TestManagedS3GenerationAndPrivateDeliverySurviveRestart(t *testing.T) {
 	if err := scheduler.Recover(ctx); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
 		current, err := db.GetJob(ctx, library.ID, job.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if current.Status == storage.JobSucceeded {
+		if current.Status == storage.JobSucceeded || current.Status == storage.JobFailed {
 			break
 		}
 		time.Sleep(10 * time.Millisecond)

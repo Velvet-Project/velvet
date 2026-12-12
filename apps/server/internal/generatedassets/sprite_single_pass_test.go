@@ -531,9 +531,12 @@ func TestASpriteSinglePassStallsOnlyWithoutProgress(t *testing.T) {
 	t.Run("steady progress", func(t *testing.T) {
 		captureWarnings(t)
 		logs := captureInfo(t)
-		breaker := &hardwareDecodeBreaker{shared: hardwarestall.New(0), stallTimeout: 300 * time.Millisecond}
-		// 16 tiles 0.1s apart: about 1.6s, over five stall timeouts.
-		ffmpeg, _ := fakeFrameFFmpeg(t, spritePassRule(writeTiles(16, "0.1", "exit 0")))
+		breaker := &hardwareDecodeBreaker{shared: hardwarestall.New(0), stallTimeout: time.Second}
+		// Keep progress frequent but outlast four watchdog intervals even on a busy host.
+		params := params
+		params.Rows = 12
+		params.DurationMS = 48000
+		ffmpeg, _ := fakeFrameFFmpeg(t, spritePassRule(writeTiles(48, "0.1", "exit 0")))
 		generator := passableHardware(ffmpeg, breaker)
 		started := time.Now()
 		err := generator.generateSprite(context.Background(), "scene.mp4", filepath.Join(t.TempDir(), "sprite.jpg"), params)

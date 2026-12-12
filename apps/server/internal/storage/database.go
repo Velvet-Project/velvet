@@ -140,7 +140,7 @@ func openDatabase(ctx context.Context, config Config) (*Database, error) {
 	sqlDatabase.SetConnMaxLifetime(30 * time.Minute)
 
 	database := &Database{sql: sqlDatabase, dsn: config.DSN, userDataExporter: config.UserDataExporter}
-	if err := sqlDatabase.PingContext(ctx); err != nil {
+	if err := postgresconn.RetryConnect(ctx, func() error { return sqlDatabase.PingContext(ctx) }); err != nil {
 		_ = sqlDatabase.Close()
 		return nil, fmt.Errorf("connect to postgres database: database unavailable")
 	}

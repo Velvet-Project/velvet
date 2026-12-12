@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -37,6 +38,17 @@ func mediaRuntime(t *testing.T) (string, string) {
 		candidate := strings.TrimSpace(os.Getenv(env))
 		if candidate == "" {
 			candidate = name
+			if runtime.GOOS == "darwin" && os.Getenv("VELVET_FFMPEG_PATH") == "" && os.Getenv("VELVET_FFPROBE_PATH") == "" {
+				for _, root := range []string{"/opt/homebrew/opt/ffmpeg@8/bin", "/usr/local/opt/ffmpeg@8/bin"} {
+					if _, err := exec.LookPath(filepath.Join(root, "ffmpeg")); err != nil {
+						continue
+					}
+					if _, err := exec.LookPath(filepath.Join(root, "ffprobe")); err == nil {
+						candidate = filepath.Join(root, name)
+						break
+					}
+				}
+			}
 		}
 		path, err := exec.LookPath(candidate)
 		if err != nil {

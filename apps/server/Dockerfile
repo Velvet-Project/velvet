@@ -99,7 +99,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 #   --build-context velvet-base=docker-image://velvet-base:local
 # or, on a docker-container builder, --build-context velvet-base=oci-layout://<OCI layout dir>.
 # Change the tag and digest here and in scripts/deps/third-party-images.txt together.
-FROM ghcr.io/velvet-project/velvet-base:2026.12.09@sha256:bef8051bd1ecc602bce109f6cfa80681796a16914c07e23e20fdcc6e75bcbb66 AS velvet-base
+FROM ghcr.io/velvet-project/velvet-base:2026.12.12@sha256:7f6058d16b8cb6f8f6e2c7bb1b86f152d4b6f5d624ccdd404fd1834955c9b5fe AS velvet-base
 
 # The image's root filesystem, before its closure is checked: the base plus the server's own
 # license texts and static binaries.

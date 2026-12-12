@@ -27,6 +27,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/postgresconn"
 	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
@@ -341,7 +342,8 @@ func buildTemplate(ctx context.Context, key string, build func(context.Context, 
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	name := TemplatePrefix + templateDigest(key)
-	conn, err := database.Conn(ctx)
+	var conn *sql.Conn
+	err = postgresconn.RetryConnect(ctx, func() error { var e error; conn, e = database.Conn(ctx); return e })
 	if err != nil {
 		return "", fmt.Errorf("reserve template connection: %w", err)
 	}
