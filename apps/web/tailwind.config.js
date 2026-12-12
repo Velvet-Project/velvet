@@ -1,7 +1,10 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  // These are HTML tags, prose and language keywords in the source, never utility classes.
-  blocklist: ['container', 'grow', 'invisible', 'lowercase', 'outline', 'ring', 'shadow', 'static', 'table'],
+  // These are HTML tags, prose, event names and language keywords in the source, never utility classes.
+  blocklist: [
+    'blur', 'collapse', 'container', 'filter', 'grow', 'invisible', 'lowercase',
+    'outline', 'resize', 'ring', 'shadow', 'static', 'table', 'visible',
+  ],
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
