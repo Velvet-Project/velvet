@@ -72,6 +72,11 @@ func (fixture sceneClaimFixture) digest() string {
 
 func (fixture sceneClaimFixture) scene(title string) storage.Scene {
 	fixture.t.Helper()
+	return fixture.sceneVersion(title, storage.CreateRenditionParams{Label: "1080p"})
+}
+
+func (fixture sceneClaimFixture) sceneVersion(title string, rendition storage.CreateRenditionParams) storage.Scene {
+	fixture.t.Helper()
 	path := fmt.Sprintf("scene-%d.mp4", fixture.next())
 	now := time.Now().UTC()
 	if err := fixture.database.CommitObservedFiles(fixture.ctx, []storage.ObservedFile{{LibraryID: fixture.library.ID,
@@ -89,11 +94,12 @@ func (fixture sceneClaimFixture) scene(title string) storage.Scene {
 			blobID = location.BlobID
 		}
 	}
+	rendition.BlobID = blobID
 	graph, err := fixture.database.CreateCanonicalSceneGraph(fixture.ctx, storage.CreateCanonicalSceneGraphParams{
 		LibraryID: fixture.library.ID, Title: title,
 		Editions: []storage.CreateEditionParams{{Name: "Original", Presentations: []storage.CreatePresentationParams{{
 			Kind: "flat", Projection: "rectilinear", StereoLayout: "mono", EyeOrder: "not_applicable",
-			FlatViewMode: "native", Renditions: []storage.CreateRenditionParams{{BlobID: blobID, Label: "1080p"}}}}}}})
+			FlatViewMode: "native", Renditions: []storage.CreateRenditionParams{rendition}}}}}})
 	if err != nil {
 		fixture.t.Fatal(err)
 	}

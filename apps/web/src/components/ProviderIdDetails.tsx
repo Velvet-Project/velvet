@@ -18,7 +18,10 @@ const shortProviderId = (id: string): string => (id.length > 12 ? `${id.slice(0,
 const recordLabel = (alias: SavedProviderAlias): string => {
   const name = alias.name?.trim() ?? '';
   const disambiguation = alias.disambiguation?.trim() ?? '';
-  if (!name) return '';
+  if (!name)
+    return alias.namespace === 'babepedia' || alias.namespace === 'boobpedia'
+      ? alias.externalId.replaceAll('_', ' ').trim()
+      : '';
   return disambiguation ? `${name} (${disambiguation})` : name;
 };
 

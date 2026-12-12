@@ -244,6 +244,8 @@ type MetadataProviderEvent struct {
 }
 
 type ProviderMetadataClaim struct {
+	// FilmLookupID is the movie ID supplied to the provider by Core, never a title search result.
+	FilmLookupID            string `json:"-"`
 	Field                   string
 	ValueJSON, EvidenceJSON json.RawMessage
 	// TitleLanguage is the provider's declared title language for the
@@ -1663,7 +1665,11 @@ func (database *Database) AccumulateSceneMetadataClaims(ctx context.Context, pro
 	for index, value := range values {
 		if value.Field == "external_alias" {
 			alias := aliases[index]
-			sceneID, err = database.attachSceneIdentityTx(ctx, tx, alias.Namespace, alias.ExternalID, sceneID)
+			mode := sceneAliasDirect
+			if provider.RequiresFilm() && value.FilmLookupID != alias.ExternalID {
+				mode = sceneAliasTitleLookup
+			}
+			sceneID, err = database.attachSceneIdentityWithTimeTx(ctx, tx, alias.Namespace, alias.ExternalID, sceneID, now, mode)
 			if err != nil {
 				return fmt.Errorf("attach provider scene alias: %w", err)
 			}

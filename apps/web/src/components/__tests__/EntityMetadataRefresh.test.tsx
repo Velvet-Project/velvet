@@ -1572,6 +1572,74 @@ describe('EntityMetadataRefresh', () => {
     expect(within(group).getByRole('button', { name: 'Match Pool Scene — StashDB' })).toBeEnabled();
   });
 
+  it('adds a film version to a linked TMDB movie and refreshes its owner', async () => {
+    vi.mocked(listMetadataProviders).mockResolvedValue([
+      {
+        id: 'movies',
+        name: 'TMDB',
+        key: 'plugin-tmdb',
+        pluginId: 'app.velvetproject.metadata.tmdb',
+        enabled: true,
+        outboundEnabled: true,
+      },
+    ] as never);
+    vi.mocked(getSceneMetadataMatchEvidence).mockResolvedValue({
+      titleHints: [],
+      studioHints: [],
+      folderPaths: [],
+      fingerprints: [],
+    });
+    const movie = {
+      id: 'm',
+      providerId: 'movies',
+      libraryId: 'library-1',
+      entityId: 'hd',
+      entityKind: 'scene',
+      externalId: '123',
+      displayName: 'Film',
+      status: 'pending',
+      available: true,
+      matchedEntityId: 'uhd',
+      evidence: {},
+    };
+    vi.mocked(listMetadataMatchCandidates).mockResolvedValue([movie] as never);
+    vi.mocked(reviewMetadataMatchCandidate).mockResolvedValue({
+      ...movie,
+      status: 'matched',
+    } as never);
+    vi.mocked(runMetadataProvider).mockResolvedValue({ id: 'import' } as never);
+    vi.mocked(getOperationalJob)
+      .mockResolvedValueOnce({
+        status: 'succeeded',
+        result: { outcome: 'review_required' },
+      } as never)
+      .mockResolvedValue({
+        status: 'succeeded',
+        result: { outcome: 'matched' },
+      } as never);
+    renderRefresh({ entityId: 'hd', entityName: 'Film 1080p', entityKind: 'scene', isFilm: true });
+    await screen.findByText('Review required');
+    fireEvent.click(await screen.findByRole('button', { name: 'Find match — TMDB' }));
+    const panel = within(screen.getByRole('group', { name: 'TMDB' }));
+    const result = await panel.findByRole('option', { name: 'Film' });
+    expect(result).toHaveTextContent('Matching will combine these film files');
+    fireEvent.click(result);
+    expect(panel.getByRole('link', { name: 'View linked item' })).toHaveAttribute(
+      'href',
+      '/scene/uhd'
+    );
+    fireEvent.click(panel.getByRole('button', { name: 'Match Film — TMDB' }));
+    await waitFor(() =>
+      expect(runMetadataProvider).toHaveBeenCalledWith(
+        'library-1',
+        'movies',
+        'uhd',
+        expect.any(String),
+        expect.any(Object)
+      )
+    );
+  });
+
   it('does not offer a refresh when no provider can make outbound requests', async () => {
     vi.mocked(listMetadataProviders).mockResolvedValue([
       provider('disabled', 'Disabled service', false),

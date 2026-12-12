@@ -97,3 +97,16 @@ describe('provider ID thumbnails', () => {
     );
   });
 });
+
+it('uses the saved Babepedia page name when the provider omitted the display name', () => {
+  render(
+    <ProviderIdDetails
+      providerName="Babepedia"
+      compact
+      aliases={[{ namespace: 'babepedia', externalId: 'Sample_Person', status: 'current' }]}
+      imagesAllowed={false}
+      onReviewMatch={vi.fn()}
+    />
+  );
+  expect(screen.getByText('Sample Person')).toBeInTheDocument();
+});

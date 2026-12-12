@@ -48,6 +48,7 @@ import { getGenderLabel } from '../utils/performerFilterData';
 import { queryKeys } from '../platform/query/keys';
 import { refreshCatalogEntity } from '../platform/admin/catalogEntitiesQueries';
 import {
+  isFilmOnlyProvider,
   metadataProvidersQuery,
   sceneMatchEvidenceQuery,
   metadataMatchCandidatesQuery,
@@ -671,10 +672,12 @@ const ProviderMatchRow: React.FC<ProviderMatchRowProps> = ({
       );
     },
   });
+  const canCombineFiles =
+    provider.key === 'stashdb' ||
+    provider.key === 'theporndb' ||
+    (isFilm && isFilmOnlyProvider(provider));
   const combinesSceneFiles =
-    matchedElsewhere &&
-    selectedCandidate?.entityKind === 'scene' &&
-    (provider.key === 'stashdb' || provider.key === 'theporndb');
+    matchedElsewhere && selectedCandidate?.entityKind === 'scene' && canCombineFiles;
   const searchLabel = `${t`Search`} ${provider.name}`;
   const searchInputLabel = `${t`Search text`} — ${provider.name}`;
   const externalIdLabel = `${t`Provider ID`} — ${provider.name}`;
@@ -1007,8 +1010,7 @@ const ProviderMatchRow: React.FC<ProviderMatchRowProps> = ({
                         </span>
                         {candidate.matchedEntityId && candidate.matchedEntityId !== entityId && (
                           <span className="mt-1 block text-xs text-amber-300">
-                            {candidate.entityKind === 'scene' &&
-                            (provider.key === 'stashdb' || provider.key === 'theporndb')
+                            {candidate.entityKind === 'scene' && canCombineFiles
                               ? isFilm
                                 ? t`Matching will combine these film files`
                                 : t`Matching will combine these scene files`

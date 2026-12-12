@@ -202,7 +202,7 @@ func (review *MatchReview) admits(ctx context.Context, run reviewRun,
 	}
 	if run.provider.ClaimAdapter() == storage.MetadataProviderAdapterStashBox &&
 		entity.Kind == string(storage.CatalogEntityStudio) && run.search {
-		candidate := studioMatchCandidateFromClaims(claims, externalAliasID(claims), entity.Name)
+		candidate := namedMatchCandidateFromClaims(claims, externalAliasID(claims), entity.Name)
 		if candidate.ExternalID == "" {
 			return false, &RunFailure{Code: "match_review_required", Cause: ErrAmbiguousMatch}
 		}
@@ -264,7 +264,7 @@ func galleryMatchCandidate(run reviewRun, claims []storage.ProviderMetadataClaim
 	imageSet providerEntityImageSet) storage.MetadataMatchCandidateInput {
 	switch run.entity.Kind {
 	case string(storage.CatalogEntityStudio):
-		return studioMatchCandidateFromClaims(claims, imageSet.externalID(), run.entity.Name)
+		return namedMatchCandidateFromClaims(claims, imageSet.externalID(), run.entity.Name)
 	case string(storage.CatalogEntityPerformer):
 		return performerMatchCandidateFromClaims(claims, imageSet.externalID(), run.entity.Name, len(imageSet.Images))
 	}

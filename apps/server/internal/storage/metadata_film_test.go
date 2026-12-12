@@ -253,3 +253,76 @@ func TestTMDBFilmTagsShareCanonicalNamesAndRespectManualLinks(t *testing.T) {
 	}
 	reject(tags)
 }
+
+func TestTMDBMovieMatchCombinesFilmVersionsOnly(t *testing.T) {
+	t.Parallel()
+	db := storagetest.Open(t)
+	f := newSceneClaimFixture(t, db)
+	provider := f.tmdbProvider("plugin-tmdb")
+	first := f.sceneVersion("Film 4K", storage.CreateRenditionParams{Label: "4K", Width: 3840, Height: 2160})
+	second := f.sceneVersion("Film 1080p", storage.CreateRenditionParams{Label: "1080p", Width: 1920, Height: 1080})
+	now := time.Now().UTC()
+	f.claim(provider, first, sceneClaim{"external_alias", `{"namespace":"plugin-tmdb","externalId":"123"}`, 50, 1, now})
+	match := func(id string) error {
+		t.Helper()
+		items, err := db.UpsertMetadataMatchCandidates(f.ctx, provider.ID, id, "scene", []storage.MetadataMatchCandidateInput{{ExternalID: "123", DisplayName: "Film", EvidenceJSON: json.RawMessage(`{}`)}}, now)
+		if err != nil || len(items) != 1 || items[0].MatchedEntityID != first.ID {
+			t.Fatalf("candidate: %v %#v", err, items)
+		}
+		decided, err := db.ReviewMetadataMatchCandidate(f.ctx, provider.ID, items[0].ID, storage.MetadataMatchMatched, "operator")
+		if err == nil && decided.MatchedEntityID != first.ID {
+			t.Fatalf("review did not return the canonical film: %q", decided.MatchedEntityID)
+		}
+		return err
+	}
+	if err := db.AccumulateSceneMetadataClaims(f.ctx, provider.ID, second.ID, []storage.ProviderMetadataClaim{{Field: "external_alias", ValueJSON: json.RawMessage(`{"namespace":"plugin-tmdb","externalId":"123"}`), EvidenceJSON: json.RawMessage(`{}`), Authority: 50, Confidence: 1, ObservedAt: now}}); !errors.Is(err, storage.ErrMetadataMatchOwned) {
+		t.Fatalf("title-only collision: %v", err)
+	}
+	if err := match(second.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{first.ID, second.ID} {
+		graph, err := db.GetCanonicalSceneGraph(f.ctx, id)
+		if err != nil || graph.Scene.ID != first.ID || len(graph.Editions) != 2 {
+			t.Fatalf("expected both versions under the original film: %v", err)
+		}
+		a, b := graph.Editions[0].Presentations[0].Renditions[0], graph.Editions[1].Presentations[0].Renditions[0]
+		if a.Rendition.Height != 2160 || b.Rendition.Height != 1080 || a.Rendition.BlobID == b.Rendition.BlobID || a.Rendition.ID == b.Rendition.ID {
+			t.Fatal("lost a film version")
+		}
+	}
+	known := f.scene("Another encode with a movie ID")
+	if err := db.AccumulateSceneMetadataClaims(f.ctx, provider.ID, known.ID, []storage.ProviderMetadataClaim{{Field: "external_alias", FilmLookupID: "123", ValueJSON: json.RawMessage(`{"namespace":"plugin-tmdb","externalId":"123"}`), EvidenceJSON: json.RawMessage(`{}`), Authority: 50, Confidence: 1, ObservedAt: now}}); err != nil {
+		t.Fatal(err)
+	}
+	if graph, err := db.GetCanonicalSceneGraph(f.ctx, known.ID); err != nil || graph.Scene.ID != first.ID || len(graph.Editions) != 3 {
+		t.Fatalf("known movie ID did not combine: %v", err)
+	}
+	separate := f.scene("Different cut")
+	pair, err := db.UpsertDedupeCandidate(f.ctx, storage.UpsertDedupeCandidateParams{
+		LibraryID: first.LibraryID, LeftSceneID: separate.ID, RightSceneID: first.ID, SuggestedRelationship: storage.DedupeRelationshipAlternateEncode, Score: 0.91,
+		Evidence: []storage.DedupeEvidenceInput{{Kind: storage.DedupeEvidencePerceptualVideo, Algorithm: "velvet-video-phash", AlgorithmVersion: "1", Score: 0.94, ObservationsJSON: json.RawMessage(`{"distance":4}`), ObservedAt: now}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = db.ReviewDedupeCandidate(f.ctx, pair.ID, storage.ReviewDedupeCandidateParams{Decision: storage.DedupeDecisionKeepSeparate, Classification: storage.DedupeRelationshipEdition, EvidenceRevision: pair.EvidenceRevision, Actor: "owner", Reason: "Keep this cut apart"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := match(separate.ID); !errors.Is(err, storage.ErrMetadataMatchOwned) {
+		t.Fatalf("overrode keep separate: %v", err)
+	}
+	different := f.scene("Film 4K")
+	f.claim(provider, different, sceneClaim{"external_alias", `{"namespace":"plugin-tmdb","externalId":"456"}`, 50, 1, now})
+	if err := match(different.ID); !errors.Is(err, storage.ErrMetadataMatchOwned) {
+		t.Fatalf("conflicting movie ID: %v", err)
+	}
+	kind := "scene"
+	if _, err := db.UpdateScene(f.ctx, first.ID, storage.UpdateSceneParams{Title: first.Title, ContentTypeOverride: &kind, Actor: "operator"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := match(f.scene("New copy").ID); !errors.Is(err, storage.ErrMetadataMatchOwned) {
+		t.Fatalf("non-film owner: %v", err)
+	}
+}

@@ -23,7 +23,7 @@ msgid " (inactive)"
 msgstr ""
 
 #. placeholder {0}: label || shortProviderId(alias.externalId)
-#: src/components/ProviderIdDetails.tsx:353
+#: src/components/ProviderIdDetails.tsx:356
 msgid ", {0}, opens in a new tab"
 msgstr ", {0}, si apre in una nuova scheda"
 
@@ -35,7 +35,7 @@ msgstr ", scegli una versione"
 msgid ", jump to {time}"
 msgstr ", vai a {time}"
 
-#: src/components/ProviderIdDetails.tsx:292
+#: src/components/ProviderIdDetails.tsx:295
 msgid ", View on {providerName}, opens in a new tab"
 msgstr ", Visualizza su {providerName}, si apre in una nuova scheda"
 
@@ -124,7 +124,7 @@ msgid "{0, plural, one {# previously indexed} other {# previously indexed}}"
 msgstr "{0, plural, one {# indicizzato in precedenza} many {# indicizzati in precedenza} other {# indicizzati in precedenza}}"
 
 #. placeholder {0}: refreshMutation.data.problems.length
-#: src/components/EntityMetadataRefresh.tsx:1534
+#: src/components/EntityMetadataRefresh.tsx:1536
 msgid "{0, plural, one {# provider couldn't refresh.} other {# providers couldn't refresh.}}"
 msgstr "{0, plural, one {# provider non è riuscito ad aggiornare.} many {# di provider non sono riusciti ad aggiornare.} other {# provider non sono riusciti ad aggiornare.}}"
 
@@ -177,7 +177,7 @@ msgid "{0, plural, one {# title} other {# titles}}"
 msgstr "{0, plural, one {# titolo} many {# titoli} other {# titoli}}"
 
 #. placeholder {0}: retired.length
-#: src/components/ProviderIdDetails.tsx:369
+#: src/components/ProviderIdDetails.tsx:372
 msgid "{0, plural, one {Also: # retired {providerName} ID, merged on {providerName}} other {Also: # retired {providerName} IDs, merged on {providerName}}}"
 msgstr "{0, plural, one {Inoltre: # ID {providerName} ritirato, unito su {providerName}} many {Inoltre: # ID {providerName} ritirati, uniti su {providerName}} other {Inoltre: # ID {providerName} ritirati, uniti su {providerName}}}"
 
@@ -218,12 +218,12 @@ msgid "{0} / min · {1} s sampled"
 msgstr ""
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1262
+#: src/app/pages/CanonicalSceneDetail.tsx:1327
 msgid "{0} artwork hidden"
 msgstr "Immagine di {0} nascosta"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1263
+#: src/app/pages/CanonicalSceneDetail.tsx:1328
 msgid "{0} artwork unavailable"
 msgstr "Immagine di {0} non disponibile"
 
@@ -249,7 +249,7 @@ msgstr "{0} capitoli"
 #: src/app/pages/CanonicalEntityDetail.tsx:670
 #: src/app/pages/CanonicalEntityDetail.tsx:677
 #: src/app/pages/CanonicalEntityDetail.tsx:689
-#: src/app/pages/CanonicalSceneDetail.tsx:1274
+#: src/app/pages/CanonicalSceneDetail.tsx:1339
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:92
 msgid "{0} cover"
@@ -396,7 +396,7 @@ msgid "{0} selected"
 msgstr "{0} selezionati"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1275
+#: src/app/pages/CanonicalSceneDetail.tsx:1340
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:92
 msgid "{0} still"
@@ -458,19 +458,19 @@ msgstr "{count, plural, one {# posizione abilitata: {names}} many {# di posizion
 msgid "{count, plural, one {# location} other {# locations}}"
 msgstr "{count, plural, one {# posizione} many {# di posizioni} other {# posizioni}}"
 
-#: src/components/EntityMetadataRefresh.tsx:350
+#: src/components/EntityMetadataRefresh.tsx:351
 msgid "{count, plural, one {# OSHASH match} other {# OSHASH matches}}"
 msgstr "{count, plural, one {# corrispondenza OSHASH} many {# di corrispondenze OSHASH} other {# corrispondenze OSHASH}}"
 
-#: src/components/EntityMetadataRefresh.tsx:356
+#: src/components/EntityMetadataRefresh.tsx:357
 msgid "{count, plural, one {# pHash match, distance {distance}} other {# pHash matches, closest distance {distance}}}"
 msgstr "{count, plural, one {# corrispondenza pHash, distanza {distance}} many {# di corrispondenze pHash, distanza minima {distance}} other {# corrispondenze pHash, distanza minima {distance}}}"
 
-#: src/components/EntityMetadataRefresh.tsx:353
+#: src/components/EntityMetadataRefresh.tsx:354
 msgid "{count, plural, one {# pHash match, exact} other {# pHash matches, closest exact}}"
 msgstr "{count, plural, one {# corrispondenza pHash, esatta} many {# di corrispondenze pHash, la più vicina esatta} other {# corrispondenze pHash, la più vicina esatta}}"
 
-#: src/components/EntityMetadataRefresh.tsx:361
+#: src/components/EntityMetadataRefresh.tsx:362
 msgid "{count, plural, one {# pHash match} other {# pHash matches}}"
 msgstr "{count, plural, one {# corrispondenza pHash} many {# di corrispondenze pHash} other {# corrispondenze pHash}}"
 
@@ -482,7 +482,7 @@ msgstr "{count, plural, one {# scena} many {# di scene} other {# scene}}"
 msgid "{count, plural, one {# title has copies with different types.} other {# titles have copies with different types.}}"
 msgstr "{count, plural, one {Titoli con copie di tipi diversi: #.} many {Titoli con copie di tipi diversi: #.} other {Titoli con copie di tipi diversi: #.}}"
 
-#: src/components/EntityMetadataRefresh.tsx:1560
+#: src/components/EntityMetadataRefresh.tsx:1562
 msgid "{count, plural, one {Also: # retired {providerName} ID, merged on {providerName}} other {Also: # retired {providerName} IDs, merged on {providerName}}}"
 msgstr "{count, plural, one {Inoltre: # ID {providerName} ritirato, unito su {providerName}} many {Inoltre: # ID {providerName} ritirati, uniti su {providerName}} other {Inoltre: # ID {providerName} ritirati, uniti su {providerName}}}"
 
@@ -527,19 +527,19 @@ msgid "{hours}h {minutes}m left"
 msgstr "{hours} h {minutes} min rimanenti"
 
 #. placeholder {0}: shortProviderId(target)
-#: src/components/ProviderIdDetails.tsx:43
+#: src/components/ProviderIdDetails.tsx:46
 msgid "{id} → {0} (redirected)"
 msgstr "{id} → {0} (reindirizzato)"
 
-#: src/components/ProviderIdDetails.tsx:44
+#: src/components/ProviderIdDetails.tsx:47
 msgid "{id} deleted on {providerName}"
 msgstr "{id} eliminato su {providerName}"
 
-#: src/components/ProviderIdDetails.tsx:45
+#: src/components/ProviderIdDetails.tsx:48
 msgid "{id}, no details from {providerName} yet"
 msgstr "{id}, ancora nessun dettaglio da {providerName}"
 
-#: src/components/EntityMetadataRefresh.tsx:1041
+#: src/components/EntityMetadataRefresh.tsx:1043
 msgid "{imageCount, plural, one {# photo} other {# photos}}"
 msgstr "{imageCount, plural, one {# foto} many {# di foto} other {# foto}}"
 
@@ -607,7 +607,7 @@ msgstr "{name} proviene da {provider}, che non lo restituisce più."
 msgid "{name} came from {provider}."
 msgstr "{name} proviene da {provider}."
 
-#: src/components/ProviderIdDetails.tsx:73
+#: src/components/ProviderIdDetails.tsx:76
 msgid "{name} on {providerName}"
 msgstr "{name} su {providerName}"
 
@@ -671,7 +671,7 @@ msgstr "{providerName} può cercare ora corrispondenze nelle tue scene esistenti
 msgid "{providerName} could not complete the request. Try again later."
 msgstr "{providerName} non è riuscito a completare la richiesta. Riprova più tardi."
 
-#: src/components/ProviderIdDetails.tsx:273
+#: src/components/ProviderIdDetails.tsx:276
 msgid "{providerName} IDs"
 msgstr "ID di {providerName}"
 
@@ -1070,7 +1070,7 @@ msgstr ""
 msgid "About {minutes} min at the current pace"
 msgstr "Circa {minutes} min al ritmo attuale"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1484
+#: src/app/pages/CanonicalSceneDetail.tsx:1550
 msgid "About this film"
 msgstr ""
 
@@ -1078,7 +1078,7 @@ msgstr ""
 msgid "About this performer"
 msgstr "Informazioni su questo artista"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1484
+#: src/app/pages/CanonicalSceneDetail.tsx:1550
 msgid "About this scene"
 msgstr "Informazioni su questa scena"
 
@@ -1518,7 +1518,7 @@ msgstr "Già aggiornato"
 msgid "Already installed."
 msgstr "Già installato."
 
-#: src/components/EntityMetadataRefresh.tsx:1015
+#: src/components/EntityMetadataRefresh.tsx:1017
 msgid "Already matched to another item"
 msgstr "Già associato a un altro elemento"
 
@@ -1700,7 +1700,7 @@ msgstr "Immagini"
 msgid "Artwork changes apply immediately. They do not save your manual edits."
 msgstr "Le modifiche alle immagini si applicano immediatamente. Non salvano le modifiche manuali."
 
-#: src/components/EntityMetadataRefresh.tsx:1524
+#: src/components/EntityMetadataRefresh.tsx:1526
 msgid "Artwork could not be generated. Check Activity for details."
 msgstr "Impossibile generare l'immagine. Consulta Attività per i dettagli."
 
@@ -1717,7 +1717,7 @@ msgstr "Inquadratura dell'immagine"
 msgid "Artwork framing preview"
 msgstr "Anteprima dell'inquadratura dell'immagine"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1267
+#: src/app/pages/CanonicalSceneDetail.tsx:1332
 msgid "Artwork hidden"
 msgstr "Immagine nascosta"
 
@@ -1861,7 +1861,7 @@ msgid "Authorization events could not be loaded."
 msgstr "Impossibile caricare gli eventi di autorizzazione."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
-#: src/app/pages/CanonicalSceneDetail.tsx:664
+#: src/app/pages/CanonicalSceneDetail.tsx:735
 #: src/app/pages/CanonicalScenes.tsx:520
 #: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
@@ -1947,8 +1947,8 @@ msgstr "Torna ai preferiti"
 msgid "Back to film"
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:905
-#: src/app/pages/CanonicalSceneDetail.tsx:944
+#: src/app/pages/CanonicalSceneDetail.tsx:976
+#: src/app/pages/CanonicalSceneDetail.tsx:1015
 #: src/platform/router/backOriginLabel.ts:14
 msgid "Back to films"
 msgstr ""
@@ -2007,8 +2007,8 @@ msgstr "Torna alle uscite"
 msgid "Back to scene"
 msgstr "Torna alla scena"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:905
-#: src/app/pages/CanonicalSceneDetail.tsx:944
+#: src/app/pages/CanonicalSceneDetail.tsx:976
+#: src/app/pages/CanonicalSceneDetail.tsx:1015
 #: src/platform/router/backOriginLabel.ts:16
 msgid "Back to scenes"
 msgstr "Torna alle scene"
@@ -2493,12 +2493,12 @@ msgstr "Categoria"
 msgid "Change artwork"
 msgstr ""
 
-#: src/components/EntityMetadataRefresh.tsx:814
+#: src/components/EntityMetadataRefresh.tsx:817
 msgid "Change match"
 msgstr "Cambia corrispondenza"
 
 #. placeholder {0}: provider.name
-#: src/components/EntityMetadataRefresh.tsx:801
+#: src/components/EntityMetadataRefresh.tsx:804
 msgid "Change match — {0}"
 msgstr "Cambia corrispondenza — {0}"
 
@@ -2532,12 +2532,12 @@ msgstr "Capitoli"
 msgid "Chapters (JSON)"
 msgstr "Capitoli (JSON)"
 
-#: src/components/EntityMetadataRefresh.tsx:524
+#: src/components/EntityMetadataRefresh.tsx:525
 msgid "Check Activity for progress."
 msgstr "Consulta Attività per l'avanzamento."
 
-#: src/platform/admin/metadataQueries.ts:517
-#: src/platform/admin/metadataQueries.ts:527
+#: src/platform/admin/metadataQueries.ts:521
+#: src/platform/admin/metadataQueries.ts:533
 msgid "Check Activity for the import result before retrying."
 msgstr "Consulta Attività per il risultato dell'importazione prima di riprovare."
 
@@ -2597,8 +2597,8 @@ msgid "Checking titles…"
 msgstr ""
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:1091
-#: src/components/EntityMetadataRefresh.tsx:753
-#: src/components/EntityMetadataRefresh.tsx:1305
+#: src/components/EntityMetadataRefresh.tsx:756
+#: src/components/EntityMetadataRefresh.tsx:1307
 msgid "Checking…"
 msgstr "Verifica…"
 
@@ -2781,7 +2781,7 @@ msgstr "Chiudi i dispositivi collegati"
 msgid "Close film editor"
 msgstr ""
 
-#: src/components/ProviderIdDetails.tsx:385
+#: src/components/ProviderIdDetails.tsx:388
 msgid "Close image"
 msgstr "Chiudi immagine"
 
@@ -3131,11 +3131,11 @@ msgstr "Convertito in vista piatta"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:84
 #: src/components/DeviceTokenManager.tsx:226
-#: src/components/EntityMetadataRefresh.tsx:1182
+#: src/components/EntityMetadataRefresh.tsx:1184
 #: src/components/problemReports/ProblemReportDialog.tsx:268
-#: src/components/ProviderIdDetails.tsx:145
-#: src/components/ProviderIdDetails.tsx:247
-#: src/components/ProviderIdDetails.tsx:322
+#: src/components/ProviderIdDetails.tsx:148
+#: src/components/ProviderIdDetails.tsx:250
+#: src/components/ProviderIdDetails.tsx:325
 msgid "Copied"
 msgstr "Copiato"
 
@@ -3149,14 +3149,14 @@ msgstr ""
 msgid "Copy"
 msgstr "Copia"
 
-#: src/components/EntityMetadataRefresh.tsx:1169
-#: src/components/EntityMetadataRefresh.tsx:1179
+#: src/components/EntityMetadataRefresh.tsx:1171
+#: src/components/EntityMetadataRefresh.tsx:1181
 msgid "Copy file path"
 msgstr "Copia percorso del file"
 
-#: src/components/ProviderIdDetails.tsx:133
-#: src/components/ProviderIdDetails.tsx:237
-#: src/components/ProviderIdDetails.tsx:311
+#: src/components/ProviderIdDetails.tsx:136
+#: src/components/ProviderIdDetails.tsx:240
+#: src/components/ProviderIdDetails.tsx:314
 msgid "Copy ID"
 msgstr "Copia ID"
 
@@ -3180,26 +3180,27 @@ msgstr "Impossibile mettere in coda. Riprova."
 msgid "Could not check for releases. We’ll try again later."
 msgstr "Impossibile controllare le uscite. Riproveremo più tardi."
 
+#: src/app/pages/CanonicalSceneDetail.tsx:239
 #: src/components/CardAction.tsx:52
 msgid "Could not complete this action. Try again."
 msgstr ""
 
-#: src/components/EntityMetadataRefresh.tsx:1185
+#: src/components/EntityMetadataRefresh.tsx:1187
 msgid "Could not copy the file path."
 msgstr "Impossibile copiare il percorso del file."
 
 #. placeholder {0}: alias.externalId
-#: src/components/ProviderIdDetails.tsx:243
-#: src/components/ProviderIdDetails.tsx:318
+#: src/components/ProviderIdDetails.tsx:246
+#: src/components/ProviderIdDetails.tsx:321
 msgid "Could not copy. The full ID is {0}"
 msgstr "Impossibile copiare. L'ID completo è {0}"
 
-#: src/components/ProviderIdDetails.tsx:141
+#: src/components/ProviderIdDetails.tsx:144
 msgid "Could not copy. The full ID is {externalId}"
 msgstr "Impossibile copiare. L'ID completo è {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1498
+#: src/app/pages/CanonicalSceneDetail.tsx:1564
 msgid "Could not load {0}."
 msgstr "Impossibile caricare {0}."
 
@@ -3217,7 +3218,7 @@ msgstr "Impossibile caricare le gallerie."
 msgid "Could not load lookup history."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1456
+#: src/app/pages/CanonicalSceneDetail.tsx:1522
 msgid "Could not load studios."
 msgstr "Impossibile caricare gli studi."
 
@@ -3317,7 +3318,7 @@ msgstr "Immagine di copertina"
 msgid "Cover frames"
 msgstr "Fotogrammi di copertina"
 
-#: src/components/EntityMetadataRefresh.tsx:1499
+#: src/components/EntityMetadataRefresh.tsx:1501
 msgid "Cover image"
 msgstr "Immagine di copertina"
 
@@ -3471,8 +3472,8 @@ msgstr "Inquadratura attuale"
 msgid "Current portrait"
 msgstr "Ritratto attuale"
 
-#: src/components/ProviderIdDetails.tsx:282
-#: src/components/ProviderIdDetails.tsx:335
+#: src/components/ProviderIdDetails.tsx:285
+#: src/components/ProviderIdDetails.tsx:338
 msgid "Current record"
 msgstr "Record attuale"
 
@@ -3832,7 +3833,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "Direzione"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1541
+#: src/app/pages/CanonicalSceneDetail.tsx:1607
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "Regista"
@@ -3966,7 +3967,7 @@ msgid "Down"
 msgstr "Giù"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:554
-#: src/app/pages/CanonicalSceneDetail.tsx:1394
+#: src/app/pages/CanonicalSceneDetail.tsx:1460
 msgid "Download"
 msgstr "Scaricamento"
 
@@ -3986,8 +3987,8 @@ msgstr "Scarica backup del catalogo"
 msgid "Download items"
 msgstr "Elementi di download"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1389
-#: src/app/pages/CanonicalSceneDetail.tsx:1390
+#: src/app/pages/CanonicalSceneDetail.tsx:1455
+#: src/app/pages/CanonicalSceneDetail.tsx:1456
 msgid "Download original"
 msgstr "Scarica originale"
 
@@ -4050,15 +4051,15 @@ msgstr "Durata (ms)"
 msgid "Duration (seconds)"
 msgstr "Durata (secondi)"
 
-#: src/components/EntityMetadataRefresh.tsx:407
+#: src/components/EntityMetadataRefresh.tsx:408
 msgid "Duration is a match"
 msgstr "La durata corrisponde"
 
-#: src/components/EntityMetadataRefresh.tsx:395
+#: src/components/EntityMetadataRefresh.tsx:396
 msgid "Duration matches {durationMatches}/{fingerprintCount} fingerprints ({percent}%)"
 msgstr "La durata corrisponde a {durationMatches}/{fingerprintCount} impronte ({percent}%)"
 
-#: src/components/EntityMetadataRefresh.tsx:416
+#: src/components/EntityMetadataRefresh.tsx:417
 msgid "Duration off by at least {offBy}s"
 msgstr "Durata diversa di almeno {offBy}s"
 
@@ -4078,8 +4079,8 @@ msgstr "Easter egg"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:570
 #: src/app/pages/CanonicalEntityDetail.tsx:517
 #: src/app/pages/CanonicalEntityDetail.tsx:910
-#: src/app/pages/CanonicalSceneDetail.tsx:1412
-#: src/app/pages/CanonicalSceneDetail.tsx:1416
+#: src/app/pages/CanonicalSceneDetail.tsx:1478
+#: src/app/pages/CanonicalSceneDetail.tsx:1482
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4494,7 +4495,7 @@ msgstr "non riuscito"
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:61
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:82
 #: src/app/pages/SceneMediaDetails.tsx:86
-#: src/components/EntityMetadataRefresh.tsx:334
+#: src/components/EntityMetadataRefresh.tsx:335
 #: src/components/SceneGenerationPanel.tsx:63
 msgid "Failed"
 msgstr "Non riuscito"
@@ -4598,7 +4599,7 @@ msgstr "Valore del campo"
 msgid "File"
 msgstr "File"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:143
+#: src/app/pages/CanonicalSceneDetail.tsx:147
 #: src/app/pages/SceneMediaDetails.tsx:406
 msgid "File details could not be loaded."
 msgstr "Impossibile caricare i dettagli del file."
@@ -4607,7 +4608,7 @@ msgstr "Impossibile caricare i dettagli del file."
 msgid "File inventory could not be loaded."
 msgstr "Impossibile caricare l'inventario dei file."
 
-#: src/components/EntityMetadataRefresh.tsx:1365
+#: src/components/EntityMetadataRefresh.tsx:1367
 msgid "File paths"
 msgstr "Percorsi dei file"
 
@@ -4652,8 +4653,8 @@ msgid "Filesystem"
 msgstr "File system"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:367
-#: src/app/pages/CanonicalSceneDetail.tsx:990
-#: src/app/pages/CanonicalSceneDetail.tsx:1335
+#: src/app/pages/CanonicalSceneDetail.tsx:1055
+#: src/app/pages/CanonicalSceneDetail.tsx:1400
 #: src/components/CanonicalSceneCard.tsx:541
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
@@ -4716,19 +4717,19 @@ msgstr ""
 msgid "Find a tag to pin or hide"
 msgstr "Trova un tag da fissare o nascondere"
 
-#: src/components/EntityMetadataRefresh.tsx:681
-#: src/components/EntityMetadataRefresh.tsx:872
-#: src/components/EntityMetadataRefresh.tsx:877
-#: src/components/EntityMetadataRefresh.tsx:908
+#: src/components/EntityMetadataRefresh.tsx:684
+#: src/components/EntityMetadataRefresh.tsx:875
+#: src/components/EntityMetadataRefresh.tsx:880
+#: src/components/EntityMetadataRefresh.tsx:911
 msgid "Find by ID"
 msgstr "Trova per ID"
 
-#: src/components/EntityMetadataRefresh.tsx:814
+#: src/components/EntityMetadataRefresh.tsx:817
 msgid "Find match"
 msgstr "Trova corrispondenza"
 
 #. placeholder {0}: provider.name
-#: src/components/EntityMetadataRefresh.tsx:802
+#: src/components/EntityMetadataRefresh.tsx:805
 msgid "Find match — {0}"
 msgstr "Trova corrispondenza — {0}"
 
@@ -4741,9 +4742,9 @@ msgid "Finding tags…"
 msgstr ""
 
 #: src/app/pages/CanonicalScenes.tsx:842
-#: src/components/EntityMetadataRefresh.tsx:1295
-#: src/components/EntityMetadataRefresh.tsx:1300
-#: src/components/EntityMetadataRefresh.tsx:1497
+#: src/components/EntityMetadataRefresh.tsx:1297
+#: src/components/EntityMetadataRefresh.tsx:1302
+#: src/components/EntityMetadataRefresh.tsx:1499
 #: src/components/SceneGenerationPanel.tsx:575
 #: src/platform/admin/hardwareStallCopy.ts:153
 msgid "Fingerprint"
@@ -4753,7 +4754,7 @@ msgstr "Impronta"
 msgid "Fingerprint backfill"
 msgstr "Recupero delle impronte mancanti"
 
-#: src/components/EntityMetadataRefresh.tsx:1359
+#: src/components/EntityMetadataRefresh.tsx:1361
 msgid "Fingerprint failed: {fingerprintFailureReason}"
 msgstr "Impronta non riuscita: {fingerprintFailureReason}"
 
@@ -4769,7 +4770,7 @@ msgstr "Nuovo tentativo di impronta"
 msgid "Fingerprint status could not be loaded."
 msgstr "Impossibile caricare lo stato delle impronte."
 
-#: src/components/EntityMetadataRefresh.tsx:1352
+#: src/components/EntityMetadataRefresh.tsx:1354
 msgid "Fingerprint status could not be loaded. Try again."
 msgstr "Impossibile caricare lo stato dell'impronta. Riprova."
 
@@ -4778,7 +4779,7 @@ msgstr "Impossibile caricare lo stato dell'impronta. Riprova."
 msgid "Fingerprinting"
 msgstr "Calcolo delle impronte"
 
-#: src/components/EntityMetadataRefresh.tsx:1327
+#: src/components/EntityMetadataRefresh.tsx:1329
 msgid "Fingerprinting…"
 msgstr "Calcolo dell'impronta…"
 
@@ -4823,7 +4824,7 @@ msgid "Folder rules, tags and metadata"
 msgstr ""
 
 #. placeholder {0}: sceneEvidenceQuery.data.studioHints[0]
-#: src/components/EntityMetadataRefresh.tsx:1485
+#: src/components/EntityMetadataRefresh.tsx:1487
 msgid "Folder suggests: {0}"
 msgstr "La cartella suggerisce: {0}"
 
@@ -4873,7 +4874,7 @@ msgid "For example: the video stopped after a minute and didn't come back."
 msgstr "Ad esempio: il video si è fermato dopo un minuto e non è più ripartito."
 
 #: src/app/pages/CanonicalScenes.tsx:956
-#: src/components/EntityMetadataRefresh.tsx:1327
+#: src/components/EntityMetadataRefresh.tsx:1329
 msgid "Force fingerprint"
 msgstr "Forza impronta"
 
@@ -5224,7 +5225,7 @@ msgstr "Gruppo A"
 msgid "Group B"
 msgstr "Gruppo B"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1005
+#: src/app/pages/CanonicalSceneDetail.tsx:1070
 msgid "groups"
 msgstr "gruppi"
 
@@ -5781,7 +5782,7 @@ msgstr "IP"
 msgid "It could not be marked seen."
 msgstr "Impossibile segnare la scheda come vista."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:960
+#: src/app/pages/CanonicalSceneDetail.tsx:1031
 msgid "It may have been removed, or you may not have access to it."
 msgstr "Potrebbe essere stata rimossa, oppure potresti non avervi accesso."
 
@@ -6199,7 +6200,7 @@ msgid "Link {0}, {count}, ID {id}"
 msgstr "Collega {0}, {count}, ID {id}"
 
 #. placeholder {0}: provider.name
-#: src/components/EntityMetadataRefresh.tsx:694
+#: src/components/EntityMetadataRefresh.tsx:697
 msgid "Linked to {0}"
 msgstr "Collegato a {0}"
 
@@ -6272,8 +6273,8 @@ msgstr "Carica altri ritratti"
 msgid "Load more proposals"
 msgstr "Carica altre proposte"
 
-#: src/components/EntityMetadataRefresh.tsx:917
-#: src/components/EntityMetadataRefresh.tsx:1380
+#: src/components/EntityMetadataRefresh.tsx:920
+#: src/components/EntityMetadataRefresh.tsx:1382
 msgid "Loading"
 msgstr "Caricamento"
 
@@ -6332,11 +6333,11 @@ msgstr ""
 msgid "Loading cover status…"
 msgstr "Caricamento dello stato della copertina…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1093
+#: src/app/pages/CanonicalSceneDetail.tsx:1158
 msgid "Loading editor…"
 msgstr "Caricamento dell'editor…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1135
+#: src/app/pages/CanonicalSceneDetail.tsx:1200
 #: src/app/pages/SceneMediaDetails.tsx:400
 msgid "Loading file details…"
 msgstr "Caricamento dei dettagli del file…"
@@ -6345,8 +6346,8 @@ msgstr "Caricamento dei dettagli del file…"
 msgid "Loading file inventory…"
 msgstr "Caricamento dell'inventario dei file…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:928
-#: src/app/pages/CanonicalSceneDetail.tsx:933
+#: src/app/pages/CanonicalSceneDetail.tsx:999
+#: src/app/pages/CanonicalSceneDetail.tsx:1004
 msgid "Loading film…"
 msgstr ""
 
@@ -6429,7 +6430,7 @@ msgstr "Caricamento delle opzioni…"
 msgid "Loading page"
 msgstr "Caricamento della pagina"
 
-#: src/components/EntityMetadataRefresh.tsx:197
+#: src/components/EntityMetadataRefresh.tsx:198
 msgid "Loading photos"
 msgstr "Caricamento delle foto"
 
@@ -6499,8 +6500,8 @@ msgstr "Caricamento ricerche salvate…"
 msgid "Loading scan history…"
 msgstr "Caricamento cronologia scansioni…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:928
-#: src/app/pages/CanonicalSceneDetail.tsx:933
+#: src/app/pages/CanonicalSceneDetail.tsx:999
+#: src/app/pages/CanonicalSceneDetail.tsx:1004
 msgid "Loading scene…"
 msgstr "Caricamento scena…"
 
@@ -6840,9 +6841,9 @@ msgstr "Output dei marcatori"
 msgid "Markers"
 msgstr "Marcatori"
 
-#: src/components/EntityMetadataRefresh.tsx:684
-#: src/components/EntityMetadataRefresh.tsx:685
-#: src/components/EntityMetadataRefresh.tsx:1091
+#: src/components/EntityMetadataRefresh.tsx:687
+#: src/components/EntityMetadataRefresh.tsx:688
+#: src/components/EntityMetadataRefresh.tsx:1093
 #: src/modules/search/components/SearchFilters.tsx:35
 msgid "Match"
 msgstr "Corrispondenza"
@@ -6863,7 +6864,7 @@ msgstr "Corrispondenza rifiutata"
 msgid "Match rejected. A previous review marked this candidate as incorrect or separate. Review that decision before importing."
 msgstr "Corrispondenza rifiutata. Una verifica precedente ha contrassegnato questo candidato come errato o separato. Rivedi quella decisione prima di importare."
 
-#: src/components/EntityMetadataRefresh.tsx:1128
+#: src/components/EntityMetadataRefresh.tsx:1130
 msgid "Match saved; import needs attention"
 msgstr "Corrispondenza salvata; l'importazione richiede attenzione"
 
@@ -6877,9 +6878,9 @@ msgstr "Soglia di corrispondenza"
 
 #: src/app/pages/CanonicalEntities.tsx:616
 #: src/app/pages/CanonicalScenes.tsx:837
-#: src/components/EntityMetadataRefresh.tsx:749
-#: src/components/EntityMetadataRefresh.tsx:1004
-#: src/components/EntityMetadataRefresh.tsx:1104
+#: src/components/EntityMetadataRefresh.tsx:752
+#: src/components/EntityMetadataRefresh.tsx:1007
+#: src/components/EntityMetadataRefresh.tsx:1106
 msgid "Matched"
 msgstr "Associato"
 
@@ -6887,7 +6888,7 @@ msgstr "Associato"
 msgid "Matched files"
 msgstr "File associati"
 
-#: src/components/EntityMetadataRefresh.tsx:823
+#: src/components/EntityMetadataRefresh.tsx:826
 msgid "Matches could not be loaded."
 msgstr "Impossibile caricare le corrispondenze."
 
@@ -6895,11 +6896,11 @@ msgstr "Impossibile caricare le corrispondenze."
 msgid "Matching policy"
 msgstr "Criteri di corrispondenza"
 
-#: src/components/EntityMetadataRefresh.tsx:1013
+#: src/components/EntityMetadataRefresh.tsx:1015
 msgid "Matching will combine these film files"
 msgstr ""
 
-#: src/components/EntityMetadataRefresh.tsx:1014
+#: src/components/EntityMetadataRefresh.tsx:1016
 msgid "Matching will combine these scene files"
 msgstr "L'associazione unirà questi file di scena"
 
@@ -7098,7 +7099,7 @@ msgstr "Provider di metadati non disponibile"
 #: src/app/pages/Admin.tsx:54
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1133
 #: src/app/pages/admin/PluginsAdmin.tsx:493
-#: src/components/EntityMetadataRefresh.tsx:1291
+#: src/components/EntityMetadataRefresh.tsx:1293
 msgid "Metadata providers"
 msgstr "Provider di metadati"
 
@@ -7147,7 +7148,7 @@ msgstr "Controlli del minilettore"
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:37
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:105
 #: src/app/pages/SceneMediaDetails.tsx:78
-#: src/components/EntityMetadataRefresh.tsx:330
+#: src/components/EntityMetadataRefresh.tsx:331
 #: src/components/SceneGenerationPanel.tsx:67
 #: src/modules/search/components/SearchFilters.tsx:55
 msgid "Missing"
@@ -7400,7 +7401,7 @@ msgstr "Ti serve un token?"
 msgid "need review"
 msgstr "da verificare"
 
-#: src/components/EntityMetadataRefresh.tsx:1478
+#: src/components/EntityMetadataRefresh.tsx:1480
 msgid "Needs attention"
 msgstr "Richiede attenzione"
 
@@ -7428,7 +7429,7 @@ msgstr "Richiede il plugin {0}: la versione installata non può recuperare i met
 msgid "Needs regeneration"
 msgstr "Richiede rigenerazione"
 
-#: src/components/EntityMetadataRefresh.tsx:1441
+#: src/components/EntityMetadataRefresh.tsx:1443
 msgid "Needs your decision"
 msgstr "Serve una tua decisione"
 
@@ -7522,7 +7523,7 @@ msgid "Newly verified"
 msgstr "Verificati di recente"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:386
-#: src/app/pages/CanonicalSceneDetail.tsx:1360
+#: src/app/pages/CanonicalSceneDetail.tsx:1425
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7555,7 +7556,7 @@ msgstr ""
 msgid "No activity matches these filters. Change a filter to see more."
 msgstr "Nessuna attività corrisponde a questi filtri. Cambia un filtro per vederne di più."
 
-#: src/components/EntityMetadataRefresh.tsx:933
+#: src/components/EntityMetadataRefresh.tsx:936
 msgid "No additional matches found. Your saved link is unchanged."
 msgstr "Nessuna altra corrispondenza trovata. Il collegamento salvato è invariato."
 
@@ -7567,11 +7568,11 @@ msgstr "Nessuna immagine selezionata."
 msgid "No authorization events have been recorded yet."
 msgstr "Non è stato ancora registrato alcun evento di autorizzazione."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1320
+#: src/app/pages/CanonicalSceneDetail.tsx:1385
 msgid "No available rendition is currently connected to this film."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1321
+#: src/app/pages/CanonicalSceneDetail.tsx:1386
 msgid "No available rendition is currently connected to this scene."
 msgstr "Nessuna rendition disponibile è attualmente collegata a questa scena."
 
@@ -7612,7 +7613,7 @@ msgstr "Nessun contatto ancora"
 msgid "No description."
 msgstr "Nessuna descrizione."
 
-#: src/components/EntityMetadataRefresh.tsx:1255
+#: src/components/EntityMetadataRefresh.tsx:1257
 msgid "No detailed failure reason was recorded. Check Activity for more information."
 msgstr "Non è stato registrato alcun motivo dettagliato dell'errore. Consulta Attività per maggiori informazioni."
 
@@ -7726,8 +7727,8 @@ msgid "No longer returned by {provider}"
 msgstr "Non più restituito da {provider}"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:49
-#: src/components/EntityMetadataRefresh.tsx:528
-#: src/components/EntityMetadataRefresh.tsx:760
+#: src/components/EntityMetadataRefresh.tsx:529
+#: src/components/EntityMetadataRefresh.tsx:763
 msgid "No match"
 msgstr "Nessuna corrispondenza"
 
@@ -7744,7 +7745,7 @@ msgid "No matches"
 msgstr "Nessun risultato"
 
 #: src/components/CatalogRelationshipField.tsx:144
-#: src/components/EntityMetadataRefresh.tsx:934
+#: src/components/EntityMetadataRefresh.tsx:937
 msgid "No matches found."
 msgstr "Nessuna corrispondenza trovata."
 
@@ -7817,7 +7818,7 @@ msgstr "Ancora nessun artista."
 msgid "No pinned tags."
 msgstr "Nessun tag fissato."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1579
+#: src/app/pages/CanonicalSceneDetail.tsx:1645
 msgid "No playable presentations have been cataloged."
 msgstr "Non è stata catalogata alcuna presentazione riproducibile."
 
@@ -7850,12 +7851,12 @@ msgstr "Non è stata ancora importata alcuna immagine dai provider."
 msgid "No provider credits a compared ID here."
 msgstr "Qui nessun fornitore accredita un ID confrontato."
 
-#: src/components/EntityMetadataRefresh.tsx:211
+#: src/components/EntityMetadataRefresh.tsx:212
 msgid "No provider photos available yet."
 msgstr "Nessuna foto dei provider ancora disponibile."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1253
-#: src/components/EntityMetadataRefresh.tsx:1390
+#: src/components/EntityMetadataRefresh.tsx:1392
 msgid "No providers connected yet."
 msgstr "Nessun provider ancora collegato."
 
@@ -7920,7 +7921,7 @@ msgstr "Ancora nessuna scena da cercare"
 msgid "No scenes yet"
 msgstr "Nessuna scena ancora"
 
-#: src/components/EntityMetadataRefresh.tsx:1220
+#: src/components/EntityMetadataRefresh.tsx:1222
 msgid "No selected artwork to retry."
 msgstr "Nessuna immagine selezionata da riprovare."
 
@@ -7980,8 +7981,8 @@ msgstr "Nessun tag ancora"
 msgid "No tags yet."
 msgstr "Ancora nessun tag."
 
-#: src/components/EntityMetadataRefresh.tsx:528
-#: src/components/EntityMetadataRefresh.tsx:759
+#: src/components/EntityMetadataRefresh.tsx:529
+#: src/components/EntityMetadataRefresh.tsx:762
 msgid "No timestamps found"
 msgstr "Nessun timestamp trovato"
 
@@ -8090,7 +8091,7 @@ msgstr "Non registrato"
 msgid "Not required"
 msgstr "Non richiesto"
 
-#: src/components/EntityMetadataRefresh.tsx:765
+#: src/components/EntityMetadataRefresh.tsx:768
 msgid "Not searched"
 msgstr "Non cercato"
 
@@ -8428,8 +8429,8 @@ msgstr "Dimensione delle risposte in uscita"
 msgid "Outbound timeout"
 msgstr "Timeout in uscita"
 
-#: src/components/EntityMetadataRefresh.tsx:329
-#: src/components/EntityMetadataRefresh.tsx:335
+#: src/components/EntityMetadataRefresh.tsx:330
+#: src/components/EntityMetadataRefresh.tsx:336
 msgid "Outdated"
 msgstr "Obsoleto"
 
@@ -8481,7 +8482,7 @@ msgstr "Studio Genitore"
 msgid "Parent: {parentName}"
 msgstr "Genitore: {parentName}"
 
-#: src/components/EntityMetadataRefresh.tsx:328
+#: src/components/EntityMetadataRefresh.tsx:329
 msgid "Partial"
 msgstr "Parziale"
 
@@ -8506,7 +8507,7 @@ msgstr "Password:"
 msgid "Paste image"
 msgstr "Incolla immagine"
 
-#: src/components/EntityMetadataRefresh.tsx:897
+#: src/components/EntityMetadataRefresh.tsx:900
 msgid "Paste the ID from this provider"
 msgstr "Incolla l'ID di questo provider"
 
@@ -8686,14 +8687,14 @@ msgstr "Ritratto dell'artista"
 msgid "Performer sections"
 msgstr "Sezioni dell'artista"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1002
+#: src/app/pages/CanonicalSceneDetail.tsx:1067
 msgid "performers"
 msgstr "artisti"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:22
 #: src/app/pages/AdminPerformerReview.tsx:40
 #: src/app/pages/CanonicalEntities.tsx:75
-#: src/app/pages/CanonicalSceneDetail.tsx:996
+#: src/app/pages/CanonicalSceneDetail.tsx:1061
 #: src/app/pages/Favorites.tsx:75
 #: src/app/pages/Favorites.tsx:526
 #: src/components/LocalMetadataImport.tsx:42
@@ -8747,7 +8748,7 @@ msgstr "PIN di personalizzazione"
 msgid "pHash frame grabs"
 msgstr "Acquisizioni di fotogrammi pHash"
 
-#: src/components/EntityMetadataRefresh.tsx:136
+#: src/components/EntityMetadataRefresh.tsx:137
 msgid "Photo processing is still running. Check Activity for progress."
 msgstr "L'elaborazione delle foto è ancora in corso. Consulta Attività per l'avanzamento."
 
@@ -8879,7 +8880,7 @@ msgstr "Riproduci al primo fotogramma"
 msgid "Play VR in {0}"
 msgstr "Riproduci VR in {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1199
+#: src/app/pages/CanonicalSceneDetail.tsx:1264
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "Riproduzione"
@@ -8928,7 +8929,7 @@ msgstr "Le fasi di avvio della riproduzione non sono disponibili da questo serve
 msgid "Playback transcode"
 msgstr "Transcodifica di riproduzione"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1317
+#: src/app/pages/CanonicalSceneDetail.tsx:1382
 msgid "Playback unavailable"
 msgstr "Riproduzione non disponibile"
 
@@ -9146,7 +9147,7 @@ msgid "Preview video"
 msgstr "Video di anteprima"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:377
-#: src/app/pages/CanonicalSceneDetail.tsx:1360
+#: src/app/pages/CanonicalSceneDetail.tsx:1425
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -9157,11 +9158,11 @@ msgstr "Precedente"
 msgid "Previous image"
 msgstr "Immagine precedente"
 
-#: src/components/EntityMetadataRefresh.tsx:217
+#: src/components/EntityMetadataRefresh.tsx:218
 msgid "Primary photo"
 msgstr "Foto principale"
 
-#: src/components/EntityMetadataRefresh.tsx:251
+#: src/components/EntityMetadataRefresh.tsx:252
 msgid "Primary photo updated."
 msgstr "Foto principale aggiornata."
 
@@ -9194,7 +9195,7 @@ msgstr "Impossibile caricare le segnalazioni di problemi."
 msgid "Processing"
 msgstr "Elaborazione"
 
-#: src/components/EntityMetadataRefresh.tsx:1475
+#: src/components/EntityMetadataRefresh.tsx:1477
 msgid "Processing details"
 msgstr "Dettagli dell'elaborazione"
 
@@ -9258,10 +9259,10 @@ msgstr "Digest delle prove del provider"
 msgid "Provider galleries"
 msgstr "Gallerie del provider"
 
-#: src/components/EntityMetadataRefresh.tsx:680
-#: src/components/EntityMetadataRefresh.tsx:714
-#: src/components/EntityMetadataRefresh.tsx:891
-#: src/components/EntityMetadataRefresh.tsx:1118
+#: src/components/EntityMetadataRefresh.tsx:683
+#: src/components/EntityMetadataRefresh.tsx:717
+#: src/components/EntityMetadataRefresh.tsx:894
+#: src/components/EntityMetadataRefresh.tsx:1120
 msgid "Provider ID"
 msgstr "ID provider"
 
@@ -9282,7 +9283,7 @@ msgstr "Le immagini del provider sono state importate, ma non è stato possibile
 msgid "Provider match"
 msgstr "Associazione al provider"
 
-#: src/components/EntityMetadataRefresh.tsx:1498
+#: src/components/EntityMetadataRefresh.tsx:1500
 msgid "Provider metadata"
 msgstr "Metadati del provider"
 
@@ -9332,7 +9333,7 @@ msgstr "Metti in coda la transcodifica di compatibilità"
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:622
 #: src/app/pages/admin/MediaProcessingTools.tsx:25
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:74
-#: src/components/EntityMetadataRefresh.tsx:332
+#: src/components/EntityMetadataRefresh.tsx:333
 #: src/components/SceneGenerationPanel.tsx:57
 msgid "Queued"
 msgstr "In coda"
@@ -9445,7 +9446,7 @@ msgstr "Lettura di Stash…"
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:40
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:39
 #: src/app/pages/SceneMediaDetails.tsx:84
-#: src/components/EntityMetadataRefresh.tsx:327
+#: src/components/EntityMetadataRefresh.tsx:328
 #: src/components/SceneGenerationPanel.tsx:61
 msgid "Ready"
 msgstr "Pronto"
@@ -9621,7 +9622,7 @@ msgstr "riferimenti"
 
 #: src/app/pages/NewReleases.tsx:87
 #: src/app/pages/Stats.tsx:277
-#: src/components/EntityMetadataRefresh.tsx:1341
+#: src/components/EntityMetadataRefresh.tsx:1343
 msgid "Refresh"
 msgstr "Aggiorna"
 
@@ -9629,14 +9630,14 @@ msgstr "Aggiorna"
 msgid "Refresh could not be completed. Check Activity before retrying."
 msgstr "Impossibile completare l'aggiornamento. Consulta Attività prima di riprovare."
 
-#: src/components/EntityMetadataRefresh.tsx:1545
+#: src/components/EntityMetadataRefresh.tsx:1547
 msgid "Refresh finished."
 msgstr "Aggiornamento completato."
 
 #: src/app/pages/CanonicalEntityDetail.tsx:861
 #: src/app/pages/CanonicalScenes.tsx:967
 #: src/components/AdminCardActions.tsx:52
-#: src/components/EntityMetadataRefresh.tsx:1341
+#: src/components/EntityMetadataRefresh.tsx:1343
 msgid "Refresh metadata"
 msgstr "Aggiorna metadati"
 
@@ -9649,11 +9650,11 @@ msgstr "Aggiorna i risultati"
 msgid "Refresh review"
 msgstr ""
 
-#: src/components/EntityMetadataRefresh.tsx:524
+#: src/components/EntityMetadataRefresh.tsx:525
 msgid "Refresh started"
 msgstr "Aggiornamento avviato"
 
-#: src/components/EntityMetadataRefresh.tsx:518
+#: src/components/EntityMetadataRefresh.tsx:519
 msgid "Refreshed"
 msgstr "Aggiornato"
 
@@ -9662,7 +9663,7 @@ msgid "Refreshing events"
 msgstr "Aggiornamento eventi"
 
 #: src/app/pages/NewReleases.tsx:87
-#: src/components/EntityMetadataRefresh.tsx:751
+#: src/components/EntityMetadataRefresh.tsx:754
 msgid "Refreshing…"
 msgstr "Aggiornamento…"
 
@@ -9724,7 +9725,7 @@ msgstr "Rifiuta proposta"
 msgid "Rejected"
 msgstr "Rifiutato"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:998
+#: src/app/pages/CanonicalSceneDetail.tsx:1063
 msgid "Related collections"
 msgstr "Collezioni correlate"
 
@@ -9884,6 +9885,7 @@ msgid "Remove folder rule {n}"
 msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
+#: src/app/pages/CanonicalSceneDetail.tsx:219
 #: src/components/CanonicalSceneCard.tsx:419
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
@@ -10146,7 +10148,7 @@ msgstr "Conservati in quarantena: {0} in attesa, {1} non riusciti."
 msgid "Retention hours"
 msgstr "Ore di conservazione"
 
-#: src/components/ProviderIdDetails.tsx:374
+#: src/components/ProviderIdDetails.tsx:377
 msgid "Retired {providerName} IDs"
 msgstr "ID {providerName} ritirati"
 
@@ -10160,7 +10162,7 @@ msgstr "Flussi di lavoro Stash dismessi"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:346
-#: src/app/pages/CanonicalSceneDetail.tsx:1505
+#: src/app/pages/CanonicalSceneDetail.tsx:1571
 #: src/app/pages/CanonicalScenes.tsx:909
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
@@ -10177,7 +10179,7 @@ msgstr "Riprova"
 msgid "retry {attempt} of {maxAttempts}"
 msgstr "tentativo {attempt} di {maxAttempts}"
 
-#: src/components/EntityMetadataRefresh.tsx:1519
+#: src/components/EntityMetadataRefresh.tsx:1521
 msgid "Retry artwork"
 msgstr "Riprova immagine"
 
@@ -10213,7 +10215,7 @@ msgstr "Riprova attività"
 msgid "Retry update"
 msgstr "Riprova l'aggiornamento"
 
-#: src/components/EntityMetadataRefresh.tsx:1519
+#: src/components/EntityMetadataRefresh.tsx:1521
 msgid "Retrying artwork…"
 msgstr "Nuovo tentativo per l'immagine…"
 
@@ -10251,7 +10253,7 @@ msgstr "Esamina più tardi"
 msgid "Review location types"
 msgstr ""
 
-#: src/components/ProviderIdDetails.tsx:268
+#: src/components/ProviderIdDetails.tsx:271
 msgid "Review match"
 msgstr "Esamina corrispondenza"
 
@@ -10297,9 +10299,9 @@ msgstr "Coda di revisione"
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:48
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:92
 #: src/app/pages/admin/PluginsAdmin.tsx:357
-#: src/components/EntityMetadataRefresh.tsx:534
-#: src/components/EntityMetadataRefresh.tsx:762
+#: src/components/EntityMetadataRefresh.tsx:535
 #: src/components/EntityMetadataRefresh.tsx:765
+#: src/components/EntityMetadataRefresh.tsx:768
 #: src/platform/admin/metadataJobOutcome.ts:80
 msgid "Review required"
 msgstr "Verifica richiesta"
@@ -10396,8 +10398,8 @@ msgstr "Elabora tutto l'arretrato"
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:76
 #: src/app/pages/SceneMediaDetails.tsx:82
 #: src/components/BackgroundTaskMonitor.tsx:231
-#: src/components/EntityMetadataRefresh.tsx:333
-#: src/components/EntityMetadataRefresh.tsx:1309
+#: src/components/EntityMetadataRefresh.tsx:334
+#: src/components/EntityMetadataRefresh.tsx:1311
 #: src/components/SceneGenerationPanel.tsx:59
 msgid "Running"
 msgstr "In esecuzione"
@@ -10529,6 +10531,7 @@ msgid "Save this range as a clip"
 msgstr "Salva questo intervallo come clip"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
+#: src/app/pages/CanonicalSceneDetail.tsx:219
 #: src/components/CanonicalSceneCard.tsx:419
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
@@ -10540,6 +10543,7 @@ msgstr "Salva nella collezione"
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:177
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:211
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:89
+#: src/app/pages/CanonicalSceneDetail.tsx:233
 #: src/components/PerformerBodyFields.tsx:161
 msgid "Saved"
 msgstr "Salvato"
@@ -10660,7 +10664,7 @@ msgstr "La scansione inventaria i contenuti multimediali; le corrispondenze dei 
 msgid "Scanning…"
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:990
+#: src/app/pages/CanonicalSceneDetail.tsx:1055
 #: src/components/SceneEditDialog.tsx:391
 #: src/modules/search/components/TopResultCard.tsx:18
 msgid "Scene"
@@ -10762,8 +10766,8 @@ msgstr "Scrubber"
 #: src/app/pages/CanonicalScenes.tsx:611
 #: src/app/pages/Search.tsx:201
 #: src/components/CatalogEntityMerge.tsx:110
-#: src/components/EntityMetadataRefresh.tsx:678
-#: src/components/EntityMetadataRefresh.tsx:859
+#: src/components/EntityMetadataRefresh.tsx:681
+#: src/components/EntityMetadataRefresh.tsx:862
 #: src/components/MobileTabBar.tsx:117
 #: src/components/SavedSearchesSection.tsx:16
 #: src/modules/help/helpTour.ts:75
@@ -10846,7 +10850,7 @@ msgstr ""
 msgid "Search filters"
 msgstr "Filtri di ricerca"
 
-#: src/components/EntityMetadataRefresh.tsx:936
+#: src/components/EntityMetadataRefresh.tsx:939
 msgid "Search for another match."
 msgstr "Cerca un'altra corrispondenza."
 
@@ -10875,8 +10879,8 @@ msgid "Search queued"
 msgstr "Ricerca in coda"
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:49
-#: src/components/EntityMetadataRefresh.tsx:944
-#: src/components/EntityMetadataRefresh.tsx:1050
+#: src/components/EntityMetadataRefresh.tsx:947
+#: src/components/EntityMetadataRefresh.tsx:1052
 #: src/modules/search/components/SearchResultsPanel.tsx:253
 #: src/modules/search/components/SearchResultsPanel.tsx:263
 msgid "Search results"
@@ -10898,12 +10902,12 @@ msgstr "Suggerimenti di ricerca pronti"
 msgid "Search tags..."
 msgstr "Cerca tag..."
 
-#: src/components/EntityMetadataRefresh.tsx:679
-#: src/components/EntityMetadataRefresh.tsx:834
+#: src/components/EntityMetadataRefresh.tsx:682
+#: src/components/EntityMetadataRefresh.tsx:837
 msgid "Search text"
 msgstr "Testo di ricerca"
 
-#: src/components/EntityMetadataRefresh.tsx:937
+#: src/components/EntityMetadataRefresh.tsx:940
 msgid "Search this provider to find a match."
 msgstr "Cerca in questo provider per trovare una corrispondenza."
 
@@ -10935,7 +10939,7 @@ msgstr "Ricerca di contenuti"
 msgid "Searching..."
 msgstr "Ricerca..."
 
-#: src/components/EntityMetadataRefresh.tsx:915
+#: src/components/EntityMetadataRefresh.tsx:918
 #: src/modules/browse/components/CanonicalEntityPicker.tsx:94
 msgid "Searching…"
 msgstr "Ricerca…"
@@ -11096,7 +11100,7 @@ msgstr "Seleziona prima un'immagine."
 msgid "Select up to 500 changes at once."
 msgstr ""
 
-#: src/components/EntityMetadataRefresh.tsx:682
+#: src/components/EntityMetadataRefresh.tsx:685
 msgid "Selected"
 msgstr "Selezionato"
 
@@ -11556,7 +11560,7 @@ msgstr ""
 msgid "Some metadata providers could not be queued. Retry the selected scenes."
 msgstr "Non è stato possibile mettere in coda alcuni provider di metadati. Riprova con le scene selezionate."
 
-#: src/components/ProviderIdDetails.tsx:380
+#: src/components/ProviderIdDetails.tsx:383
 msgid "Some older IDs could not be described."
 msgstr "Non è stato possibile descrivere alcuni ID precedenti."
 
@@ -11810,7 +11814,7 @@ msgstr "Adattatore di migrazione Stash"
 msgid "Stash URL"
 msgstr "URL di Stash"
 
-#: src/components/EntityMetadataRefresh.tsx:865
+#: src/components/EntityMetadataRefresh.tsx:868
 msgid "StashDB ID found in path"
 msgstr "ID StashDB trovato nel percorso"
 
@@ -11856,8 +11860,8 @@ msgstr "Stato: {0}"
 msgid "Status"
 msgstr "Stato"
 
-#: src/components/EntityMetadataRefresh.tsx:755
-#: src/components/EntityMetadataRefresh.tsx:1307
+#: src/components/EntityMetadataRefresh.tsx:758
+#: src/components/EntityMetadataRefresh.tsx:1309
 #: src/components/SceneGenerationPanel.tsx:204
 msgid "Status unavailable"
 msgstr "Stato non disponibile"
@@ -11958,16 +11962,16 @@ msgid "Studio"
 msgstr "Studio"
 
 #. placeholder {0}: studioNames.join(', ')
-#: src/components/EntityMetadataRefresh.tsx:1483
+#: src/components/EntityMetadataRefresh.tsx:1485
 msgid "Studio attached: {0}"
 msgstr "Studio associato: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1535
+#: src/app/pages/CanonicalSceneDetail.tsx:1601
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "Codice dello studio"
 
-#: src/components/EntityMetadataRefresh.tsx:1373
+#: src/components/EntityMetadataRefresh.tsx:1375
 msgid "Studio from folder: {studioHint}"
 msgstr "Studio dalla cartella: {studioHint}"
 
@@ -11984,14 +11988,14 @@ msgstr "Icona dello studio"
 msgid "Studio sections"
 msgstr "Sezioni dello studio"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1003
+#: src/app/pages/CanonicalSceneDetail.tsx:1068
 msgid "studios"
 msgstr "studi"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:23
 #: src/app/pages/admin/performerReview/reviewLabels.ts:102
 #: src/app/pages/CanonicalEntities.tsx:76
-#: src/app/pages/CanonicalSceneDetail.tsx:999
+#: src/app/pages/CanonicalSceneDetail.tsx:1064
 #: src/app/pages/Favorites.tsx:77
 #: src/app/pages/Favorites.tsx:567
 #: src/components/MobileMoreSheet.tsx:67
@@ -12096,13 +12100,13 @@ msgstr "Predefinito del sistema"
 msgid "Tag"
 msgstr "Tag"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1004
+#: src/app/pages/CanonicalSceneDetail.tsx:1069
 msgid "tags"
 msgstr "tag"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:24
 #: src/app/pages/CanonicalEntities.tsx:77
-#: src/app/pages/CanonicalSceneDetail.tsx:997
+#: src/app/pages/CanonicalSceneDetail.tsx:1062
 #: src/app/pages/Favorites.tsx:79
 #: src/app/pages/Favorites.tsx:608
 #: src/components/LocalMetadataImport.tsx:43
@@ -12391,7 +12395,7 @@ msgstr "Impossibile creare la posizione. Controlla il nome e la cartella del ser
 msgid "The location scan could not be started."
 msgstr "Impossibile avviare la scansione della posizione."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1338
+#: src/app/pages/CanonicalSceneDetail.tsx:1403
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
 msgstr ""
 
@@ -12723,7 +12727,7 @@ msgid "Theme"
 msgstr "Tema"
 
 #. placeholder {0}: current.length
-#: src/components/ProviderIdDetails.tsx:260
+#: src/components/ProviderIdDetails.tsx:263
 msgid "These are {0} different identities on {providerName}. Check which one is right."
 msgstr "Sono {0} identità diverse su {providerName}. Controlla quale è quella giusta."
 
@@ -12805,11 +12809,11 @@ msgstr "Impossibile convertire questo file."
 msgid "This file couldn't be played."
 msgstr "Impossibile riprodurre questo file."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:968
+#: src/app/pages/CanonicalSceneDetail.tsx:1039
 msgid "This film could not be loaded."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:957
+#: src/app/pages/CanonicalSceneDetail.tsx:1028
 msgid "This film is unavailable."
 msgstr ""
 
@@ -12903,11 +12907,11 @@ msgstr ""
 msgid "This plugin stopped receiving events when its queue reached a retention limit. Resolving the gap permanently discards its pending and failed event files. Events skipped during the gap cannot be replayed. Other plugins are unaffected."
 msgstr "Questo plugin ha smesso di ricevere eventi quando la sua coda ha raggiunto un limite di conservazione. Risolvere l'interruzione scarta definitivamente i suoi file di eventi in attesa e non riusciti. Gli eventi saltati durante l'interruzione non possono essere riprodotti. Gli altri plugin non sono interessati."
 
-#: src/components/EntityMetadataRefresh.tsx:1058
+#: src/components/EntityMetadataRefresh.tsx:1060
 msgid "This provider ID belongs to an existing scene. Matching will add this scene's files to it."
 msgstr "Questo ID del provider appartiene a una scena esistente. L'associazione vi aggiungerà i file di questa scena."
 
-#: src/components/EntityMetadataRefresh.tsx:1057
+#: src/components/EntityMetadataRefresh.tsx:1059
 msgid "This provider ID belongs to another title. Matching will add this film's files to it."
 msgstr ""
 
@@ -12917,11 +12921,11 @@ msgstr ""
 msgid "This provider needs its plugin. Install and enable it in Plugins."
 msgstr "Questo provider richiede il suo plugin. Installalo e attivalo in Plugins."
 
-#: src/components/EntityMetadataRefresh.tsx:1059
+#: src/components/EntityMetadataRefresh.tsx:1061
 msgid "This provider result is already linked to another item."
 msgstr "Questo risultato del provider è già collegato a un altro elemento."
 
-#: src/components/EntityMetadataRefresh.tsx:1145
+#: src/components/EntityMetadataRefresh.tsx:1147
 msgid "This provider result is already linked to another item. Refresh the search results to see it."
 msgstr "Questo risultato del provider è già collegato a un altro elemento. Aggiorna i risultati della ricerca per visualizzarlo."
 
@@ -12949,11 +12953,11 @@ msgstr ""
 msgid "This scan only retained aggregate file counts. Run a targeted retry after checking that every enabled location is online."
 msgstr "Questa scansione ha conservato solo conteggi aggregati dei file. Esegui un nuovo tentativo mirato dopo aver verificato che ogni posizione abilitata sia online."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:968
+#: src/app/pages/CanonicalSceneDetail.tsx:1039
 msgid "This scene could not be loaded."
 msgstr "Impossibile caricare questa scena."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:957
+#: src/app/pages/CanonicalSceneDetail.tsx:1028
 msgid "This scene is unavailable."
 msgstr "Questa scena non è disponibile."
 
@@ -13093,7 +13097,7 @@ msgstr "Timeout"
 msgid "Timestamp (ms)"
 msgstr "Timestamp (ms)"
 
-#: src/components/EntityMetadataRefresh.tsx:518
+#: src/components/EntityMetadataRefresh.tsx:519
 msgid "Timestamps refreshed"
 msgstr "Timestamp aggiornati"
 
@@ -13272,14 +13276,14 @@ msgstr "Prova una ricerca diversa."
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
 #: src/components/EntityMergeReviews.tsx:117
-#: src/components/EntityMetadataRefresh.tsx:132
-#: src/components/EntityMetadataRefresh.tsx:206
-#: src/components/EntityMetadataRefresh.tsx:254
-#: src/components/EntityMetadataRefresh.tsx:828
-#: src/components/EntityMetadataRefresh.tsx:925
-#: src/components/EntityMetadataRefresh.tsx:1146
-#: src/components/EntityMetadataRefresh.tsx:1387
-#: src/components/EntityMetadataRefresh.tsx:1549
+#: src/components/EntityMetadataRefresh.tsx:133
+#: src/components/EntityMetadataRefresh.tsx:207
+#: src/components/EntityMetadataRefresh.tsx:255
+#: src/components/EntityMetadataRefresh.tsx:831
+#: src/components/EntityMetadataRefresh.tsx:928
+#: src/components/EntityMetadataRefresh.tsx:1148
+#: src/components/EntityMetadataRefresh.tsx:1389
+#: src/components/EntityMetadataRefresh.tsx:1551
 #: src/components/PerformerGalleryPulls.tsx:129
 #: src/components/PerformerRecommendations.tsx:90
 #: src/components/RelatedSceneRecommendations.tsx:111
@@ -13328,7 +13332,7 @@ msgstr "non disponibile"
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:160
 #: src/app/pages/SceneMediaDetails.tsx:90
 #: src/app/pages/SceneMediaDetails.tsx:452
-#: src/components/EntityMetadataRefresh.tsx:331
+#: src/components/EntityMetadataRefresh.tsx:332
 #: src/components/HistoryGrid.tsx:33
 #: src/components/settings/ModuleAvailabilitySettings.tsx:17
 #: src/components/settings/ModuleAvailabilitySettings.tsx:62
@@ -13379,7 +13383,7 @@ msgstr "Unità"
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:291
 #: src/app/pages/admin/LibraryScanAdmin.tsx:292
-#: src/components/EntityMetadataRefresh.tsx:337
+#: src/components/EntityMetadataRefresh.tsx:338
 msgid "Unknown"
 msgstr "Sconosciuto"
 
@@ -13422,9 +13426,9 @@ msgstr "Non associato"
 msgid "Unmatched script"
 msgstr "Script non associato"
 
-#: src/components/ProviderIdDetails.tsx:291
-#: src/components/ProviderIdDetails.tsx:300
-#: src/components/ProviderIdDetails.tsx:334
+#: src/components/ProviderIdDetails.tsx:294
+#: src/components/ProviderIdDetails.tsx:303
+#: src/components/ProviderIdDetails.tsx:337
 msgid "Unnamed record"
 msgstr "Record senza nome"
 
@@ -13543,7 +13547,7 @@ msgstr "Carica ZIP di esportazione"
 msgid "Uptime"
 msgstr "Tempo di attività"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1547
+#: src/app/pages/CanonicalSceneDetail.tsx:1613
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "URL"
@@ -13606,7 +13610,7 @@ msgstr "Usa una mappatura vecchio=nuovo per riga. L'anteprima convalida le mappa
 msgid "Use only an approved, single-person portrait. The local inference worker verifies face count and quality before creating references."
 msgstr "Usa solo un ritratto approvato con una sola persona. Il worker di inferenza locale verifica il numero di volti e la qualità prima di creare i riferimenti."
 
-#: src/components/EntityMetadataRefresh.tsx:222
+#: src/components/EntityMetadataRefresh.tsx:223
 msgid "Use photo from"
 msgstr "Usa foto da"
 
@@ -13615,7 +13619,7 @@ msgstr "Usa foto da"
 msgid "Use portrait evidence"
 msgstr "Usa le prove del ritratto"
 
-#: src/components/EntityMetadataRefresh.tsx:887
+#: src/components/EntityMetadataRefresh.tsx:890
 msgid "Use provider ID"
 msgstr "Usa ID del provider"
 
@@ -13829,7 +13833,7 @@ msgstr "Codec video non supportato"
 msgid "Video conversion"
 msgstr "Conversione video"
 
-#: src/components/EntityMetadataRefresh.tsx:1496
+#: src/components/EntityMetadataRefresh.tsx:1498
 msgid "Video file"
 msgstr "File video"
 
@@ -13878,7 +13882,7 @@ msgid "View {0}, ID {id}"
 msgstr "Visualizza {0}, ID {id}"
 
 #: src/app/pages/CanonicalScenes.tsx:1002
-#: src/components/EntityMetadataRefresh.tsx:1134
+#: src/components/EntityMetadataRefresh.tsx:1136
 msgid "View Activity"
 msgstr "Visualizza Attività"
 
@@ -13915,15 +13919,15 @@ msgstr ""
 msgid "View in a 2D window"
 msgstr "Visualizza in una finestra 2D"
 
-#: src/components/EntityMetadataRefresh.tsx:786
+#: src/components/EntityMetadataRefresh.tsx:789
 msgid "View in Activity"
 msgstr "Visualizza in Attività"
 
-#: src/components/ProviderIdDetails.tsx:82
+#: src/components/ProviderIdDetails.tsx:85
 msgid "View larger image: {alt}"
 msgstr "Visualizza immagine più grande: {alt}"
 
-#: src/components/EntityMetadataRefresh.tsx:1064
+#: src/components/EntityMetadataRefresh.tsx:1066
 msgid "View linked item"
 msgstr "Visualizza elemento collegato"
 
@@ -13931,7 +13935,7 @@ msgstr "Visualizza elemento collegato"
 msgid "View matching activity"
 msgstr "Visualizza l'attività di corrispondenza"
 
-#: src/components/ProviderIdDetails.tsx:351
+#: src/components/ProviderIdDetails.tsx:354
 msgid "View on {providerName}"
 msgstr "Visualizza su {providerName}"
 
