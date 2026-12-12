@@ -1,3 +1,4 @@
+import { CatalogVisibility } from '../../platform/velvet/catalogVisibility';
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
@@ -130,6 +131,7 @@ const Search: React.FC = () => {
   const { user } = useSessionAuth();
   const isAdmin = hasAdminAccess(user);
   const scope = useSearchScope();
+  const { films } = React.useContext(CatalogVisibility);
   const availableKinds = isAdmin ? adminKinds : publicKinds;
   // The filters live in the URL, so back, forward and a reopened saved search restore them.
   const {
@@ -272,11 +274,13 @@ const Search: React.FC = () => {
             <span aria-hidden="true">{kind ? (counts[kind] ?? 0) : total}</span>
           </button>
         ))}
-        <Link
-          to="/films"
-          search={{ q: query }}
-          className="inline-flex min-h-[40px] items-center rounded-md px-3 text-sm text-pearl-400 hover:bg-noir-800"
-        >{t`Search films`}</Link>
+        {films && (
+          <Link
+            to="/films"
+            search={{ q: query, library: libraryId || undefined }}
+            className="inline-flex min-h-[40px] items-center rounded-md px-3 text-sm text-pearl-400 hover:bg-noir-800"
+          >{t`Search films`}</Link>
+        )}
       </nav>
 
       <React.Suspense fallback={null}>

@@ -2,6 +2,7 @@ import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react'
 import { Link, Outlet, useLocation } from '@tanstack/react-router';
 import { useSessionAuth } from '../app/context/SessionAuthProvider';
 import { ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
+import { CatalogVisibility, useCatalogVisibility } from '../platform/velvet/catalogVisibility';
 import PillNav from './PillNav';
 import ContentCategoryDropdown from './ContentCategoryDropdown';
 import QuickSettingsDropdown from './QuickSettingsDropdown';
@@ -64,6 +65,11 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   }, []);
 
   const authDisabled = cfg.VITE_DISABLE_AUTH === 'true';
+  const visibility = useCatalogVisibility(
+    isAuthenticated || authDisabled,
+    user?.id ?? '',
+    typeof location.search?.library === 'string' ? location.search.library : undefined
+  );
   const hideLogoutButton = cfg.VITE_HIDE_LOGOUT_BUTTON;
 
   useEffect(() => {
@@ -189,7 +195,7 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   }, [handleViewportChange, isExactViewportMode]);
 
   return (
-    <>
+    <CatalogVisibility.Provider value={visibility}>
       <div className="h-screen supports-[height:100dvh]:h-[100dvh] flex flex-col bg-noir-950 overflow-hidden px-safe">
         <a
           href="#main-content"
@@ -315,7 +321,7 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
           <FirstRunPluginSetup />
         </React.Suspense>
       )}
-    </>
+    </CatalogVisibility.Provider>
   );
 };
 

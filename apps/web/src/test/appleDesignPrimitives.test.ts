@@ -43,7 +43,7 @@ describe('Apple-aligned design primitives', () => {
   it('keeps the tab bar clearance inside the min-height page wrapper', () => {
     const layout = readSource('src/components/Layout.tsx');
     const wrapper = layout.match(
-      /<div className="mx-auto min-h-full max-w-\[1920px\]">([\s\S]*?)<\/AppScrollSurfaceProvider>/,
+      /<div className="mx-auto min-h-full max-w-\[1920px\]">([\s\S]*?)<\/AppScrollSurfaceProvider>/
     )?.[1];
 
     expect(wrapper).toBeDefined();
@@ -62,7 +62,8 @@ describe('Apple-aligned design primitives', () => {
     expect(layout).toContain("'(min-width: 1024px) and (max-width: 1279px)'");
     expect(layout).toContain('compact={isCompactSearch}');
     expect(layout).toContain('compactSearchOpen={isCompactSearch && searchOpen}');
-    expect(navigation).toContain('compactSearchOpen ? 2 : 3');
+    // Compact search moves both catalog peers into More together.
+    expect(navigation).toContain('compactSearchOpen ? 1 : 3');
     expect(navigation).not.toContain('rounded-xl border border-noir-800/80');
   });
 

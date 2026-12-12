@@ -170,6 +170,8 @@ export const queryKeys = {
     ['search', 'suggestions', query, scope, libraryId] as const,
   pluginAvailability: () => ['plugin-availability'] as const,
   // One library list for browse and admin views; see platform/velvet/librarySelection.
+  catalogVisibility: (library: string, viewer: string, type: 'scene' | 'film') =>
+    ['velvet', 'catalog-visibility', library, viewer, type] as const,
   libraries: () => ['velvet', 'libraries'] as const,
   sourceTagChoices: (libraryId: string, term: string) =>
     ['admin', 'libraries', libraryId, 'source-tag-choices', term] as const,

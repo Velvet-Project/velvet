@@ -1,3 +1,4 @@
+import { CatalogVisibility } from '../platform/velvet/catalogVisibility';
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
 import {
@@ -14,6 +15,7 @@ import MobileMoreSheet from './MobileMoreSheet';
 import { t } from '@lingui/core/macro';
 
 const MobileTabBar: React.FC = () => {
+  const { scenes, films } = React.useContext(CatalogVisibility);
   const location = useLocation();
   const browseSearch =
     typeof location.search?.library === 'string' ? { library: location.search.library } : undefined;
@@ -91,15 +93,19 @@ const MobileTabBar: React.FC = () => {
           </Link>
 
           {/* Scenes */}
-          <Link to="/scenes" search={browseSearch} className={tabClass(isActive('/scenes'))}>
-            <VideoCameraIcon className="h-5 w-5" />
-            <span className="text-xs font-medium leading-tight">{t`Scenes`}</span>
-          </Link>
+          {scenes && (
+            <Link to="/scenes" search={browseSearch} className={tabClass(isActive('/scenes'))}>
+              <VideoCameraIcon className="h-5 w-5" />
+              <span className="text-xs font-medium leading-tight">{t`Scenes`}</span>
+            </Link>
+          )}
 
-          <Link to="/films" search={browseSearch} className={tabClass(isActive('/films'))}>
-            <FilmIcon className="h-5 w-5" />
-            <span className="text-xs font-medium leading-tight">{t`Films`}</span>
-          </Link>
+          {films && (
+            <Link to="/films" search={browseSearch} className={tabClass(isActive('/films'))}>
+              <FilmIcon className="h-5 w-5" />
+              <span className="text-xs font-medium leading-tight">{t`Films`}</span>
+            </Link>
+          )}
 
           {/* Search */}
           <button

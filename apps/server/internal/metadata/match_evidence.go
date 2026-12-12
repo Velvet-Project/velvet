@@ -68,7 +68,7 @@ func (evidence *MatchEvidence) Scene(ctx context.Context, libraryID, sceneID str
 	}
 	// The hints an unidentified, unsearched scene is sent with.
 	entity := sceneRunEntity(scene, "")
-	if err := addSceneMatchHints(ctx, evidence.store, &entity, false); err != nil {
+	if err := addSceneMatchHints(ctx, evidence.store, &entity, false, scene.Scene.ContentType == "film"); err != nil {
 		return SceneMatchEvidence{}, err
 	}
 	paths, err := evidence.store.ListSceneMetadataMatchPaths(ctx, sceneID, sceneMatchPathLimit)

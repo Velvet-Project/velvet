@@ -45,6 +45,10 @@ vi.mock('../UnifiedSearch', () => ({
   ),
 }));
 vi.mock('../PersistentMiniPlayerOverlay', () => ({ default: () => null }));
+vi.mock('../../platform/velvet/catalogVisibility', async (original) => ({
+  ...(await original<typeof import('../../platform/velvet/catalogVisibility')>()),
+  useCatalogVisibility: () => ({ scenes: true, films: true }),
+}));
 vi.mock('../../platform/velvet/serverName', () => ({
   useServerDisplayName: (brandName: string, signedIn: boolean) =>
     signedIn && serverName.current ? serverName.current : brandName,

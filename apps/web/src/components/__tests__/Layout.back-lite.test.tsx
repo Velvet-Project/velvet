@@ -41,6 +41,10 @@ vi.mock('../QuickSettingsDropdown', () => ({
 vi.mock('../MobileTabBar', () => ({ default: () => <div data-testid="mobile-tab-bar" /> }));
 vi.mock('../UnifiedSearch', () => ({ default: () => <div data-testid="unified-search" /> }));
 vi.mock('../PersistentMiniPlayerOverlay', () => ({ default: () => null }));
+vi.mock('../../platform/velvet/catalogVisibility', async (original) => ({
+  ...(await original<typeof import('../../platform/velvet/catalogVisibility')>()),
+  useCatalogVisibility: () => ({ scenes: true, films: true }),
+}));
 vi.mock('../../platform/velvet/serverName', () => ({
   useServerDisplayName: (brandName: string) => brandName,
 }));

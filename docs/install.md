@@ -191,7 +191,10 @@ you apply it and leaves your Stash installation and media files alone.
 **Metadata providers.** Under **Administration → Metadata providers**, add StashDB, ThePornDB,
 FansDB or TMDB with your own API key from that service. The provider plugins must be installed
 (step 7). **Films** works without TMDB. TMDB lookups require a title classified as a film. Configure
-the plugin in the library containing your film locations and confirm its terms. Review outbound discovery permissions before starting a scan.
+the plugin in the library containing your film locations and confirm its terms.
+For a film without an existing TMDB link, a folder such as `Example (2020) {tmdb-123}`
+supplies the movie ID for a normal refresh. A manual search or ID takes precedence.
+When IDs disagree, Velvet falls back to title search. Film folders do not supply studio names. Review outbound discovery permissions before starting a scan.
 
 **Hardware acceleration (optional).** The standard install uses the CPU only. For an Intel or AMD
 GPU, add `compose.gpu.yaml` to `COMPOSE_FILE` and set `VELVET_RENDER_DEVICE` and

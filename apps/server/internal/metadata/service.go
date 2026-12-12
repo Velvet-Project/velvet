@@ -319,6 +319,28 @@ var genericMediaFolders = map[string]struct{}{
 	"scenes": {}, "uhd": {}, "videos": {}, "vr": {}, "4k": {}, "8k": {},
 }
 
+// Only explicit movie-folder markers count. Never send a path to TMDB or
+// choose between disagreeing editions. The filename can contain unrelated IDs.
+var tmdbFolderMarker = regexp.MustCompile(`(?i)(?:\{tmdb[-_:]([1-9][0-9]*)\}|\[tmdb[-_:]([1-9][0-9]*)\])`)
+
+func tmdbFolderID(paths []string) string {
+	var id string
+	for _, path := range paths {
+		end := strings.LastIndexAny(path, "/\\")
+		if end < 0 {
+			continue
+		}
+		for _, marker := range tmdbFolderMarker.FindAllStringSubmatch(path[:end], -1) {
+			candidate := marker[1] + marker[2]
+			if _, err := strconv.ParseInt(candidate, 10, 64); err != nil || (id != "" && id != candidate) {
+				return ""
+			}
+			id = candidate
+		}
+	}
+	return id
+}
+
 var stashDBPathMarker = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])\{?stashdb[-_:]([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\}?`)
 var slrFolderDate = regexp.MustCompile(`(?i)\s*[-–—]\s*\d{4}-\d{2}-\d{2}\s*$`)
 var slrLeadingIndex = regexp.MustCompile(`^\d+\s+`)
@@ -723,10 +745,17 @@ func (service *Service) run(ctx context.Context, providerID, entityID, actor str
 	} else if options.SearchQuery != "" {
 		entity.ProviderID = ""
 		entity.Name = options.SearchQuery
+	} else if entity.ProviderID == "" && target.contentType == "film" &&
+		(provider.PluginID == storage.MetadataTMDBPluginID || provider.Adapter == storage.MetadataProviderAdapterTMDB) {
+		paths, err := service.repository.ListSceneMetadataMatchPaths(ctx, entity.ID, sceneMatchPathLimit)
+		if err != nil {
+			return RunResult{}, err
+		}
+		entity.ProviderID = tmdbFolderID(paths)
 	}
 	entity.HoldForReview = service.review.holdsSearch(options)
 	if capabilities.SceneMatchHints && entity.Kind == "scene" && entity.ProviderID == "" {
-		if err := addSceneMatchHints(ctx, service.repository, &entity, options.SearchQuery != ""); err != nil {
+		if err := addSceneMatchHints(ctx, service.repository, &entity, options.SearchQuery != "", target.contentType == "film"); err != nil {
 			return RunResult{}, err
 		}
 	}
