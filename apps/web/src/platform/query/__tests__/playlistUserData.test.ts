@@ -19,6 +19,7 @@ import { getCanonicalScene } from '../../velvet/canonicalScenesSdk';
 import {
   addPlaylistItem,
   createPlaylist,
+  createPlaylistWithItem,
   deletePlaylist,
   moveBrowserPlaylistsToCore,
   playlistQueryOptions,
@@ -71,6 +72,16 @@ describe('playlist user-data boundary', () => {
     vi.mocked(getCanonicalScene).mockImplementation(
       async (id) => canonicalScene(id, `Scene ${id}`) as never
     );
+  });
+
+  it('creates a watchlist and its first item together without looking up artwork', async () => {
+    signInAs({ id: 'alice', sub: 'alice-sub' });
+    const id = await createPlaylistWithItem('Watchlist', 'film-a');
+    expect(core.putPlaylist).toHaveBeenCalledTimes(1);
+    expect(core.coreCollections.state.playlists).toMatchObject([
+      { id, name: 'Watchlist', items: [{ sceneId: 'film-a' }] },
+    ]);
+    expect(getCanonicalScene).not.toHaveBeenCalled();
   });
 
   it('keeps ordered playlists usable in browser storage without the extension', async () => {

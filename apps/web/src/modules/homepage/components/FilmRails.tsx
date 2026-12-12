@@ -42,7 +42,13 @@ export function selectFilmRails({
   return { recent: latest, recommended, railIds };
 }
 
-export function filmRail(title: string, films: Scene[], library: string, thumbnailSize: string) {
+export function filmRail(
+  title: string,
+  films: Scene[],
+  library: string,
+  thumbnailSize: string,
+  onRecommendationFeedback?: React.ComponentProps<typeof SceneCard>['onRecommendationFeedback']
+) {
   if (!films.length) return null;
   const columns =
     thumbnailSize === 'small'
@@ -63,7 +69,12 @@ export function filmRail(title: string, films: Scene[], library: string, thumbna
       <ul className={`grid gap-x-3 gap-y-5 sm:gap-x-4 ${columns}`}>
         {films.map((scene) => (
           <li key={scene.id} className="min-w-0">
-            <SceneCard scene={scene} compactPoster showProgress={false} />
+            <SceneCard
+              scene={scene}
+              onRecommendationFeedback={onRecommendationFeedback}
+              compactPoster
+              showProgress={false}
+            />
           </li>
         ))}
       </ul>

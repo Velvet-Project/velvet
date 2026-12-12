@@ -468,10 +468,15 @@ const fetchPlaylist = async (id: string, account: AccountToken): Promise<Playlis
 const nowSeconds = (): number => Math.floor(Date.now() / 1000);
 const newID = (): string => crypto.randomUUID();
 
-export const createPlaylist = async (input: {
+interface NewPlaylist {
   name: string;
   description?: string | null;
-}): Promise<PlaylistDetail> => {
+}
+
+const createStoredPlaylist = async (
+  input: NewPlaylist,
+  sceneId?: string
+): Promise<StoredPlaylist> => {
   const timestamp = nowSeconds();
   const playlist: StoredPlaylist = {
     id: newID(),
@@ -479,7 +484,7 @@ export const createPlaylist = async (input: {
     description: input.description?.trim().slice(0, 2000) || null,
     createdAt: timestamp,
     updatedAt: timestamp,
-    items: [],
+    items: sceneId ? [{ id: newID(), sceneId, addedAt: timestamp }] : [],
   };
   if (!playlist.name) throw new Error('A list name is required');
   await withPlaylists(async (store) => {
@@ -488,6 +493,17 @@ export const createPlaylist = async (input: {
     }
     await store.put(playlist);
   });
+  return playlist;
+};
+
+// The first item and list belong to one account and one write, even on a session change.
+export const createPlaylistWithItem = async (name: string, sceneId: string): Promise<string> => {
+  if (!sceneId) throw new Error('A title is required');
+  return (await createStoredPlaylist({ name }, sceneId)).id;
+};
+
+export const createPlaylist = async (input: NewPlaylist): Promise<PlaylistDetail> => {
+  const playlist = await createStoredPlaylist(input);
   return { ...(await toSummary(summarize(playlist))), items: [] };
 };
 

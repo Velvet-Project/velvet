@@ -171,7 +171,7 @@ describe('SceneCard', () => {
       </MemoryRouter>
     );
 
-    const bookmarkButton = screen.getByRole('button');
+    const bookmarkButton = screen.getByRole('button', { name: 'Save to collection' });
     expect(bookmarkButton.className).toContain('min-h-[44px]');
     expect(bookmarkButton.className).toContain('min-w-[44px]');
   });
@@ -241,7 +241,7 @@ describe('SceneCard', () => {
       false
     );
 
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save to collection' }));
     expect(screen.getByTestId('location-probe').textContent).toBe('/scenes');
 
     fireEvent.click(screen.getByRole('link', { name: 'Studio One' }));

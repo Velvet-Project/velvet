@@ -39,6 +39,8 @@ export interface ImagesRouteSearch extends CatalogRouteSearch {
 export interface GalleriesRouteSearch extends CatalogRouteSearch {
   /** The open gallery. */
   gallery: string;
+  /** Only the named gallery may reopen its editor. */
+  edit: string;
   /** Limits the list to galleries linked to a performer or studio. */
   entityId: string;
   /** Performer and source to return to when an album was opened from a profile. */
@@ -108,6 +110,7 @@ export const parseGalleriesRouteSearch = (
 ): GalleriesRouteSearch => ({
   library: stringParam(search.library),
   gallery: stringParam(search.gallery),
+  edit: stringParam(search.edit),
   entityId: stringParam(search.entityId),
   performer: stringParam(search.performer),
   source: stringParam(search.source),

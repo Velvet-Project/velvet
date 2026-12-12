@@ -473,3 +473,33 @@ it('clears a manual film override by switching back to the location defaults', (
     expect.objectContaining({ title: 'Archive', contentTypeOverride: 'inherit' })
   );
 });
+
+it.each([
+  ['artwork', 'Artwork'],
+  ['metadata', 'Metadata'],
+  ['info', 'Info'],
+  ['unknown', 'Details'],
+])('opens the %s editor shortcut with optional tabs omitted', (initialSection, name) => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SceneEditDialog
+        isOpen
+        presentation="page"
+        isSaving={false}
+        sceneTitle="Title"
+        libraryId="main"
+        initialSection={initialSection}
+        relationships={{ performer: [], studio: [], tag: [], group: [] }}
+        visibleKinds={[]}
+        unavailableKinds={[]}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+        maintenance={<p>Provider matches</p>}
+        artwork={<p>Choose poster</p>}
+        mediaDetails={<p>Media details</p>}
+      />
+    </QueryClientProvider>
+  );
+  expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+  if (name !== 'Details') expect(screen.getByLabelText('Title')).not.toHaveFocus();
+});

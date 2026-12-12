@@ -189,57 +189,6 @@ body::-webkit-scrollbar {
   filter: blur(0);
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   ACCENT UTILITIES
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-.hover-accent-border:hover {
-  border-color: var(--accent) !important;
-}
-
-.play-accent {
-  background-color: var(--accent) !important;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   SCENE CARD SIZE VARIANTS
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-.scene-card-small .scene-card-title {
-  font-size: 0.875rem;
-}
-.scene-card-small .scene-card-subtitle {
-  font-size: 0.75rem;
-}
-
-.scene-card-medium .scene-card-title {
-  font-size: 1rem;
-}
-.scene-card-medium .scene-card-subtitle {
-  font-size: 0.875rem;
-}
-
-.scene-card-large .scene-card-title {
-  font-size: 1.25rem;
-}
-.scene-card-large .scene-card-subtitle {
-  font-size: 1rem;
-}
-
-.scene-grid-tight {
-  gap: 0.5rem;
-}
-
-[data-viewport-mode='exact-905x479'] .scene-card-medium .scene-card-title,
-[data-viewport-mode='exact-905x479'] .scene-card-large .scene-card-title {
-  font-size: 0.875rem;
-}
-
-[data-viewport-mode='exact-905x479'] .scene-card-medium .scene-card-subtitle,
-[data-viewport-mode='exact-905x479'] .scene-card-large .scene-card-subtitle {
-  font-size: 0.75rem;
-}
-
 .scene-card-text-scroll {
   display: block;
   width: max-content;
@@ -667,6 +616,12 @@ html[data-velvet-images-allowed='false'] img:not([data-policy-exempt='true']) {
   }
   .catalog-album-photos {
     --photo-row-height: 16rem;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :not(:hover, :focus-within) > .card-more[aria-expanded='false'] {
+    opacity: 0;
   }
 }
 

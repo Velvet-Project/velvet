@@ -78,7 +78,10 @@ it('snaps the performer row and loads its avatars lazily', () => {
   expect(avatar.getAttribute('fetchpriority')).toBeNull();
 
   const performerLink = avatar.closest('a')!;
-  expect(performerLink.className).toContain('snap-start');
-  expect(performerLink.parentElement!.className).toMatch(/\bsnap-x\b/);
-  expect(performerLink.parentElement!.className).toMatch(/\bsnap-proximity\b/);
+  const card = performerLink.parentElement!;
+  expect(card.querySelector('button')).not.toBeNull();
+  expect(performerLink.querySelector('button')).toBeNull();
+  expect(card.className).toContain('snap-start');
+  expect(card.parentElement!.className).toMatch(/\bsnap-x\b/);
+  expect(card.parentElement!.className).toMatch(/\bsnap-proximity\b/);
 });

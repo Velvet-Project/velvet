@@ -108,6 +108,23 @@ describe('Galleries page', () => {
     });
   });
 
+  it('opens the requested album editor only for a matching gallery and clears edit intent on return', async () => {
+    renderGalleries();
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Gallery One' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(screen.getByLabelText('Current route')).not.toHaveTextContent('gallery=gallery-1');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Edit gallery' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const edit = await screen.findByRole('button', { name: 'Edit gallery' });
+    expect(edit).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to galleries' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Gallery One' }));
+    expect(await screen.findByRole('button', { name: 'Edit gallery' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+  });
+
   it('loads the classified gallery feed instead of restoring the old cached artwork folders', async () => {
     renderGalleries(true);
     expect(await screen.findByRole('button', { name: 'Open Gallery One' })).toBeVisible();

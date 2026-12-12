@@ -35,6 +35,7 @@ export interface SceneEditValue extends UpdateCanonicalSceneRequest {
 }
 
 export interface SceneEditDialogProps {
+  initialSection?: string;
   isOpen: boolean;
   sceneTitle: string;
   sceneMetadata?: EditableSceneMetadata;
@@ -72,6 +73,7 @@ const relationshipLabel = (kind: SceneEditableRelationshipKind): string => {
 };
 
 const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
+  initialSection,
   isOpen,
   sceneTitle,
   sceneMetadata,
@@ -122,12 +124,8 @@ const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
     if (!isOpen) return;
     if (!dirtyFields.current.has('externalAliases')) setAliases(externalAliases);
   }, [externalAliases, isOpen]);
-  const [section, setSection] = useState(0);
   const [headerActions, setHeaderActions] = useState<HTMLDivElement | null>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  useEffect(() => {
-    if (isOpen) setSection(0);
-  }, [isOpen]);
   const [selectedIds, setSelectedIds] = useState<Record<SceneEditableRelationshipKind, string[]>>({
     performer: [],
     studio: [],
@@ -217,6 +215,14 @@ const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
     ...(artwork ? [{ id: 'artwork', label: t`Artwork` }] : []),
     ...(subtitles ? [{ id: 'subtitles', label: t`Subtitles` }] : []),
   ];
+  const initialIndex = Math.max(
+    0,
+    sections.findIndex(({ id }) => id === initialSection)
+  );
+  const [section, setSection] = useState(initialIndex);
+  useEffect(() => {
+    if (isOpen) setSection(initialIndex);
+  }, [initialIndex, isOpen]);
   const metadataFieldsProps = {
     draft: metadata,
     overrides: sceneMetadata?.metadataOverrides ?? [],
@@ -363,7 +369,7 @@ const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
                     required
                     disabled={isSaving}
                     maxLength={500}
-                    autoFocus
+                    autoFocus={section === 0}
                     className="mt-2 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-pearl-100 outline-none transition-colors focus:border-crimson-500 focus:ring-1 focus:ring-crimson-500"
                   />
                 </label>
