@@ -34,7 +34,7 @@ export function useCardMenu() {
           aria-label={t`More actions for ${title}`}
           aria-haspopup="dialog"
           aria-expanded={open}
-          className={`card-more z-30 flex h-11 w-11 items-center justify-center rounded-full text-white focus-visible:ring-2 focus-visible:ring-crimson-400 ${className}`}
+          className={`card-more z-50 flex h-11 w-11 items-center justify-center rounded-full text-white focus-visible:ring-2 focus-visible:ring-crimson-400 ${className}`}
           onClick={(e) => {
             e.stopPropagation();
             e.preventDefault();

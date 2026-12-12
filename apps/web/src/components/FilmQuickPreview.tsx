@@ -1,88 +1,110 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 
-type Frame = { width: number; left: number; top: number; height: number };
+// Only resize the hovered row. Keep its height and item order fixed so the
+// virtual catalog's scroll offsets and the pointer's hit target stay stable.
+function expandRow(card: HTMLElement, height: number, close: () => void) {
+  const cell = card.parentElement;
+  const grid = cell?.parentElement;
+  if (!cell || !grid?.hasAttribute('data-film-grid')) return;
+  const { width } = cell.getBoundingClientRect();
+  const style = getComputedStyle(grid);
+  const columns = style.gridTemplateColumns.split(' ').length;
+  if (columns < 2 || width <= 0) return;
+  const cells = Array.from(grid.children) as HTMLElement[];
+  const start = Math.floor(cells.indexOf(cell) / columns) * columns;
+  const gap = parseFloat(style.columnGap) || 0;
+  const rowWidth = grid.getBoundingClientRect().width - (columns - 1) * gap;
+  const base = rowWidth / columns;
+  const other = Math.min(columns, cells.length - start) - 1;
+  // A wide preview at the original poster height keeps the timeline in reach.
+  const wide = Math.min(((width - 2) * 8) / 3 + 2, rowWidth - other * Math.max(84, base * 0.7));
+  if (wide <= width) return;
+  const sibling = (rowWidth - wide) / Math.max(1, other);
+  grid.style.display = 'flex';
+  grid.style.flexWrap = 'wrap';
+  cells.forEach((item, index) => {
+    const inRow = index >= start && index < start + columns;
+    const size = item === cell ? wide : inRow ? Math.min(base, sibling) : base;
+    item.style.flexBasis = Math.floor(size * 64) / 64 + 'px';
+    if (inRow) item.style.height = height + 'px';
+  });
+  const observer = new MutationObserver(close);
+  observer.observe(grid, { childList: true });
+  return () => {
+    observer.disconnect();
+    grid.style.display = '';
+    grid.style.flexWrap = '';
+    cells.forEach((item, index) => {
+      item.style.flexBasis = '';
+      if (index >= start && index < start + columns && !item.hasAttribute('data-placeholder-card'))
+        item.style.height = '';
+    });
+  };
+}
 
-// Keep the original grid slot in flow. The same card, video, links and
-// scrubber expand together, so crossing a poster edge doesn't stop playback.
 export default function FilmQuickPreview({
   children,
   allowed,
 }: {
-  children: React.ReactNode;
+  children: (expanded: boolean) => React.ReactNode;
   allowed: boolean;
 }) {
-  const [frame, setFrame] = useState<Frame | null>(null);
-  const pointer = useRef<number | null>(null);
-  const expanded = allowed ? frame : null;
-  const close = () => setFrame(null);
-  useEffect(() => {
-    if (!frame) return;
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const initialHeight = useRef(0);
+  function expand() {
+    if (!open && allowed && ref.current) {
+      initialHeight.current = ref.current.getBoundingClientRect().height;
+      setOpen(true);
+    }
+  }
+  const expanded = allowed && open;
+  const close = () => setOpen(false);
+  useLayoutEffect(() => {
+    if (!open) return;
     if (!allowed) {
       close();
       return;
     }
+    const restore = expandRow(ref.current!, initialHeight.current, close);
     window.addEventListener('resize', close);
     window.addEventListener('blur', close);
     document.addEventListener('visibilitychange', close);
     return () => {
+      restore?.();
       window.removeEventListener('resize', close);
       window.removeEventListener('blur', close);
       document.removeEventListener('visibilitychange', close);
     };
-  }, [frame, allowed]);
-  function expand(card: HTMLDivElement, ribbon = false) {
-    if (frame || !allowed) return;
-    const rect = card.getBoundingClientRect();
-    const viewport = document.documentElement.clientWidth;
-    const width = Math.min(420, Math.max(324, rect.width * 2.35), viewport - 24);
-    if (rect.width <= 0 || width <= rect.width) return;
-    const left =
-      Math.max(12, Math.min(viewport - width - 12, rect.left + (rect.width - width) / 2)) -
-      rect.left;
-    const oldMedia = (rect.width - 2) * 1.5;
-    const newMedia = ((width - 2) * 9) / 16;
-    const delta = oldMedia - newMedia;
-    // If the mouse arrived over the timeline, keep the ribbon underneath it.
-    const y = pointer.current === null ? oldMedia / 2 : pointer.current - rect.top;
-    const top =
-      ribbon || y > oldMedia - 44 ? delta : Math.min(y - 1, Math.max(y - newMedia + 1, delta / 2));
-    setFrame({ left, width, top, height: rect.height });
-  }
+  }, [open, allowed]);
   return (
-    <div className="relative min-w-0" style={expanded ? { height: expanded.height } : undefined}>
-      <div
-        data-testid={expanded ? 'film-quick-preview' : undefined}
-        className={
-          expanded ? 'absolute z-30 rounded-lg shadow-2xl ring-1 ring-white/15' : undefined
-        }
-        style={
-          expanded ? { width: expanded.width, top: expanded.top, left: expanded.left } : undefined
-        }
-        onPointerEnter={(e) => {
-          if (e.pointerType === 'mouse') pointer.current = e.clientY;
-        }}
-        onPointerMoveCapture={(e) => {
-          if (e.pointerType !== 'mouse') return;
-          pointer.current = e.clientY;
-          if (e.target instanceof HTMLInputElement && e.target.type === 'range')
-            expand(e.currentTarget, true);
-        }}
-        onPlayingCapture={(e) => expand(e.currentTarget)}
-        onPointerLeave={() => {
-          pointer.current = null;
-          close();
-        }}
-        onPointerCancel={close}
-        onKeyDownCapture={(e) => {
-          if (e.key === 'Escape') close();
-        }}
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) close();
-        }}
-        data-film-expanded={expanded ? 'true' : undefined}
-      >
-        {children}
-      </div>
+    <div
+      ref={ref}
+      className="relative min-w-0 h-full"
+      data-testid={expanded ? 'film-quick-preview' : undefined}
+      onPointerMoveCapture={(e) => {
+        if (
+          allowed &&
+          e.pointerType === 'mouse' &&
+          e.target instanceof HTMLInputElement &&
+          e.target.type === 'range'
+        )
+          expand();
+      }}
+      onPlayingCapture={() => {
+        expand();
+      }}
+      onPointerLeave={close}
+      onPointerCancel={close}
+      onKeyDownCapture={(e) => {
+        if (e.key === 'Escape') close();
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) close();
+      }}
+      data-film-expanded={expanded ? 'true' : undefined}
+    >
+      {children(expanded)}
     </div>
   );
 }
