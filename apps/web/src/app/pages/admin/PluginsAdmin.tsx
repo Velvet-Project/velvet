@@ -141,7 +141,7 @@ const updateFailureLabel = (
 };
 
 const PluginsAdmin: React.FC = () => {
-  const [filter, setFilter] = useState<'all' | 'installed' | 'available'>('all');
+  const [filter, setFilter] = useState<'all' | 'installed' | 'available' | 'updates'>('all');
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [validation, setValidation] = useState('');
@@ -225,8 +225,25 @@ const PluginsAdmin: React.FC = () => {
     ...(installed.data?.items.map((item) => item.manifest.id) ?? []),
     ...(catalog.data?.items.filter((item) => item.installedVersion).map((item) => item.id) ?? []),
   ]);
-  const visibleIds = pluginIds.filter(
-    (id) => filter === 'all' || installedIds.has(id) === (filter === 'installed')
+  const updates = new Set([
+    ...(installed.data?.items
+      .filter((item) => item.pendingUpdate)
+      .map((item) => item.manifest.id) ?? []),
+    ...(catalog.data?.items
+      .filter(
+        (item) =>
+          item.updateAvailable &&
+          sourceCanUpdate(
+            sourceFor(item.sourceId),
+            installed.data?.items.find((i) => i.manifest.id === item.id)?.origin
+          )
+      )
+      .map((item) => item.id) ?? []),
+  ]);
+  const visibleIds = pluginIds.filter((id) =>
+    filter === 'updates'
+      ? updates.has(id)
+      : filter === 'all' || installedIds.has(id) === (filter === 'installed')
   );
   return (
     <section id="plugins" className="admin-section-anchor space-y-4 text-pearl-300">
@@ -261,6 +278,7 @@ const PluginsAdmin: React.FC = () => {
             [
               ['all', t`All`, pluginIds.length],
               ['installed', t`Installed`, installedIds.size],
+              ['updates', t`Updates`, updates.size],
               ['available', t`Not installed`, pluginIds.length - installedIds.size],
             ] as const
           ).map(([key, label, count]) => (
@@ -473,6 +491,12 @@ const PluginsAdmin: React.FC = () => {
                         </>
                       )}
                     </p>
+                    {enabled && installation?.manifest.resources?.includes('metadata-provider') && (
+                      <a
+                        href="#metadata-providers"
+                        className="text-xs text-crimson-300 underline"
+                      >{t`Metadata providers`}</a>
+                    )}
                     {enabled &&
                       installation &&
                       isClientPlugin(installation.manifest) &&

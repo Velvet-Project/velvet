@@ -163,6 +163,29 @@ describe('Galleries page', () => {
     expect(await screen.findByRole('heading', { name: 'Chapter One' })).toBeVisible();
   });
 
+  it('starts a slideshow across chapters in gallery order and returns to its trigger', async () => {
+    vi.mocked(getCatalogGallery).mockResolvedValue({
+      ...gallery,
+      chapters: [...gallery.chapters, { index: 1, title: 'Chapter Two' }],
+      items: [
+        { image: { ...image, id: 'second', title: 'Second' }, position: 0, chapterIndex: 1 },
+        ...gallery.items,
+      ],
+    });
+    renderGalleries();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Gallery One' }));
+    const start = await screen.findByRole('button', { name: 'Start slideshow' });
+    fireEvent.click(start);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveAccessibleName('Gallery shot');
+    expect(within(dialog).getByRole('button', { name: 'Pause slideshow' })).toBeVisible();
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
+    expect(dialog).toHaveAccessibleName('Second');
+    expect(within(dialog).getByRole('button', { name: 'Start slideshow' })).toBeVisible();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(start).toHaveFocus();
+  });
+
   it('opens an ordered Velvet gallery with chapters and canonical image delivery', async () => {
     vi.mocked(getCatalogGallery).mockResolvedValue({
       ...gallery,

@@ -2,6 +2,7 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import ProcessingQueue from '../ProcessingQueue';
 import LibraryProcessingAdmin from '../LibraryProcessingAdmin';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -100,4 +101,26 @@ it('shows processing after inventory ends and retries only the selected failed i
   );
   expect(fetchMock.mock.calls.filter(([request]) => request.method === 'POST')).toHaveLength(1);
   client.clear();
+});
+
+it('estimates from recent progress and resets when the queue changes or polling stalls', () => {
+  const queue = (at: number, ready: number, total = 100) => (
+    <ProcessingQueue
+      label="Inspections"
+      counts={{ running: 1, ready, failed: 0, pending: total - ready - 1 }}
+      at={at}
+    />
+  );
+  const { rerender } = render(queue(0, 10));
+  rerender(queue(15000, 15));
+  expect(screen.queryByText(/About/)).toBeNull();
+  rerender(queue(30000, 20));
+  expect(screen.getByText(/20 \/ min/)).toHaveTextContent('About 4 min left');
+  rerender(queue(45000, 25, 200));
+  expect(screen.queryByText(/About/)).toBeNull();
+  rerender(queue(75000, 25, 200));
+  expect(screen.getByText(/0 \/ min/)).toBeVisible();
+  expect(screen.queryByText(/About/)).toBeNull();
+  rerender(queue(200000, 60, 200));
+  expect(screen.queryByText(/About/)).toBeNull();
 });

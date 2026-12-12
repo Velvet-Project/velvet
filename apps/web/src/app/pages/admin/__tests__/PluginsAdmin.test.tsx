@@ -374,6 +374,11 @@ describe('Plugins administration', () => {
     );
     mount();
     const plugin = await screen.findByRole('article', { name: 'TMDB Metadata' });
+    expect(within(plugin).getByRole('link', { name: 'Metadata providers' })).toHaveAttribute(
+      'href',
+      '#metadata-providers'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Updates 1' }));
     fireEvent.click(within(plugin).getByRole('button', { name: 'Review update to 0.2.0' }));
     const dialog = screen.getByRole('dialog', { name: 'Review plugin permissions' });
     const adds = within(dialog).getByRole('region', { name: 'What this update adds' });

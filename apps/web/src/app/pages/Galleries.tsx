@@ -414,7 +414,7 @@ const Galleries: React.FC = () => {
       </div>
       {selectedGalleryId && (
         <section className="mt-2" aria-labelledby="gallery-detail-title">
-          <div className="flex items-center gap-4 border-b border-noir-700 py-3">
+          <div className="flex flex-wrap items-center gap-3 border-b border-noir-700 py-3">
             {galleryQuery.data && (
               <GalleryCover
                 key={galleryQuery.data.id}
@@ -423,7 +423,7 @@ const Galleries: React.FC = () => {
                 hero
               />
             )}
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 basis-32">
               <div className="min-w-0">
                 {galleryQuery.data && (
                   <p className="mt-2 text-sm text-pearl-400">
@@ -475,33 +475,16 @@ const Galleries: React.FC = () => {
                   )}
               </div>
             </div>
+            {isAdmin && galleryQuery.data && (
+              <button
+                type="button"
+                onClick={() => openGallery(selectedGalleryId, !isEditing)}
+                aria-expanded={isEditing}
+                aria-controls="gallery-editor"
+                className="ms-auto min-h-11 shrink-0 rounded-md px-3 text-sm text-pearl-300 hover:bg-noir-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+              >{t`Edit gallery`}</button>
+            )}
           </div>
-          {galleryQuery.data && (
-            <div className="mt-2 flex items-center justify-between gap-2">
-              <div className="flex gap-1 text-sm">
-                {[true, false].map((grid) => (
-                  <button
-                    type="button"
-                    key={String(grid)}
-                    aria-pressed={square === grid}
-                    onClick={() => setSquare(grid)}
-                    className="min-h-11 rounded-md px-3 text-pearl-400 hover:bg-noir-800 aria-pressed:bg-noir-800 aria-pressed:text-pearl-50"
-                  >
-                    {grid ? t`Grid` : t`Original sizes`}
-                  </button>
-                ))}
-              </div>
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => openGallery(selectedGalleryId, !isEditing)}
-                  aria-expanded={isEditing}
-                  aria-controls="gallery-editor"
-                  className="min-h-11 rounded-md px-3 text-sm text-pearl-300 hover:bg-noir-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
-                >{t`Edit gallery`}</button>
-              )}
-            </div>
-          )}
           {isAdmin && galleryQuery.data && (
             <section
               id="gallery-editor"
@@ -618,35 +601,29 @@ const Galleries: React.FC = () => {
           )}
           {galleryQuery.data && (
             <Suspense fallback={<div role="status">{t`Loading gallery…`}</div>}>
-              <div className="mt-2 space-y-6">
-                {galleryQuery.data.chapters.map((chapter) => (
-                  <section key={chapter.index}>
-                    <h3 className="mb-3 text-sm font-medium text-pearl-300">{chapter.title}</h3>
-                    <CatalogImageGrid
-                      showCaptions={false}
-                      layout={square ? 'square' : 'original'}
-                      images={galleryQuery.data.items
-                        .filter((item) => item.chapterIndex === chapter.index)
-                        .sort((left, right) => left.position - right.position)
-                        .map((item) => item.image)}
-                      libraryId={libraryId}
-                      imagesAllowed={clientPolicy.imagesAllowed}
-                    />
-                  </section>
-                ))}
-                {(galleryQuery.data.chapters.length === 0 ||
-                  galleryQuery.data.items.some((item) => item.chapterIndex === null)) && (
-                  <CatalogImageGrid
-                    showCaptions={false}
-                    layout={square ? 'square' : 'original'}
-                    images={galleryQuery.data.items
-                      .filter((item) => item.chapterIndex === null)
-                      .sort((left, right) => left.position - right.position)
-                      .map((item) => item.image)}
-                    libraryId={libraryId}
-                    imagesAllowed={clientPolicy.imagesAllowed}
-                  />
-                )}
+              <div className="mt-2 space-y-3">
+                <CatalogImageGrid
+                  key={galleryQuery.data.id}
+                  showCaptions={false}
+                  layout={square ? 'square' : 'original'}
+                  gallery={galleryQuery.data}
+                  libraryId={libraryId}
+                  imagesAllowed={clientPolicy.imagesAllowed}
+                >
+                  <div className="flex gap-1 text-sm">
+                    {[true, false].map((grid) => (
+                      <button
+                        type="button"
+                        key={String(grid)}
+                        aria-pressed={square === grid}
+                        onClick={() => setSquare(grid)}
+                        className="min-h-11 rounded-md px-3 text-pearl-400 hover:bg-noir-800 aria-pressed:bg-noir-800 aria-pressed:text-pearl-50"
+                      >
+                        {grid ? t`Grid` : t`Original sizes`}
+                      </button>
+                    ))}
+                  </div>
+                </CatalogImageGrid>
               </div>
             </Suspense>
           )}

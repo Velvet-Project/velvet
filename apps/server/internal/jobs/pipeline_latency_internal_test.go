@@ -495,3 +495,13 @@ func TestProviderArtworkStartsBehindBlockedInteractiveFingerprints(t *testing.T)
 		return runner.started[covers[0]] && runner.started[covers[1]]
 	})
 }
+
+func TestFullLaneReservesRefillWithoutQueueRead(t *testing.T) {
+	service := &Service{laneLaunches: map[workerLane]int{laneSprite: 2}, launchLanes: map[string]workerLane{"a": laneSprite}}
+	if !service.laneFullLocked(laneSprite, 2) || !service.releaseLaneLocked("a") {
+		t.Fatal("full lane lost its refill")
+	}
+	if service.laneFullLocked(laneSprite, 2) {
+		t.Fatal("released lane still blocked")
+	}
+}

@@ -9,6 +9,8 @@ import {
   type MetadataProviderBacklogItem,
 } from '../../../platform/admin/metadataBacklog';
 
+const ProviderHistory = React.lazy(() => import('./ProviderHistory'));
+
 interface BacklogLibrary {
   id: string;
   name: string;
@@ -128,6 +130,7 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
   const queries = useQueries({
     queries: libraries.map((library) => metadataProviderBacklogQuery(library.id)),
   });
+  const [history, setHistory] = React.useState<string>();
   if (!libraries.length) return null;
   const paused = queries.some((query) => query.data?.metadataLookupsPaused);
   return (
@@ -137,7 +140,8 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
       </h3>
       <p className="mt-1 text-xs leading-5 text-pearl-400">
         <Trans>
-          Status reflects the latest lookup or an active hold. Earlier errors remain visible.
+          Hourly averages count distinct successful lookups over 24 hours. History shows up to 100
+          recent events per provider.
         </Trans>
       </p>
       {paused ? (
@@ -187,37 +191,68 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-noir-800 text-pearl-200 tabular-nums">
-                    {items.map((item) => (
-                      <tr key={item.providerId}>
-                        <th scope="row" className="px-3 py-2 font-medium text-pearl-100">
-                          {item.name}
-                          <div className="mt-1">
-                            <ProviderStatus item={item} />
-                          </div>
-                        </th>
-                        <td className="px-3 py-2">
-                          {t`${formatCount(item.overdue)} of ${formatCount(item.targets)}`}
-                          {item.oldestDueAt && (
-                            <div className="text-pearl-400">{formatWhen(item.oldestDueAt)}</div>
+                    {items.map((item) => {
+                      const key = JSON.stringify([library.id, item.providerId]);
+                      const expanded = key === history;
+                      const rate = (item.fetched24h / 24).toLocaleString(getFormattingLocale(), {
+                        maximumFractionDigits: 2,
+                      });
+                      return (
+                        <React.Fragment key={key}>
+                          <tr>
+                            <th scope="row" className="px-3 py-2 font-medium text-pearl-100">
+                              {item.name}
+                              <div className="mt-1">
+                                <ProviderStatus item={item} />
+                                <button
+                                  type="button"
+                                  className="block min-h-9 text-crimson-300 underline underline-offset-4"
+                                  aria-expanded={expanded}
+                                  aria-label={t`Lookup history for ${item.name}`}
+                                  onClick={() => setHistory(expanded ? undefined : key)}
+                                >{t`History`}</button>
+                              </div>
+                            </th>
+                            <td className="px-3 py-2">
+                              {t`${formatCount(item.overdue)} of ${formatCount(item.targets)}`}
+                              {item.oldestDueAt && (
+                                <div className="text-pearl-400">{formatWhen(item.oldestDueAt)}</div>
+                              )}
+                            </td>
+                            <td className="px-3 py-2">
+                              <span>
+                                {formatCount(item.fetched24h)} / {formatCount(item.fetched7d)}
+                              </span>
+                              <div className="text-pearl-400">{t`${rate} / hour`}</div>
+                            </td>
+                            <td className="px-3 py-2">{formatWhen(item.lastSuccessAt)}</td>
+                            <td className="px-3 py-2">
+                              {formatWhen(item.lastErrorAt)}
+                              {item.lastErrorCode ? (
+                                <span className="block text-xs break-words text-pearl-400">
+                                  {item.lastErrorCode}
+                                </span>
+                              ) : null}
+                            </td>
+                            <td className="px-3 py-2">
+                              <HoldCell item={item} />
+                            </td>
+                          </tr>
+                          {expanded && (
+                            <tr>
+                              <td colSpan={6} className="bg-noir-900 px-3 py-3">
+                                <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
+                                  <ProviderHistory
+                                    libraryId={library.id}
+                                    providerId={item.providerId}
+                                  />
+                                </React.Suspense>
+                              </td>
+                            </tr>
                           )}
-                        </td>
-                        <td className="px-3 py-2">
-                          {formatCount(item.fetched24h)} / {formatCount(item.fetched7d)}
-                        </td>
-                        <td className="px-3 py-2">{formatWhen(item.lastSuccessAt)}</td>
-                        <td className="px-3 py-2">
-                          {formatWhen(item.lastErrorAt)}
-                          {item.lastErrorCode ? (
-                            <span className="block text-xs break-words text-pearl-400">
-                              {item.lastErrorCode}
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="px-3 py-2">
-                          <HoldCell item={item} />
-                        </td>
-                      </tr>
-                    ))}
+                        </React.Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

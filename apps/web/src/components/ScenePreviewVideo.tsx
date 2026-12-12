@@ -124,7 +124,7 @@ const ScenePreviewVideo: React.FC<Props> = ({
       data-preview-eye={eye ? `${eye.stereoLayout}:${eye.index}` : undefined}
       onPlaying={() => setPlaying(true)}
       onError={onFailure}
-      className={`pointer-events-none absolute inset-0 h-full w-full ${eye ? 'max-w-none object-fill' : 'object-cover'} ${visible ? 'opacity-100' : 'opacity-0'}`}
+      className={`pointer-events-none absolute inset-0 h-full w-full motion-safe:transition-opacity motion-safe:duration-200 motion-safe:ease-out ${eye ? 'max-w-none object-fill' : 'object-cover'} ${visible ? 'opacity-100' : 'opacity-0'}`}
     />
   );
 };
