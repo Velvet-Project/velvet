@@ -59,11 +59,19 @@ function RelatedSceneRecommendations({
           >{t`Try again`}</button>
         </div>
       ) : (
-        <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-4 lg:grid-cols-3 xl:grid-cols-4">
+        <ul
+          className={
+            isFilm
+              ? 'mt-4 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-x-4 lg:grid-cols-6'
+              : 'mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-4 lg:grid-cols-3 xl:grid-cols-4'
+          }
+        >
           {items.map(({ recommendationItem: item }) => (
             <li key={item.scene.id} className="min-w-0">
               <CanonicalSceneCard
                 scene={item.scene}
+                compactPoster={isFilm}
+                showProgress={!isFilm}
                 imagesAllowed={imagesAllowed}
                 feedReason={recommendationReason(item)}
                 recommendationFeedback={feedback.items.find(

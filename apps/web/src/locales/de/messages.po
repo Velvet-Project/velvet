@@ -244,7 +244,7 @@ msgstr "{0} Kapitel"
 #: src/app/pages/CanonicalEntityDetail.tsx:657
 #: src/app/pages/CanonicalEntityDetail.tsx:669
 #: src/app/pages/CanonicalSceneDetail.tsx:1249
-#: src/components/CanonicalSceneCard.tsx:292
+#: src/components/CanonicalSceneCard.tsx:311
 msgid "{0} cover"
 msgstr "Cover von {0}"
 
@@ -373,7 +373,7 @@ msgstr "{0} ausgewählt"
 
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalSceneDetail.tsx:1250
-#: src/components/CanonicalSceneCard.tsx:292
+#: src/components/CanonicalSceneCard.tsx:311
 msgid "{0} still"
 msgstr "Standbild von {0}"
 
@@ -809,7 +809,7 @@ msgstr ""
 msgid "{value} s"
 msgstr "{value} s"
 
-#: src/components/CanonicalSceneCard.tsx:365
+#: src/components/CanonicalSceneCard.tsx:388
 msgid "{watchedPercent}% watched"
 msgstr "{watchedPercent} % angesehen"
 
@@ -917,7 +917,7 @@ msgstr "Erzeugung von 3D-Hover-Vorschauen"
 msgid "40–60 minutes"
 msgstr "40–60 Minuten"
 
-#: src/components/CanonicalSceneCard.tsx:158
+#: src/components/CanonicalSceneCard.tsx:159
 msgid "4K"
 msgstr "4K"
 
@@ -2073,7 +2073,7 @@ msgid "Because you follow"
 msgstr "Weil Sie folgen"
 
 #. placeholder {0}: reason.studioName
-#: src/components/FeedReasonChip.tsx:24
+#: src/components/FeedReasonChip.tsx:25
 msgid "Because you follow {0}"
 msgstr "Weil Sie {0} folgen"
 
@@ -2087,7 +2087,7 @@ msgid "Because you watch"
 msgstr "Weil Sie ansehen"
 
 #. placeholder {0}: reason.because
-#: src/components/FeedReasonChip.tsx:22
+#: src/components/FeedReasonChip.tsx:23
 msgid "Because you watched {0}"
 msgstr "Weil Sie {0} angesehen haben"
 
@@ -3658,7 +3658,7 @@ msgstr "Desktop- und mobiler Browser"
 msgid "Details"
 msgstr "Einzelheiten"
 
-#: src/components/CanonicalSceneCard.tsx:350
+#: src/components/CanonicalSceneCard.tsx:373
 msgid "Details pending"
 msgstr "Details ausstehend"
 
@@ -3823,7 +3823,7 @@ msgstr "Wartende Ereignisse verwerfen und Zustellung fortsetzen"
 msgid "Discard unsaved changes?"
 msgstr "Ungespeicherte Änderungen verwerfen?"
 
-#: src/components/FeedReasonChip.tsx:28
+#: src/components/FeedReasonChip.tsx:29
 msgid "Discover"
 msgstr "Entdecken"
 
@@ -3843,7 +3843,7 @@ msgstr "Diskreter Modus"
 msgid "Disguised as email client"
 msgstr "Als E-Mail-Client getarnt"
 
-#: src/components/FeedReasonChip.tsx:190
+#: src/components/FeedReasonChip.tsx:196
 msgid "Dislike this recommendation"
 msgstr "Diese Empfehlung gefällt mir nicht"
 
@@ -4564,7 +4564,7 @@ msgstr "Dateisystem"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:983
 #: src/app/pages/CanonicalSceneDetail.tsx:1310
-#: src/components/CanonicalSceneCard.tsx:457
+#: src/components/CanonicalSceneCard.tsx:460
 #: src/components/SceneEditDialog.tsx:386
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -6071,7 +6071,7 @@ msgstr "Hell"
 msgid "Lightweight browser-native player. Best for performance and battery life."
 msgstr "Leichter browsernativer Player. Beste Leistung und Akkulaufzeit."
 
-#: src/components/FeedReasonChip.tsx:181
+#: src/components/FeedReasonChip.tsx:187
 msgid "Like this recommendation"
 msgstr "Diese Empfehlung gefällt mir"
 
@@ -7093,7 +7093,7 @@ msgid "More with"
 msgstr "Mehr mit"
 
 #. placeholder {0}: reason.performerName
-#: src/components/FeedReasonChip.tsx:32
+#: src/components/FeedReasonChip.tsx:33
 msgid "More with {0}"
 msgstr "Mehr mit {0}"
 
@@ -7298,7 +7298,7 @@ msgid "New"
 msgstr "Neu"
 
 #. placeholder {0}: reason.studioName
-#: src/components/FeedReasonChip.tsx:26
+#: src/components/FeedReasonChip.tsx:27
 msgid "New from {0}"
 msgstr "Neu von {0}"
 
@@ -7335,7 +7335,7 @@ msgstr "Neue Darsteller"
 msgid "new records"
 msgstr "neue Datensätze"
 
-#: src/components/FeedReasonChip.tsx:20
+#: src/components/FeedReasonChip.tsx:21
 msgid "New Release"
 msgstr "Neue Veröffentlichung"
 
@@ -7620,7 +7620,7 @@ msgstr "Keine Nachrichten"
 msgid "No messages yet"
 msgstr "Noch keine Nachrichten"
 
-#: src/components/CanonicalSceneCard.tsx:341
+#: src/components/CanonicalSceneCard.tsx:364
 msgid "No metadata provider information"
 msgstr "Keine Informationen vom Metadatenanbieter"
 
@@ -7715,7 +7715,7 @@ msgid "No related films are available."
 msgstr ""
 
 #: src/components/PerformerRecommendations.tsx:93
-#: src/components/RelatedSceneRecommendations.tsx:84
+#: src/components/RelatedSceneRecommendations.tsx:92
 msgid "No related recommendations are available yet."
 msgstr "Noch keine verwandten Empfehlungen verfügbar."
 
@@ -8078,7 +8078,7 @@ msgstr ""
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #: src/app/pages/Galleries.tsx:351
-#: src/components/CanonicalSceneCard.tsx:282
+#: src/components/CanonicalSceneCard.tsx:301
 #: src/components/CatalogImageGrid.tsx:170
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:75
@@ -9348,7 +9348,7 @@ msgstr "Empfehlungen konnten nicht geladen werden."
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:248
 #: src/app/pages/CanonicalEntityDetail.tsx:561
-#: src/components/FeedReasonChip.tsx:22
+#: src/components/FeedReasonChip.tsx:23
 #: src/components/PerformerRecommendations.tsx:74
 msgid "Recommended"
 msgstr "Empfohlen"
@@ -9656,7 +9656,7 @@ msgid "Remove folder rule {n}"
 msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:780
-#: src/components/CanonicalSceneCard.tsx:374
+#: src/components/CanonicalSceneCard.tsx:397
 msgid "Remove from collection"
 msgstr "Aus Sammlung entfernen"
 
@@ -10288,7 +10288,7 @@ msgid "Save this range as a clip"
 msgstr "Diesen Bereich als Clip speichern"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:780
-#: src/components/CanonicalSceneCard.tsx:374
+#: src/components/CanonicalSceneCard.tsx:397
 msgid "Save to collection"
 msgstr "In Sammlung speichern"
 
@@ -11060,7 +11060,7 @@ msgstr "Die Einstellungssynchronisierung konnte nicht abgeschlossen werden. Prü
 msgid "SFW Mode"
 msgstr "SFW-Modus"
 
-#: src/components/FeedReasonChip.tsx:159
+#: src/components/FeedReasonChip.tsx:165
 msgid "Shared co-stars"
 msgstr "Gemeinsame Mitwirkende"
 
@@ -11068,19 +11068,23 @@ msgstr "Gemeinsame Mitwirkende"
 msgid "Shared scene"
 msgstr "Gemeinsame Szene"
 
-#: src/components/FeedReasonChip.tsx:165
+#: src/components/FeedReasonChip.tsx:171
 msgid "Shared studios"
 msgstr "Gemeinsame Studios"
 
-#: src/components/FeedReasonChip.tsx:171
+#: src/components/FeedReasonChip.tsx:177
 msgid "Shared tags"
 msgstr "Gemeinsame Tags"
 
-#: src/components/FeedReasonChip.tsx:36
+#: src/components/FeedReasonChip.tsx:37
+msgid "Shared with this film"
+msgstr ""
+
+#: src/components/FeedReasonChip.tsx:39
 msgid "Shared with this performer's scenes"
 msgstr "Gemeinsamkeiten mit den Szenen dieser Person"
 
-#: src/components/FeedReasonChip.tsx:35
+#: src/components/FeedReasonChip.tsx:38
 msgid "Shared with this scene"
 msgstr "Mit dieser Szene gemeinsam"
 
@@ -12932,7 +12936,7 @@ msgstr ""
 msgid "Trash"
 msgstr "Papierkorb"
 
-#: src/components/FeedReasonChip.tsx:30
+#: src/components/FeedReasonChip.tsx:31
 msgid "Trending"
 msgstr "Im Trend"
 
@@ -13108,7 +13112,7 @@ msgstr "Unbekannte Cluster"
 msgid "Unknown error"
 msgstr "Unbekannter Fehler"
 
-#: src/components/CanonicalSceneCard.tsx:507
+#: src/components/CanonicalSceneCard.tsx:510
 msgid "Unknown performers"
 msgstr "Unbekannte Darsteller"
 
@@ -13126,7 +13130,7 @@ msgstr "Unbekanntes Tag"
 
 #: src/app/pages/CanonicalEntities.tsx:613
 #: src/app/pages/CanonicalScenes.tsx:751
-#: src/components/CanonicalSceneCard.tsx:340
+#: src/components/CanonicalSceneCard.tsx:363
 msgid "Unmatched"
 msgstr "Nicht zugeordnet"
 
@@ -13441,7 +13445,7 @@ msgstr "Velvet konnte die Benutzerdaten nicht beim Server prüfen."
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Velvet führt keine installierten Stash-Plugins aus. Für jedes beobachtete Verhalten gibt es einen nativen Ersatz, eine Erweiterung mit Berechtigungen oder einen ausdrücklich eingestellten Ersatz."
 
-#: src/components/CanonicalSceneCard.tsx:351
+#: src/components/CanonicalSceneCard.tsx:374
 msgid "Velvet is still matching this scene's details"
 msgstr "Velvet ordnet die Details dieser Szene noch zu"
 
@@ -13652,15 +13656,15 @@ msgid "Viewing: {0}"
 msgstr "Anzeigen: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:331
-#: src/components/CanonicalSceneCard.tsx:334
+#: src/components/CanonicalSceneCard.tsx:354
+#: src/components/CanonicalSceneCard.tsx:357
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:331
+#: src/components/CanonicalSceneCard.tsx:354
 msgid "VR {viewAngle}°"
 msgstr "VR mit {viewAngle}°"
 
@@ -13855,9 +13859,15 @@ msgstr "Weiß"
 msgid "Why a step uses the CPU"
 msgstr "Warum ein Schritt die CPU verwendet"
 
-#: src/components/FeedReasonChip.tsx:142
-#: src/components/FeedReasonChip.tsx:153
-#: src/components/FeedReasonChip.tsx:246
+#: src/components/FeedReasonChip.tsx:146
+#: src/components/FeedReasonChip.tsx:158
+#: src/components/FeedReasonChip.tsx:252
+msgid "Why this film?"
+msgstr ""
+
+#: src/components/FeedReasonChip.tsx:146
+#: src/components/FeedReasonChip.tsx:158
+#: src/components/FeedReasonChip.tsx:252
 msgid "Why this scene?"
 msgstr "Warum diese Szene?"
 

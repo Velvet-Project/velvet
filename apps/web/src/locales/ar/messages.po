@@ -244,7 +244,7 @@ msgstr "الفصول: {0}"
 #: src/app/pages/CanonicalEntityDetail.tsx:657
 #: src/app/pages/CanonicalEntityDetail.tsx:669
 #: src/app/pages/CanonicalSceneDetail.tsx:1249
-#: src/components/CanonicalSceneCard.tsx:292
+#: src/components/CanonicalSceneCard.tsx:311
 msgid "{0} cover"
 msgstr "غلاف {0}"
 
@@ -373,7 +373,7 @@ msgstr "{0} محدد"
 
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalSceneDetail.tsx:1250
-#: src/components/CanonicalSceneCard.tsx:292
+#: src/components/CanonicalSceneCard.tsx:311
 msgid "{0} still"
 msgstr "لقطة من {0}"
 
@@ -809,7 +809,7 @@ msgstr ""
 msgid "{value} s"
 msgstr "{value} ث"
 
-#: src/components/CanonicalSceneCard.tsx:365
+#: src/components/CanonicalSceneCard.tsx:388
 msgid "{watchedPercent}% watched"
 msgstr "تمت مشاهدة {watchedPercent}%"
 
@@ -917,7 +917,7 @@ msgstr "توليد معاينات ثلاثية الأبعاد عند التمر�
 msgid "40–60 minutes"
 msgstr "40–60 دقيقة"
 
-#: src/components/CanonicalSceneCard.tsx:158
+#: src/components/CanonicalSceneCard.tsx:159
 msgid "4K"
 msgstr "4K"
 
@@ -2073,7 +2073,7 @@ msgid "Because you follow"
 msgstr "لأنك تتبع"
 
 #. placeholder {0}: reason.studioName
-#: src/components/FeedReasonChip.tsx:24
+#: src/components/FeedReasonChip.tsx:25
 msgid "Because you follow {0}"
 msgstr "لأنك تتابع {0}"
 
@@ -2087,7 +2087,7 @@ msgid "Because you watch"
 msgstr "لأنك تشاهد"
 
 #. placeholder {0}: reason.because
-#: src/components/FeedReasonChip.tsx:22
+#: src/components/FeedReasonChip.tsx:23
 msgid "Because you watched {0}"
 msgstr "لأنك شاهدت {0}"
 
@@ -3658,7 +3658,7 @@ msgstr "متصفح سطح المكتب والجوال"
 msgid "Details"
 msgstr "تفاصيل"
 
-#: src/components/CanonicalSceneCard.tsx:350
+#: src/components/CanonicalSceneCard.tsx:373
 msgid "Details pending"
 msgstr "التفاصيل قيد الانتظار"
 
@@ -3823,7 +3823,7 @@ msgstr "تجاهل الأحداث في قائمة الانتظار واستئن�
 msgid "Discard unsaved changes?"
 msgstr "هل تريد تجاهل التغييرات غير المحفوظة؟"
 
-#: src/components/FeedReasonChip.tsx:28
+#: src/components/FeedReasonChip.tsx:29
 msgid "Discover"
 msgstr "اكتشاف"
 
@@ -3843,7 +3843,7 @@ msgstr "الوضع الخفي"
 msgid "Disguised as email client"
 msgstr "متنكر كعميل البريد الإلكتروني"
 
-#: src/components/FeedReasonChip.tsx:190
+#: src/components/FeedReasonChip.tsx:196
 msgid "Dislike this recommendation"
 msgstr "لا تعجبني هذه التوصية"
 
@@ -4564,7 +4564,7 @@ msgstr "نظام الملفات"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:983
 #: src/app/pages/CanonicalSceneDetail.tsx:1310
-#: src/components/CanonicalSceneCard.tsx:457
+#: src/components/CanonicalSceneCard.tsx:460
 #: src/components/SceneEditDialog.tsx:386
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -6071,7 +6071,7 @@ msgstr "فاتح"
 msgid "Lightweight browser-native player. Best for performance and battery life."
 msgstr "مشغل متصفح أصلي خفيف الوزن. الأفضل للأداء وعمر البطارية."
 
-#: src/components/FeedReasonChip.tsx:181
+#: src/components/FeedReasonChip.tsx:187
 msgid "Like this recommendation"
 msgstr "تعجبني هذه التوصية"
 
@@ -7093,7 +7093,7 @@ msgid "More with"
 msgstr "المزيد مع"
 
 #. placeholder {0}: reason.performerName
-#: src/components/FeedReasonChip.tsx:32
+#: src/components/FeedReasonChip.tsx:33
 msgid "More with {0}"
 msgstr "المزيد مع {0}"
 
@@ -7298,7 +7298,7 @@ msgid "New"
 msgstr "جديد"
 
 #. placeholder {0}: reason.studioName
-#: src/components/FeedReasonChip.tsx:26
+#: src/components/FeedReasonChip.tsx:27
 msgid "New from {0}"
 msgstr "جديد من {0}"
 
@@ -7335,7 +7335,7 @@ msgstr "فناني الأداء الجدد"
 msgid "new records"
 msgstr "سجلات جديدة"
 
-#: src/components/FeedReasonChip.tsx:20
+#: src/components/FeedReasonChip.tsx:21
 msgid "New Release"
 msgstr "الإصدار الجديد"
 
@@ -7620,7 +7620,7 @@ msgstr "لا توجد رسائل"
 msgid "No messages yet"
 msgstr "لا توجد رسائل حتى الآن"
 
-#: src/components/CanonicalSceneCard.tsx:341
+#: src/components/CanonicalSceneCard.tsx:364
 msgid "No metadata provider information"
 msgstr "لا توجد معلومات من مزود البيانات الوصفية"
 
@@ -7715,7 +7715,7 @@ msgid "No related films are available."
 msgstr ""
 
 #: src/components/PerformerRecommendations.tsx:93
-#: src/components/RelatedSceneRecommendations.tsx:84
+#: src/components/RelatedSceneRecommendations.tsx:92
 msgid "No related recommendations are available yet."
 msgstr "لا توجد توصيات ذات صلة متاحة بعد."
 
@@ -8078,7 +8078,7 @@ msgstr ""
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #: src/app/pages/Galleries.tsx:351
-#: src/components/CanonicalSceneCard.tsx:282
+#: src/components/CanonicalSceneCard.tsx:301
 #: src/components/CatalogImageGrid.tsx:170
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:75
@@ -9348,7 +9348,7 @@ msgstr "تعذر تحميل التوصيات."
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:248
 #: src/app/pages/CanonicalEntityDetail.tsx:561
-#: src/components/FeedReasonChip.tsx:22
+#: src/components/FeedReasonChip.tsx:23
 #: src/components/PerformerRecommendations.tsx:74
 msgid "Recommended"
 msgstr "مستحسن"
@@ -9656,7 +9656,7 @@ msgid "Remove folder rule {n}"
 msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:780
-#: src/components/CanonicalSceneCard.tsx:374
+#: src/components/CanonicalSceneCard.tsx:397
 msgid "Remove from collection"
 msgstr "إزالة من المجموعة"
 
@@ -10288,7 +10288,7 @@ msgid "Save this range as a clip"
 msgstr "حفظ هذا النطاق كمقطع"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:780
-#: src/components/CanonicalSceneCard.tsx:374
+#: src/components/CanonicalSceneCard.tsx:397
 msgid "Save to collection"
 msgstr "حفظ في المجموعة"
 
@@ -11060,7 +11060,7 @@ msgstr "تعذر إكمال مزامنة الإعدادات. راجع الحال
 msgid "SFW Mode"
 msgstr "وضع SFW"
 
-#: src/components/FeedReasonChip.tsx:159
+#: src/components/FeedReasonChip.tsx:165
 msgid "Shared co-stars"
 msgstr "شركاء أداء مشتركون"
 
@@ -11068,19 +11068,23 @@ msgstr "شركاء أداء مشتركون"
 msgid "Shared scene"
 msgstr "مشهد مشترك"
 
-#: src/components/FeedReasonChip.tsx:165
+#: src/components/FeedReasonChip.tsx:171
 msgid "Shared studios"
 msgstr "استوديوهات مشتركة"
 
-#: src/components/FeedReasonChip.tsx:171
+#: src/components/FeedReasonChip.tsx:177
 msgid "Shared tags"
 msgstr "وسوم مشتركة"
 
-#: src/components/FeedReasonChip.tsx:36
+#: src/components/FeedReasonChip.tsx:37
+msgid "Shared with this film"
+msgstr ""
+
+#: src/components/FeedReasonChip.tsx:39
 msgid "Shared with this performer's scenes"
 msgstr "عناصر مشتركة مع مشاهد هذا المؤدي"
 
-#: src/components/FeedReasonChip.tsx:35
+#: src/components/FeedReasonChip.tsx:38
 msgid "Shared with this scene"
 msgstr "مشترك مع هذا المشهد"
 
@@ -12932,7 +12936,7 @@ msgstr ""
 msgid "Trash"
 msgstr "سلة المهملات"
 
-#: src/components/FeedReasonChip.tsx:30
+#: src/components/FeedReasonChip.tsx:31
 msgid "Trending"
 msgstr "رائج"
 
@@ -13108,7 +13112,7 @@ msgstr "المجموعات غير المعروفة"
 msgid "Unknown error"
 msgstr "خطأ غير معروف"
 
-#: src/components/CanonicalSceneCard.tsx:507
+#: src/components/CanonicalSceneCard.tsx:510
 msgid "Unknown performers"
 msgstr "فنانو أداء غير معروفين"
 
@@ -13126,7 +13130,7 @@ msgstr "علامة غير معروفة"
 
 #: src/app/pages/CanonicalEntities.tsx:613
 #: src/app/pages/CanonicalScenes.tsx:751
-#: src/components/CanonicalSceneCard.tsx:340
+#: src/components/CanonicalSceneCard.tsx:363
 msgid "Unmatched"
 msgstr "غير متطابق"
 
@@ -13441,7 +13445,7 @@ msgstr "تعذر على Velvet التحقق من بيانات المستخدم �
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "لا يشغل Velvet إضافات Stash المثبتة. لكل سلوك ملحوظ بديل أصلي أو إضافة ذات أذونات أو بديل متوقف صراحة."
 
-#: src/components/CanonicalSceneCard.tsx:351
+#: src/components/CanonicalSceneCard.tsx:374
 msgid "Velvet is still matching this scene's details"
 msgstr "ما زال Velvet يطابق تفاصيل هذا المشهد"
 
@@ -13652,15 +13656,15 @@ msgid "Viewing: {0}"
 msgstr "عرض: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:331
-#: src/components/CanonicalSceneCard.tsx:334
+#: src/components/CanonicalSceneCard.tsx:354
+#: src/components/CanonicalSceneCard.tsx:357
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:331
+#: src/components/CanonicalSceneCard.tsx:354
 msgid "VR {viewAngle}°"
 msgstr "واقع افتراضي بزاوية {viewAngle}°"
 
@@ -13855,9 +13859,15 @@ msgstr "أبيض"
 msgid "Why a step uses the CPU"
 msgstr "لماذا تستخدم خطوة ما CPU"
 
-#: src/components/FeedReasonChip.tsx:142
-#: src/components/FeedReasonChip.tsx:153
-#: src/components/FeedReasonChip.tsx:246
+#: src/components/FeedReasonChip.tsx:146
+#: src/components/FeedReasonChip.tsx:158
+#: src/components/FeedReasonChip.tsx:252
+msgid "Why this film?"
+msgstr ""
+
+#: src/components/FeedReasonChip.tsx:146
+#: src/components/FeedReasonChip.tsx:158
+#: src/components/FeedReasonChip.tsx:252
 msgid "Why this scene?"
 msgstr "لماذا هذا المشهد؟"
 

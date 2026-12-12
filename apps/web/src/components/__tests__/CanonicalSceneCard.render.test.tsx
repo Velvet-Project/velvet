@@ -349,3 +349,36 @@ it('keeps Home posters to a title and release year', () => {
   );
   expect(view.container.querySelector('article')?.textContent).toBe(scene.title + '2015');
 });
+
+it('floats a wide film preview inside the viewport without moving the card or intercepting clicks', () => {
+  const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
+  const box = vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(840, 120, 140, 210));
+  try {
+    vi.mocked(useSceneCardPreview).mockReturnValueOnce({
+      interactions: {},
+      preview: <video muted />,
+      manualPreviewAllowed: true,
+    } as ReturnType<typeof useSceneCardPreview>);
+    const view = render(
+      wrap(
+        <CanonicalSceneCard scene={{ ...scene, contentType: 'film' }} imagesAllowed compactPoster />
+      )
+    );
+    const overlay = screen.getByTestId('film-quick-preview');
+    expect(overlay).toHaveClass('aspect-video', 'pointer-events-none', 'fixed');
+    expect(overlay.style.width).toBe('315px');
+    expect(overlay.style.left).toBe('673px');
+    expect(view.container.querySelector('article')).toHaveClass('border', 'bg-noir-850');
+    expect(view.container.querySelector('video')).toBeNull();
+    box.mockReturnValue(new DOMRect(0, 120, 140, 210));
+    fireEvent.scroll(window);
+    expect(overlay.style.left).toBe('12px');
+    view.unmount();
+    expect(screen.queryByTestId('film-quick-preview')).toBeNull();
+  } finally {
+    width.mockRestore();
+    box.mockRestore();
+  }
+});
