@@ -1279,7 +1279,10 @@ const EntityMetadataRefresh: React.FC<EntityMetadataRefreshProps> = ({
   const pendingDecisions = providers.some((provider) => (decisionCounts[provider.id] ?? 0) > 0);
   const decisionsHeadingId = useId();
   const compactList = entityKind === 'studio' || compactProviders;
-  const studioHint = entityKind === 'scene' ? sceneEvidenceQuery.data?.studioHints[0] : undefined;
+  const studioHint =
+    entityKind === 'scene' && !isFilm && studioNames.length === 0
+      ? sceneEvidenceQuery.data?.studioHints[0]
+      : undefined;
 
   return (
     <section aria-labelledby={`metadata-refresh-${entityKind}`}>
@@ -1480,7 +1483,7 @@ const EntityMetadataRefresh: React.FC<EntityMetadataRefreshProps> = ({
             {fingerprintLabels.length > 0 && <p>{fingerprintLabels.join(', ')}</p>}
             {studioNames.length > 0 ? (
               <p>{t`Studio attached: ${studioNames.join(', ')}`}</p>
-            ) : sceneEvidenceQuery.data.studioHints[0] ? (
+            ) : studioHint ? (
               <p>{t`Folder suggests: ${sceneEvidenceQuery.data.studioHints[0]}`}</p>
             ) : null}
             {sceneEvidenceQuery.data.processing && (

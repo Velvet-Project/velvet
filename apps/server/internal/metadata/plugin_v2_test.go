@@ -393,3 +393,41 @@ func TestCandidateImagePluginHonorsFailureCooldown(t *testing.T) {
 		})
 	}
 }
+
+func TestFilmTMDBFolderLookup(t *testing.T) {
+	accepted := time.Now().UTC()
+	for _, tc := range []struct {
+		name   string
+		paths  []string
+		linked string
+		opts   metadata.RunOptions
+		want   string
+	}{
+		{"folder", []string{"Example (2020) {tmdb-123}/movie.mkv"}, "", metadata.RunOptions{}, "123"},
+		{"bulk", []string{"Example [TMDB-123]/a.mp4", "Example {tmdb-123}/extras/b.mp4"}, "", metadata.RunOptions{Background: true}, "123"},
+		{"ambiguous", []string{"A {tmdb-123}/a.mp4", "B {tmdb-456}/b.mp4"}, "", metadata.RunOptions{}, ""},
+		{"malformed", []string{"Title {tmdb-0}/file {tmdb-123}.mp4"}, "", metadata.RunOptions{}, ""},
+		{"linked", []string{"Title {tmdb-123}/file.mp4"}, "456", metadata.RunOptions{}, "456"},
+		{"explicit", []string{"Title {tmdb-123}/file.mp4"}, "456", metadata.RunOptions{ExternalID: "789"}, "789"},
+		{"manual search", []string{"Title {tmdb-123}/file.mp4"}, "", metadata.RunOptions{SearchQuery: "Another movie"}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := pluginRepository()
+			repo.sceneContentType = "film"
+			repo.provider.Key, repo.provider.PluginID = "plugin-tmdb", storage.MetadataTMDBPluginID
+			repo.provider.ContentProfile, repo.provider.TermsAcceptedAt = storage.MetadataContentProfileGeneral, &accepted
+			repo.matchPaths = tc.paths
+			if tc.linked != "" {
+				repo.entity.Aliases = []storage.CatalogEntityAlias{{Namespace: repo.provider.Key, ExternalID: tc.linked}}
+			}
+			plugins := readyPlugin()
+			plugins.status.ID = storage.MetadataTMDBPluginID
+			plugins.result = extensions.MetadataProviderResult{Outcome: extensions.MetadataOutcomeNoMatch}
+			service := metadata.New(repo, metadata.Config{Secrets: secretResolverStub{value: "token"}, Plugins: plugins})
+			_, err := service.RunWithOptions(context.Background(), "provider-1", "scene-1", "operator-1", tc.opts)
+			if len(plugins.calls) != 1 || plugins.calls[0].Request.Entity.ExternalID != tc.want {
+				t.Fatalf("want external ID %q, got %#v, err %v", tc.want, plugins.calls, err)
+			}
+		})
+	}
+}

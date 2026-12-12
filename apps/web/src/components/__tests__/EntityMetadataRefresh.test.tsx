@@ -84,6 +84,20 @@ const renderRefresh = (
 };
 
 describe('EntityMetadataRefresh', () => {
+  it('keeps a film folder visible without suggesting it as a studio', async () => {
+    vi.mocked(listMetadataProviders).mockResolvedValue([]);
+    const folder = 'Example (2020) {tmdb-123}';
+    vi.mocked(getSceneMetadataMatchEvidence).mockResolvedValue({
+      titleHints: [],
+      studioHints: [folder],
+      folderPaths: [folder],
+      fingerprints: [],
+    });
+    renderRefresh({ entityKind: 'scene', isFilm: true });
+    expect(await screen.findByText(folder)).toBeVisible();
+    expect(screen.queryByText(/Studio from folder:|Folder suggests:/)).toBeNull();
+  });
+
   it('does not infer readiness from a hash when current processing evidence is unavailable', async () => {
     vi.mocked(listMetadataProviders).mockResolvedValue([]);
     vi.mocked(getSceneMetadataMatchEvidence).mockResolvedValue({

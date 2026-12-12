@@ -151,7 +151,7 @@ const sceneMatchPathLimit = 16
 // studios first, and is looked up by a path's single StashDB ID. A search
 // query replaces the title hints and path ID, not the studio hints. Match
 // evidence runs this same step, so it shows what a run sends.
-func addSceneMatchHints(ctx context.Context, reads sceneHintReads, entity *providerEntity, searching bool) error {
+func addSceneMatchHints(ctx context.Context, reads sceneHintReads, entity *providerEntity, searching, film bool) error {
 	paths, err := reads.ListSceneMetadataMatchPaths(ctx, entity.ID, sceneMatchPathLimit)
 	if err != nil {
 		return err
@@ -175,7 +175,8 @@ func addSceneMatchHints(ctx context.Context, reads sceneHintReads, entity *provi
 			entity.StudioHints = append(entity.StudioHints, name)
 		}
 	}
-	if len(entity.StudioHints) == 0 {
+	// Film folders generally identify the movie, not its production company.
+	if !film && len(entity.StudioHints) == 0 {
 		entity.StudioHints = studioHints
 	}
 	return nil

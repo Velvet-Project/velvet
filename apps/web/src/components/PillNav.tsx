@@ -1,3 +1,4 @@
+import { CatalogVisibility } from '../platform/velvet/catalogVisibility';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
 import {
@@ -40,6 +41,7 @@ interface PillNavProps {
 }
 
 const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
+  const { scenes, films } = React.useContext(CatalogVisibility);
   const location = useLocation();
   const browseSearch =
     typeof location.search?.library === 'string' ? { library: location.search.library } : undefined;
@@ -78,8 +80,10 @@ const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
       });
     }
 
-    return items;
-  }, [locale, showCollection]); // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
+    return items.filter(
+      (item) => (item.path !== '/scenes' || scenes) && (item.path !== '/films' || films)
+    );
+  }, [locale, showCollection, scenes, films]); // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
 
   const isActive = (item: NavItem) => {
     if (item.exact) return location.pathname === item.path;

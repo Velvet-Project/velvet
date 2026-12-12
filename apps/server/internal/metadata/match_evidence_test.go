@@ -32,6 +32,7 @@ func (matchEvidenceRepository) SceneAliasDetails(context.Context, string) (stora
 // request step.
 func TestMatchEvidenceShowsTheHintsAStashBoxRunSends(t *testing.T) {
 	for name, test := range map[string]struct {
+		film       bool
 		paths      []string
 		studios    []storage.CatalogEntity
 		durationMS int64
@@ -40,6 +41,7 @@ func TestMatchEvidenceShowsTheHintsAStashBoxRunSends(t *testing.T) {
 			paths:   []string{"Folder Studio/Folder Studio - Local Title.mp4"},
 			studios: []storage.CatalogEntity{{ID: "studio-1", Kind: storage.CatalogEntityStudio, Name: "Linked Studio"}},
 		},
+		"film title folder": {film: true, paths: []string{"A Film (2021) {tmdb-123}/movie.mp4"}},
 		"folder studio": {
 			paths: []string{"Folder Studio/Folder Studio - Local Title.mp4"},
 		},
@@ -50,6 +52,9 @@ func TestMatchEvidenceShowsTheHintsAStashBoxRunSends(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			repository := stashBoxPluginRepository(catalogEntity("scene-1", "scene", "Local title"), "external_alias", "title")
+			if test.film {
+				repository.sceneContentType = "film"
+			}
 			repository.matchPaths, repository.sceneStudios, repository.sceneDurationMS = test.paths, test.studios, test.durationMS
 			plugins := readyPlugin()
 			plugins.status.ID = storage.MetadataStashBoxPluginID
@@ -65,6 +70,9 @@ func TestMatchEvidenceShowsTheHintsAStashBoxRunSends(t *testing.T) {
 				Scene(context.Background(), "library-1", "scene-1")
 			if err != nil {
 				t.Fatal(err)
+			}
+			if test.film && len(evidence.StudioHints) != 0 {
+				t.Fatal("film folder became a studio")
 			}
 			if !slices.Equal(evidence.TitleHints, sent.TitleHints) || !slices.Equal(evidence.StudioHints, sent.StudioHints) {
 				t.Fatalf("evidence hints %q / %q, the run sent %q / %q",
