@@ -29,8 +29,8 @@ export const queryKeys = {
       seed,
       category,
     ] as const,
-  relatedScenes: (libraryId: string, sceneId: string) =>
-    ['velvet', 'related-scenes', libraryId, sceneId] as const,
+  relatedScenes: (libraryId: string, sceneId: string, limit: number) =>
+    ['velvet', 'related-scenes', libraryId, sceneId, limit] as const,
   processingMonitor: () => ['admin', 'processing-monitor'] as const,
   serverIdentity: () => ['admin', 'server-identity'] as const,
   gpuQuarantine: (decision?: string) =>

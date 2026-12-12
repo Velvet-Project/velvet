@@ -357,7 +357,6 @@ body::-webkit-scrollbar {
     @apply h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-noir-600 border-t-crimson-500;
   }
 
-
   @media (hover: hover) {
     article[data-scene-id]:not(:hover, :focus-within) .scene-card-bookmark[aria-pressed='false'] {
       opacity: 0;
@@ -669,4 +668,28 @@ html[data-velvet-images-allowed='false'] img:not([data-policy-exempt='true']) {
   .catalog-album-photos {
     --photo-row-height: 16rem;
   }
+}
+
+@keyframes film-open {
+  from {
+    opacity: 0.88;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-film-expanded] > article {
+    animation: film-open 150ms ease-out;
+  }
+}
+
+[data-film-expanded] .film-card-media {
+  aspect-ratio: 16 / 9;
+  background: black;
+}
+[data-film-expanded] .film-card-media video:not([data-preview-eye]) {
+  object-fit: contain;
 }

@@ -7,7 +7,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { plural, t } from '@lingui/core/macro';
 
 import { saveCanonicalContinuation } from '../../modules/playback/continuationStore';
@@ -18,15 +18,15 @@ import {
 } from '../../modules/browse/canonicalSceneBrowseQuery';
 import { sceneWindowOffset } from '../../modules/browse/scenePageWindow';
 import SaveSearchButton from '../../components/SaveSearchButton';
+import { browseActionClassName } from '../../components/browseActionClassName';
 import BrowsePageHeader from '../../components/BrowsePageHeader';
-import CanonicalEntityPicker from '../../modules/browse/components/CanonicalEntityPicker';
 import StudioArtwork from '../../components/StudioArtwork';
 import type { StudioArtworkSource } from '../../components/studioArtworkChoice';
 import CanonicalSceneCard from '../../components/CanonicalSceneCard';
 import VirtualSceneGrid from '../../components/VirtualSceneGrid';
 import { useSceneGridColumnCount } from '../../components/virtualSceneGridLayout';
 import LoadErrorState from '../../components/LoadErrorState';
-import { sceneGridClassName } from '../../components/sceneGridLayout';
+import { filmGridClassName, sceneGridClassName } from '../../components/sceneGridLayout';
 import { useSessionHistory } from '../../hooks/useSessionHistory';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
 import { useSessionAuth } from '../context/SessionAuthProvider';
@@ -34,8 +34,7 @@ import { useSettings } from '../context/SettingsProvider';
 import { librarySourcesQuery } from '../../platform/admin/librarySourcesQueries';
 import { hasAdminAccess } from '../../platform/admin/access';
 import { getCatalogEntity } from '../../platform/admin/catalogEntitiesApi';
-import { forceSceneFingerprint } from '../../platform/admin/metadataApi';
-import { queueSceneMetadataRefresh } from '../../platform/admin/metadataQueries';
+import CanonicalEntityPicker from '../../modules/browse/components/CanonicalEntityPicker';
 import { refreshOperationalJobs } from '../../platform/admin/jobsQueries';
 import { queryKeys } from '../../platform/query/keys';
 import { startJourney } from '../../platform/performance/journeys';
@@ -74,18 +73,20 @@ const SKELETON_CARD_COUNT = 10;
 
 // Plain markup rather than a component: it adds no render work to the loading commits.
 const renderSceneGridSkeleton = (isFilm: boolean) => (
-  <div data-testid="scene-grid-skeleton" role="status" aria-busy="true" className="mt-5">
+  <div data-testid="scene-grid-skeleton" role="status" aria-busy="true" className="mt-3">
     <span className="sr-only">{isFilm ? t`Loading films…` : t`Loading scenes…`}</span>
-    <ul aria-hidden="true" className={sceneGridClassName}>
+    <ul aria-hidden="true" className={isFilm ? filmGridClassName : sceneGridClassName}>
       {Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => (
         <li
           key={index}
           data-skeleton-card
           className="overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850"
         >
-          <div className="aspect-video animate-pulse bg-noir-800 motion-reduced:animate-none" />
-          <div className="space-y-2 p-3">
-            <div className="h-4 w-1/3 rounded bg-noir-800" />
+          <div
+            className={`${isFilm ? 'aspect-[2/3]' : 'aspect-video'} animate-pulse bg-noir-800 motion-reduced:animate-none`}
+          />
+          <div className={isFilm ? 'space-y-1 p-2' : 'space-y-2 p-3'}>
+            {!isFilm && <div className="h-4 w-1/3 rounded bg-noir-800" />}
             <div className="h-10 rounded bg-noir-800" />
             <div className="h-4 w-2/3 rounded bg-noir-800" />
           </div>
@@ -165,7 +166,7 @@ const CanonicalScenes: React.FC = () => {
   }, [scenesQuery.data]);
   const sceneOffset = sceneWindowOffset(scenesQuery.data?.pages ?? []);
   // Only the first visible row asks for high-priority artwork.
-  const columnCount = useSceneGridColumnCount();
+  const columnCount = useSceneGridColumnCount(isFilm);
   const { fetchNextPage, fetchPreviousPage } = scenesQuery;
   // A page read never cancels a refetch already running; it waits for it instead.
   const loadNextScenes = useCallback(() => {
@@ -198,10 +199,27 @@ const CanonicalScenes: React.FC = () => {
   const canFingerprint = isAdmin && fingerprint === 'missing';
   // Every selected scene was loaded when it was picked; one whose page has since left the bounded
   // window stays selected, and a new filter or library clears the selection.
-  const selectedIds = new Set(selection.scope === selectionScope && isAdmin ? selection.ids : []);
+  const selecting = isAdmin && selection.scope === selectionScope;
+  const selectedIds = new Set(selecting ? selection.ids : []);
+  const selectionButton = useRef<HTMLButtonElement>(null);
+  const clearSelection = useCallback(() => setSelection({ scope: '', ids: [] }), []);
+  useEffect(clearSelection, [selectionScope, isAdmin, clearSelection]);
   useEffect(() => {
-    setSelection({ scope: selectionScope, ids: [] });
-  }, [selectionScope]);
+    if (!selecting && !filtersOpen) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (filtersOpen) {
+        setFiltersOpen(false);
+        return;
+      }
+      if (event.target instanceof Element && event.target.closest('dialog, [role="dialog"]'))
+        return;
+      clearSelection();
+      selectionButton.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [clearSelection, filtersOpen, selecting]);
   const bulkMutation = useMutation({
     mutationFn: async (input: {
       action: 'fingerprint' | 'metadata';
@@ -211,6 +229,7 @@ const CanonicalScenes: React.FC = () => {
       nonce: string;
     }) => {
       if (input.action === 'metadata') {
+        const { queueSceneMetadataRefresh } = await import('../../platform/admin/metadataQueries');
         return {
           ...input,
           ...(await queueSceneMetadataRefresh(
@@ -222,6 +241,7 @@ const CanonicalScenes: React.FC = () => {
           )),
         };
       }
+      const { forceSceneFingerprint } = await import('../../platform/admin/metadataApi');
       const accepted: string[] = [];
       const failed: string[] = [];
       // Submit in order with bounded load; the server owns durable execution and deduplication.
@@ -265,8 +285,8 @@ const CanonicalScenes: React.FC = () => {
   };
   const renderScene = (scene: (typeof scenes)[number], index: number) => (
     <>
-      {isAdmin && (
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-pearl-300">
+      {selecting && (
+        <label className="absolute end-1 top-1 z-20 flex size-11 cursor-pointer items-center justify-center rounded-lg bg-noir-950/80 focus-within:ring-2 focus-within:ring-crimson-400">
           <input
             type="checkbox"
             aria-label={t`Select ${scene.title}`}
@@ -278,13 +298,14 @@ const CanonicalScenes: React.FC = () => {
               else next.delete(scene.id);
               setSelection({ scope: selectionScope, ids: [...next] });
             }}
-            className="h-4 w-4 accent-crimson-600"
+            className="size-5 cursor-pointer accent-crimson-600"
           />
-          {t`Select`}
         </label>
       )}
       <CanonicalSceneCard
         scene={scene}
+        compactPoster={isFilm}
+        disablePreview={selecting}
         imagesAllowed={clientPolicy.imagesAllowed}
         showUnorganizedStatus={isAdmin && scene.organized === false}
         imagePriority={index < columnCount ? 'high' : 'low'}
@@ -470,16 +491,45 @@ const CanonicalScenes: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto min-h-full max-w-7xl px-4 py-8 pb-32 sm:px-6 lg:px-8">
-      <div className="relative sticky top-0 z-40">
+    <div className="mx-auto min-h-full max-w-7xl px-4 pb-32 pt-2 sm:px-6 lg:px-8">
+      <div className="sticky top-0 z-40">
         <BrowsePageHeader
+          compact
           title={heading}
           countLabel={sceneCountLabel}
           filtersOpen={filtersOpen}
           onToggleFilters={() => setFiltersOpen((current) => !current)}
           actions={
             <>
+              {isAdmin && scenes.length > 0 && (
+                <button
+                  type="button"
+                  ref={selectionButton}
+                  title={selecting ? t`Cancel` : t`Select`}
+                  aria-expanded={selecting}
+                  className={browseActionClassName(true)}
+                  disabled={!selecting && bulkMutation.isPending}
+                  onClick={() => {
+                    if (selecting) clearSelection();
+                    else {
+                      setFiltersOpen(false);
+                      bulkMutation.reset();
+                      setSelection({ scope: selectionScope, ids: [] });
+                    }
+                  }}
+                >
+                  {selecting ? (
+                    <XMarkIcon aria-hidden="true" className="size-5" />
+                  ) : (
+                    <CheckCircleIcon aria-hidden="true" className="size-5" />
+                  )}
+                  <span className="sr-only sm:not-sr-only">
+                    {selecting ? t`Cancel` : t`Select`}
+                  </span>
+                </button>
+              )}
               <SaveSearchButton
+                compact
                 page="scenes"
                 search={{ ...search, contentType }}
                 settings={{ contentCategory, vrFilter, watchedSceneVisibility }}
@@ -491,8 +541,8 @@ const CanonicalScenes: React.FC = () => {
                 )}
               />
               {(librariesQuery.data?.length ?? 0) > 1 ? (
-                <label className="sr-only">
-                  {t`Library`}
+                <label>
+                  <span className="sr-only">{t`Library`}</span>
                   <select
                     value={libraryId}
                     aria-label={t`Library`}
@@ -502,7 +552,7 @@ const CanonicalScenes: React.FC = () => {
                         library: event.target.value,
                       })
                     }
-                    className="not-sr-only min-h-[44px] rounded-lg border border-noir-700 bg-noir-850 px-3 text-sm text-pearl-100"
+                    className="min-h-[44px] max-w-36 rounded-lg border border-noir-700 bg-noir-850 px-3 text-sm text-pearl-100"
                   >
                     {librariesQuery.data?.map((library) => (
                       <option key={library.id} value={library.id}>
@@ -831,12 +881,17 @@ const CanonicalScenes: React.FC = () => {
           </p>
         </div>
       )}
-      {isAdmin && scenes.length > 0 && (
-        <div className="mt-6 space-y-2 border-y border-noir-700 py-3">
+      {selecting && scenes.length > 0 && (
+        <div className="mt-2 space-y-2 rounded-lg bg-noir-850 p-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-pearl-200">
               <input
                 type="checkbox"
+                ref={(checkbox) => {
+                  if (checkbox)
+                    checkbox.indeterminate =
+                      !checkbox.checked && scenes.some((scene) => selectedIds.has(scene.id));
+                }}
                 checked={scenes.length > 0 && scenes.every((scene) => selectedIds.has(scene.id))}
                 disabled={bulkMutation.isPending}
                 onChange={(event) =>
@@ -849,7 +904,7 @@ const CanonicalScenes: React.FC = () => {
               />
               {isFilm ? t`Select loaded films` : t`Select loaded scenes`}
             </label>
-            <span className="text-sm text-pearl-400">
+            <span aria-live="polite" className="text-sm tabular-nums text-pearl-400">
               {plural(selectedIds.size, { one: '# selected', other: '# selected' })}
             </span>
             {canFingerprint && (
@@ -949,7 +1004,8 @@ const CanonicalScenes: React.FC = () => {
           offset={sceneOffset}
           total={total}
           label={heading}
-          className="mt-5"
+          posters={isFilm}
+          className="mt-3"
           renderItem={renderScene}
           hasNextPage={Boolean(scenesQuery.hasNextPage)}
           isFetchingNextPage={scenesQuery.isFetchingNextPage}

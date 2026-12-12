@@ -84,7 +84,7 @@ const HomepageRecommendationRail: React.FC<{
                   params={{ id: performer.id }}
                   className="flex-shrink-0 snap-start text-center group"
                 >
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-transparent group-hover:border-crimson-500 transition-all duration-150 mx-auto mb-2">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-transparent group-hover:border-pearl-400 transition-colors duration-150 mx-auto mb-2">
                     {performer.image_path ? (
                       <PolicyImage
                         src={getProxyPath(performer.image_path) || ''}

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { BookmarkSquareIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
 
+import { browseActionClassName } from './browseActionClassName';
 import ModalDialogShell from './ModalDialogShell';
 import { useAppLocale } from '../i18n/LinguiAppProvider';
 import {
@@ -38,6 +39,7 @@ type SaveSearchButtonProps = (
 ) & {
   /** Names of the performers, studios and tags the search picks, when the page knows them. */
   entityNames?: string[];
+  compact?: boolean;
 };
 
 /**
@@ -50,6 +52,7 @@ const SaveSearchButton: React.FC<SaveSearchButtonProps> = ({
   settings,
   captured: given,
   entityNames = [],
+  compact = false,
 }) => {
   useAppLocale();
   const available = useSavedSearchesAvailable();
@@ -75,10 +78,11 @@ const SaveSearchButton: React.FC<SaveSearchButtonProps> = ({
           save.reset();
           setOpen(true);
         }}
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-noir-700 bg-noir-800 px-4 text-sm font-medium text-pearl-100 transition-colors hover:border-noir-600 hover:bg-noir-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+        title={compact ? t`Save search` : undefined}
+        className={browseActionClassName(compact)}
       >
         <BookmarkSquareIcon className="h-5 w-5" aria-hidden="true" />
-        {t`Save search`}
+        <span className={compact ? 'sr-only sm:not-sr-only' : undefined}>{t`Save search`}</span>
       </button>
       <ModalDialogShell
         isOpen={open}

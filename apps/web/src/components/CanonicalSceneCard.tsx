@@ -54,6 +54,7 @@ interface CanonicalSceneCardProps {
   recommendationFeedback?: RecommendationFeedback;
   showProgress?: boolean;
   compactPoster?: boolean;
+  disablePreview?: boolean;
   favorited?: boolean;
   collectionsEnabled?: boolean;
   onFavoriteClick?: (event: React.MouseEvent<HTMLButtonElement>) => void | Promise<void>;
@@ -97,6 +98,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   recommendationFeedback,
   showProgress: progressEnabled = true,
   compactPoster = false,
+  disablePreview = false,
   favorited,
   collectionsEnabled,
   onFavoriteClick,
@@ -172,7 +174,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   const selectedPreview = selectScenePreview(scene, vrDevice ? 'stereo' : 'flat');
   const { interactions, preview, manualPreviewAllowed } = useSceneCardPreview(
     selectedPreview.kind === 'none' ? null : selectedPreview.url,
-    imagesAllowed,
+    imagesAllowed && !disablePreview,
     scrubbing,
     scrubPosition?.key === scrubKey && scrubberAllowed
       ? {
@@ -260,7 +262,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       ? formatRemainingTime(remainingSeconds)
       : formatDuration(scene.durationMs);
 
-  return (
+  const card = (
     <article
       ref={scrubberPriorityRef}
       data-recommendation-card={feedReason ? 'true' : undefined}
@@ -289,7 +291,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         <div
           className={
             scene.contentType === 'film'
-              ? 'relative aspect-[2/3] overflow-hidden rounded-lg bg-noir-900'
+              ? 'film-card-media relative aspect-[2/3] overflow-hidden rounded-lg bg-noir-900'
               : 'relative aspect-video overflow-hidden bg-noir-900'
           }
         >
@@ -331,11 +333,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
               className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
               aria-hidden="true"
             >
-              {scene.contentType === 'film' && preview && !scrubbing ? (
-                <FilmQuickPreview>{preview}</FilmQuickPreview>
-              ) : (
-                preview
-              )}
+              {preview}
             </div>
             {!compactPoster && (quality || scene.durationMs > 0) && (
               <div className="pointer-events-none absolute bottom-2 end-2 flex gap-1">
@@ -443,11 +441,13 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
               {scene.title}
             </h3>
           </Link>
-          {releaseDate && releaseMonth && (
-            <time dateTime={releaseDate} className="block text-xs leading-5 text-pearl-400">
-              {releaseDate.slice(0, 4)}
-            </time>
-          )}
+          <div className="h-5">
+            {releaseDate && releaseMonth && (
+              <time dateTime={releaseDate} className="block text-xs leading-5 text-pearl-400">
+                {releaseDate.slice(0, 4)}
+              </time>
+            )}
+          </div>
         </div>
       ) : (
         <div className="relative p-3">
@@ -512,6 +512,13 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         </div>
       )}
     </article>
+  );
+  return scene.contentType === 'film' ? (
+    <FilmQuickPreview allowed={manualPreviewAllowed && (Boolean(preview) || scrubberAllowed)}>
+      {card}
+    </FilmQuickPreview>
+  ) : (
+    card
   );
 };
 

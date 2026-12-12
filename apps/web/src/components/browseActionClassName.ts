@@ -1,0 +1,2 @@
+export const browseActionClassName = (compact: boolean) =>
+  `inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-noir-700 bg-noir-800 text-sm font-medium text-pearl-100 transition-colors hover:border-noir-600 hover:bg-noir-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50 ${compact ? 'min-w-11 px-2 sm:px-3' : 'px-4'}`;
