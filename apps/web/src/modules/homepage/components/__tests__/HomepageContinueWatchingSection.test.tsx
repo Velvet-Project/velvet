@@ -63,6 +63,7 @@ describe('HomepageContinueWatchingSection', () => {
     ]);
     expect(rail.querySelector('a[href*="/film/resume-1"]')).toBeTruthy();
     expect(rail.querySelectorAll('.aspect-video')).toHaveLength(2);
+    expect(rail.querySelectorAll('article .min-h-24')).toHaveLength(2);
   });
   it('tells viewers their favorites and history stay on this device, without setup details', async () => {
     render(

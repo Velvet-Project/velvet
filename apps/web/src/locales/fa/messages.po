@@ -251,7 +251,7 @@ msgstr "{0} فصل"
 #: src/app/pages/CanonicalEntityDetail.tsx:689
 #: src/app/pages/CanonicalSceneDetail.tsx:1274
 #: src/components/CanonicalSceneCard.tsx:235
-#: src/components/WideFilmArtwork.tsx:87
+#: src/components/WideFilmArtwork.tsx:92
 msgid "{0} cover"
 msgstr "جلد {0}"
 
@@ -398,7 +398,7 @@ msgstr "{0} انتخاب‌شده"
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalSceneDetail.tsx:1275
 #: src/components/CanonicalSceneCard.tsx:235
-#: src/components/WideFilmArtwork.tsx:87
+#: src/components/WideFilmArtwork.tsx:92
 msgid "{0} still"
 msgstr "نمای ثابت {0}"
 
@@ -838,7 +838,7 @@ msgstr ""
 msgid "{value} s"
 msgstr "{value} ثانیه"
 
-#: src/components/CanonicalSceneCard.tsx:404
+#: src/components/CanonicalSceneCard.tsx:410
 msgid "{watchedPercent}% watched"
 msgstr "{watchedPercent}٪ تماشاشده"
 
@@ -1112,7 +1112,7 @@ msgstr "اقدام"
 msgid "Actions"
 msgstr "اقدامات"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:101
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:102
 msgid "Actions for {title}"
 msgstr "اقدام‌ها برای {title}"
 
@@ -3105,7 +3105,7 @@ msgstr "نوع محتوا: {currentLabel}"
 msgid "Continue"
 msgstr "ادامه"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:262
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:263
 msgid "Continue watching"
 msgstr "ادامهٔ تماشا"
 
@@ -3233,11 +3233,11 @@ msgstr "آماده‌سازی پخش خارجی ممکن نشد. از پخش و�
 msgid "Could not reach the server. Try again."
 msgstr ""
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:250
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:251
 msgid "Could not remove this scene from Continue Watching."
 msgstr "این صحنه از «ادامهٔ تماشا» حذف نشد."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:251
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:252
 msgid "Could not restore this scene to Continue Watching."
 msgstr "این صحنه به «ادامهٔ تماشا» بازنگشت."
 
@@ -3732,7 +3732,7 @@ msgstr "مرورگر دسکتاپ و موبایل"
 msgid "Details"
 msgstr "جزئیات"
 
-#: src/components/CanonicalSceneCard.tsx:389
+#: src/components/CanonicalSceneCard.tsx:395
 msgid "Details pending"
 msgstr "جزئیات در انتظار"
 
@@ -4654,7 +4654,7 @@ msgstr "سیستم فایل"
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:367
 #: src/app/pages/CanonicalSceneDetail.tsx:990
 #: src/app/pages/CanonicalSceneDetail.tsx:1335
-#: src/components/CanonicalSceneCard.tsx:532
+#: src/components/CanonicalSceneCard.tsx:541
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -6601,7 +6601,7 @@ msgstr "در حال بارگیری..."
 #: src/components/VirtualSceneGrid.tsx:327
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:122
 #: src/modules/homepage/components/HomepageFeed.tsx:148
-#: src/modules/homepage/components/HomepageFeed.tsx:223
+#: src/modules/homepage/components/HomepageFeed.tsx:224
 #: src/modules/search/components/SearchLoadMore.tsx:26
 #: src/modules/search/components/SearchOverlay.tsx:30
 #: src/platform/router/appRouter.tsx:177
@@ -7777,7 +7777,7 @@ msgstr "پیامی وجود ندارد"
 msgid "No messages yet"
 msgstr "هنوز پیامی وجود ندارد"
 
-#: src/components/CanonicalSceneCard.tsx:380
+#: src/components/CanonicalSceneCard.tsx:384
 msgid "No metadata provider information"
 msgstr "اطلاعاتی از ارائه‌دهندهٔ فراداده وجود ندارد"
 
@@ -9885,13 +9885,13 @@ msgid "Remove folder rule {n}"
 msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
-#: src/components/CanonicalSceneCard.tsx:413
+#: src/components/CanonicalSceneCard.tsx:419
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
 msgid "Remove from collection"
 msgstr "حذف از مجموعه"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:117
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:118
 msgid "Remove from Continue Watching"
 msgstr "حذف از «ادامهٔ تماشا»"
 
@@ -9903,7 +9903,7 @@ msgstr "حذف صحنه از لیست"
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "این تصویر از گالری‌هایش حذف شود و فقط رکورد کاتالوگ آن پاک شود؟ فایل فیزیکی حفظ می‌شود."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:235
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:236
 msgid "Removed from Continue Watching"
 msgstr "از «ادامهٔ تماشا» حذف شد"
 
@@ -10530,7 +10530,7 @@ msgid "Save this range as a clip"
 msgstr "ذخیرهٔ این بازه به‌عنوان کلیپ"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
-#: src/components/CanonicalSceneCard.tsx:413
+#: src/components/CanonicalSceneCard.tsx:419
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
 msgid "Save to collection"
@@ -13353,7 +13353,7 @@ msgstr "لغو اتصال"
 msgid "Under 10 minutes"
 msgstr "کمتر از 10 دقیقه"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:244
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:245
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "واگرد"
@@ -13397,7 +13397,7 @@ msgstr "خوشه‌های ناشناخته"
 msgid "Unknown error"
 msgstr "خطای ناشناخته"
 
-#: src/components/CanonicalSceneCard.tsx:584
+#: src/components/CanonicalSceneCard.tsx:593
 msgid "Unknown performers"
 msgstr "اجراکنندگان ناشناخته"
 
@@ -13415,7 +13415,7 @@ msgstr "برچسب ناشناخته"
 
 #: src/app/pages/CanonicalEntities.tsx:617
 #: src/app/pages/CanonicalScenes.tsx:838
-#: src/components/CanonicalSceneCard.tsx:379
+#: src/components/CanonicalSceneCard.tsx:383
 msgid "Unmatched"
 msgstr "تطبیق داده نشده"
 
@@ -13735,7 +13735,7 @@ msgstr "Velvet افزونه‌های نصب‌شدهٔ Stash را اجرا نم�
 msgid "Velvet includes this official plugin with the server."
 msgstr ""
 
-#: src/components/CanonicalSceneCard.tsx:390
+#: src/components/CanonicalSceneCard.tsx:396
 msgid "Velvet is still matching this scene's details"
 msgstr "Velvet هنوز در حال تطبیق جزئیات این صحنه است"
 
@@ -13975,15 +13975,15 @@ msgid "Viewing: {0}"
 msgstr "مشاهده: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:370
-#: src/components/CanonicalSceneCard.tsx:373
+#: src/components/CanonicalSceneCard.tsx:374
+#: src/components/CanonicalSceneCard.tsx:377
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:370
+#: src/components/CanonicalSceneCard.tsx:374
 msgid "VR {viewAngle}°"
 msgstr "واقعیت مجازی با زاویهٔ {viewAngle}°"
 
@@ -14084,7 +14084,7 @@ msgstr "در انتظار همگام‌سازی."
 msgid "Wanted"
 msgstr "خواسته‌شده"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:155
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:156
 msgid "Watch again"
 msgstr "تماشای دوباره"
 

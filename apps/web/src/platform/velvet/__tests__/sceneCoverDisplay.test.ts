@@ -63,6 +63,15 @@ it('uses only a ready same-provider film backdrop beside an automatic poster', (
   const wide = { ...poster, assetId: 'two', selected: false, width: 1600, url: 'wide' };
   const art = { recipeVersion: 'provider-scene-cover-v1', candidates: [poster, wide] };
   expect(filmBackdrop('film', art)).toBe('wide');
+  const matched = {
+    ...art,
+    candidates: [
+      { ...wide, selected: true },
+      { ...poster, selected: false },
+    ],
+  };
+  expect(filmBackdrop('film', matched)).toBe('wide');
+  expect(filmBackdrop('film', matched, 'poster')).toBe(cover);
   expect(filmBackdrop('scene', art)).toBe('');
   expect(filmBackdrop('film', { ...art, recipeVersion: 'manual' })).toBe('');
   for (const candidate of [

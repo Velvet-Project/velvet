@@ -202,6 +202,7 @@ const HomepageFeed: React.FC<{
             <div className={gridClassName}>
               {section.items.map(({ item, index }) => (
                 <SceneCard
+                  compactPoster
                   key={`feed-${item.id}`}
                   scene={item}
                   priority={index < leadingCount ? 'high' : undefined}

@@ -203,7 +203,8 @@ const (
 	migrationSourceOrganization             int64 = 20261211110000
 	migrationProviderArtworkQueue           int64 = 20261211120000
 	migrationNonSpriteQueue                 int64 = 20261212100000
-	currentSchemaVersion                          = migrationNonSpriteQueue
+	migrationRetryAssetQueue                int64 = 20261212110000
+	currentSchemaVersion                          = migrationRetryAssetQueue
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4286,6 +4287,15 @@ var migrations = []migration{
 			name:       "generated_assets_non_sprite_queue_idx",
 			table:      "generated_assets",
 			definition: `USING btree (asset_type, job_id) WHERE (((status)::text = ANY (ARRAY['pending'::text, 'running'::text])) AND ((asset_type)::text <> 'sprite'::text) AND (job_id IS NOT NULL))`,
+		},
+	},
+	{
+		version: migrationRetryAssetQueue,
+		name:    "Recover queued attempts after generation failure or invalidation",
+		concurrentIndex: &concurrentMigrationIndex{
+			name:       "generated_assets_retry_queue_idx",
+			table:      "generated_assets",
+			definition: `USING btree (asset_type, job_id) WHERE (((status)::text = ANY (ARRAY['failed'::text, 'stale'::text])) AND ((asset_type)::text <> 'sprite'::text) AND (job_id IS NOT NULL))`,
 		},
 	},
 }

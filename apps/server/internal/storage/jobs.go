@@ -561,6 +561,11 @@ func heldAssetTypesSQL(held []SeekAssetKind) (string, []any) {
 	return " AND assets.asset_type NOT IN (" + placeholders(len(held)) + ")", arguments
 }
 
+// A failed upload or invalidation can precede job finalization. Recovery
+// follows the durable queued job, including its backoff, for both sets.
+const nonSpriteQueueSQL = `(assets.status IN ('pending','running') OR assets.status IN ('failed','stale'))
+ AND assets.asset_type <> 'sprite' AND assets.job_id IS NOT NULL`
+
 const providerThumbnailSQL = `assets.asset_type = 'thumbnail' AND assets.parameters_json LIKE '%"recipeVersion":"provider-%'`
 
 // Start with the active provider thumbnail index. OFFSET 0 keeps the join
@@ -580,7 +585,7 @@ func (database *Database) runnableArtworkJobs(ctx context.Context, interactive, 
  CROSS JOIN LATERAL (SELECT * FROM operational_jobs
  WHERE id=assets.job_id AND job_type=? AND status=? AND claim_not_before_unix_nano<=?
  AND ` + priority + ` OFFSET 0) jobs
- WHERE assets.status IN ('pending','running') AND assets.job_id IS NOT NULL AND ` + providerThumbnailSQL + excludeHeavyBackgroundSQL(skipHeavy) + `
+ WHERE ` + nonSpriteQueueSQL + ` AND ` + providerThumbnailSQL + excludeHeavyBackgroundSQL(skipHeavy) + `
  ORDER BY ` + order + `jobs.created_at,jobs.id LIMIT ?`
 	return database.listRunnableGeneratedAssetJobQuery(ctx, query, []any{JobTypeGeneratedAsset, JobQueued, time.Now().UnixNano(), limit})
 }
@@ -658,8 +663,7 @@ func (database *Database) runnableGeneratedAssetJobs(ctx context.Context, lane G
 	query := `SELECT ` + qualifiedJobColumns + ` FROM generated_assets assets
         CROSS JOIN LATERAL (SELECT * FROM operational_jobs
           WHERE id=assets.job_id AND job_type=? AND status=? OFFSET 0) jobs
-        WHERE assets.status IN ('pending','running') AND assets.asset_type <> 'sprite'
-        AND assets.job_id IS NOT NULL AND ` + lanePredicate + `
+        WHERE ` + nonSpriteQueueSQL + ` AND ` + lanePredicate + `
         AND jobs.claim_not_before_unix_nano<=?
         ORDER BY ` + order + `jobs.created_at,jobs.id LIMIT ?`
 	normal, err := database.listRunnableGeneratedAssetJobQuery(ctx, query, append(arguments, time.Now().UnixNano(), limit))

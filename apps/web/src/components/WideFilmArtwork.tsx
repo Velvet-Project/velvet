@@ -13,9 +13,11 @@ import PolicyImage from './PolicyImage';
 
 export default function WideFilmArtwork({
   scene,
+  wide,
   children,
 }: {
   scene: CanonicalSceneListItem;
+  wide: boolean;
   children: React.ReactNode;
 }) {
   const slot = useRef<HTMLSpanElement>(null);
@@ -56,9 +58,12 @@ export default function WideFilmArtwork({
       ? art
       : undefined;
   const selected = current?.candidates?.find((item) => item.selected && item.status === 'ready');
-  const poster = selected && tmdbFilmArt(selected) === 'poster';
-  const wide = filmBackdrop(scene.contentType, current);
-  const backdrop = inLibrary(wide) && wide !== failedBackdrop ? wide : '';
+  const poster = wide && selected && tmdbFilmArt(selected) === 'poster';
+  const preferred = filmBackdrop(scene.contentType, current, wide ? 'backdrop' : 'poster');
+  const backdrop =
+    preferred !== artworkUrl && inLibrary(preferred) && preferred !== failedBackdrop
+      ? preferred
+      : '';
   const timeline =
     poster &&
     !backdrop &&
@@ -85,7 +90,7 @@ export default function WideFilmArtwork({
           src={src}
           allowed
           alt={backdrop ? t`${scene.title} cover` : t`${scene.title} still`}
-          data-cover={backdrop ? 'backdrop' : 'backup'}
+          data-cover={backdrop ? (wide ? 'backdrop' : 'poster') : 'backup'}
           decoding="async"
           className="h-full w-full object-cover"
           onError={() => (backdrop ? setFailedBackdrop(src) : setFailedStill(src))}

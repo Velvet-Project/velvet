@@ -74,6 +74,7 @@ function sceneRail<Scene extends SceneCardScene | CanonicalSceneListItem>(
         {scenes.map((scene) => (
           <div key={scene.id} className={`min-w-0 shrink-0 snap-start ${width}`}>
             <SceneCard
+              compactPoster
               landscape
               scene={scene}
               showProgress={showProgress}

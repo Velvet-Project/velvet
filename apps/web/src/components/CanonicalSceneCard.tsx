@@ -334,8 +334,11 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             className="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500"
           >
             {coverDisplay.kind !== 'placeholder' ? (
-              wideFilm && imagesAllowed && scene.libraryId && coverDisplay.kind === 'cover' ? (
-                <WideFilmArtwork key={coverDisplay.url} scene={scene}>
+              scene.contentType === 'film' &&
+              imagesAllowed &&
+              scene.libraryId &&
+              coverDisplay.kind === 'cover' ? (
+                <WideFilmArtwork key={coverDisplay.url} scene={scene} wide={wideFilm}>
                   {image}
                 </WideFilmArtwork>
               ) : (
@@ -353,18 +356,19 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             >
               {preview}
             </div>
-            {(!compactPoster || wideFilm) && (quality || scene.durationMs > 0) && (
-              <div className="pointer-events-none absolute bottom-2 start-2 flex gap-1">
-                {quality && <span className={thumbnailBadge}>{quality}</span>}
-                {scene.durationMs > 0 && (
-                  <span className={thumbnailBadge}>
-                    <ClockIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <bdi>{durationLabel}</bdi>
-                  </span>
-                )}
-              </div>
-            )}
-            {!compactPoster && scene.isVr && (
+            {(!compactPoster || wideFilm || scene.contentType !== 'film') &&
+              (quality || scene.durationMs > 0) && (
+                <div className="pointer-events-none absolute bottom-2 start-2 flex gap-1">
+                  {quality && <span className={thumbnailBadge}>{quality}</span>}
+                  {scene.durationMs > 0 && (
+                    <span className={thumbnailBadge}>
+                      <ClockIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <bdi>{durationLabel}</bdi>
+                    </span>
+                  )}
+                </div>
+              )}
+            {(!compactPoster || scene.contentType !== 'film') && scene.isVr && (
               <span
                 role="img"
                 aria-label={viewAngle ? t`VR ${viewAngle}°` : t`VR`}
@@ -383,16 +387,18 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                 <ExclamationTriangleIcon className="h-4 w-4" aria-hidden="true" />
               </span>
             )}
-            {!compactPoster && !showUnorganizedStatus && scene.organized === false && (
-              <span
-                role="img"
-                aria-label={t`Details pending`}
-                title={t`Velvet is still matching this scene's details`}
-                className={`absolute ${showBookmark ? 'start-14' : 'start-2'} top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-noir-600 bg-noir-950/90 text-pearl-300`}
-              >
-                <EllipsisHorizontalCircleIcon className="h-4 w-4" aria-hidden="true" />
-              </span>
-            )}
+            {(!compactPoster || scene.contentType !== 'film') &&
+              !showUnorganizedStatus &&
+              scene.organized === false && (
+                <span
+                  role="img"
+                  aria-label={t`Details pending`}
+                  title={t`Velvet is still matching this scene's details`}
+                  className={`absolute ${showBookmark ? 'start-14' : 'start-2'} top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-noir-600 bg-noir-950/90 text-pearl-300`}
+                >
+                  <EllipsisHorizontalCircleIcon className="h-4 w-4" aria-hidden="true" />
+                </span>
+              )}
             {showProgress && (
               <div className="absolute inset-x-0 bottom-0 z-20 h-1 bg-noir-700/80">
                 <div
@@ -466,6 +472,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       </div>
       {compactPoster ? (
         <div className="relative min-h-24 px-2.5 py-2">
+          {actions && <div className="absolute end-2 top-2 z-30">{actions}</div>}
           {reasonChip}
           <Link
             to={titleRoute(scene.contentType)}
@@ -477,12 +484,14 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             <h3
               dir="auto"
               title={scene.title}
-              className={`line-clamp-2 break-words font-medium group-hover:text-crimson-300 text-sm leading-5 text-pearl-100 ${reason ? 'pe-7' : ''}`}
+              className={`line-clamp-2 break-words font-medium group-hover:text-crimson-300 text-sm leading-5 text-pearl-100 ${actions ? 'pe-12' : reason ? 'pe-7' : ''}`}
             >
               {scene.title}
             </h3>
           </Link>
-          <div className="flex h-5 items-baseline gap-1 overflow-hidden text-xs leading-5 text-pearl-400">
+          <div
+            className={`flex h-5 items-baseline gap-1 overflow-hidden text-xs leading-5 text-pearl-400 ${actions ? 'pe-12' : ''}`}
+          >
             {releaseDate && releaseMonth && (
               <time className="shrink-0" dateTime={releaseDate}>
                 {releaseDate.slice(0, 4)}
