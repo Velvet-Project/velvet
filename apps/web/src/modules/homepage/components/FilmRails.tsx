@@ -9,12 +9,14 @@ import { HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
 import { homeSection } from './HomeSection';
 
 export function selectFilmRails({
+  mobile = false,
   recent,
   recommendations,
   excluded,
   continuing,
   feedback,
 }: {
+  mobile?: boolean;
   recent: Scene[];
   recommendations: Scene[];
   excluded: ReadonlySet<string>;
@@ -29,7 +31,7 @@ export function selectFilmRails({
       if (scene.contentType !== 'film' || railIds.has(scene.id) || resumes.has(scene.id)) continue;
       items.push(scene);
       railIds.add(scene.id);
-      if (items.length === 8) break;
+      if (items.length === (mobile ? 6 : 8)) break;
     }
     return items;
   };
@@ -52,10 +54,10 @@ export function filmRail(
   if (!films.length) return null;
   const columns =
     thumbnailSize === 'small'
-      ? 'grid-cols-4 sm:grid-cols-6 md:grid-cols-8'
+      ? 'grid-cols-2 min-[360px]:grid-cols-3 sm:grid-cols-6 md:grid-cols-4'
       : thumbnailSize === 'large'
-        ? 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8'
-        : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8';
+        ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-4'
+        : 'grid-cols-2 min-[360px]:grid-cols-3 md:grid-cols-4';
   return homeSection({
     title,
     action: (
@@ -66,7 +68,7 @@ export function filmRail(
       >{t`View all films`}</Link>
     ),
     children: (
-      <ul data-film-grid className={`grid gap-x-3 gap-y-5 sm:gap-x-4 ${columns}`}>
+      <ul className={`grid gap-x-3 gap-y-5 sm:gap-x-4 ${columns}`}>
         {films.map((scene) => (
           <li key={scene.id} className="min-w-0">
             <SceneCard

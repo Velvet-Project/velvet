@@ -1,6 +1,6 @@
 import WideFilmArtwork from './WideFilmArtwork';
 import { useCardMenu } from './useCardMenu';
-import FilmQuickPreview from './FilmQuickPreview';
+import { useSharedMediaQuery } from '../hooks/useSharedMediaQuery';
 import { titleRoute } from '../platform/router/titleRoute';
 import type {
   RecommendationFeedback,
@@ -289,7 +289,9 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       ? formatRemainingTime(remainingSeconds)
       : formatDuration(scene.durationMs);
 
-  const card = (expanded: boolean) => (
+  const desktop = useSharedMediaQuery('(min-width: 768px)');
+  const wideFilm = scene.contentType === 'film' && (landscape || (compactPoster && desktop));
+  return (
     <article
       ref={scrubberPriorityRef}
       data-recommendation-card={feedReason ? 'true' : undefined}
@@ -312,14 +314,13 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      style={expanded ? { height: '100%' } : undefined}
       className="group min-w-0 overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850 transition-colors hover:border-noir-600"
     >
       <div className="relative">
         <div
           className={
-            scene.contentType === 'film' && !landscape
-              ? 'film-card-media relative aspect-[2/3] overflow-hidden rounded-lg bg-noir-900'
+            scene.contentType === 'film' && !wideFilm
+              ? 'relative aspect-[2/3] overflow-hidden rounded-lg bg-noir-900'
               : 'relative aspect-video overflow-hidden bg-noir-900'
           }
         >
@@ -333,11 +334,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             className="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500"
           >
             {coverDisplay.kind !== 'placeholder' ? (
-              landscape &&
-              scene.contentType === 'film' &&
-              imagesAllowed &&
-              scene.libraryId &&
-              coverDisplay.kind === 'cover' ? (
+              wideFilm && imagesAllowed && scene.libraryId && coverDisplay.kind === 'cover' ? (
                 <WideFilmArtwork key={coverDisplay.url} scene={scene}>
                   {image}
                 </WideFilmArtwork>
@@ -351,12 +348,12 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             )}
             <div
               data-testid="scene-preview-holder"
-              className={`pointer-events-none absolute inset-0 h-full w-full overflow-hidden${expanded ? ' bg-black' : ''}`}
+              className={`pointer-events-none absolute inset-0 h-full w-full overflow-hidden${wideFilm ? ' film-preview' : ''}`}
               aria-hidden="true"
             >
               {preview}
             </div>
-            {!compactPoster && (quality || scene.durationMs > 0) && (
+            {(!compactPoster || wideFilm) && (quality || scene.durationMs > 0) && (
               <div className="pointer-events-none absolute bottom-2 start-2 flex gap-1">
                 {quality && <span className={thumbnailBadge}>{quality}</span>}
                 {scene.durationMs > 0 && (
@@ -468,7 +465,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         )}
       </div>
       {compactPoster ? (
-        <div className="relative px-2.5 py-2">
+        <div className="relative min-h-24 px-2.5 py-2">
           {reasonChip}
           <Link
             to={titleRoute(scene.contentType)}
@@ -480,7 +477,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             <h3
               dir="auto"
               title={scene.title}
-              className={`${expanded ? 'truncate font-semibold' : 'line-clamp-2 min-h-10 break-words font-medium group-hover:text-crimson-300'} text-sm leading-5 text-pearl-100 ${reason ? 'pe-7' : ''}`}
+              className={`line-clamp-2 min-h-10 break-words font-medium group-hover:text-crimson-300 text-sm leading-5 text-pearl-100 ${reason ? 'pe-7' : ''}`}
             >
               {scene.title}
             </h3>
@@ -491,18 +488,9 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                 {releaseDate.slice(0, 4)}
               </time>
             )}
-            {expanded &&
-              [quality, scene.durationMs > 0 && durationLabel].filter(Boolean).map((value, i) => (
-                <span key={i} className="shrink-0">
-                  {i || releaseMonth ? ' · ' : ''}
-                  {value}
-                </span>
-              ))}
             {studio && (
               <>
-                {(releaseMonth || (expanded && (quality || scene.durationMs > 0))) && (
-                  <span aria-hidden="true">·</span>
-                )}
+                {releaseMonth && <span aria-hidden="true">·</span>}
                 <Link
                   to="/studio/$id"
                   params={{ id: studio.id }}
@@ -596,13 +584,6 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         </div>
       )}
     </article>
-  );
-  return scene.contentType === 'film' && !landscape ? (
-    <FilmQuickPreview allowed={manualPreviewAllowed && (Boolean(preview) || scrubberAllowed)}>
-      {card}
-    </FilmQuickPreview>
-  ) : (
-    card(false)
   );
 };
 

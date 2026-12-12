@@ -117,9 +117,9 @@ describe('VirtualSceneGrid', () => {
     [375, 2],
     [480, 3],
     [640, 4],
-    [768, 5],
-    [1024, 6],
-    [1280, 7],
+    [768, 3],
+    [1024, 4],
+    [1280, 4],
   ])('sizes poster rows at %ipx with %i columns', (width, columns) => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: width >= Number(query.match(/(\d+)px/)?.[1]),
@@ -129,8 +129,9 @@ describe('VirtualSceneGrid', () => {
     render(<Harness items={scenes(35)} posters />);
     const grid = screen.getByTestId('virtual-scene-grid');
     expect(grid.querySelector('[data-index="0"]')?.children).toHaveLength(columns);
-    expect(grid.style.height).toBe(`${Math.ceil(35 / columns) * 338 - 20}px`);
-    expect(rowTransformOf('Scene ' + columns)).toContain('translateY(338px)');
+    const stride = width >= 768 ? 300 : 358;
+    expect(grid.style.height).toBe(`${Math.ceil(35 / columns) * stride - 20}px`);
+    expect(rowTransformOf('Scene ' + columns)).toContain(`translateY(${stride}px)`);
   });
 
   it('renders a bounded number of cards for 5,000 scenes and follows the scroll to the end', () => {

@@ -63,10 +63,9 @@ function RelatedSceneRecommendations({
   const grid = (items: typeof primary, poster: boolean) =>
     items.length > 0 && (
       <ul
-        data-film-grid={poster || undefined}
         className={
           poster
-            ? 'mt-4 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-x-4 lg:grid-cols-6'
+            ? 'mt-4 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-x-4 md:grid-cols-3'
             : 'mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-4 lg:grid-cols-3 xl:grid-cols-4'
         }
       >

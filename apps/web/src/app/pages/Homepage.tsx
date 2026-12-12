@@ -4,6 +4,7 @@ import RecommendationFeedbackStatus from '../../modules/recommendations/Recommen
 import { applyRecommendationFeedback } from '../../modules/user-data/recommendationFeedback';
 import { appendStableFeed, HOMEPAGE_DISCOVERY_SEED } from '../../modules/recommendations/feed';
 import type { FeedItem } from '../../utils/recommendations';
+import { useIsMobile } from '../../hooks/useMediaQuery';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSessionHistory } from '../../hooks/useSessionHistory';
 import { useSettings } from '../context/SettingsProvider';
@@ -37,6 +38,7 @@ const HomepageContinueWatchingSection = React.lazy(
 );
 
 const Homepage: React.FC = () => {
+  const mobileFilms = useIsMobile();
   const { history, historyStoredOnCore } = useSessionHistory();
   const feedback = useRecommendationFeedback();
   const {
@@ -152,6 +154,7 @@ const Homepage: React.FC = () => {
   const filmRows = useMemo(
     () =>
       selectFilmRails({
+        mobile: mobileFilms,
         recent: feedState.recentFilms ?? [],
         recommendations:
           recommendationMode !== 'off' &&
@@ -164,6 +167,7 @@ const Homepage: React.FC = () => {
         feedback: feedback.items,
       }),
     [
+      mobileFilms,
       feedState.recentFilms,
       feedState.continueWatchingScenes,
       feedState.sessionMode,
