@@ -102,7 +102,12 @@ describe('ModuleAvailabilitySettings', () => {
       within(features)
         .getAllByRole('listitem')
         .map((item) => item.textContent)
-    ).toEqual(['Watch history and resume positions', 'Favorites', 'Saved searches', 'Clips']);
+    ).toEqual([
+      'Watch history and resume positions',
+      'Favorites',
+      'Saved searches',
+      'Saved moments',
+    ]);
     expect(screen.queryByText('Unavailable')).toBeNull();
     expect(screen.queryByText('Disabled')).toBeNull();
     expect(screen.queryByText(/Plugin runtime|Legacy Web server plugins/)).toBeNull();

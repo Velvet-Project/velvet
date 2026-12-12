@@ -500,3 +500,15 @@ html[data-velvet-images-allowed='false'] img:not([data-policy-exempt='true']) {
   object-fit: contain;
   background: black;
 }
+
+.clip-stage {
+  width: min(94vw, 48dvh);
+  height: calc(94dvh - 5rem);
+  touch-action: pan-x;
+  display: grid;
+  align-items: center;
+}
+.clip-stage > .aspect-video {
+  aspect-ratio: auto;
+  height: 100%;
+}

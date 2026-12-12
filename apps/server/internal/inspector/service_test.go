@@ -728,3 +728,20 @@ func TestADeadMountDefersItsInspectionsAndHealthyOnesAreInspected(t *testing.T) 
 			repository.deferred, repository.completed)
 	}
 }
+
+func TestProbeDisplayDimensions(t *testing.T) {
+	for _, tc := range []struct {
+		extra    string
+		portrait bool
+	}{
+		{`"side_data_list":[{"side_data_type":"Display Matrix","rotation":-90}]`, true},
+		{`"tags":{"rotate":"270"}`, true},
+		{`"tags":{"rotate":"90"},"side_data_list":[{"side_data_type":"Display Matrix","rotation":180}]`, false},
+		{`"tags":{"rotate":"invalid"}`, false},
+	} {
+		result, err := parseProbeOutput("blob-1", []byte(`{"format":{"duration":"10"},"streams":[{"codec_type":"video","codec_name":"h264","width":1920,"height":1080,`+tc.extra+`}]}`))
+		if err != nil || (result.Height > result.Width) != tc.portrait {
+			t.Errorf("%s: %dx%d, %v", tc.extra, result.Width, result.Height, err)
+		}
+	}
+}

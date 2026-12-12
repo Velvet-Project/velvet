@@ -1,3 +1,4 @@
+import { verticalVideoCandidates } from '../../modules/browse/verticalVideo';
 import { useFilmLayout, setFilmLayout } from '../../hooks/useFilmLayout';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -168,6 +169,10 @@ const CanonicalScenes: React.FC = () => {
     () => scenesQuery.data?.pages.flatMap((page) => page.items) ?? [],
     [scenesQuery.data]
   );
+  const clips = useMemo(
+    () => (orientation === 'portrait' ? verticalVideoCandidates(scenes) : []),
+    [orientation, scenes]
+  );
   const sceneNames = useMemo(() => {
     const names = new Map<string, string>();
     for (const scene of scenes) {
@@ -204,6 +209,7 @@ const CanonicalScenes: React.FC = () => {
       sceneId
     );
   }, []);
+  const [clipScope, setClipScope] = useState<string>();
   const selectionScope = JSON.stringify([libraryId, query, request.sceneOptions]);
   const [selection, setSelection] = useState<{ scope: string; ids: string[] }>({
     scope: '',
@@ -217,6 +223,7 @@ const CanonicalScenes: React.FC = () => {
   const selectionButton = useRef<HTMLButtonElement>(null);
   const clearSelection = useCallback(() => setSelection({ scope: '', ids: [] }), []);
   useEffect(clearSelection, [selectionScope, isAdmin, clearSelection]);
+  useEffect(() => setClipScope(undefined), [selectionScope, scenesQuery.isError]);
   useEffect(() => {
     if (!selecting && !filtersOpen) return;
     const escape = (event: KeyboardEvent) => {
@@ -524,6 +531,21 @@ const CanonicalScenes: React.FC = () => {
                   <option value="poster">{t`Poster`}</option>
                 </select>
               )}
+              {!isFilm &&
+                !selecting &&
+                (orientation === 'portrait' ? clips.length > 0 : scenes.length > 0) && (
+                  <button
+                    type="button"
+                    className={browseActionClassName(false)}
+                    onClick={() =>
+                      orientation === 'portrait'
+                        ? setClipScope(selectionScope)
+                        : navigateScenes({ ...search, orientation: 'portrait' })
+                    }
+                  >
+                    {orientation === 'portrait' ? t`Play clips` : t`Clips`}
+                  </button>
+                )}
               {isAdmin && scenes.length > 0 && (
                 <button
                   type="button"
@@ -1048,6 +1070,19 @@ const CanonicalScenes: React.FC = () => {
           )}
         </div>
       )}
+      {clipScope === selectionScope && clips.length > 0 && !scenesQuery.isError && (
+        <React.Suspense fallback={<p role="status">{t`Loading player…`}</p>}>
+          <ClipViewer
+            items={clips}
+            onClose={() => setClipScope(undefined)}
+            pending={scenesQuery.isFetching}
+            hasNext={!!scenesQuery.hasNextPage}
+            loadNext={loadNextScenes}
+            hasPrevious={!!scenesQuery.hasPreviousPage}
+            loadPrevious={loadPreviousScenes}
+          />
+        </React.Suspense>
+      )}
       {scenes.length > 0 && (
         <VirtualSceneGrid
           listKey={selectionScope}
@@ -1070,5 +1105,7 @@ const CanonicalScenes: React.FC = () => {
     </div>
   );
 };
+
+const ClipViewer = React.lazy(() => import('./ClipViewer'));
 
 export default CanonicalScenes;

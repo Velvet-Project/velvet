@@ -117,7 +117,7 @@ describe('saved clips', () => {
         clip({ id: 'new', name: 'Newer', createdAt: '2026-11-19T12:00:00Z' }),
       ];
       renderWithClient(<AccountClipsSection />);
-      const section = await screen.findByRole('region', { name: 'Clips' });
+      const section = await screen.findByRole('region', { name: 'Saved moments' });
       const rows = await within(section).findAllByRole('listitem');
       expect(rows.map((row) => within(row).getAllByRole('button')[0].textContent)).toEqual([
         'Newer12:34–13:10',
@@ -132,7 +132,7 @@ describe('saved clips', () => {
         clip({ id: 'later', name: 'Later', startMs: 800_250, createdAt: '2026-11-17T12:00:00Z' }),
       ];
       renderWithClient(<AccountClipsSection />);
-      const section = await screen.findByRole('region', { name: 'Clips' });
+      const section = await screen.findByRole('region', { name: 'Saved moments' });
       await within(section).findAllByRole('listitem');
       const sources = within(section)
         .getAllByTestId('clip-thumbnail')
@@ -152,7 +152,7 @@ describe('saved clips', () => {
     it('reports a list that could not be loaded', async () => {
       server.failList = true;
       renderWithClient(<AccountClipsSection />);
-      expect((await screen.findByRole('alert')).textContent).toMatch(/Clips could not be loaded/);
+      expect((await screen.findByRole('alert')).textContent).toMatch(/Saved moments could not be loaded/);
     });
 
     it("opens a clip on its scene with only the range in the URL, never the clip's name", async () => {

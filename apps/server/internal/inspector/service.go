@@ -704,6 +704,7 @@ type probeDocument struct {
 		} `json:"disposition"`
 		SideData []struct {
 			Type       string `json:"side_data_type"`
+			Rotation   *int   `json:"rotation"`
 			Projection string `json:"projection"`
 			// The Dolby Vision configuration record.
 			DVProfile       *int64 `json:"dv_profile"`
@@ -745,6 +746,17 @@ func parseProbeOutput(blobID string, output []byte) (storage.InspectionResult, e
 			}
 			result.Width = stream.Width
 			result.Height = stream.Height
+			// Display matrices supersede the legacy rotate tag. Apply once.
+			rotation, _ := strconv.Atoi(firstTag(stream.Tags, "rotate", "ROTATE"))
+			for _, side := range stream.SideData {
+				if side.Type == "Display Matrix" && side.Rotation != nil {
+					rotation = *side.Rotation
+					break
+				}
+			}
+			if rotation%180 == 90 || rotation%180 == -90 {
+				result.Width, result.Height = result.Height, result.Width
+			}
 			if seconds, err := parseProbeSeconds(stream.Duration); err == nil && seconds > 0 {
 				videoDuration, videoDurationOK = seconds, true
 			}

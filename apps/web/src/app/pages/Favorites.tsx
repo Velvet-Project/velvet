@@ -82,7 +82,7 @@ const tabLabel = (tab: CollectionTab): string => {
     case 'saved-searches':
       return t`Saved searches`;
     case 'clips':
-      return t`Clips`;
+      return t`Saved moments`;
   }
 };
 

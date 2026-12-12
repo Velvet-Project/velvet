@@ -22,7 +22,7 @@ const getUserDataFeatures = (status: UserDataCapabilities): string[] => [
   t`Watch history and resume positions`,
   t`Favorites`,
   ...(status.savedSearchesAvailable ? [t`Saved searches`] : []),
-  ...(status.clipsAvailable ? [t`Clips`] : []),
+  ...(status.clipsAvailable ? [t`Saved moments`] : []),
 ];
 
 /** Why Core's user-data is not available, from the flags Core reports. */
