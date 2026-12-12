@@ -17,7 +17,7 @@ import {
   sceneRelationshipKinds,
   sceneRelationshipsQueryOptions,
 } from '../velvet/canonicalSceneQueries';
-import { librariesQueryOptions, resolveLibraryId } from '../velvet/librarySelection';
+import { librariesQueryOptions, browseLibraryId } from '../velvet/librarySelection';
 import { prefetchPlaybackPlayer } from '../../components/playerChunks';
 
 // Route loaders only warm the TanStack Query cache, through the same query options the pages
@@ -45,7 +45,11 @@ export const loadScenesRoute = async (
     const viewer = await routeViewer(queryClient);
     if (!viewer) return;
     const libraries = await queryClient.ensureQueryData(librariesQueryOptions());
-    const libraryId = resolveLibraryId(libraries, requestedSceneBrowseLibrary(search));
+    const libraryId = browseLibraryId(
+      libraries,
+      search.contentType,
+      requestedSceneBrowseLibrary(search)
+    );
     const visualSettings = getInitialVisualSettings();
     const request = canonicalSceneBrowseRequest(search, {
       isAdmin: hasAdminAccess(viewer),

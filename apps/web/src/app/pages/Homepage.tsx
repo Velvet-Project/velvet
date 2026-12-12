@@ -246,8 +246,8 @@ const Homepage: React.FC = () => {
           </React.Suspense>
         )}
 
-        {filmRail(t`Recently added films`, filmRows.recent, feedState.libraryId, thumbnailSize)}
-        {filmRail(t`Films for you`, filmRows.recommended, feedState.libraryId, thumbnailSize)}
+        {filmRail(t`Recently added films`, filmRows.recent, feedState.filmLibraryId, thumbnailSize)}
+        {filmRail(t`Films for you`, filmRows.recommended, feedState.filmLibraryId, thumbnailSize)}
         <HomepageRecommendationRail
           recommendationMode={recommendationMode}
           performerList={recommendationState.performerList}

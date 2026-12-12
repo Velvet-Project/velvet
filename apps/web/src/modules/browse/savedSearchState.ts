@@ -45,7 +45,7 @@ const UNSAVED_KEYS = new Set(['q', 'cursor', 'page']);
 const FILTER_KEY = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
 export const MAXIMUM_SAVED_SEARCH_NAME = 200;
 
-type SavedSearchRoute = '/scenes' | '/performers' | '/search';
+type SavedSearchRoute = '/films' | '/scenes' | '/performers' | '/search';
 const ROUTES: Record<SavedSearchPage, SavedSearchRoute> = {
   scenes: '/scenes',
   performers: '/performers',
@@ -117,6 +117,11 @@ export function restoreSavedSearch(saved: CapturedSearch): RestoredSearch {
       continue;
     }
     if (!UNSAVED_KEYS.has(key) && value !== '') search[key] = value;
+  }
+  if (saved.page === 'scenes') {
+    const to = search.contentType === 'film' ? '/films' : '/scenes';
+    delete search.contentType;
+    return { to, search, settings };
   }
   return { to: ROUTES[saved.page] ?? '/scenes', search, settings };
 }
@@ -205,9 +210,11 @@ export function defaultSavedSearchName(captured: CapturedSearch, entityNames: st
     parts.push(filters.letter);
   }
   if (parts.length === 0) {
+    if (captured.page === 'scenes' && filters.contentType === 'film') return t`All films`;
     if (captured.page === 'search') return t`All results`;
     return captured.page === 'scenes' ? t`All scenes` : t`All performers`;
   }
+  if (captured.page === 'scenes' && filters.contentType === 'film') parts.unshift(t`Films`);
   if (captured.page === 'performers') parts.unshift(t`Performers`);
   return parts.join(' · ').slice(0, MAXIMUM_SAVED_SEARCH_NAME);
 }

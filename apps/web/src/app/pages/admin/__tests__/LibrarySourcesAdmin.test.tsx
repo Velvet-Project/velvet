@@ -621,6 +621,27 @@ describe('Location organization', () => {
     );
   });
 
+  it('keeps unclassified titles in the admin inbox with a link to classify them', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        const url = new URL(request.url);
+        const items =
+          url.searchParams.get('contentType') === 'unclassified'
+            ? [{ id: 'unknown', title: 'Needs a type' }]
+            : [];
+        return Response.json({ items, total: items.length, nextCursor: null });
+      })
+    );
+    renderPage(<ReviewInboxAdmin libraryId={library.id} />);
+    fireEvent.change(screen.getByLabelText('Review filter'), { target: { value: 'unclassified' } });
+    expect(await screen.findByRole('link', { name: 'Needs a type' })).toHaveAttribute(
+      'href',
+      '/scene/unknown/edit?library=main'
+    );
+    expect(screen.queryByText(/Refresh selected metadata/)).toBeNull();
+  });
+
   it('reviews copies and resolves a conflict without sending title metadata', async () => {
     const writes: unknown[] = [];
     const sources = [source, { ...source, id: 'films', name: 'Movies', contentType: 'film' }];

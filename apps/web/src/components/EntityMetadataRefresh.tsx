@@ -62,6 +62,7 @@ interface EntityMetadataRefreshProps {
   entityId: string;
   entityName: string;
   entityKind: 'scene' | 'performer' | 'studio';
+  isFilm?: boolean;
   studioNames?: string[];
   externalAliases?: SavedProviderAlias[];
   /**
@@ -1196,6 +1197,7 @@ const EntityMetadataRefresh: React.FC<EntityMetadataRefreshProps> = ({
   entityId,
   entityName,
   entityKind,
+  isFilm,
   studioNames = [],
   externalAliases = [],
   externalAliasDetails,
@@ -1204,7 +1206,7 @@ const EntityMetadataRefresh: React.FC<EntityMetadataRefreshProps> = ({
   compactProviders = entityKind === 'scene',
   imagesAllowed,
 }) => {
-  const workflow = useMetadataWorkflow({ libraryId, entityId, entityKind });
+  const workflow = useMetadataWorkflow({ libraryId, entityId, entityKind, isFilm });
   const providersQuery = useQuery({ ...metadataProvidersQuery(libraryId), staleTime: 30_000 });
   const sceneEvidenceQuery = useQuery({
     ...sceneMatchEvidenceQuery(libraryId, entityId),
@@ -1256,8 +1258,8 @@ const EntityMetadataRefresh: React.FC<EntityMetadataRefreshProps> = ({
       : sceneEvidenceQuery.data?.processing?.fingerprint.message) ||
     t`No detailed failure reason was recorded. Check Activity for more information.`;
   const providers = useMemo(
-    () => metadataProvidersForEntity(providersQuery.data ?? [], entityKind),
-    [providersQuery.data, entityKind]
+    () => metadataProvidersForEntity(providersQuery.data ?? [], entityKind, isFilm),
+    [providersQuery.data, entityKind, isFilm]
   );
   const refreshMutation = useMutation({ mutationFn: workflow.refresh });
   // The details come beside the plain aliases: on the entity graph for

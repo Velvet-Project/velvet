@@ -31,9 +31,10 @@ function RelatedScenesLoader(props: RelatedProps) {
   }, [module, failed]);
 
   if (module) return <module.default {...props} />;
+  const heading = props.isFilm ? t`Related films` : t`Related scenes`;
   return (
-    <section aria-label={t`Related scenes`} className="pt-2">
-      <h2 className="text-xl font-semibold text-pearl-50 sm:text-2xl">{t`Related scenes`}</h2>
+    <section aria-label={heading} className="pt-2">
+      <h2 className="text-xl font-semibold text-pearl-50 sm:text-2xl">{heading}</h2>
       {failed ? (
         <div role="alert" className="mt-4 text-sm text-pearl-400">
           <p>{t`Recommendations could not be loaded.`}</p>

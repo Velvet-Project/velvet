@@ -63,12 +63,17 @@ const renderScenes = (entry = '/scenes') => {
 describe('canonical scenes loading states', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('searches all films on the server and returns to the mixed catalog without losing the query', async () => {
+  it.each([
+    ['/films?q=Archive&contentType=scene', 'film', 'Archive 1'],
+    ['/scenes?q=Archive&contentType=film', 'scene', 'Archive 2'],
+    ['/scenes?q=Archive', 'scene', 'Archive 2'],
+  ])('keeps %s isolated by route, even with a stale content type', async (url, expected, title) => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const path = requestPath(input);
       if (path.startsWith('/api/v1/libraries?')) return librariesResponse();
       if (path.startsWith(`/api/v1/libraries/${libraryId}/scenes?`)) {
         const params = new URL(path, window.location.origin).searchParams;
+        expect(params.get('contentType')).toBe(expected);
         const film = params.get('contentType') === 'film';
         const scene = {
           ...listItem(film ? 1 : 2, params.get('q') ?? 'Missing'),
@@ -78,12 +83,10 @@ describe('canonical scenes loading states', () => {
       }
       return new Response(null, { status: 404 });
     });
-    renderScenes('/films?q=Archive');
-    expect(await screen.findByText('Archive 1')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Films', pressed: true })).toBeTruthy();
-    expect(screen.getByText('Film')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
-    expect(await screen.findByText('Archive 2')).toBeTruthy();
+    renderScenes(url);
+    expect(await screen.findByText(title)).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Content type' })).toBeNull();
+    if (expected === 'film') expect(screen.getByText('Film')).toBeTruthy();
   });
 
   it('offers a retry when the libraries fail to load, then recovers', async () => {

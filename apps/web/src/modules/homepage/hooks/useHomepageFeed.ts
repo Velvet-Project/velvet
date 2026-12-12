@@ -42,7 +42,7 @@ import {
   type SceneWithPlaybackProgress,
 } from '../homeFeed';
 import { listEntityViews } from '../../../platform/velvet/catalogViewModels';
-import { librariesQueryOptions, resolveLibraryId } from '../../../platform/velvet/librarySelection';
+import { librariesQueryOptions, browseLibraryId } from '../../../platform/velvet/librarySelection';
 import { HOME_CONTINUE_LIMIT } from '../../../platform/query/continueWatchingQueryOptions';
 import { queryKeys } from '../../../platform/query/keys';
 
@@ -82,7 +82,7 @@ const homeScenesQuery = (
       null,
       undefined,
       signal,
-      { ...(video ? { video } : {}), ...(category ? { category } : {}) },
+      { contentType: 'scene', ...(video ? { video } : {}), ...(category ? { category } : {}) },
       priority ? { priority } : {}
     ),
 });
@@ -163,7 +163,8 @@ export function useHomepageFeed({
   const [pagedCursor, setPagedCursor] = useState<ScopedCursor | null>(null);
   const [pagedCandidateCursor, setPagedCandidateCursor] = useState<ScopedCursor | null>(null);
   const librariesQuery = useQuery(librariesQueryOptions());
-  const libraryId = resolveLibraryId(librariesQuery.data);
+  const libraryId = browseLibraryId(librariesQuery.data, 'scene');
+  const filmLibraryId = browseLibraryId(librariesQuery.data, 'film');
   const video = canonicalVideoFilter(vrFilter);
   // Core drops what the content category hides from every list below, so pages stay full.
   const category = contentCategoryParameter(contentCategory);
@@ -220,16 +221,18 @@ export function useHomepageFeed({
     refetchInterval: sortingRefetch(60_000),
     placeholderData: keepPreviousData,
   });
-  // Ask Core for the most recent films across the library, not just those in
-  // the first mixed page. Older servers do not publish video classifications.
+  // A film-only library can have results before a single scene is indexed.
   const filmsQuery = useQuery({
-    queryKey: queryKeys.homepageFilms(libraryId, video ?? 'all', category ?? 'all'),
+    queryKey: queryKeys.homepageFilms(filmLibraryId, video ?? 'all', category ?? 'all'),
     enabled: Boolean(
-      libraryId && !scenesQuery.isPlaceholderData && scenesQuery.data?.items[0]?.contentType
+      filmLibraryId &&
+      (filmLibraryId !== libraryId ||
+        (!scenesQuery.isPlaceholderData &&
+          (scenesQuery.data?.items[0]?.contentType || scenesQuery.data?.total === 0)))
     ),
     queryFn: ({ signal }) =>
       listCanonicalScenes(
-        libraryId,
+        filmLibraryId,
         null,
         undefined,
         signal,
@@ -249,7 +252,7 @@ export function useHomepageFeed({
   const recentFilms = useMemo(
     () =>
       mergeHomepageContentPool({
-        libraryId,
+        libraryId: filmLibraryId,
         catalog: (filmsQuery.data?.items ?? [])
           .filter((scene) => scene.contentType === 'film')
           .map(toRecommendationScene),
@@ -259,7 +262,7 @@ export function useHomepageFeed({
         watchedSceneVisibility,
         excludedEntities,
       }),
-    [libraryId, filmsQuery.data, history, watchedSceneVisibility, excludedEntities]
+    [filmLibraryId, filmsQuery.data, history, watchedSceneVisibility, excludedEntities]
   );
   const candidatesQuery = useQuery({
     queryKey: queryKeys.recommendationCandidates(
@@ -499,6 +502,7 @@ export function useHomepageFeed({
       }
       if (!cursor) return [];
       const page = await listCanonicalScenes(libraryId, cursor, undefined, undefined, {
+        contentType: 'scene',
         ...(video ? { video } : {}),
         ...(category ? { category } : {}),
       });
@@ -555,6 +559,7 @@ export function useHomepageFeed({
 
   return {
     libraryId,
+    filmLibraryId,
     candidateScope,
     performersData,
     newContentPool,

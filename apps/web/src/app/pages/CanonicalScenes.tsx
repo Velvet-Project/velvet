@@ -40,7 +40,7 @@ import { refreshOperationalJobs } from '../../platform/admin/jobsQueries';
 import { queryKeys } from '../../platform/query/keys';
 import { startJourney } from '../../platform/performance/journeys';
 import { useAppReadyWhen, useCompleteJourneyWhen } from '../../platform/performance/useJourney';
-import { librariesQueryOptions, resolveLibraryId } from '../../platform/velvet/librarySelection';
+import { librariesQueryOptions, browseLibraryId } from '../../platform/velvet/librarySelection';
 
 // Search params owned by the filter form; everything else in the URL is kept on submit.
 const FORM_SEARCH_KEYS = [
@@ -140,7 +140,11 @@ const CanonicalScenes: React.FC = () => {
   });
   const { route, query, organization, fingerprint, hasLegacyEntityFilter } = request;
   const librariesQuery = useQuery(librariesQueryOptions());
-  const libraryId = resolveLibraryId(librariesQuery.data, requestedSceneBrowseLibrary(search));
+  const libraryId = browseLibraryId(
+    librariesQuery.data,
+    search.contentType,
+    requestedSceneBrowseLibrary(search)
+  );
   // Names of entities picked in this view; the pickers search on the server.
   const [pickedNames, setPickedNames] = useState<Record<string, string>>({});
   const rememberName = useCallback(
@@ -217,7 +221,8 @@ const CanonicalScenes: React.FC = () => {
             queryClient,
             input.libraryId,
             input.ids,
-            input.nonce
+            input.nonce,
+            { isFilm: () => isFilm }
           )),
         };
       }
@@ -304,11 +309,10 @@ const CanonicalScenes: React.FC = () => {
 
   const navigateScenes = (next: ScenesSearch) => {
     startJourney('browse_page');
-    if (next.contentType === 'film') {
-      void navigate({ to: '/films', search: withoutKeys(next, ['contentType']) as never });
-    } else {
-      void navigate({ to: '/scenes', search: next as never });
-    }
+    void navigate({
+      to: isFilm ? '/films' : '/scenes',
+      search: withoutKeys(next, ['contentType']) as never,
+    });
   };
 
   const addEntityFilter = (key: EntityListKey, id: string) => {
@@ -481,7 +485,7 @@ const CanonicalScenes: React.FC = () => {
             <>
               <SaveSearchButton
                 page="scenes"
-                search={search}
+                search={{ ...search, contentType }}
                 settings={{ contentCategory, vrFilter, watchedSceneVisibility }}
                 entityNames={(['performers', 'studios', 'tags'] as const).flatMap((key) =>
                   route[key].flatMap((id) => {
@@ -746,7 +750,7 @@ const CanonicalScenes: React.FC = () => {
                     defaultValue={organization ?? ''}
                     className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
                   >
-                    <option value="">{t`All scenes`}</option>
+                    <option value="">{isFilm ? t`All films` : t`All scenes`}</option>
                     <option value="organized">{t`Matched`}</option>
                     <option value="unorganized">{t`Unmatched`}</option>
                   </select>
@@ -758,7 +762,7 @@ const CanonicalScenes: React.FC = () => {
                     defaultValue={fingerprint ?? ''}
                     className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
                   >
-                    <option value="">{t`All scenes`}</option>
+                    <option value="">{isFilm ? t`All films` : t`All scenes`}</option>
                     <option value="missing">{t`Not fingerprinted`}</option>
                   </select>
                 </label>
@@ -771,35 +775,6 @@ const CanonicalScenes: React.FC = () => {
             </div>
           </form>
         )}
-      </div>
-
-      <div role="group" aria-label={t`Content type`} className="mt-4 flex flex-wrap gap-1">
-        {[
-          ['', t`All`],
-          ['scene', t`Scenes`],
-          ['film', t`Films`],
-          ...(isAdmin
-            ? [
-                ['unclassified', t`Unclassified`],
-                ['conflict', t`Conflicts`],
-              ]
-            : []),
-        ].map(([value, label]) => (
-          <button
-            type="button"
-            key={value}
-            aria-pressed={(contentType ?? '') === value}
-            onClick={() =>
-              navigateScenes({
-                ...withoutKeys(search, ['contentType', ...PAGINATION_SEARCH_KEYS]),
-                ...(value ? { contentType: value } : {}),
-              })
-            }
-            className="min-h-[44px] rounded-lg px-3 text-sm font-medium text-pearl-400 hover:bg-noir-800 aria-pressed:bg-noir-700 aria-pressed:text-pearl-50 focus-visible:ring-2 focus-visible:ring-crimson-400"
-          >
-            {label}
-          </button>
-        ))}
       </div>
 
       {activeFilters.length > 0 && (
@@ -906,8 +881,12 @@ const CanonicalScenes: React.FC = () => {
           </div>
           <p className="text-xs text-pearl-400">
             {canFingerprint
-              ? t`Only selected, loaded scenes are submitted. Metadata refreshes after fingerprinting succeeds.`
-              : t`Only selected, loaded scenes are submitted.`}
+              ? isFilm
+                ? t`Only selected, loaded films are submitted. Metadata refreshes after fingerprinting succeeds.`
+                : t`Only selected, loaded scenes are submitted. Metadata refreshes after fingerprinting succeeds.`
+              : isFilm
+                ? t`Only selected, loaded films are submitted.`
+                : t`Only selected, loaded scenes are submitted.`}
           </p>
           {bulkMutation.isError && bulkMutation.variables?.scope === selectionScope && (
             <p
@@ -938,12 +917,21 @@ const CanonicalScenes: React.FC = () => {
                 <p role="alert" className="text-sm text-amber-300">
                   {bulkResult.action === 'metadata'
                     ? bulkResult.providerCount === 0
-                      ? t`No scene metadata providers are enabled.`
-                      : t`Some metadata providers could not be queued. Retry the selected scenes.`
-                    : plural(bulkResult.failed.length, {
-                        one: '# request could not be queued. Retry the selected scenes.',
-                        other: '# requests could not be queued. Retry the selected scenes.',
-                      })}
+                      ? isFilm
+                        ? t`No film metadata providers are enabled.`
+                        : t`No scene metadata providers are enabled.`
+                      : isFilm
+                        ? t`Some metadata providers could not be queued. Retry the selected films.`
+                        : t`Some metadata providers could not be queued. Retry the selected scenes.`
+                    : isFilm
+                      ? plural(bulkResult.failed.length, {
+                          one: '# request could not be queued. Retry the selected films.',
+                          other: '# requests could not be queued. Retry the selected films.',
+                        })
+                      : plural(bulkResult.failed.length, {
+                          one: '# request could not be queued. Retry the selected scenes.',
+                          other: '# requests could not be queued. Retry the selected scenes.',
+                        })}
                 </p>
               )}
               <button

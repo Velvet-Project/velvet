@@ -158,10 +158,14 @@ their logs. Run every `docker compose` command from `deploy/compose`.
 
 ### Organize scenes and films
 
-Keep movies and scenes in the same library if the same people should have access. For example,
-choose **Films** for `/media/movies/hd`, **Scenes** for `/media/scenes/hd`, and **Scenes** with VR
-detection for `/media/vr/scenes`. The location name is a display label. VR detection is independent
-of the type. **Mixed** and **Galleries** leave videos without a default type.
+To manage films separately, create a **Films** library before adding movie folders. In that
+library, choose **Films** for `/media/movies/hd`. In **Main Library**, choose **Scenes** for
+`/media/scenes/hd` and **Scenes** with VR detection for `/media/vr/scenes`. VR detection is
+independent of type. **Mixed** and **Galleries** leave videos without a default type.
+
+The **Scenes** and **Films** pages show only titles of their respective type, even on a server
+with one library. Changing the display name of a location does not reclassify its titles.
+Review unclassified titles in **Administration → Review inbox**.
 
 After an upgrade, existing locations start as **Mixed**. Open **Review location types** under
 **Administration → Library** to check the folder suggestions and counts. Change any suggestion
@@ -182,8 +186,8 @@ you apply it and leaves your Stash installation and media files alone.
 
 **Metadata providers.** Under **Administration → Metadata providers**, add StashDB, ThePornDB,
 FansDB or TMDB with your own API key from that service. The provider plugins must be installed
-(step 7). **Films** works without TMDB. To look up film metadata with TMDB, configure its plugin
-and confirm its terms. Review outbound discovery permissions before starting a scan.
+(step 7). **Films** works without TMDB. TMDB lookups require a title classified as a film. Configure
+the plugin in the Films library and confirm its terms. Review outbound discovery permissions before starting a scan.
 
 **Hardware acceleration (optional).** The standard install uses the CPU only. For an Intel or AMD
 GPU, add `compose.gpu.yaml` to `COMPOSE_FILE` and set `VELVET_RENDER_DEVICE` and

@@ -250,7 +250,12 @@ export function homepagePerformerRail<T extends Scene>(
   const deduped = new Map<string, T>();
   for (const scene of pool) {
     const hasPerformer = scene.performers?.some((p) => p.id === featuredPerformer.id);
-    if (!hasPerformer || deduped.has(scene.id)) continue;
+    if (
+      (scene.contentType && scene.contentType !== 'scene') ||
+      !hasPerformer ||
+      deduped.has(scene.id)
+    )
+      continue;
     deduped.set(scene.id, scene);
   }
   return Array.from(deduped.values()).slice(0, homepagePerformerRailSize(thumbnailSize));
@@ -406,11 +411,12 @@ export function homepageFeedItems({
   now: number;
   discoverySeed: string;
 }): FeedItem[] {
+  const isScene = (item: Scene) => !item.contentType || item.contentType === 'scene';
   const next = applyRecommendationFeedback(
     buildHomepageFeed(
-      recentPool,
-      recommendations,
-      pool,
+      recentPool.filter(isScene),
+      recommendations.filter(isScene),
+      pool.filter(isScene),
       personalHistory.filter(isViewingHistoryEntry),
       pool.length + HOMEPAGE_FEED_HEADROOM,
       homepageSectionSize(thumbnailSize),

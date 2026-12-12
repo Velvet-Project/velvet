@@ -350,6 +350,7 @@ describe('canonical scene workflow', () => {
           query: 'beach',
           filters: {
             contentCategory: 'all',
+            contentType: 'scene',
             dir: 'ASC',
             sort: 'duration',
             tags: tagId,

@@ -15,7 +15,9 @@ function RelatedSceneRecommendations({
   libraryId,
   sceneId,
   imagesAllowed,
+  isFilm = false,
 }: {
+  isFilm?: boolean;
   libraryId: string;
   sceneId: string;
   imagesAllowed: boolean;
@@ -29,18 +31,18 @@ function RelatedSceneRecommendations({
   });
   const items = applyRecommendationFeedback(
     filterScenesByExcludedEntities(
-      (query.data?.items ?? []).map((item) => ({
-        ...item.scene,
-        studio: item.scene.studios[0],
-        recommendationItem: item,
-      })),
+      (query.data?.items ?? [])
+        .filter(({ scene }) => (scene.contentType ?? 'scene') === (isFilm ? 'film' : 'scene'))
+        .map((item) => ({
+          ...item.scene,
+          studio: item.scene.studios[0],
+          recommendationItem: item,
+        })),
       excludedEntities
     ),
     feedback.items
   );
-  const heading = items.some((item) => item.contentType === 'film')
-    ? t`Related films and scenes`
-    : t`Related scenes`;
+  const heading = isFilm ? t`Related films` : t`Related scenes`;
   return (
     <section aria-label={heading} className="pt-2">
       <h2 className="text-xl font-semibold text-pearl-50 sm:text-2xl">{heading}</h2>

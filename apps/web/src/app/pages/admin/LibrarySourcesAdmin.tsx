@@ -570,6 +570,7 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
                                 <LocationOrganization
                                   key={source.id}
                                   libraryId={activeLibrary.id}
+                                  contentType={editType}
                                   value={editOrganization ?? source.organization}
                                   onChange={setEditOrganization}
                                 />
@@ -914,6 +915,7 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
                   <LocationOrganization
                     key={activeLibrary.id}
                     libraryId={activeLibrary.id}
+                    contentType={contentType}
                     value={sourceForm.organization}
                     onChange={(organization) =>
                       setSourceForm((current) => ({ ...current, organization }))

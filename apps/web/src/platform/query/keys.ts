@@ -175,6 +175,8 @@ export const queryKeys = {
     ['admin', 'libraries', libraryId, 'source-tag-choices', term] as const,
   sourceConflicts: (libraryId: string) =>
     ['admin', 'libraries', libraryId, 'source-conflicts'] as const,
+  sourceTypeTitles: (libraryId: string, contentType: 'conflict' | 'unclassified') =>
+    [...queryKeys.sourceConflicts(libraryId), contentType] as const,
   conflictLocations: (sceneId: string) => ['admin', 'source-conflict-locations', sceneId] as const,
   sourceTypeReview: (libraryId: string) =>
     ['admin', 'libraries', libraryId, 'sources', 'classification'] as const,

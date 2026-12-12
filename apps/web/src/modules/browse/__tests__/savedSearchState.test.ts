@@ -14,6 +14,18 @@ const sceneSettings = {
 } as const;
 
 describe('saved search state', () => {
+  it('reopens a saved film search on Films and keeps its query and filters', () => {
+    const saved = captureSavedSearch(
+      'scenes',
+      { q: 'Archive', contentType: 'film', sort: 'title' },
+      sceneSettings
+    );
+    expect(restoreSavedSearch(saved)).toMatchObject({
+      to: '/films',
+      search: { q: 'Archive', sort: 'title' },
+    });
+    expect(defaultSavedSearchName(saved, [])).toContain('Films');
+  });
   it('saves exactly what the scenes URL encodes, without paging, plus the settings the page reads', () => {
     const captured = captureSavedSearch(
       'scenes',
