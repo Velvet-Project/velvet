@@ -594,7 +594,9 @@ func TestAFileHeldTooLongIsSkippedForThisWalk(t *testing.T) {
 	prober.rate = "30/1"
 	service := newPipelineService(t, fixture.database, parkedAssetRunner{})
 	service.SetNominalFrameRateProber(prober)
-	service.nominalFrameRateWaitScale = 0.01
+	// The first probe stays blocked for the entire test. Exercise all 30
+	// retries without spending the assertion window sleeping between reads.
+	service.nominalFrameRateWaitScale = 0.0001
 	passCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	service.startNominalFrameRateOpen(passCtx)

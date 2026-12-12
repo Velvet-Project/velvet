@@ -480,10 +480,16 @@ jobs:
           trap 'docker rm --force velvet-server-smoke velvet-smoke-postgres >/dev/null 2>&1; docker network rm velvet-smoke >/dev/null 2>&1' EXIT
           until docker exec velvet-smoke-postgres pg_isready --quiet --host 127.0.0.1 --username velvet; do sleep 1; done
           # The image's default DSN names the "postgres" host.
-          docker run --detach --name velvet-server-smoke --network velvet-smoke velvet-server:test
+          docker run --detach --name velvet-server-smoke --network velvet-smoke \
+            --env VELVET_ADMIN_USERNAME=smoke --env VELVET_ADMIN_PASSWORD="$(cat /proc/sys/kernel/random/uuid)" \
+            velvet-server:test
           for attempt in $(seq 1 30); do
             status=$(docker inspect --format='{{.State.Health.Status}}' velvet-server-smoke)
             if [ "$status" = "healthy" ]; then break; fi
+            if [ "$(docker inspect --format='{{.State.Running}}' velvet-server-smoke)" != true ]; then
+              docker logs --tail 30 velvet-server-smoke
+              exit 1
+            fi
             sleep 1
           done
           test "$(docker inspect --format='{{.State.Health.Status}}' velvet-server-smoke)" = "healthy"

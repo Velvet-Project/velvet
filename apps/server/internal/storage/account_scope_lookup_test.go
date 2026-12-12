@@ -2,7 +2,9 @@ package storage_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"reflect"
 	"testing"
 
 	"github.com/Velvet-Project/velvet-server/internal/storage"
@@ -147,6 +149,13 @@ func TestCanonicalSceneIDsFollowSceneIdentityMerges(t *testing.T) {
 	graph, err := database.GetCanonicalSceneGraph(ctx, mergedLater.ID)
 	if err != nil || graph.Scene.ID != survivor.ID {
 		t.Fatalf("the merged scene must open as the survivor: %v %v", graph.Scene.ID, err)
+	}
+	playback, err := database.GetPlaybackSceneGraph(ctx, mergedLater.ID)
+	if err != nil || playback.Scene.ID != survivor.ID || playback.Scene.LibraryID != graph.Scene.LibraryID || !reflect.DeepEqual(playback.Editions, graph.Editions) {
+		t.Fatalf("playback must get the survivor's library and complete rendition hierarchy: %v %v", playback.Scene.ID, err)
+	}
+	if _, err := database.GetPlaybackSceneGraph(ctx, "missing-scene"); !errors.Is(err, storage.ErrSceneNotFound) {
+		t.Fatalf("missing playback scene: %v", err)
 	}
 	if empty, err := database.CanonicalSceneIDs(ctx, nil); err != nil || len(empty) != 0 {
 		t.Fatalf("an empty request reads nothing: %v %v", empty, err)
