@@ -274,7 +274,7 @@ const Search: React.FC = () => {
         ))}
         <Link
           to="/films"
-          search={{ q: query, library: libraryId }}
+          search={{ q: query }}
           className="inline-flex min-h-[40px] items-center rounded-md px-3 text-sm text-pearl-400 hover:bg-noir-800"
         >{t`Search films`}</Link>
       </nav>

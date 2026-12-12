@@ -29,7 +29,7 @@ function StudioSummary({ libraryId, scene }: { libraryId: string; scene: Canonic
   return 'No studio identified';
 }
 
-type InboxFilter = ReviewFilter | 'conflict';
+type InboxFilter = ReviewFilter | 'conflict' | 'unclassified';
 
 function Inbox({ libraryId }: { libraryId: string }) {
   const queryClient = useQueryClient();
@@ -41,9 +41,10 @@ function Inbox({ libraryId }: { libraryId: string }) {
   const [outcomes, setOutcomes] = useState<Array<{ id: string; title: string; message: string }>>(
     []
   );
+  const typeReview = filter === 'conflict' || filter === 'unclassified';
   const scenes = useInfiniteQuery({
-    ...reviewInboxQuery(libraryId, filter === 'conflict' ? 'unmatched' : filter),
-    enabled: filter !== 'conflict',
+    ...reviewInboxQuery(libraryId, typeReview ? 'unmatched' : filter),
+    enabled: !typeReview,
   });
   const items = scenes.data?.pages.flatMap((page) => page.items) ?? [];
   const refresh = useMutation({
@@ -60,6 +61,7 @@ function Inbox({ libraryId }: { libraryId: string }) {
         crypto.randomUUID(),
         {
           signal: controller.signal,
+          isFilm: (id) => targets.some((item) => item.id === id && item.contentType === 'film'),
           onProgress: ({ entityId, queued, providerCount }) => {
             results.push({
               id: entityId,
@@ -93,15 +95,16 @@ function Inbox({ libraryId }: { libraryId: string }) {
         <option value="ambiguous">Ambiguous matches</option>
         <option value="linking">Studio and performer reviews</option>
         <option value="missing_artwork">Missing artwork</option>
+        <option value="unclassified">Unclassified titles</option>
         <option value="conflict">Conflicting title types</option>
       </select>
     </label>
   );
-  if (filter === 'conflict') {
+  if (typeReview) {
     return (
       <div className="mt-4">
         <div className="flex">{filterControl}</div>
-        <LocationConflictReview libraryId={libraryId} />
+        <LocationConflictReview key={filter} libraryId={libraryId} filter={filter} />
       </div>
     );
   }
@@ -211,6 +214,7 @@ function Inbox({ libraryId }: { libraryId: string }) {
                       entityId={item.id}
                       entityName={item.title}
                       entityKind="scene"
+                      isFilm={item.contentType === 'film'}
                       studioNames={item.studios.map((studio) => studio.name)}
                     />
                   </div>

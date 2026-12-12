@@ -21,6 +21,18 @@ export const resolveLibraryId = (
   ...preferred: Array<string | undefined>
 ): string => preferred.find((id) => Boolean(id)) || libraries?.[0]?.id || '';
 
+// Existing servers store the location type separately from library names. Explicit
+// selections still work for custom libraries, including a single mixed library.
+export function browseLibraryId(
+  libraries: readonly Pick<VelvetLibrary, 'id' | 'name'>[] | undefined,
+  type: unknown,
+  preferred?: string
+): string {
+  const name = type === 'film' ? 'films' : 'main library';
+  const defaultId = libraries?.find((item) => item.name?.trim().toLowerCase() === name)?.id;
+  return resolveLibraryId(libraries, preferred, defaultId);
+}
+
 export interface LibrarySelection {
   libraries: VelvetLibrary[];
   /** Empty until a library is known. */

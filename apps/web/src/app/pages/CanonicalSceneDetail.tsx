@@ -300,11 +300,16 @@ const withoutLinkSources = (
   ) as Record<RelationshipKind, CatalogEntity[]>;
 
 interface RelationshipLinkProps {
+  filmLibraryId?: string;
   entity: CatalogEntity;
   imagesAllowed: boolean;
 }
 
-const RelationshipLink: React.FC<RelationshipLinkProps> = ({ entity, imagesAllowed }) => {
+const RelationshipLink: React.FC<RelationshipLinkProps> = ({
+  entity,
+  imagesAllowed,
+  filmLibraryId,
+}) => {
   const content = (
     <>
       {entity.kind === 'studio' ? (
@@ -363,7 +368,11 @@ const RelationshipLink: React.FC<RelationshipLinkProps> = ({ entity, imagesAllow
   }
   if (entity.kind === 'tag') {
     return (
-      <Link to="/scenes" search={{ tags: entity.id }} className={className}>
+      <Link
+        to={filmLibraryId ? '/films' : '/scenes'}
+        search={{ tags: entity.id, library: filmLibraryId }}
+        className={className}
+      >
         {content}
       </Link>
     );
@@ -556,6 +565,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
         for (const queryKey of [
           queryKeys.canonicalScenesRoot(),
           queryKeys.homepageScenesRoot(),
+          queryKeys.sourceConflicts(updated.library.id),
           queryKeys.recommendationCandidatesRoot(),
           queryKeys.historySceneSummariesRoot(),
         ]) {
@@ -1080,6 +1090,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
             entityId: scene.id,
             entityName: scene.title,
             entityKind: 'scene',
+            isFilm: scene.contentType === 'film',
             externalAliases: scene.externalAliases,
             studioNames: relationships.studio.map((studio) => studio.name),
             imagesAllowed: clientPolicy.imagesAllowed,
@@ -1447,6 +1458,9 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                                 <li key={entity.id}>
                                   <RelationshipLink
                                     entity={entity}
+                                    filmLibraryId={
+                                      scene.contentType === 'film' ? scene.library.id : undefined
+                                    }
                                     imagesAllowed={clientPolicy.imagesAllowed}
                                   />
                                 </li>
@@ -1497,6 +1511,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
 
         {!editing && sceneQuery.data && (
           <RelatedSceneRecommendations
+            isFilm={sceneQuery.data.contentType === 'film'}
             libraryId={sceneQuery.data.library.id}
             sceneId={sceneId}
             imagesAllowed={clientPolicy.imagesAllowed}

@@ -227,15 +227,23 @@ interface MetadataTarget {
   libraryId: string;
   entityId: string;
   entityKind: 'scene' | 'performer' | 'studio';
+  isFilm?: boolean;
 }
+
+export const isFilmOnlyProvider = (provider: MetadataProvider) =>
+  provider.key === 'tmdb' ||
+  provider.adapter === 'tmdb' ||
+  provider.pluginId === 'app.velvetproject.metadata.tmdb';
 
 /** Only providers capable of this entity kind participate in interactive and bulk work. */
 export const metadataProvidersForEntity = (
   providers: MetadataProvider[],
-  entityKind: MetadataTarget['entityKind']
+  entityKind: MetadataTarget['entityKind'],
+  isFilm = false
 ): MetadataProvider[] =>
   providers.filter((provider) => {
     if (!provider.enabled || !provider.outboundEnabled) return false;
+    if (isFilmOnlyProvider(provider)) return entityKind === 'scene' && isFilm;
     const performerWebsite =
       provider.key === 'babepedia' ||
       provider.key === 'boobpedia' ||
@@ -356,7 +364,12 @@ const metadataDeadline = (controller: AbortController): ReturnType<typeof setTim
  * One entity editor owns the interactive lifecycle. Aborting stops browser work, never Core's
  * durable job. A newer intent supersedes earlier work for that provider (or the whole refresh).
  */
-export const useMetadataWorkflow = ({ libraryId, entityId, entityKind }: MetadataTarget) => {
+export const useMetadataWorkflow = ({
+  libraryId,
+  entityId,
+  entityKind,
+  isFilm,
+}: MetadataTarget) => {
   const client = useQueryClient();
   const workflow = useMemo(() => {
     const target = { libraryId, entityId, entityKind };
@@ -520,7 +533,8 @@ export const useMetadataWorkflow = ({ libraryId, entityId, entityKind }: Metadat
           const providers = metadataProvidersForEntity(
             client.getQueryData<MetadataProvider[]>(queryKeys.metadataProviders(libraryId)) ??
               (await listMetadataProviders(libraryId, signal)),
-            entityKind
+            entityKind,
+            isFilm
           );
           try {
             const results = await Promise.allSettled(
@@ -583,7 +597,7 @@ export const useMetadataWorkflow = ({ libraryId, entityId, entityKind }: Metadat
           }
         }),
     };
-  }, [client, libraryId, entityId, entityKind]);
+  }, [client, libraryId, entityId, entityKind, isFilm]);
   const { cancel, ...commands } = workflow;
   useEffect(() => cancel, [cancel]);
   return commands;
@@ -637,6 +651,7 @@ export const queueSceneMetadataRefresh = async (
   nonce: string,
   options: {
     signal?: AbortSignal;
+    isFilm?: (entityId: string) => boolean;
     onProgress?: (item: { entityId: string; queued: number; providerCount: number }) => void;
   } = {}
 ): Promise<{
@@ -655,12 +670,12 @@ export const queueSceneMetadataRefresh = async (
   const failed: string[] = [];
   let requestCount = 0;
   try {
-    const providers = metadataProvidersForEntity(
-      await listMetadataProviders(libraryId, signal),
-      'scene'
-    );
+    const available = await listMetadataProviders(libraryId, signal);
     signal.throwIfAborted();
+    let providerCount = 0;
     for (const entityId of new Set(sceneIds)) {
+      const providers = metadataProvidersForEntity(available, 'scene', options.isFilm?.(entityId));
+      providerCount = Math.max(providerCount, providers.length);
       let queued = 0;
       for (const provider of providers) {
         signal.throwIfAborted();
@@ -689,7 +704,7 @@ export const queueSceneMetadataRefresh = async (
       if (providers.length)
         options.onProgress?.({ entityId, queued, providerCount: providers.length });
     }
-    return { accepted, failed, requestCount, providerCount: providers.length };
+    return { accepted, failed, requestCount, providerCount };
   } finally {
     globalThis.clearTimeout(timeout);
     options.signal?.removeEventListener('abort', abort);

@@ -41,10 +41,16 @@ function Copies({ sceneId, sources }: { sceneId: string; sources: LibrarySource[
   );
 }
 
-export default function LocationConflictReview({ libraryId }: { libraryId: string }) {
+export default function LocationConflictReview({
+  libraryId,
+  filter,
+}: {
+  libraryId: string;
+  filter: 'conflict' | 'unclassified';
+}) {
   const locations = useQuery(librarySourcesQuery(libraryId));
   const [expanded, setExpanded] = useState<string>();
-  const conflicts = useInfiniteQuery(sourceConflictsQuery(libraryId));
+  const conflicts = useInfiniteQuery(sourceConflictsQuery(libraryId, filter));
   const resolve = useAdminMutation(resolveSourceConflictMutation, {
     onSuccess: () => setExpanded(undefined),
   });
@@ -67,20 +73,38 @@ export default function LocationConflictReview({ libraryId }: { libraryId: strin
           >{t`Refresh review`}</button>
         </div>
       ) : count === 0 ? (
-        <p role="status">{t`No titles have conflicting types.`}</p>
+        <p role="status">
+          {filter === 'conflict'
+            ? t`No titles have conflicting types.`
+            : t`No unclassified titles.`}
+        </p>
       ) : (
         <>
-          <p>
-            {plural(count, {
-              one: '# title has copies with different types.',
-              other: '# titles have copies with different types.',
-            })}{' '}
-            {t`Choose a title to inspect its copies. Your choice overrides the folders for this title only.`}
-          </p>
+          {filter === 'conflict' ? (
+            <p>
+              {plural(count, {
+                one: '# title has copies with different types.',
+                other: '# titles have copies with different types.',
+              })}{' '}
+              {t`Choose a title to inspect its copies. Your choice overrides the folders for this title only.`}
+            </p>
+          ) : (
+            <p>{t`Open a title to choose Scene or Film in its editor.`}</p>
+          )}
           {conflicts.data.pages
             .flatMap((page) => page.items)
             .map((scene) => {
               const title = scene.title;
+              if (filter === 'unclassified')
+                return (
+                  <a
+                    key={scene.id}
+                    className="block min-h-[44px] py-3 underline"
+                    href={`/scene/${scene.id}/edit?library=${libraryId}`}
+                  >
+                    {title}
+                  </a>
+                );
               return (
                 <div key={scene.id} className="border-t border-noir-700 py-1">
                   <button
@@ -120,7 +144,7 @@ export default function LocationConflictReview({ libraryId }: { libraryId: strin
               disabled={conflicts.isFetchingNextPage}
               type="button"
               onClick={() => void conflicts.fetchNextPage()}
-            >{t`Load more conflicts`}</button>
+            >{t`Load more`}</button>
           )}
         </>
       )}

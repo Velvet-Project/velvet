@@ -32,6 +32,7 @@ import {
   clearMetadataProviderHoldMutation,
   metadataProviderCredentialQuery,
   metadataProvidersQuery,
+  isFilmOnlyProvider,
   searchExistingScenesMutation,
   setupMetadataProviderMutation,
   testMetadataProviderSetupMutation,
@@ -313,9 +314,10 @@ const activeProviderHold = (
 };
 
 const formatHoldEnd = (value: string): string =>
-  new Intl.DateTimeFormat(getFormattingLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(value)
-  );
+  new Intl.DateTimeFormat(getFormattingLocale(), {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(value));
 
 const ProviderHoldStatus: React.FC<{
   providers: MetadataProvider[];
@@ -373,11 +375,14 @@ const ProviderSearchExistingScenes: React.FC<{
     (provider) => provider.sceneDiscovery && provider.enabled && provider.outboundEnabled
   );
   if (!eligible.length) return null;
+  const films = eligible.every(isFilmOnlyProvider);
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
       <button
         type="button"
-        aria-label={t`Search existing scenes with ${name}`}
+        aria-label={
+          films ? t`Search existing films with ${name}` : t`Search existing scenes with ${name}`
+        }
         disabled={search.isPending || disabled}
         onClick={() =>
           search.mutate(
@@ -386,11 +391,19 @@ const ProviderSearchExistingScenes: React.FC<{
         }
         className="min-h-[44px] rounded-md border border-noir-600 px-3 text-xs text-pearl-200 hover:bg-noir-800 disabled:opacity-50"
       >
-        {search.isPending ? t`Queuing search…` : t`Search existing scenes`}
+        {search.isPending
+          ? t`Queuing search…`
+          : films
+            ? t`Search existing films`
+            : t`Search existing scenes`}
       </button>
       {search.isSuccess ? (
         <p role="status" className="text-xs text-pearl-400">
-          {search.data ? t`Search queued` : t`No scenes to search yet`}
+          {search.data
+            ? t`Search queued`
+            : films
+              ? t`No films to search yet`
+              : t`No scenes to search yet`}
         </p>
       ) : null}
       {search.error ? (
@@ -407,10 +420,11 @@ const ProviderSearchExistingScenes: React.FC<{
  * library's existing scenes now, or leave them to future scans. Canceling saves nothing.
  */
 const SearchExistingScenesDialog: React.FC<{
+  films: boolean;
   providerName: string;
   onAnswer: (searchExisting: boolean) => void;
   onCancel: () => void;
-}> = ({ providerName, onAnswer, onCancel }) => {
+}> = ({ films, providerName, onAnswer, onCancel }) => {
   const { containerRef } = useFocusTrap(true, onCancel);
   useModalBackdrop();
   return createPortal(
@@ -424,24 +438,31 @@ const SearchExistingScenesDialog: React.FC<{
         className="w-full max-w-md rounded-lg bg-noir-850 p-4 shadow-[0_20px_70px_rgba(0,0,0,0.55)] sm:p-5"
       >
         <h2 id="search-existing-scenes-heading" className="text-lg font-semibold text-pearl-50">
-          <Trans>Search existing scenes?</Trans>
+          {films ? t`Search existing films?` : t`Search existing scenes?`}
         </h2>
         <div
           id="search-existing-scenes-description"
           className="mt-2 grid gap-2 text-sm text-pearl-300"
         >
-          <p>
-            <Trans>
-              {providerName} can search your existing scenes for matches now, or leave it to future
-              scans.
-            </Trans>
-          </p>
-          <p className="text-xs text-pearl-500">
-            <Trans>
-              New scenes are searched as they are scanned either way. Searching now sends a request
-              for each unmatched scene in every library. You can start it later from the provider.
-            </Trans>
-          </p>
+          {films ? (
+            <p>{t`${providerName} searches films only. Search unmatched films now or wait for future scans.`}</p>
+          ) : (
+            <>
+              <p>
+                <Trans>
+                  {providerName} can search your existing scenes for matches now, or leave it to
+                  future scans.
+                </Trans>
+              </p>
+              <p className="text-xs text-pearl-500">
+                <Trans>
+                  New scenes are searched as they are scanned either way. Searching now sends a
+                  request for each unmatched scene in every library. You can start it later from the
+                  provider.
+                </Trans>
+              </p>
+            </>
+          )}
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <button
@@ -456,7 +477,7 @@ const SearchExistingScenesDialog: React.FC<{
             onClick={() => onAnswer(true)}
             className="min-h-[44px] rounded-md bg-crimson-700 px-4 text-sm font-medium text-white hover:bg-crimson-600"
           >
-            <Trans>Search existing scenes now</Trans>
+            {films ? t`Search existing films now` : t`Search existing scenes now`}
           </button>
           <button
             type="button"
@@ -964,6 +985,7 @@ const EditProviderDialog: React.FC<EditProviderDialogProps> = ({
       {editor}
       {isAskingSearchExisting ? (
         <SearchExistingScenesDialog
+          films={isFilmOnlyProvider(provider)}
           providerName={provider.name}
           onAnswer={(searchExisting) => {
             setIsAskingSearchExisting(false);
@@ -1382,6 +1404,7 @@ const MetadataProvidersAdmin: React.FC = () => {
       ) : null}
       {isAskingSearchExisting ? (
         <SearchExistingScenesDialog
+          films={setupProvider === 'tmdb'}
           providerName={PROVIDER_NAMES[setupProvider]}
           onAnswer={(searchExisting) => {
             setIsAskingSearchExisting(false);

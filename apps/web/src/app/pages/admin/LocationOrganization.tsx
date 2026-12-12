@@ -3,8 +3,12 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { t } from '@lingui/core/macro';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { catalogEntityQuery } from '../../../platform/admin/catalogEntitiesQueries';
-import { metadataProvidersQuery } from '../../../platform/admin/metadataQueries';
+import {
+  metadataProvidersQuery,
+  isFilmOnlyProvider,
+} from '../../../platform/admin/metadataQueries';
 import type {
+  LibrarySourceContentType,
   SourceOrganization,
   SourceFolderRule,
 } from '../../../platform/admin/librarySourcesApi';
@@ -18,16 +22,22 @@ const action =
 
 type Props = {
   libraryId: string;
+  contentType: LibrarySourceContentType;
   value?: SourceOrganization;
   onChange: (value: SourceOrganization) => void;
 };
 
-function ScannerDefaults({ libraryId, value = {}, onChange }: Props) {
+function ScannerDefaults({ libraryId, contentType, value = {}, onChange }: Props) {
   const [term, setTerm] = useState('');
   const search = useDebouncedValue(term.trim(), 250);
   const choices = useQuery(sourceTagChoicesQuery(libraryId, search));
   const providers = useQuery(metadataProvidersQuery(libraryId));
-  const providerOptions = providers.data?.filter((provider) => provider.sceneDiscovery) ?? [];
+  const supportsFilms =
+    contentType === 'film' || value.folderRules?.some((rule) => rule.contentType === 'film');
+  const providerOptions =
+    providers.data?.filter(
+      (provider) => provider.sceneDiscovery && (supportsFilms || !isFilmOnlyProvider(provider))
+    ) ?? [];
   const ids = value.defaultTagIds ?? [];
   const picked = useQueries({ queries: ids.map((id) => catalogEntityQuery(libraryId, id)) });
   const setTags = (defaultTagIds: string[]) => onChange({ ...value, defaultTagIds });

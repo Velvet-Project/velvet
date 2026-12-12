@@ -38,11 +38,15 @@ export interface ScenesRouteSearchInput extends Record<string, unknown> {
 
 export const validateScenesRouteSearch = (
   search: Record<string, unknown>
-): ScenesRouteSearchInput => search;
+): ScenesRouteSearchInput => {
+  // TanStack merges validated search over the URL. Override a stale filter
+  // explicitly, but keep plain Scenes links free of redundant parameters.
+  return 'contentType' in search ? { ...search, contentType: 'scene' } : search;
+};
 
 export const validateFilmsRouteSearch = (
   search: Record<string, unknown>
-): ScenesRouteSearchInput => ({ ...validateScenesRouteSearch(search), contentType: 'film' });
+): ScenesRouteSearchInput => ({ ...search, contentType: 'film' });
 
 const splitSearchList = (value: unknown): string[] => {
   if (Array.isArray(value)) {

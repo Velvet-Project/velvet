@@ -64,6 +64,7 @@ vi.mock('../../../modules/homepage/hooks/useHomepageFeed', () => ({
   useHomepageFeed: () => ({
     performersData: undefined,
     newContentPool: [],
+    recentContentPool: [],
     continueWatchingScenes: [],
     isLoading: false,
     sessionMode: 'local',

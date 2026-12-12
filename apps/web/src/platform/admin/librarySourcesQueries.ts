@@ -157,12 +157,12 @@ export const sourceTagChoicesQuery = (libraryId: string, term: string) =>
     enabled: Boolean(term),
   });
 
-export const sourceConflictsQuery = (libraryId: string) =>
+export const sourceConflictsQuery = (libraryId: string, contentType: 'conflict' | 'unclassified') =>
   infiniteQueryOptions({
-    queryKey: queryKeys.sourceConflicts(libraryId),
+    queryKey: queryKeys.sourceTypeTitles(libraryId, contentType),
     queryFn: ({ signal, pageParam }) =>
       listCanonicalScenes(libraryId, pageParam, undefined, signal, {
-        contentType: 'conflict',
+        contentType,
         limit: 12,
       }),
     initialPageParam: null as string | null,

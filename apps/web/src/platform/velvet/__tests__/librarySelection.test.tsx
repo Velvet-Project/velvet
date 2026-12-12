@@ -10,6 +10,7 @@ vi.mock('../canonicalScenesSdk', () => ({
 
 import { queryClient } from '../../query/client';
 import {
+  browseLibraryId,
   getDefaultLibraryId,
   refreshLibraries,
   resolveLibraryId,
@@ -25,6 +26,14 @@ describe('library selection', () => {
   afterEach(() => {
     queryClient.clear();
     listVelvetLibraries.mockReset();
+  });
+
+  it('defaults each browse route to its own library while preserving explicit and single-library choices', () => {
+    const libraries = [library('archive'), library('Films'), library('Main Library')];
+    expect(browseLibraryId(libraries, 'film')).toBe('Films');
+    expect(browseLibraryId(libraries, 'scene')).toBe('Main Library');
+    expect(browseLibraryId(libraries, 'film', 'archive')).toBe('archive');
+    expect(browseLibraryId([library('only')], 'film')).toBe('only');
   });
 
   it('prefers the first explicit choice, then the first library', () => {
