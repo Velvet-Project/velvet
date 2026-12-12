@@ -5,6 +5,13 @@ SELECT count(*) FILTER (WHERE NOT indisvalid OR NOT indisready) AS invalid_index
 FROM pg_index;
 SELECT count(*) AS unvalidated_constraints FROM pg_constraint WHERE NOT convalidated;
 
+-- Scheduled targets across enabled sources. Holds and matching policy can defer work.
+SELECT t.purpose, count(*) AS scheduled,
+       count(*) FILTER (WHERE t.next_refresh_at::timestamptz <= now()) AS due
+FROM metadata_provider_refresh_targets t JOIN metadata_providers p ON p.id=t.provider_id
+WHERE p.enabled AND p.outbound_enabled
+GROUP BY t.purpose ORDER BY t.purpose;
+
 -- Raw rendition inventory only. This is not the number of playable Clips.
 SELECT count(*) AS measured,
        count(*) FILTER (WHERE height > width) AS portrait,

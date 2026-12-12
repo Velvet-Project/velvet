@@ -862,6 +862,16 @@ func (database *Database) performerIdentityCandidatesTx(ctx context.Context, tx 
 	for _, key := range keys {
 		args = append(args, key)
 	}
+	// A credited stage name may share no name keys with the linked TMDB person.
+	// Use the existing library-scoped alias index; never scan profile URLs.
+	linkQuery := ""
+	if profile.stashTMDBID != "" && profile.holdsStashDBID() && len(profile.namespaces[tmdbPersonNamespace]) == 0 {
+		linkQuery = ` UNION SELECT entity.id FROM catalog_entity_aliases alias
+			JOIN catalog_entities entity ON entity.id = alias.entity_id
+			WHERE alias.library_id = ? AND alias.namespace = ? AND alias.external_id = ?
+			AND entity.kind = ? AND entity.id <> ?`
+		args = append(args, profile.entity.LibraryID, tmdbPersonNamespace, profile.stashTMDBID, CatalogEntityPerformer, profile.entity.ID)
+	}
 	args = append(args, after, performerIdentityCandidateLimit)
 	rows, err := tx.QueryContext(ctx, database.bind(`SELECT id FROM (
 		SELECT entity.id FROM catalog_entities entity
@@ -874,7 +884,7 @@ func (database *Database) performerIdentityCandidatesTx(ctx context.Context, tx 
 		JOIN relational_metadata_claims claim ON claim.id = keyed.claim_id
 		JOIN catalog_entities entity ON entity.id = claim.entity_id
 		WHERE entity.library_id = ? AND entity.kind = ? AND entity.id <> ? AND keyed.match_key IN (`+placeholders+`)
-	) candidates WHERE id > ? COLLATE "C" ORDER BY id COLLATE "C" LIMIT ?`), args...)
+	`+linkQuery+`) candidates WHERE id > ? COLLATE "C" ORDER BY id COLLATE "C" LIMIT ?`), args...)
 	if err != nil {
 		return nil, fmt.Errorf("find performer identity candidates: %w", err)
 	}
@@ -957,6 +967,8 @@ func (database *Database) performerIdentityVerdictTx(ctx context.Context, tx *sq
 		return performerIdentityVerdict{outcome: "propose", evidence: evidence}, nil
 	}
 	switch {
+	case len(evidence.NameKeys) == 0 && (first.linksTMDBPerson(second) || second.linksTMDBPerson(first)):
+		return performerIdentityVerdict{outcome: "propose", evidence: evidence}, nil
 	case corroborated && !contradicted:
 		// One record may still hold several StashDB people (a split the evidence left tied): the
 		// merge would be refused, so the pair is proposed instead (production estimate, review

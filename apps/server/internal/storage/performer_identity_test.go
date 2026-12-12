@@ -676,3 +676,17 @@ func TestStashDBLinkCorroboratesTMDBPerson(t *testing.T) {
 		t.Fatalf("want matching ID and name to reconcile: %+v", outcome)
 	}
 }
+
+func TestStashTMDBLinkAcrossDifferentCreditNamesNeedsReview(t *testing.T) {
+	t.Parallel()
+	f := newIdentityFixture(t)
+	source := f.performer(f.stashdb, "stage-1", "Stage Example", claim{field: "urls", value: []string{"https://www.themoviedb.org/person/123-taylor-example"}})
+	person, err := f.database.CreateCatalogEntity(f.ctx, storage.CreateCatalogEntityParams{LibraryID: f.library.ID, Kind: storage.CatalogEntityPerformer, Name: "Taylor Example", Aliases: []storage.CreateCatalogEntityAliasParams{{Namespace: "plugin-tmdb:person", ExternalID: "123"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	outcome := f.reconcile(source)
+	if len(outcome.Proposed) != 1 || len(outcome.Merged) != 0 || !f.exists(person) || !f.exists(source) {
+		t.Fatalf("expected review without merging different names: %+v", outcome)
+	}
+}
