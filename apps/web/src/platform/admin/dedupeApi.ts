@@ -24,8 +24,17 @@ export type {
   DedupeReviewStatus,
 } from '../velvet/generated';
 
-export const discoverDedupeCandidates = async (libraryId: string): Promise<DedupeDiscoveryResult> =>
-  callVelvetSdk(() => sdkDiscoverDedupeCandidates({ path: { libraryId }, throwOnError: true }));
+export const discoverDedupeCandidates = async (
+  libraryId: string,
+  films = false
+): Promise<DedupeDiscoveryResult> =>
+  callVelvetSdk(() =>
+    sdkDiscoverDedupeCandidates({
+      path: { libraryId },
+      ...(films ? { query: { contentType: 'film' as const } } : {}),
+      throwOnError: true,
+    })
+  );
 
 export const listDedupeCandidates = async (
   libraryId: string,

@@ -160,7 +160,7 @@ func ValidVideoContentType(value string) bool {
 // description that scene detail resolves too.
 var sceneSummaryColumns = `scene.id,scene.library_id,scene.title,scene.created_at,scene.updated_at,
 		` + assistedSceneDescriptionSQL("scene.id") + `,
-		scene.duration_ms,COALESCE(dimensions.width,0),COALESCE(dimensions.height,0),scene.is_vr,
+		scene.duration_ms,scene.version_count,COALESCE(dimensions.width,0),COALESCE(dimensions.height,0),scene.is_vr,
 		CASE WHEN EXISTS (SELECT 1 FROM editions ie JOIN presentations ip ON ip.edition_id=ie.id
 			JOIN renditions ir ON ir.presentation_id=ip.id JOIN media_timed_action_bindings ib ON ib.rendition_id=ir.id
 			WHERE ie.scene_id=scene.id AND ib.enabled=TRUE) THEN 1 ELSE 0 END,
@@ -186,7 +186,7 @@ func sceneSummaryPageSQL(keys, tail string) string {
 
 var sceneSummaryFrom = `(
 		SELECT s.id,s.library_id,s.title,s.created_at,s.updated_at,s.content_type_override,
-			COALESCE(MAX(r.duration_ms),0) duration_ms,
+			COALESCE(MAX(r.duration_ms),0) duration_ms,COUNT(r.id) version_count,
 			MAX(CASE WHEN p.id IS NOT NULL AND ` + strings.ReplaceAll(presentationIsVRSQL, "video_presentation.", "p.") + ` THEN 1 ELSE 0 END) is_vr
 		FROM scenes s LEFT JOIN editions e ON e.scene_id=s.id LEFT JOIN presentations p ON p.edition_id=e.id
 		LEFT JOIN renditions r ON r.presentation_id=p.id `
@@ -258,7 +258,7 @@ func scanSceneSummary(scan func(dest ...any) error, prefix ...any) (Scene, error
 	var renditionID, projection string
 	var resolutionRank int64
 	dest := append(append([]any{}, prefix...), &scene.ID, &scene.LibraryID, &scene.Title, &createdAt, &updatedAt,
-		&descriptionJSON, &scene.DurationMS, &scene.Width, &scene.Height, &isVR, &interactive, &organized,
+		&descriptionJSON, &scene.DurationMS, &scene.VersionCount, &scene.Width, &scene.Height, &isVR, &interactive, &organized,
 		&scene.ArtworkState, &scene.ArtworkAssetID, &renditionID, &resolutionRank, &projection, &scene.ContentType, &scene.ContentTypeOverride)
 	if err := scan(dest...); err != nil {
 		return Scene{}, err

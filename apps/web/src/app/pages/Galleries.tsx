@@ -1,9 +1,10 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { Link } from '@tanstack/react-router';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeftIcon, ChevronDownIcon, PhotoIcon } from '@heroicons/react/24/outline';
+import { useQuery } from '@tanstack/react-query';
+import { HeartIcon, ArrowLeftIcon, ChevronDownIcon, PhotoIcon } from '@heroicons/react/24/outline';
 
+import { useAlbumFavorites } from './galleries/useAlbumFavorites';
 import GalleryCardActions from '../../components/GalleryCardActions';
 import GalleryCover from '../../components/GalleryCover';
 import HomeRedirect from '../../components/HomeRedirect';
@@ -11,7 +12,7 @@ import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
 import { useSessionAuth } from '../context/SessionAuthProvider';
 import { hasAdminAccess } from '../../platform/admin/access';
 import { isClientPolicyFresh } from '../../platform/policy/clientPolicy';
-import { deleteCatalogGallery, updateCatalogGallery } from '../../platform/velvet/imageGallerySdk';
+
 import {
   parseGalleriesRouteSearch,
   useCatalogBrowseRoute,
@@ -27,6 +28,7 @@ import {
 const AutoLoadSentinel = lazy(() => import('../../components/AutoLoadSentinel'));
 // Only administrators manage galleries, so their tools load when first opened.
 const CatalogImageGrid = lazy(() => import('../../components/CatalogImageGrid'));
+const GalleryEditor = lazy(() => import('./galleries/GalleryEditor'));
 const GalleryAdministration = lazy(() => import('./galleries/GalleryAdministration'));
 
 const Galleries: React.FC = () => {
@@ -52,12 +54,10 @@ const Galleries: React.FC = () => {
   const focusedGalleryRef = useRef<string | null>(null);
   const { user } = useSessionAuth();
   const isAdmin = hasAdminAccess(user);
-  const [editedName, setEditedName] = useState('');
-  const [editedDescription, setEditedDescription] = useState('');
-  const [editedCover, setEditedCover] = useState('');
-  const [editedChapters, setEditedChapters] = useState('[]');
-  const [editedItems, setEditedItems] = useState('[]');
-  const [editedRelationships, setEditedRelationships] = useState('');
+  const [editorId, setEditorId] = useState('');
+  useEffect(() => {
+    if (isEditing && selectedGalleryId) setEditorId(selectedGalleryId);
+  }, [isEditing, selectedGalleryId]);
   const clientPolicy = useScopedClientPolicy(libraryId);
   const galleriesAllowed = clientPolicy.isReady && clientPolicy.galleriesAllowed;
   const collection = useCatalogCollection(catalogGalleriesSource, {
@@ -66,6 +66,37 @@ const Galleries: React.FC = () => {
     enabled: galleriesAllowed,
   });
   const { query: galleriesQuery, items: galleries, selection } = collection;
+  const favorites = useAlbumFavorites(
+    libraryId,
+    galleriesAllowed && clientPolicy.offlineStorageAllowed
+  );
+  const [favoritesFirst, setFavoritesFirst] = useState(false);
+  const sortedAlbums =
+    favorites.available && favoritesFirst
+      ? [...galleries].sort((a, b) => Number(favorites.has(b.id)) - Number(favorites.has(a.id)))
+      : galleries;
+  const favoriteButton = (id: string, name: string) => {
+    if (!favorites.available || isSelecting) return null;
+    const saved = favorites.has(id);
+    const label = saved
+      ? t`Remove ${name} from favorites in this tab`
+      : t`Favorite ${name} in this tab`;
+    return (
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        aria-pressed={saved}
+        onClick={() => favorites.toggle(id)}
+        className="inline-flex size-11 items-center justify-center rounded-md bg-noir-950/80 text-pearl-100 hover:bg-noir-800 focus-visible:ring-2 focus-visible:ring-crimson-400"
+      >
+        <HeartIcon
+          aria-hidden="true"
+          className={saved ? 'size-5 fill-current text-crimson-400' : 'size-5'}
+        />
+      </button>
+    );
+  };
   const clearSelection = selection.clear;
   useEffect(() => {
     clearSelection();
@@ -89,50 +120,7 @@ const Galleries: React.FC = () => {
     detailHeadingRef.current?.focus({ preventScroll: true });
     detailHeadingRef.current?.scrollIntoView?.({ block: 'start' });
   }, [selectedGalleryId, galleriesAllowed, route.isLoading]);
-  useEffect(() => {
-    const gallery = galleryQuery.data;
-    if (!gallery) return;
-    setEditedName(gallery.name);
-    setEditedDescription(gallery.description);
-    setEditedCover(gallery.coverImageId);
-    setEditedChapters(JSON.stringify(gallery.chapters, null, 2));
-    setEditedItems(
-      JSON.stringify(
-        gallery.items.map((item) => ({
-          imageId: item.image.id,
-          position: item.position,
-          chapterIndex: item.chapterIndex,
-        })),
-        null,
-        2
-      )
-    );
-    setEditedRelationships(gallery.relationships.map((item) => item.id).join(', '));
-  }, [galleryQuery.data]);
-  const updateMutation = useMutation({
-    mutationFn: () =>
-      updateCatalogGallery(libraryId, selectedGalleryId || '', {
-        name: editedName,
-        description: editedDescription,
-        coverImageId: editedCover,
-        chapters: JSON.parse(editedChapters),
-        items: JSON.parse(editedItems),
-        relationshipIds: editedRelationships
-          .split(',')
-          .map((value) => value.trim())
-          .filter(Boolean),
-      }),
-    onSuccess: collection.refresh,
-  });
   const bulkMutation = collection.saveSelection;
-  const deleteMutation = useMutation({
-    mutationFn: () => deleteCatalogGallery(libraryId, selectedGalleryId || ''),
-    onSuccess: async () => {
-      openGallery(null);
-      await collection.refresh();
-    },
-  });
-
   if (route.isLoading) {
     return (
       <div role="status" className="py-12 text-center text-sm text-pearl-500">
@@ -219,6 +207,19 @@ const Galleries: React.FC = () => {
           )}
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-2 sm:gap-3">
+          {favorites.failed && <span role="alert">{t`Could not save favorites in this tab.`}</span>}
+          {favorites.available &&
+            !isSelecting &&
+            (!selectedGalleryId ? (
+              <button
+                type="button"
+                aria-pressed={favoritesFirst}
+                onClick={() => setFavoritesFirst((value) => !value)}
+                className="min-h-11 rounded-md px-3 text-sm text-pearl-200 hover:bg-noir-800 aria-pressed:bg-noir-700"
+              >{t`Favorites first`}</button>
+            ) : (
+              galleryQuery.data && favoriteButton(galleryQuery.data.id, galleryQuery.data.name)
+            ))}
           {isAdmin && !selectedGalleryId && (
             <>
               <button
@@ -324,9 +325,12 @@ const Galleries: React.FC = () => {
           aria-label={t`Galleries`}
           className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
         >
-          {galleries.map((gallery) => {
+          {sortedAlbums.map((gallery) => {
             return (
               <li key={gallery.id} className="group relative">
+                <div className="absolute start-1 top-1 z-10">
+                  {favoriteButton(gallery.id, gallery.name)}
+                </div>
                 {isAdmin && isSelecting && (
                   <label className="absolute start-2 top-2 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md bg-noir-950/85">
                     <input
@@ -485,102 +489,18 @@ const Galleries: React.FC = () => {
               >{t`Edit gallery`}</button>
             )}
           </div>
-          {isAdmin && galleryQuery.data && (
-            <section
-              id="gallery-editor"
-              hidden={!isEditing}
-              aria-label={t`Edit gallery`}
-              className="mt-4 rounded-lg border border-noir-700 bg-noir-850 p-4"
-            >
-              <p className="mt-2 text-xs text-pearl-500">{t`Evidence records: ${galleryQuery.data.relationshipEvidence.length}`}</p>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <label className="text-sm text-pearl-400">
-                  {t`Gallery name`}
-                  <input
-                    value={editedName}
-                    onChange={(event) => setEditedName(event.target.value)}
-                    maxLength={160}
-                    className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-850 px-3 text-pearl-100"
-                  />
-                </label>
-                <label className="text-sm text-pearl-400">
-                  {t`Description`}
-                  <input
-                    value={editedDescription}
-                    onChange={(event) => setEditedDescription(event.target.value)}
-                    maxLength={4000}
-                    className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-850 px-3 text-pearl-100"
-                  />
-                </label>
-                <label className="text-sm text-pearl-400">
-                  {t`Cover image ID`}
-                  <input
-                    value={editedCover}
-                    onChange={(event) => setEditedCover(event.target.value)}
-                    className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-850 px-3 text-pearl-100"
-                  />
-                </label>
-                <label className="text-sm text-pearl-400">
-                  {t`Relationship IDs`}
-                  <input
-                    value={editedRelationships}
-                    onChange={(event) => setEditedRelationships(event.target.value)}
-                    placeholder={t`Comma-separated entity IDs`}
-                    className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-850 px-3 text-pearl-100"
-                  />
-                </label>
-                <label className="text-sm text-pearl-400">
-                  {t`Chapters (JSON)`}
-                  <textarea
-                    value={editedChapters}
-                    onChange={(event) => setEditedChapters(event.target.value)}
-                    rows={5}
-                    spellCheck={false}
-                    className="mt-1 w-full rounded-md border border-noir-600 bg-noir-850 p-3 font-mono text-xs text-pearl-100"
-                  />
-                </label>
-                <label className="text-sm text-pearl-400">
-                  {t`Ordered items (JSON)`}
-                  <textarea
-                    value={editedItems}
-                    onChange={(event) => setEditedItems(event.target.value)}
-                    rows={5}
-                    spellCheck={false}
-                    className="mt-1 w-full rounded-md border border-noir-600 bg-noir-850 p-3 font-mono text-xs text-pearl-100"
-                  />
-                </label>
-                <div className="flex flex-wrap items-end gap-3 sm:col-span-2">
-                  <button
-                    type="button"
-                    onClick={() => updateMutation.mutate()}
-                    disabled={!editedName.trim() || updateMutation.isPending}
-                    className="min-h-[44px] rounded-md bg-crimson-700 px-4 text-sm text-pearl-50 hover:bg-crimson-600 disabled:opacity-50"
-                  >
-                    {t`Save gallery`}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          t`Delete this gallery? Its image records and physical files are preserved.`
-                        )
-                      )
-                        deleteMutation.mutate();
-                    }}
-                    disabled={deleteMutation.isPending}
-                    className="min-h-[44px] rounded-md border border-crimson-800 px-4 text-sm text-crimson-200 hover:bg-crimson-950/40 disabled:opacity-50"
-                  >
-                    {t`Delete gallery`}
-                  </button>
-                </div>
-              </div>
-            </section>
-          )}
-          {(updateMutation.isError || deleteMutation.isError) && (
-            <p role="alert" className="my-3 text-sm text-crimson-300">
-              {(updateMutation.error || deleteMutation.error)?.message}
-            </p>
+          {isAdmin && (isEditing || editorId === selectedGalleryId) && galleryQuery.data && (
+            <div hidden={!isEditing}>
+              <Suspense fallback={<p role="status">{t`Loading gallery…`}</p>}>
+                <GalleryEditor
+                  key={galleryQuery.data.id}
+                  gallery={galleryQuery.data}
+                  libraryId={libraryId}
+                  refresh={collection.refresh}
+                  onDeleted={() => openGallery(null)}
+                />
+              </Suspense>
+            </div>
           )}
           {galleryQuery.isLoading && (
             <div role="status" className="py-10 text-center text-sm text-pearl-500">

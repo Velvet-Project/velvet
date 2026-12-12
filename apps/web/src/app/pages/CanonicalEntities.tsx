@@ -19,7 +19,7 @@ import DirectoryLetterRail from '../../components/DirectoryLetterRail';
 import { DIRECTORY_LETTERS } from '../../modules/browse/directoryLetters';
 import { useAppScrollSurface } from '../context/AppScrollSurfaceContext';
 import SaveSearchButton from '../../components/SaveSearchButton';
-import DirectoryValuePicker from '../../modules/browse/components/DirectoryValuePicker';
+
 import {
   getGenderOptions,
   getEyeColorOptions,
@@ -170,6 +170,9 @@ const EntityLink: React.FC<{
   );
 };
 
+const DirectoryValuePicker = React.lazy(
+  () => import('../../modules/browse/components/DirectoryValuePicker')
+);
 const FeaturedCategoryGrid = React.lazy(
   () => import('../../modules/browse/components/FeaturedCategoryGrid')
 );
@@ -560,34 +563,36 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
             )}
             {kind === 'performer' && (
               <div className="space-y-3 border-t border-noir-700 pt-3">
-                <DirectoryValuePicker
-                  label={t`Gender`}
-                  selected={route.search.gender}
-                  options={getGenderOptions()}
-                  onChange={(values) => changeMetadataFilter('gender', values)}
-                />
-                <DirectoryValuePicker
-                  label={t`Country`}
-                  selected={route.search.country}
-                  onChange={(values) => changeMetadataFilter('country', values)}
-                />
-                <DirectoryValuePicker
-                  label={t`Ethnicity`}
-                  selected={route.search.ethnicity}
-                  onChange={(values) => changeMetadataFilter('ethnicity', values)}
-                />
-                <DirectoryValuePicker
-                  label={t`Eye color`}
-                  selected={route.search.eyeColor}
-                  options={getEyeColorOptions()}
-                  onChange={(values) => changeMetadataFilter('eyeColor', values)}
-                />
-                <DirectoryValuePicker
-                  label={t`Hair color`}
-                  selected={route.search.hairColor}
-                  options={getHairColorOptions()}
-                  onChange={(values) => changeMetadataFilter('hairColor', values)}
-                />
+                <React.Suspense fallback={null}>
+                  <DirectoryValuePicker
+                    label={t`Gender`}
+                    selected={route.search.gender}
+                    options={getGenderOptions()}
+                    onChange={(values) => changeMetadataFilter('gender', values)}
+                  />
+                  <DirectoryValuePicker
+                    label={t`Country`}
+                    selected={route.search.country}
+                    onChange={(values) => changeMetadataFilter('country', values)}
+                  />
+                  <DirectoryValuePicker
+                    label={t`Ethnicity`}
+                    selected={route.search.ethnicity}
+                    onChange={(values) => changeMetadataFilter('ethnicity', values)}
+                  />
+                  <DirectoryValuePicker
+                    label={t`Eye color`}
+                    selected={route.search.eyeColor}
+                    options={getEyeColorOptions()}
+                    onChange={(values) => changeMetadataFilter('eyeColor', values)}
+                  />
+                  <DirectoryValuePicker
+                    label={t`Hair color`}
+                    selected={route.search.hairColor}
+                    options={getHairColorOptions()}
+                    onChange={(values) => changeMetadataFilter('hairColor', values)}
+                  />
+                </React.Suspense>
                 <label className="flex min-h-11 items-center gap-2 text-sm text-pearl-300">
                   <input
                     type="checkbox"

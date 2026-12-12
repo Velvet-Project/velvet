@@ -1875,6 +1875,10 @@ export type CanonicalSceneListItem = {
   width: number;
   height: number;
   /**
+   * Number of catalogued renditions across editions, including temporarily unavailable files.
+   */
+  versionCount?: number;
+  /**
    * The rendition that supplies this item's width and height and its card quality and projection badges. Core orders by quality class, pixel count, then ascending rendition ID. Older servers and scenes without measured rendition dimensions may omit it.
    */
   cardRendition?: SceneCardRendition;
@@ -22261,7 +22265,12 @@ export type DiscoverDedupeCandidatesData = {
      */
     libraryId: string;
   };
-  query?: never;
+  query?: {
+    /**
+     * Restrict the comparison window to films before applying the discovery limit.
+     */
+    contentType?: 'film';
+  };
   url: '/api/v1/libraries/{libraryId}/dedupe/discover';
 };
 

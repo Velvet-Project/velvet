@@ -221,6 +221,7 @@ type canonicalSceneListItemResponse struct {
 	DurationMS          int64                        `json:"durationMs"`
 	Width               int64                        `json:"width"`
 	Height              int64                        `json:"height"`
+	VersionCount        int64                        `json:"versionCount,omitempty"`
 	CardRendition       *storage.SceneCardRendition  `json:"cardRendition,omitempty"`
 	IsVR                bool                         `json:"isVr"`
 	Interactive         bool                         `json:"interactive"`
@@ -617,8 +618,8 @@ func sceneListItem(scene storage.Scene) canonicalSceneListItemResponse {
 		ReleaseDate: scene.ReleaseDate,
 		Performers:  scene.Performers, Studios: scene.Studios, Tags: scene.Tags,
 		DurationMS: scene.DurationMS, Width: scene.Width, Height: scene.Height, IsVR: scene.IsVR,
-		CardRendition: scene.CardRendition,
-		Interactive:   scene.Interactive, Organized: scene.Organized, CreatedAt: scene.CreatedAt, UpdatedAt: scene.UpdatedAt,
+		VersionCount: scene.VersionCount, CardRendition: scene.CardRendition,
+		Interactive: scene.Interactive, Organized: scene.Organized, CreatedAt: scene.CreatedAt, UpdatedAt: scene.UpdatedAt,
 		ArtworkState: scene.ArtworkState, ArtworkURL: readyArtworkURL(scene.LibraryID, scene.ArtworkAssetID, scene.ArtworkState),
 		PreviewState: scene.PreviewState, PreviewURL: readyArtworkURL(scene.LibraryID, scene.PreviewAssetID, scene.PreviewState),
 		ScrubberState: scene.ScrubberState, ScrubberURL: readyArtworkURL(scene.LibraryID, scene.ScrubberAssetID, scene.ScrubberState),

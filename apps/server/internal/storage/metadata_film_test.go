@@ -259,8 +259,8 @@ func TestTMDBMovieMatchCombinesFilmVersionsOnly(t *testing.T) {
 	db := storagetest.Open(t)
 	f := newSceneClaimFixture(t, db)
 	provider := f.tmdbProvider("plugin-tmdb")
-	first := f.sceneVersion("Film 4K", storage.CreateRenditionParams{Label: "4K", Width: 3840, Height: 2160})
-	second := f.sceneVersion("Film 1080p", storage.CreateRenditionParams{Label: "1080p", Width: 1920, Height: 1080})
+	first := f.sceneVersion("Film 4K", storage.CreateRenditionParams{Label: "4K", Width: 3840, Height: 2160, DurationMS: 5400000})
+	second := f.sceneVersion("Film 1080p", storage.CreateRenditionParams{Label: "1080p", Width: 1920, Height: 1080, DurationMS: 5401000})
 	now := time.Now().UTC()
 	f.claim(provider, first, sceneClaim{"external_alias", `{"namespace":"plugin-tmdb","externalId":"123"}`, 50, 1, now})
 	match := func(id string) error {
@@ -290,6 +290,18 @@ func TestTMDBMovieMatchCombinesFilmVersionsOnly(t *testing.T) {
 		if a.Rendition.Height != 2160 || b.Rendition.Height != 1080 || a.Rendition.BlobID == b.Rendition.BlobID || a.Rendition.ID == b.Rendition.ID {
 			t.Fatal("lost a film version")
 		}
+	}
+	summaries, err := db.ListSceneSummaries(f.ctx, []string{first.ID, second.ID})
+	if err != nil || len(summaries) != 1 || summaries[0].VersionCount != 2 {
+		t.Fatalf("expected one card with two versions: %v %#v", err, summaries)
+	}
+	films, err := db.ListFilmSignatures(f.ctx, first.LibraryID, 5001)
+	if err != nil || len(films) != 1 || len(films[0].Renditions) != 2 {
+		t.Fatalf("film scan: %v %#v", err, films)
+	}
+	cut := f.sceneVersion("Longer cut", storage.CreateRenditionParams{Label: "1080p", Width: 1920, Height: 1080, DurationMS: 6000000})
+	if err := db.AccumulateSceneMetadataClaims(f.ctx, provider.ID, cut.ID, []storage.ProviderMetadataClaim{{Field: "external_alias", FilmLookupID: "123", ValueJSON: json.RawMessage(`{"namespace":"plugin-tmdb","externalId":"123"}`), EvidenceJSON: json.RawMessage(`{}`), Authority: 50, Confidence: 1, ObservedAt: now}}); !errors.Is(err, storage.ErrFilmCutReview) {
+		t.Fatalf("different cut was not sent for review: %v", err)
 	}
 	known := f.scene("Another encode with a movie ID")
 	if err := db.AccumulateSceneMetadataClaims(f.ctx, provider.ID, known.ID, []storage.ProviderMetadataClaim{{Field: "external_alias", FilmLookupID: "123", ValueJSON: json.RawMessage(`{"namespace":"plugin-tmdb","externalId":"123"}`), EvidenceJSON: json.RawMessage(`{}`), Authority: 50, Confidence: 1, ObservedAt: now}}); err != nil {

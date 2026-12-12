@@ -115,6 +115,14 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
     closeButtonRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setSelectedIndex(null);
+      if (
+        (event.key === 'Home' || event.key === 'End') &&
+        !(event.target instanceof HTMLVideoElement)
+      ) {
+        event.preventDefault();
+        setPlaying(false);
+        setSelectedIndex(event.key === 'Home' ? 0 : images.length - 1);
+      }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
         setPlaying(false);

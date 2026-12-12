@@ -117,15 +117,8 @@ func (database *Database) metadataProviderBacklog(ctx context.Context, provider 
 		}
 		backlog.OldestDueAt = parsed
 	}
-	for _, window := range []struct {
-		since time.Duration
-		into  *int64
-	}{{24 * time.Hour, &backlog.Fetched24h}, {7 * 24 * time.Hour, &backlog.Fetched7d}} {
-		if err := database.sql.QueryRowContext(ctx, database.bind(`SELECT COUNT(DISTINCT entity_id)
-			FROM metadata_provider_events WHERE provider_id=? AND action=? AND occurred_at>=? AND occurred_at<=?`),
-			provider.ID, MetadataProviderRunCompleted, formatTime(now.Add(-window.since)), stamp).Scan(window.into); err != nil {
-			return backlog, fmt.Errorf("count metadata provider fetches: %w", err)
-		}
+	if err := database.lookupWindowCounts(ctx, provider.ID, now, &backlog); err != nil {
+		return backlog, err
 	}
 	var err error
 	if backlog.LastSuccessAt, _, err = database.latestProviderRunEvent(ctx, provider.ID,
@@ -167,9 +160,13 @@ func (database *Database) metadataProviderBacklog(ctx context.Context, provider 
 // read stays bounded.
 func (database *Database) latestProviderRunEvent(ctx context.Context, providerID, action,
 	code string) (time.Time, string, error) {
+	limit := 1
+	if code != "" {
+		limit = 50
+	}
 	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT occurred_at,detail_json
 		FROM metadata_provider_events WHERE provider_id=? AND action=?
-		ORDER BY occurred_at DESC,id DESC LIMIT 50`), providerID, action)
+		ORDER BY occurred_at DESC,id DESC LIMIT ?`), providerID, action, limit)
 	if err != nil {
 		return time.Time{}, "", fmt.Errorf("read metadata provider run events: %w", err)
 	}
@@ -196,4 +193,25 @@ func (database *Database) latestProviderRunEvent(ctx context.Context, providerID
 		return time.Time{}, "", fmt.Errorf("iterate metadata provider run events: %w", err)
 	}
 	return time.Time{}, "", nil
+}
+
+// One indexed pass supplies both windows. The local setting only applies to
+// this admin read. A large catalog can still spill without blocking writes.
+func (database *Database) lookupWindowCounts(ctx context.Context, providerID string, now time.Time, backlog *MetadataProviderBacklog) error {
+	tx, err := database.sql.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, "SET LOCAL work_mem='32MB'"); err != nil {
+		return err
+	}
+	// A literal predicate lets generic plans use the partial covering index.
+	if err := tx.QueryRowContext(ctx, database.bind(`SELECT COUNT(*) FILTER (WHERE latest>=?), COUNT(*)
+ FROM (SELECT entity_id COLLATE "C",MAX(occurred_at) AS latest FROM metadata_provider_events
+ WHERE provider_id=? AND action='run_completed' AND occurred_at>=? AND occurred_at<=? GROUP BY 1) successes`),
+		formatTime(now.Add(-24*time.Hour)), providerID, formatTime(now.Add(-7*24*time.Hour)), formatTime(now)).Scan(&backlog.Fetched24h, &backlog.Fetched7d); err != nil {
+		return fmt.Errorf("count metadata provider fetches: %w", err)
+	}
+	return tx.Commit()
 }

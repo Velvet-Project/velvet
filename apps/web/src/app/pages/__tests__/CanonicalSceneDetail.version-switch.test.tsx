@@ -59,6 +59,7 @@ beforeEach(async () => {
   appQueryClient.setQueryData(queryKeys.session(), null);
   const network = createFixtureNetwork();
   const scene: CanonicalScene = await (await network.fetch(scenePath)).json();
+  scene.contentType = 'film';
   scene.urls = [
     'https://example.org/members/scenes/sample',
     'https://example.org/updates/sample',
@@ -139,7 +140,9 @@ it('keeps the current stream playing on the same player until the new version is
   holdPlan = ready.promise;
 
   const second = player.latest!.versionOptions!.find((option) => option.label.startsWith('720p'));
-  act(() => player.latest!.onSelectVersion!(second!.value));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Version' }), {
+    target: { value: String(second!.value) },
+  });
   await waitFor(() => expect(planRequests.at(-1)?.renditionId).toBe('rendition-2'));
   // Still preparing: the first stream plays on, with no loading frame in its place.
   act(() => player.latest!.onCurrentTimeChange?.(104));

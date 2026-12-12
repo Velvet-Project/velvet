@@ -177,6 +177,7 @@ type DedupePHash struct {
 }
 
 type DedupeSceneSignature struct {
+	Film       bool
 	SceneID    string
 	LibraryID  string
 	Title      string
@@ -184,6 +185,14 @@ type DedupeSceneSignature struct {
 }
 
 func (database *Database) ListDedupeSceneSignatures(ctx context.Context, libraryID string, limit int) ([]DedupeSceneSignature, error) {
+	return database.listDedupeSignatures(ctx, libraryID, limit, false)
+}
+
+func (database *Database) ListFilmSignatures(ctx context.Context, libraryID string, limit int) ([]DedupeSceneSignature, error) {
+	return database.listDedupeSignatures(ctx, libraryID, limit, true)
+}
+
+func (database *Database) listDedupeSignatures(ctx context.Context, libraryID string, limit int, films bool) ([]DedupeSceneSignature, error) {
 	libraryID = strings.TrimSpace(libraryID)
 	if libraryID == "" || limit < 1 || limit > 5_001 {
 		return nil, fmt.Errorf("%w: library and limit from 1 to 5001 are required", ErrInvalidDedupeCandidate)
@@ -199,6 +208,16 @@ func (database *Database) ListDedupeSceneSignatures(ctx context.Context, library
 			WHERE dedupe_phash.blob_id=renditions.blob_id AND dedupe_phash.algorithm_version=? AND `+usable+` LIMIT 1),'')`)
 		args = append(append(args, recipe.AlgorithmVersion), usableArgs...)
 	}
+	keys := `SELECT id FROM scenes s WHERE library_id = ?
+ AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=s.id)
+ ORDER BY created_at, id LIMIT ?`
+	if films {
+		keys = `SELECT candidate.id FROM scenes candidate ` + sceneCopyTypesJoin + `
+ WHERE candidate.library_id=? AND COALESCE(candidate.content_type_override,copies.kind)='film'
+ AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=candidate.id)
+ ORDER BY candidate.created_at,candidate.id LIMIT ?`
+		args = append(args, libraryID)
+	}
 	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT scenes.id, scenes.library_id, scenes.title,
 		renditions.blob_id, media_blobs.sha256, renditions.container, renditions.video_codec,
 		renditions.audio_codec, renditions.width, renditions.height, renditions.duration_ms,
@@ -210,9 +229,7 @@ func (database *Database) ListDedupeSceneSignatures(ctx context.Context, library
 		JOIN presentations ON presentations.edition_id = editions.id
 		JOIN renditions ON renditions.presentation_id = presentations.id
 		JOIN media_blobs ON media_blobs.id = renditions.blob_id
-		WHERE scenes.id IN (SELECT id FROM scenes s WHERE library_id = ?
-			AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=s.id)
-			ORDER BY created_at, id LIMIT ?)
+		WHERE scenes.id IN (`+keys+`)
 		ORDER BY scenes.created_at, scenes.id, editions.position, presentations.position, renditions.position,
 		renditions.id`), append(args, libraryID, limit)...)
 	if err != nil {
@@ -243,7 +260,7 @@ func (database *Database) ListDedupeSceneSignatures(ctx context.Context, library
 		if !found {
 			index = len(result)
 			byID[sceneID] = index
-			result = append(result, DedupeSceneSignature{SceneID: sceneID, LibraryID: rowLibraryID, Title: title})
+			result = append(result, DedupeSceneSignature{Film: films, SceneID: sceneID, LibraryID: rowLibraryID, Title: title})
 		}
 		result[index].Renditions = append(result[index].Renditions, rendition)
 	}

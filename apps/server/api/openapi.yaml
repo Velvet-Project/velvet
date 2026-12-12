@@ -7060,6 +7060,12 @@ paths:
       - $ref: '#/components/parameters/LibraryID'
     post:
       operationId: discoverDedupeCandidates
+      parameters:
+        - name: contentType
+          in: query
+          required: false
+          description: Restrict the comparison window to films before applying the discovery limit.
+          schema: { type: string, enum: [film] }
       summary: Discover layered duplicate evidence without changing or deleting media
       security: [{ bearerAuth: [] }]
       responses:
@@ -12313,6 +12319,10 @@ components:
         durationMs: { type: integer, format: int64, minimum: 0 }
         width: { type: integer, format: int64, minimum: 0 }
         height: { type: integer, format: int64, minimum: 0 }
+        versionCount:
+          type: integer
+          minimum: 0
+          description: Number of catalogued renditions across editions, including temporarily unavailable files.
         cardRendition:
           description: >-
             The rendition that supplies this item's width and height and its card quality and

@@ -500,3 +500,15 @@ describe('landscape film artwork', () => {
     expect(screen.getByAltText('Render scene cover')).toHaveAttribute('src', artworkUrl);
   });
 });
+
+it('counts film versions from the summary without opening the player', () => {
+  render(
+    wrap(
+      <CanonicalSceneCard
+        scene={{ ...scene, contentType: 'film', versionCount: 2 }}
+        imagesAllowed
+      />
+    )
+  );
+  expect(screen.getByText('2 versions')).toBeInTheDocument();
+});

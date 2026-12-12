@@ -404,6 +404,7 @@ type DedupeStore interface {
 
 type DedupeDiscoveryService interface {
 	Discover(context.Context, string, string) (dedupeservice.DiscoveryResult, error)
+	DiscoverFilms(context.Context, string, string) (dedupeservice.DiscoveryResult, error)
 }
 
 type JobService interface {

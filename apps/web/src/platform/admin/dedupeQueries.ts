@@ -34,7 +34,10 @@ const refreshDedupeReview = (client: QueryClient): Promise<unknown> =>
   ]);
 
 export const discoverDedupeCandidatesMutation = defineAdminMutation({
-  mutationFn: (libraryId: string) => discoverDedupeCandidates(libraryId),
+  mutationFn: (scope: string | { libraryId: string; films: true }) =>
+    typeof scope === 'string'
+      ? discoverDedupeCandidates(scope)
+      : discoverDedupeCandidates(scope.libraryId, true),
   onSuccess: (client) => {
     void client.invalidateQueries({ queryKey: queryKeys.dedupeCandidatesRoot() });
   },

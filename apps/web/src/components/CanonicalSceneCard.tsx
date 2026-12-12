@@ -333,21 +333,32 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             aria-describedby={showProgress ? progressId : undefined}
             className="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500"
           >
-            {coverDisplay.kind !== 'placeholder' ? (
-              scene.contentType === 'film' &&
-              imagesAllowed &&
-              scene.libraryId &&
-              coverDisplay.kind === 'cover' ? (
-                <WideFilmArtwork key={coverDisplay.url} scene={scene} wide={wideFilm}>
-                  {image}
-                </WideFilmArtwork>
-              ) : (
-                image
-              )
+            {scene.contentType === 'film' &&
+            imagesAllowed &&
+            scene.libraryId &&
+            coverDisplay.kind !== 'backup' ? (
+              <WideFilmArtwork
+                key={scene.id + scene.updatedAt + scene.artworkUrl}
+                scene={scene}
+                wide={wideFilm}
+                failedCover={
+                  coverDisplay.kind === 'placeholder' &&
+                  scene.artworkState === 'ready' &&
+                  !!scene.artworkUrl
+                }
+              >
+                {image ?? (
+                  <div className="flex h-full items-center justify-center" aria-hidden="true">
+                    <PhotoIcon className="h-7 w-7 text-pearl-600" />
+                  </div>
+                )}
+              </WideFilmArtwork>
             ) : (
-              <div className="flex h-full items-center justify-center" aria-hidden="true">
-                <PhotoIcon className="h-7 w-7 text-pearl-600" />
-              </div>
+              (image ?? (
+                <div className="flex h-full items-center justify-center" aria-hidden="true">
+                  <PhotoIcon className="h-7 w-7 text-pearl-600" />
+                </div>
+              ))
             )}
             <div
               data-testid="scene-preview-holder"
@@ -356,6 +367,13 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             >
               {preview}
             </div>
+            {scene.contentType === 'film' &&
+              scene.versionCount !== undefined &&
+              scene.versionCount > 1 && (
+                <span
+                  className={`pointer-events-none absolute end-2 ${scene.isVr ? 'top-10' : 'top-2'} ${thumbnailBadge}`}
+                >{t`${scene.versionCount} versions`}</span>
+              )}
             {(!compactPoster || wideFilm || scene.contentType !== 'film') &&
               (quality || scene.durationMs > 0) && (
                 <div className="pointer-events-none absolute bottom-2 start-2 flex gap-1">

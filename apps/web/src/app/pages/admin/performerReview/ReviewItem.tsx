@@ -621,6 +621,15 @@ const ReviewItem: React.FC<{
           </span>
         ))}
       </div>
+      {proposal.corroborations.includes('stashdb_links_tmdb_person') && (
+        <p className="mt-2 text-sm leading-5 text-pearl-300">
+          {proposal.contradictions.length > 0 ||
+          proposal.reason === 'stashdb_people_differ' ||
+          proposal.reason === 'contradicted'
+            ? t`StashDB links to the TMDB person, but other evidence conflicts. Check the linked profiles and move only the incorrect ID, or keep the records separate.`
+            : t`StashDB links directly to the TMDB person. Compare the credits and birth dates before accepting the match.`}
+        </p>
+      )}
       {proposal.kind === 'split' ? (
         <p className="mt-2 text-sm text-pearl-400">
           {t`This record holds several StashDB performers the duplicate check could not tell apart. Each is shown by StashDB's own profile.`}

@@ -100,6 +100,14 @@ const DedupeReviewAdmin: React.FC = () => {
         </div>
         <button
           type="button"
+          onClick={() => discover.mutate({ libraryId, films: true })}
+          disabled={!libraryId || discover.isPending}
+          className="min-h-11 shrink-0 rounded-md border border-noir-600 px-4 text-sm text-pearl-200 hover:bg-noir-800 disabled:opacity-50"
+        >
+          Compare films
+        </button>
+        <button
+          type="button"
           onClick={() => discover.mutate(libraryId)}
           disabled={!libraryId || discover.isPending}
           className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-noir-600 px-4 text-sm text-pearl-200 hover:bg-noir-800 disabled:opacity-50"
@@ -148,8 +156,10 @@ const DedupeReviewAdmin: React.FC = () => {
 
       {discover.data && (
         <p role="status" className="mt-4 text-sm text-pearl-400">
-          Compared {discover.data.sceneCount} scenes; retained {discover.data.candidateCount}{' '}
-          candidates and {discover.data.evidenceCount} evidence observations.
+          Compared {discover.data.sceneCount}{' '}
+          {typeof discover.variables === 'object' ? 'films' : 'scenes'} · retained{' '}
+          {discover.data.candidateCount} candidates and {discover.data.evidenceCount} evidence
+          observations.
           {discover.data.truncated ? ' The bounded comparison limit was reached.' : ''}
         </p>
       )}
@@ -225,6 +235,12 @@ const DedupeReviewAdmin: React.FC = () => {
                   <p className="mt-1 text-xs text-pearl-500">
                     {item.algorithm} · version {item.algorithmVersion}
                   </p>
+                  {item.algorithm === 'velvet-film-cut' && (
+                    <p className="mt-2 text-sm text-amber-200">
+                      Possible different cuts. Runtime differs by more than 30 seconds. Check both
+                      editions before combining.
+                    </p>
+                  )}
                   <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-xs text-pearl-400">
                     {JSON.stringify(item.observations, null, 2)}
                   </pre>

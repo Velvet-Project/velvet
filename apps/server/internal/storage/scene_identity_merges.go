@@ -18,12 +18,15 @@ func (database *Database) attachSceneIdentityTx(ctx context.Context, tx *sql.Tx,
 	return database.attachSceneIdentityWithTimeTx(ctx, tx, namespace, externalID, sceneID, time.Now().UTC(), sceneAliasDirect)
 }
 
+var ErrFilmCutReview = fmt.Errorf("possible different film cut: %w", ErrMetadataMatchOwned)
+
 type sceneAliasMode int
 
 const (
 	sceneAliasDirect sceneAliasMode = iota
 	sceneAliasTransfer
 	sceneAliasTitleLookup
+	sceneAliasKnownFilm
 )
 
 // A match transfer has independent video evidence to keep the same alias in
@@ -72,12 +75,26 @@ func (database *Database) attachSceneIdentityWithTimeTx(ctx context.Context, tx 
 	if owner == sceneID {
 		return owner, nil
 	}
-	if mode != sceneAliasDirect {
+	if mode != sceneAliasDirect && mode != sceneAliasKnownFilm {
 		return "", ErrMetadataMatchOwned
 	}
 	if namespace != "stashdb" && namespace != "theporndb" {
 		if err := database.checkFilmVersionsTx(ctx, tx, libraryID, namespace, externalID, sceneID, owner); err != nil {
 			return "", err
+		}
+	}
+	// A provider movie ID covers alternate cuts. Only an explicit review may
+	// combine copies where measured runtimes disagree by over 30 seconds.
+	if mode == sceneAliasKnownFilm {
+		var different bool
+		err := tx.QueryRowContext(ctx, database.bind(`SELECT COALESCE(MAX(duration_ms)-MIN(duration_ms)>30000,FALSE)
+ FROM editions e JOIN presentations p ON p.edition_id=e.id JOIN renditions r ON r.presentation_id=p.id
+ WHERE e.scene_id IN (?,?) AND r.duration_ms>0`), sceneID, owner).Scan(&different)
+		if err != nil {
+			return "", fmt.Errorf("compare film runtimes: %w", err)
+		}
+		if different {
+			return "", ErrFilmCutReview
 		}
 	}
 	if err := database.mergeSceneIdentityTx(ctx, tx, sceneID, owner, namespace, externalID); err != nil {
@@ -473,4 +490,43 @@ func (database *Database) moveSceneIdentityRowsTx(ctx context.Context, tx *sql.T
 		}
 	}
 	return nil
+}
+
+// PersonalSceneIDs keeps the plugin's original keys addressable after a
+// merge. Redirects are flattened in the merge transaction. Only keys in
+// the caller's library can be included, even for an old bookmarked URL.
+func (database *Database) PersonalSceneIDs(ctx context.Context, libraryID, id string) ([]string, error) {
+	rows, err := database.sql.QueryContext(ctx, database.bind(`WITH owner AS (
+ SELECT COALESCE(m.canonical_scene_id,s.id) AS id FROM scenes s LEFT JOIN scene_identity_merges m ON m.source_scene_id=s.id
+ WHERE s.id=? AND s.library_id=?)
+ SELECT owner.id, redirects.source_scene_id FROM owner LEFT JOIN scene_identity_merges redirects ON redirects.canonical_scene_id=owner.id
+ ORDER BY redirects.source_scene_id LIMIT 65`), id, libraryID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []string
+	for rows.Next() {
+		var owner string
+		var source sql.NullString
+		if err := rows.Scan(&owner, &source); err != nil {
+			return nil, err
+		}
+		if len(ids) == 0 {
+			ids = append(ids, owner)
+		}
+		if source.Valid {
+			ids = append(ids, source.String)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(ids) > 65 {
+		return nil, fmt.Errorf("too many merged scene keys for a personal request")
+	}
+	if len(ids) == 0 {
+		return []string{id}, nil
+	}
+	return ids, nil
 }

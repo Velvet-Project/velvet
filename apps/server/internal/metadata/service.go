@@ -844,7 +844,7 @@ func (service *Service) run(ctx context.Context, providerID, entityID, actor str
 			// A unique title search result can still be a remake. Show the owner
 			// and let the operator decide whether the two files belong together.
 			if provider.RequiresFilm() && errors.Is(accumulateErr, storage.ErrMetadataMatchOwned) {
-				if id := externalAliasID(claims); id != "" && id != requestBody.Entity.ProviderID {
+				if id := externalAliasID(claims); id != "" && (id != requestBody.Entity.ProviderID || errors.Is(accumulateErr, storage.ErrFilmCutReview)) {
 					candidate := namedMatchCandidateFromClaims(claims, id, requestBody.Entity.Name)
 					stop := service.review.await(runContext, reviewRun{provider: provider, entityID: entityID, entity: requestBody.Entity}, []storage.MetadataMatchCandidateInput{candidate})
 					return RunResult{}, service.failRun(ctx, provider, entityID, actor, stop.Code, stop.Cause)

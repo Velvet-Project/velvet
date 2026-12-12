@@ -4,6 +4,7 @@ import { t } from '@lingui/core/macro';
 import { Link, useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ListBulletIcon,
   ArrowDownTrayIcon,
   BookmarkIcon,
   ChevronLeftIcon,
@@ -60,7 +61,12 @@ import {
   useScrubberPriorityOnOpen,
 } from '../../modules/scrubber-priority/useScrubberPriority';
 import { listTimedActionCandidates } from '../../platform/velvet/timedActionsSdk';
-import { deriveSceneSpecs, hasInteractiveScript, presentationLabel } from './sceneSpecs';
+import {
+  deriveSceneSpecs,
+  sceneResolutions,
+  hasInteractiveScript,
+  presentationLabel,
+} from './sceneSpecs';
 import {
   nextSectionStart,
   positionSections,
@@ -199,6 +205,43 @@ const sceneSiteIcons: Record<string, string> = {
   'lovehairy.com': '/site-icons/lovehairy.com.png',
 };
 
+const ListChoices = React.lazy(() =>
+  import('../../components/PersonalCardActions').then((m) => ({ default: m.ListChoices }))
+);
+const ListDialog = React.lazy(() => import('../../components/ModalDialogShell'));
+const SceneLists = React.memo(function SceneLists({ scene }: { scene: CanonicalScene }) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-sm text-pearl-200 hover:bg-noir-800 focus-visible:ring-2 focus-visible:ring-crimson-400 sm:px-3"
+        aria-label={t`Add to list`}
+        title={t`Add to list`}
+        onClick={() => setOpen(true)}
+      >
+        <ListBulletIcon className="h-5 w-5" />
+        <span className="hidden sm:inline">{t`Add to list`}</span>
+      </button>
+      {open && (
+        <React.Suspense fallback={<span role="status">{t`Loading…`}</span>}>
+          <ListDialog
+            isOpen
+            title={t`Add to list`}
+            subtitle={scene.title}
+            closeLabel={t`Close`}
+            onClose={close}
+            closeOnBackdropClick
+            maxWidthClass="max-w-md"
+          >
+            <ListChoices scene={{ id: scene.id, libraryId: scene.library.id }} close={close} />
+          </ListDialog>
+        </React.Suspense>
+      )}
+    </>
+  );
+});
 const SceneBookmark = React.memo(function SceneBookmark({ scene }: { scene: CanonicalScene }) {
   const { isSceneFavorited, addSceneFavorite, removeSceneFavorite, isLoading } = useFavorites();
   const saved = isSceneFavorited(scene.id);
@@ -490,7 +533,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   // Auto until the viewer picks a version by hand; a new scene starts on Auto again.
   const [versionPin, setVersionPin] = useState<{ sceneId: string; renditionId: string }>();
   const [autoSelection, setAutoSelection] = useState<{ key: string; option: PlaybackOption }>();
-  const { epoch: accountEpoch } = useAccountKey();
+  const { epoch: accountEpoch, subject, settled } = useAccountKey();
   const { available: collectionsAvailable } = useCollectionsAvailability();
   // The player's latest plan, read while rendering. Most plans play the Auto choice already shown,
   // so a plan re-renders the page only when it changes the version the page shows.
@@ -730,6 +773,16 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const versionChoices = playbackOptions.filter((option) =>
     option.rendition.availability.some((location) => location.available)
   );
+  const selectVersion = (index: number) => {
+    miniPlayerHandoff.discardHandoff();
+    if (index === AUTO_VERSION) {
+      setVersionPin(undefined);
+      return;
+    }
+    const choice = versionChoices[index];
+    if (!choice) return;
+    setVersionPin({ sceneId, renditionId: choice.rendition.id });
+  };
   const versionOptions = [
     { label: t`Auto`, value: AUTO_VERSION, auto: true },
     ...versionChoices.map((option, index) => ({
@@ -1352,16 +1405,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                 prominent
                 versionOptions={versionChoices.length > 1 ? versionOptions : undefined}
                 activeVersionIndex={activeVersionIndex}
-                onSelectVersion={(index) => {
-                  miniPlayerHandoff.discardHandoff();
-                  if (index === AUTO_VERSION) {
-                    setVersionPin(undefined);
-                    return;
-                  }
-                  const choice = versionChoices[index];
-                  if (!choice) return;
-                  setVersionPin({ sceneId, renditionId: choice.rendition.id });
-                }}
+                onSelectVersion={selectVersion}
                 chapters={scenePlayback.chapters}
                 initialPosition={routeLoop ? routeLoop.startSeconds : scenePlayback.startSeconds}
                 loopRequest={loopRequest}
@@ -1417,7 +1461,11 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                 </React.Fragment>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-1">
+            <div
+              role="group"
+              aria-label={t`Title actions`}
+              className="flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-noir-700 bg-noir-850 p-1"
+            >
               {(['previous', 'next'] as const).map((direction) => {
                 const continuation = resolveSavedCanonicalContinuation(scene.id, direction);
                 if (continuation.kind !== 'ready' || !continuation.canonicalSceneId) return null;
@@ -1447,8 +1495,31 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                   </button>
                 );
               })}
+              {isFilm && versionChoices.length > 1 && playerAvailable && (
+                <label className="flex min-h-11 min-w-0 max-w-full items-center gap-2 px-2 text-sm text-pearl-300">
+                  {t`Version`}
+                  <select
+                    className="min-h-11 min-w-0 max-w-48 rounded-md bg-noir-800 px-2 text-pearl-100"
+                    value={activeVersionIndex}
+                    onChange={(event) => selectVersion(Number(event.target.value))}
+                  >
+                    <option value={AUTO_VERSION}>{t`Auto`}</option>
+                    {versionChoices.map((choice, i) => {
+                      const quality = sceneResolutions([choice])[0] || choice.rendition.label;
+                      return (
+                        <option key={choice.rendition.id} value={i}>
+                          {quality} · {choice.edition.name} · {i + 1}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
+              )}
               {collectionsAvailable && (
                 <SceneBookmark key={accountEpoch + scene.id} scene={scene} />
+              )}
+              {settled && subject && (
+                <SceneLists key={'lists' + accountEpoch + scene.id} scene={scene} />
               )}
               {selectedRenditionCanDownload && selectedPlayback && (
                 <a
