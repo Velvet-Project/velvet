@@ -441,8 +441,15 @@ func (database *Database) inheritMetadataProviderConnections(ctx context.Context
 		provider_version, endpoint, secret_reference, allowed_fields_json, enabled, outbound_enabled,
 		include_drafts, include_fingerprints, timeout_ms, max_retries, max_result_bytes, created_at, updated_at,
 		adapter_kind, content_profile, request_budget, auto_gallery_pull, refresh_interval_hours, terms_accepted_at, image_hosts_json, plugin_id, approved_hosts_json, refresh_policy, hold_until, connection_settings_json
-		FROM metadata_providers WHERE provider_key IN (`+sqlPlaceholders(len(metadataConnectionProviderKeys))+`)
-		ORDER BY provider_key, created_at, id`), metadataConnectionProviderKeyArguments()...)
+		FROM metadata_providers p WHERE provider_key IN (`+sqlPlaceholders(len(metadataConnectionProviderKeys))+`)
+        OR (adapter_kind='plugin' AND provider_key LIKE 'plugin-%' AND plugin_id <> ''
+          AND NOT EXISTS (SELECT 1 FROM libraries l WHERE l.id<>? AND NOT EXISTS (
+            SELECT 1 FROM metadata_providers peer WHERE peer.library_id=l.id AND peer.provider_key=p.provider_key
+              AND peer.plugin_id=p.plugin_id AND peer.endpoint=p.endpoint AND peer.enabled=p.enabled
+              AND peer.outbound_enabled=p.outbound_enabled AND peer.allowed_fields_json=p.allowed_fields_json
+              AND peer.auto_gallery_pull=p.auto_gallery_pull AND peer.image_hosts_json=p.image_hosts_json
+              AND peer.connection_settings_json IS NOT DISTINCT FROM p.connection_settings_json)))
+		ORDER BY provider_key, created_at, id`), append(metadataConnectionProviderKeyArguments(), libraryID)...)
 	if err != nil {
 		return fmt.Errorf("list global metadata provider connections: %w", err)
 	}
@@ -454,7 +461,10 @@ func (database *Database) inheritMetadataProviderConnections(ctx context.Context
 			_ = rows.Close()
 			return scanErr
 		}
-		if _, ok := seen[provider.Key]; !ok && strings.HasPrefix(provider.SecretReference, "stored:") {
+		// The generic setup flow also supports plugins without a credential.
+		// Never propagate an environment reference or a library-specific endpoint.
+		publicPlugin := strings.HasPrefix(provider.Key, "plugin-") && provider.Adapter == MetadataProviderAdapterPlugin && provider.SecretReference == ""
+		if _, ok := seen[provider.Key]; !ok && (publicPlugin || strings.HasPrefix(provider.SecretReference, "stored:")) {
 			seen[provider.Key] = struct{}{}
 			representatives = append(representatives, provider)
 		}
@@ -474,14 +484,14 @@ func (database *Database) inheritMetadataProviderConnections(ctx context.Context
 			(id,library_id,provider_key,name,provider_version,endpoint,secret_reference,allowed_fields_json,
 			enabled,outbound_enabled,include_drafts,include_fingerprints,timeout_ms,max_retries,max_result_bytes,
 			created_at,updated_at,adapter_kind,content_profile,request_budget,auto_gallery_pull,
-			refresh_interval_hours,terms_accepted_at,image_hosts_json,plugin_id,approved_hosts_json,refresh_policy)
-			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`), providerID, libraryID, source.Key, source.Name,
+			refresh_interval_hours,terms_accepted_at,image_hosts_json,plugin_id,approved_hosts_json,refresh_policy,connection_settings_json,hold_until)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`), providerID, libraryID, source.Key, source.Name,
 			source.Version, source.Endpoint, source.SecretReference, mustMetadataJSON(source.AllowedFields), source.Enabled,
 			source.OutboundEnabled, source.IncludeDrafts, source.IncludeFingerprints, source.Timeout.Milliseconds(),
 			source.MaxRetries, source.MaxResultBytes, formatTime(now), formatTime(now), source.Adapter,
 			source.ContentProfile, source.RequestBudget, source.AutoGalleryPull, source.RefreshIntervalHours,
 			nullableTime(source.TermsAcceptedAt), mustMetadataJSON(source.ImageHosts), source.PluginID,
-			mustMetadataJSON(source.HostApprovals), source.RefreshPolicy); err != nil {
+			mustMetadataJSON(source.HostApprovals), source.RefreshPolicy, source.Connection.encoded(), nullableTime(source.HoldUntil)); err != nil {
 			return fmt.Errorf("inherit metadata provider connection: %w", err)
 		}
 		if err := database.insertMetadataProviderEvent(ctx, tx, MetadataProviderEvent{ProviderID: providerID,

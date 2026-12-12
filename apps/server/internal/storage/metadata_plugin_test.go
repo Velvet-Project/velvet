@@ -100,3 +100,44 @@ func TestRetiredAdapterNamesCreateTheirPluginBackedProviders(t *testing.T) {
 		}
 	}
 }
+
+func TestGenericPluginInheritance(t *testing.T) {
+	database := openReconciliationDatabase(t)
+	ctx := context.Background()
+	first, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "First"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	params := storage.CreateMetadataProviderParams{LibraryID: first.ID, Key: "plugin-fixture", Name: "Fixture", Version: "1",
+		Adapter: storage.MetadataProviderAdapterPlugin, PluginID: "app.velvetproject.metadata.fixture", Endpoint: "https://provider.example",
+		AllowedFields: []string{"marker_set"}, Connection: storage.MetadataProviderConnectionSettings{Options: []string{"titles"}}}
+	libraries, err := database.ListLibraries(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, library := range libraries {
+		params.LibraryID = library.ID
+		if _, err := database.CreateSealedMetadataProvider(ctx, params, nil, "admin"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	params.LibraryID = first.ID
+	second, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Second"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	params.Key = "plugin-private"
+	if _, err := database.CreateSealedMetadataProvider(ctx, params, nil, "admin"); err != nil {
+		t.Fatal(err)
+	}
+	third, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Third"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{second.ID, third.ID} {
+		providers, err := database.ListMetadataProviders(ctx, id)
+		if err != nil || len(providers) != 1 || providers[0].Key != "plugin-fixture" || len(providers[0].Connection.Options) != 1 || providers[0].Connection.Options[0] != "titles" {
+			t.Fatalf("inherited providers in %s = %#v, %v", id, providers, err)
+		}
+	}
+}
