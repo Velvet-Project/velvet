@@ -337,6 +337,8 @@ type Service struct {
 	stereoPreviewWorkers       chan struct{}
 	seekVideoWorkers           chan struct{}
 	interactiveAssetWorkers    chan struct{}
+	interactiveArtworkWorkers  chan struct{}
+	artworkWorkers             chan struct{}
 	waiters                    sync.WaitGroup
 	recoveryCancel             context.CancelFunc
 	recoveryErr                error
@@ -600,6 +602,8 @@ func New(repository Repository) (*Service, error) {
 		stereoPreviewWorkers:       make(chan struct{}, defaultStereoPreviewWorkers),
 		seekVideoWorkers:           make(chan struct{}, DefaultSeekVideoWorkers),
 		interactiveAssetWorkers:    make(chan struct{}, interactiveAssetWorkers),
+		interactiveArtworkWorkers:  make(chan struct{}, 1),
+		artworkWorkers:             make(chan struct{}, 1),
 		sceneOpenAssetWorkers:      make(chan struct{}, sceneOpenAssetWorkers),
 		viewedPreviewWorkers:       make(chan struct{}, 1),
 		fingerprintBatch:           fingerprintBackfillBatch, safetyNetInterval: recoveryInterval,
@@ -2456,6 +2460,8 @@ const (
 	generatedAssetWorkerBackground generatedAssetWorkerLane = iota
 	generatedAssetWorkerFingerprint
 	generatedAssetWorkerInteractive
+	generatedAssetWorkerInteractiveArtwork
+	generatedAssetWorkerArtwork
 	generatedAssetWorkerSprite
 	generatedAssetWorkerPHashBackfill
 	generatedAssetWorkerStereoPreview
@@ -2484,6 +2490,22 @@ func classifyGeneratedAssetWorker(job storage.Job, asset storage.GeneratedAsset)
 	if decoded && request.Interactive && storage.JobRequestSceneOpen(string(job.RequestJSON)) {
 		return generatedAssetWorkerSceneOpen
 	}
+	if asset.Type == "thumbnail" {
+		var parameters struct {
+			RecipeVersion string `json:"recipeVersion"`
+		}
+		if json.Unmarshal(asset.Parameters, &parameters) == nil {
+			if strings.HasPrefix(parameters.RecipeVersion, "provider-") {
+				if decoded && request.Interactive {
+					return generatedAssetWorkerInteractiveArtwork
+				}
+				return generatedAssetWorkerArtwork
+			}
+			if parameters.RecipeVersion == "" {
+				return generatedAssetWorkerInteractive
+			}
+		}
+	}
 	if decoded && request.Interactive {
 		return generatedAssetWorkerInteractive
 	}
@@ -2492,14 +2514,6 @@ func classifyGeneratedAssetWorker(job storage.Job, asset storage.GeneratedAsset)
 	}
 	if decoded && request.PHashBackfill && asset.Type == string(storage.SeekAssetFingerprint) {
 		return generatedAssetWorkerPHashBackfill
-	}
-	if asset.Type == "thumbnail" {
-		var parameters struct {
-			RecipeVersion string `json:"recipeVersion"`
-		}
-		if json.Unmarshal(asset.Parameters, &parameters) == nil && parameters.RecipeVersion == "" {
-			return generatedAssetWorkerInteractive
-		}
 	}
 	switch asset.Type {
 	case string(storage.SeekAssetFingerprint):

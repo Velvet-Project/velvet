@@ -143,7 +143,7 @@ describe('Galleries page', () => {
     expect(cover()).toHaveAttribute('src', '/api/alternate');
     fireEvent.error(cover());
     expect(screen.queryByRole('img', { name: gallery.name })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Chapter One' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Chapter One' })).toBeVisible();
   });
 
   it('opens an ordered Velvet gallery with chapters and canonical image delivery', async () => {

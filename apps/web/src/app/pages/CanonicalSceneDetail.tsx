@@ -117,7 +117,7 @@ import {
 } from '../../platform/velvet/canonicalSceneQueries';
 import { usePersistentMiniPlayer } from '../context/PersistentMiniPlayerProvider';
 import { useAppReadyWhen, useCompleteJourneyWhen } from '../../platform/performance/useJourney';
-import { useSceneCoverDisplay } from '../../platform/velvet/sceneCoverDisplay';
+import { filmBackdrop, useSceneCoverDisplay } from '../../platform/velvet/sceneCoverDisplay';
 
 // Admin editing code (the editor, metadata refresh, artwork and generation panels) loads only
 // on the edit route, so viewers do not download it with the scene page.
@@ -724,8 +724,22 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   // load gives way to the placeholder in every poster here, the player's too.
   const posterScene = sceneQuery.data ?? cachedScene;
   const { display: posterCover, onError: onPosterError } = useSceneCoverDisplay(posterScene ?? {});
-  const posterUrl = posterCover.kind === 'placeholder' ? '' : posterCover.url;
-  const onPosterImageError = posterCover.kind === 'backup' ? onPosterError : undefined;
+  const [failedBackdrop, setFailedBackdrop] = useState('');
+  const backdrop =
+    posterCover.kind === 'cover' && artworkQuery.data?.targetId === posterScene?.id
+      ? filmBackdrop(posterScene?.contentType, artworkQuery.data)
+      : '';
+  const showWideImage = backdrop && backdrop !== failedBackdrop;
+  const posterUrl = showWideImage
+    ? backdrop
+    : posterCover.kind === 'placeholder'
+      ? ''
+      : posterCover.url;
+  const onPosterImageError = showWideImage
+    ? () => setFailedBackdrop(backdrop)
+    : posterCover.kind === 'backup'
+      ? onPosterError
+      : undefined;
   const scenePoster =
     presentationPolicy.content.imageTreatment !== 'placeholder' &&
     clientPolicy.imagesAllowed &&

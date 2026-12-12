@@ -51,7 +51,7 @@ describe('CatalogImageGrid', () => {
     policy.libraryId = '';
   });
 
-  it('keeps missing and regenerating assets visible and navigable in the lightbox', () => {
+  it('keeps missing and regenerating assets visible and navigable in the lightbox', async () => {
     render(
       <CatalogImageGrid
         images={[
@@ -67,6 +67,7 @@ describe('CatalogImageGrid', () => {
     expect(screen.getByText('Thumbnail regenerating')).toBeTruthy();
     const opener = screen.getByRole('button', { name: 'Open Image ready' });
     fireEvent.click(opener);
+    await screen.findByRole('button', { name: 'Zoom' });
     expect(screen.getByRole('dialog', { name: 'Image ready' })).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Image ready' }).getAttribute('src')).toBe(
       '/original/ready'
@@ -140,7 +141,7 @@ describe('CatalogImageGrid', () => {
     expect(document.querySelector('video')).toBeNull();
   });
 
-  const openAlbum = () => {
+  const openAlbum = async () => {
     render(
       <CatalogImageGrid
         images={['first', 'second', 'last'].map((id) => image(id, 'ready', 'ready'))}
@@ -148,6 +149,7 @@ describe('CatalogImageGrid', () => {
     );
     const opener = screen.getByRole('button', { name: 'Open Image first' });
     fireEvent.click(opener);
+    await screen.findByRole('button', { name: 'Zoom' });
     return opener;
   };
 
@@ -159,8 +161,8 @@ describe('CatalogImageGrid', () => {
     pointerType: 'touch',
   });
 
-  it('pages in both reading directions, ignores cancellations and dismisses downward at fit', () => {
-    const opener = openAlbum();
+  it('pages in both reading directions, ignores cancellations and dismisses downward at fit', async () => {
+    const opener = await openAlbum();
     const first = screen.getByRole('img', { name: 'Image first' });
     fireEvent.pointerDown(first, point(200, 100));
     fireEvent.pointerMove(first, point(75, 100));
@@ -180,8 +182,8 @@ describe('CatalogImageGrid', () => {
     expect(opener).toHaveFocus();
   });
 
-  it('double-taps to zoom, bounds panning, and resets zoom when paging with controls', () => {
-    openAlbum();
+  it('double-taps to zoom, bounds panning, and resets zoom when paging with controls', async () => {
+    await openAlbum();
     const first = screen.getByRole('img', { name: 'Image first' });
     Object.defineProperties(first, { offsetWidth: { value: 300 }, offsetHeight: { value: 200 } });
     vi.spyOn(first.parentElement!, 'getBoundingClientRect').mockReturnValue(
@@ -201,8 +203,8 @@ describe('CatalogImageGrid', () => {
     expect(screen.getByRole('img', { name: 'Image second' }).style.transform).toContain('scale(1)');
   });
 
-  it('pinches around the midpoint without paging after a finger lifts even when zoom returns to fit', () => {
-    openAlbum();
+  it('pinches around the midpoint without paging after a finger lifts even when zoom returns to fit', async () => {
+    await openAlbum();
     const first = screen.getByRole('img', { name: 'Image first' });
     fireEvent.pointerDown(first, point(100, 150));
     fireEvent.pointerDown(first, point(150, 150, 2));

@@ -98,9 +98,11 @@ type Job struct {
 type GeneratedAssetJobLane string
 
 const (
-	GeneratedAssetJobLaneBackground  GeneratedAssetJobLane = "background"
-	GeneratedAssetJobLaneFingerprint GeneratedAssetJobLane = "fingerprint"
-	GeneratedAssetJobLaneInteractive GeneratedAssetJobLane = "interactive"
+	GeneratedAssetJobLaneBackground         GeneratedAssetJobLane = "background"
+	GeneratedAssetJobLaneFingerprint        GeneratedAssetJobLane = "fingerprint"
+	GeneratedAssetJobLaneInteractive        GeneratedAssetJobLane = "interactive"
+	GeneratedAssetJobLaneInteractiveArtwork GeneratedAssetJobLane = "interactive_artwork"
+	GeneratedAssetJobLaneArtwork            GeneratedAssetJobLane = "artwork"
 	// GeneratedAssetJobLaneSceneOpen holds the jobs a person's playback asked
 	// for, listed apart from a person's explicit requests so a
 	// window of older scene-open jobs never hides one.
@@ -559,6 +561,28 @@ func heldAssetTypesSQL(held []SeekAssetKind) (string, []any) {
 	return " AND assets.asset_type NOT IN (" + placeholders(len(held)) + ")", arguments
 }
 
+const providerThumbnailSQL = `assets.asset_type = 'thumbnail' AND assets.parameters_json LIKE '%"recipeVersion":"provider-%'`
+
+// Start with the active provider thumbnail index. OFFSET 0 keeps the join
+// probing jobs by ID, even when an empty lane has to skip a large video queue.
+func (database *Database) runnableArtworkJobs(ctx context.Context, interactive, skipHeavy bool, limit int) ([]Job, error) {
+	priority := "NOT " + interactiveAssetJobSQL
+	order := `(assets.parameters_json LIKE '%"recipeVersion":"provider-portrait-v1"%' AND EXISTS (
+ SELECT 1 FROM catalog_artwork_bindings b WHERE b.asset_id=assets.id AND b.target_kind='performer' AND b.role='portrait')) DESC, `
+	if interactive {
+		priority = interactiveAssetJobSQL + ` AND request_json NOT LIKE '%` + sceneOpenRequestFragment + `%' AND NOT ` + previewOnViewJobSQL
+		order = ""
+	}
+	query := `SELECT ` + qualifiedJobColumns + `
+ FROM generated_assets assets
+ CROSS JOIN LATERAL (SELECT * FROM operational_jobs
+ WHERE id=assets.job_id AND job_type=? AND status=? AND claim_not_before_unix_nano<=?
+ AND ` + priority + ` OFFSET 0) jobs
+ WHERE assets.status IN ('pending','running') AND assets.job_id IS NOT NULL AND ` + providerThumbnailSQL + excludeHeavyBackgroundSQL(skipHeavy) + `
+ ORDER BY ` + order + `jobs.created_at,jobs.id LIMIT ?`
+	return database.listRunnableGeneratedAssetJobQuery(ctx, query, []any{JobTypeGeneratedAsset, JobQueued, time.Now().UnixNano(), limit})
+}
+
 func (database *Database) runnableGeneratedAssetJobs(ctx context.Context, lane GeneratedAssetJobLane, limit int, skipHeavy bool,
 	held []SeekAssetKind) ([]Job, error) {
 	if limit < 1 || limit > 500 {
@@ -568,6 +592,9 @@ func (database *Database) runnableGeneratedAssetJobs(ctx context.Context, lane G
 		if !PreviewGenerationAssetType(string(kind)) {
 			return nil, fmt.Errorf("%w: only preview generation asset types can be held", ErrInvalidJob)
 		}
+	}
+	if lane == GeneratedAssetJobLaneArtwork || lane == GeneratedAssetJobLaneInteractiveArtwork {
+		return database.runnableArtworkJobs(ctx, lane == GeneratedAssetJobLaneInteractiveArtwork, skipHeavy, limit)
 	}
 	if lane == GeneratedAssetJobLaneViewedPreview {
 		return database.listRunnableGeneratedAssetJobs(ctx, "jobs."+interactiveAssetJobSQL+" AND jobs."+previewOnViewJobSQL,
@@ -585,7 +612,7 @@ func (database *Database) runnableGeneratedAssetJobs(ctx context.Context, lane G
 		// A person's explicit requests only: scene opens have their own lane.
 		arguments := []any{JobTypeGeneratedAsset, JobQueued, likeFragment(sceneOpenRequestFragment)}
 		explicit, err := database.listRunnableGeneratedAssetJobs(ctx,
-			"jobs."+interactiveAssetJobSQL+" AND jobs.request_json NOT LIKE ? AND NOT jobs."+previewOnViewJobSQL, arguments, limit)
+			"jobs."+interactiveAssetJobSQL+" AND jobs.request_json NOT LIKE ? AND NOT jobs."+previewOnViewJobSQL+" AND NOT ("+providerThumbnailSQL+")", arguments, limit)
 		if err != nil {
 			return nil, err
 		}
@@ -617,31 +644,16 @@ func (database *Database) runnableGeneratedAssetJobs(ctx context.Context, lane G
 	if lane != GeneratedAssetJobLaneBackground {
 		return database.listRunnableGeneratedAssetJobs(ctx, lanePredicate, arguments, limit)
 	}
-	// Imported portraits are small image decodes needed throughout the people
-	// directory. Keep them ahead of the library's much larger cover backlog.
-	// Materializing the narrow candidate set prevents LIMIT from choosing a
-	// scan through every old queued media job to find a handful of portraits.
-	portraits, err := database.listRunnableGeneratedAssetJobSubset(ctx, `SELECT assets.job_id
-		FROM catalog_artwork_bindings b JOIN generated_assets assets ON assets.id=b.asset_id
-		WHERE b.target_kind='performer' AND b.role='portrait' AND `+providerPortraitAssetSQL+
-		` AND assets.status IN ('pending','running') AND assets.job_id IS NOT NULL`+excludeHeavyBackgroundSQL(skipHeavy), limit)
-	if err != nil || len(portraits) == limit {
-		return portraits, err
-	}
 	// A thumbnail renders one frame while a preview encodes a clip, so
 	// background thumbnails, which pages show first, run ahead of
 	// the slower presentation assets queued beside them. Two oldest-first
 	// queries keep each one on the runnable-order index; a single query
 	// ordered by asset type would sort every queued job.
-	thumbnails, err := database.listRunnableGeneratedAssetJobs(ctx, lanePredicate+` AND assets.asset_type = ?
-		AND NOT EXISTS (SELECT 1 FROM catalog_artwork_bindings b WHERE b.asset_id=assets.id
-			AND b.target_kind='performer' AND b.role='portrait'
-			AND assets.parameters_json LIKE '%"recipeVersion":"provider-portrait-v1"%')`,
-		append(append([]any{}, arguments...), generatedAssetThumbnailType), limit-len(portraits))
+	thumbnails, err := database.listRunnableGeneratedAssetJobs(ctx, lanePredicate+" AND assets.asset_type = ?",
+		append(append([]any{}, arguments...), generatedAssetThumbnailType), limit)
 	if err != nil {
 		return nil, err
 	}
-	thumbnails = append(portraits, thumbnails...)
 	if len(thumbnails) == limit {
 		return thumbnails, nil
 	}
@@ -692,7 +704,7 @@ func generatedAssetLanePredicate(lane GeneratedAssetJobLane, skipHeavy bool) (st
 	case GeneratedAssetJobLaneSprite, GeneratedAssetJobLaneStereoPreview, GeneratedAssetJobLaneSeekVideo:
 		lanePredicate = "assets.asset_type = ? AND jobs.request_json NOT LIKE ? AND NOT jobs." + previewRefreshJobSQL
 	case GeneratedAssetJobLaneBackground:
-		lanePredicate = "assets.asset_type <> ? AND jobs.request_json NOT LIKE ? AND NOT (assets.asset_type = ? AND (assets.parameters_json NOT LIKE ? OR assets.parameters_json LIKE ?)) AND assets.asset_type <> ? AND assets.asset_type <> ? AND assets.asset_type <> ?"
+		lanePredicate = "assets.asset_type <> ? AND jobs.request_json NOT LIKE ? AND NOT (assets.asset_type = ? AND (assets.parameters_json NOT LIKE ? OR assets.parameters_json LIKE ?)) AND assets.asset_type <> ? AND assets.asset_type <> ? AND assets.asset_type <> ? AND NOT (" + providerThumbnailSQL + ")"
 	default:
 		return "", nil, fmt.Errorf("%w: generated asset job lane is invalid", ErrInvalidJob)
 	}

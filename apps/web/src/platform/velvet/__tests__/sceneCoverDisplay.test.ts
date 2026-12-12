@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sceneCoverDisplay, sceneCoverDisplayUrl } from '../sceneCoverDisplay';
+import { filmBackdrop, sceneCoverDisplay, sceneCoverDisplayUrl } from '../sceneCoverDisplay';
 
 const cover = '/api/v1/libraries/lib-1/generated-assets/cover-1/content';
 const backup = '/api/v1/libraries/lib-1/generated-assets/sprite-1/backup-still?v=abc123';
@@ -48,4 +48,29 @@ describe('sceneCoverDisplay', () => {
       expect(sceneCoverDisplayUrl({ artworkWaiting: { backupUrl } })).toBe('');
     }
   });
+});
+
+it('uses only a ready same-provider film backdrop beside an automatic poster', () => {
+  const poster = {
+    assetId: 'one',
+    selected: true,
+    source: 'plugin-tmdb',
+    status: 'ready' as const,
+    width: 600,
+    height: 900,
+    url: cover,
+  };
+  const wide = { ...poster, assetId: 'two', selected: false, width: 1600, url: 'wide' };
+  const art = { recipeVersion: 'provider-scene-cover-v1', candidates: [poster, wide] };
+  expect(filmBackdrop('film', art)).toBe('wide');
+  expect(filmBackdrop('scene', art)).toBe('');
+  expect(filmBackdrop('film', { ...art, recipeVersion: 'manual' })).toBe('');
+  for (const candidate of [
+    { ...wide, source: 'other' },
+    { ...wide, status: 'pending' as const },
+    { ...wide, height: 0 },
+    { ...wide, width: 600 },
+  ]) {
+    expect(filmBackdrop('film', { ...art, candidates: [poster, candidate] })).toBe('');
+  }
 });

@@ -257,7 +257,7 @@ func TestRunnableGeneratedAssetJobsCanBeAdmittedByWorkerLane(t *testing.T) {
 		t.Fatalf("request artwork: %#v, %v, %v", artworkJob, created, err)
 	}
 
-	background, err := database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneBackground, 10)
+	background, err := database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneArtwork, 10)
 	// The sprite decodes a whole video, so it waits in its own lane instead.
 	if err != nil || len(background) != 1 || background[0].ID != artworkJob.ID {
 		t.Fatalf("background admission included the wrong jobs: %#v, %v", background, err)
@@ -283,14 +283,17 @@ func TestRunnableGeneratedAssetJobsCanBeAdmittedByWorkerLane(t *testing.T) {
 		portraitAsset.ID, "automatic"); err != nil {
 		t.Fatal(err)
 	}
-	first, err := database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneBackground, 1)
+	if others, err := database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneBackground, 10); err != nil || len(others) != 0 {
+		t.Fatalf("provider artwork duplicated in video backlog: %#v %v", others, err)
+	}
+	first, err := database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneArtwork, 1)
 	if err != nil || len(first) != 1 || first[0].ID != portraitJob.ID {
 		t.Fatalf("portrait was buried behind older background artwork: %#v %v", first, err)
 	}
 	if _, err := database.ClaimJob(ctx, portraitJob.ID, "portrait-worker", time.Minute); err != nil {
 		t.Fatal(err)
 	}
-	remaining, err := database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneBackground, 10)
+	remaining, err := database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneArtwork, 10)
 	if err != nil || len(remaining) != 2 || remaining[0].ID != artworkJob.ID || remaining[1].ID != unselectedPortraitJob.ID {
 		t.Fatalf("unselected portraits did not retain normal background ordering: %#v %v", remaining, err)
 	}
@@ -357,12 +360,16 @@ func TestRunnableGeneratedAssetJobsCanBeAdmittedByWorkerLane(t *testing.T) {
 	if err != nil || replacedArtworkJob.Status != storage.JobCancelled || replacedArtworkJob.Error.Code != "reprioritized" {
 		t.Fatalf("background artwork job was not safely replaced: %#v, %v", replacedArtworkJob, err)
 	}
-	background, err = database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneBackground, 10)
+	background, err = database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneArtwork, 10)
 	if err != nil || len(background) != 0 {
 		t.Fatalf("promoted artwork remained in the background lane: %#v, %v", background, err)
 	}
 	interactive, err = database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneInteractive, 10)
-	if err != nil || len(interactive) != 3 || interactive[2].ID != promotedArtworkJob.ID {
+	if err != nil || len(interactive) != 2 {
+		t.Fatalf("artwork shared the interactive fingerprint queue: %#v %v", interactive, err)
+	}
+	interactive, err = database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneInteractiveArtwork, 1)
+	if err != nil || len(interactive) != 1 || interactive[0].ID != promotedArtworkJob.ID {
 		t.Fatalf("promoted artwork was not admitted in the interactive lane: %#v, %v", interactive, err)
 	}
 }

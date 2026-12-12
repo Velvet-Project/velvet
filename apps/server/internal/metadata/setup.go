@@ -240,7 +240,7 @@ func (service *ProviderSetupService) Create(ctx context.Context, libraryID strin
 	}
 	if definition.preset == ProviderPresetTMDB {
 		pluginID, profile, version = storage.MetadataTMDBPluginID, storage.MetadataContentProfileGeneral, "tmdb-v3-credits-v1"
-		fields = []string{"external_alias", "name", "title", "details", "director", "overview", "poster_path", "release_date", "studio", "performers", "credits"}
+		fields = []string{"external_alias", "name", "title", "details", "director", "overview", "poster_path", "release_date", "studio", "performers", "credits", "tags"}
 		if definition.includeImages {
 			fields = tmdbArtworkFields(fields)
 			imageHosts = []string{"image.tmdb.org"}

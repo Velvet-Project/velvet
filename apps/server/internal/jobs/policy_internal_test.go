@@ -50,6 +50,7 @@ func TestJobPolicyPlansEachJobTypeWithoutRunningIt(t *testing.T) {
 		"fingerprint":        {ID: "fingerprint", Type: string(storage.SeekAssetFingerprint)},
 		"sprite":             {ID: "sprite", Type: string(storage.SeekAssetSprite)},
 		"legacy-thumbnail":   {ID: "legacy-thumbnail", Type: "thumbnail", Parameters: json.RawMessage(`{}`)},
+		"provider-cover":     {ID: "provider-cover", Type: "thumbnail", Parameters: json.RawMessage(`{"recipeVersion":"provider-scene-cover-v1"}`)},
 		"recipe-thumbnail":   {ID: "recipe-thumbnail", Type: "thumbnail", Parameters: json.RawMessage(`{"recipeVersion":"v2"}`)},
 	}})
 	if err != nil {
@@ -104,6 +105,10 @@ func TestJobPolicyPlansEachJobTypeWithoutRunningIt(t *testing.T) {
 			RequestJSON: asset("background-preview", false)},
 			lane: laneGeneratedAsset, lease: generatedAssetLeaseDuration,
 			admission: admitWhenResourcesAllow, work: processing.Generation, runner: "runGeneratedAsset"},
+		{name: "background provider cover", job: storage.Job{Type: storage.JobTypeGeneratedAsset, RequestJSON: asset("provider-cover", false)},
+			lane: laneProviderArtwork, lease: generatedAssetLeaseDuration, admission: admitWhenResourcesAllow, work: processing.Generation, runner: "runGeneratedAsset"},
+		{name: "interactive provider cover", job: storage.Job{Type: storage.JobTypeGeneratedAsset, RequestJSON: asset("provider-cover", true)},
+			lane: laneInteractiveProviderArtwork, lease: generatedAssetLeaseDuration, runner: "runGeneratedAsset"},
 		{name: "recipe thumbnail", job: storage.Job{Type: storage.JobTypeGeneratedAsset,
 			RequestJSON: asset("recipe-thumbnail", false)},
 			lane: laneGeneratedAsset, lease: generatedAssetLeaseDuration,
@@ -176,6 +181,7 @@ func TestWorkerLanesMapToTheirPools(t *testing.T) {
 		laneGeneral: service.workers, laneMetadata: service.metadataWorkers,
 		laneInteractiveMetadata: service.interactiveMetadataWorkers, laneGeneratedAsset: service.generatedAssetWorkers,
 		laneFingerprint: service.fingerprintWorkers, laneInteractiveAsset: service.interactiveAssetWorkers,
+		laneProviderArtwork: service.artworkWorkers, laneInteractiveProviderArtwork: service.interactiveArtworkWorkers,
 		laneSprite: service.spriteWorkers, lanePeople: service.peopleMetadataWorkers,
 		laneStereoPreview: service.stereoPreviewWorkers,
 	} {

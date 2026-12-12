@@ -143,3 +143,84 @@ func TestTMDBArtworkRequiresCurrentFilmAndExactCredit(t *testing.T) {
 	invalid(portrait)
 	invalid(logo)
 }
+
+func TestTMDBFilmTagsShareCanonicalNamesAndRespectManualLinks(t *testing.T) {
+	t.Parallel()
+	db := storagetest.Open(t)
+	f := newSceneClaimFixture(t, db)
+	film := f.scene("Example")
+	now := time.Now().UTC()
+	provider, err := db.CreateMetadataProvider(f.ctx, storage.CreateMetadataProviderParams{
+		LibraryID: f.library.ID, Key: "film-metadata", Name: "Movie metadata", Version: "1",
+		Adapter: storage.MetadataProviderAdapterPlugin, PluginID: storage.MetadataTMDBPluginID,
+		ContentProfile: storage.MetadataContentProfileGeneral, TermsAcceptedAt: &now, Endpoint: "https://api.themoviedb.org/3",
+		AllowedFields: []string{"external_alias", "tags"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tag := func(name string) storage.CatalogEntity {
+		t.Helper()
+		entity, err := db.CreateCatalogEntity(f.ctx, storage.CreateCatalogEntityParams{LibraryID: f.library.ID, Kind: storage.CatalogEntityTag, Name: name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return entity
+	}
+	manual, drama := tag("My collection"), tag("Drama")
+	if err := db.SetSceneCatalogEntities(f.ctx, film.ID, storage.CatalogEntityTag, []string{manual.ID}); err != nil {
+		t.Fatal(err)
+	}
+	const tags = `[{"namespace":"film-metadata:genre","id":"10","name":"Drama"},
+ {"namespace":"film-metadata:keyword","id":"11","name":"DRAMA"},
+ {"namespace":"film-metadata:keyword","id":"10","name":"Travel"}]`
+	reject := func(value string) {
+		t.Helper()
+		err := db.AccumulateSceneMetadataClaims(f.ctx, provider.ID, film.ID, []storage.ProviderMetadataClaim{{
+			Field: "tags", ValueJSON: json.RawMessage(value), EvidenceJSON: json.RawMessage(`{}`), Authority: 50, Confidence: 1, ObservedAt: now.Add(time.Hour),
+		}})
+		if !errors.Is(err, storage.ErrMetadataClaimInvalid) {
+			t.Fatalf("invalid film tag accepted: %s, %v", value, err)
+		}
+	}
+	reject(tags) // The film has no matching movie ID yet.
+	f.claim(provider, film, sceneClaim{"tags", tags, 50, 1, now}, sceneClaim{"external_alias", `{"namespace":"film-metadata","externalId":"42"}`, 50, 1, now})
+	for _, invalid := range []string{
+		`[{"id":"10","name":"Travel","namespace":"film-metadata:person"}]`,
+		`[{"id":"10","name":"Travel","namespace":"other:keyword"}]`,
+		`[{"id":"10","name":"Travel"}]`,
+		`[{"id":"0","name":"Travel","namespace":"film-metadata:genre"}]`,
+		`[{"id":"abc","name":"Travel","namespace":"film-metadata:keyword"}]`,
+	} {
+		reject(invalid)
+	}
+	alias := func(namespace, externalID string) string {
+		t.Helper()
+		id, err := db.ResolveCatalogEntityAlias(f.ctx, f.library.ID, "film-metadata:"+namespace, externalID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	if alias("genre", "10") != drama.ID || alias("keyword", "11") != drama.ID || alias("keyword", "10") == drama.ID {
+		t.Fatal("incorrect genre and keyword aliases")
+	}
+	check := func(count int) {
+		t.Helper()
+		linked, err := db.ListSceneCatalogEntities(f.ctx, film.ID, storage.CatalogEntityTag)
+		if err != nil || len(linked) != count || linked[0].ID != manual.ID {
+			t.Fatalf("unexpected tags: %#v %v", linked, err)
+		}
+	}
+	check(3)
+	if err := db.SetSceneCatalogEntities(f.ctx, film.ID, storage.CatalogEntityTag, []string{manual.ID, drama.ID}); err != nil {
+		t.Fatal(err)
+	}
+	f.claim(provider, film, sceneClaim{"tags", tags, 50, 1, now.Add(time.Minute)})
+	check(2)
+	kind := "scene"
+	if _, err := db.UpdateScene(f.ctx, film.ID, storage.UpdateSceneParams{Title: film.Title, ContentTypeOverride: &kind, Actor: "operator"}); err != nil {
+		t.Fatal(err)
+	}
+	reject(tags)
+}

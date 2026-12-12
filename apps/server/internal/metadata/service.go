@@ -8,6 +8,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	stdimage "image"
+	_ "image/jpeg"
+	_ "image/png"
 	"io"
 	"net/http"
 	"net/netip"
@@ -1637,6 +1640,17 @@ func (service *Service) downloadProviderImage(ctx context.Context, provider stor
 	if copyErr != nil || closeErr != nil || written < 1 || written > service.maxImageBytes ||
 		(contentType != "image/svg+xml" && image.SHA256 != "" && digest != image.SHA256) {
 		return storage.ProviderGalleryFile{}, "", false, fmt.Errorf("%w: provider image integrity", ErrInvalidResult)
+	}
+	// TMDB supplies paths without dimensions. Read just the image header
+	// so poster and backdrop recipes can be selected before inspection.
+	if provider.PluginID == storage.MetadataTMDBPluginID && (width == 0 || height == 0) {
+		if f, err := os.Open(stagedPath); err == nil {
+			cfg, _, err := stdimage.DecodeConfig(f)
+			_ = f.Close()
+			if err == nil && cfg.Width > 0 && cfg.Height > 0 && cfg.Width <= 65535 && cfg.Height <= 65535 {
+				width, height = int64(cfg.Width), int64(cfg.Height)
+			}
+		}
 	}
 	extension := imageExtension(parsedURL.Path, contentType)
 	if contentType == "image/svg+xml" {

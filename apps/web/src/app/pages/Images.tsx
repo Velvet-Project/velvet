@@ -2,7 +2,6 @@ import React, { Suspense, lazy } from 'react';
 import { plural, t } from '@lingui/core/macro';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
-import CatalogImageGrid from '../../components/CatalogImageGrid';
 import BrowsePageHeader from '../../components/BrowsePageHeader';
 import { useSessionAuth } from '../context/SessionAuthProvider';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
@@ -24,6 +23,7 @@ import {
 } from '../../modules/browse/catalogCollection';
 
 // Auto-load is an enhancement of the Load more button; it arrives after the page.
+const CatalogImageGrid = lazy(() => import('../../components/CatalogImageGrid'));
 const AutoLoadSentinel = lazy(() => import('../../components/AutoLoadSentinel'));
 
 const Images: React.FC = () => {
@@ -357,11 +357,13 @@ const Images: React.FC = () => {
       )}
       {requestedImageQuery.data && (
         <section className="mt-6 border-y border-noir-700 py-4" aria-label={t`Selected image`}>
-          <CatalogImageGrid
-            images={[requestedImageQuery.data]}
-            libraryId={libraryId}
-            imagesAllowed={clientPolicy.imagesAllowed}
-          />
+          <Suspense fallback={<div role="status">{t`Loading images…`}</div>}>
+            <CatalogImageGrid
+              images={[requestedImageQuery.data]}
+              libraryId={libraryId}
+              imagesAllowed={clientPolicy.imagesAllowed}
+            />
+          </Suspense>
         </section>
       )}
       {imagesQuery.isError && (
@@ -378,18 +380,20 @@ const Images: React.FC = () => {
       )}
       {!imagesQuery.isLoading && !imagesQuery.isError && (
         <div className="mt-6">
-          <CatalogImageGrid
-            images={
-              requestedImageQuery.data
-                ? images.filter((image) => image.id !== requestedImageId)
-                : images
-            }
-            libraryId={libraryId}
-            imagesAllowed={clientPolicy.imagesAllowed}
-            selectable={isAdmin}
-            selectedIds={selection.ids}
-            onSelectionChange={toggleSelection}
-          />
+          <Suspense fallback={<div role="status">{t`Loading images…`}</div>}>
+            <CatalogImageGrid
+              images={
+                requestedImageQuery.data
+                  ? images.filter((image) => image.id !== requestedImageId)
+                  : images
+              }
+              libraryId={libraryId}
+              imagesAllowed={clientPolicy.imagesAllowed}
+              selectable={isAdmin}
+              selectedIds={selection.ids}
+              onSelectionChange={toggleSelection}
+            />
+          </Suspense>
         </div>
       )}
       {imagesQuery.hasNextPage && (

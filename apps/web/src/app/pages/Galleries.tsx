@@ -4,7 +4,6 @@ import { Link } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeftIcon, ChevronDownIcon, PhotoIcon } from '@heroicons/react/24/outline';
 
-import CatalogImageGrid from '../../components/CatalogImageGrid';
 import GalleryCover from '../../components/GalleryCover';
 import HomeRedirect from '../../components/HomeRedirect';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
@@ -26,6 +25,7 @@ import {
 // Auto-load is an enhancement of the Load more button; it arrives after the page.
 const AutoLoadSentinel = lazy(() => import('../../components/AutoLoadSentinel'));
 // Only administrators manage galleries, so their tools load when first opened.
+const CatalogImageGrid = lazy(() => import('../../components/CatalogImageGrid'));
 const GalleryAdministration = lazy(() => import('./galleries/GalleryAdministration'));
 
 const Galleries: React.FC = () => {
@@ -587,36 +587,38 @@ const Galleries: React.FC = () => {
             </div>
           )}
           {galleryQuery.data && (
-            <div className="mt-5 space-y-6">
-              {galleryQuery.data.chapters.map((chapter) => (
-                <section key={chapter.index}>
-                  <h3 className="mb-3 text-sm font-medium text-pearl-300">{chapter.title}</h3>
+            <Suspense fallback={<div role="status">{t`Loading gallery…`}</div>}>
+              <div className="mt-5 space-y-6">
+                {galleryQuery.data.chapters.map((chapter) => (
+                  <section key={chapter.index}>
+                    <h3 className="mb-3 text-sm font-medium text-pearl-300">{chapter.title}</h3>
+                    <CatalogImageGrid
+                      showCaptions={false}
+                      layout="original"
+                      images={galleryQuery.data.items
+                        .filter((item) => item.chapterIndex === chapter.index)
+                        .sort((left, right) => left.position - right.position)
+                        .map((item) => item.image)}
+                      libraryId={libraryId}
+                      imagesAllowed={clientPolicy.imagesAllowed}
+                    />
+                  </section>
+                ))}
+                {(galleryQuery.data.chapters.length === 0 ||
+                  galleryQuery.data.items.some((item) => item.chapterIndex === null)) && (
                   <CatalogImageGrid
                     showCaptions={false}
                     layout="original"
                     images={galleryQuery.data.items
-                      .filter((item) => item.chapterIndex === chapter.index)
+                      .filter((item) => item.chapterIndex === null)
                       .sort((left, right) => left.position - right.position)
                       .map((item) => item.image)}
                     libraryId={libraryId}
                     imagesAllowed={clientPolicy.imagesAllowed}
                   />
-                </section>
-              ))}
-              {(galleryQuery.data.chapters.length === 0 ||
-                galleryQuery.data.items.some((item) => item.chapterIndex === null)) && (
-                <CatalogImageGrid
-                  showCaptions={false}
-                  layout="original"
-                  images={galleryQuery.data.items
-                    .filter((item) => item.chapterIndex === null)
-                    .sort((left, right) => left.position - right.position)
-                    .map((item) => item.image)}
-                  libraryId={libraryId}
-                  imagesAllowed={clientPolicy.imagesAllowed}
-                />
-              )}
-            </div>
+                )}
+              </div>
+            </Suspense>
           )}
         </section>
       )}

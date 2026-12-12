@@ -1,3 +1,4 @@
+import type { CatalogArtwork } from './generated';
 import { useCallback, useState } from 'react';
 
 /**
@@ -61,4 +62,35 @@ export function useSceneCoverDisplay(
     if (url) setFailed(url);
   }, [url]);
   return { display, onError };
+}
+
+// Only the wide player uses an alternate. Keep manual artwork and card covers intact.
+export function filmBackdrop(
+  contentType: string | undefined,
+  artwork?: Pick<CatalogArtwork, 'recipeVersion' | 'candidates' | 'framing'>
+) {
+  if (
+    contentType !== 'film' ||
+    artwork?.recipeVersion !== 'provider-scene-cover-v1' ||
+    artwork.framing
+  )
+    return '';
+  const poster = artwork.candidates?.find((item) => item.selected && item.status === 'ready');
+  if (
+    !poster ||
+    !/^(?:plugin-)?tmdb(?:-\d+)?$/.test(poster.source) ||
+    poster.height <= poster.width
+  )
+    return '';
+  return (
+    artwork.candidates?.find(
+      (item) =>
+        !item.selected &&
+        item.source === poster.source &&
+        item.status === 'ready' &&
+        item.width > item.height &&
+        item.height > 0 &&
+        item.url
+    )?.url ?? ''
+  );
 }
