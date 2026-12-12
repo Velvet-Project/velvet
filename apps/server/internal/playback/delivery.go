@@ -792,7 +792,10 @@ func copyBoundedFile(ctx context.Context, source, destination string, maximum in
 func (service *DeliveryService) extractCaption(ctx context.Context, input, outputRoot string,
 	session storage.PlaybackSession) error {
 	plan := playbackStreamPlan(session)
-	if plan.Subtitle.Action == transcode.ActionOmit {
+	// A saved plan can predate the planner's bitmap guard. Older sessions
+	// without a recorded codec still get a best-effort extraction.
+	if plan.Subtitle.Action == transcode.ActionOmit ||
+		(plan.Subtitle.SourceCodec != "" && !transcode.CanExtractWebVTT(plan.Subtitle.SourceCodec)) {
 		return nil
 	}
 	captionPath := filepath.Join(outputRoot, "captions.vtt")
@@ -802,15 +805,30 @@ func (service *DeliveryService) extractCaption(ctx context.Context, input, outpu
 	}
 	command := mediaexec.FFmpeg(ctx, service.config.FFmpegPath, "-hide_banner", "-loglevel", "error", "-nostdin",
 		"-y", "-i", input, "-map", "0:s:0", "-c:s", codec, captionPath)
-	if err := command.Run(); err != nil {
-		_ = os.Remove(captionPath)
-		return fmt.Errorf("extract selected caption track: %w", err)
+	err := command.Run()
+	if err == nil {
+		info, statErr := os.Stat(captionPath)
+		if statErr == nil && info.Mode().IsRegular() && info.Size() > 0 && info.Size() <= 16<<20 {
+			return nil
+		}
+		if statErr != nil && !errors.Is(statErr, os.ErrNotExist) {
+			return fmt.Errorf("inspect selected caption track: %w", statErr)
+		}
 	}
-	info, err := os.Stat(captionPath)
-	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 || info.Size() > 16<<20 {
-		_ = os.Remove(captionPath)
-		return errors.New("selected caption track produced an invalid resource")
+	// A partial file must never reach a progressive snapshot or the cache.
+	if removeErr := os.Remove(captionPath); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
+		return fmt.Errorf("discard incomplete caption track: %w", removeErr)
 	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
+		return fmt.Errorf("start caption extraction: %w", err)
+	}
+	// Retrying the same optional track on another GPU or in software cannot
+	// repair it. Continue packaging video and audio without this track.
+	slog.Warn("optional caption extraction failed; continuing without captions")
 	return nil
 }
 

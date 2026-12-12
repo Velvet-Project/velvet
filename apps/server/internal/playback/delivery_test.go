@@ -973,3 +973,41 @@ func TestMain10ValidationFailureMarksTheDevice(t *testing.T) {
 		t.Fatalf("software marked %v", marked)
 	}
 }
+
+func TestOptionalCaptionFailureDoesNotRestartPlayback(t *testing.T) {
+	dir := t.TempDir()
+	tool := filepath.Join(dir, "ffmpeg")
+	marker := filepath.Join(dir, "ran")
+	script := "#!/bin/sh\ntouch " + shellQuote(marker) + "\nfor last do :; done\nprintf partial > \"$last\"\nexit 234\n"
+	if err := os.WriteFile(tool, []byte(script), 0700); err != nil {
+		t.Fatal(err)
+	}
+	service := DeliveryService{config: DeliveryConfig{FFmpegPath: tool}}
+	session := func(codec string) storage.PlaybackSession {
+		raw, err := json.Marshal(transcode.Plan{Video: transcode.Stream{Action: transcode.ActionCopy}, Subtitle: transcode.Stream{Action: transcode.ActionTranscode, SourceCodec: codec, OutputCodec: "webvtt"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return storage.PlaybackSession{StreamPlanJSON: string(raw)}
+	}
+	if err := service.extractCaption(t.Context(), "input", dir, session("hdmv_pgs_subtitle")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatal("legacy bitmap plan launched FFmpeg")
+	}
+	if err := service.extractCaption(t.Context(), "input", dir, session("subrip")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(marker); err != nil {
+		t.Fatal("text extraction was skipped")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "captions.vtt")); !os.IsNotExist(err) {
+		t.Fatal("partial captions left for publication")
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := service.extractCaption(ctx, "input", dir, session("subrip")); !errors.Is(err, context.Canceled) {
+		t.Fatalf("lost cancellation: %v", err)
+	}
+}
