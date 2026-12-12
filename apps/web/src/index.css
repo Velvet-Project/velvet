@@ -16,32 +16,21 @@
   --noir-950: #050505;
   --noir-900: #0a0a0b;
   --noir-850: #121214;
-  --noir-800: #1b1b1f;
   --noir-700: #2b2b31;
   --noir-600: #3f3f46;
-  --noir-500: #5a5a63;
 
   /* Accent - restrained velvet plum */
   --crimson-600: #6f3f8f;
   --crimson-500: #8754a8;
-  --crimson-400: #a06fc0;
 
   /* Text - neutral pearls */
-  --pearl-50: #fbfbfa;
   --pearl-100: #f2f0ec;
-  --pearl-200: #e7e3dc;
   --pearl-400: #aaa49a;
-  --pearl-500: #8a857b;
-  --pearl-600: #6e6a61;
 
   /* Semantic mappings */
   --background: var(--noir-900);
-  --background-elevated: var(--noir-850);
-  --background-card: var(--noir-800);
   --foreground: var(--pearl-100);
-  --foreground-muted: var(--pearl-400);
   --accent: var(--crimson-600);
-  --border: var(--noir-700);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -438,8 +427,6 @@ body::-webkit-scrollbar {
 [data-presentation-contrast='high'] {
   --noir-700: #52525b;
   --pearl-400: #d4d0c9;
-  --pearl-500: #aaa49a;
-  --pearl-600: #8a857b;
 }
 
 :where([data-presentation-contrast='high']) .text-pearl-400 {
