@@ -135,6 +135,7 @@ const providerRedirectHopLimit = 10
 
 // performerProfile is what the rule reads about one performer.
 type performerProfile struct {
+	stashTMDBID              string
 	entity                   CatalogEntity
 	keys                     map[string]bool
 	stashNames, stashAliases map[string]bool
@@ -748,7 +749,12 @@ func (database *Database) performerProfilesTx(ctx context.Context, tx *sql.Tx, e
 				profiles[entityID] = profile
 			}
 		case "urls":
-			for _, link := range decodeProfileURLs(value) {
+			links := decodeProfileURLs(value)
+			if latest && IsStashDBNamespace(provider) {
+				profile.stashTMDBID = stashTMDBPerson(links)
+				profiles[entityID] = profile
+			}
+			for _, link := range links {
 				if normalized := normalizeProfileURL(link); normalized != "" {
 					profile.urls[normalized] = true
 				}
@@ -1022,6 +1028,7 @@ func (profile performerProfile) reference() performerIdentityEntityRef {
 // shared page on one of their providers' sites, or a link naming the other's provider ID), and
 // whether both link the same page elsewhere (a third-party profile such as IAFD).
 func performerProfileLinks(first, second performerProfile) (linksOther, sharedProfile bool) {
+	linksOther = first.linksTMDBPerson(second) || second.linksTMDBPerson(first)
 	for link := range first.urls {
 		if !second.urls[link] {
 			continue

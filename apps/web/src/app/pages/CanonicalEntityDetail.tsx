@@ -117,6 +117,7 @@ const extractLinks = (value: unknown): Array<{ href: string; label: string }> =>
         'x.com': 'X / Twitter',
         'iafd.com': 'IAFD',
         'imdb.com': 'IMDb',
+        'themoviedb.org': 'TMDB',
       };
       return [{ href: url.toString(), label: knownLabels[hostname] ?? hostname }];
     } catch {
@@ -345,6 +346,20 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
   const claimValue = (field: string) => profileClaims.get(field)?.value;
   const aliases = formatProfileValue(claimValue('aliases'));
   const links = extractLinks(claimValue('urls'));
+  if (kind === 'performer') {
+    for (const { namespace, externalId } of graph.externalAliases) {
+      if (namespace !== 'plugin-tmdb:person' || !/^[1-9]\d*$/.test(externalId)) continue;
+      const linked = links.some(
+        (link) =>
+          link.label === 'TMDB' &&
+          /^\/person\/([1-9]\d*)(?:-[^/]+)?\/?$/.exec(new URL(link.href).pathname)?.[1] ===
+            externalId
+      );
+      if (!linked) {
+        links.push({ href: `https://www.themoviedb.org/person/${externalId}`, label: 'TMDB' });
+      }
+    }
+  }
   const birthDate = formatProfileValue(claimValue('birth_date'));
   const deathDate = formatProfileValue(claimValue('death_date'));
   const age = birthDate ? calculateAge(birthDate, deathDate) : null;

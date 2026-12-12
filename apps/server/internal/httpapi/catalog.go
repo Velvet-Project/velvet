@@ -540,6 +540,14 @@ func (handler *Handler) parseSceneBrowseFilters(response http.ResponseWriter, re
 		}
 		params.FingerprintMissing = true
 	}
+	if raw := values.Get("releaseYear"); raw != "" {
+		year, err := strconv.Atoi(raw)
+		if err != nil || len(raw) != 4 || year < 1000 {
+			writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The scene filters are not valid.")
+			return false
+		}
+		params.ReleaseYear = year
+	}
 	if raw := strings.TrimSpace(values.Get("createdAfter")); raw != "" {
 		parsed, parseErr := time.Parse(time.RFC3339, raw)
 		if parseErr != nil {

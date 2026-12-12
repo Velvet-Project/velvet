@@ -55,3 +55,14 @@ it('combines saved location IDs and film filters without exposing admin filters 
   expect(viewer).not.toHaveProperty('sourceId');
   expect(viewer.contentType).toBe('film');
 });
+
+it('uses a calendar release year independently of the date added on Films', () => {
+  const request = (releaseYear: unknown, contentType = 'film') =>
+    canonicalSceneBrowseRequest({ releaseYear, contentType }, { isAdmin: false, vrFilter: 'all' })
+      .sceneOptions;
+  expect(request('1997')).toMatchObject({ releaseYear: 1997 });
+  expect(request(1997)).not.toHaveProperty('createdAfter');
+  for (const value of ['', 0, '199', '1997extra', ['1997']])
+    expect(request(value)).not.toHaveProperty('releaseYear');
+  expect(request(1997, 'scene')).not.toHaveProperty('releaseYear');
+});

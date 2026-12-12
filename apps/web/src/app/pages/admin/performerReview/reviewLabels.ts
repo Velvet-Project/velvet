@@ -104,7 +104,7 @@ export const providerLabel = (namespace: string): string => {
   if (namespace === 'theporndb' || namespace.startsWith('stash-box:theporndb.')) return 'ThePornDB';
   if (namespace === 'fansdb' || namespace.startsWith('stash-box:fansdb.')) return 'FansDB';
   if (namespace === 'javdb') return 'JavDB';
-  if (namespace === 'tmdb') return 'TMDB';
+  if (namespace === 'tmdb' || namespace === 'plugin-tmdb:person') return 'TMDB';
   return namespace;
 };
 

@@ -661,3 +661,18 @@ func TestOnlyAFreeOnesPerformerPageIsASharedProfile(t *testing.T) {
 		})
 	}
 }
+
+func TestStashDBLinkCorroboratesTMDBPerson(t *testing.T) {
+	t.Parallel()
+	f := newIdentityFixture(t)
+	f.performer(f.stashdb, "name-1", "Taylor Example", claim{field: "urls", value: []string{"https://www.themoviedb.org/person/123-taylor-example"}})
+	person, err := f.database.CreateCatalogEntity(f.ctx, storage.CreateCatalogEntityParams{
+		LibraryID: f.library.ID, Kind: storage.CatalogEntityPerformer, Name: "Taylor Example",
+		Aliases: []storage.CreateCatalogEntityAliasParams{{Namespace: "plugin-tmdb:person", ExternalID: "123"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if outcome := f.reconcile(person); len(outcome.Merged) != 1 {
+		t.Fatalf("want matching ID and name to reconcile: %+v", outcome)
+	}
+}

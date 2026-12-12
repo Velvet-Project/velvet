@@ -819,9 +819,12 @@ describe('canonical scene workflow', () => {
             childCount: 0,
             sceneCount: hasScenes ? 1 : 0,
             markerCount: 0,
-            externalAliasCount: 1,
+            externalAliasCount: 2,
             metadataClaimCount: 6,
-            externalAliases: [{ namespace: 'stash', externalId: '42' }],
+            externalAliases: [
+              { namespace: 'stash', externalId: '42' },
+              { namespace: 'plugin-tmdb:person', externalId: '123' },
+            ],
             metadataClaims: [
               stashClaim('claim-1', 'birth_date', birthDate),
               stashClaim('claim-2', 'country', 'US'),
@@ -975,6 +978,10 @@ describe('canonical scene workflow', () => {
       expect(screen.getByText('170 cm')).toBeInTheDocument();
       expect(screen.getByText('arm — flower')).toBeInTheDocument();
       expect(screen.getByText('Not the performer with the same stage name')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'TMDB' })).toHaveAttribute(
+        'href',
+        'https://www.themoviedb.org/person/123'
+      );
       expect(screen.getByRole('link', { name: 'example.test' })).toHaveAttribute(
         'href',
         'https://example.test/performer'

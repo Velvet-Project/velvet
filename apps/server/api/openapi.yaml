@@ -3066,6 +3066,10 @@ paths:
           style: form
           explode: true
           schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+        - name: releaseYear
+          in: query
+          description: Calendar year of the resolved release date. Undated titles are excluded.
+          schema: { type: integer, minimum: 1000, maximum: 9999 }
         - name: createdAfter
           in: query
           schema: { type: string, format: date-time }

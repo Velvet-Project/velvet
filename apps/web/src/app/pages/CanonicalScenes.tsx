@@ -47,6 +47,7 @@ const FORM_SEARCH_KEYS = [
   'sort',
   'dir',
   'period',
+  'releaseYear',
   'length',
   'interactive',
   'organization',
@@ -152,7 +153,7 @@ const CanonicalScenes: React.FC = () => {
     []
   );
   const clientPolicy = useScopedClientPolicy(libraryId);
-  const { contentType, sourceId } = request.sceneOptions;
+  const { contentType, sourceId, releaseYear } = request.sceneOptions;
   const isFilm = contentType === 'film';
   const heading = isFilm ? t`Films` : t`Scenes`;
   const sources = useQuery(
@@ -450,6 +451,12 @@ const CanonicalScenes: React.FC = () => {
       next: withoutKeys(search, ['featuredCategory']),
     });
   }
+  if (releaseYear)
+    activeFilters.push({
+      key: 'releaseYear',
+      label: t`Release year` + ' · ' + releaseYear,
+      next: withoutKeys(search, ['releaseYear']),
+    });
   if (route.period !== 'all') {
     activeFilters.push({
       key: 'period',
@@ -574,6 +581,7 @@ const CanonicalScenes: React.FC = () => {
               route.sort,
               route.dir,
               route.period,
+              releaseYear,
               route.length,
               route.interactive,
               organization,
@@ -645,8 +653,23 @@ const CanonicalScenes: React.FC = () => {
                 <option value="ASC">{route.sort === 'title' ? t`A → Z` : t`Oldest first`}</option>
               </select>
             </label>
+            {isFilm && (
+              <label className="text-xs font-medium text-pearl-400">
+                {t`Release year`}
+                <input
+                  name="releaseYear"
+                  type="number"
+                  min={1000}
+                  max={9999}
+                  step={1}
+                  inputMode="numeric"
+                  defaultValue={releaseYear ?? ''}
+                  className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
+                />
+              </label>
+            )}
             <label className="text-xs font-medium text-pearl-400">
-              {t`Time period`}
+              {isFilm ? t`Date added` : t`Time period`}
               <select
                 name="period"
                 defaultValue={route.period}
