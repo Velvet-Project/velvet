@@ -2745,18 +2745,25 @@ func (database *Database) cancelGeneratedAssetForJobTx(ctx context.Context, tx *
 	return nil
 }
 
-func (database *Database) markUnavailableGeneratedAssetsStaleTx(ctx context.Context, tx *sql.Tx, libraryID string, observedAt time.Time) error {
+// candidates is a scan-owned SELECT of blob IDs which just lost a copy.
+// Include both standalone and archive copies when checking for a surviving location.
+func (database *Database) markUnavailableGeneratedAssetsStaleTx(ctx context.Context, tx *sql.Tx, libraryID string,
+	observedAt time.Time, candidates string, args ...any) error {
 	_, err := tx.ExecContext(ctx, database.bind(`UPDATE generated_assets SET status=?,stale_at=?,updated_at=?
-		WHERE library_id=? AND status=? AND NOT EXISTS (SELECT 1 FROM file_locations fl
+		WHERE library_id=? AND status=? AND blob_id IN (`+candidates+`) AND NOT EXISTS (SELECT 1 FROM file_locations fl
 		WHERE fl.library_id=? AND fl.blob_id=generated_assets.blob_id AND fl.available=?)
+		AND NOT EXISTS (SELECT 1 FROM archive_image_locations ail JOIN file_locations fl
+			ON fl.id=ail.archive_location_id AND fl.blob_id=ail.archive_blob_id
+			WHERE ail.library_id=generated_assets.library_id AND ail.member_blob_id=generated_assets.blob_id
+			AND ail.available=TRUE AND fl.available=TRUE)
 		AND NOT (asset_type='thumbnail' AND EXISTS (SELECT 1 FROM catalog_artwork_bindings b
 			WHERE b.library_id=generated_assets.library_id AND b.asset_id=generated_assets.id
 			AND b.recipe_version IN ('manual-selection-v1','automatic-reset-v1',`+providerArtworkRecipesSQL+`))
 			AND EXISTS (SELECT 1 FROM file_locations retained JOIN library_sources source ON source.id=retained.source_id
 			WHERE retained.library_id=generated_assets.library_id AND retained.blob_id=generated_assets.blob_id
 			AND source.system_managed=TRUE))`),
-		GeneratedAssetStale, formatTime(observedAt), formatTime(observedAt), libraryID,
-		GeneratedAssetReady, libraryID, true)
+		append(append([]any{GeneratedAssetStale, formatTime(observedAt), formatTime(observedAt), libraryID,
+			GeneratedAssetReady}, args...), libraryID, true)...)
 	if err != nil {
 		return fmt.Errorf("mark unavailable generated assets stale: %w", err)
 	}

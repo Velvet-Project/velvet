@@ -1414,10 +1414,7 @@ func (service *Service) importEntityImageSet(ctx context.Context, provider stora
 					}
 				}
 			}
-			var position *int64
-			if index, known := positions[item.Image.BlobSHA256]; known {
-				position = &index
-			}
+			position := providerArtworkPosition(provider, positions, len(value.Images), item)
 			if _, artworkErr = artworkRepository.BindAutomaticArtwork(ctx, storage.ArtworkRecipe{
 				LibraryID: provider.LibraryID, TargetKind: targetKind, TargetID: entityID,
 				Role: role, Version: recipeVersion, PriorityKey: provider.Key + "/" + item.Image.ID,
@@ -1445,6 +1442,20 @@ func (service *Service) importEntityImageSet(ctx context.Context, provider stora
 		}
 	}
 	return len(files), skippedImageError
+}
+
+func providerArtworkPosition(provider storage.MetadataProvider, positions map[string]int64, listed int, item storage.GalleryItem) *int64 {
+	if index, known := positions[item.Image.BlobSHA256]; known {
+		return &index
+	}
+	// A nil position preserves a candidate's previous rank. Give archived
+	// TMDB originals an explicit rank after every currently listed image,
+	// including any whose download failed.
+	if provider.PluginID == storage.MetadataTMDBPluginID {
+		retained := int64(listed) + item.Position
+		return &retained
+	}
+	return nil
 }
 
 // studioLogoRetirer removes a studio's automatic logo candidates for images

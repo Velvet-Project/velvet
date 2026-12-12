@@ -1231,3 +1231,66 @@ func resumeLeftoverScan(t *testing.T, ctx context.Context, database *storage.Dat
 	}
 	return finished
 }
+
+type reconciliationRepository struct {
+	*lifecycleRepository
+	complete func(context.Context) error
+}
+
+func (repository *reconciliationRepository) CompleteScanJob(ctx context.Context, _, _ string, _ []string, counters storage.ScanCounters) (storage.ScanCounters, error) {
+	return counters, repository.complete(ctx)
+}
+
+func TestScanReconciliationHasIndependentDeadlines(t *testing.T) {
+	var first context.Context
+	repository := &reconciliationRepository{lifecycleRepository: &lifecycleRepository{}}
+	repository.complete = func(ctx context.Context) error {
+		deadline, ok := ctx.Deadline()
+		if !ok || time.Until(deadline) <= scanStatusTimeout {
+			t.Fatal("inventory reconciliation must have a longer, bounded deadline than a status write")
+		}
+		if first == nil {
+			first = ctx
+			return context.DeadlineExceeded
+		}
+		if first.Err() == nil || ctx.Err() != nil {
+			t.Fatal("retry reused a previous attempt's context")
+		}
+		return nil
+	}
+	if err := New(repository).finish(terminalTransition{status: storage.ScanJobCompleted}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestScanReconciliationRespectsSuspensionAndCancellation(t *testing.T) {
+	for _, suspend := range []bool{true, false} {
+		t.Run(fmt.Sprintf("suspend=%t", suspend), func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			repository := &reconciliationRepository{lifecycleRepository: &lifecycleRepository{finished: make(chan storage.ScanJobStatus, 1)}}
+			service := New(repository)
+			repository.complete = func(attempt context.Context) error {
+				service.suspending.Store(suspend)
+				cancel()
+				if attempt.Err() == nil {
+					t.Fatal("reconciliation outlived the scanner")
+				}
+				return attempt.Err()
+			}
+			if err := service.finishWithContext(ctx, terminalTransition{status: storage.ScanJobCompleted}); err != nil {
+				t.Fatal(err)
+			}
+			select {
+			case status := <-repository.finished:
+				if suspend || status != storage.ScanJobCancelled {
+					t.Fatalf("unexpected terminal status %s", status)
+				}
+			default:
+				if !suspend {
+					t.Fatal("operator cancellation was not persisted")
+				}
+			}
+		})
+	}
+}
