@@ -50,7 +50,7 @@ var pluginKeyPattern = regexp.MustCompile(`[^a-z0-9]+`)
 // that the plugin can run and the form matches what it declares.
 func (service *ProviderSetupService) pluginConnectionFor(ctx context.Context, request ProviderSetupRequest) (pluginConnection, error) {
 	pluginID := strings.TrimSpace(request.PluginID)
-	if pluginID == "" || len(pluginID) > 160 || request.IncludeImages || request.IncludeFingerprints || request.SearchExisting {
+	if pluginID == "" || len(pluginID) > 160 || (request.IncludeImages && pluginID != storage.MetadataTMDBPluginID) || request.IncludeFingerprints || request.SearchExisting {
 		return pluginConnection{}, ErrProviderSetupInvalid
 	}
 	if err := service.requirePluginReady(ctx, pluginID); err != nil {
@@ -190,10 +190,20 @@ func (service *ProviderSetupService) createPluginConnection(ctx context.Context,
 			return service.vault.SealForReferenceAndHost(reference, host, connection.apiKey)
 		}
 	}
+	fields := append([]string(nil), pluginConnectionFields...)
+	var imageHosts []string
+	if connection.plugin.ID == storage.MetadataTMDBPluginID {
+		fields = append(fields, "poster_path")
+		if request.IncludeImages {
+			fields = tmdbArtworkFields(fields)
+			imageHosts = []string{"image.tmdb.org"}
+			approvals = append(approvals, imageHosts...)
+		}
+	}
 	return repository.CreateSealedMetadataProvider(ctx, storage.CreateMetadataProviderParams{
 		LibraryID: libraryID, Key: key, Name: name, Version: version, Adapter: storage.MetadataProviderAdapterPlugin,
 		PluginID: connection.plugin.ID, ContentProfile: profile, Endpoint: connection.endpoint,
-		AllowedFields: append([]string(nil), pluginConnectionFields...), HostApprovals: approvals, Timeout: 15 * time.Second,
+		AllowedFields: fields, ImageHosts: imageHosts, AutoGalleryPull: request.IncludeImages, HostApprovals: approvals, Timeout: 15 * time.Second,
 		MaxResultBytes: 1 << 20, RequestBudget: 25, RefreshIntervalHours: 24, TermsAcceptedAt: terms,
 		RefreshPolicy: storage.MetadataRefreshPolicyOnInterest, Connection: settings,
 	}, seal, actor)

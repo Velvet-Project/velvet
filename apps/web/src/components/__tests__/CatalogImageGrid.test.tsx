@@ -139,4 +139,84 @@ describe('CatalogImageGrid', () => {
     expect(document.querySelector('img')).toBeNull();
     expect(document.querySelector('video')).toBeNull();
   });
+
+  const openAlbum = () => {
+    render(
+      <CatalogImageGrid
+        images={['first', 'second', 'last'].map((id) => image(id, 'ready', 'ready'))}
+      />
+    );
+    const opener = screen.getByRole('button', { name: 'Open Image first' });
+    fireEvent.click(opener);
+    return opener;
+  };
+
+  const point = (x: number, y: number, pointerId = 1) => ({
+    clientX: x,
+    clientY: y,
+    pointerId,
+    button: 0,
+    pointerType: 'touch',
+  });
+
+  it('pages in both reading directions, ignores cancellations and dismisses downward at fit', () => {
+    const opener = openAlbum();
+    const first = screen.getByRole('img', { name: 'Image first' });
+    fireEvent.pointerDown(first, point(200, 100));
+    fireEvent.pointerMove(first, point(75, 100));
+    expect(first.style.transform).toContain('-125px');
+    fireEvent.pointerCancel(first, point(75, 100));
+    expect(first.style.transform).toContain('translate3d(0px, 0px');
+    fireEvent.pointerDown(first, point(200, 100));
+    fireEvent.pointerUp(first, point(75, 100));
+    const second = screen.getByRole('img', { name: 'Image second' });
+    second.parentElement!.style.direction = 'rtl';
+    fireEvent.pointerDown(second, point(200, 100));
+    fireEvent.pointerUp(second, point(75, 100));
+    const current = screen.getByRole('img', { name: 'Image first' });
+    fireEvent.pointerDown(current, point(200, 100));
+    fireEvent.pointerUp(current, point(200, 260));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(opener).toHaveFocus();
+  });
+
+  it('double-taps to zoom, bounds panning, and resets zoom when paging with controls', () => {
+    openAlbum();
+    const first = screen.getByRole('img', { name: 'Image first' });
+    Object.defineProperties(first, { offsetWidth: { value: 300 }, offsetHeight: { value: 200 } });
+    vi.spyOn(first.parentElement!, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 300, 400)
+    );
+    for (let i = 0; i < 2; i++) {
+      fireEvent.pointerDown(first, point(150, 200));
+      fireEvent.pointerUp(first, point(150, 200));
+    }
+    expect(first.style.transform).toContain('scale(2.5)');
+    fireEvent.pointerDown(first, point(150, 200));
+    fireEvent.pointerMove(first, point(520, 320));
+    fireEvent.pointerUp(first, point(520, 320));
+    expect(first.style.transform).toContain('translate3d(225px, 50px');
+    expect(screen.getByRole('button', { name: 'Zoom' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Next image' }));
+    expect(screen.getByRole('img', { name: 'Image second' }).style.transform).toContain('scale(1)');
+  });
+
+  it('pinches around the midpoint without paging after a finger lifts even when zoom returns to fit', () => {
+    openAlbum();
+    const first = screen.getByRole('img', { name: 'Image first' });
+    fireEvent.pointerDown(first, point(100, 150));
+    fireEvent.pointerDown(first, point(150, 150, 2));
+    fireEvent.pointerMove(first, point(200, 150, 2));
+    expect(first.style.transform).toContain('scale(2)');
+    fireEvent.pointerMove(first, point(140, 150, 2));
+    expect(first.style.transform).toContain('scale(1)');
+    fireEvent.pointerUp(first, point(140, 150, 2));
+    fireEvent.pointerMove(first, point(265, 150));
+    fireEvent.pointerUp(first, point(265, 150));
+    expect(first).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom' }));
+    expect(first.style.transform).toContain('scale(2.5)');
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom' }));
+    expect(first.style.transform).toContain('scale(1)');
+  });
 });

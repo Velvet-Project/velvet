@@ -1012,7 +1012,7 @@ func metadataAdapterFieldsValid(adapter string, fields []string, autoGallery boo
 	case MetadataProviderAdapterStashBox:
 		return has("external_alias") && (!autoGallery || has("performer_image_set") || has("studio_image_set") || has("scene_image_set"))
 	case MetadataProviderAdapterTMDB:
-		return has("external_alias")
+		return has("external_alias") && (!autoGallery || has("scene_image_set") || has("tmdb_people_artwork"))
 	case MetadataProviderAdapterPerformerGallery:
 		return has("performer_image_set")
 	case MetadataProviderAdapterMarkerFeed, metadataClaimsTPDBMarkers, metadataClaimsTimestampTrade:
@@ -1120,7 +1120,7 @@ type MetadataProviderCapabilities struct {
 var metadataPluginCapabilities = map[string]MetadataProviderCapabilities{
 	MetadataStashBoxPluginID: {SceneMatchHints: true, GalleryImport: true, RefreshBackfill: true,
 		SceneDiscovery: true, GalleryBackfill: true, RecordPages: true, PortraitArtwork: true},
-	MetadataTMDBPluginID: {GeneralContentOnly: true, SceneDiscovery: true,
+	MetadataTMDBPluginID: {GeneralContentOnly: true, SceneDiscovery: true, GalleryImport: true, PortraitArtwork: true,
 		RequiredAttribution: tmdbAttribution},
 	MetadataTimestampTradePluginID: {SceneOnly: true, LinkedSceneEnrolment: true},
 	MetadataJavDBPluginID:          {SceneOnly: true, GalleryImport: true, SceneInterest: true, DistinctIdentity: true},

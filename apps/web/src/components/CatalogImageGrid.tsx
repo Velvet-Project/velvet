@@ -9,6 +9,7 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 
+import AlbumPhoto from './AlbumPhoto';
 import type { CatalogImage } from '../platform/velvet/imageGallerySdk';
 import { useClientPolicy } from '../app/context/ClientPolicyProvider';
 import { catalogImageArtwork, type CatalogArtworkState } from '../modules/artwork/catalogArtwork';
@@ -224,7 +225,7 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
         createPortal(
           <div
             ref={dialogRef}
-            className="fixed inset-0 z-50 flex flex-col bg-noir-950/95"
+            className="fixed inset-0 z-50 flex flex-col bg-noir-950/95 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
             role="dialog"
             aria-modal="true"
             aria-labelledby="catalog-image-title"
@@ -237,7 +238,7 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
                 >
                   <bdi>{title}</bdi>
                 </h2>
-                <p className="text-xs text-pearl-500">
+                <p aria-live="polite" className="text-xs text-pearl-500">
                   {t`${selectedIndex + 1} of ${images.length}`}
                 </p>
               </div>
@@ -265,23 +266,20 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
                   <ChevronLeftIcon className="h-7 w-7 rtl:-scale-x-100" />
                 </button>
               )}
-              {viewer?.kind === 'image' && !viewer.cachedThumbnail ? (
-                <img
+              {viewer?.kind === 'image' ? (
+                <AlbumPhoto
+                  key={selectedImage.id}
                   src={viewer.url}
-                  alt={title}
-                  className="max-h-full max-w-full object-contain"
+                  title={title}
+                  cached={viewer.cachedThumbnail}
+                  onPage={
+                    images.length > 1
+                      ? (step) =>
+                          setSelectedIndex((selectedIndex + step + images.length) % images.length)
+                      : undefined
+                  }
+                  onDismiss={() => setSelectedIndex(null)}
                 />
-              ) : viewer?.kind === 'image' ? (
-                <div className="flex max-h-full flex-col items-center gap-3">
-                  <img
-                    src={viewer.url}
-                    alt={title}
-                    className="max-h-[70vh] max-w-full object-contain"
-                  />
-                  <p role="status" className="text-sm text-amber-200">
-                    {t`Original unavailable · showing the cached thumbnail`}
-                  </p>
-                </div>
               ) : viewer?.kind === 'clip' ? (
                 <video
                   src={viewer.url}
@@ -313,7 +311,7 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
             </div>
 
             {(selectedImage.description || relationshipNames.length > 0) && (
-              <footer className="border-t border-noir-700 px-4 py-3 text-sm text-pearl-300">
+              <footer className="max-h-[25dvh] overflow-y-auto overscroll-contain border-t border-noir-700 px-4 py-3 text-sm text-pearl-300">
                 {selectedImage.description && <p>{selectedImage.description}</p>}
                 {relationshipNames.length > 0 && (
                   <p className="mt-1 text-xs text-pearl-500">{relationshipNames.join(' · ')}</p>

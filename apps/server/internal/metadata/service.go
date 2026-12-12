@@ -826,6 +826,7 @@ func (service *Service) run(ctx context.Context, providerID, entityID, actor str
 	// stored.
 	refClaims := claims
 	claims = withoutField(claims, "image_set_refs")
+	claims = withoutField(claims, "tmdb_people_artwork")
 	if len(claims) > 0 && !options.PullGalleries {
 		var accumulateErr error
 		if requestBody.Entity.Kind == "scene" {
@@ -844,6 +845,13 @@ func (service *Service) run(ctx context.Context, providerID, entityID, actor str
 	importedImageCount := 0
 	galleryImportFailed, imagePullQueued := false, false
 	var diagnostic *RunDiagnostic
+	if provider.PluginID == storage.MetadataTMDBPluginID && target.contentType == "film" && provider.AutoGalleryPull && service.imageImportsEnabled && galleryMatchApproved && providerImageHostAllowed(provider, "image.tmdb.org") {
+		queued, queueErr := service.queueTMDBCredits(ctx, provider, entityID, actor, refClaims)
+		if queueErr != nil {
+			return RunResult{}, service.failRun(ctx, provider, entityID, actor, "image_pull_queue_failed", queueErr)
+		}
+		imagePullQueued = queued
+	}
 	if capabilities.GalleryImport &&
 		provider.AutoGalleryPull && service.imageImportsEnabled && galleryMatchApproved && service.queuesImagePull(actor) {
 		// A background refresh hands its image list to the image-pull queue
@@ -853,7 +861,7 @@ func (service *Service) run(ctx context.Context, providerID, entityID, actor str
 		if queueErr != nil {
 			return RunResult{}, service.failRun(ctx, provider, entityID, actor, "image_pull_queue_failed", queueErr)
 		}
-		imagePullQueued = queued
+		imagePullQueued = imagePullQueued || queued
 	} else if capabilities.GalleryImport &&
 		provider.AutoGalleryPull && service.imageImportsEnabled && galleryMatchApproved {
 		// The provider request timeout covers metadata lookup, not the subsequent
@@ -1172,6 +1180,7 @@ func entityImageSetFromClaims(claims []storage.ProviderMetadataClaim) (storage.C
 }
 
 type providerEntityImageSet struct {
+	FilmID               string                `json:"filmId,omitempty"`
 	PerformerExternalID  string                `json:"performerExternalId"`
 	PerformerExternalIDs []string              `json:"performerExternalIds"`
 	StudioExternalID     string                `json:"studioExternalId"`
@@ -1241,6 +1250,29 @@ func (service *Service) importEntityImageSet(ctx context.Context, provider stora
 	if (service.imageRoot == "" && !service.managedAssets.UsesS3()) || service.runtimeRoot == "" || service.maxImageBytes < 1024 || service.maxImageBytes > 64<<20 {
 		return 0, ErrProviderFailed
 	}
+	if provider.PluginID == storage.MetadataTMDBPluginID {
+		if entityKind == "scene" {
+			graph, err := service.repository.GetCanonicalSceneGraph(ctx, entityID)
+			if err != nil {
+				return 0, err
+			}
+			if graph.Scene.ContentType != "film" || graph.Scene.LibraryID != provider.LibraryID || sceneRunEntity(graph, provider.Key).ProviderID != value.SceneExternalID || value.SceneExternalID == "" {
+				return 0, ErrContentIneligible
+			}
+		} else {
+			resolver, ok := service.repository.(tmdbCreditResolver)
+			if !ok || value.FilmID == "" {
+				return 0, ErrContentIneligible
+			}
+			target, err := resolver.TMDBCreditTarget(ctx, provider.ID, value.FilmID, entityKind, value.externalID())
+			if err != nil {
+				return 0, err
+			}
+			if target == "" || target != entityID {
+				return 0, ErrContentIneligible
+			}
+		}
+	}
 	files, createdPaths, skippedImageError, err := service.downloadProviderGalleryFiles(ctx, provider, entityID, value)
 	committed := false
 	defer func() {
@@ -1261,7 +1293,7 @@ func (service *Service) importEntityImageSet(ctx context.Context, provider stora
 		sourceRoot = service.managedAssets.ProviderRoot(provider.ID)
 	}
 	galleryResult, err := service.repository.ImportProviderGallery(ctx, storage.ProviderGalleryImport{ProviderID: provider.ID,
-		ManualPull: ctx.Value(manualGalleryPullContextKey{}) != nil,
+		FilmID: value.FilmID, ManualPull: ctx.Value(manualGalleryPullContextKey{}) != nil,
 		EntityKind: entityKind, EntityID: entityID, EntityExternalID: value.externalID(),
 		RelatedPerformerExternalIDs: value.PerformerExternalIDs,
 		GalleryExternalID:           value.GalleryExternalID, SceneExternalID: value.SceneExternalID, Title: value.Title,
@@ -1350,6 +1382,9 @@ func (service *Service) importEntityImageSet(ctx context.Context, provider stora
 			width, height := int64(640), int64(640)
 			if targetKind == storage.ArtworkTargetScene {
 				width, height = 1280, 720
+				if provider.PluginID == storage.MetadataTMDBPluginID && item.Image.Height > item.Image.Width {
+					width, height = 800, 1200
+				}
 			}
 			blobID := item.Image.BlobID
 			requestDigest := sha256.Sum256([]byte(provider.ID + "\x00" + entityID + "\x00" + blobID))

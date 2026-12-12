@@ -15,7 +15,7 @@ func TestMetadataProviderCapabilitiesDeclareEachProviderQuirk(t *testing.T) {
 	stashBox := storage.MetadataProviderCapabilities{SceneMatchHints: true, GalleryImport: true,
 		RefreshBackfill: true, SceneDiscovery: true, GalleryBackfill: true, RecordPages: true,
 		PortraitArtwork: true}
-	tmdb := storage.MetadataProviderCapabilities{GeneralContentOnly: true, SceneDiscovery: true,
+	tmdb := storage.MetadataProviderCapabilities{GeneralContentOnly: true, SceneDiscovery: true, GalleryImport: true, PortraitArtwork: true,
 		RequiredAttribution: "This product uses the TMDB API but is not endorsed or certified by TMDB."}
 	timestampTrade := storage.MetadataProviderCapabilities{SceneOnly: true, LinkedSceneEnrolment: true}
 	for name, test := range map[string]struct {
