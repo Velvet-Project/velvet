@@ -31,9 +31,23 @@ export const localeDeltaPlugin = (): Plugin => {
           overrides[key] = translation;
         }
       }
-      const result = createCompiledCatalog(locale, overrides, { namespace: 'es' });
+      const result = createCompiledCatalog(locale, overrides, { namespace: 'json' });
       if (result.errors.length) this.error(`Invalid translations for ${locale}`);
-      return result.source;
+      // English is already required for fallback. Use its sorted IDs as a
+      // shared dictionary instead of shipping thousands of random IDs per language.
+      const translated = JSON.parse(result.source).messages as Record<string, unknown>;
+      const keys = Object.keys(english)
+        .filter((key) => !english[key].obsolete)
+        .sort();
+      const values = keys.map((key) => translated[key] ?? null);
+      if (values.filter((entry) => entry !== null).length !== Object.keys(translated).length) {
+        this.error(`Unrecognized message ID in ${locale}`);
+      }
+      return `import { messages as english } from '../en/messages.po';
+        const keys = Object.keys(english).sort();
+        const values = JSON.parse(${JSON.stringify(JSON.stringify(values))});
+        export const messages = {};
+        values.forEach((value, i) => { if (value !== null) messages[keys[i]] = value; });`;
     },
   };
 };

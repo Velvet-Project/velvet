@@ -1237,6 +1237,77 @@ describe('PerformerReviewQueue', () => {
         performers: [performer('c', 'Dee Example', 's-3'), performer('d', 'Dee Example', 's-4')],
       });
 
+    it('surfaces current TMDB evidence without offering a bulk decision on the pair', async () => {
+      const item = {
+        ...other(),
+        reason: 'name_only' as const,
+        corroborations: ['stashdb_links_tmdb_person'],
+      };
+      vi.mocked(listPerformerProposals).mockResolvedValue({ total: 1, items: [item] });
+      renderQueue();
+      expect(await screen.findByText(/StashDB links to this TMDB person/)).toBeVisible();
+      expect(screen.queryByRole('checkbox', { name: /Select .* to mark as seen/ })).toBeNull();
+      expect(decidePerformerProposal).not.toHaveBeenCalled();
+    });
+
+    it('requires confirmation and only marks selected stays cards with their own evidence', async () => {
+      const second = { ...staysCard('second'), staysFingerprint: 'a'.repeat(64) };
+      vi.mocked(listPerformerProposals).mockResolvedValue({
+        total: 3,
+        items: [staysCard(), second, other()],
+      });
+      renderQueue();
+      const boxes = await screen.findAllByRole('checkbox', { name: /Select .* to mark as seen/ });
+      expect(boxes).toHaveLength(2);
+      boxes.forEach((box) => fireEvent.click(box));
+      const confirm = vi
+        .spyOn(window, 'confirm')
+        .mockReturnValueOnce(false)
+        .mockReturnValueOnce(true);
+      try {
+        const button = screen.getByRole('button', { name: 'Mark selected as seen (2)' });
+        fireEvent.click(button);
+        expect(markPerformerProposalSeen).not.toHaveBeenCalled();
+        fireEvent.click(button);
+        await waitFor(() => expect(markPerformerProposalSeen).toHaveBeenCalledTimes(2));
+        expect(markPerformerProposalSeen).toHaveBeenNthCalledWith(
+          1,
+          'library-1',
+          'stays',
+          fingerprint
+        );
+        expect(markPerformerProposalSeen).toHaveBeenNthCalledWith(
+          2,
+          'library-1',
+          'second',
+          second.staysFingerprint
+        );
+        expect(decidePerformerProposal).not.toHaveBeenCalled();
+      } finally {
+        confirm.mockRestore();
+      }
+    });
+
+    it('stops on stale evidence and keeps the remaining reviews selected', async () => {
+      vi.mocked(listPerformerProposals).mockResolvedValue({
+        total: 2,
+        items: [staysCard(), staysCard('second')],
+      });
+      vi.mocked(markPerformerProposalSeen).mockRejectedValueOnce(new Error('stale'));
+      renderQueue();
+      const boxes = await screen.findAllByRole('checkbox', { name: /Select .* to mark as seen/ });
+      boxes.forEach((box) => fireEvent.click(box));
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(true);
+      try {
+        fireEvent.click(screen.getByRole('button', { name: 'Mark selected as seen (2)' }));
+        expect(await screen.findByRole('alert')).toHaveTextContent('Stopped before all reviews');
+        expect(markPerformerProposalSeen).toHaveBeenCalledTimes(1);
+        expect(boxes[1]).toBeChecked();
+      } finally {
+        confirm.mockRestore();
+      }
+    });
+
     it('offers Seen first and a quieter Hide for now, and no decision', async () => {
       vi.mocked(listPerformerProposals).mockResolvedValue({ total: 1, items: [staysCard()] });
       renderQueue();

@@ -35,8 +35,15 @@ export const reasonLabel = (reason: PerformerProposalReason): string => {
   }
 };
 
+export const reviewReason = (item: PerformerProposal): string =>
+  item.reason === 'name_only' && item.corroborations.includes('stashdb_links_tmdb_person')
+    ? t`Same name`
+    : reasonLabel(item.reason);
+
 export const evidenceLabel = (code: string): string => {
   switch (code) {
+    case 'stashdb_links_tmdb_person':
+      return t`StashDB links to this TMDB person`;
     case 'shared_scene':
       return t`Shared scene`;
     case 'resolved_by_scene_rule':

@@ -34,7 +34,7 @@ import {
   linkLabel,
   profileEvidenceText,
   providerLabel,
-  reasonLabel,
+  reviewReason,
   repeatsReason,
 } from './reviewLabels';
 import { isShortcutSuppressed } from './reviewKeys';
@@ -606,7 +606,7 @@ const ReviewItem: React.FC<{
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium text-pearl-100">{reasonLabel(proposal.reason)}</span>
+        <span className="font-medium text-pearl-100">{reviewReason(proposal)}</span>
         {chips.map(({ code, tone }) => (
           <span
             key={`${tone}:${code}`}

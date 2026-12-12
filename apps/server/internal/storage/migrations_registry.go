@@ -202,7 +202,8 @@ const (
 	migrationLocationContentTypes           int64 = 20261211100000
 	migrationSourceOrganization             int64 = 20261211110000
 	migrationProviderArtworkQueue           int64 = 20261211120000
-	currentSchemaVersion                          = migrationProviderArtworkQueue
+	migrationNonSpriteQueue                 int64 = 20261212100000
+	currentSchemaVersion                          = migrationNonSpriteQueue
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4276,6 +4277,15 @@ var migrations = []migration{
 			`CREATE INDEX IF NOT EXISTS generated_assets_provider_artwork_queue_idx ON generated_assets (job_id)
  WHERE status IN ('pending','running') AND job_id IS NOT NULL AND asset_type = 'thumbnail'
  AND parameters_json LIKE '%"recipeVersion":"provider-%'`,
+		},
+	},
+	{
+		version: migrationNonSpriteQueue,
+		name:    "Active non-sprite generation queue",
+		concurrentIndex: &concurrentMigrationIndex{
+			name:       "generated_assets_non_sprite_queue_idx",
+			table:      "generated_assets",
+			definition: `USING btree (asset_type, job_id) WHERE (((status)::text = ANY (ARRAY['pending'::text, 'running'::text])) AND ((asset_type)::text <> 'sprite'::text) AND (job_id IS NOT NULL))`,
 		},
 	},
 }

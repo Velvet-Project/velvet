@@ -123,11 +123,7 @@ func (service *Service) startInLane(job storage.Job, lane workerLane, origin lau
 		// Its claim was deferred; the backoff's end wakes the lane.
 		return false, false
 	}
-	if service.laneLaunches[lane] >= limit {
-		if service.laneBacklog == nil {
-			service.laneBacklog = make(map[workerLane]bool)
-		}
-		service.laneBacklog[lane] = true
+	if service.laneFullLocked(lane, limit) {
 		return false, true
 	}
 	if service.laneLaunches == nil {
@@ -139,6 +135,19 @@ func (service *Service) startInLane(job storage.Job, lane workerLane, origin lau
 	service.countViewPriorityLaunchLocked(lane, origin)
 	service.startLocked(job)
 	return true, false
+}
+
+// A full lane cannot take even a marked job. Remember to refill it on
+// release, just as if we had queried the queue and declined the first job.
+func (service *Service) laneFullLocked(lane workerLane, limit int) bool {
+	if service.laneLaunches[lane] < limit {
+		return false
+	}
+	if service.laneBacklog == nil {
+		service.laneBacklog = make(map[workerLane]bool)
+	}
+	service.laneBacklog[lane] = true
+	return true
 }
 
 // releaseLaneLocked forgets a finished job's lane launch and reports whether
@@ -212,6 +221,12 @@ func (service *Service) launchRunnable(ctx context.Context, only map[workerLane]
 	}
 	for _, lane := range assetJobLanes {
 		if only != nil && !only[lane.worker] {
+			continue
+		}
+		service.mutex.Lock()
+		full := service.laneFullLocked(lane.worker, 2*service.laneWaitingLimit(lane.worker))
+		service.mutex.Unlock()
+		if full {
 			continue
 		}
 		skip := skipHeavy && backgroundAssetLane(lane.worker)

@@ -3,6 +3,7 @@ import { useSettings } from '../app/context/SettingsProvider';
 import { useClientPolicy } from '../app/context/ClientPolicyProvider';
 import { useReducedMotion } from '../platform/velvet/webMotionPolicy';
 import { useSharedMediaQuery } from '../hooks/useSharedMediaQuery';
+import { reducedDataPreferred } from '../modules/scrubber-priority/useScrubberPriority';
 import ScenePreviewVideo from './ScenePreviewVideo';
 import LazySceneStreamPreview from './LazySceneStreamPreview';
 import { loadSceneStreamPreview } from './playerChunks';
@@ -60,7 +61,7 @@ export const useSceneCardPreview = (
   useEffect(() => {
     setReadyUrl(null);
     setFailed(false);
-    if (!active || document.hidden) return;
+    if (!active || document.hidden || reducedDataPreferred()) return;
     // The hover delay below covers fetching the stream preview's code.
     if (continuation?.timelineUrl) loadSceneStreamPreview().catch(() => undefined);
     const timeout = window.setTimeout(

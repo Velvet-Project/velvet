@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
 const policy = vi.hoisted(() => ({ imagesAllowed: true, libraryId: '' }));
@@ -80,6 +80,7 @@ describe('CatalogImageGrid', () => {
     expect(document.activeElement).toBe(opener);
     fireEvent.click(screen.getByRole('button', { name: 'Open Image fallback' }));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close image viewer' }));
+    screen.getByRole('button', { name: 'Start slideshow' }).focus();
     fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next image' }));
     expect(screen.getByText('Original unavailable · showing the cached thumbnail')).toBeTruthy();
@@ -152,6 +153,55 @@ describe('CatalogImageGrid', () => {
     await screen.findByRole('button', { name: 'Zoom' });
     return opener;
   };
+
+  it('loops viewable stills by request and pauses on interaction or visibility change', async () => {
+    const clip = image('clip', 'missing', 'missing');
+    clip.assets.clip = { id: 'clip', status: 'ready', url: '/clip' };
+    const images = [
+      image('first', 'ready', 'ready'),
+      clip,
+      image('gone', 'missing', 'missing'),
+      image('last', 'ready', 'ready'),
+    ];
+    const { rerender } = render(<CatalogImageGrid images={images} />);
+    const opener = screen.getByRole('button', { name: 'Open Image first' });
+    fireEvent.click(opener);
+    await screen.findByRole('button', { name: 'Zoom' });
+    vi.useFakeTimers();
+    try {
+      const start = () => fireEvent.click(screen.getByRole('button', { name: 'Start slideshow' }));
+      const advance = () =>
+        act(() => {
+          vi.advanceTimersByTime(5000);
+        });
+      advance();
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Image first');
+      start();
+      advance();
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Image last');
+      advance();
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Image first');
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom' }));
+      advance();
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Image first');
+      start();
+      fireEvent(document, new Event('visibilitychange'));
+      advance();
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Image first');
+      start();
+      fireEvent.keyDown(document, { key: 'Escape' });
+      fireEvent.click(opener);
+      advance();
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Image first');
+      start();
+      rerender(<CatalogImageGrid images={images} imagesAllowed={false} />);
+      expect(screen.queryByRole('button', { name: /slideshow/ })).toBeNull();
+      advance();
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Image first');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   const point = (x: number, y: number, pointerId = 1) => ({
     clientX: x,

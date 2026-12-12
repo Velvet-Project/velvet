@@ -211,13 +211,19 @@ msgstr "{0, plural, other {失敗した # 件のフィンガープリントジ�
 msgid "{0, plural, one {The server removed # item the app should have removed: a client bug to fix.} other {The server removed # items the app should have removed: a client bug to fix.}}"
 msgstr "{0, plural, other {アプリが削除すべきだった項目をサーバーが # 件削除しました。修正が必要なクライアントのバグです。}}"
 
+#. placeholder {0}: rate.toLocaleString(getFormattingLocale(), { maximumFractionDigits: 1 })
+#. placeholder {1}: format(Math.round(elapsed * 60))
+#: src/app/pages/admin/ProcessingQueue.tsx:80
+msgid "{0} / min · {1} s sampled"
+msgstr ""
+
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1237
+#: src/app/pages/CanonicalSceneDetail.tsx:1262
 msgid "{0} artwork hidden"
 msgstr "{0} のアートワークは非表示です"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1238
+#: src/app/pages/CanonicalSceneDetail.tsx:1263
 msgid "{0} artwork unavailable"
 msgstr "{0} のアートワークは利用できません"
 
@@ -243,7 +249,7 @@ msgstr "{0} チャプター"
 #: src/app/pages/CanonicalEntityDetail.tsx:670
 #: src/app/pages/CanonicalEntityDetail.tsx:677
 #: src/app/pages/CanonicalEntityDetail.tsx:689
-#: src/app/pages/CanonicalSceneDetail.tsx:1249
+#: src/app/pages/CanonicalSceneDetail.tsx:1274
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:87
 msgid "{0} cover"
@@ -259,6 +265,11 @@ msgstr "検出された {0} 件のファイルを検証中です。検証完了�
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:366
 msgid "{0} faces · {1}"
 msgstr "{0} 件の顔 · {1}"
+
+#. placeholder {0}: format(counts.failed)
+#: src/app/pages/admin/ProcessingQueue.tsx:73
+msgid "{0} failed"
+msgstr ""
 
 #. placeholder {0}: provider.name
 #: src/components/PerformerGalleryPulls.tsx:140
@@ -305,8 +316,8 @@ msgstr "{0} は {1} と記載しています。ここではこの名前に一致
 #. placeholder {0}: selectedIndex + 1
 #. placeholder {1}: formatCount(item.targets)
 #. placeholder {1}: images.length
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:199
-#: src/components/CatalogImageGrid.tsx:245
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:217
+#: src/components/CatalogImageGrid.tsx:322
 msgid "{0} of {1}"
 msgstr "{0} / {1}"
 
@@ -332,6 +343,18 @@ msgstr "保留中 {0} · 実行中 {1} · 準備完了 {2} · 失敗 {3} · 古�
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:498
 msgid "{0} portrait {1} · performer {2}"
 msgstr "{0} ポートレート {1} · 出演者 {2}"
+
+#. placeholder {0}: format(counts.ready)
+#. placeholder {1}: format(counts.pending)
+#. placeholder {2}: format(counts.running)
+#: src/app/pages/admin/ProcessingQueue.tsx:70
+msgid "{0} ready · {1} waiting · {2} running"
+msgstr ""
+
+#. placeholder {0}: format(left)
+#: src/app/pages/admin/ProcessingQueue.tsx:56
+msgid "{0} remaining"
+msgstr ""
 
 #. placeholder {0}: summary.rememberedDirectPlayFailures.toLocaleString(getFormattingLocale())
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:226
@@ -373,7 +396,7 @@ msgid "{0} selected"
 msgstr "{0} 件選択中"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1250
+#: src/app/pages/CanonicalSceneDetail.tsx:1275
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:87
 msgid "{0} still"
@@ -475,7 +498,7 @@ msgstr "{damaged} 件はフィンガープリントを生成できません (破
 msgid "{days, plural, one {It is deleted automatically after # day. You can delete it sooner from Sent reports in Settings.} other {It is deleted automatically after # days. You can delete it sooner from Sent reports in Settings.}}"
 msgstr "{days, plural, other {# 日後に自動的に削除されます。それより前に、設定の「送信したレポート」から削除できます。}}"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:118
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:120
 msgid "{deferred} lookups wait for it to end"
 msgstr "{deferred} 件の照会が終了を待っています"
 
@@ -528,19 +551,19 @@ msgstr "{kind}: 同時に最大 {limit} 件、現在 {inUse} 件をデコード�
 msgid "{label}, {count} running"
 msgstr "{label}、{count} 件実行中"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:162
+#: src/app/pages/admin/performerReview/reviewLabels.ts:169
 msgid "{label}: {value} on this ID, {other} on the current record"
 msgstr "{label}: この ID では {value}、現在のレコードでは {other}"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:166
+#: src/app/pages/admin/performerReview/reviewLabels.ts:173
 msgid "{label}: {value} on this ID, {other} on the proposed record"
 msgstr "{label}: この ID では {value}、提案されたレコードでは {other}"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:161
+#: src/app/pages/admin/performerReview/reviewLabels.ts:168
 msgid "{label}: matches the current record ({value})"
 msgstr "{label}: 現在のレコードと一致 ({value})"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:165
+#: src/app/pages/admin/performerReview/reviewLabels.ts:172
 msgid "{label}: matches the proposed record ({value})"
 msgstr "{label}: 提案されたレコードと一致 ({value})"
 
@@ -608,7 +631,7 @@ msgstr "{performers, plural, other {# 人の出演者}}"
 msgid "{pluginName} {version} is staged and cannot run until you approve its permissions."
 msgstr "{pluginName} {version} はステージ済みですが、権限を承認するまで実行できません。"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:309
+#: src/app/pages/admin/PerformerReviewQueue.tsx:364
 msgid "{position} of {total}"
 msgstr "{position} / {total}"
 
@@ -689,6 +712,10 @@ msgstr "{queued, plural, other {前回の実行で # 件のジョブをキュー
 msgid "{queued} queued"
 msgstr "{queued} 件キュー待ち"
 
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:226
+msgid "{rate} / hour"
+msgstr ""
+
 #: src/components/BackgroundTaskMonitor.tsx:209
 msgid "{rateLimitedCount} lookups wait to retry after provider rate limits"
 msgstr "プロバイダーのレート制限により、{rateLimitedCount} 件の照会が再試行を待っています"
@@ -738,15 +765,15 @@ msgstr "{selectedCount, plural, other {# 件のファイルを選択中}}"
 msgid "{source} → {destination}"
 msgstr "{source} → {destination}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:736
+#: src/app/pages/admin/PluginsAdmin.tsx:760
 msgid "{sourceName} could not be reached, so its plugins are not listed."
 msgstr "{sourceName} に接続できなかったため、そのプラグインは表示されていません。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:734
+#: src/app/pages/admin/PluginsAdmin.tsx:758
 msgid "{sourceName} could not be reached. Disable this source to load the remaining catalog."
 msgstr "{sourceName} に接続できませんでした。残りのカタログを読み込むには、このソースを無効にしてください。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:733
+#: src/app/pages/admin/PluginsAdmin.tsx:757
 msgid "{sourceName} could not be reached. Try again later; installed plugins remain available."
 msgstr "{sourceName} に接続できませんでした。後でもう一度お試しください。インストール済みのプラグインは引き続き利用できます。"
 
@@ -767,7 +794,7 @@ msgstr "{tags, plural, other {# 件のタグ}}"
 msgid "{title} cover"
 msgstr "{title} のカバー"
 
-#: src/components/CatalogImageGrid.tsx:302
+#: src/components/CatalogImageGrid.tsx:393
 msgid "{title} preview clip"
 msgstr "{title} のプレビュークリップ"
 
@@ -815,7 +842,7 @@ msgstr "{value} 秒"
 msgid "{watchedPercent}% watched"
 msgstr "{watchedPercent}% 視聴済み"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:57
+#: src/app/pages/admin/PerformerReviewQueue.tsx:63
 msgid "{where} of {total}: {name}"
 msgstr "{where} / {total}：{name}"
 
@@ -956,7 +983,7 @@ msgstr "メタデータプロバイダー"
 msgid "A performer of this split was merged into {name} since. Unmerge it from {name} first, then join again."
 msgstr "この分割の出演者はその後 {name} にマージされました。先に {name} からマージを解除してから、もう一度まとめてください。"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:53
+#: src/app/pages/admin/PerformerReviewQueue.tsx:59
 msgid "A performer that no longer exists"
 msgstr "存在しなくなった出演者"
 
@@ -972,7 +999,7 @@ msgstr "プラグインソースに接続できませんでした。下の状態
 msgid "a preview decode"
 msgstr "プレビューのデコード"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:642
+#: src/app/pages/admin/PluginsAdmin.tsx:666
 msgid "A previous event delivery gap was acknowledged. Events skipped during that gap cannot be replayed."
 msgstr "以前のイベント配信の欠落は確認済みです。その間にスキップされたイベントは再送できません。"
 
@@ -1014,12 +1041,12 @@ msgstr "A–Z"
 msgid "A:"
 msgstr "A："
 
-#: src/app/pages/admin/PluginsAdmin.tsx:870
+#: src/app/pages/admin/PluginsAdmin.tsx:894
 msgid "Abort and keep effects"
 msgstr "中止して効果を保持"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:562
-#: src/app/pages/admin/PluginsAdmin.tsx:838
+#: src/app/pages/admin/PluginsAdmin.tsx:586
+#: src/app/pages/admin/PluginsAdmin.tsx:862
 msgid "Abort unfinished invocation"
 msgstr "未完了の呼び出しを中止"
 
@@ -1029,11 +1056,21 @@ msgstr "未完了の呼び出しを中止"
 msgid "About"
 msgstr "概要"
 
+#. placeholder {0}: format(Math.ceil(minutes / 60))
+#: src/app/pages/admin/ProcessingQueue.tsx:86
+msgid "About {0} hr left"
+msgstr ""
+
+#. placeholder {0}: format(minutes)
+#: src/app/pages/admin/ProcessingQueue.tsx:87
+msgid "About {0} min left"
+msgstr ""
+
 #: src/components/BackgroundTaskMonitor.tsx:159
 msgid "About {minutes} min at the current pace"
 msgstr "現在のペースで約 {minutes} 分"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1459
+#: src/app/pages/CanonicalSceneDetail.tsx:1484
 msgid "About this film"
 msgstr ""
 
@@ -1041,7 +1078,7 @@ msgstr ""
 msgid "About this performer"
 msgstr "この出演者について"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1459
+#: src/app/pages/CanonicalSceneDetail.tsx:1484
 msgid "About this scene"
 msgstr "このシーンについて"
 
@@ -1147,7 +1184,7 @@ msgstr "先に「管理」でライブラリを追加してください。"
 msgid "Add a location"
 msgstr "場所を追加"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:776
+#: src/app/pages/admin/PluginsAdmin.tsx:800
 msgid "Add a plugin source"
 msgstr "プラグインソースを追加"
 
@@ -1205,7 +1242,7 @@ msgid "Add server:"
 msgstr "サーバーを追加します:"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:946
-#: src/app/pages/admin/PluginsAdmin.tsx:830
+#: src/app/pages/admin/PluginsAdmin.tsx:854
 msgid "Add source"
 msgstr "ソースを追加"
 
@@ -1250,7 +1287,7 @@ msgid "Adding…"
 msgstr "追加中…"
 
 #. placeholder {0}: change.added.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:978
+#: src/app/pages/admin/PluginsAdmin.tsx:1002
 msgid "Adds {0}"
 msgstr "{0} を追加"
 
@@ -1306,7 +1343,7 @@ msgstr "影響を受ける場所"
 msgid "AKA {alias}"
 msgstr "別名 {alias}"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:91
+#: src/app/pages/admin/performerReview/reviewLabels.ts:98
 msgid "AKAs"
 msgstr "別名"
 
@@ -1314,7 +1351,7 @@ msgstr "別名"
 msgid "Aliases"
 msgstr "別名"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:262
+#: src/app/pages/admin/PluginsAdmin.tsx:279
 #: src/app/pages/CanonicalEntities.tsx:615
 #: src/app/pages/Favorites.tsx:71
 #: src/app/pages/NewReleases.tsx:148
@@ -1342,6 +1379,11 @@ msgstr ""
 #: src/components/ImageGrid.tsx:249
 msgid "All images loaded"
 msgstr "すべての画像がロードされました"
+
+#: src/app/pages/admin/MediaProcessingTools.tsx:20
+#: src/app/pages/admin/MediaProcessingTools.tsx:21
+msgid "All libraries"
+msgstr ""
 
 #: src/app/pages/CanonicalScenes.tsx:627
 msgid "All locations"
@@ -1522,7 +1564,7 @@ msgstr "利用可能な動画ファイルが必要です。再試行する前に
 msgid "An existing review decision prevents this import."
 msgstr "既存のレビュー判定により、このインポートはできません。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:551
+#: src/app/pages/admin/PluginsAdmin.tsx:575
 msgid "An unfinished invocation needs review before this plugin can run again."
 msgstr "このプラグインを再び実行するには、未完了の呼び出しを確認する必要があります。"
 
@@ -1620,7 +1662,7 @@ msgstr "{libraryName} の {host} を承認"
 msgid "Approve a TV code"
 msgstr "テレビのコードを承認"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1055
+#: src/app/pages/admin/PluginsAdmin.tsx:1079
 msgid "Approve and activate"
 msgstr "承認して有効化"
 
@@ -1675,7 +1717,7 @@ msgstr "アートワークのフレーミング"
 msgid "Artwork framing preview"
 msgstr "アートワークのフレーミングのプレビュー"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1242
+#: src/app/pages/CanonicalSceneDetail.tsx:1267
 msgid "Artwork hidden"
 msgstr "アートワーク非表示"
 
@@ -1819,7 +1861,7 @@ msgid "Authorization events could not be loaded."
 msgstr "認可イベントを読み込めませんでした。"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
-#: src/app/pages/CanonicalSceneDetail.tsx:663
+#: src/app/pages/CanonicalSceneDetail.tsx:664
 #: src/app/pages/CanonicalScenes.tsx:520
 #: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
@@ -1854,7 +1896,7 @@ msgstr "自動タグ付けをリクエストしました"
 msgid "available"
 msgstr "利用可能"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:741
+#: src/app/pages/admin/PluginsAdmin.tsx:765
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:160
 #: src/app/pages/SceneMediaDetails.tsx:447
 msgid "Available"
@@ -1905,8 +1947,8 @@ msgstr "お気に入りに戻る"
 msgid "Back to film"
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:898
-#: src/app/pages/CanonicalSceneDetail.tsx:937
+#: src/app/pages/CanonicalSceneDetail.tsx:905
+#: src/app/pages/CanonicalSceneDetail.tsx:944
 #: src/platform/router/backOriginLabel.ts:14
 msgid "Back to films"
 msgstr ""
@@ -1965,8 +2007,8 @@ msgstr "リリースに戻る"
 msgid "Back to scene"
 msgstr "シーンに戻る"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:898
-#: src/app/pages/CanonicalSceneDetail.tsx:937
+#: src/app/pages/CanonicalSceneDetail.tsx:905
+#: src/app/pages/CanonicalSceneDetail.tsx:944
 #: src/platform/router/backOriginLabel.ts:16
 msgid "Back to scenes"
 msgstr "シーンに戻る"
@@ -2010,6 +2052,10 @@ msgstr "バックグラウンドの経路"
 #: src/components/SceneGenerationPanel.tsx:844
 msgid "Background processing is paused; these requests still run now."
 msgstr "バックグラウンド処理は一時停止中ですが、これらのリクエストは今すぐ実行されます。"
+
+#: src/app/pages/admin/MediaProcessingTools.tsx:43
+msgid "Background processing is paused."
+msgstr ""
 
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:44
 msgid "Background processor limit"
@@ -2114,8 +2160,8 @@ msgstr "レンディションに関連付け"
 msgid "Binding offset in milliseconds"
 msgstr "関連付けのオフセット (ミリ秒)"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:81
-#: src/app/pages/admin/performerReview/reviewLabels.ts:127
+#: src/app/pages/admin/performerReview/reviewLabels.ts:88
+#: src/app/pages/admin/performerReview/reviewLabels.ts:134
 #: src/app/pages/CanonicalEntities.tsx:531
 msgid "Birth date"
 msgstr "生年月日"
@@ -2245,7 +2291,7 @@ msgstr "ライブラリ内のスタジオを閲覧します。"
 msgid "Browse tags in your library."
 msgstr "ライブラリ内のタグを閲覧します。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:667
+#: src/app/pages/admin/PluginsAdmin.tsx:691
 msgid "Browser storage only"
 msgstr "ブラウザーのストレージのみ"
 
@@ -2312,8 +2358,8 @@ msgstr "計算中…"
 #: src/app/pages/admin/LocationTypeReview.tsx:154
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:129
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:493
-#: src/app/pages/admin/PluginsAdmin.tsx:839
-#: src/app/pages/admin/PluginsAdmin.tsx:877
+#: src/app/pages/admin/PluginsAdmin.tsx:863
+#: src/app/pages/admin/PluginsAdmin.tsx:901
 #: src/app/pages/CanonicalScenes.tsx:529
 #: src/app/pages/CanonicalScenes.tsx:548
 #: src/app/pages/PlaylistDetail.tsx:99
@@ -2334,7 +2380,7 @@ msgstr "計算中…"
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:920
+#: src/app/pages/admin/PluginsAdmin.tsx:944
 msgid "Cancel downgrade"
 msgstr "ダウングレードをキャンセル"
 
@@ -2358,7 +2404,7 @@ msgstr "選択をキャンセル"
 msgid "Cancel task"
 msgstr "タスクをキャンセル"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1064
+#: src/app/pages/admin/PluginsAdmin.tsx:1088
 msgid "Cancel upload"
 msgstr "アップロードをキャンセル"
 
@@ -2384,7 +2430,7 @@ msgstr "キャンセルを要求しました"
 msgid "Captured at"
 msgstr "撮影日時"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:83
+#: src/app/pages/admin/performerReview/reviewLabels.ts:90
 msgid "Career"
 msgstr "活動期間"
 
@@ -2482,7 +2528,7 @@ msgstr "変更を保存しました。"
 msgid "Chapters"
 msgstr "章"
 
-#: src/app/pages/Galleries.tsx:550
+#: src/app/pages/Galleries.tsx:533
 msgid "Chapters (JSON)"
 msgstr "チャプター (JSON)"
 
@@ -2495,7 +2541,7 @@ msgstr "進行状況はアクティビティで確認してください。"
 msgid "Check Activity for the import result before retrying."
 msgstr "再試行する前に、アクティビティでインポート結果を確認してください。"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:55
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:57
 msgid "Check credentials"
 msgstr ""
 
@@ -2584,7 +2630,7 @@ msgstr "インストールする前に、有効なソースを選択してくだ
 msgid "Choose an SRT or VTT file up to 2 MiB."
 msgstr "2 MiB までの SRT または VTT ファイルを選択してください。"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:267
+#: src/app/pages/admin/PerformerReviewQueue.tsx:322
 msgid "Choose at least one reason to show."
 msgstr "表示する理由を 1 つ以上選んでください。"
 
@@ -2673,7 +2719,7 @@ msgstr "保存したいコンテンツのブックマークアイコンをクリ
 msgid "Client"
 msgstr "クライアント"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:472
+#: src/app/pages/admin/PluginsAdmin.tsx:490
 msgid "Client app"
 msgstr ""
 
@@ -2739,7 +2785,7 @@ msgstr ""
 msgid "Close image"
 msgstr "画像を閉じる"
 
-#: src/components/CatalogImageGrid.tsx:253
+#: src/components/CatalogImageGrid.tsx:340
 #: src/components/ImageGrid.tsx:263
 msgid "Close image viewer"
 msgstr "画像ビューアを閉じる"
@@ -2816,7 +2862,7 @@ msgstr "列"
 msgid "Comfortable"
 msgstr "快適"
 
-#: src/app/pages/Galleries.tsx:545
+#: src/app/pages/Galleries.tsx:528
 #: src/app/pages/Images.tsx:295
 msgid "Comma-separated entity IDs"
 msgstr "カンマ区切りのエンティティ ID"
@@ -2888,7 +2934,7 @@ msgstr "設定値: 種類ごとに 1 時間あたり {configuredPerHour} 件"
 msgid "Confirm"
 msgstr "確定"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1117
+#: src/app/pages/admin/PluginsAdmin.tsx:1141
 msgid "Confirm and upload"
 msgstr "確認してアップロード"
 
@@ -2900,7 +2946,7 @@ msgstr "キャンセルを確認"
 msgid "Confirm delete"
 msgstr "削除を確認"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:919
+#: src/app/pages/admin/PluginsAdmin.tsx:943
 msgid "Confirm downgrade"
 msgstr "ダウングレードを確認"
 
@@ -3153,7 +3199,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "コピーできませんでした。完全な ID は {externalId} です"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1473
+#: src/app/pages/CanonicalSceneDetail.tsx:1498
 msgid "Could not load {0}."
 msgstr "{0} を読み込めませんでした。"
 
@@ -3167,7 +3213,11 @@ msgstr "バックグラウンドアクティビティを読み込めませんで
 msgid "Could not load galleries."
 msgstr "ギャラリーを読み込めませんでした。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1431
+#: src/app/pages/admin/ProviderHistory.tsx:68
+msgid "Could not load lookup history."
+msgstr ""
+
+#: src/app/pages/CanonicalSceneDetail.tsx:1456
 msgid "Could not load studios."
 msgstr "スタジオを読み込めませんでした。"
 
@@ -3245,8 +3295,8 @@ msgstr "このプレーヤーを削除できませんでした。もう一度お
 msgid "Couldn’t sign the devices out — try again"
 msgstr "デバイスをサインアウトできませんでした。もう一度お試しください"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:79
-#: src/app/pages/admin/performerReview/reviewLabels.ts:133
+#: src/app/pages/admin/performerReview/reviewLabels.ts:86
+#: src/app/pages/admin/performerReview/reviewLabels.ts:140
 #: src/app/pages/CanonicalEntities.tsx:570
 #: src/app/pages/CanonicalEntityDetail.tsx:410
 #: src/app/pages/CanonicalEntityDetail.tsx:434
@@ -3271,7 +3321,7 @@ msgstr "カバー用フレーム"
 msgid "Cover image"
 msgstr "カバー画像"
 
-#: src/app/pages/Galleries.tsx:533
+#: src/app/pages/Galleries.tsx:516
 msgid "Cover image ID"
 msgstr "カバー画像 ID"
 
@@ -3454,7 +3504,7 @@ msgstr "破損したメディア"
 msgid "Dark"
 msgstr "暗い"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:678
+#: src/app/pages/admin/PluginsAdmin.tsx:702
 msgid "Data storage"
 msgstr "データの保存"
 
@@ -3475,12 +3525,12 @@ msgstr "追加日"
 msgid "Decide on the scene"
 msgstr "シーンで決める"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:227
+#: src/app/pages/admin/PerformerReviewQueue.tsx:279
 msgid "Decided not the same person"
 msgstr "別人と判断済み"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:165
-#: src/app/pages/admin/PerformerReviewQueue.tsx:169
+#: src/app/pages/admin/PerformerReviewQueue.tsx:216
+#: src/app/pages/admin/PerformerReviewQueue.tsx:220
 msgid "Decision saved."
 msgstr "決定を保存しました。"
 
@@ -3549,7 +3599,7 @@ msgstr "すべて消去"
 msgid "Delete every problem report? This can't be undone."
 msgstr "すべての問題レポートを消去しますか？この操作は元に戻せません。"
 
-#: src/app/pages/Galleries.tsx:591
+#: src/app/pages/Galleries.tsx:574
 msgid "Delete gallery"
 msgstr "ギャラリーを削除"
 
@@ -3613,7 +3663,7 @@ msgstr "選択したカタログレコードを削除しますか？物理ファ
 msgid "Delete this clip?"
 msgstr "このクリップを削除しますか?"
 
-#: src/app/pages/Galleries.tsx:583
+#: src/app/pages/Galleries.tsx:566
 msgid "Delete this gallery? Its image records and physical files are preserved."
 msgstr "このギャラリーを削除しますか？画像レコードと物理ファイルは保持されます。"
 
@@ -3647,7 +3697,7 @@ msgstr "降順"
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:234
 #: src/app/pages/CanonicalPerformerEdit.tsx:156
 #: src/app/pages/Galleries.tsx:275
-#: src/app/pages/Galleries.tsx:524
+#: src/app/pages/Galleries.tsx:507
 #: src/app/pages/Images.tsx:254
 #: src/components/LocalMetadataImport.tsx:39
 #: src/components/PerformerBodyFields.tsx:136
@@ -3739,19 +3789,19 @@ msgstr "デバイスと同期"
 msgid "Died"
 msgstr "没年月日"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:57
+#: src/app/pages/admin/performerReview/reviewLabels.ts:64
 msgid "Different birth date"
 msgstr "生年月日が違う"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:59
+#: src/app/pages/admin/performerReview/reviewLabels.ts:66
 msgid "Different country"
 msgstr "国が違う"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:61
+#: src/app/pages/admin/performerReview/reviewLabels.ts:68
 msgid "Different disambiguation"
 msgstr "識別情報が違う"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:55
+#: src/app/pages/admin/performerReview/reviewLabels.ts:62
 msgid "Different gender"
 msgstr "性別が違う"
 
@@ -3759,7 +3809,7 @@ msgstr "性別が違う"
 msgid "differs"
 msgstr "相違あり"
 
-#: src/components/CatalogImageGrid.tsx:215
+#: src/components/CatalogImageGrid.tsx:261
 #: src/components/SceneArtworkPicker.tsx:126
 msgid "Dimensions pending"
 msgstr "サイズ未確定"
@@ -3782,7 +3832,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "方向"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1516
+#: src/app/pages/CanonicalSceneDetail.tsx:1541
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "監督"
@@ -3799,8 +3849,8 @@ msgstr "{sourceName} を無効化"
 msgid "Disable analysis"
 msgstr "解析を無効にする"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:502
-#: src/app/pages/admin/PluginsAdmin.tsx:546
+#: src/app/pages/admin/PluginsAdmin.tsx:526
+#: src/app/pages/admin/PluginsAdmin.tsx:570
 msgid "Disable plugin"
 msgstr "プラグインを無効化"
 
@@ -3810,15 +3860,15 @@ msgstr "プラグインを無効にし、「プラグイン」で未完了の呼
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:715
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:45
-#: src/app/pages/admin/PluginsAdmin.tsx:345
-#: src/app/pages/admin/PluginsAdmin.tsx:743
+#: src/app/pages/admin/PluginsAdmin.tsx:363
+#: src/app/pages/admin/PluginsAdmin.tsx:767
 #: src/app/pages/SceneMediaDetails.tsx:194
 #: src/components/settings/ModuleAvailabilitySettings.tsx:16
 #: src/modules/interactive/TimedActionPluginSettings.tsx:172
 msgid "Disabled"
 msgstr "無効"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:77
+#: src/app/pages/admin/performerReview/reviewLabels.ts:84
 msgid "Disambiguation"
 msgstr "区別"
 
@@ -3833,7 +3883,7 @@ msgstr "変更を破棄"
 msgid "Discard device change"
 msgstr "デバイスの変更を破棄"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:913
+#: src/app/pages/admin/PluginsAdmin.tsx:937
 msgid "Discard queued events and resume delivery"
 msgstr "キュー内のイベントを破棄して配信を再開"
 
@@ -3916,7 +3966,7 @@ msgid "Down"
 msgstr "下へ"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:554
-#: src/app/pages/CanonicalSceneDetail.tsx:1369
+#: src/app/pages/CanonicalSceneDetail.tsx:1394
 msgid "Download"
 msgstr "ダウンロード"
 
@@ -3936,8 +3986,8 @@ msgstr "カタログのバックアップをダウンロード"
 msgid "Download items"
 msgstr "アイテムをダウンロード"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1364
-#: src/app/pages/CanonicalSceneDetail.tsx:1365
+#: src/app/pages/CanonicalSceneDetail.tsx:1389
+#: src/app/pages/CanonicalSceneDetail.tsx:1390
 msgid "Download original"
 msgstr "オリジナルをダウンロード"
 
@@ -3974,7 +4024,7 @@ msgstr "ドラッグして見回します。"
 msgid "Driver"
 msgstr "ドライバー"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:176
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:180
 msgid "Due now"
 msgstr "期限到来"
 
@@ -4028,8 +4078,8 @@ msgstr "イースターエッグ"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:567
 #: src/app/pages/CanonicalEntityDetail.tsx:517
 #: src/app/pages/CanonicalEntityDetail.tsx:910
-#: src/app/pages/CanonicalSceneDetail.tsx:1387
-#: src/app/pages/CanonicalSceneDetail.tsx:1391
+#: src/app/pages/CanonicalSceneDetail.tsx:1412
+#: src/app/pages/CanonicalSceneDetail.tsx:1416
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4051,8 +4101,8 @@ msgstr "{libraryName} の {providerName} を編集"
 msgid "Edit film"
 msgstr ""
 
-#: src/app/pages/Galleries.tsx:501
-#: src/app/pages/Galleries.tsx:509
+#: src/app/pages/Galleries.tsx:485
+#: src/app/pages/Galleries.tsx:492
 #: src/components/GalleryCardActions.tsx:32
 msgid "Edit gallery"
 msgstr "ギャラリーを編集"
@@ -4115,12 +4165,12 @@ msgstr "Stash に埋め込まれたアートワークはスキップされます
 msgid "Enable"
 msgstr "有効にする"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:495
+#: src/app/pages/admin/PluginsAdmin.tsx:519
 msgid "Enable {pluginName}"
 msgstr "{pluginName} を有効化"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:705
-#: src/app/pages/admin/PluginsAdmin.tsx:750
+#: src/app/pages/admin/PluginsAdmin.tsx:774
 msgid "Enable {sourceName}"
 msgstr "{sourceName} を有効化"
 
@@ -4132,7 +4182,7 @@ msgstr "解析を有効にする"
 msgid "Enable playful hidden UI surprises."
 msgstr "遊び心のある隠れた UI サプライズを有効にします。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:503
+#: src/app/pages/admin/PluginsAdmin.tsx:527
 msgid "Enable plugin"
 msgstr "プラグインを有効化"
 
@@ -4149,13 +4199,13 @@ msgid "Enable VR detection for {name}"
 msgstr ""
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:715
-#: src/app/pages/admin/PluginsAdmin.tsx:344
-#: src/app/pages/admin/PluginsAdmin.tsx:758
+#: src/app/pages/admin/PluginsAdmin.tsx:362
+#: src/app/pages/admin/PluginsAdmin.tsx:782
 #: src/app/pages/SceneMediaDetails.tsx:194
 msgid "Enabled"
 msgstr "有効"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:742
+#: src/app/pages/admin/PluginsAdmin.tsx:766
 msgid "Enabled · catalog not checked"
 msgstr "有効 · カタログ未確認"
 
@@ -4164,7 +4214,7 @@ msgid "Encode"
 msgstr "エンコード"
 
 #. placeholder {0}: formatWhen(hold.until)
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:106
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:108
 msgid "Ended <0>{0}</0>"
 msgstr "<0>{0}</0> に終了"
 
@@ -4259,7 +4309,7 @@ msgstr "エンティティ ID"
 msgid "Entity type"
 msgstr "エンティティの種類"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:56
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:58
 #: src/platform/admin/metadataRefreshReasons.ts:30
 msgid "Error"
 msgstr "エラー"
@@ -4286,7 +4336,7 @@ msgstr "民族"
 msgid "Event"
 msgstr "イベント"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:572
+#: src/app/pages/admin/PluginsAdmin.tsx:596
 msgid "Event delivery is paused for this plugin because its queue reached a retention limit. Some committed events were not delivered. Other plugins continue receiving events."
 msgstr "このプラグインのキューが保持上限に達したため、イベント配信が一時停止しています。確定済みのイベントの一部が配信されていません。他のプラグインは引き続きイベントを受信しています。"
 
@@ -4331,7 +4381,7 @@ msgid "Evidence disagrees"
 msgstr "根拠が食い違っています"
 
 #. placeholder {0}: galleryQuery.data.relationshipEvidence.length
-#: src/app/pages/Galleries.tsx:512
+#: src/app/pages/Galleries.tsx:495
 msgid "Evidence records: {0}"
 msgstr "根拠レコード: {0}"
 
@@ -4424,7 +4474,7 @@ msgstr "外部 ID の名前空間と値は一意である必要があります�
 msgid "External playback"
 msgstr "外部再生"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:139
+#: src/app/pages/admin/performerReview/reviewLabels.ts:146
 #: src/app/pages/CanonicalEntities.tsx:580
 #: src/components/PerformerBodyFields.tsx:28
 msgid "Eye color"
@@ -4453,6 +4503,10 @@ msgstr "失敗"
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:61
 msgid "Failed ({0})"
 msgstr "失敗 ({0})"
+
+#: src/app/pages/admin/MediaProcessingTools.tsx:27
+msgid "Failed (24 h)"
+msgstr ""
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:399
 msgid "Failed checks"
@@ -4528,7 +4582,7 @@ msgstr "出演:"
 msgid "Female"
 msgstr "女性"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:183
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:187
 msgid "Fetched (24 h / 7 d)"
 msgstr "取得数 (24 時間 / 7 日)"
 
@@ -4544,7 +4598,7 @@ msgstr "フィールド値"
 msgid "File"
 msgstr "ファイル"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:142
+#: src/app/pages/CanonicalSceneDetail.tsx:143
 #: src/app/pages/SceneMediaDetails.tsx:406
 msgid "File details could not be loaded."
 msgstr "ファイルの詳細を読み込めませんでした。"
@@ -4598,8 +4652,8 @@ msgid "Filesystem"
 msgstr "ファイルシステム"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:367
-#: src/app/pages/CanonicalSceneDetail.tsx:983
-#: src/app/pages/CanonicalSceneDetail.tsx:1310
+#: src/app/pages/CanonicalSceneDetail.tsx:990
+#: src/app/pages/CanonicalSceneDetail.tsx:1335
 #: src/components/CanonicalSceneCard.tsx:532
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
@@ -4950,7 +5004,7 @@ msgstr "ギャラリーアルバム"
 msgid "Gallery cover"
 msgstr "ギャラリーのカバー"
 
-#: src/app/pages/Galleries.tsx:515
+#: src/app/pages/Galleries.tsx:498
 msgid "Gallery name"
 msgstr "ギャラリー名"
 
@@ -4964,7 +5018,7 @@ msgstr "ギャラリーの取得が完了しました。"
 msgid "Gay"
 msgstr "ゲイ"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:137
+#: src/app/pages/admin/performerReview/reviewLabels.ts:144
 #: src/app/pages/CanonicalEntities.tsx:564
 #: src/app/pages/CanonicalEntityDetail.tsx:431
 #: src/components/PerformerBodyFields.tsx:18
@@ -5158,7 +5212,7 @@ msgstr "グレー"
 msgid "Green"
 msgstr "緑"
 
-#: src/app/pages/Galleries.tsx:490
+#: src/app/pages/Galleries.tsx:622
 msgid "Grid"
 msgstr ""
 
@@ -5170,7 +5224,7 @@ msgstr "グループ A"
 msgid "Group B"
 msgstr "グループ B"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:998
+#: src/app/pages/CanonicalSceneDetail.tsx:1005
 msgid "groups"
 msgstr "グループ"
 
@@ -5184,7 +5238,7 @@ msgstr "グループ"
 msgid "Guided Help"
 msgstr "ガイド付きヘルプ"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:87
+#: src/app/pages/admin/performerReview/reviewLabels.ts:94
 msgid "Hair / eyes"
 msgstr "髪 / 目"
 
@@ -5246,8 +5300,8 @@ msgstr "GPU が復旧するまで、負荷の高いバックグラウンド処�
 msgid "Height"
 msgstr "身長"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:85
-#: src/app/pages/admin/performerReview/reviewLabels.ts:135
+#: src/app/pages/admin/performerReview/reviewLabels.ts:92
+#: src/app/pages/admin/performerReview/reviewLabels.ts:142
 #: src/components/PerformerBodyFields.tsx:32
 msgid "Height (cm)"
 msgstr "身長 (cm)"
@@ -5264,8 +5318,8 @@ msgstr "4096×2304 ピクセルを超える HEVC"
 msgid "Hidden"
 msgstr "非表示"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:357
-#: src/app/pages/admin/PerformerReviewQueue.tsx:362
+#: src/app/pages/admin/PerformerReviewQueue.tsx:412
+#: src/app/pages/admin/PerformerReviewQueue.tsx:417
 msgid "Hidden for now."
 msgstr "今は非表示にしました。"
 
@@ -5336,6 +5390,7 @@ msgstr "最高位置"
 msgid "Hip"
 msgstr "ヒップ"
 
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:213
 #: src/app/pages/Favorites.tsx:81
 msgid "History"
 msgstr "履歴"
@@ -5344,7 +5399,7 @@ msgstr "履歴"
 msgid "HLS Auto"
 msgstr "HLSオート"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:186
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:190
 msgid "Hold"
 msgstr "保留"
 
@@ -5365,6 +5420,10 @@ msgstr "ホストブローカー"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:250
 msgid "Hosts the plugin may reach"
 msgstr "プラグインがアクセスできるホスト"
+
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:142
+msgid "Hourly averages count distinct successful lookups over 24 hours. History shows up to 100 recent events per provider."
+msgstr ""
 
 #: src/app/context/SettingsProvider.tsx:253
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:180
@@ -5388,19 +5447,19 @@ msgstr "ホバープレビューの生成"
 msgid "How to connect"
 msgstr "接続方法"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:854
+#: src/app/pages/admin/PluginsAdmin.tsx:878
 msgid "I acknowledge that effects are preserved and work may be incomplete."
 msgstr "効果は保持され、処理が未完了の可能性があることを了承します。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:897
+#: src/app/pages/admin/PluginsAdmin.tsx:921
 msgid "I acknowledge that these events will be discarded and missing events cannot be recovered."
 msgstr "これらのイベントが破棄され、欠落したイベントは復元できないことを了承します。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1041
+#: src/app/pages/admin/PluginsAdmin.tsx:1065
 msgid "I approve the selected permissions and data handling."
 msgstr "選択した権限とデータの取り扱いを承認します。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1040
+#: src/app/pages/admin/PluginsAdmin.tsx:1064
 msgid "I approve this app."
 msgstr ""
 
@@ -5564,7 +5623,7 @@ msgstr "Jellyfin アプリでこのサーバーを追加し、任意のユーザ
 msgid "In progress: {current} of {total} checked"
 msgstr "実行中: {total} 件中 {current} 件を確認済み"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:373
+#: src/app/pages/admin/PerformerReviewQueue.tsx:428
 msgid "In the queue"
 msgstr "キュー内"
 
@@ -5594,7 +5653,7 @@ msgstr "アートワークを確認"
 msgid "Inspecting media devices…"
 msgstr "メディアデバイスを調べています…"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:421
+#: src/app/pages/admin/PluginsAdmin.tsx:439
 msgid "Install"
 msgstr "インストール"
 
@@ -5603,7 +5662,7 @@ msgstr "インストール"
 msgid "Install {0}"
 msgstr "{0} をインストール"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:413
+#: src/app/pages/admin/PluginsAdmin.tsx:431
 msgid "Install {pluginName}"
 msgstr "{pluginName} をインストール"
 
@@ -5615,12 +5674,12 @@ msgstr "「プラグイン」で Local NFO Metadata をインストールして�
 msgid "Install and enable the user-data plugin in"
 msgstr "ユーザーデータプラグインをインストールして有効にしてください:"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:243
-#: src/app/pages/admin/PluginsAdmin.tsx:1063
+#: src/app/pages/admin/PluginsAdmin.tsx:260
+#: src/app/pages/admin/PluginsAdmin.tsx:1087
 msgid "Install from file"
 msgstr "ファイルからインストール"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:935
+#: src/app/pages/admin/PluginsAdmin.tsx:959
 msgid "Install older version"
 msgstr "古いバージョンをインストール"
 
@@ -5636,8 +5695,8 @@ msgstr "インストールのデフォルト"
 msgid "Installation does not grant permissions or start analysis. Activation is an explicit administrator decision."
 msgstr "インストールしても権限は付与されず、解析も開始されません。有効化は管理者が明示的に判断します。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:263
-#: src/app/pages/admin/PluginsAdmin.tsx:347
+#: src/app/pages/admin/PluginsAdmin.tsx:280
+#: src/app/pages/admin/PluginsAdmin.tsx:365
 msgid "Installed"
 msgstr "インストール済み"
 
@@ -5706,7 +5765,7 @@ msgstr "Intiface のアドレス"
 msgid "Invalid provider response"
 msgstr "プロバイダーの応答が無効です"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:51
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:53
 msgid "Invalid response"
 msgstr ""
 
@@ -5722,7 +5781,7 @@ msgstr "IP"
 msgid "It could not be marked seen."
 msgstr "確認済みにできませんでした。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:953
+#: src/app/pages/CanonicalSceneDetail.tsx:960
 msgid "It may have been removed, or you may not have access to it."
 msgstr "削除されたか、アクセス権がない可能性があります。"
 
@@ -5895,7 +5954,7 @@ msgstr "別々に保持"
 msgid "Keyboard shortcuts"
 msgstr "キーボードショートカット"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:259
+#: src/app/pages/admin/PerformerReviewQueue.tsx:314
 msgid "Keys: ← previous, → next; each decision shows its key."
 msgstr "キー：← 前へ、→ 次へ。各決定にキーを表示しています。"
 
@@ -5961,7 +6020,7 @@ msgstr "最終計算: {0}。"
 msgid "Last checked {0} · Next check {1}"
 msgstr "最終確認: {0} · 次回確認: {1}"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:185
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:189
 msgid "Last error"
 msgstr "最後のエラー"
 
@@ -5990,7 +6049,7 @@ msgstr ""
 msgid "Last stall"
 msgstr "最後の停止"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:184
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:188
 msgid "Last success"
 msgstr "最後の成功"
 
@@ -6013,7 +6072,7 @@ msgstr "遅延補正（ms）"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:155
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:577
-#: src/app/pages/admin/PerformerReviewQueue.tsx:396
+#: src/app/pages/admin/PerformerReviewQueue.tsx:481
 msgid "Later"
 msgstr "後で"
 
@@ -6033,7 +6092,7 @@ msgstr "ワーカーの最新サンプルであり、このジョブのリソー
 msgid "Leave it to future scans"
 msgstr "今後のスキャンに任せる"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:347
+#: src/app/pages/admin/PerformerReviewQueue.tsx:402
 msgid "Left for later."
 msgstr "後回しにしました。"
 
@@ -6144,13 +6203,13 @@ msgstr "{0} をリンク、{count}、ID {id}"
 msgid "Linked to {0}"
 msgstr "{0} にリンク済み"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:93
-#: src/app/pages/admin/performerReview/reviewLabels.ts:131
+#: src/app/pages/admin/performerReview/reviewLabels.ts:100
+#: src/app/pages/admin/performerReview/reviewLabels.ts:138
 #: src/app/pages/CanonicalEntityDetail.tsx:1033
 msgid "Links"
 msgstr "リンク"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:45
+#: src/app/pages/admin/performerReview/reviewLabels.ts:52
 msgid "Links the other's provider page"
 msgstr "もう一方のプロバイダーページにリンクしています"
 
@@ -6273,11 +6332,11 @@ msgstr ""
 msgid "Loading cover status…"
 msgstr "カバーの状態を読み込んでいます…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1086
+#: src/app/pages/CanonicalSceneDetail.tsx:1093
 msgid "Loading editor…"
 msgstr "エディターを読み込み中…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1128
+#: src/app/pages/CanonicalSceneDetail.tsx:1135
 #: src/app/pages/SceneMediaDetails.tsx:400
 msgid "Loading file details…"
 msgstr "ファイルの詳細を読み込んでいます…"
@@ -6286,8 +6345,8 @@ msgstr "ファイルの詳細を読み込んでいます…"
 msgid "Loading file inventory…"
 msgstr "ファイルインベントリを読み込んでいます…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:921
-#: src/app/pages/CanonicalSceneDetail.tsx:926
+#: src/app/pages/CanonicalSceneDetail.tsx:928
+#: src/app/pages/CanonicalSceneDetail.tsx:933
 msgid "Loading film…"
 msgstr ""
 
@@ -6309,8 +6368,8 @@ msgstr "フォルダーを読み込んでいます..."
 msgid "Loading galleries…"
 msgstr "ギャラリーを読み込んでいます…"
 
-#: src/app/pages/Galleries.tsx:604
-#: src/app/pages/Galleries.tsx:620
+#: src/app/pages/Galleries.tsx:587
+#: src/app/pages/Galleries.tsx:603
 msgid "Loading gallery…"
 msgstr "ギャラリーを読み込んでいます…"
 
@@ -6389,16 +6448,16 @@ msgstr "再生開始ステージをロード中…"
 msgid "Loading player…"
 msgstr "プレーヤーを読み込んでいます…"
 
-#: src/app/pages/Admin.tsx:415
-#: src/app/pages/admin/PluginsAdmin.tsx:253
+#: src/app/pages/Admin.tsx:417
+#: src/app/pages/admin/PluginsAdmin.tsx:270
 msgid "Loading plugins…"
 msgstr "プラグインを読み込み中…"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:272
+#: src/app/pages/admin/PerformerReviewQueue.tsx:327
 msgid "Loading possible same performers…"
 msgstr "同一の可能性がある出演者を読み込み中…"
 
-#: src/app/pages/Admin.tsx:406
+#: src/app/pages/Admin.tsx:408
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:652
 msgid "Loading problem reports…"
 msgstr "問題レポートを読み込み中…"
@@ -6440,8 +6499,8 @@ msgstr "保存済み検索を読み込み中…"
 msgid "Loading scan history…"
 msgstr "スキャン履歴を読み込み中…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:921
-#: src/app/pages/CanonicalSceneDetail.tsx:926
+#: src/app/pages/CanonicalSceneDetail.tsx:928
+#: src/app/pages/CanonicalSceneDetail.tsx:933
 msgid "Loading scene…"
 msgstr "シーンを読み込み中…"
 
@@ -6494,21 +6553,24 @@ msgid "Loading..."
 msgstr "読み込み中..."
 
 #: src/app/pages/Admin.tsx:340
-#: src/app/pages/Admin.tsx:421
-#: src/app/pages/Admin.tsx:428
-#: src/app/pages/Admin.tsx:435
-#: src/app/pages/Admin.tsx:442
+#: src/app/pages/Admin.tsx:377
+#: src/app/pages/Admin.tsx:423
+#: src/app/pages/Admin.tsx:430
+#: src/app/pages/Admin.tsx:437
+#: src/app/pages/Admin.tsx:444
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:46
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:197
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:139
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:172
 #: src/app/pages/admin/JobOperationsAdmin.tsx:333
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:163
-#: src/app/pages/admin/PerformerReviewQueue.tsx:409
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:167
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:244
+#: src/app/pages/admin/PerformerReviewQueue.tsx:494
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:147
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:319
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:352
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:732
+#: src/app/pages/admin/ProviderHistory.tsx:69
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:54
 #: src/app/pages/AdminPerformerReview.tsx:77
 #: src/app/pages/AdminPerformerReview.tsx:82
@@ -6627,14 +6689,19 @@ msgstr "長時間かかる解析やモデルのタスクは永続化されます
 msgid "Look around"
 msgstr "見回す"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:136
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:139
 msgid "Lookup backlog"
 msgstr "照会の待ち状況"
 
 #. placeholder {0}: library.name
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:171
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:175
 msgid "Lookup backlog for {0}"
 msgstr "{0} の照会の待ち状況"
+
+#. placeholder {0}: item.name
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:211
+msgid "Lookup history for {0}"
+msgstr ""
 
 #: src/modules/interactive/drivers/descriptors.ts:69
 msgid "Lovense Connect address"
@@ -6725,6 +6792,10 @@ msgstr "カタログの手動修正"
 msgid "mark"
 msgstr "マーク"
 
+#: src/app/pages/admin/PerformerReviewQueue.tsx:181
+msgid "Mark {count} selected reviews as seen until their evidence changes? No records will move or merge."
+msgstr ""
+
 #: src/components/ClipsSection.tsx:47
 msgid "Mark a range with the player's A-B loop, then use Save clip to keep it here."
 msgstr "プレーヤーの A-B ループで範囲を指定し、「クリップを保存」でここに保存します。"
@@ -6744,6 +6815,10 @@ msgstr ""
 #: src/components/StudioArtworkPicker.tsx:197
 msgid "Mark previews"
 msgstr "マークのプレビュー"
+
+#: src/app/pages/admin/PerformerReviewQueue.tsx:435
+msgid "Mark selected as seen ({count})"
+msgstr ""
 
 #: src/components/SceneAdvancedGeneration.tsx:170
 msgid "Marker"
@@ -6856,10 +6931,14 @@ msgstr "計測済み"
 msgid "measurement failed (CPU)"
 msgstr "計測に失敗 (CPU)"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:89
+#: src/app/pages/admin/performerReview/reviewLabels.ts:96
 #: src/app/pages/CanonicalEntityDetail.tsx:459
 msgid "Measurements"
 msgstr "スリーサイズ"
+
+#: src/app/pages/admin/ProcessingQueue.tsx:92
+msgid "Measuring progress…"
+msgstr ""
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:218
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:222
@@ -6916,6 +6995,10 @@ msgstr "メディアランタイム"
 #: src/components/SceneGenerationPanel.tsx:692
 msgid "Media version"
 msgstr "メディアのバージョン"
+
+#: src/app/pages/admin/ProviderHistory.tsx:78
+msgid "Median lookup time: {ms} ms ({samples} timed)"
+msgstr ""
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:547
 msgid "Merge"
@@ -6984,7 +7067,11 @@ msgstr "メタデータをインポートしました"
 msgid "Metadata lookups"
 msgstr "メタデータの照会"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:145
+#: src/app/pages/admin/MediaProcessingTools.tsx:46
+msgid "Metadata lookups are paused."
+msgstr ""
+
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:149
 msgid "Metadata lookups are paused. Resume them from Background activity."
 msgstr "メタデータの照会は一時停止中です。バックグラウンドアクティビティから再開してください。"
 
@@ -7010,6 +7097,7 @@ msgstr "メタデータプロバイダーを利用できません"
 
 #: src/app/pages/Admin.tsx:54
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1128
+#: src/app/pages/admin/PluginsAdmin.tsx:498
 #: src/components/EntityMetadataRefresh.tsx:1291
 msgid "Metadata providers"
 msgstr "メタデータプロバイダー"
@@ -7044,7 +7132,7 @@ msgstr "メタデータはインポートされましたが、ポスターを保
 msgid "Migrate from Stash"
 msgstr "Stash から移行"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:341
+#: src/app/pages/admin/PluginsAdmin.tsx:359
 msgid "Migrating…"
 msgstr "移行中…"
 
@@ -7239,7 +7327,7 @@ msgstr "先頭に移動しました。"
 msgid "Multiple faces found in portrait"
 msgstr "ポートレートに複数の顔が見つかりました"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:63
+#: src/app/pages/admin/performerReview/reviewLabels.ts:70
 msgid "Multiple StashDB performers match"
 msgstr "StashDB の複数の出演者が一致"
 
@@ -7433,8 +7521,8 @@ msgstr "新しい順 / 多い順"
 msgid "Newly verified"
 msgstr "新たに検証済み"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:331
-#: src/app/pages/CanonicalSceneDetail.tsx:1335
+#: src/app/pages/admin/PerformerReviewQueue.tsx:386
+#: src/app/pages/CanonicalSceneDetail.tsx:1360
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7446,7 +7534,7 @@ msgstr "次"
 msgid "Next check {0}"
 msgstr "次回確認: {0}"
 
-#: src/components/CatalogImageGrid.tsx:319
+#: src/components/CatalogImageGrid.tsx:410
 #: src/components/ImageGrid.tsx:290
 msgid "Next image"
 msgstr "次の画像"
@@ -7459,7 +7547,7 @@ msgstr "アクティブなクライアントはありません"
 msgid "No active devices"
 msgstr "アクティブなデバイスがありません"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:37
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:39
 msgid "No activity"
 msgstr ""
 
@@ -7479,11 +7567,11 @@ msgstr "アートワークが選択されていません。"
 msgid "No authorization events have been recorded yet."
 msgstr "認可イベントはまだ記録されていません。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1295
+#: src/app/pages/CanonicalSceneDetail.tsx:1320
 msgid "No available rendition is currently connected to this film."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1296
+#: src/app/pages/CanonicalSceneDetail.tsx:1321
 msgid "No available rendition is currently connected to this scene."
 msgstr "現在このシーンに接続されている利用可能なレンディションはありません。"
 
@@ -7511,6 +7599,10 @@ msgstr "過去 30 分間に接続されたクライアントはありません�
 #: src/app/pages/Favorites.tsx:492
 msgid "No collection items yet"
 msgstr "コレクションアイテムはまだありません"
+
+#: src/app/pages/admin/ProviderHistory.tsx:79
+msgid "No complete timing samples."
+msgstr ""
 
 #: src/app/pages/sfw/SFWContacts.tsx:116
 msgid "No contacts yet"
@@ -7601,7 +7693,7 @@ msgstr "グループはまだありません。"
 msgid "No hidden tags."
 msgstr "非表示のタグはありません。"
 
-#: src/components/CatalogImageGrid.tsx:118
+#: src/components/CatalogImageGrid.tsx:165
 msgid "No images yet"
 msgstr "まだ画像がありません"
 
@@ -7633,7 +7725,7 @@ msgstr "このライブラリにはまだ場所がありません。"
 msgid "No longer returned by {provider}"
 msgstr "{provider} からは返されなくなりました"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:47
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:49
 #: src/components/EntityMetadataRefresh.tsx:528
 #: src/components/EntityMetadataRefresh.tsx:760
 msgid "No match"
@@ -7725,7 +7817,7 @@ msgstr "出演者はまだいません。"
 msgid "No pinned tags."
 msgstr "固定されたタグはありません。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1554
+#: src/app/pages/CanonicalSceneDetail.tsx:1579
 msgid "No playable presentations have been cataloged."
 msgstr "再生可能なプレゼンテーションはカタログに登録されていません。"
 
@@ -7737,7 +7829,7 @@ msgstr "再生開始はまだ記録されていません。"
 msgid "No plugins are available yet. You can install plugins later from Administration → Plugins."
 msgstr "利用可能なプラグインはまだありません。後で「管理 → プラグイン」からプラグインをインストールできます。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:256
+#: src/app/pages/admin/PluginsAdmin.tsx:273
 msgid "No plugins are listed in the enabled sources."
 msgstr "有効なソースにはプラグインが掲載されていません。"
 
@@ -7767,7 +7859,7 @@ msgstr "利用可能なプロバイダーの写真はまだありません。"
 msgid "No providers connected yet."
 msgstr "まだプロバイダーが接続されていません。"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:166
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:170
 msgid "No providers in this library."
 msgstr "このライブラリにはプロバイダーがありません。"
 
@@ -7796,7 +7888,7 @@ msgstr "この表示にはリリースがありません"
 msgid "No releases yet"
 msgstr "リリースはまだありません"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:280
+#: src/app/pages/admin/PluginsAdmin.tsx:298
 msgid "No results"
 msgstr ""
 
@@ -7923,12 +8015,12 @@ msgstr "VRなし"
 msgid "Non-Binary"
 msgstr "ノンバイナリ"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:971
+#: src/app/pages/admin/PluginsAdmin.tsx:995
 msgid "none"
 msgstr "なし"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:440
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:102
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:104
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:282
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:407
 msgid "None"
@@ -7967,8 +8059,8 @@ msgid "Not in the configured device list"
 msgstr "設定されたデバイス一覧にありません"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:262
-#: src/app/pages/admin/PluginsAdmin.tsx:264
-#: src/app/pages/admin/PluginsAdmin.tsx:348
+#: src/app/pages/admin/PluginsAdmin.tsx:282
+#: src/app/pages/admin/PluginsAdmin.tsx:366
 msgid "Not installed"
 msgstr "未インストール"
 
@@ -8026,7 +8118,7 @@ msgstr "現在のフィルターに一致するものはありません"
 msgid "Nothing runs until someone views or opens the scene."
 msgstr "誰かがシーンを見るか開くまで何も処理しません。"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:296
+#: src/app/pages/admin/PerformerReviewQueue.tsx:351
 msgid "Nothing to review."
 msgstr "確認するものはありません。"
 
@@ -8051,7 +8143,7 @@ msgstr "オブジェクトストレージ"
 msgid "of"
 msgstr "の"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:39
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:41
 #: src/components/sfw/SFWMailSettings.tsx:110
 msgid "Off"
 msgstr "オフ"
@@ -8084,7 +8176,7 @@ msgstr "old-source-id=new-source-id"
 msgid "old/prefix=new/prefix"
 msgstr "old/prefix=new/prefix"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:177
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:181
 msgid "Oldest due"
 msgstr "最も古い期限"
 
@@ -8105,7 +8197,7 @@ msgstr "最も古い待機中のジョブ: {0} 分"
 msgid "On demand only"
 msgstr "必要なときのみ"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:44
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:46
 msgid "On hold"
 msgstr ""
 
@@ -8153,7 +8245,7 @@ msgstr "送信されるのは、選択して読み込まれたシーンだけで
 msgid "Only the selected provider searches new titles when active. Otherwise Velvet uses the library defaults."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:485
+#: src/app/pages/admin/PluginsAdmin.tsx:509
 msgid "Open"
 msgstr ""
 
@@ -8162,7 +8254,7 @@ msgstr ""
 #. placeholder {0}: image.title || t`untitled image`
 #: src/app/pages/Galleries.tsx:353
 #: src/components/CanonicalSceneCard.tsx:332
-#: src/components/CatalogImageGrid.tsx:172
+#: src/components/CatalogImageGrid.tsx:218
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:75
 msgid "Open {0}"
@@ -8276,7 +8368,7 @@ msgstr "または、Jellyfin アプリを次のように使用します。"
 msgid "Ordered image IDs"
 msgstr "並べ替えた画像 ID"
 
-#: src/app/pages/Galleries.tsx:560
+#: src/app/pages/Galleries.tsx:543
 msgid "Ordered items (JSON)"
 msgstr "並べ替えたアイテム (JSON)"
 
@@ -8284,11 +8376,11 @@ msgstr "並べ替えたアイテム (JSON)"
 msgid "Organize scenes into lists for easy playback."
 msgstr "簡単に再生できるようにシーンをリストに整理します。"
 
-#: src/app/pages/Galleries.tsx:490
+#: src/app/pages/Galleries.tsx:622
 msgid "Original sizes"
 msgstr ""
 
-#: src/components/CatalogImageGrid.tsx:34
+#: src/components/CatalogImageGrid.tsx:38
 msgid "Original unavailable"
 msgstr "オリジナルは利用できません"
 
@@ -8446,6 +8538,10 @@ msgstr "GPU/CPU のバックグラウンド処理を一時停止"
 msgid "Pause metadata lookups"
 msgstr "メタデータの照会を一時停止"
 
+#: src/components/CatalogImageGrid.tsx:328
+msgid "Pause slideshow"
+msgstr ""
+
 #: src/components/BackgroundTaskMonitor.tsx:231
 msgid "Paused"
 msgstr "一時停止中"
@@ -8590,14 +8686,14 @@ msgstr "出演者のポートレート"
 msgid "Performer sections"
 msgstr "出演者のセクション"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:995
+#: src/app/pages/CanonicalSceneDetail.tsx:1002
 msgid "performers"
 msgstr "出演者"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:22
 #: src/app/pages/AdminPerformerReview.tsx:40
 #: src/app/pages/CanonicalEntities.tsx:75
-#: src/app/pages/CanonicalSceneDetail.tsx:989
+#: src/app/pages/CanonicalSceneDetail.tsx:996
 #: src/app/pages/Favorites.tsx:75
 #: src/app/pages/Favorites.tsx:526
 #: src/components/LocalMetadataImport.tsx:42
@@ -8783,7 +8879,7 @@ msgstr "最初のフレームまで再生"
 msgid "Play VR in {0}"
 msgstr "{0} で VR 再生"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1174
+#: src/app/pages/CanonicalSceneDetail.tsx:1199
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "再生"
@@ -8832,7 +8928,7 @@ msgstr "このサーバーからは再生開始ステージを利用できませ
 msgid "Playback transcode"
 msgstr "再生用トランスコード"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1292
+#: src/app/pages/CanonicalSceneDetail.tsx:1317
 msgid "Playback unavailable"
 msgstr "再生できません"
 
@@ -8882,7 +8978,7 @@ msgstr "プラグインのエラー"
 msgid "Plugin management is unavailable on this server."
 msgstr "このサーバーではプラグイン管理を利用できません。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1075
+#: src/app/pages/admin/PluginsAdmin.tsx:1099
 msgid "Plugin package"
 msgstr "プラグインパッケージ"
 
@@ -8910,8 +9006,8 @@ msgid "Plugin update awaiting approval"
 msgstr "プラグインの更新が承認待ちです"
 
 #: src/app/pages/Admin.tsx:63
-#: src/app/pages/admin/PluginsAdmin.tsx:234
-#: src/app/pages/admin/PluginsAdmin.tsx:259
+#: src/app/pages/admin/PluginsAdmin.tsx:251
+#: src/app/pages/admin/PluginsAdmin.tsx:276
 msgid "Plugins"
 msgstr "プラグイン"
 
@@ -9049,14 +9145,14 @@ msgstr "Stash の移行をプレビュー"
 msgid "Preview video"
 msgstr "動画をプレビュー"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:322
-#: src/app/pages/CanonicalSceneDetail.tsx:1335
+#: src/app/pages/admin/PerformerReviewQueue.tsx:377
+#: src/app/pages/CanonicalSceneDetail.tsx:1360
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
 msgstr "前へ"
 
-#: src/components/CatalogImageGrid.tsx:267
+#: src/components/CatalogImageGrid.tsx:358
 #: src/components/ImageGrid.tsx:273
 msgid "Previous image"
 msgstr "前の画像"
@@ -9133,7 +9229,7 @@ msgid "Protected data lifecycle"
 msgstr "保護データのライフサイクル"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:67
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:174
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:178
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:709
 msgid "Provider"
 msgstr "プロバイダー"
@@ -9199,7 +9295,7 @@ msgstr "プロバイダーのメタデータをインポートしました。保
 msgid "Provider rate limit (not retried)"
 msgstr "プロバイダーのレート制限 (再試行なし)"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:49
+#: src/app/pages/admin/performerReview/reviewLabels.ts:56
 msgid "Provider redirect"
 msgstr "プロバイダーのリダイレクト"
 
@@ -9235,6 +9331,7 @@ msgstr "互換性トランスコードをキューに追加"
 #: src/app/pages/admin/JobOperationsAdmin.tsx:31
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:106
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:622
+#: src/app/pages/admin/MediaProcessingTools.tsx:25
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:74
 #: src/components/EntityMetadataRefresh.tsx:332
 #: src/components/SceneGenerationPanel.tsx:57
@@ -9305,7 +9402,7 @@ msgid "Quick Settings"
 msgstr "クイック設定"
 
 #. placeholder {0}: change.after.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:977
+#: src/app/pages/admin/PluginsAdmin.tsx:1001
 msgid "Raises it to {0}"
 msgstr "{0} に引き上げます"
 
@@ -9317,8 +9414,13 @@ msgstr "ランダム"
 msgid "Rate and ETA are unavailable until measurable progress is reported."
 msgstr "測定可能な進行状況が報告されるまで、速度と残り時間は表示できません。"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:43
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:45
+#: src/app/pages/admin/ProviderHistory.tsx:86
 msgid "Rate limited (429)"
+msgstr ""
+
+#: src/app/pages/admin/MediaProcessingTools.tsx:28
+msgid "Rate-limited retries (24 h)"
 msgstr ""
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:234
@@ -9357,19 +9459,19 @@ msgstr "準備済みスプライトのアセット ID"
 msgid "Ready to Stream!"
 msgstr "ストリーミングの準備ができました!"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:97
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:99
 msgid "Reason: {reason}"
 msgstr "理由: {reason}"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:241
+#: src/app/pages/admin/PerformerReviewQueue.tsx:296
 msgid "Reasons to show"
 msgstr "表示する理由"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:235
+#: src/app/pages/admin/PerformerReviewQueue.tsx:287
 msgid "Reasons: {includedCount} of {reasonCount}"
 msgstr "理由：{reasonCount} 件中 {includedCount} 件"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:235
+#: src/app/pages/admin/PerformerReviewQueue.tsx:287
 msgid "Reasons: all"
 msgstr "理由：すべて"
 
@@ -9394,6 +9496,11 @@ msgstr "最近の認可結果"
 #: src/components/problemReports/ProblemReportDialog.tsx:56
 msgid "Recent errors"
 msgstr "最近のエラー"
+
+#. placeholder {0}: limits.length
+#: src/app/pages/admin/ProviderHistory.tsx:75
+msgid "Recent events: {count} · Rate limits: {0}"
+msgstr ""
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:606
 msgid "Recent evidence and decisions"
@@ -9481,7 +9588,7 @@ msgstr "ストリームを再接続中…"
 msgid "Recover from trash"
 msgstr "ゴミ箱から復元"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:565
+#: src/app/pages/admin/PluginsAdmin.tsx:589
 msgid "Recovery evidence cannot be safely archived. Check server storage and logs before retrying."
 msgstr "復旧の証跡を安全にアーカイブできません。再試行する前に、サーバーのストレージとログを確認してください。"
 
@@ -9618,7 +9725,7 @@ msgstr "提案を却下"
 msgid "Rejected"
 msgstr "却下済み"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:991
+#: src/app/pages/CanonicalSceneDetail.tsx:998
 msgid "Related collections"
 msgstr "関連コレクション"
 
@@ -9639,7 +9746,7 @@ msgstr "関連マーカー"
 msgid "Related scenes"
 msgstr "関連シーン"
 
-#: src/app/pages/Galleries.tsx:541
+#: src/app/pages/Galleries.tsx:524
 #: src/app/pages/Images.tsx:291
 msgid "Relationship IDs"
 msgstr "関連 ID"
@@ -9698,7 +9805,7 @@ msgstr "残り"
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:90
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:122
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:139
-#: src/app/pages/admin/PluginsAdmin.tsx:768
+#: src/app/pages/admin/PluginsAdmin.tsx:792
 #: src/app/pages/PlaylistDetail.tsx:509
 #: src/components/DeviceTokenManager.tsx:358
 #: src/components/SceneEditDialog.tsx:510
@@ -9727,7 +9834,7 @@ msgid "Remove {name}"
 msgstr ""
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:518
-#: src/app/pages/admin/PluginsAdmin.tsx:766
+#: src/app/pages/admin/PluginsAdmin.tsx:790
 msgid "Remove {sourceName}"
 msgstr "{sourceName} を削除"
 
@@ -9907,7 +10014,7 @@ msgstr "必須"
 msgid "Required"
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:738
+#: src/app/pages/admin/PluginsAdmin.tsx:762
 msgid "Required · always enabled"
 msgstr "必須 · 常に有効"
 
@@ -9968,12 +10075,12 @@ msgstr "解像度がクライアントの上限を超えています"
 msgid "Resolution above the server policy"
 msgstr "解像度がサーバーのポリシーを超えています"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:876
+#: src/app/pages/admin/PluginsAdmin.tsx:900
 msgid "Resolve event delivery gap"
 msgstr "イベント配信の欠落を解決"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:43
-#: src/app/pages/admin/PerformerReviewQueue.tsx:228
+#: src/app/pages/admin/performerReview/reviewLabels.ts:50
+#: src/app/pages/admin/PerformerReviewQueue.tsx:280
 msgid "Resolved by the scene rule"
 msgstr "シーンのルールで解決済み"
 
@@ -10032,7 +10139,7 @@ msgstr "再開中…"
 
 #. placeholder {0}: eventGapResolution.eventQueueGap.pendingCount
 #. placeholder {1}: eventGapResolution.eventQueueGap.deadCount
-#: src/app/pages/admin/PluginsAdmin.tsx:887
+#: src/app/pages/admin/PluginsAdmin.tsx:911
 msgid "Retained at quarantine: {0} pending, {1} failed."
 msgstr "隔離時に保持: 保留中 {0} 件、失敗 {1} 件。"
 
@@ -10053,8 +10160,8 @@ msgid "Retired Stash workflows"
 msgstr "廃止された Stash ワークフロー"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
-#: src/app/pages/admin/PerformerReviewQueue.tsx:291
-#: src/app/pages/CanonicalSceneDetail.tsx:1480
+#: src/app/pages/admin/PerformerReviewQueue.tsx:346
+#: src/app/pages/CanonicalSceneDetail.tsx:1505
 #: src/app/pages/CanonicalScenes.tsx:909
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
@@ -10103,7 +10210,7 @@ msgstr "状態の確認を再試行"
 msgid "Retry task"
 msgstr "タスクを再試行"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:635
+#: src/app/pages/admin/PluginsAdmin.tsx:659
 msgid "Retry update"
 msgstr "更新を再試行"
 
@@ -10124,7 +10231,7 @@ msgstr "既存のジョブを {0} 件再利用しました。"
 msgid "Review current recovery evidence and acknowledge preserved effects."
 msgstr "現在の復旧の証跡を確認し、保持された効果を了承してください。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:583
+#: src/app/pages/admin/PluginsAdmin.tsx:607
 msgid "Review event delivery gap"
 msgstr "イベント配信の欠落を確認"
 
@@ -10136,7 +10243,7 @@ msgstr "レビューの受信箱"
 msgid "Review inventoried files and run one explicit, audited operation at a time. Recoverable trash is preferred over permanent deletion."
 msgstr "インベントリに登録されたファイルを確認し、明示的で監査される操作を一度に 1 つずつ実行します。完全削除よりも復元可能なゴミ箱の使用を推奨します。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:945
+#: src/app/pages/admin/PluginsAdmin.tsx:969
 msgid "Review later"
 msgstr "後で確認"
 
@@ -10167,16 +10274,16 @@ msgstr "任意の生体照合、クラスター、モデル、保護データを
 msgid "Review performer from {0}"
 msgstr "{0} からの出演者を確認"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:498
+#: src/app/pages/admin/PluginsAdmin.tsx:522
 msgid "Review permissions before enabling this plugin."
 msgstr "このプラグインを有効にする前に権限を確認してください。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:659
-#: src/app/pages/admin/PluginsAdmin.tsx:691
+#: src/app/pages/admin/PluginsAdmin.tsx:683
+#: src/app/pages/admin/PluginsAdmin.tsx:715
 msgid "Review permissions for {pluginName}"
 msgstr "{pluginName} の権限を確認"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:944
+#: src/app/pages/admin/PluginsAdmin.tsx:968
 msgid "Review plugin permissions"
 msgstr "プラグインの権限を確認"
 
@@ -10184,13 +10291,13 @@ msgstr "プラグインの権限を確認"
 msgid "Review proposed"
 msgstr "提案を確認"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:372
+#: src/app/pages/admin/PerformerReviewQueue.tsx:427
 msgid "Review queue"
 msgstr "確認キュー"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:46
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:48
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:92
-#: src/app/pages/admin/PluginsAdmin.tsx:339
+#: src/app/pages/admin/PluginsAdmin.tsx:357
 #: src/components/EntityMetadataRefresh.tsx:534
 #: src/components/EntityMetadataRefresh.tsx:762
 #: src/components/EntityMetadataRefresh.tsx:765
@@ -10228,7 +10335,7 @@ msgid "Review the technical details below."
 msgstr "下の技術的な詳細を確認してください。"
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:610
+#: src/app/pages/admin/PluginsAdmin.tsx:634
 msgid "Review update to {0}"
 msgstr "{0} への更新を確認"
 
@@ -10286,6 +10393,7 @@ msgstr "待ち行列をすべて処理"
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:39
 #: src/app/pages/admin/JobOperationsAdmin.tsx:32
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:107
+#: src/app/pages/admin/MediaProcessingTools.tsx:26
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:76
 #: src/app/pages/SceneMediaDetails.tsx:82
 #: src/components/BackgroundTaskMonitor.tsx:231
@@ -10307,6 +10415,10 @@ msgstr "{mode}で動作"
 msgid "Same as {name}: {fields}"
 msgstr "{name} と同じ：{fields}"
 
+#: src/app/pages/admin/performerReview/reviewLabels.ts:40
+msgid "Same name"
+msgstr ""
+
 #: src/app/pages/admin/performerReview/reviewLabels.ts:32
 msgid "Same name on a scene"
 msgstr "シーンで同じ名前"
@@ -10315,7 +10427,7 @@ msgstr "シーンで同じ名前"
 msgid "Same name only"
 msgstr "同じ名前のみ"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:47
+#: src/app/pages/admin/performerReview/reviewLabels.ts:54
 msgid "Same profile elsewhere"
 msgstr "別の場所に同じプロフィール"
 
@@ -10358,7 +10470,7 @@ msgstr "クリップを保存"
 msgid "Save details"
 msgstr "詳細を保存"
 
-#: src/app/pages/Galleries.tsx:576
+#: src/app/pages/Galleries.tsx:559
 msgid "Save gallery"
 msgstr "ギャラリーを保存"
 
@@ -10549,7 +10661,7 @@ msgstr "スキャンではメディアの一覧を作成し、メタデータの
 msgid "Scanning…"
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:983
+#: src/app/pages/CanonicalSceneDetail.tsx:990
 #: src/components/SceneEditDialog.tsx:391
 #: src/modules/search/components/TopResultCard.tsx:18
 msgid "Scene"
@@ -10588,7 +10700,7 @@ msgid "scenes"
 msgstr "シーン"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:18
-#: src/app/pages/admin/performerReview/reviewLabels.ts:97
+#: src/app/pages/admin/performerReview/reviewLabels.ts:104
 #: src/app/pages/CanonicalEntityDetail.tsx:566
 #: src/app/pages/CanonicalEntityDetail.tsx:576
 #: src/app/pages/CanonicalEntityDetail.tsx:1080
@@ -10908,7 +11020,7 @@ msgstr "選択"
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalScenes.tsx:295
 #: src/app/pages/Galleries.tsx:336
-#: src/components/CatalogImageGrid.tsx:160
+#: src/components/CatalogImageGrid.tsx:206
 msgid "Select {0}"
 msgstr "{0} を選択"
 
@@ -10917,6 +11029,11 @@ msgstr "{0} を選択"
 #: src/components/StudioArtworkPicker.tsx:115
 msgid "Select {0} artwork {1}"
 msgstr "{0} アートワーク {1} を選択してください"
+
+#. placeholder {0}: itemTitle(item)
+#: src/app/pages/admin/PerformerReviewQueue.tsx:453
+msgid "Select {0} to mark as seen"
+msgstr ""
 
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:280
 msgid "Select {name}"
@@ -10927,7 +11044,7 @@ msgid "Select {source} artwork {number}"
 msgstr "{source} のアートワーク {number} を選択"
 
 #: src/app/pages/Admin.tsx:337
-#: src/app/pages/Admin.tsx:379
+#: src/app/pages/Admin.tsx:381
 msgid "Select a library in Library first."
 msgstr "先にライブラリでライブラリを選択してください。"
 
@@ -11121,7 +11238,7 @@ msgstr "サーバーが削除"
 msgid "Server Stats"
 msgstr "サーバー統計"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:666
+#: src/app/pages/admin/PluginsAdmin.tsx:690
 msgid "Server storage selected"
 msgstr "サーバーストレージを選択済み"
 
@@ -11195,7 +11312,7 @@ msgstr "SFWモード"
 msgid "Shared co-stars"
 msgstr "共通の共演者"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:41
+#: src/app/pages/admin/performerReview/reviewLabels.ts:48
 msgid "Shared scene"
 msgstr "共通のシーン"
 
@@ -11223,7 +11340,7 @@ msgstr "このシーンと共通"
 msgid "Shift + arrows"
 msgstr "Shift + 矢印キー"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:217
+#: src/app/pages/admin/PerformerReviewQueue.tsx:268
 msgid "Show"
 msgstr "表示"
 
@@ -11268,7 +11385,7 @@ msgstr "画像とアートワークを表示"
 msgid "Show less cast"
 msgstr "Show less cast"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:409
+#: src/app/pages/admin/PerformerReviewQueue.tsx:494
 msgid "Show more"
 msgstr "さらに表示"
 
@@ -11495,7 +11612,7 @@ msgstr "ソース"
 msgid "Source blob ID"
 msgstr "ソース blob ID"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:349
+#: src/app/pages/admin/PluginsAdmin.tsx:367
 msgid "Source for {pluginName}"
 msgstr "{pluginName} のソース"
 
@@ -11504,7 +11621,7 @@ msgid "Source ID remaps"
 msgstr "ソース ID の再マッピング"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:816
-#: src/app/pages/admin/PluginsAdmin.tsx:809
+#: src/app/pages/admin/PluginsAdmin.tsx:833
 msgid "Source name"
 msgstr "ソース名"
 
@@ -11516,11 +11633,11 @@ msgstr "接続できなかったソース: {unreachableSource}"
 msgid "Source type"
 msgstr "ソースの種類"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:818
+#: src/app/pages/admin/PluginsAdmin.tsx:842
 msgid "Source URL"
 msgstr "ソース URL"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:712
+#: src/app/pages/admin/PluginsAdmin.tsx:736
 msgid "Sources"
 msgstr "ソース"
 
@@ -11635,6 +11752,11 @@ msgstr "ヘルプ ツアーを開始する"
 msgid "Start here to get back to your main recommendations and library entry points."
 msgstr "ここから始めて、主な推奨事項とライブラリのエントリ ポイントに戻ります。"
 
+#: src/components/CatalogImageGrid.tsx:288
+#: src/components/CatalogImageGrid.tsx:328
+msgid "Start slideshow"
+msgstr ""
+
 #: src/modules/interactive/drivers/descriptors.ts:52
 msgid "Start the server in Intiface Central first. Bluetooth devices, including Lovense toys, connect there."
 msgstr "先に Intiface Central でサーバーを起動してください。Lovense のトイを含む Bluetooth デバイスはそこで接続します。"
@@ -11693,7 +11815,7 @@ msgstr "Stash の URL"
 msgid "StashDB ID found in path"
 msgstr "パスに StashDB ID が見つかりました"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:51
+#: src/app/pages/admin/performerReview/reviewLabels.ts:58
 msgid "StashDB joined them"
 msgstr "StashDB がマージしました"
 
@@ -11701,7 +11823,11 @@ msgstr "StashDB がマージしました"
 msgid "StashDB likely lists this person twice. The fix is a merge edit on StashDB."
 msgstr "StashDB にこの人物が重複して登録されている可能性があります。StashDB でマージ編集を行うと解決します。"
 
-#: src/app/pages/admin/performerReview/reviewLabels.ts:53
+#: src/app/pages/admin/performerReview/reviewLabels.ts:46
+msgid "StashDB links to this TMDB person"
+msgstr ""
+
+#: src/app/pages/admin/performerReview/reviewLabels.ts:60
 msgid "StashDB lists different performers"
 msgstr "StashDB では別の出演者です"
 
@@ -11731,10 +11857,6 @@ msgstr "状態: {0}"
 msgid "Status"
 msgstr "ステータス"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:139
-msgid "Status reflects the latest lookup or an active hold. Earlier errors remain visible."
-msgstr ""
-
 #: src/components/EntityMetadataRefresh.tsx:755
 #: src/components/EntityMetadataRefresh.tsx:1307
 #: src/components/SceneGenerationPanel.tsx:204
@@ -11750,7 +11872,7 @@ msgstr ""
 msgid "Stereo eye crops"
 msgstr "ステレオの片目切り抜き"
 
-#: src/components/CatalogImageGrid.tsx:120
+#: src/components/CatalogImageGrid.tsx:167
 msgid "Still images will appear here as your library is scanned."
 msgstr "ライブラリのスキャンが進むと、ここに静止画像が表示されます。"
 
@@ -11787,6 +11909,10 @@ msgstr "インタラクティブ出力を停止"
 msgid "Stop this scan after the current work settles?"
 msgstr "現在の処理が落ち着いたら、このスキャンを停止しますか?"
 
+#: src/app/pages/admin/PerformerReviewQueue.tsx:441
+msgid "Stopped before all reviews were saved. Check the remaining selections."
+msgstr ""
+
 #: src/components/ExternalPlaybackActions.tsx:179
 msgid "Stopping external playback…"
 msgstr "外部再生を停止しています…"
@@ -11800,7 +11926,7 @@ msgid "Storage lifecycle"
 msgstr "ストレージのライフサイクル"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:266
-#: src/app/pages/admin/PluginsAdmin.tsx:1028
+#: src/app/pages/admin/PluginsAdmin.tsx:1052
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
 msgstr "ユーザーデータをこのサーバーに保存します。保存しない場合、データは各ブラウザーに残ります。サーバーストレージでは、お気に入り、履歴、再開位置、設定、プレイリストが同期され、既存のブラウザーデータをインポートすることもあります。"
 
@@ -11837,7 +11963,7 @@ msgstr "スタジオ"
 msgid "Studio attached: {0}"
 msgstr "関連付けられたスタジオ: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1510
+#: src/app/pages/CanonicalSceneDetail.tsx:1535
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "スタジオコード"
@@ -11859,14 +11985,14 @@ msgstr "スタジオのマーク"
 msgid "Studio sections"
 msgstr "スタジオのセクション"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:996
+#: src/app/pages/CanonicalSceneDetail.tsx:1003
 msgid "studios"
 msgstr "スタジオ"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:23
-#: src/app/pages/admin/performerReview/reviewLabels.ts:95
+#: src/app/pages/admin/performerReview/reviewLabels.ts:102
 #: src/app/pages/CanonicalEntities.tsx:76
-#: src/app/pages/CanonicalSceneDetail.tsx:992
+#: src/app/pages/CanonicalSceneDetail.tsx:999
 #: src/app/pages/Favorites.tsx:77
 #: src/app/pages/Favorites.tsx:567
 #: src/components/MobileMoreSheet.tsx:67
@@ -11925,7 +12051,7 @@ msgstr "字幕を削除しました。"
 msgid "Succeeded"
 msgstr "成功"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:59
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:61
 msgid "Successful"
 msgstr ""
 
@@ -11971,13 +12097,13 @@ msgstr "システムのデフォルト"
 msgid "Tag"
 msgstr "タグ"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:997
+#: src/app/pages/CanonicalSceneDetail.tsx:1004
 msgid "tags"
 msgstr "タグ"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:24
 #: src/app/pages/CanonicalEntities.tsx:77
-#: src/app/pages/CanonicalSceneDetail.tsx:990
+#: src/app/pages/CanonicalSceneDetail.tsx:997
 #: src/app/pages/Favorites.tsx:79
 #: src/app/pages/Favorites.tsx:608
 #: src/components/LocalMetadataImport.tsx:43
@@ -12242,7 +12368,7 @@ msgstr "ライブラリの場所を追加できませんでした。もう一度
 msgid "The library location could not be changed. Try again."
 msgstr "ライブラリの場所を変更できませんでした。もう一度お試しください。"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:279
+#: src/app/pages/admin/PerformerReviewQueue.tsx:334
 msgid "The list could not be loaded."
 msgstr "リストを読み込めませんでした。"
 
@@ -12266,7 +12392,7 @@ msgstr "場所を作成できませんでした。名前とサーバーフォル
 msgid "The location scan could not be started."
 msgstr "場所のスキャンを開始できませんでした。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1313
+#: src/app/pages/CanonicalSceneDetail.tsx:1338
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
 msgstr ""
 
@@ -12274,7 +12400,7 @@ msgstr ""
 msgid "The logo could not be changed."
 msgstr "ロゴは変更できませんでした。"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:160
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:164
 msgid "The lookup backlog could not be loaded."
 msgstr "照会の待ち状況を読み込めませんでした。"
 
@@ -12403,7 +12529,7 @@ msgstr "プロバイダー ID またはその根拠となる情報が変わり�
 msgid "The provider image did not pass integrity checks."
 msgstr "プロバイダー画像が整合性チェックに合格しませんでした。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:537
+#: src/app/pages/admin/PluginsAdmin.tsx:561
 msgid "The publisher revoked {pluginName} {installedVersion}. Update to another version."
 msgstr ""
 
@@ -12420,8 +12546,8 @@ msgid "The referenced performer, studio, or tag was absent from the Stash export
 msgstr "参照されている出演者、スタジオ、またはタグが Stash エクスポートに存在しませんでした。"
 
 #. placeholder {0}: signatureLabel(signature)
-#: src/app/pages/admin/PluginsAdmin.tsx:425
-#: src/app/pages/admin/PluginsAdmin.tsx:458
+#: src/app/pages/admin/PluginsAdmin.tsx:443
+#: src/app/pages/admin/PluginsAdmin.tsx:476
 msgid "The release index is verified. Velvet verifies the package at installation. {0}"
 msgstr ""
 
@@ -12533,11 +12659,11 @@ msgstr "サーバーが再生の開始に時間がかかりすぎました。"
 msgid "The server when the report arrived"
 msgstr "レポート受信時のサーバー"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:95
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:97
 msgid "The service asked Velvet to wait until then."
 msgstr "サービスがそれまで待機するよう Velvet に求めました。"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:96
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:98
 msgid "The service limited requests, so Velvet waits a minute."
 msgstr "サービスがリクエストを制限したため、Velvet は 1 分間待機します。"
 
@@ -12680,15 +12806,15 @@ msgstr "このファイルを変換できませんでした。"
 msgid "This file couldn't be played."
 msgstr "このファイルを再生できませんでした。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:961
+#: src/app/pages/CanonicalSceneDetail.tsx:968
 msgid "This film could not be loaded."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:950
+#: src/app/pages/CanonicalSceneDetail.tsx:957
 msgid "This film is unavailable."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:993
+#: src/app/pages/admin/PluginsAdmin.tsx:1017
 msgid "This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server."
 msgstr ""
 
@@ -12725,7 +12851,7 @@ msgstr "この公式リリースには署名がありません。Velvet は署�
 msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1072
+#: src/app/pages/admin/PluginsAdmin.tsx:1096
 msgid "This package isn't from a listed source. Only upload a package you trust. Installation still requires permission review before it can run."
 msgstr "このパッケージは掲載されているソースのものではありません。信頼できるパッケージだけをアップロードしてください。インストール後も、実行前に権限の確認が必要です。"
 
@@ -12750,11 +12876,11 @@ msgstr "この出演者のメタデータ更新はすでにキューにありま
 msgid "This performer's splits could not be loaded."
 msgstr "この出演者の分割を読み込めませんでした。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:447
+#: src/app/pages/admin/PluginsAdmin.tsx:465
 msgid "This plugin comes from the official Velvet Project catalog."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1003
+#: src/app/pages/admin/PluginsAdmin.tsx:1027
 msgid "This plugin handles sensitive data. Review its privacy, retention, export and erasure behavior before activation."
 msgstr "このプラグインは機密データを扱います。有効にする前に、プライバシー、保持、エクスポート、削除に関する動作を確認してください。"
 
@@ -12770,11 +12896,11 @@ msgstr "このプラグインは更新中です。更新が完了してから、
 msgid "This plugin is no longer installed. Refresh the list."
 msgstr "このプラグインはもうインストールされていません。一覧を更新してください。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:998
+#: src/app/pages/admin/PluginsAdmin.tsx:1022
 msgid "This plugin may store up to {reviewStorage} on this server. Make sure the data volume has room for it before you approve."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:884
+#: src/app/pages/admin/PluginsAdmin.tsx:908
 msgid "This plugin stopped receiving events when its queue reached a retention limit. Resolving the gap permanently discards its pending and failed event files. Events skipped during the gap cannot be replayed. Other plugins are unaffected."
 msgstr "キューが保持上限に達したため、このプラグインはイベントの受信を停止しました。欠落を解決すると、保留中および失敗したイベントファイルは完全に破棄されます。欠落中にスキップされたイベントは再送できません。他のプラグインには影響しません。"
 
@@ -12824,11 +12950,11 @@ msgstr ""
 msgid "This scan only retained aggregate file counts. Run a targeted retry after checking that every enabled location is online."
 msgstr "このスキャンでは集計したファイル数しか保持されていません。有効なすべての場所がオンラインであることを確認してから、対象を絞って再試行してください。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:961
+#: src/app/pages/CanonicalSceneDetail.tsx:968
 msgid "This scene could not be loaded."
 msgstr "このシーンを読み込めませんでした。"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:950
+#: src/app/pages/CanonicalSceneDetail.tsx:957
 msgid "This scene is unavailable."
 msgstr "このシーンは利用できません。"
 
@@ -12852,7 +12978,7 @@ msgstr "このソースはすでに一覧にあります。"
 msgid "This source no longer exists. Refresh the list."
 msgstr "このソースはもう存在しません。一覧を更新してください。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:846
+#: src/app/pages/admin/PluginsAdmin.tsx:870
 msgid "This stops recovery of the unfinished invocation. Existing plugin data and broker changes are kept, and some work may be incomplete. The plugin stays disabled. Enabling it later can retry queued work."
 msgstr "未完了の呼び出しの復旧を停止します。既存のプラグインデータとブローカーの変更は保持され、一部の処理が未完了のままになる可能性があります。プラグインは無効のままです。後で有効にすると、キュー内の処理を再試行できます。"
 
@@ -12910,7 +13036,7 @@ msgstr ""
 msgid "Thumbnail / scene cover"
 msgstr "サムネイル / シーンのカバー"
 
-#: src/components/CatalogImageGrid.tsx:35
+#: src/components/CatalogImageGrid.tsx:39
 msgid "Thumbnail failed"
 msgstr "サムネイルの生成に失敗"
 
@@ -12918,7 +13044,7 @@ msgstr "サムネイルの生成に失敗"
 msgid "Thumbnail generation"
 msgstr "サムネイルの生成"
 
-#: src/components/CatalogImageGrid.tsx:33
+#: src/components/CatalogImageGrid.tsx:37
 msgid "Thumbnail regenerating"
 msgstr "サムネイルを再生成中"
 
@@ -12927,11 +13053,11 @@ msgstr "サムネイルを再生成中"
 msgid "Thumbnail size"
 msgstr "サムネイルのサイズ"
 
-#: src/components/CatalogImageGrid.tsx:36
+#: src/components/CatalogImageGrid.tsx:40
 msgid "Thumbnail stale"
 msgstr "サムネイルが古い"
 
-#: src/components/CatalogImageGrid.tsx:37
+#: src/components/CatalogImageGrid.tsx:41
 msgid "Thumbnail unavailable"
 msgstr "サムネイルを利用できません"
 
@@ -12971,6 +13097,10 @@ msgstr "タイムスタンプ (ms)"
 #: src/components/EntityMetadataRefresh.tsx:518
 msgid "Timestamps refreshed"
 msgstr "タイムスタンプを更新しました"
+
+#: src/app/pages/admin/ProviderHistory.tsx:81
+msgid "Timing includes retries and local processing. Only unique request and result pairs are timed."
+msgstr ""
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:121
 msgid "Timings by platform. Only durations are collected."
@@ -13137,7 +13267,7 @@ msgstr "別の検索をお試しください。"
 #: src/app/pages/CanonicalEntityDetail.tsx:1143
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
 #: src/app/pages/Galleries.tsx:313
-#: src/app/pages/Galleries.tsx:615
+#: src/app/pages/Galleries.tsx:598
 #: src/app/pages/Homepage.tsx:297
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
@@ -13194,7 +13324,7 @@ msgstr ""
 msgid "unavailable"
 msgstr "利用不可"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:53
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:55
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:41
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:160
 #: src/app/pages/SceneMediaDetails.tsx:90
@@ -13325,7 +13455,7 @@ msgid "Until {until}, its work runs on another healthy GPU, else in software."
 msgstr "{until} まで、その処理は別の正常な GPU で、なければソフトウェアで実行されます。"
 
 #. placeholder {0}: formatWhen(hold.until)
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:114
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:116
 msgid "Until <0>{0}</0>"
 msgstr "<0>{0}</0> まで"
 
@@ -13333,13 +13463,13 @@ msgstr "<0>{0}</0> まで"
 msgid "Untitled"
 msgstr ""
 
-#: src/components/CatalogImageGrid.tsx:160
-#: src/components/CatalogImageGrid.tsx:172
+#: src/components/CatalogImageGrid.tsx:206
+#: src/components/CatalogImageGrid.tsx:218
 msgid "untitled image"
 msgstr "無題の画像"
 
-#: src/components/CatalogImageGrid.tsx:62
-#: src/components/CatalogImageGrid.tsx:210
+#: src/components/CatalogImageGrid.tsx:108
+#: src/components/CatalogImageGrid.tsx:256
 msgid "Untitled image"
 msgstr "無題の画像"
 
@@ -13351,20 +13481,20 @@ msgstr "上へ"
 msgid "Up to date"
 msgstr "最新の状態"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:421
+#: src/app/pages/admin/PluginsAdmin.tsx:439
 msgid "Update"
 msgstr "更新"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:413
+#: src/app/pages/admin/PluginsAdmin.tsx:431
 msgid "Update {pluginName}"
 msgstr "{pluginName} を更新"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:697
+#: src/app/pages/admin/PluginsAdmin.tsx:721
 msgid "Update available"
 msgstr "更新があります"
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:592
+#: src/app/pages/admin/PluginsAdmin.tsx:616
 msgid "Update needs review: {pluginName} {0} asks for more than this version was granted. {installedVersion} keeps running until you approve it."
 msgstr "更新の確認が必要です: {pluginName} {0} は、このバージョンに付与された以上の権限を求めています。承認するまで {installedVersion} が引き続き実行されます。"
 
@@ -13374,7 +13504,7 @@ msgstr "プロバイダーを更新"
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
 #. placeholder {1}: updateReasons.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:591
+#: src/app/pages/admin/PluginsAdmin.tsx:615
 msgid "Update waiting for approval: {pluginName} {0} {1}. {installedVersion} keeps running until you approve it."
 msgstr "承認待ちの更新: {pluginName} {0} は{1}。承認するまで {installedVersion} が引き続き実行されます。"
 
@@ -13390,6 +13520,7 @@ msgid "Updated {0} to {1}."
 msgstr ""
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:483
+#: src/app/pages/admin/PluginsAdmin.tsx:281
 msgid "Updates"
 msgstr "更新"
 
@@ -13413,7 +13544,7 @@ msgstr "エクスポート ZIP をアップロード"
 msgid "Uptime"
 msgstr "稼働時間"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1522
+#: src/app/pages/CanonicalSceneDetail.tsx:1547
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "URL"
@@ -13428,7 +13559,7 @@ msgstr "「{0}」を使用"
 msgid "Use {0}"
 msgstr "{0} を使用"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:803
+#: src/app/pages/admin/PluginsAdmin.tsx:827
 #: src/platform/admin/pluginSourcesApi.ts:34
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "有効なプラグインインデックスの公開 HTTPS URL を使用してください。"
@@ -13600,7 +13731,7 @@ msgstr "Velvetはサーバーでユーザーデータを確認できませんで
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Velvet はインストール済みの Stash プラグインを実行しません。確認されたすべての動作には、ネイティブ、権限付き拡張機能、または明示的に廃止された代替手段があります。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:446
+#: src/app/pages/admin/PluginsAdmin.tsx:464
 msgid "Velvet includes this official plugin with the server."
 msgstr ""
 
@@ -13612,7 +13743,7 @@ msgstr "Velvet はまだこのシーンの詳細を照合しています"
 msgid "Velvet keeps one catalog. Add each storage path or network share as a location below."
 msgstr "Velvet のカタログは 1 つです。下で各ストレージパスやネットワーク共有を場所として追加してください。"
 
-#: src/components/CatalogImageGrid.tsx:310
+#: src/components/CatalogImageGrid.tsx:401
 msgid "Velvet keeps this catalog identity while the asset is missing or being rebuilt."
 msgstr "アセットが欠落しているか再構築中の間も、Velvet はこのカタログ ID を保持します。"
 
@@ -13620,7 +13751,7 @@ msgstr "アセットが欠落しているか再構築中の間も、Velvet は�
 msgid "Velvet location"
 msgstr "Velvet の場所"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:374
+#: src/app/pages/admin/PluginsAdmin.tsx:392
 msgid "Velvet Project"
 msgstr ""
 
@@ -13636,7 +13767,7 @@ msgstr ""
 msgid "Velvet stopped while updating to {version}. The previous version cannot safely run on data the update may have migrated, so this plugin is disabled until the update is retried."
 msgstr "{version} への更新中に Velvet が停止しました。更新によって移行された可能性のあるデータでは以前のバージョンを安全に実行できないため、更新を再試行するまでこのプラグインは無効です。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:453
+#: src/app/pages/admin/PluginsAdmin.tsx:471
 msgid "Velvet verified the installed package signature. Signed by {installedSigner}"
 msgstr ""
 
@@ -13671,11 +13802,11 @@ msgstr "バージョン {version} をステージできなかったため、{run
 msgid "Version {version} could not be verified, so {runningVersion} is still running."
 msgstr "バージョン {version} を検証できなかったため、{runningVersion} が引き続き実行されています。"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:383
+#: src/app/pages/admin/PluginsAdmin.tsx:401
 msgid "Version for {pluginName}"
 msgstr "{pluginName} のバージョン"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:697
+#: src/app/pages/admin/PluginsAdmin.tsx:721
 msgid "Version options"
 msgstr "バージョンのオプション"
 
@@ -13906,7 +14037,7 @@ msgstr "VR180 ビュー"
 msgid "Waist"
 msgstr "ウエスト"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:500
+#: src/app/pages/admin/PluginsAdmin.tsx:524
 msgid "Wait for migration to finish."
 msgstr "移行が完了するまでお待ちください。"
 
@@ -13920,7 +14051,7 @@ msgstr "このページを離れる前に、保存が完了するまでお待ち
 msgid "Wait for the active scan to finish, or cancel it first."
 msgstr "実行中のスキャンが完了するまで待つか、先にキャンセルしてください。"
 
-#: src/app/pages/admin/PerformerReviewQueue.tsx:226
+#: src/app/pages/admin/PerformerReviewQueue.tsx:278
 msgid "Waiting for a decision"
 msgstr "判断待ち"
 
@@ -14008,17 +14139,17 @@ msgstr "起きたこと"
 msgid "What happened?"
 msgstr "何が起きましたか？"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:956
-#: src/app/pages/admin/PluginsAdmin.tsx:962
+#: src/app/pages/admin/PluginsAdmin.tsx:980
+#: src/app/pages/admin/PluginsAdmin.tsx:986
 msgid "What this plugin asks for"
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:956
+#: src/app/pages/admin/PluginsAdmin.tsx:980
 msgid "What this update adds"
 msgstr "この更新で追加されるもの"
 
 #. placeholder {0}: reviewRunning.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:961
+#: src/app/pages/admin/PluginsAdmin.tsx:985
 msgid "What this update adds to {0}"
 msgstr "この更新で {0} に追加されるもの"
 

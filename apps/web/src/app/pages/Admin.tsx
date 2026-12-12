@@ -31,10 +31,10 @@ import CatalogTransferAdmin from './admin/CatalogTransferAdmin';
 import AdminHeaderActions from './admin/AdminHeaderActions';
 import ReviewInboxAdmin from './admin/ReviewInboxAdmin';
 import PerformanceAdmin from './admin/PerformanceAdmin';
-import FeaturedCategoriesAdmin from './admin/FeaturedCategoriesAdmin';
 import GpuQuarantineAdmin from './admin/GpuQuarantineAdmin';
 import { countPerformerProposals } from '../../platform/admin/performerProposalsApi';
 import { queryKeys } from '../../platform/query/keys';
+const FeaturedCategoriesAdmin = React.lazy(() => import('./admin/FeaturedCategoriesAdmin'));
 const MediaProcessingTools = React.lazy(() => import('./admin/MediaProcessingTools'));
 const PluginsAdmin = React.lazy(() => import('./admin/PluginsAdmin'));
 const ProblemReportsAdmin = React.lazy(() => import('./admin/ProblemReportsAdmin'));
@@ -374,7 +374,9 @@ const Admin: React.FC = () => {
             </div>
             <div hidden={activeSection !== 'featured-categories'}>
               {selectedLibraryId && activeSection === 'featured-categories' ? (
-                <FeaturedCategoriesAdmin key={selectedLibraryId} libraryId={selectedLibraryId} />
+                <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
+                  <FeaturedCategoriesAdmin key={selectedLibraryId} libraryId={selectedLibraryId} />
+                </React.Suspense>
               ) : (
                 <p className="text-sm text-pearl-400">{t`Select a library in Library first.`}</p>
               )}

@@ -326,6 +326,8 @@ export const queryKeys = {
   storageFiles: (libraryId: string) => ['admin', 'storage-files', libraryId] as const,
   metadataProvidersRoot: () => ['admin', 'metadata-providers'] as const,
   metadataProviders: (libraryId: string) => ['admin', 'metadata-providers', libraryId] as const,
+  metadataProviderEvents: (libraryId: string, providerId: string) =>
+    ['admin', 'metadata-provider-events', libraryId, providerId] as const,
   metadataProviderBacklog: (libraryId: string) =>
     ['admin', 'metadata-provider-backlog', libraryId] as const,
   metadataProviderCredential: (libraryId: string, providerId: string) =>

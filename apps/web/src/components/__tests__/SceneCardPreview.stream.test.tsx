@@ -52,6 +52,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 it('fetches the stream preview on hover and shows it after the hover delay', async () => {
@@ -84,5 +85,16 @@ it('hides the preview, as a failed stream does, when its code cannot load', asyn
   vi.useRealTimers();
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
+  expect(screen.getByTestId('card')).toBeEmptyDOMElement();
+});
+
+it('avoids fetching automatic previews on a metered connection with Save-Data', async () => {
+  vi.stubGlobal('navigator', { connection: { saveData: true } });
+  await renderCard();
+  hover();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(500);
+  });
+  expect(streamModule.loads).toBe(0);
   expect(screen.getByTestId('card')).toBeEmptyDOMElement();
 });

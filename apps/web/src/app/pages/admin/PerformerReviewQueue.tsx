@@ -1,16 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { t } from '@lingui/core/macro';
 
 import {
   listPerformerProposals,
+  markPerformerProposalSeen,
   type PerformerProposal,
   type PerformerProposalReason,
   type PerformerProposalStatus,
 } from '../../../platform/admin/performerProposalsApi';
+import { currentAccountKey, useAccountKey } from '../../../platform/query/accountQueries';
 import { queryKeys } from '../../../platform/query/keys';
 import ReviewItem from './performerReview/ReviewItem';
-import { reasonLabel, reviewReasons as reasons } from './performerReview/reviewLabels';
+import {
+  reasonLabel,
+  reviewReason,
+  reviewReasons as reasons,
+} from './performerReview/reviewLabels';
 import { isShortcutSuppressed, prefersReducedMotion } from './performerReview/reviewKeys';
 
 const control =
@@ -150,6 +156,51 @@ const PerformerReviewQueue: React.FC<{ libraryId: string }> = ({ libraryId }) =>
     setAnnouncement(lead ? `${lead} ${place}` : place);
   };
   const busy = deciding !== null;
+  const account = useAccountKey();
+  const client = useQueryClient();
+  const [selected, select] = useState(new Map<string, string>());
+  const [batchError, setBatchError] = useState(false);
+  useEffect(() => {
+    select(new Map());
+    setBatchError(false);
+  }, [account, libraryId, status, included]);
+  const eligible = (item: PerformerProposal) =>
+    status === 'pending' &&
+    item.status === 'pending' &&
+    item.reason === 'provider_id_rehome' &&
+    item.staysFingerprint;
+  const batch = ordered.filter(
+    (item) => eligible(item) && selected.get(item.id) === item.staysFingerprint
+  );
+  const count = batch.length;
+  const markSelected = async () => {
+    if (
+      busy ||
+      !count ||
+      !window.confirm(
+        t`Mark ${count} selected reviews as seen until their evidence changes? No records will move or merge.`
+      )
+    )
+      return;
+    setDeciding('batch');
+    setBatchError(false);
+    try {
+      for (const item of batch) {
+        if (!listRef.current || currentAccountKey() !== account) break;
+        await markPerformerProposalSeen(libraryId, item.id, item.staysFingerprint!);
+        select((previous) => {
+          const next = new Map(previous);
+          next.delete(item.id);
+          return next;
+        });
+      }
+    } catch {
+      setBatchError(true);
+    } finally {
+      await client.invalidateQueries({ queryKey: queryKeys.performerProposalsRoot(libraryId) });
+      setDeciding(null);
+    }
+  };
   const showPrevious = () => {
     if (!busy) show(ordered[index - 1]);
   };
@@ -216,6 +267,7 @@ const PerformerReviewQueue: React.FC<{ libraryId: string }> = ({ libraryId }) =>
         <label className="flex items-center gap-2 text-sm text-pearl-300">
           {t`Show`}
           <select
+            disabled={busy}
             className={control}
             value={status}
             onChange={(event) => {
@@ -237,7 +289,10 @@ const PerformerReviewQueue: React.FC<{ libraryId: string }> = ({ libraryId }) =>
               ▾
             </span>
           </summary>
-          <fieldset className="absolute end-0 start-0 z-20 mt-1 rounded-md border border-noir-600 bg-noir-900 p-2 shadow-lg sm:end-auto sm:w-80 sm:max-w-[calc(100vw-2rem)]">
+          <fieldset
+            disabled={busy}
+            className="absolute end-0 start-0 z-20 mt-1 rounded-md border border-noir-600 bg-noir-900 p-2 shadow-lg sm:end-auto sm:w-80 sm:max-w-[calc(100vw-2rem)]"
+          >
             <legend className="sr-only">{t`Reasons to show`}</legend>
             {reasons.map((value) => (
               <label
@@ -371,12 +426,42 @@ const PerformerReviewQueue: React.FC<{ libraryId: string }> = ({ libraryId }) =>
           </article>
           <nav aria-label={t`Review queue`} className="min-w-0 lg:sticky lg:top-4 lg:self-start">
             <h3 className="text-sm font-semibold text-pearl-200">{t`In the queue`}</h3>
+            {count > 0 && (
+              <button
+                className={`${control} mt-2 w-full`}
+                type="button"
+                disabled={busy}
+                onClick={() => void markSelected()}
+              >{t`Mark selected as seen (${count})`}</button>
+            )}
+            {batchError && (
+              <p
+                role="alert"
+                className="text-sm text-crimson-300"
+              >{t`Stopped before all reviews were saved. Check the remaining selections.`}</p>
+            )}
             <ol
               ref={listRef}
               className="mt-2 max-h-[60vh] space-y-1 overflow-y-auto pe-1 lg:max-h-[calc(100vh-8rem)]"
             >
               {ordered.map((item, itemIndex) => (
-                <li key={item.id}>
+                <li key={item.id} className="flex items-center">
+                  {eligible(item) && (
+                    <label className="flex min-h-11 min-w-11 items-center justify-center">
+                      <input
+                        type="checkbox"
+                        aria-label={t`Select ${itemTitle(item)} to mark as seen`}
+                        disabled={busy}
+                        checked={selected.get(item.id) === item.staysFingerprint}
+                        onChange={(event) => {
+                          const next = new Map(selected);
+                          if (event.target.checked) next.set(item.id, item.staysFingerprint!);
+                          else next.delete(item.id);
+                          select(next);
+                        }}
+                      />
+                    </label>
+                  )}
                   <button
                     type="button"
                     aria-current={item.id === current.id ? 'true' : undefined}
@@ -393,7 +478,7 @@ const PerformerReviewQueue: React.FC<{ libraryId: string }> = ({ libraryId }) =>
                       {itemTitle(item)}
                     </span>
                     <span className="w-full truncate text-xs text-pearl-500">
-                      {later.includes(item.id) ? t`Later` : reasonLabel(item.reason)}
+                      {later.includes(item.id) ? t`Later` : reviewReason(item)}
                     </span>
                   </button>
                 </li>

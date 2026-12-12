@@ -297,6 +297,17 @@ func TestRunnableGeneratedAssetJobsCanBeAdmittedByWorkerLane(t *testing.T) {
 	if err != nil || len(remaining) != 2 || remaining[0].ID != artworkJob.ID || remaining[1].ID != unselectedPortraitJob.ID {
 		t.Fatalf("unselected portraits did not retain normal background ordering: %#v %v", remaining, err)
 	}
+	cover, coverJob, _, err := database.RequestThumbnail(ctx, library.ID, locations[0].BlobID, "selected-cover", storage.ThumbnailParameters{Width: 640, Height: 360, RecipeVersion: "provider-scene-cover-v1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.BindArtwork(ctx, storage.ArtworkRecipe{LibraryID: library.ID, TargetKind: storage.ArtworkTargetScene, TargetID: graph.Scene.ID, Role: "cover", Version: "provider-scene-cover-v1"}, cover.ID, "automatic"); err != nil {
+		t.Fatal(err)
+	}
+	next, err := database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneArtwork, 1)
+	if err != nil || len(next) != 1 || next[0].ID != coverJob.ID {
+		t.Fatalf("selected cover behind unselected artwork: %v %v", next, err)
+	}
 	sprites, err := database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneSprite, 10)
 	if err != nil || len(sprites) != 1 || sprites[0].ID != spriteJob.ID {
 		t.Fatalf("sprite admission included the wrong jobs: %#v, %v", sprites, err)
@@ -435,6 +446,10 @@ func TestSeekAssetsUseVersionedRenditionAndTimelineIdentity(t *testing.T) {
 	}
 	vtt := request("vtt", storage.SeekAssetParameters{Kind: storage.SeekAssetVTT, RenditionID: rendition.Rendition.ID,
 		SpriteAssetID: sprite.ID})
+	first, err := database.ListRunnableGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneBackground, 1)
+	if err != nil || len(first) != 1 || first[0].ID != vtt.JobID {
+		t.Fatalf("ready sprite manifest should precede the older clip: %v, %v", first, err)
+	}
 	var vttParameters map[string]any
 	if err := json.Unmarshal(vtt.Parameters, &vttParameters); err != nil {
 		t.Fatalf("decode VTT parameters: %v", err)

@@ -118,6 +118,7 @@ import {
 } from '../../platform/velvet/canonicalSceneQueries';
 import { usePersistentMiniPlayer } from '../context/PersistentMiniPlayerProvider';
 import { useAppReadyWhen, useCompleteJourneyWhen } from '../../platform/performance/useJourney';
+import { GENERATED_CONTENT_URL } from '../../platform/velvet/generatedAssetContent';
 import { filmBackdrop, useSceneCoverDisplay } from '../../platform/velvet/sceneCoverDisplay';
 
 // Admin editing code (the editor, metadata refresh, artwork and generation panels) loads only
@@ -731,10 +732,16 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const { display: posterCover, onError: onPosterError } = useSceneCoverDisplay(posterScene ?? {});
   const [failedBackdrop, setFailedBackdrop] = useState('');
   const backdrop =
-    posterCover.kind === 'cover' && artworkQuery.data?.targetId === posterScene?.id
+    posterCover.kind === 'cover' &&
+    artworkQuery.data?.libraryId === sceneLibraryId &&
+    artworkQuery.data.targetId === posterScene?.id &&
+    artworkQuery.data.url === posterCover.url
       ? filmBackdrop(posterScene?.contentType, artworkQuery.data)
       : '';
-  const showWideImage = backdrop && backdrop !== failedBackdrop;
+  const showWideImage =
+    GENERATED_CONTENT_URL.test(backdrop) &&
+    backdrop.startsWith(`/api/v1/libraries/${sceneLibraryId}/generated-assets/`) &&
+    backdrop !== failedBackdrop;
   const posterUrl = showWideImage
     ? backdrop
     : posterCover.kind === 'placeholder'
@@ -1159,7 +1166,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
 
   return (
     <article
-      className="mx-auto min-h-full max-w-[1800px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+      className="relative isolate mx-auto min-h-full max-w-[1800px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
       data-presentation-contrast={presentationPolicy.accessibility.contrast}
       data-presentation-focus={presentationPolicy.accessibility.focus}
       data-presentation-input={presentationPolicy.accessibility.inputMode}
@@ -1167,6 +1174,24 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
       style={{ fontSize: presentationPolicy.accessibility.fontSize }}
       aria-label={presentationPolicy.accessibility.ariaLabel}
     >
+      {showWideImage && scenePoster === backdrop && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden"
+          style={{
+            height: 'min(100dvh, 75vw)',
+            maskImage: 'linear-gradient(black 45%, transparent)',
+          }}
+        >
+          <PolicyImage
+            src={scenePoster}
+            alt=""
+            allowed={clientPolicy.imagesAllowed}
+            onError={onPosterImageError}
+            className="h-full w-full scale-110 object-cover opacity-30 blur-xl"
+          />
+        </div>
+      )}
       {backRow(scene.library.id)}
       <section
         ref={setPlayerFrame}
@@ -1251,7 +1276,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                       }
                       fetchPriority="high"
                       onError={onPosterImageError}
-                      className="h-full w-full object-cover opacity-70 transition-transform duration-300 group-hover:scale-[1.01] motion-reduced:transition-none"
+                      className="h-full w-full object-cover opacity-70 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.01]"
                       allowed={clientPolicy.imagesAllowed}
                     />
                   )
@@ -1312,7 +1337,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
           {isAdmin && scene.contentType === 'conflict' && (
             <p className="mb-2 text-sm text-amber-300">{t`The locations disagree on this title’s type. Choose Scene or Film in the editor.`}</p>
           )}
-          <h1 className="text-xl font-semibold leading-snug text-pearl-50 sm:text-2xl">
+          <h1 className="break-words text-xl font-semibold leading-snug text-pearl-50 sm:text-2xl">
             <bdi>{scene.title}</bdi>
           </h1>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

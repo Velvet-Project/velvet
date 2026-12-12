@@ -567,8 +567,10 @@ const providerThumbnailSQL = `assets.asset_type = 'thumbnail' AND assets.paramet
 // probing jobs by ID, even when an empty lane has to skip a large video queue.
 func (database *Database) runnableArtworkJobs(ctx context.Context, interactive, skipHeavy bool, limit int) ([]Job, error) {
 	priority := "NOT " + interactiveAssetJobSQL
-	order := `(assets.parameters_json LIKE '%"recipeVersion":"provider-portrait-v1"%' AND EXISTS (
- SELECT 1 FROM catalog_artwork_bindings b WHERE b.asset_id=assets.id AND b.target_kind='performer' AND b.role='portrait')) DESC, `
+	// Treat selected scene covers and portraits equally. A steady supply
+	// of new portraits must not strand covers that viewers are waiting for.
+	order := `EXISTS (SELECT 1 FROM catalog_artwork_bindings b WHERE b.asset_id=assets.id
+       AND ((b.target_kind='performer' AND b.role='portrait') OR (b.target_kind='scene' AND b.role='cover'))) DESC, `
 	if interactive {
 		priority = interactiveAssetJobSQL + ` AND request_json NOT LIKE '%` + sceneOpenRequestFragment + `%' AND NOT ` + previewOnViewJobSQL
 		order = ""
@@ -641,28 +643,29 @@ func (database *Database) runnableGeneratedAssetJobs(ctx context.Context, lane G
 	lanePredicate += heldPredicate
 	laneArguments = append(laneArguments, heldArguments...)
 	arguments := append([]any{JobTypeGeneratedAsset, JobQueued}, laneArguments...)
-	if lane != GeneratedAssetJobLaneBackground {
+	if lane == GeneratedAssetJobLaneSprite {
 		return database.listRunnableGeneratedAssetJobs(ctx, lanePredicate, arguments, limit)
 	}
-	// A thumbnail renders one frame while a preview encodes a clip, so
-	// background thumbnails, which pages show first, run ahead of
-	// the slower presentation assets queued beside them. Two oldest-first
-	// queries keep each one on the runnable-order index; a single query
-	// ordered by asset type would sort every queued job.
-	thumbnails, err := database.listRunnableGeneratedAssetJobs(ctx, lanePredicate+" AND assets.asset_type = ?",
-		append(append([]any{}, arguments...), generatedAssetThumbnailType), limit)
-	if err != nil {
-		return nil, err
+	// Sparse lanes would otherwise walk the entire queued sprite backlog on
+	// every empty poll. Start at the active non-sprite index, probing each job
+	// by ID. Keep single frames first, then finish the small text manifests
+	// for already-rendered sprites before decoding more video.
+	order := ""
+	if lane == GeneratedAssetJobLaneBackground {
+		lanePredicate += " AND NOT jobs." + previewRefreshJobSQL
+		order = "(assets.asset_type='thumbnail') DESC, (assets.asset_type='vtt') DESC, "
 	}
-	if len(thumbnails) == limit {
-		return thumbnails, nil
+	query := `SELECT ` + qualifiedJobColumns + ` FROM generated_assets assets
+        CROSS JOIN LATERAL (SELECT * FROM operational_jobs
+          WHERE id=assets.job_id AND job_type=? AND status=? OFFSET 0) jobs
+        WHERE assets.status IN ('pending','running') AND assets.asset_type <> 'sprite'
+        AND assets.job_id IS NOT NULL AND ` + lanePredicate + `
+        AND jobs.claim_not_before_unix_nano<=?
+        ORDER BY ` + order + `jobs.created_at,jobs.id LIMIT ?`
+	normal, err := database.listRunnableGeneratedAssetJobQuery(ctx, query, append(arguments, time.Now().UnixNano(), limit))
+	if err != nil || lane != GeneratedAssetJobLaneBackground {
+		return normal, err
 	}
-	others, err := database.listRunnableGeneratedAssetJobs(ctx, lanePredicate+" AND assets.asset_type <> ? AND NOT jobs."+previewRefreshJobSQL,
-		append(append([]any{}, arguments...), generatedAssetThumbnailType), limit-len(thumbnails))
-	if err != nil {
-		return nil, err
-	}
-	normal := append(thumbnails, others...)
 	if len(normal) != 0 {
 		return normal, nil
 	}

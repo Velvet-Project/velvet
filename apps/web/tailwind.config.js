@@ -6,6 +6,7 @@ export default {
     "!./src/**/__tests__/**",
     "!./src/**/*.test.{js,ts,jsx,tsx}",
     "!./src/locales/**",
+    "!./src/{test,server,config}/**",
     "!./src/platform/velvet/generated/**",
   ],
   theme: {

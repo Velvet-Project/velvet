@@ -142,3 +142,32 @@ func TestAProposalStashDBJoinsSettlesAsAnUpstreamJoin(t *testing.T) {
 		t.Fatalf("merges %+v %v, want an upstream join", merges, err)
 	}
 }
+
+func TestPendingProposalShowsCurrentTMDBPersonLink(t *testing.T) {
+	t.Parallel()
+	f := newIdentityFixture(t)
+	stash := f.performer(f.stashdb, "s-example", "Taylor Example")
+	person, err := f.database.CreateCatalogEntity(f.ctx, storage.CreateCatalogEntityParams{
+		LibraryID: f.library.ID, Kind: storage.CatalogEntityPerformer, Name: "Taylor Example",
+		Aliases: []storage.CreateCatalogEntityAliasParams{{Namespace: "plugin-tmdb:person", ExternalID: "123"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.reconcile(person)
+	read := func() storage.PerformerIdentityProposal {
+		t.Helper()
+		page, err := f.database.ListPerformerIdentityProposals(f.ctx, storage.PerformerProposalParams{LibraryID: f.library.ID, Limit: 10})
+		if err != nil || len(page.Items) != 1 {
+			t.Fatalf("pending proposals %+v: %v", page, err)
+		}
+		return page.Items[0]
+	}
+	before := read()
+	if _, err := f.database.AccumulateMetadataClaims(f.ctx, f.stashdb.ID, stash.ID, []storage.ProviderMetadataClaim{f.value(claim{field: "urls", value: []string{"https://www.themoviedb.org/person/123-example"}})}); err != nil {
+		t.Fatal(err)
+	}
+	after := read()
+	if before.ID != after.ID || before.Mergeable != after.Mergeable || before.Reason != after.Reason || len(before.Corroborations) != 0 || len(after.Corroborations) != 1 || after.Corroborations[0] != "stashdb_links_tmdb_person" {
+		t.Fatalf("before %+v, after %+v", before, after)
+	}
+}

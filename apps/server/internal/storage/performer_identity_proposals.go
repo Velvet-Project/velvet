@@ -322,6 +322,7 @@ func (database *Database) ListPerformerIdentityProposals(ctx context.Context, pa
 	}
 
 	namesakes := performerNamesakeCache{}
+	profiles := map[string]performerProfile{}
 	for index, item := range items {
 		proposal := performerProposalFromItem(item.MetadataMatchCandidate, performerProposalReasons[item.priority], evidence[index], sides)
 		if proposal.Kind == PerformerProposalPair && len(proposal.Performers) == 2 {
@@ -339,9 +340,18 @@ func (database *Database) ListPerformerIdentityProposals(ctx context.Context, pa
 				if err != nil {
 					return PerformerProposalPage{}, err
 				}
+				profiles[id] = profile
 				if _, err := database.performerNamesakesTx(ctx, tx, namesakes, profile); err != nil {
 					return PerformerProposalPage{}, err
 				}
+			}
+			// Existing pending proposals predate some provider links. Show current evidence
+			// without rewriting the stored reason, verdict, or any merge checks.
+			first, second := profiles[firstID], profiles[secondID]
+			if proposal.Status == MetadataMatchPending && proposal.Reason != PerformerProposalReasonRehome &&
+				first.entity.LibraryID == params.LibraryID && second.entity.LibraryID == params.LibraryID &&
+				(first.linksTMDBPerson(second) || second.linksTMDBPerson(first)) {
+				proposal.Corroborations = append(proposal.Corroborations, "stashdb_links_tmdb_person")
 			}
 			people := ambiguousStashDBPeople(namesakes[firstID], namesakes[secondID])
 			if len(people) == 0 && proposal.Status == MetadataMatchPending && proposal.Reason != PerformerProposalReasonRehome {

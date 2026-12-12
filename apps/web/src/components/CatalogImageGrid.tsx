@@ -6,10 +6,12 @@ import {
   ChevronRightIcon,
   ExclamationTriangleIcon,
   PhotoIcon,
+  PlayIcon,
+  PauseIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 
-import type { CatalogImage } from '../platform/velvet/imageGallerySdk';
+import type { CatalogGallery, CatalogImage } from '../platform/velvet/imageGallerySdk';
 import { useClientPolicy } from '../app/context/ClientPolicyProvider';
 import { catalogImageArtwork, type CatalogArtworkState } from '../modules/artwork/catalogArtwork';
 
@@ -18,7 +20,9 @@ const AlbumPhoto = React.lazy(() => import('./AlbumPhoto'));
 export type CatalogImageLayout = 'uniform' | 'original' | 'square';
 
 interface CatalogImageGridProps {
-  images: CatalogImage[];
+  images?: CatalogImage[];
+  gallery?: CatalogGallery;
+  children?: React.ReactNode;
   layout?: CatalogImageLayout;
   showCaptions?: boolean;
   selectable?: boolean;
@@ -38,7 +42,9 @@ const assetStatusLabel = (state: CatalogArtworkState): string => {
 };
 
 const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
-  images,
+  images: photos,
+  gallery,
+  children,
   layout = 'uniform',
   showCaptions = true,
   selectable = false,
@@ -50,6 +56,19 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
 }) => {
   const globalPolicy = useClientPolicy();
   const canShowImages = imagesAllowed ?? (libraryId ? false : globalPolicy.imagesAllowed);
+  // Chapters divide the grid visually. Swipes and slides follow the whole album.
+  const { images, groups } = useMemo(() => {
+    if (!gallery)
+      return { images: photos ?? [], groups: [{ title: '', start: 0, end: photos?.length ?? 0 }] };
+    const images: CatalogImage[] = [];
+    const items = [...gallery.items].sort((a, b) => a.position - b.position);
+    const groups = [...gallery.chapters, { index: null, title: '' }].map(({ index, title }) => {
+      const start = images.length;
+      for (const item of items) if (item.chapterIndex === index) images.push(item.image);
+      return { title, start, end: images.length };
+    });
+    return { images, groups };
+  }, [photos, gallery]);
   const [loadedRatios, setLoadedRatios] = useState<Record<string, number>>({});
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -58,7 +77,34 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
   const selectedImage = selectedIndex === null ? null : (images[selectedIndex] ?? null);
   const selectedArtwork = selectedImage ? catalogImageArtwork(selectedImage, canShowImages) : null;
   const viewer = selectedArtwork?.viewer;
-  const isViewerOpen = selectedIndex !== null;
+  const isViewerOpen = !!selectedImage;
+  const [playing, setPlaying] = useState(false);
+  // Only advance through viewable stills in the loaded gallery. Clips stay manual.
+  const slides = useMemo(() => {
+    if (!canShowImages || (!gallery && !isViewerOpen)) return [];
+    return images.flatMap((image, index) =>
+      catalogImageArtwork(image, true).viewer?.kind === 'image' ? [index] : []
+    );
+  }, [canShowImages, images, gallery, isViewerOpen]);
+  const nextSlide =
+    selectedIndex !== null && viewer?.kind === 'image' && slides.length > 1
+      ? slides[(slides.indexOf(selectedIndex) + 1) % slides.length]
+      : null;
+  useEffect(() => {
+    if (!isViewerOpen) setSelectedIndex(null);
+    if (!playing) return;
+    if (nextSlide === null || document.hidden) {
+      setPlaying(false);
+      return;
+    }
+    const pause = () => setPlaying(false);
+    const timer = window.setTimeout(() => setSelectedIndex(nextSlide), 5000);
+    document.addEventListener('visibilitychange', pause);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', pause);
+    };
+  }, [playing, nextSlide, isViewerOpen]);
   const title = selectedImage?.title || t`Untitled image`;
 
   useEffect(() => {
@@ -71,6 +117,7 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
       if (event.key === 'Escape') setSelectedIndex(null);
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
+        setPlaying(false);
         const rtl = !!dialogRef.current && getComputedStyle(dialogRef.current).direction === 'rtl';
         const step = (event.key === 'ArrowRight') !== rtl ? 1 : -1;
         setSelectedIndex((current) =>
@@ -123,105 +170,135 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
     );
   }
 
-  return (
-    <>
-      <ul
-        className={
-          layout === 'square'
-            ? 'grid grid-cols-3 gap-1 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
-            : layout === 'original'
-              ? `catalog-photo-rows ${showCaptions ? '' : 'catalog-album-photos'}`
-              : 'grid grid-cols-2 items-start gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6'
-        }
-      >
-        {images.map((image, index) => {
-          const artwork = catalogImageArtwork(image, canShowImages);
-          const ratio =
-            image.width > 0 && image.height > 0
-              ? image.width / image.height
-              : (loadedRatios[image.id] ?? 3 / 4);
-          return (
-            <li
-              key={image.id}
-              className="relative min-w-0"
-              style={
-                layout === 'original'
-                  ? ({ '--photo-ratio': ratio } as React.CSSProperties)
-                  : undefined
-              }
+  const grid = (start: number, end: number) => (
+    <ul
+      className={
+        layout === 'square'
+          ? 'grid grid-cols-3 gap-1 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
+          : layout === 'original'
+            ? `catalog-photo-rows ${showCaptions ? '' : 'catalog-album-photos'}`
+            : 'grid grid-cols-2 items-start gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6'
+      }
+    >
+      {images.slice(start, end).map((image, index) => {
+        const artwork = catalogImageArtwork(image, canShowImages);
+        const ratio =
+          image.width > 0 && image.height > 0
+            ? image.width / image.height
+            : (loadedRatios[image.id] ?? 3 / 4);
+        return (
+          <li
+            key={image.id}
+            className="relative min-w-0"
+            style={
+              layout === 'original'
+                ? ({ '--photo-ratio': ratio } as React.CSSProperties)
+                : undefined
+            }
+          >
+            {selectable && (
+              <label className="absolute start-2 top-2 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md bg-noir-950/85">
+                <input
+                  type="checkbox"
+                  checked={selectedIds.has(image.id)}
+                  disabled={!selectedIds.has(image.id) && selectedIds.size >= maxSelection}
+                  onChange={(event) => onSelectionChange?.(image.id, event.target.checked)}
+                  aria-label={t`Select ${image.title || t`untitled image`}`}
+                  className="h-5 w-5 accent-crimson-600"
+                />
+              </label>
+            )}
+            <button
+              type="button"
+              onClick={(event) => {
+                triggerRef.current = event.currentTarget;
+                setSelectedIndex(start + index);
+              }}
+              className={`group block w-full overflow-hidden text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 ${showCaptions ? 'rounded-lg border border-noir-700 bg-noir-850 transition-colors hover:border-noir-500' : 'rounded-md'}`}
+              aria-label={t`Open ${image.title || t`untitled image`}`}
             >
-              {selectable && (
-                <label className="absolute start-2 top-2 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md bg-noir-950/85">
-                  <input
-                    type="checkbox"
-                    checked={selectedIds.has(image.id)}
-                    disabled={!selectedIds.has(image.id) && selectedIds.size >= maxSelection}
-                    onChange={(event) => onSelectionChange?.(image.id, event.target.checked)}
-                    aria-label={t`Select ${image.title || t`untitled image`}`}
-                    className="h-5 w-5 accent-crimson-600"
-                  />
-                </label>
-              )}
-              <button
-                type="button"
-                onClick={(event) => {
-                  triggerRef.current = event.currentTarget;
-                  setSelectedIndex(index);
-                }}
-                className={`group block w-full overflow-hidden text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 ${showCaptions ? 'rounded-lg border border-noir-700 bg-noir-850 transition-colors hover:border-noir-500' : 'rounded-md'}`}
-                aria-label={t`Open ${image.title || t`untitled image`}`}
+              <div
+                className={`relative bg-noir-900 ${layout === 'uniform' ? 'aspect-[3/4]' : layout === 'square' ? 'aspect-square' : ''}`}
+                style={layout === 'original' ? { aspectRatio: ratio } : undefined}
               >
-                <div
-                  className={`relative bg-noir-900 ${layout === 'uniform' ? 'aspect-[3/4]' : layout === 'square' ? 'aspect-square' : ''}`}
-                  style={layout === 'original' ? { aspectRatio: ratio } : undefined}
-                >
-                  {artwork.url ? (
-                    <img
-                      src={artwork.url}
-                      alt=""
-                      loading="lazy"
-                      onLoad={(event) => {
-                        if (layout !== 'original' || (image.width > 0 && image.height > 0)) return;
-                        const { naturalWidth, naturalHeight } = event.currentTarget;
-                        if (naturalWidth <= 0 || naturalHeight <= 0) return;
-                        const loadedRatio = naturalWidth / naturalHeight;
-                        setLoadedRatios((current) =>
-                          current[image.id] === loadedRatio
-                            ? current
-                            : { ...current, [image.id]: loadedRatio }
-                        );
-                      }}
-                      className={`absolute inset-0 h-full w-full ${layout === 'original' ? 'object-contain' : 'object-cover'}`}
-                    />
-                  ) : (
-                    <div className="absolute inset-0 flex h-full flex-col items-center justify-center gap-3 p-4 text-center text-pearl-500">
-                      {artwork.originalMissing ? (
-                        <ExclamationTriangleIcon className="h-8 w-8" />
-                      ) : (
-                        <PhotoIcon className="h-8 w-8" />
-                      )}
-                      <span className="text-xs">{assetStatusLabel(artwork.state)}</span>
-                    </div>
-                  )}
-                </div>
-                {showCaptions && (
-                  <div className="p-3">
-                    <h2 className="truncate text-sm font-medium text-pearl-100">
-                      {image.title || t`Untitled image`}
-                    </h2>
-                    <p className="mt-1 truncate text-xs text-pearl-500">
-                      {image.width > 0 && image.height > 0
-                        ? `${image.width} × ${image.height}`
-                        : t`Dimensions pending`}
-                    </p>
+                {artwork.url ? (
+                  <img
+                    src={artwork.url}
+                    alt=""
+                    loading="lazy"
+                    onLoad={(event) => {
+                      if (layout !== 'original' || (image.width > 0 && image.height > 0)) return;
+                      const { naturalWidth, naturalHeight } = event.currentTarget;
+                      if (naturalWidth <= 0 || naturalHeight <= 0) return;
+                      const loadedRatio = naturalWidth / naturalHeight;
+                      setLoadedRatios((current) =>
+                        current[image.id] === loadedRatio
+                          ? current
+                          : { ...current, [image.id]: loadedRatio }
+                      );
+                    }}
+                    className={`absolute inset-0 h-full w-full ${layout === 'original' ? 'object-contain' : 'object-cover'}`}
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex h-full flex-col items-center justify-center gap-3 p-4 text-center text-pearl-500">
+                    {artwork.originalMissing ? (
+                      <ExclamationTriangleIcon className="h-8 w-8" />
+                    ) : (
+                      <PhotoIcon className="h-8 w-8" />
+                    )}
+                    <span className="text-xs">{assetStatusLabel(artwork.state)}</span>
                   </div>
                 )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+              </div>
+              {showCaptions && (
+                <div className="p-3">
+                  <h2 className="truncate text-sm font-medium text-pearl-100">
+                    {image.title || t`Untitled image`}
+                  </h2>
+                  <p className="mt-1 truncate text-xs text-pearl-500">
+                    {image.width > 0 && image.height > 0
+                      ? `${image.width} × ${image.height}`
+                      : t`Dimensions pending`}
+                  </p>
+                </div>
+              )}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
 
+  return (
+    <>
+      {gallery && (
+        <div className="flex flex-wrap items-center gap-2">
+          {children}
+          {slides.length > 1 && (
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-pearl-100 hover:bg-noir-800"
+              onClick={(event) => {
+                triggerRef.current = event.currentTarget;
+                setSelectedIndex(slides[0]);
+                setPlaying(true);
+              }}
+            >
+              <PlayIcon className="h-4 w-4" aria-hidden="true" />
+              {t`Start slideshow`}
+            </button>
+          )}
+        </div>
+      )}
+      {groups.map(
+        ({ title, start, end }, index) =>
+          end > start && (
+            <React.Fragment key={index}>
+              {title && <h3 className="break-words text-sm font-medium text-pearl-300">{title}</h3>}
+              {grid(start, end)}
+            </React.Fragment>
+          )
+      )}
       {selectedImage &&
         selectedIndex !== null &&
         typeof document !== 'undefined' &&
@@ -233,8 +310,8 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
             aria-modal="true"
             aria-labelledby="catalog-image-title"
           >
-            <header className="flex min-h-[64px] items-center justify-between gap-4 border-b border-noir-700 px-4">
-              <div className="min-w-0">
+            <header className="flex min-h-[64px] items-center gap-1 border-b border-noir-700 px-2 sm:px-4">
+              <div className="min-w-0 flex-1">
                 <h2
                   id="catalog-image-title"
                   className="truncate text-base font-medium text-pearl-50"
@@ -245,6 +322,16 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
                   {t`${selectedIndex + 1} of ${images.length}`}
                 </p>
               </div>
+              {nextSlide !== null && (
+                <button
+                  type="button"
+                  aria-label={playing ? t`Pause slideshow` : t`Start slideshow`}
+                  onClick={() => setPlaying(!playing)}
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-pearl-200 hover:bg-noir-800"
+                >
+                  {playing ? <PauseIcon className="h-6 w-6" /> : <PlayIcon className="h-6 w-6" />}
+                </button>
+              )}
               <button
                 ref={closeButtonRef}
                 type="button"
@@ -256,7 +343,11 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
               </button>
             </header>
 
-            <div className="relative flex min-h-0 flex-1 items-center justify-center p-4 sm:p-8">
+            <div
+              className="relative flex min-h-0 flex-1 items-center justify-center p-4 sm:p-8"
+              onPointerDownCapture={() => setPlaying(false)}
+              onClickCapture={() => setPlaying(false)}
+            >
               {images.length > 1 && (
                 <button
                   type="button"
@@ -324,7 +415,7 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
             </div>
 
             {(selectedImage.description || relationshipNames.length > 0) && (
-              <footer className="max-h-[25dvh] overflow-y-auto overscroll-contain border-t border-noir-700 px-4 py-3 text-sm text-pearl-300">
+              <footer className="max-h-[25dvh] overflow-y-auto break-words overscroll-contain border-t border-noir-700 px-4 py-3 text-sm text-pearl-300">
                 {selectedImage.description && <p>{selectedImage.description}</p>}
                 {relationshipNames.length > 0 && (
                   <p className="mt-1 text-xs text-pearl-500">{relationshipNames.join(' · ')}</p>

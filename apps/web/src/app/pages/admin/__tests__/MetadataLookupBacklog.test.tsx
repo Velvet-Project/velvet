@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
@@ -61,6 +61,26 @@ it('shows each provider’s backlog, its hold and the metadata lookups pause', a
         ? input
         : new Request(new URL(String(input), 'http://localhost'), init);
     requested.push(new URL(request.url).pathname);
+    if (request.url.endsWith('/events')) {
+      return Response.json({
+        items: [
+          ['a', 'run_requested', 0],
+          ['a', 'run_completed', 2],
+          ['b', 'run_failed', 3],
+          ['c', 'run_requested', 4],
+          ['c', 'run_requested', 5],
+          ['c', 'run_completed', 9],
+        ].map(([entityId, action, seconds]) => ({
+          entityId,
+          action,
+          libraryId: 'library-1',
+          providerId: 'tt',
+          actor: 'system',
+          detail: { code: 'rate_limited' },
+          occurredAt: `2026-11-13T08:00:0${seconds}Z`,
+        })),
+      });
+    }
     return Response.json(backlog);
   });
   if (!i18n.locale) {
@@ -89,5 +109,10 @@ it('shows each provider’s backlog, its hold and the metadata lookups pause', a
   expect(within(stash).getByText('invalid_result')).toBeVisible();
   expect(within(stash).getByText(/Ended/)).toBeVisible();
   expect(screen.getByRole('status')).toHaveTextContent('Metadata lookups are paused.');
-  expect(requested).toContain('/api/v1/libraries/library-1/metadata/provider-backlog');
+  expect(requested).toEqual(['/api/v1/libraries/library-1/metadata/provider-backlog']);
+  expect(within(timestamp).getByText('0.96 / hour')).toBeVisible();
+  fireEvent.click(within(timestamp).getByRole('button', { name: /Lookup history/ }));
+  expect(await screen.findByText('Median lookup time: 2,000 ms (1 timed)')).toBeVisible();
+  expect(screen.getByText('Recent events: 6 · Rate limits: 1')).toBeVisible();
+  expect(requested.at(-1)).toBe('/api/v1/libraries/library-1/metadata/providers/tt/events');
 });

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getFormattingLocale } from '../../../i18n/formattingLocale';
+import { processingMonitorQuery } from '../../../platform/admin/processingControl';
+import ProcessingQueue from './ProcessingQueue';
 import { useAdminMutation } from '../../../platform/admin/adminMutation';
 import {
   libraryProcessingQuery,
@@ -9,8 +10,9 @@ import {
 
 const LibraryProcessingAdmin: React.FC<{ libraryId: string }> = ({ libraryId }) => {
   const query = useQuery(libraryProcessingQuery(libraryId));
+  const monitor = useQuery({ ...processingMonitorQuery(), enabled: false });
   const retry = useAdminMutation(retryProcessingFailureMutation);
-  const summary = query.data;
+  const summary = query.isError ? undefined : query.data;
   const heading = !summary
     ? 'Media processing'
     : summary.thumbnails.pending + summary.thumbnails.running > 0
@@ -50,24 +52,23 @@ const LibraryProcessingAdmin: React.FC<{ libraryId: string }> = ({ libraryId }) 
       ) : null}
       {summary ? (
         <>
-          <dl className="space-y-2 text-sm text-pearl-400">
-            {(
-              [
-                ['Inspections', summary.inspections],
-                ['Scene thumbnails', summary.thumbnails],
-              ] as const
-            ).map(([label, counts]) => (
-              <div key={label} className="flex flex-wrap gap-x-4 gap-y-1">
-                <dt className="font-medium text-pearl-200">{label}</dt>
-                <dd>
-                  {counts.ready.toLocaleString(getFormattingLocale())} ready ·{' '}
-                  {counts.pending.toLocaleString(getFormattingLocale())} waiting ·{' '}
-                  {counts.running.toLocaleString(getFormattingLocale())} running ·{' '}
-                  {counts.failed.toLocaleString(getFormattingLocale())} failed
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <div
+            key={libraryId}
+            className="grid divide-y divide-noir-700 rounded-lg border border-noir-700 bg-noir-850 sm:grid-cols-2 sm:divide-x sm:divide-y-0"
+          >
+            <ProcessingQueue
+              label="Inspections"
+              counts={summary.inspections}
+              paused={monitor.data?.paused}
+              at={query.dataUpdatedAt}
+            />
+            <ProcessingQueue
+              label="Scene thumbnails"
+              counts={summary.thumbnails}
+              paused={monitor.data?.paused}
+              at={query.dataUpdatedAt}
+            />
+          </div>
           {summary.failures.length ? (
             <ul className="divide-y divide-noir-700">
               {summary.failures.map((failure) => (

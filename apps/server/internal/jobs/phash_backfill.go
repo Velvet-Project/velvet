@@ -142,6 +142,12 @@ func (service *Service) scheduleBackfillPHashes(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("count pHash backfill jobs: %w", err)
 	}
+	// A job can already be complete in storage while its worker is still
+	// releasing the lane. Do not advance the cursor past a replacement we
+	// cannot launch yet. Both counts include running work, so use the larger.
+	service.mutex.Lock()
+	active = max(active, service.laneLaunches[lanePHashBackfill])
+	service.mutex.Unlock()
 	if active >= bound {
 		return nil
 	}

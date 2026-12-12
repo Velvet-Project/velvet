@@ -133,17 +133,8 @@ kbd,
   background-color: var(--accent);
 }
 
-/* Body scrollbar positioning */
-body::-webkit-scrollbar {
-  position: fixed;
-  inset-inline-end: 0;
-  top: 44px;
-  height: calc(100dvh - 44px);
-}
-
 /* Hide scrollbar utility */
 .scrollbar-hide {
-  -ms-overflow-style: none;
   scrollbar-width: none;
 }
 .scrollbar-hide::-webkit-scrollbar {
@@ -155,15 +146,13 @@ body::-webkit-scrollbar {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .blur-mode img,
-.blur-mode video,
-.blur-mode .scene-card-thumbnail {
+.blur-mode video {
   filter: blur(20px);
   transition: filter 0.3s ease;
 }
 
 .blur-mode img:hover,
-.blur-mode video:hover,
-.blur-mode .scene-card-thumbnail:hover {
+.blur-mode video:hover {
   filter: blur(0);
 }
 
@@ -243,27 +232,6 @@ body::-webkit-scrollbar {
 
   .card-noir:hover {
     @apply shadow-card-hover border-noir-600;
-  }
-
-  /* Button base */
-  .btn-primary {
-    @apply bg-crimson-600 hover:bg-crimson-500 text-white;
-    @apply px-4 py-2 rounded-lg font-medium;
-    @apply transition-[background-color,color,box-shadow,opacity,transform] duration-200 ease-smooth;
-  }
-
-  /* Input base */
-  .input-noir {
-    @apply bg-noir-850 border border-noir-700 text-pearl-100;
-    @apply px-4 py-2 rounded-lg;
-    @apply focus:outline-none focus-visible:border-crimson-600 focus-visible:ring-1 focus-visible:ring-crimson-600/30;
-    @apply placeholder:text-pearl-500 transition-[background-color,border-color,box-shadow] duration-200;
-  }
-
-  /* Dropdown/menu base */
-  .dropdown-noir {
-    @apply bg-noir-800 border border-noir-700 rounded-xl;
-    @apply shadow-dropdown;
   }
 
   .stash-mini-player {
@@ -490,10 +458,6 @@ body::-webkit-scrollbar {
    LEGACY COMPATIBILITY
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* Alphabet scroll bar section anchoring */
-[data-section-letter] {
-  scroll-margin-top: 5rem;
-}
 html[data-velvet-images-allowed='false'] img:not([data-policy-exempt='true']) {
   visibility: hidden !important;
 }
@@ -529,12 +493,6 @@ html[data-velvet-images-allowed='false'] img:not([data-policy-exempt='true']) {
 @media (hover: hover) and (pointer: fine) {
   :not(:hover, :focus-within) > .card-more[aria-expanded='false'] {
     opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .film-preview video {
-    transition: opacity 180ms ease-out;
   }
 }
 

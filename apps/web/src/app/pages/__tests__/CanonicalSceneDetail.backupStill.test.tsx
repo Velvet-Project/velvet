@@ -96,6 +96,68 @@ describe('CanonicalSceneDetail backup still', () => {
     vi.unstubAllGlobals();
   });
 
+  it.each([LIBRARY_ID, 'other-library'])(
+    'uses only a matching film backdrop from %s and falls back on error',
+    async (library) => {
+      const base = createFixtureNetwork();
+      const posterUrl = `/api/v1/libraries/${LIBRARY_ID}/generated-assets/poster/content`;
+      const backdropUrl = `/api/v1/libraries/${library}/generated-assets/wide/content`;
+      const poster = {
+        assetId: 'poster',
+        source: 'plugin-tmdb',
+        selected: true,
+        status: 'ready',
+        width: 600,
+        height: 900,
+        url: posterUrl,
+      };
+      vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+        const path = new URL(
+          input instanceof Request ? input.url : String(input),
+          'http://localhost'
+        ).pathname;
+        if (path.endsWith(`/artwork/scene/${SCENE_ID}/cover`)) {
+          return Response.json({
+            libraryId: LIBRARY_ID,
+            targetKind: 'scene',
+            targetId: SCENE_ID,
+            role: 'cover',
+            assetId: 'poster',
+            recipeVersion: 'provider-scene-cover-v1',
+            status: 'ready',
+            url: posterUrl,
+            candidates: [
+              poster,
+              { ...poster, assetId: 'wide', width: 1600, selected: false, url: backdropUrl },
+            ],
+          });
+        }
+        if (path === `/api/v1/scenes/${SCENE_ID}`) {
+          const scene = await (await base.fetch(input, init)).json();
+          return Response.json({
+            ...scene,
+            contentType: 'film',
+            artworkState: 'ready',
+            artworkUrl: posterUrl,
+          });
+        }
+        if (path.endsWith('/timed-action-candidates') || path.endsWith('/files'))
+          return Response.json({ items: [] });
+        return base.fetch(input, init);
+      });
+      const { container } = renderDetail();
+      const player = await screen.findByTestId('scene-player');
+      const decorative = () => container.querySelector(`img[alt=""][src="${backdropUrl}"]`);
+      if (library === LIBRARY_ID) {
+        await waitFor(() => expect(player).toHaveAttribute('data-poster', backdropUrl));
+        expect(decorative()).toBeTruthy();
+        fireEvent.error(decorative()!);
+      }
+      await waitFor(() => expect(player).toHaveAttribute('data-poster', posterUrl));
+      expect(decorative()).toBeNull();
+    }
+  );
+
   it('shows the backup still, then the placeholder once it fails to load', async () => {
     renderDetail();
     const player = await screen.findByTestId('scene-player');
