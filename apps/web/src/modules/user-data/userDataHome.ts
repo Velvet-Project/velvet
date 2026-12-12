@@ -218,7 +218,14 @@ export const useUserDataCollections = (recommendationsEnabled: boolean) => {
   const activation = useQuery({ ...userDataActivationQueryOptions(), refetchInterval: 30_000 });
   return {
     available: activation.data === true || capability.data === true || recommendationsEnabled,
-    isLoading: capability.isPending,
+    isLoading: capability.isPending || activation.isPending,
+    retry:
+      capability.data === null || capability.isError || activation.isError
+        ? () => {
+            void capability.refetch();
+            void activation.refetch();
+          }
+        : undefined,
   };
 };
 

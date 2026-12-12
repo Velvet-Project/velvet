@@ -1613,7 +1613,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         keyShortcuts={DOCUMENT_KEY_SHORTCUTS}
         loop={hasABLoop || undefined}
         playsInline
-        aspectRatio="16/9"
+        style={{ aspectRatio: 'var(--portrait,16/9)' }}
         className="h-full w-full bg-black"
       >
         <MediaProvider>

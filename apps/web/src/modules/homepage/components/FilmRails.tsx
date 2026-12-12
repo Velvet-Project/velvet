@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from '@tanstack/react-router';
 import { t } from '@lingui/core/macro';
-import type { Scene } from '../../../utils/recommendations';
+import { ChevronRightIcon } from '@heroicons/react/24/outline';
+import type { FeedItem, Scene } from '../../../utils/recommendations';
 import type { RecommendationFeedback } from '../../../platform/velvet/recommendationFeedbackSdk';
 import { applyRecommendationFeedback } from '../../recommendations/feedbackOrder';
 import SceneCard from '../../../components/SceneCard';
@@ -46,19 +47,17 @@ export function selectFilmRails({
 
 export function filmRail(
   title: string,
-  films: Scene[],
+  films: (Scene & Pick<Partial<FeedItem>, 'feedReason'>)[],
   library: string,
   thumbnailSize: string,
   onRecommendationFeedback?: React.ComponentProps<typeof SceneCard>['onRecommendationFeedback'],
-  wide = false
+  wide = false,
+  votes: readonly RecommendationFeedback[] = []
 ) {
   if (!films.length) return null;
   const layout = wide
     ? homeCardLayout(thumbnailSize)
-    : thumbnailSize === 'large'
-      ? 'gap-x-3 gap-y-5 sm:gap-x-4 md:grid-cols-2 lg:grid-cols-4'
-      : 'gap-x-3 gap-y-5 sm:gap-x-4 md:grid-cols-4';
-  const cardWidth = wide ? '' : 'w-[clamp(112px,36%,180px)] md:w-auto';
+    : 'grid-cols-2 gap-x-3 gap-y-5 min-[360px]:grid-cols-3 sm:gap-x-4 lg:grid-cols-4';
   return homeSection({
     title,
     action: (
@@ -66,16 +65,23 @@ export function filmRail(
         to="/films"
         search={{ library }}
         className={HOMEPAGE_SECTION_ACTION_CLASS}
-      >{t`View all films`}</Link>
+        aria-label={t`View All` + ' · ' + title}
+      >
+        {t`View All`}
+        <ChevronRightIcon className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
+      </Link>
     ),
     children: (
-      <ul
-        className={`flex snap-x snap-proximity overflow-x-auto md:grid md:overflow-visible ${layout}`}
-      >
+      <ul className={`grid ${layout}`}>
         {films.map((scene) => (
-          <li key={scene.id} className={`min-w-0 shrink-0 snap-start ${cardWidth}`}>
+          <li key={scene.id} className="min-w-0">
             <SceneCard
               scene={scene}
+              feedReason={scene.feedReason}
+              recommendationFeedback={votes.find(
+                (row) =>
+                  row.kind === 'scene' && row.id === scene.id && row.libraryId === scene.libraryId
+              )}
               onRecommendationFeedback={onRecommendationFeedback}
               compactPoster
               showProgress={false}
@@ -85,4 +91,20 @@ export function filmRail(
       </ul>
     ),
   });
+}
+
+export function distributeFilmPicks(feed: FeedItem[], picks: FeedItem[], columns: number) {
+  if (!feed.length || !picks.length || picks.length >= columns) return { feed, picks };
+  const mixed = feed.slice();
+  picks.forEach((pick, i) => {
+    const at = Math.min((i + 1) * 5 + i, mixed.length);
+    mixed.splice(at, 0, pick);
+    for (let j = at - 1; j >= 0; j--) {
+      if (mixed[j].sectionBreak || j === 0) {
+        mixed[j] = { ...mixed[j], sectionBreak: true, sectionLabel: 'You Might Like' };
+        break;
+      }
+    }
+  });
+  return { feed: mixed, picks: [] };
 }

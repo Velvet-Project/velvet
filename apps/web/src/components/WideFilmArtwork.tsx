@@ -100,7 +100,7 @@ export default function WideFilmArtwork({
           alt={backdrop ? t`${scene.title} cover` : t`${scene.title} still`}
           data-cover={backdrop ? (wide ? 'backdrop' : 'poster') : 'backup'}
           decoding="async"
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] motion-reduced:transition-none"
           onError={() => (backdrop ? setFailedBackdrop(src) : setFailedStill(src))}
         />
       ) : (
@@ -114,7 +114,15 @@ export default function WideFilmArtwork({
               className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-xl"
             />
           )}
-          <span className="relative block h-full w-full">{children}</span>
+          <span
+            className={
+              wide && selected && selected.width > selected.height
+                ? 'relative block h-full w-full transition-transform duration-200 group-hover:scale-[1.02] motion-reduced:transition-none'
+                : 'relative block h-full w-full'
+            }
+          >
+            {children}
+          </span>
         </>
       )}
     </span>

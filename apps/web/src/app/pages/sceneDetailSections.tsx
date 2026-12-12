@@ -121,13 +121,14 @@ const samePropsByValue = <P extends object>(previous: P, next: P): boolean => {
 };
 
 export const SceneSpecGrid: React.FC<{
+  isFilm?: boolean;
   specs: ReadonlyArray<SceneSpec>;
   onChooseVersion?: () => void;
-}> = React.memo(({ specs, onChooseVersion }) => {
+}> = React.memo(({ specs, isFilm, onChooseVersion }) => {
   if (specs.length === 0) return null;
   return (
     <dl
-      aria-label={t`Scene details`}
+      aria-label={isFilm ? t`Film details` : t`Scene details`}
       className="grid gap-x-10 gap-y-2 text-sm sm:grid-cols-2"
       data-testid="scene-spec-grid"
     >

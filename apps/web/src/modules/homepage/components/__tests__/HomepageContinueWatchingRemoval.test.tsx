@@ -14,6 +14,8 @@ import { captureAccount, observeOfflineAccount } from '../../../user-data/accoun
 import { learnClearGenerations, resetClearGenerations } from '../../../user-data/clearGenerations';
 import HomepageContinueWatchingSection from '../HomepageContinueWatchingSection';
 
+vi.mock('../../../../components/PersonalCardActions', () => ({ default: () => null }));
+vi.mock('../../../../components/AdminCardActions', () => ({ default: () => null }));
 vi.mock('../../../../components/SceneCardPreview', () => ({
   useSceneCardPreview: () => ({ interactions: {}, preview: null }),
 }));
@@ -158,16 +160,17 @@ describe('Remove from Continue Watching', () => {
     );
 
     renderRails();
-    const heroMenu = await screen.findByRole('button', { name: 'Actions for Hero scene' });
+    const heroMenu = await screen.findByRole('button', { name: 'More actions for Hero scene' });
     fireEvent.click(heroMenu);
     expect(
-      await screen.findByRole('menuitem', { name: 'Remove from Continue Watching' })
+      await screen.findByRole('button', { name: 'Remove from Continue Watching' })
     ).toBeVisible();
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
-    expect(screen.queryByRole('menu')).toBeNull();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(heroMenu).toHaveFocus();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Actions for Rail scene' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove from Continue Watching' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Rail scene' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from Continue Watching' }));
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Rail scene' })).toBeNull());
     await waitFor(() => expect(screen.getByRole('status').parentElement).toHaveFocus());
     expect(screen.queryByRole('heading', { name: 'Refreshed scene' })).toBeNull();
@@ -222,8 +225,8 @@ describe('Remove from Continue Watching', () => {
     );
 
     renderRails();
-    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Rail scene' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove from Continue Watching' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Rail scene' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from Continue Watching' }));
     const undo = await screen.findByRole('button', { name: 'Undo' });
     await waitFor(() => expect(undo).toBeEnabled());
     fireEvent.click(undo);
@@ -257,8 +260,8 @@ describe('Remove from Continue Watching', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     renderRails();
-    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Rail scene' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove from Continue Watching' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Rail scene' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from Continue Watching' }));
     const undo = await screen.findByRole('button', { name: 'Undo' });
     await waitFor(() => expect(undo).toBeEnabled());
     await act(() => learnClearGenerations(captureAccount(), { resume: 8 }));

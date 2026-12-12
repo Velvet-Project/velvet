@@ -68,9 +68,9 @@ export default function ActionPanel({
         if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
           e.preventDefault();
           const buttons = Array.from(
-            e.currentTarget.querySelectorAll('button:enabled')
-          ) as HTMLButtonElement[];
-          const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+            e.currentTarget.querySelectorAll('button:enabled, a[href]')
+          ) as HTMLElement[];
+          const i = buttons.indexOf(document.activeElement as HTMLElement);
           buttons[
             (i + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length
           ]?.focus();

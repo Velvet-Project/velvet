@@ -27,11 +27,11 @@ msgstr ""
 msgid ", {0}, opens in a new tab"
 msgstr ", {0}, откроется в новой вкладке"
 
-#: src/app/pages/sceneDetailSections.tsx:149
+#: src/app/pages/sceneDetailSections.tsx:150
 msgid ", choose a version"
 msgstr ", выбрать версию"
 
-#: src/app/pages/sceneDetailSections.tsx:223
+#: src/app/pages/sceneDetailSections.tsx:224
 msgid ", jump to {time}"
 msgstr ", перейти к {time}"
 
@@ -84,7 +84,7 @@ msgid "{0, plural, one {# file} other {# files}}"
 msgstr "{0, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}"
 
 #. placeholder {0}: bulkResult.accepted.length
-#: src/app/pages/CanonicalScenes.tsx:1025
+#: src/app/pages/CanonicalScenes.tsx:1024
 msgid "{0, plural, one {# fingerprint request accepted.} other {# fingerprint requests accepted.}}"
 msgstr "{0, plural, one {Принят # запрос на создание отпечатка.} few {Принято # запроса на создание отпечатков.} many {Принято # запросов на создание отпечатков.} other {Принято # запроса на создание отпечатков.}}"
 
@@ -104,7 +104,7 @@ msgid "{0, plural, one {# metadata claim} other {# metadata claims}}"
 msgstr "{0, plural, one {# утверждение метаданных} few {# утверждения метаданных} many {# утверждений метаданных} other {# утверждения метаданных}}"
 
 #. placeholder {0}: bulkResult.requestCount
-#: src/app/pages/CanonicalScenes.tsx:1029
+#: src/app/pages/CanonicalScenes.tsx:1028
 msgid "{0, plural, one {# metadata provider request accepted.} other {# metadata provider requests accepted.}}"
 msgstr "{0, plural, one {Принят # запрос к поставщикам метаданных.} few {Принято # запроса к поставщикам метаданных.} many {Принято # запросов к поставщикам метаданных.} other {Принято # запроса к поставщикам метаданных.}}"
 
@@ -134,17 +134,17 @@ msgid "{0, plural, one {# related scene} other {# related scenes}}"
 msgstr "{0, plural, one {# связанная сцена} few {# связанные сцены} many {# связанных сцен} other {# связанной сцены}}"
 
 #. placeholder {0}: usage.reports
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:218
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:219
 msgid "{0, plural, one {# report stored, {storedSize}.} other {# reports stored, {storedSize}.}}"
 msgstr "{0, plural, one {Сохранён # отчёт, {storedSize}.} few {Сохранено # отчёта, {storedSize}.} many {Сохранено # отчётов, {storedSize}.} other {Сохранено # отчёта, {storedSize}.}}"
 
 #. placeholder {0}: bulkResult.failed.length
-#: src/app/pages/CanonicalScenes.tsx:1051
+#: src/app/pages/CanonicalScenes.tsx:1050
 msgid "{0, plural, one {# request could not be queued. Retry the selected films.} other {# requests could not be queued. Retry the selected films.}}"
 msgstr "{0, plural, one {Не удалось поставить в очередь запросов: #. Повторите попытку для выбранных фильмов.} few {Не удалось поставить в очередь запросов: #. Повторите попытку для выбранных фильмов.} many {Не удалось поставить в очередь запросов: #. Повторите попытку для выбранных фильмов.} other {Не удалось поставить в очередь запросов: #. Повторите попытку для выбранных фильмов.}}"
 
 #. placeholder {0}: bulkResult.failed.length
-#: src/app/pages/CanonicalScenes.tsx:1055
+#: src/app/pages/CanonicalScenes.tsx:1054
 msgid "{0, plural, one {# request could not be queued. Retry the selected scenes.} other {# requests could not be queued. Retry the selected scenes.}}"
 msgstr "{0, plural, one {Не удалось поставить в очередь # запрос. Повторите попытку для выбранных сцен.} few {Не удалось поставить в очередь # запроса. Повторите попытку для выбранных сцен.} many {Не удалось поставить в очередь # запросов. Повторите попытку для выбранных сцен.} other {Не удалось поставить в очередь # запроса. Повторите попытку для выбранных сцен.}}"
 
@@ -167,7 +167,7 @@ msgid "{0, plural, one {# scene} other {# scenes}}"
 msgstr "{0, plural, one {# сцена} few {# сцены} many {# сцен} other {# сцены}}"
 
 #. placeholder {0}: selectedIds.size
-#: src/app/pages/CanonicalScenes.tsx:981
+#: src/app/pages/CanonicalScenes.tsx:980
 msgid "{0, plural, one {# selected} other {# selected}}"
 msgstr "{0, plural, one {Выбрана #} few {Выбрано #} many {Выбрано #} other {Выбрано #}}"
 
@@ -207,7 +207,7 @@ msgid "{0, plural, one {Requeue # failed fingerprint job, including canceled one
 msgstr "{0, plural, one {Снова поставить в очередь # неудачное задание отпечатка, включая отменённые и превысившие лимит автоматических повторов?} few {Снова поставить в очередь # неудачных задания отпечатков, включая отменённые и превысившие лимит автоматических повторов?} many {Снова поставить в очередь # неудачных заданий отпечатков, включая отменённые и превысившие лимит автоматических повторов?} other {Снова поставить в очередь # неудачного задания отпечатков, включая отменённые и превысившие лимит автоматических повторов?}}"
 
 #. placeholder {0}: detail.serverRedactions
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:480
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:481
 msgid "{0, plural, one {The server removed # item the app should have removed: a client bug to fix.} other {The server removed # items the app should have removed: a client bug to fix.}}"
 msgstr "{0, plural, one {Сервер удалил # элемент, который должно было удалить приложение: ошибку клиента нужно исправить.} few {Сервер удалил # элемента, которые должно было удалить приложение: ошибку клиента нужно исправить.} many {Сервер удалил # элементов, которые должно было удалить приложение: ошибку клиента нужно исправить.} other {Сервер удалил # элемента, которые должно было удалить приложение: ошибку клиента нужно исправить.}}"
 
@@ -218,12 +218,12 @@ msgid "{0} / min · {1} s sampled"
 msgstr ""
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1379
+#: src/app/pages/CanonicalSceneDetail.tsx:1410
 msgid "{0} artwork hidden"
 msgstr "Обложка «{0}» скрыта"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1380
+#: src/app/pages/CanonicalSceneDetail.tsx:1411
 msgid "{0} artwork unavailable"
 msgstr "Обложка «{0}» недоступна"
 
@@ -249,8 +249,8 @@ msgstr "Глав: {0}"
 #: src/app/pages/CanonicalEntityDetail.tsx:670
 #: src/app/pages/CanonicalEntityDetail.tsx:677
 #: src/app/pages/CanonicalEntityDetail.tsx:689
-#: src/app/pages/CanonicalSceneDetail.tsx:1391
-#: src/components/CanonicalSceneCard.tsx:235
+#: src/app/pages/CanonicalSceneDetail.tsx:1422
+#: src/components/CanonicalSceneCard.tsx:241
 #: src/components/WideFilmArtwork.tsx:100
 msgid "{0} cover"
 msgstr "Обложка: {0}"
@@ -357,7 +357,7 @@ msgid "{0} remaining"
 msgstr ""
 
 #. placeholder {0}: summary.rememberedDirectPlayFailures.toLocaleString(getFormattingLocale())
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:226
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:231
 msgid "{0} remembered direct-play failures. Devices transcode these sources for 30 days."
 msgstr "Запомнено сбоев прямого воспроизведения: {0}. Устройства перекодируют эти источники в течение 30 дней."
 
@@ -396,14 +396,14 @@ msgid "{0} selected"
 msgstr "Выбрано: {0}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1392
-#: src/components/CanonicalSceneCard.tsx:235
+#: src/app/pages/CanonicalSceneDetail.tsx:1423
+#: src/components/CanonicalSceneCard.tsx:241
 #: src/components/WideFilmArtwork.tsx:100
 msgid "{0} still"
 msgstr "Кадр: {0}"
 
 #. placeholder {0}: scene.versionCount
-#: src/components/CanonicalSceneCard.tsx:375
+#: src/components/CanonicalSceneCard.tsx:385
 msgid "{0} versions"
 msgstr ""
 
@@ -762,7 +762,7 @@ msgstr "{sceneTotal, plural, one {# сцена} few {# сцены} many {# сц�
 msgid "{seconds, plural, one {# second} other {# seconds}}"
 msgstr "{seconds, plural, one {# секунда} few {# секунды} many {# секунд} other {# секунды}}"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:193
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:194
 msgid "{selectedCount, plural, one {# file selected} other {# files selected}}"
 msgstr "{selectedCount, plural, one {Выбран # файл} few {Выбрано # файла} many {Выбрано # файлов} other {Выбрано # файла}}"
 
@@ -807,7 +807,7 @@ msgstr "Превью-ролик: {title}"
 msgid "{titleCount, plural, one {# eligible title} other {# eligible titles}}"
 msgstr "{titleCount, plural, one {# подходящее название} few {# подходящих названия} many {# подходящих названий} other {# подходящих названия}}"
 
-#: src/app/pages/CanonicalScenes.tsx:340
+#: src/app/pages/CanonicalScenes.tsx:339
 msgid "{total, plural, one {# film} other {# films}}"
 msgstr "{total, plural, one {# фильм} few {# фильма} many {# фильмов} other {# фильма}}"
 
@@ -819,7 +819,7 @@ msgstr "{total, plural, one {# изображение} few {# изображен
 msgid "{total, plural, one {# performer} other {# performers}}"
 msgstr "{total, plural, one {# исполнитель} few {# исполнителя} many {# исполнителей} other {# исполнителя}}"
 
-#: src/app/pages/CanonicalScenes.tsx:341
+#: src/app/pages/CanonicalScenes.tsx:340
 msgid "{total, plural, one {# scene} other {# scenes}}"
 msgstr "{total, plural, one {# сцена} few {# сцены} many {# сцен} other {# сцены}}"
 
@@ -843,7 +843,7 @@ msgstr "{updated, plural, one {Обновлено расположений: #} f
 msgid "{value} s"
 msgstr "{value} с"
 
-#: src/components/CanonicalSceneCard.tsx:428
+#: src/components/CanonicalSceneCard.tsx:438
 msgid "{watchedPercent}% watched"
 msgstr "Просмотрено {watchedPercent}%"
 
@@ -903,11 +903,11 @@ msgstr "1 со сбоем; отсюда не повторяется — повт
 msgid "1 has no available file to fingerprint."
 msgstr "У 1 нет доступного файла для отпечатка."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:217
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:218
 msgid "1 to 90 days. A new period applies to reports received from now on."
 msgstr "От 1 до 90 дней. Новый срок применяется к отчётам, полученным с этого момента."
 
-#: src/app/pages/CanonicalScenes.tsx:747
+#: src/app/pages/CanonicalScenes.tsx:746
 msgid "1–2 hours"
 msgstr "1–2 часа"
 
@@ -915,7 +915,7 @@ msgstr "1–2 часа"
 msgid "1."
 msgstr "1."
 
-#: src/app/pages/CanonicalScenes.tsx:744
+#: src/app/pages/CanonicalScenes.tsx:743
 msgid "10–20 minutes"
 msgstr "10–20 минут"
 
@@ -931,7 +931,7 @@ msgstr "2."
 msgid "2.4 GB of 15 GB used"
 msgstr "Использовано 2,4 ГБ из 15 ГБ"
 
-#: src/app/pages/CanonicalScenes.tsx:745
+#: src/app/pages/CanonicalScenes.tsx:744
 msgid "20–40 minutes"
 msgstr "20–40 минут"
 
@@ -947,16 +947,16 @@ msgstr "3."
 msgid "3D hover-preview generation"
 msgstr "Создание 3D-превью при наведении"
 
-#: src/app/pages/CanonicalScenes.tsx:746
+#: src/app/pages/CanonicalScenes.tsx:745
 msgid "40–60 minutes"
 msgstr "40–60 минут"
 
-#: src/components/CanonicalSceneCard.tsx:169
+#: src/components/CanonicalSceneCard.tsx:170
 msgid "4K"
 msgstr "4K"
 
 #: src/app/pages/CanonicalEntities.tsx:546
-#: src/app/pages/CanonicalScenes.tsx:692
+#: src/app/pages/CanonicalScenes.tsx:691
 msgid "A → Z"
 msgstr "А → Я"
 
@@ -976,7 +976,7 @@ msgstr "декодирование для отпечатка"
 msgid "a GPU decode"
 msgstr "декодирование на GPU"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:152
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:153
 msgid "A GPU stopped responding on these files. Their previews, seek-bar images, covers and playback conversions run in software, and the GPU keeps serving everything else. Allow a file on the GPU again, or keep it on the CPU."
 msgstr "GPU перестал отвечать на этих файлах. Их превью, изображения полосы перемотки, обложки и преобразования для воспроизведения выполняются программно, а GPU продолжает обслуживать всё остальное. Снова разрешите файлу GPU или оставьте его на CPU."
 
@@ -1032,7 +1032,7 @@ msgstr "декодирование миниатюры"
 msgid "a VR preview decode"
 msgstr "декодирование VR-превью"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:556
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:557
 msgid "A zip of the report's parts and the server sections you choose. Velvet never sends it anywhere; sharing it is up to you."
 msgstr "ZIP-архив с частями отчёта и выбранными разделами сервера. Velvet никуда его не отправляет; делиться ли им — решать вам."
 
@@ -1085,7 +1085,7 @@ msgstr ""
 msgid "About {minutes} min at the current pace"
 msgstr "Около {minutes} мин при текущем темпе"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1622
+#: src/app/pages/CanonicalSceneDetail.tsx:1657
 msgid "About this film"
 msgstr ""
 
@@ -1093,7 +1093,7 @@ msgstr ""
 msgid "About this performer"
 msgstr "Об этом исполнителе"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1622
+#: src/app/pages/CanonicalSceneDetail.tsx:1657
 msgid "About this scene"
 msgstr "Об этой сцене"
 
@@ -1101,7 +1101,7 @@ msgstr "Об этой сцене"
 msgid "About this studio"
 msgstr "Об этой студии"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:162
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:163
 msgid "Accept problem reports"
 msgstr "Принимать отчёты о проблемах"
 
@@ -1111,6 +1111,8 @@ msgstr "Специальные возможности"
 
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:84
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:680
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:684
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:710
 msgid "Account"
 msgstr "Учётная запись"
 
@@ -1122,14 +1124,10 @@ msgstr "Изменение учётной записи"
 msgid "Action"
 msgstr "Действие"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:268
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:281
 #: src/app/pages/CanonicalEntityDetail.tsx:820
 msgid "Actions"
 msgstr "Действия"
-
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:102
-msgid "Actions for {title}"
-msgstr "Действия для «{title}»"
 
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:173
 msgid "Activate completed build"
@@ -1149,7 +1147,7 @@ msgstr "Активный"
 msgid "Active (30m)"
 msgstr "Активные (30 м)"
 
-#: src/app/pages/CanonicalScenes.tsx:900
+#: src/app/pages/CanonicalScenes.tsx:899
 msgid "Active filters"
 msgstr "Активные фильтры"
 
@@ -1186,7 +1184,7 @@ msgstr "Добавить описание..."
 msgid "Add a device to sign in from another screen."
 msgstr "Добавьте устройство для входа в систему с другого экрана."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:172
+#: src/modules/homepage/components/HomepageFeed.tsx:176
 msgid "Add a library in"
 msgstr "Добавьте библиотеку в разделе"
 
@@ -1281,19 +1279,19 @@ msgstr ""
 msgid "Added by hand"
 msgstr "Добавлено вручную"
 
-#: src/app/pages/CanonicalScenes.tsx:420
+#: src/app/pages/CanonicalScenes.tsx:419
 msgid "Added in the last month"
 msgstr "Добавлены за последний месяц"
 
-#: src/app/pages/CanonicalScenes.tsx:419
+#: src/app/pages/CanonicalScenes.tsx:418
 msgid "Added in the last week"
 msgstr "Добавлены за последнюю неделю"
 
-#: src/app/pages/CanonicalScenes.tsx:421
+#: src/app/pages/CanonicalScenes.tsx:420
 msgid "Added in the last year"
 msgstr "Добавлены за последний год"
 
-#: src/app/pages/CanonicalScenes.tsx:418
+#: src/app/pages/CanonicalScenes.tsx:417
 msgid "Added today"
 msgstr "Добавлены сегодня"
 
@@ -1329,12 +1327,12 @@ msgstr "Администрирование → Плагины"
 #: src/app/pages/Admin.tsx:230
 #: src/app/pages/Admin.tsx:238
 #: src/app/pages/AdminPerformerReview.tsx:36
-#: src/components/MobileMoreSheet.tsx:110
+#: src/components/MobileMoreSheet.tsx:111
 #: src/components/QuickSettingsDropdown.tsx:147
 msgid "Administration"
 msgstr "Администрирование"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:177
+#: src/modules/homepage/components/HomepageFeed.tsx:181
 msgid "Administration → Libraries"
 msgstr "Администрирование → Библиотеки"
 
@@ -1385,12 +1383,12 @@ msgstr "Псевдонимы"
 msgid "All"
 msgstr "Все"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:164
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:165
 msgid "All files"
 msgstr "Все файлы"
 
-#: src/app/pages/CanonicalScenes.tsx:872
-#: src/app/pages/CanonicalScenes.tsx:884
+#: src/app/pages/CanonicalScenes.tsx:871
+#: src/app/pages/CanonicalScenes.tsx:883
 #: src/modules/browse/savedSearchState.ts:213
 msgid "All films"
 msgstr ""
@@ -1404,7 +1402,7 @@ msgstr "Все изображения загружены"
 msgid "All libraries"
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:652
+#: src/app/pages/CanonicalScenes.tsx:651
 msgid "All locations"
 msgstr ""
 
@@ -1425,8 +1423,8 @@ msgstr "Все исполнители"
 msgid "All results"
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:872
-#: src/app/pages/CanonicalScenes.tsx:884
+#: src/app/pages/CanonicalScenes.tsx:871
+#: src/app/pages/CanonicalScenes.tsx:883
 #: src/modules/browse/savedSearchState.ts:215
 msgid "All scenes"
 msgstr "Все сцены"
@@ -1451,12 +1449,12 @@ msgstr "Все студии"
 msgid "All tags"
 msgstr "Все теги"
 
-#: src/app/pages/CanonicalScenes.tsx:728
+#: src/app/pages/CanonicalScenes.tsx:727
 msgid "All time"
 msgstr "За всё время"
 
 #. placeholder {0}: windowLabel(window.window)
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:184
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:189
 msgid "All, {0}"
 msgstr "Все, {0}"
 
@@ -1480,12 +1478,12 @@ msgstr "Разрешить скачивание"
 msgid "Allow external playback"
 msgstr "Разрешить внешнее воспроизведение"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:201
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:327
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:202
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:354
 msgid "Allow GPU again"
 msgstr "Снова разрешить GPU"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:324
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:351
 msgid "Allow GPU again for {name}"
 msgstr "Снова разрешить GPU для {name}"
 
@@ -1591,7 +1589,7 @@ msgstr "Прежде чем этот плагин снова сможет раб
 msgid "Analyzed images"
 msgstr "Проанализировано изображений"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:51
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:52
 msgid "Another audio track picked"
 msgstr ""
 
@@ -1607,7 +1605,7 @@ msgstr "другой исполнитель"
 msgid "Any"
 msgstr "Любая"
 
-#: src/app/pages/CanonicalScenes.tsx:742
+#: src/app/pages/CanonicalScenes.tsx:741
 msgid "Any length"
 msgstr "Любая длительность"
 
@@ -1621,7 +1619,9 @@ msgid "API Key or API Read Access Token"
 msgstr "Ключ API или токен доступа на чтение API"
 
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:81
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:679
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:680
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:683
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:710
 msgid "App"
 msgstr "Приложение"
 
@@ -1629,7 +1629,7 @@ msgstr "Приложение"
 msgid "App language"
 msgstr "Язык приложения"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:45
+#: src/app/pages/admin/PerformanceAdmin.tsx:46
 msgid "App ready"
 msgstr "Приложение готово"
 
@@ -1642,7 +1642,7 @@ msgid "Application ID"
 msgstr "ID приложения"
 
 #: src/app/pages/CanonicalEntities.tsx:627
-#: src/app/pages/CanonicalScenes.tsx:892
+#: src/app/pages/CanonicalScenes.tsx:891
 msgid "Apply filters"
 msgstr "Применить фильтры"
 
@@ -1736,7 +1736,7 @@ msgstr "Кадрирование обложки"
 msgid "Artwork framing preview"
 msgstr "Предпросмотр кадрирования обложки"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1384
+#: src/app/pages/CanonicalSceneDetail.tsx:1415
 msgid "Artwork hidden"
 msgstr "Обложка скрыта"
 
@@ -1753,7 +1753,7 @@ msgid "Artwork updated. A new crop appears when processing finishes."
 msgstr "Обложка обновлена. Новая обрезка появится после завершения обработки."
 
 #. placeholder {0}: credit.character
-#: src/app/pages/sceneDetailSections.tsx:349
+#: src/app/pages/sceneDetailSections.tsx:350
 msgid "as {0}"
 msgstr "as {0}"
 
@@ -1765,7 +1765,7 @@ msgstr "Так быстро, как позволяют очереди обраб
 msgid "Ascending"
 msgstr "По возрастанию"
 
-#: src/app/pages/CanonicalScenes.tsx:488
+#: src/app/pages/CanonicalScenes.tsx:487
 msgid "Ascending order"
 msgstr "По возрастанию"
 
@@ -1855,11 +1855,13 @@ msgstr "Попытки"
 msgid "Auburn"
 msgstr "Рыжевато-каштановый"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:49
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:50
 msgid "Audio converted"
 msgstr "Аудио преобразовано"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:170
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:101
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:154
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:174
 msgid "Audio only"
 msgstr "Только аудио"
 
@@ -1881,8 +1883,8 @@ msgstr "Не удалось загрузить события авторизац
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
 #: src/app/pages/CanonicalSceneDetail.tsx:787
-#: src/app/pages/CanonicalSceneDetail.tsx:1506
-#: src/app/pages/CanonicalScenes.tsx:529
+#: src/app/pages/CanonicalSceneDetail.tsx:1540
+#: src/app/pages/CanonicalScenes.tsx:528
 #: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
 msgstr ""
@@ -1930,8 +1932,8 @@ msgstr "Доступно вам"
 msgid "Average {rate} {unit}/min for this job"
 msgstr "В среднем {rate} {unit}/мин для этого задания"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:40
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:165
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:41
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:166
 msgid "Awaiting review"
 msgstr "Ожидает проверки"
 
@@ -2093,7 +2095,7 @@ msgstr "Фоновые задачи"
 msgid "Background work may use up to {currentPercent}% of the processor"
 msgstr "Фоновые задачи могут использовать до {currentPercent}% мощности процессора"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:385
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:386
 msgid "Background work paused"
 msgstr "Фоновая работа приостановлена"
 
@@ -2105,7 +2107,7 @@ msgstr "Фоновая работа закреплена за другим ус�
 msgid "Background work pinned here"
 msgstr "Фоновая работа закреплена здесь"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:385
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:386
 msgid "Background work running"
 msgstr "Фоновая работа выполняется"
 
@@ -2133,11 +2135,11 @@ msgstr "Обхват под грудью"
 msgid "Base URL"
 msgstr "Base URL"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:59
+#: src/modules/homepage/components/HomepageFeed.tsx:63
 msgid "Based on What You Watched"
 msgstr "На основе того, что вы смотрели"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:76
+#: src/modules/homepage/components/HomepageFeed.tsx:80
 msgid "Because you follow"
 msgstr "Потому что вы подписаны на"
 
@@ -2146,12 +2148,12 @@ msgstr "Потому что вы подписаны на"
 msgid "Because you follow {0}"
 msgstr "Потому что вы подписаны на {0}"
 
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:22
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:16
 msgid "Because you liked"
 msgstr "Потому что вам понравилось"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:79
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:23
+#: src/modules/homepage/components/HomepageFeed.tsx:83
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:17
 msgid "Because you watch"
 msgstr "Потому что вы смотрите"
 
@@ -2186,11 +2188,11 @@ msgstr "Смещение привязки в миллисекундах"
 msgid "Birth date"
 msgstr "Дата рождения"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:33
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:34
 msgid "Bitrate above the client limit"
 msgstr "Битрейт выше ограничения клиента"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:35
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:36
 msgid "Bitrate above the server policy"
 msgstr "Битрейт выше политики сервера"
 
@@ -2286,7 +2288,7 @@ msgstr "Коричневый"
 msgid "Browse Media"
 msgstr "Просмотр медиа"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:47
+#: src/app/pages/admin/PerformanceAdmin.tsx:48
 msgid "Browse page"
 msgstr "Просмотреть страницу"
 
@@ -2380,8 +2382,8 @@ msgstr "Расчёт…"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:496
 #: src/app/pages/admin/PluginsAdmin.tsx:863
 #: src/app/pages/admin/PluginsAdmin.tsx:901
-#: src/app/pages/CanonicalScenes.tsx:553
-#: src/app/pages/CanonicalScenes.tsx:572
+#: src/app/pages/CanonicalScenes.tsx:552
+#: src/app/pages/CanonicalScenes.tsx:571
 #: src/app/pages/PlaylistDetail.tsx:99
 #: src/app/pages/PlaylistDetail.tsx:421
 #: src/app/pages/Playlists.tsx:192
@@ -2467,11 +2469,11 @@ msgstr "Продолжительность карьеры"
 msgid "Career start"
 msgstr "Начало карьеры"
 
-#: src/app/pages/sceneDetailSections.tsx:295
+#: src/app/pages/sceneDetailSections.tsx:296
 msgid "Cast"
 msgstr "Cast"
 
-#: src/app/pages/sceneDetailSections.tsx:318
+#: src/app/pages/sceneDetailSections.tsx:319
 msgid "Cast and crew"
 msgstr "Cast and crew"
 
@@ -2500,12 +2502,12 @@ msgid "Catalog UUID"
 msgstr "UUID каталога"
 
 #: src/app/pages/CanonicalEntities.tsx:470
-#: src/components/MobileMoreSheet.tsx:78
-#: src/components/PillNav.tsx:68
+#: src/components/MobileMoreSheet.tsx:79
+#: src/components/PillNav.tsx:69
 msgid "Categories"
 msgstr "Категории"
 
-#: src/app/pages/CanonicalScenes.tsx:454
+#: src/app/pages/CanonicalScenes.tsx:453
 msgid "Category"
 msgstr "Категория"
 
@@ -2590,9 +2592,9 @@ msgstr "Проверить этого исполнителя на JavDB"
 
 #: src/app/pages/CanonicalEntities.tsx:459
 #: src/app/pages/CanonicalEntities.tsx:681
-#: src/app/pages/CanonicalScenes.tsx:504
+#: src/app/pages/CanonicalScenes.tsx:503
 #: src/components/LoadErrorState.tsx:21
-#: src/modules/homepage/components/HomepageFeed.tsx:137
+#: src/modules/homepage/components/HomepageFeed.tsx:141
 msgid "Check your connection and try again."
 msgstr "Проверьте подключение и повторите попытку."
 
@@ -2764,7 +2766,7 @@ msgstr "Клип"
 msgid "Clip saved."
 msgstr "Клип сохранён."
 
-#: src/app/pages/CanonicalScenes.tsx:546
+#: src/app/pages/CanonicalScenes.tsx:545
 #: src/app/pages/ClipViewer.tsx:145
 msgid "Clips"
 msgstr "Клипы"
@@ -2774,7 +2776,7 @@ msgid "close"
 msgstr "закрыть"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:526
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:740
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:749
 #: src/app/pages/CanonicalSceneDetail.tsx:233
 #: src/app/pages/ClipViewer.tsx:198
 #: src/components/ActionPanel.tsx:94
@@ -2858,11 +2860,11 @@ msgstr "Код"
 #: src/app/pages/Favorites.tsx:339
 #: src/app/pages/Favorites.tsx:379
 #: src/components/CollectionNavigation.tsx:16
-#: src/components/MobileTabBar.tsx:132
+#: src/components/MobileTabBar.tsx:133
 msgid "Collection"
 msgstr "Коллекция"
 
-#: src/platform/router/appRouter.tsx:183
+#: src/platform/router/appRouter.tsx:186
 msgid "Collections are unavailable on this server."
 msgstr "Коллекции на этом сервере недоступны."
 
@@ -3087,7 +3089,7 @@ msgstr "Связи"
 msgid "Contacts"
 msgstr "Контакты"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:37
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:38
 msgid "Container not supported"
 msgstr "Контейнер не поддерживается"
 
@@ -3122,7 +3124,7 @@ msgstr "Тип контента: {currentLabel}"
 msgid "Continue"
 msgstr "Продолжить"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:263
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:216
 msgid "Continue watching"
 msgstr "Продолжить просмотр"
 
@@ -3142,7 +3144,7 @@ msgstr "Управляйте изображениями, скачиванием,
 msgid "Controls"
 msgstr "Управление"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:43
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:44
 msgid "Converted to a flat view"
 msgstr "Преобразовано в плоский вид"
 
@@ -3217,7 +3219,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "Не удалось скопировать. Полный ID: {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1636
+#: src/app/pages/CanonicalSceneDetail.tsx:1671
 msgid "Could not load {0}."
 msgstr "Не удалось загрузить: {0}."
 
@@ -3227,6 +3229,10 @@ msgstr "Не удалось загрузить: {0}."
 msgid "Could not load background activity."
 msgstr "Не удалось загрузить фоновую активность."
 
+#: src/platform/router/appRouter.tsx:178
+msgid "Could not load collections."
+msgstr ""
+
 #: src/app/pages/CanonicalEntityDetail.tsx:1138
 msgid "Could not load galleries."
 msgstr "Не удалось загрузить галереи."
@@ -3235,7 +3241,7 @@ msgstr "Не удалось загрузить галереи."
 msgid "Could not load lookup history."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1594
+#: src/app/pages/CanonicalSceneDetail.tsx:1628
 msgid "Could not load studios."
 msgstr "Не удалось загрузить студии."
 
@@ -3251,11 +3257,11 @@ msgstr "Не удалось подготовить внешнее воспрои
 msgid "Could not reach the server. Try again."
 msgstr ""
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:251
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:204
 msgid "Could not remove this scene from Continue Watching."
 msgstr "Не удалось убрать эту сцену из раздела «Продолжить просмотр»."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:252
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:205
 msgid "Could not restore this scene to Continue Watching."
 msgstr "Не удалось вернуть эту сцену в раздел «Продолжить просмотр»."
 
@@ -3539,7 +3545,7 @@ msgid "Database requirements"
 msgstr "Требования к базе данных"
 
 #: src/app/pages/CanonicalEntities.tsx:532
-#: src/app/pages/CanonicalScenes.tsx:722
+#: src/app/pages/CanonicalScenes.tsx:721
 msgid "Date added"
 msgstr "Дата добавления"
 
@@ -3585,7 +3591,7 @@ msgstr "Деградированный"
 msgid "Degree"
 msgstr "Обзор"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:498
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:499
 #: src/app/pages/PlaylistDetail.tsx:105
 #: src/app/pages/Playlists.tsx:296
 #: src/components/ClipRow.tsx:96
@@ -3613,11 +3619,11 @@ msgstr "Удалить {libraryName} и её каталог?"
 msgid "Delete {searchName}"
 msgstr "Удалить {searchName}"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:670
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:671
 msgid "Delete all"
 msgstr "Удалить всё"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:665
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:666
 msgid "Delete every problem report? This can't be undone."
 msgstr "Удалить все отчёты о проблемах? Это действие нельзя отменить."
 
@@ -3669,11 +3675,11 @@ msgid "Delete report {0}?"
 msgstr "Удалить отчёт {0}?"
 
 #. placeholder {0}: detail.referenceCode
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:493
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:494
 msgid "Delete report {0}? This can't be undone."
 msgstr "Удалить отчёт {0}? Это действие нельзя отменить."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:190
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:191
 msgid "Delete reports after (days)"
 msgstr "Удалять отчёты через (дней)"
 
@@ -3708,7 +3714,7 @@ msgstr "Удаление этого каталога не затрагивает
 msgid "Deleting…"
 msgstr "Удаление…"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:127
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:130
 msgid "Delivery by playback method. Anonymous counts are kept for 30 days."
 msgstr ""
 
@@ -3733,7 +3739,7 @@ msgstr "Описание"
 msgid "Description (optional)"
 msgstr "Описание (необязательно)"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:713
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:721
 msgid "Description only"
 msgstr "Только описание"
 
@@ -3745,8 +3751,10 @@ msgstr "Рабочий стол"
 msgid "Desktop & mobile browser"
 msgstr "Настольный и мобильный браузер"
 
+#: src/app/pages/admin/AdminFields.tsx:20
+#: src/app/pages/admin/AdminFields.tsx:25
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:476
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:295
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:296
 #: src/app/pages/CanonicalEntityDetail.tsx:1005
 #: src/app/pages/CanonicalPerformerEdit.tsx:73
 #: src/app/pages/CanonicalStudioEdit.tsx:125
@@ -3754,7 +3762,7 @@ msgstr "Настольный и мобильный браузер"
 msgid "Details"
 msgstr "Подробности"
 
-#: src/components/CanonicalSceneCard.tsx:413
+#: src/components/CanonicalSceneCard.tsx:423
 msgid "Details pending"
 msgstr "Сведения ожидаются"
 
@@ -3762,13 +3770,15 @@ msgstr "Сведения ожидаются"
 msgid "Deutsch"
 msgstr "немецкий"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:256
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:255
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:268
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:306
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:78
 #: src/app/pages/Stats.tsx:73
 msgid "Device"
 msgstr "Устройство"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:37
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:38
 #: src/components/problemReports/ProblemReportDialog.tsx:52
 msgid "Device and app"
 msgstr "Устройство и приложение"
@@ -3836,25 +3846,27 @@ msgstr "отличается"
 msgid "Dimensions pending"
 msgstr "Размеры определяются"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:156
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:101
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:154
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:160
 msgid "Direct"
 msgstr "Напрямую"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:57
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:58
 msgid "Direct play failed on the device"
 msgstr "Сбой прямого воспроизведения на устройстве"
 
-#: src/app/pages/sceneDetailSections.tsx:297
+#: src/app/pages/sceneDetailSections.tsx:298
 msgid "Directed by"
 msgstr "Directed by"
 
 #: src/app/pages/CanonicalEntities.tsx:539
-#: src/app/pages/CanonicalScenes.tsx:685
+#: src/app/pages/CanonicalScenes.tsx:684
 #: src/modules/search/components/SearchFilters.tsx:72
 msgid "Direction"
 msgstr "Направление"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1679
+#: src/app/pages/CanonicalSceneDetail.tsx:1714
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "Режиссёр"
@@ -3987,8 +3999,8 @@ msgstr "Готово"
 msgid "Down"
 msgstr "Вниз"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:554
-#: src/app/pages/CanonicalSceneDetail.tsx:1532
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:555
+#: src/app/pages/CanonicalSceneDetail.tsx:1566
 msgid "Download"
 msgstr "Скачать"
 
@@ -4008,8 +4020,8 @@ msgstr "Скачать резервную копию каталога"
 msgid "Download items"
 msgstr "Элементы для скачивания"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1527
-#: src/app/pages/CanonicalSceneDetail.tsx:1528
+#: src/app/pages/CanonicalSceneDetail.tsx:1561
+#: src/app/pages/CanonicalSceneDetail.tsx:1562
 msgid "Download original"
 msgstr "Скачать оригинал"
 
@@ -4017,7 +4029,7 @@ msgstr "Скачать оригинал"
 msgid "Download protected export"
 msgstr "Скачать защищённый экспорт"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:596
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:597
 msgid "Download zip"
 msgstr "Скачать ZIP"
 
@@ -4058,7 +4070,7 @@ msgstr "Проверка дублирующихся исполнителей"
 msgid "Duplicate review"
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:681
+#: src/app/pages/CanonicalScenes.tsx:680
 #: src/app/pages/sceneDetailSections.tsx:18
 #: src/app/pages/Stats.tsx:122
 msgid "Duration"
@@ -4088,7 +4100,7 @@ msgstr "Длительность отличается минимум на {offBy
 msgid "Each remap must use a unique old=new line."
 msgstr "Каждое переназначение должно быть уникальной строкой вида old=new."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:59
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:60
 msgid "Earlier direct-play failure on the device"
 msgstr "Ранее был сбой прямого воспроизведения на устройстве"
 
@@ -4100,8 +4112,8 @@ msgstr "пасхальные яйца"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:570
 #: src/app/pages/CanonicalEntityDetail.tsx:517
 #: src/app/pages/CanonicalEntityDetail.tsx:910
-#: src/app/pages/CanonicalSceneDetail.tsx:1550
-#: src/app/pages/CanonicalSceneDetail.tsx:1554
+#: src/app/pages/CanonicalSceneDetail.tsx:1584
+#: src/app/pages/CanonicalSceneDetail.tsx:1588
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4240,7 +4252,7 @@ msgstr "Кодирование"
 msgid "Ended <0>{0}</0>"
 msgstr "Завершилось <0>{0}</0>"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:433
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:434
 msgid "ended or not this person's"
 msgstr "завершён или не принадлежит этому человеку"
 
@@ -4282,7 +4294,7 @@ msgstr "Введите целое число от 1 до 600."
 msgid "Enter a whole number from 10 to 100."
 msgstr "Введите целое число от 10 до 100."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:214
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:215
 msgid "Enter a whole number of days from 1 to 90."
 msgstr "Введите целое число дней от 1 до 90."
 
@@ -4354,7 +4366,7 @@ msgstr "Осталось около {minutes} мин"
 msgid "Ethnicity"
 msgstr "Этническая принадлежность"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:292
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:293
 msgid "Event"
 msgstr "Событие"
 
@@ -4382,7 +4394,7 @@ msgstr "Все GPU, которые обнаруживает сервер, люб
 msgid "Every media player was signed out."
 msgstr "Все медиаплееры вышли из системы."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:201
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:206
 msgid "Every play was direct."
 msgstr "Все воспроизведения были прямыми."
 
@@ -4425,7 +4437,7 @@ msgid "Excluded from import"
 msgstr "Исключено из импорта"
 
 #: src/app/context/SettingsProvider.tsx:267
-#: src/app/pages/CanonicalScenes.tsx:787
+#: src/app/pages/CanonicalScenes.tsx:786
 msgid "Exclusions"
 msgstr "Исключения"
 
@@ -4446,7 +4458,7 @@ msgstr "Выйти из режима VR"
 msgid "Expected references"
 msgstr "Ожидаемые эталоны"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:65
+#: src/modules/homepage/components/HomepageFeed.tsx:69
 msgid "Explore"
 msgstr "Исследовать"
 
@@ -4506,7 +4518,7 @@ msgstr "Цвет глаз"
 msgid "Eye Color"
 msgstr "Цвет глаз"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:701
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:706
 msgid "failed"
 msgstr "сбой"
 
@@ -4537,7 +4549,7 @@ msgstr "Неудачные проверки"
 #. placeholder {0}: failure.type
 #. placeholder {1}: failure.code
 #. placeholder {2}: failure.count
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:398
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:399
 msgid "Failed in the last hour: {0} {1} × {2}"
 msgstr "Сбои за последний час: {0} {1} × {2}"
 
@@ -4600,11 +4612,11 @@ msgstr "Не удалось сохранить избранные категор
 msgid "Featured now"
 msgstr "Сейчас в избранном"
 
-#: src/app/pages/sceneDetailSections.tsx:186
+#: src/app/pages/sceneDetailSections.tsx:187
 msgid "Features"
 msgstr "Особенности"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:78
+#: src/modules/homepage/components/HomepageFeed.tsx:82
 msgid "Featuring"
 msgstr "В ролях"
 
@@ -4624,7 +4636,7 @@ msgstr "Имя поля"
 msgid "Field value"
 msgstr "Значение поля"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:247
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:248
 msgid "File"
 msgstr "Файл"
 
@@ -4648,7 +4660,7 @@ msgstr "Файлы"
 
 #. placeholder {0}: failure.first
 #. placeholder {1}: failure.last
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:224
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:225
 msgid "Files {0} to {1} of the selection could not be saved. They stay selected; try again."
 msgstr "Не удалось сохранить файлы с {0} по {1} из выбранных. Они остаются выбранными; повторите попытку."
 
@@ -4664,8 +4676,8 @@ msgstr "Файлы, привязанные к этой сцене, а также
 msgid "Files found"
 msgstr "Найдено файлов"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:149
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:231
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:150
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:232
 msgid "Files kept off the GPU"
 msgstr "Файлы вне GPU"
 
@@ -4683,8 +4695,8 @@ msgstr "Файловая система"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:362
 #: src/app/pages/CanonicalSceneDetail.tsx:1107
-#: src/app/pages/CanonicalSceneDetail.tsx:1443
-#: src/components/CanonicalSceneCard.tsx:559
+#: src/app/pages/CanonicalSceneDetail.tsx:1477
+#: src/components/CanonicalSceneCard.tsx:300
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -4692,11 +4704,16 @@ msgstr "Файловая система"
 msgid "Film"
 msgstr ""
 
+#: src/app/pages/CanonicalSceneDetail.tsx:1305
+#: src/app/pages/sceneDetailSections.tsx:131
+msgid "Film details"
+msgstr ""
+
 #: src/components/SceneEditDialog.tsx:284
 msgid "Film editor sections"
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:524
+#: src/app/pages/CanonicalScenes.tsx:523
 msgid "Film layout"
 msgstr ""
 
@@ -4708,9 +4725,9 @@ msgstr ""
 #: src/app/pages/CanonicalEntityDetail.tsx:567
 #: src/app/pages/CanonicalEntityDetail.tsx:577
 #: src/app/pages/CanonicalEntityDetail.tsx:1218
-#: src/app/pages/CanonicalScenes.tsx:162
-#: src/components/MobileTabBar.tsx:106
-#: src/components/PillNav.tsx:57
+#: src/app/pages/CanonicalScenes.tsx:161
+#: src/components/MobileTabBar.tsx:107
+#: src/components/PillNav.tsx:58
 #: src/modules/browse/savedSearchState.ts:217
 #: src/modules/search/components/SceneResultsList.tsx:105
 msgid "Films"
@@ -4720,18 +4737,18 @@ msgstr ""
 msgid "Films could not be loaded."
 msgstr ""
 
-#: src/app/pages/Homepage.tsx:266
+#: src/app/pages/Homepage.tsx:295
 msgid "Films for you"
 msgstr ""
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:158
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:159
 msgid "Filter by status"
 msgstr "Фильтр по статусу"
 
 #: src/app/pages/CanonicalEntities.tsx:510
 #: src/app/pages/CanonicalEntities.tsx:513
-#: src/app/pages/CanonicalScenes.tsx:631
-#: src/app/pages/CanonicalScenes.tsx:634
+#: src/app/pages/CanonicalScenes.tsx:630
+#: src/app/pages/CanonicalScenes.tsx:633
 #: src/app/pages/Search.tsx:229
 #: src/components/BrowsePageHeader.tsx:57
 #: src/components/BrowsePageHeader.tsx:61
@@ -4770,7 +4787,7 @@ msgstr "Находите сцены, исполнителей, студии ил
 msgid "Finding tags…"
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:878
+#: src/app/pages/CanonicalScenes.tsx:877
 #: src/components/EntityMetadataRefresh.tsx:1297
 #: src/components/EntityMetadataRefresh.tsx:1302
 #: src/components/EntityMetadataRefresh.tsx:1499
@@ -4828,7 +4845,7 @@ msgstr "Завершение сканирования «{libraryName}»"
 msgid "Firmware 4 needs a Handy Application ID for now. Without one, the Handy uses Legacy (firmware 3)."
 msgstr "Пока что прошивке 4 нужен ID приложения Handy. Без него Handy использует Legacy (прошивка 3)."
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:93
+#: src/app/pages/admin/PerformanceAdmin.tsx:94
 msgid "First segment to served"
 msgstr "Первый сегмент, который будет обслужен"
 
@@ -4902,7 +4919,7 @@ msgstr "Для каждой папки Stash выберите расположе
 msgid "For example: the video stopped after a minute and didn't come back."
 msgstr "Например: видео остановилось через минуту и больше не продолжилось."
 
-#: src/app/pages/CanonicalScenes.tsx:992
+#: src/app/pages/CanonicalScenes.tsx:991
 #: src/components/EntityMetadataRefresh.tsx:1329
 msgid "Force fingerprint"
 msgstr "Принудительно создать отпечаток"
@@ -4932,7 +4949,7 @@ msgstr "Принудительное обновление метаданных"
 msgid "Force remove catalog record"
 msgstr "Принудительно удалить запись каталога"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:234
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:239
 msgid "Forget direct-play failures"
 msgstr "Забыть сбои прямого воспроизведения"
 
@@ -4954,7 +4971,7 @@ msgstr "Кадр/с"
 msgid "Frame artwork"
 msgstr "Кадрировать обложку"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:31
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:32
 msgid "Frame rate above the client limit"
 msgstr "Частота кадров выше ограничения клиента"
 
@@ -4970,11 +4987,11 @@ msgstr "Не удалось сохранить кадрирование. Пре�
 msgid "Français"
 msgstr "французский"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:72
+#: src/modules/homepage/components/HomepageFeed.tsx:76
 msgid "Fresh from"
 msgstr "Только что из"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:55
+#: src/modules/homepage/components/HomepageFeed.tsx:59
 msgid "Fresh Releases"
 msgstr "Свежие релизы"
 
@@ -5004,8 +5021,8 @@ msgstr "галереи"
 #: src/app/pages/CanonicalEntityDetail.tsx:1128
 #: src/app/pages/Galleries.tsx:196
 #: src/app/pages/Galleries.tsx:325
-#: src/components/MobileMoreSheet.tsx:72
-#: src/components/PillNav.tsx:62
+#: src/components/MobileMoreSheet.tsx:73
+#: src/components/PillNav.tsx:63
 #: src/modules/search/searchKindLabel.ts:9
 msgid "Galleries"
 msgstr "Галереи"
@@ -5212,8 +5229,8 @@ msgstr "Состояние GPU"
 msgid "GPU stopped responding"
 msgstr "GPU перестал отвечать"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:38
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:166
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:39
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:167
 msgid "GPU was failing"
 msgstr "GPU был неисправен"
 
@@ -5303,11 +5320,11 @@ msgstr "Аппаратные ускорители"
 msgid "Hazel"
 msgstr "Ореховый"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:41
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:42
 msgid "HDR layer removed for this device"
 msgstr ""
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:39
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:40
 msgid "HDR not supported"
 msgstr "HDR не поддерживается"
 
@@ -5359,7 +5376,7 @@ msgstr "Скрытые теги"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:232
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:415
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:528
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:529
 #: src/components/problemReports/ProblemReportDialog.tsx:373
 msgid "Hide"
 msgstr "Скрыть"
@@ -5384,7 +5401,7 @@ msgstr "Скрыть ключ API или токен доступа на чтен
 msgid "Hide for now"
 msgstr "Скрыть пока"
 
-#: src/app/pages/CanonicalScenes.tsx:790
+#: src/app/pages/CanonicalScenes.tsx:789
 msgid "Hide performer"
 msgstr "Скрыть исполнителя"
 
@@ -5392,11 +5409,11 @@ msgstr "Скрыть исполнителя"
 msgid "Hide sent reports"
 msgstr "Скрыть отправленные отчёты"
 
-#: src/app/pages/CanonicalScenes.tsx:797
+#: src/app/pages/CanonicalScenes.tsx:796
 msgid "Hide studio"
 msgstr "Скрыть студию"
 
-#: src/app/pages/CanonicalScenes.tsx:804
+#: src/app/pages/CanonicalScenes.tsx:803
 msgid "Hide tag"
 msgstr "Скрыть тег"
 
@@ -5433,8 +5450,8 @@ msgstr "HLS Авто"
 msgid "Hold"
 msgstr "Пауза сервиса"
 
-#: src/components/MobileTabBar.tsx:92
-#: src/components/PillNav.tsx:55
+#: src/components/MobileTabBar.tsx:93
+#: src/components/PillNav.tsx:56
 #: src/modules/help/helpTour.ts:60
 msgid "Home"
 msgstr "Главная"
@@ -5762,8 +5779,8 @@ msgstr "Интерактивное устройство"
 msgid "Interactive devices"
 msgstr "Интерактивные устройства"
 
-#: src/app/pages/CanonicalScenes.tsx:481
-#: src/app/pages/CanonicalScenes.tsx:849
+#: src/app/pages/CanonicalScenes.tsx:480
+#: src/app/pages/CanonicalScenes.tsx:848
 msgid "Interactive only"
 msgstr "Только интерактивные"
 
@@ -5779,7 +5796,7 @@ msgstr "Интерактив приостановлен на этой скоро
 msgid "Interactive playback"
 msgstr "Интерактивное воспроизведение"
 
-#: src/app/pages/sceneDetailSections.tsx:190
+#: src/app/pages/sceneDetailSections.tsx:191
 msgid "Interactive script"
 msgstr "Интерактивный скрипт"
 
@@ -5859,7 +5876,7 @@ msgstr "URL исполнителя на JavDB или ID актёра"
 msgid "JavDB requires sign-in."
 msgstr "JavDB требует входа."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:56
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:57
 msgid "Job queue"
 msgstr "Очередь заданий"
 
@@ -5875,19 +5892,19 @@ msgstr "Снова объединены"
 msgid "Joining…"
 msgstr "Объединение…"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:171
+#: src/app/pages/admin/PerformanceAdmin.tsx:172
 msgid "Journey"
 msgstr "Сценарий"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:154
+#: src/app/pages/admin/PerformanceAdmin.tsx:155
 msgid "Journey timing collection is turned off on this server (VELVET_PERFORMANCE_JOURNEYS=off)."
 msgstr "Сбор данных о времени пользовательских сценариев на этом сервере отключён (VELVET_PERFORMANCE_JOURNEYS=off)."
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:167
+#: src/app/pages/admin/PerformanceAdmin.tsx:168
 msgid "Journey timings"
 msgstr "Время пользовательских сценариев"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:146
+#: src/app/pages/admin/PerformanceAdmin.tsx:147
 msgid "Journey timings could not be loaded."
 msgstr "Не удалось загрузить время пользовательских сценариев."
 
@@ -5900,11 +5917,11 @@ msgstr "Прыжок"
 msgid "Jump to {0}"
 msgstr "Перейти к {0}"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:54
+#: src/modules/homepage/components/HomepageFeed.tsx:58
 msgid "Just Added"
 msgstr "Только что добавлено"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:75
+#: src/modules/homepage/components/HomepageFeed.tsx:79
 msgid "Just dropped by"
 msgstr "Просто зашел"
 
@@ -5923,7 +5940,7 @@ msgstr "Оставьте {0}"
 msgid "Keep {0} manual value"
 msgstr "Сохранить ручное значение ({0})"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:334
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:361
 msgid "Keep {name} on CPU"
 msgstr "Оставить {name} на CPU"
 
@@ -5941,8 +5958,8 @@ msgstr "Оставляйте отключённым, пока проверяет
 msgid "Keep editing"
 msgstr "Продолжить редактирование"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:209
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:337
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:210
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:364
 msgid "Keep on CPU"
 msgstr "Оставить на CPU"
 
@@ -5970,8 +5987,8 @@ msgstr "Оставить раздельно"
 msgid "Keep this device’s change"
 msgstr "Оставить изменение этого устройства"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:36
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:167
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:37
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:168
 msgid "Kept on CPU"
 msgstr "Оставлен на CPU"
 
@@ -6015,23 +6032,23 @@ msgstr "Код языка"
 msgid "Large"
 msgstr "Большой"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:18
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:19
 msgid "last 24 hours"
 msgstr "последние 24 часа"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:23
+#: src/app/pages/admin/PerformanceAdmin.tsx:24
 msgid "Last 24 hours"
 msgstr "Последние 24 часа"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:27
+#: src/app/pages/admin/PerformanceAdmin.tsx:28
 msgid "Last 30 days"
 msgstr "Последние 30 дней"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:18
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:19
 msgid "last 7 days"
 msgstr "последние 7 дней"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:25
+#: src/app/pages/admin/PerformanceAdmin.tsx:26
 msgid "Last 7 days"
 msgstr "Последние 7 дней"
 
@@ -6075,7 +6092,9 @@ msgstr ""
 msgid "last seen {0}"
 msgstr ""
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:259
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:256
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:271
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:307
 msgid "Last stall"
 msgstr "Последнее зависание"
 
@@ -6106,11 +6125,11 @@ msgstr "Компенсация задержки (мс)"
 msgid "Later"
 msgstr "Позже"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:58
+#: src/modules/homepage/components/HomepageFeed.tsx:62
 msgid "Latest Drops"
 msgstr "Последние новинки"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:73
+#: src/modules/homepage/components/HomepageFeed.tsx:77
 msgid "Latest from"
 msgstr "Последние из"
 
@@ -6127,11 +6146,11 @@ msgid "Left for later."
 msgstr "Отложено на потом."
 
 #. placeholder {0}: snapshot.droppedParts.map(partLabel).join(', ')
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:440
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:441
 msgid "Left out because they failed the server's checks: {0}"
 msgstr "Исключены, так как не прошли проверки сервера: {0}"
 
-#: src/app/pages/CanonicalScenes.tsx:934
+#: src/app/pages/CanonicalScenes.tsx:933
 msgid "Legacy Stash filters cannot be applied here. Choose the canonical performer, studio, or tag again."
 msgstr "Устаревшие фильтры Stash здесь применить нельзя. Выберите канонического исполнителя, студию или тег заново."
 
@@ -6139,7 +6158,7 @@ msgstr "Устаревшие фильтры Stash здесь применить 
 msgid "Legacy Web server plugins"
 msgstr "Устаревшие плагины веб-сервера"
 
-#: src/app/pages/CanonicalScenes.tsx:736
+#: src/app/pages/CanonicalScenes.tsx:735
 msgid "Length"
 msgstr "Длина"
 
@@ -6165,8 +6184,8 @@ msgstr "Не удалось загрузить библиотеки."
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:84
 #: src/app/pages/AdminPerformerReview.tsx:50
 #: src/app/pages/CanonicalEntities.tsx:484
-#: src/app/pages/CanonicalScenes.tsx:590
-#: src/app/pages/CanonicalScenes.tsx:593
+#: src/app/pages/CanonicalScenes.tsx:589
+#: src/app/pages/CanonicalScenes.tsx:592
 #: src/app/pages/Images.tsx:156
 #: src/app/pages/Search.tsx:203
 msgid "Library"
@@ -6210,7 +6229,7 @@ msgstr "Легкий браузерный плеер. Лучшее по прои
 msgid "Like this recommendation"
 msgstr "Мне нравится эта рекомендация"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:61
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:62
 msgid "Limited by the maximum transcode size"
 msgstr ""
 
@@ -6245,7 +6264,7 @@ msgstr "Ссылается на страницу другого у постав�
 
 #: src/app/pages/Playlists.tsx:123
 #: src/components/CollectionNavigation.tsx:18
-#: src/components/MobileMoreSheet.tsx:95
+#: src/components/MobileMoreSheet.tsx:96
 msgid "Lists"
 msgstr "Списки"
 
@@ -6263,10 +6282,10 @@ msgstr "Загрузить участников для разделения"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:197
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:428
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:361
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:388
 #: src/app/pages/admin/JobOperationsAdmin.tsx:333
 #: src/app/pages/admin/LocationConflictReview.tsx:147
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:732
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:741
 #: src/app/pages/Galleries.tsx:414
 #: src/app/pages/Images.tsx:415
 #: src/components/VirtualSceneGrid.tsx:327
@@ -6362,11 +6381,11 @@ msgstr ""
 msgid "Loading cover status…"
 msgstr "Загрузка состояния обложки…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1210
+#: src/app/pages/CanonicalSceneDetail.tsx:1221
 msgid "Loading editor…"
 msgstr "Загрузка редактора…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1252
+#: src/app/pages/CanonicalSceneDetail.tsx:1263
 #: src/app/pages/SceneMediaDetails.tsx:400
 msgid "Loading file details…"
 msgstr "Загрузка сведений о файле…"
@@ -6414,7 +6433,7 @@ msgstr "Загрузка сгенерированных ресурсов…"
 msgid "Loading images…"
 msgstr "Загрузка изображений…"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:142
+#: src/app/pages/admin/PerformanceAdmin.tsx:143
 msgid "Loading journey timings…"
 msgstr "Загрузка времени пользовательских сценариев…"
 
@@ -6429,7 +6448,7 @@ msgstr "Загрузка ярлыков..."
 msgid "Loading libraries…"
 msgstr "Загрузка библиотек…"
 
-#: src/app/pages/CanonicalScenes.tsx:496
+#: src/app/pages/CanonicalScenes.tsx:495
 #: src/app/pages/Galleries.tsx:127
 #: src/app/pages/Images.tsx:135
 msgid "Loading library…"
@@ -6456,7 +6475,7 @@ msgstr "Загрузка…"
 msgid "Loading options…"
 msgstr "Загрузка вариантов…"
 
-#: src/platform/router/appRouter.tsx:94
+#: src/platform/router/appRouter.tsx:95
 msgid "Loading page"
 msgstr "Загрузка страницы"
 
@@ -6464,15 +6483,15 @@ msgstr "Загрузка страницы"
 msgid "Loading photos"
 msgstr "Загрузка фотографий"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:131
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:134
 msgid "Loading playback delivery…"
 msgstr "Загрузка доставки воспроизведения…"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:240
+#: src/app/pages/admin/PerformanceAdmin.tsx:245
 msgid "Loading playback startup stages…"
 msgstr "Загрузка этапов запуска воспроизведения…"
 
-#: src/app/pages/CanonicalScenes.tsx:1074
+#: src/app/pages/CanonicalScenes.tsx:1073
 #: src/app/pages/ClipViewer.tsx:48
 #: src/app/pages/ClipViewer.tsx:58
 #: src/components/CanonicalPlaybackPlayer.tsx:399
@@ -6492,7 +6511,7 @@ msgid "Loading possible same performers…"
 msgstr "Загрузка возможных совпадений исполнителей…"
 
 #: src/app/pages/Admin.tsx:408
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:652
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:653
 msgid "Loading problem reports…"
 msgstr "Загрузка отчётов о проблемах…"
 
@@ -6512,7 +6531,7 @@ msgstr "Загрузка релизов…"
 msgid "Loading replacement report…"
 msgstr "Загрузка отчёта о замене…"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:459
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:460
 msgid "Loading report…"
 msgstr "Загрузка отчёта…"
 
@@ -6595,15 +6614,15 @@ msgstr "Загрузка..."
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:46
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:197
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:139
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:172
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:173
 #: src/app/pages/admin/JobOperationsAdmin.tsx:333
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:183
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:263
 #: src/app/pages/admin/PerformerReviewQueue.tsx:494
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:147
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:319
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:352
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:732
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:320
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:353
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:741
 #: src/app/pages/admin/ProviderHistory.tsx:69
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:54
 #: src/app/pages/AdminPerformerReview.tsx:77
@@ -6635,11 +6654,11 @@ msgstr "Загрузка..."
 #: src/components/VirtualSceneGrid.tsx:300
 #: src/components/VirtualSceneGrid.tsx:327
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:122
-#: src/modules/homepage/components/HomepageFeed.tsx:148
-#: src/modules/homepage/components/HomepageFeed.tsx:224
+#: src/modules/homepage/components/HomepageFeed.tsx:152
+#: src/modules/homepage/components/HomepageFeed.tsx:229
 #: src/modules/search/components/SearchLoadMore.tsx:26
 #: src/modules/search/components/SearchOverlay.tsx:30
-#: src/platform/router/appRouter.tsx:177
+#: src/platform/router/appRouter.tsx:180
 msgid "Loading…"
 msgstr "Загрузка…"
 
@@ -6670,8 +6689,8 @@ msgstr "Локальные субтитры"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:861
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:864
-#: src/app/pages/CanonicalScenes.tsx:430
-#: src/app/pages/CanonicalScenes.tsx:646
+#: src/app/pages/CanonicalScenes.tsx:429
+#: src/app/pages/CanonicalScenes.tsx:645
 msgid "Location"
 msgstr "Расположение"
 
@@ -6688,7 +6707,7 @@ msgstr "Сканирование расположения запрошено."
 msgid "Location: {name} — {locator}"
 msgstr "Расположение: {name} — {locator}"
 
-#: src/app/pages/CanonicalScenes.tsx:668
+#: src/app/pages/CanonicalScenes.tsx:667
 msgid "Locations could not be loaded."
 msgstr ""
 
@@ -6704,7 +6723,7 @@ msgstr "Не удалось загрузить расположения этой
 msgid "Log out"
 msgstr "Выйти"
 
-#: src/components/MobileMoreSheet.tsx:126
+#: src/components/MobileMoreSheet.tsx:127
 msgid "Log Out"
 msgstr "Выйти"
 
@@ -6750,7 +6769,7 @@ msgstr "Низкая"
 msgid "low-power mode"
 msgstr "энергосберегающий режим"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:63
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:64
 msgid "Lowered for a slow network"
 msgstr ""
 
@@ -6783,7 +6802,7 @@ msgstr "Настройки почты"
 msgid "Mail v"
 msgstr "Почта v"
 
-#: src/components/PillNav.tsx:150
+#: src/components/PillNav.tsx:151
 msgid "Main navigation"
 msgstr "Основная навигация"
 
@@ -6911,7 +6930,7 @@ msgid "Match threshold"
 msgstr "Порог совпадения"
 
 #: src/app/pages/CanonicalEntities.tsx:621
-#: src/app/pages/CanonicalScenes.tsx:873
+#: src/app/pages/CanonicalScenes.tsx:872
 #: src/components/EntityMetadataRefresh.tsx:752
 #: src/components/EntityMetadataRefresh.tsx:1007
 #: src/components/EntityMetadataRefresh.tsx:1106
@@ -7216,7 +7235,7 @@ msgstr ""
 msgid "Mixed reality"
 msgstr "Смешанная реальность"
 
-#: src/components/MobileTabBar.tsx:68
+#: src/components/MobileTabBar.tsx:69
 msgid "Mobile navigation"
 msgstr "Мобильная навигация"
 
@@ -7241,8 +7260,8 @@ msgstr "Модули"
 msgid "Mono"
 msgstr ""
 
-#: src/components/MobileTabBar.tsx:150
-#: src/components/PillNav.tsx:168
+#: src/components/MobileTabBar.tsx:151
+#: src/components/PillNav.tsx:169
 #: src/components/sfw/EmailReadingPane.tsx:74
 msgid "More"
 msgstr "Более"
@@ -7255,7 +7274,7 @@ msgstr ""
 msgid "More details"
 msgstr "Подробнее"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:74
+#: src/modules/homepage/components/HomepageFeed.tsx:78
 msgid "More from"
 msgstr "Больше от"
 
@@ -7263,15 +7282,15 @@ msgstr "Больше от"
 msgid "More galleries could not be loaded. Try again."
 msgstr "Не удалось загрузить больше галерей. Повторите попытку."
 
-#: src/components/MobileMoreSheet.tsx:54
+#: src/components/MobileMoreSheet.tsx:55
 msgid "More navigation"
 msgstr "Дополнительная навигация"
 
-#: src/components/MobileTabBar.tsx:146
+#: src/components/MobileTabBar.tsx:147
 msgid "More navigation options"
 msgstr "Дополнительные возможности навигации"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:77
+#: src/modules/homepage/components/HomepageFeed.tsx:81
 msgid "More with"
 msgstr "Больше с"
 
@@ -7367,9 +7386,9 @@ msgid "Multiple StashDB performers match"
 msgstr "Подходят несколько исполнителей из StashDB"
 
 #: src/components/CollectionNavigation.tsx:13
-#: src/components/MobileMoreSheet.tsx:89
-#: src/components/MobileTabBar.tsx:124
-#: src/components/PillNav.tsx:77
+#: src/components/MobileMoreSheet.tsx:90
+#: src/components/MobileTabBar.tsx:125
+#: src/components/PillNav.tsx:78
 msgid "My Collection"
 msgstr "Моя коллекция"
 
@@ -7411,7 +7430,7 @@ msgstr "Пространство имён"
 msgid "Native"
 msgstr "Нативный"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:55
+#: src/app/pages/admin/PerformanceAdmin.tsx:56
 msgid "Native cold start"
 msgstr "Холодный запуск нативного приложения"
 
@@ -7510,7 +7529,7 @@ msgstr "Новые запросы метаданных приостановле�
 msgid "New model versions build into an isolated index. Activation requires the declared reference count; rollback keeps the previous model available."
 msgstr "Новые версии модели собираются в изолированный индекс. Для активации требуется заявленное число эталонов; при откате предыдущая модель остаётся доступной."
 
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:54
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:48
 msgid "New Performers"
 msgstr "Новые исполнители"
 
@@ -7540,11 +7559,11 @@ msgstr "Новые сцены в любом случае ищутся при с�
 msgid "New source-relative path"
 msgstr "Новый путь относительно источника"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:57
+#: src/modules/homepage/components/HomepageFeed.tsx:61
 msgid "New This Week"
 msgstr "Новое на этой неделе"
 
-#: src/app/pages/CanonicalScenes.tsx:691
+#: src/app/pages/CanonicalScenes.tsx:690
 msgid "Newest first"
 msgstr "Сначала новые"
 
@@ -7557,7 +7576,7 @@ msgid "Newly verified"
 msgstr "Впервые проверено"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:386
-#: src/app/pages/CanonicalSceneDetail.tsx:1472
+#: src/app/pages/CanonicalSceneDetail.tsx:1506
 #: src/app/pages/ClipViewer.tsx:204
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
@@ -7603,11 +7622,11 @@ msgstr "Обложка не выбрана."
 msgid "No authorization events have been recorded yet."
 msgstr "События авторизации пока не зарегистрированы."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1428
+#: src/app/pages/CanonicalSceneDetail.tsx:1463
 msgid "No available rendition is currently connected to this film."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1429
+#: src/app/pages/CanonicalSceneDetail.tsx:1464
 msgid "No available rendition is currently connected to this scene."
 msgstr "К этой сцене сейчас не подключено ни одного доступного варианта кодирования."
 
@@ -7619,7 +7638,7 @@ msgstr "Фоновых задач в очереди нет."
 msgid "No blocked content yet."
 msgstr "Заблокированного контента пока нет."
 
-#: src/app/pages/CanonicalScenes.tsx:953
+#: src/app/pages/CanonicalScenes.tsx:952
 msgid "No canonical scenes match this view."
 msgstr "Нет канонических сцен, соответствующих этому виду."
 
@@ -7644,7 +7663,7 @@ msgstr ""
 msgid "No contacts yet"
 msgstr "Пока нет контактов"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:505
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:506
 msgid "No description."
 msgstr "Нет описания."
 
@@ -7684,19 +7703,19 @@ msgstr "На портрете не найдено лицо"
 msgid "No file path"
 msgstr "Нет пути к файлу"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:182
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:183
 msgid "No files are kept off the GPU."
 msgstr "Нет файлов вне GPU."
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:182
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:183
 msgid "No files match this filter."
 msgstr "Нет файлов, подходящих под этот фильтр."
 
-#: src/app/pages/CanonicalScenes.tsx:1045
+#: src/app/pages/CanonicalScenes.tsx:1044
 msgid "No film metadata providers are enabled."
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:953
+#: src/app/pages/CanonicalScenes.tsx:952
 msgid "No films match this view."
 msgstr ""
 
@@ -7737,7 +7756,7 @@ msgstr "Изображений пока нет"
 msgid "No inventoried files."
 msgstr "Учтённых файлов нет."
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:164
+#: src/app/pages/admin/PerformanceAdmin.tsx:165
 msgid "No journeys were recorded in this window."
 msgstr "За этот период не зарегистрировано ни одного сценария."
 
@@ -7745,7 +7764,7 @@ msgstr "За этот период не зарегистрировано ни о
 msgid "No labels yet"
 msgstr "Ярлыков пока нет"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:169
+#: src/modules/homepage/components/HomepageFeed.tsx:173
 msgid "No libraries yet"
 msgstr "Библиотек пока нет"
 
@@ -7813,7 +7832,7 @@ msgstr "Нет писем"
 msgid "No messages yet"
 msgstr "Сообщений пока нет"
 
-#: src/components/CanonicalSceneCard.tsx:402
+#: src/components/CanonicalSceneCard.tsx:412
 msgid "No metadata provider information"
 msgstr "Нет сведений от поставщиков метаданных"
 
@@ -7853,11 +7872,11 @@ msgstr "Исполнителей пока нет."
 msgid "No pinned tags."
 msgstr "Закреплённых тегов нет."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1717
+#: src/app/pages/CanonicalSceneDetail.tsx:1753
 msgid "No playable presentations have been cataloged."
 msgstr "В каталоге нет воспроизводимых представлений."
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:248
+#: src/app/pages/admin/PerformanceAdmin.tsx:253
 msgid "No playback starts have been recorded yet."
 msgstr "Начало воспроизведения еще не зарегистрировано."
 
@@ -7869,7 +7888,7 @@ msgstr "Доступных плагинов пока нет. Вы можете �
 msgid "No plugins are listed in the enabled sources."
 msgstr "Во включённых источниках нет плагинов."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:656
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:657
 msgid "No problem reports."
 msgstr "Нет отчётов о проблемах."
 
@@ -7940,7 +7959,7 @@ msgstr "Нет результатов по запросу «{query}»"
 msgid "No scans yet."
 msgstr "Сканирований пока нет."
 
-#: src/app/pages/CanonicalScenes.tsx:1046
+#: src/app/pages/CanonicalScenes.tsx:1045
 msgid "No scene metadata providers are enabled."
 msgstr "Не включено ни одного поставщика метаданных сцен."
 
@@ -7964,7 +7983,7 @@ msgstr "Нет выбранной обложки для повтора."
 msgid "No senders yet"
 msgstr "Отправителей пока нет"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:361
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:362
 msgid "No server snapshot."
 msgstr "Нет снимка состояния сервера."
 
@@ -8057,16 +8076,16 @@ msgstr "нет"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:440
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:120
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:282
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:407
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:283
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:408
 msgid "None"
 msgstr "Нет"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:419
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:420
 msgid "None named"
 msgstr "Не указаны"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:512
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:513
 msgid "None sent."
 msgstr "Ничего не отправлено."
 
@@ -8086,7 +8105,7 @@ msgstr "Ещё не рассчитано. Первый расчёт выполн
 msgid "Not configured"
 msgstr "Не настроено"
 
-#: src/app/pages/CanonicalScenes.tsx:885
+#: src/app/pages/CanonicalScenes.tsx:884
 msgid "Not fingerprinted"
 msgstr "Без отпечатка"
 
@@ -8104,7 +8123,7 @@ msgstr "Не установлено"
 msgid "Not installed. {reason}"
 msgstr "Не установлен. {reason}"
 
-#: src/components/TitleActions.tsx:46
+#: src/components/TitleActions.tsx:51
 msgid "Not interested"
 msgstr ""
 
@@ -8146,7 +8165,7 @@ msgstr "Не один и тот же человек: разделить"
 msgid "Nothing in common with {name}"
 msgstr "Ничего общего с {name}"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:125
+#: src/modules/homepage/components/HomepageFeed.tsx:129
 msgid "Nothing matches your current filters"
 msgstr "Ничего не соответствует вашим текущим фильтрам"
 
@@ -8216,7 +8235,7 @@ msgstr "old/prefix=new/prefix"
 msgid "Oldest due"
 msgstr "Самый ранний срок"
 
-#: src/app/pages/CanonicalScenes.tsx:692
+#: src/app/pages/CanonicalScenes.tsx:691
 msgid "Oldest first"
 msgstr "Сначала старые"
 
@@ -8225,7 +8244,7 @@ msgid "Oldest or least first"
 msgstr "Сначала старые или наименее многочисленные"
 
 #. placeholder {0}: Math.round(snapshot.jobs.oldestQueuedSeconds / 60)
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:394
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:395
 msgid "Oldest queued: {0} min"
 msgstr "Самое старое в очереди: {0} мин"
 
@@ -8241,7 +8260,7 @@ msgstr ""
 msgid "On record {recordName}"
 msgstr "В записи {recordName}"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:45
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:46
 msgid "One eye cropped"
 msgstr "Обрезан один глаз"
 
@@ -8261,19 +8280,19 @@ msgstr "Одна запись, несколько исполнителей Stash
 msgid "Only filesystem locations can be scanned."
 msgstr "Сканировать можно только расположения в файловой системе."
 
-#: src/app/pages/CanonicalScenes.tsx:1012
+#: src/app/pages/CanonicalScenes.tsx:1011
 msgid "Only selected, loaded films are submitted."
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:1009
+#: src/app/pages/CanonicalScenes.tsx:1008
 msgid "Only selected, loaded films are submitted. Metadata refreshes after fingerprinting succeeds."
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:1013
+#: src/app/pages/CanonicalScenes.tsx:1012
 msgid "Only selected, loaded scenes are submitted."
 msgstr "Отправляются только выбранные загруженные сцены."
 
-#: src/app/pages/CanonicalScenes.tsx:1010
+#: src/app/pages/CanonicalScenes.tsx:1009
 msgid "Only selected, loaded scenes are submitted. Metadata refreshes after fingerprinting succeeds."
 msgstr "Отправляются только выбранные загруженные сцены. Метаданные обновятся после успешного создания отпечатка."
 
@@ -8289,7 +8308,7 @@ msgstr ""
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #: src/app/pages/Galleries.tsx:357
-#: src/components/CanonicalSceneCard.tsx:332
+#: src/components/CanonicalSceneCard.tsx:342
 #: src/components/CatalogImageGrid.tsx:226
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:75
@@ -8341,7 +8360,7 @@ msgstr "Открыть в StashDB:"
 msgid "Open Plugins"
 msgstr "Открыть «Плагины»"
 
-#: src/components/MobileTabBar.tsx:113
+#: src/components/MobileTabBar.tsx:114
 #: src/modules/search/components/SearchOverlay.tsx:28
 msgid "Open search"
 msgstr "Открыть поиск"
@@ -8469,7 +8488,7 @@ msgstr "Тайм-аут исходящих запросов"
 msgid "Outdated"
 msgstr "Устарело"
 
-#: src/app/pages/CanonicalScenes.tsx:748
+#: src/app/pages/CanonicalScenes.tsx:747
 msgid "Over 2 hours"
 msgstr "Более 2 часов"
 
@@ -8521,8 +8540,10 @@ msgstr "Родитель: {parentName}"
 msgid "Partial"
 msgstr "Частично"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:510
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:681
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:511
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:680
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:685
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:710
 msgid "Parts"
 msgstr "Части"
 
@@ -8645,7 +8666,7 @@ msgid "Paused at {time}: {reason}."
 msgstr "Приостановлено в {time}: {reason}."
 
 #. placeholder {0}: snapshot.server.pausedHardwareDevices
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:375
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:376
 msgid "Paused GPUs: {0}"
 msgstr "Приостановленные GPU: {0}"
 
@@ -8658,11 +8679,11 @@ msgstr "Приостановлено до <0>{until}</0>. Сервис попр�
 msgid "Pending"
 msgstr "Ожидает"
 
-#: src/app/pages/CanonicalScenes.tsx:752
+#: src/app/pages/CanonicalScenes.tsx:751
 msgid "People and tags"
 msgstr "Люди и теги"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:165
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:166
 msgid "People can send a report from Settings → Help in their app. Turned off, no app offers it."
 msgstr "Пользователи могут отправить отчёт в своём приложении в разделе «Настройки → Справка». Если выключено, ни одно приложение это не предлагает."
 
@@ -8679,7 +8700,7 @@ msgstr "Не удалось загрузить данные идентифика
 msgid "Percent"
 msgstr "Проценты"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:161
+#: src/app/pages/admin/PerformanceAdmin.tsx:162
 msgid "Percentiles appear once a journey has at least five samples."
 msgstr "Процентили появляются, когда для сценария набирается не менее пяти замеров."
 
@@ -8689,13 +8710,13 @@ msgid "Perceptual fingerprint"
 msgstr "Перцептивный отпечаток"
 
 #: src/app/pages/Admin.tsx:61
-#: src/app/pages/admin/PerformanceAdmin.tsx:119
+#: src/app/pages/admin/PerformanceAdmin.tsx:120
 msgid "Performance"
 msgstr "Производительность"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:517
-#: src/app/pages/CanonicalScenes.tsx:413
-#: src/app/pages/CanonicalScenes.tsx:755
+#: src/app/pages/CanonicalScenes.tsx:412
+#: src/app/pages/CanonicalScenes.tsx:754
 #: src/components/CatalogEntityEditDialog.tsx:36
 #: src/modules/search/components/TopResultCard.tsx:20
 msgid "Performer"
@@ -8733,12 +8754,14 @@ msgstr "исполнители"
 #: src/app/pages/Favorites.tsx:75
 #: src/app/pages/Favorites.tsx:526
 #: src/components/LocalMetadataImport.tsx:42
-#: src/components/MobileMoreSheet.tsx:61
-#: src/components/MobileTabBar.tsx:138
-#: src/components/PillNav.tsx:58
+#: src/components/MobileMoreSheet.tsx:62
+#: src/components/MobileTabBar.tsx:139
+#: src/components/PillNav.tsx:59
 #: src/components/SavedSearchesSection.tsx:17
 #: src/components/SceneEditDialog.tsx:69
 #: src/components/settings/BlockedContentSettings.tsx:101
+#: src/components/useCardCast.tsx:65
+#: src/components/useCardCast.tsx:74
 #: src/modules/browse/savedSearchState.ts:218
 #: src/modules/search/components/PerformerResultsList.tsx:40
 #: src/modules/search/searchKindLabel.ts:10
@@ -8787,7 +8810,7 @@ msgstr "Захват кадров для pHash"
 msgid "Photo processing is still running. Check Activity for progress."
 msgstr "Обработка фотографий ещё выполняется. Следите за ходом в разделе «Активность»."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:60
+#: src/modules/homepage/components/HomepageFeed.tsx:64
 msgid "Picked for You"
 msgstr "Выбрано для вас"
 
@@ -8836,7 +8859,7 @@ msgstr "закреплено за другим устройством"
 msgid "pinned to software"
 msgstr "закреплено за программным режимом"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:91
+#: src/app/pages/admin/PerformanceAdmin.tsx:92
 msgid "Pipeline start to first segment"
 msgstr "От запуска конвейера до первого сегмента"
 
@@ -8844,7 +8867,7 @@ msgstr "От запуска конвейера до первого сегмен�
 msgid "Pitch"
 msgstr "Тангаж"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:174
+#: src/app/pages/admin/PerformanceAdmin.tsx:175
 msgid "Platform"
 msgstr "Платформа"
 
@@ -8873,7 +8896,7 @@ msgstr "Воспроизвести все"
 msgid "Play at lower quality"
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:546
+#: src/app/pages/CanonicalScenes.tsx:545
 msgid "Play clips"
 msgstr ""
 
@@ -8910,7 +8933,7 @@ msgstr ""
 msgid "Play the scene to choose a current frame"
 msgstr "Воспроизведите сцену, чтобы выбрать текущий кадр"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:53
+#: src/app/pages/admin/PerformanceAdmin.tsx:54
 msgid "Play to first frame"
 msgstr "Воспроизвести до первого кадра"
 
@@ -8919,7 +8942,7 @@ msgstr "Воспроизвести до первого кадра"
 msgid "Play VR in {0}"
 msgstr "Воспроизвести VR в {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1316
+#: src/app/pages/CanonicalSceneDetail.tsx:1339
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "Воспроизведение"
@@ -8937,12 +8960,12 @@ msgstr "Выбор для воспроизведения: {0}"
 msgid "Playback could not be prepared."
 msgstr "Не удалось подготовить воспроизведение."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:125
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:142
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:128
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:145
 msgid "Playback delivery"
 msgstr "Доставка воспроизведения"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:136
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:139
 msgid "Playback delivery statistics are not available from this server."
 msgstr "Статистика доставки воспроизведения недоступна на этом сервере."
 
@@ -8955,11 +8978,11 @@ msgstr "Воспроизведение прервано"
 msgid "Playback session and scene IDs (never titles), the player's state and its last error."
 msgstr "Идентификаторы сеанса воспроизведения и сцены (никогда не названия), состояние плеера и его последняя ошибка."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:60
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:61
 msgid "Playback sessions"
 msgstr "Сеансы воспроизведения"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:244
+#: src/app/pages/admin/PerformanceAdmin.tsx:249
 msgid "Playback startup stages are not available from this server."
 msgstr "Этапы запуска воспроизведения недоступны с этого сервера."
 
@@ -8968,7 +8991,7 @@ msgstr "Этапы запуска воспроизведения недосту�
 msgid "Playback transcode"
 msgstr "Перекодирование для воспроизведения"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1425
+#: src/app/pages/CanonicalSceneDetail.tsx:1460
 msgid "Playback unavailable"
 msgstr "Воспроизведение недоступно"
 
@@ -8992,12 +9015,12 @@ msgstr "Воспроизводится"
 msgid "Playing in the mini player"
 msgstr "Воспроизводится в мини-плеере"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:146
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:149
 msgid "Plays"
 msgstr "Воспроизведения"
 
 #. placeholder {0}: window.directPlayFallbacks.toLocaleString(getFormattingLocale())
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:218
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:223
 msgid "Plays changed by a direct-play failure: {0}"
 msgstr "Воспроизведения, изменённые из-за сбоя прямого воспроизведения: {0}"
 
@@ -9081,7 +9104,7 @@ msgstr "Положительные значения отправляют дви�
 msgid "Possible same performers"
 msgstr "Возможно, один и тот же исполнитель"
 
-#: src/app/pages/CanonicalScenes.tsx:531
+#: src/app/pages/CanonicalScenes.tsx:530
 msgid "Poster"
 msgstr ""
 
@@ -9117,7 +9140,7 @@ msgstr "Предпочтителен для воспроизведения"
 msgid "Preparing external playback…"
 msgstr "Подготовка внешнего воспроизведения…"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:596
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:597
 #: src/modules/playback/loadingStage.ts:42
 msgid "Preparing…"
 msgstr "Подготовка…"
@@ -9186,7 +9209,7 @@ msgid "Preview video"
 msgstr "Видеопревью"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:377
-#: src/app/pages/CanonicalSceneDetail.tsx:1472
+#: src/app/pages/CanonicalSceneDetail.tsx:1506
 #: src/app/pages/ClipViewer.tsx:197
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
@@ -9223,11 +9246,11 @@ msgid "probe failed"
 msgstr "проверка не пройдена"
 
 #: src/app/pages/Admin.tsx:62
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:643
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:644
 msgid "Problem reports"
 msgstr "Отчёты о проблемах"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:648
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:649
 msgid "Problem reports couldn't be loaded."
 msgstr "Не удалось загрузить отчёты о проблемах."
 
@@ -9249,7 +9272,7 @@ msgstr "Интенсивность обработки"
 msgid "Processing…"
 msgstr "Обработка…"
 
-#: src/app/pages/sceneDetailSections.tsx:301
+#: src/app/pages/sceneDetailSections.tsx:302
 msgid "Produced by"
 msgstr "Produced by"
 
@@ -9319,7 +9342,7 @@ msgid "Provider images were imported, but artwork generation could not be queued
 msgstr "Изображения поставщика импортированы, но генерацию обложек не удалось поставить в очередь."
 
 #: src/app/pages/CanonicalEntities.tsx:614
-#: src/app/pages/CanonicalScenes.tsx:866
+#: src/app/pages/CanonicalScenes.tsx:865
 msgid "Provider match"
 msgstr "Сопоставление с поставщиком"
 
@@ -9427,8 +9450,8 @@ msgid "Queuing search…"
 msgstr "Постановка поиска в очередь…"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:820
-#: src/app/pages/CanonicalScenes.tsx:991
-#: src/app/pages/CanonicalScenes.tsx:1002
+#: src/app/pages/CanonicalScenes.tsx:990
+#: src/app/pages/CanonicalScenes.tsx:1001
 msgid "Queuing…"
 msgstr "Постановка в очередь…"
 
@@ -9471,7 +9494,7 @@ msgstr ""
 msgid "Re-probing. A GPU busy with playback is re-probed once it is idle."
 msgstr ""
 
-#: src/app/pages/sceneDetailSections.tsx:279
+#: src/app/pages/sceneDetailSections.tsx:280
 msgid "Read full description"
 msgstr "Читать описание полностью"
 
@@ -9515,7 +9538,9 @@ msgstr "Причины: {includedCount} из {reasonCount}"
 msgid "Reasons: all"
 msgstr "Причины: все"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:678
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:680
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:682
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:710
 msgid "Received"
 msgstr "Получен"
 
@@ -9524,7 +9549,7 @@ msgstr "Получен"
 #. placeholder {2}: detail.appVersion
 #. placeholder {3}: detail.account
 #. placeholder {4}: formatTime(detail.expiresAt)
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:476
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:477
 msgid "Received {0} from {1} {2}. Account {3}. Deleted {4}."
 msgstr "Получен {0} из {1} {2}. Учётная запись {3}. Удаляется {4}."
 
@@ -9532,7 +9557,7 @@ msgstr "Получен {0} из {1} {2}. Учётная запись {3}. Уда
 msgid "Recent authorization outcomes"
 msgstr "Недавние результаты авторизации"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:41
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:42
 #: src/components/problemReports/ProblemReportDialog.tsx:56
 msgid "Recent errors"
 msgstr "Последние ошибки"
@@ -9546,7 +9571,7 @@ msgstr ""
 msgid "Recent evidence and decisions"
 msgstr "Недавние данные и решения"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:39
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:40
 #: src/components/problemReports/ProblemReportDialog.tsx:54
 msgid "Recent logs"
 msgstr "Последние журналы"
@@ -9555,7 +9580,7 @@ msgstr "Последние журналы"
 msgid "Recent Searches"
 msgstr "Недавние поиски"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:234
+#: src/app/pages/admin/PerformanceAdmin.tsx:239
 msgid "Recent starts since the last server restart."
 msgstr ""
 
@@ -9568,19 +9593,19 @@ msgstr "Отцентрировать"
 msgid "Recenter view"
 msgstr "Отцентрировать вид"
 
-#: src/app/pages/CanonicalScenes.tsx:678
+#: src/app/pages/CanonicalScenes.tsx:677
 msgid "Recently added"
 msgstr "Недавно добавленные"
 
-#: src/app/pages/Homepage.tsx:258
+#: src/app/pages/Homepage.tsx:287
 msgid "Recently added films"
 msgstr ""
 
-#: src/modules/homepage/components/HomepageFeed.tsx:56
+#: src/modules/homepage/components/HomepageFeed.tsx:60
 msgid "Recently Released"
 msgstr "Недавно выпущенный"
 
-#: src/app/pages/CanonicalScenes.tsx:679
+#: src/app/pages/CanonicalScenes.tsx:678
 msgid "Recently updated"
 msgstr "Недавно обновлённые"
 
@@ -9614,7 +9639,7 @@ msgstr "Не удалось загрузить рекомендации."
 msgid "Recommended"
 msgstr "Рекомендуется"
 
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:54
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:48
 msgid "Recommended Performers"
 msgstr "Рекомендуемые исполнители"
 
@@ -9644,7 +9669,7 @@ msgstr "Красный"
 msgid "Reduce motion"
 msgstr "Уменьшить движение"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:677
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:678
 msgid "Reference"
 msgstr "Код"
 
@@ -9675,13 +9700,13 @@ msgid "Refresh finished."
 msgstr "Обновление завершено."
 
 #: src/app/pages/CanonicalEntityDetail.tsx:861
-#: src/app/pages/CanonicalScenes.tsx:1003
+#: src/app/pages/CanonicalScenes.tsx:1002
 #: src/components/AdminCardActions.tsx:52
 #: src/components/EntityMetadataRefresh.tsx:1343
 msgid "Refresh metadata"
 msgstr "Обновить метаданные"
 
-#: src/app/pages/CanonicalScenes.tsx:1067
+#: src/app/pages/CanonicalScenes.tsx:1066
 msgid "Refresh results"
 msgstr "Обновить результаты"
 
@@ -9827,8 +9852,8 @@ msgstr "Дата выхода"
 msgid "Release filters"
 msgstr "Фильтры релизов"
 
-#: src/app/pages/CanonicalScenes.tsx:468
-#: src/app/pages/CanonicalScenes.tsx:708
+#: src/app/pages/CanonicalScenes.tsx:467
+#: src/app/pages/CanonicalScenes.tsx:707
 msgid "Release year"
 msgstr ""
 
@@ -9916,11 +9941,11 @@ msgstr "Удалить внешний ID {0}"
 msgid "Remove field"
 msgstr "Удалить поле"
 
-#: src/app/pages/CanonicalScenes.tsx:908
+#: src/app/pages/CanonicalScenes.tsx:907
 msgid "Remove filter: {label}"
 msgstr "Убрать фильтр: {label}"
 
-#: src/app/pages/CanonicalScenes.tsx:908
+#: src/app/pages/CanonicalScenes.tsx:907
 msgid "Remove filter: {typeLabel} {label}"
 msgstr "Убрать фильтр: {typeLabel} {label}"
 
@@ -9930,13 +9955,13 @@ msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/app/pages/CanonicalSceneDetail.tsx:260
-#: src/components/CanonicalSceneCard.tsx:437
+#: src/components/CanonicalSceneCard.tsx:447
 #: src/components/EntityMenu.tsx:51
-#: src/components/TitleActions.tsx:38
+#: src/components/TitleActions.tsx:40
 msgid "Remove from collection"
 msgstr "Удалить из коллекции"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:118
+#: src/components/TitleActions.tsx:47
 msgid "Remove from Continue Watching"
 msgstr "Убрать из раздела «Продолжить просмотр»"
 
@@ -9948,7 +9973,7 @@ msgstr "Удалить сцену из списка"
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "Убрать это изображение из его галерей и удалить только его запись в каталоге? Физический файл сохранится."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:236
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:189
 msgid "Removed from Continue Watching"
 msgstr "Убрано из раздела «Продолжить просмотр»"
 
@@ -9960,7 +9985,9 @@ msgstr "Удаление {removedList}: поставщики метаданны�
 msgid "Removing…"
 msgstr "Удаление…"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:163
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:101
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:154
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:167
 msgid "Remux"
 msgstr "Переупаковка"
 
@@ -10023,7 +10050,7 @@ msgstr "Сообщить об этой проблеме"
 msgid "Reported error"
 msgstr "Сообщённая ошибка"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:645
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:646
 msgid "Reports people sent from their apps to this server, and to nowhere else. Each holds only typed values and a description redacted on the device and again by the server, names its sender only by an anonymous account, and is deleted when its time is up."
 msgstr "Отчёты, которые пользователи отправили из своих приложений на этот сервер и никуда больше. Каждый содержит только типизированные значения и описание, из которого конфиденциальные данные удалены на устройстве и ещё раз на сервере, отправитель обозначен только анонимной учётной записью, а сам отчёт удаляется по истечении срока."
 
@@ -10035,7 +10062,7 @@ msgstr "Запросить отмену этой операции?"
 msgid "Request generated asset"
 msgstr "Запросить сгенерированный ресурс"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:47
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:48
 msgid "Requested by the client"
 msgstr "Запрошено клиентом"
 
@@ -10047,7 +10074,7 @@ msgstr "Запрос…"
 msgid "Requests"
 msgstr "Запросы"
 
-#: src/app/pages/CanonicalScenes.tsx:1019
+#: src/app/pages/CanonicalScenes.tsx:1018
 msgid "Requests could not be queued. Try again."
 msgstr "Не удалось поставить запросы в очередь. Повторите попытку."
 
@@ -10112,11 +10139,11 @@ msgstr "Изменить размер мини-плеера сверху спр�
 msgid "Resolution"
 msgstr "Разрешение"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:27
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:28
 msgid "Resolution above the client limit"
 msgstr "Разрешение выше ограничения клиента"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:29
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:30
 msgid "Resolution above the server policy"
 msgstr "Разрешение выше политики сервера"
 
@@ -10154,7 +10181,7 @@ msgid "Result type"
 msgstr "Тип результата"
 
 #: src/app/pages/CanonicalEntities.tsx:676
-#: src/app/pages/CanonicalScenes.tsx:931
+#: src/app/pages/CanonicalScenes.tsx:930
 msgid "Results for “{query}”"
 msgstr "Результаты по запросу «{query}»"
 
@@ -10206,8 +10233,8 @@ msgstr "Выведенные из использования процессы St
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:346
-#: src/app/pages/CanonicalSceneDetail.tsx:1643
-#: src/app/pages/CanonicalScenes.tsx:945
+#: src/app/pages/CanonicalSceneDetail.tsx:1678
+#: src/app/pages/CanonicalScenes.tsx:944
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
 #: src/components/CanonicalPlaybackPlayer.tsx:370
@@ -10481,7 +10508,9 @@ msgid "Sample interval (ms)"
 msgstr "Интервал выборки (мс)"
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:177
-#: src/app/pages/admin/PerformanceAdmin.tsx:259
+#: src/app/pages/admin/PerformanceAdmin.tsx:179
+#: src/app/pages/admin/PerformanceAdmin.tsx:204
+#: src/app/pages/admin/PerformanceAdmin.tsx:264
 msgid "Samples"
 msgstr "Образцы"
 
@@ -10576,16 +10605,16 @@ msgstr "Сохранить этот фрагмент как клип"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/app/pages/CanonicalSceneDetail.tsx:260
-#: src/components/CanonicalSceneCard.tsx:437
+#: src/components/CanonicalSceneCard.tsx:447
 #: src/components/EntityMenu.tsx:51
-#: src/components/TitleActions.tsx:38
+#: src/components/TitleActions.tsx:40
 msgid "Save to collection"
 msgstr "Сохранить в коллекцию"
 
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:94
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:166
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:177
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:211
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:212
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:89
 #: src/app/pages/CanonicalSceneDetail.tsx:274
 #: src/components/PerformerBodyFields.tsx:161
@@ -10640,7 +10669,7 @@ msgstr "Сохранено в пользовательских данных. П�
 
 #. placeholder {0}: saving.done
 #. placeholder {1}: saving.total
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:213
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:214
 msgid "Saving {0} of {1} files…"
 msgstr "Сохранение: {0} из {1} файлов…"
 
@@ -10664,7 +10693,7 @@ msgstr "При сохранении этот поставщик обновляе
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:985
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1415
 #: src/app/pages/admin/PluginConnectionSetup.tsx:327
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:211
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:212
 #: src/components/CatalogEntityEditDialog.tsx:121
 #: src/components/ClipRow.tsx:56
 #: src/components/EditorPageActions.tsx:55
@@ -10732,7 +10761,7 @@ msgstr "Число сцен"
 msgid "Scene cover"
 msgstr "Обложка сцены"
 
-#: src/app/pages/sceneDetailSections.tsx:130
+#: src/app/pages/sceneDetailSections.tsx:131
 msgid "Scene details"
 msgstr "Сведения о сцене"
 
@@ -10744,7 +10773,7 @@ msgstr "Разделы редактора сцены"
 msgid "Scene media outputs"
 msgstr "Медиаматериалы сцены"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:51
+#: src/app/pages/admin/PerformanceAdmin.tsx:52
 msgid "Scene open"
 msgstr "Сцена открыта"
 
@@ -10763,11 +10792,11 @@ msgstr "сцены"
 #: src/app/pages/CanonicalEntityDetail.tsx:1080
 #: src/app/pages/CanonicalEntityDetail.tsx:1108
 #: src/app/pages/CanonicalEntityDetail.tsx:1218
-#: src/app/pages/CanonicalScenes.tsx:162
+#: src/app/pages/CanonicalScenes.tsx:161
 #: src/app/pages/Favorites.tsx:73
 #: src/app/pages/Favorites.tsx:514
-#: src/components/MobileTabBar.tsx:99
-#: src/components/PillNav.tsx:56
+#: src/components/MobileTabBar.tsx:100
+#: src/components/PillNav.tsx:57
 #: src/components/SavedSearchesSection.tsx:17
 #: src/components/settings/BlockedContentSettings.tsx:99
 #: src/modules/search/components/SceneResultsList.tsx:108
@@ -10783,7 +10812,7 @@ msgstr ""
 msgid "Scenes could not be loaded."
 msgstr "Не удалось загрузить сцены."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:181
+#: src/modules/homepage/components/HomepageFeed.tsx:185
 msgid "Scenes will appear here once a library is set up."
 msgstr "Сцены появятся здесь после настройки библиотеки."
 
@@ -10795,7 +10824,7 @@ msgstr "Сцены без файлов"
 msgid "Scenes you watch will appear here."
 msgstr "Здесь появятся сцены, которые вы смотрите."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:45
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:46
 #: src/components/problemReports/ProblemReportDialog.tsx:60
 msgid "Screenshot"
 msgstr "Снимок экрана"
@@ -10817,12 +10846,12 @@ msgid "Scrubbers"
 msgstr "Полосы перемотки"
 
 #: src/app/pages/CanonicalEntities.tsx:515
-#: src/app/pages/CanonicalScenes.tsx:636
+#: src/app/pages/CanonicalScenes.tsx:635
 #: src/app/pages/Search.tsx:201
 #: src/components/CatalogEntityMerge.tsx:110
 #: src/components/EntityMetadataRefresh.tsx:681
 #: src/components/EntityMetadataRefresh.tsx:862
-#: src/components/MobileTabBar.tsx:117
+#: src/components/MobileTabBar.tsx:118
 #: src/components/SavedSearchesSection.tsx:16
 #: src/modules/help/helpTour.ts:75
 msgid "Search"
@@ -10932,7 +10961,7 @@ msgstr "Поиск исполнителей..."
 msgid "Search queued"
 msgstr "Поиск в очереди"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:49
+#: src/app/pages/admin/PerformanceAdmin.tsx:50
 #: src/components/EntityMetadataRefresh.tsx:947
 #: src/components/EntityMetadataRefresh.tsx:1052
 #: src/modules/search/components/SearchResultsPanel.tsx:253
@@ -11066,8 +11095,8 @@ msgstr "Создание карты полосы перемотки"
 msgid "Seen"
 msgstr "Просмотрено"
 
-#: src/app/pages/CanonicalScenes.tsx:553
-#: src/app/pages/CanonicalScenes.tsx:572
+#: src/app/pages/CanonicalScenes.tsx:552
+#: src/app/pages/CanonicalScenes.tsx:571
 #: src/components/GalleryCardActions.tsx:33
 msgid "Select"
 msgstr "Выбрать"
@@ -11075,7 +11104,7 @@ msgstr "Выбрать"
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalScenes.tsx:312
+#: src/app/pages/CanonicalScenes.tsx:311
 #: src/app/pages/Galleries.tsx:340
 #: src/components/CatalogImageGrid.tsx:214
 msgid "Select {0}"
@@ -11092,7 +11121,7 @@ msgstr "Выберите {0} иллюстрацию {1}"
 msgid "Select {0} to mark as seen"
 msgstr ""
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:280
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:293
 msgid "Select {name}"
 msgstr "Выбрать {name}"
 
@@ -11113,7 +11142,7 @@ msgstr "Выберите скрипт"
 msgid "Select all"
 msgstr "Выбрать все"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:237
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:238
 msgid "Select all files"
 msgstr "Выбрать все файлы"
 
@@ -11138,11 +11167,11 @@ msgstr "Выбрать существующий ресурс"
 msgid "Select galleries"
 msgstr "Выбрать галереи"
 
-#: src/app/pages/CanonicalScenes.tsx:978
+#: src/app/pages/CanonicalScenes.tsx:977
 msgid "Select loaded films"
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:978
+#: src/app/pages/CanonicalScenes.tsx:977
 msgid "Select loaded scenes"
 msgstr "Выбрать загруженные сцены"
 
@@ -11162,7 +11191,7 @@ msgstr "Выбрано"
 msgid "Selected {roleLabel} artwork"
 msgstr "Выбранная обложка: {roleLabel}"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:189
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:190
 msgid "Selected files"
 msgstr "Выбранные файлы"
 
@@ -11175,12 +11204,12 @@ msgid "Selected image"
 msgstr "Выбранное изображение"
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:156
-#: src/app/pages/CanonicalScenes.tsx:431
-#: src/app/pages/CanonicalScenes.tsx:658
+#: src/app/pages/CanonicalScenes.tsx:430
+#: src/app/pages/CanonicalScenes.tsx:657
 msgid "Selected location"
 msgstr "Выбранное расположение"
 
-#: src/app/pages/CanonicalScenes.tsx:654
+#: src/app/pages/CanonicalScenes.tsx:653
 msgid "Selected locations"
 msgstr ""
 
@@ -11262,7 +11291,7 @@ msgstr "Адрес сервера"
 msgid "Server busy, trying again…"
 msgstr ""
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:58
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:59
 msgid "Server errors for this client"
 msgstr "Ошибки сервера для этого клиента"
 
@@ -11274,12 +11303,14 @@ msgstr "Папка на сервере"
 msgid "Server name"
 msgstr ""
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:189
+#: src/app/pages/admin/PerformanceAdmin.tsx:177
+#: src/app/pages/admin/PerformanceAdmin.tsx:191
+#: src/app/pages/admin/PerformanceAdmin.tsx:204
 msgid "Server p75"
 msgstr "Сервер p75"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:232
-#: src/app/pages/admin/PerformanceAdmin.tsx:252
+#: src/app/pages/admin/PerformanceAdmin.tsx:237
+#: src/app/pages/admin/PerformanceAdmin.tsx:257
 msgid "Server playback startup"
 msgstr "Запуск воспроизведения сервера"
 
@@ -11287,7 +11318,9 @@ msgstr "Запуск воспроизведения сервера"
 msgid "Server process"
 msgstr "Серверный процесс"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:682
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:680
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:686
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:710
 msgid "Server removed"
 msgstr "Удалено сервером"
 
@@ -11303,15 +11336,15 @@ msgstr "Выбрано хранение на сервере"
 msgid "Server Time"
 msgstr "Время сервера"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:54
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:55
 msgid "Server version and health"
 msgstr "Версия и состояние сервера"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:95
+#: src/app/pages/admin/PerformanceAdmin.tsx:96
 msgid "Session to first segment served"
 msgstr "Сессия до первого сегмента обслужена"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:89
+#: src/app/pages/admin/PerformanceAdmin.tsx:90
 msgid "Session to pipeline start"
 msgstr "От сеанса до запуска конвейера"
 
@@ -11340,7 +11373,7 @@ msgid "Setting up your device"
 msgstr "Настройка вашего устройства"
 
 #: src/app/pages/Settings.tsx:207
-#: src/components/MobileMoreSheet.tsx:104
+#: src/components/MobileMoreSheet.tsx:105
 #: src/components/sfw/SFWLayout.tsx:86
 msgid "Settings"
 msgstr "Настройки"
@@ -11426,7 +11459,7 @@ msgstr "Показать все галереи"
 msgid "Show examples"
 msgstr "Показать примеры"
 
-#: src/app/pages/sceneDetailSections.tsx:362
+#: src/app/pages/sceneDetailSections.tsx:363
 msgid "Show full cast"
 msgstr "Show full cast"
 
@@ -11438,7 +11471,7 @@ msgstr "Показывать галереи"
 msgid "Show images and artwork"
 msgstr "Показывать изображения и обложки"
 
-#: src/app/pages/sceneDetailSections.tsx:362
+#: src/app/pages/sceneDetailSections.tsx:363
 msgid "Show less cast"
 msgstr "Show less cast"
 
@@ -11446,11 +11479,11 @@ msgstr "Show less cast"
 msgid "Show more"
 msgstr "Показать ещё"
 
-#: src/app/pages/sceneDetailSections.tsx:279
+#: src/app/pages/sceneDetailSections.tsx:280
 msgid "Show shorter description"
 msgstr "Показать короткое описание"
 
-#: src/app/pages/CanonicalScenes.tsx:860
+#: src/app/pages/CanonicalScenes.tsx:859
 msgid "Show viewed"
 msgstr "Показывать просмотренные"
 
@@ -11465,7 +11498,7 @@ msgid "Showing {0} of {1} galleries"
 msgstr "Показано галерей: {0} из {1}"
 
 #. placeholder {0}: items.length
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:351
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:378
 msgid "Showing {0} of {total} files."
 msgstr "Показано {0} из {total} файлов."
 
@@ -11473,15 +11506,15 @@ msgstr "Показано {0} из {total} файлов."
 msgid "Showing {sampled} of {running} running"
 msgstr "Показано {sampled} из {running} выполняющихся"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:34
+#: src/app/pages/admin/PerformanceAdmin.tsx:35
 msgid "Showing the last 24 hours."
 msgstr "Показаны последние 24 часа."
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:38
+#: src/app/pages/admin/PerformanceAdmin.tsx:39
 msgid "Showing the last 30 days."
 msgstr "Показаны последние 30 дней."
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:36
+#: src/app/pages/admin/PerformanceAdmin.tsx:37
 msgid "Showing the last 7 days."
 msgstr "Показаны последние 7 дней."
 
@@ -11606,11 +11639,11 @@ msgstr "Не удалось сохранить некоторые изменен
 msgid "Some images could not be pulled. Check Activity and try again."
 msgstr "Не удалось загрузить некоторые изображения. Проверьте раздел «Активность» и повторите попытку."
 
-#: src/app/pages/CanonicalScenes.tsx:1048
+#: src/app/pages/CanonicalScenes.tsx:1047
 msgid "Some metadata providers could not be queued. Retry the selected films."
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:1049
+#: src/app/pages/CanonicalScenes.tsx:1048
 msgid "Some metadata providers could not be queued. Retry the selected scenes."
 msgstr "Не удалось поставить в очередь некоторых поставщиков метаданных. Повторите попытку для выбранных сцен."
 
@@ -11623,11 +11656,11 @@ msgstr "Не удалось описать некоторые старые ID."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "Не удалось подключиться к некоторым источникам плагинов, поэтому их плагины не показаны: {missingSources}"
 
-#: src/app/pages/Homepage.tsx:292
+#: src/app/pages/Homepage.tsx:322
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "Некоторые рекомендации недоступны. Показаны недавно добавленные сцены."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:64
+#: src/modules/homepage/components/HomepageFeed.tsx:68
 msgid "Something Different"
 msgstr "Что-то другое"
 
@@ -11644,7 +11677,7 @@ msgid "Sort"
 msgstr "Сортировка"
 
 #: src/app/pages/CanonicalEntities.tsx:525
-#: src/app/pages/CanonicalScenes.tsx:672
+#: src/app/pages/CanonicalScenes.tsx:671
 msgid "Sort by"
 msgstr "Сортировать по"
 
@@ -11652,7 +11685,7 @@ msgstr "Сортировать по"
 msgid "Sort by Requests"
 msgstr "Сортировать по запросам"
 
-#: src/app/pages/Homepage.tsx:287
+#: src/app/pages/Homepage.tsx:317
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "Библиотека распределяется по категориям контента. Некоторые сцены могут пока не отображаться здесь."
 
@@ -11660,7 +11693,9 @@ msgstr "Библиотека распределяется по категори�
 msgid "Sorting your library into content categories. This list may be incomplete for a moment."
 msgstr "Библиотека распределяется по категориям контента. Этот список может быть ненадолго неполным."
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:250
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:253
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:262
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:304
 #: src/components/PerformerGalleryCards.tsx:103
 msgid "Source"
 msgstr "Источник"
@@ -11748,7 +11783,7 @@ msgstr "SQLite + sqlite-vec"
 msgid "Square · 1:1"
 msgstr "Квадрат · 1:1"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:256
+#: src/app/pages/admin/PerformanceAdmin.tsx:261
 msgid "Stage"
 msgstr "Этап"
 
@@ -11761,11 +11796,15 @@ msgstr "Подготовить проверенный эталон"
 msgid "Stale"
 msgstr "Устарело"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:253
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:254
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:265
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:305
 msgid "Stalled in"
 msgstr "Зависание в"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:262
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:257
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:274
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:308
 msgid "Stalls"
 msgstr "Зависания"
 
@@ -11917,7 +11956,9 @@ msgstr "Состояние: {0}"
 
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:144
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:447
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:265
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:258
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:277
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:309
 #: src/app/pages/admin/JobOperationsAdmin.tsx:234
 msgid "Status"
 msgstr "Статус"
@@ -11962,7 +12003,7 @@ msgstr "Перестать следить за {0}"
 #. placeholder {0}: entity.name
 #. placeholder {0}: tagName(id)
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:309
-#: src/app/pages/CanonicalScenes.tsx:821
+#: src/app/pages/CanonicalScenes.tsx:820
 msgid "Stop hiding {0}"
 msgstr "Перестать скрывать {0}"
 
@@ -12010,8 +12051,8 @@ msgid "Stroke"
 msgstr "Ход"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:517
-#: src/app/pages/CanonicalScenes.tsx:414
-#: src/app/pages/CanonicalScenes.tsx:765
+#: src/app/pages/CanonicalScenes.tsx:413
+#: src/app/pages/CanonicalScenes.tsx:764
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -12028,7 +12069,7 @@ msgstr "Студия"
 msgid "Studio attached: {0}"
 msgstr "Привязана студия: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1673
+#: src/app/pages/CanonicalSceneDetail.tsx:1708
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "Код студии"
@@ -12060,8 +12101,8 @@ msgstr "студии"
 #: src/app/pages/CanonicalSceneDetail.tsx:1116
 #: src/app/pages/Favorites.tsx:77
 #: src/app/pages/Favorites.tsx:567
-#: src/components/MobileMoreSheet.tsx:67
-#: src/components/PillNav.tsx:59
+#: src/components/MobileMoreSheet.tsx:68
+#: src/components/PillNav.tsx:60
 #: src/components/settings/BlockedContentSettings.tsx:100
 #: src/modules/search/components/SearchResultsPanel.tsx:129
 #: src/modules/search/searchKindLabel.ts:11
@@ -12099,11 +12140,11 @@ msgstr "Субтитры"
 msgid "Subtitles attached. Choose them in the player’s captions menu."
 msgstr "Субтитры прикреплены. Выберите их в меню субтитров плеера."
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:53
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:54
 msgid "Subtitles converted"
 msgstr "Субтитры преобразованы"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:55
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:56
 msgid "Subtitles left out"
 msgstr "Субтитры опущены"
 
@@ -12156,8 +12197,8 @@ msgstr "Проверка синтетических медиа"
 msgid "System default"
 msgstr "Как в системе"
 
-#: src/app/pages/CanonicalScenes.tsx:415
-#: src/app/pages/CanonicalScenes.tsx:775
+#: src/app/pages/CanonicalScenes.tsx:414
+#: src/app/pages/CanonicalScenes.tsx:774
 #: src/modules/search/components/TopResultCard.tsx:24
 msgid "Tag"
 msgstr "Тег"
@@ -12274,7 +12315,7 @@ msgid "The authentication service may be temporarily unavailable. Try again when
 msgstr "Служба аутентификации может быть временно недоступна. Повторите попытку, когда она станет доступна."
 
 #: src/app/pages/CanonicalEntities.tsx:680
-#: src/app/pages/CanonicalScenes.tsx:940
+#: src/app/pages/CanonicalScenes.tsx:939
 #: src/app/pages/CanonicalStudioEdit.tsx:120
 #: src/components/CatalogEntityMerge.tsx:129
 msgid "The catalog could not be loaded."
@@ -12324,11 +12365,11 @@ msgstr "Не удалось изменить вырезку."
 msgid "The decision could not be saved."
 msgstr "Не удалось сохранить решение."
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:221
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:222
 msgid "The decision could not be saved. Try again."
 msgstr "Не удалось сохранить решение. Повторите попытку."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:599
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:600
 msgid "The download couldn't be made."
 msgstr "Не удалось подготовить загрузку."
 
@@ -12372,7 +12413,7 @@ msgstr "Не удалось запустить операцию с отпеча�
 msgid "The GPU has been unavailable for 24 hours; heavy VR work is running on the processor slowly"
 msgstr "Графический процессор недоступен 24 часа. Ресурсоёмкие задачи VR медленно выполняются на центральном процессоре."
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:315
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:341
 msgid "The GPU has recovered since"
 msgstr "GPU с тех пор восстановился"
 
@@ -12421,7 +12462,7 @@ msgid "The library could not be deleted."
 msgstr "Не удалось удалить библиотеку."
 
 #: src/app/pages/CanonicalEntities.tsx:458
-#: src/app/pages/CanonicalScenes.tsx:503
+#: src/app/pages/CanonicalScenes.tsx:502
 msgid "The library could not be loaded."
 msgstr "Не удалось загрузить библиотеку."
 
@@ -12437,7 +12478,7 @@ msgstr "Не удалось изменить расположение библи
 msgid "The list could not be loaded."
 msgstr "Не удалось загрузить список."
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:177
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:178
 msgid "The list of files kept off the GPU could not be loaded."
 msgstr "Не удалось загрузить список файлов вне GPU."
 
@@ -12457,7 +12498,7 @@ msgstr "Не удалось создать расположение. Прове�
 msgid "The location scan could not be started."
 msgstr "Не удалось запустить сканирование расположения."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1446
+#: src/app/pages/CanonicalSceneDetail.tsx:1480
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
 msgstr ""
 
@@ -12616,7 +12657,7 @@ msgstr "Указанный исполнитель, студия или тег о
 msgid "The release index is verified. Velvet verifies the package at installation. {0}"
 msgstr ""
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:238
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:243
 msgid "The remembered failures could not be cleared."
 msgstr "Не удалось очистить запомненные сбои."
 
@@ -12624,7 +12665,7 @@ msgstr "Не удалось очистить запомненные сбои."
 msgid "The replacement report could not be loaded."
 msgstr "Не удалось загрузить отчёт о замене."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:606
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:607
 msgid "The report couldn't be deleted."
 msgstr "Не удалось удалить отчёт."
 
@@ -12636,7 +12677,7 @@ msgstr "Не удалось удалить отчёт. Повторите поп
 msgid "The report couldn't be sent. Nothing was lost: you can send it again."
 msgstr "Не удалось отправить отчёт. Ничего не потеряно: его можно отправить ещё раз."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:757
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:766
 msgid "The reports couldn't be deleted."
 msgstr "Не удалось удалить отчёты."
 
@@ -12664,7 +12705,7 @@ msgstr "У сцены нет доступного сопоставленного
 msgid "The scene rescan could not be queued. Check Activity for details."
 msgstr "Не удалось поставить повторное сканирование сцены в очередь. Подробности см. в разделе «Активность»."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:351
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:352
 msgid "The screenshot couldn't be read."
 msgstr "Не удалось прочитать снимок экрана."
 
@@ -12672,7 +12713,7 @@ msgstr "Не удалось прочитать снимок экрана."
 msgid "The screenshot that will be sent"
 msgstr "Снимок экрана, который будет отправлен"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:355
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:356
 msgid "The screenshot the person sent"
 msgstr "Снимок экрана, отправленный пользователем"
 
@@ -12720,7 +12761,7 @@ msgstr "Сервер отклонил это изменение. Проверь�
 msgid "The server took too long to start playback."
 msgstr "Сервер слишком долго запускал воспроизведение."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:546
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:547
 msgid "The server when the report arrived"
 msgstr "Сервер на момент поступления отчёта"
 
@@ -12740,7 +12781,7 @@ msgstr "The service's address as Velvet Server reaches it, including any port an
 msgid "The service's HTTPS address as Velvet Server reaches it, including any path prefix."
 msgstr "The service's HTTPS address as Velvet Server reaches it, including any path prefix."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:225
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:226
 msgid "The settings couldn't be saved."
 msgstr "Не удалось сохранить настройки."
 
@@ -12899,7 +12940,7 @@ msgstr "В этой библиотеке ещё есть {locations} и {scenes}
 msgid "This mark was cut automatically from the studio's logo."
 msgstr "Этот значок автоматически вырезан из логотипа студии."
 
-#: src/app/pages/CanonicalScenes.tsx:731
+#: src/app/pages/CanonicalScenes.tsx:730
 msgid "This month"
 msgstr "Этот месяц"
 
@@ -12924,7 +12965,7 @@ msgstr ""
 msgid "This package isn't from a listed source. Only upload a package you trust. Installation still requires permission review before it can run."
 msgstr "Этот пакет не из указанного источника. Загружайте только пакеты, которым доверяете. Перед запуском установка всё равно потребует проверки разрешений."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:320
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:321
 msgid "This part couldn't be read."
 msgstr "Не удалось прочитать эту часть."
 
@@ -13003,11 +13044,11 @@ msgstr "В этой записи несколько исполнителей Sta
 msgid "This registers the folder only. Nothing is imported until you preview and confirm the migration."
 msgstr "Это только регистрирует папку. Ничего не будет импортировано, пока вы не выполните предпросмотр и не подтвердите миграцию."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:463
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:464
 msgid "This report couldn't be read."
 msgstr "Не удалось прочитать этот отчёт."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:603
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:604
 msgid "This report failed on arrival ({failureCode}); there is nothing to download."
 msgstr "Этот отчёт не удалось принять ({failureCode}); скачивать нечего."
 
@@ -13075,11 +13116,11 @@ msgstr ""
 msgid "This video's colors can't be shown correctly on this device."
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:730
+#: src/app/pages/CanonicalScenes.tsx:729
 msgid "This week"
 msgstr "Эта неделя"
 
-#: src/app/pages/CanonicalScenes.tsx:732
+#: src/app/pages/CanonicalScenes.tsx:731
 msgid "This year"
 msgstr "Этот год"
 
@@ -13142,16 +13183,16 @@ msgstr "ничья (GPU быстрее менее чем на 10 %)"
 msgid "Tile"
 msgstr "Плитка"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:289
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:290
 msgid "Time"
 msgstr "Время"
 
-#: src/app/pages/CanonicalScenes.tsx:722
+#: src/app/pages/CanonicalScenes.tsx:721
 msgid "Time period"
 msgstr "Период"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:125
-#: src/app/pages/admin/PerformanceAdmin.tsx:128
+#: src/app/pages/admin/PerformanceAdmin.tsx:126
+#: src/app/pages/admin/PerformanceAdmin.tsx:129
 msgid "Time window"
 msgstr "Временное окно"
 
@@ -13171,11 +13212,11 @@ msgstr "Временные метки обновлены"
 msgid "Timing includes retries and local processing. Only unique request and result pairs are timed."
 msgstr ""
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:121
+#: src/app/pages/admin/PerformanceAdmin.tsx:122
 msgid "Timings by platform. Only durations are collected."
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:680
+#: src/app/pages/CanonicalScenes.tsx:679
 #: src/app/pages/Images.tsx:193
 #: src/app/pages/Images.tsx:234
 #: src/components/LocalMetadataImport.tsx:38
@@ -13183,7 +13224,7 @@ msgstr ""
 msgid "Title"
 msgstr "Заголовок"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1466
+#: src/app/pages/CanonicalSceneDetail.tsx:1500
 msgid "Title actions"
 msgstr ""
 
@@ -13215,7 +13256,7 @@ msgstr "Настройки API TMDB (откроется в новой вклад
 msgid "to me"
 msgstr "мне"
 
-#: src/app/pages/CanonicalScenes.tsx:729
+#: src/app/pages/CanonicalScenes.tsx:728
 msgid "Today"
 msgstr "Сегодня"
 
@@ -13257,11 +13298,11 @@ msgid "Top speed"
 msgstr "Максимальная скорость"
 
 #. placeholder {0}: windowLabel(window.window)
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:196
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:201
 msgid "Top transcode reasons, {0}"
 msgstr "Основные причины перекодирования, {0}"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:149
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:152
 msgid "Total"
 msgstr "Всего"
 
@@ -13296,7 +13337,7 @@ msgstr "Корзина"
 msgid "Trending"
 msgstr "Тенденции"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:66
+#: src/modules/homepage/components/HomepageFeed.tsx:70
 msgid "Trending Now"
 msgstr "В тренде сейчас"
 
@@ -13312,7 +13353,7 @@ msgstr "Запусков в час понемногу, для каждого т�
 msgid "Try a broader search"
 msgstr "Попробуйте более широкий поиск"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:127
+#: src/modules/homepage/components/HomepageFeed.tsx:131
 msgid "Try a different filter or content type."
 msgstr "Попробуйте другой фильтр или тип контента."
 
@@ -13329,9 +13370,9 @@ msgstr "Попробуйте другой запрос."
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:84
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:117
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:156
-#: src/app/pages/admin/PerformanceAdmin.tsx:148
+#: src/app/pages/admin/PerformanceAdmin.tsx:149
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:141
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:465
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:466
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:48
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:74
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:132
@@ -13341,7 +13382,7 @@ msgstr "Попробуйте другой запрос."
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
 #: src/app/pages/Galleries.tsx:314
 #: src/app/pages/Galleries.tsx:518
-#: src/app/pages/Homepage.tsx:297
+#: src/app/pages/Homepage.tsx:327
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -13363,12 +13404,12 @@ msgstr "Попробуйте другой запрос."
 #: src/components/SceneLinkReviews.tsx:231
 #: src/components/StudioArtworkPicker.tsx:88
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:94
-#: src/modules/homepage/components/HomepageFeed.tsx:138
+#: src/modules/homepage/components/HomepageFeed.tsx:142
 #: src/platform/admin/waitForMetadataJob.ts:77
 msgid "Try again"
 msgstr "Повторить попытку"
 
-#: src/app/pages/CanonicalScenes.tsx:505
+#: src/app/pages/CanonicalScenes.tsx:504
 #: src/components/LoadErrorState.tsx:36
 msgid "Try Again"
 msgstr "Повторить попытку"
@@ -13426,11 +13467,11 @@ msgstr "Отвязать"
 msgid "Under 1 h"
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:743
+#: src/app/pages/CanonicalScenes.tsx:742
 msgid "Under 10 minutes"
 msgstr "Менее 10 минут"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:245
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:198
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "Отменить"
@@ -13474,7 +13515,7 @@ msgstr "Неизвестные кластеры"
 msgid "Unknown error"
 msgstr "Неизвестная ошибка"
 
-#: src/components/CanonicalSceneCard.tsx:611
+#: src/components/CanonicalSceneCard.tsx:604
 msgid "Unknown performers"
 msgstr "Неизвестные исполнители"
 
@@ -13491,8 +13532,8 @@ msgid "Unknown tag"
 msgstr "Неизвестный тег"
 
 #: src/app/pages/CanonicalEntities.tsx:622
-#: src/app/pages/CanonicalScenes.tsx:874
-#: src/components/CanonicalSceneCard.tsx:401
+#: src/app/pages/CanonicalScenes.tsx:873
+#: src/components/CanonicalSceneCard.tsx:411
 msgid "Unmatched"
 msgstr "Не сопоставлено"
 
@@ -13621,7 +13662,7 @@ msgstr "Загрузить ZIP-архив экспорта"
 msgid "Uptime"
 msgstr "Время работы"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1685
+#: src/app/pages/CanonicalSceneDetail.tsx:1720
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "URL-адреса"
@@ -13812,7 +13853,7 @@ msgstr "Velvet не выполняет установленные плагины
 msgid "Velvet includes this official plugin with the server."
 msgstr ""
 
-#: src/components/CanonicalSceneCard.tsx:414
+#: src/components/CanonicalSceneCard.tsx:424
 msgid "Velvet is still matching this scene's details"
 msgstr "Velvet всё ещё сопоставляет сведения об этой сцене"
 
@@ -13852,7 +13893,7 @@ msgstr ""
 msgid "Verifying files in {libraryName}"
 msgstr "Проверка файлов в «{libraryName}»"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1500
+#: src/app/pages/CanonicalSceneDetail.tsx:1534
 #: src/app/pages/Settings.tsx:359
 #: src/app/pages/Stats.tsx:78
 #: src/components/PlayerVersionMenu.tsx:32
@@ -13867,7 +13908,7 @@ msgstr "Версия"
 #. placeholder {0}: latestVersion(plugin) ?? ''
 #. placeholder {0}: snapshot.server.version
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:251
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:368
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:369
 #: src/components/SceneGenerationPanel.tsx:700
 msgid "Version {0}"
 msgstr "Версия {0}"
@@ -13896,8 +13937,8 @@ msgstr ""
 msgid "Vertical position"
 msgstr "Положение по вертикали"
 
-#: src/app/pages/CanonicalScenes.tsx:462
-#: src/app/pages/CanonicalScenes.tsx:703
+#: src/app/pages/CanonicalScenes.tsx:461
+#: src/app/pages/CanonicalScenes.tsx:702
 msgid "Vertical videos"
 msgstr "Вертикальные видео"
 
@@ -13905,7 +13946,7 @@ msgstr "Вертикальные видео"
 msgid "Vibration"
 msgstr "Вибрация"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:23
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:24
 msgid "Video codec not supported"
 msgstr "Видеокодек не поддерживается"
 
@@ -13921,11 +13962,13 @@ msgstr "Видеофайл"
 msgid "Video player"
 msgstr "Видеоплеер"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:25
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:26
 msgid "Video profile or level not supported"
 msgstr "Профиль или уровень видео не поддерживается"
 
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:177
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:101
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:154
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:181
 msgid "Video transcode"
 msgstr "Перекодирование видео"
 
@@ -13948,7 +13991,7 @@ msgstr "Vidstack"
 msgid "Vidstack includes the full playback experience. Native is the lightweight fallback."
 msgstr "Vidstack включает в себя все возможности воспроизведения. Native — это легкий запасной вариант."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:528
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:529
 #: src/components/problemReports/ProblemReportDialog.tsx:373
 #: src/components/SceneLinkReviews.tsx:202
 #: src/components/sfw/SFWMailSettings.tsx:170
@@ -13961,23 +14004,21 @@ msgstr "Вид"
 msgid "View {0}, ID {id}"
 msgstr "Открыть {0}, ID {id}"
 
-#: src/app/pages/CanonicalScenes.tsx:1038
+#: src/app/pages/CanonicalScenes.tsx:1037
 #: src/components/EntityMetadataRefresh.tsx:1136
 msgid "View Activity"
 msgstr "Открыть «Активность»"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:68
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:61
+#: src/modules/homepage/components/FilmRails.tsx:68
+#: src/modules/homepage/components/FilmRails.tsx:70
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:55
 msgid "View All"
 msgstr "Посмотреть все"
 
 #: src/components/BackgroundTaskMonitor.tsx:471
 msgid "View all activity"
 msgstr "Вся активность"
-
-#: src/modules/homepage/components/FilmRails.tsx:66
-msgid "View all films"
-msgstr ""
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:356
 msgid "View details"
@@ -13991,7 +14032,7 @@ msgstr "Посмотреть сбои"
 msgid "View file information"
 msgstr ""
 
-#: src/components/TitleActions.tsx:31
+#: src/components/TitleActions.tsx:33
 msgid "View film"
 msgstr ""
 
@@ -14024,7 +14065,7 @@ msgid "View on JavDB"
 msgstr "Открыть на JavDB"
 
 #: src/components/EntityMenu.tsx:42
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:68
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:62
 msgid "View Performer"
 msgstr "Посмотреть исполнителя"
 
@@ -14040,7 +14081,7 @@ msgstr "Посмотреть сканирование"
 msgid "View scan issues"
 msgstr "Посмотреть проблемы сканирования"
 
-#: src/components/TitleActions.tsx:31
+#: src/components/TitleActions.tsx:33
 msgid "View scene"
 msgstr ""
 
@@ -14058,15 +14099,15 @@ msgid "Viewing: {0}"
 msgstr "Просмотр: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:392
-#: src/components/CanonicalSceneCard.tsx:395
+#: src/components/CanonicalSceneCard.tsx:402
+#: src/components/CanonicalSceneCard.tsx:405
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:392
+#: src/components/CanonicalSceneCard.tsx:402
 msgid "VR {viewAngle}°"
 msgstr "VR с углом {viewAngle}°"
 
@@ -14108,7 +14149,7 @@ msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "Режим VR недоступен на этом устройстве. Воспроизводится плоское изображение для левого глаза."
 
 #. placeholder {0}: windowLabel(window.window)
-#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:186
+#: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:191
 msgid "VR, {0}"
 msgstr "VR, {0}"
 
@@ -14167,7 +14208,7 @@ msgstr "Ожидает синхронизации."
 msgid "Wanted"
 msgstr "Желаемый"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:156
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:113
 msgid "Watch again"
 msgstr "Посмотреть снова"
 
@@ -14201,7 +14242,7 @@ msgstr "Не удалось загрузить доступные библиот
 msgid "We couldn't open this page"
 msgstr "Нам не удалось открыть эту страницу"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:64
+#: src/app/pages/admin/PerformanceAdmin.tsx:65
 msgid "Web"
 msgstr "Веб"
 
@@ -14214,7 +14255,7 @@ msgstr "Манифест WebVTT"
 msgid "Weekend picks"
 msgstr "Выбор выходного дня"
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:503
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:504
 msgid "What happened"
 msgstr "Что произошло"
 
@@ -14240,7 +14281,7 @@ msgstr "Что это обновление добавляет к {0}"
 msgid "What viewers see with every content type shown, as last saved."
 msgstr "Что видят зрители, когда показаны все типы контента, по последнему сохранению."
 
-#: src/app/pages/admin/ProblemReportsAdmin.tsx:43
+#: src/app/pages/admin/ProblemReportsAdmin.tsx:44
 #: src/components/problemReports/ProblemReportDialog.tsx:58
 msgid "What was playing"
 msgstr "Что воспроизводилось"
@@ -14253,7 +14294,7 @@ msgstr "Что будет отправлено"
 msgid "What’s this list for?"
 msgstr "Для чего нужен этот список?"
 
-#: src/app/pages/admin/GpuQuarantineAdmin.tsx:155
+#: src/app/pages/admin/GpuQuarantineAdmin.tsx:156
 msgid "When the GPU itself was failing, the files that stalled on it are marked so. They stay here until you decide, and show when their GPU has recovered."
 msgstr "Если неисправен был сам GPU, файлы, на которых он зависал, помечаются соответственно. Они остаются здесь, пока вы не примете решение, и показывают, когда их GPU восстановился."
 
@@ -14277,7 +14318,7 @@ msgstr ""
 msgid "Why this scene?"
 msgstr "Почему эта сцена?"
 
-#: src/app/pages/CanonicalScenes.tsx:530
+#: src/app/pages/CanonicalScenes.tsx:529
 msgid "Wide"
 msgstr ""
 
@@ -14303,15 +14344,15 @@ msgstr "Показатели ресурсов воркера"
 msgid "Works once, until {0}. You won’t see it again."
 msgstr "Действует один раз, до {0}. Больше вы его не увидите."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:63
+#: src/modules/homepage/components/HomepageFeed.tsx:67
 msgid "Worth a Look"
 msgstr "Стоит посмотреть"
 
-#: src/app/pages/sceneDetailSections.tsx:299
+#: src/app/pages/sceneDetailSections.tsx:300
 msgid "Written by"
 msgstr "Written by"
 
-#: src/app/pages/admin/PerformanceAdmin.tsx:57
+#: src/app/pages/admin/PerformanceAdmin.tsx:58
 msgid "XR browse to play"
 msgstr "XR: от обзора до воспроизведения"
 
@@ -14335,11 +14376,11 @@ msgstr "Вы еще не создали ни одного списка"
 msgid "You haven't sent any reports."
 msgstr "Вы не отправляли отчётов."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:61
+#: src/modules/homepage/components/HomepageFeed.tsx:65
 msgid "You Might Enjoy"
 msgstr "Вам может понравиться"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:62
+#: src/modules/homepage/components/HomepageFeed.tsx:66
 msgid "You Might Like"
 msgstr "Вам может понравиться"
 
@@ -14371,7 +14412,7 @@ msgstr "Токен вашего устройства"
 msgid "Your device token:"
 msgstr "Токен вашего устройства:"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:136
+#: src/modules/homepage/components/HomepageFeed.tsx:140
 msgid "Your libraries could not be loaded."
 msgstr "Не удалось загрузить ваши библиотеки."
 
@@ -14397,7 +14438,7 @@ msgid "YYYY, YYYY-MM or YYYY-MM-DD"
 msgstr "ГГГГ, ГГГГ-ММ или ГГГГ-ММ-ДД"
 
 #: src/app/pages/CanonicalEntities.tsx:547
-#: src/app/pages/CanonicalScenes.tsx:691
+#: src/app/pages/CanonicalScenes.tsx:690
 msgid "Z → A"
 msgstr "Я → А"
 

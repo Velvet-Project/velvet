@@ -17,11 +17,13 @@ export default function TitleActions({
   saved,
   toggle,
   dismiss,
+  removeResume,
 }: {
   scene: CanonicalSceneListItem;
   close: () => void;
   saved: boolean;
   toggle?: (event: React.MouseEvent<HTMLButtonElement>) => Promise<void>;
+  removeResume?: () => void;
   dismiss?: () => void;
 }) {
   const navigate = useNavigate();
@@ -40,6 +42,9 @@ export default function TitleActions({
           close={close}
           run={toggle}
         />
+      )}
+      {removeResume && (
+        <CardAction label={t`Remove from Continue Watching`} close={close} run={removeResume} />
       )}
       {dismiss && (
         <CardAction

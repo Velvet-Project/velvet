@@ -4,13 +4,22 @@ import { useRecommendationFeedback } from '../../modules/recommendations/useReco
 import RecommendationFeedbackStatus from '../../modules/recommendations/RecommendationFeedbackStatus';
 import { applyRecommendationFeedback } from '../../modules/user-data/recommendationFeedback';
 import { appendStableFeed, HOMEPAGE_DISCOVERY_SEED } from '../../modules/recommendations/feed';
-import type { FeedItem } from '../../utils/recommendations';
-import { useIsMobile } from '../../hooks/useMediaQuery';
+import {
+  assignFeedReason,
+  calculateUserAffinityScores,
+  type FeedItem,
+  type FeedReason,
+} from '../../utils/recommendations';
+import { useSharedMediaQuery } from '../../hooks/useSharedMediaQuery';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSessionHistory } from '../../hooks/useSessionHistory';
 import { useSettings } from '../context/SettingsProvider';
 import { useFavorites } from '../../hooks/useFavorites';
-import { filmRail, selectFilmRails } from '../../modules/homepage/components/FilmRails';
+import {
+  distributeFilmPicks,
+  filmRail,
+  selectFilmRails,
+} from '../../modules/homepage/components/FilmRails';
 import HomepageFeed from '../../modules/homepage/components/HomepageFeed';
 import HomepageContinueWatchingSkeleton from '../../modules/homepage/components/HomepageContinueWatchingSkeleton';
 import { SESSION_MODES } from '../../modules/user-data/sessionMode';
@@ -41,7 +50,8 @@ const HomepageContinueWatchingSection = React.lazy(
 );
 
 const Homepage: React.FC = () => {
-  const mobileFilms = useIsMobile();
+  const mobileFilms = useSharedMediaQuery('(max-width: 1023px)');
+  const phone = useSharedMediaQuery('(max-width: 767px)');
   const { history, historyStoredOnCore } = useSessionHistory();
   const feedback = useRecommendationFeedback();
   const { wide } = useFilmLayout();
@@ -53,6 +63,15 @@ const Homepage: React.FC = () => {
     thumbnailSize,
     excludedEntities,
   } = useSettings();
+  const density = phone ? 0 : mobileFilms ? 1 : 2;
+  const columns = !wide
+    ? [3, 3, 4]
+    : thumbnailSize === 'large'
+      ? [1, 2, 3]
+      : thumbnailSize === 'small'
+        ? [2, 4, 6]
+        : [2, 3, 4];
+  const columnCount = columns[density];
   const { favoritePerformers } = useFavorites();
 
   const feedState = useHomepageFeed({
@@ -184,10 +203,20 @@ const Homepage: React.FC = () => {
   );
 
   // Section headings are assigned on this final order (after the rail's scenes leave the feed).
-  const filteredFeed = useMemo(
-    () => homepageVisibleFeed(fullFeed, filmRows.railIds, thumbnailSize),
-    [fullFeed, filmRows.railIds, thumbnailSize]
-  );
+  const { feed: filteredFeed, picks } = useMemo(() => {
+    const feed = homepageVisibleFeed(fullFeed, filmRows.railIds, thumbnailSize);
+    const history = recommendationState.filteredHistory;
+    if (!filmRows.recommended.length) return { feed, picks: [] };
+    const affinity = calculateUserAffinityScores(history, Date.now());
+    const signals = readRecommendationSignals();
+    const picks = filmRows.recommended.map((scene) => {
+      const reason = assignFeedReason(scene, history, affinity, signals);
+      const feedReason: FeedReason =
+        reason.type === 'new_release' ? { type: 'recommendation', because: '' } : reason;
+      return { ...scene, feedReason };
+    });
+    return distributeFilmPicks(feed, picks, columnCount);
+  }, [fullFeed, filmRows, thumbnailSize, recommendationState.filteredHistory, columnCount]);
 
   const visibleFeed = useMemo(
     () => filteredFeed.slice(0, feedPage * FEED_PAGE_SIZE),
@@ -264,11 +293,12 @@ const Homepage: React.FC = () => {
         )}
         {filmRail(
           t`Films for you`,
-          filmRows.recommended,
+          picks,
           feedState.libraryId,
           thumbnailSize,
           feedback.canChoose ? (command) => feedback.update(command) : undefined,
-          wide
+          wide,
+          feedback.items
         )}
         <React.Suspense fallback={null}>
           <HomepageRecommendationRail

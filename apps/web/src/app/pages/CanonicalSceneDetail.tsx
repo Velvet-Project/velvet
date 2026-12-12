@@ -1126,6 +1126,17 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const detailRelationshipKinds = (['tag', 'performer', 'group'] as const).filter((kind) =>
     visibleRelationshipKinds.includes(kind)
   );
+  // Presentation follows the playing version, independently of which feed opened it.
+  const portraitRatio =
+    contentType === 'scene' &&
+    playedPresentation &&
+    isFlatPlaybackPresentation(playedPresentation) &&
+    playedPresentation.stereoLayout === 'mono' &&
+    catalogRendition &&
+    catalogRendition.width > 0 &&
+    catalogRendition.height > catalogRendition.width
+      ? catalogRendition.width / catalogRendition.height
+      : undefined;
   const sceneSpecs = deriveSceneSpecs({
     selected:
       playedPresentation && playedRendition
@@ -1289,7 +1300,11 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
       data-presentation-input={presentationPolicy.accessibility.inputMode}
       data-presentation-reduced-motion={presentationPolicy.accessibility.reducedMotion}
       style={{ fontSize: presentationPolicy.accessibility.fontSize }}
-      aria-label={presentationPolicy.accessibility.ariaLabel}
+      aria-label={
+        isFilm && surfaceMode !== 'sfw'
+          ? t`Film details`
+          : presentationPolicy.accessibility.ariaLabel
+      }
     >
       {showWideImage && scenePoster === backdrop && (
         <div
@@ -1310,131 +1325,150 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
         </div>
       )}
       {backRow(scene.library.id)}
-      <section
-        ref={setPlayerFrame}
-        tabIndex={-1}
-        aria-label={t`Playback`}
-        data-testid="scene-detail-player-frame"
-        className="relative mx-auto w-full focus:outline-none max-w-[calc((100dvh-10.25rem)*16/9)] overflow-hidden rounded-xl bg-black shadow-2xl shadow-black/40"
+      <div
+        className={portraitRatio ? 'md:grid md:items-start md:gap-6' : undefined}
+        style={
+          portraitRatio
+            ? { gridTemplateColumns: `min(42%, ${portraitRatio * 72}dvh) minmax(0,1fr)` }
+            : undefined
+        }
       >
-        {selectedPlayback && playerAvailable ? (
-          !scenePlayback.ready ? (
-            <div className="aspect-video rounded-lg bg-noir-900" aria-busy="true">
-              {scenePoster && (
-                <img
-                  src={scenePoster}
-                  alt=""
-                  fetchPriority="high"
-                  onError={onPosterImageError}
-                  className="h-full w-full object-contain"
-                />
-              )}
-            </div>
-          ) : (
-            <ScenePlayerDock
-              docked={scrollDock.docked}
-              sceneId={scene.id}
-              title={scene.title}
-              dockCorner={miniPlayerSession?.dockCorner ?? 'bottom-right'}
-              dockSize={miniPlayerSession?.dockSize}
-              slot={playerSlot}
-              onReturn={() => {
-                playerSlot?.scrollIntoView?.({
-                  block: 'center',
-                  behavior: reducedMotion ? 'auto' : 'smooth',
-                });
-                // The dock's buttons go away with it: keep focus on the player, not the page.
-                playerSlot?.focus({ preventScroll: true });
-              }}
-              onClose={() => {
-                scrollDock.close(playerVideoRef.current);
-                playerSlot?.focus({ preventScroll: true });
-              }}
-            >
-              <CanonicalPlaybackPlayer
-                // Another version swaps sources on the same player at the playhead.
-                key={`${scene.id}:${resumeAccountEpoch}`}
+        <section
+          ref={setPlayerFrame}
+          tabIndex={-1}
+          aria-label={t`Playback`}
+          data-testid="scene-detail-player-frame"
+          style={
+            portraitRatio
+              ? ({
+                  maxWidth: `${portraitRatio * 72}dvh`,
+                  '--portrait': portraitRatio,
+                } as React.CSSProperties)
+              : undefined
+          }
+          className={`${portraitRatio ? 'portrait-player ' : ''}relative mx-auto w-full focus:outline-none max-w-[calc((100dvh-10.25rem)*16/9)] overflow-hidden rounded-xl bg-black shadow-2xl shadow-black/40`}
+        >
+          {selectedPlayback && playerAvailable ? (
+            !scenePlayback.ready ? (
+              <div className="aspect-video rounded-lg bg-noir-900" aria-busy="true">
+                {scenePoster && (
+                  <img
+                    src={scenePoster}
+                    alt=""
+                    fetchPriority="high"
+                    onError={onPosterImageError}
+                    className="h-full w-full object-contain"
+                  />
+                )}
+              </div>
+            ) : (
+              <ScenePlayerDock
+                docked={scrollDock.docked}
                 sceneId={scene.id}
-                libraryId={scene.library.id}
-                keepSavedResume={keepSavedResume}
-                coreResumeProtection={miniPlayerHandoff.coreResumeProtection}
-                resumeAccountEpoch={resumeAccountEpoch}
-                editionId={selectedPlayback.edition.id}
-                presentationId={selectedPlayback.presentation.id}
-                renditionId={selectedPlayback.rendition.id}
-                versionPinned={versionPinned}
-                probeSource={selectedPlayback}
-                useVRViewer={sceneUsesEquirectangularViewer(playbackOptions, selectedPlayback)}
-                title={`${scene.title} — ${playedRendition?.label ?? selectedPlayback.rendition.label}`}
-                poster={scenePoster}
-                posterContent={
-                  presentationPolicy.content.imageTreatment === 'placeholder' ||
-                  !clientPolicy.imagesAllowed ||
-                  !posterUrl ? (
-                    <div
-                      role="img"
-                      aria-label={
-                        presentationPolicy.content.imageTreatment === 'placeholder' ||
-                        !clientPolicy.imagesAllowed
-                          ? t`${scene.title} artwork hidden`
-                          : t`${scene.title} artwork unavailable`
-                      }
-                      className="flex h-full w-full items-center justify-center bg-noir-850 text-sm text-pearl-500"
-                    >
-                      {t`Artwork hidden`}
-                    </div>
-                  ) : (
-                    <PolicyImage
-                      src={posterUrl}
-                      alt={
-                        posterCover.kind === 'cover'
-                          ? t`${scene.title} cover`
-                          : t`${scene.title} still`
-                      }
-                      fetchPriority="high"
-                      onError={onPosterImageError}
-                      className="h-full w-full object-cover opacity-70 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.01]"
-                      allowed={clientPolicy.imagesAllowed}
-                    />
-                  )
-                }
-                castingAllowed={clientPolicy.castingAllowed}
-                interactiveDevicesAllowed={clientPolicy.interactiveDevicesAllowed}
-                vttPath={seekThumbnailUrl}
-                onPlanChange={handlePlanChange}
-                prominent
-                versionOptions={versionChoices.length > 1 ? versionOptions : undefined}
-                activeVersionIndex={activeVersionIndex}
-                onSelectVersion={selectVersion}
-                chapters={scenePlayback.chapters}
-                initialPosition={routeLoop ? routeLoop.startSeconds : scenePlayback.startSeconds}
-                loopRequest={loopRequest}
-                onSaveLoop={clipsAvailable ? onSaveLoop : undefined}
-                autoPlay={miniPlayerHandoff.autoPlay}
-                onReady={onPlayerReady}
-                onPlaybackStateChange={onPlayerPlaybackStateChange}
-                onCurrentTimeChange={onPlayerCurrentTimeChange}
-                onVRViewChange={setPlayerShows3D}
-              />
-            </ScenePlayerDock>
-          )
-        ) : (
-          <div className="flex aspect-video items-center justify-center rounded-lg bg-noir-900 px-6 text-center">
-            <div>
-              <ExclamationTriangleIcon className="mx-auto h-7 w-7 text-pearl-600" />
-              <p className="mt-3 text-sm font-medium text-pearl-200">{t`Playback unavailable`}</p>
-              <p className="mt-1 text-sm text-pearl-500">
-                {isFilm
-                  ? t`No available rendition is currently connected to this film.`
-                  : t`No available rendition is currently connected to this scene.`}
-              </p>
+                title={scene.title}
+                dockCorner={miniPlayerSession?.dockCorner ?? 'bottom-right'}
+                dockSize={miniPlayerSession?.dockSize}
+                slot={playerSlot}
+                onReturn={() => {
+                  playerSlot?.scrollIntoView?.({
+                    block: 'center',
+                    behavior: reducedMotion ? 'auto' : 'smooth',
+                  });
+                  // The dock's buttons go away with it: keep focus on the player, not the page.
+                  playerSlot?.focus({ preventScroll: true });
+                }}
+                onClose={() => {
+                  scrollDock.close(playerVideoRef.current);
+                  playerSlot?.focus({ preventScroll: true });
+                }}
+              >
+                <CanonicalPlaybackPlayer
+                  // Another version swaps sources on the same player at the playhead.
+                  key={`${scene.id}:${resumeAccountEpoch}`}
+                  sceneId={scene.id}
+                  libraryId={scene.library.id}
+                  keepSavedResume={keepSavedResume}
+                  coreResumeProtection={miniPlayerHandoff.coreResumeProtection}
+                  resumeAccountEpoch={resumeAccountEpoch}
+                  editionId={selectedPlayback.edition.id}
+                  presentationId={selectedPlayback.presentation.id}
+                  renditionId={selectedPlayback.rendition.id}
+                  versionPinned={versionPinned}
+                  probeSource={selectedPlayback}
+                  useVRViewer={sceneUsesEquirectangularViewer(playbackOptions, selectedPlayback)}
+                  title={`${scene.title} — ${playedRendition?.label ?? selectedPlayback.rendition.label}`}
+                  poster={scenePoster}
+                  posterContent={
+                    presentationPolicy.content.imageTreatment === 'placeholder' ||
+                    !clientPolicy.imagesAllowed ||
+                    !posterUrl ? (
+                      <div
+                        role="img"
+                        aria-label={
+                          presentationPolicy.content.imageTreatment === 'placeholder' ||
+                          !clientPolicy.imagesAllowed
+                            ? t`${scene.title} artwork hidden`
+                            : t`${scene.title} artwork unavailable`
+                        }
+                        className="flex h-full w-full items-center justify-center bg-noir-850 text-sm text-pearl-500"
+                      >
+                        {t`Artwork hidden`}
+                      </div>
+                    ) : (
+                      <PolicyImage
+                        src={posterUrl}
+                        alt={
+                          posterCover.kind === 'cover'
+                            ? t`${scene.title} cover`
+                            : t`${scene.title} still`
+                        }
+                        fetchPriority="high"
+                        onError={onPosterImageError}
+                        className={
+                          portraitRatio
+                            ? 'h-full w-full object-contain'
+                            : 'h-full w-full object-cover opacity-70 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.01]'
+                        }
+                        allowed={clientPolicy.imagesAllowed}
+                      />
+                    )
+                  }
+                  castingAllowed={clientPolicy.castingAllowed}
+                  interactiveDevicesAllowed={clientPolicy.interactiveDevicesAllowed}
+                  vttPath={seekThumbnailUrl}
+                  onPlanChange={handlePlanChange}
+                  prominent
+                  versionOptions={versionChoices.length > 1 ? versionOptions : undefined}
+                  activeVersionIndex={activeVersionIndex}
+                  onSelectVersion={selectVersion}
+                  chapters={scenePlayback.chapters}
+                  initialPosition={routeLoop ? routeLoop.startSeconds : scenePlayback.startSeconds}
+                  loopRequest={loopRequest}
+                  onSaveLoop={clipsAvailable ? onSaveLoop : undefined}
+                  autoPlay={miniPlayerHandoff.autoPlay}
+                  onReady={onPlayerReady}
+                  onPlaybackStateChange={onPlayerPlaybackStateChange}
+                  onCurrentTimeChange={onPlayerCurrentTimeChange}
+                  onVRViewChange={setPlayerShows3D}
+                />
+              </ScenePlayerDock>
+            )
+          ) : (
+            <div className="flex aspect-video items-center justify-center rounded-lg bg-noir-900 px-6 text-center">
+              <div>
+                <ExclamationTriangleIcon className="mx-auto h-7 w-7 text-pearl-600" />
+                <p className="mt-3 text-sm font-medium text-pearl-200">{t`Playback unavailable`}</p>
+                <p className="mt-1 text-sm text-pearl-500">
+                  {isFilm
+                    ? t`No available rendition is currently connected to this film.`
+                    : t`No available rendition is currently connected to this scene.`}
+                </p>
+              </div>
             </div>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
 
-      <div className="mt-6 space-y-4 sm:space-y-6">
-        <header>
+        <header className={portraitRatio ? 'mt-6 min-w-0 md:mt-0' : 'mt-6'}>
           {scene.contentType === 'film' && (
             <Link
               to="/films"
@@ -1601,10 +1635,11 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
             hasSceneFacts ||
             hasSceneSummary) && (
             <div
-              className={`mt-5 grid gap-6 ${hasSceneFacts && (scene.description || relationshipContentAvailable || hasSceneCredits || hasSceneSummary) ? 'md:grid-cols-[minmax(0,1fr)_15rem] md:items-start' : ''}`}
+              className={`mt-5 grid gap-6 ${!portraitRatio && hasSceneFacts && (scene.description || relationshipContentAvailable || hasSceneCredits || hasSceneSummary) ? 'md:grid-cols-[minmax(0,1fr)_15rem] md:items-start' : ''}`}
             >
               <div className="min-w-0 space-y-6">
                 <SceneSpecGrid
+                  isFilm={isFilm}
                   specs={sceneSpecs}
                   onChooseVersion={versionChoices.length > 1 ? chooseVersionStable : undefined}
                 />
@@ -1695,7 +1730,8 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
             </div>
           )}
         </header>
-
+      </div>
+      <div className="mt-6 space-y-4 sm:space-y-6">
         {!editing && playerAvailable && clipsAvailable && (
           <React.Suspense fallback={null}>
             <SceneClips sceneId={scene.id} onPlay={playClip} />

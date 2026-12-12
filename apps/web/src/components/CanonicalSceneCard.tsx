@@ -6,6 +6,7 @@ import type {
   RecommendationFeedback,
   RecommendationFeedbackCommand,
 } from '../modules/user-data/recommendationFeedback';
+import useCardCast from './useCardCast';
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
@@ -51,7 +52,7 @@ interface CanonicalSceneCardProps {
   imagesAllowed: boolean;
   showUnorganizedStatus?: boolean;
   onOpen?: (sceneId: string) => void;
-  actions?: React.ReactNode;
+  removeResume?: () => void;
   imagePriority?: 'high' | 'low' | 'auto';
   feedReason?: FeedReason;
   onRecommendationFeedback?: (command: RecommendationFeedbackCommand) => void;
@@ -96,7 +97,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   imagesAllowed,
   showUnorganizedStatus = false,
   onOpen,
-  actions,
+  removeResume,
   imagePriority = 'low',
   feedReason,
   onRecommendationFeedback,
@@ -226,6 +227,11 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   const { display: coverDisplay, onError: onCoverError } = useSceneCoverDisplay(scene, {
     fallbackOnCoverError: true,
   });
+  const portrait =
+    (!scene.contentType || scene.contentType === 'scene') &&
+    !scene.isVr &&
+    scene.width > 0 &&
+    scene.height > scene.width;
   const image =
     coverDisplay.kind !== 'placeholder' ? (
       <PolicyImage
@@ -239,7 +245,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         decoding="async"
         onError={onCoverError}
         className={
-          scene.contentType === 'film'
+          portrait || (scene.contentType === 'film' && coverDisplay.kind !== 'backup')
             ? 'h-full w-full object-contain'
             : 'h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] motion-reduced:transition-none'
         }
@@ -293,6 +299,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   const filmBadge = scene.contentType === 'film' && (
     <span className="shrink-0 rounded bg-noir-700 px-1.5 text-[11px] font-medium text-pearl-200">{t`Film`}</span>
   );
+  const cast = useCardCast(scene.performers, compactPoster);
   const wideFilm = scene.contentType === 'film' && (landscape || wide);
   return (
     <article
@@ -365,7 +372,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             )}
             <div
               data-testid="scene-preview-holder"
-              className={`pointer-events-none absolute inset-0 h-full w-full overflow-hidden${wideFilm ? ' film-preview' : ''}`}
+              className={`pointer-events-none absolute inset-0 h-full w-full overflow-hidden${wideFilm || portrait ? ' film-preview' : ''}`}
               aria-hidden="true"
             >
               {preview}
@@ -459,6 +466,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
               title: scene.title,
               children: (close) => (
                 <TitleActions
+                  removeResume={removeResume}
                   scene={scene}
                   close={close}
                   saved={saved}
@@ -493,7 +501,6 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       </div>
       {compactPoster ? (
         <div className="relative min-h-24 px-2.5 py-2">
-          {actions && <div className="absolute end-2 top-2 z-30">{actions}</div>}
           {reasonChip}
           <Link
             to={titleRoute(scene.contentType)}
@@ -505,13 +512,13 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             <h3
               dir="auto"
               title={scene.title}
-              className={`line-clamp-2 break-words font-medium group-hover:text-crimson-300 text-sm leading-5 text-pearl-100 ${actions ? 'pe-12' : reason ? 'pe-7' : ''}`}
+              className={`line-clamp-2 break-words font-medium group-hover:text-crimson-300 text-sm leading-5 text-pearl-100 ${reason ? 'pe-7' : ''}`}
             >
               {scene.title}
             </h3>
           </Link>
           <div
-            className={`flex h-5 items-baseline gap-1 overflow-hidden text-xs leading-5 text-pearl-400 ${actions ? 'pe-12' : ''}`}
+            className={`flex h-5 items-baseline gap-1 overflow-hidden text-xs leading-5 text-pearl-400`}
           >
             {landscape && filmBadge}
             {releaseDate && releaseMonth && (
@@ -535,29 +542,13 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
               </>
             )}
           </div>
-          {scene.performers.length > 0 && (
-            <div className="flex h-5 items-baseline gap-2 overflow-x-auto text-xs leading-5 text-pearl-400 scrollbar-hide">
-              {scene.performers.map((performer) => (
-                <Link
-                  key={performer.id}
-                  to="/performer/$id"
-                  params={{ id: performer.id }}
-                  search={{}}
-                  dir="auto"
-                  className="shrink-0 hover:text-crimson-300 hover:underline focus-visible:underline"
-                >
-                  {performer.name}
-                </Link>
-              ))}
-            </div>
-          )}
+          {cast}
         </div>
       ) : (
         <div className="relative p-3">
-          {actions && <div className="absolute end-2 top-2 z-30">{actions}</div>}
           {reasonChip}
           <div
-            className={`flex h-4 items-baseline gap-1 text-xs text-pearl-500 ${actions ? 'pe-12' : reason ? 'pe-8' : ''}`}
+            className={`flex h-4 items-baseline gap-1 text-xs text-pearl-500 ${reason ? 'pe-8' : ''}`}
           >
             {filmBadge}
             {studio && (
@@ -583,7 +574,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             params={{ id: scene.id }}
             onClick={handleOpen}
             {...warmIntent}
-            className={`mt-1 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500 ${actions ? 'pe-12' : reason ? 'pe-8' : ''}`}
+            className={`mt-1 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500 ${reason ? 'pe-8' : ''}`}
           >
             <h2
               dir="auto"

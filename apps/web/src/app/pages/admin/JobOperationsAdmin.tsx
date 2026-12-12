@@ -455,7 +455,7 @@ const JobOperationsAdmin: React.FC = () => {
                 Object.keys(selected.result as Record<string, unknown>).length > 0 && (
                   <div className="mt-5">
                     <h4 className="text-xs font-medium text-pearl-500">{t`Terminal result`}</h4>
-                    <pre className="mt-2 overflow-x-auto rounded-md bg-noir-850 p-3 text-xs text-pearl-300">
+                    <pre className="mt-2 whitespace-pre-wrap break-all rounded-md bg-noir-850 p-3 text-xs text-pearl-300">
                       {JSON.stringify(selected.result, null, 2)}
                     </pre>
                   </div>

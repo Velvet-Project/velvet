@@ -29,7 +29,7 @@ const card = (index: number, extra: Record<string, unknown> = {}) => ({
   studio: { id: 'studio-1', name: 'Aida Winters' },
   performers: [{ id: 'performer-1', name: 'Ella C' }],
   files: [{ duration: 1800 }],
-  feedReason: { type: 'new_release' },
+  feedReason: { type: 'studio_new', studioName: 'Aida Winters' },
   ...extra,
 });
 
@@ -57,7 +57,13 @@ describe('Home rows', () => {
                     [
                       card(1, { sectionBreak: true, sectionLabel: 'Fresh from Aida Winters' }),
                       card(2),
-                      card(3, { sectionBreak: true, sectionLabel: 'Picked for You' }),
+                      card(3, { sectionBreak: true, sectionLabel: 'Fresh from Aida Winters' }),
+                      card(4, { feedReason: { type: 'discovery' } }),
+                      card(5, {
+                        sectionBreak: true,
+                        sectionLabel: 'You Might Like',
+                        feedReason: { type: 'discovery' },
+                      }),
                     ] as never[]
                   }
                   hasMoreFeed={false}
@@ -75,7 +81,7 @@ describe('Home rows', () => {
       'Recommended Performers',
       'Because you watch Ella C',
       'Fresh from Aida Winters',
-      'Picked for You',
+      'You Might Like',
     ];
     const bandTitles = Array.from(document.querySelectorAll('.homepage-section-heading > h2'));
     expect(bandTitles.map((heading) => heading.textContent)).toEqual(titles);

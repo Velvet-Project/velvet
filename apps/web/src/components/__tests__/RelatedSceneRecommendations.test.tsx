@@ -42,7 +42,7 @@ vi.mock('../CanonicalSceneCard', () => ({
     compactPoster: boolean;
     showProgress: boolean;
   }) => (
-    <article data-poster={compactPoster} data-progress={showProgress}>
+    <article data-compact={compactPoster} data-progress={showProgress}>
       {scene.id}
     </article>
   ),
@@ -101,7 +101,7 @@ it('keeps film posters separate from evidence-backed scene recommendations after
     'article'
   );
   expect(scenes.map((el) => el.textContent)).toEqual(['cast', 'studio', 'tag']);
-  expect(scenes[0]).toHaveAttribute('data-poster', 'false');
+  expect(scenes[0]).toHaveAttribute('data-compact', 'true');
   expect(scenes[0]).toHaveAttribute('data-progress', 'true');
   const films = within(screen.getByRole('region', { name: 'Related films' })).getAllByRole(
     'article'
@@ -109,7 +109,7 @@ it('keeps film posters separate from evidence-backed scene recommendations after
   expect(films.map((el) => el.textContent)).toEqual(
     Array.from({ length: 12 }, (_, i) => 'film-' + i)
   );
-  expect(films[0]).toHaveAttribute('data-poster', 'true');
+  expect(films[0]).toHaveAttribute('data-compact', 'true');
   expect(films[0]).toHaveAttribute('data-progress', 'false');
   expect(listRelatedScenes).toHaveBeenCalledWith(
     'library',

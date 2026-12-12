@@ -31,7 +31,8 @@ const MobileTabBar: React.FC = () => {
     return location.pathname.startsWith(path);
   };
 
-  const { available: showSaved } = useCollectionsAvailability();
+  const collections = useCollectionsAvailability();
+  const showSaved = collections.available || collections.isLoading || !!collections.retry;
 
   // "More" is active when on a route not represented by the primary tabs
   const primaryPaths = [

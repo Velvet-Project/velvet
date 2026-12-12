@@ -59,6 +59,27 @@ const renderAdmin = () =>
 describe('PerformanceAdmin', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('keeps the journey and platform visible with a disclosure for phone metrics', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    vi.stubGlobal('fetch', async (input: Request) =>
+      input.url.includes('journey-timings')
+        ? Response.json(summary('24h'))
+        : new Response(null, { status: 404 })
+    );
+    renderAdmin();
+    const table = await screen.findByRole('table', { name: 'Journey timings' });
+    const row = within(table).getByRole('row', { name: /App ready/ });
+    expect(within(row).getAllByRole('cell')).toHaveLength(3);
+    expect(within(row).getByText('Web')).toBeVisible();
+    fireEvent.click(within(row).getByText('Details'));
+    expect(within(row).getByText('812 ms')).toBeVisible();
+    expect(within(row).getByText('p50')).toBeVisible();
+  });
+
   it('shows journey percentiles per platform, switches windows, and lists startup stages', async () => {
     const requested: string[] = [];
     vi.stubGlobal(

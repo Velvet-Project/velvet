@@ -127,8 +127,8 @@ describe('VirtualSceneGrid', () => {
       expect(first()?.children).toHaveLength(7);
       expect(first()).toHaveClass('xl:grid-cols-7');
       act(() => setFilmLayout('wide'));
-      expect(first()?.children).toHaveLength(4);
-      expect(first()).toHaveClass('lg:grid-cols-4');
+      expect(first()?.children).toHaveLength(5);
+      expect(first()).toHaveClass('xl:grid-cols-5');
     } finally {
       act(() => setFilmLayout('auto'));
     }
@@ -140,8 +140,9 @@ describe('VirtualSceneGrid', () => {
     [640, 4],
     [768, 3],
     [1024, 4],
-    [1280, 4],
-  ])('sizes poster rows at %ipx with %i columns', (width, columns) => {
+    [1279, 4],
+    [1280, 5],
+  ])('sizes Auto film rows at %ipx with %i columns', (width, columns) => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: width >= Number(query.match(/(\d+)px/)?.[1]),
       addEventListener: vi.fn(),
@@ -153,6 +154,8 @@ describe('VirtualSceneGrid', () => {
     const stride = width >= 768 ? 300 : 358;
     expect(grid.style.height).toBe(`${Math.ceil(35 / columns) * stride - 20}px`);
     expect(rowTransformOf('Scene ' + columns)).toContain(`translateY(${stride}px)`);
+    scrollTo(Math.ceil(35 / columns) * stride - SURFACE_HEIGHT);
+    expect(screen.getByRole('link', { name: 'Scene 34' })).toBeInTheDocument();
   });
 
   it('renders a bounded number of cards for 5,000 scenes and follows the scroll to the end', () => {

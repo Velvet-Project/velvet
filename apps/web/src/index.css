@@ -499,6 +499,14 @@ html[data-velvet-images-allowed='false'] img:not([data-policy-exempt='true']) {
   background: black;
 }
 
+/* The dock gets its own landscape frame. The inline player and its loading
+   states inherit the selected video's display ratio. */
+.portrait-player .aspect-video {
+  aspect-ratio: var(--portrait);
+}
+.scene-player-dock-enter {
+  --portrait: 16/9;
+}
 .clip-stage {
   width: min(94vw, 48dvh);
   height: calc(94dvh - 5rem);

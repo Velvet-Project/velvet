@@ -1251,7 +1251,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
                   className="mt-5"
                   renderItem={(scene) => (
                     <CanonicalSceneCard
-                      compactPoster={filmSelected}
+                      compactPoster
                       scene={scene}
                       imagesAllowed={clientPolicy.imagesAllowed}
                       showUnorganizedStatus={isAdmin && scene.organized === false}

@@ -34,16 +34,13 @@ it.each([
       )
     );
     expect(screen.getByRole('list')).toHaveClass(
-      'flex',
-      'overflow-x-auto',
-      'md:grid',
-      'md:overflow-visible',
+      'grid',
       'home-cards',
       `[--home-columns:${phone}]`,
       `md:[--home-columns:${tablet}]`,
       `lg:[--home-columns:${desktop}]`
     );
-    expect(screen.getByRole('listitem')).toHaveClass('snap-start');
+    expect(screen.getByRole('listitem')).not.toHaveClass('snap-start');
     expect(screen.getByRole('link')).toHaveAttribute('href', '/films?library=archive');
   }
 );
@@ -57,7 +54,7 @@ it('keeps the explicit poster layout separate', () => {
       'large'
     )
   );
-  expect(screen.getByRole('list')).toHaveClass('md:grid-cols-2');
+  expect(screen.getByRole('list')).toHaveClass('grid-cols-2');
   expect(screen.getByRole('list')).not.toHaveClass('home-cards');
-  expect(screen.getByRole('listitem')).toHaveClass('w-[clamp(112px,36%,180px)]');
+  expect(screen.getByRole('listitem')).not.toHaveClass('snap-start');
 });

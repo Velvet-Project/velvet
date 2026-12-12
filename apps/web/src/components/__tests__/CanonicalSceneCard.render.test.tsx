@@ -544,3 +544,50 @@ it('counts film versions from the summary without opening the player', () => {
   );
   expect(screen.getByText('2 versions')).toBeInTheDocument();
 });
+
+it('fits whole credit links, opens the full cast and returns focus without opening the title', async () => {
+  let measure!: () => void;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private callback: () => void) {}
+      observe(node: HTMLElement) {
+        if (node.textContent === 'AliceBeverlyCaroline') measure = this.callback;
+      }
+      disconnect() {}
+      unobserve() {}
+    }
+  );
+  const open = vi.fn();
+  render(
+    wrap(
+      <CanonicalSceneCard
+        compactPoster
+        imagesAllowed
+        onOpen={open}
+        scene={{
+          ...scene,
+          contentType: 'scene',
+          width: 1080,
+          height: 1920,
+          performers: ['Alice', 'Beverly', 'Caroline'].map((name) => ({ id: name, name })),
+        }}
+      />
+    )
+  );
+  const row = screen.getByRole('link', { name: 'Alice' }).parentElement!;
+  Object.defineProperty(row, 'clientWidth', { value: 115 });
+  for (const link of row.children)
+    vi.spyOn(link, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 60, 20));
+  act(() => measure());
+  expect(screen.queryByRole('link', { name: 'Caroline' })).toBeNull();
+  const trigger = screen.getByRole('button', { name: 'Performers +2' });
+  fireEvent.click(trigger);
+  const panel = await screen.findByRole('dialog', { name: 'Performers' });
+  expect(screen.getByRole('link', { name: 'Caroline' })).toHaveAttribute('href', '/performer/$id');
+  fireEvent.keyDown(panel, { key: 'Escape' });
+  expect(trigger).toHaveFocus();
+  expect(open).not.toHaveBeenCalled();
+  expect(screen.getByRole('img', { name: 'Render scene cover' })).toHaveClass('object-contain');
+  expect(screen.getByTestId('scene-preview-holder')).toHaveClass('film-preview');
+});

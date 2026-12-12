@@ -1,3 +1,4 @@
+import AdminFields, { AdminTableFrame } from './AdminFields';
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -97,10 +98,12 @@ const CountsRow: React.FC<{ label: string; counts: PlaybackDeliveryCounts }> = (
       )}
     </th>
     <td className={cellClass}>{counts.total.toLocaleString(getFormattingLocale())}</td>
-    <td className={cellClass}>{share(counts.direct, counts.total)}</td>
-    <td className={cellClass}>{share(counts.remux, counts.total)}</td>
-    <td className={cellClass}>{share(counts.audioOnly, counts.total)}</td>
-    <td className={cellClass}>{share(counts.videoTranscode, counts.total)}</td>
+    <AdminFields labels={[t`Direct`, t`Remux`, t`Audio only`, t`Video transcode`]}>
+      <td className={cellClass}>{share(counts.direct, counts.total)}</td>
+      <td className={cellClass}>{share(counts.remux, counts.total)}</td>
+      <td className={cellClass}>{share(counts.audioOnly, counts.total)}</td>
+      <td className={cellClass}>{share(counts.videoTranscode, counts.total)}</td>
+    </AdminFields>
   </tr>
 );
 
@@ -138,7 +141,7 @@ const PlaybackDeliveryAdmin: React.FC = () => {
       ) : null}
       {summary ? (
         <>
-          <div className="mt-3 overflow-x-auto rounded-md border border-noir-700">
+          <AdminTableFrame className="mt-3 overflow-x-auto rounded-md border border-noir-700">
             <table className="w-full text-sm" aria-label={t`Playback delivery`}>
               <thead className="border-b border-noir-700 bg-noir-850">
                 <tr>
@@ -148,34 +151,36 @@ const PlaybackDeliveryAdmin: React.FC = () => {
                   <th scope="col" className={headClass}>
                     {t`Total`}
                   </th>
-                  <th scope="col" className={headClass}>
-                    <span
-                      aria-hidden="true"
-                      className="me-1.5 inline-block size-2 rounded-full bg-emerald-400"
-                    />
-                    {t`Direct`}
-                  </th>
-                  <th scope="col" className={headClass}>
-                    <span
-                      aria-hidden="true"
-                      className="me-1.5 inline-block size-2 rounded-full bg-sky-400"
-                    />
-                    {t`Remux`}
-                  </th>
-                  <th scope="col" className={headClass}>
-                    <span
-                      aria-hidden="true"
-                      className="me-1.5 inline-block size-2 rounded-full bg-amber-400"
-                    />
-                    {t`Audio only`}
-                  </th>
-                  <th scope="col" className={headClass}>
-                    <span
-                      aria-hidden="true"
-                      className="me-1.5 inline-block size-2 rounded-full bg-crimson-400"
-                    />
-                    {t`Video transcode`}
-                  </th>
+                  <AdminFields labels={[t`Direct`, t`Remux`, t`Audio only`, t`Video transcode`]}>
+                    <th scope="col" className={headClass}>
+                      <span
+                        aria-hidden="true"
+                        className="me-1.5 inline-block size-2 rounded-full bg-emerald-400"
+                      />
+                      {t`Direct`}
+                    </th>
+                    <th scope="col" className={headClass}>
+                      <span
+                        aria-hidden="true"
+                        className="me-1.5 inline-block size-2 rounded-full bg-sky-400"
+                      />
+                      {t`Remux`}
+                    </th>
+                    <th scope="col" className={headClass}>
+                      <span
+                        aria-hidden="true"
+                        className="me-1.5 inline-block size-2 rounded-full bg-amber-400"
+                      />
+                      {t`Audio only`}
+                    </th>
+                    <th scope="col" className={headClass}>
+                      <span
+                        aria-hidden="true"
+                        className="me-1.5 inline-block size-2 rounded-full bg-crimson-400"
+                      />
+                      {t`Video transcode`}
+                    </th>
+                  </AdminFields>
                 </tr>
               </thead>
               <tbody>
@@ -190,7 +195,7 @@ const PlaybackDeliveryAdmin: React.FC = () => {
                 ))}
               </tbody>
             </table>
-          </div>
+          </AdminTableFrame>
           <div className="mt-5 grid gap-6 sm:grid-cols-2">
             {summary.windows.map((window) => {
               const label = t`Top transcode reasons, ${windowLabel(window.window)}`;

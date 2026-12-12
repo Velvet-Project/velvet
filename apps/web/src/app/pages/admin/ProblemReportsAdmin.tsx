@@ -1,3 +1,4 @@
+import AdminFields, { AdminTableFrame } from './AdminFields';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { plural, t } from '@lingui/core/macro';
@@ -670,16 +671,20 @@ const ProblemReportsAdmin: React.FC = () => {
                 {t`Delete all`}
               </button>
             </div>
-            <div className="overflow-x-auto rounded-lg border border-noir-700">
-              <table className="w-full min-w-[640px] text-start text-sm">
+            <AdminTableFrame className="overflow-x-auto rounded-lg border border-noir-700">
+              <table className="w-full text-start text-sm">
                 <thead className="bg-noir-850 text-xs text-pearl-400">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-medium">{t`Reference`}</th>
-                    <th scope="col" className="px-3 py-2 font-medium">{t`Received`}</th>
-                    <th scope="col" className="px-3 py-2 font-medium">{t`App`}</th>
-                    <th scope="col" className="px-3 py-2 font-medium">{t`Account`}</th>
-                    <th scope="col" className="px-3 py-2 font-medium">{t`Parts`}</th>
-                    <th scope="col" className="px-3 py-2 font-medium">{t`Server removed`}</th>
+                    <AdminFields
+                      labels={[t`Received`, t`App`, t`Account`, t`Parts`, t`Server removed`]}
+                    >
+                      <th scope="col" className="px-3 py-2 font-medium">{t`Received`}</th>
+                      <th scope="col" className="px-3 py-2 font-medium">{t`App`}</th>
+                      <th scope="col" className="px-3 py-2 font-medium">{t`Account`}</th>
+                      <th scope="col" className="px-3 py-2 font-medium">{t`Parts`}</th>
+                      <th scope="col" className="px-3 py-2 font-medium">{t`Server removed`}</th>
+                    </AdminFields>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-noir-700">
@@ -701,27 +706,31 @@ const ProblemReportsAdmin: React.FC = () => {
                           <span className="ms-2 text-xs text-crimson-300">{t`failed`}</span>
                         ) : null}
                       </td>
-                      <td className="px-3 py-2 text-pearl-300">{formatTime(report.createdAt)}</td>
-                      <td className="px-3 py-2 text-pearl-300">
-                        {report.platform} {report.appVersion}
-                      </td>
-                      <td className="px-3 py-2 font-mono text-xs text-pearl-400">
-                        {report.account}
-                      </td>
-                      <td className="px-3 py-2 text-pearl-300">
-                        {report.parts.map((part) => partLabel(part.name)).join(', ') ||
-                          (report.hasDescription ? t`Description only` : '—')}
-                      </td>
-                      <td
-                        className={`px-3 py-2 ${report.serverRedactions > 0 ? 'text-crimson-300' : 'text-pearl-400'}`}
+                      <AdminFields
+                        labels={[t`Received`, t`App`, t`Account`, t`Parts`, t`Server removed`]}
                       >
-                        {report.serverRedactions}
-                      </td>
+                        <td className="px-3 py-2 text-pearl-300">{formatTime(report.createdAt)}</td>
+                        <td className="px-3 py-2 text-pearl-300">
+                          {report.platform} {report.appVersion}
+                        </td>
+                        <td className="px-3 py-2 font-mono text-xs text-pearl-400">
+                          {report.account}
+                        </td>
+                        <td className="px-3 py-2 text-pearl-300">
+                          {report.parts.map((part) => partLabel(part.name)).join(', ') ||
+                            (report.hasDescription ? t`Description only` : '—')}
+                        </td>
+                        <td
+                          className={`px-3 py-2 ${report.serverRedactions > 0 ? 'text-crimson-300' : 'text-pearl-400'}`}
+                        >
+                          {report.serverRedactions}
+                        </td>
+                      </AdminFields>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </AdminTableFrame>
             {pages.hasNextPage ? (
               <button
                 type="button"

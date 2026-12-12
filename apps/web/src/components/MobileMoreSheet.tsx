@@ -31,7 +31,8 @@ const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClose }) =>
   const authDisabled = cfg.VITE_DISABLE_AUTH === 'true';
   const hideLogoutButton = cfg.VITE_HIDE_LOGOUT_BUTTON;
 
-  const { available: showCollections } = useCollectionsAvailability();
+  const collections = useCollectionsAvailability();
+  const showCollections = collections.available || collections.isLoading || !!collections.retry;
   // Focus moves into the sheet, Tab stays inside, Escape closes, and focus returns to the opener.
   const { containerRef } = useFocusTrap(isOpen, onClose);
 

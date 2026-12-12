@@ -4,6 +4,7 @@ import type {
 } from '../../user-data/recommendationFeedback';
 import React from 'react';
 import SceneCard from '../../../components/SceneCard';
+import { feedSectionLabel } from '../../recommendations/feed';
 import type { FeedItem } from '../../../utils/recommendations';
 import { homeSection } from './HomeSection';
 import { useAppLocale } from '../../../i18n/LinguiAppProvider';
@@ -39,6 +40,14 @@ const groupFeedSections = (feed: readonly FeedItem[]): FeedSection[] => {
     }
     sections[sections.length - 1].items.push({ item, index });
   });
+  const shown = new Set<string>();
+  for (const section of sections) {
+    if (!section.label) continue;
+    if (section.items.some(({ item }) => feedSectionLabel(item.feedReason) !== section.label))
+      section.label = 'You Might Like';
+    if (shown.has(section.label)) section.label = undefined;
+    else shown.add(section.label);
+  }
   return sections;
 };
 
@@ -199,6 +208,7 @@ const HomepageFeed: React.FC<{
                 <SceneCard
                   compactPoster
                   key={`feed-${item.id}`}
+                  landscape={item.contentType === 'film'}
                   scene={item}
                   priority={index < leadingCount ? 'high' : undefined}
                   feedReason={item.feedReason}

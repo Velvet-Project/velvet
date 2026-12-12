@@ -22,7 +22,7 @@ interface SceneCardProps {
   onRecommendationFeedback?: (command: RecommendationFeedbackCommand) => void;
   recommendationFeedback?: RecommendationFeedback;
   onOpen?: (sceneId: string) => void;
-  actions?: React.ReactNode;
+  removeResume?: () => void;
 }
 
 const SceneCard: React.FC<SceneCardProps> = ({
@@ -35,7 +35,7 @@ const SceneCard: React.FC<SceneCardProps> = ({
   onRecommendationFeedback,
   recommendationFeedback,
   onOpen,
-  actions,
+  removeResume,
 }) => {
   const { imagesAllowed } = useClientPolicy();
   const { isSceneFavorited, addSceneFavorite, removeSceneFavorite } = useFavorites();
@@ -99,7 +99,7 @@ const SceneCard: React.FC<SceneCardProps> = ({
       collectionsEnabled={collectionsEnabled}
       onFavoriteClick={'artworkUrl' in scene ? undefined : handleFavoriteClick}
       onOpen={onOpen}
-      actions={actions}
+      removeResume={removeResume}
     />
   );
 };

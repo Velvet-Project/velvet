@@ -1,0 +1,81 @@
+import { Link } from '@tanstack/react-router';
+import { t } from '@lingui/core/macro';
+import { Suspense, useLayoutEffect, useRef, useState } from 'react';
+import { ActionPanel } from './CardAction';
+
+export default function useCardCast(
+  cast: readonly { id: string; name: string }[],
+  compact: boolean
+) {
+  const row = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [count, setCount] = useState(cast.length);
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    const el = row.current!;
+    if (!el || !window.ResizeObserver) return;
+    const observer = new ResizeObserver(() => {
+      const available = el.clientWidth;
+      const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+      let width = 0;
+      let fit = 0;
+      if (!available) return;
+      for (let i = 0; i < cast.length; i++) {
+        width += el.children[i].getBoundingClientRect().width + (i ? gap : 0);
+        if (width > available) break;
+        if (i === cast.length - 1 || width + gap + 40 <= available) fit = i + 1;
+      }
+      setCount(fit);
+    });
+    observer.observe(el);
+    observer.observe(el.children[0]);
+    return () => observer.disconnect();
+  }, [cast, compact]);
+  if (!compact || !cast.length) return null;
+  const link = ({ id, name }: (typeof cast)[number], index: number, panel = false) => (
+    <Link
+      key={id}
+      to="/performer/$id"
+      params={{ id }}
+      search={{}}
+      dir="auto"
+      className={
+        panel
+          ? 'flex min-h-[44px] items-center break-words px-3 hover:underline'
+          : 'shrink-0 whitespace-nowrap hover:text-crimson-300 hover:underline focus-visible:underline'
+      }
+      style={!panel && index >= count ? { position: 'absolute', visibility: 'hidden' } : undefined}
+      onClick={panel ? () => setOpen(false) : undefined}
+    >
+      {name}
+    </Link>
+  );
+  return (
+    <div
+      ref={row}
+      className="relative flex h-5 items-baseline gap-2 overflow-hidden text-xs leading-5 text-pearl-400"
+    >
+      {cast.map((person, i) => link(person, i))}
+      {(count < cast.length || open) && (
+        <button
+          ref={trigger}
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={t`Performers` + ' +' + (cast.length - count)}
+          className="shrink-0 text-crimson-300 hover:underline"
+          onClick={() => setOpen(true)}
+        >
+          +{cast.length - count}
+        </button>
+      )}
+      {open && (
+        <Suspense fallback={null}>
+          <ActionPanel anchor={trigger} title={t`Performers`} close={() => setOpen(false)}>
+            {cast.map((person, i) => link(person, i, true))}
+          </ActionPanel>
+        </Suspense>
+      )}
+    </div>
+  );
+}

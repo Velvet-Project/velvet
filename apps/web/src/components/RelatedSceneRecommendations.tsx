@@ -75,7 +75,7 @@ function RelatedSceneRecommendations({
           <li key={item.scene.id} className="min-w-0">
             <CanonicalSceneCard
               scene={item.scene}
-              compactPoster={poster}
+              compactPoster
               showProgress={!poster}
               imagesAllowed={imagesAllowed}
               feedReason={recommendationReason(item)}

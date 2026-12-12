@@ -1,3 +1,4 @@
+import AdminFields, { AdminTableFrame } from './AdminFields';
 import React from 'react';
 import { plural, t } from '@lingui/core/macro';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
@@ -48,7 +49,7 @@ const decisionTone = (decision: GpuQuarantineEntry['decision']): string =>
 const FileCell: React.FC<{ entry: GpuQuarantineEntry }> = ({ entry }) => {
   const title = entry.sceneTitle || entry.fileName || entry.blobId;
   return (
-    <div className="min-w-[12rem] max-w-[24rem]">
+    <div className="max-w-[24rem] break-all">
       {entry.sceneId ? (
         <Link
           to="/scene/$id"
@@ -227,7 +228,7 @@ const GpuQuarantineAdmin: React.FC = () => {
               )}
             </ul>
           ) : null}
-          <div className="mt-3 overflow-x-auto rounded-md border border-noir-700">
+          <AdminTableFrame className="mt-3 overflow-x-auto rounded-md border border-noir-700">
             <table className="w-full text-sm" aria-label={t`Files kept off the GPU`}>
               <thead className="border-b border-noir-700 bg-noir-850">
                 <tr>
@@ -246,24 +247,36 @@ const GpuQuarantineAdmin: React.FC = () => {
                   <th scope="col" className={headClass}>
                     {t`File`}
                   </th>
-                  <th scope="col" className={headClass}>
-                    {t`Source`}
-                  </th>
-                  <th scope="col" className={headClass}>
-                    {t`Stalled in`}
-                  </th>
-                  <th scope="col" className={headClass}>
-                    {t`Device`}
-                  </th>
-                  <th scope="col" className={headClass}>
-                    {t`Last stall`}
-                  </th>
-                  <th scope="col" className={`${headClass} text-end`}>
-                    {t`Stalls`}
-                  </th>
-                  <th scope="col" className={headClass}>
-                    {t`Status`}
-                  </th>
+                  <AdminFields
+                    wide
+                    labels={[
+                      t`Source`,
+                      t`Stalled in`,
+                      t`Device`,
+                      t`Last stall`,
+                      t`Stalls`,
+                      t`Status`,
+                    ]}
+                  >
+                    <th scope="col" className={headClass}>
+                      {t`Source`}
+                    </th>
+                    <th scope="col" className={headClass}>
+                      {t`Stalled in`}
+                    </th>
+                    <th scope="col" className={headClass}>
+                      {t`Device`}
+                    </th>
+                    <th scope="col" className={headClass}>
+                      {t`Last stall`}
+                    </th>
+                    <th scope="col" className={`${headClass} text-end`}>
+                      {t`Stalls`}
+                    </th>
+                    <th scope="col" className={headClass}>
+                      {t`Status`}
+                    </th>
+                  </AdminFields>
                   <th scope="col" className={headClass}>
                     <span className="sr-only">{t`Actions`}</span>
                   </th>
@@ -285,36 +298,50 @@ const GpuQuarantineAdmin: React.FC = () => {
                       <td className={cellClass}>
                         <FileCell entry={entry} />
                       </td>
-                      <td className={`${cellClass} whitespace-nowrap`}>
-                        {quarantineSourceLabel(entry.media, entry.sourceClass)}
-                      </td>
-                      <td className={`${cellClass} whitespace-nowrap`}>
-                        {quarantineOperationLabel(entry.operation)}
-                        {quarantineCauseLabel(entry.trigger) ? (
-                          <p className="text-xs text-pearl-500">
-                            {quarantineCauseLabel(entry.trigger)}
-                          </p>
-                        ) : null}
-                      </td>
-                      <td className={cellClass}>
-                        <code className="break-all font-mono text-xs text-pearl-300">
-                          {entry.device}
-                        </code>
-                      </td>
-                      <td className={`${cellClass} whitespace-nowrap`}>
-                        <time dateTime={entry.lastStalledAt}>
-                          {formatWhen(entry.lastStalledAt)}
-                        </time>
-                      </td>
-                      <td className={`${cellClass} text-end tabular-nums`}>
-                        {entry.stalls.toLocaleString(getFormattingLocale())}
-                      </td>
-                      <td className={`${cellClass} whitespace-nowrap`}>
-                        <span className={decisionTone(entry.decision)}>{decisionLabel(entry)}</span>
-                        {entry.decision === 'gpu_failing' && entry.gpuRecovered ? (
-                          <p className="text-xs text-pearl-500">{t`The GPU has recovered since`}</p>
-                        ) : null}
-                      </td>
+                      <AdminFields
+                        wide
+                        labels={[
+                          t`Source`,
+                          t`Stalled in`,
+                          t`Device`,
+                          t`Last stall`,
+                          t`Stalls`,
+                          t`Status`,
+                        ]}
+                      >
+                        <td className={`${cellClass} whitespace-nowrap`}>
+                          {quarantineSourceLabel(entry.media, entry.sourceClass)}
+                        </td>
+                        <td className={`${cellClass} whitespace-nowrap`}>
+                          {quarantineOperationLabel(entry.operation)}
+                          {quarantineCauseLabel(entry.trigger) ? (
+                            <p className="text-xs text-pearl-500">
+                              {quarantineCauseLabel(entry.trigger)}
+                            </p>
+                          ) : null}
+                        </td>
+                        <td className={cellClass}>
+                          <code className="break-all font-mono text-xs text-pearl-300">
+                            {entry.device}
+                          </code>
+                        </td>
+                        <td className={`${cellClass} whitespace-nowrap`}>
+                          <time dateTime={entry.lastStalledAt}>
+                            {formatWhen(entry.lastStalledAt)}
+                          </time>
+                        </td>
+                        <td className={`${cellClass} text-end tabular-nums`}>
+                          {entry.stalls.toLocaleString(getFormattingLocale())}
+                        </td>
+                        <td className={`${cellClass} whitespace-nowrap`}>
+                          <span className={decisionTone(entry.decision)}>
+                            {decisionLabel(entry)}
+                          </span>
+                          {entry.decision === 'gpu_failing' && entry.gpuRecovered ? (
+                            <p className="text-xs text-pearl-500">{t`The GPU has recovered since`}</p>
+                          ) : null}
+                        </td>
+                      </AdminFields>
                       <td className="px-3 py-2 align-top">
                         <div className="flex flex-wrap gap-2">
                           <button
@@ -344,7 +371,7 @@ const GpuQuarantineAdmin: React.FC = () => {
                 })}
               </tbody>
             </table>
-          </div>
+          </AdminTableFrame>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             {total > items.length ? (
               <p className="text-xs text-pearl-500">

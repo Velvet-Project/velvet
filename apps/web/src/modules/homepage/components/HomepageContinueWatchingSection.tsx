@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from '@tanstack/react-router';
-import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
-import { ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
+import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
 
 import { homeCardLayout, HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
@@ -51,7 +50,7 @@ function sceneRail<Scene extends SceneCardScene | CanonicalSceneListItem>(
   scenes: readonly Scene[],
   thumbnailSize: string,
   showProgress: boolean,
-  actions?: (scene: Scene) => React.ReactNode
+  remove?: (scene: Scene) => (() => void) | undefined
 ) {
   if (scenes.length === 0) return null;
 
@@ -72,49 +71,13 @@ function sceneRail<Scene extends SceneCardScene | CanonicalSceneListItem>(
               landscape
               scene={scene}
               showProgress={showProgress}
-              actions={actions?.(scene)}
+              removeResume={remove?.(scene)}
             />
           </div>
         ))}
       </HomepageScrollRail>
     ),
   });
-}
-
-function ContinueWatchingMenu({
-  title,
-  pending,
-  onRemove,
-}: {
-  title: string;
-  pending: boolean;
-  onRemove: () => void;
-}) {
-  return (
-    <Menu as="div" className="relative">
-      <MenuButton
-        aria-label={t`Actions for ${title}`}
-        disabled={pending}
-        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-noir-600 bg-noir-900/90 text-pearl-200 hover:bg-noir-800 hover:text-pearl-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50"
-      >
-        <EllipsisHorizontalIcon className="h-5 w-5" aria-hidden="true" />
-      </MenuButton>
-      <MenuItems
-        anchor="bottom end"
-        className="z-50 w-max max-w-[calc(100vw-1rem)] rounded-md border border-noir-600 bg-noir-900 p-1 shadow-lg [--anchor-gap:4px] focus:outline-none"
-      >
-        <MenuItem>
-          <button
-            type="button"
-            onClick={onRemove}
-            className="block min-h-[44px] w-full rounded px-3 text-start text-sm text-pearl-100 data-[focus]:bg-noir-800"
-          >
-            {t`Remove from Continue Watching`}
-          </button>
-        </MenuItem>
-      </MenuItems>
-    </Menu>
-  );
 }
 
 function WatchAgainRail({
@@ -207,18 +170,14 @@ const HomepageContinueWatchingSection: React.FC<{
   }, [eligible, personalHistory, continuing, historyStoredOnCore]);
   if (!eligible) return null;
 
-  const actions = ({ title, libraryId, _playbackProgress }: SceneWithPlaybackProgress) =>
-    continueHide && libraryId ? (
-      <ContinueWatchingMenu
-        title={title}
-        pending={removal.pending}
-        onRemove={() => {
+  const remove = ({ libraryId, _playbackProgress }: SceneWithPlaybackProgress) =>
+    continueHide && libraryId && !removal.pending
+      ? () => {
           statusRef.current?.focus();
           setFocusUndo(true);
           void removal.remove(_playbackProgress.sceneId, libraryId);
-        }}
-      />
-    ) : null;
+        }
+      : undefined;
   return (
     <>
       {continueHide && (
@@ -258,7 +217,7 @@ const HomepageContinueWatchingSection: React.FC<{
         continueWatchingScenes.slice(0, HOME_CONTINUE_LIMIT),
         thumbnailSize,
         true,
-        actions
+        remove
       )}
       {watchAgainScenes.length > 0 && (
         <WatchAgainRail

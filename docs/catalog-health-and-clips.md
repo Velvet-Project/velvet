@@ -26,6 +26,10 @@ A new database, a restore without derived data, a source reset or more than 4,09
 
 Scheduled counts cover enabled providers with outbound access. A due target may still be held, paced or awaiting evidence. Check provider history before increasing throughput. An explicit TMDB person link on a StashDB profile can nominate a differently named person for review when the StashDB record is reconciled. A missing link or ambiguous identity can still require manual review.
 
+## Portrait scenes
+
+Orientation describes the video frame. A portrait scene keeps its scene identity, progress, actions and detail URL. On the web, cards contain portrait imagery inside the shared grid. The detail player uses the current flat, mono rendition’s display ratio. Details stack beneath it on phones and sit alongside it at 768 px and above. The mini player retains its existing frame. Changing versions can change the inline frame without changing the title.
+
 ## Clips
 
 On the web, open **Scenes → Clips → Play clips**. Swipe vertically or use Previous and Next. The up and down arrows work from the viewer navigation. Close or press Escape to leave. **Saved moments** holds personal in/out ranges and uses the existing personal clip API.

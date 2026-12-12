@@ -1,3 +1,4 @@
+import AdminFields, { AdminTableFrame } from './AdminFields';
 import React, { useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -163,7 +164,7 @@ const PerformanceAdmin: React.FC = () => {
           {summary.journeys.length === 0 ? (
             <p className="mt-3 text-sm text-pearl-500">{t`No journeys were recorded in this window.`}</p>
           ) : (
-            <div className="mt-3 overflow-x-auto rounded-md border border-noir-700">
+            <AdminTableFrame className="mt-3 overflow-x-auto rounded-md border border-noir-700">
               <table className="w-full text-sm" aria-label={t`Journey timings`}>
                 <thead className="border-b border-noir-700 bg-noir-850">
                   <tr>
@@ -173,21 +174,23 @@ const PerformanceAdmin: React.FC = () => {
                     <th scope="col" className="px-3 py-2 text-start font-medium text-pearl-400">
                       {t`Platform`}
                     </th>
-                    <th scope="col" className={headClass}>
-                      {t`Samples`}
-                    </th>
-                    <th scope="col" className={headClass}>
-                      p50
-                    </th>
-                    <th scope="col" className={headClass}>
-                      p75
-                    </th>
-                    <th scope="col" className={headClass}>
-                      p95
-                    </th>
-                    <th scope="col" className={headClass}>
-                      {t`Server p75`}
-                    </th>
+                    <AdminFields labels={[t`Samples`, 'p50', 'p75', 'p95', t`Server p75`]}>
+                      <th scope="col" className={headClass}>
+                        {t`Samples`}
+                      </th>
+                      <th scope="col" className={headClass}>
+                        p50
+                      </th>
+                      <th scope="col" className={headClass}>
+                        p75
+                      </th>
+                      <th scope="col" className={headClass}>
+                        p95
+                      </th>
+                      <th scope="col" className={headClass}>
+                        {t`Server p75`}
+                      </th>
+                    </AdminFields>
                   </tr>
                 </thead>
                 <tbody>
@@ -198,33 +201,35 @@ const PerformanceAdmin: React.FC = () => {
                     >
                       <td className="px-3 py-2 text-pearl-100">{journeyLabel(group.journey)}</td>
                       <td className="px-3 py-2 text-pearl-300">{platformLabel(group.platform)}</td>
-                      <td className={cellClass}>
-                        {group.count.toLocaleString(getFormattingLocale())}
-                      </td>
-                      <td className={cellClass}>{formatMs(group.p50Ms)}</td>
-                      <td className={cellClass}>{formatMs(group.p75Ms)}</td>
-                      <td className={cellClass}>
-                        <span className="relative block min-w-16 py-1 font-medium text-pearl-100">
-                          {formatMs(group.p95Ms)}
-                          {group.p95Ms != null && (
-                            <span
-                              aria-hidden="true"
-                              className="absolute inset-x-0 bottom-0 h-1 overflow-hidden rounded-full bg-noir-700"
-                            >
+                      <AdminFields labels={[t`Samples`, 'p50', 'p75', 'p95', t`Server p75`]}>
+                        <td className={cellClass}>
+                          {group.count.toLocaleString(getFormattingLocale())}
+                        </td>
+                        <td className={cellClass}>{formatMs(group.p50Ms)}</td>
+                        <td className={cellClass}>{formatMs(group.p75Ms)}</td>
+                        <td className={cellClass}>
+                          <span className="relative block min-w-16 py-1 font-medium text-pearl-100">
+                            {formatMs(group.p95Ms)}
+                            {group.p95Ms != null && (
                               <span
-                                className="block h-full rounded-full bg-crimson-400"
-                                style={{ width: (group.p95Ms / longestP95) * 100 + '%' }}
-                              />
-                            </span>
-                          )}
-                        </span>
-                      </td>
-                      <td className={cellClass}>{formatMs(group.serverP75Ms)}</td>
+                                aria-hidden="true"
+                                className="absolute inset-x-0 bottom-0 h-1 overflow-hidden rounded-full bg-noir-700"
+                              >
+                                <span
+                                  className="block h-full rounded-full bg-crimson-400"
+                                  style={{ width: (group.p95Ms / longestP95) * 100 + '%' }}
+                                />
+                              </span>
+                            )}
+                          </span>
+                        </td>
+                        <td className={cellClass}>{formatMs(group.serverP75Ms)}</td>
+                      </AdminFields>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </AdminTableFrame>
           )}
         </>
       ) : null}
@@ -248,7 +253,7 @@ const PerformanceAdmin: React.FC = () => {
         <p className="mt-3 text-sm text-pearl-500">{t`No playback starts have been recorded yet.`}</p>
       ) : null}
       {startup.data && startup.data.sampleCount > 0 ? (
-        <div className="mt-3 overflow-x-auto rounded-md border border-noir-700">
+        <AdminTableFrame className="mt-3 overflow-x-auto rounded-md border border-noir-700">
           <table className="w-full text-sm" aria-label={t`Server playback startup`}>
             <thead className="border-b border-noir-700 bg-noir-850">
               <tr>
@@ -258,15 +263,17 @@ const PerformanceAdmin: React.FC = () => {
                 <th scope="col" className={headClass}>
                   {t`Samples`}
                 </th>
-                <th scope="col" className={headClass}>
-                  p50
-                </th>
-                <th scope="col" className={headClass}>
-                  p75
-                </th>
-                <th scope="col" className={headClass}>
-                  p95
-                </th>
+                <AdminFields labels={['p50', 'p75', 'p95']}>
+                  <th scope="col" className={headClass}>
+                    p50
+                  </th>
+                  <th scope="col" className={headClass}>
+                    p75
+                  </th>
+                  <th scope="col" className={headClass}>
+                    p95
+                  </th>
+                </AdminFields>
               </tr>
             </thead>
             <tbody>
@@ -277,14 +284,16 @@ const PerformanceAdmin: React.FC = () => {
                 >
                   <td className="px-3 py-2 text-pearl-100">{stageLabel(stage.stage)}</td>
                   <td className={cellClass}>{stage.count.toLocaleString(getFormattingLocale())}</td>
-                  <td className={cellClass}>{formatMs(stage.p50Ms)}</td>
-                  <td className={cellClass}>{formatMs(stage.p75Ms)}</td>
-                  <td className={cellClass}>{formatMs(stage.p95Ms)}</td>
+                  <AdminFields labels={['p50', 'p75', 'p95']}>
+                    <td className={cellClass}>{formatMs(stage.p50Ms)}</td>
+                    <td className={cellClass}>{formatMs(stage.p75Ms)}</td>
+                    <td className={cellClass}>{formatMs(stage.p95Ms)}</td>
+                  </AdminFields>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </AdminTableFrame>
       ) : null}
 
       <PlaybackDeliveryAdmin />

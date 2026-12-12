@@ -89,8 +89,7 @@ const renderSceneGridSkeleton = (isFilm: boolean, wide: boolean) => (
           <div
             className={`${isFilm && !wide ? 'aspect-[2/3]' : 'aspect-video'} animate-pulse bg-noir-800 motion-reduced:animate-none`}
           />
-          <div className={isFilm ? 'space-y-1 p-2' : 'space-y-2 p-3'}>
-            {!isFilm && <div className="h-4 w-1/3 rounded bg-noir-800" />}
+          <div className="min-h-24 space-y-1 p-2">
             <div className="h-10 rounded bg-noir-800" />
             <div className="h-4 w-2/3 rounded bg-noir-800" />
           </div>
@@ -324,7 +323,7 @@ const CanonicalScenes: React.FC = () => {
       )}
       <CanonicalSceneCard
         scene={scene}
-        compactPoster={isFilm}
+        compactPoster
         disablePreview={selecting}
         imagesAllowed={clientPolicy.imagesAllowed}
         showUnorganizedStatus={isAdmin && scene.organized === false}

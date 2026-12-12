@@ -5,6 +5,7 @@ import { useSettings } from './SettingsProvider';
 interface CollectionsAvailability {
   available: boolean;
   isLoading: boolean;
+  retry?: () => void;
 }
 
 const CollectionsContext = createContext<CollectionsAvailability>({

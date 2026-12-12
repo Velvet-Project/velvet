@@ -96,6 +96,29 @@ describe('CanonicalSceneDetail backup still', () => {
     vi.unstubAllGlobals();
   });
 
+  it('fits a full length portrait scene without opening the Clips viewer', async () => {
+    const network = createFixtureNetwork();
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      const response = await network.fetch(input, init);
+      if (!String(input instanceof Request ? input.url : input).endsWith('/scenes/' + SCENE_ID))
+        return response;
+      const scene = await response.json();
+      scene.contentType = 'scene';
+      Object.assign(scene.editions[0].presentations[0].renditions[0], {
+        width: 1080,
+        height: 1920,
+        durationMs: 1500000,
+      });
+      return Response.json(scene);
+    });
+    renderDetail();
+    await screen.findByTestId('scene-player');
+    expect(screen.getByRole('article', { name: 'Scene details' })).toBeVisible();
+    expect(
+      screen.getByTestId('scene-detail-player-frame').style.getPropertyValue('--portrait')
+    ).toBe('0.5625');
+  });
+
   it.each([LIBRARY_ID, 'other-library'])(
     'uses only a matching film backdrop from %s and falls back on error',
     async (library) => {
@@ -147,6 +170,7 @@ describe('CanonicalSceneDetail backup still', () => {
       });
       const { container } = renderDetail();
       const player = await screen.findByTestId('scene-player');
+      expect(screen.getByRole('article', { name: 'Film details' })).toBeVisible();
       const decorative = () => container.querySelector(`img[alt=""][src="${backdropUrl}"]`);
       if (library === LIBRARY_ID) {
         await waitFor(() => expect(player).toHaveAttribute('data-poster', backdropUrl));

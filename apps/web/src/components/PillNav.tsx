@@ -48,7 +48,8 @@ const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
   const { locale } = useAppLocale();
   const moreRef = useRef<HTMLDetailsElement>(null);
 
-  const { available: showCollection } = useCollectionsAvailability();
+  const collections = useCollectionsAvailability();
+  const showCollection = collections.available || collections.isLoading || !!collections.retry;
 
   const navItems = useMemo<NavItem[]>(() => {
     const items: NavItem[] = [

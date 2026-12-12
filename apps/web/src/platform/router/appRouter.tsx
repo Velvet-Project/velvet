@@ -24,6 +24,7 @@ import ScrollToTop from '../../components/ScrollToTop';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import { RouteErrorState, RouteNotFound } from '../../components/RouteBoundaryStates';
 import { AppDetectors } from '../../app/AppDetectors';
+import LoadErrorState from '../../components/LoadErrorState';
 import { useCollectionsAvailability } from '../../app/context/CollectionsProvider';
 import { parseImagesRouteSearch } from '../../modules/browse/catalogBrowseRouteState';
 import {
@@ -172,7 +173,9 @@ const LegacyImagesRoute = () => {
 };
 
 const CollectionAccess: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { available, isLoading } = useCollectionsAvailability();
+  const { available, isLoading, retry } = useCollectionsAvailability();
+  if (!available && retry)
+    return <LoadErrorState title={t`Could not load collections.`} onRetry={retry} />;
   if (isLoading && !available)
     return <p role="status" className="p-6 text-pearl-400">{t`Loading…`}</p>;
   if (!available)
