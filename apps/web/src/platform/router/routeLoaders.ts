@@ -45,11 +45,7 @@ export const loadScenesRoute = async (
     const viewer = await routeViewer(queryClient);
     if (!viewer) return;
     const libraries = await queryClient.ensureQueryData(librariesQueryOptions());
-    const libraryId = browseLibraryId(
-      libraries,
-      search.contentType,
-      requestedSceneBrowseLibrary(search)
-    );
+    const libraryId = browseLibraryId(libraries, requestedSceneBrowseLibrary(search));
     const visualSettings = getInitialVisualSettings();
     const request = canonicalSceneBrowseRequest(search, {
       isAdmin: hasAdminAccess(viewer),

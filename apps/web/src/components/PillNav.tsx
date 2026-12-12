@@ -41,6 +41,8 @@ interface PillNavProps {
 
 const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
   const location = useLocation();
+  const browseSearch =
+    typeof location.search?.library === 'string' ? { library: location.search.library } : undefined;
   const { locale } = useAppLocale();
   const moreRef = useRef<HTMLDetailsElement>(null);
 
@@ -114,7 +116,7 @@ const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
     };
   }, []);
 
-  const primaryItemCount = compactSearchOpen ? 2 : 3;
+  const primaryItemCount = compactSearchOpen ? 1 : 3;
   const primaryItems = navItems.slice(0, primaryItemCount);
   const secondaryItems = navItems.slice(primaryItemCount);
   const secondaryActive = secondaryItems.some(isActive);
@@ -123,6 +125,7 @@ const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
     <Link
       key={item.path}
       to={item.path}
+      search={item.path === '/films' || item.path === '/scenes' ? browseSearch : undefined}
       className={`flex min-h-[36px] items-center gap-1.5 whitespace-nowrap border-b-2 text-[13px] font-medium transition-colors duration-150 ${
         menu ? 'w-full px-3 py-2' : 'px-3 py-1.5'
       } ${

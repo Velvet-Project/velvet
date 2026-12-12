@@ -163,8 +163,7 @@ export function useHomepageFeed({
   const [pagedCursor, setPagedCursor] = useState<ScopedCursor | null>(null);
   const [pagedCandidateCursor, setPagedCandidateCursor] = useState<ScopedCursor | null>(null);
   const librariesQuery = useQuery(librariesQueryOptions());
-  const libraryId = browseLibraryId(librariesQuery.data, 'scene');
-  const filmLibraryId = browseLibraryId(librariesQuery.data, 'film');
+  const libraryId = browseLibraryId(librariesQuery.data);
   const video = canonicalVideoFilter(vrFilter);
   // Core drops what the content category hides from every list below, so pages stay full.
   const category = contentCategoryParameter(contentCategory);
@@ -223,16 +222,15 @@ export function useHomepageFeed({
   });
   // A film-only library can have results before a single scene is indexed.
   const filmsQuery = useQuery({
-    queryKey: queryKeys.homepageFilms(filmLibraryId, video ?? 'all', category ?? 'all'),
+    queryKey: queryKeys.homepageFilms(libraryId, video ?? 'all', category ?? 'all'),
     enabled: Boolean(
-      filmLibraryId &&
-      (filmLibraryId !== libraryId ||
-        (!scenesQuery.isPlaceholderData &&
-          (scenesQuery.data?.items[0]?.contentType || scenesQuery.data?.total === 0)))
+      libraryId &&
+      !scenesQuery.isPlaceholderData &&
+      (scenesQuery.data?.items[0]?.contentType || scenesQuery.data?.total === 0)
     ),
     queryFn: ({ signal }) =>
       listCanonicalScenes(
-        filmLibraryId,
+        libraryId,
         null,
         undefined,
         signal,
@@ -252,7 +250,7 @@ export function useHomepageFeed({
   const recentFilms = useMemo(
     () =>
       mergeHomepageContentPool({
-        libraryId: filmLibraryId,
+        libraryId,
         catalog: (filmsQuery.data?.items ?? [])
           .filter((scene) => scene.contentType === 'film')
           .map(toRecommendationScene),
@@ -262,7 +260,7 @@ export function useHomepageFeed({
         watchedSceneVisibility,
         excludedEntities,
       }),
-    [filmLibraryId, filmsQuery.data, history, watchedSceneVisibility, excludedEntities]
+    [libraryId, filmsQuery.data, history, watchedSceneVisibility, excludedEntities]
   );
   const candidatesQuery = useQuery({
     queryKey: queryKeys.recommendationCandidates(
@@ -559,7 +557,6 @@ export function useHomepageFeed({
 
   return {
     libraryId,
-    filmLibraryId,
     candidateScope,
     performersData,
     newContentPool,

@@ -28,12 +28,12 @@ describe('library selection', () => {
     listVelvetLibraries.mockReset();
   });
 
-  it('defaults each browse route to its own library while preserving explicit and single-library choices', () => {
+  it('uses one library for both types and honors explicit choices', () => {
     const libraries = [library('archive'), library('Films'), library('Main Library')];
-    expect(browseLibraryId(libraries, 'film')).toBe('Films');
-    expect(browseLibraryId(libraries, 'scene')).toBe('Main Library');
-    expect(browseLibraryId(libraries, 'film', 'archive')).toBe('archive');
-    expect(browseLibraryId([library('only')], 'film')).toBe('only');
+    expect(browseLibraryId(libraries)).toBe('Main Library');
+    expect(browseLibraryId(libraries, 'Films')).toBe('Films');
+    expect(browseLibraryId(libraries, 'archive')).toBe('archive');
+    expect(browseLibraryId([library('only')])).toBe('only');
   });
 
   it('prefers the first explicit choice, then the first library', () => {

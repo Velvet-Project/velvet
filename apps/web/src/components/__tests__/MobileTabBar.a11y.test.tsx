@@ -40,6 +40,15 @@ describe('MobileTabBar accessibility', () => {
     expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
   });
 
+  it('shows Films next to Scenes and preserves the library without carrying filters', async () => {
+    const nav = await renderAt('/films?library=archive&tags=example');
+    const films = within(nav).getByRole('link', { name: 'Films' });
+    const scenes = within(nav).getByRole('link', { name: 'Scenes' });
+    await waitFor(() => expect(films).toHaveAttribute('aria-current', 'page'));
+    expect(scenes).toHaveAttribute('href', '/scenes?library=archive');
+    expect(scenes).not.toHaveAttribute('aria-current');
+  });
+
   it('marks Home as the current page on /', async () => {
     const nav = await renderAt('/');
 
