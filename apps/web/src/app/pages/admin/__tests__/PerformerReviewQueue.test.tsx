@@ -12,6 +12,11 @@ import {
 } from '../../../../platform/admin/performerProposalsApi';
 import { VelvetSdkError } from '../../../../platform/velvet/velvetSdkError';
 
+const summaries = vi.hoisted(() => vi.fn());
+vi.mock('../../../../platform/velvet/canonicalScenesSdk', () => ({
+  listSceneSummaries: summaries,
+}));
+
 type Performer = PerformerProposal['performers'][number];
 
 const performer = (id: string, name: string, stashdb: string, extra: Partial<Performer> = {}) =>
@@ -249,6 +254,7 @@ const aida = (): PerformerProposalPage => ({
 
 describe('PerformerReviewQueue', () => {
   beforeEach(() => {
+    summaries.mockReset().mockResolvedValue({ items: [] });
     vi.mocked(listPerformerProposals).mockReset();
     vi.mocked(listPerformerProposals).mockImplementation(async () => twoPairs());
     vi.mocked(decidePerformerProposal).mockReset();
@@ -990,8 +996,33 @@ describe('PerformerReviewQueue', () => {
         }),
       ],
     });
+    summaries.mockResolvedValueOnce({
+      items: [
+        {
+          requestedId: 'contested',
+          scene: { libraryId: 'other', id: 'wrong', contentType: 'scene', title: 'Other Library' },
+        },
+        {
+          requestedId: 'contested',
+          scene: {
+            libraryId: 'library-1',
+            id: 'contested',
+            contentType: 'film',
+            title: 'Contested Film',
+          },
+        },
+      ],
+    });
     renderQueue();
     const columns = await screen.findAllByRole('region', { name: /^StashDB person: / });
+    for (const column of columns.slice(0, 2)) {
+      expect(await within(column).findByRole('link', { name: 'Contested Film' })).toHaveAttribute(
+        'href',
+        '/film/contested?library=library-1'
+      );
+    }
+    expect(within(columns[2]).queryByRole('link', { name: 'Contested Film' })).toBeNull();
+    expect(summaries).toHaveBeenCalledTimes(1);
     expect(columns).toHaveLength(3);
     expect(within(columns[0]).getByText('(RU)')).toBeVisible();
     expect(within(columns[0]).getByText('1988-04-01')).toBeVisible();

@@ -54,6 +54,16 @@ const renderRails = (
   );
 
 describe('HomepageContinueWatchingSection', () => {
+  it('keeps films and scenes together in resume order with landscape artwork', () => {
+    renderRails({ continueWatchingScenes: [{ ...resume(1), contentType: 'film' }, resume(2)] });
+    const rail = screen.getByRole('region', { name: 'Continue watching' });
+    expect(Array.from(rail.querySelectorAll('article'), (el) => el.dataset.sceneId)).toEqual([
+      'resume-1',
+      'resume-2',
+    ]);
+    expect(rail.querySelector('a[href*="/film/resume-1"]')).toBeTruthy();
+    expect(rail.querySelectorAll('.aspect-video')).toHaveLength(2);
+  });
   it('tells viewers their favorites and history stay on this device, without setup details', async () => {
     render(
       <HomepageContinueWatchingSection
@@ -109,7 +119,6 @@ describe('HomepageContinueWatchingSection', () => {
       />
     );
     expect(screen.queryByRole('status')).toBeNull();
-
   });
 
   it('shows 20 continue scenes in the row, with shared progress and a History link', () => {

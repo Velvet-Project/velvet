@@ -24,6 +24,7 @@ import {
   releaseCategory,
 } from './featuredCurationDraft';
 
+const PREVIEW_PAGE_SIZE = 12;
 const DEFAULT_CURATION: FeaturedCategoryCuration = {
   limit: 60,
   overlapThreshold: 0.7,
@@ -73,6 +74,7 @@ const FeaturedCategoriesAdmin: React.FC<{ libraryId: string }> = ({ libraryId })
   const previewQuery = useQuery(featuredCategoriesQuery(libraryId, undefined));
   const statusQuery = useQuery(featuredCategoryStatusQuery(libraryId));
   const [draft, setDraft] = useState<FeaturedCategoryCuration | null>(null);
+  const [previewLimit, setPreviewLimit] = useState(PREVIEW_PAGE_SIZE);
   const [search, setSearch] = useState('');
   const current = draft ?? curationQuery.data;
   const save = useMutation({
@@ -107,13 +109,13 @@ const FeaturedCategoriesAdmin: React.FC<{ libraryId: string }> = ({ libraryId })
     <section
       id="featured-categories"
       aria-labelledby="featured-categories-admin-title"
-      className="rounded-lg border border-noir-700 bg-noir-900 p-4"
+      className="admin-section-anchor"
     >
-      <h3 id="featured-categories-admin-title" className="text-sm font-semibold text-pearl-100">
+      <h2 id="featured-categories-admin-title" className="text-lg font-semibold text-pearl-50">
         {t`Featured categories`}
-      </h3>
-      <p className="mt-1 max-w-3xl text-xs text-pearl-500">
-        {t`The tiles at the top of Categories. Velvet calculates them in the background from genre-type tags, merging duplicates and skipping tags that mostly repeat an earlier tile. Pinned tags come first, in this order. Hidden tags are never featured but stay under All tags.`}
+      </h2>
+      <p className="mt-1 max-w-3xl text-sm text-pearl-400">
+        {t`Pinned tags appear first on Categories. Velvet fills the remaining slots automatically. Hidden tags stay in All tags.`}
       </p>
       {statusQuery.data && (
         <div className="mt-1 space-y-1 text-xs text-pearl-500" aria-live="polite">
@@ -144,160 +146,177 @@ const FeaturedCategoriesAdmin: React.FC<{ libraryId: string }> = ({ libraryId })
 
       {current && (
         <form
-          className="mt-4 space-y-5"
+          className="mt-5 space-y-4 rounded-lg border border-noir-700 bg-noir-850 p-4"
           onSubmit={(event) => {
             event.preventDefault();
             if (!problem) save.mutate(current);
           }}
         >
-          <div className="grid max-w-md grid-cols-2 gap-3">
-            <label className="text-xs font-medium text-pearl-400">
-              {t`Most tiles`}
-              <input
-                type="number"
-                min={CURATION_BOUNDS.minLimit}
-                max={CURATION_BOUNDS.maxLimit}
-                step={1}
-                aria-invalid={problem?.kind === 'limit' || problem?.kind === 'pins'}
-                value={current.limit}
-                onChange={(event) =>
-                  edit((value) => ({ ...value, limit: Number(event.target.value) }))
-                }
-                className={inputClass}
-              />
-            </label>
-            <label className="text-xs font-medium text-pearl-400">
-              {t`Skip tiles that overlap (%)`}
-              <input
-                type="number"
-                min={CURATION_BOUNDS.minOverlapPercent}
-                max={CURATION_BOUNDS.maxOverlapPercent}
-                step={1}
-                aria-invalid={problem?.kind === 'overlap'}
-                aria-describedby="featured-overlap-help"
-                value={Math.round(current.overlapThreshold * 100)}
-                onChange={(event) =>
-                  edit((value) => ({
-                    ...value,
-                    overlapThreshold: Number(event.target.value) / 100,
-                  }))
-                }
-                className={inputClass}
-              />
-            </label>
-            <p id="featured-overlap-help" className="col-span-2 text-xs text-pearl-500">
-              {t`A tag is skipped when this share of its scenes is already in an earlier tile. Saving a new value recalculates in the background.`}
-            </p>
-          </div>
+          <div className="grid items-start gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-xs font-medium text-pearl-400">
+                {t`Most tiles`}
+                <input
+                  type="number"
+                  min={CURATION_BOUNDS.minLimit}
+                  max={CURATION_BOUNDS.maxLimit}
+                  step={1}
+                  aria-invalid={problem?.kind === 'limit' || problem?.kind === 'pins'}
+                  value={current.limit}
+                  onChange={(event) =>
+                    edit((value) => ({ ...value, limit: Number(event.target.value) }))
+                  }
+                  className={inputClass}
+                />
+              </label>
+              <label className="text-xs font-medium text-pearl-400">
+                {t`Skip tiles that overlap (%)`}
+                <input
+                  type="number"
+                  min={CURATION_BOUNDS.minOverlapPercent}
+                  max={CURATION_BOUNDS.maxOverlapPercent}
+                  step={1}
+                  aria-invalid={problem?.kind === 'overlap'}
+                  aria-describedby="featured-overlap-help"
+                  value={Math.round(current.overlapThreshold * 100)}
+                  onChange={(event) =>
+                    edit((value) => ({
+                      ...value,
+                      overlapThreshold: Number(event.target.value) / 100,
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </label>
+              <p id="featured-overlap-help" className="col-span-2 text-xs text-pearl-500">
+                {t`Velvet skips a tag when this percentage of its scenes already appears in an earlier tile.`}
+              </p>
+            </div>
 
-          <div>
-            <h4 className="text-xs font-medium text-pearl-300">{t`Pinned`}</h4>
-            {current.pinned.length === 0 ? (
-              <p className="mt-1 text-xs text-pearl-500">{t`No pinned tags.`}</p>
-            ) : (
-              <ol className="mt-2 space-y-1" aria-label={t`Pinned tags`}>
-                {current.pinned.map((id, index) => (
-                  <li key={id} className="flex flex-wrap items-center gap-2 text-sm text-pearl-100">
-                    <span className="w-6 text-end text-xs text-pearl-500">{index + 1}</span>
-                    <span className="min-w-0 flex-1 truncate">{tagName(id)}</span>
-                    <button
-                      type="button"
-                      className={buttonClass}
-                      disabled={index === 0}
-                      aria-label={t`Move ${tagName(id)} up`}
-                      onClick={() => edit((value) => movePinnedCategory(value, id, -1))}
-                    >
-                      {t`Up`}
-                    </button>
-                    <button
-                      type="button"
-                      className={buttonClass}
-                      disabled={index === current.pinned.length - 1}
-                      aria-label={t`Move ${tagName(id)} down`}
-                      onClick={() => edit((value) => movePinnedCategory(value, id, 1))}
-                    >
-                      {t`Down`}
-                    </button>
-                    <button
-                      type="button"
-                      className={buttonClass}
-                      aria-label={t`Unpin ${tagName(id)}`}
-                      onClick={() => edit((value) => releaseCategory(value, id))}
-                    >
-                      {t`Unpin`}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
-
-          <div>
-            <h4 className="text-xs font-medium text-pearl-300">{t`Hidden`}</h4>
-            {current.hidden.length === 0 ? (
-              <p className="mt-1 text-xs text-pearl-500">{t`No hidden tags.`}</p>
-            ) : (
-              <ul className="mt-2 flex flex-wrap gap-2" aria-label={t`Hidden tags`}>
-                {current.hidden.map((id) => (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      className={buttonClass}
-                      aria-label={t`Stop hiding ${tagName(id)}`}
-                      onClick={() => edit((value) => releaseCategory(value, id))}
-                    >
-                      {tagName(id)} ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="max-w-md">
-            <label className="text-xs font-medium text-pearl-400">
-              {t`Find a tag to pin or hide`}
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                className={inputClass}
-              />
-            </label>
-            {matches.length > 0 && (
-              <ul className="mt-2 space-y-1">
-                {matches.map((tag) => (
-                  <li key={tag.id} className="flex items-center gap-2 text-sm text-pearl-100">
-                    <span className="min-w-0 flex-1 truncate">
-                      {tag.name}{' '}
-                      <span className="text-xs text-pearl-500">
-                        {plural(tag.sceneCount, { one: '# scene', other: '# scenes' })}
+            <div className="min-w-0">
+              <label className="text-xs font-medium text-pearl-400">
+                {t`Find a tag to pin or hide`}
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  className={inputClass}
+                />
+              </label>
+              {matches.length > 0 && (
+                <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">
+                  {matches.map((tag) => (
+                    <li key={tag.id} className="flex items-center gap-2 text-sm text-pearl-100">
+                      <span className="min-w-0 flex-1 truncate">
+                        {tag.name}{' '}
+                        <span className="text-xs text-pearl-500">
+                          {plural(tag.sceneCount, { one: '# scene', other: '# scenes' })}
+                        </span>
                       </span>
-                    </span>
-                    <button
-                      type="button"
-                      className={buttonClass}
-                      disabled={current.pinned.includes(tag.id)}
-                      aria-label={t`Pin ${tag.name}`}
-                      onClick={() => edit((value) => pinCategory(value, tag.id))}
-                    >
-                      {t`Pin`}
-                    </button>
-                    <button
-                      type="button"
-                      className={buttonClass}
-                      disabled={current.hidden.includes(tag.id)}
-                      aria-label={t`Hide ${tag.name}`}
-                      onClick={() => edit((value) => hideCategory(value, tag.id))}
-                    >
-                      {t`Hide`}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+                      <button
+                        type="button"
+                        className={buttonClass}
+                        disabled={current.pinned.includes(tag.id)}
+                        aria-label={t`Pin ${tag.name}`}
+                        onClick={() => edit((value) => pinCategory(value, tag.id))}
+                      >
+                        {t`Pin`}
+                      </button>
+                      <button
+                        type="button"
+                        className={buttonClass}
+                        disabled={current.hidden.includes(tag.id)}
+                        aria-label={t`Hide ${tag.name}`}
+                        onClick={() => edit((value) => hideCategory(value, tag.id))}
+                      >
+                        {t`Hide`}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
+          <div className="grid gap-4 border-y border-noir-700 py-4 md:grid-cols-2">
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-2 text-sm font-medium text-pearl-100">
+                {t`Pinned`}
+                <span className="text-xs tabular-nums text-pearl-400">{current.pinned.length}</span>
+              </h3>
+              {current.pinned.length === 0 ? (
+                <p className="mt-1 text-xs text-pearl-500">{t`No pinned tags.`}</p>
+              ) : (
+                <ol
+                  className="mt-2 max-h-64 space-y-1 overflow-y-auto p-1"
+                  aria-label={t`Pinned tags`}
+                >
+                  {current.pinned.map((id, index) => (
+                    <li
+                      key={id}
+                      className="flex flex-wrap items-center gap-2 text-sm text-pearl-100"
+                    >
+                      <span className="w-6 text-end text-xs text-pearl-500">{index + 1}</span>
+                      <span className="min-w-0 flex-1 truncate">{tagName(id)}</span>
+                      <button
+                        type="button"
+                        className={buttonClass}
+                        disabled={index === 0}
+                        aria-label={t`Move ${tagName(id)} up`}
+                        onClick={() => edit((value) => movePinnedCategory(value, id, -1))}
+                      >
+                        {t`Up`}
+                      </button>
+                      <button
+                        type="button"
+                        className={buttonClass}
+                        disabled={index === current.pinned.length - 1}
+                        aria-label={t`Move ${tagName(id)} down`}
+                        onClick={() => edit((value) => movePinnedCategory(value, id, 1))}
+                      >
+                        {t`Down`}
+                      </button>
+                      <button
+                        type="button"
+                        className={buttonClass}
+                        aria-label={t`Unpin ${tagName(id)}`}
+                        onClick={() => edit((value) => releaseCategory(value, id))}
+                      >
+                        {t`Unpin`}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
 
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-2 text-sm font-medium text-pearl-100">
+                {t`Hidden`}
+                <span className="text-xs tabular-nums text-pearl-400">{current.hidden.length}</span>
+              </h3>
+              {current.hidden.length === 0 ? (
+                <p className="mt-1 text-xs text-pearl-500">{t`No hidden tags.`}</p>
+              ) : (
+                <ul
+                  className="mt-2 flex max-h-64 flex-wrap gap-2 overflow-y-auto p-1"
+                  aria-label={t`Hidden tags`}
+                >
+                  {current.hidden.map((id) => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        className={buttonClass}
+                        aria-label={t`Stop hiding ${tagName(id)}`}
+                        onClick={() => edit((value) => releaseCategory(value, id))}
+                      >
+                        {tagName(id)} ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
           {problem && (
             <p role="alert" className="text-xs text-crimson-300">
               {problemText(problem)}
@@ -342,8 +361,13 @@ const FeaturedCategoriesAdmin: React.FC<{ libraryId: string }> = ({ libraryId })
         </form>
       )}
 
-      <div className="mt-6 border-t border-noir-800 pt-4">
-        <h4 className="text-xs font-medium text-pearl-300">{t`Featured now`}</h4>
+      <div className="mt-6">
+        <h3 className="flex items-center gap-2 text-base font-semibold text-pearl-100">
+          {t`Featured now`}
+          <span className="text-xs font-normal tabular-nums text-pearl-400">
+            {previewQuery.data?.items.length}
+          </span>
+        </h3>
         <p className="mt-1 text-xs text-pearl-500">
           {t`What viewers see with every content type shown, as last saved.`}
         </p>
@@ -354,13 +378,18 @@ const FeaturedCategoriesAdmin: React.FC<{ libraryId: string }> = ({ libraryId })
           <p className="mt-2 text-xs text-pearl-500">{t`No tag is featured yet.`}</p>
         )}
         {previewQuery.data && previewQuery.data.items.length > 0 && current && (
-          <ol className="mt-2 grid gap-1 sm:grid-cols-2" aria-label={t`Featured now`}>
-            {previewQuery.data.items.map((item, index) => (
-              <li key={item.tagId} className="flex items-center gap-2 text-sm text-pearl-100">
+          <ol className="mt-3 grid gap-x-5 md:grid-cols-2" aria-label={t`Featured now`}>
+            {previewQuery.data.items.slice(0, previewLimit).map((item, index) => (
+              <li
+                key={item.tagId}
+                className="flex min-w-0 items-center gap-2 border-t border-noir-700 py-2 text-sm text-pearl-100"
+              >
                 <span className="w-6 text-end text-xs text-pearl-500">{index + 1}</span>
-                <span className="min-w-0 flex-1 truncate">
-                  {item.name}{' '}
-                  <span className="text-xs text-pearl-500">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium" title={item.name}>
+                    {item.name}
+                  </span>
+                  <span className="block text-xs tabular-nums text-pearl-400">
                     {item.pinned
                       ? t`pinned`
                       : plural(item.sceneCount, { one: '# scene', other: '# scenes' })}
@@ -389,6 +418,15 @@ const FeaturedCategoriesAdmin: React.FC<{ libraryId: string }> = ({ libraryId })
               </li>
             ))}
           </ol>
+        )}
+        {previewQuery.data && current && previewQuery.data.items.length > previewLimit && (
+          <button
+            type="button"
+            className="mt-3 min-h-11 w-full rounded-md border border-noir-700 text-sm text-pearl-200 hover:bg-noir-800 focus-visible:ring-2 focus-visible:ring-crimson-400"
+            onClick={() => setPreviewLimit((value) => value + PREVIEW_PAGE_SIZE)}
+          >
+            {t`Load more`}
+          </button>
         )}
       </div>
     </section>

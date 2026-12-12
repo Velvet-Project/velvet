@@ -26,6 +26,7 @@ import {
   type ProblemReportSettings,
   type ProblemReportSnapshotSection,
 } from '../../../platform/admin/problemReportsApi';
+import ModalDialogShell from '../../../components/ModalDialogShell';
 import AdminErrorNotice from './AdminErrorNotice';
 
 const SECTIONS: ProblemReportSnapshotSection[] = ['server', 'jobs', 'serverErrors', 'sessions'];
@@ -67,7 +68,10 @@ const formatBytes = (bytes: number): string =>
 
 const formatTime = (value: string): string => {
   try {
-    return new Date(value).toLocaleString(getFormattingLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+    return new Date(value).toLocaleString(getFormattingLocale(), {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
   } catch {
     return value;
   }
@@ -174,7 +178,9 @@ const SettingsForm: React.FC<{
         >
           <span
             className={`inline-block h-4 w-4 transform rounded-full bg-pearl-50 transition-transform duration-200 ${
-              settings.enabled ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-1 rtl:-translate-x-1'
+              settings.enabled
+                ? 'translate-x-6 rtl:-translate-x-6'
+                : 'translate-x-1 rtl:-translate-x-1'
             }`}
           />
         </button>
@@ -452,17 +458,20 @@ const ReportDetail: React.FC<{ account: AccountKey; reportId: string; onDeleted:
   if (report.isLoading)
     return <p role="status" className="text-sm text-pearl-500">{t`Loading report…`}</p>;
   if (report.isError || !report.data)
-    return <AdminErrorNotice summary={t`This report couldn't be read.`} />;
+    return (
+      <div className="space-y-3">
+        <AdminErrorNotice summary={t`This report couldn't be read.`} />
+        <button type="button" className={buttonClass} onClick={() => void report.refetch()}>
+          {t`Try again`}
+        </button>
+      </div>
+    );
   const detail = report.data;
   const failureCode = detail.failureCode ?? 'unknown';
   return (
-    <div
-      className="space-y-5 rounded-lg border border-noir-700 bg-noir-850 p-4"
-      data-testid="problem-report-detail"
-    >
+    <div className="space-y-5 break-words" data-testid="problem-report-detail">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-mono text-lg text-pearl-50">{detail.referenceCode}</h3>
           <p className="text-xs text-pearl-500">
             {t`Received ${formatTime(detail.createdAt)} from ${detail.platform} ${detail.appVersion}. Account ${detail.account}. Deleted ${formatTime(detail.expiresAt)}.`}
           </p>
@@ -622,6 +631,7 @@ const ProblemReportsAdmin: React.FC = () => {
     choice && choice.account.epoch === account.epoch && choice.account.subject === account.subject
       ? choice.id
       : null;
+  const openReport = reports.find((report) => report.id === selected);
   const setSelected = (id: string | null) => setChoice(id ? { id, account } : null);
   const removeAll = useAdminMutation(deleteAllProblemReportsMutation, {
     onSuccess: () => setSelected(null),
@@ -681,9 +691,9 @@ const ProblemReportsAdmin: React.FC = () => {
                       <td className="px-3 py-2">
                         <button
                           type="button"
-                          aria-pressed={selected === report.id}
-                          onClick={() => setSelected(selected === report.id ? null : report.id)}
-                          className="min-h-11 whitespace-nowrap font-mono text-pearl-100 underline hover:text-pearl-50"
+                          aria-haspopup="dialog"
+                          onClick={() => setSelected(report.id)}
+                          className="min-h-11 whitespace-nowrap font-mono text-crimson-300 underline underline-offset-4 hover:text-pearl-50 focus-visible:ring-2 focus-visible:ring-crimson-400"
                         >
                           {report.referenceCode}
                         </button>
@@ -722,13 +732,23 @@ const ProblemReportsAdmin: React.FC = () => {
                 {pages.isFetchingNextPage ? t`Loading…` : t`Load more`}
               </button>
             ) : null}
-            {selected ? (
-              <ReportDetail
-                key={`${account.epoch}:${account.subject}:${selected}`}
-                account={account}
-                reportId={selected}
-                onDeleted={() => setSelected(null)}
-              />
+            {openReport ? (
+              <ModalDialogShell
+                key={`${account.epoch}:${account.subject}:${openReport.id}`}
+                isOpen
+                title={openReport.referenceCode}
+                closeLabel={t`Close`}
+                maxWidthClass="max-w-4xl"
+                onClose={() => setSelected(null)}
+              >
+                <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                  <ReportDetail
+                    account={account}
+                    reportId={openReport.id}
+                    onDeleted={() => setSelected(null)}
+                  />
+                </div>
+              </ModalDialogShell>
             ) : null}
           </div>
         )

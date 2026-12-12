@@ -139,9 +139,10 @@ const remainingLabel = (remainingMinutes: number): string => {
 
 const formatTimestamp = (value: string | null): string =>
   value
-    ? new Intl.DateTimeFormat(getFormattingLocale(), { dateStyle: 'medium', timeStyle: 'medium' }).format(
-        new Date(value)
-      )
+    ? new Intl.DateTimeFormat(getFormattingLocale(), {
+        dateStyle: 'medium',
+        timeStyle: 'medium',
+      }).format(new Date(value))
     : '—';
 
 // A link can open Activity on one job: /admin?library=<id>&job=<id>#operational-jobs,
@@ -492,9 +493,9 @@ const JobOperationsAdmin: React.FC = () => {
                   {events.map((event) => (
                     <li
                       key={event.sequence}
-                      className="grid grid-cols-[3rem_minmax(0,1fr)] gap-3 text-xs"
+                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-noir-700/60 pb-2 text-xs"
                     >
-                      <span className="font-mono tabular-nums text-pearl-500">
+                      <span className="tabular-nums text-pearl-400">
                         {formatTimestamp(event.createdAt)}
                       </span>
                       <span className="text-pearl-300">

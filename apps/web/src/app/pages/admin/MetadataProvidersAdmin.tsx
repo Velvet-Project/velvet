@@ -40,7 +40,7 @@ import {
 } from '../../../platform/admin/metadataQueries';
 import { availablePluginsQuery } from '../../../platform/admin/pluginSourcesQueries';
 import { librariesQueryOptions } from '../../../platform/velvet/librarySelection';
-import MetadataLookupBacklog from './MetadataLookupBacklog';
+import MetadataLookupBacklog, { ConnectionStatus } from './MetadataLookupBacklog';
 import PluginConnectionSetup from './PluginConnectionSetup';
 
 /**
@@ -58,6 +58,12 @@ const PROVIDER_SETUP = {
   boobpedia: { endpoint: 'https://www.boobpedia.com', sceneDiscovery: false },
   javdb: { endpoint: 'https://javdb.com', sceneDiscovery: false },
 } as const;
+
+// StashDB and FansDB share an adapter but remain distinct services.
+const presetPlugin = (key: MetadataProviderPreset) =>
+  key === 'stashdb' || key === 'fansdb'
+    ? undefined
+    : `app.velvetproject.metadata.${key.replace('_', '-')}`;
 
 const PROVIDER_NAMES: Record<MetadataProviderPreset, string> = {
   stashdb: 'StashDB',
@@ -678,6 +684,7 @@ interface ProviderFormFieldsProps {
   visible: boolean;
   disabled?: boolean;
   providerLocked?: boolean;
+  available?: MetadataProviderPreset[];
   onProviderChange: (provider: MetadataProviderPreset) => void;
   onAPIKeyChange: (value: string) => void;
   onEndpointChange: (value: string) => void;
@@ -691,6 +698,7 @@ const ProviderFormFields: React.FC<ProviderFormFieldsProps> = ({
   visible,
   disabled,
   providerLocked,
+  available,
   onProviderChange,
   onAPIKeyChange,
   onEndpointChange,
@@ -705,11 +713,13 @@ const ProviderFormFields: React.FC<ProviderFormFieldsProps> = ({
         onChange={(event) => onProviderChange(event.target.value as MetadataProviderPreset)}
         className="min-h-[44px] rounded-md border border-noir-600 bg-noir-850 px-3 text-sm text-pearl-100 disabled:opacity-60"
       >
-        {Object.entries(PROVIDER_NAMES).map(([value, name]) => (
-          <option key={value} value={value}>
-            {name}
-          </option>
-        ))}
+        {Object.entries(PROVIDER_NAMES)
+          .filter(([value]) => !available || available.includes(value as MetadataProviderPreset))
+          .map(([value, name]) => (
+            <option key={value} value={value}>
+              {name}
+            </option>
+          ))}
       </select>
     </label>
     {!keylessPreset(provider) && (
@@ -1070,6 +1080,16 @@ const MetadataProvidersAdmin: React.FC = () => {
       ),
     [availablePlugins.data]
   );
+  const bindings = providers.flatMap((connection) => connection.members);
+  const available = (Object.keys(PROVIDER_SETUP) as MetadataProviderPreset[]).filter(
+    (key) =>
+      !bindings.some(
+        (binding) =>
+          binding.key === key || (binding.pluginId && binding.pluginId === presetPlugin(key))
+      )
+  );
+  const ready =
+    Boolean(libraries.data?.length) && providerQueries.every((query) => query.isSuccess);
   const primaryLibraryId = libraries.data?.[0]?.id ?? '';
   const publicPull = keylessPreset(setupProvider);
   const setupInput: MetadataProviderSetupInput = {
@@ -1102,16 +1122,15 @@ const MetadataProvidersAdmin: React.FC = () => {
     saveSetup.error;
 
   return (
-    <section
-      id="metadata-providers"
-      className="admin-section-anchor mt-10 border-t border-noir-700 pt-8"
-    >
-      <h2 className="text-lg font-semibold text-pearl-50">
-        <Trans>Metadata providers</Trans>
-      </h2>
-      <p className="mt-1 text-sm text-pearl-400">
-        <Trans>Connect a service once. Velvet uses it for every library.</Trans>
-      </p>
+    <section id="metadata-providers" className="admin-section-anchor space-y-5">
+      <header>
+        <h2 className="text-lg font-semibold text-pearl-50">
+          <Trans>Metadata providers</Trans>
+        </h2>
+        <p className="mt-1 text-sm text-pearl-400">
+          <Trans>Connect a service once. Velvet uses it for every library.</Trans>
+        </p>
+      </header>
       {error ? (
         <p
           role="alert"
@@ -1157,7 +1176,7 @@ const MetadataProvidersAdmin: React.FC = () => {
                 return (
                   <li
                     key={`${provider.libraryId}:${provider.id}`}
-                    className="flex min-h-[68px] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3"
+                    className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 sm:px-4"
                   >
                     {pluginNeed ? (
                       <ExclamationTriangleIcon
@@ -1166,7 +1185,10 @@ const MetadataProvidersAdmin: React.FC = () => {
                       />
                     ) : null}
                     <div className="min-w-0 flex-1">
-                      <p className="break-words font-medium text-pearl-100">{provider.name}</p>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <p className="break-words font-medium text-pearl-100">{provider.name}</p>
+                        {!pluginNeed && <ConnectionStatus providers={members} />}
+                      </div>
                       {libraryName !== undefined ? (
                         <p className="text-xs text-pearl-400">{t`Library: ${libraryName}`}</p>
                       ) : null}
@@ -1191,11 +1213,6 @@ const MetadataProvidersAdmin: React.FC = () => {
                         name={provider.name}
                         disabled={providerQueries.some((query) => query.isPending || query.isError)}
                       />
-                      <ProviderSearchExistingScenes
-                        providers={members}
-                        name={provider.name}
-                        disabled={providerQueries.some((query) => query.isPending || query.isError)}
-                      />
                       {!(provider.key in PROVIDER_SETUP) &&
                       provider.plugin?.providerEndpointHosts &&
                       provider.hostGrants.length ? (
@@ -1208,6 +1225,11 @@ const MetadataProvidersAdmin: React.FC = () => {
                         />
                       ) : null}
                     </div>
+                    <ProviderSearchExistingScenes
+                      providers={members}
+                      name={provider.name}
+                      disabled={providerQueries.some((query) => query.isPending || query.isError)}
+                    />
                     {provider.key in PROVIDER_SETUP ? (
                       <ProviderConnectionActions
                         key={`${provider.updatedAt}:${provider.endpoint}:${provider.plugin?.state}`}
@@ -1226,26 +1248,45 @@ const MetadataProvidersAdmin: React.FC = () => {
               <Trans>No providers connected yet.</Trans>
             </p>
           )}
-          <button
-            type="button"
-            aria-expanded={isAddProviderOpen}
-            aria-controls="add-metadata-provider-form"
-            onClick={() => setIsAddProviderOpen((open) => !open)}
-            className="flex min-h-[56px] w-full items-center justify-between gap-4 border-t border-noir-700 px-4 text-start text-sm font-medium text-pearl-200 hover:bg-noir-800/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-crimson-400"
-          >
-            <Trans>Add provider</Trans>
-            <ChevronDownIcon
-              className={`h-4 w-4 shrink-0 text-pearl-400 transition-transform ${isAddProviderOpen ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
-          </button>
+          {ready && available.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={isAddProviderOpen}
+              aria-controls="add-metadata-provider-form"
+              onClick={() => {
+                if (!isAddProviderOpen && !available.includes(setupProvider)) {
+                  setSetupProvider(available[0]);
+                  setEndpoint(PROVIDER_SETUP[available[0]].endpoint);
+                  setAPIKey('');
+                  setAcceptTMDBTerms(false);
+                  setIncludeFingerprints(false);
+                  setIncludeImages(false);
+                  setIsAPIKeyVisible(false);
+                }
+                setIsAddProviderOpen((open) => !open);
+              }}
+              className="flex min-h-[56px] w-full items-center justify-between gap-4 border-t border-noir-700 px-4 text-start text-sm font-medium text-pearl-200 hover:bg-noir-800/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-crimson-400"
+            >
+              <Trans>Add provider</Trans>
+              <ChevronDownIcon
+                className={`h-4 w-4 shrink-0 text-pearl-400 transition-transform ${isAddProviderOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+          )}
 
-          {isAddProviderOpen ? (
+          {isAddProviderOpen && ready && available.includes(setupProvider) ? (
             <form
               id="add-metadata-provider-form"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!primaryLibraryId || !endpoint.trim() || (!publicPull && !apiKey.trim()))
+                if (
+                  !ready ||
+                  !available.includes(setupProvider) ||
+                  !primaryLibraryId ||
+                  !endpoint.trim() ||
+                  (!publicPull && !apiKey.trim())
+                )
                   return;
                 // A provider that searches for scenes asks first whether to search existing ones.
                 if (PROVIDER_SETUP[setupProvider].sceneDiscovery) setIsAskingSearchExisting(true);
@@ -1255,12 +1296,14 @@ const MetadataProvidersAdmin: React.FC = () => {
             >
               <div className="grid gap-4 lg:grid-cols-3">
                 <ProviderFormFields
+                  available={available}
                   provider={setupProvider}
                   apiKey={apiKey}
                   endpoint={endpoint}
                   visible={isAPIKeyVisible}
                   onProviderChange={(value) => {
                     setSetupProvider(value);
+                    setAPIKey('');
                     setEndpoint(PROVIDER_SETUP[value].endpoint);
                     setAcceptTMDBTerms(false);
                     setIncludeFingerprints(false);
@@ -1377,7 +1420,13 @@ const MetadataProvidersAdmin: React.FC = () => {
         </div>
       </div>
 
-      <PluginConnectionSetup libraries={libraries.data ?? []} />
+      {ready && (
+        <PluginConnectionSetup
+          libraries={libraries.data ?? []}
+          connected={bindings}
+          presetPlugins={available.map(presetPlugin).filter((id): id is string => !!id)}
+        />
+      )}
 
       <MetadataLookupBacklog libraries={libraries.data ?? []} />
 
@@ -1402,7 +1451,7 @@ const MetadataProvidersAdmin: React.FC = () => {
           onClose={() => setEditingProvider(null)}
         />
       ) : null}
-      {isAskingSearchExisting ? (
+      {isAskingSearchExisting && ready && available.includes(setupProvider) ? (
         <SearchExistingScenesDialog
           films={setupProvider === 'tmdb'}
           providerName={PROVIDER_NAMES[setupProvider]}

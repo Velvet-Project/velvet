@@ -82,6 +82,7 @@ describe('LibrarySourcesAdmin', () => {
     expect(screen.getByRole('button', { name: 'Scan Object store' })).toBeDisabled();
     fireEvent.click(scan);
     expect(await screen.findByText('Scenes VR scan queued')).toBeTruthy();
+    expect(screen.getByText('Queued').closest('li')).toContainElement(scan);
     expect(screen.getByRole('link', { name: 'View scan' })).toHaveAttribute(
       'href',
       '#library-scan'

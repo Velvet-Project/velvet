@@ -68,7 +68,7 @@ export const isStashDBNamespace = (namespace: string): boolean =>
  * The provider a namespace names, as Core compares provider IDs (PerformerIDProvider): a Stash
  * import's StashDB or ThePornDB namespace is that provider.
  */
-const providerOf = (namespace: string): string => {
+export const providerOf = (namespace: string): string => {
   const trimmed = namespace.trim();
   if (isStashDBNamespace(trimmed)) return 'stashdb';
   const host = /^stash-box:([^:]*):/.exec(trimmed)?.[1];
