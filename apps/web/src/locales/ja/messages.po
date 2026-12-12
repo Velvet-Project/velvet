@@ -403,7 +403,7 @@ msgid "{0} still"
 msgstr "{0} の静止画"
 
 #. placeholder {0}: scene.versionCount
-#: src/components/CanonicalSceneCard.tsx:398
+#: src/components/CanonicalSceneCard.tsx:400
 msgid "{0} versions"
 msgstr ""
 
@@ -843,7 +843,7 @@ msgstr "{updated, plural, other {#か所を更新しました}}"
 msgid "{value} s"
 msgstr "{value} 秒"
 
-#: src/components/CanonicalSceneCard.tsx:442
+#: src/components/CanonicalSceneCard.tsx:444
 msgid "{watchedPercent}% watched"
 msgstr "{watchedPercent}% 視聴済み"
 
@@ -3762,7 +3762,7 @@ msgstr "デスクトップおよびモバイルブラウザ"
 msgid "Details"
 msgstr "詳細"
 
-#: src/components/CanonicalSceneCard.tsx:427
+#: src/components/CanonicalSceneCard.tsx:429
 msgid "Details pending"
 msgstr "詳細は保留中"
 
@@ -4696,7 +4696,7 @@ msgstr "ファイルシステム"
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:362
 #: src/app/pages/CanonicalSceneDetail.tsx:1107
 #: src/app/pages/CanonicalSceneDetail.tsx:1477
-#: src/components/CanonicalSceneCard.tsx:383
+#: src/components/CanonicalSceneCard.tsx:385
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -7525,7 +7525,7 @@ msgstr "新しいメタデータの照会は一時停止中です。強制照会
 msgid "New model versions build into an isolated index. Activation requires the declared reference count; rollback keeps the previous model available."
 msgstr "新しいモデルのバージョンは分離されたインデックスにビルドされます。有効化には宣言された参照数が必要です。ロールバックすると以前のモデルが引き続き利用できます。"
 
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:50
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:53
 msgid "New Performers"
 msgstr "新しい出演者"
 
@@ -7828,7 +7828,7 @@ msgstr "メッセージはありません"
 msgid "No messages yet"
 msgstr "まだメッセージはありません"
 
-#: src/components/CanonicalSceneCard.tsx:416
+#: src/components/CanonicalSceneCard.tsx:418
 msgid "No metadata provider information"
 msgstr "メタデータプロバイダーの情報がありません"
 
@@ -9208,7 +9208,7 @@ msgstr "動画をプレビュー"
 #: src/app/pages/CanonicalSceneDetail.tsx:1506
 #: src/app/pages/ClipViewer.tsx:197
 #: src/app/pages/Favorites.tsx:779
-#: src/modules/homepage/components/HomepageScrollRail.tsx:60
+#: src/modules/homepage/components/HomepageScrollRail.tsx:59
 msgid "Previous"
 msgstr "前へ"
 
@@ -9593,10 +9593,6 @@ msgstr "表示を中央に戻す"
 msgid "Recently added"
 msgstr "最近追加"
 
-#: src/app/pages/Homepage.tsx:283
-msgid "Recently added films"
-msgstr ""
-
 #: src/modules/homepage/components/HomepageFeed.tsx:60
 msgid "Recently Released"
 msgstr "最近リリースされた"
@@ -9635,15 +9631,15 @@ msgstr "おすすめを読み込めませんでした。"
 msgid "Recommended"
 msgstr "推奨"
 
-#: src/app/pages/Homepage.tsx:265
+#: src/app/pages/Homepage.tsx:261
 msgid "Recommended Films"
 msgstr ""
 
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:50
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:52
 msgid "Recommended Performers"
 msgstr "おすすめの出演者"
 
-#: src/app/pages/Homepage.tsx:274
+#: src/app/pages/Homepage.tsx:270
 msgid "Recommended Scenes"
 msgstr ""
 
@@ -9959,7 +9955,7 @@ msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/app/pages/CanonicalSceneDetail.tsx:260
-#: src/components/CanonicalSceneCard.tsx:451
+#: src/components/CanonicalSceneCard.tsx:453
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:40
 msgid "Remove from collection"
@@ -10609,7 +10605,7 @@ msgstr "この範囲をクリップとして保存"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/app/pages/CanonicalSceneDetail.tsx:260
-#: src/components/CanonicalSceneCard.tsx:451
+#: src/components/CanonicalSceneCard.tsx:453
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:40
 msgid "Save to collection"
@@ -11660,7 +11656,7 @@ msgstr "一部の古い ID の説明を取得できませんでした。"
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "一部のプラグインソースに接続できなかったため、それらのプラグインは表示されていません: {missingSources}"
 
-#: src/app/pages/Homepage.tsx:333
+#: src/app/pages/Homepage.tsx:321
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "一部のおすすめを利用できません。最近追加されたシーンを表示しています。"
 
@@ -11689,7 +11685,7 @@ msgstr "並べ替え"
 msgid "Sort by Requests"
 msgstr "リクエスト順に並べ替える"
 
-#: src/app/pages/Homepage.tsx:328
+#: src/app/pages/Homepage.tsx:316
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "ライブラリをコンテンツカテゴリーに分類しています。一部のシーンはまだここに表示されない場合があります。"
 
@@ -13386,7 +13382,7 @@ msgstr "別の検索をお試しください。"
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
 #: src/app/pages/Galleries.tsx:314
 #: src/app/pages/Galleries.tsx:518
-#: src/app/pages/Homepage.tsx:338
+#: src/app/pages/Homepage.tsx:326
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -13519,7 +13515,7 @@ msgstr "不明なクラスター"
 msgid "Unknown error"
 msgstr "不明なエラー"
 
-#: src/components/CanonicalSceneCard.tsx:606
+#: src/components/CanonicalSceneCard.tsx:608
 msgid "Unknown performers"
 msgstr "不明な出演者"
 
@@ -13537,7 +13533,7 @@ msgstr "不明なタグ"
 
 #: src/app/pages/CanonicalEntities.tsx:622
 #: src/app/pages/CanonicalScenes.tsx:873
-#: src/components/CanonicalSceneCard.tsx:415
+#: src/components/CanonicalSceneCard.tsx:417
 msgid "Unmatched"
 msgstr "未一致"
 
@@ -13857,7 +13853,7 @@ msgstr "Velvet はインストール済みの Stash プラグインを実行し�
 msgid "Velvet includes this official plugin with the server."
 msgstr ""
 
-#: src/components/CanonicalSceneCard.tsx:428
+#: src/components/CanonicalSceneCard.tsx:430
 msgid "Velvet is still matching this scene's details"
 msgstr "Velvet はまだこのシーンの詳細を照合しています"
 
@@ -14013,10 +14009,10 @@ msgstr "{0} を表示、ID {id}"
 msgid "View Activity"
 msgstr "アクティビティを表示"
 
-#: src/modules/homepage/components/FilmRails.tsx:69
-#: src/modules/homepage/components/FilmRails.tsx:71
+#: src/modules/homepage/components/FilmRails.tsx:59
+#: src/modules/homepage/components/FilmRails.tsx:61
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:57
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:60
 msgid "View All"
 msgstr "すべて見る"
 
@@ -14069,7 +14065,7 @@ msgid "View on JavDB"
 msgstr "JavDB で表示"
 
 #: src/components/EntityMenu.tsx:42
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:64
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:67
 msgid "View Performer"
 msgstr "出演者を見る"
 
@@ -14103,15 +14099,15 @@ msgid "Viewing: {0}"
 msgstr "閲覧: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:387
-#: src/components/CanonicalSceneCard.tsx:388
+#: src/components/CanonicalSceneCard.tsx:389
+#: src/components/CanonicalSceneCard.tsx:390
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:387
+#: src/components/CanonicalSceneCard.tsx:389
 msgid "VR {viewAngle}°"
 msgstr "{viewAngle}度のVR"
 

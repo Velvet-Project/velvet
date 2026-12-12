@@ -170,7 +170,6 @@ const Homepage: React.FC = () => {
     () =>
       selectTitleRails({
         mobile: mobileFilms,
-        recent: feedState.recentFilms ?? [],
         recommendations:
           recommendationMode !== 'off' &&
           feedState.sessionMode !== SESSION_MODES.GHOST &&
@@ -179,18 +178,15 @@ const Homepage: React.FC = () => {
             : [],
         excluded: featuredPerformerState.performerRailIds,
         continuing: feedState.continueWatchingScenes,
-        feedback: feedback.items,
       }),
     [
       mobileFilms,
-      feedState.recentFilms,
       feedState.continueWatchingScenes,
       feedState.sessionMode,
       recommendationMode,
       recommendationState.filteredHistory,
       recommendationState.recommendations,
       featuredPerformerState.performerRailIds,
-      feedback.items,
     ]
   );
 
@@ -212,7 +208,7 @@ const Homepage: React.FC = () => {
     };
     return { films: titleRows.recommended.map(explain), scenes: titleRows.scenes.map(explain) };
   }, [titleRows, recommendationState.filteredHistory]);
-  const hasTitleRails = titleRows.recent.length + films.length + scenes.length > 0;
+  const hasTitleRails = films.length + scenes.length > 0;
   const visibleFeed = useMemo(
     () => filteredFeed.slice(0, feedPage * FEED_PAGE_SIZE),
     [filteredFeed, feedPage]
@@ -278,14 +274,6 @@ const Homepage: React.FC = () => {
           vote,
           true,
           feedback.items
-        )}
-        {titleRail(
-          t`Recently added films`,
-          titleRows.recent,
-          feedState.libraryId,
-          thumbnailSize,
-          undefined,
-          wide
         )}
       </HomepageRecommendationRail>
     </React.Suspense>

@@ -161,17 +161,19 @@ describe('HomepageContinueWatchingSection', () => {
       fireEvent.scroll(scrollport);
 
       const next = within(rail).getByRole('button', { name: 'Next' });
-      const previous = within(rail).getByRole('button', { name: 'Previous' });
+      expect(within(rail).queryByRole('button', { name: 'Previous' })).toBeNull();
       expect(next).toHaveClass('end-1');
-      expect(previous).toHaveClass('start-1');
+
       expect(next.querySelector('svg')).toHaveClass('rtl:-scale-x-100');
-      expect(previous).toBeDisabled();
+
       fireEvent.click(next);
       expect(scrollBy).toHaveBeenLastCalledWith({ left: sign * 300 });
 
       scrollport.scrollLeft = sign * 600;
       fireEvent.scroll(scrollport);
-      expect(next).toBeDisabled();
+      expect(within(rail).queryByRole('button', { name: 'Next' })).toBeNull();
+      const previous = within(rail).getByRole('button', { name: 'Previous' });
+      expect(previous).toHaveClass('start-1');
       fireEvent.click(previous);
       expect(scrollBy).toHaveBeenLastCalledWith({ left: -sign * 300 });
     } finally {

@@ -141,6 +141,30 @@ export interface HomepageDirectoryPerformer {
   image_path?: string;
 }
 
+// Web can also resolve watched cast from titles already visible in the scoped pool.
+// The directory alone covers only the newest page. Never mix its fallback into ranked picks.
+export function homePerformerPicks(
+  history: ViewingHistory[],
+  directory: HomepageDirectoryPerformer[],
+  pool: Scene[],
+  now: number
+) {
+  const watched = history.filter(
+    (item) => item.activeWatchSeconds === undefined || item.activeWatchSeconds > 0
+  );
+  if (!watched.length) return [];
+  const cast = new Map<string, HomepageDirectoryPerformer>();
+  for (const scene of pool) {
+    for (const { id, name } of scene.performers ?? []) {
+      const person = cast.get(id);
+      if (person) person.sceneCount++;
+      else cast.set(id, { id, name, sceneCount: 1 });
+    }
+  }
+  for (const person of directory) cast.set(person.id, person);
+  return getRecommendedPerformers(watched, [...cast.values()], HOMEPAGE_PERFORMER_LIMIT, now);
+}
+
 /**
  * The performer row: the performers the personal history recommends, in their order
  * and with their reasons, then Core's directory in its order, skipping those already listed, up to
@@ -411,12 +435,11 @@ export function homepageFeedItems({
   now: number;
   discoverySeed: string;
 }): FeedItem[] {
-  const isScene = (item: Scene) => !item.contentType || item.contentType === 'scene';
   const next = applyRecommendationFeedback(
     buildHomepageFeed(
-      recentPool.filter(isScene),
-      recommendations.filter(isScene),
-      pool.filter(isScene),
+      recentPool,
+      recommendations,
+      pool,
       personalHistory.filter(isViewingHistoryEntry),
       pool.length + HOMEPAGE_FEED_HEADROOM,
       homepageSectionSize(thumbnailSize),

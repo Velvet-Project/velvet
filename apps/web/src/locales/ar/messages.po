@@ -403,7 +403,7 @@ msgid "{0} still"
 msgstr "لقطة من {0}"
 
 #. placeholder {0}: scene.versionCount
-#: src/components/CanonicalSceneCard.tsx:398
+#: src/components/CanonicalSceneCard.tsx:400
 msgid "{0} versions"
 msgstr ""
 
@@ -843,7 +843,7 @@ msgstr "{updated, plural, zero {عدد المواقع التي تم تحديثه
 msgid "{value} s"
 msgstr "{value} ث"
 
-#: src/components/CanonicalSceneCard.tsx:442
+#: src/components/CanonicalSceneCard.tsx:444
 msgid "{watchedPercent}% watched"
 msgstr "تمت مشاهدة {watchedPercent}%"
 
@@ -3762,7 +3762,7 @@ msgstr "متصفح سطح المكتب والجوال"
 msgid "Details"
 msgstr "تفاصيل"
 
-#: src/components/CanonicalSceneCard.tsx:427
+#: src/components/CanonicalSceneCard.tsx:429
 msgid "Details pending"
 msgstr "التفاصيل قيد الانتظار"
 
@@ -4696,7 +4696,7 @@ msgstr "نظام الملفات"
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:362
 #: src/app/pages/CanonicalSceneDetail.tsx:1107
 #: src/app/pages/CanonicalSceneDetail.tsx:1477
-#: src/components/CanonicalSceneCard.tsx:383
+#: src/components/CanonicalSceneCard.tsx:385
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -7525,7 +7525,7 @@ msgstr "استعلامات البيانات الوصفية الجديدة متو
 msgid "New model versions build into an isolated index. Activation requires the declared reference count; rollback keeps the previous model available."
 msgstr "تبنى إصدارات النماذج الجديدة في فهرس معزول. يتطلب التفعيل عدد المراجع المعلن؛ ويبقي التراجع النموذج السابق متاحا."
 
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:50
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:53
 msgid "New Performers"
 msgstr "فناني الأداء الجدد"
 
@@ -7828,7 +7828,7 @@ msgstr "لا توجد رسائل"
 msgid "No messages yet"
 msgstr "لا توجد رسائل حتى الآن"
 
-#: src/components/CanonicalSceneCard.tsx:416
+#: src/components/CanonicalSceneCard.tsx:418
 msgid "No metadata provider information"
 msgstr "لا توجد معلومات من مزود البيانات الوصفية"
 
@@ -9208,7 +9208,7 @@ msgstr "معاينة الفيديو"
 #: src/app/pages/CanonicalSceneDetail.tsx:1506
 #: src/app/pages/ClipViewer.tsx:197
 #: src/app/pages/Favorites.tsx:779
-#: src/modules/homepage/components/HomepageScrollRail.tsx:60
+#: src/modules/homepage/components/HomepageScrollRail.tsx:59
 msgid "Previous"
 msgstr "السابق"
 
@@ -9593,10 +9593,6 @@ msgstr "إعادة توسيط العرض"
 msgid "Recently added"
 msgstr "المضاف مؤخرا"
 
-#: src/app/pages/Homepage.tsx:283
-msgid "Recently added films"
-msgstr ""
-
 #: src/modules/homepage/components/HomepageFeed.tsx:60
 msgid "Recently Released"
 msgstr "صدر مؤخرا"
@@ -9635,15 +9631,15 @@ msgstr "تعذر تحميل التوصيات."
 msgid "Recommended"
 msgstr "مستحسن"
 
-#: src/app/pages/Homepage.tsx:265
+#: src/app/pages/Homepage.tsx:261
 msgid "Recommended Films"
 msgstr ""
 
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:50
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:52
 msgid "Recommended Performers"
 msgstr "فناني الأداء الموصى بهم"
 
-#: src/app/pages/Homepage.tsx:274
+#: src/app/pages/Homepage.tsx:270
 msgid "Recommended Scenes"
 msgstr ""
 
@@ -9959,7 +9955,7 @@ msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/app/pages/CanonicalSceneDetail.tsx:260
-#: src/components/CanonicalSceneCard.tsx:451
+#: src/components/CanonicalSceneCard.tsx:453
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:40
 msgid "Remove from collection"
@@ -10609,7 +10605,7 @@ msgstr "حفظ هذا النطاق كمقطع"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/app/pages/CanonicalSceneDetail.tsx:260
-#: src/components/CanonicalSceneCard.tsx:451
+#: src/components/CanonicalSceneCard.tsx:453
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:40
 msgid "Save to collection"
@@ -11660,7 +11656,7 @@ msgstr "تعذر وصف بعض المعرفات الأقدم."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "تعذر الوصول إلى بعض مصادر الإضافات، لذا لا تظهر إضافاتها في القائمة: {missingSources}"
 
-#: src/app/pages/Homepage.tsx:333
+#: src/app/pages/Homepage.tsx:321
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "بعض التوصيات غير متاحة. تعرض المشاهد المضافة مؤخرا."
 
@@ -11689,7 +11685,7 @@ msgstr "الترتيب حسب"
 msgid "Sort by Requests"
 msgstr "الترتيب حسب الطلبات"
 
-#: src/app/pages/Homepage.tsx:328
+#: src/app/pages/Homepage.tsx:316
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "جار فرز مكتبتك إلى فئات محتوى. قد لا تظهر بعض المشاهد هنا بعد."
 
@@ -13386,7 +13382,7 @@ msgstr "جرب بحثا مختلفا."
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
 #: src/app/pages/Galleries.tsx:314
 #: src/app/pages/Galleries.tsx:518
-#: src/app/pages/Homepage.tsx:338
+#: src/app/pages/Homepage.tsx:326
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -13519,7 +13515,7 @@ msgstr "المجموعات غير المعروفة"
 msgid "Unknown error"
 msgstr "خطأ غير معروف"
 
-#: src/components/CanonicalSceneCard.tsx:606
+#: src/components/CanonicalSceneCard.tsx:608
 msgid "Unknown performers"
 msgstr "فنانو أداء غير معروفين"
 
@@ -13537,7 +13533,7 @@ msgstr "علامة غير معروفة"
 
 #: src/app/pages/CanonicalEntities.tsx:622
 #: src/app/pages/CanonicalScenes.tsx:873
-#: src/components/CanonicalSceneCard.tsx:415
+#: src/components/CanonicalSceneCard.tsx:417
 msgid "Unmatched"
 msgstr "غير متطابق"
 
@@ -13857,7 +13853,7 @@ msgstr "لا يشغل Velvet إضافات Stash المثبتة. لكل سلوك 
 msgid "Velvet includes this official plugin with the server."
 msgstr ""
 
-#: src/components/CanonicalSceneCard.tsx:428
+#: src/components/CanonicalSceneCard.tsx:430
 msgid "Velvet is still matching this scene's details"
 msgstr "ما زال Velvet يطابق تفاصيل هذا المشهد"
 
@@ -14013,10 +14009,10 @@ msgstr "عرض {0}، المعرف {id}"
 msgid "View Activity"
 msgstr "عرض النشاط"
 
-#: src/modules/homepage/components/FilmRails.tsx:69
-#: src/modules/homepage/components/FilmRails.tsx:71
+#: src/modules/homepage/components/FilmRails.tsx:59
+#: src/modules/homepage/components/FilmRails.tsx:61
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:57
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:60
 msgid "View All"
 msgstr "عرض الكل"
 
@@ -14069,7 +14065,7 @@ msgid "View on JavDB"
 msgstr "عرض على JavDB"
 
 #: src/components/EntityMenu.tsx:42
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:64
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:67
 msgid "View Performer"
 msgstr "عرض المؤدي"
 
@@ -14103,15 +14099,15 @@ msgid "Viewing: {0}"
 msgstr "عرض: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:387
-#: src/components/CanonicalSceneCard.tsx:388
+#: src/components/CanonicalSceneCard.tsx:389
+#: src/components/CanonicalSceneCard.tsx:390
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:387
+#: src/components/CanonicalSceneCard.tsx:389
 msgid "VR {viewAngle}°"
 msgstr "واقع افتراضي بزاوية {viewAngle}°"
 

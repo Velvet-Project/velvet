@@ -403,7 +403,7 @@ msgid "{0} still"
 msgstr "Fotograma de {0}"
 
 #. placeholder {0}: scene.versionCount
-#: src/components/CanonicalSceneCard.tsx:398
+#: src/components/CanonicalSceneCard.tsx:400
 msgid "{0} versions"
 msgstr ""
 
@@ -843,7 +843,7 @@ msgstr "{updated, plural, one {Ubicaciones actualizadas: #} many {Ubicaciones ac
 msgid "{value} s"
 msgstr "{value} s"
 
-#: src/components/CanonicalSceneCard.tsx:442
+#: src/components/CanonicalSceneCard.tsx:444
 msgid "{watchedPercent}% watched"
 msgstr "{watchedPercent} % visto"
 
@@ -3762,7 +3762,7 @@ msgstr "Navegador de escritorio y móvil"
 msgid "Details"
 msgstr "Detalles"
 
-#: src/components/CanonicalSceneCard.tsx:427
+#: src/components/CanonicalSceneCard.tsx:429
 msgid "Details pending"
 msgstr "Detalles pendientes"
 
@@ -4696,7 +4696,7 @@ msgstr "Sistema de archivos"
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:362
 #: src/app/pages/CanonicalSceneDetail.tsx:1107
 #: src/app/pages/CanonicalSceneDetail.tsx:1477
-#: src/components/CanonicalSceneCard.tsx:383
+#: src/components/CanonicalSceneCard.tsx:385
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -7525,7 +7525,7 @@ msgstr "Las nuevas búsquedas de metadatos están en pausa. Las búsquedas forza
 msgid "New model versions build into an isolated index. Activation requires the declared reference count; rollback keeps the previous model available."
 msgstr "Las nuevas versiones de modelos se integran en un índice aislado. La activación requiere el recuento de referencia declarado; la reversión mantiene el modelo anterior disponible."
 
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:50
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:53
 msgid "New Performers"
 msgstr "Nuevos artistas"
 
@@ -7828,7 +7828,7 @@ msgstr "No hay mensajes"
 msgid "No messages yet"
 msgstr "Aún no hay mensajes"
 
-#: src/components/CanonicalSceneCard.tsx:416
+#: src/components/CanonicalSceneCard.tsx:418
 msgid "No metadata provider information"
 msgstr "No hay información del proveedor de metadatos"
 
@@ -9208,7 +9208,7 @@ msgstr "Vista previa de vídeo"
 #: src/app/pages/CanonicalSceneDetail.tsx:1506
 #: src/app/pages/ClipViewer.tsx:197
 #: src/app/pages/Favorites.tsx:779
-#: src/modules/homepage/components/HomepageScrollRail.tsx:60
+#: src/modules/homepage/components/HomepageScrollRail.tsx:59
 msgid "Previous"
 msgstr "Anterior"
 
@@ -9593,10 +9593,6 @@ msgstr "Recentrar la vista"
 msgid "Recently added"
 msgstr "Agregado recientemente"
 
-#: src/app/pages/Homepage.tsx:283
-msgid "Recently added films"
-msgstr ""
-
 #: src/modules/homepage/components/HomepageFeed.tsx:60
 msgid "Recently Released"
 msgstr "Lanzado recientemente"
@@ -9635,15 +9631,15 @@ msgstr "No se pudieron cargar las recomendaciones."
 msgid "Recommended"
 msgstr "Recomendado"
 
-#: src/app/pages/Homepage.tsx:265
+#: src/app/pages/Homepage.tsx:261
 msgid "Recommended Films"
 msgstr ""
 
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:50
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:52
 msgid "Recommended Performers"
 msgstr "Artistas recomendados"
 
-#: src/app/pages/Homepage.tsx:274
+#: src/app/pages/Homepage.tsx:270
 msgid "Recommended Scenes"
 msgstr ""
 
@@ -9959,7 +9955,7 @@ msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/app/pages/CanonicalSceneDetail.tsx:260
-#: src/components/CanonicalSceneCard.tsx:451
+#: src/components/CanonicalSceneCard.tsx:453
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:40
 msgid "Remove from collection"
@@ -10609,7 +10605,7 @@ msgstr "Guardar este tramo como clip"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/app/pages/CanonicalSceneDetail.tsx:260
-#: src/components/CanonicalSceneCard.tsx:451
+#: src/components/CanonicalSceneCard.tsx:453
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:40
 msgid "Save to collection"
@@ -11660,7 +11656,7 @@ msgstr "No se pudieron describir algunos ID antiguos."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "No se pudo acceder a algunas fuentes de plugins, así que sus plugins no aparecen: {missingSources}"
 
-#: src/app/pages/Homepage.tsx:333
+#: src/app/pages/Homepage.tsx:321
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "Algunas recomendaciones no están disponibles. Se muestran las escenas añadidas recientemente."
 
@@ -11689,7 +11685,7 @@ msgstr "Ordenar por"
 msgid "Sort by Requests"
 msgstr "Ordenar por solicitudes"
 
-#: src/app/pages/Homepage.tsx:328
+#: src/app/pages/Homepage.tsx:316
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "Clasificando su biblioteca en categorías de contenido. Es posible que algunas escenas aún no aparezcan aquí."
 
@@ -13386,7 +13382,7 @@ msgstr "Pruebe una búsqueda diferente."
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
 #: src/app/pages/Galleries.tsx:314
 #: src/app/pages/Galleries.tsx:518
-#: src/app/pages/Homepage.tsx:338
+#: src/app/pages/Homepage.tsx:326
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -13519,7 +13515,7 @@ msgstr "Clústeres desconocidos"
 msgid "Unknown error"
 msgstr "Error desconocido"
 
-#: src/components/CanonicalSceneCard.tsx:606
+#: src/components/CanonicalSceneCard.tsx:608
 msgid "Unknown performers"
 msgstr "Artistas desconocidos"
 
@@ -13537,7 +13533,7 @@ msgstr "Etiqueta desconocida"
 
 #: src/app/pages/CanonicalEntities.tsx:622
 #: src/app/pages/CanonicalScenes.tsx:873
-#: src/components/CanonicalSceneCard.tsx:415
+#: src/components/CanonicalSceneCard.tsx:417
 msgid "Unmatched"
 msgstr "Sin coincidencia"
 
@@ -13857,7 +13853,7 @@ msgstr "Velvet no ejecuta los complementos Stash instalados. Cada comportamiento
 msgid "Velvet includes this official plugin with the server."
 msgstr ""
 
-#: src/components/CanonicalSceneCard.tsx:428
+#: src/components/CanonicalSceneCard.tsx:430
 msgid "Velvet is still matching this scene's details"
 msgstr "Velvet aún está buscando coincidencias para los detalles de esta escena"
 
@@ -14013,10 +14009,10 @@ msgstr "Ver {0}, ID {id}"
 msgid "View Activity"
 msgstr "Ver actividad"
 
-#: src/modules/homepage/components/FilmRails.tsx:69
-#: src/modules/homepage/components/FilmRails.tsx:71
+#: src/modules/homepage/components/FilmRails.tsx:59
+#: src/modules/homepage/components/FilmRails.tsx:61
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:57
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:60
 msgid "View All"
 msgstr "Ver todo"
 
@@ -14069,7 +14065,7 @@ msgid "View on JavDB"
 msgstr "Ver en JavDB"
 
 #: src/components/EntityMenu.tsx:42
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:64
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:67
 msgid "View Performer"
 msgstr "Ver intérprete"
 
@@ -14103,15 +14099,15 @@ msgid "Viewing: {0}"
 msgstr "Viendo: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:387
-#: src/components/CanonicalSceneCard.tsx:388
+#: src/components/CanonicalSceneCard.tsx:389
+#: src/components/CanonicalSceneCard.tsx:390
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:387
+#: src/components/CanonicalSceneCard.tsx:389
 msgid "VR {viewAngle}°"
 msgstr "VR de {viewAngle}°"
 

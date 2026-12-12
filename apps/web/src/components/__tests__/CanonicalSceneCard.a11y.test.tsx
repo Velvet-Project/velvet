@@ -53,7 +53,7 @@ const bookmarkVisibilityRule = (() => {
   let rule: Rule | undefined;
   const styles = readFileSync('src/index.css', 'utf8');
   parse(styles).walkRules((candidate) => {
-    if (candidate.selector.includes('.scene-card-bookmark')) rule = candidate;
+    if (candidate.selector.includes('.scene-card-bookmark[aria-pressed')) rule = candidate;
   });
   if (!rule) throw new Error('Missing scene card bookmark visibility rule');
   return rule;

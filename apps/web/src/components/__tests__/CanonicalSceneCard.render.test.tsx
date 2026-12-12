@@ -446,7 +446,10 @@ it('keeps wide film artwork, scrubber and linked credits in place when playback 
   expect(video).not.toHaveAttribute('data-preview-visible');
   fireEvent.playing(video);
   expect(video).toHaveAttribute('data-preview-visible');
-  expect(video.closest('a')?.querySelector(':scope > .card-specs')).toHaveTextContent('1080p');
+  expect(video.closest('a')?.querySelector(':scope > .card-specs.bottom-2')).toHaveTextContent(
+    '1080p'
+  );
+  expect(screen.getByText('Film')).toHaveClass('card-specs');
   fireEvent.pause(video);
   expect(video).not.toHaveAttribute('data-preview-visible');
   expect(video.closest('.aspect-video')).toBe(media);

@@ -246,21 +246,6 @@ export function useHomepageFeed({
     staleTime: 60_000,
     refetchInterval: sortingRefetch(60_000),
   });
-  const recentFilms = useMemo(
-    () =>
-      mergeHomepageContentPool({
-        libraryId,
-        catalog: (filmsQuery.data?.items ?? [])
-          .filter((scene) => scene.contentType === 'film')
-          .map(toRecommendationScene),
-        candidates: [],
-        extra: [],
-        history,
-        watchedSceneVisibility,
-        excludedEntities,
-      }),
-    [libraryId, filmsQuery.data, history, watchedSceneVisibility, excludedEntities]
-  );
   const candidatesQuery = useQuery({
     queryKey: queryKeys.recommendationCandidates(
       libraryId,
@@ -369,7 +354,10 @@ export function useHomepageFeed({
     () =>
       mergeHomepageContentPool({
         libraryId,
-        catalog: scenesQuery.data?.items.map(toRecommendationScene) ?? [],
+        catalog: [
+          ...(scenesQuery.data?.items ?? []),
+          ...(filmsQuery.data?.items.filter((item) => item.contentType === 'film') ?? []),
+        ].map(toRecommendationScene),
         candidates:
           candidatesQuery.data?.items.map((item) => ({
             ...toRecommendationScene(item.scene),
@@ -387,6 +375,7 @@ export function useHomepageFeed({
       extraScenes,
       history,
       scenesQuery.data,
+      filmsQuery.data,
       watchedSceneVisibility,
     ]
   );
@@ -574,7 +563,6 @@ export function useHomepageFeed({
     sessionMode,
     loadingMore,
     serverExhausted: catalogExhausted && !candidateCursor,
-    recentFilms,
     recentContentPool: homepageRecentPool(newContentPool),
     recommendationFallback: candidatesQuery.isError,
     retryRecommendations: candidatesQuery.refetch,

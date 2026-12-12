@@ -4,25 +4,20 @@ import { t } from '@lingui/core/macro';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import type { FeedItem, Scene } from '../../../utils/recommendations';
 import type { RecommendationFeedback } from '../../../platform/velvet/recommendationFeedbackSdk';
-import { applyRecommendationFeedback } from '../../recommendations/feedbackOrder';
 import SceneCard from '../../../components/SceneCard';
 import { homeCardLayout, HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
 import { homeSection } from './HomeSection';
 
 export function selectTitleRails({
   mobile = false,
-  recent,
   recommendations,
   excluded,
   continuing,
-  feedback,
 }: {
   mobile?: boolean;
-  recent: Scene[];
   recommendations: Scene[];
   excluded: ReadonlySet<string>;
   continuing: readonly { id: string }[];
-  feedback: readonly RecommendationFeedback[];
 }) {
   const railIds = new Set(excluded);
   for (const scene of continuing) railIds.add(scene.id);
@@ -38,12 +33,7 @@ export function selectTitleRails({
   };
   const recommended = take(recommendations);
   const scenes = take(recommendations, 'scene');
-  const latest = take(
-    applyRecommendationFeedback(recent, feedback).sort((a, b) =>
-      (b.created_at ?? '').localeCompare(a.created_at ?? '')
-    )
-  );
-  return { recent: latest, recommended, scenes, railIds };
+  return { recommended, scenes, railIds };
 }
 
 export function titleRail(

@@ -7,7 +7,7 @@ import { useAppLocale } from '../../../i18n/LinguiAppProvider';
 const scrollSign = (rail: HTMLElement) => (getComputedStyle(rail).direction === 'rtl' ? -1 : 1);
 
 const buttonClass =
-  'absolute top-1/2 z-40 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md border border-noir-700 bg-noir-950/90 text-pearl-100 hover:bg-noir-800 disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-crimson-400';
+  'absolute top-1/2 z-40 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md border border-noir-700 bg-noir-950/90 text-pearl-100 hover:bg-noir-800 focus-visible:ring-2 focus-visible:ring-crimson-400';
 
 export default function HomepageScrollRail({
   children,
@@ -52,27 +52,25 @@ export default function HomepageScrollRail({
       >
         {children}
       </div>
-      {edge !== 'fits' && (
-        <>
-          <button
-            type="button"
-            className={`${buttonClass} start-1`}
-            aria-label={t`Previous`}
-            disabled={edge === 'start'}
-            onClick={() => scrollPage(-1)}
-          >
-            <ChevronLeftIcon className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className={`${buttonClass} end-1`}
-            aria-label={t`Next`}
-            disabled={edge === 'end'}
-            onClick={() => scrollPage(1)}
-          >
-            <ChevronRightIcon className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
-          </button>
-        </>
+      {(edge === 'middle' || edge === 'end') && (
+        <button
+          type="button"
+          className={`${buttonClass} start-1`}
+          aria-label={t`Previous`}
+          onClick={() => scrollPage(-1)}
+        >
+          <ChevronLeftIcon className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
+        </button>
+      )}
+      {(edge === 'middle' || edge === 'start') && (
+        <button
+          type="button"
+          className={`${buttonClass} end-1`}
+          aria-label={t`Next`}
+          onClick={() => scrollPage(1)}
+        >
+          <ChevronRightIcon className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
+        </button>
       )}
     </div>
   );

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   homepageFeaturedPerformer,
+  homePerformerPicks,
+  homepageFeedItems,
   homepageStrongestPerformer,
   homepageVisibleFeed,
 } from '../homeFeed';
@@ -99,4 +101,44 @@ describe('home feed rules', () => {
       { id: 'xailemKm-c' },
     ]);
   });
+});
+
+it('ranks watched cast outside the newest directory page without padding with new performers', () => {
+  const person = { id: 'watched', name: 'Watched' };
+  const directory = [{ id: 'new', name: 'New', sceneCount: 5 }];
+  const history = [{ id: 'past', title: 'Past', viewedAt: NOW, performers: [person] }];
+  const pool = [{ id: 'available', title: 'Available', libraryId: 'lib', performers: [person] }];
+  expect(homePerformerPicks(history, directory, pool, NOW).map((p) => p.id)).toEqual(['watched']);
+  expect(homePerformerPicks([], directory, pool, NOW)).toEqual([]);
+  expect(homePerformerPicks(history, directory, [], NOW)).toEqual([]);
+});
+
+it('feeds films through the same discovery, deduplication and feedback rules as scenes', () => {
+  const pool: Scene[] = ['scene', 'film', 'dismissed'].map((id) => ({
+    id,
+    libraryId: 'lib',
+    title: id,
+    contentType: id === 'scene' ? 'scene' : 'film',
+  }));
+  const feed = homepageFeedItems({
+    pool,
+    recentPool: pool,
+    recommendations: pool,
+    personalHistory: [],
+    thumbnailSize: 'medium',
+    feedback: [
+      {
+        id: 'dismissed',
+        libraryId: 'lib',
+        kind: 'scene',
+        action: 'dismiss',
+        updatedAt: '2026-12-11T12:00:00Z',
+      },
+    ],
+    seen: {},
+    signals: noFavorites,
+    now: NOW,
+    discoverySeed: 'mixed',
+  });
+  expect(feed.map((item) => item.id).sort()).toEqual(['film', 'scene']);
 });

@@ -47,8 +47,11 @@ const HomepageRecommendationRail: React.FC<{
 }) => {
   const { locale } = useAppLocale();
   const performerHeading = React.useMemo(
-    () => (recommendationMode !== 'off' ? t`Recommended Performers` : t`New Performers`),
-    [locale, recommendationMode] // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
+    () =>
+      recommendationMode !== 'off' && performerList[0]?.reason
+        ? t`Recommended Performers`
+        : t`New Performers`,
+    [locale, recommendationMode, performerList] // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
   );
   const localizedFeaturedPerformerHeading = React.useMemo(
     () => translateFeaturedPerformerHeading(featuredPerformerHeading),

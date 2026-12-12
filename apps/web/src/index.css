@@ -494,7 +494,8 @@ html[data-velvet-images-allowed='false'] img:not([data-policy-exempt='true']) {
   }
 }
 
-a:has([data-preview-visible]) > .card-specs {
+a:has([data-preview-visible]) > .card-specs,
+a:has([data-preview-visible]) + .scene-card-bookmark:not(:hover, :focus-visible) {
   opacity: 0;
 }
 

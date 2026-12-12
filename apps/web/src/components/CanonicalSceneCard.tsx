@@ -376,7 +376,9 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
               {preview}
             </div>
             {(scene.contentType === 'film' || scene.isVr) && (
-              <span className={`pointer-events-none absolute end-2 top-2 ${thumbnailBadge}`}>
+              <span
+                className={`card-specs pointer-events-none absolute end-2 top-2 motion-safe:transition-opacity ${thumbnailBadge}`}
+              >
                 {scene.contentType === 'film' && (
                   <>
                     <FilmIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -394,7 +396,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
               scene.versionCount !== undefined &&
               scene.versionCount > 1 && (
                 <span
-                  className={`pointer-events-none absolute end-2 top-8 ${thumbnailBadge}`}
+                  className={`card-specs pointer-events-none absolute end-2 top-8 motion-safe:transition-opacity ${thumbnailBadge}`}
                 >{t`${scene.versionCount} versions`}</span>
               )}
             {(!compactPoster || wideFilm || scene.contentType !== 'film') &&

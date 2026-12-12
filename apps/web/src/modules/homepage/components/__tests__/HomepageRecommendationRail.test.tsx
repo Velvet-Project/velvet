@@ -72,6 +72,7 @@ it('snaps the performer row and loads its avatars lazily', () => {
     />
   );
 
+  expect(screen.getByRole('heading', { name: 'New Performers' })).toBeTruthy();
   const avatar = screen.getByRole('img', { name: 'Performer One' });
   expect(avatar.getAttribute('loading')).toBe('lazy');
   expect(avatar.getAttribute('decoding')).toBe('async');

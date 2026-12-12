@@ -55,17 +55,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('fetches the stream preview on hover and shows it after the hover delay', async () => {
+it('continues from the scrubbed time without a second hover delay', async () => {
   await renderCard();
   expect(streamModule.loads).toBe(0);
 
   hover();
-  await vi.waitFor(() => expect(streamModule.loads).toBe(1));
-  expect(screen.queryByTestId('stream-preview')).toBeNull();
-
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(500);
-  });
   await vi.waitFor(() =>
     expect(screen.getByTestId('stream-preview')).toHaveAttribute('data-position', '42000')
   );

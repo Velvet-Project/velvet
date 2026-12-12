@@ -46,7 +46,7 @@ describe('Home rows', () => {
               <TanStackRouterTestProvider renderDirect>
                 <HomepageRecommendationRail
                   recommendationMode="smart"
-                  performerList={[{ id: 'performer-1', name: 'Ella C' }]}
+                  performerList={[{ id: 'performer-1', name: 'Ella C', reason: 'Watched' }]}
                   featuredPerformer={{ id: 'performer-1', name: 'Ella C' }}
                   featuredPerformerHeading="Because you watch Ella C"
                   performerRailScenes={[card(90)]}

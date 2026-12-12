@@ -434,7 +434,7 @@ msgid "{0} still"
 msgstr "{0} mIllogh"
 
 #. placeholder {0}: scene.versionCount
-#: src/components/CanonicalSceneCard.tsx:398
+#: src/components/CanonicalSceneCard.tsx:400
 msgid "{0} versions"
 msgstr ""
 
@@ -874,7 +874,7 @@ msgstr ""
 msgid "{value} s"
 msgstr "{value} lup"
 
-#: src/components/CanonicalSceneCard.tsx:442
+#: src/components/CanonicalSceneCard.tsx:444
 msgid "{watchedPercent}% watched"
 msgstr "{watchedPercent}% Daleghpu'"
 
@@ -3793,7 +3793,7 @@ msgstr "raS jan qenglu'bogh je Web naw'wI'"
 msgid "Details"
 msgstr "De' naQ"
 
-#: src/components/CanonicalSceneCard.tsx:427
+#: src/components/CanonicalSceneCard.tsx:429
 msgid "Details pending"
 msgstr "De' naQ SuqtaH"
 
@@ -4727,7 +4727,7 @@ msgstr "De'ghom pat"
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:362
 #: src/app/pages/CanonicalSceneDetail.tsx:1107
 #: src/app/pages/CanonicalSceneDetail.tsx:1477
-#: src/components/CanonicalSceneCard.tsx:383
+#: src/components/CanonicalSceneCard.tsx:385
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -7556,7 +7556,7 @@ msgstr "De' Delbogh De' nejmeH Qu'mey chu' taghmoHbe' pat. lo'wI' ra'ta'bogh Qu'
 msgid "New model versions build into an isolated index. Activation requires the declared reference count; rollback keeps the previous model available."
 msgstr "tetlh mobDaq ghantoH Seghmey chu' chenmoHlu'. ghantoH chu' numlu'pa', ngu'meH De' mI' ghItlhlu'bogh poQlu'. choH Datatlhchugh, ghantoH ngo' Dalo'laH."
 
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:50
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:53
 msgid "New Performers"
 msgstr "DawI'pu' chu'"
 
@@ -7859,7 +7859,7 @@ msgstr "QInmey tu'lu'be'"
 msgid "No messages yet"
 msgstr "wej QIn tu'lu'"
 
-#: src/components/CanonicalSceneCard.tsx:416
+#: src/components/CanonicalSceneCard.tsx:418
 msgid "No metadata provider information"
 msgstr "De' Hal De' tu'lu'be'"
 
@@ -9239,7 +9239,7 @@ msgstr "HaSta ghantoH mach"
 #: src/app/pages/CanonicalSceneDetail.tsx:1506
 #: src/app/pages/ClipViewer.tsx:197
 #: src/app/pages/Favorites.tsx:779
-#: src/modules/homepage/components/HomepageScrollRail.tsx:60
+#: src/modules/homepage/components/HomepageScrollRail.tsx:59
 msgid "Previous"
 msgstr "nung"
 
@@ -9624,10 +9624,6 @@ msgstr "HaSta mIllogh botlhDaq yIchegh"
 msgid "Recently added"
 msgstr "DaH neH chelta'"
 
-#: src/app/pages/Homepage.tsx:283
-msgid "Recently added films"
-msgstr ""
-
 #: src/modules/homepage/components/HomepageFeed.tsx:60
 msgid "Recently Released"
 msgstr "DaH neH lI'ta'"
@@ -9666,15 +9662,15 @@ msgstr "chupbogh Dochmey SuqlaHbe'."
 msgid "Recommended"
 msgstr "chupbogh Dochmey"
 
-#: src/app/pages/Homepage.tsx:265
+#: src/app/pages/Homepage.tsx:261
 msgid "Recommended Films"
 msgstr ""
 
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:50
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:52
 msgid "Recommended Performers"
 msgstr "DawI'pu''''e' chupbogh Velvet"
 
-#: src/app/pages/Homepage.tsx:274
+#: src/app/pages/Homepage.tsx:270
 msgid "Recommended Scenes"
 msgstr ""
 
@@ -9990,7 +9986,7 @@ msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/app/pages/CanonicalSceneDetail.tsx:260
-#: src/components/CanonicalSceneCard.tsx:451
+#: src/components/CanonicalSceneCard.tsx:453
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:40
 msgid "Remove from collection"
@@ -10640,7 +10636,7 @@ msgstr "HaSta 'ay'vamvo' HaSta 'ay'Hom yIchenmoH 'ej yIpol"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/app/pages/CanonicalSceneDetail.tsx:260
-#: src/components/CanonicalSceneCard.tsx:451
+#: src/components/CanonicalSceneCard.tsx:453
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:40
 msgid "Save to collection"
@@ -11691,7 +11687,7 @@ msgstr "'op ID ngo' DellaHbe' pat."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "'op De' chelmeH mIw Hal SIchlaHbe' pat, vaj Halvetlh mIwmey cha'be': {missingSources}"
 
-#: src/app/pages/Homepage.tsx:333
+#: src/app/pages/Homepage.tsx:321
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "chupbogh Dochmey puS SuqlaHbe'. HaSta 'ay'mey chu' Dalegh."
 
@@ -11720,7 +11716,7 @@ msgstr "mISmoHHa'meH pab"
 msgid "Sort by Requests"
 msgstr "tlhobmeH QInmey mI' patlh tIpab"
 
-#: src/app/pages/Homepage.tsx:328
+#: src/app/pages/Homepage.tsx:316
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "De' polmeH pa'lIjvo' HaSta 'ay'mey Segh wIvtaH. chaq wej naDev Hoch Dalegh."
 
@@ -13417,7 +13413,7 @@ msgstr "nejmeH mIw pIm yInID."
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
 #: src/app/pages/Galleries.tsx:314
 #: src/app/pages/Galleries.tsx:518
-#: src/app/pages/Homepage.tsx:338
+#: src/app/pages/Homepage.tsx:326
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -13550,7 +13546,7 @@ msgstr "qab ghommey ngu'lu'be'bogh"
 msgid "Unknown error"
 msgstr "Qagh Sovbe'lu'bogh"
 
-#: src/components/CanonicalSceneCard.tsx:606
+#: src/components/CanonicalSceneCard.tsx:608
 msgid "Unknown performers"
 msgstr "DawI'pu''''e' Sovlu'be'bogh"
 
@@ -13568,7 +13564,7 @@ msgstr "per Sovbe'lu'bogh"
 
 #: src/app/pages/CanonicalEntities.tsx:622
 #: src/app/pages/CanonicalScenes.tsx:873
-#: src/components/CanonicalSceneCard.tsx:415
+#: src/components/CanonicalSceneCard.tsx:417
 msgid "Unmatched"
 msgstr "De' rap tu'be'lu'"
 
@@ -13888,7 +13884,7 @@ msgstr "Stash De' chelmeH mIwmey jomlu'bogh ta'be' Velvet. mIw Samlu'boghvaD Vel
 msgid "Velvet includes this official plugin with the server."
 msgstr ""
 
-#: src/components/CanonicalSceneCard.tsx:428
+#: src/components/CanonicalSceneCard.tsx:430
 msgid "Velvet is still matching this scene's details"
 msgstr "HaSta 'ay'vamvaD De' rap nejtaH Velvet"
 
@@ -14044,10 +14040,10 @@ msgstr "{0} yIbej, ID {id}"
 msgid "View Activity"
 msgstr "Qu'mey tIbej"
 
-#: src/modules/homepage/components/FilmRails.tsx:69
-#: src/modules/homepage/components/FilmRails.tsx:71
+#: src/modules/homepage/components/FilmRails.tsx:59
+#: src/modules/homepage/components/FilmRails.tsx:61
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:57
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:60
 msgid "View All"
 msgstr "Hoch yIbej"
 
@@ -14100,7 +14096,7 @@ msgid "View on JavDB"
 msgstr "JavDBDaq yIbej"
 
 #: src/components/EntityMenu.tsx:42
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:64
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:67
 msgid "View Performer"
 msgstr "DawI' yIbej"
 
@@ -14134,15 +14130,15 @@ msgid "Viewing: {0}"
 msgstr "bejtaH: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:387
-#: src/components/CanonicalSceneCard.tsx:388
+#: src/components/CanonicalSceneCard.tsx:389
+#: src/components/CanonicalSceneCard.tsx:390
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:387
+#: src/components/CanonicalSceneCard.tsx:389
 msgid "VR {viewAngle}°"
 msgstr "VR {viewAngle}°"
 

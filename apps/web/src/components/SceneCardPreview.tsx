@@ -6,7 +6,6 @@ import { useSharedMediaQuery } from '../hooks/useSharedMediaQuery';
 import { reducedDataPreferred } from '../modules/scrubber-priority/useScrubberPriority';
 import ScenePreviewVideo from './ScenePreviewVideo';
 import LazySceneStreamPreview from './LazySceneStreamPreview';
-import { loadSceneStreamPreview } from './playerChunks';
 
 import { GENERATED_CONTENT_URL } from '../platform/velvet/generatedAssetContent';
 import type { PreviewEye } from './scenePreviewSelection';
@@ -62,12 +61,10 @@ export const useSceneCardPreview = (
     setReadyUrl(null);
     setFailed(false);
     if (!active || document.hidden || reducedDataPreferred()) return;
-    // The hover delay below covers fetching the stream preview's code.
-    if (continuation?.timelineUrl) loadSceneStreamPreview().catch(() => undefined);
-    const timeout = window.setTimeout(
-      () => setReadyUrl(url || continuation?.timelineUrl || null),
-      500
-    );
+    // Scrubbing already establishes intent. Only a fresh hover needs the delay.
+    const timeline = continuation?.timelineUrl;
+    if (timeline) setReadyUrl(timeline);
+    const timeout = timeline ? undefined : window.setTimeout(() => setReadyUrl(url ?? null), 500);
     const onVisibilityChange = () => {
       if (document.hidden) {
         setHovered(false);

@@ -4,10 +4,9 @@ import type { RecommendationMode } from '../../../utils/userPreferences';
 import type { Scene as RecommendationScene, ViewingHistory } from '../../../utils/recommendations';
 import {
   HOMEPAGE_HISTORY_WINDOW,
-  homepagePerformerList,
+  homePerformerPicks,
   homepagePersonalHistory,
   homepageRecommendations,
-  homepageStrongestPerformer,
   latestViewingHistory,
 } from '../homeFeed';
 import { readRecommendationSignals } from '../../../utils/recommendationSignals';
@@ -59,26 +58,10 @@ export function useHomepageRecommendations({
     [latestHistory, contentCategory, vrFilter, recommendationMode]
   );
 
-  // The performer directory arrives already filtered by Core (the `category` parameter).
-  const performerList = useMemo(
-    () =>
-      homepagePerformerList({
-        personalHistory: filteredHistory,
-        directory: performersData?.findPerformers?.performers || [],
-        recommendationMode,
-        now: Date.now(),
-      }),
-    [performersData, recommendationMode, filteredHistory]
-  );
-
-  const strongestPerformer = useMemo(
-    () =>
-      homepageStrongestPerformer({
-        recommendationMode,
-        personalHistory: filteredHistory,
-        performerList,
-      }),
-    [filteredHistory, performerList, recommendationMode]
+  const directory = performersData?.findPerformers?.performers;
+  const picks = useMemo(
+    () => homePerformerPicks(filteredHistory, directory ?? [], newContentPool, Date.now()),
+    [directory, filteredHistory, newContentPool]
   );
 
   const recommendations = useMemo(
@@ -95,8 +78,8 @@ export function useHomepageRecommendations({
   return {
     latestHistory,
     filteredHistory,
-    performerList,
-    strongestPerformer,
+    performerList: picks.length ? picks : (directory ?? []),
+    strongestPerformer: picks[0] ?? null,
     recommendations,
   };
 }
