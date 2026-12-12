@@ -87,7 +87,9 @@ describe('canonical scenes loading states', () => {
     expect(await screen.findByText(title)).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Content type' })).toBeNull();
     if (expected === 'film') {
-      expect(screen.getByText(title).closest('[data-index]')).toHaveClass('xl:grid-cols-7');
+      const row = screen.getByText(title).closest('[data-index]');
+      expect(row).toHaveClass('md:grid-cols-3', 'lg:grid-cols-4');
+      expect(row).not.toHaveClass('xl:grid-cols-7');
       expect(screen.getByText(title).closest('a')).toHaveAttribute(
         'href',
         expect.stringMatching(/^\/film\//)

@@ -13987,7 +13987,7 @@ msgstr "Hoch yIbej"
 msgid "View all activity"
 msgstr "Hoch Qu'mey tIbej"
 
-#: src/modules/homepage/components/FilmRails.tsx:70
+#: src/modules/homepage/components/FilmRails.tsx:66
 msgid "View all films"
 msgstr ""
 

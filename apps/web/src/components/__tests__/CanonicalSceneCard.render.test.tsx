@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { setFilmLayout } from '../../hooks/useFilmLayout';
 import CanonicalSceneCard from '../CanonicalSceneCard';
 import SceneCard from '../SceneCard';
 import { useSceneCardPreview } from '../SceneCardPreview';
@@ -341,7 +342,13 @@ it('opens the film route from both poster and title', () => {
   expect(view.container.querySelectorAll('a[href="/film/$id"]')).toHaveLength(2);
 });
 
-it('keeps Home posters to a title and release year', () => {
+it('keeps Home posters to a title and release year', ({ onTestFinished }) => {
+  setFilmLayout('poster');
+  onTestFinished(() => {
+    cleanup();
+    setFilmLayout('wide');
+    localStorage.removeItem('velvet.filmLayout');
+  });
   const view = render(
     wrap(
       <CanonicalSceneCard

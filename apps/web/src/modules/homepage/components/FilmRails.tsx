@@ -53,13 +53,9 @@ export function filmRail(
   wide = false
 ) {
   if (!films.length) return null;
-  const columns = wide
-    ? 'grid-cols-2 md:grid-cols-4'
-    : thumbnailSize === 'small'
-      ? 'grid-cols-2 min-[360px]:grid-cols-3 sm:grid-cols-6 md:grid-cols-4'
-      : thumbnailSize === 'large'
-        ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-4'
-        : 'grid-cols-2 min-[360px]:grid-cols-3 md:grid-cols-4';
+  const columns =
+    !wide && thumbnailSize === 'large' ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-4';
+  const cardWidth = wide ? 'w-[70%]' : 'w-[clamp(112px,36%,180px)]';
   return homeSection({
     title,
     action: (
@@ -70,9 +66,11 @@ export function filmRail(
       >{t`View all films`}</Link>
     ),
     children: (
-      <ul className={`grid gap-x-3 gap-y-5 sm:gap-x-4 ${columns}`}>
+      <ul
+        className={`flex snap-x snap-proximity gap-x-3 gap-y-5 overflow-x-auto sm:gap-x-4 md:grid md:overflow-visible ${columns}`}
+      >
         {films.map((scene) => (
-          <li key={scene.id} className="min-w-0">
+          <li key={scene.id} className={`min-w-0 shrink-0 snap-start md:w-auto ${cardWidth}`}>
             <SceneCard
               scene={scene}
               onRecommendationFeedback={onRecommendationFeedback}

@@ -7,11 +7,11 @@ const listeners = new Set<() => void>();
 function read(): Layout {
   try {
     const value = localStorage.getItem(key);
-    if (value === 'wide' || value === 'poster') return value;
+    if (value === 'auto' || value === 'wide' || value === 'poster') return value;
   } catch {
     /* Storage may be disabled. */
   }
-  return 'auto';
+  return 'wide';
 }
 let layout = read();
 function subscribe(listener: () => void) {

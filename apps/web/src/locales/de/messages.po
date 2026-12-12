@@ -13956,7 +13956,7 @@ msgstr "Alle anzeigen"
 msgid "View all activity"
 msgstr "Alle Aktivitäten anzeigen"
 
-#: src/modules/homepage/components/FilmRails.tsx:70
+#: src/modules/homepage/components/FilmRails.tsx:66
 msgid "View all films"
 msgstr ""
 
