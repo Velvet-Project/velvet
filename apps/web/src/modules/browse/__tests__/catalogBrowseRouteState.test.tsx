@@ -46,6 +46,7 @@ describe('catalog browse route search', () => {
     ).toEqual({
       library: '',
       gallery: 'g1',
+      edit: '',
       entityId: 'p1',
       performer: 'p1',
       source: 'babepedia:gallery',

@@ -10,6 +10,7 @@ import {
   type CatalogEntity,
   type CatalogEntityKind,
 } from '../../platform/admin/catalogEntitiesApi';
+import EntityCardActions from '../../components/EntityCardActions';
 import PolicyImage from '../../components/PolicyImage';
 import StudioLogo from '../../components/StudioLogo';
 import StudioArtwork from '../../components/StudioArtwork';
@@ -19,7 +20,6 @@ import { DIRECTORY_LETTERS } from '../../modules/browse/directoryLetters';
 import { useAppScrollSurface } from '../context/AppScrollSurfaceContext';
 import SaveSearchButton from '../../components/SaveSearchButton';
 import DirectoryValuePicker from '../../modules/browse/components/DirectoryValuePicker';
-import FeaturedCategoryGrid from '../../modules/browse/components/FeaturedCategoryGrid';
 import {
   getGenderOptions,
   getEyeColorOptions,
@@ -169,6 +169,10 @@ const EntityLink: React.FC<{
     </Link>
   );
 };
+
+const FeaturedCategoryGrid = React.lazy(
+  () => import('../../modules/browse/components/FeaturedCategoryGrid')
+);
 
 const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = false }) => {
   const route = useCatalogBrowseRoute(parseEntityDirectoryRouteSearch);
@@ -623,7 +627,11 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
 
       {featured && (
         <>
-          {!query && <FeaturedCategoryGrid libraryId={libraryId} />}
+          {!query && (
+            <React.Suspense fallback={null}>
+              <FeaturedCategoryGrid libraryId={libraryId} />
+            </React.Suspense>
+          )}
           <h2 className="mt-8 text-lg font-semibold text-pearl-50">{t`All tags`}</h2>
         </>
       )}
@@ -712,7 +720,7 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
                         </h2>
                       </li>
                     )}
-                    <li>
+                    <li className="group relative">
                       {kind === 'tag' ? (
                         <EntityLink
                           entity={entity}
@@ -797,6 +805,15 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
                             )}
                           </div>
                         </EntityLink>
+                      )}
+                      {kind !== 'tag' && (
+                        <EntityCardActions
+                          kind={kind}
+                          id={entity.id}
+                          name={entity.name}
+                          artwork={entity.artworkUrl}
+                          libraryId={entity.libraryId}
+                        />
                       )}
                     </li>
                   </React.Fragment>

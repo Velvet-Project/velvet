@@ -1,0 +1,105 @@
+import React, { useLayoutEffect, useRef, Suspense } from 'react';
+import { createPortal } from 'react-dom';
+import { t } from '@lingui/core/macro';
+import { XMarkIcon } from '@heroicons/react/24/outline';
+
+export default function ActionPanel({
+  anchor,
+  title,
+  children,
+  close,
+}: {
+  anchor: React.RefObject<HTMLButtonElement | null>;
+  title: string;
+  children: React.ReactNode;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const panel = ref.current!;
+    const button = anchor.current!;
+    const place = () => {
+      const box = button.getBoundingClientRect();
+      const mobile = window.innerWidth < 640;
+      panel.style.width = mobile ? '100%' : '18rem';
+      panel.style.bottom = mobile ? '0' : 'auto';
+      panel.style.borderRadius = mobile ? '1rem 1rem 0 0' : '0.75rem';
+      const { offsetWidth: w, offsetHeight: h } = panel;
+      panel.style.left = mobile
+        ? '0'
+        : Math.max(8, Math.min(innerWidth - w - 8, box.right - w)) + 'px';
+      panel.style.top = mobile
+        ? 'auto'
+        : Math.max(
+            8,
+            Math.min(
+              innerHeight - h - 8,
+              box.bottom + h + 8 <= innerHeight ? box.bottom : box.top - h
+            )
+          ) + 'px';
+    };
+    if (panel.showModal) panel.showModal();
+    else panel.open = true;
+    place();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
+    observer?.observe(panel);
+    window.addEventListener('resize', place);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', place);
+      document.body.style.overflow = overflow;
+      panel.close?.();
+      button.focus({ preventScroll: true });
+    };
+  }, [anchor]);
+  return createPortal(
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={close}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          close();
+        }
+        if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
+          e.preventDefault();
+          const buttons = Array.from(
+            e.currentTarget.querySelectorAll('button:enabled')
+          ) as HTMLButtonElement[];
+          const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+          buttons[
+            (i + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length
+          ]?.focus();
+        }
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (e.target === e.currentTarget) close();
+      }}
+      style={{ maxHeight: '80dvh' }}
+      className="fixed m-0 max-w-full overflow-y-auto border border-noir-700 bg-noir-850 p-0 text-pearl-100 shadow-2xl"
+    >
+      <div className="p-2" style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
+        <div className="flex items-center justify-between gap-2 border-b border-noir-700 ps-3">
+          <strong className="truncate text-sm" dir="auto">
+            {title}
+          </strong>
+          <button
+            type="button"
+            onClick={close}
+            aria-label={t`Close`}
+            className="shrink-0 rounded-lg p-3 hover:bg-noir-700"
+          >
+            <XMarkIcon className="h-5 w-5" />
+          </button>
+        </div>
+        <Suspense fallback={<p role="status">{t`Loading…`}</p>}>{children}</Suspense>
+      </div>
+    </dialog>,
+    document.body
+  );
+}

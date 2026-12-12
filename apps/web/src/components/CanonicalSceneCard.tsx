@@ -1,3 +1,4 @@
+import { useCardMenu } from './useCardMenu';
 import FilmQuickPreview from './FilmQuickPreview';
 import { titleRoute } from '../platform/router/titleRoute';
 import type {
@@ -41,6 +42,8 @@ import {
 } from '../modules/scrubber-priority/useScrubberPriority';
 import type { CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
 import type { FeedReason } from '../utils/recommendations';
+
+const TitleActions = React.lazy(() => import('./TitleActions'));
 
 interface CanonicalSceneCardProps {
   scene: CanonicalSceneListItem;
@@ -136,6 +139,8 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       paths: { screenshot: scene.artworkUrl },
     });
   };
+  const menu = useCardMenu();
+  const menuId = scene.libraryId + scene.id;
   const [scrubPosition, setScrubPosition] = useState<{ key: string; positionMs: number } | null>(
     null
   );
@@ -174,7 +179,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   const selectedPreview = selectScenePreview(scene, vrDevice ? 'stereo' : 'flat');
   const { interactions, preview, manualPreviewAllowed } = useSceneCardPreview(
     selectedPreview.kind === 'none' ? null : selectedPreview.url,
-    imagesAllowed && !disablePreview,
+    imagesAllowed && !disablePreview && menu.active !== menuId,
     scrubbing,
     scrubPosition?.key === scrubKey && scrubberAllowed
       ? {
@@ -336,7 +341,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
               {preview}
             </div>
             {!compactPoster && (quality || scene.durationMs > 0) && (
-              <div className="pointer-events-none absolute bottom-2 end-2 flex gap-1">
+              <div className="pointer-events-none absolute bottom-2 start-2 flex gap-1">
                 {quality && <span className={thumbnailBadge}>{quality}</span>}
                 {scene.durationMs > 0 && (
                   <span className={thumbnailBadge}>
@@ -409,6 +414,29 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
               )}
             </button>
           )}
+          {!disablePreview &&
+            menu.render(menuId, {
+              title: scene.title,
+              children: (close) => (
+                <TitleActions
+                  scene={scene}
+                  close={close}
+                  saved={saved}
+                  toggle={saveAvailable ? toggleFavorite : undefined}
+                  dismiss={
+                    onRecommendationFeedback
+                      ? () =>
+                          onRecommendationFeedback({
+                            action: 'dismiss',
+                            kind: 'scene',
+                            id: scene.id,
+                            libraryId: scene.libraryId,
+                          })
+                      : undefined
+                  }
+                />
+              ),
+            })}
         </div>
         {manualPreviewAllowed && scene.durationMs > 0 && (
           <SceneCardScrubber

@@ -48,9 +48,7 @@ export default defineConfig({
         // Shared imports repeat across many route chunks and preload lists.
         // Keep named entry points for diagnostics and use short content IDs between them.
         chunkFileNames: (chunk) =>
-          chunk.isDynamicEntry || chunk.name.startsWith('vendor-')
-            ? 'assets/[name]-[hash].js'
-            : 'assets/c-[hash].js',
+          chunk.isDynamicEntry ? 'assets/[name]-[hash].js' : 'assets/c-[hash].js',
         codeSplitting: { groups: manualChunkGroups },
       },
     },

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLocation } from '@tanstack/react-router';
 import SceneSubtitles from '../../components/SceneSubtitles';
 
 import EntityMetadataRefresh from '../../components/EntityMetadataRefresh';
@@ -28,9 +29,11 @@ export default function CanonicalSceneEditor({
   generation,
   ...page
 }: CanonicalSceneEditorProps) {
+  const initialSection = useLocation({ select: (location) => location.hash });
   return (
     <SceneEditPage
       {...page}
+      initialSection={initialSection}
       maintenance={
         <>
           <EntityMetadataRefresh {...maintenance} />

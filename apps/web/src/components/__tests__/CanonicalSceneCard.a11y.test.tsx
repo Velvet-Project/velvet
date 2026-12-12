@@ -227,7 +227,7 @@ it.each([
     );
     const thumb = within(screen.getByRole('link', { name: 'Open Scene' }));
     expect(thumb.getByText(quality).nextElementSibling).toHaveTextContent('01:02');
-    expect(thumb.getByText(quality).parentElement).toHaveClass('end-2');
+    expect(thumb.getByText(quality).parentElement).toHaveClass('start-2');
     if (angle) {
       expect(thumb.getByRole('img', { name: `VR ${angle}` })).toHaveTextContent(angle);
       expect(thumb.getByRole('img', { name: `VR ${angle}` })).toHaveClass('end-2');

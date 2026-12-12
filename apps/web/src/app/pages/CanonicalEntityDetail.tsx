@@ -1126,6 +1126,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
               <p className="mt-5 text-sm text-pearl-500">{t`No galleries yet`}</p>
             ))}
           <PerformerGalleryCards
+            canEdit={isAdmin}
             key={graph.entity.id}
             galleries={galleries}
             libraryId={libraryId}

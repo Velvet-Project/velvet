@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { t } from '@lingui/core/macro';
 import type { CatalogGallery } from '../platform/velvet/imageGallerySdk';
+import GalleryCardActions from './GalleryCardActions';
 import GalleryCover from './GalleryCover';
 
 interface Props {
   galleries: CatalogGallery[];
   libraryId: string;
   imagesAllowed: boolean;
+  canEdit?: boolean;
   performerId?: string;
   initialSource?: string;
 }
@@ -30,6 +32,7 @@ export default function PerformerGalleryCards({
   galleries,
   libraryId,
   imagesAllowed,
+  canEdit,
   performerId,
   initialSource,
 }: Props) {
@@ -57,33 +60,33 @@ export default function PerformerGalleryCards({
     (gallery) => !gallery.identityNamespace.endsWith(':gallery')
   );
   const cardClass =
-    'group min-w-0 overflow-hidden rounded-lg border border-noir-700 bg-noir-900 text-start transition-colors hover:border-noir-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400';
-  const card = (gallery: CatalogGallery) => (
-    <Link
-      key={gallery.id}
-      to="/galleries"
-      search={{
-        gallery: gallery.id,
-        library: libraryId,
-        ...(performerId
-          ? {
-              performer: performerId,
-              source: activeSource?.id ?? 'all',
-            }
-          : {}),
-      }}
-      aria-label={t`Open ${gallery.name}`}
-      className={cardClass}
-    >
-      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-noir-850">
-        <GalleryCover gallery={gallery} imagesAllowed={imagesAllowed} />
+    'block min-w-0 overflow-hidden rounded-lg border border-noir-700 bg-noir-900 text-start transition-colors hover:border-noir-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400';
+  const card = (gallery: CatalogGallery) => {
+    const search = {
+      gallery: gallery.id,
+      library: libraryId,
+      ...(performerId ? { performer: performerId, source: activeSource?.id ?? 'all' } : {}),
+    };
+    return (
+      <div key={gallery.id} className="group relative min-w-0">
+        <Link
+          to="/galleries"
+          search={search}
+          aria-label={t`Open ${gallery.name}`}
+          className={cardClass}
+        >
+          <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-noir-850">
+            <GalleryCover gallery={gallery} imagesAllowed={imagesAllowed} />
+          </div>
+          <div className="p-3">
+            <h3 className="truncate text-sm font-medium text-pearl-100">{gallery.name}</h3>
+            <p className="mt-1 text-xs text-pearl-500">{t`${gallery.itemCount} images`}</p>
+          </div>
+        </Link>
+        {canEdit && <GalleryCardActions title={gallery.name} search={search} />}
       </div>
-      <div className="p-3">
-        <h3 className="truncate text-sm font-medium text-pearl-100">{gallery.name}</h3>
-        <p className="mt-1 text-xs text-pearl-500">{t`${gallery.itemCount} images`}</p>
-      </div>
-    </Link>
-  );
+    );
+  };
   const sources = [
     ...providerGroups.map(([id, albums]) => ({ id, name: providerName(albums[0]), albums })),
     ...(localGalleries.length

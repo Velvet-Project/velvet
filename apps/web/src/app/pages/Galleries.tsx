@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeftIcon, ChevronDownIcon, PhotoIcon } from '@heroicons/react/24/outline';
 
+import GalleryCardActions from '../../components/GalleryCardActions';
 import GalleryCover from '../../components/GalleryCover';
 import HomeRedirect from '../../components/HomeRedirect';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
@@ -38,10 +39,13 @@ const Galleries: React.FC = () => {
   const [showManage, setShowManage] = useState(false);
   // Opened once, the tools stay mounted (hidden when closed) so a draft survives closing them.
   const [manageOpened, setManageOpened] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const openGallery = (galleryId: string | null) => {
+  const isEditing = !!selectedGalleryId && selectedGalleryId === route.search.edit;
+  const openGallery = (galleryId: string | null, edit = false) => {
     if (galleryId) lastOpenedGalleryRef.current = galleryId;
-    route.setSearch({ gallery: galleryId ?? undefined });
+    route.setSearch({
+      gallery: galleryId ?? undefined,
+      edit: edit && galleryId ? galleryId : undefined,
+    });
   };
   const detailHeadingRef = useRef<HTMLHeadingElement>(null);
   const focusedGalleryRef = useRef<string | null>(null);
@@ -104,9 +108,6 @@ const Galleries: React.FC = () => {
     );
     setEditedRelationships(gallery.relationships.map((item) => item.id).join(', '));
   }, [galleryQuery.data]);
-  useEffect(() => {
-    setIsEditing(false);
-  }, [libraryId, selectedGalleryId]);
   const updateMutation = useMutation({
     mutationFn: () =>
       updateCatalogGallery(libraryId, selectedGalleryId || '', {
@@ -324,7 +325,7 @@ const Galleries: React.FC = () => {
         >
           {galleries.map((gallery) => {
             return (
-              <li key={gallery.id} className="relative">
+              <li key={gallery.id} className="group relative">
                 {isAdmin && isSelecting && (
                   <label className="absolute start-2 top-2 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md bg-noir-950/85">
                     <input
@@ -372,6 +373,17 @@ const Galleries: React.FC = () => {
                     </p>
                   </div>
                 </button>
+                {isAdmin && !isSelecting && (
+                  <GalleryCardActions
+                    title={gallery.name}
+                    search={{ gallery: gallery.id, library: libraryId }}
+                    onOpen={(edit) => openGallery(gallery.id, edit)}
+                    onSelect={() => {
+                      setIsSelecting(true);
+                      selection.toggle(gallery.id, true);
+                    }}
+                  />
+                )}
               </li>
             );
           })}
@@ -465,7 +477,7 @@ const Galleries: React.FC = () => {
             <div className="mt-3 flex justify-end">
               <button
                 type="button"
-                onClick={() => setIsEditing(!isEditing)}
+                onClick={() => openGallery(selectedGalleryId, !isEditing)}
                 aria-expanded={isEditing}
                 aria-controls="gallery-editor"
                 className="min-h-11 rounded-md px-3 text-sm text-pearl-300 hover:bg-noir-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"

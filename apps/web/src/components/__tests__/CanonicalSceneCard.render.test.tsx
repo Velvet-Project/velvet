@@ -12,6 +12,7 @@ const imageRenders = vi.hoisted(() => ({ count: 0 }));
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  useNavigate: () => vi.fn(),
   Link: ({
     to,
     ...props
@@ -25,6 +26,8 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
     return <a href={to} {...props} />;
   },
 }));
+vi.mock('../AdminCardActions', () => ({ default: () => null }));
+vi.mock('../PersonalCardActions', () => ({ default: () => null }));
 vi.mock('../SceneCardPreview', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../SceneCardPreview')>()),
   useSceneCardPreview: vi.fn(() => ({
@@ -386,4 +389,39 @@ it('expands the same film card inside the viewport and keeps the scrubber until 
     width.mockRestore();
     box.mockRestore();
   }
+});
+
+it('opens film actions without navigation, suspends preview, and restores focus after Escape', async () => {
+  const onOpen = vi.fn();
+  const feedback = vi.fn();
+  render(
+    wrap(
+      <CanonicalSceneCard
+        scene={{ ...scene, contentType: 'film' }}
+        imagesAllowed
+        onOpen={onOpen}
+        onRecommendationFeedback={feedback}
+      />
+    )
+  );
+  const trigger = screen.getByRole('button', { name: 'More actions for Render scene' });
+  fireEvent.click(trigger);
+  const action = await screen.findByRole('button', { name: 'View film' });
+  expect(previewCalls().at(-1)?.[1]).toBe(false);
+  expect(onOpen).not.toHaveBeenCalled();
+  fireEvent.keyDown(action, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(trigger).toHaveFocus();
+  fireEvent.click(trigger);
+  await act(async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Not interested' }));
+  });
+  expect(feedback).toHaveBeenCalledWith({
+    kind: 'scene',
+    id: scene.id,
+    libraryId: scene.libraryId,
+    action: 'dismiss',
+  });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(onOpen).not.toHaveBeenCalled();
 });

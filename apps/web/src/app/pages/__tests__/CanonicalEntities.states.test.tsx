@@ -114,6 +114,11 @@ describe('CanonicalEntities load states', () => {
       'AKA Corinne'
     );
     expect(screen.getByRole('link', { name: 'Corinne' })).not.toHaveTextContent('AKA');
+    const actions = screen.getByRole('button', { name: 'More actions for Quill Fenwick' });
+    expect(actions.closest('a')).toBeNull();
+    fireEvent.click(actions);
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByRole('button', { name: 'Edit performer' })).toBeVisible();
   });
 
   it('switches the studio directory and its counts with the global video mode', async () => {

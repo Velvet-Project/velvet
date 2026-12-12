@@ -247,8 +247,15 @@ const Homepage: React.FC = () => {
         )}
 
         {filmRail(t`Recently added films`, filmRows.recent, feedState.libraryId, thumbnailSize)}
-        {filmRail(t`Films for you`, filmRows.recommended, feedState.libraryId, thumbnailSize)}
+        {filmRail(
+          t`Films for you`,
+          filmRows.recommended,
+          feedState.libraryId,
+          thumbnailSize,
+          feedback.canChoose ? (command) => feedback.update(command) : undefined
+        )}
         <HomepageRecommendationRail
+          libraryId={feedState.libraryId}
           recommendationMode={recommendationMode}
           performerList={recommendationState.performerList}
           featuredPerformer={featuredPerformerState.featuredPerformer}

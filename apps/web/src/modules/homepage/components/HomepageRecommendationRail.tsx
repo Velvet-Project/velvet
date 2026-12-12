@@ -1,3 +1,4 @@
+import EntityCardActions from '../../../components/EntityCardActions';
 import PolicyImage from '../../../components/PolicyImage';
 import React from 'react';
 import { Link } from '@tanstack/react-router';
@@ -32,6 +33,7 @@ const translateFeaturedPerformerHeading = (heading: string): string => {
 };
 
 const HomepageRecommendationRail: React.FC<{
+  libraryId?: string;
   recommendationMode: string;
   performerList: any[];
   featuredPerformer: any;
@@ -39,6 +41,7 @@ const HomepageRecommendationRail: React.FC<{
   performerRailScenes: any[];
   thumbnailSize: string;
 }> = ({
+  libraryId,
   recommendationMode,
   performerList,
   featuredPerformer,
@@ -78,31 +81,38 @@ const HomepageRecommendationRail: React.FC<{
           children: (
             <HomepageScrollRail className="gap-4 [scrollbar-width:none]">
               {performerList.map((performer: any) => (
-                <Link
+                <div
                   key={performer.id}
-                  to="/performer/$id"
-                  params={{ id: performer.id }}
-                  className="flex-shrink-0 snap-start text-center group"
+                  className="group relative flex-shrink-0 snap-start text-center"
                 >
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-transparent group-hover:border-pearl-400 transition-colors duration-150 mx-auto mb-2">
-                    {performer.image_path ? (
-                      <PolicyImage
-                        src={getProxyPath(performer.image_path) || ''}
-                        alt={performer.name}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-noir-800 flex items-center justify-center text-pearl-500 text-lg">
-                        {performer.name?.charAt(0)}
-                      </div>
-                    )}
-                  </div>
-                  <span className="text-xs text-pearl-400 group-hover:text-pearl-200 transition-colors truncate block max-w-[80px]">
-                    <bdi>{performer.name}</bdi>
-                  </span>
-                </Link>
+                  <Link to="/performer/$id" params={{ id: performer.id }} className="block">
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-transparent group-hover:border-pearl-400 transition-colors duration-150 mx-auto mb-2">
+                      {performer.image_path ? (
+                        <PolicyImage
+                          src={getProxyPath(performer.image_path) || ''}
+                          alt={performer.name}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-noir-800 flex items-center justify-center text-pearl-500 text-lg">
+                          {performer.name?.charAt(0)}
+                        </div>
+                      )}
+                    </div>
+                    <span className="text-xs text-pearl-400 group-hover:text-pearl-200 transition-colors truncate block max-w-[80px]">
+                      <bdi>{performer.name}</bdi>
+                    </span>
+                  </Link>
+                  <EntityCardActions
+                    kind="performer"
+                    id={performer.id}
+                    name={performer.name}
+                    artwork={performer.image_path}
+                    libraryId={performer.libraryId || libraryId}
+                  />
+                </div>
               ))}
             </HomepageScrollRail>
           ),
