@@ -160,7 +160,9 @@ describe('canonical catalog search', () => {
   it('renders generated-contract results and keeps physical kinds hidden from users', async () => {
     renderSearch('/search?q=Scene');
 
-    expect(await screen.findByRole('link', { name: /Scene One/ })).toHaveAttribute(
+    await screen.findByText('Scene One', {}, { timeout: 5000 });
+    expect(screen.queryByText('Searching catalog…')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Scene One/ })).toHaveAttribute(
       'href',
       '/scene/scene-1'
     );

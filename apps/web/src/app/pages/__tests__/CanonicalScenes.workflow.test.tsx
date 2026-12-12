@@ -334,6 +334,8 @@ describe('canonical scene workflow', () => {
       <CanonicalScenes />,
       `/scenes?q=beach&tags=${tagId}&sort=duration&dir=ASC&cursor=page-two`
     );
+    await screen.findByText('No canonical scenes match this view.', {}, { timeout: 5000 });
+    expect(screen.queryByTestId('scene-grid-skeleton')).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Save search' }));
     const dialog = await screen.findByRole('dialog', { name: 'Save search' });
     const name = within(dialog).getByLabelText('Name');
