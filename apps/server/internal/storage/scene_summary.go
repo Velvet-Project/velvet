@@ -285,11 +285,15 @@ const cardDimensionsSQL = `SELECT r.width,r.height,r.id,r.blob_id,p.projection,`
 
 // Start at the partial portrait index. Resolve availability, effective type,
 // mixed versions and VR before keyset pagination, without a catalog-wide walk.
-var portraitSceneFilter = ` AND scene.id IN (
+// PostgreSQL estimates a third of all renditions for height > width.
+// Keep the two key lookups driven by the partial index. Materialize the
+// final IDs once to avoid a semi-join comparing every scene to every clip.
+var portraitSceneFilter = ` AND scene.id = ANY(ARRAY(
  SELECT scene.id FROM (
  SELECT DISTINCT e.scene_id FROM renditions r
- JOIN presentations p ON p.id=r.presentation_id JOIN editions e ON e.id=p.edition_id
- WHERE r.width>0 AND r.height>r.width OFFSET 0
+ CROSS JOIN LATERAL (SELECT edition_id FROM presentations WHERE id=r.presentation_id OFFSET 0) p
+ CROSS JOIN LATERAL (SELECT scene_id FROM editions WHERE id=p.edition_id OFFSET 0) e
+ WHERE r.width>0 AND r.height>r.width
  ) candidates
  JOIN (SELECT s.id,s.library_id,s.content_type_override,0 AS is_vr FROM scenes s WHERE s.library_id=?) scene ON scene.id=candidates.scene_id
  CROSS JOIN LATERAL (` + cardDimensionsSQL + `) chosen
@@ -298,4 +302,4 @@ var portraitSceneFilter = ` AND scene.id IN (
  WHERE ve.scene_id=scene.id AND ` + presentationIsVRSQL + `)
  AND EXISTS (SELECT 1 FROM file_locations fl JOIN library_sources ls ON ls.id=fl.source_id
  WHERE fl.library_id=scene.library_id AND fl.blob_id=chosen.blob_id AND fl.available AND ls.enabled AND NOT ls.system_managed)
- )`
+ ))`
