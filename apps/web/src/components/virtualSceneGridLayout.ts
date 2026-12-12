@@ -1,3 +1,4 @@
+import { useFilmLayout } from '../hooks/useFilmLayout';
 import { useSharedMediaQuery } from '../hooks/useSharedMediaQuery';
 
 /** The columns the scene or film grid lays out at the current width. */
@@ -7,7 +8,9 @@ export const useSceneGridColumnCount = (posters = false): number => {
   const md = useSharedMediaQuery('(min-width: 768px)');
   const sm = useSharedMediaQuery('(min-width: 640px)');
   const widePhone = useSharedMediaQuery('(min-width: 480px)');
-  if (posters) return lg ? 4 : md ? 3 : sm ? 4 : widePhone ? 3 : 2;
+  const { wide } = useFilmLayout();
+  if (posters && wide) return lg ? 4 : md ? 3 : 2;
+  if (posters) return xl ? 7 : lg ? 6 : md ? 5 : sm ? 4 : widePhone ? 3 : 2;
   return xl ? 5 : lg ? 4 : md ? 3 : 2;
 };
 

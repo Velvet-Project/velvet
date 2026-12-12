@@ -1,3 +1,4 @@
+import { localeDeltaPlugin } from './src/config/viteLocaleDelta';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
@@ -28,6 +29,7 @@ export default defineConfig({
     react(),
     // plugin-react 6 no longer runs Babel; the Lingui macro needs it.
     babel({ plugins: ['@lingui/babel-plugin-lingui-macro'] }),
+    localeDeltaPlugin(),
     lingui(),
     klingonAvailabilityPlugin(),
     appShellPreloadPlugin(),

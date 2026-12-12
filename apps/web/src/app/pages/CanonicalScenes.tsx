@@ -1,3 +1,4 @@
+import { useFilmLayout, setFilmLayout } from '../../hooks/useFilmLayout';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import {
@@ -73,10 +74,10 @@ interface ActiveFilter {
 const SKELETON_CARD_COUNT = 10;
 
 // Plain markup rather than a component: it adds no render work to the loading commits.
-const renderSceneGridSkeleton = (isFilm: boolean) => (
+const renderSceneGridSkeleton = (isFilm: boolean, wide: boolean) => (
   <div data-testid="scene-grid-skeleton" role="status" aria-busy="true" className="mt-3">
     <span className="sr-only">{isFilm ? t`Loading films…` : t`Loading scenes…`}</span>
-    <ul aria-hidden="true" className={isFilm ? filmGridClassName : sceneGridClassName}>
+    <ul aria-hidden="true" className={isFilm ? filmGridClassName(wide) : sceneGridClassName}>
       {Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => (
         <li
           key={index}
@@ -84,7 +85,7 @@ const renderSceneGridSkeleton = (isFilm: boolean) => (
           className="overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850"
         >
           <div
-            className={`${isFilm ? 'aspect-[2/3] md:aspect-video' : 'aspect-video'} animate-pulse bg-noir-800 motion-reduced:animate-none`}
+            className={`${isFilm && !wide ? 'aspect-[2/3]' : 'aspect-video'} animate-pulse bg-noir-800 motion-reduced:animate-none`}
           />
           <div className={isFilm ? 'space-y-1 p-2' : 'space-y-2 p-3'}>
             {!isFilm && <div className="h-4 w-1/3 rounded bg-noir-800" />}
@@ -154,6 +155,7 @@ const CanonicalScenes: React.FC = () => {
   );
   const clientPolicy = useScopedClientPolicy(libraryId);
   const { contentType, sourceId, releaseYear } = request.sceneOptions;
+  const { wide, choice } = useFilmLayout();
   const isFilm = contentType === 'film';
   const heading = isFilm ? t`Films` : t`Scenes`;
   const sources = useQuery(
@@ -508,6 +510,18 @@ const CanonicalScenes: React.FC = () => {
           onToggleFilters={() => setFiltersOpen((current) => !current)}
           actions={
             <>
+              {isFilm && (
+                <select
+                  aria-label={t`Film layout`}
+                  value={choice}
+                  onChange={(event) => setFilmLayout(event.target.value)}
+                  className="min-h-11 rounded-md border border-noir-700 bg-noir-850 px-2 text-sm text-pearl-200"
+                >
+                  <option value="auto">{t`Auto`}</option>
+                  <option value="wide">{t`Wide`}</option>
+                  <option value="poster">{t`Poster`}</option>
+                </select>
+              )}
               {isAdmin && scenes.length > 0 && (
                 <button
                   type="button"
@@ -884,7 +898,7 @@ const CanonicalScenes: React.FC = () => {
           {t`Legacy Stash filters cannot be applied here. Choose the canonical performer, studio, or tag again.`}
         </div>
       )}
-      {scenesQuery.isLoading && renderSceneGridSkeleton(isFilm)}
+      {scenesQuery.isLoading && renderSceneGridSkeleton(isFilm, wide)}
       {scenesQuery.isError && (
         <div role="alert" className="py-12 text-center text-sm text-crimson-300">
           {t`The catalog could not be loaded.`}

@@ -49,11 +49,13 @@ export function filmRail(
   films: Scene[],
   library: string,
   thumbnailSize: string,
-  onRecommendationFeedback?: React.ComponentProps<typeof SceneCard>['onRecommendationFeedback']
+  onRecommendationFeedback?: React.ComponentProps<typeof SceneCard>['onRecommendationFeedback'],
+  wide = false
 ) {
   if (!films.length) return null;
-  const columns =
-    thumbnailSize === 'small'
+  const columns = wide
+    ? 'grid-cols-2 md:grid-cols-4'
+    : thumbnailSize === 'small'
       ? 'grid-cols-2 min-[360px]:grid-cols-3 sm:grid-cols-6 md:grid-cols-4'
       : thumbnailSize === 'large'
         ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-4'

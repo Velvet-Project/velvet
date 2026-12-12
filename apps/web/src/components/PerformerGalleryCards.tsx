@@ -75,7 +75,7 @@ export default function PerformerGalleryCards({
           aria-label={t`Open ${gallery.name}`}
           className={cardClass}
         >
-          <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-noir-850">
+          <div className="flex aspect-square items-center justify-center overflow-hidden bg-noir-850">
             <GalleryCover gallery={gallery} imagesAllowed={imagesAllowed} />
           </div>
           <div className="p-3">

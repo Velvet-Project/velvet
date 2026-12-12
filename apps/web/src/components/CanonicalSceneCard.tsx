@@ -1,6 +1,6 @@
 import WideFilmArtwork from './WideFilmArtwork';
 import { useCardMenu } from './useCardMenu';
-import { useSharedMediaQuery } from '../hooks/useSharedMediaQuery';
+import { useFilmLayout } from '../hooks/useFilmLayout';
 import { titleRoute } from '../platform/router/titleRoute';
 import type {
   RecommendationFeedback,
@@ -289,8 +289,8 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       ? formatRemainingTime(remainingSeconds)
       : formatDuration(scene.durationMs);
 
-  const desktop = useSharedMediaQuery('(min-width: 768px)');
-  const wideFilm = scene.contentType === 'film' && (landscape || (compactPoster && desktop));
+  const { wide } = useFilmLayout();
+  const wideFilm = scene.contentType === 'film' && (landscape || (compactPoster && wide));
   return (
     <article
       ref={scrubberPriorityRef}
@@ -558,12 +558,14 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           >
             <h2
               dir="auto"
-              className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-pearl-100 [text-align:match-parent] group-hover:text-pearl-50"
+              className={`line-clamp-2 ${landscape ? '' : 'min-h-10'} text-sm font-medium leading-5 text-pearl-100 [text-align:match-parent] group-hover:text-pearl-50`}
             >
               {scene.title}
             </h2>
           </Link>
-          <p className="scene-card-performers mt-1 line-clamp-2 min-h-8 break-words text-xs text-pearl-500">
+          <p
+            className={`scene-card-performers mt-1 break-words text-xs text-pearl-500 ${landscape ? 'line-clamp-1' : 'line-clamp-2 min-h-8'}`}
+          >
             {scene.performers.length > 0
               ? scene.performers.map((performer, index) => (
                   <React.Fragment key={performer.id}>

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { t } from '@lingui/core/macro';
 
 import { useAppScrollSurface } from '../app/context/AppScrollSurfaceContext';
-import { useSharedMediaQuery } from '../hooks/useSharedMediaQuery';
+import { useFilmLayout } from '../hooks/useFilmLayout';
 import { filmGridClassName, sceneGridClassName } from './sceneGridLayout';
 import {
   recalledGridLayout,
@@ -130,15 +130,15 @@ function VirtualSceneGrid<TItem extends { id: string }>({
   autoLoadPaused = false,
 }: VirtualSceneGridProps<TItem>) {
   const columns = useSceneGridColumnCount(posters);
-  const desktop = useSharedMediaQuery('(min-width: 768px)');
-  const memoryKey = `${listKey}:${columns}${posters ? (desktop ? ':wide-films' : ':posters') : ''}`;
+  const { wide } = useFilmLayout();
+  const memoryKey = `${listKey}:${columns}${posters ? (wide ? ':wide-films' : ':posters') : ''}`;
   const surface = useAppScrollSurface();
   const gridRef = useRef<HTMLDivElement>(null);
   const [margin, setMargin] = useState(() => recalledGridLayout(memoryKey)?.margin ?? 0);
   const [rowHeight, setRowHeight] = useState(
     () =>
       recalledGridLayout(memoryKey)?.rowHeight ??
-      (posters && !desktop ? ESTIMATED_POSTER_ROW_HEIGHT : ESTIMATED_ROW_HEIGHT)
+      (posters && !wide ? ESTIMATED_POSTER_ROW_HEIGHT : ESTIMATED_ROW_HEIGHT)
   );
   const stride = rowHeight + ROW_GAP;
   const end = offset + items.length;
@@ -278,7 +278,7 @@ function VirtualSceneGrid<TItem extends { id: string }>({
         key={row}
         ref={row === measuredRow ? measureRow : undefined}
         data-index={row}
-        className={`absolute inset-x-0 top-0 hover:z-10 focus-within:z-10 ${posters ? filmGridClassName : sceneGridClassName}`}
+        className={`absolute inset-x-0 top-0 hover:z-10 focus-within:z-10 ${posters ? filmGridClassName(wide) : sceneGridClassName}`}
         style={{ transform: `translateY(${row * stride}px)` }}
       >
         {cells}

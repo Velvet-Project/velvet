@@ -84,7 +84,7 @@ msgid "{0, plural, one {# file} other {# files}}"
 msgstr "{0, plural, other {# 件のファイル}}"
 
 #. placeholder {0}: bulkResult.accepted.length
-#: src/app/pages/CanonicalScenes.tsx:975
+#: src/app/pages/CanonicalScenes.tsx:989
 msgid "{0, plural, one {# fingerprint request accepted.} other {# fingerprint requests accepted.}}"
 msgstr "{0, plural, other {# 件のフィンガープリント要求を受け付けました。}}"
 
@@ -104,7 +104,7 @@ msgid "{0, plural, one {# metadata claim} other {# metadata claims}}"
 msgstr "{0, plural, other {# 件のメタデータ主張}}"
 
 #. placeholder {0}: bulkResult.requestCount
-#: src/app/pages/CanonicalScenes.tsx:979
+#: src/app/pages/CanonicalScenes.tsx:993
 msgid "{0, plural, one {# metadata provider request accepted.} other {# metadata provider requests accepted.}}"
 msgstr "{0, plural, other {# 件のメタデータプロバイダー要求を受け付けました。}}"
 
@@ -139,12 +139,12 @@ msgid "{0, plural, one {# report stored, {storedSize}.} other {# reports stored,
 msgstr "{0, plural, other {保存済みのレポート # 件、{storedSize}。}}"
 
 #. placeholder {0}: bulkResult.failed.length
-#: src/app/pages/CanonicalScenes.tsx:1001
+#: src/app/pages/CanonicalScenes.tsx:1015
 msgid "{0, plural, one {# request could not be queued. Retry the selected films.} other {# requests could not be queued. Retry the selected films.}}"
 msgstr "{0, plural, other {キューに追加できなかったリクエストは#件です。選択した映画でもう一度お試しください。}}"
 
 #. placeholder {0}: bulkResult.failed.length
-#: src/app/pages/CanonicalScenes.tsx:1005
+#: src/app/pages/CanonicalScenes.tsx:1019
 msgid "{0, plural, one {# request could not be queued. Retry the selected scenes.} other {# requests could not be queued. Retry the selected scenes.}}"
 msgstr "{0, plural, other {# 件の要求をキューに追加できませんでした。選択したシーンで再試行してください。}}"
 
@@ -167,7 +167,7 @@ msgid "{0, plural, one {# scene} other {# scenes}}"
 msgstr "{0, plural, other {# シーン}}"
 
 #. placeholder {0}: selectedIds.size
-#: src/app/pages/CanonicalScenes.tsx:931
+#: src/app/pages/CanonicalScenes.tsx:945
 msgid "{0, plural, one {# selected} other {# selected}}"
 msgstr "{0, plural, other {# 件選択中}}"
 
@@ -233,16 +233,16 @@ msgstr ""
 
 #. placeholder {0}: gallery.chapterCount
 #. placeholder {0}: galleryQuery.data.chapterCount
-#: src/app/pages/Galleries.tsx:370
-#: src/app/pages/Galleries.tsx:432
+#: src/app/pages/Galleries.tsx:371
+#: src/app/pages/Galleries.tsx:434
 msgid "{0} chapters"
 msgstr "{0} チャプター"
 
 #. placeholder {0}: graph.entity.name
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalEntityDetail.tsx:666
-#: src/app/pages/CanonicalEntityDetail.tsx:673
-#: src/app/pages/CanonicalEntityDetail.tsx:685
+#: src/app/pages/CanonicalEntityDetail.tsx:670
+#: src/app/pages/CanonicalEntityDetail.tsx:677
+#: src/app/pages/CanonicalEntityDetail.tsx:689
 #: src/app/pages/CanonicalSceneDetail.tsx:1249
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:87
@@ -272,8 +272,8 @@ msgstr "{0} は {entityName} に、{survivor} がすでに持っている ID を
 
 #. placeholder {0}: gallery.itemCount
 #. placeholder {0}: galleryQuery.data.itemCount
-#: src/app/pages/Galleries.tsx:366
-#: src/app/pages/Galleries.tsx:428
+#: src/app/pages/Galleries.tsx:367
+#: src/app/pages/Galleries.tsx:430
 #: src/components/PerformerGalleryCards.tsx:83
 msgid "{0} images"
 msgstr "{0} 枚の画像"
@@ -306,7 +306,7 @@ msgstr "{0} は {1} と記載しています。ここではこの名前に一致
 #. placeholder {1}: formatCount(item.targets)
 #. placeholder {1}: images.length
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:199
-#: src/components/CatalogImageGrid.tsx:243
+#: src/components/CatalogImageGrid.tsx:245
 msgid "{0} of {1}"
 msgstr "{0} / {1}"
 
@@ -367,7 +367,7 @@ msgid "{0} scenes · {1} editions · {2} renditions · {3} unique blobs · {4} a
 msgstr "{0} シーン · {1} エディション · {2} レンディション · {3} 個の一意な blob · {4} 件の利用可能な場所"
 
 #. placeholder {0}: selection.size
-#: src/app/pages/Galleries.tsx:266
+#: src/app/pages/Galleries.tsx:267
 #: src/app/pages/Images.tsx:224
 msgid "{0} selected"
 msgstr "{0} 件選択中"
@@ -411,7 +411,7 @@ msgstr "{0}: GPU 失敗、CPU {1} ms → {2}"
 msgid "{0}{1} MiB"
 msgstr "{0}{1} MiB"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:369
+#: src/app/pages/CanonicalEntityDetail.tsx:373
 msgid "{age, plural, one {age #} other {age #}}"
 msgstr "{age, plural, other {# 歳}}"
 
@@ -491,7 +491,7 @@ msgstr "{failed} 件が失敗し、ここからは再試行されません。各
 msgid "{failedCount} failed in the last 24 hours"
 msgstr "過去 24 時間に {failedCount} 件失敗"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:487
+#: src/app/pages/CanonicalEntityDetail.tsx:491
 msgid "{filmTotal, plural, one {# film} other {# films}}"
 msgstr "{filmTotal, plural, other {映画#本}}"
 
@@ -722,7 +722,7 @@ msgstr "{running} 件はすでに実行中です。"
 msgid "{running} running"
 msgstr "{running} 件実行中"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:486
+#: src/app/pages/CanonicalEntityDetail.tsx:490
 msgid "{sceneTotal, plural, one {# scene} other {# scenes}}"
 msgstr "{sceneTotal, plural, other {# シーン}}"
 
@@ -767,7 +767,7 @@ msgstr "{tags, plural, other {# 件のタグ}}"
 msgid "{title} cover"
 msgstr "{title} のカバー"
 
-#: src/components/CatalogImageGrid.tsx:300
+#: src/components/CatalogImageGrid.tsx:302
 msgid "{title} preview clip"
 msgstr "{title} のプレビュークリップ"
 
@@ -775,7 +775,7 @@ msgstr "{title} のプレビュークリップ"
 msgid "{titleCount, plural, one {# eligible title} other {# eligible titles}}"
 msgstr "{titleCount, plural, other {対象タイトル#件}}"
 
-#: src/app/pages/CanonicalScenes.tsx:321
+#: src/app/pages/CanonicalScenes.tsx:323
 msgid "{total, plural, one {# film} other {# films}}"
 msgstr "{total, plural, other {映画#本}}"
 
@@ -787,7 +787,7 @@ msgstr "{total, plural, other {# 枚の画像}}"
 msgid "{total, plural, one {# performer} other {# performers}}"
 msgstr "{total, plural, other {出演者 # 人}}"
 
-#: src/app/pages/CanonicalScenes.tsx:322
+#: src/app/pages/CanonicalScenes.tsx:324
 msgid "{total, plural, one {# scene} other {# scenes}}"
 msgstr "{total, plural, other {# シーン}}"
 
@@ -875,7 +875,7 @@ msgstr "1 件はフィンガープリントに使えるファイルがありま�
 msgid "1 to 90 days. A new period applies to reports received from now on."
 msgstr "1〜90 日。新しい期間は、これから受信するレポートに適用されます。"
 
-#: src/app/pages/CanonicalScenes.tsx:697
+#: src/app/pages/CanonicalScenes.tsx:711
 msgid "1–2 hours"
 msgstr "1〜2 時間"
 
@@ -883,7 +883,7 @@ msgstr "1〜2 時間"
 msgid "1."
 msgstr "1."
 
-#: src/app/pages/CanonicalScenes.tsx:694
+#: src/app/pages/CanonicalScenes.tsx:708
 msgid "10–20 minutes"
 msgstr "10〜20 分"
 
@@ -899,7 +899,7 @@ msgstr "2."
 msgid "2.4 GB of 15 GB used"
 msgstr "15 GB のうち 2.4 GB が使用中"
 
-#: src/app/pages/CanonicalScenes.tsx:695
+#: src/app/pages/CanonicalScenes.tsx:709
 msgid "20–40 minutes"
 msgstr "20〜40 分"
 
@@ -915,7 +915,7 @@ msgstr "3."
 msgid "3D hover-preview generation"
 msgstr "3D ホバープレビューの生成"
 
-#: src/app/pages/CanonicalScenes.tsx:696
+#: src/app/pages/CanonicalScenes.tsx:710
 msgid "40–60 minutes"
 msgstr "40〜60 分"
 
@@ -924,7 +924,7 @@ msgid "4K"
 msgstr "4K"
 
 #: src/app/pages/CanonicalEntities.tsx:543
-#: src/app/pages/CanonicalScenes.tsx:653
+#: src/app/pages/CanonicalScenes.tsx:667
 msgid "A → Z"
 msgstr "A → Z"
 
@@ -1023,7 +1023,7 @@ msgstr "中止して効果を保持"
 msgid "Abort unfinished invocation"
 msgstr "未完了の呼び出しを中止"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:747
+#: src/app/pages/CanonicalEntityDetail.tsx:751
 #: src/components/settings/settingsSections.ts:40
 #: src/components/sfw/SFWMailSettings.tsx:165
 msgid "About"
@@ -1037,7 +1037,7 @@ msgstr "現在のペースで約 {minutes} 分"
 msgid "About this film"
 msgstr ""
 
-#: src/app/pages/CanonicalEntityDetail.tsx:734
+#: src/app/pages/CanonicalEntityDetail.tsx:738
 msgid "About this performer"
 msgstr "この出演者について"
 
@@ -1045,7 +1045,7 @@ msgstr "この出演者について"
 msgid "About this scene"
 msgstr "このシーンについて"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:734
+#: src/app/pages/CanonicalEntityDetail.tsx:738
 msgid "About this studio"
 msgstr "このスタジオについて"
 
@@ -1071,7 +1071,7 @@ msgid "Action"
 msgstr "アクション"
 
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:268
-#: src/app/pages/CanonicalEntityDetail.tsx:816
+#: src/app/pages/CanonicalEntityDetail.tsx:820
 msgid "Actions"
 msgstr "アクション"
 
@@ -1097,7 +1097,7 @@ msgstr "アクティブ"
 msgid "Active (30m)"
 msgstr "アクティブ (30m)"
 
-#: src/app/pages/CanonicalScenes.tsx:850
+#: src/app/pages/CanonicalScenes.tsx:864
 msgid "Active filters"
 msgstr "適用中のフィルター"
 
@@ -1138,7 +1138,7 @@ msgstr "別の画面からサインインするためのデバイスを追加し
 msgid "Add a library in"
 msgstr "ライブラリは次の場所で追加できます:"
 
-#: src/app/pages/AdminPerformerReview.tsx:82
+#: src/app/pages/AdminPerformerReview.tsx:85
 msgid "Add a library in Administration first."
 msgstr "先に「管理」でライブラリを追加してください。"
 
@@ -1225,19 +1225,19 @@ msgstr ""
 msgid "Added by hand"
 msgstr "手動で追加"
 
-#: src/app/pages/CanonicalScenes.tsx:415
+#: src/app/pages/CanonicalScenes.tsx:417
 msgid "Added in the last month"
 msgstr "過去1か月に追加"
 
-#: src/app/pages/CanonicalScenes.tsx:414
+#: src/app/pages/CanonicalScenes.tsx:416
 msgid "Added in the last week"
 msgstr "過去1週間に追加"
 
-#: src/app/pages/CanonicalScenes.tsx:416
+#: src/app/pages/CanonicalScenes.tsx:418
 msgid "Added in the last year"
 msgstr "過去1年に追加"
 
-#: src/app/pages/CanonicalScenes.tsx:413
+#: src/app/pages/CanonicalScenes.tsx:415
 msgid "Added today"
 msgstr "今日追加"
 
@@ -1272,7 +1272,7 @@ msgstr "管理 → プラグイン"
 
 #: src/app/pages/Admin.tsx:230
 #: src/app/pages/Admin.tsx:238
-#: src/app/pages/AdminPerformerReview.tsx:35
+#: src/app/pages/AdminPerformerReview.tsx:36
 #: src/components/MobileMoreSheet.tsx:110
 #: src/components/QuickSettingsDropdown.tsx:147
 msgid "Administration"
@@ -1333,8 +1333,8 @@ msgstr "全て"
 msgid "All files"
 msgstr "すべてのファイル"
 
-#: src/app/pages/CanonicalScenes.tsx:822
-#: src/app/pages/CanonicalScenes.tsx:834
+#: src/app/pages/CanonicalScenes.tsx:836
+#: src/app/pages/CanonicalScenes.tsx:848
 #: src/modules/browse/savedSearchState.ts:213
 msgid "All films"
 msgstr ""
@@ -1343,7 +1343,7 @@ msgstr ""
 msgid "All images loaded"
 msgstr "すべての画像がロードされました"
 
-#: src/app/pages/CanonicalScenes.tsx:613
+#: src/app/pages/CanonicalScenes.tsx:627
 msgid "All locations"
 msgstr ""
 
@@ -1364,8 +1364,8 @@ msgstr "すべての出演者"
 msgid "All results"
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:822
-#: src/app/pages/CanonicalScenes.tsx:834
+#: src/app/pages/CanonicalScenes.tsx:836
+#: src/app/pages/CanonicalScenes.tsx:848
 #: src/modules/browse/savedSearchState.ts:215
 msgid "All scenes"
 msgstr "すべてのシーン"
@@ -1390,7 +1390,7 @@ msgstr "すべてのスタジオ"
 msgid "All tags"
 msgstr "すべてのタグ"
 
-#: src/app/pages/CanonicalScenes.tsx:678
+#: src/app/pages/CanonicalScenes.tsx:692
 msgid "All time"
 msgstr "全期間"
 
@@ -1493,8 +1493,8 @@ msgstr "すでに準備完了です。"
 msgid "Already running."
 msgstr "すでに実行中です。"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:716
-#: src/app/pages/CanonicalEntityDetail.tsx:960
+#: src/app/pages/CanonicalEntityDetail.tsx:720
+#: src/app/pages/CanonicalEntityDetail.tsx:964
 msgid "Also Known As:"
 msgstr "別名:"
 
@@ -1546,7 +1546,7 @@ msgstr "別の出演者"
 msgid "Any"
 msgstr "指定なし"
 
-#: src/app/pages/CanonicalScenes.tsx:692
+#: src/app/pages/CanonicalScenes.tsx:706
 msgid "Any length"
 msgstr "すべての長さ"
 
@@ -1581,7 +1581,7 @@ msgid "Application ID"
 msgstr "アプリケーション ID"
 
 #: src/app/pages/CanonicalEntities.tsx:622
-#: src/app/pages/CanonicalScenes.tsx:842
+#: src/app/pages/CanonicalScenes.tsx:856
 msgid "Apply filters"
 msgstr "フィルターを適用"
 
@@ -1704,7 +1704,7 @@ msgstr "処理レーンが許す限り速く処理します。"
 msgid "Ascending"
 msgstr "昇順"
 
-#: src/app/pages/CanonicalScenes.tsx:477
+#: src/app/pages/CanonicalScenes.tsx:479
 msgid "Ascending order"
 msgstr "昇順"
 
@@ -1820,6 +1820,7 @@ msgstr "認可イベントを読み込めませんでした。"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
 #: src/app/pages/CanonicalSceneDetail.tsx:663
+#: src/app/pages/CanonicalScenes.tsx:520
 #: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
 msgstr ""
@@ -1882,8 +1883,8 @@ msgstr "軸"
 msgid "Back"
 msgstr "戻る"
 
-#: src/components/VidstackVideoPlayer.tsx:1647
 #: src/components/VidstackVideoPlayer.tsx:1648
+#: src/components/VidstackVideoPlayer.tsx:1649
 msgid "Back 10 seconds"
 msgstr "10 秒戻る"
 
@@ -1910,8 +1911,8 @@ msgstr ""
 msgid "Back to films"
 msgstr ""
 
-#: src/app/pages/Galleries.tsx:188
 #: src/app/pages/Galleries.tsx:189
+#: src/app/pages/Galleries.tsx:190
 #: src/platform/router/backOriginLabel.ts:32
 msgid "Back to galleries"
 msgstr "ギャラリーに戻る"
@@ -1944,13 +1945,13 @@ msgid "Back to My Collection"
 msgstr "私のコレクションに戻る"
 
 #: src/app/pages/CanonicalPerformerEdit.tsx:92
-#: src/app/pages/Galleries.tsx:178
 #: src/app/pages/Galleries.tsx:179
+#: src/app/pages/Galleries.tsx:180
 #: src/platform/router/backOriginLabel.ts:42
 msgid "Back to performer"
 msgstr "出演者に戻る"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:649
+#: src/app/pages/CanonicalEntityDetail.tsx:653
 #: src/platform/router/backOriginLabel.ts:24
 msgid "Back to performers"
 msgstr "出演者一覧に戻る"
@@ -1979,7 +1980,7 @@ msgstr "検索に戻る"
 msgid "Back to studio"
 msgstr "スタジオに戻る"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:649
+#: src/app/pages/CanonicalEntityDetail.tsx:653
 #: src/platform/router/backOriginLabel.ts:26
 msgid "Back to studios"
 msgstr "スタジオ一覧に戻る"
@@ -2197,12 +2198,12 @@ msgstr "画像をぼかす"
 msgid "Blur thumbnails and preview imagery until you choose to reveal them."
 msgstr "表示を選択するまで、サムネイルとプレビュー画像をぼかします。"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:403
+#: src/app/pages/CanonicalEntityDetail.tsx:407
 #: src/components/PerformerBodyFields.tsx:20
 msgid "Born"
 msgstr "生年月日"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:424
+#: src/app/pages/CanonicalEntityDetail.tsx:428
 msgid "Born:"
 msgstr "生年月日："
 
@@ -2276,7 +2277,7 @@ msgstr "ビルド ID"
 msgid "Building"
 msgstr "ビルド中"
 
-#: src/app/pages/Galleries.tsx:264
+#: src/app/pages/Galleries.tsx:265
 msgid "Bulk gallery edit"
 msgstr "ギャラリーの一括編集"
 
@@ -2313,8 +2314,8 @@ msgstr "計算中…"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:493
 #: src/app/pages/admin/PluginsAdmin.tsx:839
 #: src/app/pages/admin/PluginsAdmin.tsx:877
-#: src/app/pages/CanonicalScenes.tsx:515
-#: src/app/pages/CanonicalScenes.tsx:534
+#: src/app/pages/CanonicalScenes.tsx:529
+#: src/app/pages/CanonicalScenes.tsx:548
 #: src/app/pages/PlaylistDetail.tsx:99
 #: src/app/pages/PlaylistDetail.tsx:421
 #: src/app/pages/Playlists.tsx:192
@@ -2349,7 +2350,7 @@ msgstr "ライブラリの削除をキャンセル"
 msgid "Cancel scan"
 msgstr "スキャンをキャンセル"
 
-#: src/app/pages/Galleries.tsx:232
+#: src/app/pages/Galleries.tsx:233
 msgid "Cancel selection"
 msgstr "選択をキャンセル"
 
@@ -2391,11 +2392,11 @@ msgstr "活動期間"
 msgid "Career end"
 msgstr "キャリア終了"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:456
+#: src/app/pages/CanonicalEntityDetail.tsx:460
 msgid "Career Length"
 msgstr "キャリアの長さ"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:414
+#: src/app/pages/CanonicalEntityDetail.tsx:418
 #: src/components/PerformerBodyFields.tsx:44
 msgid "Career start"
 msgstr "キャリア開始"
@@ -2438,7 +2439,7 @@ msgstr "カタログ UUID"
 msgid "Categories"
 msgstr "カテゴリー"
 
-#: src/app/pages/CanonicalScenes.tsx:449
+#: src/app/pages/CanonicalScenes.tsx:451
 msgid "Category"
 msgstr "カテゴリー"
 
@@ -2481,7 +2482,7 @@ msgstr "変更を保存しました。"
 msgid "Chapters"
 msgstr "章"
 
-#: src/app/pages/Galleries.tsx:532
+#: src/app/pages/Galleries.tsx:550
 msgid "Chapters (JSON)"
 msgstr "チャプター (JSON)"
 
@@ -2523,7 +2524,7 @@ msgstr "JavDB でこの出演者を確認"
 
 #: src/app/pages/CanonicalEntities.tsx:456
 #: src/app/pages/CanonicalEntities.tsx:676
-#: src/app/pages/CanonicalScenes.tsx:493
+#: src/app/pages/CanonicalScenes.tsx:495
 #: src/components/LoadErrorState.tsx:21
 #: src/modules/homepage/components/HomepageFeed.tsx:137
 msgid "Check your connection and try again."
@@ -2541,7 +2542,7 @@ msgstr "モジュールの可用性を確認しています..."
 msgid "Checking plugin installation…"
 msgstr "プラグインのインストールを確認しています…"
 
-#: src/app/pages/Galleries.tsx:156
+#: src/app/pages/Galleries.tsx:157
 msgid "Checking server policy…"
 msgstr "サーバーポリシーを確認しています…"
 
@@ -2738,7 +2739,7 @@ msgstr ""
 msgid "Close image"
 msgstr "画像を閉じる"
 
-#: src/components/CatalogImageGrid.tsx:251
+#: src/components/CatalogImageGrid.tsx:253
 #: src/components/ImageGrid.tsx:263
 msgid "Close image viewer"
 msgstr "画像ビューアを閉じる"
@@ -2815,7 +2816,7 @@ msgstr "列"
 msgid "Comfortable"
 msgstr "快適"
 
-#: src/app/pages/Galleries.tsx:527
+#: src/app/pages/Galleries.tsx:545
 #: src/app/pages/Images.tsx:295
 msgid "Comma-separated entity IDs"
 msgstr "カンマ区切りのエンティティ ID"
@@ -3162,7 +3163,7 @@ msgstr "{0} を読み込めませんでした。"
 msgid "Could not load background activity."
 msgstr "バックグラウンドアクティビティを読み込めませんでした。"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1134
+#: src/app/pages/CanonicalEntityDetail.tsx:1138
 msgid "Could not load galleries."
 msgstr "ギャラリーを読み込めませんでした。"
 
@@ -3247,8 +3248,8 @@ msgstr "デバイスをサインアウトできませんでした。もう一度
 #: src/app/pages/admin/performerReview/reviewLabels.ts:79
 #: src/app/pages/admin/performerReview/reviewLabels.ts:133
 #: src/app/pages/CanonicalEntities.tsx:570
-#: src/app/pages/CanonicalEntityDetail.tsx:406
-#: src/app/pages/CanonicalEntityDetail.tsx:430
+#: src/app/pages/CanonicalEntityDetail.tsx:410
+#: src/app/pages/CanonicalEntityDetail.tsx:434
 #: src/components/PerformerBodyFields.tsx:24
 msgid "Country"
 msgstr "国"
@@ -3270,7 +3271,7 @@ msgstr "カバー用フレーム"
 msgid "Cover image"
 msgstr "カバー画像"
 
-#: src/app/pages/Galleries.tsx:515
+#: src/app/pages/Galleries.tsx:533
 msgid "Cover image ID"
 msgstr "カバー画像 ID"
 
@@ -3466,7 +3467,7 @@ msgid "Database requirements"
 msgstr "データベースの要件"
 
 #: src/app/pages/CanonicalEntities.tsx:529
-#: src/app/pages/CanonicalScenes.tsx:672
+#: src/app/pages/CanonicalScenes.tsx:686
 msgid "Date added"
 msgstr "追加日"
 
@@ -3548,7 +3549,7 @@ msgstr "すべて消去"
 msgid "Delete every problem report? This can't be undone."
 msgstr "すべての問題レポートを消去しますか？この操作は元に戻せません。"
 
-#: src/app/pages/Galleries.tsx:573
+#: src/app/pages/Galleries.tsx:591
 msgid "Delete gallery"
 msgstr "ギャラリーを削除"
 
@@ -3612,7 +3613,7 @@ msgstr "選択したカタログレコードを削除しますか？物理ファ
 msgid "Delete this clip?"
 msgstr "このクリップを削除しますか?"
 
-#: src/app/pages/Galleries.tsx:565
+#: src/app/pages/Galleries.tsx:583
 msgid "Delete this gallery? Its image records and physical files are preserved."
 msgstr "このギャラリーを削除しますか？画像レコードと物理ファイルは保持されます。"
 
@@ -3645,8 +3646,8 @@ msgstr "降順"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:234
 #: src/app/pages/CanonicalPerformerEdit.tsx:156
-#: src/app/pages/Galleries.tsx:274
-#: src/app/pages/Galleries.tsx:506
+#: src/app/pages/Galleries.tsx:275
+#: src/app/pages/Galleries.tsx:524
 #: src/app/pages/Images.tsx:254
 #: src/components/LocalMetadataImport.tsx:39
 #: src/components/PerformerBodyFields.tsx:136
@@ -3674,7 +3675,7 @@ msgstr "デスクトップおよびモバイルブラウザ"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:476
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:295
-#: src/app/pages/CanonicalEntityDetail.tsx:1001
+#: src/app/pages/CanonicalEntityDetail.tsx:1005
 #: src/app/pages/CanonicalPerformerEdit.tsx:73
 #: src/app/pages/CanonicalStudioEdit.tsx:125
 #: src/components/SceneEditDialog.tsx:211
@@ -3758,7 +3759,7 @@ msgstr "性別が違う"
 msgid "differs"
 msgstr "相違あり"
 
-#: src/components/CatalogImageGrid.tsx:213
+#: src/components/CatalogImageGrid.tsx:215
 #: src/components/SceneArtworkPicker.tsx:126
 msgid "Dimensions pending"
 msgstr "サイズ未確定"
@@ -3776,7 +3777,7 @@ msgid "Directed by"
 msgstr "Directed by"
 
 #: src/app/pages/CanonicalEntities.tsx:536
-#: src/app/pages/CanonicalScenes.tsx:646
+#: src/app/pages/CanonicalScenes.tsx:660
 #: src/modules/search/components/SearchFilters.tsx:72
 msgid "Direction"
 msgstr "方向"
@@ -3985,7 +3986,7 @@ msgstr "重複出演者のチェック"
 msgid "Duplicate review"
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:642
+#: src/app/pages/CanonicalScenes.tsx:656
 #: src/app/pages/sceneDetailSections.tsx:18
 #: src/app/pages/Stats.tsx:122
 msgid "Duration"
@@ -4025,8 +4026,8 @@ msgid "Easter eggs"
 msgstr "イースターエッグ"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:567
-#: src/app/pages/CanonicalEntityDetail.tsx:513
-#: src/app/pages/CanonicalEntityDetail.tsx:906
+#: src/app/pages/CanonicalEntityDetail.tsx:517
+#: src/app/pages/CanonicalEntityDetail.tsx:910
 #: src/app/pages/CanonicalSceneDetail.tsx:1387
 #: src/app/pages/CanonicalSceneDetail.tsx:1391
 #: src/app/pages/CanonicalStudioEdit.tsx:136
@@ -4050,8 +4051,8 @@ msgstr "{libraryName} の {providerName} を編集"
 msgid "Edit film"
 msgstr ""
 
-#: src/app/pages/Galleries.tsx:484
-#: src/app/pages/Galleries.tsx:491
+#: src/app/pages/Galleries.tsx:501
+#: src/app/pages/Galleries.tsx:509
 #: src/components/GalleryCardActions.tsx:32
 msgid "Edit gallery"
 msgstr "ギャラリーを編集"
@@ -4237,8 +4238,8 @@ msgstr "Stash のアドレスを入力してください。Velvet が /graphql �
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "ユーザー名と 12 文字のコードをパスワードとして入力します"
 
-#: src/components/VidstackVideoPlayer.tsx:1532
 #: src/components/VidstackVideoPlayer.tsx:1533
+#: src/components/VidstackVideoPlayer.tsx:1534
 msgid "Enter VR view"
 msgstr "VR ビューに入る"
 
@@ -4276,7 +4277,7 @@ msgid "Estimated {minutes} min remaining"
 msgstr "残り約 {minutes} 分"
 
 #: src/app/pages/CanonicalEntities.tsx:575
-#: src/app/pages/CanonicalEntityDetail.tsx:435
+#: src/app/pages/CanonicalEntityDetail.tsx:439
 #: src/components/PerformerBodyFields.tsx:26
 msgid "Ethnicity"
 msgstr "民族"
@@ -4330,7 +4331,7 @@ msgid "Evidence disagrees"
 msgstr "根拠が食い違っています"
 
 #. placeholder {0}: galleryQuery.data.relationshipEvidence.length
-#: src/app/pages/Galleries.tsx:494
+#: src/app/pages/Galleries.tsx:512
 msgid "Evidence records: {0}"
 msgstr "根拠レコード: {0}"
 
@@ -4352,7 +4353,7 @@ msgid "Excluded from import"
 msgstr "インポート対象外"
 
 #: src/app/context/SettingsProvider.tsx:267
-#: src/app/pages/CanonicalScenes.tsx:737
+#: src/app/pages/CanonicalScenes.tsx:751
 msgid "Exclusions"
 msgstr "除外"
 
@@ -4364,8 +4365,8 @@ msgstr "既存のアセット ID"
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "既存のプロバイダー ID は保持されます。ThePornDB または TMDB が接続されている場合、Velvet はそのサービスの ID がないインポート済みシーンも確認します。"
 
-#: src/components/VidstackVideoPlayer.tsx:1532
 #: src/components/VidstackVideoPlayer.tsx:1533
+#: src/components/VidstackVideoPlayer.tsx:1534
 msgid "Exit VR view"
 msgstr "VR ビューを終了"
 
@@ -4429,7 +4430,7 @@ msgstr "外部再生"
 msgid "Eye color"
 msgstr "目の色"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:440
+#: src/app/pages/CanonicalEntityDetail.tsx:444
 msgid "Eye Color"
 msgstr "目の色"
 
@@ -4611,15 +4612,19 @@ msgstr ""
 msgid "Film editor sections"
 msgstr ""
 
+#: src/app/pages/CanonicalScenes.tsx:515
+msgid "Film layout"
+msgstr ""
+
 #: src/components/SceneGenerationPanel.tsx:732
 msgid "Film media outputs"
 msgstr ""
 
 #: src/app/pages/admin/LocationTypeReview.tsx:19
-#: src/app/pages/CanonicalEntityDetail.tsx:563
-#: src/app/pages/CanonicalEntityDetail.tsx:573
-#: src/app/pages/CanonicalEntityDetail.tsx:1212
-#: src/app/pages/CanonicalScenes.tsx:158
+#: src/app/pages/CanonicalEntityDetail.tsx:567
+#: src/app/pages/CanonicalEntityDetail.tsx:577
+#: src/app/pages/CanonicalEntityDetail.tsx:1218
+#: src/app/pages/CanonicalScenes.tsx:160
 #: src/components/MobileTabBar.tsx:106
 #: src/components/PillNav.tsx:57
 #: src/modules/browse/savedSearchState.ts:217
@@ -4627,11 +4632,11 @@ msgstr ""
 msgid "Films"
 msgstr ""
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1222
+#: src/app/pages/CanonicalEntityDetail.tsx:1228
 msgid "Films could not be loaded."
 msgstr ""
 
-#: src/app/pages/Homepage.tsx:255
+#: src/app/pages/Homepage.tsx:266
 msgid "Films for you"
 msgstr ""
 
@@ -4641,8 +4646,8 @@ msgstr "ステータスで絞り込み"
 
 #: src/app/pages/CanonicalEntities.tsx:507
 #: src/app/pages/CanonicalEntities.tsx:510
-#: src/app/pages/CanonicalScenes.tsx:592
-#: src/app/pages/CanonicalScenes.tsx:595
+#: src/app/pages/CanonicalScenes.tsx:606
+#: src/app/pages/CanonicalScenes.tsx:609
 #: src/app/pages/Search.tsx:229
 #: src/components/BrowsePageHeader.tsx:57
 #: src/components/BrowsePageHeader.tsx:61
@@ -4681,7 +4686,7 @@ msgstr "標準アプリのどこからでもシーン、出演者、スタジオ
 msgid "Finding tags…"
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:828
+#: src/app/pages/CanonicalScenes.tsx:842
 #: src/components/EntityMetadataRefresh.tsx:1295
 #: src/components/EntityMetadataRefresh.tsx:1300
 #: src/components/EntityMetadataRefresh.tsx:1497
@@ -4698,7 +4703,7 @@ msgstr "フィンガープリントのバックフィル"
 msgid "Fingerprint failed: {fingerprintFailureReason}"
 msgstr "フィンガープリントに失敗: {fingerprintFailureReason}"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:881
+#: src/app/pages/CanonicalEntityDetail.tsx:885
 msgid "Fingerprint jobs could not be queued."
 msgstr "指紋ジョブをキューに入れることができませんでした。"
 
@@ -4813,12 +4818,12 @@ msgstr "Stash の各フォルダーについて、同じファイルを含む Ve
 msgid "For example: the video stopped after a minute and didn't come back."
 msgstr "例: 1 分後に動画が止まり、再開しませんでした。"
 
-#: src/app/pages/CanonicalScenes.tsx:942
+#: src/app/pages/CanonicalScenes.tsx:956
 #: src/components/EntityMetadataRefresh.tsx:1327
 msgid "Force fingerprint"
 msgstr "フィンガープリントを強制生成"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:886
+#: src/app/pages/CanonicalEntityDetail.tsx:890
 msgid "Force missing fingerprints"
 msgstr "失われた指紋を強制的に取得する"
 
@@ -4835,7 +4840,7 @@ msgstr "ギャラリーを強制取得"
 msgid "Force pull galleries from {0}"
 msgstr "{0} からギャラリーを強制取得"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:857
+#: src/app/pages/CanonicalEntityDetail.tsx:861
 msgid "Force refresh metadata"
 msgstr "メタデータを強制的に更新する"
 
@@ -4852,8 +4857,8 @@ msgstr "ダイレクト再生の失敗を消去"
 msgid "Format"
 msgstr "形式"
 
-#: src/components/VidstackVideoPlayer.tsx:1657
 #: src/components/VidstackVideoPlayer.tsx:1658
+#: src/components/VidstackVideoPlayer.tsx:1659
 msgid "Forward 10 seconds"
 msgstr "10 秒進む"
 
@@ -4910,11 +4915,11 @@ msgid "galleries"
 msgstr "ギャラリー"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:20
-#: src/app/pages/CanonicalEntityDetail.tsx:565
-#: src/app/pages/CanonicalEntityDetail.tsx:575
-#: src/app/pages/CanonicalEntityDetail.tsx:1124
-#: src/app/pages/Galleries.tsx:207
-#: src/app/pages/Galleries.tsx:323
+#: src/app/pages/CanonicalEntityDetail.tsx:569
+#: src/app/pages/CanonicalEntityDetail.tsx:579
+#: src/app/pages/CanonicalEntityDetail.tsx:1128
+#: src/app/pages/Galleries.tsx:208
+#: src/app/pages/Galleries.tsx:324
 #: src/components/MobileMoreSheet.tsx:72
 #: src/components/PillNav.tsx:62
 #: src/modules/search/searchKindLabel.ts:9
@@ -4929,7 +4934,7 @@ msgstr "ギャラリーを取得できませんでした。アクティビティ
 msgid "Galleries were not pulled. Review this provider's match and check Activity."
 msgstr "ギャラリーは取得されませんでした。このプロバイダーとの一致を確認し、アクティビティを確認してください。"
 
-#: src/app/pages/Galleries.tsx:202
+#: src/app/pages/Galleries.tsx:203
 msgid "Gallery"
 msgstr "ギャラリー"
 
@@ -4945,7 +4950,7 @@ msgstr "ギャラリーアルバム"
 msgid "Gallery cover"
 msgstr "ギャラリーのカバー"
 
-#: src/app/pages/Galleries.tsx:497
+#: src/app/pages/Galleries.tsx:515
 msgid "Gallery name"
 msgstr "ギャラリー名"
 
@@ -4961,7 +4966,7 @@ msgstr "ゲイ"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:137
 #: src/app/pages/CanonicalEntities.tsx:564
-#: src/app/pages/CanonicalEntityDetail.tsx:427
+#: src/app/pages/CanonicalEntityDetail.tsx:431
 #: src/components/PerformerBodyFields.tsx:18
 msgid "Gender"
 msgstr "性別"
@@ -5153,6 +5158,10 @@ msgstr "グレー"
 msgid "Green"
 msgstr "緑"
 
+#: src/app/pages/Galleries.tsx:490
+msgid "Grid"
+msgstr ""
+
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:472
 msgid "Group A"
 msgstr "グループ A"
@@ -5184,7 +5193,7 @@ msgstr "髪 / 目"
 msgid "Hair color"
 msgstr "髪の色"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:445
+#: src/app/pages/CanonicalEntityDetail.tsx:449
 msgid "Hair Color"
 msgstr "髪の色"
 
@@ -5231,8 +5240,8 @@ msgid "Heavy background work is held until the GPU recovers."
 msgstr "GPU が復旧するまで、負荷の高いバックグラウンド処理は保留されます。"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:345
-#: src/app/pages/CanonicalEntityDetail.tsx:409
-#: src/app/pages/CanonicalEntityDetail.tsx:450
+#: src/app/pages/CanonicalEntityDetail.tsx:413
+#: src/app/pages/CanonicalEntityDetail.tsx:454
 #: src/components/SceneAdvancedGeneration.tsx:150
 msgid "Height"
 msgstr "身長"
@@ -5291,7 +5300,7 @@ msgstr "API キーまたは API 読み取りアクセストークンを隠す"
 msgid "Hide for now"
 msgstr "今は非表示"
 
-#: src/app/pages/CanonicalScenes.tsx:740
+#: src/app/pages/CanonicalScenes.tsx:754
 msgid "Hide performer"
 msgstr "出演者を非表示"
 
@@ -5299,11 +5308,11 @@ msgstr "出演者を非表示"
 msgid "Hide sent reports"
 msgstr "送信したレポートを隠す"
 
-#: src/app/pages/CanonicalScenes.tsx:747
+#: src/app/pages/CanonicalScenes.tsx:761
 msgid "Hide studio"
 msgstr "スタジオを非表示"
 
-#: src/app/pages/CanonicalScenes.tsx:754
+#: src/app/pages/CanonicalScenes.tsx:768
 msgid "Hide tag"
 msgstr "タグを非表示"
 
@@ -5664,8 +5673,8 @@ msgstr "インタラクティブデバイス"
 msgid "Interactive devices"
 msgstr "インタラクティブデバイス"
 
-#: src/app/pages/CanonicalScenes.tsx:470
-#: src/app/pages/CanonicalScenes.tsx:799
+#: src/app/pages/CanonicalScenes.tsx:472
+#: src/app/pages/CanonicalScenes.tsx:813
 msgid "Interactive only"
 msgstr "インタラクティブのみ"
 
@@ -6033,7 +6042,7 @@ msgstr "後回しにしました。"
 msgid "Left out because they failed the server's checks: {0}"
 msgstr "サーバーのチェックに通らなかったため除外: {0}"
 
-#: src/app/pages/CanonicalScenes.tsx:884
+#: src/app/pages/CanonicalScenes.tsx:898
 msgid "Legacy Stash filters cannot be applied here. Choose the canonical performer, studio, or tag again."
 msgstr "従来の Stash フィルターはここでは適用できません。正規の出演者、スタジオ、タグを再度選択してください。"
 
@@ -6041,7 +6050,7 @@ msgstr "従来の Stash フィルターはここでは適用できません。�
 msgid "Legacy Web server plugins"
 msgstr "従来のWebサーバープラグイン"
 
-#: src/app/pages/CanonicalScenes.tsx:686
+#: src/app/pages/CanonicalScenes.tsx:700
 msgid "Length"
 msgstr "長さ"
 
@@ -6065,10 +6074,10 @@ msgstr "ライブラリを読み込めませんでした。"
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:263
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:428
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:84
-#: src/app/pages/AdminPerformerReview.tsx:49
+#: src/app/pages/AdminPerformerReview.tsx:50
 #: src/app/pages/CanonicalEntities.tsx:481
-#: src/app/pages/CanonicalScenes.tsx:552
-#: src/app/pages/CanonicalScenes.tsx:555
+#: src/app/pages/CanonicalScenes.tsx:566
+#: src/app/pages/CanonicalScenes.tsx:569
 #: src/app/pages/Images.tsx:156
 #: src/app/pages/Search.tsx:203
 msgid "Library"
@@ -6137,7 +6146,7 @@ msgstr "{0} にリンク済み"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:93
 #: src/app/pages/admin/performerReview/reviewLabels.ts:131
-#: src/app/pages/CanonicalEntityDetail.tsx:1029
+#: src/app/pages/CanonicalEntityDetail.tsx:1033
 msgid "Links"
 msgstr "リンク"
 
@@ -6169,7 +6178,7 @@ msgstr "分割するメンバーを読み込む"
 #: src/app/pages/admin/JobOperationsAdmin.tsx:333
 #: src/app/pages/admin/LocationConflictReview.tsx:147
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:732
-#: src/app/pages/Galleries.tsx:409
+#: src/app/pages/Galleries.tsx:410
 #: src/app/pages/Images.tsx:415
 #: src/components/VirtualSceneGrid.tsx:327
 #: src/modules/search/components/SearchLoadMore.tsx:26
@@ -6188,7 +6197,7 @@ msgstr "根拠をさらに読み込む"
 msgid "Load more files"
 msgstr "ファイルをさらに読み込む"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1164
+#: src/app/pages/CanonicalEntityDetail.tsx:1168
 msgid "Load more galleries"
 msgstr "ギャラリーをさらに読み込む"
 
@@ -6282,7 +6291,7 @@ msgstr "ファイルインベントリを読み込んでいます…"
 msgid "Loading film…"
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:78
+#: src/app/pages/CanonicalScenes.tsx:79
 msgid "Loading films…"
 msgstr ""
 
@@ -6294,14 +6303,14 @@ msgstr "フィンガープリントの状態を読み込み中…"
 msgid "Loading folders..."
 msgstr "フォルダーを読み込んでいます..."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1131
-#: src/app/pages/CanonicalEntityDetail.tsx:1145
-#: src/app/pages/Galleries.tsx:301
+#: src/app/pages/CanonicalEntityDetail.tsx:1135
+#: src/app/pages/CanonicalEntityDetail.tsx:1149
+#: src/app/pages/Galleries.tsx:302
 msgid "Loading galleries…"
 msgstr "ギャラリーを読み込んでいます…"
 
-#: src/app/pages/Galleries.tsx:586
-#: src/app/pages/Galleries.tsx:602
+#: src/app/pages/Galleries.tsx:604
+#: src/app/pages/Galleries.tsx:620
 msgid "Loading gallery…"
 msgstr "ギャラリーを読み込んでいます…"
 
@@ -6330,8 +6339,8 @@ msgstr "ラベルを読み込んでいます..."
 msgid "Loading libraries…"
 msgstr "ライブラリを読み込んでいます…"
 
-#: src/app/pages/CanonicalScenes.tsx:485
-#: src/app/pages/Galleries.tsx:138
+#: src/app/pages/CanonicalScenes.tsx:487
+#: src/app/pages/Galleries.tsx:139
 #: src/app/pages/Images.tsx:135
 msgid "Loading library…"
 msgstr "ライブラリを読み込んでいます…"
@@ -6436,7 +6445,7 @@ msgstr "スキャン履歴を読み込み中…"
 msgid "Loading scene…"
 msgstr "シーンを読み込み中…"
 
-#: src/app/pages/CanonicalScenes.tsx:78
+#: src/app/pages/CanonicalScenes.tsx:79
 msgid "Loading scenes…"
 msgstr "シーンを読み込んでいます…"
 
@@ -6501,17 +6510,19 @@ msgstr "読み込み中..."
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:352
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:732
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:54
-#: src/app/pages/AdminPerformerReview.tsx:79
+#: src/app/pages/AdminPerformerReview.tsx:77
+#: src/app/pages/AdminPerformerReview.tsx:82
 #: src/app/pages/CanonicalEntities.tsx:95
 #: src/app/pages/CanonicalEntities.tsx:449
 #: src/app/pages/CanonicalEntities.tsx:826
-#: src/app/pages/CanonicalEntityDetail.tsx:1164
-#: src/app/pages/CanonicalEntityDetail.tsx:1218
+#: src/app/pages/CanonicalEntityDetail.tsx:1168
+#: src/app/pages/CanonicalEntityDetail.tsx:1190
+#: src/app/pages/CanonicalEntityDetail.tsx:1224
 #: src/app/pages/CanonicalPerformerEdit.tsx:61
 #: src/app/pages/CanonicalStudioEdit.tsx:114
 #: src/app/pages/Favorites.tsx:488
 #: src/app/pages/Favorites.tsx:699
-#: src/app/pages/Galleries.tsx:409
+#: src/app/pages/Galleries.tsx:410
 #: src/app/pages/Images.tsx:415
 #: src/app/pages/Search.tsx:311
 #: src/components/ActionPanel.tsx:100
@@ -6522,7 +6533,7 @@ msgstr "読み込み中..."
 #: src/components/PerformerRecommendations.tsx:79
 #: src/components/PersonalCardActions.tsx:59
 #: src/components/PrivateRoute.tsx:44
-#: src/components/RelatedSceneRecommendations.tsx:101
+#: src/components/RelatedSceneRecommendations.tsx:103
 #: src/components/RelatedScenesLoader.tsx:48
 #: src/components/VirtualSceneGrid.tsx:300
 #: src/components/VirtualSceneGrid.tsx:327
@@ -6562,8 +6573,8 @@ msgstr "ローカル字幕"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:861
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:864
-#: src/app/pages/CanonicalScenes.tsx:425
-#: src/app/pages/CanonicalScenes.tsx:607
+#: src/app/pages/CanonicalScenes.tsx:427
+#: src/app/pages/CanonicalScenes.tsx:621
 msgid "Location"
 msgstr "場所"
 
@@ -6580,7 +6591,7 @@ msgstr "場所のスキャンを要求しました。"
 msgid "Location: {name} — {locator}"
 msgstr "場所: {name} — {locator}"
 
-#: src/app/pages/CanonicalScenes.tsx:629
+#: src/app/pages/CanonicalScenes.tsx:643
 msgid "Locations could not be loaded."
 msgstr ""
 
@@ -6690,7 +6701,7 @@ msgstr "スクリーンショットを作成中…"
 msgid "Male"
 msgstr "男"
 
-#: src/app/pages/Galleries.tsx:244
+#: src/app/pages/Galleries.tsx:245
 msgid "Manage galleries"
 msgstr "ギャラリーを管理"
 
@@ -6790,7 +6801,7 @@ msgid "Match threshold"
 msgstr "一致のしきい値"
 
 #: src/app/pages/CanonicalEntities.tsx:616
-#: src/app/pages/CanonicalScenes.tsx:823
+#: src/app/pages/CanonicalScenes.tsx:837
 #: src/components/EntityMetadataRefresh.tsx:749
 #: src/components/EntityMetadataRefresh.tsx:1004
 #: src/components/EntityMetadataRefresh.tsx:1104
@@ -6846,7 +6857,7 @@ msgid "measurement failed (CPU)"
 msgstr "計測に失敗 (CPU)"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:89
-#: src/app/pages/CanonicalEntityDetail.tsx:455
+#: src/app/pages/CanonicalEntityDetail.tsx:459
 msgid "Measurements"
 msgstr "スリーサイズ"
 
@@ -7008,7 +7019,7 @@ msgstr "メタデータプロバイダー"
 msgid "Metadata refresh"
 msgstr "メタデータの更新"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:852
+#: src/app/pages/CanonicalEntityDetail.tsx:856
 msgid "Metadata refresh could not be queued."
 msgstr "メタデータの更新をキューに入れることができませんでした。"
 
@@ -7125,7 +7136,7 @@ msgstr "詳細"
 msgid "More from"
 msgstr "もっと見る"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1171
+#: src/app/pages/CanonicalEntityDetail.tsx:1175
 msgid "More galleries could not be loaded. Try again."
 msgstr "これ以上ギャラリーを読み込めませんでした。もう一度お試しください。"
 
@@ -7410,7 +7421,7 @@ msgstr "ソース相対の新しいパス"
 msgid "New This Week"
 msgstr "今週の新着"
 
-#: src/app/pages/CanonicalScenes.tsx:652
+#: src/app/pages/CanonicalScenes.tsx:666
 msgid "Newest first"
 msgstr "新しい順"
 
@@ -7435,7 +7446,7 @@ msgstr "次"
 msgid "Next check {0}"
 msgstr "次回確認: {0}"
 
-#: src/components/CatalogImageGrid.tsx:317
+#: src/components/CatalogImageGrid.tsx:319
 #: src/components/ImageGrid.tsx:290
 msgid "Next image"
 msgstr "次の画像"
@@ -7484,7 +7495,7 @@ msgstr "キューにあるバックグラウンド処理はありません。"
 msgid "No blocked content yet."
 msgstr "まだブロックされたコンテンツはありません。"
 
-#: src/app/pages/CanonicalScenes.tsx:903
+#: src/app/pages/CanonicalScenes.tsx:917
 msgid "No canonical scenes match this view."
 msgstr "このビューに一致する正規シーンはありません。"
 
@@ -7553,11 +7564,11 @@ msgstr "GPU から除外したファイルはありません。"
 msgid "No files match this filter."
 msgstr "このフィルターに一致するファイルはありません。"
 
-#: src/app/pages/CanonicalScenes.tsx:995
+#: src/app/pages/CanonicalScenes.tsx:1009
 msgid "No film metadata providers are enabled."
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:903
+#: src/app/pages/CanonicalScenes.tsx:917
 msgid "No films match this view."
 msgstr ""
 
@@ -7569,8 +7580,8 @@ msgstr ""
 msgid "No folders yet"
 msgstr "まだフォルダがありません"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1142
-#: src/app/pages/Galleries.tsx:319
+#: src/app/pages/CanonicalEntityDetail.tsx:1146
+#: src/app/pages/Galleries.tsx:320
 msgid "No galleries yet"
 msgstr "まだギャラリーがありません"
 
@@ -7764,16 +7775,16 @@ msgstr "このライブラリにはプロバイダーがありません。"
 msgid "No recent plugin jobs."
 msgstr "最近のプラグインジョブはありません。"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1277
+#: src/app/pages/CanonicalEntityDetail.tsx:1283
 msgid "No related films are available."
 msgstr ""
 
 #: src/components/PerformerRecommendations.tsx:93
-#: src/components/RelatedSceneRecommendations.tsx:115
+#: src/components/RelatedSceneRecommendations.tsx:117
 msgid "No related recommendations are available yet."
 msgstr "関連するおすすめはまだありません。"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1278
+#: src/app/pages/CanonicalEntityDetail.tsx:1284
 msgid "No related scenes are available."
 msgstr "関連シーンはありません。"
 
@@ -7801,7 +7812,7 @@ msgstr "「{query}」の結果はありません"
 msgid "No scans yet."
 msgstr "スキャンはまだありません。"
 
-#: src/app/pages/CanonicalScenes.tsx:996
+#: src/app/pages/CanonicalScenes.tsx:1010
 msgid "No scene metadata providers are enabled."
 msgstr "シーンのメタデータプロバイダーが有効になっていません。"
 
@@ -7837,7 +7848,7 @@ msgstr "正方形の画像も切り抜いたエンブレムもありません。
 msgid "No starred messages yet"
 msgstr "スター付きメッセージはまだありません"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1067
+#: src/app/pages/CanonicalEntityDetail.tsx:1071
 msgid "No studios found"
 msgstr "スタジオが見つかりませんでした"
 
@@ -7947,7 +7958,7 @@ msgstr "まだ計算されていません。最初の計算はバックグラウ
 msgid "Not configured"
 msgstr "未設定"
 
-#: src/app/pages/CanonicalScenes.tsx:835
+#: src/app/pages/CanonicalScenes.tsx:849
 msgid "Not fingerprinted"
 msgstr "フィンガープリント未作成"
 
@@ -8077,7 +8088,7 @@ msgstr "old/prefix=new/prefix"
 msgid "Oldest due"
 msgstr "最も古い期限"
 
-#: src/app/pages/CanonicalScenes.tsx:653
+#: src/app/pages/CanonicalScenes.tsx:667
 msgid "Oldest first"
 msgstr "古い順"
 
@@ -8122,19 +8133,19 @@ msgstr "1 件のレコードに複数の StashDB 出演者"
 msgid "Only filesystem locations can be scanned."
 msgstr "スキャンできるのはファイルシステムの場所だけです。"
 
-#: src/app/pages/CanonicalScenes.tsx:962
+#: src/app/pages/CanonicalScenes.tsx:976
 msgid "Only selected, loaded films are submitted."
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:959
+#: src/app/pages/CanonicalScenes.tsx:973
 msgid "Only selected, loaded films are submitted. Metadata refreshes after fingerprinting succeeds."
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:963
+#: src/app/pages/CanonicalScenes.tsx:977
 msgid "Only selected, loaded scenes are submitted."
 msgstr "送信されるのは、選択して読み込まれたシーンだけです。"
 
-#: src/app/pages/CanonicalScenes.tsx:960
+#: src/app/pages/CanonicalScenes.tsx:974
 msgid "Only selected, loaded scenes are submitted. Metadata refreshes after fingerprinting succeeds."
 msgstr "送信されるのは、選択して読み込まれたシーンだけです。フィンガープリントの生成が成功すると、メタデータが更新されます。"
 
@@ -8149,9 +8160,9 @@ msgstr ""
 #. placeholder {0}: active.target.name
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
-#: src/app/pages/Galleries.tsx:352
+#: src/app/pages/Galleries.tsx:353
 #: src/components/CanonicalSceneCard.tsx:332
-#: src/components/CatalogImageGrid.tsx:170
+#: src/components/CatalogImageGrid.tsx:172
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:75
 msgid "Open {0}"
@@ -8265,13 +8276,17 @@ msgstr "または、Jellyfin アプリを次のように使用します。"
 msgid "Ordered image IDs"
 msgstr "並べ替えた画像 ID"
 
-#: src/app/pages/Galleries.tsx:542
+#: src/app/pages/Galleries.tsx:560
 msgid "Ordered items (JSON)"
 msgstr "並べ替えたアイテム (JSON)"
 
 #: src/app/pages/Playlists.tsx:125
 msgid "Organize scenes into lists for easy playback."
 msgstr "簡単に再生できるようにシーンをリストに整理します。"
+
+#: src/app/pages/Galleries.tsx:490
+msgid "Original sizes"
+msgstr ""
 
 #: src/components/CatalogImageGrid.tsx:34
 msgid "Original unavailable"
@@ -8326,7 +8341,7 @@ msgstr "送信タイムアウト"
 msgid "Outdated"
 msgstr "古い"
 
-#: src/app/pages/CanonicalScenes.tsx:698
+#: src/app/pages/CanonicalScenes.tsx:712
 msgid "Over 2 hours"
 msgstr "2 時間以上"
 
@@ -8366,7 +8381,7 @@ msgstr "親会社のみ"
 msgid "Parent studio"
 msgstr "親スタジオ"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:923
+#: src/app/pages/CanonicalEntityDetail.tsx:927
 msgid "Parent Studio"
 msgstr "親スタジオ"
 
@@ -8511,7 +8526,7 @@ msgstr "<0>{until}</0> まで一時停止中です。サービスが Velvet に�
 msgid "Pending"
 msgstr "保留中"
 
-#: src/app/pages/CanonicalScenes.tsx:702
+#: src/app/pages/CanonicalScenes.tsx:716
 msgid "People and tags"
 msgstr "人物とタグ"
 
@@ -8546,9 +8561,9 @@ msgstr "知覚フィンガープリント"
 msgid "Performance"
 msgstr "パフォーマンス"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:513
-#: src/app/pages/CanonicalScenes.tsx:408
-#: src/app/pages/CanonicalScenes.tsx:705
+#: src/app/pages/CanonicalEntityDetail.tsx:517
+#: src/app/pages/CanonicalScenes.tsx:410
+#: src/app/pages/CanonicalScenes.tsx:719
 #: src/components/CatalogEntityEditDialog.tsx:36
 #: src/modules/search/components/TopResultCard.tsx:20
 msgid "Performer"
@@ -8571,7 +8586,7 @@ msgstr "クラスターの出演者 ID"
 msgid "Performer portrait"
 msgstr "出演者のポートレート"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:600
+#: src/app/pages/CanonicalEntityDetail.tsx:604
 msgid "Performer sections"
 msgstr "出演者のセクション"
 
@@ -8580,7 +8595,7 @@ msgid "performers"
 msgstr "出演者"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:22
-#: src/app/pages/AdminPerformerReview.tsx:39
+#: src/app/pages/AdminPerformerReview.tsx:40
 #: src/app/pages/CanonicalEntities.tsx:75
 #: src/app/pages/CanonicalSceneDetail.tsx:989
 #: src/app/pages/Favorites.tsx:75
@@ -8598,7 +8613,7 @@ msgstr "出演者"
 msgid "Performers"
 msgstr "出演者"
 
-#: src/app/pages/AdminPerformerReview.tsx:44
+#: src/app/pages/AdminPerformerReview.tsx:45
 msgid "Performers that might be one person, where StashDB has not said so. Velvet follows StashDB: two StashDB performers are merged only when StashDB merges them."
 msgstr "StashDB がそう示していないものの、同一人物かもしれない出演者です。Velvet は StashDB に従います。2 人の StashDB 出演者は、StashDB がマージした場合にのみマージされます。"
 
@@ -8644,7 +8659,7 @@ msgstr "写真の処理はまだ実行中です。進捗はアクティビティ
 msgid "Picked for You"
 msgstr "あなたのために選ばれました"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:464
+#: src/app/pages/CanonicalEntityDetail.tsx:468
 #: src/components/PerformerBodyFields.tsx:50
 msgid "Piercings"
 msgstr "ピアス"
@@ -8722,7 +8737,7 @@ msgstr "シーンの上にマウスを置くと、短いプレビューが再生
 msgid "Play All"
 msgstr "すべてプレイ"
 
-#: src/components/VidstackVideoPlayer.tsx:1767
+#: src/components/VidstackVideoPlayer.tsx:1768
 msgid "Play at lower quality"
 msgstr ""
 
@@ -8743,7 +8758,7 @@ msgstr "{0} で再生"
 msgid "Play in VR Hub"
 msgstr ""
 
-#: src/components/VidstackVideoPlayer.tsx:1764
+#: src/components/VidstackVideoPlayer.tsx:1765
 msgid "Play it at a lower quality that this browser can decode."
 msgstr ""
 
@@ -8796,7 +8811,7 @@ msgid "Playback delivery statistics are not available from this server."
 msgstr "このサーバーでは再生配信の統計を利用できません。"
 
 #: src/components/NativeVideoPlayer.tsx:718
-#: src/components/VidstackVideoPlayer.tsx:1785
+#: src/components/VidstackVideoPlayer.tsx:1786
 msgid "Playback interrupted"
 msgstr "再生が中断されました"
 
@@ -8926,9 +8941,13 @@ msgstr "正の値にすると動きを早めに送ります。このデバイス
 
 #: src/app/pages/Admin.tsx:58
 #: src/app/pages/Admin.tsx:361
-#: src/app/pages/AdminPerformerReview.tsx:41
+#: src/app/pages/AdminPerformerReview.tsx:42
 msgid "Possible same performers"
 msgstr "同一の可能性がある出演者"
+
+#: src/app/pages/CanonicalScenes.tsx:522
+msgid "Poster"
+msgstr ""
 
 #: src/components/LocalMetadataImport.tsx:113
 msgid "Poster queued as an artwork candidate."
@@ -9037,7 +9056,7 @@ msgstr "動画をプレビュー"
 msgid "Previous"
 msgstr "前へ"
 
-#: src/components/CatalogImageGrid.tsx:265
+#: src/components/CatalogImageGrid.tsx:267
 #: src/components/ImageGrid.tsx:273
 msgid "Previous image"
 msgstr "前の画像"
@@ -9164,7 +9183,7 @@ msgid "Provider images were imported, but artwork generation could not be queued
 msgstr "プロバイダー画像はインポートされましたが、アートワークの生成をキューに追加できませんでした。"
 
 #: src/app/pages/CanonicalEntities.tsx:609
-#: src/app/pages/CanonicalScenes.tsx:816
+#: src/app/pages/CanonicalScenes.tsx:830
 msgid "Provider match"
 msgstr "プロバイダー一致"
 
@@ -9223,12 +9242,12 @@ msgid "Queued"
 msgstr "キュー待ち"
 
 #. placeholder {0}: result.queued
-#: src/app/pages/CanonicalEntityDetail.tsx:841
+#: src/app/pages/CanonicalEntityDetail.tsx:845
 msgid "Queued {0} metadata refreshes for this performer and their scenes."
 msgstr "この出演者とそのシーンのメタデータ更新を {0} 件キューに追加しました。"
 
 #. placeholder {0}: result.queued
-#: src/app/pages/CanonicalEntityDetail.tsx:844
+#: src/app/pages/CanonicalEntityDetail.tsx:848
 msgid "Queued {0} metadata refreshes for this studio and its scenes."
 msgstr "このスタジオとそのシーンのメタデータ更新を {0} 件キューに追加しました。"
 
@@ -9270,9 +9289,9 @@ msgstr "シーク用動画をバックグラウンドレーンのキューに追
 msgid "Queuing search…"
 msgstr "検索をキューに追加中…"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:816
-#: src/app/pages/CanonicalScenes.tsx:941
-#: src/app/pages/CanonicalScenes.tsx:952
+#: src/app/pages/CanonicalEntityDetail.tsx:820
+#: src/app/pages/CanonicalScenes.tsx:955
+#: src/app/pages/CanonicalScenes.tsx:966
 msgid "Queuing…"
 msgstr "順番待ち中…"
 
@@ -9402,11 +9421,11 @@ msgstr "中央に戻す"
 msgid "Recenter view"
 msgstr "表示を中央に戻す"
 
-#: src/app/pages/CanonicalScenes.tsx:639
+#: src/app/pages/CanonicalScenes.tsx:653
 msgid "Recently added"
 msgstr "最近追加"
 
-#: src/app/pages/Homepage.tsx:253
+#: src/app/pages/Homepage.tsx:258
 msgid "Recently added films"
 msgstr ""
 
@@ -9414,7 +9433,7 @@ msgstr ""
 msgid "Recently Released"
 msgstr "最近リリースされた"
 
-#: src/app/pages/CanonicalScenes.tsx:640
+#: src/app/pages/CanonicalScenes.tsx:654
 msgid "Recently updated"
 msgstr "最近更新"
 
@@ -9436,13 +9455,13 @@ msgid "Recommendation choices could not be loaded or saved. Check the user-data 
 msgstr "おすすめの選択を読み込みまたは保存できませんでした。ユーザーデータプラグインを確認して、もう一度お試しください。"
 
 #: src/components/PerformerRecommendations.tsx:85
-#: src/components/RelatedSceneRecommendations.tsx:104
+#: src/components/RelatedSceneRecommendations.tsx:106
 #: src/components/RelatedScenesLoader.tsx:40
 msgid "Recommendations could not be loaded."
 msgstr "おすすめを読み込めませんでした。"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:248
-#: src/app/pages/CanonicalEntityDetail.tsx:577
+#: src/app/pages/CanonicalEntityDetail.tsx:581
 #: src/components/FeedReasonChip.tsx:23
 #: src/components/PerformerRecommendations.tsx:74
 msgid "Recommended"
@@ -9454,7 +9473,7 @@ msgstr "おすすめの出演者"
 
 #: src/components/NativeVideoPlayer.tsx:711
 #: src/components/PlayerLoadingOverlay.tsx:45
-#: src/components/VidstackVideoPlayer.tsx:1748
+#: src/components/VidstackVideoPlayer.tsx:1749
 msgid "Reconnecting stream…"
 msgstr "ストリームを再接続中…"
 
@@ -9508,14 +9527,14 @@ msgstr "更新を完了できませんでした。再試行する前にアクテ
 msgid "Refresh finished."
 msgstr "更新が完了しました。"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:857
-#: src/app/pages/CanonicalScenes.tsx:953
+#: src/app/pages/CanonicalEntityDetail.tsx:861
+#: src/app/pages/CanonicalScenes.tsx:967
 #: src/components/AdminCardActions.tsx:52
 #: src/components/EntityMetadataRefresh.tsx:1341
 msgid "Refresh metadata"
 msgstr "メタデータを更新"
 
-#: src/app/pages/CanonicalScenes.tsx:1017
+#: src/app/pages/CanonicalScenes.tsx:1031
 msgid "Refresh results"
 msgstr "結果を更新"
 
@@ -9603,7 +9622,7 @@ msgstr "却下済み"
 msgid "Related collections"
 msgstr "関連コレクション"
 
-#: src/components/RelatedSceneRecommendations.tsx:94
+#: src/components/RelatedSceneRecommendations.tsx:96
 #: src/components/RelatedScenesLoader.tsx:34
 msgid "Related films"
 msgstr ""
@@ -9613,14 +9632,14 @@ msgid "Related markers"
 msgstr "関連マーカー"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:313
-#: src/components/RelatedSceneRecommendations.tsx:94
-#: src/components/RelatedSceneRecommendations.tsx:119
-#: src/components/RelatedSceneRecommendations.tsx:120
+#: src/components/RelatedSceneRecommendations.tsx:96
+#: src/components/RelatedSceneRecommendations.tsx:121
+#: src/components/RelatedSceneRecommendations.tsx:122
 #: src/components/RelatedScenesLoader.tsx:34
 msgid "Related scenes"
 msgstr "関連シーン"
 
-#: src/app/pages/Galleries.tsx:523
+#: src/app/pages/Galleries.tsx:541
 #: src/app/pages/Images.tsx:291
 msgid "Relationship IDs"
 msgstr "関連 ID"
@@ -9661,8 +9680,8 @@ msgstr "リリース日"
 msgid "Release filters"
 msgstr "リリースのフィルター"
 
-#: src/app/pages/CanonicalScenes.tsx:457
-#: src/app/pages/CanonicalScenes.tsx:658
+#: src/app/pages/CanonicalScenes.tsx:459
+#: src/app/pages/CanonicalScenes.tsx:672
 msgid "Release year"
 msgstr ""
 
@@ -9746,11 +9765,11 @@ msgstr "外部 ID {0} を削除"
 msgid "Remove field"
 msgstr "フィールドを削除"
 
-#: src/app/pages/CanonicalScenes.tsx:858
+#: src/app/pages/CanonicalScenes.tsx:872
 msgid "Remove filter: {label}"
 msgstr "フィルターを解除: {label}"
 
-#: src/app/pages/CanonicalScenes.tsx:858
+#: src/app/pages/CanonicalScenes.tsx:872
 msgid "Remove filter: {typeLabel} {label}"
 msgstr "フィルターを解除: {typeLabel} {label}"
 
@@ -9758,7 +9777,7 @@ msgstr "フィルターを解除: {typeLabel} {label}"
 msgid "Remove folder rule {n}"
 msgstr ""
 
-#: src/app/pages/CanonicalEntityDetail.tsx:796
+#: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/components/CanonicalSceneCard.tsx:413
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
@@ -9876,7 +9895,7 @@ msgstr "要求中…"
 msgid "Requests"
 msgstr "リクエスト"
 
-#: src/app/pages/CanonicalScenes.tsx:969
+#: src/app/pages/CanonicalScenes.tsx:983
 msgid "Requests could not be queued. Try again."
 msgstr "リクエストをキューに追加できませんでした。もう一度お試しください。"
 
@@ -9983,7 +10002,7 @@ msgid "Result type"
 msgstr "結果の種類"
 
 #: src/app/pages/CanonicalEntities.tsx:671
-#: src/app/pages/CanonicalScenes.tsx:881
+#: src/app/pages/CanonicalScenes.tsx:895
 msgid "Results for “{query}”"
 msgstr "「{query}」の結果"
 
@@ -10036,15 +10055,15 @@ msgstr "廃止された Stash ワークフロー"
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
 #: src/app/pages/CanonicalSceneDetail.tsx:1480
-#: src/app/pages/CanonicalScenes.tsx:895
+#: src/app/pages/CanonicalScenes.tsx:909
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
 #: src/components/CanonicalPlaybackPlayer.tsx:370
 #: src/components/PlayerLoadingOverlay.tsx:76
 #: src/components/RouteBoundaryStates.tsx:30
 #: src/components/settings/AccountSyncSettings.tsx:178
-#: src/components/VidstackVideoPlayer.tsx:1767
-#: src/components/VidstackVideoPlayer.tsx:1779
+#: src/components/VidstackVideoPlayer.tsx:1768
+#: src/components/VidstackVideoPlayer.tsx:1780
 msgid "Retry"
 msgstr "再試行"
 
@@ -10339,7 +10358,7 @@ msgstr "クリップを保存"
 msgid "Save details"
 msgstr "詳細を保存"
 
-#: src/app/pages/Galleries.tsx:558
+#: src/app/pages/Galleries.tsx:576
 msgid "Save gallery"
 msgstr "ギャラリーを保存"
 
@@ -10377,7 +10396,7 @@ msgstr "閲覧中にシーンを保存すると、ここに表示されます。
 msgid "Save search"
 msgstr "検索を保存"
 
-#: src/app/pages/Galleries.tsx:288
+#: src/app/pages/Galleries.tsx:289
 #: src/app/pages/Images.tsx:268
 msgid "Save selected"
 msgstr "選択項目を保存"
@@ -10398,7 +10417,7 @@ msgstr "これらのサインインの詳細を保存します"
 msgid "Save this range as a clip"
 msgstr "この範囲をクリップとして保存"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:796
+#: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/components/CanonicalSceneCard.tsx:413
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
@@ -10570,12 +10589,12 @@ msgstr "シーン"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:18
 #: src/app/pages/admin/performerReview/reviewLabels.ts:97
-#: src/app/pages/CanonicalEntityDetail.tsx:562
-#: src/app/pages/CanonicalEntityDetail.tsx:572
-#: src/app/pages/CanonicalEntityDetail.tsx:1076
-#: src/app/pages/CanonicalEntityDetail.tsx:1104
-#: src/app/pages/CanonicalEntityDetail.tsx:1212
-#: src/app/pages/CanonicalScenes.tsx:158
+#: src/app/pages/CanonicalEntityDetail.tsx:566
+#: src/app/pages/CanonicalEntityDetail.tsx:576
+#: src/app/pages/CanonicalEntityDetail.tsx:1080
+#: src/app/pages/CanonicalEntityDetail.tsx:1108
+#: src/app/pages/CanonicalEntityDetail.tsx:1218
+#: src/app/pages/CanonicalScenes.tsx:160
 #: src/app/pages/Favorites.tsx:73
 #: src/app/pages/Favorites.tsx:514
 #: src/components/MobileTabBar.tsx:99
@@ -10591,7 +10610,7 @@ msgstr "シーン"
 msgid "Scenes and films"
 msgstr ""
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1222
+#: src/app/pages/CanonicalEntityDetail.tsx:1228
 msgid "Scenes could not be loaded."
 msgstr "シーンを読み込めませんでした。"
 
@@ -10629,7 +10648,7 @@ msgid "Scrubbers"
 msgstr "スクラバー"
 
 #: src/app/pages/CanonicalEntities.tsx:512
-#: src/app/pages/CanonicalScenes.tsx:597
+#: src/app/pages/CanonicalScenes.tsx:611
 #: src/app/pages/Search.tsx:201
 #: src/components/CatalogEntityMerge.tsx:110
 #: src/components/EntityMetadataRefresh.tsx:678
@@ -10878,8 +10897,8 @@ msgstr "シークバーマップの生成"
 msgid "Seen"
 msgstr "確認済み"
 
-#: src/app/pages/CanonicalScenes.tsx:515
-#: src/app/pages/CanonicalScenes.tsx:534
+#: src/app/pages/CanonicalScenes.tsx:529
+#: src/app/pages/CanonicalScenes.tsx:548
 #: src/components/GalleryCardActions.tsx:33
 msgid "Select"
 msgstr "選択"
@@ -10887,9 +10906,9 @@ msgstr "選択"
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalScenes.tsx:293
-#: src/app/pages/Galleries.tsx:335
-#: src/components/CatalogImageGrid.tsx:158
+#: src/app/pages/CanonicalScenes.tsx:295
+#: src/app/pages/Galleries.tsx:336
+#: src/components/CatalogImageGrid.tsx:160
 msgid "Select {0}"
 msgstr "{0} を選択"
 
@@ -10941,15 +10960,15 @@ msgstr "各プラグインを 1 回だけ選択してから、もう一度確定
 msgid "Select existing asset"
 msgstr "既存のアセットを選択"
 
-#: src/app/pages/Galleries.tsx:232
+#: src/app/pages/Galleries.tsx:233
 msgid "Select galleries"
 msgstr "ギャラリーを選択"
 
-#: src/app/pages/CanonicalScenes.tsx:928
+#: src/app/pages/CanonicalScenes.tsx:942
 msgid "Select loaded films"
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:928
+#: src/app/pages/CanonicalScenes.tsx:942
 msgid "Select loaded scenes"
 msgstr "読み込まれたシーンを選択"
 
@@ -10982,12 +11001,12 @@ msgid "Selected image"
 msgstr "選択した画像"
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:156
-#: src/app/pages/CanonicalScenes.tsx:426
-#: src/app/pages/CanonicalScenes.tsx:619
+#: src/app/pages/CanonicalScenes.tsx:428
+#: src/app/pages/CanonicalScenes.tsx:633
 msgid "Selected location"
 msgstr "選択した場所"
 
-#: src/app/pages/CanonicalScenes.tsx:615
+#: src/app/pages/CanonicalScenes.tsx:629
 msgid "Selected locations"
 msgstr ""
 
@@ -11225,7 +11244,7 @@ msgstr "API キーを表示"
 msgid "Show API Key or API Read Access Token"
 msgstr "API キーまたは API 読み取りアクセストークンを表示"
 
-#: src/app/pages/Galleries.tsx:214
+#: src/app/pages/Galleries.tsx:215
 msgid "Show every gallery"
 msgstr "すべてのギャラリーを表示"
 
@@ -11257,7 +11276,7 @@ msgstr "さらに表示"
 msgid "Show shorter description"
 msgstr "説明を短く表示"
 
-#: src/app/pages/CanonicalScenes.tsx:810
+#: src/app/pages/CanonicalScenes.tsx:824
 msgid "Show viewed"
 msgstr "視聴済みを表示"
 
@@ -11267,7 +11286,7 @@ msgstr "視聴したシーンを表示する"
 
 #. placeholder {0}: galleries.length
 #. placeholder {1}: collection.total
-#: src/app/pages/Galleries.tsx:402
+#: src/app/pages/Galleries.tsx:403
 msgid "Showing {0} of {1} galleries"
 msgstr "{1} 件中 {0} 件のギャラリーを表示"
 
@@ -11413,11 +11432,11 @@ msgstr "一部の変更を保存できませんでした。保存されていな
 msgid "Some images could not be pulled. Check Activity and try again."
 msgstr "一部の画像を取得できませんでした。アクティビティを確認して、もう一度お試しください。"
 
-#: src/app/pages/CanonicalScenes.tsx:998
+#: src/app/pages/CanonicalScenes.tsx:1012
 msgid "Some metadata providers could not be queued. Retry the selected films."
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:999
+#: src/app/pages/CanonicalScenes.tsx:1013
 msgid "Some metadata providers could not be queued. Retry the selected scenes."
 msgstr "一部のメタデータプロバイダーをキューに追加できませんでした。選択したシーンで再試行してください。"
 
@@ -11430,7 +11449,7 @@ msgstr "一部の古い ID の説明を取得できませんでした。"
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "一部のプラグインソースに接続できなかったため、それらのプラグインは表示されていません: {missingSources}"
 
-#: src/app/pages/Homepage.tsx:278
+#: src/app/pages/Homepage.tsx:292
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "一部のおすすめを利用できません。最近追加されたシーンを表示しています。"
 
@@ -11451,7 +11470,7 @@ msgid "Sort"
 msgstr "並べ替え"
 
 #: src/app/pages/CanonicalEntities.tsx:522
-#: src/app/pages/CanonicalScenes.tsx:633
+#: src/app/pages/CanonicalScenes.tsx:647
 msgid "Sort by"
 msgstr "並べ替え"
 
@@ -11459,7 +11478,7 @@ msgstr "並べ替え"
 msgid "Sort by Requests"
 msgstr "リクエスト順に並べ替える"
 
-#: src/app/pages/Homepage.tsx:273
+#: src/app/pages/Homepage.tsx:287
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "ライブラリをコンテンツカテゴリーに分類しています。一部のシーンはまだここに表示されない場合があります。"
 
@@ -11756,7 +11775,7 @@ msgstr "{0} のフォローを解除"
 #. placeholder {0}: entity.name
 #. placeholder {0}: tagName(id)
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:309
-#: src/app/pages/CanonicalScenes.tsx:771
+#: src/app/pages/CanonicalScenes.tsx:785
 msgid "Stop hiding {0}"
 msgstr "{0} の非表示を解除"
 
@@ -11799,9 +11818,9 @@ msgstr "ストレート"
 msgid "Stroke"
 msgstr "ストローク"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:513
-#: src/app/pages/CanonicalScenes.tsx:409
-#: src/app/pages/CanonicalScenes.tsx:715
+#: src/app/pages/CanonicalEntityDetail.tsx:517
+#: src/app/pages/CanonicalScenes.tsx:411
+#: src/app/pages/CanonicalScenes.tsx:729
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -11836,7 +11855,7 @@ msgstr "スタジオのロゴ"
 msgid "Studio mark"
 msgstr "スタジオのマーク"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:600
+#: src/app/pages/CanonicalEntityDetail.tsx:604
 msgid "Studio sections"
 msgstr "スタジオのセクション"
 
@@ -11858,10 +11877,10 @@ msgstr "スタジオ"
 msgid "Studios"
 msgstr "スタジオ"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:568
-#: src/app/pages/CanonicalEntityDetail.tsx:760
-#: src/app/pages/CanonicalEntityDetail.tsx:981
-#: src/app/pages/CanonicalEntityDetail.tsx:1063
+#: src/app/pages/CanonicalEntityDetail.tsx:572
+#: src/app/pages/CanonicalEntityDetail.tsx:764
+#: src/app/pages/CanonicalEntityDetail.tsx:985
+#: src/app/pages/CanonicalEntityDetail.tsx:1067
 msgid "Sub-Studios"
 msgstr "サブスタジオ"
 
@@ -11946,8 +11965,8 @@ msgstr "合成メディアのチェック"
 msgid "System default"
 msgstr "システムのデフォルト"
 
-#: src/app/pages/CanonicalScenes.tsx:410
-#: src/app/pages/CanonicalScenes.tsx:725
+#: src/app/pages/CanonicalScenes.tsx:412
+#: src/app/pages/CanonicalScenes.tsx:739
 #: src/modules/search/components/TopResultCard.tsx:24
 msgid "Tag"
 msgstr "タグ"
@@ -12001,7 +12020,7 @@ msgstr "件のタスク"
 msgid "Tasks"
 msgstr "タスク"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:459
+#: src/app/pages/CanonicalEntityDetail.tsx:463
 #: src/components/PerformerBodyFields.tsx:48
 msgid "Tattoos"
 msgstr "タトゥー"
@@ -12064,7 +12083,7 @@ msgid "The authentication service may be temporarily unavailable. Try again when
 msgstr "認証サービスが一時的に利用できない可能性があります。準備ができたらもう一度お試しください。"
 
 #: src/app/pages/CanonicalEntities.tsx:675
-#: src/app/pages/CanonicalScenes.tsx:890
+#: src/app/pages/CanonicalScenes.tsx:904
 #: src/app/pages/CanonicalStudioEdit.tsx:120
 #: src/components/CatalogEntityMerge.tsx:129
 msgid "The catalog could not be loaded."
@@ -12090,7 +12109,7 @@ msgstr "クリップの名前を変更できませんでした。もう一度お
 msgid "The clip could not be saved. Try again."
 msgstr "クリップを保存できませんでした。もう一度お試しください。"
 
-#: src/components/VidstackVideoPlayer.tsx:1786
+#: src/components/VidstackVideoPlayer.tsx:1787
 msgid "The connection dropped while streaming. Try reconnecting the stream."
 msgstr "ストリーミング中に接続が切れました。ストリームを再接続してみてください。"
 
@@ -12202,7 +12221,7 @@ msgstr "前回の計算に失敗しました。計算が成功するまで、ペ
 msgid "The last run did not finish. Start it again to continue."
 msgstr "前回の実行は完了しませんでした。続行するにはもう一度開始してください。"
 
-#: src/app/pages/AdminPerformerReview.tsx:73
+#: src/app/pages/AdminPerformerReview.tsx:74
 msgid "The libraries could not be loaded."
 msgstr "ライブラリを読み込めませんでした。"
 
@@ -12211,7 +12230,7 @@ msgid "The library could not be deleted."
 msgstr "ライブラリを削除できませんでした。"
 
 #: src/app/pages/CanonicalEntities.tsx:455
-#: src/app/pages/CanonicalScenes.tsx:492
+#: src/app/pages/CanonicalScenes.tsx:494
 msgid "The library could not be loaded."
 msgstr "ライブラリを読み込めませんでした。"
 
@@ -12478,7 +12497,7 @@ msgstr "検索を保存できませんでした。もう一度お試しくださ
 msgid "The selected image is unavailable."
 msgstr "選択した画像は利用できません。"
 
-#: src/app/pages/Galleries.tsx:269
+#: src/app/pages/Galleries.tsx:270
 msgid "The server accepts at most 100 galleries in one bulk edit."
 msgstr "サーバーが 1 回の一括編集で受け付けるギャラリーは最大 100 件です。"
 
@@ -12625,7 +12644,7 @@ msgstr "現在のこのアプリの画面です。動画は黒く表示されま
 msgid "This browser can't make a screenshot of the app."
 msgstr "このブラウザーではアプリのスクリーンショットを作成できません。"
 
-#: src/components/VidstackVideoPlayer.tsx:1760
+#: src/components/VidstackVideoPlayer.tsx:1761
 msgid "This browser could not decode this video."
 msgstr ""
 
@@ -12633,11 +12652,11 @@ msgstr ""
 msgid "This card changed since it was shown. Review it again."
 msgstr "このカードは表示後に変更されました。もう一度確認してください。"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:329
+#: src/app/pages/CanonicalEntityDetail.tsx:333
 msgid "This catalog identity could not be loaded."
 msgstr "このカタログ ID を読み込めませんでした。"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:338
+#: src/app/pages/CanonicalEntityDetail.tsx:342
 msgid "This catalog identity has a different type."
 msgstr "このカタログ ID は種類が異なります。"
 
@@ -12685,7 +12704,7 @@ msgstr "このライブラリにはまだ {locations} と {scenes} がありま�
 msgid "This mark was cut automatically from the studio's logo."
 msgstr "このマークはスタジオのロゴから自動的に切り抜かれました。"
 
-#: src/app/pages/CanonicalScenes.tsx:681
+#: src/app/pages/CanonicalScenes.tsx:695
 msgid "This month"
 msgstr "今月"
 
@@ -12723,7 +12742,7 @@ msgstr "この出演者を読み込めませんでした。"
 msgid "This performer no longer exists."
 msgstr "この出演者は存在しません。"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:840
+#: src/app/pages/CanonicalEntityDetail.tsx:844
 msgid "This performer's metadata refresh is already queued."
 msgstr "この出演者のメタデータ更新はすでにキューにあります。"
 
@@ -12837,7 +12856,7 @@ msgstr "このソースはもう存在しません。一覧を更新してくだ
 msgid "This stops recovery of the unfinished invocation. Existing plugin data and broker changes are kept, and some work may be incomplete. The plugin stays disabled. Enabling it later can retry queued work."
 msgstr "未完了の呼び出しの復旧を停止します。既存のプラグインデータとブローカーの変更は保持され、一部の処理が未完了のままになる可能性があります。プラグインは無効のままです。後で有効にすると、キュー内の処理を再試行できます。"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:843
+#: src/app/pages/CanonicalEntityDetail.tsx:847
 msgid "This studio's metadata refresh is already queued."
 msgstr "このスタジオのメタデータ更新はすでにキューに入れられています。"
 
@@ -12853,7 +12872,7 @@ msgstr "このバージョンはもう一覧にありません。カタログを
 msgid "This version requires a newer Velvet Server."
 msgstr "このバージョンには、より新しい Velvet Server が必要です。"
 
-#: src/components/VidstackVideoPlayer.tsx:1759
+#: src/components/VidstackVideoPlayer.tsx:1760
 msgid "This video is too large for this browser to play."
 msgstr ""
 
@@ -12861,11 +12880,11 @@ msgstr ""
 msgid "This video's colors can't be shown correctly on this device."
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:680
+#: src/app/pages/CanonicalScenes.tsx:694
 msgid "This week"
 msgstr "今週"
 
-#: src/app/pages/CanonicalScenes.tsx:682
+#: src/app/pages/CanonicalScenes.tsx:696
 msgid "This year"
 msgstr "今年"
 
@@ -12932,7 +12951,7 @@ msgstr "タイル"
 msgid "Time"
 msgstr "時刻"
 
-#: src/app/pages/CanonicalScenes.tsx:672
+#: src/app/pages/CanonicalScenes.tsx:686
 msgid "Time period"
 msgstr "期間"
 
@@ -12957,7 +12976,7 @@ msgstr "タイムスタンプを更新しました"
 msgid "Timings by platform. Only durations are collected."
 msgstr ""
 
-#: src/app/pages/CanonicalScenes.tsx:641
+#: src/app/pages/CanonicalScenes.tsx:655
 #: src/app/pages/Images.tsx:193
 #: src/app/pages/Images.tsx:234
 #: src/components/LocalMetadataImport.tsx:38
@@ -12993,7 +13012,7 @@ msgstr "TMDB の API 設定 (新しいタブで開きます)"
 msgid "to me"
 msgstr "私に"
 
-#: src/app/pages/CanonicalScenes.tsx:679
+#: src/app/pages/CanonicalScenes.tsx:693
 msgid "Today"
 msgstr "今日"
 
@@ -13002,7 +13021,7 @@ msgid "Toggle easter eggs"
 msgstr "イースターエッグを切り替えます"
 
 #. placeholder {0}: gallery.name
-#: src/app/pages/Galleries.tsx:352
+#: src/app/pages/Galleries.tsx:353
 msgid "Toggle selection for {0}"
 msgstr "{0} の選択を切り替え"
 
@@ -13115,11 +13134,11 @@ msgstr "別の検索をお試しください。"
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:132
 #: src/app/pages/CanonicalEntities.tsx:457
 #: src/app/pages/CanonicalEntities.tsx:677
-#: src/app/pages/CanonicalEntityDetail.tsx:1139
-#: src/app/pages/CanonicalEntityDetail.tsx:1228
-#: src/app/pages/Galleries.tsx:312
-#: src/app/pages/Galleries.tsx:597
-#: src/app/pages/Homepage.tsx:283
+#: src/app/pages/CanonicalEntityDetail.tsx:1143
+#: src/app/pages/CanonicalEntityDetail.tsx:1234
+#: src/app/pages/Galleries.tsx:313
+#: src/app/pages/Galleries.tsx:615
+#: src/app/pages/Homepage.tsx:297
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -13134,7 +13153,7 @@ msgstr "別の検索をお試しください。"
 #: src/components/EntityMetadataRefresh.tsx:1549
 #: src/components/PerformerGalleryPulls.tsx:129
 #: src/components/PerformerRecommendations.tsx:90
-#: src/components/RelatedSceneRecommendations.tsx:109
+#: src/components/RelatedSceneRecommendations.tsx:111
 #: src/components/RelatedScenesLoader.tsx:45
 #: src/components/SceneArtworkPicker.tsx:73
 #: src/components/SceneLinkReviews.tsx:105
@@ -13146,12 +13165,12 @@ msgstr "別の検索をお試しください。"
 msgid "Try again"
 msgstr "もう一度試す"
 
-#: src/app/pages/CanonicalScenes.tsx:494
+#: src/app/pages/CanonicalScenes.tsx:496
 #: src/components/LoadErrorState.tsx:36
 msgid "Try Again"
 msgstr "もう一度試す"
 
-#: src/components/VidstackVideoPlayer.tsx:1765
+#: src/components/VidstackVideoPlayer.tsx:1766
 msgid "Try again, or report the problem."
 msgstr ""
 
@@ -13200,7 +13219,7 @@ msgstr ""
 msgid "Unbind"
 msgstr "関連付けを解除"
 
-#: src/app/pages/CanonicalScenes.tsx:693
+#: src/app/pages/CanonicalScenes.tsx:707
 msgid "Under 10 minutes"
 msgstr "10 分未満"
 
@@ -13248,7 +13267,7 @@ msgstr "不明なクラスター"
 msgid "Unknown error"
 msgstr "不明なエラー"
 
-#: src/components/CanonicalSceneCard.tsx:582
+#: src/components/CanonicalSceneCard.tsx:584
 msgid "Unknown performers"
 msgstr "不明な出演者"
 
@@ -13265,7 +13284,7 @@ msgid "Unknown tag"
 msgstr "不明なタグ"
 
 #: src/app/pages/CanonicalEntities.tsx:617
-#: src/app/pages/CanonicalScenes.tsx:824
+#: src/app/pages/CanonicalScenes.tsx:838
 #: src/components/CanonicalSceneCard.tsx:379
 msgid "Unmatched"
 msgstr "未一致"
@@ -13314,13 +13333,13 @@ msgstr "<0>{0}</0> まで"
 msgid "Untitled"
 msgstr ""
 
-#: src/components/CatalogImageGrid.tsx:158
-#: src/components/CatalogImageGrid.tsx:170
+#: src/components/CatalogImageGrid.tsx:160
+#: src/components/CatalogImageGrid.tsx:172
 msgid "untitled image"
 msgstr "無題の画像"
 
 #: src/components/CatalogImageGrid.tsx:62
-#: src/components/CatalogImageGrid.tsx:208
+#: src/components/CatalogImageGrid.tsx:210
 msgid "Untitled image"
 msgstr "無題の画像"
 
@@ -13593,7 +13612,7 @@ msgstr "Velvet はまだこのシーンの詳細を照合しています"
 msgid "Velvet keeps one catalog. Add each storage path or network share as a location below."
 msgstr "Velvet のカタログは 1 つです。下で各ストレージパスやネットワーク共有を場所として追加してください。"
 
-#: src/components/CatalogImageGrid.tsx:308
+#: src/components/CatalogImageGrid.tsx:310
 msgid "Velvet keeps this catalog identity while the asset is missing or being rebuilt."
 msgstr "アセットが欠落しているか再構築中の間も、Velvet はこのカタログ ID を保持します。"
 
@@ -13728,7 +13747,7 @@ msgstr "ビュー"
 msgid "View {0}, ID {id}"
 msgstr "{0} を表示、ID {id}"
 
-#: src/app/pages/CanonicalScenes.tsx:988
+#: src/app/pages/CanonicalScenes.tsx:1002
 #: src/components/EntityMetadataRefresh.tsx:1134
 msgid "View Activity"
 msgstr "アクティビティを表示"
@@ -13742,7 +13761,7 @@ msgstr "すべて見る"
 msgid "View all activity"
 msgstr "すべてのアクティビティを表示"
 
-#: src/modules/homepage/components/FilmRails.tsx:68
+#: src/modules/homepage/components/FilmRails.tsx:70
 msgid "View all films"
 msgstr ""
 
@@ -13866,11 +13885,11 @@ msgstr ""
 msgid "VR view"
 msgstr "VR ビュー"
 
-#: src/components/VidstackVideoPlayer.tsx:816
+#: src/components/VidstackVideoPlayer.tsx:817
 msgid "VR view is unavailable on this device."
 msgstr "このデバイスでは VR ビューを利用できません。"
 
-#: src/components/VidstackVideoPlayer.tsx:817
+#: src/components/VidstackVideoPlayer.tsx:818
 msgid "VR view is unavailable on this device. Playing the flat left-eye view."
 msgstr "このデバイスでは VR ビューを利用できません。左目のフラットビューで再生します。"
 
@@ -14044,6 +14063,10 @@ msgstr ""
 msgid "Why this scene?"
 msgstr "このシーンの理由"
 
+#: src/app/pages/CanonicalScenes.tsx:521
+msgid "Wide"
+msgstr ""
+
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:344
 #: src/components/SceneAdvancedGeneration.tsx:143
 msgid "Width"
@@ -14160,7 +14183,7 @@ msgid "YYYY, YYYY-MM or YYYY-MM-DD"
 msgstr "YYYY、YYYY-MM、または YYYY-MM-DD"
 
 #: src/app/pages/CanonicalEntities.tsx:544
-#: src/app/pages/CanonicalScenes.tsx:652
+#: src/app/pages/CanonicalScenes.tsx:666
 msgid "Z → A"
 msgstr "Z → A"
 

@@ -32,6 +32,7 @@ import {
 } from './playerIcons';
 import '@vidstack/react/player/styles/default/theme.css';
 import '@vidstack/react/player/styles/default/layouts/video.css';
+import './playerDirection.css';
 import { configService } from '../config/runtime';
 import ABLoopMenu from './ABLoopMenu';
 import type { LoopRange, LoopRequest } from '../modules/clips/clipRange';

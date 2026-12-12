@@ -1,3 +1,4 @@
+import { useFilmLayout } from '../hooks/useFilmLayout';
 import React from 'react';
 import { useSettings } from '../app/context/SettingsProvider';
 import { filterScenesByExcludedEntities } from '../platform/settings/entityExclusions';
@@ -24,6 +25,7 @@ function RelatedSceneRecommendations({
   sceneId: string;
   imagesAllowed: boolean;
 }) {
+  const { wide } = useFilmLayout();
   const feedback = useRecommendationFeedback();
   const { excludedEntities } = useSettings();
   // Core interleaves both types in rank order. Look at one bounded page for both grids.
@@ -64,7 +66,7 @@ function RelatedSceneRecommendations({
     items.length > 0 && (
       <ul
         className={
-          poster
+          poster && !wide
             ? 'mt-4 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-x-4 md:grid-cols-3'
             : 'mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-4 lg:grid-cols-3 xl:grid-cols-4'
         }

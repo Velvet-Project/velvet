@@ -24,13 +24,13 @@ export default function GalleryCover({ gallery, imagesAllowed, hero = false }: P
       allowed={imagesAllowed}
       alt={hero ? gallery.name : ''}
       loading={hero ? 'eager' : 'lazy'}
-      className="relative h-full w-full object-contain"
+      className={hero ? 'relative h-full w-full object-contain' : 'h-full w-full object-cover'}
       onError={() => setFailed((previous) => new Set(previous).add(src))}
     />
   );
   if (!hero) return photo;
   return (
-    <div className="relative isolate mb-4 h-[clamp(12rem,36svh,26rem)] overflow-hidden rounded-xl bg-noir-900">
+    <div className="relative isolate size-20 shrink-0 sm:size-32 overflow-hidden rounded-xl bg-noir-900">
       <PolicyImage
         src={src}
         allowed={imagesAllowed}
