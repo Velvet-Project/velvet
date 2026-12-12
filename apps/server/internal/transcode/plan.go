@@ -304,6 +304,19 @@ func evenDimension(value int64) int64 {
 	return value
 }
 
+// CanExtractWebVTT reports whether FFmpeg can decode a subtitle stream as
+// text. Bitmap subtitles such as PGS would require OCR. Treat new, unknown
+// formats as optional rather than making playback depend on a conversion.
+func CanExtractWebVTT(codec string) bool {
+	switch normalize(codec) {
+	case "webvtt", "subrip", "srt", "ass", "ssa", "mov_text", "text", "microdvd",
+		"sami", "realtext", "subviewer", "subviewer1", "mpl2", "jacosub", "pjs",
+		"vplayer", "stl", "ttml", "eia_608", "hdmv_text_subtitle":
+		return true
+	}
+	return false
+}
+
 func Resolve(source Source, client Client) (Plan, bool) {
 	if !validClient(client) || strings.TrimSpace(source.VideoCodec) == "" || source.Width < 0 || source.Height < 0 ||
 		source.Bitrate < 0 {
@@ -377,10 +390,21 @@ func Resolve(source Source, client Client) (Plan, bool) {
 	subtitleCompatible := plan.Subtitle.SourceCodec == "" || contains(client.SubtitleFormats, plan.Subtitle.SourceCodec)
 	containerCompatible := containsAliases(client.Containers, source.Container)
 
+	direct := videoCompatible && audioCompatible && containerCompatible && !plan.StripDolbyVision && !source.AudioStreamSelected
+	// Only native direct play can retain a supported bitmap stream. Packaged
+	// captions are always WebVTT, even when video and audio can be copied.
+	if plan.Subtitle.SourceCodec != "" && (!direct || !subtitleCompatible) && !CanExtractWebVTT(plan.Subtitle.SourceCodec) {
+		plan.Subtitle.Action, plan.Subtitle.OutputCodec = ActionOmit, ""
+		plan.ReasonCodes = append(plan.ReasonCodes, ReasonSubtitleOmitted)
+		subtitleCompatible = true
+	}
+
 	if videoCompatible && audioCompatible && subtitleCompatible {
-		if containerCompatible && !plan.StripDolbyVision && !source.AudioStreamSelected {
+		if direct {
 			plan.Intent = IntentDirect
-			plan.ReasonCodes = append(plan.ReasonCodes, "all_streams_compatible")
+			if len(plan.ReasonCodes) == 0 {
+				plan.ReasonCodes = append(plan.ReasonCodes, "all_streams_compatible")
+			}
 			retainCopiedFrame(&plan, source)
 			return plan, true
 		}

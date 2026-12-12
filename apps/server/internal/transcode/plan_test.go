@@ -572,3 +572,33 @@ func TestFitHardwareLevelKeepsHEVCLevelsEveryEncoderNames(t *testing.T) {
 		t.Fatal("software accepted an HEVC plan")
 	}
 }
+
+func TestBitmapSubtitlesNeverRequireWebVTT(t *testing.T) {
+	client := Client{Containers: []string{"mp4"}, VideoCodecs: []string{"h264"}, AudioCodecs: []string{"aac"}, SubtitleFormats: []string{"webvtt"}, AllowRemux: true, AllowTranscode: true}
+	for _, codec := range []string{"hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle", "xsub", "unknown"} {
+		for _, audio := range []string{"aac", "dts"} {
+			p, ok := Resolve(Source{Container: "matroska", VideoCodec: "h264", AudioCodec: audio, SubtitleCodec: codec}, client)
+			if !ok || p.Subtitle.Action != ActionOmit || p.Subtitle.OutputCodec != "" || !contains(p.ReasonCodes, ReasonSubtitleOmitted) || p.Video.Action != ActionCopy || (audio == "dts") != (p.Audio.Action == ActionTranscode) {
+				t.Errorf("%s/%s: %#v", codec, audio, p)
+			}
+		}
+	}
+	client.AllowTranscode = false
+	src := Source{Container: "matroska", VideoCodec: "h264", AudioCodec: "aac", SubtitleCodec: "hdmv_pgs_subtitle"}
+	if p, ok := Resolve(src, client); !ok || p.Intent != IntentRemux || p.Subtitle.Action != ActionOmit {
+		t.Errorf("remux without transcoding: %#v", p)
+	}
+	client.Containers = []string{"matroska"}
+	if p, ok := Resolve(src, client); !ok || p.Subtitle.Action != ActionOmit || contains(p.ReasonCodes, "all_streams_compatible") {
+		t.Errorf("unsupported bitmap reported compatible: %#v", p)
+	}
+	client.SubtitleFormats = append(client.SubtitleFormats, src.SubtitleCodec)
+	if p, ok := Resolve(src, client); !ok || p.Intent != IntentDirect || p.Subtitle.Action != ActionCopy {
+		t.Errorf("native direct playback: %#v", p)
+	}
+	client.AllowTranscode = true
+	src.AudioCodec = "dts"
+	if p, ok := Resolve(src, client); !ok || p.Subtitle.Action != ActionOmit || p.Audio.Action != ActionTranscode {
+		t.Errorf("native bitmap in WebVTT package: %#v", p)
+	}
+}
