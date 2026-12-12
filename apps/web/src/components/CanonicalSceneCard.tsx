@@ -290,7 +290,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       : formatDuration(scene.durationMs);
 
   const { wide } = useFilmLayout();
-  const wideFilm = scene.contentType === 'film' && (landscape || (compactPoster && wide));
+  const wideFilm = scene.contentType === 'film' && (landscape || wide);
   return (
     <article
       ref={scrubberPriorityRef}
@@ -477,7 +477,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             <h3
               dir="auto"
               title={scene.title}
-              className={`line-clamp-2 min-h-10 break-words font-medium group-hover:text-crimson-300 text-sm leading-5 text-pearl-100 ${reason ? 'pe-7' : ''}`}
+              className={`line-clamp-2 break-words font-medium group-hover:text-crimson-300 text-sm leading-5 text-pearl-100 ${reason ? 'pe-7' : ''}`}
             >
               {scene.title}
             </h3>
@@ -558,13 +558,13 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           >
             <h2
               dir="auto"
-              className={`line-clamp-2 ${landscape ? '' : 'min-h-10'} text-sm font-medium leading-5 text-pearl-100 [text-align:match-parent] group-hover:text-pearl-50`}
+              className={`line-clamp-2 ${landscape || wideFilm ? '' : 'min-h-10'} text-sm font-medium leading-5 text-pearl-100 [text-align:match-parent] group-hover:text-pearl-50`}
             >
               {scene.title}
             </h2>
           </Link>
           <p
-            className={`scene-card-performers mt-1 break-words text-xs text-pearl-500 ${landscape ? 'line-clamp-1' : 'line-clamp-2 min-h-8'}`}
+            className={`scene-card-performers mt-1 break-words text-xs text-pearl-500 ${landscape || wideFilm ? 'line-clamp-1' : 'line-clamp-2 min-h-8'}`}
           >
             {scene.performers.length > 0
               ? scene.performers.map((performer, index) => (

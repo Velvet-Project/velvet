@@ -355,6 +355,31 @@ it('keeps Home posters to a title and release year', () => {
   expect(view.container.querySelector('article')?.textContent).toBe(scene.title + '2015');
 });
 
+it('uses a wide frame and tight credits on mixed recommendation cards without a poster flag', () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(min-width: 768px)',
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  const view = render(
+    wrap(
+      <CanonicalSceneCard
+        scene={{
+          ...scene,
+          contentType: 'film',
+          performers: [{ id: 'actor', name: 'Sample actor' }],
+        }}
+        imagesAllowed
+      />
+    )
+  );
+  expect(view.container.querySelector('.film-preview')?.closest('.aspect-video')).toBeTruthy();
+  expect(screen.getByText(scene.title)).not.toHaveClass('min-h-10');
+  expect(screen.getByRole('link', { name: 'Sample actor' }).parentElement).toHaveClass(
+    'line-clamp-1'
+  );
+});
+
 it('keeps wide film artwork, scrubber and linked credits in place when playback starts', () => {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query === '(min-width: 768px)',
