@@ -181,3 +181,8 @@ POST /api/v1/extensions/{extensionId}/disable added the new `webxr-player-v1` en
 POST /api/v1/extensions/{extensionId}/enable added the new `webxr-player-v1` enum value to the `manifest/contractRange` response property for the response status `200`
 POST /api/v1/extensions/{extensionId}/events/gap/resolve added the new `webxr-player-v1` enum value to the `manifest/contractRange` response property for the response status `200`
 POST /api/v1/plugins/install added the new `webxr-player-v1` enum value to the `manifest/contractRange` response property for the response status `201`
+
+# API 0.4.0: optional administrator sign-in. See docs/sdk.md. Both native SDKs
+# recognize these values before this server is enabled for administrator sign-in.
+GET /api/v1/audit/events added the new `local_admin` enum value to the `items/items/actorKind` response property for the response status `200`
+GET /api/v1/system/info added the new `administrator` enum value to the `authentication/methods/items` response property for the response status `200`

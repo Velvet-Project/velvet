@@ -8,6 +8,11 @@ import {
   readRecentLoginAttempt,
   recordLoginAttempt,
 } from '../../platform/auth/loginAttempt';
+import {
+  readSignInMethods,
+  signInAdministrator,
+  type SignInMethods,
+} from '../../platform/auth/signIn';
 import { sanitizeBrowserReturnTo } from '../../platform/auth/returnTo';
 import { t } from '@lingui/core/macro';
 
@@ -21,9 +26,7 @@ const Login: React.FC = () => {
   const safeReturnTo = sanitizeBrowserReturnTo(returnTo);
   const [hasRecentAttempt] = React.useState(() => readRecentLoginAttempt(safeReturnTo));
 
-  const [methods, setMethods] = React.useState<{ administrator: boolean; oidc: boolean } | null>(
-    null
-  );
+  const [methods, setMethods] = React.useState<SignInMethods | null>(null);
   const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [error, setError] = React.useState('');
@@ -31,10 +34,9 @@ const Login: React.FC = () => {
 
   React.useEffect(() => {
     const controller = new AbortController();
-    void fetch('/auth/methods', { signal: controller.signal, cache: 'no-store' })
-      .then(async (response) => {
-        if (!response.ok) throw new Error('unavailable');
-        setMethods(await response.json());
+    void readSignInMethods(controller.signal)
+      .then((available) => {
+        if (!controller.signal.aborted) setMethods(available);
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -48,14 +50,10 @@ const Login: React.FC = () => {
     setSubmitting(true);
     setError('');
     try {
-      const response = await fetch('/auth/administrator', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
-      });
-      if (!response.ok) {
+      const result = await signInAdministrator(username, password);
+      if (result !== 'signed-in') {
         setError(
-          response.status === 401
+          result === 'unauthorized'
             ? t`The username or password is incorrect.`
             : t`Sign-in is temporarily unavailable. Try again later.`
         );

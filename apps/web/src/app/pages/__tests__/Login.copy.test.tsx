@@ -36,19 +36,50 @@ describe('Login copy', () => {
   });
 
   it('offers administrator credentials beside OIDC and explains a rejected password', async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce({ ok: true, json: async () => ({ administrator: true, oidc: true }) })
       .mockResolvedValueOnce({ ok: false, status: 401 });
     vi.stubGlobal('fetch', fetchMock);
-    render(<TanStackRouterTestProvider initialEntries={['/login?returnTo=%2Fadmin']}><Login /></TanStackRouterTestProvider>);
+    render(
+      <TanStackRouterTestProvider initialEntries={['/login?returnTo=%2Fadmin']}>
+        <Login />
+      </TanStackRouterTestProvider>
+    );
     fireEvent.change(await screen.findByLabelText('Username'), { target: { value: 'owner' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong-password' } });
     expect(loginMock).not.toHaveBeenCalled();
-    expect(screen.getByRole('link', { name: 'Sign in with your identity provider' }).getAttribute('href')).toBe('/auth/login?method=oidc&returnTo=%2Fadmin');
+    expect(
+      screen.getByRole('link', { name: 'Sign in with your identity provider' }).getAttribute('href')
+    ).toBe('/auth/login?method=oidc&returnTo=%2Fadmin');
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('The username or password is incorrect.'));
-    expect(fetchMock).toHaveBeenLastCalledWith('/auth/administrator', expect.objectContaining({ method: 'POST', body: JSON.stringify({ username: 'owner', password: 'wrong-password' }) }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe('The username or password is incorrect.')
+    );
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/auth/administrator',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ username: 'owner', password: 'wrong-password' }),
+      })
+    );
     expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe('');
+  });
+
+  it('shows a recoverable error when the gateway has no configured sign-in method', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ administrator: false, oidc: false }))
+    );
+    render(
+      <TanStackRouterTestProvider initialEntries={['/login']}>
+        <Login />
+      </TanStackRouterTestProvider>
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Sign-in is temporarily unavailable.'
+    );
+    expect(loginMock).not.toHaveBeenCalled();
   });
 
   it('does not send authentication routes back through the login redirect', async () => {
