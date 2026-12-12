@@ -201,7 +201,8 @@ const (
 	migrationSceneSearchDescriptions        int64 = 20261205230000
 	migrationLocationContentTypes           int64 = 20261211100000
 	migrationSourceOrganization             int64 = 20261211110000
-	currentSchemaVersion                          = migrationSourceOrganization
+	migrationProviderArtworkQueue           int64 = 20261211120000
+	currentSchemaVersion                          = migrationProviderArtworkQueue
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4266,6 +4267,15 @@ var migrations = []migration{
 		statements: []string{
 			`ALTER TABLE library_sources ADD COLUMN IF NOT EXISTS organization_json TEXT NOT NULL DEFAULT '{}'
 			  CHECK (jsonb_typeof(organization_json::jsonb) = 'object')`,
+		},
+	},
+	{
+		version: migrationProviderArtworkQueue,
+		name:    "provider artwork thumbnail queue",
+		statements: []string{
+			`CREATE INDEX IF NOT EXISTS generated_assets_provider_artwork_queue_idx ON generated_assets (job_id)
+ WHERE status IN ('pending','running') AND job_id IS NOT NULL AND asset_type = 'thumbnail'
+ AND parameters_json LIKE '%"recipeVersion":"provider-%'`,
 		},
 	},
 }

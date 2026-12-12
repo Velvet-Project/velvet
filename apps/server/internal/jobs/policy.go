@@ -19,6 +19,10 @@ const (
 	laneGeneratedAsset
 	laneFingerprint
 	laneInteractiveAsset
+	// Decode small downloaded photos independently of video jobs. Keep separate
+	// slots so a background request waiting for admission never blocks a user.
+	laneProviderArtwork
+	laneInteractiveProviderArtwork
 	laneSprite
 	lanePeople
 	// lanePHashBackfill recomputes stored pHashes under the preferred recipe,
@@ -41,7 +45,7 @@ const (
 // interactive lanes serve a person waiting on the result, so their work never
 // waits for background admission or for scan hashing to stop.
 func (lane workerLane) interactive() bool {
-	return lane == laneInteractiveMetadata || lane == laneInteractiveAsset
+	return lane == laneInteractiveMetadata || lane == laneInteractiveAsset || lane == laneInteractiveProviderArtwork
 }
 
 // permitWork is the processing permit kind a background job in lane holds
@@ -188,6 +192,10 @@ func (service *Service) workerPool(lane workerLane) chan struct{} {
 		return service.fingerprintWorkers
 	case laneInteractiveAsset:
 		return service.interactiveAssetWorkers
+	case laneInteractiveProviderArtwork:
+		return service.interactiveArtworkWorkers
+	case laneProviderArtwork:
+		return service.artworkWorkers
 	case laneSprite:
 		return service.spriteWorkers
 	case laneStereoPreview:

@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -1569,7 +1570,9 @@ func (database *Database) AccumulateSceneMetadataClaims(ctx context.Context, pro
 	// alias in the apply, would never count.
 	digests := make([]string, len(values))
 	aliases := make([]struct{ Namespace, ExternalID string }, len(values))
+	hasTags := false
 	for index, value := range values {
+		hasTags = hasTags || value.Field == "tags"
 		if _, ok := allowed[value.Field]; !ok || !validProviderClaim(value) {
 			return ErrMetadataClaimInvalid
 		}
@@ -1608,6 +1611,20 @@ func (database *Database) AccumulateSceneMetadataClaims(ctx context.Context, pro
 			if err != nil {
 				return fmt.Errorf("attach provider scene alias: %w", err)
 			}
+		}
+	}
+	// The same apply can establish the movie link or combine the film.
+	// Recheck that the tag destination is still a film linked by this provider.
+	if hasTags && provider.claimAdapter() == MetadataProviderAdapterTMDB {
+		var linked bool
+		if err := tx.QueryRowContext(ctx, database.bind(`SELECT EXISTS(SELECT 1 FROM scene_external_aliases a
+			JOIN scenes scene ON scene.id=a.scene_id AND scene.library_id=a.library_id
+			WHERE a.library_id=? AND a.scene_id=? AND a.namespace=? AND `+sceneContentTypeSQL+`='film')`),
+			libraryID, sceneID, provider.Key).Scan(&linked); err != nil {
+			return fmt.Errorf("check TMDB film tag identity: %w", err)
+		}
+		if !linked {
+			return ErrMetadataClaimInvalid
 		}
 	}
 	// Marker sets apply to the scene the claims now belong to.
@@ -1706,6 +1723,14 @@ type sceneProviderIdentityResult struct{ created, linked, conflicts, reviews, re
 
 func sceneProviderIdentityNamespace(provider MetadataProvider, identity sceneProviderIdentity) (string, bool) {
 	namespace := strings.TrimSpace(identity.namespace)
+	if identity.kind == CatalogEntityTag && provider.claimAdapter() == MetadataProviderAdapterTMDB {
+		// Genres and keywords have independent numeric ID spaces. Both
+		// aliases can name one canonical tag, but neither may claim the
+		// provider's bare movie namespace or a cast/company identity.
+		id, err := strconv.ParseInt(identity.externalID, 10, 64)
+		return namespace, err == nil && id > 0 && strconv.FormatInt(id, 10) == identity.externalID &&
+			(namespace == provider.Key+":genre" || namespace == provider.Key+":keyword")
+	}
 	if namespace == "" || namespace == provider.Key {
 		return provider.Key, true
 	}
@@ -1976,7 +2001,7 @@ func validProviderClaim(value ProviderMetadataClaim) bool {
 	// reject the whole profile it arrived with.
 	case "marker_set", "images", "performer_image_set", "studio_image_set", "scene_image_set":
 		maxValueBytes = 256 << 10
-	case "credits":
+	case "credits", "tags":
 		maxValueBytes = 64 << 10
 	}
 	return strings.TrimSpace(value.Field) != "" && len(value.Field) <= 80 && len(value.ValueJSON) <= maxValueBytes &&

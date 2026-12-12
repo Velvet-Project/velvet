@@ -159,7 +159,9 @@ var assetJobLanes = []struct {
 	storage storage.GeneratedAssetJobLane
 	worker  workerLane
 }{
+	{storage.GeneratedAssetJobLaneInteractiveArtwork, laneInteractiveProviderArtwork},
 	{storage.GeneratedAssetJobLaneInteractive, laneInteractiveAsset},
+	{storage.GeneratedAssetJobLaneArtwork, laneProviderArtwork},
 	// Scene opens' jobs are listed apart from a person's requests, each
 	// within its own limit.
 	{storage.GeneratedAssetJobLaneSceneOpen, laneSceneOpenAsset},
@@ -262,6 +264,10 @@ func (service *Service) refillLanes(ctx context.Context) error {
 // whose asset is already known.
 func workerLaneForAsset(job storage.Job, asset storage.GeneratedAsset) workerLane {
 	switch classifyGeneratedAssetWorker(job, asset) {
+	case generatedAssetWorkerInteractiveArtwork:
+		return laneInteractiveProviderArtwork
+	case generatedAssetWorkerArtwork:
+		return laneProviderArtwork
 	case generatedAssetWorkerInteractive:
 		return laneInteractiveAsset
 	case generatedAssetWorkerFingerprint:

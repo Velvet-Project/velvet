@@ -9,10 +9,11 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 
-import AlbumPhoto from './AlbumPhoto';
 import type { CatalogImage } from '../platform/velvet/imageGallerySdk';
 import { useClientPolicy } from '../app/context/ClientPolicyProvider';
 import { catalogImageArtwork, type CatalogArtworkState } from '../modules/artwork/catalogArtwork';
+
+const AlbumPhoto = React.lazy(() => import('./AlbumPhoto'));
 
 export type CatalogImageLayout = 'uniform' | 'original';
 
@@ -267,19 +268,29 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
                 </button>
               )}
               {viewer?.kind === 'image' ? (
-                <AlbumPhoto
-                  key={selectedImage.id}
-                  src={viewer.url}
-                  title={title}
-                  cached={viewer.cachedThumbnail}
-                  onPage={
-                    images.length > 1
-                      ? (step) =>
-                          setSelectedIndex((selectedIndex + step + images.length) % images.length)
-                      : undefined
+                <React.Suspense
+                  fallback={
+                    <img
+                      src={viewer.url}
+                      alt={title}
+                      className="max-h-full max-w-full object-contain"
+                    />
                   }
-                  onDismiss={() => setSelectedIndex(null)}
-                />
+                >
+                  <AlbumPhoto
+                    key={selectedImage.id}
+                    src={viewer.url}
+                    title={title}
+                    cached={viewer.cachedThumbnail}
+                    onPage={
+                      images.length > 1
+                        ? (step) =>
+                            setSelectedIndex((selectedIndex + step + images.length) % images.length)
+                        : undefined
+                    }
+                    onDismiss={() => setSelectedIndex(null)}
+                  />
+                </React.Suspense>
               ) : viewer?.kind === 'clip' ? (
                 <video
                   src={viewer.url}

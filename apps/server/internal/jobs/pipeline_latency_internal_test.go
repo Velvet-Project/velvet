@@ -457,3 +457,41 @@ func TestBoundedLaneRefillsAsJobsFinishWithoutWaitingForRecoveryPass(t *testing.
 		return done == videos
 	})
 }
+
+// Occupy both explicit video workers with long-running fingerprints. Even
+// without a retry pass, newly queued covers must reach both photo workers.
+func TestProviderArtworkStartsBehindBlockedInteractiveFingerprints(t *testing.T) {
+	ctx := t.Context()
+	fixture := newPipelineFixture(t)
+	runner := &recordingAssetRunner{started: map[string]bool{}}
+	service := newPipelineService(t, fixture.database, runner)
+	var blobs []string
+	for index := range 2*cap(service.interactiveAssetWorkers) + 2 {
+		blob, rendition := fixture.addNamedVideo(t, "photo-lane-"+strconv.Itoa(index)+".mp4")
+		blobs = append(blobs, blob)
+		_, _, _, err := fixture.database.RequestSeekAsset(ctx, fixture.library.ID, blob, "force-"+rendition, storage.SeekAssetParameters{Kind: storage.SeekAssetFingerprint, RenditionID: rendition, IntervalMS: 10000, Interactive: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := service.launchRunnable(ctx, map[workerLane]bool{laneInteractiveAsset: true}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, 3*time.Second, "every interactive video worker to block", func() bool { return runner.count() == cap(service.interactiveAssetWorkers) })
+	var covers []string
+	for i, interactive := range []bool{true, false} {
+		cover, _, _, err := fixture.database.RequestThumbnail(ctx, fixture.library.ID, blobs[i], "photo-"+strconv.Itoa(i), storage.ThumbnailParameters{Width: 640, Height: 360, RecipeVersion: "provider-scene-cover-v1", Interactive: interactive})
+		if err != nil {
+			t.Fatal(err)
+		}
+		covers = append(covers, cover.ID)
+	}
+	if err := service.launchRunnable(ctx, nil); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, 3*time.Second, "both interactive and background photos to start", func() bool {
+		runner.mutex.Lock()
+		defer runner.mutex.Unlock()
+		return runner.started[covers[0]] && runner.started[covers[1]]
+	})
+}

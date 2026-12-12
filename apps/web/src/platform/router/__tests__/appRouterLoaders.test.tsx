@@ -163,13 +163,16 @@ describe('app router loaders', () => {
 
     await act(() => router.preloadRoute({ to: '/scenes', search }));
 
-    expect(sceneListRequests()).toHaveLength(1);
-    expect(sceneListRequests()[0].searchParams.get('q')).toBe('room');
+    // The shell separately probes each destination with a one-item count request.
+    const pageRequests = () =>
+      sceneListRequests().filter(({ searchParams }) => searchParams.get('limit') !== '1');
+    expect(pageRequests()).toHaveLength(1);
+    expect(pageRequests()[0].searchParams.get('q')).toBe('room');
 
     await act(() => router.navigate({ to: '/scenes', search }));
 
     expect(await screen.findByText('Preloaded room scene')).toBeInTheDocument();
-    expect(sceneListRequests()).toHaveLength(1);
+    expect(pageRequests()).toHaveLength(1);
     expect(graphqlRequests()).toEqual([]);
   });
 

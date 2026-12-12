@@ -80,7 +80,7 @@ func TestGeneratedAssetWorkerLaneKeepsInteractiveArtworkResponsive(t *testing.T)
 			asset: storage.GeneratedAsset{Type: string(storage.SeekAssetSprite)}, expectedLane: generatedAssetWorkerInteractive},
 		{name: "automatic thumbnail", job: storage.Job{IdempotencyKey: "generated-asset:digest"},
 			asset:        storage.GeneratedAsset{Type: "thumbnail", Parameters: []byte(`{"width":640,"height":640,"timestampMs":0,"recipeVersion":"provider-portrait-v1"}`)},
-			expectedLane: generatedAssetWorkerBackground},
+			expectedLane: generatedAssetWorkerArtwork},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
