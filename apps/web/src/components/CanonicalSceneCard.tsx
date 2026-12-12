@@ -336,7 +336,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             )}
             <div
               data-testid="scene-preview-holder"
-              className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
+              className={`pointer-events-none absolute inset-0 h-full w-full overflow-hidden${expanded ? ' bg-black' : ''}`}
               aria-hidden="true"
             >
               {preview}
@@ -465,7 +465,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             <h3
               dir="auto"
               title={scene.title}
-              className={`${expanded ? 'truncate' : 'line-clamp-2 min-h-10 break-words'} text-sm font-medium leading-5 text-pearl-100 group-hover:text-crimson-300 ${reason ? 'pe-7' : ''}`}
+              className={`${expanded ? 'truncate font-semibold' : 'line-clamp-2 min-h-10 break-words font-medium group-hover:text-crimson-300'} text-sm leading-5 text-pearl-100 ${reason ? 'pe-7' : ''}`}
             >
               {scene.title}
             </h3>
@@ -484,9 +484,13 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                   </React.Fragment>
                 ))}
           </div>
-          {expanded && (
-            <p dir="auto" className="truncate text-xs leading-5 text-pearl-300">
-              {scene.performers.map((p) => p.name).join(', ')}
+          {expanded && scene.performers.length > 0 && (
+            <p dir="auto" className="truncate text-xs leading-5 text-pearl-400">
+              {scene.performers
+                .slice(0, 3)
+                .map((p) => p.name)
+                .join(', ')}
+              {scene.performers.length > 3 && ` +${scene.performers.length - 3}`}
             </p>
           )}
         </div>
