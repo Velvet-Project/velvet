@@ -13515,6 +13515,10 @@ export type ListCanonicalScenesData = {
         durationMaxMs?: number;
         interactive?: boolean;
         /**
+         * portrait selects flat scenes with a locally available portrait card rendition, using measured video dimensions before pagination. Excludes films, VR, unknown classifications and square video. Cannot be combined with ids, video=vr or contentType other than scene.
+         */
+        orientation?: 'portrait';
+        /**
          * Limit the page to scenes that have a matching video presentation. vr keeps a scene when any of its videos is VR. flat keeps a scene when any of its videos is 2D. A scene with both appears in both lists.
          */
         video?: 'vr' | 'flat';

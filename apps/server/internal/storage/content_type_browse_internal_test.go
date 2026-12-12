@@ -225,4 +225,33 @@ FROM file_locations CROSS JOIN generate_series(1,4100) i WHERE id='0features'`)
 	if page := list(ListScenesPageParams{ContentType: "film", Limit: 20}); page.Total != 7 || len(page.Items) != 7 {
 		t.Fatal("truncated film candidates")
 	}
+
+	// Mixed source folder rules, availability, film overrides, VR and square
+	// renditions are evaluated before clipping a page.
+	exec(`UPDATE renditions SET width=1080,height=1920`)
+	exec(`UPDATE file_locations SET available=true WHERE source_id=?`, films)
+	exec(`UPDATE scenes SET content_type_override='scene' WHERE id IN ('s0000003','s0000004','s0000005')`)
+	exec(`UPDATE presentations SET stereo_layout='side_by_side' WHERE id='qs0000004'`)
+	exec(`UPDATE renditions SET width=1920 WHERE id='rs0000005'`)
+	portrait := ListScenesPageParams{Portrait: true, Limit: 1}
+	one := list(portrait)
+	if one.Total != 2 || !one.HasMore || len(one.Items) != 1 {
+		t.Fatalf("portrait total %d", one.Total)
+	}
+	portrait.AfterID = one.Items[0].ID
+	portrait.AfterValue = formatTime(one.Items[0].CreatedAt)
+	two := list(portrait)
+	if two.Total != 2 || two.HasMore || len(two.Items) != 1 || two.Items[0].ID == one.Items[0].ID {
+		t.Fatal("portrait keyset")
+	}
+	exec(`UPDATE file_locations SET available=false WHERE source_id=?`, films)
+	// The formerly conflicting copy at the other enabled location is now a scene.
+	if got := list(ListScenesPageParams{Portrait: true, Limit: 10}); got.Total != 1 || got.Items[0].ID != "s0000001" {
+		t.Fatal("unavailable portrait included")
+	}
+	exec(`UPDATE library_sources SET enabled=false WHERE id=?`, clips)
+	exec(`UPDATE scenes SET content_type_override=NULL`)
+	if got := list(ListScenesPageParams{ContentType: "scene", Limit: 10}); got.Total != 0 {
+		t.Fatal("disabled source remained in scene index")
+	}
 }

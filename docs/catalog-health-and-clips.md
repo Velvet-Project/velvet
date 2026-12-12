@@ -14,10 +14,16 @@ Use EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) in a read-only transaction with a sho
 
 An operational sample on December 12, 2026 took 869 ms for the earlier seven-day count, 364 ms for both windows with the index, and 179 ms with a warm cache and local memory setting, with one hash batch and no temp spill on the last run. These are individual samples, not latency guarantees. Repeat during active refresh and compare browse latency, lock waits and update rates before further tuning. Check metadata_provider_refresh_priority_idx for ordered reads and metadata_provider_refresh_provider_due_idx for due counts. Include partial non-null indexes and library-scoped composite keys when assessing foreign keys. Avoid dropping indexes based on a single usage snapshot.
 
+## Browse performance
+
+Scenes and Images keep derived membership and ordering keys in unlogged PostgreSQL tables. The first read after migration or crash recovery builds the relevant set across libraries. Later reads reconcile changed dependencies in the same repeatable-read snapshot as the page. A source reset or more than 4,096 changes or affected IDs triggers a rebuild. Concurrent readers can fall back to the base query during a refresh. Measure cold and warm requests separately.
+
+Monitor browse_page_changes by kind, transaction duration and dead tuples during large imports. Pending changes accumulate until that kind is browsed. The projection contains no titles, artwork or account state. Backups omit it. Keep the trigger dependencies in sync with the visibility and classification rules.
+
 ## Clips
 
 Use **Clips** for a future vertical video surface and **Saved moments** for user-created in/out ranges when both surfaces ship. Keep the existing personal clip API unchanged. No feed, navigation entry, new content type or autoplay is enabled by this preparation.
 
 The candidate helper accepts an already authorized, ranked page of canonical summaries. It retains one flat portrait scene per library and canonical ID. Square, unmeasured, conflicting, unclassified, VR and film items stay out. Runtime has no arbitrary cutoff. A portrait poster is unrelated to video orientation.
 
-Before launch, filter server-side before pagination using display dimensions after rotation, availability, policy and the selected rendition. Support mixed-orientation copies and test revoked access between pages. Compare plans on a realistic catalog before adding a feed index. Keep one active player, cancel offscreen requests, respect motion and data preferences, and reuse existing resume and history rules. Raw portrait rendition counts include alternate versions and unavailable files.
+Clients can request GET /api/v1/libraries/{libraryId}/scenes?orientation=portrait. The server filters before pagination using an indexed portrait candidate set and the selected rendition. Keep orientation constant across cursor requests. Existing clients can omit it. The filter uses stored width and height. Before launching a feed, verify rotated media against actual display dimensions and test revoked access between pages. Keep one active player, cancel offscreen requests, respect motion and data preferences, and reuse existing resume and history rules. Raw portrait rendition counts include alternate versions and unavailable files.

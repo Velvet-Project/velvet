@@ -1,0 +1,195 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"strings"
+)
+
+type browseReader interface {
+	queryer
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+// Store only membership and ordering keys. Every response still hydrates
+// metadata, permissions, covers and playback state from the normal tables.
+// Change records are append-only for writers: a refresh never locks a scan's
+// keys. A repeatable-read drain sees exactly the mutations it acknowledges.
+// Unlogged tables rebuild together after crash recovery and are not backups.
+func browsePageMigration() []string {
+	statements := []string{
+		`CREATE UNLOGGED TABLE IF NOT EXISTS browse_page_members (kind text NOT NULL, id varchar(36) NOT NULL, library_id varchar(36) NOT NULL, created_at varchar(35) NOT NULL, PRIMARY KEY(kind,id))`,
+		`CREATE INDEX IF NOT EXISTS browse_page_order_idx ON browse_page_members(kind,library_id,created_at,id)`,
+		`CREATE UNLOGGED TABLE IF NOT EXISTS browse_page_ready (kind text PRIMARY KEY)`,
+		`CREATE UNLOGGED TABLE IF NOT EXISTS browse_page_changes (kind text NOT NULL, dependency text NOT NULL, key_id varchar(36) NOT NULL)`,
+		`CREATE INDEX IF NOT EXISTS browse_page_change_idx ON browse_page_changes(kind)`,
+	}
+	// No triggers on provider event, job or asset writes. Skip timestamp-only
+	// file observations and metadata-only edits even on a full scan.
+	for _, spec := range []struct{ table, key, columns, kind, dep string }{
+		{"catalog_images", "id", "id,library_id,blob_id,created_at", "image", "id"},
+		{"gallery_items", "image_id", "image_id,gallery_id", "image", "id"},
+		{"catalog_galleries", "id", "library_id,provider_content_role", "image", "gallery"},
+		{"archive_image_locations", "member_blob_id", "member_blob_id,library_id,source_id", "image", "blob"},
+		{"file_locations", "blob_id", "blob_id,library_id,source_id", "image", "blob"},
+		{"file_locations", "blob_id", "blob_id,library_id,source_id,available,relative_path", "scene", "blob"},
+		{"scenes", "id", "id,library_id,created_at,content_type_override", "scene", "id"},
+		{"editions", "scene_id", "scene_id", "scene", "id"},
+		{"presentations", "edition_id", "edition_id", "scene", "edition"},
+		{"renditions", "presentation_id", "presentation_id,blob_id", "scene", "presentation"},
+		{"scene_identity_merges", "source_scene_id", "source_scene_id", "scene", "id"},
+		{"library_sources", "id", "system_managed", "image", "reset"},
+		{"library_sources", "id", "system_managed,enabled,content_type,organization_json", "scene", "reset"},
+	} {
+		name := "browse_page_" + spec.kind + "_" + spec.table
+		cols := strings.Split(spec.columns, ",")
+		diff := make([]string, 0, len(cols))
+		for _, c := range cols {
+			diff = append(diff, "OLD."+c+" IS DISTINCT FROM NEW."+c)
+		}
+		record := func(row string) string {
+			return fmt.Sprintf("INSERT INTO browse_page_changes VALUES ('%s','%s',%s.%s);", spec.kind, spec.dep, row, spec.key)
+		}
+		statements = append(statements, fmt.Sprintf(`CREATE OR REPLACE FUNCTION %[1]s() RETURNS trigger AS $$
+ BEGIN
+ IF TG_OP='TRUNCATE' THEN INSERT INTO browse_page_changes VALUES ('%[2]s','reset','');
+ ELSIF TG_OP='INSERT' THEN IF NEW.%[3]s IS NOT NULL THEN %[4]s END IF;
+ ELSIF TG_OP='DELETE' THEN IF OLD.%[3]s IS NOT NULL THEN %[5]s END IF;
+ ELSIF %[6]s THEN
+ IF NEW.%[3]s IS NOT NULL THEN %[4]s END IF;
+ IF OLD.%[3]s IS NOT NULL AND OLD.%[3]s IS DISTINCT FROM NEW.%[3]s THEN %[5]s END IF;
+ END IF;
+ RETURN NULL; END; $$ LANGUAGE plpgsql`, name, spec.kind, spec.key, record("NEW"), record("OLD"), strings.Join(diff, " OR ")),
+			fmt.Sprintf("CREATE OR REPLACE TRIGGER %s_update AFTER UPDATE ON %s FOR EACH ROW EXECUTE FUNCTION %s()", name, spec.table, name),
+			fmt.Sprintf("CREATE OR REPLACE TRIGGER %s_truncate AFTER TRUNCATE ON %s FOR EACH STATEMENT EXECUTE FUNCTION %s()", name, spec.table, name))
+		// New sources have no copies yet. Removing a source or gallery
+		// invalidates its copies via the dependent tables' delete triggers.
+		if spec.table != "library_sources" && spec.table != "catalog_galleries" {
+			statements = append(statements, fmt.Sprintf("CREATE OR REPLACE TRIGGER %s_write AFTER INSERT OR DELETE ON %s FOR EACH ROW EXECUTE FUNCTION %s()", name, spec.table, name))
+		}
+	}
+	return append(statements, "DELETE FROM browse_page_ready")
+}
+
+const changedImages = `SELECT key_id FROM changes WHERE dependency='id'
+ UNION SELECT ci.id FROM changes c JOIN catalog_images ci ON ci.blob_id=c.key_id WHERE c.dependency='blob'
+ UNION SELECT gi.image_id FROM changes c JOIN gallery_items gi ON gi.gallery_id=c.key_id WHERE c.dependency='gallery'`
+const changedScenes = `SELECT key_id FROM changes WHERE dependency='id'
+ UNION SELECT e.scene_id FROM changes c JOIN editions e ON e.id=c.key_id WHERE c.dependency='edition'
+ UNION SELECT e.scene_id FROM changes c JOIN presentations p ON p.id=c.key_id JOIN editions e ON e.id=p.edition_id WHERE c.dependency='presentation'
+ UNION SELECT e.scene_id FROM changes c JOIN renditions r ON r.blob_id=c.key_id JOIN presentations p ON p.id=r.presentation_id JOIN editions e ON e.id=p.edition_id WHERE c.dependency='blob'`
+
+// A nil transaction means another reader is doing the rebuild. The caller
+// can use the ordinary uncached query instead of waiting for it.
+func (db *Database) browseSnapshot(ctx context.Context, kind string) (*sql.Tx, error) {
+	tx, err := db.sql.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
+	if err != nil {
+		return nil, err
+	}
+	keep := false
+	defer func() {
+		if !keep {
+			_ = tx.Rollback()
+		}
+	}()
+	var ready, dirty bool
+	err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM browse_page_ready WHERE kind=$1),EXISTS(SELECT 1 FROM browse_page_changes WHERE kind=$1)`, kind).Scan(&ready, &dirty)
+	if err != nil {
+		return nil, err
+	}
+	if !ready || dirty {
+		var acquired bool
+		if err = tx.QueryRowContext(ctx, `SELECT pg_try_advisory_xact_lock(hashtextextended('browse_page_'||$1,0))`, kind).Scan(&acquired); err != nil || !acquired {
+			return nil, err
+		}
+		if err = db.refreshBrowseKeys(ctx, tx, kind, ready); err != nil {
+			// A previous refresh can commit between the first snapshot and
+			// lock acquisition. Read the base tables on a snapshot conflict.
+			if contentCategoryRetryable(err) || isUniqueConstraintError(err) {
+				return nil, nil
+			}
+			return nil, fmt.Errorf("refresh %s membership: %w", kind, err)
+		}
+	}
+	keep = true
+	return tx, nil
+}
+
+func (db *Database) refreshBrowseKeys(ctx context.Context, tx *sql.Tx, kind string, ready bool) error {
+	var ids []string
+	if ready {
+		var reset bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM browse_page_changes WHERE kind=$1 AND dependency='reset') OR EXISTS(SELECT 1 FROM browse_page_changes WHERE kind=$1 OFFSET 4096)`, kind).Scan(&reset); err != nil {
+			return err
+		}
+		if !reset {
+			changes := changedImages
+			if kind == "scene" {
+				changes = changedScenes
+			}
+			rows, err := tx.QueryContext(ctx, `WITH changes AS MATERIALIZED (SELECT dependency,key_id FROM browse_page_changes WHERE kind=$1) SELECT * FROM (`+changes+`) affected LIMIT 4097`, kind)
+			if err != nil {
+				return err
+			}
+			ids = make([]string, 0)
+			for rows.Next() {
+				var id string
+				if err = rows.Scan(&id); err != nil {
+					rows.Close()
+					return err
+				}
+				ids = append(ids, id)
+			}
+			if err = rows.Err(); err != nil {
+				return err
+			}
+			if len(ids) > 4096 {
+				ids = nil
+			}
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM browse_page_changes WHERE kind=$1`, kind); err != nil {
+		return err
+	}
+	if ids != nil && len(ids) == 0 {
+		return nil
+	}
+	if ids == nil {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM browse_page_members WHERE kind=$1`, kind); err != nil {
+			return err
+		}
+	} else if _, err := tx.ExecContext(ctx, `DELETE FROM browse_page_members WHERE kind=$1 AND id=ANY($2::varchar[])`, kind, ids); err != nil {
+		return err
+	}
+	const insert = `INSERT INTO browse_page_members(kind,id,library_id,created_at) `
+	var err error
+	if kind == "image" {
+		filter := "TRUE"
+		var args []any
+		if ids != nil {
+			filter = "ci.id=ANY($1::varchar[])"
+			args = append(args, ids)
+		}
+		_, err = tx.ExecContext(ctx, insert+`SELECT 'image',ci.id,ci.library_id,ci.created_at `+` FROM catalog_images ci WHERE `+filter+` AND `+imageVisibilitySQL, args...)
+	} else {
+		const selectScene = insert + `SELECT 'scene',scene.id,scene.library_id,scene.created_at FROM scenes scene `
+		const live = ` AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)`
+		if ids != nil {
+			_, err = tx.ExecContext(ctx, selectScene+`WHERE scene.id=ANY($1::varchar[]) AND `+sceneContentTypeSQL+`='scene'`+live, ids)
+		} else {
+			if _, err = tx.ExecContext(ctx, serialClassificationSQL); err != nil {
+				return err
+			}
+			copies := copyClassificationSQL("scene", "JOIN scenes owner ON owner.id=ce.scene_id", "owner.library_id")
+			_, err = tx.ExecContext(ctx, selectScene+copies+` WHERE COALESCE(scene.content_type_override,copies.kind)='scene'`+live)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	if !ready {
+		_, err = tx.ExecContext(ctx, `INSERT INTO browse_page_ready(kind) VALUES ($1)`, kind)
+	}
+	return err
+}

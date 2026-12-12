@@ -292,7 +292,9 @@ func (database *Database) createCatalogImageTx(ctx context.Context, tx *sql.Tx, 
 // Artwork stays addressable by ID for entity editing/delivery, but is not library
 // media. Genuine imported photo sets and any user-owned copy remain browsable.
 // Keep this predicate shared with discovery and statistics so counts agree.
-const visibleCatalogImages = ` FROM catalog_images ci WHERE ci.library_id=? AND (
+const visibleCatalogImages = ` FROM catalog_images ci WHERE ci.library_id=? AND ` + imageVisibilitySQL
+
+const imageVisibilitySQL = `(
 	(NOT EXISTS (SELECT 1 FROM file_locations fl JOIN library_sources ls ON ls.id=fl.source_id
 		WHERE fl.blob_id=ci.blob_id AND fl.library_id=ci.library_id AND ls.system_managed=TRUE)
 	AND NOT EXISTS (SELECT 1 FROM gallery_items gi JOIN catalog_galleries g ON g.id=gi.gallery_id
@@ -308,19 +310,30 @@ func (database *Database) ListCatalogImages(ctx context.Context, libraryID strin
 	if limit < 1 || limit > imageGalleryPageLimit {
 		return CatalogImagePage{}, ErrImageInvalid
 	}
+	var reader browseReader = database.sql
+	from := visibleCatalogImages
+	tx, err := database.browseSnapshot(ctx, "image")
+	if err != nil {
+		return CatalogImagePage{}, err
+	}
+	if tx != nil {
+		defer tx.Rollback()
+		reader = tx
+		from = ` FROM browse_page_members WHERE kind='image' AND library_id=?`
+	}
 	var total int64
-	if err := database.sql.QueryRowContext(ctx, database.bind(`SELECT COUNT(*)`+visibleCatalogImages), libraryID).Scan(&total); err != nil {
+	if err := reader.QueryRowContext(ctx, database.bind(`SELECT COUNT(*)`+from), libraryID).Scan(&total); err != nil {
 		return CatalogImagePage{}, fmt.Errorf("count catalog images: %w", err)
 	}
-	query := `SELECT id` + visibleCatalogImages
+	query := `SELECT id` + from
 	arguments := []any{libraryID}
 	if !after.IsZero() {
-		query += ` AND (created_at>? OR (created_at=? AND id>?))`
-		arguments = append(arguments, formatTime(after), formatTime(after), afterID)
+		query += ` AND (created_at,id)>(?,?)`
+		arguments = append(arguments, formatTime(after), afterID)
 	}
 	query += ` ORDER BY created_at,id LIMIT ?`
 	arguments = append(arguments, limit+1)
-	rows, err := database.sql.QueryContext(ctx, database.bind(query), arguments...)
+	rows, err := reader.QueryContext(ctx, database.bind(query), arguments...)
 	if err != nil {
 		return CatalogImagePage{}, fmt.Errorf("list image identities: %w", err)
 	}
@@ -342,6 +355,11 @@ func (database *Database) ListCatalogImages(ctx context.Context, libraryID strin
 	hasMore := len(ids) > limit
 	if hasMore {
 		ids = ids[:limit]
+	}
+	if tx != nil {
+		if err := tx.Commit(); err != nil {
+			return CatalogImagePage{}, err
+		}
 	}
 	items, err := database.loadCatalogImages(ctx, libraryID, ids)
 	if err != nil {
@@ -910,8 +928,8 @@ func (database *Database) ListCatalogGalleries(ctx context.Context, libraryID st
 		FROM catalog_galleries g WHERE g.library_id=?` + visibility + entityFilter
 	arguments := append([]any{}, countArguments...)
 	if !after.IsZero() {
-		query += ` AND (created_at>? OR (created_at=? AND id>?))`
-		arguments = append(arguments, formatTime(after), formatTime(after), afterID)
+		query += ` AND (g.created_at,g.id)>(?,?)`
+		arguments = append(arguments, formatTime(after), afterID)
 	}
 	query += ` ORDER BY g.created_at,g.id LIMIT ?`
 	arguments = append(arguments, limit+1)
@@ -940,7 +958,7 @@ func (database *Database) ListCatalogGalleries(ctx context.Context, libraryID st
 			return CatalogGalleryPage{}, err
 		}
 		items = append(items, gallery)
-		if gallery.CoverImageID != "" {
+		if len(items) <= limit && gallery.CoverImageID != "" {
 			coverIDs = append(coverIDs, gallery.CoverImageID)
 		}
 	}

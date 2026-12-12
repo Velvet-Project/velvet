@@ -286,6 +286,7 @@ type sceneAliasRequest struct {
 }
 
 type sceneCursor struct {
+	Portrait    bool   `json:"portrait,omitempty"`
 	ContentType string `json:"contentType,omitempty"`
 	Sources     string `json:"sources,omitempty"`
 	Sort        string `json:"sort"`
@@ -401,7 +402,7 @@ func (handler *Handler) listCanonicalScenes(response http.ResponseWriter, reques
 	params := storage.ListScenesPageParams{LibraryID: request.PathValue("libraryId"), Limit: limit}
 	if rawIDs := strings.TrimSpace(values.Get("ids")); rawIDs != "" {
 		ids, parseErr := parseSceneIDs(rawIDs)
-		if parseErr != nil {
+		if parseErr != nil || values.Has("orientation") {
 			writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The scene filters are not valid.")
 			return
 		}
@@ -455,7 +456,7 @@ func sceneCursorFor(params storage.ListScenesPageParams, scene storage.Scene, so
 		"updated_at": scene.UpdatedAt.Format(time.RFC3339Nano), "title": sortKey,
 		"duration": strconv.FormatInt(scene.DurationMS, 10), storage.SceneSortReleaseDate: sortKey}[sort]
 	encoded := encodeCursor(sceneCursor{Sort: sort, Direction: normalizedSceneDirection(params.Direction), Value: value,
-		ID: scene.ID, Category: params.Category, Before: before, ContentType: params.ContentType, Sources: strings.Join(params.SourceIDs, ",")})
+		ID: scene.ID, Category: params.Category, Before: before, Portrait: params.Portrait, ContentType: params.ContentType, Sources: strings.Join(params.SourceIDs, ",")})
 	return &encoded
 }
 
@@ -515,7 +516,8 @@ func (handler *Handler) parseSceneBrowseFilters(response http.ResponseWriter, re
 	params.ExcludeStudioIDs = lowerIDs(values["excludeStudioId"])
 	params.ExcludeTagIDs = lowerIDs(values["excludeTagId"])
 	params.Interactive, params.Video = values.Get("interactive") == "true", strings.TrimSpace(values.Get("video"))
-	if params.Video != "" && params.Video != "vr" && params.Video != "flat" {
+	params.Portrait = values.Has("orientation")
+	if params.Portrait && (len(values["orientation"]) != 1 || values.Get("orientation") != "portrait" || params.Video == "vr" || params.ContentType != "" && params.ContentType != "scene") || params.Video != "" && params.Video != "vr" && params.Video != "flat" {
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The scene filters are not valid.")
 		return false
 	}
@@ -571,7 +573,7 @@ func (handler *Handler) parseSceneBrowseFilters(response http.ResponseWriter, re
 		var cursor sceneCursor
 		if err := decodeCursor(encoded, &cursor); err != nil || cursor.ID == "" || cursor.Value == "" ||
 			cursor.Sort != normalizedSceneSort(params.Sort) || cursor.Direction != normalizedSceneDirection(params.Direction) ||
-			cursor.Category != params.Category || cursor.ContentType != params.ContentType || cursor.Sources != strings.Join(params.SourceIDs, ",") {
+			cursor.Portrait != params.Portrait || cursor.Category != params.Category || cursor.ContentType != params.ContentType || cursor.Sources != strings.Join(params.SourceIDs, ",") {
 			writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The pagination parameters are not valid.")
 			return false
 		}

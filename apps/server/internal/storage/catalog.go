@@ -474,6 +474,7 @@ type UpdateSceneParams struct {
 // ListScenesPageParams selects one browse page. SceneIDs, when set, selects
 // those scenes and ignores every other browse filter and cursor.
 type ListScenesPageParams struct {
+	Portrait     bool
 	ContentType  string
 	SourceIDs    []string
 	Review       string
@@ -928,6 +929,13 @@ func (database *Database) ListScenesPage(ctx context.Context, params ListScenesP
 }
 
 func (database *Database) listScenesPage(ctx context.Context, params ListScenesPageParams) (ScenePage, error) {
+	if params.Portrait {
+		if len(params.SceneIDs) > 0 || params.Video == "vr" || params.ContentType != "" && params.ContentType != "scene" {
+			return ScenePage{}, ErrInvalidCanonicalGraph
+		}
+		// The portrait subquery already checks the exact classification of its small candidate set.
+		params.ContentType = ""
+	}
 	if len(params.SceneIDs) > 0 {
 		params = ListScenesPageParams{LibraryID: params.LibraryID, Limit: params.Limit, SceneIDs: params.SceneIDs}
 	}
@@ -1045,6 +1053,9 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 				WHERE rel.scene_id=scene.id AND ent.kind=? AND ent.id=?)`, filter.kind, id)
 		}
 	}
+	if params.Portrait {
+		appendCondition(portraitSceneFilter, params.LibraryID)
+	}
 	if params.ContentType != "" && !ValidVideoContentType(params.ContentType) {
 		return ScenePage{}, fmt.Errorf("%w: invalid content type", ErrInvalidCanonicalGraph)
 	}
@@ -1135,8 +1146,32 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			AND b.target_id=ent.id AND b.target_kind=ent.kind AND b.role IN ('portrait','logo') AND a.status='ready')))`)
 	}
 	var total int64
+	var browseTx *sql.Tx
+	var reader browseReader = database.sql
+	simpleScenePage := false
+	if params.ContentType == "scene" {
+		var err error
+		browseTx, err = database.browseSnapshot(ctx, "scene")
+		if err != nil {
+			return ScenePage{}, err
+		}
+		if browseTx != nil {
+			defer browseTx.Rollback()
+			reader = browseTx
+			params.ContentType = ""
+			simpleScenePage = conditions == "" && yearCondition == "" && params.Sort == "created_at"
+			if simpleScenePage {
+				countQuery = `SELECT COUNT(*) FROM browse_page_members WHERE kind='scene' AND library_id=?`
+			} else {
+				appendCondition(" AND EXISTS (SELECT 1 FROM browse_page_members bm WHERE bm.kind='scene' AND bm.id=scene.id AND bm.library_id=scene.library_id)")
+			}
+			if yearCondition != "" {
+				appendCondition(" AND "+yearCondition, yearArgs...)
+			}
+		}
+	}
 	if params.ContentType == "" {
-		if err := database.sql.QueryRowContext(ctx, database.bind(countQuery), countArguments...).Scan(&total); err != nil {
+		if err := reader.QueryRowContext(ctx, database.bind(countQuery), countArguments...).Scan(&total); err != nil {
 			return ScenePage{}, fmt.Errorf("count scene page: %w", err)
 		}
 	}
@@ -1194,6 +1229,9 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	}
 	filtered := keySource + `
 		AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)` + conditions
+	if simpleScenePage {
+		filtered = `browse_page_members scene WHERE scene.kind='scene' AND scene.library_id=?`
+	}
 	var query string
 	arguments := make([]any, 0, len(keyArguments)+len(countArguments)+len(cursorArguments)+3)
 	arguments = append(arguments, keyArguments...)
@@ -1206,7 +1244,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	arguments = append(arguments, params.Limit+1)
 	var pageOrder []string
 	var pageSortKeys map[string]string
-	if params.Sort == SceneSortReleaseDate || params.ContentType != "" {
+	if params.Sort == SceneSortReleaseDate || params.ContentType != "" || browseTx != nil {
 		// Read the ordered IDs with their database sort keys first. Release dates
 		// resolve from claims, and a type filter computes the total in this read.
 		var keyQuery string
@@ -1219,10 +1257,13 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
  AND (scene.content_type_override='film' OR scene.id=ANY(?::varchar[])) OFFSET 0) scene WHERE `+sceneContentTypeSQL+`=?`, sortExpression, cursorCondition, direction, yearCondition)}
 			}
 		} else {
-			keyQuery = `SELECT scene.id,scene.release_date FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
+			keyQuery = `SELECT scene.id,` + sortExpression + `::text FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
 		}
 		var keyErr error
-		pageOrder, pageSortKeys, keyErr = database.readScenePageKeys(ctx, keyQuery, arguments, params.ContentType != "", &total, sparse)
+		pageOrder, pageSortKeys, keyErr = database.readScenePageKeys(ctx, keyQuery, arguments, params.ContentType != "", &total, sparse, reader)
+		if keyErr == nil && browseTx != nil {
+			keyErr = browseTx.Commit()
+		}
 		if keyErr != nil {
 			return ScenePage{}, keyErr
 		}
@@ -1338,8 +1379,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 
 // readScenePageKeys returns database-folded keys in page order before the
 // bounded summary read. Only classified pages carry their own total.
-func (database *Database) readScenePageKeys(ctx context.Context, query string, args []any, classified bool, total *int64, sparse *filmPagePlan) ([]string, map[string]string, error) {
-	var reader queryer = database.sql
+func (database *Database) readScenePageKeys(ctx context.Context, query string, args []any, classified bool, total *int64, sparse *filmPagePlan, reader queryer) ([]string, map[string]string, error) {
 	if classified {
 		// A parallel hash of all renditions can exhaust the 64 MiB shared
 		// memory available in a default container. Keep this one reduction
@@ -1462,19 +1502,25 @@ func sceneMatchPageSQL(matches, sortExpression, cursorCondition, direction, year
 	ORDER BY page.sort_value ` + direction + `,page.id ` + direction
 }
 
-var sceneCopyTypesJoin = `LEFT JOIN (
+var sceneCopyTypesJoin = copyClassificationSQL("candidate", "", "?")
+
+// A library page supplies its library as a parameter. An index rebuild
+// resolves each edition against the library of the owning scene.
+func copyClassificationSQL(alias, scope, library string) string {
+	return `LEFT JOIN (
 			SELECT ce.scene_id, CASE bit_or(CASE COALESCE(` + folderTypeSQL("src", "loc") + `,src.content_type)
 				WHEN 'scene' THEN 1 WHEN 'film' THEN 2 ELSE 0 END)
 				WHEN 1 THEN 'scene' WHEN 2 THEN 'film' WHEN 3 THEN 'conflict' END AS kind
-			FROM editions ce JOIN presentations cp ON cp.edition_id=ce.id
+			FROM editions ce ` + scope + ` JOIN presentations cp ON cp.edition_id=ce.id
 			JOIN renditions cr ON cr.presentation_id=cp.id
 			JOIN file_locations loc ON loc.blob_id=cr.blob_id
 			JOIN library_sources src ON src.id=loc.source_id
-			WHERE loc.library_id=? AND loc.available AND src.enabled AND NOT src.system_managed
+			WHERE loc.library_id=` + library + ` AND loc.available AND src.enabled AND NOT src.system_managed
 				AND (src.content_type IN ('scene','film') OR src.organization_json <> '{}')
 			GROUP BY ce.scene_id
-		) copies ON copies.scene_id=candidate.id
+		) copies ON copies.scene_id=` + alias + `.id
 		`
+}
 
 // SceneSortReleaseDate sorts a scene page by resolved release date: the
 // scene's release date override, else its best-ranked usable provider

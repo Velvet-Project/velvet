@@ -77,6 +77,7 @@ export interface CanonicalSceneListOptions {
   durationMaxMs?: number;
   interactive?: boolean;
   video?: 'vr' | 'flat';
+  orientation?: 'portrait';
   contentType?: CanonicalSceneListItem['contentType'];
   sourceId?: string[];
   /** Content category; Core drops the scenes it hides. Omit for all. */

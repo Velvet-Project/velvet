@@ -499,7 +499,7 @@ func TestLocationContentTypes(t *testing.T) {
 	}
 	check("film", "&video=flat&sort=duration&sourceId="+files[0].SourceID)
 	performJSONRequest(t, routes, http.MethodPatch, source, map[string]any{"contentType": "movie"}, http.StatusBadRequest)
-	for _, q := range []string{"contentType=mixed", "sourceId=bad", "contentType=film&contentType=scene"} {
+	for _, q := range []string{"contentType=mixed", "sourceId=bad", "contentType=film&contentType=scene", "orientation=portrait&contentType=film", "orientation=portrait&video=vr", "orientation=landscape", "orientation=portrait&orientation=portrait", "orientation=portrait&ids=" + scene.ID} {
 		performJSONRequest(t, routes, http.MethodGet, base+"/scenes?"+q, nil, http.StatusBadRequest)
 	}
 	second := performJSONRequest(t, routes, http.MethodPost, base+"/sources", map[string]any{"name": "Scenes", "kind": "filesystem", "locator": t.TempDir(), "enabled": true, "contentType": "scene"}, http.StatusCreated)

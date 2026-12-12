@@ -529,7 +529,18 @@ func (database *Database) GetCatalogStatistics(ctx context.Context, libraryID st
 		return CatalogStatistics{}, err
 	}
 	var stats CatalogStatistics
-	err := database.sql.QueryRowContext(ctx, database.bind(`SELECT
+	var reader browseReader = database.sql
+	images := visibleCatalogImages
+	tx, err := database.browseSnapshot(ctx, "image")
+	if err != nil {
+		return stats, err
+	}
+	if tx != nil {
+		defer tx.Rollback()
+		reader = tx
+		images = ` FROM browse_page_members WHERE kind='image' AND library_id=?`
+	}
+	err = reader.QueryRowContext(ctx, database.bind(`SELECT
 		(SELECT COUNT(*) FROM scenes s WHERE library_id=? AND NOT EXISTS
 			(SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=s.id)),
 		(SELECT COUNT(*) FROM editions e JOIN scenes s ON s.id=e.scene_id WHERE s.library_id=?),
@@ -542,7 +553,7 @@ func (database *Database) GetCatalogStatistics(ctx context.Context, libraryID st
 		((SELECT COUNT(*) FROM file_locations WHERE library_id=? AND available=?)+
 			(SELECT COUNT(*) FROM archive_image_locations WHERE library_id=? AND available=?)),
 		(SELECT COALESCE(SUM(size_bytes),0) FROM file_locations WHERE library_id=? AND available=?),
-		(SELECT COUNT(*)`+visibleCatalogImages+`),
+		(SELECT COUNT(*)`+images+`),
 		(SELECT COUNT(*) FROM catalog_galleries WHERE library_id=? AND `+BrowsableGallerySQL+`),
 		(SELECT COUNT(*) FROM catalog_entities WHERE library_id=? AND kind='performer'),
 		(SELECT COUNT(*) FROM catalog_entities WHERE library_id=? AND kind='studio'),
@@ -557,6 +568,11 @@ func (database *Database) GetCatalogStatistics(ctx context.Context, libraryID st
 		&stats.Performers, &stats.Studios, &stats.Tags, &stats.Groups, &stats.Markers)
 	if err != nil {
 		return CatalogStatistics{}, fmt.Errorf("get catalog statistics: %w", err)
+	}
+	if tx != nil {
+		if err := tx.Commit(); err != nil {
+			return CatalogStatistics{}, err
+		}
 	}
 	return stats, nil
 }

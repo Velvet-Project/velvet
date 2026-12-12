@@ -59,7 +59,7 @@ func installationSnapshotTableNames() []string {
 			if name == "installation_backups" || name == "installation_restore_runs" ||
 				name == "home_rail_resume" || name == "home_rail_favorites" ||
 				// Derived: the next featured recalculation rebuilds them.
-				strings.HasPrefix(name, "featured_category_") ||
+				strings.HasPrefix(name, "featured_category_") || strings.HasPrefix(name, "browse_page_") ||
 				// Short-lived diagnostics a sender may delete: a restore must never bring one back.
 				InstallationSnapshotExcludesTable(name) || seen[name] {
 				continue

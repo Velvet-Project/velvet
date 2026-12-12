@@ -194,12 +194,7 @@ var sceneSummaryFrom = `(
 const sceneSummaryJoins = ` GROUP BY s.id,s.library_id,s.title,s.created_at,s.updated_at
 	) scene
 		LEFT JOIN LATERAL (
-			SELECT r.width,r.height,r.id,p.projection,` + sceneRenditionResolutionRankSQL + ` AS resolution_rank
-			FROM editions e JOIN presentations p ON p.edition_id=e.id
-			JOIN renditions r ON r.presentation_id=p.id
-			WHERE e.scene_id=scene.id AND r.width>0 AND r.height>0
-			ORDER BY resolution_rank DESC, r.width::double precision*r.height DESC, r.id COLLATE "C"
-			LIMIT 1
+			` + cardDimensionsSQL + `
 		) dimensions ON TRUE
 		LEFT JOIN catalog_artwork_bindings binding ON binding.library_id=scene.library_id
 			AND binding.target_kind='scene' AND binding.target_id=scene.id AND binding.role='cover'
@@ -279,3 +274,28 @@ func scanSceneSummary(scan func(dest ...any) error, prefix ...any) (Scene, error
 	scene.setCardRendition(renditionID, resolutionRank, projection)
 	return scene, nil
 }
+
+// Use the identical tie-breaker for the portrait filter and displayed version.
+const cardDimensionsSQL = `SELECT r.width,r.height,r.id,r.blob_id,p.projection,` + sceneRenditionResolutionRankSQL + ` AS resolution_rank
+			FROM editions e JOIN presentations p ON p.edition_id=e.id
+			JOIN renditions r ON r.presentation_id=p.id
+			WHERE e.scene_id=scene.id AND r.width>0 AND r.height>0
+			ORDER BY resolution_rank DESC, r.width::double precision*r.height DESC, r.id COLLATE "C"
+			LIMIT 1`
+
+// Start at the partial portrait index. Resolve availability, effective type,
+// mixed versions and VR before keyset pagination, without a catalog-wide walk.
+var portraitSceneFilter = ` AND scene.id IN (
+ SELECT scene.id FROM (
+ SELECT DISTINCT e.scene_id FROM renditions r
+ JOIN presentations p ON p.id=r.presentation_id JOIN editions e ON e.id=p.edition_id
+ WHERE r.width>0 AND r.height>r.width OFFSET 0
+ ) candidates
+ JOIN (SELECT s.id,s.library_id,s.content_type_override,0 AS is_vr FROM scenes s WHERE s.library_id=?) scene ON scene.id=candidates.scene_id
+ CROSS JOIN LATERAL (` + cardDimensionsSQL + `) chosen
+ WHERE chosen.height>chosen.width AND ` + sceneContentTypeSQL + `='scene'
+ AND NOT EXISTS (SELECT 1 FROM editions ve JOIN presentations video_presentation ON video_presentation.edition_id=ve.id
+ WHERE ve.scene_id=scene.id AND ` + presentationIsVRSQL + `)
+ AND EXISTS (SELECT 1 FROM file_locations fl JOIN library_sources ls ON ls.id=fl.source_id
+ WHERE fl.library_id=scene.library_id AND fl.blob_id=chosen.blob_id AND fl.available AND ls.enabled AND NOT ls.system_managed)
+ )`

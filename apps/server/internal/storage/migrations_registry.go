@@ -205,7 +205,9 @@ const (
 	migrationNonSpriteQueue                 int64 = 20261212100000
 	migrationRetryAssetQueue                int64 = 20261212110000
 	migrationCompletedLookupWindow          int64 = 20261212120000
-	currentSchemaVersion                          = migrationCompletedLookupWindow
+	migrationBrowseIndexes                  int64 = 20261212130000
+	migrationBrowsePages                    int64 = 20261212140000
+	currentSchemaVersion                          = migrationBrowsePages
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4302,6 +4304,12 @@ var migrations = []migration{
 	{version: migrationCompletedLookupWindow, name: "Cover provider throughput windows without loading event details",
 		concurrentIndex: &concurrentMigrationIndex{name: "metadata_completed_window_idx", table: "metadata_provider_events",
 			definition: `USING btree (provider_id, occurred_at) INCLUDE (entity_id) WHERE ((action)::text = 'run_completed'::text)`}},
+	{version: migrationBrowseIndexes, name: "Index browsable albums, artwork targets and portrait candidates", indexes: []concurrentMigrationIndex{
+		{name: "catalog_album_page_idx", table: "catalog_galleries", definition: `USING btree (library_id, created_at, id) WHERE ((provider_content_role)::text <> 'artwork'::text)`},
+		{name: "catalog_artwork_target_role_idx", table: "catalog_artwork_bindings", definition: `USING btree (target_kind, role, target_id)`},
+		{name: "renditions_portrait_idx", table: "renditions", definition: `USING btree (presentation_id) WHERE ((width > 0) AND (height > width))`},
+	}},
+	{version: migrationBrowsePages, name: "Track image and scene browse membership changes", statements: browsePageMigration()},
 }
 
 // contentCategoryRuleMigrations names the migration that computes the stored values again for
