@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/testsupport/storagetest"
@@ -138,39 +139,54 @@ func TestRecordJourneyTimingsRejectsInvalidPayloads(t *testing.T) {
 	}
 }
 
+// Keep the burst independent of database latency. The upload tests above
+// exercise persistence against PostgreSQL.
+type burstJourneyStore struct {
+	httpapi.PerformanceJourneyStore
+	writes int
+}
+
+func (store *burstJourneyStore) RecordJourneyTimingSamples(context.Context, []storage.JourneyTimingSample, time.Time) error {
+	store.writes++
+	return nil
+}
+
 func TestRecordJourneyTimingsRateLimitsPerPrincipal(t *testing.T) {
-	handler, _ := newPerformanceHandler(t, true)
-	routes := handler.Routes()
-	for index := range 60 {
-		if response := performanceRequest(t, routes, http.MethodPost, "/api/v1/performance/journey-timings", "user", validJourneyBody); response.Code != http.StatusAccepted {
-			t.Fatalf("request %d: %d %s", index+1, response.Code, response.Body.String())
-		}
-	}
-	limited := performanceRequest(t, routes, http.MethodPost, "/api/v1/performance/journey-timings", "user", validJourneyBody)
-	if limited.Code != http.StatusTooManyRequests || !strings.Contains(limited.Body.String(), "performance_rate_limited") ||
-		limited.Header().Get("Retry-After") == "" {
-		t.Fatalf("61st request: %d %v %s", limited.Code, limited.Header(), limited.Body.String())
-	}
-	if other := performanceRequest(t, routes, http.MethodPost, "/api/v1/performance/journey-timings", "user2", validJourneyBody); other.Code != http.StatusAccepted {
-		t.Fatalf("separate principal was limited: %d", other.Code)
-	}
+	checkJourneyBurst(t, "user", "user2")
 }
 
 func TestRecordJourneyTimingsRateLimitsSeparateIssuers(t *testing.T) {
-	handler, _ := newPerformanceHandler(t, true)
-	routes := handler.Routes()
-	for index := range 60 {
-		if response := performanceRequest(t, routes, http.MethodPost, "/api/v1/performance/journey-timings", "issuer-a", validJourneyBody); response.Code != http.StatusAccepted {
-			t.Fatalf("request %d: %d %s", index+1, response.Code, response.Body.String())
+	checkJourneyBurst(t, "issuer-a", "issuer-b")
+}
+
+func checkJourneyBurst(t *testing.T, first, other string) {
+	t.Helper()
+	synctest.Test(t, func(t *testing.T) {
+		store := &burstJourneyStore{}
+		routes := httpapi.NewTestHandler(t, httpapi.Dependencies{
+			Identity: performancePrincipals, PerformanceJourneys: store,
+		}).Routes()
+		post := func(token string) *httptest.ResponseRecorder {
+			return performanceRequest(t, routes, http.MethodPost, "/api/v1/performance/journey-timings", token, validJourneyBody)
 		}
-	}
-	limited := performanceRequest(t, routes, http.MethodPost, "/api/v1/performance/journey-timings", "issuer-a", validJourneyBody)
-	if limited.Code != http.StatusTooManyRequests {
-		t.Fatalf("issuer A was not limited: %d %s", limited.Code, limited.Body.String())
-	}
-	if other := performanceRequest(t, routes, http.MethodPost, "/api/v1/performance/journey-timings", "issuer-b", validJourneyBody); other.Code != http.StatusAccepted {
-		t.Fatalf("same subject on another issuer was limited: %d %s", other.Code, other.Body.String())
-	}
+		for index := range 60 {
+			if response := post(first); response.Code != http.StatusAccepted {
+				t.Fatalf("request %d: %d %s", index+1, response.Code, response.Body.String())
+			}
+		}
+		limited := post(first)
+		if limited.Code != http.StatusTooManyRequests || !strings.Contains(limited.Body.String(), "performance_rate_limited") ||
+			limited.Header().Get("Retry-After") == "" || store.writes != 60 {
+			t.Fatalf("61st request: %d %v %s, writes=%d", limited.Code, limited.Header(), limited.Body.String(), store.writes)
+		}
+		if response := post(other); response.Code != http.StatusAccepted {
+			t.Fatalf("separate principal was limited: %d", response.Code)
+		}
+		time.Sleep(time.Second)
+		if post(first).Code != http.StatusAccepted || post(first).Code != http.StatusTooManyRequests || store.writes != 62 {
+			t.Fatalf("expected exactly one replenished token, writes=%d", store.writes)
+		}
+	})
 }
 
 func TestJourneyTimingsDisabledReturnsNotFound(t *testing.T) {
