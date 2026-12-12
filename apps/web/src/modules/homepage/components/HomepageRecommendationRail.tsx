@@ -137,6 +137,7 @@ const HomepageRecommendationRail: React.FC<{
               {performerRailScenes.map((scene) => (
                 <SceneCard
                   compactPoster
+                  landscape={scene.contentType === 'film'}
                   key={`performer-rail-${scene.id}`}
                   scene={scene}
                   feedReason={performerRailReason}

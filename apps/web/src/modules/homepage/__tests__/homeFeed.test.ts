@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   homepageFeaturedPerformer,
+  homepagePerformerRail,
   homePerformerPicks,
   homepageFeedItems,
   homepageStrongestPerformer,
@@ -141,4 +142,16 @@ it('feeds films through the same discovery, deduplication and feedback rules as 
     discoverySeed: 'mixed',
   });
   expect(feed.map((item) => item.id).sort()).toEqual(['film', 'scene']);
+});
+
+it('mixes matching films and scenes in the featured performer row without repeating them in discovery', () => {
+  const performers = [{ id: 'p', name: 'Ava' }];
+  const film = card('film', { type: 'discovery' }, { contentType: 'film', performers });
+  const scene = card('scene', { type: 'discovery' }, { contentType: 'scene', performers });
+  const other = card('other', { type: 'discovery' }, { contentType: 'film' });
+  const pool = [film, other, scene, film];
+  const row = homepagePerformerRail(performers[0], pool, 'medium');
+  expect(row).toEqual([film, scene]);
+  const reserved = new Set(row.map((item) => item.id));
+  expect(homepageVisibleFeed(pool, reserved, 'medium').map((item) => item.id)).toEqual(['other']);
 });

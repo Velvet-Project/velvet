@@ -264,7 +264,7 @@ export function homepageRecommendations(
   );
 }
 
-/** Pool scenes featuring the performer, in pool order, at most one rail of them. */
+/** Pool titles featuring the performer, in pool order, at most one rail of them. */
 export function homepagePerformerRail<T extends Scene>(
   featuredPerformer: Pick<HomepageRailPerformer, 'id'> | null,
   pool: readonly T[],
@@ -274,12 +274,7 @@ export function homepagePerformerRail<T extends Scene>(
   const deduped = new Map<string, T>();
   for (const scene of pool) {
     const hasPerformer = scene.performers?.some((p) => p.id === featuredPerformer.id);
-    if (
-      (scene.contentType && scene.contentType !== 'scene') ||
-      !hasPerformer ||
-      deduped.has(scene.id)
-    )
-      continue;
+    if (!hasPerformer || deduped.has(scene.id)) continue;
     deduped.set(scene.id, scene);
   }
   return Array.from(deduped.values()).slice(0, homepagePerformerRailSize(thumbnailSize));
