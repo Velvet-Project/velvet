@@ -244,7 +244,7 @@ msgstr "{0} capítulos"
 #: src/app/pages/CanonicalEntityDetail.tsx:657
 #: src/app/pages/CanonicalEntityDetail.tsx:669
 #: src/app/pages/CanonicalSceneDetail.tsx:1248
-#: src/components/CanonicalSceneCard.tsx:286
+#: src/components/CanonicalSceneCard.tsx:292
 msgid "{0} cover"
 msgstr "{0} portada"
 
@@ -373,7 +373,7 @@ msgstr "{0} seleccionado"
 
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalSceneDetail.tsx:1249
-#: src/components/CanonicalSceneCard.tsx:286
+#: src/components/CanonicalSceneCard.tsx:292
 msgid "{0} still"
 msgstr "Fotograma de {0}"
 
@@ -809,7 +809,7 @@ msgstr ""
 msgid "{value} s"
 msgstr "{value} s"
 
-#: src/components/CanonicalSceneCard.tsx:359
+#: src/components/CanonicalSceneCard.tsx:365
 msgid "{watchedPercent}% watched"
 msgstr "{watchedPercent} % visto"
 
@@ -917,7 +917,7 @@ msgstr "Generación de vistas previas 3D al pasar el ratón"
 msgid "40–60 minutes"
 msgstr "40 a 60 minutos"
 
-#: src/components/CanonicalSceneCard.tsx:156
+#: src/components/CanonicalSceneCard.tsx:158
 msgid "4K"
 msgstr "4K"
 
@@ -3658,7 +3658,7 @@ msgstr "Navegador de escritorio y móvil"
 msgid "Details"
 msgstr "Detalles"
 
-#: src/components/CanonicalSceneCard.tsx:344
+#: src/components/CanonicalSceneCard.tsx:350
 msgid "Details pending"
 msgstr "Detalles pendientes"
 
@@ -4564,7 +4564,7 @@ msgstr "Sistema de archivos"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:983
 #: src/app/pages/CanonicalSceneDetail.tsx:1309
-#: src/components/CanonicalSceneCard.tsx:427
+#: src/components/CanonicalSceneCard.tsx:457
 #: src/components/SceneEditDialog.tsx:386
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -7620,7 +7620,7 @@ msgstr "No hay mensajes"
 msgid "No messages yet"
 msgstr "Aún no hay mensajes"
 
-#: src/components/CanonicalSceneCard.tsx:335
+#: src/components/CanonicalSceneCard.tsx:341
 msgid "No metadata provider information"
 msgstr "No hay información del proveedor de metadatos"
 
@@ -8078,7 +8078,7 @@ msgstr ""
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #: src/app/pages/Galleries.tsx:351
-#: src/components/CanonicalSceneCard.tsx:276
+#: src/components/CanonicalSceneCard.tsx:282
 #: src/components/CatalogImageGrid.tsx:170
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:75
@@ -9656,7 +9656,7 @@ msgid "Remove folder rule {n}"
 msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:780
-#: src/components/CanonicalSceneCard.tsx:368
+#: src/components/CanonicalSceneCard.tsx:374
 msgid "Remove from collection"
 msgstr "Quitar de la colección"
 
@@ -10288,7 +10288,7 @@ msgid "Save this range as a clip"
 msgstr "Guardar este tramo como clip"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:780
-#: src/components/CanonicalSceneCard.tsx:368
+#: src/components/CanonicalSceneCard.tsx:374
 msgid "Save to collection"
 msgstr "Guardar en la colección"
 
@@ -13100,7 +13100,7 @@ msgstr "Clústeres desconocidos"
 msgid "Unknown error"
 msgstr "Error desconocido"
 
-#: src/components/CanonicalSceneCard.tsx:477
+#: src/components/CanonicalSceneCard.tsx:507
 msgid "Unknown performers"
 msgstr "Artistas desconocidos"
 
@@ -13118,7 +13118,7 @@ msgstr "Etiqueta desconocida"
 
 #: src/app/pages/CanonicalEntities.tsx:613
 #: src/app/pages/CanonicalScenes.tsx:751
-#: src/components/CanonicalSceneCard.tsx:334
+#: src/components/CanonicalSceneCard.tsx:340
 msgid "Unmatched"
 msgstr "Sin coincidencia"
 
@@ -13433,7 +13433,7 @@ msgstr "Velvet no pudo comprobar los datos de usuario con el servidor."
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Velvet no ejecuta los complementos Stash instalados. Cada comportamiento observado tiene una extensión nativa, autorizada o un reemplazo explícitamente retirado."
 
-#: src/components/CanonicalSceneCard.tsx:345
+#: src/components/CanonicalSceneCard.tsx:351
 msgid "Velvet is still matching this scene's details"
 msgstr "Velvet aún está buscando coincidencias para los detalles de esta escena"
 
@@ -13582,7 +13582,7 @@ msgstr "Ver todo"
 msgid "View all activity"
 msgstr "Ver toda la actividad"
 
-#: src/modules/homepage/components/FilmRails.tsx:61
+#: src/modules/homepage/components/FilmRails.tsx:60
 msgid "View all films"
 msgstr ""
 
@@ -13644,15 +13644,15 @@ msgid "Viewing: {0}"
 msgstr "Viendo: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:325
-#: src/components/CanonicalSceneCard.tsx:328
+#: src/components/CanonicalSceneCard.tsx:331
+#: src/components/CanonicalSceneCard.tsx:334
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:325
+#: src/components/CanonicalSceneCard.tsx:331
 msgid "VR {viewAngle}°"
 msgstr "VR de {viewAngle}°"
 

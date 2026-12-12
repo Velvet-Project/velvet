@@ -335,3 +335,17 @@ it('opens the film route from both poster and title', () => {
   );
   expect(view.container.querySelectorAll('a[href="/film/$id"]')).toHaveLength(2);
 });
+
+it('keeps Home posters to a title and release year', () => {
+  const view = render(
+    wrap(
+      <CanonicalSceneCard
+        scene={{ ...scene, contentType: 'film', releaseDate: '2015-04-01' }}
+        imagesAllowed
+        compactPoster
+        showProgress={false}
+      />
+    )
+  );
+  expect(view.container.querySelector('article')?.textContent).toBe(scene.title + '2015');
+});
