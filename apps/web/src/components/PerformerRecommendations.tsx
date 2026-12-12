@@ -97,6 +97,7 @@ const PerformerRecommendations: React.FC<PerformerRecommendationsProps> = ({
             <li key={scene.id} className="min-w-0">
               <CanonicalSceneCard
                 scene={scene}
+                compactPoster={scene.contentType === 'film'}
                 feedReason={scene.recommendationReason}
                 recommendationFeedback={feedback.items.find(
                   (row) =>
