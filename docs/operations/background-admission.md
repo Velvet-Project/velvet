@@ -47,6 +47,8 @@ performance improvement is claimed by the synthetic regression tests.
 
 ## Metadata lookups are not GPU/CPU work
 
+See [metadata throughput and rate limits](metadata-throughput.md) for provider budgets and hold diagnostics.
+
 Background metadata provider lookups are network calls with almost no CPU, so the administrator's
 **Pause GPU/CPU background work** and the processing intensity budget (1, 4 or 8 shared permits)
 never hold them. A stalled GPU job holding a shared permit cannot block a lookup either. Lookups are

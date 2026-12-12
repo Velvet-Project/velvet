@@ -106,7 +106,7 @@ func TestJobPolicyPlansEachJobTypeWithoutRunningIt(t *testing.T) {
 			lane: laneGeneratedAsset, lease: generatedAssetLeaseDuration,
 			admission: admitWhenResourcesAllow, work: processing.Generation, runner: "runGeneratedAsset"},
 		{name: "background provider cover", job: storage.Job{Type: storage.JobTypeGeneratedAsset, RequestJSON: asset("provider-cover", false)},
-			lane: laneProviderArtwork, lease: generatedAssetLeaseDuration, admission: admitWhenResourcesAllow, work: processing.Generation, runner: "runGeneratedAsset"},
+			lane: laneProviderArtwork, lease: generatedAssetLeaseDuration, admission: admitWhenResourcesAllow, work: processing.Gate, runner: "runGeneratedAsset"},
 		{name: "interactive provider cover", job: storage.Job{Type: storage.JobTypeGeneratedAsset, RequestJSON: asset("provider-cover", true)},
 			lane: laneInteractiveProviderArtwork, lease: generatedAssetLeaseDuration, runner: "runGeneratedAsset"},
 		{name: "recipe thumbnail", job: storage.Job{Type: storage.JobTypeGeneratedAsset,

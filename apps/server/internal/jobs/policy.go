@@ -52,6 +52,10 @@ func (lane workerLane) interactive() bool {
 // while it runs.
 func (lane workerLane) permitWork() processing.Work {
 	switch lane {
+	case laneProviderArtwork:
+		// Remote stills have one bounded worker. Respect pause and resource
+		// admission without waiting behind long video generation permits.
+		return processing.Gate
 	case laneFingerprint:
 		return processing.Fingerprinting
 	case lanePHashBackfill:
