@@ -5,7 +5,7 @@ A step-by-step first install with Docker Compose, plus upgrades, GPUs and backup
 
 Start with a new Velvet installation. You can scan your media folders or
 [import your collection from Stash](../apps/server/docs/stash-import.md); neither needs a
-previous Velvet installation or backup. The current beta releases are preparation for 1.0.0.
+previous Velvet installation or backup. See the [0.4.0 upgrade checklist](release-0.4.0.md). The final planned beta is 0.5.0, followed by 1.0.0.
 
 ## Requirements
 

@@ -22,10 +22,14 @@ At startup and once a minute the server checks for missing indexes and pending w
 
 A new database, a restore without derived data, a source reset or more than 4,096 changes or affected IDs can still require a full pass. A request arriving during that pass may wait. Measure those cases separately from ordinary recovery. Monitor browse_page_changes by kind, transaction duration, WAL volume and dead tuples during large imports. Installation backups omit the derived tables. Keep trigger dependencies in sync with visibility and classification rules.
 
+## Metadata review
+
+Scheduled counts cover enabled providers with outbound access. A due target may still be held, paced or awaiting evidence. Check provider history before increasing throughput. An explicit TMDB person link on a StashDB profile can nominate a differently named person for review when the StashDB record is reconciled. A missing link or ambiguous identity can still require manual review.
+
 ## Clips
 
-Use **Clips** for a future vertical video surface and **Saved moments** for user-created in/out ranges when both surfaces ship. Keep the existing personal clip API unchanged. No feed, navigation entry, new content type or autoplay is enabled by this preparation.
+On the web, open **Scenes → Clips → Play clips**. Swipe vertically or use Previous and Next. The up and down arrows work from the viewer navigation. Close or press Escape to leave. **Saved moments** holds personal in/out ranges and uses the existing personal clip API.
 
-The candidate helper accepts an already authorized, ranked page of canonical summaries. It retains one flat portrait scene per library and canonical ID. Square, unmeasured, conflicting, unclassified, VR and film items stay out. Runtime has no arbitrary cutoff. A portrait poster is unrelated to video orientation.
+The viewer keeps one active player, uses ordinary playback history and resume rules, and checks availability again when opening each item. It can warm the next item's metadata. Reduced motion or data saver disables this prefetch, autoplay and automatic advancement. A browser may also require a tap to play.
 
-Clients can request GET /api/v1/libraries/{libraryId}/scenes?orientation=portrait. The server filters before pagination using an indexed portrait candidate set and the selected rendition. Keep orientation constant across cursor requests. Existing clients can omit it. The filter uses stored width and height. Before launching a feed, verify rotated media against actual display dimensions and test revoked access between pages. Keep one active player, cancel offscreen requests, respect motion and data preferences, and reuse existing resume and history rules. Raw portrait rendition counts include alternate versions and unavailable files.
+Clients can request `GET /api/v1/libraries/{libraryId}/scenes?orientation=portrait`. Keep orientation constant across cursor requests. The server filters before pagination. The viewer accepts flat portrait scenes with measured dimensions and excludes films, VR, square and unclassified items. Duration has no cutoff. Raw rendition counts include alternate versions and unavailable files. Newly inspected videos use display dimensions for quarter-turn rotation. Older measurements may need reinspection.
