@@ -115,6 +115,37 @@ describe('Galleries page', () => {
     expect(listCatalogGalleries).toHaveBeenCalled();
   });
 
+  it('keeps the full selected photo visible and falls through broken or duplicate covers in album order', async () => {
+    const other = {
+      ...image,
+      id: 'other',
+      artwork: { ...image.artwork, url: '/api/alternate' },
+      assets: { ...image.assets, thumbnail: { ...image.assets.thumbnail, url: '/api/alternate' } },
+    };
+    vi.mocked(getCatalogGallery).mockResolvedValue({
+      ...gallery,
+      artwork: { id: 'gallery-artwork-1', status: 'ready', url: '/api/gallery-cover' },
+      items: [
+        { image: other, position: 0, chapterIndex: 0 },
+        { ...gallery.items[0], position: 1 },
+      ],
+    });
+    renderGalleries(false, '/galleries?gallery=gallery-1');
+    const cover = () => screen.getByRole('img', { name: gallery.name });
+    expect(await screen.findByRole('img', { name: gallery.name })).toHaveAttribute(
+      'src',
+      '/api/gallery-cover'
+    );
+    expect(cover()).toHaveClass('object-contain');
+    fireEvent.error(cover());
+    expect(cover()).toHaveAttribute('src', '/api/thumb-1');
+    fireEvent.error(cover());
+    expect(cover()).toHaveAttribute('src', '/api/alternate');
+    fireEvent.error(cover());
+    expect(screen.queryByRole('img', { name: gallery.name })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Chapter One' })).toBeVisible();
+  });
+
   it('opens an ordered Velvet gallery with chapters and canonical image delivery', async () => {
     vi.mocked(getCatalogGallery).mockResolvedValue({
       ...gallery,

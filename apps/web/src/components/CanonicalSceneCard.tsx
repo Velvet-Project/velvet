@@ -260,7 +260,13 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       className="group overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850 transition-colors hover:border-noir-600"
     >
       <div className="relative">
-        <div className="relative aspect-video overflow-hidden bg-noir-900">
+        <div
+          className={
+            scene.contentType === 'film'
+              ? 'relative aspect-[2/3] overflow-hidden bg-noir-900'
+              : 'relative aspect-video overflow-hidden bg-noir-900'
+          }
+        >
           <Link
             to="/scene/$id"
             params={{ id: scene.id }}
@@ -283,7 +289,11 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                 fetchPriority={imagePriority}
                 decoding="async"
                 onError={onCoverError}
-                className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] motion-reduced:transition-none"
+                className={
+                  scene.contentType === 'film'
+                    ? 'h-full w-full object-contain'
+                    : 'h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] motion-reduced:transition-none'
+                }
               />
             ) : (
               <div className="flex h-full items-center justify-center" aria-hidden="true">

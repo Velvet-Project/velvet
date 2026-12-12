@@ -24,7 +24,9 @@ type ProviderGalleryFile struct {
 type ProviderGalleryImport struct {
 	// ManualPull permits a one-off performer import with automatic pulling off.
 	// It does not override a saved rejection or supply identity approval.
-	ManualPull                                         bool
+	ManualPull bool
+	// FilmID names the originating local film for TMDB cast and company artwork.
+	FilmID                                             string
 	ProviderID, PerformerEntityID, PerformerExternalID string
 	EntityKind, EntityID, EntityExternalID             string
 	GalleryExternalID, SceneExternalID, Title          string
@@ -86,10 +88,15 @@ func (database *Database) ImportProviderGallery(ctx context.Context, params Prov
 	if !provider.Enabled || !provider.OutboundEnabled || (!provider.AutoGalleryPull && !(params.ManualPull && entityKind == CatalogEntityPerformer)) ||
 		!provider.ImportsProviderGalleries() ||
 		target.LibraryID != provider.LibraryID || target.Kind != entityKind ||
-		((entityKind == CatalogEntityStudio || entityKind == CatalogEntityKind("scene")) && provider.claimAdapter() != MetadataProviderAdapterStashBox) {
+		(entityKind != CatalogEntityPerformer && provider.claimAdapter() != MetadataProviderAdapterStashBox &&
+			provider.claimAdapter() != MetadataProviderAdapterTMDB) {
 		return CatalogGallery{}, ErrMetadataProviderInvalid
 	}
-	if err := database.authorizeProviderGalleryTx(ctx, tx, provider, target, externalID, params.ManualPull); err != nil {
+	if provider.claimAdapter() == MetadataProviderAdapterTMDB {
+		if err := database.authorizeTMDBArtworkTx(ctx, tx, provider, target, externalID, params); err != nil {
+			return CatalogGallery{}, err
+		}
+	} else if err := database.authorizeProviderGalleryTx(ctx, tx, provider, target, externalID, params.ManualPull); err != nil {
 		return CatalogGallery{}, err
 	}
 	sourceID, err := database.ensureProviderImageSourceTx(ctx, tx, provider, params.SourceRoot)
@@ -215,9 +222,13 @@ func (database *Database) ImportProviderGallery(ctx context.Context, params Prov
 	if err := database.enqueueCatalogImageChangedTx(ctx, tx, provider.LibraryID, "provider_import", imageIDs); err != nil {
 		return CatalogGallery{}, err
 	}
-	if err := upsertMetadataRefreshTargetTx(ctx, tx, database, provider.ID, provider.LibraryID,
-		params.PerformerEntityID, now.Add(time.Duration(provider.RefreshIntervalHours)*time.Hour)); err != nil {
-		return CatalogGallery{}, err
+	// TMDB portraits and logos refresh only through the film, never by a
+	// direct provider request for the credited entity.
+	if provider.claimAdapter() != MetadataProviderAdapterTMDB || entityKind == "scene" {
+		if err := upsertMetadataRefreshTargetTx(ctx, tx, database, provider.ID, provider.LibraryID,
+			params.PerformerEntityID, now.Add(time.Duration(provider.RefreshIntervalHours)*time.Hour)); err != nil {
+			return CatalogGallery{}, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return CatalogGallery{}, fmt.Errorf("commit provider gallery import: %w", err)

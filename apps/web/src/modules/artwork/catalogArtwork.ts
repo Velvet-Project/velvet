@@ -2,11 +2,7 @@ import type { CatalogGallery, CatalogImage } from '../../platform/velvet/imageGa
 import type { ImageAsset } from '../../platform/velvet/generated';
 
 export type CatalogArtworkState =
-  | 'regenerating'
-  | 'original-unavailable'
-  | 'failed'
-  | 'stale'
-  | 'unavailable';
+  'regenerating' | 'original-unavailable' | 'failed' | 'stale' | 'unavailable';
 
 export interface CatalogArtworkPreview {
   url: string;
@@ -15,9 +11,7 @@ export interface CatalogArtworkPreview {
 }
 
 export type CatalogArtworkViewer =
-  | { kind: 'image'; url: string; cachedThumbnail: boolean }
-  | { kind: 'clip'; url: string }
-  | null;
+  { kind: 'image'; url: string; cachedThumbnail: boolean } | { kind: 'clip'; url: string } | null;
 
 export interface CatalogImageArtwork extends CatalogArtworkPreview {
   viewer: CatalogArtworkViewer;
@@ -69,25 +63,30 @@ export function catalogImageArtwork(
   };
 }
 
-/** Gallery artwork is authoritative; otherwise the selected cover (or first item)
- * follows the same image eligibility and fallback rules as album photos. */
-export function catalogGalleryArtwork(
+/** Prefer curated gallery art, then its chosen cover and other eligible photos in album order.
+ * Only consider assets already supplied by Core. A failed URL must not loop through duplicates. */
+export function galleryCoverUrl(
   gallery: CatalogGallery,
-  imagesAllowed: boolean
-): CatalogArtworkPreview {
-  const cover =
-    gallery.items.find((item) => item.image.id === gallery.coverImageId)?.image ??
-    gallery.items[0]?.image;
-  const fallback = cover
-    ? catalogImageArtwork(cover, imagesAllowed)
-    : {
-        url: '',
-        state: artworkState(gallery.artwork.status, false),
-        originalMissing: false,
-      };
-  return {
-    url: imagesAllowed ? readyUrl(gallery.artwork) || fallback.url : '',
-    state: fallback.state,
-    originalMissing: fallback.originalMissing,
+  imagesAllowed: boolean,
+  failed: ReadonlySet<string>
+): string {
+  if (!imagesAllowed) return '';
+  const artwork = readyUrl(gallery.artwork);
+  if (artwork && !failed.has(artwork)) return artwork;
+
+  const preview = (image: CatalogImage) => {
+    const url = catalogImageArtwork(image, true).url;
+    if (url && !failed.has(url)) return url;
+    const thumbnail = readyUrl(image.assets.thumbnail);
+    return failed.has(thumbnail) ? '' : thumbnail;
   };
+  const cover = gallery.items.find(({ image }) => image.id === gallery.coverImageId);
+  const selected = cover && preview(cover.image);
+  if (selected) return selected;
+  for (const item of gallery.items) {
+    if (item === cover) continue;
+    const url = preview(item.image);
+    if (url) return url;
+  }
+  return '';
 }

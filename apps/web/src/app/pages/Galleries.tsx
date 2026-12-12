@@ -5,9 +5,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeftIcon, ChevronDownIcon, PhotoIcon } from '@heroicons/react/24/outline';
 
 import CatalogImageGrid from '../../components/CatalogImageGrid';
-import PolicyImage from '../../components/PolicyImage';
+import GalleryCover from '../../components/GalleryCover';
 import HomeRedirect from '../../components/HomeRedirect';
-import { catalogGalleryArtwork } from '../../modules/artwork/catalogArtwork';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
 import { useSessionAuth } from '../context/SessionAuthProvider';
 import { hasAdminAccess } from '../../platform/admin/access';
@@ -324,7 +323,6 @@ const Galleries: React.FC = () => {
           className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
         >
           {galleries.map((gallery) => {
-            const coverImage = catalogGalleryArtwork(gallery, clientPolicy.imagesAllowed).url;
             return (
               <li key={gallery.id} className="relative">
                 {isAdmin && isSelecting && (
@@ -354,17 +352,7 @@ const Galleries: React.FC = () => {
                   }
                 >
                   <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-lg border border-noir-700 bg-noir-850 transition-colors group-hover:border-noir-500">
-                    {coverImage ? (
-                      <PolicyImage
-                        src={coverImage}
-                        allowed={clientPolicy.imagesAllowed}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full object-cover object-top"
-                      />
-                    ) : (
-                      <PhotoIcon className="h-9 w-9 text-pearl-600" />
-                    )}
+                    <GalleryCover gallery={gallery} imagesAllowed={clientPolicy.imagesAllowed} />
                   </div>
                   <div className="pt-3">
                     <h2
@@ -413,6 +401,14 @@ const Galleries: React.FC = () => {
       </div>
       {selectedGalleryId && (
         <section className="mt-2" aria-labelledby="gallery-detail-title">
+          {galleryQuery.data && (
+            <GalleryCover
+              key={galleryQuery.data.id}
+              gallery={galleryQuery.data}
+              imagesAllowed={clientPolicy.imagesAllowed}
+              hero
+            />
+          )}
           <div className="min-w-0">
             <div className="min-w-0">
               {galleryQuery.data && (

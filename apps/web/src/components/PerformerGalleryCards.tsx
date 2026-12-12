@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { t } from '@lingui/core/macro';
-import { PhotoIcon } from '@heroicons/react/24/outline';
 import type { CatalogGallery } from '../platform/velvet/imageGallerySdk';
-import PolicyImage from './PolicyImage';
-import { catalogGalleryArtwork } from '../modules/artwork/catalogArtwork';
+import GalleryCover from './GalleryCover';
 
 interface Props {
   galleries: CatalogGallery[];
@@ -60,24 +58,6 @@ export default function PerformerGalleryCards({
   );
   const cardClass =
     'group min-w-0 overflow-hidden rounded-lg border border-noir-700 bg-noir-900 text-start transition-colors hover:border-noir-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400';
-  const cover = (gallery: CatalogGallery) => {
-    const preview = catalogGalleryArtwork(gallery, imagesAllowed).url;
-    return (
-      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-noir-850">
-        {preview ? (
-          <PolicyImage
-            src={preview}
-            allowed={imagesAllowed}
-            alt=""
-            loading="lazy"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <PhotoIcon className="h-8 w-8 text-pearl-600" aria-hidden="true" />
-        )}
-      </div>
-    );
-  };
   const card = (gallery: CatalogGallery) => (
     <Link
       key={gallery.id}
@@ -95,7 +75,9 @@ export default function PerformerGalleryCards({
       aria-label={t`Open ${gallery.name}`}
       className={cardClass}
     >
-      {cover(gallery)}
+      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-noir-850">
+        <GalleryCover gallery={gallery} imagesAllowed={imagesAllowed} />
+      </div>
       <div className="p-3">
         <h3 className="truncate text-sm font-medium text-pearl-100">{gallery.name}</h3>
         <p className="mt-1 text-xs text-pearl-500">{t`${gallery.itemCount} images`}</p>
