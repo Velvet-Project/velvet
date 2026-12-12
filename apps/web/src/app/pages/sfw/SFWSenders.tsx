@@ -72,10 +72,7 @@ const SFWSenders: React.FC = () => {
   const { data, isLoading: loading } = useQuery({
     queryKey: queryKeys.studios({ sort: 'name', direction: 'ASC', per_page: 100, page: 1, video }),
     queryFn: ({ signal }) =>
-      listEntityViews('studio', null, signal, 100, undefined, 'name', {
-        video,
-        firstPageOnly: true,
-      }).then((page) => ({
+      listEntityViews('studio', null, signal, 100, undefined, 'name', { video }).then((page) => ({
         findStudios: { count: page.entities.length, studios: page.entities as Studio[] },
       })),
   });

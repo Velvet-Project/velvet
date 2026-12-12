@@ -10,9 +10,9 @@ import {
   type PerformerProposalShown,
   type PerformerProposalStatus,
 } from '../../../../platform/admin/performerProposalsApi';
-import { readAccountQuery, useAccountKey } from '../../../../platform/query/accountQueries';
+import { useAccountKey } from '../../../../platform/query/accountQueries';
 import { titleRoute } from '../../../../platform/router/titleRoute';
-import { listSceneSummaries } from '../../../../platform/velvet/canonicalScenesSdk';
+import { sceneSummaryOptions } from '../../../../modules/user-data/useHistorySceneSummaries';
 import { queryKeys } from '../../../../platform/query/keys';
 import { VelvetSdkError } from '../../../../platform/velvet/sdkTransport';
 import {
@@ -153,12 +153,7 @@ function useEvidenceTitles(proposal: PerformerProposal, libraryId: string): Evid
   const scenes = proposal.scenes ?? [];
   const ids = scenes.map((scene) => scene.id).sort();
   const summaries = useQuery({
-    queryKey: queryKeys.historySceneSummaries(account, ids),
-    queryFn: ({ signal }) =>
-      readAccountQuery(account, async () => (await listSceneSummaries(ids, signal)).items),
-    enabled: ids.length > 0,
-    retry: false,
-    refetchOnWindowFocus: false,
+    ...sceneSummaryOptions(account, ids),
     gcTime: 0,
   });
   return scenes.map((scene) => {

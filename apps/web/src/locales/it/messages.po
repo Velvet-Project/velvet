@@ -182,7 +182,7 @@ msgid "{0, plural, one {Also: # retired {providerName} ID, merged on {providerNa
 msgstr "{0, plural, one {Inoltre: # ID {providerName} ritirato, unito su {providerName}} many {Inoltre: # ID {providerName} ritirati, uniti su {providerName}} other {Inoltre: # ID {providerName} ritirati, uniti su {providerName}}}"
 
 #. placeholder {0}: column.retiredIds
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:258
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:253
 msgid "{0, plural, one {Also: # retired ID, merged upstream} other {Also: # retired IDs, merged upstream}}"
 msgstr "{0, plural, one {Inoltre: # ID ritirato, unito presso il provider} many {Inoltre: # ID ritirati, uniti presso il provider} other {Inoltre: # ID ritirati, uniti presso il provider}}"
 
@@ -443,7 +443,7 @@ msgstr "{0}{1} MiB"
 msgid "{age, plural, one {age #} other {age #}}"
 msgstr "{age, plural, one {# anno} many {# anni} other {# anni}}"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:687
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:682
 msgid "{agreeingScenes} agreeing · {contradictingScenes} contradicting · {unconfirmedScenes} unconfirmed"
 msgstr "{agreeingScenes} concordanti · {contradictingScenes} in contrasto · {unconfirmedScenes} da confermare"
 
@@ -652,19 +652,19 @@ msgstr "{provider} +{remaining}"
 msgid "{provider} and {otherProvider}"
 msgstr "{provider} e {otherProvider}"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:385
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:380
 msgid "{provider} credits {person}"
 msgstr "{provider} accredita {person}"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:384
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:379
 msgid "{provider} credits {person}, held by {record}"
 msgstr "{provider} accredita {person}, nella scheda {record}"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:213
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:208
 msgid "{provider} ID proposed to move"
 msgstr "ID {provider} proposto per lo spostamento"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:212
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:207
 msgid "{provider} person"
 msgstr "Persona {provider}"
 
@@ -766,7 +766,7 @@ msgstr "{seconds, plural, one {# secondo} many {# di secondi} other {# secondi}}
 msgid "{selectedCount, plural, one {# file selected} other {# files selected}}"
 msgstr "{selectedCount, plural, one {# file selezionato} many {# di file selezionati} other {# file selezionati}}"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:432
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:427
 msgid "{source} → {destination}"
 msgstr "{source} → {destination}"
 
@@ -1559,7 +1559,7 @@ msgstr "Già in esecuzione."
 msgid "Also Known As:"
 msgstr "Noto anche come:"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:659
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:654
 msgid "Also on this record:"
 msgstr "Anche in questa scheda:"
 
@@ -3085,7 +3085,7 @@ msgstr "La connessione funziona"
 msgid "Connections"
 msgstr "Collegamenti"
 
-#: src/app/pages/sfw/SFWContacts.tsx:100
+#: src/app/pages/sfw/SFWContacts.tsx:98
 #: src/components/sfw/SFWLayout.tsx:85
 #: src/components/sfw/SFWSidebar.tsx:73
 msgid "Contacts"
@@ -3467,7 +3467,7 @@ msgstr "Handle delle credenziali"
 msgid "Credentials accepted"
 msgstr "Credenziali accettate"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:371
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:366
 msgid "Credits two StashDB people"
 msgstr "Accredita due persone StashDB"
 
@@ -3547,7 +3547,7 @@ msgstr "Requisiti del database"
 msgid "Date added"
 msgstr "Data di aggiunta"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:813
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:808
 msgid "Decide on the scene"
 msgstr "Decidi nella scena"
 
@@ -3831,7 +3831,7 @@ msgstr "Disambiguazione diversa"
 msgid "Different gender"
 msgstr "Genere diverso"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:294
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:289
 msgid "differs"
 msgstr "diverso"
 
@@ -4390,7 +4390,7 @@ msgstr "Tutti i lettori multimediali sono stati disconnessi."
 msgid "Every play was direct."
 msgstr "Ogni riproduzione è stata diretta."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:733
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:728
 msgid "Every provider ID here stays where it is, so there is nothing to decide. Seen keeps this card out of the queue until its evidence changes; it moves and merges nothing. Hide for now hides it until the queue loads again."
 msgstr "Ogni ID del fornitore qui resta dov’è, quindi non c’è nulla da decidere. «Vista» tiene questa scheda fuori dalla coda finché le sue prove non cambiano; non sposta né unisce nulla. «Nascondi per ora» la nasconde finché la coda non viene ricaricata."
 
@@ -4685,7 +4685,7 @@ msgstr "File tenuti fuori dalla GPU: {fileCount}, {awaitingCount} in attesa di r
 msgid "Filesystem"
 msgstr "File system"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:367
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:362
 #: src/app/pages/CanonicalSceneDetail.tsx:1107
 #: src/app/pages/CanonicalSceneDetail.tsx:1443
 #: src/components/CanonicalSceneCard.tsx:559
@@ -5384,7 +5384,7 @@ msgstr "Nascondi chiave API"
 msgid "Hide API Key or API Read Access Token"
 msgstr "Nascondi la chiave API o il token di accesso in lettura API"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:575
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:570
 msgid "Hide for now"
 msgstr "Nascondi per ora"
 
@@ -5811,7 +5811,7 @@ msgstr "Inventario controllato"
 msgid "IP"
 msgstr "IP"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:487
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:482
 msgid "It could not be marked seen."
 msgstr "Impossibile segnare la scheda come vista."
 
@@ -5827,15 +5827,15 @@ msgstr "elementi"
 msgid "items saved"
 msgstr "elementi salvati"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:696
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:691
 msgid "Its own profile agrees strongly with its current record, and the proposed record shows no strong agreement and no conflict, so it stays where it is."
 msgstr "Il profilo di questo ID concorda chiaramente con la sua scheda attuale e la scheda proposta non mostra né una concordanza chiara né un conflitto, quindi resta dov’è."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:709
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:704
 msgid "Its own profile conflicts with its current record, so it is never moved automatically."
 msgstr "Il profilo di questo ID contraddice la sua scheda attuale, quindi non viene mai spostato automaticamente."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:708
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:703
 msgid "Its own profile conflicts with the proposed record, so it is never moved automatically."
 msgstr "Il profilo di questo ID contraddice la scheda proposta, quindi non viene mai spostato automaticamente."
 
@@ -5950,7 +5950,7 @@ msgstr "Continua a modificare"
 msgid "Keep on CPU"
 msgstr "Tieni sulla CPU"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:559
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:554
 msgid "Keep provider ID in place"
 msgstr "Mantieni l’ID del fornitore nella scheda attuale"
 
@@ -6105,7 +6105,7 @@ msgid "Latency offset (ms)"
 msgstr "Compensazione latenza (ms)"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:155
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:577
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:572
 #: src/app/pages/admin/PerformerReviewQueue.tsx:481
 msgid "Later"
 msgstr "Più tardi"
@@ -6354,7 +6354,7 @@ msgstr "Caricamento raccolta..."
 msgid "Loading component health…"
 msgstr "Caricamento dello stato dei componenti…"
 
-#: src/app/pages/sfw/SFWContacts.tsx:112
+#: src/app/pages/sfw/SFWContacts.tsx:110
 msgid "Loading contacts..."
 msgstr "Caricamento contatti..."
 
@@ -6547,7 +6547,7 @@ msgstr "Caricamento delle scene…"
 msgid "Loading selected image…"
 msgstr "Caricamento dell'immagine selezionata…"
 
-#: src/app/pages/sfw/SFWSenders.tsx:107
+#: src/app/pages/sfw/SFWSenders.tsx:104
 msgid "Loading senders..."
 msgstr "Caricamento mittenti..."
 
@@ -7036,7 +7036,7 @@ msgstr "Versione multimediale"
 msgid "Median lookup time: {ms} ms ({samples} timed)"
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:547
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:542
 msgid "Merge"
 msgstr "Unisci"
 
@@ -7311,7 +7311,7 @@ msgstr "Sposta su {0}"
 msgid "Move between scenes, performers, studios, tags, and saved items."
 msgstr "Spostati tra scene, artisti, studi, tag ed elementi salvati."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:538
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:533
 msgid "Move ID"
 msgstr "Sposta ID"
 
@@ -7319,11 +7319,11 @@ msgstr "Sposta ID"
 msgid "Move or rename"
 msgstr "Sposta o rinomina"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:512
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:507
 msgid "Move the listed provider IDs and update their scene credits?"
 msgstr "Spostare gli ID dei fornitori elencati e aggiornare i relativi crediti nelle scene?"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:511
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:506
 msgid "Move the listed provider IDs that do not stay with their current record, and update their scene credits?"
 msgstr "Spostare gli ID dei fornitori elencati che non restano con la loro scheda attuale e aggiornare i relativi crediti nelle scene?"
 
@@ -7640,7 +7640,7 @@ msgstr "Nessun elemento della raccolta ancora"
 msgid "No complete timing samples."
 msgstr ""
 
-#: src/app/pages/sfw/SFWContacts.tsx:116
+#: src/app/pages/sfw/SFWContacts.tsx:114
 msgid "No contacts yet"
 msgstr "Nessun contatto ancora"
 
@@ -7882,7 +7882,7 @@ msgstr "Nessuna proposta da verificare."
 msgid "No provider artwork has been imported yet."
 msgstr "Non è stata ancora importata alcuna immagine dai provider."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:391
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:386
 msgid "No provider credits a compared ID here."
 msgstr "Qui nessun fornitore accredita un ID confrontato."
 
@@ -7960,7 +7960,7 @@ msgstr "Nessuna scena ancora"
 msgid "No selected artwork to retry."
 msgstr "Nessuna immagine selezionata da riprovare."
 
-#: src/app/pages/sfw/SFWSenders.tsx:111
+#: src/app/pages/sfw/SFWSenders.tsx:108
 msgid "No senders yet"
 msgstr "Nessun mittente ancora"
 
@@ -8134,15 +8134,15 @@ msgstr "Non cercato"
 msgid "Not signed. Official plugins install only from signed releases."
 msgstr "Non firmato. I plugin ufficiali si installano solo da release firmate."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:562
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:557
 msgid "Not the same person"
 msgstr "Non è la stessa persona"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:561
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:556
 msgid "Not the same person: split"
 msgstr "Non è la stessa persona: separa"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:322
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:317
 msgid "Nothing in common with {name}"
 msgstr "Niente in comune con {name}"
 
@@ -8158,7 +8158,7 @@ msgstr "Non parte nulla finché qualcuno non guarda o apre la scena."
 msgid "Nothing to review."
 msgstr "Niente da esaminare."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:504
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:499
 msgid "Nothing was changed: a provider ID whose own profile matches its current record stays where it is."
 msgstr "Non è stato modificato nulla: un ID del fornitore il cui profilo corrisponde alla sua scheda attuale resta dov’è."
 
@@ -8237,7 +8237,7 @@ msgstr "Solo su richiesta"
 msgid "On hold"
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:249
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:244
 msgid "On record {recordName}"
 msgstr "Nella scheda {recordName}"
 
@@ -8296,7 +8296,7 @@ msgstr ""
 msgid "Open {0}"
 msgstr "Apri {0}"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:765
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:760
 msgid "Open {name} on StashDB"
 msgstr "Apri {name} su StashDB"
 
@@ -8312,7 +8312,7 @@ msgstr "Apri {short} su {provider}"
 msgid "Open a title to choose Scene or Film in its editor."
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:742
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:737
 msgid "Open both on StashDB:"
 msgstr "Apri entrambi su StashDB:"
 
@@ -8333,7 +8333,7 @@ msgstr "Apri l'app compatibile con Jellyfin (Infuse, Vidhub)"
 msgid "Open My Collection"
 msgstr "Apri La mia collezione"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:743
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:738
 msgid "Open on StashDB:"
 msgstr "Apri su StashDB:"
 
@@ -9984,7 +9984,7 @@ msgstr "Versione"
 msgid "Rendition ID"
 msgstr "ID rendition"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:532
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:527
 msgid "Reopen"
 msgstr "Riapri"
 
@@ -10354,7 +10354,7 @@ msgstr "Verifica richiesta. Scegli un candidato del provider prima di importare 
 msgid "Review studio from {0}"
 msgstr "Esamina lo studio da {0}"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:445
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:440
 msgid "Review the credits on each scene and re-home or split them."
 msgstr "Controlla i crediti di ogni scena e riassegnali o dividili."
 
@@ -10451,7 +10451,7 @@ msgstr "In esecuzione ora"
 msgid "Runs in {mode}"
 msgstr "Funziona in {mode}"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:321
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:316
 msgid "Same as {name}: {fields}"
 msgstr "Come {name}: {fields}"
 
@@ -11047,7 +11047,7 @@ msgstr "Immagini della barra di ricerca"
 msgid "Seek-bar map generation"
 msgstr "Generazione della mappa della barra di scorrimento"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:571
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:566
 msgid "Seen"
 msgstr "Vista"
 
@@ -11178,7 +11178,7 @@ msgstr "Inviare"
 msgid "Send what went wrong to your server's administrator. You see everything before it's sent, and it goes nowhere else."
 msgstr "Invia ciò che non ha funzionato all'amministratore del tuo server. Vedi tutto prima dell'invio, e non va da nessun'altra parte."
 
-#: src/app/pages/sfw/SFWSenders.tsx:95
+#: src/app/pages/sfw/SFWSenders.tsx:92
 #: src/components/sfw/SFWSidebar.tsx:74
 msgid "Senders"
 msgstr "Mittenti"
@@ -11861,15 +11861,15 @@ msgstr "ID StashDB trovato nel percorso"
 msgid "StashDB joined them"
 msgstr "StashDB li ha uniti"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:698
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:693
 msgid "StashDB likely lists this person twice. The fix is a merge edit on StashDB."
 msgstr "Probabilmente StashDB elenca questa persona due volte. La soluzione è una modifica di unione su StashDB."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:630
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:625
 msgid "StashDB links directly to the TMDB person. Compare the credits and birth dates before accepting the match."
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:629
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:624
 msgid "StashDB links to the TMDB person, but other evidence conflicts. Check the linked profiles and move only the incorrect ID, or keep the records separate."
 msgstr ""
 
@@ -11881,11 +11881,11 @@ msgstr ""
 msgid "StashDB lists different performers"
 msgstr "StashDB indica artisti diversi"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:780
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:775
 msgid "StashDB lists these as different performers, so they are not merged here. If they are one person, merge them on StashDB; Velvet follows StashDB."
 msgstr "StashDB li indica come artisti diversi, quindi qui non vengono uniti. Se sono una sola persona, uniscili su StashDB; Velvet segue StashDB."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:491
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:486
 #: src/components/CatalogEntityMerge.tsx:189
 #: src/components/CatalogEntityMerge.tsx:240
 msgid "StashDB lists these as different performers. Merge them on StashDB first; Velvet follows StashDB."
@@ -12305,7 +12305,7 @@ msgstr "Impossibile mettere in coda il fotogramma attuale. Riprova."
 msgid "The cut could not be changed."
 msgstr "Non è stato possibile modificare il ritaglio."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:482
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:477
 msgid "The decision could not be saved."
 msgstr "Impossibile salvare la decisione."
 
@@ -12498,7 +12498,7 @@ msgstr "Impossibile verificare la firma della release ufficiale."
 msgid "The official source is always enabled and cannot be disabled or removed."
 msgstr "La sorgente ufficiale è sempre abilitata e non può essere disabilitata né rimossa."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:503
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:498
 msgid "The other provider IDs were moved. An ID whose own profile matches its current record stays where it is."
 msgstr "Gli altri ID dei fornitori sono stati spostati. Un ID il cui profilo corrisponde alla sua scheda attuale resta dov’è."
 
@@ -12571,7 +12571,7 @@ msgstr "Impossibile salvare il provider. Controlla le impostazioni e riprova."
 msgid "The provider did not return a match."
 msgstr "Il provider non ha restituito alcuna corrispondenza."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:494
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:489
 msgid "The provider ID or its evidence changed. A new check was queued; review the updated proposal when it appears."
 msgstr "L’ID del fornitore o le prove a suo sostegno sono cambiati. È stato pianificato un nuovo controllo; esamina la proposta aggiornata quando compare."
 
@@ -12824,7 +12824,7 @@ msgstr "Questo browser non può creare uno screenshot dell'app."
 msgid "This browser could not decode this video."
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:486
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:481
 msgid "This card changed since it was shown. Review it again."
 msgstr "Questa scheda è cambiata da quando è stata mostrata. Controllala di nuovo."
 
@@ -12884,7 +12884,7 @@ msgstr "Questa icona è stata ritagliata automaticamente dal logo dello studio."
 msgid "This month"
 msgstr "Questo mese"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:691
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:686
 msgid "This move was undone before. It is only moved again with Move ID."
 msgstr "Questo spostamento è già stato annullato. Viene ripetuto solo con «Sposta ID»."
 
@@ -12914,7 +12914,7 @@ msgstr "Impossibile leggere questa parte."
 msgid "This performer could not be loaded."
 msgstr "Impossibile caricare questo artista."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:640
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:635
 msgid "This performer no longer exists."
 msgstr "Questo artista non esiste più."
 
@@ -12976,7 +12976,7 @@ msgstr "Questo risultato del provider è già collegato a un altro elemento."
 msgid "This provider result is already linked to another item. Refresh the search results to see it."
 msgstr "Questo risultato del provider è già collegato a un altro elemento. Aggiorna i risultati della ricerca per visualizzarlo."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:635
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:630
 msgid "This record holds several StashDB performers the duplicate check could not tell apart. Each is shown by StashDB's own profile."
 msgstr "Questa scheda contiene più artisti StashDB che il controllo dei duplicati non ha saputo distinguere. Ognuno è mostrato con il proprio profilo StashDB."
 
@@ -13168,7 +13168,7 @@ msgstr "Titolo"
 msgid "Title actions"
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:345
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:340
 msgid "Title credits"
 msgstr ""
 
@@ -13517,7 +13517,7 @@ msgstr "Fino alle {until}, il suo lavoro viene eseguito su un'altra GPU integra,
 msgid "Until <0>{0}</0>"
 msgstr "Fino a <0>{0}</0>"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:175
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:170
 msgid "Untitled"
 msgstr ""
 
@@ -13813,7 +13813,7 @@ msgstr "Posizione Velvet"
 msgid "Velvet Project"
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:210
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:205
 msgid "Velvet record"
 msgstr "Scheda Velvet"
 

@@ -392,6 +392,19 @@ func toCanonicalSceneViewResponse(view catalogread.SceneView) canonicalSceneResp
 	return result
 }
 
+func (handler *Handler) getCatalogVisibility(response http.ResponseWriter, request *http.Request) {
+	libraryID := request.PathValue("libraryId")
+	if !handler.requireListedLibrary(response, request, libraryID) {
+		return
+	}
+	result, err := handler.canonicalScenes.CatalogVisibility(request.Context(), libraryID)
+	if err != nil {
+		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Catalog visibility could not be checked.")
+		return
+	}
+	writeJSON(response, http.StatusOK, result)
+}
+
 func (handler *Handler) listCanonicalScenes(response http.ResponseWriter, request *http.Request) {
 	limit, err := parseCatalogLimit(request.URL.Query().Get("limit"))
 	if err != nil {

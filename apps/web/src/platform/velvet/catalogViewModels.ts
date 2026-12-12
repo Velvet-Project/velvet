@@ -202,8 +202,6 @@ export const listEntityViews = async (
     video?: 'vr' | 'flat';
     /** Content category for performers; Core drops the performers it hides by gender. */
     category?: 'straight' | 'gay' | 'trans';
-    /** Kept for callers that read one page only; every read is one page now. */
-    firstPageOnly?: boolean;
     /** Fetch priority, low for a background read (a prefetch). */
     priority?: RequestPriority;
   } = {}

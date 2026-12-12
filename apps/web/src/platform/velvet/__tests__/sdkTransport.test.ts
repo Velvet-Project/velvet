@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { getCatalogVisibility } from '../canonicalScenesSdk';
 import { getGeneratedAssetContent } from '../generated';
 import { callVelvetSdk, gatedFetchOptions, VelvetSdkError } from '../sdkTransport';
 import {
@@ -30,6 +31,19 @@ describe('Velvet SDK transport', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     setDiagnosticsSink(null);
+  });
+
+  it('checks both destinations through one library request without reading cards', async () => {
+    const result = { scenes: false, films: true };
+    const send = vi
+      .fn<(request: Request) => Promise<Response>>()
+      .mockResolvedValue(Response.json(result));
+    vi.stubGlobal('fetch', send);
+    expect(await getCatalogVisibility('library-1')).toEqual(result);
+    expect(send).toHaveBeenCalledOnce();
+    expect(new URL(send.mock.calls[0][0].url).pathname).toBe(
+      '/api/v1/libraries/library-1/catalog-visibility'
+    );
   });
 
   it('sends the scoped request once and preserves the body, headers and cancellation', async () => {

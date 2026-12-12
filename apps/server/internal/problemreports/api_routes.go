@@ -88,6 +88,7 @@ var APIRoutes = []string{
 	"GET /api/v1/libraries/{libraryId}/artwork/{targetKind}/{targetId}/{role}",
 	"GET /api/v1/libraries/{libraryId}/assisted/previews/{previewId}",
 	"GET /api/v1/libraries/{libraryId}/catalog-export",
+	"GET /api/v1/libraries/{libraryId}/catalog-visibility",
 	"GET /api/v1/libraries/{libraryId}/content-categories",
 	"GET /api/v1/libraries/{libraryId}/continue",
 	"GET /api/v1/libraries/{libraryId}/dedupe/candidates",

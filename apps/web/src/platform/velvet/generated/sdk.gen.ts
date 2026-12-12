@@ -321,6 +321,9 @@ import type {
   GetCatalogStatisticsData,
   GetCatalogStatisticsErrors,
   GetCatalogStatisticsResponses,
+  GetCatalogVisibilityData,
+  GetCatalogVisibilityErrors,
+  GetCatalogVisibilityResponses,
   GetClientPluginFileData,
   GetClientPluginFileErrors,
   GetClientPluginFileResponses,
@@ -3292,6 +3295,22 @@ export const putSceneRating = <ThrowOnError extends boolean = false>(
       'Content-Type': 'application/json',
       ...options.headers,
     },
+  });
+
+/**
+ * Check which video destinations to show without loading cards
+ */
+export const getCatalogVisibility = <ThrowOnError extends boolean = false>(
+  options: Options<GetCatalogVisibilityData, ThrowOnError>
+): RequestResult<GetCatalogVisibilityResponses, GetCatalogVisibilityErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetCatalogVisibilityResponses,
+    GetCatalogVisibilityErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/libraries/{libraryId}/catalog-visibility',
+    ...options,
   });
 
 /**

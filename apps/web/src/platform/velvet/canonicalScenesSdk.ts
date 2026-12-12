@@ -1,4 +1,5 @@
 import {
+  getCatalogVisibility as sdkGetCatalogVisibility,
   getCanonicalScene as sdkGetCanonicalScene,
   listSceneFileLocations as sdkListSceneFileLocations,
   listCanonicalScenes as sdkListCanonicalScenes,
@@ -84,6 +85,16 @@ async function collectPages<T>(
 export const listVelvetLibraries = (signal?: AbortSignal): Promise<VelvetLibrary[]> =>
   collectPages((query) =>
     callSdk(() => sdkListLibraries({ query, signal: compatibleSignal(signal), throwOnError: true }))
+  );
+
+export const getCatalogVisibility = (libraryId: string, signal?: AbortSignal) =>
+  callSdk(() =>
+    sdkGetCatalogVisibility({
+      path: { libraryId },
+      signal: compatibleSignal(signal),
+      priority: 'low',
+      throwOnError: true,
+    })
   );
 
 export const listCanonicalScenes = (

@@ -2967,6 +2967,31 @@ paths:
         '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/UserDataCollectionsUnavailable' }
+  /api/v1/libraries/{libraryId}/catalog-visibility:
+    parameters:
+      - $ref: '#/components/parameters/LibraryID'
+      - $ref: '#/components/parameters/APIVersionHeader'
+    get:
+      operationId: getCatalogVisibility
+      summary: Check which video destinations to show without loading cards
+      responses:
+        '200':
+          description: Both links stay visible during a concurrent refresh. Retry when pending.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scenes, films]
+                properties:
+                  scenes: { type: boolean }
+                  films: { type: boolean }
+                  pending: { type: boolean }
+        '404': { $ref: '#/components/responses/LibraryNotFound' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/v1/libraries/{libraryId}/scenes:
     parameters:
       - $ref: '#/components/parameters/LibraryID'

@@ -118,3 +118,43 @@ func TestDurableBrowsePagesShareFilmAndSceneChanges(t *testing.T) {
 		check(kind)
 	}
 }
+
+func TestCatalogVisibility(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db, err := Open(ctx, upgradeTestConfig(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	check := func(library string, scenes, films bool) {
+		t.Helper()
+		got, err := db.CatalogVisibility(ctx, library)
+		if err != nil || got != (CatalogVisibility{Scenes: scenes, Films: films}) {
+			t.Fatalf("visibility %+v, %v, want scenes=%t films=%t", got, err, scenes, films)
+		}
+	}
+	check(defaultLibraryID, false, false)
+	if _, err := db.sql.ExecContext(ctx, `INSERT INTO scenes(id,library_id,title,created_at,updated_at,content_type_override)
+ VALUES('one',$1,'One',$2,$2,'film'),('two',$1,'Two',$2,$2,'scene')`, defaultLibraryID, formatTime(time.Now().UTC())); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := db.browseSnapshot(ctx, "scene")
+	if err != nil || tx == nil {
+		t.Fatalf("snapshot: %v", err)
+	}
+	defer tx.Rollback()
+	pending, err := db.CatalogVisibility(ctx, defaultLibraryID)
+	if err != nil || !pending.Pending || !pending.Scenes || !pending.Films {
+		t.Fatalf("busy: %+v %v", pending, err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	check(defaultLibraryID, true, true)
+	check("other", false, false)
+	if _, err := db.sql.ExecContext(ctx, `UPDATE scenes SET content_type_override='film' WHERE id='two'`); err != nil {
+		t.Fatal(err)
+	}
+	check(defaultLibraryID, false, true)
+}

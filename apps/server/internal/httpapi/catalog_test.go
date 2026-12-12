@@ -197,6 +197,22 @@ func (stub canonicalSceneStoreStub) GetCanonicalSceneGraph(context.Context, stri
 	return stub.graph, stub.err
 }
 
+func (stub canonicalSceneStoreStub) CatalogVisibility(context.Context, string) (storage.CatalogVisibility, error) {
+	return storage.CatalogVisibility{}, stub.err
+}
+
+func TestGetCatalogVisibility(t *testing.T) {
+	database, library, _ := createHTTPCatalogFixture(t)
+	identity := identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser, Subject: "reader", Roles: []string{"user"}}}
+	handler := httpapi.NewTestHandler(t, httpapi.Dependencies{Scenes: database, Libraries: database, AccountScope: database, Identity: &identity})
+	path := "/api/v1/libraries/" + library.ID + "/catalog-visibility"
+	result := performJSONRequest(t, handler.Routes(), http.MethodGet, path, nil, http.StatusOK)
+	want, err := database.CatalogVisibility(context.Background(), library.ID)
+	if err != nil || len(result) != 2 || result["scenes"] != want.Scenes || result["films"] != want.Films {
+		t.Fatalf("visibility: %#v %v", result, err)
+	}
+}
+
 func (stub canonicalSceneStoreStub) ListScenesPage(context.Context, storage.ListScenesPageParams) (storage.ScenePage, error) {
 	return storage.ScenePage{}, stub.err
 }

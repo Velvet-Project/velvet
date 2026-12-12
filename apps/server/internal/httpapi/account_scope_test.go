@@ -359,6 +359,7 @@ func TestHomeRailReadsRejectUnlistedLibrary(t *testing.T) {
 	fixture := newAccountScopeFixture(t)
 	routes := fixture.routes()
 	for _, path := range []string{
+		"/api/v1/libraries/" + fixture.hidden.ID + "/catalog-visibility",
 		"/api/v1/libraries/" + fixture.hidden.ID + "/continue",
 		"/api/v1/libraries/" + fixture.hidden.ID + "/favorites",
 		"/api/v1/libraries/" + fixture.hidden.ID + "/scenes/" + fixture.sceneOut.ID + "/resume",

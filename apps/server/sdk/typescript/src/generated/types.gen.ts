@@ -13450,6 +13450,58 @@ export type PutSceneRatingResponses = {
 
 export type PutSceneRatingResponse = PutSceneRatingResponses[keyof PutSceneRatingResponses];
 
+export type GetCatalogVisibilityData = {
+    body?: never;
+    headers?: {
+        /**
+         * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+         */
+        'Velvet-API-Version'?: 'v1';
+    };
+    path: {
+        /**
+         * Opaque logical library identifier.
+         */
+        libraryId: string;
+    };
+    query?: never;
+    url: '/api/v1/libraries/{libraryId}/catalog-visibility';
+};
+
+export type GetCatalogVisibilityErrors = {
+    /**
+     * The logical library does not exist.
+     */
+    404: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+    /**
+     * The operation failed without exposing internal details.
+     */
+    500: ApiError;
+    /**
+     * The backing service is unavailable.
+     */
+    503: ApiError;
+};
+
+export type GetCatalogVisibilityError = GetCatalogVisibilityErrors[keyof GetCatalogVisibilityErrors];
+
+export type GetCatalogVisibilityResponses = {
+    /**
+     * Both links stay visible during a concurrent refresh. Retry when pending.
+     */
+    200: {
+        scenes: boolean;
+        films: boolean;
+        pending?: boolean;
+    };
+};
+
+export type GetCatalogVisibilityResponse = GetCatalogVisibilityResponses[keyof GetCatalogVisibilityResponses];
+
 export type ListCanonicalScenesData = {
     body?: never;
     headers?: {

@@ -243,3 +243,31 @@ func (db *Database) refreshBrowseKeys(ctx context.Context, tx *sql.Tx, kind stri
 	}
 	return err
 }
+
+// CatalogVisibility reports which navigation links the library can show.
+type CatalogVisibility struct {
+	Scenes  bool `json:"scenes"`
+	Films   bool `json:"films"`
+	Pending bool `json:"pending,omitempty"`
+}
+
+// CatalogVisibility checks both kinds in one browse snapshot. Never hide a
+// destination or wait behind a concurrent rebuild for a navigation hint.
+func (db *Database) CatalogVisibility(ctx context.Context, libraryID string) (CatalogVisibility, error) {
+	tx, err := db.tryBrowseSnapshot(ctx, "scene")
+	if err != nil {
+		return CatalogVisibility{}, err
+	}
+	if tx == nil {
+		return CatalogVisibility{Scenes: true, Films: true, Pending: true}, nil
+	}
+	defer tx.Rollback()
+	var result CatalogVisibility
+	err = tx.QueryRowContext(ctx, `SELECT
+ EXISTS(SELECT 1 FROM browse_page_members WHERE kind='scene' AND library_id=$1),
+ EXISTS(SELECT 1 FROM browse_page_members WHERE kind='film' AND library_id=$1)`, libraryID).Scan(&result.Scenes, &result.Films)
+	if err != nil {
+		return CatalogVisibility{}, err
+	}
+	return result, tx.Commit()
+}

@@ -102,7 +102,6 @@ const homePerformersQuery = (
     listEntityViews('performer', null, signal, 100, undefined, 'created_at', {
       category,
       ...(video ? { video } : {}),
-      firstPageOnly: true,
       ...(priority ? { priority } : {}),
     }),
 });

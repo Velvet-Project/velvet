@@ -210,6 +210,7 @@ type AccountScopeStore = accountscope.Lookups
 
 type CanonicalSceneStore interface {
 	GetCanonicalSceneGraph(context.Context, string) (storage.CanonicalSceneGraph, error)
+	CatalogVisibility(context.Context, string) (storage.CatalogVisibility, error)
 	ListScenesPage(context.Context, storage.ListScenesPageParams) (storage.ScenePage, error)
 	ResolveExternalAlias(context.Context, string, string) (string, error)
 	ResolveExternalAliasInLibrary(context.Context, string, string, string) (string, error)

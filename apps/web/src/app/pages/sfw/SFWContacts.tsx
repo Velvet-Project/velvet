@@ -67,9 +67,7 @@ const SFWContacts: React.FC = () => {
   const { data, isLoading: loading } = useQuery({
     queryKey: queryKeys.performers({ sort: 'name', direction: 'ASC', per_page: 100, page: 1 }),
     queryFn: ({ signal }) =>
-      listEntityViews('performer', null, signal, 50, undefined, 'name', {
-        firstPageOnly: true,
-      }).then((page) => ({
+      listEntityViews('performer', null, signal, 50).then((page) => ({
         findPerformers: { count: page.entities.length, performers: page.entities as Performer[] },
       })),
   });

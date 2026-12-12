@@ -213,7 +213,7 @@ msgid "{0, plural, one {Also: # retired {providerName} ID, merged on {providerNa
 msgstr "{0, plural, one {# {providerName} ID ngo' tu'lu' je. {providerName}Daq tay'moHlu'ta'.} other {# {providerName} ID ngo'mey tu'lu' je. {providerName}Daq tay'moHlu'ta'.}}"
 
 #. placeholder {0}: column.retiredIds
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:258
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:253
 msgid "{0, plural, one {Also: # retired ID, merged upstream} other {Also: # retired IDs, merged upstream}}"
 msgstr "{0, plural, one {# ID ngo' tu'lu' je. De' HalDaq tay'moHlu'ta'.} other {# ID ngo'mey tu'lu' je. De' HalDaq tay'moHlu'ta'.}}"
 
@@ -474,7 +474,7 @@ msgstr "{0}{1} MiB"
 msgid "{age, plural, one {age #} other {age #}}"
 msgstr "{age, plural, one {# DIS qan} other {# DIS qan}}"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:687
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:682
 msgid "{agreeingScenes} agreeing · {contradictingScenes} contradicting · {unconfirmedScenes} unconfirmed"
 msgstr "{agreeingScenes} Qochbe'bogh HaSta 'ay'mey · {contradictingScenes} Qochbogh HaSta 'ay'mey · {unconfirmedScenes} HaSta 'ay'mey 'ollu'be'bogh"
 
@@ -683,19 +683,19 @@ msgstr "{provider} +{remaining}"
 msgid "{provider} and {otherProvider}"
 msgstr "{provider}, {otherProvider} je"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:385
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:380
 msgid "{provider} credits {person}"
 msgstr "{person} pong ghItlh {provider}"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:384
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:379
 msgid "{provider} credits {person}, held by {record}"
 msgstr "{person} pong ghItlh {provider}; {record} 'oH De' qonta'ghach"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:213
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:208
 msgid "{provider} ID proposed to move"
 msgstr "{provider} ID vIHmoHmeH chup"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:212
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:207
 msgid "{provider} person"
 msgstr "{provider} ghot"
 
@@ -797,7 +797,7 @@ msgstr "{seconds, plural, one {# lup} other {# lupmey}}"
 msgid "{selectedCount, plural, one {# file selected} other {# files selected}}"
 msgstr "{selectedCount, plural, one {# De'ghom wIvlu'ta'.} other {# De'ghommey wIvlu'ta'.}}"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:432
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:427
 msgid "{source} → {destination}"
 msgstr "{source} → {destination}"
 
@@ -1590,7 +1590,7 @@ msgstr "ta'lu'taH."
 msgid "Also Known As:"
 msgstr "latlh pongmey:"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:659
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:654
 msgid "Also on this record:"
 msgstr "De' qonta'ghachvamDaq je:"
 
@@ -3116,7 +3116,7 @@ msgstr "Qap rarwI'"
 msgid "Connections"
 msgstr "rarwI'mey"
 
-#: src/app/pages/sfw/SFWContacts.tsx:100
+#: src/app/pages/sfw/SFWContacts.tsx:98
 #: src/components/sfw/SFWLayout.tsx:85
 #: src/components/sfw/SFWSidebar.tsx:73
 msgid "Contacts"
@@ -3498,7 +3498,7 @@ msgstr "pegh chaw' ngu'meH ngoqmey"
 msgid "Credentials accepted"
 msgstr "pegh chaw'mey lajlu'ta'"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:371
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:366
 msgid "Credits two StashDB people"
 msgstr "cha' StashDB ghot pong ghItlh"
 
@@ -3578,7 +3578,7 @@ msgstr "De' polmeH pat poQbogh mIw"
 msgid "Date added"
 msgstr "chelta'bogh jaj"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:813
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:808
 msgid "Decide on the scene"
 msgstr "bIwuqmeH HaSta 'ay'Daq yIjaH"
 
@@ -3862,7 +3862,7 @@ msgstr "pIm ngu'meH De'"
 msgid "Different gender"
 msgstr "pIm be' loD Segh"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:294
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:289
 msgid "differs"
 msgstr "rap be'"
 
@@ -4421,7 +4421,7 @@ msgstr "Hoch HaSta muchwI' mejmoHlu'ta'."
 msgid "Every play was direct."
 msgstr "reH HaSta muchlu'taHvIS De'ghom choHlu'be'."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:733
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:728
 msgid "Every provider ID here stays where it is, so there is nothing to decide. Seen keeps this card out of the queue until its evidence changes; it moves and merges nothing. Hide for now hides it until the queue loads again."
 msgstr "naDev De' Hal ID-mey Hoch Daq ratlh, vaj vay' wuqnISlu'be'. \"vIlegh\" DawIvDI', tlheghDaq QIn ghoSbe' 'ej ghoSqa'be' ngoQmey choHmoHbe'lu'chugh; vay' Qaybe' 'ej vay' muvmoHbe'. \"DaH So'\" DawIvDI', tlhegh laDqa'lu'pa' So'lu'."
 
@@ -4716,7 +4716,7 @@ msgstr "GPUvo' mobmoHlu'bogh De'ghommey: {fileCount}, nuDmeH {awaitingCount} loS
 msgid "Filesystem"
 msgstr "De'ghom pat"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:367
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:362
 #: src/app/pages/CanonicalSceneDetail.tsx:1107
 #: src/app/pages/CanonicalSceneDetail.tsx:1443
 #: src/components/CanonicalSceneCard.tsx:559
@@ -5415,7 +5415,7 @@ msgstr "API chaw'meH ngoq yISo'"
 msgid "Hide API Key or API Read Access Token"
 msgstr "API Key pagh API Read Access Token yISo'"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:575
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:570
 msgid "Hide for now"
 msgstr "DaH So'"
 
@@ -5842,7 +5842,7 @@ msgstr "De'ghommey tetlh nuDlu'ta'"
 msgid "IP"
 msgstr "IP"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:487
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:482
 msgid "It could not be marked seen."
 msgstr "leghlu'pu' 'e' ghItlhlaHbe'lu'."
 
@@ -5858,15 +5858,15 @@ msgstr "Dochmey"
 msgid "items saved"
 msgstr "Dochmey polta'"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:696
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:691
 msgid "Its own profile agrees strongly with its current record, and the proposed record shows no strong agreement and no conflict, so it stays where it is."
 msgstr "DaH qonta'ghach rap ID-vam De' 'e' DIch. qonta'ghach chupDaq rapbogh De' DIch tu'be'lu', ghoHbogh De' tu'be'lu' je. vaj DaH Daq ratlh."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:709
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:704
 msgid "Its own profile conflicts with its current record, so it is never moved automatically."
 msgstr "DaH qonta'ghach Qoch ID-vam De'. vaj not nIteb vIHlu'."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:708
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:703
 msgid "Its own profile conflicts with the proposed record, so it is never moved automatically."
 msgstr "qonta'ghach chup Qoch ID-vam De' Hutlh. vaj not nIteb vIHlu'."
 
@@ -5981,7 +5981,7 @@ msgstr "yIchoHtaH"
 msgid "Keep on CPU"
 msgstr "CPU neH yIchaw'"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:559
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:554
 msgid "Keep provider ID in place"
 msgstr "De' Hal ID ghajbogh taDaq ID yIpol."
 
@@ -6136,7 +6136,7 @@ msgid "Latency offset (ms)"
 msgstr "Latency offset (ms)"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:155
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:577
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:572
 #: src/app/pages/admin/PerformerReviewQueue.tsx:481
 msgid "Later"
 msgstr "latlh poH"
@@ -6385,7 +6385,7 @@ msgstr "Dochmey polta'bogh lo'wI' SuqtaH…"
 msgid "Loading component health…"
 msgstr "pat 'ay'mey Dotlh SuqtaH…"
 
-#: src/app/pages/sfw/SFWContacts.tsx:112
+#: src/app/pages/sfw/SFWContacts.tsx:110
 msgid "Loading contacts..."
 msgstr "QIn HevlaHbogh ghotpu' SuqtaH…"
 
@@ -6578,7 +6578,7 @@ msgstr "HaSta 'ay'mey SuqtaH…"
 msgid "Loading selected image…"
 msgstr "mIllogh DAwIvbogh SuqtaH…"
 
-#: src/app/pages/sfw/SFWSenders.tsx:107
+#: src/app/pages/sfw/SFWSenders.tsx:104
 msgid "Loading senders..."
 msgstr "QIn lI'wI'pu' SuqtaH…"
 
@@ -7067,7 +7067,7 @@ msgstr "HaSta Segh"
 msgid "Median lookup time: {ms} ms ({samples} timed)"
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:547
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:542
 msgid "Merge"
 msgstr "tItay'moH"
 
@@ -7342,7 +7342,7 @@ msgstr "{0} DungDaq yIvIHmoH"
 msgid "Move between scenes, performers, studios, tags, and saved items."
 msgstr "HaSta 'ay'mey, DawI'pu', much yaHmey, permey, Dochmey polta'bogh lo'wI' je tIbej."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:538
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:533
 msgid "Move ID"
 msgstr "ID yIQay'"
 
@@ -7350,11 +7350,11 @@ msgstr "ID yIQay'"
 msgid "Move or rename"
 msgstr "yIvIHmoH pagh pong yIchoH"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:512
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:507
 msgid "Move the listed provider IDs and update their scene credits?"
 msgstr "tetlhDaq De' Hal ID-mey DaQay' 'ej HaSta 'ay'meyDaq DawI'pu' pongmey DachoH 'e' DaneH'a'?"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:511
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:506
 msgid "Move the listed provider IDs that do not stay with their current record, and update their scene credits?"
 msgstr "tetlhDaq De' Hal ID-mey DaH qonta'ghachchaj ratlhbe'bogh DaQay' 'ej HaSta 'ay'meyDaq DawI'pu' pongmey DachoH 'e' DaneH'a'?"
 
@@ -7671,7 +7671,7 @@ msgstr "wej pol vay'"
 msgid "No complete timing samples."
 msgstr ""
 
-#: src/app/pages/sfw/SFWContacts.tsx:116
+#: src/app/pages/sfw/SFWContacts.tsx:114
 msgid "No contacts yet"
 msgstr "wej QIn HevlaHbogh ghot tu'lu'"
 
@@ -7913,7 +7913,7 @@ msgstr "pat chupbogh wuqta'ghach nuDnISlu'bogh tu'lu'be'."
 msgid "No provider artwork has been imported yet."
 msgstr "wej cha'meH mIllogh Halvo' Qay'lu'."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:391
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:386
 msgid "No provider credits a compared ID here."
 msgstr "naDev ID'e' juvlu'bogh ghItlh De' Hal pagh."
 
@@ -7991,7 +7991,7 @@ msgstr "wej HaSta 'ay' tu'lu'"
 msgid "No selected artwork to retry."
 msgstr "wej cha'meH mIllogh wIvlu'pu'. vaj nIDqa'laHbe' pat."
 
-#: src/app/pages/sfw/SFWSenders.tsx:111
+#: src/app/pages/sfw/SFWSenders.tsx:108
 msgid "No senders yet"
 msgstr "wej QIn lI'wI' tu'lu'"
 
@@ -8165,15 +8165,15 @@ msgstr "nejlu'be'pu'"
 msgid "Not signed. Official plugins install only from signed releases."
 msgstr "tlhI' tu'lu'be'. tlhI' ghajbogh nIqHom vey neH jomlu'."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:562
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:557
 msgid "Not the same person"
 msgstr "pIm ghotpu'"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:561
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:556
 msgid "Not the same person: split"
 msgstr "pIm ghotpu': wavlu'ta'"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:322
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:317
 msgid "Nothing in common with {name}"
 msgstr "{name} rap pagh"
 
@@ -8189,7 +8189,7 @@ msgstr "HaSta 'ay' legh pagh poSmoH vay'DI' neH Qu' tagh."
 msgid "Nothing to review."
 msgstr "vay' nuDnISlu'bogh tu'lu'be'."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:504
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:499
 msgid "Nothing was changed: a provider ID whose own profile matches its current record stays where it is."
 msgstr "pagh choHlu'. DaH qonta'ghach rapbogh De' Hal ID De' Daq ratlh."
 
@@ -8268,7 +8268,7 @@ msgstr "poQlu'DI' neH"
 msgid "On hold"
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:249
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:244
 msgid "On record {recordName}"
 msgstr "{recordName} De' qonta'ghachDaq"
 
@@ -8327,7 +8327,7 @@ msgstr ""
 msgid "Open {0}"
 msgstr "{0} yIpoSmoH"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:765
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:760
 msgid "Open {name} on StashDB"
 msgstr "StashDBDaq {name} yIbej"
 
@@ -8343,7 +8343,7 @@ msgstr "{provider}Daq {short} yIpoSmoH"
 msgid "Open a title to choose Scene or Film in its editor."
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:742
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:737
 msgid "Open both on StashDB:"
 msgstr "StashDBDaq cha' DawI'pu' tIbej:"
 
@@ -8364,7 +8364,7 @@ msgstr "Jellyfin pabmeH ghunmeH mIw yIpoSmoH (Infuse, Vidhub)"
 msgid "Open My Collection"
 msgstr "Dochmey'e' vIpolta'bogh yIpoSmoH"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:743
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:738
 msgid "Open on StashDB:"
 msgstr "StashDBDaq yIbej:"
 
@@ -10015,7 +10015,7 @@ msgstr "Segh"
 msgid "Rendition ID"
 msgstr "HaSta Segh ID"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:532
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:527
 msgid "Reopen"
 msgstr "yIpoSqa'moH"
 
@@ -10385,7 +10385,7 @@ msgstr "nuDnISlu'. De' Delbogh De' DaQay'pa', Hal Dol yIwIv."
 msgid "Review studio from {0}"
 msgstr "{0}vo' much yaH yInuD"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:445
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:440
 msgid "Review the credits on each scene and re-home or split them."
 msgstr "Hoch HaSta 'ay'Daq DawI'pu' pongmey tInuD. latlh tameyDaq tIQay pagh tIwav."
 
@@ -10482,7 +10482,7 @@ msgstr "DaH Qu'mey ta'lu'taH"
 msgid "Runs in {mode}"
 msgstr "{mode} lo'taH"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:321
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:316
 msgid "Same as {name}: {fields}"
 msgstr "{name} rap: {fields}"
 
@@ -11078,7 +11078,7 @@ msgstr "HaSta Daq wIvmeH mIlloghmey"
 msgid "Seek-bar map generation"
 msgstr "HaSta Daq wIvmeH poH He chenmoHmeH Qu'"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:571
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:566
 msgid "Seen"
 msgstr "vIlegh"
 
@@ -11209,7 +11209,7 @@ msgstr "yIlI'"
 msgid "Send what went wrong to your server's administrator. You see everything before it's sent, and it goes nowhere else."
 msgstr "De'wI' toy'wI'lIj loHwI'vaD Qagh De' yIlI'. lI'lu'pa', Hoch Dalegh. loHwI' neHvaD lI'lu'."
 
-#: src/app/pages/sfw/SFWSenders.tsx:95
+#: src/app/pages/sfw/SFWSenders.tsx:92
 #: src/components/sfw/SFWSidebar.tsx:74
 msgid "Senders"
 msgstr "QIn lI'wI'pu'"
@@ -11892,15 +11892,15 @@ msgstr "De'ghom QuvDaq StashDB ID Samlu'ta'"
 msgid "StashDB joined them"
 msgstr "DawI'pu'vam tay'moHta' StashDB"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:698
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:693
 msgid "StashDB likely lists this person twice. The fix is a merge edit on StashDB."
 msgstr "cha'logh ghotvam ghItlh StashDB net Hech. StashDBDaq tay'moHmeH choHmoH: 'oH ngoQ'e'."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:630
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:625
 msgid "StashDB links directly to the TMDB person. Compare the credits and birth dates before accepting the match."
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:629
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:624
 msgid "StashDB links to the TMDB person, but other evidence conflicts. Check the linked profiles and move only the incorrect ID, or keep the records separate."
 msgstr ""
 
@@ -11912,11 +11912,11 @@ msgstr ""
 msgid "StashDB lists different performers"
 msgstr "DawI'pu' pIm ghItlh StashDB"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:780
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:775
 msgid "StashDB lists these as different performers, so they are not merged here. If they are one person, merge them on StashDB; Velvet follows StashDB."
 msgstr "DawI'pu'vam pIm 'e' ghItlh StashDB. vaj naDev tay'moHbe' Velvet. wa' ghot cha' DawI'pu' 'oSchugh, StashDBDaq tItay'moH. StashDB wuqta'ghach pab Velvet."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:491
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:486
 #: src/components/CatalogEntityMerge.tsx:189
 #: src/components/CatalogEntityMerge.tsx:240
 msgid "StashDB lists these as different performers. Merge them on StashDB first; Velvet follows StashDB."
@@ -12336,7 +12336,7 @@ msgstr "DaH HaSta mIllogh tetlhDaq chellaHbe' pat. yInIDqa'."
 msgid "The cut could not be changed."
 msgstr "DeghHom pe'lu'bogh choHlaHbe' pat."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:482
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:477
 msgid "The decision could not be saved."
 msgstr "wuqta'ghach pollaHbe' pat."
 
@@ -12529,7 +12529,7 @@ msgstr "nIqHom vey ra'wI' tlhI' 'ollaHbe'lu'."
 msgid "The official source is always enabled and cannot be disabled or removed."
 msgstr "reH chu' Hal motlh. Halvam chu'Ha'moHlaHbe' 'ej teqlaHbe' lo'wI'."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:503
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:498
 msgid "The other provider IDs were moved. An ID whose own profile matches its current record stays where it is."
 msgstr "latlh De' Hal ID-mey Qay'lu'pu'. DaH qonta'ghach rapbogh ID De' Daq ratlh."
 
@@ -12602,7 +12602,7 @@ msgstr "De' Hal pollaHbe' pat. DuHmey tInuD, vaj yInIDqa'."
 msgid "The provider did not return a match."
 msgstr "rapbogh De' nobbe' Hal."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:494
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:489
 msgid "The provider ID or its evidence changed. A new check was queued; review the updated proposal when it appears."
 msgstr "choH De' Hal ID pagh ID tobmeH De'. chu' nuDmeH Qu' lu'ghoS; chupbogh Qu' chu' yInuD, narghDI'."
 
@@ -12855,7 +12855,7 @@ msgstr "De'wI' mIw jIH mIllogh qonlaHbe' nav bejwI'vam."
 msgid "This browser could not decode this video."
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:486
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:481
 msgid "This card changed since it was shown. Review it again."
 msgstr "cha'lu'DI' QIn choHlu'pu'. tInuD 'ej."
 
@@ -12915,7 +12915,7 @@ msgstr "much yaH Deghvo' DeghHomvam pe'ta' pat."
 msgid "This month"
 msgstr "jarvam"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:691
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:686
 msgid "This move was undone before. It is only moved again with Move ID."
 msgstr "vIHmeH ghItlh DaH qaSHa'pu'. 'ID yIQay'' Dalo'chugh neH vIHqa'."
 
@@ -12945,7 +12945,7 @@ msgstr "'ay'vam laDlaHbe' pat."
 msgid "This performer could not be loaded."
 msgstr "DawI'vam De' SuqlaHbe' pat."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:640
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:635
 msgid "This performer no longer exists."
 msgstr "DawI'vam tu'lu'be'choH."
 
@@ -13007,7 +13007,7 @@ msgstr "latlh DolvaD rarlu'ta' De' Halvam nejmeH Qu' De'."
 msgid "This provider result is already linked to another item. Refresh the search results to see it."
 msgstr "latlh DolvaD rarlu'ta' De' Halvam nejmeH Qu' De'. rarta'bogh Dol DaleghmeH, nejmeH De' chu' yISuq."
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:635
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:630
 msgid "This record holds several StashDB performers the duplicate check could not tell apart. Each is shown by StashDB's own profile."
 msgstr "law' StashDB DawI'pu' ghaj De' qonta'ghachvam; chaH chevlaHbe' rap nuDghach. Hoch StashDB DawI' nav 'angmoHlu'."
 
@@ -13199,7 +13199,7 @@ msgstr "pong"
 msgid "Title actions"
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:345
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:340
 msgid "Title credits"
 msgstr ""
 
@@ -13548,7 +13548,7 @@ msgstr "qaSpa' {until}, Qu' ta' latlh GPU Qapchu'bogh. GPU tu'lu'be'chugh, Qu' t
 msgid "Until <0>{0}</0>"
 msgstr "<0>{0}</0> qaSpa'"
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:175
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:170
 msgid "Untitled"
 msgstr ""
 
@@ -13844,7 +13844,7 @@ msgstr "Velvet Daq"
 msgid "Velvet Project"
 msgstr ""
 
-#: src/app/pages/admin/performerReview/ReviewItem.tsx:210
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:205
 msgid "Velvet record"
 msgstr "Velvet De' qonta'ghach"
 

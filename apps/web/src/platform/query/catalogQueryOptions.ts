@@ -53,7 +53,7 @@ export const catalogPerformersQueryOptions = ({
         undefined,
         sort,
         // One page, never a cursor: Core sorts and limits instead of sending the directory.
-        { direction, firstPageOnly: true }
+        { direction }
       );
       return {
         findPerformers: {

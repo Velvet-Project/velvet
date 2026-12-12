@@ -470,6 +470,7 @@ export const GATEWAY_ROUTES = Object.freeze(
     }),
     route('PATCH', '/api/v1/libraries/{libraryId}', { tier: 'admin' }),
     route('DELETE', '/api/v1/libraries/{libraryId}', { tier: 'admin' }),
+    route('GET', '/api/v1/libraries/{libraryId}/catalog-visibility', { tier: 'read' }),
     route('GET', '/api/v1/libraries/{libraryId}/scenes', { tier: 'read', cacheable: true }),
     // Scene cards ask for their pending scrubbers first. It only reorders queued work,
     // so no catalog read changes until a scrubber is ready, which the catalog cache's TTL picks up.
