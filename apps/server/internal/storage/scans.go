@@ -670,7 +670,17 @@ func (database *Database) commitObservedFile(ctx context.Context, transaction *s
 			blobID, file.RelativePath, timedActionMediaBindingKey(file.RelativePath), file.Size, formatTime(file.ModifiedAt), formatTime(file.ObservedAt),
 			file.ScanID, true, formatTime(file.ObservedAt), locationID)
 		if err == nil && previousBlobID != blobID {
-			err = database.markUnavailableGeneratedAssetsStaleTx(ctx, transaction, file.LibraryID, file.ObservedAt)
+			// The location now points to new bytes, but its old archive member
+			// rows are still intact. Keep any members carried into the new archive.
+			retained := make([]string, 0, len(file.ArchiveMembers))
+			for _, member := range file.ArchiveMembers {
+				retained = append(retained, member.SHA256)
+			}
+			err = database.markUnavailableGeneratedAssetsStaleTx(ctx, transaction, file.LibraryID, file.ObservedAt,
+				`SELECT ?::varchar UNION SELECT ail.member_blob_id FROM archive_image_locations ail
+				JOIN media_blobs mb ON mb.id=ail.member_blob_id
+				WHERE ail.archive_location_id=? AND ail.available=TRUE AND mb.sha256 <> ALL(?::varchar[])`,
+				previousBlobID, locationID, retained)
 		}
 	}
 	if err != nil {
@@ -798,8 +808,17 @@ func (database *Database) CompleteScanJob(ctx context.Context, scanID, libraryID
 		if err != nil {
 			return counters, fmt.Errorf("mark unobserved file locations missing: %w", err)
 		}
-		if err := database.markUnavailableGeneratedAssetsStaleTx(ctx, transaction, libraryID, now); err != nil {
-			return counters, err
+		// Replacements were handled at observation. Only newly missing locations
+		// can now invalidate derivatives, including thumbnails of archive members.
+		if counters.MissingFiles > 0 {
+			if err := database.markUnavailableGeneratedAssetsStaleTx(ctx, transaction, libraryID, now,
+				`WITH missing AS (SELECT id,blob_id FROM file_locations
+				WHERE library_id=? AND source_id=ANY(?::varchar[]) AND available=FALSE AND missing_at=?)
+				SELECT blob_id FROM missing UNION SELECT ail.member_blob_id FROM archive_image_locations ail
+				JOIN missing ON missing.id=ail.archive_location_id WHERE ail.available=TRUE`,
+				libraryID, sourceIDs, formatTime(now)); err != nil {
+				return counters, err
+			}
 		}
 		timedMissing, err := database.markUnobservedMissingTx(ctx, transaction, "timed_action_locations", libraryID,
 			sourceIDs, scanID, presence, now)
@@ -808,13 +827,13 @@ func (database *Database) CompleteScanJob(ctx context.Context, scanID, libraryID
 		}
 		counters.MissingFiles += timedMissing
 		if _, err := transaction.ExecContext(ctx, database.bind(`UPDATE media_timed_action_bindings SET
-			enabled=?,updated_at=? WHERE asset_id IN (SELECT taa.id FROM timed_action_assets taa
+			enabled=?,updated_at=? WHERE enabled=TRUE AND asset_id IN (SELECT taa.id FROM timed_action_assets taa
 			WHERE NOT EXISTS (SELECT 1 FROM timed_action_locations tal WHERE tal.asset_id=taa.id AND tal.available=?))`),
 			false, formatTime(now), true); err != nil {
 			return counters, fmt.Errorf("disable unavailable timed-action bindings: %w", err)
 		}
 		if _, err := transaction.ExecContext(ctx, database.bind(`UPDATE archive_image_locations
-			SET available=? WHERE library_id=? AND source_id IN (`+placeholders+`) AND NOT EXISTS (
+			SET available=? WHERE available=TRUE AND library_id=? AND source_id IN (`+placeholders+`) AND NOT EXISTS (
 				SELECT 1 FROM file_locations fl WHERE fl.id=archive_image_locations.archive_location_id
 				AND fl.available=?
 			)`), append([]any{false, libraryID}, appendStringArguments(sourceIDs, true)...)...); err != nil {

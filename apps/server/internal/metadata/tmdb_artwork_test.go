@@ -32,3 +32,20 @@ func TestTMDBPhotoPullsUseOnlyLinkedCreditsAndSafePaths(t *testing.T) {
 		}
 	}
 }
+
+func TestTMDBRetainedArtworkRanksBehindCurrentImages(t *testing.T) {
+	provider := storage.MetadataProvider{PluginID: storage.MetadataTMDBPluginID}
+	positions := map[string]int64{"current": 0, "backdrop": 2}
+	item := storage.GalleryItem{Image: storage.CatalogImage{BlobSHA256: "old"}, Position: 0}
+	if pos := providerArtworkPosition(provider, positions, 3, item); pos == nil || *pos <= 2 {
+		t.Fatalf("retained artwork rank: %v", pos)
+	}
+	if pos := providerArtworkPosition(storage.MetadataProvider{}, positions, 3, item); pos != nil {
+		t.Fatal("retention changed another provider's ordering")
+	}
+	item.Image.BlobSHA256 = "current"
+	item.Position = 4
+	if pos := providerArtworkPosition(provider, positions, 3, item); pos == nil || *pos != 0 {
+		t.Fatalf("current artwork rank: %v", pos)
+	}
+}

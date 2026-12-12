@@ -92,6 +92,9 @@ func TestTMDBArtworkRequiresCurrentFilmAndExactCredit(t *testing.T) {
 	artwork := func(kind, id, externalID string) storage.ProviderGalleryImport {
 		digest := f.digest()
 		galleryID := kind + ":" + externalID + ":images"
+		if kind == "scene" {
+			galleryID = externalID + ":images"
+		}
 		return storage.ProviderGalleryImport{ProviderID: provider.ID, EntityKind: kind, EntityID: id, EntityExternalID: externalID,
 			FilmID: film.ID, GalleryExternalID: galleryID, Title: "Artwork", SourceRoot: "/data/images/plugin-tmdb", ObservedAt: now,
 			Files: []storage.ProviderGalleryFile{{ExternalID: digest, RelativePath: id + "/" + providerStorageSegmentForTest(galleryID) + "/" + digest + ".jpg", SHA256: digest, Size: 10, Rights: "licensed", Attribution: "TMDB"}}}
@@ -104,6 +107,32 @@ func TestTMDBArtworkRequiresCurrentFilmAndExactCredit(t *testing.T) {
 		gallery, err := db.ImportProviderGallery(f.ctx, params)
 		if err != nil || len(gallery.Items) != 1 || (params.EntityKind != "scene" && gallery.ID != "") {
 			t.Fatalf("%s artwork: items=%d gallery=%q err=%v", params.EntityKind, len(gallery.Items), gallery.ID, err)
+		}
+		original := gallery.Items[0].Image.ID
+		next := artwork(params.EntityKind, params.EntityID, params.EntityExternalID)
+		next.SceneExternalID = params.SceneExternalID
+		for range 2 {
+			refreshed, err := db.ImportProviderGallery(f.ctx, next)
+			if err != nil || len(refreshed.Items) != 2 || refreshed.ID != gallery.ID ||
+				refreshed.Items[0].Image.BlobSHA256 != next.Files[0].SHA256 || refreshed.Items[1].Image.ID != original {
+				t.Fatalf("%s refresh did not keep the original behind the new artwork: %+v, %v", params.EntityKind, refreshed.Items, err)
+			}
+			location, err := db.ResolveImageOriginal(f.ctx, f.library.ID, original)
+			if err != nil || location.RelativePath != params.Files[0].RelativePath {
+				t.Fatalf("%s original unavailable after refresh: %+v, %v", params.EntityKind, location, err)
+			}
+			gallery = refreshed
+		}
+		if params.EntityKind == "scene" {
+			// A manual removal is not a prior member to restore on refresh.
+			keep := []storage.GalleryItemInput{{ImageID: gallery.Items[0].Image.ID, Position: 0}}
+			if _, err := db.UpdateCatalogGallery(f.ctx, f.library.ID, gallery.ID, storage.UpdateCatalogGalleryParams{Items: &keep}); err != nil {
+				t.Fatal(err)
+			}
+			refreshed, err := db.ImportProviderGallery(f.ctx, next)
+			if err != nil || len(refreshed.Items) != 1 || refreshed.Items[0].Image.ID != keep[0].ImageID {
+				t.Fatalf("refresh restored manually removed film artwork: %+v, %v", refreshed.Items, err)
+			}
 		}
 	}
 	invalid := func(params storage.ProviderGalleryImport) {

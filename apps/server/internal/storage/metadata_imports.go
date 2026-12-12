@@ -152,8 +152,12 @@ func (database *Database) ImportProviderGallery(ctx context.Context, params Prov
 		}
 		items = append(items, GalleryItemInput{ImageID: imageID, Position: int64(index)})
 	}
+	escapedPrefix := filepath.ToSlash(filepath.Join(params.PerformerEntityID,
+		providerStorageSegment(params.GalleryExternalID))) + "/"
 	retained := []retainedGalleryItem{}
-	if !artworkOnly {
+	if provider.claimAdapter() == MetadataProviderAdapterTMDB {
+		retained, err = database.retainedTMDBArtworkTx(ctx, tx, provider, target, params, sourceID, escapedPrefix)
+	} else if !artworkOnly {
 		retained, err = database.legacyBabepediaItemsTx(ctx, tx, provider, sourceID, params.GalleryExternalID)
 	} else if portraitSet {
 		retained, err = database.legacyBabepediaPortraitsTx(ctx, tx, provider, sourceID, previousPortraits)
@@ -172,8 +176,6 @@ func (database *Database) ImportProviderGallery(ctx context.Context, params Prov
 			items = append(items, GalleryItemInput{ImageID: item.imageID, Position: int64(len(items))})
 		}
 	}
-	escapedPrefix := filepath.ToSlash(filepath.Join(params.PerformerEntityID,
-		providerStorageSegment(params.GalleryExternalID))) + "/"
 	if err := database.staleRemovedProviderLocationsTx(ctx, tx, sourceID, escapedPrefix, activePaths, now); err != nil {
 		return CatalogGallery{}, err
 	}
@@ -298,6 +300,50 @@ const legacyBabepediaPrefix = "babepedia:"
 
 type retainedGalleryItem struct {
 	imageID, path string
+}
+
+// TMDB may change the image path for a poster, portrait or logo. Keep earlier
+// originals after the current selection, but only while both the source file
+// and its original gallery membership or credit are still active. A matching
+// blob alone does not establish membership: several titles can share bytes.
+func (database *Database) retainedTMDBArtworkTx(ctx context.Context, tx *sql.Tx, provider MetadataProvider,
+	target CatalogEntity, params ProviderGalleryImport, sourceID, prefix string) ([]retainedGalleryItem, error) {
+	query := `SELECT ci.id,fl.relative_path FROM catalog_images ci
+		JOIN file_locations fl ON fl.blob_id=ci.blob_id AND fl.library_id=ci.library_id
+		WHERE ci.library_id=? AND ci.identity_namespace=? AND fl.source_id=? AND fl.available=TRUE
+		AND fl.relative_path COLLATE "C">=? AND fl.relative_path COLLATE "C"<?`
+	args := []any{provider.LibraryID, provider.Key + ":image", sourceID, prefix, strings.TrimSuffix(prefix, "/") + "0"}
+	if target.Kind == "scene" {
+		query += ` AND EXISTS (SELECT 1 FROM gallery_items gi
+			JOIN catalog_galleries g ON g.id=gi.gallery_id
+			JOIN catalog_gallery_scenes gs ON gs.gallery_id=g.id
+			WHERE gi.image_id=ci.id AND g.library_id=ci.library_id AND g.identity_namespace=?
+			AND g.identity_key=? AND gs.scene_id=?)`
+		args = append(args, provider.Key+":gallery", params.GalleryExternalID, target.ID)
+	} else {
+		query += ` AND EXISTS (SELECT 1 FROM catalog_relationship_evidence e
+			JOIN metadata_provider_relationship_ownership o ON o.target_kind=e.target_kind
+			  AND o.target_id=e.target_id AND o.entity_id=e.resolved_entity_id
+			JOIN image_catalog_entities r ON r.image_id=e.target_id AND r.entity_id=e.resolved_entity_id
+			WHERE e.target_kind='image' AND e.target_id=ci.id AND e.library_id=ci.library_id
+			AND o.provider_id=? AND o.active=TRUE AND e.namespace=? AND e.resolved_entity_id=?
+			AND e.external_id=? AND e.evidence_json::jsonb->>'galleryExternalId'=?)`
+		args = append(args, provider.ID, provider.Key, target.ID, params.PerformerExternalID, params.GalleryExternalID)
+	}
+	rows, err := tx.QueryContext(ctx, database.bind(query+` ORDER BY ci.created_at DESC,ci.id,fl.relative_path`), args...)
+	if err != nil {
+		return nil, fmt.Errorf("list retained TMDB artwork: %w", err)
+	}
+	defer rows.Close()
+	var items []retainedGalleryItem
+	for rows.Next() {
+		var item retainedGalleryItem
+		if err := rows.Scan(&item.imageID, &item.path); err != nil {
+			return nil, fmt.Errorf("scan retained TMDB artwork: %w", err)
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
 }
 
 func (database *Database) legacyBabepediaItemsTx(ctx context.Context, tx *sql.Tx, provider MetadataProvider,

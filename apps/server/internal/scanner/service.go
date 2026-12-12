@@ -35,6 +35,10 @@ const (
 	// Each publication writes the scan job, its shared job and a job event; the
 	// terminal transition always records the final counters.
 	scanProgressInterval = time.Second
+	// Completion reconciles the full source inventory and its galleries in one
+	// transaction. It needs more time than a terminal status write.
+	scanReconciliationTimeout = 2 * time.Minute
+	scanStatusTimeout         = 5 * time.Second
 )
 
 const (
@@ -831,7 +835,9 @@ func (service *Service) run(ctx context.Context, job storage.ScanJob, sources []
 			"The scan could not reconcile its inventory."))
 		return
 	}
-	service.finishBackground(newTerminalTransition(job, sourceIDs, storage.ScanJobCompleted, counters, ""))
+	// Let shutdown or an operator interrupt a long reconciliation. As with
+	// finishBackground, a failed terminal write is retained for retry.
+	_ = service.finishWithContext(ctx, newTerminalTransition(job, sourceIDs, storage.ScanJobCompleted, counters, ""))
 }
 
 type scanProgress struct {
@@ -1399,22 +1405,33 @@ func (service *Service) finishBackground(transition terminalTransition) {
 }
 
 func (service *Service) finish(transition terminalTransition) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	return service.finishWithContext(context.Background(), transition)
+}
+
+func (service *Service) finishWithContext(parent context.Context, transition terminalTransition) error {
 	var err error
 	for attempt := 0; attempt < 3; attempt++ {
 		if transition.status == storage.ScanJobCompleted {
+			ctx, cancel := context.WithTimeout(parent, scanReconciliationTimeout)
 			_, err = service.repository.CompleteScanJob(ctx, transition.scanID, transition.libraryID,
 				transition.sourceIDs, transition.counters)
-			if errors.Is(err, storage.ErrScanCancellationRequested) {
+			cancel()
+			if err != nil && parent.Err() != nil && service.suspending.Load() {
+				// The transaction rolled back. Recovery resumes the running scan.
+				return nil
+			}
+			if errors.Is(err, storage.ErrScanCancellationRequested) || (err != nil && parent.Err() != nil) {
 				transition.status = storage.ScanJobCancelled
 				transition.sourceIDs = nil
 				transition.message = ""
-				continue
 			}
-		} else {
+		}
+		if transition.status != storage.ScanJobCompleted {
+			// A cancellation must be durable even though the scan was stopped.
+			ctx, cancel := context.WithTimeout(context.Background(), scanStatusTimeout)
 			err = service.repository.FinishScanJob(ctx, transition.scanID, transition.status,
 				transition.counters, transition.message)
+			cancel()
 		}
 		if err == nil {
 			if (transition.counters.HashedFiles > 0 || transition.counters.UnchangedFiles > 0) && service.inspections != nil {
@@ -1425,9 +1442,6 @@ func (service *Service) finish(transition terminalTransition) error {
 			delete(service.terminalFailures, transition.scanID)
 			service.mutex.Unlock()
 			return nil
-		}
-		if ctx.Err() != nil {
-			break
 		}
 	}
 	transition.err = err
