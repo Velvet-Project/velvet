@@ -35,6 +35,12 @@ type Catalog interface {
 	GetCanonicalSceneGraph(context.Context, string) (storage.CanonicalSceneGraph, error)
 }
 
+// Playback-only reads avoid resolving display metadata for each new session.
+// Catalog adapters without this projection can provide their full graph.
+type playbackGraphReader interface {
+	GetPlaybackSceneGraph(context.Context, string) (storage.CanonicalSceneGraph, error)
+}
+
 type CapabilitySource interface {
 	GeneratedAssetCapabilities(context.Context) ([]generatedassets.Capability, error)
 }
@@ -298,7 +304,13 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	conversion := sync.OnceValue(func() executorSelection { return service.conversionExecutor(ctx, need...) })
 	request.hevc = service.hevcOutputFor(request.Capabilities, conversion)
 	request.limits = service.transcodeLimitsFor(request.Capabilities, conversion)
-	graph, err := service.catalog.GetCanonicalSceneGraph(ctx, sceneID)
+	var graph storage.CanonicalSceneGraph
+	var err error
+	if reader, ok := service.catalog.(playbackGraphReader); ok {
+		graph, err = reader.GetPlaybackSceneGraph(ctx, sceneID)
+	} else {
+		graph, err = service.catalog.GetCanonicalSceneGraph(ctx, sceneID)
+	}
 	if err != nil {
 		return Plan{}, fmt.Errorf("load canonical scene for playback: %w", err)
 	}

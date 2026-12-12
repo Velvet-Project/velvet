@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
@@ -33,7 +33,7 @@ const publicKinds: DiscoveryKind[] = [
   'group',
   'marker',
 ];
-const physicalKinds: DiscoveryKind[] = ['file', 'folder'];
+const adminKinds: DiscoveryKind[] = [...publicKinds, 'file', 'folder'];
 
 const SEARCH_PAGE_DEBOUNCE_MS = 300;
 
@@ -58,20 +58,16 @@ const SearchQueryInput: React.FC<{
     setInput(query);
   }, [query]);
 
-  // The latest callback, so a new tab never re-sends text the URL has since replaced.
-  const onQueryChangeRef = useRef(onQueryChange);
-  useEffect(() => {
-    onQueryChangeRef.current = onQueryChange;
-  }, [onQueryChange]);
-  // Settled typing replaces the history entry; pressing Enter before the text settles adds one.
-  const send = useCallback((next: string, push?: boolean) => {
+  // Settled typing replaces history. Enter sends the current text immediately.
+  const send = (next: string, push?: boolean) => {
     if (next === sent.current) return;
     sent.current = next;
     startJourney('search_results');
-    onQueryChangeRef.current(next, { push });
-  }, []);
-  // Only a change of the settled text sends it.
-  useEffect(() => send(settled), [send, settled]);
+    onQueryChange(next, { push });
+  };
+  // A new tab changes the callback but must not re-send the old text.
+  const onSettled = useEffectEvent(send);
+  useEffect(() => onSettled(settled), [settled]);
 
   return (
     <form
@@ -104,7 +100,7 @@ const SearchResultsGrid = React.memo(function SearchResultsGrid({
   items: CatalogDiscoveryResult[];
   libraryId: string;
 }) {
-  if (items.length === 0) return null;
+  if (!items.length) return null;
   return (
     <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {items.map((item) => (
@@ -134,10 +130,7 @@ const Search: React.FC = () => {
   const { user } = useSessionAuth();
   const isAdmin = hasAdminAccess(user);
   const scope = useSearchScope();
-  const availableKinds = useMemo(
-    () => (isAdmin ? [...publicKinds, ...physicalKinds] : publicKinds),
-    [isAdmin]
-  );
+  const availableKinds = isAdmin ? adminKinds : publicKinds;
   // The filters live in the URL, so back, forward and a reopened saved search restore them.
   const {
     query,
@@ -162,23 +155,16 @@ const Search: React.FC = () => {
     direction !== 'asc';
   // Best match needs search text; without it the list is by name.
   const effectiveSort: SearchSort = !query && sort === 'relevance' ? 'name' : sort;
-  const kinds = useMemo(
-    () => (activeKind ? [activeKind] : availableKinds),
-    [activeKind, availableKinds]
-  );
-  const request = useMemo<CatalogDiscoveryRequest>(
-    () => ({
-      ...scope,
-      query,
-      targetId,
-      queryMode,
-      description,
-      kinds,
-      sort: effectiveSort,
-      ...(effectiveSort === 'relevance' ? {} : { direction }),
-    }),
-    [scope, query, targetId, queryMode, description, kinds, effectiveSort, direction]
-  );
+  const request: CatalogDiscoveryRequest = {
+    ...scope,
+    query,
+    targetId,
+    queryMode,
+    description,
+    kinds: activeKind ? [activeKind] : availableKinds,
+    sort: effectiveSort,
+    ...(effectiveSort === 'relevance' ? {} : { direction }),
+  };
   const results = useInfiniteQuery(catalogDiscoveryQuery(libraryId, request));
   const items = useMemo(
     () => results.data?.pages.flatMap((page) => page.items) ?? [],
@@ -190,28 +176,20 @@ const Search: React.FC = () => {
   useCompleteJourneyWhen('search_results', resultsRendered, results.data);
   useAppReadyWhen(resultsRendered);
 
-  const setRouteSearch = useCallback(
-    (
-      nextQuery: string,
-      nextKind: DiscoveryKind | null,
-      options?: { push?: boolean; targetId?: string }
-    ) =>
-      setSearch(
-        {
-          q: nextQuery.trim() || undefined,
-          tab: nextKind ?? undefined,
-          targetId: options?.targetId || undefined,
-          library: libraryId || undefined,
-        },
-        { push: options?.push }
-      ),
-    [libraryId, setSearch]
-  );
-  const onQueryChange = useCallback(
-    (nextQuery: string, options?: { push?: boolean }) =>
-      setRouteSearch(nextQuery, activeKind, options),
-    [activeKind, setRouteSearch]
-  );
+  const setRouteSearch = (
+    nextQuery: string,
+    nextKind: DiscoveryKind | null,
+    options?: { push?: boolean }
+  ) =>
+    setSearch(
+      {
+        q: nextQuery.trim() || undefined,
+        tab: nextKind ?? undefined,
+        targetId: undefined,
+        library: libraryId || undefined,
+      },
+      options
+    );
 
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = results;
 
@@ -251,7 +229,10 @@ const Search: React.FC = () => {
             </select>
           </label>
         </div>
-        <SearchQueryInput query={query} onQueryChange={onQueryChange} />
+        <SearchQueryInput
+          query={query}
+          onQueryChange={(text, options) => setRouteSearch(text, activeKind, options)}
+        />
       </header>
 
       <div className="mt-5">

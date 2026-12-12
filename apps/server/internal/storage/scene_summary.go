@@ -71,8 +71,8 @@ func (database *Database) ListSceneSummaries(ctx context.Context, sceneIDs []str
 		return []Scene{}, nil
 	}
 	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(unique)), ",")
-	query := `SELECT ` + sceneSummaryColumns + ` FROM ` + sceneSummarySource(`WHERE s.id IN (`+placeholders+`)`) +
-		` WHERE NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)`
+	query := sceneSummaryPageSQL(placeholders,
+		` WHERE NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)`)
 	rows, err := database.sql.QueryContext(ctx, database.bind(query), unique...)
 	if err != nil {
 		return nil, fmt.Errorf("list scene summaries: %w", err)
@@ -173,12 +173,25 @@ var sceneSummaryColumns = `scene.id,scene.library_id,scene.title,scene.created_a
 // the derived table "scene" with its cover artwork joins. sceneFilter is an
 // optional WHERE clause over the scenes alias "s" that bounds the aggregate.
 func sceneSummarySource(sceneFilter string) string {
-	return `(
+	return sceneSummaryFrom + sceneFilter + sceneSummaryJoins
+}
+
+// Build the static projection and joins once. The only dynamic parts of a
+// bounded summary read are its page keys and optional outer order or filter.
+var sceneSummarySelect = `SELECT ` + sceneSummaryColumns + ` FROM ` + sceneSummaryFrom + `WHERE s.id IN (`
+
+func sceneSummaryPageSQL(keys, tail string) string {
+	return sceneSummarySelect + keys + `)` + sceneSummaryJoins + tail
+}
+
+var sceneSummaryFrom = `(
 		SELECT s.id,s.library_id,s.title,s.created_at,s.updated_at,s.content_type_override,
 			COALESCE(MAX(r.duration_ms),0) duration_ms,
 			MAX(CASE WHEN p.id IS NOT NULL AND ` + strings.ReplaceAll(presentationIsVRSQL, "video_presentation.", "p.") + ` THEN 1 ELSE 0 END) is_vr
 		FROM scenes s LEFT JOIN editions e ON e.scene_id=s.id LEFT JOIN presentations p ON p.edition_id=e.id
-		LEFT JOIN renditions r ON r.presentation_id=p.id ` + sceneFilter + ` GROUP BY s.id,s.library_id,s.title,s.created_at,s.updated_at
+		LEFT JOIN renditions r ON r.presentation_id=p.id `
+
+const sceneSummaryJoins = ` GROUP BY s.id,s.library_id,s.title,s.created_at,s.updated_at
 	) scene
 		LEFT JOIN LATERAL (
 			SELECT r.width,r.height,r.id,p.projection,` + sceneRenditionResolutionRankSQL + ` AS resolution_rank
@@ -191,7 +204,6 @@ func sceneSummarySource(sceneFilter string) string {
 		LEFT JOIN catalog_artwork_bindings binding ON binding.library_id=scene.library_id
 			AND binding.target_kind='scene' AND binding.target_id=scene.id AND binding.role='cover'
 		LEFT JOIN generated_assets asset ON asset.id=binding.asset_id`
-}
 
 // Match Web's presentationSpecs: use the long edge for VR and short edge
 // for flat video. Named classes rank ahead of other sizes in their range.

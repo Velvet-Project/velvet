@@ -26,10 +26,6 @@ import { hasAdminAccess } from '../../platform/admin/access';
 import HomeRedirect from '../../components/HomeRedirect';
 import LibrarySourcesAdmin from './admin/LibrarySourcesAdmin';
 import LibraryProcessingAdmin from './admin/LibraryProcessingAdmin';
-import BackgroundProcessorAdmin from './admin/BackgroundProcessorAdmin';
-import PreviewSamplingAdmin from './admin/PreviewSamplingAdmin';
-import PreviewGenerationAdmin from './admin/PreviewGenerationAdmin';
-import LibraryFingerprintsAdmin from './admin/LibraryFingerprintsAdmin';
 import MetadataProvidersAdmin from './admin/MetadataProvidersAdmin';
 import DedupeReviewAdmin from './admin/DedupeReviewAdmin';
 import JobOperationsAdmin from './admin/JobOperationsAdmin';
@@ -39,10 +35,10 @@ import AdminHeaderActions from './admin/AdminHeaderActions';
 import ReviewInboxAdmin from './admin/ReviewInboxAdmin';
 import PerformanceAdmin from './admin/PerformanceAdmin';
 import FeaturedCategoriesAdmin from './admin/FeaturedCategoriesAdmin';
-import MediaDevicesAdmin from './admin/MediaDevicesAdmin';
 import GpuQuarantineAdmin from './admin/GpuQuarantineAdmin';
 import { countPerformerProposals } from '../../platform/admin/performerProposalsApi';
 import { queryKeys } from '../../platform/query/keys';
+const MediaProcessingTools = React.lazy(() => import('./admin/MediaProcessingTools'));
 const PluginsAdmin = React.lazy(() => import('./admin/PluginsAdmin'));
 const ProblemReportsAdmin = React.lazy(() => import('./admin/ProblemReportsAdmin'));
 // Client policy and People Identification were pages under Settings; each loads
@@ -327,18 +323,10 @@ const Admin: React.FC = () => {
               ) : (
                 <p className="text-sm text-pearl-400">{t`Select a library in Library first.`}</p>
               )}
-              {selectedLibraryId && activeSection === 'media-processing' ? (
-                <div>
-                  <LibraryFingerprintsAdmin key={selectedLibraryId} libraryId={selectedLibraryId} />
-                </div>
-              ) : null}
               {activeSection === 'media-processing' ? (
-                <>
-                  <BackgroundProcessorAdmin />
-                  <PreviewGenerationAdmin />
-                  <PreviewSamplingAdmin />
-                  <MediaDevicesAdmin />
-                </>
+                <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
+                  <MediaProcessingTools libraryId={selectedLibraryId} />
+                </React.Suspense>
               ) : null}
             </div>
             <div

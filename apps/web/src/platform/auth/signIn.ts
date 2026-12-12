@@ -19,13 +19,7 @@ export const readSignInMethods = async (signal: AbortSignal): Promise<SignInMeth
   return { administrator: methods.administrator, oidc: methods.oidc };
 };
 
-// Keep credentials out of query and mutation caches. Never retry a login.
-export const signInAdministrator = async (username: string, password: string) => {
-  const response = await fetch('/auth/administrator', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  });
-  if (response.ok) return 'signed-in';
-  return response.status === 401 ? 'unauthorized' : 'unavailable';
-};
+// Load in parallel with the lazy route. A failed lookup leaves the branded
+// login screen in control of the error and must never trigger a redirect.
+export const loadSignInMethods = ({ abortController }: { abortController: AbortController }) =>
+  readSignInMethods(abortController.signal).catch(() => null);

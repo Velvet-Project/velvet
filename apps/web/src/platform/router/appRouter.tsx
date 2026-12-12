@@ -36,6 +36,7 @@ import { validateSearchRouteSearch } from '../../modules/search/searchRoute';
 import { validateSceneRouteSearch } from '../../modules/clips/clipRange';
 import { createAppScrollSurfaceReset } from './appScrollRestoration';
 import { trackHistoryActions } from './historyActions';
+import { loadSignInMethods } from '../auth/signIn';
 import { loadSceneRoute, loadScenesRoute } from './routeLoaders';
 import { queryClient as appQueryClient } from '../query/client';
 import { useReducedMotion } from '../velvet/webMotionPolicy';
@@ -244,6 +245,9 @@ const createAppRouteTree = () => {
     createRoute({
       getParentRoute: () => rootRoute,
       path: '/login',
+      loader: loadSignInMethods,
+      gcTime: 0,
+      preload: false,
       validateSearch: (search) =>
         typeof search.returnTo === 'string' ? { returnTo: search.returnTo } : {},
       component: Login,

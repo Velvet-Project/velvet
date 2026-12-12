@@ -650,6 +650,30 @@ func normalizeMKX200Presentations(params *CreateCanonicalSceneGraphParams) {
 	}
 }
 
+// GetPlaybackSceneGraph resolves merged IDs and reads the playback hierarchy
+// without catalog-only metadata, aliases, library settings or classification.
+// Planning needs only the canonical and library IDs plus playable editions.
+func (database *Database) GetPlaybackSceneGraph(ctx context.Context, sceneID string) (CanonicalSceneGraph, error) {
+	id, err := database.canonicalSceneID(ctx, strings.TrimSpace(sceneID))
+	if err != nil {
+		return CanonicalSceneGraph{}, err
+	}
+	var graph CanonicalSceneGraph
+	err = database.sql.QueryRowContext(ctx, database.bind(`SELECT id, library_id FROM scenes WHERE id = ?`), id).
+		Scan(&graph.Scene.ID, &graph.Scene.LibraryID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return CanonicalSceneGraph{}, ErrSceneNotFound
+	}
+	if err != nil {
+		return CanonicalSceneGraph{}, fmt.Errorf("get playback scene: %w", err)
+	}
+	graph.Editions, err = database.listSceneHierarchy(ctx, id, graph.Scene.LibraryID)
+	if err != nil {
+		return CanonicalSceneGraph{}, err
+	}
+	return graph, nil
+}
+
 func (database *Database) GetCanonicalSceneGraph(ctx context.Context, sceneID string) (CanonicalSceneGraph, error) {
 	var err error
 	sceneID, err = database.canonicalSceneID(ctx, strings.TrimSpace(sceneID))
@@ -1155,51 +1179,56 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	}
 	filtered := keySource + `
 		AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)` + conditions
-	pageKeys := `SELECT scene.id FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
-	query := `SELECT ` + sceneSummaryColumns + ` FROM ` + sceneSummarySource(`WHERE s.id IN (`+pageKeys+`)`) + orderBy
-	arguments := append(append(append([]any{}, countArguments...), cursorArguments...), params.Limit+1)
+	var query string
+	arguments := make([]any, 0, len(keyArguments)+len(countArguments)+len(cursorArguments)+3)
+	arguments = append(arguments, keyArguments...)
+	arguments = append(arguments, countArguments...)
+	if params.ContentType != "" {
+		arguments = append(arguments, params.LibraryID, params.ContentType)
+	}
+	arguments = append(arguments, cursorArguments...)
+	arguments = append(arguments, params.Limit+1)
 	var pageOrder []string
 	var pageSortKeys map[string]string
 	if params.Sort == SceneSortReleaseDate || params.ContentType != "" {
 		// Read the ordered IDs with their database sort keys first. Release dates
 		// resolve from claims, and a type filter computes the total in this read.
-		keyQuery := `SELECT scene.id,scene.release_date FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
+		var keyQuery string
 		if params.ContentType != "" {
 			keyQuery = classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction)
-			arguments = append(append([]any{}, countArguments...), params.LibraryID, params.ContentType)
-			arguments = append(append(arguments, cursorArguments...), params.Limit+1)
+		} else {
+			keyQuery = `SELECT scene.id,scene.release_date FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
 		}
 		var keyErr error
-		pageOrder, pageSortKeys, keyErr = database.readScenePageKeys(ctx, keyQuery,
-			append(append([]any{}, keyArguments...), arguments...), params.ContentType != "", &total)
+		pageOrder, pageSortKeys, keyErr = database.readScenePageKeys(ctx, keyQuery, arguments, params.ContentType != "", &total)
 		if keyErr != nil {
 			return ScenePage{}, keyErr
 		}
 		if len(pageOrder) == 0 {
 			return ScenePage{Items: []Scene{}, Total: total}, nil
 		}
-		query = `SELECT ` + sceneSummaryColumns + ` FROM ` + sceneSummarySource(`WHERE s.id IN (`+
-			strings.TrimSuffix(strings.Repeat("?,", len(pageOrder)), ",")+`)`)
+		query = sceneSummaryPageSQL(strings.TrimSuffix(strings.Repeat("?,", len(pageOrder)), ","), "")
 		arguments = make([]any, len(pageOrder))
 		for index, id := range pageOrder {
 			arguments[index] = id
 		}
+	} else {
+		pageKeys := `SELECT scene.id FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
+		query = sceneSummaryPageSQL(pageKeys, orderBy)
 	}
 	rows, err := database.sql.QueryContext(ctx, database.bind(query), arguments...)
 	if err != nil {
 		return ScenePage{}, fmt.Errorf("list scene page: %w", err)
 	}
 	defer rows.Close()
+	// Scan directly into the page backing array and reuse the temporary
+	// destinations. database/sql retains none of these pointers between rows.
 	items := make([]Scene, 0, params.Limit+1)
+	var createdAt, updatedAt, descriptionJSON, renditionID, projection string
+	var isVR, interactive, organized, resolutionRank int64
 	for rows.Next() {
-		// Scanned inline, in sceneSummaryColumns order, to keep the hot browse path allocation-free
-		// beyond the row itself.
-		var scene Scene
-		var createdAt, updatedAt string
-		var descriptionJSON string
-		var isVR, interactive, organized int64
-		var renditionID, projection string
-		var resolutionRank int64
+		items = append(items, Scene{})
+		scene := &items[len(items)-1]
 		if err := rows.Scan(&scene.ID, &scene.LibraryID, &scene.Title, &createdAt, &updatedAt,
 			&descriptionJSON,
 			&scene.DurationMS, &scene.Width, &scene.Height, &isVR, &interactive,
@@ -1220,7 +1249,6 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		scene.Interactive = interactive != 0
 		scene.Organized = organized != 0
 		scene.setCardRendition(renditionID, resolutionRank, projection)
-		items = append(items, scene)
 	}
 	if err := rows.Err(); err != nil {
 		return ScenePage{}, fmt.Errorf("iterate scene page: %w", err)

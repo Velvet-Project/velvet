@@ -336,6 +336,28 @@ body::-webkit-scrollbar {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @layer components {
+  .sign-in-page {
+    @apply min-h-screen bg-noir-950 flex items-center justify-center px-4 py-10;
+  }
+
+  .sign-in-panel {
+    @apply w-full max-w-sm rounded-lg border border-noir-700 bg-noir-850 shadow-dropdown;
+  }
+
+  .sign-in-attribution {
+    @apply border-t border-noir-700 px-6 py-3 text-center text-xs text-pearl-500 sm:px-8;
+  }
+
+  .sign-in-status {
+    @apply flex items-center gap-3 rounded-md border border-noir-700 bg-noir-800 px-4 py-3;
+  }
+
+  .sign-in-status::before {
+    content: '';
+    @apply h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-noir-600 border-t-crimson-500;
+  }
+
+
   @media (hover: hover) {
     article[data-scene-id]:not(:hover, :focus-within) .scene-card-bookmark[aria-pressed='false'] {
       opacity: 0;

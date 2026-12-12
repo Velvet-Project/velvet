@@ -530,10 +530,15 @@ type progressCountingRepository struct {
 }
 
 func (repository *progressCountingRepository) UpdateScanJobProgress(ctx context.Context, scanID string, counters storage.ScanCounters) error {
+	// Cancellation can roll back an in-flight update. Only a committed
+	// publication has a matching progress event in the shared job.
+	if err := repository.Database.UpdateScanJobProgress(ctx, scanID, counters); err != nil {
+		return err
+	}
 	repository.mu.Lock()
 	repository.updates++
 	repository.mu.Unlock()
-	return repository.Database.UpdateScanJobProgress(ctx, scanID, counters)
+	return nil
 }
 
 func (repository *progressCountingRepository) count() int {

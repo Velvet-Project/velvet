@@ -14,6 +14,7 @@ import {
   validateScenesRouteSearch,
   validateFilmsRouteSearch,
 } from '../modules/browse/sceneBrowseRouteState';
+import { loadSignInMethods } from '../platform/auth/signIn';
 import { validateSearchRouteSearch } from '../modules/search/searchRoute';
 
 interface TanStackRouterTestProviderProps {
@@ -86,6 +87,7 @@ export const TanStackRouterTestProvider: React.FC<TanStackRouterTestProviderProp
       createRoute({
         getParentRoute: () => rootRoute,
         path: path as never,
+        loader: path === '/login' ? loadSignInMethods : undefined,
         validateSearch:
           path === '/films'
             ? validateFilmsRouteSearch
