@@ -1050,12 +1050,18 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	if len(params.SourceIDs) > 0 {
 		appendCondition(" AND EXISTS (SELECT 1 "+sceneLocationsSQL+" AND loc.source_id = ANY(?::varchar[]))", params.SourceIDs)
 	}
+	var yearCondition string
+	var yearArgs []any
 	if params.ReleaseYear != 0 {
 		if params.ReleaseYear < 1000 || params.ReleaseYear > 9999 {
 			return ScenePage{}, fmt.Errorf("%w: invalid release year", ErrInvalidCanonicalGraph)
 		}
 		key, args := sceneReleaseDateKeySQL(database.claimResolutionNow(), "scene")
-		appendCondition(" AND "+key+" LIKE ?", append(args, fmt.Sprintf(`"%04d-%%`, params.ReleaseYear))...)
+		yearCondition = key + " LIKE ?"
+		yearArgs = append(args, fmt.Sprintf(`"%04d-%%`, params.ReleaseYear))
+		if params.ContentType == "" {
+			appendCondition(" AND "+yearCondition, yearArgs...)
+		}
 	}
 	if params.CreatedAfter != nil {
 		appendCondition(` AND scene.created_at>=?`, formatTime(params.CreatedAfter.UTC()))
@@ -1193,6 +1199,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	arguments = append(arguments, countArguments...)
 	if params.ContentType != "" {
 		arguments = append(arguments, params.LibraryID, params.ContentType)
+		arguments = append(arguments, yearArgs...)
 	}
 	arguments = append(arguments, cursorArguments...)
 	arguments = append(arguments, params.Limit+1)
@@ -1203,7 +1210,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		// resolve from claims, and a type filter computes the total in this read.
 		var keyQuery string
 		if params.ContentType != "" {
-			keyQuery = classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction)
+			keyQuery = classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction, yearCondition)
 		} else {
 			keyQuery = `SELECT scene.id,scene.release_date FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
 		}
@@ -1375,9 +1382,17 @@ const serialClassificationSQL = "SET LOCAL max_parallel_workers_per_gather = 0"
 // keyset queries. Each kind contributes one bit, so duplicates do not matter
 // and the longest matching folder rule is resolved once per copy. Location
 // filters restrict eligible titles, never the copies used to classify them.
-func classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction string) string {
+func classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction, yearCondition string) string {
 	cursor := strings.ReplaceAll(cursorCondition, sortExpression, "scene.sort_value")
-	return `WITH matches AS MATERIALIZED (
+	// Materialize the requested content type before resolving release dates. A
+	// film year should only inspect film claims, even in a large mixed library.
+	prefix := "WITH matches AS MATERIALIZED ("
+	extra := ""
+	if yearCondition != "" {
+		prefix = "WITH typed AS MATERIALIZED ("
+		extra = ", matches AS MATERIALIZED (SELECT scene.id,scene.sort_value FROM typed scene WHERE " + yearCondition + ")"
+	}
+	return prefix + `
 		SELECT candidate.id, candidate.sort_value
 		FROM (SELECT scene.id,scene.content_type_override,` + sortExpression + ` AS sort_value FROM ` + filtered + `) candidate
 		LEFT JOIN (
@@ -1393,7 +1408,7 @@ func classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction
 			GROUP BY ce.scene_id
 		) copies ON copies.scene_id=candidate.id
 		WHERE COALESCE(candidate.content_type_override,copies.kind,'unclassified')=?
-	)
+	)` + extra + `
 	SELECT COALESCE(page.id,''), COALESCE(page.sort_value::text,''), tally.total
 	FROM (SELECT COUNT(*) AS total FROM matches) tally
 	LEFT JOIN (SELECT id,sort_value FROM matches scene WHERE TRUE ` + cursor + `

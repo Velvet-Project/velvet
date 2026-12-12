@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { t } from '@lingui/core/macro';
 
 import { useAppScrollSurface } from '../app/context/AppScrollSurfaceContext';
+import { useSharedMediaQuery } from '../hooks/useSharedMediaQuery';
 import { filmGridClassName, sceneGridClassName } from './sceneGridLayout';
 import {
   recalledGridLayout,
@@ -12,8 +13,8 @@ import {
 
 // A first-mount guess at one card row: 16:9 artwork and three text lines.
 const ESTIMATED_ROW_HEIGHT = 280;
-// A 160px-wide 2:3 poster and three lines of caption, before the first row is measured.
-const ESTIMATED_POSTER_ROW_HEIGHT = 318;
+// A 160px-wide 2:3 poster and four lines of caption, before the first row is measured.
+const ESTIMATED_POSTER_ROW_HEIGHT = 338;
 // The grid's row gap (gap-y-5).
 const ROW_GAP = 20;
 // Rows kept rendered past each edge of the visible area.
@@ -129,14 +130,15 @@ function VirtualSceneGrid<TItem extends { id: string }>({
   autoLoadPaused = false,
 }: VirtualSceneGridProps<TItem>) {
   const columns = useSceneGridColumnCount(posters);
-  const memoryKey = `${listKey}:${columns}${posters ? ':posters' : ''}`;
+  const desktop = useSharedMediaQuery('(min-width: 768px)');
+  const memoryKey = `${listKey}:${columns}${posters ? (desktop ? ':wide-films' : ':posters') : ''}`;
   const surface = useAppScrollSurface();
   const gridRef = useRef<HTMLDivElement>(null);
   const [margin, setMargin] = useState(() => recalledGridLayout(memoryKey)?.margin ?? 0);
   const [rowHeight, setRowHeight] = useState(
     () =>
       recalledGridLayout(memoryKey)?.rowHeight ??
-      (posters ? ESTIMATED_POSTER_ROW_HEIGHT : ESTIMATED_ROW_HEIGHT)
+      (posters && !desktop ? ESTIMATED_POSTER_ROW_HEIGHT : ESTIMATED_ROW_HEIGHT)
   );
   const stride = rowHeight + ROW_GAP;
   const end = offset + items.length;
@@ -276,7 +278,6 @@ function VirtualSceneGrid<TItem extends { id: string }>({
         key={row}
         ref={row === measuredRow ? measureRow : undefined}
         data-index={row}
-        data-film-grid={posters || undefined}
         className={`absolute inset-x-0 top-0 hover:z-10 focus-within:z-10 ${posters ? filmGridClassName : sceneGridClassName}`}
         style={{ transform: `translateY(${row * stride}px)` }}
       >

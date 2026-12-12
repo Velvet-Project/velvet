@@ -240,9 +240,9 @@ msgstr "{0} Kapitel"
 
 #. placeholder {0}: graph.entity.name
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalEntityDetail.tsx:667
-#: src/app/pages/CanonicalEntityDetail.tsx:674
-#: src/app/pages/CanonicalEntityDetail.tsx:686
+#: src/app/pages/CanonicalEntityDetail.tsx:666
+#: src/app/pages/CanonicalEntityDetail.tsx:673
+#: src/app/pages/CanonicalEntityDetail.tsx:685
 #: src/app/pages/CanonicalSceneDetail.tsx:1249
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:87
@@ -411,7 +411,7 @@ msgstr "{0}: GPU fehlgeschlagen, CPU {1} ms → {2}"
 msgid "{0}{1} MiB"
 msgstr "{0}{1} MiB"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:370
+#: src/app/pages/CanonicalEntityDetail.tsx:369
 msgid "{age, plural, one {age #} other {age #}}"
 msgstr "{age, plural, one {# Jahr alt} other {# Jahre alt}}"
 
@@ -491,7 +491,7 @@ msgstr "{failed} fehlgeschlagen und werden hier nicht erneut versucht; versuchen
 msgid "{failedCount} failed in the last 24 hours"
 msgstr "{failedCount} in den letzten 24 Stunden fehlgeschlagen"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:488
+#: src/app/pages/CanonicalEntityDetail.tsx:487
 msgid "{filmTotal, plural, one {# film} other {# films}}"
 msgstr ""
 
@@ -722,7 +722,7 @@ msgstr "{running} laufen bereits."
 msgid "{running} running"
 msgstr "{running} laufen"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:487
+#: src/app/pages/CanonicalEntityDetail.tsx:486
 msgid "{sceneTotal, plural, one {# scene} other {# scenes}}"
 msgstr "{sceneTotal, plural, one {# Szene} other {# Szenen}}"
 
@@ -811,7 +811,7 @@ msgstr ""
 msgid "{value} s"
 msgstr "{value} s"
 
-#: src/components/CanonicalSceneCard.tsx:407
+#: src/components/CanonicalSceneCard.tsx:404
 msgid "{watchedPercent}% watched"
 msgstr "{watchedPercent} % angesehen"
 
@@ -1023,7 +1023,7 @@ msgstr "Abbrechen und Auswirkungen behalten"
 msgid "Abort unfinished invocation"
 msgstr "Unvollständigen Aufruf abbrechen"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:748
+#: src/app/pages/CanonicalEntityDetail.tsx:747
 #: src/components/settings/settingsSections.ts:40
 #: src/components/sfw/SFWMailSettings.tsx:165
 msgid "About"
@@ -1037,7 +1037,7 @@ msgstr "Etwa {minutes} Min. beim aktuellen Tempo"
 msgid "About this film"
 msgstr ""
 
-#: src/app/pages/CanonicalEntityDetail.tsx:735
+#: src/app/pages/CanonicalEntityDetail.tsx:734
 msgid "About this performer"
 msgstr "Über diesen Darsteller"
 
@@ -1045,7 +1045,7 @@ msgstr "Über diesen Darsteller"
 msgid "About this scene"
 msgstr "Über diese Szene"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:735
+#: src/app/pages/CanonicalEntityDetail.tsx:734
 msgid "About this studio"
 msgstr "Über dieses Studio"
 
@@ -1071,7 +1071,7 @@ msgid "Action"
 msgstr "Aktion"
 
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:268
-#: src/app/pages/CanonicalEntityDetail.tsx:817
+#: src/app/pages/CanonicalEntityDetail.tsx:816
 msgid "Actions"
 msgstr "Aktionen"
 
@@ -1493,8 +1493,8 @@ msgstr "Bereits fertig."
 msgid "Already running."
 msgstr "Läuft bereits."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:717
-#: src/app/pages/CanonicalEntityDetail.tsx:961
+#: src/app/pages/CanonicalEntityDetail.tsx:716
+#: src/app/pages/CanonicalEntityDetail.tsx:960
 msgid "Also Known As:"
 msgstr "Auch bekannt als:"
 
@@ -1950,7 +1950,7 @@ msgstr "Zurück zu Meine Sammlung"
 msgid "Back to performer"
 msgstr "Zurück zum Darsteller"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:650
+#: src/app/pages/CanonicalEntityDetail.tsx:649
 #: src/platform/router/backOriginLabel.ts:24
 msgid "Back to performers"
 msgstr "Zurück zu den Darstellern"
@@ -1979,7 +1979,7 @@ msgstr "Zurück zur Suche"
 msgid "Back to studio"
 msgstr "Zurück zum Studio"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:650
+#: src/app/pages/CanonicalEntityDetail.tsx:649
 #: src/platform/router/backOriginLabel.ts:26
 msgid "Back to studios"
 msgstr "Zurück zu den Studios"
@@ -2197,12 +2197,12 @@ msgstr "Bilder weichzeichnen"
 msgid "Blur thumbnails and preview imagery until you choose to reveal them."
 msgstr "Miniaturansichten und Vorschaubilder weichzeichnen, bis Sie sie aufdecken."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:404
+#: src/app/pages/CanonicalEntityDetail.tsx:403
 #: src/components/PerformerBodyFields.tsx:20
 msgid "Born"
 msgstr "Geboren"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:425
+#: src/app/pages/CanonicalEntityDetail.tsx:424
 msgid "Born:"
 msgstr "Geboren:"
 
@@ -2391,11 +2391,11 @@ msgstr "Karriere"
 msgid "Career end"
 msgstr "Karriereende"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:457
+#: src/app/pages/CanonicalEntityDetail.tsx:456
 msgid "Career Length"
 msgstr "Karrieredauer"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:415
+#: src/app/pages/CanonicalEntityDetail.tsx:414
 #: src/components/PerformerBodyFields.tsx:44
 msgid "Career start"
 msgstr "Karrierebeginn"
@@ -3162,7 +3162,7 @@ msgstr "{0} konnten nicht geladen werden."
 msgid "Could not load background activity."
 msgstr "Hintergrundaktivität konnte nicht geladen werden."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1135
+#: src/app/pages/CanonicalEntityDetail.tsx:1134
 msgid "Could not load galleries."
 msgstr "Galerien konnten nicht geladen werden."
 
@@ -3247,8 +3247,8 @@ msgstr "Die Geräte konnten nicht abgemeldet werden – versuchen Sie es erneut"
 #: src/app/pages/admin/performerReview/reviewLabels.ts:79
 #: src/app/pages/admin/performerReview/reviewLabels.ts:133
 #: src/app/pages/CanonicalEntities.tsx:570
-#: src/app/pages/CanonicalEntityDetail.tsx:407
-#: src/app/pages/CanonicalEntityDetail.tsx:431
+#: src/app/pages/CanonicalEntityDetail.tsx:406
+#: src/app/pages/CanonicalEntityDetail.tsx:430
 #: src/components/PerformerBodyFields.tsx:24
 msgid "Country"
 msgstr "Land"
@@ -3674,14 +3674,14 @@ msgstr "Desktop- und mobiler Browser"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:476
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:295
-#: src/app/pages/CanonicalEntityDetail.tsx:1002
+#: src/app/pages/CanonicalEntityDetail.tsx:1001
 #: src/app/pages/CanonicalPerformerEdit.tsx:73
 #: src/app/pages/CanonicalStudioEdit.tsx:125
 #: src/components/SceneEditDialog.tsx:211
 msgid "Details"
 msgstr "Einzelheiten"
 
-#: src/components/CanonicalSceneCard.tsx:392
+#: src/components/CanonicalSceneCard.tsx:389
 msgid "Details pending"
 msgstr "Details ausstehend"
 
@@ -4025,8 +4025,8 @@ msgid "Easter eggs"
 msgstr "Easter Eggs"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:567
-#: src/app/pages/CanonicalEntityDetail.tsx:514
-#: src/app/pages/CanonicalEntityDetail.tsx:907
+#: src/app/pages/CanonicalEntityDetail.tsx:513
+#: src/app/pages/CanonicalEntityDetail.tsx:906
 #: src/app/pages/CanonicalSceneDetail.tsx:1387
 #: src/app/pages/CanonicalSceneDetail.tsx:1391
 #: src/app/pages/CanonicalStudioEdit.tsx:136
@@ -4276,7 +4276,7 @@ msgid "Estimated {minutes} min remaining"
 msgstr "Noch etwa {minutes} Min."
 
 #: src/app/pages/CanonicalEntities.tsx:575
-#: src/app/pages/CanonicalEntityDetail.tsx:436
+#: src/app/pages/CanonicalEntityDetail.tsx:435
 #: src/components/PerformerBodyFields.tsx:26
 msgid "Ethnicity"
 msgstr "Ethnizität"
@@ -4429,7 +4429,7 @@ msgstr "Externe Wiedergabe"
 msgid "Eye color"
 msgstr "Augenfarbe"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:441
+#: src/app/pages/CanonicalEntityDetail.tsx:440
 msgid "Eye Color"
 msgstr "Augenfarbe"
 
@@ -4599,7 +4599,7 @@ msgstr "Dateisystem"
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:367
 #: src/app/pages/CanonicalSceneDetail.tsx:983
 #: src/app/pages/CanonicalSceneDetail.tsx:1310
-#: src/components/CanonicalSceneCard.tsx:544
+#: src/components/CanonicalSceneCard.tsx:532
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -4616,9 +4616,9 @@ msgid "Film media outputs"
 msgstr ""
 
 #: src/app/pages/admin/LocationTypeReview.tsx:19
-#: src/app/pages/CanonicalEntityDetail.tsx:564
-#: src/app/pages/CanonicalEntityDetail.tsx:574
-#: src/app/pages/CanonicalEntityDetail.tsx:1213
+#: src/app/pages/CanonicalEntityDetail.tsx:563
+#: src/app/pages/CanonicalEntityDetail.tsx:573
+#: src/app/pages/CanonicalEntityDetail.tsx:1212
 #: src/app/pages/CanonicalScenes.tsx:158
 #: src/components/MobileTabBar.tsx:106
 #: src/components/PillNav.tsx:57
@@ -4627,11 +4627,11 @@ msgstr ""
 msgid "Films"
 msgstr ""
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1223
+#: src/app/pages/CanonicalEntityDetail.tsx:1222
 msgid "Films could not be loaded."
 msgstr ""
 
-#: src/app/pages/Homepage.tsx:251
+#: src/app/pages/Homepage.tsx:255
 msgid "Films for you"
 msgstr ""
 
@@ -4698,7 +4698,7 @@ msgstr "Fingerabdrücke nachträglich erstellen"
 msgid "Fingerprint failed: {fingerprintFailureReason}"
 msgstr "Fingerabdruck fehlgeschlagen: {fingerprintFailureReason}"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:882
+#: src/app/pages/CanonicalEntityDetail.tsx:881
 msgid "Fingerprint jobs could not be queued."
 msgstr "Fingerabdruckaufträge konnten nicht in die Warteschlange gestellt werden."
 
@@ -4818,7 +4818,7 @@ msgstr "Zum Beispiel: Das Video ist nach einer Minute stehen geblieben und nicht
 msgid "Force fingerprint"
 msgstr "Fingerabdruck erzwingen"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:887
+#: src/app/pages/CanonicalEntityDetail.tsx:886
 msgid "Force missing fingerprints"
 msgstr "Fehlende Fingerabdrücke erzwingen"
 
@@ -4835,7 +4835,7 @@ msgstr "Abruf der Galerien erzwingen"
 msgid "Force pull galleries from {0}"
 msgstr "Abruf der Galerien von {0} erzwingen"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:858
+#: src/app/pages/CanonicalEntityDetail.tsx:857
 msgid "Force refresh metadata"
 msgstr "Aktualisierung der Metadaten erzwingen"
 
@@ -4910,9 +4910,9 @@ msgid "galleries"
 msgstr "Galerien"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:20
-#: src/app/pages/CanonicalEntityDetail.tsx:566
-#: src/app/pages/CanonicalEntityDetail.tsx:576
-#: src/app/pages/CanonicalEntityDetail.tsx:1125
+#: src/app/pages/CanonicalEntityDetail.tsx:565
+#: src/app/pages/CanonicalEntityDetail.tsx:575
+#: src/app/pages/CanonicalEntityDetail.tsx:1124
 #: src/app/pages/Galleries.tsx:207
 #: src/app/pages/Galleries.tsx:323
 #: src/components/MobileMoreSheet.tsx:72
@@ -4961,7 +4961,7 @@ msgstr "Schwul"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:137
 #: src/app/pages/CanonicalEntities.tsx:564
-#: src/app/pages/CanonicalEntityDetail.tsx:428
+#: src/app/pages/CanonicalEntityDetail.tsx:427
 #: src/components/PerformerBodyFields.tsx:18
 msgid "Gender"
 msgstr "Geschlecht"
@@ -5184,7 +5184,7 @@ msgstr "Haare / Augen"
 msgid "Hair color"
 msgstr "Haarfarbe"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:446
+#: src/app/pages/CanonicalEntityDetail.tsx:445
 msgid "Hair Color"
 msgstr "Haarfarbe"
 
@@ -5231,8 +5231,8 @@ msgid "Heavy background work is held until the GPU recovers."
 msgstr "Aufwendige Hintergrundaufgaben warten, bis die GPU wieder verfügbar ist."
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:345
-#: src/app/pages/CanonicalEntityDetail.tsx:410
-#: src/app/pages/CanonicalEntityDetail.tsx:451
+#: src/app/pages/CanonicalEntityDetail.tsx:409
+#: src/app/pages/CanonicalEntityDetail.tsx:450
 #: src/components/SceneAdvancedGeneration.tsx:150
 msgid "Height"
 msgstr "Höhe"
@@ -6137,7 +6137,7 @@ msgstr "Verknüpft mit {0}"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:93
 #: src/app/pages/admin/performerReview/reviewLabels.ts:131
-#: src/app/pages/CanonicalEntityDetail.tsx:1030
+#: src/app/pages/CanonicalEntityDetail.tsx:1029
 msgid "Links"
 msgstr "Links"
 
@@ -6151,11 +6151,11 @@ msgstr "Verweist auf die Anbieterseite des anderen"
 msgid "Lists"
 msgstr "Listen"
 
-#: src/components/VirtualSceneGrid.tsx:301
+#: src/components/VirtualSceneGrid.tsx:302
 msgid "Load earlier films"
 msgstr ""
 
-#: src/components/VirtualSceneGrid.tsx:302
+#: src/components/VirtualSceneGrid.tsx:303
 msgid "Load earlier scenes"
 msgstr ""
 
@@ -6171,7 +6171,7 @@ msgstr "Mitglieder zum Aufteilen laden"
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:732
 #: src/app/pages/Galleries.tsx:409
 #: src/app/pages/Images.tsx:415
-#: src/components/VirtualSceneGrid.tsx:326
+#: src/components/VirtualSceneGrid.tsx:327
 #: src/modules/search/components/SearchLoadMore.tsx:26
 msgid "Load more"
 msgstr "Mehr laden"
@@ -6188,7 +6188,7 @@ msgstr "Weitere Nachweise laden"
 msgid "Load more files"
 msgstr "Weitere Dateien laden"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1165
+#: src/app/pages/CanonicalEntityDetail.tsx:1164
 msgid "Load more galleries"
 msgstr "Weitere Galerien laden"
 
@@ -6294,8 +6294,8 @@ msgstr "Fingerabdruck-Status wird geladen…"
 msgid "Loading folders..."
 msgstr "Ordner werden geladen..."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1132
-#: src/app/pages/CanonicalEntityDetail.tsx:1146
+#: src/app/pages/CanonicalEntityDetail.tsx:1131
+#: src/app/pages/CanonicalEntityDetail.tsx:1145
 #: src/app/pages/Galleries.tsx:301
 msgid "Loading galleries…"
 msgstr "Galerien werden geladen…"
@@ -6505,8 +6505,8 @@ msgstr "Laden..."
 #: src/app/pages/CanonicalEntities.tsx:95
 #: src/app/pages/CanonicalEntities.tsx:449
 #: src/app/pages/CanonicalEntities.tsx:826
-#: src/app/pages/CanonicalEntityDetail.tsx:1165
-#: src/app/pages/CanonicalEntityDetail.tsx:1219
+#: src/app/pages/CanonicalEntityDetail.tsx:1164
+#: src/app/pages/CanonicalEntityDetail.tsx:1218
 #: src/app/pages/CanonicalPerformerEdit.tsx:61
 #: src/app/pages/CanonicalStudioEdit.tsx:114
 #: src/app/pages/Favorites.tsx:488
@@ -6522,10 +6522,10 @@ msgstr "Laden..."
 #: src/components/PerformerRecommendations.tsx:79
 #: src/components/PersonalCardActions.tsx:59
 #: src/components/PrivateRoute.tsx:44
-#: src/components/RelatedSceneRecommendations.tsx:102
+#: src/components/RelatedSceneRecommendations.tsx:101
 #: src/components/RelatedScenesLoader.tsx:48
-#: src/components/VirtualSceneGrid.tsx:299
-#: src/components/VirtualSceneGrid.tsx:326
+#: src/components/VirtualSceneGrid.tsx:300
+#: src/components/VirtualSceneGrid.tsx:327
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:122
 #: src/modules/homepage/components/HomepageFeed.tsx:148
 #: src/modules/homepage/components/HomepageFeed.tsx:223
@@ -6846,7 +6846,7 @@ msgid "measurement failed (CPU)"
 msgstr "Messung fehlgeschlagen (CPU)"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:89
-#: src/app/pages/CanonicalEntityDetail.tsx:456
+#: src/app/pages/CanonicalEntityDetail.tsx:455
 msgid "Measurements"
 msgstr "Körpermaße"
 
@@ -7008,7 +7008,7 @@ msgstr "Metadatenanbieter"
 msgid "Metadata refresh"
 msgstr "Metadatenaktualisierung"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:853
+#: src/app/pages/CanonicalEntityDetail.tsx:852
 msgid "Metadata refresh could not be queued."
 msgstr "Die Aktualisierung der Metadaten konnte nicht in die Warteschlange gestellt werden."
 
@@ -7125,7 +7125,7 @@ msgstr "Weitere Details"
 msgid "More from"
 msgstr "Mehr von"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1172
+#: src/app/pages/CanonicalEntityDetail.tsx:1171
 msgid "More galleries could not be loaded. Try again."
 msgstr "Weitere Galerien konnten nicht geladen werden. Versuchen Sie es erneut."
 
@@ -7569,7 +7569,7 @@ msgstr ""
 msgid "No folders yet"
 msgstr "Noch keine Ordner"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1143
+#: src/app/pages/CanonicalEntityDetail.tsx:1142
 #: src/app/pages/Galleries.tsx:319
 msgid "No galleries yet"
 msgstr "Noch keine Galerien"
@@ -7674,7 +7674,7 @@ msgstr "Keine Nachrichten"
 msgid "No messages yet"
 msgstr "Noch keine Nachrichten"
 
-#: src/components/CanonicalSceneCard.tsx:383
+#: src/components/CanonicalSceneCard.tsx:380
 msgid "No metadata provider information"
 msgstr "Keine Informationen vom Metadatenanbieter"
 
@@ -7764,16 +7764,16 @@ msgstr "Keine Anbieter in dieser Bibliothek."
 msgid "No recent plugin jobs."
 msgstr "Keine aktuellen Plugin-Aufträge."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1278
+#: src/app/pages/CanonicalEntityDetail.tsx:1277
 msgid "No related films are available."
 msgstr ""
 
 #: src/components/PerformerRecommendations.tsx:93
-#: src/components/RelatedSceneRecommendations.tsx:116
+#: src/components/RelatedSceneRecommendations.tsx:115
 msgid "No related recommendations are available yet."
 msgstr "Noch keine verwandten Empfehlungen verfügbar."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1279
+#: src/app/pages/CanonicalEntityDetail.tsx:1278
 msgid "No related scenes are available."
 msgstr "Keine verwandten Szenen verfügbar."
 
@@ -7837,7 +7837,7 @@ msgstr "Weder ein quadratisches Bild noch ein ausgeschnittenes Emblem ist verfü
 msgid "No starred messages yet"
 msgstr "Noch keine markierten Nachrichten"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1068
+#: src/app/pages/CanonicalEntityDetail.tsx:1067
 msgid "No studios found"
 msgstr "Keine Studios gefunden"
 
@@ -8150,7 +8150,7 @@ msgstr ""
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #: src/app/pages/Galleries.tsx:352
-#: src/components/CanonicalSceneCard.tsx:331
+#: src/components/CanonicalSceneCard.tsx:332
 #: src/components/CatalogImageGrid.tsx:170
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:75
@@ -8366,7 +8366,7 @@ msgstr "Nur Muttergesellschaften"
 msgid "Parent studio"
 msgstr "Übergeordnetes Studio"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:924
+#: src/app/pages/CanonicalEntityDetail.tsx:923
 msgid "Parent Studio"
 msgstr "Übergeordnetes Studio"
 
@@ -8546,7 +8546,7 @@ msgstr "Wahrnehmungsbasierter Fingerabdruck"
 msgid "Performance"
 msgstr "Leistung"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:514
+#: src/app/pages/CanonicalEntityDetail.tsx:513
 #: src/app/pages/CanonicalScenes.tsx:408
 #: src/app/pages/CanonicalScenes.tsx:705
 #: src/components/CatalogEntityEditDialog.tsx:36
@@ -8571,7 +8571,7 @@ msgstr "Darsteller-ID für Cluster"
 msgid "Performer portrait"
 msgstr "Darstellerporträt"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:601
+#: src/app/pages/CanonicalEntityDetail.tsx:600
 msgid "Performer sections"
 msgstr "Darstellerbereiche"
 
@@ -8644,7 +8644,7 @@ msgstr "Die Fotoverarbeitung läuft noch. Den Fortschritt sehen Sie unter Aktivi
 msgid "Picked for You"
 msgstr "Für Sie ausgewählt"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:465
+#: src/app/pages/CanonicalEntityDetail.tsx:464
 #: src/components/PerformerBodyFields.tsx:50
 msgid "Piercings"
 msgstr "Piercings"
@@ -9223,12 +9223,12 @@ msgid "Queued"
 msgstr "In der Warteschlange"
 
 #. placeholder {0}: result.queued
-#: src/app/pages/CanonicalEntityDetail.tsx:842
+#: src/app/pages/CanonicalEntityDetail.tsx:841
 msgid "Queued {0} metadata refreshes for this performer and their scenes."
 msgstr "{0} Metadatenaktualisierungen für diesen Darsteller und seine Szenen in die Warteschlange gestellt."
 
 #. placeholder {0}: result.queued
-#: src/app/pages/CanonicalEntityDetail.tsx:845
+#: src/app/pages/CanonicalEntityDetail.tsx:844
 msgid "Queued {0} metadata refreshes for this studio and its scenes."
 msgstr "{0} Metadatenaktualisierungen für dieses Studio und seine Szenen in die Warteschlange gestellt."
 
@@ -9270,7 +9270,7 @@ msgstr "Stellt das Spulvideo in seine Hintergrundspur; es startet, sobald die Hi
 msgid "Queuing search…"
 msgstr "Suche wird eingereiht…"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:817
+#: src/app/pages/CanonicalEntityDetail.tsx:816
 #: src/app/pages/CanonicalScenes.tsx:941
 #: src/app/pages/CanonicalScenes.tsx:952
 msgid "Queuing…"
@@ -9406,7 +9406,7 @@ msgstr "Ansicht zentrieren"
 msgid "Recently added"
 msgstr "Kürzlich hinzugefügt"
 
-#: src/app/pages/Homepage.tsx:249
+#: src/app/pages/Homepage.tsx:253
 msgid "Recently added films"
 msgstr ""
 
@@ -9436,13 +9436,13 @@ msgid "Recommendation choices could not be loaded or saved. Check the user-data 
 msgstr "Empfehlungsentscheidungen konnten nicht geladen oder gespeichert werden. Prüfen Sie das User-Data-Plugin und versuchen Sie es erneut."
 
 #: src/components/PerformerRecommendations.tsx:85
-#: src/components/RelatedSceneRecommendations.tsx:105
+#: src/components/RelatedSceneRecommendations.tsx:104
 #: src/components/RelatedScenesLoader.tsx:40
 msgid "Recommendations could not be loaded."
 msgstr "Empfehlungen konnten nicht geladen werden."
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:248
-#: src/app/pages/CanonicalEntityDetail.tsx:578
+#: src/app/pages/CanonicalEntityDetail.tsx:577
 #: src/components/FeedReasonChip.tsx:23
 #: src/components/PerformerRecommendations.tsx:74
 msgid "Recommended"
@@ -9508,7 +9508,7 @@ msgstr "Die Aktualisierung konnte nicht abgeschlossen werden. Prüfen Sie die Ak
 msgid "Refresh finished."
 msgstr "Aktualisierung abgeschlossen."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:858
+#: src/app/pages/CanonicalEntityDetail.tsx:857
 #: src/app/pages/CanonicalScenes.tsx:953
 #: src/components/AdminCardActions.tsx:52
 #: src/components/EntityMetadataRefresh.tsx:1341
@@ -9603,7 +9603,7 @@ msgstr "Abgelehnt"
 msgid "Related collections"
 msgstr "Verwandte Sammlungen"
 
-#: src/components/RelatedSceneRecommendations.tsx:95
+#: src/components/RelatedSceneRecommendations.tsx:94
 #: src/components/RelatedScenesLoader.tsx:34
 msgid "Related films"
 msgstr ""
@@ -9613,9 +9613,9 @@ msgid "Related markers"
 msgstr "Zugehörige Marker"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:313
-#: src/components/RelatedSceneRecommendations.tsx:95
+#: src/components/RelatedSceneRecommendations.tsx:94
+#: src/components/RelatedSceneRecommendations.tsx:119
 #: src/components/RelatedSceneRecommendations.tsx:120
-#: src/components/RelatedSceneRecommendations.tsx:121
 #: src/components/RelatedScenesLoader.tsx:34
 msgid "Related scenes"
 msgstr "Zugehörige Szenen"
@@ -9758,8 +9758,8 @@ msgstr "Filter entfernen: {typeLabel} {label}"
 msgid "Remove folder rule {n}"
 msgstr ""
 
-#: src/app/pages/CanonicalEntityDetail.tsx:797
-#: src/components/CanonicalSceneCard.tsx:416
+#: src/app/pages/CanonicalEntityDetail.tsx:796
+#: src/components/CanonicalSceneCard.tsx:413
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
 msgid "Remove from collection"
@@ -10398,8 +10398,8 @@ msgstr "Speichern Sie diese Anmeldedaten"
 msgid "Save this range as a clip"
 msgstr "Diesen Bereich als Clip speichern"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:797
-#: src/components/CanonicalSceneCard.tsx:416
+#: src/app/pages/CanonicalEntityDetail.tsx:796
+#: src/components/CanonicalSceneCard.tsx:413
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
 msgid "Save to collection"
@@ -10570,11 +10570,11 @@ msgstr "Szenen"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:18
 #: src/app/pages/admin/performerReview/reviewLabels.ts:97
-#: src/app/pages/CanonicalEntityDetail.tsx:563
-#: src/app/pages/CanonicalEntityDetail.tsx:573
-#: src/app/pages/CanonicalEntityDetail.tsx:1077
-#: src/app/pages/CanonicalEntityDetail.tsx:1105
-#: src/app/pages/CanonicalEntityDetail.tsx:1213
+#: src/app/pages/CanonicalEntityDetail.tsx:562
+#: src/app/pages/CanonicalEntityDetail.tsx:572
+#: src/app/pages/CanonicalEntityDetail.tsx:1076
+#: src/app/pages/CanonicalEntityDetail.tsx:1104
+#: src/app/pages/CanonicalEntityDetail.tsx:1212
 #: src/app/pages/CanonicalScenes.tsx:158
 #: src/app/pages/Favorites.tsx:73
 #: src/app/pages/Favorites.tsx:514
@@ -10591,7 +10591,7 @@ msgstr "Szenen"
 msgid "Scenes and films"
 msgstr ""
 
-#: src/app/pages/CanonicalEntityDetail.tsx:1223
+#: src/app/pages/CanonicalEntityDetail.tsx:1222
 msgid "Scenes could not be loaded."
 msgstr "Szenen konnten nicht geladen werden."
 
@@ -11430,7 +11430,7 @@ msgstr "Einige ältere IDs konnten nicht beschrieben werden."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "Einige Plugin-Quellen sind nicht erreichbar, daher werden ihre Plugins nicht aufgeführt: {missingSources}"
 
-#: src/app/pages/Homepage.tsx:274
+#: src/app/pages/Homepage.tsx:278
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "Einige Empfehlungen sind nicht verfügbar. Es werden kürzlich hinzugefügte Szenen angezeigt."
 
@@ -11459,7 +11459,7 @@ msgstr "Sortieren nach"
 msgid "Sort by Requests"
 msgstr "Nach Anfragen sortieren"
 
-#: src/app/pages/Homepage.tsx:269
+#: src/app/pages/Homepage.tsx:273
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "Ihre Bibliothek wird in Inhaltskategorien sortiert. Einige Szenen werden hier möglicherweise noch nicht angezeigt."
 
@@ -11799,7 +11799,7 @@ msgstr "Hetero"
 msgid "Stroke"
 msgstr "Hub"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:514
+#: src/app/pages/CanonicalEntityDetail.tsx:513
 #: src/app/pages/CanonicalScenes.tsx:409
 #: src/app/pages/CanonicalScenes.tsx:715
 #: src/app/pages/CanonicalStudioEdit.tsx:136
@@ -11836,7 +11836,7 @@ msgstr "Studiologo"
 msgid "Studio mark"
 msgstr "Bildmarke des Studios"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:601
+#: src/app/pages/CanonicalEntityDetail.tsx:600
 msgid "Studio sections"
 msgstr "Studiobereiche"
 
@@ -11858,10 +11858,10 @@ msgstr "Studios"
 msgid "Studios"
 msgstr "Studios"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:569
-#: src/app/pages/CanonicalEntityDetail.tsx:761
-#: src/app/pages/CanonicalEntityDetail.tsx:982
-#: src/app/pages/CanonicalEntityDetail.tsx:1064
+#: src/app/pages/CanonicalEntityDetail.tsx:568
+#: src/app/pages/CanonicalEntityDetail.tsx:760
+#: src/app/pages/CanonicalEntityDetail.tsx:981
+#: src/app/pages/CanonicalEntityDetail.tsx:1063
 msgid "Sub-Studios"
 msgstr "Unterstudios"
 
@@ -12001,7 +12001,7 @@ msgstr "Aufgaben"
 msgid "Tasks"
 msgstr "Aufgaben"
 
-#: src/app/pages/CanonicalEntityDetail.tsx:460
+#: src/app/pages/CanonicalEntityDetail.tsx:459
 #: src/components/PerformerBodyFields.tsx:48
 msgid "Tattoos"
 msgstr "Tätowierungen"
@@ -12723,7 +12723,7 @@ msgstr "Dieser Darsteller konnte nicht geladen werden."
 msgid "This performer no longer exists."
 msgstr "Dieser Darsteller existiert nicht mehr."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:841
+#: src/app/pages/CanonicalEntityDetail.tsx:840
 msgid "This performer's metadata refresh is already queued."
 msgstr "Die Metadatenaktualisierung dieses Darstellers ist bereits in der Warteschlange."
 
@@ -12837,7 +12837,7 @@ msgstr "Diese Quelle existiert nicht mehr. Aktualisieren Sie die Liste."
 msgid "This stops recovery of the unfinished invocation. Existing plugin data and broker changes are kept, and some work may be incomplete. The plugin stays disabled. Enabling it later can retry queued work."
 msgstr "Dies beendet die Wiederherstellung des unvollständigen Aufrufs. Vorhandene Plugin-Daten und Broker-Änderungen bleiben erhalten, und manche Arbeit ist möglicherweise unvollständig. Das Plugin bleibt deaktiviert. Wenn Sie es später aktivieren, kann wartende Arbeit erneut versucht werden."
 
-#: src/app/pages/CanonicalEntityDetail.tsx:844
+#: src/app/pages/CanonicalEntityDetail.tsx:843
 msgid "This studio's metadata refresh is already queued."
 msgstr "Die Aktualisierung der Metadaten dieses Studios befindet sich bereits in der Warteschlange."
 
@@ -13115,11 +13115,11 @@ msgstr "Versuchen Sie eine andere Suche."
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:132
 #: src/app/pages/CanonicalEntities.tsx:457
 #: src/app/pages/CanonicalEntities.tsx:677
-#: src/app/pages/CanonicalEntityDetail.tsx:1140
-#: src/app/pages/CanonicalEntityDetail.tsx:1229
+#: src/app/pages/CanonicalEntityDetail.tsx:1139
+#: src/app/pages/CanonicalEntityDetail.tsx:1228
 #: src/app/pages/Galleries.tsx:312
 #: src/app/pages/Galleries.tsx:597
-#: src/app/pages/Homepage.tsx:279
+#: src/app/pages/Homepage.tsx:283
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -13134,7 +13134,7 @@ msgstr "Versuchen Sie eine andere Suche."
 #: src/components/EntityMetadataRefresh.tsx:1549
 #: src/components/PerformerGalleryPulls.tsx:129
 #: src/components/PerformerRecommendations.tsx:90
-#: src/components/RelatedSceneRecommendations.tsx:110
+#: src/components/RelatedSceneRecommendations.tsx:109
 #: src/components/RelatedScenesLoader.tsx:45
 #: src/components/SceneArtworkPicker.tsx:73
 #: src/components/SceneLinkReviews.tsx:105
@@ -13248,7 +13248,7 @@ msgstr "Unbekannte Cluster"
 msgid "Unknown error"
 msgstr "Unbekannter Fehler"
 
-#: src/components/CanonicalSceneCard.tsx:594
+#: src/components/CanonicalSceneCard.tsx:582
 msgid "Unknown performers"
 msgstr "Unbekannte Darsteller"
 
@@ -13266,7 +13266,7 @@ msgstr "Unbekanntes Tag"
 
 #: src/app/pages/CanonicalEntities.tsx:617
 #: src/app/pages/CanonicalScenes.tsx:824
-#: src/components/CanonicalSceneCard.tsx:382
+#: src/components/CanonicalSceneCard.tsx:379
 msgid "Unmatched"
 msgstr "Nicht zugeordnet"
 
@@ -13585,7 +13585,7 @@ msgstr "Velvet führt keine installierten Stash-Plugins aus. Für jedes beobacht
 msgid "Velvet includes this official plugin with the server."
 msgstr ""
 
-#: src/components/CanonicalSceneCard.tsx:393
+#: src/components/CanonicalSceneCard.tsx:390
 msgid "Velvet is still matching this scene's details"
 msgstr "Velvet ordnet die Details dieser Szene noch zu"
 
@@ -13742,7 +13742,7 @@ msgstr "Alle anzeigen"
 msgid "View all activity"
 msgstr "Alle Aktivitäten anzeigen"
 
-#: src/modules/homepage/components/FilmRails.tsx:66
+#: src/modules/homepage/components/FilmRails.tsx:68
 msgid "View all films"
 msgstr ""
 
@@ -13825,15 +13825,15 @@ msgid "Viewing: {0}"
 msgstr "Anzeigen: {0}"
 
 #: src/app/pages/Settings.tsx:133
+#: src/components/CanonicalSceneCard.tsx:370
 #: src/components/CanonicalSceneCard.tsx:373
-#: src/components/CanonicalSceneCard.tsx:376
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:373
+#: src/components/CanonicalSceneCard.tsx:370
 msgid "VR {viewAngle}°"
 msgstr "VR mit {viewAngle}°"
 
