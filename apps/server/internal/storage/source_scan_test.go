@@ -53,12 +53,18 @@ func TestSourceScanScopeSurvivesRestartAndPreventsConflictingWork(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.FailInterruptedScans(ctx); err != nil {
+	if err := db.RestartScanJob(ctx, job); err != nil {
 		t.Fatal(err)
 	}
 	saved, err := db.GetScanJob(ctx, library.ID, job.ID)
-	if err != nil || saved.SourceID != first.ID || saved.Status != storage.ScanJobFailed {
+	if err != nil || saved.SourceID != first.ID || saved.Status != storage.ScanJobRunning {
 		t.Fatalf("restart lost scope: %#v %v", saved, err)
+	}
+	if _, _, err := db.StartScanJob(ctx, library.ID); !errors.Is(err, storage.ErrScanScopeConflict) {
+		t.Fatalf("restart lost admission: %v", err)
+	}
+	if _, err := db.CompleteScanJob(ctx, job.ID, library.ID, []string{first.ID}, storage.ScanCounters{}); err != nil {
+		t.Fatal(err)
 	}
 	if _, created, err := db.StartScanJob(ctx, library.ID); err != nil || !created {
 		t.Fatalf("restart did not release admission: %v", err)

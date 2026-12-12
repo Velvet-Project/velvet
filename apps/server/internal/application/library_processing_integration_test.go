@@ -14,6 +14,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/application"
 	"github.com/Velvet-Project/velvet-server/internal/buildinfo"
 	"github.com/Velvet-Project/velvet-server/internal/config"
+	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/testsupport/storagetest"
 )
 
@@ -136,4 +137,46 @@ func TestLibraryProcessingReportsInspectionFailureAfterScanCompletes(t *testing.
 	if inspection.AttemptCount != 1 {
 		t.Fatalf("retry did not get a fresh bounded budget: %#v", inspection)
 	}
+}
+
+func TestApplicationRestartResumesSameScanWithoutAnotherRequest(t *testing.T) {
+	cfg := config.Config{HTTPAddress: ":8080", ShutdownTimeout: time.Second, DatabaseDriver: "postgres", DatabaseDSN: storagetest.DSN(t), LogLevel: "error",
+		FFprobeConcurrency: 1, FFprobeTimeout: 30 * time.Second, BootstrapDeviceToken: testAdminDeviceToken, BootstrapDeviceScopes: []string{"catalog:read", "catalog:write"}}
+	db, err := storage.Open(t.Context(), storage.Config{DSN: cfg.DatabaseDSN})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	pause := func(paused bool) {
+		t.Helper()
+		if err := db.SetProcessingPolicy(t.Context(), storage.ProcessingPolicy{Mode: "standard", Paused: paused}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	start := func() *application.Application {
+		t.Helper()
+		app, err := application.NewWithOptions(context.Background(), cfg, buildinfo.Info{Version: "test"}, application.Options{IdentityResolver: adminIdentityResolver{}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return app
+	}
+	pause(true)
+	first := start()
+	library := createTestLibrary(t, first, "Interruptible library")
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "clip.mp4"), []byte("video test contents"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	createTestSourceInLibrary(t, first, library, "Media", root)
+	job := startTestScan(t, first, library, http.StatusAccepted)
+	waitForScanStatus(t, first, library, job.ID, "running")
+	if err := first.Close(); err != nil {
+		t.Fatal(err)
+	}
+	second := start()
+	defer second.Close()
+	waitForScanStatus(t, second, library, job.ID, "running")
+	pause(false)
+	waitForScanStatus(t, second, library, job.ID, "completed")
 }

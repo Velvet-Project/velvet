@@ -466,48 +466,59 @@ func (database *Database) FinishScanJob(ctx context.Context, scanID string, stat
 	return nil
 }
 
-func (database *Database) FailInterruptedScans(ctx context.Context) error {
-	now := time.Now().UTC()
-	rows, err := database.sql.QueryContext(ctx, `SELECT `+scanJobColumns+` FROM scan_jobs WHERE active_key IS NOT NULL`)
+// InterruptedScans is read once by the scanner at startup before admission.
+func (database *Database) InterruptedScans(ctx context.Context) ([]ScanJob, error) {
+	rows, err := database.sql.QueryContext(ctx, "SELECT "+scanJobColumns+" FROM scan_jobs WHERE active_key IS NOT NULL ORDER BY created_at,id")
 	if err != nil {
-		return fmt.Errorf("list interrupted scans: %w", err)
+		return nil, fmt.Errorf("list interrupted scans: %w", err)
 	}
-	jobs := make([]ScanJob, 0)
+	defer rows.Close()
+	var jobs []ScanJob
 	for rows.Next() {
-		job, scanErr := scanScanJob(rows)
-		if scanErr != nil {
-			_ = rows.Close()
-			return fmt.Errorf("scan interrupted job: %w", scanErr)
+		job, err := scanScanJob(rows)
+		if err != nil {
+			return nil, fmt.Errorf("read interrupted scan: %w", err)
 		}
 		jobs = append(jobs, job)
 	}
-	if err := rows.Close(); err != nil {
-		return fmt.Errorf("close interrupted scans: %w", err)
+	return jobs, rows.Err()
+}
+
+// RestartScanJob keeps the public scan/job ID and verified content, but
+// starts a new presence pass. An old stamp must never conceal a file removed
+// while the server was down. No availability changes until reconciliation.
+func (database *Database) RestartScanJob(ctx context.Context, job ScanJob) error {
+	tx, err := database.sql.BeginTx(ctx, nil)
+	if err != nil {
+		return err
 	}
-	for _, job := range jobs {
-		transaction, err := database.sql.BeginTx(ctx, nil)
-		if err != nil {
-			return fmt.Errorf("begin interrupted scan failure: %w", err)
-		}
-		message := "Server stopped before the scan completed."
-		if err := database.persistTerminalScanJob(ctx, transaction, job.ID, ScanJobFailed, job.Counters,
-			message, now, nil); err != nil {
-			_ = transaction.Rollback()
-			return err
-		}
-		if err := database.finishSharedScanJobTx(ctx, transaction, job.ID, ScanJobFailed, job.Counters, message, now); err != nil {
-			_ = transaction.Rollback()
-			return err
-		}
-		if err := database.discardUnresumableScanPresenceTx(ctx, transaction, job.ID); err != nil {
-			_ = transaction.Rollback()
-			return err
-		}
-		if err := transaction.Commit(); err != nil {
-			return fmt.Errorf("commit interrupted scan failure: %w", err)
+	defer func() { _ = tx.Rollback() }()
+	now := formatTime(time.Now().UTC())
+	result, err := tx.ExecContext(ctx, database.bind(`UPDATE scan_jobs SET status=?,phase=?,started_at=COALESCE(started_at,?),updated_at=?,
+ observed_files=0,hashed_files=0,unchanged_files=0,missing_files=0,failed_files=0,bytes_hashed=0,new_files=0,changed_files=0
+ WHERE id=? AND library_id=? AND source_id=? AND active_key IS NOT NULL AND status IN (?,?)`),
+		ScanJobRunning, ScanPhaseDiscovering, now, now, job.ID, job.LibraryID, job.SourceID, ScanJobQueued, ScanJobRunning)
+	if err != nil {
+		return fmt.Errorf("restart scan: %w", err)
+	}
+	if err := requireChangedScanJob(result); err != nil {
+		return err
+	}
+	for _, query := range []string{
+		"DELETE FROM scan_source_errors WHERE scan_id=?",
+		"DELETE FROM scan_presence_batches WHERE scan_id=?",
+		"UPDATE scan_inventory_entries SET last_scan_id='' WHERE last_scan_id=?",
+		"UPDATE file_locations SET last_scan_id=NULL WHERE last_scan_id=?",
+		"UPDATE timed_action_locations SET last_scan_id='' WHERE last_scan_id=?",
+	} {
+		if _, err := tx.ExecContext(ctx, database.bind(query), job.ID); err != nil {
+			return fmt.Errorf("reset interrupted scan presence: %w", err)
 		}
 	}
-	return nil
+	if err := database.transitionSharedScanJobTx(ctx, tx, job.ID, JobRunning, JobProgress{Unit: "files"}, "resumed", json.RawMessage(`{}`)); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (database *Database) CommitObservedFiles(ctx context.Context, files []ObservedFile) error {

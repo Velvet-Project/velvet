@@ -289,3 +289,34 @@ func TestScrubberPriorityRejectsEmptyAndOversizedRequests(t *testing.T) {
 		}
 	}
 }
+
+func TestRecentSpriteJobsPreferNewTitlesWithoutCreatingViewMarks(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	db := storagetest.Open(t)
+	a := newScrubberFixture(t, db, "First library")
+	b := newScrubberFixture(t, db, "Second library")
+	oldest := a.scene(t)
+	middle := a.scene(t)
+	newest := b.scene(t)
+	// An old title repaired last must not gain priority over newly added titles.
+	_, mid := a.sprite(t, middle, false)
+	_, latest := b.sprite(t, newest, false)
+	_, old := a.sprite(t, oldest, false)
+	a.sprite(t, a.scene(t), true)
+	got, err := db.ListRecentSpriteJobs(ctx, 2, false)
+	if err != nil || !slices.Equal(jobIDs(got), []string{latest.ID, mid.ID}) {
+		t.Fatalf("recent sprites %v, %v", jobIDs(got), err)
+	}
+	if _, err := db.ClaimJob(ctx, latest.ID, "worker", time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	got, err = db.ListRecentSpriteJobs(ctx, 10, true)
+	if err != nil || !slices.Equal(jobIDs(got), []string{mid.ID, old.ID}) {
+		t.Fatalf("queued sprites %v, %v", jobIDs(got), err)
+	}
+	marks, err := db.ListViewPriorityGeneratedAssetJobs(ctx, storage.GeneratedAssetJobLaneSprite, 10, false)
+	if err != nil || len(marks) != 0 {
+		t.Fatalf("view marks %v, %v", jobIDs(marks), err)
+	}
+}

@@ -223,9 +223,6 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	if err != nil {
 		return nil, err
 	}
-	if err := database.FailInterruptedScans(ctx); err != nil {
-		return nil, fmt.Errorf("recover interrupted scans: %w", err)
-	}
 	if err := database.ResetInterruptedInspections(ctx); err != nil {
 		return nil, fmt.Errorf("recover interrupted media inspections: %w", err)
 	}
@@ -266,7 +263,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 			PathMappings: configuration.WebhookPathMappings})
 		scanService.SetInspectionNotifier(inspectionService)
 		return scanService, nil
-	}, (*scanner.Service).Close)
+	}, (*scanner.Service).Suspend)
 	if err != nil {
 		return nil, err
 	}
@@ -1030,6 +1027,9 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		}); err != nil {
 			return nil, err
 		}
+	}
+	if err := scanService.Recover(ctx); err != nil {
+		return nil, fmt.Errorf("recover interrupted scans: %w", err)
 	}
 	return application, nil
 }
