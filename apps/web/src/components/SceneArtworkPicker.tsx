@@ -1,3 +1,4 @@
+import { tmdbFilmArt } from '../platform/velvet/sceneCoverDisplay';
 import React, { useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -17,10 +18,12 @@ export default function SceneArtworkPicker({
   libraryId,
   sceneId,
   imagesAllowed,
+  isFilm = false,
 }: {
   libraryId: string;
   sceneId: string;
   imagesAllowed: boolean;
+  isFilm?: boolean;
 }): React.ReactElement {
   const client = useQueryClient();
   const [remoteUrl, setRemoteUrl] = useState('');
@@ -54,6 +57,7 @@ export default function SceneArtworkPicker({
       <h3 className="text-sm font-medium text-pearl-200">{t`Cover artwork`}</h3>
       <ArtworkFramingEditor
         target={target}
+        startWithOriginal={isFilm}
         imagesAllowed={imagesAllowed}
         onChanged={invalidateArtwork}
       />
@@ -73,7 +77,13 @@ export default function SceneArtworkPicker({
       ) : (
         <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {candidates.map((candidate, index) => {
-            const source = candidate.source;
+            const role = isFilm ? tmdbFilmArt(candidate) : undefined;
+            const source =
+              role === 'poster'
+                ? t`TMDB poster`
+                : role === 'backdrop'
+                  ? t`TMDB backdrop`
+                  : candidate.source;
             const number = index + 1;
             return (
               <li key={`${source}-${candidate.assetId}`}>
@@ -91,7 +101,11 @@ export default function SceneArtworkPicker({
                       src={candidate.url}
                       alt=""
                       loading="lazy"
-                      className="aspect-video w-full bg-noir-900 object-contain"
+                      className={
+                        isFilm
+                          ? 'h-40 w-full bg-noir-900 object-contain sm:h-48'
+                          : 'aspect-video w-full bg-noir-900 object-contain'
+                      }
                     />
                   ) : (
                     <div className="flex aspect-video items-center justify-center bg-noir-900 text-sm text-pearl-500">

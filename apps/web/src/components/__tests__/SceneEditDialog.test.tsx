@@ -403,6 +403,7 @@ it('uses film labels throughout the film editor page', () => {
       <SceneEditDialog
         isOpen
         sceneTitle="Archive"
+        poster="/poster.jpg"
         libraryId="main"
         isSaving={false}
         relationships={{ performer: [], studio: [], tag: [], group: [] }}
@@ -426,6 +427,10 @@ it('uses film labels throughout the film editor page', () => {
     </QueryClientProvider>
   );
   expect(screen.getByRole('heading', { name: 'Edit film' })).toBeVisible();
+  expect(document.querySelector('header img[src="/poster.jpg"]')).toHaveClass(
+    'object-contain',
+    'w-auto'
+  );
   expect(screen.getByRole('tablist', { name: 'Film editor sections' })).toBeVisible();
   expect(screen.queryByText('Back to scene')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Back to film' }));

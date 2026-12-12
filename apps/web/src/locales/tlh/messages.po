@@ -44,7 +44,7 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
-#: src/components/SceneArtworkPicker.tsx:107
+#: src/components/SceneArtworkPicker.tsx:121
 #: src/components/StudioArtworkPicker.tsx:142
 msgid " · Selected"
 msgstr " · wIvta'"
@@ -243,12 +243,12 @@ msgid "{0, plural, one {The server removed # item the app should have removed: a
 msgstr "{0, plural, one {# Doch teqta' turwI'. Dochvetlh teqnISpu' mIw. mIw Qagh tI'nISlu'.} other {# Dochmey teqta' turwI'. Dochmeyvetlh teqnISpu' mIw. mIw Qagh tI'nISlu'.}}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1236
+#: src/app/pages/CanonicalSceneDetail.tsx:1237
 msgid "{0} artwork hidden"
 msgstr "{0} mIllogh So'ta'"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1237
+#: src/app/pages/CanonicalSceneDetail.tsx:1238
 msgid "{0} artwork unavailable"
 msgstr "{0} mIllogh SuqlaHbe'"
 
@@ -274,7 +274,7 @@ msgstr "{0} 'ay'mey"
 #: src/app/pages/CanonicalEntityDetail.tsx:650
 #: src/app/pages/CanonicalEntityDetail.tsx:657
 #: src/app/pages/CanonicalEntityDetail.tsx:669
-#: src/app/pages/CanonicalSceneDetail.tsx:1248
+#: src/app/pages/CanonicalSceneDetail.tsx:1249
 #: src/components/CanonicalSceneCard.tsx:292
 msgid "{0} cover"
 msgstr "{0} yuvtlhe'"
@@ -403,7 +403,7 @@ msgid "{0} selected"
 msgstr "{0} wIvta'lu'"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1249
+#: src/app/pages/CanonicalSceneDetail.tsx:1250
 #: src/components/CanonicalSceneCard.tsx:292
 msgid "{0} still"
 msgstr "{0} mIllogh"
@@ -1066,7 +1066,7 @@ msgstr "De' naQ"
 msgid "About {minutes} min at the current pace"
 msgstr "Do motlhmo' chaq {minutes} tup poQlu'"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1458
+#: src/app/pages/CanonicalSceneDetail.tsx:1459
 msgid "About this film"
 msgstr ""
 
@@ -1074,7 +1074,7 @@ msgstr ""
 msgid "About this performer"
 msgstr "DawI'vam DelmeH De'"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1458
+#: src/app/pages/CanonicalSceneDetail.tsx:1459
 msgid "About this scene"
 msgstr "HaSta 'ay'vam De'"
 
@@ -1291,7 +1291,7 @@ msgstr "API Key lo'laHchoH"
 msgid "Adjust common display and personalization controls without leaving the page."
 msgstr "navvamvo' bImejpa', jIH DuHmey SoHvaD wIvlu'meH DuHmey je tIchoH."
 
-#: src/components/ArtworkFramingEditor.tsx:190
+#: src/components/ArtworkFramingEditor.tsx:193
 msgid "Adjust the framing. The original image is kept."
 msgstr "cha'meH mIllogh 'ay' yIlIS. mIllogh wa'DIch poltaH pat."
 
@@ -1618,7 +1618,7 @@ msgstr "Application ID"
 msgid "Apply filters"
 msgstr "wIvmeH pabmey tIlo'"
 
-#: src/components/ArtworkFramingEditor.tsx:252
+#: src/components/ArtworkFramingEditor.tsx:255
 msgid "Apply framing"
 msgstr "mIllogh 'ay' choH yIlo'"
 
@@ -1695,20 +1695,20 @@ msgstr "DaH'e' lulo'lu' cha'meH mIllogh choHmey. choHmeylIj polbe' pat."
 msgid "Artwork could not be generated. Check Activity for details."
 msgstr "cha'meH mIllogh chenmoHlaHbe' pat. De' DanejmeH Qu'mey tInuD."
 
-#: src/components/SceneArtworkPicker.tsx:64
+#: src/components/SceneArtworkPicker.tsx:68
 #: src/components/StudioArtworkPicker.tsx:82
 msgid "Artwork could not be loaded."
 msgstr "cha'meH mIllogh SuqlaHbe' pat."
 
-#: src/components/ArtworkFramingEditor.tsx:108
+#: src/components/ArtworkFramingEditor.tsx:110
 msgid "Artwork framing"
 msgstr "cha'meH mIllogh 'ay' wIvmeH"
 
-#: src/components/ArtworkFramingEditor.tsx:153
+#: src/components/ArtworkFramingEditor.tsx:155
 msgid "Artwork framing preview"
 msgstr "cha'meH mIllogh 'ay' ghantoH mach"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1241
+#: src/app/pages/CanonicalSceneDetail.tsx:1242
 msgid "Artwork hidden"
 msgstr "mIllogh So'ta'"
 
@@ -1716,11 +1716,11 @@ msgstr "mIllogh So'ta'"
 msgid "Artwork preview is available when generation completes."
 msgstr "cha'meH mIllogh chenmoHDI' pat, ghantoH mach cha'laH."
 
-#: src/components/SceneArtworkPicker.tsx:194
+#: src/components/SceneArtworkPicker.tsx:208
 msgid "Artwork queued. The selected cover will appear when processing finishes."
 msgstr "cha'meH mIllogh mIw tetlhDaq Qu' chellu'ta'. Qu' ta'DI' pat, 'oSmeH mIllogh DAwIvbogh cha'."
 
-#: src/components/ArtworkFramingEditor.tsx:267
+#: src/components/ArtworkFramingEditor.tsx:270
 msgid "Artwork updated. A new crop appears when processing finishes."
 msgstr "cha'meH mIllogh choHta'lu'. Qu' ta'DI' pat, mIllogh 'ay' chu' cha'."
 
@@ -1745,8 +1745,8 @@ msgstr "SalmeH mIw"
 msgid "Ask an administrator to enable or update JavDB."
 msgstr "JavDB chu' pagh chu'moH 'e' yItlhob, loHwI'vaD."
 
-#: src/components/ArtworkFramingEditor.tsx:192
-#: src/components/ArtworkFramingEditor.tsx:194
+#: src/components/ArtworkFramingEditor.tsx:195
+#: src/components/ArtworkFramingEditor.tsx:197
 msgid "Aspect ratio"
 msgstr "mIllogh juchmeH SubmaH"
 
@@ -2364,7 +2364,7 @@ msgstr "qIl"
 msgid "Cancel downgrade"
 msgstr "Segh ngo' jommeH Qu' yIqIl"
 
-#: src/components/ArtworkFramingEditor.tsx:132
+#: src/components/ArtworkFramingEditor.tsx:134
 msgid "Cancel framing"
 msgstr "mIllogh 'ay' choH yIqIl"
 
@@ -2606,7 +2606,7 @@ msgstr "SRT pagh VTT De'ghom yIwIv. 2 MiB veH pabnIS De'ghom."
 msgid "Choose at least one reason to show."
 msgstr "cha'meH wa' meq yIwIv. latlh meq DAwIvlaH."
 
-#: src/components/SceneArtworkPicker.tsx:142
+#: src/components/SceneArtworkPicker.tsx:156
 msgid "Choose cover image file"
 msgstr "'oSmeH mIllogh De'ghom yIwIv"
 
@@ -2618,7 +2618,7 @@ msgstr "ghom yIwIv"
 msgid "Choose how compact scene grids and recommendation feeds should feel."
 msgstr "HaSta 'ay'mey mIlloghHommey tIn law' 'ar? tIwIv."
 
-#: src/components/SceneArtworkPicker.tsx:138
+#: src/components/SceneArtworkPicker.tsx:152
 msgid "Choose image"
 msgstr "mIllogh yIwIv"
 
@@ -2747,7 +2747,7 @@ msgstr "lajmeH Qorwagh yISoQmoH"
 msgid "Close connected devices"
 msgstr "janmey rar Qorwagh yISoQmoH"
 
-#: src/components/SceneEditDialog.tsx:620
+#: src/components/SceneEditDialog.tsx:624
 msgid "Close film editor"
 msgstr ""
 
@@ -2788,7 +2788,7 @@ msgstr "nejmeH De' pol Qorwagh yISoQmoH"
 msgid "Close scan issues"
 msgstr "nejmeH Qu' Sengmey nav yISoQmoH"
 
-#: src/components/SceneEditDialog.tsx:620
+#: src/components/SceneEditDialog.tsx:624
 msgid "Close scene editor"
 msgstr "HaSta 'ay' choHmeH nav yISoQmoH"
 
@@ -3169,7 +3169,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "ID rap chenmoHlaHbe' pat. ID naQ: {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1472
+#: src/app/pages/CanonicalSceneDetail.tsx:1473
 msgid "Could not load {0}."
 msgstr "{0} SuqlaHbe'."
 
@@ -3183,7 +3183,7 @@ msgstr "lo'wI'vaD So'lu'bogh Qu'mey SuqlaHbe' pat."
 msgid "Could not load galleries."
 msgstr "mIllogh veymey SuqlaHbe' pat."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1430
+#: src/app/pages/CanonicalSceneDetail.tsx:1431
 msgid "Could not load studios."
 msgstr "much yaHmey SuqlaHbe'."
 
@@ -3274,8 +3274,8 @@ msgstr "wo'"
 msgid "cover"
 msgstr "'oSmeH mIllogh"
 
-#: src/components/SceneArtworkPicker.tsx:53
-#: src/components/SceneArtworkPicker.tsx:54
+#: src/components/SceneArtworkPicker.tsx:56
+#: src/components/SceneArtworkPicker.tsx:57
 msgid "Cover artwork"
 msgstr "'oSmeH cha'meH mIllogh"
 
@@ -3291,7 +3291,7 @@ msgstr "'oSmeH mIllogh"
 msgid "Cover image ID"
 msgstr "'oSmeH mIllogh ID"
 
-#: src/components/SceneArtworkPicker.tsx:174
+#: src/components/SceneArtworkPicker.tsx:188
 msgid "Cover image URL"
 msgstr "'oSmeH mIllogh URL"
 
@@ -3424,12 +3424,12 @@ msgstr "DaH {0} SuqlaHbe' pat. bIchoHlaHbe'."
 msgid "Current frame queued."
 msgstr "DaH HaSta mIllogh tetlhDaq chellu'ta'."
 
-#: src/components/ArtworkFramingEditor.tsx:206
+#: src/components/ArtworkFramingEditor.tsx:209
 msgid "Current framing"
 msgstr "DaH mIllogh 'ay'"
 
-#: src/components/ArtworkFramingEditor.tsx:111
-#: src/components/ArtworkFramingEditor.tsx:115
+#: src/components/ArtworkFramingEditor.tsx:113
+#: src/components/ArtworkFramingEditor.tsx:117
 msgid "Current portrait"
 msgstr "DaH qab mIllogh"
 
@@ -3771,7 +3771,7 @@ msgid "differs"
 msgstr "rap be'"
 
 #: src/components/CatalogImageGrid.tsx:213
-#: src/components/SceneArtworkPicker.tsx:112
+#: src/components/SceneArtworkPicker.tsx:126
 msgid "Dimensions pending"
 msgstr "wej mIllogh juvlu'"
 
@@ -3793,7 +3793,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "He"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1515
+#: src/app/pages/CanonicalSceneDetail.tsx:1516
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "much ra'wI'"
@@ -3927,7 +3927,7 @@ msgid "Down"
 msgstr "bIngDaq yIvIHmoH"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:545
-#: src/app/pages/CanonicalSceneDetail.tsx:1368
+#: src/app/pages/CanonicalSceneDetail.tsx:1369
 msgid "Download"
 msgstr "yISuq"
 
@@ -3947,8 +3947,8 @@ msgstr "De' malja'meH nav lIw yISuq"
 msgid "Download items"
 msgstr "SuqmeH Doch mI' veH"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1363
 #: src/app/pages/CanonicalSceneDetail.tsx:1364
+#: src/app/pages/CanonicalSceneDetail.tsx:1365
 msgid "Download original"
 msgstr "HaSta ta wa'DIch yISuq"
 
@@ -4035,8 +4035,8 @@ msgstr "Dochmey Quj So'lu'bogh"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:561
 #: src/app/pages/CanonicalEntityDetail.tsx:497
 #: src/app/pages/CanonicalEntityDetail.tsx:890
-#: src/app/pages/CanonicalSceneDetail.tsx:1386
-#: src/app/pages/CanonicalSceneDetail.tsx:1390
+#: src/app/pages/CanonicalSceneDetail.tsx:1387
+#: src/app/pages/CanonicalSceneDetail.tsx:1391
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4594,7 +4594,7 @@ msgid "Filesystem"
 msgstr "De'ghom pat"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:983
-#: src/app/pages/CanonicalSceneDetail.tsx:1309
+#: src/app/pages/CanonicalSceneDetail.tsx:1310
 #: src/components/CanonicalSceneCard.tsx:457
 #: src/components/SceneEditDialog.tsx:386
 #: src/modules/search/components/SceneResultsList.tsx:72
@@ -4856,7 +4856,7 @@ msgstr "10 lup yIvegh"
 msgid "FPS"
 msgstr "FPS"
 
-#: src/components/ArtworkFramingEditor.tsx:132
+#: src/components/ArtworkFramingEditor.tsx:134
 msgid "Frame artwork"
 msgstr "cha'meH mIllogh 'ay' yIlIS"
 
@@ -4868,7 +4868,7 @@ msgstr "HaSta mIllogh cha'meH Do chaw'bogh jan juS"
 msgid "Frame rate unknown"
 msgstr "HaSta mIllogh cha'meH Do Sovbe'lu'"
 
-#: src/components/ArtworkFramingEditor.tsx:261
+#: src/components/ArtworkFramingEditor.tsx:264
 msgid "Framing could not be saved. Your previous selection is unchanged. Try again."
 msgstr "mIllogh 'ay' pollaHbe' pat. wIv vorgh choHbe' pat. yInIDqa'."
 
@@ -4892,7 +4892,7 @@ msgstr "Hal: {provider}"
 msgid "From performers you follow"
 msgstr "DawI'pu''''e' Datlha'boghvo'"
 
-#: src/components/ArtworkFramingEditor.tsx:140
+#: src/components/ArtworkFramingEditor.tsx:142
 msgid "Full image"
 msgstr "mIllogh naQ"
 
@@ -5066,7 +5066,7 @@ msgstr "HaSta Dochmey chenmoHlu'bogh: {assetType}"
 msgid "Generated provider artwork could not be selected for this entity."
 msgstr "DolvamvaD Hal cha'meH mIllogh chenmoHlu'ta'bogh wIvlaHbe' pat."
 
-#: src/components/SceneArtworkPicker.tsx:99
+#: src/components/SceneArtworkPicker.tsx:113
 #: src/components/StudioArtworkPicker.tsx:137
 msgid "Generation failed"
 msgstr "chenmoHmeH Qu' luj"
@@ -5339,7 +5339,7 @@ msgstr "loSmeH poH"
 msgid "Home"
 msgstr "wa'DIch nav"
 
-#: src/components/ArtworkFramingEditor.tsx:215
+#: src/components/ArtworkFramingEditor.tsx:218
 msgid "Horizontal position"
 msgstr "poS nIH Daq"
 
@@ -5896,7 +5896,7 @@ msgstr "cha'meH pong"
 msgid "Labels"
 msgstr "permey"
 
-#: src/components/ArtworkFramingEditor.tsx:202
+#: src/components/ArtworkFramingEditor.tsx:205
 msgid "Landscape · 16:9"
 msgstr "ngangbogh mIllogh · 16:9"
 
@@ -6207,7 +6207,7 @@ msgid "Loading administration…"
 msgstr "loH De' SuqtaH…"
 
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:139
-#: src/components/SceneArtworkPicker.tsx:61
+#: src/components/SceneArtworkPicker.tsx:65
 #: src/components/StudioArtworkPicker.tsx:79
 msgid "Loading artwork…"
 msgstr "cha'meH mIllogh SuqtaH…"
@@ -6257,7 +6257,7 @@ msgstr "'oSmeH mIllogh Dotlh SuqtaH…"
 msgid "Loading editor…"
 msgstr "De' choHmeH nav SuqtaH…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1127
+#: src/app/pages/CanonicalSceneDetail.tsx:1128
 #: src/app/pages/SceneMediaDetails.tsx:400
 msgid "Loading file details…"
 msgstr "De'ghom DelmeH De' SuqtaH…"
@@ -7307,7 +7307,7 @@ msgstr "{0} De' chelmeH mIw poQlu'. De' chelmeH mIwmey DaqDaq yIjom."
 msgid "Needs plugin {0}: the installed version cannot fetch metadata. Upgrade it in Plugins."
 msgstr "{0} De' chelmeH mIw poQlu'. De' Delbogh De' SuqlaHbe' Seghvam jomlu'bogh. De' chelmeH mIwmey DaqDaq Segh chu' yIjom."
 
-#: src/components/SceneArtworkPicker.tsx:101
+#: src/components/SceneArtworkPicker.tsx:115
 msgid "Needs regeneration"
 msgstr "chenmoHqa'nISlu'"
 
@@ -7405,7 +7405,7 @@ msgid "Newly verified"
 msgstr "DaH 'ollu'ta'"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:331
-#: src/app/pages/CanonicalSceneDetail.tsx:1334
+#: src/app/pages/CanonicalSceneDetail.tsx:1335
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7446,11 +7446,11 @@ msgstr "cha'meH mIllogh wIvlu'be'."
 msgid "No authorization events have been recorded yet."
 msgstr "wej chaw' wanI' ghItlhlu'."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1294
+#: src/app/pages/CanonicalSceneDetail.tsx:1295
 msgid "No available rendition is currently connected to this film."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1295
+#: src/app/pages/CanonicalSceneDetail.tsx:1296
 msgid "No available rendition is currently connected to this scene."
 msgstr "HaSta 'ay'vamvaD HaSta ta lulo'laHbogh tu'lu'be'."
 
@@ -7691,7 +7691,7 @@ msgstr "wej DawI' tu'lu'."
 msgid "No pinned tags."
 msgstr "per wa'DIchDaq lanlu'ta'bogh tu'lu'be'."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1553
+#: src/app/pages/CanonicalSceneDetail.tsx:1554
 msgid "No playable presentations have been cataloged."
 msgstr "HaSta Segh muchlaHbogh pat ghItlhlu'be'."
 
@@ -7715,7 +7715,7 @@ msgstr "Qagh ta tu'lu'be'."
 msgid "No proposals need review."
 msgstr "pat chupbogh wuqta'ghach nuDnISlu'bogh tu'lu'be'."
 
-#: src/components/SceneArtworkPicker.tsx:72
+#: src/components/SceneArtworkPicker.tsx:76
 #: src/components/StudioArtworkPicker.tsx:104
 msgid "No provider artwork has been imported yet."
 msgstr "wej cha'meH mIllogh Halvo' Qay'lu'."
@@ -8350,7 +8350,7 @@ msgstr ""
 msgid "Password:"
 msgstr "mu' pegh:"
 
-#: src/components/SceneArtworkPicker.tsx:169
+#: src/components/SceneArtworkPicker.tsx:183
 msgid "Paste image"
 msgstr "mIllogh yIchel"
 
@@ -8719,7 +8719,7 @@ msgstr "HaSta muchlu'DI', mIllogh wa'DIch cha'lu'"
 msgid "Play VR in {0}"
 msgstr "{0}Daq VR yImuch"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1173
+#: src/app/pages/CanonicalSceneDetail.tsx:1174
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "HaSta muchmeH mIw"
@@ -8768,7 +8768,7 @@ msgstr "turwI'vamvo' HaSta muchchoHmeH mIwmey SuqlaHbe' pat."
 msgid "Playback transcode"
 msgstr "HaSta muchmeH ngoq Segh choH"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1291
+#: src/app/pages/CanonicalSceneDetail.tsx:1292
 msgid "Playback unavailable"
 msgstr "HaSta muchlaHbe'"
 
@@ -8857,7 +8857,7 @@ msgstr "mIlloghmey mIllogh veymey je Qay'laHbogh De' lIw"
 msgid "portrait"
 msgstr "qab mIllogh"
 
-#: src/components/ArtworkFramingEditor.tsx:203
+#: src/components/ArtworkFramingEditor.tsx:206
 msgid "Portrait · 2:3"
 msgstr "jenbogh mIllogh · 2:3"
 
@@ -8976,7 +8976,7 @@ msgid "Preview video"
 msgstr "HaSta ghantoH mach"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:322
-#: src/app/pages/CanonicalSceneDetail.tsx:1334
+#: src/app/pages/CanonicalSceneDetail.tsx:1335
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -9033,7 +9033,7 @@ msgstr "Qu' ta'meH De'"
 msgid "Processing intensity"
 msgstr "Qu'meyvaD jo lo'meH patlh"
 
-#: src/components/SceneArtworkPicker.tsx:102
+#: src/components/SceneArtworkPicker.tsx:116
 #: src/components/StudioArtworkPicker.tsx:137
 msgid "Processing…"
 msgstr "Qu' ta'taH…"
@@ -9961,7 +9961,7 @@ msgstr "Stash mIwmey lo'be'lu'choHbogh"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
-#: src/app/pages/CanonicalSceneDetail.tsx:1479
+#: src/app/pages/CanonicalSceneDetail.tsx:1480
 #: src/app/pages/CanonicalScenes.tsx:822
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
@@ -10375,7 +10375,7 @@ msgstr "{1} De'ghommeyvo', {0} De'ghommey poltaH…"
 msgid "Saving changes"
 msgstr "choHmey poltaH"
 
-#: src/components/ArtworkFramingEditor.tsx:252
+#: src/components/ArtworkFramingEditor.tsx:255
 msgid "Saving framing…"
 msgstr "mIllogh 'ay' poltaH…"
 
@@ -10818,7 +10818,7 @@ msgstr "{0} cha'meH mIllogh {1} yIwIv"
 msgid "Select {name}"
 msgstr "{name} yIwIv"
 
-#: src/components/SceneArtworkPicker.tsx:82
+#: src/components/SceneArtworkPicker.tsx:92
 msgid "Select {source} artwork {number}"
 msgstr "{source} cha'meH mIllogh {number} yIwIv"
 
@@ -11462,7 +11462,7 @@ msgstr "mIllogh 'ay'Hommey"
 msgid "SQLite + sqlite-vec"
 msgstr "SQLite + sqlite-vec"
 
-#: src/components/ArtworkFramingEditor.tsx:204
+#: src/components/ArtworkFramingEditor.tsx:207
 msgid "Square · 1:1"
 msgstr "loS Dop rap · 1:1"
 
@@ -11696,7 +11696,7 @@ msgstr "De'ghom polmeH mIwmey"
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
 msgstr "turwI'vamDaq lo'wI' De' yIpol. Dapolbe'chugh, Hoch Web naw'wI'Daq ratlh De'. turwI' lo'lu'DI', latlh janmeyDaq rap Dochmey'e' DaparHa'bogh, bejmeH qun, bejqa'meH Daqmey, DuHmey, muchmeH tetlhmey je. Web naw'wI'Daq tu'lu'bogh De' SuqlaH je turwI'."
 
-#: src/components/SceneArtworkPicker.tsx:188
+#: src/components/SceneArtworkPicker.tsx:202
 msgid "Storing artwork…"
 msgstr "cha'meH mIllogh poltaH…"
 
@@ -11729,7 +11729,7 @@ msgstr "much yaH"
 msgid "Studio attached: {0}"
 msgstr "much yaH rarlu'ta': {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1509
+#: src/app/pages/CanonicalSceneDetail.tsx:1510
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "much yaH ngoq"
@@ -11958,7 +11958,7 @@ msgstr "chenmoHmeH Qu' le' tetlhDaq chellaHbe' pat. De' DanejmeH Qu'mey tInuD."
 msgid "The applied import is recorded in the authorization audit log."
 msgstr "chaw'mey nuDmeH taDaq De' Qay'ta'bogh Qu' qonlu'ta'."
 
-#: src/components/SceneArtworkPicker.tsx:200
+#: src/components/SceneArtworkPicker.tsx:214
 msgid "The artwork could not be uploaded. Use a JPEG, PNG, or GIF under 12 MB."
 msgstr "cha'meH mIllogh lI'laHbe'. JPEG, PNG, GIF ghap De'ghom yIlo'. 12 MB tIn law' De'ghom tIn puS net poQ."
 
@@ -12005,7 +12005,7 @@ msgstr "HaSta SuqtaHvIS rarmeH tlhegh ghorlu'. yIrarqa' 'e' yInID."
 msgid "The connection migrates scenes, performers, studios, tags, groups, and their media-file links. The export ZIP remains available as a fallback."
 msgstr "HaSta 'ay'mey, DawI'pu', much yaHmey, permey, ghom, HaSta De'ghommey rarwI'mey je Qay' rarwI'. Qapbe'chugh rarwI', ZIP De'ghom Dalo'laHtaH."
 
-#: src/components/SceneArtworkPicker.tsx:132
+#: src/components/SceneArtworkPicker.tsx:146
 msgid "The cover could not be changed. Your previous selection is unchanged."
 msgstr "'oSmeH mIllogh choHlaHbe' pat. wIv ngo'lIj lo'lu'taH."
 
@@ -12154,7 +12154,7 @@ msgstr "Daq chenmoHlaHbe' pat. pong turwI' De'ghom pa' je tInuD 'ej yInIDqa'."
 msgid "The location scan could not be started."
 msgstr "DaqDaq De'ghom nejmeH Qu' taghlaHbe' pat."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1312
+#: src/app/pages/CanonicalSceneDetail.tsx:1313
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
 msgstr ""
 
@@ -12862,6 +12862,14 @@ msgstr "poHmI'mey chu' Suqlu'ta'"
 msgid "Title"
 msgstr "pong"
 
+#: src/components/SceneArtworkPicker.tsx:85
+msgid "TMDB backdrop"
+msgstr ""
+
+#: src/components/SceneArtworkPicker.tsx:83
+msgid "TMDB poster"
+msgstr ""
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:90
 msgid "TMDB rejected this key or token. Check it's current and hasn't been revoked."
 msgstr "API Key pagh API Read Access Token lajbe' TMDB. ngoq lo'lu'laH 'ej ngoq teqlu'be' 'e' yI'ol."
@@ -13020,7 +13028,7 @@ msgstr "nejmeH mIw pIm yInID."
 #: src/components/PerformerRecommendations.tsx:90
 #: src/components/RelatedSceneRecommendations.tsx:59
 #: src/components/RelatedScenesLoader.tsx:45
-#: src/components/SceneArtworkPicker.tsx:69
+#: src/components/SceneArtworkPicker.tsx:73
 #: src/components/SceneLinkReviews.tsx:105
 #: src/components/SceneLinkReviews.tsx:231
 #: src/components/StudioArtworkPicker.tsx:88
@@ -13277,7 +13285,7 @@ msgstr "ZIP De'ghom yIlI'"
 msgid "Uptime"
 msgstr "QaptaHmeH poH nI'"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1521
+#: src/app/pages/CanonicalSceneDetail.tsx:1522
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "URLs"
@@ -13301,7 +13309,7 @@ msgstr "De' chelmeH mIw tetlh lugh ngu'meH HTTPS URL HochvaD lI'bogh yIlo'."
 msgid "Use at most {SERVER_NAME_MAX_LENGTH} characters."
 msgstr ""
 
-#: src/components/SceneArtworkPicker.tsx:126
+#: src/components/SceneArtworkPicker.tsx:140
 msgid "Use automatic cover"
 msgstr "'oSmeH mIllogh wIvbogh pat yIlo'"
 
@@ -13319,7 +13327,7 @@ msgstr "{0}Daq DaH HaSta mIllogh yIlo'"
 msgid "Use folder defaults"
 msgstr ""
 
-#: src/components/SceneArtworkPicker.tsx:185
+#: src/components/SceneArtworkPicker.tsx:199
 msgid "Use image URL"
 msgstr "mIllogh URL yIlo'"
 
@@ -13385,7 +13393,7 @@ msgstr "Doch Hutlhlu'bogh DachelmeH mIwvam yIlo'. De' malja'meH nav DanuDpu'DI',
 msgid "Use viewing history and saved items for personalized recommendations. Turning this off stops recording what you watch and hides personalization; your viewing history and collection are kept."
 msgstr "SoHvaD HaSta chupmeH, bejmeH qun Dochmey'e' Dapolta'bogh je lo'lu'. mIwvam Dachu'Ha'chugh, Dabejbogh HaSta qonbe'lu' 'ej SoHvaD wIvbe'lu'. bejmeH qunlIj Dochmey'e' Dapolta'bogh je poltaHlu'."
 
-#: src/components/SceneArtworkPicker.tsx:135
+#: src/components/SceneArtworkPicker.tsx:149
 msgid "Use your own cover"
 msgstr "'oSmeH mIlloghlIj yIlo'"
 
@@ -13535,7 +13543,7 @@ msgstr "Segh DuHmey"
 msgid "Version: {activeLabel}"
 msgstr ""
 
-#: src/components/ArtworkFramingEditor.tsx:223
+#: src/components/ArtworkFramingEditor.tsx:226
 msgid "Vertical position"
 msgstr "Dung bIng Daq"
 
@@ -14005,6 +14013,6 @@ msgid "Z → A"
 msgstr "Z → A"
 
 #: src/components/AlbumPhoto.tsx:177
-#: src/components/ArtworkFramingEditor.tsx:211
+#: src/components/ArtworkFramingEditor.tsx:214
 msgid "Zoom"
 msgstr "mIllogh tInmoHmeH SeH"

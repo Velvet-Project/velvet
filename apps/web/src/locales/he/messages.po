@@ -13,7 +13,7 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
-#: src/components/SceneArtworkPicker.tsx:107
+#: src/components/SceneArtworkPicker.tsx:121
 #: src/components/StudioArtworkPicker.tsx:142
 msgid " · Selected"
 msgstr " · נבחר"
@@ -212,12 +212,12 @@ msgid "{0, plural, one {The server removed # item the app should have removed: a
 msgstr "{0, plural, one {השרת הסיר פריט אחד שהאפליקציה הייתה צריכה להסיר: באג בלקוח שיש לתקן.} two {השרת הסיר שני פריטים שהאפליקציה הייתה צריכה להסיר: באג בלקוח שיש לתקן.} other {השרת הסיר # פריטים שהאפליקציה הייתה צריכה להסיר: באג בלקוח שיש לתקן.}}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1236
+#: src/app/pages/CanonicalSceneDetail.tsx:1237
 msgid "{0} artwork hidden"
 msgstr "הגרפיקה של {0} מוסתרת"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1237
+#: src/app/pages/CanonicalSceneDetail.tsx:1238
 msgid "{0} artwork unavailable"
 msgstr "הגרפיקה של {0} אינה זמינה"
 
@@ -243,7 +243,7 @@ msgstr "{0} פרקים"
 #: src/app/pages/CanonicalEntityDetail.tsx:650
 #: src/app/pages/CanonicalEntityDetail.tsx:657
 #: src/app/pages/CanonicalEntityDetail.tsx:669
-#: src/app/pages/CanonicalSceneDetail.tsx:1248
+#: src/app/pages/CanonicalSceneDetail.tsx:1249
 #: src/components/CanonicalSceneCard.tsx:292
 msgid "{0} cover"
 msgstr "עטיפה של {0}"
@@ -372,7 +372,7 @@ msgid "{0} selected"
 msgstr "{0} נבחרו"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1249
+#: src/app/pages/CanonicalSceneDetail.tsx:1250
 #: src/components/CanonicalSceneCard.tsx:292
 msgid "{0} still"
 msgstr "תמונת סטילס של {0}"
@@ -1035,7 +1035,7 @@ msgstr "אודות"
 msgid "About {minutes} min at the current pace"
 msgstr "כ-{minutes} דק׳ בקצב הנוכחי"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1458
+#: src/app/pages/CanonicalSceneDetail.tsx:1459
 msgid "About this film"
 msgstr ""
 
@@ -1043,7 +1043,7 @@ msgstr ""
 msgid "About this performer"
 msgstr "על המבצע הזה"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1458
+#: src/app/pages/CanonicalSceneDetail.tsx:1459
 msgid "About this scene"
 msgstr "אודות הסצנה"
 
@@ -1260,7 +1260,7 @@ msgstr "מוסיף תמיכה במפתח API"
 msgid "Adjust common display and personalization controls without leaving the page."
 msgstr "התאם את פקדי התצוגה וההתאמה האישית הנפוצים מבלי לצאת מהדף."
 
-#: src/components/ArtworkFramingEditor.tsx:190
+#: src/components/ArtworkFramingEditor.tsx:193
 msgid "Adjust the framing. The original image is kept."
 msgstr "כוונן את המסגור. התמונה המקורית נשמרת."
 
@@ -1587,7 +1587,7 @@ msgstr "מזהה אפליקציה"
 msgid "Apply filters"
 msgstr "החל מסננים"
 
-#: src/components/ArtworkFramingEditor.tsx:252
+#: src/components/ArtworkFramingEditor.tsx:255
 msgid "Apply framing"
 msgstr "החל מסגור"
 
@@ -1664,20 +1664,20 @@ msgstr "שינויי גרפיקה חלים באופן מיידי. הם לא שו
 msgid "Artwork could not be generated. Check Activity for details."
 msgstr "לא ניתן היה ליצור את הגרפיקה. בדוק את 'פעילות' לפרטים."
 
-#: src/components/SceneArtworkPicker.tsx:64
+#: src/components/SceneArtworkPicker.tsx:68
 #: src/components/StudioArtworkPicker.tsx:82
 msgid "Artwork could not be loaded."
 msgstr "לא ניתן היה לטעון את הגרפיקה."
 
-#: src/components/ArtworkFramingEditor.tsx:108
+#: src/components/ArtworkFramingEditor.tsx:110
 msgid "Artwork framing"
 msgstr "מסגור גרפיקה"
 
-#: src/components/ArtworkFramingEditor.tsx:153
+#: src/components/ArtworkFramingEditor.tsx:155
 msgid "Artwork framing preview"
 msgstr "תצוגה מקדימה של מסגור הגרפיקה"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1241
+#: src/app/pages/CanonicalSceneDetail.tsx:1242
 msgid "Artwork hidden"
 msgstr "הגרפיקה מוסתרת"
 
@@ -1685,11 +1685,11 @@ msgstr "הגרפיקה מוסתרת"
 msgid "Artwork preview is available when generation completes."
 msgstr "תצוגה מקדימה של הגרפיקה תהיה זמינה בסיום היצירה."
 
-#: src/components/SceneArtworkPicker.tsx:194
+#: src/components/SceneArtworkPicker.tsx:208
 msgid "Artwork queued. The selected cover will appear when processing finishes."
 msgstr "הגרפיקה נוספה לתור. העטיפה שנבחרה תופיע בסיום העיבוד."
 
-#: src/components/ArtworkFramingEditor.tsx:267
+#: src/components/ArtworkFramingEditor.tsx:270
 msgid "Artwork updated. A new crop appears when processing finishes."
 msgstr "הגרפיקה עודכנה. חיתוך חדש יופיע כשהעיבוד יסתיים."
 
@@ -1714,8 +1714,8 @@ msgstr "סדר עולה"
 msgid "Ask an administrator to enable or update JavDB."
 msgstr "בקש ממנהל להפעיל או לעדכן את JavDB."
 
-#: src/components/ArtworkFramingEditor.tsx:192
-#: src/components/ArtworkFramingEditor.tsx:194
+#: src/components/ArtworkFramingEditor.tsx:195
+#: src/components/ArtworkFramingEditor.tsx:197
 msgid "Aspect ratio"
 msgstr "יחס גובה-רוחב"
 
@@ -2333,7 +2333,7 @@ msgstr "לבטל"
 msgid "Cancel downgrade"
 msgstr "בטל שנמוך גרסה"
 
-#: src/components/ArtworkFramingEditor.tsx:132
+#: src/components/ArtworkFramingEditor.tsx:134
 msgid "Cancel framing"
 msgstr "בטל מסגור"
 
@@ -2575,7 +2575,7 @@ msgstr "בחר קובץ SRT או VTT עד 2 MiB."
 msgid "Choose at least one reason to show."
 msgstr "בחר לפחות סיבה אחת להצגה."
 
-#: src/components/SceneArtworkPicker.tsx:142
+#: src/components/SceneArtworkPicker.tsx:156
 msgid "Choose cover image file"
 msgstr "בחר קובץ תמונת עטיפה"
 
@@ -2587,7 +2587,7 @@ msgstr "בחר קבוצה"
 msgid "Choose how compact scene grids and recommendation feeds should feel."
 msgstr "בחר כיצד ירגישו רשתות סצנה קומפקטיות והזנות המלצות."
 
-#: src/components/SceneArtworkPicker.tsx:138
+#: src/components/SceneArtworkPicker.tsx:152
 msgid "Choose image"
 msgstr "בחר תמונה"
 
@@ -2716,7 +2716,7 @@ msgstr "סגור אישור"
 msgid "Close connected devices"
 msgstr "סגור מכשירים מחוברים"
 
-#: src/components/SceneEditDialog.tsx:620
+#: src/components/SceneEditDialog.tsx:624
 msgid "Close film editor"
 msgstr ""
 
@@ -2757,7 +2757,7 @@ msgstr "סגור שמירת חיפוש"
 msgid "Close scan issues"
 msgstr "סגור בעיות סריקה"
 
-#: src/components/SceneEditDialog.tsx:620
+#: src/components/SceneEditDialog.tsx:624
 msgid "Close scene editor"
 msgstr "סגור את עורך הסצנה"
 
@@ -3138,7 +3138,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "לא ניתן היה להעתיק. המזהה המלא הוא {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1472
+#: src/app/pages/CanonicalSceneDetail.tsx:1473
 msgid "Could not load {0}."
 msgstr "לא ניתן היה לטעון {0}."
 
@@ -3152,7 +3152,7 @@ msgstr "לא ניתן היה לטעון את הפעילות ברקע."
 msgid "Could not load galleries."
 msgstr "לא ניתן היה לטעון גלריות."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1430
+#: src/app/pages/CanonicalSceneDetail.tsx:1431
 msgid "Could not load studios."
 msgstr "לא ניתן היה לטעון את האולפנים."
 
@@ -3243,8 +3243,8 @@ msgstr "מדינה"
 msgid "cover"
 msgstr "עטיפה"
 
-#: src/components/SceneArtworkPicker.tsx:53
-#: src/components/SceneArtworkPicker.tsx:54
+#: src/components/SceneArtworkPicker.tsx:56
+#: src/components/SceneArtworkPicker.tsx:57
 msgid "Cover artwork"
 msgstr "גרפיקת עטיפה"
 
@@ -3260,7 +3260,7 @@ msgstr "תמונת עטיפה"
 msgid "Cover image ID"
 msgstr "מזהה תמונת עטיפה"
 
-#: src/components/SceneArtworkPicker.tsx:174
+#: src/components/SceneArtworkPicker.tsx:188
 msgid "Cover image URL"
 msgstr "כתובת URL של תמונת עטיפה"
 
@@ -3393,12 +3393,12 @@ msgstr "לא ניתן היה לטעון את הערך הנוכחי ({0}). הער
 msgid "Current frame queued."
 msgstr "הפריים הנוכחי נוסף לתור."
 
-#: src/components/ArtworkFramingEditor.tsx:206
+#: src/components/ArtworkFramingEditor.tsx:209
 msgid "Current framing"
 msgstr "המסגור הנוכחי"
 
-#: src/components/ArtworkFramingEditor.tsx:111
-#: src/components/ArtworkFramingEditor.tsx:115
+#: src/components/ArtworkFramingEditor.tsx:113
+#: src/components/ArtworkFramingEditor.tsx:117
 msgid "Current portrait"
 msgstr "דיוקן נוכחי"
 
@@ -3740,7 +3740,7 @@ msgid "differs"
 msgstr "שונה"
 
 #: src/components/CatalogImageGrid.tsx:213
-#: src/components/SceneArtworkPicker.tsx:112
+#: src/components/SceneArtworkPicker.tsx:126
 msgid "Dimensions pending"
 msgstr "מידות בהמתנה"
 
@@ -3762,7 +3762,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "כיוון"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1515
+#: src/app/pages/CanonicalSceneDetail.tsx:1516
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "במאי"
@@ -3896,7 +3896,7 @@ msgid "Down"
 msgstr "למטה"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:545
-#: src/app/pages/CanonicalSceneDetail.tsx:1368
+#: src/app/pages/CanonicalSceneDetail.tsx:1369
 msgid "Download"
 msgstr "הורד"
 
@@ -3916,8 +3916,8 @@ msgstr "הורד גיבוי קטלוג"
 msgid "Download items"
 msgstr "הורד פריטים"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1363
 #: src/app/pages/CanonicalSceneDetail.tsx:1364
+#: src/app/pages/CanonicalSceneDetail.tsx:1365
 msgid "Download original"
 msgstr "הורד את המקור"
 
@@ -4004,8 +4004,8 @@ msgstr "ביצי פסחא"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:561
 #: src/app/pages/CanonicalEntityDetail.tsx:497
 #: src/app/pages/CanonicalEntityDetail.tsx:890
-#: src/app/pages/CanonicalSceneDetail.tsx:1386
-#: src/app/pages/CanonicalSceneDetail.tsx:1390
+#: src/app/pages/CanonicalSceneDetail.tsx:1387
+#: src/app/pages/CanonicalSceneDetail.tsx:1391
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4563,7 +4563,7 @@ msgid "Filesystem"
 msgstr "מערכת קבצים"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:983
-#: src/app/pages/CanonicalSceneDetail.tsx:1309
+#: src/app/pages/CanonicalSceneDetail.tsx:1310
 #: src/components/CanonicalSceneCard.tsx:457
 #: src/components/SceneEditDialog.tsx:386
 #: src/modules/search/components/SceneResultsList.tsx:72
@@ -4825,7 +4825,7 @@ msgstr "קדימה 10 שניות"
 msgid "FPS"
 msgstr "FPS"
 
-#: src/components/ArtworkFramingEditor.tsx:132
+#: src/components/ArtworkFramingEditor.tsx:134
 msgid "Frame artwork"
 msgstr "מסגר גרפיקה"
 
@@ -4837,7 +4837,7 @@ msgstr "קצב פריימים מעל מגבלת הלקוח"
 msgid "Frame rate unknown"
 msgstr "קצב פריימים לא ידוע"
 
-#: src/components/ArtworkFramingEditor.tsx:261
+#: src/components/ArtworkFramingEditor.tsx:264
 msgid "Framing could not be saved. Your previous selection is unchanged. Try again."
 msgstr "לא ניתן היה לשמור את המסגור. הבחירה הקודמת שלך לא השתנתה. נסה שוב."
 
@@ -4861,7 +4861,7 @@ msgstr "מ-{provider}"
 msgid "From performers you follow"
 msgstr "ממבצעים שאתה עוקב אחריהם"
 
-#: src/components/ArtworkFramingEditor.tsx:140
+#: src/components/ArtworkFramingEditor.tsx:142
 msgid "Full image"
 msgstr "התמונה המלאה"
 
@@ -5035,7 +5035,7 @@ msgstr "מדיה שנוצרה: {assetType}"
 msgid "Generated provider artwork could not be selected for this entity."
 msgstr "לא ניתן היה לבחור את גרפיקת הספק שנוצרה עבור ישות זו."
 
-#: src/components/SceneArtworkPicker.tsx:99
+#: src/components/SceneArtworkPicker.tsx:113
 #: src/components/StudioArtworkPicker.tsx:137
 msgid "Generation failed"
 msgstr "היצירה נכשלה"
@@ -5308,7 +5308,7 @@ msgstr "השהיה"
 msgid "Home"
 msgstr "דף הבית"
 
-#: src/components/ArtworkFramingEditor.tsx:215
+#: src/components/ArtworkFramingEditor.tsx:218
 msgid "Horizontal position"
 msgstr "מיקום אופקי"
 
@@ -5865,7 +5865,7 @@ msgstr "תווית"
 msgid "Labels"
 msgstr "תוויות"
 
-#: src/components/ArtworkFramingEditor.tsx:202
+#: src/components/ArtworkFramingEditor.tsx:205
 msgid "Landscape · 16:9"
 msgstr "לרוחב · 16:9"
 
@@ -6176,7 +6176,7 @@ msgid "Loading administration…"
 msgstr "טוען ניהול…"
 
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:139
-#: src/components/SceneArtworkPicker.tsx:61
+#: src/components/SceneArtworkPicker.tsx:65
 #: src/components/StudioArtworkPicker.tsx:79
 msgid "Loading artwork…"
 msgstr "טוען גרפיקה…"
@@ -6226,7 +6226,7 @@ msgstr "טוען את מצב העטיפה…"
 msgid "Loading editor…"
 msgstr "טוען עורך…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1127
+#: src/app/pages/CanonicalSceneDetail.tsx:1128
 #: src/app/pages/SceneMediaDetails.tsx:400
 msgid "Loading file details…"
 msgstr "טוען את פרטי הקובץ…"
@@ -7276,7 +7276,7 @@ msgstr "נדרש התוסף {0}: התקינו אותו מדף התוספים."
 msgid "Needs plugin {0}: the installed version cannot fetch metadata. Upgrade it in Plugins."
 msgstr "נדרש התוסף {0}: הגרסה המותקנת אינה יכולה לאחזר מטא-נתונים. עדכנו אותו בדף התוספים."
 
-#: src/components/SceneArtworkPicker.tsx:101
+#: src/components/SceneArtworkPicker.tsx:115
 msgid "Needs regeneration"
 msgstr "דורש יצירה מחדש"
 
@@ -7374,7 +7374,7 @@ msgid "Newly verified"
 msgstr "אומתו לאחרונה"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:331
-#: src/app/pages/CanonicalSceneDetail.tsx:1334
+#: src/app/pages/CanonicalSceneDetail.tsx:1335
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7415,11 +7415,11 @@ msgstr "לא נבחרה גרפיקה."
 msgid "No authorization events have been recorded yet."
 msgstr "עדיין לא נרשמו אירועי הרשאה."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1294
+#: src/app/pages/CanonicalSceneDetail.tsx:1295
 msgid "No available rendition is currently connected to this film."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1295
+#: src/app/pages/CanonicalSceneDetail.tsx:1296
 msgid "No available rendition is currently connected to this scene."
 msgstr "אין כרגע עיבוד זמין שמחובר לסצנה זו."
 
@@ -7660,7 +7660,7 @@ msgstr "אין עדיין מבצעים."
 msgid "No pinned tags."
 msgstr "אין תגים מוצמדים."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1553
+#: src/app/pages/CanonicalSceneDetail.tsx:1554
 msgid "No playable presentations have been cataloged."
 msgstr "עדיין לא קוטלגו מצגות הניתנות להשמעה."
 
@@ -7684,7 +7684,7 @@ msgstr "אין דיווחים על בעיות."
 msgid "No proposals need review."
 msgstr "אין הצעות שדורשות בדיקה."
 
-#: src/components/SceneArtworkPicker.tsx:72
+#: src/components/SceneArtworkPicker.tsx:76
 #: src/components/StudioArtworkPicker.tsx:104
 msgid "No provider artwork has been imported yet."
 msgstr "עדיין לא יובאה גרפיקה מספקים."
@@ -8319,7 +8319,7 @@ msgstr ""
 msgid "Password:"
 msgstr "סיסמה:"
 
-#: src/components/SceneArtworkPicker.tsx:169
+#: src/components/SceneArtworkPicker.tsx:183
 msgid "Paste image"
 msgstr "הדבק תמונה"
 
@@ -8688,7 +8688,7 @@ msgstr "הפעל עד המסגרת הראשונה"
 msgid "Play VR in {0}"
 msgstr "הפעל VR ב-{0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1173
+#: src/app/pages/CanonicalSceneDetail.tsx:1174
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "השמעה"
@@ -8737,7 +8737,7 @@ msgstr "שלבי ההפעלה של ההפעלה אינם זמינים משרת �
 msgid "Playback transcode"
 msgstr "המרה לניגון"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1291
+#: src/app/pages/CanonicalSceneDetail.tsx:1292
 msgid "Playback unavailable"
 msgstr "ההשמעה אינה זמינה"
 
@@ -8826,7 +8826,7 @@ msgstr "תמונת מצב ניידת של תמונות וגלריות"
 msgid "portrait"
 msgstr "דיוקן"
 
-#: src/components/ArtworkFramingEditor.tsx:203
+#: src/components/ArtworkFramingEditor.tsx:206
 msgid "Portrait · 2:3"
 msgstr "לאורך · 2:3"
 
@@ -8945,7 +8945,7 @@ msgid "Preview video"
 msgstr "תצוגה מקדימה של הסרטון"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:322
-#: src/app/pages/CanonicalSceneDetail.tsx:1334
+#: src/app/pages/CanonicalSceneDetail.tsx:1335
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -9002,7 +9002,7 @@ msgstr "פרטי עיבוד"
 msgid "Processing intensity"
 msgstr "עוצמת עיבוד"
 
-#: src/components/SceneArtworkPicker.tsx:102
+#: src/components/SceneArtworkPicker.tsx:116
 #: src/components/StudioArtworkPicker.tsx:137
 msgid "Processing…"
 msgstr "מעבד…"
@@ -9930,7 +9930,7 @@ msgstr "תהליכי Stash שהוצאו משימוש"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
-#: src/app/pages/CanonicalSceneDetail.tsx:1479
+#: src/app/pages/CanonicalSceneDetail.tsx:1480
 #: src/app/pages/CanonicalScenes.tsx:822
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
@@ -10344,7 +10344,7 @@ msgstr "שומר {0} מתוך {1} קבצים…"
 msgid "Saving changes"
 msgstr "שומר שינויים"
 
-#: src/components/ArtworkFramingEditor.tsx:252
+#: src/components/ArtworkFramingEditor.tsx:255
 msgid "Saving framing…"
 msgstr "שומר מסגור…"
 
@@ -10787,7 +10787,7 @@ msgstr "בחר {0} יצירות אמנות {1}"
 msgid "Select {name}"
 msgstr "בחר את {name}"
 
-#: src/components/SceneArtworkPicker.tsx:82
+#: src/components/SceneArtworkPicker.tsx:92
 msgid "Select {source} artwork {number}"
 msgstr "בחר גרפיקה {number} מ-{source}"
 
@@ -11431,7 +11431,7 @@ msgstr "אריחי ספרייט"
 msgid "SQLite + sqlite-vec"
 msgstr "SQLite + sqlite-vec"
 
-#: src/components/ArtworkFramingEditor.tsx:204
+#: src/components/ArtworkFramingEditor.tsx:207
 msgid "Square · 1:1"
 msgstr "ריבוע · 1:1"
 
@@ -11665,7 +11665,7 @@ msgstr "מחזור חיי אחסון"
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
 msgstr "שמור את נתוני המשתמש בשרת הזה. אחרת, הנתונים נשארים בכל דפדפן. אחסון בשרת מסנכרן מועדפים, היסטוריה, מיקומי המשך צפייה, הגדרות ופלייליסטים, ועשוי לייבא נתוני דפדפן קיימים."
 
-#: src/components/SceneArtworkPicker.tsx:188
+#: src/components/SceneArtworkPicker.tsx:202
 msgid "Storing artwork…"
 msgstr "שומר גרפיקה…"
 
@@ -11698,7 +11698,7 @@ msgstr "סטודיו"
 msgid "Studio attached: {0}"
 msgstr "אולפן מצורף: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1509
+#: src/app/pages/CanonicalSceneDetail.tsx:1510
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "קוד אולפן"
@@ -11927,7 +11927,7 @@ msgstr "לא ניתן היה להוסיף לתור את משימת היצירה 
 msgid "The applied import is recorded in the authorization audit log."
 msgstr "הייבוא שהוחל מתועד ביומן ביקורת ההרשאות."
 
-#: src/components/SceneArtworkPicker.tsx:200
+#: src/components/SceneArtworkPicker.tsx:214
 msgid "The artwork could not be uploaded. Use a JPEG, PNG, or GIF under 12 MB."
 msgstr "לא ניתן היה להעלות את הגרפיקה. השתמש בקובץ JPEG, PNG או GIF שגודלו פחות מ-12 MB."
 
@@ -11974,7 +11974,7 @@ msgstr "החיבור נותק במהלך הזרמה. נסה לחבר מחדש א
 msgid "The connection migrates scenes, performers, studios, tags, groups, and their media-file links. The export ZIP remains available as a fallback."
 msgstr "החיבור מעביר סצנות, מבצעים, אולפנים, תגים, קבוצות וקישורי קובצי המדיה שלהם. קובץ ה-ZIP של הייצוא נשאר זמין כחלופה."
 
-#: src/components/SceneArtworkPicker.tsx:132
+#: src/components/SceneArtworkPicker.tsx:146
 msgid "The cover could not be changed. Your previous selection is unchanged."
 msgstr "לא ניתן היה לשנות את העטיפה. הבחירה הקודמת שלך לא השתנתה."
 
@@ -12123,7 +12123,7 @@ msgstr "לא ניתן היה ליצור את המיקום. בדוק את השם 
 msgid "The location scan could not be started."
 msgstr "לא ניתן היה להתחיל את סריקת המיקום."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1312
+#: src/app/pages/CanonicalSceneDetail.tsx:1313
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
 msgstr ""
 
@@ -12831,6 +12831,14 @@ msgstr "חותמות הזמן רועננו"
 msgid "Title"
 msgstr "כותרת"
 
+#: src/components/SceneArtworkPicker.tsx:85
+msgid "TMDB backdrop"
+msgstr ""
+
+#: src/components/SceneArtworkPicker.tsx:83
+msgid "TMDB poster"
+msgstr ""
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:90
 msgid "TMDB rejected this key or token. Check it's current and hasn't been revoked."
 msgstr "TMDB דחה את המפתח או האסימון הזה. ודא שהוא בתוקף ושלא בוטל."
@@ -12989,7 +12997,7 @@ msgstr "נסה חיפוש אחר."
 #: src/components/PerformerRecommendations.tsx:90
 #: src/components/RelatedSceneRecommendations.tsx:59
 #: src/components/RelatedScenesLoader.tsx:45
-#: src/components/SceneArtworkPicker.tsx:69
+#: src/components/SceneArtworkPicker.tsx:73
 #: src/components/SceneLinkReviews.tsx:105
 #: src/components/SceneLinkReviews.tsx:231
 #: src/components/StudioArtworkPicker.tsx:88
@@ -13246,7 +13254,7 @@ msgstr "העלה קובץ ZIP של ייצוא"
 msgid "Uptime"
 msgstr "זמן פעולה"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1521
+#: src/app/pages/CanonicalSceneDetail.tsx:1522
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "כתובות URL"
@@ -13270,7 +13278,7 @@ msgstr "השתמשו בכתובת HTTPS ציבורית של אינדקס תוס�
 msgid "Use at most {SERVER_NAME_MAX_LENGTH} characters."
 msgstr ""
 
-#: src/components/SceneArtworkPicker.tsx:126
+#: src/components/SceneArtworkPicker.tsx:140
 msgid "Use automatic cover"
 msgstr "השתמש בעטיפה אוטומטית"
 
@@ -13288,7 +13296,7 @@ msgstr "השתמש בפריים הנוכחי ב-{0}"
 msgid "Use folder defaults"
 msgstr ""
 
-#: src/components/SceneArtworkPicker.tsx:185
+#: src/components/SceneArtworkPicker.tsx:199
 msgid "Use image URL"
 msgstr "השתמש בכתובת URL של תמונה"
 
@@ -13354,7 +13362,7 @@ msgstr "השתמש בזה כדי להוסיף משהו חסר או לתקן נת
 msgid "Use viewing history and saved items for personalized recommendations. Turning this off stops recording what you watch and hides personalization; your viewing history and collection are kept."
 msgstr "השתמש בהיסטוריית הצפייה ובפריטים שמורים להמלצות מותאמות אישית. כיבוי האפשרות מפסיק לתעד את מה שאתה צופה בו ומסתיר את ההתאמה האישית; היסטוריית הצפייה והאוסף שלך נשמרים."
 
-#: src/components/SceneArtworkPicker.tsx:135
+#: src/components/SceneArtworkPicker.tsx:149
 msgid "Use your own cover"
 msgstr "השתמש בעטיפה משלך"
 
@@ -13504,7 +13512,7 @@ msgstr "אפשרויות גרסה"
 msgid "Version: {activeLabel}"
 msgstr ""
 
-#: src/components/ArtworkFramingEditor.tsx:223
+#: src/components/ArtworkFramingEditor.tsx:226
 msgid "Vertical position"
 msgstr "מיקום אנכי"
 
@@ -13974,6 +13982,6 @@ msgid "Z → A"
 msgstr "Z → A"
 
 #: src/components/AlbumPhoto.tsx:177
-#: src/components/ArtworkFramingEditor.tsx:211
+#: src/components/ArtworkFramingEditor.tsx:214
 msgid "Zoom"
 msgstr "זום"

@@ -13,7 +13,7 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
-#: src/components/SceneArtworkPicker.tsx:107
+#: src/components/SceneArtworkPicker.tsx:121
 #: src/components/StudioArtworkPicker.tsx:142
 msgid " · Selected"
 msgstr " · محدد"
@@ -212,12 +212,12 @@ msgid "{0, plural, one {The server removed # item the app should have removed: a
 msgstr "{0, plural, zero {أزال الخادم # عنصر كان على التطبيق إزالته: خطأ في العميل يجب إصلاحه.} one {أزال الخادم عنصرا واحدا كان على التطبيق إزالته: خطأ في العميل يجب إصلاحه.} two {أزال الخادم عنصرين كان على التطبيق إزالتهما: خطأ في العميل يجب إصلاحه.} few {أزال الخادم # عناصر كان على التطبيق إزالتها: خطأ في العميل يجب إصلاحه.} many {أزال الخادم # عنصرا كان على التطبيق إزالته: خطأ في العميل يجب إصلاحه.} other {أزال الخادم # عنصر كان على التطبيق إزالته: خطأ في العميل يجب إصلاحه.}}"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1236
+#: src/app/pages/CanonicalSceneDetail.tsx:1237
 msgid "{0} artwork hidden"
 msgstr "العمل الفني لـ {0} مخفي"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1237
+#: src/app/pages/CanonicalSceneDetail.tsx:1238
 msgid "{0} artwork unavailable"
 msgstr "العمل الفني لـ {0} غير متاح"
 
@@ -243,7 +243,7 @@ msgstr "الفصول: {0}"
 #: src/app/pages/CanonicalEntityDetail.tsx:650
 #: src/app/pages/CanonicalEntityDetail.tsx:657
 #: src/app/pages/CanonicalEntityDetail.tsx:669
-#: src/app/pages/CanonicalSceneDetail.tsx:1248
+#: src/app/pages/CanonicalSceneDetail.tsx:1249
 #: src/components/CanonicalSceneCard.tsx:292
 msgid "{0} cover"
 msgstr "غلاف {0}"
@@ -372,7 +372,7 @@ msgid "{0} selected"
 msgstr "{0} محدد"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1249
+#: src/app/pages/CanonicalSceneDetail.tsx:1250
 #: src/components/CanonicalSceneCard.tsx:292
 msgid "{0} still"
 msgstr "لقطة من {0}"
@@ -1035,7 +1035,7 @@ msgstr "عن"
 msgid "About {minutes} min at the current pace"
 msgstr "نحو {minutes} دقيقة بالوتيرة الحالية"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1458
+#: src/app/pages/CanonicalSceneDetail.tsx:1459
 msgid "About this film"
 msgstr ""
 
@@ -1043,7 +1043,7 @@ msgstr ""
 msgid "About this performer"
 msgstr "عن هذا المؤدي"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1458
+#: src/app/pages/CanonicalSceneDetail.tsx:1459
 msgid "About this scene"
 msgstr "حول هذا المشهد"
 
@@ -1260,7 +1260,7 @@ msgstr "يضيف دعم مفتاح API"
 msgid "Adjust common display and personalization controls without leaving the page."
 msgstr "اضبط عناصر التحكم الشائعة في العرض والتخصيص دون مغادرة الصفحة."
 
-#: src/components/ArtworkFramingEditor.tsx:190
+#: src/components/ArtworkFramingEditor.tsx:193
 msgid "Adjust the framing. The original image is kept."
 msgstr "اضبط التأطير. تحفظ الصورة الأصلية."
 
@@ -1587,7 +1587,7 @@ msgstr "معرّف التطبيق"
 msgid "Apply filters"
 msgstr "تطبيق عوامل التصفية"
 
-#: src/components/ArtworkFramingEditor.tsx:252
+#: src/components/ArtworkFramingEditor.tsx:255
 msgid "Apply framing"
 msgstr "تطبيق التأطير"
 
@@ -1664,20 +1664,20 @@ msgstr "تطبق تغييرات العمل الفني فورا. ولا تحفظ 
 msgid "Artwork could not be generated. Check Activity for details."
 msgstr "تعذر توليد العمل الفني. راجع النشاط للاطلاع على التفاصيل."
 
-#: src/components/SceneArtworkPicker.tsx:64
+#: src/components/SceneArtworkPicker.tsx:68
 #: src/components/StudioArtworkPicker.tsx:82
 msgid "Artwork could not be loaded."
 msgstr "تعذر تحميل العمل الفني."
 
-#: src/components/ArtworkFramingEditor.tsx:108
+#: src/components/ArtworkFramingEditor.tsx:110
 msgid "Artwork framing"
 msgstr "تأطير العمل الفني"
 
-#: src/components/ArtworkFramingEditor.tsx:153
+#: src/components/ArtworkFramingEditor.tsx:155
 msgid "Artwork framing preview"
 msgstr "معاينة تأطير العمل الفني"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1241
+#: src/app/pages/CanonicalSceneDetail.tsx:1242
 msgid "Artwork hidden"
 msgstr "العمل الفني مخفي"
 
@@ -1685,11 +1685,11 @@ msgstr "العمل الفني مخفي"
 msgid "Artwork preview is available when generation completes."
 msgstr "تتوفر معاينة العمل الفني عند اكتمال التوليد."
 
-#: src/components/SceneArtworkPicker.tsx:194
+#: src/components/SceneArtworkPicker.tsx:208
 msgid "Artwork queued. The selected cover will appear when processing finishes."
 msgstr "تمت إضافة العمل الفني إلى قائمة الانتظار. سيظهر الغلاف المحدد عند انتهاء المعالجة."
 
-#: src/components/ArtworkFramingEditor.tsx:267
+#: src/components/ArtworkFramingEditor.tsx:270
 msgid "Artwork updated. A new crop appears when processing finishes."
 msgstr "تم تحديث العمل الفني. يظهر قص جديد عند انتهاء المعالجة."
 
@@ -1714,8 +1714,8 @@ msgstr "ترتيب تصاعدي"
 msgid "Ask an administrator to enable or update JavDB."
 msgstr "اطلب من المسؤول تفعيل JavDB أو تحديثه."
 
-#: src/components/ArtworkFramingEditor.tsx:192
-#: src/components/ArtworkFramingEditor.tsx:194
+#: src/components/ArtworkFramingEditor.tsx:195
+#: src/components/ArtworkFramingEditor.tsx:197
 msgid "Aspect ratio"
 msgstr "نسبة العرض إلى الارتفاع"
 
@@ -2333,7 +2333,7 @@ msgstr "إلغاء"
 msgid "Cancel downgrade"
 msgstr "إلغاء الرجوع إلى إصدار أقدم"
 
-#: src/components/ArtworkFramingEditor.tsx:132
+#: src/components/ArtworkFramingEditor.tsx:134
 msgid "Cancel framing"
 msgstr "إلغاء التأطير"
 
@@ -2575,7 +2575,7 @@ msgstr "اختر ملف SRT أو VTT حتى 2 ميبيبايت."
 msgid "Choose at least one reason to show."
 msgstr "اختر سببا واحدا على الأقل لعرضه."
 
-#: src/components/SceneArtworkPicker.tsx:142
+#: src/components/SceneArtworkPicker.tsx:156
 msgid "Choose cover image file"
 msgstr "اختر ملف صورة الغلاف"
 
@@ -2587,7 +2587,7 @@ msgstr "اختر مجموعة"
 msgid "Choose how compact scene grids and recommendation feeds should feel."
 msgstr "اختر الشكل الذي ينبغي أن تبدو عليه شبكات المشهد المدمجة وموجزات التوصيات."
 
-#: src/components/SceneArtworkPicker.tsx:138
+#: src/components/SceneArtworkPicker.tsx:152
 msgid "Choose image"
 msgstr "اختر صورة"
 
@@ -2716,7 +2716,7 @@ msgstr "إغلاق التأكيد"
 msgid "Close connected devices"
 msgstr "إغلاق الأجهزة المتصلة"
 
-#: src/components/SceneEditDialog.tsx:620
+#: src/components/SceneEditDialog.tsx:624
 msgid "Close film editor"
 msgstr ""
 
@@ -2757,7 +2757,7 @@ msgstr "إغلاق حفظ البحث"
 msgid "Close scan issues"
 msgstr "إغلاق مشكلات الفحص"
 
-#: src/components/SceneEditDialog.tsx:620
+#: src/components/SceneEditDialog.tsx:624
 msgid "Close scene editor"
 msgstr "إغلاق محرر المشهد"
 
@@ -3138,7 +3138,7 @@ msgid "Could not copy. The full ID is {externalId}"
 msgstr "تعذر النسخ. المعرف الكامل هو {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1472
+#: src/app/pages/CanonicalSceneDetail.tsx:1473
 msgid "Could not load {0}."
 msgstr "تعذر تحميل {0}."
 
@@ -3152,7 +3152,7 @@ msgstr "تعذر تحميل النشاط في الخلفية."
 msgid "Could not load galleries."
 msgstr "تعذر تحميل المعارض."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1430
+#: src/app/pages/CanonicalSceneDetail.tsx:1431
 msgid "Could not load studios."
 msgstr "تعذر تحميل الاستوديوهات."
 
@@ -3243,8 +3243,8 @@ msgstr "دولة"
 msgid "cover"
 msgstr "غلاف"
 
-#: src/components/SceneArtworkPicker.tsx:53
-#: src/components/SceneArtworkPicker.tsx:54
+#: src/components/SceneArtworkPicker.tsx:56
+#: src/components/SceneArtworkPicker.tsx:57
 msgid "Cover artwork"
 msgstr "العمل الفني للغلاف"
 
@@ -3260,7 +3260,7 @@ msgstr "صورة الغلاف"
 msgid "Cover image ID"
 msgstr "معرف صورة الغلاف"
 
-#: src/components/SceneArtworkPicker.tsx:174
+#: src/components/SceneArtworkPicker.tsx:188
 msgid "Cover image URL"
 msgstr "عنوان URL لصورة الغلاف"
 
@@ -3393,12 +3393,12 @@ msgstr "تعذر تحميل {0} الحالية. التحرير معطل."
 msgid "Current frame queued."
 msgstr "تمت إضافة الإطار الحالي إلى قائمة الانتظار."
 
-#: src/components/ArtworkFramingEditor.tsx:206
+#: src/components/ArtworkFramingEditor.tsx:209
 msgid "Current framing"
 msgstr "التأطير الحالي"
 
-#: src/components/ArtworkFramingEditor.tsx:111
-#: src/components/ArtworkFramingEditor.tsx:115
+#: src/components/ArtworkFramingEditor.tsx:113
+#: src/components/ArtworkFramingEditor.tsx:117
 msgid "Current portrait"
 msgstr "الصورة الشخصية الحالية"
 
@@ -3740,7 +3740,7 @@ msgid "differs"
 msgstr "مختلف"
 
 #: src/components/CatalogImageGrid.tsx:213
-#: src/components/SceneArtworkPicker.tsx:112
+#: src/components/SceneArtworkPicker.tsx:126
 msgid "Dimensions pending"
 msgstr "الأبعاد قيد التحديد"
 
@@ -3762,7 +3762,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "اتجاه"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1515
+#: src/app/pages/CanonicalSceneDetail.tsx:1516
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "المخرج"
@@ -3896,7 +3896,7 @@ msgid "Down"
 msgstr "للأسفل"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:545
-#: src/app/pages/CanonicalSceneDetail.tsx:1368
+#: src/app/pages/CanonicalSceneDetail.tsx:1369
 msgid "Download"
 msgstr "تحميل"
 
@@ -3916,8 +3916,8 @@ msgstr "تنزيل نسخة احتياطية من الكتالوج"
 msgid "Download items"
 msgstr "عناصر التنزيل"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1363
 #: src/app/pages/CanonicalSceneDetail.tsx:1364
+#: src/app/pages/CanonicalSceneDetail.tsx:1365
 msgid "Download original"
 msgstr "تنزيل الأصل"
 
@@ -4004,8 +4004,8 @@ msgstr "مفاجآت مخفية"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:561
 #: src/app/pages/CanonicalEntityDetail.tsx:497
 #: src/app/pages/CanonicalEntityDetail.tsx:890
-#: src/app/pages/CanonicalSceneDetail.tsx:1386
-#: src/app/pages/CanonicalSceneDetail.tsx:1390
+#: src/app/pages/CanonicalSceneDetail.tsx:1387
+#: src/app/pages/CanonicalSceneDetail.tsx:1391
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4563,7 +4563,7 @@ msgid "Filesystem"
 msgstr "نظام الملفات"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:983
-#: src/app/pages/CanonicalSceneDetail.tsx:1309
+#: src/app/pages/CanonicalSceneDetail.tsx:1310
 #: src/components/CanonicalSceneCard.tsx:457
 #: src/components/SceneEditDialog.tsx:386
 #: src/modules/search/components/SceneResultsList.tsx:72
@@ -4825,7 +4825,7 @@ msgstr "التقدم 10 ثوان"
 msgid "FPS"
 msgstr "إطار/ث"
 
-#: src/components/ArtworkFramingEditor.tsx:132
+#: src/components/ArtworkFramingEditor.tsx:134
 msgid "Frame artwork"
 msgstr "تأطير العمل الفني"
 
@@ -4837,7 +4837,7 @@ msgstr "معدل الإطارات أعلى من حد العميل"
 msgid "Frame rate unknown"
 msgstr "معدل الإطارات غير معروف"
 
-#: src/components/ArtworkFramingEditor.tsx:261
+#: src/components/ArtworkFramingEditor.tsx:264
 msgid "Framing could not be saved. Your previous selection is unchanged. Try again."
 msgstr "تعذر حفظ التأطير. لم يتغير اختيارك السابق. حاول مرة أخرى."
 
@@ -4861,7 +4861,7 @@ msgstr "من {provider}"
 msgid "From performers you follow"
 msgstr "من المؤدين الذين تتابعهم"
 
-#: src/components/ArtworkFramingEditor.tsx:140
+#: src/components/ArtworkFramingEditor.tsx:142
 msgid "Full image"
 msgstr "الصورة كاملة"
 
@@ -5035,7 +5035,7 @@ msgstr "الوسائط المولدة: {assetType}"
 msgid "Generated provider artwork could not be selected for this entity."
 msgstr "تعذر تحديد العمل الفني المولد من المزود لهذا الكيان."
 
-#: src/components/SceneArtworkPicker.tsx:99
+#: src/components/SceneArtworkPicker.tsx:113
 #: src/components/StudioArtworkPicker.tsx:137
 msgid "Generation failed"
 msgstr "فشل التوليد"
@@ -5308,7 +5308,7 @@ msgstr "المهلة"
 msgid "Home"
 msgstr "الرئيسية"
 
-#: src/components/ArtworkFramingEditor.tsx:215
+#: src/components/ArtworkFramingEditor.tsx:218
 msgid "Horizontal position"
 msgstr "الموضع الأفقي"
 
@@ -5865,7 +5865,7 @@ msgstr "التسمية"
 msgid "Labels"
 msgstr "التسميات"
 
-#: src/components/ArtworkFramingEditor.tsx:202
+#: src/components/ArtworkFramingEditor.tsx:205
 msgid "Landscape · 16:9"
 msgstr "أفقي · 16:9"
 
@@ -6176,7 +6176,7 @@ msgid "Loading administration…"
 msgstr "جار تحميل الإدارة…"
 
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:139
-#: src/components/SceneArtworkPicker.tsx:61
+#: src/components/SceneArtworkPicker.tsx:65
 #: src/components/StudioArtworkPicker.tsx:79
 msgid "Loading artwork…"
 msgstr "جار تحميل العمل الفني…"
@@ -6226,7 +6226,7 @@ msgstr "جار تحميل حالة الغلاف…"
 msgid "Loading editor…"
 msgstr "جار تحميل المحرر…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1127
+#: src/app/pages/CanonicalSceneDetail.tsx:1128
 #: src/app/pages/SceneMediaDetails.tsx:400
 msgid "Loading file details…"
 msgstr "جار تحميل تفاصيل الملف…"
@@ -7276,7 +7276,7 @@ msgstr "تحتاج إلى الإضافة {0}: ثبتها من الإضافات."
 msgid "Needs plugin {0}: the installed version cannot fetch metadata. Upgrade it in Plugins."
 msgstr "تحتاج إلى الإضافة {0}: لا يمكن للإصدار المثبت جلب البيانات الوصفية. حدثها من الإضافات."
 
-#: src/components/SceneArtworkPicker.tsx:101
+#: src/components/SceneArtworkPicker.tsx:115
 msgid "Needs regeneration"
 msgstr "يحتاج إلى إعادة توليد"
 
@@ -7374,7 +7374,7 @@ msgid "Newly verified"
 msgstr "تم التحقق منها حديثا"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:331
-#: src/app/pages/CanonicalSceneDetail.tsx:1334
+#: src/app/pages/CanonicalSceneDetail.tsx:1335
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7415,11 +7415,11 @@ msgstr "لم يتم تحديد عمل فني."
 msgid "No authorization events have been recorded yet."
 msgstr "لم تسجل أي أحداث تفويض بعد."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1294
+#: src/app/pages/CanonicalSceneDetail.tsx:1295
 msgid "No available rendition is currently connected to this film."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1295
+#: src/app/pages/CanonicalSceneDetail.tsx:1296
 msgid "No available rendition is currently connected to this scene."
 msgstr "لا توجد نسخة عرض متاحة متصلة بهذا المشهد حاليا."
 
@@ -7660,7 +7660,7 @@ msgstr "لا يوجد مؤدون بعد."
 msgid "No pinned tags."
 msgstr "لا توجد علامات مثبتة."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1553
+#: src/app/pages/CanonicalSceneDetail.tsx:1554
 msgid "No playable presentations have been cataloged."
 msgstr "لم تتم فهرسة أي عروض قابلة للتشغيل."
 
@@ -7684,7 +7684,7 @@ msgstr "لا توجد تقارير مشكلات."
 msgid "No proposals need review."
 msgstr "لا توجد اقتراحات تحتاج إلى مراجعة."
 
-#: src/components/SceneArtworkPicker.tsx:72
+#: src/components/SceneArtworkPicker.tsx:76
 #: src/components/StudioArtworkPicker.tsx:104
 msgid "No provider artwork has been imported yet."
 msgstr "لم يتم استيراد أي عمل فني من المزود بعد."
@@ -8319,7 +8319,7 @@ msgstr ""
 msgid "Password:"
 msgstr "كلمة المرور:"
 
-#: src/components/SceneArtworkPicker.tsx:169
+#: src/components/SceneArtworkPicker.tsx:183
 msgid "Paste image"
 msgstr "لصق صورة"
 
@@ -8688,7 +8688,7 @@ msgstr "من التشغيل حتى الإطار الأول"
 msgid "Play VR in {0}"
 msgstr "تشغيل VR في {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1173
+#: src/app/pages/CanonicalSceneDetail.tsx:1174
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "التشغيل"
@@ -8737,7 +8737,7 @@ msgstr "مراحل بدء التشغيل غير متوفرة من هذا الخ�
 msgid "Playback transcode"
 msgstr "تحويل ترميز التشغيل"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1291
+#: src/app/pages/CanonicalSceneDetail.tsx:1292
 msgid "Playback unavailable"
 msgstr "التشغيل غير متاح"
 
@@ -8826,7 +8826,7 @@ msgstr "لقطة محمولة للصور والمعارض"
 msgid "portrait"
 msgstr "صورة شخصية"
 
-#: src/components/ArtworkFramingEditor.tsx:203
+#: src/components/ArtworkFramingEditor.tsx:206
 msgid "Portrait · 2:3"
 msgstr "عمودي · 2:3"
 
@@ -8945,7 +8945,7 @@ msgid "Preview video"
 msgstr "معاينة الفيديو"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:322
-#: src/app/pages/CanonicalSceneDetail.tsx:1334
+#: src/app/pages/CanonicalSceneDetail.tsx:1335
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -9002,7 +9002,7 @@ msgstr "تفاصيل المعالجة"
 msgid "Processing intensity"
 msgstr "شدة المعالجة"
 
-#: src/components/SceneArtworkPicker.tsx:102
+#: src/components/SceneArtworkPicker.tsx:116
 #: src/components/StudioArtworkPicker.tsx:137
 msgid "Processing…"
 msgstr "جار المعالجة…"
@@ -9930,7 +9930,7 @@ msgstr "سير عمل Stash المتوقفة"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:291
-#: src/app/pages/CanonicalSceneDetail.tsx:1479
+#: src/app/pages/CanonicalSceneDetail.tsx:1480
 #: src/app/pages/CanonicalScenes.tsx:822
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
@@ -10344,7 +10344,7 @@ msgstr "جار حفظ {0} من {1} ملف…"
 msgid "Saving changes"
 msgstr "جار حفظ التغييرات"
 
-#: src/components/ArtworkFramingEditor.tsx:252
+#: src/components/ArtworkFramingEditor.tsx:255
 msgid "Saving framing…"
 msgstr "جار حفظ التأطير…"
 
@@ -10787,7 +10787,7 @@ msgstr "حدد {0} عمل فني {1}"
 msgid "Select {name}"
 msgstr "تحديد {name}"
 
-#: src/components/SceneArtworkPicker.tsx:82
+#: src/components/SceneArtworkPicker.tsx:92
 msgid "Select {source} artwork {number}"
 msgstr "تحديد العمل الفني {number} من {source}"
 
@@ -11431,7 +11431,7 @@ msgstr "مربعات الصورة المجمعة"
 msgid "SQLite + sqlite-vec"
 msgstr "SQLite + sqlite-vec"
 
-#: src/components/ArtworkFramingEditor.tsx:204
+#: src/components/ArtworkFramingEditor.tsx:207
 msgid "Square · 1:1"
 msgstr "مربع · 1:1"
 
@@ -11665,7 +11665,7 @@ msgstr "دورة حياة التخزين"
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
 msgstr "خزن بيانات المستخدم على هذا الخادم. وإلا تبقى البيانات في كل متصفح. يزامن التخزين على الخادم المفضلة والسجل ومواضع الاستئناف والإعدادات وقوائم التشغيل، وقد يستورد بيانات المتصفح الحالية."
 
-#: src/components/SceneArtworkPicker.tsx:188
+#: src/components/SceneArtworkPicker.tsx:202
 msgid "Storing artwork…"
 msgstr "جار تخزين العمل الفني…"
 
@@ -11698,7 +11698,7 @@ msgstr "استوديو"
 msgid "Studio attached: {0}"
 msgstr "الاستوديو المرفق: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1509
+#: src/app/pages/CanonicalSceneDetail.tsx:1510
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "رمز الاستوديو"
@@ -11927,7 +11927,7 @@ msgstr "تعذرت إضافة مهمة التوليد المتقدم إلى قا
 msgid "The applied import is recorded in the authorization audit log."
 msgstr "يسجل الاستيراد المطبق في سجل تدقيق التفويض."
 
-#: src/components/SceneArtworkPicker.tsx:200
+#: src/components/SceneArtworkPicker.tsx:214
 msgid "The artwork could not be uploaded. Use a JPEG, PNG, or GIF under 12 MB."
 msgstr "تعذر رفع العمل الفني. استخدم ملف JPEG أو PNG أو GIF بحجم أقل من 12 ميجابايت."
 
@@ -11974,7 +11974,7 @@ msgstr "انقطع الاتصال أثناء البث. حاول إعادة تو�
 msgid "The connection migrates scenes, performers, studios, tags, groups, and their media-file links. The export ZIP remains available as a fallback."
 msgstr "ينقل الاتصال المشاهد وفناني الأداء والاستوديوهات والعلامات والمجموعات وروابط ملفات الوسائط الخاصة بها. يظل ملف ZIP للتصدير متاحا كبديل احتياطي."
 
-#: src/components/SceneArtworkPicker.tsx:132
+#: src/components/SceneArtworkPicker.tsx:146
 msgid "The cover could not be changed. Your previous selection is unchanged."
 msgstr "تعذر تغيير الغلاف. لم يتغير اختيارك السابق."
 
@@ -12123,7 +12123,7 @@ msgstr "تعذر إنشاء الموقع. تحقق من الاسم ومجلد ا
 msgid "The location scan could not be started."
 msgstr "تعذر بدء فحص الموقع."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1312
+#: src/app/pages/CanonicalSceneDetail.tsx:1313
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
 msgstr ""
 
@@ -12831,6 +12831,14 @@ msgstr "تم تحديث الطوابع الزمنية"
 msgid "Title"
 msgstr "عنوان"
 
+#: src/components/SceneArtworkPicker.tsx:85
+msgid "TMDB backdrop"
+msgstr ""
+
+#: src/components/SceneArtworkPicker.tsx:83
+msgid "TMDB poster"
+msgstr ""
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:90
 msgid "TMDB rejected this key or token. Check it's current and hasn't been revoked."
 msgstr "رفض TMDB هذا المفتاح أو الرمز. تحقق من أنه ساري المفعول وأنه لم يلغ."
@@ -12989,7 +12997,7 @@ msgstr "جرب بحثا مختلفا."
 #: src/components/PerformerRecommendations.tsx:90
 #: src/components/RelatedSceneRecommendations.tsx:59
 #: src/components/RelatedScenesLoader.tsx:45
-#: src/components/SceneArtworkPicker.tsx:69
+#: src/components/SceneArtworkPicker.tsx:73
 #: src/components/SceneLinkReviews.tsx:105
 #: src/components/SceneLinkReviews.tsx:231
 #: src/components/StudioArtworkPicker.tsx:88
@@ -13246,7 +13254,7 @@ msgstr "رفع ملف ZIP للتصدير"
 msgid "Uptime"
 msgstr "الجهوزية"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1521
+#: src/app/pages/CanonicalSceneDetail.tsx:1522
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "عناوين URL"
@@ -13270,7 +13278,7 @@ msgstr "استخدم عنوان URL عاما بـ HTTPS لفهرس إضافات 
 msgid "Use at most {SERVER_NAME_MAX_LENGTH} characters."
 msgstr ""
 
-#: src/components/SceneArtworkPicker.tsx:126
+#: src/components/SceneArtworkPicker.tsx:140
 msgid "Use automatic cover"
 msgstr "استخدام الغلاف التلقائي"
 
@@ -13288,7 +13296,7 @@ msgstr "استخدام الإطار الحالي عند {0}"
 msgid "Use folder defaults"
 msgstr ""
 
-#: src/components/SceneArtworkPicker.tsx:185
+#: src/components/SceneArtworkPicker.tsx:199
 msgid "Use image URL"
 msgstr "استخدام عنوان URL للصورة"
 
@@ -13354,7 +13362,7 @@ msgstr "استخدم هذا لإضافة شيء مفقود أو تصحيح بي�
 msgid "Use viewing history and saved items for personalized recommendations. Turning this off stops recording what you watch and hides personalization; your viewing history and collection are kept."
 msgstr "استخدام سجل المشاهدة والعناصر المحفوظة لتوصيات مخصصة. إيقاف هذا يوقف تسجيل ما تشاهده ويخفي التخصيص؛ ويحتفظ بسجل المشاهدة ومجموعتك."
 
-#: src/components/SceneArtworkPicker.tsx:135
+#: src/components/SceneArtworkPicker.tsx:149
 msgid "Use your own cover"
 msgstr "استخدام غلافك الخاص"
 
@@ -13504,7 +13512,7 @@ msgstr "خيارات الإصدار"
 msgid "Version: {activeLabel}"
 msgstr ""
 
-#: src/components/ArtworkFramingEditor.tsx:223
+#: src/components/ArtworkFramingEditor.tsx:226
 msgid "Vertical position"
 msgstr "الموضع العمودي"
 
@@ -13974,6 +13982,6 @@ msgid "Z → A"
 msgstr "Z → A"
 
 #: src/components/AlbumPhoto.tsx:177
-#: src/components/ArtworkFramingEditor.tsx:211
+#: src/components/ArtworkFramingEditor.tsx:214
 msgid "Zoom"
 msgstr "تكبير"
