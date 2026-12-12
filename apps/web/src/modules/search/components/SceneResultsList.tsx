@@ -46,11 +46,7 @@ const SceneResultRow: React.FC<SceneResultRowProps> = ({
   return (
     <button
       onClick={() => {
-        navigate(
-          getSearchNavigationIntent(
-            normalizeSearchResult({ kind: 'scene', id: scene.id, title: scene.title })
-          )
-        );
+        navigate(getSearchNavigationIntent(normalizeSearchResult(scene)));
         onSelect();
       }}
       onMouseEnter={() => onMouseEnter(globalIndex)}
@@ -105,10 +101,15 @@ const SceneResultsList: React.FC<SceneResultsListProps> = ({
   onSelect,
 }) => {
   if (scenes.length === 0) return null;
+  const heading = scenes.every((scene) => scene.contentType === 'film')
+    ? t`Films`
+    : scenes.some((scene) => scene.contentType === 'film')
+      ? t`Scenes and films`
+      : t`Scenes`;
 
   return (
     <div>
-      <SearchSectionHeader title={t`Scenes`} compact />
+      <SearchSectionHeader title={heading} compact />
       {scenes.map((scene, i) => (
         <SceneResultRow
           key={scene.id}

@@ -4,6 +4,16 @@ import { describe, expect, it } from 'vitest';
 import { catalogTargetHref } from '../catalogTargetNavigation';
 
 describe('catalog discovery navigation', () => {
+  it('opens film hits on their detail route with an escaped identity', () => {
+    expect(
+      catalogTargetHref(
+        { type: 'detail', entityKind: 'scene', entityId: 'film/1' },
+        'library-1',
+        'film'
+      )
+    ).toBe('/film/film%2F1');
+  });
+
   it.each([
     ['scene', '/scene/item-1'],
     ['image', '/images?image=item-1&library=library-1'],

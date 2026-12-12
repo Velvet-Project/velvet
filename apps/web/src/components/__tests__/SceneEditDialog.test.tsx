@@ -396,6 +396,42 @@ it('searches studios on the server as summary rows and never reads the whole dir
   });
 });
 
+it('uses film labels throughout the film editor page', () => {
+  const close = vi.fn();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SceneEditDialog
+        isOpen
+        sceneTitle="Archive"
+        libraryId="main"
+        isSaving={false}
+        relationships={{ performer: [], studio: [], tag: [], group: [] }}
+        visibleKinds={[]}
+        unavailableKinds={[]}
+        onClose={close}
+        onSave={vi.fn()}
+        presentation="page"
+        sceneMetadata={{
+          contentType: 'film',
+          contentTypeOverride: 'film',
+          metadataOverrides: [],
+          description: '',
+          releaseDate: '',
+          studioCode: '',
+          director: '',
+          urls: [],
+          customFields: {},
+        }}
+      />
+    </QueryClientProvider>
+  );
+  expect(screen.getByRole('heading', { name: 'Edit film' })).toBeVisible();
+  expect(screen.getByRole('tablist', { name: 'Film editor sections' })).toBeVisible();
+  expect(screen.queryByText('Back to scene')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Back to film' }));
+  expect(close).toHaveBeenCalledTimes(1);
+});
+
 it('clears a manual film override by switching back to the location defaults', () => {
   const save = vi.fn();
   render(

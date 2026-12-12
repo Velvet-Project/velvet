@@ -1,3 +1,4 @@
+import { titleRoute } from '../../platform/router/titleRoute';
 import type { SearchRouteSearchInput } from './searchRoute';
 import { t } from '@lingui/core/macro';
 
@@ -6,6 +7,7 @@ export type SearchBrowseResultKind = 'scenes' | 'performers' | 'studios' | 'tags
 
 export interface SearchResult {
   kind: SearchResultKind;
+  contentType?: string;
   id: string;
   label: string;
   query?: string;
@@ -14,7 +16,7 @@ export interface SearchResult {
 }
 
 export type SearchNavigationIntent =
-  | { type: 'route'; to: '/scene/$id'; params: { id: string } }
+  | { type: 'route'; to: ReturnType<typeof titleRoute>; params: { id: string } }
   | { type: 'route'; to: '/performer/$id'; params: { id: string } }
   | { type: 'route'; to: '/studio/$id'; params: { id: string } }
   | { type: 'route'; to: '/scenes'; search: { tags: string } }
@@ -81,6 +83,7 @@ export function normalizeSearchResult(input: unknown): SearchResult {
 
   return {
     kind,
+    contentType: readString(record, ['contentType']),
     id,
     label,
     query,
@@ -92,7 +95,7 @@ export function normalizeSearchResult(input: unknown): SearchResult {
 export function getSearchNavigationIntent(result: SearchResult): SearchNavigationIntent {
   switch (result.kind) {
     case 'scene':
-      return { type: 'route', to: '/scene/$id', params: { id: result.id } };
+      return { type: 'route', to: titleRoute(result.contentType), params: { id: result.id } };
     case 'performer':
       return { type: 'route', to: '/performer/$id', params: { id: result.id } };
     case 'studio':

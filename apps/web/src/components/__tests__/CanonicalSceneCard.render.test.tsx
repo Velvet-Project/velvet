@@ -328,3 +328,10 @@ describe('CanonicalSceneCard unmatched scenes', () => {
     expect(screen.queryByRole('img', { name: 'Unmatched' })).toBeNull();
   });
 });
+
+it('opens the film route from both poster and title', () => {
+  const view = render(
+    wrap(<CanonicalSceneCard scene={{ ...scene, contentType: 'film' }} imagesAllowed />)
+  );
+  expect(view.container.querySelectorAll('a[href="/film/$id"]')).toHaveLength(2);
+});

@@ -12,6 +12,7 @@ import {
 /** What the scene page player needs to describe itself to Mini-Player Continuity. */
 export interface SceneMiniPlayerSource {
   sceneId: string;
+  contentType?: string;
   libraryId?: string;
   editionId?: string;
   presentationId?: string;
@@ -170,6 +171,7 @@ export function useSceneMiniPlayerHandoff(
       }
       const nextSession: PersistentMiniPlayerSession = {
         sceneId: current.sceneId,
+        contentType: current.contentType,
         libraryId: current.libraryId,
         editionId: current.editionId,
         presentationId: current.presentationId,

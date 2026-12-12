@@ -40,7 +40,7 @@ const JellyfinModeDetector: React.FC<{ children: React.ReactNode }> = ({ childre
   if (isJellyfinMode || isMobileApp) {
     const path = location.pathname.toLowerCase();
     const isJellyfinRoute = path.startsWith('/jellyfin') || path === '/jellyfin-login';
-    const isSceneRoute = path.startsWith('/scene/');
+    const isSceneRoute = path.startsWith('/scene/') || path.startsWith('/film/');
 
     if (!isJellyfinRoute && !isSceneRoute && path === '/') {
       return <Navigate to="/jellyfin-login" replace />;

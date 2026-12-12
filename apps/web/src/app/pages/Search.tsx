@@ -9,11 +9,9 @@ import { useSessionAuth } from '../context/SessionAuthProvider';
 import { hasAdminAccess } from '../../platform/admin/access';
 import type {
   CatalogDiscoveryRequest,
-  CatalogDiscoveryResult,
   DiscoveryKind,
 } from '../../platform/velvet/catalogDiscoverySdk';
 import { useSearchScope } from '../../modules/search/searchScope';
-import SearchResultCard from '../../modules/search/components/SearchResultCard';
 import { searchKindLabel } from '../../modules/search/searchKindLabel';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { startJourney } from '../../platform/performance/journeys';
@@ -94,24 +92,9 @@ const SearchQueryInput: React.FC<{
   );
 };
 
-const SearchResultsGrid = React.memo(function SearchResultsGrid({
-  items,
-  libraryId,
-}: {
-  items: CatalogDiscoveryResult[];
-  libraryId: string;
-}) {
-  if (!items.length) return null;
-  return (
-    <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-      {items.map((item) => (
-        <li key={`${item.kind}:${item.id}`}>
-          <SearchResultCard item={item} libraryId={libraryId} />
-        </li>
-      ))}
-    </ul>
-  );
-});
+const SearchResultsGrid = React.lazy(
+  () => import('../../modules/search/components/SearchResultsGrid')
+);
 
 // Saved searches load on their own; the results never wait for them.
 const SearchSavedSearches = React.lazy(
@@ -324,7 +307,11 @@ const Search: React.FC = () => {
         aria-busy={results.isPlaceholderData}
         className={results.isPlaceholderData ? 'opacity-70' : undefined}
       >
-        <SearchResultsGrid items={items} libraryId={libraryId} />
+        {items.length > 0 && (
+          <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
+            <SearchResultsGrid items={items} libraryId={libraryId} />
+          </React.Suspense>
+        )}
       </div>
       {hasNextPage && !results.isPlaceholderData && (
         <React.Suspense fallback={null}>

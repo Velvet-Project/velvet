@@ -1354,6 +1354,36 @@ describe('EntityMetadataRefresh', () => {
     );
   });
 
+  it('distinguishes the current profile from an identically named provider match', async () => {
+    vi.mocked(listMetadataProviders).mockResolvedValue([provider('stashdb', 'StashDB')]);
+    vi.mocked(listMetadataMatchCandidates).mockResolvedValue([
+      {
+        id: 'candidate',
+        providerId: 'stashdb',
+        libraryId: 'library-1',
+        entityId: 'performer-1',
+        entityKind: 'performer',
+        externalId: 'remote',
+        displayName: 'Claudia Dee',
+        status: 'pending',
+        available: true,
+        evidence: {},
+        matchedEntityId: 'performer-2',
+      },
+    ] as never);
+    renderRefresh();
+    fireEvent.click(await screen.findByRole('option', { name: /Claudia Dee/ }));
+    expect(
+      screen.getByRole('button', { name: 'Keep current profile (Claudia Dee)' })
+    ).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep search result (Claudia Dee)' }));
+    expect(
+      screen.getByText(
+        'Merge the current profile (Claudia Dee) into the search result (Claudia Dee)?'
+      )
+    ).toBeVisible();
+  });
+
   it('waits for fresh candidates instead of showing results from the previous search', async () => {
     vi.mocked(listMetadataProviders).mockResolvedValue([provider('stashdb', 'StashDB')]);
     vi.mocked(runMetadataProvider).mockResolvedValue({ id: 'job-1' } as never);

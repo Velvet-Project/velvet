@@ -44,6 +44,39 @@ vi.mock('../../platform/admin/catalogEntitiesApi', () => ({
 
 afterEach(() => vi.unstubAllGlobals());
 
+it('disambiguates identical names before confirming which profile survives', async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CatalogEntityMerge
+        libraryId="library-1"
+        destinationId="this"
+        destinationName="Annelise Moor"
+        kind="performer"
+      />
+    </QueryClientProvider>
+  );
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Annelise' } });
+  fireEvent.click(await screen.findByRole('button', { name: /Annelise Moor/ }));
+  const result = screen.getByRole('button', { name: 'Keep search result (Annelise Moor)' });
+  await waitFor(() => expect(result).toBeEnabled());
+  fireEvent.click(result);
+  expect(
+    screen.getByText(
+      'Merge the current profile (Annelise Moor) into the search result (Annelise Moor)?'
+    )
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(mergeCatalogEntities).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Keep current profile (Annelise Moor)' }));
+  expect(
+    screen.getByText(
+      'Merge the search result (Annelise Moor) into the current profile (Annelise Moor)?'
+    )
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm merge' }));
+  await waitFor(() => expect(mergeCatalogEntities).toHaveBeenCalledWith('library-1', 'this', 'a'));
+});
+
 it('refreshes a mounted history summary after a performer merge', async () => {
   const history = [{ id: 'viewed-scene', title: 'Saved scene', viewedAt: 1000 }];
   const HistoryPerformer = () => {
@@ -80,9 +113,10 @@ it('refreshes a mounted history summary after a performer merge', async () => {
   expect(await screen.findByText('Annelise Moor')).toBeVisible();
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'angelina' } });
   fireEvent.click(await screen.findByRole('button', { name: /Annelise Moor/ }));
-  const keep = screen.getByRole('button', { name: 'Keep Annelise' });
+  const keep = screen.getByRole('button', { name: 'Keep current profile (Annelise)' });
   await waitFor(() => expect(keep).toBeEnabled());
   fireEvent.click(keep);
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm merge' }));
   expect(await screen.findByText('Annelise', { selector: 'p' })).toBeVisible();
   expect(fetchSummaries).toHaveBeenCalledTimes(2);
 });
@@ -132,9 +166,10 @@ describe('CatalogEntityMerge search results', () => {
     if (!search) throw new Error('no search field');
     fireEvent.change(search, { target: { value: 'angelina' } });
     fireEvent.click(await screen.findByText('Annelise Moor', {}, { timeout: 2000 }));
-    const keep = screen.getByRole('button', { name: 'Keep Annelise' });
+    const keep = screen.getByRole('button', { name: 'Keep current profile (Annelise)' });
     await waitFor(() => expect(keep.hasAttribute('disabled')).toBe(false));
     fireEvent.click(keep);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm merge' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Velvet follows StashDB');
   });
 
@@ -164,8 +199,10 @@ describe('CatalogEntityMerge search results', () => {
     expect(screen.getByRole('link', { name: 'Cleo Cove' }).getAttribute('href')).toBe(
       'https://stashdb.org/performers/b4246a54'
     );
-    expect(screen.getByRole('button', { name: 'Keep Annelise' }).hasAttribute('disabled')).toBe(
-      true
-    );
+    expect(
+      screen
+        .getByRole('button', { name: 'Keep current profile (Annelise)' })
+        .hasAttribute('disabled')
+    ).toBe(true);
   });
 });

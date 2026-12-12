@@ -55,6 +55,8 @@ const TEST_ROUTE_PATHS = [
   '/films',
   '/scene/$id',
   '/scene/$id/edit',
+  '/film/$id',
+  '/film/$id/edit',
   '/performers',
   '/performer/$id',
   '/performer/$id/edit',

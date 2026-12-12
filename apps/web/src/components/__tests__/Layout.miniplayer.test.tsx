@@ -89,7 +89,11 @@ const PagePlayer: React.FC<{ sceneId: string; keepSavedResume?: boolean; vr180?:
   keepSavedResume = false,
   vr180 = false,
 }) => {
+  const contentType = useRouterState({
+    select: (state) => (state.location.pathname.startsWith('/film/') ? 'film' : 'scene'),
+  });
   const handoff = useSceneMiniPlayerHandoff({
+    contentType,
     sceneId,
     renditionId: `rendition-${sceneId}`,
     title: `Scene ${sceneId}`,
@@ -189,19 +193,26 @@ const BrowsePage: React.FC = () => {
 const LayoutTestRoute: React.FC = () => {
   const pathname = useRouterState({ select: (state) => state.matches.at(-1)?.pathname || '/' });
 
+  if (pathname.startsWith('/film/'))
+    return (
+      <>
+        <p>Film route</p>
+        <SceneRoute sceneId={pathname.split('/')[2]} />
+      </>
+    );
   if (pathname.startsWith('/scene/')) return <SceneRoute sceneId={pathname.split('/')[2]} />;
   if (pathname === '/performers') return <BrowsePage />;
   return <h1>Tags Page</h1>;
 };
 
-function renderWithLayout() {
+function renderWithLayout(entry = '/scene/scene-1') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <TanStackRouterTestProvider initialEntries={['/scene/scene-1']} layout={<Layout />}>
+      <TanStackRouterTestProvider initialEntries={[entry]} layout={<Layout />}>
         <LayoutTestRoute />
       </TanStackRouterTestProvider>
     </QueryClientProvider>
@@ -403,6 +414,21 @@ describe('Layout persistent miniplayer', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Browse away' }));
       await screen.findByText('Browse Page');
 
+      expect(screen.queryByTestId('persistent-mini-player')).toBeNull();
+    });
+
+    it('restores the film route and position after browsing away', async () => {
+      renderWithLayout('/film/film-1');
+      fireEvent.click(await screen.findByRole('button', { name: 'Play page player' }));
+      expect(screen.queryByTestId('persistent-mini-player')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Browse away' }));
+      await screen.findByTestId('persistent-mini-player');
+      act(() => {
+        latestOverlayProps()?.onProgressUpdate?.(95, 600);
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Return to page player' }));
+      await screen.findByText('Film route');
+      expect(screen.getByTestId('page-player')).toHaveAttribute('data-initial-position', '95');
       expect(screen.queryByTestId('persistent-mini-player')).toBeNull();
     });
 

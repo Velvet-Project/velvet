@@ -112,7 +112,9 @@ export function shouldShowMiniPlayerOverlay(
   pathname: string
 ): boolean {
   if (!session || session.heldByScenePage) return false;
-  return !(session.suppressOverlayOnScene && pathname === `/scene/${session.sceneId}`);
+  return !(
+    session.suppressOverlayOnScene && getMiniPlayerSceneRouteId({ pathname }) === session.sceneId
+  );
 }
 
 /**
@@ -178,7 +180,7 @@ function withScrollDock<Session extends MiniPlayerContinuitySession>(
 }
 
 export function getMiniPlayerSceneRouteId(route: MiniPlayerRouteContext): string | null {
-  return route.pathname.match(/^\/scene\/([^/]+)$/)?.[1] ?? null;
+  return route.pathname.match(/^\/(?:scene|film)\/([^/]+)$/)?.[1] ?? null;
 }
 
 export function shouldClearMiniPlayerForSceneRoute(

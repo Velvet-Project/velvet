@@ -37,7 +37,7 @@ class InertIntersectionObserver {
 
 const INTERNAL_ERROR = 'pq: relation "scene_renditions" does not exist (db-7.internal:5432)';
 
-const renderDetail = () => {
+const renderDetail = (type = 'scene') => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -46,7 +46,7 @@ const renderDetail = () => {
       <SettingsProvider>
         <SurfaceProvider>
           <FavoritesProvider>
-            <TanStackRouterTestProvider initialEntries={[`/scene/${SCENE_ID}`]}>
+            <TanStackRouterTestProvider initialEntries={[`/${type}/${SCENE_ID}`]}>
               <CanonicalSceneDetail requestedSceneId={SCENE_ID} />
             </TanStackRouterTestProvider>
           </FavoritesProvider>
@@ -121,6 +121,19 @@ describe('CanonicalSceneDetail load failures', () => {
     expect(await screen.findByRole('heading', { name: 'Fixture scene 1' })).toBeInTheDocument();
     expect(screen.queryByText('This scene could not be loaded.')).not.toBeInTheDocument();
   });
+
+  it.each([
+    [404, 'This film is unavailable.'],
+    [500, 'This film could not be loaded.'],
+  ] as const)(
+    'uses film copy and back link before the title loads (%s)',
+    async (status, message) => {
+      sceneStatus = status;
+      renderDetail('film');
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Back to films' })).toHaveAttribute('href', '/films');
+    }
+  );
 
   it('explains an unavailable scene without offering a pointless retry', async () => {
     sceneStatus = 404;

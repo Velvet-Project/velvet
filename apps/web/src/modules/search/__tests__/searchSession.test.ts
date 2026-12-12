@@ -100,6 +100,29 @@ describe('searchSession', () => {
     });
   });
 
+  it('preserves film routes for keyboard selections of both ranked and ordinary results', () => {
+    const session = createSearchSuggestionSession({
+      query: 'aurora',
+      suggestions: {
+        ...suggestions,
+        top: { kind: 'scene', contentType: 'film', id: 'film-1', name: 'Aurora' },
+        scenes: [{ id: 'film-2', contentType: 'film', title: 'Aurora II' }, ...suggestions.scenes],
+      },
+    });
+    expect(getSearchSessionNavigationIntent(session.items[0])).toMatchObject({
+      to: '/film/$id',
+      params: { id: 'film-1' },
+    });
+    expect(getSearchSessionNavigationIntent(session.items[1])).toMatchObject({
+      to: '/film/$id',
+      params: { id: 'film-2' },
+    });
+    expect(getSearchSessionNavigationIntent(session.items[2])).toMatchObject({
+      to: '/scene/$id',
+      params: { id: 'scene-1' },
+    });
+  });
+
   it('has no top result without a ranked hit', () => {
     const session = createSearchSuggestionSession({
       query: 'aurora',

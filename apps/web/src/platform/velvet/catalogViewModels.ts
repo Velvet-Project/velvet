@@ -142,13 +142,15 @@ export const listEntitySceneViews = async (
   cursor?: string | null,
   signal?: AbortSignal,
   limit = 40,
-  video?: 'vr' | 'flat'
+  video?: 'vr' | 'flat',
+  contentType?: 'film' | 'scene'
 ): Promise<EntityScenePage> => {
   const page = await listCanonicalScenes(libraryId, cursor, undefined, signal, {
     limit,
     sort: 'created_at',
     direction: 'desc',
     ...(video ? { video } : {}),
+    ...(contentType ? { contentType } : {}),
     ...(kind === 'performer' ? { performerId: [entityId] } : { studioId: [entityId] }),
   });
   return {

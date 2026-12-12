@@ -1,3 +1,4 @@
+import { titleRoute } from '../platform/router/titleRoute';
 import type {
   RecommendationFeedback,
   RecommendationFeedbackCommand,
@@ -268,7 +269,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           }
         >
           <Link
-            to="/scene/$id"
+            to={titleRoute(scene.contentType)}
             params={{ id: scene.id }}
             onClick={handleOpen}
             {...warmIntent}
@@ -444,7 +445,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           )}
         </div>
         <Link
-          to="/scene/$id"
+          to={titleRoute(scene.contentType)}
           params={{ id: scene.id }}
           onClick={handleOpen}
           {...warmIntent}

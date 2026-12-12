@@ -132,6 +132,15 @@ const serveScene = (
   return writes;
 };
 
+it('labels generated media and rescans for a film', () => {
+  const film = { ...scene, contentType: 'film' as const };
+  serveScene(film, { status: 'missing', assetId: '' });
+  renderPanel({ scene: film });
+  expect(screen.getByRole('heading', { name: 'Generate film media' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Rescan film' })).toBeVisible();
+  expect(screen.getByRole('listitem', { name: 'Thumbnail / film cover' })).toBeVisible();
+});
+
 it('queues a targeted scene rescan from the header, beside the media version', async () => {
   const writes: string[] = [];
   serve(async (request, path) => {

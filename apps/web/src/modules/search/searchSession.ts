@@ -151,6 +151,7 @@ function createSceneItem(scene: SearchSceneSuggestion, index: number): SearchSes
     suggestion: scene,
     result: {
       kind: 'scene',
+      contentType: scene.contentType,
       id: scene.id,
       title: scene.title,
       screenshot: scene.screenshot,
@@ -190,6 +191,7 @@ function createTopResultItem(topResult: SearchSessionTopResult, index: number): 
     thumbnailUrl: topResult.image_path ?? null,
     result: {
       kind: topResult.type,
+      contentType: topResult.contentType,
       id: topResult.id,
       name: topResult.name,
       image_path: topResult.image_path,

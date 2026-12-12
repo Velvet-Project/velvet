@@ -37,6 +37,7 @@ type MiniPlayerTrack = {
 
 export interface PersistentMiniPlayerSession {
   sceneId: string;
+  contentType?: string;
   libraryId?: string;
   editionId?: string;
   presentationId?: string;

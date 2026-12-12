@@ -13,8 +13,10 @@ import SceneGenerationPanel from '../../components/SceneGenerationPanel';
 
 type SceneEditPageProps = React.ComponentProps<typeof SceneEditPage>;
 
-export interface CanonicalSceneEditorProps
-  extends Omit<SceneEditPageProps, 'maintenance' | 'artwork' | 'generation'> {
+export interface CanonicalSceneEditorProps extends Omit<
+  SceneEditPageProps,
+  'maintenance' | 'artwork' | 'generation'
+> {
   maintenance: React.ComponentProps<typeof EntityMetadataRefresh>;
   artwork: React.ComponentProps<typeof SceneArtworkPicker>;
   generation: React.ComponentProps<typeof SceneGenerationPanel>;
@@ -32,11 +34,21 @@ export default function CanonicalSceneEditor({
       maintenance={
         <>
           <EntityMetadataRefresh {...maintenance} />
-          <LocalMetadataImport libraryId={maintenance.libraryId} sceneId={maintenance.entityId} />
+          <LocalMetadataImport
+            libraryId={maintenance.libraryId}
+            isFilm={maintenance.isFilm}
+            sceneId={maintenance.entityId}
+          />
         </>
       }
       artwork={<SceneArtworkPicker {...artwork} />}
-      subtitles={<SceneSubtitles libraryId={maintenance.libraryId} sceneId={maintenance.entityId} />}
+      subtitles={
+        <SceneSubtitles
+          libraryId={maintenance.libraryId}
+          isFilm={maintenance.isFilm}
+          sceneId={maintenance.entityId}
+        />
+      }
       generation={<SceneGenerationPanel {...generation} />}
     />
   );

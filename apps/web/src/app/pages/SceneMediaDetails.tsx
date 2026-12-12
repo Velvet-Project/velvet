@@ -391,7 +391,11 @@ const SceneMediaDetails: React.FC<SceneMediaDetailsProps> = ({
     <div className="space-y-6">
       <header>
         <h2 className="text-base font-medium text-pearl-100">{t`Matched files`}</h2>
-        <p className="mt-1 text-sm text-pearl-400">{t`Files attached to this scene and their editions and renditions.`}</p>
+        <p className="mt-1 text-sm text-pearl-400">
+          {scene.contentType === 'film'
+            ? t`Files attached to this film and their editions and renditions.`
+            : t`Files attached to this scene and their editions and renditions.`}
+        </p>
         {filesQuery.isLoading && (
           <p role="status" className="mt-2 text-sm text-pearl-500">{t`Loading file details…`}</p>
         )}

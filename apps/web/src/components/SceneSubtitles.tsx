@@ -24,9 +24,11 @@ const buttonClass =
 export default function SceneSubtitles({
   libraryId,
   sceneId,
+  isFilm = false,
 }: {
   libraryId: string;
   sceneId: string;
+  isFilm?: boolean;
 }) {
   useLingui();
   const id = useId();
@@ -76,7 +78,11 @@ export default function SceneSubtitles({
         id={`${id}-title`}
         className="text-base font-medium text-pearl-100"
       >{t`Local subtitles`}</h3>
-      <p className="mt-2 text-sm text-pearl-400">{t`Attach UTF-8 SRT or WebVTT files up to 2 MiB. Attachments are saved immediately and available to everyone who can view this scene.`}</p>
+      <p className="mt-2 text-sm text-pearl-400">
+        {isFilm
+          ? t`Attach UTF-8 SRT or WebVTT files up to 2 MiB. Attachments are saved immediately and available to everyone who can view this film.`
+          : t`Attach UTF-8 SRT or WebVTT files up to 2 MiB. Attachments are saved immediately and available to everyone who can view this scene.`}
+      </p>
       {tracks.isLoading && (
         <p role="status" className="mt-4 text-sm text-pearl-400">{t`Loading subtitles…`}</p>
       )}
