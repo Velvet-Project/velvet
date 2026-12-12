@@ -93,6 +93,8 @@ const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
   poster,
   onDirtyChange,
 }) => {
+  const isFilm = sceneMetadata?.contentType === 'film';
+  const editorTitle = isFilm ? t`Edit film` : t`Edit scene`;
   const [typeOverride, setTypeOverride] =
     useState<UpdateCanonicalSceneRequest['contentTypeOverride']>();
   const [title, setTitle] = useState(sceneTitle);
@@ -273,7 +275,7 @@ const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
       className="flex min-h-0 flex-1 flex-col"
     >
       <TabList
-        aria-label={t`Scene editor sections`}
+        aria-label={isFilm ? t`Film editor sections` : t`Scene editor sections`}
         className="flex shrink-0 gap-1 overflow-x-auto border-b border-noir-700 px-4 sm:px-6"
       >
         {sections.map(({ id, label }) => (
@@ -578,14 +580,14 @@ const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
   };
   if (isPage)
     return (
-      <article aria-label={t`Edit scene`} className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6">
+      <article aria-label={editorTitle} className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6">
         <button
           type="button"
           onClick={onClose}
           disabled={isSaving}
           className="mb-2 min-h-[44px] text-sm text-pearl-300 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50"
         >
-          {t`Back to scene`}
+          {isFilm ? t`Back to film` : t`Back to scene`}
         </button>
         <header className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex min-w-0 items-center gap-4">
@@ -598,7 +600,7 @@ const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
               />
             )}
             <div className="min-w-0">
-              <h1 className="text-2xl font-semibold text-pearl-50">{t`Edit scene`}</h1>
+              <h1 className="text-2xl font-semibold text-pearl-50">{editorTitle}</h1>
               <p className="mt-1 break-words text-sm text-pearl-300">{sceneTitle}</p>
             </div>
           </div>
@@ -613,9 +615,9 @@ const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
   return (
     <ModalDialogShell
       isOpen={isOpen}
-      title={t`Edit scene`}
+      title={editorTitle}
       subtitle={sceneTitle}
-      closeLabel={t`Close scene editor`}
+      closeLabel={isFilm ? t`Close film editor` : t`Close scene editor`}
       closeDisabled={isSaving}
       maxWidthClass="max-w-4xl"
       onClose={onClose}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useLocation } from '@tanstack/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -45,6 +46,7 @@ vi.mock('../../../components/CanonicalPlaybackPlayer', () => ({
 }));
 
 interface EditorProps {
+  onClose: () => void;
   relationships: Record<string, unknown[]>;
   unavailableKinds: string[];
   generation: { playbackPosition?: { renditionId: string; timestampMs: number } };
@@ -58,6 +60,7 @@ vi.mock('../CanonicalSceneEditor', () => ({
     editor.props.push(props);
     return (
       <div>
+        <button onClick={props.onClose}>Cancel edit</button>
         <p data-testid="editor-playback">
           {JSON.stringify(props.generation.playbackPosition ?? null)}
         </p>
@@ -107,6 +110,7 @@ const requestOf = (input: RequestInfo | URL, init?: RequestInit) => {
   return { path: url.pathname, method };
 };
 
+const RouteProbe = () => <div data-testid="current-path">{useLocation().pathname}</div>;
 const renderDetail = (entry: string) => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -117,6 +121,7 @@ const renderDetail = (entry: string) => {
         <SurfaceProvider>
           <FavoritesProvider>
             <TanStackRouterTestProvider initialEntries={[entry]}>
+              <RouteProbe />
               <CanonicalSceneDetail requestedSceneId={SCENE_ID} />
             </TanStackRouterTestProvider>
           </FavoritesProvider>
@@ -132,11 +137,13 @@ describe('CanonicalSceneDetail playback position and edit handoff', () => {
   let performerLinkSource: Record<string, unknown> | undefined;
   let tags: Record<string, unknown>[] | undefined;
   let sceneReads: number;
+  let film: boolean;
 
   beforeEach(() => {
     resetVRLayoutRechecks();
     tags = undefined;
     sceneReads = 0;
+    film = false;
     window.localStorage.clear();
     window.sessionStorage.clear();
     player.renders = 0;
@@ -154,6 +161,10 @@ describe('CanonicalSceneDetail playback position and edit handoff', () => {
       const { path, method } = requestOf(input, init);
       const relationshipPrefix = `/api/v1/scenes/${SCENE_ID}/relationships/`;
       if (method === 'GET' && path === `/api/v1/scenes/${SCENE_ID}`) sceneReads += 1;
+      if (film && path === `/api/v1/scenes/${SCENE_ID}`) {
+        const fixture = await network.fetch(path);
+        return Response.json({ ...(await fixture.json()), contentType: 'film' });
+      }
       if (method === 'GET' && path === `${relationshipPrefix}tag` && tags) {
         return Response.json({ items: tags });
       }
@@ -185,6 +196,26 @@ describe('CanonicalSceneDetail playback position and edit handoff', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
+
+  it.each(['Cancel edit', 'Save scene'])(
+    'keeps the film route across player, editor, and %s',
+    async (action) => {
+      film = true;
+      renderDetail(`/film/${SCENE_ID}`);
+      await screen.findByTestId('scene-player');
+      expect(await screen.findByRole('link', { name: 'Back to films' })).toHaveAttribute(
+        'href',
+        `/films?library=${LIBRARY_ID}`
+      );
+      act(() => player.latest!.onCurrentTimeChange?.(12.5));
+      fireEvent.click(screen.getByRole('button', { name: 'Edit film' }));
+      expect(await screen.findByTestId('editor-playback')).toHaveTextContent('12500');
+      expect(screen.getByTestId('current-path')).toHaveTextContent(`/film/${SCENE_ID}/edit`);
+      fireEvent.click(screen.getByRole('button', { name: action }));
+      await screen.findByTestId('scene-player');
+      expect(screen.getByTestId('current-path').textContent).toBe(`/film/${SCENE_ID}`);
+    }
+  );
 
   it('does not re-render the page on timeupdate and hands the latest position to Edit', async () => {
     renderDetail(`/scene/${SCENE_ID}`);

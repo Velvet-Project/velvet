@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { Suspense } from 'react';
-import type { QueryClient } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { t } from '@lingui/core/macro';
 import {
   Navigate,
@@ -14,6 +14,7 @@ import {
   parseSearchWith,
   redirect,
   stringifySearchWith,
+  useParams,
   useSearch,
   type RouterHistory,
 } from '@tanstack/react-router';
@@ -37,6 +38,12 @@ import { validateSceneRouteSearch } from '../../modules/clips/clipRange';
 import { createAppScrollSurfaceReset } from './appScrollRestoration';
 import { trackHistoryActions } from './historyActions';
 import { loadSignInMethods } from '../auth/signIn';
+import { titleRoute, titleEditRoute } from './titleRoute';
+import {
+  canonicalSceneQueryOptions,
+  isCanonicalSceneId,
+  sceneIdentityQueryOptions,
+} from '../velvet/canonicalSceneQueries';
 import { loadSceneRoute, loadScenesRoute } from './routeLoaders';
 import { queryClient as appQueryClient } from '../query/client';
 import { useReducedMotion } from '../velvet/webMotionPolicy';
@@ -113,6 +120,44 @@ const adminPage = (Page: LazyPage) =>
       <Page />
     </PrivateRoute>
   ));
+
+// Observe the page's loaded title without starting any reads outside its access gate.
+// Old links, playlists and aliases can point to the other type after a reclassification.
+const TitlePage = ({ kind, edit = false }: { kind: 'scene' | 'film'; edit?: boolean }) => {
+  const { id = '' } = useParams({ strict: false });
+  const alias = useQuery({ ...sceneIdentityQueryOptions(id), enabled: false });
+  const sceneId = isCanonicalSceneId(id) ? id : (alias.data ?? '');
+  const { data: type } = useQuery({
+    ...canonicalSceneQueryOptions(sceneId),
+    enabled: false,
+    select: (scene) => scene.contentType,
+  });
+  // Once editing starts, let Save finish its own navigation even if it changes the type.
+  const mismatched = (type === 'scene' || type === 'film') && type !== kind;
+  const [editingId, setEditingId] = React.useState('');
+  React.useEffect(() => {
+    if (edit && type && !mismatched) setEditingId(id);
+  }, [edit, type, mismatched, id]);
+  if (mismatched && editingId !== id) {
+    return (
+      <Navigate
+        to={edit ? titleEditRoute(type) : titleRoute(type)}
+        params={{ id }}
+        replace
+        search={true}
+        hash={true}
+        state={true}
+        resetScroll={false}
+      />
+    );
+  }
+  return <SceneDetail />;
+};
+
+const titlePage = (kind: 'scene' | 'film', edit = false) => {
+  const page = routePage(SceneDetail, () => <TitlePage kind={kind} edit={edit} />);
+  return edit ? adminPage(page) : page;
+};
 
 // Keep canonical image deep links available; old browse links now open photo galleries.
 const LegacyImagesRoute = () => {
@@ -348,23 +393,23 @@ const createAppRouteTree = () => {
       loader: ({ context, deps }) => loadScenesRoute(context.queryClient, deps.search),
       component: Scenes,
     }),
-    createRoute({
-      getParentRoute: () => mainShellRoute,
-      path: '/scene/$id',
-      // A saved clip opens the scene with its range; nothing else is read from it.
-      validateSearch: validateSceneRouteSearch,
-      // Starts the reads without holding navigation; the page shows the artwork it already
-      // knows while they finish.
-      loader: ({ context, params }) => {
-        void loadSceneRoute(context.queryClient, params.id);
-      },
-      component: SceneDetail,
-    }),
-    createRoute({
-      getParentRoute: () => mainShellRoute,
-      path: '/scene/$id/edit',
-      component: adminPage(SceneDetail),
-    }),
+    ...(['scene', 'film'] as const).flatMap((kind) => [
+      createRoute({
+        getParentRoute: () => mainShellRoute,
+        path: titleRoute(kind),
+        validateSearch: validateSceneRouteSearch,
+        // Start reads without holding navigation while the page shows cached artwork.
+        loader: ({ context, params }) => {
+          void loadSceneRoute(context.queryClient, params.id);
+        },
+        component: titlePage(kind),
+      }),
+      createRoute({
+        getParentRoute: () => mainShellRoute,
+        path: titleEditRoute(kind),
+        component: titlePage(kind, true),
+      }),
+    ]),
     createRoute({
       getParentRoute: () => mainShellRoute,
       path: '/performers',

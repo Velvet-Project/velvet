@@ -57,7 +57,7 @@ const SearchResultCard: React.FC<SearchResultCardProps> = ({ item, libraryId }) 
 
   return (
     <Link
-      to={catalogTargetHref(item.target, libraryId)}
+      to={catalogTargetHref(item.target, libraryId, item.contentType)}
       className="flex h-full flex-col gap-2 rounded-lg p-2 hover:bg-noir-850 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
     >
       {isArtworkKind(item.kind) &&
@@ -67,10 +67,21 @@ const SearchResultCard: React.FC<SearchResultCardProps> = ({ item, libraryId }) 
             alt=""
             loading="lazy"
             decoding="async"
-            className={ARTWORK_FRAMES[item.kind]}
+            className={
+              item.kind === 'scene' && item.contentType === 'film'
+                ? 'aspect-[2/3] w-full rounded-md object-contain bg-noir-800'
+                : ARTWORK_FRAMES[item.kind]
+            }
           />
         ) : (
-          <div aria-hidden="true" className={ARTWORK_FRAMES[item.kind]} />
+          <div
+            aria-hidden="true"
+            className={
+              item.kind === 'scene' && item.contentType === 'film'
+                ? 'aspect-[2/3] w-full rounded-md object-contain bg-noir-800'
+                : ARTWORK_FRAMES[item.kind]
+            }
+          />
         ))}
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-pearl-100">

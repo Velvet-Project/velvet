@@ -15,6 +15,7 @@ import { queryKeys } from '../platform/query/keys';
 import { VelvetSdkError } from '../platform/velvet/sdkTransport';
 import { refreshCatalogEntity } from '../platform/admin/catalogEntitiesQueries';
 import { useScopedClientPolicy } from '../app/context/ClientPolicyProvider';
+import ProfileMergeChoice from './ProfileMergeChoice';
 import PolicyImage from './PolicyImage';
 import StudioArtwork from './StudioArtwork';
 
@@ -95,10 +96,7 @@ const CatalogEntityMerge: React.FC<{
     },
   });
 
-  const heading =
-    kind === 'performer'
-      ? t`Merge another performer into this one`
-      : t`Merge another studio into this one`;
+  const heading = kind === 'performer' ? t`Merge performers` : t`Merge studios`;
 
   return (
     <section aria-labelledby="catalog-entity-merge" className="mt-8 border-t border-noir-700 pt-6">
@@ -106,7 +104,7 @@ const CatalogEntityMerge: React.FC<{
         {heading}
       </h2>
       <p className="mt-2 text-sm text-pearl-400">
-        {t`Search for the other record. Choose which name to keep. You can separate them again.`}
+        {t`Search for the other record. Choose which profile to keep. You can separate them again.`}
       </p>
       <label className="mt-3 block text-sm text-pearl-400">
         {t`Search`}
@@ -210,23 +208,15 @@ const CatalogEntityMerge: React.FC<{
         </div>
       )}
       {selected && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={merge.isPending || blocked || check.isFetching}
-            onClick={() => merge.mutate({ source: selected, keep: 'this' })}
-            className="min-h-[44px] rounded-md bg-crimson-600 px-4 text-sm font-medium text-pearl-50 hover:bg-crimson-500 focus-visible:ring-2 focus-visible:ring-crimson-300 disabled:opacity-50"
-          >
-            {merge.isPending ? t`Merging…` : t`Keep ${destinationName}`}
-          </button>
-          <button
-            type="button"
-            disabled={merge.isPending || blocked || check.isFetching}
-            onClick={() => merge.mutate({ source: selected, keep: 'other' })}
-            className="min-h-[44px] rounded-md border border-noir-600 px-4 text-sm text-pearl-100 hover:bg-noir-800 focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50"
-          >
-            {t`Keep ${selected.name}`}
-          </button>
+        <div className="mt-4">
+          <ProfileMergeChoice
+            key={`${destinationId}:${selected.id}`}
+            currentName={destinationName}
+            resultName={selected.name}
+            pending={merge.isPending}
+            disabled={blocked || check.isFetching}
+            onConfirm={(keep) => merge.mutate({ source: selected, keep })}
+          />
         </div>
       )}
       {(merges.data ?? []).slice(0, 1).map((event) => (

@@ -41,11 +41,7 @@ const TopResultCard: React.FC<TopResultCardProps> = ({
   const navigate = useNavigate();
 
   const handleClick = () => {
-    navigate(
-      getSearchNavigationIntent(
-        normalizeSearchResult({ kind: item.type, id: item.id, name: item.name })
-      )
-    );
+    navigate(getSearchNavigationIntent(normalizeSearchResult(item)));
   };
 
   return (

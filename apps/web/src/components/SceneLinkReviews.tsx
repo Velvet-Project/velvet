@@ -13,6 +13,7 @@ import { linkSourceSentence } from './linkSource';
 import { queryKeys } from '../platform/query/keys';
 
 interface SceneLinkReviewsProps {
+  isFilm?: boolean;
   libraryId: string;
   sceneId: string;
   provider: MetadataProvider;
@@ -49,6 +50,7 @@ const sceneCountLabel = (entity: LocalEntity): string =>
  * own; the operator decides here.
  */
 const SceneLinkReviews: React.FC<SceneLinkReviewsProps> = ({
+  isFilm,
   libraryId,
   sceneId,
   provider,
@@ -129,7 +131,9 @@ const SceneLinkReviews: React.FC<SceneLinkReviewsProps> = ({
           >
             <p className="text-sm text-pearl-200">
               {conflict
-                ? t`${provider.name} says ${item.displayName}. This scene has ${names(item)}.`
+                ? isFilm
+                  ? t`${provider.name} says ${item.displayName}. This film has ${names(item)}.`
+                  : t`${provider.name} says ${item.displayName}. This scene has ${names(item)}.`
                 : performer
                   ? t`${provider.name} names ${item.displayName}. Several performers here match that name.`
                   : t`${provider.name} names ${item.displayName}. Several studios here match that name.`}
@@ -171,7 +175,9 @@ const SceneLinkReviews: React.FC<SceneLinkReviewsProps> = ({
               <>
                 <ul className="mt-2 space-y-2">
                   {(item.localEntities ?? []).map((entity) => {
-                    const count = sceneCountLabel(entity);
+                    const count = isFilm
+                      ? plural(entity.sceneCount, { one: '# title', other: '# titles' })
+                      : sceneCountLabel(entity);
                     const id = shortId(entity.id);
                     return (
                       <li key={entity.id} className="flex flex-wrap items-center gap-2">

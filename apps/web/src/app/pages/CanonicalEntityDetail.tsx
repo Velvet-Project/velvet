@@ -177,6 +177,36 @@ const formatCalendarDate = (value: string, locale: string): string => {
 
 const canonicalIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function useRelatedTitles(
+  libraryId: string,
+  kind: 'studio' | 'performer',
+  sceneEntityID: string | undefined,
+  video: 'vr' | 'flat' | undefined,
+  contentType: 'scene' | 'film'
+) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.entityScenes(libraryId, kind, sceneEntityID, video ?? 'all', contentType),
+    queryFn: ({ pageParam, signal }) =>
+      readScenePage(
+        pageParam,
+        (cursor) =>
+          listEntitySceneViews(
+            libraryId,
+            kind,
+            sceneEntityID!,
+            cursor,
+            signal,
+            40,
+            video,
+            contentType
+          ),
+        (page) => page.scenes.length
+      ),
+    ...scenePageWindowOptions<EntityScenePage>((page) => page.scenes.length),
+    enabled: Boolean(libraryId && sceneEntityID),
+  });
+}
+
 const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) => {
   const { i18n } = useLingui();
   const { id = '' } = useParams({ strict: false });
@@ -192,7 +222,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
   const mobileStudio = isMobile && kind === 'studio';
   const profileTabsId = useId();
   const requestedSection = (
-    ['scenes', 'galleries', 'recommended', 'studios', 'about'] as const
+    ['scenes', 'films', 'galleries', 'recommended', 'studios', 'about'] as const
   ).find(
     (section) =>
       section === search.tab &&
@@ -242,18 +272,14 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
       });
     }
   }, [canonicalID, entityQuery.data, id, kind, navigate, queryClient, search]);
-  const scenesQuery = useInfiniteQuery({
-    queryKey: queryKeys.entityScenes(libraryId, kind, sceneEntityID, video ?? 'all'),
-    queryFn: ({ pageParam, signal }) =>
-      readScenePage(
-        pageParam,
-        (cursor) =>
-          listEntitySceneViews(libraryId, kind, sceneEntityID!, cursor, signal, 40, video),
-        (page) => page.scenes.length
-      ),
-    ...scenePageWindowOptions<EntityScenePage>((page) => page.scenes.length),
-    enabled: Boolean(libraryId && sceneEntityID),
-  });
+  const scenePage = useRelatedTitles(libraryId, kind, sceneEntityID, video, 'scene');
+  const filmPage = useRelatedTitles(libraryId, kind, sceneEntityID, video, 'film');
+  const sceneCount = scenePage.data?.pages[0]?.total;
+  const filmCount = filmPage.data?.pages[0]?.total;
+  const showFilms = filmCount !== 0;
+  const showScenes = sceneCount !== 0 || filmCount === 0;
+  const filmSelected = showFilms && (requestedSection === 'films' || !showScenes);
+  const scenesQuery = filmSelected ? filmPage : scenePage;
   const { fetchNextPage: fetchNextScenes, fetchPreviousPage: fetchPreviousScenes } = scenesQuery;
   // A page read never cancels a refetch already running; it waits for it instead.
   const loadNextScenes = useCallback(
@@ -436,7 +462,15 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
     narrativeProfileFields.has(entry.field)
   );
   const scenes = scenesQuery.data?.pages.flatMap((page) => page.scenes) ?? [];
-  const sceneTotal = scenesQuery.data?.pages[0]?.total ?? graph.sceneCount;
+  const sceneTotal = sceneCount ?? 0;
+  const filmTotal = filmCount ?? 0;
+  const titleTotal = sceneTotal + filmTotal;
+  const titleCounts = (
+    <>
+      {sceneTotal > 0 && <span>{plural(sceneTotal, { one: '# scene', other: '# scenes' })}</span>}
+      {filmTotal > 0 && <span>{plural(filmTotal, { one: '# film', other: '# films' })}</span>}
+    </>
+  );
   const saved =
     kind === 'performer'
       ? favorites.isPerformerFavorited(graph.entity.id)
@@ -462,15 +496,16 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
   };
   const editLabel = `${t`Edit`} ${kind === 'performer' ? t`Performer` : t`Studio`}`;
   const profileIdentity = `${libraryId}:${graph.entity.id}`;
-  const defaultSection =
-    kind === 'studio' && sceneTotal === 0 && !scenesQuery.isPending && graph.children.length > 0
+  const defaultSection = !showScenes
+    ? 'films'
+    : kind === 'studio' && titleTotal === 0 && !scenesQuery.isPending && graph.children.length > 0
       ? 'studios'
-      : performerProfile && sceneTotal === 0 && !scenesQuery.isPending && galleries.length > 0
+      : performerProfile && titleTotal === 0 && !scenesQuery.isPending && galleries.length > 0
         ? 'galleries'
         : 'scenes';
   const selectedSection = requestedSection ?? defaultSection;
   const selectProfileSection = (
-    section: 'scenes' | 'galleries' | 'recommended' | 'studios' | 'about'
+    section: 'scenes' | 'films' | 'galleries' | 'recommended' | 'studios' | 'about'
   ) => {
     void navigate({
       to: kind === 'studio' ? '/studio/$id' : '/performer/$id',
@@ -491,6 +526,8 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
     galleriesQuery.isError ||
     (requestedSection === 'galleries' && galleriesQuery.isPending);
   const activeSection =
+    (selectedSection === 'films' && !showFilms) ||
+    (selectedSection === 'scenes' && !showScenes) ||
     (selectedSection === 'galleries' && (!clientPolicy.galleriesAllowed || !showGalleries)) ||
     (selectedSection === 'studios' && graph.children.length === 0)
       ? defaultSection
@@ -498,7 +535,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
   const aboutExpanded = performerProfile
     ? performerAbout?.identity === profileIdentity
       ? performerAbout.expanded
-      : sceneTotal === 0 &&
+      : titleTotal === 0 &&
         galleries.length === 0 &&
         !scenesQuery.isPending &&
         !galleriesQuery.isPending
@@ -506,7 +543,8 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
   const profileTabs =
     kind === 'studio'
       ? [
-          { section: 'scenes' as const, label: t`Scenes` },
+          ...(showScenes ? [{ section: 'scenes' as const, label: t`Scenes` }] : []),
+          ...(showFilms ? [{ section: 'films' as const, label: t`Films` }] : []),
           ...(clientPolicy.galleriesAllowed && showGalleries
             ? [{ section: 'galleries' as const, label: t`Galleries` }]
             : []),
@@ -515,7 +553,8 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
             : []),
         ]
       : [
-          { section: 'scenes' as const, label: t`Scenes` },
+          ...(showScenes ? [{ section: 'scenes' as const, label: t`Scenes` }] : []),
+          ...(showFilms ? [{ section: 'films' as const, label: t`Films` }] : []),
           ...(clientPolicy.galleriesAllowed && showGalleries
             ? [{ section: 'galleries' as const, label: t`Galleries` }]
             : []),
@@ -529,19 +568,21 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
     ? 'sr-only'
     : 'scroll-mt-6 text-xl font-semibold text-pearl-100';
   const sectionCount = (section: (typeof profileTabs)[number]['section']): number | null =>
-    section === 'scenes'
-      ? sceneTotal
-      : section === 'galleries'
-        ? (galleriesQuery.data?.pages[0]?.total ?? 0)
-        : section === 'studios'
-          ? graph.children.length
-          : null;
+    section === 'films'
+      ? (filmCount ?? null)
+      : section === 'scenes'
+        ? (sceneCount ?? null)
+        : section === 'galleries'
+          ? (galleriesQuery.data?.pages[0]?.total ?? 0)
+          : section === 'studios'
+            ? graph.children.length
+            : null;
 
   const sectionNavigation = sectionTabs ? (
     <div
       role="tablist"
       aria-label={kind === 'studio' ? t`Studio sections` : t`Performer sections`}
-      className={`flex border-b border-noir-700 ${performerProfile ? 'mt-5' : 'mt-6'}`}
+      className={`flex overflow-x-auto border-b border-noir-700 ${performerProfile ? 'mt-5' : 'mt-6'}`}
     >
       {profileTabs.map(({ section, label }, index) => (
         <button
@@ -668,7 +709,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
                   )}
                 {(kind === 'performer' || mobileStudio) && (
                   <div className="mt-1 flex flex-wrap items-center gap-x-4 text-sm text-pearl-400">
-                    <span>{plural(sceneTotal, { one: '# scene', other: '# scenes' })}</span>
+                    {titleCounts}
                     {(performerProfile || isMobile) && (
                       <button
                         id={`${profileTabsId}-about-button`}
@@ -693,7 +734,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
                 )}
                 {kind === 'studio' && !mobileStudio && (
                   <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-pearl-400">
-                    <span>{plural(sceneTotal, { one: '# scene', other: '# scenes' })}</span>
+                    {titleCounts}
                     {graph.childCount > 0 && (
                       <>
                         <span className="text-pearl-600" aria-hidden="true">
@@ -1133,67 +1174,90 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
         </section>
       )}
 
-      <section
-        id={`${profileTabsId}-scenes-panel`}
-        role={sectionTabs ? 'tabpanel' : undefined}
-        tabIndex={sectionTabs ? 0 : undefined}
-        hidden={sectionTabs && activeSection !== 'scenes'}
-        className="py-5 md:py-6"
-        aria-labelledby={sectionTabs ? `${profileTabsId}-scenes-tab` : 'related-scenes-heading'}
-      >
-        <h2 id="related-scenes-heading" className={sectionHeadingClass}>
-          {t`Scenes`} <span className="font-normal text-pearl-500">({sceneTotal})</span>
-        </h2>
-        {scenesQuery.isPending ? (
-          <p className="mt-5 text-sm text-pearl-500">{t`Loading…`}</p>
-        ) : scenesQuery.isError && scenes.length === 0 ? (
-          <div className="mt-5 text-sm text-pearl-400">
-            <p role="alert">{t`Scenes could not be loaded.`}</p>
-            <button
-              type="button"
-              onClick={() => void scenesQuery.refetch()}
-              className="mt-2 min-h-11 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
-            >{t`Try again`}</button>
-          </div>
-        ) : scenes.length > 0 ? (
-          <>
-            <VirtualSceneGrid
-              listKey={JSON.stringify(['entity-scenes', libraryId, kind, sceneEntityID, video])}
-              items={scenes}
-              offset={sceneWindowOffset(scenesQuery.data?.pages ?? [])}
-              total={sceneTotal}
-              className="mt-5"
-              renderItem={(scene) => (
-                <CanonicalSceneCard
-                  scene={scene}
-                  imagesAllowed={clientPolicy.imagesAllowed}
-                  showUnorganizedStatus={isAdmin && scene.organized === false}
-                  onOpen={() =>
-                    saveCanonicalContinuation(
-                      scenes.map((item) => ({
-                        canonicalSceneId: item.id,
-                        availability: 'available',
-                      })),
-                      scene.id
-                    )
+      {profileTabs.map(({ section }) =>
+        section === 'scenes' || section === 'films' ? (
+          <section
+            key={section}
+            id={`${profileTabsId}-${section}-panel`}
+            role={sectionTabs ? 'tabpanel' : undefined}
+            tabIndex={sectionTabs ? 0 : undefined}
+            hidden={sectionTabs && activeSection !== section}
+            className="py-5 md:py-6"
+            aria-labelledby={
+              sectionTabs ? `${profileTabsId}-${section}-tab` : 'related-scenes-heading'
+            }
+          >
+            <h2 id="related-scenes-heading" className={sectionHeadingClass}>
+              {section === 'films' ? t`Films` : t`Scenes`}{' '}
+              <span className="font-normal text-pearl-500">
+                ({section === 'films' ? filmTotal : sceneTotal})
+              </span>
+            </h2>
+            {(section === 'films') !== filmSelected ? null : scenesQuery.isPending ? (
+              <p className="mt-5 text-sm text-pearl-500">{t`Loading…`}</p>
+            ) : scenesQuery.isError && scenes.length === 0 ? (
+              <div className="mt-5 text-sm text-pearl-400">
+                <p role="alert">
+                  {filmSelected ? t`Films could not be loaded.` : t`Scenes could not be loaded.`}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void scenesQuery.refetch()}
+                  className="mt-2 min-h-11 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+                >{t`Try again`}</button>
+              </div>
+            ) : scenes.length > 0 ? (
+              <>
+                <VirtualSceneGrid
+                  listKey={JSON.stringify([
+                    'entity-scenes',
+                    libraryId,
+                    kind,
+                    sceneEntityID,
+                    video,
+                    section,
+                  ])}
+                  items={scenes}
+                  offset={sceneWindowOffset(scenesQuery.data?.pages ?? [])}
+                  total={filmSelected ? filmTotal : sceneTotal}
+                  className="mt-5"
+                  renderItem={(scene) => (
+                    <CanonicalSceneCard
+                      scene={scene}
+                      imagesAllowed={clientPolicy.imagesAllowed}
+                      showUnorganizedStatus={isAdmin && scene.organized === false}
+                      onOpen={() =>
+                        saveCanonicalContinuation(
+                          scenes.map((item) => ({
+                            canonicalSceneId: item.id,
+                            availability: 'available',
+                          })),
+                          scene.id
+                        )
+                      }
+                    />
+                  )}
+                  hasNextPage={Boolean(scenesQuery.hasNextPage)}
+                  isFetchingNextPage={scenesQuery.isFetchingNextPage}
+                  onLoadNext={loadNextScenes}
+                  hasPreviousPage={Boolean(scenesQuery.hasPreviousPage)}
+                  isFetchingPreviousPage={scenesQuery.isFetchingPreviousPage}
+                  onLoadPrevious={loadPreviousScenes}
+                  autoLoadPaused={
+                    scenesQuery.isFetchNextPageError || scenesQuery.isFetchPreviousPageError
                   }
                 />
-              )}
-              hasNextPage={Boolean(scenesQuery.hasNextPage)}
-              isFetchingNextPage={scenesQuery.isFetchingNextPage}
-              onLoadNext={loadNextScenes}
-              hasPreviousPage={Boolean(scenesQuery.hasPreviousPage)}
-              isFetchingPreviousPage={scenesQuery.isFetchingPreviousPage}
-              onLoadPrevious={loadPreviousScenes}
-              autoLoadPaused={
-                scenesQuery.isFetchNextPageError || scenesQuery.isFetchPreviousPageError
-              }
-            />
-          </>
-        ) : (
-          <p className="mt-4 text-sm text-pearl-500">{t`No related scenes are available.`}</p>
-        )}
-      </section>
+              </>
+            ) : (
+              <p className="mt-4 text-sm text-pearl-500">
+                {filmSelected
+                  ? t`No related films are available.`
+                  : t`No related scenes are available.`}
+              </p>
+            )}
+          </section>
+        ) : null
+      )}
     </article>
   );
 };

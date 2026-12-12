@@ -6,7 +6,11 @@ import { loadConditionalVideoPlayer } from './playerChunks';
 import { usePersistentMiniPlayer } from '../app/context/PersistentMiniPlayerProvider';
 import { useMiniPlayerDrag } from '../hooks/useMiniPlayerDrag';
 import { useMiniPlayerResize } from '../hooks/useMiniPlayerResize';
-import { shouldShowMiniPlayerOverlay } from '../utils/miniPlayerContinuity';
+import { titleRoute } from '../platform/router/titleRoute';
+import {
+  getMiniPlayerSceneRouteId,
+  shouldShowMiniPlayerOverlay,
+} from '../utils/miniPlayerContinuity';
 import { MiniPlayerResizeHandles, MiniPlayerWindowBar } from './MiniPlayerChrome';
 import { MINI_PLAYER_SHELL_CLASSES, getDockedPlayerPositionClasses } from './miniPlayerWindow';
 
@@ -91,8 +95,8 @@ const PersistentMiniPlayerOverlay: React.FC = () => {
   const handleRestore = () => {
     prepareRestoreFromVideoElement(session.sceneId, videoElementRef.current);
 
-    if (location.pathname !== `/scene/${session.sceneId}`) {
-      navigate({ to: '/scene/$id', params: { id: session.sceneId } });
+    if (getMiniPlayerSceneRouteId(location) !== session.sceneId) {
+      navigate({ to: titleRoute(session.contentType), params: { id: session.sceneId } });
     }
   };
 

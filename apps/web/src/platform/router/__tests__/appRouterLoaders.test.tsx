@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { backOriginLabel } from '../backOriginLabel';
 import { createAppRouter } from '../appRouter';
 import { SettingsProvider } from '../../../app/context/SettingsProvider';
 import { queryClient as appQueryClient } from '../../query/client';
@@ -12,7 +13,12 @@ import { queryKeys } from '../../query/keys';
 // Route loaders warm the same canonical SDK reads the pages render from, so hovering a link
 // (intent preload) fetches data, and opening the page does not fetch it again.
 
-const viewer = vi.hoisted(() => ({ id: 'viewer', name: 'Viewer', email: 'viewer@example.test' }));
+const viewer = vi.hoisted(() => ({
+  roles: [] as string[],
+  id: 'viewer',
+  name: 'Viewer',
+  email: 'viewer@example.test',
+}));
 
 vi.mock('../../../app/context/SessionAuthProvider', () => ({
   useSessionAuth: () => ({
@@ -147,11 +153,65 @@ describe('app router loaders', () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
+    viewer.roles = [];
     playerCode.prefetch.mockClear();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['scene', 'film'],
+    ['film', 'scene'],
+  ])(
+    'corrects a %s link after its %s loads without losing the clip or adding history',
+    async (from, type) => {
+      const queryClient = createClient();
+      const detail = deferred();
+      stubFetch((url) =>
+        url.pathname === `/api/v1/scenes/${sceneId}` ? detail.promise : undefined
+      );
+      const router = renderAppRouter(
+        queryClient,
+        `/${from}/${sceneId}?loopStart=10&loopEnd=50#play`
+      );
+      await screen.findByText('Scene detail page');
+      detail.resolve(Response.json({ id: sceneId, contentType: type }));
+      await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/${type}/${sceneId}`));
+      expect(router.state.location.search).toMatchObject({ loopStart: 10, loopEnd: 50 });
+      expect(router.state.location.hash).toBe('play');
+      expect(router.history.length).toBe(1);
+      expect(
+        requestedPaths().filter((url) => url.pathname === `/api/v1/scenes/${sceneId}`)
+      ).toHaveLength(1);
+    }
+  );
+
+  it('preserves a legacy alias and search when opening its film editor', async () => {
+    viewer.roles = ['admin'];
+    const queryClient = createClient();
+    stubFetch();
+    queryClient.setQueryData(queryKeys.sceneIdentity('legacy'), sceneId);
+    queryClient.setQueryData(queryKeys.canonicalScene(sceneId), { contentType: 'film' });
+    const router = renderAppRouter(queryClient, '/scene/legacy/edit?library=main');
+    await screen.findByText('Scene detail page');
+    expect(router.state.location.pathname).toBe('/film/legacy/edit');
+    expect(router.state.location.search).toMatchObject({ library: 'main' });
+    expect(router.history.length).toBe(1);
+  });
+
+  it('guards the film editor before any title read for non-admins', async () => {
+    stubFetch();
+    const router = renderAppRouter(createClient(), `/film/${sceneId}/edit`);
+    await screen.findByText('Home page');
+    expect(router.state.location.pathname).toBe('/');
+    expect(requestedPaths().some(({ pathname }) => pathname.includes(sceneId))).toBe(false);
+  });
+
+  it('names the film on back links when available', () => {
+    expect(backOriginLabel({ pathname: '/film/1', title: 'Example' })).toBe('Back to Example');
+    expect(backOriginLabel({ pathname: '/film/1' })).toBe('Back to film');
   });
 
   it('preloads the first scenes page under the key the page renders, so opening it does not fetch again', async () => {

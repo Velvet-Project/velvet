@@ -1333,7 +1333,12 @@ describe('canonical scene workflow', () => {
         url.startsWith(`/api/v1/libraries/${libraryId}/scenes?`) &&
         url.includes(`studioId=${tagId}`)
       ) {
-        return Response.json({ items: [], total: mobile ? 0 : 1, targets: [], nextCursor: null });
+        return Response.json({
+          items: [],
+          total: mobile || url.includes('contentType=film') ? 0 : 1,
+          targets: [],
+          nextCursor: null,
+        });
       }
       if (url === `/api/v1/libraries/${libraryId}/galleries?limit=100&entityId=${tagId}`) {
         return Response.json({
@@ -1485,7 +1490,12 @@ describe('canonical scene workflow', () => {
         url.startsWith(`/api/v1/libraries/${libraryId}/scenes?`) &&
         url.includes(`studioId=${tagId}`)
       ) {
-        return Response.json({ items: [], total: 36, targets: [], nextCursor: null });
+        return Response.json({
+          items: [],
+          total: url.includes('contentType=film') ? 0 : 36,
+          targets: [],
+          nextCursor: null,
+        });
       }
       // A provider's studio logos are the studio's artwork, not galleries.
       if (url === `/api/v1/libraries/${libraryId}/galleries?limit=100&entityId=${tagId}`) {
@@ -1563,6 +1573,13 @@ describe('canonical scene workflow', () => {
         });
       }
       if (url.startsWith(`/api/v1/libraries/${libraryId}/scenes?`)) {
+        if (url.includes('contentType=film'))
+          return Response.json({
+            items: [sceneSummary({ contentType: 'film', title: 'Profile feature' })],
+            total: 1,
+            targets: [],
+            nextCursor: null,
+          });
         return Response.json({ items: [], total: 12, targets: [], nextCursor: null });
       }
       if (url.startsWith(`/api/v1/libraries/${libraryId}/galleries?`)) {
@@ -1604,6 +1621,19 @@ describe('canonical scene workflow', () => {
     expect(
       await screen.findByRole('heading', { name: 'Fingerprinted performer' })
     ).toBeInTheDocument();
+    const films = await screen.findByRole('tab', { name: 'Films' });
+    await waitFor(() => expect(films).toHaveTextContent('Films1'));
+    expect(screen.getByRole('tab', { name: 'Scenes' })).toHaveTextContent('Scenes12');
+    expect(screen.getByRole('tab', { name: 'Recommended' })).toBeVisible();
+    expect(screen.queryByText('Profile feature')).not.toBeInTheDocument();
+    await userEvent.click(films);
+    expect(await screen.findByRole('tabpanel', { name: 'Films' })).toBeVisible();
+    expect((await screen.findByText('Profile feature')).closest('a')).toHaveAttribute(
+      'href',
+      '/film/' + sceneId
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Scenes' }));
+    expect(screen.queryByText('Profile feature')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Refresh metadata' }));
     expect(await screen.findByRole('status')).toHaveTextContent(

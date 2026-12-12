@@ -102,6 +102,7 @@ import type { CoreResumeProtection } from '../../modules/playback/coreResumeProt
 import { seekToChosenPosition } from '../../utils/playbackTrust';
 import { resolveSavedCanonicalContinuation } from '../../modules/playback/continuationStore';
 import { queryKeys } from '../../platform/query/keys';
+import { titleRoute, titleEditRoute } from '../../platform/router/titleRoute';
 import {
   catalogArtworkQuery,
   refreshSceneArtwork,
@@ -389,6 +390,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const [RelatedSceneRecommendations] = useState(
     () => peekRelatedSceneRecommendations()?.default ?? RelatedScenesLoader
   );
+  const filmRoute = useLocation({ select: (location) => location.pathname.startsWith('/film/') });
   const editorPlayback = useLocation({ select: (location) => location.state.sceneEditorPlayback });
   const params = useParams({ strict: false }) as { id?: string };
   const requestedId = requestedSceneId || params.id || '';
@@ -488,6 +490,9 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
     () => (sceneQuery.data ? undefined : findCachedSceneListItem(queryClient, sceneId)),
     [queryClient, sceneId, sceneQuery.data]
   );
+  const contentType =
+    sceneQuery.data?.contentType ?? cachedScene?.contentType ?? (filmRoute ? 'film' : 'scene');
+  const isFilm = contentType === 'film';
   const sceneLibraryId = sceneQuery.data?.library.id ?? cachedScene?.libraryId ?? '';
   const sceneDisplayDate = useMemo(() => {
     const value = sceneQueryDate(sceneQuery.data?.releaseDate);
@@ -585,7 +590,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
         )
       );
       await navigate({
-        to: '/scene/$id',
+        to: titleRoute(updated.contentType ?? contentType),
         params: { id: sceneId },
         replace: true,
         ignoreBlocker: true,
@@ -751,6 +756,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
     sceneQuery.data && selectedPlayback && requestedId === sceneQuery.data.id
       ? {
           sceneId: sceneQuery.data.id,
+          contentType,
           libraryId: sceneQuery.data.library.id,
           editionId: selectedPlayback.edition.id,
           presentationId: selectedPlayback.presentation.id,
@@ -887,11 +893,9 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const backRow = (library?: string) => (
     <div className="mx-auto mb-2 w-full max-w-[calc((100dvh-10.25rem)*16/9)]">
       <BackLink
-        fallbackTo={sceneQuery.data?.contentType === 'film' ? '/films' : '/scenes'}
+        fallbackTo={isFilm ? '/films' : '/scenes'}
         fallbackLibrary={library}
-        fallbackLabel={
-          sceneQuery.data?.contentType === 'film' ? t`Back to films` : t`Back to scenes`
-        }
+        fallbackLabel={isFilm ? t`Back to films` : t`Back to scenes`}
         className="inline-flex min-h-[44px] items-center gap-2 text-sm text-pearl-500 transition-colors hover:text-pearl-200"
       />
     </div>
@@ -899,7 +903,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   if (identityQuery.isLoading || sceneQuery.isLoading)
     return scenePoster ? (
       <div className="mx-auto min-h-full max-w-[1800px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        {backRow()}
+        {backRow(sceneLibraryId || undefined)}
         <div
           className="mx-auto w-full max-w-[calc((100dvh-10.25rem)*16/9)] overflow-hidden rounded-xl bg-black shadow-2xl shadow-black/40"
           aria-busy="true"
@@ -914,22 +918,23 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
           />
         </div>
         <div role="status" className="py-6 text-center text-sm text-pearl-500">
-          {t`Loading scene…`}
+          {isFilm ? t`Loading film…` : t`Loading scene…`}
         </div>
       </div>
     ) : (
       <div role="status" className="px-4 py-12 text-center text-sm text-pearl-500">
-        {t`Loading scene…`}
+        {isFilm ? t`Loading film…` : t`Loading scene…`}
       </div>
     );
   const error = identityQuery.error || sceneQuery.error;
   // A failed background refresh keeps the scene already on screen. Server text never reaches
   // the viewer; retry runs only when they ask.
   if (error && !sceneQuery.data) {
-    const backToScenes = (
+    const backToCatalog = (
       <BackLink
-        fallbackTo="/scenes"
-        fallbackLabel={t`Back to scenes`}
+        fallbackTo={isFilm ? '/films' : '/scenes'}
+        fallbackLibrary={sceneLibraryId || undefined}
+        fallbackLabel={isFilm ? t`Back to films` : t`Back to scenes`}
         showIcon={false}
         className="inline-flex min-h-11 items-center rounded-lg bg-noir-800 px-4 py-2 text-sm font-medium text-pearl-100 transition-colors duration-150 hover:bg-noir-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500"
       />
@@ -941,22 +946,24 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
           role="alert"
           className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 px-4 py-12 text-center"
         >
-          <p className="text-crimson-400">{t`This scene is unavailable.`}</p>
+          <p className="text-crimson-400">
+            {isFilm ? t`This film is unavailable.` : t`This scene is unavailable.`}
+          </p>
           <p className="text-sm text-pearl-400">
             {t`It may have been removed, or you may not have access to it.`}
           </p>
-          {backToScenes}
+          {backToCatalog}
         </div>
       );
     return (
       <div className="mx-auto w-full max-w-xl px-4">
         <LoadErrorState
-          title={t`This scene could not be loaded.`}
+          title={isFilm ? t`This film could not be loaded.` : t`This scene could not be loaded.`}
           onRetry={() => {
             if (identityQuery.error) void identityQuery.refetch();
             else void sceneQuery.refetch();
           }}
-          secondaryAction={backToScenes}
+          secondaryAction={backToCatalog}
         />
       </div>
     );
@@ -973,7 +980,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const showDirector = showsDirectorField(scene.director, scene.credits);
   const hasSceneFacts = Boolean(scene.studioCode || showDirector || sceneLinks.length);
 
-  const sceneLabel = presentationPolicy.content.labels.scene ?? t`Scene`;
+  const sceneLabel = isFilm ? t`Film` : (presentationPolicy.content.labels.scene ?? t`Scene`);
   const visibleRelationshipKinds = relationshipKinds.filter((kind) => {
     const field = kind === 'performer' ? 'performers' : kind === 'tag' ? 'tags' : kind;
     return presentationPolicy.content.visibleFields.includes(field);
@@ -1142,7 +1149,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
           error={sceneEditMutation.error}
           onClose={() => {
             if (!sceneEditMutation.isPending)
-              void navigate({ to: '/scene/$id', params: { id: scene.id } });
+              void navigate({ to: titleRoute(contentType), params: { id: scene.id } });
           }}
           onSave={(value) => sceneEditMutation.mutate(value)}
         />
@@ -1283,7 +1290,9 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
               <ExclamationTriangleIcon className="mx-auto h-7 w-7 text-pearl-600" />
               <p className="mt-3 text-sm font-medium text-pearl-200">{t`Playback unavailable`}</p>
               <p className="mt-1 text-sm text-pearl-500">
-                {t`No available rendition is currently connected to this scene.`}
+                {isFilm
+                  ? t`No available rendition is currently connected to this film.`
+                  : t`No available rendition is currently connected to this scene.`}
               </p>
             </div>
           </div>
@@ -1331,7 +1340,10 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                     title={label}
                     onClick={() =>
                       navigate({
-                        to: '/scene/$id',
+                        to: titleRoute(
+                          findCachedSceneListItem(queryClient, continuation.canonicalSceneId!)
+                            ?.contentType ?? contentType
+                        ),
                         params: { id: continuation.canonicalSceneId! },
                       })
                     }
@@ -1362,7 +1374,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                   onClick={() => {
                     const playbackPosition = currentPlaybackPosition();
                     void navigate({
-                      to: '/scene/$id/edit',
+                      to: titleEditRoute(contentType),
                       params: { id: scene.id },
                       state: {
                         sceneEditorPlayback: playbackPosition
@@ -1441,7 +1453,10 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                 {scene.description && <ClampedDescription text={scene.description} />}
                 {hasSceneCredits && <SceneCredits credits={sceneCredits} />}
                 {relationshipContentAvailable && (
-                  <section className="space-y-6" aria-label={t`About this scene`}>
+                  <section
+                    className="space-y-6"
+                    aria-label={isFilm ? t`About this film` : t`About this scene`}
+                  >
                     {detailRelationshipKinds.map((kind) => {
                       const query = relationshipState[kind];
                       if (query.isLoading || (!query.isError && relationships[kind].length === 0))

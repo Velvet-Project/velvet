@@ -1,11 +1,16 @@
+import { titleRoute } from '../../platform/router/titleRoute';
 import type { CatalogDiscoveryTarget } from '../../platform/velvet/generated';
 
-export const catalogTargetHref = (target: CatalogDiscoveryTarget, libraryId?: string): string => {
+export const catalogTargetHref = (
+  target: CatalogDiscoveryTarget,
+  libraryId?: string,
+  contentType?: string
+): string => {
   const id = encodeURIComponent(target.entityId);
   const library = libraryId ? `&library=${encodeURIComponent(libraryId)}` : '';
   switch (target.entityKind) {
     case 'scene':
-      return `/scene/${id}`;
+      return titleRoute(contentType).replace('$id', id);
     // Performers, studios and tags open where the typeahead opens them; an entity ID names its
     // library, the scene list needs it.
     case 'performer':

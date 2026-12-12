@@ -6,13 +6,51 @@ import TopResultCard from './TopResultCard';
 import SceneResultsList from './SceneResultsList';
 import SearchResultArtwork from './SearchResultArtwork';
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
 const authority = vi.hoisted(() => ({ imagesAllowed: true }));
 vi.mock('../../../app/context/ClientPolicyProvider', () => ({ useClientPolicy: () => authority }));
 afterEach(() => {
   cleanup();
+  navigate.mockClear();
   vi.unstubAllGlobals();
   authority.imagesAllowed = true;
+});
+
+it('opens films directly from both the top hit and ordinary suggestion buttons', () => {
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <TopResultCard
+        item={{
+          id: 'first',
+          name: 'First feature',
+          type: 'scene',
+          contentType: 'film',
+          artworkResolved: true,
+        }}
+        isSelected={false}
+        onMouseEnter={() => {}}
+      />
+      <SceneResultsList
+        scenes={[
+          { id: 'second', title: 'Second feature', contentType: 'film', artworkResolved: true },
+        ]}
+        selectedIndex={null}
+        baseIndex={1}
+        onMouseEnter={() => {}}
+        onSelect={() => {}}
+      />
+    </QueryClientProvider>
+  );
+  expect(screen.getByRole('heading', { name: 'Films' })).toBeVisible();
+  fireEvent.click(screen.getByRole('option', { name: /First feature/ }));
+  fireEvent.click(screen.getByRole('option', { name: /Second feature/ }));
+  expect(navigate.mock.calls).toEqual([
+    [{ type: 'route', to: '/film/$id', params: { id: 'first' } }],
+    [{ type: 'route', to: '/film/$id', params: { id: 'second' } }],
+  ]);
+  client.clear();
 });
 
 it('loads canonical artwork for discovery hits without artwork fields and keeps missing hits usable', async () => {

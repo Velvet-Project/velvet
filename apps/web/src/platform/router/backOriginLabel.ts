@@ -4,7 +4,7 @@ import type { BackOrigin } from './backOriginTitles';
 
 /** "Back to …" for the page a person came from. */
 export const backOriginLabel = ({ pathname, title }: BackOrigin): string => {
-  if (title && /^\/(scene|performer|studio|playlist)\/[^/]+$/.test(pathname)) {
+  if (title && /^\/(scene|film|performer|studio|playlist)\/[^/]+$/.test(pathname)) {
     return t`Back to ${title}`;
   }
   switch (pathname) {
@@ -37,6 +37,7 @@ export const backOriginLabel = ({ pathname, title }: BackOrigin): string => {
     case '/playlists':
       return t`Back to Lists`;
   }
+  if (/^\/film\/[^/]+$/.test(pathname)) return t`Back to film`;
   if (/^\/scene\/[^/]+$/.test(pathname)) return t`Back to scene`;
   if (/^\/performer\/[^/]+$/.test(pathname)) return t`Back to performer`;
   if (/^\/studio\/[^/]+$/.test(pathname)) return t`Back to studio`;

@@ -39,7 +39,7 @@ export const backOriginBefore = (index: number): BackOrigin | null => {
   return title ? { pathname: previous.pathname, title } : { pathname: previous.pathname };
 };
 
-/** Names the page now showing for the back link of the next page: a scene title, a name. */
+/** Names the page now showing for the back link of the next page: a scene, film or entity name. */
 export const useBackOriginTitle = (title: string | undefined): void => {
   // Only the entry key, so the page holding this renders for nothing else in the location.
   const key = useLocation({ select: (location) => historyEntryOf(location.state).key });

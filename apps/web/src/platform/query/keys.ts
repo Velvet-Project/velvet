@@ -201,8 +201,13 @@ export const queryKeys = {
     ['velvet', 'entity', libraryId, entityId] as const,
   catalogEntityAlias: (libraryId: string, alias: string) =>
     ['velvet', 'entity-alias', libraryId, alias] as const,
-  entityScenes: (libraryId: string, kind: string, entityId: string | undefined, video: string) =>
-    ['velvet', 'entity-scenes', libraryId, kind, entityId, video] as const,
+  entityScenes: (
+    libraryId: string,
+    kind: string,
+    entityId: string | undefined,
+    video: string,
+    contentType: 'scene' | 'film' | 'all' = 'all'
+  ) => ['velvet', 'entity-scenes', libraryId, kind, entityId, video, contentType] as const,
   entityRecommendations: (
     libraryId: string,
     performerId: string,

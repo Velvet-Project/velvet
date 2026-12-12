@@ -8,9 +8,11 @@ import { VelvetSdkError } from '../platform/velvet/sdkTransport';
 export default function LocalMetadataImport({
   libraryId,
   sceneId,
+  isFilm = false,
 }: {
   libraryId: string;
   sceneId: string;
+  isFilm?: boolean;
 }): React.ReactElement {
   const client = useQueryClient();
   const [preview, setPreview] = useState<LocalMetadataResult | null>(null);
@@ -46,7 +48,11 @@ export default function LocalMetadataImport({
   return (
     <section aria-label={t`Local NFO metadata`} className="mt-6 border-t border-noir-700 pt-5">
       <h3 className="text-sm font-medium text-pearl-200">{t`Local NFO metadata`}</h3>
-      <p className="mt-2 max-w-prose text-sm text-pearl-400">{t`Preview metadata and a poster beside the scene file. Requires the optional Local NFO Metadata plugin.`}</p>
+      <p className="mt-2 max-w-prose text-sm text-pearl-400">
+        {isFilm
+          ? t`Preview metadata and a poster beside the film file. Requires the optional Local NFO Metadata plugin.`
+          : t`Preview metadata and a poster beside the scene file. Requires the optional Local NFO Metadata plugin.`}
+      </p>
       <div className="mt-3 flex flex-wrap gap-3">
         <button
           type="button"
@@ -74,7 +80,9 @@ export default function LocalMetadataImport({
           {error === 'local_metadata_unavailable'
             ? t`Install and enable Local NFO Metadata in Plugins, then try again.`
             : error === 'local_metadata_not_found'
-              ? t`No NFO was found beside an available scene file.`
+              ? isFilm
+                ? t`No NFO was found beside an available film file.`
+                : t`No NFO was found beside an available scene file.`
               : error === 'local_metadata_changed'
                 ? t`The local files changed. Preview them again before importing.`
                 : t`Local metadata could not be imported. Check the NFO and poster files, then try again.`}

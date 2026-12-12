@@ -406,6 +406,8 @@ export default function SceneGenerationPanel({
     refetchInterval: 5000,
   });
   const scene = sceneQuery.data;
+  const isFilm = scene.contentType === 'film';
+  const heading = isFilm ? t`Generate film media` : t`Generate scene media`;
   const renditions = scene.editions.flatMap((edition) =>
     edition.presentations.flatMap((presentation) => presentation.renditions)
   );
@@ -512,7 +514,7 @@ export default function SceneGenerationPanel({
   const specs: OutputSpec[] = [
     {
       id: 'thumbnail',
-      label: t`Thumbnail / scene cover`,
+      label: isFilm ? t`Thumbnail / film cover` : t`Thumbnail / scene cover`,
       state: coverAsset.state,
       tracked: coverAsset,
       create: (key) => generateCatalogArtwork(target, key),
@@ -683,8 +685,8 @@ export default function SceneGenerationPanel({
     Boolean(bulk) || busy.size > 0 || cover.isPending || !rendition || !available(rendition);
 
   return (
-    <section aria-label={t`Generate scene media`}>
-      <h3 className="text-base font-medium text-pearl-100">{t`Generate scene media`}</h3>
+    <section aria-label={heading}>
+      <h3 className="text-base font-medium text-pearl-100">{heading}</h3>
       <div className="mt-4 flex flex-wrap items-end gap-3">
         <label className="min-w-0 flex-1 basis-56 text-sm text-pearl-300">
           {t`Media version`}
@@ -708,7 +710,7 @@ export default function SceneGenerationPanel({
           onClick={() => rescan.mutate()}
           className="min-h-[44px] rounded-md border border-noir-600 px-3 text-sm text-pearl-200 hover:bg-noir-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {rescan.isPending ? t`Queueing…` : t`Rescan scene`}
+          {rescan.isPending ? t`Queueing…` : isFilm ? t`Rescan film` : t`Rescan scene`}
         </button>
       </div>
       {rescan.data && (
@@ -720,13 +722,14 @@ export default function SceneGenerationPanel({
         </p>
       )}
       {rescan.isError && (
-        <p
-          role="alert"
-          className="mt-2 text-sm text-crimson-300"
-        >{t`The scene rescan could not be queued. Check Activity for details.`}</p>
+        <p role="alert" className="mt-2 text-sm text-crimson-300">
+          {isFilm
+            ? t`The film rescan could not be queued. Check Activity for details.`
+            : t`The scene rescan could not be queued. Check Activity for details.`}
+        </p>
       )}
       <ul
-        aria-label={t`Scene media outputs`}
+        aria-label={isFilm ? t`Film media outputs` : t`Scene media outputs`}
         className="mt-4 divide-y divide-noir-700 border-y border-noir-700"
       >
         {specs.map((spec) => (
@@ -775,13 +778,17 @@ export default function SceneGenerationPanel({
                     aria-label={
                       playbackPosition
                         ? t`Use current frame at ${playbackTimeLabel(playbackPosition.timestampMs)}`
-                        : t`Play the scene to choose a current frame`
+                        : isFilm
+                          ? t`Play the film to choose a current frame`
+                          : t`Play the scene to choose a current frame`
                     }
                     className="min-h-[44px] rounded-md px-3 text-sm text-pearl-300 underline-offset-4 hover:text-pearl-100 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {playbackPosition
                       ? t`Use current frame · ${playbackTimeLabel(playbackPosition.timestampMs)}`
-                      : t`Play scene for current frame`}
+                      : isFilm
+                        ? t`Play film for current frame`
+                        : t`Play scene for current frame`}
                   </button>
                 </>
               ) : undefined

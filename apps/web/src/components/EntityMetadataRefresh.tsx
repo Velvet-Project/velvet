@@ -34,6 +34,7 @@ import {
 } from '../platform/velvet/generatedAssetsSdk';
 import SmartImage from './SmartImage';
 import SceneLinkReviews from './SceneLinkReviews';
+import ProfileMergeChoice from './ProfileMergeChoice';
 import EntityMergeReviews from './EntityMergeReviews';
 import ProviderIdDetails from './ProviderIdDetails';
 import {
@@ -81,6 +82,7 @@ interface EntityMetadataRefreshProps {
 }
 
 interface ProviderMatchRowProps {
+  isFilm?: boolean;
   libraryId: string;
   entityId: string;
   entityName: string;
@@ -539,6 +541,7 @@ const providerRefreshStatus = (
 };
 
 const ProviderMatchRow: React.FC<ProviderMatchRowProps> = ({
+  isFilm,
   libraryId,
   entityId,
   entityName,
@@ -1006,7 +1009,9 @@ const ProviderMatchRow: React.FC<ProviderMatchRowProps> = ({
                           <span className="mt-1 block text-xs text-amber-300">
                             {candidate.entityKind === 'scene' &&
                             (provider.key === 'stashdb' || provider.key === 'theporndb')
-                              ? t`Matching will combine these scene files`
+                              ? isFilm
+                                ? t`Matching will combine these film files`
+                                : t`Matching will combine these scene files`
                               : t`Already matched to another item`}
                           </span>
                         )}
@@ -1048,7 +1053,9 @@ const ProviderMatchRow: React.FC<ProviderMatchRowProps> = ({
                 <div className="space-y-2">
                   <p className="text-sm text-amber-300">
                     {combinesSceneFiles
-                      ? t`This provider ID belongs to an existing scene. Matching will add this scene's files to it.`
+                      ? isFilm
+                        ? t`This provider ID belongs to another title. Matching will add this film's files to it.`
+                        : t`This provider ID belongs to an existing scene. Matching will add this scene's files to it.`
                       : t`This provider result is already linked to another item.`}{' '}
                     <a
                       href={`/${selectedCandidate.entityKind}/${encodeURIComponent(selectedOwnerId)}`}
@@ -1060,24 +1067,13 @@ const ProviderMatchRow: React.FC<ProviderMatchRowProps> = ({
                   {!combinesSceneFiles &&
                     (selectedCandidate.entityKind === 'performer' ||
                       selectedCandidate.entityKind === 'studio') && (
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          disabled={identityMerge.isPending}
-                          onClick={() => identityMerge.mutate('this')}
-                          className="min-h-[40px] rounded-md bg-crimson-600 px-3 text-sm text-pearl-50 hover:bg-crimson-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-300 disabled:opacity-50"
-                        >
-                          {t`Keep ${entityName}`}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={identityMerge.isPending}
-                          onClick={() => identityMerge.mutate('other')}
-                          className="min-h-[40px] rounded-md border border-noir-600 px-3 text-sm text-pearl-100 hover:bg-noir-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50"
-                        >
-                          {t`Keep ${selectedCandidate.displayName}`}
-                        </button>
-                      </div>
+                      <ProfileMergeChoice
+                        key={`${entityId}:${selectedOwnerId}:${selectedCandidate.id}`}
+                        currentName={entityName}
+                        resultName={selectedCandidate.displayName}
+                        pending={identityMerge.isPending}
+                        onConfirm={(keep) => identityMerge.mutate(keep)}
+                      />
                     )}
                 </div>
               )}
@@ -1402,6 +1398,7 @@ const EntityMetadataRefresh: React.FC<EntityMetadataRefreshProps> = ({
         >
           {providers.map((provider) => (
             <ProviderMatchRow
+              isFilm={isFilm}
               key={provider.id}
               libraryId={libraryId}
               entityId={entityId}
@@ -1446,6 +1443,7 @@ const EntityMetadataRefresh: React.FC<EntityMetadataRefreshProps> = ({
           )}
           {providers.map((provider) => (
             <SceneLinkReviews
+              isFilm={isFilm}
               key={provider.id}
               libraryId={libraryId}
               sceneId={entityId}
