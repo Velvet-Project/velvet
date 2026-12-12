@@ -23,7 +23,7 @@ msgid " (inactive)"
 msgstr ""
 
 #. placeholder {0}: label || shortProviderId(alias.externalId)
-#: src/components/ProviderIdDetails.tsx:353
+#: src/components/ProviderIdDetails.tsx:356
 msgid ", {0}, opens in a new tab"
 msgstr "، {0}، يفتح في علامة تبويب جديدة"
 
@@ -35,7 +35,7 @@ msgstr "، اختر إصدارا"
 msgid ", jump to {time}"
 msgstr "، الانتقال إلى {time}"
 
-#: src/components/ProviderIdDetails.tsx:292
+#: src/components/ProviderIdDetails.tsx:295
 msgid ", View on {providerName}, opens in a new tab"
 msgstr "، عرض على {providerName}، يفتح في علامة تبويب جديدة"
 
@@ -124,7 +124,7 @@ msgid "{0, plural, one {# previously indexed} other {# previously indexed}}"
 msgstr "{0, plural, zero {لا شيء مفهرس سابقا} one {واحد مفهرس سابقا} two {اثنان مفهرسان سابقا} few {# مفهرسة سابقا} many {# مفهرسا سابقا} other {# مفهرس سابقا}}"
 
 #. placeholder {0}: refreshMutation.data.problems.length
-#: src/components/EntityMetadataRefresh.tsx:1534
+#: src/components/EntityMetadataRefresh.tsx:1536
 msgid "{0, plural, one {# provider couldn't refresh.} other {# providers couldn't refresh.}}"
 msgstr "{0, plural, zero {لم يفشل أي مزود في التحديث.} one {تعذر على مزود واحد التحديث.} two {تعذر على مزودين التحديث.} few {تعذر على # مزودين التحديث.} many {تعذر على # مزودا التحديث.} other {تعذر على # مزود التحديث.}}"
 
@@ -177,7 +177,7 @@ msgid "{0, plural, one {# title} other {# titles}}"
 msgstr "{0, plural, zero {عدد العناوين: #} one {عدد العناوين: #} two {عدد العناوين: #} few {عدد العناوين: #} many {عدد العناوين: #} other {عدد العناوين: #}}"
 
 #. placeholder {0}: retired.length
-#: src/components/ProviderIdDetails.tsx:369
+#: src/components/ProviderIdDetails.tsx:372
 msgid "{0, plural, one {Also: # retired {providerName} ID, merged on {providerName}} other {Also: # retired {providerName} IDs, merged on {providerName}}}"
 msgstr "{0, plural, zero {لا معرفات {providerName} متقاعدة، مدمجة على {providerName}} one {أيضا: معرف {providerName} متقاعد واحد، مدمج على {providerName}} two {أيضا: معرفا {providerName} متقاعدان، مدمجان على {providerName}} few {أيضا: # من معرفات {providerName} المتقاعدة، مدمجة على {providerName}} many {أيضا: # من معرفات {providerName} المتقاعدة، مدمجة على {providerName}} other {أيضا: # من معرفات {providerName} المتقاعدة، مدمجة على {providerName}}}"
 
@@ -218,12 +218,12 @@ msgid "{0} / min · {1} s sampled"
 msgstr ""
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1262
+#: src/app/pages/CanonicalSceneDetail.tsx:1327
 msgid "{0} artwork hidden"
 msgstr "العمل الفني لـ {0} مخفي"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1263
+#: src/app/pages/CanonicalSceneDetail.tsx:1328
 msgid "{0} artwork unavailable"
 msgstr "العمل الفني لـ {0} غير متاح"
 
@@ -249,7 +249,7 @@ msgstr "الفصول: {0}"
 #: src/app/pages/CanonicalEntityDetail.tsx:670
 #: src/app/pages/CanonicalEntityDetail.tsx:677
 #: src/app/pages/CanonicalEntityDetail.tsx:689
-#: src/app/pages/CanonicalSceneDetail.tsx:1274
+#: src/app/pages/CanonicalSceneDetail.tsx:1339
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:92
 msgid "{0} cover"
@@ -396,7 +396,7 @@ msgid "{0} selected"
 msgstr "{0} محدد"
 
 #. placeholder {0}: scene.title
-#: src/app/pages/CanonicalSceneDetail.tsx:1275
+#: src/app/pages/CanonicalSceneDetail.tsx:1340
 #: src/components/CanonicalSceneCard.tsx:235
 #: src/components/WideFilmArtwork.tsx:92
 msgid "{0} still"
@@ -458,19 +458,19 @@ msgstr "{count, plural, zero {لا توجد مواقع مفعلة} one {موقع
 msgid "{count, plural, one {# location} other {# locations}}"
 msgstr "{count, plural, zero {لا توجد مواقع} one {موقع واحد} two {موقعان} few {# مواقع} many {# موقعا} other {# موقع}}"
 
-#: src/components/EntityMetadataRefresh.tsx:350
+#: src/components/EntityMetadataRefresh.tsx:351
 msgid "{count, plural, one {# OSHASH match} other {# OSHASH matches}}"
 msgstr "{count, plural, zero {لا توجد تطابقات OSHASH} one {تطابق OSHASH واحد} two {تطابقا OSHASH} few {# تطابقات OSHASH} many {# تطابقا OSHASH} other {# تطابق OSHASH}}"
 
-#: src/components/EntityMetadataRefresh.tsx:356
+#: src/components/EntityMetadataRefresh.tsx:357
 msgid "{count, plural, one {# pHash match, distance {distance}} other {# pHash matches, closest distance {distance}}}"
 msgstr "{count, plural, zero {لا توجد تطابقات pHash، أقرب مسافة {distance}} one {تطابق pHash واحد، المسافة {distance}} two {تطابقا pHash، أقرب مسافة {distance}} few {# تطابقات pHash، أقرب مسافة {distance}} many {# تطابقا pHash، أقرب مسافة {distance}} other {# تطابق pHash، أقرب مسافة {distance}}}"
 
-#: src/components/EntityMetadataRefresh.tsx:353
+#: src/components/EntityMetadataRefresh.tsx:354
 msgid "{count, plural, one {# pHash match, exact} other {# pHash matches, closest exact}}"
 msgstr "{count, plural, zero {لا توجد تطابقات pHash، أقربها مطابق تماما} one {تطابق pHash واحد، مطابق تماما} two {تطابقا pHash، أقربها مطابق تماما} few {# تطابقات pHash، أقربها مطابق تماما} many {# تطابقا pHash، أقربها مطابق تماما} other {# تطابق pHash، أقربها مطابق تماما}}"
 
-#: src/components/EntityMetadataRefresh.tsx:361
+#: src/components/EntityMetadataRefresh.tsx:362
 msgid "{count, plural, one {# pHash match} other {# pHash matches}}"
 msgstr "{count, plural, zero {لا توجد تطابقات pHash} one {تطابق pHash واحد} two {تطابقا pHash} few {# تطابقات pHash} many {# تطابقا pHash} other {# تطابق pHash}}"
 
@@ -482,7 +482,7 @@ msgstr "{count, plural, zero {لا توجد مشاهد} one {مشهد واحد} 
 msgid "{count, plural, one {# title has copies with different types.} other {# titles have copies with different types.}}"
 msgstr "{count, plural, zero {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} one {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} two {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} few {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} many {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} other {عدد العناوين التي لها نسخ بأنواع مختلفة: #.}}"
 
-#: src/components/EntityMetadataRefresh.tsx:1560
+#: src/components/EntityMetadataRefresh.tsx:1562
 msgid "{count, plural, one {Also: # retired {providerName} ID, merged on {providerName}} other {Also: # retired {providerName} IDs, merged on {providerName}}}"
 msgstr "{count, plural, zero {لا معرفات {providerName} متقاعدة، مدمجة على {providerName}} one {أيضا: معرف {providerName} متقاعد واحد، مدمج على {providerName}} two {أيضا: معرفا {providerName} متقاعدان، مدمجان على {providerName}} few {أيضا: # من معرفات {providerName} المتقاعدة، مدمجة على {providerName}} many {أيضا: # من معرفات {providerName} المتقاعدة، مدمجة على {providerName}} other {أيضا: # من معرفات {providerName} المتقاعدة، مدمجة على {providerName}}}"
 
@@ -527,19 +527,19 @@ msgid "{hours}h {minutes}m left"
 msgstr "متبق {hours} س {minutes} د"
 
 #. placeholder {0}: shortProviderId(target)
-#: src/components/ProviderIdDetails.tsx:43
+#: src/components/ProviderIdDetails.tsx:46
 msgid "{id} → {0} (redirected)"
 msgstr "{id} → {0} (معاد توجيهه)"
 
-#: src/components/ProviderIdDetails.tsx:44
+#: src/components/ProviderIdDetails.tsx:47
 msgid "{id} deleted on {providerName}"
 msgstr "حذف {id} على {providerName}"
 
-#: src/components/ProviderIdDetails.tsx:45
+#: src/components/ProviderIdDetails.tsx:48
 msgid "{id}, no details from {providerName} yet"
 msgstr "{id}، لا توجد تفاصيل من {providerName} بعد"
 
-#: src/components/EntityMetadataRefresh.tsx:1041
+#: src/components/EntityMetadataRefresh.tsx:1043
 msgid "{imageCount, plural, one {# photo} other {# photos}}"
 msgstr "{imageCount, plural, zero {لا توجد صور} one {صورة واحدة} two {صورتان} few {# صور} many {# صورة} other {# صورة}}"
 
@@ -607,7 +607,7 @@ msgstr "جاء {name} من {provider}، الذي لم يعد يرجعه."
 msgid "{name} came from {provider}."
 msgstr "جاء {name} من {provider}."
 
-#: src/components/ProviderIdDetails.tsx:73
+#: src/components/ProviderIdDetails.tsx:76
 msgid "{name} on {providerName}"
 msgstr "{name} على {providerName}"
 
@@ -671,7 +671,7 @@ msgstr "يمكن لـ {providerName} البحث الآن عن تطابقات ف�
 msgid "{providerName} could not complete the request. Try again later."
 msgstr "تعذر على {providerName} إكمال الطلب. حاول مرة أخرى لاحقا."
 
-#: src/components/ProviderIdDetails.tsx:273
+#: src/components/ProviderIdDetails.tsx:276
 msgid "{providerName} IDs"
 msgstr "معرفات {providerName}"
 
@@ -1070,7 +1070,7 @@ msgstr ""
 msgid "About {minutes} min at the current pace"
 msgstr "نحو {minutes} دقيقة بالوتيرة الحالية"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1484
+#: src/app/pages/CanonicalSceneDetail.tsx:1550
 msgid "About this film"
 msgstr ""
 
@@ -1078,7 +1078,7 @@ msgstr ""
 msgid "About this performer"
 msgstr "عن هذا المؤدي"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1484
+#: src/app/pages/CanonicalSceneDetail.tsx:1550
 msgid "About this scene"
 msgstr "حول هذا المشهد"
 
@@ -1518,7 +1518,7 @@ msgstr "محدث بالفعل"
 msgid "Already installed."
 msgstr "مثبتة بالفعل."
 
-#: src/components/EntityMetadataRefresh.tsx:1015
+#: src/components/EntityMetadataRefresh.tsx:1017
 msgid "Already matched to another item"
 msgstr "مطابق بالفعل لعنصر آخر"
 
@@ -1700,7 +1700,7 @@ msgstr "العمل الفني"
 msgid "Artwork changes apply immediately. They do not save your manual edits."
 msgstr "تطبق تغييرات العمل الفني فورا. ولا تحفظ تعديلاتك اليدوية."
 
-#: src/components/EntityMetadataRefresh.tsx:1524
+#: src/components/EntityMetadataRefresh.tsx:1526
 msgid "Artwork could not be generated. Check Activity for details."
 msgstr "تعذر توليد العمل الفني. راجع النشاط للاطلاع على التفاصيل."
 
@@ -1717,7 +1717,7 @@ msgstr "تأطير العمل الفني"
 msgid "Artwork framing preview"
 msgstr "معاينة تأطير العمل الفني"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1267
+#: src/app/pages/CanonicalSceneDetail.tsx:1332
 msgid "Artwork hidden"
 msgstr "العمل الفني مخفي"
 
@@ -1861,7 +1861,7 @@ msgid "Authorization events could not be loaded."
 msgstr "تعذر تحميل أحداث التفويض."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:62
-#: src/app/pages/CanonicalSceneDetail.tsx:664
+#: src/app/pages/CanonicalSceneDetail.tsx:735
 #: src/app/pages/CanonicalScenes.tsx:520
 #: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
@@ -1947,8 +1947,8 @@ msgstr "العودة إلى المفضلة"
 msgid "Back to film"
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:905
-#: src/app/pages/CanonicalSceneDetail.tsx:944
+#: src/app/pages/CanonicalSceneDetail.tsx:976
+#: src/app/pages/CanonicalSceneDetail.tsx:1015
 #: src/platform/router/backOriginLabel.ts:14
 msgid "Back to films"
 msgstr ""
@@ -2007,8 +2007,8 @@ msgstr "العودة إلى الإصدارات"
 msgid "Back to scene"
 msgstr "العودة إلى المشهد"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:905
-#: src/app/pages/CanonicalSceneDetail.tsx:944
+#: src/app/pages/CanonicalSceneDetail.tsx:976
+#: src/app/pages/CanonicalSceneDetail.tsx:1015
 #: src/platform/router/backOriginLabel.ts:16
 msgid "Back to scenes"
 msgstr "العودة إلى المشاهد"
@@ -2493,12 +2493,12 @@ msgstr "الفئة"
 msgid "Change artwork"
 msgstr ""
 
-#: src/components/EntityMetadataRefresh.tsx:814
+#: src/components/EntityMetadataRefresh.tsx:817
 msgid "Change match"
 msgstr "تغيير المطابقة"
 
 #. placeholder {0}: provider.name
-#: src/components/EntityMetadataRefresh.tsx:801
+#: src/components/EntityMetadataRefresh.tsx:804
 msgid "Change match — {0}"
 msgstr "تغيير المطابقة — {0}"
 
@@ -2532,12 +2532,12 @@ msgstr "فصول"
 msgid "Chapters (JSON)"
 msgstr "الفصول (JSON)"
 
-#: src/components/EntityMetadataRefresh.tsx:524
+#: src/components/EntityMetadataRefresh.tsx:525
 msgid "Check Activity for progress."
 msgstr "راجع النشاط لمتابعة التقدم."
 
-#: src/platform/admin/metadataQueries.ts:517
-#: src/platform/admin/metadataQueries.ts:527
+#: src/platform/admin/metadataQueries.ts:521
+#: src/platform/admin/metadataQueries.ts:533
 msgid "Check Activity for the import result before retrying."
 msgstr "راجع النشاط للاطلاع على نتيجة الاستيراد قبل إعادة المحاولة."
 
@@ -2597,8 +2597,8 @@ msgid "Checking titles…"
 msgstr ""
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:1091
-#: src/components/EntityMetadataRefresh.tsx:753
-#: src/components/EntityMetadataRefresh.tsx:1305
+#: src/components/EntityMetadataRefresh.tsx:756
+#: src/components/EntityMetadataRefresh.tsx:1307
 msgid "Checking…"
 msgstr "جار التحقق…"
 
@@ -2781,7 +2781,7 @@ msgstr "إغلاق الأجهزة المتصلة"
 msgid "Close film editor"
 msgstr ""
 
-#: src/components/ProviderIdDetails.tsx:385
+#: src/components/ProviderIdDetails.tsx:388
 msgid "Close image"
 msgstr "إغلاق الصورة"
 
@@ -3131,11 +3131,11 @@ msgstr "حول إلى عرض مسطح"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:84
 #: src/components/DeviceTokenManager.tsx:226
-#: src/components/EntityMetadataRefresh.tsx:1182
+#: src/components/EntityMetadataRefresh.tsx:1184
 #: src/components/problemReports/ProblemReportDialog.tsx:268
-#: src/components/ProviderIdDetails.tsx:145
-#: src/components/ProviderIdDetails.tsx:247
-#: src/components/ProviderIdDetails.tsx:322
+#: src/components/ProviderIdDetails.tsx:148
+#: src/components/ProviderIdDetails.tsx:250
+#: src/components/ProviderIdDetails.tsx:325
 msgid "Copied"
 msgstr "تم النسخ"
 
@@ -3149,14 +3149,14 @@ msgstr ""
 msgid "Copy"
 msgstr "نسخ"
 
-#: src/components/EntityMetadataRefresh.tsx:1169
-#: src/components/EntityMetadataRefresh.tsx:1179
+#: src/components/EntityMetadataRefresh.tsx:1171
+#: src/components/EntityMetadataRefresh.tsx:1181
 msgid "Copy file path"
 msgstr "نسخ مسار الملف"
 
-#: src/components/ProviderIdDetails.tsx:133
-#: src/components/ProviderIdDetails.tsx:237
-#: src/components/ProviderIdDetails.tsx:311
+#: src/components/ProviderIdDetails.tsx:136
+#: src/components/ProviderIdDetails.tsx:240
+#: src/components/ProviderIdDetails.tsx:314
 msgid "Copy ID"
 msgstr "نسخ المعرف"
 
@@ -3180,26 +3180,27 @@ msgstr "تعذر الوضع في قائمة الانتظار. حاول مرة أ
 msgid "Could not check for releases. We’ll try again later."
 msgstr "تعذر التحقق من الإصدارات. سنحاول مرة أخرى لاحقا."
 
+#: src/app/pages/CanonicalSceneDetail.tsx:239
 #: src/components/CardAction.tsx:52
 msgid "Could not complete this action. Try again."
 msgstr ""
 
-#: src/components/EntityMetadataRefresh.tsx:1185
+#: src/components/EntityMetadataRefresh.tsx:1187
 msgid "Could not copy the file path."
 msgstr "تعذر نسخ مسار الملف."
 
 #. placeholder {0}: alias.externalId
-#: src/components/ProviderIdDetails.tsx:243
-#: src/components/ProviderIdDetails.tsx:318
+#: src/components/ProviderIdDetails.tsx:246
+#: src/components/ProviderIdDetails.tsx:321
 msgid "Could not copy. The full ID is {0}"
 msgstr "تعذر النسخ. المعرف الكامل هو {0}"
 
-#: src/components/ProviderIdDetails.tsx:141
+#: src/components/ProviderIdDetails.tsx:144
 msgid "Could not copy. The full ID is {externalId}"
 msgstr "تعذر النسخ. المعرف الكامل هو {externalId}"
 
 #. placeholder {0}: relationshipPlural(kind)
-#: src/app/pages/CanonicalSceneDetail.tsx:1498
+#: src/app/pages/CanonicalSceneDetail.tsx:1564
 msgid "Could not load {0}."
 msgstr "تعذر تحميل {0}."
 
@@ -3217,7 +3218,7 @@ msgstr "تعذر تحميل المعارض."
 msgid "Could not load lookup history."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1456
+#: src/app/pages/CanonicalSceneDetail.tsx:1522
 msgid "Could not load studios."
 msgstr "تعذر تحميل الاستوديوهات."
 
@@ -3317,7 +3318,7 @@ msgstr "العمل الفني للغلاف"
 msgid "Cover frames"
 msgstr "إطارات الغلاف"
 
-#: src/components/EntityMetadataRefresh.tsx:1499
+#: src/components/EntityMetadataRefresh.tsx:1501
 msgid "Cover image"
 msgstr "صورة الغلاف"
 
@@ -3471,8 +3472,8 @@ msgstr "التأطير الحالي"
 msgid "Current portrait"
 msgstr "الصورة الشخصية الحالية"
 
-#: src/components/ProviderIdDetails.tsx:282
-#: src/components/ProviderIdDetails.tsx:335
+#: src/components/ProviderIdDetails.tsx:285
+#: src/components/ProviderIdDetails.tsx:338
 msgid "Current record"
 msgstr "السجل الحالي"
 
@@ -3832,7 +3833,7 @@ msgstr "Directed by"
 msgid "Direction"
 msgstr "اتجاه"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1541
+#: src/app/pages/CanonicalSceneDetail.tsx:1607
 #: src/components/SceneMetadataFields.tsx:28
 msgid "Director"
 msgstr "المخرج"
@@ -3966,7 +3967,7 @@ msgid "Down"
 msgstr "للأسفل"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:554
-#: src/app/pages/CanonicalSceneDetail.tsx:1394
+#: src/app/pages/CanonicalSceneDetail.tsx:1460
 msgid "Download"
 msgstr "تحميل"
 
@@ -3986,8 +3987,8 @@ msgstr "تنزيل نسخة احتياطية من الكتالوج"
 msgid "Download items"
 msgstr "عناصر التنزيل"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1389
-#: src/app/pages/CanonicalSceneDetail.tsx:1390
+#: src/app/pages/CanonicalSceneDetail.tsx:1455
+#: src/app/pages/CanonicalSceneDetail.tsx:1456
 msgid "Download original"
 msgstr "تنزيل الأصل"
 
@@ -4050,15 +4051,15 @@ msgstr "المدة (مللي ثانية)"
 msgid "Duration (seconds)"
 msgstr "المدة (ثوان)"
 
-#: src/components/EntityMetadataRefresh.tsx:407
+#: src/components/EntityMetadataRefresh.tsx:408
 msgid "Duration is a match"
 msgstr "المدة متطابقة"
 
-#: src/components/EntityMetadataRefresh.tsx:395
+#: src/components/EntityMetadataRefresh.tsx:396
 msgid "Duration matches {durationMatches}/{fingerprintCount} fingerprints ({percent}%)"
 msgstr "تتطابق المدة مع {durationMatches}/{fingerprintCount} من البصمات ({percent}%)"
 
-#: src/components/EntityMetadataRefresh.tsx:416
+#: src/components/EntityMetadataRefresh.tsx:417
 msgid "Duration off by at least {offBy}s"
 msgstr "تختلف المدة بما لا يقل عن {offBy} ث"
 
@@ -4078,8 +4079,8 @@ msgstr "مفاجآت مخفية"
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:570
 #: src/app/pages/CanonicalEntityDetail.tsx:517
 #: src/app/pages/CanonicalEntityDetail.tsx:910
-#: src/app/pages/CanonicalSceneDetail.tsx:1412
-#: src/app/pages/CanonicalSceneDetail.tsx:1416
+#: src/app/pages/CanonicalSceneDetail.tsx:1478
+#: src/app/pages/CanonicalSceneDetail.tsx:1482
 #: src/app/pages/CanonicalStudioEdit.tsx:136
 #: src/app/pages/CanonicalStudioEdit.tsx:181
 #: src/app/pages/CanonicalStudioEdit.tsx:197
@@ -4494,7 +4495,7 @@ msgstr "فشل"
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:61
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:82
 #: src/app/pages/SceneMediaDetails.tsx:86
-#: src/components/EntityMetadataRefresh.tsx:334
+#: src/components/EntityMetadataRefresh.tsx:335
 #: src/components/SceneGenerationPanel.tsx:63
 msgid "Failed"
 msgstr "فشل"
@@ -4598,7 +4599,7 @@ msgstr "قيمة الحقل"
 msgid "File"
 msgstr "الملف"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:143
+#: src/app/pages/CanonicalSceneDetail.tsx:147
 #: src/app/pages/SceneMediaDetails.tsx:406
 msgid "File details could not be loaded."
 msgstr "تعذر تحميل تفاصيل الملف."
@@ -4607,7 +4608,7 @@ msgstr "تعذر تحميل تفاصيل الملف."
 msgid "File inventory could not be loaded."
 msgstr "تعذر تحميل جرد الملفات."
 
-#: src/components/EntityMetadataRefresh.tsx:1365
+#: src/components/EntityMetadataRefresh.tsx:1367
 msgid "File paths"
 msgstr "مسارات الملفات"
 
@@ -4652,8 +4653,8 @@ msgid "Filesystem"
 msgstr "نظام الملفات"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:367
-#: src/app/pages/CanonicalSceneDetail.tsx:990
-#: src/app/pages/CanonicalSceneDetail.tsx:1335
+#: src/app/pages/CanonicalSceneDetail.tsx:1055
+#: src/app/pages/CanonicalSceneDetail.tsx:1400
 #: src/components/CanonicalSceneCard.tsx:541
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
@@ -4716,19 +4717,19 @@ msgstr ""
 msgid "Find a tag to pin or hide"
 msgstr "ابحث عن علامة لتثبيتها أو إخفائها"
 
-#: src/components/EntityMetadataRefresh.tsx:681
-#: src/components/EntityMetadataRefresh.tsx:872
-#: src/components/EntityMetadataRefresh.tsx:877
-#: src/components/EntityMetadataRefresh.tsx:908
+#: src/components/EntityMetadataRefresh.tsx:684
+#: src/components/EntityMetadataRefresh.tsx:875
+#: src/components/EntityMetadataRefresh.tsx:880
+#: src/components/EntityMetadataRefresh.tsx:911
 msgid "Find by ID"
 msgstr "البحث بالمعرف"
 
-#: src/components/EntityMetadataRefresh.tsx:814
+#: src/components/EntityMetadataRefresh.tsx:817
 msgid "Find match"
 msgstr "البحث عن تطابق"
 
 #. placeholder {0}: provider.name
-#: src/components/EntityMetadataRefresh.tsx:802
+#: src/components/EntityMetadataRefresh.tsx:805
 msgid "Find match — {0}"
 msgstr "البحث عن تطابق — {0}"
 
@@ -4741,9 +4742,9 @@ msgid "Finding tags…"
 msgstr ""
 
 #: src/app/pages/CanonicalScenes.tsx:842
-#: src/components/EntityMetadataRefresh.tsx:1295
-#: src/components/EntityMetadataRefresh.tsx:1300
-#: src/components/EntityMetadataRefresh.tsx:1497
+#: src/components/EntityMetadataRefresh.tsx:1297
+#: src/components/EntityMetadataRefresh.tsx:1302
+#: src/components/EntityMetadataRefresh.tsx:1499
 #: src/components/SceneGenerationPanel.tsx:575
 #: src/platform/admin/hardwareStallCopy.ts:153
 msgid "Fingerprint"
@@ -4753,7 +4754,7 @@ msgstr "البصمة"
 msgid "Fingerprint backfill"
 msgstr "استكمال البصمات"
 
-#: src/components/EntityMetadataRefresh.tsx:1359
+#: src/components/EntityMetadataRefresh.tsx:1361
 msgid "Fingerprint failed: {fingerprintFailureReason}"
 msgstr "فشلت البصمة: {fingerprintFailureReason}"
 
@@ -4769,7 +4770,7 @@ msgstr "إعادة محاولة البصمة"
 msgid "Fingerprint status could not be loaded."
 msgstr "تعذر تحميل حالة البصمات."
 
-#: src/components/EntityMetadataRefresh.tsx:1352
+#: src/components/EntityMetadataRefresh.tsx:1354
 msgid "Fingerprint status could not be loaded. Try again."
 msgstr "تعذر تحميل حالة البصمة. حاول مرة أخرى."
 
@@ -4778,7 +4779,7 @@ msgstr "تعذر تحميل حالة البصمة. حاول مرة أخرى."
 msgid "Fingerprinting"
 msgstr "إنشاء البصمات"
 
-#: src/components/EntityMetadataRefresh.tsx:1327
+#: src/components/EntityMetadataRefresh.tsx:1329
 msgid "Fingerprinting…"
 msgstr "جار إنشاء البصمة…"
 
@@ -4823,7 +4824,7 @@ msgid "Folder rules, tags and metadata"
 msgstr ""
 
 #. placeholder {0}: sceneEvidenceQuery.data.studioHints[0]
-#: src/components/EntityMetadataRefresh.tsx:1485
+#: src/components/EntityMetadataRefresh.tsx:1487
 msgid "Folder suggests: {0}"
 msgstr "يشير المجلد إلى: {0}"
 
@@ -4873,7 +4874,7 @@ msgid "For example: the video stopped after a minute and didn't come back."
 msgstr "مثال: توقف الفيديو بعد دقيقة ولم يعد."
 
 #: src/app/pages/CanonicalScenes.tsx:956
-#: src/components/EntityMetadataRefresh.tsx:1327
+#: src/components/EntityMetadataRefresh.tsx:1329
 msgid "Force fingerprint"
 msgstr "فرض إنشاء البصمة"
 
@@ -5224,7 +5225,7 @@ msgstr "المجموعة أ"
 msgid "Group B"
 msgstr "المجموعة ب"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1005
+#: src/app/pages/CanonicalSceneDetail.tsx:1070
 msgid "groups"
 msgstr "مجموعات"
 
@@ -5781,7 +5782,7 @@ msgstr "IP"
 msgid "It could not be marked seen."
 msgstr "تعذر وضع علامة على البطاقة بأنها شوهدت."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:960
+#: src/app/pages/CanonicalSceneDetail.tsx:1031
 msgid "It may have been removed, or you may not have access to it."
 msgstr "ربما أزيل، أو ربما لا تملك صلاحية الوصول إليه."
 
@@ -6199,7 +6200,7 @@ msgid "Link {0}, {count}, ID {id}"
 msgstr "ربط {0}، {count}، المعرف {id}"
 
 #. placeholder {0}: provider.name
-#: src/components/EntityMetadataRefresh.tsx:694
+#: src/components/EntityMetadataRefresh.tsx:697
 msgid "Linked to {0}"
 msgstr "مرتبط بـ {0}"
 
@@ -6272,8 +6273,8 @@ msgstr "تحميل المزيد من الصور الشخصية"
 msgid "Load more proposals"
 msgstr "تحميل المزيد من الاقتراحات"
 
-#: src/components/EntityMetadataRefresh.tsx:917
-#: src/components/EntityMetadataRefresh.tsx:1380
+#: src/components/EntityMetadataRefresh.tsx:920
+#: src/components/EntityMetadataRefresh.tsx:1382
 msgid "Loading"
 msgstr "تحميل"
 
@@ -6332,11 +6333,11 @@ msgstr ""
 msgid "Loading cover status…"
 msgstr "جار تحميل حالة الغلاف…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1093
+#: src/app/pages/CanonicalSceneDetail.tsx:1158
 msgid "Loading editor…"
 msgstr "جار تحميل المحرر…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1135
+#: src/app/pages/CanonicalSceneDetail.tsx:1200
 #: src/app/pages/SceneMediaDetails.tsx:400
 msgid "Loading file details…"
 msgstr "جار تحميل تفاصيل الملف…"
@@ -6345,8 +6346,8 @@ msgstr "جار تحميل تفاصيل الملف…"
 msgid "Loading file inventory…"
 msgstr "جار تحميل جرد الملفات…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:928
-#: src/app/pages/CanonicalSceneDetail.tsx:933
+#: src/app/pages/CanonicalSceneDetail.tsx:999
+#: src/app/pages/CanonicalSceneDetail.tsx:1004
 msgid "Loading film…"
 msgstr ""
 
@@ -6429,7 +6430,7 @@ msgstr "جار تحميل الخيارات…"
 msgid "Loading page"
 msgstr "جار تحميل الصفحة"
 
-#: src/components/EntityMetadataRefresh.tsx:197
+#: src/components/EntityMetadataRefresh.tsx:198
 msgid "Loading photos"
 msgstr "جار تحميل الصور"
 
@@ -6499,8 +6500,8 @@ msgstr "جار تحميل عمليات البحث المحفوظة…"
 msgid "Loading scan history…"
 msgstr "جار تحميل سجل الفحص…"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:928
-#: src/app/pages/CanonicalSceneDetail.tsx:933
+#: src/app/pages/CanonicalSceneDetail.tsx:999
+#: src/app/pages/CanonicalSceneDetail.tsx:1004
 msgid "Loading scene…"
 msgstr "جار تحميل المشهد…"
 
@@ -6840,9 +6841,9 @@ msgstr "مخرجات العلامات الزمنية"
 msgid "Markers"
 msgstr "العلامات الزمنية"
 
-#: src/components/EntityMetadataRefresh.tsx:684
-#: src/components/EntityMetadataRefresh.tsx:685
-#: src/components/EntityMetadataRefresh.tsx:1091
+#: src/components/EntityMetadataRefresh.tsx:687
+#: src/components/EntityMetadataRefresh.tsx:688
+#: src/components/EntityMetadataRefresh.tsx:1093
 #: src/modules/search/components/SearchFilters.tsx:35
 msgid "Match"
 msgstr "تطابق"
@@ -6863,7 +6864,7 @@ msgstr "تم رفض التطابق"
 msgid "Match rejected. A previous review marked this candidate as incorrect or separate. Review that decision before importing."
 msgstr "تم رفض التطابق. وسم هذا المرشح في مراجعة سابقة بأنه غير صحيح أو منفصل. راجع ذلك القرار قبل الاستيراد."
 
-#: src/components/EntityMetadataRefresh.tsx:1128
+#: src/components/EntityMetadataRefresh.tsx:1130
 msgid "Match saved; import needs attention"
 msgstr "تم حفظ التطابق؛ الاستيراد يحتاج إلى انتباه"
 
@@ -6877,9 +6878,9 @@ msgstr "حد التطابق"
 
 #: src/app/pages/CanonicalEntities.tsx:616
 #: src/app/pages/CanonicalScenes.tsx:837
-#: src/components/EntityMetadataRefresh.tsx:749
-#: src/components/EntityMetadataRefresh.tsx:1004
-#: src/components/EntityMetadataRefresh.tsx:1104
+#: src/components/EntityMetadataRefresh.tsx:752
+#: src/components/EntityMetadataRefresh.tsx:1007
+#: src/components/EntityMetadataRefresh.tsx:1106
 msgid "Matched"
 msgstr "متطابق"
 
@@ -6887,7 +6888,7 @@ msgstr "متطابق"
 msgid "Matched files"
 msgstr "الملفات المتطابقة"
 
-#: src/components/EntityMetadataRefresh.tsx:823
+#: src/components/EntityMetadataRefresh.tsx:826
 msgid "Matches could not be loaded."
 msgstr "تعذر تحميل التطابقات."
 
@@ -6895,11 +6896,11 @@ msgstr "تعذر تحميل التطابقات."
 msgid "Matching policy"
 msgstr "سياسة المطابقة"
 
-#: src/components/EntityMetadataRefresh.tsx:1013
+#: src/components/EntityMetadataRefresh.tsx:1015
 msgid "Matching will combine these film files"
 msgstr ""
 
-#: src/components/EntityMetadataRefresh.tsx:1014
+#: src/components/EntityMetadataRefresh.tsx:1016
 msgid "Matching will combine these scene files"
 msgstr "ستدمج المطابقة ملفات المشهد هذه"
 
@@ -7098,7 +7099,7 @@ msgstr "مزود البيانات الوصفية غير متاح"
 #: src/app/pages/Admin.tsx:54
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1133
 #: src/app/pages/admin/PluginsAdmin.tsx:493
-#: src/components/EntityMetadataRefresh.tsx:1291
+#: src/components/EntityMetadataRefresh.tsx:1293
 msgid "Metadata providers"
 msgstr "مزودو البيانات الوصفية"
 
@@ -7147,7 +7148,7 @@ msgstr "عناصر التحكم في المشغل الصغير"
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:37
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:105
 #: src/app/pages/SceneMediaDetails.tsx:78
-#: src/components/EntityMetadataRefresh.tsx:330
+#: src/components/EntityMetadataRefresh.tsx:331
 #: src/components/SceneGenerationPanel.tsx:67
 #: src/modules/search/components/SearchFilters.tsx:55
 msgid "Missing"
@@ -7400,7 +7401,7 @@ msgstr "هل تحتاج إلى رمز مميز؟"
 msgid "need review"
 msgstr "تحتاج إلى مراجعة"
 
-#: src/components/EntityMetadataRefresh.tsx:1478
+#: src/components/EntityMetadataRefresh.tsx:1480
 msgid "Needs attention"
 msgstr "يحتاج إلى انتباه"
 
@@ -7428,7 +7429,7 @@ msgstr "تحتاج إلى الإضافة {0}: لا يمكن للإصدار ال�
 msgid "Needs regeneration"
 msgstr "يحتاج إلى إعادة توليد"
 
-#: src/components/EntityMetadataRefresh.tsx:1441
+#: src/components/EntityMetadataRefresh.tsx:1443
 msgid "Needs your decision"
 msgstr "يحتاج إلى قرارك"
 
@@ -7522,7 +7523,7 @@ msgid "Newly verified"
 msgstr "تم التحقق منها حديثا"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:386
-#: src/app/pages/CanonicalSceneDetail.tsx:1360
+#: src/app/pages/CanonicalSceneDetail.tsx:1425
 #: src/app/pages/Favorites.tsx:795
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
@@ -7555,7 +7556,7 @@ msgstr ""
 msgid "No activity matches these filters. Change a filter to see more."
 msgstr "لا يوجد نشاط يطابق عوامل التصفية هذه. غير أحد عوامل التصفية لرؤية المزيد."
 
-#: src/components/EntityMetadataRefresh.tsx:933
+#: src/components/EntityMetadataRefresh.tsx:936
 msgid "No additional matches found. Your saved link is unchanged."
 msgstr "لم يتم العثور على تطابقات إضافية. لم يتغير الرابط المحفوظ."
 
@@ -7567,11 +7568,11 @@ msgstr "لم يتم تحديد عمل فني."
 msgid "No authorization events have been recorded yet."
 msgstr "لم تسجل أي أحداث تفويض بعد."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1320
+#: src/app/pages/CanonicalSceneDetail.tsx:1385
 msgid "No available rendition is currently connected to this film."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1321
+#: src/app/pages/CanonicalSceneDetail.tsx:1386
 msgid "No available rendition is currently connected to this scene."
 msgstr "لا توجد نسخة عرض متاحة متصلة بهذا المشهد حاليا."
 
@@ -7612,7 +7613,7 @@ msgstr "لا توجد جهات اتصال حتى الآن"
 msgid "No description."
 msgstr "لا يوجد وصف."
 
-#: src/components/EntityMetadataRefresh.tsx:1255
+#: src/components/EntityMetadataRefresh.tsx:1257
 msgid "No detailed failure reason was recorded. Check Activity for more information."
 msgstr "لم يسجل سبب تفصيلي للفشل. راجع النشاط لمزيد من المعلومات."
 
@@ -7726,8 +7727,8 @@ msgid "No longer returned by {provider}"
 msgstr "لم يعد {provider} يرجعه"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:49
-#: src/components/EntityMetadataRefresh.tsx:528
-#: src/components/EntityMetadataRefresh.tsx:760
+#: src/components/EntityMetadataRefresh.tsx:529
+#: src/components/EntityMetadataRefresh.tsx:763
 msgid "No match"
 msgstr "لا يوجد تطابق"
 
@@ -7744,7 +7745,7 @@ msgid "No matches"
 msgstr "لا توجد تطابقات"
 
 #: src/components/CatalogRelationshipField.tsx:144
-#: src/components/EntityMetadataRefresh.tsx:934
+#: src/components/EntityMetadataRefresh.tsx:937
 msgid "No matches found."
 msgstr "لم يتم العثور على تطابقات."
 
@@ -7817,7 +7818,7 @@ msgstr "لا يوجد مؤدون بعد."
 msgid "No pinned tags."
 msgstr "لا توجد علامات مثبتة."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1579
+#: src/app/pages/CanonicalSceneDetail.tsx:1645
 msgid "No playable presentations have been cataloged."
 msgstr "لم تتم فهرسة أي عروض قابلة للتشغيل."
 
@@ -7850,12 +7851,12 @@ msgstr "لم يتم استيراد أي عمل فني من المزود بعد."
 msgid "No provider credits a compared ID here."
 msgstr "لا ينسب أي مزوّد هنا مشاركة إلى معرّف تتم مقارنته."
 
-#: src/components/EntityMetadataRefresh.tsx:211
+#: src/components/EntityMetadataRefresh.tsx:212
 msgid "No provider photos available yet."
 msgstr "لا تتوفر صور من المزود بعد."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1253
-#: src/components/EntityMetadataRefresh.tsx:1390
+#: src/components/EntityMetadataRefresh.tsx:1392
 msgid "No providers connected yet."
 msgstr "لم يتم توصيل أي مزودين بعد."
 
@@ -7920,7 +7921,7 @@ msgstr "لا توجد مشاهد للبحث فيها بعد"
 msgid "No scenes yet"
 msgstr "لا توجد مشاهد بعد"
 
-#: src/components/EntityMetadataRefresh.tsx:1220
+#: src/components/EntityMetadataRefresh.tsx:1222
 msgid "No selected artwork to retry."
 msgstr "لا يوجد عمل فني محدد لإعادة المحاولة."
 
@@ -7980,8 +7981,8 @@ msgstr "لا توجد علامات بعد"
 msgid "No tags yet."
 msgstr "لا توجد علامات بعد."
 
-#: src/components/EntityMetadataRefresh.tsx:528
-#: src/components/EntityMetadataRefresh.tsx:759
+#: src/components/EntityMetadataRefresh.tsx:529
+#: src/components/EntityMetadataRefresh.tsx:762
 msgid "No timestamps found"
 msgstr "لم يعثر على طوابع زمنية"
 
@@ -8090,7 +8091,7 @@ msgstr "غير مسجل"
 msgid "Not required"
 msgstr "غير مطلوب"
 
-#: src/components/EntityMetadataRefresh.tsx:765
+#: src/components/EntityMetadataRefresh.tsx:768
 msgid "Not searched"
 msgstr "لم يبحث"
 
@@ -8428,8 +8429,8 @@ msgstr "حجم الاستجابات الصادرة"
 msgid "Outbound timeout"
 msgstr "مهلة الطلبات الصادرة"
 
-#: src/components/EntityMetadataRefresh.tsx:329
-#: src/components/EntityMetadataRefresh.tsx:335
+#: src/components/EntityMetadataRefresh.tsx:330
+#: src/components/EntityMetadataRefresh.tsx:336
 msgid "Outdated"
 msgstr "قديم"
 
@@ -8481,7 +8482,7 @@ msgstr "الاستوديو الأصلي"
 msgid "Parent: {parentName}"
 msgstr "الأصل: {parentName}"
 
-#: src/components/EntityMetadataRefresh.tsx:328
+#: src/components/EntityMetadataRefresh.tsx:329
 msgid "Partial"
 msgstr "جزئي"
 
@@ -8506,7 +8507,7 @@ msgstr "كلمة المرور:"
 msgid "Paste image"
 msgstr "لصق صورة"
 
-#: src/components/EntityMetadataRefresh.tsx:897
+#: src/components/EntityMetadataRefresh.tsx:900
 msgid "Paste the ID from this provider"
 msgstr "الصق المعرف من هذا المزود"
 
@@ -8686,14 +8687,14 @@ msgstr "الصورة الشخصية للمؤدي"
 msgid "Performer sections"
 msgstr "أقسام المؤدي"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1002
+#: src/app/pages/CanonicalSceneDetail.tsx:1067
 msgid "performers"
 msgstr "فناني الأداء"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:22
 #: src/app/pages/AdminPerformerReview.tsx:40
 #: src/app/pages/CanonicalEntities.tsx:75
-#: src/app/pages/CanonicalSceneDetail.tsx:996
+#: src/app/pages/CanonicalSceneDetail.tsx:1061
 #: src/app/pages/Favorites.tsx:75
 #: src/app/pages/Favorites.tsx:526
 #: src/components/LocalMetadataImport.tsx:42
@@ -8747,7 +8748,7 @@ msgstr "رمز PIN للتخصيص"
 msgid "pHash frame grabs"
 msgstr "التقاط إطارات pHash"
 
-#: src/components/EntityMetadataRefresh.tsx:136
+#: src/components/EntityMetadataRefresh.tsx:137
 msgid "Photo processing is still running. Check Activity for progress."
 msgstr "لا تزال معالجة الصور قيد التشغيل. راجع النشاط لمتابعة التقدم."
 
@@ -8879,7 +8880,7 @@ msgstr "من التشغيل حتى الإطار الأول"
 msgid "Play VR in {0}"
 msgstr "تشغيل VR في {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1199
+#: src/app/pages/CanonicalSceneDetail.tsx:1264
 #: src/components/settings/settingsSections.ts:26
 msgid "Playback"
 msgstr "التشغيل"
@@ -8928,7 +8929,7 @@ msgstr "مراحل بدء التشغيل غير متوفرة من هذا الخ�
 msgid "Playback transcode"
 msgstr "تحويل ترميز التشغيل"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1317
+#: src/app/pages/CanonicalSceneDetail.tsx:1382
 msgid "Playback unavailable"
 msgstr "التشغيل غير متاح"
 
@@ -9146,7 +9147,7 @@ msgid "Preview video"
 msgstr "معاينة الفيديو"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:377
-#: src/app/pages/CanonicalSceneDetail.tsx:1360
+#: src/app/pages/CanonicalSceneDetail.tsx:1425
 #: src/app/pages/Favorites.tsx:779
 #: src/modules/homepage/components/HomepageScrollRail.tsx:60
 msgid "Previous"
@@ -9157,11 +9158,11 @@ msgstr "السابق"
 msgid "Previous image"
 msgstr "الصورة السابقة"
 
-#: src/components/EntityMetadataRefresh.tsx:217
+#: src/components/EntityMetadataRefresh.tsx:218
 msgid "Primary photo"
 msgstr "الصورة الرئيسية"
 
-#: src/components/EntityMetadataRefresh.tsx:251
+#: src/components/EntityMetadataRefresh.tsx:252
 msgid "Primary photo updated."
 msgstr "تم تحديث الصورة الرئيسية."
 
@@ -9194,7 +9195,7 @@ msgstr "تعذر تحميل تقارير المشكلات."
 msgid "Processing"
 msgstr "المعالجة"
 
-#: src/components/EntityMetadataRefresh.tsx:1475
+#: src/components/EntityMetadataRefresh.tsx:1477
 msgid "Processing details"
 msgstr "تفاصيل المعالجة"
 
@@ -9258,10 +9259,10 @@ msgstr "ملخص أدلة المزود"
 msgid "Provider galleries"
 msgstr "معارض المزود"
 
-#: src/components/EntityMetadataRefresh.tsx:680
-#: src/components/EntityMetadataRefresh.tsx:714
-#: src/components/EntityMetadataRefresh.tsx:891
-#: src/components/EntityMetadataRefresh.tsx:1118
+#: src/components/EntityMetadataRefresh.tsx:683
+#: src/components/EntityMetadataRefresh.tsx:717
+#: src/components/EntityMetadataRefresh.tsx:894
+#: src/components/EntityMetadataRefresh.tsx:1120
 msgid "Provider ID"
 msgstr "معرف المزود"
 
@@ -9282,7 +9283,7 @@ msgstr "تم استيراد صور المزود، لكن تعذرت إضافة �
 msgid "Provider match"
 msgstr "مطابقة المزود"
 
-#: src/components/EntityMetadataRefresh.tsx:1498
+#: src/components/EntityMetadataRefresh.tsx:1500
 msgid "Provider metadata"
 msgstr "البيانات الوصفية للمزود"
 
@@ -9332,7 +9333,7 @@ msgstr "إضافة تحويل الترميز للتوافق إلى قائمة ا
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:622
 #: src/app/pages/admin/MediaProcessingTools.tsx:25
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:74
-#: src/components/EntityMetadataRefresh.tsx:332
+#: src/components/EntityMetadataRefresh.tsx:333
 #: src/components/SceneGenerationPanel.tsx:57
 msgid "Queued"
 msgstr "في قائمة الانتظار"
@@ -9445,7 +9446,7 @@ msgstr "جار قراءة Stash…"
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:40
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:39
 #: src/app/pages/SceneMediaDetails.tsx:84
-#: src/components/EntityMetadataRefresh.tsx:327
+#: src/components/EntityMetadataRefresh.tsx:328
 #: src/components/SceneGenerationPanel.tsx:61
 msgid "Ready"
 msgstr "جاهز"
@@ -9621,7 +9622,7 @@ msgstr "مراجع"
 
 #: src/app/pages/NewReleases.tsx:87
 #: src/app/pages/Stats.tsx:277
-#: src/components/EntityMetadataRefresh.tsx:1341
+#: src/components/EntityMetadataRefresh.tsx:1343
 msgid "Refresh"
 msgstr "تحديث"
 
@@ -9629,14 +9630,14 @@ msgstr "تحديث"
 msgid "Refresh could not be completed. Check Activity before retrying."
 msgstr "تعذر إكمال التحديث. راجع النشاط قبل إعادة المحاولة."
 
-#: src/components/EntityMetadataRefresh.tsx:1545
+#: src/components/EntityMetadataRefresh.tsx:1547
 msgid "Refresh finished."
 msgstr "اكتمل التحديث."
 
 #: src/app/pages/CanonicalEntityDetail.tsx:861
 #: src/app/pages/CanonicalScenes.tsx:967
 #: src/components/AdminCardActions.tsx:52
-#: src/components/EntityMetadataRefresh.tsx:1341
+#: src/components/EntityMetadataRefresh.tsx:1343
 msgid "Refresh metadata"
 msgstr "تحديث البيانات الوصفية"
 
@@ -9649,11 +9650,11 @@ msgstr "تحديث النتائج"
 msgid "Refresh review"
 msgstr ""
 
-#: src/components/EntityMetadataRefresh.tsx:524
+#: src/components/EntityMetadataRefresh.tsx:525
 msgid "Refresh started"
 msgstr "بدأ التحديث"
 
-#: src/components/EntityMetadataRefresh.tsx:518
+#: src/components/EntityMetadataRefresh.tsx:519
 msgid "Refreshed"
 msgstr "تم التحديث"
 
@@ -9662,7 +9663,7 @@ msgid "Refreshing events"
 msgstr "جار تحديث الأحداث"
 
 #: src/app/pages/NewReleases.tsx:87
-#: src/components/EntityMetadataRefresh.tsx:751
+#: src/components/EntityMetadataRefresh.tsx:754
 msgid "Refreshing…"
 msgstr "جار التحديث…"
 
@@ -9724,7 +9725,7 @@ msgstr "رفض الاقتراح"
 msgid "Rejected"
 msgstr "مرفوض"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:998
+#: src/app/pages/CanonicalSceneDetail.tsx:1063
 msgid "Related collections"
 msgstr "المجموعات ذات الصلة"
 
@@ -9884,6 +9885,7 @@ msgid "Remove folder rule {n}"
 msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
+#: src/app/pages/CanonicalSceneDetail.tsx:219
 #: src/components/CanonicalSceneCard.tsx:419
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
@@ -10146,7 +10148,7 @@ msgstr "محتفظ بها عند الحجر: {0} معلقة، {1} فاشلة."
 msgid "Retention hours"
 msgstr "ساعات الاحتفاظ"
 
-#: src/components/ProviderIdDetails.tsx:374
+#: src/components/ProviderIdDetails.tsx:377
 msgid "Retired {providerName} IDs"
 msgstr "معرفات {providerName} المتقاعدة"
 
@@ -10160,7 +10162,7 @@ msgstr "سير عمل Stash المتوقفة"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:150
 #: src/app/pages/admin/PerformerReviewQueue.tsx:346
-#: src/app/pages/CanonicalSceneDetail.tsx:1505
+#: src/app/pages/CanonicalSceneDetail.tsx:1571
 #: src/app/pages/CanonicalScenes.tsx:909
 #: src/components/CanonicalPlaybackPlayer.tsx:329
 #: src/components/CanonicalPlaybackPlayer.tsx:349
@@ -10177,7 +10179,7 @@ msgstr "إعادة المحاولة"
 msgid "retry {attempt} of {maxAttempts}"
 msgstr "المحاولة {attempt} من {maxAttempts}"
 
-#: src/components/EntityMetadataRefresh.tsx:1519
+#: src/components/EntityMetadataRefresh.tsx:1521
 msgid "Retry artwork"
 msgstr "إعادة محاولة العمل الفني"
 
@@ -10213,7 +10215,7 @@ msgstr "إعادة محاولة المهمة"
 msgid "Retry update"
 msgstr "إعادة محاولة التحديث"
 
-#: src/components/EntityMetadataRefresh.tsx:1519
+#: src/components/EntityMetadataRefresh.tsx:1521
 msgid "Retrying artwork…"
 msgstr "جار إعادة محاولة العمل الفني…"
 
@@ -10251,7 +10253,7 @@ msgstr "المراجعة لاحقا"
 msgid "Review location types"
 msgstr ""
 
-#: src/components/ProviderIdDetails.tsx:268
+#: src/components/ProviderIdDetails.tsx:271
 msgid "Review match"
 msgstr "مراجعة التطابق"
 
@@ -10297,9 +10299,9 @@ msgstr "قائمة المراجعة"
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:48
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:92
 #: src/app/pages/admin/PluginsAdmin.tsx:357
-#: src/components/EntityMetadataRefresh.tsx:534
-#: src/components/EntityMetadataRefresh.tsx:762
+#: src/components/EntityMetadataRefresh.tsx:535
 #: src/components/EntityMetadataRefresh.tsx:765
+#: src/components/EntityMetadataRefresh.tsx:768
 #: src/platform/admin/metadataJobOutcome.ts:80
 msgid "Review required"
 msgstr "المراجعة مطلوبة"
@@ -10396,8 +10398,8 @@ msgstr "معالجة قائمة الانتظار بالكامل"
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:76
 #: src/app/pages/SceneMediaDetails.tsx:82
 #: src/components/BackgroundTaskMonitor.tsx:231
-#: src/components/EntityMetadataRefresh.tsx:333
-#: src/components/EntityMetadataRefresh.tsx:1309
+#: src/components/EntityMetadataRefresh.tsx:334
+#: src/components/EntityMetadataRefresh.tsx:1311
 #: src/components/SceneGenerationPanel.tsx:59
 msgid "Running"
 msgstr "قيد التشغيل"
@@ -10529,6 +10531,7 @@ msgid "Save this range as a clip"
 msgstr "حفظ هذا النطاق كمقطع"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
+#: src/app/pages/CanonicalSceneDetail.tsx:219
 #: src/components/CanonicalSceneCard.tsx:419
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:38
@@ -10540,6 +10543,7 @@ msgstr "حفظ في المجموعة"
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:177
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:211
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:89
+#: src/app/pages/CanonicalSceneDetail.tsx:233
 #: src/components/PerformerBodyFields.tsx:161
 msgid "Saved"
 msgstr "محفوظ"
@@ -10660,7 +10664,7 @@ msgstr "يجرد الفحص الوسائط؛ وتظهر تطابقات البي�
 msgid "Scanning…"
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:990
+#: src/app/pages/CanonicalSceneDetail.tsx:1055
 #: src/components/SceneEditDialog.tsx:391
 #: src/modules/search/components/TopResultCard.tsx:18
 msgid "Scene"
@@ -10762,8 +10766,8 @@ msgstr "أشرطة التنقل"
 #: src/app/pages/CanonicalScenes.tsx:611
 #: src/app/pages/Search.tsx:201
 #: src/components/CatalogEntityMerge.tsx:110
-#: src/components/EntityMetadataRefresh.tsx:678
-#: src/components/EntityMetadataRefresh.tsx:859
+#: src/components/EntityMetadataRefresh.tsx:681
+#: src/components/EntityMetadataRefresh.tsx:862
 #: src/components/MobileTabBar.tsx:117
 #: src/components/SavedSearchesSection.tsx:16
 #: src/modules/help/helpTour.ts:75
@@ -10846,7 +10850,7 @@ msgstr ""
 msgid "Search filters"
 msgstr "عوامل تصفية البحث"
 
-#: src/components/EntityMetadataRefresh.tsx:936
+#: src/components/EntityMetadataRefresh.tsx:939
 msgid "Search for another match."
 msgstr "ابحث عن تطابق آخر."
 
@@ -10875,8 +10879,8 @@ msgid "Search queued"
 msgstr "البحث في قائمة الانتظار"
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:49
-#: src/components/EntityMetadataRefresh.tsx:944
-#: src/components/EntityMetadataRefresh.tsx:1050
+#: src/components/EntityMetadataRefresh.tsx:947
+#: src/components/EntityMetadataRefresh.tsx:1052
 #: src/modules/search/components/SearchResultsPanel.tsx:253
 #: src/modules/search/components/SearchResultsPanel.tsx:263
 msgid "Search results"
@@ -10898,12 +10902,12 @@ msgstr "اقتراحات البحث جاهزة"
 msgid "Search tags..."
 msgstr "البحث عن علامات..."
 
-#: src/components/EntityMetadataRefresh.tsx:679
-#: src/components/EntityMetadataRefresh.tsx:834
+#: src/components/EntityMetadataRefresh.tsx:682
+#: src/components/EntityMetadataRefresh.tsx:837
 msgid "Search text"
 msgstr "نص البحث"
 
-#: src/components/EntityMetadataRefresh.tsx:937
+#: src/components/EntityMetadataRefresh.tsx:940
 msgid "Search this provider to find a match."
 msgstr "ابحث في هذا المزود للعثور على تطابق."
 
@@ -10935,7 +10939,7 @@ msgstr "البحث في المحتوى"
 msgid "Searching..."
 msgstr "جار البحث..."
 
-#: src/components/EntityMetadataRefresh.tsx:915
+#: src/components/EntityMetadataRefresh.tsx:918
 #: src/modules/browse/components/CanonicalEntityPicker.tsx:94
 msgid "Searching…"
 msgstr "جار البحث…"
@@ -11096,7 +11100,7 @@ msgstr "حدد صورة واحدة أولا."
 msgid "Select up to 500 changes at once."
 msgstr ""
 
-#: src/components/EntityMetadataRefresh.tsx:682
+#: src/components/EntityMetadataRefresh.tsx:685
 msgid "Selected"
 msgstr "محدد"
 
@@ -11556,7 +11560,7 @@ msgstr ""
 msgid "Some metadata providers could not be queued. Retry the selected scenes."
 msgstr "تعذر وضع بعض مزودي البيانات الوصفية في قائمة الانتظار. أعد المحاولة للمشاهد المحددة."
 
-#: src/components/ProviderIdDetails.tsx:380
+#: src/components/ProviderIdDetails.tsx:383
 msgid "Some older IDs could not be described."
 msgstr "تعذر وصف بعض المعرفات الأقدم."
 
@@ -11810,7 +11814,7 @@ msgstr "محول الترحيل من Stash"
 msgid "Stash URL"
 msgstr "عنوان URL لـ Stash"
 
-#: src/components/EntityMetadataRefresh.tsx:865
+#: src/components/EntityMetadataRefresh.tsx:868
 msgid "StashDB ID found in path"
 msgstr "تم العثور على معرف StashDB في المسار"
 
@@ -11856,8 +11860,8 @@ msgstr "الحالة: {0}"
 msgid "Status"
 msgstr "الحالة"
 
-#: src/components/EntityMetadataRefresh.tsx:755
-#: src/components/EntityMetadataRefresh.tsx:1307
+#: src/components/EntityMetadataRefresh.tsx:758
+#: src/components/EntityMetadataRefresh.tsx:1309
 #: src/components/SceneGenerationPanel.tsx:204
 msgid "Status unavailable"
 msgstr "الحالة غير متاحة"
@@ -11958,16 +11962,16 @@ msgid "Studio"
 msgstr "استوديو"
 
 #. placeholder {0}: studioNames.join(', ')
-#: src/components/EntityMetadataRefresh.tsx:1483
+#: src/components/EntityMetadataRefresh.tsx:1485
 msgid "Studio attached: {0}"
 msgstr "الاستوديو المرفق: {0}"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1535
+#: src/app/pages/CanonicalSceneDetail.tsx:1601
 #: src/components/SceneMetadataFields.tsx:27
 msgid "Studio code"
 msgstr "رمز الاستوديو"
 
-#: src/components/EntityMetadataRefresh.tsx:1373
+#: src/components/EntityMetadataRefresh.tsx:1375
 msgid "Studio from folder: {studioHint}"
 msgstr "الاستوديو من المجلد: {studioHint}"
 
@@ -11984,14 +11988,14 @@ msgstr "أيقونة الاستوديو"
 msgid "Studio sections"
 msgstr "أقسام الاستوديو"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1003
+#: src/app/pages/CanonicalSceneDetail.tsx:1068
 msgid "studios"
 msgstr "استوديوهات"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:23
 #: src/app/pages/admin/performerReview/reviewLabels.ts:102
 #: src/app/pages/CanonicalEntities.tsx:76
-#: src/app/pages/CanonicalSceneDetail.tsx:999
+#: src/app/pages/CanonicalSceneDetail.tsx:1064
 #: src/app/pages/Favorites.tsx:77
 #: src/app/pages/Favorites.tsx:567
 #: src/components/MobileMoreSheet.tsx:67
@@ -12096,13 +12100,13 @@ msgstr "الافتراضي للنظام"
 msgid "Tag"
 msgstr "علامة"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1004
+#: src/app/pages/CanonicalSceneDetail.tsx:1069
 msgid "tags"
 msgstr "علامات"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:24
 #: src/app/pages/CanonicalEntities.tsx:77
-#: src/app/pages/CanonicalSceneDetail.tsx:997
+#: src/app/pages/CanonicalSceneDetail.tsx:1062
 #: src/app/pages/Favorites.tsx:79
 #: src/app/pages/Favorites.tsx:608
 #: src/components/LocalMetadataImport.tsx:43
@@ -12391,7 +12395,7 @@ msgstr "تعذر إنشاء الموقع. تحقق من الاسم ومجلد ا
 msgid "The location scan could not be started."
 msgstr "تعذر بدء فحص الموقع."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1338
+#: src/app/pages/CanonicalSceneDetail.tsx:1403
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
 msgstr ""
 
@@ -12723,7 +12727,7 @@ msgid "Theme"
 msgstr "سمة"
 
 #. placeholder {0}: current.length
-#: src/components/ProviderIdDetails.tsx:260
+#: src/components/ProviderIdDetails.tsx:263
 msgid "These are {0} different identities on {providerName}. Check which one is right."
 msgstr "هذه هويات مختلفة على {providerName} وعددها {0}. تحقق من الصحيحة منها."
 
@@ -12805,11 +12809,11 @@ msgstr "تعذر تحويل هذا الملف."
 msgid "This file couldn't be played."
 msgstr "تعذر تشغيل هذا الملف."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:968
+#: src/app/pages/CanonicalSceneDetail.tsx:1039
 msgid "This film could not be loaded."
 msgstr ""
 
-#: src/app/pages/CanonicalSceneDetail.tsx:957
+#: src/app/pages/CanonicalSceneDetail.tsx:1028
 msgid "This film is unavailable."
 msgstr ""
 
@@ -12903,11 +12907,11 @@ msgstr ""
 msgid "This plugin stopped receiving events when its queue reached a retention limit. Resolving the gap permanently discards its pending and failed event files. Events skipped during the gap cannot be replayed. Other plugins are unaffected."
 msgstr "توقفت هذه الإضافة عن تلقي الأحداث عندما بلغت قائمة انتظارها حد الاحتفاظ. حل الفجوة يتجاهل نهائيا ملفات أحداثها المعلقة والفاشلة. لا يمكن إعادة تشغيل الأحداث التي تم تخطيها خلال الفجوة. لا تتأثر الإضافات الأخرى."
 
-#: src/components/EntityMetadataRefresh.tsx:1058
+#: src/components/EntityMetadataRefresh.tsx:1060
 msgid "This provider ID belongs to an existing scene. Matching will add this scene's files to it."
 msgstr "معرف المزود هذا يخص مشهدا موجودا. ستضيف المطابقة ملفات هذا المشهد إليه."
 
-#: src/components/EntityMetadataRefresh.tsx:1057
+#: src/components/EntityMetadataRefresh.tsx:1059
 msgid "This provider ID belongs to another title. Matching will add this film's files to it."
 msgstr ""
 
@@ -12917,11 +12921,11 @@ msgstr ""
 msgid "This provider needs its plugin. Install and enable it in Plugins."
 msgstr "يحتاج هذا المزود إلى إضافته. ثبتها وفعلها من الإضافات."
 
-#: src/components/EntityMetadataRefresh.tsx:1059
+#: src/components/EntityMetadataRefresh.tsx:1061
 msgid "This provider result is already linked to another item."
 msgstr "نتيجة المزود هذه مرتبطة بالفعل بعنصر آخر."
 
-#: src/components/EntityMetadataRefresh.tsx:1145
+#: src/components/EntityMetadataRefresh.tsx:1147
 msgid "This provider result is already linked to another item. Refresh the search results to see it."
 msgstr "نتيجة المزود هذه مرتبطة بالفعل بعنصر آخر. حدث نتائج البحث لرؤيته."
 
@@ -12949,11 +12953,11 @@ msgstr ""
 msgid "This scan only retained aggregate file counts. Run a targeted retry after checking that every enabled location is online."
 msgstr "احتفظ هذا الفحص بأعداد ملفات إجمالية فقط. شغل إعادة محاولة مستهدفة بعد التحقق من أن كل موقع مفعل متصل."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:968
+#: src/app/pages/CanonicalSceneDetail.tsx:1039
 msgid "This scene could not be loaded."
 msgstr "تعذر تحميل هذا المشهد."
 
-#: src/app/pages/CanonicalSceneDetail.tsx:957
+#: src/app/pages/CanonicalSceneDetail.tsx:1028
 msgid "This scene is unavailable."
 msgstr "هذا المشهد غير متاح."
 
@@ -13093,7 +13097,7 @@ msgstr "انتهت المهلة"
 msgid "Timestamp (ms)"
 msgstr "الطابع الزمني (مللي ثانية)"
 
-#: src/components/EntityMetadataRefresh.tsx:518
+#: src/components/EntityMetadataRefresh.tsx:519
 msgid "Timestamps refreshed"
 msgstr "تم تحديث الطوابع الزمنية"
 
@@ -13272,14 +13276,14 @@ msgstr "جرب بحثا مختلفا."
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
 #: src/components/EntityMergeReviews.tsx:117
-#: src/components/EntityMetadataRefresh.tsx:132
-#: src/components/EntityMetadataRefresh.tsx:206
-#: src/components/EntityMetadataRefresh.tsx:254
-#: src/components/EntityMetadataRefresh.tsx:828
-#: src/components/EntityMetadataRefresh.tsx:925
-#: src/components/EntityMetadataRefresh.tsx:1146
-#: src/components/EntityMetadataRefresh.tsx:1387
-#: src/components/EntityMetadataRefresh.tsx:1549
+#: src/components/EntityMetadataRefresh.tsx:133
+#: src/components/EntityMetadataRefresh.tsx:207
+#: src/components/EntityMetadataRefresh.tsx:255
+#: src/components/EntityMetadataRefresh.tsx:831
+#: src/components/EntityMetadataRefresh.tsx:928
+#: src/components/EntityMetadataRefresh.tsx:1148
+#: src/components/EntityMetadataRefresh.tsx:1389
+#: src/components/EntityMetadataRefresh.tsx:1551
 #: src/components/PerformerGalleryPulls.tsx:129
 #: src/components/PerformerRecommendations.tsx:90
 #: src/components/RelatedSceneRecommendations.tsx:111
@@ -13328,7 +13332,7 @@ msgstr "غير متاح"
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:160
 #: src/app/pages/SceneMediaDetails.tsx:90
 #: src/app/pages/SceneMediaDetails.tsx:452
-#: src/components/EntityMetadataRefresh.tsx:331
+#: src/components/EntityMetadataRefresh.tsx:332
 #: src/components/HistoryGrid.tsx:33
 #: src/components/settings/ModuleAvailabilitySettings.tsx:17
 #: src/components/settings/ModuleAvailabilitySettings.tsx:62
@@ -13379,7 +13383,7 @@ msgstr "الوحدة"
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:291
 #: src/app/pages/admin/LibraryScanAdmin.tsx:292
-#: src/components/EntityMetadataRefresh.tsx:337
+#: src/components/EntityMetadataRefresh.tsx:338
 msgid "Unknown"
 msgstr "غير معروف"
 
@@ -13422,9 +13426,9 @@ msgstr "غير متطابق"
 msgid "Unmatched script"
 msgstr "نص برمجي غير متطابق"
 
-#: src/components/ProviderIdDetails.tsx:291
-#: src/components/ProviderIdDetails.tsx:300
-#: src/components/ProviderIdDetails.tsx:334
+#: src/components/ProviderIdDetails.tsx:294
+#: src/components/ProviderIdDetails.tsx:303
+#: src/components/ProviderIdDetails.tsx:337
 msgid "Unnamed record"
 msgstr "سجل بلا اسم"
 
@@ -13543,7 +13547,7 @@ msgstr "رفع ملف ZIP للتصدير"
 msgid "Uptime"
 msgstr "الجهوزية"
 
-#: src/app/pages/CanonicalSceneDetail.tsx:1547
+#: src/app/pages/CanonicalSceneDetail.tsx:1613
 #: src/components/SceneMetadataFields.tsx:29
 msgid "URLs"
 msgstr "عناوين URL"
@@ -13606,7 +13610,7 @@ msgstr "استخدم تعيينا واحدا بصيغة old=new في كل سطر
 msgid "Use only an approved, single-person portrait. The local inference worker verifies face count and quality before creating references."
 msgstr "استخدم صورة شخصية معتمدة لشخص واحد فقط. يتحقق عامل الاستدلال المحلي من عدد الوجوه وجودتها قبل إنشاء المراجع."
 
-#: src/components/EntityMetadataRefresh.tsx:222
+#: src/components/EntityMetadataRefresh.tsx:223
 msgid "Use photo from"
 msgstr "استخدام صورة من"
 
@@ -13615,7 +13619,7 @@ msgstr "استخدام صورة من"
 msgid "Use portrait evidence"
 msgstr "استخدام دليل الصورة الشخصية"
 
-#: src/components/EntityMetadataRefresh.tsx:887
+#: src/components/EntityMetadataRefresh.tsx:890
 msgid "Use provider ID"
 msgstr "استخدام معرف المزود"
 
@@ -13829,7 +13833,7 @@ msgstr "ترميز الفيديو غير مدعوم"
 msgid "Video conversion"
 msgstr "تحويل الفيديو"
 
-#: src/components/EntityMetadataRefresh.tsx:1496
+#: src/components/EntityMetadataRefresh.tsx:1498
 msgid "Video file"
 msgstr "ملف الفيديو"
 
@@ -13878,7 +13882,7 @@ msgid "View {0}, ID {id}"
 msgstr "عرض {0}، المعرف {id}"
 
 #: src/app/pages/CanonicalScenes.tsx:1002
-#: src/components/EntityMetadataRefresh.tsx:1134
+#: src/components/EntityMetadataRefresh.tsx:1136
 msgid "View Activity"
 msgstr "عرض النشاط"
 
@@ -13915,15 +13919,15 @@ msgstr ""
 msgid "View in a 2D window"
 msgstr "العرض في نافذة ثنائية الأبعاد"
 
-#: src/components/EntityMetadataRefresh.tsx:786
+#: src/components/EntityMetadataRefresh.tsx:789
 msgid "View in Activity"
 msgstr "العرض في النشاط"
 
-#: src/components/ProviderIdDetails.tsx:82
+#: src/components/ProviderIdDetails.tsx:85
 msgid "View larger image: {alt}"
 msgstr "عرض صورة أكبر: {alt}"
 
-#: src/components/EntityMetadataRefresh.tsx:1064
+#: src/components/EntityMetadataRefresh.tsx:1066
 msgid "View linked item"
 msgstr "عرض العنصر المرتبط"
 
@@ -13931,7 +13935,7 @@ msgstr "عرض العنصر المرتبط"
 msgid "View matching activity"
 msgstr "عرض نشاط المطابقة"
 
-#: src/components/ProviderIdDetails.tsx:351
+#: src/components/ProviderIdDetails.tsx:354
 msgid "View on {providerName}"
 msgstr "عرض على {providerName}"
 

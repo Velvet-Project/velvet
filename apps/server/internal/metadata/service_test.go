@@ -24,6 +24,7 @@ import (
 )
 
 type providerRepositoryStub struct {
+	sceneClaimErr         error
 	provider              storage.MetadataProvider
 	entity                storage.CatalogEntityGraph
 	claims                []storage.ProviderMetadataClaim
@@ -139,7 +140,7 @@ func (repository *providerRepositoryStub) AccumulateMetadataClaims(_ context.Con
 
 func (repository *providerRepositoryStub) AccumulateSceneMetadataClaims(_ context.Context, _, _ string, claims []storage.ProviderMetadataClaim) error {
 	repository.claims = append(repository.claims, claims...)
-	return nil
+	return repository.sceneClaimErr
 }
 
 func (repository *providerRepositoryStub) ImportProviderGallery(ctx context.Context, value storage.ProviderGalleryImport) (storage.CatalogGallery, error) {

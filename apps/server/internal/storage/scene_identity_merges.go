@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -14,14 +15,22 @@ import (
 // so old URLs and provenance continue to resolve after its media is moved.
 func (database *Database) attachSceneIdentityTx(ctx context.Context, tx *sql.Tx,
 	namespace, externalID, sceneID string) (string, error) {
-	return database.attachSceneIdentityWithTimeTx(ctx, tx, namespace, externalID, sceneID, time.Now().UTC(), false)
+	return database.attachSceneIdentityWithTimeTx(ctx, tx, namespace, externalID, sceneID, time.Now().UTC(), sceneAliasDirect)
 }
+
+type sceneAliasMode int
+
+const (
+	sceneAliasDirect sceneAliasMode = iota
+	sceneAliasTransfer
+	sceneAliasTitleLookup
+)
 
 // A match transfer has independent video evidence to keep the same alias in
 // two libraries. Other writers still require a new alias to have no owner
 // anywhere, and all writers enforce one owner within the target library.
 func (database *Database) attachSceneIdentityWithTimeTx(ctx context.Context, tx *sql.Tx,
-	namespace, externalID, sceneID string, now time.Time, allowLibraryCopy bool) (string, error) {
+	namespace, externalID, sceneID string, now time.Time, mode sceneAliasMode) (string, error) {
 	namespace, externalID, sceneID = strings.TrimSpace(namespace), strings.TrimSpace(externalID), strings.TrimSpace(sceneID)
 	if namespace == "" || externalID == "" || sceneID == "" {
 		return "", ErrMetadataClaimInvalid
@@ -41,7 +50,7 @@ func (database *Database) attachSceneIdentityWithTimeTx(ctx context.Context, tx 
 	err = tx.QueryRowContext(ctx, database.bind(`SELECT scene_id FROM scene_external_aliases
 		WHERE library_id=? AND namespace=? AND external_id=?`), libraryID, namespace, externalID).Scan(&owner)
 	if errors.Is(err, sql.ErrNoRows) {
-		if !allowLibraryCopy {
+		if mode != sceneAliasTransfer {
 			if err := database.requireUnownedSceneAliasTx(ctx, tx, namespace, externalID); err != nil {
 				return "", err
 			}
@@ -63,13 +72,48 @@ func (database *Database) attachSceneIdentityWithTimeTx(ctx context.Context, tx 
 	if owner == sceneID {
 		return owner, nil
 	}
-	if allowLibraryCopy || (namespace != "stashdb" && namespace != "theporndb") {
+	if mode != sceneAliasDirect {
 		return "", ErrMetadataMatchOwned
+	}
+	if namespace != "stashdb" && namespace != "theporndb" {
+		if err := database.checkFilmVersionsTx(ctx, tx, libraryID, namespace, externalID, sceneID, owner); err != nil {
+			return "", err
+		}
 	}
 	if err := database.mergeSceneIdentityTx(ctx, tx, sceneID, owner, namespace, externalID); err != nil {
 		return "", err
 	}
 	return owner, nil
+}
+
+// A movie ID can identify several encodes. Never infer identity from a
+// title, a shared collection, or the spelling of a plugin connection key.
+func (database *Database) checkFilmVersionsTx(ctx context.Context, tx *sql.Tx, libraryID, namespace, externalID, source, owner string) error {
+	id, err := strconv.ParseUint(externalID, 10, 64)
+	if err != nil || id == 0 || strconv.FormatUint(id, 10) != externalID {
+		return ErrMetadataMatchOwned
+	}
+	var eligible bool
+	err = tx.QueryRowContext(ctx, database.bind(`SELECT
+ EXISTS (SELECT 1 FROM metadata_providers WHERE library_id=? AND provider_key=? AND plugin_id=?)
+ AND (SELECT count(*) FROM scenes scene WHERE scene.library_id=? AND scene.id IN (?,?) AND `+sceneContentTypeSQL+`='film')=2
+ AND NOT EXISTS (SELECT 1 FROM scene_external_aliases a
+ JOIN metadata_providers p ON p.library_id=a.library_id AND p.provider_key=a.namespace
+ WHERE a.library_id=? AND a.scene_id IN (?,?) AND p.plugin_id=? AND a.external_id<>?)
+ AND NOT EXISTS (SELECT 1 FROM dedupe_candidates WHERE library_id=? AND left_scene_id=? AND right_scene_id=?
+ AND (review_status IN ('keep_separate','rejected') OR classification='unrelated'))
+ AND NOT EXISTS (SELECT 1 FROM metadata_provider_match_candidates m
+ JOIN metadata_providers p ON p.id=m.provider_id WHERE m.library_id=? AND p.plugin_id=? AND m.entity_kind='scene'
+ AND m.entity_id IN (?,?) AND m.external_id=? AND m.review_status='keep_separate')`),
+		libraryID, namespace, MetadataTMDBPluginID, libraryID, source, owner, libraryID, source, owner, MetadataTMDBPluginID, externalID,
+		libraryID, min(source, owner), max(source, owner), libraryID, MetadataTMDBPluginID, source, owner, externalID).Scan(&eligible)
+	if err != nil {
+		return fmt.Errorf("check film version identities: %w", err)
+	}
+	if !eligible {
+		return ErrMetadataMatchOwned
+	}
+	return nil
 }
 
 // The lock keeps the existing cross-library ownership rule atomic once

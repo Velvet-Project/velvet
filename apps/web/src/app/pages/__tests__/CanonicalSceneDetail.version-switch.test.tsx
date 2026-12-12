@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -59,6 +59,11 @@ beforeEach(async () => {
   appQueryClient.setQueryData(queryKeys.session(), null);
   const network = createFixtureNetwork();
   const scene: CanonicalScene = await (await network.fetch(scenePath)).json();
+  scene.urls = [
+    'https://example.org/members/scenes/sample',
+    'https://example.org/updates/sample',
+    'https://example.org/updates/sample',
+  ];
   const plan: PlaybackPlan = await (await network.fetch(planPath, { method: 'POST' })).json();
   const { renditions } = scene.editions[0].presentations[0];
   renditions.push({ ...renditions[0], id: 'rendition-2', label: '720p', width: 1280, height: 720 });
@@ -146,4 +151,31 @@ it('keeps the current stream playing on the same player until the new version is
   // Resumed where playback had got to when the new stream was ready, on the same player.
   expect(player.latest!.initialPosition).toBe(104);
   expect(player.mounts).toBe(1);
+});
+
+const save = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock('../../context/CollectionsProvider', () => ({
+  useCollectionsAvailability: () => ({ available: true }),
+}));
+vi.mock('../../../hooks/useFavorites', () => ({
+  useFavorites: () => ({ isSceneFavorited: () => false, addSceneFavorite: save }),
+}));
+
+it('distinguishes two paths on one site and saves the film once from details', async () => {
+  renderDetail();
+  expect(await screen.findByRole('link', { name: 'example.org/members' })).toHaveAttribute(
+    'href',
+    'https://example.org/members/scenes/sample'
+  );
+  expect(screen.getByRole('link', { name: 'example.org/updates' })).toHaveAttribute(
+    'href',
+    'https://example.org/updates/sample'
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Save to collection' }));
+  await waitFor(() =>
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ id: SCENE_ID, libraryId: expect.any(String) })
+    )
+  );
+  expect(save).toHaveBeenCalledTimes(1);
 });

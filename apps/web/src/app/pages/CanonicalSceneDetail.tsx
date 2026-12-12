@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useParams, useSearch } from '@tanstack/
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDownTrayIcon,
+  BookmarkIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ExclamationTriangleIcon,
@@ -12,6 +13,9 @@ import {
   PencilSquareIcon,
 } from '@heroicons/react/24/outline';
 
+import { BookmarkIcon as SavedIcon } from '@heroicons/react/24/solid';
+import { useCollectionsAvailability } from '../context/CollectionsProvider';
+import { useFavorites } from '../../hooks/useFavorites';
 import { useSessionAuth } from '../context/SessionAuthProvider';
 import { useSurface } from '../context/SurfaceProvider';
 import { useAppLocale } from '../../i18n/LinguiAppProvider';
@@ -195,7 +199,74 @@ const sceneSiteIcons: Record<string, string> = {
   'lovehairy.com': '/site-icons/lovehairy.com.png',
 };
 
-const SceneSiteLink: React.FC<{ href: string }> = ({ href }) => {
+function SceneBookmark({ scene }: { scene: CanonicalScene }) {
+  const { available } = useCollectionsAvailability();
+  const { isSceneFavorited, addSceneFavorite, removeSceneFavorite, isLoading } = useFavorites();
+  const saved = isSceneFavorited(scene.id);
+  const toggle = useMutation({
+    mutationFn: () =>
+      saved
+        ? removeSceneFavorite(scene.id)
+        : addSceneFavorite({
+            id: scene.id,
+            libraryId: scene.library.id,
+            title: scene.title,
+            releaseDate: scene.releaseDate,
+            paths: { screenshot: scene.artworkUrl },
+          }),
+  });
+  if (!available) return null;
+  const label = saved ? t`Remove from collection` : t`Save to collection`;
+  const Icon = saved ? SavedIcon : BookmarkIcon;
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        aria-pressed={saved}
+        disabled={isLoading || toggle.isPending}
+        onClick={() => toggle.mutate()}
+        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-sm text-pearl-200 hover:bg-noir-800 focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50 sm:px-3"
+      >
+        <Icon className={saved ? 'h-5 w-5 text-crimson-400' : 'h-5 w-5'} />
+        <span className="hidden sm:inline">{saved ? t`Saved` : label}</span>
+      </button>
+      {toggle.isError && (
+        <span
+          role="alert"
+          className="text-sm"
+        >{t`Could not complete this action. Try again.`}</span>
+      )}
+    </>
+  );
+}
+
+function sceneSiteLinks(urls: string[]) {
+  const groups = new Map<string, Set<string>>();
+  for (const raw of urls) {
+    try {
+      const url = new URL(raw);
+      if (!['http:', 'https:'].includes(url.protocol)) continue;
+      const host = url.hostname.replace(/^www\./, '');
+      const group = groups.get(host) ?? new Set<string>();
+      group.add(url.href);
+      groups.set(host, group);
+    } catch {
+      continue;
+    }
+  }
+  return Array.from(groups.values(), (group) => {
+    const paths = Array.from(group, (href) => new URL(href).pathname.split('/').filter(Boolean)[0]);
+    const distinct = paths.every(Boolean) && new Set(paths).size === group.size;
+    return Array.from(group, (href, index) => ({
+      href,
+      suffix: group.size === 1 ? '' : distinct ? '/' + paths[index] : ' (' + (index + 1) + ')',
+    }));
+  }).flat();
+}
+
+const SceneSiteLink: React.FC<{ href: string; suffix: string }> = ({ href, suffix }) => {
   const [iconFailed, setIconFailed] = useState(false);
   const host = new URL(href).hostname.replace(/^www\./, '');
   const iconHost = Object.keys(sceneSiteIcons).find(
@@ -208,10 +279,10 @@ const SceneSiteLink: React.FC<{ href: string }> = ({ href }) => {
       target="_blank"
       rel="noopener noreferrer"
       title={href}
-      aria-label={host}
+      aria-label={host + suffix}
       className="inline-flex min-h-11 min-w-11 max-w-full items-center justify-center gap-2 rounded-sm text-crimson-300 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
     >
-      {icon && !iconFailed ? (
+      {icon && !iconFailed && !suffix ? (
         <img
           src={icon}
           alt=""
@@ -224,7 +295,7 @@ const SceneSiteLink: React.FC<{ href: string }> = ({ href }) => {
       ) : (
         <>
           <GlobeAltIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{host}</span>
+          <span className="truncate">{host + suffix}</span>
         </>
       )}
     </a>
@@ -977,13 +1048,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   }
   const scene = sceneQuery.data;
   if (!scene) return null;
-  const sceneLinks = [...new Set(scene.urls ?? [])].filter((value) => {
-    try {
-      return ['http:', 'https:'].includes(new URL(value).protocol);
-    } catch {
-      return false;
-    }
-  });
+  const sceneLinks = sceneSiteLinks(scene.urls ?? []);
   const showDirector = showsDirectorField(scene.director, scene.credits);
   const hasSceneFacts = Boolean(scene.studioCode || showDirector || sceneLinks.length);
 
@@ -1353,7 +1418,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                 </React.Fragment>
               ))}
             </div>
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               {(['previous', 'next'] as const).map((direction) => {
                 const continuation = resolveSavedCanonicalContinuation(scene.id, direction);
                 if (continuation.kind !== 'ready' || !continuation.canonicalSceneId) return null;
@@ -1383,6 +1448,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                   </button>
                 );
               })}
+              <SceneBookmark key={scene.id} scene={scene} />
               {selectedRenditionCanDownload && selectedPlayback && (
                 <a
                   href={`/api/v1/scenes/${scene.id}/renditions/${selectedPlayback.rendition.id}/original`}
@@ -1546,8 +1612,8 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                     <div>
                       <dt className="text-xs text-pearl-500">{t`URLs`}</dt>
                       <dd className="mt-1 flex flex-wrap items-start gap-x-4">
-                        {sceneLinks.map((value) => (
-                          <SceneSiteLink key={value} href={value} />
+                        {sceneLinks.map(({ href, suffix }) => (
+                          <SceneSiteLink key={href} href={href} suffix={suffix} />
                         ))}
                       </dd>
                     </div>

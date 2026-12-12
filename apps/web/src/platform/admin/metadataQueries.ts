@@ -412,14 +412,15 @@ export const useMetadataWorkflow = ({
     const run = async (
       providerId: string,
       signal: AbortSignal,
-      options: { searchQuery?: string; externalId?: string } = {}
+      options: { searchQuery?: string; externalId?: string } = {},
+      runEntityId = entityId
     ) => {
       signal.throwIfAborted();
       const job = await runMetadataProvider(
         libraryId,
         providerId,
-        entityId,
-        newRunKey(entityId, providerId),
+        runEntityId,
+        newRunKey(runEntityId, providerId),
         { ...options, signal }
       );
       signal.throwIfAborted();
@@ -503,9 +504,12 @@ export const useMetadataWorkflow = ({
               choices: replace(current?.choices ?? []).filter((candidate) => candidate.available),
             };
           });
+          // The source ID redirects after a version merge. Run imports against the surviving film.
+          const owner =
+            entityKind === 'scene' && updated.matchedEntityId ? updated.matchedEntityId : entityId;
           try {
             signal.throwIfAborted();
-            const completed = await run(providerId, signal);
+            const completed = await run(providerId, signal, {}, owner);
             const problem = metadataImportProblem(completed);
             if (problem) throw new MetadataImportError(problem);
             return updated;
@@ -519,6 +523,8 @@ export const useMetadataWorkflow = ({
           } finally {
             // The saved review response is authoritative; do not replace it with an older list.
             await refreshMetadata(client, target, [providerId], false);
+            if (owner !== entityId)
+              await refreshMetadata(client, { ...target, entityId: owner }, [providerId]);
           }
         }).catch((error) => {
           // The outer deadline settles immediately, before an uncancelable import

@@ -517,6 +517,15 @@ func (database *Database) reviewedMetadataMatchCandidate(ctx context.Context, it
 		}
 		return MetadataMatchCandidate{}, err
 	}
+	// A redirected film may no longer have a location that qualifies it for
+	// the provider list. Return the surviving ID for the follow-up import.
+	if moved.EntityKind == "scene" && moved.Kind == MetadataMatchKindIdentity && status == MetadataMatchMatched {
+		owner, err := database.canonicalSceneID(ctx, moved.EntityID)
+		if err != nil {
+			return MetadataMatchCandidate{}, err
+		}
+		moved.MatchedEntityID = owner
+	}
 	return moved, nil
 }
 
@@ -567,7 +576,11 @@ func validateMetadataMatchTargetTx(ctx context.Context, tx *sql.Tx, database *Da
 // apply its claims and artwork. An on-interest provider uses an interest run.
 func (database *Database) acceptSceneMetadataMatchTx(ctx context.Context, tx *sql.Tx, namespace string,
 	item MetadataMatchCandidate, refreshPolicy string, now time.Time, allowLibraryCopy bool) error {
-	sceneID, err := database.attachSceneIdentityWithTimeTx(ctx, tx, namespace, item.ExternalID, item.EntityID, now, allowLibraryCopy)
+	mode := sceneAliasDirect
+	if allowLibraryCopy {
+		mode = sceneAliasTransfer
+	}
+	sceneID, err := database.attachSceneIdentityWithTimeTx(ctx, tx, namespace, item.ExternalID, item.EntityID, now, mode)
 	if err != nil || item.ProviderID == "" {
 		return err
 	}

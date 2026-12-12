@@ -469,6 +469,12 @@ func TestTMDBPluginStoresGeneralMediaSceneIdentities(t *testing.T) {
 		len(plugins.calls) != 1 {
 		t.Fatalf("TMDB plugin was invoked for adult content: %v (%d calls)", err, len(plugins.calls))
 	}
+	repository.provider.ContentProfile = storage.MetadataContentProfileGeneral
+	repository.sceneClaimErr = storage.ErrMetadataMatchOwned
+	if _, err := service.Run(context.Background(), "provider-1", "entity-1", "operator-1"); !errors.Is(err, metadata.ErrAmbiguousMatch) || len(repository.matchCandidates) != 1 || repository.matchCandidates[0].ExternalID != "77" {
+		t.Fatalf("title collision did not enter review: %v, %#v", err, repository.matchCandidates)
+	}
+
 }
 
 // withImageSetImage appends one image to the image-set claim a recorded

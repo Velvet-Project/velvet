@@ -833,7 +833,23 @@ func (service *Service) run(ctx context.Context, providerID, entityID, actor str
 	if len(claims) > 0 && !options.PullGalleries {
 		var accumulateErr error
 		if requestBody.Entity.Kind == "scene" {
+			if provider.RequiresFilm() {
+				for i := range claims {
+					if claims[i].Field == "external_alias" {
+						claims[i].FilmLookupID = requestBody.Entity.ProviderID
+					}
+				}
+			}
 			accumulateErr = service.repository.AccumulateSceneMetadataClaims(runContext, provider.ID, entityID, claims)
+			// A unique title search result can still be a remake. Show the owner
+			// and let the operator decide whether the two files belong together.
+			if provider.RequiresFilm() && errors.Is(accumulateErr, storage.ErrMetadataMatchOwned) {
+				if id := externalAliasID(claims); id != "" && id != requestBody.Entity.ProviderID {
+					candidate := namedMatchCandidateFromClaims(claims, id, requestBody.Entity.Name)
+					stop := service.review.await(runContext, reviewRun{provider: provider, entityID: entityID, entity: requestBody.Entity}, []storage.MetadataMatchCandidateInput{candidate})
+					return RunResult{}, service.failRun(ctx, provider, entityID, actor, stop.Code, stop.Cause)
+				}
+			}
 		} else {
 			_, accumulateErr = service.repository.AccumulateMetadataClaims(runContext, provider.ID, entityID, claims)
 		}
@@ -1017,7 +1033,7 @@ func externalAliasID(claims []storage.ProviderMetadataClaim) string {
 	return ""
 }
 
-func studioMatchCandidateFromClaims(claims []storage.ProviderMetadataClaim, externalID, fallbackName string) storage.MetadataMatchCandidateInput {
+func namedMatchCandidateFromClaims(claims []storage.ProviderMetadataClaim, externalID, fallbackName string) storage.MetadataMatchCandidateInput {
 	name := fallbackName
 	var aliases []string
 	var urls []candidateURL
