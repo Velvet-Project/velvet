@@ -151,9 +151,28 @@ their logs. Run every `docker compose` command from `deploy/compose`.
 3. Open **Administration** from the **Quick Settings** menu. Velvet starts with one library,
    **Main Library**; **Create library** adds more.
 4. Under **Library**, open **Add a location**, give it a name, and choose a folder under `/media`
-   (your media folder as Velvet sees it; **Browse server** lists them). Press **Add source**.
+   (your media folder as Velvet sees it; **Browse server** lists them). Check the location type
+   and VR setting, then press **Add source**.
 5. Press **Scan** next to the new location. Velvet adds your videos and fingerprints them in the
    background; **Administration → Scanning** shows the progress.
+
+### Organize scenes and films
+
+Keep movies and scenes in the same library if the same people should have access. For example,
+choose **Films** for `/media/movies/hd`, **Scenes** for `/media/scenes/hd`, and **Scenes** with VR
+detection for `/media/vr/scenes`. The location name is a display label. VR detection is independent
+of the type. **Mixed** and **Galleries** leave videos without a default type.
+
+After an upgrade, existing locations start as **Mixed**. Open **Review location types** under
+**Administration → Library** to check the folder suggestions and counts. Change any suggestion
+or leave it as **Mixed** to skip it. Applying a type updates indexed titles without moving files
+or requiring another scan. A new folder still needs its first scan.
+
+For a location with several kinds of content, add a relative folder rule such as
+`Archive/Features`. The most specific matching folder wins. If available copies disagree,
+open **Review conflicting types** to choose a type for the title. A manual title choice takes
+priority over all folder rules. Default tags and a preferred metadata provider apply to newly
+created titles only.
 
 **Coming from Stash?** After adding the locations, follow
 [Import from Stash](../apps/server/docs/stash-import.md). The importer shows a preview before
@@ -162,8 +181,9 @@ you apply it and leaves your Stash installation and media files alone.
 ## After installing
 
 **Metadata providers.** Under **Administration → Metadata providers**, add StashDB, ThePornDB,
-FansDB or TMDB with your own API key from that service. Velvet then matches scenes by fingerprint
-and fills in their details. The provider plugins must be installed (step 7).
+FansDB or TMDB with your own API key from that service. The provider plugins must be installed
+(step 7). **Films** works without TMDB. To look up film metadata with TMDB, configure its plugin
+and confirm its terms. Review outbound discovery permissions before starting a scan.
 
 **Hardware acceleration (optional).** The standard install uses the CPU only. For an Intel or AMD
 GPU, add `compose.gpu.yaml` to `COMPOSE_FILE` and set `VELVET_RENDER_DEVICE` and
