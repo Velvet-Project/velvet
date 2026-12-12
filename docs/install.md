@@ -170,7 +170,7 @@ or requiring another scan. A new folder still needs its first scan.
 
 For a location with several kinds of content, add a relative folder rule such as
 `Archive/Features`. The most specific matching folder wins. If available copies disagree,
-open **Review conflicting types** to choose a type for the title. A manual title choice takes
+open **Administration → Review inbox** and select **Conflicting title types**. A manual choice takes
 priority over all folder rules. Default tags and a preferred metadata provider apply to newly
 created titles only.
 

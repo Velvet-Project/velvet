@@ -3,19 +3,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import ReviewInboxAdmin from '../ReviewInboxAdmin';
 import LibrarySourcesAdmin from '../LibrarySourcesAdmin';
 import { queryKeys } from '../../../../platform/query/keys';
 
-const renderPage = () => {
+const renderPage = (page = <LibrarySourcesAdmin />) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
 
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <LibrarySourcesAdmin />
-    </QueryClientProvider>
-  );
+  return render(<QueryClientProvider client={queryClient}>{page}</QueryClientProvider>);
 };
 
 describe('LibrarySourcesAdmin', () => {
@@ -78,6 +75,9 @@ describe('LibrarySourcesAdmin', () => {
     renderPage();
     const scan = await screen.findByRole('button', { name: 'Scan Scenes VR' });
     await waitFor(() => expect(scan).toBeEnabled());
+    expect(screen.queryByText('How location scanning works')).toBeNull();
+    expect(screen.queryByText('Review conflicting types')).toBeNull();
+    expect(screen.queryByText('3 locations')).toBeNull();
     expect(screen.getByRole('button', { name: 'Scan Offline' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Scan Object store' })).toBeDisabled();
     fireEvent.click(scan);
@@ -633,6 +633,8 @@ describe('Location organization', () => {
           return new Response(null, { status: 204 });
         }
         if (url.pathname.endsWith('/scenes')) {
+          if (url.searchParams.has('review'))
+            return Response.json({ items: [], total: 0, nextCursor: null });
           expect(url.searchParams.get('contentType')).toBe('conflict');
           const items = writes.length ? [] : [{ id: 'title', title: 'One title' }];
           return Response.json({ items, total: items.length, nextCursor: null });
@@ -653,8 +655,9 @@ describe('Location organization', () => {
         return Response.json({ items, nextCursor: null });
       })
     );
-    renderPage();
-    fireEvent.click(await screen.findByText('Review conflicting types'));
+    renderPage(<ReviewInboxAdmin libraryId={library.id} />);
+    fireEvent.change(screen.getByLabelText('Review filter'), { target: { value: 'conflict' } });
+    expect(screen.queryByText(/Refresh selected metadata/)).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'One title' }));
     expect(await screen.findByText('Movies.mp4')).toBeTruthy();
     expect(screen.getByText('Archive.mp4')).toBeTruthy();

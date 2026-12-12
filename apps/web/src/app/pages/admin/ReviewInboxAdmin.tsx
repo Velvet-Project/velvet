@@ -6,6 +6,7 @@ import {
   sceneMatchEvidenceQuery,
   type ReviewInboxFilter as ReviewFilter,
 } from '../../../platform/admin/metadataQueries';
+import LocationConflictReview from './LocationConflictReview';
 import EntityMetadataRefresh from '../../../components/EntityMetadataRefresh';
 import type { CanonicalSceneListItem } from '../../../platform/velvet/canonicalScenesSdk';
 const control =
@@ -28,17 +29,22 @@ function StudioSummary({ libraryId, scene }: { libraryId: string; scene: Canonic
   return 'No studio identified';
 }
 
+type InboxFilter = ReviewFilter | 'conflict';
+
 function Inbox({ libraryId }: { libraryId: string }) {
   const queryClient = useQueryClient();
   const refreshController = useRef<AbortController | null>(null);
   useEffect(() => () => refreshController.current?.abort(), []);
-  const [filter, setFilter] = useState<ReviewFilter>('unmatched');
+  const [filter, setFilter] = useState<InboxFilter>('unmatched');
   const [selected, setSelected] = useState<string[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [outcomes, setOutcomes] = useState<Array<{ id: string; title: string; message: string }>>(
     []
   );
-  const scenes = useInfiniteQuery(reviewInboxQuery(libraryId, filter));
+  const scenes = useInfiniteQuery({
+    ...reviewInboxQuery(libraryId, filter === 'conflict' ? 'unmatched' : filter),
+    enabled: filter !== 'conflict',
+  });
   const items = scenes.data?.pages.flatMap((page) => page.items) ?? [];
   const refresh = useMutation({
     mutationFn: async () => {
@@ -69,28 +75,40 @@ function Inbox({ libraryId }: { libraryId: string }) {
       setSelected([]);
     },
   });
+  const filterControl = (
+    <label className="flex flex-col gap-1 text-sm text-pearl-300">
+      Review filter
+      <select
+        className={control}
+        value={filter}
+        disabled={refresh.isPending}
+        onChange={(event) => {
+          setFilter(event.target.value as InboxFilter);
+          setSelected([]);
+          setExpanded(null);
+          setOutcomes([]);
+        }}
+      >
+        <option value="unmatched">Unmatched metadata</option>
+        <option value="ambiguous">Ambiguous matches</option>
+        <option value="linking">Studio and performer reviews</option>
+        <option value="missing_artwork">Missing artwork</option>
+        <option value="conflict">Conflicting title types</option>
+      </select>
+    </label>
+  );
+  if (filter === 'conflict') {
+    return (
+      <div className="mt-4">
+        <div className="flex">{filterControl}</div>
+        <LocationConflictReview libraryId={libraryId} />
+      </div>
+    );
+  }
   return (
     <>
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm text-pearl-300">
-          Review filter
-          <select
-            className={control}
-            value={filter}
-            disabled={refresh.isPending}
-            onChange={(event) => {
-              setFilter(event.target.value as ReviewFilter);
-              setSelected([]);
-              setExpanded(null);
-              setOutcomes([]);
-            }}
-          >
-            <option value="unmatched">Unmatched metadata</option>
-            <option value="ambiguous">Ambiguous matches</option>
-            <option value="linking">Studio and performer reviews</option>
-            <option value="missing_artwork">Missing artwork</option>
-          </select>
-        </label>
+        {filterControl}
         <button
           className={control}
           type="button"
