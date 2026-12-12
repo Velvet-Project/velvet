@@ -1,6 +1,6 @@
 import { getFormattingLocale } from '../../i18n/formattingLocale';
 import PolicyImage from '../PolicyImage';
-// src/components/sfw/EmailReadingPane.tsx
+import type { CatalogSceneView } from '../../platform/velvet/catalogViewModels';
 import React, { Suspense, lazy, useState } from 'react';
 import {
   ArrowLeftIcon,
@@ -24,21 +24,8 @@ const prefetchPlayer = () => {
   loadNativeVideoPlayer().catch(() => undefined);
 };
 
-interface Scene {
-  id: string;
-  libraryId?: string;
-  title: string;
-  description?: string;
-  createdAt: string;
-  studio?: { name: string };
-  performers?: { name: string }[];
-  tags?: { name: string }[];
-  artworkUrl?: string;
-  durationSeconds?: number;
-}
-
 interface EmailReadingPaneProps {
-  scene: Scene;
+  scene: Pick<CatalogSceneView, 'id' | 'title' | 'createdAt'> & Partial<CatalogSceneView>;
   isStarred: boolean;
   onToggleStar: () => void;
 }
@@ -61,7 +48,7 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({ scene, isStarred, o
   };
 
   const performerNames = scene.performers?.map((p) => p.name).join(', ') || '';
-  const screenshotUrl = useCanonicalSceneArtwork(scene.id);
+  const screenshotUrl = useCanonicalSceneArtwork(scene);
   const studioSlug = (scene.studio?.name || 'noreply').toLowerCase().replace(/\s+/g, '.');
 
   return (

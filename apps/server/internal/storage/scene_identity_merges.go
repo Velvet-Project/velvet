@@ -155,11 +155,12 @@ func (database *Database) requireUnownedSceneAliasTx(ctx context.Context, tx *sq
 	return nil
 }
 
-func (database *Database) canonicalSceneIDTx(ctx context.Context, tx *sql.Tx, sceneID string) (string, error) {
+func (database *Database) canonicalSceneIDTx(ctx context.Context, tx interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}, sceneID string) (string, error) {
 	for range 16 {
 		var owner string
-		err := tx.QueryRowContext(ctx, database.bind(`SELECT canonical_scene_id FROM scene_identity_merges
-			WHERE source_scene_id=?`), sceneID).Scan(&owner)
+		err := tx.QueryRowContext(ctx, `SELECT canonical_scene_id FROM scene_identity_merges WHERE source_scene_id=$1`, sceneID).Scan(&owner)
 		if errors.Is(err, sql.ErrNoRows) {
 			return sceneID, nil
 		}
@@ -205,10 +206,8 @@ func (database *Database) CanonicalSceneIDs(ctx context.Context, sceneIDs []stri
 		for id := range frontier {
 			current = append(current, id)
 		}
-		owners, err := database.libraryLookup(ctx, "scene identities", current, func(placeholders string) string {
-			return `SELECT source_scene_id, canonical_scene_id FROM scene_identity_merges
-  WHERE source_scene_id IN (` + placeholders + `)`
-		}, 1)
+		owners, err := database.libraryLookup(ctx, "scene identities", current,
+			`SELECT source_scene_id, canonical_scene_id FROM scene_identity_merges WHERE source_scene_id=ANY($1::varchar[])`)
 		if err != nil {
 			return nil, err
 		}
@@ -231,22 +230,7 @@ func (database *Database) CanonicalSceneIDs(ctx context.Context, sceneIDs []stri
 }
 
 func (database *Database) canonicalSceneID(ctx context.Context, sceneID string) (string, error) {
-	for range 16 {
-		var owner string
-		err := database.sql.QueryRowContext(ctx, database.bind(`SELECT canonical_scene_id FROM scene_identity_merges
-			WHERE source_scene_id=?`), sceneID).Scan(&owner)
-		if errors.Is(err, sql.ErrNoRows) {
-			return sceneID, nil
-		}
-		if err != nil {
-			return "", fmt.Errorf("resolve scene identity: %w", err)
-		}
-		if owner == sceneID {
-			return "", ErrMetadataClaimInvalid
-		}
-		sceneID = owner
-	}
-	return "", ErrMetadataClaimInvalid
+	return database.canonicalSceneIDTx(ctx, database.sql, sceneID)
 }
 
 func (database *Database) markSceneIdentityEditedTx(ctx context.Context, tx *sql.Tx, sceneID string) error {

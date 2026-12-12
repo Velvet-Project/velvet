@@ -42,7 +42,7 @@ func (database *Database) ResolveStashSceneAliases(ctx context.Context, ids, lib
 		return resolved, nil
 	}
 	if err := database.scanLibraryLookup(ctx, `SELECT external_id,MIN(scene_id) FROM scene_external_aliases
-		WHERE namespace='stash' AND external_id=ANY(?::varchar[]) AND library_id=ANY(?::varchar[])
+		WHERE namespace='stash' AND external_id=ANY($1::varchar[]) AND library_id=ANY($2::varchar[])
 		GROUP BY external_id HAVING COUNT(*)=1`, []any{ids, libraryIDs}, resolved); err != nil {
 		return nil, fmt.Errorf("look up scoped Stash scene aliases: %w", err)
 	}
@@ -54,16 +54,7 @@ func (database *Database) ResolveStashSceneAliases(ctx context.Context, ids, lib
 // Scenes that no longer exist or were merged into another identity are omitted;
 // callers own ordering. An empty scope yields no scenes.
 func (database *Database) ListSceneSummaries(ctx context.Context, sceneIDs, libraryIDs []string) ([]Scene, error) {
-	unique := make([]string, 0, len(sceneIDs))
-	seen := make(map[string]struct{}, len(sceneIDs))
-	for _, id := range sceneIDs {
-		id = strings.TrimSpace(id)
-		if _, exists := seen[id]; id == "" || exists {
-			continue
-		}
-		seen[id] = struct{}{}
-		unique = append(unique, id)
-	}
+	unique := uniqueLookupIDs(sceneIDs)
 	if len(unique) > maximumSceneSummaryLookup {
 		return nil, fmt.Errorf("%w: too many scene summaries requested", ErrInvalidCanonicalGraph)
 	}

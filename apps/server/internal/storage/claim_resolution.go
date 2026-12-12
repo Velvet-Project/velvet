@@ -682,17 +682,6 @@ func decodeAssistedSceneDescription(encoded string) (string, error) {
 	return description, nil
 }
 
-// resolveAssistedSceneDescription resolves one scene's assisted description
-// for scene detail.
-func (database *Database) resolveAssistedSceneDescription(ctx context.Context, sceneID string) (string, error) {
-	var encoded string
-	if err := database.sql.QueryRowContext(ctx, database.bind(`SELECT `+assistedSceneDescriptionSQL("?")), sceneID).
-		Scan(&encoded); err != nil {
-		return "", fmt.Errorf("get scene description: %w", err)
-	}
-	return decodeAssistedSceneDescription(encoded)
-}
-
 // Scene title family.
 
 // sceneTitleClaimExpiry is the expiry title publication applies.

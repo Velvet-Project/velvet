@@ -87,8 +87,6 @@ export const queryKeys = {
     options: TOptions
   ) => ['velvet', 'scenes', libraryId, query, options] as const,
   /** The card artwork a scene id resolves to (shared by rails and grids). */
-  canonicalSceneArtwork: (sceneId: string | undefined) =>
-    ['velvet', 'canonical-scene-artwork', sceneId] as const,
   homepageScenesRoot: () => ['velvet', 'homepage-scenes'] as const,
   homepageFilms: (libraryId: string, video: string, category: string) =>
     ['velvet', 'homepage-scenes', libraryId, video, category, 'film'] as const,

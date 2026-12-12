@@ -1,3 +1,4 @@
+import { isCanonicalSceneId } from './canonicalSceneQueries';
 import {
   isCanonicalPlaybackReady,
   resolveCanonicalPlayback,
@@ -14,7 +15,6 @@ import {
 } from '../../modules/diagnostics/diagnosticsSink';
 import { accountEpoch } from '../../modules/user-data/accountState';
 
-const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const IDLE_MS = 30_000;
 const MAX_REUSE_AGE_MS = 5 * 60_000;
 const entries = new Set<Entry>();
@@ -123,7 +123,7 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
   entries.add(entry);
   const signal = entry.controller.signal;
   entry.creation = (async () => {
-    const canonicalId = UUID.test(sceneId)
+    const canonicalId = isCanonicalSceneId(sceneId)
       ? sceneId
       : await resolveCanonicalSceneAlias('stash', sceneId, signal);
     // Keep the POST response so a late-created session can still be revoked.

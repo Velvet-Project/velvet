@@ -851,7 +851,7 @@ msgstr "{watchedPercent} % angesehen"
 msgid "{where} of {total}: {name}"
 msgstr "{where} von {total}: {name}"
 
-#: src/components/sfw/EmailReadingPane.tsx:127
+#: src/components/sfw/EmailReadingPane.tsx:114
 msgid "@mail.com>"
 msgstr "@mail.com>"
 
@@ -883,7 +883,7 @@ msgstr "1 bereits fertig."
 msgid "1 already running."
 msgstr "1 läuft bereits."
 
-#: src/components/sfw/EmailReadingPane.tsx:161
+#: src/components/sfw/EmailReadingPane.tsx:148
 msgid "1 Attachment"
 msgstr "1 Anhang"
 
@@ -1823,12 +1823,12 @@ msgstr "Hängen Sie UTF-8-SRT- oder WebVTT-Dateien bis 2 MiB an. Anhänge werden
 msgid "Attaching…"
 msgstr "Wird angehängt…"
 
-#: src/components/sfw/EmailReadingPane.tsx:174
+#: src/components/sfw/EmailReadingPane.tsx:161
 msgid "Attachment preview"
 msgstr "Vorschau des Anhangs"
 
-#: src/components/sfw/EmailReadingPane.tsx:190
-#: src/components/sfw/EmailReadingPane.tsx:214
+#: src/components/sfw/EmailReadingPane.tsx:177
+#: src/components/sfw/EmailReadingPane.tsx:201
 msgid "attachment_001.mp4"
 msgstr "attachment_001.mp4"
 
@@ -1939,7 +1939,7 @@ msgstr "Wartet auf Prüfung"
 msgid "Axis"
 msgstr "Achse"
 
-#: src/components/sfw/EmailReadingPane.tsx:74
+#: src/components/sfw/EmailReadingPane.tsx:61
 #: src/modules/help/helpTour.ts:214
 #: src/platform/router/backOriginLabel.ts:45
 msgid "Back"
@@ -6479,7 +6479,7 @@ msgstr "Startphasen für die Wiedergabe werden geladen…"
 #: src/components/CanonicalPlaybackPlayer.tsx:399
 #: src/components/CanonicalPlaybackPlayer.tsx:404
 #: src/components/LazyConditionalVideoPlayer.tsx:12
-#: src/components/sfw/EmailReadingPane.tsx:200
+#: src/components/sfw/EmailReadingPane.tsx:187
 msgid "Loading player…"
 msgstr "Player wird geladen…"
 
@@ -6583,7 +6583,7 @@ msgstr "Ihre Geräte werden geladen..."
 msgid "Loading your lists..."
 msgstr "Ihre Listen werden geladen..."
 
-#: src/app/pages/sfw/SFWMailView.tsx:50
+#: src/app/pages/sfw/SFWMailView.tsx:23
 msgid "Loading..."
 msgstr "Laden..."
 
@@ -7085,7 +7085,7 @@ msgstr "{mergedName} wurde mit diesem Datensatz zusammengeführt."
 msgid "Merging…"
 msgstr "Zusammenführen…"
 
-#: src/app/pages/sfw/SFWMailView.tsx:59
+#: src/app/pages/sfw/SFWMailView.tsx:31
 msgid "Message not found"
 msgstr "Nachricht nicht gefunden"
 
@@ -7244,7 +7244,7 @@ msgstr ""
 
 #: src/components/MobileTabBar.tsx:150
 #: src/components/PillNav.tsx:168
-#: src/components/sfw/EmailReadingPane.tsx:87
+#: src/components/sfw/EmailReadingPane.tsx:74
 msgid "More"
 msgstr "Mehr"
 
@@ -7800,7 +7800,7 @@ msgstr "noch keine Messung (CPU)"
 msgid "No media players are signed in."
 msgstr "Kein Media Player ist angemeldet."
 
-#: src/components/sfw/EmailReadingPane.tsx:153
+#: src/components/sfw/EmailReadingPane.tsx:140
 msgid "No message body."
 msgstr "Kein Nachrichtentext."
 
@@ -9992,7 +9992,7 @@ msgstr "Wieder öffnen"
 msgid "Replace every output, ready ones too?"
 msgstr "Jede Ausgabe ersetzen, auch fertige?"
 
-#: src/components/sfw/EmailReadingPane.tsx:81
+#: src/components/sfw/EmailReadingPane.tsx:68
 msgid "Reply"
 msgstr "Antworten"
 
@@ -13192,7 +13192,7 @@ msgstr "API-Einstellungen von TMDB"
 msgid "TMDB's API settings (opens in a new tab)"
 msgstr "API-Einstellungen von TMDB (öffnet in einem neuen Tab)"
 
-#: src/components/sfw/EmailReadingPane.tsx:131
+#: src/components/sfw/EmailReadingPane.tsx:118
 msgid "to me"
 msgstr "an mich"
 

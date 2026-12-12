@@ -1,3 +1,4 @@
+import { isCanonicalSceneId } from './canonicalSceneQueries';
 import {
   getCanonicalScene,
   listCanonicalScenes,
@@ -45,6 +46,7 @@ export interface CatalogSceneView {
   width: number;
   height: number;
   artworkUrl: string;
+  artworkState?: CanonicalScene['artworkState'];
   /** The backup still while the server holds the cover; never in artworkUrl. */
   artworkWaiting?: { backupUrl: string };
   previewState?: 'missing' | 'pending' | 'running' | 'ready' | 'failed' | 'stale';
@@ -62,8 +64,6 @@ export interface CatalogSceneViewPage {
   nextCursor: string | null;
   scenes: CatalogSceneView[];
 }
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Reads through library selection's shared list, so a deleted library stops being the default.
 export const getDefaultVelvetLibraryId = (signal?: AbortSignal): Promise<string> =>
@@ -97,6 +97,7 @@ export const toSceneView = (scene: CanonicalScenePage['items'][number]): Catalog
   durationSeconds: scene.durationMs / 1000,
   width: scene.width,
   height: scene.height,
+  artworkState: scene.artworkState,
   artworkUrl: scene.artworkState === 'ready' ? scene.artworkUrl : '',
   artworkWaiting: scene.artworkWaiting,
   previewState: scene.previewState,
@@ -268,7 +269,7 @@ export const getSceneView = async (
   sceneId: string,
   signal?: AbortSignal
 ): Promise<CatalogSceneView> => {
-  const canonicalSceneId = UUID_PATTERN.test(sceneId)
+  const canonicalSceneId = isCanonicalSceneId(sceneId)
     ? sceneId
     : await resolveCanonicalSceneAlias('stash', sceneId, signal);
   const [scene, performers, studios, tags] = await Promise.all([
@@ -302,6 +303,7 @@ export const toCanonicalSceneView = (
     durationSeconds: (rendition?.durationMs ?? 0) / 1000,
     width: rendition?.width ?? 0,
     height: rendition?.height ?? 0,
+    artworkState: scene.artworkState,
     artworkUrl: scene.artworkState === 'ready' ? scene.artworkUrl : '',
     artworkWaiting: scene.artworkWaiting,
     isVr: Boolean(

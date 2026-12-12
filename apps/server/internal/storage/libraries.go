@@ -291,10 +291,11 @@ func validateLibrary(params CreateLibraryParams) error {
 	return nil
 }
 
-func scanLibrary(row rowScanner) (Library, error) {
+func scanLibrary(row rowScanner, extra ...any) (Library, error) {
 	var library Library
 	var createdAt, updatedAt string
-	if err := row.Scan(&library.ID, &library.Name, &createdAt, &updatedAt); err != nil {
+	fields := []any{&library.ID, &library.Name, &createdAt, &updatedAt}
+	if err := row.Scan(append(fields, extra...)...); err != nil {
 		return Library{}, fmt.Errorf("scan library: %w", err)
 	}
 	var err error

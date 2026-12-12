@@ -137,6 +137,34 @@ func TestSceneBrowseResolvesClaimsInBulkPerPage(t *testing.T) {
 			t.Fatalf("unexpected scoped summaries: %d, %v", len(result), err)
 		}
 	}
+	// Projection evidence belongs to the presentation, not each rendition.
+	locations, err := database.ListFileLocations(ctx, library.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	presentation := func(start, end int) CreatePresentationParams {
+		p := CreatePresentationParams{Kind: "flat", Projection: "rectilinear", StereoLayout: "mono", EyeOrder: "not_applicable", FlatViewMode: "native"}
+		for _, loc := range locations[start:end] {
+			p.Renditions = append(p.Renditions, CreateRenditionParams{BlobID: loc.BlobID, Label: loc.RelativePath})
+		}
+		return p
+	}
+	multi, err := database.CreateCanonicalSceneGraph(ctx, CreateCanonicalSceneGraphParams{
+		LibraryID: library.ID, Title: "Versions", Editions: []CreateEditionParams{
+			{Name: "Original", Presentations: []CreatePresentationParams{presentation(0, 2), presentation(2, 3)}},
+			{Name: "Other", Presentations: []CreatePresentationParams{presentation(3, 4)}},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid := multi.Editions[0].Presentations[0].Presentation.ID
+	if _, err := database.sql.ExecContext(ctx, `INSERT INTO projection_evidence
+	(presentation_id,value,origin,confidence,review_status,observed_at,updated_at)
+	VALUES ($1,'rectilinear','manual',1,'confirmed',$2,$2)`, pid, formatTime(now)); err != nil {
+		t.Fatal(err)
+	}
+
 	statements := &atomic.Int64{}
 	counted := sql.OpenDB(countingConnector{dsn: path, driver: database.sql.Driver(), statements: statements})
 	counted.SetMaxOpenConns(1)
@@ -155,6 +183,34 @@ func TestSceneBrowseResolvesClaimsInBulkPerPage(t *testing.T) {
 			t.Fatalf("%s: the statement counter saw nothing", label)
 		}
 		return statements.Load()
+	}
+	detail := count("scene detail", func() int {
+		graph, err := database.GetCanonicalSceneGraph(ctx, sceneIDs[0])
+		if err != nil || graph.Library.ID != library.ID || graph.Library.Name != library.Name ||
+			!graph.Library.CreatedAt.Equal(library.CreatedAt) || !graph.Library.UpdatedAt.Equal(library.UpdatedAt) ||
+			graph.Scene.Description != "Provider" || len(graph.Scene.URLs) != 1 {
+			t.Fatalf("detail did not preserve library and resolved metadata: %#v, %v", graph, err)
+		}
+		return len(graph.Editions)
+	})
+	if detail > 7 {
+		t.Fatalf("scene detail used %d statements, want at most 7", detail)
+	}
+	playback := count("playback", func() int {
+		graph, err := database.GetPlaybackSceneGraph(ctx, multi.Scene.ID)
+		if err != nil || len(graph.Editions) != 2 || len(graph.Editions[0].Presentations) != 2 || len(graph.Editions[1].Presentations) != 1 {
+			t.Fatalf("playback editions: %v %v", graph.Editions, err)
+		}
+		original := graph.Editions[0].Presentations
+		evidence := original[0].ProjectionEvidence
+		if evidence == nil || evidence.PresentationID != pid || !evidence.ObservedAt.Equal(now) || len(original[0].Renditions) != 2 ||
+			original[1].ProjectionEvidence != nil || graph.Editions[1].Presentations[0].ProjectionEvidence != nil {
+			t.Fatalf("incorrect rendition grouping or projection: %v", graph.Editions)
+		}
+		return len(graph.Editions)
+	})
+	if playback > 4 {
+		t.Fatalf("playback used %d statements, want at most 4", playback)
 	}
 	page := func(ids []string) func() int {
 		return func() int {

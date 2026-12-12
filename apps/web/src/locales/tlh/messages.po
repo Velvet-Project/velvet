@@ -882,7 +882,7 @@ msgstr "{watchedPercent}% Daleghpu'"
 msgid "{where} of {total}: {name}"
 msgstr "{total} DaH {where}: {name}"
 
-#: src/components/sfw/EmailReadingPane.tsx:127
+#: src/components/sfw/EmailReadingPane.tsx:114
 msgid "@mail.com>"
 msgstr "@mail.com>"
 
@@ -914,7 +914,7 @@ msgstr "1 ghuHta'."
 msgid "1 already running."
 msgstr "1 Qu' ta'lu'taH."
 
-#: src/components/sfw/EmailReadingPane.tsx:161
+#: src/components/sfw/EmailReadingPane.tsx:148
 msgid "1 Attachment"
 msgstr "1 De'ghom lIHlu'bogh"
 
@@ -1854,12 +1854,12 @@ msgstr "UTF-8 SRT pagh WebVTT De'ghommey tIrar. 2 MiB veH pabnIS De'ghom. SIbI' 
 msgid "Attaching…"
 msgstr "rartaH…"
 
-#: src/components/sfw/EmailReadingPane.tsx:174
+#: src/components/sfw/EmailReadingPane.tsx:161
 msgid "Attachment preview"
 msgstr "De'ghom lIHlu'bogh ghantoH mach"
 
-#: src/components/sfw/EmailReadingPane.tsx:190
-#: src/components/sfw/EmailReadingPane.tsx:214
+#: src/components/sfw/EmailReadingPane.tsx:177
+#: src/components/sfw/EmailReadingPane.tsx:201
 msgid "attachment_001.mp4"
 msgstr "attachment_001.mp4"
 
@@ -1970,7 +1970,7 @@ msgstr "nuDmeH loStaH"
 msgid "Axis"
 msgstr "rober"
 
-#: src/components/sfw/EmailReadingPane.tsx:74
+#: src/components/sfw/EmailReadingPane.tsx:61
 #: src/modules/help/helpTour.ts:214
 #: src/platform/router/backOriginLabel.ts:45
 msgid "Back"
@@ -6510,7 +6510,7 @@ msgstr "HaSta muchchoHmeH mIwmey SuqtaH…"
 #: src/components/CanonicalPlaybackPlayer.tsx:399
 #: src/components/CanonicalPlaybackPlayer.tsx:404
 #: src/components/LazyConditionalVideoPlayer.tsx:12
-#: src/components/sfw/EmailReadingPane.tsx:200
+#: src/components/sfw/EmailReadingPane.tsx:187
 msgid "Loading player…"
 msgstr "HaSta muchwI' SuqtaH…"
 
@@ -6614,7 +6614,7 @@ msgstr "janmeylIj SuqtaH…"
 msgid "Loading your lists..."
 msgstr "tetlhmeylIj SuqtaH…"
 
-#: src/app/pages/sfw/SFWMailView.tsx:50
+#: src/app/pages/sfw/SFWMailView.tsx:23
 msgid "Loading..."
 msgstr "De' SuqtaH…"
 
@@ -7116,7 +7116,7 @@ msgstr "tavamDaq {mergedName} tay'moHta' pat."
 msgid "Merging…"
 msgstr "tay'moHtaH…"
 
-#: src/app/pages/sfw/SFWMailView.tsx:59
+#: src/app/pages/sfw/SFWMailView.tsx:31
 msgid "Message not found"
 msgstr "QIn tu'be'lu'"
 
@@ -7275,7 +7275,7 @@ msgstr ""
 
 #: src/components/MobileTabBar.tsx:150
 #: src/components/PillNav.tsx:168
-#: src/components/sfw/EmailReadingPane.tsx:87
+#: src/components/sfw/EmailReadingPane.tsx:74
 msgid "More"
 msgstr "latlh"
 
@@ -7831,7 +7831,7 @@ msgstr "wej juvlu' (CPU)"
 msgid "No media players are signed in."
 msgstr "HaSta muchwI' 'elbe'."
 
-#: src/components/sfw/EmailReadingPane.tsx:153
+#: src/components/sfw/EmailReadingPane.tsx:140
 msgid "No message body."
 msgstr "QIn mu'mey tu'lu'be'."
 
@@ -10023,7 +10023,7 @@ msgstr "yIpoSqa'moH"
 msgid "Replace every output, ready ones too?"
 msgstr "Hoch Dochmey Daqa'moH DaneH'a'? ghuHbogh Dochmey Daqa'moH je."
 
-#: src/components/sfw/EmailReadingPane.tsx:81
+#: src/components/sfw/EmailReadingPane.tsx:68
 msgid "Reply"
 msgstr "yIjang"
 
@@ -13223,7 +13223,7 @@ msgstr "TMDB API DuHmey"
 msgid "TMDB's API settings (opens in a new tab)"
 msgstr "TMDB API DuHmey (Web naw'wI' navHom chu'Daq poSmoHlu')"
 
-#: src/components/sfw/EmailReadingPane.tsx:131
+#: src/components/sfw/EmailReadingPane.tsx:118
 msgid "to me"
 msgstr "jIHvaD"
 

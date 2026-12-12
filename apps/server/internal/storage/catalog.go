@@ -677,6 +677,11 @@ func (database *Database) GetPlaybackSceneGraph(ctx context.Context, sceneID str
 	return graph, nil
 }
 
+var sceneDetailSQL = `SELECT library.id, library.name, library.created_at, library.updated_at,
+ scene.id, scene.title, scene.created_at, scene.updated_at, ` + sceneContentTypeSQL + `,
+ COALESCE(scene.content_type_override,''), ` + assistedSceneDescriptionSQL("scene.id") + `
+ FROM scenes scene JOIN libraries library ON library.id=scene.library_id WHERE scene.id=$1`
+
 func (database *Database) GetCanonicalSceneGraph(ctx context.Context, sceneID string) (CanonicalSceneGraph, error) {
 	var err error
 	sceneID, err = database.canonicalSceneID(ctx, strings.TrimSpace(sceneID))
@@ -684,11 +689,9 @@ func (database *Database) GetCanonicalSceneGraph(ctx context.Context, sceneID st
 		return CanonicalSceneGraph{}, err
 	}
 	graph := CanonicalSceneGraph{Editions: []EditionGraph{}, Aliases: []ExternalAlias{}}
-	var createdAt, updatedAt string
-	err = database.sql.QueryRowContext(ctx, database.bind(`SELECT scene.id, scene.library_id, scene.title, scene.created_at, scene.updated_at,
-		`+sceneContentTypeSQL+`, COALESCE(scene.content_type_override,'')
-		FROM scenes scene WHERE scene.id = ?`), strings.TrimSpace(sceneID)).Scan(&graph.Scene.ID, &graph.Scene.LibraryID,
-		&graph.Scene.Title, &createdAt, &updatedAt, &graph.Scene.ContentType, &graph.Scene.ContentTypeOverride)
+	var createdAt, updatedAt, description string
+	graph.Library, err = scanLibrary(database.sql.QueryRowContext(ctx, sceneDetailSQL, sceneID),
+		&graph.Scene.ID, &graph.Scene.Title, &createdAt, &updatedAt, &graph.Scene.ContentType, &graph.Scene.ContentTypeOverride, &description)
 	if errors.Is(err, sql.ErrNoRows) {
 		return CanonicalSceneGraph{}, ErrSceneNotFound
 	}
@@ -703,7 +706,8 @@ func (database *Database) GetCanonicalSceneGraph(ctx context.Context, sceneID st
 	if err != nil {
 		return CanonicalSceneGraph{}, err
 	}
-	graph.Scene.Description, err = database.resolveAssistedSceneDescription(ctx, graph.Scene.ID)
+	graph.Scene.LibraryID = graph.Library.ID
+	graph.Scene.Description, err = decodeAssistedSceneDescription(description)
 	if err != nil {
 		return CanonicalSceneGraph{}, err
 	}
@@ -713,10 +717,6 @@ func (database *Database) GetCanonicalSceneGraph(ctx context.Context, sceneID st
 	}
 	graph.Scene = resolved[0]
 
-	graph.Library, err = database.GetLibrary(ctx, graph.Scene.LibraryID)
-	if err != nil {
-		return CanonicalSceneGraph{}, err
-	}
 	if graph.Editions, err = database.listSceneHierarchy(ctx, sceneID, graph.Scene.LibraryID); err != nil {
 		return CanonicalSceneGraph{}, err
 	}
@@ -1708,11 +1708,14 @@ func (database *Database) listSceneHierarchy(ctx context.Context, sceneID, libra
 		COALESCE(inspection.color_primaries,''), COALESCE(inspection.color_transfer,''),
 		COALESCE(inspection.color_matrix,''), COALESCE(inspection.color_range,''),
 		renditions.created_at,
-		media_blobs.sha256, media_blobs.size_bytes
+		media_blobs.sha256, media_blobs.size_bytes,
+		COALESCE(evidence.value,''), COALESCE(evidence.origin,''), COALESCE(evidence.confidence,0),
+		COALESCE(evidence.review_status,''), evidence.observed_at, evidence.updated_at
 		FROM editions
 		JOIN presentations ON presentations.edition_id = editions.id
 		JOIN renditions ON renditions.presentation_id = presentations.id
 		JOIN media_blobs ON media_blobs.id = renditions.blob_id
+		LEFT JOIN projection_evidence evidence ON evidence.presentation_id = presentations.id
 		LEFT JOIN media_inspections inspection ON inspection.blob_id = renditions.blob_id
 			AND inspection.status = 'completed'
 		WHERE editions.scene_id = ?
@@ -1722,8 +1725,7 @@ func (database *Database) listSceneHierarchy(ctx context.Context, sceneID, libra
 		return nil, fmt.Errorf("list scene hierarchy: %w", err)
 	}
 	editions := make([]EditionGraph, 0)
-	editionIndexes := make(map[string]int)
-	presentationIndexes := make(map[string][2]int)
+	defer rows.Close()
 	blobIDs := make([]string, 0)
 	seenBlobs := make(map[string]struct{})
 	for rows.Next() {
@@ -1735,6 +1737,8 @@ func (database *Database) listSceneHierarchy(ctx context.Context, sceneID, libra
 		var audioStreamsJSON string
 		var sha256 string
 		var sizeBytes int64
+		var evidence ProjectionEvidence
+		var observed, updated sql.NullString
 		if err := rows.Scan(&edition.ID, &edition.SceneID, &edition.Position, &edition.Name, &editionCreatedAt,
 			&presentation.ID, &presentation.EditionID, &presentation.Position, &presentation.Kind,
 			&presentation.Projection, &presentation.HorizontalFOV, &presentation.VerticalFOV,
@@ -1748,13 +1752,11 @@ func (database *Database) listSceneHierarchy(ctx context.Context, sceneID, libra
 			&rendition.DolbyVisionLevel, &rendition.DolbyVisionCompatibility, &rendition.ChromaSubsampling,
 			&audioStreamsJSON, &rendition.Colour.Primaries, &rendition.Colour.Transfer, &rendition.Colour.Matrix,
 			&rendition.Colour.Range, &renditionCreatedAt,
-			&sha256, &sizeBytes); err != nil {
-			_ = rows.Close()
+			&sha256, &sizeBytes, &evidence.Value, &evidence.Origin, &evidence.Confidence, &evidence.ReviewStatus, &observed, &updated); err != nil {
 			return nil, fmt.Errorf("scan scene hierarchy: %w", err)
 		}
 		edition.CreatedAt, err = parseTime(editionCreatedAt)
 		if err != nil {
-			_ = rows.Close()
 			return nil, err
 		}
 		rendition.AudioStreams = inspectedAudioStreams(audioStreamsJSON)
@@ -1763,44 +1765,48 @@ func (database *Database) listSceneHierarchy(ctx context.Context, sceneID, libra
 		}
 		presentation.CreatedAt, err = parseTime(presentationCreatedAt)
 		if err != nil {
-			_ = rows.Close()
 			return nil, err
 		}
 		presentation.Rendering, err = decodePresentationRendering(renderingJSON, presentation)
 		if err != nil {
-			_ = rows.Close()
 			return nil, err
 		}
 		rendition.CreatedAt, err = parseTime(renditionCreatedAt)
 		if err != nil {
-			_ = rows.Close()
 			return nil, err
 		}
-		editionIndex, exists := editionIndexes[edition.ID]
-		if !exists {
-			editionIndex = len(editions)
-			editionIndexes[edition.ID] = editionIndex
-			editions = append(editions, EditionGraph{Edition: edition, Presentations: []PresentationGraph{}})
+		// ORDER BY keeps every edition and its presentations contiguous.
+		if len(editions) == 0 || editions[len(editions)-1].Edition.ID != edition.ID {
+			editions = append(editions, EditionGraph{Edition: edition})
 		}
-		presentationIndex, exists := presentationIndexes[presentation.ID]
-		if !exists {
-			presentationIndex = [2]int{editionIndex, len(editions[editionIndex].Presentations)}
-			presentationIndexes[presentation.ID] = presentationIndex
-			editions[editionIndex].Presentations = append(editions[editionIndex].Presentations,
-				PresentationGraph{Presentation: presentation, Renditions: []RenditionGraph{}})
+		group := &editions[len(editions)-1]
+		n := len(group.Presentations)
+		if n == 0 || group.Presentations[n-1].Presentation.ID != presentation.ID {
+			entry := PresentationGraph{Presentation: presentation}
+			if observed.Valid {
+				evidence.PresentationID = presentation.ID
+				if evidence.ObservedAt, err = parseTime(observed.String); err != nil {
+					return nil, err
+				}
+				if evidence.UpdatedAt, err = parseTime(updated.String); err != nil {
+					return nil, err
+				}
+				entry.ProjectionEvidence = &evidence
+			}
+			group.Presentations = append(group.Presentations, entry)
 		}
-		rGraph := RenditionGraph{Rendition: rendition, Availability: BlobAvailability{
-			BlobID: rendition.BlobID, SHA256: sha256, SizeBytes: sizeBytes, AvailableLocations: []AvailableLocation{},
-		}}
-		editions[presentationIndex[0]].Presentations[presentationIndex[1]].Renditions = append(
-			editions[presentationIndex[0]].Presentations[presentationIndex[1]].Renditions, rGraph)
+		current := &group.Presentations[len(group.Presentations)-1]
+		applyObservedPresentation(&current.Presentation, &rendition, sizeBytes)
+		current.Renditions = append(current.Renditions, RenditionGraph{
+			Rendition:    rendition,
+			Availability: BlobAvailability{BlobID: rendition.BlobID, SHA256: sha256, SizeBytes: sizeBytes},
+		})
 		if _, exists := seenBlobs[rendition.BlobID]; !exists {
 			seenBlobs[rendition.BlobID] = struct{}{}
 			blobIDs = append(blobIDs, rendition.BlobID)
 		}
 	}
 	if err := rows.Err(); err != nil {
-		_ = rows.Close()
 		return nil, fmt.Errorf("iterate scene hierarchy: %w", err)
 	}
 	if err := rows.Close(); err != nil {
@@ -1810,70 +1816,16 @@ func (database *Database) listSceneHierarchy(ctx context.Context, sceneID, libra
 	if err != nil {
 		return nil, err
 	}
-	evidence, err := database.listProjectionEvidence(ctx, presentationIndexes)
-	if err != nil {
-		return nil, err
-	}
 	for editionIndex := range editions {
 		for presentationIndex := range editions[editionIndex].Presentations {
 			presentationGraph := &editions[editionIndex].Presentations[presentationIndex]
-			if item, found := evidence[presentationGraph.Presentation.ID]; found {
-				itemCopy := item
-				presentationGraph.ProjectionEvidence = &itemCopy
-			}
 			for renditionIndex := range presentationGraph.Renditions {
 				rGraph := &presentationGraph.Renditions[renditionIndex]
 				rGraph.Availability.AvailableLocations = availability[rGraph.Rendition.BlobID]
-				applyObservedPresentation(&presentationGraph.Presentation, &rGraph.Rendition, rGraph.Availability.SizeBytes)
 			}
 		}
 	}
 	return editions, nil
-}
-
-func (database *Database) listProjectionEvidence(ctx context.Context,
-	presentationIndexes map[string][2]int) (map[string]ProjectionEvidence, error) {
-	result := make(map[string]ProjectionEvidence, len(presentationIndexes))
-	if len(presentationIndexes) == 0 {
-		return result, nil
-	}
-	identifiers := make([]string, 0, len(presentationIndexes))
-	for identifier := range presentationIndexes {
-		identifiers = append(identifiers, identifier)
-	}
-	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(identifiers)), ",")
-	arguments := make([]any, 0, len(identifiers))
-	for _, identifier := range identifiers {
-		arguments = append(arguments, identifier)
-	}
-	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT presentation_id, value, origin,
-		confidence, review_status, observed_at, updated_at FROM projection_evidence
-		WHERE presentation_id IN (`+placeholders+`)`), arguments...)
-	if err != nil {
-		return nil, fmt.Errorf("list scene projection evidence: %w", err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var item ProjectionEvidence
-		var observedAt, updatedAt string
-		if err := rows.Scan(&item.PresentationID, &item.Value, &item.Origin, &item.Confidence,
-			&item.ReviewStatus, &observedAt, &updatedAt); err != nil {
-			return nil, fmt.Errorf("scan scene projection evidence: %w", err)
-		}
-		item.ObservedAt, err = parseTime(observedAt)
-		if err != nil {
-			return nil, err
-		}
-		item.UpdatedAt, err = parseTime(updatedAt)
-		if err != nil {
-			return nil, err
-		}
-		result[item.PresentationID] = item
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate scene projection evidence: %w", err)
-	}
-	return result, nil
 }
 
 func (database *Database) listBlobLocations(ctx context.Context, libraryID string, blobIDs []string) (map[string][]AvailableLocation, error) {
@@ -1881,19 +1833,15 @@ func (database *Database) listBlobLocations(ctx context.Context, libraryID strin
 	if len(blobIDs) == 0 {
 		return result, nil
 	}
-	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(blobIDs)), ",")
-	arguments := make([]any, 0, len(blobIDs)+1)
-	arguments = append(arguments, libraryID)
 	for _, blobID := range blobIDs {
-		arguments = append(arguments, blobID)
 		result[blobID] = []AvailableLocation{}
 	}
-	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT locations.blob_id, locations.id,
+	rows, err := database.sql.QueryContext(ctx, `SELECT locations.blob_id, locations.id,
 		locations.library_id, locations.source_id, sources.name, sources.kind, sources.enabled,
 		locations.available, locations.missing_at FROM file_locations locations
 		JOIN library_sources sources ON sources.id = locations.source_id
-		WHERE locations.library_id = ? AND locations.blob_id IN (`+placeholders+`)
-		ORDER BY locations.blob_id, locations.source_id, locations.id`), arguments...)
+		WHERE locations.library_id = $1 AND locations.blob_id = ANY($2::varchar[])
+		ORDER BY locations.blob_id, locations.source_id, locations.id`, libraryID, blobIDs)
 	if err != nil {
 		return nil, fmt.Errorf("list scene blob availability: %w", err)
 	}

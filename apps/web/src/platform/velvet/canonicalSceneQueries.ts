@@ -50,12 +50,18 @@ const isSceneListItem = (value: unknown, sceneId: string): value is CanonicalSce
   );
 };
 
-const listItems = (data: unknown): unknown[] => {
-  if (typeof data !== 'object' || data === null) return [];
-  const record = data as { items?: unknown; pages?: unknown };
-  if (Array.isArray(record.items)) return record.items;
-  if (Array.isArray(record.pages)) return record.pages.flatMap(listItems);
-  return [];
+const findInPage = (data: unknown, sceneId: string): CanonicalSceneListItem | undefined => {
+  if (!data || typeof data !== 'object') return;
+  if ('items' in data && Array.isArray(data.items))
+    return data.items.find((item): item is CanonicalSceneListItem =>
+      isSceneListItem(item, sceneId)
+    );
+  if ('pages' in data && Array.isArray(data.pages)) {
+    for (const page of data.pages) {
+      const item = findInPage(page, sceneId);
+      if (item) return item;
+    }
+  }
 };
 
 /**
@@ -68,11 +74,11 @@ export const findCachedSceneListItem = (
   sceneId: string
 ): CanonicalSceneListItem | undefined => {
   if (!sceneId) return undefined;
-  for (const query of queryClient.getQueryCache().findAll({ queryKey: queryKeys.velvetRoot() })) {
-    const item = listItems(query.state.data).find((candidate) =>
-      isSceneListItem(candidate, sceneId)
-    );
-    if (item) return item as CanonicalSceneListItem;
+  const [root] = queryKeys.velvetRoot();
+  for (const query of queryClient.getQueryCache().getAll()) {
+    if (query.queryKey[0] !== root) continue;
+    const item = findInPage(query.state.data, sceneId);
+    if (item) return item;
   }
   return undefined;
 };

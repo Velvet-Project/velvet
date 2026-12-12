@@ -851,7 +851,7 @@ msgstr "Просмотрено {watchedPercent}%"
 msgid "{where} of {total}: {name}"
 msgstr "{where} из {total}: {name}"
 
-#: src/components/sfw/EmailReadingPane.tsx:127
+#: src/components/sfw/EmailReadingPane.tsx:114
 msgid "@mail.com>"
 msgstr "@mail.com>"
 
@@ -883,7 +883,7 @@ msgstr "1 уже готово."
 msgid "1 already running."
 msgstr "1 уже выполняется."
 
-#: src/components/sfw/EmailReadingPane.tsx:161
+#: src/components/sfw/EmailReadingPane.tsx:148
 msgid "1 Attachment"
 msgstr "1 вложение"
 
@@ -1823,12 +1823,12 @@ msgstr "Прикрепите файлы SRT или WebVTT в UTF-8 размер�
 msgid "Attaching…"
 msgstr "Прикрепление…"
 
-#: src/components/sfw/EmailReadingPane.tsx:174
+#: src/components/sfw/EmailReadingPane.tsx:161
 msgid "Attachment preview"
 msgstr "Предварительный просмотр вложения"
 
-#: src/components/sfw/EmailReadingPane.tsx:190
-#: src/components/sfw/EmailReadingPane.tsx:214
+#: src/components/sfw/EmailReadingPane.tsx:177
+#: src/components/sfw/EmailReadingPane.tsx:201
 msgid "attachment_001.mp4"
 msgstr "attachment_001.mp4"
 
@@ -1939,7 +1939,7 @@ msgstr "Ожидает проверки"
 msgid "Axis"
 msgstr "Ось"
 
-#: src/components/sfw/EmailReadingPane.tsx:74
+#: src/components/sfw/EmailReadingPane.tsx:61
 #: src/modules/help/helpTour.ts:214
 #: src/platform/router/backOriginLabel.ts:45
 msgid "Back"
@@ -6479,7 +6479,7 @@ msgstr "Загрузка этапов запуска воспроизведен�
 #: src/components/CanonicalPlaybackPlayer.tsx:399
 #: src/components/CanonicalPlaybackPlayer.tsx:404
 #: src/components/LazyConditionalVideoPlayer.tsx:12
-#: src/components/sfw/EmailReadingPane.tsx:200
+#: src/components/sfw/EmailReadingPane.tsx:187
 msgid "Loading player…"
 msgstr "Загрузка плеера…"
 
@@ -6583,7 +6583,7 @@ msgstr "Загрузка ваших устройств..."
 msgid "Loading your lists..."
 msgstr "Загрузка списков..."
 
-#: src/app/pages/sfw/SFWMailView.tsx:50
+#: src/app/pages/sfw/SFWMailView.tsx:23
 msgid "Loading..."
 msgstr "Загрузка..."
 
@@ -7085,7 +7085,7 @@ msgstr "{mergedName} объединён с этой записью."
 msgid "Merging…"
 msgstr "Объединение…"
 
-#: src/app/pages/sfw/SFWMailView.tsx:59
+#: src/app/pages/sfw/SFWMailView.tsx:31
 msgid "Message not found"
 msgstr "Сообщение не найдено"
 
@@ -7244,7 +7244,7 @@ msgstr ""
 
 #: src/components/MobileTabBar.tsx:150
 #: src/components/PillNav.tsx:168
-#: src/components/sfw/EmailReadingPane.tsx:87
+#: src/components/sfw/EmailReadingPane.tsx:74
 msgid "More"
 msgstr "Более"
 
@@ -7800,7 +7800,7 @@ msgstr "ещё нет замера (CPU)"
 msgid "No media players are signed in."
 msgstr "Ни один медиаплеер не выполнил вход."
 
-#: src/components/sfw/EmailReadingPane.tsx:153
+#: src/components/sfw/EmailReadingPane.tsx:140
 msgid "No message body."
 msgstr "Нет тела сообщения."
 
@@ -9992,7 +9992,7 @@ msgstr "Открыть снова"
 msgid "Replace every output, ready ones too?"
 msgstr "Заменить все результаты, включая готовые?"
 
-#: src/components/sfw/EmailReadingPane.tsx:81
+#: src/components/sfw/EmailReadingPane.tsx:68
 msgid "Reply"
 msgstr "Ответить"
 
@@ -13192,7 +13192,7 @@ msgstr "Настройки API TMDB"
 msgid "TMDB's API settings (opens in a new tab)"
 msgstr "Настройки API TMDB (откроется в новой вкладке)"
 
-#: src/components/sfw/EmailReadingPane.tsx:131
+#: src/components/sfw/EmailReadingPane.tsx:118
 msgid "to me"
 msgstr "мне"
 

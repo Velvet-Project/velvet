@@ -851,7 +851,7 @@ msgstr "تمت مشاهدة {watchedPercent}%"
 msgid "{where} of {total}: {name}"
 msgstr "{where} من {total}: {name}"
 
-#: src/components/sfw/EmailReadingPane.tsx:127
+#: src/components/sfw/EmailReadingPane.tsx:114
 msgid "@mail.com>"
 msgstr "@mail.com>"
 
@@ -883,7 +883,7 @@ msgstr "واحد جاهز بالفعل."
 msgid "1 already running."
 msgstr "واحد قيد التشغيل بالفعل."
 
-#: src/components/sfw/EmailReadingPane.tsx:161
+#: src/components/sfw/EmailReadingPane.tsx:148
 msgid "1 Attachment"
 msgstr "1 مرفق"
 
@@ -1823,12 +1823,12 @@ msgstr "أرفق ملفات SRT أو WebVTT بترميز UTF-8 حتى 2 ميبي
 msgid "Attaching…"
 msgstr "جار الإرفاق…"
 
-#: src/components/sfw/EmailReadingPane.tsx:174
+#: src/components/sfw/EmailReadingPane.tsx:161
 msgid "Attachment preview"
 msgstr "معاينة المرفقات"
 
-#: src/components/sfw/EmailReadingPane.tsx:190
-#: src/components/sfw/EmailReadingPane.tsx:214
+#: src/components/sfw/EmailReadingPane.tsx:177
+#: src/components/sfw/EmailReadingPane.tsx:201
 msgid "attachment_001.mp4"
 msgstr "attachment_001.mp4"
 
@@ -1939,7 +1939,7 @@ msgstr "بانتظار المراجعة"
 msgid "Axis"
 msgstr "المحور"
 
-#: src/components/sfw/EmailReadingPane.tsx:74
+#: src/components/sfw/EmailReadingPane.tsx:61
 #: src/modules/help/helpTour.ts:214
 #: src/platform/router/backOriginLabel.ts:45
 msgid "Back"
@@ -6479,7 +6479,7 @@ msgstr "جار تحميل مراحل بدء التشغيل…"
 #: src/components/CanonicalPlaybackPlayer.tsx:399
 #: src/components/CanonicalPlaybackPlayer.tsx:404
 #: src/components/LazyConditionalVideoPlayer.tsx:12
-#: src/components/sfw/EmailReadingPane.tsx:200
+#: src/components/sfw/EmailReadingPane.tsx:187
 msgid "Loading player…"
 msgstr "جار تحميل المشغل…"
 
@@ -6583,7 +6583,7 @@ msgstr "جار تحميل أجهزتك..."
 msgid "Loading your lists..."
 msgstr "جار تحميل قوائمك..."
 
-#: src/app/pages/sfw/SFWMailView.tsx:50
+#: src/app/pages/sfw/SFWMailView.tsx:23
 msgid "Loading..."
 msgstr "تحميل..."
 
@@ -7085,7 +7085,7 @@ msgstr "تم دمج {mergedName} في هذا السجل."
 msgid "Merging…"
 msgstr "جار الدمج…"
 
-#: src/app/pages/sfw/SFWMailView.tsx:59
+#: src/app/pages/sfw/SFWMailView.tsx:31
 msgid "Message not found"
 msgstr "لم يتم العثور على الرسالة"
 
@@ -7244,7 +7244,7 @@ msgstr ""
 
 #: src/components/MobileTabBar.tsx:150
 #: src/components/PillNav.tsx:168
-#: src/components/sfw/EmailReadingPane.tsx:87
+#: src/components/sfw/EmailReadingPane.tsx:74
 msgid "More"
 msgstr "أكثر"
 
@@ -7800,7 +7800,7 @@ msgstr "لا يوجد قياس بعد (CPU)"
 msgid "No media players are signed in."
 msgstr "لا يوجد مشغل وسائط مسجّل الدخول."
 
-#: src/components/sfw/EmailReadingPane.tsx:153
+#: src/components/sfw/EmailReadingPane.tsx:140
 msgid "No message body."
 msgstr "لا يوجد نص الرسالة."
 
@@ -9992,7 +9992,7 @@ msgstr "أعد الفتح"
 msgid "Replace every output, ready ones too?"
 msgstr "استبدال كل المخرجات، بما فيها الجاهزة؟"
 
-#: src/components/sfw/EmailReadingPane.tsx:81
+#: src/components/sfw/EmailReadingPane.tsx:68
 msgid "Reply"
 msgstr "رد"
 
@@ -13192,7 +13192,7 @@ msgstr "إعدادات API في TMDB"
 msgid "TMDB's API settings (opens in a new tab)"
 msgstr "إعدادات API في TMDB (يفتح في علامة تبويب جديدة)"
 
-#: src/components/sfw/EmailReadingPane.tsx:131
+#: src/components/sfw/EmailReadingPane.tsx:118
 msgid "to me"
 msgstr "لي"
 

@@ -3,10 +3,11 @@ package storage
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 )
 
-// accountScopeLookupBatch bounds the placeholders in one Account Scope read;
+// accountScopeLookupBatch bounds the IDs in one Account Scope read;
 // larger requests are answered in several batches.
 const accountScopeLookupBatch = 500
 
@@ -15,9 +16,8 @@ const accountScopeLookupBatch = 500
 // identity still belongs to its library. Account Scope uses it to filter
 // person-scoped answers without per-item reads.
 func (database *Database) SceneLibraries(ctx context.Context, sceneIDs []string) (map[string]string, error) {
-	return database.libraryLookup(ctx, "scene libraries", sceneIDs, func(placeholders string) string {
-		return `SELECT id, library_id FROM scenes WHERE id IN (` + placeholders + `)`
-	}, 1)
+	return database.libraryLookup(ctx, "scene libraries", sceneIDs,
+		`SELECT id, library_id FROM scenes WHERE id=ANY($1::varchar[])`)
 }
 
 // CatalogEntityLibraries returns the library of each catalog entity in
@@ -25,18 +25,14 @@ func (database *Database) SceneLibraries(ctx context.Context, sceneIDs []string)
 // semantics: a merged-away identity reports its library from the unreversed
 // merge event. Ids that name no entity are absent.
 func (database *Database) CatalogEntityLibraries(ctx context.Context, entityIDs []string) (map[string]string, error) {
-	return database.libraryLookup(ctx, "catalog entity libraries", entityIDs, func(placeholders string) string {
-		return `SELECT id, library_id FROM catalog_entities WHERE id IN (` + placeholders + `)
-  UNION ALL SELECT source_id, library_id FROM catalog_entity_merge_events
-  WHERE source_id IN (` + placeholders + `) AND reversed_at = ''`
-	}, 2)
+	return database.libraryLookup(ctx, "catalog entity libraries", entityIDs,
+		`SELECT id, library_id FROM catalog_entities WHERE id=ANY($1::varchar[])
+ UNION ALL SELECT source_id, library_id FROM catalog_entity_merge_events
+ WHERE source_id=ANY($1::varchar[]) AND reversed_at=''`)
 }
 
-// libraryLookup runs query over the unique non-empty ids in batches. The query
-// repeats its id list uses times; the first library found for an id wins.
-func (database *Database) libraryLookup(ctx context.Context, label string, ids []string,
-	query func(string) string, uses int) (map[string]string, error) {
-	unique := make([]any, 0, len(ids))
+func uniqueLookupIDs(ids []string) []string {
+	unique := make([]string, 0, len(ids))
 	seen := make(map[string]struct{}, len(ids))
 	for _, id := range ids {
 		id = strings.TrimSpace(id)
@@ -46,15 +42,15 @@ func (database *Database) libraryLookup(ctx context.Context, label string, ids [
 		seen[id] = struct{}{}
 		unique = append(unique, id)
 	}
+	return unique
+}
+
+// Bind the same array for every occurrence and batch size. The first match wins.
+func (database *Database) libraryLookup(ctx context.Context, label string, ids []string, query string) (map[string]string, error) {
+	unique := uniqueLookupIDs(ids)
 	libraries := make(map[string]string, len(unique))
-	for start := 0; start < len(unique); start += accountScopeLookupBatch {
-		batch := unique[start:min(start+accountScopeLookupBatch, len(unique))]
-		placeholders := strings.TrimSuffix(strings.Repeat("?,", len(batch)), ",")
-		arguments := make([]any, 0, len(batch)*uses)
-		for range uses {
-			arguments = append(arguments, batch...)
-		}
-		if err := database.scanLibraryLookup(ctx, query(placeholders), arguments, libraries); err != nil {
+	for batch := range slices.Chunk(unique, accountScopeLookupBatch) {
+		if err := database.scanLibraryLookup(ctx, query, []any{batch}, libraries); err != nil {
 			return nil, fmt.Errorf("look up %s: %w", label, err)
 		}
 	}
@@ -62,7 +58,7 @@ func (database *Database) libraryLookup(ctx context.Context, label string, ids [
 }
 
 func (database *Database) scanLibraryLookup(ctx context.Context, query string, arguments []any, into map[string]string) error {
-	rows, err := database.sql.QueryContext(ctx, database.bind(query), arguments...)
+	rows, err := database.sql.QueryContext(ctx, query, arguments...)
 	if err != nil {
 		return err
 	}

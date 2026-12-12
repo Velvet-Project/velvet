@@ -44,7 +44,6 @@ export const refreshSceneArtwork = (
     client.invalidateQueries({
       queryKey: queryKeys.catalogArtwork(sceneCoverTarget(libraryId, sceneId)),
     }),
-    client.invalidateQueries({ queryKey: queryKeys.canonicalSceneArtwork(sceneId) }),
     client.invalidateQueries({ queryKey: queryKeys.canonicalScene(sceneId) }),
     client.invalidateQueries({ queryKey: queryKeys.canonicalScenesRoot() }),
     client.invalidateQueries({ queryKey: queryKeys.homepageScenesRoot() }),

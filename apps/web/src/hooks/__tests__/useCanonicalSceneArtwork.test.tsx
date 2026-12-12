@@ -1,57 +1,82 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CANONICAL_ARTWORK_MAX_POLLS, useCanonicalSceneArtwork } from '../useCanonicalSceneArtwork';
 
-import {
-  CANONICAL_ARTWORK_MAX_POLLS,
-  shouldPollCanonicalSceneArtwork,
-  useCanonicalSceneArtwork,
-} from '../useCanonicalSceneArtwork';
-import { getCanonicalScene } from '../../platform/velvet/canonicalScenesSdk';
-
-vi.mock('../../platform/velvet/canonicalScenesSdk', () => ({
-  getCanonicalScene: vi.fn(),
-  resolveCanonicalSceneAlias: vi.fn(),
-}));
+const getCatalogArtwork = vi.hoisted(() => vi.fn());
+vi.mock('../../platform/velvet/generatedAssetsSdk', () => ({ getCatalogArtwork }));
+const scene = { id: 'scene', libraryId: 'library', artworkUrl: '' };
+const client = new QueryClient();
+const wrapper = ({ children }: { children: React.ReactNode }) => (
+  <QueryClientProvider client={client}>{children}</QueryClientProvider>
+);
+const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+afterEach(() => {
+  client.clear();
+  getCatalogArtwork.mockReset();
+  vi.useRealTimers();
+});
 
 describe('useCanonicalSceneArtwork', () => {
-  it('stops polling a stuck artwork job after the bounded attempt budget', () => {
-    expect(shouldPollCanonicalSceneArtwork('pending', CANONICAL_ARTWORK_MAX_POLLS - 1)).toBe(true);
-    expect(shouldPollCanonicalSceneArtwork('running', CANONICAL_ARTWORK_MAX_POLLS)).toBe(false);
+  it('uses the ready cover directly and never polls missing art', () => {
+    const { result, rerender } = renderHook(
+      (url: string) =>
+        useCanonicalSceneArtwork({
+          ...scene,
+          artworkUrl: url,
+          artworkState: url ? 'ready' : 'missing',
+        }),
+      { wrapper, initialProps: '/authorized/cover' }
+    );
+    expect(result.current).toBe('/authorized/cover');
+    rerender('');
+    expect(result.current).toBe('');
+    expect(getCatalogArtwork).not.toHaveBeenCalled();
   });
-
-  it('polls bounded shared state until pending artwork becomes ready', async () => {
-    vi.mocked(getCanonicalScene)
-      .mockResolvedValueOnce({ artworkState: 'pending', artworkUrl: '' } as never)
-      .mockResolvedValueOnce({ artworkState: 'ready', artworkUrl: '/authorized/art.jpg' } as never);
-    // Fake timers step to just before and just after the one-second poll, so a change to the
-    // interval fails here. Time moves only when the test advances it.
+  it('polls only the selected library cover until ready', async () => {
     vi.useFakeTimers();
-    try {
-      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-      const wrapper = ({ children }: { children: React.ReactNode }) => (
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
-      );
-      const { result } = renderHook(
-        () => useCanonicalSceneArtwork('00000000-0000-4000-8000-000000000042'),
-        { wrapper }
-      );
-      const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-
-      await advance(0);
-      expect(getCanonicalScene).toHaveBeenCalledTimes(1);
-      expect(result.current).toBe('');
-      await advance(999);
-      expect(getCanonicalScene).toHaveBeenCalledTimes(1);
-      await advance(1);
-      expect(getCanonicalScene).toHaveBeenCalledTimes(2);
-      await vi.waitFor(() => expect(result.current).toBe('/authorized/art.jpg'));
-      // Ready artwork stops the poll.
-      await advance(5_000);
-      expect(getCanonicalScene).toHaveBeenCalledTimes(2);
-    } finally {
-      vi.useRealTimers();
-    }
+    getCatalogArtwork
+      .mockResolvedValueOnce({ status: 'running', url: '' })
+      .mockResolvedValueOnce({ status: 'ready', url: '/authorized/art.jpg' });
+    const { result } = renderHook(
+      () => useCanonicalSceneArtwork({ ...scene, artworkState: 'pending' }),
+      { wrapper }
+    );
+    await advance(999);
+    expect(getCatalogArtwork).toHaveBeenCalledTimes(1);
+    expect(getCatalogArtwork).toHaveBeenCalledWith(
+      { libraryId: 'library', targetKind: 'scene', targetId: 'scene', role: 'cover' },
+      expect.anything()
+    );
+    await advance(5001);
+    expect(result.current).toBe('/authorized/art.jpg');
+    expect(getCatalogArtwork).toHaveBeenCalledTimes(2);
+  });
+  it('stops on failure without displaying a stale cover or retrying', async () => {
+    vi.useFakeTimers();
+    getCatalogArtwork
+      .mockResolvedValueOnce({ status: 'running', url: '/old' })
+      .mockRejectedValue(new Error('offline'));
+    const { result } = renderHook(
+      () => useCanonicalSceneArtwork({ ...scene, artworkState: 'running' }),
+      { wrapper }
+    );
+    await advance(5000);
+    expect(getCatalogArtwork).toHaveBeenCalledTimes(2);
+    expect(result.current).toBe('');
+  });
+  it('stops polling a stuck job and starts fresh for the next scene', async () => {
+    vi.useFakeTimers();
+    getCatalogArtwork.mockResolvedValue({ status: 'pending', url: '' });
+    const { rerender } = renderHook(
+      (id: string) => useCanonicalSceneArtwork({ ...scene, id, artworkState: 'running' }),
+      { wrapper, initialProps: 'first' }
+    );
+    await advance((CANONICAL_ARTWORK_MAX_POLLS + 2) * 1000);
+    expect(getCatalogArtwork).toHaveBeenCalledTimes(CANONICAL_ARTWORK_MAX_POLLS);
+    rerender('second');
+    await advance(1100);
+    expect(getCatalogArtwork).toHaveBeenCalledTimes(CANONICAL_ARTWORK_MAX_POLLS + 2);
   });
 });

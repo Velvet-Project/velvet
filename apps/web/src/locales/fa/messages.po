@@ -851,7 +851,7 @@ msgstr "{watchedPercent}٪ تماشاشده"
 msgid "{where} of {total}: {name}"
 msgstr "{where} از {total}: {name}"
 
-#: src/components/sfw/EmailReadingPane.tsx:127
+#: src/components/sfw/EmailReadingPane.tsx:114
 msgid "@mail.com>"
 msgstr "@mail.com>"
 
@@ -883,7 +883,7 @@ msgstr "1 مورد از قبل آماده است."
 msgid "1 already running."
 msgstr "1 مورد از قبل در حال اجراست."
 
-#: src/components/sfw/EmailReadingPane.tsx:161
+#: src/components/sfw/EmailReadingPane.tsx:148
 msgid "1 Attachment"
 msgstr "1 پیوست"
 
@@ -1823,12 +1823,12 @@ msgstr "فایل‌های SRT یا WebVTT با کدگذاری UTF-8 تا 2 مب�
 msgid "Attaching…"
 msgstr "در حال پیوست…"
 
-#: src/components/sfw/EmailReadingPane.tsx:174
+#: src/components/sfw/EmailReadingPane.tsx:161
 msgid "Attachment preview"
 msgstr "پیش نمایش پیوست"
 
-#: src/components/sfw/EmailReadingPane.tsx:190
-#: src/components/sfw/EmailReadingPane.tsx:214
+#: src/components/sfw/EmailReadingPane.tsx:177
+#: src/components/sfw/EmailReadingPane.tsx:201
 msgid "attachment_001.mp4"
 msgstr "attachment_001.mp4"
 
@@ -1939,7 +1939,7 @@ msgstr "در انتظار بررسی"
 msgid "Axis"
 msgstr "محور"
 
-#: src/components/sfw/EmailReadingPane.tsx:74
+#: src/components/sfw/EmailReadingPane.tsx:61
 #: src/modules/help/helpTour.ts:214
 #: src/platform/router/backOriginLabel.ts:45
 msgid "Back"
@@ -6479,7 +6479,7 @@ msgstr "در حال بارگیری مراحل راه اندازی پخش…"
 #: src/components/CanonicalPlaybackPlayer.tsx:399
 #: src/components/CanonicalPlaybackPlayer.tsx:404
 #: src/components/LazyConditionalVideoPlayer.tsx:12
-#: src/components/sfw/EmailReadingPane.tsx:200
+#: src/components/sfw/EmailReadingPane.tsx:187
 msgid "Loading player…"
 msgstr "در حال بارگیری پخش‌کننده…"
 
@@ -6583,7 +6583,7 @@ msgstr "در حال بارگیری دستگاه های شما..."
 msgid "Loading your lists..."
 msgstr "در حال بارگیری لیست های شما..."
 
-#: src/app/pages/sfw/SFWMailView.tsx:50
+#: src/app/pages/sfw/SFWMailView.tsx:23
 msgid "Loading..."
 msgstr "در حال بارگیری..."
 
@@ -7085,7 +7085,7 @@ msgstr "{mergedName} در این رکورد ادغام شد."
 msgid "Merging…"
 msgstr "ادغام…"
 
-#: src/app/pages/sfw/SFWMailView.tsx:59
+#: src/app/pages/sfw/SFWMailView.tsx:31
 msgid "Message not found"
 msgstr "پیام یافت نشد"
 
@@ -7244,7 +7244,7 @@ msgstr ""
 
 #: src/components/MobileTabBar.tsx:150
 #: src/components/PillNav.tsx:168
-#: src/components/sfw/EmailReadingPane.tsx:87
+#: src/components/sfw/EmailReadingPane.tsx:74
 msgid "More"
 msgstr "بیشتر"
 
@@ -7800,7 +7800,7 @@ msgstr "هنوز اندازه‌گیری نشده (CPU)"
 msgid "No media players are signed in."
 msgstr "هیچ پخش‌کنندهٔ رسانه‌ای وارد نشده است."
 
-#: src/components/sfw/EmailReadingPane.tsx:153
+#: src/components/sfw/EmailReadingPane.tsx:140
 msgid "No message body."
 msgstr "بدون متن پیام"
 
@@ -9992,7 +9992,7 @@ msgstr "بازگشایی"
 msgid "Replace every output, ready ones too?"
 msgstr "همهٔ خروجی‌ها، حتی آماده‌ها، جایگزین شوند؟"
 
-#: src/components/sfw/EmailReadingPane.tsx:81
+#: src/components/sfw/EmailReadingPane.tsx:68
 msgid "Reply"
 msgstr "پاسخ دهید"
 
@@ -13192,7 +13192,7 @@ msgstr "تنظیمات API در TMDB"
 msgid "TMDB's API settings (opens in a new tab)"
 msgstr "تنظیمات API در TMDB (در زبانهٔ جدید باز می‌شود)"
 
-#: src/components/sfw/EmailReadingPane.tsx:131
+#: src/components/sfw/EmailReadingPane.tsx:118
 msgid "to me"
 msgstr "به من"
 

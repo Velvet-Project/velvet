@@ -245,7 +245,6 @@ describe('persisted cache policy', () => {
     for (const key of [
       queryKeys.canonicalScene('scene-1'),
       queryKeys.canonicalSceneRelationships('scene-1', 'performer'),
-      queryKeys.canonicalSceneArtwork('scene-1'),
       queryKeys.sceneIdentity('stash-1'),
       queryKeys.homepagePerformers('created_at'),
       queryKeys.scene({ id: 'scene-1', view: 'xr' }),
