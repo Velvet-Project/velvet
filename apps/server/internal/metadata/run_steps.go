@@ -25,8 +25,9 @@ type supersededProviderIDs interface {
 
 // runTarget is the run's entity as the provider is asked about it.
 type runTarget struct {
-	entity    providerEntity
-	libraryID string
+	contentType string
+	entity      providerEntity
+	libraryID   string
 	// aliases are a catalog entity's aliases; a scene has none here.
 	aliases []storage.CatalogEntityAlias
 }
@@ -67,7 +68,7 @@ func (service *Service) resolveRunEntity(ctx context.Context, provider storage.M
 	if err != nil {
 		return runTarget{}, err
 	}
-	return runTarget{entity: sceneRunEntity(scene, provider.Key), libraryID: scene.Scene.LibraryID}, nil
+	return runTarget{entity: sceneRunEntity(scene, provider.Key), libraryID: scene.Scene.LibraryID, contentType: scene.Scene.ContentType}, nil
 }
 
 // endpointAliasID is the stash-box id a Stash import recorded for an entity

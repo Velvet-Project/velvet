@@ -104,9 +104,9 @@ func (database *Database) UpsertMetadataMatchCandidates(ctx context.Context, pro
 	}
 	defer func() { _ = tx.Rollback() }()
 	var libraryID string
-	var autoGalleryPull bool
-	if err := tx.QueryRowContext(ctx, database.bind(`SELECT library_id,auto_gallery_pull FROM metadata_providers WHERE id=?`),
-		providerID).Scan(&libraryID, &autoGalleryPull); err != nil {
+	var autoGalleryPull, filmOnly bool
+	if err := tx.QueryRowContext(ctx, database.bind(`SELECT library_id,auto_gallery_pull,`+filmProviderSQL("p")+` FROM metadata_providers p WHERE p.id=?`),
+		providerID).Scan(&libraryID, &autoGalleryPull, &filmOnly); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrMetadataProviderNotFound
 		}
@@ -114,6 +114,11 @@ func (database *Database) UpsertMetadataMatchCandidates(ctx context.Context, pro
 	}
 	if err := validateMetadataMatchTargetTx(ctx, tx, database, libraryID, entityID, entityKind); err != nil {
 		return nil, err
+	}
+	if filmOnly {
+		if err := database.requireFilmTx(ctx, tx, entityID); err != nil {
+			return nil, err
+		}
 	}
 	seen := map[string]struct{}{}
 	for _, value := range values {
@@ -200,8 +205,9 @@ func (database *Database) ListMetadataMatchCandidatesOfKind(ctx context.Context,
 	if providerID == "" || entityID == "" || limit < 1 || limit > 100 || (status != "" && !validMetadataMatchStatus(status)) {
 		return nil, ErrMetadataClaimInvalid
 	}
-	query := `SELECT ` + metadataMatchColumns + ` FROM metadata_provider_match_candidates
-		WHERE provider_id=? AND entity_id=?`
+	query := `SELECT ` + metadataMatchColumns + ` FROM metadata_provider_match_candidates candidate
+        WHERE provider_id=? AND entity_id=? AND EXISTS(SELECT 1 FROM metadata_providers p
+            WHERE p.id=candidate.provider_id AND ` + metadataEligibleSQL("p", "candidate.entity_id") + `)`
 	args := []any{providerID, entityID}
 	if status != "" {
 		query += ` AND review_status=?`
@@ -364,6 +370,17 @@ func (database *Database) DecideMetadataMatchCandidate(ctx context.Context,
 			return MetadataMatchCandidate{}, ErrMetadataClaimInvalid
 		}
 		return MetadataMatchCandidate{}, err
+	}
+	if decision == MetadataMatchMatched || decision == MetadataMatchReplace {
+		provider, err := database.metadataProviderTx(ctx, tx, providerID)
+		if err != nil {
+			return MetadataMatchCandidate{}, err
+		}
+		if provider.RequiresFilm() {
+			if err := database.requireFilmTx(ctx, tx, item.EntityID); err != nil {
+				return MetadataMatchCandidate{}, err
+			}
+		}
 	}
 	if params.Shown != nil && item.Kind != MetadataMatchKindPerformerIdentity {
 		return MetadataMatchCandidate{}, ErrMetadataClaimInvalid

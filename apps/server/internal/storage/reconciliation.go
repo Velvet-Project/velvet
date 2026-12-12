@@ -800,8 +800,9 @@ func (database *Database) enrollScannerSceneMetadataDiscoveryTx(ctx context.Cont
 		return capabilities.SceneDiscovery
 	})
 	arguments := append([]any{libraryID, true, true}, discoveryArguments...)
+	arguments = append(arguments, sceneID)
 	rows, err := tx.QueryContext(ctx, database.bind(`SELECT p.id FROM metadata_providers p
-		WHERE p.library_id=? AND p.enabled=? AND p.outbound_enabled=? AND `+discovers+`
+		WHERE p.library_id=? AND p.enabled=? AND p.outbound_enabled=? AND `+discovers+` AND `+metadataEligibleSQL("p", "?")+`
 		ORDER BY p.provider_key,p.id`), arguments...)
 	if err != nil {
 		return fmt.Errorf("list scanner metadata discovery providers: %w", err)

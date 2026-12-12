@@ -93,6 +93,7 @@ func TestRunSendsSceneMatchHintsOnlyForStashBoxScenes(t *testing.T) {
 
 func TestRunWithoutAPluginRuntimeFailsBeforeTMDBEligibility(t *testing.T) {
 	repository := pluginRepository()
+	repository.sceneContentType = "film"
 	repository.provider.Key, repository.provider.PluginID = "tmdb", storage.MetadataTMDBPluginID
 	repository.provider.ContentProfile = storage.MetadataContentProfileAdult
 	service := metadata.New(repository, metadata.Config{Secrets: secretResolverStub{value: "token"}})

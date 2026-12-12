@@ -84,3 +84,38 @@ func TestMetadataProviderRunRejectsConflictingOptions(t *testing.T) {
 		})
 	}
 }
+
+func TestTMDBManualRunsRequireFilm(t *testing.T) {
+	database, library, scene := createHTTPCatalogFixture(t)
+	ctx := context.Background()
+	accepted := time.Now().UTC()
+	provider, err := database.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
+		LibraryID: library.ID, Key: "plugin-tmdb", Name: "TMDB", Version: "1", Adapter: storage.MetadataProviderAdapterPlugin,
+		PluginID: storage.MetadataTMDBPluginID, ContentProfile: storage.MetadataContentProfileGeneral, TermsAcceptedAt: &accepted,
+		Endpoint: "https://api.themoviedb.org/3", AllowedFields: []string{"external_alias", "name"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	jobs, err := jobservice.New(database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = jobs.Close() })
+	routes := httpapi.NewTestHandler(t, httpapi.Dependencies{
+		Identity: identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser, Subject: "metadata-admin", Roles: []string{"admin"}}},
+		Audit:    database, Scenes: database, Metadata: database, Jobs: jobs, JobRecords: database, Entities: database,
+	}).Routes()
+	for _, kind := range []string{"scene", "film", "inherit"} {
+		_, err := database.UpdateScene(ctx, scene.ID, storage.UpdateSceneParams{Title: scene.Title, Actor: "operator", ContentTypeOverride: &kind})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := http.StatusBadRequest
+		if kind == "film" {
+			want = http.StatusAccepted
+		}
+		performJSONRequest(t, routes, http.MethodPost, "/api/v1/libraries/"+library.ID+"/metadata/providers/"+provider.ID+"/runs",
+			map[string]any{"entityId": scene.ID, "idempotencyKey": "tmdb-" + kind, "externalId": "123"}, want)
+	}
+}

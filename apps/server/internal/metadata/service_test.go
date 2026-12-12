@@ -40,6 +40,7 @@ type providerRepositoryStub struct {
 	fingerprints          []storage.MediaFingerprint
 	sceneStudios          []storage.CatalogEntity
 	sceneDurationMS       int64
+	sceneContentType      string
 	matchPaths            []string
 	portraitRequested     bool
 	galleryBlobID         string
@@ -96,7 +97,7 @@ func (repository *providerRepositoryStub) DecideMetadataMatchCandidate(context.C
 
 func (repository *providerRepositoryStub) GetCanonicalSceneGraph(context.Context, string) (storage.CanonicalSceneGraph, error) {
 	if repository.entity.Entity.Kind == "scene" {
-		graph := storage.CanonicalSceneGraph{Scene: storage.Scene{ID: repository.entity.Entity.ID,
+		graph := storage.CanonicalSceneGraph{Scene: storage.Scene{ID: repository.entity.Entity.ID, ContentType: repository.sceneContentType,
 			LibraryID: repository.entity.Entity.LibraryID, Title: repository.entity.Entity.Name},
 			Aliases: func() []storage.ExternalAlias {
 				aliases := make([]storage.ExternalAlias, 0, len(repository.entity.Aliases))

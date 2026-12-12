@@ -704,6 +704,11 @@ func (service *Service) run(ctx context.Context, providerID, entityID, actor str
 	if provider.LibraryID != target.libraryID || !provider.Enabled || !sceneOnlyAdmits(capabilities, entity) {
 		return RunResult{}, storage.ErrMetadataProviderInvalid
 	}
+	// Queued requests may predate a reclassification. Only the resolved
+	// type is authoritative, including for explicit searches and ID lookups.
+	if provider.RequiresFilm() && target.contentType != "film" {
+		return RunResult{}, service.failRun(ctx, provider, entityID, actor, "unsupported_definition", ErrContentIneligible)
+	}
 	// Build the request.
 	if options.PullGalleries {
 		if ctx, provider, err = service.galleryImportPull(ctx, provider, capabilities, target, &entity); err != nil {

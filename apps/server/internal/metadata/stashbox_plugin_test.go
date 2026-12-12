@@ -446,17 +446,17 @@ func TestTMDBPluginStoresGeneralMediaSceneIdentities(t *testing.T) {
 	repository := &providerRepositoryStub{provider: storage.MetadataProvider{ID: "provider-1", LibraryID: "library-1",
 		Key: "tmdb", Name: "TMDB", Version: "tmdb-v3-credits-v1", Adapter: storage.MetadataProviderAdapterPlugin,
 		PluginID: storage.MetadataTMDBPluginID, ContentProfile: storage.MetadataContentProfileGeneral,
-		TermsAcceptedAt: &accepted, Enabled: true, OutboundEnabled: true, Endpoint: "https://api.themoviedb.org/3",
+		TermsAcceptedAt: &accepted, Enabled: true, OutboundEnabled: true, Endpoint: "https://api.themoviedb.org",
 		SecretReference: "stored:provider-1", AllowedFields: []string{"external_alias", "name", "overview", "poster_path",
 			"release_date", "studio", "performers"}, Timeout: time.Second, MaxResultBytes: 4096, RequestBudget: 2},
-		entity: catalogEntity("entity-1", "scene", "Ordinary Film")}
+		sceneContentType: "film", entity: catalogEntity("entity-1", "scene", "Ordinary Film")}
 	service := metadata.New(repository, metadata.Config{Secrets: secretResolverStub{value: "tmdb-token"}, Plugins: plugins})
 	result, err := service.Run(context.Background(), "provider-1", "entity-1", "operator-1")
 	if err != nil || result.ClaimCount != 7 {
 		t.Fatalf("TMDB scene match was not stored: %#v, %#v, %v", result, repository.claims, err)
 	}
 	if request := plugins.calls[0]; request.Credential != "tmdb-token" || request.Request.Entity.Kind != "scene" ||
-		request.Request.Entity.Name != "Ordinary Film" || request.Request.Provider.Key != "tmdb" {
+		request.Request.Entity.Name != "Ordinary Film" || request.Request.Provider.Key != "tmdb" || request.Request.Provider.Endpoint != "https://api.themoviedb.org/3" {
 		t.Fatalf("TMDB plugin was not asked for the scene title with the row credential: %#v", request)
 	}
 	if !jsonEqual(t, repository.claims[5].ValueJSON, json.RawMessage(`{"id":"501","name":"North Pictures","namespace":"tmdb:company"}`)) ||

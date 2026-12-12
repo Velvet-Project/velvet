@@ -53,7 +53,7 @@ func newSceneClaimFixture(t *testing.T, database *storage.Database) sceneClaimFi
 		t.Fatal(err)
 	}
 	source, err := database.CreateLibrarySource(ctx, storage.CreateLibrarySourceParams{LibraryID: library.ID,
-		Name: "Scene claims source " + library.ID, Kind: storage.LibrarySourceKindFilesystem, Locator: t.TempDir(), Enabled: true})
+		ContentType: "film", Name: "Scene claims source " + library.ID, Kind: storage.LibrarySourceKindFilesystem, Locator: t.TempDir(), Enabled: true})
 	if err != nil {
 		t.Fatal(err)
 	}

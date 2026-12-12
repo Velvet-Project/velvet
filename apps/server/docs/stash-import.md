@@ -22,8 +22,9 @@ changes your Stash installation or moves, copies, or deletes your media files.
    preview first.
 
 The connection imports scenes, performers, studios, tags, groups and their media-file links.
-It keeps existing provider IDs. Velvet checks imported scenes missing a ThePornDB or TMDB ID
-when that provider is configured. Keep Stash available until you have checked the result in
+It keeps existing provider IDs. Velvet can check imported titles for missing ThePornDB IDs
+and imported films for missing TMDB IDs when those providers are enabled. Classify movie
+locations as **Films** before import to include those titles in TMDB discovery. Keep Stash available until you have checked the result in
 Velvet, including opening and playing a few imported scenes.
 
 After import, [create a Velvet backup](../../../docs/install.md#backups-and-restore) to protect

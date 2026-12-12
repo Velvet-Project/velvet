@@ -529,7 +529,7 @@ func (database *Database) hydrateSceneMetadata(ctx context.Context, scenes []Sce
 func (database *Database) resolveSceneProviderClaims(ctx context.Context, sceneIDs []any, byID map[string]*Scene) error {
 	unexpired, expiryArguments := unexpiredClaimSQL(sceneProviderClaimExpiry, "p", "c", database.claimResolutionNow())
 	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(sceneIDs)), ",")
-	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT c.scene_id,c.field_name,c.value_json
+	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT c.scene_id,c.field_name,c.value_json,`+filmProviderSQL("p")+`
 		FROM scene_provider_metadata_claims c JOIN metadata_providers p ON p.id=c.provider_id
 		WHERE c.scene_id IN (`+placeholders+`) AND c.field_name IN ('details','description','release_date','code','director','urls')
 		AND `+sceneProviderObservationSQL()+` AND `+unexpired+`
@@ -541,10 +541,16 @@ func (database *Database) resolveSceneProviderClaims(ctx context.Context, sceneI
 	seenURLs := map[string]map[string]struct{}{}
 	for rows.Next() {
 		var sceneID, field, encoded string
-		if err := rows.Scan(&sceneID, &field, &encoded); err != nil {
+		var filmOnly bool
+		if err := rows.Scan(&sceneID, &field, &encoded, &filmOnly); err != nil {
 			return fmt.Errorf("scan scene metadata claim: %w", err)
 		}
 		scene := byID[sceneID]
+		// Keep stored provenance across reclassification, but never display
+		// TMDB fields on a non-film. All readers resolve the type first.
+		if filmOnly && scene.ContentType != "film" {
+			continue
+		}
 		if field == "urls" {
 			seen := seenURLs[sceneID]
 			if seen == nil {
@@ -726,7 +732,7 @@ func (database *Database) publishSceneProviderTitleTx(ctx context.Context, tx *s
 	err := database.eachRowTx(ctx, tx, `SELECT value_json,authority,confidence,observed_at,
 		(SELECT provider_key FROM metadata_providers WHERE metadata_providers.id=c.provider_id),id
 		FROM scene_provider_metadata_claims c WHERE scene_id=? AND field_name='title'
-		AND EXISTS (SELECT 1 FROM metadata_providers p WHERE p.id=c.provider_id AND `+unexpired+`)
+		AND EXISTS (SELECT 1 FROM metadata_providers p WHERE p.id=c.provider_id AND `+unexpired+` AND `+metadataEligibleSQL("p", "c.scene_id")+`)
 		ORDER BY `+sceneTitleClaimRankOrder, append([]any{sceneID}, expiryArguments...), func(rows *sql.Rows) (bool, error) {
 		var encoded, observed string
 		var claim sceneTitleClaim

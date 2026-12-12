@@ -430,7 +430,7 @@ func (database *Database) enrollFingerprintMetadataRefreshTargetsTx(ctx context.
 		JOIN renditions ON renditions.presentation_id=presentations.id
 		JOIN metadata_providers providers ON providers.library_id=scenes.library_id
 		WHERE renditions.blob_id=? AND providers.enabled=? AND providers.outbound_enabled=?
-		AND providers.include_fingerprints=? AND `+discovers+` ORDER BY providers.id,scenes.id`),
+		AND providers.include_fingerprints=? AND `+discovers+` AND `+metadataEligibleSQL("providers", "scenes.id")+` ORDER BY providers.id,scenes.id`),
 		append([]any{blobID, true, true, true}, discoveryArguments...)...)
 	if err != nil {
 		return fmt.Errorf("list fingerprint metadata refresh targets: %w", err)
