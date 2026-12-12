@@ -276,6 +276,7 @@ function VirtualSceneGrid<TItem extends { id: string }>({
         key={row}
         ref={row === measuredRow ? measureRow : undefined}
         data-index={row}
+        data-film-grid={posters || undefined}
         className={`absolute inset-x-0 top-0 hover:z-10 focus-within:z-10 ${posters ? filmGridClassName : sceneGridClassName}`}
         style={{ transform: `translateY(${row * stride}px)` }}
       >

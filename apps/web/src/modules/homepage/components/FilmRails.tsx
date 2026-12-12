@@ -66,7 +66,7 @@ export function filmRail(
       >{t`View all films`}</Link>
     ),
     children: (
-      <ul className={`grid gap-x-3 gap-y-5 sm:gap-x-4 ${columns}`}>
+      <ul data-film-grid className={`grid gap-x-3 gap-y-5 sm:gap-x-4 ${columns}`}>
         {films.map((scene) => (
           <li key={scene.id} className="min-w-0">
             <SceneCard

@@ -353,11 +353,13 @@ it('keeps Home posters to a title and release year', () => {
   expect(view.container.querySelector('article')?.textContent).toBe(scene.title + '2015');
 });
 
-it('expands the same film card inside the viewport and keeps the scrubber until pointer exit', () => {
+it('widens a film in its row and restores adjacent posters without replacing the scrubber', () => {
   const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
-  const box = vi
-    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-    .mockReturnValue(new DOMRect(840, 120, 140, 210));
+  const box = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement
+  ) {
+    return new DOMRect(0, 0, this.hasAttribute('data-film-grid') ? 600 : 140, 285);
+  });
   try {
     vi.mocked(useSceneCardPreview).mockReturnValueOnce({
       interactions: {},
@@ -366,7 +368,31 @@ it('expands the same film card inside the viewport and keeps the scrubber until 
     } as ReturnType<typeof useSceneCardPreview>);
     const view = render(
       wrap(
-        <CanonicalSceneCard scene={{ ...scene, contentType: 'film' }} imagesAllowed compactPoster />
+        <ul
+          data-film-grid
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '140px 140px 140px 140px',
+            columnGap: '12px',
+          }}
+        >
+          <li />
+          <li />
+          <li />
+          <li>
+            <CanonicalSceneCard
+              scene={{
+                ...scene,
+                contentType: 'film',
+                studios: [{ id: 'studio', name: 'Example studio' }],
+                performers: [{ id: 'actor', name: 'Sample actor' }],
+              }}
+              imagesAllowed
+              compactPoster
+            />
+          </li>
+          <li />
+        </ul>
       )
     );
     const video = view.container.querySelector('video')!;
@@ -374,15 +400,24 @@ it('expands the same film card inside the viewport and keeps the scrubber until 
     expect(screen.queryByTestId('film-quick-preview')).toBeNull();
     fireEvent.playing(video);
     const overlay = screen.getByTestId('film-quick-preview');
-    expect(overlay).toHaveClass('absolute');
-    expect(overlay.style.width).toBe('329px');
-    expect(overlay.style.left).toBe('-181px');
-    expect(overlay.parentElement?.style.height).toBe('210px');
+    const cells = screen.getAllByRole('listitem');
+    expect(overlay).not.toHaveClass('absolute');
+    expect(parseFloat(cells[3].style.flexBasis)).toBeGreaterThan(140);
+    expect(parseFloat(cells[0].style.flexBasis)).toBeLessThan(140);
+    expect(cells[4].style.flexBasis).toBe('141px');
+    expect(cells[3].style.height).toBe('285px');
+    expect(overlay).toHaveTextContent('Example studio');
+    expect(overlay).toHaveTextContent('Sample actor');
+    expect(overlay).toHaveTextContent('1080p');
+    expect(overlay).toHaveTextContent('1:00');
     expect(overlay).toContainElement(slider);
     expect(overlay).toContainElement(video);
     fireEvent.pointerMove(slider, { pointerType: 'mouse', clientX: 900, clientY: 300 });
     expect(screen.getByTestId('film-quick-preview')).toContainElement(slider);
     fireEvent.pointerLeave(overlay, { pointerType: 'mouse' });
+    expect(cells[3].style.flexBasis).toBe('');
+    expect(cells[0].style.height).toBe('');
+    expect(screen.queryByText('Sample actor')).toBeNull();
     expect(screen.queryByTestId('film-quick-preview')).toBeNull();
     expect(screen.getByRole('slider')).toBe(slider);
   } finally {

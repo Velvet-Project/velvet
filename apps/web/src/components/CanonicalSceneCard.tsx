@@ -267,7 +267,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       ? formatRemainingTime(remainingSeconds)
       : formatDuration(scene.durationMs);
 
-  const card = (
+  const card = (expanded: boolean) => (
     <article
       ref={scrubberPriorityRef}
       data-recommendation-card={feedReason ? 'true' : undefined}
@@ -290,6 +290,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
+      style={expanded ? { height: '100%' } : undefined}
       className="group min-w-0 overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850 transition-colors hover:border-noir-600"
     >
       <div className="relative">
@@ -464,18 +465,30 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             <h3
               dir="auto"
               title={scene.title}
-              className={`line-clamp-2 min-h-10 break-words text-sm font-medium leading-5 text-pearl-100 group-hover:text-crimson-300 ${reason ? 'pe-7' : ''}`}
+              className={`${expanded ? 'truncate' : 'line-clamp-2 min-h-10 break-words'} text-sm font-medium leading-5 text-pearl-100 group-hover:text-crimson-300 ${reason ? 'pe-7' : ''}`}
             >
               {scene.title}
             </h3>
           </Link>
-          <div className="h-5">
+          <div className="h-5 truncate text-xs leading-5 text-pearl-400">
             {releaseDate && releaseMonth && (
-              <time dateTime={releaseDate} className="block text-xs leading-5 text-pearl-400">
-                {releaseDate.slice(0, 4)}
-              </time>
+              <time dateTime={releaseDate}>{releaseDate.slice(0, 4)}</time>
             )}
+            {expanded &&
+              [quality, scene.durationMs > 0 && durationLabel, studio?.name]
+                .filter(Boolean)
+                .map((value, i) => (
+                  <React.Fragment key={i}>
+                    {i || releaseMonth ? ' · ' : ''}
+                    {value}
+                  </React.Fragment>
+                ))}
           </div>
+          {expanded && (
+            <p dir="auto" className="truncate text-xs leading-5 text-pearl-300">
+              {scene.performers.map((p) => p.name).join(', ')}
+            </p>
+          )}
         </div>
       ) : (
         <div className="relative p-3">
@@ -546,7 +559,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       {card}
     </FilmQuickPreview>
   ) : (
-    card
+    card(false)
   );
 };
 

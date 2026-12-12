@@ -37,7 +37,6 @@ import { listCatalogGalleries } from '../../platform/velvet/imageGallerySdk';
 import CanonicalSceneCard from '../../components/CanonicalSceneCard';
 import VirtualSceneGrid from '../../components/VirtualSceneGrid';
 import PerformerRecommendations from '../../components/PerformerRecommendations';
-import PerformerGalleryCards from '../../components/PerformerGalleryCards';
 import PolicyImage from '../../components/PolicyImage';
 import StudioLogo from '../../components/StudioLogo';
 import StudioArtwork from '../../components/StudioArtwork';
@@ -58,6 +57,8 @@ import { useFavorites } from '../../hooks/useFavorites';
 import { useSettings } from '../context/SettingsProvider';
 import { canonicalVideoFilter } from '../../utils/canonicalVideoFilter';
 import { librariesQueryOptions, resolveLibraryId } from '../../platform/velvet/librarySelection';
+
+const PerformerGalleryCards = React.lazy(() => import('../../components/PerformerGalleryCards'));
 
 interface CanonicalEntityDetailProps {
   kind: Extract<CatalogEntityKind, 'performer' | 'studio'>;
@@ -1125,15 +1126,19 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
             ) : (
               <p className="mt-5 text-sm text-pearl-500">{t`No galleries yet`}</p>
             ))}
-          <PerformerGalleryCards
-            canEdit={isAdmin}
-            key={graph.entity.id}
-            galleries={galleries}
-            libraryId={libraryId}
-            imagesAllowed={clientPolicy.imagesAllowed}
-            performerId={performerProfile ? graph.entity.id : undefined}
-            initialSource={typeof search.source === 'string' ? search.source : undefined}
-          />
+          {galleries.length > 0 && (
+            <React.Suspense fallback={<p role="status">{t`Loading galleries…`}</p>}>
+              <PerformerGalleryCards
+                canEdit={isAdmin}
+                key={graph.entity.id}
+                galleries={galleries}
+                libraryId={libraryId}
+                imagesAllowed={clientPolicy.imagesAllowed}
+                performerId={performerProfile ? graph.entity.id : undefined}
+                initialSource={typeof search.source === 'string' ? search.source : undefined}
+              />
+            </React.Suspense>
+          )}
           {galleriesQuery.hasNextPage && (
             <button
               type="button"
@@ -1218,12 +1223,14 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
                     video,
                     section,
                   ])}
+                  posters={filmSelected}
                   items={scenes}
                   offset={sceneWindowOffset(scenesQuery.data?.pages ?? [])}
                   total={filmSelected ? filmTotal : sceneTotal}
                   className="mt-5"
                   renderItem={(scene) => (
                     <CanonicalSceneCard
+                      compactPoster={filmSelected}
                       scene={scene}
                       imagesAllowed={clientPolicy.imagesAllowed}
                       showUnorganizedStatus={isAdmin && scene.organized === false}

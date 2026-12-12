@@ -162,7 +162,7 @@ function ReadySceneCardScrubber({
         </div>
       )}
       <div
-        className="absolute inset-x-0 bottom-0 z-40 h-11 focus-within:ring-2 focus-within:ring-inset focus-within:ring-crimson-500"
+        className="absolute start-0 end-12 bottom-0 z-40 h-11 focus-within:ring-2 focus-within:ring-inset focus-within:ring-crimson-500"
         onPointerLeave={(event) => {
           if (event.pointerType === 'mouse') finish();
         }}
