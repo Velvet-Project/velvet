@@ -210,4 +210,19 @@ func TestContentTypeBrowseMatchesSummaries(t *testing.T) {
 			t.Fatalf("wrong %s reverse page", sort)
 		}
 	}
+
+	// Even with no film source left, a manual override remains visible.
+	exec(`UPDATE file_locations SET available=false WHERE source_id=?`, films)
+	if page := list(ListScenesPageParams{ContentType: "film", Limit: 20}); page.Total != 1 || page.Items[0].ID != "s0000002" {
+		t.Fatal("lost manual film override")
+	}
+	exec(`UPDATE file_locations SET available=true WHERE source_id=?`, films)
+	// A single source beyond the probe budget must fall back to the full
+	// reduction. Repeated locations must not inflate the total.
+	exec(`INSERT INTO file_locations(id,library_id,source_id,blob_id,relative_path,path_hash,size_bytes,modified_at,observed_at,created_at,updated_at)
+SELECT 'extra-'||i,library_id,source_id,blob_id,'features/'||i||'-copy.mp4',md5(i::text),size_bytes,modified_at,observed_at,created_at,updated_at
+FROM file_locations CROSS JOIN generate_series(1,4100) i WHERE id='0features'`)
+	if page := list(ListScenesPageParams{ContentType: "film", Limit: 20}); page.Total != 7 || len(page.Items) != 7 {
+		t.Fatal("truncated film candidates")
+	}
 }

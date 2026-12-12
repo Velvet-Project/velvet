@@ -1210,13 +1210,19 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		// Read the ordered IDs with their database sort keys first. Release dates
 		// resolve from claims, and a type filter computes the total in this read.
 		var keyQuery string
+		var sparse *filmPagePlan
 		if params.ContentType != "" {
 			keyQuery = classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction, yearCondition)
+			if params.ContentType == "film" {
+				sparse = &filmPagePlan{libraryID: params.LibraryID, argument: len(keyArguments) + len(countArguments), query: sceneMatchPageSQL(
+					`SELECT scene.id,scene.sort_value FROM (SELECT scene.id,scene.library_id,scene.content_type_override,`+sortExpression+` AS sort_value FROM `+filtered+`
+ AND (scene.content_type_override='film' OR scene.id=ANY(?::varchar[])) OFFSET 0) scene WHERE `+sceneContentTypeSQL+`=?`, sortExpression, cursorCondition, direction, yearCondition)}
+			}
 		} else {
 			keyQuery = `SELECT scene.id,scene.release_date FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
 		}
 		var keyErr error
-		pageOrder, pageSortKeys, keyErr = database.readScenePageKeys(ctx, keyQuery, arguments, params.ContentType != "", &total)
+		pageOrder, pageSortKeys, keyErr = database.readScenePageKeys(ctx, keyQuery, arguments, params.ContentType != "", &total, sparse)
 		if keyErr != nil {
 			return ScenePage{}, keyErr
 		}
@@ -1332,19 +1338,29 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 
 // readScenePageKeys returns database-folded keys in page order before the
 // bounded summary read. Only classified pages carry their own total.
-func (database *Database) readScenePageKeys(ctx context.Context, query string, args []any, classified bool, total *int64) ([]string, map[string]string, error) {
+func (database *Database) readScenePageKeys(ctx context.Context, query string, args []any, classified bool, total *int64, sparse *filmPagePlan) ([]string, map[string]string, error) {
 	var reader queryer = database.sql
 	if classified {
 		// A parallel hash of all renditions can exhaust the 64 MiB shared
 		// memory available in a default container. Keep this one reduction
 		// local to a single backend, never changing the pooled connection.
-		tx, err := database.sql.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+		tx, err := database.sql.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
 		if err != nil {
 			return nil, nil, fmt.Errorf("begin classified page keys: %w", err)
 		}
 		defer tx.Rollback()
 		if _, err := tx.ExecContext(ctx, serialClassificationSQL); err != nil {
 			return nil, nil, fmt.Errorf("configure classified page keys: %w", err)
+		}
+		if sparse != nil {
+			ids, err := database.filmCandidates(ctx, tx, sparse.libraryID)
+			if err != nil {
+				return nil, nil, err
+			}
+			if ids != nil {
+				query = sparse.query
+				args[sparse.argument] = ids
+			}
 		}
 		reader = tx
 	}
@@ -1376,6 +1392,44 @@ func (database *Database) readScenePageKeys(ctx context.Context, query string, a
 	return order, keys, nil
 }
 
+type filmPagePlan struct {
+	libraryID, query string
+	argument         int
+}
+
+// Read the seed and final classification under one snapshot. Include every
+// source with folder rules and resolve all copies of each candidate later.
+// Path hash ordering bounds the source index walk. Keep unlinked files in
+// the limit so a large unscanned source cannot silently truncate the result.
+// nil selects the grouped plan. An empty slice still allows manual overrides.
+func (database *Database) filmCandidates(ctx context.Context, tx *sql.Tx, libraryID string) ([]string, error) {
+	const limit = 4096
+	rows, err := tx.QueryContext(ctx, database.bind(`SELECT e.scene_id FROM library_sources fs
+ CROSS JOIN LATERAL (SELECT blob_id FROM file_locations WHERE source_id=fs.id AND library_id=? AND available ORDER BY path_hash LIMIT ?) fl
+ LEFT JOIN LATERAL (SELECT presentation_id FROM renditions WHERE blob_id=fl.blob_id OFFSET 0) r ON TRUE
+ LEFT JOIN LATERAL (SELECT edition_id FROM presentations WHERE id=r.presentation_id OFFSET 0) p ON TRUE
+ LEFT JOIN LATERAL (SELECT scene_id FROM editions WHERE id=p.edition_id OFFSET 0) e ON TRUE
+ WHERE fs.enabled AND NOT fs.system_managed AND (fs.content_type='film' OR fs.organization_json<>'{}') LIMIT ?`), libraryID, limit+1, limit+1)
+	if err != nil {
+		return nil, fmt.Errorf("find film candidates: %w", err)
+	}
+	defer rows.Close()
+	ids := make([]string, 0)
+	for n := 0; rows.Next(); n++ {
+		if n == limit {
+			return nil, nil
+		}
+		var id sql.NullString
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		if id.Valid {
+			ids = append(ids, id.String)
+		}
+	}
+	return ids, rows.Err()
+}
+
 const serialClassificationSQL = "SET LOCAL max_parallel_workers_per_gather = 0"
 
 // classifiedScenePageSQL reduces the available copies once per library, rather
@@ -1384,6 +1438,13 @@ const serialClassificationSQL = "SET LOCAL max_parallel_workers_per_gather = 0"
 // and the longest matching folder rule is resolved once per copy. Location
 // filters restrict eligible titles, never the copies used to classify them.
 func classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction, yearCondition string) string {
+	return sceneMatchPageSQL(`
+		SELECT candidate.id, candidate.sort_value
+		FROM (SELECT scene.id,scene.content_type_override,`+sortExpression+` AS sort_value FROM `+filtered+`) candidate
+		`+sceneCopyTypesJoin+`WHERE COALESCE(candidate.content_type_override,copies.kind,'unclassified')=?`, sortExpression, cursorCondition, direction, yearCondition)
+}
+
+func sceneMatchPageSQL(matches, sortExpression, cursorCondition, direction, yearCondition string) string {
 	cursor := strings.ReplaceAll(cursorCondition, sortExpression, "scene.sort_value")
 	// Materialize the requested content type before resolving release dates. A
 	// film year should only inspect film claims, even in a large mixed library.
@@ -1393,11 +1454,7 @@ func classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction
 		prefix = "WITH typed AS MATERIALIZED ("
 		extra = ", matches AS MATERIALIZED (SELECT scene.id,scene.sort_value FROM typed scene WHERE " + yearCondition + ")"
 	}
-	return prefix + `
-		SELECT candidate.id, candidate.sort_value
-		FROM (SELECT scene.id,scene.content_type_override,` + sortExpression + ` AS sort_value FROM ` + filtered + `) candidate
-		` + sceneCopyTypesJoin + `WHERE COALESCE(candidate.content_type_override,copies.kind,'unclassified')=?
-	)` + extra + `
+	return prefix + matches + `)` + extra + `
 	SELECT COALESCE(page.id,''), COALESCE(page.sort_value::text,''), tally.total
 	FROM (SELECT COUNT(*) AS total FROM matches) tally
 	LEFT JOIN (SELECT id,sort_value FROM matches scene WHERE TRUE ` + cursor + `
