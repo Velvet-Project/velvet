@@ -114,6 +114,7 @@ function WatchAgainRail({
 }
 
 const HomepageContinueWatchingSection: React.FC<{
+  children?: React.ReactNode;
   recommendationMode: string;
   sessionMode: string;
   continueWatchingScenes: readonly SceneWithPlaybackProgress[];
@@ -131,6 +132,7 @@ const HomepageContinueWatchingSection: React.FC<{
   userDataUnavailable?: boolean;
   isAdmin?: boolean;
 }> = ({
+  children,
   recommendationMode,
   sessionMode,
   continueWatchingScenes,
@@ -168,7 +170,7 @@ const HomepageContinueWatchingSection: React.FC<{
         !entry.unavailable && !continuing.has(entry.id) && hasFinished(entry, historyStoredOnCore)
     );
   }, [eligible, personalHistory, continuing, historyStoredOnCore]);
-  if (!eligible) return null;
+  if (!eligible) return children ?? null;
 
   const remove = ({ libraryId, _playbackProgress }: SceneWithPlaybackProgress) =>
     continueHide && libraryId && !removal.pending
@@ -219,6 +221,7 @@ const HomepageContinueWatchingSection: React.FC<{
         true,
         remove
       )}
+      {children}
       {watchAgainScenes.length > 0 && (
         <WatchAgainRail
           history={watchAgainScenes}

@@ -27,6 +27,7 @@ const translateFeaturedPerformerHeading = (heading: string): string => {
 };
 
 const HomepageRecommendationRail: React.FC<{
+  children?: React.ReactNode;
   libraryId?: string;
   recommendationMode: string;
   performerList: any[];
@@ -35,6 +36,7 @@ const HomepageRecommendationRail: React.FC<{
   performerRailScenes: any[];
   thumbnailSize: string;
 }> = ({
+  children,
   libraryId,
   recommendationMode,
   performerList,
@@ -112,6 +114,7 @@ const HomepageRecommendationRail: React.FC<{
           ),
         })}
 
+      {children}
       {featuredPerformer &&
         performerRailScenes.length > 0 &&
         homeSection({

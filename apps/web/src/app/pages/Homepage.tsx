@@ -15,11 +15,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSessionHistory } from '../../hooks/useSessionHistory';
 import { useSettings } from '../context/SettingsProvider';
 import { useFavorites } from '../../hooks/useFavorites';
-import {
-  distributeFilmPicks,
-  filmRail,
-  selectFilmRails,
-} from '../../modules/homepage/components/FilmRails';
+import { titleRail, selectTitleRails } from '../../modules/homepage/components/FilmRails';
 import HomepageFeed from '../../modules/homepage/components/HomepageFeed';
 import HomepageContinueWatchingSkeleton from '../../modules/homepage/components/HomepageContinueWatchingSkeleton';
 import { SESSION_MODES } from '../../modules/user-data/sessionMode';
@@ -51,7 +47,6 @@ const HomepageContinueWatchingSection = React.lazy(
 
 const Homepage: React.FC = () => {
   const mobileFilms = useSharedMediaQuery('(max-width: 1023px)');
-  const phone = useSharedMediaQuery('(max-width: 767px)');
   const { history, historyStoredOnCore } = useSessionHistory();
   const feedback = useRecommendationFeedback();
   const { wide } = useFilmLayout();
@@ -63,15 +58,6 @@ const Homepage: React.FC = () => {
     thumbnailSize,
     excludedEntities,
   } = useSettings();
-  const density = phone ? 0 : mobileFilms ? 1 : 2;
-  const columns = !wide
-    ? [3, 3, 4]
-    : thumbnailSize === 'large'
-      ? [1, 2, 3]
-      : thumbnailSize === 'small'
-        ? [2, 4, 6]
-        : [2, 3, 4];
-  const columnCount = columns[density];
   const { favoritePerformers } = useFavorites();
 
   const feedState = useHomepageFeed({
@@ -87,13 +73,19 @@ const Homepage: React.FC = () => {
     feedback.enabled,
     `${feedState.candidateSeed}:${feedState.libraryId}`
   );
+  const candidates = useMemo(() => {
+    const resuming = new Set(feedState.continueWatchingScenes.map(({ id }) => id));
+    return applyRecommendationFeedback(feedState.newContentPool, feedback.items).filter(
+      ({ id }) => !resuming.has(id)
+    );
+  }, [feedState.newContentPool, feedState.continueWatchingScenes, feedback.items]);
   const recommendationState = useHomepageRecommendations({
     history,
     contentCategory,
     vrFilter,
     recommendationMode,
     performersData: feedState.performersData,
-    newContentPool: applyRecommendationFeedback(feedState.newContentPool, feedback.items),
+    newContentPool: candidates,
   });
 
   const featuredPerformerState = useHomepageFeaturedPerformer({
@@ -101,7 +93,7 @@ const Homepage: React.FC = () => {
     performerList: recommendationState.performerList,
     strongestPerformer: recommendationState.strongestPerformer,
     recommendationMode,
-    newContentPool: applyRecommendationFeedback(feedState.newContentPool, feedback.items),
+    newContentPool: candidates,
     thumbnailSize,
   });
 
@@ -174,9 +166,9 @@ const Homepage: React.FC = () => {
     saveHomepageFeedPage(homepageViewStateKey, feedPage);
   }, [feedPage, homepageViewStateKey]);
 
-  const filmRows = useMemo(
+  const titleRows = useMemo(
     () =>
-      selectFilmRails({
+      selectTitleRails({
         mobile: mobileFilms,
         recent: feedState.recentFilms ?? [],
         recommendations:
@@ -203,30 +195,31 @@ const Homepage: React.FC = () => {
   );
 
   // Section headings are assigned on this final order (after the rail's scenes leave the feed).
-  const { feed: filteredFeed, picks } = useMemo(() => {
-    const feed = homepageVisibleFeed(fullFeed, filmRows.railIds, thumbnailSize);
+  const filteredFeed = useMemo(
+    () => homepageVisibleFeed(fullFeed, titleRows.railIds, thumbnailSize),
+    [fullFeed, titleRows.railIds, thumbnailSize]
+  );
+  const { films, scenes } = useMemo(() => {
     const history = recommendationState.filteredHistory;
-    if (!filmRows.recommended.length) return { feed, picks: [] };
+    if (!titleRows.recommended.length && !titleRows.scenes.length) return { films: [], scenes: [] };
     const affinity = calculateUserAffinityScores(history, Date.now());
     const signals = readRecommendationSignals();
-    const picks = filmRows.recommended.map((scene) => {
+    const explain = (scene: (typeof titleRows.recommended)[number]) => {
       const reason = assignFeedReason(scene, history, affinity, signals);
       const feedReason: FeedReason =
         reason.type === 'new_release' ? { type: 'recommendation', because: '' } : reason;
       return { ...scene, feedReason };
-    });
-    return distributeFilmPicks(feed, picks, columnCount);
-  }, [fullFeed, filmRows, thumbnailSize, recommendationState.filteredHistory, columnCount]);
-
+    };
+    return { films: titleRows.recommended.map(explain), scenes: titleRows.scenes.map(explain) };
+  }, [titleRows, recommendationState.filteredHistory]);
+  const hasTitleRails = titleRows.recent.length + films.length + scenes.length > 0;
   const visibleFeed = useMemo(
     () => filteredFeed.slice(0, feedPage * FEED_PAGE_SIZE),
     [filteredFeed, feedPage]
   );
 
   // Home rails with content are the first meaningful paint for the default route.
-  useAppReadyWhen(
-    visibleFeed.length > 0 || filmRows.recent.length > 0 || filmRows.recommended.length > 0
-  );
+  useAppReadyWhen(visibleFeed.length > 0 || hasTitleRails);
 
   const hasMoreFeed = visibleFeed.length < filteredFeed.length || !feedState.serverExhausted;
   const hasMoreClientFeed = visibleFeed.length < filteredFeed.length;
@@ -256,15 +249,60 @@ const Homepage: React.FC = () => {
     continueWatchingEligible &&
     (feedState.continueWatchingPending || feedState.continueWatchingScenes.length > 0);
 
+  const vote = feedback.canChoose ? feedback.update : undefined;
+  const discovery = (
+    <React.Suspense fallback={null}>
+      <HomepageRecommendationRail
+        libraryId={feedState.libraryId}
+        recommendationMode={recommendationMode}
+        performerList={recommendationState.performerList}
+        featuredPerformer={featuredPerformerState.featuredPerformer}
+        featuredPerformerHeading={featuredPerformerState.featuredPerformerHeading}
+        performerRailScenes={featuredPerformerState.performerRailScenes}
+        thumbnailSize={thumbnailSize}
+      >
+        {titleRail(
+          t`Recommended Films`,
+          films,
+          feedState.libraryId,
+          thumbnailSize,
+          vote,
+          wide,
+          feedback.items
+        )}
+        {titleRail(
+          t`Recommended Scenes`,
+          scenes,
+          feedState.libraryId,
+          thumbnailSize,
+          vote,
+          true,
+          feedback.items
+        )}
+        {titleRail(
+          t`Recently added films`,
+          titleRows.recent,
+          feedState.libraryId,
+          thumbnailSize,
+          undefined,
+          wide
+        )}
+      </HomepageRecommendationRail>
+    </React.Suspense>
+  );
+  const waiting = (
+    <>
+      <HomepageContinueWatchingSkeleton />
+      {discovery}
+    </>
+  );
   return (
     <div className="min-h-screen bg-noir-950">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {continueWatchingEligible && feedState.continueWatchingPending ? (
-          <HomepageContinueWatchingSkeleton />
+          waiting
         ) : (
-          <React.Suspense
-            fallback={continueWatchingExpected ? <HomepageContinueWatchingSkeleton /> : null}
-          >
+          <React.Suspense fallback={continueWatchingExpected ? waiting : discovery}>
             <HomepageContinueWatchingSection
               recommendationMode={recommendationMode}
               sessionMode={feedState.sessionMode}
@@ -279,38 +317,11 @@ const Homepage: React.FC = () => {
               thumbnailSize={thumbnailSize}
               userDataUnavailable={feedState.userDataUnavailable}
               isAdmin={feedState.isAdmin}
-            />
+            >
+              {discovery}
+            </HomepageContinueWatchingSection>
           </React.Suspense>
         )}
-
-        {filmRail(
-          t`Recently added films`,
-          filmRows.recent,
-          feedState.libraryId,
-          thumbnailSize,
-          undefined,
-          wide
-        )}
-        {filmRail(
-          t`Films for you`,
-          picks,
-          feedState.libraryId,
-          thumbnailSize,
-          feedback.canChoose ? (command) => feedback.update(command) : undefined,
-          wide,
-          feedback.items
-        )}
-        <React.Suspense fallback={null}>
-          <HomepageRecommendationRail
-            libraryId={feedState.libraryId}
-            recommendationMode={recommendationMode}
-            performerList={recommendationState.performerList}
-            featuredPerformer={featuredPerformerState.featuredPerformer}
-            featuredPerformerHeading={featuredPerformerState.featuredPerformerHeading}
-            performerRailScenes={featuredPerformerState.performerRailScenes}
-            thumbnailSize={thumbnailSize}
-          />
-        </React.Suspense>
 
         {feedState.contentCategoriesPending && (
           <div role="status" className="mb-4 text-sm text-pearl-400">
@@ -335,7 +346,7 @@ const Homepage: React.FC = () => {
             onRecommendationFeedback={
               feedback.canChoose ? (command) => void feedback.update(command) : undefined
             }
-            hasFilmRails={filmRows.recent.length > 0 || filmRows.recommended.length > 0}
+            hasFilmRails={hasTitleRails}
             visibleFeed={visibleFeed}
             hasMoreFeed={hasMoreFeed}
             sentinelRef={sentinelRef}

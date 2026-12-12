@@ -230,7 +230,9 @@ it.each([
     expect(thumb.getByText(quality).parentElement).toHaveClass('start-2');
     if (angle) {
       expect(thumb.getByRole('img', { name: `VR ${angle}` })).toHaveTextContent(angle);
-      expect(thumb.getByRole('img', { name: `VR ${angle}` })).toHaveClass('end-2');
+      expect(thumb.getByRole('img', { name: `VR ${angle}` }).closest('.absolute')).toHaveClass(
+        'end-2'
+      );
     } else {
       expect(thumb.queryByRole('img', { name: /^VR/ })).toBeNull();
     }

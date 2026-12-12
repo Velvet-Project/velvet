@@ -9,7 +9,7 @@ import SceneCard from '../../../components/SceneCard';
 import { homeCardLayout, HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
 import { homeSection } from './HomeSection';
 
-export function selectFilmRails({
+export function selectTitleRails({
   mobile = false,
   recent,
   recommendations,
@@ -25,11 +25,11 @@ export function selectFilmRails({
   feedback: readonly RecommendationFeedback[];
 }) {
   const railIds = new Set(excluded);
-  const resumes = new Set(continuing.map((scene) => scene.id));
-  const take = (pool: Scene[]) => {
+  for (const scene of continuing) railIds.add(scene.id);
+  const take = (pool: Scene[], type: 'film' | 'scene' = 'film') => {
     const items: Scene[] = [];
     for (const scene of pool) {
-      if (scene.contentType !== 'film' || railIds.has(scene.id) || resumes.has(scene.id)) continue;
+      if ((scene.contentType ?? 'scene') !== type || railIds.has(scene.id)) continue;
       items.push(scene);
       railIds.add(scene.id);
       if (items.length === (mobile ? 6 : 8)) break;
@@ -37,24 +37,25 @@ export function selectFilmRails({
     return items;
   };
   const recommended = take(recommendations);
+  const scenes = take(recommendations, 'scene');
   const latest = take(
     applyRecommendationFeedback(recent, feedback).sort((a, b) =>
       (b.created_at ?? '').localeCompare(a.created_at ?? '')
     )
   );
-  return { recent: latest, recommended, railIds };
+  return { recent: latest, recommended, scenes, railIds };
 }
 
-export function filmRail(
+export function titleRail(
   title: string,
-  films: (Scene & Pick<Partial<FeedItem>, 'feedReason'>)[],
+  items: (Scene & Pick<Partial<FeedItem>, 'feedReason'>)[],
   library: string,
   thumbnailSize: string,
   onRecommendationFeedback?: React.ComponentProps<typeof SceneCard>['onRecommendationFeedback'],
   wide = false,
   votes: readonly RecommendationFeedback[] = []
 ) {
-  if (!films.length) return null;
+  if (!items.length) return null;
   const layout = wide
     ? homeCardLayout(thumbnailSize)
     : 'grid-cols-2 gap-x-3 gap-y-5 min-[360px]:grid-cols-3 sm:gap-x-4 lg:grid-cols-4';
@@ -62,7 +63,7 @@ export function filmRail(
     title,
     action: (
       <Link
-        to="/films"
+        to={items[0].contentType === 'film' ? '/films' : '/scenes'}
         search={{ library }}
         className={HOMEPAGE_SECTION_ACTION_CLASS}
         aria-label={t`View All` + ' · ' + title}
@@ -73,7 +74,7 @@ export function filmRail(
     ),
     children: (
       <ul className={`grid ${layout}`}>
-        {films.map((scene) => (
+        {items.map((scene) => (
           <li key={scene.id} className="min-w-0">
             <SceneCard
               scene={scene}
@@ -91,20 +92,4 @@ export function filmRail(
       </ul>
     ),
   });
-}
-
-export function distributeFilmPicks(feed: FeedItem[], picks: FeedItem[], columns: number) {
-  if (!feed.length || !picks.length || picks.length >= columns) return { feed, picks };
-  const mixed = feed.slice();
-  picks.forEach((pick, i) => {
-    const at = Math.min((i + 1) * 5 + i, mixed.length);
-    mixed.splice(at, 0, pick);
-    for (let j = at - 1; j >= 0; j--) {
-      if (mixed[j].sectionBreak || j === 0) {
-        mixed[j] = { ...mixed[j], sectionBreak: true, sectionLabel: 'You Might Like' };
-        break;
-      }
-    }
-  });
-  return { feed: mixed, picks: [] };
 }

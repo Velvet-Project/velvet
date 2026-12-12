@@ -250,7 +250,7 @@ msgstr "{0} capitoli"
 #: src/app/pages/CanonicalEntityDetail.tsx:677
 #: src/app/pages/CanonicalEntityDetail.tsx:689
 #: src/app/pages/CanonicalSceneDetail.tsx:1422
-#: src/components/CanonicalSceneCard.tsx:241
+#: src/components/CanonicalSceneCard.tsx:242
 #: src/components/WideFilmArtwork.tsx:100
 msgid "{0} cover"
 msgstr "Copertina di {0}"
@@ -397,13 +397,13 @@ msgstr "{0} selezionati"
 
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalSceneDetail.tsx:1423
-#: src/components/CanonicalSceneCard.tsx:241
+#: src/components/CanonicalSceneCard.tsx:242
 #: src/components/WideFilmArtwork.tsx:100
 msgid "{0} still"
 msgstr "Fotogramma di {0}"
 
 #. placeholder {0}: scene.versionCount
-#: src/components/CanonicalSceneCard.tsx:385
+#: src/components/CanonicalSceneCard.tsx:398
 msgid "{0} versions"
 msgstr ""
 
@@ -843,7 +843,7 @@ msgstr "{updated, plural, one {Posizioni aggiornate: #} many {Posizioni aggiorna
 msgid "{value} s"
 msgstr "{value} s"
 
-#: src/components/CanonicalSceneCard.tsx:438
+#: src/components/CanonicalSceneCard.tsx:442
 msgid "{watchedPercent}% watched"
 msgstr "{watchedPercent}% guardato"
 
@@ -951,7 +951,7 @@ msgstr "Generazione di anteprime 3D al passaggio del mouse"
 msgid "40–60 minutes"
 msgstr "40–60 minuti"
 
-#: src/components/CanonicalSceneCard.tsx:170
+#: src/components/CanonicalSceneCard.tsx:171
 msgid "4K"
 msgstr "4K"
 
@@ -3124,7 +3124,7 @@ msgstr "Tipo di contenuto: {currentLabel}"
 msgid "Continue"
 msgstr "Continua"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:216
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:218
 msgid "Continue watching"
 msgstr "Continua a guardare"
 
@@ -3257,11 +3257,11 @@ msgstr "Impossibile preparare la riproduzione esterna. Usa la riproduzione Web o
 msgid "Could not reach the server. Try again."
 msgstr ""
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:204
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:206
 msgid "Could not remove this scene from Continue Watching."
 msgstr "Impossibile rimuovere questa scena da «Continua a guardare»."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:205
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:207
 msgid "Could not restore this scene to Continue Watching."
 msgstr "Impossibile ripristinare questa scena in «Continua a guardare»."
 
@@ -3762,7 +3762,7 @@ msgstr "Browser desktop e mobile"
 msgid "Details"
 msgstr "Dettagli"
 
-#: src/components/CanonicalSceneCard.tsx:423
+#: src/components/CanonicalSceneCard.tsx:427
 msgid "Details pending"
 msgstr "Dettagli in attesa"
 
@@ -4696,7 +4696,7 @@ msgstr "File system"
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:362
 #: src/app/pages/CanonicalSceneDetail.tsx:1107
 #: src/app/pages/CanonicalSceneDetail.tsx:1477
-#: src/components/CanonicalSceneCard.tsx:300
+#: src/components/CanonicalSceneCard.tsx:383
 #: src/components/SceneEditDialog.tsx:392
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -4735,10 +4735,6 @@ msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:1228
 msgid "Films could not be loaded."
-msgstr ""
-
-#: src/app/pages/Homepage.tsx:295
-msgid "Films for you"
 msgstr ""
 
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:159
@@ -7529,7 +7525,7 @@ msgstr "Le nuove ricerche di metadati sono in pausa. Le ricerche forzate vengono
 msgid "New model versions build into an isolated index. Activation requires the declared reference count; rollback keeps the previous model available."
 msgstr "Le nuove versioni del modello vengono create in un indice isolato. L'attivazione richiede il numero di riferimenti dichiarato; il rollback mantiene disponibile il modello precedente."
 
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:48
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:50
 msgid "New Performers"
 msgstr "Nuovi interpreti"
 
@@ -7832,7 +7828,7 @@ msgstr "Nessun messaggio"
 msgid "No messages yet"
 msgstr "Nessun messaggio ancora"
 
-#: src/components/CanonicalSceneCard.tsx:412
+#: src/components/CanonicalSceneCard.tsx:416
 msgid "No metadata provider information"
 msgstr "Nessuna informazione dal provider di metadati"
 
@@ -8308,7 +8304,7 @@ msgstr ""
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #: src/app/pages/Galleries.tsx:357
-#: src/components/CanonicalSceneCard.tsx:342
+#: src/components/CanonicalSceneCard.tsx:340
 #: src/components/CatalogImageGrid.tsx:226
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:75
@@ -9597,7 +9593,7 @@ msgstr "Ricentra la vista"
 msgid "Recently added"
 msgstr "Aggiunti di recente"
 
-#: src/app/pages/Homepage.tsx:287
+#: src/app/pages/Homepage.tsx:283
 msgid "Recently added films"
 msgstr ""
 
@@ -9639,9 +9635,17 @@ msgstr "Impossibile caricare i consigli."
 msgid "Recommended"
 msgstr "Raccomandato"
 
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:48
+#: src/app/pages/Homepage.tsx:265
+msgid "Recommended Films"
+msgstr ""
+
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:50
 msgid "Recommended Performers"
 msgstr "Artisti consigliati"
+
+#: src/app/pages/Homepage.tsx:274
+msgid "Recommended Scenes"
+msgstr ""
 
 #: src/components/NativeVideoPlayer.tsx:711
 #: src/components/PlayerLoadingOverlay.tsx:45
@@ -9955,7 +9959,7 @@ msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/app/pages/CanonicalSceneDetail.tsx:260
-#: src/components/CanonicalSceneCard.tsx:447
+#: src/components/CanonicalSceneCard.tsx:451
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:40
 msgid "Remove from collection"
@@ -9973,7 +9977,7 @@ msgstr "Rimuovi la scena dall'elenco"
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "Rimuovere questa immagine dalle sue gallerie ed eliminare solo il suo record del catalogo? Il file fisico viene conservato."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:189
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:191
 msgid "Removed from Continue Watching"
 msgstr "Rimosso da «Continua a guardare»"
 
@@ -10605,7 +10609,7 @@ msgstr "Salva questo intervallo come clip"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:800
 #: src/app/pages/CanonicalSceneDetail.tsx:260
-#: src/components/CanonicalSceneCard.tsx:447
+#: src/components/CanonicalSceneCard.tsx:451
 #: src/components/EntityMenu.tsx:51
 #: src/components/TitleActions.tsx:40
 msgid "Save to collection"
@@ -11656,7 +11660,7 @@ msgstr "Non è stato possibile descrivere alcuni ID precedenti."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "Impossibile raggiungere alcune fonti di plugin, quindi i loro plugin non sono elencati: {missingSources}"
 
-#: src/app/pages/Homepage.tsx:322
+#: src/app/pages/Homepage.tsx:333
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "Alcuni consigli non sono disponibili. Vengono mostrate le scene aggiunte di recente."
 
@@ -11685,7 +11689,7 @@ msgstr "Ordina per"
 msgid "Sort by Requests"
 msgstr "Ordina per richieste"
 
-#: src/app/pages/Homepage.tsx:317
+#: src/app/pages/Homepage.tsx:328
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "Ordinamento della libreria nelle categorie di contenuto. Alcune scene potrebbero non comparire ancora qui."
 
@@ -13382,7 +13386,7 @@ msgstr "Prova una ricerca diversa."
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
 #: src/app/pages/Galleries.tsx:314
 #: src/app/pages/Galleries.tsx:518
-#: src/app/pages/Homepage.tsx:327
+#: src/app/pages/Homepage.tsx:338
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -13471,7 +13475,7 @@ msgstr ""
 msgid "Under 10 minutes"
 msgstr "Meno di 10 minuti"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:198
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:200
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "Annulla"
@@ -13515,7 +13519,7 @@ msgstr "Cluster sconosciuti"
 msgid "Unknown error"
 msgstr "Errore sconosciuto"
 
-#: src/components/CanonicalSceneCard.tsx:604
+#: src/components/CanonicalSceneCard.tsx:606
 msgid "Unknown performers"
 msgstr "Artisti sconosciuti"
 
@@ -13533,7 +13537,7 @@ msgstr "Tag sconosciuto"
 
 #: src/app/pages/CanonicalEntities.tsx:622
 #: src/app/pages/CanonicalScenes.tsx:873
-#: src/components/CanonicalSceneCard.tsx:411
+#: src/components/CanonicalSceneCard.tsx:415
 msgid "Unmatched"
 msgstr "Non associato"
 
@@ -13853,7 +13857,7 @@ msgstr "Velvet non esegue i plugin di Stash installati. Ogni comportamento osser
 msgid "Velvet includes this official plugin with the server."
 msgstr ""
 
-#: src/components/CanonicalSceneCard.tsx:424
+#: src/components/CanonicalSceneCard.tsx:428
 msgid "Velvet is still matching this scene's details"
 msgstr "Velvet sta ancora associando i dettagli di questa scena"
 
@@ -14009,10 +14013,10 @@ msgstr "Visualizza {0}, ID {id}"
 msgid "View Activity"
 msgstr "Visualizza Attività"
 
-#: src/modules/homepage/components/FilmRails.tsx:68
-#: src/modules/homepage/components/FilmRails.tsx:70
+#: src/modules/homepage/components/FilmRails.tsx:69
+#: src/modules/homepage/components/FilmRails.tsx:71
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:55
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:57
 msgid "View All"
 msgstr "Visualizza tutto"
 
@@ -14065,7 +14069,7 @@ msgid "View on JavDB"
 msgstr "Visualizza su JavDB"
 
 #: src/components/EntityMenu.tsx:42
-#: src/modules/homepage/components/HomepageRecommendationRail.tsx:62
+#: src/modules/homepage/components/HomepageRecommendationRail.tsx:64
 msgid "View Performer"
 msgstr "Visualizza l'esecutore"
 
@@ -14099,15 +14103,15 @@ msgid "Viewing: {0}"
 msgstr "Visualizzazione: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:402
-#: src/components/CanonicalSceneCard.tsx:405
+#: src/components/CanonicalSceneCard.tsx:387
+#: src/components/CanonicalSceneCard.tsx:388
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:402
+#: src/components/CanonicalSceneCard.tsx:387
 msgid "VR {viewAngle}°"
 msgstr "VR a {viewAngle}°"
 

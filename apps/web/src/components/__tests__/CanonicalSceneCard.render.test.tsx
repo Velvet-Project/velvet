@@ -1,3 +1,4 @@
+import ScenePreviewVideo from '../ScenePreviewVideo';
 import { queryKeys } from '../../platform/query/keys';
 import { sceneCoverTarget } from '../../platform/velvet/catalogArtworkQueries';
 import React from 'react';
@@ -384,7 +385,8 @@ it('keeps Home posters to a title and release year', ({ onTestFinished }) => {
       />
     )
   );
-  expect(view.container.querySelector('article')?.textContent).toBe(scene.title + '2015');
+  expect(screen.getByText('Film').closest('a')).toHaveAttribute('href', '/film/$id');
+  expect(view.container.querySelector('article')?.textContent).toBe('Film' + scene.title + '2015');
 });
 
 it('uses a wide frame and tight credits on mixed recommendation cards without a poster flag', () => {
@@ -420,7 +422,7 @@ it('keeps wide film artwork, scrubber and linked credits in place when playback 
   }));
   vi.mocked(useSceneCardPreview).mockReturnValueOnce({
     interactions: {},
-    preview: <video muted />,
+    preview: <ScenePreviewVideo url="/preview.mp4" onFailure={vi.fn()} />,
     manualPreviewAllowed: true,
   } as ReturnType<typeof useSceneCardPreview>);
   const view = render(
@@ -441,7 +443,12 @@ it('keeps wide film artwork, scrubber and linked credits in place when playback 
   const slider = screen.getByRole('slider');
   const media = video.closest('.aspect-video');
   expect(media).toBeTruthy();
+  expect(video).not.toHaveAttribute('data-preview-visible');
   fireEvent.playing(video);
+  expect(video).toHaveAttribute('data-preview-visible');
+  expect(video.closest('a')?.querySelector(':scope > .card-specs')).toHaveTextContent('1080p');
+  fireEvent.pause(video);
+  expect(video).not.toHaveAttribute('data-preview-visible');
   expect(video.closest('.aspect-video')).toBe(media);
   expect(screen.getByRole('link', { name: 'Sample actor' })).toHaveAttribute(
     'href',

@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { filmRail } from '../components/FilmRails';
+import { titleRail } from '../components/FilmRails';
 
 vi.mock('../../../components/SceneCard', () => ({ default: () => <span>Test film</span> }));
 vi.mock('@tanstack/react-router', () => ({
@@ -24,7 +24,7 @@ it.each([
   'shares scene column counts at every width for %s wide films',
   (size, phone, tablet, desktop) => {
     render(
-      filmRail(
+      titleRail(
         'Films',
         [{ id: '1', libraryId: 'archive', title: 'Test film', contentType: 'film' }],
         'archive',
@@ -47,7 +47,7 @@ it.each([
 
 it('keeps the explicit poster layout separate', () => {
   render(
-    filmRail(
+    titleRail(
       'Films',
       [{ id: '1', libraryId: 'archive', title: 'Test film', contentType: 'film' }],
       'archive',

@@ -12,6 +12,7 @@ import { Link } from '@tanstack/react-router';
 import {
   BookmarkIcon as BookmarkOutlineIcon,
   ClockIcon,
+  FilmIcon,
   EllipsisHorizontalCircleIcon,
   ExclamationTriangleIcon,
   PhotoIcon,
@@ -296,9 +297,6 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       : formatDuration(scene.durationMs);
 
   const { wide } = useFilmLayout();
-  const filmBadge = scene.contentType === 'film' && (
-    <span className="shrink-0 rounded bg-noir-700 px-1.5 text-[11px] font-medium text-pearl-200">{t`Film`}</span>
-  );
   const cast = useCardCast(scene.performers, compactPoster);
   const wideFilm = scene.contentType === 'film' && (landscape || wide);
   return (
@@ -377,16 +375,31 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             >
               {preview}
             </div>
+            {(scene.contentType === 'film' || scene.isVr) && (
+              <span className={`pointer-events-none absolute end-2 top-2 ${thumbnailBadge}`}>
+                {scene.contentType === 'film' && (
+                  <>
+                    <FilmIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t`Film`}
+                  </>
+                )}
+                {scene.isVr && (
+                  <span role="img" aria-label={viewAngle ? t`VR ${viewAngle}°` : t`VR`}>
+                    {viewAngle ? `${viewAngle}°` : t`VR`}
+                  </span>
+                )}
+              </span>
+            )}
             {scene.contentType === 'film' &&
               scene.versionCount !== undefined &&
               scene.versionCount > 1 && (
                 <span
-                  className={`pointer-events-none absolute end-2 ${scene.isVr ? 'top-10' : 'top-2'} ${thumbnailBadge}`}
+                  className={`pointer-events-none absolute end-2 top-8 ${thumbnailBadge}`}
                 >{t`${scene.versionCount} versions`}</span>
               )}
             {(!compactPoster || wideFilm || scene.contentType !== 'film') &&
               (quality || scene.durationMs > 0) && (
-                <div className="pointer-events-none absolute bottom-2 start-2 flex gap-1">
+                <div className="card-specs pointer-events-none absolute bottom-2 start-2 flex gap-1 motion-safe:transition-opacity">
                   {quality && <span className={thumbnailBadge}>{quality}</span>}
                   {scene.durationMs > 0 && (
                     <span className={thumbnailBadge}>
@@ -396,15 +409,6 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                   )}
                 </div>
               )}
-            {(!compactPoster || scene.contentType !== 'film') && scene.isVr && (
-              <span
-                role="img"
-                aria-label={viewAngle ? t`VR ${viewAngle}°` : t`VR`}
-                className={`absolute end-2 top-2 ${thumbnailBadge}`}
-              >
-                {viewAngle ? `${viewAngle}°` : t`VR`}
-              </span>
-            )}
             {showUnorganizedStatus && (
               <span
                 role="img"
@@ -520,7 +524,6 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           <div
             className={`flex h-5 items-baseline gap-1 overflow-hidden text-xs leading-5 text-pearl-400`}
           >
-            {landscape && filmBadge}
             {releaseDate && releaseMonth && (
               <time className="shrink-0" dateTime={releaseDate}>
                 {releaseDate.slice(0, 4)}
@@ -550,7 +553,6 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           <div
             className={`flex h-4 items-baseline gap-1 text-xs text-pearl-500 ${reason ? 'pe-8' : ''}`}
           >
-            {filmBadge}
             {studio && (
               <Link
                 to="/studio/$id"

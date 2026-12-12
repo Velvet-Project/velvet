@@ -1,3 +1,4 @@
+import { titleRail } from '../FilmRails';
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -50,7 +51,24 @@ describe('Home rows', () => {
                   featuredPerformerHeading="Because you watch Ella C"
                   performerRailScenes={[card(90)]}
                   thumbnailSize="medium"
-                />
+                >
+                  {titleRail(
+                    'Recommended Films',
+                    [{ id: 'film', title: 'Film', libraryId: 'library-1', contentType: 'film' }],
+                    'library-1',
+                    'medium',
+                    undefined,
+                    true
+                  )}
+                  {titleRail(
+                    'Recommended Scenes',
+                    [{ id: 'scene', title: 'Scene', libraryId: 'library-1' }],
+                    'library-1',
+                    'medium',
+                    undefined,
+                    true
+                  )}
+                </HomepageRecommendationRail>
                 <HomepageFeed
                   thumbnailSize="medium"
                   visibleFeed={
@@ -79,6 +97,8 @@ describe('Home rows', () => {
 
     const titles = [
       'Recommended Performers',
+      'Recommended Films',
+      'Recommended Scenes',
       'Because you watch Ella C',
       'Fresh from Aida Winters',
       'You Might Like',

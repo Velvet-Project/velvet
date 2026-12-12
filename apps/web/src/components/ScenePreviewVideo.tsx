@@ -122,7 +122,10 @@ const ScenePreviewVideo: React.FC<Props> = ({
       tabIndex={-1}
       style={crop}
       data-preview-eye={eye ? `${eye.stereoLayout}:${eye.index}` : undefined}
+      data-preview-visible={visible || undefined}
       onPlaying={() => setPlaying(true)}
+      onPause={() => setPlaying(false)}
+      onEnded={() => setPlaying(false)}
       onError={onFailure}
       className={`pointer-events-none absolute inset-0 h-full w-full motion-safe:transition-opacity motion-safe:duration-200 motion-safe:ease-out ${eye ? 'max-w-none object-fill' : 'object-cover'} ${visible ? 'opacity-100' : 'opacity-0'}`}
     />

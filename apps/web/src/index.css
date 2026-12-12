@@ -494,6 +494,10 @@ html[data-velvet-images-allowed='false'] img:not([data-policy-exempt='true']) {
   }
 }
 
+a:has([data-preview-visible]) > .card-specs {
+  opacity: 0;
+}
+
 .film-preview video:not([data-preview-eye]) {
   object-fit: contain;
   background: black;
