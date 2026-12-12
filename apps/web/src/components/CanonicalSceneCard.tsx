@@ -52,6 +52,7 @@ interface CanonicalSceneCardProps {
   onRecommendationFeedback?: (command: RecommendationFeedbackCommand) => void;
   recommendationFeedback?: RecommendationFeedback;
   showProgress?: boolean;
+  compactPoster?: boolean;
   favorited?: boolean;
   collectionsEnabled?: boolean;
   onFavoriteClick?: (event: React.MouseEvent<HTMLButtonElement>) => void | Promise<void>;
@@ -94,6 +95,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   onRecommendationFeedback,
   recommendationFeedback,
   showProgress: progressEnabled = true,
+  compactPoster = false,
   favorited,
   collectionsEnabled,
   onFavoriteClick,
@@ -258,13 +260,17 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="group overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850 transition-colors hover:border-noir-600"
+      className={
+        compactPoster
+          ? 'group min-w-0'
+          : 'group overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850 transition-colors hover:border-noir-600'
+      }
     >
       <div className="relative">
         <div
           className={
             scene.contentType === 'film'
-              ? 'relative aspect-[2/3] overflow-hidden bg-noir-900'
+              ? 'relative aspect-[2/3] overflow-hidden rounded-lg bg-noir-900'
               : 'relative aspect-video overflow-hidden bg-noir-900'
           }
         >
@@ -308,7 +314,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             >
               {preview}
             </div>
-            {(quality || scene.durationMs > 0) && (
+            {!compactPoster && (quality || scene.durationMs > 0) && (
               <div className="pointer-events-none absolute bottom-2 end-2 flex gap-1">
                 {quality && <span className={thumbnailBadge}>{quality}</span>}
                 {scene.durationMs > 0 && (
@@ -319,7 +325,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                 )}
               </div>
             )}
-            {scene.isVr && (
+            {!compactPoster && scene.isVr && (
               <span
                 role="img"
                 aria-label={viewAngle ? t`VR ${viewAngle}°` : t`VR`}
@@ -338,7 +344,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                 <ExclamationTriangleIcon className="h-4 w-4" aria-hidden="true" />
               </span>
             )}
-            {!showUnorganizedStatus && scene.organized === false && (
+            {!compactPoster && !showUnorganizedStatus && scene.organized === false && (
               <span
                 role="img"
                 aria-label={t`Details pending`}
@@ -396,87 +402,112 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           />
         )}
       </div>
-      <div className="relative p-3">
-        {actions && <div className="absolute end-2 top-2 z-30">{actions}</div>}
-        {reason && (
-          <FeedReasonChip
-            reason={reason}
-            vote={
-              recommendationFeedback?.action === 'more' ||
-              recommendationFeedback?.action === 'dismiss'
-                ? recommendationFeedback.action
-                : undefined
-            }
-            onVote={
-              onRecommendationFeedback
-                ? (action) =>
-                    onRecommendationFeedback({
-                      action,
-                      kind: 'scene',
-                      id: scene.id,
-                      libraryId: scene.libraryId,
-                    })
-                : undefined
-            }
-          />
-        )}
-        <div
-          className={`flex h-4 items-baseline gap-1 text-xs text-pearl-500 ${actions ? 'pe-12' : reason ? 'pe-8' : ''}`}
-        >
-          {scene.contentType === 'film' && (
-            <span className="shrink-0 rounded bg-noir-700 px-1.5 text-[11px] font-medium text-pearl-200">{t`Film`}</span>
-          )}
-          {studio && (
-            <Link
-              to="/studio/$id"
-              params={{ id: studio.id }}
-              search={{}}
+      {compactPoster ? (
+        <div className="pt-2">
+          <Link
+            to={titleRoute(scene.contentType)}
+            params={{ id: scene.id }}
+            onClick={handleOpen}
+            {...warmIntent}
+            className="block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500"
+          >
+            <h3
               dir="auto"
-              className="truncate transition-colors hover:text-crimson-400"
+              title={scene.title}
+              className="truncate text-sm font-medium leading-5 text-pearl-100 group-hover:text-crimson-300"
             >
-              {studio.name}
-            </Link>
-          )}
-          {studio && releaseMonth && <span aria-hidden="true">·</span>}
-          {releaseMonth && (
-            <time dateTime={releaseDate} className="shrink-0">
-              {releaseMonth}
+              {scene.title}
+            </h3>
+          </Link>
+          {releaseDate && releaseMonth && (
+            <time dateTime={releaseDate} className="block text-xs leading-5 text-pearl-400">
+              {releaseDate.slice(0, 4)}
             </time>
           )}
         </div>
-        <Link
-          to={titleRoute(scene.contentType)}
-          params={{ id: scene.id }}
-          onClick={handleOpen}
-          {...warmIntent}
-          className={`mt-1 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500 ${actions ? 'pe-12' : reason ? 'pe-8' : ''}`}
-        >
-          <h2
-            dir="auto"
-            className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-pearl-100 [text-align:match-parent] group-hover:text-pearl-50"
+      ) : (
+        <div className="relative p-3">
+          {actions && <div className="absolute end-2 top-2 z-30">{actions}</div>}
+          {reason && (
+            <FeedReasonChip
+              reason={reason}
+              vote={
+                recommendationFeedback?.action === 'more' ||
+                recommendationFeedback?.action === 'dismiss'
+                  ? recommendationFeedback.action
+                  : undefined
+              }
+              onVote={
+                onRecommendationFeedback
+                  ? (action) =>
+                      onRecommendationFeedback({
+                        action,
+                        kind: 'scene',
+                        id: scene.id,
+                        libraryId: scene.libraryId,
+                      })
+                  : undefined
+              }
+            />
+          )}
+          <div
+            className={`flex h-4 items-baseline gap-1 text-xs text-pearl-500 ${actions ? 'pe-12' : reason ? 'pe-8' : ''}`}
           >
-            {scene.title}
-          </h2>
-        </Link>
-        <p className="scene-card-performers mt-1 line-clamp-2 min-h-8 break-words text-xs text-pearl-500">
-          {scene.performers.length > 0
-            ? scene.performers.map((performer, index) => (
-                <React.Fragment key={performer.id}>
-                  <Link
-                    to="/performer/$id"
-                    params={{ id: performer.id }}
-                    search={{}}
-                    dir="auto"
-                    className="transition-colors hover:text-crimson-400"
-                  >
-                    {performer.name}
-                  </Link>
-                  {index < scene.performers.length - 1 ? ', ' : ''}
-                </React.Fragment>
-              ))
-            : t`Unknown performers`}
-        </p>
-      </div>
+            {scene.contentType === 'film' && (
+              <span className="shrink-0 rounded bg-noir-700 px-1.5 text-[11px] font-medium text-pearl-200">{t`Film`}</span>
+            )}
+            {studio && (
+              <Link
+                to="/studio/$id"
+                params={{ id: studio.id }}
+                search={{}}
+                dir="auto"
+                className="truncate transition-colors hover:text-crimson-400"
+              >
+                {studio.name}
+              </Link>
+            )}
+            {studio && releaseMonth && <span aria-hidden="true">·</span>}
+            {releaseMonth && (
+              <time dateTime={releaseDate} className="shrink-0">
+                {releaseMonth}
+              </time>
+            )}
+          </div>
+          <Link
+            to={titleRoute(scene.contentType)}
+            params={{ id: scene.id }}
+            onClick={handleOpen}
+            {...warmIntent}
+            className={`mt-1 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500 ${actions ? 'pe-12' : reason ? 'pe-8' : ''}`}
+          >
+            <h2
+              dir="auto"
+              className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-pearl-100 [text-align:match-parent] group-hover:text-pearl-50"
+            >
+              {scene.title}
+            </h2>
+          </Link>
+          <p className="scene-card-performers mt-1 line-clamp-2 min-h-8 break-words text-xs text-pearl-500">
+            {scene.performers.length > 0
+              ? scene.performers.map((performer, index) => (
+                  <React.Fragment key={performer.id}>
+                    <Link
+                      to="/performer/$id"
+                      params={{ id: performer.id }}
+                      search={{}}
+                      dir="auto"
+                      className="transition-colors hover:text-crimson-400"
+                    >
+                      {performer.name}
+                    </Link>
+                    {index < scene.performers.length - 1 ? ', ' : ''}
+                  </React.Fragment>
+                ))
+              : t`Unknown performers`}
+          </p>
+        </div>
+      )}
     </article>
   );
 };

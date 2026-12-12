@@ -7,7 +7,6 @@ import { applyRecommendationFeedback } from '../../recommendations/feedbackOrder
 import SceneCard from '../../../components/SceneCard';
 import { HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
 import { homeSection } from './HomeSection';
-import HomepageScrollRail from './HomepageScrollRail';
 
 export function selectFilmRails({
   recent,
@@ -45,12 +44,12 @@ export function selectFilmRails({
 
 export function filmRail(title: string, films: Scene[], library: string, thumbnailSize: string) {
   if (!films.length) return null;
-  const width =
+  const columns =
     thumbnailSize === 'small'
-      ? 'basis-1/3 sm:basis-1/4 lg:basis-1/6'
+      ? 'grid-cols-4 sm:grid-cols-6 md:grid-cols-8'
       : thumbnailSize === 'large'
-        ? 'basis-4/5 sm:basis-1/2 lg:basis-1/3'
-        : 'basis-3/5 sm:basis-1/3 lg:basis-1/4';
+        ? 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8'
+        : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8';
   return homeSection({
     title,
     action: (
@@ -61,13 +60,13 @@ export function filmRail(title: string, films: Scene[], library: string, thumbna
       >{t`View all films`}</Link>
     ),
     children: (
-      <HomepageScrollRail className="gap-3 sm:gap-4">
+      <ul className={`grid gap-x-3 gap-y-5 sm:gap-x-4 ${columns}`}>
         {films.map((scene) => (
-          <div key={scene.id} className={`min-w-0 shrink-0 snap-start ${width}`}>
-            <SceneCard scene={scene} />
-          </div>
+          <li key={scene.id} className="min-w-0">
+            <SceneCard scene={scene} compactPoster showProgress={false} />
+          </li>
         ))}
-      </HomepageScrollRail>
+      </ul>
     ),
   });
 }

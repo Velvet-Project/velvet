@@ -16,6 +16,7 @@ interface SceneCardProps {
   scene: SceneCardScene | CanonicalSceneListItem;
   priority?: 'high' | 'low' | 'auto';
   showProgress?: boolean;
+  compactPoster?: boolean;
   feedReason?: FeedReason;
   onRecommendationFeedback?: (command: RecommendationFeedbackCommand) => void;
   recommendationFeedback?: RecommendationFeedback;
@@ -27,6 +28,7 @@ const SceneCard: React.FC<SceneCardProps> = ({
   scene,
   priority = 'low',
   showProgress = true,
+  compactPoster = false,
   feedReason,
   onRecommendationFeedback,
   recommendationFeedback,
@@ -89,6 +91,7 @@ const SceneCard: React.FC<SceneCardProps> = ({
       onRecommendationFeedback={onRecommendationFeedback}
       recommendationFeedback={recommendationFeedback}
       showProgress={showProgress}
+      compactPoster={compactPoster}
       favorited={favorited}
       collectionsEnabled={collectionsEnabled}
       onFavoriteClick={'artworkUrl' in scene ? undefined : handleFavoriteClick}

@@ -244,7 +244,7 @@ msgstr "الفصول: {0}"
 #: src/app/pages/CanonicalEntityDetail.tsx:657
 #: src/app/pages/CanonicalEntityDetail.tsx:669
 #: src/app/pages/CanonicalSceneDetail.tsx:1248
-#: src/components/CanonicalSceneCard.tsx:286
+#: src/components/CanonicalSceneCard.tsx:292
 msgid "{0} cover"
 msgstr "غلاف {0}"
 
@@ -373,7 +373,7 @@ msgstr "{0} محدد"
 
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalSceneDetail.tsx:1249
-#: src/components/CanonicalSceneCard.tsx:286
+#: src/components/CanonicalSceneCard.tsx:292
 msgid "{0} still"
 msgstr "لقطة من {0}"
 
@@ -809,7 +809,7 @@ msgstr ""
 msgid "{value} s"
 msgstr "{value} ث"
 
-#: src/components/CanonicalSceneCard.tsx:359
+#: src/components/CanonicalSceneCard.tsx:365
 msgid "{watchedPercent}% watched"
 msgstr "تمت مشاهدة {watchedPercent}%"
 
@@ -917,7 +917,7 @@ msgstr "توليد معاينات ثلاثية الأبعاد عند التمر�
 msgid "40–60 minutes"
 msgstr "40–60 دقيقة"
 
-#: src/components/CanonicalSceneCard.tsx:156
+#: src/components/CanonicalSceneCard.tsx:158
 msgid "4K"
 msgstr "4K"
 
@@ -3658,7 +3658,7 @@ msgstr "متصفح سطح المكتب والجوال"
 msgid "Details"
 msgstr "تفاصيل"
 
-#: src/components/CanonicalSceneCard.tsx:344
+#: src/components/CanonicalSceneCard.tsx:350
 msgid "Details pending"
 msgstr "التفاصيل قيد الانتظار"
 
@@ -4564,7 +4564,7 @@ msgstr "نظام الملفات"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:983
 #: src/app/pages/CanonicalSceneDetail.tsx:1309
-#: src/components/CanonicalSceneCard.tsx:427
+#: src/components/CanonicalSceneCard.tsx:457
 #: src/components/SceneEditDialog.tsx:386
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -7620,7 +7620,7 @@ msgstr "لا توجد رسائل"
 msgid "No messages yet"
 msgstr "لا توجد رسائل حتى الآن"
 
-#: src/components/CanonicalSceneCard.tsx:335
+#: src/components/CanonicalSceneCard.tsx:341
 msgid "No metadata provider information"
 msgstr "لا توجد معلومات من مزود البيانات الوصفية"
 
@@ -8078,7 +8078,7 @@ msgstr ""
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #: src/app/pages/Galleries.tsx:351
-#: src/components/CanonicalSceneCard.tsx:276
+#: src/components/CanonicalSceneCard.tsx:282
 #: src/components/CatalogImageGrid.tsx:170
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:75
@@ -9656,7 +9656,7 @@ msgid "Remove folder rule {n}"
 msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:780
-#: src/components/CanonicalSceneCard.tsx:368
+#: src/components/CanonicalSceneCard.tsx:374
 msgid "Remove from collection"
 msgstr "إزالة من المجموعة"
 
@@ -10288,7 +10288,7 @@ msgid "Save this range as a clip"
 msgstr "حفظ هذا النطاق كمقطع"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:780
-#: src/components/CanonicalSceneCard.tsx:368
+#: src/components/CanonicalSceneCard.tsx:374
 msgid "Save to collection"
 msgstr "حفظ في المجموعة"
 
@@ -13100,7 +13100,7 @@ msgstr "المجموعات غير المعروفة"
 msgid "Unknown error"
 msgstr "خطأ غير معروف"
 
-#: src/components/CanonicalSceneCard.tsx:477
+#: src/components/CanonicalSceneCard.tsx:507
 msgid "Unknown performers"
 msgstr "فنانو أداء غير معروفين"
 
@@ -13118,7 +13118,7 @@ msgstr "علامة غير معروفة"
 
 #: src/app/pages/CanonicalEntities.tsx:613
 #: src/app/pages/CanonicalScenes.tsx:751
-#: src/components/CanonicalSceneCard.tsx:334
+#: src/components/CanonicalSceneCard.tsx:340
 msgid "Unmatched"
 msgstr "غير متطابق"
 
@@ -13433,7 +13433,7 @@ msgstr "تعذر على Velvet التحقق من بيانات المستخدم �
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "لا يشغل Velvet إضافات Stash المثبتة. لكل سلوك ملحوظ بديل أصلي أو إضافة ذات أذونات أو بديل متوقف صراحة."
 
-#: src/components/CanonicalSceneCard.tsx:345
+#: src/components/CanonicalSceneCard.tsx:351
 msgid "Velvet is still matching this scene's details"
 msgstr "ما زال Velvet يطابق تفاصيل هذا المشهد"
 
@@ -13582,7 +13582,7 @@ msgstr "عرض الكل"
 msgid "View all activity"
 msgstr "عرض كل النشاط"
 
-#: src/modules/homepage/components/FilmRails.tsx:61
+#: src/modules/homepage/components/FilmRails.tsx:60
 msgid "View all films"
 msgstr ""
 
@@ -13644,15 +13644,15 @@ msgid "Viewing: {0}"
 msgstr "عرض: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:325
-#: src/components/CanonicalSceneCard.tsx:328
+#: src/components/CanonicalSceneCard.tsx:331
+#: src/components/CanonicalSceneCard.tsx:334
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:325
+#: src/components/CanonicalSceneCard.tsx:331
 msgid "VR {viewAngle}°"
 msgstr "واقع افتراضي بزاوية {viewAngle}°"
 
