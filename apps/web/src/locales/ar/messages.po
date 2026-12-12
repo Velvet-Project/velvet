@@ -141,7 +141,7 @@ msgstr "{0, plural, zero {لا توجد تقارير مخزنة، {storedSize}.}
 #. placeholder {0}: bulkResult.failed.length
 #: src/app/pages/CanonicalScenes.tsx:978
 msgid "{0, plural, one {# request could not be queued. Retry the selected films.} other {# requests could not be queued. Retry the selected films.}}"
-msgstr ""
+msgstr "{0, plural, zero {عدد الطلبات التي تعذرت إضافتها إلى قائمة الانتظار: #. أعد المحاولة للأفلام المحددة.} one {عدد الطلبات التي تعذرت إضافتها إلى قائمة الانتظار: #. أعد المحاولة للأفلام المحددة.} two {عدد الطلبات التي تعذرت إضافتها إلى قائمة الانتظار: #. أعد المحاولة للأفلام المحددة.} few {عدد الطلبات التي تعذرت إضافتها إلى قائمة الانتظار: #. أعد المحاولة للأفلام المحددة.} many {عدد الطلبات التي تعذرت إضافتها إلى قائمة الانتظار: #. أعد المحاولة للأفلام المحددة.} other {عدد الطلبات التي تعذرت إضافتها إلى قائمة الانتظار: #. أعد المحاولة للأفلام المحددة.}}"
 
 #. placeholder {0}: bulkResult.failed.length
 #: src/app/pages/CanonicalScenes.tsx:982
@@ -174,7 +174,7 @@ msgstr "{0, plural, zero {لا شيء محدد} one {واحد محدد} two {ا�
 #. placeholder {0}: entity.sceneCount
 #: src/components/SceneLinkReviews.tsx:179
 msgid "{0, plural, one {# title} other {# titles}}"
-msgstr ""
+msgstr "{0, plural, zero {عدد العناوين: #} one {عدد العناوين: #} two {عدد العناوين: #} few {عدد العناوين: #} many {عدد العناوين: #} other {عدد العناوين: #}}"
 
 #. placeholder {0}: retired.length
 #: src/components/ProviderIdDetails.tsx:369
@@ -455,7 +455,7 @@ msgstr "{count, plural, zero {لا توجد مشاهد} one {مشهد واحد} 
 
 #: src/app/pages/admin/LocationConflictReview.tsx:85
 msgid "{count, plural, one {# title has copies with different types.} other {# titles have copies with different types.}}"
-msgstr ""
+msgstr "{count, plural, zero {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} one {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} two {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} few {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} many {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} other {عدد العناوين التي لها نسخ بأنواع مختلفة: #.}}"
 
 #: src/components/EntityMetadataRefresh.tsx:1560
 msgid "{count, plural, one {Also: # retired {providerName} ID, merged on {providerName}} other {Also: # retired {providerName} IDs, merged on {providerName}}}"
@@ -463,7 +463,7 @@ msgstr "{count, plural, zero {لا معرفات {providerName} متقاعدة، 
 
 #: src/app/pages/admin/LocationTypeReview.tsx:146
 msgid "{count, plural, one {Apply to # location} other {Apply to # locations}}"
-msgstr ""
+msgstr "{count, plural, zero {عدد المواقع التي سيطبق عليها التغيير: #} one {عدد المواقع التي سيطبق عليها التغيير: #} two {عدد المواقع التي سيطبق عليها التغيير: #} few {عدد المواقع التي سيطبق عليها التغيير: #} many {عدد المواقع التي سيطبق عليها التغيير: #} other {عدد المواقع التي سيطبق عليها التغيير: #}}"
 
 #: src/components/studioFingerprintMessage.ts:47
 msgid "{damaged} can't be fingerprinted (damaged files)."
@@ -491,7 +491,7 @@ msgstr "حالات الفشل خلال آخر 24 ساعة: {failedCount}"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:471
 msgid "{filmTotal, plural, one {# film} other {# films}}"
-msgstr ""
+msgstr "{filmTotal, plural, zero {عدد الأفلام: #} one {عدد الأفلام: #} two {عدد الأفلام: #} few {عدد الأفلام: #} many {عدد الأفلام: #} other {عدد الأفلام: #}}"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:149
 msgid "{held, plural, one {{name} holds # scene cover until its plugin is ready.} other {{name} holds # scene covers until its plugin is ready.}}"
@@ -771,11 +771,11 @@ msgstr "مقطع معاينة {title}"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:90
 msgid "{titleCount, plural, one {# eligible title} other {# eligible titles}}"
-msgstr ""
+msgstr "{titleCount, plural, zero {عدد العناوين المؤهلة: #} one {عدد العناوين المؤهلة: #} two {عدد العناوين المؤهلة: #} few {عدد العناوين المؤهلة: #} many {عدد العناوين المؤهلة: #} other {عدد العناوين المؤهلة: #}}"
 
 #: src/app/pages/CanonicalScenes.tsx:320
 msgid "{total, plural, one {# film} other {# films}}"
-msgstr ""
+msgstr "{total, plural, zero {عدد الأفلام: #} one {عدد الأفلام: #} two {عدد الأفلام: #} few {عدد الأفلام: #} many {عدد الأفلام: #} other {عدد الأفلام: #}}"
 
 #: src/app/pages/Images.tsx:44
 msgid "{total, plural, one {# image} other {# images}}"
@@ -803,7 +803,7 @@ msgstr "لا يوجد ملف متاح لإنشاء البصمة: {unavailable}."
 
 #: src/app/pages/admin/LocationTypeReview.tsx:191
 msgid "{updated, plural, one {Updated # location} other {Updated # locations}}"
-msgstr ""
+msgstr "{updated, plural, zero {عدد المواقع التي تم تحديثها: #} one {عدد المواقع التي تم تحديثها: #} two {عدد المواقع التي تم تحديثها: #} few {عدد المواقع التي تم تحديثها: #} many {عدد المواقع التي تم تحديثها: #} other {عدد المواقع التي تم تحديثها: #}}"
 
 #: src/platform/admin/pluginUpdateChanges.ts:29
 msgid "{value} s"
@@ -6119,7 +6119,7 @@ msgstr "القوائم"
 
 #: src/components/VirtualSceneGrid.tsx:300
 msgid "Load earlier films"
-msgstr ""
+msgstr "تحميل الأفلام السابقة"
 
 #: src/components/VirtualSceneGrid.tsx:301
 msgid "Load earlier scenes"
