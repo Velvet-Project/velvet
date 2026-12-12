@@ -71,6 +71,7 @@ export interface CanonicalSceneListOptions {
   excludePerformerId?: string[];
   excludeStudioId?: string[];
   excludeTagId?: string[];
+  releaseYear?: number;
   createdAfter?: string;
   durationMinMs?: number;
   durationMaxMs?: number;

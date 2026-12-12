@@ -474,6 +474,9 @@ func (database *Database) describeProviderAliases(ctx context.Context, source pr
 		if provider, found := providerByKey[providerKey]; found {
 			detail.URL = provider.RecordPageURL(source.kind, alias.ExternalID)
 		}
+		if source.kind == string(CatalogEntityPerformer) && alias.Namespace == tmdbPersonNamespace {
+			detail.URL = TMDBPersonURL(alias.Namespace, alias.ExternalID)
+		}
 		result.Items = append(result.Items, detail)
 	}
 	sort.SliceStable(result.Items, func(left, right int) bool {

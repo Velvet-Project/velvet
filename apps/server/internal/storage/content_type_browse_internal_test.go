@@ -160,6 +160,13 @@ func TestContentTypeBrowseMatchesSummaries(t *testing.T) {
 	if page := list(ListScenesPageParams{ContentType: "conflict", SourceIDs: []string{films}, Limit: 20}); page.Total != 1 {
 		t.Fatalf("source filter hid conflict: %+v", page)
 	}
+	film := list(ListScenesPageParams{ContentType: "film", Limit: 1}).Items[0]
+	exec(`INSERT INTO scene_metadata_overrides (scene_id,field_name,value_json,updated_at) VALUES (?,'releaseDate','"1997-07-01"','2026-01-01T00:00:00Z')`, film.ID)
+	for _, order := range []string{"created_at", "duration", SceneSortReleaseDate} {
+		if page := list(ListScenesPageParams{ContentType: "film", ReleaseYear: 1997, Limit: 1, Sort: order}); page.Total != 1 || len(page.Items) != 1 || page.Items[0].ID != film.ID {
+			t.Fatalf("year filter %s: %+v", order, page)
+		}
+	}
 	for _, sort := range []string{"created_at", "updated_at", "title", "duration", SceneSortReleaseDate} {
 		params := ListScenesPageParams{Sort: sort, Direction: "asc", Limit: 20}
 		var want []string

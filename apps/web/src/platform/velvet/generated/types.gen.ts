@@ -13896,6 +13896,10 @@ export type ListCanonicalScenesData = {
     excludePerformerId?: Array<string>;
     excludeStudioId?: Array<string>;
     excludeTagId?: Array<string>;
+    /**
+     * Calendar year of the resolved release date. Undated titles are excluded.
+     */
+    releaseYear?: number;
     createdAfter?: string;
     durationMinMs?: number;
     durationMaxMs?: number;

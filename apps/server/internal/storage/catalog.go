@@ -497,6 +497,7 @@ type ListScenesPageParams struct {
 	ExcludeStudioIDs    []string
 	ExcludeTagIDs       []string
 	SceneIDs            []string
+	ReleaseYear         int
 	CreatedAfter        *time.Time
 	DurationMinMS       *int64
 	DurationMaxMS       *int64
@@ -1049,6 +1050,13 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	if len(params.SourceIDs) > 0 {
 		appendCondition(" AND EXISTS (SELECT 1 "+sceneLocationsSQL+" AND loc.source_id = ANY(?::varchar[]))", params.SourceIDs)
 	}
+	if params.ReleaseYear != 0 {
+		if params.ReleaseYear < 1000 || params.ReleaseYear > 9999 {
+			return ScenePage{}, fmt.Errorf("%w: invalid release year", ErrInvalidCanonicalGraph)
+		}
+		key, args := sceneReleaseDateKeySQL(database.claimResolutionNow(), "scene")
+		appendCondition(" AND "+key+" LIKE ?", append(args, fmt.Sprintf(`"%04d-%%`, params.ReleaseYear))...)
+	}
 	if params.CreatedAfter != nil {
 		appendCondition(` AND scene.created_at>=?`, formatTime(params.CreatedAfter.UTC()))
 	}
@@ -1172,7 +1180,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	var keyArguments []any
 	if params.Sort == SceneSortReleaseDate {
 		var releaseKey string
-		releaseKey, keyArguments = sceneReleaseDateKeySQL(database.claimResolutionNow())
+		releaseKey, keyArguments = sceneReleaseDateKeySQL(database.claimResolutionNow(), "s")
 		keySource = `(SELECT s.id,s.library_id,s.title,s.created_at,s.updated_at,s.content_categories,s.video_formats,s.content_type_override,` +
 			releaseKey + ` release_date
 			FROM scenes s WHERE s.library_id=?) scene WHERE 1=1`
@@ -1405,14 +1413,13 @@ const unknownReleaseDateKey = `"0000-00-00"`
 // its resolved YYYY-MM-DD release date, or unknownReleaseDateKey. JSON
 // strings of one date shape sort in date order. It returns the claim expiry
 // arguments its placeholders take, in order.
-func sceneReleaseDateKeySQL(now time.Time) (string, []any) {
+func sceneReleaseDateKeySQL(now time.Time, sceneAlias string) (string, []any) {
 	unexpired, expiryArguments := unexpiredClaimSQL(sceneProviderClaimExpiry, "p", "c", now)
 	const dateShape = `'"____-__-__"'`
 	return `COALESCE((SELECT CASE WHEN o.value_json LIKE ` + dateShape + ` THEN o.value_json ELSE '` +
-		unknownReleaseDateKey + `' END FROM scene_metadata_overrides o WHERE o.scene_id=s.id
-			AND o.field_name='releaseDate'),
+		unknownReleaseDateKey + `' END FROM scene_metadata_overrides o WHERE o.scene_id=` + sceneAlias + `.id AND o.field_name='releaseDate'),
 		(SELECT c.value_json FROM scene_provider_metadata_claims c JOIN metadata_providers p ON p.id=c.provider_id
-			WHERE c.scene_id=s.id AND c.field_name='release_date' AND c.value_json LIKE ` + dateShape + `
+			WHERE c.scene_id=` + sceneAlias + `.id AND c.field_name='release_date' AND c.value_json LIKE ` + dateShape + `
 			AND ` + latestSceneProviderObservationSQL + ` AND ` + unexpired + `
 			ORDER BY ` + sceneProviderClaimRankOrder + ` LIMIT 1),'` + unknownReleaseDateKey + `')`, expiryArguments
 }

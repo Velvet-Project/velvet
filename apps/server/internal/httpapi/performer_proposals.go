@@ -186,6 +186,9 @@ func newPerformerProposalPages(providers []storage.MetadataProvider) performerPr
 }
 
 func (pages performerProposalPages) url(namespace, externalID string) string {
+	if page := storage.TMDBPersonURL(namespace, externalID); page != "" {
+		return page
+	}
 	if storage.IsStashDBNamespace(namespace) {
 		return pages.stashDB.RecordPageURL(string(storage.CatalogEntityPerformer), externalID)
 	}

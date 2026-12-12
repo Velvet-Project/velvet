@@ -89,6 +89,13 @@ export const canonicalSceneBrowseRequest = (
   const fingerprint: CanonicalSceneListOptions['fingerprint'] =
     isAdmin && search.fingerprint === 'missing' ? 'missing' : undefined;
   const contentType = search.contentType === 'film' ? 'film' : 'scene';
+  const year = search.releaseYear;
+  const releaseYear =
+    contentType === 'film' &&
+    (typeof year === 'string' || typeof year === 'number') &&
+    /^[1-9]\d{3}$/.test(String(year))
+      ? Number(year)
+      : undefined;
   const sources =
     isAdmin && typeof search.sourceId === 'string'
       ? [...new Set(search.sourceId.split(',').filter((id) => canonicalIdPattern.test(id)))].slice(
@@ -111,6 +118,7 @@ export const canonicalSceneBrowseRequest = (
     ].some((id) => !canonicalIdPattern.test(id)),
     sceneOptions: {
       limit: 50,
+      ...(releaseYear ? { releaseYear } : {}),
       contentType,
       ...(sources.length ? { sourceId: sources } : {}),
       sort: canonicalSort(route.sort),
