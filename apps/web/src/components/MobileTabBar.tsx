@@ -3,6 +3,7 @@ import { Link, useLocation } from '@tanstack/react-router';
 import {
   HomeIcon,
   FilmIcon,
+  VideoCameraIcon,
   MagnifyingGlassIcon,
   HeartIcon,
   Squares2X2Icon,
@@ -14,6 +15,8 @@ import { t } from '@lingui/core/macro';
 
 const MobileTabBar: React.FC = () => {
   const location = useLocation();
+  const browseSearch =
+    typeof location.search?.library === 'string' ? { library: location.search.library } : undefined;
   const [moreOpen, setMoreOpen] = useState(false);
 
   // Close sheet on route change
@@ -28,8 +31,16 @@ const MobileTabBar: React.FC = () => {
 
   const { available: showSaved } = useCollectionsAvailability();
 
-  // "More" is active when on a route not represented by the 5 primary tabs
-  const primaryPaths = ['/', '/scenes', '/collection', '/favorites', '/playlist', '/performers'];
+  // "More" is active when on a route not represented by the primary tabs
+  const primaryPaths = [
+    '/',
+    '/scenes',
+    '/films',
+    '/collection',
+    '/favorites',
+    '/playlist',
+    '/performers',
+  ];
   const isMoreActive =
     moreOpen || (!primaryPaths.some((p) => isActive(p)) && location.pathname !== '/');
 
@@ -80,9 +91,14 @@ const MobileTabBar: React.FC = () => {
           </Link>
 
           {/* Scenes */}
-          <Link to="/scenes" className={tabClass(isActive('/scenes'))}>
-            <FilmIcon className="h-5 w-5" />
+          <Link to="/scenes" search={browseSearch} className={tabClass(isActive('/scenes'))}>
+            <VideoCameraIcon className="h-5 w-5" />
             <span className="text-xs font-medium leading-tight">{t`Scenes`}</span>
+          </Link>
+
+          <Link to="/films" search={browseSearch} className={tabClass(isActive('/films'))}>
+            <FilmIcon className="h-5 w-5" />
+            <span className="text-xs font-medium leading-tight">{t`Films`}</span>
           </Link>
 
           {/* Search */}
@@ -105,7 +121,7 @@ const MobileTabBar: React.FC = () => {
               )}
             >
               <HeartIcon className="h-5 w-5" />
-              {/* Short visible label fits five 12px tabs; the link keeps the full name. */}
+              {/* Short visible label fits the tab bar; the link keeps the full name. */}
               <span aria-hidden="true" className="text-xs font-medium leading-tight">
                 {t`Collection`}
               </span>

@@ -25,11 +25,11 @@ export const resolveLibraryId = (
 // selections still work for custom libraries, including a single mixed library.
 export function browseLibraryId(
   libraries: readonly Pick<VelvetLibrary, 'id' | 'name'>[] | undefined,
-  type: unknown,
   preferred?: string
 ): string {
-  const name = type === 'film' ? 'films' : 'main library';
-  const defaultId = libraries?.find((item) => item.name?.trim().toLowerCase() === name)?.id;
+  const defaultId = libraries?.find(
+    (item) => item.name?.trim().toLowerCase() === 'main library'
+  )?.id;
   return resolveLibraryId(libraries, preferred, defaultId);
 }
 

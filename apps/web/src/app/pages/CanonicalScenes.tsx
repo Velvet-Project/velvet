@@ -140,11 +140,7 @@ const CanonicalScenes: React.FC = () => {
   });
   const { route, query, organization, fingerprint, hasLegacyEntityFilter } = request;
   const librariesQuery = useQuery(librariesQueryOptions());
-  const libraryId = browseLibraryId(
-    librariesQuery.data,
-    search.contentType,
-    requestedSceneBrowseLibrary(search)
-  );
+  const libraryId = browseLibraryId(librariesQuery.data, requestedSceneBrowseLibrary(search));
   // Names of entities picked in this view; the pickers search on the server.
   const [pickedNames, setPickedNames] = useState<Record<string, string>>({});
   const rememberName = useCallback(
