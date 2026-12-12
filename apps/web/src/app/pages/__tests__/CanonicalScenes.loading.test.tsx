@@ -86,7 +86,13 @@ describe('canonical scenes loading states', () => {
     renderScenes(url);
     expect(await screen.findByText(title)).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Content type' })).toBeNull();
-    if (expected === 'film') expect(screen.getByText('Film')).toBeTruthy();
+    if (expected === 'film') {
+      expect(screen.getByText(title).closest('[data-index]')).toHaveClass('xl:grid-cols-7');
+      expect(screen.getByText(title).closest('a')).toHaveAttribute(
+        'href',
+        expect.stringMatching(/^\/film\//)
+      );
+    }
   });
 
   it('offers a retry when the libraries fail to load, then recovers', async () => {

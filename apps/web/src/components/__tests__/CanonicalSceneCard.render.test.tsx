@@ -350,7 +350,7 @@ it('keeps Home posters to a title and release year', () => {
   expect(view.container.querySelector('article')?.textContent).toBe(scene.title + '2015');
 });
 
-it('floats a wide film preview inside the viewport without moving the card or intercepting clicks', () => {
+it('expands the same film card inside the viewport and keeps the scrubber until pointer exit', () => {
   const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
   const box = vi
     .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
@@ -366,17 +366,22 @@ it('floats a wide film preview inside the viewport without moving the card or in
         <CanonicalSceneCard scene={{ ...scene, contentType: 'film' }} imagesAllowed compactPoster />
       )
     );
-    const overlay = screen.getByTestId('film-quick-preview');
-    expect(overlay).toHaveClass('aspect-video', 'pointer-events-none', 'fixed');
-    expect(overlay.style.width).toBe('315px');
-    expect(overlay.style.left).toBe('673px');
-    expect(view.container.querySelector('article')).toHaveClass('border', 'bg-noir-850');
-    expect(view.container.querySelector('video')).toBeNull();
-    box.mockReturnValue(new DOMRect(0, 120, 140, 210));
-    fireEvent.scroll(window);
-    expect(overlay.style.left).toBe('12px');
-    view.unmount();
+    const video = view.container.querySelector('video')!;
+    const slider = screen.getByRole('slider');
     expect(screen.queryByTestId('film-quick-preview')).toBeNull();
+    fireEvent.playing(video);
+    const overlay = screen.getByTestId('film-quick-preview');
+    expect(overlay).toHaveClass('absolute');
+    expect(overlay.style.width).toBe('329px');
+    expect(overlay.style.left).toBe('-181px');
+    expect(overlay.parentElement?.style.height).toBe('210px');
+    expect(overlay).toContainElement(slider);
+    expect(overlay).toContainElement(video);
+    fireEvent.pointerMove(slider, { pointerType: 'mouse', clientX: 900, clientY: 300 });
+    expect(screen.getByTestId('film-quick-preview')).toContainElement(slider);
+    fireEvent.pointerLeave(overlay, { pointerType: 'mouse' });
+    expect(screen.queryByTestId('film-quick-preview')).toBeNull();
+    expect(screen.getByRole('slider')).toBe(slider);
   } finally {
     width.mockRestore();
     box.mockRestore();

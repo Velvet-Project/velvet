@@ -1904,6 +1904,7 @@ describe('canonical scene workflow', () => {
         });
         renderPage(<CanonicalScenes />, `/scenes?library=${otherLibraryId}&fingerprint=missing`);
 
+        fireEvent.click(await screen.findByRole('button', { name: 'Select' }));
         const force = await screen.findByRole('button', { name: 'Force fingerprint' });
         expect(force).toBeDisabled();
         fireEvent.click(screen.getByRole('checkbox', { name: 'Select loaded scenes' }));
@@ -1943,7 +1944,7 @@ describe('canonical scene workflow', () => {
         await waitFor(() =>
           expect(sceneRequests(fetchMock).at(-1)).toContain(`/libraries/${libraryId}/scenes?`)
         );
-        expect(screen.getByRole('button', { name: 'Force fingerprint' })).toBeDisabled();
+        expect(screen.queryByRole('button', { name: 'Force fingerprint' })).not.toBeInTheDocument();
         expect(screen.queryByText(/fingerprint requests? accepted/)).not.toBeInTheDocument();
       }
     );
@@ -2014,6 +2015,7 @@ describe('canonical scene workflow', () => {
           return response;
         });
         renderPage(<CanonicalScenes />, `/scenes?library=${otherLibraryId}&fingerprint=missing`);
+        fireEvent.click(await screen.findByRole('button', { name: 'Select' }));
         const refresh = await screen.findByRole('button', { name: 'Refresh metadata' });
         expect(refresh).toBeDisabled();
         expect(runs).toHaveLength(0);
@@ -2076,6 +2078,7 @@ describe('canonical scene workflow', () => {
             : browseFetch(input, init)
         );
         renderPage(<CanonicalScenes />, '/scenes?q=filtered');
+        fireEvent.click(await screen.findByRole('button', { name: 'Select' }));
         const refresh = await screen.findByRole('button', { name: 'Refresh metadata' });
         fireEvent.click(screen.getByRole('checkbox', { name: 'Select Filtered scene' }));
         fireEvent.click(refresh);

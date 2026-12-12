@@ -34,6 +34,7 @@ const gridRectStub = function (this: HTMLElement) {
 
 const Harness: React.FC<{
   items: Scene[];
+  posters?: boolean;
   offset?: number;
   total?: number;
   initialScrollTop?: number;
@@ -44,6 +45,7 @@ const Harness: React.FC<{
   autoLoadPaused?: boolean;
 }> = ({
   items,
+  posters,
   offset = 0,
   total,
   initialScrollTop = 0,
@@ -74,6 +76,7 @@ const Harness: React.FC<{
           <VirtualSceneGrid
             listKey="test-list"
             items={items}
+            posters={posters}
             offset={offset}
             total={total ?? offset + items.length}
             renderItem={(scene) => <a href={`/scene/${scene.id}`}>{scene.title}</a>}
@@ -106,7 +109,28 @@ describe('VirtualSceneGrid', () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     surface = null;
+  });
+
+  it.each([
+    [375, 2],
+    [480, 3],
+    [640, 4],
+    [768, 5],
+    [1024, 6],
+    [1280, 7],
+  ])('sizes poster rows at %ipx with %i columns', (width, columns) => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: width >= Number(query.match(/(\d+)px/)?.[1]),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(<Harness items={scenes(35)} posters />);
+    const grid = screen.getByTestId('virtual-scene-grid');
+    expect(grid.querySelector('[data-index="0"]')?.children).toHaveLength(columns);
+    expect(grid.style.height).toBe(`${Math.ceil(35 / columns) * 338 - 20}px`);
+    expect(rowTransformOf('Scene ' + columns)).toContain('translateY(338px)');
   });
 
   it('renders a bounded number of cards for 5,000 scenes and follows the scroll to the end', () => {

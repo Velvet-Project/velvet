@@ -1,0 +1,145 @@
+import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, within } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import RelatedSceneRecommendations from '../RelatedSceneRecommendations';
+import {
+  listRelatedScenes,
+  type RecommendationItem,
+  type RecommendationPage,
+} from '../../platform/velvet/recommendationsSdk';
+
+vi.mock('../../platform/velvet/recommendationsSdk', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../platform/velvet/recommendationsSdk')>()),
+  listRelatedScenes: vi.fn(),
+}));
+vi.mock('../../app/context/SettingsProvider', () => ({
+  useSettings: () => ({
+    excludedEntities: {
+      scenes: [{ id: 'hidden', name: 'Hidden' }],
+      studios: [],
+      performers: [],
+      tags: [],
+    },
+  }),
+}));
+vi.mock('../../modules/recommendations/useRecommendationFeedback', () => ({
+  useRecommendationFeedback: () => ({
+    items: [{ libraryId: 'library', kind: 'scene', action: 'dismiss', id: 'dismissed' }],
+    canChoose: false,
+  }),
+}));
+vi.mock('../../modules/recommendations/RecommendationFeedbackStatus', () => ({
+  default: () => null,
+}));
+vi.mock('../CanonicalSceneCard', () => ({
+  default: ({
+    scene,
+    compactPoster,
+    showProgress,
+  }: {
+    scene: { id: string };
+    compactPoster: boolean;
+    showProgress: boolean;
+  }) => (
+    <article data-poster={compactPoster} data-progress={showProgress}>
+      {scene.id}
+    </article>
+  ),
+}));
+
+const item = (
+  id: string,
+  contentType: 'film' | 'scene',
+  code: RecommendationItem['reasons'][number]['code'] = 'shared_tags',
+  evidence = true
+): RecommendationItem => ({
+  scene: {
+    id,
+    libraryId: 'library',
+    contentType,
+    studios: [],
+    performers: [],
+    tags: [],
+  } as RecommendationItem['scene'],
+  score: 1,
+  sources: ['related'],
+  reasons: [{ code, entities: evidence ? [{ id: 'entity', name: 'Shared' }] : [] }],
+});
+
+function show(items: RecommendationItem[], isFilm = true) {
+  vi.mocked(listRelatedScenes).mockResolvedValueOnce({
+    items,
+    nextCursor: 'next',
+  } as RecommendationPage);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RelatedSceneRecommendations
+        libraryId="library"
+        sceneId="context"
+        isFilm={isFilm}
+        imagesAllowed
+      />
+    </QueryClientProvider>
+  );
+}
+
+it('keeps film posters separate from evidence-backed scene recommendations after policy and feedback', async () => {
+  show([
+    item('hidden', 'scene'),
+    item('unrelated', 'film', 'discovery', false),
+    item('dismissed', 'scene'),
+    ...Array.from({ length: 13 }, (_, i) => item('film-' + i, 'film')),
+    item('cast', 'scene', 'shared_performers'),
+    item('studio', 'scene', 'shared_studios'),
+    item('tag', 'scene'),
+    item('recent', 'scene', 'recently_added', false),
+    item('explore', 'scene', 'discovery', false),
+    item('empty', 'scene', 'shared_tags', false),
+  ]);
+  const scenes = within(await screen.findByRole('region', { name: 'Related scenes' })).getAllByRole(
+    'article'
+  );
+  expect(scenes.map((el) => el.textContent)).toEqual(['cast', 'studio', 'tag']);
+  expect(scenes[0]).toHaveAttribute('data-poster', 'false');
+  expect(scenes[0]).toHaveAttribute('data-progress', 'true');
+  const films = within(screen.getByRole('region', { name: 'Related films' })).getAllByRole(
+    'article'
+  );
+  expect(films.map((el) => el.textContent)).toEqual(
+    Array.from({ length: 12 }, (_, i) => 'film-' + i)
+  );
+  expect(films[0]).toHaveAttribute('data-poster', 'true');
+  expect(films[0]).toHaveAttribute('data-progress', 'false');
+  expect(listRelatedScenes).toHaveBeenCalledWith(
+    'library',
+    'context',
+    { limit: 100 },
+    expect.anything()
+  );
+});
+
+it('omits the secondary row when Core has only discovery scenes', async () => {
+  show([item('poster', 'film'), item('other', 'scene', 'discovery', false)]);
+  expect(await screen.findByText('poster')).toBeVisible();
+  expect(screen.queryByRole('region', { name: 'Related scenes' })).toBeNull();
+});
+
+it('keeps scene detail scene-only and preserves its existing fallback', async () => {
+  show([item('poster', 'film'), item('other', 'scene', 'recently_added', false)], false);
+  expect(await screen.findByText('other')).toBeVisible();
+  expect(screen.queryByText('poster')).toBeNull();
+  expect(listRelatedScenes).toHaveBeenCalledWith(
+    'library',
+    'context',
+    { limit: 12 },
+    expect.anything()
+  );
+});
+
+it('shows scene matches without an empty film grid when none of the ranked titles are films', async () => {
+  show([item('cast', 'scene', 'shared_performers')]);
+  expect(await screen.findByText('cast')).toBeVisible();
+  expect(screen.queryByRole('region', { name: 'Related films' })).toBeNull();
+  expect(screen.queryByText('No related recommendations are available yet.')).toBeNull();
+});
