@@ -413,7 +413,7 @@ func (database *Database) listDueProviderRefreshTargets(ctx context.Context, now
 		CASE WHEN EXISTS (SELECT 1 FROM scenes ks WHERE ks.id=t.entity_id OFFSET 0) THEN 'scene'
 			ELSE COALESCE((SELECT ce.kind FROM catalog_entities ce WHERE ce.id=t.entity_id),'') END
 		FROM metadata_provider_refresh_targets t JOIN metadata_providers p ON p.id=t.provider_id
-		WHERE t.next_refresh_at<=? AND p.enabled=? AND p.outbound_enabled=? AND t.provider_id=?
+		WHERE t.next_refresh_at<=? AND p.enabled=? AND p.outbound_enabled=? AND t.provider_id=? AND `+metadataEligibleSQL("p", "t.entity_id")+`
 		AND (p.refresh_policy<>? OR t.purpose IN ('interest','discovery') OR t.cover_repull)`+kindFilter+` AND (
 			t.purpose='discovery' OR t.cover_repull OR p.include_fingerprints=? OR NOT EXISTS (
 				SELECT 1 FROM scenes s WHERE s.id=t.entity_id AND s.library_id=t.library_id OFFSET 0
@@ -485,10 +485,11 @@ func (database *Database) enrollSceneMetadataDiscoveryTargets(ctx context.Contex
 	}
 	defer func() { _ = tx.Rollback() }()
 	var providerID, libraryID, afterID, providerKey string
-	err = tx.QueryRowContext(ctx, database.bind(`SELECT b.provider_id,b.library_id,b.after_scene_id,p.provider_key
+	var filmOnly bool
+	err = tx.QueryRowContext(ctx, database.bind(`SELECT b.provider_id,b.library_id,b.after_scene_id,p.provider_key,`+filmProviderSQL("p")+`
 		FROM metadata_provider_discovery_backfills b JOIN metadata_providers p ON p.id=b.provider_id
 		WHERE p.enabled=? AND p.outbound_enabled=? ORDER BY b.updated_at,b.provider_id LIMIT 1`),
-		true, true).Scan(&providerID, &libraryID, &afterID, &providerKey)
+		true, true).Scan(&providerID, &libraryID, &afterID, &providerKey, &filmOnly)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
 	}
@@ -502,23 +503,32 @@ func (database *Database) enrollSceneMetadataDiscoveryTargets(ctx context.Contex
 		arguments = append(arguments, namespace)
 	}
 	arguments = append(arguments, limit)
-	rows, err := tx.QueryContext(ctx, database.bind(`SELECT s.id FROM scenes s
-		WHERE s.library_id=? AND s.id>? AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m
-			WHERE m.source_scene_id=s.id) AND NOT EXISTS (
-			SELECT 1 FROM scene_external_aliases a WHERE a.scene_id=s.id AND a.namespace IN (`+
+	// Advance by examined IDs even if every title in this page is a non-film.
+	eligible := "TRUE"
+	if filmOnly {
+		eligible = "(" + sceneContentTypeSQL + "='film')"
+	}
+	rows, err := tx.QueryContext(ctx, database.bind(`SELECT scene.id,`+eligible+` FROM scenes scene
+		WHERE scene.library_id=? AND scene.id>? AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m
+			WHERE m.source_scene_id=scene.id) AND NOT EXISTS (
+			SELECT 1 FROM scene_external_aliases a WHERE a.scene_id=scene.id AND a.namespace IN (`+
 		placeholders+`))
-		ORDER BY s.id LIMIT ?`), arguments...)
+		ORDER BY scene.id LIMIT ?`), arguments...)
 	if err != nil {
 		return fmt.Errorf("page metadata discovery scenes: %w", err)
 	}
 	ids := make([]string, 0, limit)
+	examined := 0
 	for rows.Next() {
-		var sceneID string
-		if err := rows.Scan(&sceneID); err != nil {
+		var include bool
+		if err := rows.Scan(&afterID, &include); err != nil {
 			_ = rows.Close()
 			return fmt.Errorf("scan metadata discovery scene: %w", err)
 		}
-		ids = append(ids, sceneID)
+		examined++
+		if include {
+			ids = append(ids, afterID)
+		}
 	}
 	if err := rows.Err(); err != nil {
 		_ = rows.Close()
@@ -536,12 +546,12 @@ func (database *Database) enrollSceneMetadataDiscoveryTargets(ctx context.Contex
 			return fmt.Errorf("enroll metadata discovery target: %w", err)
 		}
 	}
-	if len(ids) < limit {
+	if examined < limit {
 		_, err = tx.ExecContext(ctx, database.bind(`DELETE FROM metadata_provider_discovery_backfills
 			WHERE provider_id=?`), providerID)
 	} else {
 		_, err = tx.ExecContext(ctx, database.bind(`UPDATE metadata_provider_discovery_backfills
-			SET after_scene_id=?,updated_at=? WHERE provider_id=?`), ids[len(ids)-1], formatTime(now), providerID)
+			SET after_scene_id=?,updated_at=? WHERE provider_id=?`), afterID, formatTime(now), providerID)
 	}
 	if err != nil {
 		return fmt.Errorf("advance metadata discovery enrollment: %w", err)

@@ -19,7 +19,7 @@ func TestMetadataDiscoveryEnrollmentIsIdempotentInsideItsTransaction(t *testing.
 	now := time.Now().UTC()
 	const sceneID = "10000000-0000-4000-8000-000000000001"
 	if _, err := database.sql.ExecContext(ctx, database.bind(`INSERT INTO scenes
-		(id,library_id,title,created_at,updated_at) VALUES (?,?,?,?,?)`), sceneID, DefaultLibraryID,
+		(id,library_id,title,created_at,updated_at,content_type_override) VALUES (?,?,?,?,?,'film')`), sceneID, DefaultLibraryID,
 		"Existing scene", formatTime(now), formatTime(now)); err != nil {
 		t.Fatalf("seed scene: %v", err)
 	}
@@ -46,6 +46,15 @@ func TestMetadataDiscoveryEnrollmentIsIdempotentInsideItsTransaction(t *testing.
 	if len(targets) != 1 || targets[0].ProviderID != provider.ID || targets[0].EntityID != sceneID {
 		t.Fatalf("discovery targets = %#v", targets)
 	}
+	// A target can become ineligible while it waits. Do not dispatch it
+	// even if a previous release already enrolled the title.
+	if _, err := database.sql.ExecContext(ctx, database.bind("UPDATE scenes SET content_type_override='scene' WHERE id=?"), sceneID); err != nil {
+		t.Fatal(err)
+	}
+	if due, err := database.ListDueMetadataProviderRefreshTargets(ctx, now.Add(time.Minute), 100); err != nil || len(due) > 0 {
+		t.Fatalf("TMDB targets after reclassification: %#v, %v", due, err)
+	}
+
 }
 
 func TestInterleaveDueRefreshTargetsRotatesTheStartingProvider(t *testing.T) {

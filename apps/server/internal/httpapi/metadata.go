@@ -686,14 +686,27 @@ func (handler *Handler) forceEntityFingerprints(response http.ResponseWriter, re
 
 func (handler *Handler) runMetadataProvider(response http.ResponseWriter, request *http.Request) {
 	principal, ok := handler.requireMetadata(response, request, CommandManageCatalog)
-	if !ok || !handler.metadataProviderBelongsToLibrary(response, request) {
+	if !ok {
+		return
+	}
+	provider, ok := handler.metadataProviderInLibrary(response, request)
+	if !ok {
 		return
 	}
 	var body metadataProviderRunRequest
 	if !handler.decodeCatalogBody(response, request, &body) {
 		return
 	}
-	if !handler.metadataTargetBelongsToLibrary(response, request, body.EntityID) {
+	if provider.RequiresFilm() {
+		graph, ok := handler.metadataSceneInLibrary(response, request, body.EntityID)
+		if !ok {
+			return
+		}
+		if graph.Scene.ContentType != "film" {
+			writeAPIError(response, request, http.StatusBadRequest, "invalid_job_request", "TMDB metadata is available only for films.")
+			return
+		}
+	} else if !handler.metadataTargetBelongsToLibrary(response, request, body.EntityID) {
 		return
 	}
 	if strings.TrimSpace(body.IdempotencyKey) == "" {
@@ -943,15 +956,20 @@ func (handler *Handler) requireMetadata(response http.ResponseWriter, request *h
 }
 
 func (handler *Handler) metadataProviderBelongsToLibrary(response http.ResponseWriter, request *http.Request) bool {
+	_, ok := handler.metadataProviderInLibrary(response, request)
+	return ok
+}
+
+func (handler *Handler) metadataProviderInLibrary(response http.ResponseWriter, request *http.Request) (storage.MetadataProvider, bool) {
 	provider, err := handler.metadataStore.GetMetadataProvider(request.Context(), request.PathValue("providerId"))
 	if err == nil && provider.LibraryID != request.PathValue("libraryId") {
 		err = storage.ErrMetadataProviderNotFound
 	}
 	if err != nil {
 		handler.writeMetadataError(response, request, err)
-		return false
+		return storage.MetadataProvider{}, false
 	}
-	return true
+	return provider, true
 }
 
 func (handler *Handler) catalogEntityBelongsToLibrary(response http.ResponseWriter, request *http.Request, entityID string) bool {
@@ -983,6 +1001,11 @@ func (handler *Handler) metadataTargetBelongsToLibrary(response http.ResponseWri
 }
 
 func (handler *Handler) metadataSceneBelongsToLibrary(response http.ResponseWriter, request *http.Request, sceneID string) bool {
+	_, ok := handler.metadataSceneInLibrary(response, request, sceneID)
+	return ok
+}
+
+func (handler *Handler) metadataSceneInLibrary(response http.ResponseWriter, request *http.Request, sceneID string) (storage.CanonicalSceneGraph, bool) {
 	graph, err := handler.canonicalScenes.GetCanonicalSceneGraph(request.Context(), sceneID)
 	if err == nil && graph.Scene.LibraryID != request.PathValue("libraryId") {
 		err = storage.ErrSceneNotFound
@@ -993,9 +1016,9 @@ func (handler *Handler) metadataSceneBelongsToLibrary(response http.ResponseWrit
 		} else {
 			handler.writeMetadataError(response, request, err)
 		}
-		return false
+		return storage.CanonicalSceneGraph{}, false
 	}
-	return true
+	return graph, true
 }
 
 func (handler *Handler) writeMetadataError(response http.ResponseWriter, request *http.Request, err error) {

@@ -158,6 +158,18 @@ func TestPluginConnectionStoresAKeyTheVaultResolvesForItsHost(t *testing.T) {
 	}
 }
 
+func TestTMDBPluginConnectionUsesV3APIBase(t *testing.T) {
+	plugin := extensions.MetadataProviderPlugin{ID: storage.MetadataTMDBPluginID, Name: "TMDB", Version: "0.1.1",
+		State: extensions.MetadataPluginReady, AllowedHosts: []string{"api.themoviedb.org"}, CredentialHandles: []string{"provider-bearer"}}
+	service, _, _ := pluginConnectionService(t, plugin)
+	for _, endpoint := range []string{"", "https://api.themoviedb.org/", "https://api.themoviedb.org/3"} {
+		created, err := service.Create(context.Background(), "library-1", metadata.ProviderSetupRequest{Preset: metadata.ProviderPresetPlugin, PluginID: plugin.ID, AcceptTerms: true, APIKey: "fixture-key", Endpoint: endpoint}, "operator")
+		if err != nil || created.Endpoint != "https://api.themoviedb.org/3" {
+			t.Fatalf("input %q: endpoint=%q err=%v", endpoint, created.Endpoint, err)
+		}
+	}
+}
+
 func TestGeneralContentPluginConnectionSavesAfterConfirmation(t *testing.T) {
 	for _, pluginID := range []string{storage.MetadataTMDBPluginID, storage.MetadataOMDbPluginID} {
 		t.Run(pluginID, func(t *testing.T) {

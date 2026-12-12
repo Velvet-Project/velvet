@@ -72,7 +72,7 @@ func (service *ProviderSetupService) pluginConnectionFor(ctx context.Context, re
 	if !ok || !optionsOK {
 		return pluginConnection{}, ErrProviderSetupInvalid
 	}
-	return pluginConnection{plugin: plugin, endpoint: endpoint, apiKey: apiKey, localNetwork: request.LocalNetwork,
+	return pluginConnection{plugin: plugin, endpoint: pluginAPIEndpoint(plugin.ID, endpoint), apiKey: apiKey, localNetwork: request.LocalNetwork,
 		options: options}, nil
 }
 
@@ -90,6 +90,16 @@ func pluginConnectionOptions(plugin extensions.MetadataProviderPlugin, requested
 		options = append(options, option)
 	}
 	return options, true
+}
+
+// A fixed-host manifest names a host, not the API root. TMDB builds all
+// paths relative to its v3 base. Apply this when saving and when invoking
+// existing connections, leaving custom endpoints and credential hosts alone.
+func pluginAPIEndpoint(pluginID, endpoint string) string {
+	if pluginID == storage.MetadataTMDBPluginID && strings.EqualFold(strings.TrimRight(endpoint, "/"), "https://api.themoviedb.org") {
+		return "https://api.themoviedb.org/3"
+	}
+	return endpoint
 }
 
 // pluginConnectionEndpoint is the administrator's base URL for a plugin that

@@ -1542,6 +1542,11 @@ func (database *Database) AccumulateSceneMetadataClaims(ctx context.Context, pro
 	if sceneID, err = database.canonicalSceneIDTx(ctx, tx, sceneID); err != nil {
 		return err
 	}
+	if provider.RequiresFilm() {
+		if err := database.requireFilmTx(ctx, tx, sceneID); err != nil {
+			return err
+		}
+	}
 	if eventID, _ := ctx.Value(sceneMatchTransferRefreshContextKey{}).(string); eventID != "" {
 		active, err := database.sceneMatchTransferRefreshActive(ctx, tx, providerID, sceneID, eventID)
 		if err != nil {

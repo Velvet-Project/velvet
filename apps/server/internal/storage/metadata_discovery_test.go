@@ -222,7 +222,7 @@ func TestSearchExistingScenesActionQueuesDiscoveryForAnEnabledDiscoveryProvider(
 	})
 }
 
-func TestScannerEnrolsNewScenesForEveryDiscoveryProviderWhateverItsKey(t *testing.T) {
+func TestScannerEnrolsNewScenesForEligibleDiscoveryProvidersWhateverTheirKey(t *testing.T) {
 	t.Parallel()
 	forEachCharacterizationDatabase(t, "discovery-scanner", func(t *testing.T, database *storage.Database) {
 		ctx := context.Background()
@@ -266,7 +266,8 @@ func TestScannerEnrolsNewScenesForEveryDiscoveryProviderWhateverItsKey(t *testin
 			t.Fatal(err)
 		}
 		want := map[string][]string{}
-		for _, key := range []string{"privatebox", "stashdb", "tmdb-movies"} {
+		// Even a custom-key TMDB connection must skip unclassified videos.
+		for _, key := range []string{"privatebox", "stashdb"} {
 			want[providers[key].ID] = []string{scenes[0].ID}
 		}
 		if !reflect.DeepEqual(targets, want) {

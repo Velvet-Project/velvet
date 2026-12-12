@@ -30,7 +30,7 @@ func (database *Database) RecordMetadataInterest(ctx context.Context, entityIDs 
 			SELECT p.id,p.library_id,e.id,?,?,'interest' FROM catalog_entities e
 			JOIN metadata_providers p ON p.library_id=e.library_id
 			WHERE e.id=? AND p.enabled=? AND p.outbound_enabled=? AND p.refresh_policy=?
-			AND NOT `+sceneInterest+`
+			AND NOT `+filmProviderSQL("p")+` AND NOT `+sceneInterest+`
 			AND EXISTS (SELECT 1 FROM catalog_entity_aliases a WHERE a.entity_id=e.id AND a.namespace=p.provider_key)
 			ON CONFLICT (provider_id,entity_id) DO UPDATE SET next_refresh_at=excluded.next_refresh_at,
 			updated_at=excluded.updated_at,purpose='interest'

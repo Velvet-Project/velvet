@@ -224,7 +224,8 @@ func TestInspectionReconciliationUsesParsedCanonicalTitleForNewManagedScene(t *t
 		t.Fatalf("scanner canonical title = %#v, %v", scenes, err)
 	}
 	targets, err := database.ListDueMetadataProviderRefreshTargets(ctx, time.Now().UTC().Add(time.Second), 100)
-	if err != nil || len(targets) != 3 {
+	// Only the two stash-box connections may discover an unclassified title.
+	if err != nil || len(targets) != 2 {
 		t.Fatalf("new scanner scene metadata discovery targets = %#v, %v", targets, err)
 	}
 	for _, target := range targets {
@@ -242,7 +243,7 @@ func TestInspectionReconciliationUsesParsedCanonicalTitleForNewManagedScene(t *t
 	if due, err := database.ListDueMetadataProviderRefreshTargets(ctx, time.Now().UTC().Add(time.Minute), 100); err != nil || len(due) != 0 {
 		t.Fatalf("throttled discovery ran before retry deadline: %+v %v", due, err)
 	}
-	if due, err := database.ListDueMetadataProviderRefreshTargets(ctx, time.Now().UTC().Add(2*time.Hour), 100); err != nil || len(due) != 3 {
+	if due, err := database.ListDueMetadataProviderRefreshTargets(ctx, time.Now().UTC().Add(2*time.Hour), 100); err != nil || len(due) != 2 {
 		t.Fatalf("throttled one-shot discovery was lost: %+v %v", due, err)
 	}
 }
@@ -407,6 +408,10 @@ func TestConnectedProviderSearchesExistingScannerScenesWhenAsked(t *testing.T) {
 		RequestBudget: 25, TermsAcceptedAt: &acceptedAt}, "nonce", "ciphertext", "operator", true)
 	if err != nil {
 		t.Fatalf("connect provider after scan: %v", err)
+	}
+	film := "film"
+	if _, err := database.UpdateScene(ctx, scenes[0].ID, storage.UpdateSceneParams{Title: scenes[0].Title, Actor: "operator", ContentTypeOverride: &film}); err != nil {
+		t.Fatal(err)
 	}
 	// Connecting searches no existing scene until the operator asks.
 	if targets, err := database.ListDueMetadataProviderRefreshTargets(ctx, time.Now().UTC().Add(time.Second),

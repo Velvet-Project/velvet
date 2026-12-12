@@ -123,7 +123,7 @@ func approvedPluginHosts(provider storage.MetadataProvider) extensions.MetadataA
 
 // pluginFetchProvider is the provider configuration every operation discloses.
 func pluginFetchProvider(provider storage.MetadataProvider) extensions.MetadataFetchProvider {
-	fetch := extensions.MetadataFetchProvider{Key: provider.Key, Name: provider.Name, Endpoint: provider.Endpoint,
+	fetch := extensions.MetadataFetchProvider{Key: provider.Key, Name: provider.Name, Endpoint: pluginAPIEndpoint(provider.PluginID, provider.Endpoint),
 		AllowedFields: append([]string(nil), provider.AllowedFields...), IncludeDrafts: provider.IncludeDrafts}
 	for _, option := range provider.Connection.Options {
 		if fetch.Options == nil {

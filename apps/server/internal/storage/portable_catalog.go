@@ -781,24 +781,26 @@ func (database *Database) enrollImportedSceneDiscoveryTx(ctx context.Context, tx
 	discovers, discoveryArguments := metadataCapabilitySQL("p", func(capabilities MetadataProviderCapabilities) bool {
 		return capabilities.SceneDiscovery
 	})
-	rows, err := tx.QueryContext(ctx, database.bind(`SELECT p.id,p.provider_key,p.endpoint FROM metadata_providers p
+	rows, err := tx.QueryContext(ctx, database.bind(`SELECT p.id,p.provider_key,p.endpoint,`+filmProviderSQL("p")+` FROM metadata_providers p
 		WHERE p.library_id=? AND p.enabled=? AND p.outbound_enabled=? AND `+discovers+` ORDER BY p.provider_key,p.id`),
 		append([]any{libraryID, true, true}, discoveryArguments...)...)
 	if err != nil {
 		return 0, fmt.Errorf("list imported scene discovery providers: %w", err)
 	}
 	type discoveryProvider struct {
+		filmOnly   bool
 		id         string
 		namespaces []string
 	}
 	providers := []discoveryProvider{}
 	for rows.Next() {
 		var id, key, endpoint string
-		if err := rows.Scan(&id, &key, &endpoint); err != nil {
+		var filmOnly bool
+		if err := rows.Scan(&id, &key, &endpoint, &filmOnly); err != nil {
 			_ = rows.Close()
 			return 0, fmt.Errorf("scan imported scene discovery provider: %w", err)
 		}
-		provider := discoveryProvider{id: id, namespaces: metadataDiscoveryAliasNamespaces(key)}
+		provider := discoveryProvider{filmOnly: filmOnly, id: id, namespaces: metadataDiscoveryAliasNamespaces(key)}
 		if namespace := StashBoxEndpointNamespace(endpoint, "scene"); namespace != "" &&
 			!slices.Contains(provider.namespaces, namespace) {
 			provider.namespaces = append(provider.namespaces, namespace)
@@ -816,6 +818,15 @@ func (database *Database) enrollImportedSceneDiscoveryTx(ctx context.Context, tx
 	enrolled := 0
 	for _, scene := range scenes {
 		for _, provider := range providers {
+			if provider.filmOnly {
+				err := database.requireFilmTx(ctx, tx, scene.Scene.ID)
+				if errors.Is(err, ErrMetadataClaimInvalid) {
+					continue
+				}
+				if err != nil {
+					return 0, err
+				}
+			}
 			arguments := []any{provider.id, libraryID, scene.Scene.ID, now, now, scene.Scene.ID}
 			for _, namespace := range provider.namespaces {
 				arguments = append(arguments, namespace)

@@ -221,9 +221,17 @@ func seedProviderHistory(t *testing.T, ctx context.Context, database *Database, 
 		Confidence: 1, Authority: 50, ObservedAt: observed}}); err != nil {
 		t.Fatalf("accumulate %s claims: %v", name, err)
 	}
-	if _, err := database.UpsertMetadataMatchCandidates(ctx, providerID, entity.ID, string(CatalogEntityPerformer),
-		[]MetadataMatchCandidateInput{{ExternalID: "candidate-" + name, DisplayName: "Candidate",
-			EvidenceJSON: json.RawMessage(`{"images":[{"url":"https://images.example.org/a.jpg"}]}`)}}, observed); err != nil {
+	// Seed historical performer candidates directly. Older releases allowed
+	// TMDB candidates here, and the upgrade must preserve those rows even
+	// though new TMDB requests are restricted to films.
+	candidateID, err := newUUIDv7()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.sql.ExecContext(ctx, database.bind(`INSERT INTO metadata_provider_match_candidates
+        (id,provider_id,library_id,entity_id,entity_kind,external_id,display_name,evidence_json,review_status,
+        available,reviewed_by,observed_at,reviewed_at,updated_at) VALUES (?,?,?,?,'performer',?,'Candidate',?,'pending',TRUE,'',?,NULL,?)`),
+		candidateID, providerID, libraryID, entity.ID, "candidate-"+name, `{"images":[{"url":"https://images.example.org/a.jpg"}]}`, formatTime(observed), formatTime(observed)); err != nil {
 		t.Fatalf("record %s candidates: %v", name, err)
 	}
 	if err := database.RecordMetadataProviderEvent(ctx, MetadataProviderEvent{ProviderID: providerID, LibraryID: libraryID,

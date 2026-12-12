@@ -73,6 +73,7 @@ func TestPluginTMDBProviderStaysGeneralContentWithAcceptedTerms(t *testing.T) {
 		},
 	} {
 		repository := pluginRepository()
+		repository.sceneContentType = "film"
 		repository.provider.Key, repository.provider.PluginID = "tmdb", storage.MetadataTMDBPluginID
 		repository.provider.ContentProfile, repository.provider.TermsAcceptedAt = storage.MetadataContentProfileGeneral, &accepted
 		mutate(&repository.provider)
@@ -85,6 +86,7 @@ func TestPluginTMDBProviderStaysGeneralContentWithAcceptedTerms(t *testing.T) {
 		}
 	}
 	repository := pluginRepository()
+	repository.sceneContentType = "film"
 	repository.provider.Key, repository.provider.PluginID = "tmdb", storage.MetadataTMDBPluginID
 	repository.provider.ContentProfile, repository.provider.TermsAcceptedAt = storage.MetadataContentProfileGeneral, &accepted
 	plugins := readyPlugin()
@@ -94,6 +96,24 @@ func TestPluginTMDBProviderStaysGeneralContentWithAcceptedTerms(t *testing.T) {
 	if _, err := service.Run(context.Background(), "provider-1", "scene-1", "operator-1"); errors.Is(err, metadata.ErrContentIneligible) ||
 		len(plugins.calls) != 1 {
 		t.Fatalf("an eligible TMDB plugin provider was refused: %v", err)
+	}
+}
+
+func TestTMDBRequiresResolvedFilmBeforeLookup(t *testing.T) {
+	accepted := time.Now().UTC()
+	for _, kind := range []string{"scene", "conflict", "unclassified", ""} {
+		repo := pluginRepository()
+		repo.provider.PluginID = storage.MetadataTMDBPluginID // custom key must not bypass the restriction
+		repo.provider.ContentProfile, repo.provider.TermsAcceptedAt = storage.MetadataContentProfileGeneral, &accepted
+		repo.sceneContentType = kind
+		plugins := readyPlugin()
+		plugins.status.ID = storage.MetadataTMDBPluginID
+		service := metadata.New(repo, metadata.Config{Secrets: secretResolverStub{value: "token"}, Plugins: plugins})
+		for _, opts := range []metadata.RunOptions{{}, {SearchQuery: "test"}, {ExternalID: "123"}, {Background: true}} {
+			if _, err := service.RunWithOptions(context.Background(), "provider-1", "scene-1", "operator-1", opts); !errors.Is(err, metadata.ErrContentIneligible) || len(plugins.calls) != 0 {
+				t.Fatalf("type %q with %+v: err=%v calls=%d", kind, opts, err, len(plugins.calls))
+			}
+		}
 	}
 }
 

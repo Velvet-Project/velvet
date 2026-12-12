@@ -145,6 +145,10 @@ revisit previously scanned video formats.
 - Set `preferredProviderId` to a scene discovery provider in this library. New scanner titles
   use that provider alone if it is enabled and allowed outbound discovery. Otherwise normal
   discovery settings apply. The preference never changes provider permissions or existing claims.
+- Use `contentType=scene` on the Scenes page and `contentType=film` on Films. Omitting the
+  filter still lists all types for clients that need the full catalog. A TMDB lookup requires
+  the effective type `film`, including when the provider uses a custom plugin connection key.
+  A library or folder name alone does not authorize a lookup.
 - Find conflicting titles using `listCanonicalScenes` with `contentType=conflict` and inspect
   their available copies with `listSceneFileLocations`. POST a `sceneId` and `contentType`
   (`scene` or `film`) to `/api/v1/libraries/{libraryId}/source-classifications/resolve`.
@@ -817,18 +821,20 @@ Behavior changes existing clients can observe; no breaking schema change, still 
 Additive.
 
 - Discovery follows the provider's declared scene discovery, reported as `MetadataProvider.sceneDiscovery`,
-  not its key. A stash-box or TMDB provider under a custom key is now searched like a preset.
+  including connections under custom keys. TMDB requires an effective `contentType` of `film` for
+  every discovery, refresh and manual lookup. Direct runs for non-film titles return 400
+  `invalid_job_request`. Queued work checks the current type again before contacting the provider.
 - Setup, enabling, reconnecting and inheriting a provider no longer search the library's existing scenes,
   presets included. `searchExisting` (default `false`) on `setupMetadataProvider` and
   `updateMetadataProviderPolicy` asks for that search; a provider without scene discovery answers 422
-  `metadata_discovery_unsupported`. Newly scanned scenes are still searched by every such provider.
+  `metadata_discovery_unsupported`. Newly scanned titles use eligible providers and location preferences.
 - `searchMetadataProviderExistingScenes` (`POST .../metadata/providers/{providerId}/discoveries`, 202
   `MetadataDiscoveryQueue`) queues the same search later. It answers 409 `metadata_provider_not_enabled`
   for a disabled or outbound-off provider and 422 `metadata_discovery_unsupported` without scene discovery.
 - Portable catalog import from another Velvet keeps the source's discovery state. `enrichMissingProviderAliases`
   is deprecated and ignored, and `metadataLookupCount` is always 0 there.
 - Stash imports (`applyStashImport`, `applyStashConnection`) have no discovery state to keep. They enroll each
-  imported scene with every enabled, outbound provider that declares scene discovery, whatever its key,
+  imported title with every eligible, enabled, outbound provider that declares scene discovery,
   unless the scene already carries that provider's alias (its key, or the `stash-box:<endpoint host>:scene`
   namespace of its endpoint). `metadataLookupCount` reports the new enrollments.
 - A provider whose refresh policy is `on_interest` still runs its discovery searches.

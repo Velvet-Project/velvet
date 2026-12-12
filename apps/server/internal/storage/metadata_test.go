@@ -247,6 +247,10 @@ func TestSceneProviderClaimsCreateAndDeduplicateCanonicalPerformersAndStudio(t *
 	if err != nil {
 		t.Fatalf("create TMDB provider: %v", err)
 	}
+	film := "film"
+	if _, err := database.UpdateScene(ctx, scenes[0].ID, storage.UpdateSceneParams{Title: scenes[0].Title, Actor: "operator", ContentTypeOverride: &film}); err != nil {
+		t.Fatal(err)
+	}
 	if err := database.AccumulateSceneMetadataClaims(ctx, tmdb.ID, scenes[0].ID, []storage.ProviderMetadataClaim{
 		{Field: "performers", ValueJSON: json.RawMessage(`[{"performer":{"id":"77","name":"Jane Doe","namespace":"tmdb:person"},"as":"Jane"}]`),
 			EvidenceJSON: json.RawMessage(`{"match":"tmdb"}`), Confidence: 1, Authority: 50, ObservedAt: observed},

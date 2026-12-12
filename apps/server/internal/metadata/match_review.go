@@ -117,6 +117,12 @@ func (review *MatchReview) CandidateImage(ctx context.Context, providerID, candi
 	if !candidate.Available {
 		return MatchCandidateImage{}, ErrInvalidResult
 	}
+	if provider.RequiresFilm() {
+		target, err := review.images.resolveRunEntity(ctx, provider, candidate.EntityID)
+		if err != nil || target.libraryID != provider.LibraryID || target.contentType != "film" {
+			return MatchCandidateImage{}, ErrContentIneligible
+		}
+	}
 	return review.images.fetchCandidateImage(ctx, provider, candidate)
 }
 
