@@ -1,3 +1,4 @@
+import WideFilmArtwork from './WideFilmArtwork';
 import { useCardMenu } from './useCardMenu';
 import FilmQuickPreview from './FilmQuickPreview';
 import { titleRoute } from '../platform/router/titleRoute';
@@ -225,6 +226,25 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   const { display: coverDisplay, onError: onCoverError } = useSceneCoverDisplay(scene, {
     fallbackOnCoverError: true,
   });
+  const image =
+    coverDisplay.kind !== 'placeholder' ? (
+      <PolicyImage
+        key={coverDisplay.url}
+        src={coverDisplay.url}
+        allowed={imagesAllowed}
+        alt={coverDisplay.kind === 'cover' ? t`${scene.title} cover` : t`${scene.title} still`}
+        data-cover={coverDisplay.kind}
+        loading={imagePriority === 'high' ? 'eager' : 'lazy'}
+        fetchPriority={imagePriority}
+        decoding="async"
+        onError={onCoverError}
+        className={
+          scene.contentType === 'film'
+            ? 'h-full w-full object-contain'
+            : 'h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] motion-reduced:transition-none'
+        }
+      />
+    ) : null;
   const resume = useSceneCardProgress(scene.id);
   const showProgress =
     progressEnabled &&
@@ -313,24 +333,17 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             className="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500"
           >
             {coverDisplay.kind !== 'placeholder' ? (
-              <PolicyImage
-                key={coverDisplay.url}
-                src={coverDisplay.url}
-                allowed={imagesAllowed}
-                alt={
-                  coverDisplay.kind === 'cover' ? t`${scene.title} cover` : t`${scene.title} still`
-                }
-                data-cover={coverDisplay.kind}
-                loading={imagePriority === 'high' ? 'eager' : 'lazy'}
-                fetchPriority={imagePriority}
-                decoding="async"
-                onError={onCoverError}
-                className={
-                  scene.contentType === 'film'
-                    ? 'h-full w-full object-contain'
-                    : 'h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] motion-reduced:transition-none'
-                }
-              />
+              landscape &&
+              scene.contentType === 'film' &&
+              imagesAllowed &&
+              scene.libraryId &&
+              coverDisplay.kind === 'cover' ? (
+                <WideFilmArtwork key={coverDisplay.url} scene={scene}>
+                  {image}
+                </WideFilmArtwork>
+              ) : (
+                image
+              )
             ) : (
               <div className="flex h-full items-center justify-center" aria-hidden="true">
                 <PhotoIcon className="h-7 w-7 text-pearl-600" />
@@ -472,28 +485,52 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
               {scene.title}
             </h3>
           </Link>
-          <div className="h-5 truncate text-xs leading-5 text-pearl-400">
+          <div className="flex h-5 items-baseline gap-1 overflow-hidden text-xs leading-5 text-pearl-400">
             {releaseDate && releaseMonth && (
-              <time dateTime={releaseDate}>{releaseDate.slice(0, 4)}</time>
+              <time className="shrink-0" dateTime={releaseDate}>
+                {releaseDate.slice(0, 4)}
+              </time>
             )}
             {expanded &&
-              [quality, scene.durationMs > 0 && durationLabel, studio?.name]
-                .filter(Boolean)
-                .map((value, i) => (
-                  <React.Fragment key={i}>
-                    {i || releaseMonth ? ' · ' : ''}
-                    {value}
-                  </React.Fragment>
-                ))}
+              [quality, scene.durationMs > 0 && durationLabel].filter(Boolean).map((value, i) => (
+                <span key={i} className="shrink-0">
+                  {i || releaseMonth ? ' · ' : ''}
+                  {value}
+                </span>
+              ))}
+            {studio && (
+              <>
+                {(releaseMonth || (expanded && (quality || scene.durationMs > 0))) && (
+                  <span aria-hidden="true">·</span>
+                )}
+                <Link
+                  to="/studio/$id"
+                  params={{ id: studio.id }}
+                  search={{}}
+                  title={studio.name}
+                  dir="auto"
+                  className="truncate hover:text-crimson-300 hover:underline focus-visible:underline"
+                >
+                  {studio.name}
+                </Link>
+              </>
+            )}
           </div>
-          {expanded && scene.performers.length > 0 && (
-            <p dir="auto" className="truncate text-xs leading-5 text-pearl-400">
-              {scene.performers
-                .slice(0, 3)
-                .map((p) => p.name)
-                .join(', ')}
-              {scene.performers.length > 3 && ` +${scene.performers.length - 3}`}
-            </p>
+          {scene.performers.length > 0 && (
+            <div className="flex h-5 items-baseline gap-2 overflow-x-auto text-xs leading-5 text-pearl-400 scrollbar-hide">
+              {scene.performers.map((performer) => (
+                <Link
+                  key={performer.id}
+                  to="/performer/$id"
+                  params={{ id: performer.id }}
+                  search={{}}
+                  dir="auto"
+                  className="shrink-0 hover:text-crimson-300 hover:underline focus-visible:underline"
+                >
+                  {performer.name}
+                </Link>
+              ))}
+            </div>
           )}
         </div>
       ) : (

@@ -76,7 +76,7 @@ export function tmdbFilmArt(item: { source: string; width: number; height: numbe
   return item.height > item.width ? 'poster' : 'backdrop';
 }
 
-// Only the wide player uses an alternate. Keep manual artwork and card covers intact.
+// Wide players and landscape cards can use an alternate. Keep manual artwork intact.
 export function filmBackdrop(
   contentType: string | undefined,
   artwork?: Pick<CatalogArtwork, 'recipeVersion' | 'candidates' | 'framing'>
