@@ -14640,6 +14640,11 @@ components:
       additionalProperties: false
       required: [provider, apiKey, endpoint, acceptTerms, includeImages, includeFingerprints]
       properties:
+        editProviderId:
+          type: string
+          minLength: 1
+          maxLength: 191
+          description: For tmdb only. Update the endpoint and credential of this existing library-local TMDB plugin connection in place, preserving its policy. Cannot be combined with searchExisting.
         provider:
           type: string
           enum: [stashdb, theporndb, fansdb, tmdb, timestamp_trade, babepedia, boobpedia, javdb, plugin]

@@ -370,7 +370,7 @@ const PluginsAdmin: React.FC = () => {
               !needsReview &&
               !migrating &&
               versions.some((item) => item.version !== installedVersion) ? (
-                <div className="relative flex min-w-0 flex-wrap items-center gap-2">
+                <div className="relative flex min-w-0 flex-wrap items-center justify-end gap-2">
                   {choices.length > 1 && (
                     <label className="min-w-0 space-y-1 text-xs text-pearl-400">
                       <span className="block">{sourceLabel}</span>
@@ -442,11 +442,6 @@ const PluginsAdmin: React.FC = () => {
                     <TrustHint
                       description={t`The release index is verified. Velvet verifies the package at installation. ${signatureLabel(signature)}`}
                     />
-                  )}
-                  {signature && signature.status !== 'verified' && (
-                    <p className="w-full break-words text-xs text-amber-300">
-                      {signatureLabel(signature)}
-                    </p>
                   )}
                 </div>
               ) : null;
@@ -556,6 +551,11 @@ const PluginsAdmin: React.FC = () => {
                   )}
                   {!installedVersion && versionControls}
                 </div>
+                {versionControls && signature && signature.status !== 'verified' && (
+                  <p className="w-full break-words text-xs text-amber-300">
+                    {signatureLabel(signature)}
+                  </p>
+                )}
                 {installedRevoked && (
                   <p role="alert" className="text-sm text-crimson-300">
                     {t`The publisher revoked ${pluginName} ${installedVersion}. Update to another version.`}

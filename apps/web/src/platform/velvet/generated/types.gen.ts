@@ -3525,6 +3525,10 @@ export type CreateMetadataProviderRequest = {
 
 export type MetadataProviderSetupRequest = {
   /**
+   * For tmdb only. Update the endpoint and credential of this existing library-local TMDB plugin connection in place, preserving its policy. Cannot be combined with searchExisting.
+   */
+  editProviderId?: string;
+  /**
    * Every preset is plugin-backed. plugin connects the installed metadata provider plugin named by pluginId in this library only, following its manifest; its setup test checks that the plugin is ready and that the request matches what the manifest declares, without contacting the provider. javdb uses the optional app.velvetproject.metadata.javdb plugin for exact-code scene review and linked source-ID refresh, with no credentials or fingerprints; selected covers use c0.jdbstatic.com. It refreshes known links only on interest and never automatically searches unmatched scenes. stashdb, theporndb, and fansdb fetch through app.velvetproject.metadata.stashbox, tmdb through app.velvetproject.metadata.tmdb, timestamp_trade through app.velvetproject.metadata.timestamp-trade, babepedia through app.velvetproject.metadata.babepedia, and boobpedia through app.velvetproject.metadata.boobpedia. Saving timestamp_trade before its plugin is installed and enabled leaves a provider that needs its plugin; babepedia and boobpedia answer 503 metadata_plugin_unavailable until their plugin is ready, because setup links performers whose stored URLs already name the site. The timestamp_trade, babepedia, and boobpedia setup tests answer 503 metadata_plugin_unavailable until their plugin is ready; the other presets' setup tests check the credential with the provider directly. babepedia and boobpedia always import images, never send fingerprints, and refresh only on interest.
    */
   provider:
@@ -6704,6 +6708,10 @@ export type CatalogEntityAliasWritable = {
 };
 
 export type MetadataProviderSetupRequestWritable = {
+  /**
+   * For tmdb only. Update the endpoint and credential of this existing library-local TMDB plugin connection in place, preserving its policy. Cannot be combined with searchExisting.
+   */
+  editProviderId?: string;
   /**
    * Every preset is plugin-backed. plugin connects the installed metadata provider plugin named by pluginId in this library only, following its manifest; its setup test checks that the plugin is ready and that the request matches what the manifest declares, without contacting the provider. javdb uses the optional app.velvetproject.metadata.javdb plugin for exact-code scene review and linked source-ID refresh, with no credentials or fingerprints; selected covers use c0.jdbstatic.com. It refreshes known links only on interest and never automatically searches unmatched scenes. stashdb, theporndb, and fansdb fetch through app.velvetproject.metadata.stashbox, tmdb through app.velvetproject.metadata.tmdb, timestamp_trade through app.velvetproject.metadata.timestamp-trade, babepedia through app.velvetproject.metadata.babepedia, and boobpedia through app.velvetproject.metadata.boobpedia. Saving timestamp_trade before its plugin is installed and enabled leaves a provider that needs its plugin; babepedia and boobpedia answer 503 metadata_plugin_unavailable until their plugin is ready, because setup links performers whose stored URLs already name the site. The timestamp_trade, babepedia, and boobpedia setup tests answer 503 metadata_plugin_unavailable until their plugin is ready; the other presets' setup tests check the credential with the provider directly. babepedia and boobpedia always import images, never send fingerprints, and refresh only on interest.
    */

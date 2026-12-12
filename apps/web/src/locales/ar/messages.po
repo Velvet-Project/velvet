@@ -47,7 +47,7 @@ msgstr "· ب:"
 msgid "”? This action cannot be undone."
 msgstr "\"؟ لا يمكن التراجع عن هذا الإجراء."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:740
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:743
 #: src/components/problemReports/ProblemReportDialog.tsx:312
 msgid "(optional)"
 msgstr "(اختياري)"
@@ -316,7 +316,7 @@ msgstr "يذكر {0} الاسم {1}. يطابق هذا الاسم عدة است�
 #. placeholder {0}: selectedIndex + 1
 #. placeholder {1}: formatCount(item.targets)
 #. placeholder {1}: images.length
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:217
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:194
 #: src/components/CatalogImageGrid.tsx:322
 msgid "{0} of {1}"
 msgstr "{0} من {1}"
@@ -518,7 +518,7 @@ msgstr "حالات الفشل خلال آخر 24 ساعة: {failedCount}"
 msgid "{filmTotal, plural, one {# film} other {# films}}"
 msgstr "{filmTotal, plural, zero {عدد الأفلام: #} one {عدد الأفلام: #} two {عدد الأفلام: #} few {عدد الأفلام: #} many {عدد الأفلام: #} other {عدد الأفلام: #}}"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:155
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:158
 msgid "{held, plural, one {{name} holds # scene cover until its plugin is ready.} other {{name} holds # scene covers until its plugin is ready.}}"
 msgstr "{held, plural, zero {لا يحجز {name} أي غلاف مشهد.} one {يحجز {name} غلاف مشهد واحدا حتى تصبح إضافته جاهزة.} two {يحجز {name} غلافي مشهدين حتى تصبح إضافته جاهزة.} few {يحجز {name} # أغلفة مشاهد حتى تصبح إضافته جاهزة.} many {يحجز {name} # غلافا للمشاهد حتى تصبح إضافته جاهزة.} other {يحجز {name} # غلاف مشهد حتى تصبح إضافته جاهزة.}}"
 
@@ -663,7 +663,7 @@ msgstr "معرّف {provider} مقترح نقله"
 msgid "{provider} person"
 msgstr "شخص في {provider}"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:458
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:461
 msgid "{providerName} can search your existing scenes for matches now, or leave it to future scans."
 msgstr "يمكن لـ {providerName} البحث الآن عن تطابقات في مشاهدك الحالية، أو يمكنك ترك ذلك لعمليات الفحص القادمة."
 
@@ -699,7 +699,7 @@ msgstr "رفض {providerName} بيانات الاعتماد. راجعها في �
 msgid "{providerName} returned data Velvet could not use. Try refreshing later."
 msgstr "أعاد {providerName} بيانات تعذر على Velvet استخدامها. حاول التحديث لاحقا."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:454
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:457
 msgid "{providerName} searches films only. Search unmatched films now or wait for future scans."
 msgstr ""
 
@@ -712,7 +712,7 @@ msgstr "{queued, plural, zero {لم يضف التشغيل الأخير أي مه
 msgid "{queued} queued"
 msgstr "في قائمة الانتظار: {queued}"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:226
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:202
 msgid "{rate} / hour"
 msgstr ""
 
@@ -724,19 +724,19 @@ msgstr "استعلامات تنتظر إعادة المحاولة بعد حدو�
 msgid "{ready} already ready."
 msgstr "جاهزة بالفعل: {ready}."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:182
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:185
 msgid "{role} · approved"
 msgstr "{role} · معتمد"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:184
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:187
 msgid "{role} · approved by {approver}"
 msgstr "{role} · معتمد من {approver}"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:181
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:184
 msgid "{role} · not approved"
 msgstr "{role} · غير معتمد"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:180
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:183
 msgid "{role} · partially approved"
 msgstr "{role} · معتمد جزئيا"
 
@@ -1229,7 +1229,7 @@ msgstr "إضافة مجموعة"
 msgid "Add performer"
 msgstr "إضافة مؤد"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1270
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1275
 msgid "Add provider"
 msgstr "إضافة مزود"
 
@@ -1592,12 +1592,12 @@ msgstr "أي"
 msgid "Any length"
 msgstr "أي مدة"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:625
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:628
 #: src/app/pages/admin/PluginConnectionSetup.tsx:259
 msgid "API key"
 msgstr "مفتاح API"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:625
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:628
 msgid "API Key or API Read Access Token"
 msgstr "مفتاح API أو رمز الوصول للقراءة من API"
 
@@ -1644,17 +1644,17 @@ msgstr "تطبيق العملية"
 msgid "Applying…"
 msgstr "جار التطبيق…"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:270
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:273
 #: src/components/DevicePairingPanel.tsx:187
 msgid "Approve"
 msgstr "اعتماد"
 
 #. placeholder {0}: grant.host
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:192
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:195
 msgid "Approve {0}"
 msgstr "اعتماد {0}"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:196
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:199
 msgid "Approve {host} for {libraryName}"
 msgstr "اعتماد {host} لـ {libraryName}"
 
@@ -2357,7 +2357,7 @@ msgstr "جار الحساب…"
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:751
 #: src/app/pages/admin/LocationTypeReview.tsx:154
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:129
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:493
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:496
 #: src/app/pages/admin/PluginsAdmin.tsx:863
 #: src/app/pages/admin/PluginsAdmin.tsx:901
 #: src/app/pages/CanonicalScenes.tsx:529
@@ -2549,8 +2549,8 @@ msgstr ""
 msgid "Check GPU access, driver health, and the Media devices status below."
 msgstr "تحقّق من إمكانية الوصول إلى وحدة معالجة الرسومات وسلامة برنامج التشغيل وحالة أجهزة الوسائط أدناه."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:970
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1397
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:975
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1402
 #: src/app/pages/admin/PluginConnectionSetup.tsx:320
 msgid "Check plugin"
 msgstr "التحقق من الإضافة"
@@ -2719,7 +2719,7 @@ msgstr "انقر على أيقونة الإشارة المرجعية على ال
 msgid "Client"
 msgstr "عميل"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:490
+#: src/app/pages/admin/PluginsAdmin.tsx:485
 msgid "Client app"
 msgstr ""
 
@@ -2798,7 +2798,7 @@ msgstr "إغلاق مشغل صغير"
 msgid "Close plugin setup"
 msgstr "إغلاق إعداد الإضافات"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:834
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:839
 msgid "Close provider editor"
 msgstr "إغلاق محرر المزود"
 
@@ -2990,7 +2990,7 @@ msgstr "تعارضات"
 msgid "Connect a plugin"
 msgstr "Connect a plugin"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1131
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1136
 msgid "Connect a service once. Velvet uses it for every library."
 msgstr "اربط خدمة مرة واحدة. يستخدمها Velvet لكل مكتبة."
 
@@ -3026,7 +3026,7 @@ msgstr "الأجهزة المتصلة"
 msgid "Connected Jellyfin/Emby clients"
 msgstr "عملاء Jellyfin/Emby المتصلين"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1158
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1163
 msgid "Connected services"
 msgstr "الخدمات المتصلة"
 
@@ -3044,7 +3044,7 @@ msgstr "جار الاتصال..."
 msgid "Connecting…"
 msgstr "جار الاتصال…"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:509
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:512
 msgid "Connection details"
 msgstr "تفاصيل الاتصال"
 
@@ -3052,11 +3052,11 @@ msgstr "تفاصيل الاتصال"
 msgid "Connection key"
 msgstr "مفتاح الاتصال"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:577
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:580
 msgid "Connection test failed. Check the settings in Edit."
 msgstr "فشل اختبار الاتصال. راجع الإعدادات في تحرير."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:571
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:574
 msgid "Connection works"
 msgstr "الاتصال يعمل"
 
@@ -3278,7 +3278,7 @@ msgstr "تعذّر تحميل مشغلات الوسائط — حدّث الصف�
 msgid "Couldn’t make a pairing code — try again"
 msgstr "تعذّر إنشاء رمز إقران — حاول مرة أخرى"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:93
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:96
 #: src/platform/admin/metadataRefreshReasons.ts:39
 msgid "Couldn't reach {providerName}. Check the endpoint and the server's network, then try again."
 msgstr "تعذر الوصول إلى {providerName}. راجع نقطة النهاية وشبكة الخادم، ثم حاول مرة أخرى."
@@ -3436,8 +3436,8 @@ msgstr "جار الإنشاء…"
 msgid "Credential handles"
 msgstr "مقابض بيانات الاعتماد"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:984
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1414
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:989
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1419
 msgid "Credentials accepted"
 msgstr "تم قبول بيانات الاعتماد"
 
@@ -3849,7 +3849,7 @@ msgstr "تعطيل {sourceName}"
 msgid "Disable analysis"
 msgstr "تعطيل التحليل"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:526
+#: src/app/pages/admin/PluginsAdmin.tsx:521
 #: src/app/pages/admin/PluginsAdmin.tsx:570
 msgid "Disable plugin"
 msgstr "تعطيل الإضافة"
@@ -4007,8 +4007,8 @@ msgstr "تعذر حفظ صور المزود التي تم تنزيلها في ا
 msgid "Downloads"
 msgstr "التنزيلات"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:933
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1360
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:938
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1365
 msgid "Downloads provider profile images into Velvet. Existing manually selected portraits are preserved."
 msgstr "ينزل صور الملفات الشخصية من المزود إلى Velvet. يحتفظ بالصور الشخصية المحددة يدويا."
 
@@ -4024,7 +4024,7 @@ msgstr "اسحب للنظر حولك."
 msgid "Driver"
 msgstr "برنامج التشغيل"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:180
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:193
 msgid "Due now"
 msgstr "مستحق الآن"
 
@@ -4075,7 +4075,7 @@ msgstr "فشل سابق في التشغيل المباشر على الجهاز"
 msgid "Easter eggs"
 msgstr "مفاجآت مخفية"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:567
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:570
 #: src/app/pages/CanonicalEntityDetail.tsx:517
 #: src/app/pages/CanonicalEntityDetail.tsx:910
 #: src/app/pages/CanonicalSceneDetail.tsx:1412
@@ -4088,12 +4088,12 @@ msgid "Edit"
 msgstr "تحرير"
 
 #. placeholder {0}: provider.name
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:829
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1012
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:834
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1017
 msgid "Edit {0}"
 msgstr "تحرير {0}"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1014
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1019
 msgid "Edit {providerName} in {libraryName}"
 msgstr "تحرير {providerName} في {libraryName}"
 
@@ -4141,7 +4141,7 @@ msgstr ""
 msgid "Effective preview"
 msgstr "المعاينة الفعلية"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:661
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:664
 msgid "Either one works. Find both in <0>{settingsLinkText}</0>."
 msgstr "أي منهما يعمل. تجدهما كليهما في <0>{settingsLinkText}</0>."
 
@@ -4165,7 +4165,7 @@ msgstr "يتم تخطي الأعمال الفنية المضمنة في Stash؛ 
 msgid "Enable"
 msgstr "تفعيل"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:519
+#: src/app/pages/admin/PluginsAdmin.tsx:514
 msgid "Enable {pluginName}"
 msgstr "تفعيل {pluginName}"
 
@@ -4182,11 +4182,11 @@ msgstr "تفعيل التحليل"
 msgid "Enable playful hidden UI surprises."
 msgstr "تمكين مفاجآت واجهة المستخدم المخفية المرحة."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:527
+#: src/app/pages/admin/PluginsAdmin.tsx:522
 msgid "Enable plugin"
 msgstr "تفعيل الإضافة"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:163
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:166
 msgid "Enable the plugin. Turning {name} off also releases them."
 msgstr "فعل الإضافة. إيقاف {name} يحررها أيضا."
 
@@ -4222,12 +4222,12 @@ msgstr "انتهى <0>{0}</0>"
 msgid "ended or not this person's"
 msgstr "منتهية أو ليست لهذا الشخص"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:738
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:741
 #: src/app/pages/admin/PluginConnectionSetup.tsx:245
 msgid "Endpoint"
 msgstr "نقطة النهاية"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:178
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:181
 msgid "Endpoint · receives the API key"
 msgstr "نقطة النهاية · تتلقى مفتاح API"
 
@@ -4239,8 +4239,8 @@ msgstr "الإنجليزية (المملكة المتحدة)"
 msgid "English (US)"
 msgstr "الإنجليزية (الولايات المتحدة)"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:931
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1358
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:936
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1363
 msgid "Enrich performer profiles and import provider images"
 msgstr "إثراء ملفات فناني الأداء واستيراد صور المزود"
 
@@ -4582,7 +4582,7 @@ msgstr "يضم"
 msgid "Female"
 msgstr "أنثى"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:187
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:197
 msgid "Fetched (24 h / 7 d)"
 msgstr "المجلوبة (24 ساعة / 7 أيام)"
 
@@ -5199,7 +5199,7 @@ msgstr "عمل GPU/CPU متوقف مؤقتا"
 msgid "GPUs the server no longer finds"
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:165
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:168
 msgid "Grant the plugin http.fetch, or update or replace it. Turning {name} off also releases them."
 msgstr "امنح الإضافة http.fetch، أو حدثها أو استبدلها. إيقاف {name} يحررها أيضا."
 
@@ -5342,11 +5342,11 @@ msgid "Hide {0}"
 msgstr "إخفاء {0}"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:467
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:620
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:623
 msgid "Hide API key"
 msgstr "إخفاء مفتاح API"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:617
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:620
 msgid "Hide API Key or API Read Access Token"
 msgstr "إخفاء مفتاح API أو رمز الوصول للقراءة من API"
 
@@ -5390,7 +5390,7 @@ msgstr "أعلى موضع"
 msgid "Hip"
 msgstr "الورك"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:213
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:210
 #: src/app/pages/Favorites.tsx:81
 msgid "History"
 msgstr "السجل"
@@ -5399,7 +5399,7 @@ msgstr "السجل"
 msgid "HLS Auto"
 msgstr "HLS تلقائي"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:190
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:242
 msgid "Hold"
 msgstr "المهلة"
 
@@ -5417,7 +5417,7 @@ msgstr "الموضع الأفقي"
 msgid "Host brokers"
 msgstr "وسطاء المضيف"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:250
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:253
 msgid "Hosts the plugin may reach"
 msgstr "المضيفون الذين يمكن للإضافة الوصول إليهم"
 
@@ -5467,7 +5467,7 @@ msgstr ""
 msgid "I confirm the appropriate {termsProvider} usage tier is configured and attribution and cache requirements will be followed."
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1377
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1382
 msgid "I confirm the appropriate TMDB usage tier is configured and attribution and cache requirements will be followed."
 msgstr "أؤكد أن فئة استخدام TMDB المناسبة مهيأة وأنه سيتم الالتزام بمتطلبات الإسناد والتخزين المؤقت."
 
@@ -5545,7 +5545,7 @@ msgstr "الصور"
 msgid "Images"
 msgstr "الصور"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:179
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:182
 msgid "Images · never receives the API key"
 msgstr "الصور · لا تتلقى مفتاح API أبدا"
 
@@ -5590,8 +5590,8 @@ msgstr "نتيجة الاستيراد غير متاحة"
 msgid "Import result unavailable. This job did not record a recognized metadata outcome. Check the entity and Activity before retrying."
 msgstr "نتيجة الاستيراد غير متاحة. لم تسجل هذه المهمة نتيجة بيانات وصفية معروفة. تحقق من الكيان ومن النشاط قبل إعادة المحاولة."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:901
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1328
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:906
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1333
 msgid "Import scene covers"
 msgstr "استيراد أغلفة المشاهد"
 
@@ -6020,7 +6020,7 @@ msgstr "آخر حساب: {0}."
 msgid "Last checked {0} · Next check {1}"
 msgstr "آخر تحقق: {0} · التحقق التالي: {1}"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:189
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:231
 msgid "Last error"
 msgstr "آخر خطأ"
 
@@ -6049,7 +6049,7 @@ msgstr ""
 msgid "Last stall"
 msgstr "آخر توقف"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:188
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:227
 msgid "Last success"
 msgstr "آخر نجاح"
 
@@ -6088,7 +6088,7 @@ msgstr "الأحدث من"
 msgid "Latest worker sample, not this job’s resource usage."
 msgstr "أحدث عينة من العامل، وليست استهلاك هذه المهمة للموارد."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:479
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:482
 msgid "Leave it to future scans"
 msgstr "تركه لعمليات الفحص القادمة"
 
@@ -6160,7 +6160,7 @@ msgstr "فحص المكتبة"
 msgid "Library sources could not be loaded."
 msgstr "تعذر تحميل مصادر المكتبة."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1193
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1198
 msgid "Library: {libraryName}"
 msgstr "المكتبة: {libraryName}"
 
@@ -6487,7 +6487,7 @@ msgstr "جار تحميل التقرير…"
 msgid "Loading reviews from {0}…"
 msgstr "جار تحميل المراجعات من {0}…"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:944
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:949
 msgid "Loading saved API key…"
 msgstr "جار تحميل مفتاح API المحفوظ…"
 
@@ -6564,7 +6564,7 @@ msgstr "تحميل..."
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:172
 #: src/app/pages/admin/JobOperationsAdmin.tsx:333
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:167
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:244
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:245
 #: src/app/pages/admin/PerformerReviewQueue.tsx:494
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:147
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:319
@@ -6694,12 +6694,12 @@ msgid "Lookup backlog"
 msgstr "الاستعلامات المتراكمة"
 
 #. placeholder {0}: library.name
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:175
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:174
 msgid "Lookup backlog for {0}"
 msgstr "الاستعلامات المتراكمة لـ {0}"
 
 #. placeholder {0}: item.name
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:211
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:207
 msgid "Lookup history for {0}"
 msgstr ""
 
@@ -7096,8 +7096,8 @@ msgid "Metadata provider unavailable"
 msgstr "مزود البيانات الوصفية غير متاح"
 
 #: src/app/pages/Admin.tsx:54
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1128
-#: src/app/pages/admin/PluginsAdmin.tsx:498
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1133
+#: src/app/pages/admin/PluginsAdmin.tsx:493
 #: src/components/EntityMetadataRefresh.tsx:1291
 msgid "Metadata providers"
 msgstr "مزودو البيانات الوصفية"
@@ -7405,22 +7405,22 @@ msgid "Needs attention"
 msgstr "يحتاج إلى انتباه"
 
 #. placeholder {0}: need.pluginId
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:136
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:139
 msgid "Needs plugin {0}, which ships with Velvet: install it from Plugins."
 msgstr "تحتاج إلى الإضافة {0} المرفقة مع Velvet: ثبتها من الإضافات."
 
 #. placeholder {0}: need.pluginId
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:139
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:142
 msgid "Needs plugin {0}: enable it in Plugins."
 msgstr "تحتاج إلى الإضافة {0}: فعلها من الإضافات."
 
 #. placeholder {0}: need.pluginId
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:137
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:140
 msgid "Needs plugin {0}: install it from Plugins."
 msgstr "تحتاج إلى الإضافة {0}: ثبتها من الإضافات."
 
 #. placeholder {0}: need.pluginId
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:141
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:144
 msgid "Needs plugin {0}: the installed version cannot fetch metadata. Upgrade it in Plugins."
 msgstr "تحتاج إلى الإضافة {0}: لا يمكن للإصدار المثبت جلب البيانات الوصفية. حدثها من الإضافات."
 
@@ -7497,7 +7497,7 @@ msgstr "الإصدارات الجديدة"
 msgid "New releases will appear after your followed performers are checked."
 msgstr "ستظهر الإصدارات الجديدة بعد التحقق من المؤدين الذين تتابعهم."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:464
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:467
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene in every library. You can start it later from the provider."
 msgstr "يبحث عن المشاهد الجديدة أثناء فحصها في كل الأحوال. البحث الآن يرسل طلبا لكل مشهد غير متطابق في كل مكتبة. يمكنك بدؤه لاحقا من المزود."
 
@@ -7664,7 +7664,7 @@ msgstr ""
 msgid "No films match this view."
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:411
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:414
 msgid "No films to search yet"
 msgstr ""
 
@@ -7854,7 +7854,7 @@ msgstr "لا ينسب أي مزوّد هنا مشاركة إلى معرّف تت
 msgid "No provider photos available yet."
 msgstr "لا تتوفر صور من المزود بعد."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1248
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1253
 #: src/components/EntityMetadataRefresh.tsx:1390
 msgid "No providers connected yet."
 msgstr "لم يتم توصيل أي مزودين بعد."
@@ -7912,7 +7912,7 @@ msgstr "لا يوجد مزود بيانات وصفية للمشاهد مفعل."
 msgid "No scenes saved yet"
 msgstr "لا توجد مشاهد محفوظة بعد"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:412
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:415
 msgid "No scenes to search yet"
 msgstr "لا توجد مشاهد للبحث فيها بعد"
 
@@ -8176,7 +8176,7 @@ msgstr "old-source-id=new-source-id"
 msgid "old/prefix=new/prefix"
 msgstr "old/prefix=new/prefix"
 
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:181
+#: src/app/pages/admin/MetadataLookupBacklog.tsx:223
 msgid "Oldest due"
 msgstr "الأقدم استحقاقا"
 
@@ -8245,7 +8245,7 @@ msgstr "ترسل المشاهد المحددة والمحملة فقط. تحدث
 msgid "Only the selected provider searches new titles when active. Otherwise Velvet uses the library defaults."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:509
+#: src/app/pages/admin/PluginsAdmin.tsx:504
 msgid "Open"
 msgstr ""
 
@@ -8301,7 +8301,7 @@ msgstr "فتح مجموعتي"
 msgid "Open on StashDB:"
 msgstr "افتح على StashDB:"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1201
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1206
 msgid "Open Plugins"
 msgstr "فتح الإضافات"
 
@@ -8613,7 +8613,7 @@ msgstr "أوقف مؤقتا عند {time}: {reason}."
 msgid "Paused GPUs: {0}"
 msgstr "وحدات GPU المتوقفة مؤقتا: {0}"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:340
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:343
 msgid "Paused until <0>{until}</0>. The service asked Velvet to wait."
 msgstr "متوقف مؤقتا حتى <0>{until}</0>. طلبت الخدمة من Velvet الانتظار."
 
@@ -8982,9 +8982,9 @@ msgstr "إدارة الإضافات غير متاحة على هذا الخادم
 msgid "Plugin package"
 msgstr "حزمة الإضافة"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:571
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:984
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1414
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:574
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:989
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1419
 #: src/app/pages/admin/PluginConnectionSetup.tsx:331
 msgid "Plugin ready"
 msgstr "الإضافة جاهزة"
@@ -9229,8 +9229,7 @@ msgid "Protected data lifecycle"
 msgstr "دورة حياة البيانات المحمية"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:67
-#: src/app/pages/admin/MetadataLookupBacklog.tsx:178
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:709
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:712
 msgid "Provider"
 msgstr "المزود"
 
@@ -9382,7 +9381,7 @@ msgstr "جار الإضافة إلى قائمة الانتظار…"
 msgid "Queues the seek video in its background lane; it starts when background processing allows."
 msgstr "يضع فيديو التنقل في مساره في الخلفية؛ ويبدأ عندما تسمح المعالجة في الخلفية بذلك."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:401
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:404
 msgid "Queuing search…"
 msgstr "جار وضع البحث في قائمة الانتظار…"
 
@@ -9705,7 +9704,7 @@ msgstr "إعادة توليد شريط التنقل"
 msgid "Regenerate thumbnail"
 msgstr "إعادة توليد الصورة المصغرة"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:161
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:164
 msgid "Reinstall the plugin, or turn {name} off to release them."
 msgstr "أعد تثبيت الإضافة، أو أوقف {name} لتحريرها."
 
@@ -10117,7 +10116,7 @@ msgstr "نتائج \"{query}\""
 msgid "Resume"
 msgstr "استئناف"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:346
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:349
 msgid "Resume {name} now"
 msgstr "استئناف {name} الآن"
 
@@ -10129,11 +10128,11 @@ msgstr "استئناف عمل GPU/CPU"
 msgid "Resume metadata lookups"
 msgstr "استئناف استعلامات البيانات الوصفية"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:358
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:361
 msgid "Resume now"
 msgstr "استئناف الآن"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:358
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:361
 msgid "Resuming…"
 msgstr "جار الاستئناف…"
 
@@ -10274,7 +10273,7 @@ msgstr "راجع المطابقة البيومترية الاختيارية وا
 msgid "Review performer from {0}"
 msgstr "مراجعة المؤدي من {0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:522
+#: src/app/pages/admin/PluginsAdmin.tsx:517
 msgid "Review permissions before enabling this plugin."
 msgstr "راجع الأذونات قبل تفعيل هذه الإضافة."
 
@@ -10348,17 +10347,17 @@ msgstr "تعذر تحميل المراجعات من {0}."
 msgid "Revision"
 msgstr "المراجعة"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:270
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:280
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:273
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:283
 msgid "Revoke"
 msgstr "إبطال"
 
 #. placeholder {0}: grant.host
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:192
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:195
 msgid "Revoke {0}"
 msgstr "إبطال {0}"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:195
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:198
 msgid "Revoke {host} for {libraryName}"
 msgstr "إبطال {host} لـ {libraryName}"
 
@@ -10494,7 +10493,7 @@ msgstr "احفظ فناني الأداء أثناء التصفح وسيظهرو�
 msgid "Save policy"
 msgstr "حفظ السياسة"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1410
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1415
 msgid "Save provider"
 msgstr "حفظ المزود"
 
@@ -10597,15 +10596,15 @@ msgstr "جار حفظ التغييرات"
 msgid "Saving framing…"
 msgstr "جار حفظ التأطير…"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:955
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:960
 msgid "Saving updates this provider in every library."
 msgstr "يؤدي الحفظ إلى تحديث هذا المزود في كل مكتبة."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:250
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:342
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:588
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:980
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1410
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:985
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1415
 #: src/app/pages/admin/PluginConnectionSetup.tsx:327
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:211
 #: src/components/CatalogEntityEditDialog.tsx:121
@@ -10803,35 +10802,35 @@ msgstr "البحث في الكتالوج"
 msgid "Search content"
 msgstr "البحث في المحتوى"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:403
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:406
 msgid "Search existing films"
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:486
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:489
 msgid "Search existing films now"
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:390
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:393
 msgid "Search existing films with {name}"
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:447
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:450
 msgid "Search existing films?"
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:404
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:407
 msgid "Search existing scenes"
 msgstr "البحث في المشاهد الحالية"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:486
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:489
 msgid "Search existing scenes now"
 msgstr "البحث في المشاهد الحالية الآن"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:390
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:393
 msgid "Search existing scenes with {name}"
 msgstr "البحث في المشاهد الحالية باستخدام {name}"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:447
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:450
 msgid "Search existing scenes?"
 msgstr "البحث في المشاهد الحالية؟"
 
@@ -10871,7 +10870,7 @@ msgstr "ابحث عن قيمة أو أضفها"
 msgid "Search performers..."
 msgstr "البحث عن مؤدين..."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:409
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:412
 msgid "Search queued"
 msgstr "البحث في قائمة الانتظار"
 
@@ -11149,8 +11148,8 @@ msgstr "جار الإرسال…"
 msgid "Sending… {sendPercent}%"
 msgstr "جار الإرسال… {sendPercent}%"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:916
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1343
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:921
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1348
 msgid "Sends only compatible hashes and duration to this provider. File paths and media are never sent."
 msgstr "يرسل إلى هذا المزود قيم التجزئة المتوافقة والمدة فقط. لا ترسل مسارات الملفات والوسائط أبدا."
 
@@ -11353,11 +11352,11 @@ msgid "Show all videos, only VR videos, or hide VR videos while browsing."
 msgstr "إظهار جميع مقاطع الفيديو، أو مقاطع فيديو VR فقط، أو إخفاء مقاطع فيديو VR أثناء التصفح."
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:467
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:621
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:624
 msgid "Show API key"
 msgstr "إظهار مفتاح API"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:618
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:621
 msgid "Show API Key or API Read Access Token"
 msgstr "إظهار مفتاح API أو رمز الوصول للقراءة من API"
 
@@ -12164,11 +12163,11 @@ msgstr "النتيجة النهائية"
 msgid "Terms of Service"
 msgstr "شروط الخدمة"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:558
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:561
 msgid "Test"
 msgstr "اختبار"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:530
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:533
 msgid "Test {providerName}"
 msgstr "اختبار {providerName}"
 
@@ -12176,15 +12175,15 @@ msgstr "اختبار {providerName}"
 msgid "Test connection"
 msgstr "اختبار الاتصال"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:971
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1398
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:976
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1403
 msgid "Test credentials"
 msgstr "اختبار بيانات الاعتماد"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:497
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:558
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:968
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1395
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:561
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:973
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1400
 msgid "Testing…"
 msgstr "جار الاختبار…"
 
@@ -12315,11 +12314,11 @@ msgstr "تعافت وحدة GPU منذ ذلك الحين"
 msgid "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
 msgstr "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:290
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:293
 msgid "The host approval could not be saved for every library. Check the status and try again."
 msgstr "تعذر حفظ اعتماد المضيف لكل مكتبة. راجع الحالة وحاول مرة أخرى."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:295
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:298
 msgid "The host approval could not be saved."
 msgstr "تعذر حفظ اعتماد المضيف."
 
@@ -12508,12 +12507,12 @@ msgstr "فشل الفحص"
 msgid "the probe timed out"
 msgstr "انتهت مهلة الفحص"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:362
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:365
 msgid "The provider could not be resumed. Try again."
 msgstr "تعذر استئناف المزود. حاول مرة أخرى."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:870
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1150
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:875
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1155
 msgid "The provider could not be saved. Check the settings and try again."
 msgstr "تعذر حفظ المزود. تحقق من الإعدادات وحاول مرة أخرى."
 
@@ -12547,7 +12546,7 @@ msgstr "المؤدي أو الاستوديو أو العلامة المشار إ
 
 #. placeholder {0}: signatureLabel(signature)
 #: src/app/pages/admin/PluginsAdmin.tsx:443
-#: src/app/pages/admin/PluginsAdmin.tsx:476
+#: src/app/pages/admin/PluginsAdmin.tsx:471
 msgid "The release index is verified. Velvet verifies the package at installation. {0}"
 msgstr ""
 
@@ -12579,7 +12578,7 @@ msgstr "تعذر حذف التقارير."
 msgid "The review queue has its own page under Performers → Review."
 msgstr "لقائمة المراجعة صفحتها الخاصة في فنانو الأداء → المراجعة."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:856
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:861
 msgid "The saved API key could not be loaded."
 msgstr "تعذر تحميل مفتاح API المحفوظ."
 
@@ -12611,7 +12610,7 @@ msgstr "لقطة الشاشة التي سترسل"
 msgid "The screenshot the person sent"
 msgstr "لقطة الشاشة التي أرسلها الشخص"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:417
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:420
 msgid "The search could not be queued. Try again."
 msgstr "تعذر وضع البحث في قائمة الانتظار. حاول مرة أخرى."
 
@@ -12876,7 +12875,7 @@ msgstr "تحديث البيانات الوصفية لهذا المؤدي في ق
 msgid "This performer's splits could not be loaded."
 msgstr "تعذر تحميل حالات فصل هذا المؤدي."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:465
+#: src/app/pages/admin/PluginsAdmin.tsx:460
 msgid "This plugin comes from the official Velvet Project catalog."
 msgstr ""
 
@@ -12912,8 +12911,8 @@ msgstr "معرف المزود هذا يخص مشهدا موجودا. ستضيف 
 msgid "This provider ID belongs to another title. Matching will add this film's files to it."
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:858
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1140
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:863
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1145
 #: src/app/pages/admin/PluginConnectionSetup.tsx:151
 msgid "This provider needs its plugin. Install and enable it in Plugins."
 msgstr "يحتاج هذا المزود إلى إضافته. ثبتها وفعلها من الإضافات."
@@ -13014,8 +13013,8 @@ msgstr "هذا الأسبوع"
 msgid "This year"
 msgstr "هذا العام"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:866
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1148
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:871
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1153
 msgid "Those credentials were not accepted. Check the API key and endpoint."
 msgstr "لم يتم قبول بيانات الاعتماد هذه. تحقق من مفتاح API ونقطة النهاية."
 
@@ -13126,15 +13125,15 @@ msgstr ""
 msgid "TMDB poster"
 msgstr ""
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:96
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:99
 msgid "TMDB rejected this key or token. Check it's current and hasn't been revoked."
 msgstr "رفض TMDB هذا المفتاح أو الرمز. تحقق من أنه ساري المفعول وأنه لم يلغ."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:612
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:615
 msgid "TMDB's API settings"
 msgstr "إعدادات API في TMDB"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:614
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:617
 msgid "TMDB's API settings (opens in a new tab)"
 msgstr "إعدادات API في TMDB (يفتح في علامة تبويب جديدة)"
 
@@ -13498,7 +13497,7 @@ msgstr "يتوفر تحديث"
 msgid "Update needs review: {pluginName} {0} asks for more than this version was granted. {installedVersion} keeps running until you approve it."
 msgstr "يحتاج التحديث إلى مراجعة: يطلب الإصدار {0} من {pluginName} أكثر مما منح لهذا الإصدار. يستمر {installedVersion} في العمل حتى توافق عليه."
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:980
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:985
 msgid "Update provider"
 msgstr "تحديث المزود"
 
@@ -13590,8 +13589,8 @@ msgstr ""
 msgid "Use image URL"
 msgstr "استخدام عنوان URL للصورة"
 
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:914
-#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1341
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:919
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1346
 msgid "Use local media fingerprints for scene matching"
 msgstr "استخدام بصمات الوسائط المحلية لمطابقة المشاهد"
 
@@ -13731,7 +13730,7 @@ msgstr "تعذر على Velvet التحقق من بيانات المستخدم �
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "لا يشغل Velvet إضافات Stash المثبتة. لكل سلوك ملحوظ بديل أصلي أو إضافة ذات أذونات أو بديل متوقف صراحة."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:464
+#: src/app/pages/admin/PluginsAdmin.tsx:459
 msgid "Velvet includes this official plugin with the server."
 msgstr ""
 
@@ -13767,7 +13766,7 @@ msgstr ""
 msgid "Velvet stopped while updating to {version}. The previous version cannot safely run on data the update may have migrated, so this plugin is disabled until the update is retried."
 msgstr "توقف Velvet أثناء التحديث إلى {version}. لا يمكن للإصدار السابق العمل بأمان على بيانات ربما رحلها التحديث، لذا تبقى هذه الإضافة معطلة حتى تعاد محاولة التحديث."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:471
+#: src/app/pages/admin/PluginsAdmin.tsx:466
 msgid "Velvet verified the installed package signature. Signed by {installedSigner}"
 msgstr ""
 
@@ -14037,7 +14036,7 @@ msgstr "عرض VR180"
 msgid "Waist"
 msgstr "الخصر"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:524
+#: src/app/pages/admin/PluginsAdmin.tsx:519
 msgid "Wait for migration to finish."
 msgstr "انتظر حتى ينتهي الترحيل."
 

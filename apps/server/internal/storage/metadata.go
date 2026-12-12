@@ -195,6 +195,7 @@ func (settings MetadataProviderConnectionSettings) LocalNetwork() bool {
 var metadataConnectionOptionPattern = regexp.MustCompile(`^[a-z][A-Za-z0-9]{0,39}$`)
 
 type CreateMetadataProviderParams struct {
+	EditProviderID                                           string
 	LibraryID, Key, Name, Version, Endpoint, SecretReference string
 	Adapter, ContentProfile, PluginID                        string
 	AllowedFields                                            []string
@@ -312,6 +313,12 @@ func (database *Database) UpsertMetadataProviderConnection(ctx context.Context, 
 			return MetadataProvider{}, ErrMetadataProviderInvalid
 		}
 		provider.AutoGalleryPull = true
+	}
+	if params.EditProviderID != "" {
+		if provider.Key != "tmdb" || provider.PluginID != MetadataTMDBPluginID || params.SearchExisting {
+			return MetadataProvider{}, ErrMetadataProviderInvalid
+		}
+		return database.editTMDBConnection(ctx, params.EditProviderID, provider, seal, actor)
 	}
 	if !metadataConnectionProviderKey(provider.Key) {
 		return MetadataProvider{}, ErrMetadataProviderInvalid
@@ -434,6 +441,45 @@ func (database *Database) UpsertMetadataProviderConnection(ctx context.Context, 
 		return MetadataProvider{}, fmt.Errorf("commit metadata provider connection: %w", err)
 	}
 	return requested, nil
+}
+
+// A plugin connection belongs to one library. Never fall through to the
+// shared preset upsert if the original row disappeared or belongs elsewhere.
+func (database *Database) editTMDBConnection(ctx context.Context, id string, input MetadataProvider, seal MetadataProviderCredentialSealer, actor string) (MetadataProvider, error) {
+	tx, err := database.sql.BeginTx(ctx, nil)
+	if err != nil {
+		return MetadataProvider{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	now := time.Now().UTC()
+	host := metadataProviderEndpointHost(input.Endpoint)
+	reference := "stored:" + id
+	result, err := tx.ExecContext(ctx, database.bind(`UPDATE metadata_providers SET endpoint=?, updated_at=?
+ WHERE id=? AND library_id=? AND plugin_id=? AND adapter_kind=? AND provider_key LIKE 'plugin-%' AND secret_reference=?`), input.Endpoint, formatTime(now), id, input.LibraryID, MetadataTMDBPluginID, MetadataProviderAdapterPlugin, reference)
+	if err != nil {
+		return MetadataProvider{}, err
+	}
+	if n, err := result.RowsAffected(); err != nil || n != 1 {
+		return MetadataProvider{}, ErrMetadataProviderInvalid
+	}
+	nonce, ciphertext, err := seal(reference, host)
+	if err != nil || strings.TrimSpace(nonce) == "" || len(nonce) > 64 || strings.TrimSpace(ciphertext) == "" || len(ciphertext) > 16384 {
+		return MetadataProvider{}, ErrMetadataProviderInvalid
+	}
+	result, err = tx.ExecContext(ctx, database.bind(`UPDATE metadata_provider_credentials SET nonce=?,ciphertext=?,endpoint_host=?,updated_at=? WHERE provider_id=?`), nonce, ciphertext, host, formatTime(now), id)
+	if err != nil {
+		return MetadataProvider{}, err
+	}
+	if n, err := result.RowsAffected(); err != nil || n != 1 {
+		return MetadataProvider{}, ErrMetadataProviderInvalid
+	}
+	if err := database.insertMetadataProviderEvent(ctx, tx, MetadataProviderEvent{ProviderID: id, LibraryID: input.LibraryID, Action: MetadataProviderPolicyUpdated, Actor: actor, DetailJSON: json.RawMessage("{}"), OccurredAt: now}); err != nil {
+		return MetadataProvider{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return MetadataProvider{}, err
+	}
+	return database.GetMetadataProvider(ctx, id)
 }
 
 func (database *Database) inheritMetadataProviderConnections(ctx context.Context, tx *sql.Tx, libraryID string, now time.Time) error {
