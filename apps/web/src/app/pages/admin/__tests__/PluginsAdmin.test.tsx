@@ -680,6 +680,12 @@ describe('Plugins administration', () => {
       );
       mount();
     };
+    it('uses recorded provenance separately from the signature of a published update', async () => {
+      mountUpdate(running);
+      const plugin = await screen.findByRole('article', { name: 'User data' });
+      expect(await within(plugin).findByRole('button', { name: 'Official plugin' })).toBeVisible();
+      expect(within(plugin).queryByRole('button', { name: 'Signature verified' })).toBeNull();
+    });
     const clickUpdate = async () => {
       fireEvent.click(await screen.findByText('Update available'));
       fireEvent.click(await screen.findByRole('button', { name: 'Update User data' }));
@@ -895,12 +901,26 @@ describe('Plugins administration', () => {
       })
     );
     mount();
-    expect(await screen.findByText(`Signed by ${signer}`)).toBeInTheDocument();
+    const official = await screen.findByRole('button', { name: 'Official plugin' });
+    fireEvent.mouseEnter(official);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('official Velvet Project catalog');
+    fireEvent.mouseLeave(official);
+    const signature = screen.getByRole('button', { name: 'Signature verified' });
+    fireEvent.focus(signature);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(`Signed by ${signer}`);
+    fireEvent.keyDown(signature, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
     expect(screen.getByRole('button', { name: 'Install Signed' })).toBeEnabled();
     fireEvent.change(screen.getByLabelText('Version for Signed'), { target: { value: '1.0.0' } });
     expect(
       screen.getByText('Not signed. Official plugins install only from signed releases.')
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Install Signed' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Signature verified' })).toBeNull();
+    expect(official).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Installed 0' }));
+    expect(screen.queryByRole('article', { name: 'Signed' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Not installed 1' }));
     expect(screen.getByRole('button', { name: 'Install Signed' })).toBeDisabled();
   });
   it('confirms an unlisted file before uploading with acknowledgment', async () => {

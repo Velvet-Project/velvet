@@ -123,6 +123,23 @@ describe('Admin → Problem reports', () => {
     );
   });
 
+  it('opens details in a dialog, allows a failed read to be retried and restores focus', async () => {
+    const user = userEvent.setup();
+    generated.getProblemReport.mockRejectedValueOnce(new Error('failed'));
+    renderAdmin();
+    const trigger = await screen.findByRole('button', { name: summary.referenceCode });
+    await user.click(trigger);
+    const dialog = await screen.findByRole('dialog', { name: summary.referenceCode });
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      "This report couldn't be read."
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
+    expect(await within(dialog).findByText('It froze')).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
   it('opens a report with its description, parts and server snapshot, and deletes it', async () => {
     const user = userEvent.setup();
     renderAdmin();

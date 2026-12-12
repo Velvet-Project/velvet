@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { t } from '@lingui/core/macro';
-import { ChevronDownIcon } from '@heroicons/react/24/outline';
+import { CheckBadgeIcon, ShieldCheckIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
 import { useAdminMutation } from '../../../platform/admin/adminMutation';
 import {
@@ -40,7 +40,7 @@ import type {
   PluginSignature,
 } from '../../../platform/velvet/generated';
 import { comparePluginVersions } from '../../../platform/admin/pluginVersions';
-import { sourceCanUpdate } from '../../../platform/admin/pluginOrigins';
+import { firstPartyOrigin, sourceCanUpdate } from '../../../platform/admin/pluginOrigins';
 import ModalDialogShell from '../../../components/ModalDialogShell';
 import { VelvetSdkError } from '../../../platform/velvet/sdkTransport';
 import AdminErrorNotice from './AdminErrorNotice';
@@ -67,6 +67,47 @@ const signatureLabel = ({ status, signer = '' }: PluginSignature): string => {
     default:
       return t`The signature does not verify.`;
   }
+};
+
+// Keep provenance separate from signature verification. A signed catalog entry
+// describes the selected release only, never an already installed package.
+const TrustHint = ({ official, description }: { official?: boolean; description: string }) => {
+  const id = React.useId();
+  const [open, setOpen] = useState(false);
+  const Icon = official ? CheckBadgeIcon : ShieldCheckIcon;
+  return (
+    <span
+      className="inline-flex"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button
+        type="button"
+        aria-label={official ? t`Official plugin` : t`Signature verified`}
+        aria-describedby={id}
+        className={`grid h-8 w-8 place-items-center rounded-md hover:bg-noir-700 focus-visible:ring-2 focus-visible:ring-crimson-400 ${official ? 'text-crimson-300' : 'text-emerald-400'}`}
+        onFocus={() => setOpen(true)}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          setOpen(true);
+        }}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setOpen(false);
+        }}
+      >
+        <Icon aria-hidden="true" className="h-5 w-5" />
+      </button>
+      <span
+        id={id}
+        role="tooltip"
+        hidden={!open}
+        className="absolute start-0 top-full z-20 w-72 max-w-full rounded-md border border-noir-600 bg-noir-800 p-3 text-xs leading-5 text-pearl-100 shadow-lg [overflow-wrap:anywhere]"
+      >
+        {description}
+      </span>
+    </span>
+  );
 };
 
 const downgradeLabel = (installedVersion: string, version: string): string =>
@@ -100,6 +141,7 @@ const updateFailureLabel = (
 };
 
 const PluginsAdmin: React.FC = () => {
+  const [filter, setFilter] = useState<'all' | 'installed' | 'available'>('all');
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [validation, setValidation] = useState('');
@@ -179,8 +221,15 @@ const PluginsAdmin: React.FC = () => {
       ...(installed.data?.items.map((item) => item.manifest.id) ?? []),
     ]),
   ];
+  const installedIds = new Set([
+    ...(installed.data?.items.map((item) => item.manifest.id) ?? []),
+    ...(catalog.data?.items.filter((item) => item.installedVersion).map((item) => item.id) ?? []),
+  ]);
+  const visibleIds = pluginIds.filter(
+    (id) => filter === 'all' || installedIds.has(id) === (filter === 'installed')
+  );
   return (
-    <section id="plugins" className="admin-section-anchor space-y-5 py-8 text-pearl-300">
+    <section id="plugins" className="admin-section-anchor space-y-4 text-pearl-300">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-pearl-50">{t`Plugins`}</h2>
         <button
@@ -207,8 +256,32 @@ const PluginsAdmin: React.FC = () => {
         <p className="text-sm text-pearl-400">{t`No plugins are listed in the enabled sources.`}</p>
       )}
       {pluginIds.length > 0 && (
-        <div className="divide-y divide-noir-700 overflow-hidden rounded-lg border border-noir-700">
-          {pluginIds.map((id) => {
+        <div className="flex flex-wrap gap-1" role="group" aria-label={t`Plugins`}>
+          {(
+            [
+              ['all', t`All`, pluginIds.length],
+              ['installed', t`Installed`, installedIds.size],
+              ['available', t`Not installed`, pluginIds.length - installedIds.size],
+            ] as const
+          ).map(([key, label, count]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={filter === key}
+              onClick={() => setFilter(key)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-pearl-300 hover:bg-noir-850 focus-visible:ring-2 focus-visible:ring-crimson-400 aria-pressed:bg-noir-700 aria-pressed:text-pearl-50"
+            >
+              {label} <span className="text-xs tabular-nums text-pearl-400">{count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {pluginIds.length > 0 && visibleIds.length === 0 && (
+        <p className="text-sm text-pearl-400">{t`No results`}</p>
+      )}
+      {visibleIds.length > 0 && (
+        <div className="divide-y divide-noir-700 rounded-lg border border-noir-700 bg-noir-900">
+          {visibleIds.map((id) => {
             const installation = installed.data?.items.find((item) => item.manifest.id === id);
             // An installed plugin is updated only from a source of its own origin class.
             const candidates =
@@ -242,6 +315,15 @@ const PluginsAdmin: React.FC = () => {
             const signature = versions.find((item) => item.version === version)?.signature;
             const installedVersion =
               installation?.manifest.version ?? plugin?.installedVersion ?? '';
+            const origin = installation?.origin;
+            const source = plugin && sourceFor(plugin.sourceId);
+            const official = installation
+              ? origin && !origin.inferred && firstPartyOrigin(origin)
+              : source?.official || source?.bundled;
+            const bundled = installation ? origin?.kind === 'bundled' : source?.bundled;
+            const verifiedRelease = signature?.status === 'verified' && source?.official;
+            const installedSigner =
+              origin?.kind === 'official' && !origin.inferred && origin.signer;
             const installedRevoked = Boolean(
               installedVersion &&
               plugin?.versions.some((item) => item.version === installedVersion && item.revoked)
@@ -270,7 +352,7 @@ const PluginsAdmin: React.FC = () => {
               !needsReview &&
               !migrating &&
               versions.some((item) => item.version !== installedVersion) ? (
-                <div className="flex flex-wrap items-end gap-2">
+                <div className="relative flex min-w-0 flex-wrap items-center gap-2">
                   {choices.length > 1 && (
                     <label className="min-w-0 space-y-1 text-xs text-pearl-400">
                       <span className="block">{sourceLabel}</span>
@@ -338,19 +420,50 @@ const PluginsAdmin: React.FC = () => {
                   >
                     {installedVersion ? t`Update` : t`Install`}
                   </button>
-                  {signature && (
-                    <p className="w-full break-all text-xs text-pearl-400">
+                  {verifiedRelease && installedVersion && (
+                    <TrustHint
+                      description={t`The release index is verified. Velvet verifies the package at installation. ${signatureLabel(signature)}`}
+                    />
+                  )}
+                  {signature && signature.status !== 'verified' && (
+                    <p className="w-full break-words text-xs text-amber-300">
                       {signatureLabel(signature)}
                     </p>
                   )}
                 </div>
               ) : null;
             return (
-              <article key={id} aria-label={pluginName} className="space-y-3 p-4 text-sm">
+              <article key={id} aria-label={pluginName} className="space-y-2 px-4 py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
-                    <h3 className="break-words font-medium text-pearl-100">{pluginName}</h3>
-                    <p className="text-xs text-pearl-400">
+                  <div className="min-w-0 flex-1 basis-52">
+                    <div className="relative flex flex-wrap items-center">
+                      <h3 className="break-words font-medium text-pearl-100">{pluginName}</h3>
+                      {official && (
+                        <TrustHint
+                          official
+                          description={
+                            bundled
+                              ? t`Velvet includes this official plugin with the server.`
+                              : t`This plugin comes from the official Velvet Project catalog.`
+                          }
+                        />
+                      )}
+                      {installedSigner && (
+                        <TrustHint
+                          description={t`Velvet verified the installed package signature. Signed by ${installedSigner}`}
+                        />
+                      )}
+                      {!installedVersion && verifiedRelease && (
+                        <TrustHint
+                          description={t`The release index is verified. Velvet verifies the package at installation. ${signatureLabel(signature)}`}
+                        />
+                      )}
+                    </div>
+                    <p className="flex flex-wrap items-center gap-1.5 text-xs text-pearl-400">
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full ${enabled ? 'bg-emerald-400' : needsReview || migrating ? 'bg-amber-300' : 'bg-noir-500'}`}
+                      />
                       {installedVersion ? `v${installedVersion} · ` : ''}
                       {stateLabel}
                       {installation && isClientPlugin(installation.manifest) && (

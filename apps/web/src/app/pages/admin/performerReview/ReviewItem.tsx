@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { plural, t } from '@lingui/core/macro';
 
 import {
@@ -10,11 +10,15 @@ import {
   type PerformerProposalShown,
   type PerformerProposalStatus,
 } from '../../../../platform/admin/performerProposalsApi';
+import { readAccountQuery, useAccountKey } from '../../../../platform/query/accountQueries';
+import { titleRoute } from '../../../../platform/router/titleRoute';
+import { listSceneSummaries } from '../../../../platform/velvet/canonicalScenesSdk';
 import { queryKeys } from '../../../../platform/query/keys';
 import { VelvetSdkError } from '../../../../platform/velvet/sdkTransport';
 import {
   differingFields,
   isStashDBNamespace,
+  providerOf,
   reviewColumns,
   reviewFields,
   sharedFields,
@@ -137,17 +141,67 @@ function ColumnValue({ column, field }: { column: ReviewColumn; field: ReviewFie
   return value ? <>{value}</> : <span className="text-pearl-600">—</span>;
 }
 
+type EvidenceTitle = NonNullable<PerformerProposal['scenes']>[number] & {
+  href: string;
+  film: boolean;
+};
+
+// Only enrich the bounded set of titles already returned as evidence. A profile's
+// total scene count is not evidence that its ID was credited on any particular title.
+function useEvidenceTitles(proposal: PerformerProposal, libraryId: string): EvidenceTitle[] {
+  const account = useAccountKey();
+  const scenes = proposal.scenes ?? [];
+  const ids = scenes.map((scene) => scene.id).sort();
+  const summaries = useQuery({
+    queryKey: queryKeys.historySceneSummaries(account, ids),
+    queryFn: ({ signal }) =>
+      readAccountQuery(account, async () => (await listSceneSummaries(ids, signal)).items),
+    enabled: ids.length > 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+  });
+  return scenes.map((scene) => {
+    const current = summaries.data?.find(
+      (item) => item.requestedId === scene.id && item.scene.libraryId === libraryId
+    )?.scene;
+    // The detail route also canonicalizes legacy links if a summary is unavailable.
+    const path = titleRoute(current?.contentType).replace(
+      '$id',
+      encodeURIComponent(current?.id ?? scene.id)
+    );
+    return {
+      ...scene,
+      title: current?.title || scene.title || t`Untitled`,
+      film: current?.contentType === 'film',
+      href: `${path}?library=${encodeURIComponent(libraryId)}`,
+    };
+  });
+}
+
 function ColumnCard({
   column,
+  titles,
   libraryId,
   differing,
   others,
 }: {
   column: ReviewColumn;
+  titles: EvidenceTitle[];
   libraryId: string;
   differing: Set<ReviewField>;
   others: ReviewColumn[];
 }) {
+  const person = column.providerId;
+  const credited = person
+    ? titles.filter((title) =>
+        title.credits.some(
+          (credit) =>
+            providerOf(credit.namespace) === providerOf(person.namespace) &&
+            credit.externalId === person.externalId
+        )
+      )
+    : [];
   const recordName = column.performer.name;
   const performerHref = `/performer/${encodeURIComponent(column.performer.id)}?library=${encodeURIComponent(libraryId)}`;
   const provider = providerLabel(column.providerId?.namespace ?? '');
@@ -209,6 +263,20 @@ function ColumnCard({
           ) : null}
         </div>
       </div>
+      {credited.length > 0 && (
+        <ul className="mt-2 max-h-32 overflow-y-auto rounded-md bg-noir-850 px-2">
+          {credited.map((title) => (
+            <li key={title.id}>
+              <a
+                href={title.href}
+                className="flex min-h-11 items-center break-words text-sm font-medium text-crimson-300 underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-crimson-400"
+              >
+                {title.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       <dl className="mt-3 divide-y divide-noir-800 text-sm">
         {reviewFields
           .filter((field) => field !== 'disambiguation')
@@ -263,21 +331,20 @@ function ColumnCard({
 
 function EvidenceScenes({
   proposal,
-  libraryId,
+  scenes,
 }: {
   proposal: PerformerProposal;
-  libraryId: string;
+  scenes: EvidenceTitle[];
 }) {
-  const scenes = proposal.scenes ?? [];
   if (scenes.length === 0) return null;
   const nameOf = (performerId?: string) =>
     proposal.performers.find((performer) => performer.id === performerId)?.name;
   return (
     <section aria-labelledby={`evidence-${proposal.id}`} className="mt-5">
       <h3 id={`evidence-${proposal.id}`} className="text-sm font-semibold text-pearl-100">
-        {t`Scenes this is about`}
+        {t`Title credits`}
       </h3>
-      <ul className="mt-2 divide-y divide-noir-800 rounded-lg border border-noir-700">
+      <ul className="mt-2 max-h-64 overflow-y-auto divide-y divide-noir-800 rounded-lg border border-noir-700">
         {scenes.map((scene) => {
           const stashPeople = new Set(
             scene.credits
@@ -292,11 +359,12 @@ function EvidenceScenes({
             <li key={scene.id} className="px-3 py-2 text-sm">
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <a
-                  href={`/scene/${encodeURIComponent(scene.id)}?library=${encodeURIComponent(libraryId)}`}
-                  className="font-medium text-pearl-100 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+                  href={scene.href}
+                  className="font-medium text-crimson-300 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
                 >
-                  {scene.title || t`Untitled scene`}
+                  {scene.title}
                 </a>
+                {scene.film && <span className="text-xs text-pearl-400">{t`Film`}</span>}
                 {scene.studio ? <span className="text-pearl-500">{scene.studio}</span> : null}
                 {contested ? (
                   <span className="text-xs font-medium text-amber-300">
@@ -352,6 +420,7 @@ const ReviewItem: React.FC<{
   onDeciding: (id: string, pending: boolean) => void;
   onDecided: (id: string) => void;
 }> = ({ libraryId, proposal, status, busy = false, onLater, onHide, onDeciding, onDecided }) => {
+  const titles = useEvidenceTitles(proposal, libraryId);
   const columns = useMemo(() => reviewColumns(proposal), [proposal]);
   const differing = useMemo(() => differingFields(columns), [columns]);
   const rehome = proposal.reason === 'provider_id_rehome';
@@ -557,6 +626,7 @@ const ReviewItem: React.FC<{
           {t`This record holds several StashDB performers the duplicate check could not tell apart. Each is shown by StashDB's own profile.`}
         </p>
       ) : null}
+      <EvidenceScenes proposal={proposal} scenes={titles} />
       {columns.length === 0 ? (
         <p className="mt-4 text-sm text-pearl-500">{t`This performer no longer exists.`}</p>
       ) : (
@@ -567,6 +637,7 @@ const ReviewItem: React.FC<{
             <ColumnCard
               key={column.key}
               column={column}
+              titles={proposal.kind === 'split' ? titles : []}
               libraryId={libraryId}
               differing={differing}
               others={columns.filter((other) => other.key !== column.key)}
@@ -653,7 +724,6 @@ const ReviewItem: React.FC<{
           {t`Every provider ID here stays where it is, so there is nothing to decide. Seen keeps this card out of the queue until its evidence changes; it moves and merges nothing. Hide for now hides it until the queue loads again.`}
         </p>
       ) : null}
-      <EvidenceScenes proposal={proposal} libraryId={libraryId} />
       {/* A split's columns already open each StashDB person. */}
       {proposal.stashdbPeople.length > 0 && proposal.kind !== 'split' ? (
         <p className="mt-4 flex flex-wrap items-center gap-x-3 text-sm text-pearl-400">
@@ -725,7 +795,10 @@ const ReviewItem: React.FC<{
         ))}
         {status === 'pending' && proposal.kind === 'tie' && proposal.sceneId ? (
           <a
-            href={`/scene/${encodeURIComponent(proposal.sceneId)}?library=${encodeURIComponent(libraryId)}`}
+            href={
+              titles.find((title) => title.id === proposal.sceneId)?.href ??
+              `/scene/${encodeURIComponent(proposal.sceneId)}?library=${encodeURIComponent(libraryId)}`
+            }
             className={`${control} inline-flex items-center`}
           >
             {t`Decide on the scene`}

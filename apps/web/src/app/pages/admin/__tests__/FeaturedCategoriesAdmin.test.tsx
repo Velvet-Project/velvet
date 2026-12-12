@@ -25,9 +25,11 @@ const tag = (id: string, name: string) => ({
 describe('featured categories administration', () => {
   let saved: unknown[] = [];
   let conflict = false;
+  let featuredCount = 0;
   beforeEach(() => {
     vi.restoreAllMocks();
     saved = [];
+    featuredCount = 0;
     conflict = false;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const request = input instanceof Request ? input : new Request(String(input), init);
@@ -63,7 +65,17 @@ describe('featured categories administration', () => {
         return Response.json({ limit: 2, overlapThreshold: 0.7, pinned: ['t1'], hidden: [] });
       }
       if (url.pathname.endsWith('/featured-categories')) {
-        return Response.json({ items: [], limit: 2, overlapThreshold: 0.7, computedAt: null });
+        return Response.json({
+          items: Array.from({ length: featuredCount }, (_, i) => ({
+            name: `Feature ${i + 1}`,
+            tagId: `tag-${i + 1}`,
+            sceneCount: i + 1,
+            pinned: false,
+          })),
+          limit: 2,
+          overlapThreshold: 0.7,
+          computedAt: null,
+        });
       }
       if (url.pathname.endsWith('/entity-directory/summary')) {
         return Response.json({
@@ -85,6 +97,24 @@ describe('featured categories administration', () => {
         </I18nProvider>
       </QueryClientProvider>
     );
+
+  it('expands the ranked preview without losing draft changes or saving them early', async () => {
+    featuredCount = 13;
+    renderAdmin();
+    fireEvent.click(await screen.findByRole('button', { name: 'Pin Feature 1' }));
+    expect(screen.queryByText('Feature 13')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+    expect(screen.getByText('Feature 13')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Feature 13' }));
+    expect(saved).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(saved).toEqual([
+        { limit: 2, overlapThreshold: 0.7, pinned: ['t1', 'tag-1'], hidden: ['tag-13'] },
+      ])
+    );
+  });
 
   it('mirrors Core’s bounds with messages that say what to change', async () => {
     renderAdmin();

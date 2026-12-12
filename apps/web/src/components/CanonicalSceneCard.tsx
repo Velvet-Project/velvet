@@ -56,6 +56,7 @@ interface CanonicalSceneCardProps {
   onRecommendationFeedback?: (command: RecommendationFeedbackCommand) => void;
   recommendationFeedback?: RecommendationFeedback;
   showProgress?: boolean;
+  landscape?: boolean;
   compactPoster?: boolean;
   disablePreview?: boolean;
   favorited?: boolean;
@@ -100,6 +101,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   onRecommendationFeedback,
   recommendationFeedback,
   showProgress: progressEnabled = true,
+  landscape = false,
   compactPoster = false,
   disablePreview = false,
   favorited,
@@ -296,7 +298,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       <div className="relative">
         <div
           className={
-            scene.contentType === 'film'
+            scene.contentType === 'film' && !landscape
               ? 'film-card-media relative aspect-[2/3] overflow-hidden rounded-lg bg-noir-900'
               : 'relative aspect-video overflow-hidden bg-noir-900'
           }
@@ -558,7 +560,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       )}
     </article>
   );
-  return scene.contentType === 'film' ? (
+  return scene.contentType === 'film' && !landscape ? (
     <FilmQuickPreview allowed={manualPreviewAllowed && (Boolean(preview) || scrubberAllowed)}>
       {card}
     </FilmQuickPreview>

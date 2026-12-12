@@ -45,6 +45,9 @@ const backlog = {
       overdue: 0,
       fetched24h: 4,
       fetched7d: 9,
+      lastSuccessAt: '2026-11-13T08:00:00Z',
+      lastErrorAt: '2026-11-12T08:00:00Z',
+      lastErrorCode: 'invalid_result',
       hold: { until: '2026-11-11T00:13:00Z', active: false, deferredTargets: 0 },
     },
   ],
@@ -74,6 +77,7 @@ it('shows each provider’s backlog, its hold and the metadata lookups pause', a
     </I18nProvider>
   );
   const timestamp = await screen.findByRole('row', { name: /Timestamp Trade/ });
+  expect(within(timestamp).getByText('Rate limited (429)')).toBeVisible();
   expect(within(timestamp).getByText('158,164 of 158,720')).toBeVisible();
   expect(within(timestamp).getByText('23 / 7,824')).toBeVisible();
   expect(
@@ -81,6 +85,8 @@ it('shows each provider’s backlog, its hold and the metadata lookups pause', a
   ).toBeVisible();
   expect(within(timestamp).getByText('12 lookups wait for it to end')).toBeVisible();
   const stash = screen.getByRole('row', { name: /StashDB/ });
+  expect(within(stash).getByText('Successful')).toBeVisible();
+  expect(within(stash).getByText('invalid_result')).toBeVisible();
   expect(within(stash).getByText(/Ended/)).toBeVisible();
   expect(screen.getByRole('status')).toHaveTextContent('Metadata lookups are paused.');
   expect(requested).toContain('/api/v1/libraries/library-1/metadata/provider-backlog');

@@ -150,12 +150,67 @@ describe('PluginConnectionSetup', () => {
       });
       await waitFor(() => expect(confirmation).not.toBeChecked());
       fireEvent.click(confirmation);
-      fireEvent.change(plugin, { target: { value: fixed.manifest.id } });
+      fireEvent.change(screen.getByLabelText('Metadata plugin'), {
+        target: { value: fixed.manifest.id },
+      });
       expect(screen.queryByRole('checkbox')).toBeNull();
-      fireEvent.change(plugin, { target: { value: id } });
+      fireEvent.change(screen.getByLabelText('Metadata plugin'), { target: { value: id } });
       expect(screen.getByRole('checkbox')).not.toBeChecked();
     }
   );
+
+  it('connects all missing libraries and omits already configured plugins', async () => {
+    const posts: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const request = input instanceof Request ? input : new Request(String(input));
+        const path = new URL(request.url).pathname;
+        if (path === '/api/v1/extensions')
+          return Response.json({
+            items: [
+              fixed,
+              selfHosted,
+              installation('app.velvetproject.metadata.tmdb', 'TMDB', {
+                allowedHosts: ['example.com'],
+              }),
+            ],
+          });
+        posts.push(path);
+        return Response.json({ valid: true });
+      })
+    );
+    if (!i18n.locale) {
+      i18n.load('en', {});
+      i18n.activate('en');
+    }
+    const libraries = ['one', 'two', 'three'].map((id) => ({ id, name: id }));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider i18n={i18n}>
+          <PluginConnectionSetup
+            libraries={libraries}
+            presetPlugins={['app.velvetproject.metadata.tmdb']}
+            connected={[
+              ...libraries.map(({ id }) => ({ libraryId: id, pluginId: selfHosted.manifest.id })),
+              { libraryId: 'one', pluginId: fixed.manifest.id },
+            ]}
+          />
+        </I18nProvider>
+      </QueryClientProvider>
+    );
+    await screen.findByLabelText('Metadata plugin');
+    expect(screen.queryByLabelText('Library')).toBeNull();
+    expect(screen.queryByRole('option', { name: 'Self Hosted' })).toBeNull();
+    expect(screen.queryByRole('option', { name: 'TMDB' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Connect plugin' }));
+    await waitFor(() =>
+      expect(posts).toEqual([
+        '/api/v1/libraries/two/metadata/providers/setup',
+        '/api/v1/libraries/three/metadata/providers/setup',
+      ])
+    );
+  });
 
   it('asks only for what the manifest declares and saves a plugin connection', async () => {
     const posts: Array<{ path: string; body: unknown }> = [];

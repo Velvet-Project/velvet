@@ -27,7 +27,7 @@ const AdminHeaderActions: React.FC<AdminHeaderActionsProps> = ({ selectedLibrary
     null;
 
   const scansQuery = useQuery(libraryScansQuery(library?.id));
-  const latestScan = scansQuery.data?.[0] ?? null;
+  const latestScan = scansQuery.data?.find(isActiveLibraryScan) ?? scansQuery.data?.[0] ?? null;
   const scanIsActive = latestScan ? isActiveLibraryScan(latestScan) : false;
 
   const scanMutation = useAdminMutation(startLibraryScanMutation, {

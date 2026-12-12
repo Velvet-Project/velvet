@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import MetadataProvidersAdmin from '../MetadataProvidersAdmin';
 
 // The lookup backlog section has its own test (MetadataLookupBacklog.test.tsx).
-vi.mock('../MetadataLookupBacklog', () => ({ default: () => null }));
+vi.mock('../MetadataLookupBacklog', () => ({ default: () => null, ConnectionStatus: () => null }));
 // The plugin connection form has its own test (PluginConnectionSetup.test.tsx).
 vi.mock('../PluginConnectionSetup', () => ({ default: () => null }));
 
@@ -180,7 +180,11 @@ describe('MetadataProvidersAdmin', () => {
       name: 'timestamp.trade',
       adapter: 'plugin',
       pluginId: 'app.velvetproject.metadata.timestamp-trade',
-      plugin: { id: 'app.velvetproject.metadata.timestamp-trade', state: 'not_installed', version: null },
+      plugin: {
+        id: 'app.velvetproject.metadata.timestamp-trade',
+        state: 'not_installed',
+        version: null,
+      },
       endpoint: 'https://timestamp.trade',
     };
     vi.stubGlobal(
@@ -482,12 +486,15 @@ describe('MetadataProvidersAdmin', () => {
 
     renderPage();
     await screen.findByRole('heading', { name: 'Connected services' });
-    const addProvider = screen.getByRole('button', { name: 'Add provider' });
+    const addProvider = await screen.findByRole('button', { name: 'Add provider' });
     expect(addProvider).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByLabelText('API key')).toBeNull();
 
     fireEvent.click(addProvider);
     expect(addProvider).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByRole('option', { name: 'StashDB' })).toBeNull();
+    expect(screen.getByLabelText('Provider')).toHaveValue('theporndb');
+    expect(screen.getByLabelText(/Endpoint/)).toHaveValue('https://theporndb.net/graphql');
     expect(screen.getByLabelText('API key')).toBeTruthy();
   });
 
@@ -532,7 +539,7 @@ describe('MetadataProvidersAdmin', () => {
       screen.queryByText('Connect a service once. Velvet uses it for every library.')
     ).toBeTruthy();
     expect(screen.queryByLabelText('Library')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Add provider' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add provider' }));
     expect(
       screen.getByRole('checkbox', { name: /Use local media fingerprints for scene matching/ })
     ).not.toBeChecked();
@@ -558,7 +565,7 @@ describe('MetadataProvidersAdmin', () => {
     expect(screen.getAllByText('StashDB', { selector: 'p' })).toHaveLength(1);
     expect(screen.queryByText('Library: Main')).toBeNull();
     expect(screen.queryByText('Library: Archive')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Add provider' })).toHaveAttribute(
+    expect(await screen.findByRole('button', { name: 'Add provider' })).toHaveAttribute(
       'aria-expanded',
       'false'
     );
@@ -633,7 +640,7 @@ describe('MetadataProvidersAdmin', () => {
       })
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add provider' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add provider' }));
     fireEvent.change(screen.getByRole('combobox', { name: 'Provider' }), {
       target: { value: 'boobpedia' },
     });
@@ -862,13 +869,15 @@ describe('MetadataProvidersAdmin', () => {
       const row = (await screen.findByText('StashDB')).closest('li') as HTMLElement;
       fireEvent.click(within(row).getByRole('button', { name: 'Test StashDB' }));
       expect(await within(row).findByRole('alert')).toHaveTextContent(unreachable('StashDB'));
-      fireEvent.click(screen.getByRole('button', { name: 'Add provider' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Add provider' }));
       await waitFor(() => expect(screen.getByLabelText('Provider')).toBeEnabled());
       fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'stash-key' } });
       fireEvent.click(screen.getByRole('button', { name: 'Test credentials' }));
       await waitFor(() =>
         expect(
-          screen.getAllByRole('alert').some((alert) => alert.textContent === unreachable('StashDB'))
+          screen
+            .getAllByRole('alert')
+            .some((alert) => alert.textContent === unreachable('ThePornDB'))
         ).toBe(true)
       );
       expect(screen.queryByText(/Those credentials were not accepted/)).toBeNull();
@@ -979,7 +988,7 @@ describe('MetadataProvidersAdmin', () => {
     const connectedHeading = await screen.findByRole('heading', { name: 'Connected services' });
     fireEvent.click(await screen.findByRole('button', { name: 'Test StashDB' }));
     await screen.findByText('Connection works');
-    const addProvider = screen.getByRole('button', { name: 'Add provider' });
+    const addProvider = await screen.findByRole('button', { name: 'Add provider' });
     expect(
       connectedHeading.compareDocumentPosition(addProvider) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();

@@ -152,7 +152,8 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
 
   const sourcesQuery = useQuery(librarySourcesQuery(activeLibraryId));
   const scansQuery = useQuery(libraryScansQuery(activeLibraryId));
-  const hasActiveScan = scansQuery.data?.some(isActiveLibraryScan) ?? false;
+  const activeScan = scansQuery.data?.find(isActiveLibraryScan);
+  const hasActiveScan = Boolean(activeScan);
   const startScanMutation = useAdminMutation(startLibraryScanMutation);
 
   const deleteLibraryMutation = useAdminMutation(deleteLibraryWrite, {
@@ -430,6 +431,9 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
 
       {activeLibrary ? (
         <>
+          <div hidden={view === 'library'}>
+            <LibraryScanAdmin library={activeLibrary} sources={sourcesQuery.data ?? []} />
+          </div>
           <section hidden={view === 'scan'} aria-labelledby="sources-heading" className="space-y-4">
             <h2 id="sources-heading" className="text-base font-semibold text-pearl-50">
               {locationsInLabel(activeLibrary.name)}
@@ -606,6 +610,18 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
                                 <h3 className="min-w-0 max-w-full break-words text-sm font-medium text-pearl-100">
                                   {source.name}
                                 </h3>
+                                {activeScan?.sourceId === source.id && (
+                                  <span
+                                    role="status"
+                                    className="inline-flex items-center gap-1.5 rounded-full bg-crimson-500/15 px-2 py-1 text-xs font-medium text-crimson-300"
+                                  >
+                                    <ArrowPathIcon
+                                      aria-hidden="true"
+                                      className="size-3 motion-safe:animate-spin"
+                                    />
+                                    {activeScan.status === 'queued' ? t`Queued` : t`Scanning…`}
+                                  </span>
+                                )}
                                 <span className="text-xs text-pearl-400">
                                   {source.contentType && (
                                     <>
@@ -933,10 +949,6 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
               </div>
             </details>
           </section>
-
-          <div hidden={view === 'library'}>
-            <LibraryScanAdmin library={activeLibrary} sources={sourcesQuery.data ?? []} />
-          </div>
         </>
       ) : (
         <div className="rounded-lg border border-dashed border-noir-600 bg-noir-850/60 p-6 text-sm text-pearl-400">

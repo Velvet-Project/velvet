@@ -79,6 +79,22 @@ const CountsRow: React.FC<{ label: string; counts: PlaybackDeliveryCounts }> = (
   <tr className="border-b border-noir-700 last:border-0">
     <th scope="row" className="px-3 py-2 text-start font-normal text-pearl-100">
       {label}
+      {counts.total > 0 && (
+        <span
+          aria-hidden="true"
+          className="mt-1.5 flex h-1.5 min-w-24 overflow-hidden rounded-full bg-noir-700"
+        >
+          {[counts.direct, counts.remux, counts.audioOnly, counts.videoTranscode].map(
+            (value, i) => (
+              <span
+                key={i}
+                className={['bg-emerald-400', 'bg-sky-400', 'bg-amber-400', 'bg-crimson-400'][i]}
+                style={{ width: (value / counts.total) * 100 + '%' }}
+              />
+            )
+          )}
+        </span>
+      )}
     </th>
     <td className={cellClass}>{counts.total.toLocaleString(getFormattingLocale())}</td>
     <td className={cellClass}>{share(counts.direct, counts.total)}</td>
@@ -106,9 +122,9 @@ const PlaybackDeliveryAdmin: React.FC = () => {
 
   return (
     <>
-      <h3 className="mt-8 text-sm font-medium text-pearl-100">{t`Playback delivery`}</h3>
+      <h3 className="mt-7 border-t border-noir-700 pt-5 text-base font-semibold text-pearl-100">{t`Playback delivery`}</h3>
       <p className="mt-1 max-w-3xl text-sm text-pearl-500">
-        {t`How plays were delivered: the original file as is, repackaged, with only audio converted, or with the video transcoded. Records name no scene or person and are kept for 30 days.`}
+        {t`Delivery by playback method. Anonymous counts are kept for 30 days.`}
       </p>
       {delivery.isPending ? (
         <p role="status" className="mt-3 text-sm text-pearl-500">
@@ -133,15 +149,31 @@ const PlaybackDeliveryAdmin: React.FC = () => {
                     {t`Total`}
                   </th>
                   <th scope="col" className={headClass}>
+                    <span
+                      aria-hidden="true"
+                      className="me-1.5 inline-block size-2 rounded-full bg-emerald-400"
+                    />
                     {t`Direct`}
                   </th>
                   <th scope="col" className={headClass}>
+                    <span
+                      aria-hidden="true"
+                      className="me-1.5 inline-block size-2 rounded-full bg-sky-400"
+                    />
                     {t`Remux`}
                   </th>
                   <th scope="col" className={headClass}>
+                    <span
+                      aria-hidden="true"
+                      className="me-1.5 inline-block size-2 rounded-full bg-amber-400"
+                    />
                     {t`Audio only`}
                   </th>
                   <th scope="col" className={headClass}>
+                    <span
+                      aria-hidden="true"
+                      className="me-1.5 inline-block size-2 rounded-full bg-crimson-400"
+                    />
                     {t`Video transcode`}
                   </th>
                 </tr>
@@ -159,7 +191,7 @@ const PlaybackDeliveryAdmin: React.FC = () => {
               </tbody>
             </table>
           </div>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="mt-5 grid gap-6 sm:grid-cols-2">
             {summary.windows.map((window) => {
               const label = t`Top transcode reasons, ${windowLabel(window.window)}`;
               return (
@@ -168,11 +200,11 @@ const PlaybackDeliveryAdmin: React.FC = () => {
                   {window.topReasons.length === 0 ? (
                     <p className="mt-1 text-sm text-pearl-500">{t`Every play was direct.`}</p>
                   ) : (
-                    <ul aria-label={label} className="mt-1 text-sm">
+                    <ul aria-label={label} className="mt-2 text-sm">
                       {window.topReasons.map((reason) => (
                         <li
                           key={reason.code}
-                          className="flex justify-between gap-4 border-b border-noir-700 py-1 last:border-0"
+                          className="flex justify-between gap-4 border-b border-noir-700 py-2 last:border-0"
                         >
                           <span className="text-pearl-200">{reasonLabel(reason.code)}</span>
                           <span className="tabular-nums text-pearl-400">

@@ -16,12 +16,79 @@ interface BacklogLibrary {
 
 const formatWhen = (value?: string): string =>
   value
-    ? new Intl.DateTimeFormat(getFormattingLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
-        new Date(value)
-      )
+    ? new Intl.DateTimeFormat(getFormattingLocale(), {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(new Date(value))
     : '—';
 
-const formatCount = (value: number): string => new Intl.NumberFormat(getFormattingLocale()).format(value);
+const formatCount = (value: number): string =>
+  new Intl.NumberFormat(getFormattingLocale()).format(value);
+
+// A completed request supersedes an earlier error. Review and no-match outcomes
+// indicate a working connection, even though the job records them as failures.
+const ProviderStatus = ({ item }: { item: MetadataProviderBacklogItem }) => {
+  const active = item.hold?.active;
+  const latestError =
+    item.lastErrorAt &&
+    (!item.lastSuccessAt || Date.parse(item.lastErrorAt) > Date.parse(item.lastSuccessAt))
+      ? item.lastErrorCode
+      : undefined;
+  let label = t`No activity`;
+  let tone = 'bg-noir-800 text-pearl-300';
+  if (!item.enabled || !item.outboundEnabled) label = t`Off`;
+  else if (active || latestError === 'rate_limited') {
+    label =
+      item.hold?.reason === 'rate_limited' || latestError === 'rate_limited'
+        ? t`Rate limited (429)`
+        : t`On hold`;
+    tone = 'bg-amber-400/10 text-amber-200';
+  } else if (latestError === 'match_review_required') label = t`Review required`;
+  else if (latestError === 'no_match') label = t`No match`;
+  else if (latestError) {
+    label =
+      latestError === 'invalid_result'
+        ? t`Invalid response`
+        : latestError === 'upstream_unavailable'
+          ? t`Unavailable`
+          : latestError === 'authentication_failed'
+            ? t`Check credentials`
+            : t`Error`;
+    tone = 'bg-red-400/10 text-red-200';
+  } else if (item.lastSuccessAt) {
+    label = t`Successful`;
+    tone = 'bg-emerald-400/10 text-emerald-200';
+  }
+  return (
+    <span className={`inline-flex rounded px-2 py-1 text-xs font-medium ${tone}`}>{label}</span>
+  );
+};
+
+// Subscribe to the shared backlog cache without creating another polling timer.
+// Show a hold across any library, otherwise show the most recent event.
+export const ConnectionStatus = ({
+  providers,
+}: {
+  providers: { id: string; libraryId: string }[];
+}) => {
+  const queries = useQueries({
+    queries: providers.map((provider) => ({
+      ...metadataProviderBacklogQuery(provider.libraryId),
+      enabled: false,
+      refetchInterval: false as const,
+    })),
+  });
+  const items = queries.flatMap((query, index) =>
+    query.isError
+      ? []
+      : (query.data?.items.filter((item) => item.providerId === providers[index].id) ?? [])
+  );
+  const latest = (item: MetadataProviderBacklogItem) =>
+    Math.max(Date.parse(item.lastErrorAt ?? '') || 0, Date.parse(item.lastSuccessAt ?? '') || 0);
+  const current =
+    items.find((item) => item.hold?.active) ?? items.sort((a, b) => latest(b) - latest(a))[0];
+  return current ? <ProviderStatus item={current} /> : null;
+};
 
 /** Why a provider is held, in words; an unknown code is shown as it is. */
 const holdReasonText = (reason: string): string => {
@@ -70,10 +137,7 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
       </h3>
       <p className="mt-1 text-xs leading-5 text-pearl-400">
         <Trans>
-          Lookups run on their own, apart from GPU/CPU work. A scene that is opened or played is
-          looked up right away when it is due. A hold means the service asked Velvet to wait: no
-          lookups are sent to it until the hold ends, and the lookups that came due wait for that
-          time. A hold that has ended has no effect.
+          Status reflects the latest lookup or an active hold. Earlier errors remain visible.
         </Trans>
       </p>
       {paused ? (
@@ -103,13 +167,16 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
               </p>
             ) : (
               <div className="mt-1 overflow-x-auto rounded-lg border border-noir-700">
-                <table className="min-w-full text-start text-sm">
+                <table className="min-w-full text-start text-xs leading-5 [&_th]:text-start [&_td]:align-top [&_th]:align-top">
                   <caption className="sr-only">{t`Lookup backlog for ${library.name}`}</caption>
                   <thead className="bg-noir-900/60 text-xs text-pearl-400">
                     <tr>
                       <th scope="col" className="px-3 py-2 font-medium">{t`Provider`}</th>
-                      <th scope="col" className="px-3 py-2 font-medium">{t`Due now`}</th>
-                      <th scope="col" className="px-3 py-2 font-medium">{t`Oldest due`}</th>
+                      <th scope="col" className="px-3 py-2 font-medium">
+                        {t`Due now`}
+                        <span className="block font-normal">{t`Oldest due`}</span>
+                      </th>
+
                       <th
                         scope="col"
                         className="px-3 py-2 font-medium"
@@ -124,14 +191,16 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
                       <tr key={item.providerId}>
                         <th scope="row" className="px-3 py-2 font-medium text-pearl-100">
                           {item.name}
-                          {!item.enabled || !item.outboundEnabled ? (
-                            <span className="block text-xs font-normal text-pearl-500">{t`Off`}</span>
-                          ) : null}
+                          <div className="mt-1">
+                            <ProviderStatus item={item} />
+                          </div>
                         </th>
                         <td className="px-3 py-2">
                           {t`${formatCount(item.overdue)} of ${formatCount(item.targets)}`}
+                          {item.oldestDueAt && (
+                            <div className="text-pearl-400">{formatWhen(item.oldestDueAt)}</div>
+                          )}
                         </td>
-                        <td className="px-3 py-2">{formatWhen(item.oldestDueAt)}</td>
                         <td className="px-3 py-2">
                           {formatCount(item.fetched24h)} / {formatCount(item.fetched7d)}
                         </td>
@@ -139,7 +208,7 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
                         <td className="px-3 py-2">
                           {formatWhen(item.lastErrorAt)}
                           {item.lastErrorCode ? (
-                            <span className="block text-xs text-pearl-400">
+                            <span className="block text-xs break-words text-pearl-400">
                               {item.lastErrorCode}
                             </span>
                           ) : null}

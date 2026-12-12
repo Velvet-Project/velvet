@@ -2,16 +2,13 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ChartBarIcon,
   CircleStackIcon,
-  ClockIcon,
   DocumentMagnifyingGlassIcon,
   Cog6ToothIcon,
   CpuChipIcon,
-  QueueListIcon,
   ArrowUpTrayIcon,
   ServerIcon,
   ChatBubbleLeftEllipsisIcon,
   DeviceTabletIcon,
-  IdentificationIcon,
   ShieldCheckIcon,
   TagIcon,
   UsersIcon,
@@ -30,7 +27,7 @@ import MetadataProvidersAdmin from './admin/MetadataProvidersAdmin';
 import DedupeReviewAdmin from './admin/DedupeReviewAdmin';
 import JobOperationsAdmin from './admin/JobOperationsAdmin';
 import AssistedCurationAdmin from './admin/AssistedCurationAdmin';
-import CatalogTransferAdmin, { StashImportPanel } from './admin/CatalogTransferAdmin';
+import CatalogTransferAdmin from './admin/CatalogTransferAdmin';
 import AdminHeaderActions from './admin/AdminHeaderActions';
 import ReviewInboxAdmin from './admin/ReviewInboxAdmin';
 import PerformanceAdmin from './admin/PerformanceAdmin';
@@ -49,8 +46,8 @@ const PeopleIdentificationAdmin = React.lazy(() => import('./admin/PeopleIdentif
 const ServerIdentityAdmin = React.lazy(() => import('./admin/ServerIdentityAdmin'));
 
 const administrationSections = [
+  { id: 'server', label: () => t`General`, icon: ServerIcon },
   { id: 'libraries', label: () => t`Library`, icon: CircleStackIcon },
-  { id: 'library-scan', label: () => t`Scanning`, icon: ClockIcon },
   { id: 'media-processing', label: () => t`Processing`, icon: CpuChipIcon },
   {
     id: 'metadata-providers',
@@ -61,26 +58,27 @@ const administrationSections = [
   { id: 'possible-same-performers', label: () => t`Possible same performers`, icon: UsersIcon },
   { id: 'featured-categories', label: () => t`Featured categories`, icon: TagIcon },
   { id: 'catalog-transfer', label: () => t`Import / export`, icon: ArrowUpTrayIcon },
-  { id: 'operational-jobs', label: () => t`Activity`, icon: QueueListIcon },
   { id: 'performance', label: () => t`Performance`, icon: ChartBarIcon },
   { id: 'problem-reports', label: () => t`Problem reports`, icon: ChatBubbleLeftEllipsisIcon },
   { id: 'plugins', label: () => t`Plugins`, icon: Cog6ToothIcon },
   { id: 'client-policy', label: () => t`Client policy`, icon: ShieldCheckIcon },
-  {
-    id: 'people-identification',
-    label: () => t`People Identification`,
-    icon: IdentificationIcon,
-  },
   { id: 'media-players', label: () => t`Media players`, icon: DeviceTabletIcon },
-  { id: 'server', label: () => t`Server`, icon: ServerIcon },
-  { id: 'advanced', label: () => t`Advanced`, icon: Cog6ToothIcon },
 ] as const;
 
-type AdministrationSectionId = (typeof administrationSections)[number]['id'];
+const subSections = [
+  { id: 'operational-jobs', parent: 'media-processing', label: () => t`Activity` },
+  { id: 'people-identification', parent: 'plugins', label: () => t`People Identification` },
+  { id: 'duplicate-review', parent: 'review-inbox', label: () => t`Duplicate review` },
+  { id: 'assisted-curation', parent: 'review-inbox', label: () => t`Assisted curation` },
+] as const;
+type AdministrationSectionId =
+  (typeof administrationSections)[number]['id'] | (typeof subSections)[number]['id'];
 
 const sectionOfHash = (hash: string): AdministrationSectionId | undefined => {
   const id = hash.replace(/^#/, '');
-  return administrationSections.some((section) => section.id === id)
+  if (id === 'library-scan') return 'libraries';
+  if (id === 'advanced') return 'duplicate-review';
+  return [...administrationSections, ...subSections].some((section) => section.id === id)
     ? (id as AdministrationSectionId)
     : undefined;
 };
@@ -123,7 +121,20 @@ const Admin: React.FC = () => {
   const [activeSection, setActiveSection] = useState(
     () => sectionOfHash(routerHash) ?? currentAdministrationSection()
   );
+  const navigateSection = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    id: AdministrationSectionId
+  ) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    if (window.location.hash !== '#' + id) window.history.pushState(null, '', '#' + id);
+    setActiveSection(id);
+  };
   const previousSection = useRef(activeSection);
+  const parentSection =
+    subSections.find((item) => item.id === activeSection)?.parent ?? activeSection;
+  const tabs = subSections.filter((item) => item.parent === parentSection);
   const seenRouterHash = useRef(routerHash);
   const [selectedLibraryId, setSelectedLibraryId] = useState<string | null>(null);
 
@@ -166,7 +177,7 @@ const Admin: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const activeLink = navigationLinksRef.current.get(activeSection);
+    const activeLink = navigationLinksRef.current.get(parentSection);
     if (typeof activeLink?.scrollIntoView === 'function') {
       activeLink.scrollIntoView({
         block: 'nearest',
@@ -174,7 +185,7 @@ const Admin: React.FC = () => {
         behavior: 'auto',
       });
     }
-  }, [activeSection]);
+  }, [activeSection, parentSection]);
 
   useEffect(() => {
     if (previousSection.current === activeSection) return;
@@ -218,14 +229,11 @@ const Admin: React.FC = () => {
               <h1 className="text-2xl font-semibold tracking-tight text-pearl-50">
                 {t`Administration`}
               </h1>
-              <p className="mt-1 text-sm text-pearl-500">
-                {t`Manage the server and the media locations it owns.`}
-              </p>
             </div>
           </div>
         </header>
 
-        <div className="grid gap-8 py-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <div className="grid gap-8 py-6 lg:grid-cols-[248px_minmax(0,1fr)]">
           <nav
             aria-label={t`Administration`}
             className="sticky top-[var(--admin-sticky-header-height)] z-20 -mx-4 flex gap-1 overflow-x-auto bg-noir-950 px-4 py-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:top-[calc(var(--admin-sticky-header-height)+1.5rem)] lg:z-auto lg:mx-0 lg:block lg:max-h-[calc(100vh-var(--admin-sticky-header-height)-2.5rem)] lg:self-start lg:space-y-1 lg:overflow-y-auto lg:bg-transparent lg:px-0 lg:py-0"
@@ -233,7 +241,7 @@ const Admin: React.FC = () => {
             {administrationSections.map((section) => {
               const Icon = section.icon;
               const label = section.label();
-              const isActive = section.id === activeSection;
+              const isActive = section.id === parentSection;
               // The review queue is its own full-width page, with its waiting count.
               if (section.id === 'possible-same-performers') {
                 return (
@@ -250,7 +258,9 @@ const Admin: React.FC = () => {
                     }`}
                   >
                     <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-crimson-400' : ''}`} />
-                    <span className="lg:min-w-0 lg:truncate">{label}</span>
+                    <span className="lg:min-w-0 lg:whitespace-normal lg:leading-tight">
+                      {label}
+                    </span>
                     <PerformerProposalBadge libraryId={selectedLibraryId} />
                   </Link>
                 );
@@ -263,20 +273,7 @@ const Admin: React.FC = () => {
                     else navigationLinksRef.current.delete(section.id);
                   }}
                   href={`#${section.id}`}
-                  onClick={(event) => {
-                    if (
-                      event.button !== 0 ||
-                      event.metaKey ||
-                      event.ctrlKey ||
-                      event.shiftKey ||
-                      event.altKey
-                    )
-                      return;
-                    event.preventDefault();
-                    if (window.location.hash !== `#${section.id}`)
-                      window.history.pushState(null, '', `#${section.id}`);
-                    setActiveSection(section.id);
-                  }}
+                  onClick={(event) => navigateSection(event, section.id)}
                   title={label}
                   aria-current={isActive ? 'location' : undefined}
                   className={`flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 lg:w-full lg:min-w-0 lg:gap-3 ${
@@ -286,7 +283,7 @@ const Admin: React.FC = () => {
                   }`}
                 >
                   <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-crimson-400' : ''}`} />
-                  <span className="lg:min-w-0 lg:truncate">{label}</span>
+                  <span className="lg:min-w-0 lg:whitespace-normal lg:leading-tight">{label}</span>
                 </a>
               );
             })}
@@ -300,16 +297,32 @@ const Admin: React.FC = () => {
             tabIndex={-1}
             className="min-w-0 focus:outline-none"
           >
+            {tabs.length > 0 && (
+              <div className="mb-5 flex flex-wrap gap-x-5 border-b border-noir-700">
+                {[
+                  ...administrationSections.filter((item) => item.id === parentSection),
+                  ...tabs,
+                ].map((item) => (
+                  <a
+                    key={item.id}
+                    href={'#' + item.id}
+                    aria-current={activeSection === item.id ? 'page' : undefined}
+                    onClick={(event) => navigateSection(event, item.id)}
+                    className="inline-flex min-h-11 items-center border-b-2 border-transparent text-sm font-medium text-pearl-400 hover:text-pearl-100 aria-[current=page]:border-crimson-400 aria-[current=page]:text-pearl-50"
+                  >
+                    {item.label()}
+                  </a>
+                ))}
+              </div>
+            )}
             <div
               id="libraries"
-              hidden={activeSection !== 'libraries' && activeSection !== 'library-scan'}
+              hidden={activeSection !== 'libraries'}
               className="admin-section-anchor space-y-6"
             >
-              <div hidden={activeSection !== 'libraries'}>
-                <AdminHeaderActions selectedLibraryId={selectedLibraryId} />
-              </div>
+              <AdminHeaderActions selectedLibraryId={selectedLibraryId} />
               <LibrarySourcesAdmin
-                view={activeSection === 'library-scan' ? 'scan' : 'library'}
+                view="all"
                 selectedLibraryId={selectedLibraryId}
                 onSelectedLibraryChange={setSelectedLibraryId}
               />
@@ -370,7 +383,7 @@ const Admin: React.FC = () => {
               hidden={activeSection !== 'catalog-transfer'}
               className="[&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0"
             >
-              <CatalogTransferAdmin showStashMigration={false} />
+              <CatalogTransferAdmin />
             </div>
             <div
               hidden={activeSection !== 'operational-jobs'}
@@ -431,21 +444,11 @@ const Admin: React.FC = () => {
                 </React.Suspense>
               ) : null}
             </div>
-            <div hidden={activeSection !== 'advanced'}>
-              <section id="advanced" className="admin-section-anchor">
-                <h2 className="text-lg font-semibold text-pearl-50">{t`Advanced`}</h2>
-                <p className="mt-1 max-w-2xl text-sm text-pearl-500">
-                  {t`Diagnostics and bulk review tools for unusual maintenance work.`}
-                </p>
-                <div className="mt-6">
-                  <StashImportPanel
-                    key={selectedLibraryId ?? 'no-library'}
-                    libraryId={selectedLibraryId ?? ''}
-                  />
-                  <DedupeReviewAdmin />
-                  <AssistedCurationAdmin />
-                </div>
-              </section>
+            <div hidden={activeSection !== 'duplicate-review'}>
+              <DedupeReviewAdmin />
+            </div>
+            <div hidden={activeSection !== 'assisted-curation'}>
+              <AssistedCurationAdmin />
             </div>
           </div>
         </div>

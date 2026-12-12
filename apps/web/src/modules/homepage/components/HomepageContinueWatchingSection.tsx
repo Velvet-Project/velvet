@@ -73,7 +73,12 @@ function sceneRail<Scene extends SceneCardScene | CanonicalSceneListItem>(
       <HomepageScrollRail className="gap-3 sm:gap-4">
         {scenes.map((scene) => (
           <div key={scene.id} className={`min-w-0 shrink-0 snap-start ${width}`}>
-            <SceneCard scene={scene} showProgress={showProgress} actions={actions?.(scene)} />
+            <SceneCard
+              landscape
+              scene={scene}
+              showProgress={showProgress}
+              actions={actions?.(scene)}
+            />
           </div>
         ))}
       </HomepageScrollRail>
@@ -255,18 +260,7 @@ const HomepageContinueWatchingSection: React.FC<{
       ) : null}
       {sceneRail(
         t`Continue watching`,
-        continueWatchingScenes
-          .slice(0, HOME_CONTINUE_LIMIT)
-          .filter((scene) => scene.contentType !== 'film'),
-        thumbnailSize,
-        true,
-        actions
-      )}
-      {sceneRail(
-        t`Continue watching films`,
-        continueWatchingScenes
-          .slice(0, HOME_CONTINUE_LIMIT)
-          .filter((scene) => scene.contentType === 'film'),
+        continueWatchingScenes.slice(0, HOME_CONTINUE_LIMIT),
         thumbnailSize,
         true,
         actions

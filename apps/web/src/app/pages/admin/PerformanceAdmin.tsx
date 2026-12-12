@@ -111,16 +111,17 @@ const PerformanceAdmin: React.FC = () => {
   const startup = useQuery(playbackStartupQuery());
   const summary = journeys.data?.status === 'ready' ? journeys.data.summary : null;
 
+  const longestP95 = Math.max(1, ...(summary?.journeys.map((item) => item.p95Ms ?? 0) ?? []));
   return (
     <section id="performance" className="admin-section-anchor mt-10 border-t border-noir-700 pt-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 [&>div]:min-w-0 [&>div]:flex-[1_1_22rem]">
         <div>
           <h2 className="text-lg font-semibold text-pearl-50">{t`Performance`}</h2>
           <p className="mt-1 max-w-3xl text-sm text-pearl-500">
-            {t`How long common journeys take for people using Velvet, by platform. Only durations are collected; no titles, addresses, or identities.`}
+            {t`Timings by platform. Only durations are collected.`}
           </p>
         </div>
-        <label className="text-sm text-pearl-400">
+        <label className="flex items-center text-sm text-pearl-400">
           {t`Time window`}
           <select
             value={window}
@@ -193,14 +194,31 @@ const PerformanceAdmin: React.FC = () => {
                   {summary.journeys.map((group) => (
                     <tr
                       key={`${group.journey}:${group.platform}`}
-                      className="border-b border-noir-700 last:border-0"
+                      className="border-b border-noir-700 last:border-0 hover:bg-noir-850"
                     >
                       <td className="px-3 py-2 text-pearl-100">{journeyLabel(group.journey)}</td>
                       <td className="px-3 py-2 text-pearl-300">{platformLabel(group.platform)}</td>
-                      <td className={cellClass}>{group.count.toLocaleString(getFormattingLocale())}</td>
+                      <td className={cellClass}>
+                        {group.count.toLocaleString(getFormattingLocale())}
+                      </td>
                       <td className={cellClass}>{formatMs(group.p50Ms)}</td>
                       <td className={cellClass}>{formatMs(group.p75Ms)}</td>
-                      <td className={cellClass}>{formatMs(group.p95Ms)}</td>
+                      <td className={cellClass}>
+                        <span className="relative block min-w-16 py-1 font-medium text-pearl-100">
+                          {formatMs(group.p95Ms)}
+                          {group.p95Ms != null && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-x-0 bottom-0 h-1 overflow-hidden rounded-full bg-noir-700"
+                            >
+                              <span
+                                className="block h-full rounded-full bg-crimson-400"
+                                style={{ width: (group.p95Ms / longestP95) * 100 + '%' }}
+                              />
+                            </span>
+                          )}
+                        </span>
+                      </td>
                       <td className={cellClass}>{formatMs(group.serverP75Ms)}</td>
                     </tr>
                   ))}
@@ -211,9 +229,9 @@ const PerformanceAdmin: React.FC = () => {
         </>
       ) : null}
 
-      <h3 className="mt-8 text-sm font-medium text-pearl-100">{t`Server playback startup`}</h3>
+      <h3 className="mt-7 border-t border-noir-700 pt-5 text-base font-semibold text-pearl-100">{t`Server playback startup`}</h3>
       <p className="mt-1 max-w-3xl text-sm text-pearl-500">
-        {t`Stage durations from the most recent playback starts since this server process started. Not stored.`}
+        {t`Recent starts since the last server restart.`}
       </p>
       {startup.isPending ? (
         <p
@@ -253,7 +271,10 @@ const PerformanceAdmin: React.FC = () => {
             </thead>
             <tbody>
               {startup.data.stages.map((stage) => (
-                <tr key={stage.stage} className="border-b border-noir-700 last:border-0">
+                <tr
+                  key={stage.stage}
+                  className="border-b border-noir-700 last:border-0 hover:bg-noir-850"
+                >
                   <td className="px-3 py-2 text-pearl-100">{stageLabel(stage.stage)}</td>
                   <td className={cellClass}>{stage.count.toLocaleString(getFormattingLocale())}</td>
                   <td className={cellClass}>{formatMs(stage.p50Ms)}</td>

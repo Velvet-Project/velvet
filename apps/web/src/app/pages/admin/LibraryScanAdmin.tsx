@@ -143,7 +143,7 @@ const LibraryScanAdmin: React.FC<LibraryScanAdminProps> = ({ library, sources })
   const [now, setNow] = useState(() => Date.now());
 
   const scansQuery = useQuery(libraryScansQuery(library.id));
-  const latestScan = scansQuery.data?.[0];
+  const latestScan = scansQuery.data?.find(isActiveLibraryScan) ?? scansQuery.data?.[0];
   const isActive = latestScan ? isActiveLibraryScan(latestScan) : false;
   const statusPresentation = latestScan
     ? SCAN_STATUS_PRESENTATION[latestScan.status]

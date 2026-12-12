@@ -1,22 +1,24 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { Trans } from '@lingui/react/macro';
 import { t } from '@lingui/core/macro';
 
-import { useAdminMutation } from '../../../platform/admin/adminMutation';
+import { defineAdminMutation, useAdminMutation } from '../../../platform/admin/adminMutation';
 import {
   isMetadataPluginUnavailable,
+  setupMetadataProvider,
+  type MetadataProvider,
   type MetadataProviderSetupInput,
 } from '../../../platform/admin/metadataApi';
-import {
-  setupMetadataProviderMutation,
-  testMetadataProviderSetupMutation,
-} from '../../../platform/admin/metadataQueries';
+import { testMetadataProviderSetupMutation } from '../../../platform/admin/metadataQueries';
+import { queryKeys } from '../../../platform/query/keys';
 import { connectablePlugins } from '../../../platform/admin/pluginConnections';
 import { installedPluginsQuery } from '../../../platform/admin/pluginSourcesQueries';
 
 interface PluginConnectionSetupProps {
   libraries: Array<{ id: string; name: string }>;
+  presetPlugins?: string[];
+  connected?: Pick<MetadataProvider, 'libraryId' | 'pluginId'>[];
 }
 
 // Core requires confirmation for these general-content providers, including plugin connections.
@@ -25,24 +27,80 @@ const TERMS_PROVIDERS: Record<string, string> = {
   'app.velvetproject.metadata.omdb': 'OMDb',
 };
 
-/** Connects an installed metadata plugin to one library, asking only what its manifest declares. */
-const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries }) => {
+// The generic endpoint creates one binding per request, unlike preset setup.
+// Refresh after partial failure too, so retrying never duplicates a successful binding.
+const refreshProviders = (client: QueryClient) =>
+  client.invalidateQueries({ queryKey: queryKeys.metadataProvidersRoot() });
+const connectEverywhere = defineAdminMutation({
+  mutationFn: async ({
+    libraryIds,
+    input,
+  }: {
+    libraryIds: string[];
+    input: MetadataProviderSetupInput;
+  }) => {
+    const results = await Promise.allSettled(
+      libraryIds.map((id) => setupMetadataProvider(id, input))
+    );
+    const failure = results.find((result) => result.status === 'rejected');
+    if (failure?.status === 'rejected') throw failure.reason;
+  },
+  onSuccess: refreshProviders,
+  onError: refreshProviders,
+});
+
+const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({
+  libraries,
+  connected = [],
+  presetPlugins = [],
+}) => {
   const installed = useQuery(installedPluginsQuery());
-  const plugins = useMemo(() => connectablePlugins(installed.data?.items ?? []), [installed.data]);
+  const installedPlugins = useMemo(
+    () => connectablePlugins(installed.data?.items ?? []),
+    [installed.data]
+  );
+  const plugins = installedPlugins
+    .filter((plugin) => !presetPlugins.includes(plugin.id))
+    .map((plugin) => ({
+      ...plugin,
+      targets: libraries.filter(
+        (library) =>
+          !connected.some(
+            (binding) => binding.libraryId === library.id && binding.pluginId === plugin.id
+          )
+      ),
+    }))
+    .filter((plugin) => plugin.targets.length > 0);
   const [pluginId, setPluginId] = useState('');
-  const [libraryId, setLibraryId] = useState('');
+  const plugin = plugins.find((candidate) => candidate.id === pluginId) ?? plugins[0];
+  return plugin ? (
+    <PluginForm key={plugin.id} plugins={plugins} plugin={plugin} setPluginId={setPluginId} />
+  ) : null;
+};
+
+type Connection = ReturnType<typeof connectablePlugins>[number] & {
+  targets: PluginConnectionSetupProps['libraries'];
+};
+const PluginForm = ({
+  plugin,
+  plugins,
+  setPluginId,
+}: {
+  plugin: Connection;
+  plugins: Connection[];
+  setPluginId: (id: string) => void;
+}) => {
   const [apiKey, setAPIKey] = useState('');
   const [baseURL, setBaseURL] = useState('');
   const [localNetwork, setLocalNetwork] = useState(false);
   const [options, setOptions] = useState<string[]>([]);
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [verified, setVerified] = useState(false);
-  const plugin = plugins.find((candidate) => candidate.id === pluginId) ?? plugins[0];
-  const selectedLibraryId = libraryId || libraries[0]?.id || '';
+  const selectedLibraryId = plugin.targets[0].id;
   const test = useAdminMutation(testMetadataProviderSetupMutation, {
     onSuccess: () => setVerified(true),
   });
-  const save = useAdminMutation(setupMetadataProviderMutation, {
+  const save = useAdminMutation(connectEverywhere, {
     onSuccess: () => {
       setAPIKey('');
       setBaseURL('');
@@ -56,7 +114,6 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries
     () => setVerified(false),
     [plugin?.id, apiKey, baseURL, selectedLibraryId, localNetwork, options]
   );
-  if (!plugin || !libraries.length) return null;
 
   const termsProvider = TERMS_PROVIDERS[plugin.id];
   const input: MetadataProviderSetupInput = {
@@ -83,10 +140,7 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries
         <Trans>Connect a plugin</Trans>
       </h3>
       <p className="mt-1 text-sm text-pearl-400">
-        <Trans>
-          Connect an installed metadata plugin to one library. Velvet asks only for what the plugin
-          declares.
-        </Trans>
+        <Trans>Connect across all libraries. Existing connections stay unchanged.</Trans>
       </p>
       {error ? (
         <p
@@ -107,40 +161,23 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries
         onSubmit={(event) => {
           event.preventDefault();
           if (!event.currentTarget.reportValidity()) return;
-          save.mutate({ libraryId: selectedLibraryId, input });
+          if (!incomplete && !save.isPending)
+            save.mutate({ libraryIds: plugin.targets.map((target) => target.id), input });
         }}
       >
-        <label className="text-sm text-pearl-300">
+        <label className="text-sm text-pearl-300 sm:col-span-2">
           <Trans>Metadata plugin</Trans>
           <select
             className={fieldClass}
             value={plugin.id}
+            disabled={test.isPending || save.isPending}
             onChange={(event) => {
               setPluginId(event.target.value);
-              setAPIKey('');
-              setBaseURL('');
-              setLocalNetwork(false);
-              setOptions([]);
-              setAcceptTerms(false);
             }}
           >
             {plugins.map((candidate) => (
               <option key={candidate.id} value={candidate.id}>
                 {candidate.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm text-pearl-300">
-          <Trans>Library</Trans>
-          <select
-            className={fieldClass}
-            value={selectedLibraryId}
-            onChange={(event) => setLibraryId(event.target.value)}
-          >
-            {libraries.map((library) => (
-              <option key={library.id} value={library.id}>
-                {library.name}
               </option>
             ))}
           </select>
@@ -276,7 +313,7 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
           <button
             type="button"
-            disabled={incomplete || test.isPending}
+            disabled={incomplete || test.isPending || save.isPending}
             onClick={() => test.mutate({ libraryId: selectedLibraryId, input })}
             className="min-h-[44px] rounded-md border border-noir-600 px-4 text-sm text-pearl-100 hover:bg-noir-800 disabled:opacity-50"
           >
@@ -284,7 +321,7 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({ libraries
           </button>
           <button
             type="submit"
-            disabled={incomplete || save.isPending}
+            disabled={incomplete || test.isPending || save.isPending}
             className="min-h-[44px] rounded-md bg-crimson-700 px-4 text-sm font-medium text-white hover:bg-crimson-600 disabled:opacity-50"
           >
             {save.isPending ? t`Saving…` : t`Connect plugin`}

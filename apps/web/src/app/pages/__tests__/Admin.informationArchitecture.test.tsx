@@ -56,7 +56,11 @@ vi.mock('../admin/MetadataProvidersAdmin', () => ({
   default: () => <section id="metadata-providers">Provider connections</section>,
 }));
 vi.mock('../admin/CatalogTransferAdmin', () => ({
-  default: () => <section id="catalog-transfer">Transfer tools</section>,
+  default: ({ showStashMigration = true }) => (
+    <section id="catalog-transfer">
+      Transfer tools{showStashMigration && <section>Migrate from Stash</section>}
+    </section>
+  ),
   StashImportPanel: () => <section>Migrate from Stash</section>,
 }));
 vi.mock('../admin/JobOperationsAdmin', () => ({
@@ -197,12 +201,12 @@ describe('Admin information architecture', () => {
     expect(screen.getByRole('button', { name: 'Refresh metadata' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Refresh performer galleries' })).toBeTruthy();
     expect(navigation.textContent).toContain('Library');
-    expect(navigation.textContent).toContain('Scanning');
+    expect(navigation.textContent).not.toContain('Scanning');
     expect(navigation.textContent).toContain('Processing');
     expect(navigation.textContent).toContain('Metadata providers');
     expect(navigation.textContent).toContain('Import / export');
-    expect(navigation.textContent).toContain('Activity');
-    expect(navigation.textContent).toContain('Advanced');
+    expect(navigation.textContent).not.toContain('Activity');
+    expect(navigation.textContent).not.toContain('Advanced');
 
     expect(navigation.textContent).not.toContain('Catalog corrections');
     expect(navigation.textContent).not.toContain('Generated assets');
@@ -211,13 +215,13 @@ describe('Admin information architecture', () => {
     expect(screen.queryByText('Storage lifecycle')).toBeNull();
     expect(screen.queryByText('Retired Stash workflows')).toBeNull();
 
-    for (const sectionId of ['libraries', 'media-processing', 'advanced']) {
+    for (const sectionId of ['libraries', 'media-processing']) {
       expect(document.getElementById(sectionId)).toHaveClass('admin-section-anchor');
     }
-    fireEvent.click(screen.getByRole('link', { name: 'Processing' }));
+    fireEvent.click(within(navigation).getByRole('link', { name: 'Processing' }));
     const processing = screen.getByRole('region', { name: 'Media processing' });
     expect(document.getElementById('libraries')).not.toContainElement(processing);
-    expect(screen.getByRole('link', { name: 'Processing' })).toHaveAttribute(
+    expect(within(navigation).getByRole('link', { name: 'Processing' })).toHaveAttribute(
       'href',
       '#media-processing'
     );
@@ -241,9 +245,7 @@ describe('Admin information architecture', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Activity' }));
     expect(screen.queryByRole('region', { name: 'Fingerprints' })).toBeNull();
 
-    const advanced = document.getElementById('advanced');
-    expect(advanced).toContainElement(screen.getByText('Migrate from Stash'));
-    expect(screen.getByText('Transfer tools')).not.toContainElement(
+    expect(screen.getByText('Transfer tools')).toContainElement(
       screen.getByText('Migrate from Stash')
     );
   });
@@ -252,7 +254,7 @@ describe('Admin information architecture', () => {
   // of Administration beside Plugins: each has its entry and hash, opens from the navigation, and
   // opens from a link that names it through the router, as the old Settings addresses' redirects
   // do. About a second.
-  it('lists Client policy and People Identification beside Plugins and opens each', async () => {
+  it('opens Client policy and the People Identification settings under Plugins', async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <TanStackRouterTestProvider initialEntries={['/admin']}>
@@ -265,22 +267,15 @@ describe('Admin information architecture', () => {
       .getAllByRole('link')
       .map((link) => link.textContent);
     const plugins = entries.indexOf('Plugins');
-    expect(entries.slice(plugins, plugins + 3)).toEqual([
-      'Plugins',
-      'Client policy',
-      'People Identification',
-    ]);
+    expect(entries[0]).toEqual('General');
+    expect(entries.slice(plugins, plugins + 2)).toEqual(['Plugins', 'Client policy']);
+    expect(entries).not.toContain('People Identification');
     const clientPolicy = within(navigation).getByRole('link', { name: 'Client policy' });
-    expect(clientPolicy).toHaveAttribute('href', '#client-policy');
-    expect(within(navigation).getByRole('link', { name: 'People Identification' })).toHaveAttribute(
-      'href',
-      '#people-identification'
-    );
-
     fireEvent.click(clientPolicy);
     expect(await screen.findByRole('heading', { name: 'Client policy' })).toBeVisible();
     expect(clientPolicy).toHaveAttribute('aria-current', 'location');
-    fireEvent.click(within(navigation).getByRole('link', { name: 'People Identification' }));
+    fireEvent.click(within(navigation).getByRole('link', { name: 'Plugins' }));
+    fireEvent.click(screen.getByRole('link', { name: 'People Identification' }));
     expect(await screen.findByRole('heading', { name: 'People Identification' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Client policy' })).toBeNull();
   });
@@ -295,7 +290,7 @@ describe('Admin information architecture', () => {
     );
     expect(await screen.findByRole('heading', { name: 'People Identification' })).toBeVisible();
     const navigation = screen.getByRole('navigation', { name: 'Administration' });
-    expect(within(navigation).getByRole('link', { name: 'People Identification' })).toHaveAttribute(
+    expect(within(navigation).getByRole('link', { name: 'Plugins' })).toHaveAttribute(
       'aria-current',
       'location'
     );
@@ -402,9 +397,9 @@ describe('Admin information architecture', () => {
     act(() => window.history.back());
     await waitFor(() => expect(screen.getByText('Library setup')).toBeVisible());
     expect(screen.getByRole('textbox', { name: 'Source name' })).toHaveValue('New location draft');
-    fireEvent.click(screen.getByRole('link', { name: 'Scanning' }));
+    expect(screen.queryByRole('link', { name: 'Scanning' })).toBeNull();
     expect(screen.getByText('Scan setup')).toBeVisible();
-    expect(screen.getByText('Library setup')).not.toBeVisible();
+    expect(screen.getByText('Library setup')).toBeVisible();
   });
 
   it('keeps one main landmark and focuses the named content region on section change', async () => {
