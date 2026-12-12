@@ -13,7 +13,6 @@ import {
 } from '@heroicons/react/24/outline';
 import { plural, t } from '@lingui/core/macro';
 
-import LocationConflictReview from './LocationConflictReview';
 import LocationOrganization from './LocationOrganization';
 import LocationTypeReview, { LocationTypeSelect, LocationTypeLabel } from './LocationTypeReview';
 import AdminErrorNotice from './AdminErrorNotice';
@@ -432,25 +431,9 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
       {activeLibrary ? (
         <>
           <section hidden={view === 'scan'} aria-labelledby="sources-heading" className="space-y-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h2 id="sources-heading" className="text-base font-semibold text-pearl-50">
-                {locationsInLabel(activeLibrary.name)}
-              </h2>
-              {sourcesQuery.data ? (
-                <span className="shrink-0 text-xs tabular-nums text-pearl-500">
-                  {locationCountLabel(sourcesQuery.data.length)}
-                </span>
-              ) : null}
-            </div>
-
-            <details className="text-sm text-pearl-400">
-              <summary className="min-h-[44px] w-fit cursor-pointer rounded-sm py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400">
-                {t`How location scanning works`}
-              </summary>
-              <p className="mt-2 max-w-prose leading-relaxed">
-                {t`Scan checks one enabled filesystem location at a time. Disabling a location keeps its identity and metadata without scanning it.`}
-              </p>
-            </details>
+            <h2 id="sources-heading" className="text-base font-semibold text-pearl-50">
+              {locationsInLabel(activeLibrary.name)}
+            </h2>
 
             <LocationTypeReview
               key={activeLibrary.id}
@@ -462,13 +445,6 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
                 )
               }
             />
-            {sourcesQuery.data && sourcesQuery.data.length > 0 && (
-              <LocationConflictReview
-                key={`conflicts-${activeLibrary.id}`}
-                libraryId={activeLibrary.id}
-                sources={sourcesQuery.data}
-              />
-            )}
             {startScanMutation.error ? (
               <AdminErrorNotice
                 summary={t`The location scan could not be started.`}
