@@ -141,7 +141,7 @@ msgstr "{0, plural, one {Сохранён # отчёт, {storedSize}.} few {Со
 #. placeholder {0}: bulkResult.failed.length
 #: src/app/pages/CanonicalScenes.tsx:978
 msgid "{0, plural, one {# request could not be queued. Retry the selected films.} other {# requests could not be queued. Retry the selected films.}}"
-msgstr ""
+msgstr "{0, plural, one {Не удалось поставить в очередь запросов: #. Повторите попытку для выбранных фильмов.} few {Не удалось поставить в очередь запросов: #. Повторите попытку для выбранных фильмов.} many {Не удалось поставить в очередь запросов: #. Повторите попытку для выбранных фильмов.} other {Не удалось поставить в очередь запросов: #. Повторите попытку для выбранных фильмов.}}"
 
 #. placeholder {0}: bulkResult.failed.length
 #: src/app/pages/CanonicalScenes.tsx:982
@@ -174,7 +174,7 @@ msgstr "{0, plural, one {Выбрана #} few {Выбрано #} many {Выбр
 #. placeholder {0}: entity.sceneCount
 #: src/components/SceneLinkReviews.tsx:179
 msgid "{0, plural, one {# title} other {# titles}}"
-msgstr ""
+msgstr "{0, plural, one {# название} few {# названия} many {# названий} other {# названия}}"
 
 #. placeholder {0}: retired.length
 #: src/components/ProviderIdDetails.tsx:369
@@ -455,7 +455,7 @@ msgstr "{count, plural, one {# сцена} few {# сцены} many {# сцен} 
 
 #: src/app/pages/admin/LocationConflictReview.tsx:85
 msgid "{count, plural, one {# title has copies with different types.} other {# titles have copies with different types.}}"
-msgstr ""
+msgstr "{count, plural, one {Количество названий с копиями разных типов: #.} few {Количество названий с копиями разных типов: #.} many {Количество названий с копиями разных типов: #.} other {Количество названий с копиями разных типов: #.}}"
 
 #: src/components/EntityMetadataRefresh.tsx:1560
 msgid "{count, plural, one {Also: # retired {providerName} ID, merged on {providerName}} other {Also: # retired {providerName} IDs, merged on {providerName}}}"
@@ -463,7 +463,7 @@ msgstr "{count, plural, one {Также: # выведенный ID {providerName
 
 #: src/app/pages/admin/LocationTypeReview.tsx:146
 msgid "{count, plural, one {Apply to # location} other {Apply to # locations}}"
-msgstr ""
+msgstr "{count, plural, one {Применить к # расположению} few {Применить к # расположениям} many {Применить к # расположениям} other {Применить к # расположениям}}"
 
 #: src/components/studioFingerprintMessage.ts:47
 msgid "{damaged} can't be fingerprinted (damaged files)."
@@ -491,7 +491,7 @@ msgstr "Сбоев за последние 24 часа: {failedCount}"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:471
 msgid "{filmTotal, plural, one {# film} other {# films}}"
-msgstr ""
+msgstr "{filmTotal, plural, one {# фильм} few {# фильма} many {# фильмов} other {# фильма}}"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:149
 msgid "{held, plural, one {{name} holds # scene cover until its plugin is ready.} other {{name} holds # scene covers until its plugin is ready.}}"
@@ -771,11 +771,11 @@ msgstr "Превью-ролик: {title}"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:90
 msgid "{titleCount, plural, one {# eligible title} other {# eligible titles}}"
-msgstr ""
+msgstr "{titleCount, plural, one {# подходящее название} few {# подходящих названия} many {# подходящих названий} other {# подходящих названия}}"
 
 #: src/app/pages/CanonicalScenes.tsx:320
 msgid "{total, plural, one {# film} other {# films}}"
-msgstr ""
+msgstr "{total, plural, one {# фильм} few {# фильма} many {# фильмов} other {# фильма}}"
 
 #: src/app/pages/Images.tsx:44
 msgid "{total, plural, one {# image} other {# images}}"
@@ -803,7 +803,7 @@ msgstr "Нет доступного файла для отпечатка: {unava
 
 #: src/app/pages/admin/LocationTypeReview.tsx:191
 msgid "{updated, plural, one {Updated # location} other {Updated # locations}}"
-msgstr ""
+msgstr "{updated, plural, one {Обновлено расположений: #} few {Обновлено расположений: #} many {Обновлено расположений: #} other {Обновлено расположений: #}}"
 
 #: src/platform/admin/pluginUpdateChanges.ts:29
 msgid "{value} s"
@@ -6119,7 +6119,7 @@ msgstr "Списки"
 
 #: src/components/VirtualSceneGrid.tsx:300
 msgid "Load earlier films"
-msgstr ""
+msgstr "Загрузить предыдущие фильмы"
 
 #: src/components/VirtualSceneGrid.tsx:301
 msgid "Load earlier scenes"
