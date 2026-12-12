@@ -1,4 +1,5 @@
 import React from 'react';
+import { catalogArtworkQuery, sceneCoverTarget } from '../../platform/velvet/catalogArtworkQueries';
 import { act, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -34,6 +35,15 @@ describe('useCanonicalSceneArtwork', () => {
     expect(result.current).toBe('');
     expect(getCatalogArtwork).not.toHaveBeenCalled();
   });
+  it('uses low priority for speculative covers and shares their cache with details', async () => {
+    const target = sceneCoverTarget('library', 'scene');
+    const art = { status: 'ready', url: '/authorized/art.jpg' };
+    getCatalogArtwork.mockResolvedValueOnce(art);
+    await client.fetchQuery(catalogArtworkQuery(target, 'low'));
+    expect(getCatalogArtwork).toHaveBeenCalledWith(target, expect.anything(), 'low');
+    expect(client.getQueryData(catalogArtworkQuery(target).queryKey)).toEqual(art);
+  });
+
   it('polls only the selected library cover until ready', async () => {
     vi.useFakeTimers();
     getCatalogArtwork
@@ -47,7 +57,8 @@ describe('useCanonicalSceneArtwork', () => {
     expect(getCatalogArtwork).toHaveBeenCalledTimes(1);
     expect(getCatalogArtwork).toHaveBeenCalledWith(
       { libraryId: 'library', targetKind: 'scene', targetId: 'scene', role: 'cover' },
-      expect.anything()
+      expect.anything(),
+      undefined
     );
     await advance(5001);
     expect(result.current).toBe('/authorized/art.jpg');

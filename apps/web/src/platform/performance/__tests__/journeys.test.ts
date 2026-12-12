@@ -144,6 +144,33 @@ describe('journey tracker', () => {
     ]);
   });
 
+  it('waits for a presented frame and keeps the delivery class local', () => {
+    const video = document.createElement('video');
+    let present!: VideoFrameRequestCallback;
+    video.requestVideoFrameCallback = (callback) => {
+      present = callback;
+      return 7;
+    };
+    video.cancelVideoFrameCallback = vi.fn();
+    tracker.start('play_first_frame');
+    const cancel = tracker.observeFirstFrame(video, 'remux');
+    cancel();
+    expect(video.cancelVideoFrameCallback).toHaveBeenCalledWith(7);
+    present(0, {} as VideoFrameCallbackMetadata);
+    tracker.observeFirstFrame(video, 'remux');
+    video.dispatchEvent(new Event('loadeddata'));
+    expect(samples).toHaveLength(0);
+    fake.advance(250);
+    present(250, {} as VideoFrameCallbackMetadata);
+    expect(fake.perf.measure).toHaveBeenCalledWith(
+      'velvet:journey:play_first_frame:remux',
+      'velvet:journey:play_first_frame:start'
+    );
+    expect(samples).toHaveLength(1);
+    expect(samples[0].durationMs).toBe(250);
+    expect(samples[0]).not.toHaveProperty('delivery');
+  });
+
   it('completes play_first_frame immediately when the observed video already has a frame', () => {
     const video = document.createElement('video');
     Object.defineProperty(video, 'readyState', { value: 2 });

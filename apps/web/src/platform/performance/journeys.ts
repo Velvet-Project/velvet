@@ -3,11 +3,7 @@
 // Samples are numbers only: journey, platform, build and duration. Never ids, URLs or titles.
 
 export type JourneyName =
-  | 'app_ready'
-  | 'browse_page'
-  | 'search_results'
-  | 'scene_open'
-  | 'play_first_frame';
+  'app_ready' | 'browse_page' | 'search_results' | 'scene_open' | 'play_first_frame';
 
 export interface JourneySample {
   journey: JourneyName;
@@ -26,6 +22,8 @@ interface JourneyTrackerOptions {
   onSample: (sample: JourneySample) => void;
 }
 
+export type PlaybackDelivery = 'direct' | 'remux' | 'audio_only' | 'video_transcode';
+
 export interface JourneyTracker {
   start: (journey: Exclude<JourneyName, 'app_ready'>) => void;
   startIfIdle: (journey: Exclude<JourneyName, 'app_ready'>) => void;
@@ -33,7 +31,7 @@ export interface JourneyTracker {
   completeAppReady: () => void;
   cancelAll: () => void;
   markHidden: () => void;
-  observeFirstFrame: (video: HTMLVideoElement) => () => void;
+  observeFirstFrame: (video: HTMLVideoElement, delivery?: PlaybackDelivery) => () => void;
 }
 
 const MAX_DURATION_MS = 600_000;
@@ -117,22 +115,37 @@ export const createJourneyTracker = ({
       documentWasHidden = true;
       pending.clear();
     },
-    observeFirstFrame: (video) => {
+    observeFirstFrame: (video, delivery) => {
+      let frame: number | undefined;
+      let stopped = false;
+      const stop = () => {
+        stopped = true;
+        video.removeEventListener('loadeddata', onFirstFrame);
+        video.removeEventListener('playing', onFirstFrame);
+        if (frame !== undefined) video.cancelVideoFrameCallback(frame);
+      };
       const onFirstFrame = () => {
+        if (stopped) return;
+        frame = undefined;
+        // Local User Timing only. The uploaded journey keeps its existing schema.
+        if (delivery && pending.has('play_first_frame') && perf.measure) {
+          const name = `${PREFIX}play_first_frame:${delivery}`;
+          safely(() => {
+            perf.measure!(name, `${PREFIX}play_first_frame:start`);
+            perf.clearMeasures?.(name);
+          });
+        }
         complete('play_first_frame');
         stop();
       };
-      const stop = () => {
-        video.removeEventListener('loadeddata', onFirstFrame);
-        video.removeEventListener('playing', onFirstFrame);
-      };
-      // HAVE_CURRENT_DATA: the first frame is already decoded, so loadeddata will not fire again.
       if (video.readyState >= 2) {
-        complete('play_first_frame');
-        return () => undefined;
+        onFirstFrame();
+      } else if (typeof video.requestVideoFrameCallback === 'function') {
+        frame = video.requestVideoFrameCallback(onFirstFrame);
+      } else {
+        video.addEventListener('loadeddata', onFirstFrame);
+        video.addEventListener('playing', onFirstFrame);
       }
-      video.addEventListener('loadeddata', onFirstFrame);
-      video.addEventListener('playing', onFirstFrame);
       return stop;
     },
   };
@@ -148,8 +161,7 @@ const EARLY_SAMPLE_LIMIT = 50;
 const earlySamples: JourneySample[] = [];
 
 const appTracker = createJourneyTracker({
-  performance:
-    typeof performance !== 'undefined' ? performance : { now: () => Date.now() },
+  performance: typeof performance !== 'undefined' ? performance : { now: () => Date.now() },
   build: sanitizeBuildLabel(import.meta.env.VITE_APP_VERSION),
   onSample: (sample) => {
     if (sampleSink) sampleSink(sample);

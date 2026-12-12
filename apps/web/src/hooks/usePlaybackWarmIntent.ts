@@ -1,12 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { prefetchPlaybackPlayer } from '../components/playerChunks';
-import { getCanonicalScene } from '../platform/velvet/canonicalScenesSdk';
-import { queryKeys } from '../platform/query/keys';
-import {
-  canonicalPlaybackOptions,
-  selectCanonicalPlayback,
-} from '../platform/velvet/canonicalPlaybackSelection';
+import { canonicalSceneQueryOptions } from '../platform/velvet/canonicalSceneQueries';
 
 const isPageVisible = () => document.visibilityState !== 'hidden';
 // The session code ships with the player; cards load it only once a dwell starts warming.
@@ -22,7 +17,9 @@ export function usePlaybackWarmIntent(sceneId: string) {
     timer.current = undefined;
   };
   const dwell = () => {
-    if (timer.current) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } })
+      .connection;
+    if (timer.current || connection?.saveData || !navigator.onLine) return;
     const version = ++intent.current;
     timer.current = setTimeout(async () => {
       timer.current = undefined;
@@ -31,24 +28,17 @@ export function usePlaybackWarmIntent(sceneId: string) {
       // playback session so play-to-first-frame does not wait on the lazy chunk.
       prefetchPlaybackPlayer();
       // Fetched alongside the scene, so the probe is ready when the scene is.
-      const playbackSource = loadPlaybackSource();
-      playbackSource.catch(() => undefined);
       try {
-        const scene = await queryClient.fetchQuery({
-          queryKey: queryKeys.canonicalScene(sceneId),
-          queryFn: ({ signal }) => getCanonicalScene(sceneId, signal),
-          staleTime: 30_000,
-        });
-        const surfaceMode = window.localStorage.getItem('surfaceMode');
-        const selected = selectCanonicalPlayback(
-          canonicalPlaybackOptions(scene),
-          undefined,
-          surfaceMode === 'vr' ? 'immersive' : 'flat'
-        );
+        const [{ warmScenePlayback }, scene] = await Promise.all([
+          loadPlaybackSource(),
+          queryClient.fetchQuery({
+            ...canonicalSceneQueryOptions(sceneId),
+            staleTime: 30_000,
+            retry: false,
+          }),
+        ]);
         const stillWanted = () => version === intent.current && isPageVisible();
-        if (!stillWanted() || !selected) return;
-        const { warmPlaybackSource } = await playbackSource;
-        if (stillWanted()) await warmPlaybackSource(sceneId, selected, stillWanted);
+        if (stillWanted()) await warmScenePlayback(sceneId, scene, stillWanted);
       } catch {
         // Speculation is best-effort; opening the scene uses normal error handling.
       }

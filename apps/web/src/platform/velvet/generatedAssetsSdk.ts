@@ -66,10 +66,12 @@ const artworkPath = ({ libraryId, targetKind, targetId, role }: ArtworkTarget) =
 
 export const getCatalogArtwork = (
   target: ArtworkTarget,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  priority?: RequestPriority
 ): Promise<CatalogArtwork> =>
   call(() =>
     sdkGetCatalogArtwork({
+      ...(priority ? { priority } : {}),
       path: artworkPath(target),
       signal: compatibleSignal(signal),
       throwOnError: true,

@@ -118,6 +118,9 @@ export const canonicalSceneBrowseRequest = (
     ].some((id) => !canonicalIdPattern.test(id)),
     sceneOptions: {
       limit: 50,
+      ...(contentType === 'scene' && video !== 'vr' && search.orientation === 'portrait'
+        ? { orientation: 'portrait' as const }
+        : {}),
       ...(releaseYear ? { releaseYear } : {}),
       contentType,
       ...(sources.length ? { sourceId: sources } : {}),

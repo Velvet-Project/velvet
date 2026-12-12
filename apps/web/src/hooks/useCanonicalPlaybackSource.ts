@@ -1,6 +1,10 @@
 import { chosenAudioStream } from '../modules/playback/audioStreamChoice';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type PlaybackPlan, type PlaybackPlanRequest } from '../platform/velvet/canonicalScenesSdk';
+import {
+  type CanonicalScene,
+  type PlaybackPlan,
+  type PlaybackPlanRequest,
+} from '../platform/velvet/canonicalScenesSdk';
 import { STEP_UP_LOCKOUT_MS, type NetworkShiftAction } from '../modules/playback/networkShift';
 import {
   nextDecodeCeiling,
@@ -8,7 +12,11 @@ import {
   type DirectPlayFailureReason,
   type PlaybackProbeSource,
 } from '../platform/velvet/browserPlayback';
-import type { PlaybackSurfacePreference } from '../platform/velvet/canonicalPlaybackSelection';
+import {
+  canonicalPlaybackOptions,
+  selectCanonicalPlayback,
+  type PlaybackSurfacePreference,
+} from '../platform/velvet/canonicalPlaybackSelection';
 import {
   acquirePlaybackSession,
   markPlaybackSessionDead,
@@ -157,6 +165,19 @@ const toMs = (seconds: number | undefined): number | undefined =>
  * Warms the session the hook asks for with the same probe, so a player that opens this source
  * reuses it. Kept here so pre-intent warming loads the session code as one chunk.
  */
+export async function warmScenePlayback(
+  sceneId: string,
+  scene: CanonicalScene,
+  stillWanted: () => boolean
+) {
+  const selected = selectCanonicalPlayback(
+    canonicalPlaybackOptions(scene),
+    undefined,
+    window.localStorage.getItem('surfaceMode') === 'vr' ? 'immersive' : 'flat'
+  );
+  if (selected) await warmPlaybackSource(sceneId, selected, stillWanted);
+}
+
 export async function warmPlaybackSource(
   sceneId: string,
   source: PlaybackProbeSource & { edition: { id: string }; presentation: { id: string } },

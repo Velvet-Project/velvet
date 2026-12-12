@@ -9,6 +9,7 @@ import {
   readGeneratedThumbnailTimeline,
 } from '../platform/velvet/generatedAssetContent';
 import { filmBackdrop, tmdbFilmArt } from '../platform/velvet/sceneCoverDisplay';
+import { observeArtwork } from './observeArtwork';
 import PolicyImage from './PolicyImage';
 
 export default function WideFilmArtwork({
@@ -27,18 +28,7 @@ export default function WideFilmArtwork({
   const [failedBackdrop, setFailedBackdrop] = useState('');
   const [failedStill, setFailedStill] = useState('');
   useEffect(() => {
-    if (!slot.current || typeof IntersectionObserver === 'undefined') {
-      setVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setVisible(true);
-        observer.disconnect();
-      }
-    });
-    observer.observe(slot.current);
-    return () => observer.disconnect();
+    if (slot.current) return observeArtwork(slot.current, () => setVisible(true));
   }, []);
   const { libraryId, id, artworkUrl, scrubberUrl } = scene;
   const inLibrary = (url: string) =>
@@ -47,7 +37,7 @@ export default function WideFilmArtwork({
   // Share detail-page reads without polling pending artwork from every rail card.
   const options = { retry: false, refetchOnWindowFocus: false, staleTime: 300000 };
   const { data: art } = useQuery({
-    ...catalogArtworkQuery(visible && artworkUrl ? sceneCoverTarget(libraryId, id) : null),
+    ...catalogArtworkQuery(visible && artworkUrl ? sceneCoverTarget(libraryId, id) : null, 'low'),
     ...options,
     refetchInterval: false,
   });

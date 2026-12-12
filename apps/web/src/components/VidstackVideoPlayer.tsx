@@ -90,7 +90,11 @@ import { hlsStartPosition } from '../utils/hlsStartPosition';
 import { isSafariUserAgent } from '../utils/safariUserAgent';
 import { loadHlsLibrary } from './playerChunks';
 import { useClientPolicy } from '../app/context/ClientPolicyProvider';
-import { observeFirstFrame, startJourneyIfIdle } from '../platform/performance/journeys';
+import {
+  observeFirstFrame,
+  startJourneyIfIdle,
+  type PlaybackDelivery,
+} from '../platform/performance/journeys';
 import ReportProblemButton from './problemReports/ReportProblemButton';
 import { reportDiagnosticEvent } from '../modules/diagnostics/diagnosticsSink';
 
@@ -240,6 +244,7 @@ interface VidstackVideoPlayerProps {
   castingAllowed?: boolean;
   interactiveDevicesAllowed?: boolean;
   sessionId?: string;
+  delivery?: PlaybackDelivery;
   /** Watch this direct-play (copied) source for a decode error or no first frame. */
   watchDirectPlay?: boolean;
   onDirectPlayFailure?: (reason: DirectPlayFailureReason) => void;
@@ -363,6 +368,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   castingAllowed: castingAllowedOverride,
   interactiveDevicesAllowed: interactiveDevicesAllowedOverride,
   sessionId,
+  delivery,
   watchDirectPlay = false,
   onDirectPlayFailure,
   offerPlayConverted = false,
@@ -1135,7 +1141,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       if (video.readyState < 2) {
         startJourneyIfIdle('play_first_frame');
         stopFirstFrameObserver?.();
-        stopFirstFrameObserver = observeFirstFrame(video);
+        stopFirstFrameObserver = observeFirstFrame(video, delivery);
       }
 
       const position = getReportablePosition();
@@ -1382,7 +1388,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       video = nextVideo;
       videoElementRef.current = nextVideo;
       // Ends a play_first_frame journey started by the play intent (e.g. CanonicalPlaybackPlayer).
-      stopFirstFrameObserver = observeFirstFrame(nextVideo);
+      stopFirstFrameObserver = observeFirstFrame(nextVideo, delivery);
       setProjectionVideo(nextVideo);
       video.setAttribute('x-webkit-airplay', castingAllowed ? 'allow' : 'deny');
       video.disableRemotePlayback = !castingAllowed;
@@ -1492,6 +1498,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     preservePosition,
     preload,
     sessionId,
+    delivery,
     effectiveStreamStart,
   ]);
 

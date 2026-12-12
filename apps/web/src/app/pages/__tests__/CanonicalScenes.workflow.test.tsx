@@ -1726,6 +1726,28 @@ describe('canonical scene workflow', () => {
 
     const filteredEntry = `/scenes?performers=${performerId}&tags=${tagId}&library=${otherLibraryId}&dir=ASC&interactive=true`;
 
+    it('applies the vertical filter to the server request and clears it via the chip', async () => {
+      const fetchMock = mockFilteredScenes();
+      renderPage(
+        <>
+          <CanonicalScenes />
+          <LocationProbe />
+        </>,
+        filteredEntry
+      );
+      await screen.findByRole('link', { name: 'Filtered scene' });
+      fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Vertical videos' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+      await waitFor(() =>
+        expect(sceneRequests(fetchMock).at(-1)).toContain('orientation=portrait')
+      );
+      expect(currentSearch().get('orientation')).toBe('portrait');
+      fireEvent.click(screen.getByRole('button', { name: /Vertical videos/ }));
+      await waitFor(() => expect(currentSearch().has('orientation')).toBe(false));
+      expect(currentSearch().get('performers')).toBe(performerId);
+    });
+
     it('keeps URL filters and the library when the filter form is submitted', async () => {
       const fetchMock = mockFilteredScenes();
       renderPage(

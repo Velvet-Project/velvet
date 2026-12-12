@@ -92,6 +92,21 @@ describe('usePlaybackWarmIntent player prefetch', () => {
     expect(mocks.prefetchPlaybackPlayer).not.toHaveBeenCalled();
   });
 
+  it('skips speculative code and sessions while saving data', async () => {
+    vi.stubGlobal('navigator', { onLine: true, connection: { saveData: true } });
+    try {
+      const { result } = renderWarmIntent();
+      act(() => result.current.onMouseEnter());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500);
+      });
+      expect(mocks.prefetchPlaybackPlayer).not.toHaveBeenCalled();
+      expect(mocks.getCanonicalScene).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('warms the chosen presentation with Auto version selection', async () => {
     mocks.getCanonicalScene.mockResolvedValue(warmableScene);
     const { result } = renderWarmIntent();

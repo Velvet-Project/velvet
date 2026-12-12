@@ -409,6 +409,18 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
       <VidstackVideoPlayer
         src={plan.masterManifestUrl}
         sessionId={plan.sessionId}
+        delivery={
+          plan.intent === 'direct'
+            ? 'direct'
+            : plan.streamPlan?.video?.action === 'transcode'
+              ? 'video_transcode'
+              : plan.streamPlan?.audio?.action === 'transcode' ||
+                  plan.streamPlan?.subtitle?.action === 'transcode'
+                ? 'audio_only'
+                : plan.intent === 'remux'
+                  ? 'remux'
+                  : undefined
+        }
         poster={poster}
         title={title}
         reportingSceneId={sceneId}

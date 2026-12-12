@@ -49,6 +49,7 @@ const FORM_SEARCH_KEYS = [
   'dir',
   'period',
   'releaseYear',
+  'orientation',
   'length',
   'interactive',
   'organization',
@@ -154,7 +155,7 @@ const CanonicalScenes: React.FC = () => {
     []
   );
   const clientPolicy = useScopedClientPolicy(libraryId);
-  const { contentType, sourceId, releaseYear } = request.sceneOptions;
+  const { contentType, sourceId, releaseYear, orientation } = request.sceneOptions;
   const { wide, choice } = useFilmLayout();
   const isFilm = contentType === 'film';
   const heading = isFilm ? t`Films` : t`Scenes`;
@@ -163,10 +164,19 @@ const CanonicalScenes: React.FC = () => {
   );
   const scenesQuery = useInfiniteQuery(canonicalScenesQueryOptions(libraryId, request));
   const queryClient = useQueryClient();
-  const scenes = useMemo(() => {
-    const items = scenesQuery.data?.pages.flatMap((page) => page.items) ?? [];
-    return items;
-  }, [scenesQuery.data]);
+  const scenes = useMemo(
+    () => scenesQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [scenesQuery.data]
+  );
+  const sceneNames = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const scene of scenes) {
+      for (const group of [scene.performers, scene.studios, scene.tags]) {
+        for (const entity of group) names.set(entity.id, entity.name);
+      }
+    }
+    return names;
+  }, [scenes]);
   const sceneOffset = sceneWindowOffset(scenesQuery.data?.pages ?? []);
   // Only the first visible row asks for high-priority artwork.
   const columnCount = useSceneGridColumnCount(isFilm);
@@ -355,11 +365,7 @@ const CanonicalScenes: React.FC = () => {
   };
 
   const entityNames = new Map<string, string>();
-  scenes.forEach((item) =>
-    [...item.performers, ...item.studios, ...item.tags].forEach((entity) =>
-      entityNames.set(entity.id, entity.name)
-    )
-  );
+  const entityName = (id: string) => entityNames.get(id) ?? sceneNames.get(id);
   Object.entries(pickedNames).forEach(([id, name]) => entityNames.set(id, name));
   excludedEntities.performers
     .concat(excludedEntities.studios, excludedEntities.tags)
@@ -371,28 +377,16 @@ const CanonicalScenes: React.FC = () => {
     ...route.tags,
     ...(route.featuredCategory ? [route.featuredCategory] : []),
   ]
-    .filter((id) => !entityNames.has(id))
+    .filter((id) => entityName(id) === undefined)
     .slice(0, 20);
-  const unnamedQueries = useQueries({
-    queries: unnamedIds.map((id) => ({
-      queryKey: queryKeys.catalogEntity(libraryId, id),
-      queryFn: ({ signal }: { signal: AbortSignal }) => getCatalogEntity(libraryId, id, signal),
-      enabled: Boolean(libraryId),
-      staleTime: 5 * 60_000,
-    })),
-  });
-  unnamedQueries.forEach((result) => {
-    const entity = result.data?.entity;
-    if (entity) entityNames.set(entity.id, entity.name);
-  });
   // A studio chip shows the studio's square mark, else its monogram.
   // Scene rows name studios without artwork, so the few studios
   // filtered or hidden here are read by ID, from the same cache.
   const chipStudioIds = [
     ...new Set([...route.studios, ...excludedEntities.studios.map((entity) => entity.id)]),
   ].slice(0, 20);
-  const chipStudioQueries = useQueries({
-    queries: chipStudioIds.map((id) => ({
+  const chipQueries = useQueries({
+    queries: [...new Set([...unnamedIds, ...chipStudioIds])].map((id) => ({
       queryKey: queryKeys.catalogEntity(libraryId, id),
       queryFn: ({ signal }: { signal: AbortSignal }) => getCatalogEntity(libraryId, id, signal),
       enabled: Boolean(libraryId),
@@ -400,9 +394,11 @@ const CanonicalScenes: React.FC = () => {
     })),
   });
   const chipStudios = new Map<string, StudioArtworkSource>();
-  chipStudioQueries.forEach((result) => {
+  chipQueries.forEach((result) => {
     const entity = result.data?.entity;
-    if (entity) chipStudios.set(entity.id, entity);
+    if (!entity) return;
+    if (entityName(entity.id) === undefined) entityNames.set(entity.id, entity.name);
+    if (chipStudioIds.includes(entity.id)) chipStudios.set(entity.id, entity);
   });
   const chipStudio = (id: string, name: string): StudioArtworkSource =>
     chipStudios.get(id) ?? { name };
@@ -435,11 +431,11 @@ const CanonicalScenes: React.FC = () => {
       activeFilters.push({
         key: `${key}:${id}`,
         typeLabel: entityTypeLabels[key],
-        label: entityNames.get(id) ?? id,
+        label: entityName(id) ?? id,
         next: withoutListValue(search, key, ids, id),
         studio:
-          key === 'studios' && (chipStudios.has(id) || entityNames.has(id))
-            ? chipStudio(id, entityNames.get(id) ?? '')
+          key === 'studios' && (chipStudios.has(id) || entityName(id) !== undefined)
+            ? chipStudio(id, entityName(id) ?? '')
             : undefined,
       })
     );
@@ -449,10 +445,16 @@ const CanonicalScenes: React.FC = () => {
     activeFilters.push({
       key: 'featuredCategory',
       typeLabel: t`Category`,
-      label: entityNames.get(route.featuredCategory) ?? route.featuredCategory,
+      label: entityName(route.featuredCategory) ?? route.featuredCategory,
       next: withoutKeys(search, ['featuredCategory']),
     });
   }
+  if (orientation === 'portrait')
+    activeFilters.push({
+      key: 'orientation',
+      label: t`Vertical videos`,
+      next: withoutKeys(search, ['orientation']),
+    });
   if (releaseYear)
     activeFilters.push({
       key: 'releaseYear',
@@ -556,7 +558,7 @@ const CanonicalScenes: React.FC = () => {
                 settings={{ contentCategory, vrFilter, watchedSceneVisibility }}
                 entityNames={(['performers', 'studios', 'tags'] as const).flatMap((key) =>
                   route[key].flatMap((id) => {
-                    const name = entityNames.get(id);
+                    const name = entityName(id);
                     return name ? [name] : [];
                   })
                 )}
@@ -596,6 +598,7 @@ const CanonicalScenes: React.FC = () => {
               route.dir,
               route.period,
               releaseYear,
+              orientation,
               route.length,
               route.interactive,
               organization,
@@ -667,6 +670,17 @@ const CanonicalScenes: React.FC = () => {
                 <option value="ASC">{route.sort === 'title' ? t`A → Z` : t`Oldest first`}</option>
               </select>
             </label>
+            {!isFilm && vrFilter !== 'vr-only' && (
+              <label className="flex min-h-11 items-center gap-2 text-sm text-pearl-300">
+                <input
+                  type="checkbox"
+                  name="orientation"
+                  value="portrait"
+                  defaultChecked={orientation === 'portrait'}
+                />
+                {t`Vertical videos`}
+              </label>
+            )}
             {isFilm && (
               <label className="text-xs font-medium text-pearl-400">
                 {t`Release year`}

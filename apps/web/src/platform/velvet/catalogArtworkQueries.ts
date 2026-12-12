@@ -10,12 +10,12 @@ export const ACTIVE_ASSET_STATUSES = new Set<string>(['pending', 'running']);
 export const ACTIVE_POLL_INTERVAL_MS = 1000;
 
 /** Polls while the target's artwork is still generating. */
-export const catalogArtworkQuery = (target: ArtworkTarget | null) =>
+export const catalogArtworkQuery = (target: ArtworkTarget | null, priority?: RequestPriority) =>
   queryOptions({
     queryKey: target
       ? queryKeys.catalogArtwork(target)
       : [...queryKeys.catalogArtworkRoot(), 'idle'],
-    queryFn: ({ signal }) => getCatalogArtwork(target!, signal),
+    queryFn: ({ signal }) => getCatalogArtwork(target!, signal, priority),
     enabled: Boolean(target),
     refetchInterval: (query) =>
       ACTIVE_ASSET_STATUSES.has(query.state.data?.status ?? '') ||

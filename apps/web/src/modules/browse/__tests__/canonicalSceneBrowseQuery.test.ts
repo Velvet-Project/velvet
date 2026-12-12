@@ -66,3 +66,19 @@ it('uses a calendar release year independently of the date added on Films', () =
     expect(request(value)).not.toHaveProperty('releaseYear');
   expect(request(1997, 'scene')).not.toHaveProperty('releaseYear');
 });
+
+it('requests portrait classification before pagination for flat scenes only', () => {
+  const search = { orientation: 'portrait' };
+  const viewer = { isAdmin: false, vrFilter: 'all' } as const;
+  expect(canonicalSceneBrowseRequest(search, viewer).sceneOptions).toMatchObject({
+    orientation: 'portrait',
+    contentType: 'scene',
+    limit: 50,
+  });
+  expect(
+    canonicalSceneBrowseRequest({ ...search, contentType: 'film' }, viewer).sceneOptions.orientation
+  ).toBeUndefined();
+  expect(
+    canonicalSceneBrowseRequest(search, { ...viewer, vrFilter: 'vr-only' }).sceneOptions.orientation
+  ).toBeUndefined();
+});
