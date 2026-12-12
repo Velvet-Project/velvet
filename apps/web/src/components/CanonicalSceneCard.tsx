@@ -1,3 +1,4 @@
+import FilmQuickPreview from './FilmQuickPreview';
 import { titleRoute } from '../platform/router/titleRoute';
 import type {
   RecommendationFeedback,
@@ -230,6 +231,28 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
     ? (resume.positionSeconds / resume.durationSeconds) * 100
     : 0;
   const progressId = useId();
+  const reasonChip = reason && (
+    <FeedReasonChip
+      isFilm={scene.contentType === 'film'}
+      reason={reason}
+      vote={
+        recommendationFeedback?.action === 'more' || recommendationFeedback?.action === 'dismiss'
+          ? recommendationFeedback.action
+          : undefined
+      }
+      onVote={
+        onRecommendationFeedback
+          ? (action) =>
+              onRecommendationFeedback({
+                action,
+                kind: 'scene',
+                id: scene.id,
+                libraryId: scene.libraryId,
+              })
+          : undefined
+      }
+    />
+  );
   const watchedPercent = Math.round(progressPercentage);
   const showBookmark = saveAvailable;
   const durationLabel =
@@ -260,11 +283,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={
-        compactPoster
-          ? 'group min-w-0'
-          : 'group overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850 transition-colors hover:border-noir-600'
-      }
+      className="group min-w-0 overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850 transition-colors hover:border-noir-600"
     >
       <div className="relative">
         <div
@@ -312,7 +331,11 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
               className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
               aria-hidden="true"
             >
-              {preview}
+              {scene.contentType === 'film' && preview && !scrubbing ? (
+                <FilmQuickPreview>{preview}</FilmQuickPreview>
+              ) : (
+                preview
+              )}
             </div>
             {!compactPoster && (quality || scene.durationMs > 0) && (
               <div className="pointer-events-none absolute bottom-2 end-2 flex gap-1">
@@ -403,7 +426,8 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         )}
       </div>
       {compactPoster ? (
-        <div className="pt-2">
+        <div className="relative px-2.5 py-2">
+          {reasonChip}
           <Link
             to={titleRoute(scene.contentType)}
             params={{ id: scene.id }}
@@ -414,7 +438,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             <h3
               dir="auto"
               title={scene.title}
-              className="truncate text-sm font-medium leading-5 text-pearl-100 group-hover:text-crimson-300"
+              className={`line-clamp-2 min-h-10 break-words text-sm font-medium leading-5 text-pearl-100 group-hover:text-crimson-300 ${reason ? 'pe-7' : ''}`}
             >
               {scene.title}
             </h3>
@@ -428,28 +452,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       ) : (
         <div className="relative p-3">
           {actions && <div className="absolute end-2 top-2 z-30">{actions}</div>}
-          {reason && (
-            <FeedReasonChip
-              reason={reason}
-              vote={
-                recommendationFeedback?.action === 'more' ||
-                recommendationFeedback?.action === 'dismiss'
-                  ? recommendationFeedback.action
-                  : undefined
-              }
-              onVote={
-                onRecommendationFeedback
-                  ? (action) =>
-                      onRecommendationFeedback({
-                        action,
-                        kind: 'scene',
-                        id: scene.id,
-                        libraryId: scene.libraryId,
-                      })
-                  : undefined
-              }
-            />
-          )}
+          {reasonChip}
           <div
             className={`flex h-4 items-baseline gap-1 text-xs text-pearl-500 ${actions ? 'pe-12' : reason ? 'pe-8' : ''}`}
           >

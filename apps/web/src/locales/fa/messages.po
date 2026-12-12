@@ -244,7 +244,7 @@ msgstr "{0} فصل"
 #: src/app/pages/CanonicalEntityDetail.tsx:657
 #: src/app/pages/CanonicalEntityDetail.tsx:669
 #: src/app/pages/CanonicalSceneDetail.tsx:1249
-#: src/components/CanonicalSceneCard.tsx:292
+#: src/components/CanonicalSceneCard.tsx:311
 msgid "{0} cover"
 msgstr "جلد {0}"
 
@@ -373,7 +373,7 @@ msgstr "{0} انتخاب‌شده"
 
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalSceneDetail.tsx:1250
-#: src/components/CanonicalSceneCard.tsx:292
+#: src/components/CanonicalSceneCard.tsx:311
 msgid "{0} still"
 msgstr "نمای ثابت {0}"
 
@@ -809,7 +809,7 @@ msgstr ""
 msgid "{value} s"
 msgstr "{value} ثانیه"
 
-#: src/components/CanonicalSceneCard.tsx:365
+#: src/components/CanonicalSceneCard.tsx:388
 msgid "{watchedPercent}% watched"
 msgstr "{watchedPercent}٪ تماشاشده"
 
@@ -917,7 +917,7 @@ msgstr "تولید پیش‌نمایش سه‌بعدی هنگام نگه‌دا�
 msgid "40–60 minutes"
 msgstr "40 تا 60 دقیقه"
 
-#: src/components/CanonicalSceneCard.tsx:158
+#: src/components/CanonicalSceneCard.tsx:159
 msgid "4K"
 msgstr "4K"
 
@@ -2073,7 +2073,7 @@ msgid "Because you follow"
 msgstr "چون دنبال میکنی"
 
 #. placeholder {0}: reason.studioName
-#: src/components/FeedReasonChip.tsx:24
+#: src/components/FeedReasonChip.tsx:25
 msgid "Because you follow {0}"
 msgstr "چون شما {0} را دنبال می‌کنید"
 
@@ -2087,7 +2087,7 @@ msgid "Because you watch"
 msgstr "چون تماشا میکنی"
 
 #. placeholder {0}: reason.because
-#: src/components/FeedReasonChip.tsx:22
+#: src/components/FeedReasonChip.tsx:23
 msgid "Because you watched {0}"
 msgstr "چون {0} را تماشا کردید"
 
@@ -3658,7 +3658,7 @@ msgstr "مرورگر دسکتاپ و موبایل"
 msgid "Details"
 msgstr "جزئیات"
 
-#: src/components/CanonicalSceneCard.tsx:350
+#: src/components/CanonicalSceneCard.tsx:373
 msgid "Details pending"
 msgstr "جزئیات در انتظار"
 
@@ -3823,7 +3823,7 @@ msgstr "دور انداختن رویدادهای صف و ادامهٔ تحویل
 msgid "Discard unsaved changes?"
 msgstr "تغییرات ذخیره‌نشده دور انداخته شوند؟"
 
-#: src/components/FeedReasonChip.tsx:28
+#: src/components/FeedReasonChip.tsx:29
 msgid "Discover"
 msgstr "کشف کنید"
 
@@ -3843,7 +3843,7 @@ msgstr "حالت محتاطانه"
 msgid "Disguised as email client"
 msgstr "در پوشش برنامهٔ ایمیل"
 
-#: src/components/FeedReasonChip.tsx:190
+#: src/components/FeedReasonChip.tsx:196
 msgid "Dislike this recommendation"
 msgstr "این پیشنهاد را نمی‌پسندم"
 
@@ -4564,7 +4564,7 @@ msgstr "سیستم فایل"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:983
 #: src/app/pages/CanonicalSceneDetail.tsx:1310
-#: src/components/CanonicalSceneCard.tsx:457
+#: src/components/CanonicalSceneCard.tsx:460
 #: src/components/SceneEditDialog.tsx:386
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -6071,7 +6071,7 @@ msgstr "روشن"
 msgid "Lightweight browser-native player. Best for performance and battery life."
 msgstr "پخش کننده بومی مرورگر سبک وزن. بهترین برای عملکرد و عمر باتری."
 
-#: src/components/FeedReasonChip.tsx:181
+#: src/components/FeedReasonChip.tsx:187
 msgid "Like this recommendation"
 msgstr "این پیشنهاد را می‌پسندم"
 
@@ -7093,7 +7093,7 @@ msgid "More with"
 msgstr "بیشتر با"
 
 #. placeholder {0}: reason.performerName
-#: src/components/FeedReasonChip.tsx:32
+#: src/components/FeedReasonChip.tsx:33
 msgid "More with {0}"
 msgstr "بیشتر با {0}"
 
@@ -7298,7 +7298,7 @@ msgid "New"
 msgstr "جدید"
 
 #. placeholder {0}: reason.studioName
-#: src/components/FeedReasonChip.tsx:26
+#: src/components/FeedReasonChip.tsx:27
 msgid "New from {0}"
 msgstr "جدید از {0}"
 
@@ -7335,7 +7335,7 @@ msgstr "مجریان جدید"
 msgid "new records"
 msgstr "رکورد جدید"
 
-#: src/components/FeedReasonChip.tsx:20
+#: src/components/FeedReasonChip.tsx:21
 msgid "New Release"
 msgstr "نسخه جدید"
 
@@ -7620,7 +7620,7 @@ msgstr "پیامی وجود ندارد"
 msgid "No messages yet"
 msgstr "هنوز پیامی وجود ندارد"
 
-#: src/components/CanonicalSceneCard.tsx:341
+#: src/components/CanonicalSceneCard.tsx:364
 msgid "No metadata provider information"
 msgstr "اطلاعاتی از ارائه‌دهندهٔ فراداده وجود ندارد"
 
@@ -7715,7 +7715,7 @@ msgid "No related films are available."
 msgstr ""
 
 #: src/components/PerformerRecommendations.tsx:93
-#: src/components/RelatedSceneRecommendations.tsx:84
+#: src/components/RelatedSceneRecommendations.tsx:92
 msgid "No related recommendations are available yet."
 msgstr "هنوز پیشنهاد مرتبطی در دسترس نیست."
 
@@ -8078,7 +8078,7 @@ msgstr ""
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #: src/app/pages/Galleries.tsx:351
-#: src/components/CanonicalSceneCard.tsx:282
+#: src/components/CanonicalSceneCard.tsx:301
 #: src/components/CatalogImageGrid.tsx:170
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:75
@@ -9348,7 +9348,7 @@ msgstr "پیشنهادها بارگیری نشدند."
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:248
 #: src/app/pages/CanonicalEntityDetail.tsx:561
-#: src/components/FeedReasonChip.tsx:22
+#: src/components/FeedReasonChip.tsx:23
 #: src/components/PerformerRecommendations.tsx:74
 msgid "Recommended"
 msgstr "توصیه می شود"
@@ -9656,7 +9656,7 @@ msgid "Remove folder rule {n}"
 msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:780
-#: src/components/CanonicalSceneCard.tsx:374
+#: src/components/CanonicalSceneCard.tsx:397
 msgid "Remove from collection"
 msgstr "حذف از مجموعه"
 
@@ -10288,7 +10288,7 @@ msgid "Save this range as a clip"
 msgstr "ذخیرهٔ این بازه به‌عنوان کلیپ"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:780
-#: src/components/CanonicalSceneCard.tsx:374
+#: src/components/CanonicalSceneCard.tsx:397
 msgid "Save to collection"
 msgstr "ذخیره در مجموعه"
 
@@ -11060,7 +11060,7 @@ msgstr "همگام‌سازی تنظیمات تمام نشد. پیش از تلا
 msgid "SFW Mode"
 msgstr "حالت SFW"
 
-#: src/components/FeedReasonChip.tsx:159
+#: src/components/FeedReasonChip.tsx:165
 msgid "Shared co-stars"
 msgstr "هم‌بازی‌های مشترک"
 
@@ -11068,19 +11068,23 @@ msgstr "هم‌بازی‌های مشترک"
 msgid "Shared scene"
 msgstr "صحنهٔ مشترک"
 
-#: src/components/FeedReasonChip.tsx:165
+#: src/components/FeedReasonChip.tsx:171
 msgid "Shared studios"
 msgstr "استودیوهای مشترک"
 
-#: src/components/FeedReasonChip.tsx:171
+#: src/components/FeedReasonChip.tsx:177
 msgid "Shared tags"
 msgstr "برچسب‌های مشترک"
 
-#: src/components/FeedReasonChip.tsx:36
+#: src/components/FeedReasonChip.tsx:37
+msgid "Shared with this film"
+msgstr ""
+
+#: src/components/FeedReasonChip.tsx:39
 msgid "Shared with this performer's scenes"
 msgstr "اشتراک با صحنه‌های این هنرمند"
 
-#: src/components/FeedReasonChip.tsx:35
+#: src/components/FeedReasonChip.tsx:38
 msgid "Shared with this scene"
 msgstr "مشترک با این صحنه"
 
@@ -12932,7 +12936,7 @@ msgstr ""
 msgid "Trash"
 msgstr "سطل زباله"
 
-#: src/components/FeedReasonChip.tsx:30
+#: src/components/FeedReasonChip.tsx:31
 msgid "Trending"
 msgstr "پرطرفدار"
 
@@ -13108,7 +13112,7 @@ msgstr "خوشه‌های ناشناخته"
 msgid "Unknown error"
 msgstr "خطای ناشناخته"
 
-#: src/components/CanonicalSceneCard.tsx:507
+#: src/components/CanonicalSceneCard.tsx:510
 msgid "Unknown performers"
 msgstr "اجراکنندگان ناشناخته"
 
@@ -13126,7 +13130,7 @@ msgstr "برچسب ناشناخته"
 
 #: src/app/pages/CanonicalEntities.tsx:613
 #: src/app/pages/CanonicalScenes.tsx:751
-#: src/components/CanonicalSceneCard.tsx:340
+#: src/components/CanonicalSceneCard.tsx:363
 msgid "Unmatched"
 msgstr "تطبیق داده نشده"
 
@@ -13441,7 +13445,7 @@ msgstr "Velvet نتوانست داده های کاربر را با سرور بر
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Velvet افزونه‌های نصب‌شدهٔ Stash را اجرا نمی‌کند. هر رفتار مشاهده‌شده جایگزینی بومی، مبتنی بر افزونهٔ دارای مجوز یا صراحتاً بازنشسته دارد."
 
-#: src/components/CanonicalSceneCard.tsx:351
+#: src/components/CanonicalSceneCard.tsx:374
 msgid "Velvet is still matching this scene's details"
 msgstr "Velvet هنوز در حال تطبیق جزئیات این صحنه است"
 
@@ -13652,15 +13656,15 @@ msgid "Viewing: {0}"
 msgstr "مشاهده: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:331
-#: src/components/CanonicalSceneCard.tsx:334
+#: src/components/CanonicalSceneCard.tsx:354
+#: src/components/CanonicalSceneCard.tsx:357
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:331
+#: src/components/CanonicalSceneCard.tsx:354
 msgid "VR {viewAngle}°"
 msgstr "واقعیت مجازی با زاویهٔ {viewAngle}°"
 
@@ -13855,9 +13859,15 @@ msgstr "سفید"
 msgid "Why a step uses the CPU"
 msgstr "چرا یک مرحله از CPU استفاده می‌کند"
 
-#: src/components/FeedReasonChip.tsx:142
-#: src/components/FeedReasonChip.tsx:153
-#: src/components/FeedReasonChip.tsx:246
+#: src/components/FeedReasonChip.tsx:146
+#: src/components/FeedReasonChip.tsx:158
+#: src/components/FeedReasonChip.tsx:252
+msgid "Why this film?"
+msgstr ""
+
+#: src/components/FeedReasonChip.tsx:146
+#: src/components/FeedReasonChip.tsx:158
+#: src/components/FeedReasonChip.tsx:252
 msgid "Why this scene?"
 msgstr "چرا این صحنه؟"
 

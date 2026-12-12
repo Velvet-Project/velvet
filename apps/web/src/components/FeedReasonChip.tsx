@@ -7,6 +7,7 @@ import { useAppLocale } from '../i18n/LinguiAppProvider';
 
 interface FeedReasonChipProps {
   reason?: FeedReason;
+  isFilm?: boolean;
   vote?: 'more' | 'dismiss';
   onVote?: (action: 'more' | 'dismiss' | 'remove') => void;
 }
@@ -14,7 +15,7 @@ interface FeedReasonChipProps {
 // Load positioning only when the card first shows a reason.
 const loadPositioning = () => import('@floating-ui/dom');
 
-const explanationOf = (reason: FeedReason): string => {
+const explanationOf = (reason: FeedReason, isFilm?: boolean): string => {
   switch (reason.type) {
     case 'new_release':
       return t`New Release`;
@@ -32,7 +33,9 @@ const explanationOf = (reason: FeedReason): string => {
       return t`More with ${reason.performerName}`;
     case 'similar':
       return reason.context === 'scene'
-        ? t`Shared with this scene`
+        ? isFilm
+          ? t`Shared with this film`
+          : t`Shared with this scene`
         : t`Shared with this performer's scenes`;
   }
 };
@@ -52,6 +55,7 @@ interface OverlayProps extends FeedReasonChipProps {
 const ReasonOverlay: React.FC<OverlayProps> = ({
   kind,
   reason,
+  isFilm,
   explanation,
   vote,
   onVote,
@@ -139,7 +143,7 @@ const ReasonOverlay: React.FC<OverlayProps> = ({
       ref={panelRef}
       id={id}
       role="region"
-      aria-label={t`Why this scene?`}
+      aria-label={isFilm ? t`Why this film?` : t`Why this scene?`}
       tabIndex={-1}
       onBlur={(event) => {
         const next = event.relatedTarget;
@@ -150,7 +154,9 @@ const ReasonOverlay: React.FC<OverlayProps> = ({
       style={{ position: 'fixed', left: 0, top: 0 }}
       className="z-[250] max-h-[min(24rem,70dvh)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-noir-700 bg-noir-900 p-4 text-sm text-pearl-300 focus:outline-none"
     >
-      <h3 className="mb-2 font-medium text-pearl-100">{t`Why this scene?`}</h3>
+      <h3 className="mb-2 font-medium text-pearl-100">
+        {isFilm ? t`Why this film?` : t`Why this scene?`}
+      </h3>
       <p>{explanation}</p>
       {reason.type === 'similar' && (
         <dl className="mt-3 space-y-2">
@@ -201,7 +207,7 @@ const ReasonOverlay: React.FC<OverlayProps> = ({
   );
 };
 
-const FeedReasonChip: React.FC<FeedReasonChipProps> = ({ reason, vote, onVote }) => {
+const FeedReasonChip: React.FC<FeedReasonChipProps> = ({ reason, vote, onVote, isFilm }) => {
   useAppLocale();
   const [mode, setMode] = useState<'closed' | 'hint' | 'panel'>('closed');
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -236,14 +242,14 @@ const FeedReasonChip: React.FC<FeedReasonChipProps> = ({ reason, vote, onVote })
   };
 
   if (!reason) return null;
-  const explanation = explanationOf(reason);
+  const explanation = explanationOf(reason, isFilm);
   const open = mode === 'panel';
   return (
     <div className="absolute end-0 top-0">
       <button
         ref={buttonRef}
         type="button"
-        aria-label={t`Why this scene?`}
+        aria-label={isFilm ? t`Why this film?` : t`Why this scene?`}
         aria-describedby={open ? undefined : hintId}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -288,6 +294,7 @@ const FeedReasonChip: React.FC<FeedReasonChipProps> = ({ reason, vote, onVote })
       {mode !== 'closed' && buttonRef.current && (
         <ReasonOverlay
           kind={mode}
+          isFilm={isFilm}
           reason={reason}
           explanation={explanation}
           vote={vote}

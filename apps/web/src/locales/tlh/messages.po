@@ -275,7 +275,7 @@ msgstr "{0} 'ay'mey"
 #: src/app/pages/CanonicalEntityDetail.tsx:657
 #: src/app/pages/CanonicalEntityDetail.tsx:669
 #: src/app/pages/CanonicalSceneDetail.tsx:1249
-#: src/components/CanonicalSceneCard.tsx:292
+#: src/components/CanonicalSceneCard.tsx:311
 msgid "{0} cover"
 msgstr "{0} yuvtlhe'"
 
@@ -404,7 +404,7 @@ msgstr "{0} wIvta'lu'"
 
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalSceneDetail.tsx:1250
-#: src/components/CanonicalSceneCard.tsx:292
+#: src/components/CanonicalSceneCard.tsx:311
 msgid "{0} still"
 msgstr "{0} mIllogh"
 
@@ -840,7 +840,7 @@ msgstr ""
 msgid "{value} s"
 msgstr "{value} lup"
 
-#: src/components/CanonicalSceneCard.tsx:365
+#: src/components/CanonicalSceneCard.tsx:388
 msgid "{watchedPercent}% watched"
 msgstr "{watchedPercent}% Daleghpu'"
 
@@ -948,7 +948,7 @@ msgstr "3D ghantoH mach chenmoHmeH Qu'"
 msgid "40–60 minutes"
 msgstr "40–60 tup"
 
-#: src/components/CanonicalSceneCard.tsx:158
+#: src/components/CanonicalSceneCard.tsx:159
 msgid "4K"
 msgstr "4K"
 
@@ -2104,7 +2104,7 @@ msgid "Because you follow"
 msgstr "Datlha'mo'"
 
 #. placeholder {0}: reason.studioName
-#: src/components/FeedReasonChip.tsx:24
+#: src/components/FeedReasonChip.tsx:25
 msgid "Because you follow {0}"
 msgstr "{0} Datlha'mo'"
 
@@ -2118,7 +2118,7 @@ msgid "Because you watch"
 msgstr "Dabejmo'"
 
 #. placeholder {0}: reason.because
-#: src/components/FeedReasonChip.tsx:22
+#: src/components/FeedReasonChip.tsx:23
 msgid "Because you watched {0}"
 msgstr "{0} Dabejpu'mo'"
 
@@ -3689,7 +3689,7 @@ msgstr "raS jan qenglu'bogh je Web naw'wI'"
 msgid "Details"
 msgstr "De' naQ"
 
-#: src/components/CanonicalSceneCard.tsx:350
+#: src/components/CanonicalSceneCard.tsx:373
 msgid "Details pending"
 msgstr "De' naQ SuqtaH"
 
@@ -3854,7 +3854,7 @@ msgstr "wanI'mey loStaHbogh tIwoD 'ej tIngeHqa'"
 msgid "Discard unsaved changes?"
 msgstr "choHmey polbe'lu'bogh DawoD DaneH'a'?"
 
-#: src/components/FeedReasonChip.tsx:28
+#: src/components/FeedReasonChip.tsx:29
 msgid "Discover"
 msgstr "yItu'"
 
@@ -3874,7 +3874,7 @@ msgstr "peghmeH mIw"
 msgid "Disguised as email client"
 msgstr "jabbI'ID laDwI' Da"
 
-#: src/components/FeedReasonChip.tsx:190
+#: src/components/FeedReasonChip.tsx:196
 msgid "Dislike this recommendation"
 msgstr "chupbogh Dochvam yIpar"
 
@@ -4595,7 +4595,7 @@ msgstr "De'ghom pat"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:983
 #: src/app/pages/CanonicalSceneDetail.tsx:1310
-#: src/components/CanonicalSceneCard.tsx:457
+#: src/components/CanonicalSceneCard.tsx:460
 #: src/components/SceneEditDialog.tsx:386
 #: src/modules/search/components/SceneResultsList.tsx:72
 #: src/modules/search/components/SearchResultCard.tsx:94
@@ -6102,7 +6102,7 @@ msgstr "wov"
 msgid "Lightweight browser-native player. Best for performance and battery life."
 msgstr "Web naw'wI' HaSta muchwI' mach. nom Qap 'ej HoS puS lo'."
 
-#: src/components/FeedReasonChip.tsx:181
+#: src/components/FeedReasonChip.tsx:187
 msgid "Like this recommendation"
 msgstr "chupbogh Dochvam yIparHa'"
 
@@ -7124,7 +7124,7 @@ msgid "More with"
 msgstr "latlh HaSta 'ay' DawI'"
 
 #. placeholder {0}: reason.performerName
-#: src/components/FeedReasonChip.tsx:32
+#: src/components/FeedReasonChip.tsx:33
 msgid "More with {0}"
 msgstr "latlh HaSta 'ay' DawI' {0}"
 
@@ -7329,7 +7329,7 @@ msgid "New"
 msgstr "chu'"
 
 #. placeholder {0}: reason.studioName
-#: src/components/FeedReasonChip.tsx:26
+#: src/components/FeedReasonChip.tsx:27
 msgid "New from {0}"
 msgstr "{0} HaSta ta chu'"
 
@@ -7366,7 +7366,7 @@ msgstr "DawI'pu' chu'"
 msgid "new records"
 msgstr "tamey chu'"
 
-#: src/components/FeedReasonChip.tsx:20
+#: src/components/FeedReasonChip.tsx:21
 msgid "New Release"
 msgstr "HaSta ta chu'"
 
@@ -7651,7 +7651,7 @@ msgstr "QInmey tu'lu'be'"
 msgid "No messages yet"
 msgstr "wej QIn tu'lu'"
 
-#: src/components/CanonicalSceneCard.tsx:341
+#: src/components/CanonicalSceneCard.tsx:364
 msgid "No metadata provider information"
 msgstr "De' Hal De' tu'lu'be'"
 
@@ -7746,7 +7746,7 @@ msgid "No related films are available."
 msgstr ""
 
 #: src/components/PerformerRecommendations.tsx:93
-#: src/components/RelatedSceneRecommendations.tsx:84
+#: src/components/RelatedSceneRecommendations.tsx:92
 msgid "No related recommendations are available yet."
 msgstr "wej Dochmey rurbogh Doch chupbogh tu'lu'."
 
@@ -8109,7 +8109,7 @@ msgstr ""
 #. placeholder {0}: gallery.name
 #. placeholder {0}: image.title || t`untitled image`
 #: src/app/pages/Galleries.tsx:351
-#: src/components/CanonicalSceneCard.tsx:282
+#: src/components/CanonicalSceneCard.tsx:301
 #: src/components/CatalogImageGrid.tsx:170
 #: src/components/ExternalPlaybackActions.tsx:140
 #: src/components/PerformerGalleryCards.tsx:75
@@ -9379,7 +9379,7 @@ msgstr "chupbogh Dochmey SuqlaHbe'."
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:248
 #: src/app/pages/CanonicalEntityDetail.tsx:561
-#: src/components/FeedReasonChip.tsx:22
+#: src/components/FeedReasonChip.tsx:23
 #: src/components/PerformerRecommendations.tsx:74
 msgid "Recommended"
 msgstr "chupbogh Dochmey"
@@ -9687,7 +9687,7 @@ msgid "Remove folder rule {n}"
 msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:780
-#: src/components/CanonicalSceneCard.tsx:374
+#: src/components/CanonicalSceneCard.tsx:397
 msgid "Remove from collection"
 msgstr "Dochmey polta'bogh lo'wI'vo' yIteq"
 
@@ -10319,7 +10319,7 @@ msgid "Save this range as a clip"
 msgstr "HaSta 'ay'vamvo' HaSta 'ay'Hom yIchenmoH 'ej yIpol"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:780
-#: src/components/CanonicalSceneCard.tsx:374
+#: src/components/CanonicalSceneCard.tsx:397
 msgid "Save to collection"
 msgstr "Dochmey polta'bogh lo'wI'vaD yIpol"
 
@@ -11091,7 +11091,7 @@ msgstr "DuHmey rapmoHmeH mIw rInlaHbe'. bInIDqa'pa', Dotlh yI'ol."
 msgid "SFW Mode"
 msgstr "SFW mIw"
 
-#: src/components/FeedReasonChip.tsx:159
+#: src/components/FeedReasonChip.tsx:165
 msgid "Shared co-stars"
 msgstr "DawI'pu' rap"
 
@@ -11099,19 +11099,23 @@ msgstr "DawI'pu' rap"
 msgid "Shared scene"
 msgstr "wa' HaSta 'ay'Daq cha' DawI'pu' tu'lu'"
 
-#: src/components/FeedReasonChip.tsx:165
+#: src/components/FeedReasonChip.tsx:171
 msgid "Shared studios"
 msgstr "much yaHmey rap"
 
-#: src/components/FeedReasonChip.tsx:171
+#: src/components/FeedReasonChip.tsx:177
 msgid "Shared tags"
 msgstr "permey rap"
 
-#: src/components/FeedReasonChip.tsx:36
+#: src/components/FeedReasonChip.tsx:37
+msgid "Shared with this film"
+msgstr ""
+
+#: src/components/FeedReasonChip.tsx:39
 msgid "Shared with this performer's scenes"
 msgstr "Dochmey rap ghaj DawI'vam HaSta 'ay'mey"
 
-#: src/components/FeedReasonChip.tsx:35
+#: src/components/FeedReasonChip.tsx:38
 msgid "Shared with this scene"
 msgstr "Dochmey rap ghaj HaSta 'ay'vam"
 
@@ -12963,7 +12967,7 @@ msgstr ""
 msgid "Trash"
 msgstr "teqta'bogh Dochmey"
 
-#: src/components/FeedReasonChip.tsx:30
+#: src/components/FeedReasonChip.tsx:31
 msgid "Trending"
 msgstr "DaH maSlu'bogh Dochmey"
 
@@ -13139,7 +13143,7 @@ msgstr "qab ghommey ngu'lu'be'bogh"
 msgid "Unknown error"
 msgstr "Qagh Sovbe'lu'bogh"
 
-#: src/components/CanonicalSceneCard.tsx:507
+#: src/components/CanonicalSceneCard.tsx:510
 msgid "Unknown performers"
 msgstr "DawI'pu''''e' Sovlu'be'bogh"
 
@@ -13157,7 +13161,7 @@ msgstr "per Sovbe'lu'bogh"
 
 #: src/app/pages/CanonicalEntities.tsx:613
 #: src/app/pages/CanonicalScenes.tsx:751
-#: src/components/CanonicalSceneCard.tsx:340
+#: src/components/CanonicalSceneCard.tsx:363
 msgid "Unmatched"
 msgstr "De' rap tu'be'lu'"
 
@@ -13472,7 +13476,7 @@ msgstr "De'wI' toy'wI' lo'wI' De' 'ollaHbe' Velvet."
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Stash De' chelmeH mIwmey jomlu'bogh ta'be' Velvet. mIw Samlu'boghvaD Velvet mIw, De' chelmeH mIw chaw'lu'bogh pagh mIw lo'be'lu'choHbogh tu'lu'."
 
-#: src/components/CanonicalSceneCard.tsx:351
+#: src/components/CanonicalSceneCard.tsx:374
 msgid "Velvet is still matching this scene's details"
 msgstr "HaSta 'ay'vamvaD De' rap nejtaH Velvet"
 
@@ -13683,15 +13687,15 @@ msgid "Viewing: {0}"
 msgstr "bejtaH: {0}"
 
 #: src/app/pages/Settings.tsx:133
-#: src/components/CanonicalSceneCard.tsx:331
-#: src/components/CanonicalSceneCard.tsx:334
+#: src/components/CanonicalSceneCard.tsx:354
+#: src/components/CanonicalSceneCard.tsx:357
 #: src/components/DeviceTokenManager.tsx:321
 #: src/components/VideoTypeDropdown.tsx:15
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
 msgstr "VR"
 
-#: src/components/CanonicalSceneCard.tsx:331
+#: src/components/CanonicalSceneCard.tsx:354
 msgid "VR {viewAngle}°"
 msgstr "VR {viewAngle}°"
 
@@ -13886,9 +13890,15 @@ msgstr "chIS"
 msgid "Why a step uses the CPU"
 msgstr "mIw 'ay'vaD CPU lo'meH meq"
 
-#: src/components/FeedReasonChip.tsx:142
-#: src/components/FeedReasonChip.tsx:153
-#: src/components/FeedReasonChip.tsx:246
+#: src/components/FeedReasonChip.tsx:146
+#: src/components/FeedReasonChip.tsx:158
+#: src/components/FeedReasonChip.tsx:252
+msgid "Why this film?"
+msgstr ""
+
+#: src/components/FeedReasonChip.tsx:146
+#: src/components/FeedReasonChip.tsx:158
+#: src/components/FeedReasonChip.tsx:252
 msgid "Why this scene?"
 msgstr "qatlh HaSta 'ay'vam?"
 
