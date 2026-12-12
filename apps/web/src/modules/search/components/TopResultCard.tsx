@@ -72,7 +72,7 @@ const TopResultCard: React.FC<TopResultCardProps> = ({
             <bdi>{item.name}</bdi>
           </h3>
           <span className="inline-block mt-1 px-2 py-0.5 text-[11px] font-medium text-pearl-400 bg-noir-600/60 rounded-full">
-            {kindLabel(item.type)}
+            {item.type === 'scene' && item.contentType === 'film' ? t`Film` : kindLabel(item.type)}
           </span>
         </div>
       </div>

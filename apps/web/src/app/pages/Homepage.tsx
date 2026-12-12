@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSessionHistory } from '../../hooks/useSessionHistory';
 import { useSettings } from '../context/SettingsProvider';
 import { useFavorites } from '../../hooks/useFavorites';
+import { filmRail, selectFilmRails } from '../../modules/homepage/components/FilmRails';
 import HomepageRecommendationRail from '../../modules/homepage/components/HomepageRecommendationRail';
 import HomepageFeed from '../../modules/homepage/components/HomepageFeed';
 import HomepageContinueWatchingSkeleton from '../../modules/homepage/components/HomepageContinueWatchingSkeleton';
@@ -148,10 +149,36 @@ const Homepage: React.FC = () => {
     saveHomepageFeedPage(homepageViewStateKey, feedPage);
   }, [feedPage, homepageViewStateKey]);
 
+  const filmRows = useMemo(
+    () =>
+      selectFilmRails({
+        recent: feedState.recentFilms ?? [],
+        recommendations:
+          recommendationMode !== 'off' &&
+          feedState.sessionMode !== SESSION_MODES.GHOST &&
+          recommendationState.filteredHistory.length
+            ? recommendationState.recommendations
+            : [],
+        excluded: featuredPerformerState.performerRailIds,
+        continuing: feedState.continueWatchingScenes,
+        feedback: feedback.items,
+      }),
+    [
+      feedState.recentFilms,
+      feedState.continueWatchingScenes,
+      feedState.sessionMode,
+      recommendationMode,
+      recommendationState.filteredHistory,
+      recommendationState.recommendations,
+      featuredPerformerState.performerRailIds,
+      feedback.items,
+    ]
+  );
+
   // Section headings are assigned on this final order (after the rail's scenes leave the feed).
   const filteredFeed = useMemo(
-    () => homepageVisibleFeed(fullFeed, featuredPerformerState.performerRailIds, thumbnailSize),
-    [fullFeed, featuredPerformerState.performerRailIds, thumbnailSize]
+    () => homepageVisibleFeed(fullFeed, filmRows.railIds, thumbnailSize),
+    [fullFeed, filmRows.railIds, thumbnailSize]
   );
 
   const visibleFeed = useMemo(
@@ -160,7 +187,9 @@ const Homepage: React.FC = () => {
   );
 
   // Home rails with content are the first meaningful paint for the default route.
-  useAppReadyWhen(visibleFeed.length > 0);
+  useAppReadyWhen(
+    visibleFeed.length > 0 || filmRows.recent.length > 0 || filmRows.recommended.length > 0
+  );
 
   const hasMoreFeed = visibleFeed.length < filteredFeed.length || !feedState.serverExhausted;
   const hasMoreClientFeed = visibleFeed.length < filteredFeed.length;
@@ -217,6 +246,8 @@ const Homepage: React.FC = () => {
           </React.Suspense>
         )}
 
+        {filmRail(t`Recently added films`, filmRows.recent, feedState.libraryId, thumbnailSize)}
+        {filmRail(t`Films for you`, filmRows.recommended, feedState.libraryId, thumbnailSize)}
         <HomepageRecommendationRail
           recommendationMode={recommendationMode}
           performerList={recommendationState.performerList}
@@ -249,6 +280,7 @@ const Homepage: React.FC = () => {
             onRecommendationFeedback={
               feedback.canChoose ? (command) => void feedback.update(command) : undefined
             }
+            hasFilmRails={filmRows.recent.length > 0 || filmRows.recommended.length > 0}
             visibleFeed={visibleFeed}
             hasMoreFeed={hasMoreFeed}
             sentinelRef={sentinelRef}

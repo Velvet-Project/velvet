@@ -549,3 +549,103 @@ func TestNewPHashReenrolsOnlyDiscoveryProviders(t *testing.T) {
 		}
 	})
 }
+
+func TestSourceOrganizationScannerDiscovery(t *testing.T) {
+	t.Parallel()
+	forEachCharacterizationDatabase(t, "source-rules", func(t *testing.T, db *storage.Database) {
+		ctx := context.Background()
+		params := newCapabilityProviderParams()
+		library := createReconciliationLibrary(t, db, "Organized")
+		other := createReconciliationLibrary(t, db, "Other")
+		createTag := func(libraryID string) string {
+			tag, err := db.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{LibraryID: libraryID, Kind: storage.CatalogEntityTag, Name: "Drama"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return tag.ID
+		}
+		tagID := createTag(library.ID)
+		foreignTag := createTag(other.ID)
+		var preferred, foreignProvider string
+		for _, input := range []struct {
+			libraryID, key string
+			spec           storage.CreateMetadataProviderParams
+		}{
+			{library.ID, "privatebox", params.stashBox}, {library.ID, "tmdb-movies", params.tmdb}, {other.ID, "foreign", params.tmdb},
+		} {
+			spec := input.spec
+			spec.LibraryID, spec.Key, spec.Name, spec.Version = input.libraryID, input.key, input.key, "1"
+			provider, err := db.CreateMetadataProviderWithCredential(ctx, spec, "nonce", "ciphertext", "operator", true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if input.key == "tmdb-movies" {
+				preferred = provider.ID
+			}
+			if input.key == "foreign" {
+				foreignProvider = provider.ID
+			}
+		}
+		sourceParams := storage.CreateLibrarySourceParams{LibraryID: library.ID, Name: "Archive", Kind: storage.LibrarySourceKindFilesystem, Locator: t.TempDir(), Enabled: true}
+		for _, invalid := range []storage.SourceOrganization{
+			{DefaultTagIDs: []string{foreignTag}}, {DefaultTagIDs: []string{tagID, tagID}}, {PreferredProviderID: foreignProvider},
+			{FolderRules: []storage.SourceFolderRule{{Folder: "../nested", ContentType: "film"}}},
+			{FolderRules: []storage.SourceFolderRule{{Folder: "Movies", ContentType: "film"}, {Folder: "Movies", ContentType: "scene"}}},
+		} {
+			sourceParams.Organization = &invalid
+			if _, err := db.CreateLibrarySource(ctx, sourceParams); !errors.Is(err, storage.ErrInvalidLibrarySource) {
+				t.Fatalf("invalid organization accepted: %#v %v", invalid, err)
+			}
+		}
+		sourceParams.Organization = &storage.SourceOrganization{DefaultTagIDs: []string{tagID}, PreferredProviderID: preferred,
+			FolderRules: []storage.SourceFolderRule{{Folder: "Videos/100%_Films", ContentType: "film"}, {Folder: "Videos", ContentType: "scene"}}}
+		source, err := db.CreateLibrarySource(ctx, sourceParams)
+		if err != nil {
+			t.Fatal(err)
+		}
+		observeReconciliationFile(t, db, library.ID, source.ID, "Videos/100%_Films/Movie.mp4", strings.Repeat("a", 64), 42)
+		work, err := db.ClaimPendingInspection(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := db.CompleteInspection(ctx, storage.InspectionResult{BlobID: work.BlobID, Container: "mp4", VideoCodec: "h264", Width: 1280, Height: 720, DurationMS: 30000}); err != nil {
+			t.Fatal(err)
+		}
+		page, err := db.ListScenesPage(ctx, storage.ListScenesPageParams{LibraryID: library.ID, Limit: 10, ContentType: "film"})
+		scenes := page.Items
+		if err != nil || len(scenes) != 1 || scenes[0].ContentType != "film" {
+			t.Fatalf("folder classification: %+v, %v", scenes, err)
+		}
+		id := scenes[0].ID
+		tags, err := db.ListSceneCatalogEntities(ctx, id, storage.CatalogEntityTag)
+		if err != nil || len(tags) != 1 || tags[0].ID != tagID {
+			t.Fatalf("tags: %v %v", tags, err)
+		}
+		targets, err := storage.MetadataRefreshTargetsForTest(db, library.ID, "discovery")
+		if err != nil || !reflect.DeepEqual(targets, map[string][]string{preferred: {id}}) {
+			t.Fatalf("unexpected scanner targets: %v, %v", targets, err)
+		}
+		review, err := db.ReviewSourceTypes(ctx, library.ID)
+		if err != nil || len(review) != 1 || review[0].TitleCount != 0 {
+			t.Fatalf("covered titles must be excluded: %+v %v", review, err)
+		}
+		sourceParams.Organization = nil
+		saved, err := db.UpdateLibrarySource(ctx, source.ID, sourceParams)
+		if err != nil || !reflect.DeepEqual(saved.Organization, source.Organization) {
+			t.Fatalf("legacy update lost settings: %+v, %v", saved, err)
+		}
+		for folder, want := range map[string]string{"Video": "unclassified", "Videos": "scene", "Videos/100%_Film": "unclassified", "Videos/100%_Films": "film"} {
+			sourceParams.Organization = &storage.SourceOrganization{FolderRules: []storage.SourceFolderRule{{Folder: folder, ContentType: want}}}
+			if want == "unclassified" {
+				sourceParams.Organization.FolderRules[0].ContentType = "scene"
+			}
+			if _, err := db.UpdateLibrarySource(ctx, source.ID, sourceParams); err != nil {
+				t.Fatal(err)
+			}
+			graph, err := db.GetCanonicalSceneGraph(ctx, id)
+			if err != nil || graph.Scene.ContentType != want {
+				t.Fatalf("folder %s want %s got %s: %v", folder, want, graph.Scene.ContentType, err)
+			}
+		}
+	})
+}

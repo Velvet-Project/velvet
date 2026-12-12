@@ -281,7 +281,13 @@ export function homepageContinueWatching({
   excludedEntities?: ExcludedEntities;
 }): SceneWithPlaybackProgress[] {
   const known = new Map<string, Scene>();
-  for (const scene of [...pool, ...latestHistory]) known.set(scene.id, scene);
+  for (const scene of pool) known.set(scene.id, scene);
+  for (const scene of latestHistory) {
+    // Older history snapshots lack classifications. Prefer the current library
+    // decision when a location or title has been edited since playback.
+    const contentType = known.get(scene.id)?.contentType;
+    known.set(scene.id, contentType ? { ...scene, contentType } : scene);
+  }
   const items = progress.flatMap((entry) => {
     const scene = known.get(entry.sceneId);
     if (!scene || entry.completed) return [];
@@ -437,6 +443,7 @@ export const toRecommendationScene = (scene: CanonicalScenePage['items'][number]
   id: scene.id,
   title: scene.title,
   libraryId: scene.libraryId,
+  contentType: scene.contentType,
   isVr: scene.isVr,
   releaseDate: scene.releaseDate,
   projections: scene.projections,

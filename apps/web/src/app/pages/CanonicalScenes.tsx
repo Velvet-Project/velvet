@@ -31,6 +31,7 @@ import { useSessionHistory } from '../../hooks/useSessionHistory';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
 import { useSessionAuth } from '../context/SessionAuthProvider';
 import { useSettings } from '../context/SettingsProvider';
+import { librarySourcesQuery } from '../../platform/admin/librarySourcesQueries';
 import { hasAdminAccess } from '../../platform/admin/access';
 import { getCatalogEntity } from '../../platform/admin/catalogEntitiesApi';
 import { forceSceneFingerprint } from '../../platform/admin/metadataApi';
@@ -51,6 +52,7 @@ const FORM_SEARCH_KEYS = [
   'interactive',
   'organization',
   'fingerprint',
+  'sourceId',
 ] as const;
 // The grid pages in memory today, but a stale cursor must never survive a new filter set.
 const PAGINATION_SEARCH_KEYS = ['cursor', 'page'] as const;
@@ -71,9 +73,9 @@ interface ActiveFilter {
 const SKELETON_CARD_COUNT = 10;
 
 // Plain markup rather than a component: it adds no render work to the loading commits.
-const renderSceneGridSkeleton = () => (
+const renderSceneGridSkeleton = (isFilm: boolean) => (
   <div data-testid="scene-grid-skeleton" role="status" aria-busy="true" className="mt-5">
-    <span className="sr-only">{t`Loading scenes…`}</span>
+    <span className="sr-only">{isFilm ? t`Loading films…` : t`Loading scenes…`}</span>
     <ul aria-hidden="true" className={sceneGridClassName}>
       {Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => (
         <li
@@ -149,6 +151,12 @@ const CanonicalScenes: React.FC = () => {
     []
   );
   const clientPolicy = useScopedClientPolicy(libraryId);
+  const { contentType, sourceId } = request.sceneOptions;
+  const isFilm = contentType === 'film';
+  const heading = isFilm ? t`Films` : t`Scenes`;
+  const sources = useQuery(
+    librarySourcesQuery(isAdmin && (filtersOpen || sourceId) ? libraryId : null)
+  );
   const scenesQuery = useInfiniteQuery(canonicalScenesQueryOptions(libraryId, request));
   const queryClient = useQueryClient();
   const scenes = useMemo(() => {
@@ -286,7 +294,9 @@ const CanonicalScenes: React.FC = () => {
   const total = scenesQuery.data?.pages[0]?.total ?? 0;
   // No count until the active result arrives; zero would read as an empty result.
   const sceneCountLabel = scenesQuery.data
-    ? plural(total, { one: '# scene', other: '# scenes' })
+    ? isFilm
+      ? plural(total, { one: '# film', other: '# films' })
+      : plural(total, { one: '# scene', other: '# scenes' })
     : undefined;
   const gridRendered = scenesQuery.isSuccess && !scenesQuery.isFetching;
   useCompleteJourneyWhen('browse_page', gridRendered, scenesQuery.data);
@@ -294,7 +304,11 @@ const CanonicalScenes: React.FC = () => {
 
   const navigateScenes = (next: ScenesSearch) => {
     startJourney('browse_page');
-    void navigate({ to: '/scenes', search: next as never });
+    if (next.contentType === 'film') {
+      void navigate({ to: '/films', search: withoutKeys(next, ['contentType']) as never });
+    } else {
+      void navigate({ to: '/scenes', search: next as never });
+    }
   };
 
   const addEntityFilter = (key: EntityListKey, id: string) => {
@@ -380,6 +394,17 @@ const CanonicalScenes: React.FC = () => {
     year: t`Added in the last year`,
   };
   const activeFilters: ActiveFilter[] = [];
+  sourceId?.forEach((id) => {
+    const next = withoutKeys(search, ['sourceId', ...PAGINATION_SEARCH_KEYS]);
+    const remaining = sourceId.filter((value) => value !== id);
+    if (remaining.length) next.sourceId = remaining.join(',');
+    activeFilters.push({
+      key: 'sourceId:' + id,
+      typeLabel: t`Location`,
+      label: sources.data?.find((source) => source.id === id)?.name ?? t`Selected location`,
+      next,
+    });
+  });
   (['performers', 'studios', 'tags'] as const).forEach((key) => {
     const ids = route[key];
     new Set(ids).forEach((id) =>
@@ -448,7 +473,7 @@ const CanonicalScenes: React.FC = () => {
     <div className="mx-auto min-h-full max-w-7xl px-4 py-8 pb-32 sm:px-6 lg:px-8">
       <div className="relative sticky top-0 z-40">
         <BrowsePageHeader
-          title={t`Scenes`}
+          title={heading}
           countLabel={sceneCountLabel}
           filtersOpen={filtersOpen}
           onToggleFilters={() => setFiltersOpen((current) => !current)}
@@ -473,7 +498,7 @@ const CanonicalScenes: React.FC = () => {
                     aria-label={t`Library`}
                     onChange={(event) =>
                       navigateScenes({
-                        ...withoutKeys(search, PAGINATION_SEARCH_KEYS),
+                        ...withoutKeys(search, [...PAGINATION_SEARCH_KEYS, 'sourceId']),
                         library: event.target.value,
                       })
                     }
@@ -494,6 +519,7 @@ const CanonicalScenes: React.FC = () => {
         {filtersOpen && (
           <form
             key={JSON.stringify([
+              sourceId,
               route.query,
               route.sort,
               route.dir,
@@ -518,6 +544,33 @@ const CanonicalScenes: React.FC = () => {
                 className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
               />
             </label>
+            {isAdmin && (
+              <label className="text-xs font-medium text-pearl-400">
+                {t`Location`}
+                <select
+                  name="sourceId"
+                  defaultValue={sourceId?.join(',') ?? ''}
+                  className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
+                >
+                  <option value="">{t`All locations`}</option>
+                  {sourceId && sourceId.length > 1 && (
+                    <option value={sourceId.join(',')}>{t`Selected locations`}</option>
+                  )}
+                  {sourceId?.length === 1 &&
+                    !sources.data?.some((source) => source.id === sourceId[0]) && (
+                      <option value={sourceId[0]}>{t`Selected location`}</option>
+                    )}
+                  {sources.data
+                    ?.filter((source) => source.enabled)
+                    .map((source) => (
+                      <option key={source.id} value={source.id}>
+                        {source.name}
+                      </option>
+                    ))}
+                </select>
+                {sources.isError && <span role="status">{t`Locations could not be loaded.`}</span>}
+              </label>
+            )}
             <label className="text-xs font-medium text-pearl-400">
               {t`Sort by`}
               <select
@@ -720,6 +773,35 @@ const CanonicalScenes: React.FC = () => {
         )}
       </div>
 
+      <div role="group" aria-label={t`Content type`} className="mt-4 flex flex-wrap gap-1">
+        {[
+          ['', t`All`],
+          ['scene', t`Scenes`],
+          ['film', t`Films`],
+          ...(isAdmin
+            ? [
+                ['unclassified', t`Unclassified`],
+                ['conflict', t`Conflicts`],
+              ]
+            : []),
+        ].map(([value, label]) => (
+          <button
+            type="button"
+            key={value}
+            aria-pressed={(contentType ?? '') === value}
+            onClick={() =>
+              navigateScenes({
+                ...withoutKeys(search, ['contentType', ...PAGINATION_SEARCH_KEYS]),
+                ...(value ? { contentType: value } : {}),
+              })
+            }
+            className="min-h-[44px] rounded-lg px-3 text-sm font-medium text-pearl-400 hover:bg-noir-800 aria-pressed:bg-noir-700 aria-pressed:text-pearl-50 focus-visible:ring-2 focus-visible:ring-crimson-400"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {activeFilters.length > 0 && (
         <ul aria-label={t`Active filters`} className="mt-4 flex flex-wrap gap-2">
           {activeFilters.map((filter) => {
@@ -758,7 +840,7 @@ const CanonicalScenes: React.FC = () => {
           {t`Legacy Stash filters cannot be applied here. Choose the canonical performer, studio, or tag again.`}
         </div>
       )}
-      {scenesQuery.isLoading && renderSceneGridSkeleton()}
+      {scenesQuery.isLoading && renderSceneGridSkeleton(isFilm)}
       {scenesQuery.isError && (
         <div role="alert" className="py-12 text-center text-sm text-crimson-300">
           {t`The catalog could not be loaded.`}
@@ -773,7 +855,9 @@ const CanonicalScenes: React.FC = () => {
       {!scenesQuery.isLoading && !scenesQuery.isError && scenes.length === 0 && (
         <div className="mt-8 rounded-lg border border-noir-700 bg-noir-850 p-8 text-center">
           <MagnifyingGlassIcon className="mx-auto h-6 w-6 text-pearl-600" />
-          <p className="mt-3 text-sm text-pearl-400">{t`No canonical scenes match this view.`}</p>
+          <p className="mt-3 text-sm text-pearl-400">
+            {isFilm ? t`No films match this view.` : t`No canonical scenes match this view.`}
+          </p>
         </div>
       )}
       {isAdmin && scenes.length > 0 && (
@@ -792,7 +876,7 @@ const CanonicalScenes: React.FC = () => {
                 }
                 className="h-4 w-4 accent-crimson-600"
               />
-              {t`Select loaded scenes`}
+              {isFilm ? t`Select loaded films` : t`Select loaded scenes`}
             </label>
             <span className="text-sm text-pearl-400">
               {plural(selectedIds.size, { one: '# selected', other: '# selected' })}
@@ -880,7 +964,7 @@ const CanonicalScenes: React.FC = () => {
           items={scenes}
           offset={sceneOffset}
           total={total}
-          label={t`Scenes`}
+          label={heading}
           className="mt-5"
           renderItem={renderScene}
           hasNextPage={Boolean(scenesQuery.hasNextPage)}

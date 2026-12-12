@@ -16,37 +16,56 @@ const maxJSONBodyBytes = 1 << 20
 const defaultRetryAfterSeconds = "5"
 
 type librarySourceResponse struct {
-	ID        string                    `json:"id"`
-	LibraryID string                    `json:"libraryId"`
-	Name      string                    `json:"name"`
-	Kind      storage.LibrarySourceKind `json:"kind"`
-	Locator   string                    `json:"locator"`
-	Enabled   bool                      `json:"enabled"`
-	Writable  bool                      `json:"writable"`
-	VRLibrary bool                      `json:"vrLibrary"`
-	CreatedAt time.Time                 `json:"createdAt"`
-	UpdatedAt time.Time                 `json:"updatedAt"`
+	Organization *storage.SourceOrganization `json:"organization,omitempty"`
+	ContentType  string                      `json:"contentType"`
+	ID           string                      `json:"id"`
+	LibraryID    string                      `json:"libraryId"`
+	Name         string                      `json:"name"`
+	Kind         storage.LibrarySourceKind   `json:"kind"`
+	Locator      string                      `json:"locator"`
+	Enabled      bool                        `json:"enabled"`
+	Writable     bool                        `json:"writable"`
+	VRLibrary    bool                        `json:"vrLibrary"`
+	CreatedAt    time.Time                   `json:"createdAt"`
+	UpdatedAt    time.Time                   `json:"updatedAt"`
 	// DisabledReason says why Velvet disabled the source itself
 	// (unresolved_locator), when it did.
 	DisabledReason string `json:"disabledReason,omitempty"`
 }
 
 type createLibrarySourceRequest struct {
-	Name      string                    `json:"name"`
-	Kind      storage.LibrarySourceKind `json:"kind"`
-	Locator   string                    `json:"locator"`
-	Enabled   bool                      `json:"enabled"`
-	Writable  bool                      `json:"writable"`
-	VRLibrary bool                      `json:"vrLibrary"`
+	Organization *storage.SourceOrganization `json:"organization,omitempty"`
+	ContentType  *string                     `json:"contentType"`
+	Name         string                      `json:"name"`
+	Kind         storage.LibrarySourceKind   `json:"kind"`
+	Locator      string                      `json:"locator"`
+	Enabled      bool                        `json:"enabled"`
+	Writable     bool                        `json:"writable"`
+	VRLibrary    bool                        `json:"vrLibrary"`
 }
 
 type updateLibrarySourceRequest struct {
-	Name      *string                    `json:"name"`
-	Kind      *storage.LibrarySourceKind `json:"kind"`
-	Locator   *string                    `json:"locator"`
-	Enabled   *bool                      `json:"enabled"`
-	Writable  *bool                      `json:"writable"`
-	VRLibrary *bool                      `json:"vrLibrary"`
+	Organization *storage.SourceOrganization `json:"organization,omitempty"`
+	ContentType  *string                     `json:"contentType"`
+	Name         *string                     `json:"name"`
+	Kind         *storage.LibrarySourceKind  `json:"kind"`
+	Locator      *string                     `json:"locator"`
+	Enabled      *bool                       `json:"enabled"`
+	Writable     *bool                       `json:"writable"`
+	VRLibrary    *bool                       `json:"vrLibrary"`
+}
+
+// Omission lets storage default new locations to mixed and preserve existing
+// settings atomically on update. An explicitly empty type is invalid.
+func locationContentType(response http.ResponseWriter, request *http.Request, input *string) (string, bool) {
+	if input == nil {
+		return "", true
+	}
+	if *input == "" {
+		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The location content type is not valid.")
+		return "", false
+	}
+	return *input, true
 }
 
 func (handler *Handler) createLibrarySource(response http.ResponseWriter, request *http.Request) {
@@ -60,9 +79,13 @@ func (handler *Handler) createLibrarySourceForLibrary(response http.ResponseWrit
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The request body is not valid.")
 		return
 	}
+	contentType, ok := locationContentType(response, request, input.ContentType)
+	if !ok {
+		return
+	}
 	source, err := handler.librarySources.CreateLibrarySource(request.Context(), storage.CreateLibrarySourceParams{
 		LibraryID: libraryID, Name: input.Name, Kind: input.Kind, Locator: input.Locator, Enabled: input.Enabled, Writable: input.Writable,
-		VRLibrary: input.VRLibrary,
+		VRLibrary: input.VRLibrary, ContentType: contentType, Organization: input.Organization,
 	})
 	if errors.Is(err, storage.ErrLibraryNotFound) {
 		writeAPIError(response, request, http.StatusNotFound, "library_not_found", "The library was not found.")
@@ -144,7 +167,7 @@ func (handler *Handler) updateLibrarySource(response http.ResponseWriter, reques
 		return
 	}
 	if input.Name == nil && input.Kind == nil && input.Locator == nil && input.Enabled == nil && input.Writable == nil &&
-		input.VRLibrary == nil {
+		input.VRLibrary == nil && input.ContentType == nil && input.Organization == nil {
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "At least one library source field must be provided.")
 		return
 	}
@@ -167,9 +190,13 @@ func (handler *Handler) updateLibrarySource(response http.ResponseWriter, reques
 	if input.VRLibrary != nil {
 		source.VRLibrary = *input.VRLibrary
 	}
+	contentType, ok := locationContentType(response, request, input.ContentType)
+	if !ok {
+		return
+	}
 	updated, err := handler.librarySources.UpdateLibrarySource(request.Context(), source.ID, storage.CreateLibrarySourceParams{
 		Name: source.Name, Kind: source.Kind, Locator: source.Locator, Enabled: source.Enabled, Writable: source.Writable,
-		SystemManaged: source.SystemManaged, VRLibrary: source.VRLibrary,
+		SystemManaged: source.SystemManaged, VRLibrary: source.VRLibrary, ContentType: contentType, Organization: input.Organization,
 	})
 	if err != nil {
 		writeLibrarySourceOperationError(response, request, err, "updated")
@@ -229,7 +256,7 @@ func writeLibrarySourceOperationError(response http.ResponseWriter, request *htt
 func toLibrarySourceResponse(source storage.LibrarySource) librarySourceResponse {
 	return librarySourceResponse{
 		ID: source.ID, LibraryID: source.LibraryID, Name: source.Name, Kind: source.Kind, Locator: source.Locator,
-		Enabled: source.Enabled, Writable: source.Writable, VRLibrary: source.VRLibrary,
+		Enabled: source.Enabled, Writable: source.Writable, VRLibrary: source.VRLibrary, ContentType: source.ContentType, Organization: source.Organization,
 		CreatedAt: source.CreatedAt, UpdatedAt: source.UpdatedAt,
 		DisabledReason: source.DisabledReason,
 	}

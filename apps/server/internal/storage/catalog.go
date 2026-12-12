@@ -23,24 +23,26 @@ var (
 )
 
 type Scene struct {
-	ID                string               `json:"id"`
-	LibraryID         string               `json:"libraryId"`
-	Title             string               `json:"title"`
-	Description       string               `json:"description"`
-	ReleaseDate       string               `json:"releaseDate"`
-	StudioCode        string               `json:"studioCode"`
-	Director          string               `json:"director"`
-	URLs              []string             `json:"urls"`
-	CustomFields      map[string]string    `json:"customFields"`
-	MetadataOverrides []string             `json:"metadataOverrides"`
-	Performers        []SceneEntitySummary `json:"performers,omitempty"`
-	Studios           []SceneEntitySummary `json:"studios,omitempty"`
-	Tags              []SceneEntitySummary `json:"tags,omitempty"`
-	DurationMS        int64                `json:"durationMs,omitempty"`
-	Width             int64                `json:"width,omitempty"`
-	Height            int64                `json:"height,omitempty"`
-	CardRendition     *SceneCardRendition  `json:"cardRendition,omitempty"`
-	IsVR              bool                 `json:"isVr,omitempty"`
+	ContentType         string               `json:"contentType,omitempty"`
+	ContentTypeOverride string               `json:"contentTypeOverride,omitempty"`
+	ID                  string               `json:"id"`
+	LibraryID           string               `json:"libraryId"`
+	Title               string               `json:"title"`
+	Description         string               `json:"description"`
+	ReleaseDate         string               `json:"releaseDate"`
+	StudioCode          string               `json:"studioCode"`
+	Director            string               `json:"director"`
+	URLs                []string             `json:"urls"`
+	CustomFields        map[string]string    `json:"customFields"`
+	MetadataOverrides   []string             `json:"metadataOverrides"`
+	Performers          []SceneEntitySummary `json:"performers,omitempty"`
+	Studios             []SceneEntitySummary `json:"studios,omitempty"`
+	Tags                []SceneEntitySummary `json:"tags,omitempty"`
+	DurationMS          int64                `json:"durationMs,omitempty"`
+	Width               int64                `json:"width,omitempty"`
+	Height              int64                `json:"height,omitempty"`
+	CardRendition       *SceneCardRendition  `json:"cardRendition,omitempty"`
+	IsVR                bool                 `json:"isVr,omitempty"`
 	// Projections lists the distinct presentation projections of a browse
 	// page's scene, so a player can leave out what it cannot show.
 	Projections []string `json:"projections,omitempty"`
@@ -461,15 +463,18 @@ type CreateCanonicalSceneGraphParams struct {
 }
 
 type UpdateSceneParams struct {
-	Title   string
-	Actor   string
-	Aliases *[]CreateExternalAliasParams
+	ContentTypeOverride *string
+	Title               string
+	Actor               string
+	Aliases             *[]CreateExternalAliasParams
 	SceneMetadataPatch
 }
 
 // ListScenesPageParams selects one browse page. SceneIDs, when set, selects
 // those scenes and ignores every other browse filter and cursor.
 type ListScenesPageParams struct {
+	ContentType  string
+	SourceIDs    []string
 	Review       string
 	LibraryID    string
 	Query        string
@@ -653,9 +658,10 @@ func (database *Database) GetCanonicalSceneGraph(ctx context.Context, sceneID st
 	}
 	graph := CanonicalSceneGraph{Editions: []EditionGraph{}, Aliases: []ExternalAlias{}}
 	var createdAt, updatedAt string
-	err = database.sql.QueryRowContext(ctx, database.bind(`SELECT id, library_id, title, created_at, updated_at
-		FROM scenes WHERE id = ?`), strings.TrimSpace(sceneID)).Scan(&graph.Scene.ID, &graph.Scene.LibraryID,
-		&graph.Scene.Title, &createdAt, &updatedAt)
+	err = database.sql.QueryRowContext(ctx, database.bind(`SELECT scene.id, scene.library_id, scene.title, scene.created_at, scene.updated_at,
+		`+sceneContentTypeSQL+`, COALESCE(scene.content_type_override,'')
+		FROM scenes scene WHERE scene.id = ?`), strings.TrimSpace(sceneID)).Scan(&graph.Scene.ID, &graph.Scene.LibraryID,
+		&graph.Scene.Title, &createdAt, &updatedAt, &graph.Scene.ContentType, &graph.Scene.ContentTypeOverride)
 	if errors.Is(err, sql.ErrNoRows) {
 		return CanonicalSceneGraph{}, ErrSceneNotFound
 	}
@@ -768,8 +774,18 @@ func (database *Database) UpdateScene(ctx context.Context, sceneID string, param
 			return CanonicalSceneGraph{}, err
 		}
 	}
-	result, err := transaction.ExecContext(ctx, database.bind(`UPDATE scenes SET title = ?, updated_at = ? WHERE id = ?`),
-		params.Title, formatTime(time.Now().UTC()), strings.TrimSpace(sceneID))
+	var override any
+	if params.ContentTypeOverride != nil {
+		switch *params.ContentTypeOverride {
+		case "scene", "film", "inherit":
+			override = *params.ContentTypeOverride
+		default:
+			return CanonicalSceneGraph{}, fmt.Errorf("%w: invalid content type override", ErrInvalidCanonicalGraph)
+		}
+	}
+	result, err := transaction.ExecContext(ctx, database.bind(`UPDATE scenes SET title = ?, updated_at = ?,
+		content_type_override = NULLIF(COALESCE(?::text, content_type_override), 'inherit') WHERE id = ?`),
+		params.Title, formatTime(time.Now().UTC()), override, strings.TrimSpace(sceneID))
 	if err != nil {
 		return CanonicalSceneGraph{}, fmt.Errorf("update scene: %w", err)
 	}
@@ -910,7 +926,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		len(params.PerformerIDs) > 50 || len(params.StudioIDs) > 50 || len(params.TagIDs) > 50 || len(params.AnyTagIDs) > 50 || len(params.AnyStudioIDs) > 50 ||
 		len(params.ExcludeSceneIDs) > 200 || len(params.ExcludePerformerIDs) > 50 ||
 		len(params.ExcludeStudioIDs) > 50 || len(params.ExcludeTagIDs) > 50 ||
-		len(params.SceneIDs) > 50 {
+		len(params.SourceIDs) > 50 || len(params.SceneIDs) > 50 {
 		return ScenePage{}, fmt.Errorf("%w: scene page parameters are not valid", ErrInvalidCanonicalGraph)
 	}
 	countQuery := `SELECT COUNT(*) FROM scenes scene WHERE scene.library_id=?
@@ -1003,6 +1019,12 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 				WHERE rel.scene_id=scene.id AND ent.kind=? AND ent.id=?)`, filter.kind, id)
 		}
 	}
+	if params.ContentType != "" && !ValidVideoContentType(params.ContentType) {
+		return ScenePage{}, fmt.Errorf("%w: invalid content type", ErrInvalidCanonicalGraph)
+	}
+	if len(params.SourceIDs) > 0 {
+		appendCondition(" AND EXISTS (SELECT 1 "+sceneLocationsSQL+" AND loc.source_id = ANY(?::varchar[]))", params.SourceIDs)
+	}
 	if params.CreatedAfter != nil {
 		appendCondition(` AND scene.created_at>=?`, formatTime(params.CreatedAfter.UTC()))
 	}
@@ -1074,8 +1096,10 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			AND b.target_id=ent.id AND b.target_kind=ent.kind AND b.role IN ('portrait','logo') AND a.status='ready')))`)
 	}
 	var total int64
-	if err := database.sql.QueryRowContext(ctx, database.bind(countQuery), countArguments...).Scan(&total); err != nil {
-		return ScenePage{}, fmt.Errorf("count scene page: %w", err)
+	if params.ContentType == "" {
+		if err := database.sql.QueryRowContext(ctx, database.bind(countQuery), countArguments...).Scan(&total); err != nil {
+			return ScenePage{}, fmt.Errorf("count scene page: %w", err)
+		}
 	}
 	sortExpression := map[string]string{
 		"created_at": "scene.created_at", "updated_at": "scene.updated_at", "title": "LOWER(scene.title)",
@@ -1115,7 +1139,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	// the library is read in.
 	keySource := `scenes scene WHERE scene.library_id=?`
 	if params.Sort == "duration" {
-		keySource = `(SELECT s.id,s.library_id,s.title,s.created_at,s.updated_at,s.content_categories,s.video_formats,
+		keySource = `(SELECT s.id,s.library_id,s.title,s.created_at,s.updated_at,s.content_categories,s.video_formats,s.content_type_override,
 			COALESCE(MAX(r.duration_ms),0) duration_ms
 			FROM scenes s LEFT JOIN editions e ON e.scene_id=s.id LEFT JOIN presentations p ON p.edition_id=e.id
 			LEFT JOIN renditions r ON r.presentation_id=p.id WHERE s.library_id=?
@@ -1125,48 +1149,39 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	if params.Sort == SceneSortReleaseDate {
 		var releaseKey string
 		releaseKey, keyArguments = sceneReleaseDateKeySQL(database.claimResolutionNow())
-		keySource = `(SELECT s.id,s.library_id,s.title,s.created_at,s.updated_at,s.content_categories,s.video_formats,` +
+		keySource = `(SELECT s.id,s.library_id,s.title,s.created_at,s.updated_at,s.content_categories,s.video_formats,s.content_type_override,` +
 			releaseKey + ` release_date
 			FROM scenes s WHERE s.library_id=?) scene WHERE 1=1`
 	}
-	pageKeys := `SELECT scene.id FROM ` + keySource + `
-		AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)` +
-		conditions + cursorCondition + orderBy + ` LIMIT ?`
+	filtered := keySource + `
+		AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)` + conditions
+	pageKeys := `SELECT scene.id FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
 	query := `SELECT ` + sceneSummaryColumns + ` FROM ` + sceneSummarySource(`WHERE s.id IN (`+pageKeys+`)`) + orderBy
 	arguments := append(append(append([]any{}, countArguments...), cursorArguments...), params.Limit+1)
-	var releaseOrder []string
-	releaseKeys := map[string]string{}
-	if params.Sort == SceneSortReleaseDate {
-		// The release date is resolved from claims and overrides, not a scenes
-		// column, so the page keys are read with their sort key first and the
-		// summaries are put in that order.
-		keyQuery := `SELECT scene.id,scene.release_date FROM ` + keySource + `
-			AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)` +
-			conditions + cursorCondition + orderBy + ` LIMIT ?`
-		keyRows, keyErr := database.sql.QueryContext(ctx, database.bind(keyQuery),
-			append(append([]any{}, keyArguments...), arguments...)...)
+	var pageOrder []string
+	var pageSortKeys map[string]string
+	if params.Sort == SceneSortReleaseDate || params.ContentType != "" {
+		// Read the ordered IDs with their database sort keys first. Release dates
+		// resolve from claims, and a type filter computes the total in this read.
+		keyQuery := `SELECT scene.id,scene.release_date FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
+		if params.ContentType != "" {
+			keyQuery = classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction)
+			arguments = append(append([]any{}, countArguments...), params.LibraryID, params.ContentType)
+			arguments = append(append(arguments, cursorArguments...), params.Limit+1)
+		}
+		var keyErr error
+		pageOrder, pageSortKeys, keyErr = database.readScenePageKeys(ctx, keyQuery,
+			append(append([]any{}, keyArguments...), arguments...), params.ContentType != "", &total)
 		if keyErr != nil {
-			return ScenePage{}, fmt.Errorf("list scene release order: %w", keyErr)
+			return ScenePage{}, keyErr
 		}
-		for keyRows.Next() {
-			var id, key string
-			if err := keyRows.Scan(&id, &key); err != nil {
-				_ = keyRows.Close()
-				return ScenePage{}, fmt.Errorf("scan scene release order: %w", err)
-			}
-			releaseOrder = append(releaseOrder, id)
-			releaseKeys[id] = key
-		}
-		if err := keyRows.Close(); err != nil {
-			return ScenePage{}, fmt.Errorf("close scene release order: %w", err)
-		}
-		if len(releaseOrder) == 0 {
+		if len(pageOrder) == 0 {
 			return ScenePage{Items: []Scene{}, Total: total}, nil
 		}
 		query = `SELECT ` + sceneSummaryColumns + ` FROM ` + sceneSummarySource(`WHERE s.id IN (`+
-			strings.TrimSuffix(strings.Repeat("?,", len(releaseOrder)), ",")+`)`)
-		arguments = make([]any, len(releaseOrder))
-		for index, id := range releaseOrder {
+			strings.TrimSuffix(strings.Repeat("?,", len(pageOrder)), ",")+`)`)
+		arguments = make([]any, len(pageOrder))
+		for index, id := range pageOrder {
 			arguments[index] = id
 		}
 	}
@@ -1189,7 +1204,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			&descriptionJSON,
 			&scene.DurationMS, &scene.Width, &scene.Height, &isVR, &interactive,
 			&organized,
-			&scene.ArtworkState, &scene.ArtworkAssetID, &renditionID, &resolutionRank, &projection); err != nil {
+			&scene.ArtworkState, &scene.ArtworkAssetID, &renditionID, &resolutionRank, &projection, &scene.ContentType, &scene.ContentTypeOverride); err != nil {
 			return ScenePage{}, fmt.Errorf("scan scene page: %w", err)
 		}
 		if scene.Description, err = decodeAssistedSceneDescription(descriptionJSON); err != nil {
@@ -1210,9 +1225,9 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	if err := rows.Err(); err != nil {
 		return ScenePage{}, fmt.Errorf("iterate scene page: %w", err)
 	}
-	if len(releaseOrder) > 0 {
-		position := make(map[string]int, len(releaseOrder))
-		for index, id := range releaseOrder {
+	if len(pageOrder) > 0 {
+		position := make(map[string]int, len(pageOrder))
+		for index, id := range pageOrder {
 			position[id] = index
 		}
 		sort.SliceStable(items, func(left, right int) bool { return position[items[left].ID] < position[items[right].ID] })
@@ -1225,11 +1240,11 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		slices.Reverse(items)
 	}
 	lastSortValue, firstSortValue := "", ""
-	if len(releaseOrder) > 0 && len(items) > 0 {
-		lastSortValue = releaseKeys[items[len(items)-1].ID]
-		firstSortValue = releaseKeys[items[0].ID]
+	if len(pageOrder) > 0 && len(items) > 0 && (params.Sort == SceneSortReleaseDate || params.Sort == "title") {
+		lastSortValue = pageSortKeys[items[len(items)-1].ID]
+		firstSortValue = pageSortKeys[items[0].ID]
 	}
-	if params.Sort == "title" && len(items) > 0 {
+	if params.Sort == "title" && len(pageOrder) == 0 && len(items) > 0 {
 		// The keyset compares LOWER(title) in the database, whose case folding can differ from Go's
 		// outside ASCII; the edge keys are the database's own.
 		first, last := items[0].ID, items[len(items)-1].ID
@@ -1269,6 +1284,85 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	}
 	return ScenePage{Items: items, HasMore: hasMore, Total: total, LastSortValue: lastSortValue,
 		FirstSortValue: firstSortValue}, nil
+}
+
+// readScenePageKeys returns database-folded keys in page order before the
+// bounded summary read. Only classified pages carry their own total.
+func (database *Database) readScenePageKeys(ctx context.Context, query string, args []any, classified bool, total *int64) ([]string, map[string]string, error) {
+	var reader queryer = database.sql
+	if classified {
+		// A parallel hash of all renditions can exhaust the 64 MiB shared
+		// memory available in a default container. Keep this one reduction
+		// local to a single backend, never changing the pooled connection.
+		tx, err := database.sql.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+		if err != nil {
+			return nil, nil, fmt.Errorf("begin classified page keys: %w", err)
+		}
+		defer tx.Rollback()
+		if _, err := tx.ExecContext(ctx, serialClassificationSQL); err != nil {
+			return nil, nil, fmt.Errorf("configure classified page keys: %w", err)
+		}
+		reader = tx
+	}
+	rows, err := reader.QueryContext(ctx, database.bind(query), args...)
+	if err != nil {
+		return nil, nil, fmt.Errorf("list scene page keys: %w", err)
+	}
+	defer rows.Close()
+	var order []string
+	keys := make(map[string]string)
+	var id, key string
+	targets := []any{&id, &key}
+	if classified {
+		targets = append(targets, total)
+	}
+	for rows.Next() {
+		if err := rows.Scan(targets...); err != nil {
+			return nil, nil, fmt.Errorf("scan scene page keys: %w", err)
+		}
+		// A classified read returns its count even past the last cursor.
+		if id != "" {
+			order = append(order, id)
+			keys[id] = key
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, fmt.Errorf("iterate scene page keys: %w", err)
+	}
+	return order, keys, nil
+}
+
+const serialClassificationSQL = "SET LOCAL max_parallel_workers_per_gather = 0"
+
+// classifiedScenePageSQL reduces the available copies once per library, rather
+// than probing the whole rendition graph for every scene in both count and
+// keyset queries. Each kind contributes one bit, so duplicates do not matter
+// and the longest matching folder rule is resolved once per copy. Location
+// filters restrict eligible titles, never the copies used to classify them.
+func classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction string) string {
+	cursor := strings.ReplaceAll(cursorCondition, sortExpression, "scene.sort_value")
+	return `WITH matches AS MATERIALIZED (
+		SELECT candidate.id, candidate.sort_value
+		FROM (SELECT scene.id,scene.content_type_override,` + sortExpression + ` AS sort_value FROM ` + filtered + `) candidate
+		LEFT JOIN (
+			SELECT ce.scene_id, CASE bit_or(CASE COALESCE(` + folderTypeSQL("src", "loc") + `,src.content_type)
+				WHEN 'scene' THEN 1 WHEN 'film' THEN 2 ELSE 0 END)
+				WHEN 1 THEN 'scene' WHEN 2 THEN 'film' WHEN 3 THEN 'conflict' END AS kind
+			FROM editions ce JOIN presentations cp ON cp.edition_id=ce.id
+			JOIN renditions cr ON cr.presentation_id=cp.id
+			JOIN file_locations loc ON loc.blob_id=cr.blob_id
+			JOIN library_sources src ON src.id=loc.source_id
+			WHERE loc.library_id=? AND loc.available AND src.enabled AND NOT src.system_managed
+				AND (src.content_type IN ('scene','film') OR src.organization_json <> '{}')
+			GROUP BY ce.scene_id
+		) copies ON copies.scene_id=candidate.id
+		WHERE COALESCE(candidate.content_type_override,copies.kind,'unclassified')=?
+	)
+	SELECT COALESCE(page.id,''), COALESCE(page.sort_value::text,''), tally.total
+	FROM (SELECT COUNT(*) AS total FROM matches) tally
+	LEFT JOIN (SELECT id,sort_value FROM matches scene WHERE TRUE ` + cursor + `
+		ORDER BY sort_value ` + direction + `,id ` + direction + ` LIMIT ?) page ON TRUE
+	ORDER BY page.sort_value ` + direction + `,page.id ` + direction
 }
 
 // SceneSortReleaseDate sorts a scene page by resolved release date: the

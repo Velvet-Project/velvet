@@ -14,22 +14,24 @@ import (
 )
 
 type canonicalSceneResponse struct {
-	ID                string                     `json:"id"`
-	Library           canonicalLibraryResponse   `json:"library"`
-	Title             string                     `json:"title"`
-	Description       string                     `json:"description"`
-	ReleaseDate       string                     `json:"releaseDate"`
-	StudioCode        string                     `json:"studioCode"`
-	Director          string                     `json:"director"`
-	URLs              []string                   `json:"urls"`
-	CustomFields      map[string]string          `json:"customFields"`
-	MetadataOverrides []string                   `json:"metadataOverrides"`
-	CreatedAt         time.Time                  `json:"createdAt"`
-	UpdatedAt         time.Time                  `json:"updatedAt"`
-	Editions          []canonicalEditionResponse `json:"editions"`
-	Aliases           []sceneAliasResponse       `json:"externalAliases"`
-	ArtworkState      string                     `json:"artworkState"`
-	ArtworkURL        string                     `json:"artworkUrl"`
+	ContentType         string                     `json:"contentType,omitempty"`
+	ContentTypeOverride string                     `json:"contentTypeOverride,omitempty"`
+	ID                  string                     `json:"id"`
+	Library             canonicalLibraryResponse   `json:"library"`
+	Title               string                     `json:"title"`
+	Description         string                     `json:"description"`
+	ReleaseDate         string                     `json:"releaseDate"`
+	StudioCode          string                     `json:"studioCode"`
+	Director            string                     `json:"director"`
+	URLs                []string                   `json:"urls"`
+	CustomFields        map[string]string          `json:"customFields"`
+	MetadataOverrides   []string                   `json:"metadataOverrides"`
+	CreatedAt           time.Time                  `json:"createdAt"`
+	UpdatedAt           time.Time                  `json:"updatedAt"`
+	Editions            []canonicalEditionResponse `json:"editions"`
+	Aliases             []sceneAliasResponse       `json:"externalAliases"`
+	ArtworkState        string                     `json:"artworkState"`
+	ArtworkURL          string                     `json:"artworkUrl"`
 	// ArtworkWaiting is set while the cover is held for an agent's:
 	// show its backup still until the cover lands.
 	ArtworkWaiting *artworkWaitingResponse `json:"artworkWaiting,omitempty"`
@@ -206,25 +208,27 @@ type sceneAliasResponse struct {
 }
 
 type canonicalSceneListItemResponse struct {
-	ID            string                       `json:"id"`
-	LibraryID     string                       `json:"libraryId"`
-	Title         string                       `json:"title"`
-	Description   string                       `json:"description"`
-	ReleaseDate   string                       `json:"releaseDate"`
-	Performers    []storage.SceneEntitySummary `json:"performers"`
-	Studios       []storage.SceneEntitySummary `json:"studios"`
-	Tags          []storage.SceneEntitySummary `json:"tags"`
-	DurationMS    int64                        `json:"durationMs"`
-	Width         int64                        `json:"width"`
-	Height        int64                        `json:"height"`
-	CardRendition *storage.SceneCardRendition  `json:"cardRendition,omitempty"`
-	IsVR          bool                         `json:"isVr"`
-	Interactive   bool                         `json:"interactive"`
-	Organized     bool                         `json:"organized"`
-	CreatedAt     time.Time                    `json:"createdAt"`
-	UpdatedAt     time.Time                    `json:"updatedAt"`
-	ArtworkState  string                       `json:"artworkState"`
-	ArtworkURL    string                       `json:"artworkUrl"`
+	ContentType         string                       `json:"contentType,omitempty"`
+	ContentTypeOverride string                       `json:"contentTypeOverride,omitempty"`
+	ID                  string                       `json:"id"`
+	LibraryID           string                       `json:"libraryId"`
+	Title               string                       `json:"title"`
+	Description         string                       `json:"description"`
+	ReleaseDate         string                       `json:"releaseDate"`
+	Performers          []storage.SceneEntitySummary `json:"performers"`
+	Studios             []storage.SceneEntitySummary `json:"studios"`
+	Tags                []storage.SceneEntitySummary `json:"tags"`
+	DurationMS          int64                        `json:"durationMs"`
+	Width               int64                        `json:"width"`
+	Height              int64                        `json:"height"`
+	CardRendition       *storage.SceneCardRendition  `json:"cardRendition,omitempty"`
+	IsVR                bool                         `json:"isVr"`
+	Interactive         bool                         `json:"interactive"`
+	Organized           bool                         `json:"organized"`
+	CreatedAt           time.Time                    `json:"createdAt"`
+	UpdatedAt           time.Time                    `json:"updatedAt"`
+	ArtworkState        string                       `json:"artworkState"`
+	ArtworkURL          string                       `json:"artworkUrl"`
 	// ArtworkWaiting is set while the cover is held for an agent's:
 	// show its backup still until the cover lands.
 	ArtworkWaiting *artworkWaitingResponse `json:"artworkWaiting,omitempty"`
@@ -269,8 +273,9 @@ type stereoPreviewLayoutResponse struct {
 }
 
 type updateCanonicalSceneRequest struct {
-	Title           *string              `json:"title"`
-	ExternalAliases *[]sceneAliasRequest `json:"externalAliases,omitempty"`
+	ContentTypeOverride *string              `json:"contentTypeOverride"`
+	Title               *string              `json:"title"`
+	ExternalAliases     *[]sceneAliasRequest `json:"externalAliases,omitempty"`
 	storage.SceneMetadataPatch
 }
 
@@ -280,10 +285,12 @@ type sceneAliasRequest struct {
 }
 
 type sceneCursor struct {
-	Sort      string `json:"sort"`
-	Direction string `json:"direction"`
-	Value     string `json:"value"`
-	ID        string `json:"id"`
+	ContentType string `json:"contentType,omitempty"`
+	Sources     string `json:"sources,omitempty"`
+	Sort        string `json:"sort"`
+	Direction   string `json:"direction"`
+	Value       string `json:"value"`
+	ID          string `json:"id"`
 	// Category is the content category the page was filtered by; omitted for
 	// all, so earlier cursors stay valid there and only there.
 	Category contentcategory.Category `json:"category,omitempty"`
@@ -447,7 +454,7 @@ func sceneCursorFor(params storage.ListScenesPageParams, scene storage.Scene, so
 		"updated_at": scene.UpdatedAt.Format(time.RFC3339Nano), "title": sortKey,
 		"duration": strconv.FormatInt(scene.DurationMS, 10), storage.SceneSortReleaseDate: sortKey}[sort]
 	encoded := encodeCursor(sceneCursor{Sort: sort, Direction: normalizedSceneDirection(params.Direction), Value: value,
-		ID: scene.ID, Category: params.Category, Before: before})
+		ID: scene.ID, Category: params.Category, Before: before, ContentType: params.ContentType, Sources: strings.Join(params.SourceIDs, ",")})
 	return &encoded
 }
 
@@ -483,10 +490,22 @@ func (handler *Handler) parseSceneBrowseFilters(response http.ResponseWriter, re
 	}
 	// The published bounds answer 400 here, before storage.
 	for name, bound := range map[string]int{"performerId": 50, "studioId": 50, "tagId": 50, "anyTagId": 50, "anyStudioId": 50,
-		"excludePerformerId": 50, "excludeStudioId": 50, "excludeTagId": 50, "excludeSceneId": 200, "featuredCategory": 1} {
+		"excludePerformerId": 50, "excludeStudioId": 50, "excludeTagId": 50, "excludeSceneId": 200, "featuredCategory": 1, "sourceId": 50, "contentType": 1} {
 		if len(values[name]) > bound {
 			writeAPIError(response, request, http.StatusBadRequest, "invalid_request",
 				"The scene filters are not valid: "+name+" takes at most "+strconv.Itoa(bound)+" values.")
+			return false
+		}
+	}
+	params.ContentType = values.Get("contentType")
+	if values.Has("contentType") && !storage.ValidVideoContentType(params.ContentType) {
+		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The video content type is not valid.")
+		return false
+	}
+	params.SourceIDs = lowerIDs(values["sourceId"])
+	for _, id := range params.SourceIDs {
+		if !isSceneUUID(id) {
+			writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The location ID is not valid.")
 			return false
 		}
 	}
@@ -543,7 +562,7 @@ func (handler *Handler) parseSceneBrowseFilters(response http.ResponseWriter, re
 		var cursor sceneCursor
 		if err := decodeCursor(encoded, &cursor); err != nil || cursor.ID == "" || cursor.Value == "" ||
 			cursor.Sort != normalizedSceneSort(params.Sort) || cursor.Direction != normalizedSceneDirection(params.Direction) ||
-			cursor.Category != params.Category {
+			cursor.Category != params.Category || cursor.ContentType != params.ContentType || cursor.Sources != strings.Join(params.SourceIDs, ",") {
 			writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The pagination parameters are not valid.")
 			return false
 		}
@@ -585,6 +604,7 @@ func (handler *Handler) parseOrganizationFilter(response http.ResponseWriter, re
 
 func sceneListItem(scene storage.Scene) canonicalSceneListItemResponse {
 	item := canonicalSceneListItemResponse{ID: scene.ID, LibraryID: scene.LibraryID,
+		ContentType: scene.ContentType, ContentTypeOverride: scene.ContentTypeOverride,
 		Title: scene.Title, Description: scene.Description,
 		ReleaseDate: scene.ReleaseDate,
 		Performers:  scene.Performers, Studios: scene.Studios, Tags: scene.Tags,
@@ -713,7 +733,7 @@ func (handler *Handler) updateCanonicalScene(response http.ResponseWriter, reque
 		aliases = &values
 	}
 	graph, err := handler.canonicalScenes.UpdateScene(request.Context(), request.PathValue("sceneId"),
-		storage.UpdateSceneParams{Title: *input.Title, Actor: principal.Subject, Aliases: aliases,
+		storage.UpdateSceneParams{ContentTypeOverride: input.ContentTypeOverride, Title: *input.Title, Actor: principal.Subject, Aliases: aliases,
 			SceneMetadataPatch: input.SceneMetadataPatch})
 	if errors.Is(err, storage.ErrSceneNotFound) {
 		writeAPIError(response, request, http.StatusNotFound, "scene_not_found", "The scene was not found.")
@@ -733,6 +753,7 @@ func (handler *Handler) updateCanonicalScene(response http.ResponseWriter, reque
 func toCanonicalSceneResponse(graph storage.CanonicalSceneGraph) canonicalSceneResponse {
 	result := canonicalSceneResponse{
 		ID: graph.Scene.ID, Library: canonicalLibraryResponse{ID: graph.Library.ID, Name: graph.Library.Name},
+		ContentType: graph.Scene.ContentType, ContentTypeOverride: graph.Scene.ContentTypeOverride,
 		Title: graph.Scene.Title, Description: graph.Scene.Description,
 		ReleaseDate: graph.Scene.ReleaseDate, StudioCode: graph.Scene.StudioCode,
 		Director: graph.Scene.Director, URLs: append([]string{}, graph.Scene.URLs...),

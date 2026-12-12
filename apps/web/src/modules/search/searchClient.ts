@@ -9,6 +9,7 @@ export interface SearchSuggestion {
 }
 
 export interface SearchSceneSuggestion {
+  contentType?: CatalogDiscoveryResult['contentType'];
   id: string;
   title: string;
   date?: string;
@@ -22,6 +23,7 @@ export type SearchSuggestionKind = 'scene' | 'performer' | 'studio' | 'tag';
 
 /** The single best match of any kind: the first hit the server ranked. */
 export interface SearchTopSuggestion {
+  contentType?: CatalogDiscoveryResult['contentType'];
   kind: SearchSuggestionKind;
   id: string;
   name: string;
@@ -135,6 +137,7 @@ export async function fetchSearchSuggestions(
     scenes: itemsFor('scene').map((item) => ({
       id: item.id,
       title: item.title,
+      ...(item.contentType ? { contentType: item.contentType } : {}),
       ...(item.artworkUrl ? { screenshot: item.artworkUrl } : {}),
       ...(item.studioName ? { studio_name: item.studioName } : {}),
       ...(item.releaseDate ? { date: item.releaseDate } : {}),
@@ -146,6 +149,7 @@ export async function fetchSearchSuggestions(
             kind: best.kind as SearchSuggestionKind,
             id: best.id,
             name: best.title,
+            ...(best.contentType ? { contentType: best.contentType } : {}),
             ...(best.artworkUrl ? { image_path: best.artworkUrl } : {}),
             ...(artworkResolved ? { artworkResolved } : {}),
           },

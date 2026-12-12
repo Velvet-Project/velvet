@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/Velvet-Project/velvet-server/internal/sourceroot"
@@ -30,6 +31,7 @@ var (
 )
 
 type LibrarySource struct {
+	Organization  *SourceOrganization
 	ID            string
 	LibraryID     string
 	Name          string
@@ -40,9 +42,10 @@ type LibrarySource struct {
 	SystemManaged bool
 	// VRLibrary is the administrator's "VR library" setting: every file in
 	// the source with a VR-shaped frame is VR. Off by default.
-	VRLibrary bool
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	VRLibrary   bool
+	ContentType string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 	// DisabledReason says why Velvet disabled the source itself
 	// (SourceDisabledUnresolvedLocator), or is empty.
 	DisabledReason string
@@ -58,6 +61,7 @@ var ErrLibrarySourceUnresolved = fmt.Errorf("%w: an enabled filesystem source ne
 	ErrInvalidLibrarySource)
 
 type CreateLibrarySourceParams struct {
+	Organization  *SourceOrganization
 	LibraryID     string
 	Name          string
 	Kind          LibrarySourceKind
@@ -65,6 +69,7 @@ type CreateLibrarySourceParams struct {
 	Enabled       bool
 	Writable      bool
 	SystemManaged bool
+	ContentType   string
 	VRLibrary     bool
 }
 
@@ -74,6 +79,9 @@ func (database *Database) CreateLibrarySource(ctx context.Context, params Create
 	}
 	params.Name = strings.TrimSpace(params.Name)
 	params.Locator = strings.TrimSpace(params.Locator)
+	if params.ContentType == "" {
+		params.ContentType = "mixed"
+	}
 	if err := validateNewLibrarySource(params); err != nil {
 		return LibrarySource{}, err
 	}
@@ -95,9 +103,9 @@ func (database *Database) CreateLibrarySource(ctx context.Context, params Create
 		Enabled:       params.Enabled,
 		Writable:      params.Writable,
 		SystemManaged: params.SystemManaged,
-		VRLibrary:     params.VRLibrary,
-		CreatedAt:     now,
-		UpdatedAt:     now,
+		VRLibrary:     params.VRLibrary, ContentType: params.ContentType, Organization: params.Organization,
+		CreatedAt: now,
+		UpdatedAt: now,
 	}
 	transaction, err := database.sql.BeginTx(ctx, nil)
 	if err != nil {
@@ -111,9 +119,13 @@ func (database *Database) CreateLibrarySource(ctx context.Context, params Create
 	if libraryExists == 0 {
 		return LibrarySource{}, ErrLibraryNotFound
 	}
+	organization, err := database.encodeSourceOrganization(ctx, transaction, params)
+	if err != nil {
+		return LibrarySource{}, err
+	}
 	_, err = transaction.ExecContext(ctx, database.bind(`INSERT INTO library_sources
-		(id, name, name_key, kind, locator, locator_hash, enabled, writable, system_managed, vr_library, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		(id, name, name_key, kind, locator, locator_hash, enabled, writable, system_managed, vr_library, content_type, organization_json, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, '{}'), ?, ?)`),
 		source.ID,
 		source.Name,
 		strings.ToLower(source.Name),
@@ -123,7 +135,7 @@ func (database *Database) CreateLibrarySource(ctx context.Context, params Create
 		source.Enabled,
 		source.Writable,
 		source.SystemManaged,
-		source.VRLibrary,
+		source.VRLibrary, source.ContentType, organization,
 		source.CreatedAt.Format(time.RFC3339Nano),
 		source.UpdatedAt.Format(time.RFC3339Nano),
 	)
@@ -147,7 +159,7 @@ func (database *Database) GetLibrarySource(ctx context.Context, id string) (Libr
 	if strings.TrimSpace(id) == "" {
 		return LibrarySource{}, ErrLibrarySourceNotFound
 	}
-	source, err := scanLibrarySource(database.sql.QueryRowContext(ctx, database.bind(`SELECT s.id, m.library_id, s.name, s.kind, s.locator, s.enabled, s.writable, s.system_managed, s.vr_library, s.created_at, s.updated_at, COALESCE(s.disabled_reason, '')
+	source, err := scanLibrarySource(database.sql.QueryRowContext(ctx, database.bind(`SELECT s.id, m.library_id, s.name, s.kind, s.locator, s.enabled, s.writable, s.system_managed, s.vr_library, s.content_type, s.organization_json, s.created_at, s.updated_at, COALESCE(s.disabled_reason, '')
 		FROM library_sources s JOIN library_source_memberships m ON m.source_id = s.id WHERE s.id = ?`), id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return LibrarySource{}, ErrLibrarySourceNotFound
@@ -213,8 +225,12 @@ func (database *Database) UpdateLibrarySource(ctx context.Context, id string, pa
 	}
 	reopen := params.Enabled && currentReason == SourceDisabledUnresolvedLocator
 	resume := params.Enabled && !wasEnabled && !reopen
+	organization, err := database.encodeSourceOrganization(ctx, transaction, params)
+	if err != nil {
+		return LibrarySource{}, err
+	}
 	result, err := transaction.ExecContext(ctx, database.bind(`UPDATE library_sources SET
-		name = ?, name_key = ?, kind = ?, locator = ?, locator_hash = ?, enabled = ?, writable = ?, vr_library = ?, updated_at = ?,
+		name = ?, name_key = ?, kind = ?, locator = ?, locator_hash = ?, enabled = ?, writable = ?, vr_library = ?, content_type = COALESCE(NULLIF(?, ''), content_type), organization_json=COALESCE(?,organization_json), updated_at = ?,
 		disabled_reason = ?
 		WHERE id = ? AND system_managed = FALSE`),
 		params.Name,
@@ -224,7 +240,7 @@ func (database *Database) UpdateLibrarySource(ctx context.Context, id string, pa
 		hashLocator(params.Locator),
 		params.Enabled,
 		params.Writable,
-		params.VRLibrary,
+		params.VRLibrary, params.ContentType, organization,
 		updatedAt.Format(time.RFC3339Nano),
 		nullableString(disabledReason),
 		id,
@@ -312,7 +328,7 @@ func (database *Database) ListLibrarySourcesByLibrary(ctx context.Context, libra
 }
 
 func (database *Database) listLibrarySources(ctx context.Context, where string, args []any) ([]LibrarySource, error) {
-	query := `SELECT s.id, m.library_id, s.name, s.kind, s.locator, s.enabled, s.writable, s.system_managed, s.vr_library, s.created_at, s.updated_at, COALESCE(s.disabled_reason, '')
+	query := `SELECT s.id, m.library_id, s.name, s.kind, s.locator, s.enabled, s.writable, s.system_managed, s.vr_library, s.content_type, s.organization_json, s.created_at, s.updated_at, COALESCE(s.disabled_reason, '')
 		FROM library_sources s JOIN library_source_memberships m ON m.source_id = s.id` + where + ` ORDER BY s.created_at, s.id`
 	rows, err := database.sql.QueryContext(ctx, database.bind(query), args...)
 	if err != nil {
@@ -335,6 +351,11 @@ func (database *Database) listLibrarySources(ctx context.Context, where string, 
 }
 
 func validateLibrarySource(params CreateLibrarySourceParams) error {
+	switch params.ContentType {
+	case "", "mixed", "scene", "film", "gallery":
+	default:
+		return fmt.Errorf("%w: unsupported location content type", ErrInvalidLibrarySource)
+	}
 	if strings.TrimSpace(params.LibraryID) == "" {
 		return fmt.Errorf("%w: library identifier is required", ErrInvalidLibrarySource)
 	}
@@ -790,12 +811,17 @@ type rowScanner interface {
 
 func scanLibrarySource(row rowScanner) (LibrarySource, error) {
 	var source LibrarySource
-	var createdAt, updatedAt string
-	if err := row.Scan(&source.ID, &source.LibraryID, &source.Name, &source.Kind, &source.Locator, &source.Enabled, &source.Writable, &source.SystemManaged, &source.VRLibrary, &createdAt, &updatedAt, &source.DisabledReason); err != nil {
+	var createdAt, updatedAt, organization string
+	if err := row.Scan(&source.ID, &source.LibraryID, &source.Name, &source.Kind, &source.Locator, &source.Enabled, &source.Writable, &source.SystemManaged, &source.VRLibrary, &source.ContentType, &organization, &createdAt, &updatedAt, &source.DisabledReason); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return LibrarySource{}, err
 		}
 		return LibrarySource{}, fmt.Errorf("scan library source: %w", err)
+	}
+	if organization != "{}" {
+		if err := json.Unmarshal([]byte(organization), &source.Organization); err != nil {
+			return LibrarySource{}, fmt.Errorf("decode source organization: %w", err)
+		}
 	}
 	var err error
 	source.CreatedAt, err = time.Parse(time.RFC3339Nano, createdAt)

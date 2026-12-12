@@ -552,6 +552,16 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
       return updated;
     },
     onSuccess: async (updated) => {
+      if (updated.contentType !== sceneQuery.data?.contentType) {
+        for (const queryKey of [
+          queryKeys.canonicalScenesRoot(),
+          queryKeys.homepageScenesRoot(),
+          queryKeys.recommendationCandidatesRoot(),
+          queryKeys.historySceneSummariesRoot(),
+        ]) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
+      }
       queryClient.setQueryData(queryKeys.canonicalScene(sceneId), updated);
       await queryClient.invalidateQueries({
         queryKey: queryKeys.canonicalScene(sceneId),
@@ -853,9 +863,11 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const backRow = (library?: string) => (
     <div className="mx-auto mb-2 w-full max-w-[calc((100dvh-10.25rem)*16/9)]">
       <BackLink
-        fallbackTo="/scenes"
+        fallbackTo={sceneQuery.data?.contentType === 'film' ? '/films' : '/scenes'}
         fallbackLibrary={library}
-        fallbackLabel={t`Back to scenes`}
+        fallbackLabel={
+          sceneQuery.data?.contentType === 'film' ? t`Back to films` : t`Back to scenes`
+        }
         className="inline-flex min-h-[44px] items-center gap-2 text-sm text-pearl-500 transition-colors hover:text-pearl-200"
       />
     </div>
@@ -1255,6 +1267,16 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
 
       <div className="mt-6 space-y-4 sm:space-y-6">
         <header>
+          {scene.contentType === 'film' && (
+            <Link
+              to="/films"
+              search={{ library: scene.library.id }}
+              className="mb-1 inline-block text-sm font-medium text-crimson-300 hover:underline"
+            >{t`Film`}</Link>
+          )}
+          {isAdmin && scene.contentType === 'conflict' && (
+            <p className="mb-2 text-sm text-amber-300">{t`The locations disagree on this title’s type. Choose Scene or Film in the editor.`}</p>
+          )}
           <h1 className="text-xl font-semibold leading-snug text-pearl-50 sm:text-2xl">
             <bdi>{scene.title}</bdi>
           </h1>

@@ -255,7 +255,18 @@ const HomepageContinueWatchingSection: React.FC<{
       ) : null}
       {sceneRail(
         t`Continue watching`,
-        continueWatchingScenes.slice(0, HOME_CONTINUE_LIMIT),
+        continueWatchingScenes
+          .slice(0, HOME_CONTINUE_LIMIT)
+          .filter((scene) => scene.contentType !== 'film'),
+        thumbnailSize,
+        true,
+        actions
+      )}
+      {sceneRail(
+        t`Continue watching films`,
+        continueWatchingScenes
+          .slice(0, HOME_CONTINUE_LIMIT)
+          .filter((scene) => scene.contentType === 'film'),
         thumbnailSize,
         true,
         actions

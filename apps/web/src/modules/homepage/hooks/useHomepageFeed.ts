@@ -220,6 +220,47 @@ export function useHomepageFeed({
     refetchInterval: sortingRefetch(60_000),
     placeholderData: keepPreviousData,
   });
+  // Ask Core for the most recent films across the library, not just those in
+  // the first mixed page. Older servers do not publish video classifications.
+  const filmsQuery = useQuery({
+    queryKey: queryKeys.homepageFilms(libraryId, video ?? 'all', category ?? 'all'),
+    enabled: Boolean(
+      libraryId && !scenesQuery.isPlaceholderData && scenesQuery.data?.items[0]?.contentType
+    ),
+    queryFn: ({ signal }) =>
+      listCanonicalScenes(
+        libraryId,
+        null,
+        undefined,
+        signal,
+        {
+          contentType: 'film',
+          sort: 'created_at',
+          direction: 'desc',
+          limit: 24,
+          ...(video ? { video } : {}),
+          ...(category ? { category } : {}),
+        },
+        { priority: 'low' }
+      ),
+    staleTime: 60_000,
+    refetchInterval: sortingRefetch(60_000),
+  });
+  const recentFilms = useMemo(
+    () =>
+      mergeHomepageContentPool({
+        libraryId,
+        catalog: (filmsQuery.data?.items ?? [])
+          .filter((scene) => scene.contentType === 'film')
+          .map(toRecommendationScene),
+        candidates: [],
+        extra: [],
+        history,
+        watchedSceneVisibility,
+        excludedEntities,
+      }),
+    [libraryId, filmsQuery.data, history, watchedSceneVisibility, excludedEntities]
+  );
   const candidatesQuery = useQuery({
     queryKey: queryKeys.recommendationCandidates(
       libraryId,
@@ -532,6 +573,7 @@ export function useHomepageFeed({
     sessionMode,
     loadingMore,
     serverExhausted: catalogExhausted && !candidateCursor,
+    recentFilms,
     recentContentPool: homepageRecentPool(newContentPool),
     recommendationFallback: candidatesQuery.isError,
     retryRecommendations: candidatesQuery.refetch,

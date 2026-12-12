@@ -46,7 +46,8 @@ func TestCatalogSearchCardsMatchTheListsAndFollowImagePolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	releaseDate := "2024-05-06"
-	if _, err := database.UpdateScene(ctx, scene.ID, storage.UpdateSceneParams{Title: "Card Scene", Actor: "test",
+	film := "film"
+	if _, err := database.UpdateScene(ctx, scene.ID, storage.UpdateSceneParams{Title: "Card Scene", Actor: "test", ContentTypeOverride: &film,
 		SceneMetadataPatch: storage.SceneMetadataPatch{ReleaseDate: &releaseDate}}); err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +79,7 @@ func TestCatalogSearchCardsMatchTheListsAndFollowImagePolicy(t *testing.T) {
 	listedScene := performJSONRequest(t, routes, http.MethodGet,
 		"/api/v1/libraries/"+library.ID+"/scenes?ids="+scene.ID, nil, http.StatusOK)["items"].([]any)[0].(map[string]any)
 	sceneCard := searchItem(t, page, scene.ID)
-	if sceneCard["previewUrl"] == nil || sceneCard["previewUrl"] != listedScene["previewUrl"] ||
+	if sceneCard["contentType"] != "film" || sceneCard["previewUrl"] == nil || sceneCard["previewUrl"] != listedScene["previewUrl"] ||
 		sceneCard["artworkUrl"] != nonEmpty(listedScene["artworkUrl"]) || sceneCard["studioName"] != "Card Studio" ||
 		sceneCard["releaseDate"] != releaseDate || sceneCard["gender"] != nil || sceneCard["sceneCount"] != nil {
 		t.Fatalf("scene card %#v, scene list %#v", sceneCard, listedScene)

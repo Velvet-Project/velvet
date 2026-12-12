@@ -64,7 +64,8 @@ export const queryKeys = {
   historySceneSummariesRoot: () => ['velvet', 'history-scene-summaries'] as const,
   historySceneSummaries: (account: AccountKey, ids: readonly string[]) =>
     [...accountListKey(['velvet', 'history-scene-summaries'], account), ids] as const,
-  canonicalScene: (sceneId: string) => ['velvet', 'scene', sceneId] as const,
+  canonicalSceneDetailsRoot: () => ['velvet', 'scene'] as const,
+  canonicalScene: (sceneId: string) => [...queryKeys.canonicalSceneDetailsRoot(), sceneId] as const,
   sceneMarkers: (sceneId: string) => ['velvet', 'scene-markers', sceneId] as const,
   sceneResume: (account: AccountKey, libraryId: string, sceneId: string) =>
     [...accountListKey(['velvet', 'scene-resume'], account), libraryId, sceneId] as const,
@@ -89,6 +90,8 @@ export const queryKeys = {
   canonicalSceneArtwork: (sceneId: string | undefined) =>
     ['velvet', 'canonical-scene-artwork', sceneId] as const,
   homepageScenesRoot: () => ['velvet', 'homepage-scenes'] as const,
+  homepageFilms: (libraryId: string, video: string, category: string) =>
+    ['velvet', 'homepage-scenes', libraryId, video, category, 'film'] as const,
   homepageScenes: (libraryId: string, video: string, category = 'all') =>
     ['velvet', 'homepage-scenes', libraryId, video, category] as const,
   /** Home's performer row, by sort, content category and VR choice ('all' for none). */
@@ -168,6 +171,13 @@ export const queryKeys = {
   pluginAvailability: () => ['plugin-availability'] as const,
   // One library list for browse and admin views; see platform/velvet/librarySelection.
   libraries: () => ['velvet', 'libraries'] as const,
+  sourceTagChoices: (libraryId: string, term: string) =>
+    ['admin', 'libraries', libraryId, 'source-tag-choices', term] as const,
+  sourceConflicts: (libraryId: string) =>
+    ['admin', 'libraries', libraryId, 'source-conflicts'] as const,
+  conflictLocations: (sceneId: string) => ['admin', 'source-conflict-locations', sceneId] as const,
+  sourceTypeReview: (libraryId: string) =>
+    ['admin', 'libraries', libraryId, 'sources', 'classification'] as const,
   librarySources: (libraryId: string) => ['admin', 'libraries', libraryId, 'sources'] as const,
   libraryScans: (libraryId: string) => ['admin', 'libraries', libraryId, 'scans'] as const,
   libraryProcessing: (libraryId: string) =>

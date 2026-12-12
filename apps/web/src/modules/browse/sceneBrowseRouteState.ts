@@ -40,6 +40,10 @@ export const validateScenesRouteSearch = (
   search: Record<string, unknown>
 ): ScenesRouteSearchInput => search;
 
+export const validateFilmsRouteSearch = (
+  search: Record<string, unknown>
+): ScenesRouteSearchInput => ({ ...validateScenesRouteSearch(search), contentType: 'film' });
+
 const splitSearchList = (value: unknown): string[] => {
   if (Array.isArray(value)) {
     return value.flatMap(splitSearchList);

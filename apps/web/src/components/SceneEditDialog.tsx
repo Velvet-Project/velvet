@@ -93,6 +93,8 @@ const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
   poster,
   onDirtyChange,
 }) => {
+  const [typeOverride, setTypeOverride] =
+    useState<UpdateCanonicalSceneRequest['contentTypeOverride']>();
   const [title, setTitle] = useState(sceneTitle);
   const dirtyFields = useRef(new Set<string>());
   const [metadata, setMetadata] = useState(() => metadataDraft(sceneMetadata));
@@ -140,6 +142,7 @@ const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
   useEffect(() => {
     if (!isOpen) {
       dirtyFields.current.clear();
+      setTypeOverride(undefined);
       setSearches({ performer: '', studio: '', tag: '', group: '' });
       return;
     }
@@ -328,6 +331,7 @@ const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
               setValidationError('');
               onSave({
                 title: title.trim(),
+                ...(typeOverride ? { contentTypeOverride: typeOverride } : {}),
                 ...metadataPatch(metadata, dirtyFields.current, resets),
                 ...(dirtyFields.current.has('externalAliases')
                   ? {
@@ -361,6 +365,26 @@ const SceneEditDialog: React.FC<SceneEditDialogProps> = ({
                     className="mt-2 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-pearl-100 outline-none transition-colors focus:border-crimson-500 focus:ring-1 focus:ring-crimson-500"
                   />
                 </label>
+                {sceneMetadata?.contentType && (
+                  <label className="block text-sm text-pearl-300">
+                    {t`Content type`}
+                    <select
+                      disabled={isSaving}
+                      className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
+                      value={typeOverride ?? sceneMetadata.contentTypeOverride ?? 'inherit'}
+                      onChange={(event) => {
+                        dirtyFields.current.add('contentTypeOverride');
+                        setTypeOverride(
+                          event.target.value as UpdateCanonicalSceneRequest['contentTypeOverride']
+                        );
+                      }}
+                    >
+                      <option value="inherit">{t`Use location defaults`}</option>
+                      <option value="scene">{t`Scene`}</option>
+                      <option value="film">{t`Film`}</option>
+                    </select>
+                  </label>
+                )}
                 <fieldset disabled={isSaving}>
                   <SceneMetadataFields
                     {...metadataFieldsProps}

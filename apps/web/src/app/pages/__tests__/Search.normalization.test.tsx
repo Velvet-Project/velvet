@@ -189,6 +189,7 @@ describe('canonical catalog search', () => {
         hit('scene', 'scene-1', 'Scene One', {
           artworkUrl: '/cover.jpg',
           studioName: 'Night Studio',
+          contentType: 'film',
           releaseDate: '2024-05-06',
         }),
         hit('performer', 'performer-1', 'Alex', {
@@ -203,6 +204,10 @@ describe('canonical catalog search', () => {
     const scene = await screen.findByRole('link', { name: /Scene One/ });
     expect(scene.querySelector('img')).toHaveAttribute('src', '/cover.jpg');
     expect(scene).toHaveTextContent('Night Studio');
+    expect(scene).toHaveTextContent('Film');
+    expect(screen.getByRole('link', { name: 'Search films' }).getAttribute('href')).toContain(
+      'q=night'
+    );
     const performer = screen.getByRole('link', { name: /Alex/ });
     expect(performer).toHaveAttribute('href', '/performer/performer-1');
     expect(performer).toHaveTextContent('AKA Lexi');
@@ -285,7 +290,9 @@ describe('canonical catalog search', () => {
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(locationSearch()).toMatchObject({ q: 'noir', tab: 'performer' });
     expect(
-      searchVelvetCatalog.mock.calls.slice(requests).some(([, request]) => request.query === 'noirx')
+      searchVelvetCatalog.mock.calls
+        .slice(requests)
+        .some(([, request]) => request.query === 'noirx')
     ).toBe(false);
   });
 
@@ -336,7 +343,9 @@ describe('canonical catalog search', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     fireEvent.change(await screen.findByLabelText('Sort'), { target: { value: 'name' } });
     await waitFor(() => expect(lastRequest()).toMatchObject({ sort: 'name' }));
-    expect(screen.getByRole('button', { name: 'Filters' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Filters' }).getAttribute('aria-expanded')).toBe(
+      'true'
+    );
   });
 
   it('hides saved searches when the server does not store them', async () => {

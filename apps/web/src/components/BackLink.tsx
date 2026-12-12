@@ -6,7 +6,7 @@ import { historyEntryOf } from '../platform/router/backOrigin';
 import { backOriginBefore, subscribeBackOrigins } from '../platform/router/backOriginTitles';
 import { backOriginLabel } from '../platform/router/backOriginLabel';
 
-type FallbackTo = '/performers' | '/studios' | '/scenes';
+type FallbackTo = '/performers' | '/studios' | '/scenes' | '/films';
 
 interface BackLinkProps {
   /** Where the link goes, and what it says, when the person arrived here directly. */

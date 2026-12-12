@@ -133,6 +133,27 @@ func (database *Database) hydrateMixedLibraryScenes(ctx context.Context, scenes 
 	return nil
 }
 
+// Location defaults apply to current copies in this library only. A mixed or
+// gallery location has no opinion about videos. Resolve across all renditions
+// so the choice of a card or playback rendition cannot change classification.
+const sceneLocationsSQL = ` FROM editions ce JOIN presentations cp ON cp.edition_id=ce.id
+	JOIN renditions cr ON cr.presentation_id=cp.id
+	JOIN file_locations loc ON loc.blob_id=cr.blob_id AND loc.library_id=scene.library_id
+	JOIN library_sources src ON src.id=loc.source_id
+	WHERE ce.scene_id=scene.id AND loc.available AND src.enabled AND NOT src.system_managed`
+
+// Match literal folder boundaries, including percent signs and underscores.
+// A mixed/gallery subfolder deliberately masks an inherited video type.
+var sceneContentTypeSQL = `COALESCE(scene.content_type_override,
+	(SELECT CASE WHEN MIN(copy.kind) <> MAX(copy.kind) THEN 'conflict'
+		ELSE MIN(copy.kind) END FROM (
+			SELECT COALESCE(` + folderTypeSQL("src", "loc") + `,src.content_type) AS kind` + sceneLocationsSQL + `
+		) copy WHERE copy.kind IN ('scene','film')), 'unclassified')`
+
+func ValidVideoContentType(value string) bool {
+	return value == "scene" || value == "film" || value == "unclassified" || value == "conflict"
+}
+
 // sceneSummaryColumns selects one browse summary from the derived scene table
 // and cover artwork joins produced by sceneSummarySource. scanSceneSummary
 // reads the columns in this order. The description column is the assisted
@@ -146,14 +167,14 @@ var sceneSummaryColumns = `scene.id,scene.library_id,scene.title,scene.created_a
 		CASE WHEN EXISTS (SELECT 1 FROM scene_provider_metadata_claims provider_claim
 			WHERE provider_claim.scene_id=scene.id) THEN 1 ELSE 0 END,
 		COALESCE(asset.status,'missing'),COALESCE(asset.id,''),
-		COALESCE(dimensions.id,''),COALESCE(dimensions.resolution_rank,0),COALESCE(dimensions.projection,'')`
+		COALESCE(dimensions.id,''),COALESCE(dimensions.resolution_rank,0),COALESCE(dimensions.projection,''),` + sceneContentTypeSQL + `,COALESCE(scene.content_type_override,'')`
 
 // sceneSummarySource returns the per-scene aggregate (duration, size, VR) as
 // the derived table "scene" with its cover artwork joins. sceneFilter is an
 // optional WHERE clause over the scenes alias "s" that bounds the aggregate.
 func sceneSummarySource(sceneFilter string) string {
 	return `(
-		SELECT s.id,s.library_id,s.title,s.created_at,s.updated_at,
+		SELECT s.id,s.library_id,s.title,s.created_at,s.updated_at,s.content_type_override,
 			COALESCE(MAX(r.duration_ms),0) duration_ms,
 			MAX(CASE WHEN p.id IS NOT NULL AND ` + strings.ReplaceAll(presentationIsVRSQL, "video_presentation.", "p.") + ` THEN 1 ELSE 0 END) is_vr
 		FROM scenes s LEFT JOIN editions e ON e.scene_id=s.id LEFT JOIN presentations p ON p.edition_id=e.id
@@ -226,7 +247,7 @@ func scanSceneSummary(scan func(dest ...any) error, prefix ...any) (Scene, error
 	var resolutionRank int64
 	dest := append(append([]any{}, prefix...), &scene.ID, &scene.LibraryID, &scene.Title, &createdAt, &updatedAt,
 		&descriptionJSON, &scene.DurationMS, &scene.Width, &scene.Height, &isVR, &interactive, &organized,
-		&scene.ArtworkState, &scene.ArtworkAssetID, &renditionID, &resolutionRank, &projection)
+		&scene.ArtworkState, &scene.ArtworkAssetID, &renditionID, &resolutionRank, &projection, &scene.ContentType, &scene.ContentTypeOverride)
 	if err := scan(dest...); err != nil {
 		return Scene{}, err
 	}

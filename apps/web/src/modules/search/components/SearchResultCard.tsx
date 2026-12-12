@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from '@tanstack/react-router';
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 
 import AlsoKnownAs from '../../../components/AlsoKnownAs';
 import { useAppLocale } from '../../../i18n/LinguiAppProvider';
@@ -79,7 +79,9 @@ const SearchResultCard: React.FC<SearchResultCardProps> = ({ item, libraryId }) 
         <AlsoKnownAs alias={item.matchedAlias} />
         {details && <p className="mt-0.5 truncate text-xs text-pearl-500">{details}</p>}
         <p className="mt-1 text-[11px] uppercase tracking-wide text-pearl-500">
-          {searchKindLabel(item.kind)}
+          {item.kind === 'scene' && item.contentType === 'film'
+            ? t`Film`
+            : searchKindLabel(item.kind)}
         </p>
       </div>
     </Link>

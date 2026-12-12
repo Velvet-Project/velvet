@@ -26,6 +26,7 @@ export const MODULE_REGISTRY: ModuleRegistryRecord[] = [
     description: 'Browse contracts for scenes, performers, studios, and tags.',
     routeScopes: [
       '/scenes',
+      '/films',
       '/performers',
       '/studios',
       '/categories',

@@ -784,14 +784,18 @@ func (database *Database) createScannerGraph(ctx context.Context, transaction *s
 		vrDecisionSource(renditionID, inspection.BlobID)); err != nil {
 		return err
 	}
-	return database.enrollScannerSceneMetadataDiscoveryTx(ctx, transaction, location.LibraryID, sceneID, now)
+	preferred, err := database.scannerSourceDefaultsTx(ctx, transaction, location, sceneID)
+	if err != nil {
+		return fmt.Errorf("apply scanner location defaults: %w", err)
+	}
+	return database.enrollScannerSceneMetadataDiscoveryTx(ctx, transaction, location.LibraryID, sceneID, preferred, now)
 }
 
 // enrollScannerSceneMetadataDiscoveryTx enrolls a newly scanned scene for a
-// one-shot discovery search with every enabled, outbound provider in the
-// library that declares SceneDiscovery, whatever its key.
+// one-shot search with the preferred provider if eligible. Otherwise use
+// the library's normal enabled, outbound discovery providers.
 func (database *Database) enrollScannerSceneMetadataDiscoveryTx(ctx context.Context, tx *sql.Tx,
-	libraryID, sceneID string, dueAt time.Time) error {
+	libraryID, sceneID, preferred string, dueAt time.Time) error {
 	discovers, discoveryArguments := metadataCapabilitySQL("p", func(capabilities MetadataProviderCapabilities) bool {
 		return capabilities.SceneDiscovery
 	})
@@ -817,6 +821,14 @@ func (database *Database) enrollScannerSceneMetadataDiscoveryTx(ctx context.Cont
 	}
 	if err := rows.Close(); err != nil {
 		return fmt.Errorf("close scanner metadata discovery providers: %w", err)
+	}
+	if preferred != "" {
+		for _, id := range providerIDs {
+			if id == preferred {
+				providerIDs = []string{id}
+				break
+			}
+		}
 	}
 	for _, providerID := range providerIDs {
 		_, err := tx.ExecContext(ctx, database.bind(`INSERT INTO metadata_provider_refresh_targets

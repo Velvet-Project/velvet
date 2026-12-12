@@ -10,7 +10,10 @@ import {
   parseSearchWith,
   stringifySearchWith,
 } from '@tanstack/react-router';
-import { validateScenesRouteSearch } from '../modules/browse/sceneBrowseRouteState';
+import {
+  validateScenesRouteSearch,
+  validateFilmsRouteSearch,
+} from '../modules/browse/sceneBrowseRouteState';
 import { validateSearchRouteSearch } from '../modules/search/searchRoute';
 
 interface TanStackRouterTestProviderProps {
@@ -48,6 +51,7 @@ const TEST_ROUTE_PATHS = [
   '/sfw/folders',
   '/sfw/settings',
   '/scenes',
+  '/films',
   '/scene/$id',
   '/scene/$id/edit',
   '/performers',
@@ -83,11 +87,13 @@ export const TanStackRouterTestProvider: React.FC<TanStackRouterTestProviderProp
         getParentRoute: () => rootRoute,
         path: path as never,
         validateSearch:
-          path === '/scenes'
-            ? validateScenesRouteSearch
-            : path === '/search'
-              ? validateSearchRouteSearch
-              : undefined,
+          path === '/films'
+            ? validateFilmsRouteSearch
+            : path === '/scenes'
+              ? validateScenesRouteSearch
+              : path === '/search'
+                ? validateSearchRouteSearch
+                : undefined,
         component: TestRouteChildren,
       })
     );

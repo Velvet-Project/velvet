@@ -63,6 +63,29 @@ const renderScenes = (entry = '/scenes') => {
 describe('canonical scenes loading states', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it('searches all films on the server and returns to the mixed catalog without losing the query', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const path = requestPath(input);
+      if (path.startsWith('/api/v1/libraries?')) return librariesResponse();
+      if (path.startsWith(`/api/v1/libraries/${libraryId}/scenes?`)) {
+        const params = new URL(path, window.location.origin).searchParams;
+        const film = params.get('contentType') === 'film';
+        const scene = {
+          ...listItem(film ? 1 : 2, params.get('q') ?? 'Missing'),
+          contentType: film ? 'film' : 'scene',
+        };
+        return Response.json({ items: [scene], total: 1, nextCursor: null });
+      }
+      return new Response(null, { status: 404 });
+    });
+    renderScenes('/films?q=Archive');
+    expect(await screen.findByText('Archive 1')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Films', pressed: true })).toBeTruthy();
+    expect(screen.getByText('Film')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(await screen.findByText('Archive 2')).toBeTruthy();
+  });
+
   it('offers a retry when the libraries fail to load, then recovers', async () => {
     let librariesFail = true;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {

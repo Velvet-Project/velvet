@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import LibrarySourcesAdmin from '../LibrarySourcesAdmin';
@@ -173,6 +173,63 @@ describe('LibrarySourcesAdmin', () => {
         )
       ).toBe(true)
     );
+  });
+
+  it('follows folder defaults until the administrator overrides each setting', async () => {
+    const writes: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        if (request.method === 'POST') {
+          const input = await request.json();
+          writes.push(input);
+          return Response.json({ ...input, id: 'saved', libraryId: 'main' }, { status: 201 });
+        }
+        return Response.json({
+          items: new URL(request.url).pathname.endsWith('/libraries')
+            ? [{ id: 'main', name: 'Main' }]
+            : [],
+          nextCursor: null,
+        });
+      })
+    );
+    renderPage();
+    fireEvent.click(await screen.findByText('Add a location', { selector: 'h2' }));
+    const path = screen.getByLabelText('Location');
+    const type = screen.getByLabelText('Content type');
+    const vr = screen.getByLabelText('VR detection');
+    const choose = (value: string) => fireEvent.change(path, { target: { value } });
+    fireEvent.change(screen.getByLabelText('Source name'), { target: { value: 'Archive' } });
+    choose('/media/movies/softcore');
+    expect(type).toHaveValue('film');
+    expect(vr).not.toBeChecked();
+    choose('/media/vr/scenes-v2');
+    expect(type).toHaveValue('scene');
+    expect(vr).toBeChecked();
+    fireEvent.click(vr);
+    choose('/media/vr/scenes');
+    expect(vr).not.toBeChecked();
+    fireEvent.change(type, { target: { value: 'mixed' } });
+    choose('/media/scenes/4k');
+    expect(type).toHaveValue('mixed');
+    fireEvent.click(screen.getByRole('button', { name: 'Use folder defaults' }));
+    expect(type).toHaveValue('scene');
+    choose('/media/vr/scenes');
+    expect(vr).toBeChecked();
+    fireEvent.click(vr);
+    fireEvent.change(type, { target: { value: 'film' } });
+    choose('/media/vr/archive');
+    fireEvent.click(screen.getByRole('button', { name: 'Add source' }));
+    await waitFor(() =>
+      expect(writes).toEqual([
+        expect.objectContaining({
+          locator: '/media/vr/archive',
+          contentType: 'film',
+          vrLibrary: false,
+        }),
+      ])
+    );
+    await waitFor(() => expect(type).toHaveValue('mixed'));
   });
 
   it('renames a location without changing its mounted path', async () => {
@@ -431,5 +488,178 @@ describe('LibrarySourcesAdmin', () => {
     fireEvent.click(useFolder);
 
     expect(screen.getByLabelText('Location')).toHaveValue('/media/Movies');
+  });
+});
+
+it('reviews path suggestions and sends only the chosen location with its revision', async () => {
+  const library = { id: 'main', name: 'Main' };
+  const sources = ['Movies', 'Scenes'].map((name) => ({
+    name,
+    id: name.toLowerCase(),
+    libraryId: library.id,
+    locator: '/media/' + name,
+    kind: 'filesystem',
+    enabled: true,
+    contentType: 'mixed',
+  }));
+  const writes: unknown[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith('/source-classifications')) {
+        if (request.method === 'POST') {
+          writes.push(await request.json());
+          return Response.json({ updated: 1 });
+        }
+        return Response.json({
+          items: sources.map((source) => ({
+            sourceId: source.id,
+            name: source.name,
+            locator: source.locator,
+            revision: 'v1',
+            titleCount: 4,
+            contentType: source.id === 'movies' ? 'film' : 'scene',
+            suggestVR: false,
+          })),
+        });
+      }
+      return Response.json({
+        items: path.endsWith('/libraries') ? [library] : path.endsWith('/sources') ? sources : [],
+        nextCursor: null,
+      });
+    })
+  );
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: 'Review location types' }));
+  expect(await screen.findByLabelText('Type for Movies')).toHaveValue('film');
+  fireEvent.change(screen.getByLabelText('Type for Scenes'), { target: { value: 'mixed' } });
+  expect(writes).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Apply to 1 location' }));
+  expect(await screen.findByText('Updated 1 location')).toBeTruthy();
+  expect(writes).toEqual([
+    { items: [{ sourceId: 'movies', revision: 'v1', contentType: 'film' }] },
+  ]);
+  vi.unstubAllGlobals();
+});
+
+describe('Location organization', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const library = { id: 'main', name: 'Main' };
+  const source = {
+    id: 'archive',
+    name: 'Archive',
+    kind: 'filesystem',
+    locator: '/media/archive',
+    contentType: 'mixed',
+    libraryId: library.id,
+    enabled: true,
+  };
+
+  it('saves a relative folder, a tag and eligible discovery provider together', async () => {
+    const writes: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        const path = new URL(request.url).pathname;
+        if (request.method === 'PATCH') {
+          const input = await request.json();
+          writes.push(input);
+          return Response.json({ ...source, ...input });
+        }
+        if (path.endsWith('/entities/tag-1'))
+          return Response.json({ entity: { id: 'tag-1', name: 'Drama' } });
+        const items = path.endsWith('/libraries')
+          ? [library]
+          : path.endsWith('/sources')
+            ? [source]
+            : path.endsWith('/metadata/providers')
+              ? [
+                  {
+                    id: 'movies',
+                    name: 'Movie DB',
+                    sceneDiscovery: true,
+                    enabled: true,
+                    outboundEnabled: true,
+                  },
+                  { id: 'images', name: 'Images', sceneDiscovery: false },
+                ]
+              : path.endsWith('/entities')
+                ? [{ id: 'tag-1', name: 'Drama' }]
+                : [];
+        return Response.json({ items, nextCursor: null });
+      })
+    );
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Rename Archive' }));
+    const edit = within(screen.getByRole('region', { name: 'Locations in Main' }));
+    fireEvent.click(edit.getByText('Folder rules, tags and metadata'));
+    expect(await screen.findByRole('option', { name: 'Movie DB' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: 'Images' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Preferred discovery provider'), {
+      target: { value: 'movies' },
+    });
+    fireEvent.change(screen.getByLabelText('Default tags'), { target: { value: 'Dra' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Drama' }));
+    fireEvent.click(edit.getByRole('button', { name: 'Add folder rule' }));
+    fireEvent.change(screen.getByLabelText('Relative folder 1'), {
+      target: { value: 'HD/Features' },
+    });
+    fireEvent.change(screen.getByLabelText('Folder type 1'), { target: { value: 'film' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(writes).toEqual([
+        {
+          name: 'Archive',
+          organization: {
+            preferredProviderId: 'movies',
+            defaultTagIds: ['tag-1'],
+            folderRules: [{ folder: 'HD/Features', contentType: 'film' }],
+          },
+        },
+      ])
+    );
+  });
+
+  it('reviews copies and resolves a conflict without sending title metadata', async () => {
+    const writes: unknown[] = [];
+    const sources = [source, { ...source, id: 'films', name: 'Movies', contentType: 'film' }];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        const url = new URL(request.url);
+        if (url.pathname.endsWith('/source-classifications/resolve')) {
+          writes.push(await request.json());
+          return new Response(null, { status: 204 });
+        }
+        if (url.pathname.endsWith('/scenes')) {
+          expect(url.searchParams.get('contentType')).toBe('conflict');
+          const items = writes.length ? [] : [{ id: 'title', title: 'One title' }];
+          return Response.json({ items, total: items.length, nextCursor: null });
+        }
+        const items = url.pathname.endsWith('/libraries')
+          ? [library]
+          : url.pathname.endsWith('/sources')
+            ? sources
+            : url.pathname.endsWith('/files')
+              ? sources.map((s) => ({
+                  sourceName: s.name,
+                  sourceId: s.id,
+                  locationId: s.id,
+                  relativePath: s.name + '.mp4',
+                  available: true,
+                }))
+              : [];
+        return Response.json({ items, nextCursor: null });
+      })
+    );
+    renderPage();
+    fireEvent.click(await screen.findByText('Review conflicting types'));
+    fireEvent.click(await screen.findByRole('button', { name: 'One title' }));
+    expect(await screen.findByText('Movies.mp4')).toBeTruthy();
+    expect(screen.getByText('Archive.mp4')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as film' }));
+    await screen.findByText('No titles have conflicting types.');
+    expect(writes).toEqual([{ sceneId: 'title', contentType: 'film' }]);
   });
 });

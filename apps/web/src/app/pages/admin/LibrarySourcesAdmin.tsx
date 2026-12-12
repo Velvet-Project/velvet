@@ -13,15 +13,21 @@ import {
 } from '@heroicons/react/24/outline';
 import { plural, t } from '@lingui/core/macro';
 
+import LocationConflictReview from './LocationConflictReview';
+import LocationOrganization from './LocationOrganization';
+import LocationTypeReview, { LocationTypeSelect, LocationTypeLabel } from './LocationTypeReview';
 import AdminErrorNotice from './AdminErrorNotice';
 import ModalDialogShell from '../../../components/ModalDialogShell';
 import {
   LibraryNotEmptyError,
   type CreateLibrarySourceInput,
+  type SourceOrganization,
   type Library,
   type LibraryContents,
   type LibrarySourceKind,
+  type LibrarySourceContentType,
 } from '../../../platform/admin/librarySourcesApi';
+import { locationDefaults } from '../../../platform/admin/locationDefaults';
 import { useAdminMutation } from '../../../platform/admin/adminMutation';
 import {
   createLibraryMutation as createLibraryWrite,
@@ -95,6 +101,11 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
   const [localSelectedLibraryId, setLocalSelectedLibraryId] = useState<string | null>(null);
   const [newLibraryName, setNewLibraryName] = useState('');
   const [sourceForm, setSourceForm] = useState<CreateLibrarySourceInput>(INITIAL_SOURCE_FORM);
+  const defaults = locationDefaults(sourceForm.kind === 'filesystem' ? sourceForm.locator : '');
+  const contentType = sourceForm.contentType ?? defaults.contentType;
+  const vrLibrary = sourceForm.vrLibrary ?? (contentType !== 'gallery' && defaults.vrLibrary);
+  const [editOrganization, setEditOrganization] = useState<SourceOrganization>();
+  const [editVR, setEditVR] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmDeleteLibraryId, setConfirmDeleteLibraryId] = useState<string | null>(null);
   const [cascadeTarget, setCascadeTarget] = useState<{
@@ -103,6 +114,7 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
   } | null>(null);
   const [cascadeConfirmName, setCascadeConfirmName] = useState('');
   const [renamingSourceId, setRenamingSourceId] = useState<string | null>(null);
+  const [editType, setEditType] = useState<LibrarySourceContentType>('mixed');
   const [renamingSourceName, setRenamingSourceName] = useState('');
   const [showDirectoryPicker, setShowDirectoryPicker] = useState(false);
 
@@ -440,6 +452,23 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
               </p>
             </details>
 
+            <LocationTypeReview
+              key={activeLibrary.id}
+              libraryId={activeLibrary.id}
+              eligible={
+                !!sourcesQuery.data?.some(
+                  (source) =>
+                    source.enabled && source.kind === 'filesystem' && source.contentType === 'mixed'
+                )
+              }
+            />
+            {sourcesQuery.data && sourcesQuery.data.length > 0 && (
+              <LocationConflictReview
+                key={`conflicts-${activeLibrary.id}`}
+                libraryId={activeLibrary.id}
+                sources={sourcesQuery.data}
+              />
+            )}
             {startScanMutation.error ? (
               <AdminErrorNotice
                 summary={t`The location scan could not be started.`}
@@ -516,14 +545,25 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
                           <div className="min-w-0">
                             {isRenaming ? (
                               <form
-                                className="flex flex-col gap-2 sm:flex-row sm:items-center"
+                                className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
                                 onSubmit={(event) => {
                                   event.preventDefault();
                                   if (!canSaveName || isUpdating) return;
                                   updateMutation.mutate({
                                     libraryId: activeLibrary.id,
                                     id: source.id,
-                                    input: { name: renamingSourceName.trim() },
+                                    input: {
+                                      name: renamingSourceName.trim(),
+                                      ...(editOrganization
+                                        ? { organization: editOrganization }
+                                        : {}),
+                                      ...(editVR !== !!source.vrLibrary
+                                        ? { vrLibrary: editVR }
+                                        : {}),
+                                      ...(editType !== (source.contentType ?? 'mixed')
+                                        ? { contentType: editType }
+                                        : {}),
+                                    },
                                   });
                                 }}
                               >
@@ -538,13 +578,38 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
                                     className="min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
                                   />
                                 </label>
+                                <LocationTypeSelect
+                                  label={t`Content type`}
+                                  value={editType}
+                                  onChange={setEditType}
+                                />
+                                <label className="flex min-h-[44px] items-center gap-2 text-sm text-pearl-300">
+                                  <input
+                                    type="checkbox"
+                                    checked={editVR}
+                                    onChange={(event) => setEditVR(event.target.checked)}
+                                  />
+                                  {t`VR detection`}
+                                </label>
+                                <LocationOrganization
+                                  key={source.id}
+                                  libraryId={activeLibrary.id}
+                                  value={editOrganization ?? source.organization}
+                                  onChange={setEditOrganization}
+                                />
                                 <div className="flex items-center gap-2">
                                   <button
                                     type="submit"
                                     disabled={!canSaveName || isUpdating}
                                     className="min-h-[44px] rounded-md bg-crimson-600 px-3 text-sm font-medium text-pearl-50 hover:bg-crimson-500 disabled:cursor-not-allowed disabled:opacity-45"
                                   >
-                                    {isUpdating ? t`Saving…` : t`Save name`}
+                                    {isUpdating
+                                      ? t`Saving…`
+                                      : editOrganization ||
+                                          editVR !== !!source.vrLibrary ||
+                                          editType !== (source.contentType ?? 'mixed')
+                                        ? t`Save changes`
+                                        : t`Save name`}
                                   </button>
                                   <button
                                     type="button"
@@ -565,6 +630,12 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
                                   {source.name}
                                 </h3>
                                 <span className="text-xs text-pearl-400">
+                                  {source.contentType && (
+                                    <>
+                                      <LocationTypeLabel value={source.contentType} /> ·{' '}
+                                    </>
+                                  )}
+                                  {source.vrLibrary && <>VR · </>}
                                   {sourceKindLabels()[source.kind]}
                                 </span>
                               </div>
@@ -622,6 +693,9 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
                                   setConfirmDeleteId(null);
                                   setRenamingSourceId(source.id);
                                   setRenamingSourceName(source.name);
+                                  setEditType(source.contentType ?? 'mixed');
+                                  setEditVR(source.vrLibrary ?? false);
+                                  setEditOrganization(undefined);
                                 }}
                                 className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-pearl-400 hover:bg-noir-800 hover:text-pearl-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-45"
                                 aria-label={renameLabel}
@@ -737,6 +811,8 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
                       libraryId: activeLibrary.id,
                       input: {
                         ...sourceForm,
+                        contentType,
+                        vrLibrary,
                         name: sourceForm.name.trim(),
                         locator: sourceForm.locator.trim(),
                       },
@@ -754,6 +830,17 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
                       autoComplete="off"
                       placeholder="NAS 4K"
                       className="min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-pearl-100 placeholder:text-pearl-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1.5 text-sm text-pearl-300">
+                    <span>{t`Content type`}</span>
+                    <LocationTypeSelect
+                      label={t`Content type`}
+                      value={contentType}
+                      onChange={(selected) =>
+                        setSourceForm((current) => ({ ...current, contentType: selected }))
+                      }
                     />
                   </label>
 
@@ -810,6 +897,52 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
                     </div>
                   </div>
 
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-pearl-300 sm:col-span-2">
+                    <label className="flex min-h-[44px] items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={vrLibrary}
+                        onChange={(event) =>
+                          setSourceForm((current) => ({
+                            ...current,
+                            vrLibrary: event.target.checked,
+                          }))
+                        }
+                      />
+                      {t`VR detection`}
+                    </label>
+                    {sourceForm.kind === 'filesystem' &&
+                      (sourceForm.contentType !== undefined ||
+                      sourceForm.vrLibrary !== undefined ? (
+                        <button
+                          type="button"
+                          className="min-h-[44px] underline underline-offset-4"
+                          onClick={() =>
+                            setSourceForm((current) => ({
+                              ...current,
+                              contentType: undefined,
+                              vrLibrary: undefined,
+                            }))
+                          }
+                        >
+                          {t`Use folder defaults`}
+                        </button>
+                      ) : (
+                        <span
+                          className="text-xs text-pearl-400"
+                          role="status"
+                        >{t`Content type and VR detection follow the folder path. You can change either.`}</span>
+                      ))}
+                  </div>
+
+                  <LocationOrganization
+                    key={activeLibrary.id}
+                    libraryId={activeLibrary.id}
+                    value={sourceForm.organization}
+                    onChange={(organization) =>
+                      setSourceForm((current) => ({ ...current, organization }))
+                    }
+                  />
                   <button
                     type="submit"
                     disabled={!canCreateSource || createSourceMutation.isPending}

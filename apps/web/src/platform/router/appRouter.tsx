@@ -25,7 +25,10 @@ import { RouteErrorState, RouteNotFound } from '../../components/RouteBoundarySt
 import { AppDetectors } from '../../app/AppDetectors';
 import { useCollectionsAvailability } from '../../app/context/CollectionsProvider';
 import { parseImagesRouteSearch } from '../../modules/browse/catalogBrowseRouteState';
-import { validateScenesRouteSearch } from '../../modules/browse/sceneBrowseRouteState';
+import {
+  validateScenesRouteSearch,
+  validateFilmsRouteSearch,
+} from '../../modules/browse/sceneBrowseRouteState';
 import { validatePerformerRouteSearch } from '../../modules/browse/performerBrowseRouteState';
 import { validateStudioRouteSearch } from '../../modules/browse/studioBrowseRouteState';
 import { validateTagRouteSearch } from '../../modules/browse/tagBrowseRouteState';
@@ -323,6 +326,14 @@ const createAppRouteTree = () => {
       getParentRoute: () => mainShellRoute,
       path: '/',
       component: Homepage,
+    }),
+    createRoute({
+      getParentRoute: () => mainShellRoute,
+      path: '/films',
+      validateSearch: validateFilmsRouteSearch,
+      loaderDeps: ({ search }) => ({ search }),
+      loader: ({ context, deps }) => loadScenesRoute(context.queryClient, deps.search),
+      component: Scenes,
     }),
     createRoute({
       getParentRoute: () => mainShellRoute,

@@ -48,6 +48,7 @@ func (database *Database) DiscoveryCards(ctx context.Context, libraryID string, 
 		func() (err error) { genders, err = database.discoveryPerformerGenders(ctx, entities); return err },
 	}
 	sceneLane := []func() error{
+		func() error { return database.hydrateDiscoverySceneTypes(ctx, libraryID, scenes) },
 		func() error { return database.hydrateDiscoverySceneCovers(ctx, libraryID, scenes) },
 		func() error { return database.hydrateSceneEntitySummaries(ctx, scenes) },
 		func() error { return database.hydrateSceneMetadata(ctx, scenes) },
@@ -160,6 +161,35 @@ func (database *Database) hydrateDiscoverySceneCovers(ctx context.Context, libra
 		if cover := covers[scenes[index].ID]; cover != nil && cover.LibraryID == libraryID {
 			scenes[index].ArtworkState, scenes[index].ArtworkAssetID = cover.Status, cover.ID
 		}
+	}
+	return nil
+}
+
+// Read just the effective type for the bounded page without loading playback graphs.
+func (database *Database) hydrateDiscoverySceneTypes(ctx context.Context, libraryID string, scenes []Scene) error {
+	ids := make([]string, len(scenes))
+	for i := range scenes {
+		ids[i] = scenes[i].ID
+	}
+	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT scene.id,`+sceneContentTypeSQL+`
+ FROM scenes scene WHERE scene.library_id=? AND scene.id=ANY(?::varchar[])`), libraryID, ids)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	types := make(map[string]string, len(scenes))
+	for rows.Next() {
+		var id, kind string
+		if err := rows.Scan(&id, &kind); err != nil {
+			return err
+		}
+		types[id] = kind
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for i := range scenes {
+		scenes[i].ContentType = types[scenes[i].ID]
 	}
 	return nil
 }

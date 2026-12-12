@@ -17,7 +17,10 @@ export interface SceneMetadataDraft {
   urls: string;
   customFields: { key: string; value: string }[];
 }
-export type EditableSceneMetadata = Pick<CanonicalScene, MetadataField | 'metadataOverrides'>;
+export type EditableSceneMetadata = Pick<
+  CanonicalScene,
+  MetadataField | 'metadataOverrides' | 'contentType' | 'contentTypeOverride'
+>;
 
 export function metadataDraft(scene?: EditableSceneMetadata): SceneMetadataDraft {
   return {

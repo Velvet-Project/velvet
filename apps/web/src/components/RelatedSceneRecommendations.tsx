@@ -38,9 +38,12 @@ function RelatedSceneRecommendations({
     ),
     feedback.items
   );
+  const heading = items.some((item) => item.contentType === 'film')
+    ? t`Related films and scenes`
+    : t`Related scenes`;
   return (
-    <section aria-label={t`Related scenes`} className="pt-2">
-      <h2 className="text-xl font-semibold text-pearl-50 sm:text-2xl">{t`Related scenes`}</h2>
+    <section aria-label={heading} className="pt-2">
+      <h2 className="text-xl font-semibold text-pearl-50 sm:text-2xl">{heading}</h2>
       <RecommendationFeedbackStatus feedback={feedback} />
       {query.isPending ? (
         <p role="status" className="mt-4 text-sm text-pearl-400">{t`Loading…`}</p>

@@ -80,6 +80,7 @@ export interface Scene {
   };
   recommendationSources?: string[];
   libraryId?: string;
+  contentType?: CanonicalSceneListItem['contentType'];
   isVr?: boolean;
   vrPreview?: SceneVrPreview;
 }

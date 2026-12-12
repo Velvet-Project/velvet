@@ -10,6 +10,8 @@ export const backOriginLabel = ({ pathname, title }: BackOrigin): string => {
   switch (pathname) {
     case '/':
       return t`Back to Home`;
+    case '/films':
+      return t`Back to films`;
     case '/scenes':
       return t`Back to scenes`;
     case '/search':

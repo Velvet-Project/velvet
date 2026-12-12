@@ -1,4 +1,8 @@
 import {
+  applySourceTypes as sdkApplySourceTypes,
+  resolveSourceConflict as sdkResolveSourceConflict,
+  reviewSourceTypes as sdkReviewSourceTypes,
+  type SourceChoice,
   browseSourceDirectories as sdkBrowseSourceDirectories,
   createLibrary as sdkCreateLibrary,
   createLibrarySourceInLibrary as sdkCreateLibrarySource,
@@ -20,6 +24,11 @@ export type {
   Library,
   LibrarySource,
   LibrarySourceKind,
+  LibrarySourceContentType,
+  SourceChoice,
+  SourceSuggestion,
+  SourceOrganization,
+  SourceFolderRule,
   SourceDirectoryItem,
   SourceDirectoryPage,
   UpdateLibrarySourceRequest as UpdateLibrarySourceInput,
@@ -122,5 +131,35 @@ export const updateLibrarySource = async (
 export const deleteLibrarySource = async (libraryId: string, sourceId: string): Promise<void> => {
   await callVelvetSdk(() =>
     sdkDeleteLibrarySource({ path: { libraryId, sourceId }, throwOnError: true })
+  );
+};
+
+export const reviewSourceTypes = async (libraryId: string, signal: AbortSignal) =>
+  (
+    await callVelvetSdk(() =>
+      sdkReviewSourceTypes({
+        path: { libraryId },
+        signal: compatibleVelvetSignal(signal),
+        throwOnError: true,
+      })
+    )
+  ).items;
+
+export const applySourceTypes = async (libraryId: string, items: SourceChoice[]) =>
+  callVelvetSdk(() =>
+    sdkApplySourceTypes({ path: { libraryId }, body: { items }, throwOnError: true })
+  );
+
+export const resolveSourceConflict = async (
+  libraryId: string,
+  sceneId: string,
+  contentType: 'scene' | 'film'
+): Promise<void> => {
+  await callVelvetSdk(() =>
+    sdkResolveSourceConflict({
+      path: { libraryId },
+      body: { sceneId, contentType },
+      throwOnError: true,
+    })
   );
 };

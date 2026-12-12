@@ -989,6 +989,62 @@ export type LibraryList = {
   nextCursor: string | null;
 };
 
+export type SourceSuggestion = {
+  sourceId: string;
+  revision: string;
+  name: string;
+  locator: string;
+  contentType: LibrarySourceContentType;
+  /**
+   * Distinct available video titles without manual overrides. A title may appear in multiple locations.
+   */
+  titleCount: number;
+  suggestVR: boolean;
+};
+
+export type SourceChoice = {
+  sourceId: string;
+  revision: string;
+  contentType: LibrarySourceContentType;
+  /**
+   * Explicitly enable VR detection. Required to be true for a mixed choice. False preserves the existing VR setting.
+   */
+  enableVR?: boolean;
+};
+
+export type SourceFolderRule = {
+  /**
+   * Case-sensitive relative folder with slash separators. The longest matching folder wins.
+   */
+  folder: string;
+  contentType: LibrarySourceContentType;
+};
+
+/**
+ * Replaces all location rules when present. Send an empty object to clear and omit to preserve.
+ */
+export type SourceOrganization = {
+  /**
+   * Existing library tags to add when scanning a new title.
+   */
+  defaultTagIds?: Array<string>;
+  /**
+   * Prefer this library provider for new title discovery when eligible. Does not enable a provider or outbound access.
+   */
+  preferredProviderId?: string;
+  folderRules?: Array<SourceFolderRule>;
+};
+
+/**
+ * Defaults to mixed on creation. Only scene and film classify videos. Independent of VR settings.
+ */
+export type LibrarySourceContentType = 'mixed' | 'scene' | 'film' | 'gallery';
+
+/**
+ * Manual override or classification from enabled locations with available files. Conflicting defaults yield conflict. No explicit default yields unclassified.
+ */
+export type VideoContentType = 'scene' | 'film' | 'unclassified' | 'conflict';
+
 export type LibrarySourceKind = 'filesystem' | 'network' | 'object_store';
 
 export type LibrarySource = {
@@ -999,6 +1055,8 @@ export type LibrarySource = {
   locator: string;
   enabled: boolean;
   writable: boolean;
+  contentType?: LibrarySourceContentType;
+  organization?: SourceOrganization;
   vrLibrary: LibrarySourceVrLibrary;
   createdAt: string;
   updatedAt: string;
@@ -1014,6 +1072,8 @@ export type CreateLibrarySourceRequest = {
   locator: string;
   enabled: boolean;
   writable?: boolean;
+  contentType?: LibrarySourceContentType;
+  organization?: SourceOrganization;
   vrLibrary?: LibrarySourceVrLibrary;
 };
 
@@ -1028,6 +1088,8 @@ export type UpdateLibrarySourceRequest = {
   locator?: string;
   enabled?: boolean;
   writable?: boolean;
+  contentType?: LibrarySourceContentType;
+  organization?: SourceOrganization;
   vrLibrary?: LibrarySourceVrLibrary;
 };
 
@@ -1436,6 +1498,8 @@ export type SceneFileLocation = {
 };
 
 export type CanonicalScene = {
+  contentType?: VideoContentType;
+  contentTypeOverride?: 'scene' | 'film';
   id: string;
   library: CatalogLibrary;
   title: string;
@@ -1797,6 +1861,8 @@ export type SceneCardRendition = {
 };
 
 export type CanonicalSceneListItem = {
+  contentType?: VideoContentType;
+  contentTypeOverride?: 'scene' | 'film';
   id: string;
   libraryId: string;
   title: string;
@@ -1965,6 +2031,7 @@ export type CatalogDiscoveryResult = {
    * Additive, scenes only: the scene list's authorized generated-preview URL, present only while a ready preview exists and the effective client policy allows images. It is always a flat clip: absent when the preview was cut from a side-by-side or top-bottom stereo source, which a card cannot show whole (the scene list's previewSource lets a client crop one eye).
    */
   previewUrl?: string;
+  contentType?: VideoContentType;
   /**
    * Additive, scenes only. The name of the scene's first studio; absent without one.
    */
@@ -2066,6 +2133,10 @@ export type ContentCategoryReconciliation = {
 };
 
 export type UpdateCanonicalSceneRequest = {
+  /**
+   * Set a manual classification or use inherit to clear it. Omission preserves the current override.
+   */
+  contentTypeOverride?: 'scene' | 'film' | 'inherit';
   title: string;
   description?: string;
   releaseDate?: string;
@@ -13801,6 +13872,11 @@ export type ListCanonicalScenesData = {
      */
     sort?: 'created_at' | 'updated_at' | 'title' | 'duration' | 'release_date';
     direction?: 'asc' | 'desc';
+    contentType?: VideoContentType;
+    /**
+     * Match any selected enabled location with an available copy.
+     */
+    sourceId?: Array<string>;
     performerId?: Array<string>;
     studioId?: Array<string>;
     /**
@@ -17131,6 +17207,144 @@ export type UpdateLibraryResponses = {
 };
 
 export type UpdateLibraryResponse = UpdateLibraryResponses[keyof UpdateLibraryResponses];
+
+export type ReviewSourceTypesData = {
+  body?: never;
+  path: {
+    /**
+     * Opaque logical library identifier.
+     */
+    libraryId: string;
+  };
+  query?: never;
+  url: '/api/v1/libraries/{libraryId}/source-classifications';
+};
+
+export type ReviewSourceTypesErrors = {
+  /**
+   * The logical library does not exist.
+   */
+  404: ApiError;
+  /**
+   * The operation failed without exposing internal details.
+   */
+  500: ApiError;
+  /**
+   * The backing service is unavailable.
+   */
+  503: ApiError;
+};
+
+export type ReviewSourceTypesError = ReviewSourceTypesErrors[keyof ReviewSourceTypesErrors];
+
+export type ReviewSourceTypesResponses = {
+  /**
+   * Administrator review of eligible locations.
+   */
+  200: {
+    items: Array<SourceSuggestion>;
+  };
+};
+
+export type ReviewSourceTypesResponse =
+  ReviewSourceTypesResponses[keyof ReviewSourceTypesResponses];
+
+export type ApplySourceTypesData = {
+  body: {
+    items: Array<SourceChoice>;
+  };
+  path: {
+    /**
+     * Opaque logical library identifier.
+     */
+    libraryId: string;
+  };
+  query?: never;
+  url: '/api/v1/libraries/{libraryId}/source-classifications';
+};
+
+export type ApplySourceTypesErrors = {
+  /**
+   * The request is invalid.
+   */
+  400: ApiError;
+  /**
+   * The logical library does not exist.
+   */
+  404: ApiError;
+  /**
+   * A selected location changed. No changes were applied.
+   */
+  409: ApiError;
+  /**
+   * The operation failed without exposing internal details.
+   */
+  500: ApiError;
+  /**
+   * The backing service is unavailable.
+   */
+  503: ApiError;
+};
+
+export type ApplySourceTypesError = ApplySourceTypesErrors[keyof ApplySourceTypesErrors];
+
+export type ApplySourceTypesResponses = {
+  /**
+   * Number of locations updated.
+   */
+  200: {
+    updated: number;
+  };
+};
+
+export type ApplySourceTypesResponse = ApplySourceTypesResponses[keyof ApplySourceTypesResponses];
+
+export type ResolveSourceConflictData = {
+  body: {
+    sceneId: string;
+    contentType: 'scene' | 'film';
+  };
+  path: {
+    /**
+     * Opaque logical library identifier.
+     */
+    libraryId: string;
+  };
+  query?: never;
+  url: '/api/v1/libraries/{libraryId}/source-classifications/resolve';
+};
+
+export type ResolveSourceConflictErrors = {
+  /**
+   * The request is invalid.
+   */
+  400: ApiError;
+  /**
+   * The selected title no longer has a conflict in this library.
+   */
+  409: ApiError;
+  /**
+   * The operation failed without exposing internal details.
+   */
+  500: ApiError;
+  /**
+   * The backing service is unavailable.
+   */
+  503: ApiError;
+};
+
+export type ResolveSourceConflictError =
+  ResolveSourceConflictErrors[keyof ResolveSourceConflictErrors];
+
+export type ResolveSourceConflictResponses = {
+  /**
+   * A manual type was saved for this title.
+   */
+  204: void;
+};
+
+export type ResolveSourceConflictResponse =
+  ResolveSourceConflictResponses[keyof ResolveSourceConflictResponses];
 
 export type ListLibrarySourcesByLibraryData = {
   body?: never;

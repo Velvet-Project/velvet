@@ -391,6 +391,10 @@ func TestCanonicalSceneBrowseAliasAndEditPublicSeams(t *testing.T) {
 	if !ok || len(items) != 1 || first["nextCursor"] == nil {
 		t.Fatalf("scene browse was not bounded: %#v", first)
 	}
+	for _, filter := range []string{"contentType=film", "sourceId=" + locations[0].SourceID} {
+		performJSONRequest(t, routes, http.MethodGet,
+			"/api/v1/libraries/"+library.ID+"/scenes?limit=1&cursor="+first["nextCursor"].(string)+"&"+filter, nil, http.StatusBadRequest)
+	}
 	second := performJSONRequest(t, routes, http.MethodGet,
 		"/api/v1/libraries/"+library.ID+"/scenes?limit=1&cursor="+first["nextCursor"].(string), nil, http.StatusOK)
 	if items, ok := second["items"].([]any); !ok || len(items) != 1 || second["nextCursor"] != nil {
@@ -457,4 +461,152 @@ func TestCanonicalSceneBrowseAliasAndEditPublicSeams(t *testing.T) {
 	}}
 	performJSONRequest(t, routes, http.MethodGet,
 		"/api/v1/libraries/"+library.ID+"/scenes?limit=10&organization=unorganized", nil, http.StatusForbidden)
+}
+
+func TestLocationContentTypes(t *testing.T) {
+	ctx := context.Background()
+	db, library, scene := createHTTPCatalogFixture(t)
+	files, err := db.ListFileLocations(ctx, library.ID)
+	if err != nil || len(files) != 1 {
+		t.Fatalf("fixture files: %v %v", files, err)
+	}
+	routes := httpapi.NewTestHandler(t, httpapi.Dependencies{
+		Scenes: db, Libraries: db, LibrarySources: db, Audit: db,
+		Identity: identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser, Subject: "operator", Roles: []string{"admin"}}},
+	}).Routes()
+	base := "/api/v1/libraries/" + library.ID
+	source := base + "/sources/" + files[0].SourceID
+	title := "/api/v1/scenes/" + scene.ID
+	check := func(kind, extra string) {
+		t.Helper()
+		page := performJSONRequest(t, routes, http.MethodGet, base+"/scenes?contentType="+kind+extra, nil, http.StatusOK)
+		items := page["items"].([]any)
+		if page["total"] != float64(1) || len(items) != 1 || items[0].(map[string]any)["id"] != scene.ID || items[0].(map[string]any)["contentType"] != kind {
+			t.Fatalf("want one %s title, got %#v", kind, page)
+		}
+	}
+	if got := performJSONRequest(t, routes, http.MethodGet, source, nil, http.StatusOK); got["contentType"] != "mixed" {
+		t.Fatal(got)
+	}
+	check("unclassified", "")
+	performJSONRequest(t, routes, http.MethodPatch, source, map[string]any{"contentType": "film"}, http.StatusOK)
+	if got := performJSONRequest(t, routes, http.MethodPatch, source, map[string]any{"name": "Movies HD"}, http.StatusOK); got["contentType"] != "film" {
+		t.Fatal(got)
+	}
+	check("film", "")
+	if err := db.RefreshContentCategoriesNow(ctx); err != nil {
+		t.Fatal(err)
+	}
+	check("film", "&video=flat&sort=duration&sourceId="+files[0].SourceID)
+	performJSONRequest(t, routes, http.MethodPatch, source, map[string]any{"contentType": "movie"}, http.StatusBadRequest)
+	for _, q := range []string{"contentType=mixed", "sourceId=bad", "contentType=film&contentType=scene"} {
+		performJSONRequest(t, routes, http.MethodGet, base+"/scenes?"+q, nil, http.StatusBadRequest)
+	}
+	second := performJSONRequest(t, routes, http.MethodPost, base+"/sources", map[string]any{"name": "Scenes", "kind": "filesystem", "locator": t.TempDir(), "enabled": true, "contentType": "scene"}, http.StatusCreated)
+	id := second["id"].(string)
+	if page := performJSONRequest(t, routes, http.MethodGet, base+"/scenes?sourceId="+id, nil, http.StatusOK); page["total"] != float64(0) {
+		t.Fatal(page)
+	}
+	now := time.Now().UTC()
+	if err := db.CommitObservedFiles(ctx, []storage.ObservedFile{{LibraryID: library.ID, SourceID: id, RelativePath: "copy.mp4", SHA256: strings.Repeat("f", 64), Size: 42, ModifiedAt: now, ObservedAt: now}}); err != nil {
+		t.Fatal(err)
+	}
+	check("conflict", "&sort=release_date&sourceId="+id+"&sourceId="+files[0].SourceID)
+	edit := func(override, want string) {
+		t.Helper()
+		body := map[string]any{"title": scene.Title}
+		if override != "" {
+			body["contentTypeOverride"] = override
+		}
+		got := performJSONRequest(t, routes, http.MethodPatch, title, body, http.StatusOK)
+		if got["contentType"] != want || (want == "film" && got["contentTypeOverride"] != "film") || (want == "conflict" && got["contentTypeOverride"] != nil) {
+			t.Fatal(got)
+		}
+	}
+	performJSONRequest(t, routes, http.MethodPatch, title, map[string]any{"title": scene.Title, "contentTypeOverride": "mixed"}, http.StatusBadRequest)
+	edit("film", "film")
+	edit("", "film")
+	check("film", "")
+	edit("inherit", "conflict")
+	resolve := base + "/source-classifications/resolve"
+	choice := map[string]any{"sceneId": scene.ID, "contentType": "scene"}
+	performJSONRequest(t, vrRoutes(t, db, "user"), http.MethodPost, resolve, choice, http.StatusForbidden)
+	performJSONRequest(t, routes, http.MethodPost, resolve, choice, http.StatusNoContent)
+	check("scene", "")
+	choice["contentType"] = "film"
+	performJSONRequest(t, routes, http.MethodPost, resolve, choice, http.StatusConflict)
+	check("scene", "")
+	edit("inherit", "conflict")
+	performJSONRequest(t, routes, http.MethodPatch, source, map[string]any{"enabled": false}, http.StatusOK)
+	check("scene", "")
+	performJSONRequest(t, routes, http.MethodPatch, base+"/sources/"+id, map[string]any{"contentType": "gallery"}, http.StatusOK)
+	check("unclassified", "")
+}
+
+func TestSourceClassificationReview(t *testing.T) {
+	db, lib, scene := createHTTPCatalogFixture(t)
+	base := "/api/v1/libraries/" + lib.ID
+	path := base + "/source-classifications"
+	admin := vrRoutes(t, db, "admin")
+	user := vrRoutes(t, db, "user")
+	performJSONRequest(t, user, http.MethodGet, path, nil, http.StatusForbidden)
+	performJSONRequest(t, user, http.MethodPost, path, map[string]any{}, http.StatusForbidden)
+	review := func() []any {
+		return performJSONRequest(t, admin, http.MethodGet, path, nil, http.StatusOK)["items"].([]any)
+	}
+	first := review()[0].(map[string]any)
+	if first["titleCount"] != float64(1) {
+		t.Fatal(first)
+	}
+	for _, dir := range []string{"/media/movies/hd", "/media/vr/scenes"} {
+		performJSONRequest(t, admin, http.MethodPost, base+"/sources", map[string]any{"name": strings.TrimPrefix(dir, "/media/"), "kind": "filesystem", "locator": dir, "enabled": true}, http.StatusCreated)
+	}
+	var choices []map[string]any
+	for _, row := range review() {
+		item := row.(map[string]any)
+		if item["sourceId"] == first["sourceId"] {
+			continue
+		}
+		vr := item["locator"] == "/media/vr/scenes"
+		if item["suggestVR"] != vr || (vr && item["contentType"] != "scene") || (!vr && item["contentType"] != "film") {
+			t.Fatal(item)
+		}
+		choices = append(choices, map[string]any{"sourceId": item["sourceId"], "revision": item["revision"], "contentType": item["contentType"], "enableVR": vr})
+	}
+	if len(choices) != 2 {
+		t.Fatal(choices)
+	}
+	if choices[0]["sourceId"].(string) > choices[1]["sourceId"].(string) {
+		choices[0], choices[1] = choices[1], choices[0]
+	}
+	post := func(items []map[string]any, status int) {
+		t.Helper()
+		performJSONRequest(t, admin, http.MethodPost, path, map[string]any{"items": items}, status)
+	}
+	post([]map[string]any{choices[0], choices[0]}, http.StatusBadRequest)
+	revision := choices[1]["revision"]
+	choices[1]["revision"] = "stale"
+	post(choices, http.StatusConflict)
+	if len(review()) != 3 {
+		t.Fatal("partial apply")
+	}
+	choices[1]["revision"] = revision
+	post(choices, http.StatusOK)
+	post(choices, http.StatusConflict)
+	if len(review()) != 1 {
+		t.Fatal("classified locations still proposed")
+	}
+	for _, choice := range choices {
+		got := performJSONRequest(t, admin, http.MethodGet, base+"/sources/"+choice["sourceId"].(string), nil, http.StatusOK)
+		if got["contentType"] != choice["contentType"] || got["vrLibrary"] != choice["enableVR"] {
+			t.Fatal(got)
+		}
+	}
+	film := "film"
+	if _, err := db.UpdateScene(context.Background(), scene.ID, storage.UpdateSceneParams{Title: scene.Title, Actor: "admin", ContentTypeOverride: &film}); err != nil {
+		t.Fatal(err)
+	}
+	if row := review()[0].(map[string]any); row["titleCount"] != float64(0) {
+		t.Fatal(row)
+	}
 }

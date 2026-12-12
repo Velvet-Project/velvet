@@ -395,3 +395,40 @@ it('searches studios on the server as summary rows and never reads the whole dir
     q: 'Dir',
   });
 });
+
+it('clears a manual film override by switching back to the location defaults', () => {
+  const save = vi.fn();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SceneEditDialog
+        isOpen
+        sceneTitle="Archive"
+        libraryId="main"
+        isSaving={false}
+        relationships={{ performer: [], studio: [], tag: [], group: [] }}
+        visibleKinds={[]}
+        unavailableKinds={[]}
+        onClose={vi.fn()}
+        onSave={save}
+        sceneMetadata={{
+          contentType: 'film',
+          contentTypeOverride: 'film',
+          metadataOverrides: [],
+          description: '',
+          releaseDate: '',
+          studioCode: '',
+          director: '',
+          urls: [],
+          customFields: {},
+        }}
+      />
+    </QueryClientProvider>
+  );
+  const type = screen.getByRole('combobox', { name: 'Content type' });
+  expect(type).toHaveValue('film');
+  fireEvent.change(type, { target: { value: 'inherit' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({ title: 'Archive', contentTypeOverride: 'inherit' })
+  );
+});

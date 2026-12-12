@@ -412,6 +412,9 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         <div
           className={`flex h-4 items-baseline gap-1 text-xs text-pearl-500 ${actions ? 'pe-12' : reason ? 'pe-8' : ''}`}
         >
+          {scene.contentType === 'film' && (
+            <span className="shrink-0 rounded bg-noir-700 px-1.5 text-[11px] font-medium text-pearl-200">{t`Film`}</span>
+          )}
           {studio && (
             <Link
               to="/studio/$id"

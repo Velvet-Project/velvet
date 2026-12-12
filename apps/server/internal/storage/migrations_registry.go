@@ -199,7 +199,9 @@ const (
 	migrationSceneSearchDocuments           int64 = 20261205100000
 	migrationSearchDocumentQueues           int64 = 20261205200000
 	migrationSceneSearchDescriptions        int64 = 20261205230000
-	currentSchemaVersion                          = migrationSceneSearchDescriptions
+	migrationLocationContentTypes           int64 = 20261211100000
+	migrationSourceOrganization             int64 = 20261211110000
+	currentSchemaVersion                          = migrationSourceOrganization
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4247,6 +4249,24 @@ var migrations = []migration{
 		// Each scene's resolved description joins its search document at the lowest weight
 		// (search_documents.go).
 		statements: searchDescriptionStatements(),
+	},
+	{
+		version: migrationLocationContentTypes,
+		name:    "location content types and manual video classification",
+		statements: []string{
+			`ALTER TABLE library_sources ADD COLUMN IF NOT EXISTS content_type TEXT NOT NULL DEFAULT 'mixed'
+				CHECK (content_type IN ('mixed','scene','film','gallery'))`,
+			`ALTER TABLE scenes ADD COLUMN IF NOT EXISTS content_type_override TEXT
+				CHECK (content_type_override IN ('scene','film'))`,
+		},
+	},
+	{
+		version: migrationSourceOrganization,
+		name:    "source organization preferences and nested folder rules",
+		statements: []string{
+			`ALTER TABLE library_sources ADD COLUMN IF NOT EXISTS organization_json TEXT NOT NULL DEFAULT '{}'
+			  CHECK (jsonb_typeof(organization_json::jsonb) = 'object')`,
+		},
 	},
 }
 

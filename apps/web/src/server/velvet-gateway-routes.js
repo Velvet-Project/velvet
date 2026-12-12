@@ -483,6 +483,9 @@ export const GATEWAY_ROUTES = Object.freeze(
     route('GET', '/api/v1/libraries/{libraryId}/statistics', { tier: 'read', cacheable: true }),
     // Rule v2's counts: administrators only, and they move while the refresh drains.
     route('GET', '/api/v1/libraries/{libraryId}/content-categories', { tier: 'admin' }),
+    route('GET', '/api/v1/libraries/{libraryId}/source-classifications', { tier: 'admin' }),
+    route('POST', '/api/v1/libraries/{libraryId}/source-classifications', { tier: 'admin' }),
+    route('POST', '/api/v1/libraries/{libraryId}/source-classifications/resolve', { tier: 'admin' }),
     route('GET', '/api/v1/libraries/{libraryId}/sources', { tier: 'admin' }),
     route('POST', '/api/v1/libraries/{libraryId}/sources', { tier: 'admin' }),
     route('GET', '/api/v1/libraries/{libraryId}/sources/{sourceId}', { tier: 'admin' }),

@@ -30,6 +30,9 @@ import type {
   ApplyAssistedPreviewData,
   ApplyAssistedPreviewErrors,
   ApplyAssistedPreviewResponses,
+  ApplySourceTypesData,
+  ApplySourceTypesErrors,
+  ApplySourceTypesResponses,
   ApplyStashConnectionData,
   ApplyStashConnectionErrors,
   ApplyStashConnectionResponses,
@@ -879,6 +882,9 @@ import type {
   ResolveSceneNumberData,
   ResolveSceneNumberErrors,
   ResolveSceneNumberResponses,
+  ResolveSourceConflictData,
+  ResolveSourceConflictErrors,
+  ResolveSourceConflictResponses,
   RestoreExtensionDataData,
   RestoreExtensionDataErrors,
   RestoreExtensionDataResponses,
@@ -906,6 +912,9 @@ import type {
   ReviewProviderMarkersData,
   ReviewProviderMarkersErrors,
   ReviewProviderMarkersResponses,
+  ReviewSourceTypesData,
+  ReviewSourceTypesErrors,
+  ReviewSourceTypesResponses,
   RevokeAccountDeviceCredentialsData,
   RevokeAccountDeviceCredentialsErrors,
   RevokeAccountDeviceCredentialsResponses,
@@ -4259,6 +4268,56 @@ export const updateLibrary = <ThrowOnError extends boolean = false>(
   (options.client ?? client).patch<UpdateLibraryResponses, UpdateLibraryErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/libraries/{libraryId}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Suggest types for enabled mixed filesystem locations without changing them
+ */
+export const reviewSourceTypes = <ThrowOnError extends boolean = false>(
+  options: Options<ReviewSourceTypesData, ThrowOnError>
+): RequestResult<ReviewSourceTypesResponses, ReviewSourceTypesErrors, ThrowOnError> =>
+  (options.client ?? client).get<ReviewSourceTypesResponses, ReviewSourceTypesErrors, ThrowOnError>(
+    {
+      security: [{ scheme: 'bearer', type: 'http' }],
+      url: '/api/v1/libraries/{libraryId}/source-classifications',
+      ...options,
+    }
+  );
+
+/**
+ * Apply selected location types together after administrator review
+ */
+export const applySourceTypes = <ThrowOnError extends boolean = false>(
+  options: Options<ApplySourceTypesData, ThrowOnError>
+): RequestResult<ApplySourceTypesResponses, ApplySourceTypesErrors, ThrowOnError> =>
+  (options.client ?? client).post<ApplySourceTypesResponses, ApplySourceTypesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/libraries/{libraryId}/source-classifications',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Classify one conflicting title without changing its metadata or the location defaults
+ */
+export const resolveSourceConflict = <ThrowOnError extends boolean = false>(
+  options: Options<ResolveSourceConflictData, ThrowOnError>
+): RequestResult<ResolveSourceConflictResponses, ResolveSourceConflictErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ResolveSourceConflictResponses,
+    ResolveSourceConflictErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/libraries/{libraryId}/source-classifications/resolve',
     ...options,
     headers: {
       'Content-Type': 'application/json',

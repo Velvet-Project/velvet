@@ -288,6 +288,7 @@ var APIErrorCodes = []string{
 	"source_not_scannable",
 	"source_path_forbidden",
 	"source_read_only",
+	"source_review_changed",
 	"stash_api_incompatible",
 	"stash_authentication_failed",
 	"stash_connection_failed",

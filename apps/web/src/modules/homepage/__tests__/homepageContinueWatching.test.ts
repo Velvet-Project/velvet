@@ -14,6 +14,19 @@ const progress = (sceneId: string, updatedAt: number) => ({
 });
 
 describe('homepageContinueWatching', () => {
+  it('resumes a film with the current classification and the original progress', () => {
+    const result = homepageContinueWatching({
+      pool: [scene('film', { contentType: 'film' })],
+      latestHistory: [scene('film')],
+      progress: [progress('film', 5)],
+      contentCategory: 'all',
+      vrFilter: 'all',
+    });
+    expect(result[0]).toMatchObject({
+      contentType: 'film',
+      _playbackProgress: { positionSeconds: 120 },
+    });
+  });
   it('drops blocked scenes, studios, performers and tags from Continue summaries', () => {
     const pool = [
       scene('kept'),

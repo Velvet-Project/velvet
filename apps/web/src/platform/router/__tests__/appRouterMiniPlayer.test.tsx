@@ -9,6 +9,8 @@ import { useSceneMiniPlayerHandoff } from '../../../app/pages/useSceneMiniPlayer
 import { clearPlaybackSessions } from '../../velvet/playbackSessions';
 import { resolveCanonicalPlayback } from '../../velvet/canonicalScenesSdk';
 import { accountEpoch, observeOfflineAccount } from '../../../modules/user-data/accountState';
+import { resetPlaybackLifecycleForTests } from '../../../modules/playback/playbackLifecycle';
+import type { PlaybackActivityInput } from '../../velvet/playbackLifecycleSdk';
 import { playbackProgressStore } from '../../../modules/playback/playbackProgressReporting';
 import { readViewingHistory } from '../../../modules/user-data/viewingHistory';
 import { peekConditionalVideoPlayer } from '../../../components/playerChunks';
@@ -23,6 +25,7 @@ const plan = vi.hoisted(() => ({ url: '' }));
 
 const media = vi.hoisted(() => ({
   videos: [] as HTMLVideoElement[],
+  playable: new WeakSet<HTMLVideoElement>(),
   sourceLoads: [] as string[],
   seeks: [] as number[],
 }));
@@ -76,6 +79,13 @@ vi.mock('../../velvet/canonicalScenesSdk', () => ({
   }),
 }));
 
+// The lifecycle queue can finish after React unmounts. Keep that traffic in the
+// fixture even after teardown restores the real fetch implementation.
+vi.mock('../../velvet/playbackLifecycleSdk', () => ({
+  getPlaybackActivity: async () => undefined,
+  recordPlaybackActivity: async (_sessionId: string, event: PlaybackActivityInput) => event,
+}));
+
 vi.mock('../../velvet/subtitlesApi', () => ({
   subtitleKey: (libraryId: string, sceneId: string) => ['subtitles', libraryId, sceneId],
   listSceneSubtitles: vi.fn(async () => []),
@@ -122,7 +132,10 @@ vi.mock('@vidstack/react', () => {
         const video = videoRef.current;
         if (video && queued !== undefined && queued !== video.currentTime)
           video.currentTime = queued;
-        video?.dispatchEvent(new Event('canplay'));
+        if (video) {
+          video.dispatchEvent(new Event('canplay'));
+          media.playable.add(video);
+        }
       }, 0);
       return () => clearTimeout(timer);
     }, [source]);
@@ -290,6 +303,7 @@ describe('persistent mini player across shell navigation', () => {
 
   afterEach(() => {
     clearPlaybackSessions();
+    resetPlaybackLifecycleForTests();
     vi.unstubAllGlobals();
     vi.clearAllMocks();
   });
@@ -301,7 +315,10 @@ describe('persistent mini player across shell navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play page player' }));
     // While the scene plays, the shell warms the mini player's code, so docking renders the
     // player in the same commit that leaves the scene page (as in the browser).
-    await waitFor(() => expect(peekConditionalVideoPlayer()).toBeDefined());
+    // A cold transform of the player graph can exceed Testing Library's polling
+    // window under CI load. Await the imports started by the shell itself.
+    await vi.dynamicImportSettled();
+    expect(peekConditionalVideoPlayer()).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Play on to 0:30' }));
 
     await act(() => router.navigate({ to: '/performers' }));
@@ -309,9 +326,7 @@ describe('persistent mini player across shell navigation', () => {
     const video = (await screen.findByTestId('mini-player-video')) as HTMLVideoElement;
     await waitFor(() => expect(video.getAttribute('src')).toBe(plan.url));
     // Let the player become playable (Vidstack serves its queued requests then).
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    });
+    await waitFor(() => expect(media.playable.has(video)).toBe(true));
     return { router, video };
   };
 
@@ -384,12 +399,16 @@ describe('persistent mini player across shell navigation', () => {
       await screen.findByRole('heading', { name });
       // Let the player settle (playback trust schedules its play request on a frame).
       await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       });
     };
 
     await visit('/', undefined, 'Home page');
+    await visit('/films', undefined, 'Scenes page');
+    expect(router.state.location.pathname).toBe('/films');
+    expect(router.state.matches.at(-1)?.search).toMatchObject({ contentType: 'film' });
     await visit('/scenes', undefined, 'Scenes page');
+    expect(router.state.matches.at(-1)?.search).not.toHaveProperty('contentType');
     await visit('/performer/$id', { id: 'performer-1' }, 'performer detail page');
     await visit('/studios', undefined, 'studio directory page');
     await visit('/', undefined, 'Home page');

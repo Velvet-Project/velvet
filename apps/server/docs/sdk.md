@@ -96,6 +96,61 @@ Clients that decode the job type as a closed enum must accept it. Everything els
 - Automatic merges are ordinary entity merges, listed by `GET /entities/{id}/merges` and reversed by
   `POST /entities/{id}/unmerge`; an unmerged pair is never merged automatically again.
 
+**Administrator sign-in compatibility**
+
+API 0.4.0 adds `administrator` to the authentication methods in system info and
+`local_admin` to audit event actor kinds. Older clients using closed enums may reject
+these responses. Update generated clients before enabling administrator sign-in.
+The Apple and Android SDKs include both values.
+
+**Location defaults and video classification**
+
+- Set `contentType` on a library source when creating or editing it. For example, use
+  `film` for `/media/movies/hd` and `scene` for `/media/vr/scenes`. Set `vrLibrary` independently.
+  Existing sources and new sources without a type default to `mixed`. Neither `mixed` nor
+  `gallery` assigns a video type. Names and paths never change the setting automatically.
+- Canonical scene detail and browse results derive `contentType` from available copies in enabled,
+  user-managed locations in the same library. A disagreement yields `conflict`. No applicable
+  default yields `unclassified`. Changes apply on the next read without rescanning files.
+- To resolve a conflict, send the title and `contentTypeOverride` of `scene` or `film` to
+  `PATCH /api/v1/scenes/{sceneId}`. Use `inherit` to clear it. Omitting the field preserves it.
+- Filter `listCanonicalScenes` by `contentType` and optionally repeat `sourceId` for up to 50
+  locations. Any selected location can match. Classification still considers all relevant copies.
+
+**Reviewing existing locations**
+
+Administrators can call `GET /api/v1/libraries/{libraryId}/source-classifications` to review
+enabled mixed filesystem locations. The root and every descendant of `/media/movies` suggest
+Films, `/media/scenes` suggests Scenes, and `/media/vr` suggests Scenes with a separate opt-in
+for VR detection. Other layouts use whole directory names. Ambiguous matches stay mixed. Counts cover distinct available videos per location, excluding manual
+overrides and merged titles. A title in multiple locations can appear in multiple counts.
+
+POST up to 500 selected `items` to the same endpoint with each `sourceId`, `revision` and
+`contentType`. Omit skipped locations. Set `enableVR` to true to enable detection. Existing VR
+settings are preserved otherwise. A stale location returns 409 and rolls back the entire batch.
+The review changes source settings only. Use the existing VR reclassification workflow to
+revisit previously scanned video formats.
+
+**Location organization and conflict review**
+
+- An administrator can send `organization` when adding or editing a source. Omit it to preserve
+  the current rules. Send `{}` as the organization to clear all rules. The object replaces the
+  previous one in full.
+- Set `folderRules` to up to 64 entries such as `{"folder":"Archive/Features","contentType":"film"}`.
+  Use case-sensitive relative directories with slash separators. The most specific matching
+  directory wins for each file. `mixed` and `gallery` mask the root type for videos. Existing
+  titles update on read and the location review excludes copies already covered by folder rules.
+- Set `defaultTagIds` to up to 32 distinct tag IDs from this library. Velvet applies them once
+  when the scanner creates a title. Updating rules or scanning a known title leaves its tags alone.
+- Set `preferredProviderId` to a scene discovery provider in this library. New scanner titles
+  use that provider alone if it is enabled and allowed outbound discovery. Otherwise normal
+  discovery settings apply. The preference never changes provider permissions or existing claims.
+- Find conflicting titles using `listCanonicalScenes` with `contentType=conflict` and inspect
+  their available copies with `listSceneFileLocations`. POST a `sceneId` and `contentType`
+  (`scene` or `film`) to `/api/v1/libraries/{libraryId}/source-classifications/resolve`.
+  This only updates the title's type override. A 409 means the title no longer conflicts in
+  this library. Clear a manual choice through `updateCanonicalScene` with `inherit`.
+
 **VR detection: the VR library setting and VR reclassification runs**. Accepted breaking change
 (acknowledged): `OperationalJobType` gains `vr_reclassification`. Clients that decode the job type
 as a closed enum must accept it. Everything else is additive.

@@ -21,13 +21,14 @@ type discoveryCursor struct {
 }
 
 type discoveryResultResponse struct {
-	Kind      storage.DiscoveryKind `json:"kind"`
-	ID        string                `json:"id"`
-	Title     string                `json:"title"`
-	Subtitle  string                `json:"subtitle"`
-	CreatedAt string                `json:"createdAt"`
-	UpdatedAt string                `json:"updatedAt"`
-	Target    discoveryTarget       `json:"target"`
+	ContentType string                `json:"contentType,omitempty"`
+	Kind        storage.DiscoveryKind `json:"kind"`
+	ID          string                `json:"id"`
+	Title       string                `json:"title"`
+	Subtitle    string                `json:"subtitle"`
+	CreatedAt   string                `json:"createdAt"`
+	UpdatedAt   string                `json:"updatedAt"`
+	Target      discoveryTarget       `json:"target"`
 	// MatchedAlias is set only on an entity the query matched by an alias.
 	MatchedAlias string `json:"matchedAlias,omitempty"`
 	// The card fields below are additive and absent when unknown, on kinds
@@ -236,6 +237,7 @@ func applyDiscoveryCard(result *discoveryResultResponse, card storage.DiscoveryC
 			result.StudioName = scene.Studios[0].Name
 		}
 		result.ReleaseDate = scene.ReleaseDate
+		result.ContentType = scene.ContentType
 	}
 }
 

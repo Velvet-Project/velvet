@@ -40,3 +40,18 @@ describe('canonicalSceneBrowseRequest admin filters', () => {
     expect(request.sceneOptions).not.toHaveProperty('fingerprint');
   });
 });
+
+it('combines saved location IDs and film filters without exposing admin filters to viewers', () => {
+  const a = '00000000-0000-4000-8000-000000000001';
+  const b = '00000000-0000-4000-8000-000000000002';
+  const search = { sourceId: [a, b, a, 'bad'].join(','), contentType: 'film' };
+  expect(
+    canonicalSceneBrowseRequest(search, { isAdmin: true, vrFilter: 'vr-only' }).sceneOptions
+  ).toMatchObject({ sourceId: [a, b], contentType: 'film', video: 'vr' });
+  const viewer = canonicalSceneBrowseRequest(search, {
+    isAdmin: false,
+    vrFilter: 'all',
+  }).sceneOptions;
+  expect(viewer).not.toHaveProperty('sourceId');
+  expect(viewer.contentType).toBe('film');
+});

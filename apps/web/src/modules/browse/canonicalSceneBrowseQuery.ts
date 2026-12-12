@@ -88,6 +88,19 @@ export const canonicalSceneBrowseRequest = (
       : undefined;
   const fingerprint: CanonicalSceneListOptions['fingerprint'] =
     isAdmin && search.fingerprint === 'missing' ? 'missing' : undefined;
+  const contentType =
+    search.contentType === 'film' ||
+    search.contentType === 'scene' ||
+    (isAdmin && (search.contentType === 'conflict' || search.contentType === 'unclassified'))
+      ? search.contentType
+      : undefined;
+  const sources =
+    isAdmin && typeof search.sourceId === 'string'
+      ? [...new Set(search.sourceId.split(',').filter((id) => canonicalIdPattern.test(id)))].slice(
+          0,
+          50
+        )
+      : [];
   const video = canonicalVideoFilter(vrFilter);
   const category = contentCategoryParameter(contentCategory);
   return {
@@ -103,6 +116,8 @@ export const canonicalSceneBrowseRequest = (
     ].some((id) => !canonicalIdPattern.test(id)),
     sceneOptions: {
       limit: 50,
+      ...(contentType ? { contentType } : {}),
+      ...(sources.length ? { sourceId: sources } : {}),
       sort: canonicalSort(route.sort),
       direction: route.dir.toLowerCase() as 'asc' | 'desc',
       performerId: route.performers,

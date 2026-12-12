@@ -92,6 +92,7 @@ const HomepageFeed: React.FC<{
   onRecommendationFeedback?: (command: RecommendationFeedbackCommand) => void;
   recommendationFeedback?: readonly RecommendationFeedback[];
   thumbnailSize: string;
+  hasFilmRails?: boolean;
   visibleFeed: FeedItem[];
   hasMoreFeed: boolean;
   sentinelRef: React.Ref<HTMLDivElement>;
@@ -104,6 +105,7 @@ const HomepageFeed: React.FC<{
   isAdmin?: boolean;
 }> = ({
   thumbnailSize,
+  hasFilmRails = false,
   visibleFeed,
   hasMoreFeed,
   sentinelRef,
@@ -226,7 +228,7 @@ const HomepageFeed: React.FC<{
         </div>
       )}
 
-      {visibleFeed.length === 0 && (
+      {!hasFilmRails && visibleFeed.length === 0 && (
         <div className="text-center py-24 text-pearl-400">
           <p className="text-lg">{emptyTitle}</p>
           <p className="text-sm mt-2">{emptyBody}</p>

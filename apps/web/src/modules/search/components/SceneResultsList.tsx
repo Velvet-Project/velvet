@@ -7,15 +7,7 @@ import { getSearchNavigationIntent, normalizeSearchResult } from '../searchContr
 import { useAppLocale } from '../../../i18n/LinguiAppProvider';
 import { formatShortDate } from '../../../utils/formatting';
 
-interface SceneResult {
-  id: string;
-  title: string;
-  date?: string;
-  screenshot?: string | null;
-  studio_name?: string | null;
-  duration?: number | null;
-  artworkResolved?: boolean;
-}
+import type { SearchSceneSuggestion as SceneResult } from '../searchClient';
 
 interface SceneResultRowProps {
   scene: SceneResult;
@@ -80,6 +72,9 @@ const SceneResultRow: React.FC<SceneResultRowProps> = ({
       {/* Info */}
       <div className="flex-1 min-w-0">
         <div className="text-sm text-pearl-100 truncate">
+          {scene.contentType === 'film' && (
+            <span className="me-1 rounded bg-noir-700 px-1 text-xs text-pearl-300">{t`Film`}</span>
+          )}
           <bdi>{scene.title}</bdi>
         </div>
         {details.length > 0 && (

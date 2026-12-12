@@ -7,6 +7,7 @@ import {
   HeartIcon,
   QueueListIcon,
   PhotoIcon,
+  FilmIcon,
   CogIcon,
   WrenchScrewdriverIcon,
   ArrowRightOnRectangleIcon,
@@ -55,6 +56,10 @@ const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClose }) =>
       className="absolute bottom-full inset-x-0 bg-noir-900 border-t border-noir-700/50 shadow-dropdown animate-fade-in-up"
     >
       <div className="px-3 py-2 space-y-0.5">
+        <Link to="/films" onClick={onClose} className={linkClass('/films')}>
+          <FilmIcon className="h-5 w-5 flex-shrink-0" />
+          <span className="text-sm font-medium">{t`Films`}</span>
+        </Link>
         {/* Performers */}
         <Link to="/performers" onClick={onClose} className={linkClass('/performers')}>
           <UserGroupIcon className="h-5 w-5 flex-shrink-0" />

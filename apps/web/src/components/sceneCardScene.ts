@@ -19,6 +19,7 @@ export interface SceneCardScene {
   artworkWaiting?: { backupUrl: string };
   title?: string;
   libraryId?: string;
+  contentType?: CanonicalSceneListItem['contentType'];
   isVr?: boolean;
   releaseDate?: string;
   projections?: CanonicalSceneListItem['projections'];
@@ -83,6 +84,7 @@ export const toCanonicalScene = (scene: SceneCardScene): CanonicalSceneListItem 
   return {
     id: scene.id,
     libraryId: scene.libraryId ?? '',
+    contentType: scene.contentType,
     title: scene.title || 'Untitled Scene',
     description: '',
     releaseDate: scene.releaseDate,

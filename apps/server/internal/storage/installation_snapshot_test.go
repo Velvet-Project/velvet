@@ -21,7 +21,7 @@ func TestInstallationDatabaseSnapshotRestoresFreshDatabaseAndResumes(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	sourceRow, err := source.CreateLibrarySource(ctx, storage.CreateLibrarySourceParams{LibraryID: library.ID, Name: "Restored Source", Kind: storage.LibrarySourceKindFilesystem, Locator: "/media/scenes", Enabled: true})
+	sourceRow, err := source.CreateLibrarySource(ctx, storage.CreateLibrarySourceParams{LibraryID: library.ID, Name: "Restored Source", Kind: storage.LibrarySourceKindFilesystem, Locator: "/media/scenes", ContentType: "scene", Enabled: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestInstallationDatabaseSnapshotRestoresFreshDatabaseAndResumes(t *testing.
 		t.Fatal("expected inserted rows")
 	}
 	restored, err := target.GetLibrarySource(ctx, sourceRow.ID)
-	if err != nil || restored.Locator != "/media/scenes" {
+	if err != nil || restored.Locator != "/media/scenes" || restored.ContentType != "scene" {
 		t.Fatalf("stable source was not restored: %#v %v", restored, err)
 	}
 	resumed, err := target.ApplyInstallationDatabase(ctx, snapshot)

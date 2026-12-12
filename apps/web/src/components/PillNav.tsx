@@ -3,6 +3,7 @@ import { Link, useLocation } from '@tanstack/react-router';
 import {
   HomeIcon,
   FilmIcon,
+  VideoCameraIcon,
   UserGroupIcon,
   BuildingOffice2Icon,
   PhotoIcon,
@@ -18,6 +19,7 @@ import { t } from '@lingui/core/macro';
 type NavigationPath =
   | '/'
   | '/scenes'
+  | '/films'
   | '/performers'
   | '/studios'
   | '/galleries'
@@ -47,7 +49,8 @@ const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
   const navItems = useMemo<NavItem[]>(() => {
     const items: NavItem[] = [
       { path: '/', label: t`Home`, exact: true, Icon: HomeIcon },
-      { path: '/scenes', label: t`Scenes`, Icon: FilmIcon },
+      { path: '/scenes', label: t`Scenes`, Icon: VideoCameraIcon },
+      { path: '/films', label: t`Films`, Icon: FilmIcon },
       { path: '/performers', label: t`Performers`, Icon: UserGroupIcon },
       { path: '/studios', label: t`Studios`, Icon: BuildingOffice2Icon },
       {
