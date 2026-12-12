@@ -9,7 +9,21 @@ export const localeDeltaPlugin = (): Plugin => {
   const po = formatter();
   const read = (filename: string, locale: string) =>
     po.parse(readFileSync(filename, 'utf8'), { filename, locale, sourceLocale: 'en' });
-  let source: ReturnType<typeof read> | undefined;
+  // Group similar phrases before compression. Every locale uses the same
+  // insertion order from the English JSON object, including numeric keys.
+  const dictionary = async (filename: string) => {
+    const english = await read(filename, 'en');
+    const entries = Object.entries(english)
+      .filter(([, entry]) => !entry.obsolete)
+      .map(([key, entry]) => [key, entry.translation ?? ''] as const)
+      .sort(([, a], [, b]) => (a < b ? -1 : a > b ? 1 : 0));
+    const catalog = createCompiledCatalog('en', Object.fromEntries(entries), { namespace: 'json' });
+    if (catalog.errors.length) throw new Error('Invalid English catalog');
+    const compiled = JSON.parse(catalog.source).messages;
+    const messages = Object.fromEntries(entries.map(([key]) => [key, compiled[key]]));
+    return { english, messages, keys: Object.keys(messages) };
+  };
+  let source: ReturnType<typeof dictionary> | undefined;
   return {
     name: 'velvet-locale-delta',
     apply: 'build',
@@ -19,11 +33,13 @@ export const localeDeltaPlugin = (): Plugin => {
     },
     async transform(_code, id) {
       const match = id.match(/\/src\/locales\/([^/]+)\/messages\.po$/);
-      if (!match || match[1] === 'en') return;
+      if (!match) return;
       const locale = match[1];
       const filename = resolve(id, '../../en/messages.po');
+      const { english, messages, keys } = await (source ??= dictionary(filename));
+      if (locale === 'en')
+        return `export const messages = JSON.parse(${JSON.stringify(JSON.stringify(messages))});`;
       this.addWatchFile(filename);
-      const english = await (source ??= read(filename, 'en'));
       const overrides: Record<string, string> = {};
       for (const [key, entry] of Object.entries(await read(id, locale))) {
         const translation = entry.translation;
@@ -33,18 +49,13 @@ export const localeDeltaPlugin = (): Plugin => {
       }
       const result = createCompiledCatalog(locale, overrides, { namespace: 'json' });
       if (result.errors.length) this.error(`Invalid translations for ${locale}`);
-      // English is already required for fallback. Use its sorted IDs as a
-      // shared dictionary instead of shipping thousands of random IDs per language.
       const translated = JSON.parse(result.source).messages as Record<string, unknown>;
-      const keys = Object.keys(english)
-        .filter((key) => !english[key].obsolete)
-        .sort();
       const values = keys.map((key) => translated[key] ?? null);
       if (values.filter((entry) => entry !== null).length !== Object.keys(translated).length) {
         this.error(`Unrecognized message ID in ${locale}`);
       }
       return `import { messages as english } from '../en/messages.po';
-        const keys = Object.keys(english).sort();
+        const keys = Object.keys(english);
         const values = JSON.parse(${JSON.stringify(JSON.stringify(values))});
         export const messages = {};
         values.forEach((value, i) => { if (value !== null) messages[keys[i]] = value; });`;
