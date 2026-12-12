@@ -46,7 +46,7 @@ func ComputeCheap(ctx context.Context, source io.ReadSeeker, size int64, include
 		legacyMD5 = md5.New() // #nosec G401 -- compatibility-only evidence.
 		writers = append(writers, legacyMD5)
 	}
-	written, err := copyContext(ctx, io.MultiWriter(writers...), source)
+	written, err := copyContext(ctx, io.MultiWriter(writers...), source, size)
 	if err != nil {
 		return CheapResult{}, fmt.Errorf("hash media: %w", err)
 	}
@@ -147,8 +147,10 @@ func (capture *openSubtitlesCapture) Write(buffer []byte) (int, error) {
 	return len(buffer), nil
 }
 
-func copyContext(ctx context.Context, destination io.Writer, source io.Reader) (int64, error) {
-	buffer := make([]byte, 128*1024)
+func copyContext(ctx context.Context, destination io.Writer, source io.Reader, size int64) (int64, error) {
+	// Keep the sequential read size bounded without allocating a large buffer for
+	// small inputs. Still read through EOF to detect growth or truncation.
+	buffer := make([]byte, max(1, min(size, 128<<10)))
 	var written int64
 	for {
 		if err := ctx.Err(); err != nil {

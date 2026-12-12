@@ -575,3 +575,50 @@ func TestLeavingWaiterWakesOthersAtOnce(t *testing.T) {
 		t.Fatal("hash waiter never admitted")
 	}
 }
+
+// Model the next grant with a full queue and one running generator. A
+// generator at the front of the rotation must let the hash take its turn.
+func TestExtraGenerationYieldsToReadyHashWork(t *testing.T) {
+	for _, mode := range []string{"standard", "high"} {
+		for _, kind := range []Work{Hashing, Fingerprinting} {
+			t.Run(mode+"/"+kind.String(), func(t *testing.T) {
+				c, _ := controllerIn(mode)
+				c.turn = Generation
+				c.active[Generation] = 1
+				c.active[Hashing] = budgetFor(mode).share(Hashing).reserve
+				c.active[Fingerprinting] = 1
+				c.waiting[Generation] = 1
+				c.waiting[kind] = 1
+				if grant, _ := c.try(context.Background(), Generation); grant != nil {
+					t.Fatal("extra generation jumped ahead of a ready hash")
+				}
+				grant, _ := c.try(context.Background(), kind)
+				if grant == nil {
+					t.Fatal("hash blocked behind the yielding generator")
+				}
+				grant()
+				grant, _ = c.try(context.Background(), Generation)
+				if grant == nil {
+					t.Fatal("generation did not reclaim idle capacity")
+				}
+				grant()
+			})
+		}
+	}
+}
+
+func TestFirstGeneratorKeepsTurnAndCappedFingerprintDoesNotBlock(t *testing.T) {
+	c, _ := controllerIn("high")
+	b := budgetFor("high")
+	c.active[Fingerprinting] = b.share(Fingerprinting).cap
+	c.waiting[Fingerprinting] = 1
+	c.waiting[Hashing] = 1
+	if !c.fits(b, Generation) {
+		t.Fatal("first generator must stay in rotation")
+	}
+	c.active[Generation] = 1
+	c.waiting[Hashing] = 0
+	if !c.fits(b, Generation) {
+		t.Fatal("capped fingerprints cannot take the available slot")
+	}
+}

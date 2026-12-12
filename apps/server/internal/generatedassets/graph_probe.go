@@ -1096,7 +1096,7 @@ func grabPHashSamples(ctx context.Context, generator ffmpegGenerator, work graph
 	if err != nil {
 		return err
 	}
-	checked := threadVarianceChecked(work.layout)
+	checked := needsThreadComparison(ctx, work.layout)
 	software := ffmpegGenerator{path: generator.path, probePath: generator.probePath}
 	for _, seconds := range work.phashSamples {
 		if _, err := configured.grabStashPHashFrame(ctx, work.input, seconds, false, 0); err != nil {

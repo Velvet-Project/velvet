@@ -180,10 +180,29 @@ func (control *Controller) BackgroundCPUPercent(ctx context.Context) (int, bool)
 	return policy.CPUPercent(), ok
 }
 
-// fits reports whether work may take one more permit of budget: the total
+// Keep the first generation slot in the normal rotation, so a sustained
+// import cannot starve previews. Extra generators (notably long-running
+// sprites) yield to byte hashing and first pHashes only when that work can
+// actually start. Use this rule in the turn walk as well as admission:
+// otherwise the waiting generator could block the very work it yields to.
+func (control *Controller) fits(budget budget, work Work) bool {
+	if !control.hasCapacity(budget, work) {
+		return false
+	}
+	if work == Generation && control.active[Generation] > 0 {
+		for _, kind := range [...]Work{Hashing, Fingerprinting} {
+			if control.waiting[kind] > 0 && control.hasCapacity(budget, kind) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// hasCapacity reports whether work may take one more permit of budget: the total
 // and the kind's cap both have room, and the permits left still cover every
 // other kind's unfilled reserve. The caller holds mutex.
-func (control *Controller) fits(budget budget, work Work) bool {
+func (control *Controller) hasCapacity(budget budget, work Work) bool {
 	held := 0
 	for kind := Hashing; kind < workKinds; kind++ {
 		held += control.active[kind]
