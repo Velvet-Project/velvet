@@ -643,6 +643,7 @@ html[data-velvet-images-allowed='false'] img:not([data-policy-exempt='true']) {
 
 [data-film-expanded] .film-card-media {
   aspect-ratio: 16 / 9;
+  border-radius: 0;
   background: black;
 }
 [data-film-expanded] .film-card-media video:not([data-preview-eye]) {

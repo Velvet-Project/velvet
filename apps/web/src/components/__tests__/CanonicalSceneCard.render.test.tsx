@@ -412,12 +412,14 @@ it('widens a film in its row and restores adjacent posters without replacing the
     expect(overlay).toHaveTextContent('1:00');
     expect(overlay).toContainElement(slider);
     expect(overlay).toContainElement(video);
+    expect(screen.getByTestId('scene-preview-holder')).toHaveClass('bg-black');
     fireEvent.pointerMove(slider, { pointerType: 'mouse', clientX: 900, clientY: 300 });
     expect(screen.getByTestId('film-quick-preview')).toContainElement(slider);
     fireEvent.pointerLeave(overlay, { pointerType: 'mouse' });
     expect(cells[3].style.flexBasis).toBe('');
     expect(cells[0].style.height).toBe('');
     expect(screen.queryByText('Sample actor')).toBeNull();
+    expect(screen.getByTestId('scene-preview-holder')).not.toHaveClass('bg-black');
     expect(screen.queryByTestId('film-quick-preview')).toBeNull();
     expect(screen.getByRole('slider')).toBe(slider);
   } finally {
