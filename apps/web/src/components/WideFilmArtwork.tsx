@@ -1,0 +1,109 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { t } from '@lingui/core/macro';
+import { queryKeys } from '../platform/query/keys';
+import { catalogArtworkQuery, sceneCoverTarget } from '../platform/velvet/catalogArtworkQueries';
+import type { CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
+import {
+  GENERATED_CONTENT_URL,
+  readGeneratedThumbnailTimeline,
+} from '../platform/velvet/generatedAssetContent';
+import { filmBackdrop, tmdbFilmArt } from '../platform/velvet/sceneCoverDisplay';
+import PolicyImage from './PolicyImage';
+
+export default function WideFilmArtwork({
+  scene,
+  children,
+}: {
+  scene: CanonicalSceneListItem;
+  children: React.ReactNode;
+}) {
+  const slot = useRef<HTMLSpanElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [failedBackdrop, setFailedBackdrop] = useState('');
+  const [failedStill, setFailedStill] = useState('');
+  useEffect(() => {
+    if (!slot.current || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(slot.current);
+    return () => observer.disconnect();
+  }, []);
+  const { libraryId, id, artworkUrl, scrubberUrl } = scene;
+  const inLibrary = (url: string) =>
+    GENERATED_CONTENT_URL.test(url) &&
+    url.startsWith(`/api/v1/libraries/${libraryId}/generated-assets/`);
+  // Share detail-page reads without polling pending artwork from every rail card.
+  const options = { retry: false, refetchOnWindowFocus: false, staleTime: 300000 };
+  const { data: art } = useQuery({
+    ...catalogArtworkQuery(visible ? sceneCoverTarget(libraryId, id) : null),
+    ...options,
+    refetchInterval: false,
+  });
+  const current =
+    art?.libraryId === libraryId &&
+    art.targetId === id &&
+    art.url === artworkUrl &&
+    !art.framing &&
+    art.recipeVersion === 'provider-scene-cover-v1'
+      ? art
+      : undefined;
+  const selected = current?.candidates?.find((item) => item.selected && item.status === 'ready');
+  const poster = selected && tmdbFilmArt(selected) === 'poster';
+  const wide = filmBackdrop(scene.contentType, current);
+  const backdrop = inLibrary(wide) && wide !== failedBackdrop ? wide : '';
+  const timeline =
+    poster &&
+    !backdrop &&
+    !scene.isVr &&
+    scene.scrubberState === 'ready' &&
+    scrubberUrl &&
+    inLibrary(scrubberUrl)
+      ? scrubberUrl
+      : '';
+  const { data: cues } = useQuery({
+    ...options,
+    queryKey: queryKeys.sceneCardTimeline(timeline),
+    queryFn: ({ signal }) => readGeneratedThumbnailTimeline(timeline, signal),
+    enabled: !!timeline,
+  });
+  const sprite = timeline && cues?.[0]?.url;
+  const still = sprite && inLibrary(sprite) ? sprite.replace(/\/content$/, '/backup-still') : '';
+  const src = backdrop || (still !== failedStill ? still : '');
+  return (
+    <span ref={slot} className="relative block h-full w-full overflow-hidden">
+      {src ? (
+        <PolicyImage
+          key={src}
+          src={src}
+          allowed
+          alt={backdrop ? t`${scene.title} cover` : t`${scene.title} still`}
+          data-cover={backdrop ? 'backdrop' : 'backup'}
+          decoding="async"
+          className="h-full w-full object-cover"
+          onError={() => (backdrop ? setFailedBackdrop(src) : setFailedStill(src))}
+        />
+      ) : (
+        <>
+          {poster && (
+            <PolicyImage
+              allowed
+              alt=""
+              aria-hidden="true"
+              src={artworkUrl}
+              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-xl"
+            />
+          )}
+          <span className="relative block h-full w-full">{children}</span>
+        </>
+      )}
+    </span>
+  );
+}

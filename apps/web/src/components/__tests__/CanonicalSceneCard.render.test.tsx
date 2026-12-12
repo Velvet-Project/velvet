@@ -1,3 +1,5 @@
+import { queryKeys } from '../../platform/query/keys';
+import { sceneCoverTarget } from '../../platform/velvet/catalogArtworkQueries';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -398,7 +400,19 @@ it('widens a film in its row and restores adjacent posters without replacing the
     const video = view.container.querySelector('video')!;
     const slider = screen.getByRole('slider');
     expect(screen.queryByTestId('film-quick-preview')).toBeNull();
+    const checkCredits = () => {
+      expect(screen.getByRole('link', { name: 'Sample actor' })).toHaveAttribute(
+        'href',
+        '/performer/$id'
+      );
+      expect(screen.getByRole('link', { name: 'Example studio' })).toHaveAttribute(
+        'href',
+        '/studio/$id'
+      );
+    };
+    checkCredits();
     fireEvent.playing(video);
+    checkCredits();
     const overlay = screen.getByTestId('film-quick-preview');
     const cells = screen.getAllByRole('listitem');
     expect(overlay).not.toHaveClass('absolute');
@@ -418,7 +432,7 @@ it('widens a film in its row and restores adjacent posters without replacing the
     fireEvent.pointerLeave(overlay, { pointerType: 'mouse' });
     expect(cells[3].style.flexBasis).toBe('');
     expect(cells[0].style.height).toBe('');
-    expect(screen.queryByText('Sample actor')).toBeNull();
+    checkCredits();
     expect(screen.getByTestId('scene-preview-holder')).not.toHaveClass('bg-black');
     expect(screen.queryByTestId('film-quick-preview')).toBeNull();
     expect(screen.getByRole('slider')).toBe(slider);
@@ -461,4 +475,46 @@ it('opens film actions without navigation, suspends preview, and restores focus 
   });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(onOpen).not.toHaveBeenCalled();
+});
+
+describe('landscape film artwork', () => {
+  const film = { ...scene, contentType: 'film' as const };
+  const wide = artworkUrl.replace('artwork-1', 'wide');
+  const poster = {
+    selected: true,
+    width: 600,
+    height: 900,
+    source: 'plugin-tmdb',
+    status: 'ready',
+    url: artworkUrl,
+  };
+  const setup = (recipeVersion = 'provider-scene-cover-v1') => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    client.setQueryData(queryKeys.catalogArtwork(sceneCoverTarget(scene.libraryId, scene.id)), {
+      libraryId: scene.libraryId,
+      targetId: scene.id,
+      url: artworkUrl,
+      recipeVersion,
+      candidates: [poster, { ...poster, selected: false, width: 1600, url: wide }],
+    });
+    return render(wrap(<CanonicalSceneCard scene={film} landscape imagesAllowed />));
+  };
+  it('uses a wide provider image, then a generated still and finally the original poster on errors', async () => {
+    setup();
+    const image = screen.getByAltText('Render scene cover');
+    expect(image).toHaveAttribute('src', wide);
+    expect(image).toHaveClass('object-cover');
+    fireEvent.error(image);
+    const still = await screen.findByAltText('Render scene still');
+    expect(still).toHaveAttribute(
+      'src',
+      '/api/v1/libraries/library-1/generated-assets/sprite-1/backup-still'
+    );
+    fireEvent.error(still);
+    expect(screen.getByAltText('Render scene cover')).toHaveAttribute('src', artworkUrl);
+  });
+  it('respects a manually chosen cover', () => {
+    setup('manual');
+    expect(screen.getByAltText('Render scene cover')).toHaveAttribute('src', artworkUrl);
+  });
 });
