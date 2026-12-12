@@ -9,12 +9,7 @@ import { homeSection } from './HomeSection';
 import { useAppLocale } from '../../../i18n/LinguiAppProvider';
 import LoadErrorState from '../../../components/LoadErrorState';
 import { t } from '@lingui/core/macro';
-
-function getHomepageGridClasses(thumbnailSize: string) {
-  if (thumbnailSize === 'small') return 'grid-cols-2 md:grid-cols-4 lg:grid-cols-6';
-  if (thumbnailSize === 'large') return 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
-  return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
-}
+import { getHomepageGridClasses } from '../../../app/pages/homepageRail';
 
 /** Cards in the widest first row; only these are likely above the fold on first paint. */
 function getLeadingRowSize(thumbnailSize: string) {

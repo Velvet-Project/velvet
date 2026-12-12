@@ -5,7 +5,11 @@ import type { Scene } from '../../../utils/recommendations';
 import type { RecommendationFeedback } from '../../../platform/velvet/recommendationFeedbackSdk';
 import { applyRecommendationFeedback } from '../../recommendations/feedbackOrder';
 import SceneCard from '../../../components/SceneCard';
-import { HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
+import {
+  getHomepageGridClasses,
+  homepageRailWidth,
+  HOMEPAGE_SECTION_ACTION_CLASS,
+} from '../../../app/pages/homepageRail';
 import { homeSection } from './HomeSection';
 
 export function selectFilmRails({
@@ -53,9 +57,12 @@ export function filmRail(
   wide = false
 ) {
   if (!films.length) return null;
-  const columns =
-    !wide && thumbnailSize === 'large' ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-4';
-  const cardWidth = wide ? 'w-[70%]' : 'w-[clamp(112px,36%,180px)]';
+  const columns = wide
+    ? getHomepageGridClasses(thumbnailSize)
+    : thumbnailSize === 'large'
+      ? 'md:grid-cols-2 lg:grid-cols-4'
+      : 'md:grid-cols-4';
+  const cardWidth = wide ? homepageRailWidth(thumbnailSize) : 'w-[clamp(112px,36%,180px)]';
   return homeSection({
     title,
     action: (

@@ -55,3 +55,17 @@ export function getHomepageFeaturedPerformerHeading(
     ? `Because you liked ${featuredPerformer.name}`
     : `Because you watch ${featuredPerformer.name}`;
 }
+
+export function getHomepageGridClasses(thumbnailSize: string) {
+  if (thumbnailSize === 'small') return 'grid-cols-2 md:grid-cols-4 lg:grid-cols-6';
+  if (thumbnailSize === 'large') return 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
+  return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
+}
+
+export function homepageRailWidth(thumbnailSize: string) {
+  return thumbnailSize === 'small'
+    ? 'basis-1/3 sm:basis-1/4 lg:basis-1/6'
+    : thumbnailSize === 'large'
+      ? 'basis-4/5 sm:basis-1/2 lg:basis-1/3'
+      : 'basis-3/5 sm:basis-1/3 lg:basis-1/4';
+}

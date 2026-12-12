@@ -4,7 +4,7 @@ import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import { ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
 
-import { HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
+import { homepageRailWidth, HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
 import SceneCard from '../../../components/SceneCard';
 import type { SceneCardScene } from '../../../components/sceneCardScene';
 import type { CanonicalSceneListItem } from '../../../platform/velvet/canonicalScenesSdk';
@@ -54,12 +54,7 @@ function sceneRail<Scene extends SceneCardScene | CanonicalSceneListItem>(
   actions?: (scene: Scene) => React.ReactNode
 ) {
   if (scenes.length === 0) return null;
-  const width =
-    thumbnailSize === 'small'
-      ? 'basis-1/3 sm:basis-1/4 lg:basis-1/6'
-      : thumbnailSize === 'large'
-        ? 'basis-4/5 sm:basis-1/2 lg:basis-1/3'
-        : 'basis-3/5 sm:basis-1/3 lg:basis-1/4';
+  const width = homepageRailWidth(thumbnailSize);
 
   return homeSection({
     title,

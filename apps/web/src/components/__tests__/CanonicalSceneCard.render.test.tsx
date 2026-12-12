@@ -342,6 +342,31 @@ it('opens the film route from both poster and title', () => {
   expect(view.container.querySelectorAll('a[href="/film/$id"]')).toHaveLength(2);
 });
 
+it('identifies films in mixed landscape rows without labeling scenes', () => {
+  const view = render(
+    wrap(
+      <CanonicalSceneCard
+        scene={{ ...scene, contentType: 'film' }}
+        imagesAllowed
+        compactPoster
+        landscape
+      />
+    )
+  );
+  expect(screen.getByText('Film')).toBeVisible();
+  view.rerender(
+    wrap(
+      <CanonicalSceneCard
+        scene={{ ...scene, contentType: 'scene' }}
+        imagesAllowed
+        compactPoster
+        landscape
+      />
+    )
+  );
+  expect(screen.queryByText('Film')).toBeNull();
+});
+
 it('keeps Home posters to a title and release year', ({ onTestFinished }) => {
   setFilmLayout('poster');
   onTestFinished(() => {

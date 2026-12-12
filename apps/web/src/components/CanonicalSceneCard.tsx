@@ -290,6 +290,9 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       : formatDuration(scene.durationMs);
 
   const { wide } = useFilmLayout();
+  const filmBadge = scene.contentType === 'film' && (
+    <span className="shrink-0 rounded bg-noir-700 px-1.5 text-[11px] font-medium text-pearl-200">{t`Film`}</span>
+  );
   const wideFilm = scene.contentType === 'film' && (landscape || wide);
   return (
     <article
@@ -510,6 +513,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           <div
             className={`flex h-5 items-baseline gap-1 overflow-hidden text-xs leading-5 text-pearl-400 ${actions ? 'pe-12' : ''}`}
           >
+            {landscape && filmBadge}
             {releaseDate && releaseMonth && (
               <time className="shrink-0" dateTime={releaseDate}>
                 {releaseDate.slice(0, 4)}
@@ -555,9 +559,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           <div
             className={`flex h-4 items-baseline gap-1 text-xs text-pearl-500 ${actions ? 'pe-12' : reason ? 'pe-8' : ''}`}
           >
-            {scene.contentType === 'film' && (
-              <span className="shrink-0 rounded bg-noir-700 px-1.5 text-[11px] font-medium text-pearl-200">{t`Film`}</span>
-            )}
+            {filmBadge}
             {studio && (
               <Link
                 to="/studio/$id"

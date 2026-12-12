@@ -5,17 +5,14 @@ import { Link } from '@tanstack/react-router';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import SceneCard from '../../../components/SceneCard';
 import { getProxyPath } from '../../../utils/media';
-import { HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
+import {
+  getHomepageGridClasses,
+  HOMEPAGE_SECTION_ACTION_CLASS,
+} from '../../../app/pages/homepageRail';
 import { homeSection } from './HomeSection';
 import HomepageScrollRail from './HomepageScrollRail';
 import { useAppLocale } from '../../../i18n/LinguiAppProvider';
 import { t } from '@lingui/core/macro';
-
-function getHomepageGridClasses(thumbnailSize: string) {
-  if (thumbnailSize === 'small') return 'grid-cols-2 md:grid-cols-4 lg:grid-cols-6';
-  if (thumbnailSize === 'large') return 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
-  return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
-}
 
 const translateFeaturedPerformerHeading = (heading: string): string => {
   const dynamicPrefixes: Array<[prefix: string, translatedPrefix: string]> = [

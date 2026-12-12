@@ -17,17 +17,19 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 it.each([
-  [true, 'w-[70%]', 'md:grid-cols-4'],
-  [false, 'w-[clamp(112px,36%,180px)]', 'md:grid-cols-2'],
+  [true, 'small', 'sm:basis-1/4', 'md:grid-cols-4'],
+  [true, 'medium', 'sm:basis-1/3', 'md:grid-cols-3'],
+  [true, 'large', 'sm:basis-1/2', 'md:grid-cols-2'],
+  [false, 'large', 'w-[clamp(112px,36%,180px)]', 'md:grid-cols-2'],
 ] as const)(
-  'scrolls on phones and restores the grid at tablet width (wide=%s)',
-  (wide, width, columns) => {
+  'scrolls on phones and restores the grid at tablet width (wide=%s, size=%s)',
+  (wide, size, width, columns) => {
     render(
       filmRail(
         'Films',
         [{ id: '1', libraryId: 'archive', title: 'Test film', contentType: 'film' }],
         'archive',
-        'large',
+        size,
         undefined,
         wide
       )
