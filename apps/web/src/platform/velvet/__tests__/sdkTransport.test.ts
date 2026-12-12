@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getGeneratedAssetContent } from '../generated';
-import { callVelvetSdk, VelvetSdkError } from '../sdkTransport';
+import { callVelvetSdk, gatedFetchOptions, VelvetSdkError } from '../sdkTransport';
 import {
   setDiagnosticsSink,
   type DiagnosticsSink,
@@ -30,6 +30,32 @@ describe('Velvet SDK transport', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     setDiagnosticsSink(null);
+  });
+
+  it('sends the scoped request once and preserves the body, headers and cancellation', async () => {
+    const send = vi
+      .fn<(request: Request) => Promise<Response>>()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', send);
+    const controller = new AbortController();
+    const request = new Request('http://localhost/api/v1/test', {
+      method: 'POST',
+      headers: { 'Velvet-API-Version': 'v1' },
+      body: 'payload',
+      signal: controller.signal,
+    });
+    await gatedFetchOptions(
+      () => true,
+      () => new Error('refused')
+    ).fetch(request);
+    expect(send).toHaveBeenCalledOnce();
+    const sent = send.mock.calls[0][0];
+    expect(sent.headers.get('Velvet-API-Version')).toBe('v1');
+    expect(sent.headers.get('Velvet-Device-Class')).toBeTruthy();
+    expect(request.headers.has('Velvet-Device-Class')).toBe(false);
+    expect(await sent.text()).toBe('payload');
+    controller.abort();
+    expect(sent.signal.aborted).toBe(true);
   });
 
   // A report names Core's own diagnostic id, never an id a client chose, and the

@@ -50,11 +50,11 @@ func (database *Database) ResolveStashSceneAliases(ctx context.Context, ids, lib
 }
 
 // ListSceneSummaries returns hydrated browse summaries (entities, metadata,
-// projections, previews) for the requested scenes, which may span libraries.
+// projections, previews) for the requested scenes, within the supplied libraries.
 // Scenes that no longer exist or were merged into another identity are omitted;
-// callers own ordering and library checks.
-func (database *Database) ListSceneSummaries(ctx context.Context, sceneIDs []string) ([]Scene, error) {
-	unique := make([]any, 0, len(sceneIDs))
+// callers own ordering. An empty scope yields no scenes.
+func (database *Database) ListSceneSummaries(ctx context.Context, sceneIDs, libraryIDs []string) ([]Scene, error) {
+	unique := make([]string, 0, len(sceneIDs))
 	seen := make(map[string]struct{}, len(sceneIDs))
 	for _, id := range sceneIDs {
 		id = strings.TrimSpace(id)
@@ -67,38 +67,27 @@ func (database *Database) ListSceneSummaries(ctx context.Context, sceneIDs []str
 	if len(unique) > maximumSceneSummaryLookup {
 		return nil, fmt.Errorf("%w: too many scene summaries requested", ErrInvalidCanonicalGraph)
 	}
-	if len(unique) == 0 {
+	if len(unique) == 0 || len(libraryIDs) == 0 {
 		return []Scene{}, nil
 	}
-	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(unique)), ",")
-	query := sceneSummaryPageSQL(placeholders,
-		` WHERE NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)`)
-	rows, err := database.sql.QueryContext(ctx, database.bind(query), unique...)
+	rows, err := database.sql.QueryContext(ctx, scopedSceneSummariesSQL, unique, libraryIDs)
 	if err != nil {
 		return nil, fmt.Errorf("list scene summaries: %w", err)
 	}
 	defer rows.Close()
-	scenes := make([]Scene, 0, len(unique))
-	for rows.Next() {
-		scene, err := scanSceneSummary(rows.Scan)
-		if err != nil {
-			return nil, fmt.Errorf("scan scene summary: %w", err)
-		}
-		scenes = append(scenes, scene)
+	scenes, err := readSceneSummaries(rows, len(unique))
+	if err != nil {
+		return nil, err
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate scene summaries: %w", err)
-	}
-	if err := database.hydrateMixedLibraryScenes(ctx, scenes); err != nil {
+	if err := database.hydrateSceneSummaries(ctx, scenes); err != nil {
 		return nil, err
 	}
 	return scenes, nil
 }
 
-// hydrateMixedLibraryScenes fills the same entity, metadata, projection, and
-// preview fields as browse. It resolves previews per library because the scenes
-// may span libraries.
-func (database *Database) hydrateMixedLibraryScenes(ctx context.Context, scenes []Scene) error {
+// Summaries and browse pages use the same bounded reads, even when
+// the requested scenes span several libraries.
+func (database *Database) hydrateSceneSummaries(ctx context.Context, scenes []Scene) error {
 	if err := database.hydrateSceneEntitySummaries(ctx, scenes); err != nil {
 		return err
 	}
@@ -108,29 +97,10 @@ func (database *Database) hydrateMixedLibraryScenes(ctx context.Context, scenes 
 	if err := database.hydrateSceneProjections(ctx, scenes); err != nil {
 		return err
 	}
-	byLibrary := map[string][]int{}
-	order := []string{}
-	for index := range scenes {
-		libraryID := scenes[index].LibraryID
-		if _, exists := byLibrary[libraryID]; !exists {
-			order = append(order, libraryID)
-		}
-		byLibrary[libraryID] = append(byLibrary[libraryID], index)
+	if err := database.hydrateScenePreviewAssets(ctx, scenes); err != nil {
+		return err
 	}
-	for _, libraryID := range order {
-		indexes := byLibrary[libraryID]
-		group := make([]Scene, len(indexes))
-		for position, index := range indexes {
-			group[position] = scenes[index]
-		}
-		if err := database.hydrateSceneBrowseAssets(ctx, libraryID, group); err != nil {
-			return err
-		}
-		for position, index := range indexes {
-			scenes[index] = group[position]
-		}
-	}
-	return nil
+	return database.hydrateSceneCoverWaits(ctx, scenes)
 }
 
 // Location defaults apply to current copies in this library only. A mixed or
@@ -175,6 +145,11 @@ var sceneSummaryColumns = `scene.id,scene.library_id,scene.title,scene.created_a
 func sceneSummarySource(sceneFilter string) string {
 	return sceneSummaryFrom + sceneFilter + sceneSummaryJoins
 }
+
+// Apply account scope before aggregating renditions or loading any metadata.
+var scopedSceneSummariesSQL = `SELECT ` + sceneSummaryColumns + ` FROM ` +
+	sceneSummarySource(`WHERE s.id=ANY($1::varchar[]) AND s.library_id=ANY($2::varchar[])`) +
+	` WHERE NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)`
 
 // Build the static projection and joins once. The only dynamic parts of a
 // bounded summary read are its page keys and optional outer order or filter.
@@ -244,35 +219,41 @@ func (scene *Scene) setCardRendition(id string, rank int64, projection string) {
 	scene.CardRendition = &SceneCardRendition{ID: id, QualityClass: label, Projection: projection}
 }
 
-// scanSceneSummary scans sceneSummaryColumns after any caller-owned prefix
-// destinations.
-func scanSceneSummary(scan func(dest ...any) error, prefix ...any) (Scene, error) {
-	var scene Scene
-	var createdAt, updatedAt, descriptionJSON string
-	var isVR, interactive, organized int64
-	var renditionID, projection string
-	var resolutionRank int64
-	dest := append(append([]any{}, prefix...), &scene.ID, &scene.LibraryID, &scene.Title, &createdAt, &updatedAt,
-		&descriptionJSON, &scene.DurationMS, &scene.VersionCount, &scene.Width, &scene.Height, &isVR, &interactive, &organized,
-		&scene.ArtworkState, &scene.ArtworkAssetID, &renditionID, &resolutionRank, &projection, &scene.ContentType, &scene.ContentTypeOverride)
-	if err := scan(dest...); err != nil {
-		return Scene{}, err
-	}
+func readSceneSummaries(rows *sql.Rows, capacity int) ([]Scene, error) {
 	var err error
-	if scene.Description, err = decodeAssistedSceneDescription(descriptionJSON); err != nil {
-		return Scene{}, err
+	// Scan directly into the page backing array and reuse the temporary
+	// destinations. database/sql retains none of these pointers between rows.
+	items := make([]Scene, 0, capacity)
+	var createdAt, updatedAt, descriptionJSON, renditionID, projection string
+	var isVR, interactive, organized, resolutionRank int64
+	for rows.Next() {
+		items = append(items, Scene{})
+		scene := &items[len(items)-1]
+		if err := rows.Scan(&scene.ID, &scene.LibraryID, &scene.Title, &createdAt, &updatedAt,
+			&descriptionJSON,
+			&scene.DurationMS, &scene.VersionCount, &scene.Width, &scene.Height, &isVR, &interactive,
+			&organized,
+			&scene.ArtworkState, &scene.ArtworkAssetID, &renditionID, &resolutionRank, &projection, &scene.ContentType, &scene.ContentTypeOverride); err != nil {
+			return nil, fmt.Errorf("scan scene page: %w", err)
+		}
+		if scene.Description, err = decodeAssistedSceneDescription(descriptionJSON); err != nil {
+			return nil, err
+		}
+		if scene.CreatedAt, err = parseTime(createdAt); err != nil {
+			return nil, err
+		}
+		if scene.UpdatedAt, err = parseTime(updatedAt); err != nil {
+			return nil, err
+		}
+		scene.IsVR = isVR != 0
+		scene.Interactive = interactive != 0
+		scene.Organized = organized != 0
+		scene.setCardRendition(renditionID, resolutionRank, projection)
 	}
-	if scene.CreatedAt, err = parseTime(createdAt); err != nil {
-		return Scene{}, err
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate scene page: %w", err)
 	}
-	if scene.UpdatedAt, err = parseTime(updatedAt); err != nil {
-		return Scene{}, err
-	}
-	scene.IsVR = isVR != 0
-	scene.Interactive = interactive != 0
-	scene.Organized = organized != 0
-	scene.setCardRendition(renditionID, resolutionRank, projection)
-	return scene, nil
+	return items, nil
 }
 
 // Use the identical tie-breaker for the portrait filter and displayed version.

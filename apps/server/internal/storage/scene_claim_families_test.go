@@ -148,7 +148,7 @@ func (fixture sceneClaimFixture) views(scene storage.Scene) sceneViews {
 	if err != nil || len(page.Items) != 1 {
 		fixture.t.Fatalf("browse scene %s: %#v %v", scene.ID, page.Items, err)
 	}
-	summaries, err := fixture.database.ListSceneSummaries(fixture.ctx, []string{scene.ID})
+	summaries, err := fixture.database.ListSceneSummaries(fixture.ctx, []string{scene.ID}, []string{fixture.library.ID})
 	if err != nil || len(summaries) != 1 {
 		fixture.t.Fatalf("summarize scene %s: %#v %v", scene.ID, summaries, err)
 	}

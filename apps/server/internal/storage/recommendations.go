@@ -61,7 +61,7 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		return result, err
 	}
 	if sceneID != "" {
-		scenes, err := database.ListSceneSummaries(ctx, []string{sceneID})
+		scenes, err := database.ListSceneSummaries(ctx, []string{sceneID}, []string{libraryID})
 		if err != nil {
 			return result, err
 		}
@@ -292,16 +292,12 @@ func (database *Database) countRecommendationTags(ctx context.Context, tags []Sc
 // hydrateRecommendationScenes loads summaries in batches of at most 200 and
 // keeps only scenes of the requested library.
 func (database *Database) hydrateRecommendationScenes(ctx context.Context, libraryID string, ids []string, result *RecommendationSnapshot) error {
-	for start := 0; start < len(ids); start += 200 {
-		scenes, err := database.ListSceneSummaries(ctx, ids[start:min(start+200, len(ids))])
+	for batch := range slices.Chunk(ids, maximumSceneSummaryLookup) {
+		scenes, err := database.ListSceneSummaries(ctx, batch, []string{libraryID})
 		if err != nil {
 			return err
 		}
-		for _, scene := range scenes {
-			if scene.LibraryID == libraryID {
-				result.Scenes = append(result.Scenes, scene)
-			}
-		}
+		result.Scenes = append(result.Scenes, scenes...)
 	}
 	return nil
 }

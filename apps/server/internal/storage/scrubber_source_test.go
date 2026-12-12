@@ -131,7 +131,7 @@ func TestScrubberSource(t *testing.T) {
 	}
 
 	// Summaries (Home rails, recommendations) are hydrated the same way.
-	summaries, err := database.ListSceneSummaries(ctx, []string{overUnder.Scene.ID})
+	summaries, err := database.ListSceneSummaries(ctx, []string{overUnder.Scene.ID}, []string{library.ID})
 	if err != nil {
 		t.Fatal(err)
 	}

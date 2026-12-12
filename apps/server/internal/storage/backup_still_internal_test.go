@@ -39,11 +39,11 @@ func TestAPageOfCoveredScenesMakesNoCoverWaitQuery(t *testing.T) {
 	}
 	covered := []Scene{{ID: "covered-1", ArtworkState: string(GeneratedAssetReady)},
 		{ID: "covered-2", ArtworkState: string(GeneratedAssetReady)}}
-	if err := database.hydrateSceneCoverWaits(ctx, defaultLibraryID, covered); err != nil {
+	if err := database.hydrateSceneCoverWaits(ctx, covered); err != nil {
 		t.Fatalf("covered page = %v; want no query", err)
 	}
 	uncovered := append(covered, Scene{ID: "missing", ArtworkState: "missing"})
-	if err := database.hydrateSceneCoverWaits(ctx, defaultLibraryID, uncovered); err == nil {
+	if err := database.hydrateSceneCoverWaits(ctx, uncovered); err == nil {
 		t.Fatal("a page with a scene without a cover made no query")
 	}
 }

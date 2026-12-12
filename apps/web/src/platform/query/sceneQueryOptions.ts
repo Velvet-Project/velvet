@@ -33,7 +33,10 @@ const canonicalSceneOptions = (
   const duration = filter?.duration;
   return {
     sort:
-      sortBy === 'title' || sortBy === 'updated_at' || sortBy === 'duration'
+      sortBy === 'title' ||
+      sortBy === 'updated_at' ||
+      sortBy === 'duration' ||
+      sortBy === 'release_date'
         ? sortBy
         : 'created_at',
     direction: direction.toLowerCase() === 'asc' ? 'asc' : 'desc',

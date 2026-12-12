@@ -25,7 +25,7 @@ type Store interface {
 	ListRenditionsSeekAssets(context.Context, string, []string) (map[string][]storage.GeneratedAsset, error)
 	ListRenditionsTimedActions(context.Context, string, []string) (map[string][]storage.TimedActionTrack, error)
 	SceneCoverWaits(context.Context, string, []string) (map[string]storage.SceneCoverWait, error)
-	ListSceneSummaries(context.Context, []string) ([]storage.Scene, error)
+	ListSceneSummaries(context.Context, []string, []string) ([]storage.Scene, error)
 	CanonicalSceneIDs(context.Context, []string) (map[string]string, error)
 	ResolveStashSceneAliases(context.Context, []string, []string) (map[string]string, error)
 	ListSceneFileLocations(context.Context, string) ([]storage.SceneFileLocation, error)
@@ -171,7 +171,7 @@ func (reader *Reader) Entity(ctx context.Context, libraryID, entityID string) (s
 // SceneSummaries returns browse summaries for sceneIDs keyed by scene ID,
 // keeping only scenes in one of libraryIDs. Missing scenes are omitted.
 func (reader *Reader) SceneSummaries(ctx context.Context, sceneIDs, libraryIDs []string) (map[string]storage.Scene, error) {
-	scenes, err := reader.store.ListSceneSummaries(ctx, sceneIDs)
+	scenes, err := reader.store.ListSceneSummaries(ctx, sceneIDs, libraryIDs)
 	if err != nil {
 		return nil, err
 	}

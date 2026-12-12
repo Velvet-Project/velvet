@@ -56,15 +56,22 @@ func sceneCoverWaitSQL() (string, []any) {
 // from. It reads nothing for a scene that shows a cover, and queues nothing.
 func (database *Database) SceneCoverWaits(ctx context.Context, libraryID string,
 	sceneIDs []string) (map[string]SceneCoverWait, error) {
+	libraries := make([]string, len(sceneIDs))
+	for i := range libraries {
+		libraries[i] = libraryID
+	}
+	return database.sceneCoverWaits(ctx, sceneIDs, libraries)
+}
+
+// Pair each scene with its own library. Independent IN filters would
+// allow a scene to use another requested library's assets.
+func (database *Database) sceneCoverWaits(ctx context.Context, sceneIDs, libraries []string) (map[string]SceneCoverWait, error) {
 	var result map[string]SceneCoverWait
 	if len(sceneIDs) == 0 {
-		return result, nil
+		return nil, nil
 	}
 	statement := database.sceneCoverWaitsStatement()
-	// The scenes go as one comma-joined argument, split in SQL: one value to
-	// encode rather than an array of them (scene IDs are UUIDs, never holding
-	// a comma).
-	arguments := append(make([]any, 0, len(statement.arguments)+2), libraryID, strings.Join(sceneIDs, ","))
+	arguments := append(make([]any, 0, len(statement.arguments)+2), sceneIDs, libraries)
 	rows, err := database.sql.QueryContext(ctx, statement.text, append(arguments, statement.arguments...)...)
 	if err != nil {
 		return nil, fmt.Errorf("list scene cover waits: %w", err)
@@ -88,7 +95,7 @@ func (database *Database) SceneCoverWaits(ctx context.Context, libraryID string,
 }
 
 // sceneCoverWaitsQuery is SceneCoverWaits' statement, built once: its text
-// is the same for every page, with the library and the page's scenes as its
+// is the same for every page, with paired scene IDs and library IDs as its
 // first two parameters. Its fixed arguments, Core's own constants, are
 // written into the text as literals (sqlLiteral), so a page encodes only its
 // own two values; arguments holds any fixed argument no literal is written
@@ -122,7 +129,7 @@ func (database *Database) sceneCoverWaitsStatement() *sceneCoverWaitsQuery {
 			AND NOT EXISTS (SELECT 1 FROM sprite_backup_stills unusable WHERE unusable.sprite_asset_id=asset.id
 				AND unusable.sprite_checksum=asset.checksum AND unusable.storage_key='')
 			ORDER BY asset.updated_at DESC,asset.id LIMIT 1) sprite ON TRUE
-		WHERE scenes.library_id=? AND scenes.id=ANY(string_to_array(?,',')) AND ` + waiting
+		WHERE (scenes.id,scenes.library_id) IN (SELECT * FROM unnest(?::varchar[],?::varchar[])) AND ` + waiting
 	fixed := append([]any{SeekAssetSprite, spriteGeneratorVersion, GeneratedAssetReady}, waitingArguments...)
 	text, arguments := inlineFixedArguments(query, fixed, 3)
 	statement := &sceneCoverWaitsQuery{key: key, text: text, arguments: arguments}
@@ -183,24 +190,16 @@ func sqlLiteral(value any) (string, bool) {
 	return "", false
 }
 
-// hydrateSceneCoverWaits sets CoverWait on the scenes of libraryID whose
-// cover the gate holds. Only a scene without a ready cover can wait, so the
-// lookup reads only those, and a page whose every scene shows a cover makes
-// no query at all.
-func (database *Database) hydrateSceneCoverWaits(ctx context.Context, libraryID string, scenes []Scene) error {
-	var ids []string
-	for index := range scenes {
-		if scenes[index].ArtworkState != string(GeneratedAssetReady) {
-			if ids == nil {
-				ids = make([]string, 0, len(scenes)-index)
-			}
-			ids = append(ids, scenes[index].ID)
+// Covered scenes need no gate lookup.
+func (database *Database) hydrateSceneCoverWaits(ctx context.Context, scenes []Scene) error {
+	var ids, libraries []string
+	for i := range scenes {
+		if scenes[i].ArtworkState != string(GeneratedAssetReady) {
+			ids = append(ids, scenes[i].ID)
+			libraries = append(libraries, scenes[i].LibraryID)
 		}
 	}
-	if len(ids) == 0 {
-		return nil
-	}
-	waits, err := database.SceneCoverWaits(ctx, libraryID, ids)
+	waits, err := database.sceneCoverWaits(ctx, ids, libraries)
 	if err != nil || len(waits) == 0 {
 		return err
 	}

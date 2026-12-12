@@ -263,15 +263,11 @@ func TestScenePageKeysMatchFullSummaryOrdering(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				want := []Scene{}
-				for rows.Next() {
-					scene, err := scanSceneSummary(rows.Scan)
-					if err != nil {
-						t.Fatal(err)
-					}
-					want = append(want, scene)
-				}
+				want, err := readSceneSummaries(rows, 0)
 				_ = rows.Close()
+				if err != nil {
+					t.Fatal(err)
+				}
 				params := filter.params
 				params.LibraryID, params.Sort, params.Direction, params.Limit = defaultLibraryID, sort, direction, 7
 				got := []Scene{}

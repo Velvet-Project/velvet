@@ -291,7 +291,7 @@ func TestTMDBMovieMatchCombinesFilmVersionsOnly(t *testing.T) {
 			t.Fatal("lost a film version")
 		}
 	}
-	summaries, err := db.ListSceneSummaries(f.ctx, []string{first.ID, second.ID})
+	summaries, err := db.ListSceneSummaries(f.ctx, []string{first.ID, second.ID}, []string{first.LibraryID})
 	if err != nil || len(summaries) != 1 || summaries[0].VersionCount != 2 {
 		t.Fatalf("expected one card with two versions: %v %#v", err, summaries)
 	}

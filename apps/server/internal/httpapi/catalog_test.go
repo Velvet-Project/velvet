@@ -161,7 +161,7 @@ func (stub canonicalSceneStoreStub) ListRenditionsSeekAssets(context.Context, st
 	return nil, stub.err
 }
 
-func (stub canonicalSceneStoreStub) ListSceneSummaries(context.Context, []string) ([]storage.Scene, error) {
+func (stub canonicalSceneStoreStub) ListSceneSummaries(context.Context, []string, []string) ([]storage.Scene, error) {
 	return []storage.Scene{stub.graph.Scene}, stub.err
 }
 

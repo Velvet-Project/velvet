@@ -187,7 +187,7 @@ func TestDimensionOnlyRepairCorrectsStoredWideVideoAndPreservesFilenameEvidence(
 			for _, presentation := range edition.Presentations {
 				if presentation.Presentation.ID == plain.presentationID {
 					found = true
-					summaries, err := database.ListSceneSummaries(ctx, []string{scene.ID})
+					summaries, err := database.ListSceneSummaries(ctx, []string{scene.ID}, []string{library.ID})
 					if err != nil || len(summaries) != 1 || summaries[0].IsVR {
 						t.Fatalf("catalog summary restored dimension-only VR: %#v %v", summaries, err)
 					}

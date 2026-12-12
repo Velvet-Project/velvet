@@ -46,9 +46,8 @@ const policyAwareFetch = async (
   if (clearGenerationsStamp && input instanceof Request)
     requestAccounts.set(input, clearGenerationsStamp());
   const request = new Request(input, init);
-  const headers = new Headers(request.headers);
-  headers.set('Velvet-Device-Class', resolveBrowserDeviceClass());
-  const pending = globalThis.fetch(new Request(request, { headers }));
+  request.headers.set('Velvet-Device-Class', resolveBrowserDeviceClass());
+  const pending = globalThis.fetch(request);
   onDispatch?.();
   const response = await pending;
   // Headers are authoritative even if the optional error body is truncated.
@@ -165,6 +164,10 @@ const readErrorEnvelope = (
   return undefined;
 };
 
+// An AbortSignal may come from a different realm than the SDK's DOMException.
+const isAbort = (error: unknown) =>
+  typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError';
+
 /** Why a fetch got no HTTP answer, as far as the browser says. */
 const networkFailureReason = (error: unknown): NetworkFailureReason => {
   const name = error && typeof error === 'object' && 'name' in error ? String(error.name) : '';
@@ -191,7 +194,7 @@ client.interceptors.error.use((error, response, request, options) => {
     );
     return error;
   }
-  if (response.ok || (error instanceof DOMException && error.name === 'AbortError')) return error;
+  if (response.ok || isAbort(error)) return error;
   const envelope = readErrorEnvelope(error);
   // Recent API errors carry Core's own diagnostic id for the request, the id Core issued, so an
   // administrator can find the server's side: never an id a client chose.
@@ -244,7 +247,7 @@ export const callVelvetSdkWithResponse = async <T>(
     if (envelope?.message !== undefined) {
       throw new VelvetSdkError(envelope.message, envelope.code);
     }
-    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    if (isAbort(error)) throw error;
     if (error instanceof TypeError)
       throw new Error('Velvet Server could not be reached.', { cause: error });
     if (error instanceof SyntaxError)

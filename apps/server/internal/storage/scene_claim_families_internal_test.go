@@ -34,6 +34,14 @@ type countingConn struct {
 	statements *atomic.Int64
 }
 
+// Preserve the underlying driver's array parameter support when counting.
+func (conn countingConn) CheckNamedValue(value *driver.NamedValue) error {
+	if checker, ok := conn.Conn.(driver.NamedValueChecker); ok {
+		return checker.CheckNamedValue(value)
+	}
+	return driver.ErrSkip
+}
+
 func (conn countingConn) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
 	queryer, ok := conn.Conn.(driver.QueryerContext)
 	if !ok {
@@ -111,6 +119,24 @@ func TestSceneBrowseResolvesClaimsInBulkPerPage(t *testing.T) {
 		sceneIDs = append(sceneIDs, graph.Scene.ID)
 	}
 
+	other, err := database.CreateLibrary(ctx, CreateLibraryParams{Name: "Second library"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	extra, err := newUUIDv7()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.sql.ExecContext(ctx, `INSERT INTO scenes(id,library_id,title,created_at,updated_at) VALUES($1,$2,'Other',$3,$3)`, extra, other.ID, formatTime(now)); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, scope := range [][]string{nil, {other.ID}} {
+		result, err := database.ListSceneSummaries(ctx, []string{extra, sceneIDs[0]}, scope)
+		if err != nil || len(result) != len(scope) || len(result) > 0 && result[0].ID != extra {
+			t.Fatalf("unexpected scoped summaries: %d, %v", len(result), err)
+		}
+	}
 	statements := &atomic.Int64{}
 	counted := sql.OpenDB(countingConnector{dsn: path, driver: database.sql.Driver(), statements: statements})
 	counted.SetMaxOpenConns(1)
@@ -146,9 +172,12 @@ func TestSceneBrowseResolvesClaimsInBulkPerPage(t *testing.T) {
 	}
 	summaries := func(ids []string) func() int {
 		return func() int {
-			result, err := database.ListSceneSummaries(ctx, ids)
+			result, err := database.ListSceneSummaries(ctx, ids, []string{library.ID, other.ID})
 			if err != nil {
 				t.Fatal(err)
+			}
+			if len(result) != len(ids) {
+				t.Fatalf("summaries returned %d of %d", len(result), len(ids))
 			}
 			return len(result)
 		}
@@ -158,5 +187,8 @@ func TestSceneBrowseResolvesClaimsInBulkPerPage(t *testing.T) {
 	}
 	if one, all := count("one-scene summary", summaries(sceneIDs[:1])), count("six-scene summary", summaries(sceneIDs)); one != all {
 		t.Fatalf("browse summary issues per-scene statements: %d for one scene, %d for six", one, all)
+	}
+	if single, mixed := count("single library", summaries(sceneIDs)), count("mixed libraries", summaries(append(sceneIDs, extra))); single != mixed {
+		t.Fatalf("summary queries grew from %d to %d with a second library", single, mixed)
 	}
 }

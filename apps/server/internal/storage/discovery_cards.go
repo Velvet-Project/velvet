@@ -52,7 +52,7 @@ func (database *Database) DiscoveryCards(ctx context.Context, libraryID string, 
 		func() error { return database.hydrateDiscoverySceneCovers(ctx, libraryID, scenes) },
 		func() error { return database.hydrateSceneEntitySummaries(ctx, scenes) },
 		func() error { return database.hydrateSceneMetadata(ctx, scenes) },
-		func() error { return database.hydrateScenePreviewAssets(ctx, libraryID, scenes) },
+		func() error { return database.hydrateScenePreviewAssets(ctx, scenes) },
 	}
 	lanes := []func() error{}
 	if len(entities) > 0 {

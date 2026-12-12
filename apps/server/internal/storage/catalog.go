@@ -1288,37 +1288,9 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		return ScenePage{}, fmt.Errorf("list scene page: %w", err)
 	}
 	defer rows.Close()
-	// Scan directly into the page backing array and reuse the temporary
-	// destinations. database/sql retains none of these pointers between rows.
-	items := make([]Scene, 0, params.Limit+1)
-	var createdAt, updatedAt, descriptionJSON, renditionID, projection string
-	var isVR, interactive, organized, resolutionRank int64
-	for rows.Next() {
-		items = append(items, Scene{})
-		scene := &items[len(items)-1]
-		if err := rows.Scan(&scene.ID, &scene.LibraryID, &scene.Title, &createdAt, &updatedAt,
-			&descriptionJSON,
-			&scene.DurationMS, &scene.VersionCount, &scene.Width, &scene.Height, &isVR, &interactive,
-			&organized,
-			&scene.ArtworkState, &scene.ArtworkAssetID, &renditionID, &resolutionRank, &projection, &scene.ContentType, &scene.ContentTypeOverride); err != nil {
-			return ScenePage{}, fmt.Errorf("scan scene page: %w", err)
-		}
-		if scene.Description, err = decodeAssistedSceneDescription(descriptionJSON); err != nil {
-			return ScenePage{}, err
-		}
-		if scene.CreatedAt, err = parseTime(createdAt); err != nil {
-			return ScenePage{}, err
-		}
-		if scene.UpdatedAt, err = parseTime(updatedAt); err != nil {
-			return ScenePage{}, err
-		}
-		scene.IsVR = isVR != 0
-		scene.Interactive = interactive != 0
-		scene.Organized = organized != 0
-		scene.setCardRendition(renditionID, resolutionRank, projection)
-	}
-	if err := rows.Err(); err != nil {
-		return ScenePage{}, fmt.Errorf("iterate scene page: %w", err)
+	items, err := readSceneSummaries(rows, params.Limit+1)
+	if err != nil {
+		return ScenePage{}, err
 	}
 	if len(pageOrder) > 0 {
 		position := make(map[string]int, len(pageOrder))
@@ -1365,16 +1337,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			return ScenePage{}, fmt.Errorf("close scene title keys: %w", err)
 		}
 	}
-	if err := database.hydrateSceneEntitySummaries(ctx, items); err != nil {
-		return ScenePage{}, err
-	}
-	if err := database.hydrateSceneMetadata(ctx, items); err != nil {
-		return ScenePage{}, err
-	}
-	if err := database.hydrateSceneBrowseAssets(ctx, params.LibraryID, items); err != nil {
-		return ScenePage{}, err
-	}
-	if err := database.hydrateSceneProjections(ctx, items); err != nil {
+	if err := database.hydrateSceneSummaries(ctx, items); err != nil {
 		return ScenePage{}, err
 	}
 	return ScenePage{Items: items, HasMore: hasMore, Total: total, LastSortValue: lastSortValue,
@@ -1549,23 +1512,11 @@ func sceneReleaseDateKeySQL(now time.Time, sceneAlias string) (string, []any) {
 			ORDER BY ` + sceneProviderClaimRankOrder + ` LIMIT 1),'` + unknownReleaseDateKey + `')`, expiryArguments
 }
 
-// hydrateSceneBrowseAssets fills a browse page's generated previews and
-// its held covers.
-func (database *Database) hydrateSceneBrowseAssets(ctx context.Context, libraryID string, scenes []Scene) error {
-	if len(scenes) == 0 {
-		return nil
-	}
-	if err := database.hydrateScenePreviewAssets(ctx, libraryID, scenes); err != nil {
-		return err
-	}
-	return database.hydrateSceneCoverWaits(ctx, libraryID, scenes)
-}
-
 // Browse reads current generated previews, stereo previews and seek manifests
 // in one bounded query, with the layout of each preview's presentation.
 // Keep a ready hover preview visible while its replacement is queued,
 // running or failed. Scrubber manifests retain their newest-per-rendition rule.
-func (database *Database) hydrateScenePreviewAssets(ctx context.Context, libraryID string, scenes []Scene) error {
+func (database *Database) hydrateScenePreviewAssets(ctx context.Context, scenes []Scene) error {
 	if len(scenes) == 0 {
 		return nil
 	}
@@ -1573,7 +1524,7 @@ func (database *Database) hydrateScenePreviewAssets(ctx context.Context, library
 	if err != nil {
 		return err
 	}
-	arguments := []any{sampling.parameterPattern(), libraryID}
+	ids, libraries := make([]string, len(scenes)), make([]string, len(scenes))
 	indexes := make(map[string]int, len(scenes)*2)
 	for index := range scenes {
 		scenes[index].PreviewState = "missing"
@@ -1581,21 +1532,22 @@ func (database *Database) hydrateScenePreviewAssets(ctx context.Context, library
 		indexes[scenes[index].ID+":preview"] = index
 		indexes[scenes[index].ID+":vtt"] = index
 		indexes[scenes[index].ID+":"+string(SeekAssetStereoPreview)] = index
-		arguments = append(arguments, scenes[index].ID)
+		ids[index], libraries[index] = scenes[index].ID, scenes[index].LibraryID
 	}
-	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(scenes)), ",")
 	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT edition.scene_id,asset.id,asset.status,asset.asset_type,
 		presentation.projection,presentation.stereo_layout,presentation.eye_order,
 		CASE WHEN asset.asset_type='preview_stereo' THEN asset.parameters_json ELSE '' END
-		FROM editions edition JOIN presentations presentation ON presentation.edition_id=edition.id
+		FROM unnest(?::varchar[],?::varchar[]) AS requested(scene_id,library_id)
+        JOIN editions edition ON edition.scene_id=requested.scene_id
+        JOIN presentations presentation ON presentation.edition_id=edition.id
 		JOIN renditions rendition ON rendition.presentation_id=presentation.id
 		JOIN generated_asset_renditions link ON link.rendition_id=rendition.id
 		JOIN generated_assets asset ON asset.id=link.asset_id AND asset.blob_id=rendition.blob_id
 		CROSS JOIN (SELECT CAST(? AS text) AS current_window) recipe
-		WHERE asset.library_id=? AND edition.scene_id IN (`+placeholders+`) AND asset.asset_type IN ('preview','vtt','preview_stereo')
+		WHERE asset.library_id=requested.library_id AND asset.asset_type IN ('preview','vtt','preview_stereo')
 		`+newestSeekAssetSQL("rendition.id")+`
 		ORDER BY `+previewReadPreferenceSQL("asset")+` DESC,CASE WHEN asset.status='ready' THEN 0 ELSE 1 END,
-			asset.created_at DESC,asset.id DESC`), arguments...)
+			asset.created_at DESC,asset.id DESC`), ids, libraries, sampling.parameterPattern())
 	if err != nil {
 		return fmt.Errorf("list browse assets: %w", err)
 	}

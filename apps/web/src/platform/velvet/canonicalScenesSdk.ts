@@ -13,6 +13,7 @@ import {
   setSceneCatalogEntities as sdkSetSceneCatalogEntities,
   updateCanonicalScene as sdkUpdateCanonicalScene,
   type CanonicalScene,
+  type ListCanonicalScenesData,
   type SceneFileLocation,
   type CanonicalSceneList as CanonicalScenePage,
   type CanonicalSceneListItem,
@@ -55,47 +56,35 @@ export type {
   VelvetLibrary,
 };
 
-export interface CanonicalSceneListOptions {
-  review?: 'unmatched' | 'ambiguous' | 'missing_artwork';
-  limit?: number;
-  sort?: 'created_at' | 'updated_at' | 'title' | 'duration';
-  direction?: 'asc' | 'desc';
-  performerId?: string[];
-  studioId?: string[];
-  tagId?: string[];
-  /** Scenes with at least one of these tags. */
-  anyTagId?: string[];
-  /** A featured category's family, named by its tag; Core reads every member. */
-  featuredCategory?: string;
-  excludeSceneId?: string[];
-  excludePerformerId?: string[];
-  excludeStudioId?: string[];
-  excludeTagId?: string[];
-  releaseYear?: number;
-  createdAfter?: string;
-  durationMinMs?: number;
-  durationMaxMs?: number;
-  interactive?: boolean;
-  video?: 'vr' | 'flat';
-  orientation?: 'portrait';
-  contentType?: CanonicalSceneListItem['contentType'];
-  sourceId?: string[];
-  /** Content category; Core drops the scenes it hides. Omit for all. */
-  category?: 'straight' | 'gay' | 'trans';
-  organization?: 'organized' | 'unorganized';
-  fingerprint?: 'missing';
+// Browse owns the cursor and search term. An explicit ID lookup bypasses filters.
+export type CanonicalSceneListOptions = Omit<
+  NonNullable<ListCanonicalScenesData['query']>,
+  'cursor' | 'q' | 'ids'
+>;
+
+async function collectPages<T>(
+  read: (query: {
+    limit: number;
+    cursor?: string;
+  }) => Promise<{ items: T[]; nextCursor: string | null }>
+): Promise<T[]> {
+  const items: T[] = [];
+  const seen = new Set<string>();
+  let cursor: string | null = null;
+  do {
+    const page = await read({ limit: 200, ...(cursor ? { cursor } : {}) });
+    items.push(...page.items);
+    cursor = page.nextCursor;
+    if (cursor && seen.has(cursor)) throw new Error('Catalog cursor repeated.');
+    if (cursor) seen.add(cursor);
+  } while (cursor);
+  return items;
 }
 
-export const listVelvetLibraries = async (signal?: AbortSignal): Promise<VelvetLibrary[]> => {
-  const page = await callSdk(() =>
-    sdkListLibraries({
-      query: { limit: 100 },
-      signal: compatibleSignal(signal),
-      throwOnError: true,
-    })
+export const listVelvetLibraries = (signal?: AbortSignal): Promise<VelvetLibrary[]> =>
+  collectPages((query) =>
+    callSdk(() => sdkListLibraries({ query, signal: compatibleSignal(signal), throwOnError: true }))
   );
-  return page.items;
-};
 
 export const listCanonicalScenes = (
   libraryId: string,
@@ -169,23 +158,16 @@ export const listSceneMarkers = async (
   sceneId: string,
   signal?: AbortSignal
 ): Promise<{ items: SceneMarker[] }> => {
-  const items: SceneMarker[] = [];
-  const seen = new Set<string>();
-  let cursor: string | null = null;
-  do {
-    const page = await callSdk(() =>
+  const items = await collectPages((query) =>
+    callSdk(() =>
       sdkListSceneMarkers({
         path: { sceneId },
-        query: { limit: 200, ...(cursor ? { cursor } : {}) },
+        query,
         signal: compatibleSignal(signal),
         throwOnError: true,
       })
-    );
-    items.push(...page.items);
-    cursor = page.nextCursor;
-    if (cursor && seen.has(cursor)) throw new Error('Scene marker cursor repeated.');
-    if (cursor) seen.add(cursor);
-  } while (cursor);
+    )
+  );
   return { items };
 };
 
@@ -212,12 +194,6 @@ export const revokeCanonicalPlayback = (sessionId: string): Promise<void> =>
   ).then(() => undefined);
 
 /**
- * Whether the session's master manifest can be played: true when it answers, false while the
- * server answers 425 `playback_preparing` (the encoder has not published the first segments yet).
- * Otherwise it throws a PlaybackPreparationError naming why, or
- * PlaybackRestartRequiredError for a session that must be replaced.
- */
-/**
  * The master's URL asking the server to hold a not-yet-ready answer until the session publishes
  * (up to 10 s), so readiness is seen as soon as it happens. A server without the hold answers at
  * once, as before.
@@ -230,6 +206,12 @@ const heldUntilReady = (masterManifestUrl: string) => {
   return `${path}?${params}`;
 };
 
+/**
+ * Whether the session's master manifest can be played: true when it answers, false while the
+ * server answers 425 `playback_preparing` (the encoder has not published the first segments yet).
+ * Otherwise it throws a PlaybackPreparationError naming why, or
+ * PlaybackRestartRequiredError for a session that must be replaced.
+ */
 export const isCanonicalPlaybackReady = async (
   masterManifestUrl: string,
   signal?: AbortSignal,
