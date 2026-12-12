@@ -22,6 +22,25 @@ for name in VELVET_MEDIA_PATH VELVET_DATA_PATH VELVET_POSTGRES_PASSWORD VELVET_B
 if [ "$LOCAL_IMAGES" = true ]; then
   for name in VELVET_SERVER_IMAGE VELVET_WEB_IMAGE VELVET_SERVER_REVISION VELVET_WEB_REVISION VELVET_SERVER_IMAGE_ID VELVET_WEB_IMAGE_ID VELVET_POSTGRES_IMAGE VELVET_POSTGRES_IMAGE_ID VELVET_VALKEY_IMAGE VELVET_VALKEY_IMAGE_ID VELVET_INIT_IMAGE VELVET_INIT_IMAGE_ID; do require_value "$name"; done
 fi
+# A rootless daemon maps container UID 0 to the host account. Reject rootful Docker,
+# including userns-remap, before creating the data directory or invoking Compose.
+case ":${COMPOSE_FILE:-}:" in
+  *compose.rootless.yaml:*)
+    case ":${COMPOSE_FILE:-}:" in
+      *compose.gpu.yaml:*) echo "The rootless stack uses software playback. Remove compose.gpu.yaml." >&2; exit 1 ;;
+    esac
+    if ! docker info --format '{{range .SecurityOptions}}{{println .}}{{end}}' | grep -Eq '^name=rootless(,|$)'; then
+      echo "compose.rootless.yaml requires an active rootless Docker daemon." >&2
+      exit 1
+    fi
+    test "$(id -u)" != 0 || { echo "Run rootless preflight as the unprivileged daemon user." >&2; exit 1; }
+    test -d "$VELVET_DATA_PATH" && test -w "$VELVET_DATA_PATH" && test -x "$VELVET_DATA_PATH" &&
+      test "$(stat -c %u "$VELVET_DATA_PATH")" = "$(id -u)" ||
+      { echo "Pre-create VELVET_DATA_PATH as the rootless daemon user." >&2; exit 1; }
+    test -r "$VELVET_MEDIA_PATH" && test -x "$VELVET_MEDIA_PATH" ||
+      { echo "The rootless daemon user must be able to read VELVET_MEDIA_PATH." >&2; exit 1; }
+    ;;
+esac
 # The GPU render node is checked only when compose.gpu.yaml is selected; the default stack is
 # software-only and maps no device.
 case ":${COMPOSE_FILE:-}:" in

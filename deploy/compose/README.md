@@ -13,6 +13,7 @@ reference for each file and setting.
 | `compose.yaml` | The stack. Web publishes no host port; Server, PostgreSQL and Valkey stay on an internal network. |
 | `compose.proxy.yaml` | Optional: attach Web to your reverse proxy's Docker network. |
 | `compose.loopback.yaml` | Optional: publish Web on the host's `127.0.0.1` (nginx on the host, or no proxy). |
+| `compose.rootless.yaml` | Run Web and Server as the unprivileged Linux account that owns a rootless Docker daemon. |
 | `compose.gpu.yaml` | Optional: map one GPU render node (Intel or AMD) for hardware decoding and encoding. |
 | `compose.remote-transcode.yaml` | Optional: publish Velvet Server's source listener and mount worker keys for remote GPU playback transcoding. |
 | `compose.worker.yaml` | Standalone Compose file for a remote GPU transcode worker host (`velvet-server transcode-worker`). |
@@ -23,6 +24,44 @@ reference for each file and setting.
 
 Select overlays with `COMPOSE_FILE` in `.env`, so every `docker compose` command uses them, for
 example `COMPOSE_FILE=compose.yaml:compose.proxy.yaml:compose.gpu.yaml`.
+
+## Rootless Docker on Linux
+
+Use Docker Compose 2.24.4 or newer for `!override`. Start with a fresh data directory on a
+local filesystem, using the same unprivileged account that runs the rootless daemon. That
+account needs read and search access to the media tree. The daemon must map container UID
+and GID 0 to the account and the next 1000 IDs to subordinate IDs. Keep the normal sign-in
+and secret settings. In `.env`, set absolute paths and select the rootless overlay, for example
+
+```dotenv
+VELVET_DATA_PATH=/home/velvet/data
+VELVET_MEDIA_PATH=/srv/media
+COMPOSE_FILE=compose.yaml:compose.rootless.yaml:compose.loopback.yaml
+```
+
+From this directory, as that user, run
+
+```sh
+mkdir -m 0700 /home/velvet/data
+./preflight.sh
+docker compose up -d --wait
+```
+
+For a reverse proxy on the same daemon, substitute `compose.proxy.yaml` for the loopback
+overlay and configure its network. Use software playback here. Preflight rejects the GPU overlay,
+rootful Docker and rootful user namespace remapping. Run preflight again after changing contexts.
+
+Container `0:0` for Web and Server maps to the unprivileged host account. This overrides
+`PUID` and `PGID`. Both services keep their read-only root filesystems, dropped capabilities
+and no-new-privileges setting. Only Server mounts the media directory, read-only.
+The initializer checks the user namespace before writing, rejects linked data subdirectories
+and prepares only the top-level application directories. It changes ownership only on the
+empty Valkey directory for Valkey's `999:1000` account. PostgreSQL prepares its own database
+directory through its regular entrypoint. Do not switch an existing installation between
+rootful and rootless in place. Back it up and restore into fresh storage with the new mappings.
+
+Developers can verify the merged permissions and guard behavior with
+`node --test rootless.test.mjs`. The tests use Compose configuration and synthetic paths.
 
 ## Native and browser origin
 
@@ -409,6 +448,14 @@ builds the server with `--build-arg BUNDLED_PLUGINS=optional`, an image with no 
 that otherwise works the same. `./run-smoke.sh` is a disposable clean-install rehearsal: it never
 reuses or deletes the configured data path, uses only `-f compose.yaml`, and turns sign-in off for
 itself.
+
+Local builds use the selected Buildx builder and load the result into the active Docker daemon.
+For a rootless daemon, select its Docker context before running the script. Set
+`VELVET_TARGET_PLATFORM=linux/arm64` for an arm64 deployment. The default is linux/amd64.
+The Server uses the digest-pinned Velvet media base. To test a local base, set
+`VELVET_BASE_CONTEXT=docker-image://velvet-base:local` on a Docker builder or use
+`oci-layout:///absolute/path/to/layout` on a container builder. The FFmpeg lock and runtime
+checks still run. Builds for another CPU need a native worker or emulation for target stages.
 
 `release.env` pins both application images to the same source commit and to immutable local image
 IDs, and records the exact PostgreSQL, Valkey and init image IDs. Neither it nor `.env` is

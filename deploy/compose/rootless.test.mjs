@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const cwd = fileURLToPath(new URL(".", import.meta.url));
+const fixture = {
+  VELVET_DATA_PATH: "/synthetic/data",
+  VELVET_MEDIA_PATH: "/synthetic/media",
+  VELVET_POSTGRES_PASSWORD: "test",
+  VELVET_BOOTSTRAP_DEVICE_TOKEN: "test",
+  VELVET_METADATA_CREDENTIAL_KEY: "test",
+  VELVET_DEVICE_TOKEN_SECRET: "test",
+  VELVET_PROXY_NETWORK: "synthetic-proxy",
+  PUID: "1234", PGID: "2345",
+};
+
+// Explicit empty env file and synthetic mounts. No user settings, images or running stack needed.
+function config(...overlays) {
+  const files = ["compose.yaml", ...overlays].flatMap(file => ["-f", file]);
+  return JSON.parse(execFileSync("docker", [
+    "compose", "--env-file", "/dev/null", ...files, "config", "--format", "json",
+  ], { cwd, env: { HOME: process.env.HOME, PATH: process.env.PATH, ...fixture } })).services;
+}
+
+test("rootless changes only the application identities and narrowly scopes initialization", () => {
+  const base = config();
+  const services = config("compose.rootless.yaml");
+  for (const name of ["velvet-server", "velvet-web"]) {
+    const app = services[name];
+    assert.equal(base[name].user, "1234:2345");
+    assert.equal(app.user, "0:0");
+    assert.equal(app.read_only, true);
+    assert.deepEqual(app.cap_drop, ["ALL"]);
+    assert.deepEqual(app.security_opt, ["no-new-privileges:true"]);
+    assert.deepEqual(app.volumes, base[name].volumes);
+    assert.ok(!app.privileged && !app.cap_add && !app.devices && !app.ports);
+  }
+  const media = services["velvet-server"].volumes.find(mount => mount.target === "/media");
+  assert.equal(media.read_only, true);
+  assert.equal(media.bind.create_host_path, false);
+  assert.equal(services.postgres.user, base.postgres.user);
+  assert.deepEqual(services.postgres.command, base.postgres.command);
+  assert.deepEqual(services.valkey, base.valkey);
+  assert.equal(services.valkey.user, "999:1000");
+  for (const name of ["postgres", "valkey", "velvet-server"]) {
+    assert.equal(services[name].depends_on["data-init"].condition, "service_completed_successfully");
+  }
+  const init = services["data-init"];
+  assert.equal(init.read_only, true);
+  assert.deepEqual(init.cap_drop, ["ALL"]);
+  assert.deepEqual(init.cap_add, ["CHOWN"]);
+  assert.deepEqual(init.volumes.map(volume => volume.target), ["/data"]);
+  const script = init.command[2].replaceAll("$$", () => "$");
+  execFileSync("sh", ["-n", "-c", script]);
+  assert.doesNotMatch(script, /(?:chown|chmod)\s+-R/);
+  assert.deepEqual(script.match(/chown .+/g), ["chown 999:1000 /data/valkey"]);
+  assert.ok(script.indexOf("/proc/self/uid_map") >= 0 && script.indexOf("/proc/self/uid_map") < script.indexOf("mkdir"));
+});
+
+test("the namespace check requires both host account IDs and enough subordinate IDs", t => {
+  const dir = mkdtempSync(join(tmpdir(), "velvet-idmap-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const script = config("compose.rootless.yaml")["data-init"].command[2].replaceAll("$$", () => "$");
+  // Execute only the guard against fixtures. Never expose host data to the initialization steps.
+  const guard = script.slice(0, script.indexOf("\ndone\n") + 5).replaceAll("/proc/self/", "./");
+  const mapped = "0 1000 1\n1 100000 65536\n";
+  const rootful = "0 0 4294967295\n";
+  for (const [uid, gid, status] of [
+    [mapped, mapped, 0],
+    [rootful, mapped, 1],
+    [mapped, rootful, 1],
+    ["0 1000 1\n1 100000 999\n", mapped, 1],
+    ["0 100000 65536\n", mapped, 1],
+  ]) {
+    writeFileSync(join(dir, "uid_map"), uid);
+    writeFileSync(join(dir, "gid_map"), gid);
+    const result = spawnSync("sh", ["-ec", guard], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, status, result.stderr);
+    if (status === 1) assert.match(result.stderr, /requires rootless Docker/);
+  }
+});
+
+test("rootless composes with either Web publication option", () => {
+  for (const overlay of ["compose.loopback.yaml", "compose.proxy.yaml"]) {
+    const base = config(overlay);
+    const rootless = config("compose.rootless.yaml", overlay);
+    for (const [name, service] of Object.entries(rootless)) {
+      assert.deepEqual(service.ports, base[name].ports);
+      assert.deepEqual(service.networks, base[name].networks);
+    }
+  }
+});
+
+test("preflight refuses rootful, remapped and unreachable daemons before creating data", t => {
+  const dir = mkdtempSync(join(tmpdir(), "velvet-preflight-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  copyFileSync(join(cwd, "preflight.sh"), join(dir, "preflight.sh"));
+  writeFileSync(join(dir, ".env"), "COMPOSE_FILE=compose.yaml:compose.rootless.yaml\n");
+  const data = join(dir, "data");
+  for (const reply of ["echo name=seccomp", "echo name=userns", "exit 1"]) {
+    writeFileSync(join(dir, "docker"), "#!/bin/sh\n" + reply + "\n", { mode: 0o700 });
+    const result = spawnSync("sh", ["preflight.sh"], {
+      cwd: dir, encoding: "utf8",
+      env: { ...fixture, PATH: dir + ":" + process.env.PATH, VELVET_DATA_PATH: data, VELVET_MEDIA_PATH: dir },
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /requires an active rootless Docker daemon/);
+    assert.equal(existsSync(data), false);
+  }
+});

@@ -50,11 +50,11 @@ fi
 
 # The server starts from the velvet-base digest apps/server/Dockerfile pins. VELVET_BASE_CONTEXT
 # builds it on another base instead, a BuildKit context such as docker-image://velvet-base:local.
-docker build --platform "$TARGET_PLATFORM" --provenance=false --target production --build-arg VERSION="$BUILD_VERSION" --build-arg COMMIT="$SERVER_REVISION" --build-arg BUILT_AT="$BUILT_AT" --build-arg BUNDLED_PLUGINS="$BUNDLED_PLUGINS" --build-context velvet-plugins="$BUILD_ROOT/velvet-plugins" ${VELVET_BASE_CONTEXT:+--build-context velvet-base="$VELVET_BASE_CONTEXT"} -t "$SERVER_TAG" "$BUILD_ROOT/server"
+docker buildx build --load --platform "$TARGET_PLATFORM" --provenance=false --target production --build-arg VERSION="$BUILD_VERSION" --build-arg COMMIT="$SERVER_REVISION" --build-arg BUILT_AT="$BUILT_AT" --build-arg BUNDLED_PLUGINS="$BUNDLED_PLUGINS" --build-context velvet-plugins="$BUILD_ROOT/velvet-plugins" ${VELVET_BASE_CONTEXT:+--build-context velvet-base="$VELVET_BASE_CONTEXT"} -t "$SERVER_TAG" "$BUILD_ROOT/server"
 # No VITE_DISABLE_AUTH build argument: the Web image's fallback, used only when /api/config cannot
 # be read, keeps sign-in on. Whether sign-in is on is the deployment's choice (VELVET_DISABLE_AUTH in
 # compose.yaml), never baked into the image.
-docker build --platform "$TARGET_PLATFORM" --provenance=false --target production --build-arg VERSION="$BUILD_VERSION" --build-arg COMMIT="$WEB_REVISION" --build-arg BUILT_AT="$BUILT_AT" -t "$WEB_TAG" "$BUILD_ROOT/web"
+docker buildx build --load --platform "$TARGET_PLATFORM" --provenance=false --target production --build-arg VERSION="$BUILD_VERSION" --build-arg COMMIT="$WEB_REVISION" --build-arg BUILT_AT="$BUILT_AT" -t "$WEB_TAG" "$BUILD_ROOT/web"
 # The release vulnerability gate (docs/ci.md): a fixable HIGH or CRITICAL vulnerability in either
 # image or its lockfiles, or in a third-party image the deploy runs (scripts/deps/third-party-images.txt,
 # for the target platform), an expired exception, or a scan that could not run stops the build

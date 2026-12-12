@@ -2,7 +2,7 @@
 
 # Debian, as every stage that builds or runs our code is. CGO_ENABLED=0 keeps
 # the binaries static, so the runtime stage needs no Go libraries.
-FROM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS build
 
 WORKDIR /src
 RUN mkdir /data
@@ -11,6 +11,12 @@ RUN go mod download
 # Only the Go sources: docs, the API spec, SDKs and scripts don't invalidate the build.
 COPY cmd/ cmd/
 COPY internal/ internal/
+
+# Build the static binaries natively even for a different deployment CPU.
+# Media validation and bundled plugins still run on the target platform.
+ARG TARGETOS
+ARG TARGETARCH
+ENV GOOS=$TARGETOS GOARCH=$TARGETARCH
 
 # The tools take no release args, so a new version or build time doesn't rebuild them. The build
 # cache mount keeps local rebuilds incremental; it isn't part of any layer.
@@ -58,13 +64,16 @@ WORKDIR /src
 COPY scripts/bundle-plugins.mjs scripts/bundle-plugins.mjs
 COPY bundled-plugins/ bundled-plugins/
 COPY --from=velvet-plugins / /velvet-plugins/
+# A release timestamp changes the catalog, not the plugin dependencies.
+RUN --mount=type=cache,target=/root/.npm \
+    if [ -f /velvet-plugins/package.json ]; then \
+      npm --prefix /velvet-plugins ci --ignore-scripts --no-audit --no-fund; \
+    fi
 ARG BUILT_AT=unknown
 ARG BUNDLED_PLUGINS=required
-RUN --mount=type=cache,target=/root/.npm \
-    --mount=type=cache,target=/root/.cache/go-build \
+RUN --mount=type=cache,target=/root/.cache/go-build \
     --mount=type=cache,target=/go/pkg/mod \
     if [ -f /velvet-plugins/package.json ]; then \
-      npm --prefix /velvet-plugins ci --ignore-scripts --no-audit --no-fund && \
       released_at=$(case "$BUILT_AT" in [0-9][0-9][0-9][0-9]-*) echo "$BUILT_AT";; *) date -u +%Y-%m-%dT%H:%M:%SZ;; esac) && \
       node scripts/bundle-plugins.mjs /velvet-plugins --released-at "$released_at" && \
       test -f bundled-plugins/index.json; \
@@ -98,10 +107,10 @@ FROM velvet-base AS runtime-rootfs
 COPY LICENSE /usr/share/licenses/velvet-server/AGPL-3.0-only.txt
 COPY LICENSING.md /usr/share/licenses/velvet-server/LICENSING.md
 COPY --chown=65532:65532 --from=build /data /data
-COPY --from=build /out/velvet-performer-identity /velvet-performer-identity
-COPY --from=build /out/velvet-scene-match-transfer /velvet-scene-match-transfer
+COPY --link --from=build /out/velvet-performer-identity /velvet-performer-identity
+COPY --link --from=build /out/velvet-scene-match-transfer /velvet-scene-match-transfer
 # Last: it changes most often.
-COPY --from=build /out/velvet-server /velvet-server
+COPY --link --from=build /out/velvet-server /velvet-server
 
 # Checks the root filesystem from outside, since it has no shell: Debian holds it at /rootfs.
 # The base's FFmpeg must be the one this server's code and tests expect: its lock must match
@@ -169,7 +178,7 @@ LABEL org.opencontainers.image.description="Isolated Velvet public demo server" 
       org.velvet-project.deployment-mode="demo" \
       org.velvet-project.telemetry-policy="disabled" \
       org.velvet-project.distribution-policy="local-conformance-only"
-COPY --from=build /out/velvet-demo-bootstrap /velvet-demo-bootstrap
+COPY --link --from=build /out/velvet-demo-bootstrap /velvet-demo-bootstrap
 COPY demo/corpus/manifest.json /usr/share/velvet/demo/manifest.json
 ENV VELVET_DEPLOYMENT_MODE=demo \
     VELVET_DEMO_DATA_ROOT=/data \
@@ -188,6 +197,6 @@ LABEL org.velvet-project.deployment-mode="production" \
 # which fails unless the bundle carries both first-party metadata plugins or
 # the build opted out (then without an index.json the server offers no
 # bundled source).
-COPY --from=plugins-bundle /src/bundled-plugins/ /usr/share/velvet/plugins/
+COPY --link --from=plugins-bundle /src/bundled-plugins/ /usr/share/velvet/plugins/
 ENV VELVET_BUNDLED_PLUGINS_DIR=/usr/share/velvet/plugins
 ENTRYPOINT ["/velvet-server"]

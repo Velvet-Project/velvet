@@ -65,7 +65,7 @@ func TestServerImageIsDistrolessAndChecked(t *testing.T) {
 	_, check := dockerfileStage(t, dockerfile, "runtime-check")
 	_, runtimeBase := dockerfileStage(t, dockerfile, "runtime-base")
 	for _, fragment := range []struct{ stage, body, text string }{
-		{"runtime-rootfs", rootfsStage, "COPY --from=build /out/velvet-server /velvet-server"},
+		{"runtime-rootfs", rootfsStage, "COPY --link --from=build /out/velvet-server /velvet-server"},
 		{"runtime-rootfs", rootfsStage, "COPY --chown=65532:65532 --from=build /data /data"},
 		// Bind-mounted read-only, so the checked rootfs is the one the image ships.
 		{"runtime-check", check, "RUN --mount=type=bind,from=runtime-rootfs,target=/rootfs"},

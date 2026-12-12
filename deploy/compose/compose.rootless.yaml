@@ -1,0 +1,61 @@
+# Linux rootless Docker only. Container 0:0 is the unprivileged account running the daemon.
+# COMPOSE_FILE=compose.yaml:compose.rootless.yaml:compose.loopback.yaml
+services:
+  data-init:
+    read_only: true
+    # Only the top-level Valkey directory needs an ownership change on first use.
+    cap_add: !override ["CHOWN"]
+    command:
+      - sh
+      - -ec
+      - |
+        # Fail before changing any mounted data, even when preflight was skipped.
+        for map in /proc/self/uid_map /proc/self/gid_map; do
+          awk 'NR == 1 && $$1 == 0 && $$2 > 0 && $$3 == 1 { mapped = 1 }
+               $$1 == 1 && $$3 >= 1000 { subordinate = 1 }
+               END { exit !(mapped && subordinate) }' "$$map" || {
+            echo "compose.rootless.yaml requires rootless Docker with mapped user and group IDs 0 through 1000." >&2
+            exit 1
+          }
+        done
+        test "$$(stat -c %u /data)" = 0 || {
+          echo "The data directory must belong to the rootless daemon user." >&2
+          exit 1
+        }
+        umask 027
+        for dir in postgres valkey generated backups exports extensions instance velvet web; do
+          test ! -L "/data/$$dir" || { echo "Refusing linked data directory $$dir." >&2; exit 1; }
+        done
+        for dir in generated backups exports extensions instance velvet web; do
+          mkdir -p "/data/$$dir"
+          test "$$(stat -c %u "/data/$$dir")" = 0 || {
+            echo "Use a fresh rootless data directory or restore from backup." >&2
+            exit 1
+          }
+          chmod 0750 "/data/$$dir"
+        done
+        mkdir -p /data/postgres /data/valkey
+        case "$$(stat -c %u:%g:%a /data/valkey)" in
+          999:1000:700) ;;
+          0:0:*)
+            contents=$$(ls -A /data/valkey)
+            test -z "$$contents" || {
+              echo "Refusing to change ownership of an existing Valkey store." >&2
+              exit 1
+            }
+            chmod 0700 /data/valkey
+            chown 999:1000 /data/valkey
+            ;;
+          *) echo "Valkey needs a dedicated 999:1000 directory with mode 0700." >&2; exit 1 ;;
+        esac
+
+  postgres:
+    # Keep the image's own entrypoint and runtime identity. Check the mapping before it starts.
+    depends_on:
+      data-init: { condition: service_completed_successfully }
+
+  velvet-server:
+    user: "0:0"
+
+  velvet-web:
+    user: "0:0"
