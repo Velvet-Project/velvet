@@ -122,6 +122,7 @@ type Service struct {
 	walkAhead          int
 	beforeNextFile     func()
 	hashing            atomic.Int32
+	suspending         atomic.Bool
 
 	mutex            sync.Mutex
 	active           map[string]context.CancelFunc
@@ -233,9 +234,34 @@ func (service *Service) start(ctx context.Context, libraryID, sourceID string) (
 	if err != nil && !errors.Is(err, storage.ErrScanJobNotFound) {
 		return storage.ScanJob{}, false, err
 	}
-	sources, err := service.repository.ListLibrarySourcesByLibrary(ctx, libraryID)
+	enabled, sourceErrors, err := service.scanSources(ctx, libraryID, sourceID)
 	if err != nil {
 		return storage.ScanJob{}, false, err
+	}
+	var job storage.ScanJob
+	var created bool
+	if sourceID == "" {
+		job, created, err = service.repository.StartScanJob(ctx, libraryID)
+	} else {
+		job, created, err = service.repository.StartSourceScanJob(ctx, libraryID, sourceID)
+	}
+	if err != nil || !created {
+		return job, created, err
+	}
+	if err := service.repository.RecordScanSourceErrors(ctx, job.ID, sourceErrors); err != nil {
+		finishErr := service.finish(newTerminalTransition(job, nil, storage.ScanJobFailed,
+			storage.ScanCounters{}, "The scan source results could not be recorded."))
+		return storage.ScanJob{}, false, errors.Join(err, finishErr)
+	}
+	job.SourceErrors = sourceErrors
+	service.launch(job, enabled, sourceErrors)
+	return job, true, nil
+}
+
+func (service *Service) scanSources(ctx context.Context, libraryID, sourceID string) ([]storage.LibrarySource, []storage.ScanSourceError, error) {
+	sources, err := service.repository.ListLibrarySourcesByLibrary(ctx, libraryID)
+	if err != nil {
+		return nil, nil, err
 	}
 	if sourceID != "" {
 		var selected *storage.LibrarySource
@@ -246,10 +272,10 @@ func (service *Service) start(ctx context.Context, libraryID, sourceID string) (
 			}
 		}
 		if selected == nil {
-			return storage.ScanJob{}, false, storage.ErrLibrarySourceNotFound
+			return nil, nil, storage.ErrLibrarySourceNotFound
 		}
 		if !selected.Enabled || selected.SystemManaged || selected.Kind != storage.LibrarySourceKindFilesystem {
-			return storage.ScanJob{}, false, ErrSourceNotScannable
+			return nil, nil, ErrSourceNotScannable
 		}
 		sources = []storage.LibrarySource{*selected}
 	}
@@ -293,31 +319,72 @@ func (service *Service) start(ctx context.Context, libraryID, sourceID string) (
 		enabled = append(enabled, source)
 	}
 	if enabledSourceCount == 0 {
-		return storage.ScanJob{}, false, ErrNoEnabledSources
+		return nil, nil, ErrNoEnabledSources
 	}
-	var job storage.ScanJob
-	var created bool
-	if sourceID == "" {
-		job, created, err = service.repository.StartScanJob(ctx, libraryID)
-	} else {
-		job, created, err = service.repository.StartSourceScanJob(ctx, libraryID, sourceID)
-	}
-	if err != nil || !created {
-		return job, created, err
-	}
-	if err := service.repository.RecordScanSourceErrors(ctx, job.ID, sourceErrors); err != nil {
-		finishErr := service.finish(newTerminalTransition(job, nil, storage.ScanJobFailed,
-			storage.ScanCounters{}, "The scan source results could not be recorded."))
-		return storage.ScanJob{}, false, errors.Join(err, finishErr)
-	}
-	job.SourceErrors = sourceErrors
+	return enabled, sourceErrors, nil
+}
+
+func (service *Service) launch(job storage.ScanJob, enabled []storage.LibrarySource, sourceErrors []storage.ScanSourceError) {
 	runContext, cancel := context.WithCancel(context.Background())
 	service.mutex.Lock()
 	service.active[job.ID] = cancel
 	service.mutex.Unlock()
 	service.waiters.Add(1)
 	go service.run(runContext, job, enabled, sourceErrors)
-	return job, true, nil
+}
+
+// Recover reattaches active scans before HTTP admission. Explicit cancellation
+// survives a crash, and a removed or disabled source never widens the scope.
+func (service *Service) Recover(ctx context.Context) error {
+	service.admission.Lock()
+	defer service.admission.Unlock()
+	if service.closed {
+		return ErrServiceClosed
+	}
+	repo, ok := service.repository.(interface {
+		InterruptedScans(context.Context) ([]storage.ScanJob, error)
+		RestartScanJob(context.Context, storage.ScanJob) error
+	})
+	if !ok {
+		return errors.New("scanner repository cannot recover scans")
+	}
+	jobs, err := repo.InterruptedScans(ctx)
+	if err != nil {
+		return err
+	}
+	for _, job := range jobs {
+		service.mutex.Lock()
+		_, active := service.active[job.ID]
+		service.mutex.Unlock()
+		if active {
+			continue
+		}
+		if job.Status == storage.ScanJobCancelling {
+			if err := service.finish(newTerminalTransition(job, nil, storage.ScanJobCancelled, job.Counters, "")); err != nil {
+				return err
+			}
+			continue
+		}
+		sources, issues, err := service.scanSources(ctx, job.LibraryID, job.SourceID)
+		if err != nil {
+			if !errors.Is(err, storage.ErrLibrarySourceNotFound) && !errors.Is(err, ErrSourceNotScannable) && !errors.Is(err, ErrNoEnabledSources) {
+				return err
+			}
+			if err := service.finish(newTerminalTransition(job, nil, storage.ScanJobFailed, job.Counters, "The original scan location is no longer available.")); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := repo.RestartScanJob(ctx, job); err != nil {
+			return err
+		}
+		if err := service.repository.RecordScanSourceErrors(ctx, job.ID, issues); err != nil {
+			return err
+		}
+		job.Status = storage.ScanJobRunning
+		service.launch(job, sources, issues)
+	}
+	return nil
 }
 
 func (service *Service) Get(ctx context.Context, libraryID, scanID string) (storage.ScanJob, error) {
@@ -596,6 +663,13 @@ func (service *Service) Cancel(ctx context.Context, libraryID, scanID string) (s
 	return job, nil
 }
 
+// Suspend stops workers for a process restart without recording an operator
+// cancellation. In-flight transactions either commit or roll back normally.
+func (service *Service) Suspend() error {
+	service.suspending.Store(true)
+	return service.Close()
+}
+
 func (service *Service) Close() error {
 	service.admission.Lock()
 	service.closed = true
@@ -646,14 +720,17 @@ type scanResult struct {
 
 func (service *Service) run(ctx context.Context, job storage.ScanJob, sources []storage.LibrarySource, sourceErrors []storage.ScanSourceError) {
 	defer service.waiters.Done()
-	if err := service.repository.MarkScanJobRunning(ctx, job.ID); err != nil {
-		if ctx.Err() != nil {
-			service.finishBackground(newTerminalTransition(job, nil, storage.ScanJobCancelled, storage.ScanCounters{}, ""))
+	recovering := job.Status == storage.ScanJobRunning
+	if !recovering {
+		if err := service.repository.MarkScanJobRunning(ctx, job.ID); err != nil {
+			if ctx.Err() != nil {
+				service.finishBackground(newTerminalTransition(job, nil, storage.ScanJobCancelled, storage.ScanCounters{}, ""))
+				return
+			}
+			service.finishBackground(newTerminalTransition(job, nil, storage.ScanJobFailed,
+				storage.ScanCounters{}, "The scan could not be started."))
 			return
 		}
-		service.finishBackground(newTerminalTransition(job, nil, storage.ScanJobFailed,
-			storage.ScanCounters{}, "The scan could not be started."))
-		return
 	}
 	service.hashing.Add(1)
 	defer service.hashing.Add(-1)
@@ -664,7 +741,11 @@ func (service *Service) run(ctx context.Context, job storage.ScanJob, sources []
 	progress := &scanProgress{interval: scanProgressInterval, publish: func(counters storage.ScanCounters) error {
 		return service.repository.UpdateScanJobProgress(ctx, job.ID, counters)
 	}}
-	resume, err := service.prepareCancelledResume(ctx, job)
+	var resume storage.ScanResume
+	var err error
+	if !recovering {
+		resume, err = service.prepareCancelledResume(ctx, job)
+	}
 	if err != nil {
 		service.finishBackground(newTerminalTransition(job, nil, storage.ScanJobFailed, storage.ScanCounters{},
 			"The scan could not resume its previous inventory."))
@@ -1308,6 +1389,9 @@ func newTerminalTransition(job storage.ScanJob, sourceIDs []string, status stora
 }
 
 func (service *Service) finishBackground(transition terminalTransition) {
+	if service.suspending.Load() && transition.status != storage.ScanJobCompleted {
+		return
+	}
 	if err := service.finish(transition); err != nil {
 		// finish retains the failed transition for retry and for Close to report.
 		return

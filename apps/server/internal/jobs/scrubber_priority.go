@@ -36,47 +36,70 @@ func (service *Service) listViewPriorityLane(ctx context.Context, lane storage.G
 	return queue.ListViewPriorityGeneratedAssetJobs(ctx, lane, limit, skipHeavy)
 }
 
-// launchWithViewPriority offers lane its marked jobs and its backlog (both
-// runnable, as listed) in the order the fair share allows, until the lane is
-// full.
-func (service *Service) launchWithViewPriority(lane workerLane, marked, backlog []storage.Job) {
-	offerWithViewPriority(marked, backlog, func() bool { return service.backlogTurn(lane) },
+type recentSpriteQueue interface {
+	ListRecentSpriteJobs(context.Context, int, bool) ([]storage.Job, error)
+}
+
+// Unlike a view mark, a recent addition only affects launch order. It never
+// consumes a viewer's mark budget, bypasses a hold or writes viewing data.
+func (service *Service) recentSprites(ctx context.Context, limit int, skipHeavy bool) []storage.Job {
+	queue, ok := service.repository.(recentSpriteQueue)
+	if !ok {
+		return nil
+	}
+	service.mutex.Lock()
+	full := service.laneLaunches[laneSprite] >= 2*service.laneWaitingLimit(laneSprite)
+	service.mutex.Unlock()
+	if full {
+		return nil
+	}
+	jobs, err := queue.ListRecentSpriteJobs(ctx, limit, skipHeavy)
+	if err != nil {
+		if ctx.Err() == nil {
+			slog.Warn("recent sprite priority unavailable, using the backlog", "error", err)
+		}
+		return nil
+	}
+	return jobs
+}
+
+func (service *Service) launchWithViewPriority(lane workerLane, marked, recent, backlog []storage.Job) {
+	offerWithViewPriority(marked, recent, backlog, func() bool { return service.backlogTurn(lane) },
 		func(job storage.Job, origin launchOrigin) bool {
 			_, full := service.startInLane(job, lane, origin)
 			return full
 		})
 }
 
-// offerWithViewPriority offers marked jobs first and the backlog whenever
-// backlogTurn says the share is due, until start reports the lane full. A
-// marked job the backlog also lists is offered once, as marked. Without marks
-// it offers the backlog in its own order.
-func offerWithViewPriority(marked, backlog []storage.Job, backlogTurn func() bool,
+// Both priority sources share the same cap. Real marks are removed from
+// the backlog so they stay in request order. Recent titles stay eligible for
+// the oldest turn too, even if the recent window covers the entire queue.
+func offerWithViewPriority(marked, recent, backlog []storage.Job, backlogTurn func() bool,
 	start func(storage.Job, launchOrigin) (full bool)) {
-	markedIDs := make(map[string]struct{}, len(marked))
+	priority := marked
+	if len(marked) == 0 {
+		priority = recent
+	}
+	seen := make(map[string]bool, len(priority))
 	for _, job := range marked {
-		markedIDs[job.ID] = struct{}{}
+		seen[job.ID] = true
 	}
-	rest := backlog
-	if len(marked) > 0 {
-		rest = make([]storage.Job, 0, len(backlog))
-		for _, job := range backlog {
-			if _, duplicate := markedIDs[job.ID]; !duplicate {
-				rest = append(rest, job)
-			}
-		}
-	}
-	nextMarked, nextBacklog := 0, 0
-	for nextMarked < len(marked) || nextBacklog < len(rest) {
+	for len(priority) > 0 || len(backlog) > 0 {
 		var job storage.Job
 		origin := launchMarked
-		if nextMarked >= len(marked) || (nextBacklog < len(rest) && backlogTurn()) {
+		if len(priority) == 0 || (len(backlog) > 0 && backlogTurn()) {
 			origin = launchBacklog
-			job = rest[nextBacklog]
-			nextBacklog++
+			job, backlog = backlog[0], backlog[1:]
 		} else {
-			job = marked[nextMarked]
-			nextMarked++
+			job, priority = priority[0], priority[1:]
+		}
+		if origin == launchBacklog || len(marked) == 0 {
+			if seen[job.ID] {
+				continue
+			}
+			if len(recent) > 0 {
+				seen[job.ID] = true
+			}
 		}
 		if start(job, origin) {
 			return

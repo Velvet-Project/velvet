@@ -156,6 +156,11 @@ their logs. Run every `docker compose` command from `deploy/compose`.
 5. Press **Scan** next to the new location. Velvet adds your videos and fingerprints them in the
    background; **Administration → Scanning** shows the progress.
 
+If the server restarts during a library or location scan, Velvet resumes the same job
+automatically. Progress counters restart as Velvet checks the folders again. It reuses
+committed hashes for unchanged files and rechecks anything left unfinished. A scan you
+cancel stays cancelled. A processing pause also survives the restart.
+
 ### Organize scenes and films
 
 To manage films separately, create a **Films** library before adding movie folders. In that

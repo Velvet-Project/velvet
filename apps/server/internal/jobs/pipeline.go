@@ -221,7 +221,13 @@ func (service *Service) launchRunnable(ctx context.Context, only map[workerLane]
 		if err != nil {
 			return fmt.Errorf("list scrubber priority %s jobs: %w", lane.storage, err)
 		}
-		service.launchWithViewPriority(lane.worker, marked, queued)
+		// A held sprite lane has no backlog to reorder. Viewer requests
+		// retain precedence and their own policy exceptions.
+		var recent []storage.Job
+		if lane.worker == laneSprite && len(marked) == 0 && len(queued) > 0 {
+			recent = service.recentSprites(ctx, listLimit(lane.worker), skip)
+		}
+		service.launchWithViewPriority(lane.worker, marked, recent, queued)
 	}
 	return nil
 }

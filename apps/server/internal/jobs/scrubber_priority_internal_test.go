@@ -42,7 +42,7 @@ func (lane *laneSimulation) offer(marked, backlog []storage.Job) {
 		}
 		return left
 	}
-	offerWithViewPriority(queued(marked), queued(backlog), func() bool { return lane.service.backlogTurn(laneSprite) },
+	offerWithViewPriority(queued(marked), nil, queued(backlog), func() bool { return lane.service.backlogTurn(laneSprite) },
 		func(job storage.Job, origin launchOrigin) bool {
 			if len(lane.running) >= lane.slots {
 				return true
@@ -165,5 +165,61 @@ func TestScrubberPriorityLaunchesMarkedSpritesWithinTheLanesLimit(t *testing.T) 
 	limit := 2 * fixture.service.laneWaitingLimit(laneSprite)
 	if len(launched) != limit || !launched[spriteJobs[3].ID] || !launched[spriteJobs[0].ID] {
 		t.Fatalf("launched %v of %d; want the marked newest sprite and the oldest backlog sprite", launched, limit)
+	}
+}
+
+func TestRecentSpritesKeepTheOldestShareAcrossSingleSlotRefills(t *testing.T) {
+	service := &Service{}
+	backlog := numberedJobs("sprite", 40)
+	for i := range 24 {
+		var recent []storage.Job
+		for j := len(backlog) - 1; j >= 0; j-- {
+			recent = append(recent, backlog[j])
+		}
+		want := len(backlog) - 1
+		if (i+1)%viewPriorityShare == 0 {
+			want = 0
+		}
+		offerWithViewPriority(nil, recent, backlog, func() bool { return service.backlogTurn(laneSprite) }, func(job storage.Job, origin launchOrigin) bool {
+			if job.ID != backlog[want].ID {
+				t.Fatalf("start %d: got %s want %s", i, job.ID, backlog[want].ID)
+			}
+			service.countViewPriorityLaunchLocked(laneSprite, origin)
+			return true
+		})
+		backlog = append(backlog[:want], backlog[want+1:]...)
+	}
+}
+
+func TestRecentSpritesFollowPolicyAndShareCapacity(t *testing.T) {
+	f := newSceneOpenAssetFixture(t, false, true)
+	f.service.SetSpriteWorkers(2)
+	ctx := t.Context()
+	var ids []string
+	for i := range 6 {
+		_, jobs := backlogPresentation(t, f, fmt.Sprintf("recent-%d.mp4", i), byte('a'+i))
+		ids = append(ids, jobs[storage.SeekAssetSprite].ID)
+	}
+	launch := func(mode storage.PreviewGenerationMode) map[string]bool {
+		t.Helper()
+		setPreviewGeneration(t, f.database, storage.PreviewGenerationPolicy{Mode: mode})
+		if err := f.service.launchRunnable(ctx, map[workerLane]bool{laneSprite: true}); err != nil {
+			t.Fatal(err)
+		}
+		f.service.mutex.Lock()
+		defer f.service.mutex.Unlock()
+		got := map[string]bool{}
+		for id, lane := range f.service.launchLanes {
+			if lane == laneSprite {
+				got[id] = true
+			}
+		}
+		return got
+	}
+	if got := launch(storage.PreviewGenerationOnDemandOnly); len(got) != 0 {
+		t.Fatalf("held sprites launched: %v", got)
+	}
+	if got := launch(storage.PreviewGenerationBackground); len(got) != 4 || !got[ids[0]] || !got[ids[3]] || !got[ids[4]] || !got[ids[5]] {
+		t.Fatalf("expected three newest plus oldest of %v; got %v", ids, got)
 	}
 }

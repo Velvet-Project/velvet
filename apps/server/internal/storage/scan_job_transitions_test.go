@@ -408,24 +408,22 @@ func TestScanJobTransitionsMirrorFailureAndRecovery(t *testing.T) {
 				len(recovered) != 0 {
 				t.Fatalf("lease recovery touched a scan: %#v %v", recovered, err)
 			}
-			if err := fixture.database.FailInterruptedScans(fixture.ctx); err != nil {
+			if err := fixture.database.RestartScanJob(fixture.ctx, running); err != nil {
 				t.Fatal(err)
 			}
-			failed := fixture.job(t, running.ID)
-			if failed.Error != (storage.JobError{Code: "scan_failed", Message: "Server stopped before the scan completed."}) ||
-				failed.Progress != (storage.JobProgress{Current: 4, Unit: "files"}) {
-				t.Fatalf("interrupted shared scan: %#v", failed)
+			restarted := fixture.job(t, running.ID)
+			if restarted.Status != storage.JobRunning || restarted.Progress != (storage.JobProgress{Unit: "files"}) {
+				t.Fatalf("restarted shared job: %#v", restarted)
 			}
-			requireMirroredScan(t, "interrupted", fixture.scan(t, running.ID), failed)
-			requireEvents(t, "interrupted scan", fixture.events(t, running.ID),
+			requireMirroredScan(t, "resumed", fixture.scan(t, running.ID), restarted)
+			requireEvents(t, "resumed scan", fixture.events(t, running.ID),
 				wantEvent{"queued", storage.JobQueued, `{}`}, wantEvent{"started", storage.JobRunning, `{}`},
-				wantEvent{"progress", storage.JobRunning, scanProgressDetail},
-				wantEvent{"failed", storage.JobFailed, scanTerminalDetail})
-			if err := fixture.database.FailInterruptedScans(fixture.ctx); err != nil {
+				wantEvent{"progress", storage.JobRunning, scanProgressDetail}, wantEvent{"resumed", storage.JobRunning, `{}`})
+			if _, err := fixture.database.CompleteScanJob(fixture.ctx, running.ID, fixture.libraryID, []string{fixture.sourceID}, storage.ScanCounters{}); err != nil {
 				t.Fatal(err)
 			}
-			if events := fixture.events(t, running.ID); len(events) != 4 {
-				t.Fatalf("repeated recovery appended events: %s", describeEvents(events))
+			if jobs, err := fixture.database.InterruptedScans(fixture.ctx); err != nil || len(jobs) != 0 {
+				t.Fatalf("terminal job recovered: %v %v", jobs, err)
 			}
 		})
 	})
@@ -480,11 +478,14 @@ func TestScanJobTransitionFailureRollsBackScanJobAndEvents(t *testing.T) {
 			requireMirroredScan(t, "completion rollback", stored, shared)
 			requireEvents(t, "completion rollback", fixture.events(t, scan.ID),
 				wantEvent{"queued", storage.JobQueued, `{}`}, wantEvent{"started", storage.JobRunning, `{}`})
-			// Restart recovery then fails the scan and its shared job together.
-			if err := fixture.database.FailInterruptedScans(fixture.ctx); err != nil {
+			// Recovery restarts the scan and its shared job together.
+			if err := fixture.database.RestartScanJob(fixture.ctx, scan); err != nil {
 				t.Fatal(err)
 			}
 			requireMirroredScan(t, "recovered after rollback", fixture.scan(t, scan.ID), fixture.job(t, scan.ID))
+			if err := fixture.database.FinishScanJob(fixture.ctx, scan.ID, storage.ScanJobCancelled, storage.ScanCounters{}, ""); err != nil {
+				t.Fatal(err)
+			}
 		})
 		t.Run("start", func(t *testing.T) {
 			scan := fixture.startScan(t)
