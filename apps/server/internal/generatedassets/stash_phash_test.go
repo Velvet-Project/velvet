@@ -553,3 +553,33 @@ func TestBackgroundPHashThreadCap(t *testing.T) {
 		t.Fatal("no HEVC fixture was checked")
 	}
 }
+
+func TestSingleThreadPHashUsesTheReferenceDecodeOnce(t *testing.T) {
+	source := stashPHashSource{duration: 10, layout: videoLayout{codec: "hevc", width: 3840, height: 2160}}
+	var reference uint64
+	for _, threads := range []int{4, 1} {
+		ffmpeg, log := fakeFrameFFmpeg(t, "")
+		ctx := mediaexec.WithThreadLimit(t.Context(), threads)
+		got, err := (ffmpegGenerator{path: ffmpeg}).sampleStashVideoPHash(ctx, "video.mp4", source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := stashPHashFrameCount
+		if threads == 4 {
+			reference = got
+			want *= 2
+		}
+		if got != reference || len(fakeCalls(t, log)) != want {
+			t.Fatalf("threads=%d got hash %x and %d grabs, want %x and %d", threads, got, len(fakeCalls(t, log)), reference, want)
+		}
+	}
+}
+
+func TestFailedFirstSampleBoundsSpeculativeDecodes(t *testing.T) {
+	times := stashPHashFrameTimes(10)
+	ffmpeg, log := fakeFrameFFmpeg(t, fmt.Sprintf("if [ \"$seek\" = %s ]; then exit 1; fi\n", fmt.Sprint(times[0])))
+	_, errs := (ffmpegGenerator{path: ffmpeg}).grabStashPHashFrames(t.Context(), "video.mp4", times, false, 0, 1, func(int) bool { return true })
+	if !errors.Is(errs[0], errStashFrameFailed) || len(fakeCalls(t, log)) != 1 {
+		t.Fatalf("first error %v, grabs %v", errs[0], fakeCalls(t, log))
+	}
+}

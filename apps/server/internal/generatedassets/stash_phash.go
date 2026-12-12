@@ -341,6 +341,13 @@ func (generator ffmpegGenerator) softwarePHash() ffmpegGenerator {
 		normalPriority: generator.normalPriority, fallback: generator.fallback}
 }
 
+// A one-thread admission already made the reference decode. In that case
+// mediaexec gives both commands the same decoder, filter and encoder limits.
+// Zero is FFmpeg's automatic mode, which still needs comparison.
+func needsThreadComparison(ctx context.Context, layout videoLayout) bool {
+	return threadVarianceChecked(layout) && mediaexec.ThreadLimit(ctx) != 1
+}
+
 func (generator ffmpegGenerator) sampleStashVideoPHash(ctx context.Context, input string, source stashPHashSource) (uint64, error) {
 	configured, err := generator.forPHashSource(source.layout)
 	if err != nil {
@@ -352,7 +359,7 @@ func (generator ffmpegGenerator) sampleStashVideoPHash(ctx context.Context, inpu
 	if err != nil {
 		return 0, err
 	}
-	if generator.hwaccel == "" && threadVarianceChecked(source.layout) {
+	if generator.hwaccel == "" && needsThreadComparison(ctx, source.layout) {
 		if err := generator.checkThreadVariance(ctx, input, times, frames); err != nil {
 			return 0, err
 		}
@@ -618,16 +625,18 @@ func (generator ffmpegGenerator) grabStashPHashFrames(ctx context.Context, input
 		if !selected(index) {
 			continue
 		}
+		// Admit samples in seek order. A failure can only invalidate up to
+		// concurrency-1 speculative grabs, even when the scheduler is busy.
+		grabCtx := contexts[index]
+		select {
+		case slots <- struct{}{}:
+		case <-grabCtx.Done():
+			errs[index] = grabCtx.Err()
+			continue
+		}
 		group.Add(1)
 		go func() {
 			defer group.Done()
-			grabCtx := contexts[index]
-			select {
-			case slots <- struct{}{}:
-			case <-grabCtx.Done():
-				errs[index] = grabCtx.Err()
-				return
-			}
 			defer func() { <-slots }()
 			if grabCtx.Err() != nil {
 				errs[index] = grabCtx.Err()
