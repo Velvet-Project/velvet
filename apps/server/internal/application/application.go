@@ -258,8 +258,9 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	if err != nil {
 		return nil, err
 	}
+	streaming := playback.NewStreamingMonitor(playback.DefaultStreamingWindow)
 	scanService, err := start(life, "scanner", func() (*scanner.Service, error) {
-		scanService := scanner.NewWithOptions(database, scanner.Options{CompatibilityMD5: configuration.MediaMD5Enabled,
+		scanService := scanner.NewWithOptions(database, scanner.Options{Streaming: streaming.Streaming, CompatibilityMD5: configuration.MediaMD5Enabled,
 			PathMappings: configuration.WebhookPathMappings})
 		scanService.SetInspectionNotifier(inspectionService)
 		return scanService, nil
@@ -360,7 +361,6 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	jobService.SetSeekVideoWorkers(configuration.SeekVideoWorkers)
 	// Media responses mark playback, so the pHash backfill backs off while
 	// anyone streams.
-	streaming := playback.NewStreamingMonitor(playback.DefaultStreamingWindow)
 	jobService.SetPHashBackfill(configuration.PHashBackfillWorkers, configuration.PHashBackfillStreamingWorkers,
 		streaming.Streaming)
 	database.SetPHashBackfillDiscoveryInterval(configuration.PHashBackfillDiscoveryInterval)

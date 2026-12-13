@@ -15,7 +15,10 @@ The version column is the string Velvet stores with each value. It names a recip
 
 OSHash is computed during the scanner's normal byte pass, from the head and tail chunks that pass already reads, so each file byte is read once. MD5 is compatibility-only and is computed in that pass only when `VELVET_MEDIA_MD5_ENABLED=true`; it is disabled by default. The video pHash is generated asynchronously after inspection exactly as Stash v0.32.0 generates it; see [The pHash recipe](#the-phash-recipe).
 
-The scanner requests up to 128 KiB per sequential read. OSHash still samples the same two
+The scanner requests up to 128 KiB per sequential read. While the server is streaming
+or within 90 seconds of its last media response, scanner workers share one read slot for
+media hashing. They check between chunks, so an in-progress scan can yield mid-file.
+Unchanged files bypass hashing. OSHash still samples the same two
 64 KiB ranges and SHA-256 still covers every byte. During a backlog, extra background
 generators yield to eligible file hashes and first pHashes. One generator remains in the
 normal rotation and existing jobs keep their permits. This does not increase the configured

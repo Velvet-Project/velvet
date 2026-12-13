@@ -108,6 +108,7 @@ type InspectionNotifier interface {
 }
 
 type Options struct {
+	Streaming        func() bool
 	CompatibilityMD5 bool
 	PathMappings     []string
 }
@@ -170,7 +171,9 @@ func NewWithOptions(repository Repository, options Options) *Service {
 	if store, ok := repository.(processing.Store); ok {
 		service.processingControl = processing.New(store)
 	}
+	pace := &scanReadGate{streaming: options.Streaming, slot: make(chan struct{}, 1)}
 	service.hashFile = func(ctx context.Context, scanID, libraryID string, task scanTask) (*storage.ObservedFile, error) {
+		task.readGate = pace
 		return hashTaskWithOptions(ctx, scanID, libraryID, task, options.CompatibilityMD5)
 	}
 	return service
@@ -696,6 +699,7 @@ func (service *Service) Close() error {
 }
 
 type scanTask struct {
+	readGate            *scanReadGate
 	source              storage.LibrarySource
 	fullPath            string
 	relativePath        string
@@ -1662,7 +1666,7 @@ func hashTaskWithOptions(ctx context.Context, scanID, libraryID string, task sca
 		}
 		sha256Value = hex.EncodeToString(digest.Sum(nil))
 	} else {
-		cheap, err = fingerprint.ComputeCheap(ctx, file, task.info.Size(), compatibilityMD5)
+		cheap, err = fingerprint.ComputeCheap(ctx, gatedHashReader{file, ctx, task.readGate}, task.info.Size(), compatibilityMD5)
 		if err != nil {
 			return nil, err
 		}

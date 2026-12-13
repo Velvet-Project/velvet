@@ -515,7 +515,9 @@ func TestInspectionReconciliationTransfersSingleModifiedLocationWithoutChangingS
 		t.Fatalf("single-location modification invented a scene: before=%#v after=%#v err=%v", before, after, err)
 	}
 	graph, err := database.GetCanonicalSceneGraph(ctx, before[0].ID)
-	if err != nil || graph.Editions[0].Presentations[0].Renditions[0].Rendition.BlobID != modifiedWork.BlobID ||
+	if err != nil || graph.Editions[0].Edition.ID != initialGraph.Editions[0].Edition.ID ||
+		graph.Editions[0].Presentations[0].Renditions[0].Rendition.ID != initialRendition.ID ||
+		graph.Editions[0].Presentations[0].Renditions[0].Rendition.BlobID != modifiedWork.BlobID ||
 		graph.Editions[0].Presentations[0].Renditions[0].Rendition.Width != 3840 {
 		t.Fatalf("modified bytes did not transfer the managed rendition: %#v, %v", graph, err)
 	}

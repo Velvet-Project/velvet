@@ -675,19 +675,22 @@ func (database *Database) transferUnavailableManagedRendition(ctx context.Contex
 	err := transaction.QueryRowContext(ctx, database.bind(`SELECT scene_id, presentation_id, rendition_id, managed
 		FROM scanner_renditions WHERE library_id = ? AND blob_id = ?`), location.LibraryID,
 		location.PreviousBlobID).Scan(&sceneID, &presentationID, &renditionID, &managed)
-	if errors.Is(err, sql.ErrNoRows) || !managed {
+	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
 	if err != nil {
 		return false, fmt.Errorf("find previous scanner rendition: %w", err)
 	}
-	var available int
-	if err := transaction.QueryRowContext(ctx, database.bind(`SELECT COUNT(*) FROM file_locations
-		WHERE library_id = ? AND blob_id = ? AND available = ?`), location.LibraryID,
-		location.PreviousBlobID, true).Scan(&available); err != nil {
-		return false, fmt.Errorf("count previous blob locations: %w", err)
+	if !managed {
+		return false, nil
 	}
-	if available != 0 {
+	var available bool
+	if err := transaction.QueryRowContext(ctx, database.bind(`SELECT EXISTS (SELECT 1 FROM file_locations
+		WHERE library_id = ? AND blob_id = ? AND available = ?)`), location.LibraryID,
+		location.PreviousBlobID, true).Scan(&available); err != nil {
+		return false, fmt.Errorf("check previous blob locations: %w", err)
+	}
+	if available {
 		return false, nil
 	}
 	// New bytes: the scene is queued, and the drain re-decides the layout;
