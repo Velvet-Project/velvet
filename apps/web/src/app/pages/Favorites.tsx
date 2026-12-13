@@ -370,7 +370,7 @@ const Favorites: React.FC = () => {
         {/* Header */}
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
           <div className="flex items-center gap-3">
-            <BookmarkIcon className="h-6 w-6 text-crimson-400" />
+            <BookmarkIcon className="hidden h-6 w-6 text-crimson-400 min-[360px]:block" />
             <div>
               <h1 className="font-display text-lg sm:text-2xl text-pearl-50">
                 {getFavoritesTitle()} {t`Collection`}

@@ -547,9 +547,25 @@ a:has([data-preview-visible]) + .scene-card-bookmark:not(:hover, :focus-visible)
   --inline-player-height: max(9rem, calc(100dvh - 20rem - env(safe-area-inset-bottom, 0px)));
 }
 
-@media (max-height: 359px) and (max-width: 1023px) {
+/* Leave the full stack of touch controls inside the frame on short phones. */
+@media (orientation: landscape) and (max-height: 419px) and (max-width: 1023px) {
   .inline-playback {
-    --inline-player-height: calc(100dvh - 12rem - env(safe-area-inset-bottom, 0px));
+    position: relative;
+    --inline-player-height: min(calc(100dvh - 8.5rem - env(safe-area-inset-bottom, 0px)), calc(56.25vw - 4.5rem));
+  }
+
+  .inline-playback .player-toolbar {
+    position: absolute;
+    inset-inline-start: 4px;
+    width: 44px;
+    z-index: 1;
+  }
+
+  .player-toolbar a {
+    width: 44px;
+    justify-content: center;
+    font-size: 0;
+    gap: 0;
   }
 }
 
