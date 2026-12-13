@@ -1693,20 +1693,28 @@ func (database *Database) RecoverAbandonedJobs(ctx context.Context, now time.Tim
 	if err := rows.Close(); err != nil {
 		return nil, fmt.Errorf("close abandoned jobs: %w", err)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read abandoned jobs: %w", err)
+	}
 	result := make([]Job, 0, len(ids))
+	var failures []error
 	for _, id := range ids {
+		if err := ctx.Err(); err != nil {
+			return result, err
+		}
 		job, recovered, err := database.recoverAbandonedJob(ctx, id, now.UTC())
 		if err != nil {
-			return nil, err
+			failures = append(failures, err)
+			continue
 		}
 		if recovered {
 			result = append(result, job)
 		}
 	}
 	if err := database.reconcileTerminalGeneratedAssets(ctx, now.UTC(), limit); err != nil {
-		return nil, err
+		failures = append(failures, err)
 	}
-	return result, nil
+	return result, errors.Join(failures...)
 }
 
 // Reconcile legacy failures without retrying terminal jobs or touching completed

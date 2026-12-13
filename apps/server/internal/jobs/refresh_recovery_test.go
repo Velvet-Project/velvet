@@ -78,3 +78,26 @@ func TestRefreshRecoveryPropagatesDatabaseFailure(t *testing.T) {
 		t.Fatalf("recovery did not propagate the database failure: %v", err)
 	}
 }
+
+type failedLeaseSweep struct{ *storage.Database }
+
+func (failedLeaseSweep) RecoverAbandonedJobs(context.Context, time.Time, int) ([]storage.Job, error) {
+	return nil, sql.ErrConnDone
+}
+
+func TestRecoveryReportsLeaseFailureAndStillQueuesDueRefresh(t *testing.T) {
+	fixture := newSceneOpenFixture(t)
+	fixture.placeTarget(t, time.Now().Add(-2*time.Hour))
+	service, err := jobs.New(failedLeaseSweep{fixture.database})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer service.Close()
+	service.SetBackgroundAdmission(func(context.Context) string { return "paused" }, time.Second)
+	if err := service.Recover(context.Background()); !errors.Is(err, sql.ErrConnDone) {
+		t.Fatalf("lost lease failure: %v", err)
+	}
+	if jobs := fixture.lookupJobs(t); len(jobs) != 1 || jobs[0].Status != storage.JobQueued {
+		t.Fatalf("refresh starved: %+v", jobs)
+	}
+}

@@ -643,33 +643,35 @@ func (service *Service) Recover(ctx context.Context) error {
 }
 
 func (service *Service) recoverAndLaunch(ctx context.Context, background bool) error {
-	if _, err := service.repository.RecoverAbandonedJobs(ctx, time.Now().UTC(), recoveryBatch); err != nil {
-		return fmt.Errorf("recover abandoned jobs: %w", err)
+	// Each pass is independently retryable. One broken maintenance queue must
+	// not prevent already durable jobs or unrelated queues from progressing.
+	var failures []error
+	run := func(pass func(context.Context) error) {
+		if ctx.Err() == nil {
+			if err := pass(ctx); err != nil {
+				failures = append(failures, err)
+			}
+		}
 	}
-	if err := service.launchRunnable(ctx, nil); err != nil {
+	run(func(ctx context.Context) error {
+		if _, err := service.repository.RecoverAbandonedJobs(ctx, time.Now().UTC(), recoveryBatch); err != nil {
+			return fmt.Errorf("recover abandoned jobs: %w", err)
+		}
+		return nil
+	})
+	run(func(ctx context.Context) error { return service.launchRunnable(ctx, nil) })
+	run(service.scheduleMissingMediaFingerprints)
+	run(func(ctx context.Context) error { return service.scheduleMissingPresentationAssets(ctx, background) })
+	run(func(ctx context.Context) error { return service.scheduleMissingSeekVideos(ctx, background) })
+	run(service.scheduleDueMetadataRefreshes)
+	run(service.scheduleDueFeaturedCategories)
+	// A performer merge queues its scenes for the following VR pass.
+	run(service.reconcileQueuedPerformerIdentities)
+	run(service.reevaluateQueuedVRScenes)
+	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := service.scheduleMissingMediaFingerprints(ctx); err != nil {
-		return err
-	}
-	if err := service.scheduleMissingPresentationAssets(ctx, background); err != nil {
-		return err
-	}
-	if err := service.scheduleMissingSeekVideos(ctx, background); err != nil {
-		return err
-	}
-	if err := service.scheduleDueMetadataRefreshes(ctx); err != nil {
-		return err
-	}
-	if err := service.scheduleDueFeaturedCategories(ctx); err != nil {
-		return err
-	}
-	// Last, so their bounded batches never hold up recovery or scheduling. The identity checks
-	// run first: a merge they make queues its scenes for the VR re-evaluation that follows.
-	if err := service.reconcileQueuedPerformerIdentities(ctx); err != nil {
-		return err
-	}
-	return service.reevaluateQueuedVRScenes(ctx)
+	return errors.Join(failures...)
 }
 
 // WakePresentationAssets makes the next background pass look for missing
