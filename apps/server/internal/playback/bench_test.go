@@ -2,13 +2,16 @@ package playback
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
+	"github.com/Velvet-Project/velvet-server/internal/scanner"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/testsupport/storagetest"
 )
@@ -28,6 +31,16 @@ func (benchmarkCapabilities) GeneratedAssetCapabilities(context.Context) ([]gene
 // flat and a VR presentation, candidate scoring, and the opaque session record
 // write. Delivery start is a no-op.
 func BenchmarkPlaybackSessionCreation(b *testing.B) {
+	benchmarkPlaybackSessionCreation(b, false)
+}
+
+// Compare session latency with a second library hashing on the same database.
+// Run with -benchtime=40x to keep the sample inside the scan window.
+func BenchmarkPlaybackStartupDuringScan(b *testing.B) {
+	benchmarkPlaybackSessionCreation(b, true)
+}
+
+func benchmarkPlaybackSessionCreation(b *testing.B, duringScan bool) {
 	ctx := context.Background()
 	database, sceneID := seedPlaybackBenchmarkScene(b)
 	service := New(database, benchmarkCapabilities{})
@@ -41,6 +54,15 @@ func BenchmarkPlaybackSessionCreation(b *testing.B) {
 	if err != nil || plan.SessionID == "" {
 		b.Fatalf("warm playback plan = %#v, %v", plan, err)
 	}
+	if duringScan {
+		scan := startBenchmarkScan(b, database)
+		defer func() {
+			b.StopTimer()
+			if !scan.Hashing() {
+				b.Fatal("scan finished before playback sample ended; use a shorter -benchtime")
+			}
+		}()
+	}
 	b.ReportAllocs()
 	b.ResetTimer()
 	for range b.N {
@@ -48,6 +70,49 @@ func BenchmarkPlaybackSessionCreation(b *testing.B) {
 			b.Fatal(err)
 		}
 	}
+}
+
+func startBenchmarkScan(b *testing.B, database *storage.Database) *scanner.Service {
+	ctx := context.Background()
+	root := b.TempDir()
+	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Concurrent scan"})
+	if err != nil {
+		b.Fatal(err)
+	}
+	_, err = database.CreateLibrarySource(ctx, storage.CreateLibrarySourceParams{LibraryID: library.ID, Name: "Scan", Kind: storage.LibrarySourceKindFilesystem, Locator: root, Enabled: true})
+	if err != nil {
+		b.Fatal(err)
+	}
+	// Distinct sparse files exercise the hasher without reserving gigabytes on disk.
+	for i := range 16 {
+		path := filepath.Join(root, fmt.Sprintf("scan-%02d.mp4", i))
+		if err := os.WriteFile(path, []byte{byte(i)}, 0600); err != nil {
+			b.Fatal(err)
+		}
+		if err := os.Truncate(path, 128<<20); err != nil {
+			b.Fatal(err)
+		}
+	}
+	monitor := NewStreamingMonitor(DefaultStreamingWindow)
+	b.Cleanup(monitor.Begin())
+	scan := scanner.NewWithOptions(database, scanner.Options{Streaming: monitor.Streaming})
+	started := make(chan struct{})
+	var once sync.Once
+	scanner.HoldFileHashForTest(b, func(context.Context, string) { once.Do(func() { close(started) }) })
+	b.Cleanup(func() {
+		if err := scan.Suspend(); err != nil {
+			b.Error(err)
+		}
+	})
+	if _, _, err := scan.Start(ctx, library.ID); err != nil {
+		b.Fatal(err)
+	}
+	select {
+	case <-started:
+	case <-time.After(10 * time.Second):
+		b.Fatal("scan never started hashing")
+	}
+	return scan
 }
 
 func seedPlaybackBenchmarkScene(b *testing.B) (*storage.Database, string) {

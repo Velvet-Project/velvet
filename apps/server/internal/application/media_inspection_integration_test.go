@@ -185,6 +185,8 @@ type inspectionResponse struct {
 
 func waitForFileInspection(t *testing.T, app *application.Application, libraryID, expectedStatus string) inspectionResponse {
 	t.Helper()
+	var last inspectionResponse
+	var files int
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		response := httptest.NewRecorder()
@@ -200,12 +202,16 @@ func waitForFileInspection(t *testing.T, app *application.Application, libraryID
 		if err := json.NewDecoder(response.Body).Decode(&payload); err != nil {
 			t.Fatalf("decode inspected files: %v", err)
 		}
-		if len(payload.Items) == 1 && payload.Items[0].Inspection.Status == expectedStatus {
-			return payload.Items[0].Inspection
+		files = len(payload.Items)
+		if files == 1 {
+			last = payload.Items[0].Inspection
+			if last.Status == expectedStatus {
+				return last
+			}
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatalf("file inspection did not reach %s", expectedStatus)
+	t.Fatalf("file inspection did not reach %s: files=%d last status=%q attempts=%d error code=%q", expectedStatus, files, last.Status, last.AttemptCount, last.ErrorCode)
 	return inspectionResponse{}
 }
 
