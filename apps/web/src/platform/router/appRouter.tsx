@@ -6,6 +6,7 @@ import {
   Navigate,
   Outlet,
   RouterProvider,
+  useRouterState,
   createBrowserHistory,
   createRootRouteWithContext,
   createRoute,
@@ -590,7 +591,10 @@ declare module '@tanstack/react-router' {
   }
 }
 
-export const AppRouterProvider: React.FC = () => {
+export const AppRouterProvider = ({ router = appRouter }: { router?: typeof appRouter }) => {
   const reducedMotion = useReducedMotion();
-  return <RouterProvider router={appRouter} defaultViewTransition={!reducedMotion} />;
+  // There is no previous page to fade on startup. Waiting for a browser
+  // snapshot here can leave the root empty until the compositor wakes up.
+  const ready = useRouterState({ router, select: (state) => !!state.resolvedLocation });
+  return <RouterProvider router={router} defaultViewTransition={ready && !reducedMotion} />;
 };

@@ -2879,11 +2879,11 @@ msgstr ""
 msgid "Collection"
 msgstr "Коллекция"
 
-#: src/platform/router/appRouter.tsx:188
+#: src/platform/router/appRouter.tsx:189
 msgid "Collection access could not be verified. Try again."
 msgstr ""
 
-#: src/platform/router/appRouter.tsx:199
+#: src/platform/router/appRouter.tsx:200
 msgid "Collections are unavailable on this server."
 msgstr "Коллекции на этом сервере недоступны."
 
@@ -3253,7 +3253,7 @@ msgstr "Не удалось загрузить: {0}."
 msgid "Could not load background activity."
 msgstr "Не удалось загрузить фоновую активность."
 
-#: src/platform/router/appRouter.tsx:180
+#: src/platform/router/appRouter.tsx:181
 msgid "Could not load collections."
 msgstr ""
 
@@ -6501,7 +6501,7 @@ msgstr "Загрузка…"
 msgid "Loading options…"
 msgstr "Загрузка вариантов…"
 
-#: src/platform/router/appRouter.tsx:95
+#: src/platform/router/appRouter.tsx:96
 msgid "Loading page"
 msgstr "Загрузка страницы"
 
@@ -6689,7 +6689,7 @@ msgstr "Загрузка..."
 #: src/modules/search/components/SearchLoadMore.tsx:26
 #: src/modules/search/components/SearchOverlay.tsx:30
 #: src/modules/search/components/SearchResultsPanel.tsx:90
-#: src/platform/router/appRouter.tsx:193
+#: src/platform/router/appRouter.tsx:194
 msgid "Loading…"
 msgstr "Загрузка…"
 
@@ -13361,7 +13361,7 @@ msgstr "Слишком много неверных PIN-кодов. Повтор�
 msgid "Too many incorrect PINs. Try again in a minute."
 msgstr "Слишком много неверных PIN-кодов. Повторите попытку через минуту."
 
-#: src/platform/router/appRouter.tsx:187
+#: src/platform/router/appRouter.tsx:188
 msgid "Too many requests. Please wait before trying again."
 msgstr ""
 
@@ -14464,7 +14464,7 @@ msgstr "Вам может понравиться"
 msgid "You won’t be able to view this code again."
 msgstr "Вы больше не сможете просмотреть этот код."
 
-#: src/platform/router/appRouter.tsx:185
+#: src/platform/router/appRouter.tsx:186
 msgid "You’re offline. Reconnect to load your collection."
 msgstr ""
 

@@ -2879,11 +2879,11 @@ msgstr ""
 msgid "Collection"
 msgstr "コレクション"
 
-#: src/platform/router/appRouter.tsx:188
+#: src/platform/router/appRouter.tsx:189
 msgid "Collection access could not be verified. Try again."
 msgstr ""
 
-#: src/platform/router/appRouter.tsx:199
+#: src/platform/router/appRouter.tsx:200
 msgid "Collections are unavailable on this server."
 msgstr "このサーバーではコレクションを利用できません。"
 
@@ -3253,7 +3253,7 @@ msgstr "{0} を読み込めませんでした。"
 msgid "Could not load background activity."
 msgstr "バックグラウンドアクティビティを読み込めませんでした。"
 
-#: src/platform/router/appRouter.tsx:180
+#: src/platform/router/appRouter.tsx:181
 msgid "Could not load collections."
 msgstr ""
 
@@ -6501,7 +6501,7 @@ msgstr "さらに読み込んでいます…"
 msgid "Loading options…"
 msgstr "オプションを読み込んでいます…"
 
-#: src/platform/router/appRouter.tsx:95
+#: src/platform/router/appRouter.tsx:96
 msgid "Loading page"
 msgstr "ページを読み込み中"
 
@@ -6689,7 +6689,7 @@ msgstr "読み込み中..."
 #: src/modules/search/components/SearchLoadMore.tsx:26
 #: src/modules/search/components/SearchOverlay.tsx:30
 #: src/modules/search/components/SearchResultsPanel.tsx:90
-#: src/platform/router/appRouter.tsx:193
+#: src/platform/router/appRouter.tsx:194
 msgid "Loading…"
 msgstr "読み込み中…"
 
@@ -13361,7 +13361,7 @@ msgstr "PIN の誤りが多すぎます。{minutes} 分後にもう一度お試�
 msgid "Too many incorrect PINs. Try again in a minute."
 msgstr "PIN の誤りが多すぎます。1 分後にもう一度お試しください。"
 
-#: src/platform/router/appRouter.tsx:187
+#: src/platform/router/appRouter.tsx:188
 msgid "Too many requests. Please wait before trying again."
 msgstr ""
 
@@ -14464,7 +14464,7 @@ msgstr "あなたも好きかもしれません"
 msgid "You won’t be able to view this code again."
 msgstr "このコードを再度表示することはできなくなります。"
 
-#: src/platform/router/appRouter.tsx:185
+#: src/platform/router/appRouter.tsx:186
 msgid "You’re offline. Reconnect to load your collection."
 msgstr ""
 

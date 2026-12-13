@@ -1,10 +1,10 @@
 import React from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
+import { createMemoryHistory } from '@tanstack/react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AppRouterProvider, appRouter, createAppRouter } from '../appRouter';
+import { AppRouterProvider, createAppRouter } from '../appRouter';
 import { ReducedMotionContext } from '../../velvet/webMotionPolicy';
 
 // Route changes cross-fade through a same-document view transition where the browser has one,
@@ -24,7 +24,7 @@ type ViewTransitionDocument = Document & {
 };
 const doc = document as ViewTransitionDocument;
 
-const renderAt = (path: string) => {
+const renderAt = (path: string, reduced = false) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createAppRouter({
     history: createMemoryHistory({ initialEntries: [path] }),
@@ -32,7 +32,9 @@ const renderAt = (path: string) => {
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ReducedMotionContext.Provider value={reduced}>
+        <AppRouterProvider router={router} />
+      </ReducedMotionContext.Provider>
     </QueryClientProvider>
   );
   return router;
@@ -58,7 +60,7 @@ describe('route change view transitions', () => {
     doc.startViewTransition = startViewTransition;
     const router = renderAt('/_stats');
     await screen.findByRole('heading', { name: 'Stats page' });
-    startViewTransition.mockClear();
+    expect(startViewTransition).not.toHaveBeenCalled();
 
     await act(() => router.navigate({ to: '/jellyfin-login' }));
 
@@ -71,17 +73,10 @@ describe('route change view transitions', () => {
       updateCallbackDone: Promise.resolve(update()),
     }));
     doc.startViewTransition = startViewTransition;
-    appRouter.history.replace('/_stats');
-    render(
-      <QueryClientProvider client={appRouter.options.context.queryClient}>
-        <ReducedMotionContext.Provider value>
-          <AppRouterProvider />
-        </ReducedMotionContext.Provider>
-      </QueryClientProvider>
-    );
+    const router = renderAt('/_stats', true);
     await screen.findByRole('heading', { name: 'Stats page' });
 
-    await act(() => appRouter.navigate({ to: '/jellyfin-login' }));
+    await act(() => router.navigate({ to: '/jellyfin-login' }));
 
     expect(await screen.findByRole('heading', { name: 'Jellyfin sign-in page' })).toBeTruthy();
     expect(startViewTransition).not.toHaveBeenCalled();

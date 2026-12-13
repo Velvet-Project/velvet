@@ -2910,11 +2910,11 @@ msgstr ""
 msgid "Collection"
 msgstr "Dochmey polta'bogh lo'wI'"
 
-#: src/platform/router/appRouter.tsx:188
+#: src/platform/router/appRouter.tsx:189
 msgid "Collection access could not be verified. Try again."
 msgstr ""
 
-#: src/platform/router/appRouter.tsx:199
+#: src/platform/router/appRouter.tsx:200
 msgid "Collections are unavailable on this server."
 msgstr "turwI'vamDaq Dochmey polta'bogh lo'wI' lo'laHbe'."
 
@@ -3284,7 +3284,7 @@ msgstr "{0} SuqlaHbe'."
 msgid "Could not load background activity."
 msgstr "lo'wI'vaD So'lu'bogh Qu'mey SuqlaHbe' pat."
 
-#: src/platform/router/appRouter.tsx:180
+#: src/platform/router/appRouter.tsx:181
 msgid "Could not load collections."
 msgstr ""
 
@@ -6532,7 +6532,7 @@ msgstr "latlh De' SuqtaH…"
 msgid "Loading options…"
 msgstr "DuHmey SuqtaH…"
 
-#: src/platform/router/appRouter.tsx:95
+#: src/platform/router/appRouter.tsx:96
 msgid "Loading page"
 msgstr "nav SuqtaH"
 
@@ -6720,7 +6720,7 @@ msgstr "De' SuqtaH…"
 #: src/modules/search/components/SearchLoadMore.tsx:26
 #: src/modules/search/components/SearchOverlay.tsx:30
 #: src/modules/search/components/SearchResultsPanel.tsx:90
-#: src/platform/router/appRouter.tsx:193
+#: src/platform/router/appRouter.tsx:194
 msgid "Loading…"
 msgstr "De' SuqtaH…"
 
@@ -13392,7 +13392,7 @@ msgstr "PIN lughbe' 'Iq DaghItlhta'. {minutes} tup pIq yInIDqa'."
 msgid "Too many incorrect PINs. Try again in a minute."
 msgstr "PIN lughbe' 'Iq DaghItlhta'. wa' tup pIq yInIDqa'."
 
-#: src/platform/router/appRouter.tsx:187
+#: src/platform/router/appRouter.tsx:188
 msgid "Too many requests. Please wait before trying again."
 msgstr ""
 
@@ -14495,7 +14495,7 @@ msgstr "chaq DaparHa'"
 msgid "You won’t be able to view this code again."
 msgstr "ngoqvam Daleghqa'laHbe'."
 
-#: src/platform/router/appRouter.tsx:185
+#: src/platform/router/appRouter.tsx:186
 msgid "You’re offline. Reconnect to load your collection."
 msgstr ""
 
