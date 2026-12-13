@@ -884,6 +884,7 @@ describe('Plugins administration', () => {
       id: 'app.example.signed',
       name: 'Signed',
       description: 'Signed plugin',
+      review: { inReview: true, sensitiveData: false, adminConsent: true },
       installedVersion: '',
       updateAvailable: false,
       versions: [
@@ -907,6 +908,7 @@ describe('Plugins administration', () => {
     );
     mount();
     const official = await screen.findByRole('button', { name: 'Official plugin' });
+    expect(screen.getByText('In review')).toBeVisible();
     fireEvent.mouseEnter(official);
     expect(screen.getByRole('tooltip')).toHaveTextContent('official Velvet Project catalog');
     fireEvent.mouseLeave(official);

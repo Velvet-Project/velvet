@@ -99,6 +99,7 @@ const (
 
 // Review is the consent summary a descriptor declares for administrators.
 type Review struct {
+	InReview      bool   `json:"inReview,omitempty"`
 	PrivacyRisk   string `json:"privacyRisk,omitempty"`
 	SensitiveData bool   `json:"sensitiveData"`
 	AdminConsent  bool   `json:"adminConsent"`

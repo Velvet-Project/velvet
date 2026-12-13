@@ -22,7 +22,7 @@ const userData = {
   updateAvailable: false,
   classification: 'recommended',
   permissions: ['user-data:store'],
-  review: { privacyRisk: 'high', sensitiveData: true, adminConsent: true },
+  review: { inReview: true, privacyRisk: 'high', sensitiveData: true, adminConsent: true },
 };
 const deovr = {
   sourceId: 'official',
@@ -120,6 +120,7 @@ describe('First-run plugin setup', () => {
     mount();
     const recommended = await screen.findByRole('checkbox', { name: 'Install User data' });
     expect(recommended).not.toBeChecked();
+    expect(screen.getByText('In review')).toBeVisible();
     expect(screen.getByRole('dialog', { name: 'Set up plugins' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Install DeoVR' })).not.toBeChecked();
     expect(screen.getByText('Permissions: user-data:store')).toBeInTheDocument();

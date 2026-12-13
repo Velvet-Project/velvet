@@ -390,6 +390,10 @@ export type AvailablePlugin = {
  * Optional consent summary the source index copies from the plugin descriptor.
  */
 export type PluginReview = {
+    /**
+     * The source reports an ongoing review. This does not change installation or trust checks.
+     */
+    inReview?: boolean;
     privacyRisk?: string;
     sensitiveData: boolean;
     adminConsent: boolean;

@@ -10141,6 +10141,9 @@ components:
       description: Optional consent summary the source index copies from the plugin descriptor.
       required: [sensitiveData, adminConsent]
       properties:
+        inReview:
+          type: boolean
+          description: The source reports an ongoing review. This does not change installation or trust checks.
         privacyRisk: { type: string, maxLength: 120 }
         sensitiveData: { type: boolean }
         adminConsent: { type: boolean }

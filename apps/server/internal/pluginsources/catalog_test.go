@@ -408,7 +408,7 @@ func TestAvailableCarriesClassificationAndConsentFromTheIndex(t *testing.T) {
 	index, err := json.Marshal(map[string]any{"schemaVersion": "1", "name": "Test", "plugins": []any{
 		map[string]any{"id": pluginID, "name": "User data", "description": "Test", "versions": []any{version},
 			"classification": "recommended", "permissions": []string{"user-data:store"},
-			"review": map[string]any{"privacyRisk": "high", "sensitiveData": true, "adminConsent": true}},
+			"review": map[string]any{"privacyRisk": "high", "sensitiveData": true, "adminConsent": true, "inReview": true}},
 		map[string]any{"id": "app.velvetproject.future", "name": "Future", "description": "Test", "versions": []any{version},
 			"classification": "a-future-class"},
 		map[string]any{"id": "app.velvetproject.plain", "name": "Plain", "description": "Test", "versions": []any{version}},
@@ -426,7 +426,7 @@ func TestAvailableCarriesClassificationAndConsentFromTheIndex(t *testing.T) {
 	if recommended.Classification != pluginsources.ClassificationRecommended ||
 		len(recommended.Permissions) != 1 || recommended.Permissions[0] != extensions.PermissionUserData ||
 		recommended.Review == nil || !recommended.Review.SensitiveData || !recommended.Review.AdminConsent ||
-		recommended.Review.PrivacyRisk != "high" {
+		!recommended.Review.InReview || recommended.Review.PrivacyRisk != "high" {
 		t.Fatalf("recommended plugin lost its classification or consent: %#v", recommended)
 	}
 	if items[1].Classification != "" {

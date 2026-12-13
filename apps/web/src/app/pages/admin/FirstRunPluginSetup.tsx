@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { plural, t } from '@lingui/core/macro';
 
+import { PluginReviewBadge } from './PluginReviewBadge';
 import { useAdminMutation } from '../../../platform/admin/adminMutation';
 import {
   availablePluginsQuery,
@@ -244,6 +245,7 @@ const FirstRunPluginSetup: React.FC = () => {
                     />
                     <span>
                       <span className="font-medium text-pearl-100">{plugin.name}</span>
+                      {plugin.review?.inReview && <PluginReviewBadge />}
                       {plugin.classification === 'recommended' && (
                         <span className="text-pearl-400"> · {t`Recommended`}</span>
                       )}

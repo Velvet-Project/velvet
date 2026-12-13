@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { CheckBadgeIcon, ShieldCheckIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
+import { PluginReviewBadge } from './PluginReviewBadge';
 import { useAdminMutation } from '../../../platform/admin/adminMutation';
 import {
   availablePluginsQuery,
@@ -451,6 +452,7 @@ const PluginsAdmin: React.FC = () => {
                   <div className="min-w-0 flex-1 basis-52">
                     <div className="relative flex flex-wrap items-center">
                       <h3 className="break-words font-medium text-pearl-100">{pluginName}</h3>
+                      {plugin?.review?.inReview && <PluginReviewBadge />}
                       {official && (
                         <TrustHint
                           official
