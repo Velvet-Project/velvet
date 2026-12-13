@@ -72,10 +72,16 @@ func TestBrowseImageVisibilityTracksAlbumChanges(t *testing.T) {
 	check(0)
 	exec(`DELETE FROM gallery_items WHERE gallery_id='album'`)
 	check(1)
-	exec(`UPDATE catalog_images SET title='Renamed' WHERE id='pic'`)
+	exec(`UPDATE catalog_images SET description='Revised' WHERE id='pic'`)
 	var n int
 	if err := db.sql.QueryRowContext(ctx, `SELECT count(*) FROM browse_page_changes WHERE kind='image'`).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("metadata invalidated membership: %d %v", n, err)
+	}
+	exec(`UPDATE catalog_images SET title='Renamed' WHERE id='pic'`)
+	check(1)
+	var name string
+	if err := db.sql.QueryRowContext(ctx, `SELECT image_name FROM browse_page_members WHERE kind='image' AND id='pic'`).Scan(&name); err != nil || name != "renamed" {
+		t.Fatalf("renamed key %q: %v", name, err)
 	}
 	exec(`DELETE FROM catalog_images WHERE id='pic'`)
 	check(0)

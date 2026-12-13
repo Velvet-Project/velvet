@@ -212,7 +212,8 @@ func (db *Database) refreshBrowseKeys(ctx context.Context, tx *sql.Tx, kind stri
 			filter = "ci.id=ANY($1::varchar[])"
 			args = append(args, ids)
 		}
-		_, err = tx.ExecContext(ctx, insert+`SELECT 'image',ci.id,ci.library_id,ci.created_at `+` FROM catalog_images ci WHERE `+filter+` AND `+imageVisibilitySQL, args...)
+		_, err = tx.ExecContext(ctx, `INSERT INTO browse_page_members(kind,id,library_id,created_at,image_name)
+ SELECT 'image',ci.id,ci.library_id,ci.created_at,lower(ci.title) FROM catalog_images ci WHERE `+filter+` AND `+imageVisibilitySQL, args...)
 	} else {
 		// Resolve each eligible title once. An edit can move it between
 		// kinds or remove it from both (conflict or unclassified).

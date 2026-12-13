@@ -183,25 +183,57 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 	// Blank browse counts and sorts the same images. Evaluate gallery and source
 	// visibility once, without spooling the much larger union of files and markers.
 	shareImages := params.Query == "" && params.TargetID == "" && slices.Contains(params.Kinds, DiscoveryImage)
-	base, baseArgs := discoveryUnion(params, match, shareImages)
-	conditions := make([]string, 0, 2)
-	args := append([]any(nil), baseArgs...)
-	if params.TargetID != "" {
-		conditions = append(conditions, "id=?")
-		args = append(args, params.TargetID)
+	branches := discoveryBranches(params, match, shareImages)
+	var reader queryer = database.sql
+	var tx *sql.Tx
+	if shareImages {
+		// Read the same refreshed membership as the image browser and statistics.
+		// Keep the live predicate as the fallback on refresh contention.
+		tx, err = database.browseSnapshot(ctx, "image")
+		if err != nil {
+			return DiscoveryPage{}, err
+		}
+		if tx != nil {
+			defer tx.Rollback()
+			reader = tx
+		}
 	}
-	if params.DescriptionState != "any" {
-		conditions = append(conditions, "description_present=?")
-		args = append(args, params.DescriptionState == "present")
-	}
-	where := ""
-	if len(conditions) != 0 {
-		where = " WHERE " + strings.Join(conditions, " AND ")
-	}
-	if relevance {
-		return database.searchCatalogByRelevance(ctx, params, match, base, where, args)
-	}
+	var query string
+	var pageArgs []any
+	if params.Sort == "name" && params.Query == "" && params.TargetID == "" && params.DescriptionState == "any" && (!shareImages || tx != nil) {
+		query, pageArgs = discoveryNamePage(branches, params)
+	} else {
+		base, baseArgs := discoveryUnion(branches, params.Query == "")
+		conditions := make([]string, 0, 2)
+		args := append([]any(nil), baseArgs...)
+		if params.TargetID != "" {
+			conditions = append(conditions, "id=?")
+			args = append(args, params.TargetID)
+		}
+		if params.DescriptionState != "any" {
+			conditions = append(conditions, "description_present=?")
+			args = append(args, params.DescriptionState == "present")
+		}
+		where := ""
+		if len(conditions) != 0 {
+			where = " WHERE " + strings.Join(conditions, " AND ")
+		}
+		if relevance {
+			return database.searchCatalogByRelevance(ctx, params, match, base, where, args)
+		}
 
+		query, pageArgs = discoverySortedPage(params, base, where, args, shareImages, tx != nil)
+	}
+	page, err := database.readDiscoveryPage(ctx, reader, params, match, query, pageArgs)
+	if err == nil && tx != nil {
+		if err = tx.Commit(); err != nil {
+			return DiscoveryPage{}, fmt.Errorf("commit discovery image membership: %w", err)
+		}
+	}
+	return page, err
+}
+
+func discoverySortedPage(params SearchCatalogParams, base, where string, args []any, shareImages, ready bool) (string, []any) {
 	sortColumn := map[string]string{"name": "sort_name", "created_at": "created_at", "updated_at": "updated_at"}[params.Sort]
 	pageWhere := ""
 	pageArgs := append([]any(nil), args...)
@@ -216,24 +248,14 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 			params.AfterKind, params.AfterID)
 	}
 	direction := strings.ToUpper(params.Direction)
-	var reader queryer = database.sql
-	var tx *sql.Tx
 	prefix := ""
 	if shareImages {
-		// Read the same refreshed membership as the image browser and statistics.
-		// Keep the live predicate as the fallback on refresh contention.
-		tx, err = database.browseSnapshot(ctx, "image")
-		if err != nil {
-			return DiscoveryPage{}, err
-		}
 		from := visibleCatalogImages
-		if tx != nil {
-			defer tx.Rollback()
-			reader = tx
+		if ready {
 			from = ` FROM browse_page_members m JOIN catalog_images ci
 				ON ci.id=m.id AND ci.library_id=m.library_id WHERE m.kind='image' AND m.library_id=?`
 		}
-		prefix = `visible_images AS MATERIALIZED (SELECT ci.id,ci.title,ci.description,ci.created_at,ci.updated_at` + from + `),`
+		prefix = `visible_images AS MATERIALIZED (SELECT ci.id,ci.title,ci.description,ci.created_at,ci.updated_at,lower(ci.title) AS image_name` + from + `),`
 		pageArgs = append([]any{params.LibraryID}, pageArgs...)
 	}
 	order := sortColumn + " " + direction + ",kind " + direction + ",id " + direction
@@ -243,13 +265,8 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
  FROM (SELECT COALESCE(json_object_agg(kind,total),'{}')::text AS value FROM counted) counts
  LEFT JOIN LATERAL (SELECT * FROM discovery` + pageWhere + ` ORDER BY ` + order + ` LIMIT ?) page ON TRUE
  ORDER BY ` + order
-	page, err := database.readDiscoveryPage(ctx, reader, params, match, query, append(pageArgs, params.Limit+1))
-	if err == nil && tx != nil {
-		if err = tx.Commit(); err != nil {
-			return DiscoveryPage{}, fmt.Errorf("commit discovery image membership: %w", err)
-		}
-	}
-	return page, err
+	pageArgs = append(pageArgs, params.Limit+1)
+	return query, pageArgs
 }
 
 // searchCatalogByRelevance reads a relevance page and the per-kind totals in one statement: both

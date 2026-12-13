@@ -208,7 +208,9 @@ const (
 	migrationBrowseIndexes                  int64 = 20261212130000
 	migrationBrowsePages                    int64 = 20261212140000
 	migrationDurableBrowsePages             int64 = 20261212150000
-	currentSchemaVersion                          = migrationDurableBrowsePages
+	migrationImageSortKey                   int64 = 20261213000000
+	migrationDiscoveryNameIndexes           int64 = 20261213010000
+	currentSchemaVersion                          = migrationDiscoveryNameIndexes
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4318,6 +4320,25 @@ var migrations = []migration{
 		"ALTER TABLE browse_page_changes SET LOGGED",
 		"ALTER TABLE browse_page_ready SET LOGGED",
 		"DELETE FROM browse_page_ready WHERE kind='scene'",
+	}},
+	{version: migrationImageSortKey, name: "Track visible image ordering by name", statements: []string{
+		`ALTER TABLE browse_page_members ADD COLUMN IF NOT EXISTS image_name text`,
+		`CREATE OR REPLACE FUNCTION browse_image_rename() RETURNS trigger AS $$
+ BEGIN
+ INSERT INTO browse_page_changes VALUES ('image','id',NEW.id);
+ RETURN NULL; END; $$ LANGUAGE plpgsql`,
+		`CREATE OR REPLACE TRIGGER browse_image_rename AFTER UPDATE ON catalog_images FOR EACH ROW
+ WHEN (OLD.title IS DISTINCT FROM NEW.title) EXECUTE FUNCTION browse_image_rename()`,
+		`UPDATE browse_page_members m SET image_name=lower(ci.title) FROM catalog_images ci
+ WHERE m.kind='image' AND m.id=ci.id AND m.image_name IS NULL`,
+	}},
+	{version: migrationDiscoveryNameIndexes, name: "Index catalog discovery by name", indexes: []concurrentMigrationIndex{
+		{name: "discovery_visible_image_idx", table: "browse_page_members", definition: `USING btree (library_id, image_name, id) WHERE (kind = 'image'::text)`},
+		{name: "discovery_marker_title_idx", table: "scene_markers", definition: `USING btree (lower((title)::text), id)`},
+		// A path can exceed the B-tree tuple limit. Keep those IDs separately so
+		// even an exceptionally long filename can be imported and sorted in full.
+		{name: "discovery_file_name_idx", table: "file_locations", definition: `USING btree (library_id, lower(relative_path), id) WHERE (octet_length(lower(relative_path)) <= 2048)`},
+		{name: "discovery_long_path_idx", table: "file_locations", definition: `USING btree (library_id, id) WHERE (octet_length(lower(relative_path)) > 2048)`},
 	}},
 }
 

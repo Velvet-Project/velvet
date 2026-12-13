@@ -386,15 +386,20 @@ func entityFilterSQL(params SearchCatalogParams, kind DiscoveryKind, entity stri
 var discoveryKindArgs = map[DiscoveryKind]any{DiscoveryPerformer: DiscoveryPerformer, DiscoveryStudio: DiscoveryStudio,
 	DiscoveryTag: DiscoveryTag, DiscoveryGroup: DiscoveryGroup}
 
-// discoveryUnion selects every requested kind's matches with the columns kind, id, title, subtitle,
+type discoveryBranch struct {
+	kind  DiscoveryKind
+	query string
+	args  []any
+}
+
+// discoveryBranches selects every requested kind's matches with the columns kind, id, title, subtitle,
 // created_at, updated_at, sort_name, description_present and score.
-func discoveryUnion(params SearchCatalogParams, match discoveryMatch, shareImages bool) (string, []any) {
+func discoveryBranches(params SearchCatalogParams, match discoveryMatch, shareImages bool) []discoveryBranch {
 	selected := make(map[DiscoveryKind]bool, len(params.Kinds))
 	for _, kind := range params.Kinds {
 		selected[kind] = true
 	}
-	parts := make([]string, 0, len(params.Kinds))
-	args := make([]any, 0, len(params.Kinds)*8)
+	parts := make([]discoveryBranch, 0, len(params.Kinds))
 	// Arguments every kind repeats, boxed once.
 	var library any = params.LibraryID
 	// add appends a kind's statement: its select list (with a score expression and its arguments
@@ -404,14 +409,7 @@ func discoveryUnion(params SearchCatalogParams, match discoveryMatch, shareImage
 			return
 		}
 		branch := `SELECT ` + columns + `,` + scoreSQL + ` AS score ` + source
-		if match.query == "" && len(params.Kinds) > 1 {
-			// Align varchar and text inside each branch. Otherwise UNION ALL
-			// coerces whole rows even for COUNT, including LOWER on every path.
-			branch = `SELECT kind::text,id::text,title::text,subtitle::text,created_at,updated_at,
-				sort_name::text,description_present,score FROM (` + branch + `) branch`
-		}
-		parts = append(parts, branch)
-		args = append(append(args, scoreArgs...), values...)
+		parts = append(parts, discoveryBranch{kind, branch, append(scoreArgs, values...)})
 	}
 	// like adds a kind's LIKE condition when there is a query.
 	like := func(source string, values []any, columns ...string) (string, []any) {
@@ -456,11 +454,13 @@ func discoveryUnion(params SearchCatalogParams, match discoveryMatch, shareImage
 	// Images and galleries match their title, description and identity key as written.
 	score, scoreArgs := match.titleScoreSQL("ci.title")
 	source, values := like(visibleCatalogImages, []any{library}, "ci.title", "ci.description", "ci.identity_key")
+	imageSort := "LOWER(ci.title)"
 	if shareImages {
+		imageSort = "ci.image_name"
 		source, values = "FROM visible_images ci", nil
 	}
 	add(DiscoveryImage, `'image' AS kind,ci.id,ci.title,ci.description AS subtitle,ci.created_at,ci.updated_at,
-		LOWER(ci.title) AS sort_name,(TRIM(ci.description)<>'') AS description_present`, score, scoreArgs, source, values...)
+		`+imageSort+` AS sort_name,(TRIM(ci.description)<>'') AS description_present`, score, scoreArgs, source, values...)
 	score, scoreArgs = match.titleScoreSQL("gallery.name")
 	source, values = like(`FROM catalog_galleries gallery WHERE gallery.library_id=? AND `+BrowsableGallerySQL,
 		[]any{library}, "gallery.name", "gallery.description", "gallery.identity_key")
@@ -544,5 +544,20 @@ func discoveryUnion(params SearchCatalogParams, match discoveryMatch, shareImage
 		"gallery.name", "source.name", "folder.directory_path")
 	add(DiscoveryFolder, `'folder' AS kind,gallery.id,gallery.name AS title,source.name AS subtitle,gallery.created_at,
 		gallery.updated_at,LOWER(gallery.name) AS sort_name,false AS description_present`, score, scoreArgs, source, values...)
+	return parts
+}
+
+func discoveryUnion(branches []discoveryBranch, blank bool) (string, []any) {
+	parts := make([]string, 0, len(branches))
+	var args []any
+	for _, b := range branches {
+		branch := b.query
+		if blank && len(branches) > 1 {
+			branch = `SELECT kind::text,id::text,title::text,subtitle::text,created_at,updated_at,
+                sort_name::text,description_present,score FROM (` + branch + `) branch`
+		}
+		parts = append(parts, branch)
+		args = append(args, b.args...)
+	}
 	return strings.Join(parts, " UNION ALL "), args
 }
