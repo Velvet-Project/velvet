@@ -161,7 +161,8 @@ func (db *Database) refreshBrowseKeys(ctx context.Context, tx *sql.Tx, kind stri
 			if _, err := tx.ExecContext(ctx, `WITH changed AS (
       DELETE FROM browse_page_changes WHERE kind='image' AND dependency='timestamp' RETURNING key_id
     ) UPDATE browse_page_members m SET image_updated_at=ci.updated_at
-      FROM (SELECT DISTINCT key_id FROM changed) ids JOIN catalog_images ci ON ci.id=ids.key_id
+      FROM (SELECT key_id FROM changed EXCEPT
+            SELECT key_id FROM browse_page_changes WHERE kind='image' AND dependency='id') ids JOIN catalog_images ci ON ci.id=ids.key_id
       WHERE m.kind='image' AND m.id=ci.id AND m.image_updated_at IS DISTINCT FROM ci.updated_at`); err != nil {
 				return err
 			}

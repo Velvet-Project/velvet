@@ -548,9 +548,13 @@ func (database *Database) upsertProviderLocationTx(ctx context.Context, tx *sql.
 			libraryID, sourceID, blobID, file.RelativePath, pathDigest, file.Size, formatTime(observedAt), formatTime(observedAt),
 			true, formatTime(observedAt), formatTime(observedAt))
 	} else if err == nil {
-		_, err = tx.ExecContext(ctx, database.bind(`UPDATE file_locations SET blob_id=?,relative_path=?,size_bytes=?,
-			modified_at=?,observed_at=?,available=?,missing_at=NULL,updated_at=? WHERE id=?`), blobID, file.RelativePath,
-			file.Size, formatTime(observedAt), formatTime(observedAt), true, formatTime(observedAt), locationID)
+		_, err = tx.ExecContext(ctx, database.bind(`UPDATE file_locations AS loc SET blob_id=v.blob,relative_path=v.path,size_bytes=v.size,
+            observed_at=v.stamp,available=true,missing_at=NULL,
+            modified_at=CASE WHEN loc.blob_id IS DISTINCT FROM v.blob THEN v.stamp ELSE loc.modified_at END,
+            updated_at=CASE WHEN (loc.blob_id,loc.relative_path,loc.size_bytes,loc.available,loc.missing_at)
+              IS DISTINCT FROM (v.blob,v.path,v.size,true,NULL::varchar) THEN v.stamp ELSE loc.updated_at END
+            FROM (VALUES (?::varchar,?::text,?::bigint,?::varchar)) v(blob,path,size,stamp)
+            WHERE loc.id=?`), blobID, file.RelativePath, file.Size, formatTime(observedAt), locationID)
 	}
 	if err != nil {
 		return fmt.Errorf("upsert provider image location: %w", err)
@@ -598,19 +602,17 @@ func (database *Database) upsertProviderImageTx(ctx context.Context, tx *sql.Tx,
 		imageID = image.ID
 	} else if err != nil {
 		return "", fmt.Errorf("find provider catalog image: %w", err)
-	} else {
-		if _, err := tx.ExecContext(ctx, database.bind(`UPDATE catalog_images SET blob_id=?,blob_sha256=?,captured_at=?,updated_at=? WHERE id=?`),
-			blobID, file.SHA256, nullableTime(file.CapturedAt), formatTime(now), imageID); err != nil {
-			return "", fmt.Errorf("refresh provider catalog image: %w", err)
-		}
 	}
-	// Prefer completed local inspection; otherwise retain the provider's declared
-	// dimensions instead of presenting every imported original as unknown-sized.
-	if _, err := tx.ExecContext(ctx, database.bind(`UPDATE catalog_images SET
-		width=COALESCE((SELECT width FROM media_inspections WHERE blob_id=? AND status='completed'),?),
-		height=COALESCE((SELECT height FROM media_inspections WHERE blob_id=? AND status='completed'),?) WHERE id=?`),
-		blobID, file.Width, blobID, file.Height, imageID); err != nil {
-		return "", fmt.Errorf("retain provider image dimensions: %w", err)
+	// An identical reimport must not move an image to the top of Updated.
+	if _, err := tx.ExecContext(ctx, database.bind(`UPDATE catalog_images AS ci SET
+    blob_id=v.blob,blob_sha256=v.sha,captured_at=v.captured,width=v.w,height=v.h,updated_at=?
+    FROM (SELECT ?::varchar AS blob,?::varchar AS sha,?::varchar AS captured,
+     COALESCE((SELECT width FROM media_inspections WHERE blob_id=? AND status='completed'),?::bigint) AS w,
+     COALESCE((SELECT height FROM media_inspections WHERE blob_id=? AND status='completed'),?::bigint) AS h) v
+    WHERE ci.id=? AND (ci.blob_id,ci.blob_sha256,ci.captured_at,ci.width,ci.height)
+      IS DISTINCT FROM (v.blob,v.sha,v.captured,v.w,v.h)`),
+		formatTime(now), blobID, file.SHA256, nullableTime(file.CapturedAt), blobID, file.Width, blobID, file.Height, imageID); err != nil {
+		return "", fmt.Errorf("refresh provider catalog image: %w", err)
 	}
 	for _, related := range performers {
 		if err := database.ensureTargetRelationshipTx(ctx, tx, provider.LibraryID, "image", imageID, related.Entity.ID); err != nil {
@@ -667,8 +669,8 @@ func (database *Database) upsertProviderGalleryTx(ctx context.Context, tx *sql.T
 		}
 	} else if err != nil {
 		return "", fmt.Errorf("find provider gallery: %w", err)
-	} else if _, err := tx.ExecContext(ctx, database.bind(`UPDATE catalog_galleries SET name=?,origin_digest=?,updated_at=? WHERE id=?`),
-		params.Title, digest, formatTime(now), galleryID); err != nil {
+	} else if _, err := tx.ExecContext(ctx, database.bind(`UPDATE catalog_galleries SET name=?,origin_digest=?,updated_at=? WHERE id=? AND (name,origin_digest) IS DISTINCT FROM (?,?)`),
+		params.Title, digest, formatTime(now), galleryID, params.Title, digest); err != nil {
 		return "", fmt.Errorf("refresh provider gallery: %w", err)
 	}
 	previousImageIDs, err := database.providerGalleryImageIDsTx(ctx, tx, galleryID)
@@ -676,8 +678,8 @@ func (database *Database) upsertProviderGalleryTx(ctx context.Context, tx *sql.T
 		return "", err
 	}
 	contentRole := providerGalleryContentRole(provider, params.GalleryExternalID)
-	if _, err := tx.ExecContext(ctx, database.bind(`UPDATE catalog_galleries SET provider_content_role=? WHERE id=?`),
-		contentRole, galleryID); err != nil {
+	if _, err := tx.ExecContext(ctx, database.bind(`UPDATE catalog_galleries SET provider_content_role=? WHERE id=? AND provider_content_role IS DISTINCT FROM ?`),
+		contentRole, galleryID, contentRole); err != nil {
 		return "", fmt.Errorf("classify provider gallery: %w", err)
 	}
 	if err := database.refreshGalleryContentsTx(ctx, tx, provider.LibraryID, galleryID, items); err != nil {

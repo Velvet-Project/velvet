@@ -152,3 +152,28 @@ func TestDiscoveryBrowseDatePagesAndIndependentCounts(t *testing.T) {
 		}
 	}
 }
+
+func TestDiscoveryGalleryNamesTrackVisibility(t *testing.T) {
+	f := newSearchInternalFixture(t)
+	now := formatTime(time.Now().UTC())
+	f.run(`INSERT INTO catalog_galleries(id,library_id,identity_namespace,identity_key,name,description,gallery_kind,origin_digest,created_at,updated_at)
+ VALUES ('g',?,'test','one','Album','','manual',?,?,?)`, defaultLibraryID, strings.Repeat("a", 64), now, now)
+	check := func(want string) {
+		t.Helper()
+		var got string
+		if err := f.database.sql.QueryRowContext(f.ctx, `SELECT COALESCE(string_agg(sort_name,','),'') FROM discovery_gallery_names WHERE id='g'`).Scan(&got); err != nil || got != want {
+			t.Fatalf("gallery name %q, want %q: %v", got, want, err)
+		}
+	}
+	check("album")
+	f.run(`UPDATE catalog_galleries SET name='Second' WHERE id='g'`)
+	check("second")
+	f.run(`UPDATE catalog_galleries SET provider_content_role='artwork' WHERE id='g'`)
+	check("")
+	f.run(`UPDATE catalog_galleries SET provider_content_role='photo_set',gallery_kind='folder' WHERE id='g'`)
+	check("")
+	f.run(`UPDATE catalog_galleries SET gallery_kind='manual' WHERE id='g'`)
+	check("second")
+	f.run(`DELETE FROM catalog_galleries WHERE id='g'`)
+	check("")
+}

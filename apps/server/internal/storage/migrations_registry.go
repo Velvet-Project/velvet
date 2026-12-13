@@ -212,7 +212,8 @@ const (
 	migrationDiscoveryNameIndexes           int64 = 20261213010000
 	migrationVisibleImageDate               int64 = 20261213013000
 	migrationDiscoveryBrowseIndexes         int64 = 20261213020000
-	currentSchemaVersion                          = migrationDiscoveryBrowseIndexes
+	migrationBrowseWriteCost                int64 = 20261213030000
+	currentSchemaVersion                          = migrationBrowseWriteCost
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4363,6 +4364,42 @@ var migrations = []migration{
 		{name: "discovery_file_created_idx", table: "file_locations", definition: `USING btree (library_id, created_at, id)`},
 		{name: "discovery_marker_created_idx", table: "scene_markers", definition: `USING btree (created_at, id)`},
 		{name: "discovery_marker_updated_idx", table: "scene_markers", definition: `USING btree (updated_at, id)`},
+	}},
+	// Keep the name index off the artwork-heavy gallery table. File time ties
+	// use incremental sort on id so repeated timestamps can share index entries.
+	{version: migrationBrowseWriteCost, name: "Reduce discovery index churn during imports", indexes: []concurrentMigrationIndex{
+		{name: "discovery_file_time_idx", table: "file_locations", definition: `USING btree (library_id, updated_at)`},
+		{name: "discovery_file_updated_idx", drop: true},
+		{name: "discovery_gallery_name_idx", drop: true},
+	}, statements: []string{
+		`CREATE TABLE IF NOT EXISTS discovery_gallery_names (
+ id varchar(36) PRIMARY KEY REFERENCES catalog_galleries(id) ON DELETE CASCADE ON UPDATE CASCADE,
+ library_id varchar(36) NOT NULL, sort_name text NOT NULL)`,
+		`CREATE INDEX IF NOT EXISTS discovery_gallery_order_idx ON discovery_gallery_names(library_id,sort_name,id)`,
+		`CREATE OR REPLACE FUNCTION sync_gallery_name() RETURNS trigger AS $$
+ BEGIN
+ IF NEW.gallery_kind<>'folder' AND NEW.provider_content_role<>'artwork' THEN
+   INSERT INTO discovery_gallery_names VALUES (NEW.id,NEW.library_id,lower(NEW.name))
+   ON CONFLICT (id) DO UPDATE SET library_id=excluded.library_id,sort_name=excluded.sort_name;
+ ELSIF TG_OP='UPDATE' THEN
+   DELETE FROM discovery_gallery_names WHERE id=NEW.id;
+ END IF;
+ RETURN NULL; END; $$ LANGUAGE plpgsql`,
+		`CREATE OR REPLACE TRIGGER gallery_name_insert AFTER INSERT ON catalog_galleries FOR EACH ROW
+ WHEN (NEW.gallery_kind<>'folder' AND NEW.provider_content_role<>'artwork') EXECUTE FUNCTION sync_gallery_name()`,
+		`CREATE OR REPLACE TRIGGER gallery_name_update AFTER UPDATE ON catalog_galleries FOR EACH ROW
+ WHEN ((OLD.library_id,OLD.name,OLD.gallery_kind,OLD.provider_content_role) IS DISTINCT FROM
+       (NEW.library_id,NEW.name,NEW.gallery_kind,NEW.provider_content_role)
+   AND ((OLD.gallery_kind<>'folder' AND OLD.provider_content_role<>'artwork')
+     OR (NEW.gallery_kind<>'folder' AND NEW.provider_content_role<>'artwork')))
+ EXECUTE FUNCTION sync_gallery_name()`,
+		`INSERT INTO discovery_gallery_names SELECT id,library_id,lower(name) FROM catalog_galleries
+ WHERE gallery_kind<>'folder' AND provider_content_role<>'artwork' ON CONFLICT (id) DO NOTHING`,
+		`CREATE OR REPLACE TRIGGER browse_image_timestamp AFTER UPDATE ON catalog_images FOR EACH ROW
+ WHEN (OLD.updated_at IS DISTINCT FROM NEW.updated_at AND
+ (OLD.id,OLD.library_id,OLD.blob_id,OLD.created_at,OLD.title) IS NOT DISTINCT FROM
+ (NEW.id,NEW.library_id,NEW.blob_id,NEW.created_at,NEW.title))
+ EXECUTE FUNCTION browse_image_timestamp()`,
 	}},
 }
 

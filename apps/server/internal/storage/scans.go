@@ -556,10 +556,12 @@ func (database *Database) commitObservedFile(ctx context.Context, transaction *s
 		} else {
 			bindingKey := timedActionMediaBindingKey(file.RelativePath)
 			result, err := transaction.ExecContext(ctx, database.bind(`UPDATE file_locations SET
-			observed_at = ?, last_scan_id = ?, available = ?, missing_at = NULL, updated_at = ?,
+			observed_at = ?, last_scan_id = ?, available = ?, missing_at = NULL,
+            updated_at = CASE WHEN available AND missing_at IS NULL AND timed_action_binding_key_hash IS NOT DISTINCT FROM ?
+                              THEN updated_at ELSE ? END,
 			timed_action_binding_key_hash = ?
 			WHERE id = ? AND library_id = ? AND source_id = ? AND blob_id = ?`),
-				formatTime(file.ObservedAt), file.ScanID, true, formatTime(file.ObservedAt), bindingKey, file.LocationID,
+				formatTime(file.ObservedAt), file.ScanID, true, bindingKey, formatTime(file.ObservedAt), bindingKey, file.LocationID,
 				file.LibraryID, file.SourceID, file.BlobID)
 			if err != nil {
 				return fmt.Errorf("refresh unchanged file location: %w", err)

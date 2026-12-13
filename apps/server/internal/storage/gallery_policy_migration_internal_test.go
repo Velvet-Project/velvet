@@ -11,6 +11,15 @@ import (
 // entries. Remove the corresponding columns too, as the old release had none.
 func dropGalleryImportPolicyColumns(t *testing.T, database *Database) {
 	t.Helper()
+	for _, stmt := range []string{
+		"DROP TRIGGER gallery_name_insert ON catalog_galleries",
+		"DROP TRIGGER gallery_name_update ON catalog_galleries",
+		"DROP TABLE discovery_gallery_names",
+	} {
+		if _, err := database.sql.Exec(stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, column := range []string{"manual_order", "manual_cover", "provider_content_role"} {
 		if _, err := database.sql.Exec(`ALTER TABLE catalog_galleries DROP COLUMN ` + column); err != nil {
 			t.Fatal(err)

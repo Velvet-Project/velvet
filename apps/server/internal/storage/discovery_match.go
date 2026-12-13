@@ -464,8 +464,14 @@ func discoveryBranches(params SearchCatalogParams, match discoveryMatch, shareIm
 	score, scoreArgs = match.titleScoreSQL("gallery.name")
 	source, values = like(`FROM catalog_galleries gallery WHERE gallery.library_id=? AND `+BrowsableGallerySQL,
 		[]any{library}, "gallery.name", "gallery.description", "gallery.identity_key")
+	gallerySort := "LOWER(gallery.name)"
+	if params.Sort == "name" && params.Query == "" && params.TargetID == "" {
+		source = `FROM discovery_gallery_names names JOIN catalog_galleries gallery
+  ON gallery.id=names.id AND gallery.library_id=names.library_id WHERE names.library_id=? AND ` + BrowsableGallerySQL
+		gallerySort = "names.sort_name"
+	}
 	add(DiscoveryGallery, `'gallery' AS kind,gallery.id,gallery.name AS title,gallery.description AS subtitle,
-		gallery.created_at,gallery.updated_at,LOWER(gallery.name) AS sort_name,
+		gallery.created_at,gallery.updated_at,`+gallerySort+` AS sort_name,
 		(TRIM(gallery.description)<>'') AS description_present`, score, scoreArgs, source, values...)
 
 	// Performers, studios, tags and groups.

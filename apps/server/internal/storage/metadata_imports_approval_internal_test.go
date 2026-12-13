@@ -276,3 +276,30 @@ func galleryApprovalFixture(t *testing.T, ctx context.Context, kind CatalogEntit
 		ObservedAt: time.Now().UTC(), Files: []ProviderGalleryFile{{ExternalID: "image-1", RelativePath: "image.jpg",
 			SHA256: strings.Repeat("a", 64), Size: 10, Rights: "licensed"}}}
 }
+
+func TestProviderGalleryReimportKeepsUnchangedDates(t *testing.T) {
+	ctx := context.Background()
+	db, _, _, params := galleryApprovalFixture(t, ctx, CatalogEntityPerformer, []CreateCatalogEntityAliasParams{{Namespace: "stashdb", ExternalID: "identity-1"}})
+	read := func() (string, string, string) {
+		t.Helper()
+		if _, err := db.ImportProviderGallery(ctx, params); err != nil {
+			t.Fatal(err)
+		}
+		var image, file, observed string
+		if err := db.sql.QueryRowContext(ctx, `SELECT i.updated_at,l.updated_at,l.observed_at FROM catalog_images i JOIN file_locations l ON l.blob_id=i.blob_id`).Scan(&image, &file, &observed); err != nil {
+			t.Fatal(err)
+		}
+		return image, file, observed
+	}
+	image, file, observed := read()
+	params.ObservedAt = params.ObservedAt.Add(time.Second)
+	if i, f, o := read(); i != image || f != file || o == observed {
+		t.Fatalf("repeat changed metadata or missed observation: %s %s %s", i, f, o)
+	}
+	params.Files[0].Width = 640
+	params.Files[0].Height = 480
+	params.ObservedAt = params.ObservedAt.Add(time.Second)
+	if i, f, _ := read(); i == image || f != file {
+		t.Fatalf("changed dimensions should update only image: %s %s", i, f)
+	}
+}

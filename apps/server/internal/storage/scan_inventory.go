@@ -318,12 +318,12 @@ func (database *Database) PrepareCancelledScanResume(ctx context.Context, librar
 		append([]any{newScanID, now}, appendStringArguments(unverifiedScanIDs)...)...); err != nil {
 		return ScanResume{}, fmt.Errorf("claim verified scan inventory: %w", err)
 	}
-	if _, err := transaction.ExecContext(ctx, database.bind(`UPDATE file_locations SET last_scan_id=?,updated_at=?
+	if _, err := transaction.ExecContext(ctx, database.bind(`UPDATE file_locations SET last_scan_id=?
 		WHERE library_id=? AND last_scan_id IN (`+placeholders+`) AND EXISTS (
 			SELECT 1 FROM scan_inventory_entries si WHERE si.library_id=file_locations.library_id
 			AND si.source_id=file_locations.source_id AND si.path_hash=file_locations.path_hash
 			AND si.last_scan_id=? AND si.blob_id IS NOT NULL AND si.verified_at IS NOT NULL)`),
-		append([]any{newScanID, now, libraryID}, append(appendStringArguments(unverifiedScanIDs), newScanID)...)...); err != nil {
+		append([]any{newScanID, libraryID}, append(appendStringArguments(unverifiedScanIDs), newScanID)...)...); err != nil {
 		return ScanResume{}, fmt.Errorf("claim verified file locations: %w", err)
 	}
 	if _, err := transaction.ExecContext(ctx, database.bind(`UPDATE timed_action_locations SET last_scan_id=?,updated_at=?

@@ -36,6 +36,8 @@ func discoveryBrowsePage(branches []discoveryBranch, p SearchCatalogParams, read
 					if ready {
 						from, values = "browse_page_members WHERE kind='image' AND library_id=?", []any{p.LibraryID}
 					}
+				case DiscoveryGallery:
+					from, values = "discovery_gallery_names WHERE library_id=?", []any{p.LibraryID}
 				case DiscoveryFile:
 					from, values = "file_locations WHERE library_id=?", []any{p.LibraryID}
 				}
