@@ -372,9 +372,8 @@ const CanonicalScenes: React.FC = () => {
     navigateScenes(next);
   };
 
-  const entityNames = new Map<string, string>();
+  const entityNames = new Map(Object.entries(pickedNames));
   const entityName = (id: string) => entityNames.get(id) ?? sceneNames.get(id);
-  Object.entries(pickedNames).forEach(([id, name]) => entityNames.set(id, name));
   excludedEntities.performers
     .concat(excludedEntities.studios, excludedEntities.tags)
     .forEach((entity) => entityNames.set(entity.id, entity.name));

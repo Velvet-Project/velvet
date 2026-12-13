@@ -9,6 +9,7 @@ interface TopResultCardProps {
   item: SearchSessionTopResult;
   isSelected: boolean;
   onMouseEnter: () => void;
+  id?: string;
   'data-search-index'?: number;
 }
 
@@ -36,6 +37,7 @@ const TopResultCard: React.FC<TopResultCardProps> = ({
   item,
   isSelected,
   onMouseEnter,
+  id,
   'data-search-index': dataSearchIndex,
 }) => {
   const navigate = useNavigate();
@@ -48,6 +50,7 @@ const TopResultCard: React.FC<TopResultCardProps> = ({
     <button
       onClick={handleClick}
       onMouseEnter={onMouseEnter}
+      id={id}
       data-search-index={dataSearchIndex}
       role="option"
       aria-selected={isSelected}

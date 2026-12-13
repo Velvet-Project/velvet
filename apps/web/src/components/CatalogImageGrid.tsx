@@ -62,14 +62,20 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
       return { images: photos ?? [], groups: [{ title: '', start: 0, end: photos?.length ?? 0 }] };
     const images: CatalogImage[] = [];
     const items = [...gallery.items].sort((a, b) => a.position - b.position);
+    const byChapter = new Map<number | null, CatalogImage[]>();
+    for (const item of items) {
+      const chapter = byChapter.get(item.chapterIndex);
+      if (chapter) chapter.push(item.image);
+      else byChapter.set(item.chapterIndex, [item.image]);
+    }
     const groups = [...gallery.chapters, { index: null, title: '' }].map(({ index, title }) => {
       const start = images.length;
-      for (const item of items) if (item.chapterIndex === index) images.push(item.image);
+      for (const image of byChapter.get(index) ?? []) images.push(image);
       return { title, start, end: images.length };
     });
     return { images, groups };
   }, [photos, gallery]);
-  const [loadedRatios, setLoadedRatios] = useState<Record<string, number>>({});
+
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -190,19 +196,12 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
     >
       {images.slice(start, end).map((image, index) => {
         const artwork = catalogImageArtwork(image, canShowImages);
-        const ratio =
-          image.width > 0 && image.height > 0
-            ? image.width / image.height
-            : (loadedRatios[image.id] ?? 3 / 4);
+        const ratio = image.width > 0 && image.height > 0 ? image.width / image.height : 3 / 4;
         return (
           <li
             key={image.id}
             className="relative min-w-0"
-            style={
-              layout === 'original'
-                ? ({ '--photo-ratio': ratio } as React.CSSProperties)
-                : undefined
-            }
+            style={{ '--photo-ratio': ratio } as React.CSSProperties}
           >
             {selectable && (
               <label className="absolute start-2 top-2 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md bg-noir-950/85">
@@ -227,7 +226,7 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
             >
               <div
                 className={`relative bg-noir-900 ${layout === 'uniform' ? 'aspect-[3/4]' : layout === 'square' ? 'aspect-square' : ''}`}
-                style={layout === 'original' ? { aspectRatio: ratio } : undefined}
+                style={layout === 'original' ? { aspectRatio: 'var(--photo-ratio)' } : undefined}
               >
                 {artwork.url ? (
                   <img
@@ -235,15 +234,12 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
                     alt=""
                     loading="lazy"
                     onLoad={(event) => {
-                      if (layout !== 'original' || (image.width > 0 && image.height > 0)) return;
+                      if (image.width > 0 && image.height > 0) return;
                       const { naturalWidth, naturalHeight } = event.currentTarget;
                       if (naturalWidth <= 0 || naturalHeight <= 0) return;
                       const loadedRatio = naturalWidth / naturalHeight;
-                      setLoadedRatios((current) =>
-                        current[image.id] === loadedRatio
-                          ? current
-                          : { ...current, [image.id]: loadedRatio }
-                      );
+                      const photo = event.currentTarget;
+                      photo.closest('li')?.style.setProperty('--photo-ratio', String(loadedRatio));
                     }}
                     className={`absolute inset-0 h-full w-full ${layout === 'original' ? 'object-contain' : 'object-cover'}`}
                   />

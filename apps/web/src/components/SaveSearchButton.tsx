@@ -85,6 +85,7 @@ const SaveSearchButton: React.FC<SaveSearchButtonProps> = ({
         <span className={compact ? 'sr-only sm:not-sr-only' : undefined}>{t`Save search`}</span>
       </button>
       <ModalDialogShell
+        native
         isOpen={open}
         title={t`Save search`}
         subtitle={t`Saved searches appear in My Collection.`}

@@ -19,24 +19,22 @@ export default function ActionPanel({
     const panel = ref.current!;
     const button = anchor.current!;
     const place = () => {
+      if (window.innerWidth < 640) {
+        panel.style.removeProperty('left');
+        panel.style.removeProperty('top');
+        return;
+      }
       const box = button.getBoundingClientRect();
-      const mobile = window.innerWidth < 640;
-      panel.style.width = mobile ? '100%' : '18rem';
-      panel.style.bottom = mobile ? '0' : 'auto';
-      panel.style.borderRadius = mobile ? '1rem 1rem 0 0' : '0.75rem';
       const { offsetWidth: w, offsetHeight: h } = panel;
-      panel.style.left = mobile
-        ? '0'
-        : Math.max(8, Math.min(innerWidth - w - 8, box.right - w)) + 'px';
-      panel.style.top = mobile
-        ? 'auto'
-        : Math.max(
-            8,
-            Math.min(
-              innerHeight - h - 8,
-              box.bottom + h + 8 <= innerHeight ? box.bottom : box.top - h
-            )
-          ) + 'px';
+      panel.style.left = Math.max(8, Math.min(innerWidth - w - 8, box.right - w)) + 'px';
+      panel.style.top =
+        Math.max(
+          8,
+          Math.min(
+            innerHeight - h - 8,
+            box.bottom + h + 8 <= innerHeight ? box.bottom : box.top - h
+          )
+        ) + 'px';
     };
     if (panel.showModal) panel.showModal();
     else panel.open = true;
@@ -81,7 +79,7 @@ export default function ActionPanel({
         if (e.target === e.currentTarget) close();
       }}
       style={{ maxHeight: '80dvh' }}
-      className="fixed m-0 max-w-full overflow-y-auto border border-noir-700 bg-noir-850 p-0 text-pearl-100 shadow-2xl"
+      className="fixed m-0 max-w-full left-0 top-auto bottom-0 w-full rounded-t-2xl sm:bottom-auto sm:w-72 sm:rounded-xl overflow-y-auto border border-noir-700 bg-noir-850 p-0 text-pearl-100 shadow-2xl"
     >
       <div className="p-2" style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
         <div className="flex items-center justify-between gap-2 border-b border-noir-700 ps-3">

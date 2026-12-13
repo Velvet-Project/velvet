@@ -1144,6 +1144,7 @@ describe('VidstackVideoPlayer', () => {
     const liveButton = document.createElement('button');
     liveButton.className = 'vds-live-button';
     liveButton.textContent = 'LIVE';
+    const writes = vi.spyOn(liveButton, 'setAttribute');
     mediaPlayer.appendChild(liveButton);
 
     const sliderValue = document.createElement('div');
@@ -1158,6 +1159,9 @@ describe('VidstackVideoPlayer', () => {
     expect(liveButton.hidden).toBe(true);
     expect(liveButton.getAttribute('aria-hidden')).toBe('true');
     expect(liveButton.style.display).toBe('none');
+    mediaPlayer.setAttribute('data-live', '');
+    await waitFor(() => expect(mediaPlayer.hasAttribute('data-live')).toBe(false));
+    expect(writes.mock.calls.filter(([name]) => name === 'aria-hidden')).toHaveLength(1);
     expect(sliderValue.textContent).toBe('');
   });
 

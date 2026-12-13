@@ -125,7 +125,8 @@ describe('CatalogImageGrid', () => {
     Object.defineProperty(photo, 'naturalHeight', { value: 800, configurable: true });
     fireEvent.load(photo);
     // jsdom serializes the ratio as '1.5 / 1'; browsers keep '1.5'.
-    expect(['1.5', '1.5 / 1']).toContain(photo.parentElement?.style.aspectRatio);
+    expect(photo.closest('li')?.style.getPropertyValue('--photo-ratio')).toBe('1.5');
+    expect(photo.parentElement?.style.aspectRatio).toBe('var(--photo-ratio)');
   });
 
   it('does not request image or clip resources when the scoped server policy denies images', () => {

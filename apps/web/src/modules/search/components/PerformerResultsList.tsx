@@ -19,6 +19,7 @@ interface PerformerResult {
 interface PerformerResultsListProps {
   performers: PerformerResult[];
   selectedIndex: number | null;
+  optionIdPrefix?: string;
   baseIndex: number;
   onMouseEnter: (globalIndex: number) => void;
   onSelect: () => void;
@@ -27,6 +28,7 @@ interface PerformerResultsListProps {
 const PerformerResultsList: React.FC<PerformerResultsListProps> = ({
   performers,
   selectedIndex,
+  optionIdPrefix,
   baseIndex,
   onMouseEnter,
   onSelect,
@@ -58,6 +60,7 @@ const PerformerResultsList: React.FC<PerformerResultsListProps> = ({
               onSelect();
             }}
             onMouseEnter={() => onMouseEnter(globalIndex)}
+            id={optionIdPrefix && optionIdPrefix + globalIndex}
             data-search-index={globalIndex}
             role="option"
             aria-selected={isSelected}

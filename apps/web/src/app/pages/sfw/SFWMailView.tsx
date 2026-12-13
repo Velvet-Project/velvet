@@ -36,7 +36,7 @@ const SFWMailView: React.FC = () => {
   const starred = isSceneFavorited(scene.id);
   const handleToggleStar = () => {
     if (starred) {
-      void removeSceneFavorite(scene.id);
+      void removeSceneFavorite(scene.id).catch(() => console.warn('Star change failed'));
     } else {
       void addSceneFavorite({
         id: scene.id,
@@ -47,7 +47,7 @@ const SFWMailView: React.FC = () => {
         tags: scene.tags,
         paths: scene.artworkUrl ? { screenshot: scene.artworkUrl } : undefined,
         files: [{ duration: scene.durationSeconds }],
-      });
+      }).catch(() => console.warn('Star change failed'));
     }
   };
 

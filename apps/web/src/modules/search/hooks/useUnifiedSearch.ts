@@ -88,7 +88,6 @@ export function useUnifiedSearch({
   useEffect(() => {
     if (externalOpen) {
       setSearchUiState((state) => reduceSearchUiState(state, { type: 'open' }));
-      setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [externalOpen]);
 
@@ -114,15 +113,9 @@ export function useUnifiedSearch({
     selected?.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
   }, [reducedMotion, selectedIndex]);
 
-  // Result rows mark their position with data-search-index; give each a per-instance id so
-  // aria-activedescendant references a real option.
   useLayoutEffect(() => {
-    const panel = panelRef.current;
-    if (!panel) return;
-    panel.querySelectorAll<HTMLElement>('[data-search-index]').forEach((option) => {
-      option.id = `${optionIdPrefix}${option.dataset.searchIndex}`;
-    });
-  });
+    if (isOpen) inputRef.current?.focus({ preventScroll: true });
+  }, [isOpen, isMobile]);
 
   // Return focus to the opener if closing the search left focus nowhere.
   useEffect(() => {
@@ -148,7 +141,6 @@ export function useUnifiedSearch({
     const handler = () => {
       rememberOpener();
       setSearchUiState((state) => reduceSearchUiState(state, { type: 'open' }));
-      setTimeout(() => inputRef.current?.focus(), 50);
     };
     window.addEventListener('openSearch', handler);
     return () => window.removeEventListener('openSearch', handler);

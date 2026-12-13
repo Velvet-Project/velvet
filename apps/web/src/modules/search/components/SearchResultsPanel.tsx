@@ -36,6 +36,7 @@ const SearchResultsPanel: React.FC<any> = ({
   handleRecentSearchSelect,
   panelRef,
   panelId,
+  optionIdPrefix,
   mobile,
 }) => {
   const { locale } = useAppLocale();
@@ -108,11 +109,13 @@ const SearchResultsPanel: React.FC<any> = ({
                   item={topResult}
                   isSelected={selectedIndex === 0}
                   onMouseEnter={() => setSelectedIndex(0)}
+                  id={optionIdPrefix + 0}
                   data-search-index={0}
                 />
               </div>
             )}
             <SceneResultsList
+              optionIdPrefix={optionIdPrefix}
               scenes={suggestions.scenes}
               selectedIndex={selectedIndex}
               baseIndex={sceneBaseIndex}
@@ -121,6 +124,7 @@ const SearchResultsPanel: React.FC<any> = ({
             />
 
             <PerformerResultsList
+              optionIdPrefix={optionIdPrefix}
               performers={suggestions.performers}
               selectedIndex={selectedIndex}
               baseIndex={performerBaseIndex}
@@ -149,6 +153,7 @@ const SearchResultsPanel: React.FC<any> = ({
                         closeSearch();
                       }}
                       onMouseEnter={() => setSelectedIndex(gi)}
+                      id={optionIdPrefix + gi}
                       data-search-index={gi}
                       role="option"
                       aria-selected={selectedIndex === gi}

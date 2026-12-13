@@ -160,7 +160,7 @@ const updateBrowserFavorites = (
   writeBrowserFavorites(update(current), bucket.digest);
 };
 
-const getCachedFavoritesData = (): FavoritesData | null => {
+export const getCachedFavoritesData = (): FavoritesData | null => {
   const { subject, settled } = captureAccount();
   if (!settled) return null;
   const digest = subject ? knownSubjectDigest(subject) : null;
@@ -394,18 +394,24 @@ const storeFavoriteChange = async (
  * Generic add to favorites function. The change is made for the account signed in when it is
  * asked for: every read, write, cache update and request names that account.
  */
-export const addToFavoritesGeneric = async (item: any, type: FavoriteCollection) => {
+export const addToFavoritesGeneric = async (
+  item: any,
+  type: FavoriteCollection,
+  snapshot?: FavoritesData
+) => {
   try {
     const bucket = await resolveCurrentAccountBucket();
-    const allFavorites = await loadFavoritesOf(bucket);
-    const { favorites: updated, changed } = addFavoriteToData(allFavorites, item, type);
+    const allFavorites = snapshot ?? (await loadFavoritesOf(bucket));
+    const now = Date.now();
+    const edit = (current: FavoritesData) => addFavoriteToData(current, item, type, now).favorites;
+    const { favorites: updated, changed } = addFavoriteToData(allFavorites, item, type, now);
     if (!changed) {
       return;
     }
     const stored = await storeFavoriteChange(
       bucket,
       type,
-      (current) => addFavoriteToData(current, item, type).favorites,
+      edit,
       {
         scene: (libraryId, bound) => putSceneFavorite(libraryId, item.id, bound),
         entity: (bound) =>
@@ -423,11 +429,16 @@ export const addToFavoritesGeneric = async (item: any, type: FavoriteCollection)
       },
       type === 'scenes' ? resolveSceneLibraryId(item.id, item.libraryId) : undefined
     );
+    if (!stored && snapshot) throw new Error('Missing library for bookmark');
     if (stored) {
       ensureBucketCurrent(bucket);
-      setFavoritesCache(updated, bucket.digest);
+      setFavoritesCache(
+        snapshot ? edit(getCachedFavoritesData() ?? snapshot) : updated,
+        bucket.digest
+      );
     }
   } catch (e) {
+    if (snapshot) throw e;
     console.warn('Failed to save the favorite through Velvet Core:', e);
   }
 
@@ -458,15 +469,20 @@ export const addTagToFavorites = async (tag: any) => {
  * is asked for: every read, write, cache update and request names that account, and Core refuses
  * the removal for another account.
  */
-export const removeFromFavoritesGeneric = async (itemId: string, type: FavoriteCollection) => {
+export const removeFromFavoritesGeneric = async (
+  itemId: string,
+  type: FavoriteCollection,
+  snapshot?: FavoritesData
+) => {
   try {
     const bucket = await resolveCurrentAccountBucket();
-    const allFavorites = await loadFavoritesOf(bucket);
-    const updated = removeFavoriteFromData(allFavorites, itemId, type);
+    const allFavorites = snapshot ?? (await loadFavoritesOf(bucket));
+    const edit = (current: FavoritesData) => removeFavoriteFromData(current, itemId, type);
+    const updated = edit(allFavorites);
     const stored = await storeFavoriteChange(
       bucket,
       type,
-      (current) => removeFavoriteFromData(current, itemId, type),
+      edit,
       {
         scene: async (libraryId, bound) => {
           await deleteSceneFavorite(libraryId, itemId, bound);
@@ -481,11 +497,16 @@ export const removeFromFavoritesGeneric = async (itemId: string, type: FavoriteC
           )
         : undefined
     );
+    if (!stored && snapshot) throw new Error('Missing library for bookmark');
     if (stored) {
       ensureBucketCurrent(bucket);
-      setFavoritesCache(updated, bucket.digest);
+      setFavoritesCache(
+        snapshot ? edit(getCachedFavoritesData() ?? snapshot) : updated,
+        bucket.digest
+      );
     }
   } catch (e) {
+    if (snapshot) throw e;
     console.warn('Failed to remove the favorite through Velvet Core:', e);
   }
 

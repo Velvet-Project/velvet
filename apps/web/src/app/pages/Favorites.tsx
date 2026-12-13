@@ -136,13 +136,28 @@ const Favorites: React.FC = () => {
     excludedEntities = DEFAULT_EXCLUDED_ENTITIES,
   } = useSettings();
   const { user, isAuthenticated } = useSessionAuth();
-  const { history } = useSessionHistory(true);
-  const { favorites, isLoading: loading } = useFavorites();
+  const { favorites, initialLoadPending, isLoading } = useFavorites();
+  const totalSavedItems =
+    favorites.scenes.length +
+    favorites.performers.length +
+    favorites.studios.length +
+    favorites.tags.length;
+  // Only a completely empty saved collection needs history for its empty state.
+  const showHistory =
+    activeTab === 'history' ||
+    activeTab === 'all' ||
+    (!initialLoadPending &&
+      totalSavedItems === 0 &&
+      activeTab !== 'saved-searches' &&
+      activeTab !== 'clips');
+  const { history } = useSessionHistory(true, showHistory);
   const scrollSurface = useAppScrollSurface();
   const reducedMotion = useReducedMotion();
-  const { summaries, loading: historyLoading } = useHistorySceneSummaries(history);
+  const { summaries, loading: historyLoading } = useHistorySceneSummaries(
+    showHistory ? history : []
+  );
   const historyItems = useMemo(() => {
-    if (historyLoading) return [];
+    if (!showHistory || historyLoading) return [];
 
     const blockedIds = new Set(excludedEntities.scenes.map(({ id }) => id));
     const rows: HistoryGridRow[] = history
@@ -163,21 +178,15 @@ const Favorites: React.FC = () => {
     return rows
       .filter(({ scene }) => !scene || visible.has(scene))
       .sort((a, b) => b.entry.viewedAt - a.entry.viewedAt);
-  }, [history, historyLoading, summaries, contentCategory, vrFilter, excludedEntities]);
-  const sortedFavorites = useMemo(
-    () => ({
-      scenes: [...favorites.scenes].sort((a, b) => b.addedAt - a.addedAt),
-      performers: [...favorites.performers].sort((a, b) => b.addedAt - a.addedAt),
-      studios: [...favorites.studios].sort((a, b) => b.addedAt - a.addedAt),
-      tags: [...favorites.tags].sort((a, b) => b.addedAt - a.addedAt),
-    }),
-    [favorites]
-  );
-  const totalSavedItems =
-    sortedFavorites.scenes.length +
-    sortedFavorites.performers.length +
-    sortedFavorites.studios.length +
-    sortedFavorites.tags.length;
+  }, [
+    showHistory,
+    history,
+    historyLoading,
+    summaries,
+    contentCategory,
+    vrFilter,
+    excludedEntities,
+  ]);
   const hasAnyCollectionContent = totalSavedItems > 0 || historyItems.length > 0;
 
   // Get display name for the header
@@ -261,7 +270,7 @@ const Favorites: React.FC = () => {
       ? historyItems
       : activeTab === 'all' || activeTab === 'saved-searches' || activeTab === 'clips'
         ? null
-        : sortedFavorites[activeTab];
+        : favorites[activeTab];
   const itemsPerPage = getItemsPerPage(activeTab);
   const totalPages = tabItems ? Math.ceil(tabItems.length / itemsPerPage) : 1;
   const currentPage =
@@ -315,7 +324,7 @@ const Favorites: React.FC = () => {
         key: 'history',
         label: tabLabel('history'),
         icon: FilmIcon,
-        count: historyLoading ? undefined : historyItems.length,
+        count: !showHistory || historyLoading ? undefined : historyItems.length,
       },
       {
         key: 'saved-searches',
@@ -349,7 +358,7 @@ const Favorites: React.FC = () => {
     }
   };
 
-  if (loading) {
+  if (initialLoadPending ?? isLoading) {
     return (
       <div className="min-h-screen bg-noir-950 text-pearl-100">
         <div className="max-w-7xl mx-auto px-4 py-8">

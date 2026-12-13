@@ -21,13 +21,13 @@ const SearchOverlay: React.FC<any> = ({
   optionIdPrefix,
   ...panelProps
 }) => {
-  const { locale } = useAppLocale();
-  const mobileSearchPlaceholder = React.useMemo(() => t`Search...`, [locale]); // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
-  const desktopSearchPlaceholder = React.useMemo(() => t`Search... (⌘K)`, [locale]); // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
-  const searchContentLabel = React.useMemo(() => t`Search content`, [locale]); // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
-  const openSearchLabel = React.useMemo(() => t`Open search`, [locale]); // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
-  const cancelLabel = React.useMemo(() => t`Cancel`, [locale]); // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
-  const loadingLabel = React.useMemo(() => t`Loading…`, [locale]); // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
+  useAppLocale();
+  const mobileSearchPlaceholder = t`Search...`;
+  const desktopSearchPlaceholder = t`Search... (⌘K)`;
+  const searchContentLabel = t`Search content`;
+  const openSearchLabel = t`Open search`;
+  const cancelLabel = t`Cancel`;
+  const loadingLabel = t`Loading…`;
 
   if (isMobile) {
     return (
@@ -35,7 +35,6 @@ const SearchOverlay: React.FC<any> = ({
         <button
           onClick={() => {
             setIsOpen(true);
-            setTimeout(() => inputRef.current?.focus(), 50);
           }}
           className="flex h-11 w-11 items-center justify-center text-pearl-400 hover:text-pearl-200 transition-colors"
           aria-label={openSearchLabel}
@@ -90,6 +89,7 @@ const SearchOverlay: React.FC<any> = ({
               isOpen={isOpen}
               query={query}
               panelId={panelId}
+              optionIdPrefix={optionIdPrefix}
               {...panelProps}
             />
           </div>
@@ -117,7 +117,6 @@ const SearchOverlay: React.FC<any> = ({
           type="button"
           onClick={() => {
             setIsOpen(true);
-            setTimeout(() => inputRef.current?.focus(), 50);
           }}
           className="flex h-9 w-full items-center justify-center rounded-lg border border-noir-700/60 bg-noir-800/80 text-pearl-400 transition-colors hover:bg-noir-800 hover:text-pearl-200"
           aria-label={openSearchLabel}
@@ -184,6 +183,7 @@ const SearchOverlay: React.FC<any> = ({
             isOpen={isOpen}
             query={query}
             panelId={panelId}
+            optionIdPrefix={optionIdPrefix}
             {...panelProps}
           />
         </>

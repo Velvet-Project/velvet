@@ -18,10 +18,7 @@ vi.mock('../userPreferences', () => ({
 }));
 
 vi.mock('../favorites', () => ({
-  isFavorited: vi.fn().mockReturnValue(false),
-  isPerformerFavorited: vi.fn().mockReturnValue(false),
-  isStudioFavorited: vi.fn().mockReturnValue(false),
-  isTagFavorited: vi.fn().mockReturnValue(false),
+  getCachedFavoritesData: vi.fn(),
 }));
 
 vi.mock('../../config/runtime', () => ({
@@ -52,7 +49,7 @@ import {
 } from '../recommendations';
 
 import { getUserPreferences } from '../userPreferences';
-import { isFavorited, isPerformerFavorited, isStudioFavorited, isTagFavorited } from '../favorites';
+import { getCachedFavoritesData, type FavoritesData } from '../favorites';
 
 const DAY = 24 * 60 * 60 * 1000;
 const tag = (id: string) => ({ id, name: id });
@@ -78,11 +75,27 @@ const setMode = (recommendationMode: string) =>
     .mocked(getUserPreferences)
     .mockReturnValue({ recommendationMode } as ReturnType<typeof getUserPreferences>);
 
-const resetFavorites = () => {
-  for (const fn of [isFavorited, isPerformerFavorited, isStudioFavorited, isTagFavorited]) {
-    vi.mocked(fn).mockReturnValue(false);
-  }
-};
+import { readRecommendationSignals } from '../recommendationSignals';
+
+const resetFavorites = () => vi.mocked(getCachedFavoritesData).mockReturnValue(null);
+const saved = (kind: string, id: string) =>
+  vi.mocked(getCachedFavoritesData).mockReturnValue({
+    scenes: [],
+    tags: [],
+    performers: [],
+    studios: [],
+    [kind]: [{ id }],
+  } as FavoritesData);
+
+it('reads a single snapshot for repeated ranking lookups', () => {
+  vi.mocked(getCachedFavoritesData).mockClear();
+  saved('scenes', 'first');
+  const signals = readRecommendationSignals(undefined, true);
+  expect(signals.isSceneFavorited('first')).toBe(true);
+  expect(signals.isSceneFavorited('other')).toBe(false);
+  expect(signals.isTagFavorited('first')).toBe(false);
+  expect(getCachedFavoritesData).toHaveBeenCalledTimes(1);
+});
 
 describe('recommendation constants', () => {
   it('weights tags, performers and studios 0.6/0.3/0.1 and defines three session modes', () => {
@@ -141,7 +154,7 @@ describe('calculateRecommendationScore with injected signals', () => {
 
     expect(withoutFavorites).toBe(0);
     expect(withFavoriteStudio).toBeCloseTo(0.15);
-    expect(isStudioFavorited).not.toHaveBeenCalled();
+    expect(getCachedFavoritesData).not.toHaveBeenCalled();
   });
 
   it('ignores favorites when the injected signals disable collections', () => {
@@ -457,7 +470,7 @@ describe('calculateRecommendationScore', () => {
   });
 
   it('applies the favorites bonus only when personalization is on', () => {
-    vi.mocked(isFavorited).mockReturnValue(true);
+    saved('scenes', 'scene-fav');
     const candidate = makeScene({ id: 'scene-fav', tags: [tag('a')] });
     const off = calculateRecommendationScore(candidate, tagHistory());
     setMode('local');
@@ -465,17 +478,17 @@ describe('calculateRecommendationScore', () => {
   });
 
   it.each([
-    ['scene', isFavorited, { tags: [tag('a')] }],
-    ['performer', isPerformerFavorited, { performers: [performer('p')] }],
-    ['studio', isStudioFavorited, { studio: studio('s') }],
-    ['tag', isTagFavorited, { tags: [tag('a')] }],
-  ] as const)('applies the favorited %s bonus when personalization is on', (_label, fn, match) => {
+    ['scene', 'candidate', { tags: [tag('a')] }],
+    ['performer', 'p', { performers: [performer('p')] }],
+    ['studio', 's', { studio: studio('s') }],
+    ['tag', 'a', { tags: [tag('a')] }],
+  ] as const)('applies the favorited %s bonus when personalization is on', (kind, id, match) => {
     setMode('local');
     const history = [makeHistory({ id: 'h-1', ...match, viewedAt: now - 1000 })];
     const candidate = makeScene({ id: 'candidate', ...match });
-    vi.mocked(fn).mockReturnValue(true);
+    saved(kind + 's', id);
     const withFavorite = calculateRecommendationScore(candidate, history);
-    vi.mocked(fn).mockReturnValue(false);
+    resetFavorites();
     expect(withFavorite).toBeGreaterThan(calculateRecommendationScore(candidate, history));
   });
 
@@ -607,7 +620,7 @@ describe('generateRecommendations', () => {
 describe('followed studio feed reasons', () => {
   beforeEach(() => {
     setMode('local');
-    vi.mocked(isStudioFavorited).mockReturnValue(true);
+    saved('studios', 'studio-1');
   });
 
   it('explains followed studio scenes and uses that copy as the section label', () => {

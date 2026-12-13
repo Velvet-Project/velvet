@@ -128,7 +128,7 @@ describe('CanonicalSceneCard accessibility', () => {
   });
 });
 
-it('saves and removes the canonical scene through user data without opening the scene', () => {
+it('saves and removes the canonical scene through user data without opening the scene', async () => {
   const addSceneFavorite = vi.fn();
   const removeSceneFavorite = vi.fn();
   const onOpen = vi.fn();
@@ -152,9 +152,19 @@ it('saves and removes the canonical scene through user data without opening the 
   expect(addSceneFavorite).toHaveBeenCalledWith(
     expect.objectContaining({ id: scene.id, title: scene.title })
   );
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Save to collection' })).toBeEnabled()
+  );
   view.rerender(<Card saved />);
   fireEvent.click(screen.getByRole('button', { name: 'Remove from collection' }));
   expect(removeSceneFavorite).toHaveBeenCalledWith(scene.id);
+  const remove = screen.getByRole('button', { name: 'Remove from collection' });
+  await waitFor(() => expect(remove).toBeEnabled());
+  removeSceneFavorite.mockRejectedValueOnce(new Error('offline'));
+  fireEvent.click(remove);
+  expect(remove).toBeDisabled();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Try again');
+  expect(remove).toBeEnabled();
   expect(onOpen).not.toHaveBeenCalled();
 });
 

@@ -29,6 +29,7 @@ const makeScene = (id: string) => ({
   previewUrl: '',
 });
 
+let delayedFilms: Promise<Response> | undefined;
 let accountCandidates = false;
 let candidatePaths: string[] = [];
 let headMoved = false;
@@ -44,6 +45,7 @@ describe('useHomepageFeed load-more cursor', () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+    delayedFilms = undefined;
     headMoved = false;
     accountCandidates = false;
     candidatePaths = [];
@@ -112,6 +114,14 @@ describe('useHomepageFeed load-more cursor', () => {
         if (path === '/api/v1/libraries') {
           value = { items: [{ id: 'library-1', name: 'Main' }], nextCursor: null };
         } else if (path === '/api/v1/libraries/library-1/scenes') {
+          if (delayedFilms) {
+            if (url.searchParams.get('contentType') === 'film') return delayedFilms;
+            return Response.json({
+              items: [{ ...makeScene('ready'), contentType: 'scene' }],
+              nextCursor: null,
+              total: 1,
+            });
+          }
           const cursor = url.searchParams.get('cursor');
           sceneCursors.push(cursor);
           if (blockOldPage && cursor === 'page-2' && url.searchParams.get('video') !== 'vr')
@@ -204,6 +214,18 @@ describe('useHomepageFeed load-more cursor', () => {
       renders.find((feed) => ids.every((id) => feed.newContentPool.some((s) => s.id === id)))!;
     return { ...view, firstRenderWith };
   };
+  it('keeps ready scene data available while the film request is pending', async () => {
+    let finish!: (response: Response) => void;
+    delayedFilms = new Promise((resolve) => {
+      finish = resolve;
+    });
+    const { result } = renderFeed();
+    await waitFor(() => expect(result.current.filmsPending).toBe(true));
+    await waitFor(() => expect(result.current.discoveryPending).toBe(false));
+    expect(result.current.newContentPool.map((scene) => scene.id)).toContain('ready');
+    finish(Response.json({ items: [], nextCursor: null, total: 0 }));
+    await waitFor(() => expect(result.current.filmsPending).toBe(false));
+  });
   it('keeps loading recommendations after the catalog runs out', async () => {
     catalogSinglePage = true;
     candidatePages = {

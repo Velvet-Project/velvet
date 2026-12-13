@@ -945,9 +945,10 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
 
       container.querySelectorAll('.vds-live-button').forEach((button) => {
         if (!(button instanceof HTMLElement)) return;
-        button.hidden = true;
-        button.style.display = 'none';
-        button.setAttribute('aria-hidden', 'true');
+        if (!button.hidden) button.hidden = true;
+        if (button.style.display !== 'none') button.style.display = 'none';
+        if (button.getAttribute('aria-hidden') !== 'true')
+          button.setAttribute('aria-hidden', 'true');
       });
 
       container.querySelectorAll('.vds-slider-value').forEach((value) => {

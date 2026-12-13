@@ -47,6 +47,7 @@ const SaveClipDialog: React.FC<SaveClipDialogProps> = ({ sceneId, sceneTitle, ra
 
   return (
     <ModalDialogShell
+      native
       isOpen={range !== null}
       title={t`Save clip`}
       subtitle={range ? formatClipRange(range) : undefined}

@@ -112,14 +112,20 @@ const PerformerReviewQueue: React.FC<{ libraryId: string }> = ({ libraryId }) =>
     enabled: included.length > 0,
   });
   const loaded = (proposals.data?.pages ?? []).flatMap((page) => page.items);
-  const items = loaded.filter((item) => !hidden.includes(item.id));
-  const ordered = [
-    ...items.filter((item) => !later.includes(item.id)),
-    ...items.filter((item) => later.includes(item.id)),
-  ];
+  const hiddenIds = new Set(hidden);
+  const laterIds = new Set(later);
+  const ordered: PerformerProposal[] = [];
+  const deferred: PerformerProposal[] = [];
+  for (const item of loaded) {
+    if (hiddenIds.has(item.id)) continue;
+    if (laterIds.has(item.id)) deferred.push(item);
+    else ordered.push(item);
+  }
+
+  for (const item of deferred) ordered.push(item);
   // The server's total counts a hidden card; what is shown does not.
   const total = Math.max(
-    (proposals.data?.pages[0]?.total ?? 0) - (loaded.length - items.length),
+    (proposals.data?.pages[0]?.total ?? 0) - (loaded.length - ordered.length),
     ordered.length
   );
   // The item shown: the one chosen, else the one now at the place of the item that left.

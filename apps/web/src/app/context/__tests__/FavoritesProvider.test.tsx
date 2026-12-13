@@ -16,7 +16,7 @@ vi.mock('../../../utils/favorites', async () => {
   return {
     ...actual,
     getAllFavorites: () => mockGetAllFavorites(),
-    addToFavorites: (...args: unknown[]) => mockAddToFavorites(...args),
+    addToFavoritesGeneric: (...args: unknown[]) => mockAddToFavorites(...args),
   };
 });
 
@@ -138,7 +138,12 @@ describe('FavoritesProvider', () => {
       expect(screen.getByTestId('scene-favorited').textContent).toBe('yes');
     });
 
-    expect(mockAddToFavorites).toHaveBeenCalledWith({ id: 'scene-2', title: 'Scene Two' });
+    expect(mockAddToFavorites).toHaveBeenCalledWith(
+      { id: 'scene-2', title: 'Scene Two' },
+      'scenes',
+      expect.any(Object)
+    );
+    expect(mockGetAllFavorites).toHaveBeenCalledTimes(1);
   });
 });
 

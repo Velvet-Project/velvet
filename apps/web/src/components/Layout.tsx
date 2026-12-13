@@ -54,7 +54,7 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   const isExactViewportMode = useExactViewportMode();
   const cfg = configService.getConfigSync();
   const branding = resolveBranding(cfg);
-  const [appName, setAppName] = useState(branding.appName);
+
   const [searchOpen, setSearchOpen] = useState(false);
   const isCompactSearch = useMediaQuery(COMPACT_SEARCH_QUERY);
   const mainContentRef = useRef<HTMLElement | null>(null);
@@ -72,11 +72,8 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   );
   const hideLogoutButton = cfg.VITE_HIDE_LOGOUT_BUTTON;
 
-  useEffect(() => {
-    setAppName(resolveBranding(configService.getConfigSync()).appName);
-  }, []);
   // The top bar names this server when an administrator named it.
-  const displayName = useServerDisplayName(appName, isAuthenticated);
+  const displayName = useServerDisplayName(branding.appName, isAuthenticated);
 
   useEffect(() => {
     const mainContentElement = mainContentRef.current;

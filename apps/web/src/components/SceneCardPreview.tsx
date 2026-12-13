@@ -65,15 +65,13 @@ export const useSceneCardPreview = (
     return () => window.removeEventListener('keydown', escape);
   }, [active]);
 
-  useEffect(() => {
-    if (!eligible) return;
-    const onKeyboardIntent = () => {
-      pointerFocus.current = false;
-    };
-    // Touch-generated focus may arrive after pointerup and pointerleave.
-    document.addEventListener('keydown', onKeyboardIntent, true);
-    return () => document.removeEventListener('keydown', onKeyboardIntent, true);
-  }, [eligible]);
+  const onKeyboardIntent = useCallback(() => {
+    pointerFocus.current = false;
+  }, []);
+  useEffect(
+    () => () => document.removeEventListener('keydown', onKeyboardIntent, true),
+    [onKeyboardIntent]
+  );
 
   useEffect(() => {
     setReadyUrl(null);
@@ -113,6 +111,8 @@ export const useSceneCardPreview = (
       },
       onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
         pointerFocus.current = true;
+        // Touch focus may arrive after pointerup. Listen only after a pointer interaction.
+        document.addEventListener('keydown', onKeyboardIntent, { capture: true, once: true });
         if (event.pointerType === 'touch') {
           setHovered(false);
           setFocused(false);

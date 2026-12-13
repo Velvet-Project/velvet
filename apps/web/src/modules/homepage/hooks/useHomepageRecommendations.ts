@@ -28,6 +28,7 @@ interface HomepagePerformersData {
 }
 
 interface UseHomepageRecommendationsOptions {
+  signals?: ReturnType<typeof readRecommendationSignals>;
   history: ViewingHistory[];
   contentCategory: ContentFilter;
   vrFilter: VRFilter;
@@ -43,6 +44,7 @@ export function useHomepageRecommendations({
   recommendationMode,
   performersData,
   newContentPool,
+  signals,
 }: UseHomepageRecommendationsOptions) {
   const filterContent = useHomeContentFilter(contentCategory);
   const latestHistory = useMemo(() => latestViewingHistory(history, history.length), [history]);
@@ -76,10 +78,10 @@ export function useHomepageRecommendations({
       homepageRecommendations(
         newContentPool,
         filteredHistory,
-        readRecommendationSignals(),
+        signals ?? readRecommendationSignals(),
         Date.now()
       ),
-    [newContentPool, filteredHistory]
+    [newContentPool, filteredHistory, signals]
   );
 
   return {

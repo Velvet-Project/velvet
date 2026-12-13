@@ -83,3 +83,45 @@ describe('ModalDialogShell Escape while closing is disabled', () => {
     opener.remove();
   });
 });
+
+it('uses the native top layer and honors the disabled close policy', () => {
+  const prototype = HTMLDialogElement.prototype;
+  const original = Object.getOwnPropertyDescriptors(prototype);
+  const close = vi.fn();
+  Object.assign(prototype, {
+    showModal() {
+      this.open = true;
+    },
+    close,
+  });
+  try {
+    const onClose = vi.fn();
+    const modal = (disabled: boolean) => (
+      <ModalDialogShell
+        native
+        isOpen
+        title="Save"
+        closeLabel="Close"
+        closeDisabled={disabled}
+        onClose={onClose}
+      >
+        <p>Save</p>
+      </ModalDialogShell>
+    );
+    const view = render(modal(true));
+    const dialog = screen.getByRole('dialog', { name: 'Save' });
+    expect(dialog).toHaveAttribute('open');
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(onClose).not.toHaveBeenCalled();
+    view.rerender(modal(false));
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    view.unmount();
+    expect(close).toHaveBeenCalled();
+  } finally {
+    for (const name of ['showModal', 'close'] as const) {
+      if (original[name]) Object.defineProperty(prototype, name, original[name]);
+      else Reflect.deleteProperty(prototype, name);
+    }
+  }
+});

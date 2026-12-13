@@ -19,16 +19,22 @@ const readHistory = (includeUnavailable: boolean) => ({
 });
 
 // Viewing history and its storage source for the current session.
-export const useSessionHistory = (includeUnavailable = false) => {
+export const useSessionHistory = (includeUnavailable = false, enabled = true) => {
   const account = useSyncExternalStore(subscribeAccountState, accountState, accountState);
-  const [snapshot, setSnapshot] = useState(() => readHistory(includeUnavailable));
+  const [snapshot, setSnapshot] = useState(() =>
+    enabled ? readHistory(includeUnavailable) : null
+  );
   const [refreshCount, setRefreshCount] = useState(0);
 
   useEffect(() => {
+    if (!enabled) {
+      setSnapshot(null);
+      return;
+    }
     const syncViewingHistory = () => {
       const next = readHistory(includeUnavailable);
       setSnapshot((prev) =>
-        prev.account === next.account &&
+        prev?.account === next.account &&
         prev.storedOnCore === next.storedOnCore &&
         sameHistory(prev.history, next.history)
           ? prev
@@ -46,7 +52,7 @@ export const useSessionHistory = (includeUnavailable = false) => {
       window.removeEventListener(VIEWING_HISTORY_UPDATED_EVENT, syncViewingHistory);
       window.removeEventListener('userPreferencesChanged', syncViewingHistory);
     };
-  }, [account, includeUnavailable]);
+  }, [account, includeUnavailable, enabled]);
 
   const refreshHistory = useCallback(async () => {
     setSnapshot(readHistory(includeUnavailable));
@@ -54,8 +60,8 @@ export const useSessionHistory = (includeUnavailable = false) => {
   }, [includeUnavailable]);
 
   // Account changes can render before the effect has read the new account's history.
-  const history = snapshot.account === account ? snapshot.history : EMPTY_HISTORY;
-  const historyStoredOnCore = snapshot.account === account && snapshot.storedOnCore;
+  const history = enabled && snapshot?.account === account ? snapshot.history : EMPTY_HISTORY;
+  const historyStoredOnCore = enabled && snapshot?.account === account && snapshot.storedOnCore;
   return useMemo(
     () => ({ history, historyStoredOnCore, refreshHistory, refreshCount }),
     [history, historyStoredOnCore, refreshCount, refreshHistory]

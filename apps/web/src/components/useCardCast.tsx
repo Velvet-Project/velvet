@@ -32,7 +32,7 @@ export default function useCardCast(
     return () => observer.disconnect();
   }, [cast, compact]);
   if (!compact || !cast.length) return null;
-  const link = ({ id, name }: (typeof cast)[number], index: number, panel = false) => (
+  const link = ({ id, name }: (typeof cast)[number], panel = false) => (
     <Link
       key={id}
       to="/performer/$id"
@@ -44,7 +44,7 @@ export default function useCardCast(
           ? 'flex min-h-[44px] items-center break-words px-3 hover:underline'
           : 'shrink-0 whitespace-nowrap hover:text-crimson-300 hover:underline focus-visible:underline'
       }
-      style={!panel && index >= count ? { position: 'absolute', visibility: 'hidden' } : undefined}
+
       onClick={panel ? () => setOpen(false) : undefined}
     >
       {name}
@@ -55,7 +55,15 @@ export default function useCardCast(
       ref={row}
       className="relative flex h-5 items-baseline gap-2 overflow-hidden text-xs leading-5 text-pearl-400"
     >
-      {cast.map((person, i) => link(person, i))}
+      {cast.map((person, i) =>
+        i < count ? (
+          link(person)
+        ) : (
+          <span key={person.id} aria-hidden="true" className="invisible absolute whitespace-nowrap">
+            {person.name}
+          </span>
+        )
+      )}
       {(count < cast.length || open) && (
         <button
           ref={trigger}
@@ -72,7 +80,7 @@ export default function useCardCast(
       {open && (
         <Suspense fallback={null}>
           <ActionPanel anchor={trigger} title={t`Performers`} close={() => setOpen(false)}>
-            {cast.map((person, i) => link(person, i, true))}
+            {cast.map((person) => link(person, true))}
           </ActionPanel>
         </Suspense>
       )}

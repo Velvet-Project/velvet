@@ -52,14 +52,14 @@ const SFWInbox: React.FC = () => {
     const scene = scenes.find((s) => s.id === sceneId);
     if (!scene) return;
     if (favoriteSceneIds.has(sceneId)) {
-      void removeSceneFavorite(sceneId);
+      void removeSceneFavorite(sceneId).catch(() => console.warn('Star change failed'));
     } else {
       void addSceneFavorite({
         id: scene.id,
         libraryId: scene.libraryId,
         title: scene.title,
         studio: scene.studio ? { id: '', ...scene.studio } : undefined,
-      });
+      }).catch(() => console.warn('Star change failed'));
     }
   };
 

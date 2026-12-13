@@ -49,6 +49,7 @@ import {
   getFavorites,
   getFavoritesSync,
   addToFavorites,
+  addToFavoritesGeneric,
   addPerformerToFavorites,
   addStudioToFavorites,
   addTagToFavorites,
@@ -399,6 +400,16 @@ describe('entity list readers', () => {
 // ─── Signed-out writers ───────────────────────────────────────────────────────
 
 describe('addToFavorites', () => {
+  it('reports a failed bookmark without rereading the collection', async () => {
+    setMode('account');
+    await signIn();
+    listAccountFavorites.mockClear();
+    putSceneFavorite.mockRejectedValueOnce(new Error('write refused'));
+    await expect(addToFavoritesGeneric(makeScene('s1'), 'scenes', EMPTY)).rejects.toThrow(
+      'write refused'
+    );
+    expect(listAccountFavorites).not.toHaveBeenCalled();
+  });
   it('saves an explicit scene favorite when recommendations are off', async () => {
     setMode('off');
     await signIn();

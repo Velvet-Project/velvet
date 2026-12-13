@@ -223,6 +223,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
   const isAdmin = hasAdminAccess(user);
   const { available: collectionsAvailable } = useCollectionsAvailability();
   const favorites = useFavorites();
+  const [bookmarkError, setBookmarkError] = useState('');
   const isMobile = useIsMobile();
   const performerProfile = kind === 'performer';
   const mobileStudio = isMobile && kind === 'studio';
@@ -794,12 +795,18 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
                     }
                   />
                 )}
+                {bookmarkError === graph.entity.id && (
+                  <span role="alert">{t`Could not complete this action. Try again.`}</span>
+                )}
                 {collectionsAvailable && (
                   <button
                     type="button"
                     aria-label={saved ? t`Remove from collection` : t`Save to collection`}
                     aria-pressed={saved}
-                    onClick={() => void toggleFavorite()}
+                    onClick={() => {
+                      setBookmarkError('');
+                      void toggleFavorite().catch(() => setBookmarkError(graph.entity.id));
+                    }}
                     className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-pearl-200 hover:bg-noir-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
                   >
                     <BookmarkIcon

@@ -1,15 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  addPerformerToFavorites,
-  addStudioToFavorites,
-  addTagToFavorites,
-  addToFavorites,
+  addToFavoritesGeneric,
+  removeFromFavoritesGeneric,
   getAllFavorites,
-  removeFromFavorites,
-  removePerformerFromFavorites,
-  removeStudioFromFavorites,
-  removeTagFromFavorites,
-  type FavoriteScene,
   type FavoritesData,
 } from '../../utils/favorites';
 import {
@@ -17,7 +10,12 @@ import {
   useAccountKey,
   type AccountKey,
 } from '../../platform/query/accountQueries';
-import { EMPTY_FAVORITES } from '../../platform/discovery/personalizationData';
+import {
+  EMPTY_FAVORITES,
+  addFavoriteToData,
+  removeFavoriteFromData,
+  type FavoriteCollection,
+} from '../../platform/discovery/personalizationData';
 import { useCollectionsAvailability } from './CollectionsProvider';
 import { FavoritesContext, type FavoritesContextValue } from './FavoritesContext';
 
@@ -32,15 +30,15 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const isLoading = !!initializing || !current || isRefreshing;
   const favoriteSceneIds = useMemo(
     () => new Set(favorites.scenes.map(({ id }) => id)),
-    [favorites]
+    [favorites.scenes]
   );
   const favoritePerformerIds = useMemo(
     () => new Set(favorites.performers.map(({ id }) => id)),
-    [favorites]
+    [favorites.performers]
   );
   const favoriteStudioIds = useMemo(
     () => new Set(favorites.studios.map(({ id }) => id)),
-    [favorites]
+    [favorites.studios]
   );
 
   const refreshFavorites = useCallback(async () => {
@@ -68,68 +66,34 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     }
   }, [account, available]);
 
-  const addSceneFavorite = useCallback(
-    async (scene: Partial<FavoriteScene>) => {
-      await addToFavorites(scene);
-      await refreshFavorites();
+  // Apply only confirmed changes to the latest snapshot. A second bookmark
+  // can finish first, and a pending read may predate either write.
+  const change = useCallback(
+    async (type: FavoriteCollection, item: { id?: string } | string) => {
+      if (!current || currentAccountKey() !== account || !available)
+        throw new Error('Collection unavailable');
+      if (typeof item === 'string') await removeFromFavoritesGeneric(item, type, favorites);
+      else {
+        if (!item.id) throw new Error('Missing favorite ID');
+        await addToFavoritesGeneric(item, type, favorites);
+      }
+      if (currentAccountKey() !== account) return;
+      ++refreshVersion.current;
+      setIsRefreshing(false);
+      const now = Date.now();
+      setSnapshot((previous) => {
+        if (previous?.account !== account) return previous;
+        const next =
+          typeof item === 'string'
+            ? removeFavoriteFromData(previous.favorites, item, type)
+            : addFavoriteToData(previous.favorites, item, type, now).favorites;
+        return {
+          account,
+          favorites: { ...next, [type]: [...next[type]].sort((a, b) => b.addedAt - a.addedAt) },
+        };
+      });
     },
-    [refreshFavorites]
-  );
-
-  const removeSceneFavorite = useCallback(
-    async (sceneId: string) => {
-      await removeFromFavorites(sceneId);
-      await refreshFavorites();
-    },
-    [refreshFavorites]
-  );
-
-  const addPerformerFavorite = useCallback(
-    async (performer: any) => {
-      await addPerformerToFavorites(performer);
-      await refreshFavorites();
-    },
-    [refreshFavorites]
-  );
-
-  const removePerformerFavorite = useCallback(
-    async (performerId: string) => {
-      await removePerformerFromFavorites(performerId);
-      await refreshFavorites();
-    },
-    [refreshFavorites]
-  );
-
-  const addStudioFavorite = useCallback(
-    async (studio: any) => {
-      await addStudioToFavorites(studio);
-      await refreshFavorites();
-    },
-    [refreshFavorites]
-  );
-
-  const removeStudioFavorite = useCallback(
-    async (studioId: string) => {
-      await removeStudioFromFavorites(studioId);
-      await refreshFavorites();
-    },
-    [refreshFavorites]
-  );
-
-  const addTagFavorite = useCallback(
-    async (tag: any) => {
-      await addTagToFavorites(tag);
-      await refreshFavorites();
-    },
-    [refreshFavorites]
-  );
-
-  const removeTagFavorite = useCallback(
-    async (tagId: string) => {
-      await removeTagFromFavorites(tagId);
-      await refreshFavorites();
-    },
-    [refreshFavorites]
+    [account, current, available, favorites]
   );
 
   useEffect(() => {
@@ -166,14 +130,14 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       isPerformerFavorited: (performerId: string) => favoritePerformerIds.has(performerId),
       isStudioFavorited: (studioId: string) => favoriteStudioIds.has(studioId),
       refreshFavorites,
-      addSceneFavorite,
-      removeSceneFavorite,
-      addPerformerFavorite,
-      removePerformerFavorite,
-      addStudioFavorite,
-      removeStudioFavorite,
-      addTagFavorite,
-      removeTagFavorite,
+      addSceneFavorite: (item) => change('scenes', item),
+      removeSceneFavorite: (item) => change('scenes', item),
+      addPerformerFavorite: (item) => change('performers', item),
+      removePerformerFavorite: (item) => change('performers', item),
+      addStudioFavorite: (item) => change('studios', item),
+      removeStudioFavorite: (item) => change('studios', item),
+      addTagFavorite: (item) => change('tags', item),
+      removeTagFavorite: (item) => change('tags', item),
     }),
     [
       favorites,
@@ -184,14 +148,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       favoritePerformerIds,
       favoriteStudioIds,
       refreshFavorites,
-      addSceneFavorite,
-      removeSceneFavorite,
-      addPerformerFavorite,
-      removePerformerFavorite,
-      addStudioFavorite,
-      removeStudioFavorite,
-      addTagFavorite,
-      removeTagFavorite,
+      change,
     ]
   );
 

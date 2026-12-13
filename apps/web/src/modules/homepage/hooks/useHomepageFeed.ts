@@ -562,13 +562,14 @@ export function useHomepageFeed({
     libraryId,
     candidateScope,
     performersData,
+    filmsPending: filmsQuery.isLoading,
+    performersPending: Boolean(
+      libraryId && (performersQuery.isLoading || performersQuery.isPlaceholderData)
+    ),
     discoveryPending: Boolean(
       libraryId &&
       (authLoading ||
-        performersQuery.isLoading ||
-        filmsQuery.isLoading ||
         scenesQuery.isPlaceholderData ||
-        performersQuery.isPlaceholderData ||
         candidatesQuery.isPlaceholderData ||
         // The startup preference is off until the account read resolves.
         initialUserDataPending)

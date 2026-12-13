@@ -1,12 +1,24 @@
-import { isFavorited, isPerformerFavorited, isStudioFavorited, isTagFavorited } from './favorites';
+import { getCachedFavoritesData, type FavoritesData } from './favorites';
 import { getUserPreferences } from './userPreferences';
-import type { RecommendationSignals } from './recommendations';
+import { NO_RECOMMENDATION_SIGNALS, type RecommendationSignals } from './recommendationScoring';
 
-/** Read the current favorites signals from browser storage. */
-export const readRecommendationSignals = (): RecommendationSignals => ({
-  collectionsEnabled: getUserPreferences().recommendationMode !== 'off',
-  isSceneFavorited: isFavorited,
-  isPerformerFavorited,
-  isStudioFavorited,
-  isTagFavorited,
-});
+function membership(items: readonly { id: string }[] = []) {
+  const ids = new Set(items.map((item) => item.id));
+  return (id: string) => ids.has(id);
+}
+
+// Each pass scores against one account snapshot, including when storage is unavailable.
+export function readRecommendationSignals(
+  favorites?: FavoritesData,
+  enabled = getUserPreferences().recommendationMode !== 'off'
+): RecommendationSignals {
+  if (!enabled) return NO_RECOMMENDATION_SIGNALS;
+  const snapshot = favorites ?? getCachedFavoritesData();
+  return {
+    collectionsEnabled: true,
+    isSceneFavorited: membership(snapshot?.scenes),
+    isPerformerFavorited: membership(snapshot?.performers),
+    isStudioFavorited: membership(snapshot?.studios),
+    isTagFavorited: membership(snapshot?.tags),
+  };
+}

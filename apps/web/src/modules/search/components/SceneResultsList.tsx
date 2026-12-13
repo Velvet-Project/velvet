@@ -11,6 +11,7 @@ import type { SearchSceneSuggestion as SceneResult } from '../searchClient';
 
 interface SceneResultRowProps {
   scene: SceneResult;
+  optionIdPrefix?: string;
   globalIndex: number;
   isSelected: boolean;
   onMouseEnter: (globalIndex: number) => void;
@@ -26,6 +27,7 @@ function formatDuration(seconds: number | null | undefined): string {
 
 const SceneResultRow: React.FC<SceneResultRowProps> = ({
   scene,
+  optionIdPrefix,
   globalIndex,
   isSelected,
   onMouseEnter,
@@ -50,6 +52,7 @@ const SceneResultRow: React.FC<SceneResultRowProps> = ({
         onSelect();
       }}
       onMouseEnter={() => onMouseEnter(globalIndex)}
+      id={optionIdPrefix && optionIdPrefix + globalIndex}
       data-search-index={globalIndex}
       role="option"
       aria-selected={isSelected}
@@ -88,6 +91,7 @@ const SceneResultRow: React.FC<SceneResultRowProps> = ({
 interface SceneResultsListProps {
   scenes: SceneResult[];
   selectedIndex: number | null;
+  optionIdPrefix?: string;
   baseIndex: number;
   onMouseEnter: (globalIndex: number) => void;
   onSelect: () => void;
@@ -96,6 +100,7 @@ interface SceneResultsListProps {
 const SceneResultsList: React.FC<SceneResultsListProps> = ({
   scenes,
   selectedIndex,
+  optionIdPrefix,
   baseIndex,
   onMouseEnter,
   onSelect,
@@ -112,6 +117,7 @@ const SceneResultsList: React.FC<SceneResultsListProps> = ({
       <SearchSectionHeader title={heading} compact />
       {scenes.map((scene, i) => (
         <SceneResultRow
+          optionIdPrefix={optionIdPrefix}
           key={scene.id}
           scene={scene}
           globalIndex={baseIndex + i}
