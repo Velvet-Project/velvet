@@ -56,3 +56,66 @@ index 26792df..5294b9f 100644
  		const { disabled, orientation } = this.#slider;
  		if (disabled()) return;
  		const el = this.el, { offset, noClamp } = this.$props;
+diff --git a/node_modules/@vidstack/react/dev/chunks/vidstack-BUARUqHF.js b/node_modules/@vidstack/react/dev/chunks/vidstack-BUARUqHF.js
+--- a/node_modules/@vidstack/react/dev/chunks/vidstack-BUARUqHF.js
++++ b/node_modules/@vidstack/react/dev/chunks/vidstack-BUARUqHF.js
+@@ -16,3 +16,14 @@
+-		ref,
+-		dangerouslySetInnerHTML: { __html: paths }
+-	});
++		ref
++	}, Array.from(paths.matchAll(/<path ([^>]+)>/g), ([, attrs], key) => {
++		// The packaged icons contain only paths. Never parse an HTML string
++		// or forward arbitrary SVG attributes, URLs or event handlers.
++		return React.createElement("path", {
++			key,
++			d: attrs.match(/\bd="([^"]+)"/)?.[1],
++			fill: attrs.includes('fill="currentColor"') ? "currentColor" : undefined,
++			stroke: attrs.includes('stroke="currentColor"') ? "currentColor" : undefined,
++			strokeWidth: attrs.match(/stroke-width="([0-9.]+)"/)?.[1],
++			fillRule: attrs.includes('fill-rule="evenodd"') ? "evenodd" : undefined,
++			clipRule: attrs.includes('clip-rule="evenodd"') ? "evenodd" : undefined
++		});
++	}));
+diff --git a/node_modules/@vidstack/react/prod/chunks/vidstack-BUARUqHF.js b/node_modules/@vidstack/react/prod/chunks/vidstack-BUARUqHF.js
+--- a/node_modules/@vidstack/react/prod/chunks/vidstack-BUARUqHF.js
++++ b/node_modules/@vidstack/react/prod/chunks/vidstack-BUARUqHF.js
+@@ -16,3 +16,14 @@
+-		ref,
+-		dangerouslySetInnerHTML: { __html: paths }
+-	});
++		ref
++	}, Array.from(paths.matchAll(/<path ([^>]+)>/g), ([, attrs], key) => {
++		// The packaged icons contain only paths. Never parse an HTML string
++		// or forward arbitrary SVG attributes, URLs or event handlers.
++		return React.createElement("path", {
++			key,
++			d: attrs.match(/\bd="([^"]+)"/)?.[1],
++			fill: attrs.includes('fill="currentColor"') ? "currentColor" : undefined,
++			stroke: attrs.includes('stroke="currentColor"') ? "currentColor" : undefined,
++			strokeWidth: attrs.match(/stroke-width="([0-9.]+)"/)?.[1],
++			fillRule: attrs.includes('fill-rule="evenodd"') ? "evenodd" : undefined,
++			clipRule: attrs.includes('clip-rule="evenodd"') ? "evenodd" : undefined
++		});
++	}));
+diff --git a/node_modules/@vidstack/react/server/chunks/vidstack-BUARUqHF.js b/node_modules/@vidstack/react/server/chunks/vidstack-BUARUqHF.js
+--- a/node_modules/@vidstack/react/server/chunks/vidstack-BUARUqHF.js
++++ b/node_modules/@vidstack/react/server/chunks/vidstack-BUARUqHF.js
+@@ -16,3 +16,14 @@
+-		ref,
+-		dangerouslySetInnerHTML: { __html: paths }
+-	});
++		ref
++	}, Array.from(paths.matchAll(/<path ([^>]+)>/g), ([, attrs], key) => {
++		// The packaged icons contain only paths. Never parse an HTML string
++		// or forward arbitrary SVG attributes, URLs or event handlers.
++		return React.createElement("path", {
++			key,
++			d: attrs.match(/\bd="([^"]+)"/)?.[1],
++			fill: attrs.includes('fill="currentColor"') ? "currentColor" : undefined,
++			stroke: attrs.includes('stroke="currentColor"') ? "currentColor" : undefined,
++			strokeWidth: attrs.match(/stroke-width="([0-9.]+)"/)?.[1],
++			fillRule: attrs.includes('fill-rule="evenodd"') ? "evenodd" : undefined,
++			clipRule: attrs.includes('clip-rule="evenodd"') ? "evenodd" : undefined
++		});
++	}));

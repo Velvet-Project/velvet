@@ -8,6 +8,20 @@ describe('session auth query options', () => {
     vi.unstubAllGlobals();
   });
 
+  it('shares simultaneous checks only until dispatch and separates account lifetimes', async () => {
+    const fetchMock = vi.fn(async () => Response.json({ authenticated: false }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { getAuthenticatedSessionUser: read } = await import('../sessionAuthQueryOptions');
+    const signal = new AbortController().signal;
+    const first = read({ current: true, signal });
+    const shared = read({ current: true, signal });
+    const other = read({ current: true, signal: new AbortController().signal });
+    await Promise.resolve();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await Promise.all([first, shared, other, read({ current: true, signal })]);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it('uses the OIDC session endpoint without persisting user state', async () => {
     const user = { id: 'user-1', email: 'viewer@example.com', name: 'Viewer' };
     const fetchMock = vi.fn().mockResolvedValue({

@@ -29,7 +29,6 @@ import type {
   ViewingHistory,
   Scene as RecommendationScene,
 } from '../../../utils/recommendations';
-import { SESSION_MODES } from '../../user-data/sessionMode';
 import { getSessionMode } from '../../../utils/recommendations';
 import { useContinueWatching } from '../../../hooks/usePlaybackProgress';
 import { canonicalVideoFilter } from '../../../utils/canonicalVideoFilter';
@@ -565,14 +564,14 @@ export function useHomepageFeed({
     performersData,
     discoveryPending: Boolean(
       libraryId &&
-      (performersQuery.isLoading ||
+      (authLoading ||
+        performersQuery.isLoading ||
         filmsQuery.isLoading ||
         scenesQuery.isPlaceholderData ||
         performersQuery.isPlaceholderData ||
         candidatesQuery.isPlaceholderData ||
-        (recommendationMode !== 'off' &&
-          sessionMode !== SESSION_MODES.GHOST &&
-          initialUserDataPending))
+        // The startup preference is off until the account read resolves.
+        initialUserDataPending)
     ),
     newContentPool,
     contentCategoriesPending,

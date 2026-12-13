@@ -11,6 +11,7 @@ export interface FavoritesContextValue {
   favoritePerformers: FavoritePerformer[];
   favoriteStudios: FavoriteStudio[];
   isLoading: boolean;
+  initialLoadPending?: boolean;
   isSceneFavorited: (sceneId: string) => boolean;
   isPerformerFavorited: (performerId: string) => boolean;
   isStudioFavorited: (studioId: string) => boolean;

@@ -230,7 +230,7 @@ describe('playbackTrust', () => {
       { sceneId: '42', duration: 100 }
     );
 
-    await Promise.resolve();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
 
     expect(new Set(fetchMock.mock.calls.map(([url]) => url))).toEqual(new Set(['/auth/user']));
     expect(playbackProgressStore.getSceneProgress('42')).toMatchObject({

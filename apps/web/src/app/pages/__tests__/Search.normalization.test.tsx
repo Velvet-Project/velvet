@@ -195,6 +195,15 @@ describe('canonical catalog search', () => {
     expect(await screen.findByRole('link', { name: /Scene One/ })).toBeTruthy();
   });
 
+  it('lets a narrow screen browse one type without scrolling a tab strip', async () => {
+    renderSearch();
+    const selector = await screen.findByRole('combobox', { name: 'Result type' });
+    expect(selector).toHaveValue('');
+    fireEvent.change(selector, { target: { value: 'scene' } });
+    await waitFor(() => expect(lastRequest()).toMatchObject({ kinds: ['scene'] }));
+    expect(selector).toHaveValue('scene');
+  });
+
   it('promises only the fields search matches', async () => {
     renderSearch();
     expect(

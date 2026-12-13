@@ -267,15 +267,32 @@ const Search: React.FC = () => {
 
       <nav
         aria-label={t`Result type`}
-        className="mt-3 flex gap-1 overflow-x-auto border-b border-noir-700 pb-2 lg:flex-wrap [&>*]:shrink-0"
+        className="mt-3 flex items-center gap-1 border-b border-noir-700 pb-2 lg:flex-wrap"
       >
+        <select
+          aria-label={t`Result type`}
+          className="min-h-11 min-w-0 flex-1 rounded-md border border-noir-700 bg-noir-850 px-2 text-sm lg:hidden"
+          value={requested ? (activeKind ?? 'all') : ''}
+          onChange={(event) => {
+            const kind = availableKinds.find((k) => k === event.target.value) ?? null;
+            setRouteSearch(query, kind, { push: true });
+          }}
+        >
+          {!requested && <option disabled value="">{t`Result type`}</option>}
+          {[null, ...availableKinds].map((kind) => (
+            <option key={kind ?? 'all'} value={kind ?? 'all'}>
+              {kind ? searchKindLabel(kind) : t`All`}
+              {showCounts ? ` · ${kind ? (counts[kind] ?? 0) : total}` : ''}
+            </option>
+          ))}
+        </select>
         {[null, ...availableKinds].map((kind) => (
           <button
             key={kind ?? 'all'}
             type="button"
             onClick={() => setRouteSearch(query, kind, { push: true })}
             aria-pressed={requested && activeKind === kind}
-            className={`min-h-[40px] rounded-md px-3 text-sm ${requested && activeKind === kind ? 'bg-crimson-600 text-white' : 'text-pearl-400 hover:bg-noir-800'}`}
+            className={`hidden lg:block min-h-[44px] rounded-md px-3 text-sm ${requested && activeKind === kind ? 'bg-crimson-600 text-white' : 'text-pearl-400 hover:bg-noir-800'}`}
           >
             {kind ? searchKindLabel(kind) : t`All`}{' '}
             {requested && (
@@ -289,7 +306,7 @@ const Search: React.FC = () => {
           <Link
             to="/films"
             search={{ q: query, library: libraryId || undefined }}
-            className="inline-flex min-h-[40px] items-center rounded-md px-3 text-sm text-pearl-400 hover:bg-noir-800"
+            className="inline-flex min-h-[44px] items-center rounded-md px-3 text-sm text-pearl-400 hover:bg-noir-800"
           >{t`Search films`}</Link>
         )}
       </nav>

@@ -9,7 +9,6 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { hydrateFavoritesCache } from '../../utils/favorites';
 import { loadPreferencesFromCore } from '../../utils/userPreferences';
 import { hydrateViewingHistory } from '../../modules/user-data/viewingHistory';
 import { learnClearGenerationsAtSignIn } from '../../modules/user-data/clearGenerations';
@@ -201,7 +200,8 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
           await learnClearGenerationsAtSignIn();
           await loadPreferencesFromCore();
 
-          await Promise.all([hydrateFavoritesCache(), hydrateViewingHistory()]);
+          // FavoritesProvider owns the initial read after preferences settle.
+          await hydrateViewingHistory();
           debugLog('Account user data loaded');
         } catch {
           console.warn('Account user data could not be loaded.');

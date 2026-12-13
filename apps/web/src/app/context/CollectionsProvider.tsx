@@ -1,8 +1,10 @@
 import React, { createContext, useContext } from 'react';
 import { useUserDataCollections } from '../../modules/user-data/userDataHome';
+import { useSessionAuth } from './SessionAuthProvider';
 import { useSettings } from './SettingsProvider';
 
 interface CollectionsAvailability {
+  initializing?: boolean;
   available: boolean;
   isLoading: boolean;
   retry?: () => void;
@@ -19,8 +21,13 @@ const CollectionsContext = createContext<CollectionsAvailability>({
 // User Data Home owns availability; the provider shares it without an observer per card.
 export function CollectionsProvider({ children }: { children: React.ReactNode }) {
   const { recommendationMode } = useSettings();
+  const { initialUserDataPending } = useSessionAuth();
   const availability = useUserDataCollections(recommendationMode !== 'off');
-  return <CollectionsContext.Provider value={availability}>{children}</CollectionsContext.Provider>;
+  return (
+    <CollectionsContext.Provider value={{ ...availability, initializing: initialUserDataPending }}>
+      {children}
+    </CollectionsContext.Provider>
+  );
 }
 
 // No query observer per card: the application provider owns capability refreshes.

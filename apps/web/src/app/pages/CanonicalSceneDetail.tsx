@@ -556,6 +556,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const playbackPositionRef = useRef<{ renditionId: string; timestampMs: number }>(undefined);
   // The Resolution row opens the version picker inside this frame. It is also the player's slot,
   // which scroll docking watches.
+  const [theater, setTheater] = useState(true);
   const playerFrameRef = useRef<HTMLElement>(null);
   const [playerSlot, setPlayerSlot] = useState<HTMLElement | null>(null);
   const setPlayerFrame = useCallback((element: HTMLElement | null) => {
@@ -1020,19 +1021,36 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
 
   // The back link sits above the player, as on the performer and studio pages. The
   // player's width keeps the frame inside the viewport below it.
-  const backRow = (library?: string) => (
-    <div className="mx-auto mb-2 w-full max-w-[calc(var(--inline-player-height)*16/9)]">
+  const backRow = (library?: string, showSize = false) => (
+    <div className="player-toolbar mx-auto mb-1 flex w-full items-center justify-between gap-3">
       <BackLink
         fallbackTo={isFilm ? '/films' : '/scenes'}
         fallbackLibrary={library}
         fallbackLabel={isFilm ? t`Back to films` : t`Back to scenes`}
-        className="inline-flex min-h-[44px] items-center gap-2 text-sm text-pearl-500 transition-colors hover:text-pearl-200"
+        className="inline-flex min-h-[44px] min-w-0 items-center gap-2 text-sm text-pearl-300 [&>svg]:shrink-0 transition-colors hover:text-pearl-200"
       />
+      {showSize && (
+        <button
+          type="button"
+          className="hidden min-h-11 shrink-0 items-center gap-2 rounded-md px-2 text-sm text-pearl-300 hover:bg-noir-800 focus-visible:ring-2 focus-visible:ring-crimson-400 aria-pressed:text-crimson-300 md:flex"
+          aria-pressed={theater}
+          onClick={() => setTheater((active) => !active)}
+        >
+          <span
+            aria-hidden="true"
+            className={`h-3 rounded-sm border-2 ${theater ? 'w-6' : 'w-4'}`}
+          />
+          {t`Theater mode`}
+        </button>
+      )}
     </div>
   );
   if (identityQuery.isLoading || sceneQuery.isLoading)
     return scenePoster ? (
-      <div className="mx-auto min-h-full max-w-[1800px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div
+        className="inline-playback mx-auto min-h-full max-w-[1800px] px-4 pt-1 sm:px-6 sm:pt-2 lg:px-8"
+        data-theater={theater}
+      >
         {backRow(sceneLibraryId || undefined)}
         <div
           className="mx-auto w-full max-w-[calc(var(--inline-player-height)*16/9)] overflow-hidden rounded-xl bg-black shadow-2xl shadow-black/40"
@@ -1295,7 +1313,9 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
 
   return (
     <article
-      className="relative isolate mx-auto min-h-full max-w-[1800px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+      data-theater={theater}
+      data-portrait={Boolean(portraitRatio)}
+      className="inline-playback relative isolate mx-auto min-h-full max-w-[1800px] px-4 pt-1 pb-6 sm:px-6 sm:pt-2 lg:px-8 lg:pb-8"
       data-presentation-contrast={presentationPolicy.accessibility.contrast}
       data-presentation-focus={presentationPolicy.accessibility.focus}
       data-presentation-input={presentationPolicy.accessibility.inputMode}
@@ -1325,9 +1345,9 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
           />
         </div>
       )}
-      {backRow(scene.library.id)}
+      {backRow(scene.library.id, playerAvailable && !scrollDock.docked)}
       <div
-        className={`inline-playback ${portraitRatio ? 'md:grid md:items-start md:gap-6' : ''}`}
+        className={portraitRatio ? 'md:grid md:items-start md:gap-6' : 'player-content mx-auto'}
         style={
           portraitRatio
             ? {
@@ -1471,7 +1491,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
           )}
         </section>
 
-        <header className={portraitRatio ? 'mt-6 min-w-0 md:mt-0' : 'mt-6'}>
+        <header className={portraitRatio ? 'mt-2 min-w-0 md:mt-0' : 'mt-6'}>
           {scene.contentType === 'film' && (
             <Link
               to="/films"

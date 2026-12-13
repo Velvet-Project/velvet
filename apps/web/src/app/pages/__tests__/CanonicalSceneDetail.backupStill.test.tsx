@@ -96,6 +96,17 @@ describe('CanonicalSceneDetail backup still', () => {
     vi.unstubAllGlobals();
   });
 
+  it('switches theater size without replacing the active player', async () => {
+    renderDetail();
+    const player = await screen.findByTestId('scene-player');
+    const toggle = screen.getByRole('button', { name: 'Theater mode' });
+    expect(player.closest('[data-theater]')).toHaveAttribute('data-theater', 'true');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(player.closest('[data-theater]')).toHaveAttribute('data-theater', 'false');
+    expect(screen.getByTestId('scene-player')).toBe(player);
+  });
+
   it('fits a full length portrait scene without opening the Clips viewer', async () => {
     const network = createFixtureNetwork();
     vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {

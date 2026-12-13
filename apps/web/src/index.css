@@ -544,11 +544,47 @@ a:has([data-preview-visible]) + .scene-card-bookmark:not(:hover, :focus-visible)
 }
 
 .inline-playback {
-  --inline-player-height: max(10rem, calc(100dvh - 17rem - env(safe-area-inset-bottom, 0px)));
+  --inline-player-height: max(9rem, calc(100dvh - 20rem - env(safe-area-inset-bottom, 0px)));
+}
+
+@media (max-height: 359px) and (max-width: 1023px) {
+  .inline-playback {
+    --inline-player-height: calc(100dvh - 12rem - env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (min-width: 1024px) {
   .inline-playback {
     --inline-player-height: max(12rem, calc(100dvh - 20rem));
+  }
+}
+
+/* Keep the controls above tablet navigation. Desktop has no bottom bar. */
+@media (min-width: 768px) and (min-height: 420px) {
+  .inline-playback[data-theater='true'] {
+    --inline-player-height: calc(100dvh - 13rem - env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (min-width: 1024px) {
+  .inline-playback[data-theater='true'] {
+    --inline-player-height: max(12rem, calc(100dvh - 9rem));
+  }
+}
+
+@media (min-width: 768px) {
+  .inline-playback[data-theater='false'] {
+    --inline-player-height: min(42vw, max(12rem, calc(100dvh - 20rem)));
+  }
+
+  .inline-playback:not([data-portrait='true']) .player-toolbar,
+  .inline-playback > .player-content {
+    max-width: calc(var(--inline-player-height) * 16 / 9);
+  }
+}
+
+@media (max-height: 419px) {
+  .player-toolbar button {
+    display: none;
   }
 }

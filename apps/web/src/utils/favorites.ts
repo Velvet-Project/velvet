@@ -208,8 +208,6 @@ const listAllAccountFavorites = async (bound: AccountBoundRequest): Promise<Core
   return items;
 };
 
-export const hydrateFavoritesCache = (): Promise<FavoritesData> => getAllFavorites();
-
 // Scene favorites of a signed-in user come from Core rails; the account's browser bucket
 // keeps them only when Core holds no user data for this sign-in.
 const loadSignedInSceneFavorites = async (digest: string): Promise<FavoriteScene[]> => {

@@ -61,7 +61,7 @@ const Homepage: React.FC = () => {
   const columns = homeColumns(thumbnailSize, tablet, desktop);
   const pageSize = columns * 3;
   const filmSize = wide ? pageSize : (desktop ? 4 : posterThree ? 3 : 2) * 3;
-  const { favoritePerformers } = useFavorites();
+  const { favoritePerformers, initialLoadPending: favoritesPending } = useFavorites();
 
   const feedState = useHomepageFeed({
     recommendationMode,
@@ -231,7 +231,11 @@ const Homepage: React.FC = () => {
     feedState.sessionMode !== SESSION_MODES.GHOST;
   const awaitingResume = continueWatchingEligible && feedState.continueWatchingPending;
   const pending = Boolean(
-    feedState.isLoading || feedState.discoveryPending || awaitingResume || feedback.pending
+    feedState.isLoading ||
+    feedState.discoveryPending ||
+    (continueWatchingEligible && favoritesPending) ||
+    awaitingResume ||
+    feedback.pending
   );
   useAppReadyWhen(!pending && (visibleFeed.length > 0 || hasTitleRails));
 

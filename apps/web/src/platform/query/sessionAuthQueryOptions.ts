@@ -86,6 +86,7 @@ const announceVerification = () => {
 };
 /** Marks the session as being verified again; the caller refetches it. */
 export const beginSessionVerification = (): void => {
+  checks.clear();
   generation++;
   announceVerification();
 };
@@ -151,10 +152,26 @@ export const sessionAuthQueryOptions = () =>
 export const getAuthenticatedSessionUser = async (
   options: { current?: boolean; signal?: AbortSignal } = {}
 ): Promise<SessionUser | null> => {
-  if (options.current) return getCurrentAccountSessionUser(options.signal);
+  if (options.current) return currentSessionBatch(options.signal);
   const user = await queryClient.fetchQuery(sessionAuthQueryOptions());
   return user != null && user.authDisabled !== true ? user : null;
 };
+
+// Share only checks queued before the request starts. A later caller must
+// never reuse an already dispatched request, even when it is still pending.
+// Account signals have distinct cancellation lifetimes.
+const checks = new Map<AbortSignal | undefined, Promise<SessionUser | null>>();
+function currentSessionBatch(signal?: AbortSignal) {
+  const pending = checks.get(signal);
+  if (pending) return pending;
+  const lookup = Promise.resolve().then(() => {
+    if (checks.get(signal) === lookup) checks.delete(signal);
+    signal?.throwIfAborted();
+    return getCurrentAccountSessionUser(signal);
+  });
+  checks.set(signal, lookup);
+  return lookup;
+}
 
 /** Private browser storage needs the cookie's current principal, even while the UI's
  * session query is fresh or an older query is still pending. A failed lookup is not

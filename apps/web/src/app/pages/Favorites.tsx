@@ -366,13 +366,13 @@ const Favorites: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-noir-950 text-pearl-100">
-      <div className="max-w-7xl mx-auto px-4 pt-4 pb-24 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 pt-2 sm:pt-4 pb-24 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
           <div className="flex items-center gap-3">
             <BookmarkIcon className="h-6 w-6 text-crimson-400" />
             <div>
-              <h1 className="font-display text-2xl text-pearl-50">
+              <h1 className="font-display text-lg sm:text-2xl text-pearl-50">
                 {getFavoritesTitle()} {t`Collection`}
               </h1>
               <p className="mt-1 text-sm text-pearl-400">
@@ -397,7 +397,7 @@ const Favorites: React.FC = () => {
 
         <CollectionNavigation active="collection" />
 
-        <nav aria-label={t`Collection`} className="mb-6 border-b border-noir-700">
+        <nav aria-label={t`Collection`} className="mb-2 sm:mb-6 border-b border-noir-700">
           <select
             aria-label={t`Collection`}
             value={activeTab}
@@ -497,7 +497,7 @@ const Favorites: React.FC = () => {
                 {/* Scenes */}
                 {favorites.scenes.length > 0 && (
                   <div className="mb-8">
-                    <h3 className="mb-4 font-display text-2xl text-pearl-50">{t`Scenes`}</h3>
+                    <h3 className="mb-1 sm:mb-4 font-display text-lg sm:text-2xl text-pearl-50">{t`Scenes`}</h3>
                     <div className={getSceneGridClasses()}>
                       {favorites.scenes.map((scene) => (
                         <SceneCard key={scene.id} scene={scene} compactPoster />
@@ -509,7 +509,7 @@ const Favorites: React.FC = () => {
                 {/* Performers */}
                 {favorites.performers.length > 0 && (
                   <div className="mb-8">
-                    <h3 className="mb-4 font-display text-2xl text-pearl-50">{t`Performers`}</h3>
+                    <h3 className="mb-1 sm:mb-4 font-display text-lg sm:text-2xl text-pearl-50">{t`Performers`}</h3>
                     <div className={getPerformerGridClasses()} data-testid="performer-grid">
                       {favorites.performers.map((performer) => (
                         <Link
@@ -550,7 +550,7 @@ const Favorites: React.FC = () => {
                 {/* Studios */}
                 {favorites.studios.length > 0 && (
                   <div className="mb-8">
-                    <h3 className="mb-4 font-display text-2xl text-pearl-50">{t`Studios`}</h3>
+                    <h3 className="mb-1 sm:mb-4 font-display text-lg sm:text-2xl text-pearl-50">{t`Studios`}</h3>
                     <div className={getStudioGridClasses()}>
                       {favorites.studios.map((studio) => (
                         <Link
@@ -591,7 +591,7 @@ const Favorites: React.FC = () => {
                 {/* Tags */}
                 {favorites.tags.length > 0 && (
                   <div className="mb-8">
-                    <h3 className="mb-4 font-display text-2xl text-pearl-50">{t`Tags`}</h3>
+                    <h3 className="mb-1 sm:mb-4 font-display text-lg sm:text-2xl text-pearl-50">{t`Tags`}</h3>
                     <div className="flex flex-wrap gap-2">
                       {favorites.tags.map((tag) => (
                         <Link

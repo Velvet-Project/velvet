@@ -78,7 +78,7 @@ describe('SessionAuthProvider user-data boundary', () => {
     expect(moveBrowserFavoritesToCore).not.toHaveBeenCalled();
     expect(moveBrowserHistoryToCore).not.toHaveBeenCalled();
     expect(moveBrowserPlaylistsToCore).not.toHaveBeenCalled();
-    expect(hydrateFavoritesCache).toHaveBeenCalled();
+    expect(hydrateFavoritesCache).not.toHaveBeenCalled();
     expect(window.sessionStorage.getItem('velvet.auth.login-attempt')).toBeNull();
   });
 

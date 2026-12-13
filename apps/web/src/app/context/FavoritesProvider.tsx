@@ -22,14 +22,14 @@ import { useCollectionsAvailability } from './CollectionsProvider';
 import { FavoritesContext, type FavoritesContextValue } from './FavoritesContext';
 
 export function FavoritesProvider({ children }: { children: React.ReactNode }) {
-  const { available } = useCollectionsAvailability();
+  const { available, initializing } = useCollectionsAvailability();
   const account = useAccountKey();
   const refreshVersion = useRef(0);
   const [snapshot, setSnapshot] = useState<{ account: AccountKey; favorites: FavoritesData }>();
   const [isRefreshing, setIsRefreshing] = useState(true);
   const current = snapshot?.account === account;
   const favorites = current ? snapshot.favorites : EMPTY_FAVORITES;
-  const isLoading = !current || isRefreshing;
+  const isLoading = !!initializing || !current || isRefreshing;
   const favoriteSceneIds = useMemo(
     () => new Set(favorites.scenes.map(({ id }) => id)),
     [favorites]
@@ -133,6 +133,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
+    if (initializing) return;
     void refreshFavorites();
 
     const handleUserPreferencesChanged = () => {
@@ -152,7 +153,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener('userPreferencesChanged', handleUserPreferencesChanged);
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, [refreshFavorites]);
+  }, [refreshFavorites, initializing]);
 
   const value = useMemo<FavoritesContextValue>(
     () => ({
@@ -160,6 +161,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       favoritePerformers: favorites.performers,
       favoriteStudios: favorites.studios,
       isLoading,
+      initialLoadPending: !current || !!initializing,
       isSceneFavorited: (sceneId: string) => favoriteSceneIds.has(sceneId),
       isPerformerFavorited: (performerId: string) => favoritePerformerIds.has(performerId),
       isStudioFavorited: (studioId: string) => favoriteStudioIds.has(studioId),
@@ -176,6 +178,8 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     [
       favorites,
       isLoading,
+      current,
+      initializing,
       favoriteSceneIds,
       favoritePerformerIds,
       favoriteStudioIds,

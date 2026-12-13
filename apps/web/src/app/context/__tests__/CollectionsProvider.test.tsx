@@ -6,6 +6,9 @@ import { queryClient } from '../../../platform/query/client';
 import { CollectionsProvider, useCollectionsAvailability } from '../CollectionsProvider';
 
 const settings = vi.hoisted(() => ({ recommendationMode: 'off' }));
+vi.mock('../SessionAuthProvider', () => ({
+  useSessionAuth: () => ({ initialUserDataPending: false }),
+}));
 vi.mock('../SettingsProvider', () => ({ useSettings: () => settings }));
 
 const Consumer = () => {
