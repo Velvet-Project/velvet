@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
+import { homeColumns } from '../../../app/pages/homepageRail';
 import { titleRail } from '../components/FilmRails';
 
 vi.mock('../../../components/SceneCard', () => ({ default: () => <span>Test film</span> }));
@@ -17,12 +18,17 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 it.each([
-  ['small', 2, 4, 6],
+  ['small', 2, 4, 4],
   ['medium', 2, 3, 4],
   ['large', 1, 2, 3],
 ] as const)(
   'shares scene column counts at every width for %s wide films',
   (size, phone, tablet, desktop) => {
+    expect([
+      homeColumns(size, false, false),
+      homeColumns(size, true, false),
+      homeColumns(size, true, true),
+    ]).toEqual([phone, tablet, desktop]);
     render(
       titleRail(
         'Films',

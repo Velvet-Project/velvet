@@ -1184,7 +1184,7 @@ msgstr "Añade una descripción..."
 msgid "Add a device to sign in from another screen."
 msgstr "Agregue un dispositivo para iniciar sesión desde otra pantalla."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:176
+#: src/modules/homepage/components/HomepageFeed.tsx:169
 msgid "Add a library in"
 msgstr "Añada una biblioteca en"
 
@@ -1332,7 +1332,7 @@ msgstr "Administración → Plugins"
 msgid "Administration"
 msgstr "Administración"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:181
+#: src/modules/homepage/components/HomepageFeed.tsx:174
 msgid "Administration → Libraries"
 msgstr "Administración → Bibliotecas"
 
@@ -2135,11 +2135,11 @@ msgstr "Banda"
 msgid "Base URL"
 msgstr "Base URL"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:63
+#: src/modules/homepage/components/HomepageFeed.tsx:54
 msgid "Based on What You Watched"
 msgstr "Basado en lo que viste"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:80
+#: src/modules/homepage/components/HomepageFeed.tsx:71
 msgid "Because you follow"
 msgstr "porque tu sigues"
 
@@ -2152,7 +2152,7 @@ msgstr "Porque sigues a {0}"
 msgid "Because you liked"
 msgstr "porque te gustó"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:83
+#: src/modules/homepage/components/HomepageFeed.tsx:74
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:17
 msgid "Because you watch"
 msgstr "porque tu miras"
@@ -2594,7 +2594,7 @@ msgstr "Comprobar este artista en JavDB"
 #: src/app/pages/CanonicalEntities.tsx:681
 #: src/app/pages/CanonicalScenes.tsx:503
 #: src/components/LoadErrorState.tsx:21
-#: src/modules/homepage/components/HomepageFeed.tsx:141
+#: src/modules/homepage/components/HomepageFeed.tsx:134
 msgid "Check your connection and try again."
 msgstr "Comprueba tu conexión y vuelve a intentarlo."
 
@@ -4458,7 +4458,7 @@ msgstr "Salir de la vista VR"
 msgid "Expected references"
 msgstr "Referencias esperadas"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:69
+#: src/modules/homepage/components/HomepageFeed.tsx:60
 msgid "Explore"
 msgstr "Explorar"
 
@@ -4616,7 +4616,7 @@ msgstr "Destacadas ahora"
 msgid "Features"
 msgstr "Características"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:82
+#: src/modules/homepage/components/HomepageFeed.tsx:73
 msgid "Featuring"
 msgstr "Presentando"
 
@@ -4983,11 +4983,11 @@ msgstr "No se pudo guardar el encuadre. Su selección anterior no ha cambiado. V
 msgid "Français"
 msgstr "francés"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:76
+#: src/modules/homepage/components/HomepageFeed.tsx:67
 msgid "Fresh from"
 msgstr "Recién salido de"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:59
+#: src/modules/homepage/components/HomepageFeed.tsx:50
 msgid "Fresh Releases"
 msgstr "Nuevos lanzamientos"
 
@@ -5913,11 +5913,11 @@ msgstr "Saltar"
 msgid "Jump to {0}"
 msgstr "Saltar a {0}"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:58
+#: src/modules/homepage/components/HomepageFeed.tsx:49
 msgid "Just Added"
 msgstr "Recién agregado"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:79
+#: src/modules/homepage/components/HomepageFeed.tsx:70
 msgid "Just dropped by"
 msgstr "Acabo de pasar por aquí"
 
@@ -6121,11 +6121,11 @@ msgstr "Compensación de latencia (ms)"
 msgid "Later"
 msgstr "Más tarde"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:62
+#: src/modules/homepage/components/HomepageFeed.tsx:53
 msgid "Latest Drops"
 msgstr "Últimos lanzamientos"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:77
+#: src/modules/homepage/components/HomepageFeed.tsx:68
 msgid "Latest from"
 msgstr "Lo último de"
 
@@ -6650,8 +6650,8 @@ msgstr "Cargando..."
 #: src/components/VirtualSceneGrid.tsx:300
 #: src/components/VirtualSceneGrid.tsx:327
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:122
-#: src/modules/homepage/components/HomepageFeed.tsx:152
-#: src/modules/homepage/components/HomepageFeed.tsx:229
+#: src/modules/homepage/components/HomepageFeed.tsx:145
+#: src/modules/homepage/components/HomepageFeed.tsx:222
 #: src/modules/search/components/SearchLoadMore.tsx:26
 #: src/modules/search/components/SearchOverlay.tsx:30
 #: src/platform/router/appRouter.tsx:180
@@ -7270,7 +7270,7 @@ msgstr ""
 msgid "More details"
 msgstr "Más detalles"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:78
+#: src/modules/homepage/components/HomepageFeed.tsx:69
 msgid "More from"
 msgstr "Más de"
 
@@ -7286,7 +7286,7 @@ msgstr "Más navegación"
 msgid "More navigation options"
 msgstr "Más opciones de navegación"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:81
+#: src/modules/homepage/components/HomepageFeed.tsx:72
 msgid "More with"
 msgstr "Más con"
 
@@ -7495,7 +7495,7 @@ msgstr "Nunca usado"
 msgid "New"
 msgstr "Nuevo"
 
-#: src/app/pages/Homepage.tsx:264
+#: src/app/pages/Homepage.tsx:269
 msgid "New Films"
 msgstr ""
 
@@ -7551,7 +7551,7 @@ msgstr "Nuevos lanzamientos"
 msgid "New releases will appear after your followed performers are checked."
 msgstr "Los nuevos lanzamientos aparecerán cuando se comprueben los artistas que sigue."
 
-#: src/app/pages/Homepage.tsx:273
+#: src/app/pages/Homepage.tsx:278
 msgid "New Scenes"
 msgstr ""
 
@@ -7563,7 +7563,7 @@ msgstr "Las escenas nuevas se buscan igualmente al analizarse. Buscar ahora env�
 msgid "New source-relative path"
 msgstr "Nueva ruta relativa a la fuente"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:61
+#: src/modules/homepage/components/HomepageFeed.tsx:52
 msgid "New This Week"
 msgstr "Nuevo esta semana"
 
@@ -7768,7 +7768,7 @@ msgstr "No se registraron viajes en esta ventana."
 msgid "No labels yet"
 msgstr "Aún no hay etiquetas"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:173
+#: src/modules/homepage/components/HomepageFeed.tsx:166
 msgid "No libraries yet"
 msgstr "Aún no hay bibliotecas"
 
@@ -8169,7 +8169,7 @@ msgstr "No es la misma persona: separar"
 msgid "Nothing in common with {name}"
 msgstr "Nada en común con {name}"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:129
+#: src/modules/homepage/components/HomepageFeed.tsx:122
 msgid "Nothing matches your current filters"
 msgstr "Nada coincide con tus filtros actuales"
 
@@ -8814,7 +8814,7 @@ msgstr "Capturas de fotogramas pHash"
 msgid "Photo processing is still running. Check Activity for progress."
 msgstr "El procesamiento de fotografías aún está en ejecución. Verifique la Actividad para ver el progreso."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:64
+#: src/modules/homepage/components/HomepageFeed.tsx:55
 msgid "Picked for You"
 msgstr "Elegido para ti"
 
@@ -9601,7 +9601,7 @@ msgstr "Recentrar la vista"
 msgid "Recently added"
 msgstr "Agregado recientemente"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:60
+#: src/modules/homepage/components/HomepageFeed.tsx:51
 msgid "Recently Released"
 msgstr "Lanzado recientemente"
 
@@ -9639,7 +9639,7 @@ msgstr "No se pudieron cargar las recomendaciones."
 msgid "Recommended"
 msgstr "Recomendado"
 
-#: src/app/pages/Homepage.tsx:264
+#: src/app/pages/Homepage.tsx:269
 msgid "Recommended Films"
 msgstr ""
 
@@ -9647,7 +9647,7 @@ msgstr ""
 msgid "Recommended Performers"
 msgstr "Artistas recomendados"
 
-#: src/app/pages/Homepage.tsx:273
+#: src/app/pages/Homepage.tsx:278
 msgid "Recommended Scenes"
 msgstr ""
 
@@ -10820,7 +10820,7 @@ msgstr ""
 msgid "Scenes could not be loaded."
 msgstr "No se pudieron cargar las escenas."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:185
+#: src/modules/homepage/components/HomepageFeed.tsx:178
 msgid "Scenes will appear here once a library is set up."
 msgstr "Las escenas aparecerán aquí cuando se configure una biblioteca."
 
@@ -11664,11 +11664,11 @@ msgstr "No se pudieron describir algunos ID antiguos."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "No se pudo acceder a algunas fuentes de plugins, así que sus plugins no aparecen: {missingSources}"
 
-#: src/app/pages/Homepage.tsx:324
+#: src/app/pages/Homepage.tsx:329
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "Algunas recomendaciones no están disponibles. Se muestran las escenas añadidas recientemente."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:68
+#: src/modules/homepage/components/HomepageFeed.tsx:59
 msgid "Something Different"
 msgstr "algo diferente"
 
@@ -11693,7 +11693,7 @@ msgstr "Ordenar por"
 msgid "Sort by Requests"
 msgstr "Ordenar por solicitudes"
 
-#: src/app/pages/Homepage.tsx:319
+#: src/app/pages/Homepage.tsx:324
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "Clasificando su biblioteca en categorías de contenido. Es posible que algunas escenas aún no aparezcan aquí."
 
@@ -13345,7 +13345,7 @@ msgstr "Papelera"
 msgid "Trending"
 msgstr "Tendencia"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:70
+#: src/modules/homepage/components/HomepageFeed.tsx:61
 msgid "Trending Now"
 msgstr "Tendencia ahora"
 
@@ -13361,7 +13361,7 @@ msgstr "Inicios por hora del goteo, de cada tipo"
 msgid "Try a broader search"
 msgstr "Pruebe una búsqueda más amplia"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:131
+#: src/modules/homepage/components/HomepageFeed.tsx:124
 msgid "Try a different filter or content type."
 msgstr "Prueba con otro filtro o tipo de contenido."
 
@@ -13390,7 +13390,7 @@ msgstr "Pruebe una búsqueda diferente."
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
 #: src/app/pages/Galleries.tsx:314
 #: src/app/pages/Galleries.tsx:518
-#: src/app/pages/Homepage.tsx:329
+#: src/app/pages/Homepage.tsx:334
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -13412,7 +13412,7 @@ msgstr "Pruebe una búsqueda diferente."
 #: src/components/SceneLinkReviews.tsx:231
 #: src/components/StudioArtworkPicker.tsx:88
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:94
-#: src/modules/homepage/components/HomepageFeed.tsx:142
+#: src/modules/homepage/components/HomepageFeed.tsx:135
 #: src/platform/admin/waitForMetadataJob.ts:77
 msgid "Try again"
 msgstr "Intentar otra vez"
@@ -14017,8 +14017,8 @@ msgstr "Ver {0}, ID {id}"
 msgid "View Activity"
 msgstr "Ver actividad"
 
-#: src/modules/homepage/components/FilmRails.tsx:74
 #: src/modules/homepage/components/FilmRails.tsx:76
+#: src/modules/homepage/components/FilmRails.tsx:78
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:60
 msgid "View All"
@@ -14352,7 +14352,7 @@ msgstr "Lecturas de recursos del worker"
 msgid "Works once, until {0}. You won’t see it again."
 msgstr "Sirve una vez, hasta las {0}. No volverá a verlo."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:67
+#: src/modules/homepage/components/HomepageFeed.tsx:58
 msgid "Worth a Look"
 msgstr "Vale la pena echarle un vistazo"
 
@@ -14384,11 +14384,11 @@ msgstr "Aún no has creado ninguna lista"
 msgid "You haven't sent any reports."
 msgstr "No ha enviado ningún informe."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:65
+#: src/modules/homepage/components/HomepageFeed.tsx:56
 msgid "You Might Enjoy"
 msgstr "Podrías disfrutar"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:66
+#: src/modules/homepage/components/HomepageFeed.tsx:57
 msgid "You Might Like"
 msgstr "Te puede gustar"
 
@@ -14420,7 +14420,7 @@ msgstr "El token de tu dispositivo"
 msgid "Your device token:"
 msgstr "El token de tu dispositivo:"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:140
+#: src/modules/homepage/components/HomepageFeed.tsx:133
 msgid "Your libraries could not be loaded."
 msgstr "No se pudieron cargar sus bibliotecas."
 

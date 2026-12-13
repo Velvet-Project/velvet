@@ -1,3 +1,4 @@
+import { homeColumns } from './homepageRail';
 import { useFilmLayout } from '../../hooks/useFilmLayout';
 import { useRecommendationExposure } from '../../modules/recommendations/useRecommendationExposure';
 import { useRecommendationFeedback } from '../../modules/recommendations/useRecommendationFeedback';
@@ -22,11 +23,7 @@ import { SESSION_MODES } from '../../modules/user-data/sessionMode';
 import { useHomepageRecommendations } from '../../modules/homepage/hooks/useHomepageRecommendations';
 import { useHomepageFeaturedPerformer } from '../../modules/homepage/hooks/useHomepageFeaturedPerformer';
 import { useHomepageFeed } from '../../modules/homepage/hooks/useHomepageFeed';
-import {
-  HOMEPAGE_FEED_PAGE_SIZE,
-  homepageFeedItems,
-  homepageVisibleFeed,
-} from '../../modules/homepage/homeFeed';
+import { homepageFeedItems, homepageVisibleFeed } from '../../modules/homepage/homeFeed';
 import { readRecommendationSignals } from '../../utils/recommendationSignals';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 import {
@@ -40,13 +37,15 @@ import { t } from '@lingui/core/macro';
 const HomepageRecommendationRail = React.lazy(
   () => import('../../modules/homepage/components/HomepageRecommendationRail')
 );
-const FEED_PAGE_SIZE = HOMEPAGE_FEED_PAGE_SIZE;
+
 const HomepageContinueWatchingSection = React.lazy(
   () => import('../../modules/homepage/components/HomepageContinueWatchingSection')
 );
 
 const Homepage: React.FC = () => {
-  const mobileFilms = useSharedMediaQuery('(max-width: 1023px)');
+  const tablet = useSharedMediaQuery('(min-width: 768px)');
+  const desktop = useSharedMediaQuery('(min-width: 1024px)');
+  const posterThree = useSharedMediaQuery('(min-width: 360px)');
   const { history, historyStoredOnCore } = useSessionHistory();
   const feedback = useRecommendationFeedback();
   const { wide } = useFilmLayout();
@@ -58,6 +57,9 @@ const Homepage: React.FC = () => {
     thumbnailSize,
     excludedEntities,
   } = useSettings();
+  const columns = homeColumns(thumbnailSize, tablet, desktop);
+  const pageSize = columns * 3;
+  const filmSize = wide ? pageSize : (desktop ? 4 : posterThree ? 3 : 2) * 3;
   const { favoritePerformers } = useFavorites();
 
   const feedState = useHomepageFeed({
@@ -95,9 +97,10 @@ const Homepage: React.FC = () => {
     recommendationMode,
     newContentPool: candidates,
     thumbnailSize,
+    pageSize,
   });
 
-  const revealedCount = useRef(FEED_PAGE_SIZE);
+  const revealedCount = useRef(pageSize);
   const deliveredFeed = useRef<{ key: string; items: FeedItem[] }>({ key: '', items: [] });
   const fullFeed = useMemo(() => {
     const next = homepageFeedItems({
@@ -150,7 +153,7 @@ const Homepage: React.FC = () => {
   );
 
   const [feedPage, setFeedPage] = useState(() => readHomepageFeedPage(homepageViewStateKey));
-  revealedCount.current = feedPage * FEED_PAGE_SIZE;
+  revealedCount.current = feedPage * pageSize;
   const homepageViewStateKeyRef = useRef(homepageViewStateKey);
 
   useEffect(() => {
@@ -169,7 +172,8 @@ const Homepage: React.FC = () => {
   const titleRows = useMemo(
     () =>
       selectTitleRails({
-        mobile: mobileFilms,
+        pageSize,
+        filmSize,
         candidates,
         recommendations:
           recommendationMode !== 'off' &&
@@ -181,7 +185,8 @@ const Homepage: React.FC = () => {
         continuing: feedState.continueWatchingScenes,
       }),
     [
-      mobileFilms,
+      pageSize,
+      filmSize,
       candidates,
       feedState.continueWatchingScenes,
       feedState.sessionMode,
@@ -194,8 +199,8 @@ const Homepage: React.FC = () => {
 
   // Section headings are assigned on this final order (after the rail's scenes leave the feed).
   const filteredFeed = useMemo(
-    () => homepageVisibleFeed(fullFeed, titleRows.railIds, thumbnailSize),
-    [fullFeed, titleRows.railIds, thumbnailSize]
+    () => homepageVisibleFeed(fullFeed, titleRows.railIds, thumbnailSize, pageSize),
+    [fullFeed, titleRows.railIds, thumbnailSize, pageSize]
   );
   const { films, scenes } = useMemo(() => {
     const history = recommendationState.filteredHistory;
@@ -213,8 +218,8 @@ const Homepage: React.FC = () => {
   const hasTitleRails =
     films.length + scenes.length + titleRows.newFilms.length + titleRows.newScenes.length > 0;
   const visibleFeed = useMemo(
-    () => filteredFeed.slice(0, feedPage * FEED_PAGE_SIZE),
-    [filteredFeed, feedPage]
+    () => filteredFeed.slice(0, feedPage * pageSize),
+    [filteredFeed, feedPage, pageSize]
   );
 
   // Home rails with content are the first meaningful paint for the default route.
@@ -332,6 +337,7 @@ const Homepage: React.FC = () => {
         <RecommendationFeedbackStatus feedback={feedback} />
         <div ref={exposure.ref}>
           <HomepageFeed
+            columns={columns}
             thumbnailSize={thumbnailSize}
             recommendationFeedback={feedback.items}
             onRecommendationFeedback={

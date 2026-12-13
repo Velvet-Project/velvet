@@ -12,15 +12,6 @@ import LoadErrorState from '../../../components/LoadErrorState';
 import { t } from '@lingui/core/macro';
 import { homeCardLayout } from '../../../app/pages/homepageRail';
 
-/** Cards in the widest first row; only these are likely above the fold on first paint. */
-function getLeadingRowSize(thumbnailSize: string) {
-  if (thumbnailSize === 'small') return 6;
-  if (thumbnailSize === 'large') return 3;
-  return 4;
-}
-
-const SKELETON_CARD_COUNT = 8;
-
 interface FeedSection {
   key: string;
   label?: string;
@@ -96,6 +87,7 @@ const HomepageFeed: React.FC<{
   onRecommendationFeedback?: (command: RecommendationFeedbackCommand) => void;
   recommendationFeedback?: readonly RecommendationFeedback[];
   thumbnailSize: string;
+  columns?: number;
   hasFilmRails?: boolean;
   visibleFeed: FeedItem[];
   hasMoreFeed: boolean;
@@ -109,6 +101,7 @@ const HomepageFeed: React.FC<{
   isAdmin?: boolean;
 }> = ({
   thumbnailSize,
+  columns = 4,
   hasFilmRails = false,
   visibleFeed,
   hasMoreFeed,
@@ -155,7 +148,7 @@ const HomepageFeed: React.FC<{
             <div className="h-6 w-40 rounded bg-noir-800" />
           </div>
           <div className={gridClassName}>
-            {Array.from({ length: SKELETON_CARD_COUNT }, (_, slot) => (
+            {Array.from({ length: columns * 2 }, (_, slot) => (
               <div key={slot}>
                 <div className="aspect-video rounded-lg bg-noir-850" />
                 <div className="mt-2 h-4 w-3/4 rounded bg-noir-850" />
@@ -188,7 +181,7 @@ const HomepageFeed: React.FC<{
     );
   }
 
-  const leadingRowSize = getLeadingRowSize(thumbnailSize);
+  const leadingRowSize = columns;
   const firstSectionEnd = visibleFeed.findIndex((item, index) => index > 0 && item.sectionBreak);
   const leadingCount =
     firstSectionEnd === -1 ? leadingRowSize : Math.min(leadingRowSize, firstSectionEnd);

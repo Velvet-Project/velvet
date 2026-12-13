@@ -1215,7 +1215,7 @@ msgstr "DelmeH De' yIchel…"
 msgid "Add a device to sign in from another screen."
 msgstr "latlh jIHvo' bI'elmeH jan yIchel."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:176
+#: src/modules/homepage/components/HomepageFeed.tsx:169
 msgid "Add a library in"
 msgstr "pa' De' polmeH pa' yIchel"
 
@@ -1363,7 +1363,7 @@ msgstr "loH → De' chelmeH mIwmey"
 msgid "Administration"
 msgstr "loH"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:181
+#: src/modules/homepage/components/HomepageFeed.tsx:174
 msgid "Administration → Libraries"
 msgstr "loH → De' polmeH pa'mey"
 
@@ -2166,11 +2166,11 @@ msgstr "ngob'at bIng ro juvmeH mI'"
 msgid "Base URL"
 msgstr "Base URL"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:63
+#: src/modules/homepage/components/HomepageFeed.tsx:54
 msgid "Based on What You Watched"
 msgstr "HaSta Daleghpu'bogh buS"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:80
+#: src/modules/homepage/components/HomepageFeed.tsx:71
 msgid "Because you follow"
 msgstr "Datlha'mo'"
 
@@ -2183,7 +2183,7 @@ msgstr "{0} Datlha'mo'"
 msgid "Because you liked"
 msgstr "DaparHa'mo'"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:83
+#: src/modules/homepage/components/HomepageFeed.tsx:74
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:17
 msgid "Because you watch"
 msgstr "Dabejmo'"
@@ -2625,7 +2625,7 @@ msgstr "JavDBDaq DawI'vam yI'ol"
 #: src/app/pages/CanonicalEntities.tsx:681
 #: src/app/pages/CanonicalScenes.tsx:503
 #: src/components/LoadErrorState.tsx:21
-#: src/modules/homepage/components/HomepageFeed.tsx:141
+#: src/modules/homepage/components/HomepageFeed.tsx:134
 msgid "Check your connection and try again."
 msgstr "rar'a' jan? yI'ol, vaj yInIDqa'."
 
@@ -4489,7 +4489,7 @@ msgstr "VR yImej"
 msgid "Expected references"
 msgstr "ngu'meH De' ghItlhlu'bogh mI'"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:69
+#: src/modules/homepage/components/HomepageFeed.tsx:60
 msgid "Explore"
 msgstr "yInej"
 
@@ -4647,7 +4647,7 @@ msgstr "DaH Seghmey cha'meH wIvlu'ta'bogh"
 msgid "Features"
 msgstr "DuHmey"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:82
+#: src/modules/homepage/components/HomepageFeed.tsx:73
 msgid "Featuring"
 msgstr "DawI'pu'"
 
@@ -5014,11 +5014,11 @@ msgstr "mIllogh 'ay' pollaHbe' pat. wIv vorgh choHbe' pat. yInIDqa'."
 msgid "Français"
 msgstr "Français"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:76
+#: src/modules/homepage/components/HomepageFeed.tsx:67
 msgid "Fresh from"
 msgstr "chu' 'ej mung"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:59
+#: src/modules/homepage/components/HomepageFeed.tsx:50
 msgid "Fresh Releases"
 msgstr "HaSta ta chu'"
 
@@ -5944,11 +5944,11 @@ msgstr "yIjaH"
 msgid "Jump to {0}"
 msgstr "{0}Daq yIjaH"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:58
+#: src/modules/homepage/components/HomepageFeed.tsx:49
 msgid "Just Added"
 msgstr "DaH neH chelta'"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:79
+#: src/modules/homepage/components/HomepageFeed.tsx:70
 msgid "Just dropped by"
 msgstr "DaH neH lI'ta'"
 
@@ -6152,11 +6152,11 @@ msgstr "Latency offset (ms)"
 msgid "Later"
 msgstr "latlh poH"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:62
+#: src/modules/homepage/components/HomepageFeed.tsx:53
 msgid "Latest Drops"
 msgstr "HaSta ta chu'qu'"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:77
+#: src/modules/homepage/components/HomepageFeed.tsx:68
 msgid "Latest from"
 msgstr "chu'qu'bogh HaSta ta mung"
 
@@ -6681,8 +6681,8 @@ msgstr "De' SuqtaH…"
 #: src/components/VirtualSceneGrid.tsx:300
 #: src/components/VirtualSceneGrid.tsx:327
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:122
-#: src/modules/homepage/components/HomepageFeed.tsx:152
-#: src/modules/homepage/components/HomepageFeed.tsx:229
+#: src/modules/homepage/components/HomepageFeed.tsx:145
+#: src/modules/homepage/components/HomepageFeed.tsx:222
 #: src/modules/search/components/SearchLoadMore.tsx:26
 #: src/modules/search/components/SearchOverlay.tsx:30
 #: src/platform/router/appRouter.tsx:180
@@ -7301,7 +7301,7 @@ msgstr ""
 msgid "More details"
 msgstr "latlh De'"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:78
+#: src/modules/homepage/components/HomepageFeed.tsx:69
 msgid "More from"
 msgstr "latlh mung"
 
@@ -7317,7 +7317,7 @@ msgstr "latlh nav SeHmeH DuHmey"
 msgid "More navigation options"
 msgstr "latlh nav SeHmeH DuHmey"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:81
+#: src/modules/homepage/components/HomepageFeed.tsx:72
 msgid "More with"
 msgstr "latlh HaSta 'ay' DawI'"
 
@@ -7526,7 +7526,7 @@ msgstr "not lo'lu'"
 msgid "New"
 msgstr "chu'"
 
-#: src/app/pages/Homepage.tsx:264
+#: src/app/pages/Homepage.tsx:269
 msgid "New Films"
 msgstr ""
 
@@ -7582,7 +7582,7 @@ msgstr "HaSta ta chu'"
 msgid "New releases will appear after your followed performers are checked."
 msgstr "DawI'pu''''e' Datlha'bogh nejlu'pu'DI', naDev HaSta ta chu' Dalegh."
 
-#: src/app/pages/Homepage.tsx:273
+#: src/app/pages/Homepage.tsx:278
 msgid "New Scenes"
 msgstr ""
 
@@ -7594,7 +7594,7 @@ msgstr "De'ghom nejtaHvIS pat, HaSta 'ay'mey chu'vaD De' rap nej. DaH DataHchugh
 msgid "New source-relative path"
 msgstr "HalDaq De'ghom Quv chu'"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:61
+#: src/modules/homepage/components/HomepageFeed.tsx:52
 msgid "New This Week"
 msgstr "Hoghvam chu'"
 
@@ -7799,7 +7799,7 @@ msgstr "qaStaHvIS poHvam, lo'meH mIw ghItlhlu'be'."
 msgid "No labels yet"
 msgstr "wej per tu'lu'"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:173
+#: src/modules/homepage/components/HomepageFeed.tsx:166
 msgid "No libraries yet"
 msgstr "wej De' polmeH pa' tu'lu'"
 
@@ -8200,7 +8200,7 @@ msgstr "pIm ghotpu': wavlu'ta'"
 msgid "Nothing in common with {name}"
 msgstr "{name} rap pagh"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:129
+#: src/modules/homepage/components/HomepageFeed.tsx:122
 msgid "Nothing matches your current filters"
 msgstr "Hoch Dochmey bot wIvmeH pabmeylIj"
 
@@ -8845,7 +8845,7 @@ msgstr "pHash HaSta mIlloghmey qonlu'bogh"
 msgid "Photo processing is still running. Check Activity for progress."
 msgstr "mIlloghmeyvaD Qu' ta'taH pat. Qu' chav DaleghmeH, Qu'mey Daq yIbej."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:64
+#: src/modules/homepage/components/HomepageFeed.tsx:55
 msgid "Picked for You"
 msgstr "SoHvaD wIvlu'"
 
@@ -9632,7 +9632,7 @@ msgstr "HaSta mIllogh botlhDaq yIchegh"
 msgid "Recently added"
 msgstr "DaH neH chelta'"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:60
+#: src/modules/homepage/components/HomepageFeed.tsx:51
 msgid "Recently Released"
 msgstr "DaH neH lI'ta'"
 
@@ -9670,7 +9670,7 @@ msgstr "chupbogh Dochmey SuqlaHbe'."
 msgid "Recommended"
 msgstr "chupbogh Dochmey"
 
-#: src/app/pages/Homepage.tsx:264
+#: src/app/pages/Homepage.tsx:269
 msgid "Recommended Films"
 msgstr ""
 
@@ -9678,7 +9678,7 @@ msgstr ""
 msgid "Recommended Performers"
 msgstr "DawI'pu''''e' chupbogh Velvet"
 
-#: src/app/pages/Homepage.tsx:273
+#: src/app/pages/Homepage.tsx:278
 msgid "Recommended Scenes"
 msgstr ""
 
@@ -10851,7 +10851,7 @@ msgstr ""
 msgid "Scenes could not be loaded."
 msgstr "HaSta 'ay'mey SuqlaHbe' pat."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:185
+#: src/modules/homepage/components/HomepageFeed.tsx:178
 msgid "Scenes will appear here once a library is set up."
 msgstr "De' polmeH pa' DacherDI', naDev HaSta 'ay'mey Dalegh."
 
@@ -11695,11 +11695,11 @@ msgstr "'op ID ngo' DellaHbe' pat."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "'op De' chelmeH mIw Hal SIchlaHbe' pat, vaj Halvetlh mIwmey cha'be': {missingSources}"
 
-#: src/app/pages/Homepage.tsx:324
+#: src/app/pages/Homepage.tsx:329
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "chupbogh Dochmey puS SuqlaHbe'. HaSta 'ay'mey chu' Dalegh."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:68
+#: src/modules/homepage/components/HomepageFeed.tsx:59
 msgid "Something Different"
 msgstr "vay' pIm"
 
@@ -11724,7 +11724,7 @@ msgstr "mISmoHHa'meH pab"
 msgid "Sort by Requests"
 msgstr "tlhobmeH QInmey mI' patlh tIpab"
 
-#: src/app/pages/Homepage.tsx:319
+#: src/app/pages/Homepage.tsx:324
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "De' polmeH pa'lIjvo' HaSta 'ay'mey Segh wIvtaH. chaq wej naDev Hoch Dalegh."
 
@@ -13376,7 +13376,7 @@ msgstr "teqta'bogh Dochmey"
 msgid "Trending"
 msgstr "DaH maSlu'bogh Dochmey"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:70
+#: src/modules/homepage/components/HomepageFeed.tsx:61
 msgid "Trending Now"
 msgstr "DaH maSlu'bogh Dochmey"
 
@@ -13392,7 +13392,7 @@ msgstr "QIt ruchDI' rep Hoch taghlu'bogh mI', Hoch Segh"
 msgid "Try a broader search"
 msgstr "DanejDI', tlhoy yIwuqQo'"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:131
+#: src/modules/homepage/components/HomepageFeed.tsx:124
 msgid "Try a different filter or content type."
 msgstr "wIvmeH pab pIm HaSta Segh pIm ghap yInID."
 
@@ -13421,7 +13421,7 @@ msgstr "nejmeH mIw pIm yInID."
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
 #: src/app/pages/Galleries.tsx:314
 #: src/app/pages/Galleries.tsx:518
-#: src/app/pages/Homepage.tsx:329
+#: src/app/pages/Homepage.tsx:334
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -13443,7 +13443,7 @@ msgstr "nejmeH mIw pIm yInID."
 #: src/components/SceneLinkReviews.tsx:231
 #: src/components/StudioArtworkPicker.tsx:88
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:94
-#: src/modules/homepage/components/HomepageFeed.tsx:142
+#: src/modules/homepage/components/HomepageFeed.tsx:135
 #: src/platform/admin/waitForMetadataJob.ts:77
 msgid "Try again"
 msgstr "yInIDqa'"
@@ -14048,8 +14048,8 @@ msgstr "{0} yIbej, ID {id}"
 msgid "View Activity"
 msgstr "Qu'mey tIbej"
 
-#: src/modules/homepage/components/FilmRails.tsx:74
 #: src/modules/homepage/components/FilmRails.tsx:76
+#: src/modules/homepage/components/FilmRails.tsx:78
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:60
 msgid "View All"
@@ -14383,7 +14383,7 @@ msgstr "Qu' ta'bogh pat jo juvmeH De'"
 msgid "Works once, until {0}. You won’t see it again."
 msgstr "wa'logh lo'lu'laH, {0} ghIq. not Daleghqa'."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:67
+#: src/modules/homepage/components/HomepageFeed.tsx:58
 msgid "Worth a Look"
 msgstr "Dabej 'e' vIchup"
 
@@ -14415,11 +14415,11 @@ msgstr "wej tetlh DachenmoH"
 msgid "You haven't sent any reports."
 msgstr "wej ja'chuqmeH De' DalI'ta'."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:65
+#: src/modules/homepage/components/HomepageFeed.tsx:56
 msgid "You Might Enjoy"
 msgstr "chaq DaparHa'"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:66
+#: src/modules/homepage/components/HomepageFeed.tsx:57
 msgid "You Might Like"
 msgstr "chaq DaparHa'"
 
@@ -14451,7 +14451,7 @@ msgstr "janlIj chaw'"
 msgid "Your device token:"
 msgstr "janlIj chaw':"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:140
+#: src/modules/homepage/components/HomepageFeed.tsx:133
 msgid "Your libraries could not be loaded."
 msgstr "De' polmeH pa'meylIj SuqlaHbe'."
 

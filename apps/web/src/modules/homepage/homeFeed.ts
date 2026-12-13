@@ -268,7 +268,8 @@ export function homepageRecommendations(
 export function homepagePerformerRail<T extends Scene>(
   featuredPerformer: Pick<HomepageRailPerformer, 'id'> | null,
   pool: readonly T[],
-  thumbnailSize: string
+  thumbnailSize: string,
+  limit = homepagePerformerRailSize(thumbnailSize)
 ): T[] {
   if (!featuredPerformer) return [];
   const deduped = new Map<string, T>();
@@ -276,8 +277,9 @@ export function homepagePerformerRail<T extends Scene>(
     const hasPerformer = scene.performers?.some((p) => p.id === featuredPerformer.id);
     if (!hasPerformer || deduped.has(scene.id)) continue;
     deduped.set(scene.id, scene);
+    if (deduped.size === limit) break;
   }
-  return Array.from(deduped.values()).slice(0, homepagePerformerRailSize(thumbnailSize));
+  return Array.from(deduped.values());
 }
 
 export type SceneWithPlaybackProgress = Scene & { _playbackProgress: PlaybackProgress };
@@ -454,11 +456,13 @@ export function homepageFeedItems({
 export function homepageVisibleFeed<T extends FeedItem>(
   feed: readonly T[],
   railIds: ReadonlySet<string>,
-  thumbnailSize: string
+  thumbnailSize: string,
+  pageSize?: number
 ): T[] {
   return markFeedSections(
     feed.filter((item) => !railIds.has(item.id)),
-    homepageSectionSize(thumbnailSize)
+    pageSize ?? homepageSectionSize(thumbnailSize),
+    pageSize !== undefined
   );
 }
 

@@ -134,17 +134,17 @@ describe('Homepage back navigation state', () => {
   it('restores the revealed feed page after the homepage remounts', async () => {
     const { unmount } = render(<Homepage />);
 
-    expect(screen.getByTestId('visible-feed-count')).toHaveTextContent('40');
+    expect(screen.getByTestId('visible-feed-count')).toHaveTextContent('6');
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
     });
 
-    expect(screen.getByTestId('visible-feed-count')).toHaveTextContent('80');
+    expect(screen.getByTestId('visible-feed-count')).toHaveTextContent('12');
 
     unmount();
     render(<Homepage />);
 
-    expect(screen.getByTestId('visible-feed-count')).toHaveTextContent('80');
+    expect(screen.getByTestId('visible-feed-count')).toHaveTextContent('12');
   });
 });

@@ -13,6 +13,7 @@ export function useHomepageFeaturedPerformer({
   recommendationMode,
   newContentPool,
   thumbnailSize,
+  pageSize,
 }: {
   favoritePerformers: any[];
   performerList: any[];
@@ -20,6 +21,7 @@ export function useHomepageFeaturedPerformer({
   recommendationMode: string;
   newContentPool: any[];
   thumbnailSize: string;
+  pageSize: number;
 }) {
   const strongestFavoritePerformer = useMemo(() => {
     if (recommendationMode === 'off' || favoritePerformers.length === 0) {
@@ -47,8 +49,8 @@ export function useHomepageFeaturedPerformer({
   );
 
   const performerRailScenes = useMemo(
-    () => homepagePerformerRail(featuredPerformer, newContentPool, thumbnailSize),
-    [featuredPerformer, newContentPool, thumbnailSize]
+    () => homepagePerformerRail(featuredPerformer, newContentPool, thumbnailSize, pageSize),
+    [featuredPerformer, newContentPool, thumbnailSize, pageSize]
   );
 
   const performerRailIds = useMemo(

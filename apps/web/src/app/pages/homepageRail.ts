@@ -56,9 +56,15 @@ export function getHomepageFeaturedPerformerHeading(
     : `Because you watch ${featuredPerformer.name}`;
 }
 
+// Match the card grid below at each Tailwind breakpoint.
+export function homeColumns(size: string, tablet: boolean, desktop: boolean) {
+  if (size === 'large') return desktop ? 3 : tablet ? 2 : 1;
+  return desktop ? 4 : tablet ? (size === 'small' ? 4 : 3) : 2;
+}
+
 export function homeCardLayout(thumbnailSize: string) {
   if (thumbnailSize === 'small')
-    return 'home-cards [--home-columns:2] md:[--home-columns:4] lg:[--home-columns:6]';
+    return 'home-cards [--home-columns:2] md:[--home-columns:4] lg:[--home-columns:4]';
   if (thumbnailSize === 'large')
     return 'home-cards [--home-columns:1] md:[--home-columns:2] lg:[--home-columns:3]';
   return 'home-cards [--home-columns:2] md:[--home-columns:3] lg:[--home-columns:4]';

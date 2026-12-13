@@ -155,3 +155,17 @@ it('mixes matching films and scenes in the featured performer row without repeat
   const reserved = new Set(row.map((item) => item.id));
   expect(homepageVisibleFeed(pool, reserved, 'medium').map((item) => item.id)).toEqual(['other']);
 });
+
+it.each([3, 6, 9, 12])(
+  'caps consecutive matching reasons at %i titles without dropping overflow',
+  (size) => {
+    const performer = { id: 'p', name: 'Ava' };
+    const pool = Array.from({ length: 25 }, (_, i) =>
+      card(String(i), { type: 'discovery' }, { performers: [performer] })
+    );
+    expect(homepagePerformerRail(performer, pool, 'medium', size)).toHaveLength(size);
+    const feed = homepageVisibleFeed(pool, new Set(), 'medium', size);
+    expect(feed).toHaveLength(pool.length);
+    expect(feed.map((item) => !!item.sectionBreak)).toEqual(pool.map((_, i) => i % size === 0));
+  }
+);

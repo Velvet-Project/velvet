@@ -49,7 +49,9 @@ const sectionKey = (reason?: FeedReason): string =>
  */
 export function markFeedSections<T extends FeedItem>(
   items: readonly T[],
-  sectionSize: number
+  sectionSize: number,
+  // Responsive Home pages end after three rows even if the next reason is identical.
+  hardLimit = false
 ): T[] {
   let sectionReason: string | null = null;
   let cardsInSection = 0;
@@ -59,7 +61,8 @@ export function markFeedSections<T extends FeedItem>(
     delete card.sectionBreak;
     delete card.sectionLabel;
     const starts =
-      sectionReason === null || (key !== sectionReason && cardsInSection >= sectionSize);
+      sectionReason === null ||
+      ((hardLimit || key !== sectionReason) && cardsInSection >= sectionSize);
     if (starts) {
       sectionReason = key;
       cardsInSection = 0;

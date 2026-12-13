@@ -32,10 +32,10 @@ it('caps phone sections after exclusions and reserves only the films shown', () 
     continuing: [films[0]],
     excluded: new Set(['1']),
   };
-  const phone = selectTitleRails({ ...input, mobile: true });
+  const phone = selectTitleRails({ ...input, pageSize: 6 });
   expect(phone.recommended.map((item) => item.id)).toEqual(['2', '3', '4', '5', '6', '7']);
   expect(phone.railIds.has('8')).toBe(false);
-  expect(selectTitleRails(input).recommended).toHaveLength(8);
+  expect(selectTitleRails(input).recommended).toHaveLength(12);
 });
 
 it.each(['film', 'scene'] as const)(
@@ -81,7 +81,7 @@ it('falls back to both new rows without history and leaves overflow for discover
     contentType: i % 2 ? 'film' : 'scene',
   }));
   const result = selectTitleRails({
-    mobile: true,
+    pageSize: 6,
     recommendations: [],
     candidates,
     continuing: [],

@@ -10,13 +10,15 @@ import { homepageRecentPool } from '../homeFeed';
 import { homeSection } from './HomeSection';
 
 export function selectTitleRails({
-  mobile = false,
+  pageSize = 12,
+  filmSize = pageSize,
   recommendations,
   candidates = [],
   excluded,
   continuing,
 }: {
-  mobile?: boolean;
+  pageSize?: number;
+  filmSize?: number;
   recommendations: Scene[];
   candidates?: Scene[];
   excluded: ReadonlySet<string>;
@@ -30,7 +32,7 @@ export function selectTitleRails({
       if ((scene.contentType ?? 'scene') !== type || railIds.has(scene.id)) continue;
       items.push(scene);
       railIds.add(scene.id);
-      if (items.length === (mobile ? 6 : 8)) break;
+      if (items.length === (type === 'film' ? filmSize : pageSize)) break;
     }
     return items;
   };
