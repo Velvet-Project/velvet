@@ -2875,7 +2875,7 @@ msgstr ""
 #: src/app/pages/Favorites.tsx:400
 #: src/app/pages/Favorites.tsx:402
 #: src/components/CollectionNavigation.tsx:16
-#: src/components/MobileTabBar.tsx:138
+#: src/components/MobileTabBar.tsx:128
 msgid "Collection"
 msgstr "Collezione"
 
@@ -7295,7 +7295,7 @@ msgstr "Moduli"
 msgid "Mono"
 msgstr ""
 
-#: src/components/MobileTabBar.tsx:157
+#: src/components/MobileTabBar.tsx:147
 #: src/components/PillNav.tsx:169
 #: src/components/sfw/EmailReadingPane.tsx:74
 msgid "More"
@@ -7321,7 +7321,7 @@ msgstr "Impossibile caricare altre gallerie. Riprova."
 msgid "More navigation"
 msgstr "Altra navigazione"
 
-#: src/components/MobileTabBar.tsx:152
+#: src/components/MobileTabBar.tsx:142
 msgid "More navigation options"
 msgstr "Altre opzioni di navigazione"
 
@@ -7422,7 +7422,7 @@ msgstr "Corrispondono più artisti di StashDB"
 
 #: src/components/CollectionNavigation.tsx:13
 #: src/components/MobileMoreSheet.tsx:90
-#: src/components/MobileTabBar.tsx:130
+#: src/components/MobileTabBar.tsx:120
 #: src/components/PillNav.tsx:78
 msgid "My Collection"
 msgstr "La mia collezione"
@@ -8409,7 +8409,6 @@ msgstr "Apri su StashDB:"
 msgid "Open Plugins"
 msgstr "Apri Plugins"
 
-#: src/components/MobileTabBar.tsx:119
 #: src/modules/search/components/SearchOverlay.tsx:28
 msgid "Open search"
 msgstr "Apri la ricerca"
@@ -8804,7 +8803,7 @@ msgstr "artisti"
 #: src/app/pages/Favorites.tsx:512
 #: src/components/LocalMetadataImport.tsx:42
 #: src/components/MobileMoreSheet.tsx:62
-#: src/components/MobileTabBar.tsx:144
+#: src/components/MobileTabBar.tsx:134
 #: src/components/PillNav.tsx:59
 #: src/components/SavedSearchesSection.tsx:17
 #: src/components/SceneEditDialog.tsx:69
@@ -10910,7 +10909,6 @@ msgstr "Scrubber"
 #: src/components/CatalogEntityMerge.tsx:110
 #: src/components/EntityMetadataRefresh.tsx:681
 #: src/components/EntityMetadataRefresh.tsx:862
-#: src/components/MobileTabBar.tsx:123
 #: src/components/SavedSearchesSection.tsx:16
 #: src/modules/help/helpTour.ts:75
 msgid "Search"

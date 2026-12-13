@@ -37,7 +37,7 @@ const SearchOverlay: React.FC<any> = ({
             setIsOpen(true);
             setTimeout(() => inputRef.current?.focus(), 50);
           }}
-          className="p-2 text-pearl-400 hover:text-pearl-200 transition-colors"
+          className="flex h-11 w-11 items-center justify-center text-pearl-400 hover:text-pearl-200 transition-colors"
           aria-label={openSearchLabel}
         >
           <MagnifyingGlassIcon className="w-5 h-5" />

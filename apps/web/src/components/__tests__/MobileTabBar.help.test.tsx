@@ -26,6 +26,7 @@ describe('MobileTabBar Guided Help anchors', () => {
       </MemoryRouter>
     );
 
+    expect(screen.queryByRole('button', { name: /search/i })).not.toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Mobile navigation' })).toHaveAttribute(
       'data-help-tour',
       'mobile-primary-nav'

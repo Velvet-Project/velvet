@@ -5,7 +5,6 @@ import {
   HomeIcon,
   FilmIcon,
   VideoCameraIcon,
-  MagnifyingGlassIcon,
   HeartIcon,
   Squares2X2Icon,
 } from '@heroicons/react/24/outline';
@@ -42,6 +41,7 @@ const MobileTabBar: React.FC = () => {
     '/films',
     '/collection',
     '/favorites',
+    '/search',
     '/playlist',
     ...(!showSaved ? ['/performers'] : []),
   ];
@@ -112,16 +112,6 @@ const MobileTabBar: React.FC = () => {
               <span className="text-xs font-medium leading-tight">{t`Films`}</span>
             </Link>
           )}
-
-          {/* Search */}
-          <button
-            className={tabClass(false)}
-            aria-label={t`Open search`}
-            onClick={() => window.dispatchEvent(new CustomEvent('openSearch'))}
-          >
-            <MagnifyingGlassIcon className="h-5 w-5" />
-            <span className="text-xs font-medium leading-tight">{t`Search`}</span>
-          </button>
 
           {/* Saved (collections) or Performers */}
           {showSaved ? (
