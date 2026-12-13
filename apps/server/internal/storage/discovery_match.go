@@ -403,7 +403,14 @@ func discoveryUnion(params SearchCatalogParams, match discoveryMatch, shareImage
 		if !selected[kind] {
 			return
 		}
-		parts = append(parts, `SELECT `+columns+`,`+scoreSQL+` AS score `+source)
+		branch := `SELECT ` + columns + `,` + scoreSQL + ` AS score ` + source
+		if match.query == "" && len(params.Kinds) > 1 {
+			// Align varchar and text inside each branch. Otherwise UNION ALL
+			// coerces whole rows even for COUNT, including LOWER on every path.
+			branch = `SELECT kind::text,id::text,title::text,subtitle::text,created_at,updated_at,
+				sort_name::text,description_present,score FROM (` + branch + `) branch`
+		}
+		parts = append(parts, branch)
 		args = append(append(args, scoreArgs...), values...)
 	}
 	// like adds a kind's LIKE condition when there is a query.

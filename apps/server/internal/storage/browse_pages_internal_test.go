@@ -22,6 +22,17 @@ func TestBrowseImageVisibilityTracksAlbumChanges(t *testing.T) {
 	}
 	check := func(want int) {
 		t.Helper()
+		found, err := db.SearchCatalog(ctx, SearchCatalogParams{
+			LibraryID: defaultLibraryID, Kinds: []DiscoveryKind{DiscoveryImage, DiscoveryFile},
+			Sort: "name", Direction: "asc", Limit: 24,
+		})
+		if err != nil || len(found.Items) != want || (want > 0 && (found.Items[0].ID != "pic" || len(found.Counts) != 1 || found.Counts[0].Total != int64(want))) {
+			t.Fatalf("discovery: want %d visible images, got %#v, %v", want, found, err)
+		}
+		var pending bool
+		if err := db.sql.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM browse_page_changes WHERE kind='image')`).Scan(&pending); err != nil || pending {
+			t.Fatalf("discovery did not commit image membership: pending=%v err=%v", pending, err)
+		}
 		page, err := db.ListCatalogImages(ctx, defaultLibraryID, time.Time{}, "", 24)
 		if err != nil || page.Total != int64(want) || len(page.Items) != want {
 			t.Fatalf("images: want %d got %d, %v", want, page.Total, err)

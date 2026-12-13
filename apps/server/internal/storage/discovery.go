@@ -216,9 +216,24 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 			params.AfterKind, params.AfterID)
 	}
 	direction := strings.ToUpper(params.Direction)
+	var reader queryer = database.sql
+	var tx *sql.Tx
 	prefix := ""
 	if shareImages {
-		prefix = `visible_images AS MATERIALIZED (SELECT ci.id,ci.title,ci.description,ci.created_at,ci.updated_at` + visibleCatalogImages + `),`
+		// Read the same refreshed membership as the image browser and statistics.
+		// Keep the live predicate as the fallback on refresh contention.
+		tx, err = database.browseSnapshot(ctx, "image")
+		if err != nil {
+			return DiscoveryPage{}, err
+		}
+		from := visibleCatalogImages
+		if tx != nil {
+			defer tx.Rollback()
+			reader = tx
+			from = ` FROM browse_page_members m JOIN catalog_images ci
+				ON ci.id=m.id AND ci.library_id=m.library_id WHERE m.kind='image' AND m.library_id=?`
+		}
+		prefix = `visible_images AS MATERIALIZED (SELECT ci.id,ci.title,ci.description,ci.created_at,ci.updated_at` + from + `),`
 		pageArgs = append([]any{params.LibraryID}, pageArgs...)
 	}
 	order := sortColumn + " " + direction + ",kind " + direction + ",id " + direction
@@ -228,7 +243,13 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
  FROM (SELECT COALESCE(json_object_agg(kind,total),'{}')::text AS value FROM counted) counts
  LEFT JOIN LATERAL (SELECT * FROM discovery` + pageWhere + ` ORDER BY ` + order + ` LIMIT ?) page ON TRUE
  ORDER BY ` + order
-	return database.readDiscoveryPage(ctx, params, match, query, append(pageArgs, params.Limit+1))
+	page, err := database.readDiscoveryPage(ctx, reader, params, match, query, append(pageArgs, params.Limit+1))
+	if err == nil && tx != nil {
+		if err = tx.Commit(); err != nil {
+			return DiscoveryPage{}, fmt.Errorf("commit discovery image membership: %w", err)
+		}
+	}
+	return page, err
 }
 
 // searchCatalogByRelevance reads a relevance page and the per-kind totals in one statement: both
@@ -265,11 +286,11 @@ func (database *Database) searchCatalogByRelevance(ctx context.Context, params S
 		LEFT JOIN LATERAL (SELECT * FROM ranked` + pageWhere + `
 			ORDER BY score DESC,sort_name ASC,kind ASC,id ASC LIMIT ?) page ON TRUE
 		ORDER BY page.score DESC,page.sort_name ASC,page.kind ASC,page.id ASC`
-	return database.readDiscoveryPage(ctx, params, match, query, pageArgs)
+	return database.readDiscoveryPage(ctx, database.sql, params, match, query, pageArgs)
 }
 
-func (database *Database) readDiscoveryPage(ctx context.Context, params SearchCatalogParams, match discoveryMatch, query string, pageArgs []any) (DiscoveryPage, error) {
-	rows, err := database.sql.QueryContext(ctx, database.bind(query), pageArgs...)
+func (database *Database) readDiscoveryPage(ctx context.Context, reader queryer, params SearchCatalogParams, match discoveryMatch, query string, pageArgs []any) (DiscoveryPage, error) {
+	rows, err := reader.QueryContext(ctx, database.bind(query), pageArgs...)
 	if err != nil {
 		return DiscoveryPage{}, fmt.Errorf("search catalog: %w", err)
 	}
