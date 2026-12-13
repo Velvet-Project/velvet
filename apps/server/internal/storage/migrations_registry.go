@@ -210,7 +210,9 @@ const (
 	migrationDurableBrowsePages             int64 = 20261212150000
 	migrationImageSortKey                   int64 = 20261213000000
 	migrationDiscoveryNameIndexes           int64 = 20261213010000
-	currentSchemaVersion                          = migrationDiscoveryNameIndexes
+	migrationVisibleImageDate               int64 = 20261213013000
+	migrationDiscoveryBrowseIndexes         int64 = 20261213020000
+	currentSchemaVersion                          = migrationDiscoveryBrowseIndexes
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4339,6 +4341,28 @@ var migrations = []migration{
 		// even an exceptionally long filename can be imported and sorted in full.
 		{name: "discovery_file_name_idx", table: "file_locations", definition: `USING btree (library_id, lower(relative_path), id) WHERE (octet_length(lower(relative_path)) <= 2048)`},
 		{name: "discovery_long_path_idx", table: "file_locations", definition: `USING btree (library_id, id) WHERE (octet_length(lower(relative_path)) > 2048)`},
+	}},
+	{version: migrationVisibleImageDate, name: "Track update dates of visible images", statements: []string{
+		`ALTER TABLE browse_page_members ADD COLUMN IF NOT EXISTS image_updated_at varchar(35)`,
+		`CREATE OR REPLACE FUNCTION browse_image_timestamp() RETURNS trigger AS $$
+ BEGIN
+ INSERT INTO browse_page_changes VALUES ('image','timestamp',NEW.id);
+ RETURN NULL; END; $$ LANGUAGE plpgsql`,
+		`CREATE OR REPLACE TRIGGER browse_image_timestamp AFTER UPDATE ON catalog_images FOR EACH ROW
+ WHEN (OLD.updated_at IS DISTINCT FROM NEW.updated_at AND OLD.title IS NOT DISTINCT FROM NEW.title)
+ EXECUTE FUNCTION browse_image_timestamp()`,
+		`UPDATE browse_page_members m SET image_updated_at=ci.updated_at FROM catalog_images ci
+ WHERE m.kind='image' AND m.id=ci.id AND m.image_updated_at IS NULL`,
+	}},
+	{version: migrationDiscoveryBrowseIndexes, name: "Index gallery names, library counts and discovery dates", indexes: []concurrentMigrationIndex{
+		{name: "discovery_gallery_name_idx", table: "catalog_galleries", definition: `USING btree (library_id, lower((name)::text), id) WHERE (((gallery_kind)::text <> 'folder'::text) AND ((provider_content_role)::text <> 'artwork'::text))`},
+		{name: "discovery_file_count_idx", table: "file_locations", definition: `USING btree (library_id)`},
+		{name: "discovery_scene_count_idx", table: "scenes", definition: `USING btree (library_id)`},
+		{name: "discovery_visible_image_updated_idx", table: "browse_page_members", definition: `USING btree (library_id, image_updated_at, id) WHERE (kind = 'image'::text)`},
+		{name: "discovery_file_updated_idx", table: "file_locations", definition: `USING btree (library_id, updated_at, id)`},
+		{name: "discovery_file_created_idx", table: "file_locations", definition: `USING btree (library_id, created_at, id)`},
+		{name: "discovery_marker_created_idx", table: "scene_markers", definition: `USING btree (created_at, id)`},
+		{name: "discovery_marker_updated_idx", table: "scene_markers", definition: `USING btree (updated_at, id)`},
 	}},
 }
 

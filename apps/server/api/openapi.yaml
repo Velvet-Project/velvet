@@ -3273,6 +3273,13 @@ paths:
       summary: Search a bounded, library-scoped page across canonical catalog kinds
       parameters:
         - $ref: '#/components/parameters/Cursor'
+        - name: resultMode
+          in: query
+          description: >-
+            For browsing without q or targetId, request items with an empty counts object,
+            or exact counts with an empty items array and null nextCursor. Counts ignore pagination.
+            The default returns both in one snapshot. Separate requests can see different snapshots.
+          schema: { type: string, enum: [both, items, counts], default: both }
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 200, default: 50 }

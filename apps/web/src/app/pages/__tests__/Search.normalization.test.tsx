@@ -195,6 +195,26 @@ describe('canonical catalog search', () => {
     expect(await screen.findByRole('link', { name: /Scene One/ })).toBeTruthy();
   });
 
+  it('shows browse results before independent counts arrive and keeps them on count failure', async () => {
+    let reject!: (reason: Error) => void;
+    searchVelvetCatalog.mockImplementation((_library, request) =>
+      (request as { resultMode: string }).resultMode === 'counts'
+        ? new Promise((_, fail) => {
+            reject = fail;
+          })
+        : Promise.resolve({ ...page([hit('scene', 'scene-1', 'Scene One')]), counts: {} })
+    );
+    renderSearch('/search?tab=all');
+    expect(await screen.findByRole('link', { name: /Scene One/ })).toBeTruthy();
+    expect(searchVelvetCatalog.mock.calls.map(([, input]) => input.resultMode).sort()).toEqual([
+      'counts',
+      'items',
+    ]);
+    await act(async () => reject(new Error('Count unavailable')));
+    expect(screen.getByRole('link', { name: /Scene One/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'All' }).textContent).not.toContain('0');
+  });
+
   it('lets a narrow screen browse one type without scrolling a tab strip', async () => {
     renderSearch();
     const selector = await screen.findByRole('combobox', { name: 'Result type' });

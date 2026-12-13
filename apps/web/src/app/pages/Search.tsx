@@ -3,13 +3,15 @@ import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'rea
 import { Link, useLocation } from '@tanstack/react-router';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { useSessionAuth } from '../context/SessionAuthProvider';
 import { hasAdminAccess } from '../../platform/admin/access';
-import type {
-  CatalogDiscoveryRequest,
-  DiscoveryKind,
+import { queryKeys } from '../../platform/query/keys';
+import {
+  searchVelvetCatalog,
+  type CatalogDiscoveryRequest,
+  type DiscoveryKind,
 } from '../../platform/velvet/catalogDiscoverySdk';
 import { useSearchScope } from '../../modules/search/searchScope';
 import { searchKindLabel } from '../../modules/search/searchKindLabel';
@@ -162,18 +164,39 @@ const Search: React.FC = () => {
     sort !== 'relevance' ||
     direction !== 'asc'
   );
+  // Relevance searches share their match work. Browsing can paint the first
+  // page without counting the library, and later pages never recount it.
+  const split = !query && !targetId;
   const results = useInfiniteQuery({
-    ...catalogDiscoveryQuery(libraryId, request),
+    ...catalogDiscoveryQuery(libraryId, split ? { ...request, resultMode: 'items' } : request),
     enabled: Boolean(libraryId && requested),
   });
+  const countRequest: CatalogDiscoveryRequest = {
+    ...scope,
+    kinds: request.kinds,
+    description,
+    resultMode: 'counts',
+  };
+  const totals = useQuery({
+    queryKey: queryKeys.catalogDiscovery(libraryId, countRequest),
+    queryFn: ({ signal }) => searchVelvetCatalog(libraryId, countRequest, signal),
+    enabled: Boolean(libraryId && requested && split),
+    placeholderData: undefined,
+  });
   const waiting = requested && (results.isPending || results.isPlaceholderData);
-  const showCounts = requested && results.isSuccess && !results.isPlaceholderData;
+  const showCounts =
+    requested &&
+    results.isSuccess &&
+    !results.isPlaceholderData &&
+    (!split || (totals.isSuccess && !totals.isPlaceholderData));
   const items = useMemo(
     () => results.data?.pages.flatMap((page) => page.items) ?? [],
     [results.data]
   );
-  const counts = results.data?.pages[0]?.counts ?? {};
+  const counts = (split ? totals.data?.counts : results.data?.pages[0]?.counts) ?? {};
   const total = Object.values(counts).reduce((sum, count) => sum + (count ?? 0), 0);
+  const countFor = (kind: DiscoveryKind | null) =>
+    showCounts && (!activeKind || kind === activeKind) ? (kind ? counts[kind] : total) : undefined;
   const resultsRendered = results.isSuccess && !results.isFetching;
   useCompleteJourneyWhen('search_results', resultsRendered, results.data);
   useAppReadyWhen(resultsRendered || (!requested && !route.isLoading));
@@ -282,7 +305,7 @@ const Search: React.FC = () => {
           {[null, ...availableKinds].map((kind) => (
             <option key={kind ?? 'all'} value={kind ?? 'all'}>
               {kind ? searchKindLabel(kind) : t`All`}
-              {showCounts ? ` · ${kind ? (counts[kind] ?? 0) : total}` : ''}
+              {countFor(kind) != null ? ` · ${countFor(kind)}` : ''}
             </option>
           ))}
         </select>
@@ -297,7 +320,7 @@ const Search: React.FC = () => {
             {kind ? searchKindLabel(kind) : t`All`}{' '}
             {requested && (
               <span aria-hidden="true" className="inline-block min-w-[7ch] text-end tabular-nums">
-                {showCounts ? (kind ? (counts[kind] ?? 0) : total) : '–'}
+                {countFor(kind) ?? '–'}
               </span>
             )}
           </button>

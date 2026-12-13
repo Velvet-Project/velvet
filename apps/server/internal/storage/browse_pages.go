@@ -154,6 +154,18 @@ func (db *Database) tryBrowseSnapshot(ctx context.Context, kind string) (*sql.Tx
 func (db *Database) refreshBrowseKeys(ctx context.Context, tx *sql.Tx, kind string, ready bool) error {
 	var ids []string
 	if ready {
+		// Timestamp edits do not affect visibility. Drain them in one pass so a
+		// bulk metadata update cannot trigger a full membership rebuild. A title
+		// change already queues a complete refresh of the affected image.
+		if kind == "image" {
+			if _, err := tx.ExecContext(ctx, `WITH changed AS (
+      DELETE FROM browse_page_changes WHERE kind='image' AND dependency='timestamp' RETURNING key_id
+    ) UPDATE browse_page_members m SET image_updated_at=ci.updated_at
+      FROM (SELECT DISTINCT key_id FROM changed) ids JOIN catalog_images ci ON ci.id=ids.key_id
+      WHERE m.kind='image' AND m.id=ci.id AND m.image_updated_at IS DISTINCT FROM ci.updated_at`); err != nil {
+				return err
+			}
+		}
 		var reset bool
 		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM browse_page_changes WHERE kind=$1 AND dependency='reset') OR EXISTS(SELECT 1 FROM browse_page_changes WHERE kind=$1 OFFSET 4096)`, kind).Scan(&reset); err != nil {
 			return err
@@ -212,8 +224,8 @@ func (db *Database) refreshBrowseKeys(ctx context.Context, tx *sql.Tx, kind stri
 			filter = "ci.id=ANY($1::varchar[])"
 			args = append(args, ids)
 		}
-		_, err = tx.ExecContext(ctx, `INSERT INTO browse_page_members(kind,id,library_id,created_at,image_name)
- SELECT 'image',ci.id,ci.library_id,ci.created_at,lower(ci.title) FROM catalog_images ci WHERE `+filter+` AND `+imageVisibilitySQL, args...)
+		_, err = tx.ExecContext(ctx, `INSERT INTO browse_page_members(kind,id,library_id,created_at,image_name,image_updated_at)
+ SELECT 'image',ci.id,ci.library_id,ci.created_at,lower(ci.title),ci.updated_at FROM catalog_images ci WHERE `+filter+` AND `+imageVisibilitySQL, args...)
 	} else {
 		// Resolve each eligible title once. An edit can move it between
 		// kinds or remove it from both (conflict or unclassified).

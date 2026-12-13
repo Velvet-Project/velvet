@@ -82,8 +82,9 @@ func (handler *Handler) searchCatalog(response http.ResponseWriter, request *htt
 		return
 	}
 	params := storage.SearchCatalogParams{LibraryID: request.PathValue("libraryId"),
-		TargetID: request.URL.Query().Get("targetId"),
-		Query:    request.URL.Query().Get("q"), QueryMode: request.URL.Query().Get("qMode"),
+		TargetID:   request.URL.Query().Get("targetId"),
+		ResultMode: request.URL.Query().Get("resultMode"),
+		Query:      request.URL.Query().Get("q"), QueryMode: request.URL.Query().Get("qMode"),
 		DescriptionState: request.URL.Query().Get("description"), ParentID: request.URL.Query().Get("parentId"),
 		Kinds: kinds, Sort: request.URL.Query().Get("sort"), Direction: request.URL.Query().Get("direction"), Limit: limit}
 	values := request.URL.Query()
@@ -160,8 +161,10 @@ func (handler *Handler) searchCatalog(response http.ResponseWriter, request *htt
 		items = append(items, result)
 	}
 	counts := make(map[storage.DiscoveryKind]int64, len(kinds))
-	for _, kind := range kinds {
-		counts[kind] = 0
+	if params.ResultMode != "items" {
+		for _, kind := range kinds {
+			counts[kind] = 0
+		}
 	}
 	for _, count := range page.Counts {
 		counts[count.Kind] = count.Total

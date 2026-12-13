@@ -36,6 +36,7 @@ var allDiscoveryKinds = []DiscoveryKind{
 }
 
 type SearchCatalogParams struct {
+	ResultMode         string // Blank browse can request items or counts independently.
 	LibraryID          string
 	TargetID           string
 	Query              string
@@ -139,7 +140,9 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 		params.DescriptionState = "any"
 	}
 	_, categoryValid := contentcategory.Parse(string(params.Category))
-	if params.LibraryID == "" || len(params.Query) > 500 || params.Limit < 1 || params.Limit > 200 ||
+	browse := params.Query == "" && params.TargetID == ""
+	if (params.ResultMode != "" && params.ResultMode != "both" && (!browse || (params.ResultMode != "items" && params.ResultMode != "counts"))) ||
+		params.LibraryID == "" || len(params.Query) > 500 || params.Limit < 1 || params.Limit > 200 ||
 		(params.TargetID != "" && !isUUID(params.TargetID)) ||
 		(params.Sort != "name" && params.Sort != "created_at" && params.Sort != "updated_at" && !relevance) ||
 		(relevance && params.Query == "") || params.PerKindLimit < 0 || params.PerKindLimit > 50 ||
@@ -182,8 +185,8 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 
 	// Blank browse counts and sorts the same images. Evaluate gallery and source
 	// visibility once, without spooling the much larger union of files and markers.
-	shareImages := params.Query == "" && params.TargetID == "" && slices.Contains(params.Kinds, DiscoveryImage)
-	branches := discoveryBranches(params, match, shareImages)
+	shareImages := browse && slices.Contains(params.Kinds, DiscoveryImage)
+
 	var reader queryer = database.sql
 	var tx *sql.Tx
 	if shareImages {
@@ -198,10 +201,11 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 			reader = tx
 		}
 	}
+	branches := discoveryBranches(params, match, tx != nil)
 	var query string
 	var pageArgs []any
-	if params.Sort == "name" && params.Query == "" && params.TargetID == "" && params.DescriptionState == "any" && (!shareImages || tx != nil) {
-		query, pageArgs = discoveryNamePage(branches, params)
+	if browse {
+		query, pageArgs = discoveryBrowsePage(branches, params, tx != nil)
 	} else {
 		base, baseArgs := discoveryUnion(branches, params.Query == "")
 		conditions := make([]string, 0, 2)
@@ -222,7 +226,7 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 			return database.searchCatalogByRelevance(ctx, params, match, base, where, args)
 		}
 
-		query, pageArgs = discoverySortedPage(params, base, where, args, shareImages, tx != nil)
+		query, pageArgs = discoverySortedPage(params, base, where, args)
 	}
 	page, err := database.readDiscoveryPage(ctx, reader, params, match, query, pageArgs)
 	if err == nil && tx != nil {
@@ -233,7 +237,7 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 	return page, err
 }
 
-func discoverySortedPage(params SearchCatalogParams, base, where string, args []any, shareImages, ready bool) (string, []any) {
+func discoverySortedPage(params SearchCatalogParams, base, where string, args []any) (string, []any) {
 	sortColumn := map[string]string{"name": "sort_name", "created_at": "created_at", "updated_at": "updated_at"}[params.Sort]
 	pageWhere := ""
 	pageArgs := append([]any(nil), args...)
@@ -248,18 +252,8 @@ func discoverySortedPage(params SearchCatalogParams, base, where string, args []
 			params.AfterKind, params.AfterID)
 	}
 	direction := strings.ToUpper(params.Direction)
-	prefix := ""
-	if shareImages {
-		from := visibleCatalogImages
-		if ready {
-			from = ` FROM browse_page_members m JOIN catalog_images ci
-				ON ci.id=m.id AND ci.library_id=m.library_id WHERE m.kind='image' AND m.library_id=?`
-		}
-		prefix = `visible_images AS MATERIALIZED (SELECT ci.id,ci.title,ci.description,ci.created_at,ci.updated_at,lower(ci.title) AS image_name` + from + `),`
-		pageArgs = append([]any{params.LibraryID}, pageArgs...)
-	}
 	order := sortColumn + " " + direction + ",kind " + direction + ",id " + direction
-	query := `WITH ` + prefix + ` discovery AS NOT MATERIALIZED (SELECT * FROM (` + base + `) union_results` + where + `),
+	query := `WITH discovery AS NOT MATERIALIZED (SELECT * FROM (` + base + `) union_results` + where + `),
  counted AS (SELECT kind,COUNT(*) AS total FROM discovery GROUP BY kind)
  SELECT counts.value,page.kind,page.id,page.title,page.subtitle,page.created_at,page.updated_at,page.` + sortColumn + `,page.score
  FROM (SELECT COALESCE(json_object_agg(kind,total),'{}')::text AS value FROM counted) counts

@@ -13,6 +13,7 @@ import { callVelvetSdk, compatibleVelvetSignal } from './sdkTransport';
 export type { CatalogDiscoveryPage, CatalogDiscoveryResult, CatalogStatistics, DiscoveryKind };
 
 export interface CatalogDiscoveryRequest {
+  resultMode?: 'both' | 'items' | 'counts';
   limit?: number;
   query?: string;
   targetId?: string;
@@ -43,6 +44,7 @@ export const searchVelvetCatalog = (
       path: { libraryId },
       query: {
         limit: input.limit ?? 50,
+        ...(input.resultMode ? { resultMode: input.resultMode } : {}),
         ...(input.query ? { q: input.query } : {}),
         ...(input.targetId ? { targetId: input.targetId } : {}),
         ...(input.queryMode ? { qMode: input.queryMode } : {}),

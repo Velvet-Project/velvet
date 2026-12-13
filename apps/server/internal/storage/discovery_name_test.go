@@ -93,3 +93,62 @@ func TestDiscoveryMarkerCountsFollowSceneScope(t *testing.T) {
 	f.run("DELETE FROM scenes WHERE id='one'")
 	check(1)
 }
+
+func TestDiscoveryBrowseDatePagesAndIndependentCounts(t *testing.T) {
+	f := newSearchInternalFixture(t)
+	f.scene("a", "Zulu")
+	f.scene("b", "Alpha")
+	f.entity("e", "performer", "Echo")
+	f.run(`UPDATE scenes SET created_at='2020-01-01T00:00:00Z',updated_at='2021-01-01T00:00:00Z'`)
+	f.run(`UPDATE catalog_entities SET created_at='2020-01-01T00:00:00Z',updated_at='2022-01-01T00:00:00Z',description='Biography'`)
+	for _, sort := range []string{"name", "created_at", "updated_at"} {
+		for _, direction := range []string{"asc", "desc"} {
+			for _, description := range []string{"any", "present", "missing"} {
+				p := SearchCatalogParams{LibraryID: defaultLibraryID, Sort: sort, Direction: direction, DescriptionState: description, Limit: 1}
+				read := func(mode string) DiscoveryPage {
+					t.Helper()
+					p.ResultMode = mode
+					page, err := f.database.SearchCatalog(f.ctx, p)
+					if err != nil {
+						t.Fatal(err)
+					}
+					return page
+				}
+				totals := read("counts")
+				if len(totals.Items) != 0 || totals.HasMore {
+					t.Fatal("counts returned a page")
+				}
+				var got string
+				for i := 0; i < 4; i++ {
+					both, items := read("both"), read("items")
+					if !slices.Equal(both.Counts, totals.Counts) || len(items.Counts) != 0 || !slices.Equal(items.Items, both.Items) || items.HasMore != both.HasMore {
+						t.Fatalf("split mismatch: %+v %+v %+v", both, items, totals)
+					}
+					if len(items.Items) == 0 {
+						break
+					}
+					item := items.Items[0]
+					got += item.ID
+					if !items.HasMore {
+						break
+					}
+					p.HasCursor, p.AfterValue, p.AfterKind, p.AfterID = true, item.SortValue, item.Kind, item.ID
+				}
+				want := map[string]string{"name": "bea", "created_at": "eab", "updated_at": "abe"}[sort]
+				if description == "present" {
+					want = "e"
+				} else if description == "missing" {
+					want = strings.ReplaceAll(want, "e", "")
+				}
+				if direction == "desc" {
+					b := []byte(want)
+					slices.Reverse(b)
+					want = string(b)
+				}
+				if got != want {
+					t.Fatalf("%s %s %s got %q want %q", sort, direction, description, got, want)
+				}
+			}
+		}
+	}
+}

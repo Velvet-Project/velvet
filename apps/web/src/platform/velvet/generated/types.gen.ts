@@ -14223,6 +14223,10 @@ export type SearchCatalogData = {
      * Opaque cursor returned by the preceding page.
      */
     cursor?: string;
+    /**
+     * For browsing without q or targetId, request items with an empty counts object, or exact counts with an empty items array and null nextCursor. Counts ignore pagination. The default returns both in one snapshot. Separate requests can see different snapshots.
+     */
+    resultMode?: 'both' | 'items' | 'counts';
     limit?: number;
     /**
      * Literal search text. Fields by kind: scene title, performer names and aliases, studio, tags, studio code, and file name; image title, description, and portable identity key; gallery name, description, and portable identity key; performer, studio, tag, and group name, aliases, and description; marker title and owning scene title; administrator-only file relative path and source name; administrator-only folder name, relative directory, and source name. In contains mode, case and accents are ignored, each word may match a different field, and, when the server has trigram support, a scene, performer, studio, tag, or group also matches a word of four or more characters with a small typo. Percent, underscore, and exclamation characters are treated literally.

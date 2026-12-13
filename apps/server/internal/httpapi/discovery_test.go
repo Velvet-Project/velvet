@@ -42,6 +42,17 @@ func TestCatalogDiscoveryPublicSeamIsBoundedAndHidesPhysicalResultsFromUsers(t *
 	if counts["performer"] != float64(1) {
 		t.Fatalf("unexpected discovery counts: %#v", counts)
 	}
+	url := "/api/v1/libraries/" + library.ID + "/search?kind=performer&resultMode="
+	itemsOnly := performJSONRequest(t, routes, http.MethodGet, url+"items", nil, http.StatusOK)
+	if len(itemsOnly["counts"].(map[string]any)) != 0 || len(itemsOnly["items"].([]any)) != 1 {
+		t.Fatalf("items only: %v", itemsOnly)
+	}
+	countsOnly := performJSONRequest(t, routes, http.MethodGet, url+"counts", nil, http.StatusOK)
+	if countsOnly["counts"].(map[string]any)["performer"] != float64(1) || len(countsOnly["items"].([]any)) != 0 || countsOnly["nextCursor"] != nil {
+		t.Fatalf("counts only: %v", countsOnly)
+	}
+	performJSONRequest(t, routes, http.MethodGet, url+"unknown", nil, http.StatusBadRequest)
+	performJSONRequest(t, routes, http.MethodGet, url+"items&q=text", nil, http.StatusBadRequest)
 	targeted := performJSONRequest(t, routes, http.MethodGet,
 		"/api/v1/libraries/"+library.ID+"/search?targetId="+performer.ID+"&kind=performer", nil, http.StatusOK)
 	if targetedItems := targeted["items"].([]any); len(targetedItems) != 1 ||

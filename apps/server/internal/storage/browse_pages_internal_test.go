@@ -77,6 +77,11 @@ func TestBrowseImageVisibilityTracksAlbumChanges(t *testing.T) {
 	if err := db.sql.QueryRowContext(ctx, `SELECT count(*) FROM browse_page_changes WHERE kind='image'`).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("metadata invalidated membership: %d %v", n, err)
 	}
+	exec(`UPDATE catalog_images SET updated_at='2026-01-01T00:00:00Z' WHERE id='pic'`)
+	dates, err := db.SearchCatalog(ctx, SearchCatalogParams{LibraryID: defaultLibraryID, Kinds: []DiscoveryKind{DiscoveryImage}, Sort: "updated_at", Direction: "desc", ResultMode: "items", Limit: 1})
+	if err != nil || len(dates.Items) != 1 || dates.Items[0].SortValue != "2026-01-01T00:00:00Z" {
+		t.Fatalf("updated date %+v: %v", dates, err)
+	}
 	exec(`UPDATE catalog_images SET title='Renamed' WHERE id='pic'`)
 	check(1)
 	var name string
