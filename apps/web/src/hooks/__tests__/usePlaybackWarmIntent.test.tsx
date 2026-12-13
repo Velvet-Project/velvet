@@ -65,6 +65,23 @@ describe('usePlaybackWarmIntent player prefetch', () => {
     vi.useRealTimers();
   });
 
+  it('starts detail and player reads on a quick click without creating a speculative session', async () => {
+    mocks.getCanonicalScene.mockResolvedValue(warmableScene);
+    const { result } = renderWarmIntent();
+    act(() => {
+      result.current.onMouseEnter();
+      result.current.onClickCapture({ ctrlKey: true } as React.MouseEvent);
+    });
+    expect(mocks.getCanonicalScene).not.toHaveBeenCalled();
+    act(() => result.current.onClickCapture({ button: 0 } as React.MouseEvent));
+    expect(mocks.getCanonicalScene).toHaveBeenCalledTimes(1);
+    expect(mocks.prefetchPlaybackPlayer).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(mocks.warmPlaybackSession).not.toHaveBeenCalled();
+  });
+
   it('prefetches the player chunk after the 250 ms hover dwell', async () => {
     const { result } = renderWarmIntent();
 

@@ -4,6 +4,10 @@ import { prefetchPlaybackPlayer } from '../components/playerChunks';
 import { canonicalSceneQueryOptions } from '../platform/velvet/canonicalSceneQueries';
 
 const isPageVisible = () => document.visibilityState !== 'hidden';
+const canWarm = () => {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return navigator.onLine && !connection?.saveData && isPageVisible();
+};
 // The session code ships with the player; cards load it only once a dwell starts warming.
 const loadPlaybackSource = () => import('./useCanonicalPlaybackSource');
 
@@ -16,14 +20,18 @@ export function usePlaybackWarmIntent(sceneId: string) {
     clearTimeout(timer.current);
     timer.current = undefined;
   };
+  const fetchDetail = () =>
+    queryClient.fetchQuery({
+      ...canonicalSceneQueryOptions(sceneId),
+      staleTime: 30_000,
+      retry: false,
+    });
   const dwell = () => {
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } })
-      .connection;
-    if (timer.current || connection?.saveData || !navigator.onLine) return;
+    if (timer.current || !canWarm()) return;
     const version = ++intent.current;
     timer.current = setTimeout(async () => {
       timer.current = undefined;
-      if (!isPageVisible()) return;
+      if (!canWarm()) return;
       // Same pre-intent signal as HLS warming: fetch the player code alongside the
       // playback session so play-to-first-frame does not wait on the lazy chunk.
       prefetchPlaybackPlayer();
@@ -31,11 +39,7 @@ export function usePlaybackWarmIntent(sceneId: string) {
       try {
         const [{ warmScenePlayback }, scene] = await Promise.all([
           loadPlaybackSource(),
-          queryClient.fetchQuery({
-            ...canonicalSceneQueryOptions(sceneId),
-            staleTime: 30_000,
-            retry: false,
-          }),
+          fetchDetail(),
         ]);
         const stillWanted = () => version === intent.current && isPageVisible();
         if (stillWanted()) await warmScenePlayback(sceneId, scene, stillWanted);
@@ -46,6 +50,22 @@ export function usePlaybackWarmIntent(sceneId: string) {
   };
   useEffect(() => cancel, [sceneId]);
   return {
+    // A quick tap can beat the dwell timer. Start the shared detail read while
+    // the route chunk loads, leaving session ownership to the mounted player.
+    onClickCapture: (event: React.MouseEvent) => {
+      if (
+        !canWarm() ||
+        event.button ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      cancel();
+      void fetchDetail().catch(() => undefined);
+      prefetchPlaybackPlayer();
+    },
     onMouseEnter: dwell,
     onMouseLeave: cancel,
     onFocus: dwell,
