@@ -75,6 +75,7 @@ const homeScenesQuery = (
   category: HomeCategory,
   priority?: RequestPriority
 ) => ({
+  staleTime: 60_000,
   queryKey: queryKeys.homepageScenes(libraryId, video ?? 'all', category ?? 'all'),
   queryFn: ({ signal }: { signal: AbortSignal }) =>
     listCanonicalScenes(
@@ -82,7 +83,12 @@ const homeScenesQuery = (
       null,
       undefined,
       signal,
-      { contentType: 'scene', ...(video ? { video } : {}), ...(category ? { category } : {}) },
+      {
+        countMode: 'page',
+        contentType: 'scene',
+        ...(video ? { video } : {}),
+        ...(category ? { category } : {}),
+      },
       priority ? { priority } : {}
     ),
 });
@@ -97,6 +103,7 @@ const homePerformersQuery = (
   category: HomeCategory,
   priority?: RequestPriority
 ) => ({
+  staleTime: 60_000,
   queryKey: queryKeys.homepagePerformers('created_at', category ?? 'all', video ?? 'all'),
   queryFn: ({ signal }: { signal: AbortSignal }) =>
     listEntityViews('performer', null, signal, 100, undefined, 'created_at', {
@@ -234,6 +241,7 @@ export function useHomepageFeed({
         undefined,
         signal,
         {
+          countMode: 'page',
           contentType: 'film',
           sort: 'created_at',
           direction: 'desc',
@@ -316,14 +324,8 @@ export function useHomepageFeed({
     return whenIdle(() => {
       for (const other of HOME_VIDEO_CHOICES) {
         if (other === video) continue;
-        void queryClient.prefetchQuery({
-          ...homeScenesQuery(libraryId, other, category, 'low'),
-          staleTime: 60_000,
-        });
-        void queryClient.prefetchQuery({
-          ...homePerformersQuery(other, category, 'low'),
-          staleTime: 60_000,
-        });
+        void queryClient.prefetchQuery(homeScenesQuery(libraryId, other, category, 'low'));
+        void queryClient.prefetchQuery(homePerformersQuery(other, category, 'low'));
       }
     });
   }, [settled, libraryId, video, category, queryClient]);
@@ -488,6 +490,7 @@ export function useHomepageFeed({
       }
       if (!cursor) return [];
       const page = await listCanonicalScenes(libraryId, cursor, undefined, undefined, {
+        countMode: 'page',
         contentType: 'scene',
         ...(video ? { video } : {}),
         ...(category ? { category } : {}),

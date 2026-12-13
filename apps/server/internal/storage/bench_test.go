@@ -176,9 +176,15 @@ func seedBenchmarkCatalog() benchmarkCatalog {
 // BenchmarkCanonicalSceneListPage reads the first 60-scene page of a
 // 2,000-scene library with the default sort, as the web browse grid does.
 func BenchmarkCanonicalSceneListPage(b *testing.B) {
+	benchmarkScenePage(b, false)
+}
+func BenchmarkCanonicalSceneListPageOnly(b *testing.B) {
+	benchmarkScenePage(b, true)
+}
+func benchmarkScenePage(b *testing.B, pageOnly bool) {
 	fixture := sharedBenchmarkCatalog(b)
 	ctx := context.Background()
-	params := storage.ListScenesPageParams{LibraryID: fixture.library.ID, Limit: benchmarkScenePageSize}
+	params := storage.ListScenesPageParams{LibraryID: fixture.library.ID, Limit: benchmarkScenePageSize, PageCountOnly: pageOnly}
 	page, err := fixture.database.ListScenesPage(ctx, params)
 	if err != nil || len(page.Items) != benchmarkScenePageSize {
 		b.Fatalf("warm scene page = %d scenes, %v", len(page.Items), err)

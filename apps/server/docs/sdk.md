@@ -33,6 +33,12 @@ like `oidcIssuer`, and holds no secrets. Some identity providers give each appli
 native app runs discovery on the issuer listed with its own client ID and falls back to `oidcIssuer` when its
 client ID is not listed (an older server, or one without that client). `oidcIssuer` is unchanged.
 
+**Home and other bounded lists.** Pass `countMode=page` to `listCanonicalScenes` when
+the UI only needs the returned cards. This skips the full count. In this mode `total`
+equals the number of returned items, even when another page exists. Follow `nextCursor`
+and `prevCursor` to navigate. Omit the parameter for exact catalog totals. Include the
+mode in cache keys if a screen supports both kinds of read.
+
 **Previous scene page**. Additive. `listCanonicalScenes` answers an optional `prevCursor`; send it as
 `cursor` to read the page just before. It is null on the first page and on a page read back to the
 start; if the scenes before a page have left the list since, that read returns what is left, possibly

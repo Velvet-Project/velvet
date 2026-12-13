@@ -210,6 +210,8 @@ describe('useHomepageFeed VR choice', () => {
       },
       { timeout: 5000 }
     );
+    for (const seen of of('/api/v1/libraries/library-1/scenes'))
+      expect(seen.url.searchParams.get('countMode')).toBe('page');
     for (const seen of of('/api/v1/libraries/library-1/entity-directory/summary'))
       expect(seen.url.searchParams.get('category')).toBe('gay');
     expect(client.getQueryData(queryKeys.homepageScenes('library-1', 'vr', 'gay'))).toBeTruthy();

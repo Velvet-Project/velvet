@@ -13685,6 +13685,10 @@ export type ListCanonicalScenesData = {
          *
          */
         ids?: string;
+        /**
+         * In page mode total counts only returned items. Follow cursors for navigation.
+         */
+        countMode?: 'exact' | 'page';
     };
     url: '/api/v1/libraries/{libraryId}/scenes';
 };

@@ -412,7 +412,11 @@ func (handler *Handler) listCanonicalScenes(response http.ResponseWriter, reques
 		return
 	}
 	values := request.URL.Query()
-	params := storage.ListScenesPageParams{LibraryID: request.PathValue("libraryId"), Limit: limit}
+	if modes, ok := values["countMode"]; ok && (len(modes) != 1 || (modes[0] != "page" && modes[0] != "exact")) {
+		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The count mode is not valid.")
+		return
+	}
+	params := storage.ListScenesPageParams{LibraryID: request.PathValue("libraryId"), Limit: limit, PageCountOnly: values.Get("countMode") == "page"}
 	if rawIDs := strings.TrimSpace(values.Get("ids")); rawIDs != "" {
 		ids, parseErr := parseSceneIDs(rawIDs)
 		if parseErr != nil || values.Has("orientation") {

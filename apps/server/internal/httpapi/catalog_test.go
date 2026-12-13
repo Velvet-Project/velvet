@@ -407,6 +407,14 @@ func TestCanonicalSceneBrowseAliasAndEditPublicSeams(t *testing.T) {
 	if !ok || len(items) != 1 || first["nextCursor"] == nil {
 		t.Fatalf("scene browse was not bounded: %#v", first)
 	}
+	path := "/api/v1/libraries/" + library.ID + "/scenes?limit=1&countMode="
+	bounded := performJSONRequest(t, routes, http.MethodGet, path+"page", nil, http.StatusOK)
+	if bounded["total"] != float64(1) || bounded["nextCursor"] != first["nextCursor"] || first["total"] == bounded["total"] {
+		t.Fatalf("page totals must preserve navigation: %#v", bounded)
+	}
+	for _, invalid := range []string{"", "bad", "exact&countMode=page"} {
+		performJSONRequest(t, routes, http.MethodGet, path+invalid, nil, http.StatusBadRequest)
+	}
 	for _, filter := range []string{"contentType=film", "sourceId=" + locations[0].SourceID} {
 		performJSONRequest(t, routes, http.MethodGet,
 			"/api/v1/libraries/"+library.ID+"/scenes?limit=1&cursor="+first["nextCursor"].(string)+"&"+filter, nil, http.StatusBadRequest)

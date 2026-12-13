@@ -3200,6 +3200,13 @@ paths:
           schema:
             type: string
             maxLength: 1850
+        - name: countMode
+          in: query
+          description: In page mode total counts only returned items. Follow cursors for navigation.
+          schema:
+            type: string
+            enum: [exact, page]
+            default: exact
       responses:
         '200':
           description: Canonical scene summaries ordered by creation time and Velvet ID.

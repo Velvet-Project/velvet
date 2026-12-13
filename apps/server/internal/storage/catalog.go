@@ -474,17 +474,18 @@ type UpdateSceneParams struct {
 // ListScenesPageParams selects one browse page. SceneIDs, when set, selects
 // those scenes and ignores every other browse filter and cursor.
 type ListScenesPageParams struct {
-	Portrait     bool
-	ContentType  string
-	SourceIDs    []string
-	Review       string
-	LibraryID    string
-	Query        string
-	Sort         string
-	Direction    string
-	PerformerIDs []string
-	StudioIDs    []string
-	TagIDs       []string
+	PageCountOnly bool
+	Portrait      bool
+	ContentType   string
+	SourceIDs     []string
+	Review        string
+	LibraryID     string
+	Query         string
+	Sort          string
+	Direction     string
+	PerformerIDs  []string
+	StudioIDs     []string
+	TagIDs        []string
 	// AnyTagIDs keeps scenes with at least one of these tags (a featured
 	// category's tag family); TagIDs requires each of its tags.
 	AnyTagIDs []string
@@ -937,7 +938,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		params.ContentType = ""
 	}
 	if len(params.SceneIDs) > 0 {
-		params = ListScenesPageParams{LibraryID: params.LibraryID, Limit: params.Limit, SceneIDs: params.SceneIDs}
+		params = ListScenesPageParams{LibraryID: params.LibraryID, Limit: params.Limit, SceneIDs: params.SceneIDs, PageCountOnly: params.PageCountOnly}
 	}
 	params.LibraryID = strings.TrimSpace(params.LibraryID)
 	params.Query = strings.TrimSpace(params.Query)
@@ -1174,7 +1175,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			}
 		}
 	}
-	if params.ContentType == "" {
+	if params.ContentType == "" && !params.PageCountOnly {
 		if err := reader.QueryRowContext(ctx, database.bind(countQuery), countArguments...).Scan(&total); err != nil {
 			return ScenePage{}, fmt.Errorf("count scene page: %w", err)
 		}
@@ -1254,11 +1255,11 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		var keyQuery string
 		var sparse *filmPagePlan
 		if params.ContentType != "" {
-			keyQuery = classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction, yearCondition)
+			keyQuery = classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction, yearCondition, params.PageCountOnly)
 			if params.ContentType == "film" {
 				sparse = &filmPagePlan{libraryID: params.LibraryID, argument: len(keyArguments) + len(countArguments), query: sceneMatchPageSQL(
 					`SELECT scene.id,scene.sort_value FROM (SELECT scene.id,scene.library_id,scene.content_type_override,`+sortExpression+` AS sort_value FROM `+filtered+`
- AND (scene.content_type_override='film' OR scene.id=ANY(?::varchar[])) OFFSET 0) scene WHERE `+sceneContentTypeSQL+`=?`, sortExpression, cursorCondition, direction, yearCondition)}
+ AND (scene.content_type_override='film' OR scene.id=ANY(?::varchar[])) OFFSET 0) scene WHERE `+sceneContentTypeSQL+`=?`, sortExpression, cursorCondition, direction, yearCondition, params.PageCountOnly)}
 			}
 		} else {
 			keyQuery = `SELECT scene.id,` + sortExpression + `::text FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
@@ -1339,6 +1340,9 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	}
 	if err := database.hydrateSceneSummaries(ctx, items); err != nil {
 		return ScenePage{}, err
+	}
+	if params.PageCountOnly {
+		total = int64(len(items))
 	}
 	return ScenePage{Items: items, HasMore: hasMore, Total: total, LastSortValue: lastSortValue,
 		FirstSortValue: firstSortValue}, nil
@@ -1444,15 +1448,22 @@ const serialClassificationSQL = "SET LOCAL max_parallel_workers_per_gather = 0"
 // keyset queries. Each kind contributes one bit, so duplicates do not matter
 // and the longest matching folder rule is resolved once per copy. Location
 // filters restrict eligible titles, never the copies used to classify them.
-func classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction, yearCondition string) string {
+func classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction, yearCondition string, pageOnly bool) string {
 	return sceneMatchPageSQL(`
 		SELECT candidate.id, candidate.sort_value
 		FROM (SELECT scene.id,scene.content_type_override,`+sortExpression+` AS sort_value FROM `+filtered+`) candidate
-		`+sceneCopyTypesJoin+`WHERE COALESCE(candidate.content_type_override,copies.kind,'unclassified')=?`, sortExpression, cursorCondition, direction, yearCondition)
+		`+sceneCopyTypesJoin+`WHERE COALESCE(candidate.content_type_override,copies.kind,'unclassified')=?`, sortExpression, cursorCondition, direction, yearCondition, pageOnly)
 }
 
-func sceneMatchPageSQL(matches, sortExpression, cursorCondition, direction, yearCondition string) string {
+func sceneMatchPageSQL(matches, sortExpression, cursorCondition, direction, yearCondition string, pageOnly bool) string {
 	cursor := strings.ReplaceAll(cursorCondition, sortExpression, "scene.sort_value")
+	if pageOnly {
+		if yearCondition != "" {
+			yearCondition = " AND " + yearCondition
+		}
+		return "SELECT scene.id,scene.sort_value::text,0 FROM (" + matches + ") scene WHERE TRUE " + yearCondition + cursor +
+			" ORDER BY scene.sort_value " + direction + ",scene.id " + direction + " LIMIT ?"
+	}
 	// Materialize the requested content type before resolving release dates. A
 	// film year should only inspect film claims, even in a large mixed library.
 	prefix := "WITH matches AS MATERIALIZED ("

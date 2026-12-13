@@ -73,7 +73,7 @@ func TestContentTypeBrowseEvidence(t *testing.T) {
 	old := `SELECT count(*) FROM scenes scene WHERE scene.library_id=? AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id) AND ` + sceneContentTypeSQL + `=?`
 	t.Logf("correlated count:\n%s", explainQuery(t, ctx, db, old, defaultLibraryID, "film"))
 	filtered := `scenes scene WHERE scene.library_id=? AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)`
-	t.Logf("grouped count and keys:\n%s", explainQuery(t, ctx, db, classifiedScenePageSQL(filtered, "scene.created_at", "", "DESC", ""), defaultLibraryID, defaultLibraryID, "film", 51))
+	t.Logf("grouped count and keys:\n%s", explainQuery(t, ctx, db, classifiedScenePageSQL(filtered, "scene.created_at", "", "DESC", "", false), defaultLibraryID, defaultLibraryID, "film", 51))
 	for _, kind := range []string{"film", "scene", "conflict", "unclassified"} {
 		var total int64
 		duration := medianDuration(t, 3, func() error {
@@ -180,6 +180,12 @@ func TestContentTypeBrowseMatchesSummaries(t *testing.T) {
 		var got []string
 		for len(got) <= len(want) {
 			page := list(params)
+			bounded := params
+			bounded.PageCountOnly = true
+			limited := list(bounded)
+			if limited.Total != int64(len(page.Items)) || limited.HasMore != page.HasMore || !slices.EqualFunc(limited.Items, page.Items, func(a, b Scene) bool { return a.ID == b.ID }) {
+				t.Fatalf("%s page-only count changed navigation", sort)
+			}
 			if page.Total != int64(len(want)) {
 				t.Fatalf("%s total %d, want %d", sort, page.Total, len(want))
 			}
