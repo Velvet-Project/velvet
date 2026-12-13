@@ -41,3 +41,29 @@ describe('server runtime config', () => {
     expect(buildRuntimeConfig({}, { customLogo: null }).VITE_CUSTOM_LOGO_URL).toBe('');
   });
 });
+
+describe('device authorization configuration', () => {
+  const env = {
+    VITE_OIDC_AUTHORITY: 'https://id.example/issuer',
+    VELVET_DEVICE_VERIFICATION_URI: 'https://id.example/device',
+    VELVET_DEVICE_CODE_PARAMETER: 'user_code',
+  };
+  it('publishes only a configured issuer-origin page and an approved parameter name', () => {
+    expect(buildRuntimeConfig(env)).toMatchObject(env);
+    expect(
+      buildRuntimeConfig({ ...env, VELVET_DEVICE_CODE_PARAMETER: 'redirect_uri' })
+        .VELVET_DEVICE_CODE_PARAMETER
+    ).toBe('');
+  });
+  it.each([
+    'http://id.example/device',
+    'https://id.example.evil/device',
+    'https://secret@id.example/device',
+    '/device',
+    'https://id.example/#x',
+  ])('rejects %s', (url) => {
+    expect(buildRuntimeConfig({ ...env, VELVET_DEVICE_VERIFICATION_URI: url })).not.toHaveProperty(
+      'VELVET_DEVICE_VERIFICATION_URI'
+    );
+  });
+});

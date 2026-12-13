@@ -109,3 +109,10 @@ describe('auth redirect helpers', () => {
     ).toBe('/scene/123?tab=details');
   });
 });
+
+it('keeps only the exact TV activation page out of automatic browser login', () => {
+  for (const path of ['/activate', '/activate/'])
+    expect(isBrowserEntryRequest({ method: 'GET', path })).toBe(false);
+  for (const path of ['/activate/account', '/activated'])
+    expect(isBrowserEntryRequest({ method: 'GET', path })).toBe(true);
+});

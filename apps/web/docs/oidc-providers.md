@@ -134,3 +134,37 @@ identity_providers:
 
 - `USE_BACKCHANNEL_LOGOUT` and `/auth/backchannel-logout` end sessions immediately when the provider logs a user out. Re-checks still catch accounts that were disabled or revoked without a logout event.
 - Re-checks and refresh tokens never leave the Web server. The browser only ever holds the session cookie.
+
+## TV sign-in at /activate
+
+The TV uses the configured identity provider's OAuth device authorization grant
+([RFC 8628](https://www.rfc-editor.org/rfc/rfc8628.html)). The provider issues the TV a device
+code and a separate user code. The TV keeps its device code, displays the user code and QR,
+and polls the provider's token endpoint. The provider authenticates the viewer and asks them
+to approve the TV. Velvet Core validates the resulting token against the configured clients.
+Browser login and TV login are separate. A provider with browser OIDC alone needs device
+authorization enabled for the native client before this flow can work.
+
+The optional public shortcut at `https://your-velvet-host/activate` is available without a
+Velvet browser session. Configure the web gateway with the exact, stable HTTPS
+`verification_uri` returned for the TV client. It must share the origin of
+`VITE_OIDC_AUTHORITY` (the primary issuer in the bundled deployment). Do not use the token
+endpoint, device authorization endpoint, a personalized `verification_uri_complete`, or secrets.
+This value is public in `/api/config`.
+
+```dotenv
+VELVET_DEVICE_VERIFICATION_URI=https://id.example.org/device
+VELVET_DEVICE_CODE_PARAMETER=
+```
+
+Leave the second setting empty to enter the code on the provider's page. If the provider
+documents a query parameter for prefilling the user code, set it to `user_code`, `userCode`
+or `code` as appropriate. The browser will then offer code entry on Velvet and send it directly
+to the configured page when the viewer continues. The code can appear in the provider's
+URL and logs. Ignore unsolicited activation requests and verify the TV code before approving.
+Velvet never takes a password on this page or automatically submits a code from a link.
+
+Both TV clients show the shortcut only when the actual verification URI exactly matches the
+gateway setting. Other issuers, older gateways and providers using a different verification
+origin retain the provider's own URL and QR. Phone remote pairing uses a separate encrypted
+local connection and requires comparing the pairing code and approving the phone on TV.

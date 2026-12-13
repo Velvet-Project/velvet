@@ -187,7 +187,7 @@ msgid "{0, plural, one {Also: # retired ID, merged upstream} other {Also: # reti
 msgstr "{0, plural, one {גם: מזהה אחד שהוצא משימוש, מוזג אצל הספק} two {גם: שני מזהים שהוצאו משימוש, מוזגו אצל הספק} other {גם: # מזהים שהוצאו משימוש, מוזגו אצל הספק}}"
 
 #. placeholder {0}: ticked.length
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:298
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:300
 msgid "{0, plural, one {Install and enable # plugin} other {Install and enable # plugins}}"
 msgstr "{0, plural, one {התקן והפעל תוסף אחד} two {התקן והפעל שני תוספים} other {התקן והפעל # תוספים}}"
 
@@ -632,7 +632,7 @@ msgstr "{pathExample} או {shareExample}"
 msgid "{performers, plural, one {# performer} other {# performers}}"
 msgstr "{performers, plural, one {מבצע אחד} two {שני מבצעים} other {# מבצעים}}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:117
+#: src/app/pages/admin/PluginsAdmin.tsx:118
 msgid "{pluginName} {version} is staged and cannot run until you approve its permissions."
 msgstr "{pluginName} {version} הוכן ולא יוכל לפעול עד שתאשר את ההרשאות שלו."
 
@@ -770,15 +770,15 @@ msgstr "{selectedCount, plural, one {קובץ אחד נבחר} two {שני קב�
 msgid "{source} → {destination}"
 msgstr "{source} → {destination}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:760
+#: src/app/pages/admin/PluginsAdmin.tsx:762
 msgid "{sourceName} could not be reached, so its plugins are not listed."
 msgstr "לא ניתן היה להתחבר אל {sourceName}, ולכן התוספים שלו אינם מוצגים."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:758
+#: src/app/pages/admin/PluginsAdmin.tsx:760
 msgid "{sourceName} could not be reached. Disable this source to load the remaining catalog."
 msgstr "לא ניתן היה להתחבר אל {sourceName}. השבת מקור זה כדי לטעון את שאר הקטלוג."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:757
+#: src/app/pages/admin/PluginsAdmin.tsx:759
 msgid "{sourceName} could not be reached. Try again later; installed plugins remain available."
 msgstr "לא ניתן היה להתחבר אל {sourceName}. נסה שוב מאוחר יותר; תוספים מותקנים נשארים זמינים."
 
@@ -1004,7 +1004,7 @@ msgstr "לא ניתן היה להתחבר למקור תוספים. בדוק את
 msgid "a preview decode"
 msgstr "פענוח לתצוגה מקדימה"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:666
+#: src/app/pages/admin/PluginsAdmin.tsx:668
 msgid "A previous event delivery gap was acknowledged. Events skipped during that gap cannot be replayed."
 msgstr "פער קודם במסירת אירועים אושר. לא ניתן לשדר מחדש אירועים שדולגו במהלך הפער."
 
@@ -1046,12 +1046,12 @@ msgstr "A–Z"
 msgid "A:"
 msgstr "א:"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:894
+#: src/app/pages/admin/PluginsAdmin.tsx:896
 msgid "Abort and keep effects"
 msgstr "בטל ושמור את ההשפעות"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:586
-#: src/app/pages/admin/PluginsAdmin.tsx:862
+#: src/app/pages/admin/PluginsAdmin.tsx:588
+#: src/app/pages/admin/PluginsAdmin.tsx:864
 msgid "Abort unfinished invocation"
 msgstr "בטל את ההפעלה שלא הושלמה"
 
@@ -1197,7 +1197,7 @@ msgstr "קודם יש להוסיף ספרייה בניהול."
 msgid "Add a location"
 msgstr "הוסף מיקום"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:800
+#: src/app/pages/admin/PluginsAdmin.tsx:802
 msgid "Add a plugin source"
 msgstr "הוסף מקור תוספים"
 
@@ -1255,7 +1255,7 @@ msgid "Add server:"
 msgstr "הוסף שרת:"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:946
-#: src/app/pages/admin/PluginsAdmin.tsx:854
+#: src/app/pages/admin/PluginsAdmin.tsx:856
 msgid "Add source"
 msgstr "הוסף מקור"
 
@@ -1304,7 +1304,7 @@ msgid "Adding…"
 msgstr "מוסיף…"
 
 #. placeholder {0}: change.added.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:1002
+#: src/app/pages/admin/PluginsAdmin.tsx:1004
 msgid "Adds {0}"
 msgstr "מוסיף את {0}"
 
@@ -1368,7 +1368,7 @@ msgstr "שמות נוספים"
 msgid "Aliases"
 msgstr "כינויים"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:279
+#: src/app/pages/admin/PluginsAdmin.tsx:280
 #: src/app/pages/CanonicalEntities.tsx:620
 #: src/app/pages/Favorites.tsx:71
 #: src/app/pages/NewReleases.tsx:148
@@ -1531,7 +1531,7 @@ msgstr "מותר"
 msgid "Already current"
 msgstr "כבר עדכני"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:64
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:65
 msgid "Already installed."
 msgstr "כבר מותקן."
 
@@ -1581,7 +1581,7 @@ msgstr "נדרש קובץ וידאו זמין. בדוק את המיקום הזה
 msgid "An existing review decision prevents this import."
 msgstr "החלטת בדיקה קיימת מונעת את הייבוא הזה."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:575
+#: src/app/pages/admin/PluginsAdmin.tsx:577
 msgid "An unfinished invocation needs review before this plugin can run again."
 msgstr "יש לבדוק הפעלה שלא הושלמה לפני שהתוסף הזה יוכל לפעול שוב."
 
@@ -1681,7 +1681,7 @@ msgstr "אישור {host} עבור {libraryName}"
 msgid "Approve a TV code"
 msgstr "אישור קוד מהטלוויזיה"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1079
+#: src/app/pages/admin/PluginsAdmin.tsx:1081
 msgid "Approve and activate"
 msgstr "אשר והפעל"
 
@@ -1918,7 +1918,7 @@ msgstr "התבקש תיוג אוטומטי"
 msgid "available"
 msgstr "זמין"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:765
+#: src/app/pages/admin/PluginsAdmin.tsx:767
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:160
 #: src/app/pages/SceneMediaDetails.tsx:447
 msgid "Available"
@@ -2313,7 +2313,7 @@ msgstr "עיין באולפנים בספרייה שלך."
 msgid "Browse tags in your library."
 msgstr "עיין בתגים בספרייה שלך."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:691
+#: src/app/pages/admin/PluginsAdmin.tsx:693
 msgid "Browser storage only"
 msgstr "אחסון בדפדפן בלבד"
 
@@ -2380,8 +2380,8 @@ msgstr "מחשב…"
 #: src/app/pages/admin/LocationTypeReview.tsx:154
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:129
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:496
-#: src/app/pages/admin/PluginsAdmin.tsx:863
-#: src/app/pages/admin/PluginsAdmin.tsx:901
+#: src/app/pages/admin/PluginsAdmin.tsx:865
+#: src/app/pages/admin/PluginsAdmin.tsx:903
 #: src/app/pages/CanonicalScenes.tsx:552
 #: src/app/pages/CanonicalScenes.tsx:571
 #: src/app/pages/PlaylistDetail.tsx:99
@@ -2402,7 +2402,7 @@ msgstr "מחשב…"
 msgid "Cancel"
 msgstr "לבטל"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:944
+#: src/app/pages/admin/PluginsAdmin.tsx:946
 msgid "Cancel downgrade"
 msgstr "בטל שנמוך גרסה"
 
@@ -2426,7 +2426,7 @@ msgstr "בטל בחירה"
 msgid "Cancel task"
 msgstr "בטל משימה"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1088
+#: src/app/pages/admin/PluginsAdmin.tsx:1090
 msgid "Cancel upload"
 msgstr "בטל העלאה"
 
@@ -2741,7 +2741,7 @@ msgstr "לחץ על סמל הסימניה בתוכן שברצונך לשמור. 
 msgid "Client"
 msgstr "לקוח"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:485
+#: src/app/pages/admin/PluginsAdmin.tsx:487
 msgid "Client app"
 msgstr ""
 
@@ -2813,7 +2813,7 @@ msgstr "סגור את מציג התמונות"
 msgid "Close mini player"
 msgstr "סגור מיני נגן"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:164
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:165
 msgid "Close plugin setup"
 msgstr "סגירת הגדרת התוספים"
 
@@ -2856,6 +2856,10 @@ msgstr "שם האשכול"
 #: src/components/DeviceTokenManager.tsx:211
 msgid "Code"
 msgstr "קוד"
+
+#: src/app/pages/ActivateTV.tsx:58
+msgid "Code shown on your TV"
+msgstr ""
 
 #: src/app/pages/Favorites.tsx:339
 #: src/app/pages/Favorites.tsx:379
@@ -2953,7 +2957,7 @@ msgstr "טפטוף מוגדר: {configuredPerHour} בשעה מכל סוג"
 msgid "Confirm"
 msgstr "אשר"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1141
+#: src/app/pages/admin/PluginsAdmin.tsx:1143
 msgid "Confirm and upload"
 msgstr "אשר והעלה"
 
@@ -2965,7 +2969,7 @@ msgstr "אשר ביטול"
 msgid "Confirm delete"
 msgstr "אשר מחיקה"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:943
+#: src/app/pages/admin/PluginsAdmin.tsx:945
 msgid "Confirm downgrade"
 msgstr "אשר שנמוך גרסה"
 
@@ -2997,7 +3001,7 @@ msgstr "אושר"
 msgid "Confirming adds a Core image-to-performer relationship. Rejecting records durable evidence so the plugin does not repeat the same suggestion."
 msgstr "אישור מוסיף קשר תמונה-למבצע ב-Core. דחייה מתעדת ראיה קבועה כדי שהתוסף לא יחזור על אותה הצעה."
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:288
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:290
 msgid "Confirming installs and enables the selected plugins and grants the selected permissions. User data stays in the browser unless server storage is selected."
 msgstr "האישור מתקין ומפעיל את התוספים שנבחרו ומעניק את ההרשאות שנבחרו. נתוני המשתמש נשארים בדפדפן, אלא אם נבחר אחסון בשרת."
 
@@ -3120,9 +3124,14 @@ msgstr ""
 msgid "Content type: {currentLabel}"
 msgstr "סוג תוכן: {currentLabel}"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:214
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:215
 msgid "Continue"
 msgstr "המשך"
+
+#: src/app/pages/ActivateTV.tsx:74
+#: src/app/pages/ActivateTV.tsx:79
+msgid "Continue to sign-in"
+msgstr ""
 
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:218
 msgid "Continue watching"
@@ -3532,7 +3541,7 @@ msgstr "מדיה פגומה"
 msgid "Dark"
 msgstr "כהה"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:702
+#: src/app/pages/admin/PluginsAdmin.tsx:704
 msgid "Data storage"
 msgstr "אחסון נתונים"
 
@@ -3883,8 +3892,8 @@ msgstr "השבת את {sourceName}"
 msgid "Disable analysis"
 msgstr "השבת ניתוח"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:521
-#: src/app/pages/admin/PluginsAdmin.tsx:570
+#: src/app/pages/admin/PluginsAdmin.tsx:523
+#: src/app/pages/admin/PluginsAdmin.tsx:572
 msgid "Disable plugin"
 msgstr "השבת תוסף"
 
@@ -3894,8 +3903,8 @@ msgstr "השבת את התוסף, בטל את ההפעלה שלו שלא הוש�
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:715
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:45
-#: src/app/pages/admin/PluginsAdmin.tsx:363
-#: src/app/pages/admin/PluginsAdmin.tsx:767
+#: src/app/pages/admin/PluginsAdmin.tsx:364
+#: src/app/pages/admin/PluginsAdmin.tsx:769
 #: src/app/pages/SceneMediaDetails.tsx:194
 #: src/components/settings/ModuleAvailabilitySettings.tsx:16
 #: src/modules/interactive/TimedActionPluginSettings.tsx:172
@@ -3917,7 +3926,7 @@ msgstr "בטל שינויים"
 msgid "Discard device change"
 msgstr "בטל את השינוי במכשיר"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:937
+#: src/app/pages/admin/PluginsAdmin.tsx:939
 msgid "Discard queued events and resume delivery"
 msgstr "בטל את האירועים בתור והמשך את המסירה"
 
@@ -3981,7 +3990,7 @@ msgstr "אל תכלול סיסמאות או פרטים אישיים. מנהלי 
 msgid "Don't link"
 msgstr "אל תקשר"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:180
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:181
 #: src/app/pages/admin/LibraryScanAdmin.tsx:434
 #: src/components/CatalogEntityEditDialog.tsx:138
 #: src/components/DevicePairingPanel.tsx:136
@@ -4199,12 +4208,12 @@ msgstr "גרפיקה מוטמעת של Stash מדולגת; Velvet יכול לי�
 msgid "Enable"
 msgstr "הפעל"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:514
+#: src/app/pages/admin/PluginsAdmin.tsx:516
 msgid "Enable {pluginName}"
 msgstr "הפעל את {pluginName}"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:705
-#: src/app/pages/admin/PluginsAdmin.tsx:774
+#: src/app/pages/admin/PluginsAdmin.tsx:776
 msgid "Enable {sourceName}"
 msgstr "הפעל את {sourceName}"
 
@@ -4216,7 +4225,7 @@ msgstr "הפעל ניתוח"
 msgid "Enable playful hidden UI surprises."
 msgstr "אפשר הפתעות UI נסתרות שובבות."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:522
+#: src/app/pages/admin/PluginsAdmin.tsx:524
 msgid "Enable plugin"
 msgstr "הפעל תוסף"
 
@@ -4233,13 +4242,13 @@ msgid "Enable VR detection for {name}"
 msgstr ""
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:715
-#: src/app/pages/admin/PluginsAdmin.tsx:362
-#: src/app/pages/admin/PluginsAdmin.tsx:782
+#: src/app/pages/admin/PluginsAdmin.tsx:363
+#: src/app/pages/admin/PluginsAdmin.tsx:784
 #: src/app/pages/SceneMediaDetails.tsx:194
 msgid "Enabled"
 msgstr "מופעל"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:766
+#: src/app/pages/admin/PluginsAdmin.tsx:768
 msgid "Enabled · catalog not checked"
 msgstr "מופעל · הקטלוג לא נבדק"
 
@@ -4314,6 +4323,10 @@ msgstr "הזן חפיפה בין {0}% ל-{1}%."
 msgid "Enter PIN"
 msgstr "הזן קוד PIN"
 
+#: src/app/pages/ActivateTV.tsx:78
+msgid "Enter the code from your TV on the next page."
+msgstr ""
+
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:441
 msgid "Enter the Stash address. Velvet adds /graphql automatically."
 msgstr "הזינו את כתובת Stash. Velvet יוסיף את /graphql באופן אוטומטי."
@@ -4370,7 +4383,7 @@ msgstr "אתניות"
 msgid "Event"
 msgstr "אירוע"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:596
+#: src/app/pages/admin/PluginsAdmin.tsx:598
 msgid "Event delivery is paused for this plugin because its queue reached a retention limit. Some committed events were not delivered. Other plugins continue receiving events."
 msgstr "מסירת האירועים לתוסף הזה מושהית, כי התור שלו הגיע למגבלת שמירה. חלק מהאירועים שאושרו לא נמסרו. תוספים אחרים ממשיכים לקבל אירועים."
 
@@ -4845,7 +4858,7 @@ msgstr "קושחה 4 דורשת כרגע מזהה אפליקציה של Handy. �
 msgid "First segment to served"
 msgstr "קטע ראשון להגשה"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:163
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:164
 msgid "First-run setup"
 msgstr "הגדרה ראשונית"
 
@@ -5300,11 +5313,11 @@ msgid "handles sensitive data"
 msgstr "מטפל במידע רגיש"
 
 #. placeholder {0}: plugin.review.privacyRisk
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:280
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:282
 msgid "Handles sensitive data (privacy risk: {0}). Review its privacy, retention, export and erasure behavior."
 msgstr "מטפל במידע רגיש (סיכון פרטיות: {0}). בדקו את אופן הטיפול שלו בפרטיות, בשמירה, בייצוא ובמחיקה."
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:281
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:283
 msgid "Handles sensitive data. Review its privacy, retention, export and erasure behavior."
 msgstr "מטפל במידע רגיש. בדקו את אופן הטיפול שלו בפרטיות, בשמירה, בייצוא ובמחיקה."
 
@@ -5490,19 +5503,19 @@ msgstr "יצירת תצוגות מקדימות בריחוף"
 msgid "How to connect"
 msgstr "איך להתחבר"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:878
+#: src/app/pages/admin/PluginsAdmin.tsx:880
 msgid "I acknowledge that effects are preserved and work may be incomplete."
 msgstr "אני מאשר שההשפעות נשמרות ושהעבודה עשויה להיות חלקית."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:921
+#: src/app/pages/admin/PluginsAdmin.tsx:923
 msgid "I acknowledge that these events will be discarded and missing events cannot be recovered."
 msgstr "אני מאשר שהאירועים האלה יימחקו ושלא ניתן לשחזר אירועים חסרים."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1065
+#: src/app/pages/admin/PluginsAdmin.tsx:1067
 msgid "I approve the selected permissions and data handling."
 msgstr "אני מאשר את ההרשאות שנבחרו ואת אופן הטיפול בנתונים."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1064
+#: src/app/pages/admin/PluginsAdmin.tsx:1066
 msgid "I approve this app."
 msgstr ""
 
@@ -5666,6 +5679,10 @@ msgstr "באפליקציית Jellyfin, הוסיפו את השרת הזה ואז 
 msgid "In progress: {current} of {total} checked"
 msgstr "בתהליך: נבדקו {current} מתוך {total}"
 
+#: src/app/pages/admin/PluginReviewBadge.tsx:6
+msgid "In review"
+msgstr ""
+
 #: src/app/pages/admin/PerformerReviewQueue.tsx:428
 msgid "In the queue"
 msgstr "בתור"
@@ -5696,16 +5713,16 @@ msgstr "בדוק גרפיקה"
 msgid "Inspecting media devices…"
 msgstr "בודק התקני מדיה…"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:439
+#: src/app/pages/admin/PluginsAdmin.tsx:440
 msgid "Install"
 msgstr "התקן"
 
 #. placeholder {0}: plugin.name
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:240
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:241
 msgid "Install {0}"
 msgstr "התקנת {0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:431
+#: src/app/pages/admin/PluginsAdmin.tsx:432
 msgid "Install {pluginName}"
 msgstr "התקן את {pluginName}"
 
@@ -5717,12 +5734,12 @@ msgstr "התקן והפעל את Local NFO Metadata בתוספים, ואז נס�
 msgid "Install and enable the user-data plugin in"
 msgstr "התקינו והפעילו את תוסף נתוני המשתמש ב-"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:260
-#: src/app/pages/admin/PluginsAdmin.tsx:1087
+#: src/app/pages/admin/PluginsAdmin.tsx:261
+#: src/app/pages/admin/PluginsAdmin.tsx:1089
 msgid "Install from file"
 msgstr "התקן מקובץ"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:959
+#: src/app/pages/admin/PluginsAdmin.tsx:961
 msgid "Install older version"
 msgstr "התקן גרסה ישנה יותר"
 
@@ -5738,20 +5755,20 @@ msgstr "ברירות מחדל להתקנה"
 msgid "Installation does not grant permissions or start analysis. Activation is an explicit administrator decision."
 msgstr "ההתקנה אינה מעניקה הרשאות ואינה מתחילה ניתוח. ההפעלה היא החלטה מפורשת של מנהל המערכת."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:280
-#: src/app/pages/admin/PluginsAdmin.tsx:365
+#: src/app/pages/admin/PluginsAdmin.tsx:281
+#: src/app/pages/admin/PluginsAdmin.tsx:366
 msgid "Installed"
 msgstr "מותקן"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:60
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:61
 msgid "Installed and enabled."
 msgstr "הותקן והופעל."
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:62
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:63
 msgid "Installed. It asks for more than was shown here, so review its permissions in Administration → Plugins before it can run."
 msgstr "הותקן. הוא מבקש יותר ממה שהוצג כאן, לכן בדקו את ההרשאות שלו בניהול ← תוספים לפני שיוכל לפעול."
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:297
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:299
 msgid "Installing…"
 msgstr "מתקין…"
 
@@ -5848,7 +5865,7 @@ msgstr "הפרופיל של המזהה הזה סותר את הרשומה הנו�
 msgid "Its own profile conflicts with the proposed record, so it is never moved automatically."
 msgstr "הפרופיל של המזהה הזה סותר את הרשומה המוצעת, ולכן הוא לעולם לא מועבר אוטומטית."
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:274
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:276
 msgid "Its permissions are not listed by the source. If it asks for any, it waits for your review in Administration → Plugins."
 msgstr "המקור אינו מפרט את ההרשאות שלו. אם יבקש הרשאות כלשהן, הוא ימתין לבדיקה שלכם בניהול ← תוספים."
 
@@ -6115,7 +6132,7 @@ msgstr "שימוש אחרון: {0}"
 msgid "Latency offset (ms)"
 msgstr "פיצוי השהיה (אלפיות שנייה)"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:155
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:156
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:572
 #: src/app/pages/admin/PerformerReviewQueue.tsx:481
 msgid "Later"
@@ -6344,7 +6361,7 @@ msgstr "טוען היסטוריית ניסיונות…"
 msgid "Loading audit events…"
 msgstr "טוען אירועי ביקורת…"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:184
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:185
 msgid "Loading available plugins…"
 msgstr "טוען תוספים זמינים…"
 
@@ -6498,7 +6515,7 @@ msgid "Loading player…"
 msgstr "טוען נגן…"
 
 #: src/app/pages/Admin.tsx:417
-#: src/app/pages/admin/PluginsAdmin.tsx:270
+#: src/app/pages/admin/PluginsAdmin.tsx:271
 msgid "Loading plugins…"
 msgstr "טוען תוספים…"
 
@@ -7147,7 +7164,7 @@ msgstr "ספק המטא-נתונים אינו זמין"
 
 #: src/app/pages/Admin.tsx:54
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1133
-#: src/app/pages/admin/PluginsAdmin.tsx:493
+#: src/app/pages/admin/PluginsAdmin.tsx:495
 #: src/components/EntityMetadataRefresh.tsx:1293
 msgid "Metadata providers"
 msgstr "ספקי מטא-נתונים"
@@ -7182,7 +7199,7 @@ msgstr "המטא-נתונים יובאו, אבל לא ניתן היה לשמור
 msgid "Migrate from Stash"
 msgstr "הגר מ-Stash"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:359
+#: src/app/pages/admin/PluginsAdmin.tsx:360
 msgid "Migrating…"
 msgstr "מעביר…"
 
@@ -7884,11 +7901,11 @@ msgstr "עדיין לא קוטלגו מצגות הניתנות להשמעה."
 msgid "No playback starts have been recorded yet."
 msgstr "עדיין לא תועדו התחלות השמעה."
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:211
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:212
 msgid "No plugins are available yet. You can install plugins later from Administration → Plugins."
 msgstr "עדיין אין תוספים זמינים. אפשר להתקין תוספים מאוחר יותר דרך ניהול ← תוספים."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:273
+#: src/app/pages/admin/PluginsAdmin.tsx:274
 msgid "No plugins are listed in the enabled sources."
 msgstr "אין תוספים במקורות המופעלים."
 
@@ -7947,7 +7964,7 @@ msgstr "אין מהדורות בתצוגה הזו"
 msgid "No releases yet"
 msgstr "אין עדיין מהדורות"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:298
+#: src/app/pages/admin/PluginsAdmin.tsx:299
 msgid "No results"
 msgstr ""
 
@@ -8074,7 +8091,7 @@ msgstr "אין VR"
 msgid "Non-Binary"
 msgstr "לא בינארי"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:995
+#: src/app/pages/admin/PluginsAdmin.tsx:997
 msgid "none"
 msgstr "אין"
 
@@ -8118,12 +8135,12 @@ msgid "Not in the configured device list"
 msgstr "לא ברשימת המכשירים שהוגדרה"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:262
-#: src/app/pages/admin/PluginsAdmin.tsx:282
-#: src/app/pages/admin/PluginsAdmin.tsx:366
+#: src/app/pages/admin/PluginsAdmin.tsx:283
+#: src/app/pages/admin/PluginsAdmin.tsx:367
 msgid "Not installed"
 msgstr "לא מותקן"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:67
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:68
 msgid "Not installed. {reason}"
 msgstr "לא הותקן. {reason}"
 
@@ -8153,7 +8170,7 @@ msgstr "לא נדרש"
 msgid "Not searched"
 msgstr "לא חופש"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:64
+#: src/app/pages/admin/PluginsAdmin.tsx:65
 msgid "Not signed. Official plugins install only from signed releases."
 msgstr "לא חתום. תוספים רשמיים מותקנים רק מגרסאות חתומות."
 
@@ -8211,7 +8228,7 @@ msgstr "כבוי"
 msgid "Off to start with in discreet mode."
 msgstr "כבוי בהתחלה במצב דיסקרטי."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:86
+#: src/app/pages/admin/PluginsAdmin.tsx:87
 msgid "Official plugin"
 msgstr ""
 
@@ -8280,6 +8297,10 @@ msgstr "שם אחד בכל שורה"
 msgid "One record, several StashDB performers"
 msgstr "רשומה אחת, כמה מבצעים ב־StashDB"
 
+#: src/app/pages/ActivateTV.tsx:41
+msgid "Only approve a request you started on your own TV. Check that the code matches before you approve."
+msgstr ""
+
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:662
 msgid "Only filesystem locations can be scanned."
 msgstr "אפשר לסרוק רק מיקומים במערכת הקבצים."
@@ -8304,7 +8325,7 @@ msgstr "רק סצנות שנבחרו ונטענו נשלחות. המטא-נתו�
 msgid "Only the selected provider searches new titles when active. Otherwise Velvet uses the library defaults."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:504
+#: src/app/pages/admin/PluginsAdmin.tsx:506
 msgid "Open"
 msgstr ""
 
@@ -8793,7 +8814,7 @@ msgid "Permissions"
 msgstr "הרשאות"
 
 #. placeholder {0}: plugin.permissions.join(', ')
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:271
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:273
 msgid "Permissions: {0}"
 msgstr "הרשאות: {0}"
 
@@ -9045,7 +9066,7 @@ msgstr "שגיאות תוספים"
 msgid "Plugin management is unavailable on this server."
 msgstr "ניהול תוספים אינו זמין בשרת הזה."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1099
+#: src/app/pages/admin/PluginsAdmin.tsx:1101
 msgid "Plugin package"
 msgstr "חבילת תוסף"
 
@@ -9056,7 +9077,7 @@ msgstr "חבילת תוסף"
 msgid "Plugin ready"
 msgstr "התוסף מוכן"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:171
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:172
 msgid "Plugin setup results"
 msgstr "תוצאות הגדרת התוספים"
 
@@ -9073,12 +9094,12 @@ msgid "Plugin update awaiting approval"
 msgstr "עדכון התוסף ממתין לאישור"
 
 #: src/app/pages/Admin.tsx:63
-#: src/app/pages/admin/PluginsAdmin.tsx:251
-#: src/app/pages/admin/PluginsAdmin.tsx:276
+#: src/app/pages/admin/PluginsAdmin.tsx:252
+#: src/app/pages/admin/PluginsAdmin.tsx:277
 msgid "Plugins"
 msgstr "תוספים"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:228
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:229
 msgid "Plugins add optional features to Velvet. Recommended plugins are selected except User data, which always starts off. Nothing is installed until you confirm."
 msgstr "תוספים מוסיפים ל-Velvet יכולות אופציונליות. התוספים המומלצים מסומנים, מלבד נתוני משתמש, שתמיד מתחיל כבוי. שום דבר לא מותקן עד שתאשר."
 
@@ -9469,7 +9490,7 @@ msgid "Quick Settings"
 msgstr "הגדרות מהירות"
 
 #. placeholder {0}: change.after.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:1001
+#: src/app/pages/admin/PluginsAdmin.tsx:1003
 msgid "Raises it to {0}"
 msgstr "מעלה ל-{0}"
 
@@ -9632,7 +9653,7 @@ msgstr "לא ניתן היה לטעון או לשמור את בחירות ההמ
 msgid "Recommendations could not be loaded."
 msgstr "לא ניתן היה לטעון המלצות."
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:248
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:250
 #: src/app/pages/CanonicalEntityDetail.tsx:581
 #: src/components/FeedReasonChip.tsx:23
 #: src/components/PerformerRecommendations.tsx:74
@@ -9661,7 +9682,7 @@ msgstr "מחבר מחדש את הזרם..."
 msgid "Recover from trash"
 msgstr "שחזר מהאשפה"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:589
+#: src/app/pages/admin/PluginsAdmin.tsx:591
 msgid "Recovery evidence cannot be safely archived. Check server storage and logs before retrying."
 msgstr "לא ניתן לאחסן בבטחה את ראיות השחזור. בדוק את האחסון והיומנים של השרת לפני ניסיון חוזר."
 
@@ -9878,7 +9899,7 @@ msgstr "נותר"
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:90
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:122
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:139
-#: src/app/pages/admin/PluginsAdmin.tsx:792
+#: src/app/pages/admin/PluginsAdmin.tsx:794
 #: src/app/pages/PlaylistDetail.tsx:509
 #: src/components/DeviceTokenManager.tsx:358
 #: src/components/SceneEditDialog.tsx:510
@@ -9911,7 +9932,7 @@ msgid "Remove {name} from favorites in this tab"
 msgstr ""
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:518
-#: src/app/pages/admin/PluginsAdmin.tsx:790
+#: src/app/pages/admin/PluginsAdmin.tsx:792
 msgid "Remove {sourceName}"
 msgstr "הסר את {sourceName}"
 
@@ -10094,7 +10115,7 @@ msgstr "חובה"
 msgid "Required"
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:762
+#: src/app/pages/admin/PluginsAdmin.tsx:764
 msgid "Required · always enabled"
 msgstr "נדרש · תמיד מופעל"
 
@@ -10155,7 +10176,7 @@ msgstr "רזולוציה מעל מגבלת הלקוח"
 msgid "Resolution above the server policy"
 msgstr "רזולוציה מעל מדיניות השרת"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:900
+#: src/app/pages/admin/PluginsAdmin.tsx:902
 msgid "Resolve event delivery gap"
 msgstr "פתור את הפער במסירת האירועים"
 
@@ -10219,7 +10240,7 @@ msgstr "מחדש…"
 
 #. placeholder {0}: eventGapResolution.eventQueueGap.pendingCount
 #. placeholder {1}: eventGapResolution.eventQueueGap.deadCount
-#: src/app/pages/admin/PluginsAdmin.tsx:911
+#: src/app/pages/admin/PluginsAdmin.tsx:913
 msgid "Retained at quarantine: {0} pending, {1} failed."
 msgstr "נשמרו בהסגר: {0} ממתינים, {1} נכשלו."
 
@@ -10239,7 +10260,7 @@ msgstr "מנגנון שהוצא משימוש"
 msgid "Retired Stash workflows"
 msgstr "תהליכי Stash שהוצאו משימוש"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:150
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:151
 #: src/app/pages/admin/PerformerReviewQueue.tsx:346
 #: src/app/pages/CanonicalSceneDetail.tsx:1678
 #: src/app/pages/CanonicalScenes.tsx:944
@@ -10290,7 +10311,7 @@ msgstr "נסה שוב את בדיקת המצב"
 msgid "Retry task"
 msgstr "נסה שוב את המשימה"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:659
+#: src/app/pages/admin/PluginsAdmin.tsx:661
 msgid "Retry update"
 msgstr "נסה שוב את העדכון"
 
@@ -10311,7 +10332,7 @@ msgstr "נעשה שימוש חוזר ב-{0} משימות קיימות."
 msgid "Review current recovery evidence and acknowledge preserved effects."
 msgstr "בדוק את ראיות השחזור הנוכחיות ואשר את ההשפעות שנשמרו."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:607
+#: src/app/pages/admin/PluginsAdmin.tsx:609
 msgid "Review event delivery gap"
 msgstr "בדוק את הפער במסירת האירועים"
 
@@ -10323,7 +10344,7 @@ msgstr "תיבת סקירה"
 msgid "Review inventoried files and run one explicit, audited operation at a time. Recoverable trash is preferred over permanent deletion."
 msgstr "בדוק את הקבצים שבמלאי והרץ פעולה מפורשת אחת, עם ביקורת, בכל פעם. העדפה לאשפה הניתנת לשחזור על פני מחיקה לצמיתות."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:969
+#: src/app/pages/admin/PluginsAdmin.tsx:971
 msgid "Review later"
 msgstr "בדוק מאוחר יותר"
 
@@ -10354,16 +10375,16 @@ msgstr "בדוק התאמה ביומטרית אופציונלית, אשכולו�
 msgid "Review performer from {0}"
 msgstr "בדוק מבצע מ-{0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:517
+#: src/app/pages/admin/PluginsAdmin.tsx:519
 msgid "Review permissions before enabling this plugin."
 msgstr "בדוק את ההרשאות לפני הפעלת התוסף הזה."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:683
-#: src/app/pages/admin/PluginsAdmin.tsx:715
+#: src/app/pages/admin/PluginsAdmin.tsx:685
+#: src/app/pages/admin/PluginsAdmin.tsx:717
 msgid "Review permissions for {pluginName}"
 msgstr "בדוק את ההרשאות של {pluginName}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:968
+#: src/app/pages/admin/PluginsAdmin.tsx:970
 msgid "Review plugin permissions"
 msgstr "בדוק את הרשאות התוסף"
 
@@ -10377,7 +10398,7 @@ msgstr "תור הבדיקה"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:64
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:92
-#: src/app/pages/admin/PluginsAdmin.tsx:357
+#: src/app/pages/admin/PluginsAdmin.tsx:358
 #: src/components/EntityMetadataRefresh.tsx:535
 #: src/components/EntityMetadataRefresh.tsx:765
 #: src/components/EntityMetadataRefresh.tsx:768
@@ -10415,7 +10436,7 @@ msgid "Review the technical details below."
 msgstr "בדוק את הפרטים הטכניים למטה."
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:634
+#: src/app/pages/admin/PluginsAdmin.tsx:636
 msgid "Review update to {0}"
 msgstr "בדוק את העדכון ל-{0}"
 
@@ -10734,6 +10755,10 @@ msgstr "לא ניתן היה לטעון את היסטוריית הסריקות."
 #: src/app/pages/admin/LibraryScanAdmin.tsx:379
 msgid "Scan issues"
 msgstr "בעיות סריקה"
+
+#: src/app/pages/ActivateTV.tsx:84
+msgid "Scan the QR code on your TV or open the sign-in address shown beside it. Enter the code there to continue."
+msgstr ""
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:665
 msgid "Scan this location only"
@@ -11336,7 +11361,7 @@ msgstr "הוסר על ידי השרת"
 msgid "Server Stats"
 msgstr "סטטיסטיקות שרתים"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:690
+#: src/app/pages/admin/PluginsAdmin.tsx:692
 msgid "Server storage selected"
 msgstr "נבחר אחסון בשרת"
 
@@ -11372,7 +11397,7 @@ msgstr "קבע קצה לולאה"
 msgid "Set loop start"
 msgstr "הגדר התחלה של לולאה"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:162
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:163
 msgid "Set up plugins"
 msgstr "הגדרת תוספים"
 
@@ -11543,6 +11568,10 @@ msgstr ""
 msgid "Sign in again to turn personalization back on."
 msgstr "היכנס שוב כדי להפעיל מחדש את ההתאמה האישית."
 
+#: src/app/pages/ActivateTV.tsx:38
+msgid "Sign in on your TV"
+msgstr ""
+
 #: src/app/pages/PlaylistDetail.tsx:328
 msgid "Sign in required"
 msgstr "נדרשת כניסה"
@@ -11575,19 +11604,23 @@ msgstr ""
 msgid "Sign-in is temporarily unavailable. Try again later."
 msgstr ""
 
+#: src/app/pages/ActivateTV.tsx:43
+msgid "Sign-in provider"
+msgstr ""
+
 #: src/components/sfw/SFWMailSettings.tsx:150
 msgid "Signature"
 msgstr "חתימה"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:86
+#: src/app/pages/admin/PluginsAdmin.tsx:87
 msgid "Signature verified"
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:62
+#: src/app/pages/admin/PluginsAdmin.tsx:63
 msgid "Signed by {signer}"
 msgstr "נחתם על ידי {signer}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:66
+#: src/app/pages/admin/PluginsAdmin.tsx:67
 msgid "Signed by an untrusted identity: {signer}"
 msgstr "נחתם בזהות לא מהימנה: {signer}"
 
@@ -11659,8 +11692,8 @@ msgstr "לא ניתן היה להוסיף לתור חלק מספקי המטא-נ
 msgid "Some older IDs could not be described."
 msgstr "לא ניתן היה לתאר חלק מהמזהים הישנים."
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:201
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:222
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:202
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:223
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "לא ניתן היה להתחבר לחלק ממקורות התוספים, ולכן התוספים שלהם לא מופיעים: {missingSources}"
 
@@ -11712,7 +11745,7 @@ msgstr "מקור"
 msgid "Source blob ID"
 msgstr "מזהה Blob של המקור"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:367
+#: src/app/pages/admin/PluginsAdmin.tsx:368
 msgid "Source for {pluginName}"
 msgstr "מקור עבור {pluginName}"
 
@@ -11721,11 +11754,11 @@ msgid "Source ID remaps"
 msgstr "מיפוי מחדש של מזהי מקור"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:816
-#: src/app/pages/admin/PluginsAdmin.tsx:833
+#: src/app/pages/admin/PluginsAdmin.tsx:835
 msgid "Source name"
 msgstr "שם המקור"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:190
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:191
 msgid "Source that could not be reached: {unreachableSource}"
 msgstr "מקור שלא ניתן היה להתחבר אליו: {unreachableSource}"
 
@@ -11733,11 +11766,11 @@ msgstr "מקור שלא ניתן היה להתחבר אליו: {unreachableSourc
 msgid "Source type"
 msgstr "סוג המקור"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:842
+#: src/app/pages/admin/PluginsAdmin.tsx:844
 msgid "Source URL"
 msgstr "כתובת URL של המקור"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:736
+#: src/app/pages/admin/PluginsAdmin.tsx:738
 msgid "Sources"
 msgstr "מקורות"
 
@@ -12039,8 +12072,8 @@ msgstr "אחסון"
 msgid "Storage lifecycle"
 msgstr "מחזור חיי אחסון"
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:266
-#: src/app/pages/admin/PluginsAdmin.tsx:1052
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:268
+#: src/app/pages/admin/PluginsAdmin.tsx:1054
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
 msgstr "שמור את נתוני המשתמש בשרת הזה. אחרת, הנתונים נשארים בכל דפדפן. אחסון בשרת מסנכרן מועדפים, היסטוריה, מיקומי המשך צפייה, הגדרות ופלייליסטים, ועשוי לייבא נתוני דפדפן קיימים."
 
@@ -12582,7 +12615,7 @@ msgstr "החבילה או בחירת ההרשאות אינן תקינות."
 msgid "The playback link expired. Choose Play again, or use Web playback."
 msgstr "קישור ההשמעה פג. בחר 'הפעל' שוב, או השתמש בהשמעה באינטרנט."
 
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:188
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:189
 msgid "The plugin catalog could not be loaded."
 msgstr "לא ניתן היה לטעון את קטלוג התוספים."
 
@@ -12643,7 +12676,7 @@ msgstr "מזהה הספק או הראיות המשויכות אליו השתנו
 msgid "The provider image did not pass integrity checks."
 msgstr "תמונת הספק לא עברה את בדיקות השלמות."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:561
+#: src/app/pages/admin/PluginsAdmin.tsx:563
 msgid "The publisher revoked {pluginName} {installedVersion}. Update to another version."
 msgstr ""
 
@@ -12660,8 +12693,8 @@ msgid "The referenced performer, studio, or tag was absent from the Stash export
 msgstr "המבצע, האולפן או התג שאליו הייתה הפניה לא נמצא בייצוא של Stash."
 
 #. placeholder {0}: signatureLabel(signature)
-#: src/app/pages/admin/PluginsAdmin.tsx:443
-#: src/app/pages/admin/PluginsAdmin.tsx:471
+#: src/app/pages/admin/PluginsAdmin.tsx:444
+#: src/app/pages/admin/PluginsAdmin.tsx:473
 msgid "The release index is verified. Velvet verifies the package at installation. {0}"
 msgstr ""
 
@@ -12793,7 +12826,7 @@ msgstr "The service's HTTPS address as Velvet Server reaches it, including any p
 msgid "The settings couldn't be saved."
 msgstr "לא ניתן היה לשמור את ההגדרות."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:68
+#: src/app/pages/admin/PluginsAdmin.tsx:69
 msgid "The signature does not verify."
 msgstr "לא ניתן לאמת את החתימה."
 
@@ -12932,11 +12965,11 @@ msgstr ""
 msgid "This film is unavailable."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1017
+#: src/app/pages/admin/PluginsAdmin.tsx:1019
 msgid "This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:114
+#: src/app/pages/admin/PluginsAdmin.tsx:115
 msgid "This is a downgrade from {installedVersion} to {version}. Older versions may not understand data written by newer versions."
 msgstr "זהו שנמוך גרסה מ-{installedVersion} ל-{version}. גרסאות ישנות יותר עשויות לא להבין נתונים שנכתבו בגרסאות חדשות יותר."
 
@@ -12969,7 +13002,7 @@ msgstr "הגרסה הרשמית הזו אינה חתומה. Velvet מתקין ת
 msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1096
+#: src/app/pages/admin/PluginsAdmin.tsx:1098
 msgid "This package isn't from a listed source. Only upload a package you trust. Installation still requires permission review before it can run."
 msgstr "החבילה הזו אינה ממקור רשום. העלה רק חבילה שאתה סומך עליה. ההתקנה עדיין דורשת בדיקת הרשאות לפני שהיא תוכל לפעול."
 
@@ -12994,11 +13027,11 @@ msgstr "רענון המטא-נתונים של המבצע הזה כבר בתור.
 msgid "This performer's splits could not be loaded."
 msgstr "לא ניתן היה לטעון את הפיצולים של המבצע הזה."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:460
+#: src/app/pages/admin/PluginsAdmin.tsx:462
 msgid "This plugin comes from the official Velvet Project catalog."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1027
+#: src/app/pages/admin/PluginsAdmin.tsx:1029
 msgid "This plugin handles sensitive data. Review its privacy, retention, export and erasure behavior before activation."
 msgstr "התוסף הזה מטפל במידע רגיש. בדוק את אופן הטיפול שלו בפרטיות, בשמירה, בייצוא ובמחיקה לפני ההפעלה."
 
@@ -13014,11 +13047,11 @@ msgstr "התוסף הזה מתעדכן כעת. נסה שוב אחרי שהעדכ
 msgid "This plugin is no longer installed. Refresh the list."
 msgstr "התוסף הזה כבר אינו מותקן. רעננו את הרשימה."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1022
+#: src/app/pages/admin/PluginsAdmin.tsx:1024
 msgid "This plugin may store up to {reviewStorage} on this server. Make sure the data volume has room for it before you approve."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:908
+#: src/app/pages/admin/PluginsAdmin.tsx:910
 msgid "This plugin stopped receiving events when its queue reached a retention limit. Resolving the gap permanently discards its pending and failed event files. Events skipped during the gap cannot be replayed. Other plugins are unaffected."
 msgstr "התוסף הזה הפסיק לקבל אירועים כשהתור שלו הגיע למגבלת שמירה. פתרון הפער מוחק לצמיתות את קובצי האירועים הממתינים והכושלים שלו. לא ניתן לשדר מחדש אירועים שדולגו במהלך הפער. תוספים אחרים אינם מושפעים."
 
@@ -13096,7 +13129,7 @@ msgstr "המקור הזה כבר נמצא ברשימה."
 msgid "This source no longer exists. Refresh the list."
 msgstr "המקור הזה כבר לא קיים. רעננו את הרשימה."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:870
+#: src/app/pages/admin/PluginsAdmin.tsx:872
 msgid "This stops recovery of the unfinished invocation. Existing plugin data and broker changes are kept, and some work may be incomplete. The plugin stays disabled. Enabling it later can retry queued work."
 msgstr "פעולה זו עוצרת את השחזור של ההפעלה שלא הושלמה. נתוני התוסף הקיימים ושינויי המתווכים נשמרים, וחלק מהעבודה עשוי להישאר חלקי. התוסף נשאר מושבת. הפעלתו מאוחר יותר יכולה לנסות שוב עבודה שבתור."
 
@@ -13607,20 +13640,20 @@ msgstr "למעלה"
 msgid "Up to date"
 msgstr "מעודכן"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:439
+#: src/app/pages/admin/PluginsAdmin.tsx:440
 msgid "Update"
 msgstr "עדכן"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:431
+#: src/app/pages/admin/PluginsAdmin.tsx:432
 msgid "Update {pluginName}"
 msgstr "עדכן את {pluginName}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:721
+#: src/app/pages/admin/PluginsAdmin.tsx:723
 msgid "Update available"
 msgstr "יש עדכון זמין"
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:616
+#: src/app/pages/admin/PluginsAdmin.tsx:618
 msgid "Update needs review: {pluginName} {0} asks for more than this version was granted. {installedVersion} keeps running until you approve it."
 msgstr "העדכון דורש בדיקה: {pluginName} {0} מבקש יותר ממה שהוענק לגרסה הזו. {installedVersion} ממשיך לפעול עד שתאשר אותו."
 
@@ -13630,7 +13663,7 @@ msgstr "עדכן ספק"
 
 #. placeholder {0}: installation.pendingUpdate.manifest.version
 #. placeholder {1}: updateReasons.join(', ')
-#: src/app/pages/admin/PluginsAdmin.tsx:615
+#: src/app/pages/admin/PluginsAdmin.tsx:617
 msgid "Update waiting for approval: {pluginName} {0} {1}. {installedVersion} keeps running until you approve it."
 msgstr "עדכון ממתין לאישור: {pluginName} {0} {1}. {installedVersion} ממשיך לפעול עד שתאשר אותו."
 
@@ -13641,20 +13674,20 @@ msgstr "עודכן"
 
 #. placeholder {0}: installation.manifest.name
 #. placeholder {1}: installation.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:192
+#: src/app/pages/admin/PluginsAdmin.tsx:193
 msgid "Updated {0} to {1}."
 msgstr ""
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:483
-#: src/app/pages/admin/PluginsAdmin.tsx:281
+#: src/app/pages/admin/PluginsAdmin.tsx:282
 msgid "Updates"
 msgstr "עדכונים"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:135
+#: src/app/pages/admin/PluginsAdmin.tsx:136
 msgid "Updating to {version} failed, so {runningVersion} is still running. Check the server log for the cause."
 msgstr "העדכון ל-{version} נכשל, ולכן {runningVersion} עדיין פועל. בדוק את יומן השרת כדי למצוא את הסיבה."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:140
+#: src/app/pages/admin/PluginsAdmin.tsx:141
 msgid "Updating to {version} failed. The previous version cannot safely run on data the update may have migrated, so this plugin is disabled until the update is retried. Check the server log for the cause."
 msgstr "העדכון ל-{version} נכשל. הגרסה הקודמת לא יכולה לפעול בבטחה על נתונים שהעדכון אולי העביר, ולכן התוסף הזה מושבת עד שינסו שוב את העדכון. בדוק את יומן השרת כדי למצוא את הסיבה."
 
@@ -13685,7 +13718,7 @@ msgstr "השתמש ב-״{0}״"
 msgid "Use {0}"
 msgstr "השתמש ב-{0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:827
+#: src/app/pages/admin/PluginsAdmin.tsx:829
 #: src/platform/admin/pluginSourcesApi.ts:34
 msgid "Use a public HTTPS URL for a valid plugin index."
 msgstr "השתמשו בכתובת HTTPS ציבורית של אינדקס תוספים תקין."
@@ -13857,7 +13890,7 @@ msgstr "Velvet לא הצליח לבדוק את נתוני המשתמש מול ה
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Velvet אינו מריץ תוספי Stash מותקנים. לכל התנהגות שנצפתה יש תחליף מקורי, הרחבה עם הרשאות, או תחליף שהוצא משימוש במפורש."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:459
+#: src/app/pages/admin/PluginsAdmin.tsx:461
 msgid "Velvet includes this official plugin with the server."
 msgstr ""
 
@@ -13877,7 +13910,7 @@ msgstr "Velvet שומר את זהות הקטלוג הזו בזמן שהנכס ח
 msgid "Velvet location"
 msgstr "מיקום Velvet"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:392
+#: src/app/pages/admin/PluginsAdmin.tsx:393
 msgid "Velvet Project"
 msgstr ""
 
@@ -13889,11 +13922,11 @@ msgstr "רשומת Velvet"
 msgid "Velvet skips a tag when this percentage of its scenes already appears in an earlier tile."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:139
+#: src/app/pages/admin/PluginsAdmin.tsx:140
 msgid "Velvet stopped while updating to {version}. The previous version cannot safely run on data the update may have migrated, so this plugin is disabled until the update is retried."
 msgstr "Velvet נעצר במהלך העדכון ל-{version}. הגרסה הקודמת לא יכולה לפעול בבטחה על נתונים שהעדכון אולי העביר, ולכן התוסף הזה מושבת עד שינסו שוב את העדכון."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:466
+#: src/app/pages/admin/PluginsAdmin.tsx:468
 msgid "Velvet verified the installed package signature. Signed by {installedSigner}"
 msgstr ""
 
@@ -13915,25 +13948,25 @@ msgstr "גרסה"
 #. placeholder {0}: index + 1
 #. placeholder {0}: latestVersion(plugin) ?? ''
 #. placeholder {0}: snapshot.server.version
-#: src/app/pages/admin/FirstRunPluginSetup.tsx:251
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:253
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:369
 #: src/components/SceneGenerationPanel.tsx:700
 msgid "Version {0}"
 msgstr "גרסה {0}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:133
+#: src/app/pages/admin/PluginsAdmin.tsx:134
 msgid "Version {version} could not be staged, so {runningVersion} is still running. Check the server log for the cause."
 msgstr "לא ניתן היה להכין את גרסה {version}, ולכן {runningVersion} עדיין פועל. בדוק את יומן השרת כדי למצוא את הסיבה."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:131
+#: src/app/pages/admin/PluginsAdmin.tsx:132
 msgid "Version {version} could not be verified, so {runningVersion} is still running."
 msgstr "לא ניתן היה לאמת את גרסה {version}, ולכן {runningVersion} עדיין פועל."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:401
+#: src/app/pages/admin/PluginsAdmin.tsx:402
 msgid "Version for {pluginName}"
 msgstr "גרסה עבור {pluginName}"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:721
+#: src/app/pages/admin/PluginsAdmin.tsx:723
 msgid "Version options"
 msgstr "אפשרויות גרסה"
 
@@ -14169,7 +14202,7 @@ msgstr "תצוגת VR180"
 msgid "Waist"
 msgstr "מותניים"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:519
+#: src/app/pages/admin/PluginsAdmin.tsx:521
 msgid "Wait for migration to finish."
 msgstr "המתן לסיום ההעברה."
 
@@ -14271,17 +14304,17 @@ msgstr "מה קרה"
 msgid "What happened?"
 msgstr "מה קרה?"
 
-#: src/app/pages/admin/PluginsAdmin.tsx:980
-#: src/app/pages/admin/PluginsAdmin.tsx:986
+#: src/app/pages/admin/PluginsAdmin.tsx:982
+#: src/app/pages/admin/PluginsAdmin.tsx:988
 msgid "What this plugin asks for"
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:980
+#: src/app/pages/admin/PluginsAdmin.tsx:982
 msgid "What this update adds"
 msgstr "מה העדכון הזה מוסיף"
 
 #. placeholder {0}: reviewRunning.manifest.version
-#: src/app/pages/admin/PluginsAdmin.tsx:985
+#: src/app/pages/admin/PluginsAdmin.tsx:987
 msgid "What this update adds to {0}"
 msgstr "מה העדכון הזה מוסיף ל-{0}"
 

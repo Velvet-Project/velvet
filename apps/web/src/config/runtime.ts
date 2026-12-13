@@ -1,4 +1,6 @@
 interface RuntimeConfig {
+  VELVET_DEVICE_VERIFICATION_URI?: string;
+  VELVET_DEVICE_CODE_PARAMETER?: string;
   VITE_APP_NAME: string;
   VITE_CUSTOM_APP_NAME: string;
   VITE_CUSTOM_LOGO_URL: string;
@@ -83,6 +85,8 @@ const parseRuntimeConfig = (value: unknown): RuntimeConfig => {
   }
 
   return {
+    VELVET_DEVICE_VERIFICATION_URI: parseRuntimeString(value.VELVET_DEVICE_VERIFICATION_URI, ''),
+    VELVET_DEVICE_CODE_PARAMETER: parseRuntimeString(value.VELVET_DEVICE_CODE_PARAMETER, ''),
     VITE_APP_NAME: parseRuntimeString(value.VITE_APP_NAME, fallback.VITE_APP_NAME),
     VITE_CUSTOM_APP_NAME: parseRuntimeString(
       value.VITE_CUSTOM_APP_NAME,

@@ -68,6 +68,9 @@ export const isBrowserEntryRequest = (req) => {
     return false;
   }
 
+  // A TV sign-in goes to the device provider even when the browser has no Velvet session.
+  if (/^\/activate\/?$/.test(req.path)) return false;
+
   // Express also serves this process-health route with a trailing slash or different case.
   if (/^\/healthz\/?$/i.test(req.path)) {
     return false;

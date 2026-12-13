@@ -29,10 +29,19 @@ installVitePreloadErrorRecovery({
 // Pre-load runtime config before rendering so feature flags are available synchronously
 const bootstrap = async (): Promise<void> => {
   // Download the app shell alongside startup; it is evaluated only after startup completes.
-  preloadAppShell();
+  const activating = /^\/activate\/?$/.test(window.location.pathname);
+  if (!activating) preloadAppShell();
   const configReady = configService.preload().catch(() => undefined);
   await activateInitialLocale();
   await configReady;
+
+  if (activating) {
+    const { default: ActivateTV } = await import('./app/pages/ActivateTV');
+    createRoot(document.getElementById('root')!).render(
+      <ActivateTV config={configService.getConfigSync()} />
+    );
+    return;
+  }
 
   // Locate the session's account and its user data before rendering.
   await locateUserData();
