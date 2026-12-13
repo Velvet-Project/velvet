@@ -43,14 +43,14 @@ const MobileTabBar: React.FC = () => {
     '/collection',
     '/favorites',
     '/playlist',
-    '/performers',
+    ...(!showSaved ? ['/performers'] : []),
   ];
   const isMoreActive =
     moreOpen || (!primaryPaths.some((p) => isActive(p)) && location.pathname !== '/');
 
   const tabClass = (active: boolean) =>
     `flex flex-col items-center justify-center gap-0.5 min-w-[48px] py-1.5 transition-colors duration-150 ${
-      active ? 'text-crimson-500' : 'text-pearl-500'
+      active ? 'text-crimson-300 underline underline-offset-4' : 'text-pearl-500'
     }`;
 
   return (
@@ -150,6 +150,7 @@ const MobileTabBar: React.FC = () => {
             onClick={() => setMoreOpen((prev) => !prev)}
             className={tabClass(isMoreActive)}
             aria-label={t`More navigation options`}
+            aria-current={isMoreActive && !moreOpen ? 'location' : undefined}
             aria-expanded={moreOpen}
           >
             <Squares2X2Icon className="h-5 w-5" />

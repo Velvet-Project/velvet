@@ -53,7 +53,7 @@ const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClose }) =>
       role="dialog"
       aria-modal="true"
       aria-label={t`More navigation`}
-      className="absolute bottom-full inset-x-0 bg-noir-900 border-t border-noir-700/50 shadow-dropdown animate-fade-in-up"
+      className="absolute bottom-full inset-x-0 max-h-[calc(100dvh-var(--mobile-tab-bar-height)-env(safe-area-inset-bottom,0px)-env(safe-area-inset-top,0px))] overflow-y-auto overscroll-contain bg-noir-900 border-t border-noir-700/50 shadow-dropdown animate-fade-in-up"
     >
       <div className="px-3 py-2 space-y-0.5">
         {/* Performers */}

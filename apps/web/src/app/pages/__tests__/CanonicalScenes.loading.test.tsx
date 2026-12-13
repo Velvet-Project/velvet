@@ -146,7 +146,7 @@ describe('canonical scenes loading states', () => {
     expect(screen.queryByText('0 scenes')).not.toBeInTheDocument();
     expect(screen.queryByText('No canonical scenes match this view.')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    expect(screen.getByRole('button', { name: 'Apply filters' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Apply filters' })).toBeEnabled();
 
     release();
     expect(await screen.findByRole('link', { name: 'Open Scene 1' })).toBeInTheDocument();

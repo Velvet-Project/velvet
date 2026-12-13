@@ -1,6 +1,6 @@
 import { CatalogVisibility } from '../../platform/velvet/catalogVisibility';
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -131,6 +131,7 @@ const Search: React.FC = () => {
     : null;
 
   // The filters stay open while any differs from its default, so no filter is ever hidden.
+  const [showStatistics, setShowStatistics] = useState(false);
   const [filtersShown, setFiltersShown] = useState(false);
   const filtersOpen =
     filtersShown ||
@@ -150,7 +151,23 @@ const Search: React.FC = () => {
     sort: effectiveSort,
     ...(effectiveSort === 'relevance' ? {} : { direction }),
   };
-  const results = useInfiniteQuery(catalogDiscoveryQuery(libraryId, request));
+  const explicitAll = useLocation({ select: (location) => location.search.tab === 'all' });
+  const requested = Boolean(
+    query ||
+    targetId ||
+    activeKind ||
+    explicitAll ||
+    queryMode !== 'contains' ||
+    description !== 'any' ||
+    sort !== 'relevance' ||
+    direction !== 'asc'
+  );
+  const results = useInfiniteQuery({
+    ...catalogDiscoveryQuery(libraryId, request),
+    enabled: Boolean(libraryId && requested),
+  });
+  const waiting = requested && (results.isPending || results.isPlaceholderData);
+  const showCounts = requested && results.isSuccess && !results.isPlaceholderData;
   const items = useMemo(
     () => results.data?.pages.flatMap((page) => page.items) ?? [],
     [results.data]
@@ -159,7 +176,7 @@ const Search: React.FC = () => {
   const total = Object.values(counts).reduce((sum, count) => sum + (count ?? 0), 0);
   const resultsRendered = results.isSuccess && !results.isFetching;
   useCompleteJourneyWhen('search_results', resultsRendered, results.data);
-  useAppReadyWhen(resultsRendered);
+  useAppReadyWhen(resultsRendered || (!requested && !route.isLoading));
 
   const setRouteSearch = (
     nextQuery: string,
@@ -169,7 +186,7 @@ const Search: React.FC = () => {
     setSearch(
       {
         q: nextQuery.trim() || undefined,
-        tab: nextKind ?? undefined,
+        tab: nextKind ?? (!nextQuery.trim() && options?.push ? 'all' : undefined),
         targetId: undefined,
         library: libraryId || undefined,
       },
@@ -195,7 +212,7 @@ const Search: React.FC = () => {
   }
 
   return (
-    <main className="mx-auto min-h-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <div className="mx-auto min-h-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
       <header className="border-b border-noir-700 pb-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <h1 className="text-2xl font-semibold tracking-tight text-pearl-50">{t`Search`}</h1>
@@ -218,6 +235,13 @@ const Search: React.FC = () => {
           query={query}
           onQueryChange={(text, options) => setRouteSearch(text, activeKind, options)}
         />
+        <p role="status" className="mt-1 min-h-5 text-sm text-pearl-400">
+          {waiting
+            ? t`Searching catalog…`
+            : !requested
+              ? t`Enter a search or choose a result type to browse.`
+              : null}
+        </p>
       </header>
 
       <div className="mt-5">
@@ -243,18 +267,22 @@ const Search: React.FC = () => {
 
       <nav
         aria-label={t`Result type`}
-        className="mt-5 flex flex-wrap gap-1 border-b border-noir-700 pb-2"
+        className="mt-3 flex gap-1 overflow-x-auto border-b border-noir-700 pb-2 lg:flex-wrap [&>*]:shrink-0"
       >
         {[null, ...availableKinds].map((kind) => (
           <button
             key={kind ?? 'all'}
             type="button"
             onClick={() => setRouteSearch(query, kind, { push: true })}
-            aria-pressed={activeKind === kind}
-            className={`min-h-[40px] rounded-md px-3 text-sm ${activeKind === kind ? 'bg-crimson-600 text-white' : 'text-pearl-400 hover:bg-noir-800'}`}
+            aria-pressed={requested && activeKind === kind}
+            className={`min-h-[40px] rounded-md px-3 text-sm ${requested && activeKind === kind ? 'bg-crimson-600 text-white' : 'text-pearl-400 hover:bg-noir-800'}`}
           >
             {kind ? searchKindLabel(kind) : t`All`}{' '}
-            <span aria-hidden="true">{kind ? (counts[kind] ?? 0) : total}</span>
+            {requested && (
+              <span aria-hidden="true" className="inline-block min-w-[7ch] text-end tabular-nums">
+                {showCounts ? (kind ? (counts[kind] ?? 0) : total) : '–'}
+              </span>
+            )}
           </button>
         ))}
         {films && (
@@ -279,24 +307,24 @@ const Search: React.FC = () => {
       </React.Suspense>
 
       {isAdmin && (
-        <React.Suspense fallback={null}>
-          <SearchCatalogStatistics libraryId={libraryId} />
-        </React.Suspense>
+        <details
+          onToggle={(event) => setShowStatistics(event.currentTarget.open)}
+          className="my-2 text-sm text-pearl-400"
+        >
+          <summary className="cursor-pointer py-3">{t`Catalog statistics`}</summary>
+          <React.Suspense fallback={null}>
+            {showStatistics && <SearchCatalogStatistics libraryId={libraryId} />}
+          </React.Suspense>
+        </details>
       )}
 
-      {results.isLoading && (
-        <div
-          role="status"
-          className="py-12 text-center text-sm text-pearl-500"
-        >{t`Searching catalog…`}</div>
-      )}
-      {results.isError && (
+      {requested && results.isError && (
         <div
           role="alert"
           className="py-12 text-center text-sm text-crimson-300"
         >{t`We couldn’t finish the search. Try again.`}</div>
       )}
-      {!results.isLoading && !results.isError && items.length === 0 && (
+      {showCounts && items.length === 0 && (
         <div className="mt-8 rounded-lg border border-noir-700 bg-noir-850 p-8 text-center">
           <MagnifyingGlassIcon className="mx-auto h-6 w-6 text-pearl-600" />
           <p className="mt-3 text-sm text-pearl-400">{t`No catalog items match this view.`}</p>
@@ -307,18 +335,18 @@ const Search: React.FC = () => {
         aria-busy={results.isPlaceholderData}
         className={results.isPlaceholderData ? 'opacity-70' : undefined}
       >
-        {items.length > 0 && (
+        {requested && items.length > 0 && (
           <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
             <SearchResultsGrid items={items} libraryId={libraryId} />
           </React.Suspense>
         )}
       </div>
-      {hasNextPage && !results.isPlaceholderData && (
+      {requested && hasNextPage && !results.isPlaceholderData && (
         <React.Suspense fallback={null}>
           <SearchLoadMore loading={isFetchingNextPage} onLoadMore={fetchNextPage} />
         </React.Suspense>
       )}
-    </main>
+    </div>
   );
 };
 

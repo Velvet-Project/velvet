@@ -4,10 +4,25 @@ import { t } from '@lingui/core/macro';
 
 import { browseActionClassName } from './browseActionClassName';
 
+const loadFilters = () => import('./BrowseFilterPanel');
+const LazyFilters = React.lazy(loadFilters);
+const warmFilters = () => {
+  void loadFilters().catch(() => undefined);
+};
+
+export function BrowseFilterPanel(props: React.ComponentProps<typeof LazyFilters>) {
+  return (
+    <React.Suspense fallback={<span role="status" className="sr-only">{t`Loading…`}</span>}>
+      <LazyFilters {...props} />
+    </React.Suspense>
+  );
+}
+
 interface BrowsePageHeaderProps {
   title: string;
   compact?: boolean;
   countLabel?: string;
+  filterButton?: React.Ref<HTMLButtonElement>;
   filtersOpen?: boolean;
   onToggleFilters?: () => void;
   actions?: React.ReactNode;
@@ -17,6 +32,7 @@ const BrowsePageHeader: React.FC<BrowsePageHeaderProps> = ({
   title,
   compact = false,
   countLabel,
+  filterButton,
   filtersOpen = false,
   onToggleFilters,
   actions,
@@ -52,6 +68,10 @@ const BrowsePageHeader: React.FC<BrowsePageHeaderProps> = ({
         {onToggleFilters && (
           <button
             type="button"
+            ref={filterButton}
+            onFocus={warmFilters}
+            onPointerEnter={warmFilters}
+            aria-haspopup="dialog"
             aria-expanded={filtersOpen}
             onClick={onToggleFilters}
             title={compact ? t`Filters` : undefined}

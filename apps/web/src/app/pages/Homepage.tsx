@@ -17,6 +17,7 @@ import { useSessionHistory } from '../../hooks/useSessionHistory';
 import { useSettings } from '../context/SettingsProvider';
 import { useFavorites } from '../../hooks/useFavorites';
 import { titleRail, selectTitleRails } from '../../modules/homepage/components/FilmRails';
+import HomepageFeedSkeleton from '../../modules/homepage/components/HomepageFeedSkeleton';
 import HomepageFeed from '../../modules/homepage/components/HomepageFeed';
 import HomepageContinueWatchingSkeleton from '../../modules/homepage/components/HomepageContinueWatchingSkeleton';
 import { SESSION_MODES } from '../../modules/user-data/sessionMode';
@@ -223,7 +224,16 @@ const Homepage: React.FC = () => {
   );
 
   // Home rails with content are the first meaningful paint for the default route.
-  useAppReadyWhen(visibleFeed.length > 0 || hasTitleRails);
+  // A pending account or candidate read is not evidence of an empty recommendation list.
+  const continueWatchingEligible =
+    !feedState.userDataUnavailable &&
+    recommendationMode !== 'off' &&
+    feedState.sessionMode !== SESSION_MODES.GHOST;
+  const awaitingResume = continueWatchingEligible && feedState.continueWatchingPending;
+  const pending = Boolean(
+    feedState.isLoading || feedState.discoveryPending || awaitingResume || feedback.pending
+  );
+  useAppReadyWhen(!pending && (visibleFeed.length > 0 || hasTitleRails));
 
   const hasMoreFeed = visibleFeed.length < filteredFeed.length || !feedState.serverExhausted;
   const hasMoreClientFeed = visibleFeed.length < filteredFeed.length;
@@ -240,67 +250,77 @@ const Homepage: React.FC = () => {
   // Page-next intent waits for the active result; it never extends an obsolete feed.
   const { sentinelRef } = useInfiniteScroll({
     loading: false,
-    hasMore: hasMoreFeed && !feedState.isLoading,
+    hasMore: hasMoreFeed && !pending,
     onLoadMore: handleLoadMore,
   });
 
-  // Reserve the hero only when it can still appear, so Ghost/off/unavailable modes stay collapsed.
-  const continueWatchingEligible =
-    !feedState.userDataUnavailable &&
-    recommendationMode !== 'off' &&
-    feedState.sessionMode !== SESSION_MODES.GHOST;
   const continueWatchingExpected =
     continueWatchingEligible &&
     (feedState.continueWatchingPending || feedState.continueWatchingScenes.length > 0);
 
   const vote = feedback.canChoose ? feedback.update : undefined;
-  const discovery = (
-    <React.Suspense fallback={null}>
-      <HomepageRecommendationRail
-        libraryId={feedState.libraryId}
-        recommendationMode={recommendationMode}
-        performerList={recommendationState.performerList}
-        featuredPerformer={featuredPerformerState.featuredPerformer}
-        featuredPerformerHeading={featuredPerformerState.featuredPerformerHeading}
-        performerRailScenes={featuredPerformerState.performerRailScenes}
-        thumbnailSize={thumbnailSize}
-      >
-        {titleRail(
-          films.length ? t`Recommended Films` : t`New Films`,
-          films.length ? films : titleRows.newFilms,
-          feedState.libraryId,
-          thumbnailSize,
-          films.length ? vote : undefined,
-          wide,
-          feedback.items,
-          !continueWatchingExpected ? columns : 0
-        )}
-        {titleRail(
-          scenes.length ? t`Recommended Scenes` : t`New Scenes`,
-          scenes.length ? scenes : titleRows.newScenes,
-          feedState.libraryId,
-          thumbnailSize,
-          scenes.length ? vote : undefined,
-          true,
-          feedback.items,
-          !films.length && !titleRows.newFilms.length && !continueWatchingExpected ? columns : 0
-        )}
-      </HomepageRecommendationRail>
-    </React.Suspense>
+  const performerPlaceholder = (
+    <div
+      aria-hidden="true"
+      className="mb-8 h-40 rounded-lg bg-noir-900 motion-allowed:animate-pulse"
+    />
+  );
+  const discovery = pending ? (
+    performerPlaceholder
+  ) : (
+    <HomepageRecommendationRail
+      libraryId={feedState.libraryId}
+      recommendationMode={recommendationMode}
+      performerList={recommendationState.performerList}
+      featuredPerformer={featuredPerformerState.featuredPerformer}
+      featuredPerformerHeading={featuredPerformerState.featuredPerformerHeading}
+      performerRailScenes={featuredPerformerState.performerRailScenes}
+      thumbnailSize={thumbnailSize}
+    >
+      {titleRail(
+        films.length ? t`Recommended Films` : t`New Films`,
+        films.length ? films : titleRows.newFilms,
+        feedState.libraryId,
+        thumbnailSize,
+        films.length ? vote : undefined,
+        wide,
+        feedback.items,
+        !continueWatchingExpected ? columns : 0,
+        films.length > 0 && films.length < columns
+      )}
+      {titleRail(
+        scenes.length ? t`Recommended Scenes` : t`New Scenes`,
+        scenes.length ? scenes : titleRows.newScenes,
+        feedState.libraryId,
+        thumbnailSize,
+        scenes.length ? vote : undefined,
+        true,
+        feedback.items,
+        !films.length && !titleRows.newFilms.length && !continueWatchingExpected ? columns : 0,
+        scenes.length > 0 && scenes.length < columns
+      )}
+    </HomepageRecommendationRail>
   );
   const waiting = (
     <>
-      <HomepageContinueWatchingSkeleton />
-      {discovery}
+      <HomepageContinueWatchingSkeleton columns={columns} thumbnailSize={thumbnailSize} />
+      {performerPlaceholder}
     </>
   );
   return (
     <div className="min-h-screen bg-noir-950">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {continueWatchingEligible && feedState.continueWatchingPending ? (
-          waiting
-        ) : (
-          <React.Suspense fallback={continueWatchingExpected ? waiting : discovery}>
+        <React.Suspense
+          fallback={
+            <>
+              {continueWatchingExpected ? waiting : performerPlaceholder}
+              <HomepageFeedSkeleton columns={columns} thumbnailSize={thumbnailSize} />
+            </>
+          }
+        >
+          {awaitingResume ? (
+            waiting
+          ) : (
             <HomepageContinueWatchingSection
               recommendationMode={recommendationMode}
               sessionMode={feedState.sessionMode}
@@ -318,43 +338,43 @@ const Homepage: React.FC = () => {
             >
               {discovery}
             </HomepageContinueWatchingSection>
-          </React.Suspense>
-        )}
+          )}
 
-        {feedState.contentCategoriesPending && (
-          <div role="status" className="mb-4 text-sm text-pearl-400">
-            {t`Sorting your library into content categories. Some scenes may not show here yet.`}
+          {feedState.contentCategoriesPending && (
+            <div role="status" className="mb-4 text-sm text-pearl-400">
+              {t`Sorting your library into content categories. Some scenes may not show here yet.`}
+            </div>
+          )}
+          {feedState.recommendationFallback && (
+            <div role="status" className="mb-4 text-sm text-pearl-400">
+              {t`Some recommendations are unavailable. Showing recently added scenes.`}
+              <button
+                type="button"
+                className="min-h-[44px] px-3 text-pearl-100 underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-crimson-400"
+                onClick={() => void feedState.retryRecommendations()}
+              >{t`Try again`}</button>
+            </div>
+          )}
+          <RecommendationFeedbackStatus feedback={feedback} />
+          <div ref={exposure.ref}>
+            <HomepageFeed
+              columns={columns}
+              thumbnailSize={thumbnailSize}
+              recommendationFeedback={feedback.items}
+              onRecommendationFeedback={vote}
+              prioritizeArtwork={!continueWatchingExpected && !hasTitleRails}
+              hasFilmRails={hasTitleRails}
+              visibleFeed={visibleFeed}
+              hasMoreFeed={hasMoreFeed}
+              sentinelRef={sentinelRef}
+              isLoading={pending}
+              loadError={feedState.librariesError}
+              onRetry={() => void feedState.retryLibraries()}
+              noLibraries={feedState.noLibraries}
+              isAdmin={feedState.isAdmin}
+            />
           </div>
-        )}
-        {feedState.recommendationFallback && (
-          <div role="status" className="mb-4 text-sm text-pearl-400">
-            {t`Some recommendations are unavailable. Showing recently added scenes.`}
-            <button
-              type="button"
-              className="min-h-[44px] px-3 text-pearl-100 underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-crimson-400"
-              onClick={() => void feedState.retryRecommendations()}
-            >{t`Try again`}</button>
-          </div>
-        )}
-        <RecommendationFeedbackStatus feedback={feedback} />
-        <div ref={exposure.ref}>
-          <HomepageFeed
-            columns={columns}
-            thumbnailSize={thumbnailSize}
-            recommendationFeedback={feedback.items}
-            onRecommendationFeedback={vote}
-            prioritizeArtwork={!continueWatchingExpected && !hasTitleRails}
-            hasFilmRails={hasTitleRails}
-            visibleFeed={visibleFeed}
-            hasMoreFeed={hasMoreFeed}
-            sentinelRef={sentinelRef}
-            isLoading={feedState.isLoading}
-            loadError={feedState.librariesError}
-            onRetry={() => void feedState.retryLibraries()}
-            noLibraries={feedState.noLibraries}
-            isAdmin={feedState.isAdmin}
-          />
-        </div>
+        </React.Suspense>
       </div>
     </div>
   );

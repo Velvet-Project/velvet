@@ -29,6 +29,7 @@ import type {
   ViewingHistory,
   Scene as RecommendationScene,
 } from '../../../utils/recommendations';
+import { SESSION_MODES } from '../../user-data/sessionMode';
 import { getSessionMode } from '../../../utils/recommendations';
 import { useContinueWatching } from '../../../hooks/usePlaybackProgress';
 import { canonicalVideoFilter } from '../../../utils/canonicalVideoFilter';
@@ -175,7 +176,12 @@ export function useHomepageFeed({
   // Core drops what the content category hides from every list below, so pages stay full.
   const filterContent = useHomeContentFilter(contentCategory);
   const category = contentCategoryParameter(contentCategory);
-  const { user, isAuthenticated, isLoading: authLoading } = useSessionAuth();
+  const {
+    user,
+    isAuthenticated,
+    isLoading: authLoading,
+    initialUserDataPending,
+  } = useSessionAuth();
   const account = useAccountKey();
   const signedIn = isAuthenticated && !authLoading && account.subject !== null;
   const userDataStatus = useQuery({
@@ -557,6 +563,17 @@ export function useHomepageFeed({
     libraryId,
     candidateScope,
     performersData,
+    discoveryPending: Boolean(
+      libraryId &&
+      (performersQuery.isLoading ||
+        filmsQuery.isLoading ||
+        scenesQuery.isPlaceholderData ||
+        performersQuery.isPlaceholderData ||
+        candidatesQuery.isPlaceholderData ||
+        (recommendationMode !== 'off' &&
+          sessionMode !== SESSION_MODES.GHOST &&
+          initialUserDataPending))
+    ),
     newContentPool,
     contentCategoriesPending,
     continueWatchingScenes,

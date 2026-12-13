@@ -61,7 +61,8 @@ export function titleRail(
   onRecommendationFeedback?: React.ComponentProps<typeof SceneCard>['onRecommendationFeedback'],
   wide = false,
   votes: readonly RecommendationFeedback[] = [],
-  leading = 0
+  leading = 0,
+  sparse = false
 ) {
   if (!items.length) return null;
   const layout = wide
@@ -98,6 +99,18 @@ export function titleRail(
             />
           </li>
         ))}
+        {sparse && (
+          <li className="flex items-center justify-center">
+            <Link
+              to={items[0].contentType === 'film' ? '/films' : '/scenes'}
+              search={{ library, sort: 'created_at', dir: 'desc' }}
+              className="inline-flex min-h-[44px] items-center gap-1 text-sm text-crimson-300 hover:underline"
+            >
+              {items[0].contentType === 'film' ? t`New Films` : t`New Scenes`}
+              <ChevronRightIcon aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
+            </Link>
+          </li>
+        )}
       </ul>
     ),
   });

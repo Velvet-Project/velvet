@@ -168,7 +168,7 @@ describe('React commit counts', () => {
 
     startPhase();
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Length' }), {
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Length' }), {
       target: { value: 'short' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));

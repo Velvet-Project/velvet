@@ -615,6 +615,7 @@ describe('canonical scene workflow', () => {
     renderPage(<CanonicalScenes />, '/scenes?organization=unorganized');
 
     fireEvent.click(await screen.findByRole('button', { name: 'Filters' }));
+    await screen.findByRole('dialog', { name: 'Filters' });
     expect(screen.getByLabelText('Provider match')).toHaveValue('unorganized');
     expect(screen.getByRole('option', { name: 'Unmatched' })).toHaveProperty('selected', true);
     expect(await screen.findByRole('img', { name: 'Unmatched' })).toBeInTheDocument();
@@ -632,6 +633,7 @@ describe('canonical scene workflow', () => {
     renderPage(<CanonicalScenes />, '/scenes?organization=unorganized');
 
     fireEvent.click(await screen.findByRole('button', { name: 'Filters' }));
+    await screen.findByRole('dialog', { name: 'Filters' });
     expect(screen.queryByLabelText('Provider match')).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Unmatched' })).not.toBeInTheDocument();
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
@@ -1737,6 +1739,7 @@ describe('canonical scene workflow', () => {
       );
       await screen.findByRole('link', { name: 'Filtered scene' });
       fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      await screen.findByRole('dialog', { name: 'Filters' });
       fireEvent.click(screen.getByRole('checkbox', { name: 'Vertical videos' }));
       fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
       await waitFor(() =>
@@ -1761,6 +1764,7 @@ describe('canonical scene workflow', () => {
       expect(await screen.findByRole('link', { name: 'Filtered scene' })).toBeInTheDocument();
       expect(screen.getByRole('combobox', { name: 'Library' })).toHaveValue(otherLibraryId);
       fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      await screen.findByRole('dialog', { name: 'Filters' });
       fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'feature' } });
       fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
 
@@ -1864,6 +1868,7 @@ describe('canonical scene workflow', () => {
       );
 
       fireEvent.click(await screen.findByRole('button', { name: 'Filters' }));
+      await screen.findByRole('dialog', { name: 'Filters' });
       fireEvent.change(screen.getByLabelText('Fingerprint'), { target: { value: 'missing' } });
       fireEvent.change(screen.getByLabelText('Provider match'), {
         target: { value: 'unorganized' },
@@ -1882,6 +1887,11 @@ describe('canonical scene workflow', () => {
         expect(last).toContain(`performerId=${performerId}`);
       });
 
+      expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull();
+      const trigger = screen.getByRole('button', { name: 'Filters' });
+      expect(trigger).toHaveFocus();
+      fireEvent.click(trigger);
+      expect(screen.getByLabelText('Fingerprint')).toHaveValue('missing');
       fireEvent.change(screen.getByLabelText('Fingerprint'), { target: { value: '' } });
       fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
       await waitFor(() => expect(currentSearch().has('fingerprint')).toBe(false));
@@ -2132,6 +2142,7 @@ describe('canonical scene workflow', () => {
       renderPage(<CanonicalScenes />, '/scenes?fingerprint=missing');
 
       fireEvent.click(await screen.findByRole('button', { name: 'Filters' }));
+      await screen.findByRole('dialog', { name: 'Filters' });
       expect(screen.queryByLabelText('Fingerprint')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Force fingerprint' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Refresh metadata' })).not.toBeInTheDocument();
@@ -2180,6 +2191,7 @@ describe('canonical scene workflow', () => {
 
       expect(await screen.findByRole('link', { name: 'Lab needs a match' })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      await screen.findByRole('dialog', { name: 'Filters' });
       expect(screen.getByLabelText('Provider match')).toHaveValue('unorganized');
       const entityRequest =
         requests(fetchMock).find(
@@ -2201,6 +2213,7 @@ describe('canonical scene workflow', () => {
 
       expect(await screen.findByRole('link', { name: 'Lab directory entry' })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      await screen.findByRole('dialog', { name: 'Filters' });
       fireEvent.change(screen.getByLabelText('Provider match'), {
         target: { value: 'unorganized' },
       });
@@ -2216,6 +2229,11 @@ describe('canonical scene workflow', () => {
       expect(entityRequest).toContain('kind=studio');
       expect(entityRequest).toContain('organization=unorganized');
 
+      expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull();
+      const trigger = screen.getByRole('button', { name: 'Filters' });
+      expect(trigger).toHaveFocus();
+      fireEvent.click(trigger);
+      expect(screen.getByLabelText('Provider match')).toHaveValue('unorganized');
       fireEvent.change(screen.getByLabelText('Provider match'), { target: { value: '' } });
       fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
       await waitFor(() => expect(currentSearch().has('organization')).toBe(false));
@@ -2229,6 +2247,7 @@ describe('canonical scene workflow', () => {
 
       expect(await screen.findByRole('link', { name: 'Lab directory entry' })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      await screen.findByRole('dialog', { name: 'Filters' });
       expect(screen.queryByLabelText('Provider match')).not.toBeInTheDocument();
       expect(requests(fetchMock).join('\n')).not.toContain('organization=');
       expect(requests(fetchMock).some((url) => url.includes('/entities?'))).toBe(false);
@@ -2239,6 +2258,7 @@ describe('canonical scene workflow', () => {
       renderPage(<CanonicalEntities kind="tag" />, '/tags?organization=unorganized');
 
       fireEvent.click(await screen.findByRole('button', { name: 'Filters' }));
+      await screen.findByRole('dialog', { name: 'Filters' });
       expect(screen.queryByLabelText('Provider match')).not.toBeInTheDocument();
       expect(screen.queryByLabelText('Library')).not.toBeInTheDocument();
     });
@@ -2508,7 +2528,7 @@ describe('canonical scene workflow', () => {
 
     const playerFrame = await screen.findByTestId('scene-detail-player-frame');
     expect(playerFrame).toHaveClass('mx-auto');
-    expect(playerFrame.className).toContain('max-w-[calc((100dvh-10.25rem)*16/9)]');
+    expect(playerFrame.className).toContain('max-w-[calc(var(--inline-player-height)*16/9)]');
 
     // The studio-site order: title and studio, Starring, the spec grid, the
     // description, tag chips, then the performer cards.

@@ -173,9 +173,22 @@ const LegacyImagesRoute = () => {
 };
 
 const CollectionAccess: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { available, isLoading, retry } = useCollectionsAvailability();
+  const { available, isLoading, retry, offline, throttled, retryAt } = useCollectionsAvailability();
   if (!available && retry)
-    return <LoadErrorState title={t`Could not load collections.`} onRetry={retry} />;
+    return (
+      <LoadErrorState
+        title={t`Could not load collections.`}
+        onRetry={retry}
+        retryAt={retryAt}
+        description={
+          offline
+            ? t`You’re offline. Reconnect to load your collection.`
+            : throttled
+              ? t`Too many requests. Please wait before trying again.`
+              : t`Collection access could not be verified. Try again.`
+        }
+      />
+    );
   if (isLoading && !available)
     return <p role="status" className="p-6 text-pearl-400">{t`Loading…`}</p>;
   if (!available)

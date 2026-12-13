@@ -14,17 +14,12 @@ import EntityCardActions from '../../components/EntityCardActions';
 import PolicyImage from '../../components/PolicyImage';
 import StudioLogo from '../../components/StudioLogo';
 import StudioArtwork from '../../components/StudioArtwork';
-import BrowsePageHeader from '../../components/BrowsePageHeader';
+import BrowsePageHeader, { BrowseFilterPanel } from '../../components/BrowsePageHeader';
 import DirectoryLetterRail from '../../components/DirectoryLetterRail';
 import { DIRECTORY_LETTERS } from '../../modules/browse/directoryLetters';
 import { useAppScrollSurface } from '../context/AppScrollSurfaceContext';
 import SaveSearchButton from '../../components/SaveSearchButton';
 
-import {
-  getGenderOptions,
-  getEyeColorOptions,
-  getHairColorOptions,
-} from '../../utils/performerFilterData';
 import LoadErrorState from '../../components/LoadErrorState';
 import AlsoKnownAs from '../../components/AlsoKnownAs';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
@@ -81,12 +76,6 @@ const emptyTitle = (kind: CanonicalEntitiesProps['kind']): string => {
   if (kind === 'performer') return t`No performers yet`;
   if (kind === 'studio') return t`No studios yet`;
   return t`No tags yet`;
-};
-
-const kindDescription = (kind: CanonicalEntitiesProps['kind']): string => {
-  if (kind === 'performer') return t`Browse performers in your library.`;
-  if (kind === 'studio') return t`Browse studios in your library.`;
-  return t`Browse tags in your library.`;
 };
 
 /** Keeps the list geometry while the active directory or filter result loads. */
@@ -170,8 +159,8 @@ const EntityLink: React.FC<{
   );
 };
 
-const DirectoryValuePicker = React.lazy(
-  () => import('../../modules/browse/components/DirectoryValuePicker')
+const PerformerDirectoryFilters = React.lazy(
+  () => import('../../modules/browse/components/PerformerDirectoryFilters')
 );
 const FeaturedCategoryGrid = React.lazy(
   () => import('../../modules/browse/components/FeaturedCategoryGrid')
@@ -196,7 +185,9 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
   const canFilterByMatch = hasAdminAccess(user) && matchKind !== null;
   const organization =
     canFilterByMatch && route.search.organization ? route.search.organization : undefined;
+  const filterButton = useRef<HTMLButtonElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const closeFilters = useCallback(() => setFiltersOpen(false), []);
   const clientPolicy = useScopedClientPolicy(libraryId);
   const directoryRef = useRef<HTMLDivElement | null>(null);
   const pendingLetterJump = useRef(false);
@@ -469,6 +460,7 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
         <BrowsePageHeader
           title={featured ? t`Categories` : kindTitle(kind)}
           countLabel={countLabel}
+          filterButton={filterButton}
           filtersOpen={filtersOpen}
           onToggleFilters={() => setFiltersOpen((current) => !current)}
           actions={
@@ -496,7 +488,7 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
         />
 
         {filtersOpen && (
-          <form
+          <BrowseFilterPanel
             key={JSON.stringify([
               query,
               organization,
@@ -505,92 +497,17 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
               parentMode,
               route.search.activeOnly,
             ])}
-            onSubmit={applyFilters}
-            role="dialog"
-            aria-label={t`Filters`}
-            className="absolute end-0 top-full z-50 mt-2 flex max-h-[min(600px,calc(100dvh-10rem))] w-[min(20rem,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-xl border border-noir-700 bg-noir-850 p-4 shadow-xl"
+            apply={applyFilters}
+            fields={{ kind, query, sort, direction, parentMode }}
+            trigger={filterButton}
+            close={closeFilters}
           >
-            <h2 className="text-base font-semibold text-pearl-100">{t`Filters`}</h2>
-            <label className="text-xs font-medium text-pearl-400">
-              {t`Search`}
-              <input
-                type="search"
-                name="q"
-                defaultValue={query}
-                placeholder={kindDescription(kind)}
-                className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
-              />
-            </label>
-            <label className="text-xs font-medium text-pearl-400">
-              {t`Sort by`}
-              <select
-                name="sort"
-                defaultValue={sort}
-                className="mt-1 min-h-11 w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
-              >
-                <option value="name">{t`Name`}</option>
-                <option value="created_at">{t`Date added`}</option>
-                {kind !== 'tag' && <option value="sceneCount">{t`Scene count`}</option>}
-                {kind === 'performer' && <option value="birth_date">{t`Birth date`}</option>}
-                {kind !== 'tag' && <option value="random">{t`Random`}</option>}
-              </select>
-            </label>
-            <label className="text-xs font-medium text-pearl-400">
-              {t`Direction`}
-              <select
-                name="dir"
-                defaultValue={direction}
-                disabled={sort === 'random'}
-                className="mt-1 min-h-11 w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
-              >
-                <option value="asc">{sort === 'name' ? t`A → Z` : t`Oldest or least first`}</option>
-                <option value="desc">{sort === 'name' ? t`Z → A` : t`Newest or most first`}</option>
-              </select>
-            </label>
-            {kind === 'studio' && (
-              <label className="text-xs font-medium text-pearl-400">
-                {t`Company type`}
-                <select
-                  name="parent"
-                  defaultValue={parentMode}
-                  className="mt-1 min-h-11 w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
-                >
-                  <option value="all">{t`All studios`}</option>
-                  <option value="parent">{t`Parent companies only`}</option>
-                  <option value="subsidiary">{t`Subsidiaries only`}</option>
-                </select>
-              </label>
-            )}
             {kind === 'performer' && (
               <div className="space-y-3 border-t border-noir-700 pt-3">
                 <React.Suspense fallback={null}>
-                  <DirectoryValuePicker
-                    label={t`Gender`}
-                    selected={route.search.gender}
-                    options={getGenderOptions()}
-                    onChange={(values) => changeMetadataFilter('gender', values)}
-                  />
-                  <DirectoryValuePicker
-                    label={t`Country`}
-                    selected={route.search.country}
-                    onChange={(values) => changeMetadataFilter('country', values)}
-                  />
-                  <DirectoryValuePicker
-                    label={t`Ethnicity`}
-                    selected={route.search.ethnicity}
-                    onChange={(values) => changeMetadataFilter('ethnicity', values)}
-                  />
-                  <DirectoryValuePicker
-                    label={t`Eye color`}
-                    selected={route.search.eyeColor}
-                    options={getEyeColorOptions()}
-                    onChange={(values) => changeMetadataFilter('eyeColor', values)}
-                  />
-                  <DirectoryValuePicker
-                    label={t`Hair color`}
-                    selected={route.search.hairColor}
-                    options={getHairColorOptions()}
-                    onChange={(values) => changeMetadataFilter('hairColor', values)}
+                  <PerformerDirectoryFilters
+                    selected={route.search}
+                    changeMetadataFilter={changeMetadataFilter}
                   />
                 </React.Suspense>
                 <label className="flex min-h-11 items-center gap-2 text-sm text-pearl-300">
@@ -623,10 +540,7 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
                 </select>
               </label>
             )}
-            <button className="min-h-[44px] self-end rounded-md bg-crimson-600 px-5 text-sm font-medium text-white hover:bg-crimson-500">
-              {t`Apply filters`}
-            </button>
-          </form>
+          </BrowseFilterPanel>
         )}
       </div>
 

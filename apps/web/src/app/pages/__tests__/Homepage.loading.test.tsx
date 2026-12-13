@@ -123,6 +123,16 @@ describe('Homepage loading states', () => {
     await act(async () => {});
   });
 
+  it('keeps new titles out of reach until the initial recommendation inputs settle', async () => {
+    feedState = { ...baseFeedState(), discoveryPending: true };
+    const { rerender } = render(<Homepage />);
+    expect(screen.getByTestId('homepage-feed-skeleton')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Old 0' })).toBeNull();
+    feedState = baseFeedState();
+    rerender(<Homepage />);
+    expect(await screen.findByRole('link', { name: 'Old 0' })).toBeInTheDocument();
+  });
+
   it('shows the feed once the active result arrives', async () => {
     render(<Homepage />);
 

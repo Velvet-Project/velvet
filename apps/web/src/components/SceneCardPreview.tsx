@@ -48,6 +48,24 @@ export const useSceneCardPreview = (
   const onFailure = useCallback(() => setFailed(true), []);
 
   useEffect(() => {
+    if (!active) return;
+    const escape = (event: KeyboardEvent) => {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !(
+          event.target instanceof Element &&
+          event.target.closest('[role="dialog"],[role="menu"],dialog')
+        )
+      ) {
+        setDismissed(true);
+      }
+    };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [active]);
+
+  useEffect(() => {
     if (!eligible) return;
     const onKeyboardIntent = () => {
       pointerFocus.current = false;

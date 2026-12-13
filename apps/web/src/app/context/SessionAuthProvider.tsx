@@ -57,6 +57,7 @@ interface SessionAuthContextType {
   user: SessionUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  initialUserDataPending?: boolean;
   login: (returnTo?: string) => void;
   logout: () => void;
 }
@@ -79,6 +80,7 @@ const verifySession = (reason: 'retirement' | 'check' | 'account-change'): void 
 
 export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const client = useQueryClient();
+  const [loadedUser, setLoadedUser] = React.useState<string | null>(null);
   const migratedUserId = useRef<string | null>(null);
 
   const authDisabled = configService.getConfigSync().VITE_DISABLE_AUTH === 'true';
@@ -205,7 +207,9 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
           console.warn('Account user data could not be loaded.');
         }
       };
-      void loadAccountUserData();
+      void loadAccountUserData().finally(() => {
+        if (migratedUserId.current === user.id) setLoadedUser(user.id);
+      });
     }
   }, [user]);
 
@@ -235,6 +239,7 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
         user,
         isAuthenticated: !!user,
         isLoading,
+        initialUserDataPending: Boolean(user?.id && !user.authDisabled && loadedUser !== user.id),
         login,
         logout,
       }}

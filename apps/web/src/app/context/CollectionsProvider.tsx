@@ -6,6 +6,9 @@ interface CollectionsAvailability {
   available: boolean;
   isLoading: boolean;
   retry?: () => void;
+  throttled?: boolean;
+  offline?: boolean;
+  retryAt?: number;
 }
 
 const CollectionsContext = createContext<CollectionsAvailability>({

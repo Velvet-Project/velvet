@@ -26,7 +26,7 @@ interface SettingsSectionNavProps {
 
 /**
  * The list of Settings sections: a sticky column beside the content on wide screens and a
- * compact, horizontally scrolling jump list above it on phones. The section in view is marked
+ * compact section selector above it on phones. The section in view is marked
  * `aria-current`.
  */
 const SettingsSectionNav: React.FC<SettingsSectionNavProps> = ({
@@ -86,9 +86,37 @@ const SettingsSectionNav: React.FC<SettingsSectionNavProps> = ({
     };
   }, [sectionsKey, surface]);
 
+  const choose = (id: SettingsSectionId) => {
+    setActiveId(id);
+    // Choosing the section the URL already names does not change the URL.
+    if (id !== targetSection) onChooseSection?.(id);
+    void navigate({
+      to: '/settings',
+      hash: id,
+      replace: true,
+      resetScroll: false,
+      hashScrollIntoView: false,
+    });
+    revealSettingsSection(id, { focus: true, smooth: !reducedMotion });
+  };
   return (
     <nav aria-label={t`Settings sections`} className="lg:sticky lg:top-6">
-      <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
+      <select
+        aria-label={t`Settings sections`}
+        className="min-h-[44px] w-full rounded-md border border-noir-700 bg-noir-850 px-3 lg:hidden"
+        value={currentId}
+        onChange={(event) => {
+          const id = event.target.value;
+          if (isSettingsSectionId(id)) choose(id);
+        }}
+      >
+        {sections.map((id) => (
+          <option key={id} value={id}>
+            {getSettingsSectionLabel(id)}
+          </option>
+        ))}
+      </select>
+      <ul className="-mx-4 hidden lg:flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
         {sections.map((id) => {
           const isActive = currentId === id;
           return (
@@ -102,17 +130,7 @@ const SettingsSectionNav: React.FC<SettingsSectionNavProps> = ({
                     return;
                   }
                   event.preventDefault();
-                  setActiveId(id);
-                  // Choosing the section the URL already names does not change the URL.
-                  if (id !== targetSection) onChooseSection?.(id);
-                  void navigate({
-                    to: '/settings',
-                    hash: id,
-                    replace: true,
-                    resetScroll: false,
-                    hashScrollIntoView: false,
-                  });
-                  revealSettingsSection(id, { focus: true, smooth: !reducedMotion });
+                  choose(id);
                 }}
                 className={`flex min-h-[44px] items-center whitespace-nowrap rounded-md px-3 text-sm transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson-400 lg:rounded-s-none lg:border-s-2 ${
                   isActive

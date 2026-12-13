@@ -65,6 +65,16 @@ it('continues from the scrubbed time without a second hover delay', async () => 
   );
 });
 
+it('dismisses a pointer preview with Escape while keyboard focus is elsewhere', async () => {
+  await renderCard();
+  hover();
+  await vi.waitFor(() => expect(screen.getByTestId('stream-preview')).toBeTruthy());
+  act(() => {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  });
+  expect(screen.getByTestId('card')).toBeEmptyDOMElement();
+});
+
 it('hides the preview, as a failed stream does, when its code cannot load', async () => {
   vi.doMock('../SceneStreamPreview', () => {
     throw new Error('chunk failed');

@@ -14,7 +14,7 @@ import {
   UsersIcon,
 } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useLocation } from '@tanstack/react-router';
+import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { t } from '@lingui/core/macro';
 
 import { useSessionAuth } from '../context/SessionAuthProvider';
@@ -121,6 +121,11 @@ const Admin: React.FC = () => {
   const [activeSection, setActiveSection] = useState(
     () => sectionOfHash(routerHash) ?? currentAdministrationSection()
   );
+  const navigate = useNavigate();
+  const chooseSection = (id: AdministrationSectionId) => {
+    if (window.location.hash !== '#' + id) window.history.pushState(null, '', '#' + id);
+    setActiveSection(id);
+  };
   const navigateSection = (
     event: React.MouseEvent<HTMLAnchorElement>,
     id: AdministrationSectionId
@@ -128,8 +133,7 @@ const Admin: React.FC = () => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
     event.preventDefault();
-    if (window.location.hash !== '#' + id) window.history.pushState(null, '', '#' + id);
-    setActiveSection(id);
+    chooseSection(id);
   };
   const previousSection = useRef(activeSection);
   const parentSection =
@@ -238,6 +242,29 @@ const Admin: React.FC = () => {
             aria-label={t`Administration`}
             className="sticky top-[var(--admin-sticky-header-height)] z-20 -mx-4 flex gap-1 overflow-x-auto bg-noir-950 px-4 py-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:top-[calc(var(--admin-sticky-header-height)+1.5rem)] lg:z-auto lg:mx-0 lg:block lg:max-h-[calc(100vh-var(--admin-sticky-header-height)-2.5rem)] lg:self-start lg:space-y-1 lg:overflow-y-auto lg:bg-transparent lg:px-0 lg:py-0"
           >
+            <select
+              aria-label={t`Administration`}
+              value={parentSection}
+              className="min-h-[44px] w-full rounded-md border border-noir-700 bg-noir-850 px-3 lg:hidden"
+              onChange={(event) => {
+                const section = administrationSections.find(
+                  (item) => item.id === event.target.value
+                );
+                if (!section) return;
+                if (section.id === 'possible-same-performers') {
+                  void navigate({
+                    to: '/admin/performers/review',
+                    search: selectedLibraryId ? { library: selectedLibraryId } : {},
+                  });
+                } else chooseSection(section.id);
+              }}
+            >
+              {administrationSections.map((section) => (
+                <option key={section.id} value={section.id}>
+                  {section.label()}
+                </option>
+              ))}
+            </select>
             {administrationSections.map((section) => {
               const Icon = section.icon;
               const label = section.label();
@@ -251,7 +278,7 @@ const Admin: React.FC = () => {
                     search={selectedLibraryId ? { library: selectedLibraryId } : {}}
                     title={label}
                     aria-current={isActive ? 'location' : undefined}
-                    className={`flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 lg:w-full lg:min-w-0 lg:gap-3 ${
+                    className={`hidden lg:flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 lg:w-full lg:min-w-0 lg:gap-3 ${
                       isActive
                         ? 'bg-noir-800 font-medium text-pearl-100'
                         : 'text-pearl-400 hover:bg-noir-800 hover:text-pearl-100'
@@ -276,7 +303,7 @@ const Admin: React.FC = () => {
                   onClick={(event) => navigateSection(event, section.id)}
                   title={label}
                   aria-current={isActive ? 'location' : undefined}
-                  className={`flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 lg:w-full lg:min-w-0 lg:gap-3 ${
+                  className={`hidden lg:flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 lg:w-full lg:min-w-0 lg:gap-3 ${
                     isActive
                       ? 'bg-noir-800 font-medium text-pearl-100'
                       : 'text-pearl-400 hover:bg-noir-800 hover:text-pearl-100'

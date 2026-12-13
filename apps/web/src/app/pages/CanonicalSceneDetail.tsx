@@ -1021,7 +1021,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   // The back link sits above the player, as on the performer and studio pages. The
   // player's width keeps the frame inside the viewport below it.
   const backRow = (library?: string) => (
-    <div className="mx-auto mb-2 w-full max-w-[calc((100dvh-10.25rem)*16/9)]">
+    <div className="mx-auto mb-2 w-full max-w-[calc(var(--inline-player-height)*16/9)]">
       <BackLink
         fallbackTo={isFilm ? '/films' : '/scenes'}
         fallbackLibrary={library}
@@ -1035,7 +1035,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
       <div className="mx-auto min-h-full max-w-[1800px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         {backRow(sceneLibraryId || undefined)}
         <div
-          className="mx-auto w-full max-w-[calc((100dvh-10.25rem)*16/9)] overflow-hidden rounded-xl bg-black shadow-2xl shadow-black/40"
+          className="mx-auto w-full max-w-[calc(var(--inline-player-height)*16/9)] overflow-hidden rounded-xl bg-black shadow-2xl shadow-black/40"
           aria-busy="true"
         >
           {/* The scene poster is the page's largest image: fetch it first. */}
@@ -1127,6 +1127,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
     visibleRelationshipKinds.includes(kind)
   );
   // Presentation follows the playing version, independently of which feed opened it.
+  // Reserve room for the app header, Back, the tab bar and the title.
   const portraitRatio =
     contentType === 'scene' &&
     playedPresentation &&
@@ -1326,10 +1327,12 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
       )}
       {backRow(scene.library.id)}
       <div
-        className={portraitRatio ? 'md:grid md:items-start md:gap-6' : undefined}
+        className={`inline-playback ${portraitRatio ? 'md:grid md:items-start md:gap-6' : ''}`}
         style={
           portraitRatio
-            ? { gridTemplateColumns: `min(42%, ${portraitRatio * 72}dvh) minmax(0,1fr)` }
+            ? {
+                gridTemplateColumns: `min(42%, max(16rem, calc(var(--inline-player-height) * ${portraitRatio}))) minmax(0,1fr)`,
+              }
             : undefined
         }
       >
@@ -1341,12 +1344,12 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
           style={
             portraitRatio
               ? ({
-                  maxWidth: `${portraitRatio * 72}dvh`,
+                  maxWidth: `max(16rem, calc(var(--inline-player-height) * ${portraitRatio}))`,
                   '--portrait': portraitRatio,
                 } as React.CSSProperties)
               : undefined
           }
-          className={`${portraitRatio ? 'portrait-player ' : ''}relative mx-auto w-full focus:outline-none max-w-[calc((100dvh-10.25rem)*16/9)] overflow-hidden rounded-xl bg-black shadow-2xl shadow-black/40`}
+          className={`${portraitRatio ? 'portrait-player ' : ''}relative mx-auto w-full focus:outline-none max-w-[calc(var(--inline-player-height)*16/9)] overflow-hidden rounded-xl bg-black shadow-2xl shadow-black/40`}
         >
           {selectedPlayback && playerAvailable ? (
             !scenePlayback.ready ? (

@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../../platform/query/keys';
 import { requestSessionCheck } from '../../platform/auth/accountCheck';
 import {
   readUserDataCapability,
   readUserDataStatus,
-  userDataActivationQueryOptions,
   userDataCapabilityQueryOptions,
+  userDataActivationQueryOptions,
 } from '../../platform/velvet/userDataCapability';
 import { VelvetSdkError } from '../../platform/velvet/sdkTransport';
 import { lastAccountDigest, resolveAccountBucket, resolveAccountDigest } from './accountBuckets';
@@ -214,14 +215,33 @@ export async function inUserDataHome<T>(
 
 /** The application shares availability; cards do not own query observers. */
 export const useUserDataCollections = (recommendationsEnabled: boolean) => {
-  const capability = useQuery({ ...userDataCapabilityQueryOptions(), refetchInterval: 30_000 });
-  const activation = useQuery({ ...userDataActivationQueryOptions(), refetchInterval: 30_000 });
+  // Keep the shared capability and activation observers authoritative. Their
+  // boolean projections intentionally omit the original transport error.
+  const client = useQueryClient();
+  const status = () => client.getQueryState(queryKeys.userDataStatus());
+  const refetchInterval = () => {
+    const error = status()?.error;
+    return Math.max(30_000, error instanceof VelvetSdkError ? (error.retryAfterMs ?? 0) : 0);
+  };
+  const capability = useQuery({ ...userDataCapabilityQueryOptions(), refetchInterval });
+  const activation = useQuery({ ...userDataActivationQueryOptions(), refetchInterval });
+  const failure = status();
+  const error = failure?.error;
+  const paused = capability.isPaused || activation.isPaused;
+  const retryAt =
+    error instanceof VelvetSdkError && error.retryAfterMs && failure
+      ? failure.errorUpdatedAt + error.retryAfterMs
+      : undefined;
   return {
     available: activation.data === true || capability.data === true || recommendationsEnabled,
-    isLoading: capability.isPending || activation.isPending,
+    isLoading: !paused && (capability.isPending || activation.isPending),
+    throttled: error instanceof VelvetSdkError && error.status === 429,
+    retryAt,
+    offline: paused || (typeof navigator !== 'undefined' && navigator.onLine === false),
     retry:
-      capability.data === null || capability.isError || activation.isError
+      paused || capability.data === null || capability.isError || activation.isError
         ? () => {
+            if (retryAt && Date.now() < retryAt) return;
             void capability.refetch();
             void activation.refetch();
           }

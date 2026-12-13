@@ -176,6 +176,25 @@ describe('canonical catalog search', () => {
     expect(lastRequest()).not.toHaveProperty('direction');
   });
 
+  it('waits for explicit browse intent on an empty search and withholds pending counts', async () => {
+    let resolve!: (value: unknown) => void;
+    searchVelvetCatalog.mockImplementationOnce(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        })
+    );
+    renderSearch();
+    const all = await screen.findByRole('button', { name: 'All' });
+    expect(searchVelvetCatalog).not.toHaveBeenCalled();
+    expect(screen.queryByText('No catalog items match this view.')).toBeNull();
+    fireEvent.click(all);
+    await screen.findByText('Searching catalog…');
+    expect(all.textContent).not.toContain('0');
+    await act(async () => resolve(page([hit('scene', 'scene-1', 'Scene One')])));
+    expect(await screen.findByRole('link', { name: /Scene One/ })).toBeTruthy();
+  });
+
   it('promises only the fields search matches', async () => {
     renderSearch();
     expect(

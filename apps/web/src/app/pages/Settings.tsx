@@ -113,13 +113,13 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
   const playerOptions: Array<{ value: 'vidstack' | 'native'; label: string; title: string }> = [
     {
       value: 'vidstack',
-      label: t`Vidstack`,
-      title: t`Feature-rich player with the new default controls and playback UX.`,
+      label: t`Full player`,
+      title: t`Vidstack with advanced playback controls.`,
     },
     {
       value: 'native',
-      label: t`Native`,
-      title: t`Lightweight browser-native player. Best for performance and battery life.`,
+      label: t`Browser player`,
+      title: t`Native playback using your browser’s controls.`,
     },
   ];
   const contentCategoryOptions: Array<{ value: ContentFilter; label: string }> = [
@@ -222,7 +222,7 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
               <SettingsCard>
                 <SettingsChoiceGroup
                   label={t`Player`}
-                  description={t`Vidstack includes the full playback experience. Native is the lightweight fallback.`}
+                  description={t`Use the full player for advanced controls. Try the browser player if playback fails.`}
                   options={playerOptions}
                   value={videoPlayerType}
                   onChange={setVideoPlayerType}

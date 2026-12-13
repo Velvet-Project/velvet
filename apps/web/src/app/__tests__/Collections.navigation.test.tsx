@@ -234,35 +234,44 @@ it('offers Galleries instead of an Images wall on desktop and mobile without the
   expect(screen.queryByRole('link', { name: 'Images' })).toBeNull();
 });
 
-it('keeps collection navigation through a failed check and retries without a reload', async () => {
-  observeOfflineAccount(accountSubject(user), 'c'.repeat(64));
-  onTestFinished(() => retireOfflineAccount());
-  let online = false;
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-    const url = new URL(input instanceof Request ? input.url : String(input), location.origin);
-    if (url.pathname.includes('/system'))
-      return online
-        ? Response.json({ userData: { enabled: true, available: true } })
-        : new Response(null, { status: 503 });
-    if (url.pathname === '/auth/user') return Response.json({ authenticated: true, user });
-    if (url.pathname.includes('/settings/')) return new Response(null, { status: 404 });
-    return Response.json({ items: [], nextCursor: null });
-  });
-  const Collection = appRouter.routesByPath['/collection'].options.component!;
-  render(
-    <AppProviders>
-      <TanStackRouterTestProvider initialEntries={['/collection']}>
-        <PillNav />
-        <Suspense fallback={null}>
-          <Collection />
-        </Suspense>
-      </TanStackRouterTestProvider>
-    </AppProviders>
-  );
-  expect(await screen.findByText('Could not load collections.')).toBeVisible();
-  expect(screen.queryByText('Collections are unavailable on this server.')).toBeNull();
-  expect(screen.getAllByRole('link', { name: 'My Collection' }).length).toBeGreaterThan(0);
-  online = true;
-  fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
-  expect(await screen.findByRole('heading', { name: /Collection$/ })).toBeVisible();
-});
+it.each([429, 503])(
+  'keeps collection navigation through HTTP %i and retries without a reload',
+  async (status) => {
+    observeOfflineAccount(accountSubject(user), 'c'.repeat(64));
+    onTestFinished(() => retireOfflineAccount());
+    let online = false;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), location.origin);
+      if (url.pathname.includes('/system'))
+        return online
+          ? Response.json({ userData: { enabled: true, available: true } })
+          : new Response(null, { status, headers: status === 429 ? { 'Retry-After': '1' } : {} });
+      if (url.pathname === '/auth/user') return Response.json({ authenticated: true, user });
+      if (url.pathname.includes('/settings/')) return new Response(null, { status: 404 });
+      return Response.json({ items: [], nextCursor: null });
+    });
+    const Collection = appRouter.routesByPath['/collection'].options.component!;
+    render(
+      <AppProviders>
+        <TanStackRouterTestProvider initialEntries={['/collection']}>
+          <PillNav />
+          <Suspense fallback={null}>
+            <Collection />
+          </Suspense>
+        </TanStackRouterTestProvider>
+      </AppProviders>
+    );
+    expect(await screen.findByText('Could not load collections.')).toBeVisible();
+    expect(screen.queryByText('Collections are unavailable on this server.')).toBeNull();
+    expect(screen.getAllByRole('link', { name: 'My Collection' }).length).toBeGreaterThan(0);
+    const retry = screen.getByRole('button', { name: 'Try Again' });
+    if (status === 429) {
+      expect(screen.getByText(/Too many requests/)).toBeVisible();
+      expect(retry).toBeDisabled();
+      await waitFor(() => expect(retry).toBeEnabled(), { timeout: 2200 });
+    } else expect(screen.getByText(/Collection access could not be verified/)).toBeVisible();
+    online = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(await screen.findByRole('heading', { name: /Collection$/ })).toBeVisible();
+  }
+);

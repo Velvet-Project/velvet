@@ -20,12 +20,13 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
 } from '@heroicons/react/24/outline';
-import { Link, useLocation } from '@tanstack/react-router';
+import { sceneGridClassName } from '../../components/sceneGridLayout';
+import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 
 import { t } from '@lingui/core/macro';
 import { useAppLocale } from '../../i18n/LinguiAppProvider';
 import CollectionNavigation from '../../components/CollectionNavigation';
-import SavedSearchesSection from '../../components/SavedSearchesSection';
+
 import { useAccountSavedSearches } from '../../platform/query/savedSearchQueryOptions';
 import { useAccountClips } from '../../platform/query/clipQueryOptions';
 
@@ -39,27 +40,8 @@ import { filterContent, filterVRContent } from '../../utils/contentCategory';
 
 // Load each tab's rows when the viewer opens it.
 const ClipsSection = React.lazy(() => import('../../components/ClipsSection'));
+const SavedSearchesSection = React.lazy(() => import('../../components/SavedSearchesSection'));
 const HistoryGrid = React.lazy(() => import('../../components/HistoryGrid'));
-
-interface FavoritesStatCardProps {
-  icon: React.ComponentType<React.ComponentProps<'svg'>>;
-  label: string;
-  value: number;
-}
-
-const FavoritesStatCard: React.FC<FavoritesStatCardProps> = ({ icon: Icon, label, value }) => (
-  <div className="rounded-lg border border-noir-700 bg-noir-850 px-4 py-3">
-    <div className="flex items-center gap-3">
-      <div className="rounded-md bg-noir-800 p-2 text-pearl-400">
-        <Icon className="h-4 w-4" />
-      </div>
-      <div>
-        <p className="text-xs text-pearl-400">{label}</p>
-        <p className="font-display text-lg text-pearl-50">{value}</p>
-      </div>
-    </div>
-  </div>
-);
 
 const favoriteTabs = ['all', 'scenes', 'performers', 'studios', 'tags', 'history'] as const;
 type FavoriteTab = (typeof favoriteTabs)[number];
@@ -244,18 +226,13 @@ const Favorites: React.FC = () => {
   };
 
   // Get grid classes based on thumbnail size for scenes
-  const getSceneGridClasses = () => {
-    switch (thumbnailSize) {
-      case 'small':
-        return 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4';
-      case 'large':
-        return 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-6';
-      default:
-        return 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-6'; // standard
-    }
-  };
+  const getSceneGridClasses = () =>
+    thumbnailSize === 'large'
+      ? 'grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4'
+      : thumbnailSize === 'small'
+        ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7'
+        : sceneGridClassName;
 
-  // Get grid classes based on thumbnail size for performers
   const getPerformerGridClasses = () => {
     switch (thumbnailSize) {
       case 'small':
@@ -297,6 +274,66 @@ const Favorites: React.FC = () => {
     (scrollSurface ?? window).scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
   };
 
+  const navigate = useNavigate();
+  const tabs = (
+    [
+      {
+        key: 'all',
+        label: tabLabel('all'),
+        icon: BookmarkIcon,
+        count:
+          favorites.scenes.length +
+          favorites.performers.length +
+          favorites.studios.length +
+          favorites.tags.length,
+      },
+      {
+        key: 'scenes',
+        label: tabLabel('scenes'),
+        icon: FilmIcon,
+        count: favorites.scenes.length,
+      },
+      {
+        key: 'performers',
+        label: tabLabel('performers'),
+        icon: UserIcon,
+        count: favorites.performers.length,
+      },
+      {
+        key: 'studios',
+        label: tabLabel('studios'),
+        icon: BuildingOfficeIcon,
+        count: favorites.studios.length,
+      },
+      {
+        key: 'tags',
+        label: tabLabel('tags'),
+        icon: TagIcon,
+        count: favorites.tags.length,
+      },
+      {
+        key: 'history',
+        label: tabLabel('history'),
+        icon: FilmIcon,
+        count: historyLoading ? undefined : historyItems.length,
+      },
+      {
+        key: 'saved-searches',
+        label: tabLabel('saved-searches'),
+        icon: MagnifyingGlassIcon,
+        count: savedSearches.query.data?.length,
+        available: savedSearches.available,
+      },
+      {
+        key: 'clips',
+        label: tabLabel('clips'),
+        icon: FilmIcon,
+        count: clips.query.data?.length,
+        available: clips.available,
+      },
+    ] as const
+  ).filter((tab) => !('available' in tab) || tab.available);
+
   const handleClearAll = async () => {
     if (
       window.confirm(
@@ -329,9 +366,9 @@ const Favorites: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-noir-950 text-pearl-100">
-      <div className="max-w-7xl mx-auto px-4 py-8 pb-24">
+      <div className="max-w-7xl mx-auto px-4 pt-4 pb-24 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <BookmarkIcon className="h-6 w-6 text-crimson-400" />
             <div>
@@ -345,141 +382,90 @@ const Favorites: React.FC = () => {
           </div>
 
           {totalSavedItems > 0 && (
-            <button
-              onClick={handleClearAll}
-              className="inline-flex min-h-[36px] items-center gap-2 rounded-lg border border-noir-700 bg-noir-850 px-3 py-1.5 text-sm text-pearl-300 transition-colors duration-150 hover:border-crimson-700/50 hover:text-pearl-100"
-            >
-              <TrashIcon className="h-4 w-4" />
-              {t`Clear All`}
-            </button>
+            <details className="relative">
+              <summary className="min-h-[44px] cursor-pointer py-3 text-sm text-pearl-300">{t`Manage`}</summary>
+              <button
+                onClick={handleClearAll}
+                className="absolute end-0 z-40 inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg border border-noir-700 bg-noir-850 px-3 py-1.5 text-sm text-pearl-300 transition-colors duration-150 hover:border-crimson-700/50 hover:text-pearl-100"
+              >
+                <TrashIcon className="h-4 w-4" />
+                {t`Clear All`}
+              </button>
+            </details>
           )}
         </div>
-
-        {totalSavedItems > 0 && (
-          <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <FavoritesStatCard icon={FilmIcon} label="Scenes" value={favorites.scenes.length} />
-            <FavoritesStatCard
-              icon={UserIcon}
-              label="Performers"
-              value={favorites.performers.length}
-            />
-
-            <FavoritesStatCard
-              icon={BuildingOfficeIcon}
-              label="Studios"
-              value={favorites.studios.length}
-            />
-
-            <FavoritesStatCard icon={TagIcon} label="Tags" value={favorites.tags.length} />
-          </div>
-        )}
 
         <CollectionNavigation active="collection" />
 
         <nav aria-label={t`Collection`} className="mb-6 border-b border-noir-700">
-          <div className="flex min-w-0 gap-2 overflow-x-auto pb-2 sm:gap-0.5 sm:pb-0">
-            {(
-              [
-                {
-                  key: 'all',
-                  label: tabLabel('all'),
-                  icon: BookmarkIcon,
-                  count:
-                    favorites.scenes.length +
-                    favorites.performers.length +
-                    favorites.studios.length +
-                    favorites.tags.length,
-                },
-                {
-                  key: 'scenes',
-                  label: tabLabel('scenes'),
-                  icon: FilmIcon,
-                  count: favorites.scenes.length,
-                },
-                {
-                  key: 'performers',
-                  label: tabLabel('performers'),
-                  icon: UserIcon,
-                  count: favorites.performers.length,
-                },
-                {
-                  key: 'studios',
-                  label: tabLabel('studios'),
-                  icon: BuildingOfficeIcon,
-                  count: favorites.studios.length,
-                },
-                {
-                  key: 'tags',
-                  label: tabLabel('tags'),
-                  icon: TagIcon,
-                  count: favorites.tags.length,
-                },
-                {
-                  key: 'history',
-                  label: tabLabel('history'),
-                  icon: FilmIcon,
-                  count: historyLoading ? undefined : historyItems.length,
-                },
-                {
-                  key: 'saved-searches',
-                  label: tabLabel('saved-searches'),
-                  icon: MagnifyingGlassIcon,
-                  count: savedSearches.query.data?.length,
-                  available: savedSearches.available,
-                },
-                {
-                  key: 'clips',
-                  label: tabLabel('clips'),
-                  icon: FilmIcon,
-                  count: clips.query.data?.length,
-                  available: clips.available,
-                },
-              ] as const
-            )
-              .filter((tab) => !('available' in tab) || tab.available)
-              .map((tab) => (
-                <Link
-                  key={tab.key}
-                  to="/collection"
-                  search={{ tab: tab.key === 'all' ? undefined : tab.key }}
-                  activeOptions={{ exact: true, includeSearch: true }}
-                  aria-current={activeTab === tab.key ? 'page' : undefined}
-                  ref={activeTab === tab.key ? activeTabLink : undefined}
-                  resetScroll={false}
-                  onClick={() => setPagination({ tab: tab.key, page: 1 })}
-                  className={`relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-3 text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-crimson-400 sm:rounded-none sm:border-0 sm:px-3 sm:py-2.5 ${
-                    activeTab === tab.key
-                      ? 'border-crimson-500/30 bg-crimson-600/15 text-pearl-50 sm:bg-transparent sm:text-pearl-50'
-                      : 'border-noir-700 bg-noir-850 text-pearl-400 hover:text-pearl-200'
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5 min-w-0">
-                    <tab.icon className="h-4 w-4 flex-shrink-0" />
-                    <span className="truncate">{tab.label}</span>
-                  </span>{' '}
-                  {tab.count !== undefined && (
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
-                        activeTab === tab.key
-                          ? 'bg-crimson-600/80 text-pearl-50'
-                          : 'bg-noir-800 text-pearl-500'
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
-                  )}
-                  {/* Active indicator bar */}
-                  {activeTab === tab.key && (
-                    <span className="absolute bottom-0.5 inset-x-2 border-b-2 border-crimson-500 sm:bottom-0" />
-                  )}
-                </Link>
-              ))}
+          <select
+            aria-label={t`Collection`}
+            value={activeTab}
+            className="mb-2 min-h-[44px] w-full rounded-lg border border-noir-700 bg-noir-850 px-3 xl:hidden"
+            onChange={(event) => {
+              const tab = tabs.find((item) => item.key === event.target.value)?.key;
+              if (!tab) return;
+              setPagination({ tab, page: 1 });
+              void navigate({
+                to: '/collection',
+                search: { tab: tab === 'all' ? undefined : tab },
+                resetScroll: false,
+              });
+            }}
+          >
+            {tabs.map(({ key, label, count }) => (
+              <option key={key} value={key}>
+                {label}
+                {count === undefined ? '' : ' · ' + count}
+              </option>
+            ))}
+          </select>
+          <div className="hidden min-w-0 gap-0.5 overflow-x-auto xl:flex">
+            {tabs.map((tab) => (
+              <Link
+                key={tab.key}
+                to="/collection"
+                search={{ tab: tab.key === 'all' ? undefined : tab.key }}
+                activeOptions={{ exact: true, includeSearch: true }}
+                aria-current={activeTab === tab.key ? 'page' : undefined}
+                ref={activeTab === tab.key ? activeTabLink : undefined}
+                resetScroll={false}
+                onClick={() => setPagination({ tab: tab.key, page: 1 })}
+                className={`relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-3 text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-crimson-400 sm:rounded-none sm:border-0 sm:px-3 sm:py-2.5 ${
+                  activeTab === tab.key
+                    ? 'border-crimson-500/30 bg-crimson-600/15 text-pearl-50 sm:bg-transparent sm:text-pearl-50'
+                    : 'border-noir-700 bg-noir-850 text-pearl-400 hover:text-pearl-200'
+                }`}
+              >
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <tab.icon className="h-4 w-4 flex-shrink-0" />
+                  <span className="truncate">{tab.label}</span>
+                </span>{' '}
+                {tab.count !== undefined && (
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
+                      activeTab === tab.key
+                        ? 'bg-crimson-600/80 text-pearl-50'
+                        : 'bg-noir-800 text-pearl-500'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+                {/* Active indicator bar */}
+                {activeTab === tab.key && (
+                  <span className="absolute bottom-0.5 inset-x-2 border-b-2 border-crimson-500 sm:bottom-0" />
+                )}
+              </Link>
+            ))}
           </div>
         </nav>
 
         {/* Content */}
         {activeTab === 'saved-searches' ? (
-          <SavedSearchesSection collection={savedSearches} />
+          <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
+            <SavedSearchesSection collection={savedSearches} />
+          </React.Suspense>
         ) : activeTab === 'clips' ? (
           <React.Suspense fallback={<p role="status">{t`Loading clips…`}</p>}>
             <ClipsSection collection={clips} />
@@ -514,7 +500,7 @@ const Favorites: React.FC = () => {
                     <h3 className="mb-4 font-display text-2xl text-pearl-50">{t`Scenes`}</h3>
                     <div className={getSceneGridClasses()}>
                       {favorites.scenes.map((scene) => (
-                        <SceneCard key={scene.id} scene={scene} />
+                        <SceneCard key={scene.id} scene={scene} compactPoster />
                       ))}
                     </div>
                   </div>
@@ -652,7 +638,7 @@ const Favorites: React.FC = () => {
                     {activeTab === 'scenes' && (
                       <div className={getSceneGridClasses()}>
                         {currentItems.map((scene: any) => (
-                          <SceneCard key={scene.id} scene={scene} />
+                          <SceneCard key={scene.id} scene={scene} compactPoster />
                         ))}
                       </div>
                     )}

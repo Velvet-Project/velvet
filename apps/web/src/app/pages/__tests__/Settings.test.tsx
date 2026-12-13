@@ -214,8 +214,8 @@ describe('Settings page', () => {
     await screen.findByRole('region', { name: 'Playback' });
 
     const playback = section('Playback');
-    expect(within(playback).getByRole('button', { name: 'Vidstack' })).toBeTruthy();
-    expect(within(playback).getByRole('button', { name: 'Native' })).toBeTruthy();
+    expect(within(playback).getByRole('button', { name: 'Full player' })).toBeTruthy();
+    expect(within(playback).getByRole('button', { name: 'Browser player' })).toBeTruthy();
     expect(within(playback).getByRole('switch', { name: 'Toggle video preview' })).toBeTruthy();
     expect(within(playback).getByRole('heading', { name: 'Interactive playback' })).toBeTruthy();
     expect(within(playback).getByRole('combobox', { name: 'Driver' })).toBeTruthy();
@@ -269,7 +269,7 @@ describe('Settings page', () => {
     // Back button.
     expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
 
-    fireEvent.click(within(playback).getByRole('button', { name: 'Native' }));
+    fireEvent.click(within(playback).getByRole('button', { name: 'Browser player' }));
     fireEvent.click(within(playback).getByRole('switch', { name: 'Toggle video preview' }));
     fireEvent.click(within(privacy).getByRole('switch', { name: 'Blur images' }));
     fireEvent.click(within(browsing).getByRole('button', { name: 'Gay' }));

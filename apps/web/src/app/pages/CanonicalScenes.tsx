@@ -21,7 +21,7 @@ import {
 import { sceneWindowOffset } from '../../modules/browse/scenePageWindow';
 import SaveSearchButton from '../../components/SaveSearchButton';
 import { browseActionClassName } from '../../components/browseActionClassName';
-import BrowsePageHeader from '../../components/BrowsePageHeader';
+import BrowsePageHeader, { BrowseFilterPanel } from '../../components/BrowsePageHeader';
 import StudioArtwork from '../../components/StudioArtwork';
 import type { StudioArtworkSource } from '../../components/studioArtworkChoice';
 import CanonicalSceneCard from '../../components/CanonicalSceneCard';
@@ -133,7 +133,9 @@ const CanonicalScenes: React.FC = () => {
   } = useSettings();
   const { history } = useSessionHistory();
   const isAdmin = hasAdminAccess(user);
+  const filterButton = useRef<HTMLButtonElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const closeFilters = useCallback(() => setFiltersOpen(false), []);
   const request = canonicalSceneBrowseRequest(search, {
     isAdmin,
     vrFilter,
@@ -514,6 +516,7 @@ const CanonicalScenes: React.FC = () => {
           compact
           title={heading}
           countLabel={sceneCountLabel}
+          filterButton={filterButton}
           filtersOpen={filtersOpen}
           onToggleFilters={() => setFiltersOpen((current) => !current)}
           actions={
@@ -611,7 +614,7 @@ const CanonicalScenes: React.FC = () => {
         />
 
         {filtersOpen && (
-          <form
+          <BrowseFilterPanel
             key={JSON.stringify([
               sourceId,
               route.query,
@@ -625,128 +628,22 @@ const CanonicalScenes: React.FC = () => {
               organization,
               fingerprint,
             ])}
-            onSubmit={applyFilters}
-            role="dialog"
-            aria-label={t`Filters`}
-            className="absolute end-0 top-full z-50 mt-2 flex max-h-[min(600px,calc(100dvh-10rem))] w-[min(20rem,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-xl border border-noir-700 bg-noir-850 p-4 shadow-xl"
+            apply={applyFilters}
+            fields={{
+              kind: 'video',
+              query,
+              isAdmin,
+              sourceId,
+              sources,
+              route,
+              isFilm,
+              vertical: vrFilter !== 'vr-only',
+              orientation,
+              releaseYear,
+            }}
+            trigger={filterButton}
+            close={closeFilters}
           >
-            <h2 className="text-base font-semibold text-pearl-100">{t`Filters`}</h2>
-            <label className="text-xs font-medium text-pearl-400">
-              {t`Search`}
-              <input
-                type="search"
-                name="q"
-                defaultValue={query}
-                className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
-              />
-            </label>
-            {isAdmin && (
-              <label className="text-xs font-medium text-pearl-400">
-                {t`Location`}
-                <select
-                  name="sourceId"
-                  defaultValue={sourceId?.join(',') ?? ''}
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
-                >
-                  <option value="">{t`All locations`}</option>
-                  {sourceId && sourceId.length > 1 && (
-                    <option value={sourceId.join(',')}>{t`Selected locations`}</option>
-                  )}
-                  {sourceId?.length === 1 &&
-                    !sources.data?.some((source) => source.id === sourceId[0]) && (
-                      <option value={sourceId[0]}>{t`Selected location`}</option>
-                    )}
-                  {sources.data
-                    ?.filter((source) => source.enabled)
-                    .map((source) => (
-                      <option key={source.id} value={source.id}>
-                        {source.name}
-                      </option>
-                    ))}
-                </select>
-                {sources.isError && <span role="status">{t`Locations could not be loaded.`}</span>}
-              </label>
-            )}
-            <label className="text-xs font-medium text-pearl-400">
-              {t`Sort by`}
-              <select
-                name="sort"
-                defaultValue={route.sort === 'date' ? 'created_at' : route.sort}
-                className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
-              >
-                <option value="created_at">{t`Recently added`}</option>
-                <option value="updated_at">{t`Recently updated`}</option>
-                <option value="title">{t`Title`}</option>
-                <option value="duration">{t`Duration`}</option>
-              </select>
-            </label>
-            <label className="text-xs font-medium text-pearl-400">
-              {t`Direction`}
-              <select
-                name="dir"
-                defaultValue={route.dir}
-                className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
-              >
-                <option value="DESC">{route.sort === 'title' ? t`Z → A` : t`Newest first`}</option>
-                <option value="ASC">{route.sort === 'title' ? t`A → Z` : t`Oldest first`}</option>
-              </select>
-            </label>
-            {!isFilm && vrFilter !== 'vr-only' && (
-              <label className="flex min-h-11 items-center gap-2 text-sm text-pearl-300">
-                <input
-                  type="checkbox"
-                  name="orientation"
-                  value="portrait"
-                  defaultChecked={orientation === 'portrait'}
-                />
-                {t`Vertical videos`}
-              </label>
-            )}
-            {isFilm && (
-              <label className="text-xs font-medium text-pearl-400">
-                {t`Release year`}
-                <input
-                  name="releaseYear"
-                  type="number"
-                  min={1000}
-                  max={9999}
-                  step={1}
-                  inputMode="numeric"
-                  defaultValue={releaseYear ?? ''}
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
-                />
-              </label>
-            )}
-            <label className="text-xs font-medium text-pearl-400">
-              {isFilm ? t`Date added` : t`Time period`}
-              <select
-                name="period"
-                defaultValue={route.period}
-                className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
-              >
-                <option value="all">{t`All time`}</option>
-                <option value="today">{t`Today`}</option>
-                <option value="week">{t`This week`}</option>
-                <option value="month">{t`This month`}</option>
-                <option value="year">{t`This year`}</option>
-              </select>
-            </label>
-            <label className="text-xs font-medium text-pearl-400">
-              {t`Length`}
-              <select
-                name="length"
-                defaultValue={route.length}
-                className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100"
-              >
-                <option value="all">{t`Any length`}</option>
-                <option value="veryShort">{t`Under 10 minutes`}</option>
-                <option value="short">{t`10–20 minutes`}</option>
-                <option value="medium">{t`20–40 minutes`}</option>
-                <option value="long">{t`40–60 minutes`}</option>
-                <option value="veryLong">{t`1–2 hours`}</option>
-                <option value="movie">{t`Over 2 hours`}</option>
-              </select>
-            </label>
             <div className="border-t border-noir-700 pt-3">
               <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-pearl-400">{t`People and tags`}</h2>
               <div className="space-y-3">
@@ -886,12 +783,7 @@ const CanonicalScenes: React.FC = () => {
                 </label>
               </>
             )}
-            <div className="flex items-end">
-              <button className="min-h-[44px] w-full rounded-md bg-crimson-600 px-4 text-sm font-medium text-white hover:bg-crimson-500">
-                {t`Apply filters`}
-              </button>
-            </div>
-          </form>
+          </BrowseFilterPanel>
         )}
       </div>
 

@@ -79,6 +79,7 @@ export function useRecommendationFeedback() {
     [account, client, enabled, query.data]
   );
   return {
+    pending: enabled && query.isLoading,
     items: enabled ? (query.data ?? EMPTY) : EMPTY,
     update,
     undo: undo ? () => update(undo) : null,

@@ -373,7 +373,7 @@ it('opens a collection deep link and lets users switch between counted panels', 
   expect(saved).toHaveAttribute('href', '/collection?tab=saved-searches');
   expect(saved).toHaveAttribute('aria-current', 'page');
   expect(clips).toHaveAttribute('href', '/collection?tab=clips');
-  expect(screen.getByRole('heading', { name: 'Saved search panel' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Saved search panel' })).toBeVisible();
   expect(screen.queryByRole('heading', { name: 'Clip panel' })).toBeNull();
 
   fireEvent.click(clips);
@@ -385,36 +385,39 @@ it('opens a collection deep link and lets users switch between counted panels', 
 it.each([
   ['ltr', 280, 60],
   ['rtl', 40, -60],
-])('brings a clipped Collection tab into view in %s using the physical delta', async (dir, x, delta) => {
-  const root = document.documentElement;
-  const originalDirection = root.dir;
-  root.dir = dir;
-  try {
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <TanStackRouterTestProvider initialEntries={['/collection']}>
-          <Favorites />
-        </TanStackRouterTestProvider>
-      </QueryClientProvider>
-    );
-    const nav = await screen.findByRole('navigation', { name: 'Collection', exact: true });
-    const tab = within(nav).getByRole('link', { name: /^History/ });
-    const strip = tab.parentElement!;
-    Object.defineProperties(strip, {
-      clientWidth: { value: 200 },
-      scrollWidth: { value: 600 },
-    });
-    const scrollBy = vi.fn();
-    strip.scrollBy = scrollBy;
-    vi.spyOn(strip, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 200, 40));
-    vi.spyOn(tab, 'getBoundingClientRect').mockReturnValue(new DOMRect(x, 0, 80, 40));
+])(
+  'brings a clipped Collection tab into view in %s using the physical delta',
+  async (dir, x, delta) => {
+    const root = document.documentElement;
+    const originalDirection = root.dir;
+    root.dir = dir;
+    try {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <TanStackRouterTestProvider initialEntries={['/collection']}>
+            <Favorites />
+          </TanStackRouterTestProvider>
+        </QueryClientProvider>
+      );
+      const nav = await screen.findByRole('navigation', { name: 'Collection', exact: true });
+      const tab = within(nav).getByRole('link', { name: /^History/ });
+      const strip = tab.parentElement!;
+      Object.defineProperties(strip, {
+        clientWidth: { value: 200 },
+        scrollWidth: { value: 600 },
+      });
+      const scrollBy = vi.fn();
+      strip.scrollBy = scrollBy;
+      vi.spyOn(strip, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 200, 40));
+      vi.spyOn(tab, 'getBoundingClientRect').mockReturnValue(new DOMRect(x, 0, 80, 40));
 
-    fireEvent.click(tab);
-    await waitFor(() => expect(scrollBy).toHaveBeenCalledWith({ left: delta }));
-  } finally {
-    root.dir = originalDirection;
+      fireEvent.click(tab);
+      await waitFor(() => expect(scrollBy).toHaveBeenCalledWith({ left: delta }));
+    } finally {
+      root.dir = originalDirection;
+    }
   }
-});
+);
 
 describe('Favorites performer grid sizing', () => {
   it('changes performer grid density when thumbnail size changes', async () => {
