@@ -362,7 +362,7 @@ msgid "{0} remembered direct-play failures. Devices transcode these sources for 
 msgstr "{0} échecs de lecture directe mémorisés. Les appareils transcodent ces sources pendant 30 jours."
 
 #. placeholder {0}: getSuggestionsCount(suggestions) + (topResult ? 1 : 0)
-#: src/modules/search/components/SearchResultsPanel.tsx:52
+#: src/modules/search/components/SearchResultsPanel.tsx:55
 msgid "{0} results available for “{query}”"
 msgstr "{0} résultats disponibles pour \"{query}\""
 
@@ -2771,7 +2771,7 @@ msgstr "Clip enregistré."
 msgid "Clips"
 msgstr "Clips"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:219
+#: src/modules/search/components/SearchResultsPanel.tsx:223
 msgid "close"
 msgstr "fermer"
 
@@ -4365,7 +4365,7 @@ msgstr "Erreur"
 msgid "Error details"
 msgstr "Détails de l’erreur"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:218
+#: src/modules/search/components/SearchResultsPanel.tsx:222
 msgid "esc"
 msgstr "Échap"
 
@@ -6671,6 +6671,7 @@ msgstr "Chargement..."
 #: src/modules/homepage/components/HomepageFeed.tsx:224
 #: src/modules/search/components/SearchLoadMore.tsx:26
 #: src/modules/search/components/SearchOverlay.tsx:30
+#: src/modules/search/components/SearchResultsPanel.tsx:90
 #: src/platform/router/appRouter.tsx:180
 msgid "Loading…"
 msgstr "Chargement…"
@@ -7451,7 +7452,7 @@ msgstr "Démarrage à froid natif"
 msgid "Native Velvet workflow"
 msgstr "Flux de travail natif Velvet"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:215
+#: src/modules/search/components/SearchResultsPanel.tsx:219
 msgid "navigate"
 msgstr "naviguer"
 
@@ -7968,11 +7969,11 @@ msgstr "Aucune sortie pour l’instant"
 msgid "No results"
 msgstr ""
 
-#: src/modules/search/components/SearchResultsPanel.tsx:231
+#: src/modules/search/components/SearchResultsPanel.tsx:235
 msgid "No results for “"
 msgstr "Aucun résultat pour “"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:48
+#: src/modules/search/components/SearchResultsPanel.tsx:51
 msgid "No results for “{query}”"
 msgstr "Aucun résultat pour « {query} »"
 
@@ -10899,7 +10900,7 @@ msgstr "Rechercher {0}"
 msgid "Search {label}"
 msgstr "Rechercher {label}"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:211
+#: src/modules/search/components/SearchResultsPanel.tsx:215
 msgid "search all"
 msgstr "rechercher tout"
 
@@ -10997,8 +10998,8 @@ msgstr "Recherche en file d’attente"
 #: src/app/pages/admin/PerformanceAdmin.tsx:50
 #: src/components/EntityMetadataRefresh.tsx:947
 #: src/components/EntityMetadataRefresh.tsx:1052
-#: src/modules/search/components/SearchResultsPanel.tsx:253
-#: src/modules/search/components/SearchResultsPanel.tsx:263
+#: src/modules/search/components/SearchResultsPanel.tsx:257
+#: src/modules/search/components/SearchResultsPanel.tsx:267
 msgid "Search results"
 msgstr "Résultats de la recherche"
 
@@ -11010,7 +11011,7 @@ msgstr "Recherche enregistrée."
 msgid "Search scenes..."
 msgstr "Rechercher des scènes..."
 
-#: src/modules/search/components/SearchResultsPanel.tsx:56
+#: src/modules/search/components/SearchResultsPanel.tsx:59
 msgid "Search suggestions ready"
 msgstr "Suggestions de recherche prêtes"
 
@@ -11047,7 +11048,7 @@ msgstr "Rechercher... (⌘K)"
 msgid "Searching catalog…"
 msgstr "Recherche dans le catalogue…"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:44
+#: src/modules/search/components/SearchResultsPanel.tsx:47
 msgid "Searching content"
 msgstr "Recherche de contenu"
 
@@ -11064,7 +11065,7 @@ msgstr "Recherche…"
 msgid "Seconds"
 msgstr "Secondes"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:204
+#: src/modules/search/components/SearchResultsPanel.tsx:208
 msgid "See all results for “"
 msgstr "Voir tous les résultats pour «"
 
@@ -12100,7 +12101,7 @@ msgstr "Va-et-vient"
 #: src/components/CatalogEntityEditDialog.tsx:36
 #: src/components/LocalMetadataImport.tsx:41
 #: src/components/SceneEditDialog.tsx:70
-#: src/modules/search/components/SearchResultsPanel.tsx:164
+#: src/modules/search/components/SearchResultsPanel.tsx:168
 #: src/modules/search/components/TopResultCard.tsx:22
 msgid "Studio"
 msgstr "Studio"
@@ -12145,7 +12146,7 @@ msgstr "studios"
 #: src/components/MobileMoreSheet.tsx:68
 #: src/components/PillNav.tsx:60
 #: src/components/settings/BlockedContentSettings.tsx:100
-#: src/modules/search/components/SearchResultsPanel.tsx:129
+#: src/modules/search/components/SearchResultsPanel.tsx:133
 #: src/modules/search/searchKindLabel.ts:11
 msgid "Studios"
 msgstr "Studios"
@@ -12256,7 +12257,7 @@ msgstr "balises"
 #: src/components/LocalMetadataImport.tsx:43
 #: src/components/SceneEditDialog.tsx:72
 #: src/components/settings/BlockedContentSettings.tsx:102
-#: src/modules/search/components/SearchResultsPanel.tsx:174
+#: src/modules/search/components/SearchResultsPanel.tsx:178
 #: src/modules/search/searchKindLabel.ts:12
 msgid "Tags"
 msgstr "Balises"
@@ -13330,7 +13331,7 @@ msgstr "Trop de codes PIN incorrects. Réessayez dans {minutes} minutes."
 msgid "Too many incorrect PINs. Try again in a minute."
 msgstr "Trop de codes PIN incorrects. Réessayez dans une minute."
 
-#: src/modules/search/components/SearchResultsPanel.tsx:101
+#: src/modules/search/components/SearchResultsPanel.tsx:105
 msgid "Top match"
 msgstr "Meilleur match"
 
@@ -13390,7 +13391,7 @@ msgstr "Balises tendance"
 msgid "Trickle starts an hour, of each kind"
 msgstr "Démarrages par heure du goutte-à-goutte, par type"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:239
+#: src/modules/search/components/SearchResultsPanel.tsx:243
 msgid "Try a broader search"
 msgstr "Essayez une recherche plus large"
 

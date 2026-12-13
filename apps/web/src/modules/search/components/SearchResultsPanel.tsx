@@ -1,15 +1,18 @@
 import SearchResultArtwork from './SearchResultArtwork';
 import React from 'react';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
-import SearchEmptyState from './SearchEmptyState';
-import TopResultCard from './TopResultCard';
-import SceneResultsList from './SceneResultsList';
 import PerformerResultsList from './PerformerResultsList';
 import SearchSectionHeader from './SearchSectionHeader';
 import { useAppLocale } from '../../../i18n/LinguiAppProvider';
 import { getSearchNavigationIntent, normalizeSearchResult } from '../searchContracts';
 
 import { t } from '@lingui/core/macro';
+
+const SearchEmptyState = React.lazy(() => import('./SearchEmptyState'));
+
+const TopResultCard = React.lazy(() => import('./TopResultCard'));
+
+const SceneResultsList = React.lazy(() => import('./SceneResultsList'));
 
 const SearchResultsPanel: React.FC<any> = ({
   recentSearches,
@@ -84,146 +87,147 @@ const SearchResultsPanel: React.FC<any> = ({
       <div className="sr-only" role="status" aria-live="polite">
         {statusMessage}
       </div>
-      {showEmptyState && (
-        <SearchEmptyState
-          recentSearches={recentSearches}
-          onSelectRecent={handleSelectRecent}
-          onRemoveRecent={removeSearch}
-          onClearRecent={clearAll}
-        />
-      )}
-
-      {showResults && (
-        <div className="divide-y divide-noir-700/50">
-          {topResult && (
-            <div className="p-3">
-              <div className="px-1 mb-2">
-                <SearchSectionHeader title={t`Top match`} compact />
-              </div>
-              <TopResultCard
-                item={topResult}
-                isSelected={selectedIndex === 0}
-                onMouseEnter={() => setSelectedIndex(0)}
-                data-search-index={0}
-              />
-            </div>
-          )}
-          <SceneResultsList
-            scenes={suggestions.scenes}
-            selectedIndex={selectedIndex}
-            baseIndex={sceneBaseIndex}
-            onMouseEnter={setSelectedIndex}
-            onSelect={closeSearch}
+      <React.Suspense fallback={<div className="p-3 text-sm text-pearl-400">{t`Loading…`}</div>}>
+        {showEmptyState && (
+          <SearchEmptyState
+            recentSearches={recentSearches}
+            onSelectRecent={handleSelectRecent}
+            onRemoveRecent={removeSearch}
+            onClearRecent={clearAll}
           />
+        )}
 
-          <PerformerResultsList
-            performers={suggestions.performers}
-            selectedIndex={selectedIndex}
-            baseIndex={performerBaseIndex}
-            onMouseEnter={setSelectedIndex}
-            onSelect={closeSearch}
-          />
-
-          {suggestions.studios.length > 0 && (
-            <div>
-              <SearchSectionHeader title={t`Studios`} compact />
-              {suggestions.studios.map((studio: any, i: number) => {
-                const gi = studioBaseIndex + i;
-                return (
-                  <button
-                    key={studio.id}
-                    onClick={() => {
-                      navigate(
-                        getSearchNavigationIntent(
-                          normalizeSearchResult({
-                            kind: 'studio',
-                            id: studio.id,
-                            name: studio.name,
-                          })
-                        ).to
-                      );
-                      closeSearch();
-                    }}
-                    onMouseEnter={() => setSelectedIndex(gi)}
-                    data-search-index={gi}
-                    role="option"
-                    aria-selected={selectedIndex === gi}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 min-h-[44px] text-start transition-all duration-150 ${selectedIndex === gi ? 'bg-noir-700' : 'hover:bg-noir-700/50'}`}
-                  >
-                    <SearchResultArtwork
-                      id={studio.id}
-                      kind="studio"
-                      src={studio.image_path}
-                      resolved={studio.artworkResolved}
-                      className="w-8 h-8 rounded-md object-contain bg-noir-700 shrink-0"
-                    />
-                    <span className="text-sm text-pearl-100 truncate">
-                      <bdi>{studio.name}</bdi>
-                    </span>
-                    <span className="text-xs text-pearl-500 flex-shrink-0 ms-auto">
-                      {t`Studio`}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {suggestions.tags.length > 0 && (
-            <div className="p-3">
-              <div className="px-1 mb-2">
-                <SearchSectionHeader title={t`Tags`} compact />
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {suggestions.tags.map((tag: any) => (
-                  <button
-                    key={tag.id}
-                    onClick={() => {
-                      navigate(
-                        getSearchNavigationIntent(
-                          normalizeSearchResult({ kind: 'tag', id: tag.id, name: tag.name })
-                        ).to
-                      );
-                      closeSearch();
-                    }}
-                    className="px-2.5 py-1 text-xs text-pearl-300 bg-noir-700/60 hover:bg-noir-600/60 border border-noir-600/40 rounded-full transition-colors"
-                  >
-                    <bdi>{tag.name}</bdi>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          <div
-            className={`${mobile ? 'px-3 py-2.5 bg-noir-900/30' : 'flex items-center justify-between px-3 py-2.5 bg-noir-900/30'}`}
-          >
-            <button
-              onClick={handleSearchAll}
-              className="flex items-center gap-2 text-sm text-pearl-400 hover:text-pearl-200 transition-colors"
-            >
-              <MagnifyingGlassIcon className="w-4 h-4" />
-              {t`See all results for “`}
-              {query}&rdquo;
-            </button>
-            {!mobile && (
-              <div className="hidden sm:flex items-center gap-3 text-[11px] text-pearl-500">
-                <span>
-                  <kbd className="px-1 py-0.5 bg-noir-700 rounded text-[10px]">↵</kbd>{' '}
-                  {t`search all`}
-                </span>
-                <span>
-                  <kbd className="px-1 py-0.5 bg-noir-700 rounded text-[10px]">↑↓</kbd>{' '}
-                  {t`navigate`}
-                </span>
-                <span>
-                  <kbd className="px-1 py-0.5 bg-noir-700 rounded text-[10px]">{t`esc`}</kbd>{' '}
-                  {t`close`}
-                </span>
+        {showResults && (
+          <div className="divide-y divide-noir-700/50">
+            {topResult && (
+              <div className="p-3">
+                <div className="px-1 mb-2">
+                  <SearchSectionHeader title={t`Top match`} compact />
+                </div>
+                <TopResultCard
+                  item={topResult}
+                  isSelected={selectedIndex === 0}
+                  onMouseEnter={() => setSelectedIndex(0)}
+                  data-search-index={0}
+                />
               </div>
             )}
-          </div>
-        </div>
-      )}
+            <SceneResultsList
+              scenes={suggestions.scenes}
+              selectedIndex={selectedIndex}
+              baseIndex={sceneBaseIndex}
+              onMouseEnter={setSelectedIndex}
+              onSelect={closeSearch}
+            />
 
+            <PerformerResultsList
+              performers={suggestions.performers}
+              selectedIndex={selectedIndex}
+              baseIndex={performerBaseIndex}
+              onMouseEnter={setSelectedIndex}
+              onSelect={closeSearch}
+            />
+
+            {suggestions.studios.length > 0 && (
+              <div>
+                <SearchSectionHeader title={t`Studios`} compact />
+                {suggestions.studios.map((studio: any, i: number) => {
+                  const gi = studioBaseIndex + i;
+                  return (
+                    <button
+                      key={studio.id}
+                      onClick={() => {
+                        navigate(
+                          getSearchNavigationIntent(
+                            normalizeSearchResult({
+                              kind: 'studio',
+                              id: studio.id,
+                              name: studio.name,
+                            })
+                          ).to
+                        );
+                        closeSearch();
+                      }}
+                      onMouseEnter={() => setSelectedIndex(gi)}
+                      data-search-index={gi}
+                      role="option"
+                      aria-selected={selectedIndex === gi}
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 min-h-[44px] text-start transition-all duration-150 ${selectedIndex === gi ? 'bg-noir-700' : 'hover:bg-noir-700/50'}`}
+                    >
+                      <SearchResultArtwork
+                        id={studio.id}
+                        kind="studio"
+                        src={studio.image_path}
+                        resolved={studio.artworkResolved}
+                        className="w-8 h-8 rounded-md object-contain bg-noir-700 shrink-0"
+                      />
+                      <span className="text-sm text-pearl-100 truncate">
+                        <bdi>{studio.name}</bdi>
+                      </span>
+                      <span className="text-xs text-pearl-500 flex-shrink-0 ms-auto">
+                        {t`Studio`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {suggestions.tags.length > 0 && (
+              <div className="p-3">
+                <div className="px-1 mb-2">
+                  <SearchSectionHeader title={t`Tags`} compact />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {suggestions.tags.map((tag: any) => (
+                    <button
+                      key={tag.id}
+                      onClick={() => {
+                        navigate(
+                          getSearchNavigationIntent(
+                            normalizeSearchResult({ kind: 'tag', id: tag.id, name: tag.name })
+                          ).to
+                        );
+                        closeSearch();
+                      }}
+                      className="px-2.5 py-1 text-xs text-pearl-300 bg-noir-700/60 hover:bg-noir-600/60 border border-noir-600/40 rounded-full transition-colors"
+                    >
+                      <bdi>{tag.name}</bdi>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div
+              className={`${mobile ? 'px-3 py-2.5 bg-noir-900/30' : 'flex items-center justify-between px-3 py-2.5 bg-noir-900/30'}`}
+            >
+              <button
+                onClick={handleSearchAll}
+                className="flex items-center gap-2 text-sm text-pearl-400 hover:text-pearl-200 transition-colors"
+              >
+                <MagnifyingGlassIcon className="w-4 h-4" />
+                {t`See all results for “`}
+                {query}&rdquo;
+              </button>
+              {!mobile && (
+                <div className="hidden sm:flex items-center gap-3 text-[11px] text-pearl-500">
+                  <span>
+                    <kbd className="px-1 py-0.5 bg-noir-700 rounded text-[10px]">↵</kbd>{' '}
+                    {t`search all`}
+                  </span>
+                  <span>
+                    <kbd className="px-1 py-0.5 bg-noir-700 rounded text-[10px]">↑↓</kbd>{' '}
+                    {t`navigate`}
+                  </span>
+                  <span>
+                    <kbd className="px-1 py-0.5 bg-noir-700 rounded text-[10px]">{t`esc`}</kbd>{' '}
+                    {t`close`}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </React.Suspense>
       {showNoResults && (
         <div className={`${mobile ? 'flex items-center justify-center py-12' : 'p-6 text-center'}`}>
           <div>

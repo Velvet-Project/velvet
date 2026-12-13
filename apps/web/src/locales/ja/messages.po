@@ -362,7 +362,7 @@ msgid "{0} remembered direct-play failures. Devices transcode these sources for 
 msgstr "記憶されているダイレクト再生の失敗: {0} 件。デバイスはこれらのソースを 30 日間トランスコードします。"
 
 #. placeholder {0}: getSuggestionsCount(suggestions) + (topResult ? 1 : 0)
-#: src/modules/search/components/SearchResultsPanel.tsx:52
+#: src/modules/search/components/SearchResultsPanel.tsx:55
 msgid "{0} results available for “{query}”"
 msgstr "「{query}」の結果が {0} 件あります"
 
@@ -2771,7 +2771,7 @@ msgstr "クリップを保存しました。"
 msgid "Clips"
 msgstr "クリップ"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:219
+#: src/modules/search/components/SearchResultsPanel.tsx:223
 msgid "close"
 msgstr "閉じる"
 
@@ -4365,7 +4365,7 @@ msgstr "エラー"
 msgid "Error details"
 msgstr "エラーの詳細"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:218
+#: src/modules/search/components/SearchResultsPanel.tsx:222
 msgid "esc"
 msgstr "ESC"
 
@@ -6671,6 +6671,7 @@ msgstr "読み込み中..."
 #: src/modules/homepage/components/HomepageFeed.tsx:224
 #: src/modules/search/components/SearchLoadMore.tsx:26
 #: src/modules/search/components/SearchOverlay.tsx:30
+#: src/modules/search/components/SearchResultsPanel.tsx:90
 #: src/platform/router/appRouter.tsx:180
 msgid "Loading…"
 msgstr "読み込み中…"
@@ -7451,7 +7452,7 @@ msgstr "ネイティブコールドスタート"
 msgid "Native Velvet workflow"
 msgstr "Velvet ネイティブのワークフロー"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:215
+#: src/modules/search/components/SearchResultsPanel.tsx:219
 msgid "navigate"
 msgstr "ナビゲートする"
 
@@ -7968,11 +7969,11 @@ msgstr "リリースはまだありません"
 msgid "No results"
 msgstr ""
 
-#: src/modules/search/components/SearchResultsPanel.tsx:231
+#: src/modules/search/components/SearchResultsPanel.tsx:235
 msgid "No results for “"
 msgstr "検索結果なし: “"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:48
+#: src/modules/search/components/SearchResultsPanel.tsx:51
 msgid "No results for “{query}”"
 msgstr "「{query}」の結果はありません"
 
@@ -10899,7 +10900,7 @@ msgstr "{0} を検索"
 msgid "Search {label}"
 msgstr "{label} を検索"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:211
+#: src/modules/search/components/SearchResultsPanel.tsx:215
 msgid "search all"
 msgstr "すべて検索"
 
@@ -10997,8 +10998,8 @@ msgstr "検索をキューに追加しました"
 #: src/app/pages/admin/PerformanceAdmin.tsx:50
 #: src/components/EntityMetadataRefresh.tsx:947
 #: src/components/EntityMetadataRefresh.tsx:1052
-#: src/modules/search/components/SearchResultsPanel.tsx:253
-#: src/modules/search/components/SearchResultsPanel.tsx:263
+#: src/modules/search/components/SearchResultsPanel.tsx:257
+#: src/modules/search/components/SearchResultsPanel.tsx:267
 msgid "Search results"
 msgstr "検索結果"
 
@@ -11010,7 +11011,7 @@ msgstr "検索を保存しました。"
 msgid "Search scenes..."
 msgstr "シーンを検索..."
 
-#: src/modules/search/components/SearchResultsPanel.tsx:56
+#: src/modules/search/components/SearchResultsPanel.tsx:59
 msgid "Search suggestions ready"
 msgstr "検索候補の準備ができました"
 
@@ -11047,7 +11048,7 @@ msgstr "検索... (⌘K)"
 msgid "Searching catalog…"
 msgstr "カタログを検索しています…"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:44
+#: src/modules/search/components/SearchResultsPanel.tsx:47
 msgid "Searching content"
 msgstr "コンテンツの検索"
 
@@ -11064,7 +11065,7 @@ msgstr "検索中…"
 msgid "Seconds"
 msgstr "秒"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:204
+#: src/modules/search/components/SearchResultsPanel.tsx:208
 msgid "See all results for “"
 msgstr "すべての結果を表示: “"
 
@@ -12100,7 +12101,7 @@ msgstr "ストローク"
 #: src/components/CatalogEntityEditDialog.tsx:36
 #: src/components/LocalMetadataImport.tsx:41
 #: src/components/SceneEditDialog.tsx:70
-#: src/modules/search/components/SearchResultsPanel.tsx:164
+#: src/modules/search/components/SearchResultsPanel.tsx:168
 #: src/modules/search/components/TopResultCard.tsx:22
 msgid "Studio"
 msgstr "スタジオ"
@@ -12145,7 +12146,7 @@ msgstr "スタジオ"
 #: src/components/MobileMoreSheet.tsx:68
 #: src/components/PillNav.tsx:60
 #: src/components/settings/BlockedContentSettings.tsx:100
-#: src/modules/search/components/SearchResultsPanel.tsx:129
+#: src/modules/search/components/SearchResultsPanel.tsx:133
 #: src/modules/search/searchKindLabel.ts:11
 msgid "Studios"
 msgstr "スタジオ"
@@ -12256,7 +12257,7 @@ msgstr "タグ"
 #: src/components/LocalMetadataImport.tsx:43
 #: src/components/SceneEditDialog.tsx:72
 #: src/components/settings/BlockedContentSettings.tsx:102
-#: src/modules/search/components/SearchResultsPanel.tsx:174
+#: src/modules/search/components/SearchResultsPanel.tsx:178
 #: src/modules/search/searchKindLabel.ts:12
 msgid "Tags"
 msgstr "タグ"
@@ -13330,7 +13331,7 @@ msgstr "PIN の誤りが多すぎます。{minutes} 分後にもう一度お試�
 msgid "Too many incorrect PINs. Try again in a minute."
 msgstr "PIN の誤りが多すぎます。1 分後にもう一度お試しください。"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:101
+#: src/modules/search/components/SearchResultsPanel.tsx:105
 msgid "Top match"
 msgstr "トップマッチ"
 
@@ -13390,7 +13391,7 @@ msgstr "トレンドのタグ"
 msgid "Trickle starts an hour, of each kind"
 msgstr "少しずつ処理する 1 時間あたりの開始数(種類ごと)"
 
-#: src/modules/search/components/SearchResultsPanel.tsx:239
+#: src/modules/search/components/SearchResultsPanel.tsx:243
 msgid "Try a broader search"
 msgstr "さらに広範囲の検索を試してください"
 

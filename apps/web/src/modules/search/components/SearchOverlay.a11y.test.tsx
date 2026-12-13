@@ -1,11 +1,13 @@
 import React from 'react';
 import { createRef } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SearchOverlay from './SearchOverlay';
 import { LinguiAppProvider, useAppLocale } from '../../../i18n/LinguiAppProvider';
 import { dynamicActivate } from '../../../i18n/runtime';
+
+vi.mock('../searchClient', () => ({ fetchTrendingSearchTags: async () => [] }));
 
 const baseProps = {
   isOpen: true,
@@ -36,6 +38,28 @@ beforeEach(async () => {
 });
 
 describe('SearchOverlay accessibility', () => {
+  it('keeps the input focused while recent searches load', async () => {
+    const inputRef = createRef<HTMLInputElement>();
+    const select = vi.fn();
+    render(
+      <SearchOverlay
+        {...baseProps}
+        isMobile={false}
+        inputRef={inputRef}
+        query=""
+        recentSearches={['Fixture']}
+        handleRecentSearchSelect={select}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    input.focus();
+    expect(screen.getByRole('status')).toHaveTextContent('Search suggestions ready');
+    await act(() => vi.dynamicImportSettled());
+    expect(input).toHaveFocus();
+    await userEvent.click(screen.getByText('Fixture'));
+    expect(select).toHaveBeenCalledWith('Fixture');
+  });
+
   it('labels the desktop search combobox and announces empty results', () => {
     const inputRef = createRef<HTMLInputElement>();
 
