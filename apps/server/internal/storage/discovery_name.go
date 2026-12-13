@@ -30,7 +30,19 @@ func discoveryNamePage(branches []discoveryBranch, p SearchCatalogParams) (strin
 			args = []any{p.LibraryID}
 			predicates = []string{"octet_length(sort_name)<=2048", "octet_length(sort_name)>2048"}
 		}
-		counts = append(counts, "SELECT ?::text AS kind,count(*) AS total FROM "+countFrom+" HAVING count(*)>0")
+		countSQL := "count(*) AS total FROM " + countFrom
+		if b.kind == DiscoveryMarker {
+			// Every marker has a scene and every scene has a library (non-null
+			// foreign keys). Check the library scope in the same snapshot as
+			// the count. The page itself still joins scenes for their titles.
+			if filter, _ := sceneFilterSQL(p, "scene"); filter == "" {
+				countSQL = `CASE WHEN NOT EXISTS (SELECT 1 FROM libraries WHERE id<>?)
+					THEN (SELECT count(*) FROM scene_markers)
+					ELSE (SELECT count(*) FROM ` + countFrom + `) END AS total`
+				args = append([]any{p.LibraryID}, args...)
+			}
+		}
+		counts = append(counts, "SELECT ?::text AS kind,"+countSQL)
 		countArgs = append(countArgs, b.kind)
 		countArgs = append(countArgs, args...)
 		for _, pred := range predicates {
@@ -53,7 +65,7 @@ func discoveryNamePage(branches []discoveryBranch, p SearchCatalogParams) (strin
 	query := "WITH " + prefix + " counted AS (" + strings.Join(counts, " UNION ALL ") + `),
  page AS (SELECT * FROM (` + strings.Join(pages, " UNION ALL ") + ") heads ORDER BY " + order + ` LIMIT ?)
  SELECT counts.value,page.kind,page.id,page.title,page.subtitle,page.created_at,page.updated_at,page.sort_name,page.score
- FROM (SELECT COALESCE(json_object_agg(kind,total),'{}')::text AS value FROM counted) counts
+ FROM (SELECT COALESCE(json_object_agg(kind,total) FILTER (WHERE total>0),'{}')::text AS value FROM counted) counts
  LEFT JOIN page ON TRUE ORDER BY ` + order
 	return query, append(append(countArgs, pageArgs...), p.Limit+1)
 }

@@ -46,3 +46,50 @@ func TestDiscoveryNamePageTiesAndLongPaths(t *testing.T) {
 	f.run("UPDATE file_locations SET relative_path='Zulu' WHERE id='c'")
 	check("asc", "abesdc")
 }
+
+func TestDiscoveryMarkerCountsFollowSceneScope(t *testing.T) {
+	f := newSearchInternalFixture(t)
+	now := formatTime(time.Now().UTC())
+	add := func(id, scene string) {
+		f.run(`INSERT INTO scene_markers (id,scene_id,title,start_ms,created_at,updated_at) VALUES (?,?,'Marker',0,?,?)`, id, scene, now, now)
+	}
+	p := SearchCatalogParams{LibraryID: defaultLibraryID, Kinds: []DiscoveryKind{DiscoveryMarker}, Limit: 1}
+	check := func(want int64) {
+		t.Helper()
+		page, err := f.database.SearchCatalog(f.ctx, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want == 0 {
+			if len(page.Counts) != 0 || len(page.Items) != 0 || page.HasMore {
+				t.Fatalf("expected empty page, got %+v", page)
+			}
+			return
+		}
+		if !slices.Equal(page.Counts, []DiscoveryCount{{Kind: DiscoveryMarker, Total: want}}) || len(page.Items) != 1 || page.HasMore != (want > 1) {
+			t.Fatalf("want %d markers, got %+v", want, page)
+		}
+	}
+	check(0)
+	f.scene("one", "One")
+	f.scene("two", "Two")
+	add("a", "one")
+	add("b", "two")
+	check(2)
+	p.ExcludeSceneIDs = []string{"one"}
+	check(1)
+	p.ExcludeSceneIDs = nil
+	p.Category = "straight"
+	check(0)
+	p.Category = ""
+	p.LibraryID = "other"
+	f.run(`INSERT INTO libraries(id,name,name_key,created_at,updated_at) VALUES ('other','Other','other',?,?)`, now, now)
+	check(0)
+	f.run(`INSERT INTO scenes(id,library_id,title,created_at,updated_at) VALUES ('three','other','Three',?,?)`, now, now)
+	add("c", "three")
+	check(1)
+	p.LibraryID = defaultLibraryID
+	check(2)
+	f.run("DELETE FROM scenes WHERE id='one'")
+	check(1)
+}
