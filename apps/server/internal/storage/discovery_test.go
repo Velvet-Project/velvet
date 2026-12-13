@@ -2,6 +2,7 @@ package storage_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -233,4 +234,15 @@ func TestCatalogDiscoveryCoversEntityMediaAndPhysicalKindsWithStableSorting(t *t
 	if err != nil || len(secondPage.Items) != 1 || secondPage.Items[0].ID == firstPage.Items[0].ID {
 		t.Fatalf("descending tie cursor failed: first=%#v second=%#v err=%v", firstPage, secondPage, err)
 	}
+	if len(firstPage.Counts) != 4 || !slices.Equal(firstPage.Counts, secondPage.Counts) {
+		t.Fatalf("cursor changed totals: %v / %v", firstPage.Counts, secondPage.Counts)
+	}
+	empty, err := database.SearchCatalog(ctx, storage.SearchCatalogParams{
+		LibraryID: library.ID, Kinds: []storage.DiscoveryKind{storage.DiscoveryImage, storage.DiscoveryGallery, storage.DiscoveryStudio, storage.DiscoveryGroup},
+		Sort: "updated_at", Direction: "desc", Limit: 1, HasCursor: true, AfterValue: "0001-01-01T00:00:00Z", AfterKind: storage.DiscoveryImage, AfterID: firstPage.Items[0].ID,
+	})
+	if err != nil || len(empty.Items) != 0 || !slices.Equal(firstPage.Counts, empty.Counts) {
+		t.Fatalf("end cursor should retain exact counts: %#v, %v", empty, err)
+	}
+
 }

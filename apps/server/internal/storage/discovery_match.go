@@ -388,7 +388,7 @@ var discoveryKindArgs = map[DiscoveryKind]any{DiscoveryPerformer: DiscoveryPerfo
 
 // discoveryUnion selects every requested kind's matches with the columns kind, id, title, subtitle,
 // created_at, updated_at, sort_name, description_present and score.
-func discoveryUnion(params SearchCatalogParams, match discoveryMatch) (string, []any) {
+func discoveryUnion(params SearchCatalogParams, match discoveryMatch, shareImages bool) (string, []any) {
 	selected := make(map[DiscoveryKind]bool, len(params.Kinds))
 	for _, kind := range params.Kinds {
 		selected[kind] = true
@@ -449,6 +449,9 @@ func discoveryUnion(params SearchCatalogParams, match discoveryMatch) (string, [
 	// Images and galleries match their title, description and identity key as written.
 	score, scoreArgs := match.titleScoreSQL("ci.title")
 	source, values := like(visibleCatalogImages, []any{library}, "ci.title", "ci.description", "ci.identity_key")
+	if shareImages {
+		source, values = "FROM visible_images ci", nil
+	}
 	add(DiscoveryImage, `'image' AS kind,ci.id,ci.title,ci.description AS subtitle,ci.created_at,ci.updated_at,
 		LOWER(ci.title) AS sort_name,(TRIM(ci.description)<>'') AS description_present`, score, scoreArgs, source, values...)
 	score, scoreArgs = match.titleScoreSQL("gallery.name")

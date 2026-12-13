@@ -180,7 +180,10 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 		return DiscoveryPage{}, err
 	}
 
-	base, baseArgs := discoveryUnion(params, match)
+	// Blank browse counts and sorts the same images. Evaluate gallery and source
+	// visibility once, without spooling the much larger union of files and markers.
+	shareImages := params.Query == "" && params.TargetID == "" && slices.Contains(params.Kinds, DiscoveryImage)
+	base, baseArgs := discoveryUnion(params, match, shareImages)
 	conditions := make([]string, 0, 2)
 	args := append([]any(nil), baseArgs...)
 	if params.TargetID != "" {
@@ -199,64 +202,33 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 		return database.searchCatalogByRelevance(ctx, params, match, base, where, args)
 	}
 
-	counts, err := database.discoveryCounts(ctx, base, where, args)
-	if err != nil {
-		return DiscoveryPage{}, err
-	}
 	sortColumn := map[string]string{"name": "sort_name", "created_at": "created_at", "updated_at": "updated_at"}[params.Sort]
-	pageWhere := where
+	pageWhere := ""
 	pageArgs := append([]any(nil), args...)
 	if params.HasCursor {
 		operator := ">"
 		if params.Direction == "desc" {
 			operator = "<"
 		}
-		connector := " WHERE "
-		if pageWhere != "" {
-			connector = " AND "
-		}
-		pageWhere += connector + fmt.Sprintf(`(%s %s ? OR (%s = ? AND (kind %s ? OR (kind = ? AND id %s ?))))`,
+		pageWhere = " WHERE " + fmt.Sprintf(`(%s %s ? OR (%s = ? AND (kind %s ? OR (kind = ? AND id %s ?))))`,
 			sortColumn, operator, sortColumn, operator, operator)
 		pageArgs = append(pageArgs, params.AfterValue, params.AfterValue, params.AfterKind,
 			params.AfterKind, params.AfterID)
 	}
 	direction := strings.ToUpper(params.Direction)
-	query := `WITH discovery AS (` + base + `) SELECT kind,id,title,subtitle,created_at,updated_at,` + sortColumn + `
-		FROM discovery` + pageWhere + ` ORDER BY ` + sortColumn + ` ` + direction + `,kind ` + direction +
-		`,id ` + direction + ` LIMIT ?`
-	pageArgs = append(pageArgs, params.Limit+1)
-	rows, err := database.sql.QueryContext(ctx, database.bind(query), pageArgs...)
-	if err != nil {
-		return DiscoveryPage{}, fmt.Errorf("search catalog: %w", err)
+	prefix := ""
+	if shareImages {
+		prefix = `visible_images AS MATERIALIZED (SELECT ci.id,ci.title,ci.description,ci.created_at,ci.updated_at` + visibleCatalogImages + `),`
+		pageArgs = append([]any{params.LibraryID}, pageArgs...)
 	}
-	defer rows.Close()
-	items := make([]DiscoveryResult, 0, params.Limit+1)
-	for rows.Next() {
-		var item DiscoveryResult
-		var createdAt, updatedAt string
-		if err := rows.Scan(&item.Kind, &item.ID, &item.Title, &item.Subtitle, &createdAt, &updatedAt,
-			&item.SortValue); err != nil {
-			return DiscoveryPage{}, fmt.Errorf("scan catalog search result: %w", err)
-		}
-		if item.CreatedAt, err = parseTime(createdAt); err != nil {
-			return DiscoveryPage{}, fmt.Errorf("parse catalog search creation time: %w", err)
-		}
-		if item.UpdatedAt, err = parseTime(updatedAt); err != nil {
-			return DiscoveryPage{}, fmt.Errorf("parse catalog search update time: %w", err)
-		}
-		items = append(items, item)
-	}
-	if err := rows.Err(); err != nil {
-		return DiscoveryPage{}, fmt.Errorf("iterate catalog search results: %w", err)
-	}
-	hasMore := len(items) > params.Limit
-	if hasMore {
-		items = items[:params.Limit]
-	}
-	if err := database.fillDiscoveryMatchedAliases(ctx, items, params, match); err != nil {
-		return DiscoveryPage{}, err
-	}
-	return DiscoveryPage{Items: items, Counts: counts, HasMore: hasMore, Corrections: match.corrections()}, nil
+	order := sortColumn + " " + direction + ",kind " + direction + ",id " + direction
+	query := `WITH ` + prefix + ` discovery AS NOT MATERIALIZED (SELECT * FROM (` + base + `) union_results` + where + `),
+ counted AS (SELECT kind,COUNT(*) AS total FROM discovery GROUP BY kind)
+ SELECT counts.value,page.kind,page.id,page.title,page.subtitle,page.created_at,page.updated_at,page.` + sortColumn + `,page.score
+ FROM (SELECT COALESCE(json_object_agg(kind,total),'{}')::text AS value FROM counted) counts
+ LEFT JOIN LATERAL (SELECT * FROM discovery` + pageWhere + ` ORDER BY ` + order + ` LIMIT ?) page ON TRUE
+ ORDER BY ` + order
+	return database.readDiscoveryPage(ctx, params, match, query, append(pageArgs, params.Limit+1))
 }
 
 // searchCatalogByRelevance reads a relevance page and the per-kind totals in one statement: both
@@ -293,6 +265,10 @@ func (database *Database) searchCatalogByRelevance(ctx context.Context, params S
 		LEFT JOIN LATERAL (SELECT * FROM ranked` + pageWhere + `
 			ORDER BY score DESC,sort_name ASC,kind ASC,id ASC LIMIT ?) page ON TRUE
 		ORDER BY page.score DESC,page.sort_name ASC,page.kind ASC,page.id ASC`
+	return database.readDiscoveryPage(ctx, params, match, query, pageArgs)
+}
+
+func (database *Database) readDiscoveryPage(ctx context.Context, params SearchCatalogParams, match discoveryMatch, query string, pageArgs []any) (DiscoveryPage, error) {
 	rows, err := database.sql.QueryContext(ctx, database.bind(query), pageArgs...)
 	if err != nil {
 		return DiscoveryPage{}, fmt.Errorf("search catalog: %w", err)
@@ -497,27 +473,6 @@ func isUUID(value string) bool {
 		}
 	}
 	return true
-}
-
-func (database *Database) discoveryCounts(ctx context.Context, base, where string, args []any) ([]DiscoveryCount, error) {
-	rows, err := database.sql.QueryContext(ctx, database.bind(`WITH discovery AS (`+base+`) SELECT kind,COUNT(*)
-		FROM discovery`+where+` GROUP BY kind ORDER BY kind`), args...)
-	if err != nil {
-		return nil, fmt.Errorf("count catalog search results: %w", err)
-	}
-	defer rows.Close()
-	counts := []DiscoveryCount{}
-	for rows.Next() {
-		var count DiscoveryCount
-		if err := rows.Scan(&count.Kind, &count.Total); err != nil {
-			return nil, fmt.Errorf("scan catalog search count: %w", err)
-		}
-		counts = append(counts, count)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate catalog search counts: %w", err)
-	}
-	return counts, nil
 }
 
 func (database *Database) GetCatalogStatistics(ctx context.Context, libraryID string) (CatalogStatistics, error) {
