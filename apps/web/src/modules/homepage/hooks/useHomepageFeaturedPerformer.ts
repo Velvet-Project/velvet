@@ -4,7 +4,7 @@ import {
   getHomepageFeaturedPerformerHeading,
   selectHomepageFeaturedPerformer,
 } from '../../../app/pages/homepageRail';
-import { homepageFeaturedPerformer, homepagePerformerRail } from '../homeFeed';
+import { homepageFeaturedPerformer, homepagePerformerRail } from '../homeFeedCore';
 
 export function useHomepageFeaturedPerformer({
   favoritePerformers,

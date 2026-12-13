@@ -1,3 +1,4 @@
+import { useHomeContentFilter } from '../hooks/useHomeContentFilter';
 import React from 'react';
 import { Link } from '@tanstack/react-router';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
@@ -13,14 +14,14 @@ import {
   type ExcludedEntities,
 } from '../../../platform/settings/entityExclusions';
 import type { ContentFilter, VRFilter } from '../../../types/filters';
-import { filterContent, filterVRContent } from '../../../utils/contentCategory';
+import { filterVRContent } from '../../../utils/browseFilters';
 import { useAppLocale } from '../../../i18n/LinguiAppProvider';
 import { HOME_CONTINUE_LIMIT } from '../../../platform/query/continueWatchingQueryOptions';
 import { isPlaybackCompleted } from '../../playback/playbackProgressReporting';
 import { SESSION_MODES } from '../../user-data/sessionMode';
 import type { ViewingHistory } from '../../user-data/viewingHistory';
 import { useHistorySceneSummaries } from '../../user-data/useHistorySceneSummaries';
-import type { SceneWithPlaybackProgress } from '../homeFeed';
+import type { SceneWithPlaybackProgress } from '../homeFeedCore';
 import { useContinueWatchingRemoval } from '../hooks/useContinueWatchingRemoval';
 import { homeSection } from './HomeSection';
 import HomepageScrollRail from './HomepageScrollRail';
@@ -96,8 +97,9 @@ function WatchAgainRail({
   vrFilter: VRFilter;
   excludedEntities: ExcludedEntities;
 }) {
+  const filterContent = useHomeContentFilter(contentCategory);
   const { summaries, loading } = useHistorySceneSummaries(history);
-  if (loading) return null;
+  if (loading || !filterContent) return null;
 
   const scenes: (ViewingHistory | CanonicalSceneListItem)[] = [];
   const displayed = new Set(continuing);

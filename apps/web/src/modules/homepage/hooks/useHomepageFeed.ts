@@ -1,3 +1,4 @@
+import { useHomeContentFilter } from './useHomeContentFilter';
 import {
   userDataCapabilityQueryOptions,
   userDataStatusQueryOptions,
@@ -31,7 +32,7 @@ import type {
 import { getSessionMode } from '../../../utils/recommendations';
 import { useContinueWatching } from '../../../hooks/usePlaybackProgress';
 import { canonicalVideoFilter } from '../../../utils/canonicalVideoFilter';
-import { contentCategoryParameter } from '../../../utils/contentCategory';
+import { contentCategoryParameter } from '../../../utils/browseFilters';
 import {
   CONTINUE_WATCHING_HISTORY_WINDOW,
   homepageContinueWatching,
@@ -40,7 +41,7 @@ import {
   mergeHomepageContentPool,
   toRecommendationScene,
   type SceneWithPlaybackProgress,
-} from '../homeFeed';
+} from '../homeFeedCore';
 import { listEntityViews } from '../../../platform/velvet/catalogViewModels';
 import { librariesQueryOptions, browseLibraryId } from '../../../platform/velvet/librarySelection';
 import { HOME_CONTINUE_LIMIT } from '../../../platform/query/continueWatchingQueryOptions';
@@ -172,6 +173,7 @@ export function useHomepageFeed({
   const libraryId = browseLibraryId(librariesQuery.data);
   const video = canonicalVideoFilter(vrFilter);
   // Core drops what the content category hides from every list below, so pages stay full.
+  const filterContent = useHomeContentFilter(contentCategory);
   const category = contentCategoryParameter(contentCategory);
   const { user, isAuthenticated, isLoading: authLoading } = useSessionAuth();
   const account = useAccountKey();
@@ -410,7 +412,7 @@ export function useHomepageFeed({
     useHistorySceneSummaries(continueHistory);
 
   const continueWatchingScenes = useMemo(() => {
-    if (continueWatchingProgress.length === 0) return EMPTY_CONTINUE_SCENES;
+    if (!filterContent || continueWatchingProgress.length === 0) return EMPTY_CONTINUE_SCENES;
     // Redirect a merged item's card for this render while keeping its stored position and scene ID.
     const requested = new Set(continueHistory.map(({ id }) => id));
     const progress = continueSummaries
@@ -421,19 +423,22 @@ export function useHomepageFeed({
         })
       : continueWatchingProgress;
     const known = new Set(continueCatalog.map(({ id }) => id));
-    const items = homepageContinueWatching({
-      progress,
-      pool: continueSummaries
-        ? [...continueCatalog, ...Array.from(continueSummaries.values(), toRecommendationScene)]
-        : continueCatalog,
-      latestHistory:
-        continueSummaries || continueSummariesLoading
-          ? EMPTY_HISTORY
-          : continueHistory.filter(({ id }) => !known.has(id)),
-      contentCategory,
-      vrFilter,
-      excludedEntities,
-    });
+    const items = homepageContinueWatching(
+      {
+        progress,
+        pool: continueSummaries
+          ? [...continueCatalog, ...Array.from(continueSummaries.values(), toRecommendationScene)]
+          : continueCatalog,
+        latestHistory:
+          continueSummaries || continueSummariesLoading
+            ? EMPTY_HISTORY
+            : continueHistory.filter(({ id }) => !known.has(id)),
+        contentCategory,
+        vrFilter,
+        excludedEntities,
+      },
+      filterContent
+    );
     if (!continueSummaries) return items.slice(0, HOME_CONTINUE_LIMIT);
 
     const displayed = new Set<string>();
@@ -446,6 +451,7 @@ export function useHomepageFeed({
       .slice(0, HOME_CONTINUE_LIMIT);
   }, [
     contentCategory,
+    filterContent,
     continueCatalog,
     continueHistory,
     continueSummaries,
@@ -528,6 +534,7 @@ export function useHomepageFeed({
   );
   const sessionMode: SessionMode = getSessionMode();
   const isLoading =
+    !filterContent ||
     librariesQuery.isPending ||
     (Boolean(libraryId) && (scenesQuery.isPending || candidatesQuery.isPending));
   // A failed libraries read is not "no libraries" and not an empty filter result.

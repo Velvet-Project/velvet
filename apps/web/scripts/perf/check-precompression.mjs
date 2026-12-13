@@ -30,6 +30,14 @@ for (const root of ['index.html', 'src/app/App.tsx', 'src/app/pages/Homepage.tsx
   if (!manifest[root]) throw new Error('Missing startup module ' + root);
   for (const file of staticClosure(manifest, root)) if (file.endsWith('.js')) files.add(file);
 }
+for (const key of [
+  'src/utils/contentCategory.ts',
+  'src/components/QuickSettingsPanel.tsx',
+  'src/components/MobileMoreSheet.tsx',
+]) {
+  if (!manifest[key] || files.has(manifest[key].file))
+    throw new Error('Expected an on-demand Home module: ' + key);
+}
 let bytes = 0;
 for (const file of files) {
   const path = join(dir, file);

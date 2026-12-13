@@ -23,7 +23,7 @@ import { SESSION_MODES } from '../../modules/user-data/sessionMode';
 import { useHomepageRecommendations } from '../../modules/homepage/hooks/useHomepageRecommendations';
 import { useHomepageFeaturedPerformer } from '../../modules/homepage/hooks/useHomepageFeaturedPerformer';
 import { useHomepageFeed } from '../../modules/homepage/hooks/useHomepageFeed';
-import { homepageFeedItems, homepageVisibleFeed } from '../../modules/homepage/homeFeed';
+import { homepageFeedItems, homepageVisibleFeed } from '../../modules/homepage/homeFeedCore';
 import { readRecommendationSignals } from '../../utils/recommendationSignals';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 import {

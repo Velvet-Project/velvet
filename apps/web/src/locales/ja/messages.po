@@ -1328,7 +1328,7 @@ msgstr "管理 → プラグイン"
 #: src/app/pages/Admin.tsx:238
 #: src/app/pages/AdminPerformerReview.tsx:36
 #: src/components/MobileMoreSheet.tsx:111
-#: src/components/QuickSettingsDropdown.tsx:147
+#: src/components/QuickSettingsPanel.tsx:121
 msgid "Administration"
 msgstr "管理"
 
@@ -1429,7 +1429,7 @@ msgstr ""
 msgid "All scenes"
 msgstr "すべてのシーン"
 
-#: src/components/QuickSettingsDropdown.tsx:157
+#: src/components/QuickSettingsPanel.tsx:131
 msgid "All Settings"
 msgstr "すべての設定"
 
@@ -2258,7 +2258,7 @@ msgstr "青"
 
 #: src/app/context/SettingsProvider.tsx:257
 #: src/app/pages/Settings.tsx:312
-#: src/components/QuickSettingsDropdown.tsx:74
+#: src/components/QuickSettingsPanel.tsx:44
 msgid "Blur images"
 msgstr "画像をぼかす"
 
@@ -2864,7 +2864,7 @@ msgstr ""
 #: src/app/pages/Favorites.tsx:339
 #: src/app/pages/Favorites.tsx:379
 #: src/components/CollectionNavigation.tsx:16
-#: src/components/MobileTabBar.tsx:133
+#: src/components/MobileTabBar.tsx:138
 msgid "Collection"
 msgstr "コレクション"
 
@@ -3133,7 +3133,7 @@ msgstr "続行"
 msgid "Continue to sign-in"
 msgstr ""
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:219
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:221
 msgid "Continue watching"
 msgstr "続きから見る"
 
@@ -3266,11 +3266,11 @@ msgstr "外部再生を準備できませんでした。Web 再生を使用す�
 msgid "Could not reach the server. Try again."
 msgstr ""
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:207
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:209
 msgid "Could not remove this scene from Continue Watching."
 msgstr "このシーンを「視聴を続ける」から削除できませんでした。"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:208
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:210
 msgid "Could not restore this scene to Continue Watching."
 msgstr "このシーンを「視聴を続ける」に戻せませんでした。"
 
@@ -4739,7 +4739,7 @@ msgstr ""
 #: src/app/pages/CanonicalEntityDetail.tsx:577
 #: src/app/pages/CanonicalEntityDetail.tsx:1218
 #: src/app/pages/CanonicalScenes.tsx:161
-#: src/components/MobileTabBar.tsx:107
+#: src/components/MobileTabBar.tsx:112
 #: src/components/PillNav.tsx:58
 #: src/modules/browse/savedSearchState.ts:217
 #: src/modules/search/components/SceneResultsList.tsx:105
@@ -5459,7 +5459,7 @@ msgstr "HLSオート"
 msgid "Hold"
 msgstr "保留"
 
-#: src/components/MobileTabBar.tsx:93
+#: src/components/MobileTabBar.tsx:98
 #: src/components/PillNav.tsx:56
 #: src/modules/help/helpTour.ts:60
 msgid "Home"
@@ -6658,10 +6658,12 @@ msgstr "読み込み中..."
 #: src/components/BackgroundTaskMonitor.tsx:382
 #: src/components/CatalogEntityMerge.tsx:125
 #: src/components/EntityProfileLoading.tsx:7
+#: src/components/MobileTabBar.tsx:81
 #: src/components/PerformerBodyFields.tsx:113
 #: src/components/PerformerRecommendations.tsx:79
 #: src/components/PersonalCardActions.tsx:59
 #: src/components/PrivateRoute.tsx:44
+#: src/components/QuickSettingsDropdown.tsx:61
 #: src/components/RelatedSceneRecommendations.tsx:103
 #: src/components/RelatedScenesLoader.tsx:48
 #: src/components/VirtualSceneGrid.tsx:300
@@ -7249,7 +7251,7 @@ msgstr ""
 msgid "Mixed reality"
 msgstr "複合現実"
 
-#: src/components/MobileTabBar.tsx:69
+#: src/components/MobileTabBar.tsx:70
 msgid "Mobile navigation"
 msgstr "モバイルナビゲーション"
 
@@ -7274,7 +7276,7 @@ msgstr "モジュール"
 msgid "Mono"
 msgstr ""
 
-#: src/components/MobileTabBar.tsx:151
+#: src/components/MobileTabBar.tsx:156
 #: src/components/PillNav.tsx:169
 #: src/components/sfw/EmailReadingPane.tsx:74
 msgid "More"
@@ -7300,7 +7302,7 @@ msgstr "これ以上ギャラリーを読み込めませんでした。もう一
 msgid "More navigation"
 msgstr "その他のナビゲーション"
 
-#: src/components/MobileTabBar.tsx:147
+#: src/components/MobileTabBar.tsx:152
 msgid "More navigation options"
 msgstr "その他のナビゲーション オプション"
 
@@ -7401,7 +7403,7 @@ msgstr "StashDB の複数の出演者が一致"
 
 #: src/components/CollectionNavigation.tsx:13
 #: src/components/MobileMoreSheet.tsx:90
-#: src/components/MobileTabBar.tsx:125
+#: src/components/MobileTabBar.tsx:130
 #: src/components/PillNav.tsx:78
 msgid "My Collection"
 msgstr "私のコレクション"
@@ -8386,7 +8388,7 @@ msgstr "StashDB で開く:"
 msgid "Open Plugins"
 msgstr "プラグインを開く"
 
-#: src/components/MobileTabBar.tsx:114
+#: src/components/MobileTabBar.tsx:119
 #: src/modules/search/components/SearchOverlay.tsx:28
 msgid "Open search"
 msgstr "検索を開く"
@@ -8781,7 +8783,7 @@ msgstr "出演者"
 #: src/app/pages/Favorites.tsx:526
 #: src/components/LocalMetadataImport.tsx:42
 #: src/components/MobileMoreSheet.tsx:62
-#: src/components/MobileTabBar.tsx:139
+#: src/components/MobileTabBar.tsx:144
 #: src/components/PillNav.tsx:59
 #: src/components/SavedSearchesSection.tsx:17
 #: src/components/SceneEditDialog.tsx:69
@@ -8820,7 +8822,7 @@ msgid "Permissions: {0}"
 msgstr "権限: {0}"
 
 #: src/app/pages/Settings.tsx:276
-#: src/components/QuickSettingsDropdown.tsx:101
+#: src/components/QuickSettingsPanel.tsx:73
 msgid "Personalization"
 msgstr "パーソナライゼーション"
 
@@ -9485,8 +9487,8 @@ msgstr "順番待ち中…"
 msgid "Quick settings"
 msgstr "クイック設定"
 
-#: src/components/QuickSettingsDropdown.tsx:46
-#: src/components/QuickSettingsDropdown.tsx:68
+#: src/components/QuickSettingsDropdown.tsx:52
+#: src/components/QuickSettingsPanel.tsx:38
 msgid "Quick Settings"
 msgstr "クイック設定"
 
@@ -10003,7 +10005,7 @@ msgstr "リストからシーンを削除"
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "この画像をギャラリーから外し、カタログレコードのみを削除しますか？物理ファイルは保持されます。"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:192
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:194
 msgid "Removed from Continue Watching"
 msgstr "「視聴を続ける」から削除しました"
 
@@ -10829,7 +10831,7 @@ msgstr "シーン"
 #: src/app/pages/CanonicalScenes.tsx:161
 #: src/app/pages/Favorites.tsx:73
 #: src/app/pages/Favorites.tsx:514
-#: src/components/MobileTabBar.tsx:100
+#: src/components/MobileTabBar.tsx:105
 #: src/components/PillNav.tsx:57
 #: src/components/SavedSearchesSection.tsx:17
 #: src/components/settings/BlockedContentSettings.tsx:99
@@ -10885,7 +10887,7 @@ msgstr "スクラバー"
 #: src/components/CatalogEntityMerge.tsx:110
 #: src/components/EntityMetadataRefresh.tsx:681
 #: src/components/EntityMetadataRefresh.tsx:862
-#: src/components/MobileTabBar.tsx:118
+#: src/components/MobileTabBar.tsx:123
 #: src/components/SavedSearchesSection.tsx:16
 #: src/modules/help/helpTour.ts:75
 msgid "Search"
@@ -13513,7 +13515,7 @@ msgstr ""
 msgid "Under 10 minutes"
 msgstr "10 分未満"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:201
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:203
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "元に戻す"
@@ -14053,7 +14055,7 @@ msgstr "アクティビティを表示"
 
 #: src/modules/homepage/components/FilmRails.tsx:77
 #: src/modules/homepage/components/FilmRails.tsx:79
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:62
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:60
 msgid "View All"
 msgstr "すべて見る"
@@ -14250,7 +14252,7 @@ msgstr "同期を待機中です。"
 msgid "Wanted"
 msgstr "欲しい"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:114
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:116
 msgid "Watch again"
 msgstr "もう一度見る"
 

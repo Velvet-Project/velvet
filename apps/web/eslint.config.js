@@ -47,6 +47,8 @@ export default tseslint.config([
     // 'no-restricted-syntax' replaces the block above, so the query-key selector repeats here.
     files: [
       'src/modules/homepage/homeFeed.ts',
+      'src/modules/homepage/homeFeedCore.ts',
+      'src/utils/browseFilters.ts',
       'src/modules/recommendations/feed.ts',
       'src/modules/recommendations/feedbackOrder.ts',
       'src/modules/recommendations/exposureWindow.ts',

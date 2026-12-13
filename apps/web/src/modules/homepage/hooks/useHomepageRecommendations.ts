@@ -1,3 +1,4 @@
+import { useHomeContentFilter } from './useHomeContentFilter';
 import { useMemo } from 'react';
 import type { ContentFilter, VRFilter } from '../../../types/filters';
 import type { RecommendationMode } from '../../../utils/userPreferences';
@@ -8,7 +9,7 @@ import {
   homepagePersonalHistory,
   homepageRecommendations,
   latestViewingHistory,
-} from '../homeFeed';
+} from '../homeFeedCore';
 import { readRecommendationSignals } from '../../../utils/recommendationSignals';
 
 interface HomepagePerformer {
@@ -43,19 +44,25 @@ export function useHomepageRecommendations({
   performersData,
   newContentPool,
 }: UseHomepageRecommendationsOptions) {
+  const filterContent = useHomeContentFilter(contentCategory);
   const latestHistory = useMemo(() => latestViewingHistory(history, history.length), [history]);
 
   // Viewing history is the account's own record, not a Core list, so the browser applies its copy
   // of Core's content category rule to it.
   const filteredHistory = useMemo(
     () =>
-      homepagePersonalHistory({
-        latestHistory: latestHistory.slice(0, HOMEPAGE_HISTORY_WINDOW),
-        contentCategory,
-        vrFilter,
-        recommendationMode,
-      }),
-    [latestHistory, contentCategory, vrFilter, recommendationMode]
+      !filterContent
+        ? []
+        : homepagePersonalHistory(
+            {
+              latestHistory: latestHistory.slice(0, HOMEPAGE_HISTORY_WINDOW),
+              contentCategory,
+              vrFilter,
+              recommendationMode,
+            },
+            filterContent
+          ),
+    [filterContent, latestHistory, contentCategory, vrFilter, recommendationMode]
   );
 
   const directory = performersData?.findPerformers?.performers;

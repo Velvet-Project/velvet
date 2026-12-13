@@ -1328,7 +1328,7 @@ msgstr "Administración → Plugins"
 #: src/app/pages/Admin.tsx:238
 #: src/app/pages/AdminPerformerReview.tsx:36
 #: src/components/MobileMoreSheet.tsx:111
-#: src/components/QuickSettingsDropdown.tsx:147
+#: src/components/QuickSettingsPanel.tsx:121
 msgid "Administration"
 msgstr "Administración"
 
@@ -1429,7 +1429,7 @@ msgstr ""
 msgid "All scenes"
 msgstr "Todas las escenas"
 
-#: src/components/QuickSettingsDropdown.tsx:157
+#: src/components/QuickSettingsPanel.tsx:131
 msgid "All Settings"
 msgstr "Todas las configuraciones"
 
@@ -2258,7 +2258,7 @@ msgstr "Azul"
 
 #: src/app/context/SettingsProvider.tsx:257
 #: src/app/pages/Settings.tsx:312
-#: src/components/QuickSettingsDropdown.tsx:74
+#: src/components/QuickSettingsPanel.tsx:44
 msgid "Blur images"
 msgstr "Imágenes borrosas"
 
@@ -2864,7 +2864,7 @@ msgstr ""
 #: src/app/pages/Favorites.tsx:339
 #: src/app/pages/Favorites.tsx:379
 #: src/components/CollectionNavigation.tsx:16
-#: src/components/MobileTabBar.tsx:133
+#: src/components/MobileTabBar.tsx:138
 msgid "Collection"
 msgstr "Colección"
 
@@ -3133,7 +3133,7 @@ msgstr "Continuar"
 msgid "Continue to sign-in"
 msgstr ""
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:219
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:221
 msgid "Continue watching"
 msgstr "Seguir viendo"
 
@@ -3266,11 +3266,11 @@ msgstr "No se pudo preparar la reproducción externa. Utilice la reproducción w
 msgid "Could not reach the server. Try again."
 msgstr ""
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:207
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:209
 msgid "Could not remove this scene from Continue Watching."
 msgstr "No se pudo quitar esta escena de «Continuar viendo»."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:208
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:210
 msgid "Could not restore this scene to Continue Watching."
 msgstr "No se pudo volver a añadir esta escena a «Continuar viendo»."
 
@@ -4739,7 +4739,7 @@ msgstr ""
 #: src/app/pages/CanonicalEntityDetail.tsx:577
 #: src/app/pages/CanonicalEntityDetail.tsx:1218
 #: src/app/pages/CanonicalScenes.tsx:161
-#: src/components/MobileTabBar.tsx:107
+#: src/components/MobileTabBar.tsx:112
 #: src/components/PillNav.tsx:58
 #: src/modules/browse/savedSearchState.ts:217
 #: src/modules/search/components/SceneResultsList.tsx:105
@@ -5459,7 +5459,7 @@ msgstr "HLS automático"
 msgid "Hold"
 msgstr "Retención"
 
-#: src/components/MobileTabBar.tsx:93
+#: src/components/MobileTabBar.tsx:98
 #: src/components/PillNav.tsx:56
 #: src/modules/help/helpTour.ts:60
 msgid "Home"
@@ -6658,10 +6658,12 @@ msgstr "Cargando..."
 #: src/components/BackgroundTaskMonitor.tsx:382
 #: src/components/CatalogEntityMerge.tsx:125
 #: src/components/EntityProfileLoading.tsx:7
+#: src/components/MobileTabBar.tsx:81
 #: src/components/PerformerBodyFields.tsx:113
 #: src/components/PerformerRecommendations.tsx:79
 #: src/components/PersonalCardActions.tsx:59
 #: src/components/PrivateRoute.tsx:44
+#: src/components/QuickSettingsDropdown.tsx:61
 #: src/components/RelatedSceneRecommendations.tsx:103
 #: src/components/RelatedScenesLoader.tsx:48
 #: src/components/VirtualSceneGrid.tsx:300
@@ -7249,7 +7251,7 @@ msgstr ""
 msgid "Mixed reality"
 msgstr "Realidad mixta"
 
-#: src/components/MobileTabBar.tsx:69
+#: src/components/MobileTabBar.tsx:70
 msgid "Mobile navigation"
 msgstr "Navegación móvil"
 
@@ -7274,7 +7276,7 @@ msgstr "Módulos"
 msgid "Mono"
 msgstr ""
 
-#: src/components/MobileTabBar.tsx:151
+#: src/components/MobileTabBar.tsx:156
 #: src/components/PillNav.tsx:169
 #: src/components/sfw/EmailReadingPane.tsx:74
 msgid "More"
@@ -7300,7 +7302,7 @@ msgstr "No se pudieron cargar más galerías. Vuelva a intentarlo."
 msgid "More navigation"
 msgstr "Más navegación"
 
-#: src/components/MobileTabBar.tsx:147
+#: src/components/MobileTabBar.tsx:152
 msgid "More navigation options"
 msgstr "Más opciones de navegación"
 
@@ -7401,7 +7403,7 @@ msgstr "Coinciden varios artistas de StashDB"
 
 #: src/components/CollectionNavigation.tsx:13
 #: src/components/MobileMoreSheet.tsx:90
-#: src/components/MobileTabBar.tsx:125
+#: src/components/MobileTabBar.tsx:130
 #: src/components/PillNav.tsx:78
 msgid "My Collection"
 msgstr "Mi colección"
@@ -8386,7 +8388,7 @@ msgstr "Abrir en StashDB:"
 msgid "Open Plugins"
 msgstr "Abrir Plugins"
 
-#: src/components/MobileTabBar.tsx:114
+#: src/components/MobileTabBar.tsx:119
 #: src/modules/search/components/SearchOverlay.tsx:28
 msgid "Open search"
 msgstr "abrir búsqueda"
@@ -8781,7 +8783,7 @@ msgstr "artistas"
 #: src/app/pages/Favorites.tsx:526
 #: src/components/LocalMetadataImport.tsx:42
 #: src/components/MobileMoreSheet.tsx:62
-#: src/components/MobileTabBar.tsx:139
+#: src/components/MobileTabBar.tsx:144
 #: src/components/PillNav.tsx:59
 #: src/components/SavedSearchesSection.tsx:17
 #: src/components/SceneEditDialog.tsx:69
@@ -8820,7 +8822,7 @@ msgid "Permissions: {0}"
 msgstr "Permisos: {0}"
 
 #: src/app/pages/Settings.tsx:276
-#: src/components/QuickSettingsDropdown.tsx:101
+#: src/components/QuickSettingsPanel.tsx:73
 msgid "Personalization"
 msgstr "Personalización"
 
@@ -9485,8 +9487,8 @@ msgstr "Poniendo en cola…"
 msgid "Quick settings"
 msgstr "Configuraciones rápidas"
 
-#: src/components/QuickSettingsDropdown.tsx:46
-#: src/components/QuickSettingsDropdown.tsx:68
+#: src/components/QuickSettingsDropdown.tsx:52
+#: src/components/QuickSettingsPanel.tsx:38
 msgid "Quick Settings"
 msgstr "Configuración rápida"
 
@@ -10003,7 +10005,7 @@ msgstr "Eliminar escena de la lista"
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "¿Eliminar esta imagen de sus galerías y eliminar solo su registro de catálogo? El archivo físico se conserva."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:192
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:194
 msgid "Removed from Continue Watching"
 msgstr "Se quitó de «Continuar viendo»"
 
@@ -10829,7 +10831,7 @@ msgstr "escenas"
 #: src/app/pages/CanonicalScenes.tsx:161
 #: src/app/pages/Favorites.tsx:73
 #: src/app/pages/Favorites.tsx:514
-#: src/components/MobileTabBar.tsx:100
+#: src/components/MobileTabBar.tsx:105
 #: src/components/PillNav.tsx:57
 #: src/components/SavedSearchesSection.tsx:17
 #: src/components/settings/BlockedContentSettings.tsx:99
@@ -10885,7 +10887,7 @@ msgstr "Miniaturas de navegación"
 #: src/components/CatalogEntityMerge.tsx:110
 #: src/components/EntityMetadataRefresh.tsx:681
 #: src/components/EntityMetadataRefresh.tsx:862
-#: src/components/MobileTabBar.tsx:118
+#: src/components/MobileTabBar.tsx:123
 #: src/components/SavedSearchesSection.tsx:16
 #: src/modules/help/helpTour.ts:75
 msgid "Search"
@@ -13513,7 +13515,7 @@ msgstr ""
 msgid "Under 10 minutes"
 msgstr "Menos de 10 minutos"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:201
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:203
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "Deshacer"
@@ -14053,7 +14055,7 @@ msgstr "Ver actividad"
 
 #: src/modules/homepage/components/FilmRails.tsx:77
 #: src/modules/homepage/components/FilmRails.tsx:79
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:62
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:60
 msgid "View All"
 msgstr "Ver todo"
@@ -14250,7 +14252,7 @@ msgstr "Esperando para sincronizar."
 msgid "Wanted"
 msgstr "Deseado"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:114
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:116
 msgid "Watch again"
 msgstr "Volver a ver"
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TanStackRouterTestProvider } from '../../test/TanStackRouterTestProvider';
 import { describePersonalizationPinFlow } from '../../test/personalizationPinFlow';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -58,6 +58,7 @@ describe('QuickSettingsDropdown', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Quick Settings' }));
 
+    await screen.findByRole('dialog', { name: 'Quick Settings' });
     expect(screen.queryByText('Thumbnail Size')).toBeNull();
   });
 
@@ -65,12 +66,18 @@ describe('QuickSettingsDropdown', () => {
     renderDropdown();
 
     const trigger = await screen.findByRole('button', { name: 'Quick Settings' });
+    trigger.focus();
     fireEvent.click(trigger);
 
     expect(trigger.getAttribute('aria-controls')).toBe('quick-settings-dialog');
-    expect(screen.getByRole('dialog', { name: 'Quick Settings' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Quick Settings' })).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Blur images' })).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Personalization' })).toBeTruthy();
+    const blur = screen.getByRole('switch', { name: 'Blur images' });
+    await waitFor(() => expect(document.activeElement).toBe(blur));
+    fireEvent.keyDown(blur, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('turns personalization off at once, without asking Core', async () => {
@@ -78,7 +85,7 @@ describe('QuickSettingsDropdown', () => {
     vi.stubGlobal('fetch', fetchSpy);
     renderDropdown();
     fireEvent.click(await screen.findByRole('button', { name: 'Quick Settings' }));
-    fireEvent.click(screen.getByRole('switch', { name: 'Personalization' }));
+    fireEvent.click(await screen.findByRole('switch', { name: 'Personalization' }));
 
     expect(mockSetRecommendationMode).toHaveBeenCalledWith('off');
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -90,6 +97,7 @@ describe('QuickSettingsDropdown', () => {
       showSwitch: async () => {
         renderDropdown();
         fireEvent.click(await screen.findByRole('button', { name: 'Quick Settings' }));
+        await screen.findByRole('switch', { name: 'Personalization' });
       },
       switchName: 'Personalization',
       setRecommendationMode: mockSetRecommendationMode,

@@ -10,9 +10,10 @@ import {
   Squares2X2Icon,
 } from '@heroicons/react/24/outline';
 import { useCollectionsAvailability } from '../app/context/CollectionsProvider';
-import MobileMoreSheet from './MobileMoreSheet';
 
 import { t } from '@lingui/core/macro';
+
+const MobileMoreSheet = React.lazy(() => import('./MobileMoreSheet'));
 
 const MobileTabBar: React.FC = () => {
   const { scenes, films } = React.useContext(CatalogVisibility);
@@ -76,7 +77,11 @@ const MobileTabBar: React.FC = () => {
         }}
       >
         {/* More sheet — slides up above tab bar */}
-        <MobileMoreSheet isOpen={moreOpen} onClose={() => setMoreOpen(false)} />
+        {moreOpen && (
+          <React.Suspense fallback={<span role="status" className="sr-only">{t`Loading…`}</span>}>
+            <MobileMoreSheet isOpen onClose={() => setMoreOpen(false)} />
+          </React.Suspense>
+        )}
 
         {/* Tab row */}
         <div

@@ -6,7 +6,7 @@ import type { FeedItem, Scene } from '../../../utils/recommendations';
 import type { RecommendationFeedback } from '../../../platform/velvet/recommendationFeedbackSdk';
 import SceneCard from '../../../components/SceneCard';
 import { homeCardLayout, HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
-import { homepageRecentPool } from '../homeFeed';
+import { homepageRecentPool } from '../homeFeedCore';
 import { homeSection } from './HomeSection';
 
 export function selectTitleRails({

@@ -1359,7 +1359,7 @@ msgstr "loH → De' chelmeH mIwmey"
 #: src/app/pages/Admin.tsx:238
 #: src/app/pages/AdminPerformerReview.tsx:36
 #: src/components/MobileMoreSheet.tsx:111
-#: src/components/QuickSettingsDropdown.tsx:147
+#: src/components/QuickSettingsPanel.tsx:121
 msgid "Administration"
 msgstr "loH"
 
@@ -1460,7 +1460,7 @@ msgstr ""
 msgid "All scenes"
 msgstr "Hoch HaSta 'ay'mey"
 
-#: src/components/QuickSettingsDropdown.tsx:157
+#: src/components/QuickSettingsPanel.tsx:131
 msgid "All Settings"
 msgstr "Hoch DuHmey"
 
@@ -2289,7 +2289,7 @@ msgstr "SuD 'ej chal rur"
 
 #: src/app/context/SettingsProvider.tsx:257
 #: src/app/pages/Settings.tsx:312
-#: src/components/QuickSettingsDropdown.tsx:74
+#: src/components/QuickSettingsPanel.tsx:44
 msgid "Blur images"
 msgstr "mIlloghmey tIchImmoH"
 
@@ -2895,7 +2895,7 @@ msgstr ""
 #: src/app/pages/Favorites.tsx:339
 #: src/app/pages/Favorites.tsx:379
 #: src/components/CollectionNavigation.tsx:16
-#: src/components/MobileTabBar.tsx:133
+#: src/components/MobileTabBar.tsx:138
 msgid "Collection"
 msgstr "Dochmey polta'bogh lo'wI'"
 
@@ -3164,7 +3164,7 @@ msgstr "yItaH"
 msgid "Continue to sign-in"
 msgstr ""
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:219
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:221
 msgid "Continue watching"
 msgstr "yIbejtaH"
 
@@ -3297,11 +3297,11 @@ msgstr "latlh muchwI'vaD HaSta ghuHmoHlaHbe' pat. WebDaq HaSta yImuch pagh yInID
 msgid "Could not reach the server. Try again."
 msgstr ""
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:207
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:209
 msgid "Could not remove this scene from Continue Watching."
 msgstr "yIbejtaH tetlhvo' lut 'ay'vam teqlaHbe'lu'."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:208
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:210
 msgid "Could not restore this scene to Continue Watching."
 msgstr "yIbejtaH tetlhDaq lut 'ay'vam cheghmoHlaHbe'lu'."
 
@@ -4770,7 +4770,7 @@ msgstr ""
 #: src/app/pages/CanonicalEntityDetail.tsx:577
 #: src/app/pages/CanonicalEntityDetail.tsx:1218
 #: src/app/pages/CanonicalScenes.tsx:161
-#: src/components/MobileTabBar.tsx:107
+#: src/components/MobileTabBar.tsx:112
 #: src/components/PillNav.tsx:58
 #: src/modules/browse/savedSearchState.ts:217
 #: src/modules/search/components/SceneResultsList.tsx:105
@@ -5490,7 +5490,7 @@ msgstr "HLS wIvbogh pat"
 msgid "Hold"
 msgstr "loSmeH poH"
 
-#: src/components/MobileTabBar.tsx:93
+#: src/components/MobileTabBar.tsx:98
 #: src/components/PillNav.tsx:56
 #: src/modules/help/helpTour.ts:60
 msgid "Home"
@@ -6689,10 +6689,12 @@ msgstr "De' SuqtaH…"
 #: src/components/BackgroundTaskMonitor.tsx:382
 #: src/components/CatalogEntityMerge.tsx:125
 #: src/components/EntityProfileLoading.tsx:7
+#: src/components/MobileTabBar.tsx:81
 #: src/components/PerformerBodyFields.tsx:113
 #: src/components/PerformerRecommendations.tsx:79
 #: src/components/PersonalCardActions.tsx:59
 #: src/components/PrivateRoute.tsx:44
+#: src/components/QuickSettingsDropdown.tsx:61
 #: src/components/RelatedSceneRecommendations.tsx:103
 #: src/components/RelatedScenesLoader.tsx:48
 #: src/components/VirtualSceneGrid.tsx:300
@@ -7280,7 +7282,7 @@ msgstr ""
 msgid "Mixed reality"
 msgstr "DI'ruj HaSta je tay'"
 
-#: src/components/MobileTabBar.tsx:69
+#: src/components/MobileTabBar.tsx:70
 msgid "Mobile navigation"
 msgstr "jan qenglu'bogh nav SeHmeH HIDjolev"
 
@@ -7305,7 +7307,7 @@ msgstr "mIwmey"
 msgid "Mono"
 msgstr ""
 
-#: src/components/MobileTabBar.tsx:151
+#: src/components/MobileTabBar.tsx:156
 #: src/components/PillNav.tsx:169
 #: src/components/sfw/EmailReadingPane.tsx:74
 msgid "More"
@@ -7331,7 +7333,7 @@ msgstr "latlh mIllogh veymey SuqlaHbe' pat. yInIDqa'."
 msgid "More navigation"
 msgstr "latlh nav SeHmeH DuHmey"
 
-#: src/components/MobileTabBar.tsx:147
+#: src/components/MobileTabBar.tsx:152
 msgid "More navigation options"
 msgstr "latlh nav SeHmeH DuHmey"
 
@@ -7432,7 +7434,7 @@ msgstr "pongvam ghaj 'op StashDB DawI'pu'"
 
 #: src/components/CollectionNavigation.tsx:13
 #: src/components/MobileMoreSheet.tsx:90
-#: src/components/MobileTabBar.tsx:125
+#: src/components/MobileTabBar.tsx:130
 #: src/components/PillNav.tsx:78
 msgid "My Collection"
 msgstr "Dochmey'e' vIpolta'bogh"
@@ -8417,7 +8419,7 @@ msgstr "StashDBDaq yIbej:"
 msgid "Open Plugins"
 msgstr "De' chelmeH mIwmey Daq yIpoSmoH"
 
-#: src/components/MobileTabBar.tsx:114
+#: src/components/MobileTabBar.tsx:119
 #: src/modules/search/components/SearchOverlay.tsx:28
 msgid "Open search"
 msgstr "nejmeH Qorwagh yIpoSmoH"
@@ -8812,7 +8814,7 @@ msgstr "DawI'pu'"
 #: src/app/pages/Favorites.tsx:526
 #: src/components/LocalMetadataImport.tsx:42
 #: src/components/MobileMoreSheet.tsx:62
-#: src/components/MobileTabBar.tsx:139
+#: src/components/MobileTabBar.tsx:144
 #: src/components/PillNav.tsx:59
 #: src/components/SavedSearchesSection.tsx:17
 #: src/components/SceneEditDialog.tsx:69
@@ -8851,7 +8853,7 @@ msgid "Permissions: {0}"
 msgstr "chaw'mey: {0}"
 
 #: src/app/pages/Settings.tsx:276
-#: src/components/QuickSettingsDropdown.tsx:101
+#: src/components/QuickSettingsPanel.tsx:73
 msgid "Personalization"
 msgstr "SoHvaD wIvlu'"
 
@@ -9516,8 +9518,8 @@ msgstr "tetlhDaq Qu' cheltaH…"
 msgid "Quick settings"
 msgstr "DuHmey nom wIvlu'bogh"
 
-#: src/components/QuickSettingsDropdown.tsx:46
-#: src/components/QuickSettingsDropdown.tsx:68
+#: src/components/QuickSettingsDropdown.tsx:52
+#: src/components/QuickSettingsPanel.tsx:38
 msgid "Quick Settings"
 msgstr "DuHmey nom wIvlu'bogh"
 
@@ -10034,7 +10036,7 @@ msgstr "tetlhvo' HaSta 'ay' yIteq"
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "mIllogh veymeyvo' mIllogh Dateq 'ej De' malja'meH nav ta neH Dateq DaneH'a'? De'ghom poltaH pat."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:192
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:194
 msgid "Removed from Continue Watching"
 msgstr "yIbejtaH tetlhvo' teqlu'pu'"
 
@@ -10860,7 +10862,7 @@ msgstr "HaSta 'ay'mey"
 #: src/app/pages/CanonicalScenes.tsx:161
 #: src/app/pages/Favorites.tsx:73
 #: src/app/pages/Favorites.tsx:514
-#: src/components/MobileTabBar.tsx:100
+#: src/components/MobileTabBar.tsx:105
 #: src/components/PillNav.tsx:57
 #: src/components/SavedSearchesSection.tsx:17
 #: src/components/settings/BlockedContentSettings.tsx:99
@@ -10916,7 +10918,7 @@ msgstr "poH wIvmeH Deghmey"
 #: src/components/CatalogEntityMerge.tsx:110
 #: src/components/EntityMetadataRefresh.tsx:681
 #: src/components/EntityMetadataRefresh.tsx:862
-#: src/components/MobileTabBar.tsx:118
+#: src/components/MobileTabBar.tsx:123
 #: src/components/SavedSearchesSection.tsx:16
 #: src/modules/help/helpTour.ts:75
 msgid "Search"
@@ -13544,7 +13546,7 @@ msgstr ""
 msgid "Under 10 minutes"
 msgstr "10 tup puS"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:201
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:203
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "De' vorgh yItatlh"
@@ -14084,7 +14086,7 @@ msgstr "Qu'mey tIbej"
 
 #: src/modules/homepage/components/FilmRails.tsx:77
 #: src/modules/homepage/components/FilmRails.tsx:79
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:62
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:60
 msgid "View All"
 msgstr "Hoch yIbej"
@@ -14281,7 +14283,7 @@ msgstr "rapmoHmeH mIw loStaH."
 msgid "Wanted"
 msgstr "DaneHbogh"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:114
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:116
 msgid "Watch again"
 msgstr "yIbejqa'"
 
