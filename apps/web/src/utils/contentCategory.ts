@@ -1,32 +1,10 @@
-import type { ContentFilter, VRFilter } from '../types/filters';
+import type { ContentFilter } from '../types/filters';
 import { nameMatchKeyWords } from '../platform/velvet/nameMatchKey.ts';
 
-// Tag that indicates VR content (exact match, case-insensitive)
-const VR_TAGS = [
-  'vr',
-  'virtual reality',
-  'virtual-reality',
-  'virtualreality',
-  '180',
-  '180°',
-  '180 degrees',
-  '180-degree',
-  '360',
-  '360°',
-  '360 degrees',
-  '360-degree',
-  'oculus',
-  'quest',
-  'psvr',
-  'vive',
-  'rift',
-  'stereoscopic',
-  '3d vr',
-  'vr porn',
-  'vrporn',
-];
+import { filterVRContent, isVRContent } from './browseFilters.ts';
+export { contentCategoryParameter, filterVRContent, isVRContent } from './browseFilters.ts';
 
-interface Scene {
+export interface Scene {
   id: string;
   /** The server's verdict from the file itself; when present it is the answer. */
   isVr?: boolean;
@@ -34,13 +12,13 @@ interface Scene {
   performers?: { id: string; gender?: string }[];
 }
 
-interface Performer {
+export interface Performer {
   id: string;
   gender?: string;
   tags?: { id: string; name: string }[];
 }
 
-interface Studio {
+export interface Studio {
   id: string;
   tags?: { id: string; name: string }[];
 }
@@ -185,14 +163,6 @@ export function decideContentCategories(
   return { categories: fromTags.length > 0 ? fromTags : ['straight'], mixed, fallback: true };
 }
 
-/** The `category` request parameter for a content setting; 'all' sends none. */
-export const contentCategoryParameter = (
-  contentFilter: ContentFilter | null | undefined
-): SelectingCategory | undefined =>
-  contentFilter === 'straight' || contentFilter === 'gay' || contentFilter === 'trans'
-    ? contentFilter
-    : undefined;
-
 /** Whether the content setting lists a scene: 'all' lists everything. */
 export function isSceneInContentCategory(scene: Scene, contentFilter: ContentFilter): boolean {
   if (!contentFilter || contentFilter === 'all') return true;
@@ -229,27 +199,6 @@ export function filterContent<T extends Scene | Performer | Studio>(
     return items;
   }
   return items.filter((item) => !hasExcludedTags(item, contentFilter));
-}
-
-/**
- * Checks if a scene has VR tags
- */
-export function isVRContent(item: Scene | Performer | Studio): boolean {
-  // The server decides VR from the file (projection, stereo layout, frame shape), so a flat file
-  // tagged "Virtual Reality" by a metadata provider stays flat. Tags are only a fallback for an
-  // item that carries no verdict, such as an old stored snapshot, and then a tag must be one of
-  // the VR names as a whole, not merely contain one ("vr" is not "Overwatch", "180" not "1080p").
-  if ('isVr' in item && typeof item.isVr === 'boolean') return item.isVr;
-  return item.tags?.some((tag) => VR_TAGS.includes(tag.name.trim().toLowerCase())) ?? false;
-}
-
-export function filterVRContent<T extends Scene | Performer | Studio>(
-  items: T[],
-  vrFilter: VRFilter
-): T[] {
-  if (!Array.isArray(items)) return [];
-  if (!vrFilter || vrFilter === 'all') return items;
-  return items.filter((item) => isVRContent(item) === (vrFilter === 'vr-only'));
 }
 
 /**

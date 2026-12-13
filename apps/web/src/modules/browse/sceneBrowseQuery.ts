@@ -1,5 +1,5 @@
 import type { VRFilter, WatchedSceneVisibility } from '../../types/filters';
-import { filterVRContent } from '../../utils/contentCategory';
+import { filterVRContent } from '../../utils/browseFilters';
 import type { Scene as RecommendationScene } from '../../utils/recommendations';
 import type { QueryKeyValue } from '../../platform/query/keys';
 import {

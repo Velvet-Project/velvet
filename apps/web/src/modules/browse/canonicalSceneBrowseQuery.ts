@@ -10,7 +10,7 @@ import type { ContentFilter, VRFilter } from '../../types/filters';
 import type { ExcludedEntities } from '../../platform/settings/entityExclusions';
 import type { WatchedSceneVisibility } from '../../types/filters';
 import { canonicalVideoFilter } from '../../utils/canonicalVideoFilter';
-import { contentCategoryParameter } from '../../utils/contentCategory';
+import { contentCategoryParameter } from '../../utils/browseFilters';
 import { getReleasePeriodDate } from './sceneBrowseQuery';
 import { parseScenesRouteSearch, type ScenesRouteSearch } from './sceneBrowseRouteState';
 import { readScenePage, scenePageWindowOptions } from './scenePageWindow';

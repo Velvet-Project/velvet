@@ -1,4 +1,4 @@
-import { playbackHandoffPosition } from '../../utils/playbackTrust';
+import { playbackHandoffPosition } from '../../utils/playbackHandoff';
 import type { CoreResumeProtection } from '../../modules/playback/coreResumeProtection';
 import React, {
   createContext,

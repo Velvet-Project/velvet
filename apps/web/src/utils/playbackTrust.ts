@@ -1,3 +1,5 @@
+import { handoffPositions } from './playbackHandoff';
+export { playbackHandoffPosition } from './playbackHandoff';
 import type { CoreResumeProtection } from '../modules/playback/coreResumeProtection';
 
 export type PlaybackTrustSource = 'vidstack' | 'native' | 'xr';
@@ -353,14 +355,6 @@ export function skipChosenPosition(media: HTMLMediaElement, deltaSeconds: number
   const duration = media.duration;
   const known = Number.isFinite(duration) && duration > 0;
   seekToChosenPosition(media, known ? Math.min(duration, target) : target);
-}
-
-const handoffPositions = new WeakMap<HTMLMediaElement, () => number | undefined>();
-
-/** The position a replacement player can safely start from before the media is ready. */
-export function playbackHandoffPosition(media: HTMLMediaElement): number | undefined {
-  const getPosition = handoffPositions.get(media);
-  return getPosition ? getPosition() : media.currentTime;
 }
 
 export function createPlaybackTrustRuntime({

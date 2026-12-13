@@ -4,7 +4,7 @@ import { useSettings } from '../../app/context/SettingsProvider';
 import type { ExcludedEntities } from '../../platform/settings/entityExclusions';
 import type { CatalogDiscoveryRequest } from '../../platform/velvet/catalogDiscoverySdk';
 import type { ContentFilter } from '../../types/filters';
-import { contentCategoryParameter } from '../../utils/contentCategory';
+import { contentCategoryParameter } from '../../utils/browseFilters';
 
 /** The viewer's content category and blocked entities, sent with every search. */
 export type SearchScope = Pick<

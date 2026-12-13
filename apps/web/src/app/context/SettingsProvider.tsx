@@ -10,8 +10,8 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { t } from '@lingui/core/macro';
-import { setSessionMode, getSessionMode } from '../../utils/recommendations';
-import type { SessionMode } from '../../utils/recommendations';
+import { setSessionMode, getSessionMode } from '../../modules/user-data/sessionMode';
+import type { SessionMode } from '../../modules/user-data/sessionMode';
 import { moveBrowserHistoryToCore } from '../../modules/user-data/viewingHistory';
 import {
   getUserPreferences,
