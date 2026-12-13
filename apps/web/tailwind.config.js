@@ -5,6 +5,15 @@ export default {
     'blur', 'collapse', 'container', 'filter', 'grow', 'invisible', 'lowercase',
     'outline', 'resize', 'ring', 'shadow', 'static', 'table', 'visible',
   ],
+  // Colors use slash modifiers for alpha. Skip unused standalone opacity utilities and variables.
+  corePlugins: {
+    backgroundOpacity: false,
+    textOpacity: false,
+    borderOpacity: false,
+    divideOpacity: false,
+    placeholderOpacity: false,
+    ringOpacity: false,
+  },
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",

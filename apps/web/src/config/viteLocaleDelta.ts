@@ -37,8 +37,17 @@ export const localeDeltaPlugin = (): Plugin => {
       const locale = match[1];
       const filename = resolve(id, '../../en/messages.po');
       const { english, messages, keys } = await (source ??= dictionary(filename));
-      if (locale === 'en')
-        return `export const messages = JSON.parse(${JSON.stringify(JSON.stringify(messages))});`;
+      if (locale === 'en') {
+        // Random-looking IDs interrupt compression of the sorted English text.
+        // Pack Lingui's fixed-width hashes together, retaining custom IDs verbatim.
+        const ids =
+          keys.length && keys.every((key) => /^[A-Za-z0-9_-]{6}$/.test(key))
+            ? `${JSON.stringify(keys.join(''))}.match(/.{6}/g)`
+            : JSON.stringify(keys);
+        return `const ids = ${ids};
+          const values = JSON.parse(${JSON.stringify(JSON.stringify(Object.values(messages)))});
+          export const messages = Object.fromEntries(ids.map((id, i) => [id, values[i]]));`;
+      }
       this.addWatchFile(filename);
       const overrides: Record<string, string> = {};
       for (const [key, entry] of Object.entries(await read(id, locale))) {
