@@ -115,10 +115,12 @@ func TestProbeFailureIsDurableWithoutLosingInventoriedFile(t *testing.T) {
 func TestProbeTimeoutIsAppliedWithoutBlockingScanCompletion(t *testing.T) {
 	probePath := filepath.Join(t.TempDir(), "ffprobe-timeout")
 	// Replace the shell so context cancellation can stop the timed probe immediately.
-	if err := os.WriteFile(probePath, []byte("#!/bin/sh\nexec sleep 2\n"), 0o700); err != nil {
+	if err := os.WriteFile(probePath, []byte("#!/bin/sh\n: > \"$0.started\"\nexec sleep 2\n"), 0o700); err != nil {
 		t.Fatalf("write slow FFprobe fixture: %v", err)
 	}
-	app := newInspectionTestApplicationWithTimeout(t, probePath, 25*time.Millisecond)
+	// The deadline also covers path resolution. If it expires there the inspector
+	// correctly defers a stalled mount instead of reporting a probe timeout.
+	app := newInspectionTestApplicationWithTimeout(t, probePath, 250*time.Millisecond)
 	libraryID := createTestLibrary(t, app, "Timed Inspection Collection")
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, "timed.mp4"), []byte("timed-inspection"), 0o600); err != nil {
@@ -129,6 +131,9 @@ func TestProbeTimeoutIsAppliedWithoutBlockingScanCompletion(t *testing.T) {
 	scan := startTestScan(t, app, libraryID, http.StatusAccepted)
 	waitForScanStatus(t, app, libraryID, scan.ID, "completed")
 	inspection := waitForFileInspection(t, app, libraryID, "failed")
+	if _, err := os.Stat(probePath + ".started"); err != nil {
+		t.Fatalf("slow probe fixture never ran: %v", err)
+	}
 	if inspection.ErrorCode != "timeout" {
 		t.Fatalf("probe timeout was not classified durably: %#v", inspection)
 	}
