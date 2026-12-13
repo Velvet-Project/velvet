@@ -1,3 +1,4 @@
+import { OfflineSyncSession } from '../dist/offline/syncSession.js';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
@@ -164,6 +165,22 @@ try {
  await Promise.all([firstAttempt,secondAttempt]);
 
  await assert.rejects(new OfflineDownloadManager(heldScope,storage,{clock:()=>now}).list(),error=>error.code==='closed');
+ // A sync-only client must revoke a previous download-capable session's files on sign-out.
+ const previousScope={...scope,account:'sync-only'};
+ const previous=new OfflineAccountSession(previousScope,storage,{clock:()=>now});
+ await previous.downloads.pinContext(context,authority);
+ const saved=await previous.downloads.add(media,token(),authority);
+ await previous.downloads.run(saved,transport,authority);
+ previous.retire();
+ const key=JSON.stringify([previousScope.server,previousScope.environment,previousScope.account]);
+ const readDownloads=async()=>JSON.parse(new TextDecoder().decode((await storage.read(key,'downloads')).data));
+ const chunk=(await readDownloads()).jobs[0].chunks[0].id;
+ assert.ok((await storage.payload(key,'downloads',chunk))?.length);
+ const syncOnly=new OfflineSyncSession(previousScope,storage,{clock:()=>now});
+ await syncOnly.close();
+ assert.equal((await readDownloads()).retired,true);
+ assert.equal((await readDownloads()).jobs.length,0);
+ assert.ok(!await storage.payload(key,'downloads',chunk));
  // One retained account owner retires every driver and pending publication
  // before a protected outbox cleanup is allowed to finish.
  const accountScope={...scope,account:'coordinated-session'};

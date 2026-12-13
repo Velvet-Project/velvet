@@ -1,3 +1,10 @@
+import {
+  clearDownloads,
+  downloadStorageKey,
+  OfflineDownloadError,
+  type OfflineDownloadFailure,
+} from './downloadCleanup.js';
+export { OfflineDownloadError, type OfflineDownloadFailure } from './downloadCleanup.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import type { Client } from '../generated/client/types.gen.js';
 import { downloadRenditionOriginal } from '../generated/sdk.gen.js';
@@ -24,34 +31,6 @@ export type OfflineDownloadState =
   | 'expired'
   | 'denied'
   | 'renewalRequired';
-export type OfflineDownloadFailure =
-  | 'network'
-  | 'authentication'
-  | 'permission'
-  | 'server'
-  | 'range'
-  | 'integrity'
-  | 'storage'
-  | 'expired'
-  | 'authorization'
-  | 'clock';
-export class OfflineDownloadError extends Error {
-  readonly code:
-    | 'invalid'
-    | 'closed'
-    | 'corrupt'
-    | 'contention'
-    | 'clock'
-    | 'denied'
-    | 'quota'
-    | 'unavailable'
-    | 'identity'
-    | OfflineDownloadFailure;
-  constructor(code: OfflineDownloadError['code']) {
-    super(`Offline download: ${code}`);
-    this.code = code;
-  }
-}
 export type OfflineDownloadStatus = Readonly<{
   id: string;
   media: OfflineMediaIdentity;
@@ -243,7 +222,7 @@ export class OfflineDownloadManager {
     options: { clock?: () => number; maximumBytes?: number; maximumItems?: number } = {}
   ) {
     this.scope = canonicalOfflineScope(scope);
-    this.name = JSON.stringify([this.scope.server, this.scope.environment, this.scope.account]);
+    this.name = downloadStorageKey(this.scope);
     this.storage = storage;
     this.clock = options.clock ?? Date.now;
     this.maximumBytes = options.maximumBytes ?? 64 * 1024 ** 3;
@@ -760,16 +739,7 @@ export class OfflineDownloadManager {
   }
   async close(): Promise<void> {
     this.retire();
-    await this.mutate(
-      (document) => {
-        document.jobs = [];
-        document.context = null;
-        document.retired = true;
-      },
-      new Map(),
-      true,
-      true
-    );
+    await clearDownloads(this.scope, this.storage, this.clock);
   }
   private async sweep(authority?: OfflineDownloadAuthority): Promise<void> {
     // Stop known drivers before waiting for a locked or slow storage adapter.
@@ -998,26 +968,17 @@ export class OfflineDownloadManager {
   private async mutate<T>(
     action: (document: Document, now: number) => T,
     payloads: ReadonlyMap<string, Uint8Array> = new Map(),
-    ignoreClock = false,
-    clearing = false
+    ignoreClock = false
   ): Promise<T> {
     for (let attempt = 0; attempt < 32; attempt++) {
-      if (this.retired && !clearing) throw new OfflineDownloadError('closed');
+      if (this.retired) throw new OfflineDownloadError('closed');
       const record = await this.storage.read(this.name, 'downloads');
-      if (this.retired && !clearing) throw new OfflineDownloadError('closed');
+      if (this.retired) throw new OfflineDownloadError('closed');
       let document: Document;
       try {
-        document =
-          !clearing && record.data
-            ? JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(record.data))
-            : {
-                version: 1,
-                retired: false,
-                scope: this.scope,
-                lastTime: 0,
-                context: null,
-                jobs: [],
-              };
+        document = record.data
+          ? JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(record.data))
+          : { version: 1, retired: false, scope: this.scope, lastTime: 0, context: null, jobs: [] };
       } catch {
         throw new OfflineDownloadError('corrupt');
       }
@@ -1037,7 +998,7 @@ export class OfflineDownloadManager {
         document.jobs.length > 1000
       )
         throw new OfflineDownloadError('corrupt');
-      if (document.retired && !clearing) throw new OfflineDownloadError('closed');
+      if (document.retired) throw new OfflineDownloadError('closed');
       const ids = new Set<string>(),
         blobs = new Set<string>();
       let totalChunks = 0;
@@ -1122,7 +1083,7 @@ export class OfflineDownloadManager {
       if (
         await this.storage.replace(this.name, 'downloads', record.revision, data, payloads, live)
       ) {
-        if (this.retired && !clearing) throw new OfflineDownloadError('closed');
+        if (this.retired) throw new OfflineDownloadError('closed');
         return result;
       }
     }

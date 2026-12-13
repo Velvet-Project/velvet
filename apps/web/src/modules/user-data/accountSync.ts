@@ -1,4 +1,4 @@
-import { OfflineAccountSession } from '../../platform/velvet/offline/account';
+import { OfflineSyncSession } from '../../platform/velvet/offline/syncSession';
 import { IndexedDBOfflineStorage } from '../../platform/velvet/offline/indexedDB';
 import {
   AccountSyncClearedError,
@@ -113,7 +113,7 @@ const stoppedState = (entry: AccountSyncEntry) =>
   ['conflict', 'blocked', 'expired'].includes(entry.state);
 // Brings each document's notice in line with the journal: nothing left of it ends the
 // notice; a change it stopped is not saved; anything still queued keeps it.
-async function reconcileNotices(session: OfflineAccountSession): Promise<boolean> {
+async function reconcileNotices(session: OfflineSyncSession): Promise<boolean> {
   if (!notices.size) return false;
   const entries = await session.sync.pending(authority(), Date.now());
   let moved = false;
@@ -160,7 +160,7 @@ const heldMap = (subject: string | null): ClearGenerationMap => {
   return held;
 };
 
-function bindJournalClearGenerations(session: OfflineAccountSession, token: AccountToken): void {
+function bindJournalClearGenerations(session: OfflineSyncSession, token: AccountToken): void {
   session.sync.onCleared((changes, dropped) => {
     if (!accountCurrent(token)) return;
     // Changes dropped for a clear made elsewhere (not one this tab is making) are said to be.
@@ -208,7 +208,7 @@ export async function adoptJournalClearGenerations(
 /** The generation a journal change of `target` is queued under: the page's, adopted by the
  * journal first so a generation learned from a header is the journal's too. */
 async function journalGeneration(
-  session: OfflineAccountSession,
+  session: OfflineSyncSession,
   target: AccountSyncTarget,
   token: AccountToken
 ): Promise<number> {
@@ -225,7 +225,7 @@ async function journalGeneration(
 
 /** Queues a journal change; a stale generation, or a category being cleared, drops it. */
 async function journalAdmitted<T>(
-  session: OfflineAccountSession,
+  session: OfflineSyncSession,
   target: AccountSyncTarget,
   token: AccountToken,
   enqueue: () => Promise<T>
@@ -243,7 +243,7 @@ async function journalAdmitted<T>(
   }
 }
 
-async function account(): Promise<OfflineAccountSession | null> {
+async function account(): Promise<OfflineSyncSession | null> {
   const policy = currentPolicy(),
     principal = currentPrincipal(),
     owner = accountOwner();
@@ -267,7 +267,7 @@ async function account(): Promise<OfflineAccountSession | null> {
       generation = localStorage.getItem(generationKey);
     }
     if (!generation) throw new Error('Private storage is unavailable.');
-    const session = new OfflineAccountSession(
+    const session = new OfflineSyncSession(
       { server: window.location.origin, environment, account: `${accountID}:${generation}` },
       new IndexedDBOfflineStorage()
     );
@@ -463,7 +463,7 @@ const clearedFrom = (error: unknown, target: AccountSyncTarget): AccountSyncClea
   );
 };
 const apply = async (
-  body: Parameters<Parameters<OfflineAccountSession['sync']['flush']>[0]>[0],
+  body: Parameters<Parameters<OfflineSyncSession['sync']['flush']>[0]>[0],
   signal: AbortSignal,
   caller?: AbortSignal,
   gate?: AccountSyncSendGate

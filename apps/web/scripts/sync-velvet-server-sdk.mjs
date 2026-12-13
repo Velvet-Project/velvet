@@ -13,6 +13,8 @@ const copies = [
     'storage.ts',
     'scope.ts',
     'outbox.ts',
+    'downloadCleanup.ts',
+    'syncSession.ts',
     'downloads.ts',
     'account.ts',
     'clearGenerations.ts',

@@ -1,4 +1,4 @@
-import type { OfflineAccountSession } from '../../platform/velvet/offline/account';
+import type { OfflineSyncSession } from '../../platform/velvet/offline/syncSession';
 import type {
   AccountSyncTarget,
   EffectiveClientPolicy,
@@ -106,13 +106,13 @@ const ensureCurrent = (token: AccountToken): void => {
 };
 
 let owner: {
-  session: OfflineAccountSession;
+  session: OfflineSyncSession;
   generationKey: string;
   generation: string;
   epoch: number;
 } | null = null;
-let opening: Promise<OfflineAccountSession | null> | null = null;
-const retiring = new Map<OfflineAccountSession, Promise<void>>();
+let opening: Promise<OfflineSyncSession | null> | null = null;
+const retiring = new Map<OfflineSyncSession, Promise<void>>();
 
 const validPin = (value: unknown): string | null =>
   typeof value === 'string' && /^[a-f0-9]{64}$/.test(value) ? value : null;
@@ -310,7 +310,7 @@ export const refreshPin = (sent: string, fresh: string): void => {
 };
 export const currentPolicy = (): EffectiveClientPolicy | null => policy;
 export interface AccountOwner {
-  session: OfflineAccountSession;
+  session: OfflineSyncSession;
   generationKey: string;
   generation: string;
   epoch: number;
@@ -320,8 +320,8 @@ export const accountOwner = (): AccountOwner | null => owner;
 export const setAccountOwner = (next: AccountOwner): void => {
   owner = next;
 };
-export const accountOpening = (): Promise<OfflineAccountSession | null> | null => opening;
-export const setAccountOpening = (next: Promise<OfflineAccountSession | null> | null): void => {
+export const accountOpening = (): Promise<OfflineSyncSession | null> | null => opening;
+export const setAccountOpening = (next: Promise<OfflineSyncSession | null> | null): void => {
   opening = next;
 };
 /** Changes made as an account another account replaced were dropped (the switch notice). */
