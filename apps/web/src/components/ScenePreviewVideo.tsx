@@ -46,6 +46,16 @@ const ScenePreviewVideo: React.FC<Props> = ({
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
+    const started = performance.now();
+    const firstPlayback = () => {
+      try {
+        performance.clearMeasures('velvet:preview');
+        performance.measure('velvet:preview', { start: started });
+      } catch {
+        // Older engines may lack User Timing Level 3.
+      }
+    };
+    video.addEventListener('playing', firstPlayback, { once: true });
     let released = false;
     let destroy: (() => void) | undefined;
     let positioned = false;
@@ -89,6 +99,7 @@ const ScenePreviewVideo: React.FC<Props> = ({
     } else play();
     return () => {
       released = true;
+      video.removeEventListener('playing', firstPlayback);
       video.removeEventListener('loadedmetadata', play);
       destroy?.();
       video.pause();

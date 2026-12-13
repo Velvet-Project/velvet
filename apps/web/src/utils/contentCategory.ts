@@ -1,12 +1,6 @@
 import type { ContentFilter, VRFilter } from '../types/filters';
 import { nameMatchKeyWords } from '../platform/velvet/nameMatchKey.ts';
 
-const debugLog = (...args: unknown[]) => {
-  if (import.meta.env?.DEV) {
-    console.log(...args);
-  }
-};
-
 // Tag that indicates VR content (exact match, case-insensitive)
 const VR_TAGS = [
   'vr',
@@ -240,82 +234,22 @@ export function filterContent<T extends Scene | Performer | Studio>(
 /**
  * Checks if a scene has VR tags
  */
-export function isVRContent(item: Scene | Performer | Studio, debug = false): boolean {
+export function isVRContent(item: Scene | Performer | Studio): boolean {
   // The server decides VR from the file (projection, stereo layout, frame shape), so a flat file
   // tagged "Virtual Reality" by a metadata provider stays flat. Tags are only a fallback for an
   // item that carries no verdict, such as an old stored snapshot, and then a tag must be one of
   // the VR names as a whole, not merely contain one ("vr" is not "Overwatch", "180" not "1080p").
   if ('isVr' in item && typeof item.isVr === 'boolean') return item.isVr;
-  if (!item.tags?.length) {
-    if (debug) {
-      debugLog('🎮 isVRContent: No tags on item', (item as any).title || (item as any).name);
-    }
-    return false;
-  }
-
-  const tagNames = item.tags.map((tag) => tag.name.toLowerCase());
-  const isVR = tagNames.some((tagName) => VR_TAGS.includes(tagName.trim()));
-
-  if (debug && isVR) {
-    const matchingTags = tagNames.filter((tagName) => VR_TAGS.includes(tagName.trim()));
-    debugLog(
-      '🎮 VR Match found:',
-      (item as any).title || (item as any).name,
-      'Tags:',
-      matchingTags
-    );
-  }
-
-  return isVR;
+  return item.tags?.some((tag) => VR_TAGS.includes(tag.name.trim().toLowerCase())) ?? false;
 }
 
 export function filterVRContent<T extends Scene | Performer | Studio>(
   items: T[],
   vrFilter: VRFilter
 ): T[] {
-  // Defensive check - if items is not an array, return empty array
-  if (!Array.isArray(items)) {
-    console.warn('🎮 VR Filter: items is not an array', items);
-    return [];
-  }
-
-  // Defensive check - if vrFilter is undefined or 'all', return all items
-  if (!vrFilter || vrFilter === 'all') {
-    return items;
-  }
-
-  // Debug: count VR items before filtering (with debug enabled for first item)
-  const vrItems = items.filter((item, idx) => isVRContent(item, idx === 0));
-  debugLog(
-    `🎮 VR Filter: ${vrFilter}, Total items: ${items.length}, VR items found: ${vrItems.length}`
-  );
-
-  // Log sample of tags to debug - show ALL tags for first 3 items
-  if (vrItems.length === 0 && items.length > 0) {
-    debugLog('🎮 DEBUG: No VR items found. Checking tag structure...');
-    const sampleItems = items.slice(0, 3);
-    sampleItems.forEach((item, idx) => {
-      const title = (item as any).title || (item as any).name || 'Unknown';
-      debugLog(`🎮 Item ${idx + 1}: "${title}"`);
-      debugLog(`   - Has tags property: ${!!item.tags}`);
-      debugLog(`   - Tags array length: ${item.tags?.length || 0}`);
-      if (item.tags && item.tags.length > 0) {
-        debugLog(`   - Tags:`, item.tags.map((tag) => tag.name).join(', '));
-      } else if (item.tags) {
-        debugLog(`   - Tags array is empty`);
-      } else {
-        debugLog(`   - Tags property is undefined/null`);
-      }
-    });
-    debugLog('🎮 VR_TAGS we are looking for:', VR_TAGS.slice(0, 10).join(', '), '...');
-  }
-
-  if (vrFilter === 'vr-only') {
-    return vrItems;
-  }
-
-  // no-vr: exclude VR content
-  return items.filter((item) => !isVRContent(item));
+  if (!Array.isArray(items)) return [];
+  if (!vrFilter || vrFilter === 'all') return items;
+  return items.filter((item) => isVRContent(item) === (vrFilter === 'vr-only'));
 }
 
 /**

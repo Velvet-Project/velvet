@@ -27,6 +27,22 @@ describe('preloadAppShell', () => {
     ]);
   });
 
+  it('only preloads Home dependencies on the root route, once per file', () => {
+    document.head.innerHTML =
+      '<meta name="velvet-app-shell" content="/shell.js"><meta name="velvet-home" content="/shell.js /home.js">';
+    const original = location.href;
+    try {
+      history.replaceState(null, '', '/scenes');
+      preloadAppShell();
+      expect(modulepreloads()).toEqual(['/shell.js']);
+      history.replaceState(null, '', '/');
+      preloadAppShell();
+      expect(modulepreloads()).toEqual(['/shell.js', '/home.js']);
+    } finally {
+      history.replaceState(null, '', original);
+    }
+  });
+
   it('does nothing without the build list (development)', () => {
     preloadAppShell();
 

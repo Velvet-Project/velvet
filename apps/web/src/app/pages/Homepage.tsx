@@ -272,7 +272,8 @@ const Homepage: React.FC = () => {
           thumbnailSize,
           films.length ? vote : undefined,
           wide,
-          feedback.items
+          feedback.items,
+          !continueWatchingExpected ? columns : 0
         )}
         {titleRail(
           scenes.length ? t`Recommended Scenes` : t`New Scenes`,
@@ -281,7 +282,8 @@ const Homepage: React.FC = () => {
           thumbnailSize,
           scenes.length ? vote : undefined,
           true,
-          feedback.items
+          feedback.items,
+          !films.length && !titleRows.newFilms.length && !continueWatchingExpected ? columns : 0
         )}
       </HomepageRecommendationRail>
     </React.Suspense>
@@ -340,9 +342,8 @@ const Homepage: React.FC = () => {
             columns={columns}
             thumbnailSize={thumbnailSize}
             recommendationFeedback={feedback.items}
-            onRecommendationFeedback={
-              feedback.canChoose ? (command) => void feedback.update(command) : undefined
-            }
+            onRecommendationFeedback={vote}
+            prioritizeArtwork={!continueWatchingExpected && !hasTitleRails}
             hasFilmRails={hasTitleRails}
             visibleFeed={visibleFeed}
             hasMoreFeed={hasMoreFeed}

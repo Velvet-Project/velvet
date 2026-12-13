@@ -31,6 +31,14 @@ const bootstrap = async (): Promise<void> => {
   // Download the app shell alongside startup; it is evaluated only after startup completes.
   const activating = /^\/activate\/?$/.test(window.location.pathname);
   if (!activating) preloadAppShell();
+  if (window.location.pathname === '/') {
+    // Generic placeholders only. Never render a cached account before authority resolves.
+    document
+      .getElementById('root')
+      ?.append(
+        document.querySelector<HTMLTemplateElement>('#home-loading')?.content.cloneNode(true) ?? ''
+      );
+  }
   const configReady = configService.preload().catch(() => undefined);
   await activateInitialLocale();
   await configReady;

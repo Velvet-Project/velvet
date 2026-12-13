@@ -632,6 +632,22 @@ describe('scene card generated previews', () => {
     );
   });
 
+  it('starts a settled hover at 200ms and releases it when scrolling', async () => {
+    const { container } = renderCard();
+    vi.useFakeTimers();
+    fireEvent.pointerEnter(screen.getByRole('article'), { pointerType: 'mouse' });
+    await act(async () => {
+      vi.advanceTimersByTime(199);
+    });
+    expect(container.querySelector('video')).toBeNull();
+    await act(async () => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(container.querySelector('video')).not.toBeNull();
+    fireEvent.scroll(document);
+    expect(container.querySelector('video')).toBeNull();
+  });
+
   it('cancels a brief hover before any media is requested', async () => {
     const { container } = renderCard();
     vi.useFakeTimers();

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import fs from 'node:fs';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -47,6 +48,9 @@ describe('dist static serving', () => {
     distPath = fs.mkdtempSync(path.join(os.tmpdir(), 'velvet-dist-'));
     fs.mkdirSync(path.join(distPath, 'assets'));
     fs.writeFileSync(path.join(distPath, 'assets', 'App-BqD3OtW4.js'), 'export {};\n');
+    const asset = path.join(distPath, 'assets', 'App-BqD3OtW4.js');
+    fs.writeFileSync(asset + '.br', brotliCompressSync(fs.readFileSync(asset)));
+    fs.writeFileSync(asset + '.gz', gzipSync(fs.readFileSync(asset)));
     fs.writeFileSync(path.join(distPath, 'velvet-entry.js'), 'void 0;\n');
     fs.writeFileSync(path.join(distPath, 'index.html'), '<!doctype html><title>Velvet</title>\n');
   });
@@ -76,8 +80,21 @@ describe('dist static serving', () => {
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const base = `http://127.0.0.1:${server.address().port}`;
-    return (requestPath) => fetch(`${base}${requestPath}`);
+    return (requestPath, options) => fetch(`${base}${requestPath}`, options);
   };
+
+  it.each([
+    ['gzip, br', 'br'],
+    ['gzip', 'gzip'],
+  ])('negotiates %s for a hashed script', async (accept, encoding) => {
+    const request = await start();
+    const response = await request('/assets/App-BqD3OtW4.js', {
+      headers: { 'Accept-Encoding': accept },
+    });
+    expect(response.headers.get('content-encoding')).toBe(encoding);
+    expect(response.headers.get('vary')).toMatch(/accept-encoding/i);
+    expect(await response.text()).toBe('export {};\n');
+  });
 
   it('serves Vite hashed assets with the immutable policy', async () => {
     const get = await start();

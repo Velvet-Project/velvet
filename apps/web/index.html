@@ -16,6 +16,17 @@
     <script src="/velvet-entry.js"></script>
   </head>
   <body>
+    <template id="home-loading">
+      <div aria-busy="true" aria-hidden="true" class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div class="mb-4 h-6 w-40 rounded bg-noir-800"></div>
+        <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <div class="aspect-video rounded-lg bg-noir-850"></div>
+          <div class="aspect-video rounded-lg bg-noir-850"></div>
+          <div class="hidden aspect-video rounded-lg bg-noir-850 md:block"></div>
+          <div class="hidden aspect-video rounded-lg bg-noir-850 lg:block"></div>
+        </div>
+      </div>
+    </template>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

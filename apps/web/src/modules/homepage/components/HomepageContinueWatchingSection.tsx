@@ -64,13 +64,14 @@ function sceneRail<Scene extends SceneCardScene | CanonicalSceneListItem>(
     ),
     children: (
       <HomepageScrollRail className={homeCardLayout(thumbnailSize)}>
-        {scenes.map((scene) => (
+        {scenes.map((scene, index) => (
           <div key={scene.id} className="min-w-0 snap-start">
             <SceneCard
               compactPoster
               landscape
               scene={scene}
               showProgress={showProgress}
+              priority={showProgress && index < 2 ? 'high' : undefined}
               removeResume={remove?.(scene)}
             />
           </div>

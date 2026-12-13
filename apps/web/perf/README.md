@@ -25,3 +25,22 @@ say why in the commit.
 `npm run perf:react` (`src/perf/__tests__/surfaces.perf.test.tsx`): React commits and component
 renders per scenario, against fixture responses (`src/perf/fixtureNetwork.ts`). Renders fail when
 they exceed their baseline; a scenario that requests an endpoint without a fixture fails too.
+
+## Transfer and interaction checks
+
+Run `node scripts/perf/check-precompression.mjs` after the production build. It verifies that
+gzip and Brotli copies of text assets of at least 256 bytes decompress to the original bytes.
+The Home estimate counts the entry, shell and Home static JavaScript dependencies once, using
+Brotli where available. It excludes dynamic imports, media, API responses and network overhead.
+
+`npm run perf:react -- --reporter=verbose --silent=false` checks fetch counts per fixture phase
+against `request-limits.json`. The settings save must issue exactly one PATCH. Each scenario
+discards pending scrubber work on teardown. React render time and test worker heap are diagnostic
+only because scheduling and garbage collection vary across runners.
+
+In browser developer tools, `performance.getEntriesByName('velvet:startup').at(-1)?.detail`
+shows completed resource entries at app readiness, reported transfer bytes and heap usage where
+supported. Cached or cross-origin resources may report zero bytes, and the resource timing buffer
+can truncate counts. `performance.getEntriesByName('velvet:preview').at(-1)?.duration` measures
+the latest preview from player setup to the first playing event, excluding pointer dwell.
+These details stay in the browser.

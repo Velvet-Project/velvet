@@ -60,7 +60,8 @@ export function titleRail(
   thumbnailSize: string,
   onRecommendationFeedback?: React.ComponentProps<typeof SceneCard>['onRecommendationFeedback'],
   wide = false,
-  votes: readonly RecommendationFeedback[] = []
+  votes: readonly RecommendationFeedback[] = [],
+  leading = 0
 ) {
   if (!items.length) return null;
   const layout = wide
@@ -81,10 +82,11 @@ export function titleRail(
     ),
     children: (
       <ul className={`grid ${layout}`}>
-        {items.map((scene) => (
+        {items.map((scene, index) => (
           <li key={scene.id} className="min-w-0">
             <SceneCard
               scene={scene}
+              priority={index < leading ? 'high' : undefined}
               feedReason={scene.feedReason}
               recommendationFeedback={votes.find(
                 (row) =>

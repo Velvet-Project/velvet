@@ -164,6 +164,22 @@ const appTracker = createJourneyTracker({
   performance: typeof performance !== 'undefined' ? performance : { now: () => Date.now() },
   build: sanitizeBuildLabel(import.meta.env.VITE_APP_VERSION),
   onSample: (sample) => {
+    // Keep the resource and heap snapshot local. The reporting API receives only the journey.
+    if (sample.journey === 'app_ready') {
+      try {
+        const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+        performance.mark('velvet:startup', {
+          detail: {
+            requests: resources.length,
+            transferredBytes: resources.reduce((sum, entry) => sum + entry.transferSize, 0),
+            heapBytes: (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory
+              ?.usedJSHeapSize,
+          },
+        });
+      } catch {
+        // User Timing is optional.
+      }
+    }
     if (sampleSink) sampleSink(sample);
     else if (earlySamples.length < EARLY_SAMPLE_LIMIT) earlySamples.push(sample);
   },

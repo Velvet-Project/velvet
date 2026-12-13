@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { prefetchPlaybackPlayer } from '../components/playerChunks';
 import { canonicalSceneQueryOptions } from '../platform/velvet/canonicalSceneQueries';
@@ -15,11 +15,12 @@ export function usePlaybackWarmIntent(sceneId: string) {
   const queryClient = useQueryClient();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const intent = useRef(0);
-  const cancel = () => {
+  const cancel = useCallback(function cancel() {
+    document.removeEventListener('scroll', cancel, true);
     intent.current += 1;
     clearTimeout(timer.current);
     timer.current = undefined;
-  };
+  }, []);
   const fetchDetail = () =>
     queryClient.fetchQuery({
       ...canonicalSceneQueryOptions(sceneId),
@@ -28,6 +29,7 @@ export function usePlaybackWarmIntent(sceneId: string) {
     });
   const dwell = () => {
     if (timer.current || !canWarm()) return;
+    document.addEventListener('scroll', cancel, true);
     const version = ++intent.current;
     timer.current = setTimeout(async () => {
       timer.current = undefined;
@@ -41,14 +43,14 @@ export function usePlaybackWarmIntent(sceneId: string) {
           loadPlaybackSource(),
           fetchDetail(),
         ]);
-        const stillWanted = () => version === intent.current && isPageVisible();
+        const stillWanted = () => version === intent.current && canWarm();
         if (stillWanted()) await warmScenePlayback(sceneId, scene, stillWanted);
       } catch {
         // Speculation is best-effort; opening the scene uses normal error handling.
       }
     }, 250);
   };
-  useEffect(() => cancel, [sceneId]);
+  useEffect(() => cancel, [cancel, sceneId]);
   return {
     // A quick tap can beat the dwell timer. Start the shared detail read while
     // the route chunk loads, leaving session ownership to the mounted player.

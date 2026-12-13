@@ -1,0 +1,9 @@
+{
+  "scenes-browse:initial": 6,
+  "scenes-browse:filter": 1,
+  "scenes-browse:next-page": 1,
+  "scene-detail:initial": 16,
+  "home-rails:initial": 7,
+  "admin-processor:initial": 3,
+  "admin-processor:save": 1
+}

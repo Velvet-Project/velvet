@@ -2,7 +2,7 @@ import { localeDeltaPlugin } from './src/config/viteLocaleDelta';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
-import viteCompression from 'vite-plugin-compression';
+import { precompress } from './src/config/vitePrecompress';
 import { lingui } from '@lingui/vite-plugin';
 import { manualChunkGroups } from './src/config/viteManualChunks';
 import { appShellPreloadPlugin } from './src/config/viteAppShellPreload';
@@ -34,8 +34,7 @@ export default defineConfig({
     klingonAvailabilityPlugin(),
     appShellPreloadPlugin(),
     // Generate gzip and brotli assets for production
-    viteCompression({ algorithm: 'gzip' }),
-    viteCompression({ algorithm: 'brotliCompress', ext: '.br' }),
+    precompress(),
   ],
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION),

@@ -88,6 +88,7 @@ const HomepageFeed: React.FC<{
   recommendationFeedback?: readonly RecommendationFeedback[];
   thumbnailSize: string;
   columns?: number;
+  prioritizeArtwork?: boolean;
   hasFilmRails?: boolean;
   visibleFeed: FeedItem[];
   hasMoreFeed: boolean;
@@ -102,6 +103,7 @@ const HomepageFeed: React.FC<{
 }> = ({
   thumbnailSize,
   columns = 4,
+  prioritizeArtwork = true,
   hasFilmRails = false,
   visibleFeed,
   hasMoreFeed,
@@ -181,7 +183,7 @@ const HomepageFeed: React.FC<{
     );
   }
 
-  const leadingRowSize = columns;
+  const leadingRowSize = prioritizeArtwork ? columns : 0;
   const firstSectionEnd = visibleFeed.findIndex((item, index) => index > 0 && item.sectionBreak);
   const leadingCount =
     firstSectionEnd === -1 ? leadingRowSize : Math.min(leadingRowSize, firstSectionEnd);

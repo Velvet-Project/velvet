@@ -26,13 +26,17 @@ interface ShellChunk {
 type ShellBundle = Record<string, ShellChunk | { type: 'asset' }>;
 
 /** The shell chunk and its static imports, minus the chunks index.html already loads. */
-export const appShellFiles = (bundle: ShellBundle, base = '/'): string[] => {
+export const appShellFiles = (
+  bundle: ShellBundle,
+  base = '/',
+  root = APP_SHELL_MODULE
+): string[] => {
   const chunks = Object.values(bundle).filter(
     (output): output is ShellChunk => output.type === 'chunk'
   );
   // Rollup leaves facadeModuleId empty on a dynamic entry it merged other modules into, so
   // look for the chunk that contains App.tsx.
-  const isShell = (id: string | null | undefined) => !!id && APP_SHELL_MODULE.test(id);
+  const isShell = (id: string | null | undefined) => !!id && root.test(id);
   const shell = chunks.find(
     (chunk) => isShell(chunk.facadeModuleId) || chunk.moduleIds?.some(isShell)
   );
@@ -74,7 +78,18 @@ export const appShellPreloadPlugin = (): Plugin => {
         if (!ctx.bundle) return;
         const files = appShellFiles(ctx.bundle as unknown as ShellBundle, base);
         if (files.length === 0) return;
+        const shell = new Set(files);
+        const home = appShellFiles(
+          ctx.bundle as unknown as ShellBundle,
+          base,
+          /\/src\/app\/pages\/Homepage\.tsx$/
+        ).filter((file) => !shell.has(file));
         return [
+          {
+            tag: 'meta',
+            attrs: { name: 'velvet-home', content: home.join(' ') },
+            injectTo: 'head',
+          },
           {
             tag: 'meta',
             attrs: { name: APP_SHELL_META_NAME, content: files.join(' ') },

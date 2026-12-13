@@ -120,12 +120,14 @@ jobs:
           key: npm-web-${{ hashFiles('apps/web/package-lock.json') }}
       - run: npm ci
       - run: npm run build
+      - name: Verify compressed assets
+        run: node scripts/perf/check-precompression.mjs
       - name: Bundle budget
         run: node scripts/perf/bundle-budget.mjs
       - name: React component renders
         # Independent of the bundle: it runs, and reports, whatever the budget step did.
         if: ${{ !cancelled() }}
-        run: npm run perf:react
+        run: npm run perf:react -- --reporter=verbose --silent=false
 
   result:
     name: Performance result

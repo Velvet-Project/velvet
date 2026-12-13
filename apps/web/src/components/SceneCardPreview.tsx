@@ -64,16 +64,20 @@ export const useSceneCardPreview = (
     // Scrubbing already establishes intent. Only a fresh hover needs the delay.
     const timeline = continuation?.timelineUrl;
     if (timeline) setReadyUrl(timeline);
-    const timeout = timeline ? undefined : window.setTimeout(() => setReadyUrl(url ?? null), 500);
+    const timeout = timeline ? undefined : window.setTimeout(() => setReadyUrl(url ?? null), 200);
     const onVisibilityChange = () => {
       if (document.hidden) {
         setHovered(false);
         setFocused(false);
       }
     };
+    // Do not start or keep a pointer preview while the page moves under it.
+    const onScroll = () => setHovered(false);
+    document.addEventListener('scroll', onScroll, true);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       window.clearTimeout(timeout);
+      document.removeEventListener('scroll', onScroll, true);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [active, url, continuation?.timelineUrl]);

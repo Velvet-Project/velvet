@@ -1215,7 +1215,7 @@ msgstr "DelmeH De' yIchel…"
 msgid "Add a device to sign in from another screen."
 msgstr "latlh jIHvo' bI'elmeH jan yIchel."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:169
+#: src/modules/homepage/components/HomepageFeed.tsx:171
 msgid "Add a library in"
 msgstr "pa' De' polmeH pa' yIchel"
 
@@ -1363,7 +1363,7 @@ msgstr "loH → De' chelmeH mIwmey"
 msgid "Administration"
 msgstr "loH"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:174
+#: src/modules/homepage/components/HomepageFeed.tsx:176
 msgid "Administration → Libraries"
 msgstr "loH → De' polmeH pa'mey"
 
@@ -2625,7 +2625,7 @@ msgstr "JavDBDaq DawI'vam yI'ol"
 #: src/app/pages/CanonicalEntities.tsx:681
 #: src/app/pages/CanonicalScenes.tsx:503
 #: src/components/LoadErrorState.tsx:21
-#: src/modules/homepage/components/HomepageFeed.tsx:134
+#: src/modules/homepage/components/HomepageFeed.tsx:136
 msgid "Check your connection and try again."
 msgstr "rar'a' jan? yI'ol, vaj yInIDqa'."
 
@@ -3164,7 +3164,7 @@ msgstr "yItaH"
 msgid "Continue to sign-in"
 msgstr ""
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:218
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:219
 msgid "Continue watching"
 msgstr "yIbejtaH"
 
@@ -3297,11 +3297,11 @@ msgstr "latlh muchwI'vaD HaSta ghuHmoHlaHbe' pat. WebDaq HaSta yImuch pagh yInID
 msgid "Could not reach the server. Try again."
 msgstr ""
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:206
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:207
 msgid "Could not remove this scene from Continue Watching."
 msgstr "yIbejtaH tetlhvo' lut 'ay'vam teqlaHbe'lu'."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:207
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:208
 msgid "Could not restore this scene to Continue Watching."
 msgstr "yIbejtaH tetlhDaq lut 'ay'vam cheghmoHlaHbe'lu'."
 
@@ -6698,8 +6698,8 @@ msgstr "De' SuqtaH…"
 #: src/components/VirtualSceneGrid.tsx:300
 #: src/components/VirtualSceneGrid.tsx:327
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:122
-#: src/modules/homepage/components/HomepageFeed.tsx:145
-#: src/modules/homepage/components/HomepageFeed.tsx:222
+#: src/modules/homepage/components/HomepageFeed.tsx:147
+#: src/modules/homepage/components/HomepageFeed.tsx:224
 #: src/modules/search/components/SearchLoadMore.tsx:26
 #: src/modules/search/components/SearchOverlay.tsx:30
 #: src/platform/router/appRouter.tsx:180
@@ -7599,7 +7599,7 @@ msgstr "HaSta ta chu'"
 msgid "New releases will appear after your followed performers are checked."
 msgstr "DawI'pu''''e' Datlha'bogh nejlu'pu'DI', naDev HaSta ta chu' Dalegh."
 
-#: src/app/pages/Homepage.tsx:278
+#: src/app/pages/Homepage.tsx:279
 msgid "New Scenes"
 msgstr ""
 
@@ -7816,7 +7816,7 @@ msgstr "qaStaHvIS poHvam, lo'meH mIw ghItlhlu'be'."
 msgid "No labels yet"
 msgstr "wej per tu'lu'"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:166
+#: src/modules/homepage/components/HomepageFeed.tsx:168
 msgid "No libraries yet"
 msgstr "wej De' polmeH pa' tu'lu'"
 
@@ -8217,7 +8217,7 @@ msgstr "pIm ghotpu': wavlu'ta'"
 msgid "Nothing in common with {name}"
 msgstr "{name} rap pagh"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:122
+#: src/modules/homepage/components/HomepageFeed.tsx:124
 msgid "Nothing matches your current filters"
 msgstr "Hoch Dochmey bot wIvmeH pabmeylIj"
 
@@ -9699,7 +9699,7 @@ msgstr ""
 msgid "Recommended Performers"
 msgstr "DawI'pu''''e' chupbogh Velvet"
 
-#: src/app/pages/Homepage.tsx:278
+#: src/app/pages/Homepage.tsx:279
 msgid "Recommended Scenes"
 msgstr ""
 
@@ -10033,7 +10033,7 @@ msgstr "tetlhvo' HaSta 'ay' yIteq"
 msgid "Remove this image from its galleries and delete only its catalog record? The physical file is preserved."
 msgstr "mIllogh veymeyvo' mIllogh Dateq 'ej De' malja'meH nav ta neH Dateq DaneH'a'? De'ghom poltaH pat."
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:191
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:192
 msgid "Removed from Continue Watching"
 msgstr "yIbejtaH tetlhvo' teqlu'pu'"
 
@@ -10876,7 +10876,7 @@ msgstr ""
 msgid "Scenes could not be loaded."
 msgstr "HaSta 'ay'mey SuqlaHbe' pat."
 
-#: src/modules/homepage/components/HomepageFeed.tsx:178
+#: src/modules/homepage/components/HomepageFeed.tsx:180
 msgid "Scenes will appear here once a library is set up."
 msgstr "De' polmeH pa' DacherDI', naDev HaSta 'ay'mey Dalegh."
 
@@ -11728,7 +11728,7 @@ msgstr "'op ID ngo' DellaHbe' pat."
 msgid "Some plugin sources could not be reached, so their plugins are not listed: {missingSources}"
 msgstr "'op De' chelmeH mIw Hal SIchlaHbe' pat, vaj Halvetlh mIwmey cha'be': {missingSources}"
 
-#: src/app/pages/Homepage.tsx:329
+#: src/app/pages/Homepage.tsx:331
 msgid "Some recommendations are unavailable. Showing recently added scenes."
 msgstr "chupbogh Dochmey puS SuqlaHbe'. HaSta 'ay'mey chu' Dalegh."
 
@@ -11757,7 +11757,7 @@ msgstr "mISmoHHa'meH pab"
 msgid "Sort by Requests"
 msgstr "tlhobmeH QInmey mI' patlh tIpab"
 
-#: src/app/pages/Homepage.tsx:324
+#: src/app/pages/Homepage.tsx:326
 msgid "Sorting your library into content categories. Some scenes may not show here yet."
 msgstr "De' polmeH pa'lIjvo' HaSta 'ay'mey Segh wIvtaH. chaq wej naDev Hoch Dalegh."
 
@@ -13425,7 +13425,7 @@ msgstr "QIt ruchDI' rep Hoch taghlu'bogh mI', Hoch Segh"
 msgid "Try a broader search"
 msgstr "DanejDI', tlhoy yIwuqQo'"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:124
+#: src/modules/homepage/components/HomepageFeed.tsx:126
 msgid "Try a different filter or content type."
 msgstr "wIvmeH pab pIm HaSta Segh pIm ghap yInID."
 
@@ -13454,7 +13454,7 @@ msgstr "nejmeH mIw pIm yInID."
 #: src/app/pages/CanonicalEntityDetail.tsx:1234
 #: src/app/pages/Galleries.tsx:314
 #: src/app/pages/Galleries.tsx:518
-#: src/app/pages/Homepage.tsx:334
+#: src/app/pages/Homepage.tsx:336
 #: src/app/pages/Images.tsx:377
 #: src/components/BackgroundTaskMonitor.tsx:379
 #: src/components/CatalogRelationshipField.tsx:159
@@ -13476,7 +13476,7 @@ msgstr "nejmeH mIw pIm yInID."
 #: src/components/SceneLinkReviews.tsx:231
 #: src/components/StudioArtworkPicker.tsx:88
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:94
-#: src/modules/homepage/components/HomepageFeed.tsx:135
+#: src/modules/homepage/components/HomepageFeed.tsx:137
 #: src/platform/admin/waitForMetadataJob.ts:77
 msgid "Try again"
 msgstr "yInIDqa'"
@@ -13543,7 +13543,7 @@ msgstr ""
 msgid "Under 10 minutes"
 msgstr "10 tup puS"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:200
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:201
 #: src/modules/recommendations/RecommendationFeedbackStatus.tsx:33
 msgid "Undo"
 msgstr "De' vorgh yItatlh"
@@ -14081,8 +14081,8 @@ msgstr "{0} yIbej, ID {id}"
 msgid "View Activity"
 msgstr "Qu'mey tIbej"
 
-#: src/modules/homepage/components/FilmRails.tsx:76
-#: src/modules/homepage/components/FilmRails.tsx:78
+#: src/modules/homepage/components/FilmRails.tsx:77
+#: src/modules/homepage/components/FilmRails.tsx:79
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:61
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:60
 msgid "View All"
@@ -14280,7 +14280,7 @@ msgstr "rapmoHmeH mIw loStaH."
 msgid "Wanted"
 msgstr "DaneHbogh"
 
-#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:113
+#: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:114
 msgid "Watch again"
 msgstr "yIbejqa'"
 
@@ -14484,7 +14484,7 @@ msgstr "janlIj chaw'"
 msgid "Your device token:"
 msgstr "janlIj chaw':"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:133
+#: src/modules/homepage/components/HomepageFeed.tsx:135
 msgid "Your libraries could not be loaded."
 msgstr "De' polmeH pa'meylIj SuqlaHbe'."
 

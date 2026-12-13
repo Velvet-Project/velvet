@@ -93,6 +93,11 @@ describe('HomepageFeed', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading…');
   });
 
+  it('leaves artwork at default priority below the top rails', () => {
+    renderFeed({ visibleFeed: feedItems(16), prioritizeArtwork: false });
+    expect(screen.getAllByRole('link').every((link) => link.dataset.priority === 'default')).toBe(true);
+  });
+
   it('gives only the leading row of the first section high artwork priority', () => {
     renderFeed({ visibleFeed: feedItems(16) });
 

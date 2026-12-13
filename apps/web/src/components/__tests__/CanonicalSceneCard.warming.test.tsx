@@ -106,6 +106,17 @@ it.each(['mouse', 'focus', 'touch'])('warms only after a short %s dwell', async 
   expect(vi.mocked(resolveCanonicalPlayback).mock.calls[0][1]).not.toHaveProperty('renditionId');
 });
 
+it('cancels pending player and detail warming when the document scrolls', async () => {
+  renderCard();
+  fireEvent.mouseEnter(screen.getByRole('link', { name: 'Open Scene' }));
+  fireEvent.scroll(document);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(300);
+  });
+  expect(getCanonicalScene).not.toHaveBeenCalled();
+  expect(resolveCanonicalPlayback).not.toHaveBeenCalled();
+});
+
 it('does not warm a passing pointer or scrolling touch', async () => {
   renderCard();
   const card = screen.getByRole('link', { name: 'Open Scene' });

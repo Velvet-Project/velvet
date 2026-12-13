@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TanStackRouterTestProvider } from '../../test/TanStackRouterTestProvider';
 import BackgroundProcessorAdmin from '../../app/pages/admin/BackgroundProcessorAdmin';
+import { resetScrubberPriorityForTests } from '../../modules/scrubber-priority/useScrubberPriority';
 import Homepage from '../../app/pages/Homepage';
 import CanonicalScenes from '../../app/pages/CanonicalScenes';
 import CanonicalSceneDetail from '../../app/pages/CanonicalSceneDetail';
@@ -58,11 +59,16 @@ const BASELINE_PATH = resolve(process.cwd(), 'perf/react-commit-baseline.json');
 const results: RenderBaseline = {};
 
 let profilerCommits = 0;
-const onRender = () => {
+let renderMs = 0;
+const onRender: React.ProfilerOnRenderCallback = (_id, _phase, duration) => {
+  renderMs += duration;
   profilerCommits += 1;
 };
 
+const requests: Record<string, number> = {};
 const startPhase = () => {
+  vi.mocked(globalThis.fetch).mockClear();
+  renderMs = 0;
   profilerCommits = 0;
   resetCommitTotals();
 };
@@ -83,6 +89,19 @@ const settle = async () => {
 
 const recordPhase = async (name: string) => {
   await settle();
+  // Informational only. Shared runner load and GC make time and heap unsuitable as hard limits.
+  console.info(name, {
+    renderMs: Math.round(renderMs),
+    workerHeapMiB: Math.round(process.memoryUsage().heapUsed / 1048576),
+  });
+  const calls = vi.mocked(globalThis.fetch).mock.calls;
+  requests[name] = calls.length;
+  if (name === 'admin-processor:save') {
+    const methods = calls.map(([input, init]) =>
+      input instanceof Request ? input.method : (init?.method ?? 'GET')
+    );
+    expect(methods).toEqual(['PATCH']);
+  }
   results[name] = {
     commits: profilerCommits,
     componentRenders: readCommitTotals().componentRenders,
@@ -133,6 +152,8 @@ describe('React commit counts', () => {
 
   afterEach(() => {
     cleanup();
+    // Discard debounced scene work before installing the next fixture network.
+    resetScrubberPriorityForTests();
     notifyManager.setScheduler((callback) => setTimeout(callback, 0));
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -198,6 +219,14 @@ describe('React commit counts', () => {
       ? JSON.parse(readFileSync(BASELINE_PATH, 'utf8'))
       : {};
     const baseline = stored.scenarios ?? {};
+    console.info('Requests per phase', JSON.stringify(requests));
+    const limits = JSON.parse(
+      readFileSync(resolve(process.cwd(), 'perf/request-limits.json'), 'utf8')
+    );
+    expect(Object.keys(requests).sort()).toEqual(Object.keys(limits).sort());
+    for (const [name, count] of Object.entries(requests)) {
+      expect(count, name).toBeLessThanOrEqual(limits[name]);
+    }
     const rows = compareRenderCounts(results, baseline);
     console.info(`React commit counts\n${formatRenderComparison(rows)}`);
 

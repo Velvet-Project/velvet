@@ -6,7 +6,15 @@
 export const APP_SHELL_META_NAME = 'velvet-app-shell';
 
 export const preloadAppShell = (doc: Document = document): void => {
-  const content = doc.querySelector(`meta[name="${APP_SHELL_META_NAME}"]`)?.getAttribute('content');
+  const names = [APP_SHELL_META_NAME];
+  if (
+    doc.location?.pathname === '/' &&
+    !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+  )
+    names.push('velvet-home');
+  const content = names
+    .map((name) => doc.querySelector(`meta[name="${name}"]`)?.getAttribute('content'))
+    .join(' ');
   if (!content) return;
   const preloaded = new Set(
     Array.from(doc.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]'), (link) =>

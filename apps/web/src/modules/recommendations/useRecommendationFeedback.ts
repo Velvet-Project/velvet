@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   FEEDBACK_UPDATED,
@@ -14,6 +14,8 @@ import {
   useAccountKey,
 } from '../../platform/query/accountQueries';
 import { queryKeys } from '../../platform/query/keys';
+
+const EMPTY: Awaited<ReturnType<typeof readRecommendationFeedback>> = [];
 
 export function useRecommendationFeedback() {
   const { recommendationMode } = useSettings();
@@ -46,35 +48,38 @@ export function useRecommendationFeedback() {
       window.removeEventListener('storage', update);
     };
   }, [account, client]);
-  const update = async (command: RecommendationFeedbackCommand) => {
-    if (!enabled || currentAccountKey() !== account) return;
-    const previous = query.data?.find(
-      (row) =>
-        row.kind === command.kind && row.id === command.id && row.libraryId === command.libraryId
-    );
-    try {
-      const next = await updateRecommendationFeedback(command);
-      if (currentAccountKey() !== account) return;
-      client.setQueryData(key, next);
-      setUndo(
-        command.action === 'reset' || command.action === 'remove'
-          ? null
-          : previous
-            ? {
-                action: previous.action,
-                kind: previous.kind,
-                id: previous.id,
-                libraryId: previous.libraryId,
-              }
-            : { ...command, action: 'remove' }
+  const update = useCallback(
+    async (command: RecommendationFeedbackCommand) => {
+      if (!enabled || currentAccountKey() !== account) return;
+      const previous = query.data?.find(
+        (row) =>
+          row.kind === command.kind && row.id === command.id && row.libraryId === command.libraryId
       );
-      setFailure(false);
-    } catch {
-      if (currentAccountKey() === account) setFailure(true);
-    }
-  };
+      try {
+        const next = await updateRecommendationFeedback(command);
+        if (currentAccountKey() !== account) return;
+        client.setQueryData(queryKeys.recommendationFeedback(account), next);
+        setUndo(
+          command.action === 'reset' || command.action === 'remove'
+            ? null
+            : previous
+              ? {
+                  action: previous.action,
+                  kind: previous.kind,
+                  id: previous.id,
+                  libraryId: previous.libraryId,
+                }
+              : { ...command, action: 'remove' }
+        );
+        setFailure(false);
+      } catch {
+        if (currentAccountKey() === account) setFailure(true);
+      }
+    },
+    [account, client, enabled, query.data]
+  );
   return {
-    items: enabled ? (query.data ?? []) : [],
+    items: enabled ? (query.data ?? EMPTY) : EMPTY,
     update,
     undo: undo ? () => update(undo) : null,
     error: failure,
