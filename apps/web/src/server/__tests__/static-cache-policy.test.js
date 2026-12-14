@@ -74,7 +74,8 @@ describe('dist static serving', () => {
   const start = async () => {
     const app = express();
     app.use(createDistStaticHandler(distPath));
-    app.use((_req, res, next) => {
+    app.use((req, res, next) => {
+      if (req.path === '/renewed') req.renewalTiming = { discovery: 0, grant: 725, profile: 270 };
       res.locals.entryStarted = performance.now() - 2;
       res.locals.entrySessionMs = 1.5;
       next();
@@ -116,6 +117,15 @@ describe('dist static serving', () => {
       expect(await response.text()).toContain('<title>Velvet</title>');
       expect(response.headers.get('cache-control')).toBe('no-cache');
     }
+  });
+
+  it('reports slow renewal phases only on the request that renewed', async () => {
+    const get = await start();
+    const first = await get('/renewed');
+    expect(first.headers.get('server-timing')).toContain(
+      'oidc-discovery;dur=0, oidc-grant;dur=725, oidc-profile;dur=270'
+    );
+    expect((await get('/')).headers.get('server-timing')).not.toContain('oidc-');
   });
 
   it('revalidates the shared shell and reports gateway duration per request', async () => {

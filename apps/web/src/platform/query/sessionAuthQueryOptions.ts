@@ -150,8 +150,11 @@ export const sessionAuthQueryOptions = () =>
 // The signed-in user of a real OIDC session, or null. Auth-disabled development
 // sessions have no Velvet Core subject, so their user details stay Browser-Stored Data.
 export const getAuthenticatedSessionUser = async (
-  options: { current?: boolean; signal?: AbortSignal } = {}
+  options: { current?: boolean | 'immediate'; signal?: AbortSignal } = {}
 ): Promise<SessionUser | null> => {
+  // During bootstrap there are no mounted readers to batch with. Timer tasks
+  // can queue behind dozens of shell chunks, delaying both cookie checks.
+  if (options.current === 'immediate') return getCurrentAccountSessionUser(options.signal);
   if (options.current) return currentSessionBatch(options.signal);
   const user = await queryClient.fetchQuery(sessionAuthQueryOptions());
   return user != null && user.authDisabled !== true ? user : null;
@@ -190,6 +193,7 @@ const getCurrentAccountSessionUser = async (caller?: AbortSignal): Promise<Sessi
     const response = await fetch('/auth/user', {
       credentials: 'include',
       cache: 'no-store',
+      priority: 'high',
       signal,
     });
     if (!response.ok) throw new Error('The current account could not be verified.');

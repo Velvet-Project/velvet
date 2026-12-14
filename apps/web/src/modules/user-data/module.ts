@@ -24,6 +24,15 @@ export const bootstrapUserDataModule = async (): Promise<UserDataModuleState> =>
     // System capabilities are public. Start them alongside the first cookie check.
     void queryClient.prefetchQuery(userDataCapabilityQueryOptions());
     const initial = captureAccount();
+    // Load the query code while verifying the cookie. Only warmHomeQueries
+    // may send the account-bound requests after verification and config.
+    if (location.pathname === '/') {
+      void Promise.all([
+        import('../../platform/velvet/librarySelection'),
+        import('../../platform/query/continueWatchingQueryOptions'),
+        import('./clearGenerations'),
+      ]).catch(() => {});
+    }
     const home = await resolveUserDataHome((user) => {
       // Reuse only the final, verified answer on a fresh tab. Never replace an
       // existing session query or cross a sign-out while startup was pending.

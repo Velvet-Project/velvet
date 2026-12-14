@@ -406,6 +406,42 @@ describe('OIDC session start', () => {
   });
 });
 
+it('refreshes public discovery before expiry and waits for a slow refresh only after expiry', async () => {
+  vi.useFakeTimers();
+  try {
+    const next = Promise.withResolvers();
+    const discover = vi.fn().mockResolvedValueOnce('first').mockReturnValueOnce(next.promise);
+    const load = createOidcDiscovery(discover);
+    expect(await load()).toBe('first');
+    await vi.advanceTimersByTimeAsync(270_000);
+    expect(discover).toHaveBeenCalledTimes(2);
+    expect(await load()).toBe('first');
+    await vi.advanceTimersByTimeAsync(30_000);
+    const waiting = load();
+    next.resolve('second');
+    expect(await waiting).toBe('second');
+    expect(discover).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('does not extend discovery lifetime on background failure', async () => {
+  vi.useFakeTimers();
+  try {
+    const discover = vi.fn().mockResolvedValueOnce('first').mockRejectedValue(new Error('offline'));
+    const load = createOidcDiscovery(discover);
+    await load();
+    await vi.advanceTimersByTimeAsync(270_000);
+    expect(await load()).toBe('first');
+    await vi.advanceTimersByTimeAsync(30_000);
+    await expect(load()).rejects.toThrow('offline');
+    expect(discover).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('shares discovery through startup, expires it and retries failed discovery', async () => {
   let clock = LOGIN_AT;
   const discover = vi

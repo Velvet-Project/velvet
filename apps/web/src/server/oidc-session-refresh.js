@@ -16,24 +16,30 @@ import { extractSessionPermissions } from './oidc-permissions.js';
 
 // One configured issuer/client per gateway. Share discovery, never session credentials.
 export function createOidcDiscovery(discover, now = Date.now) {
+  const ttl = 5 * 60_000;
+  let cached;
   let pending;
   let expiresAt = 0;
-  return () => {
-    if (!pending || now() >= expiresAt) {
-      expiresAt = Infinity;
-      pending = discover().then(
-        (configuration) => {
-          expiresAt = now() + 5 * 60_000;
-          return configuration;
-        },
-        (error) => {
-          pending = undefined;
-          throw error;
-        }
-      );
-    }
+  let timer;
+  const refresh = () => {
+    if (pending) return pending;
+    clearTimeout(timer);
+    pending = discover()
+      .then((configuration) => {
+        cached = configuration;
+        expiresAt = now() + ttl;
+        // Fetch only public issuer metadata ahead of expiry. On failure, keep the
+        // original deadline and retry on demand. Never serve expired configuration.
+        timer = setTimeout(() => void refresh().catch(() => {}), ttl - 30_000);
+        timer.unref?.();
+        return configuration;
+      })
+      .finally(() => {
+        pending = undefined;
+      });
     return pending;
   };
+  return () => (now() < expiresAt ? Promise.resolve(cached) : refresh());
 }
 
 // After a failed re-check, wait this long before asking the provider again.
@@ -258,6 +264,11 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
       });
       const finished = now();
       if (finished - started >= 500) {
+        request.renewalTiming = {
+          discovery: discovered - started,
+          grant: granted - discovered,
+          profile: finished - granted,
+        };
         logger?.warn?.('Slow OIDC session renewal', {
           discoveryMs: discovered - started,
           grantMs: granted - discovered,

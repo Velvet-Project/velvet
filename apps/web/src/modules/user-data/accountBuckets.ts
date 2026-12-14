@@ -73,8 +73,11 @@ export const subscribeAccountChanges = (onChange: () => void): (() => void) => {
  * this tab does not already know a different account: an answer for another tab's sign-in is
  * returned to its caller, whose account checks refuse it, but never becomes this tab's bucket.
  */
-export const resolveAccountIdentity = async (signal?: AbortSignal) => {
-  const user = await getAuthenticatedSessionUser({ current: true, signal });
+export const resolveAccountIdentity = async (signal?: AbortSignal, immediate = false) => {
+  const user = await getAuthenticatedSessionUser({
+    current: immediate ? 'immediate' : true,
+    signal,
+  });
   signal?.throwIfAborted();
   const subject = accountSubject(user);
   const digest = subject ? await digestSubject(subject) : null;

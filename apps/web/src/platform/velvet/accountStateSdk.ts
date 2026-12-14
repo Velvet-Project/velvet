@@ -90,6 +90,7 @@ export const listAccountContinue = (
   withUserData(() =>
     readForAccount(signal, account, (options) =>
       sdkListAccountContinue({
+        priority: page.cursor ? 'auto' : 'high',
         query: { limit: page.limit ?? 20, ...(page.cursor ? { cursor: page.cursor } : {}) },
         ...options,
         throwOnError: true,

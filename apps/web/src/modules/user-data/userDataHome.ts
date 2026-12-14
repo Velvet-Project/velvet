@@ -104,7 +104,9 @@ const resolveAuthority = async (
   const bucket = token ? await resolveAccountBucket(token) : null;
   // A captured operation already names its bucket. Capability discovery is public;
   // verify the live cookie against that bucket immediately after discovery.
-  const account = bucket ? bucket.digest : await resolveAccountDigest(signal);
+  const account = bucket
+    ? bucket.digest
+    : (await resolveAccountIdentity(signal, !!onVerified)).digest;
   const status = fresh ? await readUserDataStatus(0) : null;
   const needsUpgrade = collection !== undefined && upgrades.has(collection);
   const available = fresh
@@ -112,7 +114,7 @@ const resolveAuthority = async (
     : account && !needsUpgrade && (await readUserDataCapability());
   // Identity can change while the capability is pending. Verify the session again before
   // handing an operation its storage home.
-  const verified = await resolveAccountIdentity(signal);
+  const verified = await resolveAccountIdentity(signal, !!onVerified);
   if (verified.digest !== account) {
     if (token) throw accountChanged();
     throw changedHome();

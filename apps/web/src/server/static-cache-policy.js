@@ -59,6 +59,10 @@ export const createSpaFallbackHandler = (distPath) => {
       const session = res.locals.entrySessionMs;
       const timings = [`gateway;dur=${total.toFixed(1)}`];
       if (session !== undefined) timings.push(`session;dur=${session.toFixed(1)}`);
+      if (req.renewalTiming) {
+        for (const [phase, duration] of Object.entries(req.renewalTiming))
+          timings.push(`oidc-${phase};dur=${duration}`);
+      }
       res.setHeader('Server-Timing', timings.join(', '));
     }
     res.type('html').send(html);

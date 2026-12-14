@@ -47,9 +47,11 @@ it('overlaps capability discovery and session checks, then shares the verified r
     return Response.json({ items: [], nextCursor: null }, { headers: { 'Velvet-Account': pin } });
   });
   const startup = bootstrapUserDataModule();
+  expect(calls).toContain('/auth/user');
   await vi.waitFor(() =>
     expect(calls).toEqual(expect.arrayContaining(['/auth/user', '/api/v1/system/info']))
   );
+  expect(calls).not.toContain('/api/v1/continue');
   auth.resolve();
   expect(await startup).toEqual({ home: 'core' });
   await warmHomeQueries();
