@@ -9,12 +9,13 @@ import (
 	"os"
 
 	"github.com/tetratelabs/wazero"
+	wazerosys "github.com/tetratelabs/wazero/experimental/sys"
 	"github.com/tetratelabs/wazero/experimental/sysfs"
 	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 )
 
 // RunWorkerCommand runs the worker for the arguments
-// `[--storage-bytes=N] [--cpu-seconds=N] [--address-space-bytes=N] <module>
+// `[--read-only=true] [--storage-bytes=N] [--cpu-seconds=N] [--address-space-bytes=N] <module>
 // <workspace> [<compilation-cache>]` that Runner passes. The limits apply to
 // this whole process, before the module is read.
 func RunWorkerCommand(ctx context.Context, arguments []string, stdin io.Reader, stdout, stderr io.Writer) error {
@@ -23,7 +24,7 @@ func RunWorkerCommand(ctx context.Context, arguments []string, stdin io.Reader, 
 		return err
 	}
 	if len(arguments) != 2 && len(arguments) != 3 {
-		return errors.New("usage: velvet-server extension-worker [--storage-bytes=N] [--cpu-seconds=N] [--address-space-bytes=N] <module> <workspace> [<compilation-cache>]")
+		return errors.New("usage: velvet-server extension-worker [--read-only=true] [--storage-bytes=N] [--cpu-seconds=N] [--address-space-bytes=N] <module> <workspace> [<compilation-cache>]")
 	}
 	compilationCache := ""
 	if len(arguments) == 3 {
@@ -32,7 +33,7 @@ func RunWorkerCommand(ctx context.Context, arguments []string, stdin io.Reader, 
 	if err := applyWorkerRlimits(limits); err != nil {
 		return err
 	}
-	return RunWorker(ctx, arguments[0], arguments[1], compilationCache, limits.StorageBytes, stdin, stdout, stderr)
+	return runWorker(ctx, arguments[0], arguments[1], compilationCache, limits, stdin, stdout, stderr)
 }
 
 // RunWorker executes one WASI module with no host network and only the supplied
@@ -49,11 +50,24 @@ func RunWorkerCommand(ctx context.Context, arguments []string, stdin io.Reader, 
 // that would take it past the limit fails.
 func RunWorker(ctx context.Context, modulePath, workspace, compilationCache string, storageBytes int64, stdin io.Reader,
 	stdout, stderr io.Writer) error {
+	return runWorker(ctx, modulePath, workspace, compilationCache, WorkerLimits{StorageBytes: storageBytes}, stdin, stdout, stderr)
+}
+
+func runWorker(ctx context.Context, modulePath, workspace, compilationCache string, limits WorkerLimits, stdin io.Reader, stdout, stderr io.Writer) error {
+	storageBytes := limits.StorageBytes
+	if limits.ReadOnly {
+		// The host already validated the tree under lock. No writes can grow it.
+		storageBytes = 0
+	}
 	filesystem, err := openQuotaFS(workspace, storageBytes)
 	if err != nil {
 		return fmt.Errorf("open confined extension workspace: %w", err)
 	}
 	defer filesystem.Close()
+	var mount wazerosys.FS = filesystem
+	if limits.ReadOnly {
+		mount = readOnlyFS{filesystem}
+	}
 	module, err := os.ReadFile(modulePath)
 	if err != nil {
 		return fmt.Errorf("read extension module: %w", err)
@@ -80,7 +94,7 @@ func RunWorker(ctx context.Context, modulePath, workspace, compilationCache stri
 	// host timing signal, and Core passes real times in requests.
 	moduleConfig := wazero.NewModuleConfig().WithRandSource(rand.Reader).
 		WithStdin(stdin).WithStdout(stdout).WithStderr(stderr).
-		WithFSConfig(wazero.NewFSConfig().(sysfs.FSConfig).WithSysFSMount(filesystem, "/data")).
+		WithFSConfig(wazero.NewFSConfig().(sysfs.FSConfig).WithSysFSMount(mount, "/data")).
 		WithEnv("VELVET_EXTENSION_DATA", "/data").WithEnv("VELVET_EXTENSION_CONTRACT", ContractVersion)
 	if _, err := runtime.InstantiateModule(ctx, compiled, moduleConfig); err != nil {
 		return fmt.Errorf("execute extension module: %w", err)

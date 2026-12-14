@@ -193,7 +193,7 @@ func TestPeopleIdentificationUsesItsJournaledStoreWithoutWalkingACopiedWorkspace
 	if err := os.WriteFile(dataPath, []byte(`{"version":1}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	workspace, err := registry.prepareWorkspace(context.Background(), item, true)
+	workspace, err := registry.prepareWorkspace(context.Background(), item, true, false)
 	if err != nil {
 		t.Fatal(err)
 	}

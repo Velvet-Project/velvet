@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -634,5 +636,44 @@ func TestUserDataHostReportsActivationAndDeclarations(t *testing.T) {
 	var unconfigured *Registry
 	if unconfigured.UserDataHost().Activated(ctx) {
 		t.Fatal("an unconfigured registry has no activated plugin")
+	}
+}
+
+func TestContinueReadsDoNotReplaceLiveData(t *testing.T) {
+	host, _ := enabledUserDataProvider(t, []Permission{PermissionUserData})
+	data := filepath.Join(host.extensionRoot(UserDataPluginID), "data")
+	if err := os.MkdirAll(data, 0700); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.Stat(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	subject := ActorSubject(true, "https://issuer.example", "reader")
+	if _, err := host.InvokeUserData(t.Context(), subject, "user", listContinueRequest("library-a")); err != nil {
+		t.Fatal(err)
+	}
+	after, err := os.Stat(data)
+	if err != nil || !os.SameFile(before, after) {
+		t.Fatalf("Continue replaced the data directory: %v", err)
+	}
+}
+
+func TestOnlyPureRailLookupsUseLiveData(t *testing.T) {
+	call := userdata.Call{Kind: "resource", Name: userdata.Resource, Method: "GET"}
+	for _, op := range []string{userdata.OpListContinue, userdata.OpGetResume, userdata.OpListFavorites} {
+		call.Operation = op
+		if !readOnlyRail(&call) {
+			t.Fatalf("expected read-only %s", op)
+		}
+	}
+	call.Operation = userdata.OpListEntityFavorites
+	if readOnlyRail(&call) {
+		t.Fatal("collection reads can migrate legacy data")
+	}
+	call.Operation = userdata.OpListContinue
+	call.Method = "PUT"
+	if readOnlyRail(&call) {
+		t.Fatal("write received a live mount")
 	}
 }

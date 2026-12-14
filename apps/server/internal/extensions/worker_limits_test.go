@@ -212,3 +212,36 @@ func TestWorkerProcessesGetDifferentRandomBytes(t *testing.T) {
 		t.Fatalf("two workers drew the same random bytes: %v", draws)
 	}
 }
+
+func TestReadOnlyWorkerCannotTruncateLiveData(t *testing.T) {
+	if !rootedPlatformSupported {
+		t.Skip("requires a confined filesystem")
+	}
+	workspace := t.TempDir()
+	path := filepath.Join(workspace, "fill")
+	if err := os.WriteFile(path, []byte("original"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	module := filepath.Join(t.TempDir(), "guest.wasm")
+	if err := os.WriteFile(module, buildTestGuest(t, "fill-guest"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	response, err := runExtensionModule(ctx, module, workspace, sharedTestCompilationCache,
+		Limits{MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20, TimeoutSeconds: 30},
+		Request{Version: ContractVersion, RequestID: "fill"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var result struct {
+		Written int
+		Failed  bool
+	}
+	if !response.OK || json.Unmarshal(response.Payload, &result) != nil || !result.Failed || result.Written != 0 {
+		t.Fatalf("expected a refused write, got %+v", response)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "original" {
+		t.Fatalf("live file changed: %q %v", data, err)
+	}
+}

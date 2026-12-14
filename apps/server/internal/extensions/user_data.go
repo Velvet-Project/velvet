@@ -218,6 +218,19 @@ func syncUserDataPath(path string) error {
 	return closeErr
 }
 
+// Only these typed lookups are free of migrations and other writes.
+// A GET alone is insufficient: some resources migrate legacy state on first use.
+func readOnlyRail(call *userdata.Call) bool {
+	if call == nil || call.Kind != "resource" || call.Name != userdata.Resource || call.Method != http.MethodGet {
+		return false
+	}
+	switch call.Operation {
+	case userdata.OpListContinue, userdata.OpListFavorites, userdata.OpGetResume:
+		return true
+	}
+	return false
+}
+
 // The user-data provider normally admits one invocation. Queue contenders once
 // rather than repeatedly validating credentials and racing on a retry timer.
 type userDataWaiter struct {

@@ -14,7 +14,7 @@ import (
 
 const peopleIdentificationExtensionID = "app.velvetproject.people-identification"
 
-func (registry *Registry) prepareWorkspace(ctx context.Context, item Installation, persistsOwnedData bool) (string, error) {
+func (registry *Registry) prepareWorkspace(ctx context.Context, item Installation, persistsOwnedData, readOnly bool) (string, error) {
 	if err := registry.recoverProtectedRestore(ctx, item); err != nil {
 		return "", err
 	}
@@ -22,9 +22,14 @@ func (registry *Registry) prepareWorkspace(ctx context.Context, item Installatio
 		return "", err
 	}
 	dataRoot := filepath.Join(registry.extensionRoot(item.Manifest.ID), "data")
-	if item.Manifest.ID == peopleIdentificationExtensionID && persistsOwnedData {
+	if readOnly || (item.Manifest.ID == peopleIdentificationExtensionID && persistsOwnedData) {
 		if err := os.MkdirAll(dataRoot, 0o700); err != nil {
 			return "", fmt.Errorf("create extension-owned data root: %w", err)
+		}
+		if readOnly {
+			if _, err := ownedTreeSize(ctx, dataRoot, item.Manifest.Limits.MaxStorageBytes); err != nil {
+				return "", err
+			}
 		}
 		return dataRoot, nil
 	}

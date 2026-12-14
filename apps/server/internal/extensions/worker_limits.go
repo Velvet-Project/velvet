@@ -12,6 +12,8 @@ import (
 // WorkerLimits are the ceilings Runner gives one worker process. The worker
 // applies them to itself before it reads the module.
 type WorkerLimits struct {
+	// ReadOnly prohibits changes to the mounted data directory.
+	ReadOnly bool
 	// StorageBytes caps the bytes the workspace may hold; zero is unlimited.
 	StorageBytes int64
 	// CPUSeconds caps the process's CPU time; zero is unlimited.
@@ -40,6 +42,9 @@ func workerLimitsFor(limits Limits) WorkerLimits {
 
 func (limits WorkerLimits) arguments() []string {
 	arguments := []string{}
+	if limits.ReadOnly {
+		arguments = append(arguments, "--read-only=true")
+	}
 	if limits.StorageBytes > 0 {
 		arguments = append(arguments, "--storage-bytes="+strconv.FormatInt(limits.StorageBytes, 10))
 	}
@@ -60,6 +65,8 @@ func parseWorkerArguments(arguments []string) ([]string, WorkerLimits, error) {
 		name, value, _ := strings.Cut(strings.TrimPrefix(arguments[0], "--"), "=")
 		var err error
 		switch name {
+		case "read-only":
+			limits.ReadOnly, err = strconv.ParseBool(value)
 		case "storage-bytes":
 			limits.StorageBytes, err = strconv.ParseInt(value, 10, 64)
 			if err == nil && limits.StorageBytes < 1 {

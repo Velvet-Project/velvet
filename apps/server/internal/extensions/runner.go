@@ -199,7 +199,9 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 		}
 	}
 	module := filepath.Join(runner.registry.extensionRoot(id), "package", item.Digest, item.Manifest.Executable)
-	workspace, err := runner.registry.prepareWorkspace(timeoutContext, item, persistsOwnedData)
+	// Keep the lock through the entire read so the mounted directory stays stable.
+	readOnly := id == UserDataPluginID && persistsOwnedData && readOnlyRail(request.userDataCall)
+	workspace, err := runner.registry.prepareWorkspace(timeoutContext, item, persistsOwnedData, readOnly)
 	if err != nil {
 		workspaceLock.Unlock()
 		return Response{}, err
@@ -209,7 +211,7 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 	} else {
 		workspaceLock.Unlock()
 	}
-	if !directWorkspace {
+	if !directWorkspace && !readOnly {
 		defer os.RemoveAll(workspace)
 	}
 	var response Response
@@ -226,7 +228,7 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 		durableActive = true
 	}
 	for continuation := 0; ; continuation++ {
-		response, err = runExtensionModule(timeoutContext, module, workspace, runner.registry.compilationCacheDir(), item.Manifest.Limits, request)
+		response, err = runExtensionModule(timeoutContext, module, workspace, runner.registry.compilationCacheDir(), item.Manifest.Limits, request, readOnly)
 		if err != nil {
 			return Response{}, err
 		}
@@ -303,7 +305,7 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 	if !runner.invocationCurrent(timeoutContext, item, expectedState) {
 		return Response{}, ErrInvalid
 	}
-	if response.OK && persistsOwnedData {
+	if response.OK && persistsOwnedData && !readOnly {
 		var err error
 		if durableActive {
 			err = runner.registry.finishDurableInvocation(item)
@@ -382,7 +384,7 @@ func (runner *Runner) recoverDurableInvocation(ctx context.Context, item Install
 			brokerCommitted = brokerErr == nil
 			pending = nil
 		}
-		response, err := runExtensionModule(ctx, module, dataWorkspace, runner.registry.compilationCacheDir(), item.Manifest.Limits, request)
+		response, err := runExtensionModule(ctx, module, dataWorkspace, runner.registry.compilationCacheDir(), item.Manifest.Limits, request, false)
 		if err != nil {
 			return err
 		}
@@ -421,7 +423,7 @@ func (runner *Runner) invocationCurrent(ctx context.Context, expected Installati
 }
 
 func runExtensionModule(ctx context.Context, module, workspace, compilationCache string, limits Limits,
-	request Request) (Response, error) {
+	request Request, readOnly bool) (Response, error) {
 	worker, err := os.Executable()
 	if err != nil {
 		return Response{}, fmt.Errorf("resolve extension worker: %w", err)
@@ -433,7 +435,9 @@ func runExtensionModule(ctx context.Context, module, workspace, compilationCache
 	}
 	defer release()
 	maximumResponseBytes := limits.MaxResponseBytes
-	arguments := append([]string{"extension-worker"}, workerLimitsFor(limits).arguments()...)
+	workerLimits := workerLimitsFor(limits)
+	workerLimits.ReadOnly = readOnly
+	arguments := append([]string{"extension-worker"}, workerLimits.arguments()...)
 	arguments = append(arguments, module, workspace)
 	if compilationCache != "" {
 		arguments = append(arguments, compilationCache)
