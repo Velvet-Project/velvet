@@ -165,6 +165,8 @@ describe('useHomepageFeed VR choice', () => {
   it('keeps the previous page while a new choice loads, and drops the superseded read', async () => {
     const { result, rerender } = render('all');
     await waitFor(() => expect(performerIds(result)).toEqual(['performer-all']));
+    // Performers can arrive before the independent scene and recommendation reads.
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
     held = { vr: [], flat: [] };
 
     rerender({ vrFilter: 'vr' });
