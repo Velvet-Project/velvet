@@ -294,6 +294,7 @@ jobs:
           ./scripts/socket-postgres.sh start velvet-offline-postgres velvet-offline-postgres-socket velvet
           awk '/^-- statement$/{print ";"; next} {print} END {print ";"}' internal/storage/testdata/deployment/previous-schema.sql |
             ./scripts/socket-postgres.sh psql velvet-offline-postgres velvet
+          # Exercise production authentication with a disposable account, including on restart.
           docker run --detach --name velvet-offline \
             --network=none --read-only --tmpfs /run/velvet:size=256m,mode=1777 \
             --mount type=bind,src="$(docker_host_path "$RUNNER_TEMP/velvet-data")",dst=/data \
@@ -302,6 +303,7 @@ jobs:
             --env VELVET_DATABASE_DRIVER=postgres \
             --env VELVET_DATABASE_DSN="host=/run/postgresql dbname=velvet user=velvet sslmode=disable" \
             --env VELVET_RUNTIME_DIR=/run/velvet \
+            --env VELVET_ADMIN_USERNAME=conformance --env VELVET_ADMIN_PASSWORD="$(cat /proc/sys/kernel/random/uuid)" \
             velvet-server:${RELEASE_VERSION}
           trap 'docker rm --force velvet-offline >/dev/null 2>&1 || true' EXIT
           for attempt in $(seq 1 30); do
@@ -350,6 +352,7 @@ jobs:
             --env VELVET_DATABASE_DRIVER=postgres \
             --env VELVET_DATABASE_DSN="host=/run/postgresql dbname=velvet user=velvet sslmode=disable" \
             --env VELVET_RUNTIME_DIR=/run/velvet \
+            --env VELVET_ADMIN_USERNAME=conformance --env VELVET_ADMIN_PASSWORD="$(cat /proc/sys/kernel/random/uuid)" \
             velvet-server:${RELEASE_VERSION} >"$RUNNER_TEMP/rollback.log" 2>&1; then
             echo "older server unexpectedly accepted a newer schema" >&2
             exit 1
@@ -427,6 +430,8 @@ jobs:
           host install -d -m 0750 /etc/velvet /data /data/instance /data/generated /data/backups /data/extensions /data/velvet /media
           host chown -R velvet:velvet /data
           host install -m 0600 /opt/archive/systemd/velvet-server.env.example /etc/velvet/velvet-server.env
+          host sh -ec 'echo VELVET_ADMIN_USERNAME=conformance >> /etc/velvet/velvet-server.env
+            echo "VELVET_ADMIN_PASSWORD=$(cat /proc/sys/kernel/random/uuid)" >> /etc/velvet/velvet-server.env'
           host install -m 0644 /opt/archive/systemd/velvet-server.service /etc/systemd/system/velvet-server.service
           host systemd-analyze verify /opt/archive/systemd/velvet-server.service
           # The example environment's PostgreSQL: a local server on 127.0.0.1:5432 with the
@@ -528,6 +533,9 @@ jobs:
           mkdir -p data "$VELVET_MEDIA_PATH"
       - name: Boot, restart, and stop rootless Compose without pulls
         run: |
+          export VELVET_ADMIN_USERNAME=conformance
+          VELVET_ADMIN_PASSWORD=$(cat /proc/sys/kernel/random/uuid)
+          export VELVET_ADMIN_PASSWORD
           docker compose -f compose.yaml -f compose.offline.yaml -f compose.rootless.yaml up -d
           trap 'docker compose -f compose.yaml -f compose.offline.yaml -f compose.rootless.yaml down --volumes' EXIT
           for attempt in $(seq 1 60); do
