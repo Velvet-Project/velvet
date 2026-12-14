@@ -78,6 +78,11 @@ export const appShellPreloadPlugin = (): Plugin => {
         if (!ctx.bundle) return;
         const files = appShellFiles(ctx.bundle as unknown as ShellBundle, base);
         if (files.length === 0) return;
+        const account = appShellFiles(
+          ctx.bundle as unknown as ShellBundle,
+          base,
+          /\/src\/modules\/user-data\/module\.ts$/
+        );
         const shell = new Set(files);
         const home = appShellFiles(
           ctx.bundle as unknown as ShellBundle,
@@ -90,6 +95,11 @@ export const appShellPreloadPlugin = (): Plugin => {
           /\/src\/app\/pages\/CanonicalScenes\.tsx$/
         ).filter((file) => !shell.has(file));
         return [
+          {
+            tag: 'meta',
+            attrs: { name: 'velvet-account', content: account.join(' ') },
+            injectTo: 'head-prepend',
+          },
           {
             tag: 'meta',
             attrs: { name: 'velvet-scenes', content: scenes.join(' ') },

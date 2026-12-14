@@ -73,7 +73,7 @@ export const subscribeAccountChanges = (onChange: () => void): (() => void) => {
  * this tab does not already know a different account: an answer for another tab's sign-in is
  * returned to its caller, whose account checks refuse it, but never becomes this tab's bucket.
  */
-export const resolveAccountDigest = async (signal?: AbortSignal): Promise<string | null> => {
+export const resolveAccountIdentity = async (signal?: AbortSignal) => {
   const user = await getAuthenticatedSessionUser({ current: true, signal });
   signal?.throwIfAborted();
   const subject = accountSubject(user);
@@ -83,8 +83,11 @@ export const resolveAccountDigest = async (signal?: AbortSignal): Promise<string
   if (!tab.settled || tab.subject === subject) {
     lastDigest = digest;
   }
-  return digest;
+  return { digest, user };
 };
+
+export const resolveAccountDigest = async (signal?: AbortSignal) =>
+  (await resolveAccountIdentity(signal)).digest;
 
 /** The account digest the latest resolveAccountDigest found, for synchronous readers. */
 export const lastAccountDigest = (): string | null => lastDigest;

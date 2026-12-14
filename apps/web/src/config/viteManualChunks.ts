@@ -97,6 +97,17 @@ export const manualChunkGroups = [
     test: (id: string) => getManualChunkName(id) === name,
     priority: CHUNK_PRIORITY.length - index + 1,
   })),
+  // Startup always needs these together. Keep the generated SDK and lazy
+  // account journal outside the group so the bootstrap stays small.
+  {
+    name: 'account-bootstrap',
+    test: (id: string) =>
+      /\/src\/(modules\/user-data\/(module|accountBuckets|userDataHome|userDataAvailability)|platform\/(query\/sessionAuthQueryOptions|auth\/accountCheck|velvet\/userDataCapability))\.ts$/.test(
+        id
+      ),
+    includeDependenciesRecursively: false,
+    priority: 1,
+  },
   {
     name: 'app-scroll-surface',
     test: (id: string) => APP_SCROLL_SURFACE_CONTEXT.test(id),

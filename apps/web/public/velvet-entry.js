@@ -101,3 +101,18 @@
     sendViewportDebug();
   }
 })();
+
+// Fetch the account module while the main bundle loads. Device activation
+// doesn't use the browser account. Evaluation still waits for bootstrap.
+(function () {
+  var account = document.querySelector('meta[name="velvet-account"]');
+  if (!account || !account.content) return;
+  if (/^\/activate\/?$/.test(window.location.pathname)) return;
+  account.content.split(' ').forEach(function (href) {
+    var link = document.createElement('link');
+    link.rel = 'modulepreload';
+    link.crossOrigin = '';
+    link.href = href;
+    document.head.appendChild(link);
+  });
+})();

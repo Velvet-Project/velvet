@@ -186,12 +186,12 @@ describe('Homepage loading states', () => {
     expect(continueSkeleton()).toBeNull();
   });
 
-  it('keeps the reserved space while the Continue Watching chunk loads', async () => {
+  it('shows Continue Watching without waiting for the lazy recommendation rail', async () => {
     feedState = {
       ...baseFeedState(),
       continueWatchingScenes: [{ id: 'scene-1', title: 'Resume me' }],
     };
-    // A fresh module graph gives a fresh, not-yet-loaded lazy chunk.
+    // Start with an unloaded recommendation chunk.
     vi.resetModules();
     const { default: FreshHomepage } = await import('../Homepage');
     const { TanStackRouterTestProvider } = await import('../../../test/TanStackRouterTestProvider');
@@ -201,8 +201,8 @@ describe('Homepage loading states', () => {
       </TanStackRouterTestProvider>
     );
 
-    expect(continueSkeleton()).toBeInTheDocument();
-    expect(await screen.findByRole('region', { name: 'Continue watching' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Continue watching' })).toBeInTheDocument();
+    await act(async () => {});
     expect(continueSkeleton()).toBeNull();
   });
 

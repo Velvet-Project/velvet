@@ -32,15 +32,12 @@ import {
   readHomepageFeedPage,
   saveHomepageFeedPage,
 } from '../../utils/homepageViewState';
+import HomepageContinueWatchingSection from '../../modules/homepage/components/HomepageContinueWatchingSection';
 import { useBrowseReady } from '../../platform/performance/useJourney';
 import { t } from '@lingui/core/macro';
 
 const HomepageRecommendationRail = React.lazy(
   () => import('../../modules/homepage/components/HomepageRecommendationRail')
-);
-
-const HomepageContinueWatchingSection = React.lazy(
-  () => import('../../modules/homepage/components/HomepageContinueWatchingSection')
 );
 
 const Homepage: React.FC = () => {
@@ -362,7 +359,7 @@ const Homepage: React.FC = () => {
               userDataUnavailable={feedState.userDataUnavailable}
               isAdmin={feedState.isAdmin}
             >
-              {discovery}
+              <React.Suspense fallback={performerPlaceholder}>{discovery}</React.Suspense>
             </HomepageContinueWatchingSection>
           )}
 

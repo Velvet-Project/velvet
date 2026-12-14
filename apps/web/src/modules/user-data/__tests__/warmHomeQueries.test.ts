@@ -1,9 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { queryClient } from '../../../platform/query/client';
 import { librariesQueryOptions } from '../../../platform/velvet/librarySelection';
-import { warmHomeQueries } from '../module';
+import { queryKeys } from '../../../platform/query/keys';
+import { captureAccount, retireOfflineAccount } from '../accountState';
+import { bootstrapUserDataModule, warmHomeQueries } from '../module';
 
 afterEach(() => {
+  retireOfflineAccount();
   queryClient.clear();
   vi.unstubAllGlobals();
 });
@@ -26,4 +29,48 @@ it('shares the warmed library list with Home', async () => {
   await warmHomeQueries();
   expect(await queryClient.fetchQuery(librariesQueryOptions())).toEqual([{ id: 'library' }]);
   expect(request).toHaveBeenCalledTimes(2);
+});
+
+it('overlaps capability discovery and session checks, then shares the verified resume query', async () => {
+  const auth = Promise.withResolvers<void>();
+  const calls: string[] = [];
+  const pin = 'a'.repeat(64);
+  vi.stubGlobal('fetch', async (input: Request | string) => {
+    const path = new URL(typeof input === 'string' ? input : input.url, location.origin).pathname;
+    calls.push(path);
+    if (path === '/auth/user') {
+      await auth.promise;
+      return Response.json({ authenticated: true, user: { id: 'viewer', accountPin: pin } });
+    }
+    if (path === '/api/v1/system/info')
+      return Response.json({ userData: { available: true, enabled: true } });
+    return Response.json({ items: [], nextCursor: null }, { headers: { 'Velvet-Account': pin } });
+  });
+  const startup = bootstrapUserDataModule();
+  await vi.waitFor(() =>
+    expect(calls).toEqual(expect.arrayContaining(['/auth/user', '/api/v1/system/info']))
+  );
+  auth.resolve();
+  expect(await startup).toEqual({ home: 'core' });
+  await warmHomeQueries();
+  expect(calls.filter((path) => path === '/auth/user')).toHaveLength(2);
+  expect(calls.filter((path) => path === '/api/v1/continue')).toHaveLength(1);
+  const { continueWatchingQueryOptions } =
+    await import('../../../platform/query/continueWatchingQueryOptions');
+  expect(await queryClient.fetchQuery(continueWatchingQueryOptions({ source: 'core' }))).toEqual(
+    []
+  );
+  expect(calls.filter((path) => path === '/api/v1/continue')).toHaveLength(1);
+});
+
+it('does not seed the tab session when the account changes during discovery', async () => {
+  let reads = 0;
+  vi.stubGlobal('fetch', async (input: Request | string) =>
+    input === '/auth/user'
+      ? Response.json({ authenticated: true, user: { id: ++reads === 1 ? 'alice' : 'bob' } })
+      : Response.json({ userData: { available: true } })
+  );
+  expect(await bootstrapUserDataModule()).toEqual({ home: 'browser' });
+  expect(queryClient.getQueryState(queryKeys.session())).toBeUndefined();
+  expect(captureAccount().settled).toBe(false);
 });

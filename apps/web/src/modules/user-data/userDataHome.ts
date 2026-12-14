@@ -1,3 +1,4 @@
+import type { SessionUser } from '../../platform/query/sessionAuthQueryOptions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../platform/query/keys';
 import { requestSessionCheck } from '../../platform/auth/accountCheck';
@@ -8,7 +9,12 @@ import {
   userDataActivationQueryOptions,
 } from '../../platform/velvet/userDataCapability';
 import { VelvetSdkError } from '../../platform/velvet/sdkTransport';
-import { lastAccountDigest, resolveAccountBucket, resolveAccountDigest } from './accountBuckets';
+import {
+  lastAccountDigest,
+  resolveAccountBucket,
+  resolveAccountDigest,
+  resolveAccountIdentity,
+} from './accountBuckets';
 import { AccountChangedError, accountCurrent, type AccountToken } from './accountState';
 import { isUserDataUnavailableForPrincipal } from './userDataAvailability';
 
@@ -89,7 +95,10 @@ const accountChanged = () => {
   return new AccountChangedError();
 };
 
-const resolveAuthority = async (options: HomeOptions = {}): Promise<HomeAuthority> => {
+const resolveAuthority = async (
+  options: HomeOptions = {},
+  onVerified?: (user: SessionUser) => void
+): Promise<HomeAuthority> => {
   const { fresh, collection, account: token } = options;
   const signal = token?.signal ?? options.signal;
   const bucket = token ? await resolveAccountBucket(token) : null;
@@ -102,17 +111,21 @@ const resolveAuthority = async (options: HomeOptions = {}): Promise<HomeAuthorit
     : account && !needsUpgrade && (await readUserDataCapability());
   // Identity can change while the capability is pending. Verify the session again before
   // handing an operation its storage home.
-  if ((await resolveAccountDigest(signal)) !== account) {
+  const verified = await resolveAccountIdentity(signal);
+  if (verified.digest !== account) {
     if (token) throw accountChanged();
     throw changedHome();
   }
+  if (verified.user) onVerified?.(verified.user);
   const home = account && !needsUpgrade && available ? 'core' : 'browser';
   return { account, home, active: status?.enabled === true };
 };
 
 /** Resolves the session's account and its server storage authority. */
-export const resolveUserDataHome = async (): Promise<UserDataHome> => {
-  const authority = await resolveAuthority();
+export const resolveUserDataHome = async (
+  onVerified?: (user: SessionUser) => void
+): Promise<UserDataHome> => {
+  const authority = await resolveAuthority({}, onVerified);
   if (authority.account === lastAccountDigest()) {
     if (lastAuthority?.account !== authority.account || lastAuthority.home !== authority.home)
       collectionHomes.clear();
