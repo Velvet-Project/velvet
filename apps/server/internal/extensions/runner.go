@@ -41,7 +41,8 @@ type Request struct {
 
 	// options carries host-only invocation settings. It is never serialized
 	// to the extension or into a durable invocation journal.
-	options *invocationOptions
+	options      *invocationOptions
+	userDataCall *userdata.Call // Only the internal user-data host waits for admission.
 	// eventTrace is host-only; the journal persists it separately from guest input.
 	eventTrace []string
 	// published, when set, runs once an acknowledged invocation's owned data
@@ -110,9 +111,11 @@ type BrokerResult struct {
 }
 
 type Runner struct {
-	registry *Registry
-	mu       sync.Mutex
-	active   map[string]int
+	registry         *Registry
+	mu               sync.Mutex
+	active           map[string]int
+	userDataQueue    []*userDataWaiter
+	continuePromoted bool
 }
 
 func NewRunner(registry *Registry) *Runner {
@@ -154,7 +157,11 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 	}
 	request.eventTrace = EventTrace(ctx)
 	request.Host = runner.registry.hostCapabilitiesSnapshot()
-	if !runner.admit(id, item.Manifest.Limits.MaxConcurrentTasks) {
+	if id == UserDataPluginID && request.userDataCall != nil {
+		if err := runner.admitUserData(ctx, item.Manifest.Limits.MaxConcurrentTasks, *request.userDataCall); err != nil {
+			return Response{}, err
+		}
+	} else if !runner.admit(id, item.Manifest.Limits.MaxConcurrentTasks) {
 		return Response{}, ErrConflict
 	}
 	defer runner.release(id)
@@ -527,6 +534,9 @@ func (runner *Runner) release(id string) {
 	runner.mu.Lock()
 	defer runner.mu.Unlock()
 	runner.active[id]--
+	if id == UserDataPluginID {
+		runner.wakeUserData()
+	}
 }
 
 type limitWriter struct {

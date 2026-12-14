@@ -34,6 +34,7 @@ type Provider struct {
 // JSON the plugin receives; Subject is the caller's identity string, which
 // the host pseudonymizes before it crosses the boundary.
 type Call struct {
+	Operation string // Host scheduling hint, separate from the encoded plugin contract.
 	RequestID string
 	Kind      string
 	Name      string
@@ -340,7 +341,7 @@ func (catalog *Catalog) Invoke(ctx context.Context, subject, role string, reques
 	if role != "admin" {
 		role = "user"
 	}
-	reply, err := catalog.send(ctx, provider, Call{RequestID: requestID, Kind: "resource", Name: Resource,
+	reply, err := catalog.send(ctx, provider, Call{Operation: request.Operation, RequestID: requestID, Kind: "resource", Name: Resource,
 		Subject: subject, Role: role, Method: spec.method}, contract, request)
 	catalog.record(ctx, provider.ID, auditHomeRails, request.Operation, requestID, classify(ctx, reply, err))
 	if err != nil {

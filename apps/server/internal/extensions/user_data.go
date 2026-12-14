@@ -2,10 +2,11 @@ package extensions
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/userdata"
@@ -156,22 +157,11 @@ func (host userDataHost) Invoke(ctx context.Context, provider userdata.Provider,
 		return userdata.Reply{}, err
 	}
 	runner := NewRunner(registry)
-	for {
-		response, err := runner.Invoke(ctx, provider.ID, credential, PermissionUserData, Request{
-			Version: ContractVersion, RequestID: call.RequestID, Kind: call.Kind, Name: call.Name,
-			Method: call.Method, Actor: actor, Payload: call.Payload,
-		})
-		// A full concurrency slot is back-pressure, not failure: wait within the
-		// same bounded deadline for the provider to admit this call.
-		if !errors.Is(err, ErrConflict) {
-			return userdata.Reply{OK: response.OK, Error: response.Error, Payload: response.Payload}, err
-		}
-		select {
-		case <-ctx.Done():
-			return userdata.Reply{}, ctx.Err()
-		case <-time.After(20 * time.Millisecond):
-		}
-	}
+	response, err := runner.Invoke(ctx, provider.ID, credential, PermissionUserData, Request{
+		Version: ContractVersion, RequestID: call.RequestID, Kind: call.Kind, Name: call.Name,
+		Method: call.Method, Actor: actor, Payload: call.Payload, userDataCall: &call,
+	})
+	return userdata.Reply{OK: response.OK, Error: response.Error, Payload: response.Payload}, err
 }
 
 // Persist runs after an import is acknowledged; a migration may discard
@@ -226,4 +216,72 @@ func syncUserDataPath(path string) error {
 		return syncErr
 	}
 	return closeErr
+}
+
+// The user-data provider normally admits one invocation. Queue contenders once
+// rather than repeatedly validating credentials and racing on a retry timer.
+type userDataWaiter struct {
+	ready   chan struct{}
+	maximum int
+	read    bool
+	resume  bool
+}
+
+func (runner *Runner) admitUserData(ctx context.Context, maximum int, call userdata.Call) error {
+	runner.mu.Lock()
+	if runner.active[UserDataPluginID] < maximum && len(runner.userDataQueue) == 0 {
+		runner.active[UserDataPluginID]++
+		runner.mu.Unlock()
+		return nil
+	}
+	waiter := &userDataWaiter{
+		ready: make(chan struct{}), maximum: maximum,
+		read:   call.Kind == "resource" && call.Method == http.MethodGet,
+		resume: call.Operation == userdata.OpListContinue,
+	}
+	runner.userDataQueue = append(runner.userDataQueue, waiter)
+	runner.mu.Unlock()
+	select {
+	case <-waiter.ready:
+		return nil
+	case <-ctx.Done():
+		runner.mu.Lock()
+		defer runner.mu.Unlock()
+		if i := slices.Index(runner.userDataQueue, waiter); i >= 0 {
+			runner.userDataQueue = slices.Delete(runner.userDataQueue, i, i+1)
+		} else {
+			// Cancellation raced a grant. Return its reserved slot.
+			runner.active[UserDataPluginID]--
+		}
+		runner.wakeUserData()
+		return ctx.Err()
+	}
+}
+
+// Called with runner.mu held. A resume read may pass queued reads, never a
+// mutation. Always serve the oldest waiter after a promotion to prevent starvation.
+func (runner *Runner) wakeUserData() {
+	for len(runner.userDataQueue) > 0 {
+		next := 0
+		if !runner.continuePromoted {
+			for i, waiter := range runner.userDataQueue {
+				if !waiter.read {
+					break
+				}
+				if waiter.resume {
+					next = i
+					break
+				}
+			}
+		}
+		waiter := runner.userDataQueue[next]
+		if runner.active[UserDataPluginID] >= waiter.maximum {
+			return
+		}
+		runner.continuePromoted = next != 0
+		runner.userDataQueue = slices.Delete(runner.userDataQueue, next, next+1)
+		runner.active[UserDataPluginID]++
+		close(waiter.ready)
+	}
+	runner.continuePromoted = false
 }
