@@ -36,7 +36,6 @@ import { useSettings } from '../context/SettingsProvider';
 import { librarySourcesQuery } from '../../platform/admin/librarySourcesQueries';
 import { hasAdminAccess } from '../../platform/admin/access';
 import { getCatalogEntity } from '../../platform/admin/catalogEntitiesApi';
-import CanonicalEntityPicker from '../../modules/browse/components/CanonicalEntityPicker';
 import { refreshOperationalJobs } from '../../platform/admin/jobsQueries';
 import { queryKeys } from '../../platform/query/keys';
 import { startJourney } from '../../platform/performance/journeys';
@@ -642,95 +641,105 @@ const CanonicalScenes: React.FC = () => {
             trigger={filterButton}
             close={closeFilters}
           >
-            <div className="border-t border-noir-700 pt-3">
-              <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-pearl-400">{t`People and tags`}</h2>
-              <div className="space-y-3">
-                <CanonicalEntityPicker
-                  label={t`Performer`}
-                  libraryId={libraryId}
-                  kind="performer"
-                  selectedIds={route.performers}
-                  onSelect={(entity) => {
-                    rememberName(entity);
-                    addEntityFilter('performers', entity.id);
-                  }}
+            <React.Suspense
+              fallback={
+                <div
+                  role="status"
+                  aria-busy="true"
+                  className="min-h-64 animate-pulse rounded-lg bg-noir-800 motion-reduced:animate-none"
                 />
-                <CanonicalEntityPicker
-                  label={t`Studio`}
-                  libraryId={libraryId}
-                  kind="studio"
-                  selectedIds={route.studios}
-                  onSelect={(entity) => {
-                    rememberName(entity);
-                    addEntityFilter('studios', entity.id);
-                  }}
-                />
-                <CanonicalEntityPicker
-                  label={t`Tag`}
-                  libraryId={libraryId}
-                  kind="tag"
-                  selectedIds={route.tags}
-                  onSelect={(entity) => {
-                    rememberName(entity);
-                    addEntityFilter('tags', entity.id);
-                  }}
-                />
-              </div>
-            </div>
-            <div className="border-t border-noir-700 pt-3">
-              <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-pearl-400">{t`Exclusions`}</h2>
-              <div className="space-y-3">
-                <CanonicalEntityPicker
-                  label={t`Hide performer`}
-                  libraryId={libraryId}
-                  kind="performer"
-                  selectedIds={excludedEntities.performers.map((item) => item.id)}
-                  onSelect={(entity) => addExcludedEntity('performers', entity)}
-                />
-                <CanonicalEntityPicker
-                  label={t`Hide studio`}
-                  libraryId={libraryId}
-                  kind="studio"
-                  selectedIds={excludedEntities.studios.map((item) => item.id)}
-                  onSelect={(entity) => addExcludedEntity('studios', entity)}
-                />
-                <CanonicalEntityPicker
-                  label={t`Hide tag`}
-                  libraryId={libraryId}
-                  kind="tag"
-                  selectedIds={excludedEntities.tags.map((item) => item.id)}
-                  onSelect={(entity) => addExcludedEntity('tags', entity)}
-                />
-              </div>
-              {(excludedEntities.performers.length > 0 ||
-                excludedEntities.studios.length > 0 ||
-                excludedEntities.tags.length > 0) && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {(['performers', 'studios', 'tags'] as const).flatMap((key) =>
-                    excludedEntities[key].map((entity) => (
-                      <button
-                        key={`${key}:${entity.id}`}
-                        type="button"
-                        onClick={() => removeExcludedEntity(key, entity.id)}
-                        aria-label={t`Stop hiding ${entity.name}`}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-md border border-noir-600 bg-noir-800 px-2.5 text-xs text-pearl-200 hover:bg-noir-700"
-                      >
-                        {key === 'studios' && (
-                          <StudioArtwork
-                            studio={chipStudio(entity.id, entity.name)}
-                            size={16}
-                            allowed={clientPolicy.imagesAllowed}
-                            loading="lazy"
-                          />
-                        )}
-                        {entity.name}
-                        <XMarkIcon aria-hidden="true" className="h-3.5 w-3.5" />
-                      </button>
-                    ))
-                  )}
+              }
+            >
+              <div className="border-t border-noir-700 pt-3">
+                <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-pearl-400">{t`People and tags`}</h2>
+                <div className="space-y-3">
+                  <CanonicalEntityPicker
+                    label={t`Performer`}
+                    libraryId={libraryId}
+                    kind="performer"
+                    selectedIds={route.performers}
+                    onSelect={(entity) => {
+                      rememberName(entity);
+                      addEntityFilter('performers', entity.id);
+                    }}
+                  />
+                  <CanonicalEntityPicker
+                    label={t`Studio`}
+                    libraryId={libraryId}
+                    kind="studio"
+                    selectedIds={route.studios}
+                    onSelect={(entity) => {
+                      rememberName(entity);
+                      addEntityFilter('studios', entity.id);
+                    }}
+                  />
+                  <CanonicalEntityPicker
+                    label={t`Tag`}
+                    libraryId={libraryId}
+                    kind="tag"
+                    selectedIds={route.tags}
+                    onSelect={(entity) => {
+                      rememberName(entity);
+                      addEntityFilter('tags', entity.id);
+                    }}
+                  />
                 </div>
-              )}
-            </div>
+              </div>
+              <div className="border-t border-noir-700 pt-3">
+                <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-pearl-400">{t`Exclusions`}</h2>
+                <div className="space-y-3">
+                  <CanonicalEntityPicker
+                    label={t`Hide performer`}
+                    libraryId={libraryId}
+                    kind="performer"
+                    selectedIds={excludedEntities.performers.map((item) => item.id)}
+                    onSelect={(entity) => addExcludedEntity('performers', entity)}
+                  />
+                  <CanonicalEntityPicker
+                    label={t`Hide studio`}
+                    libraryId={libraryId}
+                    kind="studio"
+                    selectedIds={excludedEntities.studios.map((item) => item.id)}
+                    onSelect={(entity) => addExcludedEntity('studios', entity)}
+                  />
+                  <CanonicalEntityPicker
+                    label={t`Hide tag`}
+                    libraryId={libraryId}
+                    kind="tag"
+                    selectedIds={excludedEntities.tags.map((item) => item.id)}
+                    onSelect={(entity) => addExcludedEntity('tags', entity)}
+                  />
+                </div>
+                {(excludedEntities.performers.length > 0 ||
+                  excludedEntities.studios.length > 0 ||
+                  excludedEntities.tags.length > 0) && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {(['performers', 'studios', 'tags'] as const).flatMap((key) =>
+                      excludedEntities[key].map((entity) => (
+                        <button
+                          key={`${key}:${entity.id}`}
+                          type="button"
+                          onClick={() => removeExcludedEntity(key, entity.id)}
+                          aria-label={t`Stop hiding ${entity.name}`}
+                          className="inline-flex min-h-9 items-center gap-1 rounded-md border border-noir-600 bg-noir-800 px-2.5 text-xs text-pearl-200 hover:bg-noir-700"
+                        >
+                          {key === 'studios' && (
+                            <StudioArtwork
+                              studio={chipStudio(entity.id, entity.name)}
+                              size={16}
+                              allowed={clientPolicy.imagesAllowed}
+                              loading="lazy"
+                            />
+                          )}
+                          {entity.name}
+                          <XMarkIcon aria-hidden="true" className="h-3.5 w-3.5" />
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            </React.Suspense>
             <div className="flex flex-col border-t border-noir-700 pt-3">
               <label className="flex min-h-11 items-center gap-2 text-sm text-pearl-300">
                 <input
@@ -995,6 +1004,9 @@ const CanonicalScenes: React.FC = () => {
   );
 };
 
+const CanonicalEntityPicker = React.lazy(
+  () => import('../../modules/browse/components/CanonicalEntityPicker')
+);
 const ClipViewer = React.lazy(() => import('./ClipViewer'));
 
 export default CanonicalScenes;
