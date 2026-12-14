@@ -1,3 +1,4 @@
+import { useBrowseReady } from '../../platform/performance/useJourney';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearch } from '@tanstack/react-router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -15,7 +16,7 @@ import PolicyImage from '../../components/PolicyImage';
 import StudioLogo from '../../components/StudioLogo';
 import StudioArtwork from '../../components/StudioArtwork';
 import BrowsePageHeader, { BrowseFilterPanel } from '../../components/BrowsePageHeader';
-import DirectoryLetterRail from '../../components/DirectoryLetterRail';
+
 import { DIRECTORY_LETTERS } from '../../modules/browse/directoryLetters';
 import { useAppScrollSurface } from '../context/AppScrollSurfaceContext';
 import SaveSearchButton from '../../components/SaveSearchButton';
@@ -165,6 +166,8 @@ const PerformerDirectoryFilters = React.lazy(
 const FeaturedCategoryGrid = React.lazy(
   () => import('../../modules/browse/components/FeaturedCategoryGrid')
 );
+
+const DirectoryLetterRail = React.lazy(() => import('../../components/DirectoryLetterRail'));
 
 const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = false }) => {
   const route = useCatalogBrowseRoute(parseEntityDirectoryRouteSearch);
@@ -345,6 +348,7 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
   const isError =
     (pagesQuery.isError && (!expired || walkRestart.exhausted)) ||
     (jumping && lettersQuery.isError);
+  useBrowseReady(!!libraryId && pagesQuery.isSuccess && !isLoading && !isError);
   const retryActiveQuery = () => {
     if (expired) {
       walkRestart.retry();
@@ -748,11 +752,13 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
             )}
           </div>
           {alphabetic && entities.length > 0 && (
-            <DirectoryLetterRail
-              available={letterStarts}
-              current={currentLetter}
-              onJump={jumpToLetter}
-            />
+            <React.Suspense fallback={null}>
+              <DirectoryLetterRail
+                available={letterStarts}
+                current={currentLetter}
+                onJump={jumpToLetter}
+              />
+            </React.Suspense>
           )}
         </div>
       </div>

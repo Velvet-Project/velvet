@@ -40,7 +40,7 @@ import CanonicalEntityPicker from '../../modules/browse/components/CanonicalEnti
 import { refreshOperationalJobs } from '../../platform/admin/jobsQueries';
 import { queryKeys } from '../../platform/query/keys';
 import { startJourney } from '../../platform/performance/journeys';
-import { useAppReadyWhen, useCompleteJourneyWhen } from '../../platform/performance/useJourney';
+import { useBrowseReady } from '../../platform/performance/useJourney';
 import { librariesQueryOptions, browseLibraryId } from '../../platform/velvet/librarySelection';
 
 // Search params owned by the filter form; everything else in the URL is kept on submit.
@@ -342,8 +342,7 @@ const CanonicalScenes: React.FC = () => {
       : plural(total, { one: '# scene', other: '# scenes' })
     : undefined;
   const gridRendered = scenesQuery.isSuccess && !scenesQuery.isFetching;
-  useCompleteJourneyWhen('browse_page', gridRendered, scenesQuery.data);
-  useAppReadyWhen(gridRendered);
+  useBrowseReady(gridRendered, scenesQuery.data);
 
   const navigateScenes = (next: ScenesSearch) => {
     startJourney('browse_page');

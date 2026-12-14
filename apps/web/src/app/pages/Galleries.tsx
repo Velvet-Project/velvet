@@ -1,3 +1,4 @@
+import { useBrowseReady } from '../../platform/performance/useJourney';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { Link } from '@tanstack/react-router';
@@ -106,6 +107,9 @@ const Galleries: React.FC = () => {
     ...catalogGalleryQuery(libraryId, selectedGalleryId),
     enabled: Boolean(libraryId && selectedGalleryId && galleriesAllowed),
   });
+  useBrowseReady(
+    galleriesAllowed && (selectedGalleryId ? galleryQuery.isSuccess : galleriesQuery.isSuccess)
+  );
   useEffect(() => {
     if (!selectedGalleryId) {
       focusedGalleryRef.current = null;

@@ -57,24 +57,44 @@ const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClose }) =>
     >
       <div className="px-3 py-2 space-y-0.5">
         {/* Performers */}
-        <Link to="/performers" onClick={onClose} className={linkClass('/performers')}>
+        <Link
+          viewTransition={false}
+          to="/performers"
+          onClick={onClose}
+          className={linkClass('/performers')}
+        >
           <UserGroupIcon className="h-5 w-5 flex-shrink-0" />
           <span className="text-sm font-medium">{t`Performers`}</span>
         </Link>
 
         {/* Studios */}
-        <Link to="/studios" onClick={onClose} className={linkClass('/studios')}>
+        <Link
+          viewTransition={false}
+          to="/studios"
+          onClick={onClose}
+          className={linkClass('/studios')}
+        >
           <BuildingOffice2Icon className="h-5 w-5 flex-shrink-0" />
           <span className="text-sm font-medium">{t`Studios`}</span>
         </Link>
 
-        <Link to="/galleries" onClick={onClose} className={linkClass('/galleries')}>
+        <Link
+          viewTransition={false}
+          to="/galleries"
+          onClick={onClose}
+          className={linkClass('/galleries')}
+        >
           <PhotoIcon className="h-5 w-5 flex-shrink-0" />
           <span className="text-sm font-medium">{t`Galleries`}</span>
         </Link>
 
         {/* Categories (the tag browse page), after Galleries as in the main menu */}
-        <Link to="/categories" onClick={onClose} className={linkClass('/categories')}>
+        <Link
+          viewTransition={false}
+          to="/categories"
+          onClick={onClose}
+          className={linkClass('/categories')}
+        >
           <TagIcon className="h-5 w-5 flex-shrink-0" />
           <span className="text-sm font-medium">{t`Categories`}</span>
         </Link>
@@ -85,13 +105,23 @@ const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClose }) =>
             <div className="h-px bg-noir-700/50 my-1" />
 
             {/* Saved Items */}
-            <Link to="/collection" onClick={onClose} className={linkClass('/collection')}>
+            <Link
+              viewTransition={false}
+              to="/collection"
+              onClick={onClose}
+              className={linkClass('/collection')}
+            >
               <HeartIcon className="h-5 w-5 flex-shrink-0" />
               <span className="text-sm font-medium">{t`My Collection`}</span>
             </Link>
 
             {/* Playlists */}
-            <Link to="/playlists" onClick={onClose} className={linkClass('/playlists')}>
+            <Link
+              viewTransition={false}
+              to="/playlists"
+              onClick={onClose}
+              className={linkClass('/playlists')}
+            >
               <QueueListIcon className="h-5 w-5 flex-shrink-0" />
               <span className="text-sm font-medium">{t`Lists`}</span>
             </Link>
@@ -100,13 +130,23 @@ const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClose }) =>
 
         {/* Settings */}
         <div className="h-px bg-noir-700/50 my-1" />
-        <Link to="/settings" onClick={onClose} className={linkClass('/settings')}>
+        <Link
+          viewTransition={false}
+          to="/settings"
+          onClick={onClose}
+          className={linkClass('/settings')}
+        >
           <CogIcon className="h-5 w-5 flex-shrink-0" />
           <span className="text-sm font-medium">{t`Settings`}</span>
         </Link>
 
         {hasAdminAccess(user) && (
-          <Link to="/admin" onClick={onClose} className={linkClass('/admin')}>
+          <Link
+            viewTransition={false}
+            to="/admin"
+            onClick={onClose}
+            className={linkClass('/admin')}
+          >
             <WrenchScrewdriverIcon className="h-5 w-5 flex-shrink-0" />
             <span className="text-sm font-medium">{t`Administration`}</span>
           </Link>

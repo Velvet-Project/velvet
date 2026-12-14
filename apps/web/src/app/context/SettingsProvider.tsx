@@ -444,8 +444,11 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
       loads.clear();
     };
 
-    const loadAccountSettings = async () => {
+    let refreshing = false;
+    let refreshQueued = false;
+    const loadAccountSettings = async (refreshPreferences: boolean) => {
       const controller = new AbortController();
+      if (refreshPreferences) refreshing = true;
       loads.add(controller);
       const request = ++started;
       const startedAt = ++clock.current;
@@ -486,21 +489,31 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
           return next;
         });
 
-        if (accountSyncAvailable()) await loadPreferencesFromCore();
+        if (refreshPreferences && accountSyncAvailable()) await loadPreferencesFromCore();
         debugLog('Visual settings loaded');
       } catch (e) {
         if (!controller.signal.aborted) console.warn('Visual settings could not be loaded:', e);
       } finally {
         loads.delete(controller);
+        if (refreshPreferences) refreshing = false;
+        if (refreshPreferences && active && !controller.signal.aborted && refreshQueued) {
+          refreshQueued = false;
+          refresh();
+        }
       }
     };
 
+    // Sync can become available while the initial identity check is still pending.
+    // Coalesce only sync refreshes, with one trailing read for changes during a refresh.
     const refresh = () => {
-      if (accountSyncAvailable()) void loadAccountSettings();
+      if (!accountSyncAvailable()) return;
+      if (refreshing) refreshQueued = true;
+      else void loadAccountSettings(true);
     };
     window.addEventListener('velvet-account-sync', refresh);
     const stopAccountChanges = subscribeAccountChanges(abortLoads);
-    void loadAccountSettings();
+    // SessionAuthProvider already owns the initial preference read.
+    void loadAccountSettings(false);
     return () => {
       active = false;
       abortLoads();

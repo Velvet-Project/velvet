@@ -100,7 +100,9 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     if (initializing) return;
     void refreshFavorites();
 
-    const handleUserPreferencesChanged = () => {
+    const handleUserPreferencesChanged = (event: Event) => {
+      // Reading preferences doesn't change bookmarks. Availability changes rerun this effect.
+      if (event instanceof CustomEvent && event.detail === 'loaded') return;
       void refreshFavorites();
     };
 

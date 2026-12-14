@@ -1,12 +1,7 @@
 import { useEffect } from 'react';
 import type React from 'react';
 
-import {
-  completeAppReady,
-  completeJourney,
-  startJourney,
-  type JourneyName,
-} from './journeys';
+import { completeAppReady, completeJourney, startJourney, type JourneyName } from './journeys';
 
 type TimedJourney = Exclude<JourneyName, 'app_ready'>;
 
@@ -31,11 +26,19 @@ export const useAppReadyWhen = (rendered: boolean): void => {
   }, [rendered]);
 };
 
+// A direct load records app_ready. In-app catalog navigation starts browse_page
+// in the router, before route loaders run. Both finish after the content commits.
+export const useBrowseReady = (ready: boolean, content?: unknown): void => {
+  useAppReadyWhen(ready);
+  useCompleteJourneyWhen('browse_page', ready, content);
+};
+
 /** Starts a journey on a plain same-tab link activation (not new-tab/window clicks). */
 export const startJourneyOnLinkActivation = (
   journey: TimedJourney,
   event: React.MouseEvent<HTMLElement>
 ): void => {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    return;
   startJourney(journey);
 };

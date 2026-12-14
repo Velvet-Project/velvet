@@ -554,7 +554,7 @@ export const loadPreferencesFromCore = async (): Promise<UserPreferences> => {
       }
       return preferencesOf(account);
     });
-    window.dispatchEvent(new Event('userPreferencesChanged'));
+    window.dispatchEvent(new CustomEvent('userPreferencesChanged', { detail: 'loaded' }));
     if (shown) return shown;
   } catch (e) {
     console.warn('Failed to load preferences from Velvet Core:', e);

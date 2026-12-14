@@ -198,10 +198,8 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
         try {
           // The account's clear generations, before its first write (later answers keep them).
           await learnClearGenerationsAtSignIn();
-          await loadPreferencesFromCore();
-
-          // FavoritesProvider owns the initial read after preferences settle.
-          await hydrateViewingHistory();
+          // Both readers are account-bound and independent after the clear generations settle.
+          await Promise.all([loadPreferencesFromCore(), hydrateViewingHistory()]);
           debugLog('Account user data loaded');
         } catch {
           console.warn('Account user data could not be loaded.');

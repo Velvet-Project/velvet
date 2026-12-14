@@ -1,3 +1,4 @@
+import { useBrowseReady } from '../../platform/performance/useJourney';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { clearCurrentAccountFavorites } from '../../utils/favorites';
 import { useReducedMotion } from '../../platform/velvet/webMotionPolicy';
@@ -358,6 +359,12 @@ const Favorites: React.FC = () => {
     }
   };
 
+  useBrowseReady(
+    !(initialLoadPending ?? isLoading) &&
+      (activeTab !== 'history' || !historyLoading) &&
+      (activeTab !== 'saved-searches' || !savedSearches.query.isLoading) &&
+      (activeTab !== 'clips' || !clips.query.isLoading)
+  );
   if (initialLoadPending ?? isLoading) {
     return (
       <div className="min-h-screen bg-noir-950 text-pearl-100">

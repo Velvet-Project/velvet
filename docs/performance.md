@@ -11,7 +11,7 @@ rendered result.
 | --- | --- | --- |
 | `app_ready` | navigation start (web) | first route content rendered and interactive |
 | `native_cold_start` | process start | first catalog content rendered |
-| `browse_page` | filter, sort, or page intent | grid rendered |
+| `browse_page` | catalog section switch, filter, sort, or page intent | destination content rendered, including Continue watching when available on Home |
 | `search_results` | query submitted | results rendered |
 | `scene_open` | scene link activated | scene detail rendered |
 | `play_first_frame` | play intent | first video frame shown |

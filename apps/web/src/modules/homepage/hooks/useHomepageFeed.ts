@@ -287,6 +287,7 @@ export function useHomepageFeed({
       }),
     enabled:
       Boolean(libraryId) &&
+      !(initialUserDataPending && recommendationMode === 'off') &&
       (recommendationMode !== 'account' || (!authLoading && !capability.isPending)),
     staleTime: Infinity,
     retry: false,

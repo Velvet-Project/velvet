@@ -19,6 +19,7 @@ import {
   useSearch,
   type RouterHistory,
 } from '@tanstack/react-router';
+import { trackBrowseNavigation } from '../performance/journeys';
 import Layout from '../../components/Layout';
 import PrivateRoute from '../../components/PrivateRoute';
 import ScrollToTop from '../../components/ScrollToTop';
@@ -577,6 +578,9 @@ export const createAppRouter = ({ history, context }: CreateAppRouterOptions = {
     scrollToTopSelectors: [scrollSurfaceReset.selector],
     parseSearch: parseLegacySearch,
     stringifySearch: stringifyLegacySearch,
+  });
+  router.subscribe('onBeforeNavigate', ({ fromLocation, toLocation, pathChanged }) => {
+    if (fromLocation && pathChanged) trackBrowseNavigation(toLocation.pathname);
   });
   scrollSurfaceReset.attach(router);
   trackHistoryActions(router.history);

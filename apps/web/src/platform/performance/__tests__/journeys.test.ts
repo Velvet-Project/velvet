@@ -6,6 +6,7 @@ import {
   sanitizeBuildLabel,
   setJourneySampleSink,
   startJourney,
+  trackBrowseNavigation,
   type JourneySample,
 } from '../journeys';
 
@@ -182,6 +183,35 @@ describe('journey tracker', () => {
 });
 
 describe('app-wide journey sink', () => {
+  it('reports each catalog switch once and abandons interrupted switches', () => {
+    const sink = vi.fn();
+    setJourneySampleSink(sink);
+    try {
+      const paths = [
+        '/',
+        '/scenes',
+        '/films',
+        '/performers',
+        '/studios',
+        '/categories',
+        '/galleries',
+        '/collection',
+        '/releases',
+      ];
+      for (const path of paths) {
+        trackBrowseNavigation(path);
+        completeJourney('browse_page');
+        completeJourney('browse_page');
+      }
+      trackBrowseNavigation('/films');
+      trackBrowseNavigation('/settings');
+      completeJourney('browse_page');
+      expect(sink).toHaveBeenCalledTimes(paths.length);
+    } finally {
+      setJourneySampleSink(null);
+    }
+  });
+
   it('delivers samples completed before the reporter attached', () => {
     startJourney('scene_open');
     completeJourney('scene_open');

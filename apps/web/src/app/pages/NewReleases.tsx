@@ -1,3 +1,4 @@
+import { useBrowseReady } from '../../platform/performance/useJourney';
 import React, { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useMutation } from '@tanstack/react-query';
@@ -41,6 +42,7 @@ export default function NewReleases() {
       await data.refetch();
     },
   });
+  useBrowseReady(data.isSuccess);
   const follows = data.data?.follows ?? [];
   const releases = data.data?.items ?? [];
   const items = releases.filter((item) => filter === 'all' || item.state === filter);

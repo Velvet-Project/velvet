@@ -90,6 +90,7 @@ const MobileTabBar: React.FC = () => {
         >
           {/* Home */}
           <Link
+            viewTransition={false}
             to="/"
             activeOptions={{ exact: true }}
             className={tabClass(location.pathname === '/')}
@@ -100,14 +101,24 @@ const MobileTabBar: React.FC = () => {
 
           {/* Scenes */}
           {scenes && (
-            <Link to="/scenes" search={browseSearch} className={tabClass(isActive('/scenes'))}>
+            <Link
+              viewTransition={false}
+              to="/scenes"
+              search={browseSearch}
+              className={tabClass(isActive('/scenes'))}
+            >
               <VideoCameraIcon className="h-5 w-5" />
               <span className="text-xs font-medium leading-tight">{t`Scenes`}</span>
             </Link>
           )}
 
           {films && (
-            <Link to="/films" search={browseSearch} className={tabClass(isActive('/films'))}>
+            <Link
+              viewTransition={false}
+              to="/films"
+              search={browseSearch}
+              className={tabClass(isActive('/films'))}
+            >
               <FilmIcon className="h-5 w-5" />
               <span className="text-xs font-medium leading-tight">{t`Films`}</span>
             </Link>
@@ -116,6 +127,7 @@ const MobileTabBar: React.FC = () => {
           {/* Saved (collections) or Performers */}
           {showSaved ? (
             <Link
+              viewTransition={false}
               to="/collection"
               aria-label={t`My Collection`}
               className={tabClass(
@@ -129,7 +141,11 @@ const MobileTabBar: React.FC = () => {
               </span>
             </Link>
           ) : (
-            <Link to="/performers" className={tabClass(isActive('/performers'))}>
+            <Link
+              viewTransition={false}
+              to="/performers"
+              className={tabClass(isActive('/performers'))}
+            >
               <HeartIcon className="h-5 w-5" />
               <span className="text-xs font-medium leading-tight">{t`Performers`}</span>
             </Link>

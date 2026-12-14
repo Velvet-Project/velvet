@@ -128,6 +128,7 @@ const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
 
   const renderLink = (item: NavItem, menu = false) => (
     <Link
+      viewTransition={false}
       key={item.path}
       to={item.path}
       search={item.path === '/films' || item.path === '/scenes' ? browseSearch : undefined}

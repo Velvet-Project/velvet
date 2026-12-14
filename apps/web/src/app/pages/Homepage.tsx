@@ -32,7 +32,7 @@ import {
   readHomepageFeedPage,
   saveHomepageFeedPage,
 } from '../../utils/homepageViewState';
-import { useAppReadyWhen } from '../../platform/performance/useJourney';
+import { useBrowseReady } from '../../platform/performance/useJourney';
 import { t } from '@lingui/core/macro';
 
 const HomepageRecommendationRail = React.lazy(
@@ -246,7 +246,10 @@ const Homepage: React.FC = () => {
     feedback.pending
   );
   const pending = rankingPending || feedState.filmsPending;
-  useAppReadyWhen(!rankingPending && (visibleFeed.length > 0 || hasTitleRails));
+  useBrowseReady(
+    (continueWatchingEligible && !awaitingResume && feedState.continueWatchingScenes.length > 0) ||
+      (!rankingPending && (hasTitleRails || (!pending && visibleFeed.length > 0)))
+  );
 
   const hasMoreFeed = visibleFeed.length < filteredFeed.length || !feedState.serverExhausted;
   const hasMoreClientFeed = visibleFeed.length < filteredFeed.length;

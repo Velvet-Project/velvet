@@ -29,6 +29,7 @@ export interface JourneyTracker {
   startIfIdle: (journey: Exclude<JourneyName, 'app_ready'>) => void;
   complete: (journey: Exclude<JourneyName, 'app_ready'>) => void;
   completeAppReady: () => void;
+  cancelBrowse: () => void;
   cancelAll: () => void;
   markHidden: () => void;
   observeFirstFrame: (video: HTMLVideoElement, delivery?: PlaybackDelivery) => () => void;
@@ -110,6 +111,7 @@ export const createJourneyTracker = ({
       if (documentWasHidden) return;
       emit('app_ready', measure('app_ready', 0));
     },
+    cancelBrowse: () => pending.delete('browse_page'),
     cancelAll: () => pending.clear(),
     markHidden: () => {
       documentWasHidden = true;
@@ -189,6 +191,23 @@ export const setJourneySampleSink = (sink: ((sample: JourneySample) => void) | n
   sampleSink = sink;
   if (sink) earlySamples.splice(0).forEach(sink);
 };
+
+const browsePaths = new Set([
+  '/',
+  '/scenes',
+  '/films',
+  '/performers',
+  '/studios',
+  '/categories',
+  '/galleries',
+  '/collection',
+  '/releases',
+]);
+
+export function trackBrowseNavigation(path: string) {
+  appTracker.cancelBrowse();
+  if (browsePaths.has(path)) appTracker.start('browse_page');
+}
 
 export const startJourney = appTracker.start;
 export const startJourneyIfIdle = appTracker.startIfIdle;

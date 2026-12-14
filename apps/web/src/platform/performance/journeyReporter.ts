@@ -47,6 +47,10 @@ export const createJourneyReporter = ({
       } catch {
         result = 'failed';
       }
+      if (result === 'failed') {
+        // A lost response may still mean the server stored the batch. Do not double count it.
+        console.warn('Performance timing upload failed.');
+      }
       if (result === 'disabled') {
         disabled = true;
         queue = [];

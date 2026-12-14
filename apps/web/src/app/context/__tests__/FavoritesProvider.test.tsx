@@ -71,6 +71,11 @@ describe('FavoritesProvider', () => {
     expect(screen.getByTestId('favorite-performer-name').textContent).toBe('Performer One');
 
     await act(async () => {
+      window.dispatchEvent(new CustomEvent('userPreferencesChanged', { detail: 'loaded' }));
+    });
+    expect(mockGetAllFavorites).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
       window.dispatchEvent(new Event('userPreferencesChanged'));
     });
 

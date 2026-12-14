@@ -255,17 +255,19 @@ export function observeOfflinePolicy(
   next: EffectiveClientPolicy | null,
   subject: string | null
 ): void {
+  const wasAdmitted = admitted();
   policy = next;
   policyPrincipal = subject;
-  changed();
+  if (wasAdmitted !== admitted()) changed();
 }
 export function observeOfflineUserData(
   next: UserDataCapabilities | null,
   subject: string | null
 ): void {
+  const wasAdmitted = admitted();
   capabilityPrincipal = subject;
   capability = next;
-  changed();
+  if (wasAdmitted !== admitted()) changed();
 }
 
 export const accountSyncAvailable = () => admitted();
