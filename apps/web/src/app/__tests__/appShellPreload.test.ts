@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { preloadAppShell } from '../appShellPreload';
+import { preloadAppShell, preloadSceneGrid } from '../appShellPreload';
 
 const modulepreloads = () =>
   Array.from(document.head.querySelectorAll('link[rel="modulepreload"]'), (link) =>
@@ -38,6 +38,29 @@ describe('preloadAppShell', () => {
       history.replaceState(null, '', '/');
       preloadAppShell();
       expect(modulepreloads()).toEqual(['/shell.js', '/home.js']);
+    } finally {
+      history.replaceState(null, '', original);
+    }
+  });
+
+  it('warms the shared grid once at low priority, after Home', () => {
+    document.head.innerHTML = '<meta name="velvet-scenes" content="/grid.js /cards.js">';
+    preloadAppShell();
+    expect(modulepreloads()).toEqual([]);
+    preloadSceneGrid();
+    preloadSceneGrid();
+    expect(modulepreloads()).toEqual(['/grid.js', '/cards.js']);
+    expect(document.head.querySelector('link')?.fetchPriority).toBe('low');
+  });
+
+  it.each(['/scenes', '/films'])('starts the shared grid immediately on %s', (path) => {
+    document.head.innerHTML =
+      '<meta name="velvet-scenes" content="/grid.js"><meta name="velvet-home" content="/home.js">';
+    const original = location.href;
+    try {
+      history.replaceState(null, '', path);
+      preloadAppShell();
+      expect(modulepreloads()).toEqual(['/grid.js']);
     } finally {
       history.replaceState(null, '', original);
     }

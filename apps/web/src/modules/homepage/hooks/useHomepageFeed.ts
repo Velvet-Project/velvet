@@ -1,3 +1,4 @@
+import { preloadSceneGrid } from '../../../app/appShellPreload';
 import { useHomeContentFilter } from './useHomeContentFilter';
 import {
   userDataCapabilityQueryOptions,
@@ -326,10 +327,13 @@ export function useHomepageFeed({
     !scenesQuery.isFetching &&
     performersQuery.isSuccess &&
     !performersQuery.isPlaceholderData &&
-    !performersQuery.isFetching;
+    !performersQuery.isFetching &&
+    !candidatesQuery.isFetching;
   useEffect(() => {
     if (!settled) return;
     return whenIdle(() => {
+      if (document.hidden) return;
+      preloadSceneGrid();
       for (const other of HOME_VIDEO_CHOICES) {
         if (other === video) continue;
         void queryClient.prefetchQuery(homeScenesQuery(libraryId, other, category, 'low'));

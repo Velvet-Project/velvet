@@ -170,7 +170,8 @@ export const canonicalScenesQueryOptions = (
     queryFn: ({ signal, pageParam }) =>
       readScenePage(
         pageParam,
-        (cursor) => listCanonicalScenes(libraryId, cursor, query, signal, sceneOptions),
+        (cursor) =>
+          listCanonicalScenes(libraryId, cursor, query, signal, sceneOptions, { priority: 'high' }),
         (page) => page.items.length
       ),
     ...scenePageWindowOptions<CanonicalScenePage>((page) => page.items.length),

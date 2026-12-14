@@ -12,6 +12,20 @@ export const preloadAppShell = (doc: Document = document): void => {
     !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
   )
     names.push('velvet-home');
+  if (['/scenes', '/films'].includes(doc.location?.pathname)) names.push('velvet-scenes');
+  preloadChunks(doc, names);
+};
+
+export const preloadSceneGrid = (doc: Document = document): void => {
+  if (
+    doc.hidden ||
+    (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+  )
+    return;
+  preloadChunks(doc, ['velvet-scenes'], true);
+};
+
+function preloadChunks(doc: Document, names: string[], background = false) {
   const content = names
     .map((name) => doc.querySelector(`meta[name="${name}"]`)?.getAttribute('content'))
     .join(' ');
@@ -27,7 +41,8 @@ export const preloadAppShell = (doc: Document = document): void => {
     const link = doc.createElement('link');
     link.rel = 'modulepreload';
     link.crossOrigin = '';
+    if (background) link.fetchPriority = 'low';
     link.href = href;
     doc.head.appendChild(link);
   }
-};
+}
