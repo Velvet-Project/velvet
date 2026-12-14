@@ -1,6 +1,7 @@
 // Cache-Control for files served from dist/, or null to keep serve-static's default
 // (max-age=0 with an ETag, so the browser revalidates).
 
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import expressStaticGzip from 'express-static-gzip';
@@ -39,12 +40,26 @@ export const createDistStaticHandler = (distPath) => {
 // and that 404 must not inherit the immutable header set for hashed asset names.
 export const createSpaFallbackHandler = (distPath) => {
   const indexPath = path.join(distPath, 'index.html');
-  return (req, res) => {
+  // A production image has one immutable build. Share only its HTML bytes,
+  // never a session response. Express still handles ETag revalidation.
+  let shell;
+  return async (req, res) => {
     if (/\.[a-z0-9]+$/i.test(req.path)) {
       res.setHeader('Cache-Control', 'no-store');
       return res.status(404).send('Not found');
     }
     res.setHeader('Cache-Control', SPA_SHELL);
-    res.sendFile(indexPath);
+    shell ??= readFile(indexPath).catch((error) => {
+      shell = undefined;
+      throw error;
+    });
+    const html = await shell;
+    if (res.locals.entryStarted !== undefined) {
+      res.setHeader(
+        'Server-Timing',
+        'gateway;dur=' + (performance.now() - res.locals.entryStarted).toFixed(1)
+      );
+    }
+    res.type('html').send(html);
   };
 };

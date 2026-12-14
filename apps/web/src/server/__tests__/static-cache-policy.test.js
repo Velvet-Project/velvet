@@ -74,6 +74,10 @@ describe('dist static serving', () => {
   const start = async () => {
     const app = express();
     app.use(createDistStaticHandler(distPath));
+    app.use((_req, res, next) => {
+      res.locals.entryStarted = performance.now();
+      next();
+    });
     app.get('/{*splat}', createSpaFallbackHandler(distPath));
     const server = http.createServer(app);
     servers.push(server);
@@ -111,6 +115,20 @@ describe('dist static serving', () => {
       expect(await response.text()).toContain('<title>Velvet</title>');
       expect(response.headers.get('cache-control')).toBe('no-cache');
     }
+  });
+
+  it('revalidates the shared shell and reports gateway duration per request', async () => {
+    const get = await start();
+    const first = await get('/scenes');
+    await first.text();
+    expect(first.headers.get('server-timing')).toMatch(/^gateway;dur=[0-9.]+$/);
+    const tag = first.headers.get('etag');
+    expect(tag).toBeTruthy();
+    const second = await get('/films', {
+      headers: { 'If-None-Match': tag, 'Cache-Control': 'max-age=0' },
+    });
+    expect(second.status).toBe(304);
+    expect(await second.text()).toBe('');
   });
 
   it('keeps unhashed public files on revalidation', async () => {

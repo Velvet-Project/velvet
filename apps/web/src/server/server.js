@@ -444,9 +444,15 @@ app.use(
 // Apply Web session middleware globally (skip only for static assets).
 app.use((req, res, next) => {
   // Only skip session for static assets — all API/media routes need auth checks
-  if (req.path.startsWith('/assets/')) {
+  if (
+    req.path.startsWith('/assets/') ||
+    (req.method === 'GET' && req.path === '/velvet-entry.js')
+  ) {
     return next();
   }
+
+  // Include session renewal in the gateway timing, independent of upstream redirects.
+  if (isBrowserEntryRequest(req)) res.locals.entryStarted = performance.now();
 
   // Apply session middleware for all other routes
   if (sessionMiddleware) {
@@ -1141,6 +1147,8 @@ const distPath = path.join(repoRoot, 'dist');
 // Skip static file serving for API routes - let them pass through to API handlers
 const serveDistFile = createDistStaticHandler(distPath);
 const staticFileMiddleware = (req, res, next) => {
+  // The root document always uses the SPA fallback (static indexes are disabled).
+  if (req.path === '/') return next();
   // Skip static file serving for API, auth, and media routes
   if (
     req.path.startsWith('/api/') ||

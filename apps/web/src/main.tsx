@@ -43,11 +43,14 @@ const bootstrap = async (): Promise<void> => {
   const configReady = configService.preload().catch(() => undefined);
   // Account discovery uses same-origin endpoints and no translated UI. Keep the
   // render barrier, but don't serialize those reads behind the locale download.
-  const [warmHome] = await Promise.all([
-    activating ? undefined : locateUserData(),
-    activateInitialLocale(),
-    configReady,
-  ]);
+  const accountReady = activating ? undefined : locateUserData();
+  if (window.location.pathname === '/') {
+    // Library discovery needs config and account authority, but no translated UI.
+    void Promise.all([accountReady, configReady]).then(([warmHome]) => {
+      if (configService.getConfigSync().VITE_DISABLE_AUTH !== 'true') void warmHome?.();
+    });
+  }
+  await Promise.all([accountReady, activateInitialLocale(), configReady]);
 
   if (activating) {
     const { default: ActivateTV } = await import('./app/pages/ActivateTV');
@@ -57,12 +60,6 @@ const bootstrap = async (): Promise<void> => {
     return;
   }
 
-  if (
-    window.location.pathname === '/' &&
-    configService.getConfigSync().VITE_DISABLE_AUTH !== 'true'
-  ) {
-    void warmHome?.();
-  }
   const { default: App } = await import('./app/App');
 
   createRoot(document.getElementById('root')!).render(
