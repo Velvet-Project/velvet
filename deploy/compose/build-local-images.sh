@@ -19,7 +19,7 @@ BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 # Keep these defaults identical to the multi-architecture index digests pinned in compose.yaml.
 POSTGRES_IMAGE=${VELVET_POSTGRES_IMAGE:-postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73}
 VALKEY_IMAGE=${VELVET_VALKEY_IMAGE:-valkey/valkey:8-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc}
-INIT_IMAGE=${VELVET_INIT_IMAGE:-alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf}
+INIT_IMAGE=${VELVET_INIT_IMAGE:-alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc}
 TARGET_PLATFORM=${VELVET_TARGET_PLATFORM:-linux/amd64}
 # Whatever the environment set them to, the service images must be exactly ones the release gate
 # scans (scripts/deps/third-party-images.txt): exit 2 here, before anything is built or pulled.
