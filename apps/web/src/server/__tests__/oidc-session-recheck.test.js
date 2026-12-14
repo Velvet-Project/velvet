@@ -69,11 +69,12 @@ function createHarness({ grant, env = {}, logger } = {}) {
         expires_in: 300,
       }))
   );
+  const fetchUserInfo = vi.fn(async () => ({ sub: 'subject-1' }));
   const renewal = createOidcSessionRenewal({
     getOidcClient: () => ({
       discovery: vi.fn().mockResolvedValue(configuration),
       refreshTokenGrant,
-      fetchUserInfo: async () => ({ sub: 'subject-1' }),
+      fetchUserInfo,
       authority: 'https://identity.example',
       clientId: 'velvet',
       clientSecret: 'secret',
@@ -84,6 +85,7 @@ function createHarness({ grant, env = {}, logger } = {}) {
   });
   return {
     renewal,
+    fetchUserInfo,
     refreshTokenGrant,
     configuration,
     advance: (ms) => {
@@ -447,6 +449,74 @@ describe('OIDC session re-check middleware', () => {
     expect(refreshTokenGrant).toHaveBeenCalledOnce();
     for (const request of requests)
       expect(request.session.tokens.access_token).toBe('access-after-refresh-1');
+  });
+
+  it('rotates short-lived tokens without extending the profile deadline', async () => {
+    const { renewal, refreshTokenGrant, fetchUserInfo, advance } = createHarness();
+    const store = createSessionStore({
+      s1: recheckSession({ user: { id: 'subject-1', profile: { sub: 'subject-1' } } }),
+    });
+    const middleware = createOidcSessionRecheckMiddleware({ renewal });
+    for (let i = 0; i < 5; i++) {
+      advance(5 * MINUTE);
+      await run(middleware, store.request('s1'));
+    }
+    expect(refreshTokenGrant).toHaveBeenCalledTimes(5);
+    expect(fetchUserInfo).not.toHaveBeenCalled();
+    expect(store.read('s1').oidcSession.checkedAt).toBe(LOGIN_AT);
+    advance(5 * MINUTE);
+    await run(middleware, store.request('s1'));
+    expect(fetchUserInfo).toHaveBeenCalledOnce();
+    expect(store.read('s1').oidcSession.checkedAt).toBe(LOGIN_AT + 30 * MINUTE);
+  });
+
+  it('checks the profile when a slow token grant crosses its deadline', async () => {
+    const logger = { warn: vi.fn() };
+    const { renewal, fetchUserInfo, advance } = createHarness({
+      logger,
+      grant: async () => {
+        advance(1200);
+        return { access_token: 'new', expires_in: 300 };
+      },
+    });
+    const store = createSessionStore({
+      s1: recheckSession({ user: { id: 'subject-1', profile: { sub: 'subject-1' } } }),
+    });
+    advance(30 * MINUTE - 1000);
+    await renewal.recheckSession(store.request('s1'), true);
+    expect(fetchUserInfo).toHaveBeenCalledOnce();
+    expect(logger.warn).toHaveBeenCalledWith('Slow OIDC session renewal', {
+      discoveryMs: 0,
+      grantMs: 1200,
+      profileAndSaveMs: 0,
+    });
+  });
+
+  it('warms issuer discovery on entry without redeeming an expired token until the API read', async () => {
+    let finish;
+    const discover = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    const refreshTokenGrant = vi.fn(async () => ({ access_token: 'new', expires_in: 300 }));
+    const client = { discovery: createOidcDiscovery(discover), refreshTokenGrant };
+    const renewal = createOidcSessionRenewal({
+      getOidcClient: () => client,
+      settings: resolveOidcSessionSettings({}),
+      now: () => LOGIN_AT,
+    });
+    const store = createSessionStore({ s1: recheckSession() });
+    const middleware = createOidcSessionRecheckMiddleware({ renewal });
+    await run(middleware, { ...store.request('s1'), method: 'GET', path: '/' });
+    expect(discover).toHaveBeenCalledOnce();
+    expect(refreshTokenGrant).not.toHaveBeenCalled();
+    const api = run(middleware, store.request('s1'));
+    finish({});
+    await api;
+    expect(discover).toHaveBeenCalledOnce();
+    expect(refreshTokenGrant).toHaveBeenCalledOnce();
   });
 
   it('leaves unknown access-token lifetimes to the upstream rejection path', async () => {

@@ -91,6 +91,13 @@ describe('server user-data boundary', () => {
     expect(serverSource).toContain('configureServerStorage({ keyValueStore: redisClient })');
   });
 
+  it('only requires gateway-owned storage and leaves playback cleanup to Core', () => {
+    expect(serverSource).toContain('!serverStorage.hasPersistentStore');
+    expect(serverSource).not.toContain('serverStorage.unavailableRoles');
+    expect(serverSource).not.toContain('cleanupOldPlaybackProgress');
+    expect(serverSource).toContain('if (deviceTokenStore.unavailableReason)');
+  });
+
   it('budgets players by the same client address rule as the PIN limiter', () => {
     // Players and the PIN limiter share one client address rule (client-address.js).
     expect(serverSource).toContain('clientAddress: (req) => clientAddressKey(req, WEB_TRUST)');

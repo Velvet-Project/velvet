@@ -217,11 +217,13 @@ const deviceTokenStore = createCoreDeviceCredentials({
   serviceToken: VELVET_PROTOCOL_SERVICE_TOKEN,
 });
 configureServerStorage({ keyValueStore: redisClient });
-const { keyValueStore, userDataStore, playbackStore, cleanupStore } = serverStorage;
-if (serverStorage.unavailableRoles.length > 0 || deviceTokenStore.unavailableReason) {
-  logger.error('Server storage running degraded', {
-    noopRoles: serverStorage.unavailableRoles.join(', ') || 'none',
-    deviceCredentials: deviceTokenStore.unavailableReason || 'velvet-server',
+// Core owns user data and playback. The legacy protocol fallbacks are intentionally
+// empty. Only the key-value store is required by this gateway.
+const { keyValueStore } = serverStorage;
+if (!serverStorage.hasPersistentStore) logger.error('Gateway key-value store is unavailable');
+if (deviceTokenStore.unavailableReason) {
+  logger.warn('Media player credentials unavailable', {
+    reason: deviceTokenStore.unavailableReason,
   });
 }
 // Players are budgeted (here and in Velvet Server) by the same client address as the PIN limiter:
@@ -244,8 +246,6 @@ const webxrCatalog =
         baseUrl: VELVET_SERVER_URL,
         token: VELVET_SERVER_CATALOG_TOKEN,
         libraryId: VELVET_LIBRARY_ID,
-        userDataStore,
-        playbackStore,
       })
     : null;
 // The headset grant key (DeoVR, HereSphere and the Hub's API share it). In production the
@@ -1430,11 +1430,7 @@ process.on('uncaughtException', (err) => {
   process.exit(1);
 });
 
-app.listen(PORT, HOST, () => {
-  // Clean up old playback progress on startup and hourly (older than 2 weeks).
-  cleanupStore.cleanupOldPlaybackProgress(14);
-  setInterval(() => cleanupStore.cleanupOldPlaybackProgress(14), 60 * 60 * 1000);
-});
+app.listen(PORT, HOST);
 
 const httpsConfig = resolveHttpsServerConfig({ cwd: __dirname });
 if (httpsConfig.enabled) {

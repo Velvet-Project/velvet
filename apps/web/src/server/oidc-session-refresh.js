@@ -11,6 +11,7 @@
 // Both renewal paths share one single-flight map per session, so a rotating refresh token is
 // never redeemed twice.
 
+import { isBrowserEntryRequest } from './auth-redirect.js';
 import { extractSessionPermissions } from './oidc-permissions.js';
 
 // One configured issuer/client per gateway. Share discovery, never session credentials.
@@ -186,7 +187,7 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
   // Runs `adopt` and, when it does not adopt, a refresh-token grant — once per session at a
   // time. Resolves to { tokens } (null when there is nothing to renew) or rejects with the
   // provider error. Joined callers reload their own session copy afterwards.
-  const renew = (request, adopt) => {
+  const renew = (request, adopt, tokenExpiry = false) => {
     const key = request.sessionID || request.session;
     const existing = pendingRenewals.get(key);
     if (existing) return { pending: existing, joined: true };
@@ -207,8 +208,11 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
       }
       let tokens;
       let configuration;
+      const started = now();
+      let discovered;
       try {
         configuration = await oidcClient.discovery();
+        discovered = now();
         tokens = await oidcClient.refreshTokenGrant(configuration, refreshToken);
       } catch (error) {
         if (!isRefreshGrantRejected(error)) await markCheckFailed(currentSession);
@@ -218,7 +222,8 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
         await markCheckFailed(currentSession);
         return { tokens: null, failed: true };
       }
-      const expiresAt = getExpiresAt(tokens, now());
+      const granted = now();
+      const expiresAt = getExpiresAt(tokens, granted);
       const subjectId = currentSession?.user?.id;
       const nextTokens = {
         access_token: tokens.access_token,
@@ -233,10 +238,32 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
         // Use the full new grant, before discarding scope/ID-token metadata. Prior token
         // permissions never carry forward, and do not depend on UserInfo freshness.
         session.user.permissions = extractSessionPermissions(tokens);
+        // A short-lived access token may expire several times per profile interval.
+        // Never move checkedAt on a token-only grant. A due check, retry or 401
+        // still requires subject-matched UserInfo, including after a slow grant.
+        const state = session.oidcSession;
+        if (
+          tokenExpiry &&
+          !state?.retryAt &&
+          Number.isFinite(state?.checkedAt) &&
+          session.user.profile?.sub === subjectId &&
+          now() - state.checkedAt < settings.recheckIntervalMs
+        ) {
+          profileFresh = true;
+          return;
+        }
         profileFresh = await refreshProfile(session, configuration, tokens.access_token);
         if (profileFresh) markChecked(session);
         else recordCheckFailure(session);
       });
+      const finished = now();
+      if (finished - started >= 500) {
+        logger?.warn?.('Slow OIDC session renewal', {
+          discoveryMs: discovered - started,
+          grantMs: granted - discovered,
+          profileAndSaveMs: finished - granted,
+        });
+      }
       if (!saved) return { tokens: null, ended: true };
       // Successful grants retain rotated credentials even when profile refresh fails. Only
       // subject-matched UserInfo renews the whole-session authorization grace window.
@@ -315,8 +342,20 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
       needsAccessToken &&
       Number.isFinite(tokens?.expires_at) &&
       tokens.expires_at * 1000 <= currentTime;
-    if (currentTime - checkedAt < settings.recheckIntervalMs && !expired(session.tokens))
+    if (currentTime - checkedAt < settings.recheckIntervalMs && !expired(session.tokens)) {
+      // Overlap issuer discovery with the shell download. Only the subsequent API
+      // request may redeem the rotating token, and it joins this discovery.
+      if (
+        isBrowserEntryRequest(request) &&
+        session.tokens.expires_at * 1000 <= currentTime &&
+        !(state.retryAt > currentTime)
+      ) {
+        void getOidcClient?.()
+          ?.discovery()
+          .catch(() => {});
+      }
       return 'active';
+    }
 
     const graceLimit = settings.recheckIntervalMs + settings.recheckGraceMs;
     const withinGrace = (lastCheckedAt) =>
@@ -326,14 +365,18 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
       return withinGrace(checkedAt);
     }
 
-    const { pending, joined } = renew(request, (current) => {
-      const currentCheckedAt = current?.oidcSession?.checkedAt;
-      return (
-        Number.isFinite(currentCheckedAt) &&
-        !expired(current.tokens) &&
-        now() - currentCheckedAt < settings.recheckIntervalMs
-      );
-    });
+    const { pending, joined } = renew(
+      request,
+      (current) => {
+        const currentCheckedAt = current?.oidcSession?.checkedAt;
+        return (
+          Number.isFinite(currentCheckedAt) &&
+          !expired(current.tokens) &&
+          now() - currentCheckedAt < settings.recheckIntervalMs
+        );
+      },
+      expired(session.tokens)
+    );
 
     let outcome;
     try {
