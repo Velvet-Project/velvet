@@ -115,14 +115,19 @@ const homePerformersQuery = (
     }),
 });
 
-/** Runs work when the browser is idle (or after a delay without idle callbacks); returns a cancel. */
+// An idle callback can run immediately while Home is waiting on network I/O.
+// Give the visible cards a head start before scheduling speculative grid reads.
 const whenIdle = (work: () => void): (() => void) => {
-  if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-    const handle = window.requestIdleCallback(work, { timeout: HOME_PREFETCH_DELAY_MS * 2 });
-    return () => window.cancelIdleCallback(handle);
-  }
-  const handle = setTimeout(work, HOME_PREFETCH_DELAY_MS);
-  return () => clearTimeout(handle);
+  let idle: number | undefined;
+  const timer = setTimeout(() => {
+    if (window.requestIdleCallback)
+      idle = window.requestIdleCallback(work, { timeout: HOME_PREFETCH_DELAY_MS });
+    else work();
+  }, HOME_PREFETCH_DELAY_MS);
+  return () => {
+    clearTimeout(timer);
+    if (idle !== undefined) window.cancelIdleCallback(idle);
+  };
 };
 
 interface UseHomepageFeedOptions {
@@ -318,6 +323,9 @@ export function useHomepageFeed({
   // in the background at low priority, so switching VR, flat and All is instant. A fresh page is
   // not read again (staleTime), and a change of choice before the browser is idle cancels it.
   const settled =
+    !authLoading &&
+    !initialUserDataPending &&
+    !continueWatchingLoading &&
     Boolean(libraryId) &&
     scenesQuery.isSuccess &&
     !scenesQuery.isPlaceholderData &&
@@ -327,7 +335,11 @@ export function useHomepageFeed({
     !performersQuery.isFetching &&
     !candidatesQuery.isFetching;
   useEffect(() => {
-    if (!settled) return;
+    if (
+      !settled ||
+      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+    )
+      return;
     return whenIdle(() => {
       if (document.hidden) return;
       preloadSceneGrid();

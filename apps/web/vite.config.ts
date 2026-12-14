@@ -32,6 +32,29 @@ export default defineConfig({
     localeDeltaPlugin(),
     lingui(),
     klingonAvailabilityPlugin(),
+    // Keep the classic script parser-blocking for first-layout direction and
+    // headset viewport. The production URL changes only when its bytes do.
+    {
+      name: 'velvet-entry-asset',
+      apply: 'build',
+      buildStart() {
+        this.emitFile({
+          type: 'asset',
+          name: 'velvet-entry.js',
+          source: readFileSync('public/velvet-entry.js'),
+        });
+      },
+      transformIndexHtml: {
+        order: 'post',
+        handler(html, { bundle }) {
+          const entry = Object.values(bundle ?? {}).find(
+            (file) => file.type === 'asset' && file.names.includes('velvet-entry.js')
+          );
+          if (!entry) throw new Error('Missing Velvet entry script');
+          return html.replace('src="/velvet-entry.js"', `src="/${entry.fileName}"`);
+        },
+      },
+    },
     appShellPreloadPlugin(),
     {
       name: 'velvet-release',

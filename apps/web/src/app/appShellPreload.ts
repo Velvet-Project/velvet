@@ -35,6 +35,7 @@ function preloadChunks(doc: Document, names: string[], background = false) {
       link.getAttribute('href')
     )
   );
+  const links = doc.createDocumentFragment();
   for (const href of content.split(/\s+/)) {
     if (!href || preloaded.has(href)) continue;
     preloaded.add(href);
@@ -43,6 +44,7 @@ function preloadChunks(doc: Document, names: string[], background = false) {
     link.crossOrigin = '';
     if (background) link.fetchPriority = 'low';
     link.href = href;
-    doc.head.appendChild(link);
+    links.appendChild(link);
   }
+  doc.head.appendChild(links);
 }

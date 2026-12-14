@@ -178,6 +178,26 @@ describe('i18n runtime', () => {
     expect(document.documentElement.dir).toBe(dir);
   });
 
+  it.each(['OculusBrowser', 'DeoVR', 'Pico', 'Chrome'])(
+    'limits the viewport override and beacon to headsets (%s)',
+    (userAgent) => {
+      const document = window.document.implementation.createHTMLDocument();
+      document.head.innerHTML = '<meta name="viewport" content="width=device-width">';
+      const sendBeacon = vi.fn();
+      runInNewContext(readFileSync('public/velvet-entry.js', 'utf8'), {
+        document,
+        Blob,
+        navigator: { userAgent, language: 'en', sendBeacon },
+        window: { screen: { width: 1024, height: 768 } },
+        fetch: async () => Response.json({}),
+      });
+      document.dispatchEvent(new Event('DOMContentLoaded'));
+      const headset = userAgent !== 'Chrome';
+      expect(document.querySelector('meta')?.content.includes('width=1280')).toBe(headset);
+      expect(sendBeacon).toHaveBeenCalledTimes(headset ? 1 : 0);
+    }
+  );
+
   it('falls back to English messages when a locale catalog lacks entries', async () => {
     vi.resetModules();
     vi.doMock('../../locales/en/messages.po', () => ({

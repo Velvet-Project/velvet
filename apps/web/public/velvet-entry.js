@@ -23,46 +23,11 @@
   // These browsers report a very large virtual viewport that makes UI elements
   // feel oversized. Lock to 1280px wide for a comfortable viewing distance.
   var ua = navigator.userAgent || '';
-  if (/DeoVR|OculusBrowser|Pico/.test(ua)) {
-    var vp = document.querySelector('meta[name="viewport"]');
-    if (vp) vp.setAttribute('content', 'width=1280, initial-scale=1.0, user-scalable=no');
-  }
-})();
+  if (!/DeoVR|OculusBrowser|Pico/i.test(ua)) return;
+  var vp = document.querySelector('meta[name="viewport"]');
+  if (vp) vp.setAttribute('content', 'width=1280, initial-scale=1.0, user-scalable=no');
 
-// Add a preconnect for the configured browser identity provider.
-(function () {
-  try {
-    var configPromise = window.__velvetRuntimeConfigPromise;
-    if (!configPromise) {
-      configPromise = fetch('/api/config').then(function (res) {
-        if (!res.ok) throw new Error('Config fetch failed: ' + res.status);
-        return res.json().then(function (cfg) {
-          window.__velvetRuntimeConfig = cfg;
-          return cfg;
-        });
-      });
-      window.__velvetRuntimeConfigPromise = configPromise;
-    }
-
-    configPromise
-      .then(function (cfg) {
-        var authority = (cfg && cfg.VITE_OIDC_AUTHORITY) || '';
-        if (authority) {
-          var link = document.createElement('link');
-          link.rel = 'preconnect';
-          link.href = authority;
-          document.head.appendChild(link);
-        }
-      })
-      .catch(function () {});
-  } catch (e) {
-    // Best effort only.
-  }
-})();
-
-// Send viewport dimensions back to the server for headset layout debugging. The server keeps
-// only bounded numeric fields from this payload.
-(function () {
+  // Only headset browsers need the viewport diagnostic.
   function buildPayload() {
     return {
       source: 'spa-entry-beacon',
@@ -99,6 +64,37 @@
     document.addEventListener('DOMContentLoaded', sendViewportDebug, { once: true });
   } else {
     sendViewportDebug();
+  }
+})();
+
+// Add a preconnect for the configured browser identity provider.
+(function () {
+  try {
+    var configPromise = window.__velvetRuntimeConfigPromise;
+    if (!configPromise) {
+      configPromise = fetch('/api/config').then(function (res) {
+        if (!res.ok) throw new Error('Config fetch failed: ' + res.status);
+        return res.json().then(function (cfg) {
+          window.__velvetRuntimeConfig = cfg;
+          return cfg;
+        });
+      });
+      window.__velvetRuntimeConfigPromise = configPromise;
+    }
+
+    configPromise
+      .then(function (cfg) {
+        var authority = (cfg && cfg.VITE_OIDC_AUTHORITY) || '';
+        if (authority) {
+          var link = document.createElement('link');
+          link.rel = 'preconnect';
+          link.href = authority;
+          document.head.appendChild(link);
+        }
+      })
+      .catch(function () {});
+  } catch (e) {
+    // Best effort only.
   }
 })();
 

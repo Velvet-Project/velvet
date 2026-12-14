@@ -97,6 +97,21 @@ export const manualChunkGroups = [
     test: (id: string) => getManualChunkName(id) === name,
     priority: CHUNK_PRIORITY.length - index + 1,
   })),
+  // Keep small, related dependencies in the same request without bringing
+  // their lazy consumers (player, gallery or editors) into Home.
+  {
+    name: 'card-artwork',
+    test: (id: string) =>
+      /\/src\/platform\/velvet\/(generatedAssetsSdk|catalogArtworkQueries)\.ts$/.test(id),
+    includeDependenciesRecursively: false,
+    priority: 1,
+  },
+  {
+    name: 'card-menu',
+    test: (id: string) => /\/src\/components\/(CardAction|useCardMenu)\.tsx$/.test(id),
+    includeDependenciesRecursively: false,
+    priority: 1,
+  },
   // Startup always needs these together. Keep the generated SDK and lazy
   // account journal outside the group so the bootstrap stays small.
   {

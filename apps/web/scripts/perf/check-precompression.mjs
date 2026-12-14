@@ -5,6 +5,12 @@ import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { join } from 'node:path';
 
 const dir = process.argv[2] ?? 'dist';
+const entry = readFileSync(join(dir, 'index.html'), 'utf8').match(
+  /<script src="\/(assets\/velvet-entry-[\w-]{8,}\.js)"/
+)?.[1];
+if (!entry || !readFileSync(join(dir, entry)).equals(readFileSync(join(dir, 'velvet-entry.js'))))
+  throw new Error('Missing or stale fingerprinted entry script');
+
 let checked = 0;
 for (const file of readdirSync(dir, { recursive: true })) {
   if (!/\.(js|css|html|json|svg)$/.test(file)) continue;

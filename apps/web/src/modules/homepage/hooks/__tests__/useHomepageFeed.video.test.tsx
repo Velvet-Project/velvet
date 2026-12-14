@@ -197,6 +197,18 @@ describe('useHomepageFeed VR choice', () => {
     expect(result.current.newContentPool.map((scene) => scene.id)).toEqual(['scene-flat']);
   });
 
+  it('cancels speculative grid and video reads when Home unmounts during startup', async () => {
+    const idle = vi.fn();
+    vi.stubGlobal('requestIdleCallback', idle);
+    const { result, unmount } = render('all');
+    await waitFor(() => expect(performerIds(result)).toEqual(['performer-all']));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve, 1600));
+    expect(idle).not.toHaveBeenCalled();
+    expect(of('/api/v1/libraries/library-1/scenes').map(videoOf)).toEqual(['all']);
+  });
+
   it('loads the other VR choices for the same category once Home settles', async () => {
     const { result } = render('all');
     await waitFor(() => expect(performerIds(result)).toEqual(['performer-all']));
