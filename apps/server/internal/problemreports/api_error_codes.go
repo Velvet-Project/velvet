@@ -216,6 +216,7 @@ var APIErrorCodes = []string{
 	"plugin_checksum_mismatch",
 	"plugin_index_stale",
 	"plugin_official_source_required",
+	"plugin_private_source_read_only",
 	"plugin_server_version_incompatible",
 	"plugin_setup_finished",
 	"plugin_signature_invalid",
