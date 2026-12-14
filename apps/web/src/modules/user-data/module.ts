@@ -1,10 +1,17 @@
 import { accountPin, accountSubject } from '../../platform/query/accountSubject';
 import { queryKeys } from '../../platform/query/keys';
-import { userDataCapabilityQueryOptions } from '../../platform/velvet/userDataCapability';
 import { captureAccount, observeOfflineAccount } from './accountState';
 import { queryClient } from '../../platform/query/client';
 import { getAuthenticatedSessionUser } from '../../platform/query/sessionAuthQueryOptions';
 import { resolveUserDataHome, type UserDataHome } from './userDataHome';
+
+// Only module exports are shared. No user, token or query response lives here.
+const loadHomeCode = () =>
+  Promise.all([
+    import('../../platform/velvet/librarySelection'),
+    import('../../platform/query/continueWatchingQueryOptions'),
+  ]);
+let homeCode: ReturnType<typeof loadHomeCode> | undefined;
 
 export const USER_DATA_EXTENSION_ID = 'app.velvetproject.user-data';
 
@@ -21,19 +28,8 @@ export interface UserDataModuleState {
  */
 export const bootstrapUserDataModule = async (): Promise<UserDataModuleState> => {
   try {
-    // System capabilities are public. Start them alongside the first cookie check.
-    void queryClient.prefetchQuery(userDataCapabilityQueryOptions());
     const initial = captureAccount();
-    // Load the query code while verifying the cookie. Only warmHomeQueries
-    // may send the account-bound requests after verification and config.
-    if (location.pathname === '/') {
-      void Promise.all([
-        import('../../platform/velvet/librarySelection'),
-        import('../../platform/query/continueWatchingQueryOptions'),
-        import('./clearGenerations'),
-      ]).catch(() => {});
-    }
-    const home = await resolveUserDataHome((user) => {
+    const authority = resolveUserDataHome((user) => {
       // Reuse only the final, verified answer on a fresh tab. Never replace an
       // existing session query or cross a sign-out while startup was pending.
       if (
@@ -45,7 +41,14 @@ export const bootstrapUserDataModule = async (): Promise<UserDataModuleState> =>
       observeOfflineAccount(accountSubject(user), accountPin(user));
       queryClient.setQueryData(queryKeys.session(), user);
     });
-    return { home };
+    if (location.pathname === '/') {
+      homeCode = loadHomeCode();
+      void homeCode.catch(() => {
+        homeCode = undefined;
+      });
+      void import('./clearGenerations').catch(() => {});
+    }
+    return { home: await authority };
   } catch {
     console.warn('User data could not be located; this browser keeps it for now.');
     return { home: 'browser' };
@@ -58,20 +61,14 @@ export async function warmHomeQueries(): Promise<void> {
   try {
     if (!(await getAuthenticatedSessionUser())) return;
     const account = captureAccount();
-    const libraries = import('../../platform/velvet/librarySelection').then(
-      ({ librariesQueryOptions }) => queryClient.prefetchQuery(librariesQueryOptions())
-    );
+    const [{ librariesQueryOptions }, { continueWatchingQueryOptions }] = await (homeCode ??
+      loadHomeCode());
+    if (account.signal.aborted) return;
     const resume =
       account.settled && account.subject
-        ? import('../../platform/query/continueWatchingQueryOptions').then(
-            ({ continueWatchingQueryOptions }) => {
-              if (!account.signal.aborted)
-                return queryClient.prefetchQuery(
-                  continueWatchingQueryOptions({ source: 'core' }, account)
-                );
-            }
-          )
+        ? queryClient.prefetchQuery(continueWatchingQueryOptions({ source: 'core' }, account))
         : undefined;
+    const libraries = queryClient.prefetchQuery(librariesQueryOptions());
     await Promise.all([libraries, resume]);
   } catch {
     // The mounted queries own retries and error UI.

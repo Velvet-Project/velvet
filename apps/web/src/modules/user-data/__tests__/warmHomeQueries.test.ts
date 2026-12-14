@@ -76,3 +76,21 @@ it('does not seed the tab session when the account changes during discovery', as
   expect(queryClient.getQueryState(queryKeys.session())).toBeUndefined();
   expect(captureAccount().settled).toBe(false);
 });
+
+it('starts both cookie checks before computing the account bucket', async () => {
+  const digest = vi.spyOn(crypto.subtle, 'digest');
+  let reads = 0;
+  vi.stubGlobal('fetch', async (input: Request | string) => {
+    if (input !== '/auth/user') return Response.json({ userData: { available: true } });
+    reads++;
+    expect(digest).not.toHaveBeenCalled();
+    return Response.json({ authenticated: true, user: { id: 'startup-order' } });
+  });
+  try {
+    expect(await bootstrapUserDataModule()).toEqual({ home: 'core' });
+    expect(reads).toBe(2);
+    expect(digest).toHaveBeenCalledOnce();
+  } finally {
+    digest.mockRestore();
+  }
+});

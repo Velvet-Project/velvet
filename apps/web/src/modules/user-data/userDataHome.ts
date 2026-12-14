@@ -1,4 +1,8 @@
-import type { SessionUser } from '../../platform/query/sessionAuthQueryOptions';
+import { accountSubject } from '../../platform/query/accountSubject';
+import {
+  getAuthenticatedSessionUser,
+  type SessionUser,
+} from '../../platform/query/sessionAuthQueryOptions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../platform/query/keys';
 import { requestSessionCheck } from '../../platform/auth/accountCheck';
@@ -95,18 +99,13 @@ const accountChanged = () => {
   return new AccountChangedError();
 };
 
-const resolveAuthority = async (
-  options: HomeOptions = {},
-  onVerified?: (user: SessionUser) => void
-): Promise<HomeAuthority> => {
+const resolveAuthority = async (options: HomeOptions = {}): Promise<HomeAuthority> => {
   const { fresh, collection, account: token } = options;
   const signal = token?.signal ?? options.signal;
   const bucket = token ? await resolveAccountBucket(token) : null;
   // A captured operation already names its bucket. Capability discovery is public;
   // verify the live cookie against that bucket immediately after discovery.
-  const account = bucket
-    ? bucket.digest
-    : (await resolveAccountIdentity(signal, !!onVerified)).digest;
+  const account = bucket ? bucket.digest : await resolveAccountDigest(signal);
   const status = fresh ? await readUserDataStatus(0) : null;
   const needsUpgrade = collection !== undefined && upgrades.has(collection);
   const available = fresh
@@ -114,21 +113,32 @@ const resolveAuthority = async (
     : account && !needsUpgrade && (await readUserDataCapability());
   // Identity can change while the capability is pending. Verify the session again before
   // handing an operation its storage home.
-  const verified = await resolveAccountIdentity(signal, !!onVerified);
+  const verified = await resolveAccountIdentity(signal);
   if (verified.digest !== account) {
     if (token) throw accountChanged();
     throw changedHome();
   }
-  if (verified.user) onVerified?.(verified.user);
   const home = account && !needsUpgrade && available ? 'core' : 'browser';
   return { account, home, active: status?.enabled === true };
 };
 
-/** Resolves the session's account and its server storage authority. */
+// Initial discovery needs no private bucket before verification. Compare the
+// issuer-qualified subjects directly so hashing cannot delay the second request.
 export const resolveUserDataHome = async (
   onVerified?: (user: SessionUser) => void
 ): Promise<UserDataHome> => {
-  const authority = await resolveAuthority({}, onVerified);
+  const [first, available] = await Promise.all([
+    getAuthenticatedSessionUser({ current: 'immediate' }),
+    readUserDataCapability(),
+  ]);
+  const verified = await resolveAccountIdentity(undefined, true);
+  if (accountSubject(first) !== accountSubject(verified.user)) throw changedHome();
+  if (verified.user) onVerified?.(verified.user);
+  const authority: HomeAuthority = {
+    account: verified.digest,
+    home: verified.digest && available ? 'core' : 'browser',
+    active: false,
+  };
   if (authority.account === lastAccountDigest()) {
     if (lastAuthority?.account !== authority.account || lastAuthority.home !== authority.home)
       collectionHomes.clear();
