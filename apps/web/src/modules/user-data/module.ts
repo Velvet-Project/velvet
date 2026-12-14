@@ -1,3 +1,5 @@
+import { queryClient } from '../../platform/query/client';
+import { getAuthenticatedSessionUser } from '../../platform/query/sessionAuthQueryOptions';
 import { resolveUserDataHome, type UserDataHome } from './userDataHome';
 
 export const USER_DATA_EXTENSION_ID = 'app.velvetproject.user-data';
@@ -21,3 +23,15 @@ export const bootstrapUserDataModule = async (): Promise<UserDataModuleState> =>
     return { home: 'browser' };
   }
 };
+
+// Start the same queries the session provider and Home will observe while the shell
+// loads and IndexedDB restores. Never wait for speculative work to render the app.
+export async function warmHomeQueries(): Promise<void> {
+  try {
+    if (!(await getAuthenticatedSessionUser())) return;
+    const { librariesQueryOptions } = await import('../../platform/velvet/librarySelection');
+    await queryClient.prefetchQuery(librariesQueryOptions());
+  } catch {
+    // The mounted queries own retries and error UI.
+  }
+}

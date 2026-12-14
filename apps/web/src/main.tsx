@@ -9,11 +9,12 @@ import { installSessionExpiryFetchGuard } from './platform/auth/sessionExpiry';
 
 // The module file, not the user-data index: the index also loads TanStack DB collections. It is
 // imported where startup locates the account, not with the entry: the app shell imports it too,
-// so it downloads with the shell (preloadAppShell) and runs at the same step as before.
-const locateUserData = async (): Promise<void> => {
+// so discovery can run while the locale and runtime config are loading.
+const locateUserData = async () => {
   try {
-    const { bootstrapUserDataModule } = await import('./modules/user-data/module');
+    const { bootstrapUserDataModule, warmHomeQueries } = await import('./modules/user-data/module');
     await bootstrapUserDataModule();
+    return warmHomeQueries;
   } catch {
     // The module could not load: the same as user data that could not be located.
     console.warn('User data could not be located; this browser keeps it for now.');
@@ -40,8 +41,13 @@ const bootstrap = async (): Promise<void> => {
       );
   }
   const configReady = configService.preload().catch(() => undefined);
-  await activateInitialLocale();
-  await configReady;
+  // Account discovery uses same-origin endpoints and no translated UI. Keep the
+  // render barrier, but don't serialize those reads behind the locale download.
+  const [warmHome] = await Promise.all([
+    activating ? undefined : locateUserData(),
+    activateInitialLocale(),
+    configReady,
+  ]);
 
   if (activating) {
     const { default: ActivateTV } = await import('./app/pages/ActivateTV');
@@ -51,9 +57,12 @@ const bootstrap = async (): Promise<void> => {
     return;
   }
 
-  // Locate the session's account and its user data before rendering.
-  await locateUserData();
-
+  if (
+    window.location.pathname === '/' &&
+    configService.getConfigSync().VITE_DISABLE_AUTH !== 'true'
+  ) {
+    void warmHome?.();
+  }
   const { default: App } = await import('./app/App');
 
   createRoot(document.getElementById('root')!).render(

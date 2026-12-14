@@ -6,6 +6,7 @@ describe('main bootstrap', () => {
     vi.resetModules();
     vi.doUnmock('react-dom/client');
     vi.doUnmock('../../config/runtime');
+    vi.doUnmock('../../modules/user-data/module');
     vi.doUnmock('../../i18n/runtime');
     vi.doUnmock('../../app/preloadErrorRecovery');
     vi.doUnmock('../../app/App');
@@ -40,14 +41,25 @@ describe('main bootstrap', () => {
     }));
     vi.doMock('../../config/runtime', () => ({
       configService: {
+        getConfigSync: () => ({}),
         preload: vi.fn(async () => {
           events.push('config');
         }),
       },
     }));
+    const locale = Promise.withResolvers<void>();
+    const account = Promise.withResolvers<void>();
+    vi.doMock('../../modules/user-data/module', () => ({
+      bootstrapUserDataModule: () => {
+        events.push('account');
+        return account.promise;
+      },
+      warmHomeQueries: () => events.push('warm-home'),
+    }));
     vi.doMock('../../i18n/runtime', () => ({
       activateInitialLocale: vi.fn(async () => {
         events.push('locale');
+        await locale.promise;
       }),
     }));
     vi.doMock('../../app/preloadErrorRecovery', () => ({
@@ -63,7 +75,14 @@ describe('main bootstrap', () => {
 
     await import('../../main');
 
+    await vi.waitFor(() => expect(events).toContain('account'));
+    expect(events).toContain('locale');
+    expect(events).not.toContain('app-module');
+    account.resolve();
+    locale.resolve();
     await vi.waitFor(() => expect(events).toContain('render'));
+    expect(events).toContain('warm-home');
+    expect(events.indexOf('warm-home')).toBeLessThan(events.indexOf('app-module'));
     expect(events.indexOf('preload-recovery')).toBeGreaterThanOrEqual(0);
     expect(events.indexOf('app-module')).toBeGreaterThan(events.indexOf('preload-recovery'));
     expect(events.indexOf('locale')).toBeGreaterThanOrEqual(0);
@@ -89,7 +108,10 @@ describe('main bootstrap', () => {
       createRoot: () => ({ render: () => events.push('render') }),
     }));
     vi.doMock('../../config/runtime', () => ({
-      configService: { preload: vi.fn(async () => events.push('config')) },
+      configService: {
+        getConfigSync: () => ({}),
+        preload: vi.fn(async () => events.push('config')),
+      },
     }));
     vi.doMock('../../i18n/runtime', () => ({
       activateInitialLocale: vi.fn(async () => {
