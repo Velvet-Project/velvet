@@ -42,16 +42,25 @@ func (handler *Handler) listRecommendations(response http.ResponseWriter, reques
 			writeAPIError(response, request, 404, "not_found", "The recommendation context was not found.")
 			return
 		}
+		var groups [][]userdata.EntityFavorite
 		for _, kind := range []string{"performers", "studios", "tags"} {
-			result, ok := handler.invokeScopedAccountCollection(response, request, principal, &scope,
-				userdata.Request{Operation: userdata.OpListEntityFavorites, Kind: kind})
-			if !ok {
+			if ctx.Err() != nil {
+				writeHomeRailError(response, request, ctx.Err())
 				return
 			}
-			for _, favorite := range result.EntityFavorites[:min(8, len(result.EntityFavorites))] {
-				params.EntityIDs = append(params.EntityIDs, favorite.ID)
+			result, err := handler.invokeHomeRails(response, request, principal, userdata.Request{Operation: userdata.OpListEntityFavorites, Kind: kind})
+			if err != nil {
+				writeHomeRailError(response, request, err)
+				return
 			}
+			groups = append(groups, result.EntityFavorites)
 		}
+		seeds, err := scope.RecommendationSeeds(ctx, groups)
+		if err != nil {
+			writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Catalog summaries could not be retrieved.")
+			return
+		}
+		params.EntityIDs = seeds
 	}
 	page, err := handler.recommendations.List(request.Context(), params)
 	if err != nil {

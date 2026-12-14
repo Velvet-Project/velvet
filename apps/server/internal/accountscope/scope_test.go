@@ -365,3 +365,19 @@ func TestPlaylistLookupFailureFailsTheAnswer(t *testing.T) {
 		}
 	}
 }
+
+func TestRecommendationSeedsBatchKindsAfterFiltering(t *testing.T) {
+	c := fixture()
+	groups := [][]userdata.EntityFavorite{{{ID: "performer-out"}}, {{ID: "studio-in"}}, {{ID: "tag-out"}}}
+	for i := 0; i < 10; i++ {
+		groups[0] = append(groups[0], userdata.EntityFavorite{ID: "performer-in"})
+	}
+	seeds, err := resolve(t, c).RecommendationSeeds(t.Context(), groups)
+	if err != nil || len(c.entityCalls) != 1 || len(seeds) != 9 || seeds[0] != "performer-in" || seeds[8] != "studio-in" {
+		t.Fatalf("got %v, calls %v, error %v", seeds, c.entityCalls, err)
+	}
+	c.lookupErr = errors.New("lookup failed")
+	if seeds, err := resolve(t, c).RecommendationSeeds(t.Context(), groups); err == nil || len(seeds) > 0 {
+		t.Fatal("failed scope check returned seeds")
+	}
+}

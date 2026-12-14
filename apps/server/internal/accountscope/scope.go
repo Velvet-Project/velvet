@@ -208,6 +208,35 @@ func (scope Scope) clips(ctx context.Context, result userdata.Result) (userdata.
 	return result, nil
 }
 
+// RecommendationSeeds checks all favorite kinds in one bulk lookup. Apply
+// the per-kind cap only after filtering, preserving the provider's ordering.
+func (scope Scope) RecommendationSeeds(ctx context.Context, groups [][]userdata.EntityFavorite) ([]string, error) {
+	var ids []string
+	for _, group := range groups {
+		for _, favorite := range group {
+			ids = append(ids, favorite.ID)
+		}
+	}
+	inScope, err := scope.entities(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	var seeds []string
+	for _, group := range groups {
+		count := 0
+		for _, favorite := range group {
+			if inScope(favorite.ID) {
+				seeds = append(seeds, favorite.ID)
+				count++
+				if count == 8 {
+					break
+				}
+			}
+		}
+	}
+	return seeds, nil
+}
+
 func (scope Scope) entityFavorites(ctx context.Context, result userdata.Result) (userdata.Result, error) {
 	if len(result.EntityFavorites) == 0 {
 		return result, nil
