@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { plural, t } from '@lingui/core/macro';
 
@@ -92,16 +92,13 @@ const FirstRunPluginSetup: React.FC = () => {
   });
   const skip = useAdminMutation(skipPluginSetupMutation, { onSuccess: () => setDismissed(true) });
 
-  const plugins = useMemo(
-    () => (catalog.data?.items ?? []).filter((plugin) => !plugin.installedVersion),
-    [catalog.data]
-  );
-  const preTicked = useMemo(() => recommendedKeys(plugins), [plugins]);
+  if (dismissed || (!offered && results === null)) return null;
+
+  const plugins = (catalog.data?.items ?? []).filter((plugin) => !plugin.installedVersion);
+  const preTicked = recommendedKeys(plugins);
   const isTicked = (plugin: AvailablePlugin) =>
     ticks[pluginKey(plugin)] ?? preTicked.has(pluginKey(plugin));
   const ticked = plugins.filter(isTicked);
-
-  if (dismissed || (!offered && results === null)) return null;
 
   const pending = confirm.isPending || skip.isPending;
   const later = () => {
