@@ -70,6 +70,7 @@ import {
 import { consumeOidcLoginState, rememberOidcLoginState } from './oidc-state.js';
 import { extractSessionPermissions } from './oidc-permissions.js';
 import {
+  createOidcDiscovery,
   createOidcSessionRecheckMiddleware,
   createOidcSessionRenewal,
 } from './oidc-session-refresh.js';
@@ -356,7 +357,9 @@ const initializeOIDC = async () => {
 
     // Store openid-client functions for later use
     oidcClient = {
-      discovery: openidClient.discovery,
+      discovery: createOidcDiscovery(() =>
+        openidClient.discovery(new URL(OIDC_AUTHORITY), OIDC_CLIENT_ID, OIDC_CLIENT_SECRET)
+      ),
       buildAuthorizationUrl: openidClient.buildAuthorizationUrl,
       authorizationCodeGrant: openidClient.authorizationCodeGrant,
       refreshTokenGrant: openidClient.refreshTokenGrant,
@@ -364,14 +367,11 @@ const initializeOIDC = async () => {
       randomState: openidClient.randomState,
       randomNonce: openidClient.randomNonce,
       buildEndSessionUrl: openidClient.buildEndSessionUrl,
-      clientId: OIDC_CLIENT_ID,
-      clientSecret: OIDC_CLIENT_SECRET,
-      authority: OIDC_AUTHORITY,
       redirectUri: `${process.env.PUBLIC_URL || 'http://localhost:3000'}/auth/callback`,
     };
 
     // Test discovery to make sure it works
-    await openidClient.discovery(new URL(OIDC_AUTHORITY), OIDC_CLIENT_ID, OIDC_CLIENT_SECRET);
+    await oidcClient.discovery();
   } catch (error) {
     oidcClient = null;
     logger.error('Failed to initialize OIDC:', error.message);
@@ -686,11 +686,7 @@ app.get('/auth/login', authRateLimiter, async (req, res) => {
     });
 
     // Get the configuration for building auth URL
-    const config = await oidcClient.discovery(
-      new URL(oidcClient.authority),
-      oidcClient.clientId,
-      oidcClient.clientSecret
-    );
+    const config = await oidcClient.discovery();
 
     const authUrl = oidcClient.buildAuthorizationUrl(config, {
       redirect_uri: oidcClient.redirectUri,
@@ -735,11 +731,7 @@ app.get('/auth/callback', authRateLimiter, async (req, res) => {
     const { state, nonce, returnTo } = loginState;
 
     // Get the configuration for token exchange
-    const config = await oidcClient.discovery(
-      new URL(oidcClient.authority),
-      oidcClient.clientId,
-      oidcClient.clientSecret
-    );
+    const config = await oidcClient.discovery();
 
     // Exchange code for tokens using v6 API
     const responseUrl = new URL(currentUrl.href);
@@ -785,7 +777,6 @@ app.get('/auth/callback', authRateLimiter, async (req, res) => {
     req.session.tokens = {
       access_token: tokens.access_token,
       refresh_token: tokens.refresh_token,
-      expires_at: tokens.expires_at,
     };
     // Records the sign-in time: provider re-checks with a refresh token, absolute age without.
     oidcSessionRenewal.beginSession(req.session, tokens);
@@ -826,11 +817,7 @@ app.post('/auth/logout', authRateLimiter, async (req, res) => {
       oidcClient
     ) {
       try {
-        const config = await oidcClient.discovery(
-          new URL(oidcClient.authority),
-          oidcClient.clientId,
-          oidcClient.clientSecret
-        );
+        const config = await oidcClient.discovery();
         endSessionUrl = oidcClient.buildEndSessionUrl(config, {
           post_logout_redirect_uri: `${process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`}/`,
         });
@@ -906,11 +893,7 @@ app.post(
       loadJwks: createJwksLoader({
         getJwksUri: async () => {
           if (!oidcClient) return null;
-          const configuration = await oidcClient.discovery(
-            new URL(OIDC_AUTHORITY),
-            OIDC_CLIENT_ID,
-            OIDC_CLIENT_SECRET
-          );
+          const configuration = await oidcClient.discovery();
           return configuration.serverMetadata().jwks_uri;
         },
       }),

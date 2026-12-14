@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  createOidcDiscovery,
   createOidcSessionRecheckMiddleware,
   createOidcSessionRenewal,
 } from '../oidc-session-refresh.js';
@@ -403,6 +404,24 @@ describe('OIDC session start', () => {
   });
 });
 
+it('shares discovery through startup, expires it and retries failed discovery', async () => {
+  let clock = LOGIN_AT;
+  const discover = vi
+    .fn()
+    .mockResolvedValueOnce({})
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({});
+  const load = createOidcDiscovery(discover, () => clock);
+  const [a, b] = await Promise.all([load(), load()]);
+  expect(a).toBe(b);
+  expect(await load()).toBe(a);
+  expect(discover).toHaveBeenCalledOnce();
+  clock += 5 * MINUTE;
+  await expect(load()).rejects.toThrow('offline');
+  expect(await load()).not.toBe(a);
+  expect(discover).toHaveBeenCalledTimes(3);
+});
+
 describe('OIDC session re-check middleware', () => {
   const run = async (middleware, request) => {
     const headers = {};
@@ -411,6 +430,33 @@ describe('OIDC session re-check middleware', () => {
     await middleware(request, response, next);
     return { headers, next };
   };
+
+  it('renews an expired token once before parallel Core reads, including a late stale request', async () => {
+    const { renewal, refreshTokenGrant, advance } = createHarness();
+    const session = recheckSession();
+    renewal.beginSession(session, { ...session.tokens, expires_at: undefined, expires_in: 60 });
+    const store = createSessionStore({ s1: session });
+    const middleware = createOidcSessionRecheckMiddleware({ renewal });
+    await run(middleware, store.request('s1'));
+    advance(MINUTE);
+    await run(middleware, { ...store.request('s1'), path: '/' });
+    expect(refreshTokenGrant).not.toHaveBeenCalled();
+    const requests = Array.from({ length: 4 }, () => store.request('s1'));
+    await Promise.all(requests.slice(0, 3).map((request) => run(middleware, request)));
+    await run(middleware, requests[3]);
+    expect(refreshTokenGrant).toHaveBeenCalledOnce();
+    for (const request of requests)
+      expect(request.session.tokens.access_token).toBe('access-after-refresh-1');
+  });
+
+  it('leaves unknown access-token lifetimes to the upstream rejection path', async () => {
+    const { renewal, refreshTokenGrant } = createHarness();
+    const session = recheckSession();
+    delete session.tokens.expires_at;
+    const store = createSessionStore({ s1: session });
+    await run(createOidcSessionRecheckMiddleware({ renewal }), store.request('s1'));
+    expect(refreshTokenGrant).not.toHaveBeenCalled();
+  });
 
   it('ends an expired session with the browser expiry signal and continues unauthenticated', async () => {
     const regenerate = vi.fn(function (callback) {

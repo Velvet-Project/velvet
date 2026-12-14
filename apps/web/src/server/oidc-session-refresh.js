@@ -1,4 +1,4 @@
-// Browser OIDC session renewal: access-token refresh after a Velvet Server 401, and the periodic
+// Browser OIDC session renewal: access-token refresh on expiry or a Velvet Server 401, and the periodic
 // provider re-check of every session (see docs/oidc-providers.md).
 //
 // A session that holds a refresh token is re-checked at the provider with a refresh-token grant
@@ -12,6 +12,28 @@
 // never redeemed twice.
 
 import { extractSessionPermissions } from './oidc-permissions.js';
+
+// One configured issuer/client per gateway. Share discovery, never session credentials.
+export function createOidcDiscovery(discover, now = Date.now) {
+  let pending;
+  let expiresAt = 0;
+  return () => {
+    if (!pending || now() >= expiresAt) {
+      expiresAt = Infinity;
+      pending = discover().then(
+        (configuration) => {
+          expiresAt = now() + 5 * 60_000;
+          return configuration;
+        },
+        (error) => {
+          pending = undefined;
+          throw error;
+        }
+      );
+    }
+    return pending;
+  };
+}
 
 // After a failed re-check, wait this long before asking the provider again.
 const RECHECK_RETRY_DELAY_MS = 60 * 1000;
@@ -186,11 +208,7 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
       let tokens;
       let configuration;
       try {
-        configuration = await oidcClient.discovery(
-          new URL(oidcClient.authority),
-          oidcClient.clientId,
-          oidcClient.clientSecret
-        );
+        configuration = await oidcClient.discovery();
         tokens = await oidcClient.refreshTokenGrant(configuration, refreshToken);
       } catch (error) {
         if (!isRefreshGrantRejected(error)) await markCheckFailed(currentSession);
@@ -270,9 +288,9 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
 
   /**
    * Decides whether the request's browser session is still valid: 'active' or 'expired'.
-   * Contacts the provider only when a refresh token is held and the last check is due.
+   * Renew when the periodic check is due or Core needs a fresh access token.
    */
-  const recheckSession = async (request) => {
+  const recheckSession = async (request, needsAccessToken = false) => {
     const session = request?.session;
     if (!isOidcSession(session)) return 'active';
     const currentTime = now();
@@ -291,7 +309,14 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
     }
 
     const checkedAt = Number.isFinite(state.checkedAt) ? state.checkedAt : state.loginAt;
-    if (currentTime - checkedAt < settings.recheckIntervalMs) return 'active';
+    // A current profile can outlive its access token. Renew before forwarding a
+    // burst of API requests, but leave unknown expiries to the existing 401 path.
+    const expired = (tokens) =>
+      needsAccessToken &&
+      Number.isFinite(tokens?.expires_at) &&
+      tokens.expires_at * 1000 <= currentTime;
+    if (currentTime - checkedAt < settings.recheckIntervalMs && !expired(session.tokens))
+      return 'active';
 
     const graceLimit = settings.recheckIntervalMs + settings.recheckGraceMs;
     const withinGrace = (lastCheckedAt) =>
@@ -304,7 +329,9 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
     const { pending, joined } = renew(request, (current) => {
       const currentCheckedAt = current?.oidcSession?.checkedAt;
       return (
-        Number.isFinite(currentCheckedAt) && now() - currentCheckedAt < settings.recheckIntervalMs
+        Number.isFinite(currentCheckedAt) &&
+        !expired(current.tokens) &&
+        now() - currentCheckedAt < settings.recheckIntervalMs
       );
     });
 
@@ -346,6 +373,8 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
   const beginSession = (session, tokens) => {
     const loginAt = now();
     session.oidcSession = { loginAt, checkedAt: loginAt };
+    const expiresAt = getExpiresAt(tokens, loginAt);
+    if (session.tokens && expiresAt !== undefined) session.tokens.expires_at = expiresAt;
     const hasRefreshToken = isNonEmptyString(tokens?.refresh_token);
     const mode = hasRefreshToken ? 'provider-recheck' : 'absolute-age';
 
@@ -406,7 +435,7 @@ export const createOidcSessionRecheckMiddleware = ({ renewal, logger }) => {
   return async (request, response, next) => {
     if (!request.session || request.path?.startsWith('/auth/')) return next();
     try {
-      const state = await renewal.recheckSession(request);
+      const state = await renewal.recheckSession(request, request.path?.startsWith('/api/v1/'));
       if (state === 'expired') {
         response.setHeader('X-Velvet-Session-Expired', 'true');
         await endOidcSession(request);
