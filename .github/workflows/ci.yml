@@ -38,7 +38,7 @@ jobs:
       contents: read
       actions: read
     container:
-      image: node:26-trixie-slim@sha256:5adad64f9a1fca2d51972caa65983634c8a774eb300d72b20f7f2a0f60368072
+      image: node:26-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
     defaults:
       run:
         # trixie-slim's sh is dash; a container job without a shell runs `sh -e`.
@@ -476,7 +476,7 @@ jobs:
           docker network create velvet-smoke
           docker run --detach --name velvet-smoke-postgres --network velvet-smoke --network-alias postgres \
             --env POSTGRES_USER=velvet --env POSTGRES_DB=velvet --env POSTGRES_HOST_AUTH_METHOD=trust \
-            postgres:18.7-trixie@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+            postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
           trap 'docker rm --force velvet-server-smoke velvet-smoke-postgres >/dev/null 2>&1; docker network rm velvet-smoke >/dev/null 2>&1' EXIT
           until docker exec velvet-smoke-postgres pg_isready --quiet --host 127.0.0.1 --username velvet; do sleep 1; done
           # The image's default DSN names the "postgres" host.
@@ -559,7 +559,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.web == 'true'
     container:
-      image: node:26-trixie-slim@sha256:5adad64f9a1fca2d51972caa65983634c8a774eb300d72b20f7f2a0f60368072
+      image: node:26-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
     defaults:
       run:
         # trixie-slim\'s sh is dash; a container job without a shell runs `sh -e`.
@@ -618,7 +618,7 @@ jobs:
   monorepo:
     runs-on: ubuntu-latest
     container:
-      image: node:26-trixie-slim@sha256:5adad64f9a1fca2d51972caa65983634c8a774eb300d72b20f7f2a0f60368072
+      image: node:26-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
     defaults:
       run:
         # trixie-slim's sh is dash; a container job without a shell runs `sh -e`.
@@ -712,7 +712,7 @@ jobs:
     needs: [changes, server-image, server-runtime, server-static, server-tests, server-parity, server-checks, native-sdk, web,
       web-container-security, workflows, monorepo]
     container:
-      image: node:26-trixie-slim@sha256:5adad64f9a1fca2d51972caa65983634c8a774eb300d72b20f7f2a0f60368072
+      image: node:26-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
     defaults:
       run:
         # trixie-slim's sh is dash; a container job without a shell runs `sh -e`.

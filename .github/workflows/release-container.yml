@@ -26,8 +26,8 @@ concurrency:
 # Service images match the multi-architecture index digests pinned in apps/server/compose.yaml and
 # listed in scripts/deps/third-party-images.txt, which the release gate below scans.
 env:
-  VELVET_POSTGRES_IMAGE: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
-  VELVET_VALKEY_IMAGE: valkey/valkey:8-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc
+  VELVET_POSTGRES_IMAGE: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+  VELVET_VALKEY_IMAGE: valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
   VELVET_INIT_IMAGE: alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 
 # Every step that builds, tests or runs our code runs in a pinned Debian container; the Ubuntu
@@ -409,7 +409,7 @@ jobs:
           trap 'docker rm --force velvet-direct-postgres velvet-direct-host >/dev/null 2>&1 || true' EXIT
           docker run --detach --name velvet-direct-postgres --network container:velvet-direct-host \
             --env POSTGRES_USER=velvet --env POSTGRES_DB=velvet --env POSTGRES_HOST_AUTH_METHOD=trust \
-            postgres:18.7-trixie@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+            postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
           host() { docker exec velvet-direct-host "$@"; }
           until host systemctl is-system-running --wait >/dev/null 2>&1 || \
             [ "$(host systemctl is-system-running 2>/dev/null)" = degraded ]; do sleep 1; done
