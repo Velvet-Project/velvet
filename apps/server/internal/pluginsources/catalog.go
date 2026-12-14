@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -152,6 +153,7 @@ type Index struct {
 // AvailablePlugin is one plugin offered by one enabled source, with what is
 // installed locally.
 type AvailablePlugin struct {
+	Private bool `json:"private,omitempty"`
 	Plugin
 	SourceID         string `json:"sourceId"`
 	InstalledVersion string `json:"installedVersion"`
@@ -254,6 +256,9 @@ func (catalog *Catalog) listSources(ctx context.Context) ([]Source, error) {
 	if err != nil {
 		return nil, err
 	}
+	if catalog.policy.PrivateTokenFile != "" {
+		persisted = append(persisted, Source{ID: PrivateID, Name: "Velvet Private", URL: privateAPI + "latest", Private: true, Enabled: true})
+	}
 	bundled, ok := catalog.bundledSource()
 	if !ok {
 		return persisted, nil
@@ -278,6 +283,9 @@ func (catalog *Catalog) SetSourceEnabled(ctx context.Context, id string, enabled
 	if err := catalog.prepare(ctx); err != nil {
 		return Source{}, err
 	}
+	if id == PrivateID {
+		return Source{}, ErrPrivate
+	}
 	if id == BundledID {
 		return Source{}, ErrBundled
 	}
@@ -290,6 +298,9 @@ func (catalog *Catalog) SetSourceEnabled(ctx context.Context, id string, enabled
 func (catalog *Catalog) RemoveSource(ctx context.Context, id string) error {
 	if err := catalog.prepare(ctx); err != nil {
 		return err
+	}
+	if id == PrivateID {
+		return ErrPrivate
 	}
 	if id == BundledID {
 		return ErrBundled
@@ -341,8 +352,11 @@ func (catalog *Catalog) Available(ctx context.Context) (Availability, error) {
 		}
 		read++
 		for _, plugin := range index.Plugins {
+			if !source.Private && strings.HasPrefix(plugin.ID, extensions.PrivatePrefix) {
+				continue
+			}
 			installedID := installedAs(plugin, origins)
-			item := AvailablePlugin{Plugin: plugin, SourceID: source.ID, InstalledVersion: versions[installedID]}
+			item := AvailablePlugin{Private: source.Private, Plugin: plugin, SourceID: source.ID, InstalledVersion: versions[installedID]}
 			// Only a source of the installation's origin class can update it.
 			origin, installed := origins[installedID]
 			if installed && !origin.SameClass(sourceOrigin(source, "")) {
@@ -667,6 +681,9 @@ func (catalog *Catalog) sourceIndex(ctx context.Context, source Source) (Index, 
 	if source.Bundled {
 		return catalog.bundledIndex(ctx)
 	}
+	if source.Private {
+		return catalog.privateIndex(ctx)
+	}
 	return catalog.index(ctx, source.URL, source.Official)
 }
 
@@ -674,6 +691,15 @@ func (catalog *Catalog) sourceIndex(ctx context.Context, source Source) (Index, 
 func (catalog *Catalog) sourcePackage(ctx context.Context, source Source, location string) ([]byte, error) {
 	if source.Bundled {
 		return catalog.readBundle(ctx, location, MaxPackageBytes)
+	}
+	if source.Private {
+		fetcher, ok := catalog.fetcher.(privateFetcher)
+		raw, valid := strings.CutPrefix(location, privateAssets)
+		id, err := strconv.ParseInt(raw, 10, 64)
+		if !ok || !valid || err != nil || id <= 0 {
+			return nil, ErrInvalidSource
+		}
+		return fetcher.FetchPrivate(ctx, id, MaxPackageBytes)
 	}
 	return catalog.fetcher.Fetch(ctx, location, MaxPackageBytes)
 }

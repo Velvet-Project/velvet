@@ -13,7 +13,6 @@ import (
 )
 
 var (
-	extensionAuditIDPattern    = regexp.MustCompile(`^app\.velvet(?:project)?\.[a-z0-9.-]{1,108}$`)
 	extensionAuditHostPattern  = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9.-]{0,118}[a-z0-9])$`)
 	extensionCapabilityPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9:.-]{0,118}[a-z0-9])$`)
 	extensionOperationPattern  = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9._-]{0,78}[a-z0-9])$`)
@@ -26,7 +25,7 @@ func (database *Database) RecordExtensionBrokerAudit(ctx context.Context, event 
 	httpOperation := method == http.MethodGet || method == http.MethodPost
 	capabilityOperation := event.StatusCode == 0 && extensionCapabilityPattern.MatchString(host) &&
 		extensionOperationPattern.MatchString(strings.ToLower(strings.TrimSpace(event.Method)))
-	if event.ContractVersion != extensionbroker.ContractVersion || !extensionAuditIDPattern.MatchString(extensionID) ||
+	if event.ContractVersion != extensionbroker.ContractVersion || !extensionbroker.ValidBrokerID(extensionID) ||
 		strings.Contains(host, "..") || (!httpOperation && !capabilityOperation) ||
 		(httpOperation && !extensionAuditHostPattern.MatchString(host)) || !validAuditValue(event.RequestID, 64) ||
 		!validBrokerAuditOutcome(event.Outcome) || event.StatusCode < 0 || event.StatusCode > 599 {

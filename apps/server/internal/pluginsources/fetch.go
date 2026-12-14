@@ -146,6 +146,10 @@ func (client *HTTPSFetcher) Fetch(ctx context.Context, raw string, limit int64) 
 		return nil, err
 	}
 	defer response.Body.Close()
+	return readDocument(response, limit)
+}
+
+func readDocument(response *http.Response, limit int64) ([]byte, error) {
 	if response.StatusCode == http.StatusNotFound {
 		return nil, ErrDocumentNotFound
 	}

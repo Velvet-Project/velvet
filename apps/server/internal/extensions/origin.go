@@ -49,6 +49,10 @@ const (
 // UploadSourceID is the source ID of packages an administrator uploads.
 const UploadSourceID = "upload"
 
+// Only the server-configured private feed may own this namespace.
+const PrivateSourceID = "private-github"
+const PrivatePrefix = "private.velvetproject."
+
 // Origin is where an installation's package came from. Official and bundled
 // packages are first party; everything else is third party.
 type Origin struct {
@@ -113,6 +117,9 @@ const originFile = "origin.json"
 func (registry *Registry) checkOrigin(id string, origin Origin) error {
 	if !origin.valid() {
 		return ErrInvalid
+	}
+	if strings.HasPrefix(id, PrivatePrefix) != (origin.SourceID == PrivateSourceID && origin.Kind == OriginThirdParty) {
+		return ErrReservedID
 	}
 	if origin.FirstParty() {
 		return nil

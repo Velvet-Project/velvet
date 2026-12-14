@@ -1271,6 +1271,10 @@ func pluginSourcesFromEnv() (pluginsources.Config, error) {
 		return pluginsources.Config{}, fmt.Errorf("VELVET_PLUGIN_ALLOW_LOOPBACK_HTTP must be true or false")
 	}
 	policy := pluginsources.Config{OfficialURL: os.Getenv("VELVET_PLUGIN_OFFICIAL_SOURCE_URL"), AllowLoopbackHTTP: flag == "true"}
+	policy.PrivateTokenFile = strings.TrimSpace(os.Getenv("VELVET_PLUGIN_PRIVATE_GITHUB_TOKEN_FILE"))
+	if policy.PrivateTokenFile != "" && !filepath.IsAbs(policy.PrivateTokenFile) {
+		return pluginsources.Config{}, fmt.Errorf("VELVET_PLUGIN_PRIVATE_GITHUB_TOKEN_FILE must be an absolute path")
+	}
 	if policy.OfficialURL == "" {
 		policy.OfficialURL = pluginsources.DefaultOfficialURL
 	}

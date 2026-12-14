@@ -10054,6 +10054,7 @@ components:
       additionalProperties: false
       required: [id, name, url, enabled, official]
       properties:
+        private: { type: boolean, description: Served by the server-configured private plugin feed. }
         id: { type: string, maxLength: 36 }
         name: { type: string, minLength: 1, maxLength: 160 }
         url: { type: string, format: uri, maxLength: 2048 }
@@ -10120,6 +10121,7 @@ components:
       type: object
       required: [sourceId, id, name, description, versions, installedVersion, updateAvailable]
       properties:
+        private: { type: boolean, description: Served by the server-configured private plugin feed. }
         sourceId: { type: string }
         id: { type: string }
         name: { type: string }

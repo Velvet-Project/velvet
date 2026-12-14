@@ -26,6 +26,44 @@ The index has `schemaVersion: "1"`, a source `name`, and `plugins`. Each plugin 
 and unsafe package URLs are rejected. Versions use SemVer precedence. Development builds identified
 as `dev` or an empty version skip the minimum server version check; versioned builds enforce it.
 
+### Private GitHub feed
+
+An administrator can opt a server into the private `Velvet-Project/velvet-plugins` feed.
+Create a GitHub fine-grained token limited to that repository and **Contents (read-only)**.
+Mount a file containing only the token, readable by the server user. Set
+`VELVET_PLUGIN_PRIVATE_GITHUB_TOKEN_FILE` to its absolute path and restart the server.
+For Docker Compose, merge this into a local override, keeping the token outside the checkout.
+
+```yaml
+services:
+  velvet-server:
+    environment:
+      VELVET_PLUGIN_PRIVATE_GITHUB_TOKEN_FILE: /run/secrets/plugin-feed
+    secrets:
+      - plugin-feed
+secrets:
+  plugin-feed:
+    file: /absolute/path/to/private-feed-token
+```
+
+Under **Administration → Plugins**, the server-managed **Velvet Private** source should appear.
+Choose a **Private** plugin, install it, and review the requested permissions before enabling it.
+Private packages are unselected by default at first run. **In review** is a separate label.
+For the private AFDB build, use `private.velvetproject.metadata.afdb` when connecting the
+installed metadata provider. The private installation has a distinct ID from any future
+public release. Private updates are selected manually.
+
+The server reads the latest GitHub release from this repository using the
+release API. The latest release must be a private feed snapshot with an `index.json` asset and
+the named packages. GitHub API and release asset hosts must be reachable. The token is reread
+for each API request and never forwarded to storage redirects, UIs or plugins. Rotate by replacing
+the file. Remove the setting and restart to hide the feed. Existing installations remain.
+An unreadable token or unavailable feed leaves other working sources accessible.
+
+Private packages use GitHub repository access, SHA-256 validation and package digest checks.
+They are not official signed packages. Only this source can supply `private.velvetproject.*`.
+The feed does not change official verification or allow generic sources to attach credentials.
+
 ### Signed official releases
 
 Packages and the index from the official source must carry a Sigstore signature. Velvet reads the

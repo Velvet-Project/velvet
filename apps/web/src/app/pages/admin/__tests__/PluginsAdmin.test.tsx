@@ -876,6 +876,38 @@ describe('Plugins administration', () => {
         .map((option) => option.textContent)
     ).toEqual(['1.1.0']);
   });
+  it('offers private packages with review and no official trust indicator', async () => {
+    const source = { ...sources[1], name: 'Velvet Private', id: 'private-github', private: true };
+    const plugin = {
+      id: 'private.velvetproject.metadata.afdb',
+      name: 'AFDB',
+      sourceId: source.id,
+      private: true,
+      review: { inReview: true, sensitiveData: false, adminConsent: true },
+      versions: [{ version: '0.0.1' }],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        const path = new URL(request.url).pathname;
+        return json({
+          items:
+            path === '/api/v1/plugin-sources'
+              ? [source]
+              : path === '/api/v1/plugins'
+                ? [plugin]
+                : [],
+        });
+      })
+    );
+    mount();
+    const row = within(await screen.findByRole('article', { name: 'AFDB' }));
+    expect(row.getByText('Private')).toBeVisible();
+    expect(row.getByText('In review')).toBeVisible();
+    expect(row.queryByRole('button', { name: 'Official plugin' })).toBeNull();
+    expect(row.getByRole('button', { name: 'Install AFDB' })).toBeEnabled();
+  });
+
   it('shows official signatures and blocks unsigned versions', async () => {
     const signer =
       'https://github.com/Velvet-Project/velvet-plugins/.github/workflows/release.yml@refs/tags/v1.0.0';

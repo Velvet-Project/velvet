@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { CheckBadgeIcon, ShieldCheckIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
-import { PluginReviewBadge } from './PluginReviewBadge';
+import { PluginReviewBadge, PrivatePluginBadge } from './PluginReviewBadge';
 import { useAdminMutation } from '../../../platform/admin/adminMutation';
 import {
   availablePluginsQuery,
@@ -452,6 +452,9 @@ const PluginsAdmin: React.FC = () => {
                   <div className="min-w-0 flex-1 basis-52">
                     <div className="relative flex flex-wrap items-center">
                       <h3 className="break-words font-medium text-pearl-100">{pluginName}</h3>
+                      {(plugin?.private || origin?.sourceId === 'private-github') && (
+                        <PrivatePluginBadge />
+                      )}
                       {plugin?.review?.inReview && <PluginReviewBadge />}
                       {official && (
                         <TrustHint
@@ -745,7 +748,10 @@ const PluginsAdmin: React.FC = () => {
               className="flex flex-wrap items-center justify-between gap-3 text-sm"
             >
               <div className="min-w-0 flex-1">
-                <p className="break-words font-medium text-pearl-200">{source.name}</p>
+                <p className="break-words font-medium text-pearl-200">
+                  {source.name}
+                  {source.private && <PrivatePluginBadge />}
+                </p>
                 <p
                   className="mt-1 text-xs text-pearl-400"
                   role={
@@ -755,21 +761,23 @@ const PluginsAdmin: React.FC = () => {
                   }
                 >
                   {source.id === failedSource
-                    ? source.official
+                    ? source.official || source.private
                       ? t`${sourceName} could not be reached. Try again later; installed plugins remain available.`
                       : t`${sourceName} could not be reached. Disable this source to load the remaining catalog.`
                     : missingSources.has(source.id)
                       ? t`${sourceName} could not be reached, so its plugins are not listed.`
-                      : source.official
-                        ? t`Required · always enabled`
-                        : source.enabled
-                          ? catalog.isSuccess
-                            ? t`Available`
-                            : t`Enabled · catalog not checked`
-                          : t`Disabled`}
+                      : source.private
+                        ? t`Managed by server configuration`
+                        : source.official
+                          ? t`Required · always enabled`
+                          : source.enabled
+                            ? catalog.isSuccess
+                              ? t`Available`
+                              : t`Enabled · catalog not checked`
+                            : t`Disabled`}
                 </p>
               </div>
-              {!source.official && (
+              {!source.official && !source.private && (
                 <label className="flex min-h-11 items-center gap-2 text-xs text-pearl-400">
                   <input
                     type="checkbox"
@@ -784,7 +792,7 @@ const PluginsAdmin: React.FC = () => {
                   {t`Enabled`}
                 </label>
               )}
-              {!source.official && (
+              {!source.official && !source.private && (
                 <button
                   className={actionClass}
                   disabled={mutation.isPending}

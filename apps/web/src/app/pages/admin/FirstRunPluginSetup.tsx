@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { plural, t } from '@lingui/core/macro';
 
-import { PluginReviewBadge } from './PluginReviewBadge';
+import { PluginReviewBadge, PrivatePluginBadge } from './PluginReviewBadge';
 import { useAdminMutation } from '../../../platform/admin/adminMutation';
 import {
   availablePluginsQuery,
@@ -38,13 +38,14 @@ const pluginKey = (plugin: AvailablePlugin) => `${plugin.sourceId}:${plugin.id}`
 const latestVersion = (plugin: AvailablePlugin): string | undefined =>
   [...plugin.versions].sort((a, b) => comparePluginVersions(b.version, a.version))[0]?.version;
 
-/** Recommended plugins except user data start ticked; when several sources offer one plugin, only the first. */
+/** Recommended plugins except private packages and user data start ticked; when several sources offer one plugin, only the first. */
 const recommendedKeys = (plugins: AvailablePlugin[]): Set<string> => {
   const keys = new Set<string>();
   const ids = new Set<string>();
   for (const plugin of plugins) {
     if (
       plugin.id === USER_DATA_PLUGIN_ID ||
+      plugin.private ||
       plugin.classification !== 'recommended' ||
       ids.has(plugin.id)
     )
@@ -72,7 +73,7 @@ const outcomeText = (result: PluginSetupResult): string => {
 
 /**
  * The one-time plugin step of first-run setup, shown to administrators while the server offers
- * it. Recommended plugins except user data start ticked; nothing installs until the administrator confirms, and
+ * it. Recommended plugins except private packages and user data start ticked; nothing installs until the administrator confirms, and
  * only "Later" (or "Continue" on an empty catalog) records the step as skipped for this
  * installation. Closing the dialog hides it for now and the step is offered again next time. A
  * catalog that failed, or that is missing sources, says so and offers Retry rather than passing
@@ -245,6 +246,7 @@ const FirstRunPluginSetup: React.FC = () => {
                     />
                     <span>
                       <span className="font-medium text-pearl-100">{plugin.name}</span>
+                      {plugin.private && <PrivatePluginBadge />}
                       {plugin.review?.inReview && <PluginReviewBadge />}
                       {plugin.classification === 'recommended' && (
                         <span className="text-pearl-400"> · {t`Recommended`}</span>

@@ -20,6 +20,7 @@ const BundledName = "Bundled with Velvet"
 var ErrBundled = errors.New("the bundled plugin source cannot be disabled or deleted")
 
 type Source struct {
+	Private  bool   `json:"private,omitempty"`
 	ID       string `json:"id"`
 	Name     string `json:"name"`
 	URL      string `json:"url"`
@@ -45,6 +46,7 @@ type Store interface {
 // AutoUpdateOfficial lets the server apply newer signed versions of official
 // plugins from the official source (Catalog.UpdateOfficial).
 type Config struct {
+	PrivateTokenFile   string
 	OfficialURL        string
 	AllowLoopbackHTTP  bool
 	BundledDir         string

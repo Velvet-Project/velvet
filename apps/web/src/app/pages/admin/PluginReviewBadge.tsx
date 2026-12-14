@@ -6,3 +6,9 @@ export const PluginReviewBadge = () => (
     {t`In review`}
   </span>
 );
+
+export const PrivatePluginBadge = () => (
+  <span className="ms-2 inline-flex whitespace-nowrap rounded-full bg-noir-700 px-2 py-0.5 text-xs font-medium text-pearl-200">
+    {t`Private`}
+  </span>
+);

@@ -105,6 +105,8 @@ func pluginSourceAPIError(err error) apiError {
 		return apiError{400, "extension_verification_failed", "The package is invalid or does not match the selected identity and version."}
 	case errors.Is(err, pluginsources.ErrOfficial):
 		return apiError{409, "plugin_official_source_required", "The official source is always enabled and cannot be disabled or deleted."}
+	case errors.Is(err, pluginsources.ErrPrivate):
+		return apiError{409, "plugin_private_source_read_only", "The private plugin source is managed by server configuration."}
 	case errors.Is(err, pluginsources.ErrBundled):
 		return apiError{409, "plugin_bundled_source_read_only", "The bundled source ships with the server and cannot be disabled or deleted."}
 	case errors.Is(err, pluginsources.ErrNotFound):

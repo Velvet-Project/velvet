@@ -367,9 +367,17 @@ func (invocation *Invocation) redirectPolicy(sourceHost string, hasCredential bo
 	}
 }
 
+var privateBrokerID = regexp.MustCompile(`^private\.velvetproject\.[a-z0-9.-]{1,108}$`)
+
+// ValidBrokerID keeps broker policy and audit validation aligned. Private
+// releases do not gain access to official environment credential bindings.
+func ValidBrokerID(id string) bool {
+	return extensionIDPattern.MatchString(id) || privateBrokerID.MatchString(id)
+}
+
 func compilePolicy(policy Policy) (compiledPolicy, error) {
 	policy.ExtensionID = strings.TrimSpace(policy.ExtensionID)
-	if !extensionIDPattern.MatchString(policy.ExtensionID) || (len(policy.AllowedHosts) < 1 && !policy.ProviderEndpointHosts) ||
+	if !ValidBrokerID(policy.ExtensionID) || (len(policy.AllowedHosts) < 1 && !policy.ProviderEndpointHosts) ||
 		len(policy.AllowedHosts) > maximumAllowedHosts || len(policy.ProviderHosts) > maximumProviderHosts ||
 		(len(policy.ProviderHosts) > 0 && !policy.ProviderEndpointHosts) ||
 		len(policy.AllowedMethods) < 1 || len(policy.AllowedMethods) > 4 || policy.MaxRequests < 1 || policy.MaxRequests > maximumRequestBudget ||

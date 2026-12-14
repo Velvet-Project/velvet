@@ -310,6 +310,10 @@ export type ExtensionPackageRequest = {
 };
 
 export type PluginSource = {
+    /**
+     * Served by the server-configured private plugin feed.
+     */
+    private?: boolean;
     id: string;
     name: string;
     url: string;
@@ -364,6 +368,10 @@ export type PluginSignature = {
 };
 
 export type AvailablePlugin = {
+    /**
+     * Served by the server-configured private plugin feed.
+     */
+    private?: boolean;
     sourceId: string;
     id: string;
     name: string;

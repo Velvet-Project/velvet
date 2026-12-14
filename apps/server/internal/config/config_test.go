@@ -1212,3 +1212,16 @@ func TestHTTP3StaysOffUntilTheCertificateIsSet(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPrivateFeedRequiresAbsoluteTokenFile(t *testing.T) {
+	const name = "VELVET_PLUGIN_PRIVATE_GITHUB_TOKEN_FILE"
+	t.Setenv(name, "relative")
+	if _, err := Load(); err == nil {
+		t.Fatal("accepted relative token file")
+	}
+	t.Setenv(name, "/run/secrets/velvet-private")
+	cfg, err := Load()
+	if err != nil || cfg.PluginSources.PrivateTokenFile != "/run/secrets/velvet-private" {
+		t.Fatal(err)
+	}
+}

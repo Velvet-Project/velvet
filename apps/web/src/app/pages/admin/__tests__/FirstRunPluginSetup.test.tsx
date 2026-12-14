@@ -115,6 +115,13 @@ const mount = () =>
 describe('First-run plugin setup', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('keeps private offers opt-in even if the publisher recommends them', async () => {
+    stubServer({ plugins: [{ ...deovr, private: true, classification: 'recommended' }] });
+    mount();
+    expect(await screen.findByText('Private')).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: 'Install DeoVR' })).not.toBeChecked();
+  });
+
   it('leaves user data unselected even when recommended and shows its permissions', async () => {
     stubServer();
     mount();
