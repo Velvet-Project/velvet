@@ -164,7 +164,14 @@ const checks = new Map<AbortSignal | undefined, Promise<SessionUser | null>>();
 function currentSessionBatch(signal?: AbortSignal) {
   const pending = checks.get(signal);
   if (pending) return pending;
-  const lookup = Promise.resolve().then(() => {
+  // Let independent effects and their promise continuations join this turn's
+  // check. Remove the batch before fetch so later callers always get a new read.
+  // Background tabs can throttle timers for up to a minute.
+  const turn =
+    typeof document !== 'undefined' && !document.hidden
+      ? new Promise<void>((resolve) => setTimeout(resolve, 0))
+      : Promise.resolve();
+  const lookup = turn.then(() => {
     if (checks.get(signal) === lookup) checks.delete(signal);
     signal?.throwIfAborted();
     return getCurrentAccountSessionUser(signal);

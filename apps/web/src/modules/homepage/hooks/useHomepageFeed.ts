@@ -11,7 +11,7 @@ import {
   useAccountKey,
 } from '../../../platform/query/accountQueries';
 import { accountSubject } from '../../../platform/query/accountSubject';
-import { getAuthenticatedSessionUser } from '../../../platform/query/sessionAuthQueryOptions';
+import { captureAccount } from '../../user-data/accountState';
 import { inUserDataHome } from '../../user-data/userDataHome';
 import { useHistorySceneSummaries } from '../../user-data/useHistorySceneSummaries';
 import {
@@ -211,16 +211,13 @@ export function useHomepageFeed({
     (options: RecommendationOptions, signal?: AbortSignal) => {
       const generic = () => listRecommendationCandidates(libraryId, options, signal);
       if (!personalAccount) return generic();
+      const token = captureAccount();
+      if (token.subject !== personalAccount)
+        return Promise.reject(new Error('The recommendation account changed.'));
       return inUserDataHome(
-        async () => {
-          if (
-            accountSubject(await getAuthenticatedSessionUser({ current: true })) !== personalAccount
-          )
-            throw new Error('The recommendation account changed.');
-          return listAccountRecommendationCandidates(libraryId, options, signal);
-        },
+        () => listAccountRecommendationCandidates(libraryId, options, signal),
         generic,
-        { fresh: true, fallback: 'error' }
+        { fresh: true, fallback: 'error', account: token }
       );
     },
     [libraryId, personalAccount]

@@ -18,6 +18,8 @@ import { ACCOUNT_DATA_QUERY_ROOTS, queryKeys } from '../../platform/query/keys';
 import { retireAccountQueries } from '../../platform/query/accountQueries';
 import {
   forgetAccountDigest,
+  knownSubjectDigest,
+  lastAccountDigest,
   publishAccountChange,
   resolveAccountDigest,
   subscribeAccountChanges,
@@ -173,6 +175,10 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
       forgetAccountDigest();
       return;
     }
+    // Bootstrap already verified and initialized the bucket on a fresh tab.
+    const subject = accountSubject(user);
+    if (subject && lastAccountDigest() && knownSubjectDigest(subject) === lastAccountDigest())
+      return;
     void resolveAccountDigest().catch(() => {
       console.warn('The current account could not be verified.');
     });

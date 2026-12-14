@@ -102,8 +102,9 @@ const resolveAuthority = async (
   const { fresh, collection, account: token } = options;
   const signal = token?.signal ?? options.signal;
   const bucket = token ? await resolveAccountBucket(token) : null;
-  const account = await resolveAccountDigest(signal);
-  if (bucket && account !== bucket.digest) throw accountChanged();
+  // A captured operation already names its bucket. Capability discovery is public;
+  // verify the live cookie against that bucket immediately after discovery.
+  const account = bucket ? bucket.digest : await resolveAccountDigest(signal);
   const status = fresh ? await readUserDataStatus(0) : null;
   const needsUpgrade = collection !== undefined && upgrades.has(collection);
   const available = fresh

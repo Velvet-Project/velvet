@@ -394,7 +394,7 @@ const atAccountHome = async <T>(
     },
     // The home lookup ends with the account, so a retired account never holds back the writes
     // queued after it.
-    { collection: 'visual', signal: account.signal }
+    { collection: 'visual', account: account.settled ? account : undefined, signal: account.signal }
   );
 };
 

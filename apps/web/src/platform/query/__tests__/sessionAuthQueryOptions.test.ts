@@ -17,9 +17,30 @@ describe('session auth query options', () => {
     const shared = read({ current: true, signal });
     const other = read({ current: true, signal: new AbortController().signal });
     await Promise.resolve();
+    const continuation = read({ current: true, signal });
+    await Promise.all([first, shared, other, continuation]);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    await Promise.all([first, shared, other, read({ current: true, signal })]);
+    await read({ current: true, signal });
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('starts a fresh check when an earlier cookie lookup is in flight', async () => {
+    const first = Promise.withResolvers<Response>();
+    const dispatched = Promise.withResolvers<void>();
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(() => {
+        dispatched.resolve();
+        return first.promise;
+      })
+      .mockResolvedValueOnce(Response.json({ authenticated: false }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { getAuthenticatedSessionUser: read } = await import('../sessionAuthQueryOptions');
+    const earlier = read({ current: true });
+    await dispatched.promise;
+    await expect(read({ current: true })).resolves.toBeNull();
+    first.resolve(Response.json({ authenticated: true, user: { id: 'earlier' } }));
+    await expect(earlier).resolves.toEqual({ id: 'earlier' });
   });
 
   it('uses the OIDC session endpoint without persisting user state', async () => {

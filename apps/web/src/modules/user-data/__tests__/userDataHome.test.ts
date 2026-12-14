@@ -14,6 +14,8 @@ vi.mock('../../../platform/velvet/userDataCapability', () => ({
   readUserDataCapability: async () => session.capability,
 }));
 
+import { captureAccount, observeOfflineAccount, retireOfflineAccount } from '../accountState';
+import { accountSubject } from '../../../platform/query/accountSubject';
 import { accountStorageKey, lastAccountDigest } from '../accountBuckets';
 import {
   inUserDataHome,
@@ -30,6 +32,19 @@ describe('user data home', () => {
     session.user = { id: 'alice', sub: 'alice-sub' };
     session.capability = true;
     resetUserDataHome();
+  });
+
+  it('refuses both stores when the cookie no longer matches the captured account', async () => {
+    observeOfflineAccount(accountSubject({ id: 'alice', email: '', name: 'Alice' }));
+    const account = captureAccount();
+    const read = vi.fn();
+    session.user = { id: 'bob' };
+    try {
+      await expect(inUserDataHome(read, read, { account })).rejects.toThrow();
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      retireOfflineAccount();
+    }
   });
 
   it('keeps signed-out data in the browser without asking Core', async () => {
