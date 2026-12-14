@@ -79,6 +79,7 @@ type Registry struct {
 	deliveryMu         sync.Mutex
 	runnerMu           sync.Mutex
 	runner             *Runner
+	userDataWorker     burstWorker
 	backgroundCancel   context.CancelFunc
 	backgroundWait     sync.WaitGroup
 	workspaceMu        map[string]*sync.Mutex
@@ -147,6 +148,7 @@ func (registry *Registry) Close() error {
 		cancel()
 		registry.backgroundWait.Wait()
 	}
+	registry.userDataWorker.close()
 	if registry.protocolPool != nil {
 		registry.protocolPool.close()
 	}

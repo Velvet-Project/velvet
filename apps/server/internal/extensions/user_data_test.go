@@ -645,11 +645,16 @@ func TestContinueReadsDoNotReplaceLiveData(t *testing.T) {
 	if err := os.MkdirAll(data, 0700); err != nil {
 		t.Fatal(err)
 	}
+	subject := ActorSubject(true, "https://issuer.example", "reader")
+	actor, err := host.extensionActor(UserDataPluginID, subject, "user")
+	if err != nil || host.establishedActor(actor) {
+		t.Fatalf("unexpected initialized actor: %v", err)
+	}
+	writeOwned(t, host.Registry, "clear-generations-established/"+actor.ID+".json", `{"highWater":0}`)
 	before, err := os.Stat(data)
 	if err != nil {
 		t.Fatal(err)
 	}
-	subject := ActorSubject(true, "https://issuer.example", "reader")
 	if _, err := host.InvokeUserData(t.Context(), subject, "user", listContinueRequest("library-a")); err != nil {
 		t.Fatal(err)
 	}

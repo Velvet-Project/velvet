@@ -54,20 +54,6 @@ func RunWorker(ctx context.Context, modulePath, workspace, compilationCache stri
 }
 
 func runWorker(ctx context.Context, modulePath, workspace, compilationCache string, limits WorkerLimits, stdin io.Reader, stdout, stderr io.Writer) error {
-	storageBytes := limits.StorageBytes
-	if limits.ReadOnly {
-		// The host already validated the tree under lock. No writes can grow it.
-		storageBytes = 0
-	}
-	filesystem, err := openQuotaFS(workspace, storageBytes)
-	if err != nil {
-		return fmt.Errorf("open confined extension workspace: %w", err)
-	}
-	defer filesystem.Close()
-	var mount wazerosys.FS = filesystem
-	if limits.ReadOnly {
-		mount = readOnlyFS{filesystem}
-	}
 	module, err := os.ReadFile(modulePath)
 	if err != nil {
 		return fmt.Errorf("read extension module: %w", err)
@@ -89,15 +75,39 @@ func runWorker(ctx context.Context, modulePath, workspace, compilationCache stri
 		return fmt.Errorf("compile extension module: %w", err)
 	}
 	defer compiled.Close(ctx)
-	// random_get reads the host's CSPRNG; wazero would otherwise use a fixed
-	// seed. The guest clocks stay wazero's fake ones on purpose: plugins get no
-	// host timing signal, and Core passes real times in requests.
-	moduleConfig := wazero.NewModuleConfig().WithRandSource(rand.Reader).
-		WithStdin(stdin).WithStdout(stdout).WithStderr(stderr).
-		WithFSConfig(wazero.NewFSConfig().(sysfs.FSConfig).WithSysFSMount(mount, "/data")).
-		WithEnv("VELVET_EXTENSION_DATA", "/data").WithEnv("VELVET_EXTENSION_CONTRACT", ContractVersion)
-	if _, err := runtime.InstantiateModule(ctx, compiled, moduleConfig); err != nil {
-		return fmt.Errorf("execute extension module: %w", err)
+	invoke := func(workspace string, readOnly bool, stdin io.Reader, stdout, stderr io.Writer) error {
+		storageBytes := limits.StorageBytes
+		if readOnly {
+			// The host already validated the tree under lock. No writes can grow it.
+			storageBytes = 0
+		}
+		filesystem, err := openQuotaFS(workspace, storageBytes)
+		if err != nil {
+			return fmt.Errorf("open confined extension workspace: %w", err)
+		}
+		defer filesystem.Close()
+		var mount wazerosys.FS = filesystem
+		if readOnly {
+			mount = readOnlyFS{filesystem}
+		}
+		// random_get reads the host's CSPRNG; wazero would otherwise use a fixed
+		// seed. The guest clocks stay wazero's fake ones on purpose: plugins get no
+		// host timing signal, and Core passes real times in requests.
+		moduleConfig := wazero.NewModuleConfig().WithName("").WithRandSource(rand.Reader).
+			WithStdin(stdin).WithStdout(stdout).WithStderr(stderr).
+			WithFSConfig(wazero.NewFSConfig().(sysfs.FSConfig).WithSysFSMount(mount, "/data")).
+			WithEnv("VELVET_EXTENSION_DATA", "/data").WithEnv("VELVET_EXTENSION_CONTRACT", ContractVersion)
+		instance, err := runtime.InstantiateModule(ctx, compiled, moduleConfig)
+		if instance != nil {
+			_ = instance.Close(ctx)
+		}
+		if err != nil {
+			return fmt.Errorf("execute extension module: %w", err)
+		}
+		return nil
 	}
-	return nil
+	if workspace == batchWorkspace {
+		return serveUserDataBurst(stdin, stdout, invoke)
+	}
+	return invoke(workspace, limits.ReadOnly, stdin, stdout, stderr)
 }

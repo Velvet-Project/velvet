@@ -14,13 +14,14 @@ import (
 
 const peopleIdentificationExtensionID = "app.velvetproject.people-identification"
 
-func (registry *Registry) prepareWorkspace(ctx context.Context, item Installation, persistsOwnedData, readOnly bool) (string, error) {
+func (registry *Registry) recoverInvocationData(ctx context.Context, item Installation) error {
 	if err := registry.recoverProtectedRestore(ctx, item); err != nil {
-		return "", err
+		return err
 	}
-	if err := registry.recoverWorkspace(item.Manifest.ID); err != nil {
-		return "", err
-	}
+	return registry.recoverWorkspace(item.Manifest.ID)
+}
+
+func (registry *Registry) prepareWorkspace(ctx context.Context, item Installation, persistsOwnedData, readOnly bool) (string, error) {
 	dataRoot := filepath.Join(registry.extensionRoot(item.Manifest.ID), "data")
 	if readOnly || (item.Manifest.ID == peopleIdentificationExtensionID && persistsOwnedData) {
 		if err := os.MkdirAll(dataRoot, 0o700); err != nil {

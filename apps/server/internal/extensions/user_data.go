@@ -218,7 +218,17 @@ func syncUserDataPath(path string) error {
 	return closeErr
 }
 
-// Only these typed lookups are free of migrations and other writes.
+// Even a lookup can establish the actor's clear counters on first use.
+// Check after restore recovery under the workspace lock. The plugin validates the contents.
+func (registry *Registry) establishedActor(actor *Actor) bool {
+	if actor == nil {
+		return false
+	}
+	info, err := os.Lstat(filepath.Join(registry.extensionRoot(UserDataPluginID), "data", "clear-generations-established", actor.ID+".json"))
+	return err == nil && info.Mode().IsRegular()
+}
+
+// Only these typed lookups are free of migrations once established.
 // A GET alone is insufficient: some resources migrate legacy state on first use.
 func readOnlyRail(call *userdata.Call) bool {
 	if call == nil || call.Kind != "resource" || call.Name != userdata.Resource || call.Method != http.MethodGet {

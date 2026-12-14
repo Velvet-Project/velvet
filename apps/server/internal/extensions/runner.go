@@ -199,8 +199,12 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 		}
 	}
 	module := filepath.Join(runner.registry.extensionRoot(id), "package", item.Digest, item.Manifest.Executable)
+	if err := runner.registry.recoverInvocationData(timeoutContext, item); err != nil {
+		workspaceLock.Unlock()
+		return Response{}, err
+	}
 	// Keep the lock through the entire read so the mounted directory stays stable.
-	readOnly := id == UserDataPluginID && persistsOwnedData && readOnlyRail(request.userDataCall)
+	readOnly := id == UserDataPluginID && persistsOwnedData && readOnlyRail(request.userDataCall) && runner.registry.establishedActor(request.Actor)
 	workspace, err := runner.registry.prepareWorkspace(timeoutContext, item, persistsOwnedData, readOnly)
 	if err != nil {
 		workspaceLock.Unlock()
@@ -228,7 +232,11 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 		durableActive = true
 	}
 	for continuation := 0; ; continuation++ {
-		response, err = runExtensionModule(timeoutContext, module, workspace, runner.registry.compilationCacheDir(), item.Manifest.Limits, request, readOnly)
+		if id == UserDataPluginID && request.userDataCall != nil && request.Actor != nil && request.Kind == "resource" {
+			response, err = runner.registry.userDataWorker.run(timeoutContext, module, workspace, runner.registry.compilationCacheDir(), item.Manifest.Limits, request, readOnly)
+		} else {
+			response, err = runExtensionModule(timeoutContext, module, workspace, runner.registry.compilationCacheDir(), item.Manifest.Limits, request, readOnly)
+		}
 		if err != nil {
 			return Response{}, err
 		}
@@ -456,9 +464,13 @@ func runExtensionModule(ctx context.Context, module, workspace, compilationCache
 		}
 		return Response{}, fmt.Errorf("extension process failed: %w", err)
 	}
+	return decodeWorkerResponse(stdout.Bytes(), request.RequestID)
+}
+
+func decodeWorkerResponse(payload []byte, requestID string) (Response, error) {
 	var response Response
-	if err := json.Unmarshal(stdout.Bytes(), &response); err != nil || response.Version != ContractVersion ||
-		response.RequestID != request.RequestID || response.BrokerRequest == nil && !response.OK && strings.TrimSpace(response.Error) == "" ||
+	if err := json.Unmarshal(payload, &response); err != nil || response.Version != ContractVersion ||
+		response.RequestID != requestID || response.BrokerRequest == nil && !response.OK && strings.TrimSpace(response.Error) == "" ||
 		(response.Payload != nil && !json.Valid(response.Payload)) {
 		return Response{}, errors.New("extension returned an invalid response")
 	}
