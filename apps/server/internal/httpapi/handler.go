@@ -698,7 +698,7 @@ func (handler *Handler) withRequestContext(routing routing) http.Handler {
 			// Error answers to an identified caller are kept briefly for
 			// problem reports: Core's diagnostic id, route pattern, status and
 			// code.
-			if trackedResponse.status >= http.StatusBadRequest && principal.Subject != "" {
+			if trackedResponse.status >= http.StatusBadRequest && trackedResponse.status != statusClientClosedRequest && principal.Subject != "" {
 				handler.problemReports.errors.Record(problemreports.ServerError{RequestID: diagnosticID,
 					Route: pattern, Status: trackedResponse.status, Code: errorCode, At: time.Now().UTC(),
 					OwnerDigest: PrincipalIdentityDigest(principal)})

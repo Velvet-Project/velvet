@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/adminauth"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
@@ -334,7 +335,11 @@ func (handler *Handler) recordAuthorizationAudit(request *http.Request, principa
 func (handler *Handler) recordAuthorizationAuditTarget(request *http.Request, principal Principal,
 	action, outcome, target string) bool {
 	params := authorizationAuditParams(request, principal, action, outcome, target)
-	_, err := handler.audit.RecordAuthorizationAuditEvent(request.Context(), params)
+	// A client disconnect must not erase the authorization decision. Keep
+	// the audit synchronous and bounded, and still fail closed on a store error.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(request.Context()), 2*time.Second)
+	defer cancel()
+	_, err := handler.audit.RecordAuthorizationAuditEvent(ctx, params)
 	if err != nil {
 		slog.Error("record authorization audit event", "request_id", params.RequestID,
 			"action", action, "outcome", outcome, "error_code", "audit_write_failed")

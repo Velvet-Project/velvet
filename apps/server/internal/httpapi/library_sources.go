@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -321,6 +322,11 @@ func decodeJSONBody(response http.ResponseWriter, request *http.Request, destina
 
 func writeAPIError(response http.ResponseWriter, request *http.Request, status int, code, message string) {
 	requestID, _ := request.Context().Value(requestIDContextKey{}).(string)
+	// A disconnected reader can cancel database or plugin work. Keep timeouts,
+	// authorization failures and mutation errors distinct from abandoned reads.
+	if status >= 500 && request.Method == http.MethodGet && errors.Is(request.Context().Err(), context.Canceled) {
+		status, code, message = statusClientClosedRequest, "client_closed_request", "The client closed the request."
+	}
 	recordAPIErrorCode(request, code)
 	// Every 429 tells clients when to retry; a refusal without its own delay
 	// gets a short default.
