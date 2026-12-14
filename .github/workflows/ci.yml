@@ -505,7 +505,7 @@ jobs:
     # Swift's official Debian trixie image; the Kotlin fixtures use Debian's
     # JDK and the generator runs in its own container through the socket.
     container:
-      image: swift:6.4.1-trixie@sha256:060d080a78139ef8f114a03ef0d0c036f6ed7930274a576efa0e14ec7d959c9d
+      image: swift:6.4.3-trixie@sha256:c19ad401b9d3c02fa92251dde56db48af06be2fcb91336eb3a5547f18d8130f1
     defaults:
       run:
         # trixie-slim\'s sh is dash; a container job without a shell runs `sh -e`.
