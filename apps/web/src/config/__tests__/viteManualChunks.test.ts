@@ -7,6 +7,17 @@ const modulePath = (packageName: string, file = 'index.js') =>
   `/repo/node_modules/${packageName}/${file}`;
 
 describe('vite manual chunking', () => {
+  it('groups shared route hooks without pulling the whole router into their chunk', () => {
+    for (const hook of ['useLocation', 'useMatch', 'useNavigate', 'useSearch', 'useRouter']) {
+      expect(getManualChunkName(modulePath('@tanstack/react-router', `dist/esm/${hook}.js`))).toBe(
+        'router-hooks'
+      );
+    }
+    expect(
+      getManualChunkName(modulePath('@tanstack/react-router', 'dist/esm/router.js'))
+    ).toBeUndefined();
+  });
+
   it('keeps the scroll surface context in a chunk of its own, below every vendor group', () => {
     const group = manualChunkGroups.find((candidate) => candidate.name === 'app-scroll-surface');
     expect(group?.test('/repo/src/app/context/AppScrollSurfaceContext.ts')).toBe(true);

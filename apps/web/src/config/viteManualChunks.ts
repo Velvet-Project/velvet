@@ -23,6 +23,15 @@ export function getManualChunkName(id: string): string | undefined {
     return;
   }
 
+  // Shared by the shell and Home. Keep the small navigation hooks in one request.
+  if (
+    /\/@tanstack\/react-router\/.*\/(useLocation|useMatch|useNavigate|useSearch|useRouter)\.js$/.test(
+      id
+    )
+  ) {
+    return 'router-hooks';
+  }
+
   if (id.includes('/@heroicons/')) {
     return FEATURED_CATEGORY_ICONS.test(id) ? undefined : 'vendor-icons';
   }
@@ -70,6 +79,7 @@ const CHUNK_PRIORITY = [
   'vendor-react',
   'vendor-floating-ui',
   'vendor-icons',
+  'router-hooks',
   'vendor-graphql',
   'vendor-hls',
   'vendor-three',
@@ -87,5 +97,9 @@ export const manualChunkGroups = [
     test: (id: string) => getManualChunkName(id) === name,
     priority: CHUNK_PRIORITY.length - index + 1,
   })),
-  { name: 'app-scroll-surface', test: (id: string) => APP_SCROLL_SURFACE_CONTEXT.test(id), priority: 1 },
+  {
+    name: 'app-scroll-surface',
+    test: (id: string) => APP_SCROLL_SURFACE_CONTEXT.test(id),
+    priority: 1,
+  },
 ];
