@@ -33,13 +33,16 @@ export default defineConfig({
     lingui(),
     klingonAvailabilityPlugin(),
     appShellPreloadPlugin(),
+    {
+      name: 'velvet-release',
+      transformIndexHtml: () => [
+        { tag: 'meta', attrs: { name: 'velvet-version', content: APP_VERSION } },
+        { tag: 'meta', attrs: { name: 'velvet-build', content: BUILD_ID } },
+      ],
+    },
     // Generate gzip and brotli assets for production
     precompress(),
   ],
-  define: {
-    'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION),
-    'import.meta.env.VITE_BUILD_ID': JSON.stringify(BUILD_ID),
-  },
   build: {
     // dist/.vite/manifest.json feeds scripts/perf/bundle-budget.mjs (route chunk groups).
     // Dot-directories are not served by the static middleware.

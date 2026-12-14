@@ -500,6 +500,12 @@ const oidcSessionRenewal = createOidcSessionRenewal({
 if (!AUTH_DISABLED) {
   app.use(administratorSessionMiddleware({ core: administratorAuth }));
   app.use(createOidcSessionRecheckMiddleware({ renewal: oidcSessionRenewal, logger }));
+  app.use((_req, res, next) => {
+    if (res.locals.entryStarted !== undefined) {
+      res.locals.entrySessionMs = performance.now() - res.locals.entryStarted;
+    }
+    next();
+  });
 }
 
 // Authentication middleware

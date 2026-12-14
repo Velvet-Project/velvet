@@ -1,3 +1,4 @@
+import { appVersion } from './config/build';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
@@ -24,14 +25,13 @@ const locateUserData = async () => {
 installSessionExpiryFetchGuard();
 
 installVitePreloadErrorRecovery({
-  appVersion: import.meta.env.VITE_APP_VERSION || import.meta.env.MODE || 'unknown',
+  appVersion,
 });
 
 // Pre-load runtime config before rendering so feature flags are available synchronously
 const bootstrap = async (): Promise<void> => {
   // Download the app shell alongside startup; it is evaluated only after startup completes.
   const activating = /^\/activate\/?$/.test(window.location.pathname);
-  if (!activating) preloadAppShell();
   if (window.location.pathname === '/') {
     // Generic placeholders only. Never render a cached account before authority resolves.
     document
@@ -44,13 +44,16 @@ const bootstrap = async (): Promise<void> => {
   // Account discovery uses same-origin endpoints and no translated UI. Keep the
   // render barrier, but don't serialize those reads behind the locale download.
   const accountReady = activating ? undefined : locateUserData();
+  // Queue blocking imports before the dozens of speculative shell and Home chunks.
+  const localeReady = activateInitialLocale();
+  if (!activating) preloadAppShell();
   if (window.location.pathname === '/') {
     // Library discovery needs config and account authority, but no translated UI.
     void Promise.all([accountReady, configReady]).then(([warmHome]) => {
       if (configService.getConfigSync().VITE_DISABLE_AUTH !== 'true') void warmHome?.();
     });
   }
-  await Promise.all([accountReady, activateInitialLocale(), configReady]);
+  await Promise.all([accountReady, localeReady, configReady]);
 
   if (activating) {
     const { default: ActivateTV } = await import('./app/pages/ActivateTV');

@@ -55,10 +55,11 @@ export const createSpaFallbackHandler = (distPath) => {
     });
     const html = await shell;
     if (res.locals.entryStarted !== undefined) {
-      res.setHeader(
-        'Server-Timing',
-        'gateway;dur=' + (performance.now() - res.locals.entryStarted).toFixed(1)
-      );
+      const total = performance.now() - res.locals.entryStarted;
+      const session = res.locals.entrySessionMs;
+      const timings = [`gateway;dur=${total.toFixed(1)}`];
+      if (session !== undefined) timings.push(`session;dur=${session.toFixed(1)}`);
+      res.setHeader('Server-Timing', timings.join(', '));
     }
     res.type('html').send(html);
   };

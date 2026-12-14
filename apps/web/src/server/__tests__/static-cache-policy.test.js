@@ -75,7 +75,8 @@ describe('dist static serving', () => {
     const app = express();
     app.use(createDistStaticHandler(distPath));
     app.use((_req, res, next) => {
-      res.locals.entryStarted = performance.now();
+      res.locals.entryStarted = performance.now() - 2;
+      res.locals.entrySessionMs = 1.5;
       next();
     });
     app.get('/{*splat}', createSpaFallbackHandler(distPath));
@@ -121,7 +122,7 @@ describe('dist static serving', () => {
     const get = await start();
     const first = await get('/scenes');
     await first.text();
-    expect(first.headers.get('server-timing')).toMatch(/^gateway;dur=[0-9.]+$/);
+    expect(first.headers.get('server-timing')).toMatch(/^gateway;dur=[0-9.]+, session;dur=1\.5$/);
     const tag = first.headers.get('etag');
     expect(tag).toBeTruthy();
     const second = await get('/films', {

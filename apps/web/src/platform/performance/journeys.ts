@@ -1,3 +1,4 @@
+import { appVersion } from '../../config/build';
 // Client journey timing: marks a journey when the user acts and measures it when the result has
 // rendered, using User Timing (performance.mark/measure) so journeys also show up in DevTools.
 // Samples are numbers only: journey, platform, build and duration. Never ids, URLs or titles.
@@ -164,7 +165,7 @@ const earlySamples: JourneySample[] = [];
 
 const appTracker = createJourneyTracker({
   performance: typeof performance !== 'undefined' ? performance : { now: () => Date.now() },
-  build: sanitizeBuildLabel(import.meta.env.VITE_APP_VERSION),
+  build: sanitizeBuildLabel(appVersion),
   onSample: (sample) => {
     // Keep the resource and heap snapshot local. The reporting API receives only the journey.
     if (sample.journey === 'app_ready') {

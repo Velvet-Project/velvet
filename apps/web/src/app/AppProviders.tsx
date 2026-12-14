@@ -1,3 +1,4 @@
+import { appVersion, buildId } from '../config/build';
 import React from 'react';
 import ReleaseFollowingPoller from '../components/ReleaseFollowingPoller';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
@@ -13,8 +14,8 @@ import { ClientPolicyProvider } from './context/ClientPolicyProvider';
 import { SceneCardProgressProvider } from './context/SceneCardProgressProvider';
 
 const queryPersistenceOptions = createQueryPersistenceOptions({
-  appVersion: import.meta.env.VITE_APP_VERSION || import.meta.env.MODE || 'unknown',
-  buildId: import.meta.env.VITE_BUILD_ID,
+  appVersion,
+  buildId,
 });
 
 export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children }) => {
