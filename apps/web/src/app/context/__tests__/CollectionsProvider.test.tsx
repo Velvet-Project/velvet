@@ -6,14 +6,19 @@ import { queryClient } from '../../../platform/query/client';
 import { CollectionsProvider, useCollectionsAvailability } from '../CollectionsProvider';
 
 const settings = vi.hoisted(() => ({ recommendationMode: 'off' }));
+const session = vi.hoisted(() => ({ isLoading: false, initialUserDataPending: false }));
 vi.mock('../SessionAuthProvider', () => ({
-  useSessionAuth: () => ({ initialUserDataPending: false }),
+  useSessionAuth: () => session,
 }));
 vi.mock('../SettingsProvider', () => ({ useSettings: () => settings }));
 
 const Consumer = () => {
-  const { available, isLoading } = useCollectionsAvailability();
-  return <output>{isLoading ? 'loading' : available ? 'available' : 'unavailable'}</output>;
+  const { available, isLoading, initializing } = useCollectionsAvailability();
+  return (
+    <output aria-busy={initializing}>
+      {isLoading ? 'loading' : available ? 'available' : 'unavailable'}
+    </output>
+  );
 };
 const view = () => (
   <QueryClientProvider client={queryClient}>
@@ -25,12 +30,25 @@ const view = () => (
 
 beforeEach(() => {
   queryClient.clear();
+  session.isLoading = false;
   settings.recommendationMode = 'off';
 });
 afterEach(() => {
   cleanup();
   queryClient.clear();
   vi.restoreAllMocks();
+});
+
+it('waits for identity even when collections are already available', async () => {
+  session.isLoading = true;
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+    Response.json({ userData: { enabled: true, available: true } })
+  );
+  const mounted = render(view());
+  expect(await screen.findByText('available')).toHaveAttribute('aria-busy', 'true');
+  session.isLoading = false;
+  mounted.rerender(view());
+  expect(screen.getByText('available')).toHaveAttribute('aria-busy', 'false');
 });
 
 it('shares optional activation and browser personalization availability through the collection context', async () => {

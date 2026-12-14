@@ -21,10 +21,12 @@ const CollectionsContext = createContext<CollectionsAvailability>({
 // User Data Home owns availability; the provider shares it without an observer per card.
 export function CollectionsProvider({ children }: { children: React.ReactNode }) {
   const { recommendationMode } = useSettings();
-  const { initialUserDataPending } = useSessionAuth();
+  const { initialUserDataPending, isLoading, user } = useSessionAuth();
+  // Capability data can arrive before the initial session has an account to read for.
+  const initializing = initialUserDataPending || (isLoading && !user);
   const availability = useUserDataCollections(recommendationMode !== 'off');
   return (
-    <CollectionsContext.Provider value={{ ...availability, initializing: initialUserDataPending }}>
+    <CollectionsContext.Provider value={{ ...availability, initializing }}>
       {children}
     </CollectionsContext.Provider>
   );
