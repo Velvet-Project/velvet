@@ -279,7 +279,9 @@ export function useHomepageFeed({
         const page = await loadCandidates(
           {
             seed: candidateSeed,
-            limit: 100,
+            // Rank up to 20 picks alongside the recent catalog. Leave the
+            // larger 100-item reads for explicit cursor pagination.
+            limit: 48,
             ...(video ? { video } : {}),
             ...(category ? { category } : {}),
           },

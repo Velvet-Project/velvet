@@ -213,7 +213,7 @@ func TestListPagesConcatenateToDeterministicRankAndRejectChangedRevision(t *test
 	service := New(store)
 	want := Rank(store.snapshot, "catalog")
 	collected := []string{}
-	request := Request{LibraryID: "library", Limit: 100}
+	request := Request{LibraryID: "library", Limit: 48}
 	var secondCursor string
 	for page := 0; ; page++ {
 		result, err := service.List(context.Background(), request)
@@ -228,6 +228,7 @@ func TestListPagesConcatenateToDeterministicRankAndRejectChangedRevision(t *test
 		}
 		if page == 0 {
 			secondCursor = *result.NextCursor
+			request.Limit = 100 // Home fetches a smaller first page.
 		}
 		request.Cursor = *result.NextCursor
 	}

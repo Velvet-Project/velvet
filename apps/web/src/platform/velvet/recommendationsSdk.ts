@@ -28,6 +28,7 @@ export const listRecommendationCandidates = (
 ): Promise<RecommendationPage> =>
   callVelvetSdk(() =>
     sdkCandidates({
+      priority: options.cursor ? 'auto' : 'high',
       path: { libraryId },
       query: { ...options, cursor: options.cursor ?? undefined },
       signal: compatibleVelvetSignal(signal),
@@ -41,6 +42,7 @@ export const listAccountRecommendationCandidates = (
 ): Promise<RecommendationPage> =>
   callVelvetSdk(() =>
     sdkAccountCandidates({
+      priority: options.cursor ? 'auto' : 'high',
       path: { libraryId },
       query: { ...options, cursor: options.cursor ?? undefined },
       signal: compatibleVelvetSignal(signal),

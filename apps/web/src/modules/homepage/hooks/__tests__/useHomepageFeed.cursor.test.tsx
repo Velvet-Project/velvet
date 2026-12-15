@@ -97,6 +97,7 @@ describe('useHomepageFeed load-more cursor', () => {
         if (accountCandidates && path.startsWith('/api/v1/user-settings/'))
           return new Response(null, { status: 404 });
         if (candidatePages && path === '/api/v1/libraries/library-1/recommendations') {
+          candidatePaths.push(path + url.search);
           const page = candidatePages[url.searchParams.get('cursor') ?? ''];
           return Response.json({
             items: page.ids.map((id) => ({
@@ -247,6 +248,9 @@ describe('useHomepageFeed load-more cursor', () => {
       loaded = await firstPages.fetchMoreFromServer();
     });
     expect(loaded.map((scene) => scene.id)).toEqual(['candidate-2']);
+    expect(
+      candidatePaths.map((path) => new URL(path, location.origin).searchParams.get('limit'))
+    ).toEqual(['48', '100']);
     expect(result.current.serverExhausted).toBe(true);
   });
   it('keeps loading the catalog after the recommendations run out', async () => {
@@ -358,5 +362,6 @@ describe('useHomepageFeed load-more cursor', () => {
     expect(candidatePaths).toHaveLength(1);
     const url = new URL(candidatePaths[0], 'https://velvet.test');
     expect([...url.searchParams.keys()].sort()).toEqual(['limit', 'seed']);
+    expect(url.searchParams.get('limit')).toBe('48');
   });
 });

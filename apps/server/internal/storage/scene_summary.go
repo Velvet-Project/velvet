@@ -54,8 +54,12 @@ func (database *Database) ResolveStashSceneAliases(ctx context.Context, ids, lib
 // Scenes that no longer exist or were merged into another identity are omitted;
 // callers own ordering. An empty scope yields no scenes.
 func (database *Database) ListSceneSummaries(ctx context.Context, sceneIDs, libraryIDs []string) ([]Scene, error) {
+	return database.listSceneSummaries(ctx, sceneIDs, libraryIDs, maximumSceneSummaryLookup)
+}
+
+func (database *Database) listSceneSummaries(ctx context.Context, sceneIDs, libraryIDs []string, limit int) ([]Scene, error) {
 	unique := uniqueLookupIDs(sceneIDs)
-	if len(unique) > maximumSceneSummaryLookup {
+	if len(unique) > limit {
 		return nil, fmt.Errorf("%w: too many scene summaries requested", ErrInvalidCanonicalGraph)
 	}
 	if len(unique) == 0 || len(libraryIDs) == 0 {

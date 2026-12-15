@@ -292,13 +292,14 @@ func (database *Database) countRecommendationTags(ctx context.Context, tags []Sc
 // hydrateRecommendationScenes loads summaries in batches of at most 200 and
 // keeps only scenes of the requested library.
 func (database *Database) hydrateRecommendationScenes(ctx context.Context, libraryID string, ids []string, result *RecommendationSnapshot) error {
-	for batch := range slices.Chunk(ids, maximumSceneSummaryLookup) {
-		scenes, err := database.ListSceneSummaries(ctx, batch, []string{libraryID})
-		if err != nil {
-			return err
-		}
-		result.Scenes = append(result.Scenes, scenes...)
+	// The source limits bound this internal set. Hydrate it once so every
+	// 200 candidates don't repeat all metadata, projection and artwork queries.
+	const maxCandidates = 96 + 192 + 128 + 2*64 // favorites, related, recent, exploration
+	scenes, err := database.listSceneSummaries(ctx, ids, []string{libraryID}, maxCandidates)
+	if err != nil {
+		return err
 	}
+	result.Scenes = append(result.Scenes, scenes...)
 	return nil
 }
 
