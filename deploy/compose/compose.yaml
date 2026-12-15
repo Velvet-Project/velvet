@@ -11,7 +11,7 @@ services:
     # jit=off): JIT compilation only slows the short indexed queries Velvet and its tools run. Set on
     # the command line, not with ALTER SYSTEM, so it lives in this file rather than in the data directory.
     command: ["postgres", "-c", "jit=off"]
-    image: "${VELVET_POSTGRES_IMAGE:-postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73}"
+    image: "${VELVET_POSTGRES_IMAGE:-postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67}"
     shm_size: "1gb"
     pull_policy: missing
     restart: unless-stopped
@@ -32,7 +32,7 @@ services:
     networks: [velvet-private]
 
   valkey:
-    image: "${VELVET_VALKEY_IMAGE:-valkey/valkey:8-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc}"
+    image: "${VELVET_VALKEY_IMAGE:-valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f}"
     pull_policy: missing
     restart: unless-stopped
     user: "999:1000"

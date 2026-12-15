@@ -1,6 +1,6 @@
 services:
   valkey:
-    image: valkey/valkey:7-alpine@sha256:3056ae42eccb4cf4ef5e5a403a68f6dbd8038774456086c152961bb79a467c6d
+    image: valkey/valkey:7-alpine@sha256:0fb712c464b1bc0182228ea27a0b17e72c6ee858ddf2bdfbc198a603f4782698
     container_name: velvet-valkey
     # Device tokens and sessions live here alongside caches: persist with AOF and evict only
     # keys that carry a TTL (caches/sessions), never the TTL-less device-token records.

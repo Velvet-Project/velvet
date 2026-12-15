@@ -12,13 +12,13 @@
 # upgrade (a new recorded major) is a maintainer decision.
 
 # PostgreSQL, the database (apps/server/compose.yaml, deploy/compose, the demo, the offline bundle).
-postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73  # major 17
+postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67  # major 17
 # Valkey, the Web's sessions, device tokens and caches.
-valkey/valkey:8-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc  # major 8
+valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f  # major 8
 # Alpine, the one-shot data-init helper that prepares the data directories' ownership.
 alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf  # major 3
 # Valkey for the Web's development Compose file (apps/web/docker-compose.yml).
-valkey/valkey:7-alpine@sha256:3056ae42eccb4cf4ef5e5a403a68f6dbd8038774456086c152961bb79a467c6d  # major 7
+valkey/valkey:7-alpine@sha256:0fb712c464b1bc0182228ea27a0b17e72c6ee858ddf2bdfbc198a603f4782698  # major 7
 # velvet-base, the server image's media and runtime base (apps/server/Dockerfile), built and
 # published from Velvet-Project/velvet-base with date tags, so `# base` instead of a major.
 # Change the tag and index digest here and in the Dockerfile together.
