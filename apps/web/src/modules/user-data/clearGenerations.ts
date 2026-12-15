@@ -413,7 +413,7 @@ export const readClearGenerations = (
  * At sign-in: reads the signed-in account's generations when its Core holds user data. Best
  * effort; a write that finds its category unknown reads them again.
  */
-export const learnClearGenerationsAtSignIn = async (): Promise<void> => {
+const learnSignInGenerations = async (): Promise<void> => {
   const token = captureAccount();
   if (!token.subject) return;
   try {
@@ -424,6 +424,23 @@ export const learnClearGenerationsAtSignIn = async (): Promise<void> => {
     // Learned later, from the first answer or before the first write.
   }
 };
+
+// Home can start this read before React mounts. Only the first sign-in effect
+// for this exact account epoch may take it, including an already settled read.
+let startupRead: { epoch: number; ready?: Promise<void> } | undefined;
+
+export function warmSignInGenerations(token: AccountToken): void {
+  if (!token.subject || !accountCurrent(token) || startupRead?.epoch === token.epoch) return;
+  startupRead = { epoch: token.epoch, ready: learnSignInGenerations() };
+}
+
+export function learnClearGenerationsAtSignIn(): Promise<void> {
+  const { epoch } = captureAccount();
+  const pending = startupRead?.epoch === epoch ? startupRead.ready : undefined;
+  // A slow import may finish after the provider has already started the read.
+  startupRead = { epoch };
+  return pending ?? learnSignInGenerations();
+}
 
 /** Whether a category of an account is being cleared here now (its writes are refused). */
 export const isClearingCategory = (

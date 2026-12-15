@@ -1,9 +1,6 @@
 import { useMemo } from 'react';
 import type { RecommendationMode } from '../../../utils/userPreferences';
-import {
-  getHomepageFeaturedPerformerHeading,
-  selectHomepageFeaturedPerformer,
-} from '../../../app/pages/homepageRail';
+import { getHomepageFeaturedPerformerHeading } from '../../../app/pages/homepageRail';
 import { homepageFeaturedPerformer, homepagePerformerRail } from '../homeFeedCore';
 
 export function useHomepageFeaturedPerformer({
@@ -23,14 +20,6 @@ export function useHomepageFeaturedPerformer({
   thumbnailSize: string;
   pageSize: number;
 }) {
-  const strongestFavoritePerformer = useMemo(() => {
-    if (recommendationMode === 'off' || favoritePerformers.length === 0) {
-      return null;
-    }
-
-    return selectHomepageFeaturedPerformer(favoritePerformers, performerList, null);
-  }, [favoritePerformers, performerList, recommendationMode]);
-
   // Nobody is featured while personalization is off, so the feed keeps every scene.
   const featuredPerformer = useMemo(
     () =>
@@ -59,7 +48,6 @@ export function useHomepageFeaturedPerformer({
   );
 
   return {
-    strongestFavoritePerformer,
     featuredPerformer,
     featuredPerformerHeading,
     performerRailScenes,

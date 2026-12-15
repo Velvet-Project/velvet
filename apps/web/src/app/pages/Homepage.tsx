@@ -36,6 +36,8 @@ import HomepageContinueWatchingSection from '../../modules/homepage/components/H
 import { useBrowseReady } from '../../platform/performance/useJourney';
 import { t } from '@lingui/core/macro';
 
+const EMPTY_FEED: FeedItem[] = [];
+
 const HomepageRecommendationRail = React.lazy(
   () => import('../../modules/homepage/components/HomepageRecommendationRail')
 );
@@ -73,16 +75,33 @@ const Homepage: React.FC = () => {
     excludedEntities,
   });
 
+  // Home rails with content are the first meaningful paint for the default route.
+  // A pending account or candidate read is not evidence of an empty recommendation list.
+  const continueWatchingEligible =
+    !feedState.userDataUnavailable &&
+    recommendationMode !== 'off' &&
+    feedState.sessionMode !== SESSION_MODES.GHOST;
+  const awaitingResume = continueWatchingEligible && feedState.continueWatchingPending;
+  const rankingPending = Boolean(
+    feedState.isLoading ||
+    feedState.discoveryPending ||
+    (continueWatchingEligible && favoritesPending) ||
+    awaitingResume ||
+    feedback.pending
+  );
+  const pending = rankingPending || feedState.filmsPending;
+
   const exposure = useRecommendationExposure(
     feedback.enabled,
     `${feedState.candidateSeed}:${feedState.libraryId}`
   );
   const candidates = useMemo(() => {
+    if (rankingPending) return [];
     const resuming = new Set(feedState.continueWatchingScenes.map(({ id }) => id));
     return applyRecommendationFeedback(feedState.newContentPool, feedback.items).filter(
       ({ id }) => !resuming.has(id)
     );
-  }, [feedState.newContentPool, feedState.continueWatchingScenes, feedback.items]);
+  }, [rankingPending, feedState.newContentPool, feedState.continueWatchingScenes, feedback.items]);
   const recommendationState = useHomepageRecommendations({
     signals,
     history,
@@ -106,6 +125,9 @@ const Homepage: React.FC = () => {
   const revealedCount = useRef(pageSize);
   const deliveredFeed = useRef<{ key: string; items: FeedItem[] }>({ key: '', items: [] });
   const delivery = useMemo(() => {
+    // Nothing below the rails is shown yet. Avoid ranking each partial answer
+    // and freezing an order the viewer never saw into the delivered prefix.
+    if (pending) return null;
     const next = homepageFeedItems({
       recentPool: feedState.recentContentPool,
       recommendations: recommendationState.recommendations,
@@ -127,6 +149,7 @@ const Homepage: React.FC = () => {
     );
     return { key, items };
   }, [
+    pending,
     exposure.seen,
     signals,
     feedState.libraryId,
@@ -155,11 +178,11 @@ const Homepage: React.FC = () => {
   );
 
   const [feedPage, setFeedPage] = useState(() => readHomepageFeedPage(homepageViewStateKey));
-  const fullFeed = delivery.items;
+  const fullFeed = delivery?.items ?? EMPTY_FEED;
   React.useLayoutEffect(() => {
     revealedCount.current = feedPage * pageSize;
-    if (!feedState.isLoading) deliveredFeed.current = delivery;
-  }, [feedPage, pageSize, feedState.isLoading, delivery]);
+    if (delivery) deliveredFeed.current = delivery;
+  }, [feedPage, pageSize, delivery]);
   const homepageViewStateKeyRef = useRef(homepageViewStateKey);
 
   useEffect(() => {
@@ -228,21 +251,6 @@ const Homepage: React.FC = () => {
     [filteredFeed, feedPage, pageSize]
   );
 
-  // Home rails with content are the first meaningful paint for the default route.
-  // A pending account or candidate read is not evidence of an empty recommendation list.
-  const continueWatchingEligible =
-    !feedState.userDataUnavailable &&
-    recommendationMode !== 'off' &&
-    feedState.sessionMode !== SESSION_MODES.GHOST;
-  const awaitingResume = continueWatchingEligible && feedState.continueWatchingPending;
-  const rankingPending = Boolean(
-    feedState.isLoading ||
-    feedState.discoveryPending ||
-    (continueWatchingEligible && favoritesPending) ||
-    awaitingResume ||
-    feedback.pending
-  );
-  const pending = rankingPending || feedState.filmsPending;
   useBrowseReady(
     (continueWatchingEligible && !awaitingResume && feedState.continueWatchingScenes.length > 0) ||
       (!rankingPending && (hasTitleRails || (!pending && visibleFeed.length > 0)))

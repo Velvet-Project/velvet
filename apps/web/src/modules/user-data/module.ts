@@ -10,6 +10,7 @@ const loadHomeCode = () =>
   Promise.all([
     import('../../platform/velvet/librarySelection'),
     import('../../platform/query/continueWatchingQueryOptions'),
+    import('./clearGenerations'),
   ]);
 let homeCode: ReturnType<typeof loadHomeCode> | undefined;
 
@@ -46,7 +47,6 @@ export const bootstrapUserDataModule = async (): Promise<UserDataModuleState> =>
       void homeCode.catch(() => {
         homeCode = undefined;
       });
-      void import('./clearGenerations').catch(() => {});
     }
     return { home: await authority };
   } catch {
@@ -61,13 +61,14 @@ export async function warmHomeQueries(): Promise<void> {
   try {
     if (!(await getAuthenticatedSessionUser())) return;
     const account = captureAccount();
-    const [{ librariesQueryOptions }, { continueWatchingQueryOptions }] = await (homeCode ??
-      loadHomeCode());
+    const [{ librariesQueryOptions }, { continueWatchingQueryOptions }, { warmSignInGenerations }] =
+      await (homeCode ?? loadHomeCode());
     if (account.signal.aborted) return;
     const resume =
       account.settled && account.subject
         ? queryClient.prefetchQuery(continueWatchingQueryOptions({ source: 'core' }, account))
         : undefined;
+    if (resume) warmSignInGenerations(account);
     const libraries = queryClient.prefetchQuery(librariesQueryOptions());
     await Promise.all([libraries, resume]);
   } catch {

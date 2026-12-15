@@ -47,7 +47,10 @@ export function useHomepageRecommendations({
   signals,
 }: UseHomepageRecommendationsOptions) {
   const filterContent = useHomeContentFilter(contentCategory);
-  const latestHistory = useMemo(() => latestViewingHistory(history, history.length), [history]);
+  const latestHistory = useMemo(
+    () => (recommendationMode === 'off' ? [] : latestViewingHistory(history, history.length)),
+    [history, recommendationMode]
+  );
 
   // Viewing history is the account's own record, not a Core list, so the browser applies its copy
   // of Core's content category rule to it.

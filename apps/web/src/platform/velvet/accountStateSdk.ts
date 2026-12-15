@@ -23,11 +23,8 @@ import {
 import { AccountChangedError, type AccountToken } from '../../modules/user-data/accountState';
 import { isUnavailableUserDataResponse } from '../../modules/user-data/userDataAvailability';
 
-const withUserData = async <T>(
-  request: () => Promise<T>,
-  resource?: 'resume',
-  keepalive = false
-): Promise<T> => (await import('./userDataCapability')).withUserData(request, resource, keepalive);
+import { withUserData } from './userDataCapability';
+import { accountBoundRequest, answeredForAccount } from '../../modules/user-data/clearGenerations';
 
 // Every write sends its category's clear generation (see modules/user-data/clearGenerations).
 // Every write also names its account (expectedAccount): Core refuses it for another one.
@@ -51,8 +48,6 @@ const readForAccount = async <T>(
   allowMissing = false
 ): Promise<T> => {
   if (!account) return callSdk(() => request({ signal: compatibleVelvetSignal(signal) }));
-  const { accountBoundRequest, answeredForAccount } =
-    await import('../../modules/user-data/clearGenerations');
   const bound = accountBoundRequest(account);
   const options = accountBoundOptions(bound);
   const fetchBound = options.fetch;

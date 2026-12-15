@@ -57,6 +57,7 @@ type HomeVideo = 'vr' | 'flat' | undefined;
 type HomeCategory = ReturnType<typeof contentCategoryParameter>;
 
 const HOME_VIDEO_CHOICES: HomeVideo[] = [undefined, 'vr', 'flat'];
+const EMPTY_CATALOG: RecommendationScene[] = [];
 const EMPTY_CONTINUE_SCENES: SceneWithPlaybackProgress[] = [];
 const EMPTY_HISTORY: ViewingHistory[] = [];
 /** How long after Home settles the other VR choices load, when the browser has no idle callback. */
@@ -402,15 +403,19 @@ export function useHomepageFeed({
       watchedSceneVisibility,
     ]
   );
+  // Core includes current summaries. Keep this rail independent of recommendation,
+  // film and catalog updates unless a local progress entry needs a lookup.
+  const fallbackCatalog = continueWatchingProgress.some(({ scene }) => !scene)
+    ? newContentPool
+    : EMPTY_CATALOG;
   const continueCatalog = useMemo(
     () => [
-      ...newContentPool,
-      // The Continue answer already carries current summaries for scenes outside the catalog page.
+      ...fallbackCatalog,
       ...continueWatchingProgress.flatMap(({ scene }) =>
         scene ? [toRecommendationScene(scene)] : []
       ),
     ],
-    [continueWatchingProgress, newContentPool]
+    [continueWatchingProgress, fallbackCatalog]
   );
   const continueHistory = useMemo(() => {
     if (recommendationMode === 'off' || !continueWatchingProgress.length || !history.length) {
@@ -423,6 +428,7 @@ export function useHomepageFeed({
         )
         .map(({ sceneId }) => sceneId)
     );
+    if (!needsSummary.size) return EMPTY_HISTORY;
     return latestViewingHistory(history, CONTINUE_WATCHING_HISTORY_WINDOW).filter(({ id }) =>
       needsSummary.has(id)
     );

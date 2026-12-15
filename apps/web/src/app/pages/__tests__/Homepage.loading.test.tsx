@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Homepage from '../Homepage';
+import * as homeFeed from '../../../modules/homepage/homeFeedCore';
 import type { ContentFilter, VRFilter } from '../../../types/filters';
 import {
   DEFAULT_EXCLUDED_ENTITIES,
@@ -124,12 +125,16 @@ describe('Homepage loading states', () => {
   });
 
   it('keeps new titles out of reach until the initial recommendation inputs settle', async () => {
+    const rank = vi.spyOn(homeFeed, 'homepageFeedItems');
     feedState = { ...baseFeedState(), discoveryPending: true };
     const { rerender } = render(<Homepage />);
     expect(screen.getByTestId('homepage-feed-skeleton')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Old 0' })).toBeNull();
+    expect(rank).not.toHaveBeenCalled();
     feedState = baseFeedState();
     rerender(<Homepage />);
+    expect(rank).toHaveBeenCalled();
+    rank.mockRestore();
     expect(await screen.findByRole('link', { name: 'Old 0' })).toBeInTheDocument();
   });
 

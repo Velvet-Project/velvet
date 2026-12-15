@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { queryClient } from '../../../platform/query/client';
 import { librariesQueryOptions } from '../../../platform/velvet/librarySelection';
 import { queryKeys } from '../../../platform/query/keys';
-import { captureAccount, retireOfflineAccount } from '../accountState';
+import { captureAccount, observeOfflineAccount, retireOfflineAccount } from '../accountState';
 import { bootstrapUserDataModule, warmHomeQueries } from '../module';
 
 afterEach(() => {
@@ -55,6 +55,10 @@ it('overlaps capability discovery and session checks, then shares the verified r
   auth.resolve();
   expect(await startup).toEqual({ home: 'core' });
   await warmHomeQueries();
+  const { learnClearGenerationsAtSignIn } = await import('../clearGenerations');
+  await vi.waitFor(() => expect(calls).toContain('/api/v1/user-data'));
+  await learnClearGenerationsAtSignIn();
+  expect(calls.filter((path) => path === '/api/v1/user-data')).toHaveLength(1);
   expect(calls.filter((path) => path === '/auth/user')).toHaveLength(2);
   expect(calls.filter((path) => path === '/api/v1/continue')).toHaveLength(1);
   const { continueWatchingQueryOptions } =
@@ -93,4 +97,24 @@ it('starts both cookie checks before computing the account bucket', async () => 
   } finally {
     digest.mockRestore();
   }
+});
+
+it('does not hand a warm generation read to another sign-in', async () => {
+  const { warmSignInGenerations, learnClearGenerationsAtSignIn } =
+    await import('../clearGenerations');
+  const pin = 'b'.repeat(64);
+  const calls: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string) => {
+    const path = new URL(typeof input === 'string' ? input : input.url, location.origin).pathname;
+    calls.push(path);
+    if (path === '/api/v1/system/info') return Response.json({ userData: { available: true } });
+    return Response.json({}, { headers: { 'Velvet-Account': pin } });
+  });
+  observeOfflineAccount('viewer', pin);
+  warmSignInGenerations(captureAccount());
+  await vi.waitFor(() => expect(calls).toContain('/api/v1/user-data'));
+  retireOfflineAccount();
+  observeOfflineAccount('viewer', pin);
+  await learnClearGenerationsAtSignIn();
+  expect(calls.filter((path) => path === '/api/v1/user-data')).toHaveLength(2);
 });
