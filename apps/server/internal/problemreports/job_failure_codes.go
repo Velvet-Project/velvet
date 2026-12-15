@@ -41,6 +41,7 @@ var JobFailureCodes = []string{
 	"invalid_generated_output",
 	"invalid_location",
 	"invalid_output",
+	"invalid_result",
 	"invalid_source",
 	"json_invalid",
 	"libx264",
