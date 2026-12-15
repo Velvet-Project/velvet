@@ -26,7 +26,7 @@ func (generator ffmpegGenerator) generatePreviewParts(ctx context.Context, input
 	arguments func(ffmpegGenerator, string, string, GenerateThumbnailParams) []string) error {
 	encode := func(path string, piece GenerateThumbnailParams) error {
 		result, err := generator.runWatchedDecode(ctx, "preview decode", operation, true, func(runCtx context.Context) *exec.Cmd {
-			return mediaexec.FFmpeg(runCtx, generator.path, arguments(generator, input, path, piece)...)
+			return assetFFmpeg(runCtx, generator.path, arguments(generator, input, path, piece)...)
 		})
 		if err != nil {
 			return fmt.Errorf("generate preview: %w (%s)", err, strings.TrimSpace(string(result)))
@@ -62,7 +62,7 @@ func (generator ffmpegGenerator) generatePreviewParts(ctx context.Context, input
 	if err := os.WriteFile(list, []byte(manifest.String()), 0o600); err != nil {
 		return err
 	}
-	command := mediaexec.FFmpeg(ctx, generator.path, "-nostdin", "-v", "error", "-f", "concat", "-safe", "1",
+	command := assetFFmpeg(ctx, generator.path, "-nostdin", "-v", "error", "-f", "concat", "-safe", "1",
 		"-i", list, "-c", "copy", "-movflags", "+faststart", "-f", "mp4", "-y", output)
 	if detail, err := combinedOutputKillable(ctx, command); err != nil {
 		return fmt.Errorf("join preview parts: %w (%s)", err, strings.TrimSpace(string(detail)))

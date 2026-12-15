@@ -398,7 +398,7 @@ Intel GPUs older than Broadwell would need `i965-va-driver`, which is not instal
 software). It installs under `/opt/velvet-media`. Mesa and the Intel stack are copied with every
 Debian package of their shared-library closure the base lacks (LLVM, libdrm and the rest), whole
 but for documentation, so data files such as libdrm's `amdgpu.ids` come too; `nice` and `ionice` are
-copied alone, for idle-priority pHash frame grabs. Every copied package and its version is recorded in
+copied alone for low-priority background FFmpeg jobs. Every copied package and its version is recorded in
 `/usr/share/velvet/runtime-packages.txt`, so an image can be traced to the GPU userspace it ships;
 each one's copyright notice is installed at `/usr/share/doc/<package>/copyright` and its dpkg record
 in `/var/lib/dpkg/status.d/`, beside the base's own, so image scanners see it.

@@ -13,7 +13,7 @@ import (
 // lowestNice is the lowest CPU priority, nice 19.
 const lowestNice = 19
 
-// A software pHash frame grab runs at the lowest CPU priority by running
+// Background asset work runs at the lowest CPU priority by running
 // FFmpeg through nice(1): the server forks and execs nice at its own,
 // normal, priority, and nice lowers its own priority and execs FFmpeg with
 // the arguments and environment unchanged. FFmpeg therefore starts at nice
@@ -28,8 +28,8 @@ const lowestNice = 19
 // reach it as before.
 //
 // When the host also has ionice (util-linux; the server image has both),
-// nice execs ionice -c 3 -t, which puts the grab in the idle I/O class and
-// execs FFmpeg in turn. -t keeps the grab running, in the normal class, if
+// nice execs ionice -c 3 -t, which puts the child in the idle I/O class and
+// execs FFmpeg in turn. -t keeps the child running, in the normal class, if
 // the kernel refuses the class. The idle class only matters under an I/O
 // scheduler that honors it (BFQ); none and mq-deadline, the common defaults
 // for SSD and NVMe, ignore it, so there only the CPU priority applies.
@@ -57,21 +57,24 @@ var missingNiceWarning sync.Once
 // at the lowest priority for a software grab, unless the generator asks for
 // normal priority; a hardware (GPU) grab keeps the normal priority.
 func (generator ffmpegGenerator) frameGrabCommand(ctx context.Context, arguments []string) *exec.Cmd {
-	return frameGrabCommand(ctx, generator.hwaccel == "" && !generator.normalPriority, generator.path, arguments)
+	return priorityCommand(ctx, generator.hwaccel == "" && !generator.normalPriority, generator.path, arguments)
 }
 
-// frameGrabCommand is the command for one frame grab: tool with arguments,
-// or, when lowPriority is set and the host has nice, the same run through
-// nice -n 19 (and ionice -c 3 -t when the host has it). Without nice the
-// grab runs at normal priority and that is logged once.
-func frameGrabCommand(ctx context.Context, lowPriority bool, tool string, arguments []string) *exec.Cmd {
+// Only the job scheduler marks backlog work. Interactive requests and
+// capability probes keep normal priority even with a thread limit. The
+// fingerprint path above retains its separate operator setting.
+func assetFFmpeg(ctx context.Context, tool string, arguments ...string) *exec.Cmd {
+	return priorityCommand(ctx, isBackgroundMedia(ctx), tool, arguments)
+}
+
+func priorityCommand(ctx context.Context, lowPriority bool, tool string, arguments []string) *exec.Cmd {
 	if !lowPriority {
 		return mediaexec.FFmpeg(ctx, tool, arguments...)
 	}
 	nice := niceTool()
 	if nice == "" {
 		missingNiceWarning.Do(func() {
-			slog.Warn("nice is not installed; software pHash decodes run at normal CPU priority")
+			slog.Warn("nice is not installed; background FFmpeg jobs run at normal CPU priority")
 		})
 		return mediaexec.FFmpeg(ctx, tool, arguments...)
 	}

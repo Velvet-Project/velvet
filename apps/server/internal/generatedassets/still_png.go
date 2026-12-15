@@ -3,8 +3,6 @@ package generatedassets
 import (
 	"context"
 	"fmt"
-
-	"github.com/Velvet-Project/velvet-server/internal/mediaexec"
 )
 
 // A provider studio logo is a stored image, not a video frame:
@@ -44,7 +42,7 @@ func stillPNGArgs(input, output string, params GenerateThumbnailParams) []string
 
 func (generator ffmpegGenerator) generateStillPNG(ctx context.Context, input, output string,
 	params GenerateThumbnailParams) error {
-	command := mediaexec.FFmpeg(ctx, generator.path, stillPNGArgs(input, output, params)...)
+	command := assetFFmpeg(ctx, generator.path, stillPNGArgs(input, output, params)...)
 	if detail, err := combinedOutputKillable(ctx, command); err != nil {
 		return fmt.Errorf("encode PNG still: %w: %s", err, truncateDetail(string(detail), 512))
 	}

@@ -177,7 +177,7 @@ func (generator ffmpegGenerator) runSeekVideo(ctx context.Context, arguments []s
 	}
 	progress := newSeekVideoProgress()
 	stderr := &seekVideoStderr{}
-	command := mediaexec.FFmpeg(decodeCtx, generator.path, arguments...)
+	command := assetFFmpeg(decodeCtx, generator.path, arguments...)
 	command.Stdout, command.Stderr = progress, stderr
 	var decodeErrors *hardwarestall.DecodeErrorWatch
 	if hardware {

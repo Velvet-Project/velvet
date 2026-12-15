@@ -21,9 +21,10 @@ import (
 func TestEveryMediaCommandIsBuiltWithTheProtocolWhitelist(t *testing.T) {
 	nonMediaTools := map[string]bool{"docker": true, "uname": true, "go": true, "sync": true, "purge": true, "sh": true}
 	genericLaunchers := map[string]bool{
-		"internal/extensions/runner.go:worker":           true, // the extension worker binary
-		"cmd/velvet-scan-baseline/procshim/main.go:real": true, // the measured process, re-executed
-		"cmd/velvet-scan-baseline/host.go:name":          true, // uname and sw_vers for host facts
+		"internal/extensions/user_data_worker.go:executable": true, // os.Executable runs the extension worker in batch mode
+		"internal/extensions/runner.go:worker":               true, // the extension worker binary
+		"cmd/velvet-scan-baseline/procshim/main.go:real":     true, // the measured process, re-executed
+		"cmd/velvet-scan-baseline/host.go:name":              true, // uname and sw_vers for host facts
 	}
 	root := "../.."
 	files := token.NewFileSet()

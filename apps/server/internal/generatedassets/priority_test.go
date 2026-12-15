@@ -95,3 +95,38 @@ func TestGrabWithoutNiceRunsAtNormalPriority(t *testing.T) {
 		t.Fatalf("hardware grab runs %s, want FFmpeg directly", hardware.Path)
 	}
 }
+
+func TestAssetPriorityFollowsBackgroundJobNotThreadLimit(t *testing.T) {
+	oldNice, oldIO := niceTool, ioniceTool
+	t.Cleanup(func() { niceTool, ioniceTool = oldNice, oldIO })
+	niceTool = func() string { return "/usr/bin/nice" }
+	ioniceTool = func() string { return "/usr/bin/ionice" }
+	const tool = "/opt/ffmpeg"
+	args := []string{"-i", "input with spaces.mp4", "-vf", "scale=320:-2", "out.mp4"}
+	for _, tc := range []struct {
+		name   string
+		ctx    context.Context
+		prefix []string
+	}{
+		{"interactive", t.Context(), nil},
+		{"probe", mediaexec.WithThreadLimit(t.Context(), 2), nil},
+		{"backlog", withCPUAllotment(WithBackgroundMedia(t.Context()), 2, false), []string{"/usr/bin/nice", "-n", "19", "/usr/bin/ionice", "-c", "3", "-t"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cmd := assetFFmpeg(tc.ctx, tool, args...)
+			want := append(tc.prefix, tool)
+			want = append(want, mediaexec.FFmpegArgs(args, mediaexec.ThreadLimit(tc.ctx))...)
+			if !slices.Equal(cmd.Args, want) {
+				t.Fatalf("got %q, want %q", cmd.Args, want)
+			}
+		})
+	}
+	ctx := WithBackgroundMedia(t.Context())
+	if cmd := (ffmpegGenerator{path: tool, normalPriority: true}).frameGrabCommand(ctx, args); cmd.Path != tool {
+		t.Fatalf("fingerprint override ignored: %s", cmd.Path)
+	}
+	niceTool = func() string { return "" }
+	if cmd := assetFFmpeg(ctx, tool, args...); cmd.Path != tool {
+		t.Fatalf("no nice: %s", cmd.Path)
+	}
+}

@@ -1633,7 +1633,7 @@ func (generator ffmpegGenerator) Generate(ctx context.Context, input, output str
 	generator = generator.withBoundedSourceLayout(ctx, input)
 	arguments := frameArgs(generator, input, output, params)
 	_, err := generator.runWatchedDecode(ctx, params.AssetType+" decode", stallOperation(params.AssetType), !params.capabilityProbe, func(runCtx context.Context) *exec.Cmd {
-		return mediaexec.FFmpeg(runCtx, generator.path, arguments...)
+		return assetFFmpeg(runCtx, generator.path, arguments...)
 	})
 	return err
 }
@@ -1803,7 +1803,7 @@ func (generator ffmpegGenerator) generateTranscodedRendition(ctx context.Context
 	if plan.Video.Action == transcode.ActionTranscode && generator.hwaccel != "" {
 		return generator.withBoundedSourceLayout(ctx, input).runHardwareRendition(ctx, arguments)
 	}
-	command := mediaexec.FFmpeg(ctx, generator.path, arguments...)
+	command := assetFFmpeg(ctx, generator.path, arguments...)
 	result, err := combinedOutputKillable(ctx, command)
 	if err != nil {
 		return fmt.Errorf("generate transcoded rendition: %w (%s)", err, strings.TrimSpace(string(result)))
@@ -1839,7 +1839,7 @@ func (generator ffmpegGenerator) runHardwareRendition(ctx context.Context, argum
 		defer release()
 	}
 	var output bytes.Buffer
-	command := mediaexec.FFmpeg(runCtx, generator.path, arguments...)
+	command := assetFFmpeg(runCtx, generator.path, arguments...)
 	command.Stdout, command.Stderr = &output, &output
 	decodeErrors := watchDecodeErrors(command, func(hardwarestall.DecodeError) { cancel(errHardwareDecodeError) })
 	err := runKillableCommand(runCtx, command)
@@ -2580,7 +2580,7 @@ func (generator ffmpegGenerator) spriteSinglePass(ctx context.Context, input, di
 	// held it for many short ones, and still gives it up to playback.
 	output, runErr := generator.runProgressWatchedDecode(passCtx, "sprite single pass", hardwarestall.OperationSprite,
 		progress, func(runCtx context.Context) *exec.Cmd {
-			return mediaexec.FFmpeg(runCtx, generator.path, spriteSinglePassArgs(generator, input, directory, params)...)
+			return assetFFmpeg(runCtx, generator.path, spriteSinglePassArgs(generator, input, directory, params)...)
 		})
 	if errors.Is(runErr, errHardwareDecodeStalled) {
 		// The run's own outcome first: a stall pauses the device itself, and
@@ -2696,7 +2696,7 @@ func (generator ffmpegGenerator) grabSpriteFrames(ctx context.Context, input, di
 			if admissionErr != nil {
 				return admissionErr
 			}
-			software := mediaexec.FFmpeg(softwareCtx, generator.path,
+			software := assetFFmpeg(softwareCtx, generator.path,
 				spriteFrameArgs(softwareGenerator, input, framePath, timestamp, params)...)
 			softwareErr := runKillableCommand(softwareCtx, software)
 			release()
@@ -2735,12 +2735,12 @@ func (generator ffmpegGenerator) grabSpriteFrames(ctx context.Context, input, di
 func (generator ffmpegGenerator) grabSpriteFrame(ctx context.Context, input, framePath string, timestamp float64,
 	params GenerateThumbnailParams) ([]byte, error) {
 	return generator.runWatchedDecode(ctx, "sprite tile at "+formatSeconds(timestamp), hardwarestall.OperationSprite, true, func(runCtx context.Context) *exec.Cmd {
-		return mediaexec.FFmpeg(runCtx, generator.path, spriteFrameArgs(generator, input, framePath, timestamp, params)...)
+		return assetFFmpeg(runCtx, generator.path, spriteFrameArgs(generator, input, framePath, timestamp, params)...)
 	})
 }
 
 func tileSpriteFrames(ctx context.Context, ffmpegPath, directory, output string, columns, rows int64) error {
-	tile := mediaexec.FFmpeg(ctx, ffmpegPath, "-nostdin", "-v", "error",
+	tile := assetFFmpeg(ctx, ffmpegPath, "-nostdin", "-v", "error",
 		"-framerate", "1", "-i", filepath.Join(directory, "frame-%04d.jpg"),
 		"-vf", fmt.Sprintf("tile=%dx%d", columns, rows),
 		"-frames:v", "1", "-q:v", "3", "-y", output)
@@ -2923,7 +2923,7 @@ func (generator ffmpegGenerator) sampleDHashes(ctx context.Context, input, outpu
 	_ = raw.Close()
 	defer os.Remove(rawPath)
 	filter := fmt.Sprintf("setpts=PTS-STARTPTS,fps=1/%.3f,scale=9:8,format=gray", float64(intervalMS)/1000)
-	command := mediaexec.FFmpeg(ctx, generator.path, "-nostdin", "-v", "error", "-i", input,
+	command := assetFFmpeg(ctx, generator.path, "-nostdin", "-v", "error", "-i", input,
 		"-vf", filter, "-f", "rawvideo", "-pix_fmt", "gray", "-y", rawPath)
 	if combined, err := combinedOutputKillable(ctx, command); err != nil {
 		return nil, fmt.Errorf("generate fingerprint frames: %w: %s", err, strings.TrimSpace(string(combined)))
