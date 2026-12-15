@@ -29,7 +29,8 @@ type runTarget struct {
 	entity      providerEntity
 	libraryID   string
 	// aliases are a catalog entity's aliases; a scene has none here.
-	aliases []storage.CatalogEntityAlias
+	aliases    []storage.CatalogEntityAlias
+	superseded map[string]bool
 }
 
 // resolveRunEntity reads the catalog entity or, failing that, the scene the
@@ -47,7 +48,7 @@ func (service *Service) resolveRunEntity(ctx context.Context, provider storage.M
 			}
 		}
 		for _, alias := range entityGraph.Aliases {
-			if alias.Namespace == provider.Key && entity.ProviderID == "" && !superseded[alias.ExternalID] {
+			if alias.Namespace == provider.Key && alias.RetiredInto == "" && entity.ProviderID == "" && !superseded[alias.ExternalID] {
 				entity.ProviderID = alias.ExternalID
 			}
 			entity.StashIDs = appendStashBoxSceneID(entity.StashIDs, alias.Namespace, alias.ExternalID)
@@ -57,9 +58,9 @@ func (service *Service) resolveRunEntity(ctx context.Context, provider storage.M
 			// A studio a Stash import linked on the provider's endpoint is
 			// linked for the provider too, as a performer's
 			// gallery pull already treats it.
-			entity.ProviderID = endpointAliasID(provider, entityGraph.Aliases, "studio")
+			entity.ProviderID = endpointAliasID(provider, entityGraph.Aliases, "studio", superseded)
 		}
-		return runTarget{entity: entity, libraryID: entityGraph.Entity.LibraryID, aliases: entityGraph.Aliases}, nil
+		return runTarget{entity: entity, libraryID: entityGraph.Entity.LibraryID, aliases: entityGraph.Aliases, superseded: superseded}, nil
 	}
 	if !errors.Is(entityErr, storage.ErrCatalogEntityNotFound) {
 		return runTarget{}, entityErr
@@ -73,13 +74,13 @@ func (service *Service) resolveRunEntity(ctx context.Context, provider storage.M
 
 // endpointAliasID is the stash-box id a Stash import recorded for an entity
 // of kind on the provider's endpoint host, or "".
-func endpointAliasID(provider storage.MetadataProvider, aliases []storage.CatalogEntityAlias, kind string) string {
+func endpointAliasID(provider storage.MetadataProvider, aliases []storage.CatalogEntityAlias, kind string, superseded map[string]bool) string {
 	namespace := storage.StashBoxEndpointNamespace(provider.Endpoint, kind)
 	if namespace == "" {
 		return ""
 	}
 	for _, alias := range aliases {
-		if alias.Namespace == namespace {
+		if alias.Namespace == namespace && alias.RetiredInto == "" && !superseded[alias.ExternalID] {
 			return alias.ExternalID
 		}
 	}
@@ -126,7 +127,7 @@ func (service *Service) galleryImportPull(ctx context.Context, provider storage.
 		return ctx, provider, storage.ErrMetadataProviderInvalid
 	}
 	if entity.ProviderID == "" {
-		entity.ProviderID = endpointAliasID(provider, target.aliases, "performer")
+		entity.ProviderID = endpointAliasID(provider, target.aliases, "performer", target.superseded)
 	}
 	if entity.Kind != "performer" || entity.ProviderID == "" || !service.imageImportsEnabled ||
 		!slices.Contains(provider.AllowedFields, "performer_image_set") {

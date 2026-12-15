@@ -92,3 +92,80 @@ func TestExplicitWebsitePullRevisitsExistingSetsAcrossBatchesAndReportsMissingPh
 		})
 	}
 }
+
+func TestPortraitPullUsesCurrentEndpointIDAndDistinguishesEmptyResults(t *testing.T) {
+	for _, tc := range []struct {
+		name                         string
+		omitSet, omitImages, blocked bool
+		want                         int
+	}{
+		{name: "complete set", want: 1},
+		{name: "raw images only", omitSet: true, want: 1},
+		{name: "no images", omitSet: true, omitImages: true},
+		{name: "raw images still require host approval", omitSet: true, blocked: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			plugins := recordedStashBox(t, "performer-merged-identity-with-images")
+			var claims []extensions.MetadataFetchClaim
+			for _, c := range plugins.result.Claims {
+				if tc.omitSet && c.Field == "performer_image_set" {
+					continue
+				}
+				if tc.omitImages && c.Field == "images" {
+					c.Value = json.RawMessage("[]")
+				}
+				claims = append(claims, c)
+			}
+			plugins.result.Claims = claims
+			const ns = "stash-box:stashdb.org:performer"
+			repo := stashBoxPluginRepository(catalogEntity("performer-1", storage.CatalogEntityPerformer, "Local name",
+				storage.CatalogEntityAlias{Namespace: ns, ExternalID: "a-old-id", RetiredInto: "new-id"},
+				storage.CatalogEntityAlias{Namespace: ns, ExternalID: "new-id"}),
+				"external_alias", "name", "images", "performer_image_set")
+			repo.provider.ImageHosts = []string{"images.stashdb.org"}
+			approvedHosts(&repo.provider, "stashdb.org", "images.stashdb.org")
+			if tc.blocked {
+				repo.provider.ImageHosts = nil
+				approvedHosts(&repo.provider, "stashdb.org")
+			}
+			svc := metadata.New(repo, metadata.Config{HTTPClient: imageResponses(http.StatusOK), Secrets: secretResolverStub{},
+				Plugins: plugins, ImageRoot: t.TempDir(), RuntimeRoot: t.TempDir(), MaxImageBytes: 1024, ImageImportsEnabled: true})
+			got, err := svc.RunWithOptions(context.Background(), "provider-1", "performer-1", "operator", metadata.RunOptions{PullGalleries: true})
+			if tc.blocked {
+				if err != nil || !got.GalleryImportFailed || got.Diagnostic == nil || got.Diagnostic.Code != "image_host_rejected" || repo.galleryImport != nil {
+					t.Fatalf("unexpected blocked result %#v, %v", got, err)
+				}
+				return
+			}
+			if err != nil || got.GalleryImportFailed || got.Diagnostic != nil || got.ImportedImageCount != tc.want || len(repo.claims) != 0 {
+				t.Errorf("portrait result %#v, err %v", got, err)
+			}
+			if len(plugins.calls) != 1 || plugins.calls[0].Request.Entity.ExternalID != "new-id" {
+				t.Error("wrong provider identity")
+			}
+		})
+	}
+}
+
+func TestPortraitRedirectRequiresReviewBeforeImport(t *testing.T) {
+	for _, withSet := range []bool{true, false} {
+		plugins := recordedStashBox(t, "performer-merged-identity-with-images")
+		fields := []string{"name", "external_alias", "performer_image_set"}
+		if !withSet {
+			var claims []extensions.MetadataFetchClaim
+			for _, c := range plugins.result.Claims {
+				if c.Field != "performer_image_set" {
+					claims = append(claims, c)
+				}
+			}
+			plugins.result.Claims = claims
+		}
+		repo := stashBoxPluginRepository(catalogEntity("performer-1", storage.CatalogEntityPerformer, "Local",
+			storage.CatalogEntityAlias{Namespace: "stashdb", ExternalID: "old-id"}), fields...)
+		svc := metadata.New(repo, metadata.Config{Plugins: plugins, Secrets: secretResolverStub{}, ImageImportsEnabled: true})
+		_, err := svc.RunWithOptions(context.Background(), "provider-1", "performer-1", "operator", metadata.RunOptions{PullGalleries: true})
+		if code, _ := metadata.FailureCode(err); code != "match_review_required" || len(repo.matchCandidates) != 1 || repo.matchCandidates[0].ExternalID != "new-id" || repo.galleryImport != nil || len(repo.claims) > 0 {
+			t.Fatalf("set=%t, expected review for survivor, got %v and %d candidates", withSet, err, len(repo.matchCandidates))
+		}
+	}
+}

@@ -808,10 +808,20 @@ func (service *Service) run(ctx context.Context, providerID, entityID, actor str
 	if len(claims) == 0 {
 		return RunResult{}, service.failRun(ctx, provider, entityID, actor, "provider_misconfigured", ErrInvalidResult)
 	}
+	// A linked Stash-box performer can have a raw image list without a
+	// separate set. Resolve it before review so the same decisions apply.
+	emptyPortraits := false
+	if options.PullGalleries && provider.PluginID == storage.MetadataStashBoxPluginID {
+		claims, emptyPortraits = portraitPullClaims(provider, requestBody.Entity, claims)
+	}
 	// The Match Review gate.
-	galleryMatchApproved, stop := service.review.admits(runContext, reviewRun{provider: provider, entityID: entityID,
+	review := reviewRun{provider: provider, entityID: entityID,
 		entity: requestBody.Entity, search: options.SearchQuery != "",
-		linkedProviderID: linkedProviderID, ownName: ownName}, claims)
+		linkedProviderID: linkedProviderID, ownName: ownName}
+	galleryMatchApproved, stop := service.review.admits(runContext, review, claims)
+	if stop == nil && options.PullGalleries && provider.PluginID == storage.MetadataStashBoxPluginID {
+		stop = service.review.checkPortraitIdentity(runContext, review, claims, target.aliases)
+	}
 	if stop != nil {
 		return RunResult{}, service.failRun(ctx, provider, entityID, actor, stop.Code, stop.Cause)
 	}
@@ -912,7 +922,7 @@ func (service *Service) run(ctx context.Context, providerID, entityID, actor str
 			attempts += pass.requests
 			importedImageCount += pass.imported
 		}
-		if walkFailed || walk.remaining || !walk.retryAt.IsZero() || importedImageCount == 0 {
+		if walkFailed || walk.remaining || !walk.retryAt.IsZero() || (importedImageCount == 0 && !emptyPortraits) {
 			galleryImportFailed = true
 		}
 		if galleryImportFailed {

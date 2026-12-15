@@ -313,3 +313,37 @@ func stripCandidateImageURLs(evidence map[string]any) {
 	}
 	evidence["images"] = publicImages
 }
+
+// checkPortraitIdentity handles a provider redirect during an image-only pull.
+// These pulls never publish aliases. A new survivor therefore needs review
+// before download, even when the old identity was linked and returned no set.
+func (review *MatchReview) checkPortraitIdentity(ctx context.Context, run reviewRun, claims []storage.ProviderMetadataClaim, aliases []storage.CatalogEntityAlias) *RunFailure {
+	id := externalAliasID(claims)
+	_, set, found := entityImageSetFromClaims(claims)
+	if found {
+		if id != "" && set.externalID() != id {
+			return &RunFailure{Code: "invalid_result", Cause: ErrInvalidResult}
+		}
+		id = set.externalID()
+	}
+	if id == "" || id == run.entity.ProviderID {
+		return nil
+	}
+	endpoint := storage.StashBoxEndpointNamespace(run.provider.Endpoint, "performer")
+	for _, alias := range aliases {
+		if alias.ExternalID == id && alias.RetiredInto == "" && (alias.Namespace == run.provider.Key || alias.Namespace == endpoint) {
+			return nil
+		}
+	}
+	decision, err := review.runs.GetMetadataMatchDecision(ctx, run.provider.ID, run.entityID, id)
+	if err != nil {
+		return &RunFailure{Code: "match_decision_unavailable", Cause: err}
+	}
+	switch decision {
+	case storage.MetadataMatchMatched:
+		return nil
+	case storage.MetadataMatchUnmatched, storage.MetadataMatchKeepSeparate:
+		return &RunFailure{Code: "match_rejected_by_operator", Cause: ErrAmbiguousMatch}
+	}
+	return review.await(ctx, run, []storage.MetadataMatchCandidateInput{performerMatchCandidateFromClaims(claims, id, run.entity.Name, len(set.Images))})
+}

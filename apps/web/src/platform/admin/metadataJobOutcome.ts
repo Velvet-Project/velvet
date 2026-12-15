@@ -36,6 +36,21 @@ export const metadataJobOutcome = (job: OperationalJob): MetadataJobOutcome => {
       : undefined;
   switch (outcome) {
     case 'matched':
+      if (
+        isRecord(job.result) &&
+        job.result.claimCount === 0 &&
+        job.result.importedImageCount === 0 &&
+        !job.result.galleryImportFailed &&
+        !job.result.imagePullQueued &&
+        !job.result.diagnostic
+      ) {
+        return {
+          code: outcome,
+          state: 'not_applied',
+          label: t`No images yet`,
+          description: t`No images yet`,
+        };
+      }
       if (isRecord(job.result) && job.result.galleryImportFailed === true) {
         const diagnostic = metadataDiagnostic(job);
         const description =
