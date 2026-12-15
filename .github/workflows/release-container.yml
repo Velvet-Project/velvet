@@ -110,7 +110,7 @@ jobs:
         with:
           # Pinned: GitHub's cache service v2 needs a newer buildx than Debian packages (0.13.1).
           version: v0.38.2
-          driver-opts: image=moby/buildkit:v0.34.2@sha256:c5f8862f52499773af85bc07695b2379ef08e8002352b0df2c4864c91d78dabe
+          driver-opts: image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
       # Each image is built once, exported to the OCI archive that is scanned and uploaded, with its
       # SBOM and provenance, and then loaded into the engine for the proofs below. The engine cannot
       # load an index with attestations, so the load is a second export of the same build: every
