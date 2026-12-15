@@ -66,6 +66,24 @@ describe('preloadAppShell', () => {
     }
   });
 
+  it.each(['/studios', '/performers/', '/categories'])(
+    'starts the directory on %s only',
+    (path) => {
+      document.head.innerHTML = '<meta name="velvet-entities" content="/directory.js">';
+      const original = location.href;
+      try {
+        history.replaceState(null, '', '/studio/123');
+        preloadAppShell();
+        expect(modulepreloads()).toEqual([]);
+        history.replaceState(null, '', path);
+        preloadAppShell();
+        expect(modulepreloads()).toEqual(['/directory.js']);
+      } finally {
+        history.replaceState(null, '', original);
+      }
+    }
+  );
+
   it('does nothing without the build list (development)', () => {
     preloadAppShell();
 

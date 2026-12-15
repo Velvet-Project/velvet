@@ -111,7 +111,11 @@ import {
   resolveStashMigrationBoundary,
 } from './stash-migration-boundary.js';
 import { createStashMigrationApiBridge } from './stash-migration-api-bridge.js';
-import { createDistStaticHandler, createSpaFallbackHandler } from './static-cache-policy.js';
+import {
+  createDistStaticHandler,
+  createSpaFallbackHandler,
+  entryHints,
+} from './static-cache-policy.js';
 import { configureGatewayQueryParsing } from './query-parsing.js';
 import { mountRetiredMediaGateway } from './retired-media-gateway.js';
 import { listenHost } from './listen-address.js';
@@ -441,6 +445,9 @@ app.use(
   })
 );
 
+const distPath = path.join(repoRoot, 'dist');
+const hints = entryHints(distPath);
+
 // Apply Web session middleware globally (skip only for static assets).
 app.use((req, res, next) => {
   // Only skip session for static assets — all API/media routes need auth checks
@@ -452,7 +459,11 @@ app.use((req, res, next) => {
   }
 
   // Include session renewal in the gateway timing, independent of upstream redirects.
-  if (isBrowserEntryRequest(req)) res.locals.entryStarted = performance.now();
+  if (isBrowserEntryRequest(req)) {
+    res.locals.entryStarted = performance.now();
+    if (hints && req.headers['sec-fetch-dest'] === 'document' && req.headers.cookie)
+      res.writeEarlyHints?.(hints);
+  }
 
   // Apply session middleware for all other routes
   if (sessionMiddleware) {
@@ -1131,7 +1142,6 @@ app.get('/api/version', apiRateLimiter, async (req, res) => {
 // Test VTT page removed — was unauthenticated and served raw filesystem files
 
 // Serve static files from the dist directory with far-future caching for hashed assets
-const distPath = path.join(repoRoot, 'dist');
 
 // Skip static file serving for API routes - let them pass through to API handlers
 const serveDistFile = createDistStaticHandler(distPath);

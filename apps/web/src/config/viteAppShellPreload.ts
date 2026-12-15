@@ -94,7 +94,17 @@ export const appShellPreloadPlugin = (): Plugin => {
           base,
           /\/src\/app\/pages\/CanonicalScenes\.tsx$/
         ).filter((file) => !shell.has(file));
+        const entities = appShellFiles(
+          ctx.bundle as unknown as ShellBundle,
+          base,
+          /\/src\/app\/pages\/CanonicalEntities\.tsx$/
+        ).filter((file) => !shell.has(file));
         return [
+          {
+            tag: 'meta',
+            attrs: { name: 'velvet-entities', content: entities.join(' ') },
+            injectTo: 'head',
+          },
           {
             tag: 'meta',
             attrs: { name: 'velvet-account', content: account.join(' ') },

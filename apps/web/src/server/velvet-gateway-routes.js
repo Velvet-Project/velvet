@@ -883,6 +883,8 @@ export const GATEWAY_ROUTES = Object.freeze(
     ...['GET', 'POST', 'PUT', 'DELETE'].map((method) =>
       route(method, '/api/v1/libraries/{libraryId}/artwork/{targetKind}/{targetId}/{role}', {
         tier: 'admin',
+        // Visible film cards read artwork candidates independently of catalog pages.
+        admission: method === 'GET' ? 'media' : 'browse',
         params: { targetKind: ARTWORK_TARGET, role: ARTWORK_ROLE },
       })
     ),

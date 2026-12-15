@@ -1,6 +1,7 @@
 // Cache-Control for files served from dist/, or null to keep serve-static's default
 // (max-age=0 with an ETag, so the browser revalidates).
 
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -15,6 +16,25 @@ const SPA_SHELL = 'no-cache';
 // characters (letters, digits, `_` and `-`). Only Vite writes to dist/assets/; public/ has no
 // assets/ directory, so nothing unhashed can match.
 const HASHED_ASSET = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$/;
+
+// Send only public build assets while the session check is pending. The final
+// document (or login redirect) still waits for authorization. No API preloads.
+export const entryHints = (distPath) => {
+  let html;
+  try {
+    html = readFileSync(path.join(distPath, 'index.html'), 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  }
+  const link = ['</velvet-entry.js>; rel=preload; as=script'];
+  for (const [, asset, ext] of html.matchAll(
+    /(?:src|href)="(\/assets\/index-[\w-]{8,}\.(js|css))"/g
+  )) {
+    link.push(`<${asset}>; rel=preload; as=${ext === 'js' ? 'script' : 'style'}; crossorigin`);
+  }
+  return { link };
+};
 
 export const staticCacheControl = (requestPath) => {
   if (requestPath === '/index.html') return SPA_SHELL;

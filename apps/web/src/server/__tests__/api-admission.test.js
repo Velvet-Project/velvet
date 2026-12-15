@@ -537,6 +537,21 @@ describe('authenticated API admission', () => {
     expect((await request('/api/v1/playback-sessions/session-1/activity')).status).toBe(405);
   });
 
+  it('bounds card artwork independently without exhausting the next browse page', async () => {
+    const request = await gateway({ browseMax: 1, mediaMax: 2 });
+    for (const [id, expected] of [
+      ['one', 200],
+      ['two', 200],
+      ['three', 429],
+    ]) {
+      expect((await request(`/api/v1/libraries/library-1/artwork/scene/${id}/cover`)).status).toBe(
+        expected
+      );
+    }
+    expect((await request('/api/v1/libraries/library-1/scenes')).status).toBe(200);
+    expect((await request('/api/v1/libraries/library-1/scenes')).status).toBe(429);
+  });
+
   it('does not let priority headers, query parameters, or lookalike routes borrow playback capacity', async () => {
     const request = await gateway({ browseMax: 1, mediaMax: 1 });
     expect((await request('/api/v1/libraries/library-1/scenes')).status).toBe(200);

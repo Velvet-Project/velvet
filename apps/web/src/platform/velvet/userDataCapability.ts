@@ -30,12 +30,18 @@ export const userDataStatusQueryOptions = (staleTime = 30_000) =>
     queryKey: queryKeys.userDataStatus(),
     staleTime,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ client }) => {
+      const epoch = accountEpoch();
       const subject = accountSubject(
         queryClient.getQueryData<SessionUser | null>(queryKeys.session())
       );
-      const status =
-        (await callVelvetSdk(() => getSystemInfo({ throwOnError: true })))?.userData ?? null;
+      const info = await callVelvetSdk(() => getSystemInfo({ throwOnError: true }));
+      // Startup reads this before mounting the header. Seed only a missing name,
+      // never an edited or invalidated one, and ignore responses across sign-out.
+      if (info && epoch === accountEpoch() && !client.getQueryState(queryKeys.serverName())) {
+        client.setQueryData(queryKeys.serverName(), info.serverName?.trim() ?? '');
+      }
+      const status = info?.userData ?? null;
       observeOfflineUserData(status, subject);
       return status;
     },

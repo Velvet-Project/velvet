@@ -13,6 +13,8 @@ export const preloadAppShell = (doc: Document = document): void => {
   )
     names.push('velvet-home');
   if (['/scenes', '/films'].includes(doc.location?.pathname)) names.push('velvet-scenes');
+  if (/^\/(studios|performers|categories)\/?$/.test(doc.location?.pathname))
+    names.push('velvet-entities');
   preloadChunks(doc, names);
 };
 

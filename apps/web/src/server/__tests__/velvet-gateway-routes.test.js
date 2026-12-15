@@ -421,9 +421,17 @@ describe('Velvet Server gateway route table', () => {
     expect(matchGatewayRoute(method, url)).toMatchObject({ tier: 'read', admission: 'media' });
   });
 
+  it('keeps artwork authorization and the mutation budget independent of card reads', () => {
+    const path = '/api/v1/libraries/lib/artwork/scene/id/cover';
+    expect(matchGatewayRoute('GET', path)).toMatchObject({ tier: 'admin', admission: 'media' });
+    for (const method of ['POST', 'PUT', 'DELETE'])
+      expect(matchGatewayRoute(method, path)).toMatchObject({ tier: 'admin', admission: 'browse' });
+  });
+
   it('keeps every other route off the media budget', () => {
     const media = GATEWAY_ROUTES.filter((entry) => entry.admission === 'media');
     expect(media.map((entry) => `${entry.method} ${entry.path}`).sort()).toEqual([
+      'GET /api/v1/libraries/{libraryId}/artwork/{targetKind}/{targetId}/{role}',
       'GET /api/v1/libraries/{libraryId}/generated-assets/{assetId}/backup-still',
       'GET /api/v1/libraries/{libraryId}/generated-assets/{assetId}/content',
       'GET /api/v1/libraries/{libraryId}/images/{imageId}/original',

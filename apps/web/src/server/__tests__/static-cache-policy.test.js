@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import {
   createDistStaticHandler,
+  entryHints,
   createSpaFallbackHandler,
   staticCacheControl,
 } from '../static-cache-policy.js';
@@ -69,6 +70,23 @@ describe('dist static serving', () => {
           })
       )
     );
+  });
+
+  it('only hints the entry script and public hashed entry assets', () => {
+    const dir = path.join(distPath, 'hints');
+    fs.mkdirSync(dir);
+    expect(entryHints(dir)).toBeUndefined();
+    fs.writeFileSync(
+      path.join(dir, 'index.html'),
+      '<script type="module" crossorigin src="/assets/index-12_ab-CD.js"></script>' +
+        '<link rel="stylesheet" crossorigin href="/assets/index-A1234567.css">' +
+        '<link href="/api/v1/system/info"><script src="/assets/Admin-12345678.js"></script>'
+    );
+    expect(entryHints(dir).link).toEqual([
+      '</velvet-entry.js>; rel=preload; as=script',
+      '</assets/index-12_ab-CD.js>; rel=preload; as=script; crossorigin',
+      '</assets/index-A1234567.css>; rel=preload; as=style; crossorigin',
+    ]);
   });
 
   const start = async () => {

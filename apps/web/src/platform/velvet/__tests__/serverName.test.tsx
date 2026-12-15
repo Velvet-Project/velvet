@@ -2,7 +2,10 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { useServerDisplayName } from '../serverName';
+import { getSystemInfo } from '../generated';
+import { userDataStatusQueryOptions } from '../userDataCapability';
+import { queryKeys } from '../../query/keys';
+import { serverNameQueryOptions, useServerDisplayName } from '../serverName';
 import { setDiscreetMode } from '../../../modules/discreet/discreetMode';
 
 const systemInfo = vi.hoisted(() => ({ serverName: undefined as string | undefined }));
@@ -56,4 +59,17 @@ it('keeps the brand in discreet mode, since a server name can identify its owner
   renderName();
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(screen.getByTestId('name')).toHaveTextContent('Velvet');
+});
+
+it('reuses startup system info without overwriting a later server name edit', async () => {
+  const client = new QueryClient();
+  systemInfo.serverName = '  Studio  ';
+  vi.mocked(getSystemInfo).mockClear();
+  await client.fetchQuery(userDataStatusQueryOptions());
+  expect(await client.fetchQuery(serverNameQueryOptions())).toBe('Studio');
+  expect(getSystemInfo).toHaveBeenCalledTimes(1);
+  client.setQueryData(queryKeys.serverName(), 'Edited');
+  await client.fetchQuery(userDataStatusQueryOptions(0));
+  expect(client.getQueryData(queryKeys.serverName())).toBe('Edited');
+  client.clear();
 });
