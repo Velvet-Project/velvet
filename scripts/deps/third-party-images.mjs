@@ -113,7 +113,7 @@ export const ciToolImages = {
     reason: 'the release job\'s container',
     files: ['.github/workflows/release-container.yml'],
   },
-  'moby/buildkit:v0.34.2': {
+  'moby/buildkit:v0.35.2': {
     reason: 'the BuildKit engine setup-buildx-action starts for the release builds',
     files: ['.github/workflows/release-container.yml'],
   },

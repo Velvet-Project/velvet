@@ -30,14 +30,14 @@ var releaseImageSources = []string{".github/workflows/release-container.yml", "a
 // their own sources: the release deployment's Alpine images are not a license
 // for a CI step to run Alpine.
 var stepImageExceptions = map[string]stepImageException{
-	"moby/buildkit:v0.34.2": {"the BuildKit engine setup-buildx-action starts; it has no Debian image, " +
+	"moby/buildkit:v0.35.2": {"the BuildKit engine setup-buildx-action starts; it has no Debian image, " +
 		"and every build step runs in the Dockerfile's own Debian stages",
 		[]string{".github/workflows/ci.yml", ".github/workflows/release-container.yml"}},
 	"postgres:17-alpine": {"the release deployment's own PostgreSQL (compose.yaml); " +
 		"release conformance proves that deployment as it ships", releaseImageSources},
 	"valkey/valkey:8-alpine": {"the release deployment's own Valkey (compose.yaml); " +
 		"release conformance proves that deployment as it ships", releaseImageSources},
-	"alpine:3.24": {"the release deployment's own init image (compose.yaml); " +
+	"alpine:3.25": {"the release deployment's own init image (compose.yaml); " +
 		"release conformance proves that deployment as it ships, and the hardware transcode " +
 		"conformance, which runs that deployment, cleans its data up with it",
 		append([]string{".github/workflows/transcode-hardware-conformance.yml"}, releaseImageSources...)},
@@ -124,7 +124,7 @@ func TestStepImageContractCatchesNonDebianImages(t *testing.T) {
 		"an unpinned image in env":              {"  IMAGE: ubuntu:24.04\n  run: docker run \"$IMAGE\" true", 1},
 		"an unpinned default in a script":       {"image=${VELVET_TEST_POSTGRES_IMAGE:-postgres:18.7-trixie}", 1},
 		"an unpinned assignment":                {"export trace_image=alpine:3", 1},
-		"an excepted image outside its sources": {"  run: docker run --rm alpine:3.24" + digest + " sh -c make", 1},
+		"an excepted image outside its sources": {"  run: docker run --rm alpine:3.25" + digest + " sh -c make", 1},
 	} {
 		if got := stepImageProblems(map[string]string{"test": test.source}); len(got) != test.problems {
 			t.Errorf("%s: %d problems %q, want %d", name, len(got), got, test.problems)
@@ -150,7 +150,7 @@ func TestStepImageExceptionsHoldOnlyInTheirOwnSources(t *testing.T) {
 			t.Errorf("%s: %d problems %q, want %d", source, len(got), got, want)
 		}
 	}
-	buildkit := "driver-opts: image=moby/buildkit:v0.34.2" + digest
+	buildkit := "driver-opts: image=moby/buildkit:v0.35.2" + digest
 	if got := stepImageProblems(map[string]string{".github/workflows/perf.yml": buildkit}); len(got) != 1 {
 		t.Errorf("BuildKit outside its sources: %d problems %q, want 1", len(got), got)
 	}
