@@ -14,7 +14,15 @@ import { installSessionExpiryFetchGuard } from './platform/auth/sessionExpiry';
 const locateUserData = async () => {
   try {
     const { bootstrapUserDataModule, warmHomeQueries } = await import('./modules/user-data/module');
-    await bootstrapUserDataModule();
+    // Home can mount with verified identity while storage-dependent sections
+    // are pending. Other routes still wait for their synchronous storage readers.
+    if (window.location.pathname === '/') {
+      await new Promise<void>((ready, reject) => {
+        bootstrapUserDataModule(ready).then(() => ready(), reject);
+      });
+    } else {
+      await bootstrapUserDataModule();
+    }
     return warmHomeQueries;
   } catch {
     // The module could not load: the same as user data that could not be located.

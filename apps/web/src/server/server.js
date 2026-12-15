@@ -116,6 +116,7 @@ import {
   createDistStaticHandler,
   createSpaFallbackHandler,
   entryHints,
+  startGatewayTiming,
 } from './static-cache-policy.js';
 import { configureGatewayQueryParsing } from './query-parsing.js';
 import { mountRetiredMediaGateway } from './retired-media-gateway.js';
@@ -471,8 +472,10 @@ app.use((req, res, next) => {
   }
 
   // Include session renewal in the gateway timing, independent of upstream redirects.
-  if (isBrowserEntryRequest(req)) {
-    res.locals.entryStarted = performance.now();
+  const entry = isBrowserEntryRequest(req);
+  if (entry || req.path.startsWith('/api/v1/') || req.path === '/auth/user')
+    startGatewayTiming(req, res);
+  if (entry) {
     if (hints && req.headers['sec-fetch-dest'] === 'document' && req.headers.cookie)
       res.writeEarlyHints?.(hints);
   }

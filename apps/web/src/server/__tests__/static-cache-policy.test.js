@@ -12,6 +12,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   createDistStaticHandler,
   entryHints,
+  startGatewayTiming,
   createSpaFallbackHandler,
   staticCacheControl,
 } from '../static-cache-policy.js';
@@ -97,7 +98,13 @@ describe('dist static serving', () => {
     app.use(createDistStaticHandler(distPath));
     app.use((req, res, next) => {
       if (req.path === '/renewed') req.renewalTiming = { discovery: 0, grant: 725, profile: 270 };
-      res.locals.entryStarted = performance.now() - 2;
+      startGatewayTiming(req, res);
+      if (req.path === '/api/v1/system/info') {
+        res.locals.upstreamMs = 1.25;
+        req.renewalWaitMs = 321;
+        res.locals.entrySessionMs = 322;
+        return res.json({});
+      }
       res.locals.entrySessionMs = 1.5;
       next();
     });
@@ -138,6 +145,15 @@ describe('dist static serving', () => {
       expect(await response.text()).toContain('<title>Velvet</title>');
       expect(response.headers.get('cache-control')).toBe('no-cache');
     }
+  });
+
+  it('separates API session wait from upstream headers without leaking between requests', async () => {
+    const get = await start();
+    const info = await get('/api/v1/system/info');
+    expect(info.headers.get('server-timing')).toContain(
+      'session;dur=322, upstream;dur=1.3, oidc-wait;dur=321'
+    );
+    expect((await get('/')).headers.get('server-timing')).not.toContain('upstream');
   });
 
   it('reports slow renewal phases only on the request that renewed', async () => {

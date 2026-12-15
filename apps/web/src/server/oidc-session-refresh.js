@@ -196,7 +196,15 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
   const renew = (request, adopt, { tokenExpiry = false, early = false } = {}) => {
     const key = request.sessionID || request.session;
     const existing = pendingRenewals.get(key);
-    if (existing) return { pending: existing, joined: true };
+    if (existing) {
+      const started = now();
+      return {
+        pending: existing.finally(() => {
+          request.renewalWaitMs = now() - started;
+        }),
+        joined: true,
+      };
+    }
 
     const oidcClient = getOidcClient?.();
     const pending = (async () => {
@@ -265,12 +273,12 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
         else if (!early) recordCheckFailure(session);
       });
       const finished = now();
+      request.renewalTiming = {
+        discovery: discovered - started,
+        grant: granted - discovered,
+        profile: finished - granted,
+      };
       if (finished - started >= 500) {
-        request.renewalTiming = {
-          discovery: discovered - started,
-          grant: granted - discovered,
-          profile: finished - granted,
-        };
         logger?.warn?.('Slow OIDC session renewal', {
           discoveryMs: discovered - started,
           grantMs: granted - discovered,

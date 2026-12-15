@@ -310,10 +310,17 @@ export const createVelvetServerGateway = ({
       };
       const fetchUpstream = async (signal) => {
         let sent = false;
-        const send = () => {
+        const send = async () => {
           if (sent) upstreamRequest = createUpstreamRequest();
           sent = true;
-          return fetchImpl(upstreamRequest, { signal, headers: createUpstreamHeaders() });
+          const started = performance.now();
+          try {
+            return await fetchImpl(upstreamRequest, { signal, headers: createUpstreamHeaders() });
+          } finally {
+            if (response.locals?.entryStarted !== undefined)
+              response.locals.upstreamMs =
+                (response.locals.upstreamMs ?? 0) + performance.now() - started;
+          }
         };
         const outcome = await fetchWithSessionRenewal({
           request,

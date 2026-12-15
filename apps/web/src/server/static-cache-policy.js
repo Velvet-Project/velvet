@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import onHeaders from 'on-headers';
 import expressStaticGzip from 'express-static-gzip';
 
 const IMMUTABLE = 'public, max-age=31536000, immutable';
@@ -76,17 +77,30 @@ export const createSpaFallbackHandler = (distPath) => {
       throw error;
     });
     const html = await shell;
-    if (res.locals.entryStarted !== undefined) {
-      const total = performance.now() - res.locals.entryStarted;
-      const session = res.locals.entrySessionMs;
-      const timings = [`gateway;dur=${total.toFixed(1)}`];
-      if (session !== undefined) timings.push(`session;dur=${session.toFixed(1)}`);
-      if (req.renewalTiming) {
-        for (const [phase, duration] of Object.entries(req.renewalTiming))
-          timings.push(`oidc-${phase};dur=${duration}`);
-      }
-      res.setHeader('Server-Timing', timings.join(', '));
-    }
     res.type('html').send(html);
   };
 };
+
+// Emit durations only. The header is calculated for each response, including
+// streamed API responses and failures, and never enters the catalog cache.
+export function startGatewayTiming(req, res) {
+  res.locals.entryStarted = performance.now();
+  onHeaders(res, () => {
+    const metrics = {
+      gateway: performance.now() - res.locals.entryStarted,
+      session: res.locals.entrySessionMs,
+      upstream: res.locals.upstreamMs,
+      'oidc-wait': req.renewalWaitMs,
+      'oidc-discovery': req.renewalTiming?.discovery,
+      'oidc-grant': req.renewalTiming?.grant,
+      'oidc-profile': req.renewalTiming?.profile,
+    };
+    res.setHeader(
+      'Server-Timing',
+      Object.entries(metrics)
+        .filter(([, ms]) => Number.isFinite(ms))
+        .map(([name, ms]) => name + ';dur=' + Number(ms.toFixed(1)))
+        .join(', ')
+    );
+  });
+}

@@ -22,12 +22,14 @@ export interface UserDataModuleState {
 }
 
 /**
- * Resolves the session's account and where its user data lives before the app renders, so
- * synchronous readers use the right account bucket from the first frame. User data is read
+ * Resolves the session's account and where its user data lives. Home can start
+ * rendering once the cookie is verified, before storage authority is known. User data is read
  * and written through Velvet Core's typed operations; the web never calls the user-data
  * plugin's resources directly.
  */
-export const bootstrapUserDataModule = async (): Promise<UserDataModuleState> => {
+export const bootstrapUserDataModule = async (
+  onHomeReady?: () => void
+): Promise<UserDataModuleState> => {
   try {
     const initial = captureAccount();
     const authority = resolveUserDataHome((user) => {
@@ -41,7 +43,8 @@ export const bootstrapUserDataModule = async (): Promise<UserDataModuleState> =>
         return;
       observeOfflineAccount(accountSubject(user), accountPin(user));
       queryClient.setQueryData(queryKeys.session(), user);
-    });
+      onHomeReady?.();
+    }, Boolean(onHomeReady));
     if (location.pathname === '/') {
       homeCode = loadHomeCode();
       void homeCode.catch(() => {

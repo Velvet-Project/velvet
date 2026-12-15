@@ -125,15 +125,28 @@ const resolveAuthority = async (options: HomeOptions = {}): Promise<HomeAuthorit
 // Initial discovery needs no private bucket before verification. Compare the
 // issuer-qualified subjects directly so hashing cannot delay the second request.
 export const resolveUserDataHome = async (
-  onVerified?: (user: SessionUser) => void
+  onVerified?: (user: SessionUser) => void,
+  allowPendingCapability = false
 ): Promise<UserDataHome> => {
-  const [first, available] = await Promise.all([
+  let pending = true;
+  const capability = readUserDataCapability().finally(() => {
+    pending = false;
+  });
+  const [first] = await Promise.all([
     getAuthenticatedSessionUser({ current: 'immediate' }),
-    readUserDataCapability(),
+    allowPendingCapability ? undefined : capability,
   ]);
+  const verifyAfterDiscovery = pending;
   const verified = await resolveAccountIdentity(undefined, true);
   if (accountSubject(first) !== accountSubject(verified.user)) throw changedHome();
   if (verified.user) onVerified?.(verified.user);
+  const available = await capability;
+  // A slow capability response can span a sign-out. Never assign storage
+  // authority to a different cookie, even when Home has already mounted.
+  if (verifyAfterDiscovery) {
+    const current = await getAuthenticatedSessionUser({ current: 'immediate' });
+    if (accountSubject(current) !== accountSubject(verified.user)) throw accountChanged();
+  }
   const authority: HomeAuthority = {
     account: verified.digest,
     home: verified.digest && available ? 'core' : 'browser',

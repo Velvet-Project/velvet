@@ -176,11 +176,14 @@ describe('OIDC session provider re-check', () => {
     const requests = [store.request('s1'), store.request('s1'), store.request('s1')];
     const results = requests.map((request) => renewal.recheckSession(request));
     await vi.waitFor(() => expect(refreshTokenGrant).toHaveBeenCalledOnce());
+    advance(325);
     releaseGrant();
 
     await expect(Promise.all(results)).resolves.toEqual(['active', 'active', 'active']);
     expect(refreshTokenGrant).toHaveBeenCalledOnce();
     expect(refreshTokenGrant).toHaveBeenCalledWith(configuration, 'refresh-1');
+    expect(requests[0].renewalTiming.grant).toBe(325);
+    expect(requests.slice(1).map((request) => request.renewalWaitMs)).toEqual([325, 325]);
     const persisted = store.read('s1');
     expect(persisted.tokens).toEqual({
       access_token: 'access-2',

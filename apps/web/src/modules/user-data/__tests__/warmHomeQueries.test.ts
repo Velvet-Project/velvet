@@ -118,3 +118,20 @@ it('does not hand a warm generation read to another sign-in', async () => {
   await learnClearGenerationsAtSignIn();
   expect(calls.filter((path) => path === '/api/v1/user-data')).toHaveLength(2);
 });
+
+it('releases Home after verified identity while system info is pending and rechecks after a switch', async () => {
+  const info = Promise.withResolvers<Response>();
+  const ready = vi.fn();
+  let reads = 0;
+  vi.stubGlobal('fetch', async (input: Request | string) => {
+    if (input !== '/auth/user') return info.promise;
+    return Response.json({ authenticated: true, user: { id: ++reads <= 2 ? 'viewer' : 'other' } });
+  });
+  const startup = bootstrapUserDataModule(ready);
+  await vi.waitFor(() => expect(ready).toHaveBeenCalledTimes(1));
+  expect(reads).toBe(2);
+  expect(queryClient.getQueryData(queryKeys.session())).toMatchObject({ id: 'viewer' });
+  info.resolve(Response.json({ userData: { available: true } }));
+  expect(await startup).toEqual({ home: 'browser' });
+  expect(reads).toBe(3);
+});
