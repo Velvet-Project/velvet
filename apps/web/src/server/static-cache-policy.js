@@ -27,13 +27,15 @@ export const entryHints = (distPath) => {
     if (error.code === 'ENOENT') return undefined;
     throw error;
   }
-  const link = ['</velvet-entry.js>; rel=preload; as=script'];
+  const link = [];
   for (const [, asset, ext] of html.matchAll(
-    /(?:src|href)="(\/assets\/index-[\w-]{8,}\.(js|css))"/g
+    /(?:src|href)="(\/assets\/(?:index|velvet-entry|c)-[\w-]{8,}\.(js|css))"/g
   )) {
-    link.push(`<${asset}>; rel=preload; as=${ext === 'js' ? 'script' : 'style'}; crossorigin`);
+    // The classic bootstrap has no crossorigin attribute. Module scripts and CSS do.
+    const mode = asset.startsWith('/assets/velvet-entry-') ? '' : '; crossorigin';
+    link.push(`<${asset}>; rel=preload; as=${ext === 'js' ? 'script' : 'style'}${mode}`);
   }
-  return { link };
+  return link.length ? { link } : undefined;
 };
 
 export const staticCacheControl = (requestPath) => {

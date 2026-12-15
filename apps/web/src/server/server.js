@@ -2,6 +2,7 @@ import express, { Router } from 'express';
 import compression from 'compression';
 import session from 'express-session';
 import helmet from 'helmet';
+import http from 'node:http';
 import https from 'https';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -359,10 +360,21 @@ const initializeOIDC = async () => {
     // Dynamic import for openid-client v6 - completely new API
     const openidClient = await import('openid-client');
 
+    const { createIssuerFetch } = await import('./issuer-fetch.js');
+    const issuerFetch = createIssuerFetch();
+
     // Store openid-client functions for later use
     oidcClient = {
       discovery: createOidcDiscovery(() =>
-        openidClient.discovery(new URL(OIDC_AUTHORITY), OIDC_CLIENT_ID, OIDC_CLIENT_SECRET)
+        openidClient.discovery(
+          new URL(OIDC_AUTHORITY),
+          OIDC_CLIENT_ID,
+          OIDC_CLIENT_SECRET,
+          undefined,
+          {
+            [openidClient.customFetch]: issuerFetch,
+          }
+        )
       ),
       buildAuthorizationUrl: openidClient.buildAuthorizationUrl,
       authorizationCodeGrant: openidClient.authorizationCodeGrant,
@@ -1440,11 +1452,17 @@ process.on('uncaughtException', (err) => {
   process.exit(1);
 });
 
-app.listen(PORT, HOST);
+// Keep the proxy's upstream connection available between page visits. Direct
+// installations retain Node's default idle timeout. Request deadlines are unchanged.
+const listenerOptions =
+  WEB_TRUST.behindProxy || WEB_TRUST.rangeCount || WEB_TRUST.proxySecret
+    ? { keepAliveTimeout: 95_000 }
+    : {};
+http.createServer(listenerOptions, app).listen(PORT, HOST);
 
 const httpsConfig = resolveHttpsServerConfig({ cwd: __dirname });
 if (httpsConfig.enabled) {
-  https.createServer(httpsConfig.options, app).listen(httpsConfig.port, () => {});
+  https.createServer({ ...httpsConfig.options, ...listenerOptions }, app).listen(httpsConfig.port);
 } else if (process.env.HTTPS_PORT) {
   logger.error(`⚠️  HTTPS server disabled: ${httpsConfig.reason}`);
 }
