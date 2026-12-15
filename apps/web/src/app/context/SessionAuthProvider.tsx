@@ -8,12 +8,11 @@ import React, {
   useLayoutEffect,
   useSyncExternalStore,
 } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadPreferencesFromCore } from '../../utils/userPreferences';
 import { hydrateViewingHistory } from '../../modules/user-data/viewingHistory';
 import { learnClearGenerationsAtSignIn } from '../../modules/user-data/clearGenerations';
 import { configService } from '../../config/runtime';
-import { queryClient } from '../../platform/query/client';
 import { ACCOUNT_DATA_QUERY_ROOTS, queryKeys } from '../../platform/query/keys';
 import { retireAccountQueries } from '../../platform/query/accountQueries';
 import {
@@ -68,15 +67,18 @@ const SessionAuthContext = createContext<SessionAuthContextType | undefined>(und
 // A retirement is a session fact: the session is verified again before anything treats it as
 // signed in or out. The cached session is kept until /auth/user answers (protected routes wait
 // meanwhile); a lookup that fails then answers signed-out rather than the retired account.
-const verifySession = (reason: 'retirement' | 'check' | 'account-change'): void => {
+const verifySession = (
+  client: QueryClient,
+  reason: 'retirement' | 'check' | 'account-change'
+): void => {
   const wasVerifying = sessionVerifying();
   const requiresFreshAnswer = reason !== 'check';
   if (requiresFreshAnswer || !wasVerifying) beginSessionVerification();
   const filters = { queryKey: queryKeys.session() };
   // A lookup that already settled can still be finishing in the query cache. It can no
   // longer see the new generation, so cancel it before refetching for newer evidence.
-  if (requiresFreshAnswer && !wasVerifying) void queryClient.cancelQueries(filters);
-  void queryClient.invalidateQueries(filters, { cancelRefetch: false });
+  if (requiresFreshAnswer && !wasVerifying) void client.cancelQueries(filters);
+  void client.invalidateQueries(filters, { cancelRefetch: false });
 };
 
 export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -129,10 +131,10 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
       previousProvenanceViewer.current !== null &&
       previousProvenanceViewer.current !== provenanceViewer
     ) {
-      void forgetLinkProvenance(queryClient);
+      void forgetLinkProvenance(client);
     }
     previousProvenanceViewer.current = provenanceViewer;
-  }, [isLoading, provenanceViewer]);
+  }, [client, isLoading, provenanceViewer]);
 
   useEffect(() => {
     const pageHide = (event: PageTransitionEvent) => {
@@ -154,10 +156,11 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const denied = () => {
       clearPlaybackSessions();
       retireOfflineAccount();
-      verifySession('retirement');
+      verifySession(client, 'retirement');
     };
     const check = (event: Event) =>
       verifySession(
+        client,
         event instanceof CustomEvent && event.detail === 'account-change'
           ? 'account-change'
           : 'check'
@@ -168,7 +171,7 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
       window.removeEventListener('velvet-account-denied', denied);
       window.removeEventListener(ACCOUNT_CHECK_EVENT, check);
     };
-  }, []);
+  }, [client]);
 
   useEffect(() => {
     if (!user?.id || user.authDisabled) {
@@ -188,10 +191,10 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
     () =>
       subscribeAccountChanges(() => {
         retireOfflineAccount();
-        void forgetLinkProvenance(queryClient);
-        verifySession('retirement');
+        void forgetLinkProvenance(client);
+        verifySession(client, 'retirement');
       }),
-    []
+    [client]
   );
 
   // Sign-in reads the account's chosen home. Browser-only collections stay local;

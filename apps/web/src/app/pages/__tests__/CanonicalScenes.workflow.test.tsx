@@ -2700,11 +2700,18 @@ describe('canonical scene workflow', () => {
   );
 
   it('shows artwork it already knows and reads the resume position while the scene loads', async () => {
+    appQueryClient.clear();
+    onTestFinished(() => appQueryClient.clear());
     const requests: string[] = [];
     let answerScene!: () => void;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = requestPath(input);
       requests.push(url);
+      if (url === '/auth/user')
+        return Response.json({
+          authenticated: true,
+          user: { id: 'admin', name: 'Admin', email: '' },
+        });
       if (url === '/api/v1/system/info') return Response.json({ userData: { available: true } });
       if (url === `/api/v1/scenes/${sceneId}`) {
         await new Promise<void>((resolve) => {
@@ -2715,9 +2722,10 @@ describe('canonical scene workflow', () => {
       if (url.includes('/relationships/')) return Response.json({ items: [] });
       return new Response(null, { status: 404 });
     });
+    observeOfflineAccount('oidc\0\0admin', 'a'.repeat(64));
+    onTestFinished(() => retireOfflineAccount());
     // Resume reads ask the app's session; this viewer is signed in.
     appQueryClient.setQueryData(queryKeys.session(), { id: 'admin', name: 'Admin', email: '' });
-    onTestFinished(() => appQueryClient.removeQueries({ queryKey: queryKeys.session() }));
     // The browse grid the viewer came from already holds the scene's summary.
     const client = createTestClient();
     client.setQueryData(['velvet', 'scenes', libraryId, '', { limit: 50 }], {
