@@ -193,7 +193,7 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
   // Runs `adopt` and, when it does not adopt, a refresh-token grant — once per session at a
   // time. Resolves to { tokens } (null when there is nothing to renew) or rejects with the
   // provider error. Joined callers reload their own session copy afterwards.
-  const renew = (request, adopt, tokenExpiry = false) => {
+  const renew = (request, adopt, { tokenExpiry = false, early = false } = {}) => {
     const key = request.sessionID || request.session;
     const existing = pendingRenewals.get(key);
     if (existing) return { pending: existing, joined: true };
@@ -209,7 +209,7 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
       if (!isNonEmptyString(refreshToken)) return { tokens: null };
       if (!oidcClient?.refreshTokenGrant) {
         // OIDC is not initialized (startup discovery failed): the provider is unreachable.
-        await markCheckFailed(currentSession);
+        if (!early) await markCheckFailed(currentSession);
         return { tokens: null, failed: true };
       }
       let tokens;
@@ -221,11 +221,11 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
         discovered = now();
         tokens = await oidcClient.refreshTokenGrant(configuration, refreshToken);
       } catch (error) {
-        if (!isRefreshGrantRejected(error)) await markCheckFailed(currentSession);
+        if (!isRefreshGrantRejected(error) && !early) await markCheckFailed(currentSession);
         throw error;
       }
       if (!isNonEmptyString(tokens?.access_token)) {
-        await markCheckFailed(currentSession);
+        if (!early) await markCheckFailed(currentSession);
         return { tokens: null, failed: true };
       }
       const granted = now();
@@ -260,7 +260,9 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
         }
         profileFresh = await refreshProfile(session, configuration, tokens.access_token);
         if (profileFresh) markChecked(session);
-        else recordCheckFailure(session);
+        // Early attempts have a separate store claim for backoff. Never let a
+        // speculative failure defer a required check, even after token rotation.
+        else if (!early) recordCheckFailure(session);
       });
       const finished = now();
       if (finished - started >= 500) {
@@ -386,7 +388,7 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
           now() - currentCheckedAt < settings.recheckIntervalMs
         );
       },
-      expired(session.tokens)
+      { tokenExpiry: expired(session.tokens) }
     );
 
     let outcome;
@@ -468,7 +470,64 @@ export const createOidcSessionRenewal = ({ getOidcClient, settings, now = Date.n
     return mode;
   };
 
-  return { refreshAccessToken, recheckSession, beginSession };
+  // Only successful browsing traffic can trigger work. Never keep an idle
+  // account alive with a timer, or change when foreground checks are required.
+  const scheduleRenewal = (request, response) => {
+    const session = request.session;
+    if (
+      !isOidcSession(session) ||
+      !session._sessionGeneration ||
+      !isNonEmptyString(session.tokens.refresh_token) ||
+      session.oidcSession?.retryAt ||
+      pendingRenewals.has(request.sessionID)
+    ) {
+      return;
+    }
+    const profileDue = session.oidcSession?.checkedAt + settings.recheckIntervalMs;
+    const tokenDue = Number.isFinite(session.tokens.expires_at)
+      ? session.tokens.expires_at * 1000
+      : Infinity;
+    const deadline = Math.min(profileDue, tokenDue);
+    const remaining = deadline - now();
+    if (!(remaining >= 15_000 && remaining <= 60_000)) return;
+
+    response.once('finish', async () => {
+      if (
+        response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        !request.session ||
+        deadline - now() < 15_000 ||
+        pendingRenewals.has(request.sessionID)
+      )
+        return;
+      try {
+        if (!(await request.sessionStore.claimEarlyRenewal(session._sessionGeneration))) return;
+        // The response can finish after another request rotated the grant or
+        // logged out. renew reloads from the fenced store before doing work.
+        const { pending } = renew(
+          request,
+          (current) =>
+            current._sessionGeneration !== session._sessionGeneration ||
+            current.tokens?.access_token !== session.tokens.access_token ||
+            current.tokens?.refresh_token !== session.tokens.refresh_token ||
+            current.oidcSession?.checkedAt !== session.oidcSession.checkedAt ||
+            Boolean(current.oidcSession?.retryAt),
+          { tokenExpiry: profileDue - now() > 60_000, early: true }
+        );
+        await pending;
+      } catch (error) {
+        if (isRefreshGrantRejected(error) && request.session) {
+          request.session.destroy((failure) => {
+            if (failure) logger?.error?.('Could not remove rejected OIDC session');
+          });
+        } else {
+          logger?.warn?.('Early OIDC renewal unavailable');
+        }
+      }
+    });
+  };
+
+  return { refreshAccessToken, recheckSession, beginSession, scheduleRenewal };
 };
 
 export const createOidcSessionAccessTokenRefresher = ({ getOidcClient, now, logger }) =>
@@ -490,6 +549,9 @@ export const createOidcSessionRecheckMiddleware = ({ renewal, logger }) => {
     if (!request.session || request.path?.startsWith('/auth/')) return next();
     try {
       const state = await renewal.recheckSession(request, request.path?.startsWith('/api/v1/'));
+      if (state === 'active' && request.method === 'GET' && request.path?.startsWith('/api/v1/')) {
+        renewal.scheduleRenewal(request, response);
+      }
       if (state === 'expired') {
         response.setHeader('X-Velvet-Session-Expired', 'true');
         await endOidcSession(request);

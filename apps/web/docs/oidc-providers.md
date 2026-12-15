@@ -53,9 +53,15 @@ What happens after sign-in depends on whether the provider issued a refresh toke
 
 **Provider re-check (refresh token issued).** Every `VELVET_OIDC_RECHECK_MINUTES` (default `30`,
 range 5–720), the next request from the browser triggers a refresh-token grant at the provider.
-It runs once per session, even for concurrent requests. It also shares that single flight with
-the access-token refresh that follows a Velvet Server `401`. A rotating refresh token is
-therefore never redeemed twice.
+Concurrent requests within a gateway share one renewal, including refreshes after a Velvet Server `401`.
+
+While someone browses, a successful authenticated `GET /api/v1/…` can start a renewal **after**
+the response finishes if the access token or profile check is due in 15–60 seconds. A shared
+Valkey claim limits early attempts to one per minute per session across gateways. Token-only
+renewals leave the profile deadline unchanged. There is no idle polling. If no request falls
+in that window or the early attempt fails, the usual foreground deadlines still apply.
+A rejected early grant removes the stored session. An already completed response cannot
+carry the expiry header, so the browser sees the sign-out on its next protected request.
 
 - **Success:** the new access token is stored, along with the new refresh token when the provider rotates it. A subject-matching UserInfo response replaces the stored profile and renews its authorization freshness, including the canonical administrator roles described above.
 - **`invalid_grant`:** the refresh token was revoked or expired, or the account was disabled or deleted. The session ends at once. The response carries `X-Velvet-Session-Expired: true`, and the browser guard starts its logout flow, as it does for an unrecoverable `401`.

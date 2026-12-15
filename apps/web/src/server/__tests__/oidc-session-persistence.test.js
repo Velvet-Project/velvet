@@ -37,6 +37,12 @@ async function harness({
 } = {}) {
   let clock = LOGIN_AT;
   const backend = sessionBackend();
+  const claims = new Set();
+  backend.setIfAbsent = vi.fn(async (key) => {
+    if (claims.has(key)) return false;
+    claims.add(key);
+    return true;
+  });
   const effects = [];
   const command = vi.fn(async (path, options) => {
     effects.push({ path, method: options.method });
@@ -104,6 +110,7 @@ async function harness({
       res.json({ authenticated: Boolean(req.session?.user) });
     });
     app.use((req, res, next) => (req.session?.user ? next() : res.sendStatus(401)));
+    app.get('/api/v1/browse', (_req, res) => res.sendStatus(200));
     app.get('/owner', (req, res) =>
       res.json({ owner: req.session.user.id, note: req.session.note ?? null })
     );
@@ -398,5 +405,103 @@ describe('renewed token permission snapshots', () => {
     if (userInfo !== 'matching') {
       expect(saved.oidcSession.retryAt).toBe(LOGIN_AT + 32 * MINUTE);
     }
+  });
+});
+
+describe('active browsing renewal', () => {
+  it('finishes browsing before the profile check and coalesces across replicas', async () => {
+    const release = deferred();
+    const h = await harness({
+      grant: async () => {
+        await release.promise;
+        return { access_token: 'new', refresh_token: 'rotated' };
+      },
+    });
+    const { cookie, id } = await h.login();
+    h.advance(29.5 * MINUTE);
+    try {
+      for (const replica of [0, 1])
+        expect((await h.send('/api/v1/browse', { cookie, replica })).status).toBe(200);
+      expect(h.client.refreshTokenGrant).toHaveBeenCalledTimes(1);
+    } finally {
+      release.resolve();
+    }
+    await vi.waitFor(async () =>
+      expect((await h.backend.get('sess:' + id)).tokens.refresh_token).toBe('rotated')
+    );
+    h.advance(MINUTE);
+    expect((await h.send('/owner', { cookie })).status).toBe(200);
+    expect(h.client.fetchUserInfo).toHaveBeenCalledTimes(1);
+    expect(h.client.refreshTokenGrant).toHaveBeenCalledTimes(1);
+  });
+
+  it('only renews near expiry and leaves a fresh profile deadline intact', async () => {
+    const h = await harness();
+    const { cookie, id } = await h.login();
+    const key = 'sess:' + id;
+    const session = await h.backend.get(key);
+    session.tokens.expires_at = (LOGIN_AT + 5 * MINUTE) / 1000;
+    await h.backend.set(key, session);
+    await h.send('/api/v1/browse', { cookie });
+    expect(h.backend.setIfAbsent).not.toHaveBeenCalled();
+    h.advance(4.5 * MINUTE);
+    await h.send('/api/v1/browse', { cookie });
+    await vi.waitFor(async () =>
+      expect((await h.backend.get(key)).tokens.refresh_token).toBe('rotated-refresh-1')
+    );
+    expect(h.client.fetchUserInfo).not.toHaveBeenCalled();
+    expect((await h.backend.get(key)).oidcSession.checkedAt).toBe(LOGIN_AT);
+  });
+
+  it('keeps the original deadline after an early provider failure', async () => {
+    const h = await harness();
+    const { cookie, id } = await h.login();
+    h.client.refreshTokenGrant.mockRejectedValueOnce(new Error('offline'));
+    h.advance(29.5 * MINUTE);
+    await h.send('/api/v1/browse', { cookie });
+    await vi.waitFor(() => expect(h.client.refreshTokenGrant).toHaveBeenCalledTimes(1));
+    h.advance(0.5 * MINUTE);
+    expect((await h.send('/owner', { cookie })).status).toBe(200);
+    expect(h.client.refreshTokenGrant).toHaveBeenCalledTimes(2);
+    expect((await h.backend.get('sess:' + id)).oidcSession.checkedAt).toBe(LOGIN_AT + 30 * MINUTE);
+  });
+
+  it('cannot resurrect a session signed out while early UserInfo is pending', async () => {
+    const entered = deferred();
+    const release = deferred();
+    const h = await harness({
+      userInfo: async () => {
+        entered.resolve();
+        await release.promise;
+        return { sub: 'subject-1' };
+      },
+    });
+    const { cookie, id } = await h.login();
+    h.advance(29.5 * MINUTE);
+    await h.send('/api/v1/browse', { cookie });
+    await entered.promise;
+    const save = vi.spyOn(h.backend, 'setSessionIfGeneration');
+    try {
+      expect((await h.send('/auth/logout', { cookie, method: 'POST', replica: 1 })).status).toBe(
+        204
+      );
+    } finally {
+      release.resolve();
+    }
+    await vi.waitFor(() => expect(save).toHaveBeenCalled());
+    expect(h.backend.records.has('sess:' + id)).toBe(false);
+    expect((await h.send('/owner', { cookie })).status).toBe(401);
+  });
+
+  it('ends the stored session on an early invalid grant', async () => {
+    const h = await harness({
+      grant: async () => {
+        throw Object.assign(new Error('rejected'), { error: 'invalid_grant' });
+      },
+    });
+    const { cookie, id } = await h.login();
+    h.advance(29.5 * MINUTE);
+    await h.send('/api/v1/browse', { cookie });
+    await vi.waitFor(() => expect(h.backend.records.has('sess:' + id)).toBe(false));
   });
 });

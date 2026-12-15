@@ -50,6 +50,12 @@ class KeyValueSessionStore extends Store {
       });
   }
 
+  // One speculative grant per minute across replicas. Use the opaque generation
+  // rather than copying the browser session ID into another key.
+  claimEarlyRenewal(generation) {
+    return this.store.setIfAbsent('oidc:early:' + generation, '1', 60);
+  }
+
   invalidate(sid, session) {
     this.invalidSessions.add(session);
     delete session.user;
