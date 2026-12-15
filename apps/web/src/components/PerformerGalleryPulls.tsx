@@ -10,7 +10,7 @@ import { queryKeys } from '../platform/query/keys';
 interface Props {
   libraryId: string;
   performerId: string;
-  externalAliases: Array<{ namespace: string; externalId: string }>;
+  externalAliases: Array<{ namespace: string; externalId: string; retiredInto?: string }>;
 }
 type PullResult = { id: string; failed: boolean; message: string };
 
@@ -34,7 +34,7 @@ export default function PerformerGalleryPulls({ libraryId, performerId, external
   );
   const matched = (provider: MetadataProvider) =>
     externalAliases.some((alias) => {
-      if (!alias.externalId) return false;
+      if (!alias.externalId || alias.retiredInto) return false;
       if (alias.namespace === provider.key) return true;
       try {
         return (
@@ -66,6 +66,12 @@ export default function PerformerGalleryPulls({ libraryId, performerId, external
                 failed: true,
                 message: t`Some images could not be pulled. Check Activity and try again.`,
               };
+            }
+            if (outcome.state === 'not_applied' && outcome.code === 'matched') {
+              return { id: provider.id, failed: false, message: outcome.description };
+            }
+            if (outcome.code === 'no_match' || outcome.code === 'review_required') {
+              return { id: provider.id, failed: true, message: outcome.label };
             }
             if (outcome.state !== 'applied') {
               return {

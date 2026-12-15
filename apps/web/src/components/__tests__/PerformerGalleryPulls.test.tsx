@@ -122,3 +122,17 @@ it('pulls all matched sources independently and reports partial results per prov
     within(screen.getByRole('region', { name: 'Boobpedia galleries' })).getByRole('alert')
   ).toBeVisible();
 });
+
+it.each([
+  [{ outcome: 'matched', claimCount: 0, importedImageCount: 0 }, 'No images yet'],
+  [{ outcome: 'no_match' }, 'No match found'],
+  [{ outcome: 'review_required' }, 'Review required'],
+])('distinguishes empty portraits from a missing match (%s)', async (result, message) => {
+  vi.mocked(waitForMetadataJob).mockResolvedValueOnce({ status: 'succeeded', result } as never);
+  setup();
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Force pull galleries from Babepedia' })
+  );
+  await screen.findByText(message);
+  expect(screen.queryByText('Gallery pull complete.')).not.toBeInTheDocument();
+});

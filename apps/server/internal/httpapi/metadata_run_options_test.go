@@ -46,6 +46,7 @@ func TestMetadataProviderRunRejectsConflictingOptions(t *testing.T) {
 		body    map[string]any
 		message string
 	}{
+		{name: "uppercase UUIDs", body: map[string]any{"entityId": strings.ToUpper(scene.ID), "pullGalleries": true}},
 		{name: "plain", body: map[string]any{}},
 		{name: "background", body: map[string]any{"background": true}},
 		{name: "gallery pull", body: map[string]any{"pullGalleries": true}},
@@ -72,8 +73,12 @@ func TestMetadataProviderRunRejectsConflictingOptions(t *testing.T) {
 			if test.message != "" {
 				want = http.StatusBadRequest
 			}
+			libraryID, providerID := library.ID, provider.ID
+			if test.name == "uppercase UUIDs" {
+				libraryID, providerID = strings.ToUpper(libraryID), strings.ToUpper(providerID)
+			}
 			response := performJSONRequest(t, routes, http.MethodPost,
-				"/api/v1/libraries/"+library.ID+"/metadata/providers/"+provider.ID+"/runs", body, want)
+				"/api/v1/libraries/"+libraryID+"/metadata/providers/"+providerID+"/runs", body, want)
 			if test.message == "" {
 				return
 			}

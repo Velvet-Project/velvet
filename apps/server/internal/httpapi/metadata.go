@@ -686,6 +686,13 @@ func (handler *Handler) forceEntityFingerprints(response http.ResponseWriter, re
 }
 
 func (handler *Handler) runMetadataProvider(response http.ResponseWriter, request *http.Request) {
+	// Foundation serializes UUIDs in uppercase. Compare and enqueue the
+	// canonical database IDs without folding provider-owned identifiers.
+	for _, key := range []string{"libraryId", "providerId"} {
+		if id := request.PathValue(key); validUUIDText(id) {
+			request.SetPathValue(key, strings.ToLower(id))
+		}
+	}
 	principal, ok := handler.requireMetadata(response, request, CommandManageCatalog)
 	if !ok {
 		return
@@ -697,6 +704,9 @@ func (handler *Handler) runMetadataProvider(response http.ResponseWriter, reques
 	var body metadataProviderRunRequest
 	if !handler.decodeCatalogBody(response, request, &body) {
 		return
+	}
+	if validUUIDText(body.EntityID) {
+		body.EntityID = strings.ToLower(body.EntityID)
 	}
 	if provider.RequiresFilm() {
 		graph, ok := handler.metadataSceneInLibrary(response, request, body.EntityID)

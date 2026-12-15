@@ -243,3 +243,39 @@ func mustJSON(value any) json.RawMessage {
 	}
 	return encoded
 }
+
+// portraitPullClaims uses only the permitted claims from this lookup. The
+// alias must confirm the requested identity. A provider-supplied set always
+// wins, including when it fails validation. The bool denotes an explicitly
+// empty list, which is different from a failed download.
+func portraitPullClaims(provider storage.MetadataProvider, entity providerEntity, claims []storage.ProviderMetadataClaim) ([]storage.ProviderMetadataClaim, bool) {
+	if entity.Kind != "performer" || entity.ProviderID == "" || externalAliasID(claims) != entity.ProviderID {
+		return claims, false
+	}
+	var raw *storage.ProviderMetadataClaim
+	for i := range claims {
+		switch claims[i].Field {
+		case "performer_image_set":
+			return claims, false
+		case "images":
+			raw = &claims[i]
+		}
+	}
+	var images []candidateImage
+	if raw == nil || json.Unmarshal(raw.ValueJSON, &images) != nil {
+		return claims, false
+	}
+	if len(images) == 0 {
+		return claims, true
+	}
+	set := providerEntityImageSet{PerformerExternalID: entity.ProviderID, GalleryExternalID: entity.ProviderID + ":images",
+		Title: entity.Name + " — " + provider.Name}
+	for _, image := range images {
+		if image.ID == "" || image.URL == "" {
+			return claims, false
+		}
+		set.Images = append(set.Images, providerEntityImage{ExternalID: image.ID, URL: image.URL, Width: image.Width, Height: image.Height,
+			Rights: "provider terms apply", Attribution: provider.Name})
+	}
+	return append(claims, claim("performer_image_set", set, raw.EvidenceJSON, raw.ObservedAt)), false
+}
