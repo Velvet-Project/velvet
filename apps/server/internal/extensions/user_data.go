@@ -230,13 +230,21 @@ func (registry *Registry) establishedActor(actor *Actor) bool {
 
 // Only these typed lookups are free of migrations once established.
 // A GET alone is insufficient: some resources migrate legacy state on first use.
-func readOnlyRail(call *userdata.Call) bool {
+func (registry *Registry) readOnlyRail(call *userdata.Call, actor *Actor) bool {
 	if call == nil || call.Kind != "resource" || call.Name != userdata.Resource || call.Method != http.MethodGet {
 		return false
 	}
 	switch call.Operation {
 	case userdata.OpListContinue, userdata.OpListFavorites, userdata.OpGetResume:
-		return true
+		return registry.establishedActor(actor)
+	case userdata.OpListEntityFavorites, userdata.OpGetRecommendationFeedback:
+		// loadCollections writes a projection of legacy state on first use.
+		// A missing document (including after erasure) needs the staged workspace.
+		if !registry.establishedActor(actor) {
+			return false
+		}
+		info, err := os.Lstat(filepath.Join(registry.extensionRoot(UserDataPluginID), "data", "collections", actor.ID+".json"))
+		return err == nil && info.Mode().IsRegular()
 	}
 	return false
 }

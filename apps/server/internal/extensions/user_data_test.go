@@ -665,20 +665,62 @@ func TestContinueReadsDoNotReplaceLiveData(t *testing.T) {
 }
 
 func TestOnlyPureRailLookupsUseLiveData(t *testing.T) {
+	host, _ := enabledUserDataProvider(t, []Permission{PermissionUserData})
+	actor := &Actor{ID: "reader"}
+	writeOwned(t, host.Registry, "clear-generations-established/reader.json", `{"highWater":0}`)
 	call := userdata.Call{Kind: "resource", Name: userdata.Resource, Method: "GET"}
 	for _, op := range []string{userdata.OpListContinue, userdata.OpGetResume, userdata.OpListFavorites} {
 		call.Operation = op
-		if !readOnlyRail(&call) {
+		if !host.readOnlyRail(&call, actor) {
 			t.Fatalf("expected read-only %s", op)
 		}
 	}
-	call.Operation = userdata.OpListEntityFavorites
-	if readOnlyRail(&call) {
-		t.Fatal("collection reads can migrate legacy data")
+	for _, op := range []string{userdata.OpListEntityFavorites, userdata.OpGetRecommendationFeedback} {
+		call.Operation = op
+		if host.readOnlyRail(&call, actor) {
+			t.Fatal("collection reads can migrate legacy data")
+		}
+	}
+	writeOwned(t, host.Registry, "collections/reader.json", `{}`)
+	writeOwned(t, host.Registry, "collections/new.json", `{}`)
+	for _, op := range []string{userdata.OpListEntityFavorites, userdata.OpGetRecommendationFeedback} {
+		call.Operation = op
+		if !host.readOnlyRail(&call, actor) || host.readOnlyRail(&call, &Actor{ID: "new"}) || host.readOnlyRail(&call, nil) {
+			t.Fatalf("wrong workspace for %s", op)
+		}
+	}
+	call.Operation = userdata.OpPutRecommendationFeedback
+	if host.readOnlyRail(&call, actor) {
+		t.Fatal("feedback update received live data")
 	}
 	call.Operation = userdata.OpListContinue
 	call.Method = "PUT"
-	if readOnlyRail(&call) {
+	if host.readOnlyRail(&call, actor) {
 		t.Fatal("write received a live mount")
+	}
+}
+
+func TestRecommendationReadsKeepEstablishedCollectionsInPlace(t *testing.T) {
+	host, _ := enabledUserDataProvider(t, []Permission{PermissionUserData})
+	subject := ActorSubject(true, "issuer", "subject")
+	actor, err := host.extensionActor(UserDataPluginID, subject, "user")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeOwned(t, host.Registry, "clear-generations-established/"+actor.ID+".json", `{"highWater":0}`)
+	writeOwned(t, host.Registry, "collections/"+actor.ID+".json", `{}`)
+	data := filepath.Join(host.extensionRoot(UserDataPluginID), "data")
+	before, err := os.Stat(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, command := range []userdata.Request{{Operation: userdata.OpListEntityFavorites, Kind: "performers"}, {Operation: userdata.OpGetRecommendationFeedback}} {
+		if _, err := host.InvokeUserData(t.Context(), subject, "user", command); err != nil {
+			t.Fatal(err)
+		}
+		after, err := os.Stat(data)
+		if err != nil || !os.SameFile(before, after) {
+			t.Fatalf("%s replaced live data: %v", command.Operation, err)
+		}
 	}
 }

@@ -204,7 +204,7 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 		return Response{}, err
 	}
 	// Keep the lock through the entire read so the mounted directory stays stable.
-	readOnly := id == UserDataPluginID && persistsOwnedData && readOnlyRail(request.userDataCall) && runner.registry.establishedActor(request.Actor)
+	readOnly := id == UserDataPluginID && persistsOwnedData && runner.registry.readOnlyRail(request.userDataCall, request.Actor)
 	workspace, err := runner.registry.prepareWorkspace(timeoutContext, item, persistsOwnedData, readOnly)
 	if err != nil {
 		workspaceLock.Unlock()

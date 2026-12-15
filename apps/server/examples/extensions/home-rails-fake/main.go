@@ -263,6 +263,8 @@ func collections(input request, reply func(bool, any)) bool {
 	payload := input.Payload
 	result := map[string]any{"contract": payload.Contract, "clearGenerations": generations()}
 	switch payload.Operation {
+	case "get_recommendation_feedback":
+		result["items"] = []any{}
 	case "list_entity_favorites":
 		name := "Entity"
 		if payload.Kind == "studios" {
