@@ -638,3 +638,19 @@ describe('followed studio feed reasons', () => {
     expect(feed[0].sectionLabel).toBe('Because you follow Studio One');
   });
 });
+
+it('explains an individual match even in diverse history without relying on one generic tag', () => {
+  const affinity = { tags: new Map(), performers: new Map(), studios: new Map() };
+  const history = Array.from({ length: 30 }, (_, i) =>
+    makeHistory({ id: String(i), title: 'Title ' + i, tags: [tag('common'), tag(String(i))] })
+  );
+  const scene = makeScene({ tags: [tag('common'), tag('21')] });
+  expect(assignFeedReason(scene, history, affinity)).toEqual({
+    type: 'recommendation',
+    because: 'Title 21',
+  });
+  expect(assignFeedReason({ ...scene, id: '21' }, history, affinity).type).toBe('new_release');
+  expect(assignFeedReason({ ...scene, contentType: 'film' }, history, affinity).type).toBe(
+    'new_release'
+  );
+});

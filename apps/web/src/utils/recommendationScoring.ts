@@ -529,39 +529,35 @@ export const assignFeedReason = (
     return { type: 'followed_studio', studioName: scene.studio.name };
   }
 
+  // Compare with individual titles. A union of the entire history dilutes even
+  // exact matches as the viewer watches a wider range of scenes.
+  if (scene.contentType !== 'film' && history.length) {
+    const tags = new Set(scene.tags?.map((t) => t.id));
+    const cast = new Set(scene.performers?.map((p) => p.id));
+    let bestScore = 0;
+    let because = '';
+    for (const item of history) {
+      if (item.id === scene.id || item.unavailable || !item.title?.trim()) continue;
+      const sharedCast = item.performers?.some((p) => cast.has(p.id));
+      const other = new Set(item.tags?.map((t) => t.id));
+      let overlap = 0;
+      for (const id of other) if (tags.has(id)) overlap++;
+      const similarity = overlap ? overlap / (tags.size + other.size - overlap) : 0;
+      if (!sharedCast && (overlap < 2 || similarity < 0.25)) continue;
+      const score = (sharedCast ? 2 : 0) + similarity;
+      if (score > bestScore) {
+        bestScore = score;
+        because = item.title;
+      }
+    }
+    if (because) return { type: 'recommendation', because };
+  }
+
   // Check if scene is from a studio the user has watched before
   if (scene.studio && affinityScores.studios.has(scene.studio.id)) {
     const studioAffinity = affinityScores.studios.get(scene.studio.id) || 0;
     if (studioAffinity > 0.1) {
       return { type: 'studio_new', studioName: scene.studio.name };
-    }
-  }
-
-  // Check if scene matches user's top tags/performers (recommendation)
-  if (history.length > 0) {
-    const { tagSimilarity, performerSimilarity } = calculateSimilarityScores(scene, history);
-    if (tagSimilarity > 0.1 || performerSimilarity > 0.1) {
-      // Find the most relevant watched scene to explain "Because you watched..."
-      let bestMatch: ViewingHistory | null = null;
-      let bestScore = 0;
-
-      for (const item of history) {
-        const itemTags = new Set(item.tags?.map((t) => t.id) || []);
-        const sceneTags = new Set(scene.tags?.map((t) => t.id) || []);
-        const overlap = [...itemTags].filter((t) => sceneTags.has(t)).length;
-        const performerOverlap = (item.performers || []).filter((p) =>
-          scene.performers?.some((sp) => sp.id === p.id)
-        ).length;
-        const score = overlap + performerOverlap * 2;
-        if (score > bestScore) {
-          bestScore = score;
-          bestMatch = item;
-        }
-      }
-
-      if (bestMatch) {
-        return { type: 'recommendation', because: bestMatch.title };
-      }
     }
   }
 
