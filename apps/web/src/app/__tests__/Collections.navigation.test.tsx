@@ -76,11 +76,9 @@ it.each([true, false])(
       finish(Response.json({ userData: { available } }));
     });
     if (available) {
-      expect(
-        (await screen.findAllByRole('link', { name: 'My Collection' })).every(
-          (link) => link.getAttribute('href') === '/collection'
-        )
-      ).toBe(true);
+      const collection = await screen.findByRole('link', { name: 'My Collection' });
+      expect(collection).toHaveAttribute('href', '/collection');
+      expect(collection.parentElement).toBe(screen.getByRole('navigation', { name: 'Main navigation' }));
       expect(await screen.findByRole('heading', { name: /Collection$/ })).toBeVisible();
       act(() => {
         queryClient.setQueryData(queryKeys.userDataCapability(), false);

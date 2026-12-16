@@ -79,12 +79,16 @@ export const PositionIcon: React.FC<{ group: PositionGroup; className?: string }
 // Memoized: the performers list keeps its identity between the scene page's re-renders.
 export const StarringLine: React.FC<{
   performers: ReadonlyArray<{ id: string; name: string }>;
-}> = React.memo(({ performers }) => {
+  film?: boolean;
+}> = React.memo(({ performers, film = false }) => {
+  const [expanded, setExpanded] = useState(false);
+  const collapsible = film && performers.length > 4;
+  const visible = collapsible && !expanded ? performers.slice(0, 4) : performers;
   if (performers.length === 0) return null;
   return (
     <p className="mt-2 text-sm text-pearl-300">
       <span className="text-pearl-500">{t`Starring`}</span>{' '}
-      {performers.map((performer, index) => (
+      {visible.map((performer, index) => (
         <React.Fragment key={performer.id}>
           {index > 0 && ', '}
           <Link
@@ -97,6 +101,16 @@ export const StarringLine: React.FC<{
           </Link>
         </React.Fragment>
       ))}
+      {collapsible && (
+        <button
+          type="button"
+          className="ms-2 inline-flex min-h-11 items-center rounded-sm font-medium text-crimson-300 hover:underline focus-visible:ring-2 focus-visible:ring-crimson-400"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? t`Show less cast` : t`View full cast`}
+        </button>
+      )}
     </p>
   );
 });

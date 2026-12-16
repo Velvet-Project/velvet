@@ -1615,7 +1615,11 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
           </div>
 
           {visibleRelationshipKinds.includes('performer') && (
-            <StarringLine performers={relationships.performer} />
+            <StarringLine
+              key={scene.id}
+              performers={relationships.performer}
+              film={scene.contentType === 'film'}
+            />
           )}
 
           {clientPolicy.externalPlaybackAllowed && selectedPlayback && user && (

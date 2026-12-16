@@ -76,10 +76,10 @@ The signed-in RS90 review covered Home, Scenes, Films, portrait scene and film d
 
 Keep title, year, studio and cast in the same reading order. Keep the title action menu beside the caption, with recommendation explanations inside. Preserve access to the full cast even when only the overflow count fits. Use native target sizes, focus behavior and text scaling. On TV, ensure the remote can reach each action and focus returns to the originating card after dismissal. Treat the selected library and content filters as part of every Home row's identity.
 
-### Decisions still open
+### Approved cross-platform behavior
 
-- Long film credits can push the synopsis down on phones. Consider a short linked cast preview and an explicit full-cast action on details.
-- My Collection sits in More at intermediate desktop widths. Consider making it a permanent primary destination and letting a less frequent destination move into More.
-- Inline cast counts are smaller than primary actions. Consider a full-size cast control on touch layouts if the extra caption height is acceptable.
+- On film details, show the first four linked performers in credit order. Offer **View full cast** only when more names exist. Keep the full credits and crew section intact. Scene details continue to show all linked performers.
+- On desktop, keep My Collection in primary navigation whenever collection access is available. Keep it accessible while searching. Use platform-native placement on touch and TV.
+- On mobile cards, keep the compact inline extra-performer count. Opening it shows the full cast and dismissing it restores focus to the count. Preserve the existing card height.
 
 The viewport checks cover layout. They do not establish physical touch accuracy, screen-reader behavior, remote focus or native parity.

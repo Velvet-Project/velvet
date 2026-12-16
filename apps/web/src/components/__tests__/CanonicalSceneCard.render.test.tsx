@@ -591,6 +591,8 @@ it('fits whole credit links, opens the full cast and returns focus without openi
   act(() => measure());
   expect(screen.queryByRole('link', { name: 'Caroline' })).toBeNull();
   const trigger = screen.getByRole('button', { name: 'Performers +2' });
+  expect(trigger.parentElement).toBe(row);
+  expect(trigger).toHaveTextContent('+2');
   fireEvent.click(trigger);
   const panel = await screen.findByRole('dialog', { name: 'Performers' });
   expect(screen.getByRole('link', { name: 'Caroline' })).toHaveAttribute('href', '/performer/$id');

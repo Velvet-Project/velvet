@@ -195,6 +195,27 @@ kbd,
     display: none;
   }
 
+  .catalog-nav-primary {
+    padding-inline: 0.75rem;
+  }
+
+  /* Keep the primary destinations reachable while compact search is open. */
+  @container catalog-nav (max-width: 35rem) {
+    .catalog-nav-primary {
+      padding-inline: 0.5rem;
+    }
+  }
+
+  @container catalog-nav (max-width: 30rem) {
+    .catalog-nav-primary {
+      min-width: 44px;
+      justify-content: center;
+    }
+    .catalog-nav-primary > span {
+      @apply sr-only;
+    }
+  }
+
   @container catalog-nav (min-width: 58rem) {
     .catalog-nav-links {
       display: flex;

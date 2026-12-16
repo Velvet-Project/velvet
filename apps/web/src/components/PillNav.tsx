@@ -72,19 +72,10 @@ const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
       },
     ];
 
-    if (showCollection) {
-      items.push({
-        path: '/collection',
-        label: t`My Collection`,
-        Icon: BookmarkIcon,
-        matchPaths: ['/collection', '/favorites', '/playlists', '/playlist'],
-      });
-    }
-
     return items.filter(
       (item) => (item.path !== '/scenes' || scenes) && (item.path !== '/films' || films)
     );
-  }, [locale, showCollection, scenes, films]); // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
+  }, [locale, scenes, films]); // eslint-disable-line react-hooks/exhaustive-deps -- locale refreshes Lingui macro output.
 
   const isActive = (item: NavItem) => {
     if (item.exact) return location.pathname === item.path;
@@ -131,9 +122,10 @@ const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
       viewTransition={false}
       key={item.path}
       to={item.path}
+      title={item.label}
       search={item.path === '/films' || item.path === '/scenes' ? browseSearch : undefined}
       className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap border-b-2 text-[13px] font-medium transition-colors duration-150 ${
-        menu ? 'w-full px-3 py-2' : 'px-3 py-1.5'
+        menu ? 'w-full px-3 py-2' : 'catalog-nav-primary py-1.5'
       } ${
         isActive(item)
           ? 'border-crimson-500 text-pearl-50'
@@ -141,7 +133,7 @@ const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
       }`}
     >
       <item.Icon className="h-3.5 w-3.5" />
-      {item.label}
+      <span>{item.label}</span>
     </Link>
   );
 
@@ -152,6 +144,14 @@ const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
       aria-label={t`Main navigation`}
     >
       {primaryItems.map((item) => renderLink(item))}
+
+      {showCollection &&
+        renderLink({
+          path: '/collection',
+          label: t`My Collection`,
+          Icon: BookmarkIcon,
+          matchPaths: ['/collection', '/favorites', '/playlists', '/playlist'],
+        })}
 
       <div className="catalog-nav-links items-center gap-1">
         {secondaryItems.map((item) => renderLink(item))}

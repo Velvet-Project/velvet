@@ -163,6 +163,31 @@ describe('scene page sections', () => {
     );
   });
 
+  it('previews four film performers and toggles the remaining links in order', async () => {
+    const performers = ['Ada', 'Bea', 'Cal', 'Dee', 'Eve'].map((name) => ({ id: name, name }));
+    renderWithProviders(<StarringLine film performers={performers} />);
+    const toggle = await screen.findByRole('button', { name: 'View full cast' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Ada', 'Bea', 'Cal', 'Dee',
+    ]);
+    fireEvent.click(toggle);
+    expect(screen.getByRole('link', { name: 'Eve' })).toHaveAttribute('href', '/performer/Eve');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(toggle);
+    expect(screen.queryByText('Eve')).toBeNull();
+  });
+
+  it.each([[true, 4], [false, 5]] as const)(
+    'shows all credits without a toggle for film=%s and %i performers',
+    async (film, count) => {
+      const performers = Array.from({ length: count }, (_, i) => ({ id: String(i), name: String(i) }));
+      renderWithProviders(<StarringLine film={film} performers={performers} />);
+      expect(await screen.findAllByRole('link')).toHaveLength(count);
+      expect(screen.queryByRole('button')).toBeNull();
+    }
+  );
+
   it('groups cast and crew and links only credits Core matched to a performer', async () => {
     const cast = Array.from({ length: 14 }, (_, index) => ({
       role: 'cast' as const,
