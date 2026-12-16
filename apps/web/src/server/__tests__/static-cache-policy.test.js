@@ -93,6 +93,25 @@ describe('dist static serving', () => {
     ]);
   });
 
+  it('embeds public runtime config without allowing markup in the shell', async () => {
+    const dir = fs.mkdtempSync(path.join(distPath, 'shell-'));
+    fs.writeFileSync(path.join(dir, 'index.html'), '<meta name="velvet-config" content="">');
+    const config = { VITE_APP_NAME: '"><script> & $& 🎬' };
+    const handler = createSpaFallbackHandler(dir, config);
+    const res = {
+      setHeader() {},
+      type() {
+        return this;
+      },
+      send(html) {
+        return html;
+      },
+    };
+    const html = await handler({ path: '/' }, res);
+    expect(html).not.toContain('<script>');
+    expect(JSON.parse(decodeURIComponent(html.match(/content="([^"]+)"/)[1]))).toEqual(config);
+  });
+
   const start = async () => {
     const app = express();
     app.use(createDistStaticHandler(distPath));

@@ -473,7 +473,12 @@ app.use((req, res, next) => {
 
   // Include session renewal in the gateway timing, independent of upstream redirects.
   const entry = isBrowserEntryRequest(req);
-  if (entry || req.path.startsWith('/api/v1/') || req.path === '/auth/user')
+  if (
+    entry ||
+    req.path.startsWith('/api/v1/') ||
+    req.path === '/auth/user' ||
+    req.path === '/api/version'
+  )
     startGatewayTiming(req, res);
   if (entry) {
     if (hints && req.headers['sec-fetch-dest'] === 'document' && req.headers.cookie)
@@ -1051,9 +1056,10 @@ app.use((req, res, next) => {
 // Removed incorrect scene redirects that were breaking React routing
 // The /scene/:id routes are React pages, not media endpoints
 
-// Runtime configuration endpoint for frontend
+// The SPA and standalone clients receive the same public installation settings.
+const publicConfig = buildRuntimeConfig(process.env, { customLogo });
 app.get('/api/config', apiRateLimiter, (req, res) => {
-  res.json(buildRuntimeConfig(process.env, { customLogo }));
+  res.json(publicConfig);
 });
 
 app.get('/api/plugins', apiRateLimiter, (req, res) => {
@@ -1445,7 +1451,7 @@ if (JELLYFIN_ENABLED) {
 // If the request looks like a static asset (has a file extension) but wasn't found
 // by the static file middleware, return 404 to avoid serving index.html with the
 // wrong MIME type (which causes ERR_CONTENT_TYPE_MISMATCH for JS/CSS modules).
-app.get('/{*splat}', createSpaFallbackHandler(distPath));
+app.get('/{*splat}', createSpaFallbackHandler(distPath, publicConfig));
 
 // Prevent crashes from stream errors (e.g. client disconnect during media proxy)
 process.on('uncaughtException', (err) => {

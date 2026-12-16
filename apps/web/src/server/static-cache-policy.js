@@ -61,7 +61,7 @@ export const createDistStaticHandler = (distPath) => {
 // Client-side routes get index.html. A path with a file extension that the static handler did
 // not find gets a 404 instead (index.html under a JS/CSS URL causes ERR_CONTENT_TYPE_MISMATCH),
 // and that 404 must not inherit the immutable header set for hashed asset names.
-export const createSpaFallbackHandler = (distPath) => {
+export const createSpaFallbackHandler = (distPath, publicConfig) => {
   const indexPath = path.join(distPath, 'index.html');
   // A production image has one immutable build. Share only its HTML bytes,
   // never a session response. Express still handles ETag revalidation.
@@ -72,12 +72,22 @@ export const createSpaFallbackHandler = (distPath) => {
       return res.status(404).send('Not found');
     }
     res.setHeader('Cache-Control', SPA_SHELL);
-    shell ??= readFile(indexPath).catch((error) => {
-      shell = undefined;
-      throw error;
-    });
+    // Only the installation-wide /api/config payload. Encode before inserting into HTML.
+    shell ??= readFile(indexPath, 'utf8')
+      .then((html) =>
+        publicConfig
+          ? html.replace(
+              /(<meta name="velvet-config" content=")"/,
+              (_, prefix) => prefix + encodeURIComponent(JSON.stringify(publicConfig)) + '"'
+            )
+          : html
+      )
+      .catch((error) => {
+        shell = undefined;
+        throw error;
+      });
     const html = await shell;
-    res.type('html').send(html);
+    return res.type('html').send(html);
   };
 };
 

@@ -24,14 +24,18 @@ describe('custom logo gateway wiring', () => {
 
   it('serves the logo publicly before the login redirect, static files, and SPA fallback', () => {
     const route = serverSource.indexOf(ROUTE_REGISTRATION);
-    const loginRedirect = serverSource.indexOf('const returnTo = getOidcBrowserLoginReturnTo(req, sanitizeAuthReturnTo);');
+    const loginRedirect = serverSource.indexOf(
+      'const returnTo = getOidcBrowserLoginReturnTo(req, sanitizeAuthReturnTo);'
+    );
 
     expect(route).toBeGreaterThan(-1);
     expect(loginRedirect).toBeGreaterThan(-1);
     expect(route).toBeLessThan(loginRedirect);
     expect(route).toBeLessThan(serverSource.indexOf('app.use(staticFileMiddleware);'));
     expect(route).toBeLessThan(
-      serverSource.indexOf("app.get('/{*splat}', createSpaFallbackHandler(distPath));")
+      serverSource.indexOf(
+        "app.get('/{*splat}', createSpaFallbackHandler(distPath, publicConfig));"
+      )
     );
     expect(serverSource.indexOf('const apiRateLimiter = createApiRateLimiter()')).toBeLessThan(
       route
@@ -40,8 +44,8 @@ describe('custom logo gateway wiring', () => {
 
   it('tells the browser about the logo only through runtime config', () => {
     expect(serverSource).toMatch(
-      /res\.json\(\s*buildRuntimeConfig\(process\.env, \{\s*customLogo\s*\}\)/
+      /const publicConfig = buildRuntimeConfig\(process\.env, \{\s*customLogo\s*\}\)/
     );
-    expect(serverSource).not.toContain('res.json(buildRuntimeConfig());');
+    expect(serverSource).toContain('res.json(publicConfig);');
   });
 });

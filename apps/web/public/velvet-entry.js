@@ -71,6 +71,12 @@
 (function () {
   try {
     var configPromise = window.__velvetRuntimeConfigPromise;
+    var embedded = document.querySelector('meta[name="velvet-config"]');
+    if (!configPromise && embedded && embedded.content) {
+      window.__velvetRuntimeConfig = JSON.parse(decodeURIComponent(embedded.content));
+      configPromise = Promise.resolve(window.__velvetRuntimeConfig);
+      window.__velvetRuntimeConfigPromise = configPromise;
+    }
     if (!configPromise) {
       configPromise = fetch('/api/config').then(function (res) {
         if (!res.ok) throw new Error('Config fetch failed: ' + res.status);

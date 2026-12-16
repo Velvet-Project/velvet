@@ -86,7 +86,7 @@ const announceVerification = () => {
 };
 /** Marks the session as being verified again; the caller refetches it. */
 export const beginSessionVerification = (): void => {
-  checks.clear();
+  queuedCheck = undefined;
   generation++;
   announceVerification();
 };
@@ -162,25 +162,48 @@ export const getAuthenticatedSessionUser = async (
 
 // Share only checks queued before the request starts. A later caller must
 // never reuse an already dispatched request, even when it is still pending.
-// Account signals have distinct cancellation lifetimes.
-const checks = new Map<AbortSignal | undefined, Promise<SessionUser | null>>();
-function currentSessionBatch(signal?: AbortSignal) {
-  const pending = checks.get(signal);
-  if (pending) return pending;
-  // Let independent effects and their promise continuations join this turn's
-  // check. Remove the batch before fetch so later callers always get a new read.
-  // Background tabs can throttle timers for up to a minute.
+// Cancellation belongs to each reader. Abort the transport only when all have left.
+type SessionCheck = {
+  controller: AbortController;
+  readers: number;
+  result: Promise<SessionUser | null>;
+};
+let queuedCheck: SessionCheck | undefined;
+
+function queueCheck(): SessionCheck {
+  const controller = new AbortController();
   const turn =
     typeof document !== 'undefined' && !document.hidden
       ? new Promise<void>((resolve) => setTimeout(resolve, 0))
       : Promise.resolve();
-  const lookup = turn.then(() => {
-    if (checks.get(signal) === lookup) checks.delete(signal);
-    signal?.throwIfAborted();
-    return getCurrentAccountSessionUser(signal);
+  const check: SessionCheck = {
+    controller,
+    readers: 0,
+    result: turn.then(() => {
+      if (queuedCheck === check) queuedCheck = undefined;
+      controller.signal.throwIfAborted();
+      return getCurrentAccountSessionUser(controller.signal);
+    }),
+  };
+  return check;
+}
+
+async function currentSessionBatch(signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  const check = (queuedCheck ??= queueCheck());
+  check.readers++;
+  if (!signal) return check.result;
+  return new Promise<SessionUser | null>((resolve, reject) => {
+    const abort = () => {
+      reject(signal.reason);
+      if (--check.readers === 0) {
+        if (queuedCheck === check) queuedCheck = undefined;
+        check.controller.abort();
+      }
+    };
+    signal.addEventListener('abort', abort, { once: true });
+    check.result.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
   });
-  checks.set(signal, lookup);
-  return lookup;
 }
 
 /** Private browser storage needs the cookie's current principal, even while the UI's

@@ -8,7 +8,7 @@ describe('session auth query options', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shares simultaneous checks only until dispatch and separates account lifetimes', async () => {
+  it('shares simultaneous checks across readers only until dispatch', async () => {
     const fetchMock = vi.fn(async () => Response.json({ authenticated: false }));
     vi.stubGlobal('fetch', fetchMock);
     const { getAuthenticatedSessionUser: read } = await import('../sessionAuthQueryOptions');
@@ -19,9 +19,22 @@ describe('session auth query options', () => {
     await Promise.resolve();
     const continuation = read({ current: true, signal });
     await Promise.all([first, shared, other, continuation]);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     await read({ current: true, signal });
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets a reader leave without cancelling another reader in the batch', async () => {
+    const fetchMock = vi.fn(async () => Response.json({ authenticated: false }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { getAuthenticatedSessionUser: read } = await import('../sessionAuthQueryOptions');
+    const c = new AbortController();
+    const cancelled = read({ current: true, signal: c.signal });
+    const other = read({ current: true, signal: new AbortController().signal });
+    c.abort();
+    await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(other).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('starts a fresh check when an earlier cookie lookup is in flight', async () => {
