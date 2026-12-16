@@ -118,6 +118,15 @@ func TestEntityDirectoryKeysetAgreesWithItsOrderUnderTheDatabaseCollation(t *tes
 		for index, name := range collationNames {
 			names[fmt.Sprintf("col-%02d", index)] = name
 		}
+		if len(order.IDs) != len(names) {
+			t.Fatal("directory lost entries")
+		}
+		for i := 1; i < len(order.IDs); i++ {
+			prev, next := DirectoryLetter(names[order.IDs[i-1]]), DirectoryLetter(names[order.IDs[i]])
+			if direction == "asc" && prev > next || direction == "desc" && prev < next {
+				t.Fatalf("%s: %s followed by %s", direction, prev, next)
+			}
+		}
 		for _, start := range order.LetterStarts {
 			if got := DirectoryLetter(names[order.IDs[start.Index]]); got != start.Letter {
 				t.Fatalf("%s: letter %s starts at %q (letter %s)", direction, start.Letter, names[order.IDs[start.Index]], got)

@@ -812,32 +812,46 @@ func (database *Database) ListCatalogEntityDirectoryOrder(ctx context.Context, l
 	if directoryCountsChoice(kind, filters) {
 		order.SceneCounts = map[string]int64{}
 	}
-	seen := map[string]bool{}
+	buckets := make(map[string][]string, 27)
 	err = database.directoryRead(ctx, func(tx *sql.Tx) error {
 		rows, err := tx.QueryContext(ctx, database.bind(query), arguments...)
 		if err != nil {
 			return fmt.Errorf("list catalog entity directory order: %w", err)
 		}
 		defer rows.Close()
-		for index := 0; rows.Next(); index++ {
+		for rows.Next() {
 			var id, name string
 			var sceneCount int64
 			if err := rows.Scan(&id, &name, &sceneCount); err != nil {
 				return fmt.Errorf("scan catalog entity directory order: %w", err)
 			}
-			order.IDs = append(order.IDs, id)
+			// Quoted and accented names can sort far from their index letter.
+			// Keep the database order within each contiguous letter group.
+			if filters.Sort == "name" {
+				letter := DirectoryLetter(name)
+				buckets[letter] = append(buckets[letter], id)
+			} else {
+				order.IDs = append(order.IDs, id)
+			}
 			if order.SceneCounts != nil {
 				order.SceneCounts[id] = sceneCount
-			}
-			if filters.Sort == "name" {
-				if letter := DirectoryLetter(name); !seen[letter] {
-					seen[letter] = true
-					order.LetterStarts = append(order.LetterStarts, DirectoryLetterIndex{Letter: letter, Index: index})
-				}
 			}
 		}
 		if err := rows.Err(); err != nil {
 			return err
+		}
+		if len(buckets) > 0 {
+			letters := "#ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+			if filters.Direction == "desc" {
+				letters = "ZYXWVUTSRQPONMLKJIHGFEDCBA#"
+			}
+			for _, r := range letters {
+				letter := string(r)
+				if ids := buckets[letter]; len(ids) > 0 {
+					order.LetterStarts = append(order.LetterStarts, DirectoryLetterIndex{Letter: letter, Index: len(order.IDs)})
+					order.IDs = append(order.IDs, ids...)
+				}
+			}
 		}
 		if choiceCountsAfter(kind, filters) {
 			// The counts of the order's performers or studios, from the choice's index.
