@@ -6,6 +6,7 @@ import {
   type CanonicalSceneListItem,
   type CanonicalSceneListOptions,
 } from '../platform/velvet/canonicalScenesSdk';
+import { isVerticalScene } from '../modules/browse/verticalVideo';
 import { canonicalVideoFilter } from '../utils/canonicalVideoFilter';
 import { contentCategoryParameter } from '../utils/browseFilters';
 import { useSettings } from '../app/context/SettingsProvider';
@@ -30,6 +31,7 @@ function useCreditScenes(libraryId: string, kind: 'performer' | 'studio', id?: s
     countMode: 'page',
     limit: GRID_LIMIT,
     video: canonicalVideoFilter(vrFilter),
+    ...(vrFilter === 'clips' ? { orientation: 'portrait' as const } : {}),
     category: contentCategoryParameter(contentCategory),
     ...(kind === 'performer' ? { performerId: [id ?? ''] } : { studioId: [id ?? ''] }),
   };
@@ -60,7 +62,7 @@ function RelatedSceneRecommendations({
 }) {
   const { wide } = useFilmLayout();
   const feedback = useRecommendationFeedback();
-  const { excludedEntities } = useSettings();
+  const { excludedEntities, vrFilter } = useSettings();
   const [selectedId, select] = useState<string>();
   const performer = isFilm
     ? undefined
@@ -83,6 +85,7 @@ function RelatedSceneRecommendations({
     );
     const result = [];
     for (const scene of visible) {
+      if (!isFilm && vrFilter === 'clips' && !isVerticalScene(scene)) continue;
       if (scene.libraryId !== libraryId || shown.has(scene.id)) continue;
       shown.add(scene.id);
       result.push(scene);

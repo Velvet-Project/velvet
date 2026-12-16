@@ -264,18 +264,15 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
                     clipsActive={
                       pathname === '/scenes' && location.search.orientation === 'portrait'
                     }
-                    onClipsChange={(active) => {
-                      const search =
-                        pathname === '/scenes'
-                          ? location.search
-                          : { library: location.search.library };
+                    clearOrientation={() => {
                       void navigate({
                         to: '/scenes',
+                        replace: true,
                         search: {
-                          ...search,
+                          ...location.search,
+                          orientation: undefined,
                           cursor: undefined,
                           page: undefined,
-                          orientation: active ? 'portrait' : undefined,
                         },
                       });
                     }}

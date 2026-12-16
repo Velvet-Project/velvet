@@ -35,7 +35,7 @@ export const PAGE_SETTINGS: Record<SavedSearchPage, readonly SettingKey[]> = {
 
 const SETTING_VALUES: Record<SettingKey, readonly string[]> = {
   contentCategory: ['all', 'straight', 'gay', 'trans'],
-  vrFilter: ['all', 'vr-only', 'no-vr'],
+  vrFilter: ['all', 'vr-only', 'no-vr', 'clips'],
   watchedSceneVisibility: ['show', 'hide'],
 };
 
@@ -194,7 +194,8 @@ export function defaultSavedSearchName(captured: CapturedSearch, entityNames: st
   if (category === 'gay') parts.push(t`Gay`);
   if (category === 'trans') parts.push(t`Trans`);
   if (filters.vrFilter === 'vr-only') parts.push(t`VR`);
-  if (filters.vrFilter === 'no-vr') parts.push(t`Flat`);
+  if (filters.vrFilter === 'no-vr') parts.push(t`Standard`);
+  if (filters.vrFilter === 'clips') parts.push(t`Clips`);
   if (captured.page === 'scenes') {
     if (entityNames.length > 0) {
       parts.push(entityNames.slice(0, 3).join(', '));

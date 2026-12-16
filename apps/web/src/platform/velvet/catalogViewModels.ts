@@ -144,7 +144,8 @@ export const listEntitySceneViews = async (
   signal?: AbortSignal,
   limit = 40,
   video?: 'vr' | 'flat',
-  contentType?: 'film' | 'scene'
+  contentType?: 'film' | 'scene',
+  orientation?: 'portrait'
 ): Promise<EntityScenePage> => {
   const page = await listCanonicalScenes(libraryId, cursor, undefined, signal, {
     limit,
@@ -152,6 +153,7 @@ export const listEntitySceneViews = async (
     direction: 'desc',
     ...(video ? { video } : {}),
     ...(contentType ? { contentType } : {}),
+    ...(orientation ? { orientation } : {}),
     ...(kind === 'performer' ? { performerId: [entityId] } : { studioId: [entityId] }),
   });
   return {

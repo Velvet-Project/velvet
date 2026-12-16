@@ -188,10 +188,17 @@ function useRelatedTitles(
   kind: 'studio' | 'performer',
   sceneEntityID: string | undefined,
   video: 'vr' | 'flat' | undefined,
-  contentType: 'scene' | 'film'
+  contentType: 'scene' | 'film',
+  clips = false
 ) {
   return useInfiniteQuery({
-    queryKey: queryKeys.entityScenes(libraryId, kind, sceneEntityID, video ?? 'all', contentType),
+    queryKey: queryKeys.entityScenes(
+      libraryId,
+      kind,
+      sceneEntityID,
+      clips ? 'clips' : (video ?? 'all'),
+      contentType
+    ),
     queryFn: ({ pageParam, signal }) =>
       readScenePage(
         pageParam,
@@ -204,7 +211,8 @@ function useRelatedTitles(
             signal,
             40,
             video,
-            contentType
+            contentType,
+            clips ? 'portrait' : undefined
           ),
         (page) => page.scenes.length
       ),
@@ -279,8 +287,21 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
       });
     }
   }, [canonicalID, entityQuery.data, id, kind, navigate, queryClient, search]);
-  const scenePage = useRelatedTitles(libraryId, kind, sceneEntityID, video, 'scene');
-  const filmPage = useRelatedTitles(libraryId, kind, sceneEntityID, video, 'film');
+  const scenePage = useRelatedTitles(
+    libraryId,
+    kind,
+    sceneEntityID,
+    video,
+    'scene',
+    vrFilter === 'clips'
+  );
+  const filmPage = useRelatedTitles(
+    libraryId,
+    kind,
+    sceneEntityID,
+    vrFilter === 'clips' ? undefined : video,
+    'film'
+  );
   const sceneCount = scenePage.data?.pages[0]?.total;
   const filmCount = filmPage.data?.pages[0]?.total;
   const showFilms = filmCount !== 0;
@@ -1248,7 +1269,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
                     libraryId,
                     kind,
                     sceneEntityID,
-                    video,
+                    vrFilter,
                     section,
                   ])}
                   posters={filmSelected}

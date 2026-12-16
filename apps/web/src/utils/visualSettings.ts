@@ -91,7 +91,7 @@ const isContentFilter = (value: unknown): value is ContentFilter =>
   value === 'all' || value === 'straight' || value === 'gay' || value === 'trans';
 
 const isVRFilter = (value: unknown): value is VRFilter =>
-  value === 'all' || value === 'vr-only' || value === 'no-vr';
+  value === 'all' || value === 'vr-only' || value === 'no-vr' || value === 'clips';
 
 const isWatchedSceneVisibility = (value: unknown): value is WatchedSceneVisibility =>
   value === 'show' || value === 'hide';

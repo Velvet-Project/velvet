@@ -124,7 +124,7 @@ describe('saved search state', () => {
         ),
         []
       )
-    ).toBe('Flat · 3 tags');
+    ).toBe('Standard · 3 tags');
     expect(
       defaultSavedSearchName(
         captureSavedSearch('scenes', {}, { contentCategory: 'all', vrFilter: 'all' }),

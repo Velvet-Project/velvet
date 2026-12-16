@@ -1,4 +1,3 @@
-import { VideoTypeSegments, type VideoMode } from '../../components/VideoTypeDropdown';
 import { verticalVideoCandidates } from '../../modules/browse/verticalVideo';
 import { useFilmLayout, setFilmLayout } from '../../hooks/useFilmLayout';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -125,7 +124,6 @@ const CanonicalScenes: React.FC = () => {
   const { user } = useSessionAuth();
   const {
     vrFilter,
-    setVRFilter,
     contentCategory,
     excludedEntities,
     addExcludedEntity,
@@ -344,26 +342,13 @@ const CanonicalScenes: React.FC = () => {
   const gridRendered = scenesQuery.isSuccess && !scenesQuery.isFetching;
   useBrowseReady(gridRendered, scenesQuery.data);
 
-  const navigateScenes = useCallback(
-    (next: ScenesSearch) => {
-      startJourney('browse_page');
-      void navigate({
-        to: isFilm ? '/films' : '/scenes',
-        search: withoutKeys(next, ['contentType']) as never,
-      });
-    },
-    [isFilm, navigate]
-  );
-
-  const changeVideoMode = useCallback(
-    (mode: VideoMode) => {
-      if (mode !== 'clips') setVRFilter(mode);
-      const next = withoutKeys(search, [...PAGINATION_SEARCH_KEYS, 'orientation']);
-      if (mode === 'clips') next.orientation = 'portrait';
-      navigateScenes(next);
-    },
-    [navigateScenes, search, setVRFilter]
-  );
+  const navigateScenes = (next: ScenesSearch) => {
+    startJourney('browse_page');
+    void navigate({
+      to: isFilm ? '/films' : '/scenes',
+      search: withoutKeys(next, ['contentType']) as never,
+    });
+  };
 
   const addEntityFilter = (key: EntityListKey, id: string) => {
     const next = withoutKeys(search, [
@@ -612,11 +597,6 @@ const CanonicalScenes: React.FC = () => {
           }
         />
 
-        <VideoTypeSegments
-          isFilm={isFilm}
-          value={orientation === 'portrait' ? 'clips' : vrFilter}
-          onChange={changeVideoMode}
-        />
         {filtersOpen && (
           <BrowseFilterPanel
             key={JSON.stringify([

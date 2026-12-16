@@ -1,3 +1,4 @@
+import { isVerticalScene } from '../modules/browse/verticalVideo.ts';
 import type { ContentFilter, VRFilter } from '../types/filters';
 import type { Scene, Performer, Studio } from './contentCategory.ts';
 
@@ -52,5 +53,6 @@ export function filterVRContent<T extends Scene | Performer | Studio>(
 ): T[] {
   if (!Array.isArray(items)) return [];
   if (!vrFilter || vrFilter === 'all') return items;
+  if (vrFilter === 'clips') return items.filter((item) => 'isVr' in item && isVerticalScene(item));
   return items.filter((item) => isVRContent(item) === (vrFilter === 'vr-only'));
 }

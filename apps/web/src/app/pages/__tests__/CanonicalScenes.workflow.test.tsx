@@ -1,3 +1,4 @@
+import VideoTypeDropdown from '../../../components/VideoTypeDropdown';
 import React from 'react';
 import { I18nProvider } from '@lingui/react';
 import { i18n } from '@lingui/core';
@@ -1728,24 +1729,29 @@ describe('canonical scene workflow', () => {
 
     const filteredEntry = `/scenes?performers=${performerId}&tags=${tagId}&library=${otherLibraryId}&dir=ASC&interactive=true`;
 
-    it('applies the vertical filter to the server request and clears it via the video selector', async () => {
+    it('uses the shared Clips preference in place without duplicating the video selector', async () => {
       const fetchMock = mockFilteredScenes();
       renderPage(
         <>
+          <VideoTypeDropdown />
           <CanonicalScenes />
           <LocationProbe />
         </>,
         filteredEntry
       );
       await screen.findByRole('link', { name: 'Filtered scene' });
-      fireEvent.click(screen.getByRole('radio', { name: 'Clips' }));
+      expect(screen.queryByRole('radio', { name: 'Clips' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Video type: All' }));
+      fireEvent.click(screen.getByRole('option', { name: 'Clips' }));
       await waitFor(() =>
         expect(sceneRequests(fetchMock).at(-1)).toContain('orientation=portrait')
       );
-      expect(currentSearch().get('orientation')).toBe('portrait');
-      expect(screen.getByRole('radio', { name: 'Clips' })).toBeChecked();
-      fireEvent.click(screen.getByRole('radio', { name: 'All' }));
-      await waitFor(() => expect(currentSearch().has('orientation')).toBe(false));
+      expect(currentSearch().has('orientation')).toBe(false);
+      expect(currentSearch().get('library')).toBe(otherLibraryId);
+      fireEvent.click(screen.getByRole('button', { name: 'Video type: Clips' }));
+      fireEvent.click(screen.getByRole('option', { name: 'VR' }));
+      await waitFor(() => expect(sceneRequests(fetchMock).at(-1)).toContain('video=vr'));
+      expect(sceneRequests(fetchMock).at(-1)).not.toContain('orientation=');
       expect(currentSearch().get('performers')).toBe(performerId);
     });
 

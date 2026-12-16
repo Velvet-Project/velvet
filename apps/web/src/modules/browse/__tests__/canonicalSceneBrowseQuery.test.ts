@@ -82,3 +82,14 @@ it('requests portrait classification before pagination for flat scenes only', ()
     canonicalSceneBrowseRequest(search, { ...viewer, vrFilter: 'vr-only' }).sceneOptions
   ).toMatchObject({ orientation: 'portrait', video: 'flat' });
 });
+
+it('scopes the saved Clips mode to flat portrait scenes and leaves films available', () => {
+  const viewer = { isAdmin: false, vrFilter: 'clips' } as const;
+  expect(canonicalSceneBrowseRequest({}, viewer).sceneOptions).toMatchObject({
+    video: 'flat',
+    orientation: 'portrait',
+  });
+  const films = canonicalSceneBrowseRequest({ contentType: 'film' }, viewer).sceneOptions;
+  expect(films.video).toBeUndefined();
+  expect(films.orientation).toBeUndefined();
+});

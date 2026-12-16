@@ -8,6 +8,7 @@ export const canonicalVideoFilter = (vrFilter: VRFilter): 'vr' | 'flat' | undefi
   switch (vrFilter) {
     case 'vr-only':
       return 'vr';
+    case 'clips':
     case 'no-vr':
       return 'flat';
     case 'all':

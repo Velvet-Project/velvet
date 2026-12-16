@@ -72,9 +72,18 @@ const sortingRefetch =
     state.data?.contentCategoriesPending ? HOME_SORTING_REFETCH_MS : settled;
 
 /** Home's first page of catalog scenes for a VR choice and content category. */
-const homeScenesQuery = (libraryId: string, video: HomeVideo, category: HomeCategory) => ({
+const homeScenesQuery = (
+  libraryId: string,
+  video: HomeVideo,
+  category: HomeCategory,
+  clips: boolean
+) => ({
   staleTime: 60_000,
-  queryKey: queryKeys.homepageScenes(libraryId, video ?? 'all', category ?? 'all'),
+  queryKey: queryKeys.homepageScenes(
+    libraryId,
+    clips ? 'clips' : (video ?? 'all'),
+    category ?? 'all'
+  ),
   queryFn: ({ signal }: { signal: AbortSignal }) =>
     listCanonicalScenes(
       libraryId,
@@ -84,6 +93,7 @@ const homeScenesQuery = (libraryId: string, video: HomeVideo, category: HomeCate
       {
         countMode: 'page',
         contentType: 'scene',
+        ...(clips ? { orientation: 'portrait' as const } : {}),
         limit: 48,
         ...(video ? { video } : {}),
         ...(category ? { category } : {}),
@@ -167,6 +177,9 @@ export function useHomepageFeed({
   const librariesQuery = useQuery(librariesQueryOptions());
   const libraryId = browseLibraryId(librariesQuery.data);
   const video = canonicalVideoFilter(vrFilter);
+  // Only the catalog can filter orientation before pagination.
+  const clips = vrFilter === 'clips';
+  const videoKey = clips ? 'clips' : (video ?? 'all');
   // Core drops what the content category hides from every list below, so pages stay full.
   const filterContent = useHomeContentFilter(contentCategory);
   const category = contentCategoryParameter(contentCategory);
@@ -222,7 +235,7 @@ export function useHomepageFeed({
         retry: false,
         queryKey: queryKeys.recommendationCandidates(
           id,
-          video ?? 'all',
+          videoKey,
           candidateSeed,
           account,
           personalAccount !== null,
@@ -247,7 +260,7 @@ export function useHomepageFeed({
             return page;
           }),
       }),
-    [account, candidateSeed, category, loadCandidates, personalAccount, video]
+    [account, candidateSeed, category, loadCandidates, personalAccount, video, videoKey]
   );
   // A pinned account can start before the library list arrives. Keep the
   // speculative page isolated until both sides select the same library.
@@ -255,6 +268,7 @@ export function useHomepageFeed({
     ...openingQuery('default'),
     enabled: (query) =>
       Boolean(
+        !clips &&
         personalAccount &&
         currentPin() &&
         (librariesQuery.isPending || (libraryId && query.state.data?.libraryId === libraryId))
@@ -269,12 +283,14 @@ export function useHomepageFeed({
   const explicit = useQuery({
     ...openingQuery(libraryId),
     enabled:
+      !clips &&
       !useEarly &&
       Boolean(libraryId) &&
       !(initialUserDataPending && recommendationMode === 'off') &&
       (recommendationMode !== 'account' || (!authLoading && !capability.isPending)),
 
     placeholderData: (previous, query) =>
+      !clips &&
       [
         ...accountListKey(queryKeys.recommendationCandidatesRoot(), account),
         personalAccount !== null,
@@ -286,15 +302,15 @@ export function useHomepageFeed({
   // A VR or category switch keeps the previous page on screen until the new one arrives
   // (keepPreviousData), and the superseded read, left without an observer, is aborted.
   const scenesQuery = useQuery({
-    ...homeScenesQuery(libraryId, video, category),
+    ...homeScenesQuery(libraryId, video, category, clips),
     enabled: Boolean(libraryId),
     refetchInterval: sortingRefetch(60_000),
-    placeholderData: keepPreviousData,
+    placeholderData: clips ? undefined : keepPreviousData,
   });
   // A film-only library can have results before a single scene is indexed.
   const filmsQuery = useQuery({
-    queryKey: queryKeys.homepageFilms(libraryId, video ?? 'all', category ?? 'all'),
-    enabled: Boolean(libraryId),
+    queryKey: queryKeys.homepageFilms(libraryId, videoKey, category ?? 'all'),
+    enabled: !clips && Boolean(libraryId),
     queryFn: ({ signal }) =>
       listCanonicalScenes(
         libraryId,
@@ -325,7 +341,7 @@ export function useHomepageFeed({
   const more = useInfiniteQuery({
     queryKey: queryKeys.recommendationCandidates(
       libraryId,
-      video ?? 'all',
+      videoKey,
       candidateSeed,
       account,
       personalAccount !== null,
@@ -360,6 +376,7 @@ export function useHomepageFeed({
             if (!cursor) return [];
             const page = await listCanonicalScenes(libraryId, cursor, undefined, signal, {
               ...filters,
+              ...(clips ? { orientation: 'portrait' as const } : {}),
               contentType,
               countMode: 'page',
               ...(contentType === 'film'
@@ -397,6 +414,7 @@ export function useHomepageFeed({
   );
   const performersQuery = useQuery({
     ...homePerformersQuery(libraryId, video, category),
+    enabled: !clips && Boolean(libraryId),
     refetchInterval: sortingRefetch(false),
     placeholderData: (previous, query) =>
       query?.queryKey.at(-1) === libraryId ? previous : undefined,
@@ -417,7 +435,7 @@ export function useHomepageFeed({
     scenesQuery.isSuccess &&
     !scenesQuery.isPlaceholderData &&
     !scenesQuery.isFetching &&
-    performersQuery.isSuccess &&
+    (clips || performersQuery.isSuccess) &&
     !performersQuery.isPlaceholderData &&
     !performersQuery.isFetching &&
     !candidatesQuery.isFetching;
@@ -542,15 +560,17 @@ export function useHomepageFeed({
   ]);
 
   const performersData = useMemo(
-    () => ({ findPerformers: { performers: performersQuery.data?.entities ?? [] } }),
-    [performersQuery.data]
+    () => ({ findPerformers: { performers: clips ? [] : (performersQuery.data?.entities ?? []) } }),
+    [clips, performersQuery.data]
   );
   const sessionMode: SessionMode = getSessionMode();
   const isLoading =
     !filterContent ||
     librariesQuery.isPending ||
     (Boolean(libraryId) &&
-      (candidatesQuery.isPending || (scenesQuery.isPending && filmsQuery.isPending)));
+      (clips
+        ? scenesQuery.isPending
+        : candidatesQuery.isPending || (scenesQuery.isPending && filmsQuery.isPending)));
   // A failed libraries read is not "no libraries" and not an empty filter result.
   const librariesError = librariesQuery.isError && !librariesQuery.data;
   const noLibraries = librariesQuery.isSuccess && !libraryId;
@@ -583,7 +603,7 @@ export function useHomepageFeed({
     scenesPending: scenesQuery.isLoading,
     filmsPending: filmsQuery.isLoading,
     performersPending: Boolean(
-      libraryId && (performersQuery.isLoading || performersQuery.isPlaceholderData)
+      !clips && libraryId && (performersQuery.isLoading || performersQuery.isPlaceholderData)
     ),
     discoveryPending: Boolean(
       libraryId &&

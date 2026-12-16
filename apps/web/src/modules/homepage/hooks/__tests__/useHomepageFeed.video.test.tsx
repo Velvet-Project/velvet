@@ -100,7 +100,10 @@ describe('useHomepageFeed VR choice', () => {
           });
         if (path === '/api/v1/libraries/library-1/scenes')
           return Response.json({
-            items: [makeScene(`scene-${video}`)],
+            items:
+              url.searchParams.get('orientation') === 'portrait'
+                ? [{ ...makeScene('portrait'), contentType: 'scene', width: 1080, height: 1920 }]
+                : [makeScene(`scene-${video}`)],
             nextCursor: null,
             total: 1,
             ...(sorting ? { contentCategoriesPending: true } : {}),
@@ -154,8 +157,27 @@ describe('useHomepageFeed VR choice', () => {
   const performerIds = (result: { current: ReturnType<typeof useHomepageFeed> }) =>
     result.current.performersData.findPerformers.performers.map((item) => item.id);
 
+  it('loads portrait scenes directly for Clips without a film or recommendation request', async () => {
+    const { result, rerender } = render('clips');
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.newContentPool.map((scene) => scene.id)).toEqual(['portrait']);
+    const pages = of('/api/v1/libraries/library-1/scenes');
+    expect(pages).toHaveLength(1);
+    expect(pages[0].url.searchParams.get('orientation')).toBe('portrait');
+    expect(videoOf(pages[0])).toBe('flat');
+    expect(of('/api/v1/libraries/library-1/recommendations')).toHaveLength(0);
+    rerender({ vrFilter: 'no-vr' });
+    await waitFor(() =>
+      expect(result.current.newContentPool.map((scene) => scene.id)).toEqual(['scene-flat'])
+    );
+    rerender({ vrFilter: 'clips' });
+    await waitFor(() =>
+      expect(result.current.newContentPool.map((scene) => scene.id)).toEqual(['portrait'])
+    );
+  });
+
   it('asks for the performers of the VR choice and keys the row by it', async () => {
-    const { result } = render('vr');
+    const { result } = render('vr-only');
     await waitFor(() => expect(performerIds(result)).toEqual(['performer-vr']));
     expect(of('/api/v1/libraries')).toHaveLength(1);
     const directory = of('/api/v1/libraries/library-1/entity-directory/summary');
@@ -176,7 +198,7 @@ describe('useHomepageFeed VR choice', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     held = { vr: [], flat: [] };
 
-    rerender({ vrFilter: 'vr' });
+    rerender({ vrFilter: 'vr-only' });
     await waitFor(() =>
       expect(of('/api/v1/libraries/library-1/entity-directory/summary').map(videoOf)).toContain(
         'vr'
@@ -187,7 +209,7 @@ describe('useHomepageFeed VR choice', () => {
     expect(result.current.newContentPool.map((scene) => scene.id)).toEqual(['scene-all']);
     expect(result.current.isLoading).toBe(false);
 
-    rerender({ vrFilter: 'flat' });
+    rerender({ vrFilter: 'no-vr' });
     await waitFor(() =>
       expect(of('/api/v1/libraries/library-1/scenes').map(videoOf)).toContain('flat')
     );
@@ -231,7 +253,7 @@ describe('useHomepageFeed VR choice', () => {
   // Home says so, and reads again soon instead of a minute later.
   it('says while the library is being sorted into categories, and stops once it is', async () => {
     sorting = true;
-    const { result } = render('vr');
+    const { result } = render('vr-only');
     await waitFor(() => expect(result.current.contentCategoriesPending).toBe(true));
     const reads = of('/api/v1/libraries/library-1/scenes').length;
     sorting = false;

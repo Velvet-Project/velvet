@@ -1,3 +1,4 @@
+import { isVerticalScene } from '../modules/browse/verticalVideo';
 import { useRecommendationFeedback } from '../modules/recommendations/useRecommendationFeedback';
 import RecommendationFeedbackStatus from '../modules/recommendations/RecommendationFeedbackStatus';
 import { applyRecommendationFeedback } from '../modules/user-data/recommendationFeedback';
@@ -38,7 +39,7 @@ const PerformerRecommendations: React.FC<PerformerRecommendationsProps> = ({
   headingHidden = false,
 }) => {
   const feedback = useRecommendationFeedback();
-  const { excludedEntities, contentCategory } = useSettings();
+  const { excludedEntities, contentCategory, vrFilter } = useSettings();
   // Core drops what the content category hides, so the page stays full.
   const category = contentCategoryParameter(contentCategory);
   const query = useQuery({
@@ -59,11 +60,13 @@ const PerformerRecommendations: React.FC<PerformerRecommendationsProps> = ({
   // Account exclusions and recommendation feedback stay in the browser.
   const scenes = applyRecommendationFeedback(
     filterScenesByExcludedEntities(
-      (query.data?.items ?? []).map((item) => ({
-        ...item.scene,
-        studio: item.scene.studios[0],
-        recommendationReason: recommendationReason(item, 'performer'),
-      })),
+      (query.data?.items ?? [])
+        .filter((item) => vrFilter !== 'clips' || isVerticalScene(item.scene))
+        .map((item) => ({
+          ...item.scene,
+          studio: item.scene.studios[0],
+          recommendationReason: recommendationReason(item, 'performer'),
+        })),
       excludedEntities
     ),
     feedback.items

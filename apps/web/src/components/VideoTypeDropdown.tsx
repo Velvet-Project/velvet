@@ -9,10 +9,8 @@ import { useSettings } from '../app/context/SettingsProvider';
 import type { VRFilter } from '../types/filters';
 import { t } from '@lingui/core/macro';
 
-export type VideoMode = VRFilter | 'clips';
-
 interface VideoTypeOption {
-  value: VideoMode;
+  value: VRFilter;
   label: string;
   Icon: React.ComponentType<React.ComponentProps<'svg'>>;
 }
@@ -27,51 +25,17 @@ const getVideoTypeOptions = (includeClips: boolean): VideoTypeOption[] => {
   return options;
 };
 
-export const VideoTypeSegments = React.memo(function VideoTypeSegments({
-  value,
-  onChange,
-  isFilm,
-}: {
-  value: VideoMode;
-  onChange: (value: VideoMode) => void;
-  isFilm: boolean;
-}) {
-  const name = React.useId();
-  return (
-    <fieldset className="mb-2 flex w-full min-w-0 rounded-lg bg-noir-850 p-1 sm:w-fit">
-      <legend className="sr-only">{t`Video type`}</legend>
-      {getVideoTypeOptions(!isFilm).map(({ value: mode, label, Icon }) => (
-        <label
-          key={mode}
-          className="relative flex min-h-11 flex-auto cursor-pointer items-center justify-center gap-1.5 rounded-md px-1 text-xs font-medium text-pearl-300 hover:bg-noir-800 has-[:checked]:bg-crimson-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-crimson-300 min-[400px]:text-sm sm:px-4"
-        >
-          <input
-            className="sr-only"
-            type="radio"
-            name={name}
-            value={mode}
-            checked={mode === value}
-            onChange={() => onChange(mode)}
-          />
-          <Icon aria-hidden="true" className="hidden size-4 min-[375px]:block" />
-          {label}
-        </label>
-      ))}
-    </fieldset>
-  );
-});
-
 const VideoTypeDropdown: React.FC<{
   showClips?: boolean;
   clipsActive?: boolean;
-  onClipsChange?: (active: boolean) => void;
-}> = ({ showClips = false, clipsActive = false, onClipsChange }) => {
+  clearOrientation?: () => void;
+}> = ({ showClips = true, clipsActive = false, clearOrientation }) => {
   const { vrFilter, setVRFilter } = useSettings();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const videoTypeOptions = getVideoTypeOptions(showClips);
-  const selected = clipsActive ? 'clips' : vrFilter;
+  const selected = clipsActive ? 'clips' : !showClips && vrFilter === 'clips' ? 'all' : vrFilter;
   const currentOption = videoTypeOptions.find((option) => option.value === selected);
   const currentLabel = currentOption?.label ?? t`All`;
   const CurrentIcon = currentOption?.Icon ?? VideoCameraIcon;
@@ -81,13 +45,13 @@ const VideoTypeDropdown: React.FC<{
   }, []);
 
   const handleSelect = useCallback(
-    (value: VideoMode) => {
-      if (value !== 'clips') setVRFilter(value);
-      if (clipsActive !== (value === 'clips')) onClipsChange?.(value === 'clips');
+    (value: VRFilter) => {
+      setVRFilter(value);
+      if (clipsActive) clearOrientation?.();
       setIsOpen(false);
       buttonRef.current?.focus();
     },
-    [setVRFilter, clipsActive, onClipsChange]
+    [setVRFilter, clipsActive, clearOrientation]
   );
 
   const handleKeyDown = useCallback(

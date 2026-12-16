@@ -103,8 +103,9 @@ export const canonicalSceneBrowseRequest = (
           50
         )
       : [];
-  const clips = contentType === 'scene' && search.orientation === 'portrait';
-  const video = clips ? 'flat' : canonicalVideoFilter(vrFilter);
+  const clips =
+    contentType === 'scene' && (vrFilter === 'clips' || search.orientation === 'portrait');
+  const video = clips ? 'flat' : canonicalVideoFilter(vrFilter === 'clips' ? 'all' : vrFilter);
   const category = contentCategoryParameter(contentCategory);
   return {
     route,
