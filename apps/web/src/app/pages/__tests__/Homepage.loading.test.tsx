@@ -77,7 +77,18 @@ vi.mock('../../../modules/homepage/hooks/useHomepageFeaturedPerformer', () => ({
   }),
 }));
 vi.mock('../../../modules/homepage/components/HomepageRecommendationRail', () => ({
-  default: () => null,
+  default: ({
+    performerList,
+    children,
+  }: {
+    performerList: unknown[];
+    children: React.ReactNode;
+  }) => (
+    <>
+      {performerList.length > 0 && <span>Ready performers</span>}
+      {children}
+    </>
+  ),
 }));
 vi.mock('../../../components/SceneCard', () => ({
   default: ({ scene }: { scene: { id: string; title: string } }) => (
@@ -120,6 +131,46 @@ describe('Homepage loading states', () => {
     rerender(<Homepage />);
     expect(await screen.findByRole('link', { name: 'Old 0' })).toBeInTheDocument();
   });
+
+  it('shows performers without waiting for the scene catalog', async () => {
+    feedState = {
+      ...baseFeedState(),
+      isLoading: true,
+      performersData: {
+        findPerformers: { performers: [{ id: 'p', name: 'Artist', sceneCount: 1 }] },
+      },
+    };
+    render(<Homepage />);
+    expect(await screen.findByText('Ready performers')).toBeInTheDocument();
+    expect(screen.getByTestId('homepage-feed-skeleton')).toBeInTheDocument();
+  });
+  it('shows scenes without waiting for the performer directory', async () => {
+    feedState = { ...baseFeedState(), performersPending: true };
+    render(<Homepage />);
+    expect(await screen.findByRole('link', { name: 'Old 0' })).toBeInTheDocument();
+  });
+
+  it.each(['film', 'scene'] as const)(
+    'shows a ready %s rail while the other catalog loads',
+    async (contentType) => {
+      const { TanStackRouterTestProvider } =
+        await import('../../../test/TanStackRouterTestProvider');
+      feedState = {
+        ...baseFeedState(),
+        libraryId: 'library',
+        filmsPending: contentType === 'scene',
+        scenesPending: contentType === 'film',
+        newContentPool: [{ id: 'ready', title: 'Ready title', contentType }],
+      };
+      render(
+        <TanStackRouterTestProvider renderDirect>
+          <Homepage />
+        </TanStackRouterTestProvider>
+      );
+      expect(await screen.findByRole('link', { name: 'Ready title' })).toBeInTheDocument();
+      expect(screen.getAllByTestId('homepage-feed-skeleton').length).toBeGreaterThan(0);
+    }
+  );
 
   it('shows the feed once the active result arrives', async () => {
     render(<Homepage />);

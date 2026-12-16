@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dashboardSections } from './dashboard';
+import { dashboardSections, reserveWatchMatches } from './dashboard';
 import type { Scene, FeedReason } from '../../utils/recommendations';
 
 const pool: Scene[] = Array.from({ length: 100 }, (_, i) => ({
@@ -43,4 +43,23 @@ describe('Home dashboard', () => {
       []
     );
   });
+});
+
+it('reserves a row of explained matches while keeping top picks and excluding films, resume and history', () => {
+  const ids = reserveWatchMatches(
+    pool,
+    pool.slice(0, 23),
+    4,
+    new Set(['24']),
+    new Set(['23']),
+    reason
+  );
+  expect([...ids]).toEqual(['22', '21', '19', '18']);
+  expect(reserveWatchMatches(pool.slice(0, 4), [], 4, new Set(), new Set(), reason).size).toBe(0);
+  expect(
+    reserveWatchMatches(pool, [], 4, new Set(), new Set(), () => ({
+      type: 'recommendation',
+      because: ' ',
+    })).size
+  ).toBe(0);
 });

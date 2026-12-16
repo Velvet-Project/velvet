@@ -424,7 +424,8 @@ export function useHomepageFeed({
   const isLoading =
     !filterContent ||
     librariesQuery.isPending ||
-    (Boolean(libraryId) && (scenesQuery.isPending || candidatesQuery.isPending));
+    (Boolean(libraryId) &&
+      (candidatesQuery.isPending || (scenesQuery.isPending && filmsQuery.isPending)));
   // A failed libraries read is not "no libraries" and not an empty filter result.
   const librariesError = librariesQuery.isError && !librariesQuery.data;
   const noLibraries = librariesQuery.isSuccess && !libraryId;
@@ -445,6 +446,7 @@ export function useHomepageFeed({
     libraryId,
 
     performersData,
+    scenesPending: scenesQuery.isLoading,
     filmsPending: filmsQuery.isLoading,
     performersPending: Boolean(
       libraryId && (performersQuery.isLoading || performersQuery.isPlaceholderData)

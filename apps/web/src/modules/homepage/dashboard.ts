@@ -2,6 +2,30 @@ import type { FeedItem, FeedReason, Scene } from '../../utils/recommendations';
 import { seededOrder } from '../recommendations/feed';
 import { homepageRecentPool, orderByExposure } from './homeFeedCore';
 
+/** Reserve only enough explained, unwatched scenes to form a row. Let the
+ * strongest general picks stay at the top when other matches are available. */
+export function reserveWatchMatches(
+  pool: Scene[],
+  recommendations: Scene[],
+  columns: number,
+  excluded: ReadonlySet<string>,
+  watched: ReadonlySet<string>,
+  reasonFor: (item: Scene) => FeedReason
+) {
+  const matches = pool.filter((item) => {
+    if (item.contentType === 'film' || excluded.has(item.id) || watched.has(item.id)) return false;
+    const reason = reasonFor(item);
+    return reason.type === 'recommendation' && reason.because.trim();
+  });
+  if (matches.length < columns) return new Set<string>();
+  const order = new Map(recommendations.map((item, i) => [item.id, i]));
+  matches.sort(
+    (a, b) =>
+      (order.get(b.id) ?? recommendations.length) - (order.get(a.id) ?? recommendations.length)
+  );
+  return new Set(matches.slice(0, columns).map((item) => item.id));
+}
+
 /** Each title belongs to just one section. Reserve genuine matches before filling discovery. */
 export function dashboardSections(
   pool: Scene[],
