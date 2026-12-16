@@ -7,6 +7,9 @@ import { t } from '@lingui/core/macro';
 import { useNavigate } from '@tanstack/react-router';
 import { titleRoute } from '../platform/router/titleRoute';
 import type { CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
+import FeedReasonChip from './FeedReasonChip';
+import type { RecommendationFeedback } from '../modules/user-data/recommendationFeedback';
+import type { FeedReason } from '../utils/recommendations';
 import { CardAction } from './CardAction';
 import AdminCardActions from './AdminCardActions';
 import PersonalCardActions from './PersonalCardActions';
@@ -16,7 +19,9 @@ export default function TitleActions({
   close,
   saved,
   toggle,
-  dismiss,
+  reason,
+  vote,
+  onVote,
   removeResume,
 }: {
   scene: CanonicalSceneListItem;
@@ -24,7 +29,9 @@ export default function TitleActions({
   saved: boolean;
   toggle?: (event: React.MouseEvent<HTMLButtonElement>) => Promise<void>;
   removeResume?: () => void;
-  dismiss?: () => void;
+  reason?: FeedReason;
+  vote?: RecommendationFeedback['action'];
+  onVote?: (action: 'more' | 'dismiss' | 'remove') => void;
 }) {
   const navigate = useNavigate();
   return (
@@ -46,12 +53,18 @@ export default function TitleActions({
       {removeResume && (
         <CardAction label={t`Remove from Continue Watching`} close={close} run={removeResume} />
       )}
-      {dismiss && (
+      <FeedReasonChip
+        reason={reason}
+        isFilm={scene.contentType === 'film'}
+        vote={vote === 'more' || vote === 'dismiss' ? vote : undefined}
+        onVote={onVote}
+      />
+      {onVote && (
         <CardAction
           label={t`Not interested`}
           icon={HandThumbDownIcon}
           close={close}
-          run={dismiss}
+          run={() => onVote('dismiss')}
         />
       )}
       <PersonalCardActions scene={scene} close={close} />

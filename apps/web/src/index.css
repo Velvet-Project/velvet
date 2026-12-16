@@ -213,11 +213,6 @@ kbd,
     overflow: auto;
   }
 
-  .scene-card-reason-hint {
-    width: max-content;
-    max-width: min(18rem, calc(100vw - 2rem));
-  }
-
   /* Card base styling */
   .card-noir {
     @apply bg-noir-800 border border-noir-700 rounded-xl;

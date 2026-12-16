@@ -2466,7 +2466,8 @@ describe('canonical scene workflow', () => {
       expect.stringContaining(`/scene/${relatedStudioSceneId}`)
     );
     expect(screen.queryAllByRole('link', { name: /VR feature/ })).toHaveLength(0);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Why this scene?' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Another scene with Featured performer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Why this scene?' }));
     const explanation = await screen.findByRole('region', { name: 'Why this scene?' });
     expect(within(explanation).getByText('Shared with this scene')).toBeVisible();
   });

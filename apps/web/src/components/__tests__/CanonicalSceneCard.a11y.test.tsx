@@ -162,19 +162,25 @@ it('opens a recommendation explanation without opening the scene and restores fo
       feedReason={{ type: 'recommendation', because: 'Earlier scene' }}
     />
   );
-  const trigger = screen.getByRole('button', { name: 'Why this scene?' });
+  expect(screen.queryByRole('button', { name: 'Why this scene?' })).toBeNull();
+  const trigger = screen.getByRole('button', { name: /More actions for/ });
   fireEvent.click(trigger);
+  const dialog = await screen.findByRole('dialog');
+  const why = await within(dialog).findByRole('button', { name: 'Why this scene?' });
+  fireEvent.click(why);
   expect(await screen.findByText('Because you watched Earlier scene')).toBeVisible();
   expect(trigger).toHaveAttribute('aria-expanded', 'true');
   expect(onOpen).not.toHaveBeenCalled();
-  fireEvent.keyDown(document.activeElement || document, { key: 'Escape' });
+  fireEvent.keyDown(why, { key: 'Escape' });
   await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
   expect(document.activeElement).toBe(trigger);
   expect(onOpen).not.toHaveBeenCalled();
 });
 
-it('hides the explanation trigger when the rail offers no reason', () => {
+it('hides the explanation trigger when the rail offers no reason', async () => {
   const view = render(<CanonicalSceneCard scene={scene} imagesAllowed />);
+  openActions();
+  expect(await screen.findByRole('button', { name: 'View scene' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Why this scene?' })).toBeNull();
   view.rerender(
     <CanonicalSceneCard

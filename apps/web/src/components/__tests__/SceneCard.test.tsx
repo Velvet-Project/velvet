@@ -103,7 +103,8 @@ describe('SceneCard', () => {
         />
       </MemoryRouter>
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Why this scene?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Scene one' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Why this scene?' }));
     expect(await screen.findByText('Because you watched Scene two')).toBeVisible();
   });
 

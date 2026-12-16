@@ -26,7 +26,6 @@ import { isVRPresentation, resolutionClass } from '../platform/velvet/presentati
 import { useCollectionsAvailability } from '../app/context/CollectionsProvider';
 import { useFavorites } from '../hooks/useFavorites';
 import PolicyImage from './PolicyImage';
-import FeedReasonChip from './FeedReasonChip';
 import { useSceneCardPreview } from './SceneCardPreview';
 import { selectScenePreview } from './scenePreviewSelection';
 import { packedEye } from '../platform/velvet/stereoEye';
@@ -278,60 +277,36 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
     : 0;
   const progressId = useId();
   const formatId = useId();
-  const reasonChip = reason && (
-    <FeedReasonChip
-      isFilm={scene.contentType === 'film'}
-      reason={reason}
-      vote={
-        recommendationFeedback?.action === 'more' || recommendationFeedback?.action === 'dismiss'
-          ? recommendationFeedback.action
-          : undefined
-      }
-      onVote={
-        onRecommendationFeedback
-          ? (action) =>
-              onRecommendationFeedback({
-                action,
-                kind: 'scene',
-                id: scene.id,
-                libraryId: scene.libraryId,
-              })
-          : undefined
-      }
-    />
-  );
   const watchedPercent = Math.round(progressPercentage);
   const showFilm = scene.contentType === 'film' && !filmLibrary;
-  const actions = (
-    <>
-      {!disablePreview &&
-        menu.render(menuId, {
-          title: scene.title,
-          className: 'absolute end-0 top-0',
-          children: (close) => (
-            <TitleActions
-              removeResume={removeResume}
-              scene={scene}
-              close={close}
-              saved={saved}
-              toggle={saveAvailable ? toggleFavorite : undefined}
-              dismiss={
-                onRecommendationFeedback
-                  ? () =>
-                      onRecommendationFeedback({
-                        action: 'dismiss',
-                        kind: 'scene',
-                        id: scene.id,
-                        libraryId: scene.libraryId,
-                      })
-                  : undefined
-              }
-            />
-          ),
-        })}
-      {reasonChip && <div className="absolute end-0 top-11 h-11 w-11">{reasonChip}</div>}
-    </>
-  );
+  const actions =
+    !disablePreview &&
+    menu.render(menuId, {
+      title: scene.title,
+      className: 'absolute end-0 top-0',
+      children: (close) => (
+        <TitleActions
+          removeResume={removeResume}
+          scene={scene}
+          close={close}
+          saved={saved}
+          toggle={saveAvailable ? toggleFavorite : undefined}
+          reason={reason}
+          vote={recommendationFeedback?.action}
+          onVote={
+            onRecommendationFeedback
+              ? (action) =>
+                  onRecommendationFeedback({
+                    action,
+                    kind: 'scene',
+                    id: scene.id,
+                    libraryId: scene.libraryId,
+                  })
+              : undefined
+          }
+        />
+      ),
+    });
   const remaining =
     showProgress && remainingSeconds > 0 ? formatRemainingTime(remainingSeconds) : null;
   const { wide } = useFilmLayout();
