@@ -234,8 +234,7 @@ interface VidstackVideoPlayerProps {
   load?: VidstackLoadMode;
   vrProjection?: VRProjectionMode;
   startInVRView?: boolean;
-  /** Whether the immersive or look-around (3D) view is showing, on mount and on every change. */
-  onVRViewChange?: (active: boolean) => void;
+  docked?: boolean;
   castingAllowed?: boolean;
   interactiveDevicesAllowed?: boolean;
   sessionId?: string;
@@ -358,7 +357,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   load = 'visible',
   vrProjection,
   startInVRView = false,
-  onVRViewChange,
+  docked = false,
   castingAllowed: castingAllowedOverride,
   interactiveDevicesAllowed: interactiveDevicesAllowedOverride,
   sessionId,
@@ -461,15 +460,12 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       video.removeEventListener('loadedmetadata', update);
     };
   }, [projectionVideo]);
-  const [isVRProjectionActive, setIsVRProjectionActive] = useState(
+  const [vrViewRequested, setVRViewRequested] = useState(
     () => startInVRView && Boolean(vrProjection)
   );
   const [projectionError, setProjectionError] = useState<string | null>(null);
-  const onVRViewChangeRef = useRef(onVRViewChange);
-  onVRViewChangeRef.current = onVRViewChange;
-  useEffect(() => {
-    onVRViewChangeRef.current?.(isVRProjectionActive);
-  }, [isVRProjectionActive]);
+  // Docking changes presentation only. Keep the viewer's choice for the return trip.
+  const isVRProjectionActive = vrViewRequested && !docked;
   const [measuredScope, setMeasuredScope] = useState<ProjectionScope | null>(null);
 
   const hasABLoop =
@@ -828,14 +824,14 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
           ? t`VR view is unavailable on this device.`
           : t`VR view is unavailable on this device. Playing the flat left-eye view.`
       );
-      setIsVRProjectionActive(false);
+      setVRViewRequested(false);
     },
     [projectionScope, reportDirectPlayFailure, watchingDirectPlay]
   );
 
   useEffect(() => {
     if (!vrProjection) {
-      setIsVRProjectionActive(false);
+      setVRViewRequested(false);
       setProjectionError(null);
     }
   }, [vrProjection]);
@@ -1529,29 +1525,30 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     } else playbackTrustRuntimeRef.current.retryMedia();
   };
 
-  const projectionButton = vrProjection ? (
-    <button
-      type="button"
-      className="vds-button"
-      aria-label={isVRProjectionActive ? t`Exit VR view` : t`Enter VR view`}
-      title={isVRProjectionActive ? t`Exit VR view` : t`Enter VR view`}
-      aria-pressed={isVRProjectionActive}
-      onClick={() => {
-        setProjectionError(null);
-        setIsVRProjectionActive((active) => !active);
-      }}
-    >
-      <svg aria-hidden="true" viewBox="0 0 32 32" fill="none">
-        <path
-          d="M5.5 11.5c2.7-2.2 6.2-3.3 10.5-3.3s7.8 1.1 10.5 3.3v9c0 1.7-1.3 3-3 3h-3.2l-2.1-3h-4.4l-2.1 3H8.5c-1.7 0-3-1.3-3-3v-9Z"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-        <path d="M10 15.5h3M19 15.5h3" stroke="currentColor" strokeWidth="2" />
-      </svg>
-    </button>
-  ) : undefined;
+  const projectionButton =
+    vrProjection && !docked ? (
+      <button
+        type="button"
+        className="vds-button"
+        aria-label={isVRProjectionActive ? t`Exit VR view` : t`Enter VR view`}
+        title={isVRProjectionActive ? t`Exit VR view` : t`Enter VR view`}
+        aria-pressed={isVRProjectionActive}
+        onClick={() => {
+          setProjectionError(null);
+          setVRViewRequested((active) => !active);
+        }}
+      >
+        <svg aria-hidden="true" viewBox="0 0 32 32" fill="none">
+          <path
+            d="M5.5 11.5c2.7-2.2 6.2-3.3 10.5-3.3s7.8 1.1 10.5 3.3v9c0 1.7-1.3 3-3 3h-3.2l-2.1-3h-4.4l-2.1 3H8.5c-1.7 0-3-1.3-3-3v-9Z"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path d="M10 15.5h3M19 15.5h3" stroke="currentColor" strokeWidth="2" />
+        </svg>
+      </button>
+    ) : undefined;
   // The page player passes its plan's streams; the mini player shows its own plan's.
   const ownPlan = sceneId ? canonicalPlayback.plan : null;
   const audioStreams = givenAudioStreams ?? ownPlan?.audioStreams ?? [];

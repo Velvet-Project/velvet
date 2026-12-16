@@ -9,9 +9,6 @@ import {
 } from '../../context/PersistentMiniPlayerProvider';
 import { useScenePlayerScrollDock } from '../useScenePlayerScrollDock';
 
-// An immersive or look-around (3D) view never docks; leaving it while the slot is scrolled away
-// docks the playing player.
-
 const callbacks: IntersectionObserverCallback[] = [];
 class DrivenIntersectionObserver {
   constructor(callback: IntersectionObserverCallback) {
@@ -41,13 +38,13 @@ describe('useScenePlayerScrollDock', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('does not dock a 3D view, and docks once the view is flat again', () => {
-    const { result, rerender } = renderHook(
-      ({ canDock }) => ({
-        dock: useScenePlayerScrollDock({ sceneId: 'scene-1', slot, canDock }),
+  it('docks a playing session when the slot leaves view', () => {
+    const { result } = renderHook(
+      () => ({
+        dock: useScenePlayerScrollDock({ sceneId: 'scene-1', slot }),
         continuity: usePersistentMiniPlayer(),
       }),
-      { wrapper, initialProps: { canDock: false } }
+      { wrapper }
     );
     act(() =>
       result.current.continuity.activateSession({
@@ -73,12 +70,6 @@ describe('useScenePlayerScrollDock', () => {
         {} as IntersectionObserver
       )
     );
-    expect(result.current.dock.docked).toBe(false);
-
-    rerender({ canDock: true });
     expect(result.current.dock.docked).toBe(true);
-
-    rerender({ canDock: false });
-    expect(result.current.dock.docked).toBe(false);
   });
 });

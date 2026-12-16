@@ -52,8 +52,7 @@ interface CanonicalPlaybackPlayerProps {
   interactiveDevicesAllowed?: boolean;
   prominent?: boolean;
   useVRViewer?: boolean;
-  /** Whether the immersive or look-around (3D) view is showing; see VidstackVideoPlayer. */
-  onVRViewChange?: (active: boolean) => void;
+  docked?: boolean;
   vttPath?: string;
   onPlanChange?: (plan: PlaybackPlan | null) => void;
   onCurrentTimeChange?: (position: number) => void;
@@ -115,7 +114,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
   interactiveDevicesAllowed,
   prominent = false,
   useVRViewer = false,
-  onVRViewChange,
+  docked = false,
   vttPath,
   onPlanChange,
   onCurrentTimeChange,
@@ -470,7 +469,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
             ? useVRViewer
             : vrProjectionForPlan(plan) === 'vr180-sbs-left'
         }
-        onVRViewChange={onVRViewChange}
+        docked={docked}
         className={prominent ? 'aspect-video w-full' : 'mt-4 aspect-video w-full'}
         castingAllowed={castingAllowed}
         interactiveDevicesAllowed={interactiveDevicesAllowed}

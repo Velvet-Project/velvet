@@ -485,21 +485,20 @@ describe('scroll-docked mini player on the scene page', () => {
     expect(media.seeks.at(-1)).toBe(44);
   });
 
-  it('brings the slot into view when the docked player enters the VR view, never stranding it', async () => {
+  it('docks VR flat and restores the chosen view on the same stream', async () => {
     vrScene = true;
     const { video, ...before } = await playScene();
-    // VR180 opens in the VR view, which never docks.
-    scrollSlotTo(0.1);
-    expect(dock()).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Exit VR view' }));
-    expect(dock()).not.toBeNull();
-    expect(slotScrolls()).toBe(0);
-
-    fireEvent.click(within(dock()!).getByRole('button', { name: 'Enter VR view' }));
-    expect(dock()).toBeNull();
-    expect(slotScrolls()).toBe(1);
     expect(screen.getByTestId('vr-projection-surface')).toBeInTheDocument();
+    scrollSlotTo(0.1);
+    expect(dock()).not.toBeNull();
+    expect(screen.queryByTestId('vr-projection-surface')).toBeNull();
+    expect(screen.queryByRole('button', { name: /VR view/ })).toBeNull();
+    scrollSlotTo(1);
+    expect(await screen.findByTestId('vr-projection-surface')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Exit VR view' }));
+    scrollSlotTo(0.1);
+    scrollSlotTo(1);
+    expect(screen.queryByTestId('vr-projection-surface')).toBeNull();
     expect(media.paused.get(video)).toBe(false);
     expectSamePlayback(video, before);
   });

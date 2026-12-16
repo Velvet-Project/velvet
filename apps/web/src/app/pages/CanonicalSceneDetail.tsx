@@ -564,8 +564,6 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
     playerFrameRef.current = element;
     setPlayerSlot(element);
   }, []);
-  // An immersive or look-around (3D) view never docks.
-  const [playerShows3D, setPlayerShows3D] = useState(false);
 
   // A canonical route id is the scene id; only a Stash alias needs resolving first.
   const routeIdIsCanonical = isCanonicalSceneId(requestedId);
@@ -931,7 +929,6 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const scrollDock = useScenePlayerScrollDock({
     sceneId: handoffSceneId,
     slot: playerSlot,
-    canDock: !playerShows3D,
   });
   const readResumeEarly =
     Boolean(cachedScene) &&
@@ -1494,7 +1491,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                   onReady={onPlayerReady}
                   onPlaybackStateChange={onPlayerPlaybackStateChange}
                   onCurrentTimeChange={onPlayerCurrentTimeChange}
-                  onVRViewChange={setPlayerShows3D}
+                  docked={scrollDock.docked}
                 />
               </ScenePlayerDock>
             )

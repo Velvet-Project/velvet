@@ -17,8 +17,6 @@ interface ScenePlayerScrollDockOptions {
   sceneId: string;
   /** The page player's slot in the page. */
   slot: HTMLElement | null;
-  /** False while the player shows an immersive or look-around (3D) view, which never docks. */
-  canDock: boolean;
 }
 
 export interface ScenePlayerScrollDock {
@@ -36,7 +34,6 @@ export interface ScenePlayerScrollDock {
 export function useScenePlayerScrollDock({
   sceneId,
   slot,
-  canDock,
 }: ScenePlayerScrollDockOptions): ScenePlayerScrollDock {
   const surface = useAppScrollSurface();
   const reducedMotion = useReducedMotion();
@@ -75,10 +72,9 @@ export function useScenePlayerScrollDock({
   // Reported whenever the page holds this scene's session, including a session that starts
   // (the first play) while the slot is already scrolled away. A hand-over ignores later reports.
   const held = Boolean(sceneId && session?.sceneId === sceneId && session.heldByScenePage);
-  const outOfView = slotOutOfView && canDock;
   useEffect(() => {
-    if (held) reportPagePlayerOutOfView(sceneId, outOfView);
-  }, [held, outOfView, reportPagePlayerOutOfView, sceneId]);
+    if (held) reportPagePlayerOutOfView(sceneId, slotOutOfView);
+  }, [held, slotOutOfView, reportPagePlayerOutOfView, sceneId]);
 
   const close = useCallback(
     (video: HTMLVideoElement | null) => {
@@ -90,7 +86,7 @@ export function useScenePlayerScrollDock({
   );
 
   const docked = Boolean(sceneId) && isScrollDocked(session, sceneId);
-  // The dock drops without the slot scrolling back (a 3D view, a viewport too narrow for a mini
+  // The dock drops without the slot scrolling back (a viewport too narrow for a mini
   // player) while playback goes on: bring the slot to the viewer, so the playing picture, its
   // audio and its controls are never left out of view. Close pauses and stays where it is.
   const wasDockedRef = useRef(false);
