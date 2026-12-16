@@ -1674,7 +1674,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
                 <SeekBackward10Icon className="vds-icon" />
               </SeekButton>
             ),
-            afterPlayButton: (
+            afterPlayButton: portrait ? null : (
               <SeekButton
                 seconds={10}
                 aria-label={t`Forward 10 seconds`}

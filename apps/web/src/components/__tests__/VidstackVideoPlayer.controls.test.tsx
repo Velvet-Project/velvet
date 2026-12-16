@@ -92,7 +92,7 @@ const stubPlayerEnvironment = () => {
   vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
 };
 
-it('omits only the backward skip on vertical videos and restores it for landscape', async () => {
+it('omits both skips on vertical videos and restores them for landscape', async () => {
   stubPlayerEnvironment();
   const player = (width: number) => (
     <VidstackVideoPlayer
@@ -104,9 +104,11 @@ it('omits only the backward skip on vertical videos and restores it for landscap
     />
   );
   const view = render(player(720));
-  expect(await screen.findByRole('button', { name: 'Forward 10 seconds' })).toBeVisible();
+  await screen.findByRole('button', { name: 'Play' });
+  expect(screen.queryByRole('button', { name: 'Forward 10 seconds' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Back 10 seconds' })).toBeNull();
   view.rerender(player(1920));
+  expect(await screen.findByRole('button', { name: 'Forward 10 seconds' })).toBeVisible();
   expect(await screen.findByRole('button', { name: 'Back 10 seconds' })).toBeVisible();
 });
 
