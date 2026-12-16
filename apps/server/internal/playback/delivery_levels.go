@@ -3,7 +3,6 @@ package playback
 import (
 	"bufio"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -15,7 +14,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Velvet-Project/velvet-server/internal/mediaexec"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
@@ -46,16 +44,11 @@ func deliveryAudioArguments(plan transcode.Plan) []string {
 	return []string{"-b:a", strconv.FormatInt(plan.ExpectedAudioBitrate, 10)}
 }
 
-// validateDeliveredMedia checks what a package really delivers, beyond its
-// stream graph:
-//   - a conversion's produced H.264 level against the client's ceiling (a
-//     stream above it, or with no measurable level, fails the attempt so a
-//     hardware encoder falls back to software);
-//   - the measured bitrate of its media against the plan's budget, for video
-//     and audio-only conversions alike. The first fragments fail only when
-//     two segments each run at twice the budget (one heavy keyframe segment
-//     holds publication for one more segment instead); a complete package
-//     fails over 125%.
+// validateDeliveredMedia checks the measured bitrate against the plan's
+// budget for both video and audio-only conversions. The stream graph probe
+// checks the codec level. The first fragments fail only when two segments
+// each run at twice the budget (one heavy keyframe segment holds publication
+// for one more segment instead). A complete package fails over 125%.
 //
 // An overshoot found only after the package was published does not stop a
 // viewer who is watching: the package is served but not cached. The
@@ -71,15 +64,6 @@ func deliveryAudioArguments(plan transcode.Plan) []string {
 func (service *DeliveryService) validateDeliveredMedia(ctx context.Context, root string,
 	session storage.PlaybackSession, probeDuration time.Duration) error {
 	plan := playbackStreamPlan(session)
-	if plan.Video.Action == transcode.ActionTranscode && (plan.LevelCeiling != "" || plan.OutputLevel != "") {
-		level, err := probeHLSLevel(ctx, service.config.FFprobePath, root)
-		if err != nil {
-			level = 0
-		}
-		if err := deliveredLevelWithin(plan, level); err != nil {
-			return err
-		}
-	}
 	if !budgetMeasured(plan) {
 		return nil
 	}
@@ -546,41 +530,4 @@ func parseHLSByteRange(value string) (hlsByteRange, error) {
 		parsed.explicit = true
 	}
 	return parsed, nil
-}
-
-// probeHLSLevel reads the video level_idc of a package through its
-// playlist; FFprobe reports -99 for the fMP4 init segment alone. An HLS
-// probe lists the stream under its program.
-func probeHLSLevel(ctx context.Context, ffprobe, root string) (int64, error) {
-	if _, err := os.Stat(filepath.Join(root, "init.mp4")); err != nil {
-		return 0, fmt.Errorf("probe HLS level: %w", err)
-	}
-	command := mediaexec.FFprobe(ctx, ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries",
-		"stream=level", "-of", "json", filepath.Join(root, "media.m3u8"))
-	output, err := command.Output()
-	if err != nil {
-		return 0, fmt.Errorf("probe HLS level: %w", err)
-	}
-	type levelStream struct {
-		Level int64 `json:"level"`
-	}
-	var probe struct {
-		Programs []struct {
-			Streams []levelStream `json:"streams"`
-		} `json:"programs"`
-		Streams []levelStream `json:"streams"`
-	}
-	if err := json.Unmarshal(output, &probe); err != nil {
-		return 0, fmt.Errorf("probe HLS level: %w", err)
-	}
-	streams := probe.Streams
-	for _, program := range probe.Programs {
-		streams = append(streams, program.Streams...)
-	}
-	for _, stream := range streams {
-		if stream.Level > 0 {
-			return stream.Level, nil
-		}
-	}
-	return 0, errors.New("probe HLS level: no level")
 }

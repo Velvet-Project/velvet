@@ -1093,6 +1093,7 @@ func validateHLSStreamGraph(payload []byte, plan transcode.Plan, viewMode, stere
 	probeDuration time.Duration, dolbyVision bool) error {
 	var probe struct {
 		Streams []struct {
+			Level         int64  `json:"level"`
 			CodecType     string `json:"codec_type"`
 			CodecName     string `json:"codec_name"`
 			PixelFormat   string `json:"pix_fmt"`
@@ -1114,6 +1115,11 @@ func validateHLSStreamGraph(payload []byte, plan transcode.Plan, viewMode, stere
 	for _, stream := range probe.Streams {
 		switch stream.CodecType {
 		case "video":
+			if plan.Video.Action == transcode.ActionTranscode && (plan.LevelCeiling != "" || plan.OutputLevel != "") {
+				if err := deliveredLevelWithin(plan, stream.Level); err != nil {
+					return err
+				}
+			}
 			videoSeen = playbackCodecMatches(stream.CodecName, plan.Video.OutputCodec) && stream.Width > 0 &&
 				stream.Height > 0 && (plan.ExpectedWidth == 0 || stream.Width <= plan.ExpectedWidth) &&
 				(plan.ExpectedHeight == 0 || stream.Height <= plan.ExpectedHeight)
@@ -1306,7 +1312,7 @@ func (service *DeliveryService) validateHLSPackage(ctx context.Context, root str
 		return errors.New("live transcode probe did not produce a complete HLS package")
 	}
 	command := mediaexec.FFprobe(ctx, service.config.FFprobePath, "-v", "error", "-show_entries",
-		"stream=codec_type,codec_name,width,height,pix_fmt,color_transfer,channels,bit_rate:format=duration,bit_rate", "-of", "json",
+		"stream=codec_type,codec_name,width,height,pix_fmt,color_transfer,channels,bit_rate,level:format=duration,bit_rate", "-of", "json",
 		filepath.Join(root, "media.m3u8"))
 	output, err := command.Output()
 	if err != nil {
@@ -1466,6 +1472,10 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 		if plan.Audio.Action != transcode.ActionOmit {
 			arguments = append(arguments, "-map", "0:a:"+strconv.FormatInt(plan.AudioStreamIndex, 10))
 		}
+		segmentTime := "2"
+		if vod != nil && vod.shortGrid() {
+			segmentTime = "1"
+		}
 		if plan.Video.Action == transcode.ActionCopy {
 			arguments = append(arguments, transcode.VideoCopyArgs(plan)...)
 			if vod != nil {
@@ -1536,8 +1546,8 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 			arguments = append(arguments, "-c:v", videoEncoder)
 			arguments = append(arguments, extraEncoderArguments...)
 			arguments = append(arguments, deliveryLevelArguments(plan, executor, gpuFrames)...)
-			// Keyframes every 2 s. The expression's t counts from the first output
-			// frame even with -copyts, so a start on the 2 s grid keeps the grid
+			// Keyframes on the segment grid. The expression's t counts from the first output
+			// frame even with -copyts, so a start on the grid keeps the grid
 			// of a package from the beginning.
 			keyframes := "expr:gte(t,n_forced*2)"
 			if vod != nil {
@@ -1545,7 +1555,7 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 				// shift that would differ between a run from 0 and one later.
 				arguments = append(arguments, "-copyts", "-start_at_zero", "-avoid_negative_ts", "disabled")
 				// No cut after the last listed segment: it holds the tail.
-				keyframes = fmt.Sprintf("expr:gte(t,n_forced*2)*lt(n_forced,%d)", len(vod.layout)-vodStart)
+				keyframes = fmt.Sprintf("expr:gte(t,n_forced*%s)*lt(n_forced,%d)", segmentTime, len(vod.layout)-vodStart)
 			} else if startAt {
 				arguments = append(arguments, "-copyts")
 			}
@@ -1579,7 +1589,7 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 			// run has none. A worker without this FFmpeg option is sent none.
 			arguments = append(arguments, mediaexec.NegativeAudioDropArgs...)
 		}
-		segmentTime, startNumber := "2", vodStart
+		startNumber := vodStart
 		if vod != nil && vod.parts != nil {
 			// A fragment per keyframe, numbered by keyframe (vod.go).
 			segmentTime, startNumber = "0.001", vod.parts[vodStart]

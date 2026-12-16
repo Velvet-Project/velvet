@@ -116,17 +116,17 @@ func TestDeliveredLevelIsReadFromThePackage(t *testing.T) {
 	service := &DeliveryService{config: DeliveryConfig{FFprobePath: ffprobe}}
 	ctx := context.Background()
 	within := conversionSession(t, transcode.Plan{OutputLevel: "3.0", LevelCeiling: "3.0"})
-	if err := service.validateDeliveredMedia(ctx, root, within, 2*time.Second); err != nil {
+	if err := service.validateHLSPackage(ctx, root, within, 2*time.Second); err != nil {
 		t.Fatalf("a level 3.0 stream failed a 3.0 ceiling: %v", err)
 	}
 	above := conversionSession(t, transcode.Plan{OutputLevel: "2.1", LevelCeiling: "2.1"})
-	if err := service.validateDeliveredMedia(ctx, root, above, 2*time.Second); err == nil {
+	if err := service.validateHLSPackage(ctx, root, above, 2*time.Second); err == nil {
 		t.Fatal("a level 3.0 stream passed a 2.1 ceiling")
 	}
 	if err := os.Remove(filepath.Join(root, "init.mp4")); err != nil {
 		t.Fatal(err)
 	}
-	if err := service.validateDeliveredMedia(ctx, root, within, 2*time.Second); err == nil {
+	if err := service.validateHLSPackage(ctx, root, within, 2*time.Second); err == nil {
 		t.Fatal("a stream whose level could not be measured passed the ceiling")
 	}
 }

@@ -45,6 +45,29 @@ func TestVODLayoutListsTheWholeDuration(t *testing.T) {
 	}
 }
 
+func TestVODTranscodeGrid(t *testing.T) {
+	for _, tc := range []struct {
+		name, executor string
+		remote         RemoteRunner
+		duration, step int64
+	}{
+		{"local", "software", nil, 60000, 1000},
+		{"hardware", "vaapi", nil, 60000, 2000},
+		{"worker", "software", &fakeRemoteRunner{}, 60000, 2000},
+		{"long film", "software", nil, 10800000, 2000},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			service := &DeliveryService{config: DeliveryConfig{VOD: true, Remote: tc.remote}}
+			body, _ := json.Marshal(transcode.Plan{Video: transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "h264"},
+				Audio: transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "aac"}, SourceHeight: 1920, ExpectedDurationMS: tc.duration})
+			plan, ok := service.vodPlanFor(context.Background(), storage.PlaybackSession{Executor: tc.executor, StreamPlanJSON: string(body)}, "/media/a.mp4")
+			if !ok || len(plan.starts) < 2 || plan.starts[1] != tc.step {
+				t.Fatalf("expected a %d ms grid", tc.step)
+			}
+		})
+	}
+}
+
 func TestVODEligibility(t *testing.T) {
 	plan := func(audio transcode.Action) string {
 		body, _ := json.Marshal(transcode.Plan{Video: transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "h264"},
@@ -616,6 +639,11 @@ func assertContinuousVOD(t *testing.T, ffprobe, root string, init storage.Create
 // whole title from 0 with EXT-X-START there, encodes from the start first,
 // and a seek back restarts the encoder behind it.
 func TestVODStartsLaterAndSeeksBack(t *testing.T) {
+	t.Run("standard", func(t *testing.T) { testLaterStart(t, 0, 2) })
+	t.Run("software HD", func(t *testing.T) { testLaterStart(t, 1920, 1) })
+}
+
+func testLaterStart(t *testing.T, width int64, seconds int) {
 	t.Parallel()
 	ffmpeg, err := exec.LookPath("ffmpeg")
 	if err != nil {
@@ -642,9 +670,9 @@ func TestVODStartsLaterAndSeeksBack(t *testing.T) {
 	plan, _ := json.Marshal(transcode.Plan{Intent: transcode.IntentTranscode,
 		Video:    transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "h264"},
 		Audio:    transcode.Stream{Action: transcode.ActionOmit},
-		Subtitle: transcode.Stream{Action: transcode.ActionOmit}, ExpectedDurationMS: 20_000})
+		Subtitle: transcode.Stream{Action: transcode.ActionOmit}, ExpectedDurationMS: 20_000, SourceWidth: width})
 	work := storage.PlaybackSessionWork{
-		Session: storage.PlaybackSession{ID: "later", Intent: "transcode", StreamPlanJSON: string(plan),
+		Session: storage.PlaybackSession{ID: "later", Executor: "software", Intent: "transcode", StreamPlanJSON: string(plan),
 			StartPositionMS: 12_000},
 		SourceSHA256: fmt.Sprintf("%x", sha256.Sum256(bytes)),
 		Locations:    []storage.PlaybackLocation{{SourceRoot: source, RelativePath: "fixture.mkv"}},
@@ -664,16 +692,16 @@ func TestVODStartsLaterAndSeeksBack(t *testing.T) {
 	}
 	media := readVODResource(t, root, waitForVODMedia(t, repository, "later"))
 	ids := vodSegmentIDs(t, media)
-	if len(ids) != 10 || !strings.Contains(media, "#EXT-X-START:TIME-OFFSET=12.000,PRECISE=YES") ||
+	if len(ids) != 20/seconds || !strings.Contains(media, "#EXT-X-START:TIME-OFFSET=12.000,PRECISE=YES") ||
 		strings.Contains(media, "#EXT-X-GAP") {
 		t.Fatalf("not the whole title with its start:\n%s", media)
 	}
 	first := repository.byKind("later", "segment")
-	if len(first) == 0 || first[0].SequenceNumber != 7 {
-		t.Fatalf("the first publication does not start at segment 6: %+v", first)
+	if len(first) == 0 || int(first[0].SequenceNumber) != 12/seconds+1 {
+		t.Fatalf("the first publication does not start at 12 seconds: %+v", first)
 	}
 	for attempt := 0; ; attempt++ {
-		err := service.AwaitSegment(context.Background(), "later", ids[2])
+		err := service.AwaitSegment(context.Background(), "later", ids[4/seconds])
 		if err == nil {
 			break
 		}
@@ -684,7 +712,7 @@ func TestVODStartsLaterAndSeeksBack(t *testing.T) {
 	initResource := repository.byKind("later", "init")[0]
 	var back storage.CreatePlaybackResourceParams
 	for _, segment := range repository.byKind("later", "segment") {
-		if segment.SequenceNumber == 3 {
+		if int(segment.SequenceNumber) == 4/seconds+1 {
 			back = segment
 		}
 	}

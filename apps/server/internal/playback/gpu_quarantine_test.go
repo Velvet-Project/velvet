@@ -308,7 +308,7 @@ func derived2DSession(t *testing.T, id string) storage.PlaybackSession {
 
 // derivedProbe is ffprobe's answer for a derived 2D package of that size.
 func derivedProbe(width, height int64) []byte {
-	return []byte(fmt.Sprintf(`{"streams":[{"codec_type":"video","codec_name":"h264","width":%d,"height":%d}],`+
+	return []byte(fmt.Sprintf(`{"streams":[{"codec_type":"video","codec_name":"h264","level":51,"width":%d,"height":%d}],`+
 		`"format":{"duration":"60.000"}}`, width, height))
 }
 

@@ -24,12 +24,12 @@ import (
 // On-demand VOD delivery (DeliveryConfig.VOD).
 //
 // A transcoded stream session publishes a complete VOD playlist up front:
-// every segment of the whole duration on the 2 s grid, with ENDLIST. Segments
+// every segment of the whole duration on a fixed grid, with ENDLIST. Segments
 // are encoded on demand. A request for one not made yet waits while the
 // encoder catches up, or, when it is far from the encoder, restarts FFmpeg at
 // that segment. Each run seeks its input to the segment (-ss, -copyts,
 // -start_at_zero, -avoid_negative_ts disabled), numbers its files from it
-// (-start_number) and forces keyframes every 2 s from its first frame, so its
+// (-start_number) and forces keyframes at that interval from its first frame, so its
 // segments carry scene time and land on the listed indexes. Runs write to
 // their own directory; complete segments are linked into the stage, and the
 // first one for an index wins. When every listed segment exists the stage
@@ -101,21 +101,25 @@ var (
 // vodLayout lists the duration in milliseconds of each segment of a title of
 // durationMS: 2 s each, the remainder in the last one.
 func vodLayout(durationMS int64) []int64 {
+	return gridLayout(durationMS, segmentMS)
+}
+
+func gridLayout(durationMS, step int64) []int64 {
 	if durationMS <= 0 {
 		return nil
 	}
 	count := int64(1)
 	if durationMS > vodTailMarginMS {
-		count = (durationMS-vodTailMarginMS)/segmentMS + 1
+		count = (durationMS-vodTailMarginMS)/step + 1
 	}
 	if count > vodMaxSegments {
 		return nil
 	}
 	layout := make([]int64, count)
 	for index := range layout {
-		layout[index] = segmentMS
+		layout[index] = step
 	}
-	layout[count-1] = durationMS - segmentMS*(count-1)
+	layout[count-1] = durationMS - step*(count-1)
 	return layout
 }
 
@@ -134,11 +138,15 @@ type vodPlan struct {
 // after audio): the first segment still starts at 0 and holds the lead-in.
 const vodLeadInMS = 500
 
-// vodGridPlan is a transcode's layout on the 2 s grid.
+// vodGridPlan is a transcode's layout on a fixed grid.
 func vodGridPlan(durationMS int64) vodPlan {
-	plan := vodPlan{durations: vodLayout(durationMS)}
+	return transcodeGrid(durationMS, segmentMS)
+}
+
+func transcodeGrid(durationMS, step int64) vodPlan {
+	plan := vodPlan{durations: gridLayout(durationMS, step)}
 	for index := range plan.durations {
-		plan.starts = append(plan.starts, int64(index)*segmentMS)
+		plan.starts = append(plan.starts, int64(index)*step)
 	}
 	return plan
 }
@@ -191,7 +199,7 @@ func (service *DeliveryService) vodEligible(session storage.PlaybackSession, inp
 		!vodUnseekable[strings.ToLower(filepath.Ext(input))]
 }
 
-// vodPlanFor is an eligible session's layout: the 2 s grid for a transcode,
+// vodPlanFor is an eligible session's layout: a fixed grid for a transcode,
 // the source's keyframes for copied video (false while they are unknown).
 // Copied video is eligible only when its audio converts anyway, so a copied-
 // audio session never reads an index it could not use.
@@ -202,6 +210,15 @@ func (service *DeliveryService) vodPlanFor(ctx context.Context, session storage.
 	}
 	plan := playbackStreamPlan(session)
 	if !copiesVideo(plan) {
+		// High-resolution CPU encodes can take several seconds to produce
+		// two seconds of media. Use a shorter grid throughout, including seeks.
+		// Keep the worker protocol and the maximum playlist size unchanged.
+		if service.config.Remote == nil && session.Executor == "software" &&
+			max(plan.SourceWidth, plan.SourceHeight, plan.ExpectedWidth, plan.ExpectedHeight) >= 1920 {
+			if fast := transcodeGrid(plan.ExpectedDurationMS, 1000); len(fast.durations) > 0 {
+				return fast, true
+			}
+		}
 		return vodGridPlan(plan.ExpectedDurationMS), true
 	}
 	entry := service.sourceKeyframes(ctx, input, false)
@@ -372,7 +389,7 @@ func (vod *vodRunner) shouldStop() bool {
 		return true
 	}
 	// Without viewer positions nothing is known to be ahead.
-	if vod.positions != nil && vod.run.dir != "" && vod.run.next > vod.headLocked()+vodThrottleAhead {
+	if vod.positions != nil && vod.run.dir != "" && vod.run.next > vod.headLocked()+vod.window(vodThrottleAhead) {
 		vod.throttled = true
 		return true
 	}
@@ -439,7 +456,7 @@ func (vod *vodRunner) awaitDemandOrWake(ctx context.Context, next int, wake <-ch
 	defer ticker.Stop()
 	for {
 		vod.mu.Lock()
-		ready := vod.want >= 0 || vod.closed || vod.headLocked() >= next-vodResumeWithin
+		ready := vod.want >= 0 || vod.closed || vod.headLocked() >= next-vod.window(vodResumeWithin)
 		changed := vod.changed
 		idle := !ready && vod.idleLocked(paused)
 		vod.mu.Unlock()
@@ -460,19 +477,32 @@ func (vod *vodRunner) awaitDemandOrWake(ctx context.Context, next int, wake <-ch
 	}
 }
 
+func (vod *vodRunner) shortGrid() bool {
+	return vod.parts == nil && len(vod.starts) > 1 && vod.starts[1] == 1000
+}
+
+// window scales the standard two-second segment counts to the same
+// amount of media on a one-second grid. Copied video has variable lengths.
+func (vod *vodRunner) window(count int) int {
+	if vod.shortGrid() {
+		return 2 * count
+	}
+	return count
+}
+
 // seekWindowLocked is how far past the encoder a request waits for it: as far
 // as the run reaches within vodRestartCost at its speed so far, at most
 // vodFarSegments; vodSeekSegments before two segments show the speed.
 func (vod *vodRunner) seekWindowLocked(now time.Time) int {
 	produced := vod.run.next - vod.run.start
 	if vod.want >= 0 || vod.run.began.IsZero() || produced < 2 {
-		return vodSeekSegments
+		return vod.window(vodSeekSegments)
 	}
 	perSegment := now.Sub(vod.run.began) / time.Duration(produced)
 	if perSegment <= 0 {
-		return vodFarSegments
+		return vod.window(vodFarSegments)
 	}
-	return min(int(vodRestartCost/perSegment), vodFarSegments)
+	return min(int(vodRestartCost/perSegment), vod.window(vodFarSegments))
 }
 
 // firstMissingLocked is the first listed segment not produced at or after
@@ -882,7 +912,7 @@ func (vod *vodRunner) request(sessionID string, index int, now time.Time) (bool,
 	}
 	for id, demand := range vod.demand {
 		if id != sessionID && now.Sub(demand.at) <= vodBusyWindow && demand.index >= start &&
-			demand.index <= next+vodFarSegments {
+			demand.index <= next+vod.window(vodFarSegments) {
 			return false, nil, ErrSegmentBusy
 		}
 	}
