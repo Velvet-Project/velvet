@@ -308,9 +308,9 @@ func (database *Database) readDiscoveryPage(ctx context.Context, reader queryer,
 	defer rows.Close()
 	items := make([]DiscoveryResult, 0, params.Limit+1)
 	var countsJSON string
+	var kind, id, title, subtitle, createdAt, updatedAt, sortName sql.NullString
+	var score sql.NullInt64
 	for rows.Next() {
-		var kind, id, title, subtitle, createdAt, updatedAt, sortName sql.NullString
-		var score sql.NullInt64
 		if err := rows.Scan(&countsJSON, &kind, &id, &title, &subtitle, &createdAt, &updatedAt, &sortName,
 			&score); err != nil {
 			return DiscoveryPage{}, fmt.Errorf("scan catalog search result: %w", err)
