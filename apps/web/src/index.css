@@ -273,6 +273,20 @@ kbd,
     --media-button-border-radius: 8px;
   }
 
+  /* Touch users keep visible window controls. A mouse or keyboard reveals them on demand. */
+  @media (hover: hover) and (pointer: fine) {
+    .stash-mini-player:not(:hover):not(:focus-within) .mini-player-overlay {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mini-player-overlay {
+      transition: opacity 150ms ease;
+    }
+  }
+
   .mini-player-window-tooltip {
     position: absolute;
     top: calc(100% + 4px);

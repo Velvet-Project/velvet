@@ -314,7 +314,7 @@ describe('Layout persistent miniplayer', () => {
       const grip = handle.querySelector('[data-resize-grip]');
       expect(grip?.getAttribute('aria-hidden')).toBe('true');
       expect(grip?.className).toContain('opacity-0');
-      expect(grip?.className).toContain('group-hover/mini-player:opacity-100');
+      expect(grip?.className).toContain('group-hover/resize:opacity-100');
       expect(grip?.className).toContain('group-focus-visible/resize:opacity-100');
     }
 

@@ -44,7 +44,7 @@ const MINI_PLAYER_RESIZE_HANDLE_CLASSES =
   'group/resize absolute z-[82] h-6 w-6 touch-none rounded-full bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:h-11 [@media(pointer:coarse)]:after:w-11';
 
 const MINI_PLAYER_RESIZE_GRIP_CLASSES =
-  'pointer-events-none absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-pearl-100 ring-2 ring-noir-950 opacity-0 transition-opacity duration-150 motion-reduced:transition-none group-hover/mini-player:opacity-100 group-focus-visible/resize:opacity-100';
+  'pointer-events-none absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-pearl-100 ring-2 ring-noir-950 opacity-0 transition-opacity duration-150 motion-reduced:transition-none group-hover/resize:opacity-100 group-focus-visible/resize:opacity-100';
 
 const MiniPlayerWindowButton: React.FC<{
   label: string;
@@ -60,7 +60,7 @@ const MiniPlayerWindowButton: React.FC<{
         aria-label={label}
         aria-describedby={tooltipId}
         onClick={onClick}
-        className="flex h-11 w-11 items-center justify-center rounded-lg text-pearl-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70"
       >
         {children}
       </button>
@@ -84,12 +84,14 @@ export const MiniPlayerWindowBar: React.FC<{
   <div
     role="group"
     aria-label={t`Mini player controls`}
-    className="relative z-[81] flex h-11 items-center gap-1 rounded-t-xl px-3 border-b border-noir-700 bg-noir-900 text-pearl-100"
+    className="mini-player-overlay absolute inset-x-0 top-0 z-[81] flex cursor-grab items-center gap-1 rounded-t-xl bg-gradient-to-b from-black/85 to-transparent px-1 pb-4 pt-1 text-white active:cursor-grabbing"
   >
     <MiniPlayerWindowButton label={t`Return to page player`} onClick={onReturn} align="start">
       <ArrowTopRightOnSquareIcon className="h-5 w-5" aria-hidden="true" />
     </MiniPlayerWindowButton>
-    <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>
+    <span className="min-w-0 flex-1 truncate text-center text-sm font-medium drop-shadow-md">
+      {title}
+    </span>
     <MiniPlayerWindowButton label={t`Close mini player`} onClick={onClose} align="end">
       <XMarkIcon className="h-5 w-5" aria-hidden="true" />
     </MiniPlayerWindowButton>

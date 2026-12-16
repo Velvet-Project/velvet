@@ -109,7 +109,7 @@ const ScenePlayerDock: React.FC<ScenePlayerDockProps> = ({
         {docked ? <MiniPlayerResizeHandles onResizeStart={handleResizeStart} /> : null}
         <div
           className={
-            docked ? 'aspect-video w-full overflow-hidden rounded-b-xl bg-black' : 'contents'
+            docked ? 'aspect-video w-full overflow-hidden rounded-xl bg-black' : 'contents'
           }
         >
           {children}

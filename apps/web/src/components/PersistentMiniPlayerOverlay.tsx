@@ -117,7 +117,7 @@ const PersistentMiniPlayerOverlay: React.FC = () => {
       <MiniPlayerWindowBar title={session.title} onReturn={handleRestore} onClose={clearSession} />
       <MiniPlayerResizeHandles onResizeStart={handleMiniPlayerResizeStart} />
 
-      <div className="aspect-video w-full overflow-hidden rounded-b-xl bg-black">
+      <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
         <ConditionalVideoPlayer
           key={session.resumeAccountEpoch}
           src={session.src}
