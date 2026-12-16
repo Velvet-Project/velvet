@@ -122,12 +122,18 @@ const Homepage: React.FC = () => {
     !feedState.scenesPending &&
     !feedState.filmsPending &&
     featuredPerformerState.performerRailScenes.length >= columns;
+  const { watched, affinity } = useMemo(
+    () => ({
+      watched: new Set(recommendationState.filteredHistory.map((item) => item.id)),
+      affinity: calculateUserAffinityScores(recommendationState.filteredHistory, Date.now()),
+    }),
+    [recommendationState.filteredHistory]
+  );
   const { titleRows, films, scenes, visibleFeed, reasonFor } = useMemo(() => {
     const history = recommendationState.filteredHistory;
     const personalized = continueWatchingEligible && history.length > 0;
     const recommendations = personalized ? recommendationState.recommendations : [];
-    const watched = new Set(history.map((item) => item.id));
-    const affinity = calculateUserAffinityScores(history, Date.now());
+
     const reasons = new Map<string, FeedReason>();
     const reasonFor = (scene: (typeof candidates)[number]): FeedReason => {
       if (!personalized) return { type: 'discovery' };
@@ -174,6 +180,8 @@ const Homepage: React.FC = () => {
   }, [
     recommendationState.filteredHistory,
     recommendationState.recommendations,
+    watched,
+    affinity,
     continueWatchingEligible,
     signals,
     showFeature,

@@ -19,7 +19,13 @@ import {
   listAccountRecommendationCandidates,
   type RecommendationOptions,
 } from '../../../platform/velvet/recommendationsSdk';
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  queryOptions,
+} from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { listCanonicalScenes } from '../../../platform/velvet/canonicalScenesSdk';
@@ -180,21 +186,89 @@ export function useHomepageFeed({
       ? accountSubject(user)
       : null;
   const loadCandidates = useCallback(
-    (options: RecommendationOptions, signal?: AbortSignal) => {
-      const generic = () => listRecommendationCandidates(libraryId, options, signal);
+    (id: string, options: RecommendationOptions, signal?: AbortSignal) => {
+      const generic = () => listRecommendationCandidates(id, options, signal);
       if (!personalAccount) return generic();
       const token = captureAccount();
       if (token.subject !== personalAccount)
         return Promise.reject(new Error('The recommendation account changed.'));
       return readRecommendationHome(
         token,
-        () => listAccountRecommendationCandidates(libraryId, options, signal),
+        () => listAccountRecommendationCandidates(id, options, signal),
         generic
       );
     },
-    [libraryId, personalAccount]
+    [personalAccount]
   );
 
+  const openingQuery = useCallback(
+    (id: string) =>
+      queryOptions({
+        staleTime: Infinity,
+        retry: false,
+        queryKey: queryKeys.recommendationCandidates(
+          id,
+          video ?? 'all',
+          candidateSeed,
+          account,
+          personalAccount !== null,
+          category ?? 'all'
+        ),
+        queryFn: ({ signal }) =>
+          readAccountQuery(account, async () => {
+            const page = await loadCandidates(
+              id,
+              {
+                seed: candidateSeed,
+                // Rank up to 20 picks alongside the recent catalog. Leave the
+                // larger 100-item reads for explicit cursor pagination.
+                limit: 48,
+                ...(video ? { video } : {}),
+                ...(category ? { category } : {}),
+              },
+              signal
+            );
+            if (!Array.isArray(page?.items))
+              throw new Error('Recommendation candidates are unavailable.');
+            return page;
+          }),
+      }),
+    [account, candidateSeed, category, loadCandidates, personalAccount, video]
+  );
+  // Join the in-flight library lookup so Core can start ranking without
+  // waiting for React to commit the catalog queries. Both paths share a key.
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!personalAccount || !librariesQuery.isPending) return;
+    let active = true;
+    void client.fetchQuery(librariesQueryOptions()).then(
+      (libraries) => {
+        const id = browseLibraryId(libraries);
+        if (active && id) void client.prefetchQuery(openingQuery(id));
+      },
+      () => {
+        /* The mounted library query reports errors. */
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [client, librariesQuery.isPending, personalAccount, openingQuery]);
+  const candidatesQuery = useQuery({
+    ...openingQuery(libraryId),
+    enabled:
+      Boolean(libraryId) &&
+      !(initialUserDataPending && recommendationMode === 'off') &&
+      (recommendationMode !== 'account' || (!authLoading && !capability.isPending)),
+
+    placeholderData: (previous, query) =>
+      [
+        ...accountListKey(queryKeys.recommendationCandidatesRoot(), account),
+        personalAccount !== null,
+      ].every((part, index) => query?.queryKey[index] === part)
+        ? previous
+        : undefined,
+  });
   // A VR or category switch keeps the previous page on screen until the new one arrives
   // (keepPreviousData), and the superseded read, left without an observer, is aborted.
   const scenesQuery = useQuery({
@@ -227,46 +301,6 @@ export function useHomepageFeed({
     staleTime: 60_000,
     refetchInterval: sortingRefetch(60_000),
   });
-  const candidatesQuery = useQuery({
-    queryKey: queryKeys.recommendationCandidates(
-      libraryId,
-      video ?? 'all',
-      candidateSeed,
-      account,
-      personalAccount !== null,
-      category ?? 'all'
-    ),
-    queryFn: ({ signal }) =>
-      readAccountQuery(account, async () => {
-        const page = await loadCandidates(
-          {
-            seed: candidateSeed,
-            // Rank up to 20 picks alongside the recent catalog. Leave the
-            // larger 100-item reads for explicit cursor pagination.
-            limit: 48,
-            ...(video ? { video } : {}),
-            ...(category ? { category } : {}),
-          },
-          signal
-        );
-        if (!Array.isArray(page?.items))
-          throw new Error('Recommendation candidates are unavailable.');
-        return page;
-      }),
-    enabled:
-      Boolean(libraryId) &&
-      !(initialUserDataPending && recommendationMode === 'off') &&
-      (recommendationMode !== 'account' || (!authLoading && !capability.isPending)),
-    staleTime: Infinity,
-    retry: false,
-    placeholderData: (previous, query) =>
-      [
-        ...accountListKey(queryKeys.recommendationCandidatesRoot(), account),
-        personalAccount !== null,
-      ].every((part, index) => query?.queryKey[index] === part)
-        ? previous
-        : undefined,
-  });
   // Later pages are independent of the opening pool. Appending a page must
   // never re-rank a card above the viewer or invalidate the initial cursors.
   const firstPage = {
@@ -293,6 +327,7 @@ export function useHomepageFeed({
         const filters = { video, category, limit: 48 };
         if (pageParam.picks) {
           const page = await loadCandidates(
+            libraryId,
             { ...filters, seed: candidateSeed, cursor: pageParam.picks },
             signal
           );
@@ -383,14 +418,19 @@ export function useHomepageFeed({
     });
   }, [settled]);
 
+  const catalog = useMemo(
+    () =>
+      [
+        ...(scenesQuery.data?.items ?? []),
+        ...(filmsQuery.data?.items.filter((item) => item.contentType === 'film') ?? []),
+      ].map(toRecommendationScene),
+    [scenesQuery.data, filmsQuery.data]
+  );
   const newContentPool = useMemo(
     () =>
       mergeHomepageContentPool({
         libraryId,
-        catalog: [
-          ...(scenesQuery.data?.items ?? []),
-          ...(filmsQuery.data?.items.filter((item) => item.contentType === 'film') ?? []),
-        ].map(toRecommendationScene),
+        catalog,
         candidates:
           candidatesQuery.data?.items.map((item) => ({
             ...toRecommendationScene(item.scene),
@@ -401,16 +441,7 @@ export function useHomepageFeed({
         watchedSceneVisibility,
         excludedEntities,
       }),
-    [
-      libraryId,
-      candidatesQuery.data,
-      excludedEntities,
-
-      history,
-      scenesQuery.data,
-      filmsQuery.data,
-      watchedSceneVisibility,
-    ]
+    [libraryId, candidatesQuery.data, excludedEntities, history, catalog, watchedSceneVisibility]
   );
   // Core includes current summaries. Keep this rail independent of recommendation,
   // film and catalog updates unless a local progress entry needs a lookup.

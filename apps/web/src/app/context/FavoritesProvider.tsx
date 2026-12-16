@@ -16,6 +16,8 @@ import {
   removeFavoriteFromData,
   type FavoriteCollection,
 } from '../../platform/discovery/personalizationData';
+import { currentPin } from '../../modules/user-data/accountState';
+import { lastUserDataHome } from '../../modules/user-data/userDataHome';
 import { useCollectionsAvailability } from './CollectionsProvider';
 import { FavoritesContext, type FavoritesContextValue } from './FavoritesContext';
 
@@ -96,8 +98,19 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     [account, current, available, favorites]
   );
 
+  // A verified Core account can read pin-bound favorites alongside preferences
+  // and history. Keep initialLoadPending until startup finishes.
+  const waitForAccount =
+    initializing &&
+    !(
+      available &&
+      account.settled &&
+      account.subject &&
+      currentPin() &&
+      lastUserDataHome() === 'core'
+    );
   useEffect(() => {
-    if (initializing) return;
+    if (waitForAccount) return;
     void refreshFavorites();
 
     const handleUserPreferencesChanged = (event: Event) => {
@@ -119,7 +132,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener('userPreferencesChanged', handleUserPreferencesChanged);
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, [refreshFavorites, initializing]);
+  }, [refreshFavorites, waitForAccount]);
 
   const value = useMemo<FavoritesContextValue>(
     () => ({
