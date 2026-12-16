@@ -39,6 +39,10 @@ const translateSectionLabel = (label: string | undefined): string | undefined =>
   if (!label) return label;
 
   const staticLabels: Record<string, string> = {
+    'Watch again': t`Watch again`,
+    'Performers You Might Like': t`Performers You Might Like`,
+    'Hidden Gems': t`Hidden Gems`,
+    Films: t`Films`,
     'Recently Added': t`Recently Added`,
     'Because You Watched': t`Because You Watched`,
     'More From Your Favorite Studios': t`More From Your Favorite Studios`,

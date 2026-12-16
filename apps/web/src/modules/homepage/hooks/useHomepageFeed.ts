@@ -19,7 +19,7 @@ import {
   listAccountRecommendationCandidates,
   type RecommendationOptions,
 } from '../../../platform/velvet/recommendationsSdk';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { listCanonicalScenes } from '../../../platform/velvet/canonicalScenesSdk';
@@ -267,6 +267,85 @@ export function useHomepageFeed({
         ? previous
         : undefined,
   });
+  // Later pages are independent of the opening pool. Appending a page must
+  // never re-rank a card above the viewer or invalidate the initial cursors.
+  const firstPage = {
+    picks: candidatesQuery.data?.nextCursor ?? null,
+    scene: scenesQuery.data?.nextCursor ?? null,
+    film: filmsQuery.data?.nextCursor ?? null,
+  };
+  const more = useInfiniteQuery({
+    queryKey: queryKeys.recommendationCandidates(
+      libraryId,
+      video ?? 'all',
+      candidateSeed,
+      account,
+      personalAccount !== null,
+      category ?? 'all',
+      'more'
+    ),
+    enabled: false,
+    retry: false,
+    gcTime: 0,
+    initialPageParam: firstPage,
+    queryFn: ({ pageParam, signal }) =>
+      readAccountQuery(account, async () => {
+        const filters = { video, category, limit: 48 };
+        if (pageParam.picks) {
+          const page = await loadCandidates(
+            { ...filters, seed: candidateSeed, cursor: pageParam.picks },
+            signal
+          );
+          return {
+            items: page.items.map((item) => ({
+              ...toRecommendationScene(item.scene),
+              recommendationSources: item.sources,
+            })),
+            next: { ...pageParam, picks: page.nextCursor ?? null },
+          };
+        }
+        const next = { ...pageParam };
+        const pages = await Promise.all(
+          (['scene', 'film'] as const).map(async (contentType) => {
+            const cursor = pageParam[contentType];
+            if (!cursor) return [];
+            const page = await listCanonicalScenes(libraryId, cursor, undefined, signal, {
+              ...filters,
+              contentType,
+              countMode: 'page',
+              ...(contentType === 'film'
+                ? { sort: 'created_at' as const, direction: 'desc' as const, limit: 24 }
+                : {}),
+            });
+            next[contentType] = page.nextCursor ?? null;
+            return page.items.map(toRecommendationScene);
+          })
+        );
+        return { items: pages.flat(), next };
+      }),
+    getNextPageParam: ({ next }, _pages, last, previous) => {
+      const cursor = { ...next };
+      const consumed = last.picks ? (['picks'] as const) : (['scene', 'film'] as const);
+      for (const kind of consumed)
+        if (previous.some((page) => page[kind] === cursor[kind])) cursor[kind] = null;
+      return cursor.picks || cursor.scene || cursor.film ? cursor : undefined;
+    },
+  });
+  const extraPages = useMemo(
+    () =>
+      more.data?.pages.map((page) =>
+        mergeHomepageContentPool({
+          libraryId,
+          catalog: [],
+          candidates: [],
+          extra: page.items,
+          history,
+          watchedSceneVisibility,
+          excludedEntities,
+        })
+      ) ?? [],
+    [more.data, libraryId, history, watchedSceneVisibility, excludedEntities]
+  );
   const performersQuery = useQuery({
     ...homePerformersQuery(video, category),
     refetchInterval: sortingRefetch(false),
@@ -445,6 +524,15 @@ export function useHomepageFeed({
   return {
     libraryId,
 
+    extraPages,
+    hasMore: more.data
+      ? more.hasNextPage
+      : Boolean(firstPage.picks || firstPage.scene || firstPage.film),
+    loadingMore: more.isFetching,
+    moreError: more.isError,
+    loadMore: async () => {
+      await more.fetchNextPage({ cancelRefetch: false });
+    },
     performersData,
     scenesPending: scenesQuery.isLoading,
     filmsPending: filmsQuery.isLoading,

@@ -4,7 +4,12 @@ import { useRecommendationExposure } from '../../modules/recommendations/useReco
 import { useRecommendationFeedback } from '../../modules/recommendations/useRecommendationFeedback';
 import RecommendationFeedbackStatus from '../../modules/recommendations/RecommendationFeedbackStatus';
 import { applyRecommendationFeedback } from '../../modules/user-data/recommendationFeedback';
-import { dashboardSections, reserveWatchMatches } from '../../modules/homepage/dashboard';
+import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
+import {
+  dashboardSections,
+  moreSections,
+  reserveWatchMatches,
+} from '../../modules/homepage/dashboard';
 import {
   assignFeedReason,
   calculateUserAffinityScores,
@@ -117,7 +122,7 @@ const Homepage: React.FC = () => {
     !feedState.scenesPending &&
     !feedState.filmsPending &&
     featuredPerformerState.performerRailScenes.length >= columns;
-  const { titleRows, films, scenes, visibleFeed } = useMemo(() => {
+  const { titleRows, films, scenes, visibleFeed, reasonFor } = useMemo(() => {
     const history = recommendationState.filteredHistory;
     const personalized = continueWatchingEligible && history.length > 0;
     const recommendations = personalized ? recommendationState.recommendations : [];
@@ -153,6 +158,7 @@ const Homepage: React.FC = () => {
     };
     return {
       titleRows,
+      reasonFor,
       films: titleRows.recommended.map(explain),
       scenes: titleRows.scenes.map(explain),
       visibleFeed: dashboardSections(
@@ -184,6 +190,47 @@ const Homepage: React.FC = () => {
     () => new Set([...titleRows.railIds, ...visibleFeed.map((item) => item.id)]),
     [titleRows, visibleFeed]
   );
+  const { feed, counts } = useMemo(() => {
+    const pages = feedState.extraPages ?? [];
+    if (!pages.length) return { feed: visibleFeed, counts: [] };
+    const performers = new Set<string>();
+    if (continueWatchingEligible) {
+      for (const performer of favoritePerformers) performers.add(performer.id);
+      for (const scene of recommendationState.filteredHistory)
+        for (const performer of scene.performers ?? []) performers.add(performer.id);
+    }
+    const extra = moreSections(
+      pages.map((page) => applyRecommendationFeedback(page, feedback.items)),
+      new Set([...displayed, ...feedState.resumingSceneIds]),
+      columns,
+      reasonFor,
+      new Set(recommendationState.latestHistory.map((item) => item.id)),
+      performers
+    );
+    return { feed: visibleFeed.concat(extra.feed), counts: extra.counts };
+  }, [
+    feedState.extraPages,
+    feedState.resumingSceneIds,
+    visibleFeed,
+    displayed,
+    feedback.items,
+    columns,
+    reasonFor,
+    recommendationState.filteredHistory,
+    recommendationState.latestHistory,
+    favoritePerformers,
+    continueWatchingEligible,
+  ]);
+  const canLoad =
+    feedState.hasMore && !rankingPending && !feedState.scenesPending && !feedState.filmsPending;
+  // Don't drain a heavily filtered library while the sentinel stays in view.
+  const stalled = counts.length >= 2 && counts.at(-1) === 0 && counts.at(-2) === 0;
+  const { sentinelRef } = useInfiniteScroll({
+    hasMore: canLoad && !feedState.moreError && !stalled,
+    loading: feedState.loadingMore,
+    rootMargin: '600px 0px',
+    onLoadMore: feedState.loadMore,
+  });
   const hasTitleRails =
     films.length + scenes.length + titleRows.newFilms.length + titleRows.newScenes.length > 0;
   useBrowseReady(
@@ -311,14 +358,30 @@ const Homepage: React.FC = () => {
               recommendationFeedback={feedback.items}
               onRecommendationFeedback={vote}
               prioritizeArtwork={!continueWatchingExpected && !hasTitleRails}
-              hasFilmRails={hasTitleRails}
-              visibleFeed={visibleFeed}
+              hasFilmRails={hasTitleRails || canLoad}
+              visibleFeed={feed}
               isLoading={rankingPending || catalogPending}
               loadError={feedState.librariesError}
               onRetry={() => void feedState.retryLibraries()}
               noLibraries={feedState.noLibraries}
               isAdmin={feedState.isAdmin}
             />
+            {canLoad && (
+              <div ref={sentinelRef} className="flex justify-center py-4">
+                <button
+                  type="button"
+                  disabled={feedState.loadingMore}
+                  className="min-h-11 rounded-lg px-5 text-crimson-300 hover:bg-noir-800 focus-visible:ring-2 focus-visible:ring-crimson-400"
+                  onClick={() => void feedState.loadMore()}
+                >
+                  {feedState.loadingMore
+                    ? t`Loading…`
+                    : feedState.moreError
+                      ? t`Try again`
+                      : t`Load more`}
+                </button>
+              </div>
+            )}
           </div>
         </React.Suspense>
       </div>

@@ -19,7 +19,8 @@ export const queryKeys = {
     seed: string,
     account: AccountKey,
     personalized: boolean,
-    category = 'all'
+    category = 'all',
+    page?: 'more'
   ) =>
     [
       ...accountListKey(['velvet', 'recommendation-candidates'], account),
@@ -28,6 +29,7 @@ export const queryKeys = {
       video,
       seed,
       category,
+      ...(page ? [page] : []),
     ] as const,
   relatedScenes: (libraryId: string, sceneId: string, limit: number) =>
     ['velvet', 'related-scenes', libraryId, sceneId, limit] as const,

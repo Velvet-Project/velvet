@@ -80,3 +80,60 @@ export function dashboardSections(
     ...section(discovery, 'Discover Something New'),
   ];
 }
+
+// Keep earlier pages in place as the viewer scrolls. Reserve explained matches
+// before filling broader sections, and never call the catalog tail "recent".
+export function moreSections(
+  pages: Scene[][],
+  excluded: ReadonlySet<string>,
+  columns: number,
+  reasonFor: (scene: Scene) => FeedReason,
+  watched: ReadonlySet<string>,
+  performers: ReadonlySet<string>
+) {
+  const used = new Set(excluded);
+  const feed: FeedItem[] = [];
+  const counts: number[] = [];
+  for (const page of pages) {
+    const start = feed.length;
+    const items = page
+      .filter((item) => !used.has(item.id))
+      .map((item) => ({ ...item, feedReason: reasonFor(item) }));
+    const take = (label: string, matches: (item: FeedItem) => boolean) => {
+      const group = items
+        .filter((item) => !used.has(item.id) && matches(item))
+        .slice(0, columns * 3);
+      if (group.length < columns) return;
+      group.forEach((item, index) => {
+        used.add(item.id);
+        feed.push(index === 0 ? { ...item, sectionBreak: true, sectionLabel: label } : item);
+      });
+    };
+    take(
+      'Because You Watched',
+      (item) =>
+        item.contentType !== 'film' &&
+        !watched.has(item.id) &&
+        item.feedReason.type === 'recommendation' &&
+        Boolean(item.feedReason.because.trim())
+    );
+    take(
+      'More From Your Favorite Studios',
+      (item) => item.feedReason.type === 'followed_studio' || item.feedReason.type === 'studio_new'
+    );
+    take('Performers You Might Like', (item) =>
+      Boolean(item.performers?.some((p) => performers.has(p.id)))
+    );
+    take('Watch again', (item) => watched.has(item.id));
+    take('Recently Added', (item) => Boolean(item.recommendationSources?.includes('recent')));
+    take(
+      'Hidden Gems',
+      (item) =>
+        !watched.has(item.id) && Boolean(item.recommendationSources?.includes('exploration'))
+    );
+    take('Films', (item) => item.contentType === 'film' && !watched.has(item.id));
+    take('Discover Something New', (item) => !watched.has(item.id));
+    counts.push(feed.length - start);
+  }
+  return { feed, counts };
+}

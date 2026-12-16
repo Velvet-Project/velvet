@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dashboardSections, reserveWatchMatches } from './dashboard';
+import { moreSections, dashboardSections, reserveWatchMatches } from './dashboard';
 import type { Scene, FeedReason } from '../../utils/recommendations';
 
 const pool: Scene[] = Array.from({ length: 100 }, (_, i) => ({
@@ -62,4 +62,28 @@ it('reserves a row of explained matches while keeping top picks and excluding fi
       because: ' ',
     })).size
   ).toBe(0);
+});
+
+it('appends distinct sections without shifting earlier pages or using films as watch matches', () => {
+  const append = (pages: Scene[][]) =>
+    moreSections(pages, new Set(['1']), 4, reason, new Set(['2']), new Set());
+  const first = append([pool.slice(0, 50)]);
+  const next = append([pool.slice(0, 50), pool]);
+  expect(next.feed.slice(0, first.feed.length)).toEqual(first.feed);
+  const ids = next.feed.map((item) => item.id);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(ids).not.toContain('1');
+  let label;
+  let count = 0;
+  for (const item of next.feed) {
+    if (item.sectionBreak) {
+      label = item.sectionLabel;
+      count = 0;
+    }
+    expect(++count).toBeLessThanOrEqual(12);
+    if (label === 'Because You Watched') {
+      expect(item.contentType).not.toBe('film');
+      expect(item.id).not.toBe('2');
+    }
+  }
 });

@@ -14548,3 +14548,11 @@ msgstr "Z → A"
 #: src/components/ArtworkFramingEditor.tsx:214
 msgid "Zoom"
 msgstr "تكبير"
+
+#: src/modules/homepage/components/HomepageFeed.tsx:43
+msgid "Performers You Might Like"
+msgstr "فنانون قد يعجبونك"
+
+#: src/modules/homepage/components/HomepageFeed.tsx:44
+msgid "Hidden Gems"
+msgstr "جواهر مخفية"

@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useHomepageFeed } from '../useHomepageFeed';
@@ -29,6 +29,7 @@ const makeScene = (id: string) => ({
   previewUrl: '',
 });
 
+let paged = false;
 let delayedFilms: Promise<Response> | undefined;
 let accountCandidates = false;
 let candidatePaths: string[] = [];
@@ -38,6 +39,7 @@ describe('useHomepageFeed dashboard inputs', () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+    paged = false;
     delayedFilms = undefined;
 
     accountCandidates = false;
@@ -63,13 +65,13 @@ describe('useHomepageFeed dashboard inputs', () => {
           return Response.json({
             items: [
               {
-                scene: makeScene('favorite-candidate'),
+                scene: makeScene(url.searchParams.get('cursor') ?? 'favorite-candidate'),
                 score: 0.5,
                 reasons: [],
                 sources: ['favorites'],
               },
             ],
-            nextCursor: null,
+            nextCursor: paged ? 'next-pick' : null,
             revision: 'account',
             algorithmVersion: 'catalog-v1',
             diagnostics: {},
@@ -87,6 +89,14 @@ describe('useHomepageFeed dashboard inputs', () => {
         if (path === '/api/v1/libraries') {
           value = { items: [{ id: 'library-1', name: 'Main' }], nextCursor: null };
         } else if (path === '/api/v1/libraries/library-1/scenes') {
+          if (paged) {
+            const kind = url.searchParams.get('contentType');
+            const cursor = url.searchParams.get('cursor');
+            return Response.json({
+              items: [makeScene(cursor ?? kind!)],
+              nextCursor: cursor ? null : 'next-' + kind,
+            });
+          }
           if (delayedFilms) {
             if (url.searchParams.get('contentType') === 'film') return delayedFilms;
             return Response.json({
@@ -162,5 +172,38 @@ describe('useHomepageFeed dashboard inputs', () => {
     const url = new URL(candidatePaths[0], 'https://velvet.test');
     expect([...url.searchParams.keys()].sort()).toEqual(['limit', 'seed']);
     expect(url.searchParams.get('limit')).toBe('48');
+  });
+  it('keeps catalog cursors until picks finish and stops on repeated cursors', async () => {
+    paged = accountCandidates = true;
+    const { result } = renderHook(
+      () =>
+        useHomepageFeed({
+          recommendationMode: 'account',
+          history: [],
+          contentCategory: 'all',
+          vrFilter: 'all',
+          watchedSceneVisibility: 'show',
+        }),
+      { wrapper }
+    );
+    await waitFor(() =>
+      expect(result.current.newContentPool.some((item) => item.id === 'favorite-candidate')).toBe(
+        true
+      )
+    );
+    expect(result.current.extraPages).toEqual([]);
+    const opening = result.current.newContentPool;
+    await act(async () => result.current.loadMore());
+    await waitFor(() =>
+      expect(result.current.extraPages[0]?.map((x) => x.id)).toEqual(['next-pick'])
+    );
+    expect(result.current.hasMore).toBe(true);
+    await act(async () => result.current.loadMore());
+    await waitFor(() =>
+      expect(result.current.extraPages[1]?.map((x) => x.id)).toEqual(['next-scene', 'next-film'])
+    );
+    expect(result.current.hasMore).toBe(false);
+    expect(result.current.newContentPool).toEqual(opening);
+    expect(candidatePaths).toHaveLength(2);
   });
 });

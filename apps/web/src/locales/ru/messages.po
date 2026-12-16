@@ -14548,3 +14548,11 @@ msgstr "Я → А"
 #: src/components/ArtworkFramingEditor.tsx:214
 msgid "Zoom"
 msgstr "Масштаб"
+
+#: src/modules/homepage/components/HomepageFeed.tsx:43
+msgid "Performers You Might Like"
+msgstr "Исполнители, которые могут вам понравиться"
+
+#: src/modules/homepage/components/HomepageFeed.tsx:44
+msgid "Hidden Gems"
+msgstr "Скрытые жемчужины"
