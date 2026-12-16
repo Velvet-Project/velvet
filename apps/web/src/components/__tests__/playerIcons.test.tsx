@@ -5,13 +5,8 @@ import * as libraryIcons from '@vidstack/react/icons';
 
 import * as playerIcons from '../playerIcons';
 
-// The player draws these four from their paths alone; they must match the library's icons.
-const names = [
-  'SeekBackward10Icon',
-  'SeekForward10Icon',
-  'TheatreModeIcon',
-  'TheatreModeExitIcon',
-] as const;
+// The player draws these two from their paths alone; they must match the library's icons.
+const names = ['SeekBackward10Icon', 'SeekForward10Icon'] as const;
 
 describe('player icons', () => {
   it.each(names)('%s renders the same markup as the library icon', (name) => {

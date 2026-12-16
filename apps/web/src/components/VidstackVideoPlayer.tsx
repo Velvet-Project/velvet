@@ -24,12 +24,7 @@ import {
 } from '@vidstack/react';
 import { DefaultVideoLayout, defaultLayoutIcons } from '@vidstack/react/player/layouts/default';
 import type { HlsConfig } from 'hls.js';
-import {
-  SeekBackward10Icon,
-  SeekForward10Icon,
-  TheatreModeExitIcon,
-  TheatreModeIcon,
-} from './playerIcons';
+import { SeekBackward10Icon, SeekForward10Icon } from './playerIcons';
 import '@vidstack/react/player/styles/default/theme.css';
 import '@vidstack/react/player/styles/default/layouts/video.css';
 import './playerDirection.css';
@@ -217,8 +212,6 @@ interface VidstackVideoPlayerProps {
     stereoLayout: string;
     eyeOrder?: string;
   };
-  isTheaterMode?: boolean;
-  onToggleTheater?: () => void;
   initialPosition?: number;
   onProgressUpdate?: (position: number, duration: number) => void;
   onCurrentTimeChange?: (position: number) => void;
@@ -351,8 +344,6 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   vttPath,
   presentation,
   renditionSize,
-  isTheaterMode = false,
-  onToggleTheater,
   initialPosition,
   onProgressUpdate,
   onCurrentTimeChange,
@@ -1538,16 +1529,6 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     } else playbackTrustRuntimeRef.current.retryMedia();
   };
 
-  const theaterButton = onToggleTheater ? (
-    <button
-      type="button"
-      className="vds-button"
-      aria-label={isTheaterMode ? 'Exit Theater Mode' : 'Enter Theater Mode'}
-      onClick={onToggleTheater}
-    >
-      {isTheaterMode ? <TheatreModeExitIcon /> : <TheatreModeIcon />}
-    </button>
-  ) : undefined;
   const projectionButton = vrProjection ? (
     <button
       type="button"
@@ -1571,13 +1552,6 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       </svg>
     </button>
   ) : undefined;
-  const playerModeButtons =
-    projectionButton || theaterButton ? (
-      <>
-        {projectionButton}
-        {theaterButton}
-      </>
-    ) : undefined;
   // The page player passes its plan's streams; the mini player shows its own plan's.
   const ownPlan = sceneId ? canonicalPlayback.plan : null;
   const audioStreams = givenAudioStreams ?? ownPlan?.audioStreams ?? [];
@@ -1684,7 +1658,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
                 <SeekForward10Icon className="vds-icon" />
               </SeekButton>
             ),
-            ...(playerModeButtons ? { afterFullscreenButton: playerModeButtons } : {}),
+            ...(projectionButton ? { afterFullscreenButton: projectionButton } : {}),
             ...(versionButton ? { afterSettingsMenu: versionButton } : {}),
             settingsMenuItemsEnd: (
               <>

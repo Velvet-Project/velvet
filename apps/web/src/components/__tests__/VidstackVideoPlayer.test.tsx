@@ -694,26 +694,6 @@ describe('VidstackVideoPlayer', () => {
     expect(shiftNetwork).toHaveBeenCalledWith('down', 120, undefined);
   });
 
-  it('injects a custom theater control into the default layout and toggles it', () => {
-    const onToggleTheater = vi.fn();
-    render(
-      <VidstackVideoPlayer
-        src="/video.mp4"
-        isTheaterMode={false}
-        onToggleTheater={onToggleTheater}
-      />
-    );
-
-    const layoutProps = mockDefaultVideoLayout.mock.calls[0][0] as Record<string, any>;
-    render(<>{layoutProps.slots.afterFullscreenButton}</>);
-    const theaterButton = screen.getByRole('button', { name: 'Enter Theater Mode' });
-    expect(theaterButton.innerHTML).not.toContain('h-5');
-    expect(theaterButton.innerHTML).not.toContain('w-5');
-    fireEvent.click(theaterButton);
-
-    expect(onToggleTheater).toHaveBeenCalledTimes(1);
-  });
-
   it('re-asks for a smaller plan when the VR viewer cannot take a direct frame', async () => {
     projectionFailure.error = new VRTextureLimitError('too large');
     const onDirectPlayFailure = vi.fn();

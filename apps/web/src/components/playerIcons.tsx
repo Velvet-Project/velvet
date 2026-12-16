@@ -1,12 +1,7 @@
 // The player's own icon entry ships all of its icons; these import only the paths they draw.
 import React from 'react';
 import { Icon } from '@vidstack/react';
-import {
-  seekBackward10Paths,
-  seekForward10Paths,
-  theatreModeExitPaths,
-  theatreModePaths,
-} from 'media-icons';
+import { seekBackward10Paths, seekForward10Paths } from 'media-icons';
 
 interface PlayerIconProps {
   className?: string;
@@ -22,5 +17,3 @@ const playerIcon = (paths: string) => {
 
 export const SeekBackward10Icon = playerIcon(seekBackward10Paths);
 export const SeekForward10Icon = playerIcon(seekForward10Paths);
-export const TheatreModeIcon = playerIcon(theatreModePaths);
-export const TheatreModeExitIcon = playerIcon(theatreModeExitPaths);

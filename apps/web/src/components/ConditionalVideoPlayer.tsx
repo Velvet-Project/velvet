@@ -36,9 +36,6 @@ export interface ConditionalVideoPlayerProps {
   editionId?: string;
   presentationId?: string;
   renditionId?: string;
-  // Theater mode support
-  isTheaterMode?: boolean;
-  onToggleTheater?: () => void;
   forcePlayerType?: 'native';
   // Resume playback support
   initialPosition?: number;

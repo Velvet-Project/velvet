@@ -624,6 +624,12 @@ a:has([data-preview-visible]) > .card-specs:not(.format-badge:hover, a:focus-vis
   --inline-player-height: max(9rem, calc(100dvh - 20rem - env(safe-area-inset-bottom, 0px)));
 }
 
+@media (max-width: 767px) and (min-height: 420px) {
+  .inline-playback[data-portrait='true'] {
+    --inline-player-height: calc(100dvh - 13rem - env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* Leave the full stack of touch controls inside the frame on short phones. */
 @media (orientation: landscape) and (max-height: 419px) and (max-width: 1023px) {
   .inline-playback {
@@ -649,39 +655,23 @@ a:has([data-preview-visible]) > .card-specs:not(.format-badge:hover, a:focus-vis
   }
 }
 
-@media (min-width: 1024px) {
-  .inline-playback {
-    --inline-player-height: max(12rem, calc(100dvh - 20rem));
-  }
-}
-
 /* Keep the controls above tablet navigation. Desktop has no bottom bar. */
 @media (min-width: 768px) and (min-height: 420px) {
-  .inline-playback[data-theater='true'] {
+  .inline-playback {
     --inline-player-height: calc(100dvh - 13rem - env(safe-area-inset-bottom, 0px));
   }
 }
 
 @media (min-width: 1024px) {
-  .inline-playback[data-theater='true'] {
+  .inline-playback {
     --inline-player-height: max(12rem, calc(100dvh - 9rem));
   }
 }
 
 @media (min-width: 768px) {
-  .inline-playback[data-theater='false'] {
-    --inline-player-height: min(42vw, max(12rem, calc(100dvh - 20rem)));
-  }
-
   .inline-playback:not([data-portrait='true']) .player-toolbar,
   .inline-playback > .player-content {
     max-width: calc(var(--inline-player-height) * 16 / 9);
-  }
-}
-
-@media (max-height: 419px) {
-  .player-toolbar button {
-    display: none;
   }
 }
 

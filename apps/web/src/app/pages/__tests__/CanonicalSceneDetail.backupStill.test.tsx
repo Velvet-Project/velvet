@@ -96,15 +96,36 @@ describe('CanonicalSceneDetail backup still', () => {
     vi.unstubAllGlobals();
   });
 
-  it('switches theater size without replacing the active player', async () => {
+  it('uses one responsive size on landscape titles', async () => {
     renderDetail();
-    const player = await screen.findByTestId('scene-player');
-    const toggle = screen.getByRole('button', { name: 'Theater mode' });
-    expect(player.closest('[data-theater]')).toHaveAttribute('data-theater', 'true');
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    expect(player.closest('[data-theater]')).toHaveAttribute('data-theater', 'false');
-    expect(screen.getByTestId('scene-player')).toBe(player);
+    await screen.findByTestId('scene-player');
+    expect(screen.queryByRole('button', { name: 'Theater mode' })).toBeNull();
+  });
+
+  it('keeps linked studio names text-only with either a logo or a square mark', async () => {
+    const network = createFixtureNetwork();
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');
+      if (url.pathname.endsWith('/relationships/studio')) {
+        const directory = await network.fetch(
+          `/api/v1/libraries/${LIBRARY_ID}/entity-directory?kind=studio`
+        );
+        const { items } = await directory.json();
+        return Response.json({
+          items: [
+            { ...items[0], artworkState: 'ready', artworkUrl: '/logo.png' },
+            { ...items[1], markUrl: '/mark.png' },
+          ],
+        });
+      }
+      return network.fetch(input, init);
+    });
+    renderDetail();
+    for (const name of ['Studio 1', 'Studio 2']) {
+      const link = await screen.findByRole('link', { name });
+      expect(link.getAttribute('href')).toMatch(/^\/studio\//);
+      expect(link.querySelector('[data-studio-artwork],img')).toBeNull();
+    }
   });
 
   it('fits a full length portrait scene without opening the Clips viewer', async () => {
@@ -125,6 +146,7 @@ describe('CanonicalSceneDetail backup still', () => {
     renderDetail();
     await screen.findByTestId('scene-player');
     expect(screen.getByRole('article', { name: 'Scene details' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Theater mode' })).toBeNull();
     expect(
       screen.getByTestId('scene-detail-player-frame').style.getPropertyValue('--portrait')
     ).toBe('0.5625');

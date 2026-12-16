@@ -36,7 +36,6 @@ import PlayInVRHubLink from '../../modules/webxr/components/PlayInVRHubLink';
 import { useVRHubEligible } from '../../modules/webxr/hooks/useVRHubApp';
 import LoadErrorState from '../../components/LoadErrorState';
 import PolicyImage from '../../components/PolicyImage';
-import StudioArtwork from '../../components/StudioArtwork';
 import type { SceneEditValue } from '../../components/SceneEditDialog';
 import PrivateRoute from '../../components/PrivateRoute';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
@@ -434,11 +433,7 @@ const RelationshipLink: React.FC<RelationshipLinkProps> = ({
 }) => {
   const content = (
     <>
-      {entity.kind === 'studio' ? (
-        // A 24 px chip: the studio's square mark, else its monogram, never
-        // a wide logo cropped to a square.
-        <StudioArtwork studio={entity} size={24} allowed={imagesAllowed} loading="lazy" />
-      ) : entity.kind === 'performer' ? (
+      {entity.kind === 'performer' ? (
         entity.artworkState === 'ready' && entity.artworkUrl ? (
           <PolicyImage
             src={entity.artworkUrl}
@@ -564,7 +559,6 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const playbackPositionRef = useRef<{ renditionId: string; timestampMs: number }>(undefined);
   // The Resolution row opens the version picker inside this frame. It is also the player's slot,
   // which scroll docking watches.
-  const [theater, setTheater] = useState(true);
   const playerFrameRef = useRef<HTMLElement>(null);
   const [playerSlot, setPlayerSlot] = useState<HTMLElement | null>(null);
   const setPlayerFrame = useCallback((element: HTMLElement | null) => {
@@ -1049,36 +1043,19 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
 
   // The back link sits above the player, as on the performer and studio pages. The
   // player's width keeps the frame inside the viewport below it.
-  const backRow = (library?: string, showSize = false) => (
-    <div className="player-toolbar mx-auto mb-1 flex w-full items-center justify-between gap-3">
+  const backRow = (library?: string) => (
+    <div className="player-toolbar mx-auto mb-1 flex w-full items-center">
       <BackLink
         fallbackTo={isFilm ? '/films' : '/scenes'}
         fallbackLibrary={library}
         fallbackLabel={isFilm ? t`Back to films` : t`Back to scenes`}
         className="inline-flex min-h-[44px] min-w-0 items-center gap-2 text-sm text-pearl-300 [&>svg]:shrink-0 transition-colors hover:text-pearl-200"
       />
-      {showSize && (
-        <button
-          type="button"
-          className="hidden min-h-11 shrink-0 items-center gap-2 rounded-md px-2 text-sm text-pearl-300 hover:bg-noir-800 focus-visible:ring-2 focus-visible:ring-crimson-400 aria-pressed:text-crimson-300 md:flex"
-          aria-pressed={theater}
-          onClick={() => setTheater((active) => !active)}
-        >
-          <span
-            aria-hidden="true"
-            className={`h-3 rounded-sm border-2 ${theater ? 'w-6' : 'w-4'}`}
-          />
-          {t`Theater mode`}
-        </button>
-      )}
     </div>
   );
   if (identityQuery.isLoading || sceneQuery.isLoading)
     return scenePoster ? (
-      <div
-        className="inline-playback mx-auto min-h-full max-w-[1800px] px-4 pt-1 sm:px-6 sm:pt-2 lg:px-8"
-        data-theater={theater}
-      >
+      <div className="inline-playback mx-auto min-h-full max-w-[1800px] px-4 pt-1 sm:px-6 sm:pt-2 lg:px-8">
         {backRow(sceneLibraryId || undefined)}
         <div
           className="mx-auto w-full max-w-[calc(var(--inline-player-height)*16/9)] overflow-hidden rounded-xl bg-black shadow-2xl shadow-black/40"
@@ -1341,7 +1318,6 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
 
   return (
     <article
-      data-theater={theater}
       data-portrait={Boolean(portraitRatio)}
       className="inline-playback relative isolate mx-auto min-h-full max-w-[1800px] px-4 pt-1 pb-6 sm:px-6 sm:pt-2 lg:px-8 lg:pb-8"
       data-presentation-contrast={presentationPolicy.accessibility.contrast}
@@ -1373,7 +1349,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
           />
         </div>
       )}
-      {backRow(scene.library.id, playerAvailable && !scrollDock.docked)}
+      {backRow(scene.library.id)}
       <div
         className={portraitRatio ? 'md:grid md:items-start md:gap-6' : 'player-content mx-auto'}
         style={
@@ -1800,6 +1776,9 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
 
         {!editing && sceneQuery.data && (
           <RelatedSceneRecommendations
+            key={sceneId}
+            performers={relationships.performer}
+            studio={relationships.studio[0]}
             isFilm={sceneQuery.data.contentType === 'film'}
             libraryId={sceneQuery.data.library.id}
             sceneId={sceneId}

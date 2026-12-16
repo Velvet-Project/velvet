@@ -1,6 +1,8 @@
+import { TanStackRouterTestProvider } from '../../test/TanStackRouterTestProvider';
+import { listCanonicalScenes } from '../../platform/velvet/canonicalScenesSdk';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import RelatedSceneRecommendations from '../RelatedSceneRecommendations';
 import {
@@ -142,4 +144,60 @@ it('shows scene matches without an empty film grid when none of the ranked title
   expect(await screen.findByText('cast')).toBeVisible();
   expect(screen.queryByRole('region', { name: 'Related films' })).toBeNull();
   expect(screen.queryByText('No related recommendations are available yet.')).toBeNull();
+});
+
+vi.mock('../../platform/velvet/canonicalScenesSdk', async (original) => ({
+  ...(await original<typeof import('../../platform/velvet/canonicalScenesSdk')>()),
+  listCanonicalScenes: vi.fn(),
+}));
+
+it('keeps four per credit, changes performer on demand and reserves titles in section order', async () => {
+  const performers = [
+    { id: 'a', name: 'Alice' },
+    { id: 'b', name: 'Bea' },
+  ];
+  const studio = { id: 's', name: 'Studio' };
+  vi.mocked(listCanonicalScenes).mockImplementation(async (_lib, _cursor, _q, _signal, options) => {
+    const ids = options?.studioId
+      ? ['common', 'studio']
+      : options?.performerId?.[0] === 'b'
+        ? ['bea']
+        : ['context', 'hidden', 'dismissed', 'common', 'common', '2', '3', '4', '5'];
+    return {
+      items: ids.map((id) => ({ ...item(id, 'scene').scene, performers, studios: [studio] })),
+      total: ids.length,
+      nextCursor: null,
+    };
+  });
+  vi.mocked(listRelatedScenes).mockResolvedValueOnce({
+    items: ['context', 'common', 'studio', 'bea', 'other'].map((id) => item(id, 'scene')),
+    nextCursor: null,
+  } as RecommendationPage);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TanStackRouterTestProvider>
+        <RelatedSceneRecommendations
+          libraryId="library"
+          sceneId="context"
+          performers={performers}
+          studio={studio}
+          imagesAllowed
+        />
+      </TanStackRouterTestProvider>
+    </QueryClientProvider>
+  );
+  await screen.findByText('4');
+  await screen.findByText('studio');
+  await screen.findByText('other');
+  const titles = () => screen.getAllByRole('article').map((node) => node.textContent);
+  expect(titles()).toEqual(['common', '2', '3', '4', 'studio', 'bea', 'other']);
+  const links = screen.getAllByRole('link', { name: 'View All' });
+  expect(links[0].getAttribute('href')).toContain('performers=a');
+  expect(links[1].getAttribute('href')).toContain('studios=s');
+  expect(listCanonicalScenes).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Bea' }));
+  const row = await screen.findByRole('region', { name: 'More with Bea' });
+  expect(await within(row).findByText('bea')).toBeVisible();
+  expect(titles()).toEqual(['bea', 'common', 'studio', 'other']);
+  expect(within(row).getByRole('link').getAttribute('href')).toContain('performers=b');
 });

@@ -104,7 +104,6 @@ interface NativeVideoPlayerProps {
   /** Reports the resolved playback source, such as a Core playback session URL. */
   onSourceChange?: (source: string) => void;
   autoPlay?: boolean;
-  isTheaterMode?: boolean;
   // Resume playback support
   sceneId?: string;
   libraryId?: string;
@@ -167,7 +166,6 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
   onReady,
   onSourceChange,
   autoPlay = false,
-  isTheaterMode: _isTheaterMode = false,
   sceneId,
   libraryId,
   keepSavedResume = false,
@@ -191,7 +189,6 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
   sessionId,
   playbackPreference,
 }) => {
-  void _isTheaterMode;
   void _prebuffer;
   const globalPolicy = useClientPolicy();
   const castingAllowed = castingAllowedOverride ?? globalPolicy.castingAllowed;
