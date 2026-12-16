@@ -323,6 +323,11 @@ session of an 8K VR scene can stay at position 0); the first-output watchdog bel
 output, whatever the vendor (NVIDIA, Intel or AMD VAAPI/QSV, Apple VideoToolbox), and never reads
 a driver's signals:
 
+- **Quick Sync startup.** With the first-output deadline unset, local Quick Sync playback
+  can switch to CPU decoding and keep GPU encoding after five seconds without an output
+  frame or a complete segment. This requires a verified CPU decode path and excludes Main10.
+  A frame, a held segment or publication keeps the normal deadline. The early retry alone
+  does not mark the GPU or file as faulty. Set the deadline explicitly to disable the early retry.
 - **First output.** A hardware playback transcode with no published segment
   `VELVET_PLAYBACK_FIRST_OUTPUT_DEADLINE` after FFmpeg started (default `10s`, valid `5s`-`5m`) is
   killed. The same session restarts in software: the client keeps getting 425 and then 200, no

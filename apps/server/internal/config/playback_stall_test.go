@@ -13,7 +13,7 @@ func TestLoadPlaybackHardwareStallSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if configuration.PlaybackFirstOutputDeadline != 10*time.Second || configuration.PlaybackStallWindow != 30*time.Second ||
+	if !configuration.PlaybackQuickSyncEarlyRetry || configuration.PlaybackFirstOutputDeadline != 10*time.Second || configuration.PlaybackStallWindow != 30*time.Second ||
 		configuration.PlaybackSoftwareVRMaxWidth != 2880 || configuration.PlaybackSoftwarePreset != "superfast" ||
 		configuration.PlaybackSoftwareThreads != 0 || !configuration.PlaybackVOD ||
 		configuration.PlaybackPausedIdleTimeout != 10*time.Minute {
@@ -29,7 +29,7 @@ func TestLoadPlaybackHardwareStallSettings(t *testing.T) {
 	t.Setenv("VELVET_PLAYBACK_VOD", "false")
 	t.Setenv("VELVET_PLAYBACK_PAUSED_IDLE_TIMEOUT", "3m")
 	configuration, err = Load()
-	if err != nil || configuration.PlaybackVOD || configuration.PlaybackFirstOutputDeadline != 45*time.Second ||
+	if err != nil || configuration.PlaybackQuickSyncEarlyRetry || configuration.PlaybackVOD || configuration.PlaybackFirstOutputDeadline != 45*time.Second ||
 		configuration.PlaybackStallWindow != time.Minute || configuration.PlaybackSoftwareVRMaxWidth != 2048 ||
 		configuration.PlaybackSoftwarePreset != "ultrafast" || configuration.PlaybackSoftwareThreads != 12 ||
 		configuration.PlaybackPausedIdleTimeout != 3*time.Minute {

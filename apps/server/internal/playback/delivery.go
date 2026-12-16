@@ -78,6 +78,8 @@ type DeliveryConfig struct {
 	// FirstOutputDeadline bounds a hardware run before its first segment;
 	// zero is config.DefaultPlaybackFirstOutputDeadline.
 	FirstOutputDeadline time.Duration
+	// QuickSyncEarlyRetry allows a frame-less local GPU decode to give way to CPU decode.
+	QuickSyncEarlyRetry bool
 	// StallWindow bounds a hardware run without a new segment while a viewer
 	// waits at its live edge; zero is config.DefaultPlaybackStallWindow.
 	StallWindow time.Duration
@@ -1038,6 +1040,13 @@ func (service *DeliveryService) runFFmpeg(ctx context.Context, input, outputRoot
 	if ctx.Err() != nil {
 		return false, ctx.Err()
 	}
+	// An empty startup window alone is not proof of a bad device or file.
+	if errors.Is(hardwareErr, errQuickSyncNoFrame) {
+		if err := clearPlaybackStage(outputRoot); err != nil {
+			return false, err
+		}
+		return fallBackFrom(causeStalled)
+	}
 	var stall *hardwareStallError
 	if errors.As(hardwareErr, &stall) {
 		service.tripHardwareStall(session, stall)
@@ -1558,6 +1567,11 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 				keyframes = fmt.Sprintf("expr:gte(t,n_forced*%s)*lt(n_forced,%d)", segmentTime, len(vod.layout)-vodStart)
 			} else if startAt {
 				arguments = append(arguments, "-copyts")
+			}
+			// QSV may encode a forced I-frame without marking it as a random
+			// access point. HLS then waits for a later IDR to cut the segment.
+			if videoEncoder == "h264_qsv" && remote == nil {
+				arguments = append(arguments, "-forced_idr", "1")
 			}
 			arguments = append(arguments, "-force_key_frames", keyframes)
 			arguments = append(arguments, transcode.RateControlArgs(plan.ExpectedBitrate, true)...)

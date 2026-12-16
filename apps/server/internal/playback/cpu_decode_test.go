@@ -291,3 +291,60 @@ func TestFallbackCausesLogByName(t *testing.T) {
 		}
 	}
 }
+
+func TestQuickSyncEarlyRetryRequiresNoProgress(t *testing.T) {
+	start := time.Now()
+	watch, publisher := heldWatch(t, start)
+	at := start.Add(5 * time.Second)
+	if watch.retryQuickSync(at) {
+		t.Fatal("unmonitored run retried")
+	}
+	watch.frame = &firstFrame{}
+	_, _ = watch.frame.Write([]byte("frame=0\nfps=0\nfra"))
+	if watch.retryQuickSync(at.Add(-time.Millisecond)) || !watch.retryQuickSync(at) {
+		t.Fatal("wrong early retry boundary")
+	}
+	_, _ = watch.frame.Write([]byte("me=  12\r\n"))
+	if watch.retryQuickSync(at) {
+		t.Fatal("retried despite output frames")
+	}
+	watch.frame = &firstFrame{}
+	produced(publisher, 1, at, at)
+	if watch.retryQuickSync(at) {
+		t.Fatal("retried a held segment")
+	}
+	publisher.started = true
+	produced(publisher, 0, start, start)
+	if watch.retryQuickSync(at) {
+		t.Fatal("retried after publication")
+	}
+}
+
+func TestQuickSyncNoFrameRetriesOnlyGPUDecode(t *testing.T) {
+	log := filepath.Join(t.TempDir(), "gpu-runs")
+	fixture := newStallFixture(t, "printf '%s\\n' \"$*\" >> "+shellQuote(log)+
+		"; case \"$*\" in *'-hwaccel '*) echo frame=0; exec sleep 60;; esac; exit 1")
+	fixture.work.Session.Executor = "qsv"
+	fixture.work.Session.CapabilityKey = "qsv-tuple"
+	repository := newStallRepository(fixture.work)
+	breaker := hardwarestall.New(0)
+	service := fixture.service(t, repository, DeliveryConfig{HardwareStall: breaker, QuickSyncEarlyRetry: true,
+		CPUDecodeReady: func(executor, selector string) bool { return executor == "qsv" && selector == intelNode }})
+	if err := service.Start(context.Background(), "stalled-session"); err != nil {
+		t.Fatal(err)
+	}
+	awaitPackage(t, repository, 30*time.Second)
+	runs := capturedRuns(t, log)
+	if len(runs) != 2 || !strings.Contains(runs[0], "-progress pipe:1") || !strings.Contains(runs[0], "-hwaccel qsv") ||
+		strings.Contains(runs[1], "-progress") || strings.Contains(runs[1], "-hwaccel") || !strings.Contains(runs[1], "h264_qsv") {
+		t.Fatalf("expected monitored QSV, then CPU decode with QSV encode: %q", runs)
+	}
+	for _, run := range runs {
+		if !strings.Contains(run, "-forced_idr 1 -force_key_frames") {
+			t.Fatalf("missing QSV random access points: %s", run)
+		}
+	}
+	if breaker.Open(intelNode) {
+		t.Fatal("early retry paused the device")
+	}
+}

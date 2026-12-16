@@ -171,6 +171,7 @@ type Config struct {
 	// Playback hardware-stall settings (see playback_stall.go). Zero values
 	// are their defaults.
 	PlaybackFirstOutputDeadline time.Duration
+	PlaybackQuickSyncEarlyRetry bool
 	PlaybackStallWindow         time.Duration
 	PlaybackSoftwareVRMaxWidth  int
 	PlaybackSoftwarePreset      string

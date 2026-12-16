@@ -11,6 +11,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/config"
@@ -133,10 +136,45 @@ type ffmpegWatch struct {
 	remote *remoteRun
 }
 
+var errQuickSyncNoFrame = errors.New("Quick Sync produced no video frame during startup")
+
+// firstFrame reads FFmpeg -progress on stdout. Only the command's pipe
+// writer touches partial. Once an output frame appears, ignore later reports.
+type firstFrame struct {
+	seen    atomic.Bool
+	partial []byte
+}
+
+func (f *firstFrame) Write(data []byte) (int, error) {
+	if f.seen.Load() {
+		return len(data), nil
+	}
+	f.partial = append(f.partial, data...)
+	for {
+		line, rest, ok := bytes.Cut(f.partial, []byte{'\n'})
+		if !ok {
+			break
+		}
+		f.partial = rest
+		if value, ok := bytes.CutPrefix(line, []byte("frame=")); ok {
+			if n, err := strconv.Atoi(string(bytes.TrimSpace(value))); err == nil && n > 0 {
+				f.seen.Store(true)
+				f.partial = nil
+				break
+			}
+		}
+	}
+	if len(f.partial) > 4096 {
+		f.partial = nil
+	}
+	return len(data), nil
+}
+
 // stallWatch decides, once a tick, whether a hardware run has stalled.
 type stallWatch struct {
 	ffmpegWatch
 	firstOutput, window time.Duration
+	frame               *firstFrame
 	demand              *DemandTracker
 	started             time.Time
 	// segments is the most the playlist has listed, and progressAt when it
@@ -166,6 +204,16 @@ func (watch *stallWatch) firstSegment() bool {
 		return watch.publisher.started
 	}
 	return countHLSSegments(filepath.Join(watch.outputRoot, "media.m3u8")) > 0
+}
+
+// Retry only before publication, with no frames or completed segments.
+// A slow encoder, a held first segment and subsequent seeks keep the normal deadline.
+func (watch *stallWatch) retryQuickSync(now time.Time) bool {
+	if watch.frame == nil || now.Sub(watch.started) < 5*time.Second || watch.frame.seen.Load() ||
+		watch.segments > watch.base || watch.firstSegment() {
+		return false
+	}
+	return watch.publisher == nil || watch.publisher.producerSnapshot().segments == 0
 }
 
 func (watch *stallWatch) check(now time.Time) *hardwareStallError {
@@ -232,6 +280,15 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	defer cancel(nil)
 	output := &boundedCommandOutput{}
 	var stdout, stderr io.Writer = output, output
+	var frame *firstFrame
+	if service.config.QuickSyncEarlyRetry && watch.hardware && watch.remote == nil &&
+		watch.session.Executor == "qsv" && slices.Contains(arguments, "-hwaccel") &&
+		(watch.publisher == nil || !watch.publisher.started) &&
+		!plannedMain10(watch.session) && service.cpuDecodeReady(watch.session) {
+		frame = &firstFrame{}
+		stdout = frame
+		arguments = append([]string{"-progress", "pipe:1", "-nostats"}, arguments...)
+	}
 	var decodeErrors *hardwarestall.DecodeErrorWatch
 	if watch.hardware {
 		// A GPU decode error stops the run at the next tick
@@ -296,7 +353,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 		err, _ := process.Wait(commandCtx)
 		return err
 	}
-	watcher := &stallWatch{ffmpegWatch: watch, firstOutput: service.firstOutputDeadline(), window: service.stallWindow(),
+	watcher := &stallWatch{ffmpegWatch: watch, frame: frame, firstOutput: service.firstOutputDeadline(), window: service.stallWindow(),
 		demand: service.config.Demand, started: time.Now()}
 	watcher.progressAt, watcher.segments = watcher.started, watch.base
 	// decodeFailed is the run's GPU decode error as a stall, or nil.
@@ -352,12 +409,21 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 				}
 				return stall
 			}
-			if stall := watcher.check(time.Now()); stall != nil {
+			now := time.Now()
+			if stall := watcher.check(now); stall != nil {
 				stall.device = watch.device
 				if err := stop(stall); errors.Is(err, hardwarestall.ErrAbandoned) {
 					stall.abandoned = true
 				}
 				return stall
+			}
+			if watcher.retryQuickSync(now) {
+				elapsed := now.Sub(watcher.started)
+				if err := stop(errQuickSyncNoFrame); errors.Is(err, hardwarestall.ErrAbandoned) {
+					return &hardwareStallError{stage: hardwarestall.StageFirstOutput, after: elapsed, device: watch.device, abandoned: true}
+				}
+				slog.Info("Quick Sync startup produced no frames", "elapsed_ms", elapsed.Milliseconds())
+				return errQuickSyncNoFrame
 			}
 		}
 	}

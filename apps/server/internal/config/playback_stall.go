@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -55,6 +56,8 @@ func (config *Config) loadPlaybackStall() error {
 		DefaultPlaybackFirstOutputDeadline); err != nil {
 		return err
 	}
+	_, explicitDeadline := os.LookupEnv("VELVET_PLAYBACK_FIRST_OUTPUT_DEADLINE")
+	config.PlaybackQuickSyncEarlyRetry = !explicitDeadline
 	if config.PlaybackStallWindow, err = durationFromEnv("VELVET_PLAYBACK_STALL_WINDOW",
 		DefaultPlaybackStallWindow); err != nil {
 		return err

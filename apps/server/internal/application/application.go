@@ -556,6 +556,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 				Main10Failed:        playbackPlanner.Main10Failed,
 				Remote:              remoteRunner,
 				FirstOutputDeadline: configuration.PlaybackFirstOutputDeadline,
+				QuickSyncEarlyRetry: configuration.PlaybackQuickSyncEarlyRetry,
 				StallWindow:         configuration.PlaybackStallWindow,
 				Demand:              playbackDemand,
 				SoftwareVRMaxWidth:  configuration.PlaybackSoftwareVRMaxWidth,
