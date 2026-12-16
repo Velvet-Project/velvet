@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { retireOfflineAccount } from '../../../user-data/accountState';
+import { queryClient } from '../../../../platform/query/client';
 import { useHomepageFeed } from '../useHomepageFeed';
 import { SessionAuthProvider } from '../../../../app/context/SessionAuthProvider';
 import { SettingsProvider } from '../../../../app/context/SettingsProvider';
@@ -31,6 +33,9 @@ const makeScene = (id: string) => ({
 
 let paged = false;
 let delayedFilms: Promise<Response> | undefined;
+let delayedLibraries: Promise<Response> | undefined;
+let resolvedLibrary = 'library-1';
+const pin = 'b'.repeat(64);
 let accountCandidates = false;
 let candidatePaths: string[] = [];
 describe('useHomepageFeed dashboard inputs', () => {
@@ -41,6 +46,8 @@ describe('useHomepageFeed dashboard inputs', () => {
     sessionStorage.clear();
     paged = false;
     delayedFilms = undefined;
+    delayedLibraries = undefined;
+    resolvedLibrary = 'library-1';
 
     accountCandidates = false;
     candidatePaths = [];
@@ -56,26 +63,39 @@ describe('useHomepageFeed dashboard inputs', () => {
         if (accountCandidates && path === '/auth/user')
           return Response.json({
             authenticated: true,
-            user: { id: 'alice', sub: 'alice', issuer: 'https://auth.test', name: 'Alice' },
+            user: {
+              id: 'alice',
+              sub: 'alice',
+              issuer: 'https://auth.test',
+              name: 'Alice',
+              accountPin: delayedLibraries ? pin : undefined,
+            },
           });
         if (path === '/api/v1/system/info')
           return Response.json({ userData: { available: accountCandidates, enabled: true } });
-        if (accountCandidates && path === '/api/v1/libraries/library-1/account-recommendations') {
+        if (accountCandidates && path.endsWith('/account-recommendations')) {
+          const early = path.includes('/default/');
           candidatePaths.push(path + url.search);
-          return Response.json({
-            items: [
-              {
-                scene: makeScene(url.searchParams.get('cursor') ?? 'favorite-candidate'),
-                score: 0.5,
-                reasons: [],
-                sources: ['favorites'],
-              },
-            ],
-            nextCursor: paged ? 'next-pick' : null,
-            revision: 'account',
-            algorithmVersion: 'catalog-v1',
-            diagnostics: {},
-          });
+          return Response.json(
+            {
+              libraryId: early ? resolvedLibrary : 'library-1',
+              items: [
+                {
+                  scene: early
+                    ? { ...makeScene('early'), libraryId: resolvedLibrary }
+                    : makeScene(url.searchParams.get('cursor') ?? 'favorite-candidate'),
+                  score: 0.5,
+                  reasons: [],
+                  sources: ['favorites'],
+                },
+              ],
+              nextCursor: paged ? 'next-pick' : null,
+              revision: 'account',
+              algorithmVersion: 'catalog-v1',
+              diagnostics: {},
+            },
+            { headers: delayedLibraries ? { 'Velvet-Account': pin } : {} }
+          );
         }
         if (
           accountCandidates &&
@@ -83,10 +103,17 @@ describe('useHomepageFeed dashboard inputs', () => {
             path === '/api/v1/history' ||
             path === '/api/v1/continue')
         )
-          return Response.json({ items: [], nextCursor: null });
+          return Response.json(
+            { items: [], nextCursor: null },
+            { headers: delayedLibraries ? { 'Velvet-Account': pin } : {} }
+          );
         if (accountCandidates && path.startsWith('/api/v1/user-settings/'))
-          return new Response(null, { status: 404 });
+          return new Response(null, {
+            status: 404,
+            headers: delayedLibraries ? { 'Velvet-Account': pin } : {},
+          });
         if (path === '/api/v1/libraries') {
+          if (delayedLibraries) return delayedLibraries;
           value = { items: [{ id: 'library-1', name: 'Main' }], nextCursor: null };
         } else if (path === '/api/v1/libraries/library-1/scenes') {
           if (paged) {
@@ -109,7 +136,9 @@ describe('useHomepageFeed dashboard inputs', () => {
         } else if (path.endsWith('/entities')) {
           value = { items: [], nextCursor: null };
         }
-        return new Response(JSON.stringify(value));
+        return new Response(JSON.stringify(value), {
+          headers: delayedLibraries ? { 'Velvet-Account': pin } : {},
+        });
       })
     );
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -118,6 +147,8 @@ describe('useHomepageFeed dashboard inputs', () => {
   afterEach(() => {
     cleanup();
     client.clear();
+    retireOfflineAccount();
+    queryClient.clear();
     vi.unstubAllGlobals();
   });
 
@@ -170,9 +201,42 @@ describe('useHomepageFeed dashboard inputs', () => {
     );
     expect(candidatePaths).toHaveLength(1);
     const url = new URL(candidatePaths[0], 'https://velvet.test');
-    expect([...url.searchParams.keys()].sort()).toEqual(['limit', 'seed']);
+    expect([...url.searchParams.keys()].sort()).toEqual(['limit', 'seed', 'view']);
     expect(url.searchParams.get('limit')).toBe('48');
+    expect(url.searchParams.get('view')).toBe('card');
   });
+  it.each(['library-1', 'other'])(
+    'overlaps library discovery and checks the resolved library %s',
+    async (id) => {
+      const pending = Promise.withResolvers<Response>();
+      delayedLibraries = pending.promise;
+      resolvedLibrary = id;
+      accountCandidates = true;
+      const { result } = renderHook(
+        () =>
+          useHomepageFeed({
+            recommendationMode: 'account',
+            history: [],
+            contentCategory: 'all',
+            vrFilter: 'all',
+            watchedSceneVisibility: 'show',
+          }),
+        { wrapper }
+      );
+      await waitFor(() => expect(candidatePaths[0]).toContain('/default/account-recommendations'));
+      expect(result.current.newContentPool).toHaveLength(0);
+      pending.resolve(
+        Response.json({ items: [{ id: 'library-1', name: 'Main Library' }], nextCursor: null })
+      );
+      await waitFor(() =>
+        expect(result.current.newContentPool.map((scene) => scene.id)).toEqual([
+          id === 'library-1' ? 'early' : 'favorite-candidate',
+        ])
+      );
+      expect(candidatePaths).toHaveLength(id === 'library-1' ? 1 : 2);
+    }
+  );
+
   it('keeps catalog cursors until picks finish and stops on repeated cursors', async () => {
     paged = accountCandidates = true;
     const { result } = renderHook(

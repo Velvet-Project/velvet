@@ -55,6 +55,10 @@ export type RecommendationDiagnostics = {
 };
 
 export type RecommendationPage = {
+    /**
+     * Resolved library ID when the default selector was used.
+     */
+    libraryId?: string;
     items: Array<RecommendationItem>;
     nextCursor: string | null;
     revision: string;
@@ -7147,9 +7151,16 @@ export type PutRecommendationFeedbackResponse = PutRecommendationFeedbackRespons
 export type ListAccountRecommendationCandidatesData = {
     body?: never;
     path: {
+        /**
+         * Use default to select the first listable Main Library or otherwise the first listable library.
+         */
         libraryId: string;
     };
     query?: {
+        /**
+         * Card view omits version count and content type override and returns an empty description and reasons list.
+         */
+        view?: 'card';
         /**
          * Stable nonpersonal exploration seed.
          */
@@ -7217,6 +7228,10 @@ export type ListRecommendationCandidatesData = {
         libraryId: string;
     };
     query?: {
+        /**
+         * Card view omits version count and content type override and returns an empty description and reasons list.
+         */
+        view?: 'card';
         /**
          * Stable nonpersonal exploration seed.
          */

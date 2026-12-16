@@ -146,6 +146,36 @@ func TestAccountRecommendationRetrievalUsesOnlyTheOptedInProvider(t *testing.T) 
 	performJSONRequest(t, unavailable.Routes(), http.MethodGet, path, nil, http.StatusServiceUnavailable)
 }
 
+func TestHomeRecommendationCardsAndCacheInvalidation(t *testing.T) {
+	db, library, scene := createHTTPCatalogFixture(t)
+	handler := httpapi.NewTestHandler(t, httpapi.Dependencies{Identity: identityResolverStub{principal: alicePrincipal}, HomeRails: &userDataForwarder{}, Libraries: listedLibraries{Database: db, hidden: storage.DefaultLibraryID}, AccountScope: db, Recommendations: recommendations.New(db)})
+	routes := handler.Routes()
+	read := func(id, query string) map[string]any {
+		return performJSONRequest(t, routes, http.MethodGet, "/api/v1/libraries/"+id+"/account-recommendations"+query, nil, http.StatusOK)
+	}
+	full := read(library.ID, "")
+	cards := read("default", "?view=card")
+	if cards["libraryId"] != library.ID || cards["revision"] != full["revision"] {
+		t.Fatal("default library changed ranking")
+	}
+	item := cards["items"].([]any)[0].(map[string]any)
+	if len(item["reasons"].([]any)) != 0 || item["scene"].(map[string]any)["description"] != "" || len(full["items"].([]any)[0].(map[string]any)["reasons"].([]any)) == 0 {
+		t.Fatal("card projection or full response changed")
+	}
+	performer, err := db.CreateCatalogEntity(t.Context(), storage.CreateCatalogEntityParams{LibraryID: library.ID, Kind: storage.CatalogEntityPerformer, Name: "New credit"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	read(library.ID, "")
+	if err := db.SetSceneCatalogEntities(t.Context(), scene.ID, storage.CatalogEntityPerformer, []string{performer.ID}); err != nil {
+		t.Fatal(err)
+	}
+	changed := read("default", "?view=card")
+	if changed["revision"] == cards["revision"] {
+		t.Fatal("credit edit did not invalidate recent candidates")
+	}
+}
+
 func TestRecommendationsExcludeDisabledDeliverySources(t *testing.T) {
 	db, library, _ := createHTTPCatalogFixture(t)
 	sources, err := db.ListLibrarySourcesByLibrary(context.Background(), library.ID)

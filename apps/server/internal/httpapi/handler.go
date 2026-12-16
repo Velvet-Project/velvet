@@ -15,6 +15,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"golang.org/x/sync/singleflight"
+
 	"github.com/Velvet-Project/velvet-server/internal/accountscope"
 	"github.com/Velvet-Project/velvet-server/internal/adminauth"
 	"github.com/Velvet-Project/velvet-server/internal/assetstore"
@@ -75,6 +77,7 @@ type Handler struct {
 	canonicalScenes           CanonicalSceneStore
 	catalog                   *catalogread.Reader
 	homeRails                 HomeRailsStore
+	favoriteReads             singleflight.Group
 	accountScope              AccountScopeStore
 	timedActions              TimedActionStore
 	catalogDiscovery          CatalogDiscoveryStore

@@ -27,6 +27,7 @@ type Config struct {
 }
 
 type Database struct {
+	recentEntities atomic.Pointer[recentRecommendationEntities]
 	// coverWaitsQuery is SceneCoverWaits' bound statement.
 	coverWaitsQuery atomic.Pointer[sceneCoverWaitsQuery]
 	sql             *sql.DB

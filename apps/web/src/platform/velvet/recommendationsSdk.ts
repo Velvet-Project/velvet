@@ -30,7 +30,7 @@ export const listRecommendationCandidates = (
     sdkCandidates({
       priority: options.cursor ? 'auto' : 'high',
       path: { libraryId },
-      query: { ...options, cursor: options.cursor ?? undefined },
+      query: { ...options, view: 'card', cursor: options.cursor ?? undefined },
       signal: compatibleVelvetSignal(signal),
       throwOnError: true,
     })
@@ -44,7 +44,7 @@ export const listAccountRecommendationCandidates = (
     sdkAccountCandidates({
       priority: options.cursor ? 'auto' : 'high',
       path: { libraryId },
-      query: { ...options, cursor: options.cursor ?? undefined },
+      query: { ...options, view: 'card', cursor: options.cursor ?? undefined },
       signal: compatibleVelvetSignal(signal),
       throwOnError: true,
     })

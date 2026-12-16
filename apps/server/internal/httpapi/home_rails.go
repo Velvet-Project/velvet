@@ -489,12 +489,35 @@ func (handler *Handler) accountActor(principal Principal) (subject, role string)
 	return extensions.ActorSubject(hasAccountIdentity(principal), issuer, principal.Subject), role
 }
 
+// Share only overlapping reads. Each caller still authorizes and filters
+// its own response. No account data remains cached after the provider returns.
+func (handler *Handler) entityFavoriteRead(ctx context.Context, subject, role, kind string) (userdata.Result, error) {
+	key := subject + "\x00" + role + "\x00" + kind
+	done := handler.favoriteReads.DoChan(key, func() (any, error) {
+		// One reader navigating away must not cancel another reader's request.
+		read, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		defer cancel()
+		return handler.homeRails.Invoke(read, subject, role, userdata.Request{Operation: userdata.OpListEntityFavorites, Kind: kind})
+	})
+	select {
+	case <-ctx.Done():
+		return userdata.Result{}, ctx.Err()
+	case answer := <-done:
+		return answer.Val.(userdata.Result), answer.Err
+	}
+}
+
 // invokeHomeRails forwards one operation and reports the account's clear
 // generations from the plugin's answer, success or refusal, in the
 // Velvet-Clear-Generations header of the response being written.
 func (handler *Handler) invokeHomeRails(response http.ResponseWriter, request *http.Request, principal Principal,
 	command userdata.Request) (userdata.Result, error) {
 	subject, role := handler.accountActor(principal)
+	if command.Operation == userdata.OpListEntityFavorites {
+		result, err := handler.entityFavoriteRead(request.Context(), subject, role, command.Kind)
+		reportClearGenerations(response, result.ClearGenerations, err)
+		return result, err
+	}
 	ids := []string{command.SceneID}
 	switch command.Operation {
 	case userdata.OpGetResume, userdata.OpDeleteResume, userdata.OpDeleteFavorite, userdata.OpHideContinue:

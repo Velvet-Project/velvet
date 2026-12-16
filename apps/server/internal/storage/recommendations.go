@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/Velvet-Project/velvet-server/internal/contentcategory"
 )
 
@@ -95,42 +97,84 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		columns += ",s.updated_at"
 	}
 	var sourceError error
-	collect := func(source, condition, order string, args ...any) error {
-		values := append([]any{libraryID}, args...)
-		sourceCtx, cancel := context.WithTimeout(ctx, 750*time.Millisecond)
-		defer cancel()
-		rows, err := database.sql.QueryContext(sourceCtx, database.bind(`SELECT `+columns+eligibility+category+condition+` ORDER BY `+order), values...)
-		if err != nil {
-			return fmt.Errorf("retrieve recommendation source: %w", err)
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var id, updated string
-			fields := []any{&id}
-			if rankingOnly {
-				fields = append(fields, &updated)
+	type candidate struct {
+		id      string
+		updated time.Time
+	}
+	type sourceRead struct {
+		source     string
+		candidates []candidate
+		err        error
+	}
+	var reads []*sourceRead
+	// Run at most two source queries per Home request. Merge in declaration
+	// order so completion timing never changes provenance or cursor hashes.
+	var workers errgroup.Group
+	workers.SetLimit(2)
+	collect := func(source, condition, order string, args ...any) {
+		read := &sourceRead{source: source}
+		reads = append(reads, read)
+		run := func() error {
+			values := append([]any{libraryID}, args...)
+			sourceCtx, cancel := context.WithTimeout(ctx, 750*time.Millisecond)
+			defer cancel()
+			rows, err := database.sql.QueryContext(sourceCtx, database.bind("SELECT "+columns+eligibility+category+condition+" ORDER BY "+order), values...)
+			if err != nil {
+				return fmt.Errorf("retrieve recommendation source: %w", err)
 			}
-			if err := rows.Scan(fields...); err != nil {
-				return err
-			}
-			if id == sceneID {
-				continue
-			}
-			if _, ok := result.Sources[id]; !ok {
-				ids = append(ids, id)
+			defer rows.Close()
+			for rows.Next() {
+				var row candidate
 				if rankingOnly {
-					stamp, err := parseTime(updated)
+					var stamp string
+					if err := rows.Scan(&row.id, &stamp); err != nil {
+						return err
+					}
+					row.updated, err = parseTime(stamp)
 					if err != nil {
 						return err
 					}
-					result.Scenes = append(result.Scenes, Scene{ID: id, LibraryID: libraryID, UpdatedAt: stamp})
+				} else if err := rows.Scan(&row.id); err != nil {
+					return err
+				}
+				read.candidates = append(read.candidates, row)
+			}
+			return rows.Err()
+		}
+		if rankingOnly {
+			workers.Go(func() error { read.err = run(); return nil })
+		} else {
+			read.err = run()
+		}
+	}
+	merge := func() error {
+		_ = workers.Wait()
+		for _, read := range reads {
+			if read.err != nil {
+				result.SourceFailures++
+				sourceError = read.err
+				continue
+			}
+			for _, row := range read.candidates {
+				id := row.id
+				if id == sceneID {
+					continue
+				}
+				if _, ok := result.Sources[id]; !ok {
+					ids = append(ids, id)
+					if rankingOnly {
+						result.Scenes = append(result.Scenes, Scene{ID: id, LibraryID: libraryID, UpdatedAt: row.updated})
+					}
+				}
+				if !slices.Contains(result.Sources[id], read.source) {
+					result.Sources[id] = append(result.Sources[id], read.source)
 				}
 			}
-			if !slices.Contains(result.Sources[id], source) {
-				result.Sources[id] = append(result.Sources[id], source)
-			}
 		}
-		return rows.Err()
+		if len(ids) == 0 {
+			return sourceError
+		}
+		return nil
 	}
 	if query.PerformerID != "" {
 		performerContext, err := database.performerRecommendationContext(ctx, eligibility, query)
@@ -141,15 +185,12 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		// One bounded query per connection, as each one reads that
 		// connection's newest scenes; the performer's own scenes never qualify.
 		for _, entity := range slices.Concat(performerContext.Performers, performerContext.Studios, performerContext.Tags) {
-			if err := collect("related", ` AND s.id IN (SELECT r.scene_id FROM scene_entity_relationships r WHERE r.entity_id=?)
+			collect("related", ` AND s.id IN (SELECT r.scene_id FROM scene_entity_relationships r WHERE r.entity_id=?)
  AND NOT EXISTS (SELECT 1 FROM scene_entity_relationships own WHERE own.scene_id=s.id AND own.entity_id=?)`,
-				fmt.Sprintf(`s.created_at DESC,s.id DESC LIMIT %d`, performerRelatedPerEntity), entity.ID, query.PerformerID); err != nil {
-				result.SourceFailures++
-				sourceError = err
-			}
+				fmt.Sprintf(`s.created_at DESC,s.id DESC LIMIT %d`, performerRelatedPerEntity), entity.ID, query.PerformerID)
 		}
-		if len(ids) == 0 && sourceError != nil {
-			return result, sourceError
+		if err := merge(); err != nil {
+			return result, err
 		}
 		if err := database.hydrateRecommendationScenes(ctx, libraryID, ids, &result); err != nil {
 			return result, err
@@ -166,39 +207,24 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		for i, id := range entityIDs {
 			values[i] = id
 		}
-		if err := collect("favorites", ` AND EXISTS (SELECT 1 FROM scene_entity_relationships rel WHERE rel.scene_id=s.id AND rel.entity_id IN (`+placeholders+`))`, `s.created_at DESC,s.id DESC LIMIT 96`, values...); err != nil {
-			result.SourceFailures++
-			sourceError = err
-		}
+		collect("favorites", ` AND EXISTS (SELECT 1 FROM scene_entity_relationships rel WHERE rel.scene_id=s.id AND rel.entity_id IN (`+placeholders+`))`, `s.created_at DESC,s.id DESC LIMIT 96`, values...)
 	}
 	if sceneID != "" {
-		if err := collect("related", ` AND EXISTS (SELECT 1 FROM scene_entity_relationships r JOIN scene_entity_relationships seed ON seed.entity_id=r.entity_id
-   WHERE r.scene_id=s.id AND seed.scene_id=?)`, `s.created_at DESC,s.id DESC LIMIT 192`, sceneID); err != nil {
-			result.SourceFailures++
-			sourceError = err
-		}
+		collect("related", ` AND EXISTS (SELECT 1 FROM scene_entity_relationships r JOIN scene_entity_relationships seed ON seed.entity_id=r.entity_id
+   WHERE r.scene_id=s.id AND seed.scene_id=?)`, `s.created_at DESC,s.id DESC LIMIT 192`, sceneID)
 	}
-	if err := collect("recent", "", `s.created_at DESC,s.id DESC LIMIT 128`); err != nil {
-		result.SourceFailures++
-		sourceError = err
-	}
+	collect("recent", "", `s.created_at DESC,s.id DESC LIMIT 128`)
 	sum := sha256.Sum256([]byte(query.Seed))
 	pivot := fmt.Sprintf("%x-%x-%x-%x-%x", sum[:4], sum[4:6], sum[6:8], sum[8:10], sum[10:16])
-	if err := collect("exploration", ` AND s.id>=?`, `s.id ASC LIMIT 64`, pivot); err != nil {
-		result.SourceFailures++
-		sourceError = err
-	}
-	if err := collect("exploration", ` AND s.id<?`, `s.id DESC LIMIT 64`, pivot); err != nil {
-		result.SourceFailures++
-		sourceError = err
-	}
-	if len(ids) == 0 && sourceError != nil {
-		return result, sourceError
+	collect("exploration", ` AND s.id>=?`, `s.id ASC LIMIT 64`, pivot)
+	collect("exploration", ` AND s.id<?`, `s.id DESC LIMIT 64`, pivot)
+	if err := merge(); err != nil {
+		return result, err
 	}
 	if rankingOnly {
 		// Rank uses relationships, provenance and IDs. Metadata, projections,
 		// artwork and rendition selection are needed only for displayed cards.
-		if err := database.hydrateSceneEntitySummaries(ctx, result.Scenes); err != nil {
+		if err := database.hydrateRankingEntities(ctx, libraryID, &result); err != nil {
 			return result, err
 		}
 		sortRecommendationScenes(result.Scenes)
@@ -332,4 +358,51 @@ func (database *Database) hydrateRecommendationScenes(ctx context.Context, libra
 
 func sortRecommendationScenes(scenes []Scene) {
 	slices.SortFunc(scenes, func(a, b Scene) int { return strings.Compare(a.ID, b.ID) })
+}
+
+// Keep one bounded recent set, never personalized picks, availability or artwork.
+// Fresh source queries still decide eligibility, including disabled locations.
+type recentRecommendationEntities struct {
+	library    string
+	generation int64
+	rows       map[string]Scene
+}
+
+func (database *Database) hydrateRankingEntities(ctx context.Context, library string, result *RecommendationSnapshot) error {
+	generation, err := database.CatalogChangeGeneration(ctx)
+	if err != nil {
+		return database.hydrateSceneEntitySummaries(ctx, result.Scenes)
+	}
+	cached := database.recentEntities.Load()
+	if cached != nil && (cached.generation != generation || cached.library != library) {
+		cached = nil
+	}
+	missing := make([]Scene, 0, len(result.Scenes))
+	for i, s := range result.Scenes {
+		if cached != nil {
+			if row, ok := cached.rows[s.ID]; ok && row.UpdatedAt.Equal(s.UpdatedAt) {
+				result.Scenes[i] = row
+				continue
+			}
+		}
+		missing = append(missing, s)
+	}
+	if err := database.hydrateSceneEntitySummaries(ctx, missing); err != nil {
+		return err
+	}
+	next := &recentRecommendationEntities{library: library, generation: generation, rows: make(map[string]Scene)}
+	for i, s := range result.Scenes {
+		if len(missing) > 0 && missing[0].ID == s.ID {
+			s = missing[0]
+			result.Scenes[i] = s
+			missing = missing[1:]
+		}
+		if slices.Contains(result.Sources[s.ID], "recent") {
+			next.rows[s.ID] = s
+		}
+	}
+	if len(next.rows) > 0 {
+		database.recentEntities.Store(next)
+	}
+	return nil
 }

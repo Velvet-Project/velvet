@@ -151,11 +151,12 @@ paths:
         '409': { $ref: '#/components/responses/UserDataConflict' }
   /api/v1/libraries/{libraryId}/account-recommendations:
     parameters:
-      - { name: libraryId, in: path, required: true, schema: { type: string } }
+      - { name: libraryId, in: path, description: Use default to select the first listable Main Library or otherwise the first listable library., required: true, schema: { type: string } }
     get:
       operationId: listAccountRecommendationCandidates
       summary: Retrieve favorite-entity candidates using the opted-in account provider
       parameters:
+        - { name: view, in: query, schema: { type: string, enum: [card] }, description: Card view omits version count and content type override and returns an empty description and reasons list. }
         - { name: seed, in: query, schema: { type: string, maxLength: 64 }, description: Stable nonpersonal exploration seed. }
         - { name: video, in: query, schema: { type: string, enum: [vr, flat] } }
         - { name: cursor, in: query, schema: { type: string, maxLength: 2048 } }
@@ -181,6 +182,7 @@ paths:
       operationId: listRecommendationCandidates
       summary: Retrieve diverse catalog candidates
       parameters:
+        - { name: view, in: query, schema: { type: string, enum: [card] }, description: Card view omits version count and content type override and returns an empty description and reasons list. }
         - { name: seed, in: query, schema: { type: string, maxLength: 64 }, description: Stable nonpersonal exploration seed. }
         - { name: video, in: query, schema: { type: string, enum: [vr, flat] } }
         - { name: cursor, in: query, schema: { type: string, maxLength: 2048 } }
@@ -9659,6 +9661,7 @@ components:
       type: object
       required: [items, nextCursor, revision, algorithmVersion, diagnostics]
       properties:
+        libraryId: { type: string, description: Resolved library ID when the default selector was used. }
         items:
           type: array
           items: { $ref: '#/components/schemas/RecommendationItem' }

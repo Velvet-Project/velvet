@@ -21,6 +21,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Velvet-Project/velvet-server/internal/releases"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
@@ -44,9 +45,10 @@ type Lookups interface {
 
 // Scope is one request's Account Scope. Resolve it once per request.
 type Scope struct {
-	lookups   Lookups
-	libraries []string
-	listable  map[string]bool
+	lookups       Lookups
+	libraries     []string
+	browseLibrary string
+	listable      map[string]bool
 }
 
 // Resolve lists the caller's libraries once. A failed listing fails the
@@ -58,6 +60,9 @@ func Resolve(ctx context.Context, libraries Libraries, lookups Lookups) (Scope, 
 	}
 	scope := Scope{lookups: lookups, libraries: make([]string, 0, len(listed)), listable: make(map[string]bool, len(listed))}
 	for _, library := range listed {
+		if scope.browseLibrary == "" && strings.EqualFold(strings.TrimSpace(library.Name), "Main Library") {
+			scope.browseLibrary = library.ID
+		}
 		scope.libraries = append(scope.libraries, library.ID)
 		scope.listable[library.ID] = true
 	}
@@ -66,6 +71,14 @@ func Resolve(ctx context.Context, libraries Libraries, lookups Lookups) (Scope, 
 
 // LibraryIDs are the listable libraries in listing order.
 func (scope Scope) LibraryIDs() []string { return slices.Clone(scope.libraries) }
+
+// BrowseLibrary matches the web library picker when no library was specified.
+func (scope Scope) BrowseLibrary() string {
+	if scope.browseLibrary == "" && len(scope.libraries) > 0 {
+		return scope.libraries[0]
+	}
+	return scope.browseLibrary
+}
 
 // Contains reports whether the caller can list libraryID.
 func (scope Scope) Contains(libraryID string) bool { return scope.listable[libraryID] }

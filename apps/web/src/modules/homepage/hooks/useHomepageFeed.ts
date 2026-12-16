@@ -11,7 +11,7 @@ import {
   useAccountKey,
 } from '../../../platform/query/accountQueries';
 import { accountSubject } from '../../../platform/query/accountSubject';
-import { captureAccount } from '../../user-data/accountState';
+import { captureAccount, currentPin } from '../../user-data/accountState';
 import { readRecommendationHome } from '../../user-data/userDataHome';
 import { useHistorySceneSummaries } from '../../user-data/useHistorySceneSummaries';
 import {
@@ -185,9 +185,16 @@ export function useHomepageFeed({
     recommendationMode === 'account' && !authLoading && capability.data === true
       ? accountSubject(user)
       : null;
+  const client = useQueryClient();
   const loadCandidates = useCallback(
     (id: string, options: RecommendationOptions, signal?: AbortSignal) => {
-      const generic = () => listRecommendationCandidates(id, options, signal);
+      const generic = async () => {
+        const actual =
+          id === 'default' ? browseLibraryId(await client.fetchQuery(librariesQueryOptions())) : id;
+        if (!actual) throw new Error('No browse library available.');
+        const page = await listRecommendationCandidates(actual, options, signal);
+        return { ...page, libraryId: actual };
+      };
       if (!personalAccount) return generic();
       const token = captureAccount();
       if (token.subject !== personalAccount)
@@ -198,7 +205,7 @@ export function useHomepageFeed({
         generic
       );
     },
-    [personalAccount]
+    [personalAccount, client]
   );
 
   const openingQuery = useCallback(
@@ -235,28 +242,27 @@ export function useHomepageFeed({
       }),
     [account, candidateSeed, category, loadCandidates, personalAccount, video]
   );
-  // Join the in-flight library lookup so Core can start ranking without
-  // waiting for React to commit the catalog queries. Both paths share a key.
-  const client = useQueryClient();
-  useEffect(() => {
-    if (!personalAccount || !librariesQuery.isPending) return;
-    let active = true;
-    void client.fetchQuery(librariesQueryOptions()).then(
-      (libraries) => {
-        const id = browseLibraryId(libraries);
-        if (active && id) void client.prefetchQuery(openingQuery(id));
-      },
-      () => {
-        /* The mounted library query reports errors. */
-      }
-    );
-    return () => {
-      active = false;
-    };
-  }, [client, librariesQuery.isPending, personalAccount, openingQuery]);
-  const candidatesQuery = useQuery({
+  // A pinned account can start before the library list arrives. Keep the
+  // speculative page isolated until both sides select the same library.
+  const early = useQuery({
+    ...openingQuery('default'),
+    enabled: (query) =>
+      Boolean(
+        personalAccount &&
+        currentPin() &&
+        (librariesQuery.isPending || (libraryId && query.state.data?.libraryId === libraryId))
+      ),
+    gcTime: 0,
+  });
+  const useEarly = Boolean(
+    personalAccount &&
+    ((!early.data && early.isFetching) || (libraryId && early.data?.libraryId === libraryId))
+  );
+  // Older servers and a changed default fall back to the explicit library.
+  const explicit = useQuery({
     ...openingQuery(libraryId),
     enabled:
+      !useEarly &&
       Boolean(libraryId) &&
       !(initialUserDataPending && recommendationMode === 'off') &&
       (recommendationMode !== 'account' || (!authLoading && !capability.isPending)),
@@ -269,6 +275,7 @@ export function useHomepageFeed({
         ? previous
         : undefined,
   });
+  const candidatesQuery = useEarly ? early : explicit;
   // A VR or category switch keeps the previous page on screen until the new one arrives
   // (keepPreviousData), and the superseded read, left without an observer, is aborted.
   const scenesQuery = useQuery({

@@ -39,6 +39,9 @@ func (handler *Handler) listRecommendations(response http.ResponseWriter, reques
 		if !ok {
 			return
 		}
+		if params.LibraryID == "default" {
+			params.LibraryID = scope.BrowseLibrary()
+		}
 		if !scope.Contains(params.LibraryID) {
 			writeAPIError(response, request, 404, "not_found", "The recommendation context was not found.")
 			return
@@ -52,7 +55,7 @@ func (handler *Handler) listRecommendations(response http.ResponseWriter, reques
 		var wg sync.WaitGroup
 		for i, kind := range kinds {
 			wg.Go(func() {
-				results[i], errs[i] = handler.homeRails.Invoke(ctx, subject, role, userdata.Request{Operation: userdata.OpListEntityFavorites, Kind: kind})
+				results[i], errs[i] = handler.entityFavoriteRead(ctx, subject, role, kind)
 			})
 		}
 		wg.Wait()
@@ -94,12 +97,23 @@ func (handler *Handler) listRecommendations(response http.ResponseWriter, reques
 		Reasons []recommendations.Reason       `json:"reasons"`
 		Sources []string                       `json:"sources"`
 	}
+	cards := request.URL.Query().Get("view") == "card" && params.SceneID == "" && params.PerformerID == ""
 	items := make([]item, 0, len(page.Items))
 	for _, v := range page.Items {
-		items = append(items, item{sceneListItem(v.Scene), v.Score, v.Reasons, v.Sources})
+		scene := sceneListItem(v.Scene)
+		if cards {
+			// Preserve required fields for existing SDK decoders.
+			scene.Description, scene.ContentTypeOverride, scene.VersionCount = "", "", 0
+			v.Reasons = []recommendations.Reason{}
+		}
+		items = append(items, item{scene, v.Score, v.Reasons, v.Sources})
 	}
 	response.Header().Set("Cache-Control", "private, no-store")
-	writeJSON(response, 200, map[string]any{"items": items, "nextCursor": page.NextCursor, "revision": page.Revision, "algorithmVersion": recommendations.Version, "diagnostics": page.Diagnostics})
+	body := map[string]any{"items": items, "nextCursor": page.NextCursor, "revision": page.Revision, "algorithmVersion": recommendations.Version, "diagnostics": page.Diagnostics}
+	if request.PathValue("libraryId") == "default" {
+		body["libraryId"] = params.LibraryID
+	}
+	writeJSON(response, 200, body)
 }
 
 // recommendationRequest reads the query parameters every recommendation
