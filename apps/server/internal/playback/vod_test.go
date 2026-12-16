@@ -70,6 +70,42 @@ func TestVODTranscodeGrid(t *testing.T) {
 	}
 }
 
+func TestVAAPIVRStartupGrid(t *testing.T) {
+	for _, tc := range []struct {
+		name                  string
+		remote                RemoteRunner
+		view                  ViewMode
+		width, duration, step int64
+	}{
+		{"local VR", nil, ViewModeViewport2D, 3840, 380300, 1000},
+		{"remote VR", &fakeRemoteRunner{}, ViewModeViewport2D, 3840, 380300, 2000},
+		{"flat conversion", nil, ViewModeDerived2D, 3840, 380300, 2000},
+		{"small VR", nil, ViewModeViewport2D, 1280, 380300, 2000},
+		{"long VR", nil, ViewModeViewport2D, 3840, 10800000, 2000},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			service := &DeliveryService{config: DeliveryConfig{VOD: true, Remote: tc.remote}}
+			body, _ := json.Marshal(transcode.Plan{
+				Video:       transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "hevc"},
+				Audio:       transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "aac"},
+				SourceWidth: tc.width, ExpectedDurationMS: tc.duration,
+			})
+			session := storage.PlaybackSession{
+				Executor: "vaapi", Projection: "equirectangular_180", StereoLayout: "side_by_side",
+				ViewMode: string(tc.view), StartPositionMS: 77000, StreamPlanJSON: string(body),
+			}
+			plan, ok := service.vodPlanFor(context.Background(), session, "/media/vr.mp4")
+			if !ok || len(plan.starts) < 2 || plan.starts[1] != tc.step {
+				t.Fatalf("expected a %d ms grid", tc.step)
+			}
+			runner := newVODRunner("", session, plan, nil)
+			if start := plan.starts[runner.first]; start != session.StartPositionMS/tc.step*tc.step {
+				t.Fatalf("wrong resume boundary %d", start)
+			}
+		})
+	}
+}
+
 func TestVODEligibility(t *testing.T) {
 	plan := func(audio transcode.Action) string {
 		body, _ := json.Marshal(transcode.Plan{Video: transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "h264"},
