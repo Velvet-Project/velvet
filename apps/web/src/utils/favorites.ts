@@ -32,7 +32,6 @@ import {
   accountStorageKey,
   ensureBucketCurrent,
   knownSubjectDigest,
-  resolveAccountBucket,
   resolveAccountDigest,
   resolveCurrentAccountBucket,
   sendForAccount,
@@ -43,7 +42,6 @@ import {
   AccountUnboundError,
   accountCurrent,
   captureAccount,
-  type AccountToken,
 } from '../modules/user-data/accountSync';
 import {
   beginClearing,
@@ -51,7 +49,7 @@ import {
   USER_DATA_CLEARED_EVENT,
   type ClearedCategoriesDetail,
 } from '../modules/user-data/clearGenerations';
-import { inUserDataHome } from '../modules/user-data/userDataHome';
+import { inUserDataHome, isUserDataHomeUnavailable } from '../modules/user-data/userDataHome';
 import { requestSessionCheck } from '../platform/auth/accountCheck';
 
 export type {
@@ -220,48 +218,46 @@ const loadSignedInSceneFavorites = async (digest: string): Promise<FavoriteScene
   }
 };
 
-const loadEntityFavorites = (token: AccountToken): Promise<Omit<FavoritesData, 'scenes'>> =>
-  inUserDataHome(
-    async () => {
-      const [performers, studios, tags] = await Promise.all(
-        ENTITY_KINDS.map(async (kind) => (await listEntityFavorites(kind)).map(toFavoriteEntity))
-      );
-      return { performers, studios, tags };
-    },
-    ({ account }) => {
-      const { performers, studios, tags } = readBrowserFavorites(account);
-      return { performers, studios, tags };
-    },
-    { collection: 'favorites', account: token.settled ? token : undefined }
-  );
-
-/**
- * Get all favorites data
- */
+// Start all four reads behind the same account check. Scene favorites still
+// use Core rails even when entity collections live in the browser.
 export const getAllFavorites = async (): Promise<FavoritesData> => {
   const token = captureAccount();
   const signal = token.signal;
+  let scenesRequest: Promise<FavoriteScene[]> | undefined;
   try {
-    const digest = await resolveAccountDigest(signal);
-    if (token.settled && digest !== (await resolveAccountBucket(token)).digest) {
-      requestSessionCheck('account-change');
-      return EMPTY_FAVORITES;
-    }
-    if (!digest) return readBrowserFavorites(null);
-    const [scenes, entities] = await Promise.all([
-      loadSignedInSceneFavorites(digest),
-      loadEntityFavorites(token).catch((error) => {
-        if (error instanceof AccountChangedError) throw error;
-        console.warn('Failed to load favorites through Velvet Core.');
-        return { performers: [], studios: [], tags: [] };
-      }),
-    ]);
+    const { digest, favorites } = await inUserDataHome<{
+      digest: string | null;
+      favorites: FavoritesData;
+    }>(
+      async ({ account }) => {
+        if (!account) throw new AccountChangedError();
+        scenesRequest = loadSignedInSceneFavorites(account);
+        const [performers, studios, tags] = await Promise.all(
+          ENTITY_KINDS.map(async (kind) => (await listEntityFavorites(kind)).map(toFavoriteEntity))
+        ).catch((error) => {
+          if (error instanceof AccountChangedError || isUserDataHomeUnavailable(error)) throw error;
+          console.warn('Failed to load favorites through Velvet Core.');
+          return [[], [], []];
+        });
+        return {
+          digest: account,
+          favorites: { scenes: await scenesRequest, performers, studios, tags },
+        };
+      },
+      async ({ account }) => {
+        const favorites = readBrowserFavorites(account);
+        if (!account) return { digest: null, favorites };
+        const scenes = await (scenesRequest ?? loadSignedInSceneFavorites(account));
+        return { digest: account, favorites: { ...favorites, scenes } };
+      },
+      { collection: 'favorites', account: token.settled ? token : undefined }
+    );
+    if (!digest) return favorites;
     if ((await resolveAccountDigest(signal)) !== digest) {
       requestSessionCheck('account-change');
       return EMPTY_FAVORITES;
     }
     if (!accountCurrent(token)) return EMPTY_FAVORITES;
-    const favorites: FavoritesData = { scenes, ...entities };
     setFavoritesCache(favorites, digest);
     return favorites;
   } catch (error) {

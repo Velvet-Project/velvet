@@ -4,7 +4,8 @@ import {
   markRecommendationVisible,
   readRecommendationExposure,
 } from '../user-data/recommendationExposure';
-import { resolveAccountDigest } from '../user-data/accountBuckets';
+import { resolveAccountBucket, lastAccountDigest } from '../user-data/accountBuckets';
+import { captureAccount } from '../user-data/accountState';
 import { useSessionAuth } from '../../app/context/SessionAuthProvider';
 import { accountSubject } from '../../platform/query/accountSubject';
 export function useRecommendationExposure(enabled: boolean, revision: string) {
@@ -17,9 +18,12 @@ export function useRecommendationExposure(enabled: boolean, revision: string) {
     let cleanup = () => {};
     setSeen({});
     if (!enabled) return;
-    void resolveAccountDigest()
-      .then(() => {
-        if (!alive) return;
+    // Exposure is tab-local. Only observe the bucket already verified for this tab.
+    const token = captureAccount();
+    if (!token.settled || token.subject !== subject) return;
+    void resolveAccountBucket(token)
+      .then(({ digest }) => {
+        if (!alive || token.signal.aborted || digest !== lastAccountDigest()) return;
         const key = exposureStorageKey();
         setSeen(readRecommendationExposure(key));
         if (!ref.current || typeof IntersectionObserver === 'undefined') return;
@@ -44,6 +48,7 @@ export function useRecommendationExposure(enabled: boolean, revision: string) {
                   const element = entry.target as HTMLElement;
                   if (
                     alive &&
+                    !token.signal.aborted &&
                     element.isConnected &&
                     document.visibilityState !== 'hidden' &&
                     element.dataset.sceneId &&

@@ -252,7 +252,9 @@ describe('getAllFavorites', () => {
     await core.putEntityFavorite('performers', 'perf1', { name: 'Alice', imageUrl: '/alice.jpg' });
     await core.putEntityFavorite('tags', 'tag1', { name: 'Outdoor' });
 
+    isSessionAuthenticated.mockClear();
     const result = await getAllFavorites();
+    expect(isSessionAuthenticated).toHaveBeenCalledTimes(2);
 
     expect(result.scenes.map((scene) => scene.id)).toEqual(['scene-core']);
     expect(result.performers).toEqual([
@@ -260,6 +262,15 @@ describe('getAllFavorites', () => {
     ]);
     expect(result.tags.map((tag) => tag.id)).toEqual(['tag1']);
     expect(result.studios).toEqual([]);
+  });
+
+  it('discards all favorites when the cookie changes during the shared read', async () => {
+    await signIn();
+    listAccountFavorites.mockImplementationOnce(async () => {
+      isSessionAuthenticated.mockResolvedValue(false);
+      return { items: [coreFavoriteItem('scene-core')], nextCursor: null };
+    });
+    expect(await getAllFavorites()).toEqual(EMPTY);
   });
 
   it('caches a signed-in account’s favorites per account in sessionStorage', async () => {
