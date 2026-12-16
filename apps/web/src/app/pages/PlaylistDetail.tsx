@@ -30,6 +30,8 @@ import { resolvePlaylistContinuationItems } from '../../modules/playback/playlis
 
 import { plural, t } from '@lingui/core/macro';
 
+const ClipViewer = React.lazy(() => import('./ClipViewer'));
+
 interface PlaylistItem {
   id: string;
   sceneId?: string;
@@ -134,6 +136,16 @@ const PlaylistDetail: React.FC = () => {
         item.sceneId ? [{ ...item, sceneId: item.sceneId }] : []
       ),
     [playlist?.items]
+  );
+  const [clipList, setClipList] = useState<string>();
+  const clips = React.useMemo(
+    () =>
+      queryPlaylist?.items.flatMap(({ sceneId, scene }) =>
+        sceneId && scene.hasVerticalClip && scene.libraryId
+          ? [{ id: sceneId, libraryId: scene.libraryId, title: scene.title }]
+          : []
+      ) ?? [],
+    [queryPlaylist]
   );
   const playlistContinuationQuery = useQuery({
     queryKey: queryKeys.playlistContinuation(
@@ -365,6 +377,11 @@ const PlaylistDetail: React.FC = () => {
   return (
     <div className="min-h-screen bg-noir-950">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {clipList === playlist.id && clips.length > 0 && (
+          <React.Suspense fallback={<p role="status">{t`Loading player…`}</p>}>
+            <ClipViewer items={clips} onClose={() => setClipList(undefined)} />
+          </React.Suspense>
+        )}
         {/* Back link */}
         <Link
           to="/playlists"
@@ -423,7 +440,7 @@ const PlaylistDetail: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="flex items-start justify-between">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h1 className="text-3xl font-bold text-pearl-50 mb-2">{playlist.name}</h1>
                 {playlist.description && (
@@ -434,11 +451,21 @@ const PlaylistDetail: React.FC = () => {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {clips.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setClipList(playlist.id)}
+                    className="min-h-11 rounded-lg border border-noir-600 px-4 text-pearl-100 hover:bg-noir-800"
+                  >
+                    {t`Play clips`}
+                  </button>
+                )}
                 {playableItems.length > 0 && (
                   <Link
                     to="/scene/$id"
                     params={{ id: playableItems[0].sceneId }}
+                    state={{ playingList: playlist.id }}
                     className="flex items-center gap-2 px-4 py-2 bg-crimson-600 hover:bg-crimson-700 text-pearl-50 rounded-lg transition-colors"
                   >
                     <PlayIcon className="h-5 w-5" />

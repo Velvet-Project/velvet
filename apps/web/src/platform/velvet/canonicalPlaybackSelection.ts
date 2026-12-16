@@ -20,6 +20,19 @@ export function canonicalPlaybackOptions(scene?: CanonicalScene) {
   );
 }
 
+export function isPlayableClip({
+  presentation,
+  rendition,
+}: ReturnType<typeof canonicalPlaybackOptions>[number]) {
+  return (
+    isFlatPlaybackPresentation(presentation) &&
+    presentation.stereoLayout === 'mono' &&
+    rendition.width > 0 &&
+    rendition.height > rendition.width &&
+    rendition.availability.some((location) => location.available)
+  );
+}
+
 export type PresentationPosture = 'flat' | 'vr180' | 'equirectangular' | 'immersive';
 
 // presentationPosture is the web half of the server posture. The scene page,

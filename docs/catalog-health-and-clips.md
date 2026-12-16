@@ -34,6 +34,8 @@ Orientation describes the video frame. A portrait scene keeps its scene identity
 
 On the web, open **Scenes → Clips → Play clips**. Swipe vertically or use Previous and Next. The up and down arrows work from the viewer navigation. Close or press Escape to leave. **Saved moments** holds personal in/out ranges and uses the existing personal clip API.
 
-The viewer keeps one active player, uses ordinary playback history and resume rules, and checks availability again when opening each item. It can warm the next item's metadata. Reduced motion or data saver disables this prefetch, autoplay and automatic advancement. A browser may also require a tap to play.
+In a saved playlist, **Play clips** plays the available flat portrait scenes in list order and stops at the end. **Play All** follows the full playlist, skipping unavailable entries. Opening an individual title leaves automatic playlist advancement off.
+
+The viewer prepares the next page while the last clip plays and reads resume progress alongside the availability check. It keeps one active player, uses ordinary playback history and resume rules, and checks availability again when opening each item. It can warm the next item's metadata. Reduced motion or data saver disables this prefetch, autoplay and automatic advancement. A browser may also require a tap to play.
 
 Clients can request `GET /api/v1/libraries/{libraryId}/scenes?orientation=portrait`. Keep orientation constant across cursor requests. The server filters before pagination. The viewer accepts flat portrait scenes with measured dimensions and excludes films, VR, square and unclassified items. Duration has no cutoff. Raw rendition counts include alternate versions and unavailable files. Newly inspected videos use display dimensions for quarter-turn rotation. Older measurements may need reinspection.

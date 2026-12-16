@@ -2,7 +2,13 @@ import { getFormattingLocale } from '../../i18n/formattingLocale';
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { Link, useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  skipToken,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   ListBulletIcon,
   ArrowDownTrayIcon,
@@ -111,6 +117,7 @@ import { useScenePlayback } from '../../modules/playback/useScenePlayback';
 import type { CoreResumeProtection } from '../../modules/playback/coreResumeProtection';
 import { seekToChosenPosition } from '../../utils/playbackTrust';
 import { resolveSavedCanonicalContinuation } from '../../modules/playback/continuationStore';
+import type { PlaylistDetail } from '../../platform/query/playlistQueryOptions';
 import { queryKeys } from '../../platform/query/keys';
 import { titleRoute, titleEditRoute } from '../../platform/router/titleRoute';
 import {
@@ -191,6 +198,7 @@ interface CanonicalSceneDetailProps {
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
+    playingList?: string;
     sceneEditorPlayback?: { sceneId: string; renditionId: string; timestampMs: number };
   }
 }
@@ -607,6 +615,26 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   );
   const contentType =
     sceneQuery.data?.contentType ?? cachedScene?.contentType ?? (filmRoute ? 'film' : 'scene');
+  // Play All keeps only the list id in history. Reuse the account's loaded list
+  // without hydrating every title again or resuming a queue after a reload.
+  const playingList = useLocation({ select: (location) => location.state.playingList });
+  const { data: list } = useQuery<PlaylistDetail>({
+    queryKey: queryKeys.playlist(playingList ?? '', { subject, epoch: accountEpoch }),
+    queryFn: skipToken,
+  });
+  const queue = useMemo(
+    () => list?.items.flatMap((item) => (item.sceneId ? [item.sceneId] : [])) ?? [],
+    [list]
+  );
+  const indexInList = queue.indexOf(sceneId);
+  const nextInList = indexInList >= 0 ? queue[indexInList + 1] : undefined;
+  const openNeighbor = (id: string, replace = false) =>
+    navigate({
+      to: titleRoute(findCachedSceneListItem(queryClient, id)?.contentType ?? contentType),
+      params: { id },
+      state: { playingList },
+      replace,
+    });
   const isFilm = contentType === 'film';
   const sceneLibraryId = sceneQuery.data?.library.id ?? cachedScene?.libraryId ?? '';
   const sceneDisplayDate = useMemo(() => {
@@ -1358,6 +1386,15 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
       >
         <section
           ref={setPlayerFrame}
+          onEndedCapture={(event) => {
+            if (
+              nextInList &&
+              !document.hidden &&
+              event.target === playerVideoRef.current &&
+              playerVideoRef.current?.ended
+            )
+              void openNeighbor(nextInList, true);
+          }}
           tabIndex={-1}
           aria-label={t`Playback`}
           data-testid="scene-detail-player-frame"
@@ -1524,8 +1561,12 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
               className="flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-noir-700 bg-noir-850 p-1"
             >
               {(['previous', 'next'] as const).map((direction) => {
-                const continuation = resolveSavedCanonicalContinuation(scene.id, direction);
-                if (continuation.kind !== 'ready' || !continuation.canonicalSceneId) return null;
+                const neighbor = playingList
+                  ? direction === 'previous'
+                    ? queue[indexInList - 1]
+                    : nextInList
+                  : resolveSavedCanonicalContinuation(scene.id, direction).canonicalSceneId;
+                if (!neighbor) return null;
                 const label = direction === 'previous' ? t`Previous` : t`Next`;
                 return (
                   <button
@@ -1533,15 +1574,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                     type="button"
                     aria-label={label}
                     title={label}
-                    onClick={() =>
-                      navigate({
-                        to: titleRoute(
-                          findCachedSceneListItem(queryClient, continuation.canonicalSceneId!)
-                            ?.contentType ?? contentType
-                        ),
-                        params: { id: continuation.canonicalSceneId! },
-                      })
-                    }
+                    onClick={() => openNeighbor(neighbor)}
                     className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-pearl-300 transition-colors hover:bg-noir-800 hover:text-pearl-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
                   >
                     {direction === 'previous' ? (

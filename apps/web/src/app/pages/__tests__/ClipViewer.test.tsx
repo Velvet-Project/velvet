@@ -117,3 +117,17 @@ it('disables autoplay and speculation for reduced motion', async () => {
   expect((await screen.findByTestId('active')).dataset.auto).toBe('false');
   expect(read).toHaveBeenCalledTimes(1);
 });
+it('advances once on natural end, including while the next cursor page loads', async () => {
+  const view = setup();
+  const finish = (video: HTMLElement) => {
+    Object.defineProperty(video, 'ended', { value: true });
+    fireEvent.ended(video);
+  };
+  finish(await screen.findByTestId('active'));
+  await waitFor(() => expect(screen.getByTestId('active').dataset.id).toBe('two'));
+  expect(view.loadNext).toHaveBeenCalledOnce();
+  finish(screen.getByTestId('active'));
+  expect(view.loadNext).toHaveBeenCalledOnce();
+  view.page('two', 'three');
+  await waitFor(() => expect(screen.getByTestId('active').dataset.id).toBe('three'));
+});

@@ -101,3 +101,39 @@ describe('PlaylistDetail Unavailable Entries', () => {
     );
   });
 });
+
+vi.mock('../ClipViewer', () => ({
+  default: ({ items }: { items: { id: string }[] }) => (
+    <div role="dialog">{items.map((item) => item.id).join(',')}</div>
+  ),
+}));
+
+it('plays only vertical clips in saved order from a mixed list', async () => {
+  const client = new QueryClient();
+  const user = userEvent.setup();
+  client.setQueryData(queryKeys.playlist('weekend'), {
+    ...playlist,
+    itemCount: 3,
+    items: ['second', 'landscape', 'first'].map((id, position) => ({
+      id,
+      sceneId: id,
+      position,
+      scene: {
+        id,
+        title: id,
+        libraryId: 'library',
+        paths: {},
+        hasVerticalClip: id !== 'landscape',
+      },
+    })),
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <TanStackRouterTestProvider initialEntries={['/playlist/weekend']}>
+        <PlaylistDetail />
+      </TanStackRouterTestProvider>
+    </QueryClientProvider>
+  );
+  await user.click(await screen.findByRole('button', { name: 'Play clips' }));
+  expect(await screen.findByRole('dialog')).toHaveTextContent('second,first');
+});

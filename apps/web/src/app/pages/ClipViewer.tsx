@@ -7,45 +7,46 @@ import { useScenePlayback } from '../../modules/playback/useScenePlayback';
 import { canonicalSceneQueryOptions } from '../../platform/velvet/canonicalSceneQueries';
 import {
   canonicalPlaybackOptions,
-  isFlatPlaybackPresentation,
+  isPlayableClip,
 } from '../../platform/velvet/canonicalPlaybackSelection';
 import type { CanonicalSceneListItem } from '../../platform/velvet/canonicalScenesSdk';
 import { usePersistentMiniPlayer } from '../context/PersistentMiniPlayerProvider';
 
+type ClipItem = Pick<CanonicalSceneListItem, 'id' | 'title' | 'libraryId' | 'cardRendition'>;
+
 interface Props {
-  items: CanonicalSceneListItem[];
+  items: ClipItem[];
   onClose: () => void;
-  hasNext: boolean;
-  hasPrevious: boolean;
-  loadPrevious: () => Promise<unknown>;
-  pending: boolean;
-  loadNext: () => Promise<unknown>;
+  hasNext?: boolean;
+  hasPrevious?: boolean;
+  loadPrevious?: () => Promise<unknown>;
+  pending?: boolean;
+  loadNext?: () => Promise<unknown>;
 }
 
-function Clip({ item, autoPlay }: { item: CanonicalSceneListItem; autoPlay: boolean }) {
+function Clip({ item, autoPlay }: { item: ClipItem; autoPlay: boolean }) {
   const detail = useQuery({
     ...canonicalSceneQueryOptions(item.id),
     retry: false,
+    refetchOnWindowFocus: false,
     refetchOnMount: 'always',
   });
   const scene = detail.data;
   const selected = canonicalPlaybackOptions(scene).find(
-    ({ presentation, rendition }) =>
-      (!item.cardRendition || item.cardRendition.id === rendition.id) &&
-      isFlatPlaybackPresentation(presentation) &&
-      presentation.stereoLayout === 'mono' &&
-      rendition.width > 0 &&
-      rendition.height > rendition.width &&
-      rendition.availability.some((location) => location.available)
+    (option) =>
+      (!item.cardRendition || item.cardRendition.id === option.rendition.id) &&
+      isPlayableClip(option)
   );
   const resume = useScenePlayback({
-    sceneId: scene?.id,
+    // Read resume in parallel with the access check. Never mount on cached detail alone.
+    sceneId: item.id,
     libraryId: item.libraryId,
     editionId: selected?.edition.id,
     durationSeconds: selected ? selected.rendition.durationMs / 1000 : undefined,
     surface: 'flat',
   });
-  if (detail.isPending || detail.isFetching) return <p role="status">{t`Loading player…`}</p>;
+  if (detail.isPending || !detail.isFetchedAfterMount)
+    return <p role="status">{t`Loading player…`}</p>;
   if (
     detail.isError ||
     !scene ||
@@ -116,6 +117,22 @@ export default function ClipViewer({
     retry: false,
     staleTime: 30000,
   });
+  // Fetch one cursor page while its predecessor's last clip plays.
+  const requestedTail = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      !current ||
+      next ||
+      pending ||
+      !hasNext ||
+      !automatic ||
+      !visible ||
+      requestedTail.current === id
+    )
+      return;
+    requestedTail.current = id;
+    void loadNext?.();
+  }, [current, next, pending, hasNext, automatic, visible, id, loadNext]);
   const [step, setStep] = useState(0);
   const destination = items[index + step];
   useEffect(() => {
@@ -135,9 +152,10 @@ export default function ClipViewer({
       setId(target.id);
       return;
     }
-    if (pending || !(delta > 0 ? hasNext : hasPrevious)) return;
+    if (!(delta > 0 ? hasNext : hasPrevious)) return;
     setStep(delta);
-    void (delta > 0 ? loadNext() : loadPrevious());
+    if (!pending && (delta < 0 || requestedTail.current !== id))
+      void (delta > 0 ? loadNext?.() : loadPrevious?.());
   };
   return (
     <dialog

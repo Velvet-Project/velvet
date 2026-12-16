@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useLocation } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -27,14 +27,14 @@ vi.mock('../../context/SessionAuthProvider', () => ({
 }));
 
 interface PlayerProps {
+  onReady?: (video: HTMLVideoElement) => void;
   renditionId: string;
   onCurrentTimeChange?: (position: number) => void;
 }
 
 const player = vi.hoisted(() => ({
   renders: 0,
-  latest: undefined as
-    undefined | { renditionId: string; onCurrentTimeChange?: (p: number) => void },
+  latest: undefined as undefined | PlayerProps,
 }));
 
 vi.mock('../../../components/CanonicalPlaybackPlayer', () => ({
@@ -111,10 +111,15 @@ const requestOf = (input: RequestInfo | URL, init?: RequestInit) => {
 };
 
 const RouteProbe = () => <div data-testid="current-path">{useLocation().pathname}</div>;
-const renderDetail = (entry: string) => {
+const renderDetail = (entry: string, playlist = false) => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  if (playlist)
+    client.setQueryData(queryKeys.playlist('test'), {
+      id: 'test',
+      items: [{ sceneId: SCENE_ID }, { unavailable: true }, { sceneId: 'next-title' }],
+    });
   return render(
     <QueryClientProvider client={client}>
       <SettingsProvider>
@@ -122,6 +127,11 @@ const renderDetail = (entry: string) => {
           <FavoritesProvider>
             <TanStackRouterTestProvider initialEntries={[entry]}>
               <RouteProbe />
+              {playlist && (
+                <Link to="/scene/$id" params={{ id: SCENE_ID }} state={{ playingList: 'test' }}>
+                  Play All
+                </Link>
+              )}
               <CanonicalSceneDetail requestedSceneId={SCENE_ID} />
             </TanStackRouterTestProvider>
           </FavoritesProvider>
@@ -195,6 +205,22 @@ describe('CanonicalSceneDetail playback position and edit handoff', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('advances only the active Play All video and skips unavailable entries', async () => {
+    renderDetail('/', true);
+    fireEvent.click(await screen.findByText('Play All'));
+    await screen.findByRole('button', { name: 'Next' });
+    const video = document.createElement('video');
+    (await screen.findByTestId('scene-player')).append(video);
+    Object.defineProperty(video, 'ended', { value: true });
+    fireEvent.ended(video);
+    expect(screen.getByTestId('current-path')).toHaveTextContent(SCENE_ID);
+    act(() => player.latest!.onReady?.(video));
+    fireEvent.ended(video);
+    await waitFor(() =>
+      expect(screen.getByTestId('current-path')).toHaveTextContent('/scene/next-title')
+    );
   });
 
   it.each(['Cancel edit', 'Save scene'])(

@@ -32,6 +32,7 @@ export interface PlaylistScene {
   libraryId?: string;
   releaseDate?: string;
   isVr?: boolean;
+  hasVerticalClip?: boolean;
   projections?: string[];
   paths: {
     screenshot?: string;
