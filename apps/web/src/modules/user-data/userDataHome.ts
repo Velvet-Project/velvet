@@ -181,10 +181,11 @@ export const resolveUserDataHome = async (
     getAuthenticatedSessionUser({ current: 'immediate' }),
     allowPendingCapability ? undefined : capability,
   ]);
-  // Give concurrent system info one frame to finish so the second cookie
-  // check can cover discovery too. A slow server still gets a third check.
+  // Let a near-complete system info read join the second verification.
+  // A short wait avoids another round trip for every pinned reader. Never
+  // hold up Home indefinitely when discovery needs a separate check.
   if (pending && first?.accountPin)
-    await Promise.race([capability, new Promise<void>((resolve) => setTimeout(resolve, 12))]);
+    await Promise.race([capability, new Promise<void>((resolve) => setTimeout(resolve, 50))]);
   const verifyAfterDiscovery = pending;
   const verified = await resolveAccountIdentity(undefined, true);
   if (accountSubject(first) !== accountSubject(verified.user)) throw changedHome();

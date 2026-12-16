@@ -3,7 +3,7 @@ import { queryClient } from '../../../platform/query/client';
 import { librariesQueryOptions } from '../../../platform/velvet/librarySelection';
 import { queryKeys } from '../../../platform/query/keys';
 import { captureAccount, observeOfflineAccount, retireOfflineAccount } from '../accountState';
-import { bootstrapUserDataModule, warmHomeQueries } from '../module';
+import { bootstrapUserDataModule, signInPreferences, warmHomeQueries } from '../module';
 
 afterEach(() => {
   retireOfflineAccount();
@@ -54,7 +54,13 @@ it('overlaps capability discovery and session checks, then shares the verified r
   expect(calls).not.toContain('/api/v1/continue');
   auth.resolve();
   expect(await startup).toEqual({ home: 'core' });
+  const preferences = await import('../../../utils/userPreferences');
+  const load = vi.spyOn(preferences, 'loadPreferencesFromCore');
   await warmHomeQueries();
+  await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
+  await signInPreferences(load);
+  expect(load).toHaveBeenCalledOnce();
+  load.mockRestore();
   const { learnClearGenerationsAtSignIn } = await import('../clearGenerations');
   await vi.waitFor(() => expect(calls).toContain('/api/v1/user-data'));
   await learnClearGenerationsAtSignIn();
@@ -67,6 +73,11 @@ it('overlaps capability discovery and session checks, then shares the verified r
     []
   );
   expect(calls.filter((path) => path === '/api/v1/continue')).toHaveLength(1);
+  retireOfflineAccount();
+  observeOfflineAccount('another-viewer', pin);
+  const nextLoad = vi.fn(async () => undefined);
+  await signInPreferences(nextLoad);
+  expect(nextLoad).toHaveBeenCalledOnce();
 });
 
 it('does not seed the tab session when the account changes during discovery', async () => {
@@ -144,7 +155,7 @@ it('uses the second verification for system info that finishes just after the fi
     if (++checks === 1)
       setTimeout(
         () => info.resolve(Response.json({ userData: { available: true, enabled: true } })),
-        0
+        25
       );
     return Response.json({
       authenticated: true,

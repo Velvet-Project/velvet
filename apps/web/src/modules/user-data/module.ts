@@ -1,6 +1,6 @@
 import { accountPin, accountSubject } from '../../platform/query/accountSubject';
 import { queryKeys } from '../../platform/query/keys';
-import { captureAccount, observeOfflineAccount } from './accountState';
+import { captureAccount, currentPin, observeOfflineAccount } from './accountState';
 import { queryClient } from '../../platform/query/client';
 import { getAuthenticatedSessionUser } from '../../platform/query/sessionAuthQueryOptions';
 import { resolveUserDataHome, type UserDataHome } from './userDataHome';
@@ -58,12 +58,37 @@ export const bootstrapUserDataModule = async (
   }
 };
 
+// Hand the provider exactly one sign-in read, even if it completed before mount.
+// Keep only completion here. Preferences stay in the account's own cache.
+let preferences: { epoch: number; ready?: Promise<void> } | undefined;
+
+export function signInPreferences(load: () => Promise<unknown>): Promise<unknown> {
+  const { epoch } = captureAccount();
+  const ready = preferences?.epoch === epoch ? preferences.ready : undefined;
+  preferences = { epoch };
+  return ready ?? load();
+}
+
+async function warmPreferences(epoch: number) {
+  const { loadPreferencesFromCore } = await import('../../utils/userPreferences');
+  const account = captureAccount();
+  if (account.epoch !== epoch || !account.settled || !currentPin() || preferences?.epoch === epoch)
+    return;
+  const ready = loadPreferencesFromCore().then(() => undefined);
+  preferences = { epoch, ready };
+  await ready;
+}
+
 // Start the same queries the session provider and Home will observe while the shell
 // loads and IndexedDB restores. Never wait for speculative work to render the app.
 export async function warmHomeQueries(): Promise<void> {
   try {
     if (!(await getAuthenticatedSessionUser())) return;
     const account = captureAccount();
+    if (account.settled && account.subject && currentPin())
+      void warmPreferences(account.epoch).catch(() => {
+        if (preferences?.epoch === account.epoch && preferences.ready) preferences = undefined;
+      });
     const [{ librariesQueryOptions }, { continueWatchingQueryOptions }, { warmSignInGenerations }] =
       await (homeCode ?? loadHomeCode());
     if (account.signal.aborted) return;

@@ -9,6 +9,7 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { signInPreferences } from '../../modules/user-data/module';
 import { loadPreferencesFromCore } from '../../utils/userPreferences';
 import { hydrateViewingHistory } from '../../modules/user-data/viewingHistory';
 import { learnClearGenerationsAtSignIn } from '../../modules/user-data/clearGenerations';
@@ -209,7 +210,7 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
           // it, while initialization still waits for all three before reporting ready.
           await Promise.all([
             learnClearGenerationsAtSignIn(),
-            loadPreferencesFromCore(),
+            signInPreferences(loadPreferencesFromCore),
             hydrateViewingHistory(),
           ]);
           debugLog('Account user data loaded');
