@@ -117,7 +117,7 @@ export const StarringLine: React.FC<{
 StarringLine.displayName = 'StarringLine';
 
 /**
- * Two columns with dotted leaders on wide layouts, one column on narrow ones. With
+ * Compact metadata line with accessible labels. With
  * onChooseVersion, the Resolution value is a button that opens the player's version picker.
  */
 // Props equal by value: the scene page rebuilds the specs, positions and jump targets on every
@@ -143,17 +143,18 @@ export const SceneSpecGrid: React.FC<{
   return (
     <dl
       aria-label={isFilm ? t`Film details` : t`Scene details`}
-      className="grid gap-x-10 gap-y-2 text-sm sm:grid-cols-2"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm tabular-nums text-pearl-300"
       data-testid="scene-spec-grid"
     >
-      {specs.map((spec) => (
+      {specs.map((spec, index) => (
         <div key={spec.key} className="flex min-w-0 items-end gap-2" data-spec={spec.key}>
-          <dt className="shrink-0 text-pearl-400">{specLabel(spec.key)}</dt>
-          <span
-            aria-hidden="true"
-            className="mb-[5px] min-w-4 flex-1 border-b border-dotted border-noir-600"
-          />
-          <dd className="min-w-0 break-words text-end font-medium text-pearl-100">
+          <dt className="sr-only">{specLabel(spec.key)}</dt>
+          {index > 0 && (
+            <span aria-hidden="true" className="text-pearl-500">
+              ·
+            </span>
+          )}
+          <dd className="min-w-0 break-words">
             {spec.key === 'resolution' && onChooseVersion ? (
               <button
                 type="button"
@@ -166,6 +167,7 @@ export const SceneSpecGrid: React.FC<{
             ) : (
               spec.value
             )}
+            {spec.key === 'fps' && <span aria-hidden="true"> {t`FPS`}</span>}
           </dd>
         </div>
       ))}
@@ -232,10 +234,13 @@ export const SceneFeatureBadges: React.FC<{
               onClick={() => onJump(position.group)}
               title={position.tags.join(', ')}
               data-position-chip={position.group}
-              className={`${chipClass} min-h-11 min-w-11 transition-colors hover:border-noir-500 hover:bg-noir-800 hover:text-pearl-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400`}
+              className={`${chipClass} bg-crimson-500/10 border-crimson-400/40 min-h-11 min-w-11 transition-colors hover:border-noir-500 hover:bg-noir-800 hover:text-pearl-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400`}
             >
               {content}
               <span className="sr-only">{t`, jump to ${time}`}</span>
+              <span aria-hidden="true" className="font-mono text-crimson-300">
+                {time}
+              </span>
             </button>
           </li>
         );

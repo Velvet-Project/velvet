@@ -231,7 +231,7 @@ describe('Settings page', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Browsing' }));
     await screen.findByRole('region', { name: 'Browsing' });
     const browsing = section('Browsing');
-    for (const name of ['Straight', 'Gay', 'Trans', 'VR', 'No VR', 'Small', 'Standard', 'Large']) {
+    for (const name of ['Straight', 'Gay', 'Trans', 'VR', 'Small', 'Large']) {
       expect(within(browsing).getByRole('button', { name })).toBeTruthy();
     }
     expect(within(browsing).getAllByRole('button', { name: 'All' })).toHaveLength(2);
@@ -244,7 +244,11 @@ describe('Settings page', () => {
     expect(within(browsing).getByRole('switch', { name: 'Personalization' })).toBeTruthy();
 
     fireEvent.click(within(browsing).getByRole('button', { name: 'Gay' }));
-    fireEvent.click(within(browsing).getByRole('button', { name: 'No VR' }));
+    fireEvent.click(
+      within(within(browsing).getByRole('group', { name: 'Video type' })).getByRole('button', {
+        name: 'Standard',
+      })
+    );
     fireEvent.click(within(browsing).getByRole('button', { name: 'Hide watched scenes' }));
     fireEvent.click(within(browsing).getByRole('switch', { name: 'Personalization' }));
 

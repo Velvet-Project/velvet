@@ -143,6 +143,7 @@ describe('CanonicalSceneDetail editor media details', () => {
     await screen.findByTestId('scene-player');
     expect(details.loads).toBe(0);
 
+    fireEvent.click(await screen.findByRole('button', { name: 'More title actions' }));
     fireEvent.click(await screen.findByRole('button', { name: /^Edit/ }));
     expect(await screen.findByTestId('media-details')).toHaveTextContent(page.sceneId);
     expect(details.loads).toBe(1);

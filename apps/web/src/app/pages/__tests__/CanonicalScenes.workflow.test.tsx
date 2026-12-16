@@ -1728,7 +1728,7 @@ describe('canonical scene workflow', () => {
 
     const filteredEntry = `/scenes?performers=${performerId}&tags=${tagId}&library=${otherLibraryId}&dir=ASC&interactive=true`;
 
-    it('applies the vertical filter to the server request and clears it via the chip', async () => {
+    it('applies the vertical filter to the server request and clears it via the video selector', async () => {
       const fetchMock = mockFilteredScenes();
       renderPage(
         <>
@@ -1738,15 +1738,13 @@ describe('canonical scene workflow', () => {
         filteredEntry
       );
       await screen.findByRole('link', { name: 'Filtered scene' });
-      fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-      await screen.findByRole('dialog', { name: 'Filters' });
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Vertical videos' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Clips' }));
       await waitFor(() =>
         expect(sceneRequests(fetchMock).at(-1)).toContain('orientation=portrait')
       );
       expect(currentSearch().get('orientation')).toBe('portrait');
-      fireEvent.click(screen.getByRole('button', { name: /Vertical videos/ }));
+      expect(screen.getByRole('radio', { name: 'Clips' })).toBeChecked();
+      fireEvent.click(screen.getByRole('radio', { name: 'All' }));
       await waitFor(() => expect(currentSearch().has('orientation')).toBe(false));
       expect(currentSearch().get('performers')).toBe(performerId);
     });
@@ -2355,6 +2353,7 @@ describe('canonical scene workflow', () => {
     // The Starring line and the performer card both name the performer.
     expect(screen.getAllByText('Featured performer')).toHaveLength(2);
 
+    await userEvent.click(screen.getByRole('button', { name: 'More title actions' }));
     await userEvent.click(screen.getByRole('button', { name: /edit scene/i }));
     const editor = await screen.findByRole('article', { name: /edit scene/i });
     expect(editor).toBeInTheDocument();
@@ -2518,7 +2517,7 @@ describe('canonical scene workflow', () => {
     const favicon = siteLink.querySelector('img');
     expect(favicon).toHaveAttribute('src', '/site-icons/ftvgirls.jpg');
     expect(favicon).toHaveAttribute('alt', '');
-    expect(siteLink).not.toHaveTextContent('ftvgirls.com');
+    expect(siteLink).toHaveTextContent('ftvgirls.com');
     fireEvent.error(favicon!);
     expect(siteLink.querySelector('img')).toBeNull();
     expect(siteLink).toHaveTextContent('ftvgirls.com');
@@ -2548,7 +2547,7 @@ describe('canonical scene workflow', () => {
     expect(studio.closest('dd')?.previousElementSibling).toHaveTextContent('Studio');
     expect(studio.closest('dl')).toContainElement(siteLink);
     const actions = screen.getByRole('group', { name: 'Title actions' });
-    const inOrder = [title, starring, actions, duration, date, synopsis, tags, performers];
+    const inOrder = [title, starring, actions, synopsis, duration, date, tags, performers];
     for (let index = 1; index < inOrder.length; index += 1) {
       expect(
         inOrder[index - 1].compareDocumentPosition(inOrder[index]) &
@@ -2574,6 +2573,7 @@ describe('canonical scene workflow', () => {
     renderPage(<CanonicalSceneDetail requestedSceneId={sceneId} />, `/scene/${sceneId}`);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not load performers/i);
+    await userEvent.click(screen.getByRole('button', { name: 'More title actions' }));
     await userEvent.click(screen.getByRole('button', { name: /edit scene/i }));
     expect(
       screen
@@ -2600,6 +2600,7 @@ describe('canonical scene workflow', () => {
     renderPage(<CanonicalSceneDetail requestedSceneId={sceneId} />, `/scene/${sceneId}`);
 
     await screen.findByRole('heading', { name: 'VR feature' });
+    await userEvent.click(screen.getByRole('button', { name: 'More title actions' }));
     await userEvent.click(screen.getByRole('button', { name: /edit scene/i }));
     await screen.findByRole('article', { name: /edit scene/i });
     fireEvent.click(screen.getByRole('tab', { name: 'Info' }));
@@ -2619,6 +2620,7 @@ describe('canonical scene workflow', () => {
     renderPage(<CanonicalSceneDetail requestedSceneId={sceneId} />, `/scene/${sceneId}`);
 
     await screen.findByRole('heading', { name: 'VR feature' });
+    await userEvent.click(screen.getByRole('button', { name: 'More title actions' }));
     await userEvent.click(screen.getByRole('button', { name: /edit scene/i }));
     const editor = await screen.findByRole('article', { name: /edit scene/i });
     fireEvent.click(within(editor).getByRole('tab', { name: 'Info' }));
@@ -2871,6 +2873,7 @@ describe('canonical scene workflow', () => {
     );
 
     expect(await screen.findByRole('img', { name: /feature artwork hidden/i })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'More title actions' }));
     expect(screen.getByRole('button', { name: /edit feature/i })).toBeInTheDocument();
     expect(screen.queryByText('performers')).not.toBeInTheDocument();
     expect(container.querySelector('article')).toHaveAttribute(

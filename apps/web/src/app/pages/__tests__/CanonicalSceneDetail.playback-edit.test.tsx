@@ -234,6 +234,7 @@ describe('CanonicalSceneDetail playback position and edit handoff', () => {
         `/films?library=${LIBRARY_ID}`
       );
       act(() => player.latest!.onCurrentTimeChange?.(12.5));
+      fireEvent.click(screen.getByRole('button', { name: 'More title actions' }));
       fireEvent.click(screen.getByRole('button', { name: 'Edit film' }));
       expect(await screen.findByTestId('editor-playback')).toHaveTextContent('12500');
       expect(screen.getByTestId('current-path')).toHaveTextContent(`/film/${SCENE_ID}/edit`);
@@ -259,6 +260,7 @@ describe('CanonicalSceneDetail playback position and edit handoff', () => {
 
     expect(player.renders).toBe(rendersBefore);
 
+    fireEvent.click(await screen.findByRole('button', { name: 'More title actions' }));
     fireEvent.click(screen.getByRole('button', { name: /^Edit/ }));
 
     expect(await screen.findByTestId('editor-playback')).toHaveTextContent(

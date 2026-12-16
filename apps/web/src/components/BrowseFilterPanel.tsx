@@ -19,8 +19,6 @@ type VideoFields = {
   sources: { data?: readonly { name: string; id: string; enabled: boolean }[]; isError: boolean };
   route: { sort: string; dir: string; length: string; period: string };
   isFilm: boolean;
-  vertical: boolean;
-  orientation?: string;
   releaseYear?: number;
 };
 const kindDescription = (kind: EntityFields['kind']): string => {
@@ -95,8 +93,6 @@ function VideoFilters({
   sources,
   route,
   isFilm,
-  vertical,
-  orientation,
   releaseYear,
 }: VideoFields) {
   const [order, setOrder] = React.useState(route.sort === 'date' ? 'created_at' : route.sort);
@@ -164,17 +160,6 @@ function VideoFilters({
           <option value="ASC">{order === 'title' ? t`A → Z` : t`Oldest first`}</option>
         </select>
       </label>
-      {!isFilm && vertical && (
-        <label className="flex min-h-11 items-center gap-2 text-sm text-pearl-300">
-          <input
-            type="checkbox"
-            name="orientation"
-            value="portrait"
-            defaultChecked={orientation === 'portrait'}
-          />
-          {t`Vertical videos`}
-        </label>
-      )}
       {isFilm && (
         <label className="text-xs font-medium text-pearl-400">
           {t`Release year`}

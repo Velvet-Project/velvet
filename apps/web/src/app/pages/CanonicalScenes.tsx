@@ -1,3 +1,4 @@
+import { VideoTypeSegments, type VideoMode } from '../../components/VideoTypeDropdown';
 import { verticalVideoCandidates } from '../../modules/browse/verticalVideo';
 import { useFilmLayout, setFilmLayout } from '../../hooks/useFilmLayout';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -49,7 +50,6 @@ const FORM_SEARCH_KEYS = [
   'dir',
   'period',
   'releaseYear',
-  'orientation',
   'length',
   'interactive',
   'organization',
@@ -125,6 +125,7 @@ const CanonicalScenes: React.FC = () => {
   const { user } = useSessionAuth();
   const {
     vrFilter,
+    setVRFilter,
     contentCategory,
     excludedEntities,
     addExcludedEntity,
@@ -343,13 +344,26 @@ const CanonicalScenes: React.FC = () => {
   const gridRendered = scenesQuery.isSuccess && !scenesQuery.isFetching;
   useBrowseReady(gridRendered, scenesQuery.data);
 
-  const navigateScenes = (next: ScenesSearch) => {
-    startJourney('browse_page');
-    void navigate({
-      to: isFilm ? '/films' : '/scenes',
-      search: withoutKeys(next, ['contentType']) as never,
-    });
-  };
+  const navigateScenes = useCallback(
+    (next: ScenesSearch) => {
+      startJourney('browse_page');
+      void navigate({
+        to: isFilm ? '/films' : '/scenes',
+        search: withoutKeys(next, ['contentType']) as never,
+      });
+    },
+    [isFilm, navigate]
+  );
+
+  const changeVideoMode = useCallback(
+    (mode: VideoMode) => {
+      if (mode !== 'clips') setVRFilter(mode);
+      const next = withoutKeys(search, [...PAGINATION_SEARCH_KEYS, 'orientation']);
+      if (mode === 'clips') next.orientation = 'portrait';
+      navigateScenes(next);
+    },
+    [navigateScenes, search, setVRFilter]
+  );
 
   const addEntityFilter = (key: EntityListKey, id: string) => {
     const next = withoutKeys(search, [
@@ -454,12 +468,6 @@ const CanonicalScenes: React.FC = () => {
       next: withoutKeys(search, ['featuredCategory']),
     });
   }
-  if (orientation === 'portrait')
-    activeFilters.push({
-      key: 'orientation',
-      label: t`Vertical videos`,
-      next: withoutKeys(search, ['orientation']),
-    });
   if (releaseYear)
     activeFilters.push({
       key: 'releaseYear',
@@ -530,21 +538,15 @@ const CanonicalScenes: React.FC = () => {
                   <option value="poster">{t`Poster`}</option>
                 </select>
               )}
-              {!isFilm &&
-                !selecting &&
-                (orientation === 'portrait' ? clips.length > 0 : scenes.length > 0) && (
-                  <button
-                    type="button"
-                    className={browseActionClassName(false)}
-                    onClick={() =>
-                      orientation === 'portrait'
-                        ? setClipScope(selectionScope)
-                        : navigateScenes({ ...search, orientation: 'portrait' })
-                    }
-                  >
-                    {orientation === 'portrait' ? t`Play clips` : t`Clips`}
-                  </button>
-                )}
+              {!isFilm && !selecting && orientation === 'portrait' && clips.length > 0 && (
+                <button
+                  type="button"
+                  className={browseActionClassName(false)}
+                  onClick={() => setClipScope(selectionScope)}
+                >
+                  {t`Play clips`}
+                </button>
+              )}
               {isAdmin && scenes.length > 0 && (
                 <button
                   type="button"
@@ -610,6 +612,11 @@ const CanonicalScenes: React.FC = () => {
           }
         />
 
+        <VideoTypeSegments
+          isFilm={isFilm}
+          value={orientation === 'portrait' ? 'clips' : vrFilter}
+          onChange={changeVideoMode}
+        />
         {filtersOpen && (
           <BrowseFilterPanel
             key={JSON.stringify([
@@ -634,8 +641,6 @@ const CanonicalScenes: React.FC = () => {
               sources,
               route,
               isFilm,
-              vertical: vrFilter !== 'vr-only',
-              orientation,
               releaseYear,
             }}
             trigger={filterButton}

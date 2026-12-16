@@ -1,28 +1,78 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CubeTransparentIcon, NoSymbolIcon, VideoCameraIcon } from '@heroicons/react/24/outline';
+import {
+  CubeTransparentIcon,
+  ComputerDesktopIcon,
+  DevicePhoneMobileIcon,
+  VideoCameraIcon,
+} from '@heroicons/react/24/outline';
 import { useSettings } from '../app/context/SettingsProvider';
 import type { VRFilter } from '../types/filters';
 import { t } from '@lingui/core/macro';
 
+export type VideoMode = VRFilter | 'clips';
+
 interface VideoTypeOption {
-  value: VRFilter;
+  value: VideoMode;
   label: string;
   Icon: React.ComponentType<React.ComponentProps<'svg'>>;
 }
 
-const getVideoTypeOptions = (): VideoTypeOption[] => [
-  { value: 'all', label: t`All`, Icon: VideoCameraIcon },
-  { value: 'vr-only', label: t`VR`, Icon: CubeTransparentIcon },
-  { value: 'no-vr', label: t`No VR`, Icon: NoSymbolIcon },
-];
+const getVideoTypeOptions = (includeClips: boolean): VideoTypeOption[] => {
+  const options: VideoTypeOption[] = [
+    { value: 'all', label: t`All`, Icon: VideoCameraIcon },
+    { value: 'no-vr', label: t`Standard`, Icon: ComputerDesktopIcon },
+    { value: 'vr-only', label: t`VR`, Icon: CubeTransparentIcon },
+  ];
+  if (includeClips) options.push({ value: 'clips', label: t`Clips`, Icon: DevicePhoneMobileIcon });
+  return options;
+};
 
-const VideoTypeDropdown: React.FC = () => {
+export const VideoTypeSegments = React.memo(function VideoTypeSegments({
+  value,
+  onChange,
+  isFilm,
+}: {
+  value: VideoMode;
+  onChange: (value: VideoMode) => void;
+  isFilm: boolean;
+}) {
+  const name = React.useId();
+  return (
+    <fieldset className="mb-2 flex w-full min-w-0 rounded-lg bg-noir-850 p-1 sm:w-fit">
+      <legend className="sr-only">{t`Video type`}</legend>
+      {getVideoTypeOptions(!isFilm).map(({ value: mode, label, Icon }) => (
+        <label
+          key={mode}
+          className="relative flex min-h-11 flex-auto cursor-pointer items-center justify-center gap-1.5 rounded-md px-1 text-xs font-medium text-pearl-300 hover:bg-noir-800 has-[:checked]:bg-crimson-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-crimson-300 min-[400px]:text-sm sm:px-4"
+        >
+          <input
+            className="sr-only"
+            type="radio"
+            name={name}
+            value={mode}
+            checked={mode === value}
+            onChange={() => onChange(mode)}
+          />
+          <Icon aria-hidden="true" className="hidden size-4 min-[375px]:block" />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+});
+
+const VideoTypeDropdown: React.FC<{
+  showClips?: boolean;
+  clipsActive?: boolean;
+  onClipsChange?: (active: boolean) => void;
+}> = ({ showClips = false, clipsActive = false, onClipsChange }) => {
   const { vrFilter, setVRFilter } = useSettings();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const videoTypeOptions = getVideoTypeOptions();
-  const currentOption = videoTypeOptions.find((option) => option.value === vrFilter);
+  const videoTypeOptions = getVideoTypeOptions(showClips);
+  const selected = clipsActive ? 'clips' : vrFilter;
+  const currentOption = videoTypeOptions.find((option) => option.value === selected);
   const currentLabel = currentOption?.label ?? t`All`;
   const CurrentIcon = currentOption?.Icon ?? VideoCameraIcon;
 
@@ -31,12 +81,13 @@ const VideoTypeDropdown: React.FC = () => {
   }, []);
 
   const handleSelect = useCallback(
-    (value: VRFilter) => {
-      setVRFilter(value);
+    (value: VideoMode) => {
+      if (value !== 'clips') setVRFilter(value);
+      if (clipsActive !== (value === 'clips')) onClipsChange?.(value === 'clips');
       setIsOpen(false);
       buttonRef.current?.focus();
     },
-    [setVRFilter]
+    [setVRFilter, clipsActive, onClipsChange]
   );
 
   const handleKeyDown = useCallback(
@@ -84,7 +135,7 @@ const VideoTypeDropdown: React.FC = () => {
           className="absolute end-0 z-50 mt-2 w-36 overflow-hidden rounded-lg border border-noir-700 bg-noir-800 shadow-lg animate-fade-in"
         >
           {videoTypeOptions.map(({ value, label, Icon }) => {
-            const isSelected = vrFilter === value;
+            const isSelected = selected === value;
             return (
               <li
                 key={value}

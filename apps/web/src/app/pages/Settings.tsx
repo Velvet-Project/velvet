@@ -131,8 +131,8 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
   ];
   const videoTypeOptions: Array<{ value: VRFilter; label: string }> = [
     { value: 'all', label: t`All` },
+    { value: 'no-vr', label: t`Standard` },
     { value: 'vr-only', label: t`VR` },
-    { value: 'no-vr', label: t`No VR` },
   ];
   const watchedSceneVisibilityOptions = [
     { value: 'show' as const, label: t`Show watched scenes` },

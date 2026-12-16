@@ -42,7 +42,10 @@ vi.mock('../../../config/runtime', () => ({
 
 vi.mock('../../../components/PillNav', () => ({ default: () => <nav aria-label="Primary" /> }));
 vi.mock('../../../components/ContentCategoryDropdown', () => ({ default: () => null }));
-vi.mock('../../../components/VideoTypeDropdown', () => ({ default: () => null }));
+vi.mock('../../../components/VideoTypeDropdown', () => ({
+  default: () => null,
+  VideoTypeSegments: () => null,
+}));
 vi.mock('../../../components/QuickSettingsDropdown', () => ({ default: () => null }));
 vi.mock('../../../components/MobileTabBar', () => ({ default: () => null }));
 vi.mock('../../../components/UnifiedSearch', () => ({ default: () => null }));

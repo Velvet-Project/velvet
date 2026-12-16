@@ -56,7 +56,9 @@ describe('scene page sections', () => {
       />
     );
     const grid = await screen.findByTestId('scene-spec-grid');
-    expect(within(grid).getByText('Duration').nextSibling?.nextSibling).toHaveTextContent('45:00');
+    expect(within(grid).getByText('Duration').parentElement?.querySelector('dd')).toHaveTextContent(
+      '45:00'
+    );
     expect(within(grid).getByText('Resolution')).toBeInTheDocument();
     expect(within(grid).getByText('Degree')).toBeInTheDocument();
     expect(within(grid).queryByText('Format')).toBeNull();
@@ -119,6 +121,7 @@ describe('scene page sections', () => {
     const chip = await screen.findByRole('button', { name: 'Cowgirl, jump to 13:32' });
     // The visible label starts the name; the tooltip with the tag names stays.
     expect(chip).toHaveTextContent(/^Cowgirl/);
+    expect(within(chip).getByText('13:32')).toBeVisible();
     expect(chip).not.toHaveAttribute('aria-label');
     expect(chip).toHaveAttribute('title', 'Cowgirl, Reverse Cowgirl');
     expect(chip).toHaveClass('min-h-11', 'min-w-11', 'focus-visible:ring-2');
@@ -169,7 +172,10 @@ describe('scene page sections', () => {
     const toggle = await screen.findByRole('button', { name: 'View full cast' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Ada', 'Bea', 'Cal', 'Dee',
+      'Ada',
+      'Bea',
+      'Cal',
+      'Dee',
     ]);
     fireEvent.click(toggle);
     expect(screen.getByRole('link', { name: 'Eve' })).toHaveAttribute('href', '/performer/Eve');
@@ -178,10 +184,16 @@ describe('scene page sections', () => {
     expect(screen.queryByText('Eve')).toBeNull();
   });
 
-  it.each([[true, 4], [false, 5]] as const)(
+  it.each([
+    [true, 4],
+    [false, 5],
+  ] as const)(
     'shows all credits without a toggle for film=%s and %i performers',
     async (film, count) => {
-      const performers = Array.from({ length: count }, (_, i) => ({ id: String(i), name: String(i) }));
+      const performers = Array.from({ length: count }, (_, i) => ({
+        id: String(i),
+        name: String(i),
+      }));
       renderWithProviders(<StarringLine film={film} performers={performers} />);
       expect(await screen.findAllByRole('link')).toHaveLength(count);
       expect(screen.queryByRole('button')).toBeNull();

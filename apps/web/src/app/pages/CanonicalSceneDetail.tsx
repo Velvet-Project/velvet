@@ -16,6 +16,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ExclamationTriangleIcon,
+  EllipsisHorizontalIcon,
   GlobeAltIcon,
   PencilSquareIcon,
 } from '@heroicons/react/24/outline';
@@ -330,7 +331,7 @@ const SceneSiteLink: React.FC<{ href: string; suffix: string }> = ({ href, suffi
       aria-label={host + suffix}
       className="inline-flex min-h-11 min-w-11 max-w-full items-center justify-center gap-2 rounded-sm text-crimson-300 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
     >
-      {icon && !iconFailed && !suffix ? (
+      {icon && !iconFailed ? (
         <img
           src={icon}
           alt=""
@@ -341,11 +342,9 @@ const SceneSiteLink: React.FC<{ href: string; suffix: string }> = ({ href, suffi
           onError={() => setIconFailed(true)}
         />
       ) : (
-        <>
-          <GlobeAltIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{host + suffix}</span>
-        </>
+        <GlobeAltIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
       )}
+      <span className="truncate">{host + suffix}</span>
     </a>
   );
 };
@@ -1230,8 +1229,15 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   latestChooseVersion.current = () => openSceneVersionPicker(playerFrameRef.current);
   const sceneCredits = scene.credits ?? NO_CREDITS;
   const hasSceneCredits = sceneCredits.length > 0;
+  const jumpTags = new Set(
+    positions.flatMap(({ group, tags }) => (jumpTargets[group] === undefined ? [] : tags))
+  );
+  const detailRelationships = {
+    ...relationships,
+    tag: relationships.tag.filter((tag) => !jumpTags.has(tag.name)),
+  };
   const relationshipContentAvailable = detailRelationshipKinds.some(
-    (kind) => relationshipState[kind].isError || relationships[kind].length > 0
+    (kind) => relationshipState[kind].isError || detailRelationships[kind].length > 0
   );
   const selectedRenditionCanDownload = Boolean(
     selectedCatalogRendition?.availability.some((location) => location.available) &&
@@ -1358,7 +1364,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
         style={
           portraitRatio
             ? {
-                gridTemplateColumns: `min(42%, max(16rem, calc(var(--inline-player-height) * ${portraitRatio}))) minmax(0,1fr)`,
+                gridTemplateColumns: `min(55%, calc(100% - 22rem), max(16rem, calc(var(--inline-player-height) * ${portraitRatio}))) minmax(0,1fr)`,
               }
             : undefined
         }
@@ -1534,7 +1540,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
             <div
               role="group"
               aria-label={t`Title actions`}
-              className="flex max-w-full flex-wrap items-center gap-1"
+              className="relative flex min-w-40 max-w-full flex-wrap items-center gap-1"
             >
               {(['previous', 'next'] as const).map((direction) => {
                 const neighbor = playingList
@@ -1587,38 +1593,69 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
               {settled && subject && (
                 <SceneLists key={'lists' + accountEpoch + scene.id} scene={scene} />
               )}
-              {selectedRenditionCanDownload && selectedPlayback && (
-                <a
-                  href={`/api/v1/scenes/${scene.id}/renditions/${selectedPlayback.rendition.id}/original`}
-                  aria-label={t`Download original`}
-                  title={t`Download original`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-2 text-sm text-pearl-200 transition-colors hover:bg-noir-800 hover:text-pearl-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 sm:px-3"
-                >
-                  <ArrowDownTrayIcon className="h-5 w-5" />
-                  <span className="hidden sm:inline">{t`Download`}</span>
-                </a>
-              )}
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const playbackPosition = currentPlaybackPosition();
-                    void navigate({
-                      to: titleEditRoute(contentType),
-                      params: { id: scene.id },
-                      state: {
-                        sceneEditorPlayback: playbackPosition
-                          ? { sceneId: scene.id, ...playbackPosition }
-                          : undefined,
-                      },
-                    });
+              {(isAdmin || (selectedRenditionCanDownload && selectedPlayback)) && (
+                <details
+                  className="group/actions"
+                  onBlur={(event) => {
+                    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+                      event.currentTarget.open = false;
                   }}
-                  aria-label={`${t`Edit`} ${sceneLabel.toLowerCase()}`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-2 text-sm text-pearl-200 transition-colors hover:bg-noir-800 hover:text-pearl-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 sm:px-3"
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' && event.currentTarget.open) {
+                      event.stopPropagation();
+                      event.currentTarget.open = false;
+                      event.currentTarget.querySelector('summary')?.focus();
+                    }
+                  }}
                 >
-                  <PencilSquareIcon className="h-5 w-5" />
-                  <span className="hidden sm:inline">{t`Edit`}</span>
-                </button>
+                  <summary
+                    role="button"
+                    aria-label={t`More title actions`}
+                    className="flex size-11 cursor-pointer list-none group-open/actions:before:fixed group-open/actions:before:inset-0 group-open/actions:before:z-40 items-center justify-center rounded-md text-pearl-200 [&::-webkit-details-marker]:hidden hover:bg-noir-800 focus-visible:ring-2 focus-visible:ring-crimson-400"
+                  >
+                    <EllipsisHorizontalIcon className="size-6" />
+                  </summary>
+                  <div
+                    onClick={(event) => {
+                      event.currentTarget.closest('details')?.removeAttribute('open');
+                    }}
+                    className="absolute end-0 top-full z-50 mt-1 grid min-w-40 max-w-[90vw] rounded-lg border border-noir-700 bg-noir-850 p-1 shadow-lg"
+                  >
+                    {selectedRenditionCanDownload && selectedPlayback && (
+                      <a
+                        href={`/api/v1/scenes/${scene.id}/renditions/${selectedPlayback.rendition.id}/original`}
+                        aria-label={t`Download original`}
+                        title={t`Download original`}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-2 text-sm text-pearl-200 transition-colors hover:bg-noir-800 hover:text-pearl-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 sm:px-3"
+                      >
+                        <ArrowDownTrayIcon className="h-5 w-5" />
+                        <span>{t`Download`}</span>
+                      </a>
+                    )}
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const playbackPosition = currentPlaybackPosition();
+                          void navigate({
+                            to: titleEditRoute(contentType),
+                            params: { id: scene.id },
+                            state: {
+                              sceneEditorPlayback: playbackPosition
+                                ? { sceneId: scene.id, ...playbackPosition }
+                                : undefined,
+                            },
+                          });
+                        }}
+                        aria-label={`${t`Edit`} ${sceneLabel.toLowerCase()}`}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-2 text-sm text-pearl-200 transition-colors hover:bg-noir-800 hover:text-pearl-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 sm:px-3"
+                      >
+                        <PencilSquareIcon className="h-5 w-5" />
+                        <span>{t`Edit`}</span>
+                      </button>
+                    )}
+                  </div>
+                </details>
               )}
             </div>
           </div>
@@ -1665,7 +1702,8 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
             <div
               className={`mt-5 grid gap-6 ${!portraitRatio && hasSceneFacts && (scene.description || relationshipContentAvailable || hasSceneCredits || hasSceneSummary) ? 'md:grid-cols-[minmax(0,1fr)_15rem] md:items-start' : ''}`}
             >
-              <div className="min-w-0 space-y-6">
+              <div className="min-w-0 space-y-4">
+                {scene.description && <ClampedDescription text={scene.description} />}
                 <SceneSpecGrid
                   isFilm={isFilm}
                   specs={sceneSpecs}
@@ -1677,7 +1715,6 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                   jumpTargets={jumpTargets}
                   onJump={jumpToPositionStable}
                 />
-                {scene.description && <ClampedDescription text={scene.description} />}
                 {hasSceneCredits && <SceneCredits credits={sceneCredits} />}
                 {relationshipContentAvailable && (
                   <section
@@ -1686,7 +1723,10 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                   >
                     {detailRelationshipKinds.map((kind) => {
                       const query = relationshipState[kind];
-                      if (query.isLoading || (!query.isError && relationships[kind].length === 0))
+                      if (
+                        query.isLoading ||
+                        (!query.isError && detailRelationships[kind].length === 0)
+                      )
                         return null;
                       return (
                         <div key={kind} className="space-y-2">
@@ -1710,7 +1750,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                             <ul
                               className={`flex flex-wrap ${kind === 'performer' ? 'gap-4' : 'gap-2'}`}
                             >
-                              {relationships[kind].map((entity) => (
+                              {detailRelationships[kind].map((entity) => (
                                 <li key={entity.id}>
                                   <RelationshipLink
                                     entity={entity}
@@ -1730,7 +1770,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                 )}
               </div>
               {hasSceneFacts && (
-                <dl className="grid min-w-0 content-start gap-3 rounded-lg border border-noir-800 bg-noir-900 p-4 text-sm [overflow-wrap:anywhere]">
+                <dl className="grid min-w-0 content-start gap-2 rounded-lg border border-noir-800 bg-noir-900 p-4 text-sm [overflow-wrap:anywhere]">
                   {studios.length > 0 && (
                     <div>
                       <dt className="text-xs text-pearl-500">
@@ -1761,8 +1801,8 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                   )}
                   {sceneLinks.length > 0 && (
                     <div>
-                      <dt className="text-xs text-pearl-500">{t`URLs`}</dt>
-                      <dd className="mt-1 flex flex-wrap items-start gap-x-4">
+                      <dt className="text-xs text-pearl-500">{t`Links`}</dt>
+                      <dd className="flex min-w-0 flex-col items-start">
                         {sceneLinks.map(({ href, suffix }) => (
                           <SceneSiteLink key={href} href={href} suffix={suffix} />
                         ))}

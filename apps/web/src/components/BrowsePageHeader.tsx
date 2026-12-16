@@ -4,6 +4,7 @@ import { t } from '@lingui/core/macro';
 
 import { browseActionClassName } from './browseActionClassName';
 
+const filterIcon = <FunnelIcon className="h-5 w-5" aria-hidden="true" />;
 const loadFilters = () => import('./BrowseFilterPanel');
 const LazyFilters = React.lazy(loadFilters);
 const warmFilters = () => {
@@ -77,7 +78,7 @@ const BrowsePageHeader: React.FC<BrowsePageHeaderProps> = ({
             title={compact ? t`Filters` : undefined}
             className={browseActionClassName(compact)}
           >
-            <FunnelIcon className="h-5 w-5" aria-hidden="true" />
+            {filterIcon}
             <span className={compact ? 'sr-only sm:not-sr-only' : undefined}>{t`Filters`}</span>
           </button>
         )}

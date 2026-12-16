@@ -79,6 +79,6 @@ it('requests portrait classification before pagination for flat scenes only', ()
     canonicalSceneBrowseRequest({ ...search, contentType: 'film' }, viewer).sceneOptions.orientation
   ).toBeUndefined();
   expect(
-    canonicalSceneBrowseRequest(search, { ...viewer, vrFilter: 'vr-only' }).sceneOptions.orientation
-  ).toBeUndefined();
+    canonicalSceneBrowseRequest(search, { ...viewer, vrFilter: 'vr-only' }).sceneOptions
+  ).toMatchObject({ orientation: 'portrait', video: 'flat' });
 });

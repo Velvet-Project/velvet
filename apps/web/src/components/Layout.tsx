@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
-import { Link, Outlet, useLocation } from '@tanstack/react-router';
+import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { useSessionAuth } from '../app/context/SessionAuthProvider';
 import { ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
 import { CatalogVisibility, useCatalogVisibility } from '../platform/velvet/catalogVisibility';
@@ -45,6 +45,7 @@ const COMPACT_SEARCH_QUERY = '(min-width: 1024px) and (max-width: 1279px)';
 const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, logout, user } = useSessionAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const pathname = location.pathname;
   const routeLocation = useMemo(() => ({ ...location, search: location.searchStr }), [location]);
   const navType = useHistoryAction();
@@ -258,7 +259,27 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
                 </div>
 
                 <div data-help-tour="video-type">
-                  <VideoTypeDropdown />
+                  <VideoTypeDropdown
+                    showClips={pathname !== '/films'}
+                    clipsActive={
+                      pathname === '/scenes' && location.search.orientation === 'portrait'
+                    }
+                    onClipsChange={(active) => {
+                      const search =
+                        pathname === '/scenes'
+                          ? location.search
+                          : { library: location.search.library };
+                      void navigate({
+                        to: '/scenes',
+                        search: {
+                          ...search,
+                          cursor: undefined,
+                          page: undefined,
+                          orientation: active ? 'portrait' : undefined,
+                        },
+                      });
+                    }}
+                  />
                 </div>
 
                 <div className="mx-1 h-6 w-px bg-noir-700" aria-hidden="true" />
