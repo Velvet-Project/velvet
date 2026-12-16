@@ -155,7 +155,7 @@ function ReadySceneCardScrubber({
             type="button"
             aria-label={t`Close scrubber`}
             onClick={close}
-            className="pointer-events-auto absolute end-1 top-1 z-40 flex h-11 w-11 items-center justify-center rounded bg-noir-950/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500"
+            className="scene-card-scrub-close pointer-events-auto absolute end-1 top-1 z-40 flex h-11 w-11 items-center justify-center rounded bg-noir-950/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500"
           >
             <XMarkIcon className="h-5 w-5" aria-hidden="true" />
           </button>

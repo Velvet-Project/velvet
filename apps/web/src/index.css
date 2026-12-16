@@ -505,6 +505,7 @@ dialog.modal-shell::backdrop {
   display: none;
 }
 @media (hover: hover) and (pointer: fine) {
+  .scene-card-scrub-close,
   article[data-scene-id]:hover .card-duration {
     display: none;
   }
