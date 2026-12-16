@@ -508,7 +508,7 @@ describe('Settings page', () => {
     await act(async () => {});
 
     expect(document.activeElement).toBe(heading);
-    expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('settings-privacy'));
+    expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('settings-panel'));
     expect(
       within(screen.getByRole('navigation', { name: 'Settings sections' })).getByRole('link', {
         name: 'Privacy',
@@ -527,7 +527,7 @@ describe('Settings page', () => {
     await navigateTo('/settings', 'privacy');
 
     await waitFor(() => expect(document.activeElement).toBe(privacyHeading()));
-    expect(scrollIntoView.mock.contexts.at(-1)).toBe(document.getElementById('settings-privacy'));
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(document.getElementById('settings-panel'));
     expect(
       within(screen.getByRole('navigation', { name: 'Settings sections' })).getByRole('link', {
         name: 'Privacy',

@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useHomepageFeed } from '../useHomepageFeed';
@@ -134,21 +134,19 @@ describe('useHomepageFeed content category', () => {
     expect(directory.get('kind')).toBe('performer');
     expect(directory.get('category')).toBe('straight');
 
-    await act(async () => {
-      await result.current.fetchMoreFromServer();
-    });
-    await act(async () => {
-      await result.current.fetchMoreFromServer();
-    });
     const candidatePages = search('/api/v1/libraries/library-1/recommendations');
     const scenePages = search('/api/v1/libraries/library-1/scenes');
-    expect(candidatePages.map((page) => page.get('cursor'))).toEqual([null, 'candidates-2']);
-    expect(scenePages.map((page) => page.get('cursor'))).toEqual([null, 'page-2']);
+    expect(candidatePages.map((page) => page.get('cursor'))).toEqual([null]);
+    expect(scenePages.map((page) => page.get('cursor'))).toEqual([null, null]);
     for (const page of [...candidatePages, ...scenePages]) {
       expect(page.get('category')).toBe('straight');
     }
     // A full Core page is a full page: nothing is over-fetched or dropped in the browser.
-    expect(scenePages.every((page) => page.get('limit') === '100')).toBe(true);
+    expect(
+      scenePages.every(
+        (page) => page.get('limit') === (page.get('contentType') === 'film' ? '24' : '48')
+      )
+    ).toBe(true);
   });
 
   it('sends no category for All', async () => {

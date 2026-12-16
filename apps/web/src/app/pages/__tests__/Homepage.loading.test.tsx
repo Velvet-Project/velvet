@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Homepage from '../Homepage';
-import * as homeFeed from '../../../modules/homepage/homeFeedCore';
 import type { ContentFilter, VRFilter } from '../../../types/filters';
 import {
   DEFAULT_EXCLUDED_ENTITIES,
@@ -13,7 +12,6 @@ import type { ViewingHistory } from '../../../utils/recommendations';
 
 let feedState: Record<string, unknown> = {};
 let recommendationMode = 'smart';
-let lastHasMore: boolean | null = null;
 let contentCategory: ContentFilter = 'all';
 let vrFilter: VRFilter = 'all';
 const useEmptyHistory = (): { history: ViewingHistory[] } => ({ history: [] });
@@ -22,7 +20,12 @@ let excludedEntities: ExcludedEntities;
 
 const baseFeedState = () => ({
   performersData: undefined,
-  newContentPool: [],
+  candidateSeed: 'test',
+  newContentPool: Array.from({ length: 8 }, (_, index) => ({
+    id: 'old-' + index,
+    title: 'Old ' + index,
+    recommendationSources: ['random'],
+  })),
   recentContentPool: [],
   continueWatchingScenes: [],
   continueWatchingPending: false,
@@ -33,9 +36,6 @@ const baseFeedState = () => ({
   noLibraries: false,
   retryLibraries: vi.fn(),
   sessionMode: 'local',
-  loadingMore: false,
-  serverExhausted: false,
-  fetchMoreFromServer: vi.fn(),
 });
 
 vi.mock('../../../modules/recommendations/useRecommendationFeedback', () => ({
@@ -65,11 +65,6 @@ vi.mock('../../context/SettingsProvider', () => ({
 vi.mock('../../../hooks/useFavorites', () => ({
   useFavorites: () => ({ favoritePerformers: [] }),
 }));
-vi.mock('../../../utils/recommendationScoring', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../utils/recommendationScoring')>()),
-  buildHomepageFeed: () =>
-    Array.from({ length: 8 }, (_, index) => ({ id: `scene-${index}`, title: `Old ${index}` })),
-}));
 vi.mock('../../../modules/homepage/hooks/useHomepageFeed', () => ({
   useHomepageFeed: () => feedState,
 }));
@@ -80,12 +75,6 @@ vi.mock('../../../modules/homepage/hooks/useHomepageFeaturedPerformer', () => ({
     performerRailScenes: [],
     performerRailIds: new Set<string>(),
   }),
-}));
-vi.mock('../../../hooks/useInfiniteScroll', () => ({
-  useInfiniteScroll: ({ hasMore }: { hasMore: boolean }) => {
-    lastHasMore = hasMore;
-    return { sentinelRef: vi.fn() };
-  },
 }));
 vi.mock('../../../modules/homepage/components/HomepageRecommendationRail', () => ({
   default: () => null,
@@ -102,7 +91,6 @@ describe('Homepage loading states', () => {
   beforeEach(() => {
     feedState = baseFeedState();
     recommendationMode = 'smart';
-    lastHasMore = null;
     contentCategory = 'all';
     vrFilter = 'all';
     useHistory = useEmptyHistory;
@@ -120,21 +108,16 @@ describe('Homepage loading states', () => {
     expect(screen.queryByText('Updating content...')).toBeNull();
     expect(screen.getByTestId('homepage-feed-skeleton')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Old/ })).toBeNull();
-    expect(lastHasMore).toBe(false);
     await act(async () => {});
   });
 
   it('keeps new titles out of reach until the initial recommendation inputs settle', async () => {
-    const rank = vi.spyOn(homeFeed, 'homepageFeedItems');
     feedState = { ...baseFeedState(), discoveryPending: true };
     const { rerender } = render(<Homepage />);
     expect(screen.getByTestId('homepage-feed-skeleton')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Old 0' })).toBeNull();
-    expect(rank).not.toHaveBeenCalled();
     feedState = baseFeedState();
     rerender(<Homepage />);
-    expect(rank).toHaveBeenCalled();
-    rank.mockRestore();
     expect(await screen.findByRole('link', { name: 'Old 0' })).toBeInTheDocument();
   });
 
@@ -143,7 +126,6 @@ describe('Homepage loading states', () => {
 
     expect(await screen.findByRole('link', { name: 'Old 0' })).toBeInTheDocument();
     expect(screen.queryByTestId('homepage-feed-skeleton')).toBeNull();
-    expect(lastHasMore).toBe(true);
   });
 
   it('shows a library failure with a retry on the home feed', async () => {

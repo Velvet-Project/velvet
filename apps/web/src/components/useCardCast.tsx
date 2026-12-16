@@ -9,7 +9,7 @@ export default function useCardCast(
 ) {
   const row = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const [count, setCount] = useState(cast.length);
+  const [count, setCount] = useState(Math.min(4, cast.length));
   const [open, setOpen] = useState(false);
   useLayoutEffect(() => {
     const el = row.current!;
@@ -20,7 +20,7 @@ export default function useCardCast(
       let width = 0;
       let fit = 0;
       if (!available) return;
-      for (let i = 0; i < cast.length; i++) {
+      for (let i = 0; i < Math.min(4, cast.length); i++) {
         width += el.children[i].getBoundingClientRect().width + (i ? gap : 0);
         if (width > available) break;
         if (i === cast.length - 1 || width + gap + 40 <= available) fit = i + 1;
@@ -55,7 +55,7 @@ export default function useCardCast(
       ref={row}
       className="relative flex h-5 items-baseline gap-2 overflow-hidden text-xs leading-5 text-pearl-400"
     >
-      {cast.map((person, i) =>
+      {cast.slice(0, 4).map((person, i) =>
         i < count ? (
           link(person)
         ) : (

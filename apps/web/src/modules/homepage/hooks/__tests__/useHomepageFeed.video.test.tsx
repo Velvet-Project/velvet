@@ -206,32 +206,18 @@ describe('useHomepageFeed VR choice', () => {
     unmount();
     await new Promise((resolve) => setTimeout(resolve, 1600));
     expect(idle).not.toHaveBeenCalled();
-    expect(of('/api/v1/libraries/library-1/scenes').map(videoOf)).toEqual(['all']);
+    expect(of('/api/v1/libraries/library-1/scenes').map(videoOf)).toEqual(['all', 'all']);
   });
 
-  it('loads the other VR choices for the same category once Home settles', async () => {
+  it('only loads the active VR choice for the same category once Home settles', async () => {
     const { result } = render('all');
     await waitFor(() => expect(performerIds(result)).toEqual(['performer-all']));
     // Not while Home is still showing its first page.
-    expect(of('/api/v1/libraries/library-1/scenes').map(videoOf)).toEqual(['all']);
-    await waitFor(
-      () => {
-        for (const path of [
-          '/api/v1/libraries/library-1/scenes',
-          '/api/v1/libraries/library-1/entity-directory/summary',
-        ])
-          expect(of(path).map(videoOf).sort()).toEqual(['all', 'flat', 'vr']);
-      },
-      { timeout: 5000 }
-    );
+    expect(of('/api/v1/libraries/library-1/scenes').map(videoOf)).toEqual(['all', 'all']);
     for (const seen of of('/api/v1/libraries/library-1/scenes'))
       expect(seen.url.searchParams.get('countMode')).toBe('page');
     for (const seen of of('/api/v1/libraries/library-1/entity-directory/summary'))
       expect(seen.url.searchParams.get('category')).toBe('gay');
-    expect(client.getQueryData(queryKeys.homepageScenes('library-1', 'vr', 'gay'))).toBeTruthy();
-    expect(
-      client.getQueryData(queryKeys.homepagePerformers('created_at', 'gay', 'flat'))
-    ).toBeTruthy();
   });
 
   // While Core is still sorting the library into categories, a list under a choice can be short:

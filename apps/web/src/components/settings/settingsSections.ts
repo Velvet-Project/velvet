@@ -50,14 +50,14 @@ export const settingsSectionElementId = (id: SettingsSectionId): string => `sett
 
 export const settingsSectionHeadingId = (id: SettingsSectionId): string => `settings-${id}-heading`;
 
-/** Scrolls a section to the top and moves keyboard focus to its heading. */
+/** Scrolls the panel to the top and moves keyboard focus to its heading. */
 export const revealSettingsSection = (
   id: SettingsSectionId,
   options: { focus: boolean; smooth: boolean }
 ): void => {
   const section = document.getElementById(settingsSectionElementId(id));
   if (!section) return;
-  section.scrollIntoView?.({
+  document.getElementById('settings-panel')?.scrollIntoView?.({
     block: 'start',
     behavior: options.smooth ? 'smooth' : 'instant',
   });

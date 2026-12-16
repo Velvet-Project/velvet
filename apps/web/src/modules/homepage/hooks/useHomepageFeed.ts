@@ -19,8 +19,8 @@ import {
   listAccountRecommendationCandidates,
   type RecommendationOptions,
 } from '../../../platform/velvet/recommendationsSdk';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { listCanonicalScenes } from '../../../platform/velvet/canonicalScenesSdk';
 import type { ContentFilter, VRFilter, WatchedSceneVisibility } from '../../../types/filters';
@@ -48,19 +48,13 @@ import { librariesQueryOptions, browseLibraryId } from '../../../platform/velvet
 import { HOME_CONTINUE_LIMIT } from '../../../platform/query/continueWatchingQueryOptions';
 import { queryKeys } from '../../../platform/query/keys';
 
-interface ScopedCursor {
-  scope: string;
-  cursor: string | null;
-}
-
 type HomeVideo = 'vr' | 'flat' | undefined;
 type HomeCategory = ReturnType<typeof contentCategoryParameter>;
 
-const HOME_VIDEO_CHOICES: HomeVideo[] = [undefined, 'vr', 'flat'];
 const EMPTY_CATALOG: RecommendationScene[] = [];
 const EMPTY_CONTINUE_SCENES: SceneWithPlaybackProgress[] = [];
 const EMPTY_HISTORY: ViewingHistory[] = [];
-/** How long after Home settles the other VR choices load, when the browser has no idle callback. */
+/** How long after Home settles the scene grid code preloads, when the browser has no idle callback. */
 export const HOME_PREFETCH_DELAY_MS = 1500;
 /** How often Home reads again while Core is still sorting the library into categories. */
 export const HOME_SORTING_REFETCH_MS = 5000;
@@ -72,12 +66,7 @@ const sortingRefetch =
     state.data?.contentCategoriesPending ? HOME_SORTING_REFETCH_MS : settled;
 
 /** Home's first page of catalog scenes for a VR choice and content category. */
-const homeScenesQuery = (
-  libraryId: string,
-  video: HomeVideo,
-  category: HomeCategory,
-  priority?: RequestPriority
-) => ({
+const homeScenesQuery = (libraryId: string, video: HomeVideo, category: HomeCategory) => ({
   staleTime: 60_000,
   queryKey: queryKeys.homepageScenes(libraryId, video ?? 'all', category ?? 'all'),
   queryFn: ({ signal }: { signal: AbortSignal }) =>
@@ -89,10 +78,11 @@ const homeScenesQuery = (
       {
         countMode: 'page',
         contentType: 'scene',
+        limit: 48,
         ...(video ? { video } : {}),
         ...(category ? { category } : {}),
       },
-      priority ? { priority } : {}
+      { priority: 'high' }
     ),
 });
 
@@ -101,18 +91,13 @@ const homeScenesQuery = (
  * shows only with a scene that passes both. Core sorts and limits, so 26k performers
  * stay on the server.
  */
-const homePerformersQuery = (
-  video: HomeVideo,
-  category: HomeCategory,
-  priority?: RequestPriority
-) => ({
+const homePerformersQuery = (video: HomeVideo, category: HomeCategory) => ({
   staleTime: 60_000,
   queryKey: queryKeys.homepagePerformers('created_at', category ?? 'all', video ?? 'all'),
   queryFn: ({ signal }: { signal: AbortSignal }) =>
     listEntityViews('performer', null, signal, 100, undefined, 'created_at', {
       category,
       ...(video ? { video } : {}),
-      ...(priority ? { priority } : {}),
     }),
 });
 
@@ -166,16 +151,6 @@ export function useHomepageFeed({
     [continueWatchingProgress]
   );
   const [candidateSeed] = useState(() => crypto.randomUUID());
-  const [extraState, setExtraState] = useState<{ scope: string; scenes: RecommendationScene[] }>({
-    scope: '',
-    scenes: [],
-  });
-  const [loadingMore, setLoadingMore] = useState(false);
-  // Set once load-more has fetched past the first page of catalog scenes, or of recommendation
-  // candidates, for a scope. From then on load-more owns that cursor, so a background refetch of
-  // the first page must not rewind it.
-  const [pagedCursor, setPagedCursor] = useState<ScopedCursor | null>(null);
-  const [pagedCandidateCursor, setPagedCandidateCursor] = useState<ScopedCursor | null>(null);
   const librariesQuery = useQuery(librariesQueryOptions());
   const libraryId = browseLibraryId(librariesQuery.data);
   const video = canonicalVideoFilter(vrFilter);
@@ -204,15 +179,6 @@ export function useHomepageFeed({
     recommendationMode === 'account' && !authLoading && capability.data === true
       ? accountSubject(user)
       : null;
-  const candidateScope = `${libraryId}:${video ?? 'all'}:${category ?? 'all'}:${personalAccount ?? 'catalog'}:${account.epoch}`;
-  const extraScenes = useMemo(
-    () => (extraState.scope === candidateScope ? extraState.scenes : []),
-    [extraState, candidateScope]
-  );
-  const activeScope = useRef(candidateScope);
-  activeScope.current = candidateScope;
-  const loadGeneration = useRef(0);
-  const loadingRef = useRef(false);
   const loadCandidates = useCallback(
     (options: RecommendationOptions, signal?: AbortSignal) => {
       const generic = () => listRecommendationCandidates(libraryId, options, signal);
@@ -228,7 +194,7 @@ export function useHomepageFeed({
     },
     [libraryId, personalAccount]
   );
-  const queryClient = useQueryClient();
+
   // A VR or category switch keeps the previous page on screen until the new one arrives
   // (keepPreviousData), and the superseded read, left without an observer, is aborted.
   const scenesQuery = useQuery({
@@ -240,11 +206,7 @@ export function useHomepageFeed({
   // A film-only library can have results before a single scene is indexed.
   const filmsQuery = useQuery({
     queryKey: queryKeys.homepageFilms(libraryId, video ?? 'all', category ?? 'all'),
-    enabled: Boolean(
-      libraryId &&
-      !scenesQuery.isPlaceholderData &&
-      (scenesQuery.data?.items[0]?.contentType || scenesQuery.data?.total === 0)
-    ),
+    enabled: Boolean(libraryId),
     queryFn: ({ signal }) =>
       listCanonicalScenes(
         libraryId,
@@ -260,7 +222,7 @@ export function useHomepageFeed({
           ...(video ? { video } : {}),
           ...(category ? { category } : {}),
         },
-        { priority: 'low' }
+        { priority: 'auto' }
       ),
     staleTime: 60_000,
     refetchInterval: sortingRefetch(60_000),
@@ -305,11 +267,6 @@ export function useHomepageFeed({
         ? previous
         : undefined,
   });
-  useEffect(() => {
-    loadGeneration.current++;
-    loadingRef.current = false;
-    setLoadingMore(false);
-  }, [libraryId, video, personalAccount, candidateScope]);
   const performersQuery = useQuery({
     ...homePerformersQuery(video, category),
     refetchInterval: sortingRefetch(false),
@@ -322,9 +279,7 @@ export function useHomepageFeed({
     (!performersQuery.isPlaceholderData && performersQuery.data?.contentCategoriesPending)
   );
 
-  // Once Home shows this choice's own first pages, the other VR choices for the same category load
-  // in the background at low priority, so switching VR, flat and All is instant. A fresh page is
-  // not read again (staleTime), and a change of choice before the browser is idle cancels it.
+  // Warm the grid code only. Other video filters fetch on demand.
   const settled =
     !authLoading &&
     !initialUserDataPending &&
@@ -346,35 +301,8 @@ export function useHomepageFeed({
     return whenIdle(() => {
       if (document.hidden) return;
       preloadSceneGrid();
-      for (const other of HOME_VIDEO_CHOICES) {
-        if (other === video) continue;
-        void queryClient.prefetchQuery(homeScenesQuery(libraryId, other, category, 'low'));
-        void queryClient.prefetchQuery(homePerformersQuery(other, category, 'low'));
-      }
     });
-  }, [settled, libraryId, video, category, queryClient]);
-
-  useEffect(() => {
-    setExtraState({ scope: candidateScope, scenes: [] });
-  }, [libraryId, video, personalAccount, candidateScope]);
-
-  // A new scope starts again from page 1, and so does a later return to an old scope.
-  if (pagedCursor && pagedCursor.scope !== candidateScope) setPagedCursor(null);
-  if (pagedCandidateCursor && pagedCandidateCursor.scope !== candidateScope)
-    setPagedCandidateCursor(null);
-  // Derived during render, so the render that first shows page 1 can already load page 2.
-  // A previous choice's page shown while this one loads has the previous choice's cursors, so
-  // loading more waits for this choice's own first page.
-  const paged = pagedCursor?.scope === candidateScope ? pagedCursor : null;
-  const scenesPage = scenesQuery.isPlaceholderData ? undefined : scenesQuery.data;
-  const candidatesPage = candidatesQuery.isPlaceholderData ? undefined : candidatesQuery.data;
-  const cursor = paged ? paged.cursor : (scenesPage?.nextCursor ?? null);
-  const catalogExhausted = paged ? !paged.cursor : Boolean(scenesPage && !scenesPage.nextCursor);
-  const pagedCandidates =
-    pagedCandidateCursor?.scope === candidateScope ? pagedCandidateCursor : null;
-  const candidateCursor = pagedCandidates
-    ? pagedCandidates.cursor
-    : (candidatesPage?.nextCursor ?? null);
+  }, [settled]);
 
   const newContentPool = useMemo(
     () =>
@@ -389,7 +317,7 @@ export function useHomepageFeed({
             ...toRecommendationScene(item.scene),
             recommendationSources: item.sources,
           })) ?? [],
-        extra: extraScenes,
+        extra: EMPTY_CATALOG,
         history,
         watchedSceneVisibility,
         excludedEntities,
@@ -398,7 +326,7 @@ export function useHomepageFeed({
       libraryId,
       candidatesQuery.data,
       excludedEntities,
-      extraScenes,
+
       history,
       scenesQuery.data,
       filmsQuery.data,
@@ -488,73 +416,6 @@ export function useHomepageFeed({
     vrFilter,
   ]);
 
-  const fetchMoreFromServer = useCallback(async () => {
-    if (!libraryId || (!cursor && !candidateCursor) || loadingRef.current) return [];
-    const generation = ++loadGeneration.current;
-    const current = () =>
-      generation === loadGeneration.current && activeScope.current === candidateScope;
-    loadingRef.current = true;
-    setLoadingMore(true);
-    try {
-      if (candidateCursor) {
-        try {
-          const page = await loadCandidates({
-            seed: candidateSeed,
-            cursor: candidateCursor,
-            limit: 100,
-            ...(video ? { video } : {}),
-            ...(category ? { category } : {}),
-          });
-          if (!current()) return [];
-          const scenes = page.items.map((item) => ({
-            ...toRecommendationScene(item.scene),
-            recommendationSources: item.sources,
-          }));
-          setPagedCandidateCursor({ scope: candidateScope, cursor: page.nextCursor });
-          setExtraState((current) => ({
-            scope: candidateScope,
-            scenes: [...(current.scope === candidateScope ? current.scenes : []), ...scenes],
-          }));
-          return scenes;
-        } catch {
-          if (!current()) return [];
-          setPagedCandidateCursor({ scope: candidateScope, cursor: null });
-        }
-      }
-      if (!cursor) return [];
-      const page = await listCanonicalScenes(libraryId, cursor, undefined, undefined, {
-        countMode: 'page',
-        contentType: 'scene',
-        ...(video ? { video } : {}),
-        ...(category ? { category } : {}),
-      });
-      if (!current()) return [];
-      const scenes = page.items.map(toRecommendationScene);
-      setExtraState((current) => ({
-        scope: candidateScope,
-        scenes: [...(current.scope === candidateScope ? current.scenes : []), ...scenes],
-      }));
-      setPagedCursor({ scope: candidateScope, cursor: page.nextCursor });
-      return scenes;
-    } catch {
-      return [];
-    } finally {
-      if (current()) {
-        loadingRef.current = false;
-        setLoadingMore(false);
-      }
-    }
-  }, [
-    cursor,
-    candidateCursor,
-    libraryId,
-    video,
-    category,
-    candidateSeed,
-    loadCandidates,
-    candidateScope,
-  ]);
-
   const performersData = useMemo(
     () => ({ findPerformers: { performers: performersQuery.data?.entities ?? [] } }),
     [performersQuery.data]
@@ -582,7 +443,7 @@ export function useHomepageFeed({
 
   return {
     libraryId,
-    candidateScope,
+
     performersData,
     filmsPending: filmsQuery.isLoading,
     performersPending: Boolean(
@@ -610,12 +471,9 @@ export function useHomepageFeed({
     noLibraries,
     retryLibraries,
     sessionMode,
-    loadingMore,
-    serverExhausted: catalogExhausted && !candidateCursor,
     recentContentPool: homepageRecentPool(newContentPool),
     recommendationFallback: candidatesQuery.isError,
     retryRecommendations: candidatesQuery.refetch,
     candidateSeed,
-    fetchMoreFromServer,
   };
 }

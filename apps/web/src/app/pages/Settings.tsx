@@ -191,7 +191,7 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
   };
 
   return (
-    <div className="min-h-full bg-noir-950 p-2 sm:p-6">
+    <div id="settings-panel" className="min-h-full bg-noir-950 p-2 sm:p-6">
       <div className="mx-auto max-w-5xl overflow-clip rounded-xl border border-noir-700 bg-noir-900 shadow-xl">
         <div className="flex items-center gap-3 border-b border-noir-700 px-5 py-3">
           <Link

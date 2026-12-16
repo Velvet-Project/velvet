@@ -70,6 +70,22 @@ msgstr ", {time}Daq yIjaH"
 msgid ", View on {providerName}, opens in a new tab"
 msgstr ", {providerName}Daq yIbej, Web naw'wI' navHom chu'Daq poSmoHlu'"
 
+#: src/modules/homepage/components/HomepageFeed.tsx:43
+msgid "Because You Watched"
+msgstr ""
+
+#: src/modules/homepage/components/HomepageFeed.tsx:45
+msgid "Discover Something New"
+msgstr ""
+
+#: src/modules/homepage/components/HomepageFeed.tsx:44
+msgid "More From Your Favorite Studios"
+msgstr ""
+
+#: src/modules/homepage/components/HomepageFeed.tsx:42
+msgid "Recently Added"
+msgstr ""
+
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
 msgstr "· B:"

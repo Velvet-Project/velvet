@@ -22,16 +22,7 @@ const feedItems = (count: number): FeedItem[] =>
   })) as FeedItem[];
 
 const renderFeed = (props: Partial<React.ComponentProps<typeof HomepageFeed>> = {}) =>
-  render(
-    <HomepageFeed
-      thumbnailSize="medium"
-      visibleFeed={[]}
-      hasMoreFeed={false}
-      sentinelRef={vi.fn()}
-      isLoading={false}
-      {...props}
-    />
-  );
+  render(<HomepageFeed thumbnailSize="medium" visibleFeed={[]} isLoading={false} {...props} />);
 
 describe('HomepageFeed', () => {
   it('shows a local skeleton with a named loading status while the feed first loads', () => {
@@ -43,12 +34,10 @@ describe('HomepageFeed', () => {
   });
 
   it('never presents rows or page-next intent while the active feed is still loading', () => {
-    const sentinelRef = vi.fn();
-    renderFeed({ isLoading: true, visibleFeed: feedItems(8), hasMoreFeed: true, sentinelRef });
+    renderFeed({ isLoading: true, visibleFeed: feedItems(8) });
 
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.getByTestId('homepage-feed-skeleton')).toBeInTheDocument();
-    expect(sentinelRef).not.toHaveBeenCalledWith(expect.any(HTMLElement));
   });
 
   it('reports a library failure with a retry instead of an empty filter result', () => {
@@ -76,8 +65,6 @@ describe('HomepageFeed', () => {
       <HomepageFeed
         thumbnailSize="medium"
         visibleFeed={[]}
-        hasMoreFeed={false}
-        sentinelRef={vi.fn()}
         isLoading={false}
         noLibraries
         isAdmin={false}
@@ -87,15 +74,11 @@ describe('HomepageFeed', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('names the load-more indicator with a static localized status', () => {
-    renderFeed({ visibleFeed: feedItems(4), hasMoreFeed: true });
-
-    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
-  });
-
   it('leaves artwork at default priority below the top rails', () => {
     renderFeed({ visibleFeed: feedItems(16), prioritizeArtwork: false });
-    expect(screen.getAllByRole('link').every((link) => link.dataset.priority === 'default')).toBe(true);
+    expect(screen.getAllByRole('link').every((link) => link.dataset.priority === 'default')).toBe(
+      true
+    );
   });
 
   it('gives only the leading row of the first section high artwork priority', () => {

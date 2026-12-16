@@ -4,7 +4,7 @@ import type {
 } from '../../user-data/recommendationFeedback';
 import React from 'react';
 import SceneCard from '../../../components/SceneCard';
-import { feedSectionLabel } from '../../recommendations/feed';
+
 import type { FeedItem } from '../../../utils/recommendations';
 import { homeSection } from './HomeSection';
 import { useAppLocale } from '../../../i18n/LinguiAppProvider';
@@ -32,14 +32,6 @@ const groupFeedSections = (feed: readonly FeedItem[]): FeedSection[] => {
     }
     sections[sections.length - 1].items.push({ item, index });
   });
-  const shown = new Set<string>();
-  for (const section of sections) {
-    if (!section.label) continue;
-    if (section.items.some(({ item }) => feedSectionLabel(item.feedReason) !== section.label))
-      section.label = 'You Might Like';
-    if (shown.has(section.label)) section.label = undefined;
-    else shown.add(section.label);
-  }
   return sections;
 };
 
@@ -47,41 +39,12 @@ const translateSectionLabel = (label: string | undefined): string | undefined =>
   if (!label) return label;
 
   const staticLabels: Record<string, string> = {
-    'Just Added': t`Just Added`,
-    'Fresh Releases': t`Fresh Releases`,
-    'Recently Released': t`Recently Released`,
-    'New This Week': t`New This Week`,
-    'Latest Drops': t`Latest Drops`,
-    'Based on What You Watched': t`Based on What You Watched`,
-    'Picked for You': t`Picked for You`,
-    'You Might Enjoy': t`You Might Enjoy`,
-    'You Might Like': t`You Might Like`,
-    'Worth a Look': t`Worth a Look`,
-    'Something Different': t`Something Different`,
-    Explore: t`Explore`,
-    'Trending Now': t`Trending Now`,
+    'Recently Added': t`Recently Added`,
+    'Because You Watched': t`Because You Watched`,
+    'More From Your Favorite Studios': t`More From Your Favorite Studios`,
+    'Discover Something New': t`Discover Something New`,
   };
-
-  if (staticLabels[label]) return staticLabels[label];
-
-  const dynamicPrefixes: Array<[prefix: string, translatedPrefix: string]> = [
-    ['Fresh from ', t`Fresh from`],
-    ['Latest from ', t`Latest from`],
-    ['More from ', t`More from`],
-    ['Just dropped by ', t`Just dropped by`],
-    ['Because you follow ', t`Because you follow`],
-    ['More with ', t`More with`],
-    ['Featuring ', t`Featuring`],
-    ['Because you watch ', t`Because you watch`],
-  ];
-
-  for (const [prefix, translatedPrefix] of dynamicPrefixes) {
-    if (label.startsWith(prefix)) {
-      return `${translatedPrefix} ${label.slice(prefix.length)}`;
-    }
-  }
-
-  return label;
+  return staticLabels[label] ?? label;
 };
 
 const HomepageFeed: React.FC<{
@@ -92,8 +55,6 @@ const HomepageFeed: React.FC<{
   prioritizeArtwork?: boolean;
   hasFilmRails?: boolean;
   visibleFeed: FeedItem[];
-  hasMoreFeed: boolean;
-  sentinelRef: React.Ref<HTMLDivElement>;
   isLoading: boolean;
   /** The libraries read failed; this is not the same as an empty filter result. */
   loadError?: boolean;
@@ -107,8 +68,6 @@ const HomepageFeed: React.FC<{
   prioritizeArtwork = true,
   hasFilmRails = false,
   visibleFeed,
-  hasMoreFeed,
-  sentinelRef,
   isLoading,
   loadError = false,
   onRetry,
@@ -201,16 +160,6 @@ const HomepageFeed: React.FC<{
             </div>
           ),
         })
-      )}
-
-      {hasMoreFeed && (
-        <div ref={sentinelRef} className="flex justify-center py-8">
-          <p role="status" className="sr-only">{t`Loading…`}</p>
-          <div
-            aria-hidden="true"
-            className="animate-spin rounded-full h-8 w-8 border-b-2 border-crimson-500"
-          />
-        </div>
       )}
 
       {!hasFilmRails && visibleFeed.length === 0 && (

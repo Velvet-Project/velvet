@@ -33,6 +33,15 @@ describe('ContentCategoryDropdown', () => {
     localeMock.locale = 'en';
   });
 
+  it.each(['all', 'straight', 'gay', 'trans'] as const)(
+    'reflects %s on the toolbar',
+    (category) => {
+      settingsMock.contentCategory = category;
+      const { container } = render(<ContentCategoryDropdown />);
+      expect(container.querySelector('[data-category]')).toHaveAttribute('data-category', category);
+    }
+  );
+
   it('uses the rainbow icon for the gay category outside Arabic', () => {
     const { container } = render(<ContentCategoryDropdown />);
 

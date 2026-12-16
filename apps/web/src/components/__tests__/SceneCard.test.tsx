@@ -99,8 +99,6 @@ describe('SceneCard', () => {
               feedReason: { type: 'recommendation', because: 'Scene two' },
             },
           ]}
-          hasMoreFeed={false}
-          sentinelRef={null}
           isLoading={false}
         />
       </MemoryRouter>

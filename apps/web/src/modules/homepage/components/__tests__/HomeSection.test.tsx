@@ -34,7 +34,7 @@ const card = (index: number, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-// "Fresh from Aida Winters" had its own spacing beside "Recommended Performers". Every Home
+// "Recently Added" had its own spacing beside "Recommended Performers". Every Home
 // row now renders through HomeSection: the same band, title, gap and space below.
 describe('Home rows', () => {
   it('give every row, rails and feed sections alike, the same header band', () => {
@@ -73,19 +73,17 @@ describe('Home rows', () => {
                   thumbnailSize="medium"
                   visibleFeed={
                     [
-                      card(1, { sectionBreak: true, sectionLabel: 'Fresh from Aida Winters' }),
+                      card(1, { sectionBreak: true, sectionLabel: 'Recently Added' }),
                       card(2),
-                      card(3, { sectionBreak: true, sectionLabel: 'Fresh from Aida Winters' }),
+                      card(3),
                       card(4, { feedReason: { type: 'discovery' } }),
                       card(5, {
                         sectionBreak: true,
-                        sectionLabel: 'You Might Like',
+                        sectionLabel: 'Discover Something New',
                         feedReason: { type: 'discovery' },
                       }),
                     ] as never[]
                   }
-                  hasMoreFeed={false}
-                  sentinelRef={null}
                   isLoading={false}
                 />
               </TanStackRouterTestProvider>
@@ -100,8 +98,8 @@ describe('Home rows', () => {
       'Recommended Films',
       'Recommended Scenes',
       'Because you watch Ella C',
-      'Fresh from Aida Winters',
-      'You Might Like',
+      'Recently Added',
+      'Discover Something New',
     ];
     const bandTitles = Array.from(document.querySelectorAll('.homepage-section-heading > h2'));
     expect(bandTitles.map((heading) => heading.textContent)).toEqual(titles);
@@ -118,9 +116,9 @@ describe('Home rows', () => {
     }
     // The feed's cards sit in their own section, under their own header.
     expect(
-      within(screen.getByRole('region', { name: 'Fresh from Aida Winters' })).getAllByRole('link', {
+      within(screen.getByRole('region', { name: 'Recently Added' })).getAllByRole('link', {
         name: /^Open Scene/,
       })
-    ).toHaveLength(2);
+    ).toHaveLength(4);
   });
 });
