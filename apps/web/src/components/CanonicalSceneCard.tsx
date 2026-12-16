@@ -22,7 +22,7 @@ import { useAppLocale } from '../i18n/LinguiAppProvider';
 
 import { useSceneCardProgress } from '../app/context/SceneCardProgressProvider';
 import { formatShortDate } from '../utils/formatting';
-import { resolutionClass } from '../platform/velvet/presentationSpecs';
+import { isVRPresentation, resolutionClass } from '../platform/velvet/presentationSpecs';
 import { useCollectionsAvailability } from '../app/context/CollectionsProvider';
 import { useFavorites } from '../hooks/useFavorites';
 import PolicyImage from './PolicyImage';
@@ -170,6 +170,17 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       ? t`4K`
       : qualityClass || (scene.height > 0 ? `${scene.height}p` : undefined);
   const viewAngle = vrAngle(scene);
+  const vrOnly =
+    scene.isVr &&
+    scene.presentationFormats?.length &&
+    scene.presentationFormats.every(isVRPresentation);
+  const vrLabel = vrOnly
+    ? viewAngle
+      ? t`VR only · ${viewAngle}°`
+      : t`VR only`
+    : viewAngle
+      ? t`VR ${viewAngle}°`
+      : t`VR`;
   const reason =
     feedReason?.type === 'recommendation' && !feedReason.because.trim() ? undefined : feedReason;
   const warmIntent = usePlaybackWarmIntent(scene.id);
@@ -266,7 +277,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
     ? (resume.positionSeconds / resume.durationSeconds) * 100
     : 0;
   const progressId = useId();
-  const orientationId = useId();
+  const formatId = useId();
   const reasonChip = reason && (
     <FeedReasonChip
       isFilm={scene.contentType === 'film'}
@@ -365,8 +376,9 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             {...warmIntent}
             aria-label={t`Open ${scene.title}`}
             aria-describedby={
-              [portrait && orientationId, showProgress && progressId].filter(Boolean).join(' ') ||
-              undefined
+              [(portrait || showFilm || scene.isVr) && formatId, showProgress && progressId]
+                .filter(Boolean)
+                .join(' ') || undefined
             }
             className="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500"
           >
@@ -406,25 +418,31 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             </div>
             {(showFilm || portrait || scene.isVr) && (
               <span
-                className={`card-specs ${portrait ? 'vertical-badge' : 'pointer-events-none'} absolute end-2 top-2 motion-safe:transition-opacity ${thumbnailBadge}`}
+                className={`card-specs format-badge absolute end-2 top-2 motion-safe:transition-opacity ${thumbnailBadge}`}
               >
-                {portrait && (
-                  <>
-                    <DevicePhoneMobileIcon className="h-4 w-4" aria-hidden="true" />
-                    <span id={orientationId}>{t`Vertical video`}</span>
-                  </>
-                )}
-                {showFilm && (
-                  <>
-                    <FilmIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t`Film`}
-                  </>
-                )}
+                {portrait && <DevicePhoneMobileIcon className="h-4 w-4" aria-hidden="true" />}
+                {showFilm && <FilmIcon className="h-4 w-4" aria-hidden="true" />}
                 {scene.isVr && (
-                  <span role="img" aria-label={viewAngle ? t`VR ${viewAngle}°` : t`VR`}>
-                    {viewAngle ? `${viewAngle}°` : t`VR`}
-                  </span>
+                  <svg
+                    role="img"
+                    aria-label={vrLabel}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
+                    className="h-4 w-4"
+                  >
+                    <path d="M5 5.5h14a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-3l-2.6-3a1.9 1.9 0 0 0-2.8 0l-2.6 3H5a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3Z" />
+                    <circle cx="7" cy="11.5" r="2" />
+                    <circle cx="17" cy="11.5" r="2" />
+                  </svg>
                 )}
+                <span id={formatId}>
+                  {[portrait && t`Vertical video`, showFilm && t`Film`, scene.isVr && vrLabel]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
               </span>
             )}
             {scene.contentType === 'film' &&

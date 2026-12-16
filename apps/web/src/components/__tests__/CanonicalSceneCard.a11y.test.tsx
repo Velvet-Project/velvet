@@ -223,7 +223,7 @@ it.each([
     expect(thumb.getByText(quality).nextElementSibling).toHaveTextContent('01:02');
     expect(thumb.getByText(quality).parentElement).toHaveClass('start-2');
     if (angle) {
-      expect(thumb.getByRole('img', { name: `VR ${angle}` })).toHaveTextContent(angle);
+      expect(thumb.getByText(`VR ${angle}`)).toBeVisible();
       expect(thumb.getByRole('img', { name: `VR ${angle}` }).closest('.absolute')).toHaveClass(
         'end-2'
       );
@@ -259,7 +259,7 @@ it.each([false, true])(
 
     render(<CanonicalSceneCard scene={toCanonicalScene(payload)} imagesAllowed />);
     expect(screen.getByText('4K')).toBeVisible();
-    expect(screen.getByRole('img', { name: 'VR 180°' })).toHaveTextContent('180°');
+    expect(screen.getByRole('link', { name: 'Open Scene' })).toHaveAccessibleDescription('VR 180°');
   }
 );
 
@@ -283,7 +283,12 @@ it('uses the dimensions and badge of the highest-ranked real rendition', () => {
 it('shows the release month after the studio and updates it when the locale changes', async () => {
   function SwitchLocale() {
     const { setLocale } = useAppLocale();
-    return <button onClick={() => void setLocale('fr')}>French</button>;
+    return (
+      <>
+        <button onClick={() => void setLocale('fr')}>French</button>
+        <button onClick={() => void setLocale('en')}>English</button>
+      </>
+    );
   }
   render(
     <LinguiAppProvider>
@@ -303,4 +308,21 @@ it('shows the release month after the studio and updates it when the locale chan
   expect(screen.getByText('Mar 2024')).toHaveAttribute('datetime', '2024-03-01');
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'French' })));
   expect(await screen.findByText('mars 2024')).toBeVisible();
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'English' })));
+  expect(await screen.findByText('Mar 2024')).toBeVisible();
+});
+
+it('only claims VR exclusivity when every supplied format is VR', () => {
+  const vr = { projection: 'equirectangular_180', stereoLayout: 'sbs', eyeOrder: 'left_first' };
+  const flat = { projection: 'rectilinear', stereoLayout: 'mono', eyeOrder: 'none' };
+  const card = (presentationFormats: (typeof vr)[]) => (
+    <CanonicalSceneCard
+      scene={{ ...scene, isVr: true, projections: [vr.projection], presentationFormats }}
+      imagesAllowed
+    />
+  );
+  const view = render(card([vr]));
+  expect(screen.getByRole('img', { name: 'VR only · 180°' })).toBeVisible();
+  view.rerender(card([vr, flat]));
+  expect(screen.getByRole('img', { name: 'VR 180°' })).toBeVisible();
 });

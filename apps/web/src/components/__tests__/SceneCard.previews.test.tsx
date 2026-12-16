@@ -767,12 +767,11 @@ describe('scene card generated previews', () => {
             )
           : originalFetch(input, init)
       );
-      const { container } = renderCard(<CanonicalSceneCard scene={item} imagesAllowed />);
+      renderCard(<CanonicalSceneCard scene={item} imagesAllowed />);
       const slider = screen.getByRole('slider', { name: 'Preview position' });
       vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 44));
       fireEvent.pointerMove(slider, { pointerType: 'mouse', clientX: 50 });
-      await screen.findByRole('img', { name: 'Preview at 00:15' });
-      const svg = container.querySelector('svg[role="img"]')!;
+      const svg = await screen.findByRole('img', { name: 'Preview at 00:15' });
       const image = svg.querySelector('image')!;
       // The sprite is drawn only inside its clip: the rectangle a viewer can see.
       const clipId = image.getAttribute('clip-path')?.match(/^url\(#(.+)\)$/)?.[1];

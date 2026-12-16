@@ -65,6 +65,7 @@ export interface Scene {
   date?: string;
   releaseDate?: string;
   projections?: CanonicalSceneListItem['projections'];
+  presentationFormats?: CanonicalSceneListItem['presentationFormats'];
   cardRendition?: CanonicalSceneListItem['cardRendition'];
   width?: number;
   height?: number;

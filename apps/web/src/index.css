@@ -515,27 +515,27 @@ dialog.modal-shell::backdrop {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .vertical-badge > span {
+  .format-badge > span {
     overflow: hidden;
     white-space: nowrap;
     max-width: 0;
     margin-inline-start: -0.25rem;
   }
 
-  .vertical-badge:hover > span,
-  a:focus-visible > .vertical-badge > span {
+  .format-badge:hover > span,
+  a:focus-visible > .format-badge > span {
     max-width: 20rem;
     margin-inline-start: 0;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .vertical-badge > span {
+    .format-badge > span {
       transition: max-width 160ms ease-out, margin-inline-start 160ms ease-out;
     }
   }
 }
 
-a:has([data-preview-visible]) > .card-specs:not(.vertical-badge:hover, a:focus-visible > .vertical-badge) {
+a:has([data-preview-visible]) > .card-specs:not(.format-badge:hover, a:focus-visible > .format-badge) {
   opacity: 0;
 }
 

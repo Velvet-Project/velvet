@@ -482,6 +482,7 @@ export const toRecommendationScene = (scene: CanonicalScenePage['items'][number]
   isVr: scene.isVr,
   releaseDate: scene.releaseDate,
   projections: scene.projections,
+  presentationFormats: scene.presentationFormats,
   cardRendition: scene.cardRendition,
   width: scene.width,
   height: scene.height,

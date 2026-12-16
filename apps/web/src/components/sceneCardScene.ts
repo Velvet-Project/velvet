@@ -23,6 +23,7 @@ export interface SceneCardScene {
   isVr?: boolean;
   releaseDate?: string;
   projections?: CanonicalSceneListItem['projections'];
+  presentationFormats?: CanonicalSceneListItem['presentationFormats'];
   cardRendition?: CanonicalSceneListItem['cardRendition'];
   width?: number;
   height?: number;
@@ -88,6 +89,7 @@ export const toCanonicalScene = (scene: SceneCardScene): CanonicalSceneListItem 
     title: scene.title || 'Untitled Scene',
     description: '',
     releaseDate: scene.releaseDate,
+    presentationFormats: scene.presentationFormats,
     projections: file?.projection ? [file.projection] : scene.projections,
     cardRendition: scene.cardRendition,
     performers: scene.performers ?? [],
