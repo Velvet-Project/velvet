@@ -64,9 +64,9 @@ describe('DirectoryLetterRail', () => {
     fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowUp' });
     expect(within(rail).getByRole('button', { name: 'Jump to N' })).toHaveFocus();
     fireEvent.keyDown(document.activeElement as Element, { key: 'Home' });
-    expect(within(rail).getByRole('button', { name: 'Jump to A' })).toHaveFocus();
-    fireEvent.keyDown(document.activeElement as Element, { key: 'End' });
     expect(within(rail).getByRole('button', { name: 'Jump to #' })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement as Element, { key: 'End' });
+    expect(within(rail).getByRole('button', { name: 'Jump to Z' })).toHaveFocus();
   });
 
   it('jumps while dragging down the rail, to the nearest letter with entries', () => {
@@ -85,16 +85,16 @@ describe('DirectoryLetterRail', () => {
         y: 100,
       }) as DOMRect;
     list.setPointerCapture = vi.fn();
-    fireEvent.pointerDown(list, { clientY: 105, pointerId: 1, button: 0 });
+    fireEvent.pointerDown(list, { clientY: 125, pointerId: 1, button: 0 });
     expect(onJump).toHaveBeenLastCalledWith('A');
     // Over D (empty): the nearest letter with entries is B.
-    fireEvent.pointerMove(list, { clientY: 100 + 3 * 20 + 5, pointerId: 1, buttons: 1 });
+    fireEvent.pointerMove(list, { clientY: 100 + 4 * 20 + 5, pointerId: 1, buttons: 1 });
     expect(onJump).toHaveBeenLastCalledWith('B');
     // Over L (empty): M is nearer than B.
-    fireEvent.pointerMove(list, { clientY: 100 + 11 * 20 + 5, pointerId: 1, buttons: 1 });
+    fireEvent.pointerMove(list, { clientY: 100 + 12 * 20 + 5, pointerId: 1, buttons: 1 });
     expect(onJump).toHaveBeenLastCalledWith('M');
     const calls = onJump.mock.calls.length;
-    fireEvent.pointerMove(list, { clientY: 100 + 12 * 20 + 2, pointerId: 1, buttons: 1 });
+    fireEvent.pointerMove(list, { clientY: 100 + 13 * 20 + 2, pointerId: 1, buttons: 1 });
     // Staying on the same letter does not jump again.
     expect(onJump).toHaveBeenCalledTimes(calls);
     fireEvent.pointerUp(list, { pointerId: 1 });
@@ -134,7 +134,7 @@ describe('rail slots', () => {
 
   it('collapses to every other letter when the viewport is too short, still reaching each', () => {
     const slots = railSlots(27 * 14 - 1, available);
-    expect(slots.map((slot) => slot.label)).toEqual([...'ACEGIKMOQSUWY', '#']);
+    expect(slots.map((slot) => slot.label)).toEqual(['#', ...'ACEGIKMOQSUWY']);
     // C's slot covers C and D: it jumps to D, the letter there with entries.
     expect(slots.find((slot) => slot.label === 'C')).toMatchObject({ target: 'D' });
     // Y's slot covers Y and Z.

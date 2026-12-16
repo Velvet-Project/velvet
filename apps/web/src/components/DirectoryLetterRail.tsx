@@ -15,6 +15,7 @@ interface DirectoryLetterRailProps {
   available: Pick<ReadonlySet<string>, 'has'>;
   /** The letter of the entries at the top of the view. */
   current: string;
+  descending?: boolean;
   onJump: (letter: string) => void;
 }
 
@@ -27,6 +28,7 @@ interface DirectoryLetterRailProps {
 const DirectoryLetterRail: React.FC<DirectoryLetterRailProps> = ({
   available,
   current,
+  descending = false,
   onJump,
 }) => {
   const listRef = useRef<HTMLOListElement | null>(null);
@@ -75,6 +77,7 @@ const DirectoryLetterRail: React.FC<DirectoryLetterRailProps> = ({
   }, []);
 
   const slots = railSlots(height, available);
+  if (descending) slots.reverse();
   const currentSlot = slots.findIndex((slot) => slot.letters.includes(current));
   const enabled = slots.flatMap((slot, index) => (slot.target ? [index] : []));
   const tabStop = enabled.includes(currentSlot) ? currentSlot : (enabled[0] ?? -1);
@@ -86,7 +89,7 @@ const DirectoryLetterRail: React.FC<DirectoryLetterRailProps> = ({
     if (box.height <= 0) return;
     const position = Math.min(0.999, Math.max(0, (clientY - box.top) / box.height));
     const letter = nearestAvailableLetter(
-      Math.floor(position * DIRECTORY_LETTERS.length),
+      Math.floor(Math.min(0.999, descending ? 1 - position : position) * DIRECTORY_LETTERS.length),
       available
     );
     if (!letter || !dragging.current || letter === dragging.current.last) return;

@@ -1,5 +1,5 @@
 // The directory's A–Z letters and how the rail fits them.
-export const DIRECTORY_LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '#'];
+export const DIRECTORY_LETTERS = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 
 /** The smallest height a rail entry gets before the rail shows every other letter. */
 const MINIMUM_SLOT_PX = 14;
@@ -23,13 +23,13 @@ export const railSlots = (
   available: Pick<ReadonlySet<string>, 'has'>
 ): RailSlot[] => {
   const collapse = height > 0 && height < DIRECTORY_LETTERS.length * MINIMUM_SLOT_PX;
-  const alphabet = DIRECTORY_LETTERS.slice(0, -1);
+  const alphabet = DIRECTORY_LETTERS.slice(1);
   const groups: string[][] = collapse
     ? alphabet.flatMap((letter, index) =>
         index % 2 === 0 ? [alphabet.slice(index, index + 2)] : []
       )
     : alphabet.map((letter) => [letter]);
-  groups.push(['#']);
+  groups.unshift(['#']);
   return groups.map((letters) => ({
     label: letters[0],
     letters,

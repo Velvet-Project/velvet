@@ -249,7 +249,10 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
     start: startCursor,
     pageSize: DIRECTORY_PAGE_SIZE,
   });
+  // A letter jump may retain the previous grid, but never across filters or libraries.
+  const directoryScope = JSON.stringify([libraryId, kind, query, pageFilters]);
   const pagesQuery = useInfiniteQuery({
+    meta: { directoryScope },
     queryKey: pagesKey,
     queryFn: ({ signal, pageParam }) =>
       listCatalogEntityDirectoryFullPage(libraryId, kind, signal, {
@@ -259,6 +262,9 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
         ...(pageParam ? { cursor: pageParam } : {}),
       }),
     initialPageParam: startCursor,
+    placeholderData: (previous, previousQuery) =>
+      alphabetic && previousQuery?.meta?.directoryScope === directoryScope ? previous : undefined,
+
     getNextPageParam: (last) => last.nextCursor ?? null,
     enabled: Boolean(libraryId) && (!jumping || lettersQuery.isSuccess),
   });
@@ -313,7 +319,7 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
   ]);
   // Scroll once the letter's first page is in, so the page settling above the list cannot push
   // the letter's heading under the page header.
-  const directoryLoading = pagesQuery.isLoading;
+  const directoryLoading = pagesQuery.isLoading || pagesQuery.isPlaceholderData;
   useEffect(() => {
     if (pendingLetterJump.current && !directoryLoading) {
       directoryRef.current?.scrollIntoView({ block: 'start' });
@@ -325,7 +331,7 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
     [pagesQuery.data]
   );
   const total = pagesQuery.data?.pages[0]?.total ?? 0;
-  const isLoading = pagesQuery.isLoading || (jumping && lettersQuery.isLoading);
+  const isLoading = directoryLoading || (jumping && lettersQuery.isLoading);
   // The A-Z index failing hides the index, not the list; only a letter jump needs it.
   // A page whose order is gone (the first, a later one, or a refetch) restarts the walk from a
   // rebuilt start: a letter jump reads the index again, which rebuilds the snapshot and gives the
@@ -385,7 +391,8 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
       if (!headers?.length) return;
       let reached = headers[0].dataset.directoryLetter ?? '';
       for (const header of headers) {
-        if (header.getBoundingClientRect().top > LETTER_LINE_PX) break;
+        const bounds = header.getBoundingClientRect();
+        if (bounds.height === 0 || bounds.top > LETTER_LINE_PX) break;
         reached = header.dataset.directoryLetter ?? reached;
       }
       setScrolledLetter(reached);
@@ -400,7 +407,10 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
       if (frame) cancelAnimationFrame(frame);
     };
   }, [scrollSurface, entities]);
-  const currentLetter = scrolledLetter || (entities[0] ? entityLetter(entities[0].name) : '');
+  const currentLetter =
+    pagesQuery.isPlaceholderData && letter
+      ? letter
+      : scrolledLetter || (entities[0] ? entityLetter(entities[0].name) : '');
   const jumpToLetter = (nextLetter: string) => {
     if (!alphabetic || !letterStarts.has(nextLetter)) return;
     if (nextLetter === letter) {
@@ -581,11 +591,13 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
                 onChange={(event) => jumpToLetter(event.target.value)}
                 className="min-h-11 flex-1 rounded-lg border border-noir-700 bg-noir-850 px-3 text-pearl-100"
               >
-                {DIRECTORY_LETTERS.map((letter) => (
-                  <option key={letter} value={letter} disabled={!letterStarts.has(letter)}>
-                    {letter}
-                  </option>
-                ))}
+                {(direction === 'desc' ? [...DIRECTORY_LETTERS].reverse() : DIRECTORY_LETTERS).map(
+                  (letter) => (
+                    <option key={letter} value={letter} disabled={!letterStarts.has(letter)}>
+                      {letter}
+                    </option>
+                  )
+                )}
               </select>
             </label>
           </nav>
@@ -594,7 +606,7 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
         <div className="lg:flex lg:items-start lg:gap-4">
           <div className="min-w-0 lg:flex-1">
             {query && <p className="mt-5 text-sm text-pearl-400">{t`Results for “${query}”`}</p>}
-            {isLoading && <EntityListSkeleton kind={kind} />}
+            {isLoading && !entities.length && <EntityListSkeleton kind={kind} />}
             {isError && (
               <LoadErrorState
                 title={t`The catalog could not be loaded.`}
@@ -621,7 +633,12 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
                 )}
               </div>
             )}
+            {pagesQuery.isPlaceholderData && (
+              <span role="status" className="sr-only">{t`Loading…`}</span>
+            )}
             <ul
+              aria-busy={pagesQuery.isPlaceholderData}
+              style={pagesQuery.isPlaceholderData ? { opacity: 0.5 } : undefined}
               className={
                 kind === 'tag'
                   ? 'mt-6 flex flex-wrap gap-2'
@@ -743,6 +760,7 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
           {alphabetic && entities.length > 0 && (
             <React.Suspense fallback={null}>
               <DirectoryLetterRail
+                descending={direction === 'desc'}
                 available={letterStarts}
                 current={currentLetter}
                 onJump={jumpToLetter}

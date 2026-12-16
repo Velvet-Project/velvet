@@ -608,6 +608,7 @@ describe('CanonicalEntities while Core is sorting', () => {
 describe('CanonicalEntities A–Z rail', () => {
   const studio = (id: string, name: string) => entity(id, name, 'studio');
   const fromA = [studio('a', 'Alpha'), studio('a2', 'Aurora'), studio('m', 'Moon')];
+  let delayJump: Promise<void> | undefined;
   const fromM = [studio('m', 'Moon'), studio('m2', 'Mosaic'), studio('z', 'Zenith')];
 
   beforeEach(() => {
@@ -630,6 +631,7 @@ describe('CanonicalEntities A–Z rail', () => {
       }
       if (path.startsWith(`/api/v1/libraries/${libraryId}/entity-directory?`)) {
         const cursor = new URL(path, window.location.origin).searchParams.get('cursor');
+        if (cursor === 'cursor-m') await delayJump;
         const items = cursor === 'cursor-m' ? fromM : fromA;
         return Response.json({ items, total: 4 });
       }
@@ -639,11 +641,8 @@ describe('CanonicalEntities A–Z rail', () => {
 
   const rail = async () => {
     await screen.findAllByRole('link', { name: /Alpha|Moon/ });
-    const navigation = (await screen.findAllByRole('navigation', { name: 'A–Z' })).find(
-      (element) => within(element).queryAllByRole('button').length > 0
-    );
-    if (!navigation) throw new Error('no A–Z rail');
-    await within(navigation).findByRole('button', { name: 'Jump to M', hidden: false });
+    const jump = await screen.findByRole('button', { name: 'Jump to M' });
+    const navigation = jump.closest('nav')!;
     await vi.waitFor(() =>
       expect(within(navigation).getByRole('button', { name: 'Jump to M' })).toBeEnabled()
     );
@@ -662,6 +661,29 @@ describe('CanonicalEntities A–Z rail', () => {
     expect(
       document.querySelector('.overflow-x-auto [data-letter], nav .overflow-x-auto')
     ).toBeNull();
+  });
+
+  it('keeps the previous cards and active letter controls during a slow jump', async () => {
+    const pending = Promise.withResolvers<void>();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = vi.fn();
+    onTestFinished(() => {
+      Element.prototype.scrollIntoView = original;
+    });
+    delayJump = pending.promise;
+    onTestFinished(() => {
+      pending.resolve();
+      delayJump = undefined;
+    });
+    renderPage(<CanonicalEntities kind="studio" />, '/studios');
+    const nav = await rail();
+    const jump = within(nav).getByRole('button', { name: 'Jump to M' });
+    fireEvent.click(jump, { detail: 0 });
+    await vi.waitFor(() => expect(jump).toHaveAttribute('aria-current', 'true'));
+    expect(screen.getByRole('link', { name: /Alpha/ })).toBeInTheDocument();
+    expect(nav).toBeInTheDocument();
+    pending.resolve();
+    expect(await screen.findByRole('link', { name: /Mosaic/ })).toBeInTheDocument();
   });
 
   it('jumps to the first entry of a letter and scrolls the directory to it', async () => {
