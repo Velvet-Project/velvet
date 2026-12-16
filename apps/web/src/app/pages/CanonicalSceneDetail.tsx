@@ -329,7 +329,7 @@ const SceneSiteLink: React.FC<{ href: string; suffix: string }> = ({ href, suffi
       rel="noopener noreferrer"
       title={href}
       aria-label={host + suffix}
-      className="inline-flex min-h-11 min-w-11 max-w-full items-center justify-center gap-2 rounded-sm text-crimson-300 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+      className="scene-site-link inline-flex min-h-11 min-w-11 max-w-full items-center justify-center gap-2 rounded-sm text-crimson-300 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
     >
       {icon && !iconFailed ? (
         <img
