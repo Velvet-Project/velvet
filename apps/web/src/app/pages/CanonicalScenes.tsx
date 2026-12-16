@@ -117,6 +117,8 @@ const withoutListValue = (
   return next;
 };
 
+const emptySelection = { scope: '', ids: [] as string[] };
+
 const CanonicalScenes: React.FC = () => {
   const search = useSearch({ strict: false }) as Record<string, unknown>;
   const navigate = useNavigate();
@@ -211,17 +213,14 @@ const CanonicalScenes: React.FC = () => {
   }, []);
   const [clipScope, setClipScope] = useState<string>();
   const selectionScope = JSON.stringify([libraryId, query, request.sceneOptions]);
-  const [selection, setSelection] = useState<{ scope: string; ids: string[] }>({
-    scope: '',
-    ids: [],
-  });
+  const [selection, setSelection] = useState(emptySelection);
   const canFingerprint = isAdmin && fingerprint === 'missing';
   // Every selected scene was loaded when it was picked; one whose page has since left the bounded
   // window stays selected, and a new filter or library clears the selection.
   const selecting = isAdmin && selection.scope === selectionScope;
   const selectedIds = new Set(selecting ? selection.ids : []);
   const selectionButton = useRef<HTMLButtonElement>(null);
-  const clearSelection = useCallback(() => setSelection({ scope: '', ids: [] }), []);
+  const clearSelection = useCallback(() => setSelection(emptySelection), []);
   useEffect(clearSelection, [selectionScope, isAdmin, clearSelection]);
   useEffect(() => setClipScope(undefined), [selectionScope, scenesQuery.isError]);
   useEffect(() => {

@@ -91,7 +91,13 @@ describe('useHomepageFeed VR choice', () => {
         if (path === '/api/v1/system/info')
           return Response.json({ userData: { available: false, enabled: true } });
         if (path === '/api/v1/libraries')
-          return Response.json({ items: [{ id: 'library-1', name: 'Main' }], nextCursor: null });
+          return Response.json({
+            items: [
+              { id: 'other', name: 'Archive' },
+              { id: 'library-1', name: 'Main Library' },
+            ],
+            nextCursor: null,
+          });
         if (path === '/api/v1/libraries/library-1/scenes')
           return Response.json({
             items: [makeScene(`scene-${video}`)],
@@ -151,15 +157,16 @@ describe('useHomepageFeed VR choice', () => {
   it('asks for the performers of the VR choice and keys the row by it', async () => {
     const { result } = render('vr');
     await waitFor(() => expect(performerIds(result)).toEqual(['performer-vr']));
+    expect(of('/api/v1/libraries')).toHaveLength(1);
     const directory = of('/api/v1/libraries/library-1/entity-directory/summary');
     expect(directory[0].url.searchParams.get('video')).toBe('vr');
     expect(directory[0].url.searchParams.get('category')).toBe('gay');
     expect(
-      client.getQueryData(queryKeys.homepagePerformers('created_at', 'gay', 'vr'))
+      client.getQueryData(queryKeys.homepagePerformers('created_at', 'gay', 'vr', 'library-1'))
     ).toBeTruthy();
-    expect(client.getQueryData(queryKeys.homepagePerformers('created_at', 'gay', 'all'))).toBe(
-      undefined
-    );
+    expect(
+      client.getQueryData(queryKeys.homepagePerformers('created_at', 'gay', 'all', 'library-1'))
+    ).toBe(undefined);
   });
 
   it('keeps the previous page while a new choice loads, and drops the superseded read', async () => {

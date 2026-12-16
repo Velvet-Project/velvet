@@ -42,6 +42,26 @@ describe('FavoritesProvider', () => {
     mockAddToFavorites.mockReset();
   });
 
+  it('ignores a favorites read that finishes after unmount', async () => {
+    const pending = Promise.withResolvers<never>();
+    mockGetAllFavorites.mockReturnValueOnce(pending.promise);
+    const { unmount } = render(
+      <FavoritesProvider>
+        <FavoritesConsumer />
+      </FavoritesProvider>
+    );
+    expect(mockGetAllFavorites).toHaveBeenCalledOnce();
+    unmount();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      pending.reject(new Error('late read'));
+      await pending.promise.catch(() => {});
+      expect(error).not.toHaveBeenCalledWith('Favorites could not be loaded.');
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it('refreshes shared favorites state when user preferences change', async () => {
     mockGetAllFavorites
       .mockResolvedValueOnce({

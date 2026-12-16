@@ -95,9 +95,9 @@ export const queryKeys = {
   homepageScenes: (libraryId: string, video: string, category = 'all') =>
     ['velvet', 'homepage-scenes', libraryId, video, category] as const,
   /** Home's performer row, by sort, content category and VR choice ('all' for none). */
-  homepagePerformers: (sort?: string, category = 'all', video = 'all') =>
+  homepagePerformers: (sort?: string, category = 'all', video = 'all', libraryId = '') =>
     sort
-      ? (['velvet', 'homepage-performers', sort, category, video] as const)
+      ? (['velvet', 'homepage-performers', sort, category, video, libraryId] as const)
       : (['velvet', 'homepage-performers'] as const),
   playlistContinuation: (
     account: AccountKey,

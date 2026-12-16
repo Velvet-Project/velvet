@@ -97,11 +97,18 @@ const homeScenesQuery = (libraryId: string, video: HomeVideo, category: HomeCate
  * shows only with a scene that passes both. Core sorts and limits, so 26k performers
  * stay on the server.
  */
-const homePerformersQuery = (video: HomeVideo, category: HomeCategory) => ({
+const homePerformersQuery = (libraryId: string, video: HomeVideo, category: HomeCategory) => ({
   staleTime: 60_000,
-  queryKey: queryKeys.homepagePerformers('created_at', category ?? 'all', video ?? 'all'),
+  queryKey: queryKeys.homepagePerformers(
+    'created_at',
+    category ?? 'all',
+    video ?? 'all',
+    libraryId
+  ),
+  enabled: Boolean(libraryId),
   queryFn: ({ signal }: { signal: AbortSignal }) =>
     listEntityViews('performer', null, signal, 100, undefined, 'created_at', {
+      libraryId,
       category,
       ...(video ? { video } : {}),
     }),
@@ -389,9 +396,10 @@ export function useHomepageFeed({
     [more.data, libraryId, history, watchedSceneVisibility, excludedEntities]
   );
   const performersQuery = useQuery({
-    ...homePerformersQuery(video, category),
+    ...homePerformersQuery(libraryId, video, category),
     refetchInterval: sortingRefetch(false),
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, query) =>
+      query?.queryKey.at(-1) === libraryId ? previous : undefined,
   });
   // Core is still sorting the library into content categories: a list under a
   // category or VR choice can be short until it finishes.

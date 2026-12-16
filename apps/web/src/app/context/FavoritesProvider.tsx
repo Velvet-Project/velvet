@@ -111,6 +111,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     );
   useEffect(() => {
     if (waitForAccount) return;
+    const version = refreshVersion;
     void refreshFavorites();
 
     const handleUserPreferencesChanged = (event: Event) => {
@@ -129,6 +130,8 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener('storage', handleStorageChange);
 
     return () => {
+      // Ignore reads that finish after unmount or an account change.
+      ++version.current;
       window.removeEventListener('userPreferencesChanged', handleUserPreferencesChanged);
       window.removeEventListener('storage', handleStorageChange);
     };
