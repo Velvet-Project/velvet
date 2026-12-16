@@ -12,6 +12,7 @@ import { Link } from '@tanstack/react-router';
 import {
   ClockIcon,
   FilmIcon,
+  DevicePhoneMobileIcon,
   EllipsisHorizontalCircleIcon,
   ExclamationTriangleIcon,
   PhotoIcon,
@@ -265,6 +266,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
     ? (resume.positionSeconds / resume.durationSeconds) * 100
     : 0;
   const progressId = useId();
+  const orientationId = useId();
   const reasonChip = reason && (
     <FeedReasonChip
       isFilm={scene.contentType === 'film'}
@@ -362,7 +364,10 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             onClick={handleOpen}
             {...warmIntent}
             aria-label={t`Open ${scene.title}`}
-            aria-describedby={showProgress ? progressId : undefined}
+            aria-describedby={
+              [portrait && orientationId, showProgress && progressId].filter(Boolean).join(' ') ||
+              undefined
+            }
             className="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500"
           >
             {scene.contentType === 'film' &&
@@ -401,9 +406,14 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             </div>
             {(showFilm || portrait || scene.isVr) && (
               <span
-                className={`card-specs pointer-events-none absolute end-2 top-2 motion-safe:transition-opacity ${thumbnailBadge}`}
+                className={`card-specs ${portrait ? 'vertical-badge' : 'pointer-events-none'} absolute end-2 top-2 motion-safe:transition-opacity ${thumbnailBadge}`}
               >
-                {portrait && t`Vertical`}
+                {portrait && (
+                  <>
+                    <DevicePhoneMobileIcon className="h-4 w-4" aria-hidden="true" />
+                    <span id={orientationId}>{t`Vertical video`}</span>
+                  </>
+                )}
                 {showFilm && (
                   <>
                     <FilmIcon className="h-3.5 w-3.5" aria-hidden="true" />

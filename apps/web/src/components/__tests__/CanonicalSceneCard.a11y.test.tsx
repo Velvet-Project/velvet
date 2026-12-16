@@ -70,12 +70,14 @@ describe('CanonicalSceneCard accessibility', () => {
         imagesAllowed
       />
     );
-    expect(screen.getByText('Vertical')).toHaveClass('card-specs');
+    expect(screen.getByRole('link', { name: 'Open Scene' })).toHaveAccessibleDescription(
+      'Vertical video'
+    );
     view.rerender(
       <CanonicalSceneCard scene={{ ...scene, contentType: 'film' }} imagesAllowed filmLibrary />
     );
     expect(screen.queryByText('Film')).toBeNull();
-    expect(screen.queryByText('Vertical')).toBeNull();
+    expect(screen.queryByText('Vertical video')).toBeNull();
   });
 
   it.each([40.4, 96])('shows the unfinished %s%% resume position as a bar', (positionSeconds) => {
