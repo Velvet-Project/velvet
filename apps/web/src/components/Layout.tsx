@@ -208,7 +208,7 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
           role="banner"
         >
           <div className="mx-auto max-w-[1920px]">
-            <div className="app-material flex h-12 items-center gap-2 rounded-xl border border-noir-800 bg-noir-900/92 px-3 shadow-[0_10px_30px_rgba(0,0,0,0.24)] backdrop-blur-md sm:px-4 lg:h-14 lg:gap-3 lg:px-5">
+            <div className="app-material relative flex h-12 items-center gap-2 rounded-xl border border-noir-800 bg-noir-900/92 px-3 shadow-[0_10px_30px_rgba(0,0,0,0.24)] backdrop-blur-md sm:px-4 lg:h-14 lg:gap-3 lg:px-5">
               {/* Logo */}
               <Link
                 to="/"
@@ -253,7 +253,7 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
               <OpenVRHubLink />
 
               {/* Right actions */}
-              <div className="hidden items-center gap-1 rounded-lg border border-noir-800/80 bg-noir-950/70 p-1 lg:flex">
+              <div className="hidden items-center gap-1 lg:flex">
                 <div data-help-tour="content-category">
                   <ContentCategoryDropdown />
                 </div>

@@ -195,7 +195,9 @@ it('keeps four per credit, changes performer on demand and reserves titles in se
   expect(links[0].getAttribute('href')).toContain('performers=a');
   expect(links[1].getAttribute('href')).toContain('studios=s');
   expect(listCanonicalScenes).toHaveBeenCalledTimes(2);
-  fireEvent.click(screen.getByRole('button', { name: 'Bea' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Performers' }), {
+    target: { value: 'b' },
+  });
   const row = await screen.findByRole('region', { name: 'More with Bea' });
   expect(await within(row).findByText('bea')).toBeVisible();
   expect(titles()).toEqual(['bea', 'common', 'studio', 'other']);

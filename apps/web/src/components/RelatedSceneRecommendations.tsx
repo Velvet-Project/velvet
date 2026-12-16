@@ -157,31 +157,28 @@ function RelatedSceneRecommendations({
     titles: CanonicalSceneListItem[]
   ) {
     const cast = kind === 'performers';
-    const chips = cast && performers.length > 1;
-    if (!titles.length && !chips) return null;
-    const selector = chips && (
-      <div role="group" aria-label={t`Performers`} className="mt-2 flex gap-2 overflow-x-auto pb-1">
-        {performers.map((person) => (
-          <button
-            key={person.id}
-            type="button"
-            aria-pressed={person.id === credit.id}
-            onClick={() => select(person.id)}
-            className="min-h-11 shrink-0 rounded-full border border-noir-700 px-4 text-sm text-pearl-300 hover:bg-noir-800 aria-pressed:border-crimson-400 aria-pressed:bg-crimson-500/15 aria-pressed:text-crimson-200 focus-visible:outline-offset-[-3px]"
-          >
-            <bdi>{person.name}</bdi>
-          </button>
-        ))}
-      </div>
-    );
-    if (!titles.length && !byPerformer.isFetching) return selector;
+    const canSwitch = cast && performers.length > 1;
+    if (!titles.length && !canSwitch) return null;
     const name = credit.name;
     const title = cast ? t`More with ${name}` : t`More from ${name}`;
     return (
       <section aria-label={title} className="pt-2">
         <div className="flex items-center justify-between gap-3">
           <h2 className="min-w-0 break-words text-xl font-semibold text-pearl-50 sm:text-2xl">
-            {title}
+            {canSwitch ? (
+              <select
+                aria-label={t`Performers`}
+                value={credit.id}
+                onChange={(event) => select(event.currentTarget.value)}
+                className="min-h-11 max-w-full truncate rounded-md bg-noir-950 text-inherit hover:text-crimson-300 focus-visible:ring-2 focus-visible:ring-crimson-400"
+              >
+                {performers.map(({ id, name }) => (
+                  <option key={id} value={id}>{t`More with ${name}`}</option>
+                ))}
+              </select>
+            ) : (
+              title
+            )}
           </h2>
           <Link
             to="/scenes"
@@ -189,8 +186,15 @@ function RelatedSceneRecommendations({
             className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-crimson-300 hover:underline"
           >{t`View All`}</Link>
         </div>
-        {selector}
-        {chips && byPerformer.isFetching && !titles.length && <p role="status">{t`Loading…`}</p>}
+        {canSwitch && !titles.length && (
+          <p role="status" className="text-sm text-pearl-400">
+            {byPerformer.isFetching
+              ? t`Loading…`
+              : byPerformer.isError
+                ? t`Unable to load scenes.`
+                : t`No other scenes found.`}
+          </p>
+        )}
         {grid(titles, false)}
       </section>
     );

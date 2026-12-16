@@ -689,10 +689,15 @@ a:has([data-preview-visible]) > .card-specs:not(.format-badge:hover, a:focus-vis
   header .app-material:has([data-category='trans']) {
     --category-line: linear-gradient(90deg, #70cbea, #efadbf, #fff, #efadbf, #70cbea);
   }
-  header .app-material {
-    background-image: var(--category-line, none);
-    background-size: 100% 2px;
-    background-repeat: no-repeat;
-    background-position: bottom;
+  header .app-material::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    border-radius: inherit;
+    padding: 2px;
+    background: var(--category-line, none);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
   }
 }
