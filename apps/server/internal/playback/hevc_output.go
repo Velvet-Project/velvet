@@ -8,6 +8,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
+	"github.com/Velvet-Project/velvet-server/internal/remotedevice"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
@@ -151,22 +152,55 @@ func (service *Service) hevcOutputOn(executor ExecutorPlan, cpuReady bool) hevcO
 }
 
 // hevcOutputFor reads the proof candidates can use before the planner selects one.
-func (service *Service) hevcOutputFor(capabilities ClientCapabilities, conversion func() executorSelection) hevcOutput {
+func (service *Service) hevcOutputFor(ctx context.Context, capabilities ClientCapabilities, conversion func() executorSelection) hevcOutput {
 	if service.hevcClass == nil || !capabilities.AllowTranscode || !contains(capabilities.VideoCodecs, transcode.CodecHEVC) {
 		return hevcOutput{}
 	}
-	executor := conversion().executor
+	selection := conversion()
+	executor := selection.executor
 	if executor.Preferred == "software" {
 		return hevcOutput{}
 	}
-	return service.hevcOutputOn(executor, deviceCPUDecodeReady(service.cpuDecodeReady, executor.Preferred,
-		executor.runtimeSelector))
+	proofFor := func(e ExecutorPlan) hevcOutput {
+		return service.hevcOutputOn(e, deviceCPUDecodeReady(service.cpuDecodeReady, e.Preferred, e.runtimeSelector))
+	}
+	output := proofFor(executor)
+	// Quick Sync and VAAPI can drive the same Intel node, but only one
+	// may have passed the HEVC probe. Never borrow another device's proof.
+	if executor.Preferred != "qsv" || output.onGPU != hwgraph.HEVCNone || output.onCPU != hwgraph.HEVCNone {
+		return output
+	}
+	if _, _, remote := remotedevice.Split(executor.runtimeSelector); remote {
+		return output
+	}
+	sameNode := func(candidates []generatedassets.Capability) ExecutorPlan {
+		for _, candidate := range candidates {
+			if candidate.Backend == "vaapi" && candidate.RuntimeSelector == executor.runtimeSelector {
+				if alternate, _ := executorPlan(true, []generatedassets.Capability{candidate}, service.devicePaused); alternate.Preferred == "vaapi" {
+					return alternate
+				}
+			}
+		}
+		return ExecutorPlan{}
+	}
+	alternate := sameNode(selection.candidates)
+	if alternate.Preferred == "" && !selection.sensed {
+		alternate = sameNode(sensedPlaybackEncoders(ctx, service.capabilities))
+	}
+	if alternate.Preferred != "" {
+		if proof := proofFor(alternate); proof.onGPU != hwgraph.HEVCNone || proof.onCPU != hwgraph.HEVCNone {
+			return proof
+		}
+	}
+	return output
 }
 
 type executorSelection struct {
-	executor ExecutorPlan
-	paused   bool
-	err      error
+	candidates []generatedassets.Capability
+	sensed     bool
+	executor   ExecutorPlan
+	paused     bool
+	err        error
 }
 
 // conversionExecutor finds the preferred executor for the request, on a
@@ -176,24 +210,15 @@ func (service *Service) conversionExecutor(ctx context.Context, need ...string) 
 	if err != nil {
 		return executorSelection{executor: ExecutorPlan{Preferred: "software", Fallback: "software"}, err: err}
 	}
-	executor, paused := service.playbackExecutor(ctx, available, need)
-	return executorSelection{executor: executor, paused: paused}
-}
-
-// playbackExecutor prefers a healthy listed device, then a sensed encoder, then software.
-func (service *Service) playbackExecutor(ctx context.Context,
-	capabilities []generatedassets.Capability, need []string) (ExecutorPlan, bool) {
-	// Sensed devices include other GPUs of the same vendor when the first is paused.
-	executor, paused := executorPlan(true, service.runnable(capabilities, need), service.devicePaused)
-	if executor.Preferred == "software" {
-		sensed, sensedPaused := executorPlan(true, service.runnable(sensedPlaybackEncoders(ctx, service.capabilities), need),
-			service.devicePaused)
-		paused = paused || sensedPaused
-		if sensed.Preferred != "software" {
-			executor = sensed
-		}
+	candidates := service.runnable(available, need)
+	executor, paused := executorPlan(true, candidates, service.devicePaused)
+	if executor.Preferred != "software" {
+		return executorSelection{executor: executor, paused: paused, candidates: candidates}
 	}
-	return executor, paused
+	// Sensed devices include other GPUs of the same vendor when the first is paused.
+	candidates = service.runnable(sensedPlaybackEncoders(ctx, service.capabilities), need)
+	sensed, sensedPaused := executorPlan(true, candidates, service.devicePaused)
+	return executorSelection{executor: sensed, paused: paused || sensedPaused, candidates: candidates, sensed: true}
 }
 
 // runnable drops devices whose runner lacks a feature in need: a remote

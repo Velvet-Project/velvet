@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
@@ -853,5 +854,58 @@ func TestViewersOfAToneMappedEncodeFollowItsPlan(t *testing.T) {
 		if plan := playbackStreamPlan(client.publisher.session); plan.OutputHDR != "" || !plan.ToneMapHDR {
 			t.Fatalf("%s plan %+v", client.publisher.session.ID, plan)
 		}
+	}
+}
+
+type intelPlaybackDevices struct{ listed, sensed []generatedassets.Capability }
+
+func (d intelPlaybackDevices) GeneratedAssetCapabilities(context.Context) ([]generatedassets.Capability, error) {
+	return d.listed, nil
+}
+func (d intelPlaybackDevices) SensedPlaybackEncoders(context.Context) ([]generatedassets.Capability, error) {
+	return slices.Clone(d.sensed), nil
+}
+
+func TestQuickSyncHEVCUsesOnlyProvenSameNodeVAAPI(t *testing.T) {
+	va := generatedassets.Capability{Operation: "transcode", Backend: "vaapi", RuntimeSelector: intelNode, Key: "vaapi", Packaged: true, Visible: true, Usable: true, Healthy: true, Eligible: true}
+	qs := va
+	qs.Key, qs.Backend = "qsv", "qsv"
+	other := va
+	other.RuntimeSelector = "/dev/dri/renderD129"
+	unhealthy := va
+	unhealthy.Healthy = false
+	for _, tc := range []struct {
+		name            string
+		devices         intelPlaybackDevices
+		client          []string
+		proven          string
+		executor, codec string
+	}{
+		{"listed", intelPlaybackDevices{listed: []generatedassets.Capability{qs, va}}, []string{"hevc"}, "vaapi", "vaapi", "hevc"},
+		{"sensed", intelPlaybackDevices{sensed: []generatedassets.Capability{qs, va}}, []string{"h264", "hevc"}, "vaapi", "vaapi", "hevc"},
+		{"mixed", intelPlaybackDevices{listed: []generatedassets.Capability{qs}, sensed: []generatedassets.Capability{va}}, []string{"hevc"}, "vaapi", "vaapi", "hevc"},
+		{"h264 only", intelPlaybackDevices{listed: []generatedassets.Capability{qs, va}}, []string{"h264"}, "vaapi", "qsv", "h264"},
+		{"proven qsv", intelPlaybackDevices{listed: []generatedassets.Capability{qs, va}}, []string{"hevc"}, "qsv", "qsv", "hevc"},
+		{"unproven", intelPlaybackDevices{listed: []generatedassets.Capability{qs, va}}, []string{"h264", "hevc"}, "", "qsv", "h264"},
+		{"other device", intelPlaybackDevices{listed: []generatedassets.Capability{qs, other}}, []string{"h264", "hevc"}, "vaapi", "qsv", "h264"},
+		{"unhealthy", intelPlaybackDevices{listed: []generatedassets.Capability{qs, unhealthy}}, []string{"h264", "hevc"}, "vaapi", "qsv", "h264"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := hevcHeadset
+			req.Capabilities.VideoCodecs = tc.client
+			catalog := &sessionCatalogStub{graph: quarantineGraph("intel-hevc")}
+			service := New(catalog, tc.devices)
+			service.SetDelivery(&deliveryStarterStub{})
+			service.SetHEVCClass(func(backend, selector string, op hwgraph.Operation) hwgraph.HEVCClass {
+				if backend == tc.proven {
+					return hwgraph.HEVC4K
+				}
+				return hwgraph.HEVCNone
+			})
+			plan, err := service.Resolve(context.Background(), catalog.graph.Scene.ID, req)
+			if err != nil || plan.Executor.Preferred != tc.executor || plan.Streams.Video.OutputCodec != tc.codec || catalog.created.Executor != tc.executor || catalog.created.ExecutorDevice != intelNode || !strings.HasPrefix(plan.Executor.HardwareCapabilityKey, tc.executor+":live-hls:") {
+				t.Fatalf("plan %+v, codec %s, stored %s/%s, err %v", plan.Executor, plan.Streams.Video.OutputCodec, catalog.created.Executor, catalog.created.ExecutorDevice, err)
+			}
+		})
 	}
 }

@@ -302,7 +302,7 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	// The executor whose limits shape the plan can run it: a picked audio stream passes over workers that cannot map it.
 	need := requestFeatures(request)
 	conversion := sync.OnceValue(func() executorSelection { return service.conversionExecutor(ctx, need...) })
-	request.hevc = service.hevcOutputFor(request.Capabilities, conversion)
+	request.hevc = service.hevcOutputFor(ctx, request.Capabilities, conversion)
 	request.limits = service.transcodeLimitsFor(request.Capabilities, conversion)
 	var graph storage.CanonicalSceneGraph
 	var err error
@@ -355,6 +355,10 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	var proof hevcOutput
 	if selected.intent == IntentTranscode && selected.streams.Video.Action == transcode.ActionTranscode {
 		selection := conversion()
+		// Bind HEVC to the exact encoder whose proof shaped the selected rendition.
+		if transcode.HEVCOutput(selected.streams) && request.hevc.executor.Preferred != "" {
+			selection.executor = request.hevc.executor
+		}
 		if selection.err == nil && selection.executor.Preferred != "software" &&
 			service.devicePaused(selection.executor.Preferred, selection.executor.runtimeSelector) {
 			// A device paused since the limits were read is chosen again before the plan names it.
