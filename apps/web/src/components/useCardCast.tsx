@@ -61,7 +61,8 @@ export default function useCardCast(
           <span
             key={person.id}
             aria-hidden="true"
-            className="invisible order-last shrink-0 whitespace-nowrap"
+            style={{ visibility: 'hidden' }}
+            className="order-last shrink-0 whitespace-nowrap"
           >
             {person.name}
           </span>
