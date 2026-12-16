@@ -323,7 +323,8 @@ const inOrder = <T>(token: AccountToken, operation: () => Promise<T>): Promise<T
 const atAccountHome = async <T>(
   account: PreferencesAccount,
   core: () => Promise<T>,
-  browser: () => T
+  browser: () => T,
+  pinnedSettingsRead = false
 ): Promise<T> => {
   if (!accountCurrent(account.token)) throw new AccountChangedError();
   // The journal admitted now belongs to the current account, which is this one.
@@ -341,7 +342,7 @@ const atAccountHome = async <T>(
       sameAccount(scope);
       return browser();
     },
-    { account: account.token, collection: 'preferences' }
+    { pinnedSettingsRead, account: account.token, collection: 'preferences' }
   )) as T;
 };
 
@@ -543,7 +544,8 @@ export const loadPreferencesFromCore = async (): Promise<UserPreferences> => {
         const document = await atAccountHome(
           account,
           async () => readAccountSettingDocument('preferences'),
-          () => undefined
+          () => undefined,
+          true
         );
         if (!accountCurrent(token)) throw new AccountChangedError();
         // Core answered for this account: a missing document, or an object with no preferences,

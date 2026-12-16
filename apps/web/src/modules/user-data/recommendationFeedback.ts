@@ -1,4 +1,4 @@
-import { inUserDataHome } from './userDataHome';
+import { inUserDataHome, readRecommendationHome } from './userDataHome';
 import { accountStorageKey, ensureBucketCurrent, type AccountBucket } from './accountBuckets';
 import {
   readCoreRecommendationFeedback,
@@ -46,10 +46,14 @@ const readBrowser = (key: string): RecommendationFeedback[] => {
 export const readRecommendationFeedback = (
   token?: ReturnType<typeof captureAccount>
 ): Promise<RecommendationFeedback[]> =>
-  inUserDataHome(
-    async () => (await readCoreRecommendationFeedback()).items,
+  readRecommendationHome(
+    token,
+    async () => {
+      const { data, response } = await readCoreRecommendationFeedback();
+      return { data: data.items, response };
+    },
     ({ account }) => readBrowser(accountStorageKey(KEY, account)),
-    { fresh: true, fallback: 'error', collection: 'recommendation_feedback', account: token }
+    'recommendation_feedback'
   );
 export const updateRecommendationFeedback = async (
   command: RecommendationFeedbackCommand

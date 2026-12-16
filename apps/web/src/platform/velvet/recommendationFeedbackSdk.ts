@@ -4,11 +4,11 @@ import {
   type RecommendationFeedback,
   type RecommendationFeedbackCommand,
 } from './generated';
-import { callVelvetSdk } from './sdkTransport';
+import { callVelvetSdk, callVelvetSdkWithResponse } from './sdkTransport';
 import { captureAccount } from '../../modules/user-data/accountSync';
 export type { RecommendationFeedback, RecommendationFeedbackCommand };
 export const readCoreRecommendationFeedback = () =>
-  callVelvetSdk(() => getRecommendationFeedback({ throwOnError: true }));
+  callVelvetSdkWithResponse(() => getRecommendationFeedback({ throwOnError: true }));
 // A reset is the feedback clear: it sends no clear generation, names its account
 // (expectedAccount) and is sent only while that account is current, and holds the category's
 // writes back until the generation its answer reports is adopted. Every other action sends the

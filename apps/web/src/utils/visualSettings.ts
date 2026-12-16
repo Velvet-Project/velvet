@@ -371,7 +371,8 @@ const atAccountHome = async <T>(
   account: AccountToken,
   digest: string,
   core: () => Promise<T>,
-  browser: (scope: UserDataScope) => T
+  browser: (scope: UserDataScope) => T,
+  pinnedSettingsRead = false
 ): Promise<T> => {
   if (!accountCurrent(account)) throw new AccountChangedError();
   if (accountSyncAvailable()) {
@@ -394,13 +395,22 @@ const atAccountHome = async <T>(
     },
     // The home lookup ends with the account, so a retired account never holds back the writes
     // queued after it.
-    { collection: 'visual', account: account.settled ? account : undefined, signal: account.signal }
+    {
+      pinnedSettingsRead,
+      collection: 'visual',
+      account: account.settled ? account : undefined,
+      signal: account.signal,
+    }
   );
 };
 
 // Loads name their account before they start. A failed lookup falls back to the last
 // resolved account only where this browser's account journal can still serve it.
-const resolveOperationAccount = async (): Promise<string | null> => {
+const resolveOperationAccount = async (account: AccountToken): Promise<string | null> => {
+  // atAccountHome checks the live owner before reading settings.
+  const knownOwner =
+    account.settled && account.subject ? knownSubjectDigest(account.subject) : null;
+  if (knownOwner) return knownOwner;
   try {
     return await resolveAccountDigest();
   } catch (error) {
@@ -425,11 +435,7 @@ export const loadVisualSettings = async (
   const account = captureAccount();
   let digest: string | null;
   try {
-    // atAccountHome verifies the live cookie before reading any settings.
-    // Use the signed-in tab only to name the expected owner for that check.
-    digest =
-      (account.settled && account.subject ? knownSubjectDigest(account.subject) : null) ??
-      (await resolveOperationAccount());
+    digest = await resolveOperationAccount(account);
   } catch (e) {
     console.warn('Failed to resolve the account for its visual settings:', e);
     return null;
@@ -448,7 +454,8 @@ export const loadVisualSettings = async (
         home: 'core' as const,
         document: await readAccountSettingDocument('visual', { signal: readSignal }),
       }),
-      () => ({ home: 'browser' as const })
+      () => ({ home: 'browser' as const }),
+      true
     );
   } catch (e) {
     signal?.throwIfAborted();
@@ -625,7 +632,7 @@ export const loadVisualSettingsState = async (
   const account = captureAccount();
   let digest: string | null;
   try {
-    digest = await resolveOperationAccount();
+    digest = await resolveOperationAccount(account);
   } catch (e) {
     console.warn('Failed to resolve the account for its visual settings:', e);
     return null;
@@ -650,7 +657,8 @@ export const loadVisualSettingsState = async (
         home: 'core' as const,
         state: await readAccountSettingState('visual', { signal: readSignal }),
       }),
-      () => ({ home: 'browser' as const })
+      () => ({ home: 'browser' as const }),
+      true
     );
   } catch (e) {
     signal?.throwIfAborted();

@@ -7,7 +7,7 @@ import {
   type RecommendationPage,
   type RecommendationItem,
 } from './generated';
-import { callVelvetSdk, compatibleVelvetSignal } from './sdkTransport';
+import { callVelvetSdk, callVelvetSdkWithResponse, compatibleVelvetSignal } from './sdkTransport';
 import type { FeedReason } from '../../utils/recommendations';
 
 export type { RecommendationPage, RecommendationItem };
@@ -39,8 +39,8 @@ export const listAccountRecommendationCandidates = (
   libraryId: string,
   options: RecommendationOptions = {},
   signal?: AbortSignal
-): Promise<RecommendationPage> =>
-  callVelvetSdk(() =>
+) =>
+  callVelvetSdkWithResponse(() =>
     sdkAccountCandidates({
       priority: options.cursor ? 'auto' : 'high',
       path: { libraryId },

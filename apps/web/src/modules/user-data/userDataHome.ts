@@ -12,14 +12,18 @@ import {
   userDataCapabilityQueryOptions,
   userDataActivationQueryOptions,
 } from '../../platform/velvet/userDataCapability';
-import { VelvetSdkError } from '../../platform/velvet/sdkTransport';
+import {
+  VelvetSdkError,
+  answeredAccount,
+  type VelvetSdkResponse,
+} from '../../platform/velvet/sdkTransport';
 import {
   lastAccountDigest,
   resolveAccountBucket,
   resolveAccountDigest,
   resolveAccountIdentity,
 } from './accountBuckets';
-import { AccountChangedError, accountCurrent, type AccountToken } from './accountState';
+import { AccountChangedError, accountCurrent, currentPin, type AccountToken } from './accountState';
 import { isUserDataUnavailableForPrincipal } from './userDataAvailability';
 
 /**
@@ -58,6 +62,8 @@ export const isUserDataHomeUnavailable = (error: unknown): boolean =>
   isUpgradeRequired(error) || isUserDataUnavailableForPrincipal(error);
 
 interface HomeOptions {
+  /** Only for settings GETs that Core verifies with expectedAccount. */
+  pinnedSettingsRead?: boolean;
   /** A newer optional resource must not silently change account storage authority. */
   fallback?: 'error';
   /** Re-read activation and storage authority together before choosing a home. */
@@ -111,6 +117,20 @@ const resolveAuthority = async (options: HomeOptions = {}): Promise<HomeAuthorit
   const available = fresh
     ? status?.available === true && status.enabled !== false
     : account && !needsUpgrade && (await readUserDataCapability());
+  // A settings GET carries expectedAccount. Core rejects a changed cookie before
+  // returning any settings. Browser storage still requires a live session lookup.
+  if (
+    options.pinnedSettingsRead &&
+    !fresh &&
+    token?.settled &&
+    account &&
+    available &&
+    (collection === 'visual' || collection === 'preferences') &&
+    currentPin() &&
+    lastUserDataHomeFor(account, collection) === 'core' &&
+    accountCurrent(token)
+  )
+    return { account, home: 'core', active: false };
   // Identity can change while the capability is pending. Verify the session again before
   // handing an operation its storage home.
   const verified = await resolveAccountIdentity(signal);
@@ -144,7 +164,7 @@ export const resolveUserDataHome = async (
   // A slow capability response can span a sign-out. Never assign storage
   // authority to a different cookie, even when Home has already mounted.
   if (verifyAfterDiscovery) {
-    const current = await getAuthenticatedSessionUser({ current: 'immediate' });
+    const current = await getAuthenticatedSessionUser({ current: true });
     if (accountSubject(current) !== accountSubject(verified.user)) throw accountChanged();
   }
   const authority: HomeAuthority = {
@@ -250,6 +270,46 @@ export async function inUserDataHome<T>(
     remember();
     return browser(scope);
   }
+}
+
+// Core checks storage availability and identifies the authenticated account on each
+// recommendation response. Start the read without a separate session round trip.
+// Keep the final cookie check for a switch in another tab while Core was working.
+export async function readRecommendationHome<T>(
+  token: AccountToken | undefined,
+  core: () => Promise<VelvetSdkResponse<T>>,
+  browser: HomeOperation<T>,
+  collection?: 'recommendation_feedback'
+): Promise<T> {
+  const pin = currentPin();
+  if (pin && token?.settled && token.subject && !(collection && upgrades.has(collection))) {
+    if (!accountCurrent(token)) throw new AccountChangedError();
+    const status = await readUserDataStatus();
+    if (!accountCurrent(token)) throw new AccountChangedError();
+    if (status?.available && status.enabled === true) {
+      const { data, response } = await core();
+      if (!accountCurrent(token)) throw new AccountChangedError();
+      if (currentPin() !== pin || answeredAccount(response) !== pin) throw accountChanged();
+      const [{ user }, latest] = await Promise.all([
+        resolveAccountIdentity(token.signal),
+        readUserDataStatus(0),
+      ]);
+      if (!latest?.available || latest.enabled !== true) throw changedHome();
+      if (
+        !accountCurrent(token) ||
+        accountSubject(user) !== token.subject ||
+        user?.accountPin !== pin
+      )
+        throw accountChanged();
+      return data;
+    }
+  }
+  return inUserDataHome(async () => (await core()).data, browser, {
+    fresh: true,
+    fallback: 'error',
+    account: token,
+    collection,
+  });
 }
 
 /** The application shares availability; cards do not own query observers. */

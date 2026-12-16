@@ -12,7 +12,7 @@ import {
 } from '../../../platform/query/accountQueries';
 import { accountSubject } from '../../../platform/query/accountSubject';
 import { captureAccount } from '../../user-data/accountState';
-import { inUserDataHome } from '../../user-data/userDataHome';
+import { readRecommendationHome } from '../../user-data/userDataHome';
 import { useHistorySceneSummaries } from '../../user-data/useHistorySceneSummaries';
 import {
   listRecommendationCandidates,
@@ -186,10 +186,10 @@ export function useHomepageFeed({
       const token = captureAccount();
       if (token.subject !== personalAccount)
         return Promise.reject(new Error('The recommendation account changed.'));
-      return inUserDataHome(
+      return readRecommendationHome(
+        token,
         () => listAccountRecommendationCandidates(libraryId, options, signal),
-        generic,
-        { fresh: true, fallback: 'error', account: token }
+        generic
       );
     },
     [libraryId, personalAccount]
