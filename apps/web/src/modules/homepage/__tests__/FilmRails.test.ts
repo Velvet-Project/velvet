@@ -91,3 +91,23 @@ it('falls back to both new rows without history and leaves overflow for discover
   expect(result.newScenes).toHaveLength(6);
   expect(candidates.filter((item) => !result.railIds.has(item.id))).toHaveLength(2);
 });
+
+it.each(['film', 'scene'] as const)(
+  'uses a full new %s row instead of a sparse pick when possible',
+  (contentType) => {
+    const candidates = Array.from({ length: 4 }, (_, i) => ({
+      id: String(i),
+      title: String(i),
+      contentType,
+    }));
+    const result = selectTitleRails({
+      recommendations: [{ id: 'pick', title: 'pick', contentType }],
+      candidates,
+      continuing: [],
+      excluded: new Set(),
+    });
+    expect(contentType === 'film' ? result.newFilms : result.newScenes).toEqual(candidates);
+    expect([...result.recommended, ...result.scenes]).toHaveLength(0);
+    expect(result.railIds.has('pick')).toBe(false);
+  }
+);

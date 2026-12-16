@@ -26,30 +26,35 @@ export function selectTitleRails({
 }) {
   const railIds = new Set(excluded);
   for (const scene of continuing) railIds.add(scene.id);
-  const take = (pool: Scene[], type: 'film' | 'scene' = 'film') => {
-    const items: Scene[] = [];
-    for (const scene of pool) {
-      if ((scene.contentType ?? 'scene') !== type || railIds.has(scene.id)) continue;
-      items.push(scene);
-      railIds.add(scene.id);
-      if (items.length === (type === 'film' ? filmSize : pageSize)) break;
-    }
-    return items;
-  };
-  const recommended = take(recommendations);
-  const scenes = take(recommendations, 'scene');
-  const recent =
-    recommended.length && scenes.length
-      ? []
-      : homepageRecentPool(candidates).sort((a, b) =>
-          (b.created_at ?? '').localeCompare(a.created_at ?? '')
-        );
+  const recent = homepageRecentPool(candidates).sort((a, b) =>
+    (b.created_at ?? '').localeCompare(a.created_at ?? '')
+  );
+  function select(type: 'film' | 'scene', limit: number) {
+    const take = (pool: Scene[]) => {
+      const items = new Map<string, Scene>();
+      for (const scene of pool) {
+        if ((scene.contentType ?? 'scene') !== type || railIds.has(scene.id)) continue;
+        items.set(scene.id, scene);
+        if (items.size === limit) break;
+      }
+      return [...items.values()];
+    };
+    const picks = take(recommendations);
+    const columns = Math.ceil(limit / 3);
+    const newest = picks.length < columns ? take(recent) : [];
+    // Prefer a full new row over a stranded pick. Keep the pick in a small library.
+    const useNew = !picks.length || newest.length >= columns;
+    for (const item of useNew ? newest : picks) railIds.add(item.id);
+    return useNew ? { picks: [], newest } : { picks, newest: [] };
+  }
+  const films = select('film', filmSize);
+  const scenes = select('scene', pageSize);
   return {
-    recommended,
-    scenes,
+    recommended: films.picks,
+    scenes: scenes.picks,
     railIds,
-    newFilms: recommended.length ? [] : take(recent),
-    newScenes: scenes.length ? [] : take(recent, 'scene'),
+    newFilms: films.newest,
+    newScenes: scenes.newest,
   };
 }
 
