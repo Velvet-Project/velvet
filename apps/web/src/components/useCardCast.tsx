@@ -44,7 +44,6 @@ export default function useCardCast(
           ? 'flex min-h-[44px] items-center break-words px-3 hover:underline'
           : 'shrink-0 whitespace-nowrap hover:text-crimson-300 hover:underline focus-visible:underline'
       }
-
       onClick={panel ? () => setOpen(false) : undefined}
     >
       {name}
@@ -53,7 +52,7 @@ export default function useCardCast(
   return (
     <div
       ref={row}
-      className="relative flex h-5 items-baseline gap-2 overflow-hidden text-xs leading-5 text-pearl-400"
+      className="relative flex h-6 items-baseline gap-2 overflow-hidden text-xs leading-6 text-pearl-400"
     >
       {cast.slice(0, 4).map((person, i) =>
         i < count ? (
@@ -75,7 +74,7 @@ export default function useCardCast(
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-label={t`Performers` + ' +' + (cast.length - count)}
-          className="shrink-0 text-crimson-300 hover:underline"
+          className="min-w-6 shrink-0 rounded-sm text-crimson-300 hover:underline focus-visible:outline focus-visible:-outline-offset-2"
           onClick={() => setOpen(true)}
         >
           +{cast.length - count}

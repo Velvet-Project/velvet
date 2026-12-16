@@ -1496,7 +1496,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
             <Link
               to="/films"
               search={{ library: scene.library.id }}
-              className="mb-1 inline-block text-sm font-medium text-crimson-300 hover:underline"
+              className="mb-1 inline-flex min-h-6 items-center rounded-sm text-sm font-medium text-crimson-300 hover:underline focus-visible:underline"
             >{t`Film`}</Link>
           )}
           {isAdmin && scene.contentType === 'conflict' && (

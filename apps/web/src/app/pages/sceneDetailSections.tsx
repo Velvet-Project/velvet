@@ -91,7 +91,7 @@ export const StarringLine: React.FC<{
             to="/performer/$id"
             params={{ id: performer.id }}
             search={{}}
-            className="text-pearl-100 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+            className="inline-block max-w-full break-words leading-6 text-pearl-100 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
           >
             {performer.name}
           </Link>

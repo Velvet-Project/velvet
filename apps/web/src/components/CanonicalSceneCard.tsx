@@ -496,7 +496,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         )}
       </div>
       {compactPoster ? (
-        <div className="relative min-h-24 ps-2.5 pe-11 py-2">
+        <div className="relative min-h-24 ps-2.5 pe-11 py-1">
           {actions}
           <Link
             to={titleRoute(scene.contentType)}
@@ -514,7 +514,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             </h3>
           </Link>
           <div
-            className={`flex h-5 items-baseline gap-1 overflow-hidden text-xs leading-5 text-pearl-400`}
+            className={`flex h-6 items-baseline gap-1 overflow-hidden text-xs leading-6 text-pearl-400`}
           >
             {releaseDate && releaseMonth && (
               <time className="shrink-0" dateTime={releaseDate}>

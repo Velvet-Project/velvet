@@ -60,3 +60,26 @@ The sampled wide film, scene and resume cards had matching outer dimensions at e
 The pass included Home, Scenes, Films, a performer, a studio, film and scene details, Galleries, Performers, Studios, Categories, Collection, Lists, New releases, the Search overlay, Settings and Administration. Admin spot checks covered Metadata providers, Plugins, Activity, Performance and Problem reports. No page-wide horizontal overflow appeared at the sampled widths. The search check covered opening and resizing the overlay, not submitting a query. The sampled profile tabs showed scenes. The film tab recommendation also relies on the shared grid code. No production setting, favorite, history entry or metadata record was intentionally edited.
 
 Retest with the same account, layout preference and thumbnail size. Allow personalized sections to load, then check again after refresh and after returning from details. Include a narrow phone, both sides of the 768 px layout switch, a portrait tablet and both sides of the 1280 px catalog switch. Verify a known portrait scene both from the catalog and through Clips. Check playback controls, switching versions and returning from the mini player.
+
+## Release review · 16 December 2026
+
+The signed-in RS90 review covered Home, Scenes, Films, portrait scene and film details, Performers, Studios, Collection, Settings and Admin at phone, tablet and desktop widths. Galleries, Categories and Search had additional narrow and compact desktop checks. No page-level horizontal overflow was observed on those routes. An internal header collision still occurred even when the page width looked correct.
+
+| Priority | Finding | Resolution |
+| --- | --- | --- |
+| High | At 1536 CSS pixels the search field covered 80 pixels of My Collection. | Give navigation the space between the brand and search. Keep secondary links in More until the navigation itself has room. |
+| High | Home performers could come from the first library even when Home selected Main Library. | Pass the selected library into the directory query and isolate its cached results. |
+| Medium | Some cast overflow buttons measured only 13 by 20 CSS pixels. | Reserve at least 24 by 24 for inline counts and use 44 for primary actions and menu rows. Keep the compact card caption at its existing minimum height. |
+| Medium | A late favorites response could update a discarded provider. | Invalidate the outstanding read during cleanup. |
+
+### Reference for native clients
+
+Keep title, year, studio and cast in the same reading order. Keep the title action menu beside the caption, with recommendation explanations inside. Preserve access to the full cast even when only the overflow count fits. Use native target sizes, focus behavior and text scaling. On TV, ensure the remote can reach each action and focus returns to the originating card after dismissal. Treat the selected library and content filters as part of every Home row's identity.
+
+### Decisions still open
+
+- Long film credits can push the synopsis down on phones. Consider a short linked cast preview and an explicit full-cast action on details.
+- My Collection sits in More at intermediate desktop widths. Consider making it a permanent primary destination and letting a less frequent destination move into More.
+- Inline cast counts are smaller than primary actions. Consider a full-size cast control on touch layouts if the extra caption height is acceptable.
+
+The viewport checks cover layout. They do not establish physical touch accuracy, screen-reader behavior, remote focus or native parity.

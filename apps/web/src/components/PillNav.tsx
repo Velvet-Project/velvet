@@ -132,7 +132,7 @@ const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
       key={item.path}
       to={item.path}
       search={item.path === '/films' || item.path === '/scenes' ? browseSearch : undefined}
-      className={`flex min-h-[36px] items-center gap-1.5 whitespace-nowrap border-b-2 text-[13px] font-medium transition-colors duration-150 ${
+      className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap border-b-2 text-[13px] font-medium transition-colors duration-150 ${
         menu ? 'w-full px-3 py-2' : 'px-3 py-1.5'
       } ${
         isActive(item)
@@ -148,19 +148,19 @@ const PillNav: React.FC<PillNavProps> = ({ compactSearchOpen = false }) => {
   return (
     <nav
       data-help-tour="primary-nav"
-      className="hidden min-w-0 flex-1 items-center gap-1 overflow-visible lg:flex"
+      className="catalog-nav hidden min-w-0 flex-1 items-center gap-1 overflow-visible lg:flex"
       aria-label={t`Main navigation`}
     >
       {primaryItems.map((item) => renderLink(item))}
 
-      <div className="hidden items-center gap-1 2xl:flex">
+      <div className="catalog-nav-links items-center gap-1">
         {secondaryItems.map((item) => renderLink(item))}
       </div>
 
       {secondaryItems.length > 0 ? (
-        <details ref={moreRef} className="group relative 2xl:hidden">
+        <details ref={moreRef} className="catalog-nav-more group relative">
           <summary
-            className={`flex min-h-[36px] cursor-pointer list-none items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-1.5 text-[13px] font-medium transition-colors [&::-webkit-details-marker]:hidden ${
+            className={`flex min-h-11 cursor-pointer list-none items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-1.5 text-[13px] font-medium transition-colors [&::-webkit-details-marker]:hidden ${
               secondaryActive
                 ? 'border-crimson-500 text-pearl-50'
                 : 'border-transparent text-pearl-400 hover:text-pearl-200'

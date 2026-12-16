@@ -225,16 +225,13 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
                 ) : (
                   <img src="/velvet-logo.svg" alt="" className="h-7 w-auto" />
                 )}
-                <span dir="auto" className="hidden truncate xs:inline">
+                <span dir="auto" className="hidden max-w-40 truncate xs:inline">
                   {displayName}
                 </span>
               </Link>
 
               {/* Desktop pill nav */}
               <PillNav compactSearchOpen={isCompactSearch && searchOpen} />
-
-              {/* Spacer */}
-              <div className="hidden min-w-0 flex-1 xl:block" />
 
               {/* One search owner for every breakpoint, so a single instance handles global open,
                   focus, scroll lock and requests, and keeps its draft when the viewport changes.
