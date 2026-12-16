@@ -27,6 +27,8 @@ type RecommendationSnapshot struct {
 // SceneID and PerformerID names the context. EntityIDs are transient favorite
 // seeds that live only for one request.
 type RecommendationQuery struct {
+	// RankingOnly defers library-wide card summaries until after paging.
+	RankingOnly bool
 	LibraryID   string
 	SceneID     string
 	PerformerID string
@@ -87,19 +89,28 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 	// filtered source still returns its full bound.
 	category := sceneContentCategorySQL(query.Category, "s")
 	ids := []string{}
+	rankingOnly := query.RankingOnly && sceneID == "" && query.PerformerID == ""
+	columns := "s.id"
+	if rankingOnly {
+		columns += ",s.updated_at"
+	}
 	var sourceError error
 	collect := func(source, condition, order string, args ...any) error {
 		values := append([]any{libraryID}, args...)
 		sourceCtx, cancel := context.WithTimeout(ctx, 750*time.Millisecond)
 		defer cancel()
-		rows, err := database.sql.QueryContext(sourceCtx, database.bind(`SELECT s.id`+eligibility+category+condition+` ORDER BY `+order), values...)
+		rows, err := database.sql.QueryContext(sourceCtx, database.bind(`SELECT `+columns+eligibility+category+condition+` ORDER BY `+order), values...)
 		if err != nil {
 			return fmt.Errorf("retrieve recommendation source: %w", err)
 		}
 		defer rows.Close()
 		for rows.Next() {
-			var id string
-			if err := rows.Scan(&id); err != nil {
+			var id, updated string
+			fields := []any{&id}
+			if rankingOnly {
+				fields = append(fields, &updated)
+			}
+			if err := rows.Scan(fields...); err != nil {
 				return err
 			}
 			if id == sceneID {
@@ -107,6 +118,13 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 			}
 			if _, ok := result.Sources[id]; !ok {
 				ids = append(ids, id)
+				if rankingOnly {
+					stamp, err := parseTime(updated)
+					if err != nil {
+						return err
+					}
+					result.Scenes = append(result.Scenes, Scene{ID: id, LibraryID: libraryID, UpdatedAt: stamp})
+				}
 			}
 			if !slices.Contains(result.Sources[id], source) {
 				result.Sources[id] = append(result.Sources[id], source)
@@ -176,6 +194,15 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 	}
 	if len(ids) == 0 && sourceError != nil {
 		return result, sourceError
+	}
+	if rankingOnly {
+		// Rank uses relationships, provenance and IDs. Metadata, projections,
+		// artwork and rendition selection are needed only for displayed cards.
+		if err := database.hydrateSceneEntitySummaries(ctx, result.Scenes); err != nil {
+			return result, err
+		}
+		sortRecommendationScenes(result.Scenes)
+		return result, nil
 	}
 	if err := database.hydrateRecommendationScenes(ctx, libraryID, ids, &result); err != nil {
 		return result, err
@@ -289,7 +316,7 @@ func (database *Database) countRecommendationTags(ctx context.Context, tags []Sc
 	return rows.Err()
 }
 
-// hydrateRecommendationScenes loads summaries in batches of at most 200 and
+// hydrateRecommendationScenes loads full summaries for the bounded pool and
 // keeps only scenes of the requested library.
 func (database *Database) hydrateRecommendationScenes(ctx context.Context, libraryID string, ids []string, result *RecommendationSnapshot) error {
 	// The source limits bound this internal set. Hydrate it once so every

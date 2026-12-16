@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/contentcategory"
@@ -42,18 +43,27 @@ func (handler *Handler) listRecommendations(response http.ResponseWriter, reques
 			writeAPIError(response, request, 404, "not_found", "The recommendation context was not found.")
 			return
 		}
-		var groups [][]userdata.EntityFavorite
-		for _, kind := range []string{"performers", "studios", "tags"} {
-			if ctx.Err() != nil {
-				writeHomeRailError(response, request, ctx.Err())
+		// The provider reads are independent. Keep actor scope and seed order
+		// fixed, and write headers only on the handler goroutine.
+		subject, role := handler.accountActor(principal)
+		kinds := [...]string{"performers", "studios", "tags"}
+		var results [len(kinds)]userdata.Result
+		var errs [len(kinds)]error
+		var wg sync.WaitGroup
+		for i, kind := range kinds {
+			wg.Go(func() {
+				results[i], errs[i] = handler.homeRails.Invoke(ctx, subject, role, userdata.Request{Operation: userdata.OpListEntityFavorites, Kind: kind})
+			})
+		}
+		wg.Wait()
+		groups := make([][]userdata.EntityFavorite, len(kinds))
+		for i, result := range results {
+			reportClearGenerations(response, result.ClearGenerations, errs[i])
+			if errs[i] != nil {
+				writeHomeRailError(response, request, errs[i])
 				return
 			}
-			result, err := handler.invokeHomeRails(response, request, principal, userdata.Request{Operation: userdata.OpListEntityFavorites, Kind: kind})
-			if err != nil {
-				writeHomeRailError(response, request, err)
-				return
-			}
-			groups = append(groups, result.EntityFavorites)
+			groups[i] = result.EntityFavorites
 		}
 		seeds, err := scope.RecommendationSeeds(ctx, groups)
 		if err != nil {

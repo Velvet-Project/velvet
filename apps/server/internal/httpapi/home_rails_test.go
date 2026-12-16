@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -161,6 +162,7 @@ func homeRailSceneIDs(page map[string]any) []string {
 }
 
 type userDataForwarder struct {
+	mu            sync.Mutex
 	subject, role string
 	request       userdata.Request
 	result        userdata.Result
@@ -177,6 +179,8 @@ func (store *userDataForwarder) Capabilities(context.Context) userdata.Capabilit
 // catalog over a home-rails.v6 provider, a successful answer always carries
 // the account's clear generations: the configured ones, or forwarderGenerations.
 func (store *userDataForwarder) Invoke(_ context.Context, subject, role string, request userdata.Request) (userdata.Result, error) {
+	store.mu.Lock()
+	defer store.mu.Unlock()
 	store.subject, store.role, store.request = subject, role, request
 	result := store.result
 	if store.err == nil && result.ClearGenerations == nil {

@@ -201,11 +201,26 @@ func TestRankMatchesLegacyOnEvaluationFixtures(t *testing.T) {
 }
 
 type fixedStore struct {
+	hydrated int
 	snapshot storage.RecommendationSnapshot
 }
 
 func (s *fixedStore) RecommendationCandidates(context.Context, storage.RecommendationQuery) (storage.RecommendationSnapshot, error) {
 	return s.snapshot, nil
+}
+
+func (s *fixedStore) ListSceneSummaries(_ context.Context, ids, _ []string) ([]storage.Scene, error) {
+	s.hydrated += len(ids)
+	var scenes []storage.Scene
+	for _, scene := range s.snapshot.Scenes {
+		for _, id := range ids {
+			if scene.ID == id {
+				scenes = append(scenes, scene)
+				break
+			}
+		}
+	}
+	return scenes, nil
 }
 
 func TestListPagesConcatenateToDeterministicRankAndRejectChangedRevision(t *testing.T) {
@@ -222,6 +237,9 @@ func TestListPagesConcatenateToDeterministicRankAndRejectChangedRevision(t *test
 		}
 		for _, item := range result.Items {
 			collected = append(collected, item.Scene.ID)
+		}
+		if store.hydrated != len(collected) {
+			t.Fatal("hydrated off-page summaries")
 		}
 		if result.NextCursor == nil {
 			break

@@ -26,6 +26,7 @@ var ErrInvalid = errors.New("invalid recommendation request")
 var ErrChanged = errors.New("recommendation candidates changed")
 
 type Store interface {
+	ListSceneSummaries(context.Context, []string, []string) ([]storage.Scene, error)
 	RecommendationCandidates(context.Context, storage.RecommendationQuery) (storage.RecommendationSnapshot, error)
 }
 
@@ -136,7 +137,8 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	snapshot, e := s.store.RecommendationCandidates(ctx, storage.RecommendationQuery{LibraryID: r.LibraryID, SceneID: r.SceneID, PerformerID: r.PerformerID, Seed: r.Seed, Video: r.Video, EntityIDs: r.EntityIDs, Category: r.Category})
+	home := r.SceneID == "" && r.PerformerID == ""
+	snapshot, e := s.store.RecommendationCandidates(ctx, storage.RecommendationQuery{RankingOnly: home, LibraryID: r.LibraryID, SceneID: r.SceneID, PerformerID: r.PerformerID, Seed: r.Seed, Video: r.Video, EntityIDs: r.EntityIDs, Category: r.Category})
 	if e != nil {
 		return page, e
 	}
@@ -151,6 +153,27 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 	}
 	end := min(c.Offset+r.Limit, len(ranked))
 	page.Items = ranked[c.Offset:end]
+	if home && len(page.Items) > 0 {
+		ids := make([]string, len(page.Items))
+		for i, item := range page.Items {
+			ids[i] = item.Scene.ID
+		}
+		scenes, err := s.store.ListSceneSummaries(ctx, ids, []string{r.LibraryID})
+		if err != nil {
+			return Page{}, err
+		}
+		byID := make(map[string]storage.Scene, len(scenes))
+		for _, scene := range scenes {
+			byID[scene.ID] = scene
+		}
+		for i, item := range page.Items {
+			scene, ok := byID[item.Scene.ID]
+			if !ok || !scene.UpdatedAt.Equal(item.Scene.UpdatedAt) || !slices.Equal(scene.Performers, item.Scene.Performers) || !slices.Equal(scene.Studios, item.Scene.Studios) || !slices.Equal(scene.Tags, item.Scene.Tags) {
+				return Page{}, ErrChanged
+			}
+			page.Items[i].Scene = scene
+		}
+	}
 	if end < len(ranked) {
 		encoded, _ := json.Marshal(cursor{Version, query, page.Revision, end})
 		next := base64.RawURLEncoding.EncodeToString(encoded)

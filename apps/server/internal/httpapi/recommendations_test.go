@@ -6,7 +6,9 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
 	"github.com/Velvet-Project/velvet-server/internal/httpapi"
@@ -94,6 +96,26 @@ func TestRecommendationsRetrieveRelatedIdentitiesAndBindPagination(t *testing.T)
 	performJSONRequest(t, handler.Routes(), http.MethodGet, "/api/v1/admin/recommendations/diagnostics", nil, http.StatusForbidden)
 }
 
+// Hold each provider read until all three have started. A serial handler
+// would time out before it could request the next kind.
+type concurrentFavorites struct {
+	*userDataForwarder
+	started atomic.Int32
+	ready   chan struct{}
+}
+
+func (p *concurrentFavorites) Invoke(ctx context.Context, subject, role string, req userdata.Request) (userdata.Result, error) {
+	if p.started.Add(1) == 3 {
+		close(p.ready)
+	}
+	select {
+	case <-p.ready:
+		return p.userDataForwarder.Invoke(ctx, subject, role, req)
+	case <-time.After(2 * time.Second):
+		return userdata.Result{}, context.DeadlineExceeded
+	}
+}
+
 func TestAccountRecommendationRetrievalUsesOnlyTheOptedInProvider(t *testing.T) {
 	db, library, scene := createHTTPCatalogFixture(t)
 	performer, err := db.CreateCatalogEntity(context.Background(), storage.CreateCatalogEntityParams{LibraryID: library.ID, Kind: storage.CatalogEntityPerformer, Name: "Favorite performer"})
@@ -104,7 +126,7 @@ func TestAccountRecommendationRetrievalUsesOnlyTheOptedInProvider(t *testing.T) 
 		t.Fatal(err)
 	}
 	provider := &userDataForwarder{result: userdata.Result{EntityFavorites: []userdata.EntityFavorite{{ID: performer.ID, Name: performer.Name}}}}
-	handler := httpapi.NewTestHandler(t, httpapi.Dependencies{Identity: identityResolverStub{principal: alicePrincipal}, HomeRails: provider, Libraries: db, AccountScope: db, Recommendations: recommendations.New(db)})
+	handler := httpapi.NewTestHandler(t, httpapi.Dependencies{Identity: identityResolverStub{principal: alicePrincipal}, HomeRails: &concurrentFavorites{userDataForwarder: provider, ready: make(chan struct{})}, Libraries: db, AccountScope: db, Recommendations: recommendations.New(db)})
 	path := "/api/v1/libraries/" + library.ID + "/account-recommendations"
 	result := performJSONRequest(t, handler.Routes(), http.MethodGet, path, nil, http.StatusOK)
 	item := result["items"].([]any)[0].(map[string]any)
