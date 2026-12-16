@@ -128,7 +128,7 @@ const Homepage: React.FC = () => {
       if (!personalized) return { type: 'discovery' };
       let reason = reasons.get(scene.id);
       if (!reason) {
-        reason = assignFeedReason(scene, history, affinity, signals);
+        reason = assignFeedReason(scene, history, affinity, signals, 'individual');
         reasons.set(scene.id, reason);
       }
       return reason;

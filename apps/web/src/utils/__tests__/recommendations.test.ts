@@ -645,12 +645,15 @@ it('explains an individual match even in diverse history without relying on one 
     makeHistory({ id: String(i), title: 'Title ' + i, tags: [tag('common'), tag(String(i))] })
   );
   const scene = makeScene({ tags: [tag('common'), tag('21')] });
-  expect(assignFeedReason(scene, history, affinity)).toEqual({
+  expect(assignFeedReason(scene, history, affinity, undefined, 'individual')).toEqual({
     type: 'recommendation',
     because: 'Title 21',
   });
-  expect(assignFeedReason({ ...scene, id: '21' }, history, affinity).type).toBe('new_release');
-  expect(assignFeedReason({ ...scene, contentType: 'film' }, history, affinity).type).toBe(
-    'new_release'
-  );
+  expect(
+    assignFeedReason({ ...scene, id: '21' }, history, affinity, undefined, 'individual').type
+  ).toBe('new_release');
+  expect(
+    assignFeedReason({ ...scene, contentType: 'film' }, history, affinity, undefined, 'individual')
+      .type
+  ).toBe('new_release');
 });
