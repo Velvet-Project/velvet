@@ -43,6 +43,16 @@ class OfflineAccountSession(private val scope: OfflineScope, storage: OfflineDoc
     val sync = AccountSyncOutbox(scope,storage,account)
     @Volatile private var retired = false
     val isActive get() = !retired
+    /** Only while the download remains admitted. No authority to read other targets or send edits. */
+    fun offlineResume(permit: OfflineProgressPermit, now: Long): Long? {
+        if(retired || downloads.installationId()!=permit.installation || retired) throw OfflineAccountException("denied")
+        return sync.offlineResume(permit,now)
+    }
+    fun recordOfflineProgress(permit: OfflineProgressPermit, positionMs: Long, durationMs: Long, finished: Boolean,
+        historySession: String? = null, now: Long, admission: AccountSyncAdmission) {
+        if(retired || downloads.installationId()!=permit.installation || retired) throw OfflineAccountException("denied")
+        sync.progressIntent(permit,positionMs,durationMs,finished,historySession,now,admission)
+    }
     companion object {
         /** Whether a missing or expired policy keeps the user's own sync data sealed (plaintext,
          * unreadable until a fresh policy admits it). Decided by the owner on 2026-11-10: keep.

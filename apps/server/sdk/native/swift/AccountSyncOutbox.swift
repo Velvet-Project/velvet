@@ -147,13 +147,22 @@ public actor AccountSyncOutbox {
         /// This device's write applied at `revision`, until the target is read again.
         var acknowledged: Bool?
         var acknowledgedValue: [String: JSONValue]?
+        // Only a verified download can pin a position. This scalar is never projected by generic reads.
+        var progressExpiry: Int64?
+        var progressPosition: Int64?
+        mutating func rememberPosition() {
+            guard progressExpiry != nil else { return }
+            if case let .int(ms)? = value?["positionMs"], ms >= 0 { progressPosition = Int64(ms) }
+            else { progressPosition = value == nil ? 0 : nil }
+        }
         init(target: AccountSyncTarget, revision: String?, observedAt: Int64) { self.target = target; self.revision = revision; self.observedAt = observedAt }
         /// A canonical value at `revision` replaces anything this device inferred.
         mutating func adopt(revision: String?, value: [String: JSONValue]?, at time: Int64) {
             self.revision = revision; self.value = value; valueKnown = true; valueRevision = revision
+            rememberPosition()
             observedAt = time; readID = nil; acknowledged = nil; acknowledgedValue = nil
         }
-        mutating func forget() { forgetServerValue(); acknowledged = nil; acknowledgedValue = nil }
+        mutating func forget() { progressPosition = nil; forgetServerValue(); acknowledged = nil; acknowledgedValue = nil }
         /// Drops what was read from the server; this device's own applied write stays.
         mutating func forgetServerValue() { value = nil; valueKnown = false; valueRevision = nil; readID = nil }
         /// A clear of the category erased the server copy and this device's applied writes. The
@@ -161,6 +170,7 @@ public actor AccountSyncOutbox {
         /// ticket: its answer may have been made before the clear, whatever generation it names. Only
         /// `keeping`, the read whose own answer taught the clear, keeps it.
         mutating func forgetCleared(keeping read: String? = nil) {
+            progressPosition = nil; progressExpiry = nil
             value = nil; valueKnown = false; valueRevision = nil; acknowledged = nil; acknowledgedValue = nil
             if readID != read { readID = nil }
         }
@@ -488,12 +498,68 @@ public actor AccountSyncOutbox {
         playbackSession: String? = nil, admission: AccountSyncAdmission? = nil) async throws -> String {
         try admit(authority, now)
         guard authority.serverStorage else { throw AccountSyncError.denied }
+        return try await appendIntent(target: target, value: value, observedRevision: observedRevision,
+            clearGeneration: clearGeneration, now: now, playbackSession: playbackSession, admission: admission)
+    }
+
+    /// Pin only the position under this grant, never the rest of the server response.
+    func offlineResume(_ permit: OfflineProgressPermit, now: Int64) async throws -> Int64? {
+        try checkProgress(permit, now: now)
+        let target = AccountSyncTarget(kind: .resume, id: permit.sceneId, libraryId: permit.libraryId)
+        return try await mutate(now: now) { document in
+            try checkProgressDocument(document, category: .resume, generation: permit.resume)
+            guard let state = project(document, target),
+                  let index = document.observations.firstIndex(where: { key($0.target) == key(target) }) else { throw AccountSyncError.unobserved }
+            if !state.hasLocalIntent {
+                if !state.valueKnown {
+                    let saved = document.observations[index]
+                    guard let expires = saved.progressExpiry, now / 1000 < expires,
+                          let ms = saved.progressPosition, ms >= 0 else { throw AccountSyncError.unobserved }
+                    return ms == 0 ? nil : ms
+                }
+                document.observations[index].progressExpiry = permit.expires
+                document.observations[index].rememberPosition()
+            }
+            guard let value = state.hasLocalIntent ? state.localValue : state.value else { return nil }
+            guard case let .int(position)? = value["positionMs"], position >= 0 else { throw AccountSyncError.invalid }
+            return Int64(position)
+        }
+    }
+
+    private func checkProgress(_ permit: OfflineProgressPermit, now: Int64) throws {
+        try open()
+        guard account?.accountId == permit.subject, scope.environment == permit.environment,
+              now >= 0, now / 1000 >= permit.issued, now / 1000 < permit.expires else { throw AccountSyncError.denied }
+    }
+
+    private func checkProgressDocument(_ doc: Document, category: AccountSyncCategory, generation: Int64) throws {
+        guard !doc.suspended, doc.held[category] == generation,
+              !doc.pendingRefusals.contains(where: { $0.category == category }) else { throw AccountSyncError.cleared }
+    }
+
+    func progressIntent(_ permit: OfflineProgressPermit, positionMs: Int64, durationMs: Int64, finished: Bool,
+                        historySession: String?, now: Int64, admission: @escaping AccountSyncAdmission) async throws {
+        try checkProgress(permit, now: now)
+        guard durationMs > 0, (0...durationMs).contains(positionMs) else { throw AccountSyncError.invalid }
+        let history = historySession != nil
+        let target = AccountSyncTarget(kind: history ? .history : .resume, id: permit.sceneId, libraryId: history ? nil : permit.libraryId)
+        let value: [String: JSONValue]? = history
+            ? ["plays": .int(1), "watchedSeconds": .double(min(1_000_000, Double(positionMs) / 1000)),
+               "durationSeconds": .double(min(1_000_000, Double(durationMs) / 1000))]
+            : finished ? nil : ["positionMs": .int(Int(positionMs)), "durationMs": .int(Int(durationMs))]
+        _ = try await appendIntent(target: target, value: value, observedRevision: nil, clearGeneration: history ? permit.history : permit.resume,
+            now: now, playbackSession: historySession, admission: admission, progress: true)
+    }
+
+    private func appendIntent(target: AccountSyncTarget, value: [String: JSONValue]?, observedRevision: String?, clearGeneration: Int64,
+                              now: Int64, playbackSession: String?, admission: AccountSyncAdmission?, progress: Bool = false) async throws -> String {
         guard valid(target), let category = AccountSyncCategory(target: target), (0...AccountSyncClearGenerations.maximum).contains(clearGeneration),
               observedRevision == nil || revision(observedRevision),
               playbackSession == nil || target.kind == .history && playbackSession!.range(of: "^[A-Za-z0-9][A-Za-z0-9-]{0,63}$", options: .regularExpression) != nil else { throw AccountSyncError.invalid }
         try validate(value)
         let id = UUID().uuidString.lowercased()
         return try await mutate(now: now) { document in
+            if progress { try checkProgressDocument(document, category: category, generation: clearGeneration) }
             if document.held[category] == nil, document.epoch(category) == 0 { document.generations[category.rawValue] = clearGeneration }
             guard document.held[category] == clearGeneration else { throw AccountSyncError.cleared }
             let observation = observe(&document, target, now)

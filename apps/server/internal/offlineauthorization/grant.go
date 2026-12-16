@@ -17,9 +17,16 @@ const GrantType = "velvet-offline-grant+jwt"
 // download reservation and the policy's retention.
 const GrantLifetime = 7 * 24 * time.Hour
 
+// Progress limits local progress edits to the categories observed at issue.
+type Progress struct {
+	Resume  int64 `json:"resume"`
+	History int64 `json:"history"`
+}
+
 // GrantClaims authorize local playback of one downloaded rendition on one
 // installation of one account. Every identifier is opaque.
 type GrantClaims struct {
+	Progress       *Progress   `json:"progress,omitempty"`
 	Version        string      `json:"version"`
 	ID             string      `json:"jti"`
 	Issuer         string      `json:"iss"`

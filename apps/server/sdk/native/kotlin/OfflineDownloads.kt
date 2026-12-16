@@ -87,7 +87,7 @@ class OfflineDownloadHttpTransport(private val scope: OfflineScope, private val 
 
 /** Opaque, bounded local bytes. Hook onInvalidated to stop the platform player;
  * callbacks can arrive on the scheduler/worker thread. No bearer or remote URL. */
-class OfflineLocalMedia internal constructor(val media: OfflineMediaIdentity, val sizeBytes: Long, val expiresAt: Long, val scene: CanonicalScene?,
+class OfflineLocalMedia internal constructor(val progress: OfflineProgressPermit?, val media: OfflineMediaIdentity, val sizeBytes: Long, val expiresAt: Long, val scene: CanonicalScene?,
     private val reader: (Long,Int)->ByteArray, private val closer: ()->Unit) : Closeable {
     fun read(offset: Long, length: Int): ByteArray = reader(offset,length)
     override fun close() = closer()
@@ -533,8 +533,17 @@ class OfflineDownloadManager(scope: OfflineScope, private val storage: OfflineDo
         } finally {requests.remove(lease)}
     }
     fun reconcile(authority: OfflineDownloadAuthority) = grantOperation {writeRevocations();sweep(authority)}
+    fun progressPermit(id: String, authority: OfflineDownloadAuthority): OfflineProgressPermit? {
+        reconcile(authority)
+        val snapshot=document()
+        val initial=job(snapshot,id)
+        val permit=admitLocal(snapshot,initial,OfflinePlaybackMode.THEATER)
+        if(retired)fail("closed")
+        checkLocalPolicy(initial,OfflinePlaybackMode.THEATER,authority)
+        return permit
+    }
     fun open(id: String, mode: OfflinePlaybackMode, onInvalidated: ()->Unit, authority: OfflineDownloadAuthority): OfflineLocalMedia {
-        reconcile(authority);val snapshot=document();val initial=job(snapshot,id);admitLocal(snapshot,initial,mode)
+        reconcile(authority);val snapshot=document();val initial=job(snapshot,id);val progress=admitLocal(snapshot,initial,mode)
         // A revocation or dropped grant that landed during the loads above refuses the open here.
         if(retired)fail("closed");checkLocalPolicy(initial,mode,authority)
         // The reader keeps the job as admitted; a refreshed grant updates it (attachPlaybackGrant).
@@ -547,7 +556,7 @@ class OfflineDownloadManager(scope: OfflineScope, private val storage: OfflineDo
         // above is seen here or stops this reader.
         if(denied(reader.job)) {invalidate();fail("denied")}
         expiryTick(java.lang.ref.WeakReference(this),key,0)
-        return OfflineLocalMedia(initial.media,initial.media.sizeBytes,initial.expiresAt,initial.scene?.let {OfflineSceneSelection.select(it,initial.media)},{offset,length->
+        return OfflineLocalMedia(progress,initial.media,initial.media.sizeBytes,initial.expiresAt,initial.scene?.let {OfflineSceneSelection.select(it,initial.media)},{offset,length->
             if(closed.get())fail("unavailable")
             if(offset<0 || length !in 0..CHUNK_BYTES || offset>initial.media.sizeBytes-length)fail("invalid")
             try {
@@ -661,7 +670,7 @@ class OfflineDownloadManager(scope: OfflineScope, private val storage: OfflineDo
             if(job==null || job.state!=OfflineDownloadState.COMPLETE || !modeAllowed(reader.mode,job.permissions) || !holdsGrant(job,now))reader.invalidate()}
         requests.values.forEach {(id,request)->if(states.none {it.id==id && it.state==OfflineDownloadState.DOWNLOADING})request.cancel()}
     }
-    private fun admitLocal(doc: Document, job: Job, mode: OfflinePlaybackMode) {
+    private fun admitLocal(doc: Document, job: Job, mode: OfflinePlaybackMode): OfflineProgressPermit? {
         if(denied(job))fail("denied")
         if(job.state!=OfflineDownloadState.COMPLETE || received(job)!=job.media.sizeBytes || job.expiresAt<=clock())fail("unavailable")
         val context=doc.context ?: fail("identity")
@@ -674,6 +683,7 @@ class OfflineDownloadManager(scope: OfflineScope, private val storage: OfflineDo
         val latest=document();val current=job(latest,job.id)
         if(current.state!=OfflineDownloadState.COMPLETE || current.token!=job.token || current.grant==null || latest.context!=doc.context || latest.installationId!=doc.installationId ||
             current.expiresAt<=clock() || !holdsGrant(current,clock()) || !modeAllowed(mode,current.permissions))fail("unavailable")
+        return if(current.grant==job.grant) playback.permit() else null
     }
     /** The playback grant gates every local read. A fresh policy for the library, when
      * there is one, applies as well; without one the grant alone admits theater playback

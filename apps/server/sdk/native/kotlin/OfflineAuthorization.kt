@@ -20,9 +20,16 @@ data class OfflineGrant(val version: String, val iss: String, val sub: String, v
 }
 /** The offline playback grant: authority to play the downloaded bytes on one installation
  * until [exp], revocable by its id ([jti]) when the device is online. */
+class OfflineProgressPermit internal constructor(val libraryId: String, val sceneId: String, val resume: Long, val history: Long,
+    internal val subject: String, internal val installation: String, internal val environment: String, internal val issued: Long, internal val expires: Long)
+
+data class OfflineProgressGenerations(val resume: Long?, val history: Long?)
+
 data class OfflinePlaybackGrantClaims(val version: String, val jti: String, val iss: String, val sub: String, val installation: String, val environment: String,
     val libraryId: String, val sceneId: String, val editionId: String, val presentationId: String, val renditionId: String,
-    val sha256: String, val sizeBytes: Long, val policyRevision: Long, val iat: Long, val exp: Long, val permissions: OfflinePlaybackPermissions) {
+    val sha256: String, val sizeBytes: Long, val policyRevision: Long, val iat: Long, val exp: Long, val permissions: OfflinePlaybackPermissions,
+    val progress: OfflineProgressGenerations? = null) {
+    internal fun permit() = progress?.let { OfflineProgressPermit(libraryId,sceneId,it.resume!!,it.history!!,sub,installation,environment,iat,exp) }
     val media get() = OfflineMediaIdentity(libraryId, sceneId, editionId, presentationId, renditionId, sha256, sizeBytes)
 }
 class OfflineAuthorizationException(val code: String) : IllegalStateException("Offline authorization: $code")
@@ -54,11 +61,21 @@ object OfflineAuthorization {
         checkIdentity(grant.iss, grant.sub, grant.environment, grant.media, media, trusted)
         if (!uuid(installationId) || grant.installation != installationId) fail("identity")
         checkTimes(grant.policyRevision, grant.iat, grant.exp, trusted, now)
+        grant.progress?.let {
+            val fields = mapper.readTree(payload)["progress"]
+            for (key in listOf("resume","history")) {
+                val number = fields.path(key)
+                if (!number.isIntegralNumber || !number.canConvertToLong() || number.longValue() !in 0..AccountSyncClearGenerations.MAXIMUM) fail("invalid")
+            }
+        }
         return grant
     }
 
     /** Checks the clock, the pinned context, the protected header and the ES256 signature;
      * returns the payload bytes. Claims are checked by the caller. */
+    fun verifyProgress(token: String, trusted: OfflineAuthorizationContext, media: OfflineMediaIdentity, installationId: String,
+        now: Long, lastObservedTime: Long = 0) = verifyPlaybackGrant(token,trusted,media,installationId,now,lastObservedTime).permit()
+
     private fun verifiedPayload(token: String, type: String, trusted: OfflineAuthorizationContext, now: Long, lastObservedTime: Long): ByteArray {
         if (now < 0 || lastObservedTime < 0 || now < lastObservedTime) fail("clock")
         if (token.toByteArray().size > 8192 || trusted.version.value != "v1" || trusted.environment.value !in listOf("production", "demo") ||

@@ -352,6 +352,52 @@ final class AccountSyncOutboxFixtureTests: XCTestCase {
     private let sessionAccount = String(repeating: "a", count: 64)
     private let scope = OfflineScope(server: "https://velvet.example", environment: "production", account: "actor-a")
     private var favorite: AccountSyncTarget { AccountSyncTarget(kind: .sceneFavorite, id: "scene-a", libraryId: "library-a") }
+    func testOfflineProgressSurvivesRestartButCannotCrossAClearOrAuthorizeSync() async throws {
+        let storage = OfflineFixtureDocumentStorage(), auth = try authority()
+        let first = try await OfflineAccountSession(scope: scope, storage: storage, accountId: sessionAccount)
+        let installation = try await first.downloads.installationId()
+        let permit = OfflineProgressPermit(libraryId: "library-a", sceneId: "scene-a", resume: 0, history: 0,
+            subject: sessionAccount, installation: installation, environment: "production", issued: 0, expires: 3600)
+        let resume = AccountSyncTarget(kind: .resume, id: "scene-a", libraryId: "library-a")
+        let history = AccountSyncTarget(kind: .history, id: "scene-a")
+        let one = revision("1")
+        for target in [resume, history] {
+            _ = try await first.sync.refresh(target: target, transport: { target in
+                AccountSyncResult(clearGenerations: zeroMap, status: .read, revision: one,
+                    value: target.kind == .resume ? ["positionMs": .int(12000)] : nil)
+            }, authority: { auth }, clock: { 1000 })
+        }
+        let initial = try await first.offlineResume(permit, now: 1002)
+        XCTAssertEqual(initial, 12000)
+        try await first.sync.purge(policy: nil, now: 80000)
+        let preserved = try await first.offlineResume(permit, now: 80001)
+        XCTAssertEqual(preserved, 12000)
+        for session in [nil, "play-one", "play-one"] {
+            try await first.recordOfflineProgress(permit, positionMs: 35000, durationMs: 120000, finished: false,
+                historySession: session, now: 81000, admission: { _ in true })
+        }
+        do { _ = try await first.sync.pending(authority: auth, now: 81001); XCTFail("expired policy read the journal") }
+        catch AccountSyncError.denied {}
+        await first.retire()
+        let second = try await OfflineAccountSession(scope: scope, storage: storage, accountId: sessionAccount)
+        let position = try await second.offlineResume(permit, now: 82000)
+        XCTAssertEqual(position, 35000)
+        do { try await second.recordOfflineProgress(permit, positionMs: 60000, durationMs: 120000, finished: false,
+            now: 82001, admission: { _ in false }); XCTFail("personalization denial ignored") }
+        catch AccountSyncError.refused {}
+        _ = try await second.sync.adoptClearGenerations([.resume: 4], epochs: second.sync.clearEpochs())
+        do { _ = try await second.offlineResume(permit, now: 83000); XCTFail("read after clear") }
+        catch AccountSyncError.cleared {}
+        do { try await second.recordOfflineProgress(permit, positionMs: 90000, durationMs: 120000, finished: false,
+            now: 83001, admission: { _ in true }); XCTFail("restamped old progress") }
+        catch AccountSyncError.cleared {}
+        let pending = try await second.sync.pending(authority: weekAuthority(), now: 83002)
+        XCTAssertEqual(pending.count, 1)
+        XCTAssertEqual(pending.first?.value?["plays"], .int(1))
+        do { _ = try await second.offlineResume(permit, now: 3600000); XCTFail("expired permit") }
+        catch AccountSyncError.denied {}
+    }
+
     func testProtectedOutboxRestartOrderingConflictsReplayAndRetirement() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("velvet-outbox-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/Velvet-Project/velvet-server/internal/offlineauthorization"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
+	"github.com/Velvet-Project/velvet-server/internal/userdata"
 )
 
 // OfflineGrantStore records issued offline playback grants and their
@@ -40,6 +41,26 @@ func (handler *Handler) offlineGrantAdmitted(response http.ResponseWriter, reque
 		writeAPIError(response, request, http.StatusTooManyRequests, "offline_grant_rate_limited", "Too many offline playback grant requests; retry later.")
 	}
 	return allowed
+}
+
+// Old clients (including strict JSON decoders) receive the original grant.
+// Progress is optional: a missing user-data provider must never prevent playback.
+func (handler *Handler) offlineProgress(request *http.Request, principal Principal) *offlineauthorization.Progress {
+	if request.Header.Get("Velvet-Offline-Progress") != "v1" || !handler.homeRailsPrincipalAllowed(principal) {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(request.Context(), 2*time.Second)
+	defer cancel()
+	capabilities := handler.homeRails.Capabilities(ctx)
+	if !capabilities.Available || !capabilities.Sync {
+		return nil
+	}
+	subject, role := handler.accountActor(principal)
+	result, err := handler.homeRails.Invoke(ctx, subject, role, userdata.Request{Operation: userdata.OpGetClearGenerations})
+	if err != nil || !result.ClearGenerations.Valid() {
+		return nil
+	}
+	return &offlineauthorization.Progress{Resume: result.ClearGenerations[userdata.CategoryResume], History: result.ClearGenerations[userdata.CategoryHistory]}
 }
 
 type offlineGrantRequest struct {
@@ -186,7 +207,8 @@ func (handler *Handler) issueOfflineGrant(response http.ResponseWriter, request 
 		return
 	}
 	token, err := handler.offlineAuthorization.IssueGrant(offlineauthorization.GrantClaims{
-		ID: grantID, Subject: account, Installation: input.InstallationID, Environment: handler.deployment.Mode,
+		Progress: handler.offlineProgress(request, principal),
+		ID:       grantID, Subject: account, Installation: input.InstallationID, Environment: handler.deployment.Mode,
 		LibraryID: location.LibraryID, SceneID: input.SceneID, EditionID: location.EditionID, PresentationID: location.PresentationID,
 		RenditionID: input.RenditionID, SHA256: content, SizeBytes: size, PolicyRevision: policy.Revision,
 		Permissions: offlineauthorization.Permissions{Immersive: clientXRModeAllowed("immersive", policy.Rules),

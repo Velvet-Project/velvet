@@ -34,6 +34,36 @@ class AccountSyncOutboxFixtureTest : StringSpec({
     val sessionAccount="a".repeat(64)
     fun grant(): AccountSyncAuthority = AccountSyncAuthority(mapper.readValue<EffectiveClientPolicy>(javaClass.getResourceAsStream("/offline-cache-policy.json")).copy(accountId=sessionAccount),true)
 
+    "offline progress survives restart without allowing expired sync or crossing clears" {
+        val storage=MemoryOfflineStorage()
+        val first=OfflineAccountSession(scope,storage,accountId=sessionAccount)
+        val permit=OfflineProgressPermit("library-a","scene-a",0,0,sessionAccount,first.downloads.installationId(),"production",0,3600)
+        val resume=AccountSyncTarget(AccountSyncTarget.Kind.resume,"scene-a",libraryId="library-a")
+        val history=AccountSyncTarget(AccountSyncTarget.Kind.history,"scene-a")
+        for(target in listOf(resume,history)) {
+            first.sync.refresh(target,{_,_->AccountSyncResult(ZERO_MAP,AccountSyncResult.Status.read,revision("1"),
+                if(target==resume) mapOf("positionMs" to 12000) else null)},{grant()},{1000})
+        }
+        first.offlineResume(permit,1002) shouldBe 12000L
+        first.sync.purge(null,80000)
+        first.offlineResume(permit,80001) shouldBe 12000L
+        for(session in listOf(null,"play-one","play-one")) {
+            first.recordOfflineProgress(permit,35000,120000,false,session,81000) { true }
+        }
+        fun refused(operation: ()->Unit): String? = try { operation();null } catch(error:AccountSyncException){error.code}
+        refused { first.sync.pending(grant(),81001) } shouldBe "denied"
+        first.retire()
+        val second=OfflineAccountSession(scope,storage,accountId=sessionAccount)
+        second.offlineResume(permit,82000) shouldBe 35000L
+        refused { second.recordOfflineProgress(permit,60000,120000,false,null,82001) { false } } shouldBe "refused"
+        second.sync.adoptClearGenerations(mapOf(AccountSyncCategory.RESUME to 4L), epochs=second.sync.clearEpochs())
+        refused { second.offlineResume(permit,83000) } shouldBe "cleared"
+        refused { second.recordOfflineProgress(permit,90000,120000,false,null,83001) { true } } shouldBe "cleared"
+        val fresh=grant().let { it.copy(policy=it.policy.copy(expiresAt=it.policy.expiresAt.plusDays(1))) }
+        second.sync.pending(fresh,83002).single().value?.get("plays") shouldBe 1
+        refused { second.offlineResume(permit,3600000) } shouldBe "denied"
+    }
+
     "generated HTTP sync preserves null deletion and authoritative denial before a stalled body" {
         val mode=java.util.concurrent.atomic.AtomicInteger(200)
         val release=CountDownLatch(1)

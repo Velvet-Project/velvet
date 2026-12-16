@@ -771,6 +771,10 @@ noted.
   the download authorization) for one downloaded rendition on one installation. Needs an unexpired
   download authorization for the exact content. Lifetime: the smallest of 7 days, the download
   authorization, policy retention and 30 days; `refreshAfter` is halfway.
+- A client that supports local progress sends `Velvet-Offline-Progress: v1` when issuing or
+  renewing the grant. If the account supports sync and Core confirms the clear generations,
+  the signed payload includes `progress` with integer `resume` and `history` generations.
+  Without that claim the playback grant gives no progress permission.
 - `POST /api/v1/offline-playback-grants/status` (`checkOfflinePlaybackGrants`): `active`, `revoked`
   (reason `revoked`, `authority` or `policy`), `expired` or `unknown` per grant id. A grant is revoked
   when it, or a later grant for the same installation and rendition, was revoked.
@@ -961,6 +965,16 @@ rely on.
 
 **Effective client policy is server authority; downloads play under an offline playback grant.**
 A missing or expired policy fails closed for caches, sync and transfers.
+
+A verified progress claim permits only local resume and history for that admitted download
+on the bound installation and account. While online, observe both targets in the account
+journal and call `offlineResume` with the verified permit to retain the position. Only that
+scalar survives server cache expiry under the claim. During playback, check the device's
+personalization setting and lock before reading or saving. Use `recordOfflineProgress` once
+without a session ID for resume and once with the stable playback session ID for history.
+Each category requires its own observed revision and matching signed clear generation.
+Stop on revocation, account change or expiry. Reconcile clears before replay through the
+usual authenticated sync path under a fresh policy. Never rebase old edits onto a later clear.
 
 - Downloads: a completed download is readable only under a valid offline playback grant:
   signature against the pinned key, `typ`, the pinned account, this installation, the exact media

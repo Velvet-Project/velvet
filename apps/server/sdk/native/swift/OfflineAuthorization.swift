@@ -42,9 +42,33 @@ public struct OfflineGrant: Codable, Sendable {
         OfflineMediaIdentity(libraryId: libraryId, sceneId: sceneId, editionId: editionId, presentationId: presentationId, renditionId: renditionId, sha256: sha256, sizeBytes: sizeBytes)
     }
 }
+/// Only signature verification creates this capability. It is not a policy,
+/// a network credential or a general-purpose account cache permission.
+public struct OfflineProgressPermit: Sendable {
+    public let libraryId: String
+    public let sceneId: String
+    public let resume: Int64
+    public let history: Int64
+    let subject: String
+    let installation: String
+    let environment: String
+    let issued: Int64
+    let expires: Int64
+}
+
 /// The offline playback grant: authority to play the downloaded bytes on one
 /// installation until `exp`, revocable by its id (`jti`) when the device is online.
 public struct OfflinePlaybackGrantClaims: Codable, Sendable {
+    struct Progress: Codable, Sendable {
+        let resume: Int64
+        let history: Int64
+    }
+    let progress: Progress?
+    var permit: OfflineProgressPermit? {
+        guard let progress else { return nil }
+        return OfflineProgressPermit(libraryId: libraryId, sceneId: sceneId, resume: progress.resume,
+            history: progress.history, subject: sub, installation: installation, environment: environment, issued: iat, expires: exp)
+    }
     public let version: String
     public let jti: String
     public let iss: String
@@ -93,7 +117,18 @@ public enum OfflineAuthorization {
         try check(iss: grant.iss, sub: grant.sub, environment: grant.environment, media: grant.media, expected: media, trusted: trusted)
         guard uuid(installationId), grant.installation == installationId else { throw OfflineAuthorizationError.identity }
         try check(policyRevision: grant.policyRevision, iat: grant.iat, exp: grant.exp, trusted: trusted, now: now)
+        if let progress = grant.progress {
+            let valid = 0...AccountSyncClearGenerations.maximum
+            guard valid.contains(progress.resume), valid.contains(progress.history) else { throw OfflineAuthorizationError.invalid }
+        }
         return grant
+    }
+
+    /// For platform-managed packages, after local playback admission.
+    public static func verifyProgress(token: String, trusted: OfflineAuthorizationContext, media: OfflineMediaIdentity,
+        installationId: String, now: Int64, lastObservedTime: Int64 = 0) throws -> OfflineProgressPermit? {
+        try verifyPlaybackGrant(token: token, trusted: trusted, media: media, installationId: installationId,
+                                now: now, lastObservedTime: lastObservedTime).permit
     }
 
     /// Checks the clock, the pinned context, the protected header and the ES256 signature;

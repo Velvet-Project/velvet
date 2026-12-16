@@ -62,6 +62,20 @@ public actor OfflineAccountSession {
         cache = try OfflineCache(scope: scope, storage: OfflineDocumentCacheStorage(storage: storage), maximumBytes: cacheBytes, maximumEntries: cacheEntries, account: account)
         sync = try AccountSyncOutbox(scope: scope, storage: storage, account: account)
     }
+    /// Scoped to a still-admitted download. No cache, transport or flush access.
+    public func offlineResume(_ permit: OfflineProgressPermit, now: Int64) async throws -> Int64? {
+        guard !retired, try await downloads.installationId() == permit.installation, !retired else { throw OfflineAccountError.denied }
+        return try await sync.offlineResume(permit, now: now)
+    }
+
+    /// A history session queues one counted play. Without it this queues only resume.
+    public func recordOfflineProgress(_ permit: OfflineProgressPermit, positionMs: Int64, durationMs: Int64,
+        finished: Bool, historySession: String? = nil, now: Int64, admission: @escaping AccountSyncAdmission) async throws {
+        guard !retired, try await downloads.installationId() == permit.installation, !retired else { throw OfflineAccountError.denied }
+        try await sync.progressIntent(permit, positionMs: positionMs, durationMs: durationMs, finished: finished,
+                                      historySession: historySession, now: now, admission: admission)
+    }
+
     /// Returns `policy` when it is fresh, for this environment, and for this session's account.
     /// It never binds the account: an unbound session throws `unbound`, and a policy for another
     /// account, or naming none, throws `accountMismatch`. Times are epoch ms.

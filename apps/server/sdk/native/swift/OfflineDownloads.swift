@@ -94,13 +94,15 @@ public typealias OfflineDownloadAuthority = @Sendable (String) -> EffectiveClien
 /// Opaque admitted bytes. Connect onInvalidated to stopping the platform player.
 /// No local admission exposes a bearer or a remote playback URL.
 public struct OfflineLocalMedia: Sendable {
+    public let progress: OfflineProgressPermit?
     public let media: OfflineMediaIdentity
     public let sizeBytes: Int64
     public let expiresAt: Int64
     public let scene: CanonicalScene?
     private let reader: @Sendable (Int64, Int) async throws -> Data
     private let closer: @Sendable () async -> Void
-    fileprivate init(media: OfflineMediaIdentity, expiresAt: Int64, scene: CanonicalScene?, reader: @escaping @Sendable (Int64, Int) async throws -> Data, closer: @escaping @Sendable () async -> Void) {
+    fileprivate init(progress: OfflineProgressPermit?, media: OfflineMediaIdentity, expiresAt: Int64, scene: CanonicalScene?, reader: @escaping @Sendable (Int64, Int) async throws -> Data, closer: @escaping @Sendable () async -> Void) {
+        self.progress = progress
         self.media = media; self.sizeBytes = media.sizeBytes; self.expiresAt = expiresAt; self.scene = scene; self.reader = reader; self.closer = closer
     }
     public func read(offset: Int64, length: Int) async throws -> Data { try await reader(offset, length) }
@@ -674,9 +676,18 @@ public actor OfflineDownloadManager {
         try await writeRevocations()
         try await sweep(authority)
     }
+    public func progressPermit(id: String, authority: @escaping OfflineDownloadAuthority) async throws -> OfflineProgressPermit? {
+        try await reconcile(authority: authority)
+        let snapshot = try await document(), current = try job(snapshot, id)
+        let permit = try await admitLocal(snapshot, current, .theater)
+        guard !retired else { throw OfflineDownloadError.closed }
+        try checkLocalPolicy(current, .theater, authority)
+        return permit
+    }
+
     public func open(id: String, mode: OfflinePlaybackMode, onInvalidated: @escaping @Sendable () -> Void, authority: @escaping OfflineDownloadAuthority) async throws -> OfflineLocalMedia {
         try await reconcile(authority: authority)
-        let snapshot = try await document(), current = try job(snapshot, id); try await admitLocal(snapshot, current, mode)
+        let snapshot = try await document(), current = try job(snapshot, id); let progress = try await admitLocal(snapshot, current, mode)
         guard !retired else { throw OfflineDownloadError.closed }
         // Nothing awaits from here to the reader's insertion, so a revocation or dropped grant
         // that landed during the loads above refuses the open here.
@@ -692,7 +703,7 @@ public actor OfflineDownloadManager {
                 catch { await self.invalidateReader(key, detached: true); return }
             }
         }
-        return OfflineLocalMedia(media: current.media, expiresAt: current.expiresAt, scene: current.scene,
+        return OfflineLocalMedia(progress: progress, media: current.media, expiresAt: current.expiresAt, scene: current.scene,
             reader: { [self] offset, length in try await read(key, offset, length, authority) },
             closer: { [self] in await closeReader(key) })
     }
@@ -855,7 +866,7 @@ public actor OfflineDownloadManager {
         }
         for request in requests.values where !states.contains(where: { $0.id == request.id && $0.state == .downloading }) { request.task.cancel() }
     }
-    private func admitLocal(_ document: Document, _ job: Job, _ mode: OfflinePlaybackMode) async throws {
+    @discardableResult private func admitLocal(_ document: Document, _ job: Job, _ mode: OfflinePlaybackMode) async throws -> OfflineProgressPermit? {
         guard !denied(job) else { throw OfflineDownloadError.denied }
         guard job.state == .complete, received(job) == job.media.sizeBytes, job.expiresAt > clock(), let context = document.context else { throw OfflineDownloadError.unavailable }
         let grant = try OfflineAuthorization.verify(token: job.token, trusted: context, media: job.media, now: clock() / 1000, lastObservedTime: document.lastTime / 1000)
@@ -871,6 +882,7 @@ public actor OfflineDownloadManager {
         let latest = try await self.document(), current = try self.job(latest, job.id)
         guard current.state == .complete, current.token == job.token, current.grant != nil, latest.context == context, latest.installationId == document.installationId,
               current.expiresAt > clock(), holdsGrant(current, clock()), modeAllowed(mode, current.permissions) else { throw OfflineDownloadError.unavailable }
+        return current.grant == job.grant ? playback.permit : nil
     }
     /// The playback grant gates every local read. A fresh policy for the library, when
     /// there is one, applies as well; without one the grant alone admits theater playback

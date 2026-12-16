@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"crypto/sha256"
@@ -8,8 +9,10 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"github.com/Velvet-Project/velvet-server/internal/userdata"
 	"math/big"
 	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -41,6 +44,15 @@ type offlineGrantFixture struct {
 }
 
 func newOfflineGrantFixture(t *testing.T) offlineGrantFixture {
+	return grantFixtureWithProgress(t, nil)
+}
+
+type grantProgressStore struct{ userDataForwarder }
+
+func (*grantProgressStore) Capabilities(context.Context) userdata.Capabilities {
+	return userdata.Capabilities{Available: true, Enabled: true, Sync: true}
+}
+func grantFixtureWithProgress(t *testing.T, progress *grantProgressStore) offlineGrantFixture {
 	t.Helper()
 	ctx := context.Background()
 	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
@@ -61,8 +73,12 @@ func newOfflineGrantFixture(t *testing.T) offlineGrantFixture {
 		LibraryID: library.ID, EditionID: "edition-a", PresentationID: "presentation-a", BlobID: "blob-a", SHA256: strings.Repeat("a", 64),
 		SourceRoot: t.TempDir(), RelativePath: "neutral.mp4", SizeBytes: 10, Width: 1920, Height: 1080, Bitrate: 1000000,
 	}}
-	handler := httpapi.NewTestHandler(t, httpapi.Dependencies{OfflineAuthorization: signer, OfflineGrants: database, Identity: identity,
-		Audit: database, ClientPolicies: database, PlaybackSessions: media})
+	deps := httpapi.Dependencies{OfflineAuthorization: signer, OfflineGrants: database, Identity: identity,
+		Audit: database, ClientPolicies: database, PlaybackSessions: media}
+	if progress != nil {
+		deps.HomeRails = progress
+	}
+	handler := httpapi.NewTestHandler(t, deps)
 	fixture := offlineGrantFixture{handler: handler.Routes(), identity: identity, database: database, library: library}
 	encoded, _ := json.Marshal(performJSONRequest(t, fixture.handler, http.MethodGet, "/api/v1/offline-authorization", nil, http.StatusOK))
 	if err := json.Unmarshal(encoded, &fixture.trusted); err != nil {
@@ -377,4 +393,34 @@ func TestOfflineGrantIssueAndRevocationAreRateLimited(t *testing.T) {
 	// Another principal has its own budget.
 	fixture.identity.principal.Subject = "someone-else"
 	performJSONRequest(t, fixture.handler, http.MethodPost, grantRevokePath, map[string]any{"scope": "account"}, http.StatusOK)
+}
+
+func TestOfflineProgressIsOptInAndBoundToObservedClears(t *testing.T) {
+	store := &grantProgressStore{}
+	fixture := grantFixtureWithProgress(t, store)
+	performJSONRequest(t, fixture.handler, http.MethodPost, downloadAuthorization, nil, http.StatusOK)
+	issue := func(optIn bool) *offlineauthorization.Progress {
+		data, _ := json.Marshal(grantRequest(grantInstallation))
+		req := httptest.NewRequest(http.MethodPost, grantsPath, bytes.NewReader(data))
+		req.Header.Set("Content-Type", "application/json")
+		if optIn {
+			req.Header.Set("Velvet-Offline-Progress", "v1")
+		}
+		response := httptest.NewRecorder()
+		fixture.handler.ServeHTTP(response, req)
+		if response.Code != http.StatusOK {
+			t.Fatalf("issue: %d", response.Code)
+		}
+		return verifyGrantToken(t, decodeAnswer(t, response)["token"].(string), fixture.trusted).Progress
+	}
+	if issue(false) != nil {
+		t.Fatal("legacy clients must receive the old grant shape")
+	}
+	if p := issue(true); p == nil || p.Resume != 0 || p.History != 2 || store.request.Operation != userdata.OpGetClearGenerations {
+		t.Fatalf("wrong progress permission: %+v", p)
+	}
+	store.result.ClearGenerations = userdata.ClearGenerations{"resume": 4}
+	if issue(true) != nil {
+		t.Fatal("incomplete generations enabled progress")
+	}
 }

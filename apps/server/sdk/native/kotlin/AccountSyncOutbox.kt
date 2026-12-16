@@ -91,12 +91,16 @@ class AccountSyncOutbox(scope: OfflineScope, private val storage: OfflineDocumen
      * the target is read again. */
     private data class Observation(val target: AccountSyncTarget, var revision: String? = null, var value: Map<String,Any?>? = null,
         var valueKnown: Boolean = false, var observedAt: Long, var readID: String? = null, var valueRevision: String? = null,
-        var acknowledged: Boolean = false, var acknowledgedValue: Map<String,Any?>? = null) {
+        var acknowledged: Boolean = false, var acknowledgedValue: Map<String,Any?>? = null,
+        var progressExpiry: Long? = null, var progressPosition: Long? = null) {
+        fun rememberPosition() {
+            if(progressExpiry!=null) progressPosition=if(value==null) 0L else value?.get("positionMs")?.toString()?.toLongOrNull()?.takeIf { it>=0 }
+        }
         /** A canonical value at [revision] replaces anything this device inferred. */
         fun adopt(revision: String?, value: Map<String,Any?>?, time: Long) {
-            this.revision=revision;this.value=value;valueKnown=true;valueRevision=revision;observedAt=time;readID=null;acknowledged=false;acknowledgedValue=null
+            this.revision=revision;this.value=value;rememberPosition();valueKnown=true;valueRevision=revision;observedAt=time;readID=null;acknowledged=false;acknowledgedValue=null
         }
-        fun forget() {forgetServerValue();acknowledged=false;acknowledgedValue=null}
+        fun forget() {progressPosition=null;forgetServerValue();acknowledged=false;acknowledgedValue=null}
         /** Drops what was read from the server; this device's own applied write stays. */
         fun forgetServerValue() {value=null;valueKnown=false;valueRevision=null;readID=null}
         /** A clear of the category erased the server copy and this device's applied writes. The opaque
@@ -104,6 +108,7 @@ class AccountSyncOutbox(scope: OfflineScope, private val storage: OfflineDocumen
          * answer may have been made before the clear, whatever generation it names. Only [keeping], the read
          * whose own answer taught the clear, keeps it. */
         fun forgetCleared(keeping: String? = null) {
+            progressPosition=null;progressExpiry=null
             value=null;valueKnown=false;valueRevision=null;acknowledged=false;acknowledgedValue=null
             if(readID!=keeping) readID=null
         }
@@ -361,11 +366,58 @@ class AccountSyncOutbox(scope: OfflineScope, private val storage: OfflineDocumen
         playbackSession: String? = null, admission: AccountSyncAdmission? = null): String {
         admit(authority,now)
         if (!authority.serverStorage) throw AccountSyncException("denied")
+        return appendIntent(target,value,observedRevision,clearGeneration,now,playbackSession,admission)
+    }
+
+    private fun checkProgress(permit: OfflineProgressPermit, now: Long) {
+        open()
+        if(account?.accountId!=permit.subject || scope.environment!=permit.environment || now<0 ||
+            now/1000 !in permit.issued until permit.expires) throw AccountSyncException("denied")
+    }
+    private fun checkProgressDocument(doc: Document, category: AccountSyncCategory, generation: Long) {
+        if(doc.suspended || doc.held[category]!=generation || doc.pendingRefusals().any { it.category==category })
+            throw AccountSyncException("cleared")
+    }
+    internal fun offlineResume(permit: OfflineProgressPermit, now: Long): Long? {
+        checkProgress(permit,now)
+        val target=AccountSyncTarget(AccountSyncTarget.Kind.resume,permit.sceneId,libraryId=permit.libraryId)
+        return mutate(now) { doc ->
+            checkProgressDocument(doc,AccountSyncCategory.RESUME,permit.resume)
+            val state=project(doc,target) ?: throw AccountSyncException("unobserved")
+            if(!state.hasLocalIntent) {
+                val observation=doc.observations.first { key(it.target)==key(target) }
+                if(!state.valueKnown) {
+                    val ms=observation.progressPosition
+                    if(now/1000 >= (observation.progressExpiry ?: 0L) || ms==null || ms<0) throw AccountSyncException("unobserved")
+                    return@mutate ms.takeIf { it>0 }
+                }
+                observation.progressExpiry=permit.expires
+                observation.rememberPosition()
+            }
+            val value=(if(state.hasLocalIntent) state.localValue else state.value) ?: return@mutate null
+            value["positionMs"]?.toString()?.toLongOrNull()?.takeIf { it>=0 } ?: throw AccountSyncException("invalid")
+        }
+    }
+    internal fun progressIntent(permit: OfflineProgressPermit, positionMs: Long, durationMs: Long, finished: Boolean,
+                               historySession: String?, now: Long, admission: AccountSyncAdmission) {
+        checkProgress(permit,now)
+        if(durationMs<=0 || positionMs !in 0..durationMs) throw AccountSyncException("invalid")
+        val history=historySession!=null
+        val target=if(history) AccountSyncTarget(AccountSyncTarget.Kind.history,permit.sceneId)
+            else AccountSyncTarget(AccountSyncTarget.Kind.resume,permit.sceneId,libraryId=permit.libraryId)
+        val value=if(history) mapOf("plays" to 1,"watchedSeconds" to minOf(1_000_000.0,positionMs/1000.0),
+            "durationSeconds" to minOf(1_000_000.0,durationMs/1000.0))
+            else if(finished) null else mapOf("positionMs" to positionMs,"durationMs" to durationMs)
+        appendIntent(target,value,null,if(history) permit.history else permit.resume,now,historySession,admission,true)
+    }
+    private fun appendIntent(target: AccountSyncTarget, value: Map<String,Any?>?, observedRevision: String?, clearGeneration: Long,
+        now: Long, playbackSession: String?, admission: AccountSyncAdmission?, progress: Boolean = false): String {
         val category=AccountSyncCategory.of(target)
         if (!valid(target) || category==null || clearGeneration !in 0..AccountSyncClearGenerations.MAXIMUM || observedRevision!=null && !revision(observedRevision) ||
             playbackSession!=null && (target.kind.value!="history" || !playbackSession.matches(Regex("[A-Za-z0-9][A-Za-z0-9-]{0,63}")))) throw AccountSyncException("invalid")
         val input=copyValue(value);val id=UUID.randomUUID().toString()
         return mutate(now) { doc ->
+            if(progress) checkProgressDocument(doc,category,clearGeneration)
             if(category !in doc.held && doc.epoch(category)==0L) doc.generations[category.key]=clearGeneration
             if(doc.held[category]!=clearGeneration) throw AccountSyncException("cleared")
             val observation=observe(doc,target,now)
