@@ -1,3 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
+import { useClientPolicy } from '../../../app/context/ClientPolicyProvider';
+import { catalogArtworkQuery } from '../../../platform/velvet/catalogArtworkQueries';
 import PolicyImage from '../../../components/PolicyImage';
 import React from 'react';
 import { Link } from '@tanstack/react-router';
@@ -9,6 +12,69 @@ import { homeSection } from './HomeSection';
 import HomepageScrollRail from './HomepageScrollRail';
 import { useAppLocale } from '../../../i18n/LinguiAppProvider';
 import { t } from '@lingui/core/macro';
+
+function Portrait({ name, path }: { name: string; path?: string }) {
+  const [failed, setFailed] = React.useState<string>();
+  if (path && path !== failed)
+    return (
+      <PolicyImage
+        src={getProxyPath(path) || ''}
+        alt={name}
+        onError={() => setFailed(path)}
+        className="h-full w-full object-cover"
+        loading="lazy"
+        decoding="async"
+      />
+    );
+  const parts = name.trim().split(/\s+/u);
+  const initials = [parts[0], parts.length > 1 ? parts.at(-1) : '']
+    .map((part) => Array.from(part ?? '')[0])
+    .join('')
+    .toUpperCase();
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-full w-full items-center justify-center bg-crimson-500/15 text-base font-medium text-crimson-200"
+    >
+      {initials}
+    </span>
+  );
+}
+
+function WatchedPortrait({ id, name, libraryId }: { id: string; name: string; libraryId: string }) {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  const [visible, setVisible] = React.useState(false);
+  const { imagesAllowed } = useClientPolicy();
+  React.useEffect(() => {
+    if (!window.IntersectionObserver) {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, []);
+  const { data } = useQuery({
+    ...catalogArtworkQuery(
+      { libraryId, targetKind: 'performer', targetId: id, role: 'portrait' },
+      'low'
+    ),
+    enabled: visible && imagesAllowed,
+    staleTime: 300000,
+    retry: false,
+    refetchInterval: false,
+  });
+  return (
+    <span className="block h-full w-full" ref={ref}>
+      <Portrait name={name} path={data?.status === 'ready' ? data.url : undefined} />
+    </span>
+  );
+}
 
 const translateFeaturedPerformerHeading = (heading: string): string => {
   const dynamicPrefixes: Array<[prefix: string, translatedPrefix: string]> = [
@@ -83,18 +149,14 @@ const HomepageRecommendationRail: React.FC<{
                 >
                   <Link to="/performer/$id" params={{ id: performer.id }} className="block">
                     <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-transparent group-hover:border-pearl-400 transition-colors duration-150 mx-auto mb-2">
-                      {performer.image_path ? (
-                        <PolicyImage
-                          src={getProxyPath(performer.image_path) || ''}
-                          alt={performer.name}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                          decoding="async"
+                      {performer.portraitLibraryId ? (
+                        <WatchedPortrait
+                          id={performer.id}
+                          name={performer.name}
+                          libraryId={performer.portraitLibraryId}
                         />
                       ) : (
-                        <div className="w-full h-full bg-noir-800 flex items-center justify-center text-pearl-500 text-lg">
-                          {performer.name?.charAt(0)}
-                        </div>
+                        <Portrait name={performer.name} path={performer.image_path} />
                       )}
                     </div>
                     <span className="text-xs text-pearl-400 group-hover:text-pearl-200 transition-colors truncate block max-w-[80px]">

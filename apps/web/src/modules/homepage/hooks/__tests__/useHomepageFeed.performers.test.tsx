@@ -141,6 +141,6 @@ describe('useHomepageFeed performer row', () => {
     expect(screen.getByText('New Performers')).toBeTruthy();
     expect(
       screen.getAllByRole('link', { name: /Newe/ }).map((link) => link.textContent?.trim())
-    ).toEqual(['ZZoe Newest', 'AAida Newer']);
+    ).toEqual(['ZNZoe Newest', 'ANAida Newer']);
   });
 });

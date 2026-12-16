@@ -157,16 +157,22 @@ export function homePerformerPicks(
     (item) => item.activeWatchSeconds === undefined || item.activeWatchSeconds > 0
   );
   if (!watched.length) return [];
-  const cast = new Map<string, HomepageDirectoryPerformer>();
+  const cast = new Map<string, HomepageDirectoryPerformer & { libraryId?: string }>();
   for (const scene of pool) {
     for (const { id, name } of scene.performers ?? []) {
       const person = cast.get(id);
       if (person) person.sceneCount++;
-      else cast.set(id, { id, name, sceneCount: 1 });
+      else cast.set(id, { id, name, sceneCount: 1, libraryId: scene.libraryId });
     }
   }
   for (const person of directory) cast.set(person.id, person);
-  return getRecommendedPerformers(watched, [...cast.values()], HOMEPAGE_PERFORMER_LIMIT, now);
+  // Only cast-only picks need a portrait lookup. Directory entries already include their image or a known absence.
+  return getRecommendedPerformers(watched, [...cast.values()], HOMEPAGE_PERFORMER_LIMIT, now).map(
+    (person) => ({
+      ...person,
+      portraitLibraryId: cast.get(person.id)?.libraryId,
+    })
+  );
 }
 
 /**

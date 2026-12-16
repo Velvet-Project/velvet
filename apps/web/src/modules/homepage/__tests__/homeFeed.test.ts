@@ -109,7 +109,12 @@ it('ranks watched cast outside the newest directory page without padding with ne
   const directory = [{ id: 'new', name: 'New', sceneCount: 5 }];
   const history = [{ id: 'past', title: 'Past', viewedAt: NOW, performers: [person] }];
   const pool = [{ id: 'available', title: 'Available', libraryId: 'lib', performers: [person] }];
-  expect(homePerformerPicks(history, directory, pool, NOW).map((p) => p.id)).toEqual(['watched']);
+  expect(homePerformerPicks(history, directory, pool, NOW)).toMatchObject([
+    { id: 'watched', portraitLibraryId: 'lib' },
+  ]);
+  expect(
+    homePerformerPicks(history, [{ ...person, sceneCount: 1 }], pool, NOW)[0].portraitLibraryId
+  ).toBeUndefined();
   expect(homePerformerPicks([], directory, pool, NOW)).toEqual([]);
   expect(homePerformerPicks(history, directory, [], NOW)).toEqual([]);
 });

@@ -1,3 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { queryKeys } from '../../../../platform/query/keys';
+import { fireEvent } from '@testing-library/react';
 import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -85,4 +88,35 @@ it('snaps the performer row and loads its avatars lazily', () => {
   expect(card.className).toContain('snap-start');
   expect(card.parentElement!.className).toMatch(/\bsnap-x\b/);
   expect(card.parentElement!.className).toMatch(/\bsnap-proximity\b/);
+});
+
+it('uses a scoped portrait outside the directory and shows initials when missing or broken', () => {
+  const client = new QueryClient();
+  client.setQueryData(
+    queryKeys.catalogArtwork({
+      libraryId: 'lib',
+      targetId: 'p',
+      targetKind: 'performer',
+      role: 'portrait',
+    }),
+    { status: 'ready', url: '/performer/p/image' }
+  );
+  render(
+    <QueryClientProvider client={client}>
+      <HomepageRecommendationRail
+        recommendationMode="smart"
+        performerList={[
+          { id: 'p', name: 'Ada Smith', portraitLibraryId: 'lib', reason: 'watched' },
+          { id: 'q', name: 'Bella Moon' },
+        ]}
+        featuredPerformer={null}
+        featuredPerformerHeading=""
+        performerRailScenes={[]}
+        thumbnailSize="medium"
+      />
+    </QueryClientProvider>
+  );
+  expect(screen.getByText('BM')).toBeVisible();
+  fireEvent.error(screen.getByRole('img', { name: 'Ada Smith' }));
+  expect(screen.getByText('AS')).toBeVisible();
 });
