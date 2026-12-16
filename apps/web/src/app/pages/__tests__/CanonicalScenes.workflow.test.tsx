@@ -2466,13 +2466,15 @@ describe('canonical scene workflow', () => {
       expect.stringContaining(`/scene/${relatedStudioSceneId}`)
     );
     expect(screen.queryAllByRole('link', { name: /VR feature/ })).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'More actions for Another scene with Featured performer' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'More actions for Another scene with Featured performer' })
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Why this scene?' }));
     const explanation = await screen.findByRole('region', { name: 'Why this scene?' });
     expect(within(explanation).getByText('Shared with this scene')).toBeVisible();
   });
 
-  it('matches the original scene detail hierarchy and viewport-sized player', async () => {
+  it('groups the studio with site links and keeps the viewport-sized player', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = requestPath(input);
       if (url === `/api/v1/scenes/${sceneId}`) {
@@ -2531,8 +2533,6 @@ describe('canonical scene workflow', () => {
     expect(playerFrame).toHaveClass('mx-auto');
     expect(playerFrame.className).toContain('max-w-[calc(var(--inline-player-height)*16/9)]');
 
-    // The studio-site order: title and studio, Starring, the spec grid, the
-    // description, tag chips, then the performer cards.
     const title = screen.getByRole('heading', { name: 'VR feature' });
     const studio = screen.getByRole('link', { name: /Velvet Studio/ });
     const starring = screen.getByText('Starring');
@@ -2545,7 +2545,10 @@ describe('canonical scene workflow', () => {
     const tags = screen.getByRole('heading', { name: 'Tags' });
     const performers = screen.getByRole('heading', { name: 'Performers' });
 
-    const inOrder = [title, studio, starring, duration, date, synopsis, tags, performers];
+    expect(studio.closest('dd')?.previousElementSibling).toHaveTextContent('Studio');
+    expect(studio.closest('dl')).toContainElement(siteLink);
+    const actions = screen.getByRole('group', { name: 'Title actions' });
+    const inOrder = [title, starring, actions, duration, date, synopsis, tags, performers];
     for (let index = 1; index < inOrder.length; index += 1) {
       expect(
         inOrder[index - 1].compareDocumentPosition(inOrder[index]) &

@@ -125,6 +125,8 @@ describe('CanonicalSceneDetail backup still', () => {
       const link = await screen.findByRole('link', { name });
       expect(link.getAttribute('href')).toMatch(/^\/studio\//);
       expect(link.querySelector('[data-studio-artwork],img')).toBeNull();
+      expect(link.closest('dd')?.previousElementSibling?.textContent).toBe('Studios');
+      expect(link.closest('dl')).toBeTruthy();
     }
   });
 

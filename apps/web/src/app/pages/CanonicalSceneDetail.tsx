@@ -1125,13 +1125,16 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   if (!scene) return null;
   const sceneLinks = sceneSiteLinks(scene.urls ?? []);
   const showDirector = showsDirectorField(scene.director, scene.credits);
-  const hasSceneFacts = Boolean(scene.studioCode || showDirector || sceneLinks.length);
 
   const sceneLabel = isFilm ? t`Film` : (presentationPolicy.content.labels.scene ?? t`Scene`);
   const visibleRelationshipKinds = relationshipKinds.filter((kind) => {
     const field = kind === 'performer' ? 'performers' : kind === 'tag' ? 'tags' : kind;
     return presentationPolicy.content.visibleFields.includes(field);
   });
+  const studios = visibleRelationshipKinds.includes('studio') ? relationships.studio : [];
+  const hasSceneFacts = Boolean(
+    studios.length || scene.studioCode || showDirector || sceneLinks.length
+  );
   const relationshipSectionLabel = (kind: RelationshipKind): string => {
     if (kind === 'performer') return t`Performers`;
     if (kind === 'tag') return t`Tags`;
@@ -1504,7 +1507,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
           )}
         </section>
 
-        <header className={portraitRatio ? 'mt-2 min-w-0 md:mt-0' : 'mt-6'}>
+        <header className={portraitRatio ? 'mt-2 min-w-0 md:mt-0' : 'mt-4'}>
           {scene.contentType === 'film' && (
             <Link
               to="/films"
@@ -1515,26 +1518,23 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
           {isAdmin && scene.contentType === 'conflict' && (
             <p className="mb-2 text-sm text-amber-300">{t`The locations disagree on this title’s type. Choose Scene or Film in the editor.`}</p>
           )}
-          <h1 className="break-words text-xl font-semibold leading-snug text-pearl-50 sm:text-2xl">
-            <bdi>{scene.title}</bdi>
-          </h1>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-y-1 text-sm text-pearl-300">
-              {relationships.studio.map((studio, index) => (
-                <React.Fragment key={studio.id}>
-                  {index > 0 && (
-                    <span className="mx-2 text-pearl-500" aria-hidden="true">
-                      ·
-                    </span>
-                  )}
-                  <RelationshipLink entity={studio} imagesAllowed={clientPolicy.imagesAllowed} />
-                </React.Fragment>
-              ))}
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+            <div className="min-w-0 flex-[1_1_20rem]">
+              <h1 className="break-words text-xl font-semibold leading-snug text-pearl-50 sm:text-2xl">
+                <bdi>{scene.title}</bdi>
+              </h1>
+              {visibleRelationshipKinds.includes('performer') && (
+                <StarringLine
+                  key={scene.id}
+                  performers={relationships.performer}
+                  film={scene.contentType === 'film'}
+                />
+              )}
             </div>
             <div
               role="group"
               aria-label={t`Title actions`}
-              className="flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-noir-700 bg-noir-850 p-1"
+              className="flex max-w-full flex-wrap items-center gap-1"
             >
               {(['previous', 'next'] as const).map((direction) => {
                 const neighbor = playingList
@@ -1622,14 +1622,6 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
               )}
             </div>
           </div>
-
-          {visibleRelationshipKinds.includes('performer') && (
-            <StarringLine
-              key={scene.id}
-              performers={relationships.performer}
-              film={scene.contentType === 'film'}
-            />
-          )}
 
           {clientPolicy.externalPlaybackAllowed && selectedPlayback && user && (
             <ExternalPlaybackActions
@@ -1738,7 +1730,23 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                 )}
               </div>
               {hasSceneFacts && (
-                <dl className="grid content-start gap-4 border-t border-noir-800 pt-4 text-sm md:border-s md:border-t-0 md:ps-6 md:pt-0">
+                <dl className="grid min-w-0 content-start gap-3 rounded-lg border border-noir-800 bg-noir-900 p-4 text-sm [overflow-wrap:anywhere]">
+                  {studios.length > 0 && (
+                    <div>
+                      <dt className="text-xs text-pearl-500">
+                        {studios.length === 1 ? t`Studio` : t`Studios`}
+                      </dt>
+                      <dd className="flex flex-wrap gap-x-3">
+                        {studios.map((studio) => (
+                          <RelationshipLink
+                            key={studio.id}
+                            entity={studio}
+                            imagesAllowed={clientPolicy.imagesAllowed}
+                          />
+                        ))}
+                      </dd>
+                    </div>
+                  )}
                   {scene.studioCode && (
                     <div>
                       <dt className="text-xs text-pearl-500">{t`Studio code`}</dt>
