@@ -292,3 +292,28 @@ func TestPausedRunEndsOnlyWhenItsViewersAreIdle(t *testing.T) {
 		})
 	}
 }
+
+func TestStreamCopyDoesNotWaitForConversion(t *testing.T) {
+	service := DeliveryService{encoders: make(chan struct{}, 1), remuxers: make(chan struct{}, 1)}
+	service.encoders <- struct{}{}
+	session := storage.PlaybackSession{Purpose: storage.PlaybackPurposeStream, StreamPlanJSON: `{"video":{"action":"copy"},"audio":{"action":"copy"},"subtitle":{"action":"omit"}}`}
+	plan := playbackStreamPlan(session)
+	pool := service.packagingPool(session, plan)
+	if pool != service.remuxers {
+		t.Fatal("direct playback queued behind conversion")
+	}
+	slot := newEncoderSlot(pool, "direct", true)
+	if err := slot.acquire(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	slot.release()
+	session.Purpose = storage.PlaybackPurposeDownload
+	if service.packagingPool(session, plan) != service.encoders {
+		t.Fatal("download bypassed encoder limit")
+	}
+	session.Purpose = storage.PlaybackPurposeStream
+	plan.Video.Action = "transcode"
+	if service.packagingPool(session, plan) != service.encoders {
+		t.Fatal("conversion bypassed encoder limit")
+	}
+}

@@ -143,6 +143,7 @@ type DeliveryService struct {
 	active     map[string]context.CancelFunc
 	flights    map[string]*packageFlight
 	encoders   chan struct{}
+	remuxers   chan struct{}
 	// paths is each file's working fallback per device (workingPaths).
 	paths     *workingPaths
 	pathsOnce sync.Once
@@ -189,6 +190,7 @@ func NewDeliveryService(repository DeliveryRepository, config DeliveryConfig) (*
 	service := &DeliveryService{repository: repository, config: config, ctx: ctx, cancel: cancel,
 		queue: make(chan string, defaultPlaybackQueueCapacity), active: map[string]context.CancelFunc{},
 		flights: map[string]*packageFlight{}, encoders: make(chan struct{}, config.Concurrency),
+		remuxers:         make(chan struct{}, config.Concurrency),
 		downloadEncoders: make(chan struct{}, max(1, config.Concurrency/2)),
 		subscribers:      make(chan struct{}, defaultPlaybackQueueCapacity)}
 	for range config.Concurrency {
@@ -297,6 +299,17 @@ func (service *DeliveryService) Cancel(sessionID string) {
 	if cancel != nil {
 		cancel()
 	}
+}
+
+// Interactive stream copies need disk bandwidth but no video encoder.
+// Bound them independently so a conversion can also start while a copy is playing.
+func (service *DeliveryService) packagingPool(session storage.PlaybackSession, plan transcode.Plan) chan struct{} {
+	if session.Purpose != storage.PlaybackPurposeDownload && plan.Video.Action == transcode.ActionCopy &&
+		(plan.Audio.Action == transcode.ActionCopy || plan.Audio.Action == transcode.ActionOmit) &&
+		plan.Subtitle.Action != transcode.ActionTranscode && !plan.ToneMapHDR {
+		return service.remuxers
+	}
+	return service.encoders
 }
 
 func (service *DeliveryService) worker() {
@@ -515,7 +528,8 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		}
 		// A streaming session waits a bounded time, so a viewer is told the
 		// server is busy instead of waiting on a session that never starts.
-		slot := newEncoderSlot(service.encoders, sessionID, work.Session.Purpose != storage.PlaybackPurposeDownload)
+		plan := playbackStreamPlan(work.Session)
+		slot := newEncoderSlot(service.packagingPool(work.Session, plan), sessionID, work.Session.Purpose != storage.PlaybackPurposeDownload)
 		if err := slot.acquire(ctx); err != nil {
 			releaseSlot()
 			return err
@@ -531,7 +545,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		}
 		defer service.config.Streaming.Begin()()
 		pipelineMode := "copy"
-		if playbackStreamPlan(work.Session).Video.Action == transcode.ActionTranscode {
+		if plan.Video.Action == transcode.ActionTranscode {
 			pipelineMode = "transcode"
 		}
 		service.config.Startup.PipelineStarted(sessionID, pipelineMode)
