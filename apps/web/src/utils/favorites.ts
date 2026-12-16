@@ -50,7 +50,11 @@ import {
   USER_DATA_CLEARED_EVENT,
   type ClearedCategoriesDetail,
 } from '../modules/user-data/clearGenerations';
-import { inUserDataHome, isUserDataHomeUnavailable } from '../modules/user-data/userDataHome';
+import {
+  inUserDataHome,
+  isUserDataHomeUnavailable,
+  waitForRecommendationReads,
+} from '../modules/user-data/userDataHome';
 import { requestSessionCheck } from '../platform/auth/accountCheck';
 
 export type {
@@ -266,6 +270,8 @@ export const getAllFavorites = async (): Promise<FavoritesData> => {
       { collection: 'favorites', account: token.settled ? token : undefined, pinnedRead: true }
     );
     if (!digest) return favorites;
+    if (token.settled && token.subject && scenesRequest)
+      await waitForRecommendationReads(token.epoch);
     if ((await resolveAccountDigest(signal)) !== digest) {
       requestSessionCheck('account-change');
       return EMPTY_FAVORITES;

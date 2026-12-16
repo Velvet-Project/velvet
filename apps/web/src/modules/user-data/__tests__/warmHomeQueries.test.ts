@@ -154,3 +154,69 @@ it('uses the second verification for system info that finishes just after the fi
   expect(await bootstrapUserDataModule(() => {})).toEqual({ home: 'core' });
   expect(checks).toBe(2);
 });
+
+it('shares the final live cookie check across pinned reads and rejects a mid-discovery switch', async () => {
+  const { inUserDataHome } = await import('../userDataHome');
+  const info = Promise.withResolvers<Response>();
+  const ready = Promise.withResolvers<void>();
+  let checks = 0;
+  vi.stubGlobal('fetch', async (input: Request | string) => {
+    if (input !== '/auth/user') return info.promise;
+    return Response.json({
+      authenticated: true,
+      user: { id: ++checks <= 2 ? 'viewer' : 'other', accountPin: 'a'.repeat(64) },
+    });
+  });
+  const startup = bootstrapUserDataModule(() => ready.resolve());
+  await ready.promise;
+  const read = vi.fn();
+  const reads = Promise.allSettled(
+    (['preferences', 'history'] as const).map((collection) =>
+      inUserDataHome(read, read, { collection, pinnedRead: true, account: captureAccount() })
+    )
+  );
+  info.resolve(Response.json({ userData: { available: true, enabled: true } }));
+  expect(await startup).toEqual({ home: 'browser' });
+  expect((await reads).map((result) => result.status)).toEqual(['rejected', 'rejected']);
+  expect(read).not.toHaveBeenCalled();
+  expect(checks).toBe(3);
+});
+
+it('lets favorites and recommendations verify together only after the last response', async () => {
+  const { readRecommendationHome, waitForRecommendationReads } = await import('../userDataHome');
+  const { resolveAccountDigest } = await import('../accountBuckets');
+  const pin = 'b'.repeat(64);
+  let checks = 0;
+  vi.stubGlobal('fetch', async (input: Request | string) => {
+    if (input !== '/auth/user')
+      return Response.json({ userData: { available: true, enabled: true } });
+    checks++;
+    return Response.json({ authenticated: true, user: { id: 'viewer', accountPin: pin } });
+  });
+  await bootstrapUserDataModule();
+  const account = captureAccount();
+  const started = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const picks = readRecommendationHome(
+    account,
+    async () => {
+      started.resolve();
+      await finish.promise;
+      return {
+        data: 'picks',
+        response: new Response(null, { headers: { 'Velvet-Account': pin } }),
+      };
+    },
+    () => 'browser'
+  );
+  await started.promise;
+  const favorites = waitForRecommendationReads(account.epoch).then(() =>
+    resolveAccountDigest(account.signal)
+  );
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  expect(checks).toBe(2);
+  finish.resolve();
+  expect(await picks).toBe('picks');
+  expect(await favorites).toBeTruthy();
+  expect(checks).toBe(3);
+});

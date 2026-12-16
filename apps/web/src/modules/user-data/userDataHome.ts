@@ -23,7 +23,13 @@ import {
   resolveAccountDigest,
   resolveAccountIdentity,
 } from './accountBuckets';
-import { AccountChangedError, accountCurrent, currentPin, type AccountToken } from './accountState';
+import {
+  AccountChangedError,
+  accountCurrent,
+  accountEpoch,
+  currentPin,
+  type AccountToken,
+} from './accountState';
 import { isUserDataUnavailableForPrincipal } from './userDataAvailability';
 
 /**
@@ -105,6 +111,10 @@ const accountChanged = () => {
   return new AccountChangedError();
 };
 
+// A slow discovery can still be verifying the cookie when Home mounts.
+// Only pin-bound reads for that account can join its storage decision.
+let discovery: { epoch: number; digest: string; done: Promise<UserDataHome> } | undefined;
+
 const resolveAuthority = async (options: HomeOptions = {}): Promise<HomeAuthority> => {
   const { fresh, collection, account: token } = options;
   const signal = token?.signal ?? options.signal;
@@ -112,6 +122,18 @@ const resolveAuthority = async (options: HomeOptions = {}): Promise<HomeAuthorit
   // A captured operation already names its bucket. Capability discovery is public;
   // verify the live cookie against that bucket immediately after discovery.
   const account = bucket ? bucket.digest : await resolveAccountDigest(signal);
+  if (
+    !fresh &&
+    options.pinnedRead &&
+    token?.settled &&
+    account &&
+    currentPin() &&
+    discovery?.epoch === token.epoch &&
+    discovery.digest === account
+  ) {
+    await discovery.done;
+    if (!accountCurrent(token)) throw new AccountChangedError();
+  }
   const status = fresh ? await readUserDataStatus(0) : null;
   const needsUpgrade = collection !== undefined && upgrades.has(collection);
   const available = fresh
@@ -166,25 +188,38 @@ export const resolveUserDataHome = async (
   const verifyAfterDiscovery = pending;
   const verified = await resolveAccountIdentity(undefined, true);
   if (accountSubject(first) !== accountSubject(verified.user)) throw changedHome();
-  if (verified.user) onVerified?.(verified.user);
-  const available = await capability;
-  // A slow capability response can span a sign-out. Never assign storage
-  // authority to a different cookie, even when Home has already mounted.
-  if (verifyAfterDiscovery) {
-    const current = await getAuthenticatedSessionUser({ current: true });
-    if (accountSubject(current) !== accountSubject(verified.user)) throw accountChanged();
-  }
-  const authority: HomeAuthority = {
-    account: verified.digest,
-    home: verified.digest && available ? 'core' : 'browser',
-    active: false,
+  const finish = async () => {
+    const available = await capability;
+    // A slow capability response can span a sign-out. Never assign storage
+    // authority to a different cookie, even when Home has already mounted.
+    if (verifyAfterDiscovery) {
+      const current = await getAuthenticatedSessionUser({ current: true });
+      if (accountSubject(current) !== accountSubject(verified.user)) throw accountChanged();
+    }
+    const authority: HomeAuthority = {
+      account: verified.digest,
+      home: verified.digest && available ? 'core' : 'browser',
+      active: false,
+    };
+    if (authority.account === lastAccountDigest()) {
+      if (lastAuthority?.account !== authority.account || lastAuthority.home !== authority.home)
+        collectionHomes.clear();
+      lastAuthority = authority;
+    }
+    return authority.home;
   };
-  if (authority.account === lastAccountDigest()) {
-    if (lastAuthority?.account !== authority.account || lastAuthority.home !== authority.home)
-      collectionHomes.clear();
-    lastAuthority = authority;
+  if (verified.user) onVerified?.(verified.user);
+  const done = finish();
+  const pendingHome =
+    verifyAfterDiscovery && verified.digest && onVerified
+      ? { epoch: accountEpoch(), digest: verified.digest, done }
+      : undefined;
+  if (pendingHome) discovery = pendingHome;
+  try {
+    return await done;
+  } finally {
+    if (discovery === pendingHome) discovery = undefined;
   }
-  return authority.home;
 };
 
 /** The last server storage authority, for synchronous readers. */
@@ -283,6 +318,24 @@ export async function inUserDataHome<T>(
 // transports in this epoch, never for their verification (which would deadlock).
 // A slow peer must not hold up a standalone reader indefinitely.
 const recommendationReads = new Map<number, Set<Promise<unknown>>>();
+// Favorites may join the final cookie check, but cannot delay ranking.
+// Wait for transports only. Each reader still verifies its own account.
+export async function waitForRecommendationReads(epoch: number): Promise<void> {
+  const reads = recommendationReads.get(epoch);
+  if (reads?.size) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        Promise.allSettled([...reads]),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, 600);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
 async function readTogether<T>(epoch: number, request: () => Promise<T>): Promise<T> {
   const reads = recommendationReads.get(epoch) ?? new Set<Promise<unknown>>();
   recommendationReads.set(epoch, reads);
@@ -290,19 +343,7 @@ async function readTogether<T>(epoch: number, request: () => Promise<T>): Promis
   reads.add(pending);
   try {
     const result = await pending;
-    if (reads.size > 1) {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      try {
-        await Promise.race([
-          Promise.allSettled([...reads]),
-          new Promise<void>((resolve) => {
-            timer = setTimeout(resolve, 600);
-          }),
-        ]);
-      } finally {
-        clearTimeout(timer);
-      }
-    }
+    if (reads.size > 1) await waitForRecommendationReads(epoch);
     return result;
   } finally {
     reads.delete(pending);
@@ -391,6 +432,7 @@ export const userDataAccount = (): string | null => lastAccountDigest();
 
 /** Test seam: forget what this page learned about the user-data plugin. */
 export const resetUserDataHome = (): void => {
+  discovery = undefined;
   upgrades.clear();
   collectionHomes.clear();
   lastAuthority = undefined;
