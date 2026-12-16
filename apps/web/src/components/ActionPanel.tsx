@@ -7,11 +7,13 @@ export default function ActionPanel({
   anchor,
   title,
   children,
+  count,
   close,
 }: {
   anchor: React.RefObject<HTMLButtonElement | null>;
   title: string;
   children: React.ReactNode;
+  count?: number;
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -79,13 +81,21 @@ export default function ActionPanel({
         if (e.target === e.currentTarget) close();
       }}
       style={{ maxHeight: '80dvh' }}
-      className="fixed m-0 max-w-full left-0 top-auto bottom-0 w-full rounded-t-2xl sm:bottom-auto sm:w-72 sm:rounded-xl overflow-y-auto border border-noir-700 bg-noir-850 p-0 text-pearl-100 shadow-2xl"
+      className={`fixed m-0 max-w-full left-0 top-auto bottom-0 w-full rounded-t-2xl sm:bottom-auto ${count && count > 6 ? 'sm:w-[32rem]' : 'sm:w-72'} sm:rounded-xl overflow-y-auto border border-noir-700 bg-noir-850 p-0 text-pearl-100 shadow-2xl`}
     >
       <div className="p-2" style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
         <div className="flex items-center justify-between gap-2 border-b border-noir-700 ps-3">
           <strong className="truncate text-sm" dir="auto">
             {title}
           </strong>
+          {count !== undefined && (
+            <span
+              aria-hidden="true"
+              className="me-auto rounded-full bg-noir-700 px-2 text-xs tabular-nums text-pearl-200"
+            >
+              {count}
+            </span>
+          )}
           <button
             type="button"
             onClick={close}

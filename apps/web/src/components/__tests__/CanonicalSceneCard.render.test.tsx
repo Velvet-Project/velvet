@@ -596,6 +596,7 @@ it('fits whole credit links, opens the full cast and returns focus without openi
   expect(trigger).toHaveTextContent('+2');
   fireEvent.click(trigger);
   const panel = await screen.findByRole('dialog', { name: 'Performers' });
+  expect(panel).toHaveTextContent('Performers3');
   expect(screen.getByRole('link', { name: 'Caroline' })).toHaveAttribute('href', '/performer/$id');
   fireEvent.keyDown(panel, { key: 'Escape' });
   expect(trigger).toHaveFocus();

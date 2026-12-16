@@ -41,12 +41,12 @@ export default function useCardCast(
       dir="auto"
       className={
         panel
-          ? 'flex min-h-[44px] items-center break-words px-3 hover:underline'
+          ? 'flex min-h-11 min-w-0 items-center rounded-lg px-3 text-sm leading-5 text-pearl-200 hover:bg-noir-700 focus-visible:bg-noir-700 focus-visible:outline-offset-[-2px]'
           : 'shrink-0 whitespace-nowrap hover:text-crimson-300 hover:underline focus-visible:underline'
       }
       onClick={panel ? () => setOpen(false) : undefined}
     >
-      {name}
+      {panel ? <bdi className="min-w-0 [overflow-wrap:anywhere]">{name}</bdi> : name}
     </Link>
   );
   return (
@@ -83,8 +83,17 @@ export default function useCardCast(
       )}
       {open && (
         <Suspense fallback={null}>
-          <ActionPanel anchor={trigger} title={t`Performers`} close={() => setOpen(false)}>
-            {cast.map((person) => link(person, true))}
+          <ActionPanel
+            anchor={trigger}
+            title={t`Performers`}
+            count={cast.length}
+            close={() => setOpen(false)}
+          >
+            <div
+              className={`mt-1 grid max-h-[min(56dvh,22rem)] overflow-y-auto overscroll-contain ${cast.length > 6 ? 'sm:grid-cols-2 sm:gap-x-2' : ''}`}
+            >
+              {cast.map((person) => link(person, true))}
+            </div>
           </ActionPanel>
         </Suspense>
       )}
