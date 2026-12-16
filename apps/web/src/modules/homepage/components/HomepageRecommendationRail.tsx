@@ -1,4 +1,3 @@
-import EntityCardActions from '../../../components/EntityCardActions';
 import PolicyImage from '../../../components/PolicyImage';
 import React from 'react';
 import { Link } from '@tanstack/react-router';
@@ -28,7 +27,6 @@ const translateFeaturedPerformerHeading = (heading: string): string => {
 
 const HomepageRecommendationRail: React.FC<{
   children?: React.ReactNode;
-  libraryId?: string;
   recommendationMode: string;
   performerList: any[];
   featuredPerformer: any;
@@ -37,7 +35,6 @@ const HomepageRecommendationRail: React.FC<{
   thumbnailSize: string;
 }> = ({
   children,
-  libraryId,
   recommendationMode,
   performerList,
   featuredPerformer,
@@ -104,13 +101,6 @@ const HomepageRecommendationRail: React.FC<{
                       <bdi>{performer.name}</bdi>
                     </span>
                   </Link>
-                  <EntityCardActions
-                    kind="performer"
-                    id={performer.id}
-                    name={performer.name}
-                    artwork={performer.image_path}
-                    libraryId={performer.libraryId || libraryId}
-                  />
                 </div>
               ))}
             </HomepageScrollRail>

@@ -263,7 +263,6 @@ const Homepage: React.FC = () => {
     <>
       {performerPending && performerPlaceholder}
       <HomepageRecommendationRail
-        libraryId={feedState.libraryId}
         recommendationMode={recommendationMode}
         performerList={performerPending ? [] : recommendationState.performerList}
         featuredPerformer={showFeature ? featuredPerformerState.featuredPerformer : null}

@@ -73,6 +73,7 @@ it('snaps the performer row and loads its avatars lazily', () => {
   );
 
   expect(screen.getByRole('heading', { name: 'New Performers' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /More actions for/ })).toBeNull();
   const avatar = screen.getByRole('img', { name: 'Performer One' });
   expect(avatar.getAttribute('loading')).toBe('lazy');
   expect(avatar.getAttribute('decoding')).toBe('async');
@@ -80,8 +81,7 @@ it('snaps the performer row and loads its avatars lazily', () => {
 
   const performerLink = avatar.closest('a')!;
   const card = performerLink.parentElement!;
-  expect(card.querySelector('button')).not.toBeNull();
-  expect(performerLink.querySelector('button')).toBeNull();
+  expect(performerLink.getAttribute('href')).toBe('/performer/$id');
   expect(card.className).toContain('snap-start');
   expect(card.parentElement!.className).toMatch(/\bsnap-x\b/);
   expect(card.parentElement!.className).toMatch(/\bsnap-proximity\b/);
