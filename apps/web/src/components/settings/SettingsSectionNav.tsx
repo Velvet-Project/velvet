@@ -1,95 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { t } from '@lingui/core/macro';
-
-import { useReducedMotion } from '../../platform/velvet/webMotionPolicy';
-import { useAppScrollSurface } from '../../app/context/AppScrollSurfaceContext';
 import {
   getSettingsSectionLabel,
   isSettingsSectionId,
-  revealSettingsSection,
-  settingsSectionElementId,
+  type SettingsSectionId,
 } from './settingsSections';
-import type { SettingsSectionId } from './settingsSections';
-
-/** How far below the scroll surface's top a section heading counts as the current section. */
-const ACTIVE_OFFSET_PX = 96;
 
 interface SettingsSectionNavProps {
-  /** The sections the page renders, in order. */
   sections: SettingsSectionId[];
-  /** The rendered section the URL names, if any. */
   targetSection?: SettingsSectionId;
-  /** Called before the list scrolls to a section the viewer chose. */
-  onChooseSection?: (id: SettingsSectionId) => void;
 }
 
-/**
- * The list of Settings sections: a sticky column beside the content on wide screens and a
- * compact section selector above it on phones. The section in view is marked
- * `aria-current`.
- */
-const SettingsSectionNav: React.FC<SettingsSectionNavProps> = ({
-  sections,
-  targetSection,
-  onChooseSection,
-}) => {
-  const surface = useAppScrollSurface();
-  const reducedMotion = useReducedMotion();
+const SettingsSectionNav: React.FC<SettingsSectionNavProps> = ({ sections, targetSection }) => {
   const navigate = useNavigate();
-  const [activeId, setActiveId] = useState<SettingsSectionId | undefined>(
-    () => targetSection ?? sections[0]
-  );
-  const sectionsKey = sections.join(' ');
-  // A marker for a section that is not rendered (e.g. Administration for a non-admin) falls
-  // back to the first rendered one.
-  const currentId = activeId && sections.includes(activeId) ? activeId : sections[0];
-
-  useEffect(() => {
-    if (targetSection) setActiveId(targetSection);
-  }, [targetSection]);
-
-  useEffect(() => {
-    const ids = sectionsKey.split(' ').filter(isSettingsSectionId);
-    const target: HTMLElement | Window = surface ?? window;
-    let frame = 0;
-
-    const update = () => {
-      frame = 0;
-      const top = surface ? surface.getBoundingClientRect().top : 0;
-      const atEnd = surface
-        ? surface.scrollTop + surface.clientHeight >= surface.scrollHeight - 2
-        : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-      if (atEnd && (surface ? surface.scrollTop > 0 : window.scrollY > 0)) {
-        setActiveId(ids[ids.length - 1]);
-        return;
-      }
-      let current = ids[0];
-      for (const id of ids) {
-        const element = document.getElementById(settingsSectionElementId(id));
-        if (element && element.getBoundingClientRect().top - top <= ACTIVE_OFFSET_PX) {
-          current = id;
-        }
-      }
-      setActiveId(current);
-    };
-    const onScroll = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-
-    target.addEventListener('scroll', onScroll, { passive: true });
-    // Opened at a restored position (Back/Forward): mark the section that is actually in view.
-    if ((surface ? surface.scrollTop : window.scrollY) > 0) onScroll();
-    return () => {
-      target.removeEventListener('scroll', onScroll);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, [sectionsKey, surface]);
-
+  const currentId = targetSection ?? sections[0];
   const choose = (id: SettingsSectionId) => {
-    setActiveId(id);
-    // Choosing the section the URL already names does not change the URL.
-    if (id !== targetSection) onChooseSection?.(id);
     void navigate({
       to: '/settings',
       hash: id,
@@ -97,10 +23,9 @@ const SettingsSectionNav: React.FC<SettingsSectionNavProps> = ({
       resetScroll: false,
       hashScrollIntoView: false,
     });
-    revealSettingsSection(id, { focus: true, smooth: !reducedMotion });
   };
   return (
-    <nav aria-label={t`Settings sections`} className="lg:sticky lg:top-6">
+    <nav aria-label={t`Settings sections`} className="sticky top-0 z-10 bg-noir-900 p-3">
       <select
         aria-label={t`Settings sections`}
         className="min-h-[44px] w-full rounded-md border border-noir-700 bg-noir-850 px-3 lg:hidden"

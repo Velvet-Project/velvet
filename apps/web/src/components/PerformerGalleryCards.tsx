@@ -78,7 +78,7 @@ export default function PerformerGalleryCards({
           <div className="flex aspect-square items-center justify-center overflow-hidden bg-noir-850">
             <GalleryCover gallery={gallery} imagesAllowed={imagesAllowed} />
           </div>
-          <div className="p-3">
+          <div className={canEdit ? 'p-3 pe-11' : 'p-3'}>
             <h3 className="truncate text-sm font-medium text-pearl-100">{gallery.name}</h3>
             <p className="mt-1 text-xs text-pearl-500">{t`${gallery.itemCount} images`}</p>
           </div>

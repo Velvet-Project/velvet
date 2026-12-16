@@ -151,6 +151,11 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
   ]);
 
   const sourcesQuery = useQuery(librarySourcesQuery(activeLibraryId));
+  const locations = sourcesQuery.data
+    ?.slice()
+    .sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })
+    );
   const scansQuery = useQuery(libraryScansQuery(activeLibraryId));
   const activeScan = scansQuery.data?.find(isActiveLibraryScan);
   const hasActiveScan = Boolean(activeScan);
@@ -505,7 +510,7 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
               ) : (
                 <div>
                   <ul className="divide-y divide-noir-700">
-                    {sourcesQuery.data.map((source) => {
+                    {locations?.map((source) => {
                       const isUpdating =
                         updateMutation.isPending && updateMutation.variables?.id === source.id;
                       const isDeleting =

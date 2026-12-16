@@ -207,12 +207,6 @@ kbd,
     @apply h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-noir-600 border-t-crimson-500;
   }
 
-  @media (hover: hover) {
-    article[data-scene-id]:not(:hover, :focus-within) .scene-card-bookmark[aria-pressed='false'] {
-      opacity: 0;
-    }
-  }
-
   .scene-card-performers:focus-within {
     display: block;
     max-height: 2rem;
@@ -518,14 +512,9 @@ dialog.modal-shell::backdrop {
   article[data-scene-id]:hover .card-remaining {
     display: inline;
   }
-
-  :not(:hover, :focus-within) > .card-more[aria-expanded='false'] {
-    opacity: 0;
-  }
 }
 
-a:has([data-preview-visible]) > .card-specs,
-a:has([data-preview-visible]) + .scene-card-bookmark:not(:hover, :focus-visible) {
+a:has([data-preview-visible]) > .card-specs {
   opacity: 0;
 }
 
@@ -536,7 +525,9 @@ a:has([data-preview-visible]) + .scene-card-bookmark:not(:hover, :focus-visible)
 
 /* The dock gets its own landscape frame. The inline player and its loading
    states inherit the selected video's display ratio. */
-.portrait-player [data-media-player]:not([data-fullscreen]) {max-height:var(--inline-player-height);}
+.portrait-player [data-media-player]:not([data-fullscreen]) {
+  max-height: var(--inline-player-height);
+}
 .portrait-player .aspect-video {
   max-height: var(--inline-player-height);
   aspect-ratio: var(--portrait);
@@ -581,7 +572,10 @@ a:has([data-preview-visible]) + .scene-card-bookmark:not(:hover, :focus-visible)
 @media (orientation: landscape) and (max-height: 419px) and (max-width: 1023px) {
   .inline-playback {
     position: relative;
-    --inline-player-height: min(calc(100dvh - 8.5rem - env(safe-area-inset-bottom, 0px)), calc(56.25vw - 4.5rem));
+    --inline-player-height: min(
+      calc(100dvh - 8.5rem - env(safe-area-inset-bottom, 0px)),
+      calc(56.25vw - 4.5rem)
+    );
   }
 
   .inline-playback .player-toolbar {
@@ -632,5 +626,23 @@ a:has([data-preview-visible]) + .scene-card-bookmark:not(:hover, :focus-visible)
 @media (max-height: 419px) {
   .player-toolbar button {
     display: none;
+  }
+}
+
+@media (forced-colors: none) {
+  header .app-material:has([data-category='straight']) {
+    --category-line: linear-gradient(90deg, #9883dd, #ed9c87);
+  }
+  header .app-material:has([data-category='gay']) {
+    --category-line: linear-gradient(90deg, #ed7373, #f5ba66, #e7d459, #6bc78b, #749cee, #b48fed);
+  }
+  header .app-material:has([data-category='trans']) {
+    --category-line: linear-gradient(90deg, #70cbea, #efadbf, #fff, #efadbf, #70cbea);
+  }
+  header .app-material {
+    background-image: var(--category-line, none);
+    background-size: 100% 2px;
+    background-repeat: no-repeat;
+    background-position: bottom;
   }
 }

@@ -59,7 +59,11 @@ export default function useCardCast(
         i < count ? (
           link(person)
         ) : (
-          <span key={person.id} aria-hidden="true" className="invisible absolute whitespace-nowrap">
+          <span
+            key={person.id}
+            aria-hidden="true"
+            className="invisible order-last shrink-0 whitespace-nowrap"
+          >
             {person.name}
           </span>
         )

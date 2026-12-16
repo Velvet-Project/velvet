@@ -36,7 +36,18 @@ describe('ContentCategoryDropdown', () => {
   it('uses the rainbow icon for the gay category outside Arabic', () => {
     const { container } = render(<ContentCategoryDropdown />);
 
+    expect(container.querySelector('[data-category="gay"]')).toBeTruthy();
     expect(container.querySelector('rect[fill="#E40303"]')).toBeTruthy();
+  });
+
+  it('keeps the toolbar neutral in discreet mode', () => {
+    localStorage.setItem('velvet.discreetMode', 'on');
+    try {
+      const { container } = render(<ContentCategoryDropdown />);
+      expect(container.querySelector('[data-category]')).toBeNull();
+    } finally {
+      localStorage.removeItem('velvet.discreetMode');
+    }
   });
 
   it('uses a neutral gay category icon in Arabic', () => {

@@ -379,6 +379,7 @@ const ProviderSearchExistingScenes: React.FC<{
   name: string;
   disabled: boolean;
 }> = ({ providers, name, disabled }) => {
+  const [confirming, setConfirming] = useState(false);
   const search = useAdminMutation(searchExistingScenesMutation);
   const eligible = providers.filter(
     (provider) => provider.sceneDiscovery && provider.enabled && provider.outboundEnabled
@@ -393,11 +394,7 @@ const ProviderSearchExistingScenes: React.FC<{
           films ? t`Search existing films with ${name}` : t`Search existing scenes with ${name}`
         }
         disabled={search.isPending || disabled}
-        onClick={() =>
-          search.mutate(
-            eligible.map((provider) => ({ libraryId: provider.libraryId, providerId: provider.id }))
-          )
-        }
+        onClick={() => setConfirming(true)}
         className="min-h-[44px] rounded-md border border-noir-600 px-3 text-xs text-pearl-200 hover:bg-noir-800 disabled:opacity-50"
       >
         {search.isPending
@@ -406,6 +403,19 @@ const ProviderSearchExistingScenes: React.FC<{
             ? t`Search existing films`
             : t`Search existing scenes`}
       </button>
+      {confirming && (
+        <SearchExistingScenesDialog
+          films={films}
+          providerName={name}
+          connected
+          onCancel={() => setConfirming(false)}
+          onAnswer={(yes) => {
+            setConfirming(false);
+            if (yes && !disabled && !search.isPending)
+              search.mutate(eligible.map(({ libraryId, id }) => ({ libraryId, providerId: id })));
+          }}
+        />
+      )}
       {search.isSuccess ? (
         <p role="status" className="text-xs text-pearl-400">
           {search.data
@@ -431,9 +441,10 @@ const ProviderSearchExistingScenes: React.FC<{
 const SearchExistingScenesDialog: React.FC<{
   films: boolean;
   providerName: string;
+  connected?: boolean;
   onAnswer: (searchExisting: boolean) => void;
   onCancel: () => void;
-}> = ({ films, providerName, onAnswer, onCancel }) => {
+}> = ({ films, providerName, connected, onAnswer, onCancel }) => {
   const { containerRef } = useFocusTrap(true, onCancel);
   useModalBackdrop();
   return createPortal(
@@ -453,7 +464,13 @@ const SearchExistingScenesDialog: React.FC<{
           id="search-existing-scenes-description"
           className="mt-2 grid gap-2 text-sm text-pearl-300"
         >
-          {films ? (
+          {connected ? (
+            <p>
+              {films
+                ? t`Queue a metadata search with ${providerName} for unmatched films in all enabled libraries using this provider. This can send many requests.`
+                : t`Queue a metadata search with ${providerName} for unmatched scenes in all enabled libraries using this provider. This can send many requests.`}
+            </p>
+          ) : films ? (
             <p>{t`${providerName} searches films only. Search unmatched films now or wait for future scans.`}</p>
           ) : (
             <>
@@ -474,13 +491,15 @@ const SearchExistingScenesDialog: React.FC<{
           )}
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onAnswer(false)}
-            className="min-h-[44px] rounded-md border border-noir-600 px-4 text-sm text-pearl-200 hover:bg-noir-800"
-          >
-            <Trans>Leave it to future scans</Trans>
-          </button>
+          {!connected && (
+            <button
+              type="button"
+              onClick={() => onAnswer(false)}
+              className="min-h-[44px] rounded-md border border-noir-600 px-4 text-sm text-pearl-200 hover:bg-noir-800"
+            >
+              <Trans>Leave it to future scans</Trans>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onAnswer(true)}

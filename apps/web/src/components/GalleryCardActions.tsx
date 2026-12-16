@@ -26,7 +26,7 @@ export default function GalleryCardActions({
   return (
     <CardActions
       title={title}
-      className="absolute end-1 top-1"
+      className="absolute end-0 bottom-2"
       actions={[
         { label: t`Open gallery`, icon: PhotoIcon, run: () => open(false) },
         { label: t`Edit gallery`, icon: PencilSquareIcon, run: () => open(true) },

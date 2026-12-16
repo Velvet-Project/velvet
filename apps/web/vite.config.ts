@@ -67,6 +67,7 @@ export default defineConfig({
     precompress(),
   ],
   build: {
+    license: { fileName: 'licenses.txt' },
     // dist/.vite/manifest.json feeds scripts/perf/bundle-budget.mjs (route chunk groups).
     // Dot-directories are not served by the static middleware.
     manifest: true,

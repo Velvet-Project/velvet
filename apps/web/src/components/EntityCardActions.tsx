@@ -7,7 +7,7 @@ export default function EntityCardActions(
   props: Omit<React.ComponentProps<typeof EntityMenu>, 'close'>
 ) {
   return (
-    <CardActions title={props.name} className="absolute end-0 top-0">
+    <CardActions title={props.name} className="absolute end-0 bottom-2">
       {(close) => <EntityMenu {...props} close={close} />}
     </CardActions>
   );

@@ -1450,6 +1450,13 @@ describe('MetadataProvidersAdmin', () => {
       fireEvent.click(
         within(row).getByRole('button', { name: 'Search existing scenes with StashDB' })
       );
+      expect(searched).toEqual([]);
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(searched).toEqual([]);
+      fireEvent.click(
+        within(row).getByRole('button', { name: 'Search existing scenes with StashDB' })
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Search existing scenes now' }));
       await waitFor(() =>
         expect(searched.sort()).toEqual([
           '/api/v1/libraries/library-1/metadata/providers/stashdb-library-1/discoveries',
@@ -1597,6 +1604,7 @@ describe('MetadataProvidersAdmin', () => {
       fireEvent.click(
         within(row).getByRole('button', { name: 'Search existing scenes with StashDB' })
       );
+      fireEvent.click(screen.getByRole('button', { name: 'Search existing scenes now' }));
       expect(await within(row).findByRole('alert')).toHaveTextContent(
         'The search could not be queued. Try again.'
       );

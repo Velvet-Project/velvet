@@ -2,7 +2,7 @@ import { useBrowseReady } from '../../platform/performance/useJourney';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearch } from '@tanstack/react-router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MagnifyingGlassIcon, PhotoIcon } from '@heroicons/react/24/outline';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { plural, t } from '@lingui/core/macro';
 
 import {
@@ -13,7 +13,6 @@ import {
 } from '../../platform/admin/catalogEntitiesApi';
 import EntityCardActions from '../../components/EntityCardActions';
 import PolicyImage from '../../components/PolicyImage';
-import StudioLogo from '../../components/StudioLogo';
 import StudioArtwork from '../../components/StudioArtwork';
 import BrowsePageHeader, { BrowseFilterPanel } from '../../components/BrowsePageHeader';
 
@@ -94,16 +93,19 @@ const EntityListSkeleton: React.FC<{ kind: CanonicalEntitiesProps['kind'] }> = (
         <div
           className={
             kind === 'performer'
-              ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
-              : 'grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
+              ? 'grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3'
+              : 'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
           }
         >
           {Array.from({ length: 12 }, (_, slot) => (
-            <div key={slot} className="overflow-hidden rounded-lg border border-noir-700/60">
+            <div
+              key={slot}
+              className={`overflow-hidden rounded-lg border border-noir-700/60 ${kind === 'performer' ? 'flex items-center ps-3' : ''}`}
+            >
               <div
-                className={`bg-noir-900 ${kind === 'performer' ? 'aspect-[2/3]' : 'aspect-video'}`}
+                className={`bg-noir-900 ${kind === 'performer' ? 'size-14 shrink-0 rounded-full' : kind === 'studio' ? 'aspect-square' : 'aspect-video'}`}
               />
-              <div className="space-y-2 p-3">
+              <div className="flex-1 space-y-2 p-3">
                 <div className="h-4 w-3/4 rounded bg-noir-800" />
                 <div className="h-3 w-1/3 rounded bg-noir-800" />
               </div>
@@ -460,7 +462,7 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
 
   return (
     <div className="mx-auto min-h-full max-w-7xl px-4 py-6 pb-32 sm:px-6 lg:px-8">
-      <div className="relative sticky top-0 z-40">
+      <div className="sticky top-0 z-40 bg-noir-950">
         <BrowsePageHeader
           title={featured ? t`Categories` : kindTitle(kind)}
           countLabel={countLabel}
@@ -624,8 +626,8 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
                 kind === 'tag'
                   ? 'mt-6 flex flex-wrap gap-2'
                   : kind === 'performer'
-                    ? 'mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:mt-0 lg:grid-cols-5 xl:grid-cols-6'
-                    : 'mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
+                    ? 'mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:mt-0 lg:grid-cols-3'
+                    : 'mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
               }
             >
               {entities.map((entity, index) => {
@@ -643,7 +645,7 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
                         </h2>
                       </li>
                     )}
-                    <li className="group relative">
+                    <li className="group relative min-w-0">
                       {kind === 'tag' ? (
                         <EntityLink
                           entity={entity}
@@ -661,51 +663,38 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
                       ) : (
                         <EntityLink
                           entity={entity}
-                          className="group block overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850 transition-colors hover:border-noir-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pearl-400"
+                          className={`group h-full overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850 transition-colors hover:border-noir-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pearl-400 ${kind === 'performer' ? 'flex items-center ps-3' : 'block'}`}
                         >
                           <div
-                            className={`relative overflow-hidden bg-noir-900 ${kind === 'performer' ? 'aspect-[2/3]' : 'aspect-video'}`}
+                            className={`relative overflow-hidden bg-noir-900 ${kind === 'performer' ? 'size-14 shrink-0 rounded-full' : kind === 'studio' ? 'aspect-square' : 'aspect-video'}`}
                           >
-                            {entity.artworkState === 'ready' && entity.artworkUrl ? (
-                              kind === 'studio' ? (
-                                <div className="flex h-full items-center justify-center p-3">
-                                  <StudioLogo
-                                    src={entity.artworkUrl}
-                                    tone={entity.artworkTone}
-                                    allowed={clientPolicy.imagesAllowed}
-                                    alt=""
-                                    loading="lazy"
-                                    className="max-h-full max-w-full object-contain"
-                                  />
-                                </div>
-                              ) : (
-                                <PolicyImage
-                                  src={entity.artworkUrl}
-                                  allowed={clientPolicy.imagesAllowed}
-                                  alt=""
-                                  loading="lazy"
-                                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduced:transition-none"
-                                />
-                              )
-                            ) : kind === 'studio' && entity.markUrl ? (
-                              // A wide card keeps the logo; a studio with only a
-                              // mark shows it letterboxed.
-                              <div className="flex h-full items-center justify-center p-3">
+                            {kind === 'studio' ? (
+                              <div className="flex h-full items-center justify-center p-2">
                                 <StudioArtwork
                                   studio={entity}
                                   size={96}
-                                  surface="wide"
                                   allowed={clientPolicy.imagesAllowed}
                                   loading="lazy"
-                                  className="h-full w-full"
+                                  className="max-h-full max-w-full"
                                 />
                               </div>
+                            ) : entity.artworkState === 'ready' && entity.artworkUrl ? (
+                              <PolicyImage
+                                src={entity.artworkUrl}
+                                allowed={clientPolicy.imagesAllowed}
+                                alt=""
+                                loading="lazy"
+                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduced:transition-none"
+                              />
                             ) : (
                               <div
                                 className="flex h-full items-center justify-center"
                                 aria-hidden="true"
                               >
-                                <PhotoIcon className="h-6 w-6 text-pearl-600" />
+                                <span className="text-lg font-medium text-pearl-400">
+                                  {entity.name.match(/[\p{L}\p{N}]/u)?.[0].toLocaleUpperCase() ??
+                                    '#'}
+                                </span>
                               </div>
                             )}
                             <div
@@ -713,8 +702,8 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
                               aria-hidden="true"
                             />
                           </div>
-                          <div className="p-3">
-                            <div className="line-clamp-2 min-h-10 text-sm font-medium text-pearl-100 underline-offset-4 group-hover:text-pearl-50 group-hover:underline">
+                          <div className="min-w-0 py-3 ps-3 pe-11">
+                            <div className="line-clamp-2 break-words text-sm font-medium text-pearl-100 underline-offset-4 group-hover:text-pearl-50 group-hover:underline">
                               {entity.name}
                             </div>
                             <AlsoKnownAs alias={entity.matchedAlias} />

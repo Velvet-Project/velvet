@@ -8470,6 +8470,11 @@ msgstr "Qu' ta'lu'ta'."
 msgid "Operations health and audit"
 msgstr "pat Dotlh nuDmeH ta je"
 
+#: src/app/pages/Admin.tsx:322
+#: src/app/pages/Settings.tsx:360
+msgid "Open-source credits"
+msgstr ""
+
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:582
 msgid "Optional relative folder"
 msgstr "Daqvo' De'ghom pa' Quv (bIneHchugh)"
@@ -9452,6 +9457,14 @@ msgstr "De' rap ghajbogh Halmeyvo' mIlloghmey mIllogh veymey je tISuq. mIllogh S
 #: src/components/PerformerGalleryPulls.tsx:159
 msgid "Pulling galleries…"
 msgstr "mIllogh veymey SuqtaH…"
+
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:470
+msgid "Queue a metadata search with {providerName} for unmatched films in all enabled libraries using this provider. This can send many requests."
+msgstr ""
+
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:471
+msgid "Queue a metadata search with {providerName} for unmatched scenes in all enabled libraries using this provider. This can send many requests."
+msgstr ""
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:136
 msgid "Queue all missing"
@@ -14031,6 +14044,10 @@ msgstr "Segh DuHmey"
 
 #: src/components/PlayerVersionMenu.tsx:32
 msgid "Version: {activeLabel}"
+msgstr ""
+
+#: src/components/CanonicalSceneCard.tsx:406
+msgid "Vertical"
 msgstr ""
 
 #: src/components/ArtworkFramingEditor.tsx:226

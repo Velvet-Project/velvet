@@ -16,6 +16,8 @@ let mockVideoPreviewEnabled = false;
 const mockWarmMediaSource = vi.hoisted(() => vi.fn());
 const mockUseCanonicalSceneArtwork = vi.hoisted(() => vi.fn());
 
+vi.mock('../AdminCardActions', () => ({ default: () => null }));
+vi.mock('../PersonalCardActions', () => ({ default: () => null }));
 vi.mock('../../app/context/SettingsProvider', () => ({
   useSettings: () => ({
     thumbnailSize: 'medium',
@@ -156,7 +158,7 @@ describe('SceneCard', () => {
     expect(screen.queryAllByRole('img')).toHaveLength(0);
   });
 
-  it('keeps the bookmark control at a 44px touch target', () => {
+  it('keeps the caption menu at a 44px touch target', () => {
     render(
       <MemoryRouter renderDirect>
         <SceneCard
@@ -171,9 +173,9 @@ describe('SceneCard', () => {
       </MemoryRouter>
     );
 
-    const bookmarkButton = screen.getByRole('button', { name: 'Save to collection' });
-    expect(bookmarkButton.className).toContain('min-h-[44px]');
-    expect(bookmarkButton.className).toContain('min-w-[44px]');
+    const bookmarkButton = screen.getByRole('button', { name: /More actions for/ });
+    expect(bookmarkButton.className).toContain('h-11');
+    expect(bookmarkButton.className).toContain('w-11');
   });
 
   it('keeps the card shadow depth stable on hover', () => {
@@ -218,7 +220,7 @@ describe('SceneCard', () => {
     expect(previewHolder.querySelector('video')).toBeNull();
   });
 
-  it('keeps scene navigation separate from nested entity and favorite actions', () => {
+  it('keeps scene navigation separate from nested entity and favorite actions', async () => {
     const { container } = render(
       <MemoryRouter renderDirect initialEntries={['/scenes']}>
         <LocationProbe />
@@ -241,7 +243,8 @@ describe('SceneCard', () => {
       false
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save to collection' }));
+    fireEvent.click(screen.getByRole('button', { name: /More actions for/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save to collection' }));
     expect(screen.getByTestId('location-probe').textContent).toBe('/scenes');
 
     fireEvent.click(screen.getByRole('link', { name: 'Studio One' }));

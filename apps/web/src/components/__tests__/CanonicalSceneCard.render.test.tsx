@@ -126,7 +126,7 @@ afterEach(() => {
 });
 
 describe('CanonicalSceneCard render ownership', () => {
-  it('skips re-rendering for an unchanged scene but renders policy and favorite changes', () => {
+  it('skips re-rendering for an unchanged scene but renders policy and favorite changes', async () => {
     const onOpen = vi.fn();
     const onFavoriteClick = vi.fn();
     const view = render(
@@ -168,10 +168,9 @@ describe('CanonicalSceneCard render ownership', () => {
         />
       )
     );
-    expect(screen.getByRole('button', { name: 'Remove from collection' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    fireEvent.click(screen.getByRole('button', { name: /More actions for/ }));
+    expect(await screen.findByRole('button', { name: 'Remove from collection' })).toBeVisible();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
 
     view.rerender(
       wrap(

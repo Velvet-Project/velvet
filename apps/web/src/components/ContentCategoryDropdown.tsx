@@ -3,6 +3,7 @@ import { useSettings } from '../app/context/SettingsProvider';
 import { useAppLocale } from '../i18n/LinguiAppProvider';
 import { NeutralCategoryIcon } from './icons/CategoryIcons';
 import { categoryIconMap } from './icons/categoryIconMap';
+import { useDiscreetMode } from '../modules/discreet/discreetMode';
 import type { ContentFilter } from '../types/filters';
 import { t } from '@lingui/core/macro';
 
@@ -19,7 +20,8 @@ const getCategoryOptions = (): CategoryOption[] => [
 ];
 
 const ContentCategoryDropdown: React.FC = () => {
-  const { contentCategory, setContentCategory } = useSettings();
+  const { contentCategory, setContentCategory, sessionMode } = useSettings();
+  const discreet = useDiscreetMode();
   const { locale } = useAppLocale();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -75,7 +77,14 @@ const ContentCategoryDropdown: React.FC = () => {
     categoryOptions.find((opt) => opt.value === contentCategory)?.label ?? t`All`;
 
   return (
-    <div ref={containerRef} className="relative" onKeyDown={handleKeyDown}>
+    <div
+      ref={containerRef}
+      data-category={
+        discreet || useNeutralGayIcon || sessionMode === 'ghost' ? undefined : contentCategory
+      }
+      className="relative"
+      onKeyDown={handleKeyDown}
+    >
       <button
         ref={buttonRef}
         type="button"

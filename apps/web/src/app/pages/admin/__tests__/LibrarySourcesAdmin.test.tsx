@@ -78,6 +78,11 @@ describe('LibrarySourcesAdmin', () => {
     expect(screen.queryByText('How location scanning works')).toBeNull();
     expect(screen.queryByText('Review conflicting types')).toBeNull();
     expect(screen.queryByText('3 locations')).toBeNull();
+    expect(
+      screen
+        .getAllByRole('button', { name: /^Scan (Object store|Offline|Scenes VR)$/ })
+        .map((button) => button.getAttribute('aria-label'))
+    ).toEqual(['Scan Object store', 'Scan Offline', 'Scan Scenes VR']);
     expect(screen.getByRole('button', { name: 'Scan Offline' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Scan Object store' })).toBeDisabled();
     fireEvent.click(scan);

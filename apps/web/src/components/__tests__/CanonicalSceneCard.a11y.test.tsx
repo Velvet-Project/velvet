@@ -6,15 +6,16 @@ import { useFavorites } from '../../hooks/useFavorites';
 import CanonicalSceneCard from '../CanonicalSceneCard';
 import { toCanonicalScene } from '../sceneCardScene';
 import userEvent from '@testing-library/user-event';
-import { parse, type Rule } from 'postcss';
-import { readFileSync } from 'node:fs';
 import { LinguiAppProvider, useAppLocale } from '../../i18n/LinguiAppProvider';
 import type { CanonicalSceneListItem } from '../../platform/velvet/canonicalScenesSdk';
 
 const { useSceneCardProgress } = vi.hoisted(() => ({ useSceneCardProgress: vi.fn() }));
+vi.mock('../AdminCardActions', () => ({ default: () => null }));
+vi.mock('../PersonalCardActions', () => ({ default: () => null }));
 vi.mock('../../app/context/SceneCardProgressProvider', () => ({ useSceneCardProgress }));
 
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
   Link: ({
     to,
     ...props
@@ -49,52 +50,32 @@ afterEach(() => {
   useSceneCardProgress.mockReset();
 });
 
-const bookmarkVisibilityRule = (() => {
-  let rule: Rule | undefined;
-  const styles = readFileSync('src/index.css', 'utf8');
-  parse(styles).walkRules((candidate) => {
-    if (candidate.selector.includes('.scene-card-bookmark[aria-pressed')) rule = candidate;
-  });
-  if (!rule) throw new Error('Missing scene card bookmark visibility rule');
-  return rule;
-})();
+const openActions = () => fireEvent.click(screen.getByRole('button', { name: /More actions for/ }));
 
 describe('CanonicalSceneCard accessibility', () => {
-  const bookmarkProps = {
-    collectionsEnabled: true,
-    onFavoriteClick: vi.fn(),
-  };
-
-  it('reveals an unsaved bookmark on hover and focus when hover is supported', async () => {
-    render(<CanonicalSceneCard scene={scene} imagesAllowed {...bookmarkProps} />);
-    const button = screen.getByRole('button', { name: 'Save to collection' });
-    expect(button).toHaveAttribute('aria-pressed', 'false');
-    expect(button).toHaveClass('start-1.5');
-    // jsdom cannot simulate the device's media query or pointer hover, so check the
-    // real visibility rule and exercise keyboard focus against its selector.
-    expect(bookmarkVisibilityRule.parent).toMatchObject({
-      name: 'media',
-      params: '(hover: hover)',
-    });
-    expect(bookmarkVisibilityRule.selector).toContain(':hover');
-    expect(bookmarkVisibilityRule.nodes[0]).toMatchObject({ prop: 'opacity', value: '0' });
-    expect(button.matches(bookmarkVisibilityRule.selector)).toBe(true);
-    expect(button).toBeVisible();
-    const user = userEvent.setup();
-    await user.tab();
-    await user.tab();
-    expect(button).toHaveFocus();
-    expect(button.matches(bookmarkVisibilityRule.selector)).toBe(false);
-    expect(button).toHaveClass('focus-visible:ring-2');
+  it('opens collection controls from the caption with the keyboard', async () => {
+    render(<CanonicalSceneCard scene={scene} imagesAllowed collectionsEnabled favorited />);
+    const trigger = screen.getByRole('button', { name: /More actions for/ });
+    expect(trigger.parentElement).toContainElement(screen.getByRole('heading'));
+    expect(screen.queryByRole('button', { name: 'Remove from collection' })).toBeNull();
+    trigger.focus();
+    await userEvent.setup().keyboard('{Enter}');
+    expect(await screen.findByRole('button', { name: 'Remove from collection' })).toBeVisible();
   });
 
-  it('names the bookmark button and exposes its pressed state when saved', () => {
-    render(<CanonicalSceneCard scene={scene} imagesAllowed favorited {...bookmarkProps} />);
-    const button = screen.getByRole('button', { name: 'Remove from collection' });
-    expect(button).toHaveAttribute('aria-pressed', 'true');
-    expect(button).toBeVisible();
-    expect(button.matches(bookmarkVisibilityRule.selector)).toBe(false);
-    expect(button.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
+  it('labels vertical scenes and suppresses redundant film badges in the film library', () => {
+    const view = render(
+      <CanonicalSceneCard
+        scene={{ ...scene, width: 720, height: 1280, isVr: false }}
+        imagesAllowed
+      />
+    );
+    expect(screen.getByText('Vertical')).toHaveClass('card-specs');
+    view.rerender(
+      <CanonicalSceneCard scene={{ ...scene, contentType: 'film' }} imagesAllowed filmLibrary />
+    );
+    expect(screen.queryByText('Film')).toBeNull();
+    expect(screen.queryByText('Vertical')).toBeNull();
   });
 
   it.each([40.4, 96])('shows the unfinished %s%% resume position as a bar', (positionSeconds) => {
@@ -148,18 +129,19 @@ it('saves and removes the canonical scene through user data without opening the 
     );
   }
   const view = render(<Card saved={false} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Save to collection' }));
+  openActions();
+  fireEvent.click(await screen.findByRole('button', { name: 'Save to collection' }));
   expect(addSceneFavorite).toHaveBeenCalledWith(
     expect.objectContaining({ id: scene.id, title: scene.title })
   );
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Save to collection' })).toBeEnabled()
-  );
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   view.rerender(<Card saved />);
-  fireEvent.click(screen.getByRole('button', { name: 'Remove from collection' }));
+  openActions();
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove from collection' }));
   expect(removeSceneFavorite).toHaveBeenCalledWith(scene.id);
-  const remove = screen.getByRole('button', { name: 'Remove from collection' });
-  await waitFor(() => expect(remove).toBeEnabled());
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  openActions();
+  const remove = await screen.findByRole('button', { name: 'Remove from collection' });
   removeSceneFavorite.mockRejectedValueOnce(new Error('offline'));
   fireEvent.click(remove);
   expect(remove).toBeDisabled();

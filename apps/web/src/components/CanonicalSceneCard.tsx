@@ -10,14 +10,12 @@ import useCardCast from './useCardCast';
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
-  BookmarkIcon as BookmarkOutlineIcon,
   ClockIcon,
   FilmIcon,
   EllipsisHorizontalCircleIcon,
   ExclamationTriangleIcon,
   PhotoIcon,
 } from '@heroicons/react/24/outline';
-import { BookmarkIcon } from '@heroicons/react/24/solid';
 import { t } from '@lingui/core/macro';
 import { useAppLocale } from '../i18n/LinguiAppProvider';
 
@@ -51,6 +49,7 @@ const TitleActions = React.lazy(() => import('./TitleActions'));
 interface CanonicalSceneCardProps {
   scene: CanonicalSceneListItem;
   imagesAllowed: boolean;
+  filmLibrary?: boolean;
   showUnorganizedStatus?: boolean;
   onOpen?: (sceneId: string) => void;
   removeResume?: () => void;
@@ -96,6 +95,7 @@ function vrAngle(scene: CanonicalSceneListItem): number | undefined {
 const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   scene,
   imagesAllowed,
+  filmLibrary = false,
   showUnorganizedStatus = false,
   onOpen,
   removeResume,
@@ -116,37 +116,30 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   const { isSceneFavorited, addSceneFavorite, removeSceneFavorite } = useFavorites();
   const saved = favorited ?? isSceneFavorited(scene.id);
   const saveAvailable = collectionsEnabled ?? collectionsAvailable;
-  const [bookmark, setBookmark] = useState<'idle' | 'saving' | 'failed'>('idle');
   const toggleFavorite = async (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    if (bookmark === 'saving') return;
-    setBookmark('saving');
-    try {
-      if (onFavoriteClick) {
-        await onFavoriteClick(event);
-      } else if (saved) {
-        await removeSceneFavorite(scene.id);
-      } else {
-        await addSceneFavorite({
-          id: scene.id,
-          libraryId: scene.libraryId,
-          title: scene.title,
-          releaseDate: scene.releaseDate,
-          isVr: scene.isVr,
-          projections: scene.projections,
-          cardRendition: scene.cardRendition,
-          width: scene.width,
-          height: scene.height,
-          files: [{ duration: scene.durationMs / 1000, width: scene.width, height: scene.height }],
-          performers: scene.performers,
-          tags: scene.tags,
-          studio: scene.studios[0],
-          paths: { screenshot: scene.artworkUrl },
-        });
-      }
-    } finally {
-      setBookmark('idle');
+    if (onFavoriteClick) {
+      await onFavoriteClick(event);
+    } else if (saved) {
+      await removeSceneFavorite(scene.id);
+    } else {
+      await addSceneFavorite({
+        id: scene.id,
+        libraryId: scene.libraryId,
+        title: scene.title,
+        releaseDate: scene.releaseDate,
+        isVr: scene.isVr,
+        projections: scene.projections,
+        cardRendition: scene.cardRendition,
+        width: scene.width,
+        height: scene.height,
+        files: [{ duration: scene.durationMs / 1000, width: scene.width, height: scene.height }],
+        performers: scene.performers,
+        tags: scene.tags,
+        studio: scene.studios[0],
+        paths: { screenshot: scene.artworkUrl },
+      });
     }
   };
   const menu = useCardMenu();
@@ -295,7 +288,37 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
     />
   );
   const watchedPercent = Math.round(progressPercentage);
-  const showBookmark = saveAvailable;
+  const showFilm = scene.contentType === 'film' && !filmLibrary;
+  const actions = (
+    <>
+      {!disablePreview &&
+        menu.render(menuId, {
+          title: scene.title,
+          className: 'absolute end-0 top-0',
+          children: (close) => (
+            <TitleActions
+              removeResume={removeResume}
+              scene={scene}
+              close={close}
+              saved={saved}
+              toggle={saveAvailable ? toggleFavorite : undefined}
+              dismiss={
+                onRecommendationFeedback
+                  ? () =>
+                      onRecommendationFeedback({
+                        action: 'dismiss',
+                        kind: 'scene',
+                        id: scene.id,
+                        libraryId: scene.libraryId,
+                      })
+                  : undefined
+              }
+            />
+          ),
+        })}
+      {reasonChip && <div className="absolute end-0 top-11 h-11 w-11">{reasonChip}</div>}
+    </>
+  );
   const remaining =
     showProgress && remainingSeconds > 0 ? formatRemainingTime(remainingSeconds) : null;
   const { wide } = useFilmLayout();
@@ -323,7 +346,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         }
       }}
 
-      className="group min-w-0 overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850 transition-colors hover:border-noir-600"
+      className="group isolate min-w-0 overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850 transition-colors hover:border-noir-600"
     >
       <div className="relative">
         <div
@@ -376,11 +399,12 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             >
               {preview}
             </div>
-            {(scene.contentType === 'film' || scene.isVr) && (
+            {(showFilm || portrait || scene.isVr) && (
               <span
                 className={`card-specs pointer-events-none absolute end-2 top-2 motion-safe:transition-opacity ${thumbnailBadge}`}
               >
-                {scene.contentType === 'film' && (
+                {portrait && t`Vertical`}
+                {showFilm && (
                   <>
                     <FilmIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     {t`Film`}
@@ -424,7 +448,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                 role="img"
                 aria-label={t`Unmatched`}
                 title={t`No metadata provider information`}
-                className={`absolute ${showBookmark ? 'start-14' : 'start-2'} top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-amber-400/30 bg-noir-950/90 text-amber-300`}
+                className={`absolute start-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-amber-400/30 bg-noir-950/90 text-amber-300`}
               >
                 <ExclamationTriangleIcon className="h-4 w-4" aria-hidden="true" />
               </span>
@@ -436,7 +460,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                   role="img"
                   aria-label={t`Details pending`}
                   title={t`Velvet is still matching this scene's details`}
-                  className={`absolute ${showBookmark ? 'start-14' : 'start-2'} top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-noir-600 bg-noir-950/90 text-pearl-300`}
+                  className={`absolute start-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-noir-600 bg-noir-950/90 text-pearl-300`}
                 >
                   <EllipsisHorizontalCircleIcon className="h-4 w-4" aria-hidden="true" />
                 </span>
@@ -454,59 +478,6 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
               </div>
             )}
           </Link>
-          {showBookmark && (
-            <button
-              type="button"
-              disabled={bookmark === 'saving'}
-              aria-busy={bookmark === 'saving'}
-              onClick={(event) => void toggleFavorite(event).catch(() => setBookmark('failed'))}
-              aria-label={saved ? t`Remove from collection` : t`Save to collection`}
-              aria-pressed={saved}
-              className="scene-card-bookmark absolute start-1.5 top-1.5 z-30 flex min-h-[44px] min-w-[44px] items-center justify-center rounded bg-noir-950/60 p-1.5 transition-opacity duration-150 before:absolute before:inset-[-6px] before:content-[''] hover:bg-noir-950/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500"
-            >
-              {saved ? (
-                <BookmarkIcon
-                  className="h-4 w-4 text-crimson-500 drop-shadow-lg"
-                  aria-hidden="true"
-                />
-              ) : (
-                <BookmarkOutlineIcon
-                  className="h-4 w-4 text-pearl-100 drop-shadow-lg transition-colors hover:text-crimson-400"
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-          )}
-          {bookmark === 'failed' && (
-            <span
-              className="absolute inset-x-1 bottom-1 z-30 bg-noir-950 p-1 text-xs"
-              role="alert"
-            >{t`Could not complete this action. Try again.`}</span>
-          )}
-          {!disablePreview &&
-            menu.render(menuId, {
-              title: scene.title,
-              children: (close) => (
-                <TitleActions
-                  removeResume={removeResume}
-                  scene={scene}
-                  close={close}
-                  saved={saved}
-                  toggle={saveAvailable ? toggleFavorite : undefined}
-                  dismiss={
-                    onRecommendationFeedback
-                      ? () =>
-                          onRecommendationFeedback({
-                            action: 'dismiss',
-                            kind: 'scene',
-                            id: scene.id,
-                            libraryId: scene.libraryId,
-                          })
-                      : undefined
-                  }
-                />
-              ),
-            })}
         </div>
         {manualPreviewAllowed && scene.durationMs > 0 && (
           <SceneCardScrubber
@@ -522,8 +493,8 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         )}
       </div>
       {compactPoster ? (
-        <div className="relative min-h-24 px-2.5 py-2">
-          {reasonChip}
+        <div className="relative min-h-24 ps-2.5 pe-11 py-2">
+          {actions}
           <Link
             to={titleRoute(scene.contentType)}
             params={{ id: scene.id }}
@@ -534,7 +505,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             <h3
               dir="auto"
               title={scene.title}
-              className={`line-clamp-2 break-words font-medium group-hover:text-crimson-300 text-sm leading-5 text-pearl-100 ${reason ? 'pe-7' : ''}`}
+              className={`line-clamp-2 break-words font-medium group-hover:text-crimson-300 text-sm leading-5 text-pearl-100`}
             >
               {scene.title}
             </h3>
@@ -566,11 +537,9 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           {cast}
         </div>
       ) : (
-        <div className="relative p-3">
-          {reasonChip}
-          <div
-            className={`flex h-4 items-baseline gap-1 text-xs text-pearl-500 ${reason ? 'pe-8' : ''}`}
-          >
+        <div className="relative min-h-24 p-3 pe-11">
+          {actions}
+          <div className={`flex h-4 items-baseline gap-1 text-xs text-pearl-500`}>
             {studio && (
               <Link
                 to="/studio/$id"
@@ -594,7 +563,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             params={{ id: scene.id }}
             onClick={handleOpen}
             {...warmIntent}
-            className={`mt-1 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500 ${reason ? 'pe-8' : ''}`}
+            className={`mt-1 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500`}
           >
             <h2
               dir="auto"

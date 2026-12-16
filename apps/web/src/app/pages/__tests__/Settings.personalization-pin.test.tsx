@@ -59,7 +59,7 @@ vi.mock('../../../platform/velvet/catalogDiscoverySdk', () => ({
 
 const renderSettings = () =>
   render(
-    <TanStackRouterTestProvider initialEntries={['/settings']}>
+    <TanStackRouterTestProvider initialEntries={['/settings#browsing']}>
       <Settings showModuleAvailability={false} />
     </TanStackRouterTestProvider>
   );

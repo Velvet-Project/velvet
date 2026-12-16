@@ -314,6 +314,12 @@ const Admin: React.FC = () => {
                 </a>
               );
             })}
+            <a
+              className="inline-flex min-h-11 items-center px-3 text-sm text-crimson-300 hover:underline"
+              href="/licenses.txt"
+              target="_blank"
+              rel="noopener noreferrer"
+            >{t`Open-source credits`}</a>
           </nav>
 
           {/* The app shell owns <main>; this is the section focus target named for its purpose. */}

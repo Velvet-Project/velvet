@@ -15,7 +15,7 @@ export const SettingsSection: React.FC<{ id: SettingsSectionId; children: React.
   <section
     id={settingsSectionElementId(id)}
     aria-labelledby={settingsSectionHeadingId(id)}
-    className="scroll-mt-4 space-y-3"
+    className="scroll-mt-20 space-y-3 lg:scroll-mt-4"
   >
     <h2
       id={settingsSectionHeadingId(id)}

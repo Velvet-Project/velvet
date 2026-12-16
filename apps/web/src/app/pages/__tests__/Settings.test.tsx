@@ -149,8 +149,10 @@ const syncFrames = () =>
 
 const section = (name: string): HTMLElement => screen.getByRole('region', { name });
 
-const sectionHeadings = (): string[] =>
-  screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent ?? '');
+const sectionLinks = (): string[] =>
+  within(screen.getByRole('navigation', { name: 'Settings sections' }))
+    .getAllByRole('link')
+    .map((heading) => heading.textContent ?? '');
 
 describe('Settings page', () => {
   beforeEach(() => {
@@ -171,7 +173,7 @@ describe('Settings page', () => {
     renderSettings({ showModuleAvailability: true });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeTruthy();
-    expect(sectionHeadings()).toEqual([
+    expect(sectionLinks()).toEqual([
       'Playback',
       'Browsing',
       'Accessibility',
@@ -191,7 +193,9 @@ describe('Settings page', () => {
     const link = await screen.findByRole('link', { name: 'Accessibility' });
     link.focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByRole('heading', { name: 'Accessibility' })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Accessibility' })).toHaveFocus()
+    );
 
     const motion = within(section('Accessibility')).getByRole('group', { name: 'Motion' });
     const matchDevice = within(motion).getByRole('button', { name: 'Match my device' });
@@ -220,7 +224,12 @@ describe('Settings page', () => {
     expect(within(playback).getByRole('heading', { name: 'Interactive playback' })).toBeTruthy();
     expect(within(playback).getByRole('combobox', { name: 'Driver' })).toBeTruthy();
 
+    fireEvent.click(within(playback).getByRole('button', { name: 'Browser player' }));
+    fireEvent.click(within(playback).getByRole('switch', { name: 'Toggle video preview' }));
+
     // Browsing: content type, video type, watched scenes, thumbnail size, personalization.
+    fireEvent.click(screen.getByRole('link', { name: 'Browsing' }));
+    await screen.findByRole('region', { name: 'Browsing' });
     const browsing = section('Browsing');
     for (const name of ['Straight', 'Gay', 'Trans', 'VR', 'No VR', 'Small', 'Standard', 'Large']) {
       expect(within(browsing).getByRole('button', { name })).toBeTruthy();
@@ -234,7 +243,14 @@ describe('Settings page', () => {
     expect(within(browsing).getByRole('button', { name: 'Hide watched scenes' })).toBeTruthy();
     expect(within(browsing).getByRole('switch', { name: 'Personalization' })).toBeTruthy();
 
+    fireEvent.click(within(browsing).getByRole('button', { name: 'Gay' }));
+    fireEvent.click(within(browsing).getByRole('button', { name: 'No VR' }));
+    fireEvent.click(within(browsing).getByRole('button', { name: 'Hide watched scenes' }));
+    fireEvent.click(within(browsing).getByRole('switch', { name: 'Personalization' }));
+
     // Privacy: discreet mode, blur images, blocked content.
+    fireEvent.click(screen.getByRole('link', { name: 'Privacy' }));
+    await screen.findByRole('region', { name: 'Privacy' });
     const privacy = section('Privacy');
     expect(within(privacy).getByRole('switch', { name: 'Discreet mode' })).toBeTruthy();
     expect(within(privacy).getByRole('switch', { name: 'Blur images' })).toBeTruthy();
@@ -251,34 +267,34 @@ describe('Settings page', () => {
       expect(within(privacy).getByRole('button', { name })).toBeTruthy();
     }
 
+    fireEvent.click(within(privacy).getByRole('switch', { name: 'Blur images' }));
+    fireEvent.click(
+      within(privacy).getByRole('button', { name: 'Remove blocked scene Blocked Scene' })
+    );
+
     // Language: one select with every locale.
+    fireEvent.click(screen.getByRole('link', { name: 'Language' }));
+    await screen.findByRole('region', { name: 'Language' });
     const language = within(section('Language')).getByRole('combobox', { name: 'App language' });
     expect(within(language).getAllByRole('option')).toHaveLength(APP_LOCALES.length);
 
     // Devices & sync: settings sync and media player tokens.
+    fireEvent.click(screen.getByRole('link', { name: 'Devices & sync' }));
+    await screen.findByRole('region', { name: 'Devices & sync' });
     const devices = section('Devices & sync');
     expect(within(devices).getByRole('heading', { name: 'Settings sync' })).toBeTruthy();
     expect(within(devices).getByRole('heading', { name: 'Media player tokens' })).toBeTruthy();
     expect(within(devices).getByTestId('device-token-manager')).toBeTruthy();
 
     // About: version and module availability.
+    fireEvent.click(screen.getByRole('link', { name: 'About' }));
+    await screen.findByRole('region', { name: 'About' });
     const about = section('About');
     expect(within(about).getByRole('button', { name: /Version/ })).toBeTruthy();
     expect(within(about).getByTestId('module-availability')).toBeTruthy();
 
     // Back button.
     expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
-
-    fireEvent.click(within(playback).getByRole('button', { name: 'Browser player' }));
-    fireEvent.click(within(playback).getByRole('switch', { name: 'Toggle video preview' }));
-    fireEvent.click(within(privacy).getByRole('switch', { name: 'Blur images' }));
-    fireEvent.click(within(browsing).getByRole('button', { name: 'Gay' }));
-    fireEvent.click(within(browsing).getByRole('button', { name: 'No VR' }));
-    fireEvent.click(within(browsing).getByRole('button', { name: 'Hide watched scenes' }));
-    fireEvent.click(within(browsing).getByRole('switch', { name: 'Personalization' }));
-    fireEvent.click(
-      within(privacy).getByRole('button', { name: 'Remove blocked scene Blocked Scene' })
-    );
 
     expect(mockSetVideoPlayerType).toHaveBeenCalledWith('native');
     expect(mockSetVideoPreviewEnabled).toHaveBeenCalledWith(false);
@@ -292,7 +308,7 @@ describe('Settings page', () => {
 
   it('applies a thumbnail size at once, with no save button', async () => {
     const user = userEvent.setup();
-    renderSettings();
+    renderSettings({ path: '/settings#browsing' });
 
     const group = await screen.findByRole('group', { name: 'Thumbnail size' });
     expect(within(group).getByRole('button', { name: 'Standard' })).toHaveAttribute(
@@ -309,7 +325,7 @@ describe('Settings page', () => {
 
   it('switches language from one select that names each language in itself', async () => {
     const user = userEvent.setup();
-    renderSettings();
+    renderSettings({ path: '/settings#language' });
 
     const select = await screen.findByRole('combobox', { name: 'App language' });
     expect(select).toHaveValue('en');
@@ -340,7 +356,7 @@ describe('Settings page', () => {
       }
     );
 
-    renderSettings();
+    renderSettings({ path: '/settings#privacy' });
 
     await user.type(await screen.findByLabelText('Block scenes'), 'Search');
     await user.click(await screen.findByRole('button', { name: 'Block scene Search Scene' }));
@@ -368,14 +384,14 @@ describe('Settings page', () => {
   });
 
   it('hides the Arabic flag easter egg unless the setting is enabled', async () => {
-    const { rerender } = renderSettings();
+    const { rerender } = renderSettings({ path: '/settings#language' });
 
     const arabic = await screen.findByRole('option', { name: APP_LOCALE_LABELS.ar });
     expect(arabic.textContent).not.toContain('🏳️‍🌈');
 
     mockEasterEggsEnabled = true;
     rerender(
-      <TanStackRouterTestProvider initialEntries={['/settings']}>
+      <TanStackRouterTestProvider initialEntries={['/settings#language']}>
         <Settings showModuleAvailability={false} />
       </TanStackRouterTestProvider>
     );
@@ -387,7 +403,7 @@ describe('Settings page', () => {
 
   it('keeps easter eggs hidden until the version row is tapped repeatedly', async () => {
     mockVersionInfo = { version: '1.2.3' };
-    renderSettings();
+    renderSettings({ path: '/settings#about' });
 
     const versionButton = await screen.findByRole('button', { name: 'Version 1.2.3' });
     expect(screen.queryByRole('switch', { name: 'Toggle easter eggs' })).toBeNull();
@@ -409,10 +425,10 @@ describe('Settings page', () => {
     unmount();
 
     problemReports.enabled = true;
-    renderSettings({ showModuleAvailability: true });
+    renderSettings({ path: '/settings#help', showModuleAvailability: true });
     const help = await screen.findByRole('region', { name: 'Help' });
     expect(await within(help).findByText('Report a problem…')).toBeTruthy();
-    expect(sectionHeadings().slice(-2)).toEqual(['Help', 'About']);
+    expect(sectionLinks().slice(-2)).toEqual(['Help', 'About']);
     problemReports.enabled = false;
   });
 
@@ -432,20 +448,14 @@ describe('Settings page', () => {
     }
   });
 
-  it('keeps module availability behind its gate and drops an empty About section', async () => {
-    const { unmount } = renderSettings({ showModuleAvailability: true });
-    expect(
-      within(await screen.findByRole('region', { name: 'About' })).getByTestId(
-        'module-availability'
-      )
-    ).toBeTruthy();
-    unmount();
-
-    renderSettings({ showModuleAvailability: false });
-    await screen.findByRole('region', { name: 'Playback' });
+  it('keeps credits available independently of module availability', async () => {
+    renderSettings({ path: '/settings#about', showModuleAvailability: false });
+    const about = await screen.findByRole('region', { name: 'About' });
+    expect(within(about).getByRole('link', { name: 'Open-source credits' })).toHaveAttribute(
+      'href',
+      '/licenses.txt'
+    );
     expect(screen.queryByTestId('module-availability')).toBeNull();
-    expect(screen.queryByRole('region', { name: 'About' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'About' })).toBeNull();
   });
 
   it('lists the sections as deep links and moves focus to the chosen one', async () => {
@@ -456,7 +466,7 @@ describe('Settings page', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Settings sections' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(sectionHeadings());
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/settings#playback',
       '/settings#browsing',
@@ -472,13 +482,16 @@ describe('Settings page', () => {
     );
 
     fireEvent.click(within(nav).getByRole('link', { name: 'Privacy' }));
+    await screen.findByRole('region', { name: 'Privacy' });
 
     expect(within(nav).getByRole('link', { name: 'Privacy' })).toHaveAttribute(
       'aria-current',
       'location'
     );
     expect(within(nav).getByRole('link', { name: 'Playback' })).not.toHaveAttribute('aria-current');
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Privacy' }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Privacy' }))
+    );
     expect(scrollIntoView).toHaveBeenCalled();
   });
 

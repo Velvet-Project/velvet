@@ -34,7 +34,7 @@ export function useCardMenu() {
           aria-label={t`More actions for ${title}`}
           aria-haspopup="dialog"
           aria-expanded={open}
-          className={`card-more z-50 flex h-11 w-11 items-center justify-center rounded-full text-white focus-visible:ring-2 focus-visible:ring-crimson-400 ${className}`}
+          className={`card-more z-10 flex h-11 w-11 items-center justify-center rounded-full text-white focus-visible:ring-2 focus-visible:ring-crimson-400 ${className}`}
           onClick={(e) => {
             e.stopPropagation();
             e.preventDefault();
@@ -46,7 +46,7 @@ export function useCardMenu() {
             aria-hidden="true"
             viewBox="0 0 24 24"
             fill="currentColor"
-            className="h-8 w-8 rounded-full bg-black/70 p-1"
+            className="h-6 w-6 text-pearl-400 hover:text-pearl-100"
           >
             <circle cx="12" cy="5" r="2" />
             <circle cx="12" cy="12" r="2" />

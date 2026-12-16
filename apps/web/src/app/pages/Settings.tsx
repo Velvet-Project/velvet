@@ -80,9 +80,9 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
   const locationKey = useLocation({
     select: (location) => location.state.__TSR_key ?? location.href,
   });
-  // The navigation whose section was already revealed, and a section the list scrolled to itself.
+
   const revealedKeyRef = useRef<string | null>(null);
-  const chosenSectionRef = useRef<SettingsSectionId | null>(null);
+
   const [showEasterEggControls, setShowEasterEggControls] = useState(easterEggsEnabled);
   const versionTapCountRef = useRef(0);
   const versionTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -95,7 +95,7 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
     recommendationMode,
     videoPlayerType,
   });
-  const showAbout = Boolean(versionInfo) || showModuleAvailability;
+
   // Help offers Report a problem, only while this sign-in may send one.
   const showHelp = useProblemReportsEnabled();
   const sections: SettingsSectionId[] = [
@@ -106,10 +106,11 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
     'language',
     'devices',
     ...(showHelp ? (['help'] as const) : []),
-    ...(showAbout ? (['about'] as const) : []),
+    'about',
   ];
   const targetSection = isSettingsSectionId(hash) && sections.includes(hash) ? hash : undefined;
 
+  const active = targetSection ?? 'playback';
   const playerOptions: Array<{ value: 'vidstack' | 'native'; label: string; title: string }> = [
     {
       value: 'vidstack',
@@ -161,10 +162,7 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
   useEffect(() => {
     if (!targetSection || revealedKeyRef.current === locationKey) return;
     revealedKeyRef.current = locationKey;
-    if (chosenSectionRef.current === targetSection) {
-      chosenSectionRef.current = null;
-      return;
-    }
+
     if (isHistoryTraversal(router.history)) return;
     // After the router's own scroll handling for this navigation.
     window.requestAnimationFrame(() => {
@@ -193,9 +191,9 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
   };
 
   return (
-    <div className="min-h-screen bg-noir-950">
-      <div className="mx-auto max-w-5xl px-4 py-6">
-        <div className="flex items-center gap-3">
+    <div className="min-h-full bg-noir-950 p-2 sm:p-6">
+      <div className="mx-auto max-w-5xl overflow-clip rounded-xl border border-noir-700 bg-noir-900 shadow-xl">
+        <div className="flex items-center gap-3 border-b border-noir-700 px-5 py-3">
           <Link
             to="/"
             className="-ms-2 flex min-h-[44px] min-w-[44px] items-center justify-center text-pearl-400 transition-colors duration-200 hover:text-pearl-100"
@@ -208,136 +206,142 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
           </h1>
         </div>
 
-        <div className="mt-4 lg:mt-6 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-          <SettingsSectionNav
-            sections={sections}
-            targetSection={targetSection}
-            onChooseSection={(id) => {
-              chosenSectionRef.current = id;
-            }}
-          />
+        <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
+          <SettingsSectionNav sections={sections} targetSection={targetSection} />
 
-          <div className="mt-6 max-w-2xl space-y-10 lg:mt-0">
-            <SettingsSection id="playback">
-              <SettingsCard>
-                <SettingsChoiceGroup
-                  label={t`Player`}
-                  description={t`Use the full player for advanced controls. Try the browser player if playback fails.`}
-                  options={playerOptions}
-                  value={videoPlayerType}
-                  onChange={setVideoPlayerType}
-                />
-                <SettingsSwitchRow
-                  label={t`Hover previews`}
-                  description={t`Play a short preview when you hover over a scene.`}
-                  checked={videoPreviewEnabled}
-                  onChange={setVideoPreviewEnabled}
-                  switchLabel={t`Toggle video preview`}
-                />
-              </SettingsCard>
-              <TimedActionPluginSettings />
-            </SettingsSection>
-
-            <SettingsSection id="browsing">
-              <SettingsCard>
-                <SettingsChoiceGroup
-                  label={t`Content type`}
-                  description={t`Choose the content type used by browse and search surfaces.`}
-                  options={contentCategoryOptions}
-                  value={contentCategory}
-                  onChange={setContentCategory}
-                  columnsClassName="grid-cols-2 sm:grid-cols-4"
-                />
-                <SettingsChoiceGroup
-                  label={t`Video type`}
-                  description={t`Choose whether video lists show VR scenes, non-VR scenes, or both.`}
-                  options={videoTypeOptions}
-                  value={vrFilter}
-                  onChange={setVRFilter}
-                  columnsClassName="grid-cols-3"
-                />
-                <SettingsChoiceGroup
-                  label={t`Watched scenes`}
-                  description={t`Choose whether discovery lists include scenes from your viewing history.`}
-                  options={watchedSceneVisibilityOptions}
-                  value={watchedSceneVisibility}
-                  onChange={setWatchedSceneVisibility}
-                  columnsClassName="grid-cols-1 sm:grid-cols-2"
-                />
-                <SettingsChoiceGroup
-                  label={t`Thumbnail size`}
-                  description={t`Choose how compact scene grids and recommendation feeds should feel.`}
-                  options={thumbnailSizeOptions}
-                  value={thumbnailSize}
-                  onChange={setThumbnailSize}
-                  columnsClassName="grid-cols-3"
-                />
-                <SettingsSwitchRow
-                  label={t`Personalization`}
-                  description={t`Use viewing history and saved items for personalized recommendations. Turning this off stops recording what you watch and hides personalization; your viewing history and collection are kept.`}
-                  checked={recommendationMode !== 'off'}
-                  onChange={() => void personalization.toggle()}
-                  disabled={personalization.isBusy && !personalization.isPromptOpen}
-                >
-                  <PersonalizationPinPrompt
-                    gate={personalization}
-                    idPrefix="settings"
-                    variant="page"
+          <div className="min-w-0 bg-noir-950 p-4 sm:p-6 lg:min-h-[30rem]">
+            {active === 'playback' && (
+              <SettingsSection id="playback">
+                <SettingsCard>
+                  <SettingsChoiceGroup
+                    label={t`Player`}
+                    description={t`Use the full player for advanced controls. Try the browser player if playback fails.`}
+                    options={playerOptions}
+                    value={videoPlayerType}
+                    onChange={setVideoPlayerType}
                   />
-                </SettingsSwitchRow>
-              </SettingsCard>
-            </SettingsSection>
+                  <SettingsSwitchRow
+                    label={t`Hover previews`}
+                    description={t`Play a short preview when you hover over a scene.`}
+                    checked={videoPreviewEnabled}
+                    onChange={setVideoPreviewEnabled}
+                    switchLabel={t`Toggle video preview`}
+                  />
+                </SettingsCard>
+                <TimedActionPluginSettings />
+              </SettingsSection>
+            )}
 
-            <SettingsSection id="accessibility">
-              <SettingsCard>
-                <SettingsChoiceGroup
-                  label={t`Motion`}
-                  description={t`Control animations and automatic video previews.`}
-                  options={[
-                    { value: 'device', label: t`Match my device` },
-                    { value: 'reduce', label: t`Reduce motion` },
-                    { value: 'allow', label: t`Allow motion` },
-                  ]}
-                  value={motionPreference}
-                  onChange={setMotionPreference}
-                  columnsClassName="grid-cols-1 sm:grid-cols-3"
-                />
-              </SettingsCard>
-            </SettingsSection>
+            {active === 'browsing' && (
+              <SettingsSection id="browsing">
+                <SettingsCard>
+                  <SettingsChoiceGroup
+                    label={t`Content type`}
+                    description={t`Choose the content type used by browse and search surfaces.`}
+                    options={contentCategoryOptions}
+                    value={contentCategory}
+                    onChange={setContentCategory}
+                    columnsClassName="grid-cols-2 sm:grid-cols-4"
+                  />
+                  <SettingsChoiceGroup
+                    label={t`Video type`}
+                    description={t`Choose whether video lists show VR scenes, non-VR scenes, or both.`}
+                    options={videoTypeOptions}
+                    value={vrFilter}
+                    onChange={setVRFilter}
+                    columnsClassName="grid-cols-3"
+                  />
+                  <SettingsChoiceGroup
+                    label={t`Watched scenes`}
+                    description={t`Choose whether discovery lists include scenes from your viewing history.`}
+                    options={watchedSceneVisibilityOptions}
+                    value={watchedSceneVisibility}
+                    onChange={setWatchedSceneVisibility}
+                    columnsClassName="grid-cols-1 sm:grid-cols-2"
+                  />
+                  <SettingsChoiceGroup
+                    label={t`Thumbnail size`}
+                    description={t`Choose how compact scene grids and recommendation feeds should feel.`}
+                    options={thumbnailSizeOptions}
+                    value={thumbnailSize}
+                    onChange={setThumbnailSize}
+                    columnsClassName="grid-cols-3"
+                  />
+                  <SettingsSwitchRow
+                    label={t`Personalization`}
+                    description={t`Use viewing history and saved items for personalized recommendations. Turning this off stops recording what you watch and hides personalization; your viewing history and collection are kept.`}
+                    checked={recommendationMode !== 'off'}
+                    onChange={() => void personalization.toggle()}
+                    disabled={personalization.isBusy && !personalization.isPromptOpen}
+                  >
+                    <PersonalizationPinPrompt
+                      gate={personalization}
+                      idPrefix="settings"
+                      variant="page"
+                    />
+                  </SettingsSwitchRow>
+                </SettingsCard>
+              </SettingsSection>
+            )}
 
-            <SettingsSection id="privacy">
-              <SettingsCard>
-                <DiscreetModeSettings />
-                <SettingsSwitchRow
-                  label={t`Blur images`}
-                  description={t`Blur thumbnails and preview imagery until you choose to reveal them.`}
-                  checked={blurImagesEnabled}
-                  onChange={setBlurImagesEnabled}
-                />
-                <BlockedContentSettings />
-              </SettingsCard>
-            </SettingsSection>
+            {active === 'accessibility' && (
+              <SettingsSection id="accessibility">
+                <SettingsCard>
+                  <SettingsChoiceGroup
+                    label={t`Motion`}
+                    description={t`Control animations and automatic video previews.`}
+                    options={[
+                      { value: 'device', label: t`Match my device` },
+                      { value: 'reduce', label: t`Reduce motion` },
+                      { value: 'allow', label: t`Allow motion` },
+                    ]}
+                    value={motionPreference}
+                    onChange={setMotionPreference}
+                    columnsClassName="grid-cols-1 sm:grid-cols-3"
+                  />
+                </SettingsCard>
+              </SettingsSection>
+            )}
 
-            <SettingsSection id="language">
-              <SettingsCard>
-                <LanguageSettings easterEggsEnabled={easterEggsEnabled} />
-              </SettingsCard>
-            </SettingsSection>
+            {active === 'privacy' && (
+              <SettingsSection id="privacy">
+                <SettingsCard>
+                  <DiscreetModeSettings />
+                  <SettingsSwitchRow
+                    label={t`Blur images`}
+                    description={t`Blur thumbnails and preview imagery until you choose to reveal them.`}
+                    checked={blurImagesEnabled}
+                    onChange={setBlurImagesEnabled}
+                  />
+                  <BlockedContentSettings />
+                </SettingsCard>
+              </SettingsSection>
+            )}
 
-            <SettingsSection id="devices">
-              <AccountSyncSettings />
-              {settingsCapabilities.canManageDeviceTokens && (
-                <section className="space-y-2" aria-labelledby="media-player-tokens-heading">
-                  <h3 id="media-player-tokens-heading" className={settingsGroupHeadingClass}>
-                    {t`Media player tokens`}
-                  </h3>
-                  <DevicePairingPanel />
-                  <DeviceTokenManager />
-                </section>
-              )}
-            </SettingsSection>
+            {active === 'language' && (
+              <SettingsSection id="language">
+                <SettingsCard>
+                  <LanguageSettings easterEggsEnabled={easterEggsEnabled} />
+                </SettingsCard>
+              </SettingsSection>
+            )}
 
-            {showHelp && (
+            {active === 'devices' && (
+              <SettingsSection id="devices">
+                <AccountSyncSettings />
+                {settingsCapabilities.canManageDeviceTokens && (
+                  <section className="space-y-2" aria-labelledby="media-player-tokens-heading">
+                    <h3 id="media-player-tokens-heading" className={settingsGroupHeadingClass}>
+                      {t`Media player tokens`}
+                    </h3>
+                    <DevicePairingPanel />
+                    <DeviceTokenManager />
+                  </section>
+                )}
+              </SettingsSection>
+            )}
+
+            {active === 'help' && (
               <SettingsSection id="help">
                 {/* Report a problem to this server's administrator */}
                 <React.Suspense fallback={null}>
@@ -346,8 +350,14 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
               </SettingsSection>
             )}
 
-            {showAbout && (
+            {active === 'about' && (
               <SettingsSection id="about">
+                <a
+                  className="inline-flex min-h-11 items-center px-3 text-sm text-crimson-300 hover:underline"
+                  href="/licenses.txt"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >{t`Open-source credits`}</a>
                 {versionInfo && (
                   <SettingsCard>
                     <div className="py-2">

@@ -364,7 +364,7 @@ const Galleries: React.FC = () => {
                   <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-noir-700 bg-noir-850 transition-colors group-hover:border-noir-500">
                     <GalleryCover gallery={gallery} imagesAllowed={clientPolicy.imagesAllowed} />
                   </div>
-                  <div className="pt-3">
+                  <div className={isAdmin && !isSelecting ? 'pt-3 pe-11' : 'pt-3'}>
                     <h2
                       className="line-clamp-2 break-words text-sm font-medium leading-5 text-pearl-200 group-hover:text-pearl-50"
                       title={gallery.name}

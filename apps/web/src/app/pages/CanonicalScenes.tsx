@@ -325,6 +325,7 @@ const CanonicalScenes: React.FC = () => {
       <CanonicalSceneCard
         scene={scene}
         compactPoster
+        filmLibrary={isFilm}
         disablePreview={selecting}
         imagesAllowed={clientPolicy.imagesAllowed}
         showUnorganizedStatus={isAdmin && scene.organized === false}
@@ -508,7 +509,7 @@ const CanonicalScenes: React.FC = () => {
 
   return (
     <div className="mx-auto min-h-full max-w-7xl px-4 pb-32 pt-2 sm:px-6 lg:px-8">
-      <div className="sticky top-0 z-40">
+      <div className="sticky top-0 z-40 bg-noir-950">
         <BrowsePageHeader
           compact
           title={heading}

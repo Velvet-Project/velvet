@@ -8439,6 +8439,11 @@ msgstr "عملیات کامل شد."
 msgid "Operations health and audit"
 msgstr "سلامت عملیات و ممیزی"
 
+#: src/app/pages/Admin.tsx:322
+#: src/app/pages/Settings.tsx:360
+msgid "Open-source credits"
+msgstr ""
+
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:582
 msgid "Optional relative folder"
 msgstr "پوشهٔ نسبی اختیاری"
@@ -9421,6 +9426,14 @@ msgstr "عکس‌ها و گالری‌ها را از ارائه‌دهندگان
 #: src/components/PerformerGalleryPulls.tsx:159
 msgid "Pulling galleries…"
 msgstr "در حال دریافت گالری‌ها…"
+
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:470
+msgid "Queue a metadata search with {providerName} for unmatched films in all enabled libraries using this provider. This can send many requests."
+msgstr ""
+
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:471
+msgid "Queue a metadata search with {providerName} for unmatched scenes in all enabled libraries using this provider. This can send many requests."
+msgstr ""
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:136
 msgid "Queue all missing"
@@ -14000,6 +14013,10 @@ msgstr "گزینه‌های نسخه"
 
 #: src/components/PlayerVersionMenu.tsx:32
 msgid "Version: {activeLabel}"
+msgstr ""
+
+#: src/components/CanonicalSceneCard.tsx:406
+msgid "Vertical"
 msgstr ""
 
 #: src/components/ArtworkFramingEditor.tsx:226
