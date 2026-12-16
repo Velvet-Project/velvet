@@ -205,10 +205,13 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
       // Run in the background (don't block UI)
       const loadAccountUserData = async () => {
         try {
-          // The account's clear generations, before its first write (later answers keep them).
-          await learnClearGenerationsAtSignIn();
-          // Both readers are account-bound and independent after the clear generations settle.
-          await Promise.all([loadPreferencesFromCore(), hydrateViewingHistory()]);
+          // Generation discovery guards writes. Account-bound reads can run alongside
+          // it, while initialization still waits for all three before reporting ready.
+          await Promise.all([
+            learnClearGenerationsAtSignIn(),
+            loadPreferencesFromCore(),
+            hydrateViewingHistory(),
+          ]);
           debugLog('Account user data loaded');
         } catch {
           console.warn('Account user data could not be loaded.');

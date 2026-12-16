@@ -5,6 +5,12 @@ import { clearPlaybackSessions } from '../../../platform/velvet/playbackSessions
 
 vi.mock('../../../platform/velvet/playbackSessions', () => ({ clearPlaybackSessions: vi.fn() }));
 
+const generations = vi.fn(async (): Promise<void> => {});
+vi.mock('../../../modules/user-data/clearGenerations', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../modules/user-data/clearGenerations')>()),
+  learnClearGenerationsAtSignIn: generations,
+}));
+
 const moveBrowserFavoritesToCore = vi.fn(async () => false);
 const hydrateFavoritesCache = vi.fn(async () => ({}));
 const loadPreferencesFromCore = vi.fn(async () => ({ recommendationMode: 'account' }));
@@ -52,6 +58,29 @@ describe('SessionAuthProvider user-data boundary', () => {
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         )
     );
+  });
+
+  it('starts preference and history reads while generation discovery is pending', async () => {
+    const pending = Promise.withResolvers<void>();
+    generations.mockReturnValueOnce(pending.promise);
+    const { SessionAuthProvider } = await import('../SessionAuthProvider');
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = render(
+      <QueryClientProvider client={client}>
+        <SessionAuthProvider>
+          <div>ready</div>
+        </SessionAuthProvider>
+      </QueryClientProvider>
+    );
+    try {
+      await waitFor(() => expect(generations).toHaveBeenCalled());
+      expect(loadPreferencesFromCore).toHaveBeenCalled();
+      expect(hydrateViewingHistory).toHaveBeenCalled();
+    } finally {
+      pending.resolve();
+      view.unmount();
+      client.clear();
+    }
   });
 
   it('loads the signed-in account without uploading browser-only collections', async () => {

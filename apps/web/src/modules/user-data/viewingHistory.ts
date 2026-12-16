@@ -672,7 +672,7 @@ export function hydrateViewingHistory(): Promise<void> {
           await historyBuckets.forAccount(digest).preload();
           return { token, digest, records: null };
         },
-        { account: token, collection: 'history' }
+        { account: token, collection: 'history', pinnedRead: true }
       )
     )
     .then((snapshot) => {

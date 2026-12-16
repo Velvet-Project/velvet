@@ -372,7 +372,7 @@ const atAccountHome = async <T>(
   digest: string,
   core: () => Promise<T>,
   browser: (scope: UserDataScope) => T,
-  pinnedSettingsRead = false
+  pinnedRead = false
 ): Promise<T> => {
   if (!accountCurrent(account)) throw new AccountChangedError();
   if (accountSyncAvailable()) {
@@ -396,7 +396,7 @@ const atAccountHome = async <T>(
     // The home lookup ends with the account, so a retired account never holds back the writes
     // queued after it.
     {
-      pinnedSettingsRead,
+      pinnedRead,
       collection: 'visual',
       account: account.settled ? account : undefined,
       signal: account.signal,

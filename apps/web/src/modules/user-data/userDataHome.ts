@@ -62,8 +62,8 @@ export const isUserDataHomeUnavailable = (error: unknown): boolean =>
   isUpgradeRequired(error) || isUserDataUnavailableForPrincipal(error);
 
 interface HomeOptions {
-  /** Only for settings GETs that Core verifies with expectedAccount. */
-  pinnedSettingsRead?: boolean;
+  /** Only for reads verifying expectedAccount or the response account pin. */
+  pinnedRead?: boolean;
   /** A newer optional resource must not silently change account storage authority. */
   fallback?: 'error';
   /** Re-read activation and storage authority together before choosing a home. */
@@ -117,15 +117,15 @@ const resolveAuthority = async (options: HomeOptions = {}): Promise<HomeAuthorit
   const available = fresh
     ? status?.available === true && status.enabled !== false
     : account && !needsUpgrade && (await readUserDataCapability());
-  // A settings GET carries expectedAccount. Core rejects a changed cookie before
-  // returning any settings. Browser storage still requires a live session lookup.
+  // Settings GETs carry expectedAccount and history checks the response pin.
+  // Browser storage still requires a live session lookup.
   if (
-    options.pinnedSettingsRead &&
+    options.pinnedRead &&
     !fresh &&
     token?.settled &&
     account &&
     available &&
-    (collection === 'visual' || collection === 'preferences') &&
+    (collection === 'visual' || collection === 'preferences' || collection === 'history') &&
     currentPin() &&
     lastUserDataHomeFor(account, collection) === 'core' &&
     accountCurrent(token)

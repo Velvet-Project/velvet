@@ -324,7 +324,7 @@ const atAccountHome = async <T>(
   account: PreferencesAccount,
   core: () => Promise<T>,
   browser: () => T,
-  pinnedSettingsRead = false
+  pinnedRead = false
 ): Promise<T> => {
   if (!accountCurrent(account.token)) throw new AccountChangedError();
   // The journal admitted now belongs to the current account, which is this one.
@@ -342,7 +342,7 @@ const atAccountHome = async <T>(
       sameAccount(scope);
       return browser();
     },
-    { pinnedSettingsRead, account: account.token, collection: 'preferences' }
+    { pinnedRead, account: account.token, collection: 'preferences' }
   )) as T;
 };
 
