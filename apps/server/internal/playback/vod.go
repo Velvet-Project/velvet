@@ -210,10 +210,10 @@ func (service *DeliveryService) vodPlanFor(ctx context.Context, session storage.
 	}
 	plan := playbackStreamPlan(session)
 	if !copiesVideo(plan) {
-		// High-resolution CPU encodes can take several seconds to produce
+		// High-resolution CPU and Quick Sync encodes can take seconds to produce
 		// two seconds of media. Use a shorter grid throughout, including seeks.
 		// Keep the worker protocol and the maximum playlist size unchanged.
-		if service.config.Remote == nil && session.Executor == "software" &&
+		if service.config.Remote == nil && (session.Executor == "software" || session.Executor == "qsv") &&
 			max(plan.SourceWidth, plan.SourceHeight, plan.ExpectedWidth, plan.ExpectedHeight) >= 1920 {
 			if fast := transcodeGrid(plan.ExpectedDurationMS, 1000); len(fast.durations) > 0 {
 				return fast, true

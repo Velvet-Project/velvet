@@ -52,6 +52,8 @@ func TestVODTranscodeGrid(t *testing.T) {
 		duration, step int64
 	}{
 		{"local", "software", nil, 60000, 1000},
+		{"quick sync", "qsv", nil, 60000, 1000},
+		{"remote quick sync", "qsv", &fakeRemoteRunner{}, 60000, 2000},
 		{"hardware", "vaapi", nil, 60000, 2000},
 		{"worker", "software", &fakeRemoteRunner{}, 60000, 2000},
 		{"long film", "software", nil, 10800000, 2000},
