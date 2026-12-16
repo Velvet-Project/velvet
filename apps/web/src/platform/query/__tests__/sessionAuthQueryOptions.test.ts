@@ -17,6 +17,7 @@ describe('session auth query options', () => {
     const shared = read({ current: true, signal });
     const other = read({ current: true, signal: new AbortController().signal });
     await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 1));
     const continuation = read({ current: true, signal });
     await Promise.all([first, shared, other, continuation]);
     expect(fetchMock).toHaveBeenCalledTimes(1);

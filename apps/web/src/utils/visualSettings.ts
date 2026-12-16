@@ -425,7 +425,11 @@ export const loadVisualSettings = async (
   const account = captureAccount();
   let digest: string | null;
   try {
-    digest = await resolveOperationAccount();
+    // atAccountHome verifies the live cookie before reading any settings.
+    // Use the signed-in tab only to name the expected owner for that check.
+    digest =
+      (account.settled && account.subject ? knownSubjectDigest(account.subject) : null) ??
+      (await resolveOperationAccount());
   } catch (e) {
     console.warn('Failed to resolve the account for its visual settings:', e);
     return null;

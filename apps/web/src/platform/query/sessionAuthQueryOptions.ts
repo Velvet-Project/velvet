@@ -154,7 +154,8 @@ export const getAuthenticatedSessionUser = async (
 ): Promise<SessionUser | null> => {
   // During bootstrap there are no mounted readers to batch with. Timer tasks
   // can queue behind dozens of shell chunks, delaying both cookie checks.
-  if (options.current === 'immediate') return getCurrentAccountSessionUser(options.signal);
+  if (options.current === 'immediate')
+    return withLookupDeadline(options.signal, getCurrentAccountSessionUser);
   if (options.current) return currentSessionBatch(options.signal);
   const user = await queryClient.fetchQuery(sessionAuthQueryOptions());
   return user != null && user.authDisabled !== true ? user : null;
@@ -172,17 +173,19 @@ let queuedCheck: SessionCheck | undefined;
 
 function queueCheck(): SessionCheck {
   const controller = new AbortController();
+  // Gather query completions within a frame. The wait counts against the lookup deadline.
   const turn =
     typeof document !== 'undefined' && !document.hidden
-      ? new Promise<void>((resolve) => setTimeout(resolve, 0))
+      ? new Promise<void>((resolve) => setTimeout(resolve, 12))
       : Promise.resolve();
   const check: SessionCheck = {
     controller,
     readers: 0,
-    result: turn.then(() => {
+    result: withLookupDeadline(controller.signal, async (signal) => {
+      await turn;
       if (queuedCheck === check) queuedCheck = undefined;
-      controller.signal.throwIfAborted();
-      return getCurrentAccountSessionUser(controller.signal);
+      signal.throwIfAborted();
+      return getCurrentAccountSessionUser(signal);
     }),
   };
   return check;
@@ -209,19 +212,15 @@ async function currentSessionBatch(signal?: AbortSignal) {
 /** Private browser storage needs the cookie's current principal, even while the UI's
  * session query is fresh or an older query is still pending. A failed lookup is not
  * proof of signed-out use and must never select the anonymous storage bucket. */
-const getCurrentAccountSessionUser = async (caller?: AbortSignal): Promise<SessionUser | null> => {
-  // Bounded like every session lookup: a lookup past its deadline, or aborted by its caller, is
-  // a failed one.
-  const data: unknown = await withLookupDeadline(caller, async (signal) => {
-    const response = await fetch('/auth/user', {
-      credentials: 'include',
-      cache: 'no-store',
-      priority: 'high',
-      signal,
-    });
-    if (!response.ok) throw new Error('The current account could not be verified.');
-    return response.json();
+const getCurrentAccountSessionUser = async (signal: AbortSignal): Promise<SessionUser | null> => {
+  const response = await fetch('/auth/user', {
+    credentials: 'include',
+    cache: 'no-store',
+    priority: 'high',
+    signal,
   });
+  if (!response.ok) throw new Error('The current account could not be verified.');
+  const data: unknown = await response.json();
   if (!data || typeof data !== 'object' || !('authenticated' in data))
     throw new Error('The current account could not be verified.');
   if (data.authenticated === false) return null;
