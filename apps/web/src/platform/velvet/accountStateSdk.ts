@@ -101,10 +101,10 @@ export const listAccountFavorites = (
   cursor?: string
 ): Promise<FavoriteList> =>
   withUserData(() =>
-    callSdk(() =>
+    readForAccount(signal, bound?.account, (options) =>
       sdkListAccountFavorites({
         query: { limit: 50, ...(cursor ? { cursor } : {}) },
-        signal: compatibleVelvetSignal(signal),
+        ...options,
         ...accountBoundOptions(bound),
         throwOnError: true,
       })

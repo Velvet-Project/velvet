@@ -127,12 +127,11 @@ const nullWhenNotFound = <T>(read: Promise<T>): Promise<T | null> =>
 export const listEntityFavorites = async (
   kind: EntityFavoriteKind,
   bound?: AccountBoundRequest
-): Promise<EntityFavorite[]> =>
-  (
-    await call(() =>
-      sdkListEntityFavorites({ path: { kind }, ...accountBoundOptions(bound), throwOnError: true })
-    )
-  ).items;
+): Promise<EntityFavorite[]> => {
+  const request = (options: ReturnType<typeof accountBoundOptions>) =>
+    sdkListEntityFavorites({ path: { kind }, ...options, throwOnError: true });
+  return (await (bound ? readBound(bound, request) : call(() => request({})))).items;
+};
 
 export const putEntityFavorite = (
   kind: EntityFavoriteKind,

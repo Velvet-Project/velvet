@@ -53,3 +53,44 @@ it('rejects retirement during the read', async () => {
     AccountChangedError
   );
 });
+
+it('verifies staggered concurrent reads once, after both answers arrive', async () => {
+  const second = Promise.withResolvers<void>();
+  const { calls, result } = start(pin);
+  const { readRecommendationHome } = await import('../userDataHome');
+  const picks = readRecommendationHome(
+    captureAccount(),
+    async () => {
+      await second.promise;
+      return { data: 42, response: new Response(null, { headers: { 'Velvet-Account': pin } }) };
+    },
+    () => 0
+  );
+  await vi.waitFor(() => expect(calls).toContain('/api/v1/account/recommendation-feedback'));
+  expect(calls).not.toContain('/auth/user');
+  second.resolve();
+  expect(await Promise.all([result, picks])).toEqual([[], 42]);
+  expect(calls.filter((path) => path === '/auth/user')).toHaveLength(1);
+});
+
+it.each(['scene', 'entity'])(
+  'rejects a different account on a %s favorites response',
+  async (kind) => {
+    const { listAccountFavorites } = await import('../../../platform/velvet/accountStateSdk');
+    const { listEntityFavorites } = await import('../../../platform/velvet/accountCollectionsSdk');
+    const { accountBoundRequest } = await import('../clearGenerations');
+    observeOfflineAccount('oidc\0\0viewer', pin);
+    const bound = accountBoundRequest(captureAccount());
+    vi.stubGlobal('fetch', async (input: Request | string) => {
+      const path = new URL(typeof input === 'string' ? input : input.url, location.origin).pathname;
+      if (path === '/api/v1/system/info')
+        return Response.json({ userData: { available: true, enabled: true } });
+      return Response.json({ items: [] }, { headers: { 'Velvet-Account': 'b'.repeat(64) } });
+    });
+    await expect(
+      kind === 'scene'
+        ? listAccountFavorites(undefined, bound)
+        : listEntityFavorites('performer', bound)
+    ).rejects.toBeInstanceOf(AccountChangedError);
+  }
+);

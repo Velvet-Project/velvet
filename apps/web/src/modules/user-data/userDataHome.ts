@@ -117,7 +117,7 @@ const resolveAuthority = async (options: HomeOptions = {}): Promise<HomeAuthorit
   const available = fresh
     ? status?.available === true && status.enabled !== false
     : account && !needsUpgrade && (await readUserDataCapability());
-  // Settings GETs carry expectedAccount and history checks the response pin.
+  // Settings GETs carry expectedAccount and history and favorites check the response pin.
   // Browser storage still requires a live session lookup.
   if (
     options.pinnedRead &&
@@ -125,7 +125,10 @@ const resolveAuthority = async (options: HomeOptions = {}): Promise<HomeAuthorit
     token?.settled &&
     account &&
     available &&
-    (collection === 'visual' || collection === 'preferences' || collection === 'history') &&
+    (collection === 'visual' ||
+      collection === 'preferences' ||
+      collection === 'history' ||
+      collection === 'favorites') &&
     currentPin() &&
     lastUserDataHomeFor(account, collection) === 'core' &&
     accountCurrent(token)
@@ -156,6 +159,10 @@ export const resolveUserDataHome = async (
     getAuthenticatedSessionUser({ current: 'immediate' }),
     allowPendingCapability ? undefined : capability,
   ]);
+  // Give concurrent system info one frame to finish so the second cookie
+  // check can cover discovery too. A slow server still gets a third check.
+  if (pending && first?.accountPin)
+    await Promise.race([capability, new Promise<void>((resolve) => setTimeout(resolve, 12))]);
   const verifyAfterDiscovery = pending;
   const verified = await resolveAccountIdentity(undefined, true);
   if (accountSubject(first) !== accountSubject(verified.user)) throw changedHome();
@@ -272,6 +279,37 @@ export async function inUserDataHome<T>(
   }
 }
 
+// Feedback and candidates are consumed together. Wait only for concurrent
+// transports in this epoch, never for their verification (which would deadlock).
+// A slow peer must not hold up a standalone reader indefinitely.
+const recommendationReads = new Map<number, Set<Promise<unknown>>>();
+async function readTogether<T>(epoch: number, request: () => Promise<T>): Promise<T> {
+  const reads = recommendationReads.get(epoch) ?? new Set<Promise<unknown>>();
+  recommendationReads.set(epoch, reads);
+  const pending = request();
+  reads.add(pending);
+  try {
+    const result = await pending;
+    if (reads.size > 1) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          Promise.allSettled([...reads]),
+          new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, 600);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return result;
+  } finally {
+    reads.delete(pending);
+    if (!reads.size) recommendationReads.delete(epoch);
+  }
+}
+
 // Core checks storage availability and identifies the authenticated account on each
 // recommendation response. Start the read without a separate session round trip.
 // Keep the final cookie check for a switch in another tab while Core was working.
@@ -287,7 +325,7 @@ export async function readRecommendationHome<T>(
     const status = await readUserDataStatus();
     if (!accountCurrent(token)) throw new AccountChangedError();
     if (status?.available && status.enabled === true) {
-      const { data, response } = await core();
+      const { data, response } = await readTogether(token.epoch, core);
       if (!accountCurrent(token)) throw new AccountChangedError();
       if (currentPin() !== pin || answeredAccount(response) !== pin) throw accountChanged();
       const [{ user }, latest] = await Promise.all([

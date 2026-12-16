@@ -44,6 +44,7 @@ import {
   captureAccount,
 } from '../modules/user-data/accountSync';
 import {
+  accountBoundRequest,
   beginClearing,
   clearGenerationsLearned,
   USER_DATA_CLEARED_EVENT,
@@ -208,11 +209,19 @@ const listAllAccountFavorites = async (bound: AccountBoundRequest): Promise<Core
 
 // Scene favorites of a signed-in user come from Core rails; the account's browser bucket
 // keeps them only when Core holds no user data for this sign-in.
-const loadSignedInSceneFavorites = async (digest: string): Promise<FavoriteScene[]> => {
+const loadSignedInSceneFavorites = async (
+  digest: string,
+  bound?: AccountBoundRequest
+): Promise<FavoriteScene[]> => {
   try {
-    return (await listAccountFavorites()).items.map(toFavoriteScene);
+    return (await listAccountFavorites(undefined, bound)).items.map(toFavoriteScene);
   } catch (error) {
-    if (isUserDataUnavailableForPrincipal(error)) return readBrowserFavorites(digest).scenes;
+    if (error instanceof AccountChangedError) throw error;
+    if (isUserDataUnavailableForPrincipal(error)) {
+      if (bound && (await resolveAccountDigest(bound.signal)) !== digest)
+        throw new AccountChangedError();
+      return readBrowserFavorites(digest).scenes;
+    }
     console.error('Error loading Core favorites:', error);
     return [];
   }
@@ -231,17 +240,21 @@ export const getAllFavorites = async (): Promise<FavoritesData> => {
     }>(
       async ({ account }) => {
         if (!account) throw new AccountChangedError();
-        scenesRequest = loadSignedInSceneFavorites(account);
-        const [performers, studios, tags] = await Promise.all(
-          ENTITY_KINDS.map(async (kind) => (await listEntityFavorites(kind)).map(toFavoriteEntity))
+        const bound = token.subject && token.settled ? accountBoundRequest(token) : undefined;
+        scenesRequest = loadSignedInSceneFavorites(account, bound);
+        const entities = Promise.all(
+          ENTITY_KINDS.map(async (kind) =>
+            (await listEntityFavorites(kind, bound)).map(toFavoriteEntity)
+          )
         ).catch((error) => {
           if (error instanceof AccountChangedError || isUserDataHomeUnavailable(error)) throw error;
           console.warn('Failed to load favorites through Velvet Core.');
           return [[], [], []];
         });
+        const [scenes, [performers, studios, tags]] = await Promise.all([scenesRequest, entities]);
         return {
           digest: account,
-          favorites: { scenes: await scenesRequest, performers, studios, tags },
+          favorites: { scenes, performers, studios, tags },
         };
       },
       async ({ account }) => {
@@ -250,7 +263,7 @@ export const getAllFavorites = async (): Promise<FavoritesData> => {
         const scenes = await (scenesRequest ?? loadSignedInSceneFavorites(account));
         return { digest: account, favorites: { ...favorites, scenes } };
       },
-      { collection: 'favorites', account: token.settled ? token : undefined }
+      { collection: 'favorites', account: token.settled ? token : undefined, pinnedRead: true }
     );
     if (!digest) return favorites;
     if ((await resolveAccountDigest(signal)) !== digest) {

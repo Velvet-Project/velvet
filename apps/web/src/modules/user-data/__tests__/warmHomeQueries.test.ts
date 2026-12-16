@@ -135,3 +135,22 @@ it('releases Home after verified identity while system info is pending and reche
   expect(await startup).toEqual({ home: 'browser' });
   expect(reads).toBe(3);
 });
+
+it('uses the second verification for system info that finishes just after the first cookie check', async () => {
+  let checks = 0;
+  const info = Promise.withResolvers<Response>();
+  vi.stubGlobal('fetch', async (input: Request | string) => {
+    if (input !== '/auth/user') return info.promise;
+    if (++checks === 1)
+      setTimeout(
+        () => info.resolve(Response.json({ userData: { available: true, enabled: true } })),
+        0
+      );
+    return Response.json({
+      authenticated: true,
+      user: { id: 'viewer', accountPin: 'a'.repeat(64) },
+    });
+  });
+  expect(await bootstrapUserDataModule(() => {})).toEqual({ home: 'core' });
+  expect(checks).toBe(2);
+});
