@@ -201,6 +201,8 @@ interface VidstackVideoPlayerProps {
   coreResumeProtection?: CoreResumeProtection;
   resumeAccountEpoch?: number;
   editionId?: string;
+  /** Initial shape before the browser decodes the first frame. */
+  renditionSize?: { width: number; height: number };
   presentationId?: string;
   renditionId?: string;
   vttPath?: string;
@@ -348,6 +350,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   renditionId,
   vttPath,
   presentation,
+  renditionSize,
   isTheaterMode = false,
   onToggleTheater,
   initialPosition,
@@ -508,6 +511,17 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   const immersive = playedPresentation
     ? playsFullVRFrame(playedPresentation)
     : Boolean(vrProjection);
+  const frame =
+    decodedFrame.width && decodedFrame.height
+      ? decodedFrame
+      : (renditionSize ?? canonicalPlayback.plan?.rendition);
+  const portrait =
+    !immersive &&
+    !vrProjection &&
+    (!playedPresentation || playedPresentation.stereoLayout === 'mono') &&
+    frame &&
+    frame.width > 0 &&
+    frame.height > frame.width;
   const seekThumbnails = useSeekThumbnailVtt(
     vttPath,
     playerThumbnailEye(playedPresentation, { vrDevice })
@@ -1650,7 +1664,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
           icons={defaultLayoutIcons}
           thumbnails={seekThumbnails}
           slots={{
-            beforePlayButton: (
+            beforePlayButton: portrait ? null : (
               <SeekButton
                 seconds={-10}
                 aria-label={t`Back 10 seconds`}

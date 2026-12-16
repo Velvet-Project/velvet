@@ -431,6 +431,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
         duration={plan.rendition.durationMs / 1000}
         vttPath={vttPath}
         presentation={plan.presentation}
+        renditionSize={plan.rendition}
         textTracks={
           chapterTrackUrl
             ? [

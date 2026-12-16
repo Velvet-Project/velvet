@@ -92,6 +92,24 @@ const stubPlayerEnvironment = () => {
   vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
 };
 
+it('omits only the backward skip on vertical videos and restores it for landscape', async () => {
+  stubPlayerEnvironment();
+  const player = (width: number) => (
+    <VidstackVideoPlayer
+      src="/fixture.mp4"
+      duration={100}
+      autoPlay={false}
+      load="eager"
+      renditionSize={{ width, height: 1280 }}
+    />
+  );
+  const view = render(player(720));
+  expect(await screen.findByRole('button', { name: 'Forward 10 seconds' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Back 10 seconds' })).toBeNull();
+  view.rerender(player(1920));
+  expect(await screen.findByRole('button', { name: 'Back 10 seconds' })).toBeVisible();
+});
+
 it('seeks the same media timeline from visible backward and forward buttons', async () => {
   stubPlayerEnvironment();
   const { container } = render(
