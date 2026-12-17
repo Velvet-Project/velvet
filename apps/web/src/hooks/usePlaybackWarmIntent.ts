@@ -12,7 +12,11 @@ const canWarm = () => {
 // The session code ships with the player; cards load it only once a dwell starts warming.
 const loadPlaybackSource = () => import('./useCanonicalPlaybackSource');
 
-export function usePlaybackWarmIntent(sceneId: string, resume?: PlaybackProgress) {
+export function usePlaybackWarmIntent(
+  sceneId: string,
+  resume?: PlaybackProgress,
+  mode: 'detail' | 'session' = 'session'
+) {
   const queryClient = useQueryClient();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const intent = useRef(0);
@@ -40,6 +44,12 @@ export function usePlaybackWarmIntent(sceneId: string, resume?: PlaybackProgress
       prefetchPlaybackPlayer();
       // Fetched alongside the scene, so the probe is ready when the scene is.
       try {
+        // The vertical viewer owns resume and playback. Returning focus to
+        // its poster must not start a second session from the beginning.
+        if (mode === 'detail') {
+          await fetchDetail();
+          return;
+        }
         const [{ warmScenePlayback }, scene] = await Promise.all([
           loadPlaybackSource(),
           fetchDetail(),
@@ -51,7 +61,7 @@ export function usePlaybackWarmIntent(sceneId: string, resume?: PlaybackProgress
       }
     }, 250);
   };
-  useEffect(() => cancel, [cancel, sceneId]);
+  useEffect(() => cancel, [cancel, sceneId, mode]);
   return {
     // A quick tap can beat the dwell timer. Start the shared detail read while
     // the route chunk loads, leaving session ownership to the mounted player.

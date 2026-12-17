@@ -45,12 +45,12 @@ const warmableScene = {
   ],
 };
 
-const renderWarmIntent = () => {
+const renderWarmIntent = (mode?: 'detail') => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(() => usePlaybackWarmIntent('scene-1'), { wrapper });
+  return renderHook(() => usePlaybackWarmIntent('scene-1', undefined, mode), { wrapper });
 };
 
 describe('usePlaybackWarmIntent player prefetch', () => {
@@ -79,6 +79,17 @@ describe('usePlaybackWarmIntent player prefetch', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(300);
     });
+    expect(mocks.warmPlaybackSession).not.toHaveBeenCalled();
+  });
+
+  it('restores vertical poster focus without starting another session', async () => {
+    mocks.getCanonicalScene.mockResolvedValue(warmableScene);
+    const { result } = renderWarmIntent('detail');
+    act(() => result.current.onFocus());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(mocks.getCanonicalScene).toHaveBeenCalledOnce();
     expect(mocks.warmPlaybackSession).not.toHaveBeenCalled();
   });
 

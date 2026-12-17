@@ -369,11 +369,14 @@ func TestUnkillableHardwareTranscodeDoesNotBlockTheSoftwareFallback(t *testing.T
 }
 
 func TestEncoderMilestonesAcrossWrites(t *testing.T) {
-	m := &encoderMilestones{started: time.Now()}
+	m := &encoderMilestones{started: time.Now(), progress: &firstFrame{}}
 	m.Write([]byte("D"))
+	if m.progress.seen.Load() {
+		t.Fatal("input is not an encoded frame")
+	}
 	first := m.input
 	m.Write([]byte("\nD\nE\n"))
-	if first.IsZero() || m.input != first || !m.done {
+	if first.IsZero() || m.input != first || !m.done || !m.progress.seen.Load() {
 		t.Fatal("expected first input and packet markers across writes")
 	}
 }

@@ -141,6 +141,7 @@ var errQuickSyncNoFrame = errors.New("Quick Sync produced no video frame during 
 // FFmpeg writes D when a filtered frame reaches the encoder and E when a
 // packet leaves it. The first interval includes input, seeking and decoding.
 type encoderMilestones struct {
+	progress       *firstFrame
 	session        string
 	started, input time.Time
 	done           bool
@@ -154,6 +155,9 @@ func (m *encoderMilestones) Write(data []byte) (int, error) {
 			}
 			if marker == 'E' && !m.input.IsZero() {
 				m.done = true
+				if m.progress != nil {
+					m.progress.seen.Store(true)
+				}
 				slog.Info("playback first encoded packet", "session_id", m.session,
 					"launch_to_encoder_input_ms", m.input.Sub(m.started).Milliseconds(),
 					"encoder_input_to_packet_ms", time.Since(m.input).Milliseconds())
@@ -311,21 +315,22 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	var stdout, stderr io.Writer = output, output
 	portraitStart := watch.remote == nil && watch.vod != nil && watch.publisher != nil &&
 		!watch.publisher.started && portraitOutput(playbackStreamPlan(watch.session))
-	// Only the bundled FFmpeg guarantees per-frame stats. Use fixed markers
-	// without filenames or timestamps, and leave QSV's retry pipe alone.
-	if portraitStart && watch.hardware && watch.session.Executor == "vaapi" &&
-		service.config.FFmpegPath == "/opt/velvet-media/bin/ffmpeg" {
-		stdout = &encoderMilestones{session: watch.session.ID, started: time.Now()}
-		arguments = slices.Insert(arguments, len(arguments)-1,
-			"-stats_enc_pre:v", "pipe:1", "-stats_enc_pre_fmt:v", "D",
-			"-stats_enc_post:v", "pipe:1", "-stats_enc_post_fmt:v", "E")
-	}
 	var frame *firstFrame
 	if service.config.QuickSyncEarlyRetry && watch.hardware && watch.remote == nil &&
 		watch.session.Executor == "qsv" && slices.Contains(arguments, "-hwaccel") &&
 		(watch.publisher == nil || !watch.publisher.started) &&
 		!plannedMain10(watch.session) && service.cpuDecodeReady(watch.session) {
 		frame = &firstFrame{}
+	}
+	// The bundled FFmpeg reports encoder packets directly. Feed the QSV
+	// no-progress guard from that same pipe when collecting milestones.
+	if portraitStart && watch.hardware && (watch.session.Executor == "vaapi" || watch.session.Executor == "qsv") &&
+		service.config.FFmpegPath == "/opt/velvet-media/bin/ffmpeg" {
+		stdout = &encoderMilestones{session: watch.session.ID, started: time.Now(), progress: frame}
+		arguments = slices.Insert(arguments, len(arguments)-1,
+			"-stats_enc_pre:v", "pipe:1", "-stats_enc_pre_fmt:v", "D",
+			"-stats_enc_post:v", "pipe:1", "-stats_enc_post_fmt:v", "E")
+	} else if frame != nil {
 		stdout = frame
 		arguments = append([]string{"-progress", "pipe:1", "-nostats"}, arguments...)
 	}
