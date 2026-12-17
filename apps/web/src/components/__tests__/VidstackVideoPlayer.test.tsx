@@ -73,10 +73,13 @@ vi.mock('@vidstack/react', () => ({
   ),
   Poster: (props: Record<string, unknown>) => <div data-testid="mock-poster" {...props} />,
   Icon: ({ className }: { className?: string }) => <svg className={className} />,
-  MediaProvider: ({ children }: React.PropsWithChildren) => (
+  MediaProvider: ({
+    children,
+    mediaProps,
+  }: React.PropsWithChildren<{ mediaProps?: React.VideoHTMLAttributes<HTMLVideoElement> }>) => (
     <div data-testid="mock-media-provider-wrapper">
       {children}
-      {shouldRenderVideo ? <video data-testid="mock-media-provider" /> : null}
+      {shouldRenderVideo ? <video {...mediaProps} data-testid="mock-media-provider" /> : null}
     </div>
   ),
   Track: (props: Record<string, unknown>) => <track data-testid="mock-track" {...props} />,
@@ -512,6 +515,18 @@ describe('VidstackVideoPlayer', () => {
       view.unmount();
       vi.useRealTimers();
     }
+  });
+
+  it('suppresses native preloading while a stream is preparing', () => {
+    const props = { src: '/master.m3u8', autoPlay: true, preload: 'auto' as const };
+    const { rerender } = render(<VidstackVideoPlayer {...props} load="custom" />);
+    const video = screen.getByTestId('mock-media-provider');
+    expect(video).toHaveAttribute('preload', 'none');
+    expect(video).not.toBeVisible();
+    rerender(<VidstackVideoPlayer {...props} load="eager" />);
+    expect(screen.getByTestId('mock-media-provider')).toBe(video);
+    expect(video).toHaveAttribute('preload', 'auto');
+    expect(video).toBeVisible();
   });
 
   it('forwards scene preload hints to Vidstack and the media element', async () => {

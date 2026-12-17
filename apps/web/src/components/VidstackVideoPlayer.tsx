@@ -387,6 +387,11 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mediaPlayerRef = useRef<MediaPlayerInstance | null>(null);
   const preparing = load === 'custom';
+  // Vidstack briefly renders a native <source> before the provider attaches.
+  // Prevent that element racing the readiness check and downloading HLS twice.
+  const mediaProps: React.MediaHTMLAttributes<HTMLMediaElement> | undefined = preparing
+    ? { preload: 'none' }
+    : undefined;
   useEffect(() => {
     if (startInVRView && vrProjection) void loadProjection().catch(() => undefined);
   }, [startInVRView, vrProjection]);
@@ -1616,7 +1621,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         style={{ aspectRatio: 'var(--portrait,16/9)' }}
         className="h-full w-full bg-black"
       >
-        <MediaProvider>
+        <MediaProvider mediaProps={mediaProps}>
           <Poster className="vds-poster" />
           {textTracks.map((track) => (
             <Track
