@@ -199,6 +199,8 @@ export const resolveCanonicalPlayback = (
 export const revokeCanonicalPlayback = (sessionId: string): Promise<void> =>
   callSdk(() =>
     sdkRevokePlaybackSession({
+      // pagehide may be the last chance to release a hardware decoder.
+      keepalive: true,
       path: { sessionId },
       throwOnError: true,
     })

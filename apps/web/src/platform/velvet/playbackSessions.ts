@@ -1,3 +1,4 @@
+import { playsFullVRFrame } from './presentationSpecs';
 import { isCanonicalSceneId } from './canonicalSceneQueries';
 import {
   isCanonicalPlaybackReady,
@@ -16,6 +17,8 @@ import {
 import { accountEpoch } from '../../modules/user-data/accountState';
 
 const IDLE_MS = 30_000;
+// Allow one local revocation round trip, without blocking on a slow gateway.
+const VR_SWITCH_WAIT_MS = 350;
 const MAX_REUSE_AGE_MS = 5 * 60_000;
 const entries = new Set<Entry>();
 let idle: Entry | undefined;
@@ -54,7 +57,9 @@ function discard(entry: Entry) {
   if (idle === entry) idle = undefined;
   clearTimeout(entry.timer);
   entry.controller.abort();
-  entry.disposal = entry.creation.then((plan) => revoke(plan.sessionId)).catch(() => undefined);
+  entry.disposal = entry.plan
+    ? revoke(entry.plan.sessionId)
+    : entry.creation.then((plan) => revoke(plan.sessionId)).catch(() => undefined);
   const disposal = entry.disposal;
   revocations.add(disposal);
   void disposal.then(() => revocations.delete(disposal));
@@ -70,10 +75,7 @@ function retainIdle(entry: Entry) {
 
 function delay(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (signal.aborted) {
-      reject(signal.reason);
-      return;
-    }
+    signal.throwIfAborted();
     const abort = () => {
       clearTimeout(timer);
       reject(signal.reason);
@@ -123,6 +125,11 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
   entries.add(entry);
   const signal = entry.controller.signal;
   entry.creation = (async () => {
+    // A different title cannot reuse this VR stream. Give its decoder a
+    // chance to exit before the new plan falls back to software decoding.
+    if (idle && idle.sceneId !== sceneId && playsFullVRFrame(idle.plan?.presentation)) {
+      await settleWithin([discard(idle)], VR_SWITCH_WAIT_MS);
+    }
     const canonicalId = isCanonicalSceneId(sceneId)
       ? sceneId
       : await resolveCanonicalSceneAlias('stash', sceneId, signal);
@@ -351,7 +358,6 @@ function acquire(
       try {
         usable = await isCanonicalPlaybackReady(plan.masterManifestUrl, entry.controller.signal);
       } catch {
-        entry.controller.signal.throwIfAborted();
         usable = false;
       }
     }
@@ -359,7 +365,6 @@ function acquire(
     if (usable) return plan;
     // Default card selection may differ from an explicit player selection.
     if (released) throw new DOMException('Playback lease released', 'AbortError');
-    entry.controller.signal.throwIfAborted();
     releaseEntry();
     if (revalidate) discard(entry);
     entry = create(sceneId, request);

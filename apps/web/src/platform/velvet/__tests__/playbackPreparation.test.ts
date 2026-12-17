@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isCanonicalPlaybackReady } from '../canonicalScenesSdk';
+import { isCanonicalPlaybackReady, revokeCanonicalPlayback } from '../canonicalScenesSdk';
 import {
   PLAYBACK_BUSY_DEFAULT_RETRY_MS,
   PLAYBACK_BUSY_MAX_RETRY_MS,
@@ -16,6 +16,18 @@ const answer = (status: number, body?: unknown) =>
     status,
     headers: { 'Content-Type': 'application/json' },
   });
+
+it('allows session revocation to complete after page exit', async () => {
+  const fetch = vi
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(new Response(null, { status: 204 }));
+  try {
+    await revokeCanonicalPlayback('session-one');
+    expect(fetch.mock.calls[0][0]).toMatchObject({ method: 'DELETE', keepalive: true });
+  } finally {
+    fetch.mockRestore();
+  }
+});
 
 describe('master manifest readiness answers', () => {
   afterEach(() => vi.unstubAllGlobals());

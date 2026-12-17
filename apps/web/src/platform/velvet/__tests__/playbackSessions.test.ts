@@ -44,6 +44,57 @@ describe('browser playback session leases', () => {
     vi.clearAllMocks();
   });
 
+  it('retires the last VR viewer before starting a different title without waiting indefinitely', async () => {
+    const vr = {
+      ...plan,
+      presentation: { ...plan.presentation, projection: 'equirectangular_180' },
+    };
+    vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce(vr);
+    const first = acquirePlaybackSession(scene, browserPlaybackRequest());
+    await first.ready;
+    first.release();
+    const remount = acquirePlaybackSession(scene, browserPlaybackRequest());
+    expect(await remount.ready).toEqual(vr);
+    expect(revokeCanonicalPlayback).not.toHaveBeenCalled();
+    remount.release();
+    let finish!: () => void;
+    vi.mocked(revokeCanonicalPlayback).mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      })
+    );
+    const next = acquirePlaybackSession(
+      '00000000-0000-4000-8000-000000000002',
+      browserPlaybackRequest()
+    );
+    expect(revokeCanonicalPlayback).toHaveBeenCalledWith(plan.sessionId);
+    expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(350);
+    await next.ready;
+    expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(2);
+    finish();
+    next.release();
+  });
+
+  it('leaves a shared VR player alone when another title starts', async () => {
+    vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce({
+      ...plan,
+      presentation: { ...plan.presentation, projection: 'equirectangular_180' },
+    });
+    const first = acquirePlaybackSession(scene, browserPlaybackRequest());
+    const mini = acquirePlaybackSession(scene, browserPlaybackRequest());
+    await Promise.all([first.ready, mini.ready]);
+    first.release();
+    const next = acquirePlaybackSession(
+      '00000000-0000-4000-8000-000000000002',
+      browserPlaybackRequest()
+    );
+    await next.ready;
+    expect(revokeCanonicalPlayback).not.toHaveBeenCalled();
+    mini.release();
+    next.release();
+  });
+
   it('hands a speculative session to the selected player and reuses it across a remount', async () => {
     warmPlaybackSession(scene, browserPlaybackRequest());
     const first = acquirePlaybackSession(
