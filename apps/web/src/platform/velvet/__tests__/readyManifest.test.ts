@@ -23,12 +23,12 @@ it('hands a ready master to the matching loader once and ignores aborted session
     }
     rememberManifest(url, '#EXTM3U');
     load(url + '?different');
-    load(url);
-    load(url);
+    load('/master.m3u8');
+    load('/master.m3u8');
     const controller = new AbortController();
     rememberManifest(url, '#EXTM3U', controller.signal);
     controller.abort();
-    load(url);
+    load('/master.m3u8');
     await Promise.resolve();
     expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(onSuccess.mock.calls[0][0]).toEqual({ url, data: '#EXTM3U', code: 200 });

@@ -37,7 +37,7 @@ export function installReadyManifest(config: HlsConfig) {
       if (
         context.type !== 'manifest' ||
         !entry ||
-        entry.url !== context.url ||
+        entry.url !== new URL(context.url, document.baseURI).href ||
         entry.signal?.aborted ||
         Date.now() >= entry.expires
       ) {
@@ -51,7 +51,7 @@ export function installReadyManifest(config: HlsConfig) {
       queueMicrotask(() => {
         if (this.context === context && !this.stats.aborted)
           callbacks.onSuccess(
-            { url: context.url, data: entry.data, code: 200 },
+            { url: entry.url, data: entry.data, code: 200 },
             this.stats,
             context,
             null
