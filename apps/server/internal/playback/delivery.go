@@ -624,7 +624,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 				publisher.vod = nil
 				if flight != nil {
 					if plan, ok := service.vodPlanFor(ctx, work.Session, input); ok {
-						if service.config.Remote == nil && SessionImmersive(work.Session) && plan.parts == nil {
+						if service.config.Remote == nil && plan.parts == nil && (SessionImmersive(work.Session) || portraitOutput(playbackStreamPlan(work.Session))) {
 							service.config.Streaming.prioritizeStartup()
 							startMS := work.Session.StartPositionMS
 							sourceroot.HintCephPlayback(ctx, input, publisher.sourceInfo, func(f *os.File) int64 {

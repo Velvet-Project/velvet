@@ -11,9 +11,9 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
 
-// WarmVRSource overlaps a cold header read with fetching resume state and
+// WarmPlaybackSource overlaps a cold header read with fetching resume state and
 // deciding how to play the scene. No playback session or encoder is reserved.
-func (service *Service) WarmVRSource(graph storage.CanonicalSceneGraph) {
+func (service *Service) WarmPlaybackSource(graph storage.CanonicalSceneGraph) {
 	if runtime.GOOS != "linux" || !service.vod {
 		return
 	}
@@ -22,7 +22,7 @@ func (service *Service) WarmVRSource(graph storage.CanonicalSceneGraph) {
 	if !ok || !found || delivery.config.Remote != nil || !delivery.config.VOD {
 		return
 	}
-	blob, location := warmVRLocation(graph)
+	blob, location := warmPlaybackLocation(graph)
 	if blob == "" || !delivery.warmMu.TryLock() {
 		return
 	}
@@ -52,14 +52,15 @@ func (service *Service) WarmVRSource(graph storage.CanonicalSceneGraph) {
 }
 
 // Skip ambiguous sources until the player selects its rendition.
-func warmVRLocation(graph storage.CanonicalSceneGraph) (blob, location string) {
+func warmPlaybackLocation(graph storage.CanonicalSceneGraph) (blob, location string) {
 	for _, edition := range graph.Editions {
 		for _, presentation := range edition.Presentations {
 			p := presentation.Presentation
-			if !transcode.ImmersivePresentation(p.Kind, p.Projection, p.StereoLayout) {
-				continue
-			}
+			immersive := transcode.ImmersivePresentation(p.Kind, p.Projection, p.StereoLayout)
 			for _, r := range presentation.Renditions {
+				if !immersive && (r.Rendition.Width <= 0 || r.Rendition.Height <= r.Rendition.Width) {
+					continue
+				}
 				if r.Rendition.BlobID == "" {
 					continue
 				}

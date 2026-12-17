@@ -208,10 +208,16 @@ func (service *DeliveryService) vodEligible(session storage.PlaybackSession, inp
 		!vodUnseekable[strings.ToLower(filepath.Ext(input))]
 }
 
+// Tall video can cost as much to encode as a large VR frame. Use the
+// delivered dimensions so a cropped or scaled output is classified correctly.
+func portraitOutput(plan transcode.Plan) bool {
+	return plan.ExpectedWidth > 0 && plan.ExpectedHeight > plan.ExpectedWidth
+}
+
 // Keep resume seeks and the encoder on the same grid without allocating
 // a playlist during session planning. Workers retain the standard grid.
 func (service *DeliveryService) transcodeStep(plan transcode.Plan, executor string, immersive bool) int64 {
-	short := executor == "software" || executor == "qsv" || (executor == "vaapi" && immersive)
+	short := executor == "software" || executor == "qsv" || (executor == "vaapi" && (immersive || portraitOutput(plan)))
 	if service.config.VOD && service.config.Remote == nil && short &&
 		max(plan.SourceWidth, plan.SourceHeight, plan.ExpectedWidth, plan.ExpectedHeight) >= 1920 &&
 		gridCount(plan.ExpectedDurationMS, 1000) > 0 {

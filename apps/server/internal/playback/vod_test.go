@@ -70,6 +70,42 @@ func TestVODTranscodeGrid(t *testing.T) {
 	}
 }
 
+func TestPortraitStartupGrid(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		width, height int64
+		remote        RemoteRunner
+		step          int64
+	}{
+		{"portrait", 1214, 2160, nil, 1000},
+		{"landscape", 2160, 1214, nil, 2000},
+		{"small", 720, 1280, nil, 2000},
+		{"unknown", 0, 2160, nil, 2000},
+		{"remote", 1214, 2160, &fakeRemoteRunner{}, 2000},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			service := &DeliveryService{config: DeliveryConfig{VOD: true, Remote: tc.remote}}
+			streams := transcode.Plan{
+				Video:         transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "hevc"},
+				Audio:         transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "aac"},
+				ExpectedWidth: tc.width, ExpectedHeight: tc.height, ExpectedDurationMS: 1216117,
+			}
+			body, _ := json.Marshal(streams)
+			step := service.transcodeStep(streams, "vaapi", false)
+			session := storage.PlaybackSession{Executor: "vaapi", StreamPlanJSON: string(body),
+				StartPositionMS: playbackStartPosition(161750, streams, streams.ExpectedDurationMS, step)}
+			plan, ok := service.vodPlanFor(context.Background(), session, "/media/clip.mp4")
+			if !ok || len(plan.starts) < 2 || plan.starts[1] != tc.step || session.StartPositionMS != 161750/tc.step*tc.step {
+				t.Fatalf("wrong grid or resume: step %d start %d", step, session.StartPositionMS)
+			}
+			runner := newVODRunner("", session, plan, nil)
+			if plan.starts[runner.first] != session.StartPositionMS || int64(runner.window(3))*tc.step != 6000 {
+				t.Fatal("resume or buffer window changed relative to playlist")
+			}
+		})
+	}
+}
+
 func TestVAAPIVRStartupGrid(t *testing.T) {
 	for _, tc := range []struct {
 		name                  string

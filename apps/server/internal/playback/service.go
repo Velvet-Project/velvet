@@ -430,10 +430,11 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	// AAC); the plan, the stored session and the package all use it. Without
 	// it the session starts at 0.
 	step := int64(segmentMS)
+	immersive := immersiveOutput(selected.presentation, selected.viewMode)
 	if delivery, ok := service.delivery.(*DeliveryService); ok && service.vod && request.DownloadLifetime == 0 &&
-		request.StartPositionMS > 0 && immersiveOutput(selected.presentation, selected.viewMode) &&
+		request.StartPositionMS > 0 && (immersive || portraitOutput(selected.streams)) &&
 		!vodUnseekable["."+strings.ToLower(selected.rendition.Container)] {
-		step = delivery.transcodeStep(selected.streams, executor.Preferred, true)
+		step = delivery.transcodeStep(selected.streams, executor.Preferred, immersive)
 	}
 	startMS := playbackStartPosition(request.StartPositionMS, selected.streams, selected.rendition.DurationMS, step)
 	fromStartStreams, streams := selected.streams, selected.streams

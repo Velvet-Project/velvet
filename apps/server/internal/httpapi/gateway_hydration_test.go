@@ -38,7 +38,7 @@ type sourceWarmSpy struct {
 	opens int
 }
 
-func (s *sourceWarmSpy) WarmVRSource(storage.CanonicalSceneGraph) { s.opens++ }
+func (s *sourceWarmSpy) WarmPlaybackSource(storage.CanonicalSceneGraph) { s.opens++ }
 
 // A scene read the gateway makes with its shared credential and no acting
 // account (list hydration, images, similar items) is not an open: it
