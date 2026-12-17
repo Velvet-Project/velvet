@@ -447,6 +447,7 @@ func (service *DeliveryService) removeExpired(ctx context.Context) error {
 		}
 	}
 
+	sweepPlaybackStages(service.config.RuntimeRoot, time.Now().Add(-time.Minute))
 	service.prunePackageCache()
 	expired, err := service.repository.ListExpiredPlaybackSessions(ctx)
 	if err != nil {
@@ -496,9 +497,21 @@ func (service *DeliveryService) packagingTimeout(session storage.PlaybackSession
 
 func (service *DeliveryService) packageWork(ctx context.Context, work storage.PlaybackSessionWork, flight *packageFlight) error {
 	sessionID := work.Session.ID
-	stageRoot, err := os.MkdirTemp(service.config.RuntimeRoot, "velvet-playback-")
+	stageRoot, err := os.MkdirTemp(service.config.RuntimeRoot, stagePrefix)
 	if err != nil {
 		return fmt.Errorf("create playback staging directory: %w", err)
+	}
+	lock, err := lockStage(stageRoot)
+	if err != nil {
+		_ = os.Remove(stageRoot)
+		// Filesystems without advisory locks can still play, but their
+		// scratch directories must stay outside the automatic sweep.
+		stageRoot, err = os.MkdirTemp(service.config.RuntimeRoot, "velvet-playback-")
+		if err != nil {
+			return fmt.Errorf("create unlocked playback staging directory: %w", err)
+		}
+	} else {
+		defer lock.Close()
 	}
 	defer os.RemoveAll(stageRoot)
 	defer forgetStage(stageRoot)

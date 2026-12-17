@@ -1052,3 +1052,38 @@ func TestRetiredPlaybackPackagePreservesSharedSegments(t *testing.T) {
 		t.Fatalf("active segment changed: %s %v", data, err)
 	}
 }
+
+func TestSweepPlaybackStagesRequiresAbandonedLock(t *testing.T) {
+	root := t.TempDir()
+	stage, err := os.MkdirTemp(root, stagePrefix)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy, err := os.MkdirTemp(root, "velvet-playback-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lock, err := lockStage(stage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	future := time.Now().Add(time.Minute)
+	sweepPlaybackStages(root, future)
+	if _, err := os.Stat(stage); err != nil {
+		t.Fatal("deleted a live stage")
+	}
+	if err := lock.Close(); err != nil {
+		t.Fatal(err)
+	}
+	sweepPlaybackStages(root, time.Now().Add(-time.Minute))
+	if _, err := os.Stat(stage); err != nil {
+		t.Fatal("deleted a new stage")
+	}
+	sweepPlaybackStages(root, future)
+	if _, err := os.Stat(stage); !os.IsNotExist(err) {
+		t.Fatal("abandoned stage survived")
+	}
+	if _, err := os.Stat(legacy); err != nil {
+		t.Fatal("removed a legacy stage")
+	}
+}
