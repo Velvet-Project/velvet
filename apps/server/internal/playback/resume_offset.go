@@ -4,7 +4,12 @@ import (
 	"context"
 	"encoding/binary"
 	"io"
+	"log/slog"
+	"os"
 	"sort"
+	"time"
+
+	"github.com/Velvet-Project/velvet-server/internal/sourceroot"
 )
 
 // mp4ResumeOffset only guides read-ahead. FFmpeg still seeks on its own.
@@ -88,4 +93,34 @@ func mp4SampleOffset(stbl []byte, sample uint32) int64 {
 		return int64(base + extra)
 	}
 	return 0
+}
+
+// Read the keyframe index before advising any media. A cold header hint
+// can itself block on Ceph and delay the range FFmpeg actually needs.
+func hintPlaybackStart(ctx context.Context, file *os.File, size, startMS int64, sessionID string, hinted time.Time) {
+	beforeIndex := time.Now()
+	offset := mp4ResumeOffset(ctx, file, startMS)
+	beforeAdvice := time.Now()
+	start, length := playbackReadRange(size, offset)
+	if ctx.Err() != nil || length == 0 {
+		return
+	}
+	err := sourceroot.AdvisePlaybackRange(file, start, length)
+	slog.Info("playback Ceph read ahead", "session_id", sessionID,
+		"open_ms", beforeIndex.Sub(hinted).Milliseconds(),
+		"resume_index_ms", beforeAdvice.Sub(beforeIndex).Milliseconds(),
+		"advise_ms", time.Since(beforeAdvice).Milliseconds(), "advised", err == nil,
+		"located", offset > 0 && offset < size)
+}
+
+func playbackReadRange(size, offset int64) (int64, int64) {
+	if size <= 0 {
+		return 0, 0
+	}
+	if offset <= 0 || offset >= size {
+		return 0, min(2<<20, size)
+	}
+	// Include nearby interleaved audio. Zero length would advise through EOF.
+	start := max(int64(0), offset-(256<<10))
+	return start, min(4<<20, size-start)
 }

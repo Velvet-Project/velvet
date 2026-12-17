@@ -642,6 +642,17 @@ images or approved clips are not independently retained at their upstream source
 
 ### Network mounts and media inspection
 
+For a filesystem library, give Velvet an absolute path to readable, seekable files.
+Mount network shares on the host first and expose the mount inside the server
+container. A read-only media mount is sufficient for playback. This applies to
+local disks and to mounted NFS, SMB and CephFS libraries.
+
+On Linux kernel CephFS mounts, Velvet uses bounded read-ahead for local VR and
+portrait playback. A resume requests data around the preceding MP4 keyframe.
+If the index is unavailable, Velvet requests the beginning of the file. Up to
+two read-ahead jobs can run, including at most one speculative job. These hints
+use private file descriptors and leave the mount and FFmpeg settings unchanged.
+
 Velvet reads media on network shares (NFS, SMB) as it does local disks, and keeps one share that
 stops answering from holding up the rest. A media path lookup counts against the mount it leads to:
 the locator is placed by the mount table (`/proc/self/mountinfo` on Linux, `getfsstat` on macOS),

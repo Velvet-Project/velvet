@@ -46,13 +46,13 @@ func (service *Service) WarmPlaybackSource(graph storage.CanonicalSceneGraph) {
 		}
 		if info, err := os.Stat(path); err == nil && ctx.Err() == nil {
 			// HintCephPlayback runs asynchronously and must outlive this lookup.
-			sourceroot.HintCephPlayback(delivery.ctx, path, info, func(f *os.File) int64 {
+			sourceroot.HintCephPlayback(delivery.ctx, path, info, true, func(f *os.File) {
 				// Non-fast-start MP4s keep the sample table after the media.
 				// Touch it in the bounded Ceph worker, without starting a player.
-				if delivery.ctx.Err() == nil {
-					findMoov(f, 8<<20, 16)
+				findMoov(f, 8<<20, 16)
+				if info.Size() > 0 && delivery.ctx.Err() == nil {
+					_ = sourceroot.AdvisePlaybackRange(f, 0, min(2<<20, info.Size()))
 				}
-				return 0
 			})
 		}
 	}()

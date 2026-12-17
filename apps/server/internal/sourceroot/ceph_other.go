@@ -8,5 +8,7 @@ import (
 )
 
 func IsCephFile(*os.File) bool                                                    { return false }
-func HintCephPlayback(context.Context, string, os.FileInfo, func(*os.File) int64) {}
+func HintCephPlayback(context.Context, string, os.FileInfo, bool, func(*os.File)) {}
 func IsCephPath(string) bool                                                      { return false }
+
+func AdvisePlaybackRange(*os.File, int64, int64) error { return nil }

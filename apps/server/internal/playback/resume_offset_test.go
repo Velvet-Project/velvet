@@ -76,3 +76,16 @@ func TestMP4SampleOffset(t *testing.T) {
 		}
 	}
 }
+
+func TestPlaybackReadRange(t *testing.T) {
+	for _, tc := range []struct{ size, offset, start, length int64 }{
+		{0, 0, 0, 0}, {100, 0, 0, 100}, {10 << 20, 0, 0, 2 << 20},
+		{10 << 20, 10 << 20, 0, 2 << 20}, {10 << 20, -1, 0, 2 << 20},
+		{10 << 20, 128 << 10, 0, 4 << 20}, {10 << 20, 5 << 20, (5 << 20) - (256 << 10), 4 << 20},
+		{10 << 20, (10 << 20) - 1, (10 << 20) - 1 - (256 << 10), (256 << 10) + 1},
+	} {
+		if start, length := playbackReadRange(tc.size, tc.offset); start != tc.start || length != tc.length {
+			t.Errorf("size %d offset %d: got %d+%d", tc.size, tc.offset, start, length)
+		}
+	}
+}

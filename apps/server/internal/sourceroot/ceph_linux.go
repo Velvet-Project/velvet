@@ -19,19 +19,39 @@ func IsCephFile(file *os.File) bool {
 	return unix.Fstatfs(int(file.Fd()), &stat) == nil && stat.Type == unix.CEPH_SUPER_MAGIC
 }
 
-// Bound outstanding opens even when the mount is unresponsive.
-var hints = make(chan struct{}, 2)
+// Limit blocked filesystem calls. A speculative open must leave at least
+// one slot for the active player, even if the mount stops responding.
+var activeHint = make(chan struct{}, 1)
+var sharedHint = make(chan struct{}, 1)
 
-// HintCephPlayback overlaps the first source read with FFmpeg initialization.
-// Only advise the kernel about the verified file. Playback never waits for a hint.
-func HintCephPlayback(ctx context.Context, path string, expected os.FileInfo, resume func(*os.File) int64) {
+func tryHintSlot(background bool) chan struct{} {
+	if !background {
+		select {
+		case activeHint <- struct{}{}:
+			return activeHint
+		default:
+		}
+	}
 	select {
-	case hints <- struct{}{}:
+	case sharedHint <- struct{}{}:
+		return sharedHint
 	default:
+		return nil
+	}
+}
+
+// HintCephPlayback opens a separate descriptor so random index reads do
+// not change FFmpeg's sequential read-ahead policy.
+func HintCephPlayback(ctx context.Context, path string, expected os.FileInfo, background bool, hint func(*os.File)) {
+	slot := tryHintSlot(background)
+	if slot == nil {
 		return
 	}
 	go func() {
-		defer func() { <-hints }()
+		defer func() { <-slot }()
+		if ctx.Err() != nil {
+			return
+		}
 		f, err := os.OpenFile(path, os.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0)
 		if err != nil {
 			return
@@ -39,16 +59,13 @@ func HintCephPlayback(ctx context.Context, path string, expected os.FileInfo, re
 		defer f.Close()
 		info, err := f.Stat()
 		if err == nil && info.Mode().IsRegular() && os.SameFile(info, expected) && IsCephFile(f) && ctx.Err() == nil {
-			// Cover large MP4 sample tables without requesting the mount’s full read-ahead.
-			_ = unix.Fadvise(int(f.Fd()), 0, 2<<20, unix.FADV_WILLNEED)
-			if resume != nil {
-				// Include nearby interleaved audio. Never issue a zero-length
-				// hint, which would request the entire rest of the file.
-				if offset := resume(f); offset > 0 && offset < info.Size() && ctx.Err() == nil {
-					start := max(int64(0), offset-(256<<10))
-					_ = unix.Fadvise(int(f.Fd()), start, min(4<<20, info.Size()-start), unix.FADV_WILLNEED)
-				}
-			}
+			_ = unix.Fadvise(int(f.Fd()), 0, 0, unix.FADV_RANDOM)
+			hint(f)
 		}
 	}()
+}
+
+// AdvisePlaybackRange is only called on the private descriptor above.
+func AdvisePlaybackRange(f *os.File, start, length int64) error {
+	return unix.Fadvise(int(f.Fd()), start, length, unix.FADV_WILLNEED)
 }
