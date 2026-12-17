@@ -151,7 +151,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
             const lookY = Math.max(-1, Math.min(1, (view.pitch - pitchCenter) / (pitchSpan / 2)));
             const reach = 7;
             marker.setAttribute('cx', (12 + lookX * reach).toFixed(2));
-            marker.setAttribute('cy', (12 + lookY * reach).toFixed(2));
+            marker.setAttribute('cy', (12 - lookY * reach).toFixed(2));
           }
           renderScene();
         };
@@ -293,7 +293,31 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
           updateCamera();
         };
 
-        const handleKeyDown = (event: KeyboardEvent) => {
+        // Intercept before Vidstack's document shortcuts only while this view owns navigation.
+        const handleKey = (event: KeyboardEvent) => {
+          if (
+            event.defaultPrevented ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.isComposing
+          )
+            return;
+          const target = event.target;
+          if (target !== document.body && target !== document && target !== canvas) {
+            if (
+              !(target instanceof Element) ||
+              !canvas.closest('[data-media-player]')?.contains(target)
+            )
+              return;
+            if (
+              target.closest(
+                'input, textarea, select, [contenteditable], [role="slider"], [role="menu"], [role="listbox"], [role="dialog"], [role="radiogroup"]'
+              )
+            )
+              return;
+          }
+          if (canvas.closest('[inert], [hidden], [aria-hidden="true"]')) return;
           const keyDeltas: Partial<Record<string, [number, number]>> = {
             ArrowLeft: [20, 0],
             ArrowRight: [-20, 0],
@@ -301,12 +325,14 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
             ArrowDown: [0, -20],
           };
           const delta = keyDeltas[event.key];
-          if (delta && event.shiftKey) {
+          if (delta) {
             event.preventDefault();
             event.stopPropagation();
+            // Vidstack commits seeks and volume changes on keyup.
+            if (event.type === 'keyup') return;
             view = dragWithinScope(view, delta[0], delta[1], scope);
             updateCamera();
-          } else if (event.key.toLowerCase() === 'r') {
+          } else if (event.type === 'keydown' && event.key.toLowerCase() === 'r') {
             event.preventDefault();
             event.stopPropagation();
             resetViewRef.current();
@@ -343,7 +369,8 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
         canvas.addEventListener('pointerup', finishPointerDrag);
         canvas.addEventListener('pointercancel', finishPointerDrag);
         canvas.addEventListener('wheel', handleWheel, { passive: false });
-        canvas.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keydown', handleKey, true);
+        window.addEventListener('keyup', handleKey, true);
         canvas.addEventListener('dblclick', resetViewRef.current);
         canvas.addEventListener('webglcontextlost', handleContextLost);
         video.addEventListener('play', handleVideoPlay);
@@ -367,7 +394,8 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
           canvas.removeEventListener('pointerup', finishPointerDrag);
           canvas.removeEventListener('pointercancel', finishPointerDrag);
           canvas.removeEventListener('wheel', handleWheel);
-          canvas.removeEventListener('keydown', handleKeyDown);
+          window.removeEventListener('keydown', handleKey, true);
+          window.removeEventListener('keyup', handleKey, true);
           canvas.removeEventListener('dblclick', resetViewRef.current);
           canvas.removeEventListener('webglcontextlost', handleContextLost);
           video.removeEventListener('play', handleVideoPlay);
@@ -429,11 +457,11 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
         <p className="sr-only">{t`Drag to look around.`}</p>
         <ul className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1">
           <li className="contents">
-            <kbd className="font-mono text-pearl-50">← →</kbd>
+            <kbd className="font-mono text-pearl-50">J / L</kbd>
             <span>{t`Seek`}</span>
           </li>
           <li className="contents">
-            <kbd className="font-mono text-pearl-50">{t`Shift + arrows`}</kbd>
+            <kbd className="font-mono text-pearl-50">← ↑ ↓ →</kbd>
             <span>{t`Look around`}</span>
           </li>
           <li className="contents">

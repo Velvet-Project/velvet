@@ -130,10 +130,28 @@ it('paints the decoded seek frame even when the video remains paused', () => {
   expect(draw).toHaveBeenCalledTimes(1);
 });
 
-it('reserves plain arrows for playback and pans only with Shift+Arrow', () => {
+it('pans without canvas focus, preserves Shift and leaves other shortcuts alone', () => {
   mount(true);
   const canvas = screen.getByRole('application');
-  expect(fireEvent.keyDown(canvas, { key: 'ArrowRight' })).toBe(true);
+  const marker = screen
+    .getByRole('button', { name: 'Recenter view' })
+    .querySelector('circle:last-child')!;
+  expect(fireEvent.keyDown(document.body, { key: 'ArrowRight' })).toBe(false);
+  const yaw = Number(marker.getAttribute('cx'));
+  expect(yaw).toBeGreaterThan(12);
+  expect(fireEvent.keyUp(document.body, { key: 'ArrowRight' })).toBe(false);
+  expect(Number(marker.getAttribute('cx'))).toBe(yaw);
+  expect(fireEvent.keyDown(canvas, { key: 'ArrowUp' })).toBe(false);
+  expect(Number(marker.getAttribute('cy'))).toBeLessThan(12);
+  expect(fireEvent.keyDown(canvas, { key: 'ArrowDown' })).toBe(false);
+  expect(Number(marker.getAttribute('cy'))).toBe(12);
+  expect(fireEvent.keyDown(canvas, { key: 'ArrowLeft', altKey: true })).toBe(true);
+  expect(fireEvent.keyDown(canvas, { key: 'j' })).toBe(true);
+  const input = document.body.appendChild(document.createElement('input'));
+  expect(fireEvent.keyDown(input, { key: 'ArrowRight' })).toBe(true);
+  input.remove();
+  fireEvent.keyDown(document.body, { key: 'r' });
+  expect(Number(marker.getAttribute('cx'))).toBe(12);
   expect(fireEvent.keyDown(canvas, { key: 'ArrowRight', shiftKey: true })).toBe(false);
 });
 
@@ -172,7 +190,7 @@ it('offers a compact key hint on request without starting a tour or changing bin
   fireEvent.keyDown(help, { key: 'Escape' });
   expect(help.getAttribute('aria-expanded')).toBe('false');
 
-  expect(fireEvent.keyDown(canvas, { key: 'ArrowLeft' })).toBe(true);
+  expect(fireEvent.keyDown(canvas, { key: 'ArrowLeft' })).toBe(false);
   expect(fireEvent.keyDown(canvas, { key: 'ArrowLeft', shiftKey: true })).toBe(false);
   expect(fireEvent.keyDown(canvas, { key: 'r' })).toBe(false);
 });
