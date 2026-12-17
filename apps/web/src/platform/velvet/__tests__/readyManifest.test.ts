@@ -37,3 +37,38 @@ it('hands a ready master to the matching loader once and ignores aborted session
     fallback.mockRestore();
   }
 });
+
+it('warms only valid session resources when the player consumes the master', async () => {
+  const config = { ...Hls.DefaultConfig };
+  const fetchMock = vi.fn().mockRejectedValue(new Error('offline'));
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+    installReadyManifest(config);
+    const url = '/api/v1/playback-sessions/session-1/master.m3u8';
+    const headers = new Headers({
+      'Velvet-Playback-Init': 'a'.repeat(32),
+      'Velvet-Playback-Segment': 'b'.repeat(32),
+    });
+    const onSuccess = vi.fn();
+    for (const segment of ['b'.repeat(32), '../other']) {
+      headers.set('Velvet-Playback-Segment', segment);
+      rememberManifest(url, '#EXTM3U', undefined, headers);
+      expect(fetchMock).not.toHaveBeenCalled();
+      new config.pLoader!(config).load(
+        { url, type: 'manifest' } as PlaylistLoaderContext,
+        {} as LoaderConfiguration,
+        { onSuccess } as unknown as LoaderCallbacks<PlaylistLoaderContext>
+      );
+      expect(fetchMock.mock.calls.map(([u]) => u.pathname)).toEqual(
+        (segment.startsWith('.') ? ['a'] : ['a', 'b']).map(
+          (c) => '/api/v1/playback-sessions/session-1/resources/' + c.repeat(32)
+        )
+      );
+      fetchMock.mockClear();
+      await Promise.resolve();
+    }
+    expect(onSuccess).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

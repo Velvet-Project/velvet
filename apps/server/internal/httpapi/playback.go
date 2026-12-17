@@ -801,6 +801,21 @@ func (handler *Handler) writePlaybackMaster(response http.ResponseWriter, reques
 				response.WriteHeader(http.StatusNotModified)
 				return false
 			}
+			// A resumed transcode has synthetic gaps before its first real segment.
+			// Hint only the opening pair already published for this session.
+			if request.Method == http.MethodGet && request.URL.Query().Get("wait") == "1" && session.Intent == "transcode" {
+				for _, part := range resources {
+					if part.SizeBytes <= 0 || part.SizeBytes > 16<<20 {
+						continue
+					}
+					if part.Kind == "init" && part.SequenceNumber == 0 {
+						response.Header().Set("Velvet-Playback-Init", part.ID)
+					}
+					if part.Kind == "segment" && part.SequenceNumber == 1 {
+						response.Header().Set("Velvet-Playback-Segment", part.ID)
+					}
+				}
+			}
 			handler.serveMedia(func() {
 				clearDeliveryWriteDeadline(response, request)
 				http.ServeContent(response, request, "master.m3u8", modified, bytes.NewReader(body))

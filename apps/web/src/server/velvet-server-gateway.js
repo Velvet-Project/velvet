@@ -39,6 +39,8 @@ const SAFE_API_RESPONSE_HEADERS = [
   'velvet-diagnostic-id',
 ];
 const SAFE_MEDIA_RESPONSE_HEADERS = [
+  'velvet-playback-init',
+  'velvet-playback-segment',
   'accept-ranges',
   'cache-control',
   'content-disposition',

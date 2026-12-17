@@ -91,8 +91,12 @@ func TestPlaybackMasterWaitHoldsUntilTheFirstPublication(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			store := &stagedSessionStore{playbackSessionStoreStub: &playbackSessionStoreStub{
 				session: storage.PlaybackSession{ID: "session-1", Status: "pending", OwnerSubjectDigest: owner}},
-				later:          storage.PlaybackSession{ID: "session-1", Status: test.later, OwnerSubjectDigest: owner},
-				laterResources: []storage.PlaybackResource{master}}
+				later: storage.PlaybackSession{ID: "session-1", Status: test.later, Intent: "transcode", OwnerSubjectDigest: owner},
+				laterResources: []storage.PlaybackResource{master,
+					{ID: "init", Kind: "init", SizeBytes: 500},
+					{ID: "first", Kind: "segment", SequenceNumber: 1, SizeBytes: 4096},
+					{ID: "later", Kind: "segment", SequenceNumber: 2, SizeBytes: 4096},
+				}}
 			waiter := &masterWaiterStub{ready: make(chan struct{})}
 			routes := httpapi.NewTestHandler(t, httpapi.Dependencies{GeneratedAssetRoot: root, PlaybackSessions: store,
 				PlaybackCancellation: waiter, Identity: identityResolverStub{principal: principal}}).Routes()
@@ -107,6 +111,14 @@ func TestPlaybackMasterWaitHoldsUntilTheFirstPublication(t *testing.T) {
 			elapsed := time.Since(started)
 			if response.Code != test.status || (test.code != "" && !strings.Contains(response.Body.String(), test.code)) {
 				t.Fatalf("= %d %s; want %d %s", response.Code, response.Body.String(), test.status, test.code)
+			}
+			initID, segmentID := response.Header().Get("Velvet-Playback-Init"), response.Header().Get("Velvet-Playback-Segment")
+			if test.status == http.StatusOK {
+				if initID != "init" || segmentID != "first" {
+					t.Fatalf("unexpected playback hints %q %q", initID, segmentID)
+				}
+			} else if initID != "" || segmentID != "" {
+				t.Fatal("hinted unpublished media")
 			}
 			if test.status == http.StatusOK && response.Body.String() != "#EXTM3U\n" {
 				t.Fatalf("served %q", response.Body.String())

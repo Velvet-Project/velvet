@@ -241,7 +241,7 @@ export const isCanonicalPlaybackReady = async (
       signal,
     });
     if (response.ok && readMaster)
-      rememberManifest(masterManifestUrl, await response.text(), signal);
+      rememberManifest(masterManifestUrl, await response.text(), signal, response.headers);
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     throw new PlaybackPreparationError('no_response', { cause: error });
