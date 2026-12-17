@@ -48,7 +48,7 @@ services:
   # reaches it only through the socket volume, mounted at the data root's
   # instance/postgres, and its data lives in a volume of this project only.
   postgres-demo:
-    image: "${VELVET_DEMO_POSTGRES_IMAGE:-postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67}"
+    image: "${VELVET_DEMO_POSTGRES_IMAGE:-postgres:17-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428}"
     restart: unless-stopped
     network_mode: none
     # JIT off for every client of this PostgreSQL, not only Velvet's sessions (which already send

@@ -9,7 +9,7 @@ fi
 server_source=$1
 output_directory=$2
 # Defaults match the multi-architecture index digests pinned in compose.yaml.
-postgres_source=${VELVET_POSTGRES_IMAGE:-postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67}
+postgres_source=${VELVET_POSTGRES_IMAGE:-postgres:17-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428}
 valkey_source=${VELVET_VALKEY_IMAGE:-valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f}
 init_source=${VELVET_INIT_IMAGE:-alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc}
 # Whatever the environment set them to (an old .env with a bare tag, say), the service images must

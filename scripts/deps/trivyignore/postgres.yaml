@@ -6,69 +6,6 @@
 # expires within 60 days; the gate fails on an expired or malformed entry
 # (scripts/deps/check-trivy-ignores.sh).
 vulnerabilities:
-  - id: CVE-2026-11979
-    expired_at: 2027-01-15
-    statement: >-
-      libxml2 in the Postgres 17 image (Alpine 3.24's libxml2 2.13.9-r2). Alpine has the fix, but
-      no Postgres 17 image has been rebuilt with it yet: 17.12 is the newest 17.x. PostgreSQL uses
-      libxml2 only for the xml type and its functions (xmlparse, xpath, xmltable and the like);
-      Velvet's schema and queries use none of them, and only the Velvet server reaches the
-      database, on its private network. Remove this entry once the Postgres 17 image ships the
-      fixed libxml2.
-  - id: CVE-2026-86138
-    expired_at: 2027-01-15
-    statement: >-
-      libxml2 in the Postgres 17 image (Alpine 3.24's libxml2 2.13.9-r2). Alpine has the fix, but
-      no Postgres 17 image has been rebuilt with it yet: 17.12 is the newest 17.x. PostgreSQL uses
-      libxml2 only for the xml type and its functions (xmlparse, xpath, xmltable and the like);
-      Velvet's schema and queries use none of them, and only the Velvet server reaches the
-      database, on its private network. Remove this entry once the Postgres 17 image ships the
-      fixed libxml2.
-  - id: CVE-2026-86139
-    expired_at: 2027-01-15
-    statement: >-
-      libxml2 in the Postgres 17 image (Alpine 3.24's libxml2 2.13.9-r2). Alpine has the fix, but
-      no Postgres 17 image has been rebuilt with it yet: 17.12 is the newest 17.x. PostgreSQL uses
-      libxml2 only for the xml type and its functions (xmlparse, xpath, xmltable and the like);
-      Velvet's schema and queries use none of them, and only the Velvet server reaches the
-      database, on its private network. Remove this entry once the Postgres 17 image ships the
-      fixed libxml2.
-  - id: CVE-2026-86140
-    expired_at: 2027-01-15
-    statement: >-
-      libxml2 in the Postgres 17 image (Alpine 3.24's libxml2 2.13.9-r2). Alpine has the fix, but
-      no Postgres 17 image has been rebuilt with it yet: 17.12 is the newest 17.x. PostgreSQL uses
-      libxml2 only for the xml type and its functions (xmlparse, xpath, xmltable and the like);
-      Velvet's schema and queries use none of them, and only the Velvet server reaches the
-      database, on its private network. Remove this entry once the Postgres 17 image ships the
-      fixed libxml2.
-  - id: CVE-2026-86142
-    expired_at: 2027-01-15
-    statement: >-
-      libxml2 in the Postgres 17 image (Alpine 3.24's libxml2 2.13.9-r2). Alpine has the fix, but
-      no Postgres 17 image has been rebuilt with it yet: 17.12 is the newest 17.x. PostgreSQL uses
-      libxml2 only for the xml type and its functions (xmlparse, xpath, xmltable and the like);
-      Velvet's schema and queries use none of them, and only the Velvet server reaches the
-      database, on its private network. Remove this entry once the Postgres 17 image ships the
-      fixed libxml2.
-  - id: CVE-2026-86143
-    expired_at: 2027-01-15
-    statement: >-
-      libxml2 in the Postgres 17 image (Alpine 3.24's libxml2 2.13.9-r2). Alpine has the fix, but
-      no Postgres 17 image has been rebuilt with it yet: 17.12 is the newest 17.x. PostgreSQL uses
-      libxml2 only for the xml type and its functions (xmlparse, xpath, xmltable and the like);
-      Velvet's schema and queries use none of them, and only the Velvet server reaches the
-      database, on its private network. Remove this entry once the Postgres 17 image ships the
-      fixed libxml2.
-  - id: CVE-2026-86144
-    expired_at: 2027-01-15
-    statement: >-
-      libxml2 in the Postgres 17 image (Alpine 3.24's libxml2 2.13.9-r2). Alpine has the fix, but
-      no Postgres 17 image has been rebuilt with it yet: 17.12 is the newest 17.x. PostgreSQL uses
-      libxml2 only for the xml type and its functions (xmlparse, xpath, xmltable and the like);
-      Velvet's schema and queries use none of them, and only the Velvet server reaches the
-      database, on its private network. Remove this entry once the Postgres 17 image ships the
-      fixed libxml2.
   - id: CVE-2025-61726
     expired_at: 2027-01-15
     paths:
@@ -381,26 +318,48 @@ vulnerabilities:
       does no networking, TLS or certificate work and parses no untrusted input, only the
       entrypoint's own arguments. Remove this entry once the Postgres 17 image ships a gosu built
       with a fixed Go.
-  - id: CVE-2026-107494
-    expired_at: 2027-01-01
+  - id: CVE-2026-97044
+    expired_at: 2027-01-15
+    paths:
+      - usr/local/bin/gosu
     statement: >-
-      OpenSSL QUIC denial of service in the Postgres 17 image (Alpine 3.24's openssl 3.5.9-r0).
-      Alpine has the fix (3.5.10-r0), but the newest Postgres 17 image has not been rebuilt with it
-      yet. PostgreSQL uses OpenSSL only for TLS over TCP, never QUIC, and only the Velvet server
-      reaches the database, on its private network. Remove this entry once the image ships the fixed
-      OpenSSL.
-  - id: CVE-2026-124709
-    expired_at: 2027-01-01
+      The latest Postgres 17 Alpine image still ships gosu 1.20 built with Go 1.24.6.
+      Its entrypoint uses gosu to drop privileges before local exec. It does not use
+      Unicode hostname conversion. Binary govulncheck found no calls to the affected
+      functions on amd64 or arm64. Remove when the image ships a patched gosu.
+  - id: CVE-2026-97047
+    expired_at: 2027-01-15
+    paths:
+      - usr/local/bin/gosu
     statement: >-
-      OpenSSL QUIC denial of service in the Postgres 17 image (Alpine 3.24's openssl 3.5.9-r0).
-      Alpine has the fix (3.5.10-r0), but the newest Postgres 17 image has not been rebuilt with it
-      yet. PostgreSQL uses OpenSSL only for TLS over TCP, never QUIC, and only the Velvet server
-      reaches the database, on its private network. Remove this entry once the image ships the fixed
-      OpenSSL.
-  - id: CVE-2026-140044
-    expired_at: 2027-01-02
+      The latest Postgres 17 Alpine image still ships gosu 1.20 built with Go 1.24.6.
+      Its entrypoint uses gosu to drop privileges before local exec. It does not use
+      HTTP response trailer processing. Binary govulncheck found no calls to the affected
+      functions on amd64 or arm64. Remove when the image ships a patched gosu.
+  - id: CVE-2026-97048
+    expired_at: 2027-01-15
+    paths:
+      - usr/local/bin/gosu
     statement: >-
-      BusyBox httpd information disclosure in the Postgres 17 image (Alpine 3.24's busybox 1.37.0-r31).
-      Alpine has the fix (1.37.0-r32), but the newest Postgres 17 image has not been rebuilt with it yet.
-      The flaw is only in BusyBox's HTTP daemon, which the database container never runs. Remove this entry once
-      the image ships the fixed busybox.
+      The latest Postgres 17 Alpine image still ships gosu 1.20 built with Go 1.24.6.
+      Its entrypoint uses gosu to drop privileges before local exec. It does not use
+      MIME header parsing. Binary govulncheck found no calls to the affected
+      functions on amd64 or arm64. Remove when the image ships a patched gosu.
+  - id: CVE-2026-97049
+    expired_at: 2027-01-15
+    paths:
+      - usr/local/bin/gosu
+    statement: >-
+      The latest Postgres 17 Alpine image still ships gosu 1.20 built with Go 1.24.6.
+      Its entrypoint uses gosu to drop privileges before local exec. It does not use
+      Content-Disposition parsing. Binary govulncheck found no calls to the affected
+      functions on amd64 or arm64. Remove when the image ships a patched gosu.
+  - id: CVE-2026-97053
+    expired_at: 2027-01-15
+    paths:
+      - usr/local/bin/gosu
+    statement: >-
+      The latest Postgres 17 Alpine image still ships gosu 1.20 built with Go 1.24.6.
+      Its entrypoint uses gosu to drop privileges before local exec. It does not use
+      HTTPS proxy connections. Binary govulncheck found no calls to the affected
+      functions on amd64 or arm64. Remove when the image ships a patched gosu.
