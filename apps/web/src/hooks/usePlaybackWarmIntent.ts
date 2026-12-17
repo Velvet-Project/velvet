@@ -1,3 +1,4 @@
+import type { PlaybackProgress } from './playbackProgressStore';
 import { useCallback, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { prefetchPlaybackPlayer } from '../components/playerChunks';
@@ -11,7 +12,7 @@ const canWarm = () => {
 // The session code ships with the player; cards load it only once a dwell starts warming.
 const loadPlaybackSource = () => import('./useCanonicalPlaybackSource');
 
-export function usePlaybackWarmIntent(sceneId: string) {
+export function usePlaybackWarmIntent(sceneId: string, resume?: PlaybackProgress) {
   const queryClient = useQueryClient();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const intent = useRef(0);
@@ -44,7 +45,7 @@ export function usePlaybackWarmIntent(sceneId: string) {
           fetchDetail(),
         ]);
         const stillWanted = () => version === intent.current && canWarm();
-        if (stillWanted()) await warmScenePlayback(sceneId, scene, stillWanted);
+        if (stillWanted()) await warmScenePlayback(sceneId, scene, stillWanted, resume);
       } catch {
         // Speculation is best-effort; opening the scene uses normal error handling.
       }

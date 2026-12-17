@@ -43,9 +43,9 @@ interface Entry {
   ready: Promise<PlaybackPlan>;
   users: number;
   timer?: ReturnType<typeof setTimeout>;
-  /** The server answered 425 playback_preparing for this session's manifest. */
+  /** The VR transcode is preparing or the manifest answered 425. */
   preparing?: boolean;
-  /** Told once, with the plan, when the server first answers 425 for the manifest. */
+  /** Told once when a plan is preparing. */
   watchers: Set<(plan: PlaybackPlan) => void>;
 }
 
@@ -125,9 +125,13 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
   entries.add(entry);
   const signal = entry.controller.signal;
   entry.creation = (async () => {
-    // A different title cannot reuse this VR stream. Give its decoder a
+    // An incompatible VR stream cannot be reused. Give its decoder a
     // chance to exit before the new plan falls back to software decoding.
-    if (idle && idle.sceneId !== sceneId && playsFullVRFrame(idle.plan?.presentation)) {
+    if (
+      idle &&
+      playsFullVRFrame(idle.plan?.presentation) &&
+      (idle.sceneId !== sceneId || (idle.plan && !matches(idle.plan, request)))
+    ) {
       await settleWithin([discard(idle)], VR_SWITCH_WAIT_MS);
     }
     const canonicalId = isCanonicalSceneId(sceneId)
@@ -141,15 +145,23 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
     .then(async (plan) => {
       entry.plan = plan;
       signal.throwIfAborted();
+      // Start loading the VR player immediately while the server holds the first
+      // readiness request. A separate 425 round trip would only confirm this plan.
+      const vrTranscode = plan.intent === 'transcode' && playsFullVRFrame(plan.presentation);
+      const preparing = () => {
+        if (entry.preparing) return;
+        entry.preparing = true;
+        for (const watcher of entry.watchers) watcher(plan);
+      };
+      if (vrTranscode) preparing();
       const deadline = Date.now() + 120_000;
       let polls = 0;
       while (Date.now() < deadline) {
         let ready: boolean;
         const asked = Date.now();
         try {
-          // The first answer comes at once, so a conversion is named as soon as it starts.
           ready = await isCanonicalPlaybackReady(plan.masterManifestUrl, signal, {
-            wait: polls > 0,
+            wait: vrTranscode || polls > 0,
           });
         } catch (error) {
           // The server ended a session it was converting: the file could not be converted.
@@ -168,10 +180,7 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
           entry.watchers.clear();
           return plan;
         }
-        if (!entry.preparing) {
-          entry.preparing = true;
-          for (const watcher of entry.watchers) watcher(plan);
-        }
+        preparing();
         // A server that held the answer until its own deadline is asked again at once.
         const held = Date.now() - asked >= HELD_ANSWER_MS;
         polls += 1;
@@ -278,8 +287,7 @@ export interface PlaybackSessionLease {
 
 export interface AcquirePlaybackSessionOptions {
   /**
-   * Called once, with the plan, when the server answers 425 playback_preparing for the session's
-   * manifest: it exists, but the encoder has not published its first segments yet. Called at
+   * Called once for a VR transcode plan or when a manifest answers 425. Called at
    * once for a shared session that is already in that state.
    */
   onPreparing?: (plan: PlaybackPlan) => void;
@@ -333,7 +341,7 @@ function acquire(
   const revalidate = entry.users === 0 && entry.available;
   let notified = false;
   const watcher = (plan: PlaybackPlan) => {
-    if (notified) return;
+    if (notified || (entry.request !== request && !matches(plan, request))) return;
     notified = true;
     onPreparing?.(plan);
   };
@@ -352,7 +360,9 @@ function acquire(
   };
   retain();
   let released = false;
-  const ready = entry.ready.then(async (plan) => {
+  // A mismatched warm plan can be replaced as soon as its POST returns,
+  // without waiting for the wrong position to finish encoding.
+  const ready = entry.creation.then(async (plan) => {
     let usable = matches(plan, request);
     if (usable && revalidate) {
       try {
@@ -362,11 +372,11 @@ function acquire(
       }
     }
     entry.controller.signal.throwIfAborted();
-    if (usable) return plan;
+    if (usable) return entry.ready;
     // Default card selection may differ from an explicit player selection.
     if (released) throw new DOMException('Playback lease released', 'AbortError');
     releaseEntry();
-    if (revalidate) discard(entry);
+    if (revalidate && !entry.users) discard(entry);
     entry = create(sceneId, request);
     notified = false;
     retain();

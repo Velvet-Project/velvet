@@ -172,7 +172,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       : t`VR`;
   const reason =
     feedReason?.type === 'recommendation' && !feedReason.because.trim() ? undefined : feedReason;
-  const warmIntent = usePlaybackWarmIntent(scene.id);
+
   const handleOpen = (event: React.MouseEvent<HTMLAnchorElement>) => {
     startJourneyOnLinkActivation('scene_open', event);
     onOpen?.(scene.id);
@@ -261,6 +261,10 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
     Number.isFinite(resume.durationSeconds) &&
     resume.durationSeconds > 0 &&
     resume.positionSeconds < resume.durationSeconds;
+  const warmIntent = usePlaybackWarmIntent(
+    scene.id,
+    scene.isVr && showProgress ? resume : undefined
+  );
   const remainingSeconds = showProgress ? resume.durationSeconds - resume.positionSeconds : 0;
   const progressPercentage = showProgress
     ? (resume.positionSeconds / resume.durationSeconds) * 100

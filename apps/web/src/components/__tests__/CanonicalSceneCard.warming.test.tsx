@@ -37,6 +37,8 @@ vi.mock('../../platform/velvet/canonicalScenesSdk', () => ({
   isCanonicalPlaybackReady: vi.fn().mockResolvedValue(true),
   revokeCanonicalPlayback: vi.fn().mockResolvedValue(undefined),
 }));
+const progress = vi.hoisted(() => vi.fn());
+vi.mock('../../app/context/SceneCardProgressProvider', () => ({ useSceneCardProgress: progress }));
 const scene = {
   id: '00000000-0000-4000-8000-000000000001',
   title: 'Scene',
@@ -45,10 +47,10 @@ const scene = {
   durationMs: 0,
 } as CanonicalSceneListItem;
 let client: QueryClient;
-const renderCard = () =>
+const renderCard = (item = scene) =>
   render(
     <QueryClientProvider client={client}>
-      <CanonicalSceneCard scene={scene} imagesAllowed />
+      <CanonicalSceneCard scene={item} imagesAllowed />
     </QueryClientProvider>
   );
 beforeEach(() => {
@@ -150,4 +152,19 @@ it('does not start a session if intent ends while scene details are loading', as
     await vi.advanceTimersByTimeAsync(0);
   });
   expect(resolveCanonicalPlayback).not.toHaveBeenCalled();
+});
+
+it('warms a VR conversion at the saved position instead of processing from zero', async () => {
+  progress.mockReturnValueOnce({ positionSeconds: 164.5, durationSeconds: 380, completed: false });
+  renderCard({ ...scene, isVr: true });
+  fireEvent.mouseEnter(screen.getByRole('link', { name: 'Open Scene' }));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(250);
+  });
+  await vi.waitFor(() =>
+    expect(resolveCanonicalPlayback).toHaveBeenCalledWith(
+      scene.id,
+      expect.objectContaining({ startPositionMs: 164500 })
+    )
+  );
 });

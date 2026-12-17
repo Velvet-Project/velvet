@@ -1,3 +1,5 @@
+import type { PlaybackProgress } from './playbackProgressStore';
+import { normalizeResumeTime } from '../utils/playbackTrust';
 import { chosenAudioStream } from '../modules/playback/audioStreamChoice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -168,27 +170,36 @@ const toMs = (seconds: number | undefined): number | undefined =>
 export async function warmScenePlayback(
   sceneId: string,
   scene: CanonicalScene,
-  stillWanted: () => boolean
+  stillWanted: () => boolean,
+  resume?: PlaybackProgress
 ) {
   const selected = selectCanonicalPlayback(
     canonicalPlaybackOptions(scene),
     undefined,
     window.localStorage.getItem('surfaceMode') === 'vr' ? 'immersive' : 'flat'
   );
-  if (selected) await warmPlaybackSource(sceneId, selected, stillWanted);
+  if (!selected) return;
+  // Start the speculative encode at the card's saved position. The actual player
+  // still reads authoritative progress and checks the returned segment before reuse.
+  const start = normalizeResumeTime(
+    resume?.positionSeconds,
+    selected.rendition.durationMs / 1000 || resume?.durationSeconds
+  );
+  await warmPlaybackSource(sceneId, selected, stillWanted, start);
 }
 
 export async function warmPlaybackSource(
   sceneId: string,
   source: PlaybackProbeSource & { edition: { id: string }; presentation: { id: string } },
-  stillWanted: () => boolean
+  stillWanted: () => boolean,
+  start?: number
 ): Promise<void> {
   // The stream the player will ask for, so it reuses this session.
   const request = await prepareBrowserPlaybackRequest(
     source.edition.id,
     source.presentation.id,
     undefined,
-    { source, audioStreamIndex: chosenAudioStream(sceneId) }
+    { source, audioStreamIndex: chosenAudioStream(sceneId), startPositionMs: toMs(start) }
   );
   if (stillWanted()) warmPlaybackSession(sceneId, request);
 }

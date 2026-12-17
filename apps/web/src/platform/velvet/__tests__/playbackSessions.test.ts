@@ -44,6 +44,51 @@ describe('browser playback session leases', () => {
     vi.clearAllMocks();
   });
 
+  it('prepares VR immediately and holds the first manifest check', async () => {
+    const vr = {
+      ...plan,
+      intent: 'transcode',
+      presentation: { ...plan.presentation, projection: 'equirectangular_180' },
+    } as typeof plan;
+    vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce(vr);
+    const onPreparing = vi.fn();
+    const lease = acquirePlaybackSession(scene, browserPlaybackRequest(), { onPreparing });
+    await lease.ready;
+    expect(onPreparing).toHaveBeenCalledWith(vr);
+    expect(isCanonicalPlaybackReady).toHaveBeenCalledExactlyOnceWith(
+      vr.masterManifestUrl,
+      expect.any(AbortSignal),
+      { wait: true }
+    );
+    lease.release();
+  });
+
+  it('replaces a stale pending VR warm without waiting for its first segment', async () => {
+    const vr = {
+      ...plan,
+      intent: 'transcode',
+      presentation: { ...plan.presentation, projection: 'equirectangular_180' },
+    } as typeof plan;
+    const later = { ...vr, sessionId: 'resumed', startPositionMs: 90000 };
+    vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce(vr).mockResolvedValueOnce(later);
+    vi.mocked(isCanonicalPlaybackReady).mockImplementationOnce(
+      (_url, signal) =>
+        new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))
+    );
+    warmPlaybackSession(scene, browserPlaybackRequest());
+    const onPreparing = vi.fn();
+    const lease = acquirePlaybackSession(
+      scene,
+      browserPlaybackRequest('edition', undefined, undefined, { startPositionMs: 90000 }),
+      { onPreparing }
+    );
+    await vi.advanceTimersByTimeAsync(1);
+    expect(revokeCanonicalPlayback).toHaveBeenCalledWith(vr.sessionId);
+    expect(await lease.ready).toEqual(later);
+    expect(onPreparing).toHaveBeenCalledExactlyOnceWith(later);
+    lease.release();
+  });
+
   it('retires the last VR viewer before starting a different title without waiting indefinitely', async () => {
     const vr = {
       ...plan,
