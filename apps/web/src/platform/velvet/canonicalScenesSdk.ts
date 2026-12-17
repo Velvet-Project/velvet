@@ -1,3 +1,5 @@
+import { isSafariUserAgent } from '../../utils/safariUserAgent';
+import { rememberManifest } from './readyManifest';
 import {
   getCatalogVisibility as sdkGetCatalogVisibility,
   getCanonicalScene as sdkGetCanonicalScene,
@@ -228,15 +230,18 @@ const heldUntilReady = (masterManifestUrl: string) => {
 export const isCanonicalPlaybackReady = async (
   masterManifestUrl: string,
   signal?: AbortSignal,
-  { wait = false }: { wait?: boolean } = {}
+  { wait = false, reuseMaster = false }: { wait?: boolean; reuseMaster?: boolean } = {}
 ): Promise<boolean> => {
+  const readMaster = reuseMaster && !isSafariUserAgent(navigator.userAgent);
   let response: Response;
   try {
     response = await fetch(wait ? heldUntilReady(masterManifestUrl) : masterManifestUrl, {
-      method: 'HEAD',
+      method: readMaster ? 'GET' : 'HEAD',
       credentials: 'same-origin',
       signal,
     });
+    if (response.ok && readMaster)
+      rememberManifest(masterManifestUrl, await response.text(), signal);
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     throw new PlaybackPreparationError('no_response', { cause: error });

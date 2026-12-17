@@ -1,3 +1,4 @@
+import { installReadyManifest } from '../platform/velvet/readyManifest';
 import React, {
   Suspense,
   lazy,
@@ -664,6 +665,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     }
   }, []);
   const rememberHlsInstance = useCallback(({ config }: { config: HlsConfig }) => {
+    installReadyManifest(config);
     const { maxBufferLength, maxBufferSize, backBufferLength } = config;
     hlsInstanceRef.current = {
       config,
@@ -1654,26 +1656,28 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
           icons={defaultLayoutIcons}
           thumbnails={seekThumbnails}
           slots={{
-            beforePlayButton: portrait || docked ? null : (
-              <SeekButton
-                seconds={-10}
-                aria-label={t`Back 10 seconds`}
-                title={t`Back 10 seconds`}
-                className="vds-seek-button vds-button min-h-11 min-w-11"
-              >
-                <SeekBackward10Icon className="vds-icon" />
-              </SeekButton>
-            ),
-            afterPlayButton: portrait || docked ? null : (
-              <SeekButton
-                seconds={10}
-                aria-label={t`Forward 10 seconds`}
-                title={t`Forward 10 seconds`}
-                className="vds-seek-button vds-button min-h-11 min-w-11"
-              >
-                <SeekForward10Icon className="vds-icon" />
-              </SeekButton>
-            ),
+            beforePlayButton:
+              portrait || docked ? null : (
+                <SeekButton
+                  seconds={-10}
+                  aria-label={t`Back 10 seconds`}
+                  title={t`Back 10 seconds`}
+                  className="vds-seek-button vds-button min-h-11 min-w-11"
+                >
+                  <SeekBackward10Icon className="vds-icon" />
+                </SeekButton>
+              ),
+            afterPlayButton:
+              portrait || docked ? null : (
+                <SeekButton
+                  seconds={10}
+                  aria-label={t`Forward 10 seconds`}
+                  title={t`Forward 10 seconds`}
+                  className="vds-seek-button vds-button min-h-11 min-w-11"
+                >
+                  <SeekForward10Icon className="vds-icon" />
+                </SeekButton>
+              ),
             ...(projectionButton ? { afterFullscreenButton: projectionButton } : {}),
             ...(versionButton ? { afterSettingsMenu: versionButton } : {}),
             settingsMenuItemsEnd: (

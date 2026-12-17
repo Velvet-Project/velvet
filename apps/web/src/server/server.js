@@ -989,7 +989,21 @@ if (headsetGrantKey) {
 app.use(express.json({ limit: '10mb' }));
 
 // Enable gzip/brotli compression for responses
-app.use(compression());
+app.use(
+  compression({
+    filter(req, res) {
+      if (res.getHeader('Content-Type') === 'application/vnd.apple.mpegurl') {
+        return (
+          req.method === 'GET' &&
+          res.statusCode === 200 &&
+          !req.headers.range &&
+          !res.hasHeader('Content-Range')
+        );
+      }
+      return compression.filter(req, res);
+    },
+  })
+);
 
 // Security headers via helmet
 app.use(

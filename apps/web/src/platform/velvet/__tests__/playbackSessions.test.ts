@@ -58,7 +58,7 @@ describe('browser playback session leases', () => {
     expect(isCanonicalPlaybackReady).toHaveBeenCalledExactlyOnceWith(
       vr.masterManifestUrl,
       expect.any(AbortSignal),
-      { wait: true }
+      { wait: true, reuseMaster: true }
     );
     lease.release();
   });

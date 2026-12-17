@@ -1,3 +1,4 @@
+import { installReadyManifest } from '../platform/velvet/readyManifest';
 import React, { useCallback, useRef, useEffect, useState } from 'react';
 import type Hls from 'hls.js';
 import { configService } from '../config/runtime';
@@ -329,6 +330,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
           startPosition: hlsStartPosition(streamBoundsRef.current.start),
           ...(immersive ? VR_HLS_BUFFER : {}),
         });
+        installReadyManifest(hls.config);
         // hls.js gives up on a 409 at once and never sets video.error (Quest Browser), so a
         // fatal network error asks whether the session must be replaced.
         hls.on(HlsPlayer.Events.ERROR, (_event, data) => {
