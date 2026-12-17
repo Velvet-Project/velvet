@@ -1151,7 +1151,7 @@ func transcodeGraphArgs(generator ffmpegGenerator, input, output string, work gr
 	if hevc && !graph.Resident() {
 		arguments = append(arguments, graph.ReuploadDeviceArgs()...)
 	}
-	arguments = append(arguments, "-i", input, "-map", "0:v:0")
+	arguments = append(arguments, "-i", input, "-map", "0:V:0")
 	hdr := hevc && generator.hdr
 	filter := graph.TranscodeScale(boxW, boxH)
 	if hdr {

@@ -82,7 +82,7 @@ func FFprobeDolbyVision(ffprobe string) DolbyVisionProbe {
 		ctx, cancel := context.WithTimeout(ctx, dolbyVisionProbeTimeout)
 		defer cancel()
 		var stderr bytes.Buffer
-		command := mediaexec.FFprobe(ctx, ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries",
+		command := mediaexec.FFprobe(ctx, ffprobe, "-v", "error", "-select_streams", "V:0", "-show_entries",
 			"stream=index:stream_side_data=side_data_type,dv_profile,dv_level,dv_bl_signal_compatibility_id",
 			"-of", "json", "/dev/fd/3")
 		command.ExtraFiles = []*os.File{file}

@@ -110,7 +110,7 @@ func validRemoteOption(option, value string) bool {
 	case "-filter_hw_device":
 		return value == "velvet" || value == "velvetup"
 	case "-map":
-		return value == "0:v:0" || remoteAudioMap.MatchString(value)
+		return value == "0:V:0" || value == "0:v:0" || remoteAudioMap.MatchString(value)
 	case "-avoid_negative_ts":
 		return value == "disabled"
 	case "-vf", "-af":

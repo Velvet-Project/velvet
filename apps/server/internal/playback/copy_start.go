@@ -135,7 +135,7 @@ func (service *DeliveryService) probeKeyframe(ctx context.Context, input string,
 	ctx, cancel := context.WithTimeout(ctx, keyframeProbeTimeout)
 	defer cancel()
 	read := func(seekSeconds float64) (keyframe, start float64, err error) {
-		output, err := mediaexec.FFprobe(ctx, service.config.FFprobePath, "-v", "error", "-select_streams", "v:0",
+		output, err := mediaexec.FFprobe(ctx, service.config.FFprobePath, "-v", "error", "-select_streams", "V:0",
 			"-read_intervals", strconv.FormatFloat(seekSeconds, 'f', 6, 64)+"%+#1",
 			"-show_entries", "packet=pts_time,flags:format=start_time", "-of", "json", input).Output()
 		if err != nil {

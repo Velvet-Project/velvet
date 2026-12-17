@@ -16,18 +16,18 @@ stereo_eye_crop: decode=cpu scale=cpu crop=cpu encode=cpu encoder=libx264
   -nostdin -v error -noaccurate_seek -ss 0.000 -i in.mp4 -noaccurate_seek -ss 30.000 -i in.mp4 -filter_complex [0:v]trim=duration=0.750,setpts=PTS-STARTPTS,split=2[l0][r0];[l0]crop=w=2048:h=2048:x=1024:y=1024,scale=480:480:flags=fast_bilinear,setsar=1[le0];[r0]crop=w=2048:h=2048:x=5120:y=1024,scale=480:480:flags=fast_bilinear,setsar=1[re0];[le0][re0]hstack=inputs=2[v0];[1:v]trim=duration=0.750,setpts=PTS-STARTPTS,split=2[l1][r1];[l1]crop=w=2048:h=2048:x=1024:y=1024,scale=480:480:flags=fast_bilinear,setsar=1[le1];[r1]crop=w=2048:h=2048:x=5120:y=1024,scale=480:480:flags=fast_bilinear,setsar=1[re1];[le1][re1]hstack=inputs=2[v1];[v0][v1]concat=n=2:v=1:a=0[v] -map [v] -an -r 25 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -movflags +faststart -f mp4 -y stereo.mp4
 
 seek_video: decode=cpu scale=cpu crop=cpu encode=cpu encoder=libx264
-  -nostdin -v error -skip_frame nokey -i in.mp4 -map 0:v:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -skip_frame nokey -i in.mp4 -map 0:V:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=cpu encoder=bmp
   -v error -y -ss 12.5 -i in.mp4 -frames:v 1 -vf scale=160:-2 -c:v bmp -f rawvideo -
 
 playback_transcode: decode=cpu scale=cpu crop=none encode=cpu encoder=libx264
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v libx264 -preset veryfast -tune zerolatency -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v libx264 -preset veryfast -tune zerolatency -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
   error: hardware cannot decode this source: software has no HEVC encoder in this FFmpeg build
 
 playback_encode: decode=cpu scale=cpu crop=none encode=cpu encoder=libx264
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v libx264 -preset veryfast -tune zerolatency -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v libx264 -preset veryfast -tune zerolatency -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
   error: hardware cannot decode this source: software has no HEVC encoder in this FFmpeg build
 
@@ -53,22 +53,22 @@ stereo_eye_crop: decode=gpu scale=gpu crop=cpu encode=cpu scaler=scale_cuda enco
 seek_video: decode=gpu scale=gpu crop=cpu encode=cpu scaler=scale_cuda encoder=libx264
   # crop: the whole frame is shrunk on the GPU into a box twice the eye's size, and the eye is cropped on the CPU from the small frame
   # encode: small output encodes on the CPU with libx264, the same recipe on every backend
-  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -skip_frame nokey -i in.mp4 -map 0:v:0 -vf scale_cuda=w=960:h=480:force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12,hwdownload,format=nv12,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -skip_frame nokey -i in.mp4 -map 0:V:0 -vf scale_cuda=w=960:h=480:force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12,hwdownload,format=nv12,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
   # decode: fingerprints always decode on the CPU, on every backend: a matching hash would not prove that the pixels a GPU sampled were the software decoder's
   -v error -y -ss 12.5 -i in.mp4 -frames:v 1 -vf scale=160:-2 -c:v bmp -f rawvideo -
 
 playback_transcode: decode=gpu scale=gpu crop=none encode=gpu scaler=scale_cuda encoder=h264_nvenc
-  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -i in.mp4 -map 0:v:0 -vf scale_cuda=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -i in.mp4 -map 0:V:0 -vf scale_cuda=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -i in.mp4 -map 0:v:0 -vf scale_cuda=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -i in.mp4 -map 0:V:0 -vf scale_cuda=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 playback_encode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_nvenc
   # decode: on the CPU by design; the GPU only encodes
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 ## vaapi
 
@@ -91,24 +91,24 @@ stereo_eye_crop: decode=gpu scale=gpu crop=gpu encode=cpu scaler=scale_vaapi enc
 seek_video: decode=gpu scale=gpu crop=cpu encode=cpu scaler=scale_vaapi encoder=libx264
   # crop: the whole frame is shrunk on the GPU into a box twice the eye's size, and the eye is cropped on the CPU from the small frame
   # encode: small output encodes on the CPU with libx264, the same recipe on every backend
-  -nostdin -v error -threads 1 -hwaccel vaapi -hwaccel_device /dev/dri/renderD128 -hwaccel_output_format vaapi -skip_frame nokey -i in.mp4 -map 0:v:0 -vf scale_vaapi=w=960:h=480:force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12,hwdownload,format=nv12,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -threads 1 -hwaccel vaapi -hwaccel_device /dev/dri/renderD128 -hwaccel_output_format vaapi -skip_frame nokey -i in.mp4 -map 0:V:0 -vf scale_vaapi=w=960:h=480:force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12,hwdownload,format=nv12,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
   # decode: fingerprints always decode on the CPU, on every backend: a matching hash would not prove that the pixels a GPU sampled were the software decoder's
   -v error -y -ss 12.5 -i in.mp4 -frames:v 1 -vf scale=160:-2 -c:v bmp -f rawvideo -
 
 playback_transcode: decode=gpu scale=gpu crop=none encode=gpu scaler=scale_vaapi encoder=h264_vaapi
-  -nostdin -v error -threads 1 -hwaccel vaapi -hwaccel_device /dev/dri/renderD128 -hwaccel_output_format vaapi -i in.mp4 -map 0:v:0 -vf scale_vaapi=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v h264_vaapi -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel vaapi -hwaccel_device /dev/dri/renderD128 -hwaccel_output_format vaapi -i in.mp4 -map 0:V:0 -vf scale_vaapi=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v h264_vaapi -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -threads 1 -hwaccel vaapi -hwaccel_device /dev/dri/renderD128 -hwaccel_output_format vaapi -i in.mp4 -map 0:v:0 -vf scale_vaapi=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v hevc_vaapi -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel vaapi -hwaccel_device /dev/dri/renderD128 -hwaccel_output_format vaapi -i in.mp4 -map 0:V:0 -vf scale_vaapi=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v hevc_vaapi -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
   # encode mode low_power_on
-  -nostdin -v error -threads 1 -hwaccel vaapi -hwaccel_device /dev/dri/renderD128 -hwaccel_output_format vaapi -i in.mp4 -map 0:v:0 -vf scale_vaapi=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v h264_vaapi -low_power 1 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel vaapi -hwaccel_device /dev/dri/renderD128 -hwaccel_output_format vaapi -i in.mp4 -map 0:V:0 -vf scale_vaapi=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v h264_vaapi -low_power 1 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
 
 playback_encode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_vaapi
   # decode: on the CPU by design; the GPU only encodes
-  -nostdin -v error -init_hw_device vaapi=velvet:/dev/dri/renderD128 -filter_hw_device velvet -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12,hwupload -c:v h264_vaapi -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -init_hw_device vaapi=velvet:/dev/dri/renderD128 -filter_hw_device velvet -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12,hwupload -c:v h264_vaapi -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -init_hw_device vaapi=velvet:/dev/dri/renderD128 -filter_hw_device velvet -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12,hwupload -c:v hevc_vaapi -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -init_hw_device vaapi=velvet:/dev/dri/renderD128 -filter_hw_device velvet -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12,hwupload -c:v hevc_vaapi -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 ## qsv
 
@@ -131,26 +131,26 @@ stereo_eye_crop: decode=gpu scale=gpu crop=gpu encode=cpu scaler=vpp_qsv encoder
 seek_video: decode=gpu scale=gpu crop=cpu encode=cpu scaler=vpp_qsv encoder=libx264
   # crop: the whole frame is shrunk on the GPU into a box twice the eye's size, and the eye is cropped on the CPU from the small frame
   # encode: small output encodes on the CPU with libx264, the same recipe on every backend
-  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -skip_frame nokey -i in.mp4 -map 0:v:0 -vf vpp_qsv=w='trunc(min(960,480*iw/ih)/2)*2':h='trunc(min(480,960*ih/iw)/2)*2':format=nv12,hwdownload,format=nv12,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -skip_frame nokey -i in.mp4 -map 0:V:0 -vf vpp_qsv=w='trunc(min(960,480*iw/ih)/2)*2':h='trunc(min(480,960*ih/iw)/2)*2':format=nv12,hwdownload,format=nv12,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
   # decode: fingerprints always decode on the CPU, on every backend: a matching hash would not prove that the pixels a GPU sampled were the software decoder's
   -v error -y -ss 12.5 -i in.mp4 -frames:v 1 -vf scale=160:-2 -c:v bmp -f rawvideo -
 
 playback_transcode: decode=gpu scale=gpu crop=none encode=gpu scaler=vpp_qsv encoder=h264_qsv
-  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:v:0 -vf vpp_qsv=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2':format=nv12 -c:v h264_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:V:0 -vf vpp_qsv=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2':format=nv12 -c:v h264_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:v:0 -vf vpp_qsv=w='trunc(min(min(iw,4096),min(ih,2160)*iw/ih)/2)*2':h='trunc(min(min(ih,2160),min(iw,4096)*ih/iw)/2)*2':format=nv12 -c:v hevc_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 51 -tier:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:V:0 -vf vpp_qsv=w='trunc(min(min(iw,4096),min(ih,2160)*iw/ih)/2)*2':h='trunc(min(min(ih,2160),min(iw,4096)*ih/iw)/2)*2':format=nv12 -c:v hevc_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 51 -tier:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
   # encode mode low_power_on
-  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:v:0 -vf vpp_qsv=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2':format=nv12 -c:v h264_qsv -low_power 1 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:V:0 -vf vpp_qsv=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2':format=nv12 -c:v h264_qsv -low_power 1 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # encode mode low_power_off
-  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:v:0 -vf vpp_qsv=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2':format=nv12 -c:v h264_qsv -low_power 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:V:0 -vf vpp_qsv=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2':format=nv12 -c:v h264_qsv -low_power 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
 
 playback_encode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_qsv
   # decode: on the CPU by design; the GPU only encodes
-  -nostdin -v error -init_hw_device vaapi=velvetva:/dev/dri/renderD128 -init_hw_device qsv=velvet@velvetva -filter_hw_device velvet -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12,hwupload=extra_hw_frames=64 -c:v h264_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -init_hw_device vaapi=velvetva:/dev/dri/renderD128 -init_hw_device qsv=velvet@velvetva -filter_hw_device velvet -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12,hwupload=extra_hw_frames=64 -c:v h264_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -init_hw_device vaapi=velvetva:/dev/dri/renderD128 -init_hw_device qsv=velvet@velvetva -filter_hw_device velvet -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12,hwupload=extra_hw_frames=64 -c:v hevc_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 51 -tier:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -init_hw_device vaapi=velvetva:/dev/dri/renderD128 -init_hw_device qsv=velvet@velvetva -filter_hw_device velvet -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12,hwupload=extra_hw_frames=64 -c:v hevc_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 51 -tier:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 ## videotoolbox
 
@@ -173,22 +173,22 @@ stereo_eye_crop: decode=gpu scale=gpu crop=gpu encode=cpu scaler=scale_vt encode
 seek_video: decode=gpu scale=gpu crop=cpu encode=cpu scaler=scale_vt encoder=libx264
   # crop: the whole frame is shrunk on the GPU into a box twice the eye's size, and the eye is cropped on the CPU from the small frame
   # encode: small output encodes on the CPU with libx264, the same recipe on every backend
-  -nostdin -v error -threads 1 -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld -skip_frame nokey -i in.mp4 -map 0:v:0 -vf scale_vt=w='trunc(min(960,480*iw/ih)/2)*2':h='trunc(min(480,960*ih/iw)/2)*2',hwdownload,format=nv12,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -threads 1 -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld -skip_frame nokey -i in.mp4 -map 0:V:0 -vf scale_vt=w='trunc(min(960,480*iw/ih)/2)*2':h='trunc(min(480,960*ih/iw)/2)*2',hwdownload,format=nv12,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
   # decode: fingerprints always decode on the CPU, on every backend: a matching hash would not prove that the pixels a GPU sampled were the software decoder's
   -v error -y -ss 12.5 -i in.mp4 -frames:v 1 -vf scale=160:-2 -c:v bmp -f rawvideo -
 
 playback_transcode: decode=gpu scale=gpu crop=none encode=gpu scaler=scale_vt encoder=h264_videotoolbox
-  -nostdin -v error -threads 1 -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld -i in.mp4 -map 0:v:0 -vf scale_vt=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2' -c:v h264_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld -i in.mp4 -map 0:V:0 -vf scale_vt=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2' -c:v h264_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -threads 1 -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld -i in.mp4 -map 0:v:0 -vf scale_vt=w='trunc(min(min(iw,4096),min(ih,2160)*iw/ih)/2)*2':h='trunc(min(min(ih,2160),min(iw,4096)*ih/iw)/2)*2' -c:v hevc_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld -i in.mp4 -map 0:V:0 -vf scale_vt=w='trunc(min(min(iw,4096),min(ih,2160)*iw/ih)/2)*2':h='trunc(min(min(ih,2160),min(iw,4096)*ih/iw)/2)*2' -c:v hevc_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 playback_encode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_videotoolbox
   # decode: on the CPU by design; the GPU only encodes
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 ## amf
 
@@ -215,7 +215,7 @@ stereo_eye_crop: decode=gpu scale=cpu crop=cpu encode=cpu encoder=libx264
 seek_video: decode=gpu scale=cpu crop=cpu encode=cpu encoder=libx264
   # scale: no D3D11 scaler in the table: d3d11va frames are copied off after decode and scaled on the CPU
   # encode: small output encodes on the CPU with libx264, the same recipe on every backend
-  -nostdin -v error -threads 1 -hwaccel d3d11va -hwaccel_device 0 -skip_frame nokey -i in.mp4 -map 0:v:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -threads 1 -hwaccel d3d11va -hwaccel_device 0 -skip_frame nokey -i in.mp4 -map 0:V:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
   # decode: fingerprints always decode on the CPU, on every backend: a matching hash would not prove that the pixels a GPU sampled were the software decoder's
@@ -223,15 +223,15 @@ phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
 
 playback_transcode: decode=gpu scale=cpu crop=none encode=gpu encoder=h264_amf
   # scale: no D3D11 scaler in the table: d3d11va frames are copied off after decode and scaled on the CPU
-  -nostdin -v error -threads 1 -hwaccel d3d11va -hwaccel_device 0 -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_amf -usage transcoding -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel d3d11va -hwaccel_device 0 -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_amf -usage transcoding -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -threads 1 -hwaccel d3d11va -hwaccel_device 0 -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_amf -usage transcoding -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel d3d11va -hwaccel_device 0 -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_amf -usage transcoding -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 playback_encode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_amf
   # decode: on the CPU by design; the GPU only encodes
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_amf -usage transcoding -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_amf -usage transcoding -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_amf -usage transcoding -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_amf -usage transcoding -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 ## v4l2m2m
 
@@ -258,7 +258,7 @@ stereo_eye_crop: decode=gpu scale=cpu crop=cpu encode=cpu encoder=libx264
 seek_video: decode=gpu scale=cpu crop=cpu encode=cpu encoder=libx264
   # scale: v4l2m2m decoders return frames in memory: scale on the CPU
   # encode: small output encodes on the CPU with libx264, the same recipe on every backend
-  -nostdin -v error -threads 1 -c:v h264_v4l2m2m -skip_frame nokey -i in.mp4 -map 0:v:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -threads 1 -c:v h264_v4l2m2m -skip_frame nokey -i in.mp4 -map 0:V:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
   # decode: fingerprints always decode on the CPU, on every backend: a matching hash would not prove that the pixels a GPU sampled were the software decoder's
@@ -266,15 +266,15 @@ phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
 
 playback_transcode: decode=gpu scale=cpu crop=none encode=gpu encoder=h264_v4l2m2m
   # scale: v4l2m2m decoders return frames in memory: scale on the CPU
-  -nostdin -v error -threads 1 -c:v h264_v4l2m2m -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -c:v h264_v4l2m2m -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -threads 1 -c:v hevc_v4l2m2m -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p -c:v hevc_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -c:v hevc_v4l2m2m -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p -c:v hevc_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 playback_encode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_v4l2m2m
   # decode: on the CPU by design; the GPU only encodes
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p -c:v hevc_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p -c:v hevc_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 ## videotoolbox 10-bit HEVC
 
@@ -297,22 +297,22 @@ stereo_eye_crop: decode=gpu scale=gpu crop=gpu encode=cpu scaler=scale_vt encode
 seek_video: decode=gpu scale=gpu crop=cpu encode=cpu scaler=scale_vt encoder=libx264
   # crop: the whole frame is shrunk on the GPU into a box twice the eye's size, and the eye is cropped on the CPU from the small frame
   # encode: small output encodes on the CPU with libx264, the same recipe on every backend
-  -nostdin -v error -threads 1 -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld -skip_frame nokey -i in.mp4 -map 0:v:0 -vf scale_vt=w='trunc(min(960,480*iw/ih)/2)*2':h='trunc(min(480,960*ih/iw)/2)*2',hwdownload,format=p010le,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -threads 1 -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld -skip_frame nokey -i in.mp4 -map 0:V:0 -vf scale_vt=w='trunc(min(960,480*iw/ih)/2)*2':h='trunc(min(480,960*ih/iw)/2)*2',hwdownload,format=p010le,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
   # decode: fingerprints always decode on the CPU, on every backend: a matching hash would not prove that the pixels a GPU sampled were the software decoder's
   -v error -y -ss 12.5 -i in.mp4 -frames:v 1 -vf scale=160:-2 -c:v bmp -f rawvideo -
 
 playback_transcode: decode=gpu scale=gpu crop=none encode=gpu scaler=scale_vt encoder=h264_videotoolbox
-  -nostdin -v error -threads 1 -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld -i in.mp4 -map 0:v:0 -vf scale_vt=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2' -c:v h264_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld -i in.mp4 -map 0:V:0 -vf scale_vt=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2' -c:v h264_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -threads 1 -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld -i in.mp4 -map 0:v:0 -vf scale_vt=w='trunc(min(min(iw,4096),min(ih,2160)*iw/ih)/2)*2':h='trunc(min(min(ih,2160),min(iw,4096)*ih/iw)/2)*2' -c:v hevc_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld -i in.mp4 -map 0:V:0 -vf scale_vt=w='trunc(min(min(iw,4096),min(ih,2160)*iw/ih)/2)*2':h='trunc(min(min(ih,2160),min(iw,4096)*ih/iw)/2)*2' -c:v hevc_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 playback_encode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_videotoolbox
   # decode: on the CPU by design; the GPU only encodes
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 ## nvidia without scale_cuda or scale_npp
 
@@ -339,7 +339,7 @@ stereo_eye_crop: decode=gpu scale=cpu crop=cpu encode=cpu encoder=libx264
 seek_video: decode=gpu scale=cpu crop=cpu encode=cpu encoder=libx264
   # scale: scale_cuda and scale_npp are missing from this FFmpeg build; decoded frames are copied off and scaled on the CPU
   # encode: small output encodes on the CPU with libx264, the same recipe on every backend
-  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -skip_frame nokey -i in.mp4 -map 0:v:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -skip_frame nokey -i in.mp4 -map 0:V:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
   # decode: fingerprints always decode on the CPU, on every backend: a matching hash would not prove that the pixels a GPU sampled were the software decoder's
@@ -347,15 +347,15 @@ phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
 
 playback_transcode: decode=gpu scale=cpu crop=none encode=gpu encoder=h264_nvenc
   # scale: scale_cuda and scale_npp are missing from this FFmpeg build; decoded frames are copied off and scaled on the CPU
-  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 playback_encode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_nvenc
   # decode: on the CPU by design; the GPU only encodes
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 ## nvidia with scale_npp only
 
@@ -379,22 +379,22 @@ stereo_eye_crop: decode=gpu scale=gpu crop=cpu encode=cpu scaler=scale_npp encod
 seek_video: decode=gpu scale=gpu crop=cpu encode=cpu scaler=scale_npp encoder=libx264
   # crop: the whole frame is shrunk on the GPU into a box twice the eye's size, and the eye is cropped on the CPU from the small frame
   # encode: small output encodes on the CPU with libx264, the same recipe on every backend
-  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -skip_frame nokey -i in.mp4 -map 0:v:0 -vf scale_npp=w=960:h=480:force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12,hwdownload,format=nv12,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -skip_frame nokey -i in.mp4 -map 0:V:0 -vf scale_npp=w=960:h=480:force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12,hwdownload,format=nv12,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
   # decode: fingerprints always decode on the CPU, on every backend: a matching hash would not prove that the pixels a GPU sampled were the software decoder's
   -v error -y -ss 12.5 -i in.mp4 -frames:v 1 -vf scale=160:-2 -c:v bmp -f rawvideo -
 
 playback_transcode: decode=gpu scale=gpu crop=none encode=gpu scaler=scale_npp encoder=h264_nvenc
-  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -i in.mp4 -map 0:v:0 -vf scale_npp=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -i in.mp4 -map 0:V:0 -vf scale_npp=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -i in.mp4 -map 0:v:0 -vf scale_npp=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -i in.mp4 -map 0:V:0 -vf scale_npp=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 playback_encode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_nvenc
   # decode: on the CPU by design; the GPU only encodes
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 ## nvidia with scale_npp only, 10-bit HEVC
 
@@ -421,7 +421,7 @@ stereo_eye_crop: decode=gpu scale=cpu crop=cpu encode=cpu encoder=libx264
 seek_video: decode=gpu scale=cpu crop=cpu encode=cpu encoder=libx264
   # scale: scale_npp takes only 8-bit frames and this source is 10-bit; decoded frames are copied off and scaled on the CPU
   # encode: small output encodes on the CPU with libx264, the same recipe on every backend
-  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -skip_frame nokey -i in.mp4 -map 0:v:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -skip_frame nokey -i in.mp4 -map 0:V:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
   # decode: fingerprints always decode on the CPU, on every backend: a matching hash would not prove that the pixels a GPU sampled were the software decoder's
@@ -429,15 +429,15 @@ phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
 
 playback_transcode: decode=gpu scale=cpu crop=none encode=gpu encoder=h264_nvenc
   # scale: scale_npp takes only 8-bit frames and this source is 10-bit; decoded frames are copied off and scaled on the CPU
-  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -i in.mp4 -map 0:v:0 -vf scale_npp=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel cuda -hwaccel_device 0 -hwaccel_output_format cuda -i in.mp4 -map 0:V:0 -vf scale_npp=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 playback_encode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_nvenc
   # decode: on the CPU by design; the GPU only encodes
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_nvenc -gpu 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 5.1 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 ## qsv with scale_qsv only
 
@@ -461,26 +461,26 @@ stereo_eye_crop: decode=gpu scale=gpu crop=cpu encode=cpu scaler=scale_qsv encod
 seek_video: decode=gpu scale=gpu crop=cpu encode=cpu scaler=scale_qsv encoder=libx264
   # crop: the whole frame is shrunk on the GPU into a box twice the eye's size, and the eye is cropped on the CPU from the small frame
   # encode: small output encodes on the CPU with libx264, the same recipe on every backend
-  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -skip_frame nokey -i in.mp4 -map 0:v:0 -vf scale_qsv=w='trunc(min(960,480*iw/ih)/2)*2':h='trunc(min(480,960*ih/iw)/2)*2':format=nv12,hwdownload,format=nv12,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -skip_frame nokey -i in.mp4 -map 0:V:0 -vf scale_qsv=w='trunc(min(960,480*iw/ih)/2)*2':h='trunc(min(480,960*ih/iw)/2)*2':format=nv12,hwdownload,format=nv12,crop=trunc(iw/4)*2:ih:0:0,fps=2,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
   # decode: fingerprints always decode on the CPU, on every backend: a matching hash would not prove that the pixels a GPU sampled were the software decoder's
   -v error -y -ss 12.5 -i in.mp4 -frames:v 1 -vf scale=160:-2 -c:v bmp -f rawvideo -
 
 playback_transcode: decode=gpu scale=gpu crop=none encode=gpu scaler=scale_qsv encoder=h264_qsv
-  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:v:0 -vf scale_qsv=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2':format=nv12 -c:v h264_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:V:0 -vf scale_qsv=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2':format=nv12 -c:v h264_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:v:0 -vf scale_qsv=w='trunc(min(min(iw,4096),min(ih,2160)*iw/ih)/2)*2':h='trunc(min(min(ih,2160),min(iw,4096)*ih/iw)/2)*2':format=nv12 -c:v hevc_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 51 -tier:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:V:0 -vf scale_qsv=w='trunc(min(min(iw,4096),min(ih,2160)*iw/ih)/2)*2':h='trunc(min(min(ih,2160),min(iw,4096)*ih/iw)/2)*2':format=nv12 -c:v hevc_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 51 -tier:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
   # encode mode low_power_on
-  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:v:0 -vf scale_qsv=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2':format=nv12 -c:v h264_qsv -low_power 1 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:V:0 -vf scale_qsv=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2':format=nv12 -c:v h264_qsv -low_power 1 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # encode mode low_power_off
-  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:v:0 -vf scale_qsv=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2':format=nv12 -c:v h264_qsv -low_power 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel qsv -qsv_device /dev/dri/renderD128 -hwaccel_output_format qsv -i in.mp4 -map 0:V:0 -vf scale_qsv=w='trunc(min(min(iw,1280),min(ih,720)*iw/ih)/2)*2':h='trunc(min(min(ih,720),min(iw,1280)*ih/iw)/2)*2':format=nv12 -c:v h264_qsv -low_power 0 -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
 
 playback_encode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_qsv
   # decode: on the CPU by design; the GPU only encodes
-  -nostdin -v error -init_hw_device vaapi=velvetva:/dev/dri/renderD128 -init_hw_device qsv=velvet@velvetva -filter_hw_device velvet -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12,hwupload=extra_hw_frames=64 -c:v h264_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -init_hw_device vaapi=velvetva:/dev/dri/renderD128 -init_hw_device qsv=velvet@velvetva -filter_hw_device velvet -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12,hwupload=extra_hw_frames=64 -c:v h264_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -init_hw_device vaapi=velvetva:/dev/dri/renderD128 -init_hw_device qsv=velvet@velvetva -filter_hw_device velvet -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12,hwupload=extra_hw_frames=64 -c:v hevc_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 51 -tier:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -init_hw_device vaapi=velvetva:/dev/dri/renderD128 -init_hw_device qsv=velvet@velvetva -filter_hw_device velvet -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12,hwupload=extra_hw_frames=64 -c:v hevc_qsv -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -level:v 51 -tier:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 ## videotoolbox without scale_vt
 
@@ -507,7 +507,7 @@ stereo_eye_crop: decode=gpu scale=cpu crop=cpu encode=cpu encoder=libx264
 seek_video: decode=gpu scale=cpu crop=cpu encode=cpu encoder=libx264
   # scale: scale_vt is missing from this FFmpeg build; decoded frames are copied off and scaled on the CPU
   # encode: small output encodes on the CPU with libx264, the same recipe on every backend
-  -nostdin -v error -threads 1 -hwaccel videotoolbox -skip_frame nokey -i in.mp4 -map 0:v:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -threads 1 -hwaccel videotoolbox -skip_frame nokey -i in.mp4 -map 0:V:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
   # decode: fingerprints always decode on the CPU, on every backend: a matching hash would not prove that the pixels a GPU sampled were the software decoder's
@@ -515,15 +515,15 @@ phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
 
 playback_transcode: decode=gpu scale=cpu crop=none encode=gpu encoder=h264_videotoolbox
   # scale: scale_vt is missing from this FFmpeg build; decoded frames are copied off and scaled on the CPU
-  -nostdin -v error -threads 1 -hwaccel videotoolbox -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel videotoolbox -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -threads 1 -hwaccel videotoolbox -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -hwaccel videotoolbox -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 playback_encode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_videotoolbox
   # decode: on the CPU by design; the GPU only encodes
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v h264_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=nv12 -c:v hevc_videotoolbox -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -profile:v main -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 ## v4l2m2m without h264_v4l2m2m
 
@@ -550,7 +550,7 @@ stereo_eye_crop: decode=cpu scale=cpu crop=cpu encode=cpu encoder=libx264
 seek_video: decode=cpu scale=cpu crop=cpu encode=cpu encoder=libx264
   # decode: h264_v4l2m2m is missing from this FFmpeg build; decode on the CPU
   # encode: small output encodes on the CPU with libx264, the same recipe on every backend
-  -nostdin -v error -skip_frame nokey -i in.mp4 -map 0:v:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
+  -nostdin -v error -skip_frame nokey -i in.mp4 -map 0:V:0 -vf crop=trunc(iw/4)*2:ih:0:0,fps=2,scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,setsar=1,tpad=stop_mode=clone:stop=-1 -t 60.000 -an -sn -dn -c:v libx264 -preset veryfast -crf 30 -g 2 -keyint_min 2 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -progress pipe:1 -nostats -f mp4 -y seek.mp4
 
 phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
   # decode: fingerprints always decode on the CPU, on every backend: a matching hash would not prove that the pixels a GPU sampled were the software decoder's
@@ -558,15 +558,15 @@ phash_frame: decode=cpu scale=cpu crop=none encode=none encoder=bmp
 
 playback_transcode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_v4l2m2m
   # decode: h264_v4l2m2m is missing from this FFmpeg build; decode on the CPU
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -threads 1 -c:v hevc_v4l2m2m -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p -c:v hevc_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -threads 1 -c:v hevc_v4l2m2m -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p -c:v hevc_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 playback_encode: decode=cpu scale=cpu crop=none encode=gpu encoder=h264_v4l2m2m
   # decode: on the CPU by design; the GPU only encodes
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2 -c:v h264_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -t 2.000 -an -f mp4 -y transcode.mp4
   # hevc
-  -nostdin -v error -i in.mp4 -map 0:v:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p -c:v hevc_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
+  -nostdin -v error -i in.mp4 -map 0:V:0 -vf scale=w='min(iw,4096)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p -c:v hevc_v4l2m2m -b:v 2000000 -maxrate 2000000 -bufsize 4000000 -tag:v hvc1 -progress pipe:1 -nostats -frames:v 60 -an -f mp4 -y transcode.mp4
 
 ## nvidia without an HEVC encoder
 

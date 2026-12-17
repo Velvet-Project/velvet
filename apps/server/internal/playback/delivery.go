@@ -1409,7 +1409,7 @@ func (service *DeliveryService) validateHLSPackage(ctx context.Context, root str
 	dolbyVision := false
 	if plan.Video.Action == transcode.ActionCopy && (plan.StripDolbyVision || plan.DeliveredHDRFormat == transcode.DolbyVision) {
 		// The configuration record lives in the init segment's sample entry.
-		sideData, err := mediaexec.FFprobe(ctx, service.config.FFprobePath, "-v", "error", "-select_streams", "v:0",
+		sideData, err := mediaexec.FFprobe(ctx, service.config.FFprobePath, "-v", "error", "-select_streams", "V:0",
 			"-show_entries", "stream_side_data=side_data_type", "-of", "csv=p=0", filepath.Join(root, "init.mp4")).Output()
 		if err != nil {
 			return fmt.Errorf("probe HLS Dolby Vision: %w", err)
@@ -1549,7 +1549,7 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 			// Before -i: a Dolby Vision source's layer is stripped before it is decoded.
 			arguments = append(arguments, transcode.HDRInputArgs(plan, plan.HDRFormat)...)
 		}
-		arguments = append(arguments, "-i", ffmpegInput, "-map", "0:v:0")
+		arguments = append(arguments, "-i", ffmpegInput, "-map", "0:V:0")
 		if plan.Audio.Action != transcode.ActionOmit {
 			arguments = append(arguments, "-map", "0:a:"+strconv.FormatInt(plan.AudioStreamIndex, 10))
 		}

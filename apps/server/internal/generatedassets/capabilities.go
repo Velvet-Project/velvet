@@ -776,7 +776,7 @@ func (planner *ffmpegPlanner) mediaTupleInMode(ctx context.Context, input string
 	backend string, device hardwareDevice, operation, mode string) (string, error) {
 	probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	output, err := mediaexec.FFprobe(probeCtx, planner.probePath, "-v", "error", "-select_streams", "v:0",
+	output, err := mediaexec.FFprobe(probeCtx, planner.probePath, "-v", "error", "-select_streams", "V:0",
 		"-show_entries", "stream=codec_name,profile,level,pix_fmt,width,height", "-of", "json", input).Output()
 	if err != nil {
 		return "", err

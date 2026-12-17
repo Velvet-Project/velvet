@@ -700,7 +700,8 @@ type probeDocument struct {
 		BitsPerSample  string            `json:"bits_per_raw_sample"`
 		Tags           map[string]string `json:"tags"`
 		Disposition    struct {
-			Default int `json:"default"`
+			Default     int `json:"default"`
+			AttachedPic int `json:"attached_pic"`
 		} `json:"disposition"`
 		SideData []struct {
 			Type       string `json:"side_data_type"`
@@ -732,6 +733,10 @@ func parseProbeOutput(blobID string, output []byte) (storage.InspectionResult, e
 	for _, stream := range document.Streams {
 		switch stream.CodecType {
 		case "video":
+			// Embedded artwork can precede the movie in MP4 stream order.
+			if stream.Disposition.AttachedPic != 0 {
+				continue
+			}
 			if stream.Width < 0 || stream.Height < 0 {
 				return storage.InspectionResult{}, errors.New("invalid FFprobe video dimensions")
 			}

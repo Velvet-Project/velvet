@@ -121,7 +121,7 @@ func seekVideoArgs(generator ffmpegGenerator, input, output string, params Gener
 	// the end, so the seek video covers the whole timeline.
 	filters = append(filters, "tpad=stop_mode=clone:stop=-1")
 	gop := strconv.Itoa(seekVideoKeyframeGOP)
-	return append(arguments, "-map", "0:v:0", "-vf", strings.Join(filters, ","),
+	return append(arguments, "-map", "0:V:0", "-vf", strings.Join(filters, ","),
 		"-t", strconv.FormatFloat(float64(params.DurationMS)/1000, 'f', 3, 64), "-an", "-sn", "-dn",
 		"-c:v", "libx264", "-preset", seekVideoFFmpegPreset, "-crf", seekVideoCRF, "-g", gop, "-keyint_min", gop,
 		"-sc_threshold", "0", "-pix_fmt", "yuv420p", "-movflags", "+faststart",

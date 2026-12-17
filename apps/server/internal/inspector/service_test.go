@@ -745,3 +745,12 @@ func TestProbeDisplayDimensions(t *testing.T) {
 		}
 	}
 }
+
+func TestProbeSkipsLeadingCoverArt(t *testing.T) {
+	result, err := parseProbeOutput("blob", []byte(`{"format":{"duration":"10"},"streams":[
+ {"codec_type":"video","codec_name":"png","width":1000,"height":1500,"r_frame_rate":"90000/1","disposition":{"attached_pic":1}},
+ {"codec_type":"video","codec_name":"h264","width":1920,"height":1080,"avg_frame_rate":"24000/1001"}]}`))
+	if err != nil || result.Width != 1920 || result.Height != 1080 || result.VideoCodec != "h264" || result.FrameRate != "24000/1001" {
+		t.Fatalf("video = %+v, error = %v", result, err)
+	}
+}

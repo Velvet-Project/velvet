@@ -1749,7 +1749,7 @@ func (generator ffmpegGenerator) generateTranscodedRendition(ctx context.Context
 		}
 		arguments = append(arguments, decode...)
 	}
-	arguments = append(arguments, "-i", input, "-map", "0:v:0")
+	arguments = append(arguments, "-i", input, "-map", "0:V:0")
 	if plan.Audio.Action != transcode.ActionOmit {
 		arguments = append(arguments, "-map", "0:a:0")
 	}
@@ -2830,7 +2830,7 @@ var errProbeTimedOut = errors.New("FFprobe timed out")
 func probeVideoLayoutWithin(ctx context.Context, probePath, input string, timeout time.Duration) (videoLayout, error) {
 	probeCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	output, err := mediaexec.FFprobe(probeCtx, probePath, "-v", "error", "-select_streams", "v:0",
+	output, err := mediaexec.FFprobe(probeCtx, probePath, "-v", "error", "-select_streams", "V:0",
 		"-show_entries", "stream=codec_name,pix_fmt,profile,width,height", "-of", "default=noprint_wrappers=1", input).Output()
 	if err != nil {
 		if ctx.Err() == nil && errors.Is(probeCtx.Err(), context.DeadlineExceeded) {

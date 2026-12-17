@@ -159,7 +159,7 @@ func finishedKeyframes(keyframes []int64, ok bool) *keyframeEntry {
 // readPacketKeyframes reads every video packet of input for its keyframes.
 func (service *DeliveryService) readPacketKeyframes(ctx context.Context, input string) ([]int64, bool) {
 	command := mediaexec.FFmpeg(ctx, service.config.FFmpegPath, "-hide_banner", "-loglevel", "error", "-nostdin",
-		"-i", input, "-map", "0:v:0", "-c", "copy", "-f", "framecrc", "-")
+		"-i", input, "-map", "0:V:0", "-c", "copy", "-f", "framecrc", "-")
 	stdout, err := command.StdoutPipe()
 	if err != nil || command.Start() != nil {
 		return nil, false
