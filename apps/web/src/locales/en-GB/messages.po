@@ -496,7 +496,7 @@ msgstr "{degrees}° fisheye"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:88
 msgid "{eligible, plural, one {Requeue # failed fingerprint job, including canceled ones and ones past the automatic retry limit?} other {Requeue # failed fingerprint jobs, including canceled ones and ones past the automatic retry limit?}}"
-msgstr ""
+msgstr "{eligible, plural, one {Requeue # failed fingerprint job, including cancelled ones and ones past the automatic retry limit?} other {Requeue # failed fingerprint jobs, including cancelled ones and ones past the automatic retry limit?}}"
 
 #: src/components/studioFingerprintMessage.ts:54
 msgid "{failed} failed and aren't retried from here; retry them from their scenes."

@@ -496,7 +496,7 @@ msgstr "Fischauge {degrees}°"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:88
 msgid "{eligible, plural, one {Requeue # failed fingerprint job, including canceled ones and ones past the automatic retry limit?} other {Requeue # failed fingerprint jobs, including canceled ones and ones past the automatic retry limit?}}"
-msgstr ""
+msgstr "{eligible, plural, one {# fehlgeschlagenen Fingerabdruck-Auftrag erneut einreihen, einschließlich abgebrochener und solcher über dem automatischen Wiederholungslimit?} other {# fehlgeschlagene Fingerabdruck-Aufträge erneut einreihen, einschließlich abgebrochener und solcher über dem automatischen Wiederholungslimit?}}"
 
 #: src/components/studioFingerprintMessage.ts:54
 msgid "{failed} failed and aren't retried from here; retry them from their scenes."
@@ -8955,7 +8955,7 @@ msgstr "Wiedergabe bis zum ersten Frame"
 #: src/app/pages/CanonicalScenes.tsx:537
 #: src/app/pages/PlaylistDetail.tsx:461
 msgid "Play verticals"
-msgstr ""
+msgstr "Hochformatvideos abspielen"
 
 #. placeholder {0}: target.name
 #: src/components/ExternalPlaybackActions.tsx:163
@@ -10673,7 +10673,7 @@ msgstr "Gespeichert"
 #: src/components/SceneClips.tsx:24
 #: src/components/settings/ModuleAvailabilitySettings.tsx:25
 msgid "Saved clips"
-msgstr ""
+msgstr "Gespeicherte Clips"
 
 #: src/components/ClipsSection.tsx:42
 msgid "Saved clips could not be loaded. Try refreshing."
@@ -14037,7 +14037,7 @@ msgstr ""
 #: src/modules/browse/savedSearchState.ts:198
 #: src/modules/homepage/components/VerticalShelf.tsx:57
 msgid "Verticals"
-msgstr ""
+msgstr "Hochformat"
 
 #: src/app/pages/SceneMediaDetails.tsx:99
 msgid "Vibration"
@@ -14117,7 +14117,7 @@ msgstr "Alle Aktivitäten anzeigen"
 
 #: src/modules/homepage/components/VerticalShelf.tsx:63
 msgid "View all verticals"
-msgstr ""
+msgstr "Alle Hochformatvideos anzeigen"
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:356
 msgid "View details"

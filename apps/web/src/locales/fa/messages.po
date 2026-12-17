@@ -496,7 +496,7 @@ msgstr "چشم‌ماهی {degrees}°"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:88
 msgid "{eligible, plural, one {Requeue # failed fingerprint job, including canceled ones and ones past the automatic retry limit?} other {Requeue # failed fingerprint jobs, including canceled ones and ones past the automatic retry limit?}}"
-msgstr ""
+msgstr "{eligible, plural, one {# کار اثر انگشت ناموفق، از جمله موارد لغوشده و مواردی که از سقف تلاش خودکار گذشته‌اند، دوباره در صف قرار گیرد؟} other {# کار اثر انگشت ناموفق، از جمله موارد لغوشده و مواردی که از سقف تلاش خودکار گذشته‌اند، دوباره در صف قرار گیرند؟}}"
 
 #: src/components/studioFingerprintMessage.ts:54
 msgid "{failed} failed and aren't retried from here; retry them from their scenes."

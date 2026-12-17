@@ -496,7 +496,7 @@ msgstr "عين السمكة {degrees}°"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:88
 msgid "{eligible, plural, one {Requeue # failed fingerprint job, including canceled ones and ones past the automatic retry limit?} other {Requeue # failed fingerprint jobs, including canceled ones and ones past the automatic retry limit?}}"
-msgstr ""
+msgstr "{eligible, plural, zero {إعادة # مهمة بصمة فاشلة إلى قائمة الانتظار، بما فيها الملغاة وتلك التي تجاوزت حد إعادة المحاولة التلقائية؟} one {إعادة مهمة بصمة فاشلة واحدة إلى قائمة الانتظار، بما فيها الملغاة وتلك التي تجاوزت حد إعادة المحاولة التلقائية؟} two {إعادة مهمتي بصمة فاشلتين إلى قائمة الانتظار، بما فيها الملغاة وتلك التي تجاوزت حد إعادة المحاولة التلقائية؟} few {إعادة # مهام بصمة فاشلة إلى قائمة الانتظار، بما فيها الملغاة وتلك التي تجاوزت حد إعادة المحاولة التلقائية؟} many {إعادة # مهمة بصمة فاشلة إلى قائمة الانتظار، بما فيها الملغاة وتلك التي تجاوزت حد إعادة المحاولة التلقائية؟} other {إعادة # مهمة بصمة فاشلة إلى قائمة الانتظار، بما فيها الملغاة وتلك التي تجاوزت حد إعادة المحاولة التلقائية؟}}"
 
 #: src/components/studioFingerprintMessage.ts:54
 msgid "{failed} failed and aren't retried from here; retry them from their scenes."
@@ -8955,7 +8955,7 @@ msgstr "من التشغيل حتى الإطار الأول"
 #: src/app/pages/CanonicalScenes.tsx:537
 #: src/app/pages/PlaylistDetail.tsx:461
 msgid "Play verticals"
-msgstr ""
+msgstr "تشغيل الفيديوهات العمودية"
 
 #. placeholder {0}: target.name
 #: src/components/ExternalPlaybackActions.tsx:163
@@ -10673,7 +10673,7 @@ msgstr "محفوظ"
 #: src/components/SceneClips.tsx:24
 #: src/components/settings/ModuleAvailabilitySettings.tsx:25
 msgid "Saved clips"
-msgstr ""
+msgstr "المقاطع المحفوظة"
 
 #: src/components/ClipsSection.tsx:42
 msgid "Saved clips could not be loaded. Try refreshing."
@@ -14037,7 +14037,7 @@ msgstr ""
 #: src/modules/browse/savedSearchState.ts:198
 #: src/modules/homepage/components/VerticalShelf.tsx:57
 msgid "Verticals"
-msgstr ""
+msgstr "فيديوهات عمودية"
 
 #: src/app/pages/SceneMediaDetails.tsx:99
 msgid "Vibration"
@@ -14117,7 +14117,7 @@ msgstr "عرض كل النشاط"
 
 #: src/modules/homepage/components/VerticalShelf.tsx:63
 msgid "View all verticals"
-msgstr ""
+msgstr "عرض كل الفيديوهات العمودية"
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:356
 msgid "View details"

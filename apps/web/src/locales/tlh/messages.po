@@ -527,7 +527,7 @@ msgstr "{degrees}° ghotI' mIn"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:88
 msgid "{eligible, plural, one {Requeue # failed fingerprint job, including canceled ones and ones past the automatic retry limit?} other {Requeue # failed fingerprint jobs, including canceled ones and ones past the automatic retry limit?}}"
-msgstr ""
+msgstr "{eligible, plural, one {QapHa'ta'bogh # HaSta ngu'meH ngoq Qu' tetlhDaq Dachelqa' DaneH'a'? qIlta'bogh Qu', pat nIDqa'meH veH juSta'bogh Qu' ghap yIchel je.} other {QapHa'ta'bogh # HaSta ngu'meH ngoq Qu'mey tetlhDaq Dachelqa' DaneH'a'? qIlta'bogh Qu'mey, pat nIDqa'meH veH juSta'bogh Qu'mey je tIchel.}}"
 
 #: src/components/studioFingerprintMessage.ts:54
 msgid "{failed} failed and aren't retried from here; retry them from their scenes."

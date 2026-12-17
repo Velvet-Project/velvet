@@ -496,7 +496,7 @@ msgstr "Fisheye {degrees}°"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:88
 msgid "{eligible, plural, one {Requeue # failed fingerprint job, including canceled ones and ones past the automatic retry limit?} other {Requeue # failed fingerprint jobs, including canceled ones and ones past the automatic retry limit?}}"
-msgstr ""
+msgstr "{eligible, plural, one {Remettre en file # tâche d’empreinte en échec, y compris celles annulées et celles au-delà de la limite de nouvelles tentatives automatiques ?} many {Remettre en file # de tâches d’empreinte en échec, y compris celles annulées et celles au-delà de la limite de nouvelles tentatives automatiques ?} other {Remettre en file # tâches d’empreinte en échec, y compris celles annulées et celles au-delà de la limite de nouvelles tentatives automatiques ?}}"
 
 #: src/components/studioFingerprintMessage.ts:54
 msgid "{failed} failed and aren't retried from here; retry them from their scenes."
@@ -8955,7 +8955,7 @@ msgstr "Lire jusqu'à la première image"
 #: src/app/pages/CanonicalScenes.tsx:537
 #: src/app/pages/PlaylistDetail.tsx:461
 msgid "Play verticals"
-msgstr ""
+msgstr "Lire les vidéos verticales"
 
 #. placeholder {0}: target.name
 #: src/components/ExternalPlaybackActions.tsx:163
@@ -10673,7 +10673,7 @@ msgstr "Enregistré"
 #: src/components/SceneClips.tsx:24
 #: src/components/settings/ModuleAvailabilitySettings.tsx:25
 msgid "Saved clips"
-msgstr ""
+msgstr "Extraits enregistrés"
 
 #: src/components/ClipsSection.tsx:42
 msgid "Saved clips could not be loaded. Try refreshing."
@@ -14037,7 +14037,7 @@ msgstr ""
 #: src/modules/browse/savedSearchState.ts:198
 #: src/modules/homepage/components/VerticalShelf.tsx:57
 msgid "Verticals"
-msgstr ""
+msgstr "Vidéos verticales"
 
 #: src/app/pages/SceneMediaDetails.tsx:99
 msgid "Vibration"
@@ -14117,7 +14117,7 @@ msgstr "Voir toute l’activité"
 
 #: src/modules/homepage/components/VerticalShelf.tsx:63
 msgid "View all verticals"
-msgstr ""
+msgstr "Voir toutes les vidéos verticales"
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:356
 msgid "View details"

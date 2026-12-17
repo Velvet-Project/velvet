@@ -496,7 +496,7 @@ msgstr "Fisheye {degrees}°"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:88
 msgid "{eligible, plural, one {Requeue # failed fingerprint job, including canceled ones and ones past the automatic retry limit?} other {Requeue # failed fingerprint jobs, including canceled ones and ones past the automatic retry limit?}}"
-msgstr ""
+msgstr "{eligible, plural, one {Rimettere in coda # processo di impronta non riuscito, compresi quelli annullati e quelli oltre il limite di tentativi automatici?} many {Rimettere in coda # di processi di impronta non riusciti, compresi quelli annullati e quelli oltre il limite di tentativi automatici?} other {Rimettere in coda # processi di impronta non riusciti, compresi quelli annullati e quelli oltre il limite di tentativi automatici?}}"
 
 #: src/components/studioFingerprintMessage.ts:54
 msgid "{failed} failed and aren't retried from here; retry them from their scenes."
@@ -8955,7 +8955,7 @@ msgstr "Riproduci al primo fotogramma"
 #: src/app/pages/CanonicalScenes.tsx:537
 #: src/app/pages/PlaylistDetail.tsx:461
 msgid "Play verticals"
-msgstr ""
+msgstr "Riproduci video verticali"
 
 #. placeholder {0}: target.name
 #: src/components/ExternalPlaybackActions.tsx:163
@@ -10673,7 +10673,7 @@ msgstr "Salvato"
 #: src/components/SceneClips.tsx:24
 #: src/components/settings/ModuleAvailabilitySettings.tsx:25
 msgid "Saved clips"
-msgstr ""
+msgstr "Clip salvate"
 
 #: src/components/ClipsSection.tsx:42
 msgid "Saved clips could not be loaded. Try refreshing."
@@ -14037,7 +14037,7 @@ msgstr ""
 #: src/modules/browse/savedSearchState.ts:198
 #: src/modules/homepage/components/VerticalShelf.tsx:57
 msgid "Verticals"
-msgstr ""
+msgstr "Video verticali"
 
 #: src/app/pages/SceneMediaDetails.tsx:99
 msgid "Vibration"
@@ -14117,7 +14117,7 @@ msgstr "Visualizza tutte le attività"
 
 #: src/modules/homepage/components/VerticalShelf.tsx:63
 msgid "View all verticals"
-msgstr ""
+msgstr "Vedi tutti i video verticali"
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:356
 msgid "View details"
