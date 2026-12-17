@@ -243,7 +243,10 @@ const MediaDevicesAdmin: React.FC = () => {
         ) : null}
       </div>
       {lostDevices.length ? (
-        <div role="alert" className="rounded-lg border border-amber-700 bg-noir-900 px-4 py-3 text-sm text-pearl-200">
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-700 bg-noir-900 px-4 py-3 text-sm text-pearl-200"
+        >
           <p className="font-medium">{t`GPUs the server no longer finds`}</p>
           <ul className="mt-1 space-y-0.5 text-pearl-400">
             {lostDevices.map((device) => (
@@ -291,7 +294,7 @@ const MediaDevicesAdmin: React.FC = () => {
               ))}
             </p>
           </div>
-          <table className="min-w-full divide-y divide-noir-700 text-start text-xs">
+          <table className="device-operations min-w-full divide-y divide-noir-700 text-start text-xs">
             <thead className="uppercase tracking-wide text-pearl-500">
               <tr>
                 <th className="px-4 py-2 font-medium">{t`Operation`}</th>
@@ -307,21 +310,25 @@ const MediaDevicesAdmin: React.FC = () => {
             <tbody className="divide-y divide-noir-800">
               {device.graphs.map((graph) => (
                 <tr key={graph.operation}>
-                  <td className="px-4 py-2 font-medium text-pearl-200">
+                  <td data-label={t`Operation`} className="px-4 py-2 font-medium text-pearl-200">
                     {operationLabel(graph.operation)}
                     {graph.quarantined ? (
                       <span className="ms-2 text-pearl-400">{t`(quarantined)`}</span>
                     ) : null}
                   </td>
-                  <td className="px-4 py-2 text-pearl-400">{stepLabel(graph.decode)}</td>
-                  <td className="px-4 py-2 text-pearl-400">
+                  <td data-label={t`Decode`} className="px-4 py-2 text-pearl-400">
+                    {stepLabel(graph.decode)}
+                  </td>
+                  <td data-label={t`Scale`} className="px-4 py-2 text-pearl-400">
                     {stepLabel(graph.scale)}
                     {graph.scaler ? (
                       <span className="ms-1 font-mono text-pearl-500">{graph.scaler}</span>
                     ) : null}
                   </td>
-                  <td className="px-4 py-2 text-pearl-400">{stepLabel(graph.crop)}</td>
-                  <td className="px-4 py-2 text-pearl-400">
+                  <td data-label={t`Crop`} className="px-4 py-2 text-pearl-400">
+                    {stepLabel(graph.crop)}
+                  </td>
+                  <td data-label={t`Encode`} className="px-4 py-2 text-pearl-400">
                     {stepLabel(graph.encode)}
                     <span className="ms-1 font-mono text-pearl-500">{graph.encoderName}</span>
                     {graph.encodeMode ? (
@@ -336,13 +343,13 @@ const MediaDevicesAdmin: React.FC = () => {
                       </span>
                     ) : null}
                   </td>
-                  <td className="px-4 py-2 text-pearl-400">
+                  <td data-label={t`Probe`} className="px-4 py-2 text-pearl-400">
                     {probeLabel(graph)}
                     {graph.probeDurationMs !== undefined ? (
                       <span className="ms-1 text-pearl-500">{t`${graph.probeDurationMs} ms`}</span>
                     ) : null}
                   </td>
-                  <td className="px-4 py-2 text-pearl-400">
+                  <td data-label={t`Background path`} className="px-4 py-2 text-pearl-400">
                     <span className="font-medium text-pearl-200">
                       {backgroundPathLabel(graph.background.path)}
                     </span>
@@ -357,7 +364,10 @@ const MediaDevicesAdmin: React.FC = () => {
                       </span>
                     ))}
                   </td>
-                  <td className="max-w-md px-4 py-2 text-pearl-500">
+                  <td
+                    data-label={t`Why a step uses the CPU`}
+                    className="max-w-md px-4 py-2 text-pearl-500"
+                  >
                     {graph.notes.length ? graph.notes.join(' ') : '—'}
                   </td>
                 </tr>

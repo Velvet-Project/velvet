@@ -1,3 +1,4 @@
+import { prefetchPlaybackPlayer } from '../../components/playerChunks';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { t } from '@lingui/core/macro';
@@ -93,6 +94,7 @@ export default function ClipViewer({
   pending,
   loadNext,
 }: Props) {
+  const controls = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [id, setId] = useState(initialId ?? items[0].id);
@@ -107,6 +109,8 @@ export default function ClipViewer({
   const { clearSession } = usePersistentMiniPlayer();
   useEffect(() => {
     const element = dialog.current!;
+    const opener = document.activeElement;
+    prefetchPlaybackPlayer();
     clearSession();
     if (element.showModal) element.showModal();
     else element.open = true;
@@ -115,6 +119,8 @@ export default function ClipViewer({
     return () => {
       document.removeEventListener('visibilitychange', update);
       element.close?.();
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true });
     };
   }, [clearSession]);
   useQuery({
@@ -177,13 +183,13 @@ export default function ClipViewer({
         if (automatic && visible && event.target instanceof HTMLVideoElement && event.target.ended)
           move(1);
       }}
-      className="m-auto bg-noir-950 text-pearl-50 backdrop:bg-black"
+      className="vertical-viewer m-auto bg-noir-950 text-pearl-50 backdrop:bg-black"
       onKeyDown={(event) => {
         if (
           event.target !== dialog.current &&
           !(
             event.target instanceof HTMLButtonElement &&
-            event.target.parentElement === dialog.current?.lastElementChild
+            event.target.parentElement === controls.current
           )
         )
           return;
@@ -217,7 +223,7 @@ export default function ClipViewer({
         {visible && current && <Clip key={id} item={current} autoPlay={automatic} />}
       </div>
       <h2 className="truncate px-3 text-center">{current?.title}</h2>
-      <div className="flex justify-around gap-2">
+      <div ref={controls} className="flex justify-around gap-2">
         <button
           type="button"
           className="min-h-11 px-3 disabled:opacity-50"

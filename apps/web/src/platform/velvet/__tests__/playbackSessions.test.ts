@@ -230,9 +230,9 @@ describe('browser playback session leases', () => {
     expect(ready).toBe(true);
     // The first answer comes at once (a conversion is named as it starts); later ones are held.
     expect(vi.mocked(isCanonicalPlaybackReady).mock.calls.map(([, , options]) => options)).toEqual([
-      { wait: false },
-      { wait: true },
-      { wait: true },
+      { wait: false, reuseMaster: true },
+      { wait: true, reuseMaster: true },
+      { wait: true, reuseMaster: true },
     ]);
     lease.release();
   });

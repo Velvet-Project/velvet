@@ -2845,8 +2845,8 @@ describe('canonical scene workflow', () => {
             '/api/v1/playback-sessions/00000000-0000-4000-8000-000000000099/master.m3u8',
         });
       }
-      if (url.endsWith('/master.m3u8') && method === 'HEAD')
-        return new Response(null, { status: 200 });
+      if (url.endsWith('/master.m3u8') && method === 'GET')
+        return new Response('#EXTM3U', { status: 200 });
       return new Response(null, { status: 404 });
     });
 

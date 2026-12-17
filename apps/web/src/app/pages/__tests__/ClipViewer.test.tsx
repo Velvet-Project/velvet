@@ -137,8 +137,14 @@ it('starts on the chosen vertical and lets the viewer retry a failed tail', asyn
   const loadNext = vi.fn(async () => {});
   const view = (nextFailed: boolean) => (
     <QueryClientProvider client={client}>
-      <ClipViewer items={items('one','two')} initialId="two" onClose={vi.fn()}
-        hasNext loadNext={loadNext} nextFailed={nextFailed} />
+      <ClipViewer
+        items={items('one', 'two')}
+        initialId="two"
+        onClose={vi.fn()}
+        hasNext
+        loadNext={loadNext}
+        nextFailed={nextFailed}
+      />
     </QueryClientProvider>
   );
   const { rerender } = render(view(false));
@@ -148,4 +154,15 @@ it('starts on the chosen vertical and lets the viewer retry a failed tail', asyn
   fireEvent.click(screen.getByText('Retry next'));
   expect(loadNext).toHaveBeenCalledTimes(2);
   expect(screen.getByTestId('active').dataset.id).toBe('two');
+});
+
+it('keeps arrow navigation when the player appends its layout to the dialog', async () => {
+  setup();
+  await screen.findByTestId('active');
+  const next = screen.getByText('Next');
+  next.closest('dialog')!.append(document.createElement('div'));
+  fireEvent.keyDown(next, { key: 'ArrowDown' });
+  await waitFor(() => expect(screen.getByTestId('active').dataset.id).toBe('two'));
+  fireEvent.keyDown(screen.getByText('Previous'), { key: 'ArrowUp' });
+  await waitFor(() => expect(screen.getByTestId('active').dataset.id).toBe('one'));
 });

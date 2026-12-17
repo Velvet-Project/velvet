@@ -355,9 +355,12 @@ const Admin: React.FC = () => {
               hidden={activeSection !== 'libraries'}
               className="admin-section-anchor space-y-6"
             >
-              <AdminHeaderActions selectedLibraryId={selectedLibraryId} />
+              <AdminPanel active={activeSection === 'libraries'}>
+                <AdminHeaderActions selectedLibraryId={selectedLibraryId} />
+              </AdminPanel>
               <LibrarySourcesAdmin
                 view="all"
+                active={activeSection === 'libraries'}
                 selectedLibraryId={selectedLibraryId}
                 onSelectedLibraryChange={setSelectedLibraryId}
               />

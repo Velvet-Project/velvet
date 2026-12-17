@@ -3,6 +3,8 @@ import type {
   RecommendationFeedbackCommand,
 } from '../modules/user-data/recommendationFeedback';
 import React from 'react';
+import { VerticalPlayback } from '../modules/homepage/verticalPlayback';
+import { isVerticalScene } from '../modules/browse/verticalVideo';
 import { useClientPolicy } from '../app/context/ClientPolicyProvider';
 import { useCollectionsAvailability } from '../app/context/CollectionsProvider';
 import type { FeedReason } from '../utils/recommendations';
@@ -37,6 +39,7 @@ const SceneCard: React.FC<SceneCardProps> = ({
   onOpen,
   removeResume,
 }) => {
+  const playVertical = React.useContext(VerticalPlayback);
   const { imagesAllowed } = useClientPolicy();
   const { isSceneFavorited, addSceneFavorite, removeSceneFavorite } = useFavorites();
   const { available: collectionsEnabled } = useCollectionsAvailability();
@@ -87,6 +90,11 @@ const SceneCard: React.FC<SceneCardProps> = ({
   return (
     <CanonicalSceneCard
       scene={canonicalScene}
+      onPlayVertical={
+        playVertical && isVerticalScene(canonicalScene)
+          ? () => playVertical(canonicalScene)
+          : undefined
+      }
       imagesAllowed={imagesAllowed}
       imagePriority={priority}
       feedReason={feedReason}

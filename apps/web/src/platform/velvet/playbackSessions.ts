@@ -162,7 +162,7 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
         try {
           ready = await isCanonicalPlaybackReady(plan.masterManifestUrl, signal, {
             wait: vrTranscode || polls > 0,
-            ...(vrTranscode ? { reuseMaster: true } : {}),
+            reuseMaster: true,
           });
         } catch (error) {
           // The server ended a session it was converting: the file could not be converted.

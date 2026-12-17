@@ -87,12 +87,14 @@ const locatorPlaceholder = (): string => {
 };
 
 interface LibrarySourcesAdminProps {
+  active?: boolean;
   view?: 'all' | 'library' | 'scan';
   selectedLibraryId?: string | null;
   onSelectedLibraryChange?: (libraryId: string) => void;
 }
 
 const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
+  active = true,
   view = 'all',
   selectedLibraryId: controlledLibraryId,
   onSelectedLibraryChange,
@@ -150,13 +152,13 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
     selectLibrary,
   ]);
 
-  const sourcesQuery = useQuery(librarySourcesQuery(activeLibraryId));
+  const sourcesQuery = useQuery(librarySourcesQuery(active ? activeLibraryId : null));
   const locations = sourcesQuery.data
     ?.slice()
     .sort((a, b) =>
       a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })
     );
-  const scansQuery = useQuery(libraryScansQuery(activeLibraryId));
+  const scansQuery = useQuery(libraryScansQuery(active ? activeLibraryId : null));
   const activeScan = scansQuery.data?.find(isActiveLibraryScan);
   const hasActiveScan = Boolean(activeScan);
   const startScanMutation = useAdminMutation(startLibraryScanMutation);
@@ -437,7 +439,9 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
       {activeLibrary ? (
         <>
           <div hidden={view === 'library'}>
-            <LibraryScanAdmin library={activeLibrary} sources={sourcesQuery.data ?? []} />
+            <React.Activity mode={active ? 'visible' : 'hidden'}>
+              <LibraryScanAdmin library={activeLibrary} sources={sourcesQuery.data ?? []} />
+            </React.Activity>
           </div>
           <section hidden={view === 'scan'} aria-labelledby="sources-heading" className="space-y-4">
             <h2 id="sources-heading" className="text-base font-semibold text-pearl-50">

@@ -245,7 +245,7 @@ export const createFixtureNetwork = (): FixtureNetwork => {
     if (path === `/api/v1/scenes/${SCENE_ID}/playback-plans` && method === 'POST') {
       return Response.json(playbackPlan);
     }
-    if (path.endsWith('/master.m3u8') && method === 'HEAD') return new Response(null);
+    if (path.endsWith('/master.m3u8') && method === 'GET') return new Response('#EXTM3U');
     if (path.startsWith('/api/v1/client-policy')) return Response.json(clientPolicy);
     // Signed out: user details such as favorites stay in the browser.
     if (path === '/auth/user') return Response.json({ authenticated: false });

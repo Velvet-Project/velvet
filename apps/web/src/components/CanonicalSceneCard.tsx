@@ -357,6 +357,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                 return;
               }
               event.preventDefault();
+              event.currentTarget.focus({ preventScroll: true });
               onPlayVertical(scene.id);
             }}
             {...warmIntent}

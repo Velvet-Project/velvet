@@ -129,6 +129,30 @@ describe('Velvet SDK transport', () => {
     expect(sink.recordDiagnosticError).not.toHaveBeenCalled();
   });
 
+  it('shows the time to retry a rate-limited request without exposing protocol wording', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json(
+          { error: { message: 'Retry-After delay', code: 'rate_limited' } },
+          { status: 429, headers: { 'Retry-After': '3' } }
+        )
+      )
+    );
+    await expect(
+      callVelvetSdk(() =>
+        getGeneratedAssetContent({
+          path: { libraryId: 'library-1', assetId: 'asset-1' },
+          throwOnError: true,
+        })
+      )
+    ).rejects.toMatchObject({
+      message: 'Too many requests. Try again in 3 seconds.',
+      status: 429,
+      retryAfterMs: 3000,
+    });
+  });
+
   it('retains status, method, and retry timing on typed HTTP errors', async () => {
     vi.stubGlobal(
       'fetch',

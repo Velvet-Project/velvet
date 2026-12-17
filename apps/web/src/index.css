@@ -603,14 +603,45 @@ a:has([data-preview-visible]) > .card-specs {
 .stash-mini-player > .aspect-video {
   aspect-ratio: var(--portrait, 16/9);
 }
-.clip-stage {
+@media (max-width: 63.99rem) {
+  .device-operations thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .device-operations tr,
+  .device-operations td {
+    display: block;
+  }
+  .device-operations td {
+    overflow-wrap: anywhere;
+  }
+  .device-operations td::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 38%;
+    padding-inline-end: 0.5rem;
+    color: var(--color-pearl-300);
+  }
+  .device-operations td:first-child {
+    background: var(--color-noir-800);
+  }
+}
+dialog.vertical-viewer {
   width: min(94vw, 48dvh);
+  max-width: 100%;
+  max-height: 100dvh;
+  --portrait: 9 / 16;
+}
+.clip-stage {
+  width: 100%;
   height: calc(94dvh - 5rem);
+  grid-template-columns: minmax(0, 1fr);
   touch-action: pan-x;
   display: grid;
   align-items: center;
 }
-.clip-stage > .aspect-video {
+.clip-stage > .aspect-video,
+.clip-stage [data-media-provider] video {
   aspect-ratio: auto;
   height: 100%;
 }

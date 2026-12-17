@@ -38,6 +38,11 @@ const HomepageRecommendationRail = React.lazy(
   () => import('../../modules/homepage/components/HomepageRecommendationRail')
 );
 
+import { VerticalPlayback } from '../../modules/homepage/verticalPlayback';
+import { verticalVideoCandidates } from '../../modules/browse/verticalVideo';
+import { toCanonicalScene } from '../../components/sceneCardScene';
+import type { CanonicalSceneListItem } from '../../platform/velvet/canonicalScenesSdk';
+const ClipViewer = React.lazy(() => import('./ClipViewer'));
 const VerticalShelf = React.lazy(() => import('../../modules/homepage/components/VerticalShelf'));
 
 // Avoid competing with the initial recommendation and resume requests.
@@ -58,6 +63,7 @@ function NearbyVerticals(props: React.ComponentProps<typeof VerticalShelf>) {
 }
 
 const Homepage: React.FC = () => {
+  const [playing, setPlaying] = React.useState<CanonicalSceneListItem>();
   const tablet = useSharedMediaQuery('(min-width: 768px)');
   const desktop = useSharedMediaQuery('(min-width: 1024px)');
   const posterThree = useSharedMediaQuery('(min-width: 360px)');
@@ -248,6 +254,32 @@ const Homepage: React.FC = () => {
     favoritePerformers,
     continueWatchingEligible,
   ]);
+  const verticalItems = useMemo(() => {
+    if (vrFilter !== 'clips' || !playing || playing.libraryId !== feedState.libraryId) return [];
+    const rows = [
+      ...(continueWatchingEligible ? feedState.continueWatchingScenes : []),
+      ...(scenes.length ? scenes : titleRows.newScenes),
+      ...(showFeature ? featuredPerformerState.performerRailScenes : []),
+      ...feed,
+    ];
+    const queue = verticalVideoCandidates(
+      rows.map((row) => ('artworkUrl' in row ? row : toCanonicalScene(row)))
+    );
+    // Progress updates may move the selected title out of a hide-watched feed.
+    if (!queue.some((item) => item.id === playing.id)) queue.unshift(playing);
+    return queue;
+  }, [
+    vrFilter,
+    playing,
+    feedState.libraryId,
+    continueWatchingEligible,
+    feedState.continueWatchingScenes,
+    scenes,
+    titleRows.newScenes,
+    showFeature,
+    featuredPerformerState.performerRailScenes,
+    feed,
+  ]);
   const canLoad =
     feedState.hasMore && !rankingPending && !feedState.scenesPending && !feedState.filmsPending;
   // Don't drain a heavily filtered library while the sentinel stays in view.
@@ -338,91 +370,106 @@ const Homepage: React.FC = () => {
     </>
   );
   return (
-    <div className="min-h-screen bg-noir-950">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <React.Suspense
-          fallback={
-            <>
-              {continueWatchingExpected ? waiting : performerPlaceholder}
-              <HomepageFeedSkeleton columns={columns} thumbnailSize={thumbnailSize} />
-            </>
-          }
-        >
-          {awaitingResume ? (
-            waiting
-          ) : (
-            <HomepageContinueWatchingSection
-              recommendationMode={recommendationMode}
-              sessionMode={feedState.sessionMode}
-              continueWatchingScenes={feedState.continueWatchingScenes}
-              continueHide={feedState.continueHide}
-              resumingSceneIds={feedState.resumingSceneIds}
-              personalHistory={recommendationState.latestHistory.filter(
-                (item) => !displayed.has(item.id)
-              )}
-              excludedEntities={excludedEntities}
-              historyStoredOnCore={historyStoredOnCore}
-              contentCategory={contentCategory}
-              vrFilter={vrFilter}
-              thumbnailSize={thumbnailSize}
-              userDataUnavailable={feedState.userDataUnavailable}
-              isAdmin={feedState.isAdmin}
-            >
-              <React.Suspense fallback={performerPlaceholder}>{discovery}</React.Suspense>
-            </HomepageContinueWatchingSection>
-          )}
+    <VerticalPlayback.Provider value={vrFilter === 'clips' ? setPlaying : undefined}>
+      <div className="min-h-screen bg-noir-950">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <React.Suspense
+            fallback={
+              <>
+                {continueWatchingExpected ? waiting : performerPlaceholder}
+                <HomepageFeedSkeleton columns={columns} thumbnailSize={thumbnailSize} />
+              </>
+            }
+          >
+            {awaitingResume ? (
+              waiting
+            ) : (
+              <HomepageContinueWatchingSection
+                recommendationMode={recommendationMode}
+                sessionMode={feedState.sessionMode}
+                continueWatchingScenes={feedState.continueWatchingScenes}
+                continueHide={feedState.continueHide}
+                resumingSceneIds={feedState.resumingSceneIds}
+                personalHistory={recommendationState.latestHistory.filter(
+                  (item) => !displayed.has(item.id)
+                )}
+                excludedEntities={excludedEntities}
+                historyStoredOnCore={historyStoredOnCore}
+                contentCategory={contentCategory}
+                vrFilter={vrFilter}
+                thumbnailSize={thumbnailSize}
+                userDataUnavailable={feedState.userDataUnavailable}
+                isAdmin={feedState.isAdmin}
+              >
+                <React.Suspense fallback={performerPlaceholder}>{discovery}</React.Suspense>
+              </HomepageContinueWatchingSection>
+            )}
 
-          {feedState.contentCategoriesPending && (
-            <div role="status" className="mb-4 text-sm text-pearl-400">
-              {t`Sorting your library into content categories. Some scenes may not show here yet.`}
-            </div>
-          )}
-          {feedState.recommendationFallback && (
-            <div role="status" className="mb-4 text-sm text-pearl-400">
-              {t`Some recommendations are unavailable. Showing recently added scenes.`}
-              <button
-                type="button"
-                className="min-h-[44px] px-3 text-pearl-100 underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-crimson-400"
-                onClick={() => void feedState.retryRecommendations()}
-              >{t`Try again`}</button>
-            </div>
-          )}
-          <RecommendationFeedbackStatus feedback={feedback} />
-          <div ref={exposure.ref}>
-            <HomepageFeed
-              columns={columns}
-              thumbnailSize={thumbnailSize}
-              recommendationFeedback={feedback.items}
-              onRecommendationFeedback={vote}
-              prioritizeArtwork={!continueWatchingExpected && !hasTitleRails}
-              hasFilmRails={hasTitleRails || canLoad}
-              visibleFeed={feed}
-              isLoading={rankingPending || catalogPending}
-              loadError={feedState.librariesError}
-              onRetry={() => void feedState.retryLibraries()}
-              noLibraries={feedState.noLibraries}
-              isAdmin={feedState.isAdmin}
-            />
-            {canLoad && (
-              <div ref={sentinelRef} className="flex justify-center py-4">
-                <button
-                  type="button"
-                  disabled={feedState.loadingMore}
-                  className="min-h-11 rounded-lg px-5 text-crimson-300 hover:bg-noir-800 focus-visible:ring-2 focus-visible:ring-crimson-400"
-                  onClick={() => void feedState.loadMore()}
-                >
-                  {feedState.loadingMore
-                    ? t`Loading…`
-                    : feedState.moreError
-                      ? t`Try again`
-                      : t`Load more`}
-                </button>
+            {feedState.contentCategoriesPending && (
+              <div role="status" className="mb-4 text-sm text-pearl-400">
+                {t`Sorting your library into content categories. Some scenes may not show here yet.`}
               </div>
             )}
-          </div>
-        </React.Suspense>
+            {feedState.recommendationFallback && (
+              <div role="status" className="mb-4 text-sm text-pearl-400">
+                {t`Some recommendations are unavailable. Showing recently added scenes.`}
+                <button
+                  type="button"
+                  className="min-h-[44px] px-3 text-pearl-100 underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-crimson-400"
+                  onClick={() => void feedState.retryRecommendations()}
+                >{t`Try again`}</button>
+              </div>
+            )}
+            <RecommendationFeedbackStatus feedback={feedback} />
+            <div ref={exposure.ref}>
+              <HomepageFeed
+                columns={columns}
+                thumbnailSize={thumbnailSize}
+                recommendationFeedback={feedback.items}
+                onRecommendationFeedback={vote}
+                prioritizeArtwork={!continueWatchingExpected && !hasTitleRails}
+                hasFilmRails={hasTitleRails || canLoad}
+                visibleFeed={feed}
+                isLoading={rankingPending || catalogPending}
+                loadError={feedState.librariesError}
+                onRetry={() => void feedState.retryLibraries()}
+                noLibraries={feedState.noLibraries}
+                isAdmin={feedState.isAdmin}
+              />
+              {canLoad && (
+                <div ref={sentinelRef} className="flex justify-center py-4">
+                  <button
+                    type="button"
+                    disabled={feedState.loadingMore}
+                    className="min-h-11 rounded-lg px-5 text-crimson-300 hover:bg-noir-800 focus-visible:ring-2 focus-visible:ring-crimson-400"
+                    onClick={() => void feedState.loadMore()}
+                  >
+                    {feedState.loadingMore
+                      ? t`Loading…`
+                      : feedState.moreError
+                        ? t`Try again`
+                        : t`Load more`}
+                  </button>
+                </div>
+              )}
+            </div>
+          </React.Suspense>
+        </div>
       </div>
-    </div>
+      {playing && verticalItems.length > 0 && (
+        <React.Suspense fallback={<p role="status">{t`Loading player…`}</p>}>
+          <ClipViewer
+            initialId={playing.id}
+            items={verticalItems}
+            onClose={() => setPlaying(undefined)}
+            pending={feedState.loadingMore}
+            hasNext={canLoad}
+            nextFailed={!!feedState.moreError}
+            loadNext={feedState.loadMore}
+          />
+        </React.Suspense>
+      )}
+    </VerticalPlayback.Provider>
   );
 };
 
