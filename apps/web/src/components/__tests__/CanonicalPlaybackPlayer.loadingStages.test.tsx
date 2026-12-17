@@ -20,7 +20,14 @@ vi.mock('../../platform/velvet/canonicalScenesSdk', () => ({
   revokeCanonicalPlayback: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('../VidstackVideoPlayer', () => ({
-  default: ({ src }: { src: string }) => <video data-testid="player" src={src} />,
+  default: ({ src, load, streamStart }: { src: string; load: string; streamStart: number }) => (
+    <video
+      data-testid="player"
+      data-load={load}
+      data-start={streamStart}
+      src={load === 'custom' ? undefined : src}
+    />
+  ),
 }));
 
 const planFor = (sessionId: string, intent: PlaybackPlan['intent']) =>
@@ -78,11 +85,17 @@ describe('CanonicalPlaybackPlayer loading stages', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('Preparing…');
     await waitFor(() => expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(1));
-    await act(async () => answerPlan(planFor('transcode-1', 'transcode')));
+    await act(async () =>
+      answerPlan({ ...planFor('transcode-1', 'transcode'), startPositionMs: 4000 })
+    );
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent('Starting conversion…')
     );
 
+    const waiting = await screen.findByTestId('player');
+    expect(waiting).toHaveAttribute('data-load', 'custom');
+    expect(waiting).toHaveAttribute('data-start', '4');
+    expect(waiting).not.toHaveAttribute('src');
     ready = true;
     await act(async () => {
       await vi.advanceTimersByTimeAsync(250);
@@ -91,6 +104,8 @@ describe('CanonicalPlaybackPlayer loading stages', () => {
       'src',
       '/api/v1/playback-sessions/transcode-1/master.m3u8'
     );
+    expect(screen.getByTestId('player')).toBe(waiting);
+    expect(waiting).toHaveAttribute('data-load', 'eager');
     expect(screen.queryByRole('status')).toBeNull();
   });
 

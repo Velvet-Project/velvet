@@ -124,7 +124,8 @@ import { t } from '@lingui/core/macro';
 
 type VidstackLoadMode = 'eager' | 'visible' | 'play' | 'custom';
 
-const VR180ProjectionSurface = lazy(() => import('./VR180ProjectionSurface'));
+const loadProjection = () => import('./VR180ProjectionSurface');
+const VR180ProjectionSurface = lazy(loadProjection);
 
 interface VRProjectionErrorBoundaryProps extends React.PropsWithChildren {
   onError: (error: Error) => void;
@@ -385,6 +386,15 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     interactiveDevicesAllowedOverride ?? globalPolicy.interactiveDevicesAllowed;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mediaPlayerRef = useRef<MediaPlayerInstance | null>(null);
+  const preparing = load === 'custom';
+  useEffect(() => {
+    if (startInVRView && vrProjection) void loadProjection().catch(() => undefined);
+  }, [startInVRView, vrProjection]);
+  // Vidstack reads its load strategy on attach. Release a pre-mounted provider
+  // immediately when the server confirms readiness, without remounting the video.
+  useEffect(() => {
+    if (load === 'eager') mediaPlayerRef.current?.startLoading?.();
+  }, [load]);
   const videoElementRef = useRef<HTMLVideoElement | null>(null);
   const hasAppliedVolumePreferenceRef = useRef(false);
   const playbackTrustRuntimeRef = useRef(
@@ -848,6 +858,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   }, [onCurrentTimeChange, onPlaybackStateChange, onProgressUpdate, onReady]);
 
   useEffect(() => {
+    if (preparing) return;
     const playbackTrustRuntime = playbackTrustRuntimeRef.current;
 
     const container = containerRef.current;
@@ -1498,6 +1509,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     effectiveInitialPosition,
     holdAutoplay,
     preservePosition,
+    preparing,
     preload,
     sessionId,
     delivery,
@@ -1569,6 +1581,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   return (
     <div
       ref={containerRef}
+      hidden={preparing}
       data-testid="vidstack-player"
       data-vr-projection={isVRProjectionActive ? 'active' : 'flat'}
       className={`relative overflow-hidden rounded-xl bg-black ${isVRProjectionActive ? 'vr180-projection-active' : projectionScope && projectionScope.repeatX < 1 ? 'vr180-flat-left-eye' : ''} ${className ?? ''}`}
@@ -1594,7 +1607,8 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         title={title}
         load={load}
         preload={preload}
-        autoPlay={autoPlay && !holdAutoplay}
+        autoPlay={!preparing && autoPlay && !holdAutoplay}
+        keyDisabled={preparing}
         keyTarget="document"
         keyShortcuts={DOCUMENT_KEY_SHORTCUTS}
         loop={hasABLoop || undefined}

@@ -175,11 +175,11 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
     currentPosition,
     audioStreamIndex,
   });
-  const { plan, retry, restartAt, handleSourceFailure, streamStart } = canonicalPlayback;
+  const { plan: readyPlan, retry, restartAt, handleSourceFailure, streamStart } = canonicalPlayback;
   // A replacement session keeps reporting the last plan until a new one arrives.
   useEffect(() => {
-    if (plan) onPlanChange?.(plan);
-  }, [onPlanChange, plan]);
+    if (readyPlan) onPlanChange?.(readyPlan);
+  }, [onPlanChange, readyPlan]);
   useEffect(() => () => onPlanChange?.(null), [onPlanChange]);
   // The session stage before the player mounts. Retry is offered once it has lasted
   // PLAYBACK_STAGE_RETRY_AFTER_MS; it keeps the position the session was asked to start at.
@@ -187,7 +187,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
   const offerStageRetry = useStageRetryOffer(sessionStage);
   const [chapterTrackUrl, setChapterTrackUrl] = useState('');
   useEffect(() => {
-    const content = chaptersVtt(chapters, (plan?.rendition.durationMs ?? 0) / 1000);
+    const content = chaptersVtt(chapters, (readyPlan?.rendition.durationMs ?? 0) / 1000);
     if (!content) {
       setChapterTrackUrl('');
       return;
@@ -195,7 +195,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
     const url = URL.createObjectURL(new Blob([content], { type: 'text/vtt' }));
     setChapterTrackUrl(url);
     return () => URL.revokeObjectURL(url);
-  }, [chapters, plan?.rendition.durationMs]);
+  }, [chapters, readyPlan?.rendition.durationMs]);
   const { reportDirectPlayFailure } = canonicalPlayback;
   // The converted plan replaces the direct one at the live playhead.
   const handleDirectPlayFailure = useCallback(
@@ -207,7 +207,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
   // The step-up lockout belongs to this playback, across sessions.
   const networkStepUp = useRef<NetworkStepUp>({ locked: false });
   const network: NetworkShiftSource = {
-    plan,
+    plan: readyPlan,
     canStepUp: canonicalPlayback.canStepUp,
     stepUp: networkStepUp,
     // The current stream keeps playing until the new session is ready.
@@ -353,7 +353,9 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
     );
   }
 
-  if (!plan) {
+  const plan = readyPlan ?? (prominent ? canonicalPlayback.preparingPlan : null);
+  let preparation: React.ReactNode = null;
+  if (!readyPlan) {
     // The label is a polite live region; Retry is a plain button after it.
     const label = playbackStageLabel(sessionStage ?? 'preparing');
     const stageRetry = offerStageRetry ? (
@@ -370,7 +372,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
       </button>
     ) : null;
     if (prominent) {
-      return prominentStatusFrame(
+      preparation = prominentStatusFrame(
         <div className="flex flex-col items-center">
           <p role="status" className="text-sm text-pearl-300">
             {label}
@@ -378,120 +380,124 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
           {stageRetry}
         </div>
       );
-    }
-    return (
-      <div className="mt-3">
-        <p role="status" className="text-sm text-pearl-400">
-          {label}
-        </p>
-        {stageRetry}
-      </div>
-    );
+    } else
+      return (
+        <div className="mt-3">
+          <p role="status" className="text-sm text-pearl-400">
+            {label}
+          </p>
+          {stageRetry}
+        </div>
+      );
   }
 
+  if (!plan) return preparation;
   return (
-    <Suspense
-      fallback={
-        prominent ? (
-          prominentStatusFrame(
-            <p role="status" className="text-sm text-pearl-300">
+    <>
+      {preparation}
+      <Suspense
+        fallback={
+          !readyPlan ? null : prominent ? (
+            prominentStatusFrame(
+              <p role="status" className="text-sm text-pearl-300">
+                {t`Loading player…`}
+              </p>
+            )
+          ) : (
+            <p role="status" className="mt-3 text-sm text-pearl-400">
               {t`Loading player…`}
             </p>
           )
-        ) : (
-          <p role="status" className="mt-3 text-sm text-pearl-400">
-            {t`Loading player…`}
-          </p>
-        )
-      }
-    >
-      <VidstackVideoPlayer
-        src={plan.masterManifestUrl}
-        sessionId={plan.sessionId}
-        delivery={
-          plan.intent === 'direct'
-            ? 'direct'
-            : plan.streamPlan?.video?.action === 'transcode'
-              ? 'video_transcode'
-              : plan.streamPlan?.audio?.action === 'transcode' ||
-                  plan.streamPlan?.subtitle?.action === 'transcode'
-                ? 'audio_only'
-                : plan.intent === 'remux'
-                  ? 'remux'
-                  : undefined
         }
-        poster={poster}
-        title={title}
-        reportingSceneId={sceneId}
-        libraryId={libraryId}
-        keepSavedResume={keepSavedResume}
-        coreResumeProtection={resumeProtection}
-        resumeAccountEpoch={resumeAccountEpoch}
-        duration={plan.rendition.durationMs / 1000}
-        vttPath={vttPath}
-        presentation={plan.presentation}
-        renditionSize={plan.rendition}
-        textTracks={
-          chapterTrackUrl
-            ? [
-                ...textTracks,
-                {
-                  src: chapterTrackUrl,
-                  label: t`Chapters`,
-                  language: 'und',
-                  kind: 'chapters',
-                  type: 'vtt',
-                  default: true,
-                },
-              ]
-            : textTracks
-        }
-        initialPosition={placeAt}
-        preserveInitialPosition={placeAt !== initialPosition}
-        switchingStage={canonicalPlayback.switching}
-        onRetrySource={retrySource}
-        onSourceFailure={sourceFailure}
-        streamStart={streamStart}
-        transcodedStream={plan.intent === 'transcode'}
-        onSeekOutsideStream={seekOutsideStream}
-        autoPlay={autoPlay}
-        onReady={onReady}
-        onPlaybackStateChange={onPlaybackStateChange}
-        preload="auto"
-        load="eager"
-        vrProjection={
-          vrProjectionForPlan(plan) === 'equirectangular-360' && !useVRViewer
-            ? undefined
-            : vrProjectionForPlan(plan)
-        }
-        startInVRView={
-          vrProjectionForPlan(plan) === 'equirectangular-360'
-            ? useVRViewer
-            : vrProjectionForPlan(plan) === 'vr180-sbs-left'
-        }
-        docked={docked}
-        className={prominent ? 'aspect-video w-full' : 'mt-4 aspect-video w-full'}
-        castingAllowed={castingAllowed}
-        interactiveDevicesAllowed={interactiveDevicesAllowed}
-        onCurrentTimeChange={trackPosition}
-        versionOptions={versionOptions}
-        activeVersionIndex={activeVersionIndex}
-        onSelectVersion={onSelectVersion}
-        audioStreams={plan.audioStreams ?? []}
-        activeAudioStream={plan.audioStreamIndex ?? 0}
-        onSelectAudioStream={selectAudioStream}
-        watchDirectPlay={canonicalPlayback.watchDirectPlay}
-        onDirectPlayFailure={handleDirectPlayFailure}
-        offerPlayConverted={canonicalPlayback.watchDirectPlay}
-        offerColorFix={canonicalPlayback.offerColorFix}
-        colorWarning={canonicalPlayback.colorWarning}
-        onPlayConverted={handleDirectPlayFailure}
-        network={network}
-        decodeStepDown={decodeStepDown}
-        loopRequest={loopRequest}
-        onSaveLoop={onSaveLoop}
-      />
-    </Suspense>
+      >
+        <VidstackVideoPlayer
+          src={plan.masterManifestUrl}
+          sessionId={plan.sessionId}
+          delivery={
+            plan.intent === 'direct'
+              ? 'direct'
+              : plan.streamPlan?.video?.action === 'transcode'
+                ? 'video_transcode'
+                : plan.streamPlan?.audio?.action === 'transcode' ||
+                    plan.streamPlan?.subtitle?.action === 'transcode'
+                  ? 'audio_only'
+                  : plan.intent === 'remux'
+                    ? 'remux'
+                    : undefined
+          }
+          poster={poster}
+          title={title}
+          reportingSceneId={sceneId}
+          libraryId={libraryId}
+          keepSavedResume={keepSavedResume}
+          coreResumeProtection={resumeProtection}
+          resumeAccountEpoch={resumeAccountEpoch}
+          duration={plan.rendition.durationMs / 1000}
+          vttPath={vttPath}
+          presentation={plan.presentation}
+          renditionSize={plan.rendition}
+          textTracks={
+            chapterTrackUrl
+              ? [
+                  ...textTracks,
+                  {
+                    src: chapterTrackUrl,
+                    label: t`Chapters`,
+                    language: 'und',
+                    kind: 'chapters',
+                    type: 'vtt',
+                    default: true,
+                  },
+                ]
+              : textTracks
+          }
+          initialPosition={placeAt}
+          preserveInitialPosition={placeAt !== initialPosition}
+          switchingStage={canonicalPlayback.switching}
+          onRetrySource={retrySource}
+          onSourceFailure={sourceFailure}
+          streamStart={readyPlan ? streamStart : (plan.startPositionMs ?? 0) / 1000}
+          transcodedStream={plan.intent === 'transcode'}
+          onSeekOutsideStream={seekOutsideStream}
+          autoPlay={autoPlay}
+          onReady={onReady}
+          onPlaybackStateChange={onPlaybackStateChange}
+          preload="auto"
+          load={readyPlan ? 'eager' : 'custom'}
+          vrProjection={
+            vrProjectionForPlan(plan) === 'equirectangular-360' && !useVRViewer
+              ? undefined
+              : vrProjectionForPlan(plan)
+          }
+          startInVRView={
+            vrProjectionForPlan(plan) === 'equirectangular-360'
+              ? useVRViewer
+              : vrProjectionForPlan(plan) === 'vr180-sbs-left'
+          }
+          docked={docked}
+          className={prominent ? 'aspect-video w-full' : 'mt-4 aspect-video w-full'}
+          castingAllowed={castingAllowed}
+          interactiveDevicesAllowed={interactiveDevicesAllowed}
+          onCurrentTimeChange={trackPosition}
+          versionOptions={versionOptions}
+          activeVersionIndex={activeVersionIndex}
+          onSelectVersion={onSelectVersion}
+          audioStreams={plan.audioStreams ?? []}
+          activeAudioStream={plan.audioStreamIndex ?? 0}
+          onSelectAudioStream={selectAudioStream}
+          watchDirectPlay={canonicalPlayback.watchDirectPlay}
+          onDirectPlayFailure={handleDirectPlayFailure}
+          offerPlayConverted={canonicalPlayback.watchDirectPlay}
+          offerColorFix={canonicalPlayback.offerColorFix}
+          colorWarning={canonicalPlayback.colorWarning}
+          onPlayConverted={handleDirectPlayFailure}
+          network={network}
+          decodeStepDown={decodeStepDown}
+          loopRequest={loopRequest}
+          onSaveLoop={onSaveLoop}
+        />
+      </Suspense>
+    </>
   );
 };
 

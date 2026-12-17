@@ -208,8 +208,8 @@ export function useCanonicalPlaybackSource({
 }: CanonicalPlaybackSourceOptions) {
   const [plan, setPlan] = useState<PlaybackPlan | null>(null);
   const [failure, setFailure] = useState<PlaybackFailureKind | null>(null);
-  // The server answered 425 for a transcode session this acquisition is waiting on.
-  const [converting, setConverting] = useState(false);
+  // A 425 gives the page enough information to mount its player, but not to fetch media.
+  const [preparingPlan, setPreparingPlan] = useState<PlaybackPlan | null>(null);
   // A session ended with playback_busy, and a new plan is asked for after its Retry-After.
   const [serverBusy, setServerBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -447,7 +447,7 @@ export function useCanonicalPlaybackSource({
       setSeekPending(false);
       dropShown();
       setFailure(null);
-      setConverting(false);
+      setPreparingPlan(null);
       setServerBusy(false);
       setShifting(null);
       return;
@@ -483,7 +483,7 @@ export function useCanonicalPlaybackSource({
     const prepare = async () => {
       try {
         setFailure(null);
-        setConverting(false);
+        setPreparingPlan(null);
         setServerBusy(false);
         setShifting(shift?.request.action ?? (decodeStep ? 'down' : null));
         // The probed source decides direct play; the start position where a
@@ -514,8 +514,8 @@ export function useCanonicalPlaybackSource({
         if (!mounted) return;
         lease = acquirePlaybackSession(sceneId, request, {
           replace,
-          onPreparing: (preparingPlan) => {
-            if (mounted && preparingPlan.intent === 'transcode') setConverting(true);
+          onPreparing: (pending) => {
+            if (mounted && !keep) setPreparingPlan(pending);
           },
         });
         const nextPlan = await lease.ready;
@@ -544,12 +544,14 @@ export function useCanonicalPlaybackSource({
         if (keep) {
           setRequestedStart(follow ? (validPosition(positionRef.current?.()) ?? start) : start);
         }
+        setPreparingPlan(null);
         planRef.current = nextPlan;
         setPlan(nextPlan);
       } catch (error) {
         if (!mounted) return;
         setShifting(null);
         setReasking(false);
+        setPreparingPlan(null);
         const budget = playbackRestartBudget(intentRef.current, consumerRef.current);
         if (isPlaybackServerBusyError(error)) {
           if (shift) {
@@ -642,11 +644,12 @@ export function useCanonicalPlaybackSource({
         ? 'lowering_quality'
         : serverBusy
           ? 'server_busy'
-          : converting
+          : preparingPlan?.intent === 'transcode'
             ? 'starting_conversion'
             : 'preparing';
   return {
     plan,
+    preparingPlan,
     /**
      * A replacement (a network or decode step-down, a seek outside the stream, a direct-play
      * re-ask) is being prepared while the current stream keeps playing: a player names it
