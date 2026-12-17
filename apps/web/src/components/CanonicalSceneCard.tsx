@@ -20,7 +20,7 @@ import { t } from '@lingui/core/macro';
 import { useAppLocale } from '../i18n/LinguiAppProvider';
 
 import { useSceneCardProgress } from '../app/context/SceneCardProgressProvider';
-import { formatShortDate } from '../utils/formatting';
+import { formatDuration, formatShortDate } from '../utils/formatting';
 import { isVRPresentation, resolutionClass } from '../platform/velvet/presentationSpecs';
 import { useCollectionsAvailability } from '../app/context/CollectionsProvider';
 import { useFavorites } from '../hooks/useFavorites';
@@ -64,19 +64,6 @@ interface CanonicalSceneCardProps {
   collectionsEnabled?: boolean;
   onFavoriteClick?: (event: React.MouseEvent<HTMLButtonElement>) => void | Promise<void>;
 }
-
-const formatDuration = (durationMs: number): string => {
-  const totalSeconds = Math.max(0, Math.floor(durationMs / 1000));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return hours > 0
-    ? `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
-    : `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-};
-
-const thumbnailBadge =
-  'inline-flex items-center gap-1 rounded bg-noir-950/85 px-1.5 py-0.5 font-mono text-xs text-pearl-100';
 
 function vrAngle(scene: CanonicalSceneListItem): number | undefined {
   if (!scene.isVr) return undefined;
@@ -334,7 +321,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         }
       }}
 
-      className="group isolate min-w-0 overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850 transition-colors hover:border-noir-600"
+      className="group isolate media-card"
     >
       <div className="relative">
         <div
@@ -392,9 +379,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
               {preview}
             </div>
             {(showFilm || portrait || scene.isVr) && (
-              <span
-                className={`card-specs format-badge absolute end-2 top-2 motion-safe:transition-opacity ${thumbnailBadge}`}
-              >
+              <span className="card-specs format-badge absolute end-2 top-2 motion-safe:transition-opacity thumbnail-badge">
                 {portrait && <DevicePhoneMobileIcon className="h-4 w-4" aria-hidden="true" />}
                 {showFilm && <FilmIcon className="h-4 w-4" aria-hidden="true" />}
                 {scene.isVr && (
@@ -423,16 +408,14 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             {scene.contentType === 'film' &&
               scene.versionCount !== undefined &&
               scene.versionCount > 1 && (
-                <span
-                  className={`card-specs pointer-events-none absolute end-2 top-8 motion-safe:transition-opacity ${thumbnailBadge}`}
-                >{t`${scene.versionCount} versions`}</span>
+                <span className="card-specs pointer-events-none absolute end-2 top-8 motion-safe:transition-opacity thumbnail-badge">{t`${scene.versionCount} versions`}</span>
               )}
             {(!compactPoster || wideFilm || scene.contentType !== 'film') &&
               (quality || scene.durationMs > 0) && (
                 <div className="card-specs pointer-events-none absolute bottom-2 end-2 flex gap-1 motion-safe:transition-opacity">
-                  {quality && <span className={thumbnailBadge}>{quality}</span>}
+                  {quality && <span className="thumbnail-badge">{quality}</span>}
                   {scene.durationMs > 0 && (
-                    <span className={thumbnailBadge}>
+                    <span className="thumbnail-badge">
                       <bdi className={remaining ? 'card-duration' : undefined}>
                         {formatDuration(scene.durationMs)}
                       </bdi>
@@ -450,7 +433,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                 role="img"
                 aria-label={t`Unmatched`}
                 title={t`No metadata provider information`}
-                className={`card-specs absolute start-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-amber-400/30 bg-noir-950/90 text-amber-300`}
+                className="card-specs absolute start-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-amber-400/30 bg-noir-950/90 text-amber-300"
               >
                 <ExclamationTriangleIcon className="h-4 w-4" aria-hidden="true" />
               </span>
@@ -462,7 +445,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                   role="img"
                   aria-label={t`Details pending`}
                   title={t`Velvet is still matching this scene's details`}
-                  className={`card-specs absolute start-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-noir-600 bg-noir-950/90 text-pearl-300`}
+                  className="card-specs absolute start-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-noir-600 bg-noir-950/90 text-pearl-300"
                 >
                   <EllipsisHorizontalCircleIcon className="h-4 w-4" aria-hidden="true" />
                 </span>
@@ -507,14 +490,12 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             <h3
               dir="auto"
               title={scene.title}
-              className={`line-clamp-2 break-words font-medium group-hover:text-crimson-300 text-sm leading-5 text-pearl-100`}
+              className="line-clamp-2 break-words media-title group-hover:text-crimson-300"
             >
               {scene.title}
             </h3>
           </Link>
-          <div
-            className={`flex h-6 items-baseline gap-1 overflow-hidden text-xs leading-6 text-pearl-400`}
-          >
+          <div className="flex h-6 items-baseline gap-1 overflow-hidden text-xs leading-6 text-pearl-400">
             {releaseDate && releaseMonth && (
               <time className="shrink-0" dateTime={releaseDate}>
                 {releaseDate.slice(0, 4)}
@@ -541,7 +522,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       ) : (
         <div className="relative min-h-24 p-3 pe-11">
           {actions}
-          <div className={`flex h-4 items-baseline gap-1 text-xs text-pearl-500`}>
+          <div className="flex h-4 items-baseline gap-1 text-xs text-pearl-500">
             {studio && (
               <Link
                 to="/studio/$id"
@@ -565,11 +546,11 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             params={{ id: scene.id }}
             onClick={handleOpen}
             {...warmIntent}
-            className={`mt-1 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500`}
+            className="mt-1 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500"
           >
             <h2
               dir="auto"
-              className={`line-clamp-2 ${landscape || wideFilm ? '' : 'min-h-10'} text-sm font-medium leading-5 text-pearl-100 [text-align:match-parent] group-hover:text-pearl-50`}
+              className={`line-clamp-2 ${landscape || wideFilm ? '' : 'min-h-10'} media-title [text-align:match-parent] group-hover:text-pearl-50`}
             >
               {scene.title}
             </h2>

@@ -17,11 +17,11 @@ type ArtworkKind = 'scene' | 'performer' | 'studio' | 'tag' | 'group';
 
 // Frame shape per kind; kinds without card artwork show text only.
 const ARTWORK_FRAMES: Record<ArtworkKind, string> = {
-  scene: 'aspect-video w-full rounded-md object-cover bg-noir-800',
-  performer: 'aspect-[3/4] w-full rounded-md object-cover bg-noir-800',
-  studio: 'aspect-video w-full rounded-md object-contain bg-noir-800',
-  tag: 'aspect-video w-full rounded-md object-cover bg-noir-800',
-  group: 'aspect-[2/3] w-full rounded-md object-cover bg-noir-800',
+  scene: 'aspect-video w-full object-cover bg-noir-800',
+  performer: 'aspect-[3/4] w-full object-cover bg-noir-800',
+  studio: 'aspect-video w-full object-contain bg-noir-800',
+  tag: 'aspect-video w-full object-cover bg-noir-800',
+  group: 'aspect-[2/3] w-full object-cover bg-noir-800',
 };
 
 const isArtworkKind = (kind: DiscoveryKind): kind is ArtworkKind => kind in ARTWORK_FRAMES;
@@ -55,45 +55,35 @@ const SearchResultCard: React.FC<SearchResultCardProps> = ({ item, libraryId }) 
             .join(' · ') || item.subtitle
         : item.subtitle;
 
+  const film = item.kind === 'scene' && item.contentType === 'film';
+  const artwork = film
+    ? 'aspect-video w-full object-contain bg-noir-800'
+    : isArtworkKind(item.kind)
+      ? ARTWORK_FRAMES[item.kind]
+      : null;
+
   return (
     <Link
       to={catalogTargetHref(item.target, libraryId, item.contentType)}
-      className="flex h-full flex-col gap-2 rounded-lg p-2 hover:bg-noir-850 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+      className="group flex h-full flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 media-card"
     >
-      {isArtworkKind(item.kind) &&
-        (item.artworkUrl ? (
-          <img
-            src={item.artworkUrl}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className={
-              item.kind === 'scene' && item.contentType === 'film'
-                ? 'aspect-[2/3] w-full rounded-md object-contain bg-noir-800'
-                : ARTWORK_FRAMES[item.kind]
-            }
-          />
-        ) : (
-          <div
-            aria-hidden="true"
-            className={
-              item.kind === 'scene' && item.contentType === 'film'
-                ? 'aspect-[2/3] w-full rounded-md object-contain bg-noir-800'
-                : ARTWORK_FRAMES[item.kind]
-            }
-          />
-        ))}
-      <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-pearl-100">
+      {artwork && (
+        <div className="relative">
+          {item.artworkUrl ? (
+            <img src={item.artworkUrl} alt="" loading="lazy" decoding="async" className={artwork} />
+          ) : (
+            <div aria-hidden="true" className={artwork} />
+          )}
+          {film && <span className="absolute end-2 top-2 thumbnail-badge">{t`Film`}</span>}
+        </div>
+      )}
+      <div className="min-w-0 p-2.5">
+        <p className="line-clamp-2 break-words group-hover:text-crimson-300 media-title">
           <bdi>{item.title}</bdi>
         </p>
         <AlsoKnownAs alias={item.matchedAlias} />
-        {details && <p className="mt-0.5 truncate text-xs text-pearl-500">{details}</p>}
-        <p className="mt-1 text-[11px] uppercase tracking-wide text-pearl-500">
-          {item.kind === 'scene' && item.contentType === 'film'
-            ? t`Film`
-            : searchKindLabel(item.kind)}
-        </p>
+        {details && <p className="mt-0.5 truncate text-xs text-pearl-400">{details}</p>}
+        {!film && <p className="mt-1 text-xs text-pearl-400">{searchKindLabel(item.kind)}</p>}
       </div>
     </Link>
   );

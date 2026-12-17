@@ -54,8 +54,8 @@ const TopResultCard: React.FC<TopResultCardProps> = ({
       data-search-index={dataSearchIndex}
       role="option"
       aria-selected={isSelected}
-      className={`w-full p-4 rounded-lg text-start transition-all duration-150 ${
-        isSelected ? 'bg-noir-700 ring-1 ring-pearl-600/30' : 'bg-noir-800/60 hover:bg-noir-700/50'
+      className={`w-full p-3 text-start media-card ${
+        isSelected ? 'ring-2 ring-crimson-400' : 'hover:bg-noir-800'
       }`}
     >
       <div className="flex items-center gap-4">
@@ -67,10 +67,10 @@ const TopResultCard: React.FC<TopResultCardProps> = ({
           className={`shrink-0 bg-noir-700 ${artworkShape[item.type]}`}
         />
         <div className="min-w-0">
-          <h3 className="text-lg font-semibold text-pearl-100 truncate">
+          <h3 className="truncate media-title">
             <bdi>{item.name}</bdi>
           </h3>
-          <span className="inline-block mt-1 px-2 py-0.5 text-[11px] font-medium text-pearl-400 bg-noir-600/60 rounded-full">
+          <span className="mt-1 thumbnail-badge">
             {item.type === 'scene' && item.contentType === 'film' ? t`Film` : kindLabel(item.type)}
           </span>
         </div>

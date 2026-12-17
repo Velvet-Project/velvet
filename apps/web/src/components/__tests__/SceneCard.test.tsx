@@ -193,7 +193,7 @@ describe('SceneCard', () => {
     );
 
     const cardSurface = container.querySelector('article') as HTMLElement;
-    expect(cardSurface.className).toContain('border');
+    expect(cardSurface.className).toContain('media-card');
     expect(cardSurface.className).not.toContain('shadow-card');
     expect(cardSurface.className).not.toContain('group-hover:shadow-card-hover');
   });

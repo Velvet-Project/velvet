@@ -186,24 +186,19 @@ export default function NewReleases() {
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {items.map((item) => (
-                <li
-                  key={item.externalId}
-                  className="flex min-w-0 flex-col rounded-lg border border-noir-700 bg-noir-850 p-4"
-                >
+                <li key={item.externalId} className="flex flex-col p-3 media-card">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-pearl-400">
-                    <span>{item.code}</span>
+                    <span className="thumbnail-badge">{item.code}</span>
                     <time dateTime={item.date}>{item.date}</time>
                   </div>
-                  <h2 className="mt-3 break-words text-base font-medium leading-6 text-pearl-100">
-                    {item.title}
-                  </h2>
+                  <h2 className="mt-2 break-words media-title">{item.title}</h2>
                   <p className="mt-2 text-xs text-pearl-400">
                     {item.followIds
                       .map((id) => data.data?.follows.find((f) => f.id === id)?.name)
                       .filter(Boolean)
                       .join(', ')}
                   </p>
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-5">
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
                     <a
                       href={`https://javdb.com/v/${encodeURIComponent(item.externalId)}`}
                       target="_blank"

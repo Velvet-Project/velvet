@@ -186,6 +186,18 @@ kbd,
 }
 
 @layer components {
+  .media-card {
+    @apply min-w-0 overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850 transition-colors hover:border-noir-600;
+  }
+
+  .media-title {
+    @apply text-sm font-medium leading-5 text-pearl-100;
+  }
+
+  .thumbnail-badge {
+    @apply inline-flex items-center gap-1 rounded bg-noir-950/85 px-1.5 py-0.5 font-mono text-xs text-pearl-100;
+  }
+
   /* Search, admin actions and branding share the header with navigation. */
   .catalog-nav {
     container: catalog-nav / inline-size;
@@ -583,7 +595,9 @@ dialog.modal-shell::backdrop {
 
   @media (prefers-reduced-motion: no-preference) {
     .format-badge > span {
-      transition: max-width 160ms ease-out, margin-inline-start 160ms ease-out;
+      transition:
+        max-width 160ms ease-out,
+        margin-inline-start 160ms ease-out;
     }
   }
 }
@@ -712,7 +726,9 @@ a:has([data-preview-visible]) > .card-specs {
     border-radius: inherit;
     padding: 2px;
     background: var(--category-line, none);
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
     mask-composite: exclude;
   }
 }

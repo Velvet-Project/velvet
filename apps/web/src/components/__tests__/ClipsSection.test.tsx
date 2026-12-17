@@ -152,7 +152,9 @@ describe('saved clips', () => {
     it('reports a list that could not be loaded', async () => {
       server.failList = true;
       renderWithClient(<AccountClipsSection />);
-      expect((await screen.findByRole('alert')).textContent).toMatch(/Saved moments could not be loaded/);
+      expect((await screen.findByRole('alert')).textContent).toMatch(
+        /Saved moments could not be loaded/
+      );
     });
 
     it("opens a clip on its scene with only the range in the URL, never the clip's name", async () => {
@@ -170,7 +172,10 @@ describe('saved clips', () => {
     it('renames a clip by storing it again, as it was answered, under its ID', async () => {
       server.stored = [clip({})];
       renderWithClient(<AccountClipsSection />);
-      fireEvent.click(await screen.findByRole('button', { name: 'Rename Beach day 12:34–13:10' }));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'More actions for Beach day 12:34–13:10' })
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Rename' }));
       const input = screen.getByRole('textbox', { name: 'Name of Beach day 12:34–13:10' });
       fireEvent.change(input, { target: { value: '  The good part  ' } });
       fireEvent.click(screen.getByRole('button', { name: 'Save name' }));
@@ -186,7 +191,10 @@ describe('saved clips', () => {
     it('refuses a name longer than the byte bound', async () => {
       server.stored = [clip({})];
       renderWithClient(<AccountClipsSection />);
-      fireEvent.click(await screen.findByRole('button', { name: 'Rename Beach day 12:34–13:10' }));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'More actions for Beach day 12:34–13:10' })
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Rename' }));
       fireEvent.change(screen.getByRole('textbox'), { target: { value: '夏'.repeat(67) } });
       expect(screen.getByText('This name is too long.')).toBeTruthy();
       expect(
@@ -197,7 +205,10 @@ describe('saved clips', () => {
     it('deletes a clip only after asking', async () => {
       server.stored = [clip({})];
       renderWithClient(<AccountClipsSection />);
-      fireEvent.click(await screen.findByRole('button', { name: 'Delete Beach day 12:34–13:10' }));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'More actions for Beach day 12:34–13:10' })
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
       expect(screen.getByText('Delete this clip?')).toBeTruthy();
       expect(server.deletes).toEqual([]);
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }));

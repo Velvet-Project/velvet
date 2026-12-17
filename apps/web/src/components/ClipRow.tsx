@@ -1,3 +1,5 @@
+import { PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { useCardMenu } from './useCardMenu';
 import React, { useState } from 'react';
 import { t } from '@lingui/core/macro';
 
@@ -19,6 +21,7 @@ interface ClipRowProps {
  * thumbnail, the frame at its start, stays in place while the name is edited.
  */
 const ClipRow: React.FC<ClipRowProps> = ({ clip, onOpen }) => {
+  const menu = useCardMenu();
   const rename = useRenameClip();
   const remove = useDeleteClip();
   const [editing, setEditing] = useState(false);
@@ -29,7 +32,7 @@ const ClipRow: React.FC<ClipRowProps> = ({ clip, onOpen }) => {
   const nameValid = isValidClipName(name);
 
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 transition-colors hover:bg-noir-800">
       <ClipThumbnail clip={clip} />
       {editing ? (
         <form
@@ -77,10 +80,10 @@ const ClipRow: React.FC<ClipRowProps> = ({ clip, onOpen }) => {
           aria-label={t`Play ${clipName}`}
           className="min-h-[44px] min-w-0 flex-1 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
         >
-          <span className="block break-words font-medium text-pearl-100">
+          <span className="block break-words hover:text-crimson-300 media-title">
             <bdi>{clip.name}</bdi>
           </span>
-          <span className="block text-xs tabular-nums text-pearl-500">{formatClipRange(clip)}</span>
+          <span className="block text-xs tabular-nums text-pearl-400">{formatClipRange(clip)}</span>
         </button>
       )}
       {!editing &&
@@ -104,27 +107,21 @@ const ClipRow: React.FC<ClipRowProps> = ({ clip, onOpen }) => {
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setName(clip.name);
-                setEditing(true);
-              }}
-              aria-label={t`Rename ${clipName}`}
-              className={actionClass}
-            >
-              {t`Rename`}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmingDelete(true)}
-              aria-label={t`Delete ${clipName}`}
-              className={actionClass}
-            >
-              {t`Delete`}
-            </button>
-          </div>
+          menu.render(clip.id, {
+            title: clipName,
+            className: 'shrink-0',
+            actions: [
+              {
+                label: t`Rename`,
+                icon: PencilIcon,
+                run: () => {
+                  setName(clip.name);
+                  setEditing(true);
+                },
+              },
+              { label: t`Delete`, icon: TrashIcon, run: () => setConfirmingDelete(true) },
+            ],
+          })
         ))}
       {(rename.isError || remove.isError) && (
         <p role="alert" className="basis-full text-sm text-crimson-300">

@@ -32,7 +32,7 @@ const ClipsSection: React.FC<{ collection: ReturnType<typeof useAccountClips> }>
       <h2 id="clips-heading" className="mb-3 font-display text-2xl text-pearl-50">
         {t`Saved moments`}
       </h2>
-      <div className="overflow-hidden rounded-lg border border-noir-700 bg-noir-900/30">
+      <div className="media-card">
         {clips.isPending ? (
           <p role="status" className="px-4 py-4 text-sm text-pearl-500">
             {t`Loading clips…`}
