@@ -63,11 +63,6 @@ describe('vite manual chunking', () => {
     ).toBeUndefined();
   });
 
-  it('keeps three, which resolves to its single build file, in one vendor chunk', () => {
-    expect(getManualChunkName(modulePath('three', 'build/three.module.js'))).toBe('vendor-three');
-    expect(getManualChunkName(modulePath('three', 'build/three.core.js'))).toBe('vendor-three');
-  });
-
   it('splits hls.js from the Vidstack player chunk', () => {
     expect(getManualChunkName(modulePath('hls.js', 'dist/hls.mjs'))).toBe('vendor-hls');
     expect(getManualChunkName(modulePath('@vidstack/react', 'dev/chunks/x.js'))).toBe(
@@ -94,7 +89,6 @@ describe('vite manual chunking', () => {
 
     expect(priority('vendor-react')).toBeGreaterThan(priority('vendor-player'));
     expect(priority('vendor-floating-ui')).toBeGreaterThan(priority('vendor-player'));
-    expect(priority('vendor-three')).toBeGreaterThan(priority('vendor-xr-examples'));
     expect(groupFor('\0vite/preload-helper.js')).toBe('vendor-react');
     expect(groupFor(modulePath('@vidstack/react', 'prod/vidstack.js'))).toBe('vendor-player');
   });

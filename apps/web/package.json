@@ -64,7 +64,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "redis": "^6.3.1",
-    "three": "^0.187.0",
     "undici": "^8.12.4",
     "ws": "^8.23.1"
   },
@@ -84,7 +83,7 @@
     "@types/jsdom": "^30.0.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.187.0",
+    "@types/webxr": "^0.5.24",
     "@vitejs/plugin-react": "^6.2.1",
     "@vitest/coverage-v8": "^5.1.0",
     "autoprefixer": "^10.6.2",

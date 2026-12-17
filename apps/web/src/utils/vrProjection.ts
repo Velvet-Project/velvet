@@ -286,18 +286,45 @@ export function getVRViewAfterDrag(
   return dragWithinScope(current, deltaX, deltaY, projectionScopeForMode(mode));
 }
 
-// Keep every corner of a perspective viewport inside the front hemisphere.
-// For YXZ rotation the corner nearest the back plane has forward distance
-// cos(yaw) * (cos(pitch) - halfHeight * |sin(pitch)|) - halfWidth * |sin(yaw)|.
-export function fitVR180View(view:VRViewAngles, verticalFov:number,aspect:number):VRViewAngles{
-  const radians=Math.PI/180;
-  const halfHeight=Math.tan(verticalFov*radians/2);
-  const maxPitch=89-verticalFov/2;
-  const pitch=clamp(view.pitch,-maxPitch,maxPitch);
-  const angle=Math.abs(pitch)*radians;
-  const forward=Math.cos(angle)-halfHeight*Math.sin(angle);
-  const maxYaw=Math.max(0,Math.atan2(forward,halfHeight*aspect)/radians-1);
-  return {pitch,yaw:clamp(view.yaw,-maxYaw,maxYaw)};
+// Bound the rotated viewport by its upright rectangle before fitting the hemisphere.
+function viewBounds(fov: number, aspect: number, roll: number) {
+  const h = Math.tan((fov * Math.PI) / 360);
+  const r = (Math.abs(roll) * Math.PI) / 180;
+  return {
+    width: h * (aspect * Math.cos(r) + Math.sin(r)),
+    height: h * (Math.cos(r) + aspect * Math.sin(r)),
+  };
+}
+
+export function fitVR180View(
+  view: VRViewAngles,
+  verticalFov: number,
+  aspect: number,
+  roll = 0
+): VRViewAngles {
+  const radians = Math.PI / 180;
+  const { width, height } = viewBounds(verticalFov, aspect, roll);
+  const maxPitch = Math.max(0, 89 - Math.atan(height) / radians);
+  const pitch = clamp(view.pitch, -maxPitch, maxPitch);
+  const angle = Math.abs(pitch) * radians;
+  const forward = Math.cos(angle) - height * Math.sin(angle);
+  const maxYaw = Math.max(0, Math.atan2(forward, width) / radians - 1);
+  return { pitch, yaw: clamp(view.yaw, -maxYaw, maxYaw) };
+}
+
+// The camera remains within 0.21 radii of center. Even the shortest ray travels
+// at least 0.79 radii, so limit retreat before its nearest corner crosses z=0.
+export function fitVRPosition(
+  pose: VRViewAngles & { roll: number; z: number },
+  fov: number,
+  aspect: number
+) {
+  const { width, height } = viewBounds(fov, aspect, pose.roll);
+  const yaw = (Math.abs(pose.yaw) * Math.PI) / 180;
+  const pitch = (Math.abs(pose.pitch) * Math.PI) / 180;
+  const forward =
+    Math.cos(yaw) * (Math.cos(pitch) - height * Math.sin(pitch)) - width * Math.sin(yaw);
+  return Math.max(pose.z, (-0.78 * forward) / Math.hypot(1, width, height));
 }
 
 export function clampVRFieldOfView(fieldOfView: number): number {

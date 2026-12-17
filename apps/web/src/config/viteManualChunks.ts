@@ -57,16 +57,6 @@ export function getManualChunkName(id: string): string | undefined {
     return 'vendor-react';
   }
 
-  if (id.includes('/three/examples/')) {
-    return 'vendor-xr-examples';
-  }
-
-  // three resolves to build/three.module.js (+ three.core.js), not /three/src/, so it cannot be
-  // split further by path. Only the lazily loaded VR180 surface imports it.
-  if (id.includes('/three/')) {
-    return 'vendor-three';
-  }
-
   if (id.includes('/graphql/') || id.includes('/ts-invariant/') || id.includes('/optimism/')) {
     return 'vendor-graphql';
   }
@@ -82,8 +72,6 @@ const CHUNK_PRIORITY = [
   'router-hooks',
   'vendor-graphql',
   'vendor-hls',
-  'vendor-three',
-  'vendor-xr-examples',
   'vendor-player',
 ] as const;
 

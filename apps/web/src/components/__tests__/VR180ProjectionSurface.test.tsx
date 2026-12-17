@@ -2,7 +2,7 @@ import React from 'react';
 import { i18n } from '@lingui/core';
 import { generateMessageId } from '@lingui/message-utils/generateMessageId';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import VR180ProjectionSurface from '../VR180ProjectionSurface';
 import { isVRTextureLimitError, projectionScopeForMode } from '../../utils/vrProjection';
 
@@ -10,29 +10,43 @@ const draw = vi.hoisted(() => vi.fn());
 const glState = vi.hoisted(() => ({ maxTexture: 16384, error: 0 }));
 const remote = vi.hoisted(() => ({ pauseControls: vi.fn(), resumeControls: vi.fn() }));
 vi.mock('@vidstack/react', () => ({ useMediaRemote: () => remote }));
-vi.mock('three', async (original) => ({
-  ...(await original<typeof import('three')>()),
-  WebGLRenderer: class {
-    setClearColor() {}
-    setPixelRatio() {}
-    setSize() {}
-    dispose() {}
-    getContext() {
-      return {
-        MAX_TEXTURE_SIZE: 3379,
-        OUT_OF_MEMORY: 0x0505,
-        INVALID_VALUE: 0x0501,
-        getParameter: () => glState.maxTexture,
-        getError: () => glState.error,
-      };
-    }
-    render() {
-      draw();
-    }
-  },
-}));
+const uniform = vi.fn();
+const upload = vi.fn();
+beforeEach(() => {
+  const gl = {
+    MAX_TEXTURE_SIZE: 3379,
+    NO_ERROR: 0,
+    getParameter: () => glState.maxTexture,
+    getError: () => glState.error,
+    createProgram: () => ({}),
+    createShader: () => ({}),
+    createTexture: () => ({}),
+    getProgramParameter: () => true,
+    getUniformLocation: (_: unknown, name: string) => name,
+    uniform3f: uniform,
+    texImage2D: upload,
+    drawArrays: draw,
+    shaderSource: vi.fn(),
+    compileShader: vi.fn(),
+    attachShader: vi.fn(),
+    deleteShader: vi.fn(),
+    deleteTexture: vi.fn(),
+    deleteProgram: vi.fn(),
+    useProgram: vi.fn(),
+    linkProgram: vi.fn(),
+    bindTexture: vi.fn(),
+    texParameteri: vi.fn(),
+    uniform1i: vi.fn(),
+    uniform2f: vi.fn(),
+    viewport: vi.fn(),
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+    gl as unknown as WebGL2RenderingContext
+  );
+});
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
   glState.maxTexture = 16384;
   glState.error = 0;
@@ -114,12 +128,12 @@ function mount(paused = false) {
   return { video, callbacks, frame };
 }
 
-it('retains one render loop alongside the texture callback across repeated play notifications', () => {
+it('retains one render loop across repeated play notifications', () => {
   const { video, callbacks, frame } = mount();
   for (let i = 0; i < 8; i++) fireEvent.play(video);
-  expect(callbacks.size).toBe(2);
+  expect(callbacks.size).toBe(1);
   frame();
-  expect(callbacks.size).toBe(2);
+  expect(callbacks.size).toBe(1);
 });
 
 it('paints the decoded seek frame even when the video remains paused', () => {
@@ -193,4 +207,22 @@ it('offers a compact key hint on request without starting a tour or changing bin
   expect(fireEvent.keyDown(canvas, { key: 'ArrowLeft' })).toBe(false);
   expect(fireEvent.keyDown(canvas, { key: 'ArrowLeft', shiftKey: true })).toBe(false);
   expect(fireEvent.keyDown(canvas, { key: 'r' })).toBe(false);
+});
+
+it('limits positional controls to the canvas and reuses paused frames across all axes', () => {
+  mount(true);
+  const canvas = screen.getByRole('application');
+  expect(fireEvent.keyDown(document.body, { key: 'd' })).toBe(true);
+  expect(fireEvent.keyDown(canvas, { key: 'w', metaKey: true })).toBe(true);
+  for (const key of ['d', 'w', 'e', 'x']) {
+    expect(fireEvent.keyDown(canvas, { key })).toBe(false);
+    expect(fireEvent.keyUp(canvas, { key })).toBe(false);
+  }
+  expect(uniform).toHaveBeenCalledWith('origin', 0.01, 0.01, 0.01);
+  expect(uniform).toHaveBeenCalledWith('angles', 0, 0, Math.PI / 180);
+  for (let i = 0; i < 30; i++) fireEvent.keyDown(canvas, { key: 'a' });
+  expect(uniform).toHaveBeenLastCalledWith('origin', -0.12, 0.01, 0.01);
+  fireEvent.keyDown(canvas, { key: 'r' });
+  expect(uniform).toHaveBeenLastCalledWith('origin', 0, 0, 0);
+  expect(upload).toHaveBeenCalledTimes(1);
 });
