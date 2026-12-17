@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { it, expect, vi, afterEach } from 'vitest';
+import { loadActionPanel } from '../actionPanelChunk';
 import CardActions from '../CardActions';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -42,4 +43,11 @@ it('keeps failed actions open for retry and announces success', async () => {
   fireEvent.click(action);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(screen.getByRole('status')).toHaveTextContent('Saved');
+});
+
+it('opens a preloaded menu on the first click without a Suspense delay', async () => {
+  await loadActionPanel();
+  render(<CardActions title="Ready" actions={[{ label: 'Save', run: vi.fn() }]} />);
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for Ready' }));
+  expect(screen.getByRole('dialog', { name: 'Ready' })).toBeVisible();
 });

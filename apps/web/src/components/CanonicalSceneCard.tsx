@@ -42,9 +42,11 @@ import {
 } from '../modules/scrubber-priority/useScrubberPriority';
 import type { CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
 import type { FeedReason } from '../utils/recommendations';
+import { menuChunk } from './actionPanelChunk';
 
-const loadTitleActions = () => import('./TitleActions');
-const TitleActions = React.lazy(loadTitleActions);
+const { render: TitleActions, preload: loadTitleActions } = menuChunk(
+  () => import('./TitleActions')
+);
 
 interface CanonicalSceneCardProps {
   scene: CanonicalSceneListItem;
