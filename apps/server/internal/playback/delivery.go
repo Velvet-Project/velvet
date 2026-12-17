@@ -22,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
@@ -144,6 +145,8 @@ type DeliveryService struct {
 	flights    map[string]*packageFlight
 	encoders   chan struct{}
 	remuxers   chan struct{}
+	// Interactive sessions waiting for a video encoder, excluding remuxes.
+	encoderWaiters atomic.Int32
 	// paths is each file's working fallback per device (workingPaths).
 	paths     *workingPaths
 	pathsOnce sync.Once
@@ -530,6 +533,9 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		// server is busy instead of waiting on a session that never starts.
 		plan := playbackStreamPlan(work.Session)
 		slot := newEncoderSlot(service.packagingPool(work.Session, plan), sessionID, work.Session.Purpose != storage.PlaybackPurposeDownload)
+		if slot.pool == service.encoders {
+			slot.waiters = &service.encoderWaiters
+		}
 		if err := slot.acquire(ctx); err != nil {
 			releaseSlot()
 			return err
@@ -579,6 +585,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 				if flight != nil {
 					if plan, ok := service.vodPlanFor(ctx, work.Session, input); ok {
 						publisher.vod = newVODRunner(stageRoot, work.Session, plan, service.config.Demand)
+						publisher.vod.waiters = slot.waiters
 						publisher.vod.idle = service.config.PausedIdle
 						if publisher.vod.idle <= 0 {
 							publisher.vod.idle = defaultPausedIdle

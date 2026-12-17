@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/storage"
@@ -288,6 +289,10 @@ type vodRunner struct {
 	idle time.Duration
 	// throttled is set when a run stopped ahead of its viewers.
 	throttled bool
+	waiters   *atomic.Int32
+	// A pressure pause can be inside the usual resume window. Only new
+	// demand can wake it, including requests during FFmpeg shutdown.
+	yieldedAt time.Time
 	now       func() time.Time
 }
 
@@ -366,6 +371,7 @@ func (vod *vodRunner) runDir() string {
 func (vod *vodRunner) beginRun(start int, dir string) {
 	vod.mu.Lock()
 	defer vod.mu.Unlock()
+	vod.yieldedAt = time.Time{}
 	vod.run = vodRun{start: start, next: start, dir: dir, began: vod.now()}
 }
 
@@ -383,7 +389,7 @@ func (vod *vodRunner) endRun(reachedEnd bool) {
 }
 
 // shouldStop reports whether the current run must stop: for a restart, or
-// because it is vodThrottleAhead past every viewer (throttled).
+// because it is far ahead, or because a queued viewer needs an idle slot.
 func (vod *vodRunner) shouldStop() bool {
 	vod.mu.Lock()
 	defer vod.mu.Unlock()
@@ -391,11 +397,38 @@ func (vod *vodRunner) shouldStop() bool {
 		return true
 	}
 	// Without viewer positions nothing is known to be ahead.
-	if vod.positions != nil && vod.run.dir != "" && vod.run.next > vod.headLocked()+vod.window(vodThrottleAhead) {
+	if vod.positions == nil || vod.run.dir == "" {
+		return false
+	}
+	if vod.run.next > vod.headLocked()+vod.window(vodThrottleAhead) {
 		vod.throttled = true
 		return true
 	}
+	// When a viewer is queued, stop speculative encoding after the same
+	// quiet period used for competing seeks. Never interrupt initial output.
+	if vod.waiters != nil && vod.waiters.Load() > 0 && vod.run.next >= vod.run.start+2 {
+		now := vod.now()
+		if now.Sub(vod.run.began) >= vodBusyWindow && now.Sub(vod.lastDemandLocked()) >= vodBusyWindow {
+			vod.yieldedAt = now
+			vod.throttled = true
+			return true
+		}
+	}
 	return false
+}
+
+// Include requests still waiting for a segment, before it can be served.
+func (vod *vodRunner) lastDemandLocked() time.Time {
+	var last time.Time
+	for id := range vod.viewers {
+		if at, ok := vod.positions.lastActive(id); ok && at.After(last) {
+			last = at
+		}
+		if at := vod.demand[id].at; at.After(last) {
+			last = at
+		}
+	}
+	return last
 }
 
 // takeThrottled reports and clears whether the last run stopped throttled.
@@ -434,11 +467,9 @@ func (vod *vodRunner) idleLocked(paused time.Time) bool {
 	if vod.idle <= 0 {
 		return false
 	}
-	last := paused
-	for id := range vod.viewers {
-		if at, ok := vod.positions.lastActive(id); ok && at.After(last) {
-			last = at
-		}
+	last := vod.lastDemandLocked()
+	if last.Before(paused) {
+		last = paused
 	}
 	return vod.now().Sub(last) >= vod.idle
 }
@@ -458,7 +489,14 @@ func (vod *vodRunner) awaitDemandOrWake(ctx context.Context, next int, wake <-ch
 	defer ticker.Stop()
 	for {
 		vod.mu.Lock()
-		ready := vod.want >= 0 || vod.closed || vod.headLocked() >= next-vod.window(vodResumeWithin)
+		ready := vod.want >= 0 || vod.closed
+		if !ready {
+			if vod.yieldedAt.IsZero() {
+				ready = vod.headLocked() >= next-vod.window(vodResumeWithin)
+			} else {
+				ready = !vod.lastDemandLocked().Before(vod.yieldedAt)
+			}
+		}
 		changed := vod.changed
 		idle := !ready && vod.idleLocked(paused)
 		vod.mu.Unlock()
@@ -1167,7 +1205,11 @@ func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, b
 			break
 		}
 		if vod.takeThrottled() {
-			slog.Info("on-demand playback run pauses ahead of its viewers", "session", watch.session.ID, "segment", next)
+			reason := "ahead"
+			if !vod.yieldedAt.IsZero() {
+				reason = "encoder_pressure"
+			}
+			slog.Info("on-demand playback run pauses", "session", watch.session.ID, "segment", next, "reason", reason)
 			catchUp := func() error {
 				slog.Info("a viewer joined a paused on-demand run; it gets the segments made so far",
 					"session", watch.session.ID, "segment", next)

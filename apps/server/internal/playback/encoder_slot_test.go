@@ -3,6 +3,7 @@ package playback
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -315,5 +316,112 @@ func TestStreamCopyDoesNotWaitForConversion(t *testing.T) {
 	plan.Video.Action = "transcode"
 	if service.packagingPool(session, plan) != service.encoders {
 		t.Fatal("conversion bypassed encoder limit")
+	}
+}
+
+func TestQueuedViewerPausesQuietEncodeUntilFreshDemand(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		now := time.Now()
+		vod, demand := longVODRunner(t, &now)
+		vod.testRun(0, 8)
+		demand.SegmentRequested("a", 1)
+		pool := make(chan struct{}, 1)
+		var waiters atomic.Int32
+		vod.waiters = &waiters
+		holder := newEncoderSlot(pool, "old", true)
+		holder.waiters = &waiters
+		if err := holder.acquire(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		now = now.Add(vodBusyWindow)
+		if vod.shouldStop() {
+			t.Fatal("no viewer waiting")
+		}
+		other := newEncoderSlot(pool, "new", true)
+		other.waiters = &waiters
+		acquired := make(chan error, 1)
+		go func() { acquired <- other.acquire(t.Context()) }()
+		synctest.Wait()
+		vod.viewer("b", map[string]namedPlaybackResource{})
+		demand.SegmentRequested("b", 5)
+		if vod.shouldStop() {
+			t.Fatal("shared viewer is still active")
+		}
+		now = now.Add(vodBusyWindow)
+		if !vod.shouldStop() || !vod.takeThrottled() {
+			t.Fatal("quiet run kept the slot")
+		}
+		resumed := make(chan error, 1)
+		go func() { resumed <- awaitDemandWithoutSlot(t.Context(), vod, holder, 8, nil, nil) }()
+		if err := <-acquired; err != nil {
+			t.Fatal(err)
+		}
+		other.release()
+		synctest.Wait()
+		if waiters.Load() != 0 || len(pool) != 0 {
+			t.Fatal("stale playhead immediately reacquired the slot")
+		}
+		now = now.Add(time.Second)
+		demand.SegmentRequested("a", 6)
+		if err := <-resumed; err != nil {
+			t.Fatal(err)
+		}
+		holder.release()
+	})
+}
+
+func TestEncoderWaitersExcludeDownloadsAndCancelledStarts(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		pool := make(chan struct{}, 1)
+		pool <- struct{}{}
+		var waiters atomic.Int32
+		for _, interactive := range []bool{false, true} {
+			slot := newEncoderSlot(pool, "queued", interactive)
+			slot.waiters = &waiters
+			ctx, cancel := context.WithCancel(t.Context())
+			done := make(chan error, 1)
+			go func() { done <- slot.acquire(ctx) }()
+			synctest.Wait()
+			if (waiters.Load() == 1) != interactive {
+				t.Fatalf("interactive=%v waiters=%d", interactive, waiters.Load())
+			}
+			cancel()
+			if !errors.Is(<-done, context.Canceled) || waiters.Load() != 0 {
+				t.Fatal("cancelled waiter left pressure behind")
+			}
+		}
+	})
+}
+
+func TestEncoderPressureProtectsStartupAndDemandDuringStop(t *testing.T) {
+	now := time.Unix(10000, 0)
+	vod, demand := longVODRunner(t, &now)
+	var waiters atomic.Int32
+	waiters.Store(1)
+	vod.waiters = &waiters
+	vod.testRun(0, 1)
+	now = now.Add(vodBusyWindow)
+	if vod.shouldStop() {
+		t.Fatal("stopped before startup output")
+	}
+	vod.testRun(0, 3)
+	if vod.shouldStop() {
+		t.Fatal("stopped a fresh run")
+	}
+	now = now.Add(vodBusyWindow)
+	if !vod.shouldStop() {
+		t.Fatal("unclaimed warm stream kept the slot")
+	}
+	now = now.Add(time.Millisecond)
+	demand.PlaylistRequested("a")
+	now = now.Add(time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	if err := vod.awaitDemand(ctx, 3); err != nil {
+		t.Fatalf("lost demand during shutdown: %v", err)
+	}
+	vod.beginRun(3, "next")
+	if !vod.yieldedAt.IsZero() {
+		t.Fatal("carried pressure pause into next run")
 	}
 }

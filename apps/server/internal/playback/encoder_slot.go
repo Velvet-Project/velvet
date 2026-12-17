@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -27,6 +28,7 @@ const BusyCode = "playback_busy"
 type encoderSlot struct {
 	pool    chan struct{}
 	session string
+	waiters *atomic.Int32
 	// bounded makes a wait longer than encoderSlotWait fail; a download,
 	// which no viewer waits on, waits as long as its delivery lasts.
 	bounded bool
@@ -75,6 +77,11 @@ func (slot *encoderSlot) take(ctx context.Context, bounded bool, wake <-chan str
 		slot.held = true
 		return nil
 	default:
+	}
+	// Only interactive sessions (including resumes) can displace idle work.
+	if slot.bounded && slot.waiters != nil {
+		slot.waiters.Add(1)
+		defer slot.waiters.Add(-1)
 	}
 	began := time.Now()
 	slog.Info("playback waits for an encoder slot", "session", slot.session, "slots", cap(slot.pool))
