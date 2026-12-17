@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  fitVR180View,
   frameIsPackedSideBySide,
   getEquirectangular360TextureTransform,
   getVR180ProjectionMode,
@@ -114,4 +115,19 @@ describe('VR projection utilities', () => {
     expect(readPackedSideBySideEyes(video, canvas)).toBeNull();
     expect(getImageData).toHaveBeenCalledTimes(2);
   });
+});
+
+it('keeps VR180 corners forward when panning diagonally or resizing', () => {
+  for (const aspect of [0.6, 16 / 9, 3]) {
+    for (const fov of [45, 72, 90]) {
+      for (const tilt of [-75, -25, 0, 25, 75]) {
+        const { yaw, pitch } = fitVR180View({ yaw: 85, pitch: tilt }, fov, aspect);
+        const h = Math.tan(fov * Math.PI / 360);
+        const y = yaw * Math.PI / 180;
+        const p = pitch * Math.PI / 180;
+        expect(Math.cos(y) * (Math.cos(p) - h * Math.abs(Math.sin(p)))).toBeGreaterThan(h * aspect * Math.sin(y));
+      }
+    }
+  }
+  expect(fitVR180View({ yaw: 30, pitch: 0 }, 45, 1)).toEqual({yaw:30,pitch:0});
 });

@@ -286,6 +286,20 @@ export function getVRViewAfterDrag(
   return dragWithinScope(current, deltaX, deltaY, projectionScopeForMode(mode));
 }
 
+// Keep every corner of a perspective viewport inside the front hemisphere.
+// For YXZ rotation the corner nearest the back plane has forward distance
+// cos(yaw) * (cos(pitch) - halfHeight * |sin(pitch)|) - halfWidth * |sin(yaw)|.
+export function fitVR180View(view:VRViewAngles, verticalFov:number,aspect:number):VRViewAngles{
+  const radians=Math.PI/180;
+  const halfHeight=Math.tan(verticalFov*radians/2);
+  const maxPitch=89-verticalFov/2;
+  const pitch=clamp(view.pitch,-maxPitch,maxPitch);
+  const angle=Math.abs(pitch)*radians;
+  const forward=Math.cos(angle)-halfHeight*Math.sin(angle);
+  const maxYaw=Math.max(0,Math.atan2(forward,halfHeight*aspect)/radians-1);
+  return {pitch,yaw:clamp(view.yaw,-maxYaw,maxYaw)};
+}
+
 export function clampVRFieldOfView(fieldOfView: number): number {
   return clamp(fieldOfView, 45, 90);
 }

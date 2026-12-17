@@ -1654,7 +1654,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
           icons={defaultLayoutIcons}
           thumbnails={seekThumbnails}
           slots={{
-            beforePlayButton: portrait ? null : (
+            beforePlayButton: portrait || docked ? null : (
               <SeekButton
                 seconds={-10}
                 aria-label={t`Back 10 seconds`}
@@ -1664,7 +1664,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
                 <SeekBackward10Icon className="vds-icon" />
               </SeekButton>
             ),
-            afterPlayButton: portrait ? null : (
+            afterPlayButton: portrait || docked ? null : (
               <SeekButton
                 seconds={10}
                 aria-label={t`Forward 10 seconds`}

@@ -40,6 +40,8 @@ const PlayerLoadingOverlay: React.FC<PlayerLoadingOverlayProps> = ({
   const stage = recovering || recoveryFailed ? null : (sessionStage ?? mediaStage);
   const named = useNamedStage(stage);
   const offerRetry = useStageRetryOffer(stage);
+  const showLabel =
+    named && (offerRetry || (named !== 'preparing' && named !== 'starting_conversion'));
   const announcement =
     recovering && !recoveryFailed
       ? t`Reconnecting stream…`
@@ -53,13 +55,13 @@ const PlayerLoadingOverlay: React.FC<PlayerLoadingOverlayProps> = ({
       <div data-testid="video-recovery-announcement" role="status" className="sr-only">
         {announcement}
       </div>
-      {named || offerRetry ? (
+      {showLabel || offerRetry ? (
         <div
           data-testid="player-loading-stage"
           data-stage={stage ?? undefined}
           className="pointer-events-none absolute inset-x-0 top-1/2 z-10 mt-12 flex flex-col items-center px-4 text-center"
         >
-          {named ? (
+          {showLabel ? (
             <p
               aria-hidden="true"
               className="rounded-md bg-black/60 px-3 py-1 text-sm font-medium text-pearl-50"

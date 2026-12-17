@@ -62,8 +62,8 @@ describe('PlayerLoadingOverlay stages', () => {
         onRetry={vi.fn()}
       />
     );
-    expect(announcement()).toBe('Starting conversion…');
-    expect(shownStage()).toBe('Starting conversion…');
+    expect(announcement()).toBe('Preparing…');
+    expect(shownStage()).toBe('');
   });
 
   it('moves from connecting to playing to buffering and back from media events', () => {

@@ -7,6 +7,7 @@ import {
   VRTextureLimitError,
   clampVRFieldOfView,
   dragWithinScope,
+  fitVR180View,
   type ProjectionScope,
   type VRViewAngles,
 } from '../utils/vrProjection';
@@ -137,6 +138,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
         };
 
         const updateCamera = () => {
+          if (!scope.wrapsYaw) view = fitVR180View(view, fieldOfView, camera.aspect);
           camera.rotation.y = THREE.MathUtils.degToRad(view.yaw);
           camera.rotation.x = THREE.MathUtils.degToRad(view.pitch);
           camera.fov = fieldOfView;
@@ -169,8 +171,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
           const height = Math.max(1, parent?.clientHeight || canvas.clientHeight || 1);
           renderer.setSize(width, height, false);
           camera.aspect = width / height;
-          camera.updateProjectionMatrix();
-          renderScene();
+          updateCamera();
         };
 
         const cancelVideoRender = () => {

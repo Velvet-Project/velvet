@@ -39,9 +39,8 @@ export const isMediaStage = (stage: PlaybackLoadingStage): boolean =>
 export function playbackStageLabel(stage: PlaybackLoadingStage): string {
   switch (stage) {
     case 'preparing':
-      return t`Preparing…`;
     case 'starting_conversion':
-      return t`Starting conversion…`;
+      return t`Preparing…`;
     case 'lowering_quality':
       return t`Lowered quality for a smoother stream`;
     case 'server_busy':

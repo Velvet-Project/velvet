@@ -62,13 +62,8 @@ describe('VidstackVideoPlayer resolving its own session (mini player)', () => {
   it('names the session stage in the player chrome', () => {
     source.current = { stage: 'starting_conversion' };
     render(<VidstackVideoPlayer src="" sceneId="scene" autoPlay />);
-    expect(screen.getByTestId('video-recovery-announcement')).toHaveTextContent(
-      'Starting conversion…'
-    );
-    expect(screen.getByTestId('player-loading-stage')).toHaveAttribute(
-      'data-stage',
-      'starting_conversion'
-    );
+    expect(screen.getByTestId('video-recovery-announcement')).toHaveTextContent('Preparing…');
+    expect(screen.queryByTestId('player-loading-stage')).toBeNull();
   });
 
   it('says why its session failed and retries it', () => {

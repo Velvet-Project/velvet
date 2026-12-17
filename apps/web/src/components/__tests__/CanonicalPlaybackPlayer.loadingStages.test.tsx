@@ -72,7 +72,7 @@ describe('CanonicalPlaybackPlayer loading stages', () => {
     vi.useRealTimers();
   });
 
-  it('shows preparing, then starting conversion while the server answers 425, then the player', async () => {
+  it('keeps one accessible status while the server answers 425, then the player', async () => {
     let answerPlan!: (plan: PlaybackPlan) => void;
     vi.mocked(resolveCanonicalPlayback).mockReturnValue(
       new Promise((resolve) => {
@@ -88,9 +88,8 @@ describe('CanonicalPlaybackPlayer loading stages', () => {
     await act(async () =>
       answerPlan({ ...planFor('transcode-1', 'transcode'), startPositionMs: 4000 })
     );
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('Starting conversion…')
-    );
+    await waitFor(() => expect(isCanonicalPlaybackReady).toHaveBeenCalled());
+    expect(screen.getByRole('status')).toHaveTextContent('Preparing…');
 
     const waiting = await screen.findByTestId('player');
     expect(waiting).toHaveAttribute('data-load', 'custom');
@@ -130,9 +129,8 @@ describe('CanonicalPlaybackPlayer loading stages', () => {
     });
     vi.mocked(isCanonicalPlaybackReady).mockResolvedValue(false);
     renderPlayer();
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('Starting conversion…')
-    );
+    await waitFor(() => expect(isCanonicalPlaybackReady).toHaveBeenCalled());
+    expect(screen.getByRole('status')).toHaveTextContent('Preparing…');
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(PLAYBACK_STAGE_RETRY_AFTER_MS - 1_000);
@@ -150,9 +148,8 @@ describe('CanonicalPlaybackPlayer loading stages', () => {
       vi.mocked(resolveCanonicalPlayback).mock.invocationCallOrder[1]
     );
     expect(maxOpen).toBe(1);
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('Starting conversion…')
-    );
+    await waitFor(() => expect(isCanonicalPlaybackReady).toHaveBeenCalled());
+    expect(screen.getByRole('status')).toHaveTextContent('Preparing…');
     // The new stage waits the full threshold before offering Retry again.
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });

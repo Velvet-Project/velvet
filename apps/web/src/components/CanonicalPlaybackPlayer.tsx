@@ -357,7 +357,23 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
   let preparation: React.ReactNode = null;
   if (!readyPlan) {
     // The label is a polite live region; Retry is a plain button after it.
-    const label = playbackStageLabel(sessionStage ?? 'preparing');
+    const stage = sessionStage ?? 'preparing';
+    const starting = stage === 'preparing' || stage === 'starting_conversion';
+    const label = (
+      <p role="status" className="text-sm text-pearl-300">
+        {starting && !offerStageRetry ? (
+          <>
+            <span
+              aria-hidden="true"
+              className="block size-6 rounded-full border-2 border-white/30 border-t-white motion-safe:animate-spin"
+            />
+            <span className="sr-only">{playbackStageLabel(stage)}</span>
+          </>
+        ) : (
+          playbackStageLabel(stage)
+        )}
+      </p>
+    );
     const stageRetry = offerStageRetry ? (
       <button
         type="button"
@@ -374,18 +390,14 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
     if (prominent) {
       preparation = prominentStatusFrame(
         <div className="flex flex-col items-center">
-          <p role="status" className="text-sm text-pearl-300">
-            {label}
-          </p>
+          {label}
           {stageRetry}
         </div>
       );
     } else
       return (
         <div className="mt-3">
-          <p role="status" className="text-sm text-pearl-400">
-            {label}
-          </p>
+          {label}
           {stageRetry}
         </div>
       );
