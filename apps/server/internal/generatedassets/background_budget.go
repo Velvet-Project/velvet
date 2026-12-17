@@ -49,6 +49,9 @@ func WithHeavyBackgroundPermit(ctx context.Context) context.Context {
 }
 
 type BackgroundBudget struct {
+	// StartupRemaining lets background Ceph seeks yield to interactive playback.
+	StartupRemaining func() time.Duration
+
 	percent func(context.Context) (int, bool)
 	cores   float64
 	mu      sync.Mutex

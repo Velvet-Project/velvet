@@ -583,3 +583,18 @@ func TestFailedFirstSampleBoundsSpeculativeDecodes(t *testing.T) {
 		t.Fatalf("first error %v, grabs %v", errs[0], fakeCalls(t, log))
 	}
 }
+
+func TestFingerprintPlaybackWait(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if err := waitForPlayback(ctx, nil); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	if err := waitForPlayback(ctx, func() time.Duration { calls++; return time.Millisecond }); err != nil || calls != 1 {
+		t.Fatalf("wait repeated or failed: calls=%d err=%v", calls, err)
+	}
+	if err := waitForPlayback(ctx, func() time.Duration { cancel(); return time.Hour }); !errors.Is(err, context.Canceled) {
+		t.Fatalf("wait ignored cancellation: %v", err)
+	}
+}

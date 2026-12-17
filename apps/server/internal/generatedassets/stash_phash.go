@@ -23,6 +23,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/config"
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/mediaexec"
+	"github.com/Velvet-Project/velvet-server/internal/sourceroot"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
@@ -583,6 +584,34 @@ func roundForMessage(duration time.Duration) time.Duration {
 	return max(0, duration.Round(100*time.Millisecond))
 }
 
+// Only background reads from the original Ceph mount compete with playback.
+// A local staged copy keeps the CPU-based parallelism.
+func cephStartupDelay(ctx context.Context, input string) func() time.Duration {
+	budget, _ := ctx.Value(backgroundBudgetKey{}).(*BackgroundBudget)
+	if budget == nil || budget.StartupRemaining == nil {
+		return nil
+	}
+	if !sourceroot.IsCephPath(input) {
+		return nil
+	}
+	return budget.StartupRemaining
+}
+
+// Wait once per sample so repeated playback starts cannot starve a job.
+func waitForPlayback(ctx context.Context, remaining func() time.Duration) error {
+	if remaining != nil {
+		if delay := remaining(); delay > 0 {
+			timer := time.NewTimer(delay)
+			defer timer.Stop()
+			select {
+			case <-ctx.Done():
+			case <-timer.C:
+			}
+		}
+	}
+	return ctx.Err()
+}
+
 // grabStashPHashFrames grabs the selected frames at most concurrency at a
 // time and returns every result and error by sample index. Results are
 // resolved in sample order, so once a frame fails, no later frame can change
@@ -597,6 +626,12 @@ func (generator ffmpegGenerator) grabStashPHashFrames(ctx context.Context, input
 			perFrame = min(threads, perFrame)
 		}
 		concurrency = min(concurrency, max(1, allotment/perFrame))
+	}
+	delay := cephStartupDelay(ctx, input)
+	if delay != nil {
+		// Eight simultaneous random seeks can saturate the mount before
+		// playback starts. Limit the variance pass even between launches.
+		concurrency = min(concurrency, 4)
 	}
 	frames := make([]stashPHashFrame, len(times))
 	errs := make([]error, len(times))
@@ -638,8 +673,8 @@ func (generator ffmpegGenerator) grabStashPHashFrames(ctx context.Context, input
 		go func() {
 			defer group.Done()
 			defer func() { <-slots }()
-			if grabCtx.Err() != nil {
-				errs[index] = grabCtx.Err()
+			if err := waitForPlayback(grabCtx, delay); err != nil {
+				errs[index] = err
 				return
 			}
 			frames[index], errs[index] = generator.grabStashPHashFrame(grabCtx, input, seconds, slowSeek, threads)

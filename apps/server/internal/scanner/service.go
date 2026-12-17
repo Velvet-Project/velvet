@@ -1669,7 +1669,7 @@ func hashTaskWithOptions(ctx context.Context, scanID, libraryID string, task sca
 		sha256Value = hex.EncodeToString(digest.Sum(nil))
 	} else {
 		reader := gatedHashReader{ReadSeeker: file, ctx: ctx, gate: task.readGate}
-		if task.readGate != nil && isCephFile(file) {
+		if task.readGate != nil && sourceroot.IsCephFile(file) {
 			// Bound independent kernel read-ahead windows even before playback begins.
 			select {
 			case task.readGate.cephFiles <- struct{}{}:

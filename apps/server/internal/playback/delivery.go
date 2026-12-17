@@ -621,6 +621,10 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 				publisher.vod = nil
 				if flight != nil {
 					if plan, ok := service.vodPlanFor(ctx, work.Session, input); ok {
+						if service.config.Remote == nil && SessionImmersive(work.Session) && plan.parts == nil {
+							service.config.Streaming.prioritizeStartup()
+							sourceroot.HintCephHeader(ctx, input, publisher.sourceInfo)
+						}
 						publisher.vod = newVODRunner(stageRoot, work.Session, plan, service.config.Demand)
 						publisher.vod.waiters = slot.waiters
 						publisher.vod.idle = service.config.PausedIdle

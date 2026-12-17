@@ -403,8 +403,10 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		aacEncoder = mediaexec.ResolveAACEncoder(ctx, slog.Default(), configuration.FFmpegPath, configuration.AACEncoder)
 	}
 	if configuration.FFmpegPath != "" && configuration.GeneratedAssetRoot != "" && configuration.GeneratedAssetTimeout > 0 {
+		backgroundBudget := generatedassets.NewBackgroundBudget(control.BackgroundCPUPercent)
+		backgroundBudget.StartupRemaining = streaming.StartupRemaining
 		generatedAssetService := generatedassets.New(database, generatedassets.Config{FFmpegPath: configuration.FFmpegPath,
-			BackgroundBudget: generatedassets.NewBackgroundBudget(control.BackgroundCPUPercent),
+			BackgroundBudget: backgroundBudget,
 			AssetStore:       managedAssets,
 			FFprobePath:      configuration.FFprobePath, PersistentRoot: configuration.GeneratedAssetRoot,
 			RuntimeRoot: configuration.RuntimeRoot, Timeout: configuration.GeneratedAssetTimeout,
