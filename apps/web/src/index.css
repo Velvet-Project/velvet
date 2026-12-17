@@ -588,7 +588,8 @@ dialog.modal-shell::backdrop {
   }
 }
 
-a:has([data-preview-visible]) > .card-specs:not(.format-badge:hover, a:focus-visible > .format-badge) {
+a:has([data-preview-visible]) > .card-specs {
+  pointer-events: none;
   opacity: 0;
 }
 

@@ -226,14 +226,15 @@ it.each([
       />
     );
     const thumb = within(screen.getByRole('link', { name: 'Open Scene' }));
-    expect(thumb.getByText(quality).nextElementSibling).toHaveTextContent('01:02');
-    expect(thumb.getByText(quality).parentElement).toHaveClass('start-2');
+    expect(thumb.getByText('01:02').closest('.card-specs')).toHaveClass('end-2');
     if (angle) {
+      expect(thumb.getByText(quality)).toBeVisible();
       expect(thumb.getByText(`VR ${angle}`)).toBeVisible();
       expect(thumb.getByRole('img', { name: `VR ${angle}` }).closest('.absolute')).toHaveClass(
         'end-2'
       );
     } else {
+      expect(thumb.queryByText(quality)).toBeNull();
       expect(thumb.queryByRole('img', { name: /^VR/ })).toBeNull();
     }
   }
@@ -269,7 +270,7 @@ it.each([false, true])(
   }
 );
 
-it('uses the dimensions and badge of the highest-ranked real rendition', () => {
+it('keeps rendition dimensions without showing a non-VR resolution badge', () => {
   const canonical = toCanonicalScene({
     id: scene.id,
     title: scene.title,
@@ -282,7 +283,7 @@ it('uses the dimensions and badge of the highest-ranked real rendition', () => {
   expect(canonical).toMatchObject({ width: 1920, height: 2160 });
 
   render(<CanonicalSceneCard scene={canonical} imagesAllowed />);
-  expect(screen.getByText('1440p')).toBeVisible();
+  expect(screen.queryByText('1440p')).toBeNull();
   expect(screen.queryByText('4K')).toBeNull();
 });
 

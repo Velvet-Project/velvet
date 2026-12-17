@@ -10,7 +10,6 @@ import useCardCast from './useCardCast';
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
-  ClockIcon,
   FilmIcon,
   DevicePhoneMobileIcon,
   EllipsisHorizontalCircleIcon,
@@ -164,8 +163,9 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       : undefined;
   const qualityClass =
     scene.cardRendition?.qualityClass ?? resolutionClass(scene.width, scene.height, scene.isVr);
-  const quality =
-    qualityClass === '4K' || (!qualityClass && scene.height >= 2160)
+  const quality = !scene.isVr
+    ? undefined
+    : qualityClass === '4K' || (!qualityClass && scene.height >= 2160)
       ? t`4K`
       : qualityClass || (scene.height > 0 ? `${scene.height}p` : undefined);
   const viewAngle = vrAngle(scene);
@@ -429,11 +429,10 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
               )}
             {(!compactPoster || wideFilm || scene.contentType !== 'film') &&
               (quality || scene.durationMs > 0) && (
-                <div className="card-specs pointer-events-none absolute bottom-2 start-2 flex gap-1 motion-safe:transition-opacity">
+                <div className="card-specs pointer-events-none absolute bottom-2 end-2 flex gap-1 motion-safe:transition-opacity">
                   {quality && <span className={thumbnailBadge}>{quality}</span>}
                   {scene.durationMs > 0 && (
                     <span className={thumbnailBadge}>
-                      <ClockIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       <bdi className={remaining ? 'card-duration' : undefined}>
                         {formatDuration(scene.durationMs)}
                       </bdi>
@@ -451,7 +450,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                 role="img"
                 aria-label={t`Unmatched`}
                 title={t`No metadata provider information`}
-                className={`absolute start-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-amber-400/30 bg-noir-950/90 text-amber-300`}
+                className={`card-specs absolute start-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-amber-400/30 bg-noir-950/90 text-amber-300`}
               >
                 <ExclamationTriangleIcon className="h-4 w-4" aria-hidden="true" />
               </span>
@@ -463,7 +462,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
                   role="img"
                   aria-label={t`Details pending`}
                   title={t`Velvet is still matching this scene's details`}
-                  className={`absolute start-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-noir-600 bg-noir-950/90 text-pearl-300`}
+                  className={`card-specs absolute start-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-noir-600 bg-noir-950/90 text-pearl-300`}
                 >
                   <EllipsisHorizontalCircleIcon className="h-4 w-4" aria-hidden="true" />
                 </span>

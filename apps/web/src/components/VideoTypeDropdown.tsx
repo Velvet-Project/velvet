@@ -87,7 +87,12 @@ const VideoTypeDropdown: React.FC<{
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={t`Video type: ${currentLabel}`}
-        className="flex h-11 w-11 items-center justify-center rounded-lg text-pearl-300 transition-colors duration-150 hover:bg-noir-700 hover:text-pearl-100"
+        title={currentLabel}
+        className={`flex h-11 w-11 items-center justify-center rounded-lg transition-colors duration-150 ${
+          selected === 'all'
+            ? 'text-pearl-300 hover:bg-noir-700 hover:text-pearl-100'
+            : 'bg-crimson-500/15 text-crimson-300 ring-1 ring-inset ring-crimson-400/50 hover:bg-crimson-500/25'
+        }`}
       >
         <CurrentIcon className="h-[18px] w-[18px]" />
       </button>

@@ -46,8 +46,9 @@ it('saves Clips in the shared video type preference and leaves films unfiltered'
   expect(settingsMock.setVRFilter).toHaveBeenCalledWith('clips');
   settingsMock.vrFilter = 'clips';
   rerender(<VideoTypeDropdown />);
-  expect(screen.getByRole('button', { name: 'Video type: Clips' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Video type: Clips' })).toHaveClass('ring-1');
   rerender(<VideoTypeDropdown showClips={false} />);
+  expect(screen.getByRole('button', { name: 'Video type: All' })).not.toHaveClass('ring-1');
   fireEvent.click(screen.getByRole('button', { name: 'Video type: All' }));
   expect(screen.queryByRole('option', { name: 'Clips' })).toBeNull();
 });

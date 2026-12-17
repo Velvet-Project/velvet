@@ -446,7 +446,7 @@ it('keeps wide film artwork, scrubber and linked credits in place when playback 
   fireEvent.playing(video);
   expect(video).toHaveAttribute('data-preview-visible');
   expect(video.closest('a')?.querySelector(':scope > .card-specs.bottom-2')).toHaveTextContent(
-    '1080p'
+    '1:00'
   );
   expect(screen.getByText('Film').closest('.card-specs')).toHaveClass('format-badge');
   fireEvent.pause(video);
@@ -461,7 +461,7 @@ it('keeps wide film artwork, scrubber and linked credits in place when playback 
     '/studio/$id'
   );
   expect(screen.getByRole('slider')).toBe(slider);
-  expect(view.container.querySelector('article')).toHaveTextContent('1080p');
+  expect(view.container.querySelector('article')).not.toHaveTextContent('1080p');
   expect(view.container.querySelector('article')).toHaveTextContent('1:00');
 });
 
