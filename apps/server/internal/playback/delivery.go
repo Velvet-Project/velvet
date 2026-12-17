@@ -890,11 +890,8 @@ func (service *DeliveryService) hardwareRefused(session storage.PlaybackSession)
 // hardwarestall.ErrDecodeSlotBusy when other playback holds every slot. A
 // decode no class bounds on its device holds nothing.
 func (service *DeliveryService) acquireDecodeSlot(ctx context.Context, session storage.PlaybackSession) (func(), error) {
-	media := hardwarestall.Media{Codec: playbackStreamPlan(session).Video.SourceCodec,
-		Width: session.RenditionWidth, Height: session.RenditionHeight}
-	return service.config.HardwareStall.DecodeSlots().AcquireInteractive(ctx,
-		hardwarestall.DeviceKey(session.Executor, session.ExecutorDevice), hardwarestall.DecodeClass(media),
-		2*hardwarestall.KillGrace)
+	device, class := decodeKey(session)
+	return service.config.HardwareStall.DecodeSlots().AcquireInteractive(ctx, device, class, 2*hardwarestall.KillGrace)
 }
 
 // invokeFFmpeg packages session into outputRoot. softwareFallback reports
@@ -1024,7 +1021,7 @@ func (service *DeliveryService) runFFmpeg(ctx context.Context, input, outputRoot
 	if publisher != nil && publisher.broadcast != nil && publisher.broadcast.start.site == decodeOnCPU {
 		return fallBackFrom(publisher.broadcast.start.cause)
 	}
-	releaseSlot, slotErr := service.acquireDecodeSlot(ctx, session)
+	releaseSlot, slotErr := service.acquirePlaybackDecoder(ctx, session)
 	if slotErr != nil {
 		if ctx.Err() != nil {
 			return false, ctx.Err()
@@ -1035,8 +1032,12 @@ func (service *DeliveryService) runFFmpeg(ctx context.Context, input, outputRoot
 			"executor", session.Executor)
 		return fallBackFrom(causeDecodeSlotBusy)
 	}
-	// Released however the hardware run ends, a panic included; release is
-	// idempotent.
+	// Keep the deferred release attached to the current lease across pauses.
+	if publisher != nil && publisher.vod != nil {
+		vod := publisher.vod
+		vod.holdDecoder(session, releaseSlot)
+		releaseSlot = func() { vod.releaseDecoder() }
+	}
 	defer releaseSlot()
 	if service.hardwareRefused(session) {
 		// A generated decode stopped for this session may have left the
@@ -1049,6 +1050,9 @@ func (service *DeliveryService) runFFmpeg(ctx context.Context, input, outputRoot
 	hardwareErr := service.invokeFFmpegExecutor(ctx, input, outputRoot, session, session.Executor, decodeOnDevice, publishers...)
 	// The software fallback below needs no GPU slot.
 	releaseSlot()
+	if errors.Is(hardwareErr, ErrRestartRequired) && errors.Is(hardwareErr, hardwarestall.ErrDecodeSlotBusy) {
+		return false, hardwareErr
+	}
 	if hardwareErr == nil {
 		hardwareErr = validateHardwareOutput()
 	}

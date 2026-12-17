@@ -290,6 +290,7 @@ type vodRunner struct {
 	// throttled is set when a run stopped ahead of its viewers.
 	throttled bool
 	waiters   *atomic.Int32
+	decoder   *vodDecoder
 	// A pressure pause can be inside the usual resume window. Only new
 	// demand can wake it, including requests during FFmpeg shutdown.
 	yieldedAt time.Time
@@ -406,9 +407,10 @@ func (vod *vodRunner) shouldStop() bool {
 	}
 	// When a viewer is queued, stop speculative encoding after the same
 	// quiet period used for competing seeks. Never interrupt initial output.
-	if vod.waiters != nil && vod.waiters.Load() > 0 && vod.run.next >= vod.run.start+2 {
+	decoderRequested := vod.decoder != nil && vod.decoder.waiters.Load() > 0
+	if decoderRequested || (vod.waiters != nil && vod.waiters.Load() > 0) {
 		now := vod.now()
-		if now.Sub(vod.run.began) >= vodBusyWindow && now.Sub(vod.lastDemandLocked()) >= vodBusyWindow {
+		if vod.quietLocked(now) {
 			vod.yieldedAt = now
 			vod.throttled = true
 			return true
@@ -1168,8 +1170,7 @@ func segmentVideoStart(initPath, segmentPath string) (float64, error) {
 
 // runVOD runs FFmpeg from the session's start, restarting where viewers
 // need it, until every listed segment exists; then it writes the stage's
-// complete playlist. The GPU slot its caller holds stays held across runs; the
-// encoder slot is let go while a run waits for its viewers.
+// complete playlist. Both slots are released while waiting for viewers.
 func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, build func(int) ([]string, error)) error {
 	vod := watch.publisher.vod
 	start := vod.first
@@ -1208,6 +1209,9 @@ func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, b
 			reason := "ahead"
 			if !vod.yieldedAt.IsZero() {
 				reason = "encoder_pressure"
+				if vod.decoder != nil && vod.decoder.waiters.Load() > 0 {
+					reason = "decoder_pressure"
+				}
 			}
 			slog.Info("on-demand playback run pauses", "session", watch.session.ID, "segment", next, "reason", reason)
 			catchUp := func() error {
@@ -1215,6 +1219,7 @@ func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, b
 					"session", watch.session.ID, "segment", next)
 				return watch.publisher.publish(ctx, false)
 			}
+			heldDecoder := vod.releaseDecoder()
 			err := awaitDemandWithoutSlot(ctx, vod, watch.publisher.slot, next,
 				watch.publisher.broadcast.joinSignal(), catchUp)
 			if errors.Is(err, errVODIdle) {
@@ -1232,6 +1237,16 @@ func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, b
 			}
 			if next, ok = vod.nextStart(); !ok {
 				break
+			}
+			if heldDecoder {
+				release, err := service.acquirePlaybackDecoder(ctx, watch.session)
+				if err != nil {
+					return fmt.Errorf("%w: resume decoder: %w", ErrRestartRequired, err)
+				}
+				vod.holdDecoder(watch.session, release)
+				if service.hardwareRefused(watch.session) {
+					return ErrRestartRequired
+				}
 			}
 		}
 		start = next
