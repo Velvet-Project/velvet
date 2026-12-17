@@ -260,8 +260,9 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	}
 	streaming := playback.NewStreamingMonitor(playback.DefaultStreamingWindow)
 	scanService, err := start(life, "scanner", func() (*scanner.Service, error) {
-		scanService := scanner.NewWithOptions(database, scanner.Options{Streaming: streaming.Streaming, CompatibilityMD5: configuration.MediaMD5Enabled,
-			PathMappings: configuration.WebhookPathMappings})
+		scanService := scanner.NewWithOptions(database, scanner.Options{Streaming: streaming.Streaming, StartupRemaining: streaming.StartupRemaining,
+			CompatibilityMD5: configuration.MediaMD5Enabled,
+			PathMappings:     configuration.WebhookPathMappings})
 		scanService.SetInspectionNotifier(inspectionService)
 		return scanService, nil
 	}, (*scanner.Service).Suspend)

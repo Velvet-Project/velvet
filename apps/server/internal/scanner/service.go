@@ -109,6 +109,7 @@ type InspectionNotifier interface {
 
 type Options struct {
 	Streaming        func() bool
+	StartupRemaining func() time.Duration
 	CompatibilityMD5 bool
 	PathMappings     []string
 }
@@ -171,7 +172,8 @@ func NewWithOptions(repository Repository, options Options) *Service {
 	if store, ok := repository.(processing.Store); ok {
 		service.processingControl = processing.New(store)
 	}
-	pace := &scanReadGate{streaming: options.Streaming, slot: make(chan struct{}, 1)}
+	pace := &scanReadGate{streaming: options.Streaming, slot: make(chan struct{}, 1),
+		cephFiles: make(chan struct{}, 2), startupRemaining: options.StartupRemaining}
 	service.hashFile = func(ctx context.Context, scanID, libraryID string, task scanTask) (*storage.ObservedFile, error) {
 		task.readGate = pace
 		return hashTaskWithOptions(ctx, scanID, libraryID, task, options.CompatibilityMD5)
@@ -1666,7 +1668,18 @@ func hashTaskWithOptions(ctx context.Context, scanID, libraryID string, task sca
 		}
 		sha256Value = hex.EncodeToString(digest.Sum(nil))
 	} else {
-		cheap, err = fingerprint.ComputeCheap(ctx, gatedHashReader{file, ctx, task.readGate}, task.info.Size(), compatibilityMD5)
+		reader := gatedHashReader{ReadSeeker: file, ctx: ctx, gate: task.readGate}
+		if task.readGate != nil && isCephFile(file) {
+			// Bound independent kernel read-ahead windows even before playback begins.
+			select {
+			case task.readGate.cephFiles <- struct{}{}:
+				defer func() { <-task.readGate.cephFiles }()
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+			reader.ceph = true
+		}
+		cheap, err = fingerprint.ComputeCheap(ctx, reader, task.info.Size(), compatibilityMD5)
 		if err != nil {
 			return nil, err
 		}

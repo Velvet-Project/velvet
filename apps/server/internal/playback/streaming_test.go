@@ -36,3 +36,28 @@ func TestStreamingMonitorCountsResponsesInFlightAndWithinTheWindow(t *testing.T)
 		t.Fatal("a zero window does not use the default")
 	}
 }
+
+func TestStartupPriorityIsBoundedAcrossRetries(t *testing.T) {
+	now := time.Unix(1800000000, 0)
+	monitor := NewStreamingMonitor(time.Minute)
+	monitor.now = func() time.Time { return now }
+	if monitor.StartupRemaining() != 0 {
+		t.Fatal("idle scanner paused")
+	}
+	monitor.prioritizeStartup()
+	now = now.Add(8 * time.Second)
+	monitor.prioritizeStartup()
+	if left := monitor.StartupRemaining(); left != 4*time.Second {
+		t.Fatalf("retry extended pause: %v", left)
+	}
+	now = now.Add(5 * time.Second)
+	monitor.prioritizeStartup()
+	if monitor.StartupRemaining() != 0 {
+		t.Fatal("no recovery window for scanning")
+	}
+	now = now.Add(17 * time.Second)
+	monitor.prioritizeStartup()
+	if monitor.StartupRemaining() != 12*time.Second {
+		t.Fatal("subsequent playback did not get priority")
+	}
+}

@@ -21,7 +21,8 @@ const DefaultStreamingWindow = 90 * time.Second
 // reports are optional, so neither says whether bytes are flowing now. The
 // zero value and nil are valid and never report streaming.
 type StreamingMonitor struct {
-	inFlight atomic.Int64
+	inFlight     atomic.Int64
+	startupUntil atomic.Int64
 	// last is the Unix nanosecond time the latest media response began or
 	// ended.
 	last   atomic.Int64
@@ -80,4 +81,25 @@ func (monitor *StreamingMonitor) touch() {
 	if monitor.now != nil {
 		monitor.last.Store(monitor.now().UnixNano())
 	}
+}
+
+// Leave room for a cold source seek and the first segment. A burst of
+// retries must not keep the scanner paused indefinitely.
+func (monitor *StreamingMonitor) prioritizeStartup() {
+	if monitor == nil || monitor.now == nil {
+		return
+	}
+	now := monitor.now()
+	previous := monitor.startupUntil.Load()
+	if previous == 0 || now.UnixNano() >= previous+int64(18*time.Second) {
+		monitor.startupUntil.CompareAndSwap(previous, now.Add(12*time.Second).UnixNano())
+	}
+}
+
+// StartupRemaining is the bounded pause for background media reads.
+func (monitor *StreamingMonitor) StartupRemaining() time.Duration {
+	if monitor == nil || monitor.now == nil {
+		return 0
+	}
+	return max(0, time.Duration(monitor.startupUntil.Load()-monitor.now().UnixNano()))
 }
