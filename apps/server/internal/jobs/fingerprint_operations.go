@@ -79,7 +79,7 @@ func (service *Service) FingerprintStatus(ctx context.Context, libraryID string)
 // created false. The operation queues work without starting it; the recovery
 // loop starts queued fingerprint jobs in bounded batches.
 func (service *Service) StartFingerprintOperation(ctx context.Context, libraryID string,
-	jobType storage.JobType) (storage.Job, bool, error) {
+	jobType storage.JobType, reason string) (storage.Job, bool, error) {
 	if jobType != storage.JobTypeFingerprintBackfill && jobType != storage.JobTypeFingerprintRetry {
 		return storage.Job{}, false, storage.ErrInvalidJob
 	}
@@ -94,6 +94,20 @@ func (service *Service) StartFingerprintOperation(ctx context.Context, libraryID
 	if jobType == storage.JobTypeFingerprintRetry {
 		total, unit = counts.Failed, "assets"
 	}
+	var payload json.RawMessage
+	if reason != "" {
+		total = 0
+		for _, failure := range counts.FailedByReason {
+			if failure.Reason == reason {
+				total = failure.Count
+				break
+			}
+		}
+		if total == 0 || jobType != storage.JobTypeFingerprintRetry {
+			return storage.Job{}, false, storage.ErrInvalidJob
+		}
+		payload, _ = json.Marshal(map[string]string{"reason": reason})
+	}
 	return service.admit(func() (storage.Job, bool, error) {
 		latest, err := service.latestJob(ctx, libraryID, jobType)
 		if err != nil {
@@ -102,7 +116,7 @@ func (service *Service) StartFingerprintOperation(ctx context.Context, libraryID
 		if latest != nil && activeJobStatus(latest.Status) {
 			return *latest, false, nil
 		}
-		return service.repository.CreateJob(ctx, storage.CreateJobParams{LibraryID: libraryID, Type: jobType,
+		return service.repository.CreateJob(ctx, storage.CreateJobParams{LibraryID: libraryID, Type: jobType, RequestJSON: payload,
 			IdempotencyKey: string(jobType) + ":" + strconv.FormatInt(time.Now().UTC().UnixNano(), 10),
 			MaxAttempts:    defaultMaxRetries, ProgressTotal: total, ProgressUnit: unit})
 	})
@@ -182,6 +196,14 @@ func (service *Service) queueMissingFingerprints(ctx context.Context, job storag
 
 func (service *Service) retryFailedFingerprints(ctx context.Context, job storage.Job,
 	result *FingerprintOperationResult, report func() error) error {
+	var filter struct {
+		Reason string `json:"reason"`
+	}
+	if len(job.RequestJSON) > 0 {
+		if err := json.Unmarshal(job.RequestJSON, &filter); err != nil {
+			return err
+		}
+	}
 	after := ""
 	for {
 		if err := ctx.Err(); err != nil {
@@ -193,6 +215,9 @@ func (service *Service) retryFailedFingerprints(ctx context.Context, job storage
 			return err
 		}
 		for _, asset := range assets {
+			if filter.Reason != "" && asset.Reason != filter.Reason {
+				continue
+			}
 			result.Examined++
 			if asset.Deferred {
 				// A bulk retry must not queue every slow 8K file at once.
@@ -204,7 +229,7 @@ func (service *Service) retryFailedFingerprints(ctx context.Context, job storage
 			// the loop reaches it, so the queue checks the deferral again,
 			// atomically.
 			_, _, created, retryErr := service.repository.RetryFailedFingerprintAsset(ctx, job.LibraryID, asset.ID,
-				"fingerprint-retry:"+job.ID, time.Now().UTC())
+				"fingerprint-retry:"+job.ID, time.Now().UTC(), filter.Reason)
 			switch {
 			case retryErr != nil && ctx.Err() != nil:
 				return ctx.Err()

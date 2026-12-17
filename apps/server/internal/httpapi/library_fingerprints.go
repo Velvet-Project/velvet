@@ -13,7 +13,7 @@ import (
 // the library fingerprint administration routes.
 type libraryFingerprintOperations interface {
 	FingerprintStatus(context.Context, string) (jobservice.LibraryFingerprintStatus, error)
-	StartFingerprintOperation(context.Context, string, storage.JobType) (storage.Job, bool, error)
+	StartFingerprintOperation(context.Context, string, storage.JobType, string) (storage.Job, bool, error)
 }
 
 type libraryFingerprintStatusResponse struct {
@@ -88,7 +88,15 @@ func (handler *Handler) startLibraryFingerprintOperation(response http.ResponseW
 	if !ok {
 		return
 	}
-	job, created, err := operations.StartFingerprintOperation(request.Context(), request.PathValue("libraryId"), jobType)
+	reason := ""
+	if values, ok := request.URL.Query()["reason"]; ok {
+		if len(values) != 1 || values[0] == "" || len(values[0]) > 64 || jobType != storage.JobTypeFingerprintRetry {
+			writeLibraryFingerprintError(response, request, storage.ErrInvalidJob)
+			return
+		}
+		reason = values[0]
+	}
+	job, created, err := operations.StartFingerprintOperation(request.Context(), request.PathValue("libraryId"), jobType, reason)
 	if err != nil {
 		writeLibraryFingerprintError(response, request, err)
 		return

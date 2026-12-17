@@ -171,8 +171,9 @@ func unblockedFingerprintFilter(blobColumn string, now time.Time) (string, []any
 
 // FingerprintFailureCount counts failed fingerprint assets with one error code.
 type FingerprintFailureCount struct {
-	Reason string `json:"reason"`
-	Count  int64  `json:"count"`
+	Deferred int64  `json:"deferred"`
+	Reason   string `json:"reason"`
+	Count    int64  `json:"count"`
 }
 
 // LibraryFingerprintStatus summarizes exact pHash coverage and fingerprint
@@ -221,10 +222,10 @@ func (database *Database) GetLibraryFingerprintStatus(ctx context.Context, libra
 	status.WithFingerprint = status.Videos - status.Missing
 
 	assetMissing, assetMissingArgs := missingPHashFilter("generated_assets.blob_id")
-	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT status,COALESCE(error_code,''),COUNT(*)
+	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT status,COALESCE(error_code,''),COUNT(*),COUNT(*) FILTER (WHERE `+slowSeekDeferredSQL+` AND retry_after IS NOT NULL AND retry_after>?)
 		FROM generated_assets WHERE library_id=? AND asset_type=? AND generator_version=?
 		AND status IN (?,?,?) AND `+assetMissing+`
-		GROUP BY status,COALESCE(error_code,'')`), append([]any{libraryID, SeekAssetFingerprint,
+		GROUP BY status,COALESCE(error_code,'')`), append([]any{FingerprintDeferredSlowSeek, true, formatHoldTime(now), libraryID, SeekAssetFingerprint,
 		preferredPHashGenerator(), GeneratedAssetPending, GeneratedAssetRunning, GeneratedAssetFailed},
 		assetMissingArgs...)...)
 	if err != nil {
@@ -233,8 +234,8 @@ func (database *Database) GetLibraryFingerprintStatus(ctx context.Context, libra
 	defer rows.Close()
 	for rows.Next() {
 		var assetStatus, reason string
-		var count int64
-		if err := rows.Scan(&assetStatus, &reason, &count); err != nil {
+		var count, deferred int64
+		if err := rows.Scan(&assetStatus, &reason, &count, &deferred); err != nil {
 			return LibraryFingerprintStatus{}, fmt.Errorf("scan library fingerprint work: %w", err)
 		}
 		switch GeneratedAssetStatus(assetStatus) {
@@ -247,7 +248,7 @@ func (database *Database) GetLibraryFingerprintStatus(ctx context.Context, libra
 			if reason == "" {
 				reason = "unknown"
 			}
-			status.FailedByReason = append(status.FailedByReason, FingerprintFailureCount{Reason: reason, Count: count})
+			status.FailedByReason = append(status.FailedByReason, FingerprintFailureCount{Reason: reason, Count: count, Deferred: deferred})
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -272,6 +273,7 @@ func (database *Database) GetLibraryFingerprintStatus(ctx context.Context, libra
 // marks a pHash deferred for a slow accurate-seek fallback whose long
 // backoff has not passed yet.
 type FailedFingerprintAsset struct {
+	Reason   string
 	ID       string
 	Deferred bool
 }
@@ -288,8 +290,8 @@ func (database *Database) ListFailedFingerprintAssetPage(ctx context.Context, li
 		return nil, ErrMediaFingerprintInvalid
 	}
 	missing, missingArgs := missingPHashFilter("generated_assets.blob_id")
-	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT id,
-		CASE WHEN `+slowSeekDeferredSQL+` AND retry_after IS NOT NULL AND retry_after>? THEN 1 ELSE 0 END
+	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT id, COALESCE(NULLIF(error_code,''),'unknown'),
+CASE WHEN `+slowSeekDeferredSQL+` AND retry_after IS NOT NULL AND retry_after>? THEN 1 ELSE 0 END
 		FROM generated_assets
 		WHERE library_id=? AND asset_type=? AND generator_version=? AND status=? AND id>? AND `+missing+`
 		ORDER BY id LIMIT ?`), append(append(append(slowSeekDeferredArgs(), formatHoldTime(now), libraryID,
@@ -302,7 +304,7 @@ func (database *Database) ListFailedFingerprintAssetPage(ctx context.Context, li
 	for rows.Next() {
 		var asset FailedFingerprintAsset
 		var deferred int
-		if err := rows.Scan(&asset.ID, &deferred); err != nil {
+		if err := rows.Scan(&asset.ID, &asset.Reason, &deferred); err != nil {
 			return nil, fmt.Errorf("scan failed fingerprint asset: %w", err)
 		}
 		asset.Deferred = deferred == 1
@@ -392,9 +394,20 @@ var repairFingerprintAfterRead func()
 // asset after the bulk retry listed it cannot slip past it. An explicit
 // retry of one asset (RegenerateThumbnail) still overrides the wait.
 func (database *Database) RetryFailedFingerprintAsset(ctx context.Context, libraryID, assetID, idempotencyKey string,
-	now time.Time) (GeneratedAsset, Job, bool, error) {
+	now time.Time, reason string) (GeneratedAsset, Job, bool, error) {
 	if now.IsZero() {
 		return GeneratedAsset{}, Job{}, false, ErrGeneratedAssetInvalid
 	}
-	return database.regenerateThumbnail(ctx, libraryID, assetID, idempotencyKey, priorityBackground, now, nil)
+	var reserve func(context.Context, *sql.Tx) (bool, error)
+	if reason != "" {
+		reserve = func(ctx context.Context, tx *sql.Tx) (bool, error) {
+			var id string
+			err := tx.QueryRowContext(ctx, database.bind(`SELECT id FROM generated_assets WHERE id=? AND library_id=? AND status='failed' AND COALESCE(NULLIF(error_code,''),'unknown')=? FOR UPDATE`), assetID, libraryID, reason).Scan(&id)
+			if errors.Is(err, sql.ErrNoRows) {
+				return false, nil
+			}
+			return err == nil, err
+		}
+	}
+	return database.regenerateThumbnail(ctx, libraryID, assetID, idempotencyKey, priorityBackground, now, reserve)
 }

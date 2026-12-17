@@ -1306,6 +1306,10 @@ export type FingerprintFailureCount = {
      */
     reason: string;
     count: number;
+    /**
+     * Jobs still on hold. Presence indicates support for scoped retries.
+     */
+    deferred?: number;
 };
 
 export type LibraryFingerprintOperation = {
@@ -5003,6 +5007,14 @@ export type PreviewGenerationBacklog = {
     previews: number;
     stereoPreviews: number;
     scrubbers: number;
+    /**
+     * Oldest creation time among background jobs past their claim delay before policy and capacity checks. Empty when none are due.
+     */
+    oldestDueAt?: string;
+    /**
+     * Last successful generated asset job in the past day. Empty if none.
+     */
+    lastAssetSuccessAt?: string;
 };
 
 export type ProcessingFailureReason = {
@@ -17478,7 +17490,12 @@ export type RetryFailedLibraryFingerprintsData = {
          */
         libraryId: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Restrict retries to a failure code returned by this library. Omit to retry all eligible failures.
+         */
+        reason?: string;
+    };
     url: '/api/v1/libraries/{libraryId}/fingerprints/retry-failed';
 };
 

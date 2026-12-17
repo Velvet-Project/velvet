@@ -1217,10 +1217,18 @@ func (database *Database) requestGeneratedAsset(ctx context.Context, libraryID, 
 					json.RawMessage(priority.queueReason())); eventErr != nil {
 					return GeneratedAsset{}, Job{}, false, fmt.Errorf("record interactive generated asset queue: %w", eventErr)
 				}
-				if _, updateErr := tx.ExecContext(ctx, database.bind(`UPDATE generated_assets SET job_id=?,updated_at=?
+				updated, updateErr := tx.ExecContext(ctx, database.bind(`UPDATE generated_assets SET job_id=?,updated_at=?
 					WHERE id=? AND job_id=? AND status=?`), promoted.ID, formatTime(now), existing.ID, job.ID,
-					GeneratedAssetPending); updateErr != nil {
+					GeneratedAssetPending)
+				if updateErr != nil {
 					return GeneratedAsset{}, Job{}, false, fmt.Errorf("attach interactive generated asset job: %w", updateErr)
+				}
+				attached, err := updated.RowsAffected()
+				if err != nil {
+					return GeneratedAsset{}, Job{}, false, fmt.Errorf("read interactive generated asset attachment: %w", err)
+				}
+				if attached != 1 {
+					return GeneratedAsset{}, Job{}, false, ErrGeneratedAssetInvalid
 				}
 				if assetType == string(SeekAssetFingerprint) {
 					if supersedeErr := database.supersedeQueuedFingerprintAssetsTx(ctx, tx, libraryID, blobID,

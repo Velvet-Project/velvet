@@ -5054,7 +5054,12 @@ paths:
       - $ref: '#/components/parameters/LibraryID'
     post:
       operationId: retryFailedLibraryFingerprints
-      summary: Requeue every failed fingerprint job in the library
+      summary: Requeue failed fingerprints, optionally by reason
+      parameters:
+        - name: reason
+          in: query
+          description: Restrict retries to a failure code returned by this library. Omit to retry all eligible failures.
+          schema: { type: string, minLength: 1, maxLength: 64 }
       description: >-
         Administrator only. Starts one durable fingerprint_retry operation that walks the library in
         bounded batches and regenerates each failed fingerprint asset for a video still missing a
@@ -11548,6 +11553,7 @@ components:
           maxLength: 64
           description: Stable failure code, such as media_decode_failed or cancelled.
         count: { type: integer, format: int64, minimum: 1 }
+        deferred: { type: integer, format: int64, minimum: 0, description: Jobs still on hold. Presence indicates support for scoped retries. }
     LibraryFingerprintOperation:
       type: object
       additionalProperties: false
@@ -16834,6 +16840,8 @@ components:
         previews: { type: integer, format: int64, minimum: 0 }
         stereoPreviews: { type: integer, format: int64, minimum: 0 }
         scrubbers: { type: integer, format: int64, minimum: 0 }
+        oldestDueAt: { type: string, description: Oldest creation time among background jobs past their claim delay before policy and capacity checks. Empty when none are due. }
+        lastAssetSuccessAt: { type: string, description: Last successful generated asset job in the past day. Empty if none. }
     ProcessingFailureReason:
       type: object
       additionalProperties: false

@@ -2134,7 +2134,7 @@ export const queueMissingLibraryFingerprints = <ThrowOnError extends boolean = f
 });
 
 /**
- * Requeue every failed fingerprint job in the library
+ * Requeue failed fingerprints, optionally by reason
  *
  * Administrator only. Starts one durable fingerprint_retry operation that walks the library in bounded batches and regenerates each failed fingerprint asset for a video still missing a pHash, including canceled ones and ones past the automatic attempt limit. While an operation is already queued or running it is returned with 200 instead of starting another; each operation requeues an asset at most once, and requeued assets leave the failed set.
  */

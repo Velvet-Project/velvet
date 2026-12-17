@@ -119,7 +119,7 @@ func TestPreviewGenerationHoldLeavesOtherWorkListedAndHeldJobsQueued(t *testing.
 	}
 
 	backlog, err := database.CountPreviewGenerationBacklog(ctx)
-	if err != nil || backlog != (storage.PreviewGenerationBacklog{Previews: 2, Sprites: 2}) {
+	if err != nil || backlog.Previews != 2 || backlog.Sprites != 2 || backlog.StereoPreviews != 0 || backlog.OldestDueAt == "" {
 		t.Fatalf("backlog = %+v, %v", backlog, err)
 	}
 	// A viewer's mark makes the second scene's work on demand: it leaves the backlog.
@@ -140,7 +140,7 @@ func TestPreviewGenerationHoldLeavesOtherWorkListedAndHeldJobsQueued(t *testing.
 		t.Fatalf("marked previews = %v, %v", jobIDs(marked), err)
 	}
 	if backlog, err = database.CountPreviewGenerationBacklog(ctx); err != nil ||
-		backlog != (storage.PreviewGenerationBacklog{Previews: 1, Sprites: 1}) {
+		backlog.Previews != 1 || backlog.Sprites != 1 || backlog.StereoPreviews != 0 || backlog.OldestDueAt == "" {
 		t.Fatalf("backlog after the mark = %+v, %v", backlog, err)
 	}
 

@@ -112,22 +112,24 @@ func PreviewGenerationAssetType(assetType string) bool {
 // asked for. Jobs a viewer asked for (marked) and jobs a person's playback or
 // explicit request queued are not counted.
 type PreviewGenerationBacklog struct {
-	Previews       int64
-	StereoPreviews int64
-	Sprites        int64
+	Previews           int64
+	StereoPreviews     int64
+	Sprites            int64
+	OldestDueAt        string
+	LastAssetSuccessAt string
 }
 
 // CountPreviewGenerationBacklog counts the policy's backlog. It reads the
 // active-asset partial index, so its cost grows with the queued work, not
 // the library.
 func (database *Database) CountPreviewGenerationBacklog(ctx context.Context) (PreviewGenerationBacklog, error) {
-	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT assets.asset_type,COUNT(*)
+	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT assets.asset_type,COUNT(*), COALESCE(MIN(jobs.created_at) FILTER (WHERE jobs.claim_not_before_unix_nano<=?),'')
 		FROM generated_assets assets JOIN operational_jobs jobs ON jobs.id=assets.job_id
 		WHERE assets.status='pending' AND assets.asset_type IN ('preview','preview_stereo','sprite')
 		AND jobs.job_type=? AND jobs.status=? AND jobs.request_json NOT LIKE ?
 		AND NOT EXISTS (SELECT 1 FROM generated_asset_view_priorities priority
 			WHERE priority.job_id=jobs.id AND priority.requested_unix_nano>=?)
-		GROUP BY assets.asset_type`), JobTypeGeneratedAsset, JobQueued, likeFragment(interactiveRequestFragment),
+		GROUP BY assets.asset_type`), time.Now().UnixNano(), JobTypeGeneratedAsset, JobQueued, likeFragment(interactiveRequestFragment),
 		time.Now().Add(-scrubberPriorityExpiry).UnixNano())
 	if err != nil {
 		return PreviewGenerationBacklog{}, fmt.Errorf("count preview generation backlog: %w", err)
@@ -137,8 +139,12 @@ func (database *Database) CountPreviewGenerationBacklog(ctx context.Context) (Pr
 	for rows.Next() {
 		var assetType string
 		var count int64
-		if err := rows.Scan(&assetType, &count); err != nil {
+		var oldest string
+		if err := rows.Scan(&assetType, &count, &oldest); err != nil {
 			return PreviewGenerationBacklog{}, fmt.Errorf("count preview generation backlog: %w", err)
+		}
+		if oldest != "" && (backlog.OldestDueAt == "" || oldest < backlog.OldestDueAt) {
+			backlog.OldestDueAt = oldest
 		}
 		switch SeekAssetKind(assetType) {
 		case SeekAssetPreview:
@@ -151,6 +157,9 @@ func (database *Database) CountPreviewGenerationBacklog(ctx context.Context) (Pr
 	}
 	if err := rows.Err(); err != nil {
 		return PreviewGenerationBacklog{}, fmt.Errorf("count preview generation backlog: %w", err)
+	}
+	if err := database.sql.QueryRowContext(ctx, database.bind(`SELECT COALESCE(MAX(completed_at),'') FROM operational_jobs WHERE completed_at>=? AND job_type=? AND status=?`), formatTime(time.Now().UTC().Add(-24*time.Hour)), JobTypeGeneratedAsset, JobSucceeded).Scan(&backlog.LastAssetSuccessAt); err != nil {
+		return PreviewGenerationBacklog{}, fmt.Errorf("read last generated asset success: %w", err)
 	}
 	return backlog, nil
 }

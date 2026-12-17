@@ -372,3 +372,22 @@ func TestRetryFailedFingerprintsLeavesDeferredPHashesToTheirBackoff(t *testing.T
 		t.Fatalf("a single-asset retry of the deferred pHash: created %t, %v; want it to override the backoff", created, err)
 	}
 }
+
+func TestFingerprintRetryByReason(t *testing.T) {
+	database, library := newFingerprintAdminFixture(t)
+	routes := fingerprintAdminRoutes(t, database, "admin")
+	base := "/api/v1/libraries/" + library.ID + "/fingerprints"
+	var before, after fingerprintStatusBody
+	serveFingerprintRequest(t, routes, http.MethodGet, base, http.StatusOK, &before)
+	if len(before.FailedByReason) != 2 {
+		t.Fatal(before)
+	}
+	serveFingerprintRequest(t, routes, http.MethodPost, base+"/retry-failed?reason=", http.StatusBadRequest, nil)
+	serveFingerprintRequest(t, routes, http.MethodPost, base+"/retry-failed?reason=absent", http.StatusBadRequest, nil)
+	reason := before.FailedByReason[0].Reason
+	result := startFingerprintOperation(t, routes, database, library.ID, "retry-failed?reason="+reason)
+	serveFingerprintRequest(t, routes, http.MethodGet, base, http.StatusOK, &after)
+	if result.Queued != 1 || result.Examined != 1 || len(after.FailedByReason) != 1 || after.FailedByReason[0].Reason == reason {
+		t.Fatalf("retry %s: %+v, %+v", reason, result, after)
+	}
+}

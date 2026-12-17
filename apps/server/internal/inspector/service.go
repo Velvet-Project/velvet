@@ -560,7 +560,8 @@ func (service *Service) inspectLocation(ctx context.Context, work storage.Inspec
 		"-show_format", "-show_streams", mediaPath)
 	output := &limitedBuffer{limit: maxProbeOutputBytes}
 	command.Stdout = output
-	command.Stderr = io.Discard
+	var diagnostic probeDiagnostic
+	command.Stderr = &diagnostic
 	err = command.Run()
 	if errors.Is(ctx.Err(), context.Canceled) {
 		failure := canceledFailure
@@ -581,7 +582,7 @@ func (service *Service) inspectLocation(ctx context.Context, work storage.Inspec
 		return storage.InspectionResult{}, &inspectionFailure{code: "output_too_large", message: "FFprobe returned more metadata than Velvet can safely process."}
 	}
 	if err != nil {
-		return storage.InspectionResult{}, &inspectionFailure{code: "probe_failed", message: "FFprobe could not inspect this media file."}
+		return storage.InspectionResult{}, diagnostic.failure()
 	}
 	result, err := parseProbeOutput(blobID, output.Bytes())
 	if err != nil {
@@ -1125,4 +1126,25 @@ func safeMediaPath(root, relativePath string) (string, error) {
 		return "", errors.New("media path escapes source")
 	}
 	return mediaPath, nil
+}
+
+// Keep only a bounded diagnostic prefix. FFprobe may print private paths.
+type probeDiagnostic struct{ prefix []byte }
+
+func (d *probeDiagnostic) Write(p []byte) (int, error) {
+	d.prefix = append(d.prefix, p[:min(len(p), 4096-len(d.prefix))]...)
+	return len(p), nil
+}
+func (d *probeDiagnostic) failure() *inspectionFailure {
+	message := strings.ToLower(string(d.prefix))
+	switch {
+	case strings.Contains(message, "permission denied"):
+		return &inspectionFailure{code: "source_permission_denied", message: "Check read permissions for the server account before retrying."}
+	case strings.Contains(message, "no such file or directory"):
+		return &inspectionFailure{code: "source_missing", message: "Check the mount and file location, then rescan the source."}
+	case strings.Contains(message, "moov atom not found"), strings.Contains(message, "invalid data found when processing input"):
+		return &inspectionFailure{code: "invalid_media_header", message: "The media header could not be read. Check that the file is complete and playable before retrying."}
+	default:
+		return &inspectionFailure{code: "probe_failed", message: "FFprobe could not inspect this media file."}
+	}
 }

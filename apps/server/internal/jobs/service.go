@@ -103,7 +103,7 @@ type Repository interface {
 	ListFingerprintGenerationTargetPage(context.Context, storage.FingerprintTargetPage) ([]storage.FingerprintGenerationTarget, string, error)
 	ListFailedFingerprintAssetPage(context.Context, string, string, int, time.Time) ([]storage.FailedFingerprintAsset, error)
 	RepairFingerprintAsset(context.Context, string, string, time.Time) (storage.GeneratedAsset, storage.Job, bool, error)
-	RetryFailedFingerprintAsset(context.Context, string, string, string, time.Time) (storage.GeneratedAsset, storage.Job, bool, error)
+	RetryFailedFingerprintAsset(context.Context, string, string, string, time.Time, string) (storage.GeneratedAsset, storage.Job, bool, error)
 	ClaimPacedDiscoveryDispatch(context.Context, string, time.Time) (time.Time, bool, error)
 	DeferPacedDiscovery(context.Context, storage.MetadataProviderRefreshTarget, time.Time) error
 	CountActivePHashBackfillJobs(context.Context, int) (int, error)

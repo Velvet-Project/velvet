@@ -277,7 +277,7 @@ func (handler *Handler) processingMonitor(response http.ResponseWriter, request 
 			return
 		}
 		result["previewBacklog"] = map[string]any{"previews": backlog.Previews,
-			"stereoPreviews": backlog.StereoPreviews, "scrubbers": backlog.Sprites}
+			"stereoPreviews": backlog.StereoPreviews, "scrubbers": backlog.Sprites, "oldestDueAt": backlog.OldestDueAt, "lastAssetSuccessAt": backlog.LastAssetSuccessAt}
 	}
 	if runner, ok := handler.jobs.(interface {
 		HeavyBackgroundMode(context.Context) generatedassets.HeavyBackgroundMode

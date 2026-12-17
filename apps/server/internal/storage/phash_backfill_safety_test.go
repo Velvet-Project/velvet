@@ -589,7 +589,7 @@ func assertRepairDoesNotOverwriteAFreshDeferral(t *testing.T, database *storage.
 	failBackfill(t, database, library, asset.ID, "source_unavailable", true)
 	deferredAt := time.Now().UTC()
 	reset := storage.SetRepairFingerprintAfterReadForTest(func() {
-		retried, _, created, err := database.RetryFailedFingerprintAsset(ctx, library.ID, asset.ID, "bulk-retry", time.Now().UTC())
+		retried, _, created, err := database.RetryFailedFingerprintAsset(ctx, library.ID, asset.ID, "bulk-retry", time.Now().UTC(), "")
 		if err != nil || !created {
 			t.Errorf("concurrent bulk retry: created %t, %v", created, err)
 			return
