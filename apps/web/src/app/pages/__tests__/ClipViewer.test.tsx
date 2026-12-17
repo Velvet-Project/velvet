@@ -159,6 +159,7 @@ it('starts on the chosen vertical and lets the viewer retry a failed tail', asyn
 it('keeps arrow navigation when the player appends its layout to the dialog', async () => {
   setup();
   await screen.findByTestId('active');
+  expect(document.activeElement).toBe(screen.getByText('Close'));
   const next = screen.getByText('Next');
   next.closest('dialog')!.append(document.createElement('div'));
   fireEvent.keyDown(next, { key: 'ArrowDown' });

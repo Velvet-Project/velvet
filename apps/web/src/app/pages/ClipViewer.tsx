@@ -94,6 +94,7 @@ export default function ClipViewer({
   pending,
   loadNext,
 }: Props) {
+  const closeButton = useRef<HTMLButtonElement>(null);
   const controls = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -114,6 +115,7 @@ export default function ClipViewer({
     clearSession();
     if (element.showModal) element.showModal();
     else element.open = true;
+    closeButton.current?.focus({ preventScroll: true });
     const update = () => setVisible(!document.hidden);
     document.addEventListener('visibilitychange', update);
     return () => {
@@ -195,6 +197,7 @@ export default function ClipViewer({
           return;
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
+          closeButton.current?.focus({ preventScroll: true });
           move(event.key === 'ArrowDown' ? 1 : -1);
         }
       }}
@@ -232,7 +235,7 @@ export default function ClipViewer({
         >
           {previousFailed && index === 0 ? t`Retry previous` : t`Previous`}
         </button>
-        <button type="button" className="min-h-11 px-3" onClick={onClose}>{t`Close`}</button>
+        <button ref={closeButton} type="button" className="min-h-11 px-3" onClick={onClose}>{t`Close`}</button>
         <button
           type="button"
           className="min-h-11 px-3 disabled:opacity-50"

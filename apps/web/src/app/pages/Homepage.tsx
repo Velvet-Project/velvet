@@ -63,7 +63,7 @@ function NearbyVerticals(props: React.ComponentProps<typeof VerticalShelf>) {
 }
 
 const Homepage: React.FC = () => {
-  const [playing, setPlaying] = React.useState<CanonicalSceneListItem>();
+  const [playing, setPlaying] = React.useState<{ initial: CanonicalSceneListItem; queue: CanonicalSceneListItem[] }>();
   const tablet = useSharedMediaQuery('(min-width: 768px)');
   const desktop = useSharedMediaQuery('(min-width: 1024px)');
   const posterThree = useSharedMediaQuery('(min-width: 360px)');
@@ -254,8 +254,8 @@ const Homepage: React.FC = () => {
     favoritePerformers,
     continueWatchingEligible,
   ]);
-  const verticalItems = useMemo(() => {
-    if (vrFilter !== 'clips' || !playing || playing.libraryId !== feedState.libraryId) return [];
+  // Keep the original rail order when progress updates reorder Continue Watching.
+  const openVertical = React.useCallback((initial: CanonicalSceneListItem) => {
     const rows = [
       ...(continueWatchingEligible ? feedState.continueWatchingScenes : []),
       ...(scenes.length ? scenes : titleRows.newScenes),
@@ -265,13 +265,9 @@ const Homepage: React.FC = () => {
     const queue = verticalVideoCandidates(
       rows.map((row) => ('artworkUrl' in row ? row : toCanonicalScene(row)))
     );
-    // Progress updates may move the selected title out of a hide-watched feed.
-    if (!queue.some((item) => item.id === playing.id)) queue.unshift(playing);
-    return queue;
+    if (!queue.some((item) => item.id === initial.id)) queue.unshift(initial);
+    setPlaying({ initial, queue });
   }, [
-    vrFilter,
-    playing,
-    feedState.libraryId,
     continueWatchingEligible,
     feedState.continueWatchingScenes,
     scenes,
@@ -280,6 +276,14 @@ const Homepage: React.FC = () => {
     featuredPerformerState.performerRailScenes,
     feed,
   ]);
+  const verticalItems = useMemo(() => {
+    if (!playing || vrFilter !== 'clips' || playing.initial.libraryId !== feedState.libraryId)
+      return [];
+    return verticalVideoCandidates([
+      ...playing.queue,
+      ...feed.map((row) => toCanonicalScene(row)),
+    ]);
+  }, [playing, vrFilter, feedState.libraryId, feed]);
   const canLoad =
     feedState.hasMore && !rankingPending && !feedState.scenesPending && !feedState.filmsPending;
   // Don't drain a heavily filtered library while the sentinel stays in view.
@@ -370,7 +374,7 @@ const Homepage: React.FC = () => {
     </>
   );
   return (
-    <VerticalPlayback.Provider value={vrFilter === 'clips' ? setPlaying : undefined}>
+    <VerticalPlayback.Provider value={vrFilter === 'clips' ? openVertical : undefined}>
       <div className="min-h-screen bg-noir-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <React.Suspense
@@ -459,7 +463,7 @@ const Homepage: React.FC = () => {
       {playing && verticalItems.length > 0 && (
         <React.Suspense fallback={<p role="status">{t`Loading player…`}</p>}>
           <ClipViewer
-            initialId={playing.id}
+            initialId={playing.initial.id}
             items={verticalItems}
             onClose={() => setPlaying(undefined)}
             pending={feedState.loadingMore}
