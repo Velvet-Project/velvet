@@ -105,15 +105,23 @@ func vodLayout(durationMS int64) []int64 {
 	return gridLayout(durationMS, segmentMS)
 }
 
-func gridLayout(durationMS, step int64) []int64 {
+func gridCount(durationMS, step int64) int64 {
 	if durationMS <= 0 {
-		return nil
+		return 0
 	}
 	count := int64(1)
 	if durationMS > vodTailMarginMS {
 		count = (durationMS-vodTailMarginMS)/step + 1
 	}
 	if count > vodMaxSegments {
+		return 0
+	}
+	return count
+}
+
+func gridLayout(durationMS, step int64) []int64 {
+	count := gridCount(durationMS, step)
+	if count == 0 {
 		return nil
 	}
 	layout := make([]int64, count)
@@ -200,6 +208,18 @@ func (service *DeliveryService) vodEligible(session storage.PlaybackSession, inp
 		!vodUnseekable[strings.ToLower(filepath.Ext(input))]
 }
 
+// Keep resume seeks and the encoder on the same grid without allocating
+// a playlist during session planning. Workers retain the standard grid.
+func (service *DeliveryService) transcodeStep(plan transcode.Plan, executor string, immersive bool) int64 {
+	short := executor == "software" || executor == "qsv" || (executor == "vaapi" && immersive)
+	if service.config.VOD && service.config.Remote == nil && short &&
+		max(plan.SourceWidth, plan.SourceHeight, plan.ExpectedWidth, plan.ExpectedHeight) >= 1920 &&
+		gridCount(plan.ExpectedDurationMS, 1000) > 0 {
+		return 1000
+	}
+	return segmentMS
+}
+
 // vodPlanFor is an eligible session's layout: a fixed grid for a transcode,
 // the source's keyframes for copied video (false while they are unknown).
 // Copied video is eligible only when its audio converts anyway, so a copied-
@@ -211,18 +231,8 @@ func (service *DeliveryService) vodPlanFor(ctx context.Context, session storage.
 	}
 	plan := playbackStreamPlan(session)
 	if !copiesVideo(plan) {
-		// High-resolution encodes can take seconds to produce
-		// two seconds of media. Use a shorter grid throughout, including seeks.
-		// Keep the worker protocol and the maximum playlist size unchanged.
-		shortSegments := session.Executor == "software" || session.Executor == "qsv" ||
-			(session.Executor == "vaapi" && SessionImmersive(session))
-		if service.config.Remote == nil && shortSegments &&
-			max(plan.SourceWidth, plan.SourceHeight, plan.ExpectedWidth, plan.ExpectedHeight) >= 1920 {
-			if fast := transcodeGrid(plan.ExpectedDurationMS, 1000); len(fast.durations) > 0 {
-				return fast, true
-			}
-		}
-		return vodGridPlan(plan.ExpectedDurationMS), true
+		step := service.transcodeStep(plan, session.Executor, SessionImmersive(session))
+		return transcodeGrid(plan.ExpectedDurationMS, step), true
 	}
 	entry := service.sourceKeyframes(ctx, input, false)
 	if entry == nil {

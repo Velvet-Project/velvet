@@ -376,6 +376,17 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	}
 	ticker := time.NewTicker(250 * time.Millisecond)
 	defer ticker.Stop()
+	// FFmpeg atomically renames the playlist after writing a segment.
+	// Probe only that file during startup, keeping space checks and stall
+	// supervision on their regular cadence until there is media to publish.
+	var ready <-chan time.Time
+	var probe *time.Timer
+	const interval = 25 * time.Millisecond
+	if watch.remote == nil && watch.vod != nil && watch.publisher != nil && !watch.publisher.started && SessionImmersive(watch.session) {
+		probe = time.NewTimer(interval)
+		defer probe.Stop()
+		ready = probe.C
+	}
 	for {
 		select {
 		case <-process.Exited():
@@ -395,6 +406,20 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 		case <-ctx.Done():
 			_ = stop(ctx.Err())
 			return ctx.Err()
+		case <-ready:
+			if _, err := os.Stat(filepath.Join(watch.outputRoot, "media.m3u8")); err != nil {
+				if time.Since(watcher.started) < 5*time.Second {
+					probe.Reset(interval)
+				}
+				continue
+			}
+			ready = nil
+			if !watch.publisher.started {
+				if err := watch.publisher.publish(ctx, false); err != nil {
+					_ = stop(err)
+					return err
+				}
+			}
 		case <-ticker.C:
 			if watch.publisher != nil {
 				if err := watch.publisher.publish(ctx, false); err != nil {

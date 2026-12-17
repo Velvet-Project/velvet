@@ -856,3 +856,35 @@ func TestCacheMissReservationSweepsExpiredLeases(t *testing.T) {
 		t.Fatalf("cache-miss reservation retained %d expired lease records", count)
 	}
 }
+
+func TestVRResumeUsesDeliveryGrid(t *testing.T) {
+	for _, tc := range []struct {
+		name                     string
+		remote                   RemoteRunner
+		duration, position, want int64
+	}{
+		{"local", nil, 380300, 165993, 165000},
+		{"first second", nil, 380300, 1999, 1000},
+		{"remote", &fakeRemoteRunner{}, 380300, 165993, 164000},
+		{"long", nil, 10800000, 165993, 164000},
+		{"tail", nil, 380300, 380200, 376000},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			graph := startOffsetGraph("hevc", tc.duration)
+			p := &graph.Editions[0].Presentations[0].Presentation
+			p.Kind, p.Projection, p.StereoLayout = "vr", "equirectangular_180", "side_by_side"
+			catalog := audioCatalog{countingCatalog: &countingCatalog{graph: graph}, audio: []storage.AudioStream{{Codec: "aac", Channels: 2, ChannelLayout: "stereo"}}, known: true}
+			service := New(catalog, playbackCapabilitySourceStub{})
+			service.sessions = nil
+			service.SetVOD(true)
+			service.SetDelivery(&DeliveryService{config: DeliveryConfig{VOD: true, Remote: tc.remote}})
+			plan, err := service.Resolve(context.Background(), "scene-1", Request{ClientXRMode: "theater", StartPositionMS: tc.position, Capabilities: ClientCapabilities{
+				Containers: []string{"mp4"}, VideoCodecs: []string{"h264"}, AudioCodecs: []string{"aac"},
+				Projections: []string{p.Projection}, StereoLayouts: []string{p.StereoLayout}, VRViewModes: []string{"viewport_2d"},
+				MaxWidth: 1920, MaxHeight: 1080, MaxBitrate: 20000000, AllowTranscode: true}})
+			if err != nil || plan.StartPositionMS != tc.want {
+				t.Fatalf("start %d, want %d, error %v", plan.StartPositionMS, tc.want, err)
+			}
+		})
+	}
+}

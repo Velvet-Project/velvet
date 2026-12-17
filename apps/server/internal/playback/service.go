@@ -429,7 +429,13 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	// A transcode that starts later has one effective stream plan (its audio is
 	// AAC); the plan, the stored session and the package all use it. Without
 	// it the session starts at 0.
-	startMS := playbackStartPosition(request.StartPositionMS, selected.streams, selected.rendition.DurationMS)
+	step := int64(segmentMS)
+	if delivery, ok := service.delivery.(*DeliveryService); ok && service.vod && request.DownloadLifetime == 0 &&
+		request.StartPositionMS > 0 && immersiveOutput(selected.presentation, selected.viewMode) &&
+		!vodUnseekable["."+strings.ToLower(selected.rendition.Container)] {
+		step = delivery.transcodeStep(selected.streams, executor.Preferred, true)
+	}
+	startMS := playbackStartPosition(request.StartPositionMS, selected.streams, selected.rendition.DurationMS, step)
 	fromStartStreams, streams := selected.streams, selected.streams
 	// An on-demand stream may restart at any segment, so it needs the audio
 	// of a later start from 0 too; without it the stream keeps EVENT. Copied

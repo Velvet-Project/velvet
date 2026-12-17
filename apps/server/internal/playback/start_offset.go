@@ -30,9 +30,9 @@ const maxStartPositionMS = 24 * 60 * 60 * 1000
 
 // playbackStartPosition is where a session for request starts: the segment
 // boundary at or before the requested position for a video transcode, never
-// within the last two segments of a known duration; 0 otherwise (copied video
+// within the last four seconds of a known duration; 0 otherwise (copied video
 // starts on a keyframe instead: copyStartPosition).
-func playbackStartPosition(requestMS int64, streams transcode.Plan, durationMS int64) int64 {
+func playbackStartPosition(requestMS int64, streams transcode.Plan, durationMS, step int64) int64 {
 	if requestMS <= 0 || streams.Video.Action != transcode.ActionTranscode {
 		return 0
 	}
@@ -42,7 +42,7 @@ func playbackStartPosition(requestMS int64, streams transcode.Plan, durationMS i
 	if requestMS <= 0 {
 		return 0
 	}
-	return requestMS / segmentMS * segmentMS
+	return requestMS / step * step
 }
 
 // startSeconds is a session start position as FFmpeg seconds.
