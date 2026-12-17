@@ -1206,14 +1206,14 @@ func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, b
 			break
 		}
 		if vod.takeThrottled() {
-			reason := "ahead"
+			message, reason := "on-demand playback run pauses ahead of its viewers", "ahead"
 			if !vod.yieldedAt.IsZero() {
-				reason = "encoder_pressure"
+				message, reason = "on-demand playback run pauses", "encoder_pressure"
 				if vod.decoder != nil && vod.decoder.waiters.Load() > 0 {
 					reason = "decoder_pressure"
 				}
 			}
-			slog.Info("on-demand playback run pauses", "session", watch.session.ID, "segment", next, "reason", reason)
+			slog.Info(message, "session", watch.session.ID, "segment", next, "reason", reason)
 			catchUp := func() error {
 				slog.Info("a viewer joined a paused on-demand run; it gets the segments made so far",
 					"session", watch.session.ID, "segment", next)
