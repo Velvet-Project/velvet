@@ -133,14 +133,6 @@ kbd,
   background-color: var(--accent);
 }
 
-/* Hide scrollbar utility */
-.scrollbar-hide {
-  scrollbar-width: none;
-}
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    BLUR MODE - Privacy feature
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -264,16 +256,6 @@ kbd,
     overflow: auto;
   }
 
-  /* Card base styling */
-  .card-noir {
-    @apply bg-noir-800 border border-noir-700 rounded-xl;
-    @apply shadow-card transition-[border-color,box-shadow,opacity] duration-150 ease-smooth;
-  }
-
-  .card-noir:hover {
-    @apply shadow-card-hover border-noir-600;
-  }
-
   .card-more::before {
     content: '';
     width: 4px;
@@ -348,12 +330,7 @@ kbd,
   }
 
   .stash-mini-player [data-media-player]:not([data-fullscreen]) .vds-time-group {
-    margin-right: auto;
-  }
-
-  [dir='rtl'] .stash-mini-player [data-media-player]:not([data-fullscreen]) .vds-time-group {
-    margin-right: 0;
-    margin-left: auto;
+    margin-inline-end: auto;
   }
 
   @container mini-player (max-width: 300px) {

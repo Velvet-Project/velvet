@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { t } from '@lingui/core/macro';
-export const ActionPanel = React.lazy(() => import('./ActionPanel'));
 
 export interface Action {
   label: string;

@@ -365,7 +365,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
           <>
             <span
               aria-hidden="true"
-              className="block size-6 rounded-full border-2 border-white/30 border-t-white motion-safe:animate-spin"
+              className="block size-6 rounded-full border-b-2 border-pearl-50 motion-safe:animate-spin"
             />
             <span className="sr-only">{playbackStageLabel(stage)}</span>
           </>

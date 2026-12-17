@@ -1,3 +1,4 @@
+import { CardAction, type Action } from './CardAction';
 import React, { useLayoutEffect, useRef, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '@lingui/core/macro';
@@ -7,6 +8,7 @@ export default function ActionPanel({
   anchor,
   title,
   children,
+  actions,
   count,
   close,
 }: {
@@ -14,7 +16,8 @@ export default function ActionPanel({
   title: string;
   children: React.ReactNode;
   count?: number;
-  close: () => void;
+  actions?: Action[];
+  close: (notice?: string) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -58,7 +61,7 @@ export default function ActionPanel({
     <dialog
       ref={ref}
       aria-label={title}
-      onCancel={close}
+      onCancel={() => close()}
       onKeyDown={(e) => {
         e.stopPropagation();
         if (e.key === 'Escape') {
@@ -98,13 +101,16 @@ export default function ActionPanel({
           )}
           <button
             type="button"
-            onClick={close}
+            onClick={() => close()}
             aria-label={t`Close`}
             className="shrink-0 rounded-lg p-3 hover:bg-noir-700"
           >
             <XMarkIcon className="h-5 w-5" />
           </button>
         </div>
+        {actions?.map((action) => (
+          <CardAction key={action.label} {...action} close={close} />
+        ))}
         <Suspense fallback={<p role="status">{t`Loading…`}</p>}>{children}</Suspense>
       </div>
     </dialog>,

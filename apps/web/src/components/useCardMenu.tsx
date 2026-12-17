@@ -1,4 +1,5 @@
-import { ActionPanel, CardAction, type Action } from './CardAction';
+import type { Action } from './CardAction';
+import { ActionPanel, loadActionPanel } from './actionPanelChunk';
 import React, { Suspense, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
 
@@ -29,7 +30,7 @@ export function useCardMenu() {
   ) {
     const open = active === id;
     const warm = () => {
-      void Promise.allSettled([import('./ActionPanel'), preload?.()]);
+      void Promise.allSettled([loadActionPanel(), preload?.()]);
     };
     return (
       <>
@@ -58,10 +59,7 @@ export function useCardMenu() {
         )}
         {open && (
           <Suspense fallback={null}>
-            <ActionPanel anchor={ref} title={title} close={close}>
-              {actions?.map((action) => (
-                <CardAction key={action.label} {...action} close={close} />
-              ))}
+            <ActionPanel anchor={ref} title={title} actions={actions} close={close}>
               {children?.(close)}
             </ActionPanel>
           </Suspense>

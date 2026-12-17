@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { t } from '@lingui/core/macro';
 import { Suspense, useLayoutEffect, useRef, useState } from 'react';
-import { ActionPanel } from './CardAction';
+import { ActionPanel } from './actionPanelChunk';
 
 export default function useCardCast(
   cast: readonly { id: string; name: string }[],
