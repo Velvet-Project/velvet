@@ -15,11 +15,6 @@ export function useCardMenu() {
   const ref = useRef<HTMLButtonElement | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
-  React.useEffect(() => {
-    if (!notice) return;
-    const id = setTimeout(() => setNotice(''), 3000);
-    return () => clearTimeout(id);
-  }, [notice]);
   const close = (text?: string) => {
     setNotice(typeof text === 'string' ? text : '');
     setActive(null);
@@ -50,12 +45,9 @@ export function useCardMenu() {
           }}
         />
         {notice && (
-          <div
-            role="status"
-            className="fixed top-4 start-4 z-50 rounded-lg bg-noir-800 px-4 py-3 text-sm text-pearl-100 shadow-xl"
-          >
-            {notice}
-          </div>
+          <Suspense fallback={null}>
+            <ActionPanel notice={notice} dismiss={setNotice} />
+          </Suspense>
         )}
         {open && (
           <Suspense fallback={null}>

@@ -1,10 +1,18 @@
 import { CardAction, type Action } from './CardAction';
-import React, { useLayoutEffect, useRef, Suspense } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '@lingui/core/macro';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 
-export default function ActionPanel({
+type NoticeProps = { notice: string; dismiss: (text: string) => void };
+
+export default function ActionPanel(
+  props: NoticeProps | React.ComponentProps<typeof ActionDialog>
+) {
+  return 'notice' in props ? <CardNotice {...props} /> : <ActionDialog {...props} />;
+}
+
+function ActionDialog({
   anchor,
   title,
   children,
@@ -111,9 +119,25 @@ export default function ActionPanel({
         {actions?.map((action) => (
           <CardAction key={action.label} {...action} close={close} />
         ))}
-        <Suspense fallback={<p role="status">{t`Loading…`}</p>}>{children}</Suspense>
+        {children}
       </div>
     </dialog>,
+    document.body
+  );
+}
+
+function CardNotice({ notice, dismiss }: NoticeProps) {
+  React.useEffect(() => {
+    const id = setTimeout(() => dismiss(''), 3000);
+    return () => clearTimeout(id);
+  }, [notice, dismiss]);
+  return createPortal(
+    <div
+      role="status"
+      className="fixed top-4 start-4 z-50 rounded-lg bg-noir-800 px-4 py-3 text-sm text-pearl-100 shadow-xl"
+    >
+      {notice}
+    </div>,
     document.body
   );
 }
