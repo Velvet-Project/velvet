@@ -43,7 +43,8 @@ import {
 import type { CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
 import type { FeedReason } from '../utils/recommendations';
 
-const TitleActions = React.lazy(() => import('./TitleActions'));
+const loadTitleActions = () => import('./TitleActions');
+const TitleActions = React.lazy(loadTitleActions);
 
 interface CanonicalSceneCardProps {
   scene: CanonicalSceneListItem;
@@ -269,6 +270,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   const actions =
     !disablePreview &&
     menu.render(menuId, {
+      preload: loadTitleActions,
       title: scene.title,
       className: 'absolute end-0 top-0',
       children: (close) => (

@@ -1,5 +1,5 @@
 import { useFilmLayout } from '../hooks/useFilmLayout';
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from '@tanstack/react-router';
 import {
   listCanonicalScenes,
@@ -15,7 +15,7 @@ import { useRecommendationFeedback } from '../modules/recommendations/useRecomme
 import RecommendationFeedbackStatus from '../modules/recommendations/RecommendationFeedbackStatus';
 import { applyRecommendationFeedback } from '../modules/user-data/recommendationFeedback';
 import { queryKeys } from '../platform/query/keys';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { t } from '@lingui/core/macro';
 import { listRelatedScenes, recommendationReason } from '../platform/velvet/recommendationsSdk';
 import CanonicalSceneCard from './CanonicalSceneCard';
@@ -24,8 +24,12 @@ const GRID_LIMIT = 12;
 const ROW_LIMIT = 4;
 type Credit = { id: string; name: string };
 
-function useCreditScenes(libraryId: string, kind: 'performer' | 'studio', id?: string) {
-  const { vrFilter, contentCategory } = useSettings();
+function creditScenes(
+  libraryId: string,
+  { vrFilter, contentCategory }: ReturnType<typeof useSettings>,
+  kind: 'performer' | 'studio',
+  id?: string
+) {
   const options: CanonicalSceneListOptions = {
     contentType: 'scene',
     countMode: 'page',
@@ -35,14 +39,14 @@ function useCreditScenes(libraryId: string, kind: 'performer' | 'studio', id?: s
     category: contentCategoryParameter(contentCategory),
     ...(kind === 'performer' ? { performerId: [id ?? ''] } : { studioId: [id ?? ''] }),
   };
-  return useQuery({
+  return {
     queryKey: queryKeys.canonicalScenes(libraryId, undefined, { ...options, scope: 'credit' }),
-    queryFn: ({ signal }) =>
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
       listCanonicalScenes(libraryId, null, undefined, signal, options, { priority: 'low' }),
     enabled: !!id,
     staleTime: 60_000,
     retry: false,
-  });
+  };
 }
 
 function RelatedSceneRecommendations({
@@ -62,13 +66,17 @@ function RelatedSceneRecommendations({
 }) {
   const { wide } = useFilmLayout();
   const feedback = useRecommendationFeedback();
-  const { excludedEntities, vrFilter } = useSettings();
-  const [selectedId, select] = useState<string>();
-  const performer = isFilm
-    ? undefined
-    : (performers.find((person) => person.id === selectedId) ?? performers[0]);
-  const byPerformer = useCreditScenes(libraryId, 'performer', performer?.id);
-  const byStudio = useCreditScenes(libraryId, 'studio', isFilm ? undefined : studio?.id);
+  const settings = useSettings();
+  const { excludedEntities, vrFilter } = settings;
+  const cast = isFilm
+    ? []
+    : Array.from(new Map(performers.map((person) => [person.id, person])).values());
+  const byPerformer = useQueries({
+    queries: cast.map((person) => creditScenes(libraryId, settings, 'performer', person.id)),
+  });
+  const byStudio = useQuery(
+    creditScenes(libraryId, settings, 'studio', isFilm ? undefined : studio?.id)
+  );
   // Core interleaves both types in rank order. Look at one bounded page for both grids.
   const limit = isFilm ? 100 : GRID_LIMIT;
   const query = useQuery({
@@ -76,7 +84,7 @@ function RelatedSceneRecommendations({
     queryFn: ({ signal }) => listRelatedScenes(libraryId, sceneId, { limit }, signal),
     staleTime: 60_000,
   });
-  // Reserve only cards actually shown, in display order. Recompute when a chip changes.
+  // Reserve only cards actually shown, in display order.
   const shown = new Set([sceneId]);
   function take(candidates: CanonicalSceneListItem[], limit: number) {
     const visible = applyRecommendationFeedback(
@@ -94,11 +102,13 @@ function RelatedSceneRecommendations({
     return result;
   }
   const sceneOnly = (item: CanonicalSceneListItem) => (item.contentType ?? 'scene') === 'scene';
-  const castScenes = take(
-    (byPerformer.data?.items ?? []).filter(
-      (scene) => sceneOnly(scene) && scene.performers.some((person) => person.id === performer?.id)
-    ),
-    ROW_LIMIT
+  const castScenes = cast.map((performer, index) =>
+    take(
+      (byPerformer[index].data?.items ?? []).filter(
+        (scene) => sceneOnly(scene) && scene.performers.some((person) => person.id === performer.id)
+      ),
+      ROW_LIMIT
+    )
   );
   const studioScenes = take(
     (byStudio.data?.items ?? []).filter(
@@ -157,28 +167,15 @@ function RelatedSceneRecommendations({
     titles: CanonicalSceneListItem[]
   ) {
     const cast = kind === 'performers';
-    const canSwitch = cast && performers.length > 1;
-    if (!titles.length && !canSwitch) return null;
+
+    if (!titles.length) return null;
     const name = credit.name;
     const title = cast ? t`More with ${name}` : t`More from ${name}`;
     return (
-      <section aria-label={title} className="pt-2">
+      <section key={kind + credit.id} aria-label={title} className="pt-2">
         <div className="flex items-center justify-between gap-3">
           <h2 className="min-w-0 break-words text-xl font-semibold text-pearl-50 sm:text-2xl">
-            {canSwitch ? (
-              <select
-                aria-label={t`Performers`}
-                value={credit.id}
-                onChange={(event) => select(event.currentTarget.value)}
-                className="min-h-11 max-w-full truncate rounded-md bg-noir-950 text-inherit hover:text-crimson-300 focus-visible:ring-2 focus-visible:ring-crimson-400"
-              >
-                {performers.map(({ id, name }) => (
-                  <option key={id} value={id}>{t`More with ${name}`}</option>
-                ))}
-              </select>
-            ) : (
-              title
-            )}
+            {title}
           </h2>
           <Link
             to="/scenes"
@@ -186,15 +183,6 @@ function RelatedSceneRecommendations({
             className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-crimson-300 hover:underline"
           >{t`View All`}</Link>
         </div>
-        {canSwitch && !titles.length && (
-          <p role="status" className="text-sm text-pearl-400">
-            {byPerformer.isFetching
-              ? t`Loading…`
-              : byPerformer.isError
-                ? t`Unable to load scenes.`
-                : t`No other scenes found.`}
-          </p>
-        )}
         {grid(titles, false)}
       </section>
     );
@@ -202,7 +190,7 @@ function RelatedSceneRecommendations({
   const heading = showFilmsFirst ? t`Related films` : t`Related scenes`;
   return (
     <>
-      {performer && creditRow(performer, 'performers', castScenes)}
+      {cast.map((person, index) => creditRow(person, 'performers', castScenes[index]))}
       {!isFilm && studio && creditRow(studio, 'studios', studioScenes)}
       {(isFilm || primary.length > 0 || query.isPending || query.isError) && (
         <section aria-label={heading} className="pt-2">

@@ -2,7 +2,7 @@ import { TanStackRouterTestProvider } from '../../test/TanStackRouterTestProvide
 import { listCanonicalScenes } from '../../platform/velvet/canonicalScenesSdk';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import RelatedSceneRecommendations from '../RelatedSceneRecommendations';
 import {
@@ -151,7 +151,7 @@ vi.mock('../../platform/velvet/canonicalScenesSdk', async (original) => ({
   listCanonicalScenes: vi.fn(),
 }));
 
-it('keeps four per credit, changes performer on demand and reserves titles in section order', async () => {
+it('keeps four per credit, shows separate performers and reserves titles in section order', async () => {
   const performers = [
     { id: 'a', name: 'Alice' },
     { id: 'b', name: 'Bea' },
@@ -190,16 +190,15 @@ it('keeps four per credit, changes performer on demand and reserves titles in se
   await screen.findByText('studio');
   await screen.findByText('other');
   const titles = () => screen.getAllByRole('article').map((node) => node.textContent);
-  expect(titles()).toEqual(['common', '2', '3', '4', 'studio', 'bea', 'other']);
+  expect(titles()).toEqual(['common', '2', '3', '4', 'bea', 'studio', 'other']);
   const links = screen.getAllByRole('link', { name: 'View All' });
   expect(links[0].getAttribute('href')).toContain('performers=a');
-  expect(links[1].getAttribute('href')).toContain('studios=s');
-  expect(listCanonicalScenes).toHaveBeenCalledTimes(2);
-  fireEvent.change(screen.getByRole('combobox', { name: 'Performers' }), {
-    target: { value: 'b' },
-  });
+  expect(links[2].getAttribute('href')).toContain('studios=s');
+  expect(listCanonicalScenes).toHaveBeenCalledTimes(3);
+  expect(screen.queryByRole('combobox')).toBeNull();
+  expect(screen.getByRole('heading', { name: 'More with Alice' })).toBeVisible();
   const row = await screen.findByRole('region', { name: 'More with Bea' });
   expect(await within(row).findByText('bea')).toBeVisible();
-  expect(titles()).toEqual(['bea', 'common', 'studio', 'other']);
+
   expect(within(row).getByRole('link').getAttribute('href')).toContain('performers=b');
 });
