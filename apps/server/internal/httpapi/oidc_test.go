@@ -361,3 +361,36 @@ func TestOIDCRejectionLogsUnverifiedIssuerAndAudienceAtDebugOnly(t *testing.T) {
 		t.Fatalf("rejection log did not resume after the interval: %s", output.String())
 	}
 }
+
+func TestOIDCAccountUsesSubjectAcrossUsernameChanges(t *testing.T) {
+	key := newOIDCTestKey(t, "identity")
+	provider := newPerApplicationOIDCTestProvider(t, key, "web")
+	issuer := provider.URL + "/web"
+	verifier, err := NewOIDCAccessTokenVerifier(context.Background(), issuer, "web-client")
+	if err != nil {
+		t.Fatal(err)
+	}
+	account := func(sub, username string) string {
+		t.Helper()
+		token := signedOIDCTestTokenWithClaims(t, key, issuer, "web-client", time.Now().Add(time.Minute), "at+jwt", map[string]any{"sub": sub, "preferred_username": username, "email": username + "@example.org"})
+		claims, err := verifier.VerifyAccessToken(context.Background(), token)
+		if sub == "" {
+			if err == nil {
+				t.Fatal("accepted username without subject")
+			}
+			return ""
+		}
+		if err != nil || claims.Subject != sub || claims.Issuer != issuer {
+			t.Fatalf("unexpected identity: %+v, %v", claims, err)
+		}
+		return PrincipalIdentityDigest(Principal{Kind: PrincipalOIDCUser, Issuer: claims.Issuer, Subject: claims.Subject})
+	}
+	initial := account("opaque-id-1", "original")
+	if account("opaque-id-1", "renamed") != initial {
+		t.Fatal("rename changed account")
+	}
+	if account("opaque-id-2", "original") == initial {
+		t.Fatal("reused name inherited account")
+	}
+	account("", "original")
+}
