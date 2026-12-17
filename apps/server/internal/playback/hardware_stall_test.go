@@ -367,3 +367,13 @@ func TestUnkillableHardwareTranscodeDoesNotBlockTheSoftwareFallback(t *testing.T
 		t.Fatalf("an exited FFmpeg is still listed: %q", status)
 	}
 }
+
+func TestEncoderMilestonesAcrossWrites(t *testing.T) {
+	m := &encoderMilestones{started: time.Now()}
+	m.Write([]byte("D"))
+	first := m.input
+	m.Write([]byte("\nD\nE\n"))
+	if first.IsZero() || m.input != first || !m.done {
+		t.Fatal("expected first input and packet markers across writes")
+	}
+}

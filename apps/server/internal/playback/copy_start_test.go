@@ -37,6 +37,23 @@ type keyframeDelivery struct {
 	keyframeMS int64
 	err        error
 	asked      []int64
+	cached     bool
+}
+
+func (d *keyframeDelivery) ReserveCompletePackage(params storage.CreatePlaybackSessionParams, _ string) (*PackageLease, bool) {
+	if d.cached && params.StartPositionMS == 0 {
+		return &PackageLease{}, true
+	}
+	return nil, false
+}
+
+func TestCachedCopyResumeSkipsSource(t *testing.T) {
+	d := &keyframeDelivery{cached: true}
+	plan, session, catalog := resolveCopyStart(t, "mp4", 60000, 14000, d, false)
+	if len(d.asked) != 0 || len(catalog.located) != 0 || plan.StartPositionMS != 0 || session.StartPositionMS != 0 ||
+		!slices.Contains(plan.ReasonCodes, ReasonCompletePackageCached) {
+		t.Fatalf("cached resume opened source or lost complete package: %v %v %v", d.asked, catalog.located, plan.ReasonCodes)
+	}
 }
 
 func (d *keyframeDelivery) KeyframeAtOrBefore(_ context.Context, _ []storage.PlaybackLocation,

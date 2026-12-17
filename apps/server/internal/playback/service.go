@@ -463,18 +463,10 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 		_, startSupported, _ = service.offsetStreamPlan(ctx, selected.streams, selected.rendition.BlobID,
 			request.Capabilities)
 	}
-	if copiesVideo(selected.streams) && request.DownloadLifetime == 0 {
+	copyResume := copiesVideo(selected.streams) && request.DownloadLifetime == 0
+	if copyResume {
 		startSupported = copyStartSeekable(selected.rendition.Container)
-		if request.StartPositionMS > 0 {
-			var reason string
-			startMS, reason = service.copyStartPosition(ctx, graph.Scene.LibraryID, selected, request.StartPositionMS)
-			if reason == ReasonOffsetCopyUnseekable {
-				startSupported = false
-			}
-			if reason != "" && len(selected.reasons) < 20 {
-				selected.reasons = append(selected.reasons, reason)
-			}
-		}
+		copyResume = request.StartPositionMS > 0
 	}
 	plan := Plan{
 		SceneID: graph.Scene.ID, EditionID: selected.edition.ID,
@@ -491,6 +483,21 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	}
 	if network.bitrate > 0 {
 		plan.NetworkCap = &NetworkCap{Bitrate: network.bitrate, CanStepUp: network.uncapped > network.bitrate}
+	}
+	// A complete package already covers the requested time. Only open the
+	// original for a keyframe probe on a miss, or for a plan without a session.
+	resolveCopyStart := func() {
+		position, reason := service.copyStartPosition(ctx, graph.Scene.LibraryID, selected, request.StartPositionMS)
+		plan.StartPositionMS = position
+		if reason == ReasonOffsetCopyUnseekable {
+			plan.StartPositionSupported = false
+		}
+		if reason != "" && len(plan.ReasonCodes) < 20 {
+			plan.ReasonCodes = append(slices.Clip(plan.ReasonCodes), reason)
+		}
+	}
+	if copyResume && (request.PreviewOnly || service.sessions == nil) {
+		resolveCopyStart()
 	}
 	if request.PreviewOnly {
 		return plan, nil
@@ -525,7 +532,7 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 			params.Purpose, params.Lifetime = storage.PlaybackPurposeDownload, request.DownloadLifetime
 		}
 		var lease *PackageLease
-		if params.StartPositionMS > 0 {
+		if params.StartPositionMS > 0 || copyResume {
 			// A complete package from the beginning covers any start: it is
 			// served instead of a new encode, and the plan and the session say
 			// the stream starts at 0, so the client seeks on that timeline.
@@ -550,6 +557,10 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 					plan.ReasonCodes = append(slices.Clip(plan.ReasonCodes), ReasonCompletePackageCached)
 				}
 			}
+		}
+		if copyResume && lease == nil {
+			resolveCopyStart()
+			params.StartPositionMS = plan.StartPositionMS
 		}
 		session, err := service.sessions.CreatePlaybackSession(ctx, params)
 		if err != nil {

@@ -104,8 +104,10 @@ it('swipes one player at a time, keeps resume protection and steps across cursor
 });
 it('refuses playback after access to a warmed item is revoked', async () => {
   setup();
-  await screen.findByTestId('active');
-  expect(read).toHaveBeenCalledWith('two', expect.anything());
+  const video = await screen.findByTestId('active');
+  expect(read).not.toHaveBeenCalledWith('two', expect.anything());
+  fireEvent.playing(video);
+  await waitFor(() => expect(read).toHaveBeenCalledWith('two', expect.anything()));
   read.mockRejectedValue(new Error('revoked'));
   fireEvent.click(screen.getByText('Next'));
   await screen.findByRole('alert');
@@ -114,7 +116,9 @@ it('refuses playback after access to a warmed item is revoked', async () => {
 it('disables autoplay and speculation for reduced motion', async () => {
   reduce.mockReturnValue(true);
   setup();
-  expect((await screen.findByTestId('active')).dataset.auto).toBe('false');
+  const video = await screen.findByTestId('active');
+  expect(video.dataset.auto).toBe('false');
+  fireEvent.playing(video);
   expect(read).toHaveBeenCalledTimes(1);
 });
 it('advances once on natural end, including while the next cursor page loads', async () => {

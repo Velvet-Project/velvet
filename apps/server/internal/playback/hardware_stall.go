@@ -138,6 +138,32 @@ type ffmpegWatch struct {
 
 var errQuickSyncNoFrame = errors.New("Quick Sync produced no video frame during startup")
 
+// FFmpeg writes D when a filtered frame reaches the encoder and E when a
+// packet leaves it. The first interval includes input, seeking and decoding.
+type encoderMilestones struct {
+	session        string
+	started, input time.Time
+	done           bool
+}
+
+func (m *encoderMilestones) Write(data []byte) (int, error) {
+	if !m.done {
+		for _, marker := range data {
+			if marker == 'D' && m.input.IsZero() {
+				m.input = time.Now()
+			}
+			if marker == 'E' && !m.input.IsZero() {
+				m.done = true
+				slog.Info("playback first encoded packet", "session_id", m.session,
+					"launch_to_encoder_input_ms", m.input.Sub(m.started).Milliseconds(),
+					"encoder_input_to_packet_ms", time.Since(m.input).Milliseconds())
+				break
+			}
+		}
+	}
+	return len(data), nil
+}
+
 // firstFrame reads FFmpeg -progress on stdout. Only the command's pipe
 // writer touches partial. Once an output frame appears, ignore later reports.
 type firstFrame struct {
@@ -283,6 +309,17 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	defer cancel(nil)
 	output := &boundedCommandOutput{}
 	var stdout, stderr io.Writer = output, output
+	portraitStart := watch.remote == nil && watch.vod != nil && watch.publisher != nil &&
+		!watch.publisher.started && portraitOutput(playbackStreamPlan(watch.session))
+	// Only the bundled FFmpeg guarantees per-frame stats. Use fixed markers
+	// without filenames or timestamps, and leave QSV's retry pipe alone.
+	if portraitStart && watch.hardware && watch.session.Executor == "vaapi" &&
+		service.config.FFmpegPath == "/opt/velvet-media/bin/ffmpeg" {
+		stdout = &encoderMilestones{session: watch.session.ID, started: time.Now()}
+		arguments = slices.Insert(arguments, len(arguments)-1,
+			"-stats_enc_pre:v", "pipe:1", "-stats_enc_pre_fmt:v", "D",
+			"-stats_enc_post:v", "pipe:1", "-stats_enc_post_fmt:v", "E")
+	}
 	var frame *firstFrame
 	if service.config.QuickSyncEarlyRetry && watch.hardware && watch.remote == nil &&
 		watch.session.Executor == "qsv" && slices.Contains(arguments, "-hwaccel") &&
@@ -382,7 +419,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	var ready <-chan time.Time
 	var probe *time.Timer
 	const interval = 25 * time.Millisecond
-	if watch.remote == nil && watch.vod != nil && watch.publisher != nil && !watch.publisher.started && SessionImmersive(watch.session) {
+	if portraitStart || (watch.remote == nil && watch.vod != nil && watch.publisher != nil && !watch.publisher.started && SessionImmersive(watch.session)) {
 		probe = time.NewTimer(interval)
 		defer probe.Stop()
 		ready = probe.C

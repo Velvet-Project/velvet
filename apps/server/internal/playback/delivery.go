@@ -627,8 +627,14 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 						if service.config.Remote == nil && plan.parts == nil && (SessionImmersive(work.Session) || portraitOutput(playbackStreamPlan(work.Session))) {
 							service.config.Streaming.prioritizeStartup()
 							startMS := work.Session.StartPositionMS
+							hinted := time.Now()
 							sourceroot.HintCephPlayback(ctx, input, publisher.sourceInfo, func(f *os.File) int64 {
-								return mp4ResumeOffset(ctx, f, startMS)
+								beforeIndex := time.Now()
+								offset := mp4ResumeOffset(ctx, f, startMS)
+								slog.Info("playback Ceph read ahead", "session_id", sessionID,
+									"open_and_advise_ms", beforeIndex.Sub(hinted).Milliseconds(),
+									"resume_index_ms", time.Since(beforeIndex).Milliseconds(), "located", offset > 0)
+								return offset
 							})
 						}
 						publisher.vod = newVODRunner(stageRoot, work.Session, plan, service.config.Demand)

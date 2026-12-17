@@ -44,6 +44,19 @@ describe('browser playback session leases', () => {
     vi.clearAllMocks();
   });
 
+  it('holds the first portrait transcode request without a preliminary poll', async () => {
+    const portrait = { ...plan, intent: 'transcode' } as typeof plan;
+    vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce(portrait);
+    const lease = acquirePlaybackSession(scene, browserPlaybackRequest());
+    await lease.ready;
+    expect(isCanonicalPlaybackReady).toHaveBeenCalledExactlyOnceWith(
+      portrait.masterManifestUrl,
+      expect.any(AbortSignal),
+      { wait: true, reuseMaster: true }
+    );
+    lease.release();
+  });
+
   it('prepares VR immediately and holds the first manifest check', async () => {
     const vr = {
       ...plan,

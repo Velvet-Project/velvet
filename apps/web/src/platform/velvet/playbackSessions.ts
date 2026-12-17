@@ -145,15 +145,15 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
     .then(async (plan) => {
       entry.plan = plan;
       signal.throwIfAborted();
-      // Start loading the VR player immediately while the server holds the first
-      // readiness request. A separate 425 round trip would only confirm this plan.
-      const vrTranscode = plan.intent === 'transcode' && playsFullVRFrame(plan.presentation);
+      // A transcode is already preparing. Hold the first manifest request
+      // instead of spending a round trip and a polling delay on a 425.
+      const transcoding = plan.intent === 'transcode';
       const preparing = () => {
         if (entry.preparing) return;
         entry.preparing = true;
         for (const watcher of entry.watchers) watcher(plan);
       };
-      if (vrTranscode) preparing();
+      if (transcoding) preparing();
       const deadline = Date.now() + 120_000;
       let polls = 0;
       while (Date.now() < deadline) {
@@ -161,7 +161,7 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
         const asked = Date.now();
         try {
           ready = await isCanonicalPlaybackReady(plan.masterManifestUrl, signal, {
-            wait: vrTranscode || polls > 0,
+            wait: transcoding || polls > 0,
             reuseMaster: true,
           });
         } catch (error) {

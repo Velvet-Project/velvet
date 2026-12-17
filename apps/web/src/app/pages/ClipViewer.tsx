@@ -81,7 +81,7 @@ function Clip({ item, autoPlay }: { item: ClipItem; autoPlay: boolean }) {
   );
 }
 
-// A keyed player owns the only playback session. The next item warms metadata only.
+// Only the active clip owns a session. The next detail request can warm source bytes.
 export default function ClipViewer({
   items,
   initialId,
@@ -125,9 +125,10 @@ export default function ClipViewer({
         opener.focus({ preventScroll: true });
     };
   }, [clearSession]);
+  const [playingId, setPlayingId] = useState<string>();
   useQuery({
     ...canonicalSceneQueryOptions(next?.id ?? ''),
-    enabled: !!current && !!next && visible && automatic,
+    enabled: !!current && !!next && visible && automatic && playingId === id,
     retry: false,
     staleTime: 30000,
   });
@@ -222,7 +223,12 @@ export default function ClipViewer({
           move(Math.sign(dy));
       }}
     >
-      <div className="clip-stage">
+      <div
+        className="clip-stage"
+        onPlayingCapture={(event) => {
+          if (event.target instanceof HTMLVideoElement) setPlayingId(id);
+        }}
+      >
         {visible && current && <Clip key={id} item={current} autoPlay={automatic} />}
       </div>
       <h2 className="truncate px-3 text-center">{current?.title}</h2>
