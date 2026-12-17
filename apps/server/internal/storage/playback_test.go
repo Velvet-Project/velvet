@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -197,11 +198,18 @@ playable:
 		strings.Repeat("b", 64), false); !errors.Is(err, storage.ErrPlaybackSessionNotFound) {
 		t.Fatalf("another owner read the playback resource: %v", err)
 	}
+	cutoff := time.Now().Add(time.Minute)
+	if ids, err := database.ListRetiredPlaybackPackages(ctx, cutoff); err != nil || slices.Contains(ids, session.ID) || slices.Contains(ids, restart.ID) {
+		t.Fatalf("ready or retryable package retired: %v %v", ids, err)
+	}
 	if err := database.RevokePlaybackSession(ctx, session.ID, strings.Repeat("b", 64), false); !errors.Is(err, storage.ErrPlaybackSessionNotFound) {
 		t.Fatalf("another owner must not revoke the playback session: %v", err)
 	}
 	if err := database.RevokePlaybackSession(ctx, session.ID, strings.Repeat("a", 64), false); err != nil {
 		t.Fatalf("revoke playback session: %v", err)
+	}
+	if ids, err := database.ListRetiredPlaybackPackages(ctx, cutoff); err != nil || !slices.Contains(ids, session.ID) {
+		t.Fatalf("revoked package not retired: %v %v", ids, err)
 	}
 	if _, err := database.GetPlaybackResource(ctx, session.ID, resources[1].ID,
 		strings.Repeat("a", 64), false); !errors.Is(err, storage.ErrPlaybackSessionNotFound) {
@@ -313,6 +321,9 @@ func TestInterruptedProgressiveSessionsFailClosedInsteadOfReplacingPublishedSegm
 			if _, err := database.PublishPlaybackResources(ctx, session.ID, resources); err != nil {
 				t.Fatal(err)
 			}
+			if ids, err := database.ListRetiredPlaybackPackages(ctx, time.Now().Add(time.Minute)); err != nil || slices.Contains(ids, session.ID) {
+				t.Fatalf("running session retired: %v %v", ids, err)
+			}
 			if recovery == "shutdown" {
 				err = database.ResetPlaybackSession(ctx, session.ID)
 			} else {
@@ -327,6 +338,12 @@ func TestInterruptedProgressiveSessionsFailClosedInsteadOfReplacingPublishedSegm
 			}
 			if _, err := database.ClaimPlaybackSession(ctx, session.ID); err == nil {
 				t.Fatal("a published interrupted session was reclaimable")
+			}
+			if ids, err := database.ListRetiredPlaybackPackages(ctx, time.Now().Add(-time.Minute)); err != nil || slices.Contains(ids, session.ID) {
+				t.Fatalf("ignored retirement grace: %v %v", ids, err)
+			}
+			if ids, err := database.ListRetiredPlaybackPackages(ctx, time.Now().Add(time.Minute)); err != nil || !slices.Contains(ids, session.ID) {
+				t.Fatalf("failed session retained: %v %v", ids, err)
 			}
 			if _, err := database.GetPlaybackResource(ctx, session.ID, resources[0].ID, owner, false); !errors.Is(err, storage.ErrPlaybackSessionNotFound) {
 				t.Fatalf("interrupted resource remained readable: %v", err)

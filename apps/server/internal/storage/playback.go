@@ -806,6 +806,28 @@ func (database *Database) RecoverPlaybackSessions(ctx context.Context, after str
 	return ids, nil
 }
 
+// ListRetiredPlaybackPackages returns unservable files only. Keep the rows until
+// expiry for failure reporting. A failed session with no resources can be reclaimed
+// by a worker, so its directory must stay out of the sweep.
+func (database *Database) ListRetiredPlaybackPackages(ctx context.Context, before time.Time) ([]string, error) {
+	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT id FROM playback_sessions s
+ WHERE updated_at < ? AND (status='revoked' OR (status='failed' AND EXISTS
+ (SELECT 1 FROM playback_resources r WHERE r.session_id=s.id)))`), formatTime(before.UTC()))
+	if err != nil {
+		return nil, fmt.Errorf("list retired playback packages: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
 func (database *Database) ListExpiredPlaybackSessions(ctx context.Context) ([]string, error) {
 	now := formatTime(time.Now().UTC())
 	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT id FROM playback_sessions

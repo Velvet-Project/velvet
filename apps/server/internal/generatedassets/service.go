@@ -508,6 +508,10 @@ func (service *Service) RecordCapabilityResult(key string, succeeded bool) {
 }
 
 func (service *Service) Run(ctx context.Context, assetID, jobID string) (storage.GeneratedAsset, error) {
+	if err := CheckMediaSpace(service.config.PersistentRoot); err != nil {
+		return storage.GeneratedAsset{}, backgroundDeferred(err)
+	}
+
 	requestContext := ctx
 	if isBackgroundMedia(ctx) && service.config.BackgroundBudget != nil {
 		ctx = context.WithValue(ctx, backgroundBudgetKey{}, service.config.BackgroundBudget)

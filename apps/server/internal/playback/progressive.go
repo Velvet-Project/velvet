@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
@@ -148,6 +149,12 @@ func (p *packagePublisher) resetUnpublished() {
 }
 
 func (p *packagePublisher) publish(ctx context.Context, final bool) error {
+	if p.service != nil {
+		if err := generatedassets.CheckMediaSpace(p.service.config.PersistentRoot); err != nil {
+			return err
+		}
+	}
+
 	if p.broadcast != nil {
 		if p.vod != nil {
 			if err := p.vod.collect(); err != nil {

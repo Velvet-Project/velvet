@@ -25,6 +25,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
 	"github.com/Velvet-Project/velvet-server/internal/mediaexec"
@@ -39,7 +40,7 @@ const (
 	defaultPlaybackConcurrency   = 2
 	defaultPlaybackTimeout       = 45 * time.Minute
 	defaultPlaybackQueueCapacity = 1000
-	playbackCleanupInterval      = 15 * time.Minute
+	playbackCleanupInterval      = 2 * time.Minute
 	// downloadPackagingTimeout bounds a device download's conversion, which
 	// may take longer than a viewer's.
 	downloadPackagingTimeout = 2 * time.Hour
@@ -53,6 +54,7 @@ type DeliveryRepository interface {
 	FailPlaybackSession(context.Context, string) error
 	ResetPlaybackSession(context.Context, string) error
 	RecoverPlaybackSessions(context.Context, string, int) ([]string, error)
+	ListRetiredPlaybackPackages(context.Context, time.Time) ([]string, error)
 	ListExpiredPlaybackSessions(context.Context) ([]string, error)
 	DeleteExpiredPlaybackSession(context.Context, string) error
 }
@@ -427,6 +429,24 @@ func (service *DeliveryService) recordCloseError(err error) {
 }
 
 func (service *DeliveryService) removeExpired(ctx context.Context) error {
+	// Let revoked encoders wind down before unlinking their private output.
+	// Shared cache entries and other viewers' hard links have their own lifetimes.
+	retired, err := service.repository.ListRetiredPlaybackPackages(ctx, time.Now().Add(-time.Minute))
+	if err != nil {
+		return err
+	}
+	for _, id := range retired {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !filepath.IsLocal(id) || filepath.Base(id) != id || id == "." {
+			return fmt.Errorf("invalid playback package id")
+		}
+		if err := os.RemoveAll(filepath.Join(service.config.PersistentRoot, "playback", id)); err != nil {
+			return fmt.Errorf("remove retired playback package: %w", err)
+		}
+	}
+
 	service.prunePackageCache()
 	expired, err := service.repository.ListExpiredPlaybackSessions(ctx)
 	if err != nil {
@@ -447,6 +467,10 @@ func (service *DeliveryService) packageSession(ctx context.Context, sessionID st
 	// A lease its plan took on a cached package ends with the session's
 	// delivery, however that ends (claim, staging, lock, a joined flight).
 	defer releaseSessionLeases(sessionID)
+	if err := generatedassets.CheckMediaSpace(service.config.PersistentRoot); err != nil {
+		return err
+	}
+
 	started := time.Now()
 	claimCtx, cancelClaim := context.WithTimeout(ctx, service.config.Timeout)
 	work, err := service.repository.ClaimPlaybackSession(claimCtx, sessionID)

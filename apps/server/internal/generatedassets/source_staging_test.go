@@ -536,3 +536,11 @@ func TestAbandonedProofsLeaveNoPartialSnapshots(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 }
+
+func TestMediaSpaceReserve(t *testing.T) {
+	for _, tc := range []struct{ total, reserve uint64 }{{894 << 30, 16 << 30}, {20 << 30, 1 << 30}} {
+		if !mediaSpaceLow(tc.reserve-1, tc.total) || mediaSpaceLow(tc.reserve, tc.total) {
+			t.Fatalf("unexpected reserve for %d bytes", tc.total)
+		}
+	}
+}

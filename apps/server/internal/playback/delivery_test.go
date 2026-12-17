@@ -96,6 +96,9 @@ func (repository *blockingDeliveryRepository) ResetPlaybackSession(_ context.Con
 func (*blockingDeliveryRepository) RecoverPlaybackSessions(context.Context, string, int) ([]string, error) {
 	return nil, nil
 }
+func (*blockingDeliveryRepository) ListRetiredPlaybackPackages(context.Context, time.Time) ([]string, error) {
+	return nil, nil
+}
 func (*blockingDeliveryRepository) ListExpiredPlaybackSessions(context.Context) ([]string, error) {
 	return nil, nil
 }
@@ -308,6 +311,9 @@ func (repository *deliveryRepositoryStub) RecoverPlaybackSessions(context.Contex
 	return nil, nil
 }
 
+func (*deliveryRepositoryStub) ListRetiredPlaybackPackages(context.Context, time.Time) ([]string, error) {
+	return nil, nil
+}
 func (repository *deliveryRepositoryStub) ListExpiredPlaybackSessions(context.Context) ([]string, error) {
 	return nil, nil
 }
@@ -1009,5 +1015,40 @@ func TestOptionalCaptionFailureDoesNotRestartPlayback(t *testing.T) {
 	cancel()
 	if err := service.extractCaption(ctx, "input", dir, session("subrip")); !errors.Is(err, context.Canceled) {
 		t.Fatalf("lost cancellation: %v", err)
+	}
+}
+
+type retiredPackageRepository struct{ deliveryRepositoryStub }
+
+func (*retiredPackageRepository) ListRetiredPlaybackPackages(context.Context, time.Time) ([]string, error) {
+	return []string{"retired"}, nil
+}
+func TestRetiredPlaybackPackagePreservesSharedSegments(t *testing.T) {
+	root := t.TempDir()
+	service := DeliveryService{repository: &retiredPackageRepository{}, config: DeliveryConfig{PersistentRoot: root}}
+	retired := filepath.Join(root, "playback", "retired")
+	active := filepath.Join(root, "playback", "active")
+	for _, dir := range []string{retired, active} {
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	segment := filepath.Join(active, "segment.m4s")
+	if err := os.WriteFile(segment, []byte("live"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(segment, filepath.Join(retired, "segment.m4s")); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := service.removeExpired(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(retired); !os.IsNotExist(err) {
+		t.Fatalf("retired directory still present: %v", err)
+	}
+	if data, err := os.ReadFile(segment); err != nil || string(data) != "live" {
+		t.Fatalf("active segment changed: %s %v", data, err)
 	}
 }

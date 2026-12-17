@@ -78,6 +78,21 @@ func stagingMargin(total uint64) uint64 {
 	return min(max(total/20, 2<<30), 16<<30)
 }
 
+// CheckMediaSpace leaves room for database writes on volumes shared with
+// generated files. Scale down on small volumes. A missing root may be created
+// by the writer, which still reports ordinary filesystem errors.
+func CheckMediaSpace(root string) error {
+	available, total, err := statfsSpace(root)
+	if err == nil && mediaSpaceLow(available, total) {
+		return fmt.Errorf("media volume reserve reached (%d bytes free)", available)
+	}
+	return nil
+}
+
+func mediaSpaceLow(available, total uint64) bool {
+	return available < min(total/20, 16<<30)
+}
+
 // stagingArea is one staging directory's process-wide state: the slot that
 // lets one snapshot be staged at a time, the proof reads abandoned while
 // still blocked on their sources, and this process's own subdirectory with
