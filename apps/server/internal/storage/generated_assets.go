@@ -1510,7 +1510,7 @@ func (database *Database) PruneSupersededGeneratedAssets(ctx context.Context, no
 		}
 	}
 	result, err := database.sql.ExecContext(ctx, database.bind(`DELETE FROM generated_assets WHERE id IN (
-		SELECT assets.id FROM generated_assets assets WHERE assets.status IN (?,?) AND `+superseded+` LIMIT ?)`),
+		SELECT assets.id FROM generated_assets assets WHERE assets.status IN (?,?) AND COALESCE(assets.error_code,'')<>'video_retired' AND `+superseded+` LIMIT ?)`),
 		append(append([]any{GeneratedAssetFailed, GeneratedAssetStale}, arguments...), limit)...)
 	if err != nil {
 		return 0, fmt.Errorf("delete superseded assets: %w", err)

@@ -142,6 +142,7 @@ func (database *Database) ListSeekVideoTargetPage(ctx context.Context,
 				WHERE asset_rendition.rendition_id=renditions.id AND asset.library_id=scenes.library_id
 				AND asset.blob_id=renditions.blob_id AND asset.asset_type=? AND asset.generator_version=?
 				AND (asset.status IN ('pending','running','ready')
+				OR (asset.status='stale' AND asset.error_code='video_retired')
 				OR (asset.status='failed' AND asset.attempt_count>=?)) LIMIT 1),0)=0
 		THEN 1 ELSE 0 END
 		FROM (SELECT renditions.id,renditions.presentation_id,renditions.blob_id,renditions.duration_ms,

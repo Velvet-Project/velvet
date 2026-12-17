@@ -6,6 +6,16 @@ Existing interactive lookup and forced-fingerprint pools bypass this gate. Runni
 Full-library scans use their existing scanner concurrency limit; this admission gate does not pause a
 scan already running or promise that unrelated containers cannot saturate the host.
 
+At startup and hourly, retention trims local generated MP4s older than 24 hours.
+The server targets 64 GiB of ready seek videos across libraries, retiring the oldest
+eligible files first. Active playback sessions and files without an available, enabled
+filesystem source are protected, so the cache can temporarily exceed the target.
+A stale `video_retired` record prevents the background walk from rebuilding each
+evicted seek video. A player can request it again on demand. The same pass removes
+v1 previews only when a newer v2 or v3 montage is ready for the same library, blob
+and rendition. Explicit ranges do not qualify as replacements. Failed file removals
+are retried on a later pass.
+
 A saved clip's thumbnail (`GET /api/v1/scenes/{sceneId}/clip-thumbnails/{startMs}`) is
 made on demand when a list of clips shows it: one frame at the clip's start, queued in the
 interactive generated-asset lane like a person's cover request, never by the background walk, and

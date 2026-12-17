@@ -2,9 +2,10 @@ package storage
 
 import (
 	"context"
-	"errors"
+	"database/sql"
+
 	"fmt"
-	"log/slog"
+
 	"strings"
 	"time"
 )
@@ -43,10 +44,6 @@ const ClipThumbnailsKeptPerFile = 300
 // the retention pass retired and will delete.
 const ClipThumbnailRetiredCode = "clip_thumbnail_retired"
 
-// clipThumbnailRemoveTimeout bounds removing one stored file, which holds the
-// lock on its row.
-const clipThumbnailRemoveTimeout = 30 * time.Second
-
 // clipThumbnailAssetSQL matches a clip thumbnail asset named assets.
 const clipThumbnailAssetSQL = `assets.asset_type='thumbnail' AND assets.parameters_json LIKE '%"recipeVersion":"` +
 	ClipThumbnailRecipeVersion + `"%'`
@@ -81,66 +78,10 @@ func (database *Database) PruneClipThumbnails(ctx context.Context, now time.Time
 	if err := database.retireClipThumbnails(ctx, now, limit); err != nil {
 		return 0, err
 	}
-	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT assets.id,COALESCE(assets.storage_key,'')
-		FROM generated_assets assets WHERE `+clipThumbnailRetiredSQL+` AND `+clipThumbnailAssetSQL+`
-		ORDER BY assets.updated_at,assets.id LIMIT ?`), limit)
-	if err != nil {
-		return 0, fmt.Errorf("list retired clip thumbnails: %w", err)
-	}
-	type retiredAsset struct{ id, storageKey string }
-	retired := make([]retiredAsset, 0, limit)
-	for rows.Next() {
-		var asset retiredAsset
-		if err := rows.Scan(&asset.id, &asset.storageKey); err != nil {
-			_ = rows.Close()
-			return 0, fmt.Errorf("scan retired clip thumbnail: %w", err)
-		}
-		retired = append(retired, asset)
-	}
-	if err := rows.Close(); err != nil {
-		return 0, fmt.Errorf("close retired clip thumbnails: %w", err)
-	}
-	if err := rows.Err(); err != nil {
-		return 0, fmt.Errorf("iterate retired clip thumbnails: %w", err)
-	}
-	var deleted int64
-	for _, asset := range retired {
-		removed, err := database.deleteRetiredClipThumbnail(ctx, asset.id, asset.storageKey, remove)
-		var fileErr *clipThumbnailFileError
-		if errors.As(err, &fileErr) {
-			slog.Error("clip thumbnail file not removed; its retired row is kept for the next pass",
-				"asset_id", asset.id, "storage_key", asset.storageKey, "error", fileErr.err)
-			continue
-		}
-		if err != nil {
-			return deleted, err
-		}
-		if removed {
-			deleted++
-		}
-	}
-	return deleted, nil
+	return database.removeRetiredAssets(ctx, limit, remove, clipThumbnailRetiredSQL+" AND "+clipThumbnailAssetSQL, database.retireThumbnailRow)
 }
 
-// clipThumbnailFileError is a stored file that could not be removed.
-type clipThumbnailFileError struct{ err error }
-
-func (err *clipThumbnailFileError) Error() string { return err.err.Error() }
-func (err *clipThumbnailFileError) Unwrap() error { return err.err }
-
-// deleteRetiredClipThumbnail deletes retired clip thumbnail id and its
-// stored file together, and reports whether it did. The row's delete holds
-// its lock while the file is removed, so a request making it again waits and
-// then finds it gone, and can never publish a new file under the key being
-// removed; a row that is no longer retired is left as it is. When the file
-// cannot be removed the delete is rolled back, so the row stays retired.
-func (database *Database) deleteRetiredClipThumbnail(ctx context.Context, id, storageKey string,
-	remove ManagedFileRemover) (bool, error) {
-	tx, err := database.sql.BeginTx(ctx, nil)
-	if err != nil {
-		return false, fmt.Errorf("begin retired clip thumbnail delete: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
+func (database *Database) retireThumbnailRow(ctx context.Context, tx *sql.Tx, id, _ string) (bool, error) {
 	// It is deleted only while it still qualifies, as retire chose it: its
 	// file is no longer any scene's rendition in its library, or its file
 	// still keeps ClipThumbnailsKeptPerFile ready ones. A file scanned back
@@ -152,7 +93,7 @@ func (database *Database) deleteRetiredClipThumbnail(ctx context.Context, id, st
 		ClipThumbnailRecipeVersion+`"%')>=?)`),
 		id, GeneratedAssetStale, ClipThumbnailRetiredCode, GeneratedAssetReady, ClipThumbnailsKeptPerFile)
 	if err != nil {
-		return false, fmt.Errorf("delete retired clip thumbnail: %w", err)
+		return false, fmt.Errorf("delete retired generated asset: %w", err)
 	}
 	count, err := result.RowsAffected()
 	if err != nil {
@@ -164,22 +105,9 @@ func (database *Database) deleteRetiredClipThumbnail(ctx context.Context, id, st
 		// makes it again. A row no longer retired is left as it is.
 		if _, err := tx.ExecContext(ctx, database.bind(`UPDATE generated_assets SET error_code=NULL,error_message=NULL
 			WHERE id=? AND status=? AND error_code=?`), id, GeneratedAssetStale, ClipThumbnailRetiredCode); err != nil {
-			return false, fmt.Errorf("keep a clip thumbnail no longer retired: %w", err)
+			return false, fmt.Errorf("keep a generated asset no longer retired: %w", err)
 		}
-		return false, tx.Commit()
-	}
-	if storageKey != "" {
-		removeContext, cancel := context.WithTimeout(ctx, clipThumbnailRemoveTimeout)
-		err := remove(removeContext, storageKey)
-		cancel()
-		if err != nil {
-			return false, &clipThumbnailFileError{err: err}
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		// The file is gone and the row is still retired: the next pass
-		// finds the file already missing and deletes the row.
-		return false, fmt.Errorf("commit retired clip thumbnail delete: %w", err)
+		return false, nil
 	}
 	return true, nil
 }

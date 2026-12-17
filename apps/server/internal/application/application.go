@@ -68,8 +68,7 @@ type Application struct {
 	featuredRefresh func(context.Context, string) (bool, error)
 	// lifetimes holds every started component; Close stops them in reverse.
 	lifetimes *lifetimes
-	// managedAssets stores generated files; retention removes a deleted clip
-	// thumbnail's file there.
+	// managedAssets stores generated files; retention removes retired thumbnails and videos here.
 	managedAssets *assetstore.Store
 }
 
@@ -1237,6 +1236,9 @@ func (application *Application) jobRetentionPass(retentionDays int) func(context
 			// Clip thumbnails of replaced files and past a
 			// file's bound, rows and stored files.
 			{"clip thumbnails", application.pruneClipThumbnails, now},
+			{"generated videos", func(ctx context.Context, at time.Time, limit int) (int64, error) {
+				return application.database.PruneGeneratedVideos(ctx, at, limit, application.managedAssets.Remove)
+			}, now},
 			// Expired direct-play failures and delivery-share records
 			// past their 30 days, whether or not anyone plays.
 			{"expired direct-play failures", application.database.PruneDirectPlayFailures, now},

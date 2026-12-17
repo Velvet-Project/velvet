@@ -324,3 +324,61 @@ func TestRenditionsCarryTheNominalFrameRate(t *testing.T) {
 	}
 	t.Fatal("rendition not found")
 }
+
+func TestSeekVideoRetentionAllowsOnDemandRebuild(t *testing.T) {
+	ctx := context.Background()
+	f := newSeekVideoFixture(t)
+	db := f.database
+	_, blob, rendition := f.addVideo(t, "vr_180_sbs.mp4", 'a', vrInspection("side_by_side"))
+	request := func() storage.GeneratedAsset {
+		a, _, _, err := db.RequestSeekAsset(ctx, f.library.ID, blob, "vr", storage.SeekAssetParameters{Kind: storage.SeekAssetVideo, RenditionID: rendition})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	a := request()
+	if _, err := db.ClaimGeneratedAsset(ctx, a.ID, a.JobID); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.StartGeneratedAssetAttempt(ctx, a.ID, a.JobID, "software", "software:seek"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.CompleteGeneratedAsset(ctx, a.ID, a.JobID, a.ID+".mp4", strings.Repeat("a", 64), 65<<30); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	remove := func(_ context.Context, key string) error {
+		if key != a.ID+".mp4" {
+			t.Fatal(key)
+		}
+		calls++
+		if calls == 1 {
+			return context.DeadlineExceeded
+		}
+		return nil
+	}
+	now := time.Now()
+	for i, want := range []int64{0, 0, 1, 0} {
+		n, err := db.PruneGeneratedVideos(ctx, now.Add(time.Duration(i)*48*time.Hour), 10, remove)
+		if err != nil || n != want || i == 0 && calls != 0 {
+			t.Fatalf("pass %d: removed %d calls %d err %v", i, n, calls, err)
+		}
+	}
+	targets, _, err := db.ListSeekVideoTargetPage(ctx, storage.SeekVideoTargetPage{Limit: 100, MaxTargets: 10})
+	if err != nil || len(targets) != 0 {
+		t.Fatalf("walk requeued evicted output: %v %v", targets, err)
+	}
+	// The jobs service repairs a stale result through launchPresentationAsset.
+	stale := request()
+	if stale.Status != "stale" || stale.StaleAt == nil {
+		t.Fatal(stale)
+	}
+	next, _, created, err := db.RegenerateThumbnail(ctx, f.library.ID, stale.ID, "presentation-repair-"+stale.ID, false)
+	if err != nil || !created {
+		t.Fatalf("repair failed: %v %v", created, err)
+	}
+	if next.Status != "pending" || next.JobID == a.JobID {
+		t.Fatalf("no rebuild: %+v", next)
+	}
+}
