@@ -131,3 +131,21 @@ it('advances once on natural end, including while the next cursor page loads', a
   view.page('two', 'three');
   await waitFor(() => expect(screen.getByTestId('active').dataset.id).toBe('three'));
 });
+
+it('starts on the chosen vertical and lets the viewer retry a failed tail', async () => {
+  const client = new QueryClient();
+  const loadNext = vi.fn(async () => {});
+  const view = (nextFailed: boolean) => (
+    <QueryClientProvider client={client}>
+      <ClipViewer items={items('one','two')} initialId="two" onClose={vi.fn()}
+        hasNext loadNext={loadNext} nextFailed={nextFailed} />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(view(false));
+  expect((await screen.findByTestId('active')).dataset.id).toBe('two');
+  expect(loadNext).toHaveBeenCalledOnce();
+  rerender(view(true));
+  fireEvent.click(screen.getByText('Retry next'));
+  expect(loadNext).toHaveBeenCalledTimes(2);
+  expect(screen.getByTestId('active').dataset.id).toBe('two');
+});

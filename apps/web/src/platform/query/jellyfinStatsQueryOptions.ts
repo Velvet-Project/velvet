@@ -34,6 +34,9 @@ export interface JellyfinStatsData {
 const fetchJellyfinStats = async (): Promise<JellyfinStatsData> => {
   const response = await fetch('/jellyfin/_stats');
 
+  if (response.status === 404 || response.headers?.get('content-type')?.includes('text/html')) {
+    throw new Error('integration_disabled');
+  }
   if (!response.ok) {
     throw new Error('Failed to fetch stats');
   }

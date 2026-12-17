@@ -38,6 +38,25 @@ const HomepageRecommendationRail = React.lazy(
   () => import('../../modules/homepage/components/HomepageRecommendationRail')
 );
 
+const VerticalShelf = React.lazy(() => import('../../modules/homepage/components/VerticalShelf'));
+
+// Avoid competing with the initial recommendation and resume requests.
+function NearbyVerticals(props: React.ComponentProps<typeof VerticalShelf>) {
+  const [near, setNear] = React.useState(typeof IntersectionObserver === 'undefined');
+  const observe = React.useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setNear(true);
+      },
+      { rootMargin: '500px 0px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return near ? <VerticalShelf {...props} /> : <div ref={observe} aria-hidden="true" />;
+}
+
 const Homepage: React.FC = () => {
   const tablet = useSharedMediaQuery('(min-width: 768px)');
   const desktop = useSharedMediaQuery('(min-width: 1024px)');
@@ -299,6 +318,17 @@ const Homepage: React.FC = () => {
           )
         )}
       </HomepageRecommendationRail>
+      {!rankingPending && feedState.libraryId && vrFilter !== 'vr-only' && vrFilter !== 'clips' && (
+        <React.Suspense fallback={null}>
+          <NearbyVerticals
+            key={feedState.libraryId}
+            libraryId={feedState.libraryId}
+            displayed={displayed}
+            feed={feed}
+            feedback={feedback.items}
+          />
+        </React.Suspense>
+      )}
     </>
   );
   const waiting = (

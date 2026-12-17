@@ -277,28 +277,27 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
                 <div data-help-tour="content-category">
                   <ContentCategoryDropdown />
                 </div>
+              </div>
+              <div data-help-tour="video-type">
+                <VideoTypeDropdown
+                  showClips={pathname !== '/films'}
+                  clipsActive={pathname === '/scenes' && location.search.orientation === 'portrait'}
+                  clearOrientation={() => {
+                    void navigate({
+                      to: '/scenes',
+                      replace: true,
+                      search: {
+                        ...location.search,
+                        orientation: undefined,
+                        cursor: undefined,
+                        page: undefined,
+                      },
+                    });
+                  }}
+                />
+              </div>
 
-                <div data-help-tour="video-type">
-                  <VideoTypeDropdown
-                    showClips={pathname !== '/films'}
-                    clipsActive={
-                      pathname === '/scenes' && location.search.orientation === 'portrait'
-                    }
-                    clearOrientation={() => {
-                      void navigate({
-                        to: '/scenes',
-                        replace: true,
-                        search: {
-                          ...location.search,
-                          orientation: undefined,
-                          cursor: undefined,
-                          page: undefined,
-                        },
-                      });
-                    }}
-                  />
-                </div>
-
+              <div className="hidden items-center gap-1 lg:flex">
                 <div className="mx-1 h-6 w-px bg-noir-700" aria-hidden="true" />
 
                 <div data-help-tour="quick-settings">

@@ -39,6 +39,40 @@ export default function MediaProcessingTools({ libraryId }: { libraryId: string 
                 )
             )}
           </dl>
+          {data.previewBacklog && data.previewGeneration && (
+            <p className="text-sm text-pearl-300">
+              {t`Scrubbers`} {data.previewBacklog.scrubbers.toLocaleString(getFormattingLocale())}
+              {' · '}
+              {t`Hover previews`}{' '}
+              {data.previewBacklog.previews.toLocaleString(getFormattingLocale())}
+              {' · '}
+              {t`VR hover previews`}{' '}
+              {data.previewBacklog.stereoPreviews.toLocaleString(getFormattingLocale())}
+              {data.previewBacklog.oldestDueAt && (
+                <span className="block">
+                  {t`Oldest due before policy limits`} ·{' '}
+                  {new Date(data.previewBacklog.oldestDueAt).toLocaleString(getFormattingLocale())}
+                </span>
+              )}
+              {data.previewBacklog.lastAssetSuccessAt !== undefined && (
+                <span className="block">
+                  {t`Last successful asset`} ·{' '}
+                  {data.previewBacklog.lastAssetSuccessAt
+                    ? new Date(data.previewBacklog.lastAssetSuccessAt).toLocaleString(
+                        getFormattingLocale()
+                      )
+                    : t`None in 24 hours`}
+                </span>
+              )}
+              <span className="block text-pearl-400">
+                {data.previewGeneration.mode === 'trickle'
+                  ? t`Slow trickle allows up to ${data.previewGeneration.tricklePerHour} background starts per hour for each kind. Visible items take priority.`
+                  : data.previewGeneration.mode === 'on_demand_only'
+                    ? t`Waiting until someone views an item.`
+                    : t`Processing the full backlog as capacity allows.`}
+              </span>
+            </p>
+          )}
           {data.paused && (
             <p className="text-sm text-amber-200">{t`Background processing is paused.`}</p>
           )}

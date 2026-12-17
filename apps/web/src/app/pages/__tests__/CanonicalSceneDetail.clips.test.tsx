@@ -166,7 +166,7 @@ describe('CanonicalSceneDetail saved clips', () => {
       clip({ id: 'elsewhere', sceneId: 'another-scene', name: 'Elsewhere' }),
     ];
     renderDetail();
-    const section = await screen.findByRole('region', { name: 'Your clips' });
+    const section = await screen.findByRole('region', { name: 'Saved clips' });
     expect(within(section).queryByText('Elsewhere')).toBeNull();
     const video = fakeVideo();
     await waitFor(() => expect(player.latest).toBeDefined());
@@ -189,7 +189,7 @@ describe('CanonicalSceneDetail saved clips', () => {
     renderDetail();
     await waitFor(() => expect(player.latest).toBeDefined());
     expect(player.latest!.onSaveLoop).toBeUndefined();
-    expect(screen.queryByRole('region', { name: 'Your clips' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Saved clips' })).toBeNull();
   });
 
   it('saves the A-B loop as a clip of this scene, named after the scene and its range', async () => {

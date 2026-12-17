@@ -21,7 +21,7 @@ const SceneClips: React.FC<SceneClipsProps> = ({ sceneId, onPlay }) => {
   return (
     <section aria-labelledby="scene-clips-heading" className="space-y-2">
       <h3 id="scene-clips-heading" className="text-sm font-medium text-pearl-50">
-        {t`Your clips`}
+        {t`Saved clips`}
       </h3>
       <ul className="divide-y divide-noir-800 overflow-hidden rounded-lg border border-noir-800">
         {clips.map((clip) => (

@@ -12,6 +12,24 @@ import {
 
 type FingerprintOperation = 'queue-missing' | 'retry-failed';
 
+function failureLabel(reason: string) {
+  switch (reason) {
+    case 'media_damaged':
+      return t`Decode error — check the source file`;
+    case 'source_unavailable':
+      return t`Source unavailable — check the storage connection`;
+    case 'fingerprint_deferred_slow_seek':
+      return t`Slow seek — retry deferred`;
+    case 'software_generation_failed':
+      return t`Software generation failed`;
+    case 'media_decode_failed':
+    case 'media_undecodable':
+      return t`Unsupported or unreadable video`;
+    default:
+      return reason.replaceAll('_', ' ');
+  }
+}
+
 const ACTIVE_OPERATION_STATUSES = new Set<string>(['queued', 'running', 'cancelling']);
 
 const formatCount = (value: number): string => value.toLocaleString(getFormattingLocale());
@@ -43,6 +61,7 @@ const OperationProgress: React.FC<{ job: OperationalJob | null }> = ({ job }) =>
 
 const LibraryFingerprintsAdmin: React.FC<{ libraryId: string }> = ({ libraryId }) => {
   const [confirming, setConfirming] = useState<FingerprintOperation | null>(null);
+  const [reason, setReason] = useState<string>();
   const status = useQuery(libraryFingerprintsQuery(libraryId));
   const start = useAdminMutation(startLibraryFingerprintOperationMutation, {
     onSuccess: () => setConfirming(null),
@@ -55,13 +74,18 @@ const LibraryFingerprintsAdmin: React.FC<{ libraryId: string }> = ({ libraryId }
     data?.retryFailed && ACTIVE_OPERATION_STATUSES.has(data.retryFailed.status)
   );
 
+  const eligible =
+    data?.failedByReason.reduce(
+      (sum, row) => sum + (!reason || reason === row.reason ? row.count - (row.deferred ?? 0) : 0),
+      0
+    ) ?? 0;
   const confirmText = (operation: FingerprintOperation): string =>
     operation === 'queue-missing'
       ? plural(data?.queueable ?? 0, {
           one: 'Queue a fingerprint job for # video that has none?',
           other: 'Queue fingerprint jobs for # videos that have none?',
         })
-      : plural(data?.failed ?? 0, {
+      : plural(eligible, {
           one: 'Requeue # failed fingerprint job, including canceled ones and ones past the automatic retry limit?',
           other:
             'Requeue # failed fingerprint jobs, including canceled ones and ones past the automatic retry limit?',
@@ -121,8 +145,28 @@ const LibraryFingerprintsAdmin: React.FC<{ libraryId: string }> = ({ libraryId }
               <ul className="mt-1 space-y-1 text-xs text-pearl-400">
                 {data.failedByReason.map((failure) => (
                   <li key={failure.reason} className="flex gap-3">
-                    <span className="font-mono text-pearl-300">{failure.reason}</span>
+                    <span className="text-pearl-300" title={failure.reason}>
+                      {failureLabel(failure.reason)}
+                    </span>
                     <span>{formatCount(failure.count)}</span>
+                    {failure.deferred !== undefined && (
+                      <button
+                        type="button"
+                        className="min-h-11 text-crimson-300 disabled:opacity-50"
+                        disabled={
+                          failure.count <= failure.deferred ||
+                          retryActive ||
+                          start.isPending ||
+                          !!confirming
+                        }
+                        onClick={() => {
+                          setReason(failure.reason);
+                          setConfirming('retry-failed');
+                        }}
+                      >
+                        {t`Retry eligible`} ({failure.count - failure.deferred})
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -145,7 +189,10 @@ const LibraryFingerprintsAdmin: React.FC<{ libraryId: string }> = ({ libraryId }
                 <button
                   type="button"
                   disabled={affected === 0 || active || start.isPending || confirming !== null}
-                  onClick={() => setConfirming(operation)}
+                  onClick={() => {
+                    setReason(undefined);
+                    setConfirming(operation);
+                  }}
                   className="min-h-[44px] rounded-md border border-noir-600 px-3 text-sm text-pearl-200 hover:bg-noir-800 disabled:opacity-45"
                 >
                   {label}
@@ -156,12 +203,20 @@ const LibraryFingerprintsAdmin: React.FC<{ libraryId: string }> = ({ libraryId }
           </div>
           {confirming ? (
             <div className="mt-3 flex flex-col gap-3 rounded-md border border-noir-700 bg-noir-850 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-pearl-300">{confirmText(confirming)}</p>
+              <p className="text-sm text-pearl-300">
+                {confirming === 'retry-failed' && reason && (
+                  <strong className="block">{failureLabel(reason)}</strong>
+                )}
+                {confirmText(confirming)}
+              </p>
+              {confirming === 'retry-failed' && (
+                <p className="text-sm text-pearl-300">{t`Check unavailable or damaged sources first. Jobs still waiting after a slow seek will be skipped.`}</p>
+              )}
               <div className="flex gap-2">
                 <button
                   type="button"
-                  disabled={start.isPending}
-                  onClick={() => start.mutate({ libraryId, operation: confirming })}
+                  disabled={start.isPending || (confirming === 'retry-failed' && eligible === 0)}
+                  onClick={() => start.mutate({ libraryId, operation: confirming, reason })}
                   className="min-h-[44px] rounded-md bg-crimson-700 px-3 text-sm font-medium text-white hover:bg-crimson-600 disabled:opacity-50"
                 >
                   {start.isPending ? t`Queueing…` : t`Confirm`}

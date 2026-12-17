@@ -1451,6 +1451,12 @@ app.use('/api/headset', (_req, res) =>
 // ===========================================
 // Mount Jellyfin-compatible API endpoints for media player apps
 // Both /jellyfin and /emby paths are supported (same protocol)
+if (!JELLYFIN_ENABLED) {
+  app.get('/jellyfin/_stats', (_req, res) =>
+    res.status(404).json({ code: 'integration_disabled' })
+  );
+}
+
 if (JELLYFIN_ENABLED) {
   app.use('/jellyfin', jellyfinRoutes);
   app.use('/emby', jellyfinRoutes);

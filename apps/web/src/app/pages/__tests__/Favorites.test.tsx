@@ -369,7 +369,7 @@ it('opens a collection deep link and lets users switch between counted panels', 
 
   const nav = await screen.findByRole('navigation', { name: 'Collection', exact: true });
   const saved = within(nav).getByRole('link', { name: /^Saved searches\s*1$/ });
-  const clips = within(nav).getByRole('link', { name: /^Saved moments\s*0$/ });
+  const clips = within(nav).getByRole('link', { name: /^Saved clips\s*0$/ });
   expect(saved).toHaveAttribute('href', '/collection?tab=saved-searches');
   expect(saved).toHaveAttribute('aria-current', 'page');
   expect(clips).toHaveAttribute('href', '/collection?tab=clips');

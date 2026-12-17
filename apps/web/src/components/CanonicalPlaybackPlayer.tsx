@@ -134,7 +134,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
   const [isActivated, setIsActivated] = useState(prominent);
   useEffect(() => {
     // A prominent player plays as soon as the scene opens; opening it is the play intent.
-    if (prominent) startJourney('play_first_frame');
+    if (prominent && autoPlay) startJourney('play_first_frame');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mount (keyed by rendition)
   }, []);
   const activate = () => {

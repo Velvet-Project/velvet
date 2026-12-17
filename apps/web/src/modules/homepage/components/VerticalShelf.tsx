@@ -1,0 +1,96 @@
+import React, { useState } from 'react';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { t } from '@lingui/core/macro';
+import { useSettings } from '../../../app/context/SettingsProvider';
+import { useScopedClientPolicy } from '../../../app/context/ClientPolicyProvider';
+import { HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
+import { useSessionHistory } from '../../../hooks/useSessionHistory';
+import { useSharedMediaQuery } from '../../../hooks/useSharedMediaQuery';
+import CanonicalSceneCard from '../../../components/CanonicalSceneCard';
+import {
+  canonicalSceneBrowseRequest,
+  canonicalScenesQueryOptions,
+} from '../../browse/canonicalSceneBrowseQuery';
+import { verticalVideoCandidates } from '../../browse/verticalVideo';
+import type { RecommendationFeedback } from '../../../platform/velvet/recommendationFeedbackSdk';
+import { homeSection } from './HomeSection';
+
+const ClipViewer = React.lazy(() => import('../../../app/pages/ClipViewer'));
+
+interface Props {
+  libraryId: string;
+  displayed: ReadonlySet<string>;
+  feed: readonly { id: string }[];
+  feedback: readonly RecommendationFeedback[];
+}
+
+export default function VerticalShelf({ libraryId, displayed, feed, feedback }: Props) {
+  const { contentCategory, watchedSceneVisibility, excludedEntities } = useSettings();
+  const { history } = useSessionHistory();
+  const { imagesAllowed } = useScopedClientPolicy(libraryId);
+  const desktop = useSharedMediaQuery('(min-width: 1024px)');
+  const [start, setStart] = useState<string>();
+  const request = canonicalSceneBrowseRequest(
+    { orientation: 'portrait' },
+    {
+      isAdmin: false,
+      vrFilter: 'clips',
+      contentCategory,
+      watchedSceneVisibility,
+      excludedEntities,
+      viewedSceneIds: history.map((entry) => entry.id),
+    }
+  );
+  const results = useInfiniteQuery(canonicalScenesQueryOptions(libraryId, request));
+  const omit = new Set(displayed);
+  for (const scene of feed) omit.add(scene.id);
+  for (const row of feedback) {
+    if (row.libraryId === libraryId && row.action === 'dismiss' && row.kind === 'scene')
+      omit.add(row.id);
+  }
+  const items = verticalVideoCandidates(
+    results.data?.pages.flatMap((page) => page.items) ?? []
+  ).filter((scene) => !omit.has(scene.id));
+  if (!items.length) return null;
+  return homeSection({
+    title: t`Verticals`,
+    action: (
+      <Link
+        to="/scenes"
+        search={{ library: libraryId, orientation: 'portrait' }}
+        className={HOMEPAGE_SECTION_ACTION_CLASS}
+        aria-label={t`View all verticals`}
+      >{t`View All`}</Link>
+    ),
+    children: (
+      <>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+          {items.slice(0, desktop ? 5 : 4).map((scene) => (
+            <li key={scene.id} className="min-w-0">
+              <CanonicalSceneCard
+                scene={scene}
+                imagesAllowed={imagesAllowed}
+                compactPoster
+                onPlayVertical={setStart}
+              />
+            </li>
+          ))}
+        </ul>
+        {start && (
+          <React.Suspense fallback={<p role="status">{t`Loading player…`}</p>}>
+            <ClipViewer
+              initialId={start}
+              items={items}
+              onClose={() => setStart(undefined)}
+              pending={results.isFetching}
+              hasNext={results.hasNextPage}
+              nextFailed={results.isFetchNextPageError}
+              loadNext={() => results.fetchNextPage({ cancelRefetch: false })}
+            />
+          </React.Suspense>
+        )}
+      </>
+    ),
+  });
+}

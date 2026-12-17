@@ -195,7 +195,7 @@ const Stats: React.FC = () => {
 
   const pollingControllers = useMemo(
     () =>
-      autoRefresh
+      autoRefresh && !error
         ? [
             {
               interval: 5000,
@@ -217,7 +217,7 @@ const Stats: React.FC = () => {
             },
           ]
         : [],
-    [autoRefresh, refetch]
+    [autoRefresh, refetch, error]
   );
 
   useVisibilityPolling(pollingControllers, { minHiddenMs: 5000 });
@@ -245,7 +245,11 @@ const Stats: React.FC = () => {
   if (error && !data) {
     return (
       <div className="min-h-screen bg-noir-950 flex items-center justify-center">
-        <div className="text-red-400 text-xl">{t`We couldn’t load server activity.`}</div>
+        <div className="text-red-400 text-xl">
+          {error.message === 'integration_disabled'
+            ? t`Jellyfin activity is unavailable on this server.`
+            : t`We couldn’t load server activity.`}
+        </div>
       </div>
     );
   }

@@ -458,7 +458,7 @@ const PlaylistDetail: React.FC = () => {
                     onClick={() => setClipList(playlist.id)}
                     className="min-h-11 rounded-lg border border-noir-600 px-4 text-pearl-100 hover:bg-noir-800"
                   >
-                    {t`Play clips`}
+                    {t`Play verticals`}
                   </button>
                 )}
                 {playableItems.length > 0 && (

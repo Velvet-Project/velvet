@@ -21,7 +21,8 @@ const getVideoTypeOptions = (includeClips: boolean): VideoTypeOption[] => {
     { value: 'no-vr', label: t`Standard`, Icon: ComputerDesktopIcon },
     { value: 'vr-only', label: t`VR`, Icon: CubeTransparentIcon },
   ];
-  if (includeClips) options.push({ value: 'clips', label: t`Clips`, Icon: DevicePhoneMobileIcon });
+  if (includeClips)
+    options.push({ value: 'clips', label: t`Verticals`, Icon: DevicePhoneMobileIcon });
   return options;
 };
 

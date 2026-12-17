@@ -583,7 +583,7 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
       >
         {alphabetic && entities.length > 0 && (
           // Small screens keep the select; large ones get the rail beside the grid.
-          <nav aria-label={t`A–Z`} className="mb-4 lg:hidden">
+          <nav aria-label={t`A–Z`} className="mb-4 lg:[@media(min-height:820px)]:hidden">
             <label className="flex min-h-11 items-center gap-3 text-sm text-pearl-400">
               {t`A–Z`}
               <select

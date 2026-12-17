@@ -16,6 +16,9 @@ type ClipItem = Pick<CanonicalSceneListItem, 'id' | 'title' | 'libraryId' | 'car
 
 interface Props {
   items: ClipItem[];
+  initialId?: string;
+  nextFailed?: boolean;
+  previousFailed?: boolean;
   onClose: () => void;
   hasNext?: boolean;
   hasPrevious?: boolean;
@@ -80,6 +83,9 @@ function Clip({ item, autoPlay }: { item: ClipItem; autoPlay: boolean }) {
 // A keyed player owns the only playback session. The next item warms metadata only.
 export default function ClipViewer({
   items,
+  initialId,
+  nextFailed,
+  previousFailed,
   onClose,
   hasNext,
   hasPrevious,
@@ -89,7 +95,7 @@ export default function ClipViewer({
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const [id, setId] = useState(items[0].id);
+  const [id, setId] = useState(initialId ?? items[0].id);
   const index = items.findIndex((item) => item.id === id);
   const current = items[index];
   const next = items[index + 1];
@@ -125,6 +131,7 @@ export default function ClipViewer({
       next ||
       pending ||
       !hasNext ||
+      nextFailed ||
       !automatic ||
       !visible ||
       requestedTail.current === id
@@ -132,7 +139,7 @@ export default function ClipViewer({
       return;
     requestedTail.current = id;
     void loadNext?.();
-  }, [current, next, pending, hasNext, automatic, visible, id, loadNext]);
+  }, [current, next, pending, hasNext, nextFailed, automatic, visible, id, loadNext]);
   const [step, setStep] = useState(0);
   const destination = items[index + step];
   useEffect(() => {
@@ -140,11 +147,15 @@ export default function ClipViewer({
       onClose();
       return;
     }
+    if ((step > 0 && nextFailed) || (step < 0 && previousFailed)) {
+      setStep(0);
+      return;
+    }
     if (step && destination) {
       setId(destination.id);
       setStep(0);
     }
-  }, [current, destination, step, onClose]);
+  }, [current, destination, step, onClose, nextFailed, previousFailed]);
   const move = (delta: number) => {
     const target = items[index + delta];
     if (target) {
@@ -154,13 +165,13 @@ export default function ClipViewer({
     }
     if (!(delta > 0 ? hasNext : hasPrevious)) return;
     setStep(delta);
-    if (!pending && (delta < 0 || requestedTail.current !== id))
+    if (!pending && (delta < 0 || nextFailed || requestedTail.current !== id))
       void (delta > 0 ? loadNext?.() : loadPrevious?.());
   };
   return (
     <dialog
       ref={dialog}
-      aria-label={t`Clips`}
+      aria-label={t`Verticals`}
       onCancel={onClose}
       onEndedCapture={(event) => {
         if (automatic && visible && event.target instanceof HTMLVideoElement && event.target.ended)
@@ -212,14 +223,18 @@ export default function ClipViewer({
           className="min-h-11 px-3 disabled:opacity-50"
           disabled={index <= 0 && (!hasPrevious || pending)}
           onClick={() => move(-1)}
-        >{t`Previous`}</button>
+        >
+          {previousFailed && index === 0 ? t`Retry previous` : t`Previous`}
+        </button>
         <button type="button" className="min-h-11 px-3" onClick={onClose}>{t`Close`}</button>
         <button
           type="button"
           className="min-h-11 px-3 disabled:opacity-50"
           disabled={!next && (!hasNext || pending)}
           onClick={() => move(1)}
-        >{t`Next`}</button>
+        >
+          {nextFailed && !next ? t`Retry next` : t`Next`}
+        </button>
       </div>
     </dialog>
   );

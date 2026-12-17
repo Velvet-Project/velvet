@@ -70,32 +70,39 @@ const LibraryProcessingAdmin: React.FC<{ libraryId: string }> = ({ libraryId }) 
             />
           </div>
           {summary.failures.length ? (
-            <ul className="divide-y divide-noir-700">
-              {summary.failures.map((failure) => (
-                <li
-                  key={`${failure.kind}-${failure.id}`}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
-                >
-                  <div className="min-w-0 flex-1 text-sm">
-                    <p className="text-pearl-300">
-                      {failure.message || 'Processing failed. Check source availability and retry.'}
-                    </p>
-                    <p className="mt-1 break-words text-xs text-pearl-500">
-                      {failure.kind} · {failure.id} · {failure.code}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={`Retry ${failure.kind} ${failure.id}`}
-                    disabled={retry.isPending}
-                    onClick={() => retry.mutate({ libraryId, failure })}
-                    className="min-h-[44px] rounded-md border border-noir-600 px-3 text-sm text-pearl-200 hover:bg-noir-800 disabled:opacity-45"
+            <details>
+              <summary className="min-h-11 cursor-pointer py-3 text-sm text-crimson-300">
+                Review recent failures ({summary.failures.length})
+              </summary>
+              <ul className="divide-y divide-noir-700">
+                {summary.failures.map((failure) => (
+                  <li
+                    key={`${failure.kind}-${failure.id}`}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
                   >
-                    Retry {failure.kind}
-                  </button>
-                </li>
-              ))}
-            </ul>
+                    <div className="min-w-0 flex-1 text-sm">
+                      <p className="text-pearl-300">
+                        {failure.code === 'probe_failed'
+                          ? 'Check that the file exists and is readable. If it is, verify the media format before retrying.'
+                          : failure.message || 'Processing failed. Check source availability and retry.'}
+                      </p>
+                      <p className="mt-1 break-words select-all text-xs text-pearl-500">
+                        {failure.kind} · {failure.id} · {failure.code}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Retry ${failure.kind} ${failure.id}`}
+                      disabled={retry.isPending}
+                      onClick={() => retry.mutate({ libraryId, failure })}
+                      className="min-h-[44px] rounded-md border border-noir-600 px-3 text-sm text-pearl-200 hover:bg-noir-800 disabled:opacity-45"
+                    >
+                      Retry {failure.kind}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
           ) : null}
         </>
       ) : null}

@@ -107,6 +107,14 @@ function PerformerProposalBadge({ libraryId }: { libraryId: string | null }) {
   );
 }
 
+// Retain drafts when switching sections without subscribing to hidden panels.
+function AdminPanel({ active, children }: { active: boolean; children: React.ReactNode }) {
+  const [visited, setVisited] = useState(active);
+  if (active && !visited) setVisited(true);
+  if (!active && !visited) return null;
+  return <React.Activity mode={active ? 'visible' : 'hidden'}>{children}</React.Activity>;
+}
+
 const Admin: React.FC = () => {
   const { user, isLoading } = useSessionAuth();
   const scrollSurface = useAppScrollSurface();
@@ -314,12 +322,6 @@ const Admin: React.FC = () => {
                 </a>
               );
             })}
-            <a
-              className="inline-flex min-h-11 items-center px-3 text-sm text-crimson-300 hover:underline"
-              href="/licenses.txt"
-              target="_blank"
-              rel="noopener noreferrer"
-            >{t`Open-source credits`}</a>
           </nav>
 
           {/* The app shell owns <main>; this is the section focus target named for its purpose. */}
@@ -364,7 +366,7 @@ const Admin: React.FC = () => {
               hidden={activeSection !== 'media-processing'}
               className="[&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0"
             >
-              {selectedLibraryId ? (
+              {activeSection === 'media-processing' && selectedLibraryId ? (
                 <LibraryProcessingAdmin key={selectedLibraryId} libraryId={selectedLibraryId} />
               ) : (
                 <p className="text-sm text-pearl-400">{t`Select a library in Library first.`}</p>
@@ -379,13 +381,17 @@ const Admin: React.FC = () => {
               hidden={activeSection !== 'metadata-providers'}
               className="[&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0"
             >
-              <MetadataProvidersAdmin />
+              <AdminPanel active={activeSection === 'metadata-providers'}>
+                <MetadataProvidersAdmin />
+              </AdminPanel>
             </div>
             <div
               hidden={activeSection !== 'review-inbox'}
               className="[&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0"
             >
-              <ReviewInboxAdmin libraryId={selectedLibraryId} />
+              {activeSection === 'review-inbox' && (
+                <ReviewInboxAdmin libraryId={selectedLibraryId} />
+              )}
             </div>
             {/* An old #possible-same-performers link lands here: the queue has its own page. */}
             <div hidden={activeSection !== 'possible-same-performers'}>
@@ -418,20 +424,22 @@ const Admin: React.FC = () => {
               hidden={activeSection !== 'catalog-transfer'}
               className="[&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0"
             >
-              <CatalogTransferAdmin />
+              <AdminPanel active={activeSection === 'catalog-transfer'}>
+                <CatalogTransferAdmin />
+              </AdminPanel>
             </div>
             <div
               hidden={activeSection !== 'operational-jobs'}
               className="[&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0"
             >
-              <JobOperationsAdmin />
+              {activeSection === 'operational-jobs' && <JobOperationsAdmin />}
               {activeSection === 'operational-jobs' ? <GpuQuarantineAdmin /> : null}
             </div>
             <div
               hidden={activeSection !== 'performance'}
               className="[&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0"
             >
-              <PerformanceAdmin />
+              {activeSection === 'performance' && <PerformanceAdmin />}
             </div>
             <div
               hidden={activeSection !== 'problem-reports'}
@@ -447,9 +455,11 @@ const Admin: React.FC = () => {
               hidden={activeSection !== 'plugins'}
               className="[&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0"
             >
-              <React.Suspense fallback={<p role="status">{t`Loading plugins…`}</p>}>
-                <PluginsAdmin />
-              </React.Suspense>
+              <AdminPanel active={activeSection === 'plugins'}>
+                <React.Suspense fallback={<p role="status">{t`Loading plugins…`}</p>}>
+                  <PluginsAdmin />
+                </React.Suspense>
+              </AdminPanel>
             </div>
             <div hidden={activeSection !== 'client-policy'}>
               {activeSection === 'client-policy' ? (
@@ -476,14 +486,24 @@ const Admin: React.FC = () => {
               {activeSection === 'server' ? (
                 <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
                   <ServerIdentityAdmin />
+                  <a
+                    className="inline-flex min-h-11 items-center px-3 text-sm text-crimson-300 hover:underline"
+                    href="/licenses.txt"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >{t`Open-source credits`}</a>
                 </React.Suspense>
               ) : null}
             </div>
             <div hidden={activeSection !== 'duplicate-review'}>
-              <DedupeReviewAdmin />
+              <AdminPanel active={activeSection === 'duplicate-review'}>
+                <DedupeReviewAdmin />
+              </AdminPanel>
             </div>
             <div hidden={activeSection !== 'assisted-curation'}>
-              <AssistedCurationAdmin />
+              <AdminPanel active={activeSection === 'assisted-curation'}>
+                <AssistedCurationAdmin />
+              </AdminPanel>
             </div>
           </div>
         </div>

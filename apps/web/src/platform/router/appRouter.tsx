@@ -59,9 +59,18 @@ const SFWInbox = lazyRouteComponent(() => import('../../app/pages/sfw/SFWInbox')
 const SFWAllMail = lazyRouteComponent(() => import('../../app/pages/sfw/SFWAllMail'));
 const SFWStarred = lazyRouteComponent(() => import('../../app/pages/sfw/SFWStarred'));
 const SFWMailView = lazyRouteComponent(() => import('../../app/pages/sfw/SFWMailView'));
-const SFWContacts = lazyRouteComponent(() => import('../../app/pages/sfw/SFWContacts'));
-const SFWSenders = lazyRouteComponent(() => import('../../app/pages/sfw/SFWSenders'));
-const SFWLabels = lazyRouteComponent(() => import('../../app/pages/sfw/SFWLabels'));
+const SFWContacts = lazyRouteComponent(
+  () => import('../../app/pages/sfw/MailDirectory'),
+  'SFWContacts'
+);
+const SFWSenders = lazyRouteComponent(
+  () => import('../../app/pages/sfw/MailDirectory'),
+  'SFWSenders'
+);
+const SFWLabels = lazyRouteComponent(
+  () => import('../../app/pages/sfw/MailDirectory'),
+  'SFWLabels'
+);
 const SFWFolders = lazyRouteComponent(() => import('../../app/pages/sfw/SFWFolders'));
 const SFWMailSettings = lazyRouteComponent(() => import('../../components/sfw/SFWMailSettings'));
 const Scenes = lazyRouteComponent(() => import('../../app/pages/CanonicalScenes'));

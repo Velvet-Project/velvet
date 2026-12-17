@@ -168,10 +168,12 @@ export const startLibraryFingerprintOperationMutation = defineAdminMutation({
   mutationFn: ({
     libraryId,
     operation,
+    reason,
   }: {
     libraryId: string;
+    reason?: string;
     operation: 'queue-missing' | 'retry-failed';
-  }) => startLibraryFingerprintOperation(libraryId, operation),
+  }) => startLibraryFingerprintOperation(libraryId, operation, reason),
   onSuccess: (client, _result, { libraryId }) =>
     Promise.all([
       client.invalidateQueries({ queryKey: queryKeys.libraryFingerprints(libraryId) }),

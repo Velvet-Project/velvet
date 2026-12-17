@@ -117,7 +117,7 @@ describe('saved clips', () => {
         clip({ id: 'new', name: 'Newer', createdAt: '2026-11-19T12:00:00Z' }),
       ];
       renderWithClient(<AccountClipsSection />);
-      const section = await screen.findByRole('region', { name: 'Saved moments' });
+      const section = await screen.findByRole('region', { name: 'Saved clips' });
       const rows = await within(section).findAllByRole('listitem');
       expect(rows.map((row) => within(row).getAllByRole('button')[0].textContent)).toEqual([
         'Newer12:34–13:10',
@@ -132,7 +132,7 @@ describe('saved clips', () => {
         clip({ id: 'later', name: 'Later', startMs: 800_250, createdAt: '2026-11-17T12:00:00Z' }),
       ];
       renderWithClient(<AccountClipsSection />);
-      const section = await screen.findByRole('region', { name: 'Saved moments' });
+      const section = await screen.findByRole('region', { name: 'Saved clips' });
       await within(section).findAllByRole('listitem');
       const sources = within(section)
         .getAllByTestId('clip-thumbnail')
@@ -153,7 +153,7 @@ describe('saved clips', () => {
       server.failList = true;
       renderWithClient(<AccountClipsSection />);
       expect((await screen.findByRole('alert')).textContent).toMatch(
-        /Saved moments could not be loaded/
+        /Saved clips could not be loaded/
       );
     });
 
@@ -222,7 +222,7 @@ describe('saved clips', () => {
       server.stored = [clip({ id: 'here', name: 'Here' }), clip({ id: 'there', sceneId: 'other' })];
       const onPlay = vi.fn();
       renderWithClient(<SceneClips sceneId="scene-b" onPlay={onPlay} />);
-      const section = await screen.findByRole('region', { name: 'Your clips' });
+      const section = await screen.findByRole('region', { name: 'Saved clips' });
       expect(within(section).getAllByRole('listitem')).toHaveLength(1);
       fireEvent.click(within(section).getByRole('button', { name: 'Play Here' }));
       expect(onPlay).toHaveBeenCalledWith(expect.objectContaining({ id: 'here' }));

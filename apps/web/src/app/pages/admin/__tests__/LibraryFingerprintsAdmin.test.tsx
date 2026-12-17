@@ -80,7 +80,7 @@ it('shows fingerprint coverage, work, and failures by reason', async () => {
   expect(value('Failed')).toBe('30,705');
   expect(value('Completed in the last 24 hours')).toBe('2,512');
   expect(
-    within(section).getByText('software_generation_failed').nextElementSibling?.textContent
+    within(section).getByText('Software generation failed').nextElementSibling?.textContent
   ).toBe('28,128');
   expect(within(section).getByText('cancelled')).toBeTruthy();
   expect(new URL((fetchMock.mock.calls[0][0] as Request).url).pathname).toBe(
@@ -176,5 +176,28 @@ it('disables actions with nothing to do and reports a failed start', async () =>
       'The fingerprint operation could not be started. Refresh the status and try again.'
     )
   ).toBeTruthy();
+  client.clear();
+});
+
+it('confirms only eligible failures and sends the selected reason', async () => {
+  const current = status({
+    failed: 6,
+    failedByReason: [
+      { reason: 'source_unavailable', count: 3, deferred: 1 },
+      { reason: 'media_damaged', count: 3, deferred: 0 },
+    ],
+  });
+  const fetchMock = vi.fn(async (request: Request) =>
+    Response.json(request.method === 'POST' ? { job: job({}), created: true } : current)
+  );
+  const client = renderSection(fetchMock);
+  fireEvent.click(await screen.findByRole('button', { name: 'Retry eligible (2)' }));
+  expect(screen.getByText(/Requeue 2 failed/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() =>
+    expect(fetchMock.mock.calls.find(([r]) => r.method === 'POST')?.[0].url).toContain(
+      'retry-failed?reason=source_unavailable'
+    )
+  );
   client.clear();
 });

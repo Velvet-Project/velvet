@@ -30,7 +30,7 @@ const ClipsSection: React.FC<{ collection: ReturnType<typeof useAccountClips> }>
   return (
     <section aria-labelledby="clips-heading" className="mb-8">
       <h2 id="clips-heading" className="mb-3 font-display text-2xl text-pearl-50">
-        {t`Saved moments`}
+        {t`Saved clips`}
       </h2>
       <div className="media-card">
         {clips.isPending ? (
@@ -39,7 +39,7 @@ const ClipsSection: React.FC<{ collection: ReturnType<typeof useAccountClips> }>
           </p>
         ) : clips.isError ? (
           <p role="alert" className="px-4 py-4 text-sm text-crimson-300">
-            {t`Saved moments could not be loaded. Try refreshing.`}
+            {t`Saved clips could not be loaded. Try refreshing.`}
           </p>
         ) : clips.data.length === 0 ? (
           <p className="flex items-center gap-2 px-4 py-4 text-sm text-pearl-500">

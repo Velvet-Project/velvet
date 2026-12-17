@@ -125,13 +125,15 @@ const Playlists: React.FC = () => {
               {t`Organize scenes into lists for easy playback.`}
             </p>
           </div>
-          <button
-            onClick={() => setShowCreateForm(true)}
-            className="inline-flex min-h-[36px] items-center justify-center gap-2 rounded-lg bg-crimson-600 px-4 py-2 text-sm font-medium text-pearl-50 transition-colors duration-150 hover:bg-crimson-500"
-          >
-            <PlusIcon className="h-4 w-4" />
-            {t`Create List`}
-          </button>
+          {playlists.length > 0 && !showCreateForm && (
+            <button
+              onClick={() => setShowCreateForm(true)}
+              className="inline-flex min-h-[36px] items-center justify-center gap-2 rounded-lg bg-crimson-600 px-4 py-2 text-sm font-medium text-pearl-50 transition-colors duration-150 hover:bg-crimson-500"
+            >
+              <PlusIcon className="h-4 w-4" />
+              {t`Create List`}
+            </button>
+          )}
         </div>
 
         <CollectionNavigation active="lists" />
@@ -220,23 +222,25 @@ const Playlists: React.FC = () => {
             <p className="mt-4 text-sm text-pearl-400">{t`Loading your lists...`}</p>
           </div>
         ) : playlists.length === 0 ? (
-          /* Empty State */
-          <div className="rounded-lg border border-noir-700 bg-noir-850 px-6 py-16 text-center">
-            <FilmIcon className="mx-auto mb-4 h-12 w-12 text-pearl-500" />
-            <h2 className="text-lg font-medium text-pearl-50">
-              {t`You haven’t created any lists yet`}
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-pearl-400">
-              {t`Create your first list to keep saved scenes in one place.`}
-            </p>
-            <button
-              onClick={() => setShowCreateForm(true)}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-crimson-600 px-4 py-2 text-sm text-pearl-50 transition-colors duration-150 hover:bg-crimson-500"
-            >
-              <PlusIcon className="h-4 w-4" />
-              {t`Create your first list`}
-            </button>
-          </div>
+          showCreateForm ? null : (
+            /* Empty State */
+            <div className="rounded-lg border border-noir-700 bg-noir-850 px-6 py-16 text-center">
+              <FilmIcon className="mx-auto mb-4 h-12 w-12 text-pearl-500" />
+              <h2 className="text-lg font-medium text-pearl-50">
+                {t`You haven’t created any lists yet`}
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-sm text-pearl-400">
+                {t`Create your first list to keep saved scenes in one place.`}
+              </p>
+              <button
+                onClick={() => setShowCreateForm(true)}
+                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-crimson-600 px-4 py-2 text-sm text-pearl-50 transition-colors duration-150 hover:bg-crimson-500"
+              >
+                <PlusIcon className="h-4 w-4" />
+                {t`Create your first list`}
+              </button>
+            </div>
+          )
         ) : (
           /* Playlist Grid */
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

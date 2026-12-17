@@ -1740,15 +1740,15 @@ describe('canonical scene workflow', () => {
         filteredEntry
       );
       await screen.findByRole('link', { name: 'Filtered scene' });
-      expect(screen.queryByRole('radio', { name: 'Clips' })).toBeNull();
+      expect(screen.queryByRole('radio', { name: 'Verticals' })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Video type: All' }));
-      fireEvent.click(screen.getByRole('option', { name: 'Clips' }));
+      fireEvent.click(screen.getByRole('option', { name: 'Verticals' }));
       await waitFor(() =>
         expect(sceneRequests(fetchMock).at(-1)).toContain('orientation=portrait')
       );
       expect(currentSearch().has('orientation')).toBe(false);
       expect(currentSearch().get('library')).toBe(otherLibraryId);
-      fireEvent.click(screen.getByRole('button', { name: 'Video type: Clips' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Video type: Verticals' }));
       fireEvent.click(screen.getByRole('option', { name: 'VR' }));
       await waitFor(() => expect(sceneRequests(fetchMock).at(-1)).toContain('video=vr'));
       expect(sceneRequests(fetchMock).at(-1)).not.toContain('orientation=');

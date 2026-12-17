@@ -106,7 +106,7 @@ describe('ModuleAvailabilitySettings', () => {
       'Watch history and resume positions',
       'Favorites',
       'Saved searches',
-      'Saved moments',
+      'Saved clips',
     ]);
     expect(screen.queryByText('Unavailable')).toBeNull();
     expect(screen.queryByText('Disabled')).toBeNull();

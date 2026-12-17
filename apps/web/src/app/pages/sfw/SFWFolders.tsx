@@ -1,8 +1,8 @@
 import { getFormattingLocale } from '../../../i18n/formattingLocale';
 import { useAccountKey } from '../../../platform/query/accountQueries';
 // src/pages/sfw/SFWFolders.tsx
-import React, { useState } from 'react';
-import { FolderIcon, FolderOpenIcon } from '@heroicons/react/24/outline';
+import React from 'react';
+import { FolderIcon } from '@heroicons/react/24/outline';
 import { useSFWSearch } from '../../../components/sfw/SFWContext';
 import { useQueryPlaylistFolders } from '../../../platform/query/playlistFoldersQueryOptions';
 import { t } from '@lingui/core/macro';
@@ -12,8 +12,12 @@ const SFWFolders: React.FC = () => {
   const { searchQuery } = useSFWSearch();
   const { locale } = useAppLocale();
   const account = useAccountKey();
-  const { data: playlists = [], isLoading: loading } = useQueryPlaylistFolders(account);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const {
+    data: playlists = [],
+    isLoading: loading,
+    isError,
+    refetch,
+  } = useQueryPlaylistFolders(account);
 
   const q = searchQuery.toLowerCase();
   const filtered = q
@@ -37,22 +41,28 @@ const SFWFolders: React.FC = () => {
       <div className="flex-1 overflow-y-auto">
         {loading ? (
           <div className="py-12 text-center text-gray-400 text-sm">{t`Loading folders...`}</div>
+        ) : isError ? (
+          <div role="alert" className="p-6 text-gray-700">
+            {t`Folders could not be loaded.`}
+            <button
+              type="button"
+              className="min-h-11 px-3 text-blue-700"
+              onClick={() => void refetch()}
+            >{t`Try again`}</button>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-gray-400">
             <FolderIcon className="h-8 w-8 mb-2 opacity-40" />
-            <span className="text-sm">{t`No folders yet`}</span>
+            <span className="text-sm">{q ? t`No matching folders` : t`No folders yet`}</span>
           </div>
         ) : (
           filtered.map((playlist) => {
-            const isOpen = selectedId === playlist.id;
-            const Icon = isOpen ? FolderOpenIcon : FolderIcon;
             return (
-              <button
+              <div
                 key={playlist.id}
-                className="w-full flex items-center gap-4 px-6 py-3 border-b border-gray-100 hover:bg-gray-50 transition-colors text-start"
-                onClick={() => setSelectedId(isOpen ? null : playlist.id)}
+                className="w-full flex items-center gap-4 px-6 py-3 border-b border-gray-100  text-start"
               >
-                <Icon className="h-5 w-5 shrink-0 text-blue-500" />
+                <FolderIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-blue-500" />
                 {/* Name + description */}
                 <div className="flex-1 min-w-0">
                   <span className="text-sm font-medium text-gray-800 truncate block">
@@ -71,7 +81,7 @@ const SFWFolders: React.FC = () => {
                     {playlist.itemCount}
                   </span>
                 )}
-              </button>
+              </div>
             );
           })
         )}

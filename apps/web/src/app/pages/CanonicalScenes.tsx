@@ -74,7 +74,7 @@ interface ActiveFilter {
 const SKELETON_CARD_COUNT = 10;
 
 // Plain markup rather than a component: it adds no render work to the loading commits.
-const renderSceneGridSkeleton = (isFilm: boolean, wide: boolean) => (
+const renderSceneGridSkeleton = (isFilm: boolean, wide: boolean, vertical: boolean) => (
   <div data-testid="scene-grid-skeleton" role="status" aria-busy="true" className="mt-3">
     <span className="sr-only">{isFilm ? t`Loading films…` : t`Loading scenes…`}</span>
     <ul aria-hidden="true" className={isFilm ? filmGridClassName(wide) : sceneGridClassName}>
@@ -85,7 +85,7 @@ const renderSceneGridSkeleton = (isFilm: boolean, wide: boolean) => (
           className="overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850"
         >
           <div
-            className={`${isFilm && !wide ? 'aspect-[2/3]' : 'aspect-video'} animate-pulse bg-noir-800 motion-reduced:animate-none`}
+            className={`${vertical || (isFilm && !wide) ? 'aspect-[2/3]' : 'aspect-video'} animate-pulse bg-noir-800 motion-reduced:animate-none`}
           />
           <div className="min-h-24 space-y-1 p-2">
             <div className="h-10 rounded bg-noir-800" />
@@ -210,8 +210,12 @@ const CanonicalScenes: React.FC = () => {
       sceneId
     );
   }, []);
-  const [clipScope, setClipScope] = useState<string>();
+  const [clipScope, setClipScope] = useState<{ scope: string; id: string }>();
   const selectionScope = JSON.stringify([libraryId, query, request.sceneOptions]);
+  const playVertical = useCallback(
+    (id: string) => setClipScope({ scope: selectionScope, id }),
+    [selectionScope]
+  );
   const [selection, setSelection] = useState(emptySelection);
   const canFingerprint = isAdmin && fingerprint === 'missing';
   // Every selected scene was loaded when it was picked; one whose page has since left the bounded
@@ -221,7 +225,7 @@ const CanonicalScenes: React.FC = () => {
   const selectionButton = useRef<HTMLButtonElement>(null);
   const clearSelection = useCallback(() => setSelection(emptySelection), []);
   useEffect(clearSelection, [selectionScope, isAdmin, clearSelection]);
-  useEffect(() => setClipScope(undefined), [selectionScope, scenesQuery.isError]);
+  useEffect(() => setClipScope(undefined), [selectionScope]);
   useEffect(() => {
     if (!selecting && !filtersOpen) return;
     const escape = (event: KeyboardEvent) => {
@@ -329,6 +333,7 @@ const CanonicalScenes: React.FC = () => {
         showUnorganizedStatus={isAdmin && scene.organized === false}
         imagePriority={index < columnCount ? 'high' : 'low'}
         onOpen={openScene}
+        onPlayVertical={!selecting && orientation === 'portrait' ? playVertical : undefined}
       />
     </>
   );
@@ -527,9 +532,9 @@ const CanonicalScenes: React.FC = () => {
                 <button
                   type="button"
                   className={browseActionClassName(false)}
-                  onClick={() => setClipScope(selectionScope)}
+                  onClick={() => playVertical(clips[0].id)}
                 >
-                  {t`Play clips`}
+                  {t`Play verticals`}
                 </button>
               )}
               {isAdmin && scenes.length > 0 && (
@@ -817,7 +822,7 @@ const CanonicalScenes: React.FC = () => {
           {t`Legacy Stash filters cannot be applied here. Choose the canonical performer, studio, or tag again.`}
         </div>
       )}
-      {scenesQuery.isLoading && renderSceneGridSkeleton(isFilm, wide)}
+      {scenesQuery.isLoading && renderSceneGridSkeleton(isFilm, wide, orientation === 'portrait')}
       {scenesQuery.isError && (
         <div role="alert" className="py-12 text-center text-sm text-crimson-300">
           {t`The catalog could not be loaded.`}
@@ -953,10 +958,13 @@ const CanonicalScenes: React.FC = () => {
           )}
         </div>
       )}
-      {clipScope === selectionScope && clips.length > 0 && !scenesQuery.isError && (
+      {clipScope?.scope === selectionScope && clips.length > 0 && (
         <React.Suspense fallback={<p role="status">{t`Loading player…`}</p>}>
           <ClipViewer
             items={clips}
+            initialId={clipScope.id}
+            nextFailed={scenesQuery.isFetchNextPageError}
+            previousFailed={scenesQuery.isFetchPreviousPageError}
             onClose={() => setClipScope(undefined)}
             pending={scenesQuery.isFetching}
             hasNext={!!scenesQuery.hasNextPage}

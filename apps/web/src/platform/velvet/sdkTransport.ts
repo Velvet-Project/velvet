@@ -206,13 +206,18 @@ client.interceptors.error.use((error, response, request, options) => {
     route,
     epoch,
   });
+  const retryAfterMs = parseRetryAfter(response.headers.get('Retry-After'))?.delayMs;
+  const message =
+    response.status === 429 && retryAfterMs
+      ? `Too many requests. Try again in ${Math.ceil(retryAfterMs / 1000)} seconds.`
+      : envelope?.message;
   return new VelvetSdkError(
-    envelope?.message ?? 'Velvet Server could not complete the request.',
+    message ?? 'Velvet Server could not complete the request.',
     envelope?.code,
     {
       status: response.status,
       method: request?.method ?? '',
-      retryAfterMs: parseRetryAfter(response.headers.get('Retry-After'))?.delayMs,
+      retryAfterMs,
     },
     envelope?.details
   );

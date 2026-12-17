@@ -134,6 +134,6 @@ it('plays only vertical clips in saved order from a mixed list', async () => {
       </TanStackRouterTestProvider>
     </QueryClientProvider>
   );
-  await user.click(await screen.findByRole('button', { name: 'Play clips' }));
+  await user.click(await screen.findByRole('button', { name: 'Play verticals' }));
   expect(await screen.findByRole('dialog')).toHaveTextContent('second,first');
 });

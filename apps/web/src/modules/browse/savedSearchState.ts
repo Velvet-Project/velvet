@@ -195,7 +195,7 @@ export function defaultSavedSearchName(captured: CapturedSearch, entityNames: st
   if (category === 'trans') parts.push(t`Trans`);
   if (filters.vrFilter === 'vr-only') parts.push(t`VR`);
   if (filters.vrFilter === 'no-vr') parts.push(t`Standard`);
-  if (filters.vrFilter === 'clips') parts.push(t`Clips`);
+  if (filters.vrFilter === 'clips') parts.push(t`Verticals`);
   if (captured.page === 'scenes') {
     if (entityNames.length > 0) {
       parts.push(entityNames.slice(0, 3).join(', '));

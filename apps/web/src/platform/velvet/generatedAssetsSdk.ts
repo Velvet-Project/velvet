@@ -249,12 +249,17 @@ export const getLibraryFingerprints = (
 /** Starts, or returns the already running, library-wide fingerprint operation. */
 export const startLibraryFingerprintOperation = (
   libraryId: string,
-  operation: 'queue-missing' | 'retry-failed'
+  operation: 'queue-missing' | 'retry-failed',
+  reason?: string
 ): Promise<LibraryFingerprintOperation> =>
   call(() =>
     operation === 'queue-missing'
       ? sdkQueueMissingLibraryFingerprints({ path: { libraryId }, throwOnError: true })
-      : sdkRetryFailedLibraryFingerprints({ path: { libraryId }, throwOnError: true })
+      : sdkRetryFailedLibraryFingerprints({
+          query: reason ? { reason } : undefined,
+          path: { libraryId },
+          throwOnError: true,
+        })
   );
 
 /** Every media device (each GPU of every vendor, then the CPU) and its graph per operation. */

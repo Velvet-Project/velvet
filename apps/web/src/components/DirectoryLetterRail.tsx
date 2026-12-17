@@ -122,7 +122,7 @@ const DirectoryLetterRail: React.FC<DirectoryLetterRailProps> = ({
       ref={navRef}
       aria-label={t`A–Z`}
       style={fitHeight === undefined ? undefined : { height: fitHeight }}
-      className="sticky top-28 hidden h-[calc(100dvh-9rem)] w-7 shrink-0 self-start lg:flex"
+      className="sticky top-28 hidden h-[calc(100dvh-9rem)] w-7 shrink-0 self-start lg:[@media(min-height:820px)]:flex"
     >
       <ol
         ref={listRef}

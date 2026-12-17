@@ -87,7 +87,8 @@ it('shows processing after inventory ends and retries only the selected failed i
   );
   expect(await screen.findByText('Thumbnails still processing')).toBeTruthy();
   expect(screen.getByRole('heading', { level: 2, name: 'Media processing' })).toBeTruthy();
-  expect(screen.getByText('Media inspection failed. Check the source, then retry.')).toBeTruthy();
+  fireEvent.click(screen.getByText(/Review recent failures/));
+  expect(screen.getByText(/Check that the file exists and is readable/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Retry inspection blob-1' }));
   await waitFor(() =>
     expect(

@@ -215,9 +215,8 @@ describe('Admin information architecture', () => {
     expect(screen.queryByText('Storage lifecycle')).toBeNull();
     expect(screen.queryByText('Retired Stash workflows')).toBeNull();
 
-    for (const sectionId of ['libraries', 'media-processing']) {
-      expect(document.getElementById(sectionId)).toHaveClass('admin-section-anchor');
-    }
+    expect(document.getElementById('libraries')).toHaveClass('admin-section-anchor');
+    expect(document.getElementById('media-processing')).toBeNull();
     fireEvent.click(within(navigation).getByRole('link', { name: 'Processing' }));
     const processing = screen.getByRole('region', { name: 'Media processing' });
     expect(document.getElementById('libraries')).not.toContainElement(processing);
@@ -245,6 +244,8 @@ describe('Admin information architecture', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Activity' }));
     expect(screen.queryByRole('region', { name: 'Fingerprints' })).toBeNull();
 
+    expect(screen.queryByText('Transfer tools')).toBeNull();
+    fireEvent.click(within(navigation).getByRole('link', { name: 'Import / export' }));
     expect(screen.getByText('Transfer tools')).toContainElement(
       screen.getByText('Migrate from Stash')
     );
@@ -389,7 +390,7 @@ describe('Admin information architecture', () => {
     const source = await screen.findByRole('textbox', { name: 'Source name' });
     fireEvent.change(source, { target: { value: 'New location draft' } });
     expect(screen.getByText('Library setup')).toBeVisible();
-    expect(screen.getByText('Provider connections')).not.toBeVisible();
+    expect(screen.queryByText('Provider connections')).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: 'Metadata providers' }));
     expect(await screen.findByText('Provider connections')).toBeVisible();
     expect(screen.getByText('Library setup')).not.toBeVisible();

@@ -133,7 +133,7 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
     { value: 'all', label: t`All` },
     { value: 'no-vr', label: t`Standard` },
     { value: 'vr-only', label: t`VR` },
-    { value: 'clips', label: t`Clips` },
+    { value: 'clips', label: t`Verticals` },
   ];
   const watchedSceneVisibilityOptions = [
     { value: 'show' as const, label: t`Show watched scenes` },
@@ -246,7 +246,7 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
                   />
                   <SettingsChoiceGroup
                     label={t`Video type`}
-                    description={t`Standard includes all non-VR videos. Clips shows vertical, non-VR scenes of any length.`}
+                    description={t`Standard includes all non-VR videos. Verticals shows vertical, non-VR scenes of any length.`}
                     options={videoTypeOptions}
                     value={vrFilter}
                     onChange={setVRFilter}

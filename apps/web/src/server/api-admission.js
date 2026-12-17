@@ -109,10 +109,7 @@ export const createApiRateLimiter = ({
     ),
     { browse: browseMax, media: mediaMax, playback: playbackMax }
   );
-  const rateLimited = refuse(
-    'rate_limited',
-    'Too many requests; retry after the Retry-After delay.'
-  );
+  const rateLimited = refuse('rate_limited', 'Too many requests. Please wait before trying again.');
   // An address already at its ceiling is refused before its client is looked at: rotated
   // credentials then add no client buckets, and a refusal there costs no client its budget. Below
   // the ceiling the client budget is checked first, so a request it refuses does not count against

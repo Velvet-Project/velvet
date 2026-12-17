@@ -11,6 +11,13 @@ const createScopedKey = <const TScope extends string, const TParams extends Quer
 ) => [scope, params] as const;
 
 export const queryKeys = {
+  mailDirectory: (kind: string, query: string, video?: string) =>
+    [
+      ...accountListKey(['velvet', 'mail-directory'], currentAccountKey()),
+      kind,
+      query,
+      video,
+    ] as const,
   recommendationFeedback: (account: AccountKey) =>
     accountListKey(['velvet', 'recommendation-feedback'], account),
   recommendationCandidates: (

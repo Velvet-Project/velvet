@@ -62,6 +62,7 @@ interface CanonicalSceneCardProps {
   showProgress?: boolean;
   landscape?: boolean;
   compactPoster?: boolean;
+  onPlayVertical?: (id: string) => void;
   disablePreview?: boolean;
   favorited?: boolean;
   collectionsEnabled?: boolean;
@@ -95,6 +96,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   showProgress: progressEnabled = true,
   landscape = false,
   compactPoster = false,
+  onPlayVertical,
   disablePreview = false,
   favorited,
   collectionsEnabled,
@@ -334,7 +336,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       <div className="relative">
         <div
           className={
-            scene.contentType === 'film' && !wideFilm
+            onPlayVertical || (scene.contentType === 'film' && !wideFilm)
               ? 'relative aspect-[2/3] overflow-hidden rounded-lg bg-noir-900'
               : 'relative aspect-video overflow-hidden bg-noir-900'
           }
@@ -342,11 +344,28 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           <Link
             to={titleRoute(scene.contentType)}
             params={{ id: scene.id }}
-            onClick={handleOpen}
+            onClick={(event) => {
+              if (
+                !onPlayVertical ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                event.button !== 0
+              ) {
+                handleOpen(event);
+                return;
+              }
+              event.preventDefault();
+              onPlayVertical(scene.id);
+            }}
             {...warmIntent}
-            aria-label={t`Open ${scene.title}`}
+            aria-label={onPlayVertical ? t`Play ${scene.title}` : t`Open ${scene.title}`}
             aria-describedby={
-              [(portrait || showFilm || scene.isVr) && formatId, showProgress && progressId]
+              [
+                ((portrait && !onPlayVertical) || showFilm || scene.isVr) && formatId,
+                showProgress && progressId,
+              ]
                 .filter(Boolean)
                 .join(' ') || undefined
             }
@@ -386,7 +405,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             >
               {preview}
             </div>
-            {(showFilm || portrait || scene.isVr) && (
+            {(showFilm || (portrait && !onPlayVertical) || scene.isVr) && (
               <span className="card-specs format-badge absolute end-2 top-2 motion-safe:transition-opacity thumbnail-badge">
                 {portrait && <DevicePhoneMobileIcon className="h-4 w-4" aria-hidden="true" />}
                 {showFilm && <FilmIcon className="h-4 w-4" aria-hidden="true" />}

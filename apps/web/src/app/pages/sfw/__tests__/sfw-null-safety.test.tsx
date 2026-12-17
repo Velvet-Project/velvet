@@ -2,8 +2,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
-import SFWSenders from '../SFWSenders';
-import SFWContacts from '../SFWContacts';
+import { SFWSenders, SFWContacts } from '../MailDirectory';
 
 const mockListEntityViews = vi.hoisted(() => vi.fn());
 
