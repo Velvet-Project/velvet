@@ -39,7 +39,8 @@ func HintCephHeader(ctx context.Context, path string, expected os.FileInfo) {
 		defer f.Close()
 		info, err := f.Stat()
 		if err == nil && info.Mode().IsRegular() && os.SameFile(info, expected) && IsCephFile(f) && ctx.Err() == nil {
-			_ = unix.Fadvise(int(f.Fd()), 0, 512<<10, unix.FADV_WILLNEED)
+			// Cover large MP4 sample tables without requesting the mount’s full read-ahead.
+			_ = unix.Fadvise(int(f.Fd()), 0, 2<<20, unix.FADV_WILLNEED)
 		}
 	}()
 }

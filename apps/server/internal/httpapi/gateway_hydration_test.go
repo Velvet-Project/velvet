@@ -33,6 +33,13 @@ func (spy *sceneOpenSpy) QueueSceneOpenLookups(ctx context.Context, sceneID,
 	return result, err
 }
 
+type sourceWarmSpy struct {
+	httpapi.PlaybackPlanner
+	opens int
+}
+
+func (s *sourceWarmSpy) WarmVRSource(storage.CanonicalSceneGraph) { s.opens++ }
+
 // A scene read the gateway makes with its shared credential and no acting
 // account (list hydration, images, similar items) is not an open: it
 // queues nothing and leaves the scene unclaimed, so the owner's real open
@@ -62,10 +69,11 @@ func TestGatewayHydrationReadIsNotASceneOpen(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = service.Close() })
 	spy := &sceneOpenSpy{Service: service, calls: make(chan sceneOpenCall, 8)}
+	warm := &sourceWarmSpy{}
 	read := func(principal httpapi.Principal, actingAccount string) {
 		t.Helper()
 		handler := httpapi.NewTestHandler(t, httpapi.Dependencies{Identity: identityResolverStub{principal: principal},
-			Audit: database, Jobs: spy, JobRecords: database, Scenes: database,
+			PlaybackPlanner: warm, Audit: database, Jobs: spy, JobRecords: database, Scenes: database,
 			Catalog: catalogread.New(database), ImageGalleries: database, GeneratedAssetRoot: t.TempDir()})
 		response := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodGet, "/api/v1/scenes/"+scene.ID, nil)
@@ -97,8 +105,14 @@ func TestGatewayHydrationReadIsNotASceneOpen(t *testing.T) {
 	read(httpapi.Principal{Kind: httpapi.PrincipalDeviceToken, Subject: "automation-service",
 		Scopes: []string{"catalog:read"}}, "")
 	expectNoOpen("another service credential's read")
+	if warm.opens != 0 {
+		t.Fatal("hydration warmed a playback source")
+	}
 	owner := strings.Repeat("c", 64)
 	read(gateway, owner)
+	if warm.opens != 1 {
+		t.Fatal("account scene open did not request warmup")
+	}
 	select {
 	case call := <-spy.calls:
 		if call.err != nil || call.account != owner || call.result.Queued != 1 {

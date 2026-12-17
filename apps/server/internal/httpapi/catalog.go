@@ -314,6 +314,13 @@ func (handler *Handler) getCanonicalScene(response http.ResponseWriter, request 
 		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "The scene could not be retrieved.")
 		return
 	}
+	if warmer, ok := handler.playbackPlanner.(interface {
+		WarmVRSource(storage.CanonicalSceneGraph)
+	}); ok {
+		if _, open := sceneOpenAccount(request); open {
+			warmer.WarmVRSource(view.Graph)
+		}
+	}
 	handler.queueSceneOpenLookups(request, view.Graph.Scene.ID)
 	result := toCanonicalSceneViewResponse(view)
 	result.NumericID = handler.sceneNumericID(request.Context(), view.Graph.Scene.ID)

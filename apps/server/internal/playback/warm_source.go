@@ -1,0 +1,79 @@
+package playback
+
+import (
+	"context"
+	"os"
+	"runtime"
+	"time"
+
+	"github.com/Velvet-Project/velvet-server/internal/sourceroot"
+	"github.com/Velvet-Project/velvet-server/internal/storage"
+	"github.com/Velvet-Project/velvet-server/internal/transcode"
+)
+
+// WarmVRSource overlaps a cold header read with fetching resume state and
+// deciding how to play the scene. No playback session or encoder is reserved.
+func (service *Service) WarmVRSource(graph storage.CanonicalSceneGraph) {
+	if runtime.GOOS != "linux" || !service.vod {
+		return
+	}
+	delivery, ok := service.delivery.(*DeliveryService)
+	locator, found := service.catalog.(sourceLocator)
+	if !ok || !found || delivery.config.Remote != nil || !delivery.config.VOD {
+		return
+	}
+	blob, location := warmVRLocation(graph)
+	if blob == "" || !delivery.warmMu.TryLock() {
+		return
+	}
+	if time.Since(delivery.lastWarm) < time.Second {
+		delivery.warmMu.Unlock()
+		return
+	}
+	delivery.lastWarm = time.Now()
+	library := graph.Scene.LibraryID
+	go func() {
+		defer delivery.warmMu.Unlock()
+		ctx, cancel := context.WithTimeout(delivery.ctx, 2*time.Second)
+		defer cancel()
+		locations, err := locator.PlaybackSourceLocations(ctx, library, blob, location)
+		if err != nil || len(locations) == 0 || ctx.Err() != nil {
+			return
+		}
+		path, err := securePlaybackInput(locations[0])
+		if err != nil {
+			return
+		}
+		if info, err := os.Stat(path); err == nil && ctx.Err() == nil {
+			// HintCephHeader runs asynchronously and must outlive this lookup.
+			sourceroot.HintCephHeader(delivery.ctx, path, info)
+		}
+	}()
+}
+
+// Skip ambiguous sources until the player selects its rendition.
+func warmVRLocation(graph storage.CanonicalSceneGraph) (blob, location string) {
+	for _, edition := range graph.Editions {
+		for _, presentation := range edition.Presentations {
+			p := presentation.Presentation
+			if !transcode.ImmersivePresentation(p.Kind, p.Projection, p.StereoLayout) {
+				continue
+			}
+			for _, r := range presentation.Renditions {
+				if r.Rendition.BlobID == "" {
+					continue
+				}
+				for _, l := range r.Availability.AvailableLocations {
+					if l.Available && l.SourceEnabled && l.SourceKind == storage.LibrarySourceKindFilesystem {
+						if blob != "" && blob != r.Rendition.BlobID {
+							return "", ""
+						}
+						blob, location = r.Rendition.BlobID, l.ID
+						break
+					}
+				}
+			}
+		}
+	}
+	return blob, location
+}
