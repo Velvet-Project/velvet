@@ -45,8 +45,8 @@ func (service *Service) WarmVRSource(graph storage.CanonicalSceneGraph) {
 			return
 		}
 		if info, err := os.Stat(path); err == nil && ctx.Err() == nil {
-			// HintCephHeader runs asynchronously and must outlive this lookup.
-			sourceroot.HintCephHeader(delivery.ctx, path, info)
+			// HintCephPlayback runs asynchronously and must outlive this lookup.
+			sourceroot.HintCephPlayback(delivery.ctx, path, info, nil)
 		}
 	}()
 }

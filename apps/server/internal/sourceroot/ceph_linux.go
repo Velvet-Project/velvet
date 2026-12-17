@@ -22,9 +22,9 @@ func IsCephFile(file *os.File) bool {
 // Bound outstanding opens even when the mount is unresponsive.
 var hints = make(chan struct{}, 2)
 
-// HintCephHeader overlaps the first source read with FFmpeg initialization.
+// HintCephPlayback overlaps the first source read with FFmpeg initialization.
 // Only advise the kernel about the verified file. Playback never waits for a hint.
-func HintCephHeader(ctx context.Context, path string, expected os.FileInfo) {
+func HintCephPlayback(ctx context.Context, path string, expected os.FileInfo, resume func(*os.File) int64) {
 	select {
 	case hints <- struct{}{}:
 	default:
@@ -41,6 +41,14 @@ func HintCephHeader(ctx context.Context, path string, expected os.FileInfo) {
 		if err == nil && info.Mode().IsRegular() && os.SameFile(info, expected) && IsCephFile(f) && ctx.Err() == nil {
 			// Cover large MP4 sample tables without requesting the mount’s full read-ahead.
 			_ = unix.Fadvise(int(f.Fd()), 0, 2<<20, unix.FADV_WILLNEED)
+			if resume != nil {
+				// Include nearby interleaved audio. Never issue a zero-length
+				// hint, which would request the entire rest of the file.
+				if offset := resume(f); offset > 0 && offset < info.Size() && ctx.Err() == nil {
+					start := max(int64(0), offset-(256<<10))
+					_ = unix.Fadvise(int(f.Fd()), start, min(4<<20, info.Size()-start), unix.FADV_WILLNEED)
+				}
+			}
 		}
 	}()
 }

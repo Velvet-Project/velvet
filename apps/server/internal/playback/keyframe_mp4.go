@@ -31,6 +31,7 @@ type mp4Runs struct {
 
 // mp4Track is what an index needs of one track.
 type mp4Track struct {
+	stbl        []byte
 	handler     string
 	scale       int64
 	stts, ctts  mp4Runs
@@ -50,18 +51,18 @@ func readMP4Keyframes(ctx context.Context, input string) (keyframes []int64, isM
 		return nil, false, false
 	}
 	defer file.Close()
-	moov, isMP4 := findMoov(file)
+	moov, isMP4 := findMoov(file, mp4MoovMax, 1024)
 	if moov == nil {
 		return nil, isMP4, false
 	}
-	keyframes, ok = mp4KeyframesFromMoov(ctx, moov)
-	return keyframes, true, ok
+	keyframes, video := mp4KeyframesFromMoov(ctx, moov)
+	return keyframes, true, video != nil
 }
 
 // findMoov reads the top-level moov box, wherever it is.
-func findMoov(file io.ReaderAt) ([]byte, bool) {
+func findMoov(file io.ReaderAt, maxBytes int64, maxBoxes int) ([]byte, bool) {
 	header := make([]byte, 16)
-	for offset, index := int64(0), 0; index < 1024; index++ {
+	for offset, index := int64(0), 0; index < maxBoxes; index++ {
 		if _, err := file.ReadAt(header[:8], offset); err != nil {
 			return nil, index > 0
 		}
@@ -76,7 +77,7 @@ func findMoov(file io.ReaderAt) ([]byte, bool) {
 			size, length = int64(binary.BigEndian.Uint64(header[8:])), 16
 		}
 		if kind == "moov" {
-			if size == 0 || size < length || size-length > mp4MoovMax {
+			if size == 0 || size < length || size-length > maxBytes {
 				return nil, true
 			}
 			moov := make([]byte, size-length)
@@ -95,21 +96,21 @@ func findMoov(file io.ReaderAt) ([]byte, bool) {
 
 // mp4KeyframesFromMoov lists the first video track's keyframes in ms from
 // the file's start, rounded down as FFmpeg's packet times are.
-func mp4KeyframesFromMoov(ctx context.Context, moov []byte) ([]int64, bool) {
+func mp4KeyframesFromMoov(ctx context.Context, moov []byte) ([]int64, *mp4Track) {
 	boxes, err := mp4Children(moov)
 	if err != nil {
-		return nil, false
+		return nil, nil
 	}
 	var movieScale int64
 	var tracks []mp4Track
 	for _, box := range boxes {
 		switch box.kind {
 		case "mvex":
-			return nil, false
+			return nil, nil
 		case "mvhd":
 			scale, err := mdhdTimescale(box.payload)
 			if err != nil || scale == 0 {
-				return nil, false
+				return nil, nil
 			}
 			movieScale = int64(scale)
 		case "trak":
@@ -130,7 +131,7 @@ func mp4KeyframesFromMoov(ctx context.Context, moov []byte) ([]int64, bool) {
 			video = track
 		}
 		if movieScale == 0 {
-			return nil, false
+			return nil, nil
 		}
 		empty := roundedScale(track.empty, track.scale, movieScale)
 		track.shift = empty - track.media
@@ -149,25 +150,25 @@ func mp4KeyframesFromMoov(ctx context.Context, moov []byte) ([]int64, bool) {
 		}
 	}
 	if video == nil || len(video.sync) == 0 || video.syncGrouped || len(video.sync) > keyframeIndexMax {
-		return nil, false
+		return nil, nil
 	}
 	offset, cursor := roundedScale(startUS, video.scale, 1_000_000), video.cursor()
 	keyframes := make([]int64, 0, len(video.sync))
 	for index, sample := range video.sync {
 		if index%4096 == 0 && ctx.Err() != nil {
-			return nil, false
+			return nil, nil
 		}
 		// One forward pass: sync samples must rise.
 		if sample == 0 || index > 0 && sample <= video.sync[index-1] {
-			return nil, false
+			return nil, nil
 		}
 		pts, ok := cursor.presentation(uint64(sample) - 1)
 		if !ok || pts-offset < 0 {
-			return nil, false
+			return nil, nil
 		}
 		keyframes = append(keyframes, (pts-offset)*1000/video.scale)
 	}
-	return keyframes, true
+	return keyframes, video
 }
 
 // parseMP4Track reads a trak's handler, timescale and sample tables.
@@ -182,7 +183,7 @@ func parseMP4Track(trak []byte) (mp4Track, bool) {
 	if err != nil || scale == 0 {
 		return mp4Track{}, false
 	}
-	track := mp4Track{handler: string(hdlr[8:12]), scale: int64(scale)}
+	track := mp4Track{stbl: stbl, handler: string(hdlr[8:12]), scale: int64(scale)}
 	stts, ok := mp4Child(stbl, "stts")
 	if track.stts, ok = parseMP4Runs(stts, ok); !ok {
 		return mp4Track{}, false
