@@ -1,8 +1,7 @@
 import { useSceneSubtitleTracks } from '../hooks/useSceneSubtitleTracks';
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import ConditionalVideoPlayer from './LazyConditionalVideoPlayer';
-import { loadConditionalVideoPlayer } from './playerChunks';
 import { usePersistentMiniPlayer } from '../app/context/PersistentMiniPlayerProvider';
 import { useMiniPlayerDrag } from '../hooks/useMiniPlayerDrag';
 import { useMiniPlayerResize } from '../hooks/useMiniPlayerResize';
@@ -12,7 +11,11 @@ import {
   shouldShowMiniPlayerOverlay,
 } from '../utils/miniPlayerContinuity';
 import { MiniPlayerResizeHandles, MiniPlayerWindowBar } from './MiniPlayerChrome';
-import { MINI_PLAYER_SHELL_CLASSES, getDockedPlayerPositionClasses } from './miniPlayerWindow';
+import {
+  miniPlayerStyle,
+  MINI_PLAYER_SHELL_CLASSES,
+  getDockedPlayerPositionClasses,
+} from './miniPlayerWindow';
 
 const PersistentMiniPlayerOverlay: React.FC = () => {
   const location = useLocation();
@@ -46,17 +49,11 @@ const PersistentMiniPlayerOverlay: React.FC = () => {
     setDockCorner,
   });
   const handleMiniPlayerResizeStart = useMiniPlayerResize({
+    portraitRatio: session?.portraitRatio,
     sceneId: session?.sceneId,
     playerRef: miniPlayerShellRef,
     setDockSize,
   });
-
-  const hasSession = Boolean(session);
-  useEffect(() => {
-    // Warm the player chunk as soon as a continuity session exists so docking on
-    // browse-away does not wait on a network fetch.
-    if (hasSession) loadConditionalVideoPlayer().catch(() => undefined);
-  }, [hasSession]);
 
   if (!session) return null;
   if (!shouldShowMiniPlayerOverlay(session, location.pathname)) {
@@ -106,13 +103,7 @@ const PersistentMiniPlayerOverlay: React.FC = () => {
       data-testid="persistent-mini-player-shell"
       className={`${MINI_PLAYER_SHELL_CLASSES} ${getDockedPlayerPositionClasses(session.dockCorner)}`}
       {...miniPlayerDragHandlers}
-      style={
-        session.dockSize
-          ? {
-              width: `${session.dockSize.width}px`,
-            }
-          : undefined
-      }
+      style={miniPlayerStyle(session.dockSize?.width, session.portraitRatio)}
     >
       <MiniPlayerWindowBar title={session.title} onReturn={handleRestore} onClose={clearSession} />
       <MiniPlayerResizeHandles onResizeStart={handleMiniPlayerResizeStart} />

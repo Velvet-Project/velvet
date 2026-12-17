@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { useSessionAuth } from '../app/context/SessionAuthProvider';
 import { ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
 import { CatalogVisibility, useCatalogVisibility } from '../platform/velvet/catalogVisibility';
+import { loadConditionalVideoPlayer } from './playerChunks';
 import PillNav from './PillNav';
 import ContentCategoryDropdown from './ContentCategoryDropdown';
 import QuickSettingsDropdown from './QuickSettingsDropdown';
@@ -21,9 +22,9 @@ import {
 } from '../utils/browseBackLite';
 import {
   PersistentMiniPlayerProvider,
+  usePersistentMiniPlayer,
   usePersistentMiniPlayerActions,
 } from '../app/context/PersistentMiniPlayerProvider';
-import PersistentMiniPlayerOverlay from './PersistentMiniPlayerOverlay';
 import { EXACT_VIEWPORT_MODE, useExactViewportMode } from '../hooks/useExactViewportMode';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { AppScrollSurfaceProvider } from '../app/context/AppScrollSurfaceProvider';
@@ -34,6 +35,25 @@ import { t } from '@lingui/core/macro';
 import OpenVRHubLink from '../modules/webxr/components/OpenVRHubLink';
 import { hasAdminAccess } from '../platform/admin/access';
 import { useRecordBackOrigins } from '../platform/router/backOrigin';
+
+const PersistentMiniPlayerOverlay = React.lazy(() => import('./PersistentMiniPlayerOverlay'));
+
+function MiniPlayerHost() {
+  const { session } = usePersistentMiniPlayer();
+  const hasSession = Boolean(session);
+  useEffect(() => {
+    // Warm the player chunk as soon as a continuity session exists so docking on
+    // browse-away does not wait on a network fetch.
+    if (hasSession) loadConditionalVideoPlayer().catch(() => undefined);
+  }, [hasSession]);
+
+  if (!session) return null;
+  return (
+    <React.Suspense fallback={null}>
+      <PersistentMiniPlayerOverlay />
+    </React.Suspense>
+  );
+}
 
 const BackgroundTaskMonitor = React.lazy(() => import('./BackgroundTaskMonitor'));
 
@@ -327,7 +347,7 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
         <MobileTabBar />
       </div>
 
-      <PersistentMiniPlayerOverlay />
+      <MiniPlayerHost />
       {hasAdminAccess(user) && (
         <React.Suspense fallback={null}>
           <FirstRunPluginSetup />

@@ -51,6 +51,7 @@ export interface PersistentMiniPlayerSession {
   duration?: number;
   /** The scene page's VR view, so the mini player keeps the 3D viewer. */
   vrProjection?: VRProjectionMode;
+  portraitRatio?: number;
   startInVRView?: boolean;
   forcePlayerType?: 'native';
   currentTime: number;

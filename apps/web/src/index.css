@@ -262,7 +262,9 @@ kbd,
     height: 4px;
     border-radius: 50%;
     background: currentColor;
-    box-shadow: 0 -7px currentColor, 0 7px currentColor;
+    box-shadow:
+      0 -7px currentColor,
+      0 7px currentColor;
   }
 
   .stash-mini-player {
@@ -593,12 +595,24 @@ a:has([data-preview-visible]) > .card-specs {
   opacity: 0;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  a:has([data-preview-visible]) > .format-badge {
+    pointer-events: auto;
+    opacity: 1;
+  }
+
+  a:has([data-preview-visible]):not(:focus-visible) > .format-badge:not(:hover) {
+    visibility: hidden;
+    transition: visibility 1.5s;
+  }
+}
+
 .film-preview video:not([data-preview-eye]) {
   object-fit: contain;
   background: black;
 }
 
-/* The dock gets its own landscape frame. The inline player and its loading
+/* The dock, inline player and loading
    states inherit the selected video's display ratio. */
 .portrait-player [data-media-player]:not([data-fullscreen]) {
   max-height: var(--inline-player-height);
@@ -607,8 +621,8 @@ a:has([data-preview-visible]) > .card-specs {
   max-height: var(--inline-player-height);
   aspect-ratio: var(--portrait);
 }
-.scene-player-dock-enter {
-  --portrait: 16/9;
+.stash-mini-player > .aspect-video {
+  aspect-ratio: var(--portrait, 16/9);
 }
 .clip-stage {
   width: min(94vw, 48dvh);

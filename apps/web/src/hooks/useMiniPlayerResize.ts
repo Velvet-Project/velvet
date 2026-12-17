@@ -4,12 +4,12 @@ import type { DockSize } from '../app/context/PersistentMiniPlayerProvider';
 export type MiniPlayerResizeCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
 interface UseMiniPlayerResizeArgs {
+  portraitRatio?: number;
   sceneId?: string;
   playerRef: RefObject<HTMLElement | null>;
   setDockSize: (sceneId: string, size: DockSize) => void;
 }
 
-const ASPECT_RATIO = 16 / 9;
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 680;
 const VIEWPORT_MARGIN = 8;
@@ -22,7 +22,12 @@ const clamp = (value: number, min: number, max: number) =>
 const getPointerCoordinate = (value: number | undefined) =>
   typeof value === 'number' && Number.isFinite(value) ? value : 0;
 
-export const useMiniPlayerResize = ({ sceneId, playerRef, setDockSize }: UseMiniPlayerResizeArgs) =>
+export const useMiniPlayerResize = ({
+  portraitRatio,
+  sceneId,
+  playerRef,
+  setDockSize,
+}: UseMiniPlayerResizeArgs) =>
   useCallback(
     (corner: MiniPlayerResizeCorner, event: ReactPointerEvent<HTMLButtonElement>) => {
       if (!sceneId) return;
@@ -30,11 +35,12 @@ export const useMiniPlayerResize = ({ sceneId, playerRef, setDockSize }: UseMini
       const player = playerRef.current;
       if (!player) return;
 
+      const aspectRatio = portraitRatio ?? 16 / 9;
       const rect = player.getBoundingClientRect();
       const startX = getPointerCoordinate(event.clientX);
       const startY = getPointerCoordinate(event.clientY);
       const startWidth = rect.width;
-      const chromeHeight = Math.max(0, rect.height - startWidth / ASPECT_RATIO);
+      const chromeHeight = Math.max(0, rect.height - startWidth / aspectRatio);
       const startRight = rect.right;
       const startBottom = rect.bottom;
       const resizesFromLeft = corner.endsWith('left');
@@ -43,10 +49,10 @@ export const useMiniPlayerResize = ({ sceneId, playerRef, setDockSize }: UseMini
         ? startRight - VIEWPORT_MARGIN
         : window.innerWidth - rect.left - VIEWPORT_MARGIN;
       const maxWidthFromVerticalSpace = resizesFromTop
-        ? (startBottom - TOP_SAFE_MARGIN - chromeHeight) * ASPECT_RATIO
-        : (window.innerHeight - rect.top - VIEWPORT_MARGIN - chromeHeight) * ASPECT_RATIO;
+        ? (startBottom - TOP_SAFE_MARGIN - chromeHeight) * aspectRatio
+        : (window.innerHeight - rect.top - VIEWPORT_MARGIN - chromeHeight) * aspectRatio;
       const maxWidth = Math.min(MAX_WIDTH, maxWidthFromHorizontalSpace, maxWidthFromVerticalSpace);
-      const minWidth = Math.min(MIN_WIDTH, maxWidth);
+      const minWidth = Math.min(portraitRatio ? 160 : MIN_WIDTH, maxWidth);
 
       event.currentTarget.setPointerCapture?.(event.pointerId);
       event.preventDefault();
@@ -55,7 +61,7 @@ export const useMiniPlayerResize = ({ sceneId, playerRef, setDockSize }: UseMini
         const horizontalDelta =
           (getPointerCoordinate(clientX) - startX) * (resizesFromLeft ? -1 : 1);
         const verticalDelta =
-          (getPointerCoordinate(clientY) - startY) * (resizesFromTop ? -1 : 1) * ASPECT_RATIO;
+          (getPointerCoordinate(clientY) - startY) * (resizesFromTop ? -1 : 1) * aspectRatio;
         const dominantDelta =
           Math.abs(horizontalDelta) >= Math.abs(verticalDelta) ? horizontalDelta : verticalDelta;
         const width = Math.round(clamp(startWidth + dominantDelta, minWidth, maxWidth));
@@ -79,5 +85,5 @@ export const useMiniPlayerResize = ({ sceneId, playerRef, setDockSize }: UseMini
       window.addEventListener('pointerup', handlePointerUp);
       window.addEventListener('pointercancel', handlePointerUp);
     },
-    [playerRef, sceneId, setDockSize]
+    [portraitRatio, playerRef, sceneId, setDockSize]
   );

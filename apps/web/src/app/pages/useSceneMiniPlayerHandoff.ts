@@ -23,6 +23,7 @@ export interface SceneMiniPlayerSource {
   duration?: number;
   vttPath?: string;
   vrProjection?: VRProjectionMode;
+  portraitRatio?: number;
   startInVRView?: boolean;
 }
 
@@ -183,6 +184,7 @@ export function useSceneMiniPlayerHandoff(
         vttPath: current.vttPath,
         duration: current.duration,
         vrProjection: current.vrProjection,
+        portraitRatio: current.portraitRatio,
         startInVRView: current.startInVRView,
         currentTime:
           position ??

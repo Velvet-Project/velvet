@@ -28,3 +28,16 @@ export const getDockedPlayerPositionClasses = (
       return `${DOCK_LAYER} ${DOCK_BOTTOM} right-4 xl:right-6`;
   }
 };
+
+export function miniPlayerStyle(
+  width?: number,
+  portraitRatio?: number
+): import('react').CSSProperties | undefined {
+  if (!portraitRatio) return width ? { width: width + 'px' } : undefined;
+  return {
+    '--portrait': portraitRatio,
+    width: (width ?? 224) + 'px',
+    maxWidth:
+      'min(calc(100vw - 2rem), calc((100dvh - 11rem - env(safe-area-inset-bottom, 0px)) * var(--portrait)))',
+  } as import('react').CSSProperties;
+}

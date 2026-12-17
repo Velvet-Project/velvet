@@ -10,9 +10,14 @@ import {
 import { useMiniPlayerDrag } from '../hooks/useMiniPlayerDrag';
 import { useMiniPlayerResize } from '../hooks/useMiniPlayerResize';
 import { MiniPlayerResizeHandles, MiniPlayerWindowBar } from './MiniPlayerChrome';
-import { MINI_PLAYER_SHELL_CLASSES, getDockedPlayerPositionClasses } from './miniPlayerWindow';
+import {
+  miniPlayerStyle,
+  MINI_PLAYER_SHELL_CLASSES,
+  getDockedPlayerPositionClasses,
+} from './miniPlayerWindow';
 
 interface ScenePlayerDockProps {
+  portraitRatio?: number;
   docked: boolean;
   sceneId: string;
   title?: string;
@@ -32,6 +37,7 @@ interface ScenePlayerDockProps {
  * stay exactly as they are. Undocked, the wrappers are `display: contents` and add no layout.
  */
 const ScenePlayerDock: React.FC<ScenePlayerDockProps> = ({
+  portraitRatio,
   docked,
   sceneId,
   title,
@@ -47,7 +53,12 @@ const ScenePlayerDock: React.FC<ScenePlayerDockProps> = ({
   const slotRatioRef = useRef('16 / 9');
   const { setDockCorner, setDockSize } = usePersistentMiniPlayerActions();
   const dragHandlers = useMiniPlayerDrag({ sceneId, playerRef: frameRef, setDockCorner });
-  const handleResizeStart = useMiniPlayerResize({ sceneId, playerRef: frameRef, setDockSize });
+  const handleResizeStart = useMiniPlayerResize({
+    portraitRatio,
+    sceneId,
+    playerRef: frameRef,
+    setDockSize,
+  });
 
   // While undocked, remember the slot's shape; docked, the empty slot keeps it so the page
   // below does not jump.
@@ -100,7 +111,7 @@ const ScenePlayerDock: React.FC<ScenePlayerDockProps> = ({
             ? `${MINI_PLAYER_SHELL_CLASSES} ${getDockedPlayerPositionClasses(dockCorner)} scene-player-dock-enter`
             : 'contents'
         }
-        style={docked && dockSize ? { width: `${dockSize.width}px` } : undefined}
+        style={docked ? miniPlayerStyle(dockSize?.width, portraitRatio) : undefined}
         {...(docked ? dragHandlers : {})}
       >
         {docked ? (

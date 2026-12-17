@@ -901,11 +901,24 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
     posterScene
       ? posterUrl || undefined
       : undefined;
+  // Presentation follows the playing version, independently of which feed opened it.
+  // Reserve room for the app header, Back, the tab bar and the title.
+  const portraitRatio =
+    contentType === 'scene' &&
+    playedPresentation &&
+    isFlatPlaybackPresentation(playedPresentation) &&
+    playedPresentation.stereoLayout === 'mono' &&
+    catalogRendition &&
+    catalogRendition.width > 0 &&
+    catalogRendition.height > catalogRendition.width
+      ? catalogRendition.width / catalogRendition.height
+      : undefined;
   // Mini-Player Continuity keys sessions by the scene route, so only the canonical route hands off.
   const miniPlayerHandoff = useSceneMiniPlayerHandoff(
     sceneQuery.data && selectedPlayback && requestedId === sceneQuery.data.id
       ? {
           sceneId: sceneQuery.data.id,
+          portraitRatio,
           contentType,
           libraryId: sceneQuery.data.library.id,
           editionId: selectedPlayback.edition.id,
@@ -1148,18 +1161,6 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const detailRelationshipKinds = (['tag', 'performer', 'group'] as const).filter((kind) =>
     visibleRelationshipKinds.includes(kind)
   );
-  // Presentation follows the playing version, independently of which feed opened it.
-  // Reserve room for the app header, Back, the tab bar and the title.
-  const portraitRatio =
-    contentType === 'scene' &&
-    playedPresentation &&
-    isFlatPlaybackPresentation(playedPresentation) &&
-    playedPresentation.stereoLayout === 'mono' &&
-    catalogRendition &&
-    catalogRendition.width > 0 &&
-    catalogRendition.height > catalogRendition.width
-      ? catalogRendition.width / catalogRendition.height
-      : undefined;
   const sceneSpecs = deriveSceneSpecs({
     selected:
       playedPresentation && playedRendition
@@ -1405,6 +1406,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
               </div>
             ) : (
               <ScenePlayerDock
+                portraitRatio={portraitRatio}
                 docked={scrollDock.docked}
                 sceneId={scene.id}
                 title={scene.title}
