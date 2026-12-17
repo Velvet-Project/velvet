@@ -968,7 +968,10 @@ func (database *Database) staleRenditionSeekAssetsTx(ctx context.Context, transa
 	if err != nil {
 		return fmt.Errorf("list seek assets for rendition invalidation: %w", err)
 	}
-	type activeAsset struct{ id, jobID, status string }
+	type activeAsset struct {
+		id, status string
+		jobID      sql.NullString
+	}
 	assets := []activeAsset{}
 	for rows.Next() {
 		var asset activeAsset
@@ -991,16 +994,18 @@ func (database *Database) staleRenditionSeekAssetsTx(ctx context.Context, transa
 				"input_changed", "Source media changed during generation.", now, asset.id, GeneratedAssetRunning); err != nil {
 				return fmt.Errorf("cancel obsolete seek asset attempt: %w", err)
 			}
-			if _, err := transaction.ExecContext(ctx, database.bind(`UPDATE operational_job_subtasks SET status=?,
+			if asset.jobID.Valid {
+				if _, err := transaction.ExecContext(ctx, database.bind(`UPDATE operational_job_subtasks SET status=?,
 				error_code=?,error_message=?,updated_at=? WHERE job_id=? AND status IN (?,?)`), "cancelled",
-				"input_changed", "Source media changed during generation.", now, asset.jobID, "queued", "running"); err != nil {
-				return fmt.Errorf("cancel obsolete seek asset subtask: %w", err)
-			}
-			if _, _, err := database.cancelJobTx(ctx, transaction, jobCancellation{JobID: asset.jobID,
-				From:   []JobStatus{JobQueued, JobRunning, JobCancelling},
-				Error:  JobError{Code: "input_changed", Message: "Source media changed during generation."},
-				Detail: json.RawMessage(`{"reason":"input_changed"}`), At: observedAt}); err != nil {
-				return fmt.Errorf("cancel obsolete seek asset job: %w", err)
+					"input_changed", "Source media changed during generation.", now, asset.jobID.String, "queued", "running"); err != nil {
+					return fmt.Errorf("cancel obsolete seek asset subtask: %w", err)
+				}
+				if _, _, err := database.cancelJobTx(ctx, transaction, jobCancellation{JobID: asset.jobID.String,
+					From:   []JobStatus{JobQueued, JobRunning, JobCancelling},
+					Error:  JobError{Code: "input_changed", Message: "Source media changed during generation."},
+					Detail: json.RawMessage(`{"reason":"input_changed"}`), At: observedAt}); err != nil {
+					return fmt.Errorf("cancel obsolete seek asset job: %w", err)
+				}
 			}
 		}
 		if _, err := transaction.ExecContext(ctx, database.bind(`UPDATE generated_assets SET status=?,stale_at=?,
