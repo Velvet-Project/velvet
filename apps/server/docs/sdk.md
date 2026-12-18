@@ -26,6 +26,26 @@ under `api/baselines/`, the script's default moves to it, and the file's lines a
 
 ### Contract notes
 
+**0.5.0-beta.1 client audit**. The Swift and Kotlin SDKs pinned at `e24f03a0`
+already include recommendation card views and the resolved library ID. The following
+additions bring that contract up to the beta.
+
+- Administrators can pass `reason` to `retryFailedLibraryFingerprints` when a failure
+  count includes `deferred`, even when it is zero. Omit the parameter for the original
+  retry behavior. Older servers may ignore the filter and retry all eligible failures.
+- `PreviewGenerationBacklog.oldestDueAt` and `lastAssetSuccessAt` can be missing or
+  empty. Neither indicates that an encoder is available.
+- Regenerate problem-report tables with the SDK to recognize `invalid_media_header`,
+  `source_missing` and `source_permission_denied`.
+- A successful transcode master GET can include `Velvet-Playback-Init`,
+  `Velvet-Playback-Segment` and `Velvet-Playback-Vod`. These are optional hints.
+  Follow the playlist when absent. Never reuse resource IDs across sessions or
+  accounts. Native readiness probes use HEAD and do not receive the hints.
+
+The server handles cover-art exclusion, source reads and encoder scheduling.
+Browser loading, card layouts and VR controls are client behavior outside the SDK.
+
+
 **Issuer for each OIDC client**. Additive. `SystemInfo.authentication.oidcClients` lists each issuer and
 client ID pair Core accepts tokens from (`{ clientId, issuer }`): the primary client first, then each
 `VELVET_OIDC_ADDITIONAL_CLIENTS` entry in configuration order. It is present only when OIDC is configured,

@@ -1477,6 +1477,15 @@ paths:
           description: HLS master manifest containing only authorized Velvet resource URLs. Available once the first complete segments are published, including while the session is running. EVENT media playlists grow until ENDLIST.
           headers:
             ETag: { schema: { type: string } }
+            Velvet-Playback-Init:
+              description: Optional opaque initialization resource ID for a transcode. Use only with getPlaybackResource in the same authorized session.
+              schema: { type: string }
+            Velvet-Playback-Segment:
+              description: Optional opaque opening segment ID for a transcode, which may start at a resume point. Use only with getPlaybackResource in the same authorized session. Ignore this hint when seeking elsewhere.
+              schema: { type: string }
+            Velvet-Playback-Vod:
+              description: Present as '1' when the transcode uses a VOD timeline. When absent, determine the timeline from the playlist.
+              schema: { type: string, enum: ['1'] }
           content:
             application/vnd.apple.mpegurl:
               schema: { type: string, format: binary }
