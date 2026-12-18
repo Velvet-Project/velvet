@@ -13,12 +13,13 @@ type encoderQueue struct {
 }
 
 type encoderRequest struct {
-	slot   *encoderSlot
-	urgent bool
-	ready  chan struct{}
+	slot    *encoderSlot
+	urgent  bool
+	startup bool
+	ready   chan struct{}
 }
 
-func (q *encoderQueue) enqueue(s *encoderSlot, urgent bool) *encoderRequest {
+func (q *encoderQueue) enqueue(s *encoderSlot, startup bool) *encoderRequest {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	// A release may have raced the fast path before we took the lock.
@@ -27,23 +28,25 @@ func (q *encoderQueue) enqueue(s *encoderSlot, urgent bool) *encoderRequest {
 		return nil
 	default:
 	}
-	r := &encoderRequest{slot: s, urgent: urgent && s.bounded, ready: make(chan struct{})}
+	r := &encoderRequest{slot: s, startup: startup, urgent: startup && s.bounded, ready: make(chan struct{})}
 	q.pending = append(q.pending, r)
 	if s.bounded {
 		s.waiters.Add(1)
-		if r.urgent {
+		if r.startup {
 			s.starts.Add(1)
 		}
 	}
 	return r
 }
 
+// Give depleted viewers the next available slot without shortening every
+// active refill batch. Only a new start changes the handoff threshold.
 func (q *encoderQueue) promote(r *encoderRequest) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	if r.slot.bounded && !r.urgent && slices.Contains(q.pending, r) {
 		r.urgent = true
-		r.slot.starts.Add(1)
+
 	}
 }
 
@@ -51,7 +54,7 @@ func (q *encoderQueue) remove(i int) *encoderRequest {
 	r := q.pending[i]
 	q.pending = slices.Delete(q.pending, i, i+1)
 	if r.slot.bounded {
-		if r.urgent {
+		if r.startup {
 			r.slot.starts.Add(-1)
 		}
 		r.slot.waiters.Add(-1)

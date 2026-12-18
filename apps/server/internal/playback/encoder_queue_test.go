@@ -10,11 +10,11 @@ import (
 func TestEncoderQueuePriority(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var q encoderQueue
-		var waiters, urgent atomic.Int32
+		var waiters, starts atomic.Int32
 		pool := make(chan struct{}, 1)
 		slot := func(name string, interactive bool) *encoderSlot {
 			s := newEncoderSlot(pool, name, interactive)
-			s.queue, s.waiters, s.starts = &q, &waiters, &urgent
+			s.queue, s.waiters, s.starts = &q, &waiters, &starts
 			return s
 		}
 		holder := slot("holder", true)
@@ -43,13 +43,13 @@ func TestEncoderQueuePriority(t *testing.T) {
 			}()
 			synctest.Wait()
 		}
-		if waiters.Load() != 4 || urgent.Load() != 2 {
+		if waiters.Load() != 4 || starts.Load() != 2 {
 			t.Fatal("incorrect initial pressure")
 		}
 		low.Store(true)
 		time.Sleep(time.Second)
-		if urgent.Load() != 3 {
-			t.Fatal("low buffer was not promoted")
+		if starts.Load() != 2 {
+			t.Fatal("promotion changed cold-start pressure")
 		}
 		for _, name := range []string{"low", "start", "start2", "refill", "download"} {
 			holder.release()
@@ -59,7 +59,7 @@ func TestEncoderQueuePriority(t *testing.T) {
 			}
 		}
 		holder.release()
-		if waiters.Load() != 0 || urgent.Load() != 0 || len(pool) != 0 {
+		if waiters.Load() != 0 || starts.Load() != 0 || len(pool) != 0 {
 			t.Fatal("leaked capacity")
 		}
 	})
@@ -67,11 +67,11 @@ func TestEncoderQueuePriority(t *testing.T) {
 
 func TestEncoderQueueCancellationDuringGrant(t *testing.T) {
 	var q encoderQueue
-	var waiters, urgent atomic.Int32
+	var waiters, starts atomic.Int32
 	pool := make(chan struct{}, 1)
 	pool <- struct{}{}
 	slot := newEncoderSlot(pool, "a", true)
-	slot.waiters, slot.starts = &waiters, &urgent
+	slot.waiters, slot.starts = &waiters, &starts
 	first := q.enqueue(slot, true)
 	second := q.enqueue(slot, false)
 	third := q.enqueue(slot, true)
@@ -84,7 +84,7 @@ func TestEncoderQueueCancellationDuringGrant(t *testing.T) {
 		t.Fatal("cancelled grant not passed on")
 	}
 	q.cancel(second)
-	if waiters.Load() != 0 || urgent.Load() != 0 || len(pool) != 0 {
+	if waiters.Load() != 0 || starts.Load() != 0 || len(pool) != 0 {
 		t.Fatal("leaked capacity")
 	}
 }

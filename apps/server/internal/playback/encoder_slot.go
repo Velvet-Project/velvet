@@ -87,7 +87,7 @@ func (slot *encoderSlot) take(ctx context.Context, bounded bool, wake <-chan str
 	var grant <-chan struct{}
 	var request *encoderRequest
 	if slot.queue != nil {
-		request = slot.queue.enqueue(slot, bounded || (urgent != nil && urgent()))
+		request = slot.queue.enqueue(slot, bounded)
 		if request == nil {
 			slot.held = true
 			return nil
