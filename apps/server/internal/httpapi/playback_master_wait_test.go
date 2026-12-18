@@ -75,6 +75,29 @@ func TestPlaybackMasterWaitHoldsUntilTheFirstPublication(t *testing.T) {
 	master := storage.PlaybackResource{ID: "master-1", SessionID: "session-1", Kind: "master", MetadataJSON: `{"openingSequence":175}`,
 		StorageKey: "playback/session-1/master.m3u8", ContentType: "application/vnd.apple.mpegurl", SizeBytes: 8,
 		ChecksumSHA256: strings.Repeat("a", 64)}
+	t.Run("retained GET hints only published media and distinguishes VOD from EVENT", func(t *testing.T) {
+		store := &playbackSessionStoreStub{
+			session: storage.PlaybackSession{ID: "session-1", Intent: "transcode", Status: "running", OwnerSubjectDigest: owner},
+			resources: []storage.PlaybackResource{master,
+				{ID: "initial", Kind: "segment", SequenceNumber: 1, SizeBytes: 4096},
+				{ID: "resumed", Kind: "segment", SequenceNumber: 175, SizeBytes: 4096}},
+		}
+		routes := httpapi.NewTestHandler(t, httpapi.Dependencies{GeneratedAssetRoot: root, PlaybackSessions: store, Identity: identityResolverStub{principal: principal}}).Routes()
+		check := func(method, vod, segment string) {
+			t.Helper()
+			r := httptest.NewRecorder()
+			routes.ServeHTTP(r, httptest.NewRequest(method, "/api/v1/playback-sessions/session-1/master.m3u8", nil))
+			if r.Code != 200 || r.Header().Get("Velvet-Playback-Vod") != vod || r.Header().Get("Velvet-Playback-Segment") != segment {
+				t.Fatalf("%s status %d hints %v", method, r.Code, r.Header())
+			}
+		}
+		check("GET", "1", "resumed")
+		check("HEAD", "", "")
+		store.resources = store.resources[:2]
+		check("GET", "1", "")
+		store.resources[0].MetadataJSON = "{}"
+		check("GET", "", "initial")
+	})
 	for _, test := range []struct {
 		name, query, later string
 		signal             bool

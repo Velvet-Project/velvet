@@ -82,7 +82,7 @@ const source = vi.hoisted(() => ({
 }));
 vi.mock('../../hooks/useCanonicalPlaybackSource', () => ({
   useCanonicalPlaybackSource: () => ({
-    plan: { intent: source.intent },
+    plan: { intent: source.intent, rendition: { durationMs: 600_000 } },
     source: '/api/v1/playback-sessions/session-1/master.m3u8',
     failed: false,
     retry: vi.fn(),
@@ -192,6 +192,51 @@ describe('VidstackVideoPlayer with a stream that can start later', () => {
     expect(player.autoPlay).toBe(false);
     expect(video.autoplay).toBe(false);
     expect(video.hasAttribute('autoplay')).toBe(false);
+  });
+
+  it('uses the mini-player rendition duration when no duration prop is supplied', () => {
+    render(<VidstackVideoPlayer src="" sceneId="scene-1" initialPosition={120} seekableVod />);
+    const hls: FakeHls = { config: { startPosition: 0 } };
+    act(() => player.onHlsInstance?.(hls));
+    act(() => player.onHlsManifestLoading?.());
+    expect(hls.config.startPosition).toBe(120);
+  });
+
+  it('loads a resumed VOD at the playhead when a prepared provider becomes ready', () => {
+    const { rerender } = render(
+      <VidstackVideoPlayer
+        src="/master.m3u8"
+        load="custom"
+        streamStart={0}
+        initialPosition={120}
+        duration={600}
+      />
+    );
+    const hls: FakeHls = { config: { startPosition: 0 } };
+    act(() => player.onHlsInstance?.(hls));
+    rerender(
+      <VidstackVideoPlayer
+        src="/master.m3u8"
+        load="eager"
+        streamStart={0}
+        initialPosition={120}
+        duration={600}
+        seekableVod
+      />
+    );
+    act(() => player.onHlsManifestLoading?.());
+    expect(hls.config.startPosition).toBe(120);
+    rerender(
+      <VidstackVideoPlayer
+        src="/master.m3u8"
+        streamStart={0}
+        initialPosition={599}
+        duration={600}
+        seekableVod
+      />
+    );
+    act(() => player.onHlsManifestLoading?.());
+    expect(hls.config.startPosition).toBe(0);
   });
 
   it('starts hls.js at the stream start, not at 0 before the gap segments', () => {

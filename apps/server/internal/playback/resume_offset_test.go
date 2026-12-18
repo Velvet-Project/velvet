@@ -7,9 +7,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"testing/synctest"
 )
 
 func TestMP4ResumeOffsetMatchesFFprobe(t *testing.T) {
@@ -38,15 +40,24 @@ func TestMP4ResumeOffsetMatchesFFprobe(t *testing.T) {
 	if len(positions) != 7 {
 		t.Fatalf("got %d keyframes", len(positions))
 	}
-	moov, _ := findMoov(f, 8<<20, 16)
+	info, err := f.Stat()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cache resumeIndexCache
+	index, hit := cache.read(t.Context(), f, info)
+	if hit || !slices.Equal(index.offsets, positions) {
+		t.Fatalf("wrong keyframe offsets: %v", index.offsets)
+	}
+	if got, reused := cache.read(t.Context(), bytes.NewReader(nil), info); !reused || got != index {
+		t.Fatal("missed index")
+	}
 	for _, ms := range []int64{1, 2999, 3000, 12300, 19000} {
-		if got, want := mp4ResumeOffset(context.Background(), moov, ms), positions[ms/3000]; got != want {
+		if got, want := index.offset(ms), positions[ms/3000]; got != want {
 			t.Fatalf("at %d ms got offset %d want %d", ms, got, want)
 		}
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	if mp4ResumeOffset(ctx, moov, 12000) != 0 || mp4ResumeOffset(context.Background(), moov, 0) != 0 || mp4ResumeOffset(context.Background(), []byte("invalid"), 12000) != 0 {
+	if index.offset(0) != 0 {
 		t.Fatal("unexpected prefetch")
 	}
 }
@@ -62,17 +73,16 @@ func TestMP4SampleOffset(t *testing.T) {
 	runs := box("stsc", 2, 1, 2, 1, 3, 1, 1)
 	offsets := box("co64", 3, 1, 100, 1, 200, 1, 300)
 	table := bytes.Join([][]byte{runs, offsets, box("stsz", 0, 5, 11, 12, 13, 14, 15)}, nil)
-	for i, want := range []int64{100, 111, 200, 213, 300} {
-		if got := mp4SampleOffset(table, uint32(i+1)); got != 1<<32+want {
-			t.Fatalf("sample %d offset %d", i+1, got)
-		}
+	got := mp4SampleOffsets(t.Context(), table, []uint32{1, 2, 3, 4, 5})
+	if !slices.Equal(got, []int64{1<<32 + 100, 1<<32 + 111, 1<<32 + 200, 1<<32 + 213, 1<<32 + 300}) {
+		t.Fatalf("wrong offsets %v", got)
 	}
 	fixed := bytes.Join([][]byte{runs, box("stco", 3, 100, 200, 300), box("stsz", 20, 5)}, nil)
-	if mp4SampleOffset(fixed, 4) != 220 || mp4SampleOffset(fixed, 6) != 0 {
+	if !slices.Equal(mp4SampleOffsets(t.Context(), fixed, []uint32{2, 4, 5}), []int64{120, 220, 300}) || mp4SampleOffsets(t.Context(), fixed, []uint32{6}) != nil {
 		t.Fatal("unexpected constant-size sample offset")
 	}
 	for i := range table {
-		if mp4SampleOffset(table[:i], 3) != 0 {
+		if mp4SampleOffsets(t.Context(), table[:i], []uint32{3}) != nil {
 			t.Fatal("truncated table accepted")
 		}
 	}
@@ -111,16 +121,24 @@ func TestResumeIndexCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer file.Close()
-	if got, hit := cache.read(t.Context(), bytes.NewReader(nil), info); hit || got != nil {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	cache.read(ctx, file, info)
+	if cache.contains(info) {
+		t.Fatal("cached cancelled read")
+	}
+	cache.read(t.Context(), bytes.NewReader(nil), info)
+	if cache.contains(info) {
 		t.Fatal("cached failed read")
 	}
-	if got, hit := cache.read(t.Context(), file, info); hit || string(got) != "first" {
-		t.Fatal("cold read")
+	first, _ := cache.read(t.Context(), file, info)
+	if !cache.contains(info) || first.offset(42) != 0 {
+		t.Fatal("unsupported table should have a negative cache entry")
 	}
-	if got, hit := cache.read(t.Context(), bytes.NewReader(nil), info); !hit || string(got) != "first" {
-		t.Fatal("did not reuse warmed index")
+	if got, hit := cache.read(t.Context(), bytes.NewReader(nil), info); hit || got != first {
+		t.Fatal("negative lookup retried or logged as successful")
 	}
-	if got, hit := cache.read(t.Context(), file, write("changed")); hit || string(got) != "changed" {
+	if changed, _ := cache.read(t.Context(), file, write("changed")); changed == first {
 		t.Fatal("stale index")
 	}
 }
@@ -139,24 +157,57 @@ func TestResumeIndexSharesInFlightRead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	synctest.Test(t, func(t *testing.T) {
+		leader := &resumeIndex{info: info, ready: make(chan struct{})}
+		cache := resumeIndexCache{entries: []*resumeIndex{leader}}
+		var result *resumeIndex
+		go func() { result, _ = cache.read(t.Context(), file, info) }()
+		synctest.Wait()
+		cache.entries = nil
+		leader.aborted = true
+		close(leader.ready)
+		synctest.Wait()
+		if result == nil || result == leader || !cache.contains(info) {
+			t.Fatal("live waiter failed to retry aborted index read")
+		}
+	})
 	var cache resumeIndexCache
-	results := make(chan bool, 8)
+	results := make(chan *resumeIndex, 8)
 	for range 8 {
 		go func() {
-			data, reused := cache.read(t.Context(), file, info)
-			if string(data) != "index" {
-				t.Errorf("wrong index %q", data)
-			}
-			results <- reused
+			data, _ := cache.read(t.Context(), file, info)
+			results <- data
 		}()
 	}
-	reads := 0
-	for range 8 {
-		if !<-results {
-			reads++
+	first := <-results
+	for range 7 {
+		if <-results != first {
+			t.Fatal("multiple indexes for same file")
 		}
 	}
-	if reads != 1 {
-		t.Fatalf("got %d reads, want one", reads)
+}
+
+func TestResumeIndexLRU(t *testing.T) {
+	var cache resumeIndexCache
+	dir := t.TempDir()
+	var infos []os.FileInfo
+	for n := range resumeIndexLimit + 1 {
+		path := filepath.Join(dir, strconv.Itoa(n))
+		data := []byte("not-an-mp4")
+		if err := os.WriteFile(path, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		infos = append(infos, info)
+		if n == resumeIndexLimit && !cache.contains(infos[0]) {
+			t.Fatal("evicted too early")
+		}
+		cache.read(t.Context(), bytes.NewReader(data), info)
+	}
+	if !cache.contains(infos[0]) || cache.contains(infos[1]) || len(cache.entries) != resumeIndexLimit {
+		t.Fatal("wrong eviction")
 	}
 }

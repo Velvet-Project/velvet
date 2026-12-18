@@ -1,3 +1,4 @@
+import { isSeekableVodPlan } from '../platform/velvet/playbackSessions';
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
 
@@ -468,6 +469,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
           switchingStage={canonicalPlayback.switching}
           onRetrySource={retrySource}
           onSourceFailure={sourceFailure}
+          seekableVod={isSeekableVodPlan(plan)}
           streamStart={readyPlan ? streamStart : (plan.startPositionMs ?? 0) / 1000}
           transcodedStream={plan.intent === 'transcode'}
           onSeekOutsideStream={seekOutsideStream}

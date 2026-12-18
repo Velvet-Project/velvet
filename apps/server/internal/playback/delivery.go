@@ -149,9 +149,7 @@ type DeliveryService struct {
 	remuxers   chan struct{}
 	// Interactive sessions waiting for a video encoder, excluding remuxes.
 	encoderWaiters atomic.Int32
-	// One speculative source lookup at a time, independent of playback slots.
-	warmMu   sync.Mutex
-	lastWarm time.Time
+	warmSources    sourceWarmups
 	// paths is each file's working fallback per device (workingPaths).
 	paths     *workingPaths
 	pathsOnce sync.Once
@@ -629,7 +627,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 							service.config.Streaming.prioritizeStartup()
 							startMS := work.Session.StartPositionMS
 							hinted, info := time.Now(), publisher.sourceInfo
-							sourceroot.HintCephPlayback(ctx, input, info, false, func(f *os.File) {
+							go sourceroot.HintCephPlayback(ctx, input, info, false, func(f *os.File) {
 								service.hintPlaybackStart(ctx, f, info, startMS, sessionID, hinted)
 							})
 						}

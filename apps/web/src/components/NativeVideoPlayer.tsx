@@ -1,3 +1,4 @@
+import { isSeekableVodPlan } from '../platform/velvet/playbackSessions';
 import { installReadyManifest } from '../platform/velvet/readyManifest';
 import React, { useCallback, useRef, useEffect, useState } from 'react';
 import type Hls from 'hls.js';
@@ -267,9 +268,19 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
       : initialPosition;
   // While a resume target is pending, the element must not autoplay from 0.
   const holdAutoplay = (effectiveInitialPosition ?? 0) > 0;
-  const streamBoundsRef = useRef({ start: 0, onBefore: canonicalPlayback.restartAt });
+  const streamBoundsRef = useRef({ start: 0, loadStart: 0, onBefore: canonicalPlayback.restartAt });
   const streamStart = sceneId ? (canonicalPlayback.streamStart ?? 0) : 0;
-  streamBoundsRef.current = { start: streamStart, onBefore: canonicalPlayback.restartAt };
+  const vod = sceneId && canonicalPlayback.plan && isSeekableVodPlan(canonicalPlayback.plan);
+  const loadStart = hlsStartPosition(
+    streamStart,
+    vod ? effectiveInitialPosition : undefined,
+    authorizedDuration
+  );
+  streamBoundsRef.current = {
+    start: streamStart,
+    loadStart,
+    onBefore: canonicalPlayback.restartAt,
+  };
   const handleProviderFailure = useCallback(() => {
     const failure = sourceFailureRef.current;
     if (!failure) {
@@ -327,7 +338,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
         // Start at the stream start: an offset session lists gap segments before it.
         hls = new HlsPlayer({
           enableWorker: true,
-          startPosition: hlsStartPosition(streamBoundsRef.current.start),
+          startPosition: streamBoundsRef.current.loadStart,
           ...(immersive ? VR_HLS_BUFFER : {}),
         });
         installReadyManifest(hls.config);

@@ -1,6 +1,9 @@
 package playback
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestWarmPlaybackLocation(t *testing.T) {
 	graph := startOffsetGraph("hevc", 380300)
@@ -31,4 +34,21 @@ func TestWarmPlaybackLocation(t *testing.T) {
 	other.Rendition.BlobID = "blob-2"
 	presentation.Renditions = append(presentation.Renditions, other)
 	check("", "")
+}
+
+func TestSourceWarmups(t *testing.T) {
+	var warm sourceWarmups
+	now := time.Now()
+	if !warm.begin("current", now) || warm.begin("current", now) || !warm.begin("next", now) || warm.begin("third", now) {
+		t.Fatal("expected two distinct concurrent source lookups")
+	}
+	warm.finish("next")
+	if warm.begin("next", now) || !warm.begin("third", now) {
+		t.Fatal("cooldown should only apply to the finished source")
+	}
+	warm.finish("third")
+	later := time.Now().Add(time.Minute)
+	if warm.begin("current", later) || !warm.begin("next", later) {
+		t.Fatal("in-flight lock must survive expiry of finished lookups")
+	}
 }

@@ -1,3 +1,4 @@
+import { activateReadyManifest, clearReadyManifests, hasReadyVodManifest } from './readyManifest';
 import { playsFullVRFrame } from './presentationSpecs';
 import { isCanonicalSceneId } from './canonicalSceneQueries';
 import {
@@ -38,6 +39,8 @@ interface Entry {
   controller: AbortController;
   plan?: PlaybackPlan;
   available?: boolean;
+  revalidation?: Promise<boolean>;
+  invalid?: boolean;
   creation: Promise<PlaybackPlan>;
   disposal?: Promise<void>;
   ready: Promise<PlaybackPlan>;
@@ -177,6 +180,7 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
         }
         if (ready) {
           signal.throwIfAborted();
+          if (hasReadyVodManifest(plan.masterManifestUrl)) vodPlans.add(plan);
           entry.available = true;
           entry.watchers.clear();
           return plan;
@@ -233,16 +237,23 @@ function capabilityKey(request: PlaybackPlanRequest) {
 const SEGMENT_MS = 2_000;
 /** The server serves a complete cached package from its start instead of encoding at the target. */
 const COMPLETE_PACKAGE_CACHED = 'complete_package_cached';
+const vodPlans = new WeakSet<PlaybackPlan>();
+
+/** Only a confirmed VOD playlist can serve arbitrary forward seeks while encoding. */
+export function isSeekableVodPlan(plan: PlaybackPlan): boolean {
+  return vodPlans.has(plan) || !!plan.reasonCodes?.includes(COMPLETE_PACKAGE_CACHED);
+}
 
 function matches(plan: PlaybackPlan, request: PlaybackPlanRequest) {
   // A stream only has media from its own start. Direct play and remux seek forward in the
-  // client; a transcode started elsewhere is not reused unless it is a complete package.
+  // client. Growing EVENT transcodes still require a new plan for distant starts.
   const planStart = plan.startPositionMs ?? 0;
   const wantedStart = request.startPositionMs ?? 0;
-  const complete = plan.reasonCodes?.includes(COMPLETE_PACKAGE_CACHED) ?? false;
   const startServed =
     wantedStart >= planStart &&
-    (plan.intent !== 'transcode' || complete || wantedStart - planStart < SEGMENT_MS);
+    (plan.intent !== 'transcode' ||
+      isSeekableVodPlan(plan) ||
+      wantedStart - planStart < SEGMENT_MS);
   return (
     startServed &&
     (!request.editionId || request.editionId === plan.editionId) &&
@@ -263,6 +274,7 @@ export function markPlaybackSessionDead(sessionId: string): void {
 
 export function clearPlaybackSessions(): void {
   intentVersion += 1;
+  clearReadyManifests();
   for (const entry of entries) discard(entry);
 }
 
@@ -330,71 +342,88 @@ function acquire(
   request: PlaybackPlanRequest,
   onPreparing?: (plan: PlaybackPlan) => void
 ): PlaybackSessionLease {
-  let entry =
+  const entry =
     [...entries].find(
       (candidate) =>
         candidate.sceneId === sceneId &&
+        !candidate.invalid &&
         Date.now() - candidate.created < MAX_REUSE_AGE_MS &&
         (request.renditionId || !candidate.request.renditionId) &&
         capabilityKey(candidate.request) === capabilityKey(request) &&
         (!candidate.plan || matches(candidate.plan, request))
     ) ?? create(sceneId, request);
-  const revalidate = entry.users === 0 && entry.available;
+  // Publish the gate before counting this holder. A concurrent mini-player joins
+  // the same check instead of mistaking a pending validation for active playback.
+  if (!entry.users && entry.available && entry.plan && !entry.revalidation) {
+    const plan = entry.plan;
+    entry.revalidation = isCanonicalPlaybackReady(plan.masterManifestUrl, entry.controller.signal, {
+      reuseMaster: true,
+    })
+      .catch(() => false)
+      .then((valid) => {
+        entry.revalidation = undefined;
+        if (!valid) {
+          entry.invalid = true;
+          if (!entry.users) discard(entry);
+        } else if (hasReadyVodManifest(plan.masterManifestUrl)) vodPlans.add(plan);
+        return valid;
+      });
+  }
+  const validation = entry.revalidation;
   let notified = false;
   const watcher = (plan: PlaybackPlan) => {
     if (notified || (entry.request !== request && !matches(plan, request))) return;
     notified = true;
     onPreparing?.(plan);
   };
-  const retain = () => {
-    clearTimeout(entry.timer);
-    if (idle === entry) idle = undefined;
-    entry.users += 1;
-    if (!onPreparing) return;
+  clearTimeout(entry.timer);
+  if (idle === entry) idle = undefined;
+  entry.users += 1;
+  if (onPreparing) {
     if (entry.preparing && !entry.available && entry.plan) watcher(entry.plan);
     else if (!entry.available) entry.watchers.add(watcher);
-  };
+  }
   const releaseEntry = () => {
     entry.watchers.delete(watcher);
     entry.users -= 1;
-    if (entry.users === 0 && entries.has(entry)) retainIdle(entry);
+    if (entry.users === 0 && entries.has(entry)) {
+      if (entry.invalid) discard(entry);
+      else retainIdle(entry);
+    }
   };
-  retain();
   let released = false;
+  let replacement: PlaybackSessionLease | undefined;
   // A mismatched warm plan can be replaced as soon as its POST returns,
   // without waiting for the wrong position to finish encoding.
   const ready = entry.creation.then(async (plan) => {
-    let usable = matches(plan, request);
-    if (usable && revalidate) {
-      // Mount the provider with loading disabled while the retained plan is checked.
-      if (!released && plan.intent === 'transcode') watcher(plan);
-      try {
-        // Use the validation response to start hls.js without a second master request.
-        usable = await isCanonicalPlaybackReady(plan.masterManifestUrl, entry.controller.signal, {
-          reuseMaster: true,
-        });
-      } catch {
-        usable = false;
-      }
-    }
+    if (validation && !released && plan.intent === 'transcode') watcher(plan);
+    const usable = validation
+      ? await validation
+      : entry.request === request || matches(plan, request);
     entry.controller.signal.throwIfAborted();
-    if (usable) return entry.ready;
-    // Default card selection may differ from an explicit player selection.
-    if (released) throw new DOMException('Playback lease released', 'AbortError');
-    releaseEntry();
-    if (revalidate && !entry.users) discard(entry);
-    entry = create(sceneId, request);
-    notified = false;
-    retain();
-    return entry.ready;
+    if (!usable) {
+      if (released) throw new DOMException('Playback lease released', 'AbortError');
+      releaseEntry();
+      // All holders of a failed check can share the new POST.
+      replacement = acquire(sceneId, request, onPreparing);
+      return replacement.ready;
+    }
+    const confirmed = await entry.ready;
+    entry.controller.signal.throwIfAborted();
+    if (!released) {
+      // Use the actual opening boundary. VR and portrait segments can be just one second.
+      const deltaMs = (request.startPositionMs ?? 0) - (confirmed.startPositionMs ?? 0);
+      activateReadyManifest(confirmed.masterManifestUrl, deltaMs < 0 || deltaMs >= 1_000);
+    }
+    return confirmed;
   });
   return {
     ready,
     release: () => {
-      if (!released) {
-        released = true;
-        releaseEntry();
-      }
+      if (released) return;
+      released = true;
+      if (replacement) replacement.release();
+      else releaseEntry();
     },
   };
 }

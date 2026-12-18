@@ -803,12 +803,14 @@ func (handler *Handler) writePlaybackMaster(response http.ResponseWriter, reques
 			}
 			// EVENT playlists number real segments from one. VOD numbers
 			// from the beginning of the title, even for a resumed session.
-			if request.Method == http.MethodGet && request.URL.Query().Get("wait") == "1" && session.Intent == "transcode" {
+			if request.Method == http.MethodGet && session.Intent == "transcode" {
 				var hints struct {
 					OpeningSequence int `json:"openingSequence"`
 				}
 				if json.Unmarshal([]byte(resource.MetadataJSON), &hints) != nil || hints.OpeningSequence < 1 {
 					hints.OpeningSequence = 1
+				} else {
+					response.Header().Set("Velvet-Playback-Vod", "1")
 				}
 				for _, part := range resources {
 					if part.SizeBytes <= 0 || part.SizeBytes > 16<<20 {

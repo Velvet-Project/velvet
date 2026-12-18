@@ -4,12 +4,47 @@ import (
 	"context"
 	"os"
 	"runtime"
+	"sync"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/sourceroot"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
+
+// Keep one slow lookup from suppressing the next clip. Zero timestamps
+// identify in-flight lookups. The Ceph worker has its own separate bound.
+type sourceWarmups struct {
+	mu    sync.Mutex
+	blobs map[string]time.Time
+}
+
+func (w *sourceWarmups) begin(blob string, now time.Time) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	active := 0
+	for id, until := range w.blobs {
+		if until.IsZero() {
+			active++
+		} else if !now.Before(until) {
+			delete(w.blobs, id)
+		}
+	}
+	if _, duplicate := w.blobs[blob]; duplicate || active >= 2 || len(w.blobs) >= 32 {
+		return false
+	}
+	if w.blobs == nil {
+		w.blobs = make(map[string]time.Time)
+	}
+	w.blobs[blob] = time.Time{}
+	return true
+}
+
+func (w *sourceWarmups) finish(blob string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.blobs[blob] = time.Now().Add(time.Second)
+}
 
 // WarmPlaybackSource overlaps a cold header read with fetching resume state and
 // deciding how to play the scene. No playback session or encoder is reserved.
@@ -23,17 +58,12 @@ func (service *Service) WarmPlaybackSource(graph storage.CanonicalSceneGraph) {
 		return
 	}
 	blob, location := warmPlaybackLocation(graph)
-	if blob == "" || !delivery.warmMu.TryLock() {
+	if blob == "" || !delivery.warmSources.begin(blob, time.Now()) {
 		return
 	}
-	if time.Since(delivery.lastWarm) < time.Second {
-		delivery.warmMu.Unlock()
-		return
-	}
-	delivery.lastWarm = time.Now()
 	library := graph.Scene.LibraryID
 	go func() {
-		defer delivery.warmMu.Unlock()
+		defer delivery.warmSources.finish(blob)
 		ctx, cancel := context.WithTimeout(delivery.ctx, 2*time.Second)
 		defer cancel()
 		locations, err := locator.PlaybackSourceLocations(ctx, library, blob, location)
@@ -44,15 +74,11 @@ func (service *Service) WarmPlaybackSource(graph storage.CanonicalSceneGraph) {
 		if err != nil {
 			return
 		}
-		if info, err := os.Stat(path); err == nil && ctx.Err() == nil {
-			// HintCephPlayback runs asynchronously and must outlive this lookup.
+		if info, err := os.Stat(path); err == nil && ctx.Err() == nil && !delivery.resumeIndexes.contains(info) {
+			// Keep this blob in flight through the open and index read.
 			sourceroot.HintCephPlayback(delivery.ctx, path, info, true, func(f *os.File) {
-				// Non-fast-start MP4s keep the sample table after the media.
-				// Touch it in the bounded Ceph worker, without starting a player.
+				// Until the resume point is known, warm only the index.
 				delivery.resumeIndexes.read(delivery.ctx, f, info)
-				if info.Size() > 0 && delivery.ctx.Err() == nil {
-					_ = sourceroot.AdvisePlaybackRange(f, 0, min(2<<20, info.Size()))
-				}
 			})
 		}
 	}()

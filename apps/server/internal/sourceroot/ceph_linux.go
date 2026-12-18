@@ -41,28 +41,26 @@ func tryHintSlot(background bool) chan struct{} {
 }
 
 // HintCephPlayback opens a separate descriptor so random index reads do
-// not change FFmpeg's sequential read-ahead policy.
+// not change FFmpeg's sequential read-ahead policy. Call from a worker goroutine.
 func HintCephPlayback(ctx context.Context, path string, expected os.FileInfo, background bool, hint func(*os.File)) {
 	slot := tryHintSlot(background)
 	if slot == nil {
 		return
 	}
-	go func() {
-		defer func() { <-slot }()
-		if ctx.Err() != nil {
-			return
-		}
-		f, err := os.OpenFile(path, os.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0)
-		if err != nil {
-			return
-		}
-		defer f.Close()
-		info, err := f.Stat()
-		if err == nil && info.Mode().IsRegular() && os.SameFile(info, expected) && IsCephFile(f) && ctx.Err() == nil {
-			_ = unix.Fadvise(int(f.Fd()), 0, 0, unix.FADV_RANDOM)
-			hint(f)
-		}
-	}()
+	defer func() { <-slot }()
+	if ctx.Err() != nil {
+		return
+	}
+	f, err := os.OpenFile(path, os.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err == nil && info.Mode().IsRegular() && os.SameFile(info, expected) && IsCephFile(f) && ctx.Err() == nil {
+		_ = unix.Fadvise(int(f.Fd()), 0, 0, unix.FADV_RANDOM)
+		hint(f)
+	}
 }
 
 // AdvisePlaybackRange is only called on the private descriptor above.

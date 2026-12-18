@@ -141,10 +141,10 @@ var errQuickSyncNoFrame = errors.New("Quick Sync produced no video frame during 
 // FFmpeg writes D when a filtered frame reaches the encoder and E when a
 // packet leaves it. The first interval includes input, seeking and decoding.
 type encoderMilestones struct {
-	progress       *firstFrame
-	session        string
-	started, input time.Time
-	done           bool
+	progress          *firstFrame
+	session, executor string
+	started, input    time.Time
+	done              bool
 }
 
 func (m *encoderMilestones) Write(data []byte) (int, error) {
@@ -158,7 +158,7 @@ func (m *encoderMilestones) Write(data []byte) (int, error) {
 				if m.progress != nil {
 					m.progress.seen.Store(true)
 				}
-				slog.Info("playback first encoded packet", "session_id", m.session,
+				slog.Info("playback first encoded packet", "session_id", m.session, "executor", m.executor,
 					"launch_to_encoder_input_ms", m.input.Sub(m.started).Milliseconds(),
 					"encoder_input_to_packet_ms", time.Since(m.input).Milliseconds())
 				break
@@ -326,7 +326,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	// no-progress guard from that same pipe when collecting milestones.
 	if portraitStart && watch.hardware && (watch.session.Executor == "vaapi" || watch.session.Executor == "qsv") &&
 		service.config.FFmpegPath == "/opt/velvet-media/bin/ffmpeg" {
-		stdout = &encoderMilestones{session: watch.session.ID, started: time.Now(), progress: frame}
+		stdout = &encoderMilestones{session: watch.session.ID, executor: watch.session.Executor, started: time.Now(), progress: frame}
 		arguments = slices.Insert(arguments, len(arguments)-1,
 			"-stats_enc_pre:v", "pipe:1", "-stats_enc_pre_fmt:v", "D",
 			"-stats_enc_post:v", "pipe:1", "-stats_enc_post_fmt:v", "E")
@@ -492,7 +492,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 				if err := stop(errQuickSyncNoFrame); errors.Is(err, hardwarestall.ErrAbandoned) {
 					return &hardwareStallError{stage: hardwarestall.StageFirstOutput, after: elapsed, device: watch.device, abandoned: true}
 				}
-				slog.Info("Quick Sync startup produced no frames", "elapsed_ms", elapsed.Milliseconds())
+				slog.Info("Quick Sync startup produced no frames", "session_id", watch.session.ID, "elapsed_ms", elapsed.Milliseconds())
 				return errQuickSyncNoFrame
 			}
 		}

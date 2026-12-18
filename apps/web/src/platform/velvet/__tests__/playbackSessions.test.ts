@@ -3,6 +3,7 @@ import {
   acquirePlaybackSession,
   readinessPollDelay,
   clearPlaybackSessions,
+  isSeekableVodPlan,
   markPlaybackSessionDead,
   warmPlaybackSession,
 } from '../playbackSessions';
@@ -12,6 +13,7 @@ import {
   revokeCanonicalPlayback,
 } from '../canonicalScenesSdk';
 import { browserPlaybackRequest } from '../browserPlayback';
+import { rememberManifest } from '../readyManifest';
 import { PlaybackPreparationError } from '../playbackPreparation';
 
 vi.mock('../canonicalScenesSdk', () => ({
@@ -222,6 +224,70 @@ describe('browser playback session leases', () => {
     next.release();
   });
 
+  it('makes both holders wait for the same retained-session check', async () => {
+    const first = acquirePlaybackSession(scene, browserPlaybackRequest());
+    await first.ready;
+    first.release();
+    const check = Promise.withResolvers<boolean>();
+    vi.mocked(isCanonicalPlaybackReady).mockReturnValueOnce(check.promise);
+    const page = acquirePlaybackSession(scene, browserPlaybackRequest());
+    const mini = acquirePlaybackSession(scene, browserPlaybackRequest());
+    const ready = vi.fn();
+    void page.ready.then(ready);
+    void mini.ready.then(ready);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ready).not.toHaveBeenCalled();
+    expect(isCanonicalPlaybackReady).toHaveBeenCalledTimes(2);
+    check.resolve(true);
+    expect(await Promise.all([page.ready, mini.ready])).toEqual([plan, plan]);
+    expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(1);
+    page.release();
+    mini.release();
+  });
+
+  it('shares one replacement and revokes only once when a retained session fails validation', async () => {
+    const first = acquirePlaybackSession(scene, browserPlaybackRequest());
+    await first.ready;
+    first.release();
+    const replacement = {
+      ...plan,
+      sessionId: 'replacement',
+      masterManifestUrl: '/replacement.m3u8',
+    };
+    const check = Promise.withResolvers<boolean>();
+    vi.mocked(isCanonicalPlaybackReady).mockReturnValueOnce(check.promise);
+    vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce(replacement);
+    const page = acquirePlaybackSession(scene, browserPlaybackRequest());
+    const mini = acquirePlaybackSession(scene, browserPlaybackRequest());
+    check.resolve(false);
+    expect(await Promise.all([page.ready, mini.ready])).toEqual([replacement, replacement]);
+    expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(2);
+    expect(revokeCanonicalPlayback).toHaveBeenCalledExactlyOnceWith(plan.sessionId);
+    page.release();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(revokeCanonicalPlayback).toHaveBeenCalledTimes(1);
+    mini.release();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(revokeCanonicalPlayback).toHaveBeenLastCalledWith(replacement.sessionId);
+  });
+
+  it('does not recreate a retained session after an account switch during validation', async () => {
+    const first = acquirePlaybackSession(scene, browserPlaybackRequest());
+    await first.ready;
+    first.release();
+    const check = Promise.withResolvers<boolean>();
+    vi.mocked(isCanonicalPlaybackReady).mockReturnValueOnce(check.promise);
+    const page = acquirePlaybackSession(scene, browserPlaybackRequest());
+    const mini = acquirePlaybackSession(scene, browserPlaybackRequest());
+    clearPlaybackSessions();
+    check.resolve(false);
+    const result = await Promise.allSettled([page.ready, mini.ready]);
+    expect(result.map((item) => item.status)).toEqual(['rejected', 'rejected']);
+    expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(1);
+    page.release();
+    mini.release();
+  });
+
   it('replaces a retained progressive session that failed after initial readiness', async () => {
     const first = acquirePlaybackSession(scene, browserPlaybackRequest());
     await first.ready;
@@ -347,6 +413,77 @@ describe('browser playback session leases', () => {
     miniReplacement.release();
   });
 
+  it('reuses confirmed VOD for forward seeks without fetching the old opening segment', async () => {
+    const vod = { ...plan, intent: 'transcode', startPositionMs: 12000 } as typeof plan;
+    vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce(vod);
+    const fetchMock = vi.fn().mockResolvedValue(new Response());
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      vi.mocked(isCanonicalPlaybackReady).mockImplementation(async (url, signal) => {
+        rememberManifest(
+          url,
+          '#EXTM3U',
+          signal,
+          new Headers({
+            'Velvet-Playback-Vod': '1',
+            'Velvet-Playback-Init': 'a'.repeat(32),
+            'Velvet-Playback-Segment': 'b'.repeat(32),
+          })
+        );
+        return true;
+      });
+      const first = acquirePlaybackSession(
+        scene,
+        browserPlaybackRequest('edition', undefined, undefined, { startPositionMs: 12000 })
+      );
+      expect(isSeekableVodPlan(await first.ready)).toBe(true);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      first.release();
+      fetchMock.mockClear();
+      const later = acquirePlaybackSession(
+        scene,
+        browserPlaybackRequest('edition', undefined, undefined, { startPositionMs: 32000 })
+      );
+      expect(await later.ready).toBe(vod);
+      expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls.map(([url]) => url.pathname)).toEqual([
+        '/resources/' + 'a'.repeat(32),
+      ]);
+      later.release();
+      const earlier = acquirePlaybackSession(scene, browserPlaybackRequest('edition'));
+      await earlier.ready;
+      expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(2);
+      earlier.release();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('does not fetch opening files for a speculative session or a released lease', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response());
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      vi.mocked(isCanonicalPlaybackReady).mockImplementation(async (url, signal) => {
+        rememberManifest(
+          url,
+          '#EXTM3U',
+          signal,
+          new Headers({ 'Velvet-Playback-Init': 'a'.repeat(32) })
+        );
+        return true;
+      });
+      warmPlaybackSession(scene, browserPlaybackRequest());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetchMock).not.toHaveBeenCalled();
+      const lease = acquirePlaybackSession(scene, browserPlaybackRequest());
+      lease.release();
+      await lease.ready;
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('does not reuse a transcode that starts elsewhere than the requested position', async () => {
     const transcode = { ...plan, intent: 'transcode', startPositionMs: 0 } as typeof plan;
     const later = { ...transcode, sessionId: 'session-later', startPositionMs: 1_800_000 };
@@ -389,6 +526,44 @@ describe('browser playback session leases', () => {
     expect((await fromStart.ready).sessionId).toBe('session-earlier');
     fromStart.release();
   });
+
+  it.each([
+    { startPositionMs: 0, expected: 0 },
+    { startPositionMs: 24_600, expected: 1 },
+    { startPositionMs: 24_000, expected: 0 },
+  ])(
+    'checks the confirmed opening at $startPositionMs before prefetching',
+    async ({ startPositionMs, expected }) => {
+      const complete = {
+        ...plan,
+        intent: 'transcode',
+        startPositionMs,
+      } as typeof plan;
+      vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce(complete);
+      const fetchMock = vi.fn().mockResolvedValue(new Response());
+      vi.stubGlobal('fetch', fetchMock);
+      try {
+        rememberManifest(
+          plan.masterManifestUrl,
+          '#EXTM3U',
+          undefined,
+          new Headers({
+            'Velvet-Playback-Vod': '1',
+            'Velvet-Playback-Segment': 'b'.repeat(32),
+          })
+        );
+        const request = browserPlaybackRequest('edition', undefined, undefined, {
+          startPositionMs: 25_000,
+        });
+        const lease = acquirePlaybackSession(scene, request);
+        expect(isSeekableVodPlan(await lease.ready)).toBe(true);
+        expect(fetchMock).toHaveBeenCalledTimes(expected);
+        lease.release();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+  );
 
   it('keeps a complete cached package the server chose for a later start, for page and mini', async () => {
     // Asked for 600 s, the server serves a complete cached package from the beginning.

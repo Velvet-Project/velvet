@@ -1,3 +1,4 @@
+import { isSeekableVodPlan } from '../platform/velvet/playbackSessions';
 import { installReadyManifest } from '../platform/velvet/readyManifest';
 import React, {
   Suspense,
@@ -182,6 +183,7 @@ interface VidstackVideoPlayerProps {
   onSourceFailure?: () => Promise<boolean>;
   /** Where a transcoded stream starts (seconds of scene time); 0 when it has media from 0. */
   streamStart?: number;
+  seekableVod?: boolean;
   /** An offset or growing transcode may need a new session at the chosen position. */
   transcodedStream?: boolean;
   preserveInitialPosition?: boolean;
@@ -329,6 +331,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   onRetrySource,
   onSourceFailure,
   streamStart,
+  seekableVod,
   transcodedStream,
   preserveInitialPosition = false,
   onSeekOutsideStream,
@@ -638,8 +641,32 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   const seekOutsideStream =
     onSeekOutsideStream ?? (sceneId ? canonicalPlayback.restartAt : undefined);
   const isTranscoded = transcodedStream ?? canonicalPlayback.plan?.intent === 'transcode';
-  const streamBoundsRef = useRef({ start: effectiveStreamStart, seekOutsideStream, isTranscoded });
-  streamBoundsRef.current = { start: effectiveStreamStart, seekOutsideStream, isTranscoded };
+  const vod =
+    seekableVod ??
+    (ownsPlan && canonicalPlayback.plan && isSeekableVodPlan(canonicalPlayback.plan));
+  const finiteDuration =
+    typeof duration === 'number' && Number.isFinite(duration) && duration > 0
+      ? duration
+      : undefined;
+  const planDurationMs = ownsPlan ? canonicalPlayback.plan?.rendition?.durationMs : undefined;
+  const loadStart = hlsStartPosition(
+    effectiveStreamStart,
+    vod ? effectiveInitialPosition : undefined,
+    finiteDuration ?? (planDurationMs && planDurationMs > 0 ? planDurationMs / 1000 : undefined),
+    preservePosition
+  );
+  const streamBoundsRef = useRef({
+    start: effectiveStreamStart,
+    loadStart,
+    seekOutsideStream,
+    isTranscoded,
+  });
+  streamBoundsRef.current = {
+    start: effectiveStreamStart,
+    loadStart,
+    seekOutsideStream,
+    isTranscoded,
+  };
   const playlistEdgeRef = useRef<{ source: string; edge: number; live: boolean } | null>(null);
   const setPlaylistEdge = ({ details }: HLSLevelUpdatedEvent['detail']) => {
     if (details.edge > effectiveStreamStart) {
@@ -660,7 +687,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       provider.library = loadHlsLibrary;
       provider.config = {
         ...provider.config,
-        startPosition: hlsStartPosition(streamBoundsRef.current.start),
+        startPosition: streamBoundsRef.current.loadStart,
       };
     }
   }, []);
@@ -675,7 +702,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   const startHlsAtStream = useCallback(() => {
     const instance = hlsInstanceRef.current;
     if (!instance) return;
-    instance.config.startPosition = hlsStartPosition(streamBoundsRef.current.start);
+    instance.config.startPosition = streamBoundsRef.current.loadStart;
     Object.assign(instance.config, immersive ? VR_HLS_BUFFER : instance.defaultBuffer);
   }, [immersive]);
   // A session whose GPU stalled mid-stream answers 409 playback_restart_required. The source
@@ -781,10 +808,6 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   useEffect(() => {
     if (canonicalPlayback.failed) setRecoveryFailed(true);
   }, [canonicalPlayback.failed]);
-  const finiteDuration =
-    typeof duration === 'number' && Number.isFinite(duration) && duration > 0
-      ? duration
-      : undefined;
 
   const handleSetLoopStart = useCallback(() => {
     const currentTime = videoElementRef.current?.currentTime;
