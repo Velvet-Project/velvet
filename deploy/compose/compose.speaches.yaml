@@ -1,0 +1,30 @@
+# Optional transcription service. Supply an operator-reviewed CPU image by digest.
+# Only Server joins this bridge. Speaches can download models but has no host port,
+# database access, library mount or access to Velvet credentials.
+services:
+  velvet-server:
+    networks:
+      velvet-speech: {}
+
+  speaches:
+    image: "${VELVET_SPEACHES_IMAGE:?Set VELVET_SPEACHES_IMAGE to a reviewed Speaches CPU image by digest}"
+    pull_policy: missing
+    restart: unless-stopped
+    networks: [velvet-speech]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    volumes:
+      - speaches-models:/home/ubuntu/.cache/huggingface/hub
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+networks:
+  velvet-speech:
+    driver: bridge
+
+volumes:
+  speaches-models:

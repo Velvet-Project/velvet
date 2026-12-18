@@ -22,6 +22,13 @@ for name in VELVET_MEDIA_PATH VELVET_DATA_PATH VELVET_POSTGRES_PASSWORD VELVET_B
 if [ "$LOCAL_IMAGES" = true ]; then
   for name in VELVET_SERVER_IMAGE VELVET_WEB_IMAGE VELVET_SERVER_REVISION VELVET_WEB_REVISION VELVET_SERVER_IMAGE_ID VELVET_WEB_IMAGE_ID VELVET_POSTGRES_IMAGE VELVET_POSTGRES_IMAGE_ID VELVET_VALKEY_IMAGE VELVET_VALKEY_IMAGE_ID VELVET_INIT_IMAGE VELVET_INIT_IMAGE_ID; do require_value "$name"; done
 fi
+case ":${COMPOSE_FILE:-}:" in
+  *compose.speaches.yaml:*)
+    printf '%s\n' "${VELVET_SPEACHES_IMAGE:-}" | grep -Eq '^[^[:space:]@]+@sha256:[0-9a-f]{64}$' || {
+      echo "Pin VELVET_SPEACHES_IMAGE to a reviewed image with @sha256:<64 hex digits>." >&2
+      exit 1
+    } ;;
+esac
 # A rootless daemon maps container UID 0 to the host account. Reject rootful Docker,
 # including userns-remap, before creating the data directory or invoking Compose.
 case ":${COMPOSE_FILE:-}:" in

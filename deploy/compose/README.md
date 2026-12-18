@@ -14,6 +14,7 @@ reference for each file and setting.
 | `compose.proxy.yaml` | Optional: attach Web to your reverse proxy's Docker network. |
 | `compose.loopback.yaml` | Optional: publish Web on the host's `127.0.0.1` (nginx on the host, or no proxy). |
 | `compose.rootless.yaml` | Run Web and Server as the unprivileged Linux account that owns a rootless Docker daemon. |
+| `compose.speaches.yaml` | Optional operator-supplied Speaches CPU service for transcription. |
 | `compose.gpu.yaml` | Optional: map one GPU render node (Intel or AMD) for hardware decoding and encoding. |
 | `compose.remote-transcode.yaml` | Optional: publish Velvet Server's source listener and mount worker keys for remote GPU playback transcoding. |
 | `compose.worker.yaml` | Standalone Compose file for a remote GPU transcode worker host (`velvet-server transcode-worker`). |
@@ -24,6 +25,23 @@ reference for each file and setting.
 
 Select overlays with `COMPOSE_FILE` in `.env`, so every `docker compose` command uses them, for
 example `COMPOSE_FILE=compose.yaml:compose.proxy.yaml:compose.gpu.yaml`.
+
+## Optional Speaches service
+
+Append `:compose.speaches.yaml` to your existing `COMPOSE_FILE` in `.env`. Set
+`VELVET_SPEACHES_IMAGE` to the full reference of a reviewed [Speaches CPU image](https://speaches.ai/installation/)
+including its `@sha256:` digest. Scan your image before use. Velvet supplies no default
+image or model and does not include Speaches in offline installations.
+
+Run `sh preflight.sh`, then `docker compose up -d --wait speaches velvet-server`.
+Check `docker compose ps speaches` for health. The service listens at
+`http://speaches:8000` on a dedicated bridge shared with Server. It can download
+models and caches them in the `speaches-models` volume. It publishes no host port
+and has no library mount. Starting it does not send any audio or generate tracks.
+The player currently uses attached SRT or WebVTT files.
+
+To disable it, run `docker compose rm -sf speaches` before removing the overlay from
+`COMPOSE_FILE`, then run `docker compose up -d velvet-server`. The model cache remains.
 
 ## Rootless Docker on Linux
 

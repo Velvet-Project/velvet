@@ -15,6 +15,7 @@ const fixture = {
   VELVET_METADATA_CREDENTIAL_KEY: "test",
   VELVET_DEVICE_TOKEN_SECRET: "test",
   VELVET_PROXY_NETWORK: "synthetic-proxy",
+  VELVET_SPEACHES_IMAGE: "example.invalid/speaches@sha256:" + "a".repeat(64),
   PUID: "1234", PGID: "2345",
 };
 
@@ -110,5 +111,36 @@ test("preflight refuses rootful, remapped and unreachable daemons before creatin
     assert.equal(result.status, 1);
     assert.match(result.stderr, /requires an active rootless Docker daemon/);
     assert.equal(existsSync(data), false);
+  }
+});
+
+test("Speaches is opt-in and shares a dedicated network only with Server", () => {
+  const base = config();
+  assert.equal(base.speaches, undefined);
+  const services = config("compose.speaches.yaml");
+  const speech = services.speaches;
+  assert.equal(speech.image, fixture.VELVET_SPEACHES_IMAGE);
+  assert.equal(speech.ports, undefined);
+  assert.deepEqual(speech.volumes.map(v => [v.type, v.target]), [["volume", "/home/ubuntu/.cache/huggingface/hub"]]);
+  assert.deepEqual(Object.keys(speech.networks), ["velvet-speech"]);
+  for (const [name, service] of Object.entries(base)) {
+    const expected = Object.keys(service.networks);
+    if (name === "velvet-server") expected.push("velvet-speech");
+    assert.deepEqual(Object.keys(services[name].networks).sort(), expected.sort());
+  }
+});
+
+test("Speaches preflight refuses missing or floating images before setup", t => {
+  const dir = mkdtempSync(join(tmpdir(), "speaches-preflight-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  copyFileSync(join(cwd, "preflight.sh"), join(dir, "preflight.sh"));
+  writeFileSync(join(dir, ".env"), "COMPOSE_FILE=compose.yaml:compose.speaches.yaml\n");
+  for (const image of ["", "example.invalid/speaches:latest", "example.invalid/speaches@sha256:abc"]) {
+    const result = spawnSync("sh", ["preflight.sh"], {
+      cwd: dir, encoding: "utf8",
+      env: { ...fixture, PATH: process.env.PATH, VELVET_SPEACHES_IMAGE: image },
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Pin VELVET_SPEACHES_IMAGE/);
   }
 });
