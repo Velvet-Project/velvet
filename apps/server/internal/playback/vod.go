@@ -307,6 +307,7 @@ type vodRunner struct {
 	throttled    bool
 	waiters      *atomic.Int32
 	queuedStarts *atomic.Int32
+	slot         *encoderSlot
 	decoder      *vodDecoder
 	// A pressure pause can be inside the usual resume window. Only new
 	// demand can wake it, including requests during FFmpeg shutdown.
@@ -434,7 +435,8 @@ func (vod *vodRunner) shouldStop() bool {
 	encoderRequested := vod.waiters != nil && vod.waiters.Load() > 0
 	if decoderRequested || encoderRequested {
 		now := vod.now()
-		if vod.quietLocked(now) || (encoderRequested && vod.bufferedForHandoffLocked()) {
+		quiet := vod.quietLocked(now)
+		if (decoderRequested && quiet) || (encoderRequested && (quiet || vod.bufferedForHandoffLocked()) && vod.slot.reserveHandoff()) {
 			vod.yieldedAt = now
 			vod.throttled = true
 			return true
@@ -454,6 +456,10 @@ func (vod *vodRunner) bufferedForHandoffLocked() bool {
 	target := int64(12_000)
 	if vod.queuedStarts != nil && vod.queuedStarts.Load() > 0 {
 		target = vodResumeCushionMS
+	} else if vod.queuedStarts != nil && vod.now().Sub(vod.run.began) < 3*time.Second {
+		// Fast encoders can refill in larger batches. Fall back to the
+		// regular threshold before a queued viewer runs out of cushion.
+		target = 24_000
 	}
 	next := vod.run.next
 	return next < len(vod.starts) && next >= vod.run.start+2 &&

@@ -148,9 +148,10 @@ type DeliveryService struct {
 	encoders   chan struct{}
 	remuxers   chan struct{}
 	// Interactive sessions waiting for a video encoder, excluding remuxes.
-	encoderWaiters atomic.Int32
-	encoderStarts  atomic.Int32
-	warmSources    sourceWarmups
+	encoderWaiters  atomic.Int32
+	encoderHandoffs atomic.Int32
+	encoderStarts   atomic.Int32
+	warmSources     sourceWarmups
 	// paths is each file's working fallback per device (workingPaths).
 	paths     *workingPaths
 	pathsOnce sync.Once
@@ -575,6 +576,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		slot := newEncoderSlot(service.packagingPool(work.Session, plan), sessionID, work.Session.Purpose != storage.PlaybackPurposeDownload)
 		if slot.pool == service.encoders {
 			slot.waiters = &service.encoderWaiters
+			slot.handoffs = &service.encoderHandoffs
 			slot.starts = &service.encoderStarts
 		}
 		if err := slot.acquire(ctx); err != nil {
@@ -635,6 +637,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 						}
 						publisher.vod = newVODRunner(stageRoot, work.Session, plan, service.config.Demand)
 						publisher.vod.waiters = slot.waiters
+						publisher.vod.slot = slot
 						publisher.vod.queuedStarts = slot.starts
 						publisher.vod.idle = service.config.PausedIdle
 						if publisher.vod.idle <= 0 {

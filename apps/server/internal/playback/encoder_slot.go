@@ -26,10 +26,12 @@ const BusyCode = "playback_busy"
 // may be let go while the delivery does no encoding (an on-demand run paused
 // ahead of its viewers) and taken again before it encodes more.
 type encoderSlot struct {
-	pool    chan struct{}
-	session string
-	waiters *atomic.Int32
-	starts  *atomic.Int32
+	pool     chan struct{}
+	session  string
+	waiters  *atomic.Int32
+	starts   *atomic.Int32
+	handoffs *atomic.Int32
+	yielding bool
 	// bounded makes a wait longer than encoderSlotWait fail; a download,
 	// which no viewer waits on, waits as long as its delivery lasts.
 	bounded bool
@@ -127,6 +129,29 @@ func (slot *encoderSlot) take(ctx context.Context, bounded bool, wake <-chan str
 	}
 }
 
+// Reserve one pending handoff per queued viewer while FFmpeg shuts down.
+// Otherwise both holders can decide to stop before either releases its slot.
+func (slot *encoderSlot) reserveHandoff() bool {
+	if slot == nil || slot.handoffs == nil {
+		return true
+	}
+	slot.mu.Lock()
+	defer slot.mu.Unlock()
+	if !slot.held || slot.yielding {
+		return slot.yielding
+	}
+	for {
+		n := slot.handoffs.Load()
+		if n >= slot.waiters.Load() {
+			return false
+		}
+		if slot.handoffs.CompareAndSwap(n, n+1) {
+			slot.yielding = true
+			return true
+		}
+	}
+}
+
 // release gives the slot back; it does nothing when none is held.
 func (slot *encoderSlot) release() {
 	if slot == nil || slot.pool == nil {
@@ -137,6 +162,10 @@ func (slot *encoderSlot) release() {
 	if slot.held {
 		slot.held = false
 		<-slot.pool
+		if slot.yielding {
+			slot.yielding = false
+			slot.handoffs.Add(-1)
+		}
 	}
 }
 

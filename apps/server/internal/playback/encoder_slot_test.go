@@ -563,3 +563,53 @@ func TestOnlyColdStartBorrowsEncoderAtResumeCushion(t *testing.T) {
 		}
 	})
 }
+
+func TestSingleWaiterReservesOnlyOneEncoderHandoff(t *testing.T) {
+	pool := make(chan struct{}, 2)
+	var waiters, handoffs atomic.Int32
+	first, second := newEncoderSlot(pool, "a", true), newEncoderSlot(pool, "b", true)
+	for _, s := range []*encoderSlot{first, second} {
+		s.waiters, s.handoffs = &waiters, &handoffs
+		if err := s.acquire(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		defer s.release()
+	}
+	waiters.Store(1)
+	if !first.reserveHandoff() || !first.reserveHandoff() || second.reserveHandoff() {
+		t.Fatal("two holders stopped for one waiter")
+	}
+	waiters.Store(2)
+	if !second.reserveHandoff() {
+		t.Fatal("second viewer could not get a handoff")
+	}
+	first.release()
+	first.release()
+	second.release()
+	if handoffs.Load() != 0 {
+		t.Fatal("leaked handoff reservation")
+	}
+}
+
+func TestRefillBatchRelaxesForSlowEncodersAndNewStarts(t *testing.T) {
+	now := time.Now()
+	vod, _ := longVODRunner(t, &now)
+	vod.queuedStarts = new(atomic.Int32)
+	vod.testRun(0, 7)
+	if vod.bufferedForHandoffLocked() {
+		t.Fatal("fast refill stopped early")
+	}
+	vod.queuedStarts.Store(1)
+	if !vod.bufferedForHandoffLocked() {
+		t.Fatal("cold start delayed for larger batch")
+	}
+	vod.queuedStarts.Store(0)
+	now = now.Add(3 * time.Second)
+	if !vod.bufferedForHandoffLocked() {
+		t.Fatal("slow refill waited for larger batch")
+	}
+	vod.testRun(0, 13)
+	if !vod.bufferedForHandoffLocked() {
+		t.Fatal("full batch did not yield")
+	}
+}
