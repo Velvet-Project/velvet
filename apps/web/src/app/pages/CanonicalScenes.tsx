@@ -28,7 +28,7 @@ import CanonicalSceneCard from '../../components/CanonicalSceneCard';
 import VirtualSceneGrid from '../../components/VirtualSceneGrid';
 import { useSceneGridColumnCount } from '../../components/virtualSceneGridLayout';
 import LoadErrorState from '../../components/LoadErrorState';
-import { filmGridClassName, sceneGridClassName } from '../../components/sceneGridLayout';
+import { posterGridClassName, sceneGridClassName } from '../../components/sceneGridLayout';
 import { useSessionHistory } from '../../hooks/useSessionHistory';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
 import { useSessionAuth } from '../context/SessionAuthProvider';
@@ -74,10 +74,10 @@ interface ActiveFilter {
 const SKELETON_CARD_COUNT = 10;
 
 // Plain markup rather than a component: it adds no render work to the loading commits.
-const renderSceneGridSkeleton = (isFilm: boolean, wide: boolean, vertical: boolean) => (
+const renderSceneGridSkeleton = (isFilm: boolean, portrait: boolean) => (
   <div data-testid="scene-grid-skeleton" role="status" aria-busy="true" className="mt-3">
     <span className="sr-only">{isFilm ? t`Loading films…` : t`Loading scenes…`}</span>
-    <ul aria-hidden="true" className={isFilm ? filmGridClassName(wide) : sceneGridClassName}>
+    <ul aria-hidden="true" className={portrait ? posterGridClassName : sceneGridClassName}>
       {Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => (
         <li
           key={index}
@@ -85,7 +85,7 @@ const renderSceneGridSkeleton = (isFilm: boolean, wide: boolean, vertical: boole
           className="overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850"
         >
           <div
-            className={`${vertical || (isFilm && !wide) ? 'aspect-[2/3]' : 'aspect-video'} animate-pulse bg-noir-800 motion-reduced:animate-none`}
+            className={`${portrait ? 'aspect-[2/3]' : 'aspect-video'} animate-pulse bg-noir-800 motion-reduced:animate-none`}
           />
           <div className="min-h-24 space-y-1 p-2">
             <div className="h-10 rounded bg-noir-800" />
@@ -185,7 +185,9 @@ const CanonicalScenes: React.FC = () => {
   }, [scenes]);
   const sceneOffset = sceneWindowOffset(scenesQuery.data?.pages ?? []);
   // Only the first visible row asks for high-priority artwork.
-  const columnCount = useSceneGridColumnCount(isFilm);
+  const vertical = orientation === 'portrait';
+  const portrait = vertical || (isFilm && !wide);
+  const columnCount = useSceneGridColumnCount(portrait);
   const { fetchNextPage, fetchPreviousPage } = scenesQuery;
   // A page read never cancels a refetch already running; it waits for it instead.
   const loadNextScenes = useCallback(() => {
@@ -333,7 +335,8 @@ const CanonicalScenes: React.FC = () => {
         showUnorganizedStatus={isAdmin && scene.organized === false}
         imagePriority={index < columnCount ? 'high' : 'low'}
         onOpen={openScene}
-        onPlayVertical={!selecting && orientation === 'portrait' ? playVertical : undefined}
+        verticalPoster={vertical}
+        onPlayVertical={!selecting && vertical ? playVertical : undefined}
       />
     </>
   );
@@ -822,7 +825,7 @@ const CanonicalScenes: React.FC = () => {
           {t`Legacy Stash filters cannot be applied here. Choose the canonical performer, studio, or tag again.`}
         </div>
       )}
-      {scenesQuery.isLoading && renderSceneGridSkeleton(isFilm, wide, orientation === 'portrait')}
+      {scenesQuery.isLoading && renderSceneGridSkeleton(isFilm, portrait)}
       {scenesQuery.isError && (
         <div role="alert" className="py-12 text-center text-sm text-crimson-300">
           {t`The catalog could not be loaded.`}
@@ -982,6 +985,7 @@ const CanonicalScenes: React.FC = () => {
           total={total}
           label={heading}
           posters={isFilm}
+          vertical={vertical}
           className="mt-3"
           renderItem={renderScene}
           hasNextPage={Boolean(scenesQuery.hasNextPage)}

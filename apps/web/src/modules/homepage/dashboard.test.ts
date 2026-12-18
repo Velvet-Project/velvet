@@ -34,6 +34,11 @@ describe('Home dashboard', () => {
       expect(item.feedReason.type).toBe('recommendation');
     }
   });
+  it('keeps six-column vertical sections to two rows', () => {
+    expect(sections(6).flatMap((item, i) => (item.sectionBreak ? [i] : []))).toEqual([
+      0, 12, 24, 36,
+    ]);
+  });
   it('rotates picks between visits and keeps the same seed stable', () => {
     expect(sections(4)).toEqual(sections(4));
     expect(sections(4, 'other')).not.toEqual(sections(4));

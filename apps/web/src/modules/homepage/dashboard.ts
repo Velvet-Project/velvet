@@ -2,6 +2,9 @@ import type { FeedItem, FeedReason, Scene } from '../../utils/recommendations';
 import { seededOrder } from '../recommendations/feed';
 import { homepageRecentPool, orderByExposure } from './homeFeedCore';
 
+// Three rows at most, or two when portrait cards fit six across.
+export const homePageSize = (columns: number) => Math.min(12, columns * 3);
+
 /** Reserve only enough explained, unwatched scenes to form a row. Let the
  * strongest general picks stay at the top when other matches are available. */
 export function reserveWatchMatches(
@@ -36,7 +39,7 @@ export function dashboardSections(
   reasonFor: (scene: Scene) => FeedReason,
   watched: ReadonlySet<string>
 ) {
-  const limit = columns * 3;
+  const limit = homePageSize(columns);
   const used = new Set(excluded);
   const available = pool.filter((item) => !used.has(item.id));
   const ranked = orderByExposure(seededOrder(available, seed), seen).map((item) => ({
@@ -102,7 +105,7 @@ export function moreSections(
     const take = (label: string, matches: (item: FeedItem) => boolean) => {
       const group = items
         .filter((item) => !used.has(item.id) && matches(item))
-        .slice(0, columns * 3);
+        .slice(0, homePageSize(columns));
       if (group.length < columns) return;
       group.forEach((item, index) => {
         used.add(item.id);

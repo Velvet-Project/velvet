@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { homeColumns } from '../../../app/pages/homepageRail';
+import { homeCardLayout, homeColumns } from '../../../app/pages/homepageRail';
 import { titleRail } from '../components/FilmRails';
 
 vi.mock('../../../components/SceneCard', () => ({ default: () => <span>Test film</span> }));
@@ -16,6 +16,13 @@ vi.mock('@tanstack/react-router', () => ({
     search: { library: string };
   }) => <a href={to + '?library=' + search.library}>{children}</a>,
 }));
+
+it('fits two rows of six verticals in a full desktop section', () => {
+  expect(homeColumns('vertical', false, false)).toBe(2);
+  expect(homeColumns('vertical', true, false)).toBe(4);
+  expect(homeColumns('vertical', true, true)).toBe(6);
+  expect(homeCardLayout('vertical')).toContain('lg:[--home-columns:6]');
+});
 
 it.each([
   ['small', 2, 4, 4],

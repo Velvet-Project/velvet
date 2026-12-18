@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro';
 
 import { useAppScrollSurface } from '../app/context/AppScrollSurfaceContext';
 import { useFilmLayout } from '../hooks/useFilmLayout';
-import { filmGridClassName, sceneGridClassName } from './sceneGridLayout';
+import { posterGridClassName, sceneGridClassName } from './sceneGridLayout';
 import {
   recalledGridLayout,
   rememberGridLayout,
@@ -35,6 +35,7 @@ export interface VirtualSceneGridProps<TItem extends { id: string }> {
   renderItem: (item: TItem, index: number) => React.ReactNode;
   label?: string;
   posters?: boolean;
+  vertical?: boolean;
   className?: string;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
@@ -120,6 +121,7 @@ function VirtualSceneGrid<TItem extends { id: string }>({
   renderItem,
   label,
   posters = false,
+  vertical = false,
   className = '',
   hasNextPage,
   isFetchingNextPage,
@@ -129,16 +131,17 @@ function VirtualSceneGrid<TItem extends { id: string }>({
   onLoadPrevious,
   autoLoadPaused = false,
 }: VirtualSceneGridProps<TItem>) {
-  const columns = useSceneGridColumnCount(posters);
   const { wide } = useFilmLayout();
-  const memoryKey = `${listKey}:${columns}${posters ? (wide ? ':wide-films' : ':posters') : ''}`;
+  const portrait = vertical || (posters && !wide);
+  const columns = useSceneGridColumnCount(portrait);
+  const memoryKey = `${listKey}:${columns}${portrait ? ':posters' : posters ? ':wide-films' : ''}`;
   const surface = useAppScrollSurface();
   const gridRef = useRef<HTMLDivElement>(null);
   const [margin, setMargin] = useState(() => recalledGridLayout(memoryKey)?.margin ?? 0);
   const [rowHeight, setRowHeight] = useState(
     () =>
       recalledGridLayout(memoryKey)?.rowHeight ??
-      (posters && !wide ? ESTIMATED_POSTER_ROW_HEIGHT : ESTIMATED_ROW_HEIGHT)
+      (portrait ? ESTIMATED_POSTER_ROW_HEIGHT : ESTIMATED_ROW_HEIGHT)
   );
   const stride = rowHeight + ROW_GAP;
   const end = offset + items.length;
@@ -278,7 +281,7 @@ function VirtualSceneGrid<TItem extends { id: string }>({
         key={row}
         ref={row === measuredRow ? measureRow : undefined}
         data-index={row}
-        className={`absolute inset-x-0 top-0 hover:z-10 focus-within:z-10 ${posters ? filmGridClassName(wide) : sceneGridClassName}`}
+        className={`absolute inset-x-0 top-0 hover:z-10 focus-within:z-10 ${portrait ? posterGridClassName : sceneGridClassName}`}
         style={{ transform: `translateY(${row * stride}px)` }}
       >
         {cells}

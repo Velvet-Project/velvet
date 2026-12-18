@@ -62,6 +62,7 @@ interface CanonicalSceneCardProps {
   showProgress?: boolean;
   landscape?: boolean;
   compactPoster?: boolean;
+  verticalPoster?: boolean;
   onPlayVertical?: (id: string) => void;
   disablePreview?: boolean;
   favorited?: boolean;
@@ -97,6 +98,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   landscape = false,
   compactPoster = false,
   onPlayVertical,
+  verticalPoster = Boolean(onPlayVertical),
   disablePreview = false,
   favorited,
   collectionsEnabled,
@@ -337,7 +339,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       <div className="relative">
         <div
           className={
-            onPlayVertical || (scene.contentType === 'film' && !wideFilm)
+            verticalPoster || (scene.contentType === 'film' && !wideFilm)
               ? 'relative aspect-[2/3] overflow-hidden rounded-lg bg-noir-900'
               : 'relative aspect-video overflow-hidden bg-noir-900'
           }

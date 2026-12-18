@@ -20,7 +20,9 @@ export default function HomepageContinueWatchingSkeleton({
       <div className={`grid ${homeCardLayout(thumbnailSize)}`}>
         {Array.from({ length: columns }, (_, index) => (
           <div key={index} className="overflow-hidden rounded-lg bg-noir-900">
-            <div className="aspect-video bg-noir-800" />
+            <div
+              className={`${thumbnailSize === 'vertical' ? 'aspect-[2/3]' : 'aspect-video'} bg-noir-800`}
+            />
             <div className="h-24" />
           </div>
         ))}

@@ -7,6 +7,7 @@ import { applyRecommendationFeedback } from '../../modules/user-data/recommendat
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 import {
   dashboardSections,
+  homePageSize,
   moreSections,
   reserveWatchMatches,
 } from '../../modules/homepage/dashboard';
@@ -64,7 +65,6 @@ function NearbyVerticals(props: React.ComponentProps<typeof VerticalShelf>) {
 
 const Homepage: React.FC = () => {
   const [playing, setPlaying] = React.useState<{ initial: CanonicalSceneListItem; queue: CanonicalSceneListItem[] }>();
-  const tablet = useSharedMediaQuery('(min-width: 768px)');
   const desktop = useSharedMediaQuery('(min-width: 1024px)');
   const posterThree = useSharedMediaQuery('(min-width: 360px)');
   const { history, historyStoredOnCore } = useSessionHistory();
@@ -75,11 +75,15 @@ const Homepage: React.FC = () => {
     vrFilter,
     watchedSceneVisibility,
     recommendationMode,
-    thumbnailSize,
+    thumbnailSize: preferredSize,
     excludedEntities,
   } = useSettings();
+  const thumbnailSize = vrFilter === 'clips' ? 'vertical' : preferredSize;
+  const tablet = useSharedMediaQuery(
+    vrFilter === 'clips' ? '(min-width: 640px)' : '(min-width: 768px)'
+  );
   const columns = homeColumns(thumbnailSize, tablet, desktop);
-  const pageSize = columns * 3;
+  const pageSize = homePageSize(columns);
   const filmSize = wide ? pageSize : (desktop ? 4 : posterThree ? 3 : 2) * 3;
   const { favorites, favoritePerformers, initialLoadPending: favoritesPending } = useFavorites();
   const signals = useMemo(
