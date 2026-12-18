@@ -25,3 +25,10 @@ vulnerabilities:
       Alpine has the fix (1.37.0-r32), but the newest Alpine 3.24 image has not been rebuilt with it yet.
       The flaw is only in BusyBox's HTTP daemon, which the data-init helper never runs. Remove this entry once
       the image ships the fixed busybox.
+  - id: CVE-2026-124747
+    expired_at: 2026-12-25
+    statement: >-
+      Alpine 3.25 still ships BusyBox 1.38.0-r9. The overflow requires resuming
+      an FTP download with BusyBox wget. The one-shot data-init helper only
+      creates directories and sets ownership and permissions without networking.
+      Remove when the image ships BusyBox 1.38.0-r12 or later.
