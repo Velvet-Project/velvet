@@ -52,7 +52,7 @@ jobs:
           docker build --build-arg VERSION=hardware-conformance --build-arg BUNDLED_PLUGINS=optional -t "$VELVET_SERVER_IMAGE" .
           mkdir -p "$VELVET_MEDIA_PATH" data
           # data-init hands ./data to the container user, so remove it from a container too.
-          trap 'docker compose -f compose.yaml -f deploy/compose/accelerator-vaapi.example.yaml down --volumes; docker run --rm -v "$PWD:/w" alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc rm -rf /w/data' EXIT
+          trap 'docker compose -f compose.yaml -f deploy/compose/accelerator-vaapi.example.yaml down --volumes; docker run --rm -v "$PWD:/w" alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e rm -rf /w/data' EXIT
           docker compose -f compose.yaml -f deploy/compose/accelerator-vaapi.example.yaml up -d
           for attempt in $(seq 1 60); do
             docker compose -f compose.yaml -f deploy/compose/accelerator-vaapi.example.yaml exec -T velvet-server \

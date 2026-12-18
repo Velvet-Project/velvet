@@ -25,3 +25,10 @@ vulnerabilities:
       Alpine has the fix (1.37.0-r32), but the newest Valkey image has not been rebuilt with it yet.
       The flaw is only in BusyBox's HTTP daemon, which the Valkey container never runs. Remove this entry once
       the image ships the fixed busybox.
+  - id: CVE-2026-124747
+    expired_at: 2026-12-25
+    statement: >-
+      The current Valkey 7 and 8 Alpine images still ship BusyBox 1.38.0-r9.
+      The overflow affects FTP resume in BusyBox wget. Velvet runs Valkey and
+      valkey-cli in these containers and does not invoke wget or resume FTP transfers.
+      Remove this exception when the images include BusyBox 1.38.0-r12 or later.
