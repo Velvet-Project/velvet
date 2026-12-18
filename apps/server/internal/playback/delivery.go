@@ -148,6 +148,7 @@ type DeliveryService struct {
 	encoders   chan struct{}
 	remuxers   chan struct{}
 	// Interactive sessions waiting for a video encoder, excluding remuxes.
+	encoderQueue    encoderQueue
 	encoderWaiters  atomic.Int32
 	encoderHandoffs atomic.Int32
 	encoderStarts   atomic.Int32
@@ -575,6 +576,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		plan := playbackStreamPlan(work.Session)
 		slot := newEncoderSlot(service.packagingPool(work.Session, plan), sessionID, work.Session.Purpose != storage.PlaybackPurposeDownload)
 		if slot.pool == service.encoders {
+			slot.queue = &service.encoderQueue
 			slot.waiters = &service.encoderWaiters
 			slot.handoffs = &service.encoderHandoffs
 			slot.starts = &service.encoderStarts
