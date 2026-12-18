@@ -770,6 +770,10 @@ func testLaterStart(t *testing.T, width int64, seconds int) {
 		strings.Contains(media, "#EXT-X-GAP") {
 		t.Fatalf("not the whole title with its start:\n%s", media)
 	}
+	master := repository.byKind("later", "master")[0]
+	if master.MetadataJSON != fmt.Sprintf(`{"openingSequence":%d}`, 12/seconds+1) {
+		t.Fatalf("wrong resume sequence: %s", master.MetadataJSON)
+	}
 	first := repository.byKind("later", "segment")
 	if len(first) == 0 || int(first[0].SequenceNumber) != 12/seconds+1 {
 		t.Fatalf("the first publication does not start at 12 seconds: %+v", first)

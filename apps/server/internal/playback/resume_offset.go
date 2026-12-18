@@ -7,19 +7,62 @@ import (
 	"log/slog"
 	"os"
 	"sort"
+	"sync"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/sourceroot"
 )
 
+// Share the bounded moov read between a detail warm-up and an active seek.
+// Only Ceph workers use this cache. Never hold its lock during filesystem I/O.
+type resumeIndexCache struct {
+	mu      sync.Mutex
+	entries [4]*resumeIndex
+	next    int
+}
+
+type resumeIndex struct {
+	info  os.FileInfo
+	ready chan struct{}
+	moov  []byte
+}
+
+func (c *resumeIndexCache) read(ctx context.Context, file io.ReaderAt, info os.FileInfo) ([]byte, bool) {
+	c.mu.Lock()
+	for _, e := range c.entries {
+		if e == nil || info.Size() != e.info.Size() || !info.ModTime().Equal(e.info.ModTime()) || !os.SameFile(info, e.info) {
+			continue
+		}
+		c.mu.Unlock()
+		select {
+		case <-e.ready:
+			return e.moov, true
+		case <-ctx.Done():
+			return nil, false
+		}
+	}
+	e := &resumeIndex{info: info, ready: make(chan struct{})}
+	slot := c.next
+	c.entries[slot] = e
+	c.next = (slot + 1) % len(c.entries)
+	c.mu.Unlock()
+	e.moov, _ = findMoov(file, 8<<20, 16)
+	if e.moov == nil {
+		// A transient mount error must not prevent the next attempt.
+		c.mu.Lock()
+		if c.entries[slot] == e {
+			c.entries[slot] = nil
+		}
+		c.mu.Unlock()
+	}
+	close(e.ready)
+	return e.moov, false
+}
+
 // mp4ResumeOffset only guides read-ahead. FFmpeg still seeks on its own.
 // Limit speculative index reads and skip unsupported layouts without probing.
-func mp4ResumeOffset(ctx context.Context, file io.ReaderAt, startMS int64) int64 {
-	if startMS <= 0 || ctx.Err() != nil {
-		return 0
-	}
-	moov, _ := findMoov(file, 8<<20, 16)
-	if moov == nil || ctx.Err() != nil {
+func mp4ResumeOffset(ctx context.Context, moov []byte, startMS int64) int64 {
+	if startMS <= 0 || moov == nil || ctx.Err() != nil {
 		return 0
 	}
 	times, track := mp4KeyframesFromMoov(ctx, moov)
@@ -97,9 +140,15 @@ func mp4SampleOffset(stbl []byte, sample uint32) int64 {
 
 // Read the keyframe index before advising any media. A cold header hint
 // can itself block on Ceph and delay the range FFmpeg actually needs.
-func hintPlaybackStart(ctx context.Context, file *os.File, size, startMS int64, sessionID string, hinted time.Time) {
+func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.File, info os.FileInfo, startMS int64, sessionID string, hinted time.Time) {
 	beforeIndex := time.Now()
-	offset := mp4ResumeOffset(ctx, file, startMS)
+	size := info.Size()
+	var moov []byte
+	var reused bool
+	if startMS > 0 && ctx.Err() == nil {
+		moov, reused = service.resumeIndexes.read(ctx, file, info)
+	}
+	offset := mp4ResumeOffset(ctx, moov, startMS)
 	beforeAdvice := time.Now()
 	start, length := playbackReadRange(size, offset)
 	if ctx.Err() != nil || length == 0 {
@@ -108,7 +157,7 @@ func hintPlaybackStart(ctx context.Context, file *os.File, size, startMS int64, 
 	err := sourceroot.AdvisePlaybackRange(file, start, length)
 	slog.Info("playback Ceph read ahead", "session_id", sessionID,
 		"open_ms", beforeIndex.Sub(hinted).Milliseconds(),
-		"resume_index_ms", beforeAdvice.Sub(beforeIndex).Milliseconds(),
+		"resume_index_reused", reused, "resume_index_ms", beforeAdvice.Sub(beforeIndex).Milliseconds(),
 		"advise_ms", time.Since(beforeAdvice).Milliseconds(), "advised", err == nil,
 		"located", offset > 0 && offset < size)
 }

@@ -288,7 +288,7 @@ export interface PlaybackSessionLease {
 
 export interface AcquirePlaybackSessionOptions {
   /**
-   * Called once for a VR transcode plan or when a manifest answers 425. Called at
+   * Called once for a transcode (including revalidation) or when a manifest answers 425. Called at
    * once for a shared session that is already in that state.
    */
   onPreparing?: (plan: PlaybackPlan) => void;
@@ -366,8 +366,13 @@ function acquire(
   const ready = entry.creation.then(async (plan) => {
     let usable = matches(plan, request);
     if (usable && revalidate) {
+      // Mount the provider with loading disabled while the retained plan is checked.
+      if (!released && plan.intent === 'transcode') watcher(plan);
       try {
-        usable = await isCanonicalPlaybackReady(plan.masterManifestUrl, entry.controller.signal);
+        // Use the validation response to start hls.js without a second master request.
+        usable = await isCanonicalPlaybackReady(plan.masterManifestUrl, entry.controller.signal, {
+          reuseMaster: true,
+        });
       } catch {
         usable = false;
       }

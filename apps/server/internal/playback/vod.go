@@ -337,12 +337,16 @@ type vodDemand struct {
 	at    time.Time
 }
 
+// A shared runner can have viewers starting at different positions.
+func vodStartIndex(starts []int64, startMS int64) int {
+	return max(sort.Search(len(starts), func(index int) bool {
+		return starts[index] > startMS
+	})-1, 0)
+}
+
 func newVODRunner(stage string, session storage.PlaybackSession, plan vodPlan, positions *DemandTracker) *vodRunner {
 	layout := plan.durations
-	// The segment holding the start position.
-	first := max(sort.Search(len(plan.starts), func(index int) bool {
-		return plan.starts[index] > session.StartPositionMS
-	})-1, 0)
+	first := vodStartIndex(plan.starts, session.StartPositionMS)
 	return &vodRunner{stage: stage, layout: layout, starts: plan.starts, keyframes: plan.keyframes, parts: plan.parts,
 		index: plan.index,
 		first: first, produced: make([]bool, len(layout)),

@@ -3,6 +3,7 @@ package playback
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -156,6 +157,14 @@ func (p *packagePublisher) publishVOD(ctx context.Context, final bool) error {
 		fresh, iframe, iframeErr, attrs, p.checksums, float64(durationMS)/1000, durationMS)
 	if err != nil {
 		return err
+	}
+	// VOD numbering covers the entire title, including unencoded segments.
+	// Keep the viewer's opening sequence even after a seek fills earlier gaps.
+	for i := range resources {
+		if resources[i].Kind == "master" {
+			sequence := vodStartIndex(vod.starts, p.session.StartPositionMS) + 1
+			resources[i].MetadataJSON = fmt.Sprintf(`{"openingSequence":%d}`, sequence)
+		}
 	}
 	if err := p.install(ctx, snapshot, resources, final); err != nil {
 		return err

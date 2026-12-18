@@ -166,6 +166,11 @@ describe('browser playback session leases', () => {
       browserPlaybackRequest('edition', 'presentation', 'rendition')
     );
     expect(await second.ready).toEqual(plan);
+    expect(isCanonicalPlaybackReady).toHaveBeenLastCalledWith(
+      plan.masterManifestUrl,
+      expect.any(AbortSignal),
+      { reuseMaster: true }
+    );
     expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(1);
     expect(revokeCanonicalPlayback).not.toHaveBeenCalled();
     second.release();
@@ -198,6 +203,23 @@ describe('browser playback session leases', () => {
 
     expect(await auto.ready).toEqual(autoPlan);
     auto.release();
+  });
+
+  it('prepares a retained transcode while its master is revalidated', async () => {
+    const transcode = { ...plan, intent: 'transcode' } as typeof plan;
+    vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce(transcode);
+    const first = acquirePlaybackSession(scene, browserPlaybackRequest());
+    await first.ready;
+    first.release();
+    const check = Promise.withResolvers<boolean>();
+    vi.mocked(isCanonicalPlaybackReady).mockReturnValueOnce(check.promise);
+    const onPreparing = vi.fn();
+    const next = acquirePlaybackSession(scene, browserPlaybackRequest(), { onPreparing });
+    await Promise.resolve();
+    expect(onPreparing).toHaveBeenCalledExactlyOnceWith(transcode);
+    check.resolve(true);
+    expect(await next.ready).toEqual(transcode);
+    next.release();
   });
 
   it('replaces a retained progressive session that failed after initial readiness', async () => {

@@ -166,7 +166,8 @@ type DeliveryService struct {
 	// vodSessions maps a viewer's session ID to its on-demand runner.
 	vodSessions sync.Map
 	// keyframes are copied sources' keyframe indexes (keyframe_index.go).
-	keyframes keyframeCache
+	keyframes     keyframeCache
+	resumeIndexes resumeIndexCache
 	// masterWatches are master requests waiting for a first publication.
 	masterWatches masterWatches
 }
@@ -629,7 +630,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 							startMS := work.Session.StartPositionMS
 							hinted, info := time.Now(), publisher.sourceInfo
 							sourceroot.HintCephPlayback(ctx, input, info, false, func(f *os.File) {
-								hintPlaybackStart(ctx, f, info.Size(), startMS, sessionID, hinted)
+								service.hintPlaybackStart(ctx, f, info, startMS, sessionID, hinted)
 							})
 						}
 						publisher.vod = newVODRunner(stageRoot, work.Session, plan, service.config.Demand)

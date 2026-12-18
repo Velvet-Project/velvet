@@ -72,7 +72,7 @@ func TestPlaybackMasterWaitHoldsUntilTheFirstPublication(t *testing.T) {
 	}
 	principal := httpapi.Principal{Kind: httpapi.PrincipalOIDCUser, Subject: "user-1", Roles: []string{"user"}}
 	owner := httpapi.PrincipalIdentityDigest(principal)
-	master := storage.PlaybackResource{ID: "master-1", SessionID: "session-1", Kind: "master",
+	master := storage.PlaybackResource{ID: "master-1", SessionID: "session-1", Kind: "master", MetadataJSON: `{"openingSequence":175}`,
 		StorageKey: "playback/session-1/master.m3u8", ContentType: "application/vnd.apple.mpegurl", SizeBytes: 8,
 		ChecksumSHA256: strings.Repeat("a", 64)}
 	for _, test := range []struct {
@@ -94,7 +94,8 @@ func TestPlaybackMasterWaitHoldsUntilTheFirstPublication(t *testing.T) {
 				later: storage.PlaybackSession{ID: "session-1", Status: test.later, Intent: "transcode", OwnerSubjectDigest: owner},
 				laterResources: []storage.PlaybackResource{master,
 					{ID: "init", Kind: "init", SizeBytes: 500},
-					{ID: "first", Kind: "segment", SequenceNumber: 1, SizeBytes: 4096},
+					{ID: "earlier", Kind: "segment", SequenceNumber: 1, SizeBytes: 4096},
+					{ID: "first", Kind: "segment", SequenceNumber: 175, SizeBytes: 4096},
 					{ID: "later", Kind: "segment", SequenceNumber: 2, SizeBytes: 4096},
 				}}
 			waiter := &masterWaiterStub{ready: make(chan struct{})}
