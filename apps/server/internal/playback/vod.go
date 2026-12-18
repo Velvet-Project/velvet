@@ -425,18 +425,33 @@ func (vod *vodRunner) shouldStop() bool {
 		vod.throttled = true
 		return true
 	}
-	// When a viewer is queued, stop speculative encoding after the same
-	// quiet period used for competing seeks. Never interrupt initial output.
+	// Active clients can keep asking for segments faster than the quiet
+	// interval. Let queued starts borrow the slot once we have a cushion
+	// beyond even the furthest request. Keep the existing quiet path for
+	// idle clients and decoder-only pressure.
 	decoderRequested := vod.decoder != nil && vod.decoder.waiters.Load() > 0
-	if decoderRequested || (vod.waiters != nil && vod.waiters.Load() > 0) {
+	encoderRequested := vod.waiters != nil && vod.waiters.Load() > 0
+	if decoderRequested || encoderRequested {
 		now := vod.now()
-		if vod.quietLocked(now) {
+		if vod.quietLocked(now) || (encoderRequested && vod.bufferedForHandoffLocked()) {
 			vod.yieldedAt = now
 			vod.throttled = true
 			return true
 		}
 	}
 	return false
+}
+
+// Require twelve seconds of contiguous output after the requested segment.
+// Count only this run so a seek past a hole or a fresh restart cannot yield
+// immediately. Copy segments have variable durations, so use their timeline.
+func (vod *vodRunner) bufferedForHandoffLocked() bool {
+	head := vod.headLocked()
+	next := vod.run.next
+	if head < vod.run.start || next <= head+1 || next >= len(vod.starts) {
+		return false
+	}
+	return vod.starts[next]-vod.starts[head+1] >= 12_000
 }
 
 // Include requests still waiting for a segment, before it can be served.

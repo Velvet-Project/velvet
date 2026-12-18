@@ -425,3 +425,72 @@ func TestEncoderPressureProtectsStartupAndDemandDuringStop(t *testing.T) {
 		t.Fatal("carried pressure pause into next run")
 	}
 }
+
+func TestQueuedStartBorrowsSlotOnlyBeyondActiveViewersBuffer(t *testing.T) {
+	now := time.Now()
+	vod, demand := longVODRunner(t, &now)
+	var waiters atomic.Int32
+	vod.waiters = &waiters
+	vod.testRun(0, 10)
+	demand.SegmentRequested("a", 1)
+	if vod.shouldStop() {
+		t.Fatal("uncontended run yielded")
+	}
+	waiters.Add(1)
+	vod.viewer("b", map[string]namedPlaybackResource{})
+	demand.SegmentRequested("b", 5)
+	if vod.shouldStop() {
+		t.Fatal("furthest viewer has only ten seconds ahead")
+	}
+	vod.testRun(0, 11)
+	if !vod.shouldStop() || !vod.takeThrottled() || vod.yieldedAt.IsZero() {
+		t.Fatal("active run with twelve seconds ahead blocked a queued start")
+	}
+	vod.testRun(40, 48)
+	if vod.shouldStop() {
+		t.Fatal("seek across a hole counted as buffered")
+	}
+}
+
+func TestThirdViewerStartsWhileTwoStreamsAreActive(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		now := time.Now()
+		vod, demand := longVODRunner(t, &now)
+		vod.starts = transcodeGrid(300_000, 1000).starts
+		vod.testRun(0, 13)
+		demand.SegmentRequested("a", 1)
+		pool := make(chan struct{}, 2)
+		var waiters atomic.Int32
+		vod.waiters = &waiters
+		first := newEncoderSlot(pool, "first", true)
+		second := newEncoderSlot(pool, "second", true)
+		third := newEncoderSlot(pool, "third", true)
+		for _, slot := range []*encoderSlot{first, second, third} {
+			slot.waiters = &waiters
+			defer slot.release()
+		}
+		for _, slot := range []*encoderSlot{first, second} {
+			if err := slot.acquire(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+		}
+		started := make(chan error, 1)
+		go func() { started <- third.acquire(t.Context()) }()
+		synctest.Wait()
+		if !vod.shouldStop() || !vod.takeThrottled() {
+			t.Fatal("active one-second grid did not yield")
+		}
+		resumed := make(chan error, 1)
+		go func() { resumed <- awaitDemandWithoutSlot(t.Context(), vod, first, 13, nil, nil) }()
+		if err := <-started; err != nil {
+			t.Fatal(err)
+		}
+		now = now.Add(time.Second)
+		demand.SegmentRequested("a", 2)
+		synctest.Wait()
+		second.release()
+		if err := <-resumed; err != nil {
+			t.Fatal(err)
+		}
+	})
+}
