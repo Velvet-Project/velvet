@@ -24,15 +24,16 @@ const hints = new Headers({
   'Velvet-Playback-Segment': 'b'.repeat(32),
 });
 
-function load(url: string, onSuccess = vi.fn()) {
+function load(url: string, onSuccess = vi.fn(), type: PlaylistLoaderContext['type'] = 'manifest') {
   const config = { ...Hls.DefaultConfig };
   installReadyManifest(config);
-  new config.pLoader!(config).load(
-    { url, type: 'manifest' } as PlaylistLoaderContext,
+  const loader = new config.pLoader!(config);
+  loader.load(
+    { url, type } as PlaylistLoaderContext,
     {} as LoaderConfiguration,
     { onSuccess } as unknown as LoaderCallbacks<PlaylistLoaderContext>
   );
-  return onSuccess;
+  return Object.assign(onSuccess, { loader });
 }
 
 it('hands a ready master to the matching loader once and ignores aborted sessions', async () => {
@@ -137,4 +138,163 @@ it('bounds handoffs, expires them independently and ignores aborted or non-VOD e
   expect(fetchMock).not.toHaveBeenCalled();
   rememberManifest('/event', '#EXTM3U', undefined, new Headers({ 'Velvet-Playback-Vod': 'true' }));
   expect(hasReadyVodManifest('/event')).toBe(false);
+});
+
+it('overlaps the single-variant media playlist with active setup and hands it off once', async () => {
+  const mediaId = 'c'.repeat(32);
+  const masterUrl = '/api/v1/playback-sessions/session-1/master.m3u8';
+  const mediaUrl = `/api/v1/playback-sessions/session-1/resources/${mediaId}`;
+  const masterBody = [
+    '#EXTM3U',
+    '#EXT-X-VERSION:7',
+    '#EXT-X-STREAM-INF:BANDWIDTH=4000000,CODECS="avc1.640028,mp4a.40.2"',
+    mediaUrl,
+  ].join('\n');
+  const mediaBody = '#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2.0,\nresources/seg.m4s\n';
+  const fetchMock = vi.fn().mockImplementation(async (input: string | URL) => {
+    const pathname = new URL(String(input), document.baseURI).pathname;
+    return new Response(pathname === mediaUrl ? mediaBody : 'media', { status: 200 });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  const fallback = vi
+    .spyOn(Hls.DefaultConfig.loader.prototype, 'load')
+    .mockImplementation(() => {});
+  try {
+    const controller = new AbortController();
+    rememberManifest(masterUrl, masterBody, controller.signal, hints);
+    // Speculative remember never fetches the media playlist or fragments.
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Resumed VOD skips the opening segment hint but still overlaps media playlist + init.
+    activateReadyManifest(masterUrl, true);
+    expect(
+      fetchMock.mock.calls.map(([u]) => new URL(String(u), document.baseURI).pathname)
+    ).toEqual([mediaUrl, `/api/v1/playback-sessions/session-1/resources/${'a'.repeat(32)}`]);
+    expect(fetchMock.mock.calls[0][1]).toEqual({
+      mode: 'same-origin',
+      credentials: 'same-origin',
+      redirect: 'error',
+      signal: expect.any(AbortSignal),
+    });
+
+    const onLevel = load(mediaUrl, vi.fn(), 'level');
+    await vi.waitFor(() => expect(onLevel).toHaveBeenCalledTimes(1));
+    expect(onLevel.mock.calls[0][0]).toEqual({
+      url: new URL(mediaUrl, document.baseURI).href,
+      data: mediaBody,
+      code: 200,
+    });
+    expect(fallback).not.toHaveBeenCalled();
+
+    controller.abort();
+    expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
+
+    // Subsequent EVENT refreshes fall through to the normal loader.
+    load(mediaUrl, vi.fn(), 'level');
+    expect(fallback).toHaveBeenCalledTimes(1);
+  } finally {
+    fallback.mockRestore();
+  }
+});
+
+it('falls back to the normal loader on media playlist failure, abort, or unsafe URIs', async () => {
+  const mediaId = 'd'.repeat(32);
+  const masterUrl = '/api/v1/playback-sessions/session-2/master.m3u8';
+  const mediaUrl = `/api/v1/playback-sessions/session-2/resources/${mediaId}`;
+  const masterBody = `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\n${mediaUrl}\n`;
+  const fetchMock = vi.fn().mockResolvedValue(new Response('gone', { status: 409 }));
+  vi.stubGlobal('fetch', fetchMock);
+  const fallback = vi
+    .spyOn(Hls.DefaultConfig.loader.prototype, 'load')
+    .mockImplementation(() => {});
+  try {
+    rememberManifest(masterUrl, masterBody);
+    activateReadyManifest(masterUrl);
+    const onLevel = load(mediaUrl, vi.fn(), 'level');
+    await vi.waitFor(() => expect(fallback).toHaveBeenCalledTimes(1));
+    expect(onLevel).not.toHaveBeenCalled();
+
+    // Aborting while an overlapped playlist is in flight suppresses both success and fallback.
+    let resolvePending!: (response: Response) => void;
+    fetchMock.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        resolvePending = resolve;
+      })
+    );
+    rememberManifest(masterUrl, masterBody);
+    activateReadyManifest(masterUrl);
+    const aborted = load(mediaUrl, vi.fn(), 'level');
+    aborted.loader.abort();
+    resolvePending(new Response('#EXTM3U\n', { status: 200 }));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(aborted).not.toHaveBeenCalled();
+    expect(fallback).toHaveBeenCalledTimes(1);
+
+    // Cross-session, cross-origin, and multi-variant manifests are never prefetched.
+    fetchMock.mockClear();
+    rememberManifest(
+      masterUrl,
+      `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\n/api/v1/playback-sessions/other/resources/${mediaId}\n`
+    );
+    activateReadyManifest(masterUrl);
+    rememberManifest(
+      masterUrl,
+      `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nhttps://evil.example/resources/${mediaId}\n`
+    );
+    activateReadyManifest(masterUrl);
+    rememberManifest(
+      masterUrl,
+      `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\n${mediaUrl}\n#EXT-X-STREAM-INF:BANDWIDTH=2000\n/api/v1/playback-sessions/session-2/resources/${'e'.repeat(32)}\n`
+    );
+    activateReadyManifest(masterUrl);
+    expect(fetchMock).not.toHaveBeenCalled();
+  } finally {
+    fallback.mockRestore();
+  }
+});
+
+it('leaves media playlist requests to native Safari playback', () => {
+  vi.stubGlobal('navigator', { userAgent: 'Version/18.0 Safari/605.1.15' });
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  const master = '/session/master.m3u8';
+  rememberManifest(
+    master,
+    `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nresources/${'a'.repeat(32)}`
+  );
+  activateReadyManifest(master);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it('returns a stalled playlist to the normal loader when its deadline expires', async () => {
+  const deadline = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal);
+  const fallback = vi
+    .spyOn(Hls.DefaultConfig.loader.prototype, 'load')
+    .mockImplementation(() => {});
+  vi.stubGlobal(
+    'fetch',
+    (_url: string, { signal }: RequestInit) =>
+      new Promise((_resolve, reject) =>
+        signal?.addEventListener('abort', () => reject(signal.reason))
+      )
+  );
+  try {
+    const master = '/session/master.m3u8';
+    const media = '/session/resources/' + 'a'.repeat(32);
+    rememberManifest(
+      master,
+      `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\n${media}`,
+      new AbortController().signal
+    );
+    activateReadyManifest(master);
+    const success = load(media, vi.fn(), 'level');
+    deadline.abort();
+    await vi.waitFor(() => expect(fallback).toHaveBeenCalledTimes(1));
+    expect(success).not.toHaveBeenCalled();
+  } finally {
+    timeout.mockRestore();
+    fallback.mockRestore();
+  }
 });

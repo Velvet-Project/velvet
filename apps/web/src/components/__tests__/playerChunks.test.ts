@@ -22,6 +22,7 @@ import {
   loadHlsLibrary,
   loadNativeVideoPlayer,
   loadVidstackVideoPlayer,
+  peekVidstackVideoPlayer,
   prefetchPlaybackPlayer,
   resetPlayerChunksForTests,
 } from '../playerChunks';
@@ -52,13 +53,18 @@ describe('player chunk loading', () => {
   });
 
   it('shares one in-flight import between prefetch and the lazy player', async () => {
+    expect(peekVidstackVideoPlayer()).toBeUndefined();
     prefetchPlaybackPlayer();
     const first = loadVidstackVideoPlayer();
     const second = loadVidstackVideoPlayer();
 
     expect(first).toBe(second);
-    await expect(first).resolves.toHaveProperty('default');
+    const loaded = await first;
+    expect(loaded).toHaveProperty('default');
+    expect(peekVidstackVideoPlayer()).toBe(loaded);
     expect(vidstackModule.loads).toBe(1);
+    resetPlayerChunksForTests();
+    expect(peekVidstackVideoPlayer()).toBeUndefined();
   });
 
   it('loads the conditional player for the mini player on demand', async () => {

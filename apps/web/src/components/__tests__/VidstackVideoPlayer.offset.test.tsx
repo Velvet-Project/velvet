@@ -2,6 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seekToChosenPosition } from '../../utils/playbackTrust';
+import * as playerChunks from '../playerChunks';
 import VidstackVideoPlayer from '../VidstackVideoPlayer';
 
 type PlayerError = (detail: { message: string; code?: number; error?: Error }) => void;
@@ -333,5 +334,24 @@ describe('VidstackVideoPlayer with a stream that can start later', () => {
     video.currentTime = 600;
     fireEvent(video, new Event('seeking'));
     expect(source.restartAt).toHaveBeenCalledWith(600);
+  });
+
+  it('warms bundled hls.js eagerly on non-Safari preparation and skips it on Safari', () => {
+    const spy = vi
+      .spyOn(playerChunks, 'loadHlsLibrary')
+      .mockResolvedValue({ default: {} } as never);
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0 Safari/537.36',
+    });
+    const first = render(<VidstackVideoPlayer src="/master.m3u8" load="custom" />);
+    expect(spy).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    spy.mockClear();
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0) Version/18.0 Safari/605.1.15',
+    });
+    render(<VidstackVideoPlayer src="/master.m3u8" load="custom" />);
+    expect(spy).not.toHaveBeenCalled();
   });
 });

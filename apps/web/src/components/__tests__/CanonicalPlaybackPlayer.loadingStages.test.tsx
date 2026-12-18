@@ -12,6 +12,7 @@ import {
 } from '../../platform/velvet/canonicalScenesSdk';
 import { PlaybackPreparationError } from '../../platform/velvet/playbackPreparation';
 import { PLAYBACK_STAGE_RETRY_AFTER_MS } from '../../modules/playback/loadingStage';
+import { loadVidstackVideoPlayer, resetPlayerChunksForTests } from '../playerChunks';
 
 vi.mock('../../platform/velvet/canonicalScenesSdk', () => ({
   resolveCanonicalPlayback: vi.fn(),
@@ -67,6 +68,7 @@ describe('CanonicalPlaybackPlayer loading stages', () => {
   afterEach(() => {
     cleanup();
     clearPlaybackSessions();
+    resetPlayerChunksForTests();
     queryClient.clear();
     vi.clearAllMocks();
     vi.useRealTimers();
@@ -177,5 +179,20 @@ describe('CanonicalPlaybackPlayer loading stages', () => {
     vi.mocked(isCanonicalPlaybackReady).mockResolvedValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByTestId('player')).toBeInTheDocument();
+  });
+
+  it('skips the Suspense loading fallback once the Vidstack chunk is already loaded', async () => {
+    await loadVidstackVideoPlayer();
+    vi.mocked(resolveCanonicalPlayback).mockResolvedValue(planFor('cached-1', 'direct'));
+    vi.mocked(isCanonicalPlaybackReady).mockResolvedValue(true);
+    renderPlayer();
+
+    await waitFor(() =>
+      expect(screen.getByTestId('player')).toHaveAttribute(
+        'src',
+        '/api/v1/playback-sessions/cached-1/master.m3u8'
+      )
+    );
+    expect(screen.queryByText('Loading player…')).toBeNull();
   });
 });

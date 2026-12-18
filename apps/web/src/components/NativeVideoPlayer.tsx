@@ -1,4 +1,5 @@
 import { isSeekableVodPlan } from '../platform/velvet/playbackSessions';
+import { loadHlsLibrary } from './playerChunks';
 import { installReadyManifest } from '../platform/velvet/readyManifest';
 import React, { useCallback, useRef, useEffect, useState } from 'react';
 import type Hls from 'hls.js';
@@ -328,7 +329,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
     // fetched on demand instead of shipping with every page that can show a player.
     let cancelled = false;
     let hls: Hls | undefined;
-    import('hls.js')
+    loadHlsLibrary()
       .then(({ default: HlsPlayer }) => {
         if (cancelled) return;
         if (!HlsPlayer.isSupported()) {

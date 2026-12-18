@@ -1,8 +1,69 @@
+diff --git a/node_modules/@vidstack/react/dev/chunks/vidstack-BUARUqHF.js b/node_modules/@vidstack/react/dev/chunks/vidstack-BUARUqHF.js
+index 04b2c33..ca33585 100644
+--- a/node_modules/@vidstack/react/dev/chunks/vidstack-BUARUqHF.js
++++ b/node_modules/@vidstack/react/dev/chunks/vidstack-BUARUqHF.js
+@@ -13,9 +13,20 @@ const Icon = /* @__PURE__ */ React.forwardRef((props, ref) => {
+ 		"aria-hidden": "true",
+ 		focusable: "false",
+ 		xmlns: "http://www.w3.org/2000/svg",
+-		ref,
+-		dangerouslySetInnerHTML: { __html: paths }
+-	});
++		ref
++	}, Array.from(paths.matchAll(/<path ([^>]+)>/g), ([, attrs], key) => {
++		// The packaged icons contain only paths. Never parse an HTML string
++		// or forward arbitrary SVG attributes, URLs or event handlers.
++		return React.createElement("path", {
++			key,
++			d: attrs.match(/\bd="([^"]+)"/)?.[1],
++			fill: attrs.includes('fill="currentColor"') ? "currentColor" : undefined,
++			stroke: attrs.includes('stroke="currentColor"') ? "currentColor" : undefined,
++			strokeWidth: attrs.match(/stroke-width="([0-9.]+)"/)?.[1],
++			fillRule: attrs.includes('fill-rule="evenodd"') ? "evenodd" : undefined,
++			clipRule: attrs.includes('clip-rule="evenodd"') ? "evenodd" : undefined
++		});
++	}));
+ });
+ Icon.displayName = "VidstackIcon";
+ //#endregion
 diff --git a/node_modules/@vidstack/react/dev/chunks/vidstack-BbCcIFs-.js b/node_modules/@vidstack/react/dev/chunks/vidstack-BbCcIFs-.js
-index 98a520d..5c25f57 100644
+index 98a520d..b9f6b96 100644
 --- a/node_modules/@vidstack/react/dev/chunks/vidstack-BbCcIFs-.js
 +++ b/node_modules/@vidstack/react/dev/chunks/vidstack-BbCcIFs-.js
-@@ -7152,6 +7152,7 @@ var SliderPreview = class extends Component {
+@@ -2461,7 +2461,9 @@ var MediaLoadController = class extends MediaPlayerController {
+ 	async onAttach(el) {
+ 		if (IS_SERVER) return;
+ 		const load = this.$props[this.#type]();
+-		if (load === "eager") requestAnimationFrame(this.#callback);
++		if (load === "eager") queueMicrotask(() => {
++			if (this.scope) this.#callback();
++		});
+ 		else if (load === "idle") waitIdlePeriod(this.#callback);
+ 		else if (load === "visible") {
+ 			let dispose, observer = new IntersectionObserver((entries) => {
+@@ -5157,15 +5159,17 @@ var MediaProvider = class extends Component {
+ 			mutations.disconnect();
+ 		});
+ 	}
+-	#loadRafId = -1;
++	#loadToken = 0;
+ 	load(target) {
+ 		this.#target = target || null;
+ 		target?.setAttribute("aria-hidden", "true");
+ 		if (!this.#connected) return;
+-		window.cancelAnimationFrame(this.#loadRafId);
+-		this.#loadRafId = requestAnimationFrame(() => this.#runLoader(target));
++		const token = ++this.#loadToken;
++		queueMicrotask(() => {
++			if (token === this.#loadToken) this.#runLoader(target);
++		});
+ 		onDispose(() => {
+-			window.cancelAnimationFrame(this.#loadRafId);
++			this.#loadToken += 1;
+ 		});
+ 	}
+ 	#runLoader(target) {
+@@ -7152,6 +7156,7 @@ var SliderPreview = class extends Component {
  		onDispose(() => resize.disconnect());
  	}
  	#updatePlacement = animationFrameThrottle(() => {
@@ -11,7 +72,7 @@ index 98a520d..5c25f57 100644
  		if (disabled()) return;
  		const el = this.el, { offset, noClamp } = this.$props;
 diff --git a/node_modules/@vidstack/react/dev/chunks/vidstack-CWZPUheZ.js b/node_modules/@vidstack/react/dev/chunks/vidstack-CWZPUheZ.js
-index b37f3ce..37c9c12 100644
+index b37f3ce..11f170c 100644
 --- a/node_modules/@vidstack/react/dev/chunks/vidstack-CWZPUheZ.js
 +++ b/node_modules/@vidstack/react/dev/chunks/vidstack-CWZPUheZ.js
 @@ -683,6 +683,12 @@ function animationFrameThrottle(func) {
@@ -27,8 +88,48 @@ index b37f3ce..37c9c12 100644
  	return throttle;
  }
  const requestIdleCallback = typeof window !== "undefined" ? "requestIdleCallback" in window ? window.requestIdleCallback : (cb) => window.setTimeout(cb, 1) : noop;
+@@ -1370,8 +1376,7 @@ function createClientComponent(Component, options) {
+ 				if (!isFunction(props.children)) return;
+ 				clearTimeout(state.refChangeId);
+ 				state.refChangeId = -1;
+-				clearTimeout(state.connectId);
+-				state.connectId = -1;
++				state.connectId += 1;
+ 				clearTimeout(state.destroyId);
+ 				state.destroyId = window.setTimeout(() => {
+ 					state.destroyId = -1;
+@@ -1423,7 +1428,7 @@ function createInternalState() {
+ 		callbacks: {},
+ 		domCallbacks: {},
+ 		refChangeId: -1,
+-		connectId: -1,
++		connectId: 0,
+ 		destroyId: -1,
+ 		attached: false,
+ 		forwardRef: false,
+@@ -1447,16 +1452,16 @@ function attachToHost(state, el) {
+ 		}
+ 	}
+ 	state.component.$$.attach(el);
+-	state.connectId = window.setTimeout(() => {
++	const connectId = ++state.connectId;
++	queueMicrotask(() => {
++		if (state.connectId !== connectId || !state.attached || state.component.$$.destroyed) return;
+ 		state.component.$$.connect();
+-		state.connectId = -1;
+ 	});
+ 	state.attached = true;
+ }
+ function detachFromHost(state) {
+ 	if (!state.attached) return;
+-	clearTimeout(state.connectId);
+-	state.connectId = -1;
++	state.connectId += 1;
+ 	state.component.$$.detach();
+ 	state.attached = false;
+ 	if (state.el && state.listening) {
 diff --git a/node_modules/@vidstack/react/prod/chunks/vidstack-B9fTkxQO.js b/node_modules/@vidstack/react/prod/chunks/vidstack-B9fTkxQO.js
-index a3b21b7..887b31c 100644
+index a3b21b7..dbecb53 100644
 --- a/node_modules/@vidstack/react/prod/chunks/vidstack-B9fTkxQO.js
 +++ b/node_modules/@vidstack/react/prod/chunks/vidstack-B9fTkxQO.js
 @@ -683,6 +683,12 @@ function animationFrameThrottle(func) {
@@ -44,11 +145,112 @@ index a3b21b7..887b31c 100644
  	return throttle;
  }
  const requestIdleCallback = typeof window !== "undefined" ? "requestIdleCallback" in window ? window.requestIdleCallback : (cb) => window.setTimeout(cb, 1) : noop;
+@@ -1356,8 +1362,7 @@ function createClientComponent(Component, options) {
+ 				if (!isFunction(props.children)) return;
+ 				clearTimeout(state.refChangeId);
+ 				state.refChangeId = -1;
+-				clearTimeout(state.connectId);
+-				state.connectId = -1;
++				state.connectId += 1;
+ 				clearTimeout(state.destroyId);
+ 				state.destroyId = window.setTimeout(() => {
+ 					state.destroyId = -1;
+@@ -1409,7 +1414,7 @@ function createInternalState() {
+ 		callbacks: {},
+ 		domCallbacks: {},
+ 		refChangeId: -1,
+-		connectId: -1,
++		connectId: 0,
+ 		destroyId: -1,
+ 		attached: false,
+ 		forwardRef: false,
+@@ -1433,16 +1438,16 @@ function attachToHost(state, el) {
+ 		}
+ 	}
+ 	state.component.$$.attach(el);
+-	state.connectId = window.setTimeout(() => {
++	const connectId = ++state.connectId;
++	queueMicrotask(() => {
++		if (state.connectId !== connectId || !state.attached || state.component.$$.destroyed) return;
+ 		state.component.$$.connect();
+-		state.connectId = -1;
+ 	});
+ 	state.attached = true;
+ }
+ function detachFromHost(state) {
+ 	if (!state.attached) return;
+-	clearTimeout(state.connectId);
+-	state.connectId = -1;
++	state.connectId += 1;
+ 	state.component.$$.detach();
+ 	state.attached = false;
+ 	if (state.el && state.listening) {
+diff --git a/node_modules/@vidstack/react/prod/chunks/vidstack-BUARUqHF.js b/node_modules/@vidstack/react/prod/chunks/vidstack-BUARUqHF.js
+index 04b2c33..ca33585 100644
+--- a/node_modules/@vidstack/react/prod/chunks/vidstack-BUARUqHF.js
++++ b/node_modules/@vidstack/react/prod/chunks/vidstack-BUARUqHF.js
+@@ -13,9 +13,20 @@ const Icon = /* @__PURE__ */ React.forwardRef((props, ref) => {
+ 		"aria-hidden": "true",
+ 		focusable: "false",
+ 		xmlns: "http://www.w3.org/2000/svg",
+-		ref,
+-		dangerouslySetInnerHTML: { __html: paths }
+-	});
++		ref
++	}, Array.from(paths.matchAll(/<path ([^>]+)>/g), ([, attrs], key) => {
++		// The packaged icons contain only paths. Never parse an HTML string
++		// or forward arbitrary SVG attributes, URLs or event handlers.
++		return React.createElement("path", {
++			key,
++			d: attrs.match(/\bd="([^"]+)"/)?.[1],
++			fill: attrs.includes('fill="currentColor"') ? "currentColor" : undefined,
++			stroke: attrs.includes('stroke="currentColor"') ? "currentColor" : undefined,
++			strokeWidth: attrs.match(/stroke-width="([0-9.]+)"/)?.[1],
++			fillRule: attrs.includes('fill-rule="evenodd"') ? "evenodd" : undefined,
++			clipRule: attrs.includes('clip-rule="evenodd"') ? "evenodd" : undefined
++		});
++	}));
+ });
+ Icon.displayName = "VidstackIcon";
+ //#endregion
 diff --git a/node_modules/@vidstack/react/prod/chunks/vidstack-CJbb2Kvn.js b/node_modules/@vidstack/react/prod/chunks/vidstack-CJbb2Kvn.js
-index 26792df..5294b9f 100644
+index 26792df..d93adc0 100644
 --- a/node_modules/@vidstack/react/prod/chunks/vidstack-CJbb2Kvn.js
 +++ b/node_modules/@vidstack/react/prod/chunks/vidstack-CJbb2Kvn.js
-@@ -6878,6 +6878,7 @@ var SliderPreview = class extends Component {
+@@ -2376,7 +2376,9 @@ var MediaLoadController = class extends MediaPlayerController {
+ 	async onAttach(el) {
+ 		if (IS_SERVER) return;
+ 		const load = this.$props[this.#type]();
+-		if (load === "eager") requestAnimationFrame(this.#callback);
++		if (load === "eager") queueMicrotask(() => {
++			if (this.scope) this.#callback();
++		});
+ 		else if (load === "idle") waitIdlePeriod(this.#callback);
+ 		else if (load === "visible") {
+ 			let dispose, observer = new IntersectionObserver((entries) => {
+@@ -4887,15 +4889,17 @@ var MediaProvider = class extends Component {
+ 			mutations.disconnect();
+ 		});
+ 	}
+-	#loadRafId = -1;
++	#loadToken = 0;
+ 	load(target) {
+ 		this.#target = target || null;
+ 		target?.setAttribute("aria-hidden", "true");
+ 		if (!this.#connected) return;
+-		window.cancelAnimationFrame(this.#loadRafId);
+-		this.#loadRafId = requestAnimationFrame(() => this.#runLoader(target));
++		const token = ++this.#loadToken;
++		queueMicrotask(() => {
++			if (token === this.#loadToken) this.#runLoader(target);
++		});
+ 		onDispose(() => {
+-			window.cancelAnimationFrame(this.#loadRafId);
++			this.#loadToken += 1;
+ 		});
+ 	}
+ 	#runLoader(target) {
+@@ -6878,6 +6882,7 @@ var SliderPreview = class extends Component {
  		onDispose(() => resize.disconnect());
  	}
  	#updatePlacement = animationFrameThrottle(() => {
@@ -56,52 +258,14 @@ index 26792df..5294b9f 100644
  		const { disabled, orientation } = this.#slider;
  		if (disabled()) return;
  		const el = this.el, { offset, noClamp } = this.$props;
-diff --git a/node_modules/@vidstack/react/dev/chunks/vidstack-BUARUqHF.js b/node_modules/@vidstack/react/dev/chunks/vidstack-BUARUqHF.js
---- a/node_modules/@vidstack/react/dev/chunks/vidstack-BUARUqHF.js
-+++ b/node_modules/@vidstack/react/dev/chunks/vidstack-BUARUqHF.js
-@@ -16,3 +16,14 @@
--		ref,
--		dangerouslySetInnerHTML: { __html: paths }
--	});
-+		ref
-+	}, Array.from(paths.matchAll(/<path ([^>]+)>/g), ([, attrs], key) => {
-+		// The packaged icons contain only paths. Never parse an HTML string
-+		// or forward arbitrary SVG attributes, URLs or event handlers.
-+		return React.createElement("path", {
-+			key,
-+			d: attrs.match(/\bd="([^"]+)"/)?.[1],
-+			fill: attrs.includes('fill="currentColor"') ? "currentColor" : undefined,
-+			stroke: attrs.includes('stroke="currentColor"') ? "currentColor" : undefined,
-+			strokeWidth: attrs.match(/stroke-width="([0-9.]+)"/)?.[1],
-+			fillRule: attrs.includes('fill-rule="evenodd"') ? "evenodd" : undefined,
-+			clipRule: attrs.includes('clip-rule="evenodd"') ? "evenodd" : undefined
-+		});
-+	}));
-diff --git a/node_modules/@vidstack/react/prod/chunks/vidstack-BUARUqHF.js b/node_modules/@vidstack/react/prod/chunks/vidstack-BUARUqHF.js
---- a/node_modules/@vidstack/react/prod/chunks/vidstack-BUARUqHF.js
-+++ b/node_modules/@vidstack/react/prod/chunks/vidstack-BUARUqHF.js
-@@ -16,3 +16,14 @@
--		ref,
--		dangerouslySetInnerHTML: { __html: paths }
--	});
-+		ref
-+	}, Array.from(paths.matchAll(/<path ([^>]+)>/g), ([, attrs], key) => {
-+		// The packaged icons contain only paths. Never parse an HTML string
-+		// or forward arbitrary SVG attributes, URLs or event handlers.
-+		return React.createElement("path", {
-+			key,
-+			d: attrs.match(/\bd="([^"]+)"/)?.[1],
-+			fill: attrs.includes('fill="currentColor"') ? "currentColor" : undefined,
-+			stroke: attrs.includes('stroke="currentColor"') ? "currentColor" : undefined,
-+			strokeWidth: attrs.match(/stroke-width="([0-9.]+)"/)?.[1],
-+			fillRule: attrs.includes('fill-rule="evenodd"') ? "evenodd" : undefined,
-+			clipRule: attrs.includes('clip-rule="evenodd"') ? "evenodd" : undefined
-+		});
-+	}));
 diff --git a/node_modules/@vidstack/react/server/chunks/vidstack-BUARUqHF.js b/node_modules/@vidstack/react/server/chunks/vidstack-BUARUqHF.js
+index 04b2c33..ca33585 100644
 --- a/node_modules/@vidstack/react/server/chunks/vidstack-BUARUqHF.js
 +++ b/node_modules/@vidstack/react/server/chunks/vidstack-BUARUqHF.js
-@@ -16,3 +16,14 @@
+@@ -13,9 +13,20 @@ const Icon = /* @__PURE__ */ React.forwardRef((props, ref) => {
+ 		"aria-hidden": "true",
+ 		focusable: "false",
+ 		xmlns: "http://www.w3.org/2000/svg",
 -		ref,
 -		dangerouslySetInnerHTML: { __html: paths }
 -	});
@@ -119,3 +283,6 @@ diff --git a/node_modules/@vidstack/react/server/chunks/vidstack-BUARUqHF.js b/n
 +			clipRule: attrs.includes('clip-rule="evenodd"') ? "evenodd" : undefined
 +		});
 +	}));
+ });
+ Icon.displayName = "VidstackIcon";
+ //#endregion

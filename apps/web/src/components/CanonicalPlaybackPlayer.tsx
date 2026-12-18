@@ -23,13 +23,17 @@ import type {
   PlaybackProbeSource,
 } from '../platform/velvet/browserPlayback';
 import type { SceneVersionOption } from './sceneVersionOptions';
-import { loadVidstackVideoPlayer } from './playerChunks';
+import {
+  loadVidstackVideoPlayer,
+  peekVidstackVideoPlayer,
+  prefetchPlaybackPlayer,
+} from './playerChunks';
 import type { LoopRange, LoopRequest } from '../modules/clips/clipRange';
 import { playbackFailureMessage, playbackStageLabel } from '../modules/playback/loadingStage';
 import { useStageRetryOffer } from '../modules/playback/usePlaybackLoadingStage';
 import ReportProblemButton from './problemReports/ReportProblemButton';
 
-const VidstackVideoPlayer = lazy(loadVidstackVideoPlayer);
+const LazyVidstackVideoPlayer = lazy(loadVidstackVideoPlayer);
 
 interface CanonicalPlaybackPlayerProps {
   sceneId: string;
@@ -133,13 +137,22 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
 }) => {
   const textTracks = useSceneSubtitleTracks(libraryId, sceneId);
   const [isActivated, setIsActivated] = useState(prominent);
+  // Chosen once per mount so already-loaded player code skips Suspense without remounting.
+  const [VidstackVideoPlayer] = useState(
+    () => peekVidstackVideoPlayer()?.default ?? LazyVidstackVideoPlayer
+  );
   useEffect(() => {
     // A prominent player plays as soon as the scene opens; opening it is the play intent.
     if (prominent && autoPlay) startJourney('play_first_frame');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mount (keyed by rendition)
   }, []);
+  useEffect(() => {
+    // Warm the player and hls.js chunks while the playback plan and master prepare.
+    if (isActivated) prefetchPlaybackPlayer();
+  }, [isActivated]);
   const activate = () => {
     startJourney('play_first_frame');
+    prefetchPlaybackPlayer();
     setIsActivated(true);
   };
   // The live playhead. A replacement session (another version, a network shift, a converted plan)

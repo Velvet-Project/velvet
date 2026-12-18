@@ -505,11 +505,18 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     currentPosition: () => videoElementRef.current?.currentTime,
   });
   const effectiveSource = sceneId ? canonicalPlayback.source || '' : src;
-  const mediaSource = inferVidstackSource(effectiveSource);
+  const mediaSource = useMemo(() => inferVidstackSource(effectiveSource), [effectiveSource]);
   const isHlsSource =
     typeof mediaSource === 'object' &&
     'type' in mediaSource &&
     mediaSource.type === 'application/vnd.apple.mpegurl';
+  // Warm bundled hls.js as soon as the player mounts for non-Safari HLS playback so it
+  // overlaps with Vidstack provider setup and load="custom" stream preparation.
+  useEffect(() => {
+    if (!preferNativeHLS && (isHlsSource || preparing)) {
+      void loadHlsLibrary().catch(() => undefined);
+    }
+  }, [isHlsSource, preferNativeHLS, preparing]);
   // The seek thumbnail track is the played rendition's own, so the played presentation is its
   // layout. A VR device shows both eyes.
   const vrDevice = useIsVRHeadset();
