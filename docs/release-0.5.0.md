@@ -1,6 +1,12 @@
 # Velvet 0.5.0 beta release notes
 
-0.5.0 is the final planned beta series before 1.0.0. This is a candidate checklist. Use a published beta tag from [Releases](https://github.com/Velvet-Project/velvet/releases) for installation.
+0.5.0 is the final planned beta series before 1.0.0. Use a published beta tag from [Releases](https://github.com/Velvet-Project/velvet/releases) for installation.
+
+## Changes in 0.5.0-beta.1
+
+- The shared video filter includes Verticals. Home and Scenes use a denser portrait grid in this view. The mixed Home feed keeps a separate Verticals shelf.
+- The player starts loading the opening playlist during setup and can reuse a prepared stream for a later resume point. Startup still depends on storage, network and encoder availability.
+- Administrators can retry failed fingerprint jobs by failure reason and check which jobs are still deferred.
 
 ## Playback and browsing
 
