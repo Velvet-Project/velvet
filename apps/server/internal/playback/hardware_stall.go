@@ -423,6 +423,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	// supervision on their regular cadence until there is media to publish.
 	var ready <-chan time.Time
 	var probe *time.Timer
+	var previousPlaylist os.FileInfo
 	const interval = 25 * time.Millisecond
 	if portraitStart || (watch.remote == nil && watch.vod != nil && watch.publisher != nil && !watch.publisher.started && SessionImmersive(watch.session)) {
 		probe = time.NewTimer(interval)
@@ -449,18 +450,23 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 			_ = stop(ctx.Err())
 			return ctx.Err()
 		case <-ready:
-			if _, err := os.Stat(filepath.Join(watch.outputRoot, "media.m3u8")); err != nil {
-				if time.Since(watcher.started) < 5*time.Second {
-					probe.Reset(interval)
-				}
+			ready = nil
+			if watch.publisher.started {
 				continue
 			}
-			ready = nil
-			if !watch.publisher.started {
+			// A high-bitrate opening can require another segment before
+			// publication. Retry only on a new atomic playlist revision.
+			info, err := os.Stat(filepath.Join(watch.outputRoot, "media.m3u8"))
+			if err == nil && (previousPlaylist == nil || !os.SameFile(previousPlaylist, info) || previousPlaylist.Size() != info.Size() || !previousPlaylist.ModTime().Equal(info.ModTime())) {
+				previousPlaylist = info
 				if err := watch.publisher.publish(ctx, false); err != nil {
 					_ = stop(err)
 					return err
 				}
+			}
+			if !watch.publisher.started && time.Since(watcher.started) < 5*time.Second {
+				probe.Reset(interval)
+				ready = probe.C
 			}
 		case <-ticker.C:
 			if watch.publisher != nil {

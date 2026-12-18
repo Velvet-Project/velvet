@@ -614,3 +614,42 @@ func TestRefillBatchRelaxesForSlowEncodersAndNewStarts(t *testing.T) {
 		t.Fatal("full batch did not yield")
 	}
 }
+
+func TestColdHandoffOnlyCreditsSequentialOpening(t *testing.T) {
+	now := time.Now()
+	vod, demand := longVODRunner(t, &now)
+	vod.starts = transcodeGrid(300_000, 1000).starts
+	vod.testRun(0, 11)
+	vod.queuedStarts = new(atomic.Int32)
+	vod.queuedStarts.Store(1)
+	for i := 1; i <= 5; i++ {
+		demand.SegmentRequested("a", i)
+	}
+	check := func(reason string, want bool) {
+		t.Helper()
+		if vod.bufferedForHandoffLocked() != want {
+			t.Fatal(reason)
+		}
+	}
+	check("unpublished opening", false)
+	vod.markPublished("a", []int{0, 1, 3, 4})
+	check("publication hole", false)
+	vod.markPublished("a", []int{2})
+	now = now.Add(time.Second)
+	check("six seconds plus two prefetched", true)
+	vod.queuedStarts.Store(0)
+	check("regular refill", false)
+	vod.queuedStarts.Store(1)
+	vod.viewer("b", nil)
+	check("shared runner", false)
+	vod.drop("b")
+	vod.demand["a"] = vodDemand{index: 11}
+	check("missing segment", false)
+	delete(vod.demand, "a")
+	now = now.Add(time.Second)
+	check("credit drained at double speed", false)
+	now = now.Add(-time.Second)
+	demand.SegmentRequested("a", 2)
+	demand.SegmentRequested("a", 5)
+	check("seek invalidates credit", false)
+}

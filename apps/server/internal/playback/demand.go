@@ -37,7 +37,8 @@ type viewedCall struct{ fn func() }
 type segmentDemand struct {
 	// latest is the sequence of the latest segment request and latestAt its
 	// time; active is the time of the latest request of any kind.
-	latest           int
+	first, latest    int
+	jumped           bool
 	latestAt, active time.Time
 }
 
@@ -92,6 +93,11 @@ func (tracker *DemandTracker) SegmentRequested(sessionID string, sequence int) {
 	tracker.mu.Lock()
 	demand := tracker.session(sessionID)
 	now := tracker.now()
+	if demand.latest == 0 {
+		demand.first = sequence
+	} else if sequence != demand.latest && sequence != demand.latest+1 {
+		demand.jumped = true
+	}
 	demand.latest, demand.latestAt, demand.active = sequence, now, now
 	viewed := tracker.takeViewedLocked(sessionID)
 	tracker.mu.Unlock()
@@ -187,4 +193,12 @@ func (tracker *DemandTracker) evictOldest() {
 		}
 	}
 	delete(tracker.sessions, oldestID)
+}
+
+// sequentialOpening excludes seeks and out-of-order requests from prefetch credit.
+func (tracker *DemandTracker) sequentialOpening(id string, first, last int) bool {
+	tracker.mu.Lock()
+	defer tracker.mu.Unlock()
+	d := tracker.sessions[id]
+	return d != nil && !d.jumped && d.first == first+1 && d.latest == last+1
 }

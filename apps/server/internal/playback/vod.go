@@ -330,8 +330,9 @@ type vodTailSegment struct {
 
 // vodViewer is one session's opaque segment IDs and what it has published.
 type vodViewer struct {
-	ids       map[string]int
-	published []bool
+	ids              map[string]int
+	published        []bool
+	openingPublished time.Time
 }
 
 type vodDemand struct {
@@ -454,7 +455,8 @@ func (vod *vodRunner) bufferedForHandoffLocked() bool {
 	// For an unstarted viewer, hand off as soon as the current viewer
 	// has the full reacquisition cushion. Keep longer batches for refills.
 	target := int64(12_000)
-	if vod.queuedStarts != nil && vod.queuedStarts.Load() > 0 {
+	cold := vod.queuedStarts != nil && vod.queuedStarts.Load() > 0
+	if cold {
 		target = vodResumeCushionMS
 	} else if vod.queuedStarts != nil && vod.now().Sub(vod.run.began) < 3*time.Second {
 		// Fast encoders can refill in larger batches. Fall back to the
@@ -462,15 +464,46 @@ func (vod *vodRunner) bufferedForHandoffLocked() bool {
 		target = 24_000
 	}
 	next := vod.run.next
-	return next < len(vod.starts) && next >= vod.run.start+2 &&
-		vod.starts[next]-vod.starts[vod.run.start] >= target &&
-		vod.bufferedAheadLocked(next) >= target
+	if next >= len(vod.starts) || next < vod.run.start+2 || vod.starts[next]-vod.starts[vod.run.start] < target {
+		return false
+	}
+	head := vod.headLocked()
+	ahead := vod.bufferedFromLocked(head, next)
+	return ahead >= target || (cold && ahead >= target-2000 && ahead+vod.openingCreditLocked(head) >= target)
+}
+
+// A sequential startup burst can put the request head ahead of playback.
+// Leave the current request out, budget for 2x playback and always keep at
+// least six seconds server-side. Shared or restarted runs get no credit.
+func (vod *vodRunner) openingCreditLocked(head int) int64 {
+	if vod.run.start != vod.first || len(vod.viewers) != 1 {
+		return 0
+	}
+	for id, viewer := range vod.viewers {
+		if head <= vod.first || head >= vod.run.next || viewer.openingPublished.IsZero() || !vod.positions.sequentialOpening(id, vod.first, head) {
+			return 0
+		}
+		elapsed := vod.now().Sub(viewer.openingPublished)
+		if elapsed < 0 || elapsed > 5*time.Second {
+			return 0
+		}
+		for i := vod.first; i <= head; i++ {
+			if !vod.produced[i] || !viewer.published[i] {
+				return 0
+			}
+		}
+		return max(0, min(2000, vod.starts[head]-vod.starts[vod.first]-2*elapsed.Milliseconds()))
+	}
+	return 0
 }
 
 // Count contiguous output across runs, but never bridge a seek hole.
 // An outstanding request for missing media always takes precedence.
 func (vod *vodRunner) bufferedAheadLocked(next int) int64 {
-	head := vod.headLocked()
+	return vod.bufferedFromLocked(vod.headLocked(), next)
+}
+
+func (vod *vodRunner) bufferedFromLocked(head, next int) int64 {
 	if next <= head+1 || next >= len(vod.starts) {
 		return 0
 	}
@@ -970,6 +1003,9 @@ func (vod *vodRunner) markPublished(sessionID string, indexes []int) {
 	defer vod.mu.Unlock()
 	if viewer := vod.viewers[sessionID]; viewer != nil {
 		for _, index := range indexes {
+			if index == vod.first && !viewer.published[index] {
+				viewer.openingPublished = vod.now()
+			}
 			viewer.published[index] = true
 		}
 	}
@@ -1260,6 +1296,17 @@ func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, b
 		runErr := service.superviseFFmpeg(ctx, arguments, run)
 		collectErr := vod.collect()
 		vod.endRun(runErr == nil)
+		throttled := vod.takeThrottled()
+		decoderPressure := vod.decoder != nil && vod.decoder.waiters.Load() > 0
+		heldDecoder := false
+		// Before publication a failed attempt may retry on the same slot.
+		releasedEarly := throttled && watch.publisher.started && collectErr == nil && errors.Is(runErr, errVODRestart)
+		if releasedEarly {
+			// FFmpeg has exited and the output is staged. Let the next
+			// viewer start during directory cleanup and final publication.
+			heldDecoder = vod.releaseDecoder()
+			watch.publisher.slot.release()
+		}
 		_ = os.RemoveAll(dir)
 		if runErr != nil && !errors.Is(runErr, errVODRestart) {
 			return runErr
@@ -1276,11 +1323,11 @@ func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, b
 		if !ok {
 			break
 		}
-		if vod.takeThrottled() {
+		if throttled {
 			message, reason := "on-demand playback run pauses ahead of its viewers", "ahead"
 			if !vod.yieldedAt.IsZero() {
 				message, reason = "on-demand playback run pauses", "encoder_pressure"
-				if vod.decoder != nil && vod.decoder.waiters.Load() > 0 {
+				if decoderPressure {
 					reason = "decoder_pressure"
 				}
 			}
@@ -1290,7 +1337,10 @@ func (service *DeliveryService) runVOD(ctx context.Context, watch ffmpegWatch, b
 					"session", watch.session.ID, "segment", next)
 				return watch.publisher.publish(ctx, false)
 			}
-			heldDecoder := vod.releaseDecoder()
+
+			if !releasedEarly {
+				heldDecoder = vod.releaseDecoder()
+			}
 			err := awaitDemandWithoutSlot(ctx, vod, watch.publisher.slot, next,
 				watch.publisher.broadcast.joinSignal(), catchUp)
 			if errors.Is(err, errVODIdle) {
