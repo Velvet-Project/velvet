@@ -31,7 +31,7 @@ func TestEncoderQueuePriority(t *testing.T) {
 				case "refill":
 					err = s.resume(t.Context())
 				case "low":
-					err = s.take(t.Context(), false, nil, func() bool { return false }, low.Load)
+					err = s.take(t.Context(), false, nil, func() bool { return false }, func() (bool, bool) { return low.Load(), false }, nil)
 				default:
 					err = s.acquire(t.Context())
 				}
@@ -86,5 +86,54 @@ func TestEncoderQueueCancellationDuringGrant(t *testing.T) {
 	q.cancel(second)
 	if waiters.Load() != 0 || starts.Load() != 0 || len(pool) != 0 {
 		t.Fatal("leaked capacity")
+	}
+}
+
+func TestFarSeekWakesPausedAndQueuedEncoderImmediately(t *testing.T) {
+	for _, queued := range []bool{false, true} {
+		synctest.Test(t, func(t *testing.T) {
+			now := time.Now()
+			vod, demand := longVODRunner(t, &now)
+			vod.testRun(0, 30)
+			vod.endRun(false)
+			vod.yieldedAt = now
+			if queued {
+				demand.SegmentRequested("a", 29)
+			}
+			var q encoderQueue
+			var waiters, starts atomic.Int32
+			pool := make(chan struct{}, 1)
+			holder := newEncoderSlot(pool, "holder", true)
+			slot := newEncoderSlot(pool, "resume", true)
+			for _, s := range []*encoderSlot{slot, holder} {
+				s.queue, s.waiters, s.starts = &q, &waiters, &starts
+			}
+			if err := holder.acquire(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			done := make(chan error, 1)
+			go func() { done <- awaitDemandWithoutSlot(t.Context(), vod, slot, 30, nil, nil) }()
+			synctest.Wait()
+			if (waiters.Load() == 1) != queued || starts.Load() != 0 {
+				t.Fatal("unexpected refill pressure")
+			}
+			for _, index := range []int{120, 200} {
+				if _, _, err := vod.request("a", index, now); err != nil {
+					t.Fatal(err)
+				}
+				synctest.Wait()
+				if waiters.Load() != 1 || starts.Load() != 1 || !time.Now().Equal(now) {
+					t.Fatal("seek failed to promote exactly once before poll")
+				}
+			}
+			holder.release()
+			if err := <-done; err != nil {
+				t.Fatal(err)
+			}
+			slot.release()
+			if n, ok := vod.nextStart(); !ok || n != 200 || starts.Load() != 0 || waiters.Load() != 0 {
+				t.Fatal("lost seek or leaked pressure")
+			}
+		})
 	}
 }

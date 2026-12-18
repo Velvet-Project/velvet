@@ -421,6 +421,10 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	// FFmpeg atomically renames the playlist after writing a segment.
 	// Probe only that file during startup, keeping space checks and stall
 	// supervision on their regular cadence until there is media to publish.
+	var seek <-chan struct{}
+	if watch.vod != nil {
+		seek = watch.vod.seek
+	}
 	var ready <-chan time.Time
 	var probe *time.Timer
 	var previousPlaylist os.FileInfo
@@ -449,6 +453,15 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 		case <-ctx.Done():
 			_ = stop(ctx.Err())
 			return ctx.Err()
+		case <-seek:
+			// A coalesced notification may belong to the preceding run.
+			watch.vod.mu.Lock()
+			pending := watch.vod.want >= 0
+			watch.vod.mu.Unlock()
+			if pending {
+				_ = stop(errVODRestart)
+				return errVODRestart
+			}
 		case <-ready:
 			ready = nil
 			if watch.publisher.started {

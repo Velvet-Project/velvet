@@ -296,6 +296,8 @@ type vodRunner struct {
 	// want is a restart target, vodStopAll, or -1.
 	want    int
 	changed chan struct{}
+	// seek wakes the producer, including while queued. want is authoritative.
+	seek    chan struct{}
 	closed  bool
 	viewers map[string]*vodViewer
 	demand  map[string]vodDemand
@@ -353,7 +355,7 @@ func newVODRunner(stage string, session storage.PlaybackSession, plan vodPlan, p
 	return &vodRunner{stage: stage, layout: layout, starts: plan.starts, keyframes: plan.keyframes, parts: plan.parts,
 		index: plan.index,
 		first: first, produced: make([]bool, len(layout)),
-		actual: make([]float64, len(layout)), end: len(layout), want: -1, changed: make(chan struct{}),
+		actual: make([]float64, len(layout)), end: len(layout), want: -1, changed: make(chan struct{}), seek: make(chan struct{}, 1),
 		viewers: map[string]*vodViewer{}, demand: map[string]vodDemand{}, positions: positions, now: time.Now}
 }
 
@@ -614,6 +616,7 @@ func (vod *vodRunner) awaitDemandOrWake(ctx context.Context, next int, wake <-ch
 		}
 		select {
 		case <-changed:
+		case <-vod.seek:
 		case <-ticker.C:
 		case <-wake:
 			return true, nil
@@ -1066,6 +1069,10 @@ func (vod *vodRunner) request(sessionID string, index int, now time.Time) (bool,
 		}
 	}
 	vod.want = index
+	select {
+	case vod.seek <- struct{}{}:
+	default:
+	}
 	return false, vod.changed, nil
 }
 

@@ -40,13 +40,17 @@ func (q *encoderQueue) enqueue(s *encoderSlot, startup bool) *encoderRequest {
 }
 
 // Give depleted viewers the next available slot without shortening every
-// active refill batch. Only a new start changes the handoff threshold.
-func (q *encoderQueue) promote(r *encoderRequest) {
+// active refill batch. A far seek has no playable buffer at the target,
+// so it needs the same handoff threshold as a new start.
+func (q *encoderQueue) promote(r *encoderRequest, seek bool) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	if r.slot.bounded && !r.urgent && slices.Contains(q.pending, r) {
+	if r.slot.bounded && slices.Contains(q.pending, r) {
 		r.urgent = true
-
+		if seek && !r.startup {
+			r.startup = true
+			r.slot.starts.Add(1)
+		}
 	}
 }
 
