@@ -12,11 +12,11 @@
 # upgrade (a new recorded major) is a maintainer decision.
 
 # PostgreSQL, the database (apps/server/compose.yaml, deploy/compose, the demo, the offline bundle).
-postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325  # major 17
+postgres:17-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428  # major 17
 # Valkey, the Web's sessions, device tokens and caches.
 valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f  # major 8
 # Alpine, the one-shot data-init helper that prepares the data directories' ownership.
-alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e  # major 3
+alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc  # major 3
 # Valkey for the Web's development Compose file (apps/web/docker-compose.yml).
 valkey/valkey:7-alpine@sha256:0fb712c464b1bc0182228ea27a0b17e72c6ee858ddf2bdfbc198a603f4782698  # major 7
 # velvet-base, the server image's media and runtime base (apps/server/Dockerfile), built and

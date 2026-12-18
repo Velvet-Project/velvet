@@ -2,7 +2,7 @@ name: velvet-demo
 
 services:
   data-init:
-    image: "${VELVET_DEMO_INIT_IMAGE:-alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e}"
+    image: "${VELVET_DEMO_INIT_IMAGE:-alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc}"
     user: "0:0"
     environment:
       PUID: "${PUID:-1000}"
@@ -48,7 +48,7 @@ services:
   # reaches it only through the socket volume, mounted at the data root's
   # instance/postgres, and its data lives in a volume of this project only.
   postgres-demo:
-    image: "${VELVET_DEMO_POSTGRES_IMAGE:-postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325}"
+    image: "${VELVET_DEMO_POSTGRES_IMAGE:-postgres:17-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428}"
     restart: unless-stopped
     network_mode: none
     # JIT off for every client of this PostgreSQL, not only Velvet's sessions (which already send
