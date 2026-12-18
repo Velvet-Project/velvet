@@ -304,9 +304,10 @@ type vodRunner struct {
 	// idle ends a paused run whose viewers asked for nothing for this long.
 	idle time.Duration
 	// throttled is set when a run stopped ahead of its viewers.
-	throttled bool
-	waiters   *atomic.Int32
-	decoder   *vodDecoder
+	throttled    bool
+	waiters      *atomic.Int32
+	queuedStarts *atomic.Int32
+	decoder      *vodDecoder
 	// A pressure pause can be inside the usual resume window. Only new
 	// demand can wake it, including requests during FFmpeg shutdown.
 	yieldedAt time.Time
@@ -442,14 +443,22 @@ func (vod *vodRunner) shouldStop() bool {
 	return false
 }
 
+const vodResumeCushionMS = 8_000
+
 // Give each restarted encoder a useful batch of work, even when the
 // viewer is still consuming the previous batch. Use media time for copies
 // with variable segment lengths.
 func (vod *vodRunner) bufferedForHandoffLocked() bool {
+	// For an unstarted viewer, hand off as soon as the current viewer
+	// has the full reacquisition cushion. Keep longer batches for refills.
+	target := int64(12_000)
+	if vod.queuedStarts != nil && vod.queuedStarts.Load() > 0 {
+		target = vodResumeCushionMS
+	}
 	next := vod.run.next
-	return next < len(vod.starts) && next > vod.run.start &&
-		vod.starts[next]-vod.starts[vod.run.start] >= 12_000 &&
-		vod.bufferedAheadLocked(next) >= 12_000
+	return next < len(vod.starts) && next >= vod.run.start+2 &&
+		vod.starts[next]-vod.starts[vod.run.start] >= target &&
+		vod.bufferedAheadLocked(next) >= target
 }
 
 // Count contiguous output across runs, but never bridge a seek hole.
@@ -552,7 +561,7 @@ func (vod *vodRunner) awaitDemandOrWake(ctx context.Context, next int, wake <-ch
 				// Leave eight seconds for reacquisition and FFmpeg startup.
 				// Playlist refreshes alone need not restart a buffered run.
 				ready = !vod.lastDemandLocked().Before(vod.yieldedAt) &&
-					vod.bufferedAheadLocked(next) <= 8_000
+					vod.bufferedAheadLocked(next) <= vodResumeCushionMS
 			}
 		}
 		changed := vod.changed

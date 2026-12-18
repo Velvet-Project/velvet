@@ -29,6 +29,7 @@ type encoderSlot struct {
 	pool    chan struct{}
 	session string
 	waiters *atomic.Int32
+	starts  *atomic.Int32
 	// bounded makes a wait longer than encoderSlotWait fail; a download,
 	// which no viewer waits on, waits as long as its delivery lasts.
 	bounded bool
@@ -82,9 +83,15 @@ func (slot *encoderSlot) take(ctx context.Context, bounded bool, wake <-chan str
 	if slot.bounded && slot.waiters != nil {
 		slot.waiters.Add(1)
 		defer slot.waiters.Add(-1)
+		// Only first acquisitions use the bounded wait. A returning
+		// encoder already has playable output and can wait for a full batch.
+		if bounded && slot.starts != nil {
+			slot.starts.Add(1)
+			defer slot.starts.Add(-1)
+		}
 	}
 	began := time.Now()
-	slog.Info("playback waits for an encoder slot", "session", slot.session, "slots", cap(slot.pool))
+	slog.Info("playback waits for an encoder slot", "session", slot.session, "slots", cap(slot.pool), "startup", bounded)
 	var expired <-chan time.Time
 	if bounded {
 		timer := time.NewTimer(encoderSlotWait)
@@ -105,11 +112,11 @@ func (slot *encoderSlot) take(ctx context.Context, bounded bool, wake <-chan str
 		case slot.pool <- struct{}{}:
 			slot.held = true
 			slog.Info("playback took an encoder slot", "session", slot.session,
-				"waited_ms", time.Since(began).Milliseconds())
+				"waited_ms", time.Since(began).Milliseconds(), "startup", bounded)
 			return nil
 		case <-expired:
 			slog.Warn("playback found no free encoder slot", "session", slot.session, "slots", cap(slot.pool),
-				"waited_ms", time.Since(began).Milliseconds())
+				"waited_ms", time.Since(began).Milliseconds(), "startup", bounded)
 			return ErrEncoderSlotsBusy
 		case <-wake:
 			return errSlotWaitWoken

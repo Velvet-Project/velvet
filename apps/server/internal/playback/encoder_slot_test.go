@@ -527,3 +527,39 @@ func TestPressureHandoffReusesContiguousOutputAcrossRuns(t *testing.T) {
 		t.Fatal("ignored another viewer waiting for missing media")
 	}
 }
+
+func TestOnlyColdStartBorrowsEncoderAtResumeCushion(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		now := time.Now()
+		vod, demand := longVODRunner(t, &now)
+		var waiters, starts atomic.Int32
+		vod.waiters, vod.queuedStarts = &waiters, &starts
+		pool := make(chan struct{}, 1)
+		pool <- struct{}{}
+		for _, cold := range []bool{false, true} {
+			slot := newEncoderSlot(pool, "viewer", true)
+			slot.waiters, slot.starts = &waiters, &starts
+			ctx, cancel := context.WithCancel(t.Context())
+			done := make(chan error, 1)
+			acquire := slot.resume
+			if cold {
+				acquire = slot.acquire
+			}
+			go func() { done <- acquire(ctx) }()
+			synctest.Wait()
+			vod.testRun(0, 5)
+			demand.SegmentRequested("a", 2)
+			if vod.shouldStop() {
+				t.Fatal("yielded with only six seconds ahead")
+			}
+			demand.SegmentRequested("a", 1)
+			if vod.shouldStop() != cold {
+				t.Fatalf("unexpected handoff for cold=%v", cold)
+			}
+			cancel()
+			if !errors.Is(<-done, context.Canceled) || starts.Load() != 0 || waiters.Load() != 0 {
+				t.Fatal("cancel left pressure behind")
+			}
+		}
+	})
+}
