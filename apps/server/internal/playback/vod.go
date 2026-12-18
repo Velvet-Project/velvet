@@ -442,16 +442,34 @@ func (vod *vodRunner) shouldStop() bool {
 	return false
 }
 
-// Require twelve seconds of contiguous output after the requested segment.
-// Count only this run so a seek past a hole or a fresh restart cannot yield
-// immediately. Copy segments have variable durations, so use their timeline.
+// Give each restarted encoder a useful batch of work, even when the
+// viewer is still consuming the previous batch. Use media time for copies
+// with variable segment lengths.
 func (vod *vodRunner) bufferedForHandoffLocked() bool {
-	head := vod.headLocked()
 	next := vod.run.next
-	if head < vod.run.start || next <= head+1 || next >= len(vod.starts) {
-		return false
+	return next < len(vod.starts) && next > vod.run.start &&
+		vod.starts[next]-vod.starts[vod.run.start] >= 12_000 &&
+		vod.bufferedAheadLocked(next) >= 12_000
+}
+
+// Count contiguous output across runs, but never bridge a seek hole.
+// An outstanding request for missing media always takes precedence.
+func (vod *vodRunner) bufferedAheadLocked(next int) int64 {
+	head := vod.headLocked()
+	if next <= head+1 || next >= len(vod.starts) {
+		return 0
 	}
-	return vod.starts[next]-vod.starts[head+1] >= 12_000
+	for _, d := range vod.demand {
+		if !vod.produced[d.index] {
+			return 0
+		}
+	}
+	for i := head; i < next; i++ {
+		if !vod.produced[i] {
+			return 0
+		}
+	}
+	return vod.starts[next] - vod.starts[head+1]
 }
 
 // Include requests still waiting for a segment, before it can be served.
@@ -531,7 +549,10 @@ func (vod *vodRunner) awaitDemandOrWake(ctx context.Context, next int, wake <-ch
 			if vod.yieldedAt.IsZero() {
 				ready = vod.headLocked() >= next-vod.window(vodResumeWithin)
 			} else {
-				ready = !vod.lastDemandLocked().Before(vod.yieldedAt)
+				// Leave eight seconds for reacquisition and FFmpeg startup.
+				// Playlist refreshes alone need not restart a buffered run.
+				ready = !vod.lastDemandLocked().Before(vod.yieldedAt) &&
+					vod.bufferedAheadLocked(next) <= 8_000
 			}
 		}
 		changed := vod.changed

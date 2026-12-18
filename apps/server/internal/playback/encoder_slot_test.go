@@ -487,10 +487,43 @@ func TestThirdViewerStartsWhileTwoStreamsAreActive(t *testing.T) {
 		}
 		now = now.Add(time.Second)
 		demand.SegmentRequested("a", 2)
-		synctest.Wait()
+		time.Sleep(time.Second)
+		if waiters.Load() != 0 {
+			t.Fatal("fresh demand restarted a run with eleven seconds still buffered")
+		}
+		demand.SegmentRequested("a", 5)
+		time.Sleep(time.Second)
+		if waiters.Load() != 1 {
+			t.Fatal("did not queue for a slot with eight seconds remaining")
+		}
 		second.release()
 		if err := <-resumed; err != nil {
 			t.Fatal(err)
 		}
 	})
+}
+
+func TestPressureHandoffReusesContiguousOutputAcrossRuns(t *testing.T) {
+	now := time.Now()
+	vod, demand := longVODRunner(t, &now)
+	vod.testRun(0, 10)
+	vod.testRun(10, 15)
+	demand.SegmentRequested("a", 8)
+	if vod.bufferedForHandoffLocked() {
+		t.Fatal("restarted encoder yielded before a full batch")
+	}
+	vod.testRun(10, 16)
+	if !vod.bufferedForHandoffLocked() {
+		t.Fatal("ignored contiguous previous batch")
+	}
+	vod.produced[9] = false
+	if vod.bufferedForHandoffLocked() {
+		t.Fatal("counted a gap as playable")
+	}
+	vod.produced[9] = true
+	vod.demand["b"] = vodDemand{index: 2, at: now}
+	vod.produced[2] = false
+	if vod.bufferedForHandoffLocked() {
+		t.Fatal("ignored another viewer waiting for missing media")
+	}
 }
