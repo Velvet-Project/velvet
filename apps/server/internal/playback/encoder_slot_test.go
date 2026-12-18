@@ -485,6 +485,7 @@ func TestThirdViewerStartsWhileTwoStreamsAreActive(t *testing.T) {
 		if err := <-started; err != nil {
 			t.Fatal(err)
 		}
+		synctest.Wait() // Let the yielding runner finish reading the test clock.
 		now = now.Add(time.Second)
 		demand.SegmentRequested("a", 2)
 		time.Sleep(time.Second)

@@ -208,7 +208,7 @@ func mp4SampleOffsets(ctx context.Context, stbl []byte, samples []uint32) []int6
 
 // Read the keyframe index before advising any media. A cold header hint
 // can itself block on Ceph and delay the range FFmpeg actually needs.
-func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.File, info os.FileInfo, startMS int64, sessionID string, hinted time.Time) {
+func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.File, info os.FileInfo, startMS int64, sessionID string, hinted time.Time) bool {
 	beforeIndex := time.Now()
 	size := info.Size()
 	var index *resumeIndex
@@ -220,7 +220,7 @@ func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.
 	beforeAdvice := time.Now()
 	start, length := playbackReadRange(size, offset)
 	if ctx.Err() != nil || length == 0 {
-		return
+		return false
 	}
 	err := sourceroot.AdvisePlaybackRange(file, start, length)
 	slog.Info("playback Ceph read ahead", "session_id", sessionID,
@@ -228,6 +228,7 @@ func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.
 		"resume_index_reused", reused, "resume_index_ms", beforeAdvice.Sub(beforeIndex).Milliseconds(),
 		"advise_ms", time.Since(beforeAdvice).Milliseconds(), "advised", err == nil,
 		"located", offset > 0 && offset < size)
+	return err == nil && (startMS == 0 || offset > 0)
 }
 
 func playbackReadRange(size, offset int64) (int64, int64) {

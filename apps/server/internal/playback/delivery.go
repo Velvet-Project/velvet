@@ -153,6 +153,7 @@ type DeliveryService struct {
 	encoderHandoffs atomic.Int32
 	encoderStarts   atomic.Int32
 	warmSources     sourceWarmups
+	queuedHint      atomic.Bool
 	// paths is each file's working fallback per device (workingPaths).
 	paths     *workingPaths
 	pathsOnce sync.Once
@@ -581,6 +582,16 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 			slot.handoffs = &service.encoderHandoffs
 			slot.starts = &service.encoderStarts
 		}
+		var warmed <-chan os.FileInfo
+		// Pause background reads before resolving paths on a cold mount.
+		if publisher != nil && flight != nil && slot.bounded && service.config.Remote == nil &&
+			service.config.VOD && plan.Video.Action == transcode.ActionTranscode &&
+			(SessionImmersive(work.Session) || portraitOutput(plan)) {
+			service.config.Streaming.prioritizeStartup()
+			if slot.pool != nil && slot.queue != nil && len(slot.pool) == cap(slot.pool) {
+				warmed = service.warmQueuedStart(ctx, work)
+			}
+		}
 		if err := slot.acquire(ctx); err != nil {
 			releaseSlot()
 			return err
@@ -611,18 +622,14 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 			if err := clearPlaybackStage(stageRoot); err != nil {
 				return err
 			}
-			input, err := securePlaybackInput(location)
+			input, sourceInfo, err := playbackInputInfo(location)
 			if err != nil {
 				packageErr = err
 				continue
 			}
 			if publisher != nil {
 				publisher.input = input
-				publisher.sourceInfo, err = os.Stat(input)
-				if err != nil {
-					packageErr = err
-					continue
-				}
+				publisher.sourceInfo = sourceInfo
 				if publisher.vod != nil {
 					publisher.vod.close()
 				}
@@ -630,12 +637,13 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 				if flight != nil {
 					if plan, ok := service.vodPlanFor(ctx, work.Session, input); ok {
 						if service.config.Remote == nil && plan.parts == nil && (SessionImmersive(work.Session) || portraitOutput(playbackStreamPlan(work.Session))) {
-							service.config.Streaming.prioritizeStartup()
 							startMS := work.Session.StartPositionMS
 							hinted, info := time.Now(), publisher.sourceInfo
-							go sourceroot.HintCephPlayback(ctx, input, info, false, func(f *os.File) {
-								service.hintPlaybackStart(ctx, f, info, startMS, sessionID, hinted)
-							})
+							if !queuedHintMatches(warmed, info) {
+								go sourceroot.HintCephPlayback(ctx, input, info, false, func(f *os.File) {
+									service.hintPlaybackStart(ctx, f, info, startMS, sessionID, hinted)
+								})
+							}
 						}
 						publisher.vod = newVODRunner(stageRoot, work.Session, plan, service.config.Demand)
 						publisher.vod.waiters = slot.waiters
@@ -1815,27 +1823,32 @@ func derived2DView(session storage.PlaybackSession, plan transcode.Plan) (transc
 }
 
 func securePlaybackInput(location storage.PlaybackLocation) (string, error) {
+	path, _, err := playbackInputInfo(location)
+	return path, err
+}
+
+func playbackInputInfo(location storage.PlaybackLocation) (string, os.FileInfo, error) {
 	root, err := sourceroot.Resolve(location.SourceRoot)
 	if err != nil {
-		return "", fmt.Errorf("resolve playback source root: %w", err)
+		return "", nil, fmt.Errorf("resolve playback source root: %w", err)
 	}
 	path, err := sourceroot.Path(root, location.RelativePath)
 	if err != nil {
-		return "", fmt.Errorf("build playback source path: %w", err)
+		return "", nil, fmt.Errorf("build playback source path: %w", err)
 	}
 	candidate, err := filepath.EvalSymlinks(path)
 	if err != nil {
-		return "", fmt.Errorf("resolve playback source: %w", err)
+		return "", nil, fmt.Errorf("resolve playback source: %w", err)
 	}
 	relative, err := filepath.Rel(root, candidate)
 	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-		return "", errors.New("playback source escaped its configured root")
+		return "", nil, errors.New("playback source escaped its configured root")
 	}
 	info, err := os.Stat(candidate)
 	if err != nil || !info.Mode().IsRegular() {
-		return "", errors.New("playback source is unavailable")
+		return "", nil, errors.New("playback source is unavailable")
 	}
-	return candidate, nil
+	return candidate, info, nil
 }
 
 func rewritePlaybackPackage(ctx context.Context, sessionID, root string, bitrate int64) ([]storage.CreatePlaybackResourceParams, error) {

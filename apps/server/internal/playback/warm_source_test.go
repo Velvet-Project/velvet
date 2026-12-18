@@ -1,6 +1,7 @@
 package playback
 
 import (
+	"os"
 	"testing"
 	"time"
 )
@@ -50,5 +51,36 @@ func TestSourceWarmups(t *testing.T) {
 	later := time.Now().Add(time.Minute)
 	if warm.begin("current", later) || !warm.begin("next", later) {
 		t.Fatal("in-flight lock must survive expiry of finished lookups")
+	}
+}
+
+func TestQueuedHintRequiresCompletedUnchangedSource(t *testing.T) {
+	path := t.TempDir() + "/video"
+	write := func(content string) os.FileInfo {
+		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return info
+	}
+	initial := write("start")
+	done := make(chan os.FileInfo, 1)
+	if queuedHintMatches(nil, initial) || queuedHintMatches(done, initial) {
+		t.Fatal("missing hint suppressed active read")
+	}
+	done <- initial
+	if !queuedHintMatches(done, initial) {
+		t.Fatal("completed hint ignored")
+	}
+	done <- initial
+	if queuedHintMatches(done, write("changed")) {
+		t.Fatal("stale hint reused")
+	}
+	close(done)
+	if queuedHintMatches(done, initial) {
+		t.Fatal("failed hint reused")
 	}
 }

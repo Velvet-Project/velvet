@@ -111,3 +111,38 @@ func warmPlaybackLocation(graph storage.CanonicalSceneGraph) (blob, location str
 	}
 	return blob, location
 }
+
+// Overlap a queued viewer's first source open and resume hint with the
+// encoder wait. Bound path resolution too, since a stalled mount can block
+// before the Ceph hint worker gets control. Never wait for the result.
+func (s *DeliveryService) warmQueuedStart(ctx context.Context, work storage.PlaybackSessionWork) <-chan os.FileInfo {
+	if runtime.GOOS != "linux" || ctx.Err() != nil || len(work.Locations) == 0 ||
+		!s.queuedHint.CompareAndSwap(false, true) {
+		return nil
+	}
+	done := make(chan os.FileInfo, 1)
+	go func() {
+		defer s.queuedHint.Store(false)
+		defer close(done)
+		path, info, err := playbackInputInfo(work.Locations[0])
+		if err != nil || ctx.Err() != nil || !s.vodEligible(work.Session, path) {
+			return
+		}
+		hinted := time.Now()
+		sourceroot.HintCephPlayback(ctx, path, info, true, func(f *os.File) {
+			if s.hintPlaybackStart(ctx, f, info, work.Session.StartPositionMS, work.Session.ID, hinted) {
+				done <- info
+			}
+		})
+	}()
+	return done
+}
+
+func queuedHintMatches(done <-chan os.FileInfo, current os.FileInfo) bool {
+	select {
+	case warmed := <-done:
+		return warmed != nil && os.SameFile(warmed, current) && warmed.Size() == current.Size() && warmed.ModTime().Equal(current.ModTime())
+	default:
+		return false
+	}
+}
