@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -237,6 +238,8 @@ func (p *packagePublisher) checkFirstRun(ctx context.Context) (bool, error) {
 	if totalDuration <= 0 {
 		return false, outputInvalid(errors.New("on-demand run has no complete segments"))
 	}
+	beforeCheck := time.Now()
 	held, err := p.checkFirstSnapshot(ctx, check, text, totalDuration)
+	slog.Info("playback opening snapshot", "session_id", p.session.ID, "validation_ms", time.Since(beforeCheck).Milliseconds(), "media_seconds", totalDuration, "held", held, "valid", err == nil && !held)
 	return err == nil && !held, err
 }

@@ -221,3 +221,24 @@ func TestOpeningRangeCoversSeekAndFirstSecond(t *testing.T) {
 		}
 	}
 }
+
+func TestResumeIndexRange(t *testing.T) {
+	data := bytes.Repeat([]byte("index-offset"), 750000)
+	for _, size := range []int{8, 512 << 10, 512<<10 + 1, 2<<20 + 13, 8 << 20} {
+		buf := make([]byte, size)
+		n, err := readIndexRange(t.Context(), bytes.NewReader(data), buf, 19)
+		if err != nil || n != size || !bytes.Equal(buf, data[19:19+size]) {
+			t.Fatalf("size %d got %d: %v", size, n, err)
+		}
+	}
+	buf := make([]byte, 3<<20)
+	n, err := readIndexRange(t.Context(), bytes.NewReader(data[:1100000]), buf, 7)
+	if err == nil || n != 1099993 {
+		t.Fatalf("short read %d: %v", n, err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if n, err := readIndexRange(ctx, bytes.NewReader(data), buf, 0); n != 0 || err != context.Canceled {
+		t.Fatalf("cancelled read %d: %v", n, err)
+	}
+}

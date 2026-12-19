@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"io"
 	"log/slog"
+	"math"
 	"os"
 	"slices"
 	"sort"
@@ -59,11 +60,47 @@ func (r *resumeReader) ReadAt(p []byte, off int64) (int, error) {
 	if err := r.ctx.Err(); err != nil {
 		return 0, err
 	}
-	n, err := r.file.ReadAt(p, off)
+	n, err := readIndexRange(r.ctx, r.file, p, off)
 	if err != nil {
 		r.failed = true
 	}
 	return n, err
+}
+
+// The Ceph hint descriptor uses random access. Overlap large moov reads
+// without fetching beyond the box or opening additional descriptors. The
+// two hint slots bound this to eight outstanding reads across the service.
+func readIndexRange(ctx context.Context, file io.ReaderAt, p []byte, off int64) (int, error) {
+	if len(p) <= 512<<10 || off < 0 || off > math.MaxInt64-int64(len(p)) {
+		return file.ReadAt(p, off)
+	}
+	const workers = 4
+	var wg sync.WaitGroup
+	var results [workers]struct {
+		n   int
+		err error
+	}
+	chunk := max(512<<10, (len(p)+workers-1)/workers)
+	for start := 0; start < len(p); start += chunk {
+		part := p[start:min(start+chunk, len(p))]
+		result := &results[start/chunk]
+		wg.Go(func() {
+			if err := ctx.Err(); err != nil {
+				result.err = err
+				return
+			}
+			result.n, result.err = file.ReadAt(part, off+int64(start))
+		})
+	}
+	wg.Wait()
+	n := 0
+	for _, result := range results {
+		n += result.n
+		if result.err != nil {
+			return n, result.err
+		}
+	}
+	return n, nil
 }
 
 // Coalesce detail and active reads. No filesystem work under the lock.
