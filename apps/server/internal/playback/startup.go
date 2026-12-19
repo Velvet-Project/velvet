@@ -42,6 +42,7 @@ type StartupSummary struct {
 }
 
 type startupTimeline struct {
+	details                      map[string]any
 	created, pipeline, published time.Time
 	mode, delivery               string
 }
@@ -102,6 +103,30 @@ func (tracker *StartupTracker) PipelineStarted(sessionID, mode string) {
 	if timeline := tracker.pending[sessionID]; timeline != nil && timeline.pipeline.IsZero() {
 		timeline.pipeline, timeline.mode = tracker.now(), mode
 	}
+}
+
+// Capture the first attempt at each phase. Keys are internal constants.
+// Repeated publications, retries and stream switches never grow the timeline.
+func (tracker *StartupTracker) detail(id, key string, value any) {
+	if tracker == nil {
+		return
+	}
+	tracker.mu.Lock()
+	defer tracker.mu.Unlock()
+	t := tracker.pending[id]
+	if t == nil || !t.published.IsZero() {
+		return
+	}
+	if t.details == nil {
+		t.details = make(map[string]any)
+	}
+	if _, found := t.details[key]; found || len(t.details) >= 24 {
+		return
+	}
+	if value == nil {
+		value = nonNegative(tracker.now().Sub(t.created)).Milliseconds()
+	}
+	t.details[key] = value
 }
 
 // FirstSegmentPublished records the first catalog publication containing a
@@ -166,11 +191,15 @@ func (tracker *StartupTracker) FirstSegmentServed(sessionID string) {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	logger.Info("playback startup", "session_id", sessionID, "mode", mode, "delivery", delivery,
+	fields := []any{"session_id", sessionID, "mode", mode, "delivery", delivery,
 		"session_to_pipeline_ms", durations[0].Milliseconds(),
 		"pipeline_to_first_segment_ms", durations[1].Milliseconds(),
 		"first_segment_to_served_ms", durations[2].Milliseconds(),
-		"session_to_first_served_ms", durations[3].Milliseconds())
+		"session_to_first_served_ms", durations[3].Milliseconds()}
+	for k, v := range timeline.details {
+		fields = append(fields, k, v)
+	}
+	logger.Info("playback startup", fields...)
 }
 
 // Summary returns count and nearest-rank p50/p75/p95 per stage.

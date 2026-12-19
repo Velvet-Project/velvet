@@ -1,8 +1,10 @@
 package playback
 
 import (
+	"context"
 	"os"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -10,7 +12,7 @@ func TestWarmPlaybackLocation(t *testing.T) {
 	graph := startOffsetGraph("hevc", 380300)
 	check := func(wantBlob, wantLocation string) {
 		t.Helper()
-		if blob, location := warmPlaybackLocation(graph); blob != wantBlob || location != wantLocation {
+		if blob, location, _ := warmPlaybackLocation(graph, false); blob != wantBlob || location != wantLocation {
 			t.Fatalf("selected %q/%q, want %q/%q", blob, location, wantBlob, wantLocation)
 		}
 	}
@@ -25,6 +27,9 @@ func TestWarmPlaybackLocation(t *testing.T) {
 	check("blob-1", "location-1")
 	rendition.Width, rendition.Height = 1920, 1080
 	check("", "")
+	if blob, _, _ := warmPlaybackLocation(graph, true); blob != "blob-1" {
+		t.Fatal("authorized resume should warm the 1080p source")
+	}
 	presentation.Presentation.Kind = "vr"
 	check("blob-1", "location-1")
 	location := &presentation.Renditions[0].Availability.AvailableLocations[0]
@@ -41,20 +46,41 @@ func TestWarmPlaybackLocation(t *testing.T) {
 }
 
 func TestSourceWarmups(t *testing.T) {
-	var warm sourceWarmups
-	now := time.Now()
-	if !warm.begin("current", now) || warm.begin("current", now) || !warm.begin("next", now) || warm.begin("third", now) {
-		t.Fatal("expected two distinct concurrent source lookups")
-	}
-	warm.finish("next")
-	if warm.begin("next", now) || !warm.begin("third", now) {
-		t.Fatal("cooldown should only apply to the finished source")
-	}
-	warm.finish("third")
-	later := time.Now().Add(time.Minute)
-	if warm.begin("current", later) || !warm.begin("next", later) {
-		t.Fatal("in-flight lock must survive expiry of finished lookups")
-	}
+	synctest.Test(t, func(t *testing.T) {
+		var w sourceWarmups
+		newItem := func(id string) *sourceIntent {
+			return &sourceIntent{owner: "viewer", blob: id, run: func(ctx context.Context, item *sourceIntent) { <-ctx.Done() }}
+		}
+		first := newItem("one")
+		w.schedule(t.Context(), first)
+		resume := newItem("one")
+		resume.position.Store(60000)
+		w.schedule(t.Context(), resume)
+		if first.position.Load() != 60000 {
+			t.Fatal("resume did not upgrade the in-flight read")
+		}
+		w.schedule(t.Context(), newItem("two"))
+		synctest.Wait()
+		if w.current == nil || w.current.blob != "two" {
+			t.Fatal("did not replace obsolete read")
+		}
+		w.prioritize("other", "three")
+		synctest.Wait()
+		if w.current == nil {
+			t.Fatal("another viewer cancelled this read")
+		}
+		w.prioritize("viewer", "three")
+		synctest.Wait()
+		if w.current != nil {
+			t.Fatal("real play did not preempt speculation")
+		}
+		w.schedule(t.Context(), newItem("four"))
+		time.Sleep(5 * time.Second)
+		synctest.Wait()
+		if w.current != nil {
+			t.Fatal("no timeout")
+		}
+	})
 }
 
 func TestQueuedHintRequiresCompletedUnchangedSource(t *testing.T) {

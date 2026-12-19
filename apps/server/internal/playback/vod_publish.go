@@ -75,6 +75,7 @@ func (p *packagePublisher) named(kind string, sequence int, name string) (namedP
 // publishVOD publishes this viewer's on-demand package: the complete static
 // playlist with the first segments, then each segment once it is collected.
 func (p *packagePublisher) publishVOD(ctx context.Context, final bool) error {
+	opening := time.Now()
 	vod := p.vod
 	if err := p.sourceUnchanged(); err != nil {
 		return err
@@ -167,6 +168,9 @@ func (p *packagePublisher) publishVOD(ctx context.Context, final bool) error {
 			resources[i].MetadataJSON = fmt.Sprintf(`{"openingSequence":%d}`, sequence)
 		}
 	}
+	if !p.started {
+		p.service.config.Startup.detail(p.session.ID, "snapshot_ms", time.Since(opening).Milliseconds())
+	}
 	if err := p.install(ctx, snapshot, resources, final); err != nil {
 		return err
 	}
@@ -240,6 +244,7 @@ func (p *packagePublisher) checkFirstRun(ctx context.Context) (bool, error) {
 	}
 	beforeCheck := time.Now()
 	held, err := p.checkFirstSnapshot(ctx, check, text, totalDuration)
+	p.service.config.Startup.detail(p.session.ID, "opening_validation_ms", time.Since(beforeCheck).Milliseconds())
 	slog.Info("playback opening snapshot", "session_id", p.session.ID, "validation_ms", time.Since(beforeCheck).Milliseconds(), "media_seconds", totalDuration, "held", held, "valid", err == nil && !held)
 	return err == nil && !held, err
 }

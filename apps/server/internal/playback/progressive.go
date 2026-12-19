@@ -109,6 +109,9 @@ func (p *packagePublisher) noteProducerProgress() {
 		now := time.Now()
 		if p.progress.segments == 0 {
 			p.progress.first = now
+			if p.service != nil {
+				p.service.config.Startup.detail(p.session.ID, "session_to_first_playlist_ms", nil)
+			}
 		}
 		p.progress.segments, p.progress.last = segments, now
 	}
@@ -286,6 +289,7 @@ func (p *packagePublisher) publish(ctx context.Context, final bool) error {
 // in the viewer's destination, then the catalog.
 func (p *packagePublisher) install(ctx context.Context, snapshot string, resources []storage.CreatePlaybackResourceParams,
 	final bool) error {
+	beforeInstall := time.Now()
 	var err error
 	if p.timed == nil {
 		p.timed, err = p.service.materializeTimedActionResources(ctx, snapshot, p.session)
@@ -337,6 +341,10 @@ func (p *packagePublisher) install(ctx context.Context, snapshot string, resourc
 	}
 	if err != nil {
 		return err
+	}
+	if !p.started {
+		p.service.config.Startup.detail(p.session.ID, "install_ms", time.Since(beforeInstall).Milliseconds())
+		p.service.config.Startup.detail(p.session.ID, "opening_held", p.held != "")
 	}
 	p.started = true
 	markStagePublished(p.raw) // a later overshoot keeps serving this package

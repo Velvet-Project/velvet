@@ -141,6 +141,7 @@ var errQuickSyncNoFrame = errors.New("Quick Sync produced no video frame during 
 // FFmpeg writes D when a filtered frame reaches the encoder and E when a
 // packet leaves it. The first interval includes input, seeking and decoding.
 type encoderMilestones struct {
+	tracker           *StartupTracker
 	progress          *firstFrame
 	session, executor string
 	started, input    time.Time
@@ -158,6 +159,8 @@ func (m *encoderMilestones) Write(data []byte) (int, error) {
 				if m.progress != nil {
 					m.progress.seen.Store(true)
 				}
+				m.tracker.detail(m.session, "launch_to_encoder_input_ms", m.input.Sub(m.started).Milliseconds())
+				m.tracker.detail(m.session, "encoder_input_to_packet_ms", time.Since(m.input).Milliseconds())
 				slog.Info("playback first encoded packet", "session_id", m.session, "executor", m.executor,
 					"launch_to_encoder_input_ms", m.input.Sub(m.started).Milliseconds(),
 					"encoder_input_to_packet_ms", time.Since(m.input).Milliseconds())
@@ -326,7 +329,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	// no-progress guard from that same pipe when collecting milestones.
 	if fastStart && fastStartSource(playbackStreamPlan(watch.session), SessionImmersive(watch.session)) && watch.hardware && (watch.session.Executor == "vaapi" || watch.session.Executor == "qsv") &&
 		service.config.FFmpegPath == "/opt/velvet-media/bin/ffmpeg" {
-		stdout = &encoderMilestones{session: watch.session.ID, executor: watch.session.Executor, started: time.Now(), progress: frame}
+		stdout = &encoderMilestones{tracker: service.config.Startup, session: watch.session.ID, executor: watch.session.Executor, started: time.Now(), progress: frame}
 		arguments = slices.Insert(arguments, len(arguments)-1,
 			"-stats_enc_pre:v", "pipe:1", "-stats_enc_pre_fmt:v", "D",
 			"-stats_enc_post:v", "pipe:1", "-stats_enc_post_fmt:v", "E")
@@ -343,6 +346,8 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 		decodeErrors = hardwarestall.NewDecodeErrorWatch(output, nil)
 		stderr = decodeErrors
 	}
+	service.config.Startup.detail(watch.session.ID, "session_to_launch_ms", nil)
+	service.config.Startup.detail(watch.session.ID, "remote", watch.remote != nil)
 	var process *hardwarestall.Command
 	var err error
 	if watch.remote != nil {
@@ -477,7 +482,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 					return err
 				}
 			}
-			if !watch.publisher.started && time.Since(watcher.started) < 5*time.Second {
+			if !watch.publisher.started && time.Since(watcher.started) < watcher.firstOutput {
 				probe.Reset(interval)
 				ready = probe.C
 			}

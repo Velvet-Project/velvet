@@ -35,10 +35,16 @@ func (spy *sceneOpenSpy) QueueSceneOpenLookups(ctx context.Context, sceneID,
 
 type sourceWarmSpy struct {
 	httpapi.PlaybackPlanner
-	opens int
+	opens    int
+	position int64
 }
 
-func (s *sourceWarmSpy) WarmPlaybackSource(storage.CanonicalSceneGraph) { s.opens++ }
+func (s *sourceWarmSpy) WarmPlaybackSource(_ storage.CanonicalSceneGraph, owner string, position int64) {
+	if owner != "" {
+		s.opens++
+		s.position = position
+	}
+}
 
 // A scene read the gateway makes with its shared credential and no acting
 // account (list hydration, images, similar items) is not an open: it

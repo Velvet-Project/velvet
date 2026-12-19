@@ -96,6 +96,33 @@ browsers use frame availability. The delivery breakdown stays local. Server star
 record delivery separately from the packaging mode and only cover sessions that reach the
 first served segment. Compare these stages with client timings before attributing a delay.
 
+The browser records local `velvet:playback:` measurements for the active lease through
+master readiness, successful playlist, init and segment prefetches, and the time from
+decoded data to the first frame callback where available. They overlap. Inspect them
+individually in DevTools. Only the latest measurement per phase is retained. These marks
+contain no titles, URLs or account identifiers.
+
+Server startup logs include slot wait, source resolution, decoder wait, launch, first
+observed playlist, validation, snapshot and installation times when those phases run.
+The first observed playlist time includes the observation interval. The bundled local
+hardware encoder can report the first input and packet separately. A remote job benefits
+from read-ahead when the server supplies its source from Ceph. Remote worker startup
+and publication still include network time.
+
+On Linux, an authenticated scene open can warm a high-resolution, immersive or portrait
+source. A saved position can also trigger a read at the resume point. The speculative
+lane has one active request and one pending replacement. Its four-second deadline
+prevents further work after expiry, but cannot interrupt a blocked kernel call. Active
+playback has a reserved slot. No speculative source read grants access or creates a plan.
+
+The `playback Ceph read ahead` event distinguishes a memory hit, a joined in-flight
+read, a disk hit and a fresh read. The join wait is included in index time. Compact
+MP4 offsets are cached under `playback-indexes/v1` in the persistent media root.
+The 32 buckets each hold up to 8 MiB, evict older entries first and respect the media
+space reserve. A mismatched blob digest, size, modification time, or corrupt record
+forces a fresh read. The index only guides OS read-ahead. FFmpeg still reads the source
+and determines the actual seek. Copy packaging uses its separate validated index.
+
 For native navigation, use the generated `getCatalogVisibility` operation once per library
 scope. Only fall back to separate type probes on an older server's 404. Keep counts for
 screens that actually show totals. Vertical discovery reuses the scene listing with

@@ -204,6 +204,7 @@ func NewDeliveryService(repository DeliveryRepository, config DeliveryConfig) (*
 		remuxers:         make(chan struct{}, config.Concurrency),
 		downloadEncoders: make(chan struct{}, max(1, config.Concurrency/2)),
 		subscribers:      make(chan struct{}, defaultPlaybackQueueCapacity)}
+	service.resumeIndexes.root = filepath.Join(config.PersistentRoot, "playback-indexes", "v1")
 	for range config.Concurrency {
 		service.waiters.Add(1)
 		go service.worker()
@@ -583,19 +584,27 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 			slot.starts = &service.encoderStarts
 		}
 		var warmed <-chan os.FileInfo
+		step := service.transcodeStep(plan, work.Session.Executor, SessionImmersive(work.Session))
+		if slot.bounded {
+			service.warmSources.prioritize(work.Session.OwnerSubjectDigest, work.Session.BlobID)
+		}
 		// Pause background reads before resolving paths on a cold mount.
-		if publisher != nil && flight != nil && slot.bounded && service.config.Remote == nil &&
-			service.config.VOD && plan.Video.Action == transcode.ActionTranscode &&
-			fastStartSource(plan, SessionImmersive(work.Session)) {
+		if publisher != nil && flight != nil && slot.bounded &&
+			service.config.VOD && plan.Video.Action == transcode.ActionTranscode {
 			service.config.Streaming.prioritizeStartup()
 			if slot.pool != nil && slot.queue != nil && len(slot.pool) == cap(slot.pool) {
-				warmed = service.warmQueuedStart(ctx, work)
+				warmed = service.warmQueuedStart(ctx, work, step)
 			}
 		}
+		beforeSlot := time.Now()
 		if err := slot.acquire(ctx); err != nil {
 			releaseSlot()
 			return err
 		}
+		service.config.Startup.detail(sessionID, "slot_wait_ms", time.Since(beforeSlot).Milliseconds())
+		service.config.Startup.detail(sessionID, "executor", work.Session.Executor)
+		service.config.Startup.detail(sessionID, "output_width", plan.ExpectedWidth)
+		service.config.Startup.detail(sessionID, "output_height", plan.ExpectedHeight)
 		releaseDownload := releaseSlot
 		releaseSlot = func() { slot.release(); releaseDownload() }
 		defer releaseSlot()
@@ -622,7 +631,9 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 			if err := clearPlaybackStage(stageRoot); err != nil {
 				return err
 			}
+			beforeSource := time.Now()
 			input, sourceInfo, err := playbackInputInfo(location)
+			service.config.Startup.detail(sessionID, "source_resolve_ms", time.Since(beforeSource).Milliseconds())
 			if err != nil {
 				packageErr = err
 				continue
@@ -636,12 +647,13 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 				publisher.vod = nil
 				if flight != nil {
 					if plan, ok := service.vodPlanFor(ctx, work.Session, input); ok {
-						if service.config.Remote == nil && plan.parts == nil && fastStartSource(playbackStreamPlan(work.Session), SessionImmersive(work.Session)) {
+						if plan.parts == nil {
+							service.config.Startup.detail(sessionID, "grid_ms", step)
 							startMS := work.Session.StartPositionMS
 							hinted, info := time.Now(), publisher.sourceInfo
 							if !queuedHintMatches(warmed, info) {
 								go sourceroot.HintCephPlayback(ctx, input, info, false, func(f *os.File) {
-									service.hintPlaybackStart(ctx, f, info, startMS, sessionID, hinted)
+									service.hintPlaybackStart(ctx, f, info, func() int64 { return startMS }, step, sessionID, work.SourceSHA256, hinted)
 								})
 							}
 						}
@@ -1084,7 +1096,9 @@ func (service *DeliveryService) runFFmpeg(ctx context.Context, input, outputRoot
 	if publisher != nil && publisher.broadcast != nil && publisher.broadcast.start.site == decodeOnCPU {
 		return fallBackFrom(publisher.broadcast.start.cause)
 	}
+	beforeDecoder := time.Now()
 	releaseSlot, slotErr := service.acquirePlaybackDecoder(ctx, session)
+	service.config.Startup.detail(session.ID, "decoder_wait_ms", time.Since(beforeDecoder).Milliseconds())
 	if slotErr != nil {
 		if ctx.Err() != nil {
 			return false, ctx.Err()
@@ -1733,9 +1747,11 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 	if len(publishers) > 0 && publishers[0] != nil {
 		watch.publisher = publishers[0]
 		watch.publisher.resetUnpublished()
+		beforeCaption := time.Now()
 		if err := service.extractCaption(ctx, input, outputRoot, session); err != nil {
 			return err
 		}
+		service.config.Startup.detail(session.ID, "caption_ms", time.Since(beforeCaption).Milliseconds())
 	}
 	var runErr error
 	if vod != nil {

@@ -315,10 +315,10 @@ func (handler *Handler) getCanonicalScene(response http.ResponseWriter, request 
 		return
 	}
 	if warmer, ok := handler.playbackPlanner.(interface {
-		WarmPlaybackSource(storage.CanonicalSceneGraph)
+		WarmPlaybackSource(storage.CanonicalSceneGraph, string, int64)
 	}); ok {
-		if _, open := sceneOpenAccount(request); open {
-			warmer.WarmPlaybackSource(view.Graph)
+		if owner, open := sceneOpenAccount(request); open {
+			warmer.WarmPlaybackSource(view.Graph, owner, 0)
 		}
 	}
 	handler.queueSceneOpenLookups(request, view.Graph.Scene.ID)

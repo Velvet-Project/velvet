@@ -29,7 +29,10 @@ func TestStartupTrackerLogsStageDurationsOnceWhenFirstSegmentIsServed(t *testing
 	tracker.sessionCreated("opaque-1", "video_transcode")
 	clock.advance(40 * time.Millisecond)
 	tracker.PipelineStarted("opaque-1", "transcode")
+	tracker.detail("opaque-1", "session_to_launch_ms", nil)
+	tracker.detail("opaque-1", "slot_wait_ms", int64(14))
 	clock.advance(2 * time.Second)
+	tracker.detail("opaque-1", "session_to_launch_ms", nil)
 	tracker.FirstSegmentPublished("opaque-1")
 	tracker.FirstSegmentPublished("opaque-1") // later revisions do not move the mark
 	clock.advance(150 * time.Millisecond)
@@ -45,7 +48,7 @@ func TestStartupTrackerLogsStageDurationsOnceWhenFirstSegmentIsServed(t *testing
 	if err := json.Unmarshal([]byte(lines[0]), &entry); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]float64{"session_to_pipeline_ms": 40, "pipeline_to_first_segment_ms": 2000,
+	want := map[string]float64{"slot_wait_ms": 14, "session_to_launch_ms": 40, "session_to_pipeline_ms": 40, "pipeline_to_first_segment_ms": 2000,
 		"first_segment_to_served_ms": 150, "session_to_first_served_ms": 2190}
 	if entry["msg"] != "playback startup" || entry["mode"] != "transcode" || entry["delivery"] != "video_transcode" || entry["session_id"] != "opaque-1" {
 		t.Fatalf("unexpected startup log: %v", entry)

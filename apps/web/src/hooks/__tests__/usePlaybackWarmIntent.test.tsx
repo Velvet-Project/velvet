@@ -86,12 +86,28 @@ describe('usePlaybackWarmIntent player prefetch', () => {
     mocks.getCanonicalScene.mockResolvedValue(warmableScene);
     const { result } = renderWarmIntent();
     await act(async () => {
-      result.current.onPointerDown({ button: 0 } as React.MouseEvent);
+      result.current.onPointerDown({ button: 0, pointerType: 'mouse' } as React.PointerEvent);
       expect(mocks.getCanonicalScene).toHaveBeenCalledTimes(1);
       result.current.onClickCapture({ button: 0 } as React.MouseEvent);
     });
     expect(mocks.getCanonicalScene).toHaveBeenCalledTimes(1);
     expect(mocks.warmPlaybackSession).not.toHaveBeenCalled();
+  });
+
+  it('ignores a touch scroll but starts work on a tap', async () => {
+    const { result } = renderWarmIntent();
+    act(() => {
+      result.current.onPointerDown({ button: 0, pointerType: 'touch' } as React.PointerEvent);
+      result.current.onTouchStart();
+      result.current.onTouchMove();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(mocks.getCanonicalScene).not.toHaveBeenCalled();
+    expect(mocks.prefetchPlaybackPlayer).not.toHaveBeenCalled();
+    act(() => result.current.onClickCapture({ button: 0 } as React.MouseEvent));
+    expect(mocks.getCanonicalScene).toHaveBeenCalledOnce();
   });
 
   it('restores vertical poster focus without starting another session', async () => {

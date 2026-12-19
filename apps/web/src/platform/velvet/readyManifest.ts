@@ -1,3 +1,4 @@
+import { playbackTimer } from '../performance/playbackTiming';
 import type {
   HlsConfig,
   LoaderCallbacks,
@@ -159,6 +160,7 @@ export function activateReadyManifest(url: string, skipSegment = false) {
     // Once hls.js claims this request the map timer no longer applies. Bound the
     // fetch itself so a stalled connection returns control to the normal loader.
     const deadline = AbortSignal.timeout(MASTER_TTL_MS);
+    const playlistReady = playbackTimer('playlist');
     const promise = fetch(playlistHref, {
       mode: 'same-origin',
       credentials: 'same-origin',
@@ -170,6 +172,7 @@ export function activateReadyManifest(url: string, skipSegment = false) {
         const first = performance.now();
         const data = await response.text();
         if (!data.startsWith('#EXTM3U') || data.length > MAX_PLAYLIST_BYTES) return null;
+        if (!entry.signal?.aborted) playlistReady();
         return { url: response.url || playlistHref, data, first, end: performance.now() };
       })
       .catch(() => null);
@@ -182,15 +185,20 @@ export function activateReadyManifest(url: string, skipSegment = false) {
       timer: setTimeout(() => forgetPlaylist(playlistHref), MASTER_TTL_MS),
     });
   }
-  const ids = new Set([entry.init, skipSegment ? null : entry.segment]);
+  const init = entry.init;
+  const ids = new Set([init, skipSegment ? null : entry.segment]);
   entry.init = entry.segment = null;
   for (const id of ids) {
     if (!id || !RESOURCE_ID_RE.test(id)) continue;
+    const finish = playbackTimer(id === init ? 'init' : 'segment');
     void fetch(new URL('resources/' + id, entry.url), {
       mode: 'same-origin',
       signal: entry.signal,
     })
-      .then((response) => response.blob())
+      .then(async (response) => {
+        await response.blob();
+        if (response.ok && !entry.signal?.aborted) finish();
+      })
       .catch(() => {
         // The normal fragment loader still owns retries and playback errors.
       });

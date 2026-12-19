@@ -5,6 +5,7 @@ import (
 	"os"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/sourceroot"
@@ -12,86 +13,133 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
 
-// Keep one slow lookup from suppressing the next clip. Zero timestamps
-// identify in-flight lookups. The Ceph worker has its own separate bound.
+// There is one speculative Ceph slot. Keep only one replacement, even if
+// the current kernel read cannot be interrupted. A resume arriving during
+// a detail read upgrades its position without starting another index read.
+type sourceIntent struct {
+	owner, blob string
+	position    atomic.Int64
+	cancel      context.CancelFunc
+	run         func(context.Context, *sourceIntent)
+}
+
 type sourceWarmups struct {
-	mu    sync.Mutex
-	blobs map[string]time.Time
+	mu               sync.Mutex
+	current, pending *sourceIntent
+	lastBlob         string
+	lastPosition     int64
+	lastUntil        time.Time
 }
 
-func (w *sourceWarmups) begin(blob string, now time.Time) bool {
+func (w *sourceWarmups) schedule(ctx context.Context, next *sourceIntent) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	active := 0
-	for id, until := range w.blobs {
-		if until.IsZero() {
-			active++
-		} else if !now.Before(until) {
-			delete(w.blobs, id)
+	if ctx.Err() != nil {
+		return
+	}
+	if w.current != nil {
+		if w.current.blob == next.blob && w.current.owner == next.owner && w.pending == nil {
+			if pos := next.position.Load(); pos > 0 {
+				w.current.position.Store(pos)
+			}
+			return
 		}
+		if w.pending != nil && w.pending.owner != next.owner {
+			return
+		}
+		if w.pending != nil && w.pending.blob == next.blob && next.position.Load() == 0 {
+			return
+		}
+		w.pending = next
+		if w.current.owner == next.owner {
+			w.current.cancel()
+		}
+		return
 	}
-	if _, duplicate := w.blobs[blob]; duplicate || active >= 2 || len(w.blobs) >= 32 {
-		return false
+	if next.blob == w.lastBlob && (next.position.Load() == 0 || next.position.Load() == w.lastPosition) && time.Now().Before(w.lastUntil) {
+		return
 	}
-	if w.blobs == nil {
-		w.blobs = make(map[string]time.Time)
-	}
-	w.blobs[blob] = time.Time{}
-	return true
+	w.startLocked(ctx, next)
 }
 
-func (w *sourceWarmups) finish(blob string) {
+func (w *sourceWarmups) startLocked(ctx context.Context, item *sourceIntent) {
+	work, cancel := context.WithTimeout(ctx, 4*time.Second)
+	item.cancel = cancel
+	w.current = item
+	go func() {
+		defer cancel()
+		item.run(work, item)
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		w.current = nil
+		w.lastBlob, w.lastPosition, w.lastUntil = item.blob, item.position.Load(), time.Now().Add(time.Second)
+		if next := w.pending; next != nil {
+			w.pending = nil
+			if ctx.Err() == nil {
+				w.startLocked(ctx, next)
+			}
+		}
+	}()
+}
+
+// A different choice by the same viewer makes older speculative work stale.
+func (w *sourceWarmups) prioritize(owner, blob string) {
+	if owner == "" {
+		return
+	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	w.blobs[blob] = time.Now().Add(time.Second)
+	if w.pending != nil && w.pending.owner == owner {
+		w.pending = nil
+	}
+	if w.current != nil && w.current.owner == owner && w.current.blob != blob {
+		w.current.cancel()
+	}
 }
 
-// WarmPlaybackSource overlaps a cold header read with fetching resume state and
-// deciding how to play the scene. No playback session or encoder is reserved.
-func (service *Service) WarmPlaybackSource(graph storage.CanonicalSceneGraph) {
-	if runtime.GOOS != "linux" || !service.vod {
+// WarmPlaybackSource runs only after an authenticated detail or resume read.
+// No playback session, transcode, or extra catalog graph fetch is required.
+func (service *Service) WarmPlaybackSource(graph storage.CanonicalSceneGraph, owner string, position int64) {
+	if runtime.GOOS != "linux" || !service.vod || owner == "" {
 		return
 	}
 	delivery, ok := service.delivery.(*DeliveryService)
 	locator, found := service.catalog.(sourceLocator)
-	if !ok || !found || delivery.config.Remote != nil || !delivery.config.VOD {
+	if !ok || !found || !delivery.config.VOD {
 		return
 	}
-	blob, location := warmPlaybackLocation(graph)
-	if blob == "" || !delivery.warmSources.begin(blob, time.Now()) {
+	blob, location, digest := warmPlaybackLocation(graph, position > 0)
+	if blob == "" {
 		return
 	}
 	library := graph.Scene.LibraryID
-	go func() {
-		defer delivery.warmSources.finish(blob)
-		ctx, cancel := context.WithTimeout(delivery.ctx, 2*time.Second)
-		defer cancel()
+	item := &sourceIntent{owner: owner, blob: blob}
+	item.position.Store(position)
+	item.run = func(ctx context.Context, intent *sourceIntent) {
 		locations, err := locator.PlaybackSourceLocations(ctx, library, blob, location)
 		if err != nil || len(locations) == 0 || ctx.Err() != nil {
 			return
 		}
 		path, info, err := playbackInputInfo(locations[0])
-		if err != nil {
+		if err != nil || ctx.Err() != nil {
 			return
 		}
-		if ctx.Err() == nil && !delivery.resumeIndexes.contains(info) {
-			// Keep this blob in flight through the open and index read.
-			sourceroot.HintCephPlayback(delivery.ctx, path, info, true, func(f *os.File) {
-				// Until the resume point is known, warm only the index.
-				delivery.resumeIndexes.read(delivery.ctx, f, info)
-			})
-		}
-	}()
+		hinted := time.Now()
+		sourceroot.HintCephPlayback(ctx, path, info, true, func(f *os.File) {
+			delivery.hintPlaybackStart(ctx, f, info, intent.position.Load, segmentMS, "", digest, hinted)
+		})
+	}
+	delivery.warmSources.schedule(delivery.ctx, item)
 }
 
 // Skip ambiguous sources until the player selects its rendition.
-func warmPlaybackLocation(graph storage.CanonicalSceneGraph) (blob, location string) {
+func warmPlaybackLocation(graph storage.CanonicalSceneGraph, resuming bool) (blob, location, digest string) {
 	for _, edition := range graph.Editions {
 		for _, presentation := range edition.Presentations {
 			p := presentation.Presentation
 			immersive := transcode.ImmersivePresentation(p.Kind, p.Projection, p.StereoLayout)
 			for _, r := range presentation.Renditions {
-				if !immersive && r.Rendition.Width < 3840 && (r.Rendition.Width <= 0 || r.Rendition.Height <= r.Rendition.Width) {
+				if !resuming && !immersive && r.Rendition.Width < 3840 && (r.Rendition.Width <= 0 || r.Rendition.Height <= r.Rendition.Width) {
 					continue
 				}
 				if r.Rendition.BlobID == "" {
@@ -100,22 +148,22 @@ func warmPlaybackLocation(graph storage.CanonicalSceneGraph) (blob, location str
 				for _, l := range r.Availability.AvailableLocations {
 					if l.Available && l.SourceEnabled && l.SourceKind == storage.LibrarySourceKindFilesystem {
 						if blob != "" && blob != r.Rendition.BlobID {
-							return "", ""
+							return "", "", ""
 						}
-						blob, location = r.Rendition.BlobID, l.ID
+						blob, location, digest = r.Rendition.BlobID, l.ID, r.Availability.SHA256
 						break
 					}
 				}
 			}
 		}
 	}
-	return blob, location
+	return blob, location, digest
 }
 
 // Overlap a queued viewer's first source open and resume hint with the
 // encoder wait. Bound path resolution too, since a stalled mount can block
 // before the Ceph hint worker gets control. Never wait for the result.
-func (s *DeliveryService) warmQueuedStart(ctx context.Context, work storage.PlaybackSessionWork) <-chan os.FileInfo {
+func (s *DeliveryService) warmQueuedStart(ctx context.Context, work storage.PlaybackSessionWork, stepMS int64) <-chan os.FileInfo {
 	if runtime.GOOS != "linux" || ctx.Err() != nil || len(work.Locations) == 0 ||
 		!s.queuedHint.CompareAndSwap(false, true) {
 		return nil
@@ -129,8 +177,8 @@ func (s *DeliveryService) warmQueuedStart(ctx context.Context, work storage.Play
 			return
 		}
 		hinted := time.Now()
-		sourceroot.HintCephPlayback(ctx, path, info, true, func(f *os.File) {
-			if s.hintPlaybackStart(ctx, f, info, work.Session.StartPositionMS, work.Session.ID, hinted) {
+		sourceroot.HintCephPlayback(ctx, path, info, false, func(f *os.File) {
+			if s.hintPlaybackStart(ctx, f, info, func() int64 { return work.Session.StartPositionMS }, stepMS, work.Session.ID, work.SourceSHA256, hinted) {
 				done <- info
 			}
 		})

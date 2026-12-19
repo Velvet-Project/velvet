@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -214,8 +215,8 @@ func TestResumeIndexLRU(t *testing.T) {
 
 func TestOpeningRangeCoversSeekAndFirstSecond(t *testing.T) {
 	idx := &resumeIndex{times: []int64{0, 2000, 4000, 6000}, offsets: []int64{100, 2 << 20, 9 << 20, 30 << 20}}
-	for _, tc := range []struct{ ms, want int64 }{{2100, 7<<20 + 256<<10}, {3900, 12 << 20}, {7000, 4 << 20}} {
-		_, length := idx.openingRange(40<<20, tc.ms, idx.offset(tc.ms))
+	for _, tc := range []struct{ ms, want int64 }{{2100, 7<<20 + 256<<10}, {3900, 12 << 20}, {7000, 10<<20 + 256<<10}} {
+		_, length := idx.openingRange(40<<20, tc.ms, idx.offset(tc.ms), 1000)
 		if length != tc.want {
 			t.Fatalf("at %d: got %d want %d", tc.ms, length, tc.want)
 		}
@@ -241,4 +242,15 @@ func TestResumeIndexRange(t *testing.T) {
 	if n, err := readIndexRange(ctx, bytes.NewReader(data), buf, 0); n != 0 || err != context.Canceled {
 		t.Fatalf("cancelled read %d: %v", n, err)
 	}
+}
+
+func (c *resumeIndexCache) contains(info os.FileInfo) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.lookupLocked(info, "") != nil
+}
+
+func (c *resumeIndexCache) read(ctx context.Context, file io.ReaderAt, info os.FileInfo) (*resumeIndex, bool) {
+	e, kind, _ := c.load(ctx, file, info, "")
+	return e, kind == "hit" || kind == "joined"
 }

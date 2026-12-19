@@ -152,7 +152,8 @@ func (handler *Handler) getSceneResume(response http.ResponseWriter, request *ht
 	if !handler.requireListedLibrary(response, request, request.PathValue("libraryId")) {
 		return
 	}
-	if !handler.requireHomeRailScene(response, request) {
+	graph, found := handler.homeRailScene(response, request)
+	if !found {
 		return
 	}
 	result, err := handler.invokeHomeRails(response, request, principal, userdata.Request{Operation: userdata.OpGetResume,
@@ -164,6 +165,13 @@ func (handler *Handler) getSceneResume(response http.ResponseWriter, request *ht
 	if result.ResumeItem == nil || result.ResumeItem.Finished() {
 		writeAPIError(response, request, http.StatusNotFound, "resume_not_found", "No resume point exists for this scene.")
 		return
+	}
+	if warmer, ok := handler.playbackPlanner.(interface {
+		WarmPlaybackSource(storage.CanonicalSceneGraph, string, int64)
+	}); ok && result.ResumeItem.PositionMS > 0 {
+		if owner, open := sceneOpenAccount(request); open {
+			warmer.WarmPlaybackSource(graph, owner, result.ResumeItem.PositionMS)
+		}
 	}
 	writeJSON(response, http.StatusOK, sceneResumeResponse{PositionMS: result.ResumeItem.PositionMS,
 		DurationMS: result.ResumeItem.DurationMS, UpdatedAt: result.ResumeItem.UpdatedAt})
@@ -594,17 +602,22 @@ func writeHomeRailError(response http.ResponseWriter, request *http.Request, err
 }
 
 func (handler *Handler) requireHomeRailScene(response http.ResponseWriter, request *http.Request) bool {
+	_, ok := handler.homeRailScene(response, request)
+	return ok
+}
+
+func (handler *Handler) homeRailScene(response http.ResponseWriter, request *http.Request) (storage.CanonicalSceneGraph, bool) {
 	graph, err := handler.canonicalScenes.GetCanonicalSceneGraph(request.Context(), request.PathValue("sceneId"))
 	if errors.Is(err, storage.ErrSceneNotFound) || (err == nil && graph.Scene.LibraryID != request.PathValue("libraryId")) {
 		writeAPIError(response, request, http.StatusNotFound, "scene_not_found", "The scene was not found.")
-		return false
+		return graph, false
 	}
 	if err != nil {
 		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "The scene could not be retrieved.")
-		return false
+		return graph, false
 	}
 	request.SetPathValue("sceneId", graph.Scene.ID)
-	return true
+	return graph, true
 }
 
 func (handler *Handler) homeRailScenes(request *http.Request, libraries, sceneIDs []string) (map[string]storage.Scene, error) {

@@ -298,3 +298,18 @@ it('returns a stalled playlist to the normal loader when its deadline expires', 
     fallback.mockRestore();
   }
 });
+
+it('times only completed active hints without resource names or session IDs', async () => {
+  const measure = vi.fn();
+  vi.stubGlobal('performance', { now: () => 12, measure, clearMeasures: vi.fn() });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('fragment'))
+  );
+  const url = '/private-session/master.m3u8';
+  rememberManifest(url, '#EXTM3U', undefined, hints);
+  expect(measure).not.toHaveBeenCalled();
+  activateReadyManifest(url, true);
+  await vi.waitFor(() => expect(measure).toHaveBeenCalledOnce());
+  expect(measure).toHaveBeenCalledWith('velvet:playback:init', { start: 12 });
+});

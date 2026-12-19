@@ -2,6 +2,7 @@ package sourceroot
 
 import (
 	"context"
+	"log/slog"
 	"os"
 
 	"golang.org/x/sys/unix"
@@ -45,6 +46,7 @@ func tryHintSlot(background bool) chan struct{} {
 func HintCephPlayback(ctx context.Context, path string, expected os.FileInfo, background bool, hint func(*os.File)) {
 	slot := tryHintSlot(background)
 	if slot == nil {
+		slog.Debug("playback hint skipped", "reason", "busy", "background", background)
 		return
 	}
 	defer func() { <-slot }()
@@ -57,7 +59,7 @@ func HintCephPlayback(ctx context.Context, path string, expected os.FileInfo, ba
 	}
 	defer f.Close()
 	info, err := f.Stat()
-	if err == nil && info.Mode().IsRegular() && os.SameFile(info, expected) && IsCephFile(f) && ctx.Err() == nil {
+	if err == nil && info.Mode().IsRegular() && os.SameFile(info, expected) && info.Size() == expected.Size() && info.ModTime().Equal(expected.ModTime()) && IsCephFile(f) && ctx.Err() == nil {
 		_ = unix.Fadvise(int(f.Fd()), 0, 0, unix.FADV_RANDOM)
 		hint(f)
 	}

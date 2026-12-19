@@ -97,7 +97,11 @@ export function usePlaybackWarmIntent(
       .catch(() => undefined);
   };
   return {
-    onPointerDown: activate,
+    // Touch-down can be the start of a scroll. Touch dwell and click already
+    // handle stationary holds and quick taps without speculating on a swipe.
+    onPointerDown: (event: React.PointerEvent) => {
+      if (event.pointerType !== 'touch') activate(event);
+    },
     onClickCapture: activate,
     onMouseEnter: dwell,
     onMouseLeave: cancel,

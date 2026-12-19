@@ -1,3 +1,4 @@
+import { playbackTimer } from '../performance/playbackTiming';
 import { activateReadyManifest, clearReadyManifests, hasReadyVodManifest } from './readyManifest';
 import { playsFullVRFrame } from './presentationSpecs';
 import { isCanonicalSceneId } from './canonicalSceneQueries';
@@ -342,6 +343,7 @@ function acquire(
   request: PlaybackPlanRequest,
   onPreparing?: (plan: PlaybackPlan) => void
 ): PlaybackSessionLease {
+  const masterReady = playbackTimer('lease-to-master');
   const entry =
     [...entries].find(
       (candidate) =>
@@ -412,6 +414,7 @@ function acquire(
     entry.controller.signal.throwIfAborted();
     if (!released) {
       // Use the actual opening boundary. VR and portrait segments can be just one second.
+      masterReady();
       const deltaMs = (request.startPositionMs ?? 0) - (confirmed.startPositionMs ?? 0);
       activateReadyManifest(confirmed.masterManifestUrl, deltaMs < 0 || deltaMs >= 1_000);
     }

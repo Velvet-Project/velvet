@@ -61,6 +61,9 @@ func readMP4Keyframes(ctx context.Context, input string) (keyframes []int64, isM
 
 // findMoov reads the top-level moov box, wherever it is.
 func findMoov(file io.ReaderAt, maxBytes int64, maxBoxes int) ([]byte, bool) {
+	return findMoovAt(file, maxBytes, maxBoxes, nil)
+}
+func findMoovAt(file io.ReaderAt, maxBytes int64, maxBoxes int, found func(int64, int64)) ([]byte, bool) {
 	header := make([]byte, 16)
 	for offset, index := int64(0), 0; index < maxBoxes; index++ {
 		if _, err := file.ReadAt(header[:8], offset); err != nil {
@@ -79,6 +82,9 @@ func findMoov(file io.ReaderAt, maxBytes int64, maxBoxes int) ([]byte, bool) {
 		if kind == "moov" {
 			if size == 0 || size < length || size-length > maxBytes {
 				return nil, true
+			}
+			if found != nil {
+				found(offset, size)
 			}
 			moov := make([]byte, size-length)
 			if _, err := file.ReadAt(moov, offset+length); err != nil {

@@ -105,7 +105,12 @@ func TestContinueReadRequestBytesUnchanged(t *testing.T) {
 func TestSceneResumeReadTreatsFinishedAsAbsent(t *testing.T) {
 	database, library, scene := createHTTPCatalogFixture(t)
 	provider := &userDataForwarder{}
-	routes := newFinishedRuleHandler(t, database, provider)
+	warm := &sourceWarmSpy{}
+	routes := httpapi.NewTestHandler(t, httpapi.Dependencies{
+		HomeRails: provider, Scenes: database, Catalog: catalogread.New(database), Libraries: database, AccountScope: database,
+		PlaybackPlanner: warm, Identity: identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser,
+			Issuer: "https://issuer.example", Subject: "alice", Roles: []string{"user"}}},
+	}).Routes()
 	path := "/api/v1/libraries/" + library.ID + "/scenes/" + scene.ID + "/resume"
 	at := time.Date(2026, 11, 6, 12, 0, 0, 0, time.UTC)
 
@@ -122,7 +127,15 @@ func TestSceneResumeReadTreatsFinishedAsAbsent(t *testing.T) {
 	} {
 		provider.result = userdata.Result{ResumeItem: &userdata.Resume{LibraryID: library.ID, SceneID: scene.ID,
 			PositionMS: testCase.positionMS, DurationMS: testCase.durationMS, UpdatedAt: at}}
+		warm.opens = 0
 		body := performJSONRequest(t, routes, http.MethodGet, path, nil, testCase.status)
+		if testCase.status == http.StatusOK && testCase.positionMS > 0 {
+			if warm.opens != 1 || warm.position != testCase.positionMS {
+				t.Fatal("resume did not warm the saved position")
+			}
+		} else if warm.opens != 0 {
+			t.Fatal("unexpected warmup")
+		}
 		if testCase.status == http.StatusNotFound && apiErrorCode(body) != "resume_not_found" {
 			t.Fatalf("%s: a finished resume point must read as absent: %#v", testCase.name, body)
 		}
