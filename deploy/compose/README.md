@@ -38,7 +38,19 @@ Check `docker compose ps speaches` for health. The service listens at
 `http://speaches:8000` on a dedicated bridge shared with Server. It can download
 models and caches them in the `speaches-models` volume. It publishes no host port
 and has no library mount. Starting it does not send any audio or generate tracks.
-The player currently uses attached SRT or WebVTT files.
+To request a transcript, run this command from the Compose directory with Node.js 22+
+and an installed [Speaches Whisper model](https://github.com/speaches-ai/speaches/blob/master/src/speaches/executors/whisper.py).
+Use the absolute path **inside velvet-server** and a new local output filename.
+Omit the final language code for automatic detection.
+
+```sh
+node generate-subtitles.mjs /media/example.mp4 "$MODEL" example.vtt en
+```
+
+The command sends only the first audio stream to Speaches through Compose. It holds
+up to 64 MiB of mono MP3 in memory and accepts up to 2 MiB of WebVTT. It never
+overwrites a file. Review the output, then attach it under **Local subtitles** in
+the scene editor. Anyone with access to the scene can play its attached captions.
 
 To disable it, run `docker compose rm -sf speaches` before removing the overlay from
 `COMPOSE_FILE`, then run `docker compose up -d velvet-server`. The model cache remains.
