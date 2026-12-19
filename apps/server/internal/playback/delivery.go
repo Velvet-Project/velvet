@@ -586,7 +586,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		// Pause background reads before resolving paths on a cold mount.
 		if publisher != nil && flight != nil && slot.bounded && service.config.Remote == nil &&
 			service.config.VOD && plan.Video.Action == transcode.ActionTranscode &&
-			(SessionImmersive(work.Session) || portraitOutput(plan)) {
+			fastStartSource(plan, SessionImmersive(work.Session)) {
 			service.config.Streaming.prioritizeStartup()
 			if slot.pool != nil && slot.queue != nil && len(slot.pool) == cap(slot.pool) {
 				warmed = service.warmQueuedStart(ctx, work)
@@ -636,7 +636,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 				publisher.vod = nil
 				if flight != nil {
 					if plan, ok := service.vodPlanFor(ctx, work.Session, input); ok {
-						if service.config.Remote == nil && plan.parts == nil && (SessionImmersive(work.Session) || portraitOutput(playbackStreamPlan(work.Session))) {
+						if service.config.Remote == nil && plan.parts == nil && fastStartSource(playbackStreamPlan(work.Session), SessionImmersive(work.Session)) {
 							startMS := work.Session.StartPositionMS
 							hinted, info := time.Now(), publisher.sourceInfo
 							if !queuedHintMatches(warmed, info) {
@@ -1662,7 +1662,13 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 				arguments = append(arguments, "-forced_idr", "1")
 			}
 			arguments = append(arguments, "-force_key_frames", keyframes)
-			arguments = append(arguments, transcode.RateControlArgs(plan.ExpectedBitrate, true)...)
+			rate := transcode.RateControlArgs(plan.ExpectedBitrate, true)
+			if videoEncoder == "h264_qsv" && remote == nil && vod != nil && vod.shortGrid() && plan.ExpectedBitrate >= 20_000_000 {
+				// Limit burst capacity to one segment on high-rate local QSV
+				// streams without reducing the target or changing the grid.
+				rate = transcode.LiveRateControlArgs(plan.ExpectedBitrate, plan.ExpectedBitrate)
+			}
+			arguments = append(arguments, rate...)
 		}
 		switch plan.Audio.Action {
 		case transcode.ActionCopy:

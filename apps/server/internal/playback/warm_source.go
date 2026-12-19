@@ -70,11 +70,11 @@ func (service *Service) WarmPlaybackSource(graph storage.CanonicalSceneGraph) {
 		if err != nil || len(locations) == 0 || ctx.Err() != nil {
 			return
 		}
-		path, err := securePlaybackInput(locations[0])
+		path, info, err := playbackInputInfo(locations[0])
 		if err != nil {
 			return
 		}
-		if info, err := os.Stat(path); err == nil && ctx.Err() == nil && !delivery.resumeIndexes.contains(info) {
+		if ctx.Err() == nil && !delivery.resumeIndexes.contains(info) {
 			// Keep this blob in flight through the open and index read.
 			sourceroot.HintCephPlayback(delivery.ctx, path, info, true, func(f *os.File) {
 				// Until the resume point is known, warm only the index.
@@ -91,7 +91,7 @@ func warmPlaybackLocation(graph storage.CanonicalSceneGraph) (blob, location str
 			p := presentation.Presentation
 			immersive := transcode.ImmersivePresentation(p.Kind, p.Projection, p.StereoLayout)
 			for _, r := range presentation.Renditions {
-				if !immersive && (r.Rendition.Width <= 0 || r.Rendition.Height <= r.Rendition.Width) {
+				if !immersive && r.Rendition.Width < 3840 && (r.Rendition.Width <= 0 || r.Rendition.Height <= r.Rendition.Width) {
 					continue
 				}
 				if r.Rendition.BlobID == "" {

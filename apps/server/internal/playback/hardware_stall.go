@@ -313,8 +313,8 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	defer cancel(nil)
 	output := &boundedCommandOutput{}
 	var stdout, stderr io.Writer = output, output
-	portraitStart := watch.remote == nil && watch.vod != nil && watch.publisher != nil &&
-		!watch.publisher.started && portraitOutput(playbackStreamPlan(watch.session))
+	fastStart := watch.remote == nil && watch.vod != nil && watch.publisher != nil &&
+		!watch.publisher.started && fastStartSource(playbackStreamPlan(watch.session), SessionImmersive(watch.session))
 	var frame *firstFrame
 	if service.config.QuickSyncEarlyRetry && watch.hardware && watch.remote == nil &&
 		watch.session.Executor == "qsv" && slices.Contains(arguments, "-hwaccel") &&
@@ -324,7 +324,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	}
 	// The bundled FFmpeg reports encoder packets directly. Feed the QSV
 	// no-progress guard from that same pipe when collecting milestones.
-	if portraitStart && watch.hardware && (watch.session.Executor == "vaapi" || watch.session.Executor == "qsv") &&
+	if fastStart && watch.hardware && (watch.session.Executor == "vaapi" || watch.session.Executor == "qsv") &&
 		service.config.FFmpegPath == "/opt/velvet-media/bin/ffmpeg" {
 		stdout = &encoderMilestones{session: watch.session.ID, executor: watch.session.Executor, started: time.Now(), progress: frame}
 		arguments = slices.Insert(arguments, len(arguments)-1,
@@ -429,7 +429,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	var probe *time.Timer
 	var previousPlaylist os.FileInfo
 	const interval = 25 * time.Millisecond
-	if portraitStart || (watch.remote == nil && watch.vod != nil && watch.publisher != nil && !watch.publisher.started && SessionImmersive(watch.session)) {
+	if fastStart {
 		probe = time.NewTimer(interval)
 		defer probe.Stop()
 		ready = probe.C

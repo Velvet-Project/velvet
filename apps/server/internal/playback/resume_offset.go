@@ -218,7 +218,7 @@ func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.
 	}
 	offset := index.offset(startMS)
 	beforeAdvice := time.Now()
-	start, length := playbackReadRange(size, offset)
+	start, length := index.openingRange(size, startMS, offset)
 	if ctx.Err() != nil || length == 0 {
 		return false
 	}
@@ -229,6 +229,21 @@ func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.
 		"advise_ms", time.Since(beforeAdvice).Milliseconds(), "advised", err == nil,
 		"located", offset > 0 && offset < size)
 	return err == nil && (startMS == 0 || offset > 0)
+}
+
+// A high-rate resume may decode from well before the requested frame.
+// Use the next indexed keyframe to cover the seek and first second, with
+// a hard cap per worker even on sparse indexes or enormous source files.
+func (e *resumeIndex) openingRange(size, startMS, offset int64) (int64, int64) {
+	start, length := playbackReadRange(size, offset)
+	if e == nil || offset <= 0 || offset >= size {
+		return start, length
+	}
+	i := sort.Search(len(e.times), func(i int) bool { return e.times[i] >= startMS+1000 })
+	if i < len(e.offsets) && e.offsets[i] > offset && e.offsets[i] <= size {
+		length = max(length, min(12<<20, e.offsets[i]-start))
+	}
+	return start, length
 }
 
 func playbackReadRange(size, offset int64) (int64, int64) {

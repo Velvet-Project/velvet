@@ -211,3 +211,13 @@ func TestResumeIndexLRU(t *testing.T) {
 		t.Fatal("wrong eviction")
 	}
 }
+
+func TestOpeningRangeCoversSeekAndFirstSecond(t *testing.T) {
+	idx := &resumeIndex{times: []int64{0, 2000, 4000, 6000}, offsets: []int64{100, 2 << 20, 9 << 20, 30 << 20}}
+	for _, tc := range []struct{ ms, want int64 }{{2100, 7<<20 + 256<<10}, {3900, 12 << 20}, {7000, 4 << 20}} {
+		_, length := idx.openingRange(40<<20, tc.ms, idx.offset(tc.ms))
+		if length != tc.want {
+			t.Fatalf("at %d: got %d want %d", tc.ms, length, tc.want)
+		}
+	}
+}

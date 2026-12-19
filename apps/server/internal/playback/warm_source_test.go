@@ -21,7 +21,10 @@ func TestWarmPlaybackLocation(t *testing.T) {
 	check("blob-1", "location-1")
 	rendition.Width = 0
 	check("", "")
+	rendition.Width, rendition.Height = 3840, 2160
+	check("blob-1", "location-1")
 	rendition.Width, rendition.Height = 1920, 1080
+	check("", "")
 	presentation.Presentation.Kind = "vr"
 	check("blob-1", "location-1")
 	location := &presentation.Renditions[0].Availability.AvailableLocations[0]

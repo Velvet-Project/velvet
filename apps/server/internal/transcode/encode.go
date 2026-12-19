@@ -94,7 +94,13 @@ func RateControlArgs(bitrate int64, live bool) []string {
 	if !live {
 		return []string{"-b:v", target}
 	}
-	return []string{"-b:v", target, "-maxrate", target, "-bufsize", strconv.FormatInt(bitrate*2, 10)}
+	return LiveRateControlArgs(bitrate, bitrate*2)
+}
+
+// LiveRateControlArgs specifies the target in bits/s and VBV capacity in bits.
+func LiveRateControlArgs(bitrate, bufferBits int64) []string {
+	target := strconv.FormatInt(bitrate, 10)
+	return []string{"-b:v", target, "-maxrate", target, "-bufsize", strconv.FormatInt(bufferBits, 10)}
 }
 
 func videoEncoder(backend, device string, live bool) (string, []string, error) {

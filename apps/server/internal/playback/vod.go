@@ -214,6 +214,12 @@ func portraitOutput(plan transcode.Plan) bool {
 	return plan.ExpectedWidth > 0 && plan.ExpectedHeight > plan.ExpectedWidth
 }
 
+// High-resolution flat sources also benefit from early index reads and
+// prompt publication on the one-second grid.
+func fastStartSource(plan transcode.Plan, immersive bool) bool {
+	return immersive || portraitOutput(plan) || max(plan.SourceWidth, plan.ExpectedWidth) >= 3840
+}
+
 // Keep resume seeks and the encoder on the same grid without allocating
 // a playlist during session planning. Workers retain the standard grid.
 func (service *DeliveryService) transcodeStep(plan transcode.Plan, executor string, immersive bool) int64 {
